@@ -35,6 +35,7 @@ import {
 import { battleNumbers } from './gen5-bw2-battle.ts'
 import { checkEffectLiterals } from './gen5-bw2-effect-literals.ts'
 import { EFFECT_SOURCES, effectNumbers } from './gen5-bw2-effects.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { checkPartyRoom } from './gen5-bw2-mon-ids.ts'
 import { checkPlayerClient } from './gen5-bw2-clients.ts'
 import { BATTLE_OVERLAY, BOOT_LINKS, ENTRY_SOURCES, entryNumbers } from './gen5-bw2-entry.ts'
@@ -98,8 +99,6 @@ const ADAPTER_MEMBERS = [
   'sendCmd.data',
 ]
 
-const short = (value: number) => `0x${value.toString(16)}`
-
 /** The byte and the bits a one-byte bit-field covers, or undefined for any other field. */
 function bitsOf(
   field: FieldLayout | undefined,
@@ -120,22 +119,19 @@ function shareOneByte(a: FieldLayout | undefined, b: FieldLayout | undefined): b
  * `isNet` are not two bit-fields of one byte. Needs no number of pokebw2. */
 export function checkAdapterLayout(layout: StructLayout): void {
   const missing = ADAPTER_MEMBERS.filter((name) => layout.fields[name] === undefined)
-  if (missing.length > 0) throw new Error(`the adapter's layout lacks ${missing.join(', ')}`)
-  let last = 0
+  if (missing.length > 0) throw bw2Error(`the adapter's layout lacks ${missing.join(', ')}`)
+  let last = { name: '', offset: 0 }
   for (const [name, field] of Object.entries(layout.fields)) {
-    if (field.offset < last) {
-      throw new Error(
-        `${name} at ${short(field.offset)} lies before an earlier member at ${short(last)}`,
-      )
+    if (field.offset < last.offset) {
+      throw bw2Error(`${name} lies before ${last.name}, an earlier member`)
     }
     if (field.offset + field.size > layout.size) {
-      const end = short(field.offset + field.size)
-      throw new Error(`${name} ends at ${end}, past the adapter's size ${short(layout.size)}`)
+      throw bw2Error(`${name} ends past the adapter's size`)
     }
-    last = field.offset
+    last = { name, offset: field.offset }
   }
   if (!shareOneByte(layout.fields.returned, layout.fields.isNet)) {
-    throw new Error('returned and isNet are not two bit-fields of one byte')
+    throw bw2Error('returned and isNet are not two bit-fields of one byte')
   }
 }
 
@@ -147,15 +143,15 @@ export function checkCommandFormats(
   formats: Readonly<Record<string, ArgFormat>>,
 ): Record<string, string> {
   const limit = commands[bound]
-  if (limit === undefined) throw new Error(`the format table's bound ${bound} is no command`)
+  if (limit === undefined) throw bw2Error(`the format table's bound ${bound} is no command`)
   for (const [name, value] of Object.entries(commands)) {
     if (value < limit && entries[name] === undefined) {
-      throw new Error(`${name} has no entry in the format table`)
+      throw bw2Error(`${name} has no entry in the format table`)
     }
   }
   for (const [name, format] of Object.entries(entries)) {
-    if (commands[name] === undefined) throw new Error(`the format table names ${name}, no command`)
-    if (formats[format] === undefined) throw new Error(`${name}'s format ${format} is no format`)
+    if (commands[name] === undefined) throw bw2Error(`the format table names ${name}, no command`)
+    if (formats[format] === undefined) throw bw2Error(`${name}'s format ${format} is no format`)
   }
   return { ...entries }
 }

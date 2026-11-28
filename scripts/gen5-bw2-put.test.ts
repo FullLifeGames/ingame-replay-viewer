@@ -109,7 +109,7 @@ describe('parseArgFormats', () => {
   it('throws when the low nibble and the arguments used disagree', () => {
     expect(() =>
       parseArgFormats(PACKER, { ...CODES, FMT_6_2: 0x73 }, ['FMT_NONE', 'FMT_MSG']),
-    ).toThrow(/FMT_6_2.*3.*2/)
+    ).toThrow("FMT_6_2: the low nibble's argument count differs from the puts'")
   })
 
   it('throws on a statement it cannot read, a field past its put, and a format with no case', () => {
@@ -117,9 +117,13 @@ describe('parseArgFormats', () => {
       'PutU8(q, vals[0]);\n        PutU32',
       'PutBits(q, vals[0]);\n        PutU32',
     )
-    expect(() => parseArgFormats(odd, CODES, ['FMT_NONE', 'FMT_MSG'])).toThrow(/PutBits/)
+    expect(() => parseArgFormats(odd, CODES, ['FMT_NONE', 'FMT_MSG'])).toThrow(
+      'the statement of PutBits cannot be read',
+    )
     const wide = PACKER.replace('(vals[0] & 0x3f) << 2))', '(vals[0] & 0x3f) << 3))')
-    expect(() => parseArgFormats(wide, CODES, ['FMT_NONE', 'FMT_MSG'])).toThrow(/FMT_6_2/)
+    expect(() => parseArgFormats(wide, CODES, ['FMT_NONE', 'FMT_MSG'])).toThrow(
+      "FMT_6_2: a term cannot be placed in its put's width",
+    )
     expect(() => parseArgFormats(PACKER, CODES, ['FMT_NONE'])).toThrow(/FMT_MSG/)
     const narrow = PACKER.replace('PutU16(q, code);', 'PutU8(q, code);')
     expect(() => parseArgFormats(narrow, CODES, ['FMT_NONE', 'FMT_MSG'])).toThrow(/halfword/)

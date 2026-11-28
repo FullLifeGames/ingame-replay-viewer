@@ -142,7 +142,9 @@ describe('routePlaces', () => {
   })
 
   it('throws for a key that no event matches, naming the place', () => {
-    expect(() => routePlaces(EVENTS, SCRIPT, keys('Testville_Text_Nobody'))).toThrow('bianca')
+    expect(() => routePlaces(EVENTS, SCRIPT, keys('Testville_Text_Nobody'))).toThrow(
+      'bianca: no event shows Testville_Text_Nobody first',
+    )
     const battle = { firstLine: 'Testville_Text_HelloTester', reaches: 'CallTrainerBattle X' }
     expect(() => routePlaces(EVENTS, SCRIPT, keys(KEYS.bianca.firstLine, battle))).toThrow(
       'battleTrigger',
@@ -157,7 +159,9 @@ describe('routePlaces', () => {
         { id: 2, script: 902, grid: { x: 12, z: 101, y: 1 } },
       ],
     })
-    expect(() => routePlaces(twice, SCRIPT, KEYS)).toThrow('bianca')
+    expect(() => routePlaces(twice, SCRIPT, KEYS)).toThrow(
+      `bianca: more than one event shows ${KEYS.bianca.firstLine} first`,
+    )
   })
 
   it('throws for an events file without triggers or NPCs', () => {

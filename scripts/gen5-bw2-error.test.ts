@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { bw2Error, WITHHELD } from './gen5-bw2-error'
@@ -41,5 +44,35 @@ describe('bw2Error', () => {
     const error = readInventedReader('invented at 0x2a')
     expect(error.stack?.split('\n')[1]).toContain('readInventedReader')
     expect(error.stack).not.toContain('0x2a')
+  })
+})
+
+/** The generator's modules: gen5-bw2.ts and its readers, without specs and fixtures. */
+function generatorModules(): string[] {
+  return readdirSync(import.meta.dirname)
+    .filter((file) => /^gen5-bw2(?:-[\w-]+)?\.ts$/.test(file))
+    .filter((file) => !/\.(?:test|fixtures)\.ts$/.test(file))
+}
+
+const BUILT_ERROR = /(?<![\w$.])(?:Range|Type|Syntax|Reference|Eval|URI|Aggregate)?Error\s*\(/
+
+// Scene: a new reader that writes `new Error(...)` by hand would print what bw2Error withholds.
+describe('the generator modules', () => {
+  it('are found by the scan, the generator with them', () => {
+    expect(generatorModules()).toContain('gen5-bw2.ts')
+    expect(generatorModules()).toContain('gen5-bw2-c.ts')
+  })
+
+  it('build no Error but through gen5-bw2-error.ts', () => {
+    const building = generatorModules()
+      .filter((file) => file !== 'gen5-bw2-error.ts')
+      .flatMap((file) =>
+        readFileSync(join(import.meta.dirname, file), 'utf8')
+          .split('\n')
+          .flatMap((line, index) =>
+            BUILT_ERROR.test(line) ? [`${file}:${String(index + 1)}`] : [],
+          ),
+      )
+    expect(building).toEqual([])
   })
 })

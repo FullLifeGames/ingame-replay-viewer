@@ -47,13 +47,19 @@ describe('battleNumbers', () => {
     expect(() => battleNumbers(mainC('AloneSingle', 'AloneDouble'))).toThrow(
       /BtlMain_SetupAloneSingle/,
     )
-    expect(() => battleNumbers(mainC('mainModule->clientCount = 3;', ''))).toThrow(/clientCount/)
-    expect(() => battleNumbers(mainC('clientCount = 3', 'clientCount = 4'))).toThrow(/client 3/)
+    expect(() => battleNumbers(mainC('mainModule->clientCount = 3;', ''))).toThrow(
+      /sets clientCount not exactly once/,
+    )
+    expect(() => battleNumbers(mainC('clientCount = 3', 'clientCount = 4'))).toThrow(
+      /puts a client of the count at no position or at several/,
+    )
     expect(() => battleNumbers(mainC('posClientIds[2] = 0', 'posClientIds[2] = 1'))).toThrow(
-      /client 0/,
+      /puts a client of the count at no position or at several/,
     )
     expect(() => battleNumbers(mainC('posClientIds[1]', 'posClientIds[3]'))).toThrow(/skips/)
-    expect(() => battleNumbers(mainC('clientCount = 3', 'clientCount = THREE'))).toThrow(/THREE/)
+    expect(() => battleNumbers(mainC('clientCount = 3', 'clientCount = THREE'))).toThrow(
+      /sets clientCount to no plain number/,
+    )
   })
 
   // Scene: the backend names the weather, the condition, the stat and a substitute hit's
@@ -92,6 +98,8 @@ describe('battleNumbers', () => {
       'BattleMonCore core; s8 boost;',
       's8 boost; BattleMonCore core;',
     )
-    expect(() => battleNumbers({ ...SOURCES, pokeparamH: odd })).toThrow(/BattleMonCore core/)
+    expect(() => battleNumbers({ ...SOURCES, pokeparamH: odd })).toThrow(
+      /BattleMon starts with a member other than BattleMonCore core/,
+    )
   })
 })

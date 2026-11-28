@@ -5,6 +5,8 @@
 // errors name the bank's role and labels, and show no index and no text of the game.
 import type { TextNumbers } from '../src/gen5/bw2-numbers.ts'
 
+import { bw2Error } from './gen5-bw2-error.ts'
+
 /** The two banks, by role. */
 export const TEXT_SOURCES = {
   standardBank: 'res/text/system/0019.txt',
@@ -36,9 +38,9 @@ export function textLabels(bank: string, name: string): Record<string, number> {
     const label = LABELLED.exec(line)?.[1]
     if (label === undefined) {
       const where = last === undefined ? 'the first line' : `the line after ${last}`
-      throw new Error(`${name}: cannot read ${where}`)
+      throw bw2Error(`${name}: cannot read ${where}`)
     }
-    if (Object.hasOwn(labels, label)) throw new Error(`${name}: the label ${label} stands twice`)
+    if (Object.hasOwn(labels, label)) throw bw2Error(`${name}: the label ${label} stands twice`)
     labels[label] = index
     last = label
   }

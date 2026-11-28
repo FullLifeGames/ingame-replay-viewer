@@ -11,6 +11,7 @@
 // for the cross-check in gen5-bw2-lines.ts.
 import type { FlowNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { bodyOf, literal, stripComments } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 
 /** The server's flow and the handlers of items, moves, abilities, side effects and conditions,
  * by role. */
@@ -35,7 +36,7 @@ export const bodyText = (source: string, fn: string) =>
 /** A literal of `fn`'s body, or a throw that names `fn` and the role alone. */
 export function literalOf(text: string, fn: string, role: string): number {
   const value = literal(text)
-  if (value === undefined) throw new Error(`${fn}: the ${role} is no number literal`)
+  if (value === undefined) throw bw2Error(`${fn}: the ${role} is no number literal`)
   return value
 }
 
@@ -48,15 +49,14 @@ export function damageKinds(flowC: string): FlowNumbers['damageKinds'] {
   const body = bodyText(flowC, DAMAGE)
   const chain = KIND_CHAIN.exec(body)
   if (chain === null) {
-    throw new Error(
+    throw bw2Error(
       `${DAMAGE}: no chain if (superEffective) … else if (notVeryEffective) … else that sets kind`,
     )
   }
   const [, strong = '', weak = '', plain = ''] = chain
-  if (body.match(/\bkind =/g)?.length !== 3)
-    throw new Error(`${DAMAGE} sets kind outside its chain`)
+  if (body.match(/\bkind =/g)?.length !== 3) throw bw2Error(`${DAMAGE} sets kind outside its chain`)
   if (!/SC_DAMAGE_PLURAL,[^;]*\(u8\)kind\b/.test(body)) {
-    throw new Error(`${DAMAGE} sends no SC_DAMAGE_PLURAL with the kind`)
+    throw bw2Error(`${DAMAGE} sends no SC_DAMAGE_PLURAL with the kind`)
   }
   return {
     super: literalOf(strong, DAMAGE, 'kind'),
@@ -75,7 +75,7 @@ export function recoverEffect(flowC: string): number {
     ),
   ]
   if (puts.length !== 1) {
-    throw new Error(`${RECOVER} puts SC_EFFECT_BY_POS not exactly once`)
+    throw bw2Error(`${RECOVER} puts SC_EFFECT_BY_POS not exactly once`)
   }
   return literalOf(puts[0]?.[1]?.trim() ?? '', RECOVER, 'effect')
 }
@@ -122,14 +122,14 @@ function listsOf(text: string, fn: string): { parts: string[]; next: string }[] 
 /** The names of the parameters of `fn`'s definition, in order. */
 function paramsOf(source: string, fn: string): string[] {
   const definition = listsOf(stripComments(source), fn).find(({ next }) => next === '{')
-  if (definition === undefined) throw new Error(`no definition of ${fn} in the source`)
+  if (definition === undefined) throw bw2Error(`no definition of ${fn} in the source`)
   return definition.parts.map((part) => /(\w+)(\s*\[[^\]]*\])*$/.exec(part)?.[1] ?? '')
 }
 
 /** Where `fn`'s definition has the parameter `param`. */
 function paramIndex(source: string, fn: string, param: string): number {
   const index = paramsOf(source, fn).indexOf(param)
-  if (index < 0) throw new Error(`${fn} has no parameter ${param}`)
+  if (index < 0) throw bw2Error(`${fn} has no parameter ${param}`)
   return index
 }
 
@@ -151,7 +151,7 @@ export function passedLiteral(
   param: string,
 ): number {
   const calls = listsOf(bodyText(flowC, caller), callee)
-  if (calls.length !== 1) throw new Error(`${caller} calls ${callee} not exactly once`)
+  if (calls.length !== 1) throw bw2Error(`${caller} calls ${callee} not exactly once`)
   const index = paramIndex(flowC, callee, param)
   return literalOf(calls[0]?.parts[index] ?? '', caller, param)
 }
@@ -184,7 +184,7 @@ const CHARGE = 'ServerControl_CheckChargeTurn'
 export function chargeRelease(flowC: string): number {
   const sets = [...bodyText(flowC, CHARGE).matchAll(/\bmoveEffect->index = ([^;]+);/g)]
   if (sets.length !== 1) {
-    throw new Error(`${CHARGE} sets the release index (moveEffect->index = …;) not exactly once`)
+    throw bw2Error(`${CHARGE} sets the release index (moveEffect->index = …;) not exactly once`)
   }
   return literalOf(sets[0]?.[1] ?? '', CHARGE, 'release index')
 }

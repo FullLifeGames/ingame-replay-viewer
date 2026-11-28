@@ -3,10 +3,11 @@
 // the fields `(args[k] & mask) << shift` ORed into 1 to 4 bytes, high byte first. Also reads which
 // formats the client reads as messages and which command carries a sound. The functions are found
 // by their names and recognised by their features, each checked on its own; the readers hold no
-// statement of pokebw2. Statements of any other shape throw, naming the statement or the missing
-// feature, so the packer never guesses a layout.
+// statement of pokebw2. Statements of any other shape throw, naming the function they call or the
+// missing feature, so the packer never guesses a layout.
 import type { ArgField, ArgFormat, ArgPut, MessageRules } from '../src/gen5/bw2-numbers.ts'
 import { bodyOf, closingBrace, literal, stripComments } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 
 const squeeze = (text: string) => text.replace(/\s+/g, '')
 
@@ -19,7 +20,7 @@ interface Site {
 /** The parameter names of the function `name` where it is defined, `...` for a variadic tail. */
 function paramNames(code: string, name: string): string[] {
   const match = new RegExp(`\\b${name}\\(([^)]*)\\)\\s*\\{`).exec(code)
-  if (match?.[1] === undefined) throw new Error(`no definition of ${name} in the source`)
+  if (match?.[1] === undefined) throw bw2Error(`no definition of ${name} in the source`)
   return match[1].split(',').map((param) => /(\w+|\.\.\.)\s*$/.exec(param)?.[1] ?? '')
 }
 
@@ -66,7 +67,7 @@ function fieldOf(term: string, width: number, site: Site): ArgField {
   const [, array, arg, maskText] = /^(\w+)\[(\d+)\](?:&(\w+))?$/.exec(unwrap(value)) ?? []
   const mask = maskText === undefined ? 2 ** width - 1 : literal(maskText)
   if (array !== site.args || mask === undefined || !fits(mask, Number(shift), width)) {
-    throw new Error(`${site.where}: cannot place "${term}" in ${String(width)} bits`)
+    throw bw2Error(`${site.where}: a term cannot be placed in its put's width`)
   }
   return { arg: Number(arg), mask, shift: Number(shift) }
 }
@@ -83,6 +84,13 @@ function fieldsOf(expression: string, bytes: number, site: Site): ArgField[] {
   return splitTop(text, '|').map((term) => fieldOf(unwrap(term), width, site))
 }
 
+/** An error that names a statement by the function it calls, if it calls one by name. */
+function unreadStatement(statement: string, site: Site): Error {
+  const callee = /^(\w+)\(/.exec(statement)?.[1]
+  const which = callee === undefined ? 'a statement' : `the statement of ${callee}`
+  return bw2Error(`${site.where}: ${which} cannot be read`)
+}
+
 function putsOf(statement: string, site: Site): ArgPut[] {
   const plain = /^PutU(8|16|24|32)\(\w+,(.+)\)$/.exec(statement)
   if (plain?.[1] !== undefined && plain[2] !== undefined) {
@@ -91,7 +99,7 @@ function putsOf(statement: string, site: Site): ArgPut[] {
   }
   const halves = /^PutHalfwords\(\w+,(.+)\)$/.exec(statement)
   const parts = halves?.[1] === undefined ? [] : splitTop(halves[1], ',')
-  if (parts.length !== 2) throw new Error(`${site.where}: cannot read the statement "${statement}"`)
+  if (parts.length !== 2) throw unreadStatement(statement, site)
   return parts.map((part) => ({ bytes: 2, fields: fieldsOf(part, 2, site) }))
 }
 
@@ -119,10 +127,10 @@ function switchCases(source: string): { cases: Map<string, string>; args: string
   const body = squeeze(bodyOf(code, 'PutCmdArgs('))
   const [, event, format, args = ''] = paramNames(code, 'PutCmdArgs')
   const open = body.indexOf(`switch(${String(format)}){`) + `switch(${String(format)})`.length
-  if (open < `switch()`.length) throw new Error('PutCmdArgs no longer switches on its format')
+  if (open < `switch()`.length) throw bw2Error('PutCmdArgs no longer switches on its format')
   const first = /Put(\w+)\(\w+,(\w+)\);/.exec(body)
   if (first?.[1] !== 'U16' || first[2] !== event || first.index > open) {
-    throw new Error('PutCmdArgs no longer writes the command as a halfword first')
+    throw bw2Error('PutCmdArgs no longer writes the command as a halfword first')
   }
   const parts = body.slice(open + 1, closingBrace(body, open) - 1).split(/case(\w+):/)
   const cases = new Map<string, string>()
@@ -145,14 +153,12 @@ export function parseArgFormats(
   for (const [name, code] of Object.entries(codes)) {
     const body = cases.get(name)
     if (body === undefined && !messageFormats.includes(name)) {
-      throw new Error(`PutCmdArgs has no case for ${name}, which is no message format`)
+      throw bw2Error(`PutCmdArgs has no case for ${name}, which is no message format`)
     }
     const puts = body === undefined ? [] : casePuts(body, { where: name, args })
     const count = argCount(puts)
     if (count !== (code & 0xf)) {
-      throw new Error(
-        `${name}: the low nibble says ${String(code & 0xf)} arguments, the puts use ${String(count)}`,
-      )
+      throw bw2Error(`${name}: the low nibble's argument count differs from the puts'`)
     }
     formats[name] = { code, argCount: count, puts }
   }
@@ -166,11 +172,11 @@ function messageFormats(code: string): string[] {
   const tables = [...reader.matchAll(/\b(\w+)\s*=\s*\w+\s*\[\s*\w+\s*\]\s*;/g)]
   const format = tables.length === 1 ? tables[0]?.[1] : undefined
   if (format === undefined) {
-    throw new Error('BtlServerCmdQueue_Read no longer takes the format from a table, once')
+    throw bw2Error('BtlServerCmdQueue_Read no longer takes the format from a table, once')
   }
   const tests = squeeze(reader).matchAll(new RegExp(`\\b${format}!=(\\w+)`, 'g'))
   const formats = [...tests].map((match) => match[1] ?? '')
-  if (formats.length === 0) throw new Error('BtlServerCmdQueue_Read names no message format')
+  if (formats.length === 0) throw bw2Error('BtlServerCmdQueue_Read names no message format')
   return formats
 }
 
@@ -181,7 +187,7 @@ const PUT_MSG = 'BtlServerCmdQueue_PutMsg'
 function checkHalfwordsFirst(body: string, event: string | undefined): void {
   const [first, second] = body.matchAll(/Put(\w+)\(\w+,(\w+)\);/g)
   if (first?.[1] !== 'U16' || first[2] !== event || second?.[1] !== 'U16') {
-    throw new Error(`${PUT_MSG} no longer starts with the command and the message as halfwords`)
+    throw bw2Error(`${PUT_MSG} no longer starts with the command and the message as halfwords`)
   }
 }
 
@@ -192,7 +198,7 @@ function soundPut(body: string, event: string | undefined): { command: string; a
   const sounds = [...body.matchAll(conditional)].filter((match) => match[2]?.includes('PutU16('))
   const [sound] = sounds
   if (sounds.length !== 1 || sound?.[1] === undefined) {
-    throw new Error(`${PUT_MSG} no longer puts the extra halfword of a sound for one command`)
+    throw bw2Error(`${PUT_MSG} no longer puts the extra halfword of a sound for one command`)
   }
   return { command: sound[1], at: sound.index }
 }
@@ -201,7 +207,7 @@ function soundPut(body: string, event: string | undefined): { command: string; a
 function checkWordLoop(body: string, after: number): void {
   const loop = /do\{([^{}]*)\}while\(\w+!=\w+\);/.exec(body)
   if (loop?.[1]?.includes('PutU32(') !== true || loop.index < after) {
-    throw new Error(`${PUT_MSG} no longer puts words up to an end marker after the sound`)
+    throw bw2Error(`${PUT_MSG} no longer puts words up to an end marker after the sound`)
   }
 }
 

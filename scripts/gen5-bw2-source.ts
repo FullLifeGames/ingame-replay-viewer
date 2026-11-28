@@ -8,6 +8,8 @@ import { join } from 'node:path'
 
 import { POKEBW2 } from '../src/gen5/pokebw2-pin.ts'
 
+import { bw2Error } from './gen5-bw2-error.ts'
+
 /** The pin lives in src/gen5/, where the page reads it too (#111). */
 export { POKEBW2 }
 
@@ -117,7 +119,7 @@ export function listedReader(
 ): Pokebw2Read {
   const listed = new Set(files)
   return (path) => {
-    if (!listed.has(path)) throw new Error(`${path} is not in POKEBW2_FILES`)
+    if (!listed.has(path)) throw bw2Error(`${path} is not in POKEBW2_FILES`)
     return readText(join(dir, path))
   }
 }
@@ -167,7 +169,7 @@ export function checkout(dir: string): string {
   }
   const head = git('-C', dir, 'rev-parse', 'HEAD').trim()
   if (head !== POKEBW2.commit) {
-    throw new Error(`pokebw2 stands at ${head}, not the pinned ${POKEBW2.commit}`)
+    throw bw2Error(`pokebw2 stands at ${head}, not the pinned ${POKEBW2.commit}`)
   }
   return dir
 }
