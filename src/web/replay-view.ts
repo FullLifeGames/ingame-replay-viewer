@@ -120,11 +120,22 @@ function fillRows(list: HTMLElement, rows: readonly NotShownRow[]): void {
   )
 }
 
+/** Writes `counts` under "Details" (#90), and hides "Details" when nothing else fills it. */
+export function showCounts(page: string, counts: string): void {
+  const detail = element(page, 'replay-detail', HTMLParagraphElement)
+  detail.textContent = counts
+  fitDetails(detail)
+}
+
 /**
  * The replay controls of `page`, the call that shows a replay's summary and list, and the summary
- * it showed last.
+ * it showed last. `counts` gives the words under "Details" for a shown summary: the summary's own
+ * counts, unless the page shows another replay's there (#129).
  */
-export function findReplayView(page: string) {
+export function findReplayView(
+  page: string,
+  counts: (summary: ReplaySummary) => string = replayDetail,
+) {
   const testReplay = element(page, 'test-replay', HTMLSelectElement)
   let held = testReplay.selectedIndex
   let shown: ReplaySummary | undefined
@@ -138,12 +149,10 @@ export function findReplayView(page: string) {
         ...examples.map(({ id, label }) => new Option(label, id, false, id === first)),
       )
     },
-    /** The summary by its label, its counts under "Details" (#90), and the "Not shown" list. */
+    /** The summary by its label, the counts under "Details" (#90), and the "Not shown" list. */
     showReplay: (summary: ReplaySummary): void => {
       element(page, 'replay-summary', HTMLParagraphElement).textContent = replaySummaryLine(summary)
-      const detail = element(page, 'replay-detail', HTMLParagraphElement)
-      detail.textContent = replayDetail(summary)
-      fitDetails(detail)
+      showCounts(page, counts(summary))
       element(page, 'not-shown', HTMLHeadingElement).textContent = notShownHeading(
         summary.rows.length,
       )

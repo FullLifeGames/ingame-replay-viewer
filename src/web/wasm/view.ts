@@ -9,10 +9,11 @@ import {
   element as pageElement,
   showFailure,
   showLine,
+  showCounts,
   showOnly,
   showVisitorLine,
 } from '../replay-view'
-import type { PanelText, StatusLine } from '../status'
+import { countsShown, type PanelText, type StatusLine } from '../status'
 import { TEAM_SIDES, teamLists } from '../teams'
 import type { VisitorLine } from '../visitor'
 import type { PauseButton } from './pause'
@@ -82,15 +83,29 @@ function findTeams(): (summary: ReplaySummary) => void {
   }
 }
 
-/** The shared replay view with the team list; the panel reads the summary it showed last. */
+/** A run as "Details" counts it: the summary of the replay it plays; the hook's run has none. */
+interface CountedRun {
+  readonly summary: ReplaySummary | undefined
+}
+
+/**
+ * The shared replay view with the team list; the panel reads the summary it showed last. "Details"
+ * keeps the counts of the run that started last until the next Start (countsShown, #129).
+ */
 function findTeamsReplayView() {
-  const replayView = findReplayView(PAGE)
+  let run: CountedRun | undefined
+  const replayView = findReplayView(PAGE, (summary) => countsShown(summary, run))
   const showTeams = findTeams()
   return {
     ...replayView,
     showReplay: (summary: ReplaySummary): void => {
       replayView.showReplay(summary)
       showTeams(summary)
+    },
+    /** Notes the run that began and shows its counts under "Details". */
+    showRun: (started: CountedRun): void => {
+      run = started
+      showCounts(PAGE, countsShown(replayView.shownReplay(), run))
     },
   }
 }

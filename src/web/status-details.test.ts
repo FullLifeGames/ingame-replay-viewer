@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { endedLine, replayDetail, replaySummaryLine, runningLine } from './status'
+import { countsShown, endedLine, replayDetail, replaySummaryLine, runningLine } from './status'
 
 /** 994052's replay label (label.ts), which every status line names it by (#90). */
 const LABEL = 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)'
@@ -15,6 +15,41 @@ describe('the summary of the picked replay', () => {
 
   it('counts its instructions and bytes under "Details"', () => {
     expect(replayDetail(SUMMARY)).toBe('461 instructions, 8346 bytes of instruction stream.')
+  })
+})
+
+// #129: on the viewer, "Details" holds the running replay's counts beside its progress line, so a
+// pick during a run or after its END leaves them until the next Start.
+describe('the counts under "Details"', () => {
+  const RUNNING = { instructions: 461, streamBytes: 8346 }
+  const PICKED = { instructions: 512, streamBytes: 9120 }
+  const RUNNING_COUNTS = '461 instructions, 8346 bytes of instruction stream.'
+  const PICKED_COUNTS = '512 instructions, 9120 bytes of instruction stream.'
+
+  it("gives the pick's counts before the first run", () => {
+    expect(countsShown(PICKED, undefined)).toBe(PICKED_COUNTS)
+  })
+
+  it("keeps the running replay's counts after a pick during the run", () => {
+    expect(countsShown(PICKED, { summary: RUNNING })).toBe(RUNNING_COUNTS)
+  })
+
+  it("keeps the ended replay's counts after a pick at its END", () => {
+    // The run stays the page's current one after END, as its progress line stays.
+    const ended = { summary: RUNNING, finishedMs: 61_000 }
+    expect(countsShown(PICKED, ended)).toBe(RUNNING_COUNTS)
+  })
+
+  it("gives the new run's counts once the next Start plays the pick", () => {
+    expect(countsShown(PICKED, { summary: PICKED })).toBe(PICKED_COUNTS)
+  })
+
+  it("gives the pick's counts for a run of the test hook, which has no summary", () => {
+    expect(countsShown(PICKED, { summary: undefined })).toBe(PICKED_COUNTS)
+  })
+
+  it('gives none while nothing is picked and no run has counts', () => {
+    expect(countsShown(undefined, { summary: undefined })).toBe('')
   })
 })
 

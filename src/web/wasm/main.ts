@@ -167,6 +167,7 @@ function beginRun(
     if (runs.current === run) view.failure(failure, place)
   })
   runs.replace(run)
+  view.showRun(run)
   // A refused resume here shows no line: the Start's own line follows at once (S5-16).
   void soundForNewRun(run, audio)
   return run

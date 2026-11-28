@@ -122,6 +122,22 @@ export const replayDetail = ({
 }: Pick<ReplaySummary, 'instructions' | 'streamBytes'>): string =>
   `${String(instructions)} instructions, ${streamText(streamBytes)}.`
 
+/** A replay's counts, which "Details" shows. */
+type ReplayCounts = Pick<ReplaySummary, 'instructions' | 'streamBytes'>
+
+/**
+ * The viewer's counts under "Details" (#129): the current run's, beside its progress line, from
+ * its Start until the next one, after its END too; the pick's before the first run, and for a run
+ * of the test hook, whose own stream has no summary.
+ */
+export const countsShown = (
+  pick: ReplayCounts | undefined,
+  run: { readonly summary: ReplayCounts | undefined } | undefined,
+): string => {
+  const shown = run?.summary ?? pick
+  return shown === undefined ? '' : replayDetail(shown)
+}
+
 const SIDE_WORDS: Readonly<Record<Side, string>> = { far: 'Far side', near: 'Near side' }
 
 /** A side's heading: the panel's line (#58) and the team list's heading (#87) read the same. */
