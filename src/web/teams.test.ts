@@ -37,13 +37,20 @@ describe('the team list', () => {
     expect(teamLists(WITH_PREVIEW)).toEqual([
       {
         heading: 'Far side: Monai',
-        members: ['Keldeo-Resolute', 'Politoed ♀', 'Pikachu ♂ Lv. 5'],
+        members: ['Keldeo-Resolute', 'Politoed\u00a0♀', 'Pikachu\u00a0♂ Lv. 5'],
       },
       {
         heading: 'Near side: Alice',
-        members: ['Landorus-Therian ♂', 'Starmie', 'Zoroark ♀ Lv. 50'],
+        members: ['Landorus-Therian\u00a0♂', 'Starmie', 'Zoroark\u00a0♀ Lv. 50'],
       },
     ])
+  })
+
+  // #129: at 390 px "Ogerpon-Wellspring ♀" broke before the sign, which then stood alone.
+  it('joins the gender sign to its species with a no-break space', () => {
+    const [, near] = teamLists(WITH_PREVIEW) ?? []
+    expect(near?.members[0]).toBe('Landorus-Therian\u00a0♂')
+    expect(near?.members.join('')).not.toMatch(/ [♂♀]/u)
   })
 
   it("heads each side with the panel's words", () => {
