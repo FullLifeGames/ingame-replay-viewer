@@ -6,6 +6,7 @@ import { blockRoom } from '../adapter.ts'
 import { packCommands } from '../server-cmd.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { notShown } from './not-shown.ts'
+import { olderCantDetail, olderStartDetail } from './older.ts'
 import { printedCommand } from './printed.ts'
 import { buildGen5Replay, type Gen5Replay, PLAYED_GENS } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
@@ -53,12 +54,15 @@ function unbuilt(played: readonly { id: string; script: BattleScript }[]): strin
 const SHOWN = new Set<ScriptEvent['kind']>(['player', 'teamSize', 'battleStart', 'turn'])
 
 /** The events whose line Black 2 lacks and that print nothing: a weather's turn (D2), the end
- * of a disguise (D14) and a winner neither player is, where the game holds the last scene (#110,
- * D5). A message of the simulator, a winner and a tie print in the text box (#118). */
+ * of a disguise (D14), a winner neither player is, where the game holds the last scene (#110,
+ * D5), and Gen 1's Reflect on one Pokémon and partial trapping (#139, D7). A message of the
+ * simulator, a winner and a tie print in the text box (#118). */
 const lacksLine = (event: ScriptEvent) =>
   event.kind === 'replace' ||
   (event.kind === 'win' && event.side === undefined) ||
-  (event.kind === 'weather' && event.phase === 'upkeep')
+  (event.kind === 'weather' && event.phase === 'upkeep') ||
+  (event.kind === 'effectStart' && olderStartDetail(event) !== undefined) ||
+  (event.kind === 'cant' && olderCantDetail(event) !== undefined)
 /** The kinds that play in a block while a part of them is listed: a bar that moves silently
  * while its line waits (D6), and a switch-in that plays as a plain switch (`plain`). */
 const IN_PART = new Set<ScriptEvent['kind']>(['damage', 'heal', 'setHp', 'switchIn'])
@@ -98,6 +102,23 @@ describe('the test replays of Gen 1 to 5', () => {
       1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5,
     ])
     expect(unbuilt(PLAYED)).toEqual([])
+  })
+
+  // Scene: the Gen 2 replay that misses most logs its misses with no target, as Gen 1 does
+  // (#139, D7); each plays as the miss of its move's target. A miss of a move that Sleep Talk
+  // calls waits with its whole action, as in a Gen 5 log.
+  it('play each miss with no target of smogtours-gen2ou-993907 but a called move’s', () => {
+    const { events } = replayScript('smogtours-gen2ou-993907')
+    const misses = events.filter((event) => event.kind === 'miss' && event.target === undefined)
+    expect(misses).toHaveLength(8)
+    const called = misses.filter((miss) => {
+      const move = events[events.indexOf(miss) - 1]
+      return move?.kind === 'move' && move.calledBy !== undefined
+    })
+    expect(called).toHaveLength(2)
+    const { fallbacks } = buildGen5Replay(replayScript('smogtours-gen2ou-993907'), NUMBERS)
+    const listed = fallbacks.filter((one) => 'event' in one && one.event === 'miss')
+    expect(listed.map((one) => one.line)).toEqual(called.map((miss) => miss.line))
   })
 })
 
@@ -163,16 +184,18 @@ describe('the test replays that run', () => {
   })
 
   // The list that #118 leaves for Gen 5: nothing unplayed, only the weather's turns, the forms and
-  // the one member each log reveals nothing of (#139, D4). The lists of Gen 1 to 4 as #139 finds
-  // them; its later steps move them. A Gen 1 or 2 lead holds no ability, so no Pressure shows as
-  // it comes in (D2). A side that shows fewer members than its team size lists `team` (D5).
+  // the one member each log reveals nothing of (#139, D4). A Gen 1 or 2 lead holds no ability, so
+  // no Pressure shows as it comes in (D2). A side that shows fewer members than its team size
+  // lists `team` (D5). Gen 1's misses with no target and its sleeps by the move play, and its
+  // Reflect on one Pokémon is a line Black 2 lacks (D7); Rest's sleep waits as in Gen 5.
   it('list what does not show by its kind and by event kind', () => {
     const lists = Object.fromEntries(
       REPLAYS.map(({ id, replay }) => [id, notShown(replay.fallbacks)]),
     )
     expect(lists).toEqual({
       'smogtours-gen1ou-995161': {
-        unplayed: { miss: 2, status: 3, heal: 4, damage: 2, effectStart: 2 },
+        unplayed: { status: 1, heal: 4, damage: 2 },
+        line: { effectStart: 2 },
       },
       'gen2ou-2718267553': {
         unplayed: {

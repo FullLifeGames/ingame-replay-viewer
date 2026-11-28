@@ -24,6 +24,7 @@ import { faintCommands } from './faints.ts'
 import { type Gen5Fallback, unplayedFallback } from './fallbacks.ts'
 import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
 import { gen5, gen5Move } from './names.ts'
+import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import { substituteShows } from './substitute.ts'
@@ -214,11 +215,13 @@ function follow(scene: Scene, event: ScriptEvent): void {
   if (event.kind === 'replace') scene.state.alias(event)
 }
 
-/** The commands of each action of `script`, in replay order, from the battle's start. */
+/** The commands of each action of `logged`, in replay order, from the battle's start. */
 export function writeScript(
-  script: Pick<BattleScript, 'teams' | 'events' | 'dropped'>,
+  logged: Pick<BattleScript, 'teams' | 'events' | 'dropped'>,
   numbers: WriteNumbers,
 ): ScriptWrite {
+  // The lines only an older generation logs take Gen 5's shape first (older.ts, #139).
+  const script = { ...logged, events: inGen5Shape(logged.events) }
   const outcomes = outcomesOf(script.events)
   const scene: Scene = {
     state: battleState(script, numbers.battle),
