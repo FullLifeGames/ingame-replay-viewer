@@ -9,6 +9,10 @@
 // recall effects and faint flag (#108), the numbers of the effects' sequences and the lines of the
 // effects (#109), the battle view's text box, where a line Black 2 lacks prints (#118), and the
 // places of the battle's gauge that hide the near box's HP numbers (#137).
+// Each key is the part one reader makes and one consumer takes whole, with its own type and
+// fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
+// and under textBox for the lines the text box prints, both read from the same source;
+// scripts/gen5-bw2-text-real.test.ts holds the two equal.
 // The checkout lives in .cache/gen5/pokebw2/ and the output in build/gen5/; nothing of pokebw2 is
 // committed.
 // Usage: node scripts/gen5-bw2.ts [--checkout <dir>] [--quiet] (fetches on the first run). With
