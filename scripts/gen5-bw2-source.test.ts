@@ -222,6 +222,15 @@ describe("CI's path after a failed fetch", () => {
     expect(ciStep('node scripts/gen5-bw2.ts --quiet')).not.toContain('continue-on-error')
   })
 
+  // Scene: the clang step carries no `if`, so a failed fetch skips it too, and under CI the
+  // WebAssembly divide guard (scripts/wasm-divide-wasm.test.ts) fails beside the real specs.
+  it('skips the clang step after a failed fetch: it follows the fetch and carries no if', () => {
+    const steps = ciSteps()
+    const at = (part: string) => steps.findIndex((step) => step.includes(part))
+    expect(at('Make clang and wasm-ld')).toBe(at('run: node scripts/gen5-bw2.ts --quiet\n') + 1)
+    expect(steps[at('Make clang and wasm-ld')]).not.toMatch(/^ +(- )?if:/m)
+  })
+
   it('runs the check after a failed step, once the dependencies are in', () => {
     expect(ciStep('npm ci')).toContain('- id: deps\n')
     expect(ciStep('npm run check')).toContain(
