@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { buildGen3Stream } from '../src/gen3/backend.ts'
 import { decodeStream } from '../src/gen3/stream/decode.ts'
 import { encodeStream } from '../src/gen3/stream/encode.ts'
-import { STREAM, STREAM_OFFSET } from '../src/gen3/stream/format.ts'
+import { OP, STREAM, STREAM_OFFSET } from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
 import { moveOf, speciesOf } from '../src/gen3/tables/lookup.ts'
 import { challenged } from '../src/gen3/text/phrases-field.ts'
@@ -99,6 +99,16 @@ export function handMadeStream(): Stream {
 
 export function handMadeBytes(): Uint8Array {
   return encodeStream(handMadeStream())
+}
+
+/** A lane's stream (scripts/rom-shot-lane.ts) as bytes; its rows come from a file, not a type. */
+export function laneBytes(stream: Stream): Uint8Array {
+  stream.instructions.forEach(({ op }, at) => {
+    if (!Object.hasOwn(OP, op)) {
+      throw new Error(`instruction ${String(at)} has op "${op}", which the stream format lacks`)
+    }
+  })
+  return encodeStream(stream)
 }
 
 /** The first version after the one the encoder writes: the ROM interpreter refuses it. */

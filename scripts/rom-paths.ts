@@ -47,7 +47,8 @@ export function readerTree(env: NodeJS.ProcessEnv = process.env): string {
   return named
 }
 
-function strictlyInside(root: string, path: string): boolean {
+/** Whether the path lies inside the root, and is not the root itself. */
+export function strictlyInside(root: string, path: string): boolean {
   const rel = relative(root, path)
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
 }

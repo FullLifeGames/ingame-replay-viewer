@@ -5,11 +5,13 @@ import { describe, expect, it } from 'vitest'
 import { buildGen3Stream } from '../src/gen3/backend.ts'
 import { challenged } from '../src/gen3/text/phrases-field.ts'
 import { buildBattleScript } from '../src/script/build.ts'
+import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import { readReplay } from '../src/script/replay.ts'
 import {
   decodeStream,
   handMadeBytes,
   handMadeStream,
+  laneBytes,
   replayBytes,
   UNKNOWN_VERSION,
   withVersion,
@@ -81,5 +83,21 @@ describe('the stream of a test replay', () => {
     const ops = decodeStream(replayBytes(json)).instructions.map((instruction) => instruction.op)
     expect(ops[0]).toBe('intro')
     expect(ops.at(-1)).toBe('end')
+  })
+})
+
+describe('the bytes of a lane’s stream', () => {
+  it('are the encoder’s bytes of the stream', () => {
+    expect(laneBytes(handMadeStream())).toEqual(handMadeBytes())
+  })
+
+  it('refuse an op the stream format lacks, by its place', () => {
+    const [intro, ...rest] = handMadeStream().instructions
+    // A row a lane wrote by hand, which no type checks.
+    const unknown = JSON.parse('{"op":"teleport"}') as Instruction
+    const stream = { ...handMadeStream(), instructions: [intro, unknown, ...rest] as Instruction[] }
+    expect(() => laneBytes(stream)).toThrow(
+      'instruction 1 has op "teleport", which the stream format lacks',
+    )
   })
 })
