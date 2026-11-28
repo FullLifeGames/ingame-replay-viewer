@@ -162,9 +162,10 @@ describe('the test replays that run', () => {
     })
   })
 
-  // The list that #118 leaves for Gen 5: nothing unplayed, only the weather's turns and the forms.
-  // The lists of Gen 1 to 4 as #139 finds them; its later steps move them. A Gen 1 or 2 lead holds
-  // no ability, so no Pressure shows as it comes in (#139, D2).
+  // The list that #118 leaves for Gen 5: nothing unplayed, only the weather's turns, the forms and
+  // the one member each log reveals nothing of (#139, D4). The lists of Gen 1 to 4 as #139 finds
+  // them; its later steps move them. A Gen 1 or 2 lead holds no ability, so no Pressure shows as
+  // it comes in (D2). A side that shows fewer members than its team size lists `team` (D5).
   it('list what does not show by its kind and by event kind', () => {
     const lists = Object.fromEntries(
       REPLAYS.map(({ id, replay }) => [id, notShown(replay.fallbacks)]),
@@ -186,23 +187,29 @@ describe('the test replays that run', () => {
           statChange: 1,
         },
         plain: { switchIn: 2 },
+        set: { party: 1 },
+        team: { party: 1 },
       },
       'gen3ou-2717564545': {
         unplayed: { move: 1, damage: 2, hitCount: 1, ability: 2, itemEnd: 1, heal: 3 },
         line: { weather: 4 },
+        team: { party: 1 },
       },
       'gen4ou-2719079523': {
         form: { party: 1 },
         line: { weather: 6 },
         unplayed: { itemEnd: 1, statChange: 1, move: 1, damage: 1 },
+        set: { party: 2 },
       },
       'gen5ou-2718717830': {
         line: { weather: 10 },
         form: { party: 1 },
+        set: { party: 1 },
       },
       'smogtours-gen5ou-862240': {
         line: { weather: 15 },
         form: { party: 2 },
+        set: { party: 1 },
       },
     })
   })

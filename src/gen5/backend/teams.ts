@@ -2,7 +2,8 @@
 // order, each with the set that one rule gives it from what the log reveals (ruled-set.ts, #139).
 // Every forme goes in as form 0 and is listed (D19); a name goes
 // through the battle's font (D8). A lead whose written ability the log never shows and which acts
-// as it comes in is listed with what the game shows (#109, lane plan D4). Pure: the font's
+// as it comes in is listed with what the game shows (#109, lane plan D4), and a side whose team
+// size exceeds the members the log shows is listed once (#139, D5). Pure: the font's
 // characters and the switch-in abilities come in from build/gen5/bw2.json.
 import type { BattleScript } from '../../script/events.ts'
 import type { PreviewMember, Side, TeamMember } from '../../script/types.ts'
@@ -108,6 +109,19 @@ function shownOf(script: BattleScript, side: Side, sets: readonly RevealedSet[])
   return [...team, ...extra]
 }
 
+/** A `team` fallback for each side whose `|teamsize|` exceeds the members its party holds: the
+ * party holds the members the log shows alone, and no member of our invention (#139, D5). */
+function teamFallbacks(script: BattleScript, parties: Record<Side, PartyMon[]>): Gen5Fallback[] {
+  return script.events.flatMap((event): Gen5Fallback[] => {
+    if (event.kind !== 'teamSize') return []
+    const shown = parties[event.side].length
+    if (event.size <= shown) return []
+    const held = shown === 1 ? 'that one' : `those ${String(shown)}`
+    const detail = `the log shows ${String(shown)} of the ${event.side} side’s ${String(event.size)} Pokémon: Black 2’s party holds ${held}`
+    return [{ line: event.line, kind: 'team', detail }]
+  })
+}
+
 /** Each side's party from a battle script, with the fallbacks of the teams in line order. */
 export function partyTeams(script: BattleScript, chars: string): Teams {
   const revealed = revealedSets(script)
@@ -119,6 +133,7 @@ export function partyTeams(script: BattleScript, chars: string): Teams {
       return one.mon
     })
   const parties = { near: side('near'), far: side('far') }
+  fallbacks.push(...teamFallbacks(script, parties))
   return { parties, fallbacks: inLineOrder(fallbacks) }
 }
 

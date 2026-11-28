@@ -63,6 +63,7 @@ describe('the switches turns as blocks', () => {
 
   it('list no event of the hand turns', () => {
     const turn = lineOf('|turn|1')
-    expect(replay.fallbacks.filter((one) => one.line >= turn)).toEqual([])
+    // A member the hand turns send in and that does nothing there lists `set`: a row of the party.
+    expect(replay.fallbacks.filter((one) => 'event' in one && one.line >= turn)).toEqual([])
   })
 })

@@ -4,7 +4,8 @@
 // the revealed ability, else the species' first one in the battle's generation, which is none in
 // Gen 1 and 2 (D2); nature Hardy. Black 2's server gives ABILITY_NONE no handler
 // (AbilityEvent_AddItem in pokebw2's src/battle/handler/ability_handlers.c), so a Pokémon of no
-// ability never acts by one. An item Gen 5 lacks is listed (D6). Pure.
+// ability never acts by one. An item Gen 5 lacks is listed (D6), and so is a member the log
+// reveals no move, item or ability of, with what the rule gave it (D4). Pure.
 import type { Side } from '../../script/types.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { effectId, generation } from './names.ts'
@@ -41,22 +42,48 @@ export function ruledAbility(set: RevealedSet, species: string, gen: number): st
   return first === '' ? undefined : first
 }
 
+/** Whether the log reveals no move, item or ability of `set` (#139, D4). */
+const unrevealed = (set: RevealedSet) =>
+  set.moves.length === 0 && set.item === undefined && set.ability === undefined
+
+/** The `set` fallback of a member the log reveals nothing of: what the rule gave it. */
+function setFallback(member: RuledMember, ability: string | undefined, gen: number): Gen5Fallback {
+  const { species, side, line } = member
+  const given =
+    ability === undefined
+      ? 'no ability'
+      : `${ability}, its species’ first ability in Gen ${String(gen)}`
+  const detail =
+    `the log shows no move, item or ability of the ${side} side’s ${species}: ` +
+    `Black 2 holds it with no move, no item and ${given}`
+  return { line, kind: 'set', detail }
+}
+
+/** The `item` fallback of a member whose revealed `item` Gen 5 lacks (D6). */
+function itemFallback({ species, side, line }: RuledMember, item: string): Gen5Fallback {
+  const detail = `the ${side} side’s ${species} holds ${item}, which Black 2 lacks: it holds no item`
+  return { line, kind: 'item', detail }
+}
+
 /** The set the party writes of `member` in a battle of generation `gen`, and its fallbacks. */
 export function ruledSet(
   member: RuledMember,
   gen: number,
 ): { set: RuledSet; fallbacks: Gen5Fallback[] } {
-  const { set: revealed, species, side, line } = member
+  const { set: revealed, species } = member
   const ability = ruledAbility(revealed, species, gen)
   const { item } = revealed
-  const lacked = item !== undefined && effectId('item', item) === undefined
+  /** The revealed item, where Gen 5 lacks it. */
+  const lacked = item !== undefined && effectId('item', item) === undefined ? item : undefined
   const set: RuledSet = {
     nature: NATURE,
     ...(ability === undefined ? {} : { ability }),
-    ...(item === undefined || lacked ? {} : { item }),
+    ...(item === undefined || lacked !== undefined ? {} : { item }),
     moves: revealed.moves,
   }
-  if (!lacked) return { set, fallbacks: [] }
-  const detail = `the ${side} side’s ${species} holds ${item}, which Black 2 lacks: it holds no item`
-  return { set, fallbacks: [{ line, kind: 'item', detail }] }
+  const fallbacks = [
+    ...(unrevealed(revealed) ? [setFallback(member, ability, gen)] : []),
+    ...(lacked === undefined ? [] : [itemFallback(member, lacked)]),
+  ]
+  return { set, fallbacks }
 }

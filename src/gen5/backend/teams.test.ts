@@ -107,7 +107,9 @@ describe('a Gen 5 OU replay’s teams', () => {
           event.who.side === side &&
           SAND.teams[side][event.who.index]?.species === species,
       )?.line
-    const lines = partyTeams(SAND, ASCII).fallbacks.map((one) => one.line)
+    const lines = partyTeams(SAND, ASCII)
+      .fallbacks.filter((one) => one.kind === 'form')
+      .map((one) => one.line)
     expect(lines).toEqual([firstIn('far', 'Landorus-Therian'), firstIn('near', 'Landorus-Therian')])
   })
 })
@@ -147,7 +149,8 @@ describe('Team Preview’s members that never switch in', () => {
   })
 
   it('list a forme at the Team Preview line, and a nickname’s missing character at its switch-in', () => {
-    expect(partyTeams(script, ASCII).fallbacks).toEqual([
+    const ofParty = partyTeams(script, ASCII).fallbacks.filter((one) => one.kind !== 'set')
+    expect(ofParty).toEqual([
       {
         line: TEAMPREVIEW_LINE,
         kind: 'form',
@@ -160,6 +163,28 @@ describe('Team Preview’s members that never switch in', () => {
       },
     ])
     expect(partyTeams(script, ASCII).parties.near[0]).toMatchObject({ name: 'F?', nicknamed: true })
+  })
+
+  // Scene: the log reveals nothing of any member here; the list names each where it first shows
+  // (#139, D4).
+  it('list each member the log reveals nothing of at its switch-in, else at Team Preview', () => {
+    const sets = partyTeams(script, ASCII).fallbacks.filter((one) => one.kind === 'set')
+    const named = (line: number, side: string, species: string) => ({
+      line,
+      species: `the ${side} side’s ${species}:`,
+    })
+    expect(
+      sets.map((one) => ({
+        line: one.line,
+        species: /the \w+ side’s [^:]+:/.exec(one.detail)?.[0],
+      })),
+    ).toEqual([
+      named(TEAMPREVIEW_LINE, 'near', 'Landorus-Therian'),
+      named(TEAMPREVIEW_LINE, 'near', 'Keldeo'),
+      named(TEAMPREVIEW_LINE, 'far', 'Ninetales'),
+      named(15, 'near', 'Ferrothorn'),
+      named(16, 'far', 'Starmie'),
+    ])
   })
 
   // Scene: Team Preview shows a member the client's team lacks; the party still takes it.
