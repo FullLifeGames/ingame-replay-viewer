@@ -17,6 +17,7 @@ import { wasmPaths } from '../scripts/wasm-compile.ts'
 import { LINK_OUTPUTS } from '../scripts/wasm-link.ts'
 import { WASM_OUTPUT_NAMES } from '../scripts/wasm-outputs.ts'
 import { judgePace, readLoad, windowLoad, type PaceVerdict } from '../scripts/web-pace.ts'
+import { WASM_FILES } from '../src/web/wasm/files.ts'
 import { GBA_FRAMES_PER_SECOND, MIXER_RATE } from '../src/web/wasm/protocol.ts'
 
 /** The user's US Emerald, found by the build's rule. */
@@ -31,6 +32,23 @@ const NEEDED = [
 /** What the WebAssembly page needs to run a replay and is not there: the dump or a build output. */
 export const missingForModule = (): string[] =>
   [DUMP, ...NEEDED].filter((path) => !existsSync(path))
+
+/**
+ * Holds the page's build of the module open until the returned release: the build fetches the
+ * patch (src/web/wasm/run.ts), and the route lets that fetch through once released. A later
+ * build's fetch passes at once.
+ */
+export async function holdBuild(page: Page): Promise<() => void> {
+  let release: () => void = () => undefined
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(`**/${WASM_FILES.patch}`, async (route) => {
+    await released
+    await route.continue()
+  })
+  return release
+}
 
 // An AudioContext whose resume() rejects, as a browser that blocks the page's sound has; its
 // words read "refused for the test". The e2e's tsconfig knows no DOM, so the script is text.
