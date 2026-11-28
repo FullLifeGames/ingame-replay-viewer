@@ -99,18 +99,21 @@ describe('the first Mega Evolution, on the screen (#126)', () => {
   it('places both Mega scenes after the first Terastallization and before the first move', () => {
     const mega: readonly Instruction[] = [
       ...LEADS,
+      { op: 'tera', side: 'far', teraType: 19 },
       { op: 'megaEvolve', side: 'near', species: 906 },
       { op: 'move', user: 'near', target: 'far', move: 89, animTurn: 0 },
       { op: 'end', outcome: 'tie' },
     ]
     const names = scenesOf(streamOf(mega)).map((scene) => scene.name)
+    expect(names.indexOf('first-mega')).toBe(names.indexOf('first-tera') + 1)
     expect(names.slice(names.indexOf('level'), names.indexOf('first-move') + 1)).toEqual([
       'level',
+      'first-tera',
       'first-mega',
       'first-mega-sprite',
       'first-move',
     ])
-    expect(missingScenes(streamOf(mega))).toContain('first-tera')
+    expect(missingScenes(streamOf(mega))).not.toContain('first-tera')
     expect(missingScenes(streamOf(mega))).not.toContain('first-mega')
     expect(missingScenes(streamOf(mega))).not.toContain('first-mega-sprite')
   })
