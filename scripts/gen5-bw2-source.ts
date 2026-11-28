@@ -143,10 +143,28 @@ export function checkoutSteps(state: CheckoutState, dir: string): string[][] {
   ]
 }
 
-const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' })
+/** What checkout() asks of git, the file system, the log and the clock; a spec hands in a fake
+ * that runs no git and touches no file. */
+export interface CheckoutTools {
+  /** Runs git with `args` and gives its output; throws git's error when git fails. */
+  git: (...args: string[]) => string
+  exists: (path: string) => boolean
+  mkdir: (dir: string) => void
+  say: (line: string) => void
+  /** Milliseconds on a clock that only goes forward. */
+  now: () => number
+}
 
-function checkoutState(dir: string): CheckoutState {
-  if (!existsSync(join(dir, '.git'))) return 'none'
+const NODE_TOOLS: CheckoutTools = {
+  git: (...args) => execFileSync('git', args, { encoding: 'utf8' }),
+  exists: existsSync,
+  mkdir: (dir) => mkdirSync(dir, { recursive: true }),
+  say: (line) => process.stdout.write(line),
+  now: () => performance.now(),
+}
+
+function checkoutState(dir: string, { git, exists }: CheckoutTools): CheckoutState {
+  if (!exists(join(dir, '.git'))) return 'none'
   try {
     return git('-C', dir, 'config', '--get', 'core.sparseCheckout').trim() === 'true'
       ? 'sparse'
@@ -156,18 +174,30 @@ function checkoutState(dir: string): CheckoutState {
   }
 }
 
-/** Fetches the pin into `dir` on the first run and keeps a sparse tree to the list; throws when
- * the checkout stands at another commit. */
-export function checkout(dir: string): string {
-  const state = checkoutState(dir)
-  if (state === 'none') mkdirSync(dir, { recursive: true })
-  const started = performance.now()
-  for (const step of checkoutSteps(state, dir)) git(...step)
-  if (state === 'none') {
-    const seconds = ((performance.now() - started) / 1000).toFixed(1)
-    process.stdout.write(`gen5-bw2: fetched pokebw2 at ${POKEBW2.commit} in ${seconds} s\n`)
+/** The commit the checkout in `dir` stands at; throws, naming the folder to remove, when it has
+ * none, as a fetch that failed after the sparse list was set leaves it. */
+function headOf(dir: string, { git }: CheckoutTools): string {
+  try {
+    return git('-C', dir, 'rev-parse', 'HEAD').trim()
+  } catch {
+    throw bw2Error(
+      `pokebw2 has no commit in ${dir}, as a failed fetch leaves it: remove ${dir} and run again`,
+    )
   }
-  const head = git('-C', dir, 'rev-parse', 'HEAD').trim()
+}
+
+/** Fetches the pin into `dir` on the first run and keeps a sparse tree to the list; throws git's
+ * error when a step fails, and throws when the checkout stands at another commit or at none. */
+export function checkout(dir: string, tools: CheckoutTools = NODE_TOOLS): string {
+  const state = checkoutState(dir, tools)
+  if (state === 'none') tools.mkdir(dir)
+  const started = tools.now()
+  for (const step of checkoutSteps(state, dir)) tools.git(...step)
+  if (state === 'none') {
+    const seconds = ((tools.now() - started) / 1000).toFixed(1)
+    tools.say(`gen5-bw2: fetched pokebw2 at ${POKEBW2.commit} in ${seconds} s\n`)
+  }
+  const head = headOf(dir, tools)
   if (head !== POKEBW2.commit) {
     throw bw2Error(`pokebw2 stands at ${head}, not the pinned ${POKEBW2.commit}`)
   }
