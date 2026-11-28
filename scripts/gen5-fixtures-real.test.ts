@@ -25,6 +25,7 @@ import { effectNumbers } from './gen5-bw2-effects.ts'
 import { EFFECTS_CONSTANTS, EFFECTS_INPUT, EFFECTS_ITEMS } from './gen5-bw2-effects.fixtures.ts'
 import { flowNumbers } from './gen5-bw2-flow.ts'
 import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
+import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
 import { BATTLE_SOURCES } from './gen5-bw2-battle.fixtures.ts'
@@ -70,6 +71,17 @@ const COMPARED = [
     ] as const
   ).map(([name, value]) => ({
     module: 'src/gen5/battle-mons.fixtures.ts',
+    name,
+    value,
+    path: ['battle', 'single'],
+  })),
+  ...(
+    [
+      ['INVENTED', INVENTED],
+      ['SWAPPED', SWAPPED],
+    ] as const
+  ).map(([name, value]) => ({
+    module: 'scripts/gen5-moment-scene.fixtures.ts',
     name,
     value,
     path: ['battle', 'single'],

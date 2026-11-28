@@ -10,6 +10,7 @@ import {
   textId,
   textLine,
 } from './gen5-moment-scene'
+import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 
 // Invented readings in the shape the page reads from the clients' container.
 const NEAR: BattleMonReading = {
@@ -28,11 +29,6 @@ const FAR: BattleMonReading = {
   maxHp: 30,
   level: 9,
 }
-// Two invented setups, neither the game's: three clients with the near one (the player's, client
-// 2) at position 0 and the far one (the opponent's, client 1) at position 2, and two clients with
-// the player's client 1 at position 0 and the opponent's client 0 at position 1.
-const INVENTED = { clientCount: 3, posClientIds: [2, 0, 1], clients: { player: 2, opponent: 1 } }
-const SWAPPED = { clientCount: 2, posClientIds: [1, 0], clients: { player: 1, opponent: 0 } }
 const BANK = 'Bank_Text_Zero = zero\nBank_Text_One = {0102:0} used\\nOne!\nBank_Text_Two = two\n'
 
 // Scene: the game decides nothing. The first block's HP is one no damage roll of the move gives,
