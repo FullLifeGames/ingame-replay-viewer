@@ -3,14 +3,15 @@
 // both parties from main RAM, the hold of the server, the answer to the first action menu and one
 // block at a time to the last scene, from a fixed frame after the mark battle. Both runs come from
 // src/gen5/replay-run.ts' entryRun and playRun, as on the page; the script adds its log, the
-// server's and both front Pokémon's watch, and both parties' slots at every mark. The page marks each block's answer and a frame every
-// --every frames while a block waits, each with its emulated frame and the hash of main RAM
-// there. The log names each block's battle log lines, both parties' order at each answer
-// (gen5-moment-party.ts), the battle's end, the not-shown list and the run's summary. The marks
-// go to build/gen5/runs/<label>.json, and --against compares them with an earlier run's; the
-// frames go under build/gen5/frames/ (gitignored, ADR 0002). Exit 1 on a failed or unfinished
-// run, a party that differs from the backend's, a hash still pending, a mark that differs, a
-// request the page must not make or storage left behind (gen5-moment-session.ts' withGen5Page).
+// server's and both front Pokémon's watch, and both parties' slots at every mark. The page marks
+// each block's answer and a frame every --every frames while a block waits, each with its emulated
+// frame and the hash of main RAM there. The log names each block's battle log lines, both parties'
+// order at each answer (gen5-moment-party.ts), the battle's end, the not-shown list and the run's
+// summary. The marks go to build/gen5/runs/<label>.json, and --against compares them with an
+// earlier run's; the frames go under build/gen5/frames/ (gitignored, ADR 0002). Exit 1 on a failed
+// or unfinished run, a party that differs from the backend's, a hash still pending, a mark that
+// differs, a request the page must not make or storage left behind (gen5-moment-session.ts'
+// withGen5Page).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-replay.ts --replay <id> [--run 1] [--every 30]
 // [--blocks <n>] [--against <marks file>] [--minutes 90].
 import { readFileSync } from 'node:fs'
