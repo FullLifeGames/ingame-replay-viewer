@@ -3,14 +3,15 @@
 // generated file at that type's places, by the fixtures' guard's rules
 // (scripts/gen5-numbers-compare.ts). The TypeScript compiler gives each literal its written type:
 // the outermost `as` or `satisfies` type that is not `unknown`, else its contextual type, as a
-// declared variable, a parameter or a record's value gives it. A finding names the file, the line
-// and the member path, never a value.
+// declared variable, a parameter or a record's value gives it. An identifier bound to a literal
+// through a const of the same file takes the type of the place it is handed to. A finding names
+// the file, the line and the member path, never a value.
 import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 import ts from 'typescript'
 
-import { innerExpression, plainValue } from './gen5-literal-values.ts'
+import { constLiteral, innerExpression, plainValue } from './gen5-literal-values.ts'
 import { at, equalNames, isObject, namesAt } from './gen5-numbers-compare.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -68,9 +69,18 @@ export interface LiteralFinding {
   readonly name: string
 }
 
-/** The declaration of the numbers type that a type is, or undefined. */
+/** The mapped types of the standard library that keep a numbers type's places. */
+const MAPPED = new Set(['Partial', 'Readonly', 'Required', 'Pick', 'Omit'])
+
+/** The type that a mapped type of the standard library maps, as `Partial<T>` maps `T`. */
+const mappedFrom = (type: ts.Type) =>
+  MAPPED.has(type.aliasSymbol?.getName() ?? '') ? type.aliasTypeArguments?.[0] : undefined
+
+/** The declaration of the numbers type that a type is, also through a mapped type, or undefined. */
 export function numbersDeclaration(type: ts.Type): ts.Declaration | undefined {
   if (type.isUnion()) return type.types.map(numbersDeclaration).find(Boolean)
+  const mapped = mappedFrom(type)
+  if (mapped) return numbersDeclaration(mapped)
   for (const symbol of [type.aliasSymbol, type.getSymbol()]) {
     const declaration = symbol?.declarations?.[0]
     if (declaration && NUMBERS_FILES.includes(declaration.getSourceFile().fileName)) {
@@ -144,6 +154,12 @@ function isRoot(node: ts.Node): boolean {
   return !(ts.isPropertyAssignment(parent) && isLiteral(parent.parent))
 }
 
+/** A root literal, or a root identifier that stands for a literal through a const of the same
+ * file, as a spec hands one to a parameter or casts it. */
+const isRootValue = (node: ts.Node, checker: ts.TypeChecker): node is ts.Expression =>
+  (isLiteral(node) || (ts.isIdentifier(node) && constLiteral(node, checker) !== undefined)) &&
+  isRoot(node)
+
 /** An `as` or `satisfies` type that names a type: not `unknown` and not `const`. */
 const isWritten = (type: ts.TypeNode) =>
   type.kind !== ts.SyntaxKind.UnknownKeyword &&
@@ -169,11 +185,12 @@ interface Walk {
   readonly found: TypedLiteral[]
 }
 
-/** Notes a part of a numbers type with its places, unless its value is opaque. */
+/** Notes a part of a numbers type with its places, unless its value is opaque, at the line of
+ * the literal it writes, through a const of the same file too. */
 function note(walk: Walk, node: ts.Expression, numbers: NumbersType, key: string | undefined) {
   const value = plainValue(node, walk.checker)
   if (value === undefined) return
-  const start = innerExpression(node).getStart(walk.file)
+  const start = (constLiteral(node, walk.checker) ?? innerExpression(node)).getStart(walk.file)
   const { line } = walk.file.getLineAndCharacterOfPosition(start)
   const file = relative(REPO, walk.file.fileName)
   walk.found.push({ file, line: line + 1, label: numbers.label, paths: numbers.paths, key, value })
@@ -208,14 +225,14 @@ function walkTyped(walk: Walk, node: ts.Expression, type: ts.Type, key: string |
     note(walk, node, numbers, key)
     return
   }
-  const inner = innerExpression(node)
+  const inner = constLiteral(node, walk.checker) ?? innerExpression(node)
   if (ts.isObjectLiteralExpression(inner)) walkMembers(walk, inner, own)
   if (ts.isArrayLiteralExpression(inner)) walkElements(walk, inner, own)
 }
 
 function walkFile(walk: Walk) {
   const visit = (node: ts.Node): void => {
-    const type = isLiteral(node) && isRoot(node) && writtenType(node, walk.checker)
+    const type = isRootValue(node, walk.checker) && writtenType(node, walk.checker)
     if (type) walkTyped(walk, node, type, undefined)
     ts.forEachChild(node, visit)
   }
@@ -265,18 +282,22 @@ function placesOf(literal: TypedLiteral, file: unknown): string[][] {
 }
 
 /** Each member of a literal that equals the generated file: by the guard's rules at its one place,
- * and without the values from 0 to 3 where several places remain. */
+ * and without the values from 0 to 3 where several places remain; a const handed on twice is named
+ * once. */
 export function literalFindings(
   literals: readonly TypedLiteral[],
   file: unknown,
 ): LiteralFinding[] {
-  return literals.flatMap((literal) => {
+  const findings = literals.flatMap((literal) => {
     const paths = placesOf(literal, file)
     const [only] = paths
     const names =
       paths.length === 1 && only
         ? namesAt(literal.value, file, only, literal.label)
         : paths.flatMap((path) => equalNames(literal.value, at(file, path), literal.label, false))
-    return [...new Set(names)].map((name) => ({ file: literal.file, line: literal.line, name }))
+    return names.map((name) => ({ file: literal.file, line: literal.line, name }))
   })
+  const shown = (finding: LiteralFinding) =>
+    `${finding.file}:${String(finding.line)} ${finding.name}`
+  return [...new Map(findings.map((finding) => [shown(finding), finding])).values()]
 }

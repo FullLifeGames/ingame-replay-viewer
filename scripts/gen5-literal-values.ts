@@ -49,6 +49,22 @@ function constInitializer(symbol: ts.Symbol | undefined, from: ts.Node) {
   return isConst ? declaration.initializer : undefined
 }
 
+/** The object or array literal that an identifier stands for through a const of the same file,
+ * or undefined; a declaration's own name stands for none. */
+export function constLiteral(
+  node: ts.Expression,
+  checker: ts.TypeChecker,
+): ts.ObjectLiteralExpression | ts.ArrayLiteralExpression | undefined {
+  const inner = innerExpression(node)
+  if (!ts.isIdentifier(inner)) return undefined
+  if (ts.isVariableDeclaration(inner.parent) && inner.parent.name === inner) return undefined
+  const initializer = constInitializer(checker.getSymbolAtLocation(inner), inner)
+  if (initializer === undefined) return undefined
+  const literal = innerExpression(initializer)
+  if (ts.isObjectLiteralExpression(literal) || ts.isArrayLiteralExpression(literal)) return literal
+  return constLiteral(literal, checker)
+}
+
 /** A member's key as the object holds it, or undefined for a computed one. */
 function keyOf(name: ts.PropertyName): string | undefined {
   if (ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)) {

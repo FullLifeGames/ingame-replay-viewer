@@ -115,6 +115,17 @@ const SCENES = {
     `  { name: 'sTable', kind: 'data', address: 0x02001000, module: 'ov9' },`,
     `]`,
   ],
+  identifier: [
+    `const read = (single: SingleBattle) => single.clientCount`,
+    `const RAW = { clientCount: 9, posClientIds: [4, 0], clients: { player: 4, opponent: 2 } }`,
+    `export const BY_ARGUMENT = [read(RAW), read(RAW)]`,
+    `const CAST = { battle: { single: { clients: { player: 7, opponent: 5 } } } }`,
+    `export const BY_CAST = CAST as unknown as Bw2Numbers`,
+    `const NESTED = { clientCount: 4, posClientIds: [5, 0], clients: { player: 4, opponent: 2 } }`,
+    `export const BY_HOLDER = ((held: { single: SingleBattle }) => held)({ single: NESTED })`,
+    `export const BY_PARTIAL: Partial<SingleBattle> = { clientCount: 9 }`,
+    `export const BY_READONLY = { clients: { player: 7, opponent: 2 } } as Readonly<SingleBattle>`,
+  ],
   follow: [
     `const MON_ID_AT = 0x31`,
     `export const NUMBERS = {`,
@@ -206,6 +217,18 @@ describe('the typed-literal check on invented specs', () => {
       '2 EntryNumbers.setupIndices.player',
       '4 ArgPut.fields.0.mask',
       '10 Bw2Symbol.address',
+    ])
+  })
+
+  // Scene: a spec that writes its numbers as a plain const and types them only where it hands them
+  // on must not pass by it.
+  it('reads a const of the same file typed where a parameter, a cast or a mapped type takes it', () => {
+    expect(found('identifier')).toEqual([
+      '3 SingleBattle.clientCount',
+      '5 Bw2Numbers.battle.single.clients.player',
+      '7 SingleBattle.posClientIds.0',
+      '9 SingleBattle.clientCount',
+      '10 SingleBattle.clients.player',
     ])
   })
 
