@@ -227,3 +227,38 @@ REPLAY_TEST("The mon that comes in for a Mega has neither its form nor its mark"
         EXPECT(GetIndicator(battler)->invisible);
     }
 }
+
+// After a faint the next mon comes in through SWITCH_IN (SEND_OUT puts out only a side's first
+// battler), which reads the gimmick of the slot that comes in. Castform's Sunny form shows whether
+// its species was written from the team table.
+REPLAY_TEST("The mon that comes in after a Mega faints has its species and no mark")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        ReplayStream_Mon(REPLAY_SIDE_FAR, 0, SPECIES_VENUSAUR, 100);
+        ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_CASTFORM, 100);
+        ReplayStream_Intro();
+        ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_FormChange(REPLAY_SIDE_FAR, SPECIES_CASTFORM_SUNNY);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_MegaEvolve(REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA);
+        ReplayStream_Hp(REPLAY_SIDE_FAR, 0);
+        ReplayStream_Faint(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_MEGA_EVOLUTION, farMon); }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_CASTFORM);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][1], MON_DATA_SPECIES), SPECIES_CASTFORM);
+        EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE);
+        EXPECT(GetIndicator(battler)->invisible);
+    }
+}

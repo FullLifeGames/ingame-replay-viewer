@@ -15,8 +15,8 @@
 #include "constants/pokemon.h"
 
 // The ops of a mon's state (#6, #19, #65, #89, #126): STATUS, STAT, ITEM, ITEM_POP_UP, FORM_CHANGE,
-// TERA and MEGA_EVOLVE. Both parties are local in a recorded battle, so each writes the party mon itself; the
-// battle mon changes only while that party mon is on the field.
+// TERA and MEGA_EVOLVE. Both parties are local in a recorded battle, so each writes the party mon
+// itself; the battle mon changes only while that party mon is on the field.
 
 static bool32 IsOnField(u32 battler, u32 slot)
 {
