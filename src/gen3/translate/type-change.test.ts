@@ -4,10 +4,16 @@ import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { plain, popUp, sceneOf, streamOfLog } from '../testing'
 
+// The file's first case, Libero, loads the translator's tables: alone it takes 1.5 to 1.7 s and
+// the 16 other cases 12 ms or less each (three runs, #130). Under a red rom:check's load it once
+// missed vitest's 5 s default (wave 6), so both blocks take 30 s, as #92 gave the other slow
+// specs.
+const TRANSLATE_LIMIT = 30_000
+
 // `BattleScript_ProteanActivates` of the expansion: the ability's pop-up, then
 // STRINGID_PKMNCHANGEDTYPE with the holder as B_ATK and the type as B_BUFF1. The expansion says it
 // before the move's line; the log puts it after, and the scene keeps the log's order (D18).
-describe('a type change by an ability (#88)', () => {
+describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () => {
   it.each(['Libero', 'Protean'])('says the change %s makes inside its pop-up', (ability) => {
     const lines = [
       '|move|p2a: Tyranitar|Bug Bite|p1a: Dugtrio',
@@ -42,7 +48,7 @@ function linesOf(...lines: string[]) {
 
 // The line follows the cause, as the expansion picks it (W1). `BattleScript_ColorChangeActivates`
 // prints STRINGID_PKMNCHANGEDTYPEWITH with the holder as B_EFF and the move's type as B_BUFF1.
-describe('a type change by its cause (#88)', () => {
+describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () => {
   it('says Color Change in its own line inside its pop-up', () => {
     const line = '|-start|p2a: Tyranitar|typechange|Water|[from] ability: Color Change'
     expect(sceneOf(line).map(plain)).toEqual([
