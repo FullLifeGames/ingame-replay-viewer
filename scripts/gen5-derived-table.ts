@@ -1,7 +1,12 @@
-// The derivation table of the check (scripts/gen5-derived.ts says why): one row per derivation
-// that the specs run on a fixture, by its name, the exported functions it runs, the function on
-// the fixture and the same function on build/gen5/bw2.json. The inputs come from fixtures modules,
-// so the row runs what the specs run; the inputs of ours (the routine's build, the parties' bytes,
+// The derivation table of the check (scripts/gen5-derived.ts says why): one row per derive
+// function or group of them, by its name, the exported functions it runs, the function on one
+// input and the same function on build/gen5/bw2.json. A row's input comes from named fixtures
+// modules (GAUGE, ENTRY, CHECK_NUMBERS, REPLAY_NUMBERS, PKM, PARTY_NUMBERS, PLACES, TRAINER), so
+// the table runs one input per function (two for gaugeChecks), not every input that a spec hands
+// the function. The inputs that specs build in their own file stand outside the table: the
+// NUMBERS of src/gen5/replay-run.test.ts and the AdapterNumbers of src/gen5/adapter.test.ts,
+// src/gen5/replay-plan.test.ts, src/gen5/replay-plan-print.test.ts and
+// scripts/gen5-moment-plan.test.ts. The inputs of ours (the routine's build, the parties' bytes,
 // a PID, an adapter's address) are the same on both sides. The numbers equal by construction
 // stand in scripts/gen5-derived-ours.ts.
 import { type AdapterNumbers, adapterNumbers } from '../src/gen5/adapter.ts'
