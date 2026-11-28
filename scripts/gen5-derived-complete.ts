@@ -2,7 +2,8 @@
 // scripts/gen5-* that takes pokebw2's numbers and gives a check, a ref, a write, a step or a run
 // plan must stand in the table (scripts/gen5-derived-table.ts) or below with its reason, as every
 // fixtures module must stand in the fixtures' guard. A new derive function cannot slip past the
-// derivations' check this way. The compiler's program is the typed-literal check's.
+// derivations' check this way, and a row or a reason that names a function gone fails as well.
+// The compiler's program is the typed-literal check's.
 import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
@@ -59,8 +60,12 @@ function derives(signature: ts.Signature, checker: ts.TypeChecker): boolean {
   return takes && holdsPlan(signature.getReturnType(), checker)
 }
 
-/** Every exported function of `files` that derives a plan from the numbers, as `file name`. */
-export function derivingFunctions(program: ts.Program, files: readonly string[]): string[] {
+/** Every exported function of `files` with a call signature that `keeps`, as `file name`. */
+function exportedOf(
+  program: ts.Program,
+  files: readonly string[],
+  keeps: (signature: ts.Signature, checker: ts.TypeChecker) => boolean,
+): string[] {
   const checker = program.getTypeChecker()
   return files.flatMap((file) => {
     const source = program.getSourceFile(file)
@@ -72,11 +77,19 @@ export function derivingFunctions(program: ts.Program, files: readonly string[])
         checker
           .getTypeOfSymbol(symbol)
           .getCallSignatures()
-          .some((signature) => derives(signature, checker)),
+          .some((signature) => keeps(signature, checker)),
       )
       .map((symbol) => `${relative(REPO, file)} ${symbol.getName()}`)
   })
 }
+
+/** Every exported function of `files` that derives a plan from the numbers, as `file name`. */
+export const derivingFunctions = (program: ts.Program, files: readonly string[]) =>
+  exportedOf(program, files, derives)
+
+/** Every exported function of `files`, as `file name`. */
+export const exportedFunctions = (program: ts.Program, files: readonly string[]) =>
+  exportedOf(program, files, () => true)
 
 /** The derive functions that the table runs through another row or that need no row, each with
  * its reason. */
@@ -101,4 +114,32 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
   'scripts/gen5-moment-session.ts watchOf':
     "battleRefs' watch and the server's and front Pokémon's words behind the run's readings; no " +
     'spec runs it on a fixture, so no tracked number derives from it',
+}
+
+/** A row of the table as completeness reads it: the functions it runs. */
+interface ListingRow {
+  readonly functions: readonly string[]
+}
+
+/** The code's functions as completeness reads them: the derive ones and every exported one. */
+interface CodeFunctions {
+  readonly deriving: readonly string[]
+  readonly exported: readonly string[]
+}
+
+/** The derive functions that stand neither in a row nor among the reasons, a row's function that
+ * the code no longer exports, and a reason for a function that no longer derives. A row may run
+ * a function that gives no plan, as blockPlaces gives a block's places. */
+export function completeness(
+  code: CodeFunctions,
+  rows: readonly ListingRow[],
+  reasons: Readonly<Record<string, string>>,
+): { unlisted: string[]; stale: string[] } {
+  const run = rows.flatMap(({ functions }) => functions)
+  const listed = new Set([...run, ...Object.keys(reasons)])
+  const stale = [
+    ...run.filter((name) => !code.exported.includes(name)),
+    ...Object.keys(reasons).filter((name) => !code.deriving.includes(name)),
+  ]
+  return { unlisted: code.deriving.filter((name) => !listed.has(name)), stale }
 }

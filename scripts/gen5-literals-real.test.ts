@@ -5,7 +5,8 @@
 // the header says why. The literals come from the TypeScript compiler, so the scene specs run on
 // every machine; the walk over the specs skips without the generated file and fails under CI
 // without it. CI's log is public, so a failure names the file, the line and the member path. On
-// the same program it holds the derivation table complete (scripts/gen5-derived-complete.ts).
+// the same program it holds the derivation table complete (scripts/gen5-derived-complete.ts),
+// which needs no generated file and runs on every machine.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,7 +14,13 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { BW2_NUMBERS_VERSION } from '../src/gen5/bw2-numbers.ts'
-import { codeFiles, derivingFunctions, NOT_DERIVED } from './gen5-derived-complete.ts'
+import {
+  codeFiles,
+  completeness,
+  derivingFunctions,
+  exportedFunctions,
+  NOT_DERIVED,
+} from './gen5-derived-complete.ts'
 import { DERIVED } from './gen5-derived-table.ts'
 import {
   type LiteralFinding,
@@ -243,18 +250,37 @@ describe('the typed-literal check on invented specs', () => {
   it('finds each exported function that takes the numbers and gives a plan', () => {
     expect([...deriving].sort()).toEqual(['checks', 'steps'])
   })
+
+  // Scene: a row or a reason that names a function gone or renamed would hold nothing.
+  it('names a derive function listed nowhere, and a row or a reason that names none', () => {
+    const code = {
+      deriving: ['code checks', 'code steps'],
+      exported: ['code checks', 'code steps', 'code places', 'code plain'],
+    }
+    const rows = [{ functions: ['code checks', 'code places', 'code gone'] }]
+    const reasons = { 'code old': 'moved', 'code plain': 'gives no plan' }
+    expect(completeness(code, rows, reasons)).toEqual({
+      unlisted: ['code steps'],
+      stale: ['code gone', 'code old', 'code plain'],
+    })
+  })
 })
 
-describe.skipIf(!existsSync(FILE))('the typed literals of the specs on the real numbers', () => {
+// The program over the tree's specs and code modules: the walk needs the generated file, the
+// completeness of the table needs none and runs everywhere.
+describe('the typed literals and the derive functions of the tree', () => {
   const files = specFiles()
   const code = codeFiles()
   let literals: TypedLiteral[] = []
-  let deriving: string[] = []
+  let functions = { deriving: [] as string[], exported: [] as string[] }
 
   beforeAll(() => {
     const program = literalProgram([...files, ...code])
     literals = typedLiterals(program, files)
-    deriving = derivingFunctions(program, code)
+    functions = {
+      deriving: derivingFunctions(program, code),
+      exported: exportedFunctions(program, code),
+    }
   }, PROGRAM_LIMIT)
 
   // Scene: a walk that reads no spec would pass on anything.
@@ -263,18 +289,17 @@ describe.skipIf(!existsSync(FILE))('the typed literals of the specs on the real 
     expect(literals.some(({ file }) => file === 'src/gen5/server-cmd.test.ts')).toBe(true)
   })
 
-  it('finds no typed literal in the specs that equals the generated file', () => {
-    const real: unknown = JSON.parse(readFileSync(FILE, 'utf8'))
-    expect(literalFindings(literals, real).map(shown)).toEqual([])
-  })
+  it.skipIf(!existsSync(FILE))(
+    'finds no typed literal in the specs that equals the generated file',
+    () => {
+      const real: unknown = JSON.parse(readFileSync(FILE, 'utf8'))
+      expect(literalFindings(literals, real).map(shown)).toEqual([])
+    },
+  )
 
-  // Scene: a derive function that stands nowhere would pass the derivations' check unseen.
+  // Scene: a derive function that stands nowhere would pass the derivations' check unseen, and a
+  // row's or a reason's name that no function carries would hold nothing.
   it('finds every function that derives a plan from the numbers in the table or by reason', () => {
-    const listed = new Set([
-      ...DERIVED.flatMap(({ functions }) => functions),
-      ...Object.keys(NOT_DERIVED),
-    ])
-    expect(deriving.filter((name) => !listed.has(name))).toEqual([])
-    expect(Object.keys(NOT_DERIVED).filter((name) => !deriving.includes(name))).toEqual([])
+    expect(completeness(functions, DERIVED, NOT_DERIVED)).toEqual({ unlisted: [], stale: [] })
   })
 })
