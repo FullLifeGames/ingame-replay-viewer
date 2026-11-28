@@ -100,6 +100,16 @@ const PRESS_START = 'Press Start to play it.'
 /** After the user picks or loads a replay: the running game, if any, keeps its own. */
 export const pickedLine = (label: string): string => `Picked ${label}. ${PRESS_START}`
 
+/**
+ * After a Play the browser refused its sound while the page shows another pick than the run's
+ * (#129): the pick still waits for Start, and the run plays on silent. The browser's words go
+ * under "Details".
+ */
+export const pickedSilentLine = (pick: string, run: string, silence: Silence): StatusLine => ({
+  line: `${pickedLine(pick)} ${run} plays on without sound: ${silence.reason}.`,
+  detail: silence.words,
+})
+
 export const restartLine = (label: string): string => `Restarted ${label} from the beginning.`
 
 /** The summary above "Not shown": the picked replay by its label, as the select names it (#90). */

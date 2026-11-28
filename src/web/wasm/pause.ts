@@ -1,7 +1,7 @@
 // The viewer's Pause and Play (#57): the button's state, the Space rule and the toggle. DOM-free,
 // so a Node spec holds it; main.ts wires the button, the key and the draw loop to it. The pause
 // itself lives in the clock (clock.ts), so the page asks the clock whether a run stands paused.
-import { runningLine, type StatusLine } from '../status'
+import { pickedLine, pickedSilentLine, runningLine, type StatusLine } from '../status'
 import type { AudioOpener, Silence, Sound } from './audio-opener'
 import type { TickClock } from './clock'
 import { grant, readStatus } from './protocol'
@@ -78,24 +78,37 @@ export interface ToggledRun extends PausedRun {
 /** The runs whose last Play the browser refused to resume, so their line says so. */
 const refused = new WeakSet<ToggledRun>()
 
-/**
- * The status line after a Play: the refusal's line, or the running line once a Play resumes the
- * sound after a refusal. The run's own reason for no sound stays in it. Undefined otherwise.
- */
-function playLine(run: ToggledRun, silence: Silence | undefined): StatusLine | undefined {
-  if (silence !== undefined) {
-    refused.add(run)
-    return runningLine(run, { silence })
-  }
-  return refused.delete(run) ? runningLine(run, run) : undefined
+/** A pick as the toggle sees it: the summary the page shows, by its replay label. */
+export interface ShownPick {
+  readonly label: string
 }
 
 /**
  * Whether the page shows another pick than the one `run` plays: a pick during the pause wrote
  * "Picked …", which stays until the next Start makes a run with its own line (#90, D4).
  */
-const showsOtherPick = (run: ToggledRun, shown: object | undefined): boolean =>
-  run.summary !== undefined && run.summary !== shown
+const showsOtherPick = (run: ToggledRun, shown: ShownPick | undefined): shown is ShownPick =>
+  shown !== undefined && run.summary !== undefined && run.summary !== shown
+
+/**
+ * The status line after a Play: the refusal's line, or a line again once a Play resumes the sound
+ * after a refusal; undefined otherwise. While the page shows another pick than the run's, the line
+ * keeps that pick and adds the silent run (#129); else it is the running line, with the run's own
+ * reason for no sound.
+ */
+function playLine(
+  run: ToggledRun,
+  silence: Silence | undefined,
+  shown: ShownPick | undefined,
+): StatusLine | undefined {
+  const other = showsOtherPick(run, shown)
+  if (silence !== undefined) {
+    refused.add(run)
+    return other ? pickedSilentLine(shown.label, run.label, silence) : runningLine(run, { silence })
+  }
+  if (!refused.delete(run)) return undefined
+  return other ? { line: pickedLine(shown.label), detail: '' } : runningLine(run, run)
+}
 
 /**
  * Pauses a playing run at the frame its game reports and suspends the sound, or plays a paused run
@@ -104,14 +117,14 @@ const showsOtherPick = (run: ToggledRun, shown: object | undefined): boolean =>
  * before the first run or once the run reached END. Resolves with the status line for a Play whose
  * resume the browser refused (#69): the game plays on without sound, and the line says why. The
  * next Play whose resume succeeds resolves with the running line again. A refused suspend gives no
- * line, since the clock holds the game anyway (S5-16). Neither line comes while the page shows
- * `shown`, the summary of another pick than the run's.
+ * line, since the clock holds the game anyway (S5-16). While the page shows `shown`, the summary
+ * of another pick than the run's, both lines name that pick first (#129).
  */
 export function togglePause(
   run: ToggledRun | undefined,
   audio: Pick<AudioOpener, 'resumeNow' | 'suspend'>,
   now: number,
-  shown?: object,
+  shown?: ShownPick,
 ): Promise<StatusLine | undefined> {
   if (run === undefined || reachedEnd(run)) return Promise.resolve(undefined)
   const { frame } = readStatus(run.control)
@@ -125,10 +138,7 @@ export function togglePause(
   const resumed = audio.resumeNow()
   run.clock.play(now)
   grant(run.control, run.clock.allowed(now, frame))
-  return resumed.then((silence) => {
-    const line = playLine(run, silence)
-    return showsOtherPick(run, shown) ? undefined : line
-  })
+  return resumed.then((silence) => playLine(run, silence, shown))
 }
 
 /**

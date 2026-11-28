@@ -193,9 +193,10 @@ test('a pick during a pause leaves the run paused, and Start plays the pick', as
   expect(requests).toEqual([])
 })
 
-// #90 D4: Play asks for the sound again. A refusal writes the running line with its reason, but
-// while the page shows another pick, "Picked …" stays: the next Start makes that pick's own run.
-test('a Play refused its sound keeps the line of a pick made during the pause', async ({
+// #90 D4, #129: Play asks for the sound again. A refusal writes the running line with its reason;
+// while the page shows another pick, the line keeps "Picked …" for the next Start and adds that
+// the run plays on without sound.
+test('a Play refused its sound keeps the pick made during the pause and names the silent run', async ({
   page,
   baseURL,
 }) => {
@@ -221,9 +222,9 @@ test('a Play refused its sound keeps the line of a pick made during the pause', 
   await pause.click()
   await expect(pause).toHaveText('Pause')
   await expect.poll(async () => (await read(page)).paused).toBe(false)
-  // The refusal settles within a task; the line still names the pick a second later.
-  await page.waitForTimeout(1_000)
-  await expect(line).toHaveText(picked)
+  await expect(line).toHaveText(
+    `${picked} ${labelOf(FIRST)} plays on without sound: the audio did not resume.`,
+  )
   expect(errors).toEqual([])
   expect(requests).toEqual([])
 })
