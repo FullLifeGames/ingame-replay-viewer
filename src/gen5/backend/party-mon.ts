@@ -33,7 +33,8 @@ export interface PartyMon {
   gender?: TeamMember['gender']
   shiny: boolean
   nature: string
-  ability: string
+  /** None writes the format's ABILITY_NONE, as for a Pokémon of Gen 1 or 2 (#139). */
+  ability?: string
   /** None writes the format's ITEM_NONE. */
   item?: string
   moves: readonly string[]
@@ -65,6 +66,13 @@ function noItem(format: PkmFormat): number {
   return found
 }
 
+/** ABILITY_NONE, which Black 2's server gives no handler: the Pokémon acts by no ability. */
+function noAbility(format: PkmFormat): number {
+  const found = format.pkm.abilities.ABILITY_NONE
+  if (found === undefined) throw new Error('the list of abilities has no ABILITY_NONE')
+  return found
+}
+
 /** One Pokémon as the encoder takes it. Its stats are its base form's, as form 0 is written. */
 export function writtenMon(mon: PartyMon, options: WriteOptions): WrittenPkm {
   const { ot, salt, format } = options
@@ -80,7 +88,7 @@ export function writtenMon(mon: PartyMon, options: WriteOptions): WrittenPkm {
     gender: pkmGender(mon.gender),
     shiny: mon.shiny,
     nature: gen5Nature(format.pkm.natures, mon.nature),
-    ability: gen5Ability(mon.ability),
+    ability: mon.ability === undefined ? noAbility(format) : gen5Ability(mon.ability),
     item: mon.item === undefined ? noItem(format) : gen5Item(mon.item),
     friendship: FRIENDSHIP,
     moves: mon.moves.map((name) => ({ move: gen5Move(name), pp: moveEntry(name).pp, ppUps: 0 })),
