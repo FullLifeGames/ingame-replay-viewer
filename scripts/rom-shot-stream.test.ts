@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { buildGen3Stream } from '../src/gen3/backend.ts'
+import { challenged } from '../src/gen3/text/phrases-field.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { readReplay } from '../src/script/replay.ts'
 import {
@@ -38,6 +39,13 @@ describe('the hand-made stream of the screenshot run', () => {
     }
     expect(ops.filter((op) => op === 'sendOut')).toHaveLength(2)
     expect(ops.slice(-2)).toEqual(['print', 'end'])
+  })
+
+  it('opens with the intro line of the phrase module (#128)', () => {
+    expect(handMadeStream().instructions.slice(0, 2)).toEqual([
+      { op: 'intro' },
+      { op: 'print', text: challenged('Bob') },
+    ])
   })
 
   it('takes its species and moves from the expansion tables', () => {
