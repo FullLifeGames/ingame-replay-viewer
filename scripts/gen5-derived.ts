@@ -9,9 +9,10 @@
 // (sealed Pokémon, the routine's code, names, text, packed commands) stay out, since one byte
 // matches by chance and the guard holds the numbers behind them by name. A row can add keys of
 // offsets, as a record of block places. A 0 under a hop or an offset names nothing: every struct
-// and every buffer starts there. A number that our code fixes, equal on both
-// sides by construction, stands in the table's list of our own with its reason. A finding names
-// the derivation, the check and the path, never a value.
+// and every buffer starts there. A 0 under a row's key counts: a block place of 0 says which block
+// opens the row, a fact of the real order. A number that our code fixes, equal on both sides by
+// construction, stands in the table's list of our own with its reason. A finding names the
+// derivation, the check and the path, never a value.
 import { isObject } from './gen5-numbers-compare.ts'
 
 /** The keys whose numbers carry a derived fact of pokebw2. */
@@ -72,10 +73,10 @@ const labelOf = (value: Record<string, unknown>, check: string) =>
       ? value.field
       : check
 
-/** Whether a number at `place` counts: under a role key, and no 0 where every struct starts,
- * under a hop, an offset or a key of offsets that a row adds. */
+/** Whether a number at `place` counts: under a role key or a key that a row adds, and no 0
+ * where every struct starts, under a hop or an offset. */
 const counts = (value: number, key: string | undefined) =>
-  key !== undefined && !(value === 0 && (START_KEYS.has(key) || !ROLE_KEYS.has(key)))
+  key !== undefined && !(value === 0 && START_KEYS.has(key))
 
 function equalsIn(ours: unknown, real: unknown, place: Place, roles: Set<string>): Equal[] {
   const value = plain(ours)

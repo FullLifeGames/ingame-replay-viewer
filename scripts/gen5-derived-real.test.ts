@@ -92,9 +92,14 @@ describe('the derivations on invented numbers', () => {
     expect(derivedNames('zero', outputs, [])).toEqual([])
   })
 
-  it('counts the keys of offsets a row adds, but a 0 where a buffer starts', () => {
+  // Scene: a block place of 0 says which block opens the row, a fact of the real order, so it
+  // counts as the compare header's small values do.
+  it('counts the keys of offsets a row adds, a 0 among them', () => {
     const outputs = { ours: { A: 8, B: 40, C: 0 }, real: { A: 8, B: 72, C: 0 } }
-    expect(derivedNames('places', outputs, [], ['A', 'B', 'C'])).toEqual(['places <>.A'])
+    expect(derivedNames('places', outputs, [], ['A', 'B', 'C'])).toEqual([
+      'places <>.A',
+      'places <>.C',
+    ])
   })
 })
 
