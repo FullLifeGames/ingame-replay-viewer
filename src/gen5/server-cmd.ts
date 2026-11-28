@@ -33,13 +33,16 @@ function pushBigEndian(out: number[], value: number, bytes: number, what: string
   for (let i = bytes - 1; i >= 0; i -= 1) out.push(Math.floor(value / 2 ** (i * 8)) % 256)
 }
 
-function putValue(put: ArgPut, args: readonly number[], command: string): number {
+/** The value of one put from the command's arguments; an argument wider than its field throws,
+ * naming the command and its format but no number of the format, since the generator's report
+ * packs through here and CI's log is public. */
+function putValue(put: ArgPut, args: readonly number[], command: string, format: string): number {
   let value = 0
   for (const field of put.fields) {
     const arg = args[field.arg] ?? Number.NaN
     if (!Number.isInteger(arg) || arg < 0 || arg > field.mask) {
       const at = `argument ${String(field.arg)} is ${String(arg)}`
-      throw new RangeError(`${command}: ${at}, wider than its field of mask ${String(field.mask)}`)
+      throw new RangeError(`${command}: ${at}, wider than its field in ${format}`)
     }
     value += arg * 2 ** field.shift
   }
@@ -58,10 +61,10 @@ function packFormatted(
   }
   if (entry.args.length !== argCount) {
     const count = String(entry.args.length)
-    throw new Error(`${entry.command} takes ${String(argCount)} arguments, not ${count}`)
+    throw new Error(`${entry.command} takes as many arguments as ${format} holds, not ${count}`)
   }
   for (const put of puts) {
-    pushBigEndian(out, putValue(put, entry.args, entry.command), put.bytes, entry.command)
+    pushBigEndian(out, putValue(put, entry.args, entry.command, format), put.bytes, entry.command)
   }
   for (const [i, byte] of (entry.bytes ?? []).entries()) {
     pushBigEndian(out, byte, 1, `${entry.command}: byte ${String(i)}`)

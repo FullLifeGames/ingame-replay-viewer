@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ArgFormat, ArgPut, ServerCmdTable } from './bw2-numbers'
-import { packCommands } from './server-cmd'
+import { packCommands, type ServerCommand } from './server-cmd'
 
 // An invented table: command numbers above any the game has, format codes and bit layouts of its
 // own, in the kinds of put the queue's packer writes (a byte, a halfword, a word, bits packed into
@@ -77,6 +77,16 @@ const TABLE: ServerCmdTable = {
 
 const pack = (...commands: Parameters<typeof packCommands>[1]) => [...packCommands(TABLE, commands)]
 
+/** The message that packing `command` throws, or undefined. */
+function thrown(command: ServerCommand): string | undefined {
+  try {
+    pack(command)
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+  return undefined
+}
+
 // Scene: the client reads each argument from the bytes where the server's queue would put it.
 describe('packCommands', () => {
   it('writes the command as a halfword and a byte and a halfword after it', () => {
@@ -137,7 +147,7 @@ describe('packCommands', () => {
   })
 
   it('throws on a wrong argument count and on a message where none goes, or none where one goes', () => {
-    expect(() => pack({ command: 'CMD_HP_DOWN', args: [1] })).toThrow(/CMD_HP_DOWN.*2.*1/)
+    expect(() => pack({ command: 'CMD_HP_DOWN', args: [1] })).toThrow(/CMD_HP_DOWN.*not 1/)
     expect(() => pack({ command: 'CMD_GAUGE', message: 1, args: [1] })).toThrow(
       /CMD_GAUGE.*message/,
     )
@@ -152,6 +162,20 @@ describe('packCommands', () => {
     expect(() => pack({ command: 'CMD_ANIM', args: [64, 0, 0, 0] })).toThrow(/argument 0/)
     expect(() => pack({ command: 'CMD_GAUGE', args: [-1] })).toThrow(/argument 0/)
     expect(() => pack({ command: 'CMD_GAUGE', args: [1.5] })).toThrow(/argument 0/)
+  })
+
+  // Scene: the generator's report packs through this module, and CI's log is public, so a
+  // packer error names the command, its format and the role, never a number of the format.
+  it("names the format of a wrong argument count, not the format's count", () => {
+    expect(thrown({ command: 'CMD_HP_DOWN', args: [1] })).toBe(
+      'CMD_HP_DOWN takes as many arguments as ARGS_U8_U16 holds, not 1',
+    )
+  })
+
+  it("names the format of an argument wider than its field, not the field's mask", () => {
+    expect(thrown({ command: 'CMD_HP_DOWN', args: [1, 70000] })).toBe(
+      'CMD_HP_DOWN: argument 1 is 70000, wider than its field in ARGS_U8_U16',
+    )
   })
 
   it('throws on a message argument that equals the end marker or is no word', () => {
