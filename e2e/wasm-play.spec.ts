@@ -2,13 +2,15 @@
 // build's rule and skips without it or without the build outputs. It plays the hand-made battle
 // at 1x, switches it to 2x and back while it runs (#50), plays a short window of 994052 at 1x and
 // at 2x (#43), and plays 994052 at fast. It reads the run's status through the page's test hook
-// (wasm-hook.ts) and checks the tick rule's pace at 1x and 2x on both streams. The game's sound
-// plays at 1x and 2x and stays silent at fast; the test counts the samples
-// that pass the audio ring and measures their loudness. A second Start press during the build
-// finds Start disabled, so one run starts, and at END the page leaves fast for 1x. A second test measures mGBA on the emulator page
-// at fast-forward, for the write-up's speed comparison (B7). A third switches the hand-made battle
-// from fast to 1x with the main thread held, and the game stops at the frame of the switch (#104).
-// The frames and the sound come from the dump, so only numbers leave the tests.
+// (wasm-hook.ts) and checks the tick rule's pace at 1x and 2x on both streams. A window passes a
+// wider band when the machine carried a load of one per core or more, and its report line names
+// the load (scripts/web-pace.ts, #130). The game's sound plays at 1x and 2x and stays silent at
+// fast; the test counts the samples that pass the audio ring and measures their loudness. A
+// second Start press during the build finds Start disabled, so one run starts, and at END the
+// page leaves fast for 1x. A second test measures mGBA on the emulator page at fast-forward, for
+// the write-up's speed comparison (B7). A third switches the hand-made battle from fast to 1x
+// with the main thread held, and the game stops at the frame of the switch (#104). The frames
+// and the sound come from the dump, so only numbers leave the tests.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

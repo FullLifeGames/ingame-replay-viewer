@@ -1,7 +1,7 @@
 // The WebAssembly page's test hook for the e2e: the module's build outputs and the dump the page
 // needs, the run's status through `irvWasmViewer`, its pace and sound over a stretch of wall time
-// against the tick rule, and the report line. Only numbers leave this module; the frames and the
-// sound stay in the page.
+// against the tick rule with the machine's load (scripts/web-pace.ts), and the report line. Only
+// numbers leave this module; the frames and the sound stay in the page.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -16,6 +16,7 @@ import { planStreams } from '../scripts/rom-shot.ts'
 import { wasmPaths } from '../scripts/wasm-compile.ts'
 import { LINK_OUTPUTS } from '../scripts/wasm-link.ts'
 import { WASM_OUTPUT_NAMES } from '../scripts/wasm-outputs.ts'
+import { judgePace, readLoad, windowLoad, type PaceVerdict } from '../scripts/web-pace.ts'
 import { GBA_FRAMES_PER_SECOND, MIXER_RATE } from '../src/web/wasm/protocol.ts'
 
 /** The user's US Emerald, found by the build's rule. */
@@ -152,19 +153,21 @@ export const report = (numbers: Record<string, number | string>): void => {
 type Measured = Awaited<ReturnType<typeof rate>>
 
 /**
- * The tick rule's pace at `factor` times the game's own, and the sound written into the ring at
- * the mixer's rate: at 2x the worker filters twice the frames and keeps one pair of each two, so
- * the ring fills as fast as at 1x.
+ * The tick rule's pace at `factor` times the game's own, judged with the window's load per core
+ * (scripts/web-pace.ts), and the sound written into the ring at the mixer's rate: at 2x the worker
+ * filters twice the frames and keeps one pair of each two, so the ring fills as fast as at 1x.
  */
-function expectPace({ paced, written, rms }: Measured, factor: number): void {
-  expect(paced / GBA_FRAMES_PER_SECOND).toBeGreaterThan(factor * 0.95)
-  expect(paced / GBA_FRAMES_PER_SECOND).toBeLessThan(factor * 1.05)
+function expectPace({ written, rms }: Measured, pace: PaceVerdict): void {
+  expect(pace.passes, pace.line).toBe(true)
   expect(written).toBeGreaterThan(0.95)
   expect(written).toBeLessThan(1.05)
   expect(rms).toBeGreaterThan(0)
 }
 
-/** 2 s after a start or a switch, the next 5 s of `stream` against `factor`, reported as `speed`. */
+/**
+ * 2 s after a start or a switch, the next 5 s of `stream` against `factor`, reported as `speed`
+ * with the pace's verdict and the load the window saw.
+ */
 export async function measure(
   page: Page,
   stream: string,
@@ -172,9 +175,12 @@ export async function measure(
   factor: number,
 ): Promise<Measured> {
   await page.waitForTimeout(2_000)
+  const loadBefore = readLoad()
   const measured = await rate(page, 5_000)
+  const loadPerCore = windowLoad([loadBefore, readLoad()])
   const { paced, written, read, played, rms } = measured
-  report({ stream, speed, paced, written, read, played, rms })
-  expectPace(measured, factor)
+  const pace = judgePace({ ratio: paced / GBA_FRAMES_PER_SECOND / factor, loadPerCore })
+  report({ stream, speed, paced, written, read, played, rms, pace: pace.line, loadPerCore })
+  expectPace(measured, pace)
   return measured
 }
