@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { readSources } from './gen5-bw2'
@@ -196,5 +199,33 @@ describe('checkout', () => {
       `pokebw2 has no commit in ${DIR}, as a failed fetch leaves it: remove ${DIR} and run again`,
     )
     expect(calls).toEqual([CONFIG, ...checkoutSteps('sparse', DIR), REV_PARSE])
+  })
+})
+
+/** The steps of CI's workflow, each from its dash to the next. */
+function ciSteps(): string[] {
+  const ci = readFileSync(join(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8')
+  return ci.split(/^(?= {6}- )/m)
+}
+
+/** The one step of CI's workflow that runs `command`. */
+function ciStep(command: string): string {
+  const found = ciSteps().filter((step) => step.includes(`run: ${command}\n`))
+  expect(found).toHaveLength(1)
+  return found[0] ?? ''
+}
+
+// Scene: CI cannot fetch the pin. The generator's step must fail, and the check must still run,
+// so the real specs turn the job red by name instead of skipping.
+describe("CI's path after a failed fetch", () => {
+  it('fails the step that fetches and generates: it carries no continue-on-error', () => {
+    expect(ciStep('node scripts/gen5-bw2.ts --quiet')).not.toContain('continue-on-error')
+  })
+
+  it('runs the check after a failed step, once the dependencies are in', () => {
+    expect(ciStep('npm ci')).toContain('- id: deps\n')
+    expect(ciStep('npm run check')).toContain(
+      "- if: ${{ !cancelled() && steps.deps.outcome == 'success' }}\n",
+    )
   })
 })

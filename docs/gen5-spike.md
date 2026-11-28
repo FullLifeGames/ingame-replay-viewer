@@ -305,7 +305,9 @@ Seven specs run on the real numbers there, and each asserts names and truth valu
 
 On a machine without the file these specs skip; under CI each one's guard fails. `scripts/gen5-moment-direct-real.test.ts` and the routine's build spec skip in CI as well: CI has no ARM compiler, so it builds no routine.
 
-When the fetch fails, the generator step fails with git's message. The check still runs, so lint and types report as usual, and the guards turn the job red. Nothing falls back to invented numbers. A committed table goes to a gate on either trigger: CI cannot fetch the pin on two runs at least a day apart, or the fetch and the generator add more than 30 s to the check job, the median of five runs against the five before.
+CI's log is public, so every error of the generator goes through `bw2Error` (`scripts/gen5-bw2-error.ts`). A message that would quote C text or show a number that stands alone gives an error that says it withheld the message, with a stack that names the call. The messages name functions, structs, members, roles, files and lines instead, and a scan in `scripts/gen5-bw2-error.test.ts` fails on an error that a generator module builds any other way.
+
+When the fetch fails, the generator step fails with git's message. The check still runs, so lint and types report as usual, and the guards turn the job red. Nothing falls back to invented numbers. `scripts/gen5-bw2-source.test.ts` holds the two lines of `ci.yml` that make this path: the fetch step carries no `continue-on-error`, and the check step runs unless the run was cancelled or `npm ci` failed. It also plays `checkout()` on a fake git that runs no git: a failed fetch throws git's error and prints no fetched line, and the next run, which meets a `.git` with no commit, names the folder to remove. A committed table goes to a gate on either trigger: CI cannot fetch the pin on two runs at least a day apart, or the fetch and the generator add more than 30 s to the check job, the median of five runs against the five before.
 
 ## What a Gen 5 backend needs next
 
