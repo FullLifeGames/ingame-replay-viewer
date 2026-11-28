@@ -19,6 +19,7 @@ import {
   literal,
   stripComments,
 } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { checkedLayout } from './gen5-bw2-struct.ts'
 import { listConstants } from './gen5-bw2-trainer.ts'
 
@@ -106,7 +107,7 @@ function functionBody(source: string, name: string): string {
   try {
     return bodyOf(stripComments(source), `${name}(`).trim()
   } catch {
-    throw new Error(`no body of ${name} in the source`)
+    throw bw2Error(`no body of ${name} in the source`)
   }
 }
 
@@ -115,7 +116,7 @@ const dimension = (code: string, text: string) => literal(text) ?? defineValue(c
 
 function tableRows(body: string, table: string): (number | undefined)[][] {
   if (body.replace(/\{[^{}]*\}/g, '').replace(/[\s,]/g, '') !== '') {
-    throw new Error(`${table}: the table holds something other than rows`)
+    throw bw2Error(`${table}: the table holds something other than rows`)
   }
   return [...body.matchAll(/\{([^{}]*)\}/g)].map((row) =>
     (row[1] ?? '')
@@ -132,15 +133,15 @@ export function blockTable(source: string, table: string): number[][] {
   const head = new RegExp(`\\b${table}\\s*\\[([^\\]]+)\\]\\s*\\[([^\\]]+)\\]\\s*=\\s*\\{`).exec(
     code,
   )
-  if (head === null) throw new Error(`no table ${table}[rows][columns] = { ... } in the source`)
+  if (head === null) throw bw2Error(`no table ${table}[rows][columns] = { ... } in the source`)
   const open = head.index + head[0].length - 1
   const rows = tableRows(code.slice(open + 1, closingBrace(code, open) - 1), table)
   const [height, width] = [dimension(code, head[1] ?? ''), dimension(code, head[2] ?? '')]
   if (rows.length !== height || rows.some((row) => row.length !== width)) {
-    throw new Error(`${table}: a row is missing or holds another count of values than declared`)
+    throw bw2Error(`${table}: a row is missing or holds another count of values than declared`)
   }
   if (rows.some((row) => row.includes(undefined))) {
-    throw new Error(`${table}: a value is no plain number`)
+    throw bw2Error(`${table}: a value is no plain number`)
   }
   return rows as number[][]
 }
@@ -155,7 +156,7 @@ export function blockSelector(source: string, picker: string, table: string): Bl
   const [mask, shift] = [literal(pick?.[1] ?? ''), literal(pick?.[2] ?? '')]
   const uses = body.match(new RegExp(`\\b${table}\\b`, 'g'))?.length ?? 0
   if (mask === undefined || shift === undefined || uses !== 1) {
-    throw new Error(`${picker} picks no row of ${table} by a mask and a shift of the PID alone`)
+    throw bw2Error(`${picker} picks no row of ${table} by a mask and a shift of the PID alone`)
   }
   return { mask, shift }
 }
@@ -168,7 +169,7 @@ export function cipherStep(source: string, step: string): CipherStep {
   ).exec(functionBody(source, step))
   const [multiplier, increment, shift] = [2, 3, 4].map((at) => literal(shape?.[at] ?? ''))
   if (multiplier === undefined || increment === undefined || shift === undefined) {
-    throw new Error(`${step} is no step of a key by a product and a sum, returned shifted`)
+    throw bw2Error(`${step} is no step of a key by a product and a sum, returned shifted`)
   }
   return { multiplier, increment, shift }
 }
@@ -194,7 +195,7 @@ export function shinyBound(source: string, test: string): number {
   const shape = /^return\s+\(([^;]*)\)\s*<\s*(\w+)\s*;$/.exec(functionBody(source, test))
   const bound = literal(shape?.[2] ?? '')
   if (bound === undefined || args.length !== 2 || !xorOfHalves(shape?.[1] ?? '', args)) {
-    throw new Error(`${test} compares no XOR of the halves of its two arguments with a plain bound`)
+    throw bw2Error(`${test} compares no XOR of the halves of its two arguments with a plain bound`)
   }
   return bound
 }
@@ -204,11 +205,11 @@ function checkBlocks(layouts: Readonly<Record<string, StructLayout>>): void {
   const chunk = layouts.PkmBufferChunk?.size ?? 0
   for (const name of Object.keys(BLOCKS)) {
     if ((layouts[name]?.size ?? Infinity) > chunk)
-      throw new Error(`${name} runs past PkmBufferChunk`)
+      throw bw2Error(`${name} runs past PkmBufferChunk`)
   }
   const buffer = layouts.PartyPkm?.fields['base.contentBuffer']?.size
   if (buffer !== chunk * Object.keys(BLOCKS).length) {
-    throw new Error("PartyPkm's base.contentBuffer is not one PkmBufferChunk per block")
+    throw bw2Error("PartyPkm's base.contentBuffer is not one PkmBufferChunk per block")
   }
 }
 
@@ -217,7 +218,7 @@ function checkBlocks(layouts: Readonly<Record<string, StructLayout>>): void {
 function checkTable(pkm: PkmNumbers): void {
   const { blockOffsets, selector, blockColumns } = pkm
   if (selector.mask >>> selector.shift >= blockOffsets.length) {
-    throw new Error(`${BLOCK_TABLE} has no row for a value ${BLOCK_PICKER} can give`)
+    throw bw2Error(`${BLOCK_TABLE} has no row for a value ${BLOCK_PICKER} can give`)
   }
   const chunk = pkm.layouts.PkmBufferChunk?.size ?? 0
   const count = Object.keys(BLOCKS).length
@@ -225,10 +226,10 @@ function checkTable(pkm: PkmNumbers): void {
     values.length === count &&
     [...values].sort((a, b) => a - b).every((value, at) => value === at * step)
   if (!blockOffsets.every((row) => own(row, chunk))) {
-    throw new Error(`${BLOCK_TABLE}: a row does not put each block on a chunk of its own`)
+    throw bw2Error(`${BLOCK_TABLE}: a row does not put each block on a chunk of its own`)
   }
   if (!own(Object.values(blockColumns), 1)) {
-    throw new Error(`the PKM_DATA_BLOCK entries do not give each block a column of ${BLOCK_TABLE}`)
+    throw bw2Error(`the PKM_DATA_BLOCK entries do not give each block a column of ${BLOCK_TABLE}`)
   }
 }
 

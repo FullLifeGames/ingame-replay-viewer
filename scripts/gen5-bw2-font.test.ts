@@ -26,9 +26,15 @@ describe('fontChars', () => {
   })
 
   it("refuses a glyph whose character is not its code's, or is no single character", () => {
-    expect(() => fontChars(glyphs({ char: 'a', code: 'U+0062' }), 'font0')).toThrow(/font0.*"a"/)
-    expect(() => fontChars(glyphs({ char: 'ab' }), 'font0')).toThrow(/font0.*"ab"/)
-    expect(() => fontChars(glyphs({ code: '0062' }), 'font0')).toThrow(/font0.*"0062"/)
+    expect(() => fontChars(glyphs({ char: 'a', code: 'U+0062' }), 'font0')).toThrow(
+      'font0: a glyph is not the one character of its code',
+    )
+    expect(() => fontChars(glyphs({ char: 'ab' }), 'font0')).toThrow(
+      'font0: a glyph is not the one character of its code',
+    )
+    expect(() => fontChars(glyphs({ code: '0062' }), 'font0')).toThrow(
+      "font0: a glyph's code is no U+XXXX",
+    )
   })
 
   it('refuses a font without its list of glyphs', () => {

@@ -110,6 +110,14 @@ describe('readStreamsInfo', () => {
     )
   })
 
+  // Scene: 7zFormat.txt reserves a coder's flag bit 6 and keeps it at 0.
+  it("refuses a coder's reserved flag bit 6 by name", () => {
+    const coder = [0x07, 0x0b, 0x01, 0x00, 0x01, 0x61, 0x21, 0x01, 0x15, 0x0c, 0x05, 0x00, 0x00]
+    expect(() => readStreamsInfo(reader(coder))).toThrow(
+      'The 7z archive holds a coder LZMA2 with the reserved flag bit 6 set, which the format keeps at 0.',
+    )
+  })
+
   it('refuses a folder split without sizes', () => {
     const bytes = [...lzma2Folders([10]), 0x00, 0x08, 0x0d, 0x02, 0x00, 0x00]
     expect(() => readStreamsInfo(reader(bytes))).toThrow(

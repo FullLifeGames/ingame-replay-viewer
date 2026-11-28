@@ -19,6 +19,7 @@ import {
   literalsIn,
   stripComments,
 } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, callsOf, literalOf, passedLiteral } from './gen5-bw2-flow.ts'
 import { memberLayout } from './gen5-bw2-struct.ts'
 
@@ -39,12 +40,12 @@ export type EffectInput = Record<
 /** The one number literal of the branch `case caseName:` in `fn`'s body, up to its `break`. */
 export function caseLiteral(source: string, fn: string, caseName: string): number {
   const branches = bodyText(source, fn).split(`case ${caseName}:`)
-  if (branches.length === 1) throw new Error(`${fn} has no case ${caseName}`)
-  if (branches.length !== 2) throw new Error(`${fn} names case ${caseName} not exactly once`)
+  if (branches.length === 1) throw bw2Error(`${fn} has no case ${caseName}`)
+  if (branches.length !== 2) throw bw2Error(`${fn} names case ${caseName} not exactly once`)
   const branch = (branches[1] ?? '').split('break;')[0] ?? ''
   const [found, ...more] = literalsIn(branch)
   if (found === undefined || more.length > 0) {
-    throw new Error(`${fn}: the effect of case ${caseName} is not one literal`)
+    throw bw2Error(`${fn}: the effect of case ${caseName} is not one literal`)
   }
   return literalOf(found, fn, `effect of case ${caseName}`)
 }
@@ -59,11 +60,11 @@ const HURTING = ['CONDITION_POISON', 'CONDITION_BURN']
 function commonBody(pokeparamH: string): string {
   const code = stripComments(pokeparamH)
   const head = /\bstruct\s+BattleCondition\s*\{/.exec(code)
-  if (head === null) throw new Error('no struct BattleCondition in the source')
+  if (head === null) throw bw2Error('no struct BattleCondition in the source')
   const open = head.index + head[0].length - 1
   const body = code.slice(open + 1, closingBrace(code, open) - 1)
   const common = /\bstruct\s*\{([^{}]*)\}\s*common\s*;/.exec(body)
-  if (common === null) throw new Error('struct BattleCondition has no struct member common')
+  if (common === null) throw bw2Error('struct BattleCondition has no struct member common')
   return common[1] ?? ''
 }
 
@@ -74,10 +75,10 @@ function conditionOf(pokeparamH: string) {
   const shift = (name: string, value: number, role: string) => {
     const field = fields[name]
     if (field?.bit === undefined || field.bits === undefined) {
-      throw new Error(`BattleCondition: common.${name} is no bit-field`)
+      throw bw2Error(`BattleCondition: common.${name} is no bit-field`)
     }
     if (value >= 2 ** field.bits) {
-      throw new Error(`BattleCondition: common.${name} is too narrow for ${role}`)
+      throw bw2Error(`BattleCondition: common.${name} is too narrow for ${role}`)
     }
     return value * 2 ** (field.offset * 8 + field.bit)
   }
@@ -92,7 +93,7 @@ export function conditionValues(input: EffectInput): EffectNumbers['conditionVal
   const types = enumAround(input.pokeparamH, 'BTL_CONDITION_TYPE_NONE')
   const type = (name: string) => {
     const value = types[`BTL_CONDITION_TYPE_${name}`]
-    if (value === undefined) throw new Error(`no condition type BTL_CONDITION_TYPE_${name}`)
+    if (value === undefined) throw bw2Error(`no condition type BTL_CONDITION_TYPE_${name}`)
     return value
   }
   const bad = defineValue(input.pokeparamH, 'BTL_CONDITION_BADLY_POISONED_TURNS')
@@ -113,7 +114,7 @@ export function conditionValues(input: EffectInput): EffectNumbers['conditionVal
 /** One match of `pattern` in `fn`'s body, its first group a literal of the role `role`. */
 export function oneLiteral(source: string, fn: string, pattern: RegExp, role: string): number {
   const found = [...bodyText(source, fn).matchAll(pattern)]
-  if (found.length !== 1) throw new Error(`${fn}: no one ${role}`)
+  if (found.length !== 1) throw bw2Error(`${fn}: no one ${role}`)
   return literalOf(found[0]?.[1] ?? '', fn, role)
 }
 
@@ -134,7 +135,7 @@ export const weatherTurns = (flowC: string): number =>
 /** The mask of GetClientSide's `return clientId & <literal>;`. */
 export function sideMask(mainC: string): number {
   const shape = /^return clientId & ([^;]+);$/.exec(bodyText(mainC, 'GetClientSide'))
-  if (shape === null) throw new Error('GetClientSide: no return clientId & <literal>')
+  if (shape === null) throw bw2Error('GetClientSide: no return clientId & <literal>')
   return literalOf(shape[1] ?? '', 'GetClientSide', 'mask')
 }
 
@@ -150,7 +151,7 @@ function viewedEffect(call: Record<string, string>, fn: string, none: number, ro
   const placed = role === 'hit'
   if (isNone(call.pos1, none) === placed || !isNone(call.pos2, none)) {
     const where = placed ? 'no effect at one position' : 'an effect at a position'
-    throw new Error(`${fn}: the ${role} is ${where}`)
+    throw bw2Error(`${fn}: the ${role} is ${where}`)
   }
   return literalOf(call.effect ?? '', fn, 'effect')
 }
@@ -162,9 +163,9 @@ export function sandEffects(flowC: string, posH: string): EffectNumbers['sandEff
   const none = defineValue(posH, 'BTL_POS_NONE')
   const [damage, check] = ['ServerControl_WeatherDamage', 'ServerControl_TurnCheckWeather']
   const hits = callsOf(flowC, damage, VIEW)
-  if (hits.length !== 2) throw new Error(`${damage} calls ${VIEW} not exactly twice`)
+  if (hits.length !== 2) throw bw2Error(`${damage} calls ${VIEW} not exactly twice`)
   const after = callsOf(flowC, check, VIEW)
-  if (after.length !== 1) throw new Error(`${check} calls ${VIEW} not exactly once`)
+  if (after.length !== 1) throw bw2Error(`${check} calls ${VIEW} not exactly once`)
   return {
     hit: viewedEffect(hits[0] ?? {}, damage, none, 'hit'),
     after: viewedEffect(after[0] ?? {}, check, none, 'effect after the hits'),
@@ -178,7 +179,7 @@ const ADD_ENTRY = /^\{ (ABILITY_\w+), (EventAdd\w+) \}$/
 export function memberInAbilities(abilitiesC: string): string[] {
   const code = stripComments(abilitiesC)
   const head = /\bsAbilityEventAddTable\[\]\s*=\s*\{/.exec(code)
-  if (head === null) throw new Error('no table sAbilityEventAddTable[] = { ... } in the source')
+  if (head === null) throw bw2Error('no table sAbilityEventAddTable[] = { ... } in the source')
   const open = head.index + head[0].length - 1
   const entries = code
     .slice(open + 1, closingBrace(code, open) - 1)
@@ -189,7 +190,7 @@ export function memberInAbilities(abilitiesC: string): string[] {
     .map((entry) => {
       const match = ADD_ENTRY.exec(entry)
       if (match === null) {
-        throw new Error('sAbilityEventAddTable: an entry is no { ABILITY_*, EventAdd* }')
+        throw bw2Error('sAbilityEventAddTable: an entry is no { ABILITY_*, EventAdd* }')
       }
       return { ability: match[1] ?? '', adder: match[2] ?? '' }
     })
@@ -203,10 +204,10 @@ function handlersOf(code: string, adder: string): string[] {
   const body = bodyOf(code, `*${adder}(`).replace(/\s+/g, ' ').trim()
   const table = /^\*priority = [^;]+; return (s\w+);$/.exec(body)
   if (table?.[1] === undefined) {
-    throw new Error(`${adder} returns no handler table by name`)
+    throw bw2Error(`${adder} returns no handler table by name`)
   }
   const head = new RegExp(`\\b${table[1]}\\[\\]\\s*=\\s*\\{`).exec(code)
-  if (head === null) throw new Error(`no handler table ${table[1]}`)
+  if (head === null) throw bw2Error(`no handler table ${table[1]}`)
   const open = head.index + head[0].length - 1
   const entries = code.slice(open + 1, closingBrace(code, open) - 1)
   return [...entries.matchAll(/\{\s*(\w+)\s*,/g)].map(([, event = '']) => event)
@@ -241,6 +242,6 @@ export const effectNumbers = (
 
 function constantOf(constants: Readonly<Record<string, number>>, name: string): number {
   const value = constants[name]
-  if (value === undefined) throw new Error(`the battle's constants lack ${name}`)
+  if (value === undefined) throw bw2Error(`the battle's constants lack ${name}`)
   return value
 }

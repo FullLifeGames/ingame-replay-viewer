@@ -111,6 +111,18 @@ export const PKM: PkmNumbers = {
   natures: { NATURE_CALM: 3, NATURE_BOLD: 4 },
 }
 
+/** A PID whose selector value under PKM is 0 (the logical order), and one whose value is 2. Ours,
+ * not pokebw2's: the derivation table runs them on the real format too, where no block of theirs
+ * sits at the place the real order gives it. */
+export const ROW_0_PID = 0x0001_0123
+export const ROW_2_PID = 0x1234_0812
+
+/** One PID for each row of `pkm`'s block table: the row in the selector's bits, over low bits
+ * of our own that each row shares. Under PKM's selector, no block of theirs sits at the place
+ * the real order gives it. */
+export const rowPids = (pkm: PkmNumbers): number[] =>
+  pkm.blockOffsets.map((_, row) => ((row << pkm.selector.shift) | 0x0006_0001) >>> 0)
+
 /** The invented string terminator. */
 export const TERMINATOR = 0xfff0
 

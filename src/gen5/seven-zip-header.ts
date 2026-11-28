@@ -34,6 +34,10 @@ const ITEM_BITS = 8
  * must be 0". */
 const ALTERNATIVE_METHODS = 0x80
 
+/** A coder's flag bit 6, which 7zFormat.txt marks "Reserved": a coder that sets it means what
+ * this reader cannot know. */
+const RESERVED_FLAG = 0x40
+
 /** A coder's method id in hex, and its properties. */
 export interface Coder {
   id: string
@@ -94,6 +98,11 @@ function readCoder(reader: ByteReader): Coder {
   if (flags & ALTERNATIVE_METHODS) {
     throw new Error(
       `The 7z archive holds a coder ${methodName(id)} with the flag for alternative methods, which the format no longer uses.`,
+    )
+  }
+  if (flags & RESERVED_FLAG) {
+    throw new Error(
+      `The 7z archive holds a coder ${methodName(id)} with the reserved flag bit 6 set, which the format keeps at 0.`,
     )
   }
   if (flags & 0x10) {

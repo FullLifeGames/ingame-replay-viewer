@@ -64,13 +64,13 @@ describe('singleClients', () => {
   it('refuses a setup with no client or two of a side, or an argument that is no number', () => {
     const main = (from: string, to: string) => () => singleClients(swap(MAIN_C, from, to), CLIENT_H)
     expect(main('BattleClient_Create(mainModule, 5', 'Other(mainModule, 5')).toThrow(
-      /0 clients as the opponent's/,
+      /creates no client as the opponent's/,
     )
     expect(main('BattleClient_Create(mainModule, 5', 'BattleClient_Create(mainModule, 0')).toThrow(
-      /2 clients as the player's/,
+      /creates more than one client as the player's/,
     )
     expect(main('clients[0]', 'clients[1]')).toThrow(/another client's slot/)
-    expect(main('pokeCons[2], 2,', 'pokeCons[2], TWO,')).toThrow(/clientId is "TWO"/)
+    expect(main('pokeCons[2], 2,', 'pokeCons[2], TWO,')).toThrow(/clientId is no plain number/)
     expect(main('AloneSingle', 'AloneTriple')).toThrow(/BtlMain_SetupAloneSingle/)
   })
 
@@ -80,17 +80,17 @@ describe('singleClients', () => {
     const third =
       'mainModule->clients[1] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[1], 1, 0, h);'
     expect(main('    return TRUE;', `    ${third}\n    return TRUE;`)).toThrow(
-      /2 clients as the player's/,
+      /creates more than one client as the player's/,
     )
     expect(
       main('BattleClient_Create(mainModule, 5', 'BattleClient_Create(mainModule, TRUE'),
-    ).toThrow(/isAI is "TRUE"/)
+    ).toThrow(/isAI is no plain number/)
     const lastAI = swap(
       swap(CLIENT_H, 'u8 isAI,', 'u8 mode,'),
       'HeapID heapId);',
       'HeapID heapId, u8 isAI);',
     )
-    expect(() => singleClients(MAIN_C, lastAI)).toThrow(/isAI is "undefined"/)
+    expect(() => singleClients(MAIN_C, lastAI)).toThrow(/isAI is no plain number/)
   })
 
   it('refuses a prototype without the parameters it reads', () => {
@@ -113,23 +113,23 @@ describe('setupIndices', () => {
   it('refuses a trainer loaded twice, at another party, at the player, or at a named client', () => {
     const setup = (from: string, to: string) => () => setupIndices(swap(SETUP_C, from, to))
     const load = 'BtlSetup_LoadTrainer(setup, &setup->party[3], trainerId, 3, heapId);'
-    expect(setup(load, `${load}\n${load}`)).toThrow(/2 times, not once/)
+    expect(setup(load, `${load}\n${load}`)).toThrow(/calls BtlSetup_LoadTrainer more than once/)
     expect(setup('&setup->party[3]', '&setup->party[1]')).toThrow(/outside its client's/)
-    expect(setup('&setup->party[3]', 'setup->party')).toThrow(/party is "undefined"/)
+    expect(setup('&setup->party[3]', 'setup->party')).toThrow(/party is no plain number/)
     expect(setup('party[3], trainerId, 3,', 'party[2], trainerId, 2,')).toThrow(/player's element/)
     expect(setup('trainerId, 3, heapId', 'trainerId, OPPONENT, heapId')).toThrow(
-      /client is "OPPONENT"/,
+      /client is no plain number/,
     )
   })
 
   it("refuses a player's party or info set twice or apart, and the info never set", () => {
     const setup = (from: string, to: string) => () => setupIndices(swap(SETUP_C, from, to))
     expect(setup('PokeParty_Copy(', 'setup->party[2] = Other(); PokeParty_Copy(')).toThrow(
-      /the player's party 2 times/,
+      /sets the player's party more than once/,
     )
     expect(setup('playerInfo[2] = Get', 'playerInfo[1] = Get')).toThrow(/player's info outside/)
     const info = 'setup->playerInfo[2] = GetGameDataPlayerInfo(gameData);'
-    expect(setup(info, '')).toThrow(/the player's info 0 times/)
+    expect(setup(info, '')).toThrow(/sets the player's info never/)
   })
 })
 
@@ -149,7 +149,9 @@ describe('checkPlayerClient', () => {
     const check = (setupC: string) => () => {
       checkPlayerClient({ player: 2, opponent: 0 }, setupC)
     }
-    expect(check(swap(SETUP_C, named, ''))).toThrow(/playerClientId 0 times/)
-    expect(check(swap(SETUP_C, named, `${named}\n    ${named}`))).toThrow(/playerClientId 2 times/)
+    expect(check(swap(SETUP_C, named, ''))).toThrow(/sets playerClientId never/)
+    expect(check(swap(SETUP_C, named, `${named}\n    ${named}`))).toThrow(
+      /sets playerClientId more than once/,
+    )
   })
 })

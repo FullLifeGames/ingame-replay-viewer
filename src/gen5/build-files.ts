@@ -60,11 +60,11 @@ function versionOf(json: unknown): number | undefined {
   return typeof version === 'number' ? version : undefined
 }
 
-/** The sentence for numbers whose shape is not this page's, or undefined when it is. */
-function versionProblem(json: unknown): string | undefined {
+/** The sentence for numbers whose shape is not the reader's, or undefined when it is. */
+function versionProblem(json: unknown, reader: string): string | undefined {
   const version = versionOf(json)
   if (version === BW2_NUMBERS_VERSION) return undefined
-  const ours = `this page reads version ${String(BW2_NUMBERS_VERSION)}`
+  const ours = `${reader} reads version ${String(BW2_NUMBERS_VERSION)}`
   const theirs =
     version === undefined
       ? 'names no version of its numbers'
@@ -74,10 +74,12 @@ function versionProblem(json: unknown): string | undefined {
 
 /** The numbers as the page reads them, or the sentence why not: they must name `pin`, the commit
  * this page was built for, since numbers of another commit can drive the game wrong, and
- * BW2_NUMBERS_VERSION, since a file of another shape fails later where a key is missing. */
+ * BW2_NUMBERS_VERSION, since a file of another shape fails later where a key is missing. The
+ * sentence names `reader`, the page or the run script that refused the file. */
 export function numbersOf(
   json: unknown,
   pin: string = POKEBW2.commit,
+  reader = 'this page',
 ): { numbers: Bw2Numbers } | { problem: string } {
   const commit = commitOf(json)
   const again = runMaker('numbers')
@@ -86,16 +88,17 @@ export function numbersOf(
   }
   if (commit !== pin) {
     return {
-      problem: `${pathOf('numbers')} holds the numbers of pokebw2 ${commit}, and this page reads pokebw2 ${pin}. ${again} to make them anew.`,
+      problem: `${pathOf('numbers')} holds the numbers of pokebw2 ${commit}, and ${reader} reads pokebw2 ${pin}. ${again} to make them anew.`,
     }
   }
-  const problem = versionProblem(json)
+  const problem = versionProblem(json, reader)
   return problem === undefined ? { numbers: json as Bw2Numbers } : { problem }
 }
 
-/** The numbers through numbersOf's check, for the run scripts: its sentence as an Error. */
-export function checkedNumbers(json: unknown): Bw2Numbers {
-  const got = numbersOf(json)
+/** The numbers through numbersOf's check, for the run scripts: its sentence, which names
+ * `reader`, as an Error. */
+export function checkedNumbers(json: unknown, reader?: string): Bw2Numbers {
+  const got = numbersOf(json, POKEBW2.commit, reader)
   if ('problem' in got) throw new Error(got.problem)
   return got.numbers
 }

@@ -6,6 +6,7 @@
 // stops the generator.
 import type { ActorPlace } from '../src/gen5/bw2-numbers.ts'
 import { bodyOf, literal, stripComments } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 
 /** The files that tie the save's trainer to his NPC entry, and his constant's name. */
 export const SAVE_TRAINER = {
@@ -36,9 +37,9 @@ export function listConstants(text: string): Record<string, number> {
     const [name = '', given] = line.split('=').map((part) => part.trim())
     const number = given === undefined ? value + 1 : literal(given)
     if (!NAME.test(name) || number === undefined) {
-      throw new Error(`the list's line of ${name} holds no name or no number`)
+      throw bw2Error(`the list's line of ${name} holds no name or no number`)
     }
-    if (name in constants) throw new Error(`${name} stands twice in the list`)
+    if (name in constants) throw bw2Error(`${name} stands twice in the list`)
     constants[name] = number
     value = number
   }
@@ -52,7 +53,9 @@ export function trainerScriptOffset(source: string): number {
   const body = bodyOf(stripComments(source), `${NORMAL_SCRIPT}(`).trim()
   const offset = /^return\s+\w+\s*\+\s*(\w+)\s*;$/.exec(body)?.[1]
   const value = offset === undefined ? undefined : literal(offset)
-  if (value === undefined) throw new Error(`${NORMAL_SCRIPT} is not "return <id> + <number>;"`)
+  if (value === undefined) {
+    throw bw2Error(`${NORMAL_SCRIPT} returns no sum of its trainer ID and a plain number`)
+  }
   return value
 }
 
@@ -71,7 +74,7 @@ const TRAINER_TYPE = 'ACTOR_EVENT_TYPE_TRAINER'
 /** The NPCs of the trainer type in the events file that run the script `script`. */
 export function trainerMatches(eventsText: string, script: number): MapNpc[] {
   const { npcs } = JSON.parse(eventsText) as { npcs?: MapNpc[] }
-  if (!Array.isArray(npcs)) throw new Error('the events file lacks its npcs')
+  if (!Array.isArray(npcs)) throw bw2Error('the events file lacks its npcs')
   return npcs.filter((npc) => npc.type === TRAINER_TYPE && npc.script === script)
 }
 
@@ -82,11 +85,12 @@ export function saveTrainer(
   trainer: string = SAVE_TRAINER.trainer,
 ): ActorPlace {
   const id = listConstants(sources.trainers)[trainer]
-  if (id === undefined) throw new Error(`the list of trainers lacks ${trainer}`)
+  if (id === undefined) throw bw2Error(`the list of trainers lacks ${trainer}`)
   const hits = trainerMatches(sources.events, id + trainerScriptOffset(sources.script))
   const [only] = hits
   if (only === undefined || hits.length > 1) {
-    throw new Error(`${trainer}: ${String(hits.length)} trainer NPCs run his script, not one`)
+    const npcs = only === undefined ? 'no trainer NPC runs' : 'more than one trainer NPC runs'
+    throw bw2Error(`${trainer}: ${npcs} his script`)
   }
   return { x: only.grid.x, z: only.grid.z }
 }

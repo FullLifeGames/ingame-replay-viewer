@@ -26,10 +26,10 @@ describe('checkAdapterLayout', () => {
     const back = { ...LAYOUT.fields, clientId: { offset: 0x1f, size: 1 } }
     expect(() => {
       checkAdapterLayout({ ...LAYOUT, fields: back })
-    }).toThrow(/clientId.*0x1f/)
+    }).toThrow(/^clientId lies before \w+, an earlier member$/)
     expect(() => {
       checkAdapterLayout({ ...LAYOUT, size: 0x40 })
-    }).toThrow(/sendCmd.*0x40/)
+    }).toThrow("sendCmd ends past the adapter's size")
   })
 
   it('refuses returned and isNet unless they are bit-fields of one byte that do not overlap', () => {

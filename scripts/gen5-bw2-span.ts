@@ -5,19 +5,20 @@
 // number of pokebw2.
 import type { Span } from '../src/gen5/bw2-numbers.ts'
 import { bodyOf, stripComments } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 
 const SECTION = /^\s*(\.\w+)\s+start:0x([0-9a-f]+)\s+end:0x([0-9a-f]+)\s+kind:\w+\s+align:\d+$/i
 
 function sectionSpan(line: string, name: string): Span {
   const match = SECTION.exec(line)
   const section = line.trim().split(/\s+/, 1)[0] ?? ''
-  if (match === null) throw new Error(`${name}: cannot read the link file's section ${section}`)
+  if (match === null) throw bw2Error(`${name}: cannot read the link file's section ${section}`)
   const span = {
     start: Number.parseInt(match[2] ?? '', 16),
     end: Number.parseInt(match[3] ?? '', 16),
   }
   if (span.end < span.start) {
-    throw new Error(`${name}: the section ${section} ends before it starts`)
+    throw bw2Error(`${name}: the section ${section} ends before it starts`)
   }
   return span
 }
@@ -30,7 +31,7 @@ export function linkSpan(text: string, name: string): Span {
   const spans = lines
     .slice(0, blank < 0 ? lines.length : blank)
     .map((line) => sectionSpan(line, name))
-  if (spans.length === 0) throw new Error(`${name}: the link file starts with no section`)
+  if (spans.length === 0) throw bw2Error(`${name}: the link file starts with no section`)
   return {
     start: Math.min(...spans.map((span) => span.start)),
     end: Math.max(...spans.map((span) => span.end)),
@@ -42,7 +43,7 @@ const meets = (a: Span, b: Span) => a.start < b.end && b.start < a.end
 /** Throws, naming both, when `span` shares a byte with any of `others`. */
 export function checkApart(name: string, span: Span, others: Readonly<Record<string, Span>>): void {
   for (const [other, otherSpan] of Object.entries(others)) {
-    if (meets(span, otherSpan)) throw new Error(`the span of ${name} meets the span of ${other}`)
+    if (meets(span, otherSpan)) throw bw2Error(`the span of ${name} meets the span of ${other}`)
   }
 }
 
@@ -58,7 +59,7 @@ export function gameInitOverlays(mainC: string): string[] {
   const body = bodyOf(stripComments(mainC), 'void GameInit(')
   const loads = [...body.matchAll(LOAD)].map(([, id = '']) => overlayName(Number(id)))
   if ([...body.matchAll(ANY_LOAD)].length !== loads.length) {
-    throw new Error('GameInit calls GFL_OvlLoad in a form other than GFL_OvlLoad(OVERLAY_ID(n))')
+    throw bw2Error('GameInit calls GFL_OvlLoad in a form other than GFL_OvlLoad(OVERLAY_ID(n))')
   }
   return loads
 }
@@ -67,8 +68,8 @@ export function gameInitOverlays(mainC: string): string[] {
 export function checkBootOverlays(loaded: readonly string[], listed: readonly string[]): void {
   const unread = loaded.filter((name) => !listed.includes(name))
   if (unread.length > 0) {
-    throw new Error(`GameInit loads ${unread.join(', ')}, whose link file is unread`)
+    throw bw2Error(`GameInit loads ${unread.join(', ')}, whose link file is unread`)
   }
   const unloaded = listed.filter((name) => !loaded.includes(name))
-  if (unloaded.length > 0) throw new Error(`GameInit does not load ${unloaded.join(', ')}`)
+  if (unloaded.length > 0) throw bw2Error(`GameInit does not load ${unloaded.join(', ')}`)
 }

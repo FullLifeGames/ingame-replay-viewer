@@ -7,6 +7,7 @@ import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines.ts'
 import { type Gen5Line, GEN5_LINES } from '../src/gen5/backend/lines.ts'
 import type { TextNumbers } from '../src/gen5/bw2-numbers.ts'
 import { enumAround, literal, literalsIn } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, FLOW_SOURCES, type FlowInput, literalOf } from './gen5-bw2-flow.ts'
 
 /** The text of the source a line's C lives in. */
@@ -14,7 +15,7 @@ function sourceText(input: FlowInput, file: string): string {
   const role = (Object.keys(FLOW_SOURCES) as (keyof FlowInput)[]).find(
     (key) => FLOW_SOURCES[key] === file,
   )
-  if (role === undefined) throw new Error(`${file} is no source of the flow`)
+  if (role === undefined) throw bw2Error(`${file} is no source of the flow`)
   return input[role]
 }
 
@@ -47,7 +48,7 @@ export function putIds(input: FlowInput, source: Gen5Line['source']): number[] {
   const what = putName(source.put)
   const messages =
     source.put === 'message literal' ? literalsIn(body) : putsOf(body, input.flowC, source.put)
-  if (messages.length === 0) throw new Error(`${fn} puts no ${what}`)
+  if (messages.length === 0) throw bw2Error(`${fn} puts no ${what}`)
   return messages.map((message) => literalOf(message, fn, `message of a ${what}`))
 }
 
@@ -60,9 +61,9 @@ export function checkLineSources(
 ): void {
   for (const line of Object.values(lines)) {
     const id = text[line.bank][line.label]
-    if (id === undefined) throw new Error(`the ${line.bank} bank has no ${line.label}`)
+    if (id === undefined) throw bw2Error(`the ${line.bank} bank has no ${line.label}`)
     if (!putIds(input, line.source).includes(id)) {
-      throw new Error(`${line.label} is not what ${line.source.function} puts`)
+      throw bw2Error(`${line.label} is not what ${line.source.function} puts`)
     }
   }
 }

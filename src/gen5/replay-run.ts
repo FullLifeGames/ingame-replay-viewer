@@ -35,12 +35,13 @@ export function playerAdapter(numbers: Bw2Numbers, read32: (address: number) => 
 }
 
 /** The first run: the direct entry from boot with the replay's parties and trainer names, the
- * battle's checks at its end, and the names cut in a Pokémon as notes. */
+ * battle's checks at its end, the names cut in a Pokémon as notes, and the entry's line on the
+ * HP numbers. */
 export function entryRun(
   replay: Gen5Replay,
   numbers: Bw2Numbers,
   routine: RoutineBuild,
-): { plan: RunPlan; notes: string[] } {
+): { plan: RunPlan; notes: string[]; hpNumbers: string } {
   const refs = battleRefs(numbers)
   const entry = replayEntry(replay, {
     entry: numbers.entry,
@@ -51,7 +52,8 @@ export function entryRun(
     gauge: numbers.gauge,
   })
   const watch = [...entry.watch, ...refs.watch]
-  return { plan: { steps: entry.steps, startFrame: 0, watch, stateMarks: [] }, notes: entry.notes }
+  const plan = { steps: entry.steps, startFrame: 0, watch, stateMarks: [] }
+  return { plan, notes: entry.notes, hpNumbers: entry.hpNumbers }
 }
 
 /** What the second run starts from: the player's adapter, the entry's marks and, when asked, a

@@ -1,7 +1,17 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { readSources } from './gen5-bw2'
-import { checkoutSteps, listedReader, POKEBW2, POKEBW2_FILES } from './gen5-bw2-source'
+import {
+  checkout,
+  type CheckoutTools,
+  checkoutSteps,
+  listedReader,
+  POKEBW2,
+  POKEBW2_FILES,
+} from './gen5-bw2-source'
 import { TEXT_BANKS } from './gen5-moment-scene'
 
 const DIR = '/invented/pokebw2'
@@ -86,5 +96,145 @@ describe('checkoutSteps', () => {
 
   it('leaves a full checkout as it is', () => {
     expect(checkoutSteps('full', DIR)).toEqual([])
+  })
+})
+
+/** A checkout's state as the fake git shows it: its `.git`, its sparse key, its head, and the
+ * subcommand that fails as a fetch without network does. */
+interface FakeCheckout {
+  git?: boolean
+  sparseKey?: string | undefined
+  head?: string
+  failAt?: string
+}
+
+const FETCH_FAILED = new Error('fatal: unable to access the invented remote')
+const NO_COMMIT = new Error('fatal: ambiguous argument HEAD: unknown revision')
+
+/** Tools for checkout() that run no git and touch no file, and record each call. */
+function fakeTools(state: FakeCheckout) {
+  const calls: string[][] = []
+  const made: string[] = []
+  const said: string[] = []
+  let clock = 1000
+  const git = (...args: string[]) => {
+    calls.push(args)
+    const command = args[2]
+    if (command === state.failAt) throw FETCH_FAILED
+    if (command === 'config') {
+      if (state.sparseKey === undefined) throw new Error('git config exits 1 when the key is unset')
+      return `${state.sparseKey}\n`
+    }
+    if (command !== 'rev-parse') return ''
+    if (state.head === undefined) throw NO_COMMIT
+    return `${state.head}\n`
+  }
+  const tools: CheckoutTools = {
+    git,
+    exists: (path) => path === `${DIR}/.git` && state.git === true,
+    mkdir: (dir) => made.push(dir),
+    say: (line) => said.push(line),
+    now: () => (clock += 2500),
+  }
+  return { tools, calls, made, said }
+}
+
+const REV_PARSE = ['-C', DIR, 'rev-parse', 'HEAD']
+const CONFIG = ['-C', DIR, 'config', '--get', 'core.sparseCheckout']
+const OTHER_COMMIT = 'deadbeef'.repeat(5)
+
+// Scene: the first run fetches the pin; every later one sets the sparse list and checks the head.
+describe('checkout', () => {
+  it('fetches the pin into a new folder in five steps, checks the head and says so once', () => {
+    const { tools, calls, made, said } = fakeTools({ head: POKEBW2.commit })
+    expect(checkout(DIR, tools)).toBe(DIR)
+    expect(made).toEqual([DIR])
+    expect(calls).toEqual([...checkoutSteps('none', DIR), REV_PARSE])
+    expect(said).toEqual([`gen5-bw2: fetched pokebw2 at ${POKEBW2.commit} in 2.5 s\n`])
+  })
+
+  it('sets the list again on a sparse checkout and says nothing', () => {
+    const { tools, calls, made, said } = fakeTools({
+      git: true,
+      sparseKey: 'true',
+      head: POKEBW2.commit,
+    })
+    expect(checkout(DIR, tools)).toBe(DIR)
+    expect(calls).toEqual([CONFIG, ...checkoutSteps('sparse', DIR), REV_PARSE])
+    expect(made).toEqual([])
+    expect(said).toEqual([])
+  })
+
+  it.each([
+    ['unset', undefined],
+    ['set to false', 'false'],
+  ])('leaves a full checkout, its sparse key %s, as it is', (_key, sparseKey) => {
+    const { tools, calls, said } = fakeTools({ git: true, sparseKey, head: POKEBW2.commit })
+    expect(checkout(DIR, tools)).toBe(DIR)
+    expect(calls).toEqual([CONFIG, REV_PARSE])
+    expect(said).toEqual([])
+  })
+
+  it('throws on a head at another commit, naming both commits', () => {
+    const { tools } = fakeTools({ git: true, sparseKey: 'true', head: OTHER_COMMIT })
+    expect(() => checkout(DIR, tools)).toThrow(
+      `pokebw2 stands at ${OTHER_COMMIT}, not the pinned ${POKEBW2.commit}`,
+    )
+  })
+
+  // Scene: CI's runner cannot reach GitHub. The step must fail with git's own message.
+  it("throws git's error on a failed fetch, says nothing and never reads the head", () => {
+    const { tools, calls, said } = fakeTools({ failAt: 'fetch', head: POKEBW2.commit })
+    expect(() => checkout(DIR, tools)).toThrow(FETCH_FAILED)
+    expect(calls.at(-1)?.[2]).toBe('fetch')
+    expect(calls).not.toContainEqual(REV_PARSE)
+    expect(said).toEqual([])
+  })
+
+  // Scene: a local fetch failed after the sparse list was set, and the next run meets a .git
+  // with no commit. The error names the folder to remove.
+  it('throws on a sparse checkout with no commit, naming the folder to remove', () => {
+    const { tools, calls } = fakeTools({ git: true, sparseKey: 'true' })
+    expect(() => checkout(DIR, tools)).toThrow(
+      `pokebw2 has no commit in ${DIR}, as a failed fetch leaves it: remove ${DIR} and run again`,
+    )
+    expect(calls).toEqual([CONFIG, ...checkoutSteps('sparse', DIR), REV_PARSE])
+  })
+})
+
+/** The steps of CI's workflow, each from its dash to the next. */
+function ciSteps(): string[] {
+  const ci = readFileSync(join(import.meta.dirname, '../.github/workflows/ci.yml'), 'utf8')
+  return ci.split(/^(?= {6}- )/m)
+}
+
+/** The one step of CI's workflow that runs `command`. */
+function ciStep(command: string): string {
+  const found = ciSteps().filter((step) => step.includes(`run: ${command}\n`))
+  expect(found).toHaveLength(1)
+  return found[0] ?? ''
+}
+
+// Scene: CI cannot fetch the pin. The generator's step must fail, and the check must still run,
+// so the real specs turn the job red by name instead of skipping.
+describe("CI's path after a failed fetch", () => {
+  it('fails the step that fetches and generates: it carries no continue-on-error', () => {
+    expect(ciStep('node scripts/gen5-bw2.ts --quiet')).not.toContain('continue-on-error')
+  })
+
+  // Scene: the clang step carries no `if`, so a failed fetch skips it too, and under CI the
+  // WebAssembly divide guard (scripts/wasm-divide-wasm.test.ts) fails beside the real specs.
+  it('skips the clang step after a failed fetch: it follows the fetch and carries no if', () => {
+    const steps = ciSteps()
+    const at = (part: string) => steps.findIndex((step) => step.includes(part))
+    expect(at('Make clang and wasm-ld')).toBe(at('run: node scripts/gen5-bw2.ts --quiet\n') + 1)
+    expect(steps[at('Make clang and wasm-ld')]).not.toMatch(/^ +(- )?if:/m)
+  })
+
+  it('runs the check after a failed step, once the dependencies are in', () => {
+    expect(ciStep('npm ci')).toContain('- id: deps\n')
+    expect(ciStep('npm run check')).toContain(
+      "- if: ${{ !cancelled() && steps.deps.outcome == 'success' }}\n",
+    )
   })
 })

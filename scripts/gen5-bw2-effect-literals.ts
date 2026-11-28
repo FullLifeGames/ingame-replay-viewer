@@ -5,6 +5,7 @@
 // show no number of pokebw2.
 import { defineValue, literal } from './gen5-bw2-c.ts'
 import { type EffectInput, oneLiteral } from './gen5-bw2-effects.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, literalOf, passedLiteral } from './gen5-bw2-flow.ts'
 
 /** The conditions whose stopped move plays an effect in ServerControl_MoveFail. */
@@ -28,7 +29,7 @@ function caseOfValue(source: string, fn: string, value: number, role: string): s
     .split(/\bcase /)
     .slice(1)
     .filter((branch) => literal(branch.slice(0, branch.indexOf(':'))) === value)
-  if (found.length !== 1) throw new Error(`${fn}: no one case for the ${role}`)
+  if (found.length !== 1) throw bw2Error(`${fn}: no one case for the ${role}`)
   return (found[0] ?? '').split('break;')[0] ?? ''
 }
 
@@ -40,7 +41,7 @@ function cantEffect(flowC: string, condition: CantCondition): number {
   const cause = oneLiteral(flowC, 'ServerControl_CheckMoveFail', causeAt, role)
   const branch = caseOfValue(flowC, FAIL, cause, role)
   const effects = [...branch.matchAll(EFFECT_AT)]
-  if (effects.length !== 1) throw new Error(`${FAIL}: no one effect for the ${role}`)
+  if (effects.length !== 1) throw bw2Error(`${FAIL}: no one effect for the ${role}`)
   return literalOf(effects[0]?.[1] ?? '', FAIL, `effect for the ${role}`)
 }
 
@@ -98,7 +99,7 @@ export interface LiteralNames {
 
 function named(record: Readonly<Record<string, number>>, name: string, what: string): number {
   const value = record[name]
-  if (value === undefined) throw new Error(`${what} lack ${name}`)
+  if (value === undefined) throw bw2Error(`${what} lack ${name}`)
   return value
 }
 
@@ -138,5 +139,5 @@ export function checkEffectLiterals(
 ): void {
   const pairs = literalPairs(effectLiterals(input), names, defineValue(input.posH, 'BTL_POS_NONE'))
   const wrong = pairs.find(([, value, expected]) => value !== expected)
-  if (wrong !== undefined) throw new Error(wrong[0])
+  if (wrong !== undefined) throw bw2Error(wrong[0])
 }

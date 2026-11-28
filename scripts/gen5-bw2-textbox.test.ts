@@ -84,8 +84,10 @@ describe('textBoxNumbers', () => {
   // one.
   it('refuses a glyph with no advance and a character font 0 does not draw, by the font', () => {
     const font0 = JSON.stringify({ glyphs: [{ char: 'Z', advance: 13 }, { char: 'a' }] })
-    expect(() => textBoxNumbers({ ...input, font0 })).toThrow('font0: the glyph "a" has no advance')
-    expect(() => textBoxNumbers({ ...input, chars: '7Zab' })).toThrow('font0 draws no "b"')
+    expect(() => textBoxNumbers({ ...input, font0 })).toThrow('font0: a glyph has no advance')
+    expect(() => textBoxNumbers({ ...input, chars: '7Zab' })).toThrow(
+      'font0 lacks a character that the text box writes',
+    )
   })
 })
 
