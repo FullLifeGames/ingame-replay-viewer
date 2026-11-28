@@ -1,25 +1,52 @@
 import { describe, expect, it } from 'vitest'
 
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
-import { replayScript } from '../../script/testing.ts'
+import { REPLAYS as TEST_REPLAYS, replayScript } from '../../script/testing.ts'
 import { blockRoom } from '../adapter.ts'
 import { packCommands } from '../server-cmd.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { notShown } from './not-shown.ts'
 import { printedCommand } from './printed.ts'
-import { buildGen5Replay, type Gen5Replay } from './replay.ts'
+import { buildGen5Replay, type Gen5Replay, PLAYED_GENS } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
+/** The test replays that play whole in Black 2: one per generation of Gen 1 to 4 (#139, D1),
+ * and both Gen 5 OU ones. */
+const RUN_IDS = [
+  'smogtours-gen1ou-995161',
+  'gen2ou-2718267553',
+  'gen3ou-2717564545',
+  'gen4ou-2719079523',
+  'gen5ou-2718717830',
+  'smogtours-gen5ou-862240',
+]
+
 // Built once, outside the specs' time limit.
-const FIXTURES = {
-  'gen5ou-2718717830': replayScript('gen5ou-2718717830'),
-  'smogtours-gen5ou-862240': replayScript('smogtours-gen5ou-862240'),
+const REPLAYS = RUN_IDS.map((id) => {
+  const script = replayScript(id)
+  return { id, script, replay: buildGen5Replay(script, NUMBERS) }
+})
+
+/** The battle scripts of every test replay of a generation Black 2 plays, by id. */
+const PLAYED = TEST_REPLAYS.map(({ id }) => ({ id, script: replayScript(id) })).filter(
+  ({ script }) => PLAYED_GENS.includes(script.gen),
+)
+
+/** Building the fifteen test replays of Gen 1 to 5 takes 0.7 s alone; the limit stands far above
+ * it for a full check under load. */
+const ALL_LIMIT = 30_000
+
+/** `id: the error` for each script of `played` whose replay does not build. */
+function unbuilt(played: readonly { id: string; script: BattleScript }[]): string[] {
+  return played.flatMap(({ id, script }) => {
+    try {
+      buildGen5Replay(script, NUMBERS)
+      return []
+    } catch (error) {
+      return [`${id}: ${(error as Error).message}`]
+    }
+  })
 }
-const REPLAYS = Object.entries(FIXTURES).map(([id, script]) => ({
-  id,
-  script,
-  replay: buildGen5Replay(script, NUMBERS),
-}))
 
 /** What shows an event without a block: the park (#106) or a turn; the game shows every event
  * before the first turn itself (lane plan D3). */
@@ -63,10 +90,21 @@ function placesOf(script: BattleScript, replay: Gen5Replay) {
   }))
 }
 
-// Scene: the replay spec of #107. Both Gen 5 OU test replays go through the backend; each event
-// plays in a block, is shown by the park, the game or a turn, or is listed as not shown, and the
-// list names why by its kind.
-describe('the Gen 5 OU test replays', () => {
+// Scene: the Gen 5 page offers every test replay of Gen 1 to 5 (#139), so each must build on the
+// invented numbers as the page builds it.
+describe('the test replays of Gen 1 to 5', () => {
+  it('build each one', { timeout: ALL_LIMIT }, () => {
+    expect(PLAYED.map(({ script }) => script.gen).toSorted()).toEqual([
+      1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5,
+    ])
+    expect(unbuilt(PLAYED)).toEqual([])
+  })
+})
+
+// Scene: the replay spec of #107 and #139. The test replays that run go through the backend; each
+// event plays in a block, is shown by the park, the game or a turn, or is listed as not shown, and
+// the list names why by its kind.
+describe('the test replays that run', () => {
   it('give each event one place: a block, the park, the game, a turn or the list', () => {
     for (const { script, replay } of REPLAYS) {
       expect(new Set(script.events.map(key)).size).toBe(script.events.length)
@@ -115,17 +153,50 @@ describe('the Gen 5 OU test replays', () => {
       }),
     )
     expect(printed).toEqual({
+      'smogtours-gen1ou-995161': ['koalacancee forfeited.', 'DADDY TAUROS won the battle!'],
+      'gen2ou-2718267553': ['denyro lost due to inactivity.', 'GSCKING won the battle!'],
+      'gen3ou-2717564545': ['chronosxsonorhc forfeited.', 'oldsmellybastard won the battle!'],
+      'gen4ou-2719079523': ['Model Magneton won the battle!'],
       'gen5ou-2718717830': ['isolatedstar forfeited.', 'abc2158 won the battle!'],
       'smogtours-gen5ou-862240': ['Monai forfeited.', 'tizio potente ao won the battle!'],
     })
   })
 
-  // The list that #118 leaves: nothing unplayed, only the weather's turns and the forms.
+  // The list that #118 leaves for Gen 5: nothing unplayed, only the weather's turns and the forms.
+  // The lists of Gen 1 to 4 as #139 finds them; its later steps move them.
   it('list what does not show by its kind and by event kind', () => {
     const lists = Object.fromEntries(
       REPLAYS.map(({ id, replay }) => [id, notShown(replay.fallbacks)]),
     )
     expect(lists).toEqual({
+      'smogtours-gen1ou-995161': {
+        game: { party: 1 },
+        unplayed: { miss: 2, status: 3, heal: 4, damage: 2, effectStart: 2 },
+      },
+      'gen2ou-2718267553': {
+        game: { party: 1 },
+        unplayed: {
+          sideStart: 3,
+          sideEnd: 2,
+          singleMove: 1,
+          effectStart: 6,
+          effectActivate: 3,
+          fieldActivate: 1,
+          item: 1,
+          damage: 1,
+          statChange: 1,
+        },
+        plain: { switchIn: 2 },
+      },
+      'gen3ou-2717564545': {
+        unplayed: { move: 1, damage: 2, hitCount: 1, ability: 2, itemEnd: 1, heal: 3 },
+        line: { weather: 4 },
+      },
+      'gen4ou-2719079523': {
+        form: { party: 1 },
+        line: { weather: 6 },
+        unplayed: { itemEnd: 1, statChange: 1, move: 1, damage: 1 },
+      },
       'gen5ou-2718717830': {
         line: { weather: 10 },
         form: { party: 1 },
