@@ -101,7 +101,7 @@ describe('entryRun', () => {
       pin: NUMBERS.pokebw2.commit,
       gauge: GAUGE,
     })
-    const { plan, notes } = entryRun(REPLAY, NUMBERS, ROUTINE)
+    const { plan, notes, hpNumbers } = entryRun(REPLAY, NUMBERS, ROUTINE)
     expect(plan).toEqual({
       steps: entry.steps,
       startFrame: 0,
@@ -109,6 +109,7 @@ describe('entryRun', () => {
       stateMarks: [],
     })
     expect(notes).toEqual(entry.notes)
+    expect(hpNumbers).toBe(entry.hpNumbers)
   })
 })
 

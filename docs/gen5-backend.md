@@ -42,6 +42,8 @@ Black 2 has no line for a forfeit, a note of the simulator or a replay's winner,
 
 `GEN5_DUMP=<path> node scripts/gen5-replay.ts --replay <id>` plays a test replay in headless Chromium through the page and EmulatorJS's melonDS. Options: `--run <n>` names the run (label `nosave-direct-<id>-replay-r<n>`), `--every <frames>` sets the frames between two pictures of a waiting block (30), `--blocks <n>` plays the first n blocks for a smoke run, `--against <marks file>` compares the marks with an earlier run's, and `--minutes <n>` sets the deadline (90).
 
+The script builds both runs with the page's functions, `entryRun` and `playRun` in `src/gen5/replay-run.ts`. On top it watches the server and both front Pokémon's HP, and reads both parties' slots at every mark.
+
 The log holds:
 
 - the fallbacks of the team and the commands of every block, with each line's label;
