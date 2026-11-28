@@ -43,17 +43,50 @@ describe('an activation that names its source', () => {
     })
   })
 
-  // Snatch, Guard Split, Power Split and Speed Swap carry `[of]` too, and keep our listed line.
-  it('keeps our listed line for Snatch', () => {
+  // `BattleScript_SnatchedMove`: STRINGID_PKMNSNATCHEDMOVE with the snatcher as B_ATK and the
+  // Pokémon it robbed as B_SCR.
+  it('says that Snatch took the move of its source', () => {
     expect(linesOf('|-activate|p1a: Dugtrio|move: Snatch|[of] p2a: Tyranitar')).toEqual({
-      texts: ['Dugtrio used Snatch!'],
-      fallbacks: [{ kind: 'phrase', detail: 'no game message for Snatch acting' }],
+      texts: ["Dugtrio snatched the opposing Tyranitar's move!"],
+      fallbacks: [],
     })
   })
 
-  it('keeps our listed line for an Attract that names no source', () => {
+  // `BattleScript_EffectGuardSplit` and `BattleScript_EffectPowerSplit` name their user alone, as
+  // B_ATK, so a line without `[of]` says the same.
+  it.each([
+    ['Guard Split', 'Dugtrio shared its guard with the target!'],
+    ['Power Split', 'Dugtrio shared its power with the target!'],
+  ])('says the line of %s with its source or without', (move, text) => {
+    for (const source of ['|[of] p2a: Tyranitar', '']) {
+      expect(linesOf(`|-activate|p1a: Dugtrio|move: ${move}${source}`)).toEqual({
+        texts: [text],
+        fallbacks: [],
+      })
+    }
+  })
+
+  // `BattleScript_EffectSpeedSwap`: STRINGID_ATTACKERSWITCHEDSTATWITHTARGET with the user as B_ATK
+  // and the stat's name as B_BUFF1, which `BS_SwapStats` fills.
+  it('says the stat Speed Swap switched', () => {
+    expect(linesOf('|-activate|p2a: Tyranitar|move: Speed Swap|[of] p1a: Dugtrio')).toEqual({
+      texts: ['The opposing Tyranitar switched Speed with its target!'],
+      fallbacks: [],
+    })
+  })
+
+  // Infatuation ends as its source leaves the field, so the one in love loves the Pokémon out on
+  // the other side.
+  it('says the line of an Attract that names no source with the Pokémon across', () => {
     expect(linesOf('|-activate|p2a: Tyranitar|move: Attract')).toEqual({
-      texts: ['The opposing Tyranitar used Attract!'],
+      texts: ['The opposing Tyranitar is in love with Dugtrio!'],
+      fallbacks: [],
+    })
+  })
+
+  it('keeps our listed line for an Attract with no source and no Pokémon across', () => {
+    expect(linesOf('|faint|p1a: Dugtrio', '|-activate|p2a: Tyranitar|move: Attract')).toEqual({
+      texts: ['Dugtrio fainted!', 'The opposing Tyranitar used Attract!'],
       fallbacks: [{ kind: 'phrase', detail: 'no game message for Attract acting' }],
     })
   })

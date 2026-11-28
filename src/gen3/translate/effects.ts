@@ -45,6 +45,7 @@ const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'su
 const SILENT_STARTS: ReadonlySet<string> = new Set(['bide'])
 
 const DESTINY_BOND = 'destinybond'
+const ATTRACT = 'attract'
 const PERISH_ZERO = 'perish0'
 
 /**
@@ -118,7 +119,7 @@ function endLine(event: EventOf<'effectEnd'>, ctx: Context): PrintText {
  */
 function futureHit(event: EventOf<'effectEnd'>, ctx: Context): void {
   const { who, effect, line } = event
-  const user = ctx.activeOn(who.side === 'near' ? 'far' : 'near')
+  const user = across(who, ctx)
   ctx.mover = user
   if (user === undefined) {
     ctx.note(line, mechanicGap(effect.name, 'hitting from a side with no Pokémon out'))
@@ -142,23 +143,40 @@ function substituteBreaks(event: EventOf<'effectEnd'>, ctx: Context): void {
 /**
  * A substitute that takes a hit (`[damage]`) plays the hit first; an item that acts (a berry as it
  * is eaten, Quick Claw) says its own line; any other effect is a line, which can name the Pokémon
- * of `[of]` (Attract, Lock-On).
+ * of `[of]` (Attract, Lock-On, Snatch).
  */
 export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): void {
   const { who, effect, line } = event
   if (itemActed(event, ctx)) return
-  if (toID(effect.name) === PURSUIT && who !== undefined) {
-    ctx.print(line, withdrawn(ctx.mon(who), ctx.player(who.side).text))
-    return
-  }
+  if (pursuitCallsBack(event, ctx)) return
   if (who !== undefined && takesDown(event, who, ctx)) {
     ctx.takenDown = { ...event, who }
     return
   }
   if (event.damage && who !== undefined) hit(line, ctx.activeSide(who), event.effectiveness, ctx)
-  const source = event.source && ctx.mon(event.source)
-  ctx.print(line, effectActivated(who && ctx.mon(who), effect, source))
+  const source = sourceOf(event, ctx)
+  ctx.print(line, effectActivated(who && ctx.mon(who), effect, source && ctx.mon(source)))
   hitLines(event, ctx)
+}
+
+/** Pursuit's activation, which says "come back" for its target (`PURSUIT`). */
+function pursuitCallsBack({ who, effect, line }: EventOf<'effectActivate'>, ctx: Context): boolean {
+  if (toID(effect.name) !== PURSUIT || who === undefined) return false
+  ctx.print(line, withdrawn(ctx.mon(who), ctx.player(who.side).text))
+  return true
+}
+
+/** The Pokémon out on the side across from `who`, if one is. */
+const across = (who: PokemonRef, ctx: Context) => ctx.activeOn(who.side === 'near' ? 'far' : 'near')
+
+/**
+ * The Pokémon of `[of]`. Attract's line each turn names the one its holder loves; with no `[of]`
+ * that is the Pokémon out across, since infatuation ends as its source leaves the field.
+ */
+function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
+  const { who, effect, source } = event
+  if (source !== undefined || who === undefined || toID(effect.name) !== ATTRACT) return source
+  return across(who, ctx)
 }
 
 /** Whether a Pursuit's activation in this turn called `who` back before its switch. */
