@@ -106,6 +106,11 @@ describe('the moment team', () => {
   })
 })
 
+// The replay's teams load through Vite's module runner: 2.2 s alone at a load of 7, and past the
+// default 5 s three times in full checks beside a second heavy run; the limit is far above twice
+// that.
+const RUNNER_LIMIT = 30_000
+
 // Scene: the run writes the hand team with the names given, or a test replay's teams and names.
 describe('momentTeam', () => {
   it('gives the hand team with the names given and no fallback', async () => {
@@ -115,11 +120,15 @@ describe('momentTeam', () => {
     expect(team.end).toBeUndefined()
   })
 
-  it('loads a test replay’s teams and names through the module runner', async () => {
-    const team = await momentTeam(
-      { from: 'replay', id: 'gen5ou-2718717830', turns: HITS_TURN },
-      NUMBERS,
-    )
-    expect(team).toEqual(replayTeam({ id: 'gen5ou-2718717830', turns: HITS_TURN }, NUMBERS))
-  })
+  it(
+    'loads a test replay’s teams and names through the module runner',
+    { timeout: RUNNER_LIMIT },
+    async () => {
+      const team = await momentTeam(
+        { from: 'replay', id: 'gen5ou-2718717830', turns: HITS_TURN },
+        NUMBERS,
+      )
+      expect(team).toEqual(replayTeam({ id: 'gen5ou-2718717830', turns: HITS_TURN }, NUMBERS))
+    },
+  )
 })
