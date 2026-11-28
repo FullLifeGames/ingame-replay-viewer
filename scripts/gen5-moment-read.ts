@@ -1,6 +1,7 @@
 // The moment script's readings of the battle at its action menu (#72, #78, #97): from main RAM
 // once, the player's adapter, the one server waiting for the actions, both front Pokémon and each
-// side's whole party as the battle copied it, each Pokémon by its species, item and ability name.
+// side's whole party as the battle copied it, each Pokémon by its species, item and ability name,
+// or "no item" and "no ability" for the format's none.
 // It checks that each front Pokémon holds its client's slot 0 by mon ID. With the direct entry's
 // team the log says whether each party reads as the park wrote it, and names what differs. The layouts and symbols come from
 // build/gen5/bw2.json; scripts/gen5-moment.ts reads main RAM through the page and logs the rest.
@@ -90,15 +91,25 @@ export function frontIdLine(side: Side, monId: number, monIds: MonIds, client: n
 
 const speciesName = (num: number) => nameOfNumber('species', num) ?? '?'
 
-function logParty(side: Side, party: readonly PartyMonReading[], noItem: number | undefined) {
-  party.forEach((mon, i) => {
-    const { level, hp, maxHp } = mon
-    const item = mon.item === noItem ? 'no item' : (nameOfNumber('item', mon.item) ?? '?')
-    const ability = nameOfNumber('ability', mon.ability) ?? '?'
-    log(
-      `${side} party pkms[${String(i)}]: ${speciesName(mon.species)} L${String(level)}, HP ${String(hp)}/${String(maxHp)}, ${item}, ${ability}`,
-    )
-  })
+/** The format's ITEM_NONE and ABILITY_NONE, where it holds them. */
+interface Nones {
+  readonly item: number | undefined
+  readonly ability: number | undefined
+}
+
+/** The log's line of one Pokémon of a party: species, level, HP, item and ability by name, and
+ * "no item" and "no ability" for the format's none (#139: a Gen 1 or 2 Pokémon has none). */
+export function partyMonLine(
+  side: Side,
+  i: number,
+  mon: Omit<PartyMonReading, 'address' | 'monId'>,
+  none: Nones,
+): string {
+  const { level, hp, maxHp } = mon
+  const item = mon.item === none.item ? 'no item' : (nameOfNumber('item', mon.item) ?? '?')
+  const ability =
+    mon.ability === none.ability ? 'no ability' : (nameOfNumber('ability', mon.ability) ?? '?')
+  return `${side} party pkms[${String(i)}]: ${speciesName(mon.species)} L${String(level)}, HP ${String(hp)}/${String(maxHp)}, ${item}, ${ability}`
 }
 
 /** From main RAM (`ram` from MAIN_RAM_START): the adapter, the one server, both front Pokémon
@@ -135,7 +146,10 @@ export function readBattle(
   const partyOf = (side: Side, team: readonly WrittenPkm[] | undefined): PartyReading => {
     const client = clientOf(single, side)
     const mons = partyMons(read, server, numbers.battle, client)
-    logParty(side, mons, numbers.pkm.items.ITEM_NONE)
+    const none = { item: numbers.pkm.items.ITEM_NONE, ability: numbers.pkm.abilities.ABILITY_NONE }
+    mons.forEach((mon, i) => {
+      log(partyMonLine(side, i, mon, none))
+    })
     log(partyLine(side, mons, team))
     return { client, slots: partySlotsAt(read, server, numbers.battle, client).address, mons }
   }
