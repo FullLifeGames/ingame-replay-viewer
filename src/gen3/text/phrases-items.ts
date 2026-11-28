@@ -42,6 +42,10 @@ export const ITEM_TEMPLATES = {
   neutralizingGas: tagged('STRINGID_NEUTRALIZINGGASENTERS', () => {
     return 'Neutralizing gas filled the area!'
   }),
+  // `BattleScript_MummyActivates`, inside the pop-up the attacker's new ability overwrites.
+  acquired: tagged('STRINGID_ATTACKERACQUIREDABILITY', (who: Mon, ability: string) => {
+    return `${nameAtStart(who)} acquired ${ability}!`
+  }),
 }
 
 const STEALS = new Set(['thief', 'covet'])
@@ -134,6 +138,15 @@ const SHOWN: Readonly<Record<string, (who: Mon) => string>> = {
 /** The line an ability adds to its pop-up, if it has one. */
 export function abilityShown(who: Mon, ability: string): string | undefined {
   return SHOWN[toID(ability)]?.(who)
+}
+
+/** The abilities that say their line as they pass themselves on to the Pokémon they took. */
+const ACQUIRED: ReadonlySet<string> = new Set(['mummy'])
+
+/** The line an ability says as it takes the place of `who`'s own, if it has one. */
+export function abilityAcquired(who: Mon, ability: string): string | undefined {
+  if (!ACQUIRED.has(toID(ability))) return undefined
+  return ITEM_TEMPLATES.acquired.render(who, abilityName(ability))
 }
 
 /** An ability the expansion lacks has no pop-up; this line of ours stands in for it. */

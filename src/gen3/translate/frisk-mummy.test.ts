@@ -1,9 +1,9 @@
 // What the Gen 3 backend makes of Gen 5's Frisk and Mummy lines (#117): the battle script gives
 // Frisk's item event for the foe in place and Mummy's change of ability for the attacker, and the
 // existing rules play both as they arrive. Frisk's item plays inside the frisker's pop-up with our
-// wording (items.ts), and Mummy's change raises and lowers the Mummy pop-up over the attacker
-// (abilities.ts). The game's own pop-ups for either ability stay out. The game's line that the
-// attacker acquired Mummy is neither printed nor listed as a fallback, as with Trace's change today.
+// wording (items.ts), and Mummy's change raises the Mummy pop-up over the attacker, says the
+// game's line that the attacker acquired it (`BattleScript_MummyActivates`) and lowers the pop-up
+// (abilities.ts). The holder's own pop-up stays out.
 import { describe, expect, it } from 'vitest'
 
 import { gen5ScriptOf, NEXT } from '../../script/testing'
@@ -45,9 +45,13 @@ describe("Gen 5's Frisk line", () => {
 
 describe("Gen 5's Mummy line", () => {
   // Scene: Dugtrio touches Tyranitar's Mummy, and Dugtrio's Arena Trap becomes Mummy.
-  it("raises and lowers the Mummy pop-up over the attacker as the ability's change", () => {
+  it('says inside the Mummy pop-up over the attacker that it acquired Mummy', () => {
     expect(streamFrom(MUMMY)).toEqual({
-      scene: [popUp('near', 'Mummy', true), popUp('near', 'Mummy', false)],
+      scene: [
+        popUp('near', 'Mummy', true),
+        'Dugtrio acquired Mummy!',
+        popUp('near', 'Mummy', false),
+      ],
       fallbacks: [],
     })
   })
