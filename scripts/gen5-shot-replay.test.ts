@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { pageQuery, replayShotOf, rowsVerdict, shotExit } from './gen5-shot-replay.ts'
+import { checkPicker, pageQuery, replayShotOf, rowsVerdict, shotExit } from './gen5-shot-replay.ts'
 
 // The shot scene of the page's own replay (#111): its command line, the check of the page's
 // rows against the Node replay's, and the run's exit code. Every row here is invented.
@@ -108,6 +108,50 @@ describe('rowsVerdict', () => {
         'row 3: Line 11, dropped: chat: |c|b|gg on the page, none in the Node replay',
       ],
     })
+  })
+})
+
+// Scene: the run reads the picker's options in Chromium before it picks the replay (#139); a
+// page that offers another list than replayOptions() fails the run by name.
+describe('checkPicker', () => {
+  const offered = [
+    { value: '', text: 'None: start the game only' },
+    { value: 'gen1ou-1', text: 'Gen 1 OU: a vs b (1)' },
+    { value: 'gen5ou-2', text: 'Gen 5 OU: c vs d (2)' },
+  ]
+
+  it('passes when the page offers every option of replayOptions() in its order', () => {
+    expect(() => {
+      checkPicker(offered, offered)
+    }).not.toThrow()
+  })
+
+  it('fails on an option the page lacks, naming the first that differs', () => {
+    const page = [offered[0], offered[2]].filter((one) => one !== undefined)
+    expect(() => {
+      checkPicker(page, offered)
+    }).toThrow(
+      'the picker offers 2 options on the page and 3 in replayOptions(); option 2 is "Gen 5 OU: c vs d (2)" (gen5ou-2) on the page and "Gen 1 OU: a vs b (1)" (gen1ou-1) in replayOptions()',
+    )
+  })
+
+  it('fails on an option whose label differs', () => {
+    const page = offered.map((one) =>
+      one.value === 'gen5ou-2' ? { ...one, text: 'Gen 5 OU: c vs e (2)' } : one,
+    )
+    expect(() => {
+      checkPicker(page, offered)
+    }).toThrow(
+      'the picker offers 3 options on the page and 3 in replayOptions(); option 3 is "Gen 5 OU: c vs e (2)" (gen5ou-2) on the page and "Gen 5 OU: c vs d (2)" (gen5ou-2) in replayOptions()',
+    )
+  })
+
+  it('names an option past the end of a list as none', () => {
+    expect(() => {
+      checkPicker(offered.slice(0, 1), offered.slice(0, 2))
+    }).toThrow(
+      'option 2 is none on the page and "Gen 1 OU: a vs b (1)" (gen1ou-1) in replayOptions()',
+    )
   })
 })
 

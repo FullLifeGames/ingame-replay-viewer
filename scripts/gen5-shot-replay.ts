@@ -1,13 +1,14 @@
-// The shot scene of the page's own replay (#111): scripts/gen5-shot.ts picks a test replay in the
-// page's picker, takes the picker wide and at a phone's width, and hands over the dump; the page
-// then plays the replay with no plan from outside. The scene ticks "Run without the speed cap" once
-// the play begins, as scripts/gen5-replay.ts lifts the cap there, writes each mark's frame as it
-// comes, and asks the page for a frame every EVERY frames while a block waits, so its marks
-// compare with the run script's. At the end it logs every block with its lines, the battle's end,
-// the page's end line and list, and the run's summary, built in Node from the numbers file the
-// page fetched, and takes the last scene wide (the list beside the game) and at a phone's width.
-// Exit 1 on a play that failed or did not end, a page row unequal to the Node replay's, a hash
-// still pending or a mark that differs from the --against run's (lane plan D12).
+// The shot scene of the page's own replay (#111): scripts/gen5-shot.ts checks the page's picker
+// against replayOptions() (#139), picks a test replay in it, takes the picker wide and at a
+// phone's width, and hands over the dump; the page then plays the replay with no plan from
+// outside. The scene ticks "Run without the speed cap" once the play begins, as
+// scripts/gen5-replay.ts lifts the cap there, writes each mark's frame as it comes, and asks the
+// page for a frame every EVERY frames while a block waits, so its marks compare with the run
+// script's. At the end it logs every block with its lines, the battle's end, the page's end line
+// and list, and the run's summary, built in Node from the numbers file the page fetched, and
+// takes the last scene wide (the list beside the game) and at a phone's width. Exit 1 on a picker
+// whose options differ, a play that failed or did not end, a page row unequal to the Node
+// replay's, a hash still pending or a mark that differs from the --against run's (lane plan D12).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -131,8 +132,51 @@ async function pageShots(page: Page, name: string, wide: { width: number; height
   await page.setViewportSize(RUN_VIEWPORT)
 }
 
-/** Picks the test replay `id` before the dump, and takes the picker wide and on a phone. */
+/** An option of the page's picker, as replayOptions() gives it. */
+interface PickerOption {
+  readonly value: string
+  readonly text: string
+}
+
+/** The page's list of test replays, src/web/gen5/replays.ts. Its type stays out of the scripts'
+ * project, since that module reads Vite's glob through the page's list. */
+interface PageReplays {
+  replayOptions: () => PickerOption[]
+}
+
+const optionText = (option: PickerOption | undefined) =>
+  option === undefined ? 'none' : `"${option.text}" (${option.value})`
+
+/** Throws by name when the page's picker offers other options than replayOptions(): both counts
+ * and the first option that differs. */
+export function checkPicker(page: readonly PickerOption[], offered: readonly PickerOption[]) {
+  const length = Math.max(page.length, offered.length)
+  const at = Array.from({ length }, (_, i) => i).find(
+    (i) => page[i]?.value !== offered[i]?.value || page[i]?.text !== offered[i]?.text,
+  )
+  if (at === undefined) return
+  const counts = `the picker offers ${String(page.length)} options on the page and ${String(offered.length)} in replayOptions()`
+  const option = `option ${String(at + 1)} is ${optionText(page[at])} on the page and ${optionText(offered[at])} in replayOptions()`
+  throw new Error(`${counts}; ${option}`)
+}
+
+/** The page's document, for code that runs in the page from outside (the scripts have no DOM). */
+interface PickerPage {
+  document: { querySelectorAll: (selector: string) => Iterable<PickerOption> }
+}
+
+/** Checks the picker's options in Chromium against the page's own replayOptions(), picks the test
+ * replay `id` before the dump, and takes the picker wide and on a phone. */
 export async function chooseReplay(page: Page, id: string, label: string): Promise<void> {
+  const shown = await page.evaluate(() =>
+    Array.from(
+      (globalThis as unknown as PickerPage).document.querySelectorAll('#replay option'),
+      ({ value, text }) => ({ value, text }),
+    ),
+  )
+  const replays = await pageModule<PageReplays>('src', 'web', 'gen5', 'replays.ts')
+  checkPicker(shown, replays.replayOptions())
+  log(`picker: all ${String(shown.length)} options agree with replayOptions()`)
   await page.selectOption('#replay', id)
   await pageShots(page, `${label}-picker`, { width: 1280, height: 900 })
 }
