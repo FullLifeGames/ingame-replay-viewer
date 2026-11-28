@@ -73,8 +73,15 @@ export function typeChanged(who: Mon, { cause, source, detail }: TypeChange): st
   return id === undefined ? T.changedType.render(who, type) : BY_CAUSE[id]?.(who, type)
 }
 
-/** The game's line for a type added to `who`'s types. */
-export function typeAdded(who: Mon, { detail }: TypeChange): string | undefined {
+/**
+ * The moves of EFFECT_THIRD_TYPE in the pinned `gMovesInfo`, by id: the game says the added type
+ * for them alone.
+ */
+const THIRD_TYPE_MOVES: ReadonlySet<string> = new Set(['trickortreat', 'forestscurse'])
+
+/** The game's line for a type added to `who`'s types, if its cause is a move that says one. */
+export function typeAdded(who: Mon, { cause, detail }: TypeChange): string | undefined {
   const type = oneType(detail)
-  return type && T.typeAdded.render(who, type)
+  const said = cause !== undefined && THIRD_TYPE_MOVES.has(toID(cause.name))
+  return said ? type && T.typeAdded.render(who, type) : undefined
 }

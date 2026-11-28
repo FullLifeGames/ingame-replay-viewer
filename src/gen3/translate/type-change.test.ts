@@ -122,6 +122,32 @@ describe('a type change by its cause (#88)', () => {
     )
   })
 
+  it('says the type Trick-or-Treat adds', () => {
+    const { texts, fallbacks } = linesOf(
+      '|move|p1a: Dugtrio|Trick-or-Treat|p2a: Tyranitar',
+      '|-start|p2a: Tyranitar|typeadd|Ghost|[from] move: Trick-or-Treat',
+    )
+    expect(texts).toEqual([
+      'Dugtrio used Trick-or-Treat!',
+      'Ghost type was added to the opposing Tyranitar!',
+    ])
+    expect(fallbacks).toEqual([])
+  })
+
+  // The game says STRINGID_THIRDTYPEADDED for EFFECT_THIRD_TYPE alone; Showdown's own added types
+  // carry no cause or another one.
+  it.each([
+    ['no cause', ''],
+    ['Protean', '|[from] ability: Protean'],
+  ])('lists a third type added with %s and says our line', (_, cause) => {
+    const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typeadd|Ghost${cause}`)
+    expect(texts.at(-1)).toBe('Dugtrio is under typeadd!')
+    expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
+      kind: 'phrase',
+      detail: 'no game message for typeadd starting with Ghost',
+    })
+  })
+
   // Burn Up and Double Shock log the types that remain, where the game says the move used up its
   // type. Neither prints as the type change's line.
   it.each([
