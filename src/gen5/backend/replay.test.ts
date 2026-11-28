@@ -129,6 +129,37 @@ describe('a Gen 5 replay from a battle script', () => {
     )
   })
 
+  // Scene: a Gen 2 Snorlax eats its Miracle Berry, an item Black 2 lacks (#139, D6).
+  it('writes no item for an item Gen 5 lacks, lists it, and lists the berry eaten as unplayed', () => {
+    const log = [
+      '|gen|2',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|start',
+      '|switch|p1a: Snorlax|Snorlax, M|100/100',
+      '|switch|p2a: Raikou|Raikou|100/100',
+      '|turn|1',
+      '|move|p2a: Raikou|Thunder Wave|p1a: Snorlax',
+      '|-status|p1a: Snorlax|par',
+      '|-enditem|p1a: Snorlax|Miracle Berry|[eat]',
+      '|-curestatus|p1a: Snorlax|par|[msg]',
+      '|turn|2',
+    ]
+    const replay = buildGen5Replay(buildBattleScript(`${log.join('\n')}\n`), NUMBERS)
+    expect(replay.parties.player[0]?.item).toBe(TEAM_PKM.items.ITEM_NONE)
+    expect(replay.fallbacks.filter((one) => one.line >= 9 || one.kind === 'item')).toEqual([
+      {
+        line: 4,
+        kind: 'item',
+        detail:
+          'the near side’s Snorlax holds Miracle Berry, which Black 2 lacks: it holds no item',
+      },
+      { line: 9, kind: 'unplayed', event: 'itemEnd', detail: 'Black 2 does not play this yet' },
+    ])
+    // The cure it brings plays as any cure of the status.
+    expect(replay.blocks.some((block) => block.lines.includes(10))).toBe(true)
+  })
+
   // Scene: a log whose side shows more Pokémon than a party holds.
   it('fails by name on a party longer than the game’s PARTY_SIZE', () => {
     const constants = { ...TEAM_PKM.constants, PARTY_SIZE: 5 }

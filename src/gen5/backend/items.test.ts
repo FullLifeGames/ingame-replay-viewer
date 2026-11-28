@@ -123,6 +123,16 @@ describe('Knock Off', () => {
       cmd('SC_OP_SET_ITEM', TYRANITAR, NONE),
     ])
   })
+
+  // Scene: a Gen 2 Tyranitar loses a Miracle Berry, an item Black 2 lacks (#139, D6).
+  it('writes nothing for an item Gen 5 lacks', () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Knock Off|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|96/100',
+      '|-enditem|p2a: Tyranitar|Miracle Berry|[from] move: Knock Off|[of] p1a: Dugtrio',
+    )
+    expect(writtenAt(all, 2)).toBeUndefined()
+  })
 })
 
 // Scene: an item line whose cause or item has no sequence here, or whose Pokémon stands on the

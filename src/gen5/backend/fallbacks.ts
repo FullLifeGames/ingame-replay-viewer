@@ -8,11 +8,12 @@ import type { ScriptEvent } from '../../script/events.ts'
  * `form`: a forme the party writes as form 0, the species' base form. `character`: a character
  * of a name or a printed line that the battle's font lacks, which shows as "?". `moves`: a move
  * the log reveals past the four a Pokémon holds. `game`: what the game shows that the log does
- * not, as a lead's written ability that acts as it comes in (#109, lane plan D4).
+ * not, as a lead's written ability that acts as it comes in (#109, lane plan D4). `item`: an item
+ * the log reveals that Gen 5 lacks, which the party writes as none (#139, D6).
  */
 interface TeamFallback {
   readonly line: number
-  readonly kind: 'form' | 'character' | 'moves' | 'game'
+  readonly kind: 'form' | 'character' | 'moves' | 'game' | 'item'
   readonly detail: string
 }
 

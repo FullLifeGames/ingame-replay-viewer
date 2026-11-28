@@ -40,7 +40,9 @@ function itemGone(scene: EffectScene, monId: number, consumed?: number): ServerC
 function knockedOff(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
   const attacker = event.source && scene.state.inPlace(event.source)
   const knockOff = causeId('move', event.cause) === 'knockoff'
-  if (!knockOff || attacker === undefined) return undefined
+  // An item Gen 5 lacks, such as a Gen 2 Miracle Berry, has no number for the line (#139, D6).
+  const known = effectId('item', event.item) !== undefined
+  if (!knockOff || !known || attacker === undefined) return undefined
   const args = [attacker.monId, who.monId, gen5Item(event.item)]
   return [message(scene, LINES.knockedOff, args), ...itemGone(scene, who.monId)]
 }
