@@ -1,12 +1,12 @@
-// The Gen 5 OU test replays on pokebw2's real numbers (#110, lane plan D12): build/gen5/bw2.json,
-// which scripts/gen5-bw2.ts generates from the pinned checkout. The replay spec
-// (src/gen5/backend/replays.test.ts) holds each replay's not-shown list on the invented numbers;
-// a run plays the real ones, so the list must be the same there, every block must fit the real
-// room, every printed page (#118) must fit the real window, and the plan must build. CI fetches
-// the pin and generates the file before the check, so there a missing file fails the guard; on a
-// machine without it the relations skip. CI's log is public, so every assertion compares kind
-// names, block names, the replay's own texts or booleans, and an error of the backend is caught,
-// since its text could name a number of pokebw2.
+// The test replays that run on pokebw2's real numbers (#110 lane plan D12, #139): the Gen 5 OU ones
+// and one per generation of Gen 1 to 4, on build/gen5/bw2.json, which scripts/gen5-bw2.ts generates
+// from the pinned checkout. The replay spec (src/gen5/backend/replays.test.ts) holds each replay's
+// not-shown list on the invented numbers; a run plays the real ones, so the list must be the same
+// there, every block must fit the real room, every printed page (#118) must fit the real window,
+// and the plan must build. CI fetches the pin and generates the file before the check, so there a
+// missing file fails the guard; on a machine without it the relations skip. CI's log is public, so
+// every assertion compares kind names, block names, the replay's own texts or booleans, and an
+// error of the backend is caught, since its text could name a number of pokebw2.
 import { existsSync, readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -25,7 +25,14 @@ import { replayTeam } from './gen5-moment-replay.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
-const IDS = ['gen5ou-2718717830', 'smogtours-gen5ou-862240']
+const IDS = [
+  'gen5ou-2718717830',
+  'smogtours-gen5ou-862240',
+  'smogtours-gen1ou-995161',
+  'gen2ou-2718267553',
+  'gen3ou-2717564545',
+  'gen4ou-2719079523',
+]
 
 /** An adapter address of our own; the run reads the real one from the heap. */
 const ADAPTER = 0x02134000
@@ -76,7 +83,7 @@ function fits(page: string, box: Bw2Numbers['textBox']): boolean {
 const textsOf = (blocks: readonly Printed[]) =>
   blocks.map(({ print }) => print.replaceAll('\n', ' '))
 
-describe.skipIf(!existsSync(FILE))('the Gen 5 OU test replays on the real numbers', () => {
+describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbers', () => {
   // Scene: the run logs the not-shown list of the real numbers beside the replay spec's.
   it.each(IDS)('give %s the not-shown list of the replay spec', (id) => {
     const replay = realReplay(id)
