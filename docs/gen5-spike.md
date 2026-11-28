@@ -163,7 +163,7 @@ The direct entry's other numbers come the same way, by `scripts/gen5-bw2-entry.t
 - `scripts/gen5-moment.ts` and `scripts/gen5-replay.ts` drive it from outside, and since #111 the page also starts it for a picked test replay (`docs/gen5-backend.md`, "The page plays a replay"). A replay link or an uploaded file does not start it yet.
 - A replay's own turns reach it since #110: `scripts/gen5-replay.ts` plays a test replay from power-on to its last scene (`docs/gen5-backend.md`). Every Pokémon is form 0.
 - With an experience of 0 the near box draws its EXP bar empty.
-- The opening's samples, one every 30 frames, show the throw and no frame of the "Go!" line.
+- The opening is sampled every 30 frames, so a run can miss the "Go!" line: #110's runs caught "Go! Politoed!" in the opening, and a run of #119's spike, whose entry had more steps, showed the throw and the ball with the line in no frame. A denser sample would move the marks that the equal runs compare.
 - A nickname and the opponent's original-trainer names are cut to their fields' room, and the log says so in its `team:` lines.
 - A double's moment, and the music, which no run listened to.
 - A state kept in the browser: it would save a few seconds at most, since the park comes by frame 267, so it stays a rest.
@@ -345,7 +345,6 @@ Each is one issue proposal.
 - The route walks by two heap addresses for the player's position (0x0223E4DA and 0x0223E4DE), found by comparing states and not from pokebw2's symbols. They held in every run.
 - The FreeBIOS fallback of EmulatorJS's melonDS is read from its source; its log line never reached the browser.
 - The direct entry's EXP bar: with an experience of 0 the near box draws its bar empty (#97).
-- The direct entry's opening is sampled every 30 frames, which shows the throw and no frame of the "Go!" line. A denser sample would move the marks that the equal runs compare.
 - A nickname and the opponent's original-trainer names are cut to their fields' room: "Shellshocker" shows as "Shellshock", and "Showdown" as an original trainer as "Showdow". The log says so in its `team:` lines.
 - The direct entry's battle shows the plain default background, since the routine resets the field status.
 - A state in the visitor's browser saves a few seconds at most on the direct entry, since the park comes by frame 267.

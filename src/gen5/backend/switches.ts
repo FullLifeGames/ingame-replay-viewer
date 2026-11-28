@@ -3,8 +3,8 @@
 // calls the battle state's `sendIn` itself, so the party swaps once (battle-state.ts). The game
 // picks the recall and send-out lines itself (BattleClient_GetRecallMsg, BattleClient_ScSendOut
 // in btl_client.c), so no message ID goes out for either. The switch-in effects that
-// ServerControl_AfterSwitchIn runs wait for #109. Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// ServerControl_AfterSwitchIn runs come as their own events since #109 (abilities.ts, effects.ts,
+// rules.ts). Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { Effect } from '../../script/types.ts'
 import type { FlowNumbers } from '../bw2-flow-numbers.ts'
 import type { TextNumbers } from '../bw2-numbers.ts'
