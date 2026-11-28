@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
 import { TEAM_PKM } from '../pkm.fixtures.ts'
@@ -108,6 +109,23 @@ describe('a Gen 5 replay from a battle script', () => {
     )
     expect(() => buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS)).toThrow(
       'the log names no player on the far side',
+    )
+  })
+
+  // Scene: a run script is handed a Gen 9 replay, whose Pokémon Black 2 may lack (#139, D11).
+  it('refuses a battle of a generation past Gen 5 by name', () => {
+    const log = [
+      '|gen|9',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|start',
+      '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
+      '|switch|p2a: Tyranitar|Tyranitar, M|100/100',
+      '|turn|1',
+    ]
+    const gen9 = buildBattleScript(`${log.join('\n')}\n`)
+    expect(() => buildGen5Replay(gen9, NUMBERS)).toThrow(
+      'Black 2 plays Gen 1 to 5 battles; this one is Gen 9',
     )
   })
 

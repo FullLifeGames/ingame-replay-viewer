@@ -24,6 +24,17 @@ import { leadAbilityFallbacks, partyTeams } from './teams.ts'
  * the blocks and the fallbacks of the events, version 3 the printed pages. */
 export const GEN5_REPLAY_VERSION = 3
 
+/** The generations whose battles Black 2 plays (#139, D11), oldest first: the backend refuses a
+ * battle of any other, and the Gen 5 page offers the test replays of these alone. */
+export const PLAYED_GENS: readonly number[] = [1, 2, 3, 4, 5]
+
+/** Throws by name on a battle of a generation outside PLAYED_GENS. */
+function checkGen({ gen }: BattleScript) {
+  if (PLAYED_GENS.includes(gen)) return
+  const span = `Gen ${String(PLAYED_GENS[0])} to ${String(PLAYED_GENS.at(-1))}`
+  throw new Error(`Black 2 plays ${span} battles; this one is Gen ${String(gen)}`)
+}
+
 /** The server commands of one action, one residual line or one printed page, named `b1`, `b2`…
  * in replay order, with the log lines they show. A printed page's block sends the carrier alone,
  * and `print` is the page, its lines joined by "\n" (#118). */
@@ -86,9 +97,11 @@ function checkPartySize(parties: Record<Side, readonly unknown[]>, numbers: Repl
 }
 
 /** The Gen 5 replay of a battle script: its trainers, both parties at HP_SCALE, the blocks, and
- * the fallbacks. Throws by name on a species, move, item or ability Gen 5 lacks, on a party
- * longer than the game's, on an event kind with no rule and on a command past a block's room. */
+ * the fallbacks. Throws by name on a generation outside PLAYED_GENS, on a species, move, item or
+ * ability Gen 5 lacks, on a party longer than the game's, on an event kind with no rule and on a
+ * command past a block's room. */
 export function buildGen5Replay(script: BattleScript, numbers: ReplayNumbers): Gen5Replay {
+  checkGen(script)
   const { chars } = numbers.font
   const room = blockRoom({ layout: numbers.adapter, queueSize: numbers.queueSize })
   const format = pkmFormat(numbers)
