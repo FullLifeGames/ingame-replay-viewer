@@ -96,7 +96,8 @@ test('a file of no kind the viewer reads gets its line and leaves the list on th
   const before = await notShownList(page)
 
   await pickFile(page, { name: 'notes.txt', mimeType: 'text/plain', text: 'Bring snacks.\n' })
-  await expect(status).toHaveText(FILE_LINE)
+  // No game plays, so the line names the pick that Start plays (#129).
+  await expect(status).toHaveText(`${FILE_LINE} Start plays ${FIRST_LABEL}.`)
   await expect(page.locator('#status-detail')).toHaveText(
     /^Could not read the replay file notes\.txt: /,
   )

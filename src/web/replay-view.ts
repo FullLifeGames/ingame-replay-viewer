@@ -120,10 +120,14 @@ function fillRows(list: HTMLElement, rows: readonly NotShownRow[]): void {
   )
 }
 
-/** The replay controls of `page`, and the call that shows a replay's summary and list. */
+/**
+ * The replay controls of `page`, the call that shows a replay's summary and list, and the summary
+ * it showed last.
+ */
 export function findReplayView(page: string) {
   const testReplay = element(page, 'test-replay', HTMLSelectElement)
   let held = testReplay.selectedIndex
+  let shown: ReplaySummary | undefined
   return {
     testReplay,
     replayForm: element(page, 'replay-form', HTMLFormElement),
@@ -145,7 +149,10 @@ export function findReplayView(page: string) {
       )
       fill(element(page, 'not-shown-counts', HTMLUListElement), summary.counts.map(countText))
       fillRows(element(page, 'not-shown-rows', HTMLOListElement), summary.rows)
+      shown = summary
     },
+    /** The replay the list shows: the newest pick that did not fail. */
+    shownReplay: (): ReplaySummary | undefined => shown,
     /** Notes where the select stands for the replay the page now holds (#32). */
     keepPick: (): void => {
       held = testReplay.selectedIndex

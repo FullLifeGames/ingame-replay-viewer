@@ -82,23 +82,16 @@ function findTeams(): (summary: ReplaySummary) => void {
   }
 }
 
-/**
- * The shared replay view with the team list, which also keeps the summary it showed last, for
- * the panel.
- */
-function findShownReplayView() {
+/** The shared replay view with the team list; the panel reads the summary it showed last. */
+function findTeamsReplayView() {
   const replayView = findReplayView(PAGE)
   const showTeams = findTeams()
-  let shown: ReplaySummary | undefined
   return {
     ...replayView,
     showReplay: (summary: ReplaySummary): void => {
       replayView.showReplay(summary)
       showTeams(summary)
-      shown = summary
     },
-    /** The replay the list shows: the newest pick that did not fail. */
-    shownReplay: (): ReplaySummary | undefined => shown,
   }
 }
 
@@ -111,7 +104,7 @@ export function findWasmView() {
     return isSpeed(value) ? value : '1x'
   }
   return {
-    ...findShownReplayView(),
+    ...findTeamsReplayView(),
     dump: element('dump', HTMLInputElement),
     replayFile: element('replay-file', HTMLInputElement),
     start: element('start', HTMLButtonElement),

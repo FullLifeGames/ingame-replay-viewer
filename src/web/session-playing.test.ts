@@ -15,6 +15,7 @@ function recordingView() {
   const view: PickView = {
     testReplay: { selectedIndex: 0 },
     showReplay: () => undefined,
+    shownReplay: () => undefined,
     keepPick: () => undefined,
     restorePick: () => undefined,
     status: () => undefined,
@@ -25,15 +26,15 @@ function recordingView() {
 
 describe('a failed pick on the emulator page', () => {
   // The page cannot tell END, so a game past its end counts as playing: the line says that the
-  // game keeps the replay, which holds before END and after it, and never that it plays on.
-  it('says that the game keeps the replay the emulator runs', async () => {
+  // emulator holds the replay, true before END and after it, and never that it plays on.
+  it('says that the emulator holds the replay it runs', async () => {
     const { session } = world()
     await ready(session)
     await session.start()
     const { view, shown } = recordingView()
     await showPick(view, session.loadReplay('smogtours-gen3ou-1'), playingOf(session))
     expect(shown()).toMatchObject({
-      line: `Showdown has no replay with this ID. The game keeps ${PLAYED}.`,
+      line: `Showdown has no replay with this ID. The emulator holds ${PLAYED}.`,
     })
     expect(shown()?.line).not.toContain('plays on')
   })

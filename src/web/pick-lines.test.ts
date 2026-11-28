@@ -16,9 +16,13 @@ const UNREACHABLE =
 /** A page that records what the flow shows on its status line, as replay-view.ts writes it. */
 function recordingView() {
   const lines: VisitorLine[] = []
+  let held: ReplaySummary | undefined
   const view: PickView = {
     testReplay: { selectedIndex: 0 },
-    showReplay: () => undefined,
+    showReplay: (summary) => {
+      held = summary
+    },
+    shownReplay: () => held,
     keepPick: () => undefined,
     restorePick: () => undefined,
     status: (line) => lines.push({ line, detail: '', report: false }),
@@ -51,14 +55,23 @@ describe('the line of a failed pick', () => {
   })
 
   // A page that cannot tell END counts a game past its end as playing, so it never says plays on.
-  it('says that the game keeps the replay, on a page that cannot tell END', async () => {
+  it('says that the emulator holds the replay, on a page that cannot tell END', async () => {
     const { view, shown } = recordingView()
     const game = () => ({ replay: PLAYED, tellsEnd: false })
     await showPick(view, offline().loadReplay('gen3ou-1'), game, loadedFrom(view))
-    expect(shown()?.line).toBe(`${UNREACHABLE} The game keeps ${PLAYED}.`)
+    expect(shown()?.line).toBe(`${UNREACHABLE} The emulator holds ${PLAYED}.`)
   })
 
-  it('names no game while none plays', async () => {
+  // D12 a: a refused Load before any run, then Start plays the pick the list still shows.
+  it('names what Start plays while no game plays: the pick the list shows', async () => {
+    const { view, shown } = recordingView()
+    const choice = offline()
+    await showPick(view, choice.pickTestReplay(example('smogtours-gen3ou-994052')), () => undefined)
+    await showPick(view, choice.loadReplay('gen3ou-1'), () => undefined, loadedFrom(view))
+    expect(shown()?.line).toBe(`${UNREACHABLE} Start plays ${PLAYED}.`)
+  })
+
+  it('names no game while none plays and the page holds no pick', async () => {
     const { view, shown } = recordingView()
     await showPick(view, offline().loadReplay('gen3ou-1'), () => undefined, loadedFrom(view))
     expect(shown()?.line).toBe(UNREACHABLE)

@@ -9,6 +9,8 @@ import { pickFailureLine, type PlayingGame, type VisitorLine } from './visitor'
 export interface PickView {
   readonly testReplay: { selectedIndex: number }
   readonly showReplay: (summary: ReplaySummary) => void
+  /** The summary the list shows: the newest pick that did not fail, which Start plays. */
+  readonly shownReplay: () => ReplaySummary | undefined
   /** Notes where the select stands for the replay the page now holds. */
   readonly keepPick: () => void
   /** Puts the select back on the replay the page holds, after a pick failed. */
@@ -30,7 +32,8 @@ export type Then = (summary: ReplaySummary) => void
 
 /**
  * Shows the list of a pick, a Load or a file once it settles, then runs `then`. A failure becomes
- * the status line and puts the select back on the replay the page holds (#32).
+ * the status line and puts the select back on the replay the page holds (#32); while no game
+ * plays, the line names that replay, which Start plays (#129).
  */
 export function showPick(
   view: PickView,
@@ -47,7 +50,7 @@ export function showPick(
     })
     .catch((error: unknown) => {
       view.restorePick()
-      view.visitorLine(pickFailureLine(error, playing()))
+      view.visitorLine(pickFailureLine(error, playing(), view.shownReplay()?.label))
     })
 }
 

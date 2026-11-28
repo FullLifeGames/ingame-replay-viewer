@@ -200,7 +200,7 @@ test('994052 starts in the emulator, and a second Start runs 994086', async ({ p
   expect(notSameOriginGets).toEqual([])
 })
 
-test('a Load that fails while a game plays says that the game keeps its replay, and the next pick clears it', async ({
+test('a Load that fails while a game plays says that the emulator holds its replay, and the next pick clears it', async ({
   page,
   baseURL,
 }) => {
@@ -232,7 +232,7 @@ test('a Load that fails while a game plays says that the game keeps its replay, 
 
   await loadReplay(page, MISSING)
   await expect(status).toHaveText(
-    `Showdown has no replay with this ID. The game keeps ${FIRST_LABEL}.`,
+    `Showdown has no replay with this ID. The emulator holds ${FIRST_LABEL}.`,
   )
   await expect(detail).not.toHaveText('')
   await expect(details).toBeVisible()

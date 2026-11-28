@@ -101,7 +101,9 @@ export const VISITOR_LINES = {
   /** The end of a failed pick's line while a game plays (#69), on a page that tells END. */
   playsOn: { text: 'The game plays on with {replay}.', report: false },
   /** The same on a page that cannot tell END: true while the game plays and after its end. */
-  keeps: { text: 'The game keeps {replay}.', report: false },
+  holds: { text: 'The emulator holds {replay}.', report: false },
+  /** The end of a failed pick's line while no game plays: the pick the next Start plays (#129). */
+  startPlays: { text: 'Start plays {replay}.', report: false },
   /** A module's words that speak to visitors already: Start, memory, the emulator. */
   kept: { text: '{words}', report: false },
   unknown: { text: `The page hit a problem it has no line for. ${REPORT}`, report: true },
@@ -272,17 +274,34 @@ export interface PlayingGame {
   readonly tellsEnd: boolean
 }
 
+/** The end of a failed pick's line: the game that plays, or else the pick Start plays, if any. */
+function pickEnding(
+  playing: PlayingGame | undefined,
+  held: string | undefined,
+): string | undefined {
+  if (playing !== undefined) {
+    const ending = playing.tellsEnd ? VISITOR_LINES.playsOn : VISITOR_LINES.holds
+    return fillLine(ending.text, { replay: clip(playing.replay, SLOT_LONGEST) })
+  }
+  if (held === undefined) return undefined
+  return fillLine(VISITOR_LINES.startPlays.text, { replay: clip(held, SLOT_LONGEST) })
+}
+
 /**
  * The line for a pick, a Load or a file that failed. While a game plays, it names the replay that
  * game plays, so the failure never reads as the game's (#69): it plays on with it on a page that
- * tells END, and keeps it on a page that cannot, since there the game may stand past its end.
+ * tells END, and the emulator holds it on a page that cannot, since there the game may stand past
+ * its end. While none plays, it names `held`, the label of the pick the page shows, which the next
+ * Start plays (#129).
  */
-export function pickFailureLine(error: unknown, playing: PlayingGame | undefined): VisitorLine {
+export function pickFailureLine(
+  error: unknown,
+  playing: PlayingGame | undefined,
+  held?: string,
+): VisitorLine {
   const shown = visitorLine(error)
-  if (playing === undefined) return shown
-  const ending = playing.tellsEnd ? VISITOR_LINES.playsOn : VISITOR_LINES.keeps
-  const game = fillLine(ending.text, { replay: clip(playing.replay, SLOT_LONGEST) })
-  return { ...shown, line: `${shown.line} ${game}` }
+  const ending = pickEnding(playing, held)
+  return ending === undefined ? shown : { ...shown, line: `${shown.line} ${ending}` }
 }
 
 /**
