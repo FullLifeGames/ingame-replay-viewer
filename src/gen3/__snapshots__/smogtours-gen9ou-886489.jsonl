@@ -1,4 +1,4 @@
-{"length":10274,"crc32":"37047f47","trainers":{"near":{"name":"Setsu","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"badcluelesswashed","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1056,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Deoxys"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"},{"species":1417,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ogerpon"},{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":980,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Weezing"}],"far":[{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":1396,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Ting-Lu"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Gholdengo"},{"species":1380,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Slither Wing"},{"species":1406,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Walking Wake"},{"species":1434,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Pecharunt"}]}}
+{"length":10274,"crc32":"eba13cf7","trainers":{"near":{"name":"Setsu","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"badcluelesswashed","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1056,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Deoxys"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"},{"species":1417,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ogerpon"},{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":980,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Weezing"}],"far":[{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":1396,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Ting-Lu"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Gholdengo"},{"species":1380,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Slither Wing"},{"species":1406,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Walking Wake"},{"species":1434,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Pecharunt"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by badcluelesswashed!"}
 {"line":41,"op":"print","text":"badcluelesswashed sent out Ting-Lu!"}
@@ -163,9 +163,9 @@
 {"line":171,"op":"print","text":"badcluelesswashed sent out Gholdengo!"}
 {"line":171,"op":"switchIn","side":"far","slot":2,"hp":100,"status":"none"}
 {"line":174,"op":"turn","number":13}
-{"line":177,"op":"print","text":"The effects of the neutralizing gas wore off!"}
 {"line":178,"op":"print","text":"Weezing, come back!"}
 {"line":178,"op":"withdraw","side":"near"}
+{"line":177,"op":"print","text":"The effects of the neutralizing gas wore off!"}
 {"line":178,"op":"print","text":"Go! Heatran!"}
 {"line":178,"op":"switchIn","side":"near","slot":4,"hp":63,"status":"none"}
 {"line":179,"op":"hp","side":"near","hp":51}
@@ -207,9 +207,9 @@
 {"line":211,"op":"move","user":"far","target":"near","move":247,"animTurn":0}
 {"line":212,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":212,"op":"hp","side":"near","hp":0}
+{"line":214,"op":"print","text":"The effects of the neutralizing gas wore off!"}
 {"line":213,"op":"faint","side":"near"}
 {"line":213,"op":"print","text":"Weezing fainted!"}
-{"line":214,"op":"print","text":"The effects of the neutralizing gas wore off!"}
 {"line":219,"op":"print","text":"Go! Ogerpon!"}
 {"line":219,"op":"switchIn","side":"near","slot":2,"hp":83,"status":"none"}
 {"line":220,"op":"turn","number":17}

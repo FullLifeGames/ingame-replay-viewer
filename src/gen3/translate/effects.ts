@@ -31,6 +31,7 @@ import {
 } from '../text/phrases-turn'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { HIT_TURN, isFutureMove } from './anim-turn'
+import { gasWaits } from './gas'
 import { hit, hitLines } from './hits'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
@@ -96,6 +97,7 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
     substituteBreaks(event, ctx)
     return
   }
+  if (gasWaits(event, ctx)) return
   if (!event.silent) ctx.print(line, endLine(event, ctx))
   if (!event.silent && isFutureMove(effect.name)) futureHit(event, ctx)
   if (volatile !== undefined) {

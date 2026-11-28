@@ -3,12 +3,14 @@
 // (`BattleScript_EffectBatonPass`) return it without a word; a faint plays before its line.
 // Destiny Bond's attacker hears the held line and drains its bar before it faints; a target that
 // a multi-hit move's last hit knocks out hears the move's last lines after its own. Illusion's end
-// swaps the real Pokémon in without a word; the `-end` after it says the game's line.
+// swaps the real Pokémon in without a word; the `-end` after it says the game's line. Neutralizing
+// Gas's end comes after the withdraw and before the faint (`gas.ts`).
 import { illusionGap } from '../fallbacks'
 import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { Context, EventOf } from './context'
 import { pursuedBefore, takeDown } from './effects'
+import { gasOverOnFaint, gasOverOnSwitch } from './gas'
 import { afterFaint } from './hits'
 import { endIntro, sendOutLead } from './intro'
 import { scaleHp } from '../../script/hp-scale'
@@ -60,10 +62,12 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
     ctx.print(line, withdrawn(ctx.mon(replaces), ctx.player(side).text))
   }
   ctx.emit(line, { op: 'withdraw', side })
+  gasOverOnSwitch(replaces, ctx)
 }
 
 export function faint({ who, line }: EventOf<'faint'>, ctx: Context): void {
   takeDown(who, line, ctx)
+  gasOverOnFaint(who, ctx)
   ctx.emit(line, { op: 'faint', side: ctx.activeSide(who) })
   ctx.print(line, fainted(ctx.mon(who)))
   afterFaint(who, ctx)
