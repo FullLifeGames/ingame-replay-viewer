@@ -68,9 +68,12 @@ interface Scene {
   hidden: boolean
 }
 
-/** The Pokémon an event of a kind that plays names: a move's or a miss's user and target,
- * every other kind's `who`, and a side's or the field's event's `source` (`[of]`). */
+/** The Pokémon an event of a kind that plays names and the game must hold in place: a move's or
+ * a miss's user and target, every other kind's `who`, and a side's or the field's event's
+ * `source` (`[of]`). A cure may name a Pokémon on the bench (Heal Bell's, #139), and its
+ * sequence asks for the place itself. */
 function refsOf(event: ScriptEvent): PokemonRef[] {
+  if (event.kind === 'cureStatus') return []
   if (event.kind === 'move' || event.kind === 'miss') {
     return event.target === undefined ? [event.user] : [event.user, event.target]
   }
