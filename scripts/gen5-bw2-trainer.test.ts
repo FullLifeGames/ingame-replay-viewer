@@ -72,7 +72,9 @@ describe('trainerScriptOffset', () => {
 
   it('throws for a body of another form', () => {
     const other = SCRIPT_C.replace('trainerId + 0x700', 'trainerId * 2')
-    expect(() => trainerScriptOffset(other)).toThrow('GetNormalSCRIDFromTrainerID')
+    expect(() => trainerScriptOffset(other)).toThrow(
+      'GetNormalSCRIDFromTrainerID returns no sum of its trainer ID and a plain number',
+    )
   })
 })
 
@@ -94,7 +96,9 @@ describe('saveTrainer', () => {
   })
 
   it('throws when no NPC or two carry his script, naming him', () => {
-    expect(() => saveTrainer(sources(), 'TRAINER_GUARD_CARL')).toThrow('TRAINER_GUARD_CARL')
+    expect(() => saveTrainer(sources(), 'TRAINER_GUARD_CARL')).toThrow(
+      'TRAINER_GUARD_CARL: no trainer NPC runs his script',
+    )
     const twice = JSON.stringify({
       ...JSON.parse(EVENTS),
       npcs: [
@@ -102,7 +106,9 @@ describe('saveTrainer', () => {
         { id: 4, type: TRAINER, script: 0x707, grid: { x: 41, z: 310, y: 1 } },
       ],
     })
-    expect(() => saveTrainer(sources(twice), 'TRAINER_TESTER_BEN')).toThrow('TRAINER_TESTER_BEN')
+    expect(() => saveTrainer(sources(twice), 'TRAINER_TESTER_BEN')).toThrow(
+      'TRAINER_TESTER_BEN: more than one trainer NPC runs his script',
+    )
   })
 
   it('throws for an events file without NPCs', () => {

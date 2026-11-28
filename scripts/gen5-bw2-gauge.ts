@@ -12,6 +12,7 @@ import { nearInside } from '../src/gen5/hp-numbers.ts'
 import { inMainRam } from '../src/gen5/main-ram.ts'
 import { WORD } from '../src/gen5/setup-chain.ts'
 import { defineValue, enumAround, parseSymbols, pickSymbols } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { checkedLayout } from './gen5-bw2-struct.ts'
 
 /** The overlay of the battle's effects, whose symbols list sBtlvEffect. */
@@ -41,14 +42,14 @@ const NEAR = 'BTLV_MCSS_POS_SINGLE_PLAYER'
 function effectSymbol(symbols: string): Bw2Symbol {
   const { sBtlvEffect } = pickSymbols(parseSymbols(symbols, EFFECT_OVERLAY), ['sBtlvEffect'])
   if (sBtlvEffect?.kind !== 'bss') {
-    throw new Error(`sBtlvEffect is no bss symbol of ${EFFECT_OVERLAY}`)
+    throw bw2Error(`sBtlvEffect is no bss symbol of ${EFFECT_OVERLAY}`)
   }
   return sBtlvEffect
 }
 
 function gaugeLayouts(input: GaugeInput): GaugeNumbers['layouts'] {
   const gauge = checkedLayout(input.gaugeC, 'BtlvGauge', ['entries', 'loaded'], 'loaded')
-  if (gauge.fields.loaded?.bits === undefined) throw new Error('BtlvGauge.loaded is no bit-field')
+  if (gauge.fields.loaded?.bits === undefined) throw bw2Error('BtlvGauge.loaded is no bit-field')
   const actorSource = [input.fxH, input.gxH, input.g2dH, input.clactH].join('\n')
   return {
     BtlvEffect: checkedLayout(input.effectC, 'BtlvEffect', ['gauge'], 'gauge'),
@@ -61,7 +62,7 @@ function gaugeLayouts(input: GaugeInput): GaugeNumbers['layouts'] {
 /** The value of `member` in the enum that names `anchor`; throws by both names without it. */
 function enumMember(source: string, anchor: string, member: string): number {
   const value = enumAround(source, anchor)[member]
-  if (value === undefined) throw new Error(`the enum of ${anchor} has no ${member}`)
+  if (value === undefined) throw bw2Error(`the enum of ${anchor} has no ${member}`)
   return value
 }
 
@@ -70,7 +71,7 @@ function overwriteFlag(g2dH: string, name: string, overwrite: FieldLayout | unde
   const value = enumMember(g2dH, OBJMODE, name)
   const bit = Math.log2(value)
   if (!Number.isInteger(bit) || bit >= (overwrite?.bits ?? 0)) {
-    throw new Error(`${name} is no single bit inside ClActor.overwrite`)
+    throw bw2Error(`${name} is no single bit inside ClActor.overwrite`)
   }
   return value
 }

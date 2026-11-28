@@ -23,6 +23,7 @@ import {
   stripComments,
 } from './gen5-bw2-c.ts'
 import { BATTLE_OVERLAY } from './gen5-bw2-entry.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { fontAdvances } from './gen5-bw2-font.ts'
 import { checkedLayout, structLayout } from './gen5-bw2-struct.ts'
 
@@ -69,7 +70,7 @@ function sectionRange(link: string, { file, section }: Place): { start: number; 
     'im',
   )
   const match = block === undefined ? null : line.exec(block)
-  if (match === null) throw new Error(`${file} has no ${section} range in the link file`)
+  if (match === null) throw bw2Error(`${file} has no ${section} range in the link file`)
   return { start: Number.parseInt(match[1] ?? '', 16), end: Number.parseInt(match[2] ?? '', 16) }
 }
 
@@ -81,16 +82,16 @@ export function sectionSymbol(symbols: string, link: string, place: Place): Bw2S
     (symbol) => symbol.name === place.name && symbol.address >= start && symbol.address < end,
   )
   const where = `${place.file}'s ${place.section}`
-  if (inside.length > 1) throw new Error(`more than one ${place.name} inside ${where}`)
+  if (inside.length > 1) throw bw2Error(`more than one ${place.name} inside ${where}`)
   const [symbol] = inside
-  if (symbol === undefined) throw new Error(`no ${place.name} inside ${where}`)
+  if (symbol === undefined) throw bw2Error(`no ${place.name} inside ${where}`)
   return symbol
 }
 
 /** The offset of the pointer `member` of `struct`, laid out up to it; throws when it is no word. */
 function pointerAt(source: string, struct: string, member: string): number {
   const field = structLayout(source, struct, member).fields[member]
-  if (field?.size !== WORD) throw new Error(`${struct}.${member} is no word`)
+  if (field?.size !== WORD) throw bw2Error(`${struct}.${member} is no word`)
   return field.offset
 }
 
@@ -99,7 +100,7 @@ function coreRoom(viewCoreC: string): number {
   const body = bodyOf(stripComments(viewCoreC), 'BtlvCore *BtlvCore_Create(')
   const size = /core->strbuf\s*=\s*GFL_StrBufCreate\(([^,)]*),/.exec(body)?.[1]
   const room = size === undefined ? undefined : literal(size)
-  if (room === undefined) throw new Error('BtlvCore_Create makes core->strbuf with no literal size')
+  if (room === undefined) throw bw2Error('BtlvCore_Create makes core->strbuf with no literal size')
   return room
 }
 
@@ -113,7 +114,7 @@ function windowArgument(input: TextBoxInput, param: string): number {
   const args = (call?.[1] ?? '').split(',')
   const at = names.indexOf(param)
   const value = at < 0 || args[at] === undefined ? undefined : literal(args[at])
-  if (value === undefined) throw new Error(`scu->msgWin has no literal ${param} of ${fn}`)
+  if (value === undefined) throw bw2Error(`scu->msgWin has no literal ${param} of ${fn}`)
   return value
 }
 
@@ -126,7 +127,7 @@ function lineStep(printsysC: string): number {
   )
   const [step] = steps
   if (steps.length !== 1 || step === undefined || step === 0) {
-    throw new Error('PrintStream_Task sets no single line step')
+    throw bw2Error('PrintStream_Task sets no single line step')
   }
   return step
 }
@@ -145,16 +146,16 @@ function checkedCarrier(input: TextBoxInput): string {
   const label = TEXT_BOX_CARRIER
   const id = input.standard[label]
   const line = input.standardBank.split('\n').find((text) => text.startsWith(`${label} = `))
-  if (id === undefined || line === undefined) throw new Error(`the standard bank has no ${label}`)
-  if (/[{}\\]/.test(line.slice(label.length + 3))) throw new Error(`${label} holds a command`)
+  if (id === undefined || line === undefined) throw bw2Error(`the standard bank has no ${label}`)
+  if (/[{}\\]/.test(line.slice(label.length + 3))) throw bw2Error(`${label} holds a command`)
   const sides = /\bsSideMessages\[\]\s*=\s*\{([^}]*)\}/.exec(stripComments(input.stringC))?.[1]
-  if (sides === undefined) throw new Error('btl_string.c has no sSideMessages')
+  if (sides === undefined) throw bw2Error('btl_string.c has no sSideMessages')
   if (
     literalsIn(sides)
       .map((text) => literal(text))
       .includes(id)
   ) {
-    throw new Error(`${label} is one of sSideMessages`)
+    throw bw2Error(`${label} is one of sSideMessages`)
   }
   return label
 }
@@ -166,7 +167,7 @@ function charAdvances(input: TextBoxInput): Record<string, number> {
   return Object.fromEntries(
     input.chars.split('').map((char) => {
       const advance = advances.get(char)
-      if (advance === undefined) throw new Error(`font0 draws no ${JSON.stringify(char)}`)
+      if (advance === undefined) throw bw2Error('font0 lacks a character that the text box writes')
       return [char, advance]
     }),
   )

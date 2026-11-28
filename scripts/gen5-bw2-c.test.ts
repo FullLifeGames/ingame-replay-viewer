@@ -50,19 +50,23 @@ describe('parseSymbols', () => {
     ])
   })
 
-  it('throws on a line it cannot read, with the line', () => {
-    expect(() => parseSymbols('sOdd kind:thing addr:0x02000000', 'arm9')).toThrow(/sOdd/)
+  it('throws on a line it cannot read, by its first word', () => {
+    expect(() => parseSymbols('sOdd kind:thing addr:0x02000000', 'arm9')).toThrow(
+      'arm9: the symbol line of sOdd cannot be read',
+    )
   })
 
   it('picks the named symbols and names a missing or doubled one', () => {
     const symbols = parseSymbols(list, 'ov001')
     expect(pickSymbols(symbols, ['sSlots']).sSlots?.address).toBe(0x021c8000)
-    expect(() => pickSymbols(symbols, ['sGone'])).toThrow(/sGone/)
+    expect(() => pickSymbols(symbols, ['sGone'])).toThrow('the symbol sGone is missing')
     const doubled = [
       ...symbols,
       { name: 'sSlots', kind: 'bss' as const, address: 0x021c9000, module: 'ov001' },
     ]
-    expect(() => pickSymbols(doubled, ['sSlots'])).toThrow(/sSlots.*2/)
+    expect(() => pickSymbols(doubled, ['sSlots'])).toThrow(
+      'the symbol sSlots is listed more than once',
+    )
   })
 })
 
@@ -102,9 +106,18 @@ describe('enumAround', () => {
   })
 
   it('throws on a value it would have to compute, and on a name in no enum', () => {
-    expect(() => enumAround('enum { A = 1 << SHIFT, B };', 'B')).toThrow(/A = 1 << SHIFT/)
-    expect(() => enumAround('enum { A = 1 + 2, B };', 'B')).toThrow(/A = 1 \+ 2/)
-    expect(() => enumAround('enum { A = 1 << 31, B };', 'B')).toThrow(/A = 1 << 31/)
+    expect(() => enumAround('enum { A = 1 << SHIFT, B };', 'B')).toThrow(
+      'the enum entry A cannot be read without computing it',
+    )
+    expect(() => enumAround('enum { A = 1 + 2, B };', 'B')).toThrow(
+      'the enum entry A cannot be read without computing it',
+    )
+    expect(() => enumAround('enum { A = 1 << 31, B };', 'B')).toThrow(
+      'the enum entry A cannot be read without computing it',
+    )
+    expect(() => enumAround('enum { A B, C };', 'C')).toThrow(
+      'an enum entry cannot be read without computing it',
+    )
     expect(() => enumAround(header, 'SHAPE_FAKE')).toThrow(/SHAPE_FAKE/)
   })
 
@@ -174,7 +187,7 @@ describe('parseFormatTable', () => {
 
   it('throws on an entry it cannot read and on a missing table', () => {
     const odd = source.replace('[SHAPE_ROUND] = ARGS_U8', 'ARGS_U8')
-    expect(() => parseFormatTable(odd, 'sShapeArgs')).toThrow(/ARGS_U8/)
+    expect(() => parseFormatTable(odd, 'sShapeArgs')).toThrow('sShapeArgs: an entry cannot be read')
     expect(() => parseFormatTable(source, 'sOther')).toThrow(/sOther/)
   })
 })

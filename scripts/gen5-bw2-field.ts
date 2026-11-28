@@ -6,6 +6,8 @@
 // VMJumpIf as if its condition failed, and stops at VMHalt.
 import type { RoutePlaces, TriggerPlace } from '../src/gen5/bw2-numbers.ts'
 
+import { bw2Error } from './gen5-bw2-error.ts'
+
 /** The map whose events and field script the route crosses. */
 export const ROUTE_MAP = {
   events: 'res/field/events/aspertia_city.json',
@@ -71,7 +73,7 @@ function parseScript(text: string): FieldScript {
 
 function entry(script: FieldScript, label: string | undefined): number {
   const at = label === undefined ? undefined : script.labels.get(label)
-  if (at === undefined) throw new Error(`the field script has no label ${String(label)}`)
+  if (at === undefined) throw bw2Error(`the field script has no label ${String(label)}`)
   return at
 }
 
@@ -149,7 +151,7 @@ interface MapEvents {
 function parseEvents(text: string): MapEvents {
   const events = JSON.parse(text) as Partial<MapEvents>
   if (!Array.isArray(events.triggers) || !Array.isArray(events.npcs)) {
-    throw new Error('the events file lacks its triggers or its npcs')
+    throw bw2Error('the events file lacks its triggers or its npcs')
   }
   return { triggers: events.triggers, npcs: events.npcs }
 }
@@ -203,14 +205,14 @@ export function routePlaces(
     const hits = matches[place]
     const [only] = hits
     if (only === undefined || hits.length > 1) {
-      const count = String(hits.length)
-      throw new Error(`${place}: ${count} events show ${keys[place].firstLine} first, not one`)
+      const events = only === undefined ? 'no event shows' : 'more than one event shows'
+      throw bw2Error(`${place}: ${events} ${keys[place].firstLine} first`)
     }
     return only.grid
   }
   const trigger = (place: keyof RoutePlaces): TriggerPlace => {
     const { x, z, width } = grid(place)
-    if (width === undefined) throw new Error(`${place}: the trigger has no width`)
+    if (width === undefined) throw bw2Error(`${place}: the trigger has no width`)
     return { x, z, width }
   }
   const hughTrigger = trigger('hughTrigger')

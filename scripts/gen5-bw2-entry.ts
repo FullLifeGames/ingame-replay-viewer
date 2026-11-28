@@ -14,6 +14,7 @@ import type {
 import { type SetupSide, WORD } from '../src/gen5/setup-chain.ts'
 import { defineValue, enumAround, parseSymbols, pickSymbols } from './gen5-bw2-c.ts'
 import { setupIndices } from './gen5-bw2-clients.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import {
   checkApart,
   checkBootOverlays,
@@ -147,10 +148,10 @@ const NO_BLACKOUT = 'BTL_SETUP_FLAG_NO_BLACKOUT'
 export function callAddress(symbol: Bw2Symbol): number {
   const { name, kind, mode, address } = symbol
   if (kind !== 'function' || mode === undefined) {
-    throw new Error(`${name} is no function of a known instruction set`)
+    throw bw2Error(`${name} is no function of a known instruction set`)
   }
   const step = mode === 'thumb' ? 2 : 4
-  if (address % step !== 0) throw new Error(`${name}'s address is out of step for ${mode} code`)
+  if (address % step !== 0) throw bw2Error(`${name}'s address is out of step for ${mode} code`)
   return mode === 'thumb' ? address + 1 : address
 }
 
@@ -183,13 +184,13 @@ function signedDefine(source: string, name: string): number {
 /** The overlay ID in `#define name OVERLAY_ID(<n>)`. */
 function overlayDefine(source: string, name: string): number {
   const id = new RegExp(`^\\s*#define\\s+${name}\\s+OVERLAY_ID\\((\\d+)\\)`, 'm').exec(source)?.[1]
-  if (id === undefined) throw new Error(`no #define ${name} OVERLAY_ID(n)`)
+  if (id === undefined) throw bw2Error(`no #define ${name} OVERLAY_ID(n)`)
   return Number(id)
 }
 
 function named(values: Readonly<Record<string, number>>, name: string): number {
   const value = values[name]
-  if (value === undefined) throw new Error(`no value for ${name}`)
+  if (value === undefined) throw bw2Error(`no value for ${name}`)
   return value
 }
 
@@ -197,7 +198,7 @@ function entryConstants(input: EntryInput): Record<string, number> {
   const battle = overlayDefine(input.battleProcH, 'OVERLAY_BATTLE_MAIN')
   if (overlayName(battle) !== input.battleOverlay) {
     const given = input.battleOverlay
-    throw new Error(`OVERLAY_BATTLE_MAIN names ${overlayName(battle)}, not ${given}`)
+    throw bw2Error(`OVERLAY_BATTLE_MAIN names ${overlayName(battle)}, not ${given}`)
   }
   return {
     HEAPID_USER: named(enumAround(input.heapH, 'HEAPID_USER'), 'HEAPID_USER'),
@@ -222,7 +223,7 @@ function entryConstants(input: EntryInput): Record<string, number> {
 function bufferSize(source: string, name: string): number {
   const body = new RegExp(`\\b${name}\\([^)]*\\)\\s*\\{([^}]*)\\}`).exec(source)?.[1] ?? ''
   const size = /\bGFL_StrBufCreate\(\s*(\d+)\s*,/.exec(body)?.[1]
-  if (size === undefined) throw new Error(`${name} creates no string buffer of a literal size`)
+  if (size === undefined) throw bw2Error(`${name} creates no string buffer of a literal size`)
   return Number(size)
 }
 
@@ -248,7 +249,7 @@ function insideSetup(layouts: Record<string, StructLayout>, sides: Sides): Sides
     )
     if (outside.length > 0) {
       const roles = outside.map((side) => `the ${side}'s`).join(', ')
-      throw new Error(`BtlSetup ${array} ends before ${roles} element`)
+      throw bw2Error(`BtlSetup ${array} ends before ${roles} element`)
     }
   }
   return sides

@@ -6,6 +6,7 @@
 import type { BattleNumbers, SingleBattle } from '../src/gen5/bw2-numbers.ts'
 import { bodyOf, definesByPrefix, enumAround, literal, stripComments } from './gen5-bw2-c.ts'
 import { singleClients } from './gen5-bw2-clients.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 import { monIdRule } from './gen5-bw2-mon-ids.ts'
 import { firstMember, structLayout } from './gen5-bw2-struct.ts'
 
@@ -32,7 +33,7 @@ const SINGLE_SETUP = 'BtlMain_SetupAloneSingle'
 
 function value(text: string, what: string): number {
   const found = literal(text)
-  if (found === undefined) throw new Error(`${SINGLE_SETUP} sets ${what} to "${text}", no number`)
+  if (found === undefined) throw bw2Error(`${SINGLE_SETUP} sets ${what} to no plain number`)
   return found
 }
 
@@ -46,7 +47,7 @@ function positions(body: string): number[] {
     posClientIds[value(pos, 'a position')] = value(client, 'posClientIds')
   }
   const skipped = [...posClientIds.keys()].filter((pos) => posClientIds[pos] === undefined)
-  if (skipped.length > 0) throw new Error(`${SINGLE_SETUP} skips positions ${skipped.join(', ')}`)
+  if (skipped.length > 0) throw bw2Error(`${SINGLE_SETUP} skips a position`)
   return posClientIds
 }
 
@@ -57,19 +58,19 @@ function singleBattle(mainC: string, clientH: string): SingleBattle {
   const counts = [...body.matchAll(COUNT)].map((match) => match[1] ?? '')
   const [count] = counts
   if (counts.length !== 1 || count === undefined) {
-    throw new Error(`${SINGLE_SETUP} sets clientCount ${String(counts.length)} times, not once`)
+    throw bw2Error(`${SINGLE_SETUP} sets clientCount not exactly once`)
   }
   const clientCount = value(count, 'clientCount')
   const posClientIds = positions(body)
   for (let client = 0; client < clientCount; client += 1) {
     const at = posClientIds.filter((id) => id === client).length
     if (at !== 1) {
-      throw new Error(`${SINGLE_SETUP} puts client ${String(client)} at ${String(at)} positions`)
+      throw bw2Error(`${SINGLE_SETUP} puts a client of the count at no position or at several`)
     }
   }
   const clients = singleClients(mainC, clientH)
   if ([clients.player, clients.opponent].some((client) => client >= clientCount)) {
-    throw new Error(
+    throw bw2Error(
       `${SINGLE_SETUP} creates the player's or the opponent's client outside the count`,
     )
   }
@@ -79,9 +80,9 @@ function singleBattle(mainC: string, clientH: string): SingleBattle {
 export function battleNumbers(sources: BattleSources): BattleNumbers {
   const { serverC, serverH, mainC, mainH, clientH, pokeparamH, battleH } = sources
   const first = firstMember(pokeparamH, 'BattleMon')
-  if (first !== MON_CORE) throw new Error(`BattleMon starts with "${first}", not ${MON_CORE}`)
+  if (first !== MON_CORE) throw bw2Error(`BattleMon starts with a member other than ${MON_CORE}`)
   const waitSelectSeq = enumAround(serverC, WAIT_SELECT)[WAIT_SELECT]
-  if (waitSelectSeq === undefined) throw new Error(`no value for ${WAIT_SELECT}`)
+  if (waitSelectSeq === undefined) throw bw2Error(`no value for ${WAIT_SELECT}`)
   return {
     server: structLayout(serverH, 'BtlServer', 'pokeCon'),
     mainModule: structLayout(mainH, 'BtlMainModule', 'server'),

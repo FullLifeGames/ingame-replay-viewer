@@ -79,4 +79,21 @@ describe.skipIf(!existsSync(FILE))("the backend's lines and the flow's numbers",
   it("give the charge's release index as an integer", () => {
     expect(Number.isInteger(real().flow.chargeRelease), 'the release index an integer').toBe(true)
   })
+
+  // Scene: the direct entry writes a trainer's name into a StrBuf and the text box prints a line
+  // into one; scripts/gen5-bw2.ts keeps the struct and the terminator under both keys, each read
+  // from the same source, so the two must never part.
+  it("hold the entry's StrBuf and CHAR_EOM at the text box's", () => {
+    const { entry, textBox } = real()
+    const ours = entry.layouts.StrBuf
+    const parted = ['size', 'length', 'chars'].filter(
+      (member) =>
+        JSON.stringify(ours?.fields[member]) !== JSON.stringify(textBox.strBuf.fields[member]),
+    )
+    expect(parted, "the entry's StrBuf members away from the text box's").toEqual([])
+    const same = ours?.size === textBox.strBuf.size && ours.align === textBox.strBuf.align
+    expect(same, "the entry's StrBuf of the text box's size and alignment").toBe(true)
+    const eom = entry.constants.CHAR_EOM === textBox.constants.CHAR_EOM
+    expect(eom, "the entry's CHAR_EOM the text box's").toBe(true)
+  })
 })

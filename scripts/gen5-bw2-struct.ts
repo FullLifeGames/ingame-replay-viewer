@@ -14,6 +14,7 @@
 // union is laid out by its body text alone (memberLayout, #109).
 import type { FieldLayout, StructLayout } from '../src/gen5/bw2-numbers.ts'
 import { closingBrace, defineValue, enumAround, literal, stripComments } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 
 /** Sizes of the scalar types the battle structs use (pokebw2 include/types.h, ARM9). */
 const SCALARS: Readonly<Record<string, number>> = {
@@ -54,13 +55,13 @@ function structBody(code: string, name: string): string {
     if (new RegExp(`^\\s*${name}\\s*;`).test(code.slice(close)))
       return code.slice(open + 1, close - 1)
   }
-  throw new Error(`no struct ${name} in the source`)
+  throw bw2Error(`no struct ${name} in the source`)
 }
 
 /** Places a bitfield; an unnamed one (`name` '') takes its bits and gets no field. */
 function placeBits(cursor: Cursor, name: string, type: string, bits: number): void {
   const size = SCALARS[type]
-  if (size === undefined) throw new Error(`the bitfield ${name} has the type ${type}, no scalar`)
+  if (size === undefined) throw bw2Error(`the bitfield ${name} has the type ${type}, no scalar`)
   const width = size * 8
   let start = Math.floor(cursor.bit / width) * width
   if (cursor.bit + bits > start + width) start += width
@@ -107,7 +108,7 @@ function countOf(code: string, text: string): number {
   if (plain !== undefined) return plain
   if (new RegExp(`^\\s*#define\\s+${name}\\b`, 'm').test(code)) return defineValue(code, name)
   if (!new RegExp(`\\benum\\b[^{;]*\\{[^}]*\\b${name}\\b`).test(code)) {
-    throw new Error(`the array length ${name} is no literal, define or enum member`)
+    throw bw2Error(`the array length ${name} is no literal, define or enum member`)
   }
   return enumAround(code, name)[name] ?? 0
 }
@@ -127,8 +128,11 @@ function placeMember(cursor: Cursor, code: string, member: string): string {
     placeBits(cursor, '', unnamed[1] ?? '', Number(unnamed[2]))
     return ''
   }
-  const match = /[{}]|\bunion\b|\bstruct\b/.test(member) ? null : MEMBER.exec(member)
-  if (match === null) throw new Error(`cannot lay out the member "${member}"`)
+  if (/[{}]|\bunion\b|\bstruct\b/.test(member)) {
+    throw bw2Error('a union or a nested struct cannot be laid out')
+  }
+  const match = MEMBER.exec(member)
+  if (match === null) throw bw2Error('a member of another shape cannot be laid out')
   const [, type = '', stars, name = '', dimensions = '', bits] = match
   if (bits !== undefined) placeBits(cursor, name, type, Number(bits))
   else placeWhole(cursor, name, unitOf(code, type, stars !== undefined), lengthOf(code, dimensions))
@@ -147,7 +151,7 @@ const membersOf = (code: string, name: string) => splitMembers(structBody(code, 
 function layoutOf(code: string, name: string, upTo?: string): StructLayout {
   const members = membersOf(code, name)
   if (upTo !== undefined && !members.some((member) => MEMBER.exec(member)?.[3] === upTo)) {
-    throw new Error(`the struct ${name} has no member ${upTo}`)
+    throw bw2Error(`the struct ${name} has no member ${upTo}`)
   }
   return placeAll(code, members, upTo)
 }
@@ -185,13 +189,13 @@ export function checkedLayout(
 ): StructLayout {
   const layout = structLayout(source, name, upTo)
   const missing = members.filter((member) => layout.fields[member] === undefined)
-  if (missing.length > 0) throw new Error(`${name} lacks ${missing.join(', ')}`)
+  if (missing.length > 0) throw bw2Error(`${name} lacks ${missing.join(', ')}`)
   return layout
 }
 
 /** The first member of the struct `name` as written, such as `BattleMonCore core`. */
 export function firstMember(source: string, name: string): string {
   const [first] = membersOf(stripComments(source), name)
-  if (first === undefined) throw new Error(`the struct ${name} has no members`)
+  if (first === undefined) throw bw2Error(`the struct ${name} has no members`)
   return first
 }

@@ -7,6 +7,7 @@
 // build/gen5/bw2.json; the errors name roles and show no number.
 import type { Sides } from '../src/gen5/bw2-numbers.ts'
 import { bodyOf, literal, stripComments } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
 
 const SINGLE_SETUP = 'BtlMain_SetupAloneSingle'
 const CREATE = 'BattleClient_Create'
@@ -17,9 +18,12 @@ const LOAD_GAME_DATA = 'BtlSetup_LoadGameData'
 
 function number(text: string | undefined, what: string): number {
   const found = text === undefined ? undefined : literal(text)
-  if (found === undefined) throw new Error(`${what} is "${String(text)}", no number`)
+  if (found === undefined) throw bw2Error(`${what} is no plain number`)
   return found
 }
+
+/** How often a thing meant once stands, in words: an error shows no count. */
+const notOnce = (count: number): string => (count === 0 ? 'never' : 'more than once')
 
 /** The text inside the parentheses that open at `open`, split at the commas outside nested
  * parentheses and brackets. */
@@ -37,7 +41,7 @@ function argsAt(text: string, open: number): string[] {
       start = i + 1
     }
   }
-  throw new Error(`the parenthesis at ${String(open)} is never closed`)
+  throw bw2Error('a parenthesis of the source is never closed')
 }
 
 /** The arguments of every call of `fn` in `text`, a declaration's parameters among them. */
@@ -52,13 +56,13 @@ function paramNames(source: string, fn: string): string[] {
   const declared = callsOf(source, fn).find((params) =>
     params.every((param) => /[\w*]\s*[\s*]\s*\w+$/.test(param)),
   )
-  if (declared === undefined) throw new Error(`no declaration of ${fn} names its parameters`)
+  if (declared === undefined) throw bw2Error(`no declaration of ${fn} names its parameters`)
   return declared.map((param) => /(\w+)$/.exec(param)?.[1] ?? '')
 }
 
 function paramIndex(names: readonly string[], fn: string, name: string): number {
   const at = names.indexOf(name)
-  if (at < 0) throw new Error(`${fn} has no parameter ${name}`)
+  if (at < 0) throw bw2Error(`${fn} has no parameter ${name}`)
   return at
 }
 
@@ -68,7 +72,8 @@ function oneClient(created: readonly { client: number; ai: boolean }[], ai: bool
   const [first] = found
   if (found.length !== 1 || first === undefined) {
     const role = ai ? "the opponent's" : "the player's"
-    throw new Error(`${SINGLE_SETUP} creates ${String(found.length)} clients as ${role}, not one`)
+    const clients = found.length === 0 ? 'no client' : 'more than one client'
+    throw bw2Error(`${SINGLE_SETUP} creates ${clients} as ${role}`)
   }
   return first.client
 }
@@ -86,7 +91,7 @@ export function singleClients(mainC: string, clientH: string): Sides {
     const args = argsAt(body, match.index + match[0].length - 1)
     const client = number(args[id], `${CREATE}'s clientId`)
     if (number(match[1], 'a client slot') !== client) {
-      throw new Error(`${SINGLE_SETUP} puts a client at another client's slot`)
+      throw bw2Error(`${SINGLE_SETUP} puts a client at another client's slot`)
     }
     return { client, ai: number(args[ai], `${CREATE}'s isAI`) !== 0 }
   })
@@ -98,7 +103,7 @@ function onlyIndex(source: string, fn: string, pattern: RegExp, what: string): n
   const found = [...bodyOf(source, `${fn}(`).matchAll(pattern)]
   const [first] = found
   if (found.length !== 1 || first === undefined) {
-    throw new Error(`${fn} sets ${what} ${String(found.length)} times, not once`)
+    throw bw2Error(`${fn} sets ${what} ${notOnce(found.length)}`)
   }
   return number(first[1], what)
 }
@@ -110,15 +115,13 @@ function trainerIndex(source: string): number {
   const calls = callsOf(bodyOf(source, `${TRAINER_SETUP}(`), LOAD_TRAINER)
   const [args] = calls
   if (calls.length !== 1 || args === undefined) {
-    throw new Error(
-      `${TRAINER_SETUP} calls ${LOAD_TRAINER} ${String(calls.length)} times, not once`,
-    )
+    throw bw2Error(`${TRAINER_SETUP} calls ${LOAD_TRAINER} ${notOnce(calls.length)}`)
   }
   const client = number(args[paramIndex(names, LOAD_TRAINER, 'client')], `${LOAD_TRAINER}'s client`)
   const party = args[paramIndex(names, LOAD_TRAINER, 'party')] ?? ''
   const element = /^&\s*\w+->party\[([^\]]+)\]$/.exec(party)?.[1]
   if (number(element, `${LOAD_TRAINER}'s party`) !== client) {
-    throw new Error(`${TRAINER_SETUP} loads the trainer's party outside its client's element`)
+    throw bw2Error(`${TRAINER_SETUP} loads the trainer's party outside its client's element`)
   }
   return client
 }
@@ -132,9 +135,9 @@ export function setupIndices(setupC: string): Sides {
   const player = onlyIndex(source, LOAD_PARTY, party, "the player's party")
   const info = /\b\w+->playerInfo\[([^\]]+)\]\s*=\s*GetGameDataPlayerInfo\s*\(/g
   if (onlyIndex(source, LOAD_GAME_DATA, info, "the player's info") !== player) {
-    throw new Error(`${LOAD_GAME_DATA} puts the player's info outside the player's party element`)
+    throw bw2Error(`${LOAD_GAME_DATA} puts the player's info outside the player's party element`)
   }
-  if (player === opponent) throw new Error("the setup puts the trainer at the player's element")
+  if (player === opponent) throw bw2Error("the setup puts the trainer at the player's element")
   return { player, opponent }
 }
 
@@ -144,7 +147,7 @@ export function checkPlayerClient(clients: Sides, setupC: string): void {
   const named = /\bfieldSituation\.playerClientId\s*=\s*([^;]+);/g
   const id = onlyIndex(stripComments(setupC), LOAD_GAME_DATA, named, 'playerClientId')
   if (id !== clients.player) {
-    throw new Error(
+    throw bw2Error(
       `the setup's playerClientId is not the client ${SINGLE_SETUP} creates as the player's`,
     )
   }

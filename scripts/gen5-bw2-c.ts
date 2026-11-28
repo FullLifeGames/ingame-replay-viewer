@@ -4,6 +4,8 @@
 // changed source stops the run instead of yielding a wrong number.
 import type { Bw2Symbol } from '../src/gen5/bw2-numbers.ts'
 
+import { bw2Error } from './gen5-bw2-error.ts'
+
 const NUMBER = /^(0x[0-9a-f]+|\d+)$/i
 
 /** A C integer literal (decimal or hex, an optional `u`/`l` suffix), or undefined. */
@@ -29,7 +31,7 @@ export function closingBrace(text: string, open: number): number {
     if (text[i] === '}') depth -= 1
     if (depth === 0) return i + 1
   }
-  throw new Error(`the brace at ${String(open)} is never closed`)
+  throw bw2Error('a brace of the source is never closed')
 }
 
 /** The text inside the braces of the first `opener` that a body follows (not a prototype). */
@@ -41,15 +43,21 @@ export function bodyOf(source: string, opener: string): string {
     if (source[brace] === '{') return source.slice(brace + 1, closingBrace(source, brace) - 1)
     at = source.indexOf(opener, at + opener.length)
   }
-  throw new Error(`no body follows ${opener} in the source`)
+  throw bw2Error(`no body follows ${opener} in the source`)
 }
 
 const SYMBOL_LINE =
   /^(\S+) kind:(function|data|bss|label)(?:\(([^)]*)\))? addr:0x([0-9a-f]+)(?: ambiguous| local)*$/i
 
+/** An error that names a line of `symbols.txt` by its first word, the symbol's name. */
+function unreadLine(line: string, module: string): Error {
+  const first = line.trim().split(/\s+/, 1)[0] ?? ''
+  return bw2Error(`${module}: the symbol line of ${first} cannot be read`)
+}
+
 function symbolOf(line: string, module: string): Bw2Symbol {
   const match = SYMBOL_LINE.exec(line)
-  if (match === null) throw new Error(`${module}: cannot read the symbol line "${line}"`)
+  if (match === null) throw unreadLine(line, module)
   const [, name = '', kind = '', detail = '', address = ''] = match
   const symbol: Bw2Symbol = {
     name,
@@ -84,7 +92,8 @@ export function pickSymbols(
   for (const name of names) {
     const found = symbols.filter((symbol) => symbol.name === name)
     if (found.length !== 1 || found[0] === undefined) {
-      throw new Error(`the symbol ${name} is listed ${String(found.length)} times, not once`)
+      const how = found.length === 0 ? 'is missing' : 'is listed more than once'
+      throw bw2Error(`the symbol ${name} ${how}`)
     }
     picked[name] = found[0]
   }
@@ -110,7 +119,8 @@ function enumValues(entries: readonly string[]): Record<string, number> {
     const [name = '', value] = entry.split('=').map((part) => part.trim())
     const explicit = value === undefined ? next : enumLiteral(value)
     if (explicit === undefined || !/^\w+$/.test(name)) {
-      throw new Error(`cannot read the enum entry "${entry}" without computing it`)
+      const which = /^\w+$/.test(name) ? `the enum entry ${name}` : 'an enum entry'
+      throw bw2Error(`${which} cannot be read without computing it`)
     }
     values[name] = explicit
     next = explicit + 1
@@ -129,14 +139,14 @@ export function enumAround(source: string, member: string): Record<string, numbe
       return enumValues(entries)
     }
   }
-  throw new Error(`no enum names ${member}`)
+  throw bw2Error(`no enum names ${member}`)
 }
 
 /** The value of `#define name <literal>`. */
 export function defineValue(source: string, name: string): number {
   const match = new RegExp(`^\\s*#define\\s+${name}\\s+(\\S+)`, 'm').exec(source)
   const value = match?.[1] === undefined ? undefined : literal(match[1])
-  if (value === undefined) throw new Error(`no #define ${name} with a plain number`)
+  if (value === undefined) throw bw2Error(`no #define ${name} with a plain number`)
   return value
 }
 
@@ -148,10 +158,10 @@ export function definesByPrefix(source: string, prefix: string): Record<string, 
   const lines = new RegExp(`^[ \\t]*#define[ \\t]+(${prefix}\\w*)(.*)$`, 'gm')
   for (const [, name = '', text = ''] of stripComments(source).matchAll(lines)) {
     const value = literal(text)
-    if (value === undefined) throw new Error(`#define ${name} carries no plain number`)
+    if (value === undefined) throw bw2Error(`#define ${name} carries no plain number`)
     found[name] = value
   }
-  if (Object.keys(found).length === 0) throw new Error(`no #define of the prefix ${prefix}`)
+  if (Object.keys(found).length === 0) throw bw2Error(`no #define of the prefix ${prefix}`)
   return found
 }
 
@@ -165,7 +175,7 @@ export interface FormatTable {
 export function parseFormatTable(source: string, table: string): FormatTable {
   const code = stripComments(source)
   const head = new RegExp(`\\b${table}\\[(\\w+)\\]\\s*=\\s*\\{`).exec(code)
-  if (head === null) throw new Error(`no table ${table}[...] = { ... } in the source`)
+  if (head === null) throw bw2Error(`no table ${table}[...] = { ... } in the source`)
   const open = head.index + head[0].length - 1
   const body = code.slice(open + 1, closingBrace(code, open) - 1)
   const entries: Record<string, string> = {}
@@ -173,7 +183,7 @@ export function parseFormatTable(source: string, table: string): FormatTable {
     if (entry === '') continue
     const match = /^\[(\w+)\]\s*=\s*(\w+)$/.exec(entry)
     if (match?.[1] === undefined || match[2] === undefined) {
-      throw new Error(`${table}: cannot read the entry "${entry}"`)
+      throw bw2Error(`${table}: an entry cannot be read`)
     }
     entries[match[1]] = match[2]
   }

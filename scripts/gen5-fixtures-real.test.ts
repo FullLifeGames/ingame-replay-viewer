@@ -2,23 +2,30 @@
 // build/gen5/bw2.json, which scripts/gen5-bw2.ts generates from the pinned checkout. A fixture
 // carries pokebw2's names with numbers made up for the specs: no field may sit at the generated
 // place and no other number may equal the generated one under the same name, else the tracked
-// fixture would hold pokebw2's layout (`sameField` says what a place is). CI
-// fetches the pin and generates the file before the check, so there a missing file fails the guard;
-// on a machine without it the spec skips. CI's log is public, so a failure lists names alone.
+// fixture would hold pokebw2's layout. The rules live in scripts/gen5-numbers-compare.ts, which
+// the typed-literal check shares; a value from 0 to 3 counts like a large one, and that header
+// says why. CI fetches the pin and generates the file before the check, so there a missing file
+// fails the guard; on a machine without it the spec skips. CI's log is public, so a failure lists
+// names alone.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures.ts'
+import { CHECK_NUMBERS } from '../src/gen5/battle-check.fixtures.ts'
+import { BATTLE, ONE_CLIENT_TWICE, SWAPPED_SINGLE } from '../src/gen5/battle-mons.fixtures.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
 import { PKM, TEAM_PKM, TERMINATOR } from '../src/gen5/pkm.fixtures.ts'
+import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
 import { battleNumbers } from './gen5-bw2-battle.ts'
 import { effectNumbers } from './gen5-bw2-effects.ts'
 import { EFFECTS_CONSTANTS, EFFECTS_INPUT, EFFECTS_ITEMS } from './gen5-bw2-effects.fixtures.ts'
 import { flowNumbers } from './gen5-bw2-flow.ts'
+import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
+import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
 import { BATTLE_SOURCES } from './gen5-bw2-battle.fixtures.ts'
@@ -30,6 +37,8 @@ import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT, ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures.ts'
 import { pkmNumbers } from './gen5-bw2-pkm.ts'
 import { PKM_INPUT } from './gen5-bw2-pkm.fixtures.ts'
+import { REPORT_NUMBERS, REPORT_OUTSIDE } from './gen5-bw2-report.fixtures.ts'
+import { at, namesAt } from './gen5-numbers-compare.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 import { textNumbers } from './gen5-bw2-text.ts'
 import { TEXT_INPUT } from './gen5-bw2-text.fixtures.ts'
@@ -54,6 +63,42 @@ const COMPARED = [
     path: ['entry', 'constants', 'CHAR_EOM'],
   },
   { module: 'src/gen5/direct-entry.fixtures.ts', name: 'ENTRY', value: ENTRY, path: ['entry'] },
+  { module: 'src/gen5/battle-mons.fixtures.ts', name: 'BATTLE', value: BATTLE, path: ['battle'] },
+  ...(
+    [
+      ['SWAPPED_SINGLE', SWAPPED_SINGLE],
+      ['ONE_CLIENT_TWICE', ONE_CLIENT_TWICE],
+    ] as const
+  ).map(([name, value]) => ({
+    module: 'src/gen5/battle-mons.fixtures.ts',
+    name,
+    value,
+    path: ['battle', 'single'],
+  })),
+  ...(
+    [
+      ['INVENTED', INVENTED],
+      ['SWAPPED', SWAPPED],
+    ] as const
+  ).map(([name, value]) => ({
+    module: 'scripts/gen5-moment-scene.fixtures.ts',
+    name,
+    value,
+    path: ['battle', 'single'],
+  })),
+  {
+    module: 'src/gen5/battle-check.fixtures.ts',
+    name: 'CHECK_NUMBERS',
+    value: CHECK_NUMBERS,
+    path: [],
+  },
+  { module: 'src/gen5/route.fixtures.ts', name: 'PLACES', value: PLACES, path: ['route'] },
+  {
+    module: 'src/gen5/route.fixtures.ts',
+    name: 'TRAINER',
+    value: TRAINER,
+    path: ['saveTrainer'],
+  },
   { module: 'src/gen5/hp-numbers.fixtures.ts', name: 'GAUGE', value: GAUGE, path: ['gauge'] },
   {
     module: 'src/gen5/hp-numbers.fixtures.ts',
@@ -109,6 +154,17 @@ const COMPARED = [
     value: TEXT_BOX_NUMBERS,
     path: ['textBox'],
   },
+  ...(
+    [
+      ['REPORT_NUMBERS', REPORT_NUMBERS],
+      ['REPORT_OUTSIDE', REPORT_OUTSIDE],
+    ] as const
+  ).map(([name, value]) => ({
+    module: 'scripts/gen5-bw2-report.fixtures.ts',
+    name,
+    value,
+    path: [],
+  })),
   {
     module: 'scripts/gen5-bw2-gauge.fixtures.ts',
     name: 'GAUGE_INPUT',
@@ -145,6 +201,12 @@ const COMPARED = [
     value: EFFECTS_ITEMS,
     path: ['pkm', 'items'],
   },
+  {
+    module: 'scripts/gen5-moment-party.fixtures.ts',
+    name: 'PARTY_NUMBERS',
+    value: PARTY_NUMBERS.battle,
+    path: ['battle'],
+  },
   ...(['queueSize', 'adapter'] as const).map((key) => ({
     module: 'scripts/gen5-moment-room.fixtures.ts',
     name: `ROOMY_NUMBERS.${key}`,
@@ -180,80 +242,6 @@ it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
   expect(existsSync(FILE), 'build/gen5/bw2.json exists').toBe(true)
 })
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-
-/** A struct's field: an offset and a size, maybe a bit and a width. */
-const isField = (value: unknown): value is Record<string, unknown> =>
-  isObject(value) && typeof value.offset === 'number' && typeof value.size === 'number'
-
-/** A field's place: its offset and, for a bit field, its bit. */
-const place = (field: Record<string, unknown>) => [field.offset, field.bit ?? 0]
-const isZero = (field: Record<string, unknown>) => place(field).every((part) => part === 0)
-
-/** A field shows the real layout at the real place, whatever its size; at offset 0 and bit 0,
- * where every struct starts, only in the real size and width too. */
-function sameField(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
-  const [offset, bit] = place(a)
-  if (offset !== b.offset || bit !== (b.bit ?? 0)) return false
-  return !isZero(a) || (a.size === b.size && a.bits === b.bits)
-}
-
-/** A struct's alignment: on the game's compiler 1, 2 or 4 by its widest member, so like a field's
- * width it says nothing on its own. */
-const isAlign = (struct: Record<string, unknown>, key: string) =>
-  key === 'align' && isObject(struct.fields)
-
-/** Every name under `name` whose fixture number equals the generated number at the same place: a
- * field by `sameField`, or any other number but a struct's alignment. */
-function equalNames(fixture: unknown, real: unknown, name: string): string[] {
-  if (typeof fixture === 'number') return fixture === real ? [name] : []
-  if (isField(fixture) && isField(real)) return sameField(fixture, real) ? [name] : []
-  if (!isObject(fixture) || !isObject(real)) return []
-  return Object.keys(fixture)
-    .filter((key) => key in real && !isAlign(fixture, key))
-    .flatMap((key) => equalNames(fixture[key], real[key], `${name}.${key}`))
-}
-
-const at = (root: unknown, path: string[]) =>
-  path.reduce<unknown>((value, key) => (isObject(value) ? value[key] : undefined), root)
-
-describe("the guard's compare on invented numbers", () => {
-  const real = { offset: 8, size: 4, bit: 3, bits: 5 }
-  const first = { offset: 0, size: 2 }
-
-  // Scene: widths of 1, 2 and 4 bytes meet in every layout, so a fixture field that keeps the real
-  // place with a width of its own still shows the real layout and must fail.
-  it('names a field at the real place with another size and width', () => {
-    const fixture = { offset: 8, size: 2, bit: 3, bits: 1 }
-    expect(equalNames(fixture, real, 'S.field')).toEqual(['S.field'])
-  })
-
-  it('passes a field at another offset or another bit with the real size', () => {
-    expect(equalNames({ ...real, offset: 12 }, real, 'S.field')).toEqual([])
-    expect(equalNames({ ...real, bit: 4 }, real, 'S.field')).toEqual([])
-  })
-
-  // Scene: every struct starts at offset 0, so a first member counts only in the real width too.
-  it('names a field at offset 0 only in the real size and width', () => {
-    expect(equalNames(first, first, 'S.first')).toEqual(['S.first'])
-    expect(equalNames({ offset: 0, size: 4 }, first, 'S.first')).toEqual([])
-    expect(equalNames({ offset: 0, size: 2, bit: 0, bits: 3 }, first, 'S.first')).toEqual([])
-  })
-
-  // Scene: on the game's compiler a struct's alignment is 1, 2 or 4 by its widest member, so a
-  // struct of a pointer or a word shares it with every such struct, as a field's width does.
-  it('passes a struct whose alignment alone equals the real one, and names its size', () => {
-    const struct = { size: 12, align: 4, fields: { first } }
-    expect(equalNames(struct, { ...struct, size: 16 }, 'S')).toEqual(['S.fields.first'])
-    expect(equalNames(struct, struct, 'S')).toEqual(['S.size', 'S.fields.first'])
-  })
-
-  it('names any other number equal under the same name', () => {
-    expect(equalNames({ COUNT: 6, CODE: 2 }, { COUNT: 6, CODE: 3 }, 'C')).toEqual(['C.COUNT'])
-  })
-})
-
 describe('the fixtures under the guard', () => {
   // Scene: a new fixture module with pokebw2's names must not slip past the compare below.
   it('compares every fixture module of its folders or names it as no pokebw2 fixture', () => {
@@ -280,7 +268,7 @@ describe.skipIf(!existsSync(FILE))('the invented fixtures on the real numbers', 
     // Scene: a fixture whose members sit in the real order with natural types gets the real
     // offsets for free; the guard names each such number so that it moves.
     it(`${module}: no number of ${name} equals the generated one`, () => {
-      expect(equalNames(value, at(real(), path), name)).toEqual([])
+      expect(namesAt(value, real(), path, name)).toEqual([])
     })
   }
 })

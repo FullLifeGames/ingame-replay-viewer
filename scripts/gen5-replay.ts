@@ -1,35 +1,34 @@
 // A test replay played whole in Black 2 (#110): from power-on through our routine with the
-// replay's parties and trainer names (src/gen5/replay-plan.ts' replayEntry), then, once the script
-// has read the player's adapter and both parties from main RAM, the hold of the server, the
-// answer to the first action menu and one block at a time to the last scene (replayPlan), from a
-// fixed frame after the mark battle. The page marks each block's answer and a frame every
-// --every frames while a block waits, each with its emulated frame and the hash of main RAM
-// there. The log names each block's battle log lines, both parties' order at each answer
-// (gen5-moment-party.ts), the battle's end, the not-shown list and the run's summary. The marks
-// go to build/gen5/runs/<label>.json, and --against compares them with an earlier run's; the
-// frames go under build/gen5/frames/ (gitignored, ADR 0002). Exit 1 on a failed or unfinished
-// run, a party that differs from the backend's, a hash still pending, a mark that differs, a
-// request the page must not make or storage left behind (gen5-moment-session.ts' withGen5Page).
+// replay's parties and trainer names, then, once the script has read the player's adapter and
+// both parties from main RAM, the hold of the server, the answer to the first action menu and one
+// block at a time to the last scene, from a fixed frame after the mark battle. Both runs come from
+// src/gen5/replay-run.ts' entryRun and playRun, as on the page; the script adds its log, the
+// server's and both front Pokémon's watch, and both parties' slots at every mark. The page marks
+// each block's answer and a frame every --every frames while a block waits, each with its emulated
+// frame and the hash of main RAM there. The log names each block's battle log lines, both parties'
+// order at each answer (gen5-moment-party.ts), the battle's end, the not-shown list and the run's
+// summary. The marks go to build/gen5/runs/<label>.json, and --against compares them with an
+// earlier run's; the frames go under build/gen5/frames/ (gitignored, ADR 0002). Exit 1 on a failed
+// or unfinished run, a party that differs from the backend's, a hash still pending, a mark that
+// differs, a request the page must not make or storage left behind (gen5-moment-session.ts'
+// withGen5Page).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-replay.ts --replay <id> [--run 1] [--every 30]
 // [--blocks <n>] [--against <marks file>] [--minutes 90].
 import { readFileSync } from 'node:fs'
 
 import type { Page } from '@playwright/test'
 
-import { adapterNumbers } from '../src/gen5/adapter.ts'
 import { notShown } from '../src/gen5/backend/not-shown.ts'
 import type { Gen5Replay } from '../src/gen5/backend/replay.ts'
-import { battleRefs } from '../src/gen5/battle-check.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { RunPlan, RunReport } from '../src/gen5/hook.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START } from '../src/gen5/main-ram.ts'
-import { pkmFormat } from '../src/gen5/pkm-members.ts'
-import { replayEntry, replayPlan } from '../src/gen5/replay-plan.ts'
+import { entryRun, playRun } from '../src/gen5/replay-run.ts'
 import { blockLines, sideOfMon } from './gen5-moment-blocks.ts'
 import { follow, hashed, hook, logReport, marksChecked } from './gen5-moment-follow.ts'
 import { markLines, writeLines } from './gen5-moment-log.ts'
 import { partyLines, partyRefs } from './gen5-moment-party.ts'
-import { MOMENT_GAP, momentStart } from './gen5-moment-plan.ts'
+import { MOMENT_GAP } from './gen5-moment-plan.ts'
 import { type Battle, readBattle } from './gen5-moment-read.ts'
 import {
   bootRun,
@@ -74,25 +73,12 @@ async function replayOf(numbers: Bw2Numbers, options: ReplayOptions) {
 
 /** The first run: the direct entry from power-on with the replay's parties and names, logged. */
 function entryPlan(numbers: Bw2Numbers, replay: Gen5Replay): RunPlan {
-  const refs = battleRefs(numbers)
-  const entry = replayEntry(replay, {
-    entry: numbers.entry,
-    routine: readRoutine(),
-    format: pkmFormat(numbers),
-    checks: refs.checks,
-    pin: numbers.pokebw2.commit,
-    gauge: numbers.gauge,
-  })
+  const entry = entryRun(replay, numbers, readRoutine())
   for (const note of entry.notes) log(`name cut: ${note}`)
   log(entry.hpNumbers)
-  log(`entry direct: ${String(entry.steps.length)} steps from boot with no save`)
-  for (const line of writeLines(entry.steps)) log(line)
-  return {
-    steps: entry.steps,
-    startFrame: 0,
-    watch: [...entry.watch, ...refs.watch],
-    stateMarks: [],
-  }
+  log(`entry direct: ${String(entry.plan.steps.length)} steps from boot with no save`)
+  for (const line of writeLines(entry.plan.steps)) log(line)
+  return entry.plan
 }
 
 /** The battle read from main RAM at the action menu, the parties against the team written. */
@@ -108,21 +94,12 @@ async function battleOf(page: Page, numbers: Bw2Numbers, team: Team): Promise<Ba
  * with both parties' slots read at every mark. */
 function playPlan(run: Run, battle: Battle, replay: Gen5Replay, first: RunReport): RunPlan {
   const { numbers, options } = run
-  const steps = replayPlan(replay, {
-    adapterNumbers: adapterNumbers(numbers),
-    table: numbers,
-    adapter: battle.adapter,
-    pin: numbers.pokebw2.commit,
-    markEvery: options.every,
-  })
-  for (const line of writeLines(steps)) log(line)
-  const startAt = momentStart(first.marks)
-  if (startAt === undefined) throw new Error('the session ended with no mark battle')
-  log(
-    `replay: starts at frame ${String(startAt)}, ${String(MOMENT_GAP)} frames after the mark battle`,
-  )
-  const refs = { watch: watchOf(numbers, battle), markRefs: partyRefs(battle, numbers) }
-  return { steps, startFrame: 0, startAt, ...refs, stateMarks: [] }
+  const start = { adapter: battle.adapter, marks: first.marks, every: options.every }
+  const plan = playRun(replay, numbers, start)
+  for (const line of writeLines(plan.steps)) log(line)
+  const startAt = String(plan.startAt)
+  log(`replay: starts at frame ${startAt}, ${String(MOMENT_GAP)} frames after the mark battle`)
+  return { ...plan, watch: watchOf(numbers, battle), markRefs: partyRefs(battle, numbers) }
 }
 
 /** The marks, the blocks, the parties, the end and the not-shown list, logged; false when a

@@ -83,7 +83,13 @@ describe('structLayout', () => {
 
   it('throws on a member it cannot read, such as a union', () => {
     const odd = SOURCE.replace('u8 end;', 'union { u8 x; u16 y; } end;')
-    expect(() => structLayout(odd, 'Street')).toThrow(/union/)
+    expect(() => structLayout(odd, 'Street')).toThrow(
+      'a union or a nested struct cannot be laid out',
+    )
+    const pointer = SOURCE.replace('u8 end;', 'void (*end)(int);')
+    expect(() => structLayout(pointer, 'Street')).toThrow(
+      'a member of another shape cannot be laid out',
+    )
   })
 
   // Scene: a Pokemon's HP sits before members the layout cannot read; their offsets do not
@@ -251,7 +257,7 @@ describe('memberLayout', () => {
 
   it('still refuses a union inside the body', () => {
     expect(() => memberLayout(SOURCE, 'union { u32 raw; } inner;')).toThrow(
-      'cannot lay out the member "union { u32 raw"',
+      'a union or a nested struct cannot be laid out',
     )
   })
 })

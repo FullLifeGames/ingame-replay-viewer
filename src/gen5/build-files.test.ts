@@ -62,6 +62,18 @@ describe('numbersOf', () => {
       expect(numbersOf(json)).toEqual({ problem })
     }
   })
+
+  // Scene: scripts/gen5-replay.ts refuses an old file; its sentence names the script, not a page.
+  it('names the reader it is given in the sentences of the pin and the version', () => {
+    const reader = 'scripts/gen5-replay.ts'
+    expect(numbersOf(numbersAt(THEIRS), POKEBW2.commit, reader)).toEqual({
+      problem: `build/gen5/bw2.json holds the numbers of pokebw2 ${THEIRS}, and scripts/gen5-replay.ts reads pokebw2 ${POKEBW2.commit}. Run node scripts/gen5-bw2.ts on the build machine to make them anew.`,
+    })
+    const older = BW2_NUMBERS_VERSION - 1
+    expect(numbersOf(numbersAt(POKEBW2.commit, older), POKEBW2.commit, reader)).toEqual({
+      problem: `build/gen5/bw2.json holds its numbers in version ${String(older)}, and scripts/gen5-replay.ts reads version ${String(BW2_NUMBERS_VERSION)}. Run node scripts/gen5-bw2.ts on the build machine to make them anew.`,
+    })
+  })
 })
 
 // Scene: the run scripts read build/gen5/bw2.json on the build machine through the page's check.
@@ -76,6 +88,14 @@ describe('checkedNumbers', () => {
     const { problem } = numbersOf(older) as { problem: string }
     expect(problem).toMatch(/^build\/gen5\/bw2.json holds its numbers in version /)
     expect(() => checkedNumbers(older)).toThrow(new Error(problem))
+  })
+
+  it('throws the sentence with the reader it is given', () => {
+    const older = numbersAt(POKEBW2.commit, BW2_NUMBERS_VERSION - 1)
+    const reader = 'scripts/gen5-replay.ts'
+    const { problem } = numbersOf(older, POKEBW2.commit, reader) as { problem: string }
+    expect(problem).toContain(', and scripts/gen5-replay.ts reads version ')
+    expect(() => checkedNumbers(older, reader)).toThrow(new Error(problem))
   })
 })
 
