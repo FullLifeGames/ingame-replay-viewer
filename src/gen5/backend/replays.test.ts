@@ -163,18 +163,17 @@ describe('the test replays that run', () => {
   })
 
   // The list that #118 leaves for Gen 5: nothing unplayed, only the weather's turns and the forms.
-  // The lists of Gen 1 to 4 as #139 finds them; its later steps move them.
+  // The lists of Gen 1 to 4 as #139 finds them; its later steps move them. A Gen 1 or 2 lead holds
+  // no ability, so no Pressure shows as it comes in (#139, D2).
   it('list what does not show by its kind and by event kind', () => {
     const lists = Object.fromEntries(
       REPLAYS.map(({ id, replay }) => [id, notShown(replay.fallbacks)]),
     )
     expect(lists).toEqual({
       'smogtours-gen1ou-995161': {
-        game: { party: 1 },
         unplayed: { miss: 2, status: 3, heal: 4, damage: 2, effectStart: 2 },
       },
       'gen2ou-2718267553': {
-        game: { party: 1 },
         unplayed: {
           sideStart: 3,
           sideEnd: 2,

@@ -1,6 +1,6 @@
 // A battle script's teams as the parties the park writes (#106): each side's members in party
-// order, with what the log reveals of each and defaults for the rest (D6): nature Hardy, the
-// species' first ability, no item. Every forme goes in as form 0 and is listed (D19); a name goes
+// order, each with the set that one rule gives it from what the log reveals (ruled-set.ts, #139).
+// Every forme goes in as form 0 and is listed (D19); a name goes
 // through the battle's font (D8). A lead whose written ability the log never shows and which acts
 // as it comes in is listed with what the game shows (#109, lane plan D4). Pure: the font's
 // characters and the switch-in abilities come in from build/gen5/bw2.json.
@@ -8,14 +8,12 @@ import type { BattleScript } from '../../script/events.ts'
 import type { PreviewMember, Side, TeamMember } from '../../script/types.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
-import { baseSpecie, constantMatches, gen5, gen5Species } from './names.ts'
+import { baseSpecie, constantMatches, gen5Species } from './names.ts'
 import type { PartyMon } from './party-mon.ts'
 import { type RevealedSet, revealedSets } from './revealed.ts'
+import { ruledAbility, ruledSet } from './ruled-set.ts'
 import { afterLeads } from './rules.ts'
 import { partyOrder, sentIn } from './slots.ts'
-
-/** The nature of every Pokémon: the log never shows one. */
-const NATURE = 'Hardy'
 
 /** Each side's party by Showdown's names, and what the game shows in place of what it lacks. */
 export interface Teams {
@@ -31,19 +29,13 @@ interface Shown {
   readonly line: number
 }
 
-/** The ability the party writes: the one the log reveals, else the species' first. */
-function writtenAbility(set: RevealedSet, species: string): string {
-  if (set.ability !== undefined) return set.ability
-  const found = gen5.species.get(species)?.abilities[0]
-  if (found === undefined) throw new Error(`no ability of the Gen 5 species ${species}`)
-  return found
-}
-
-/** One Pokémon of the party with its fallbacks: a forme, and each character the font lacks. */
-function partyMon({ member, set, side, line }: Shown, chars: string) {
+/** One Pokémon of the party in a battle of generation `gen`, with its fallbacks: a forme, each
+ * character the font lacks, and the ruled set's. */
+function partyMon({ member, set, side, line }: Shown, chars: string, gen: number) {
   const { species, gender, level, shiny } = member
   const base = baseSpecie(species).name
   const { forme } = gen5Species(species)
+  const ruled = ruledSet({ set, species, side, line }, gen)
   const name = member.name ?? base
   const fit = fitName(name, chars, { line, what: `the name of the ${side} side’s ${species}` })
   const fallbacks: Gen5Fallback[] = forme
@@ -56,12 +48,9 @@ function partyMon({ member, set, side, line }: Shown, chars: string) {
     level,
     ...(gender === undefined ? {} : { gender }),
     shiny,
-    nature: NATURE,
-    ability: writtenAbility(set, species),
-    ...(set.item === undefined ? {} : { item: set.item }),
-    moves: set.moves,
+    ...ruled.set,
   }
-  return { mon, fallbacks: [...fallbacks, ...fit.fallbacks] }
+  return { mon, fallbacks: [...fallbacks, ...fit.fallbacks, ...ruled.fallbacks] }
 }
 
 /** The line of `|teampreview|`, where a member that never switches in shows. */
@@ -125,7 +114,7 @@ export function partyTeams(script: BattleScript, chars: string): Teams {
   const fallbacks: Gen5Fallback[] = [...revealed.fallbacks]
   const side = (of: Side) =>
     shownOf(script, of, revealed.sets[of]).map((shown) => {
-      const one = partyMon(shown, chars)
+      const one = partyMon(shown, chars, script.gen)
       fallbacks.push(...one.fallbacks)
       return one.mon
     })
@@ -146,10 +135,9 @@ export function leadAbilityFallbacks(
     if (event.kind !== 'switchIn' || after[i] === true) return []
     const set = sets[event.who.side][event.who.index] ?? { moves: [] }
     const species = script.teams[event.who.side][event.who.index]?.species ?? ''
-    const ability = writtenAbility(set, species)
-    if (set.ability !== undefined || !memberIn.some((one) => constantMatches(one, ability))) {
-      return []
-    }
+    const ability = ruledAbility(set, species, script.gen)
+    if (set.ability !== undefined || ability === undefined) return []
+    if (!memberIn.some((one) => constantMatches(one, ability))) return []
     const detail = `Black 2 shows the ${ability} of the ${event.who.side} side’s ${species} as it comes in`
     return [{ line: event.line, kind: 'game', detail }]
   })
