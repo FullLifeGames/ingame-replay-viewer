@@ -20,7 +20,12 @@ function outcomesFrom(...lines: string[]): string[] {
 // Scene: the battle script gains an event kind before the Gen 5 backend has a rule for it. The
 // kind is one no lane adds, so the case holds once every coming kind has its rule.
 describe('ruleOf', () => {
-  it('fails by name on an event kind with no Gen 5 rule', () => {
+  // The case builds the spec file's first short log: 0.3 s to 2.6 s alone, and past the default
+  // 5 s once in a light run under low memory beside a second heavy run; the limit is far above
+  // twice that.
+  const FIRST_LOG_LIMIT = 30_000
+
+  it('fails by name on an event kind with no Gen 5 rule', { timeout: FIRST_LOG_LIMIT }, () => {
     const unknown = { kind: 'notAKind', line: NEXT } as unknown as ScriptEvent
     expect(() => ruleOf(unknown)).toThrow(
       `no Gen 5 rule for the event kind notAKind (line ${String(NEXT)})`,
