@@ -1,7 +1,7 @@
 // Phrases for a change of a Pokémon's types (#88). The expansion picks the line by what made the
 // change, so the line here follows the log's cause. A change the game words otherwise (Burn Up,
-// Double Shock, Mimicry), a cause it lacks, and a change to two types or to "???" have no line
-// here: the caller lists them.
+// Double Shock), a cause it lacks, and a change to two types or to "???" have no line here: the
+// caller lists them.
 import { Dex, toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
@@ -17,6 +17,11 @@ export const TYPE_TEMPLATES = {
   }),
   // `BattleScript_ColorChangeActivates`, inside the pop-up, with the holder as B_EFF.
   changedTypeWith: tagged('STRINGID_PKMNCHANGEDTYPEWITH', (who: Mon, type: string) => {
+    return `${ownerAtStart(who)} type changed to ${type}!`
+  }),
+  // `BattleScript_MimicryActivates`, inside the pop-up, with the holder as B_SCR and the
+  // terrain's type as B_BUFF1.
+  typeChangedTo: tagged('STRINGID_BATTLERTYPECHANGEDTO', (who: Mon, type: string) => {
     return `${ownerAtStart(who)} type changed to ${type}!`
   }),
   // `BattleScript_EffectReflectType`, with the user as B_ATK and its target as B_DEF.
@@ -47,6 +52,7 @@ const BY_CAUSE: Readonly<Record<string, (who: Mon, type: string) => string>> = {
   protean: T.changedType.render,
   libero: T.changedType.render,
   colorchange: T.changedTypeWith.render,
+  mimicry: T.typeChangedTo.render,
 }
 
 /** Reflect Type logs no type: it names the Pokémon whose types it took as `[of]`. */

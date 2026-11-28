@@ -150,6 +150,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'effects.clamped': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX: 'Dugtrio' } },
   'types.changedType': withValue('B_BUFF1', 'Ice', FAR),
   'types.changedTypeWith': withValue('B_BUFF1', 'Water', FAR),
+  'types.typeChangedTo': withValue('B_BUFF1', 'Electric', FAR),
   'types.reflectedType': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'types.typeAdded': withValue('B_BUFF1', 'Ghost', FAR),
   'items.stole': {

@@ -96,12 +96,37 @@ describe('a type change by its cause (#88)', () => {
     expect(fallbacks).toEqual([])
   })
 
+  // `BattleScript_MimicryActivates`: the pop-up, then STRINGID_BATTLERTYPECHANGEDTO with the
+  // holder as B_SCR and the terrain's type as B_BUFF1.
+  it("says Mimicry's change inside its pop-up", () => {
+    const line = '|-start|p1a: Dugtrio|typechange|Electric|[from] ability: Mimicry'
+    expect(sceneOf(line).map(plain)).toEqual([
+      popUp('near', 'Mimicry', true),
+      "Dugtrio's type changed to Electric!",
+      popUp('near', 'Mimicry', false),
+    ])
+    expect(linesOf(line).fallbacks).toEqual([])
+  })
+
+  // As its terrain ends, `TryToRevertMimicryAndFlags` gives the holder its types back with no
+  // message; the stream holds no types, so the end is a mechanic note alone.
+  it("says nothing as Mimicry's change ends", () => {
+    const start = '|-start|p1a: Dugtrio|typechange|Electric|[from] ability: Mimicry'
+    const ends = [
+      '|-activate|p1a: Dugtrio|ability: Mimicry',
+      '|-end|p1a: Dugtrio|typechange|[silent]',
+    ]
+    expect(sceneOf(start, ...ends).slice(sceneOf(start).length)).toEqual([])
+    expect(linesOf(start, ...ends).fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual(
+      [{ kind: 'mechanic', detail: 'no state in the stream for typechange ending' }],
+    )
+  })
+
   // Burn Up and Double Shock log the types that remain, where the game says the move used up its
-  // type; Mimicry logs the terrain's types. None of these prints as the type change's line.
+  // type. Neither prints as the type change's line.
   it.each([
     ['Fire', 'move: Burn Up'],
     ['Flying', 'move: Double Shock'],
-    ['Electric', 'ability: Mimicry'],
   ])('lists the change to %s by %s and says our line', (type, cause) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typechange|${type}|[from] ${cause}`)
     expect(texts.at(-1)).toBe('Dugtrio is under typechange!')

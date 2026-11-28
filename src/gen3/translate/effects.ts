@@ -44,6 +44,12 @@ const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'su
  */
 const SILENT_STARTS: ReadonlySet<string> = new Set(['bide'])
 
+/**
+ * Activations the game shows nothing for: Mimicry's as its terrain ends, since
+ * `TryToRevertMimicryAndFlags` gives the holder its types back with no message.
+ */
+const SILENT_ACTS: ReadonlySet<string> = new Set(['mimicry'])
+
 const DESTINY_BOND = 'destinybond'
 const ATTRACT = 'attract'
 const PERISH_ZERO = 'perish0'
@@ -142,12 +148,12 @@ function substituteBreaks(event: EventOf<'effectEnd'>, ctx: Context): void {
 
 /**
  * A substitute that takes a hit (`[damage]`) plays the hit first; an item that acts (a berry as it
- * is eaten, Quick Claw) says its own line; any other effect is a line, which can name the Pokémon
- * of `[of]` (Attract, Lock-On, Snatch).
+ * is eaten, Quick Claw) says its own line; Mimicry's end says none; any other effect is a line,
+ * which can name the Pokémon of `[of]` (Attract, Lock-On, Snatch).
  */
 export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): void {
   const { who, effect, line } = event
-  if (itemActed(event, ctx)) return
+  if (itemActed(event, ctx) || SILENT_ACTS.has(toID(effect.name))) return
   if (pursuitCallsBack(event, ctx)) return
   if (who !== undefined && takesDown(event, who, ctx)) {
     ctx.takenDown = { ...event, who }
