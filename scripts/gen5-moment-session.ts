@@ -3,6 +3,7 @@
 // run from boot, and the values a run watches once the battle is read. scripts/gen5-moment.ts
 // and scripts/gen5-replay.ts call them.
 import { readFileSync } from 'node:fs'
+import { basename } from 'node:path'
 
 import { chromium, type Page } from '@playwright/test'
 
@@ -22,9 +23,12 @@ import { logStorage, type RequestLog, watchRequests } from './gen5-requests.ts'
 import { CHROMIUM_ARGS, PAGE_HOST, RUN_VIEWPORT, serve } from './gen5-shot-browser.ts'
 
 /** The numbers scripts/gen5-bw2.ts generated from the pinned pokebw2 checkout, through the page's
- * check of the pin and the version. */
-export const readNumbers = (): Bw2Numbers =>
-  checkedNumbers(JSON.parse(readFileSync(GEN5_PATHS.bw2Json, 'utf8')))
+ * check of the pin and the version; a refusal names the run script by its file. */
+export function readNumbers(): Bw2Numbers {
+  const script = process.argv[1]
+  const reader = script === undefined ? undefined : `scripts/${basename(script)}`
+  return checkedNumbers(JSON.parse(readFileSync(GEN5_PATHS.bw2Json, 'utf8')), reader)
+}
 
 /** The direct entry's routine as scripts/gen5-routine.ts built it. */
 export const readRoutine = () =>
