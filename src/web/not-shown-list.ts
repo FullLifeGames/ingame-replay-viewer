@@ -110,7 +110,11 @@ export function rowParts({ line, what, text, detail, standIn }: NotShownRow): Ro
   }
 }
 
-/** One row of the list as one text: its parts joined. */
+/**
+ * One row of the list as one text: its parts joined. Besides the specs,
+ * scripts/gen5-shot-replay.ts reads it through Vite's module runner, which knip does not follow:
+ * it gives the Node replay's rows that the Gen 5 page's rows must equal.
+ */
 export function rowText(row: NotShownRow): string {
   const { head, kind, rest } = rowParts(row)
   return `${head}${kind}${rest}`
