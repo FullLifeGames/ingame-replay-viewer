@@ -116,6 +116,11 @@ export const PKM: PkmNumbers = {
 export const ROW_0_PID = 0x0000_0123
 export const ROW_2_PID = 0x1234_0812
 
+/** One PID for each row of `pkm`'s block table: the row in the selector's bits, over low bits
+ * of our own that each row shares. */
+export const rowPids = (pkm: PkmNumbers): number[] =>
+  pkm.blockOffsets.map((_, row) => ((row << pkm.selector.shift) | 0x0005_0001) >>> 0)
+
 /** The invented string terminator. */
 export const TERMINATOR = 0xfff0
 

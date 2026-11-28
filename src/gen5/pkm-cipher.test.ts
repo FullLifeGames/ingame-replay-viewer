@@ -10,7 +10,7 @@ import {
   pkmLayout,
   sealPkm,
 } from './pkm-cipher'
-import { PKM, ROW_0_PID, ROW_2_PID } from './pkm.fixtures'
+import { PKM, ROW_0_PID, ROW_2_PID, rowPids } from './pkm.fixtures'
 
 // Every number here is invented for the spec, as is the whole format of pkm.fixtures.ts: a
 // Pokémon of 156 bytes, the checksum at 0, the flag bits at 2, the content buffer at 4 with four
@@ -175,8 +175,7 @@ describe('openPkm', () => {
   // Scene: the team's PIDs reach few rows of the table, so every row must give its bytes back.
   it('gives the plain bytes back under a PID of every row of the table', () => {
     const { mask, shift } = PKM.selector
-    const back = PKM.blockOffsets.map((_, row) => {
-      const pid = ((row << shift) | 0x0005_0001) >>> 0
+    const back = rowPids(PKM).map((pid, row) => {
       const plain = plainUnder(pid)
       const opened = openPkm(sealPkm(plain, PKM), PKM)
       const sum = halfwordSum(plain.subarray(CONTENT, CONTENT_END))

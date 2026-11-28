@@ -27,7 +27,7 @@ import { takeover } from '../src/gen5/direct-takeover.ts'
 import { gaugeChecks, hideWrites } from '../src/gen5/hp-numbers.ts'
 import { GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
 import { blockPlaces } from '../src/gen5/pkm-cipher.ts'
-import { PKM, ROW_0_PID, ROW_2_PID } from '../src/gen5/pkm.fixtures.ts'
+import { PKM, ROW_0_PID, ROW_2_PID, rowPids } from '../src/gen5/pkm.fixtures.ts'
 import { replayPlan } from '../src/gen5/replay-plan.ts'
 import { newGameRoute } from '../src/gen5/route.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
@@ -92,11 +92,7 @@ const PARTY_START = {
 const BLOCKS = ['PkmBlockA', 'PkmBlockB', 'PkmBlockC', 'PkmBlockD']
 
 /** The block places of the cipher spec's PIDs, and of one PID of each of the fixture's rows. */
-const PIDS = [
-  ROW_0_PID,
-  ROW_2_PID,
-  ...PKM.blockOffsets.map((_, row) => ((row << PKM.selector.shift) | 0x0005_0001) >>> 0),
-]
+const PIDS = [ROW_0_PID, ROW_2_PID, ...rowPids(PKM)]
 
 const placesOf = (pkm: PkmNumbers) => PIDS.map((pid) => blockPlaces(pid, pkm))
 
