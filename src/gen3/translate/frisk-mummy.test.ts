@@ -6,18 +6,25 @@
 // (abilities.ts). The holder's own pop-up stays out.
 import { describe, expect, it } from 'vitest'
 
-import { gen5ScriptOf, NEXT } from '../../script/testing'
+import { gen5ScriptOf, gen9ScriptOf, NEXT } from '../../script/testing'
 import { buildGen3Stream } from '../backend'
 import { itemOf } from '../tables/lookup'
 import { plain, popUp } from '../testing'
 
 const FRISK = '|-item||Leftovers|[from] ability: Frisk|[of] p1a: Dugtrio'
 const MUMMY = '|-activate|p2a: Tyranitar|ability: Mummy|Arena Trap|[of] p1a: Dugtrio'
+/** Showdown logs Lingering Aroma in Mummy's shape, and @pkmn/client reads both in one case. */
+const AROMA = '|-activate|p2a: Tyranitar|ability: Lingering Aroma|Arena Trap|[of] p1a: Dugtrio'
 
 /** The stream of the Gen 5 short log: its instructions from NEXT on without the END, with plain
  * spaces, and its fallbacks from NEXT on. */
 function streamFrom(...lines: string[]) {
-  const result = buildGen3Stream(gen5ScriptOf(...lines))
+  return streamOf(gen5ScriptOf(...lines))
+}
+
+/** The stream of a short log's script, as `streamFrom` gives it. */
+function streamOf(script: ReturnType<typeof gen5ScriptOf>) {
+  const result = buildGen3Stream(script)
   return {
     scene: result.instructions
       .filter(({ line, instruction }) => line >= NEXT && instruction.op !== 'end')
@@ -51,6 +58,21 @@ describe("Gen 5's Mummy line", () => {
         popUp('near', 'Mummy', true),
         'Dugtrio acquired Mummy!',
         popUp('near', 'Mummy', false),
+      ],
+      fallbacks: [],
+    })
+  })
+})
+
+describe("Gen 9's Lingering Aroma line", () => {
+  // Scene: Dugtrio touches Tyranitar's Lingering Aroma, and Dugtrio's Arena Trap becomes it. The
+  // pinned expansion sends both abilities through one case to `BattleScript_MummyActivates`.
+  it('says inside the pop-up over the attacker that it acquired Lingering Aroma', () => {
+    expect(streamOf(gen9ScriptOf(AROMA))).toEqual({
+      scene: [
+        popUp('near', 'Lingering Aroma', true),
+        'Dugtrio acquired Lingering Aroma!',
+        popUp('near', 'Lingering Aroma', false),
       ],
       fallbacks: [],
     })
