@@ -8,10 +8,12 @@
 import { illusionGap } from '../fallbacks'
 import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
+import type { PokemonRef } from '../../script/types'
 import type { Context, EventOf } from './context'
 import { pursuedBefore, takeDown } from './effects'
 import { gasOverOnFaint, gasOverOnSwitch } from './gas'
 import { afterFaint } from './hits'
+import { ejectedBefore } from './items'
 import { endIntro, sendOutLead } from './intro'
 import { scaleHp } from '../../script/hp-scale'
 
@@ -53,17 +55,21 @@ export function replace(event: EventOf<'replace'>, ctx: Context): void {
 
 /**
  * The Pokémon a switch replaces goes back; only a switch of the trainer's own choice says so,
- * and not again after a Pursuit's activation said it.
+ * and not again after a Pursuit's activation said it, nor after an item switched it out.
  */
 function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Context): void {
   if (replaces === undefined) return
   const side = ctx.activeSide(replaces)
-  if (!dragged && cause === undefined && !pursuedBefore(replaces, ctx)) {
+  if (!dragged && cause === undefined && !calledBack(replaces, ctx)) {
     ctx.print(line, withdrawn(ctx.mon(replaces), ctx.player(side).text))
   }
   ctx.emit(line, { op: 'withdraw', side })
   gasOverOnSwitch(replaces, ctx)
 }
+
+/** Whether `who` went back before its switch: a Pursuit's line, or its item's (`ejectedBefore`). */
+const calledBack = (who: PokemonRef, ctx: Context) =>
+  pursuedBefore(who, ctx) || ejectedBefore(who, ctx)
 
 export function faint({ who, line }: EventOf<'faint'>, ctx: Context): void {
   takeDown(who, line, ctx)

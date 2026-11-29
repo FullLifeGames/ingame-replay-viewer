@@ -32,6 +32,10 @@ export const ITEM_TEMPLATES = {
   berryWeakened: tagged('STRINGID_BERRYDMGREDUCES', (who: Mon, item: string) => {
     return `${nameAtStart(who)}'s ${item} lessened the damage it took!`
   }),
+  // `BattleScript_EjectItemActivates`, for Eject Button and Eject Pack alike.
+  ejected: tagged('STRINGID_EJECTBUTTONACTIVATE', (who: Mon, item: string) => {
+    return `${nameAtStart(who)} is switched out with the ${item}!`
+  }),
   whiteHerb: tagged('STRINGID_PKMNSITEMRESTOREDSTATUS', (who: Mon, item: string) => {
     return `${nameAtStart(who)} returned its stats to normal using its ${item}!`
   }),
@@ -115,6 +119,21 @@ export const berryWeakened = (who: Mon, item: string): Phrase => ({
 /** The item `who` ate or held let it move first in its priority (Custap Berry, Quick Claw). */
 export const actedFaster = (who: Mon, item: string): Phrase => ({
   text: ITEM_TEMPLATES.actsFaster.render(who, itemName(item)),
+})
+
+/**
+ * The items that switch their holder out as they are used up, by id: the ones of
+ * HOLD_EFFECT_EJECT_BUTTON and HOLD_EFFECT_EJECT_PACK in the pinned expansion
+ * (`scripts/gen3-text-sets.test.ts`).
+ */
+export const EJECTS: ReadonlySet<string> = new Set(['ejectbutton', 'ejectpack'])
+
+/** Whether `item` switches its holder out as it is used up. */
+export const ejects = (item: string) => EJECTS.has(toID(item))
+
+/** The item `who` used up switches it out. */
+export const ejected = (who: Mon, item: string): Phrase => ({
+  text: ITEM_TEMPLATES.ejected.render(who, itemName(item)),
 })
 
 /**

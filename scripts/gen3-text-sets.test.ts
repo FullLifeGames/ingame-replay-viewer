@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
-import { ACQUIRED } from '../src/gen3/text/phrases-items.ts'
+import { ACQUIRED, EJECTS } from '../src/gen3/text/phrases-items.ts'
 import { THIRD_TYPE_MOVES } from '../src/gen3/text/phrases-types.ts'
 import { saysAllStatsUp } from '../src/gen3/text/phrases-z.ts'
 import { readerTree } from './rom-paths.ts'
@@ -16,6 +16,7 @@ const TREE = readerTree()
 const MOVES_FILE = join(TREE, 'src', 'data', 'moves_info.h')
 const ABILITIES_FILE = join(TREE, 'src', 'data', 'abilities.h')
 const UTIL_FILE = join(TREE, 'src', 'battle_util.c')
+const ITEMS_FILE = join(TREE, 'src', 'data', 'items.h')
 
 /** The entries `[NAME] = { ... }` of a table in `source`, each as its constant and its text. */
 function entries(source: string, prefix: string): [string, string][] {
@@ -27,13 +28,14 @@ function entries(source: string, prefix: string): [string, string][] {
 }
 
 /** The name an entry gives itself, as written in the C file. */
-const nameOf = (entry: string) => /\.name\s*=\s*(?:_|COMPOUND_STRING)\("([^"]*)"\)/.exec(entry)?.[1]
+const nameOf = (entry: string) =>
+  /\.name\s*=\s*(?:_|COMPOUND_STRING|ITEM_NAME)\("([^"]*)"\)/.exec(entry)?.[1]
 
 /**
- * The id @pkmn's dex gives a move or ability of that name, of any generation, since Gen 9 left
+ * The id @pkmn's dex gives a move, ability or item of that name, of any generation, since Gen 9 left
  * Trick-or-Treat out; it fails on a name the dex lacks.
  */
-function pkmnId(kind: 'moves' | 'abilities', name: string | undefined): string {
+function pkmnId(kind: 'moves' | 'abilities' | 'items', name: string | undefined): string {
   const found = Dex[kind].get(name ?? '')
   expect(found.exists, `${String(name)} in @pkmn's ${kind}`).toBe(true)
   return found.id
@@ -62,6 +64,20 @@ describe.skipIf(!existsSync(MOVES_FILE))('the Z-Moves that raise every stat (pin
     expect(new Set(said.map((move) => move.id))).toEqual(new Set(allStats))
   })
 })
+
+// `BattleScript_EjectItemActivates` serves both hold effects (#131, plan D12).
+describe.skipIf(!existsSync(ITEMS_FILE))(
+  'the items that switch their holder out (pinned tree)',
+  () => {
+    it('are the items of HOLD_EFFECT_EJECT_BUTTON and HOLD_EFFECT_EJECT_PACK in items.h', () => {
+      const ejects = entries(readFileSync(ITEMS_FILE, 'utf8'), 'ITEM')
+        .filter(([, entry]) => /\.holdEffect\s*=\s*HOLD_EFFECT_EJECT_(BUTTON|PACK)\s*,/.test(entry))
+        .map(([, entry]) => pkmnId('items', nameOf(entry)))
+      expect(ejects.length).toBeGreaterThan(1)
+      expect(new Set(ejects)).toEqual(EJECTS)
+    })
+  },
+)
 
 /** The `case ABILITY_*:` labels of the switch arm that holds the line `at`. */
 function caseLabels(lines: readonly string[], at: number): string[] {
