@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { gen5ScriptOf, NEXT, replayScript } from '../../script/testing.ts'
 import { printedCommand, printedPages } from './printed.ts'
+import { buildGen5Replay, type Gen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
 // The invented box: every character 8 pixels wide but the space, which is 2; a line of 248
@@ -75,6 +77,62 @@ describe('printedCommand', () => {
     const text = { ...NUMBERS.text, standard: {} }
     expect(() => printedCommand({ ...NUMBERS, text })).toThrow(
       'bw2.json has no Bank0019_Text_ButNothingHappened',
+    )
+  })
+})
+
+// Scenes of #141 (D7): Black 2 shows none of the simulator's messages from a command of ours, so
+// each prints once, in a block of its own that sends the carrier alone.
+describe('a message prints once', () => {
+  /** The printed blocks of `replay` and each other block that names line `line`. */
+  const around = (replay: Gen5Replay, line: number) => ({
+    printed: replay.blocks.filter((block) => block.print !== undefined),
+    others: replay.blocks.filter(
+      (block) => block.print === undefined && block.lines.includes(line),
+    ),
+  })
+
+  // Scene: gen5ou-2718717830 ends on isolatedstar's forfeit after the last turn, at index 286 of
+  // its log.
+  it('prints isolatedstar’s forfeit in one block that sends the carrier alone', () => {
+    const replay = buildGen5Replay(replayScript('gen5ou-2718717830'), NUMBERS)
+    const { printed, others } = around(replay, 286)
+    const forfeit = printed.filter((block) => block.print === 'isolatedstar forfeited.')
+    expect(forfeit).toHaveLength(1)
+    expect(forfeit[0]?.lines).toEqual([286])
+    expect(forfeit[0]?.commands).toEqual([printedCommand(NUMBERS)])
+    expect(others).toEqual([])
+  })
+
+  // Scene: Sleep Clause Mod stops Dugtrio's second Spore, as the simulator's rule
+  // (sleepclausemod.onSetStatus) adds its note and refuses the sleep.
+  it('leaves the Spore’s commands as they are and prints Sleep Clause Mod’s note once after it', () => {
+    const spore = '|move|p1a: Dugtrio|Spore|p2a: Tyranitar'
+    const note = '|-message|Sleep Clause Mod activated.'
+    const alone = buildGen5Replay(gen5ScriptOf('|turn|1', spore), NUMBERS)
+    const noted = buildGen5Replay(gen5ScriptOf('|turn|1', spore, note), NUMBERS)
+    const sporeLine = NEXT + 1
+    const sporeCommands = (replay: Gen5Replay) =>
+      replay.blocks
+        .filter((block) => block.lines.includes(sporeLine))
+        .map((block) => block.commands)
+    expect(sporeCommands(noted)).toEqual(sporeCommands(alone))
+    expect(
+      sporeCommands(alone)
+        .flat()
+        .map(({ command }) => command),
+    ).toEqual(['SC_MOVE_MSG', 'SC_MOVE_ANIM'])
+    const { printed, others } = around(noted, NEXT + 2)
+    expect(printed.map(({ print, lines, commands }) => ({ print, lines, commands }))).toEqual([
+      {
+        print: 'Sleep Clause Mod activated.',
+        lines: [NEXT + 2],
+        commands: [printedCommand(NUMBERS)],
+      },
+    ])
+    expect(others).toEqual([])
+    expect(noted.blocks.findIndex((block) => block.print !== undefined)).toBeGreaterThan(
+      noted.blocks.findIndex((block) => block.lines.includes(sporeLine)),
     )
   })
 })
