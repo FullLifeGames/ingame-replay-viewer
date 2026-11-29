@@ -7,7 +7,7 @@ import { Gen3Error } from '../gen3/errors'
 import { showsInPlace } from '../gen3/fallbacks'
 import { buildBattleScript } from '../script/build'
 import { readReplay, ReplayError } from '../script/replay'
-import { notShownCounts } from './not-shown-list'
+import { NOT_SHOWN_WORDS, notShownCounts } from './not-shown-list'
 import { notShown, streamOfLoaded, streamOfReplay } from './stream'
 
 const lines = (log: string) => log.split('\n')
@@ -79,7 +79,7 @@ describe('notShown', () => {
     expect(rows).toEqual(
       stream.dropped.map(({ line, reason, text }) => ({
         line: line + 1,
-        what: `dropped: ${reason}`,
+        what: NOT_SHOWN_WORDS.dropped[reason],
         text,
         standIn: false,
       })),
@@ -94,7 +94,7 @@ describe('notShown', () => {
     for (const fallback of stream.fallbacks) {
       expect(rows).toContainEqual({
         line: fallback.line + 1,
-        what: `fallback: ${fallback.kind}`,
+        what: NOT_SHOWN_WORDS.fallback[fallback.kind],
         text: lines(replay.log)[fallback.line],
         detail: fallback.detail,
         standIn: showsInPlace(fallback),
@@ -117,14 +117,14 @@ describe('notShown', () => {
     expect(notShown(replay, stream)).toEqual([
       {
         line: 1,
-        what: 'fallback: mechanic',
+        what: 'a mechanic the game lacks',
         text: '|gen|3',
         detail: 'no state in the stream for a test',
         standIn: false,
       },
       {
         line: 2,
-        what: 'dropped: unsupported',
+        what: 'a line the viewer cannot show yet',
         text: '|move|p1a: X|Mystery',
         detail: '[still]',
         standIn: false,
@@ -156,7 +156,7 @@ describe('notShownCounts', () => {
     const sizes = counts.map(({ count }) => count)
     expect(sizes).toEqual(sizes.toSorted((a, b) => b - a))
     expect(counts).toContainEqual({
-      what: 'dropped: spacer',
+      what: NOT_SHOWN_WORDS.dropped.spacer,
       count: stream.dropped.filter(({ reason }) => reason === 'spacer').length,
     })
   })

@@ -1,16 +1,72 @@
-// The words of the pages' "Not shown in the game" list, game-neutral: a row of a dropped line or
-// a fallback, the counts by what happened, the heading and each row in parts. The Gen 3 pages and
+// The words of the pages' "Not shown in the game" list, game-neutral: the table of words for each
+// reason and kind, a row of a dropped line or a fallback, the counts by what happened, the heading
+// and each row in parts. The Gen 3 pages and
 // the Gen 5 page import them from here, so the Gen 5 page's bundle holds no Gen 3 backend (#111,
 // lane plan D10). Each page builds its own rows: src/web/stream.ts and src/web/gen5/not-shown.ts.
+import type { Fallback } from '../gen3/fallbacks'
+import type { Gen5Fallback } from '../gen5/backend/fallbacks'
 import { lineNumber } from '../script/lines'
-import type { DroppedLine } from '../script/types'
+import type { DropReason, DroppedLine } from '../script/types'
 import { plainText } from './markup'
+
+/** Every fallback kind of both game backends. */
+export type FallbackKind = Fallback['kind'] | Gen5Fallback['kind']
+
+/**
+ * The words a visitor reads for each dropped line's reason and each fallback's kind (#133), in two
+ * columns so that a reason and a kind of one name never meet. The counts group rows by them, so
+ * each entry is distinct; the row's head holds its one number and its one colon, so no entry holds
+ * a digit or a colon. A new reason or kind fails `tsc -b` here until it has words.
+ */
+export const NOT_SHOWN_WORDS = {
+  dropped: {
+    spacer: 'a line with nothing to show',
+    timestamp: 'a time stamp',
+    chat: 'chat, or someone joining or leaving',
+    timer: 'the battle timer',
+    rule: 'a rule of the format',
+    metadata: "the battle's format and settings",
+    upkeep: "the server's end-of-turn mark",
+    room: 'a message to the battle room',
+    hint: 'a hint for the players',
+    debug: 'a line for debugging',
+    state: 'a state the game shows later or not at all',
+    preview: 'Team Preview',
+    format: 'a line the format writes for its own client',
+    unknown: 'a line the viewer does not know',
+    unsupported: 'a line the viewer cannot show yet',
+  } satisfies Record<DropReason, string>,
+  fallback: {
+    form: 'a form the game lacks',
+    move: 'a move or look the game lacks',
+    ability: 'an ability the game lacks',
+    item: 'an item the game lacks',
+    character: "a character the game's font lacks",
+    phrase: 'a message the game lacks',
+    mechanic: 'a mechanic the game lacks',
+    moves: 'a move past the four a Pokémon holds',
+    game: 'something the game shows and the log does not',
+    set: 'a Pokémon the log reveals nothing of',
+    team: 'team members the log does not show',
+    unplayed: 'an event the game does not play yet',
+    line: 'a line the game neither prints nor plays',
+    plain: 'part of a switch-in',
+  } satisfies Record<FallbackKind, string>,
+} as const
+
+/** The words of `kind`; a kind that reached a row past the type fails here by name. */
+function wordsOf(kind: FallbackKind): string {
+  if (!Object.hasOwn(NOT_SHOWN_WORDS.fallback, kind)) {
+    throw new Error(`no words for the fallback kind "${kind}"`)
+  }
+  return NOT_SHOWN_WORDS.fallback[kind]
+}
 
 /** One row of the page's "Not shown in the game" list. */
 export interface NotShownRow {
   /** 1-based, as an editor counts the battle log's lines. */
   readonly line: number
-  /** `dropped: <reason>` or `fallback: <kind>`. */
+  /** The words of the dropped line's reason or of the fallback's kind (`NOT_SHOWN_WORDS`). */
   readonly what: string
   /** The battle log line. */
   readonly text: string
@@ -28,7 +84,7 @@ export interface NotShownCount {
 /** A backend's fallback as the list reads it: its 0-based log line, its kind and its detail. */
 export interface ListedFallback {
   readonly line: number
-  readonly kind: string
+  readonly kind: FallbackKind
   readonly detail: string
 }
 
@@ -37,7 +93,7 @@ const withDetail = (detail: string | undefined) => (detail === undefined ? {} : 
 /** The row of a line the battle script dropped. */
 export const droppedRow = ({ line, reason, text, detail }: DroppedLine): NotShownRow => ({
   line: lineNumber(line),
-  what: `dropped: ${reason}`,
+  what: NOT_SHOWN_WORDS.dropped[reason],
   text,
   ...withDetail(detail),
   standIn: false,
@@ -53,7 +109,7 @@ export function fallbackRow(
   if (text === undefined) {
     throw new Error(`a fallback points at line ${String(line)}, past the battle log's end`)
   }
-  return { line, what: `fallback: ${fallback.kind}`, text, detail: fallback.detail, standIn }
+  return { line, what: wordsOf(fallback.kind), text, detail: fallback.detail, standIn }
 }
 
 /** The rows in line order; a line's dropped row comes before its fallbacks. */

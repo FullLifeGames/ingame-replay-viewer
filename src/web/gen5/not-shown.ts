@@ -1,9 +1,9 @@
 // The Gen 5 page's list of what Black 2 does not show (#111): every dropped line of the battle
 // script and every fallback of the Gen 5 backend, by the log line an editor counts from 1, in line
-// order, as the Gen 3 page lists its own (src/web/stream.ts). The rows, the heading and the counts
-// come from the game-neutral src/web/not-shown-list.ts, which the Gen 3 pages share (lane plan
-// D10 b). The Gen 5 page shows no stand-in, so no row says one shows (D16). No DOM:
-// not-shown-view.ts writes the list.
+// order, as the Gen 3 page lists its own (src/web/stream.ts). The rows, the heading, the counts and
+// the words of each reason and kind (NOT_SHOWN_WORDS, #133) come from the game-neutral
+// src/web/not-shown-list.ts, which the Gen 3 pages share (lane plan D10 b). The Gen 5 page shows
+// no stand-in, so no row says one shows (D16). No DOM: not-shown-view.ts writes the list.
 import type { Gen5Replay } from '../../gen5/backend/replay.ts'
 import {
   countText,
