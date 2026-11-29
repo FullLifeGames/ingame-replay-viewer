@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -7,7 +8,7 @@ import { buildGen3Stream } from '../src/gen3/backend.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { REPO_DIR } from './rom-paths.ts'
-import { lanePlay, parseLaneArgs, readLaneStream } from './rom-shot-lane.ts'
+import { lanePlay, parseLaneArgs, readLane, readLaneStream } from './rom-shot-lane.ts'
 import { decodeStream, handMadeBytes, laneBytes, replayBytes } from './rom-shot-stream.ts'
 
 const BUILD = join(REPO_DIR, 'build')
@@ -111,6 +112,21 @@ describe('the rows of a lane’s stream', () => {
     expect(() => readLaneStream(`${String(head)}\n{"line":39}\n`, LANE_FILE)).toThrow(
       `${LANE_FILE}: row 1 holds neither an op nor a fallback`,
     )
+  })
+})
+
+describe('a lane read from its file', () => {
+  it('takes lane- and the file’s base name as its run’s name, and keeps --scenes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'irv-lane-'))
+    try {
+      const file = join(dir, '886489-no-tera.jsonl')
+      writeFileSync(file, NO_TERA)
+      const lane = readLane({ file, scenes: '886489' })
+      expect(lane).toMatchObject({ name: 'lane-886489-no-tera', scenes: '886489' })
+      expect(lane.stream).toEqual(readLaneStream(NO_TERA, file))
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 
