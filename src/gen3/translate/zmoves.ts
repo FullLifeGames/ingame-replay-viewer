@@ -2,7 +2,7 @@
 // (src/battle_move_resolution.c) runs before `CancelerAttackstring` and calls
 // `BattleScript_ZMoveActivateStatus` for a status move, else `BattleScript_ZMoveActivateDamaging`
 // (data/battle_scripts_1.s). Both empty the text box, say STRINGID_ZPOWERSURROUNDS and play
-// B_ANIM_ZMOVE_ACTIVATE, whose look the stream lacks (#132). The damaging one then says
+// B_ANIM_ZMOVE_ACTIVATE, which Z_POWER plays (#132). The damaging one then says
 // STRINGID_ZMOVEUNLEASHED, and the attack string names the Z-Move, which `battle_util.c` put in
 // place of the base move. The status one runs `setzeffect` first: `SetZEffect`
 // (src/battle_z_move.c) says STRINGID_ZMOVEALLSTATSUP for Z_EFFECT_ALL_STATS_UP_1 and raises the
@@ -18,7 +18,6 @@ import { Dex } from '@pkmn/dex'
 import type { ScriptEvent } from '../../script/events'
 import type { PokemonRef } from '../../script/types'
 import { Gen3Error } from '../errors'
-import { mechanicGap } from '../fallbacks'
 import {
   notFullyProtected,
   saysAllStatsUp,
@@ -77,7 +76,7 @@ export function zPower(event: EventOf<'zPower'>, ctx: Context): void {
   const mon = ctx.mon(who)
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.print(line, zPowerSurrounds(mon))
-  ctx.note(line, mechanicGap('Z-Power', 'starting'))
+  ctx.emit(line, { op: 'zPower', side: ctx.activeSide(who) })
   if (Dex.moves.get(move.move).category !== 'Status') {
     ctx.print(line, zUnleashed(mon))
     return
