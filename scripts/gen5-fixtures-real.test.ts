@@ -232,6 +232,7 @@ const COMPARED = [
       'battle',
       'textBox',
       'gauge',
+      'forms',
     ] as const
   ).map((key) => ({
     module: 'src/gen5/backend/replay.fixtures.ts',

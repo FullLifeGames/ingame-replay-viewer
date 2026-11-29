@@ -74,6 +74,7 @@ export type ReplayNumbers = Pick<
   | 'adapter'
   | 'queueSize'
   | 'textBox'
+  | 'forms'
 > &
   ServerCmdTable & { readonly battle: Pick<BattleNumbers, 'single' | 'monIds' | 'constants'> }
 
