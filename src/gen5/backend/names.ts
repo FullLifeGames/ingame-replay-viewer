@@ -18,8 +18,14 @@ import type { PkmNumbers } from '../bw2-numbers.ts'
 import type { PkmGender } from '../pkm-fields.ts'
 
 type GenerationsDex = ConstructorParameters<typeof Generations>[0]
-/** @pkmn's Gen 5 data, the one instance the backend reads. */
-export const gen5: Generation = new Generations(Dex as GenerationsDex).get(5)
+/** @pkmn's data of every generation, the one instance the backend reads. */
+const GENERATIONS = new Generations(Dex as GenerationsDex)
+
+/** @pkmn's data of the battle's generation `num`, such as a species' abilities in Gen 3. */
+export const generation = (num: number): Generation => GENERATIONS.get(num)
+
+/** @pkmn's Gen 5 data, the numbers and entries of the game. */
+export const gen5: Generation = generation(5)
 
 /** The kinds of entry a name can be. */
 export type NameKind = 'species' | 'move' | 'item' | 'ability'

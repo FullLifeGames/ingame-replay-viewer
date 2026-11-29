@@ -1,24 +1,33 @@
 import { describe, expect, it } from 'vitest'
 
 import { FetchError } from './fetch'
-import { loadedFrom, pickedFrom, type PickView, showPick } from './pick-lines'
+import { loadedFrom, pickedFrom, type PickFlow, type PickView, showPick } from './pick-lines'
 import { createReplayChoice, type ReplaySummary } from './replay-choice'
 import { TEST_REPLAYS } from './replays'
 import type { VisitorLine } from './visitor'
 
 /** 994052's replay label: the line names the game by it (#90). */
 const PLAYED = 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)'
-/** The viewer's game: its page tells END. */
-const VIEWER_GAME = () => ({ replay: PLAYED, tellsEnd: true })
+/** The viewer with a dump ready and its game playing: its page tells END. */
+const VIEWER_GAME: PickFlow = {
+  playing: () => ({ replay: PLAYED, tellsEnd: true }),
+  dumpReady: () => true,
+}
+/** A page with a dump ready and no game playing. */
+const NO_GAME: PickFlow = { playing: () => undefined, dumpReady: () => true }
 const UNREACHABLE =
   'The page could not reach replay.pokemonshowdown.com. Check your connection and try again.'
 
 /** A page that records what the flow shows on its status line, as replay-view.ts writes it. */
 function recordingView() {
   const lines: VisitorLine[] = []
+  let held: ReplaySummary | undefined
   const view: PickView = {
     testReplay: { selectedIndex: 0 },
-    showReplay: () => undefined,
+    showReplay: (summary) => {
+      held = summary
+    },
+    shownReplay: () => held,
     keepPick: () => undefined,
     restorePick: () => undefined,
     status: (line) => lines.push({ line, detail: '', report: false }),
@@ -51,16 +60,43 @@ describe('the line of a failed pick', () => {
   })
 
   // A page that cannot tell END counts a game past its end as playing, so it never says plays on.
-  it('says that the game keeps the replay, on a page that cannot tell END', async () => {
+  it('says that the emulator holds the replay, on a page that cannot tell END', async () => {
     const { view, shown } = recordingView()
-    const game = () => ({ replay: PLAYED, tellsEnd: false })
+    const game = { playing: () => ({ replay: PLAYED, tellsEnd: false }) }
     await showPick(view, offline().loadReplay('gen3ou-1'), game, loadedFrom(view))
-    expect(shown()?.line).toBe(`${UNREACHABLE} The game keeps ${PLAYED}.`)
+    expect(shown()?.line).toBe(`${UNREACHABLE} The emulator holds ${PLAYED}.`)
   })
 
-  it('names no game while none plays', async () => {
+  // D12 a: a refused Load before any run, then Start plays the pick the list still shows.
+  it('names what Start plays while no game plays: the pick the list shows', async () => {
     const { view, shown } = recordingView()
-    await showPick(view, offline().loadReplay('gen3ou-1'), () => undefined, loadedFrom(view))
+    const choice = offline()
+    await showPick(view, choice.pickTestReplay(example('smogtours-gen3ou-994052')), NO_GAME)
+    await showPick(view, choice.loadReplay('gen3ou-1'), NO_GAME, loadedFrom(view))
+    expect(shown()?.line).toBe(`${UNREACHABLE} Start plays ${PLAYED}.`)
+  })
+
+  // U2 of the batch's review: before a dump, Start asks for it and plays nothing.
+  it('names no pick before a dump is ready, as Start would ask for the dump', async () => {
+    const { view, shown } = recordingView()
+    const choice = offline()
+    const noDump = { playing: () => undefined, dumpReady: () => false }
+    await showPick(view, choice.pickTestReplay(example('smogtours-gen3ou-994052')), noDump)
+    await showPick(view, choice.loadReplay('gen3ou-1'), noDump, loadedFrom(view))
+    expect(shown()?.line).toBe(UNREACHABLE)
+  })
+
+  it('names no pick on a page that tells no dump', async () => {
+    const { view, shown } = recordingView()
+    const choice = offline()
+    await showPick(view, choice.pickTestReplay(example('smogtours-gen3ou-994052')), {})
+    await showPick(view, choice.loadReplay('gen3ou-1'), {}, loadedFrom(view))
+    expect(shown()?.line).toBe(UNREACHABLE)
+  })
+
+  it('names no game while none plays and the page holds no pick', async () => {
+    const { view, shown } = recordingView()
+    await showPick(view, offline().loadReplay('gen3ou-1'), NO_GAME, loadedFrom(view))
     expect(shown()?.line).toBe(UNREACHABLE)
   })
 
@@ -68,7 +104,7 @@ describe('the line of a failed pick', () => {
   it('cuts a long id of the game that plays to 120 characters', async () => {
     const { view, shown } = recordingView()
     const long = 'x'.repeat(5000)
-    const game = () => ({ replay: long, tellsEnd: true })
+    const game = { playing: () => ({ replay: long, tellsEnd: true }) }
     await showPick(view, offline().loadReplay('gen3ou-1'), game, loadedFrom(view))
     expect(shown()?.line).toContain(`The game plays on with ${'x'.repeat(119)}….`)
   })

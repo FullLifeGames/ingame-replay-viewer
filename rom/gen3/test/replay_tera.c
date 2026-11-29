@@ -202,6 +202,7 @@ REPLAY_TEST("A Terastallized mon that faints hides its indicator")
     }
 }
 
+// The indicator shows when END starts, the op after the TERA, and the outro hides it.
 REPLAY_TEST("The outro returns a Terastallized mon and hides its indicator")
 {
     u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
@@ -220,6 +221,7 @@ REPLAY_TEST("The outro returns a Terastallized mon and hides its indicator")
     }
     THEN
     {
+        EXPECT(ReplayTest_IndicatorShownAtOpStart(TERA_OP + 1, REPLAY_SIDE_FAR));
         EXPECT(gSprites[gHealthboxSpriteIds[battler]].invisible);
         EXPECT(GetIndicator(battler)->invisible);
     }

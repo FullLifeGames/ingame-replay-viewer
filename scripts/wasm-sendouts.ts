@@ -12,11 +12,12 @@
 // several battles: each sends out six far species, one after the other by WITHDRAW and SWITCH_IN,
 // and up to six near ones the same way; a battle past the near species sends out the first one.
 // Each send-out follows its line, as in the game, worded by the phrase module, and the intro's line
-// comes first, so both ball displays are up before the first one. No stream format changes. For
-// each animation the species with the lowest number plays it. The phrase module imports without
-// file extensions, so scripts/rom-shot-stream.ts loads this file through Vite's module runner.
+// from the same module comes first, so both ball displays are up before the first one. No stream
+// format changes. For each animation the species with the lowest number plays it. The phrase module
+// imports without file extensions, so scripts/rom-shot-stream.ts loads this file through Vite's
+// module runner.
 import type { Instruction, Party, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
-import { sentOut } from '../src/gen3/text/phrases-field.ts'
+import { challenged, sentOut } from '../src/gen3/text/phrases-field.ts'
 import type { Side } from '../src/script/types.ts'
 import { parseEntryFields } from './gen3-parse.ts'
 import { speciesFiles } from './gen3-tables.ts'
@@ -168,7 +169,7 @@ function battle(teams: Readonly<Record<Side, StreamMon[]>>, pics: Record<Side, n
     parties: { near: party('near'), far: party('far') },
     instructions: [
       { op: 'intro' },
-      { op: 'print', text: `${TRAINER_NAMES.far} would like to battle!` },
+      { op: 'print', text: challenged(TRAINER_NAMES.far) },
       ...turns.flat(),
       { op: 'end', outcome: 'unknown' },
     ],

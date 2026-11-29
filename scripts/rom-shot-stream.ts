@@ -10,9 +10,10 @@ import { join } from 'node:path'
 import { buildGen3Stream } from '../src/gen3/backend.ts'
 import { decodeStream } from '../src/gen3/stream/decode.ts'
 import { encodeStream } from '../src/gen3/stream/encode.ts'
-import { STREAM, STREAM_OFFSET } from '../src/gen3/stream/format.ts'
+import { OP, STREAM, STREAM_OFFSET } from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
 import { moveOf, speciesOf } from '../src/gen3/tables/lookup.ts'
+import { challenged } from '../src/gen3/text/phrases-field.ts'
 import speciesTable from '../src/gen3/tables/species.json'
 import trainerPics from '../src/gen3/tables/trainer-pics.json'
 import { buildBattleScript } from '../src/script/build.ts'
@@ -38,10 +39,11 @@ const move = (name: string) => moveOf(name).number
 // send-outs, a sandstorm with its animation (the weather-start scene; no ability pop-up, as
 // Skarmory has no Sand Stream), a move with its hit and HP change, a status, a switch, a faint and
 // the win line. The near team has one unrevealed member, so its display shows three balls; the
-// far one shows one ball and five empty slots.
+// far one shows one ball and five empty slots. The intro's line comes from the phrase module, as
+// the backend's does; the other lines are written out here.
 const INSTRUCTIONS: readonly Instruction[] = [
   { op: 'intro' },
-  { op: 'print', text: 'Bob would like to battle!' },
+  { op: 'print', text: challenged('Bob') },
   { op: 'sendOut', side: 'far', slot: 0, hp: 100, status: 'none' },
   { op: 'print', text: 'Bob sent out Skarmory!' },
   { op: 'sendOut', side: 'near', slot: 0, hp: 100, status: 'none' },
@@ -97,6 +99,16 @@ export function handMadeStream(): Stream {
 
 export function handMadeBytes(): Uint8Array {
   return encodeStream(handMadeStream())
+}
+
+/** A lane's stream (scripts/rom-shot-lane.ts) as bytes; its rows come from a file, not a type. */
+export function laneBytes(stream: Stream): Uint8Array {
+  stream.instructions.forEach(({ op }, at) => {
+    if (!Object.hasOwn(OP, op)) {
+      throw new Error(`instruction ${String(at)} has op "${op}", which the stream format lacks`)
+    }
+  })
+  return encodeStream(stream)
 }
 
 /** The first version after the one the encoder writes: the ROM interpreter refuses it. */

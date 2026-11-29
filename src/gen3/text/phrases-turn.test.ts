@@ -10,13 +10,15 @@ describe('an effect for one turn, and a block (P1)', () => {
     ['p1a: Dugtrio|Protect', 'Dugtrio protected itself!'],
     ['p1a: Dugtrio|move: Endure', 'Dugtrio braced itself!'],
     ['p2a: Tyranitar|move: Focus Punch', 'The opposing Tyranitar is tightening its focus!'],
+    // `BattleScript_EffectSnatch`, with the user as B_ATK.
+    ['p1a: Dugtrio|move: Snatch', 'Dugtrio is waiting for a target to make a move!'],
   ])('words %s', (rest, text) => {
     const { event, mon } = sceneOf('singleTurn', `|-singleturn|${rest}`)
     expect(singleTurn(mon(event.who), event.effect)).toEqual({ text })
   })
 
   it('gives a single-turn effect without a message our wording', () => {
-    const { event, mon } = sceneOf('singleTurn', '|-singleturn|p1a: Dugtrio|move: Snatch')
+    const { event, mon } = sceneOf('singleTurn', '|-singleturn|p1a: Dugtrio|move: Magic Coat')
     expect(singleTurn(mon(event.who), event.effect).fallback).toMatchObject({ kind: 'phrase' })
   })
 

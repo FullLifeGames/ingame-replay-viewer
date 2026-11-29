@@ -11,9 +11,8 @@ import { countText, notShownHeading, type NotShownRow, rowParts } from './not-sh
 import {
   loadedFrom,
   pickedFrom,
+  type PickFlow,
   type PickView,
-  type Playing,
-  playingOf,
   showPick,
   type Then,
 } from './pick-lines'
@@ -120,10 +119,25 @@ function fillRows(list: HTMLElement, rows: readonly NotShownRow[]): void {
   )
 }
 
-/** The replay controls of `page`, and the call that shows a replay's summary and list. */
-export function findReplayView(page: string) {
+/** Writes `counts` under "Details" (#90), and hides "Details" when nothing else fills it. */
+export function showCounts(page: string, counts: string): void {
+  const detail = element(page, 'replay-detail', HTMLParagraphElement)
+  detail.textContent = counts
+  fitDetails(detail)
+}
+
+/**
+ * The replay controls of `page`, the call that shows a replay's summary and list, and the summary
+ * it showed last. `counts` gives the words under "Details" for a shown summary: the summary's own
+ * counts, unless the page shows another replay's there (#129).
+ */
+export function findReplayView(
+  page: string,
+  counts: (summary: ReplaySummary) => string = replayDetail,
+) {
   const testReplay = element(page, 'test-replay', HTMLSelectElement)
   let held = testReplay.selectedIndex
+  let shown: ReplaySummary | undefined
   return {
     testReplay,
     replayForm: element(page, 'replay-form', HTMLFormElement),
@@ -134,18 +148,19 @@ export function findReplayView(page: string) {
         ...examples.map(({ id, label }) => new Option(label, id, false, id === first)),
       )
     },
-    /** The summary by its label, its counts under "Details" (#90), and the "Not shown" list. */
+    /** The summary by its label, the counts under "Details" (#90), and the "Not shown" list. */
     showReplay: (summary: ReplaySummary): void => {
       element(page, 'replay-summary', HTMLParagraphElement).textContent = replaySummaryLine(summary)
-      const detail = element(page, 'replay-detail', HTMLParagraphElement)
-      detail.textContent = replayDetail(summary)
-      fitDetails(detail)
+      showCounts(page, counts(summary))
       element(page, 'not-shown', HTMLHeadingElement).textContent = notShownHeading(
         summary.rows.length,
       )
       fill(element(page, 'not-shown-counts', HTMLUListElement), summary.counts.map(countText))
       fillRows(element(page, 'not-shown-rows', HTMLOListElement), summary.rows)
+      shown = summary
     },
+    /** The replay the list shows: the newest pick that did not fail. */
+    shownReplay: (): ReplaySummary | undefined => shown,
     /** Notes where the select stands for the replay the page now holds (#32). */
     keepPick: (): void => {
       held = testReplay.selectedIndex
@@ -163,29 +178,26 @@ type ReplayView = ReturnType<typeof findReplayView>
 type StatusView = ReplayView & PickView
 
 /**
- * What the controls ask of a page's flow: the session's or the viewer's picks, and the replay the
- * viewer's game plays, which a failed pick names (#69).
+ * What the controls ask of a page's flow: the session's or the viewer's picks, the game that
+ * plays and whether a dump is ready, which a failed pick's line reads (#69, #129).
  */
-type ReplayChooser = Pick<ReplayChoice, 'pickTestReplay' | 'loadReplay'> & {
-  readonly playing?: Playing
-}
+type ReplayChooser = Pick<ReplayChoice, 'pickTestReplay' | 'loadReplay'> & PickFlow
 
 /**
  * Offers the test replays and picks the first, so the list shows at once; a later pick or Load
  * shows its list and asks for Start.
  */
 export function wireReplays(chooser: ReplayChooser, view: StatusView): void {
-  const playing = playingOf(chooser)
   const pick = (id: string, then?: Then): void => {
     const replay = TEST_REPLAYS.find((test) => test.id === id)
-    if (replay !== undefined) void showPick(view, chooser.pickTestReplay(replay), playing, then)
+    if (replay !== undefined) void showPick(view, chooser.pickTestReplay(replay), chooser, then)
   }
   view.testReplay.addEventListener('change', () => {
     pick(view.testReplay.value, pickedFrom(view))
   })
   view.replayForm.addEventListener('submit', (event) => {
     event.preventDefault()
-    void showPick(view, chooser.loadReplay(view.replayInput.value), playing, loadedFrom(view))
+    void showPick(view, chooser.loadReplay(view.replayInput.value), chooser, loadedFrom(view))
   })
   view.offer(TEST_REPLAYS, FIRST_REPLAY)
   pick(FIRST_REPLAY)
@@ -196,13 +208,13 @@ export function wireReplays(chooser: ReplayChooser, view: StatusView): void {
  * at once, so the same file picked again fires a change; the file stays in the tab.
  */
 export function wireReplayFile(
-  chooser: Pick<ReplayChoice, 'loadFile'> & { readonly playing?: Playing },
+  chooser: Pick<ReplayChoice, 'loadFile'> & PickFlow,
   view: StatusView & { readonly replayFile: HTMLInputElement },
 ): void {
   view.replayFile.addEventListener('change', () => {
     const file = view.replayFile.files?.[0]
     if (file === undefined) return
     view.replayFile.value = ''
-    void showPick(view, chooser.loadFile(file), playingOf(chooser), loadedFrom(view))
+    void showPick(view, chooser.loadFile(file), chooser, loadedFrom(view))
   })
 }

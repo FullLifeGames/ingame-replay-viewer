@@ -10,6 +10,7 @@ import {
   endedLine,
   panelText,
   pickedLine,
+  pickedSilentLine,
   progressLine,
   READY_LINE,
   replayDetail,
@@ -230,6 +231,17 @@ describe("the viewer's run lines", () => {
     )
   })
 
+  // #129: a refused Play while the page shows another pick keeps that pick in the line.
+  it('names the pick to press Start for, and the run that plays on without sound', () => {
+    const run = 'Gen 3: A vs B (hand-made)'
+    expect(
+      pickedSilentLine(LABEL, run, { reason: 'the audio did not resume', words: 'no' }),
+    ).toEqual({
+      line: `Picked ${LABEL}. Press Start to play it. ${run} plays on without sound: the audio did not resume.`,
+      detail: 'no',
+    })
+  })
+
   // #69: the stream's bytes moved from the running line to the progress line under "Details".
   it('counts the frames, the instructions, the stream in bytes and the turn, and the sound', () => {
     expect(progressLine(status, silent)).toBe(
@@ -262,6 +274,7 @@ describe('the status lines a visitor reads', () => {
     ['running in the viewer', () => lineOf(runningLine({ label: LABEL }, { silence: NO_WORKLET }))],
     ['restarted', () => restartLine(LABEL)],
     ['picked', () => pickedLine(LABEL)],
+    ['picked while a run plays silent', () => lineOf(pickedSilentLine(LABEL, LABEL, NO_WORKLET))],
     ['ended', () => lineOf(endedLine(LABEL, NO_WORKLET))],
     ['replay summary', () => replaySummaryLine({ label: LABEL })],
   ])('holds no byte count, SHA1 or developer word: %s', (_, line) => {

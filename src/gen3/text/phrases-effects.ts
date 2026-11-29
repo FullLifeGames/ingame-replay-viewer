@@ -17,6 +17,7 @@ import {
 import { FIELD_TEMPLATES, screenRaised } from './phrases-field'
 import { isTrapping } from './phrases-hp'
 import { STATUS_TEMPLATES } from './phrases-status'
+import { statName } from './phrases'
 import { type TypeChange, typeAdded, typeChanged } from './phrases-types'
 import { ownPhrase, type Phrase, tagged } from './template'
 
@@ -141,6 +142,18 @@ export const EFFECT_TEMPLATES = {
   illusionWoreOff: tagged('STRINGID_ILLUSIONWOREOFF', (who: Mon) => {
     return `${nameAtStart(who)}'s illusion wore off!`
   }),
+  // `BattleScript_SnatchedMove`, with the snatcher as B_ATK and the Pokémon it robbed as B_SCR.
+  snatched: tagged('STRINGID_PKMNSNATCHEDMOVE', (who: Mon, robbed: Mon) => {
+    return `${nameAtStart(who)} snatched ${nameInside(robbed)}'s move!`
+  }),
+  // `BattleScript_EffectGuardSplit` and `BattleScript_EffectPowerSplit`, with the user as B_ATK.
+  sharedGuard: tagged('STRINGID_SHAREDITSGUARD', start('shared its guard with the target!')),
+  sharedPower: tagged('STRINGID_SHAREDITSPOWER', start('shared its power with the target!')),
+  // `BattleScript_EffectSpeedSwap`, with the user as B_ATK; `BS_SwapStats` gives B_BUFF1 the
+  // stat's name.
+  switchedStat: tagged('STRINGID_ATTACKERSWITCHEDSTATWITHTARGET', (who: Mon, stat: string) => {
+    return `${nameAtStart(who)} switched ${stat} with its target!`
+  }),
   // `BattleScript_NeutralizingGasExits`, with no pop-up.
   neutralizingGasOver: tagged(
     'STRINGID_NEUTRALIZINGGASOVER',
@@ -237,6 +250,9 @@ const ACTS: Readonly<Record<string, Line>> = {
   bide: E.storingEnergy.render,
   trick: E.switchedItems.render,
   switcheroo: E.switchedItems.render,
+  guardsplit: E.sharedGuard.render,
+  powersplit: E.sharedPower.render,
+  speedswap: (who) => E.switchedStat.render(who, statName('spe')),
   // Heal Bell's shape from Gen 5 on; Gen 2 to 4 log `-cureteam`, which says the same line.
   healbell: STATUS_TEMPLATES.bell.render,
 }
@@ -244,6 +260,7 @@ const ACTS: Readonly<Record<string, Line>> = {
 /** The act lines that name the Pokémon of `[of]` too, by the effect's id. */
 const ACTS_WITH_SOURCE: Readonly<Record<string, (who: Mon, source: Mon) => string>> = {
   attract: E.inLoveWith.render,
+  snatch: E.snatched.render,
   lockon: E.tookAim.render,
   mindreader: E.tookAim.render,
 }

@@ -1,11 +1,13 @@
-// npm run rom:shots [-- <name>...] (#7, plan section 7): plays streams in the built ROM from boot
-// to END in headless mGBA and checks named scenes in its frames. A name is a test replay id (its
-// stream comes from the Gen 3 game backend; 994052 when no name is given, S2a D5), hand-made (a
-// short battle written with the stream encoder) or send-outs (the battles of
-// scripts/wasm-sendouts.ts, one stream each, #66). When hand-made is named, hand-made-b follows it:
-// the same stream with B held from the first frame, which must show every scene (#30, #68). Two
-// refusal runs follow: the built ROM's empty slot (refused as EMPTY) and the hand-made stream with
-// an unknown version (refused as VERSION).
+// npm run rom:shots [-- <name>...] [--stream <file.jsonl> [--scenes <name>]] (#7, plan section 7):
+// plays streams in the built ROM from boot to END in headless mGBA and checks named scenes in its
+// frames. A name is a test replay id (its stream comes from the Gen 3 game backend; 994052 when no
+// name and no --stream is given, S2a D5), hand-made (a short battle written with the stream
+// encoder) or send-outs (the battles of scripts/wasm-sendouts.ts, one stream each, #66). When
+// hand-made is named, hand-made-b follows it: the same stream with B held from the first frame,
+// which must show every scene (#30, #68). --stream plays a stream a lane wrote under build/ as the
+// run lane-<file's base name>, with the scenes of the stream --scenes names
+// (scripts/rom-shot-lane.ts, #128). Two refusal runs follow: the built ROM's empty slot (refused
+// as EMPTY) and the hand-made stream with an unknown version (refused as VERSION).
 // Frames, each stream's op frame log (op-frames.ts), the ROMs and report.json go to
 // build/rom/shots/. Needs a ROM from npm run rom:build and libmgba-dev.
 import { createHash } from 'node:crypto'
@@ -40,6 +42,8 @@ import type { ProgressLayout } from './rom-shot-run.ts'
 import type { Expected, SceneVerdict, ToolOutput } from './rom-shot-run.ts'
 import { missingScenes, refusalScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
 import type { Scene } from './rom-shot-scenes.ts'
+import { lanePlay, parseLaneArgs, readLane } from './rom-shot-lane.ts'
+import type { Lane, LanePlay, ShotArgs } from './rom-shot-lane.ts'
 import type * as ShotStream from './rom-shot-stream.ts'
 import { SEND_OUTS } from './wasm-sendouts-name.ts'
 
@@ -61,6 +65,12 @@ export function parseShotArgs(argv: string[]): string[] {
     }
   })
   return positionals.length > 0 ? positionals : [DEFAULT_REPLAY]
+}
+
+/** The streams to play: the named ones and a lane's stream; with a lane alone no default. */
+export function parseRunArgs(argv: string[]): ShotArgs {
+  const { names, lane } = parseLaneArgs(argv)
+  return { names: lane !== undefined && names.length === 0 ? [] : parseShotArgs(names), lane }
 }
 
 /** The default runs must show every scene; another test replay may lack some, and the report names them. */
@@ -180,28 +190,36 @@ function namedStreams(shot: typeof ShotStream, name: string): [string, Uint8Arra
   return [[name, shot.replayBytes(JSON.parse(readFileSync(file, 'utf8')))]]
 }
 
+// The named streams, each with its own scenes, and the lane's stream after them.
+function plays(shot: typeof ShotStream, names: readonly string[], lane?: Lane): LanePlay[] {
+  const named = names.flatMap((name) => namedStreams(shot, name))
+  const own = named.map(([name, bytes]) => {
+    const stream = shot.decodeStream(bytes)
+    return { name, bytes, stream, scenes: stream }
+  })
+  const streamsOf = (name: string) => namedStreams(shot, name).map(([, bytes]) => bytes)
+  return lane === undefined ? own : [...own, lanePlay(lane, shot, streamsOf)]
+}
+
 /**
- * The named streams, then two refusals: the empty slot (refused as EMPTY) and the hand-made
- * stream with the first unknown version (refused as VERSION).
+ * The named streams, a lane's stream (scripts/rom-shot-lane.ts), then two refusals: the empty slot
+ * (refused as EMPTY) and the hand-made stream with the first unknown version (refused as VERSION).
  */
 export async function planStreams(
   names: readonly string[],
   layout: ProgressLayout,
+  lane?: Lane,
 ): Promise<StreamPlan[]> {
   const shot = await loadShotStream()
-  const plays = names.flatMap((named) => namedStreams(shot, named))
   const opsOf = (stream: Stream) => stream.instructions.map(({ op }) => op)
-  const played = plays.map(([name, bytes]): StreamPlan => {
-    const stream = shot.decodeStream(bytes)
-    return {
-      name,
-      stream: bytes,
-      scenes: scenesOf(stream),
-      missing: missingScenes(stream),
-      expect: 'finished',
-      ops: opsOf(stream),
-    }
-  })
+  const played = plays(shot, names, lane).map(({ name, bytes, stream, scenes }): StreamPlan => ({
+    name,
+    stream: bytes,
+    scenes: scenesOf(scenes),
+    missing: missingScenes(scenes),
+    expect: 'finished',
+    ops: opsOf(stream),
+  }))
   const refused = { scenes: refusalScenes(layout.refusedColour), missing: [] }
   const handMade = shot.handMadeBytes()
   return [
@@ -221,8 +239,9 @@ async function planRuns(
   paths: BuildPaths,
   names: readonly string[],
   layout: ProgressLayout,
+  lane: Lane | undefined,
 ): Promise<RunPlan[]> {
-  const plans = withHeldB(await planStreams(names, layout))
+  const plans = withHeldB(await planStreams(names, layout, lane))
   const { rom, description } = readBuiltRom(paths)
   return plans.map((plan) => ({
     ...plan,
@@ -311,7 +330,7 @@ export function sayRun(report: RunReport, say: Say): void {
   for (const problem of report.problems.filter((line) => !listed(line))) say(`  ${problem}`)
 }
 
-async function runShots(names: readonly string[]): Promise<void> {
+async function runShots(names: readonly string[], lane: Lane | undefined): Promise<void> {
   const paths = buildPaths()
   const shotsDir = join(paths.outDir, 'shots')
   const tool = join(paths.outDir, 'shot', 'replay_shot')
@@ -324,7 +343,7 @@ async function runShots(names: readonly string[]): Promise<void> {
     address: progressAddress(nmOutput(join(paths.outDir, OUTPUT_NAMES.elf)), layout.size),
     errors: readErrorNames(readFileSync(INTERPRETER_HEADER_PATH, 'utf8')),
   }
-  const plans = await planRuns(paths, names, layout)
+  const plans = await planRuns(paths, names, layout, lane)
   emptyInside(paths.roots, shotsDir)
   mkdirSync(shotsDir, { recursive: true })
   const reports = plans.map((plan) => playRun(context, plan))
@@ -346,7 +365,8 @@ export function finishRuns(reports: readonly RunReport[], dir: string, say: Say)
 
 async function main(): Promise<void> {
   await runCliAsync('rom:shots', async () => {
-    await runShots(parseShotArgs(process.argv.slice(2)))
+    const { names, lane } = parseRunArgs(process.argv.slice(2))
+    await runShots(names, lane === undefined ? undefined : readLane(lane))
   })
 }
 

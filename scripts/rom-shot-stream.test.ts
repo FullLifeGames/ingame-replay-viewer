@@ -3,12 +3,15 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { buildGen3Stream } from '../src/gen3/backend.ts'
+import { challenged } from '../src/gen3/text/phrases-field.ts'
 import { buildBattleScript } from '../src/script/build.ts'
+import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import { readReplay } from '../src/script/replay.ts'
 import {
   decodeStream,
   handMadeBytes,
   handMadeStream,
+  laneBytes,
   replayBytes,
   UNKNOWN_VERSION,
   withVersion,
@@ -38,6 +41,13 @@ describe('the hand-made stream of the screenshot run', () => {
     }
     expect(ops.filter((op) => op === 'sendOut')).toHaveLength(2)
     expect(ops.slice(-2)).toEqual(['print', 'end'])
+  })
+
+  it('opens with the intro line of the phrase module (#128)', () => {
+    expect(handMadeStream().instructions.slice(0, 2)).toEqual([
+      { op: 'intro' },
+      { op: 'print', text: challenged('Bob') },
+    ])
   })
 
   it('takes its species and moves from the expansion tables', () => {
@@ -73,5 +83,21 @@ describe('the stream of a test replay', () => {
     const ops = decodeStream(replayBytes(json)).instructions.map((instruction) => instruction.op)
     expect(ops[0]).toBe('intro')
     expect(ops.at(-1)).toBe('end')
+  })
+})
+
+describe('the bytes of a lane’s stream', () => {
+  it('are the encoder’s bytes of the stream', () => {
+    expect(laneBytes(handMadeStream())).toEqual(handMadeBytes())
+  })
+
+  it('refuse an op the stream format lacks, by its place', () => {
+    const [intro, ...rest] = handMadeStream().instructions
+    // A row a lane wrote by hand, which no type checks.
+    const unknown = JSON.parse('{"op":"teleport"}') as Instruction
+    const stream = { ...handMadeStream(), instructions: [intro, unknown, ...rest] as Instruction[] }
+    expect(() => laneBytes(stream)).toThrow(
+      'instruction 1 has op "teleport", which the stream format lacks',
+    )
   })
 })

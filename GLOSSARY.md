@@ -291,8 +291,16 @@ What the Gen 5 game backend makes of a battle script: the pokebw2 pin its number
 _Avoid_: Gen 5 stream, Gen 5 script
 
 **Revealed set**:
-What the battle log shows of a team member's own moves, item and ability. A move, item or ability the log never shows, or shows only after it changed hands, falls back to a default.
+What the battle log shows of a team member's own moves, item and ability. A move, item or ability the log never shows, or shows only after it changed hands, falls back to a default. In a Gen 5 replay the ruled set gives that default.
 _Avoid_: known set, inferred set
+
+**Ruled set**:
+What a Gen 5 replay's party writes of a member, by one rule from its revealed set, its species and the battle's generation: the revealed moves and none past them, the revealed item if Gen 5 has it, the revealed ability or else the species' first one in that generation, and nature Hardy. Gen 1 and Gen 2 know no ability, so their Pokémon hold none.
+_Avoid_: default set, filled set
+
+**Unrevealed member**:
+A team member the battle log shows no move, item or ability of. A Gen 5 replay lists it as a `set` fallback with what the ruled set gave it.
+_Avoid_: unknown Pokémon, hidden member
 
 **Party order**:
 The order of a side's Pokémon in a Gen 5 replay's party: the members by the line that first shows them, their first switch-in or the end of a disguise that reveals them, then the ones never shown, in team order. The game sends the first slot out first, so the replay's lead leads.
@@ -307,7 +315,7 @@ The game's server commands for one action of a Gen 5 replay, for one line at a t
 _Avoid_: packet, batch, moment (a moment is the spike's block of one move)
 
 **Gen 5 fallback**:
-A Gen 5 replay's note of a content gap, with its log line: a forme the game draws as its base form, a character of a name or a printed line that the battle's font lacks and shows as "?", or a move past the four a Pokémon holds. An event that Black 2 does not play yet is one too (`unplayed`), until an issue plays it. So is a line Black 2 has no message for and the viewer does not print, which shows nothing, and a switch that plays as a plain one (`plain`): a drag after a move other than Roar or Whirlwind, which shows Roar's look, and a Baton Pass, whose stat stages the game does not carry over. So is what the game shows that the log does not (`game`): a lead's written ability that acts as it comes in while the log never shows it. The run lists each one.
+A Gen 5 replay's note of a content gap, with its log line: a forme the game draws as its base form, a character of a name or a printed line that the battle's font lacks and shows as "?", or a move past the four a Pokémon holds. An event that Black 2 does not play yet is one too (`unplayed`), until an issue plays it. So is a line Black 2 has no message for and the viewer does not print, which shows nothing, and a switch that plays as a plain one (`plain`): a drag after a move other than Roar or Whirlwind, which shows Roar's look, and a Baton Pass, whose stat stages the game does not carry over. So is what the game shows that the log does not (`game`): a lead's written ability that acts as it comes in while the log never shows it. Three name a party's gap: an unrevealed member (`set`), a side that shows fewer members than its team size and whose party holds those alone (`team`), and a revealed item that Gen 5 lacks, which the member does not hold (`item`). The run lists each one.
 _Avoid_: warning, cut (a name cut to its room is a note, not a fallback)
 
 **Printed line**:

@@ -100,6 +100,16 @@ const PRESS_START = 'Press Start to play it.'
 /** After the user picks or loads a replay: the running game, if any, keeps its own. */
 export const pickedLine = (label: string): string => `Picked ${label}. ${PRESS_START}`
 
+/**
+ * After a Play the browser refused its sound while the page shows another pick than the run's
+ * (#129): the pick still waits for Start, and the run plays on silent. The browser's words go
+ * under "Details".
+ */
+export const pickedSilentLine = (pick: string, run: string, silence: Silence): StatusLine => ({
+  line: `${pickedLine(pick)} ${run} plays on without sound: ${silence.reason}.`,
+  detail: silence.words,
+})
+
 export const restartLine = (label: string): string => `Restarted ${label} from the beginning.`
 
 /** The summary above "Not shown": the picked replay by its label, as the select names it (#90). */
@@ -111,6 +121,22 @@ export const replayDetail = ({
   streamBytes,
 }: Pick<ReplaySummary, 'instructions' | 'streamBytes'>): string =>
   `${String(instructions)} instructions, ${streamText(streamBytes)}.`
+
+/** A replay's counts, which "Details" shows. */
+type ReplayCounts = Pick<ReplaySummary, 'instructions' | 'streamBytes'>
+
+/**
+ * The viewer's counts under "Details" (#129): the current run's, beside its progress line, from
+ * its Start until the next one, after its END too; the pick's before the first run, and for a run
+ * of the test hook, whose own stream has no summary.
+ */
+export const countsShown = (
+  pick: ReplayCounts | undefined,
+  run: { readonly summary: ReplayCounts | undefined } | undefined,
+): string => {
+  const shown = run?.summary ?? pick
+  return shown === undefined ? '' : replayDetail(shown)
+}
 
 const SIDE_WORDS: Readonly<Record<Side, string>> = { far: 'Far side', near: 'Near side' }
 

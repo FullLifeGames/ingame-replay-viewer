@@ -46,6 +46,7 @@ test('a replay loaded by its link fills the list, and only Showdown is asked', a
   await expect(detail).toHaveText('')
   await expect(page.locator('#replay-detail')).toHaveText(COUNTS)
 
+  // No dump yet, so Start plays nothing and no refusal names a pick (#129).
   await loadReplay(page, 'https://example.com/smogtours-gen3ou-994176')
   await expect(status).toHaveText(LINK_LINE)
   await expect(detail).toHaveText(/^Could not read the replay link: example\.com is not /)

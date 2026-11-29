@@ -2,11 +2,12 @@
 // what the ability does and takes the pop-up down. An event an ability caused runs inside its
 // holder's pop-up; an `-ability` line shows the pop-up with its line, if it has one, and keeps it up
 // over the stat changes it causes right after it (`BattleScript_IntimidateActivates`). An ability
+// that takes the place of another says so inside its pop-up where the game does (Mummy). An ability
 // the expansion lacks is text without a pop-up (plan §4).
 import type { ScriptEvent } from '../../script/events'
 import type { Effect, PokemonRef } from '../../script/types'
 import { abilityOf } from '../tables/lookup'
-import { abilityAsText, abilityShown } from '../text/phrases-items'
+import { abilityAcquired, abilityAsText, abilityShown } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
 
 /** The kinds an `-ability` line's pop-up stays up over. */
@@ -33,7 +34,8 @@ function hidePopUp(ctx: Context, { line, side, ability }: PopUp): void {
 export function ability(event: EventOf<'ability'>, ctx: Context): void {
   const { who, line } = event
   const up = showPopUp(ctx, line, who, event.ability)
-  const text = abilityShown(ctx.mon(who), event.ability)
+  const shown = event.replaces === undefined ? abilityShown : abilityAcquired
+  const text = shown(ctx.mon(who), event.ability)
   if (up === undefined) {
     ctx.print(line, text ?? abilityAsText(ctx.mon(who), event.ability))
     return

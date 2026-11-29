@@ -4,10 +4,16 @@ import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { plain, popUp, sceneOf, streamOfLog } from '../testing'
 
+// The file's first case, Libero, loads the translator's tables: it took 1.5 to 1.7 s and the 16
+// other cases 35 ms or less each (three runs at a load of 7.7 to 8.9 on six cores, #130). Under a
+// red rom:check's load it once missed vitest's 5 s default (wave 6), so both blocks take 30 s, as
+// #92 gave the other slow specs.
+const TRANSLATE_LIMIT = 30_000
+
 // `BattleScript_ProteanActivates` of the expansion: the ability's pop-up, then
 // STRINGID_PKMNCHANGEDTYPE with the holder as B_ATK and the type as B_BUFF1. The expansion says it
 // before the move's line; the log puts it after, and the scene keeps the log's order (D18).
-describe('a type change by an ability (#88)', () => {
+describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () => {
   it.each(['Libero', 'Protean'])('says the change %s makes inside its pop-up', (ability) => {
     const lines = [
       '|move|p2a: Tyranitar|Bug Bite|p1a: Dugtrio',
@@ -42,7 +48,7 @@ function linesOf(...lines: string[]) {
 
 // The line follows the cause, as the expansion picks it (W1). `BattleScript_ColorChangeActivates`
 // prints STRINGID_PKMNCHANGEDTYPEWITH with the holder as B_EFF and the move's type as B_BUFF1.
-describe('a type change by its cause (#88)', () => {
+describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () => {
   it('says Color Change in its own line inside its pop-up', () => {
     const line = '|-start|p2a: Tyranitar|typechange|Water|[from] ability: Color Change'
     expect(sceneOf(line).map(plain)).toEqual([
@@ -96,12 +102,63 @@ describe('a type change by its cause (#88)', () => {
     expect(fallbacks).toEqual([])
   })
 
+  // `BattleScript_MimicryActivates`: the pop-up, then STRINGID_BATTLERTYPECHANGEDTO with the
+  // holder as B_SCR and the terrain's type as B_BUFF1.
+  it("says Mimicry's change inside its pop-up", () => {
+    const line = '|-start|p1a: Dugtrio|typechange|Electric|[from] ability: Mimicry'
+    expect(sceneOf(line).map(plain)).toEqual([
+      popUp('near', 'Mimicry', true),
+      "Dugtrio's type changed to Electric!",
+      popUp('near', 'Mimicry', false),
+    ])
+    expect(linesOf(line).fallbacks).toEqual([])
+  })
+
+  // As its terrain ends, `TryToRevertMimicryAndFlags` gives the holder its types back with no
+  // message; the stream holds no types, so the end is a mechanic note alone.
+  it("says nothing as Mimicry's change ends", () => {
+    const start = '|-start|p1a: Dugtrio|typechange|Electric|[from] ability: Mimicry'
+    const ends = [
+      '|-activate|p1a: Dugtrio|ability: Mimicry',
+      '|-end|p1a: Dugtrio|typechange|[silent]',
+    ]
+    expect(sceneOf(start, ...ends).slice(sceneOf(start).length)).toEqual([])
+    expect(linesOf(start, ...ends).fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual(
+      [{ kind: 'mechanic', detail: 'no state in the stream for typechange ending' }],
+    )
+  })
+
+  it('says the type Trick-or-Treat adds', () => {
+    const { texts, fallbacks } = linesOf(
+      '|move|p1a: Dugtrio|Trick-or-Treat|p2a: Tyranitar',
+      '|-start|p2a: Tyranitar|typeadd|Ghost|[from] move: Trick-or-Treat',
+    )
+    expect(texts).toEqual([
+      'Dugtrio used Trick-or-Treat!',
+      'Ghost type was added to the opposing Tyranitar!',
+    ])
+    expect(fallbacks).toEqual([])
+  })
+
+  // The game says STRINGID_THIRDTYPEADDED for EFFECT_THIRD_TYPE alone; Showdown's own added types
+  // carry no cause or another one.
+  it.each([
+    ['no cause', ''],
+    ['Protean', '|[from] ability: Protean'],
+  ])('lists a third type added with %s and says our line', (_, cause) => {
+    const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typeadd|Ghost${cause}`)
+    expect(texts.at(-1)).toBe('Dugtrio is under typeadd!')
+    expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
+      kind: 'phrase',
+      detail: 'no game message for typeadd starting with Ghost',
+    })
+  })
+
   // Burn Up and Double Shock log the types that remain, where the game says the move used up its
-  // type; Mimicry logs the terrain's types. None of these prints as the type change's line.
+  // type. Neither prints as the type change's line.
   it.each([
     ['Fire', 'move: Burn Up'],
     ['Flying', 'move: Double Shock'],
-    ['Electric', 'ability: Mimicry'],
   ])('lists the change to %s by %s and says our line', (type, cause) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typechange|${type}|[from] ${cause}`)
     expect(texts.at(-1)).toBe('Dugtrio is under typechange!')

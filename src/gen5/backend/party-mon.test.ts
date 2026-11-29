@@ -96,6 +96,17 @@ describe('a Pokémon by Showdown names', () => {
     )
   })
 
+  // Scene: a Gen 1 or 2 Pokémon has no ability, and the server reads ABILITY_NONE as none (#139).
+  it('writes the format’s "no ability" for a Pokémon that has none', () => {
+    const plain: PartyMon = { ...BARE }
+    delete plain.ability
+    expect(lone(plain).ability).toBe(TEAM_PKM.abilities.ABILITY_NONE)
+    const noNone = { ...FORMAT, pkm: { ...TEAM_PKM, abilities: {} } }
+    expect(() => writtenMon(plain, { ot: OT, salt: 0, format: noNone })).toThrow(
+      'the list of abilities has no ABILITY_NONE',
+    )
+  })
+
   it('writes a genderless Pokémon as one, and a nickname with its flag', () => {
     const rotom = { ...OSHAWOTT, species: 'Rotom', ability: 'Levitate', gender: undefined }
     const named = { ...OSHAWOTT, name: 'Shell', nicknamed: true }

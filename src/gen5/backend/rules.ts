@@ -9,6 +9,7 @@
 import { tie, won } from '../../script/end-words.ts'
 import type { ScriptEvent } from '../../script/events.ts'
 import { type Gen5Fallback, lineFallback, unplayedFallback } from './fallbacks.ts'
+import { olderCantDetail, olderStartDetail } from './older.ts'
 
 /** What becomes of an event. `park`: the park shows it (#106). `game`: the game shows it itself.
  * `boundary`: it parts the blocks. `play`: the writer plays it where its Pokémon stand in place
@@ -39,6 +40,8 @@ const play = (): Outcome => PLAY
 const unplayed = (): Outcome => ({ as: 'unplayed' })
 const line = (detail: string): Outcome => ({ as: 'line', detail })
 const print = (text: string): Outcome => ({ as: 'print', text })
+/** A line Black 2 lacks where `detail` names one, else the event plays. */
+const lineOr = (detail: string | undefined): Outcome => (detail === undefined ? PLAY : line(detail))
 
 /** Lane plan D5: no command follows the last block, and the page names how the battle ended. */
 const LAST_SCENE = 'Black 2 holds the last scene; the page names'
@@ -66,7 +69,8 @@ const RULES = {
   move: play,
   prepare: play,
   anim: play,
-  cant: play,
+  // #139, D7: Gen 1's partial trapping stops a move, which no Gen 5 line says (older.ts).
+  cant: (event) => lineOr(olderCantDetail(event)),
   miss: play,
   ohko: unplayed,
   noTarget: unplayed,
@@ -86,7 +90,8 @@ const RULES = {
   crit: play,
   effectiveness: play,
   hitCount: unplayed,
-  effectStart: play,
+  // #139, D7: Gen 1's Reflect and Light Screen guard one Pokémon (older.ts).
+  effectStart: (event) => lineOr(olderStartDetail(event)),
   effectEnd: play,
   effectActivate: play,
   transform: unplayed,
