@@ -107,7 +107,9 @@ Each run replay's not-shown list names what Black 2 does not show of it, by kind
 
 The weather turns are lines such as "The sunlight is strong.", for which the game's server puts no line. The forfeit and the winner's line print in the text box since #118 and left the list. Thundurus-Therian, Landorus-Therian and Rotom-Heat show in their own forms since #140. The `set` rows name Gen 2's Gengar, Gen 4's Aerodactyl and Latias, and the Gen 5 OU replays' Tentacruel and Latias: the log reveals no move, item or ability of each. The far sides of Gen 2 and Gen 3 bring 6 and show 5 and 3, so each party holds those alone. Every `unplayed` row of Gen 1 to 4 is a gap of the Gen 5 backend itself: a Gen 5 log with the same line would list it too.
 
-Other kinds that no run replay holds stay `unplayed` until an issue plays them: a one-hit KO, a move with no target, an HP set by a move, Transform, a forme change and Terastallization. The causes inside a kind that plays: a move that another move calls, such as Copycat's (Pursuit on a switch and a locked move's next turn play as a first use since #141); a hit on the move's own user; a failure or a miss outside a move; a miss or an immunity of a Pokémon other than the move's target; a charge turn spent on its own, a charge skip of a move with no generated charge line, and a release that misses; a look alone; and an effect that no module writes, such as Frisk's item and Mummy's ability.
+Other kinds that no run replay holds stay `unplayed` until an issue plays them: a one-hit KO, a move with no target, an HP set by a move, Transform, a forme change and Terastallization. The causes inside a kind that plays: a move that another move calls, such as Copycat's; a hit on the move's own user; a failure or a miss outside a move; a miss or an immunity of a Pokémon other than the move's target; a charge turn spent on its own, a charge skip of a move with no generated charge line, and a release that misses; a look alone; and an effect that no module writes, such as Frisk's item and Mummy's ability.
+
+Since #141 the eleven causes above one replay in ten of the census below play as the game's server plays them, each with the lines its function puts: a status move's heal of its user, such as Recover, Soft-Boiled, Roost and Synthesis; Spikes, set, hit at a switch-in and cleared by Rapid Spin; Rocky Helmet's hit; Black Sludge's heal; Pursuit on a switch; Mold Breaker, Teravolt and Turboblaze as their Pokémon comes in; recoil; Rain Dish; Trick; a locked move's next turn, such as Outrage's; and Pressure as its Pokémon comes in. Ice Body, Switcheroo and Rough Skin play with them, since each shares its function with one of the eleven. Black Sludge's damage to a holder that is no Poison type, Toxic Spikes and Trace's own line still wait.
 
 ## The census of Gen 5 OU logs
 
@@ -133,7 +135,32 @@ Grouped by the server function of pokebw2 that would play them, eleven causes pa
 |       7 |    22 | A locked move's next turn, `[from] lockedmove`, such as Outrage's                                                      | `ServerControl_Fight`                                               |
 |       7 |    17 | Pressure as the Pokémon comes in                                                                                       | `HandlerPressureMemberIn`                                           |
 
-Below the cut, by effect as the script counts them, with each effect's lines:
+All eleven play since #141. Counted again by the script on the same 60 replays after its last step, 53 of the 59 that build hold an `unplayed` event, against 58 at the first count, and the script's `unplayed` lines fell from 1,008 to 282. The script keys a few lines otherwise than the planner's first count, so its first count holds 1,008 lines where the planner's held 995. These rows of the script's table left, with their replays and lines at the first count:
+
+| Replays | Lines | Effect                                          |
+| ------: | ----: | ----------------------------------------------- |
+|      20 |   170 | Spikes                                          |
+|      19 |    45 | Rocky Helmet                                    |
+|      17 |   138 | Black Sludge                                    |
+|      15 |    55 | Pursuit                                         |
+|      13 |    19 | Recoil                                          |
+|      12 |    41 | Recover                                         |
+|       8 |   105 | Rain Dish                                       |
+|       7 |    15 | Mold Breaker                                    |
+|       7 |    10 | Teravolt                                        |
+|       7 |    17 | Pressure                                        |
+|       7 |    26 | Soft-Boiled                                     |
+|       7 |    19 | Roost                                           |
+|       7 |    27 | Trick                                           |
+|       7 |    22 | A locked move's next turn, `[from] lockedmove`  |
+|       5 |     7 | Rough Skin, which plays by Iron Barbs' function |
+|       4 |    13 | Synthesis                                       |
+|       1 |     3 | Moonlight                                       |
+|       1 |     1 | Slack Off                                       |
+
+Two rows moved without a new gap: Focus Sash went from 5 replays to 6, and Colbur Berry joined with 3 replays and 6 lines. Their lines sat inside Pursuit's actions, which waited whole before, and the script keyed them under Pursuit.
+
+Below the cut at the first count, by effect as the script counts them, with each effect's lines:
 
 | Replays | Effects                                                                                                                                                                                                                                                                                                             |
 | ------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -216,6 +243,7 @@ Four runs of the Gen 1 to 4 test replays and one shot run of the page on 28 and 
 | `gen2ou-2718267553`, run 1                  | 108 of 108      | 962 of 3,000 frames   | 38,144                                  | 39.6 min  |
 | `gen4ou-2719079523`, page on the dev server | 52 of 52        | 1,004 of 3,000 frames | 23,685                                  | 22.6 min  |
 
+- These runs predate #141, which changed the blocks of all four replays, and the not-shown table above holds today's lists.
 - In every run both parties held the backend's order at every block's answer, and the not-shown lists equal the replay spec's. Each Gen 1 and Gen 2 Pokémon showed in the run's log with no item and no ability.
 - Gen 1's Zapdos came in with no Pressure line. Its Thunder at Chansey, logged as a miss with no target, showed "The foe's Chansey avoided the attack!", and Chansey's Sing put Zapdos to sleep with the game's own lines.
 - Gen 2's near lead Gengar, which holds no move, met the first action menu, and the run went on. Gen 3's far party held the 3 members its log shows.
@@ -233,4 +261,16 @@ Two runs of `smogtours-gen5ou-862240` with its forms on 29 November 2026, each f
 - Both parties held the backend's order at every block's answer, no hash stayed pending, and the not-shown list holds the 15 weather turns and Latias's `set` row alone, as the replay spec's does.
 - The run's frames differ from run 3's from the intro on, where the far Landorus-Therian comes out: the parties' bytes changed, so the marks of earlier runs do not compare.
 - The page run checked the picker first: all 16 options agree with `replayOptions()`. Its marks agree with run 40's, all 1,192 by frame and by the hash of main RAM. The page listed 200 rows, 184 dropped lines and 16 fallbacks, with no `form` row, each equal to the row the page's modules give for the replay built in Node. Its end line read "tizio potente ao won. Monai forfeited. Black 2 holds the last scene."
+- Neither run made a request off the machine or left storage behind. The frames stay on the build machine.
+
+Two runs for #141 on 29 November 2026, each from power-on, each alone, at a frame every 10 frames:
+
+| Run                                                   | Blocks answered | Longest block       | Frames from `hp-before` to `last-scene` | Wall time |
+| ----------------------------------------------------- | --------------- | ------------------- | --------------------------------------- | --------- |
+| `gen5ou-2718717830`, the moment script's census scene | 33 of 33        | 764 of 3,000 frames | 13,221                                  | 18.2 min  |
+| `gen5ou-2718717830`, run 50                           | 60 of 60        | 875 of 3,000 frames | 25,844                                  | 30.6 min  |
+
+- The census scene (`scripts/gen5-moment-census.ts`) plays fifteen hand turns after the replay's start with that team's own Pokémon. Its frames show each new sequence with the game's own line: Politoed's Protect blocks Flare Blitz, Darmanitan tightens its focus and its Focus Punch hits Ferrothorn, Iron Barbs' pop-up and Rocky Helmet's line follow, Spikes land around the foe's team, Giga Drain drains Starmie and Ferrothorn's bar rises, Trick swaps the items with its three lines and the Leftovers then heal Starmie, Pursuit hits Starmie before it withdraws, Blissey and Darmanitan are hurt by the spikes as they come in, Soft-Boiled and Recover restore HP, Flare Blitz's recoil, Rain Dish's pop-up and Black Sludge's heal, Rapid Spin clears the spikes, and Thrash's locked turn plays as a first use.
+- Run 50 plays the whole replay. Its frames show Protect's block, Ferrothorn's Iron Barbs after Starmie's Rapid Spin and Volcarona's drain from Scizor. Its marks do not compare with run 3's, which came before #137 hid the HP numbers and #140 gave Thundurus-Therian its form.
+- In both runs both parties held the backend's order at every block's answer. The run's not-shown list holds the 10 weather turns and Tentacruel's `set` row alone, as the replay spec's does, and the scene lists nothing for its hand turns but the rain's turns.
 - Neither run made a request off the machine or left storage behind. The frames stay on the build machine.
