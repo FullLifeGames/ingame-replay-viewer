@@ -2,7 +2,8 @@
 // what the log reveals of it (revealed.ts), its species and the battle's generation. The moves
 // the log reveals, at most four, and none past them; the revealed item if Gen 5 has it, else none;
 // the revealed ability, else the species' first one in the battle's generation, which is none in
-// Gen 1 and 2 (D2); nature Hardy. Black 2's server gives ABILITY_NONE no handler
+// Gen 1 and 2 (D2); nature Hardy. A forme takes its own first ability, not its base species': the
+// party draws it in its own form (#140, D5). Black 2's server gives ABILITY_NONE no handler
 // (AbilityEvent_AddItem in pokebw2's src/battle/handler/ability_handlers.c), so a Pokémon of no
 // ability never acts by one. An item Gen 5 lacks is listed (D6), and so is a member the log
 // reveals no move, item or ability of, with what the rule gave it (D4). Pure.
@@ -32,8 +33,8 @@ export interface RuledMember {
   readonly line: number
 }
 
-/** The ability the party writes: the revealed one, else the species' first in generation `gen`,
- * and none where that generation knows no ability. */
+/** The ability the party writes: the revealed one, else the first of `species`, a forme's own
+ * name, in generation `gen`, and none where that generation knows no ability. */
 export function ruledAbility(set: RevealedSet, species: string, gen: number): string | undefined {
   if (set.ability !== undefined) return set.ability
   const found = generation(gen).species.get(species)

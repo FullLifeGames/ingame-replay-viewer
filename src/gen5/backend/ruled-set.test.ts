@@ -15,6 +15,7 @@ const GEN1 = replayScript('smogtours-gen1ou-995161')
 const GEN2 = replayScript('gen2ou-2718267553')
 const GEN3 = replayScript('gen3ou-2717564545')
 const GEN4 = replayScript('gen4ou-2719079523')
+const GEN5 = replayScript('gen5ou-2718717830')
 
 /** Abilities whose handlers run as their Pokémon comes in; among them the Gen 5 first abilities
  * of the leads of both replays. */
@@ -67,7 +68,6 @@ describe('a Gen 2 replay’s parties', () => {
 describe('the ruled ability', () => {
   it('is the revealed one, else the species’ first in the battle’s generation', () => {
     expect(ruledAbility({ moves: [], ability: 'Rock Head' }, 'Aerodactyl', 4)).toBe('Rock Head')
-    expect(ruledAbility({ moves: [] }, 'Rotom-Heat', 4)).toBe('Levitate')
     expect(ruledAbility({ moves: [] }, 'Zapdos', 3)).toBe('Pressure')
     expect(ruledAbility({ moves: [] }, 'Zapdos', 2)).toBeUndefined()
   })
@@ -76,6 +76,31 @@ describe('the ruled ability', () => {
     expect(() => ruledAbility({ moves: [] }, 'Ferrothorn', 3)).toThrow(
       'no Gen 3 species Ferrothorn',
     )
+  })
+})
+
+// Scene: Gen 5's near Thundurus-Therian and Gen 4's near Rotom-Heat come in, and the log shows
+// no ability of either. Black 2 draws each in its own form (#140), so each holds its forme's first
+// ability in the battle's generation, not its base species' (#140, D5).
+describe('a forme the log shows no ability of', () => {
+  const nearMon = (script: BattleScript, species: string) =>
+    partyTeams(script, ASCII).parties.near.find((mon) => mon.species === species)
+
+  it('holds its forme’s first ability in the battle’s generation', () => {
+    expect(ruledAbility({ moves: [] }, 'Thundurus-Therian', 5)).toBe('Volt Absorb')
+    expect(ruledAbility({ moves: [] }, 'Rotom-Heat', 4)).toBe('Levitate')
+  })
+
+  it('is written into the party with that ability', () => {
+    expect(nearMon(GEN5, 'Thundurus-Therian')).toMatchObject({ ability: 'Volt Absorb' })
+    expect(nearMon(GEN4, 'Rotom-Heat')).toMatchObject({ ability: 'Levitate' })
+  })
+
+  it('holds the revealed ability over its forme’s', () => {
+    expect(ruledAbility({ moves: [], ability: 'Prankster' }, 'Thundurus-Therian', 5)).toBe(
+      'Prankster',
+    )
+    expect(ruledAbility({ moves: [], ability: 'Pressure' }, 'Rotom-Heat', 4)).toBe('Pressure')
   })
 })
 
