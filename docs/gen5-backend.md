@@ -80,7 +80,7 @@ Since #139 the backend builds a battle of Gen 1 to 5 and refuses any other gener
 - **Lines only an older generation logs.** `src/gen5/backend/older.ts` names each by its shape, which no Gen 5 log has, and the writer reshapes the events once before anything reads them, so the blocks, the orders and the run's party checks see the same events:
   - a miss with no target takes the target of the move that plays and plays as the game's miss line;
   - a sleep or another status caused by the move that plays, where the Gen 5 move gives that status, plays as the move's own status line (Sing, Lovely Kiss). Rest's sleep stays `unplayed`, as in Gen 5;
-  - Gen 1's Reflect and Light Screen on one Pokémon list `line`: "Gen 1’s Reflect guards one Pokémon, and Black 2 has no line for that";
+  - Gen 1's Reflect, Light Screen and Mist on one Pokémon, which Gen 5 holds as a side's condition, list `line`: "Gen 1’s Reflect guards one Pokémon, and Black 2 has no line for that";
   - Gen 1's partial trapping, a `cant` for `partiallytrapped`, lists `line`: "Gen 1’s partial trapping stops the move, and Black 2 has no line for that".
 - **Gen 1's Special.** Psychic's drop of Gen 1's Special shows in the log as two lines, `spa` and `spd`, and both play.
 

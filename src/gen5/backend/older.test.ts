@@ -104,7 +104,7 @@ describe('what the reshape leaves alone', () => {
 
 // Scene: Gen 1's Snorlax uses Reflect, which guards it alone (line 145), and a Gen 1 Wrap stops
 // Tyranitar's move. Black 2 has a side's Reflect and no partial trapping that stops a move, so
-// each lists as a line Black 2 lacks.
+// each lists as a line Black 2 lacks. Gen 1's Mist guards one Pokémon too and lists the same way.
 describe('the effects only Gen 1 has', () => {
   it('list Reflect and Light Screen on one Pokémon as a line, by name', () => {
     expect(
@@ -118,6 +118,13 @@ describe('the effects only Gen 1 has', () => {
       detail: 'Gen 1’s Light Screen guards one Pokémon, and Black 2 has no line for that',
     })
     expect(lastOutcome('|-start|p1a: Dugtrio|Substitute')).toEqual({ as: 'play' })
+  })
+
+  it('list Mist on one Pokémon as a line, by name', () => {
+    expect(lastOutcome('|-start|p1a: Dugtrio|Mist')).toEqual({
+      as: 'line',
+      detail: 'Gen 1’s Mist guards one Pokémon, and Black 2 has no line for that',
+    })
   })
 
   it('list a move that partial trapping stops as a line', () => {

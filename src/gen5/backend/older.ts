@@ -2,8 +2,8 @@
 // has. Two take Gen 5's shape before the writer plays them: a miss with no target, which Gen 1
 // and Gen 2 log, gets the target of the move that opens its action; a status caused by the move
 // that plays, which Gen 1 to 3 log, loses its cause when @pkmn's Gen 5 data gives that status to
-// the move's target. Two list as a line Black 2 lacks: Gen 1's Reflect and Light Screen on one
-// Pokémon, which Gen 5 holds as a side's condition, and the move that Gen 1's partial trapping
+// the move's target. Two list as a line Black 2 lacks: Gen 1's Reflect, Light Screen and Mist on
+// one Pokémon, which Gen 5 holds as a side's condition, and the move that Gen 1's partial trapping
 // stops. Rest gives no status in @pkmn's data, so its sleep waits as in any generation.
 import type { ScriptEvent } from '../../script/events.ts'
 import { sameRef } from './hits.ts'
@@ -12,7 +12,7 @@ import type { EventOf } from './rules.ts'
 
 const NO_LINE = 'and Black 2 has no line for that'
 
-/** The detail of a line only Gen 1 logs and Black 2 lacks: a Reflect or Light Screen that
+/** The detail of a line only Gen 1 logs and Black 2 lacks: a Reflect, Light Screen or Mist that
  * guards one Pokémon. */
 export function olderStartDetail(event: EventOf<'effectStart'>): string | undefined {
   const { name, kind } = event.effect
