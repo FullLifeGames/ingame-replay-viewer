@@ -21,7 +21,7 @@ const BERRIES = new Set(['sitrusberry', 'custapberry'])
 
 /** ITEM_NONE: what a Pokémon holds once its item is gone. HandlerAirBalloonDamageReaction
  * names it; HandlerKnockOff and ServerControl_UseHeldItem write its literal. */
-function noItem(scene: EffectScene): number {
+export function noItem(scene: EffectScene): number {
   const none = scene.numbers.pkm.items.ITEM_NONE
   if (none === undefined) throw new Error('bw2.json has no ITEM_NONE')
   return none
