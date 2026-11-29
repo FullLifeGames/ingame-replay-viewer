@@ -74,6 +74,7 @@ export type ReplayNumbers = Pick<
   | 'adapter'
   | 'queueSize'
   | 'textBox'
+  | 'forms'
 > &
   ServerCmdTable & { readonly battle: Pick<BattleNumbers, 'single' | 'monIds' | 'constants'> }
 
@@ -113,7 +114,7 @@ export function buildGen5Replay(script: BattleScript, numbers: ReplayNumbers): G
   const written = (side: Side) => {
     const ot = trainerOt(trainers[PARK_SIDES[side]])
     return teams.parties[side].map((mon, salt) =>
-      writtenMon(mon, { ot, salt, format, hp: HP_SCALE }),
+      writtenMon(mon, { ot, salt, format, forms: numbers.forms, hp: HP_SCALE }),
     )
   }
   const blocks = blocksOf(writes.actions, { table: numbers, room })

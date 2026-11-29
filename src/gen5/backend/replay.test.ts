@@ -55,7 +55,6 @@ describe('a Gen 5 replay from a battle script', () => {
     ])
     const all = [...parties.player, ...parties.opponent]
     expect(all.every((mon) => mon.hp === 100 && mon.maxHp === 100)).toBe(true)
-    expect(all.every((mon) => mon.form === 0)).toBe(true)
     expect(new Set(parties.player.map((mon) => mon.ot.name))).toEqual(new Set(['isolatedstar']))
     expect(new Set(parties.opponent.map((mon) => mon.ot.name))).toEqual(new Set(['abc2158']))
   })
@@ -69,20 +68,18 @@ describe('a Gen 5 replay from a battle script', () => {
     expect(ferrothorn?.item).toBe(TEAM_PKM.items.ITEM_NONE)
   })
 
-  it('lists each forme as a fallback in line order', () => {
-    const forms = (script: BattleScript) =>
-      buildGen5Replay(script, NUMBERS).fallbacks.filter((one) => one.kind === 'form')
-    expect(forms(SUN_RAIN).map((one) => one.detail)).toEqual([
-      'Thundurus-Therian shows in the base form of Thundurus',
+  // Scene: both Gen 5 OU replays carry a Therian forme, which the game draws by its form (#140).
+  it('writes each forme in the form the numbers give it, and lists none', () => {
+    const forms = (script: BattleScript) => {
+      const { parties, fallbacks } = buildGen5Replay(script, NUMBERS)
+      expect(fallbacks.map((one) => one.kind)).not.toContain('form')
+      return [...parties.player, ...parties.opponent].flatMap((mon) => (mon.form ? [mon.form] : []))
+    }
+    expect(forms(SUN_RAIN)).toEqual([NUMBERS.forms['Thundurus-Therian']])
+    expect(forms(SAND)).toEqual([
+      NUMBERS.forms['Landorus-Therian'],
+      NUMBERS.forms['Landorus-Therian'],
     ])
-    const sand = forms(SAND)
-    expect(sand.map((one) => one.detail)).toEqual([
-      'Landorus-Therian shows in the base form of Landorus',
-      'Landorus-Therian shows in the base form of Landorus',
-    ])
-    expect(sand.map((one) => one.line)).toEqual(
-      [...sand.map((one) => one.line)].sort((a, b) => a - b),
-    )
   })
 
   // Scene: a trainer's name holds a character the font lacks.

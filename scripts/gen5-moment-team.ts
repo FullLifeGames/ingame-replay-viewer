@@ -11,6 +11,7 @@ import { runnerImport } from 'vite'
 
 import { type PartyMon, sealParties, trainerOt, writtenMon } from '../src/gen5/backend/party-mon.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
+import type { FormNumbers } from '../src/gen5/bw2-numbers.ts'
 import type { ParkNames } from '../src/gen5/direct-park.ts'
 import { type PkmFormat, pkmFormat } from '../src/gen5/pkm-members.ts'
 import type { MomentTeam } from './gen5-moment-args.ts'
@@ -142,12 +143,17 @@ const partyMon = ({ nickname, ...mon }: TeamMon): PartyMon => ({
 })
 
 /** The team as the park takes it: each side's Pokémon as written and sealed, with the side's name
- * as their original trainer (`trainerOt`), and a log line per name cut to its room, which names
- * the slot. */
-export function teamParties(format: PkmFormat, names: ParkNames, team: Team = TEAM) {
+ * as their original trainer (`trainerOt`), each forme in its form of `forms`, and a log line per
+ * name cut to its room, which names the slot. */
+export function teamParties(
+  format: PkmFormat,
+  names: ParkNames,
+  forms: FormNumbers,
+  team: Team = TEAM,
+) {
   const side = (of: TeamSide) => {
     const ot = trainerOt(names[of])
-    return team[of].map((mon, salt) => writtenMon(partyMon(mon), { ot, salt, format }))
+    return team[of].map((mon, salt) => writtenMon(partyMon(mon), { ot, salt, format, forms }))
   }
   const written = { player: side('player'), opponent: side('opponent') }
   return { ...sealParties(written, format), written }
@@ -161,7 +167,7 @@ export async function momentTeam(
   numbers: ReplayNumbers,
 ): Promise<MomentReplay.ReplayTeam> {
   if (team.from === 'hand') {
-    const hand = teamParties(pkmFormat(numbers), team.names)
+    const hand = teamParties(pkmFormat(numbers), team.names, numbers.forms)
     const none = { fallbacks: [], replay: undefined, orders: [], lines: [], end: undefined }
     return { ...hand, names: team.names, ...none }
   }

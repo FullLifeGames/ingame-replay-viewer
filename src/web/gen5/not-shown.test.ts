@@ -41,12 +41,16 @@ describe('notShownRows', () => {
       standIn: false,
     })
     expect(ROWS).toContainEqual({
-      line: 251,
-      what: 'fallback: form',
-      text: '|switch|p1a: Thundurus|Thundurus-Therian, M|100/100',
-      detail: 'Thundurus-Therian shows in the base form of Thundurus',
+      line: 284,
+      what: 'fallback: set',
+      text: '|switch|p1a: Tentacruel|Tentacruel, F|100/100',
+      detail:
+        'the log shows no move, item or ability of the near side’s Tentacruel: Black 2 holds ' +
+        'it with no move, no item and Clear Body, its species’ first ability in Gen 5',
       standIn: false,
     })
+    // Thundurus-Therian shows in its own form since #140, so its switch-in has no row.
+    expect(ROWS.filter(({ line }) => line === 251)).toEqual([])
     for (const row of ROWS) expect(row.text).toBe(lines[row.line - 1])
     expect(ROWS.map(({ line }) => line)).toEqual(ROWS.map(({ line }) => line).sort((a, b) => a - b))
   })
@@ -57,7 +61,7 @@ describe('notShownRows', () => {
   })
 
   it('refuses a fallback past the log’s end by its line', () => {
-    const past = { ...replay, fallbacks: [{ line: lines.length, kind: 'form', detail: 'x' }] }
+    const past = { ...replay, fallbacks: [{ line: lines.length, kind: 'set', detail: 'x' }] }
     expect(() => notShownRows(past as typeof replay, lines)).toThrow(
       `a fallback points at line ${String(lines.length + 1)}, past the battle log's end`,
     )
@@ -74,13 +78,14 @@ describe('notShownList', () => {
     expect(list.rows).toEqual(ROWS.map(rowParts))
   })
 
-  it('counts each dropped reason as the battle script drops it, and the one forme', () => {
+  it('counts each dropped reason as the battle script drops it, and the one bare member', () => {
     const counts = notShownCounts(ROWS)
     expect(counts.reduce((sum, { count }) => sum + count, 0)).toBe(ROWS.length)
     const chat = replay.dropped.filter(({ reason }) => reason === 'chat').length
     expect(counts).toContainEqual({ what: 'dropped: chat', count: chat })
-    expect(counts).toContainEqual({ what: 'fallback: form', count: 1 })
-    expect(notShownList(ROWS).counts).toContain('fallback: form (1)')
+    expect(counts).toContainEqual({ what: 'fallback: set', count: 1 })
+    expect(notShownList(ROWS).counts).toContain('fallback: set (1)')
+    expect(counts.map(({ what }) => what)).not.toContain('fallback: form')
   })
 })
 

@@ -58,7 +58,7 @@ describe.skipIf(!FILES.every((file) => existsSync(file)))(
   () => {
     const options = readMomentOptions(['--entry', 'direct'], 0)
     const names = { player: 'Viewer', opponent: 'Showdown' }
-    const team = () => teamParties(pkmFormat(real().numbers), names)
+    const team = () => teamParties(pkmFormat(real().numbers), names, real().numbers.forms)
     const input = () => ({
       refs: battleRefs(real().numbers),
       trainer: real().numbers.saveTrainer,

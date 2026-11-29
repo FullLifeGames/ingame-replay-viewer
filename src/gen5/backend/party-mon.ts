@@ -1,21 +1,24 @@
 // A party's Pokémon by Showdown's names (#106), and the one way from it to a written Pokémon and
 // on to the sealed bytes the park writes. Numbers come from the maps of names.ts, stats and PP
-// from @pkmn: full IVs, no EVs, the member's level and nature. Every form is 0 and exp is 0, whose
-// bar stays empty. Pure: the only numbers of the game come in with the format.
+// from @pkmn: full IVs, no EVs, the member's level and nature, and a forme's own stats. A forme
+// writes the form of the generated table (#140), a base form 0. Exp is 0, whose bar stays empty.
+// Pure: the only numbers of the game come in with the format and the forms.
 import type { StatID } from '@pkmn/data'
 
 import type { TeamMember } from '../../script/types.ts'
+import type { FormNumbers } from '../bw2-numbers.ts'
 import type { PartySides } from '../direct-party.ts'
 import { sealPkm } from '../pkm-cipher.ts'
 import { plainPkm, type WrittenPkm } from '../pkm-fields.ts'
 import type { PkmFormat } from '../pkm-members.ts'
 import {
-  baseSpecie,
   gen5,
   gen5Ability,
+  gen5Form,
   gen5Item,
   gen5Move,
   gen5Nature,
+  gen5Specie,
   gen5Species,
   moveEntry,
   natureEntry,
@@ -47,6 +50,8 @@ export interface WriteOptions {
   /** Sets the Pokémon's PID apart from the rest of its party. */
   salt: number
   format: PkmFormat
+  /** Each forme's form, from build/gen5/bw2.json. */
+  forms: FormNumbers
   /** Both HP and max HP, when given; else the max HP that @pkmn calculates. */
   hp?: number
 }
@@ -73,16 +78,16 @@ function noAbility(format: PkmFormat): number {
   return found
 }
 
-/** One Pokémon as the encoder takes it. Its stats are its base form's, as form 0 is written. */
+/** One Pokémon as the encoder takes it, in its forme's form and with its forme's stats. */
 export function writtenMon(mon: PartyMon, options: WriteOptions): WrittenPkm {
   const { ot, salt, format } = options
-  const base = baseSpecie(mon.species).baseStats
+  const base = gen5Specie(mon.species).baseStats
   const nature = natureEntry(mon.nature)
   const stat = (key: StatID) => gen5.stats.calc(key, base[key], FULL_IV, 0, mon.level, nature)
   const maxHp = options.hp ?? stat('hp')
   return {
     species: gen5Species(mon.species).num,
-    form: 0,
+    form: gen5Form(options.forms, mon.species),
     level: mon.level,
     exp: 0,
     gender: pkmGender(mon.gender),

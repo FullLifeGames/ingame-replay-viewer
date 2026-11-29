@@ -3,7 +3,8 @@
 // blocks need. The server commands keep pokebw2's `SC_*` names with numbers above any the game
 // has; the formats carry names, codes and puts of their own, each argument in a halfword. The
 // labels keep pokebw2's names with message IDs of their own, the battle's constants keep theirs
-// with values of their own, and the battle's clients sit in an order of their own.
+// with values of their own, the battle's clients sit in an order of their own, and each forme
+// takes a form of its own.
 // scripts/gen5-fixtures-real.test.ts holds that no number here equals the generated one under the
 // same name.
 import { ADAPTER_LAYOUT } from '../adapter.fixtures.ts'
@@ -267,4 +268,13 @@ export const REPLAY_NUMBERS: ReplayNumbers &
   },
   // The gauge of the HP numbers' hide (#137).
   gauge: GAUGE,
+  // The forms of the formes the test replays hold, and two more (#140): each at a form of its
+  // own inside the member's five bits, apart from each other and from a base form's 0.
+  forms: {
+    'Landorus-Therian': 9,
+    'Thundurus-Therian': 13,
+    'Rotom-Heat': 21,
+    'Rotom-Wash': 6,
+    'Keldeo-Resolute': 27,
+  },
 }

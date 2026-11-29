@@ -1,7 +1,7 @@
 // A battle script's teams as the parties the park writes (#106): each side's members in party
 // order, each with the set that one rule gives it from what the log reveals (ruled-set.ts, #139).
-// Every forme goes in as form 0 and is listed (D19); a name goes
-// through the battle's font (D8). A lead whose written ability the log never shows and which acts
+// A forme goes in by its name, and the party writes its form (#140); a name goes through the
+// battle's font (D8). A lead whose written ability the log never shows and which acts
 // as it comes in is listed with what the game shows (#109, lane plan D4), and a side whose team
 // size exceeds the members the log shows is listed once (#139, D5). Pure: the font's
 // characters and the switch-in abilities come in from build/gen5/bw2.json.
@@ -9,7 +9,7 @@ import type { BattleScript } from '../../script/events.ts'
 import type { PreviewMember, Side, TeamMember } from '../../script/types.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
-import { baseSpecie, constantMatches, gen5Species } from './names.ts'
+import { baseSpecie, constantMatches } from './names.ts'
 import type { PartyMon } from './party-mon.ts'
 import { type RevealedSet, revealedSets } from './revealed.ts'
 import { ruledAbility, ruledSet } from './ruled-set.ts'
@@ -30,18 +30,14 @@ interface Shown {
   readonly line: number
 }
 
-/** One Pokémon of the party in a battle of generation `gen`, with its fallbacks: a forme, each
- * character the font lacks, and the ruled set's. */
+/** One Pokémon of the party in a battle of generation `gen`, with its fallbacks: each character
+ * the font lacks, and the ruled set's. */
 function partyMon({ member, set, side, line }: Shown, chars: string, gen: number) {
   const { species, gender, level, shiny } = member
   const base = baseSpecie(species).name
-  const { forme } = gen5Species(species)
   const ruled = ruledSet({ set, species, side, line }, gen)
   const name = member.name ?? base
   const fit = fitName(name, chars, { line, what: `the name of the ${side} side’s ${species}` })
-  const fallbacks: Gen5Fallback[] = forme
-    ? [{ line, kind: 'form', detail: `${species} shows in the base form of ${base}` }]
-    : []
   const mon: PartyMon = {
     species,
     name: fit.text,
@@ -51,7 +47,7 @@ function partyMon({ member, set, side, line }: Shown, chars: string, gen: number
     shiny,
     ...ruled.set,
   }
-  return { mon, fallbacks: [...fallbacks, ...fit.fallbacks, ...ruled.fallbacks] }
+  return { mon, fallbacks: [...fit.fallbacks, ...ruled.fallbacks] }
 }
 
 /** The line of `|teampreview|`, where a member that never switches in shows. */

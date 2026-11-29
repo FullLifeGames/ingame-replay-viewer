@@ -8,11 +8,14 @@ import {
   gen5Ability,
   gen5Item,
   gen5Move,
+  gen5Form,
   gen5Nature,
+  gen5Specie,
   gen5Species,
   nameOfNumber,
   pkmGender,
 } from './names.ts'
+import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 
 // Scene: a replay's team names an entry Black 2 never had. The map must say which kind and which
 // name, never write a number of another game.
@@ -48,10 +51,36 @@ describe('the maps by dex number', () => {
     })
   })
 
+  // Scene: a forme fights with its own stats, so the party reads the forme's entry.
+  it("gives a forme's own entry and fails by name on a species Gen 5 lacks", () => {
+    expect(gen5Specie('Landorus-Therian').baseStats).toEqual(
+      Dex.forGen(5).species.get('Landorus-Therian').baseStats,
+    )
+    expect(gen5Specie('Landorus-Therian').baseStats).not.toEqual(gen5Specie('Landorus').baseStats)
+    expect(() => gen5Specie('Xerneas')).toThrow('no Gen 5 species Xerneas')
+  })
+
   it('gives the two renamed items and the four renamed moves a number', () => {
     for (const name of ['Mail', 'Pretty Feather']) expect(gen5Item(name), name).toBeGreaterThan(0)
     const moves = ['Smelling Salts', 'Feint Attack', 'High Jump Kick', 'Vise Grip']
     for (const name of moves) expect(gen5Move(name), name).toBeGreaterThan(0)
+  })
+})
+
+// Scene: Black 2 draws a forme by its form, which build/gen5/bw2.json gives each forme by name
+// (#140); the numbers here are the replay fixture's invented ones.
+describe('gen5Form', () => {
+  const { forms } = REPLAY_NUMBERS
+
+  it('gives a forme the form the table holds, and a base species form 0', () => {
+    expect(gen5Form(forms, 'Landorus-Therian')).toBe(forms['Landorus-Therian'])
+    expect(gen5Form(forms, 'Rotom-Wash')).toBe(forms['Rotom-Wash'])
+    expect(gen5Form(forms, 'Landorus')).toBe(0)
+    expect(gen5Form({}, 'Pikachu')).toBe(0)
+  })
+
+  it('fails by name on a forme the generated table lacks', () => {
+    expect(() => gen5Form(forms, 'Rotom-Mow')).toThrow('bw2.json has no form of Rotom-Mow')
   })
 })
 
