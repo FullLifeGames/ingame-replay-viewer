@@ -87,7 +87,10 @@ function natureFails(natures: PkmNumbers['natures'], name: string): boolean {
 }
 
 /** Every forme of @pkmn's Gen 5 data, by name: each Gen 5 species in a base species'
- * `formeOrder` other than the base, the formes that change only the look among them. */
+ * `formeOrder` other than the base, the formes that change only the look among them. The list
+ * copies the generator's selection (`gen5FormeOrders`) on purpose, as an oracle of its own: when
+ * a first draft took `[...gen5.species]` and missed the look-only formes, this spec failed by
+ * name. */
 const gen5Formes = (): string[] =>
   [...gen5.species]
     .filter((one) => one.name === one.baseSpecies)
