@@ -274,9 +274,9 @@ export type FormNumbers = Readonly<Record<string, number>>
 
 /** The version of build/gen5/bw2.json's shape: scripts/gen5-bw2.ts writes it, and numbersOf
  * (src/gen5/build-files.ts) refuses a file of another version or of none. Raise it whenever a key
- * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137); the
- * files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 3
+ * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137), 4
+ * since the forms did (#140); the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 4
 
 /** The whole of build/gen5/bw2.json. */
 export interface Bw2Numbers extends ServerCmdTable {
@@ -302,4 +302,5 @@ export interface Bw2Numbers extends ServerCmdTable {
   effects: EffectNumbers
   textBox: TextBoxNumbers
   gauge: GaugeNumbers
+  forms: FormNumbers
 }

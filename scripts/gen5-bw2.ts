@@ -8,7 +8,8 @@
 // backend sends held to what its function puts, and the flow's damage kinds and heal effect (#107),
 // recall effects and faint flag (#108), the numbers of the effects' sequences and the lines of the
 // effects (#109), the battle view's text box, where a line Black 2 lacks prints (#118), and the
-// places of the battle's gauge that hide the near box's HP numbers (#137).
+// places of the battle's gauge that hide the near box's HP numbers (#137), and the form of each
+// forme (#140).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
 // fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
 // and under textBox for the lines the text box prints, both read from the same source;
@@ -47,6 +48,7 @@ import { FLOW_SOURCES, flowNumbers } from './gen5-bw2-flow.ts'
 import { GAUGE_SOURCES, gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { checkBackendLines } from './gen5-bw2-lines.ts'
 import { FONT_SOURCES, fontNumbers } from './gen5-bw2-font.ts'
+import { FORM_FILES, formNumbers } from './gen5-bw2-forms.ts'
 import { ROUTE_MAP, routePlaces } from './gen5-bw2-field.ts'
 import { PKM_SOURCES, pkmNumbers } from './gen5-bw2-pkm.ts'
 import { parseArgFormats, parseMessageRules } from './gen5-bw2-put.ts'
@@ -188,15 +190,22 @@ const SOURCES = {
   ...GAUGE_SOURCES,
 }
 
-type Sources = Record<keyof typeof SOURCES, string> & { bootLinks: Record<string, string> }
+type Sources = Record<keyof typeof SOURCES, string> & {
+  bootLinks: Record<string, string>
+  formFiles: Record<string, string>
+}
 
 const readAll = (read: Pokebw2Read, paths: Readonly<Record<string, string>>) =>
   Object.fromEntries(Object.entries(paths).map(([role, path]) => [role, read(path)]))
 
 /** Every file the generator parses, read through `read` before any parsing: the link files of
- * the boot overlays by overlay name. */
+ * the boot overlays by overlay name, and the forms' files by role (gen5-bw2-forms.ts). */
 export function readSources(read: Pokebw2Read): Sources {
-  return { ...readAll(read, SOURCES), bootLinks: readAll(read, BOOT_LINKS) } as Sources
+  return {
+    ...readAll(read, SOURCES),
+    bootLinks: readAll(read, BOOT_LINKS),
+    formFiles: readAll(read, FORM_FILES),
+  } as Sources
 }
 
 function parse(sources: Sources): Bw2Numbers {
@@ -254,6 +263,7 @@ function parse(sources: Sources): Bw2Numbers {
     effects,
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
+    forms: formNumbers(sources.formFiles),
   }
 }
 

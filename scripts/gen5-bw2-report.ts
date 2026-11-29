@@ -129,6 +129,9 @@ function gaugeCheck(gauge: GaugeNumbers): string {
   return `gauge places found: ${counts}, sBtlvEffect ${root}, objMode ${mode}`
 }
 
+/** The generator has held each forme's place to its species' count and records (#140), or thrown. */
+const FORMS_CHECKED = "forms: each of @pkmn's Gen 5 formes on its species' count and records"
+
 /** The report for a public log: the pin, the count of the symbols it looked up by our own names,
  * and the two checks, and no number of pokebw2: no address, offset, value or size. Each of
  * pokebw2's lists runs from 0, so a list's size would give away its last entry's number. */
@@ -145,6 +148,7 @@ export function quietLines(numbers: Bw2Numbers): string[] {
     LINES_CHECKED,
     textBoxCheck(numbers.textBox, numbers.font.chars),
     gaugeCheck(numbers.gauge),
+    FORMS_CHECKED,
   ]
 }
 
@@ -221,6 +225,7 @@ export function fullLines(numbers: Bw2Numbers): string[] {
     `flow ${JSON.stringify(numbers.flow)}`,
     `text box ${JSON.stringify(numbers.textBox)}`,
     `gauge ${JSON.stringify(numbers.gauge)}`,
+    `forms ${JSON.stringify(numbers.forms)}`,
   ]
 }
 

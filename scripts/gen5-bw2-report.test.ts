@@ -31,6 +31,7 @@ describe('quietLines', () => {
     'text box places found: 11, sWork in main RAM, an advance for each character, carrier Bank0019_Text_ButNothingHappened'
   const GAUGE_LINE =
     'gauge places found: 4 layouts, 6 constants, sBtlvEffect in main RAM, objMode in one byte'
+  const FORMS_LINE = "forms: each of @pkmn's Gen 5 formes on its species' count and records"
 
   it('gives the pin, the count of symbols and the checks, and no address, offset or value', () => {
     expect(quietLines(REPORT_NUMBERS)).toEqual([
@@ -48,6 +49,7 @@ describe('quietLines', () => {
       "line sources checked: each of the backend's lines is what its function puts",
       TEXT_BOX_LINE,
       GAUGE_LINE,
+      FORMS_LINE,
     ])
   })
 
@@ -59,7 +61,7 @@ describe('quietLines', () => {
       stringWork: REPORT_OUTSIDE.textBox.stringWork,
       advances: { Z: 13 },
     }
-    expect(quietLines({ ...REPORT_NUMBERS, textBox }).at(-2)).toBe(
+    expect(quietLines({ ...REPORT_NUMBERS, textBox })).toContain(
       'text box places found: 11, sWork outside main RAM, characters without an advance, carrier Bank0019_Text_ButNothingHappened',
     )
   })
@@ -76,7 +78,7 @@ describe('quietLines', () => {
       effect: REPORT_OUTSIDE.gauge.effect,
       layouts: { ...gauge.layouts, ClActor },
     }
-    expect(quietLines({ ...REPORT_NUMBERS, gauge: odd }).at(-1)).toBe(
+    expect(quietLines({ ...REPORT_NUMBERS, gauge: odd })).toContain(
       'gauge places found: 4 layouts, 6 constants, sBtlvEffect outside main RAM, objMode across bytes',
     )
   })
@@ -123,7 +125,8 @@ describe('quietLines', () => {
     expect(
       rest.filter(
         (line) =>
-          ![...ours, 'symbols 2', TEXT_BOX_LINE, GAUGE_LINE].includes(line) && /\d/.test(line),
+          ![...ours, 'symbols 2', TEXT_BOX_LINE, GAUGE_LINE, FORMS_LINE].includes(line) &&
+          /\d/.test(line),
       ),
     ).toEqual([])
   })
