@@ -1,11 +1,10 @@
-// Z-Moves as the game plays them (#131), on Gen 7 logs: `CancelerZMoves` empties the
+// Z-Moves as the game plays them (#131, #132), on Gen 7 logs: `CancelerZMoves` empties the
 // text box, says the Z-Power line and plays the activation before the move's "used" line; a
 // damaging Z-Move says the full-force line, a status one plays its Z effect first.
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { Gen3Error } from '../errors'
-import { mechanicGap } from '../fallbacks'
 import { moveOf } from '../tables/lookup'
 import { gen7SceneOf as zSceneOf } from '../testing'
 
@@ -37,24 +36,26 @@ describe('a damaging Z-Move (#131)', () => {
     expect(scene.steps).toEqual([
       { op: 'flushTextBox' },
       'The opposing Kyurem surrounded itself with its Z-Power!',
+      { op: 'zPower', side: 'far' },
       'The opposing Kyurem unleashes its full-force Z-Move!',
       'The opposing Kyurem used Subzero Slammer!',
       moveOp('far', 'near', 'Subzero Slammer'),
     ])
   })
 
-  // Plan D9: the activation's look waits for #132.
-  it('lists the Z-Power look as a mechanic gap at its line', () => {
+  // #132: Z_POWER plays B_ANIM_ZMOVE_ACTIVATE on the near side as on the far one.
+  it('plays the activation and lists no gap', () => {
     const scene = zSceneOf(
       '|switch|p1a: Kyurem|Kyurem|100/100',
       '|-zpower|p1a: Kyurem',
       '|move|p1a: Kyurem|Subzero Slammer|p2a: Tyranitar|[zeffect]',
     )
-    expect(scene.steps.slice(1, 3)).toEqual([
+    expect(scene.steps.slice(1, 4)).toEqual([
       'Kyurem surrounded itself with its Z-Power!',
+      { op: 'zPower', side: 'near' },
       'Kyurem unleashes its full-force Z-Move!',
     ])
-    expect(scene.fallbacks).toEqual([{ line: NEXT + 1, ...mechanicGap('Z-Power', 'starting') }])
+    expect(scene.fallbacks).toEqual([])
   })
 
   it('fails by name on Z-Power that no Z-Move of its Pokémon follows', () => {
@@ -87,6 +88,7 @@ describe('a status Z-Move (#131)', () => {
     expect(scene.steps).toEqual([
       { op: 'flushTextBox' },
       'The opposing Victini surrounded itself with its Z-Power!',
+      { op: 'zPower', side: 'far' },
       'The opposing Victini boosted its stats using its Z-Power!',
       stat('atk', 'several'),
       "The opposing Victini's Attack rose!",
@@ -102,7 +104,7 @@ describe('a status Z-Move (#131)', () => {
       moveOp('far', 'far', 'Celebrate'),
     ])
     const raiseLines = [3, 4, 5, 6, 7].map((offset) => NEXT + offset)
-    expect(scene.lines.filter((_, at) => at >= 3 && at < 13 && at % 2 === 1)).toEqual(raiseLines)
+    expect(scene.lines.filter((_, at) => at >= 4 && at < 14 && at % 2 === 0)).toEqual(raiseLines)
   })
 
   // Plan D7: a one-stat Z effect runs `BattleScript_MoveEffectStatChange`, with no Z line.
@@ -113,12 +115,13 @@ describe('a status Z-Move (#131)', () => {
       '|move|p2a: Victini|Z-Splash|p2a: Victini',
       '|-boost|p2a: Victini|atk|3|[zeffect]',
     )
-    expect(scene.steps.slice(1, 4)).toEqual([
+    expect(scene.steps.slice(1, 5)).toEqual([
       'The opposing Victini surrounded itself with its Z-Power!',
+      { op: 'zPower', side: 'far' },
       { op: 'stat', side: 'far', stat: 'atk', stages: 3, arrows: 'one' },
       "The opposing Victini's Attack rose drastically!",
     ])
-    expect(scene.steps[4]).toBe('The opposing Victini used Splash!')
+    expect(scene.steps[5]).toBe('The opposing Victini used Splash!')
   })
 
   // A stat at +6 says STRINGID_STATSWONTINCREASE inside the Z effect, in the queue's order: the
@@ -141,6 +144,7 @@ describe('a status Z-Move (#131)', () => {
       expect(scene.steps).toEqual([
         { op: 'flushTextBox' },
         'The opposing Victini surrounded itself with its Z-Power!',
+        { op: 'zPower', side: 'far' },
         'The opposing Victini boosted its stats using its Z-Power!',
         "The opposing Victini's Attack won't go any higher!",
         stat('def', 'several'),
@@ -165,8 +169,9 @@ describe('a status Z-Move (#131)', () => {
       '|move|p2a: Victini|Z-Splash|p2a: Victini',
       '|-boost|p2a: Victini|atk|0',
     )
-    expect(scene.steps.slice(1, 5)).toEqual([
+    expect(scene.steps.slice(1, 6)).toEqual([
       'The opposing Victini surrounded itself with its Z-Power!',
+      { op: 'zPower', side: 'far' },
       "The opposing Victini's Attack won't go any higher!",
       'The opposing Victini used Splash!',
       moveOp('far', 'far', 'Splash'),
@@ -185,6 +190,7 @@ describe('a status Z-Move (#131)', () => {
     expect(scene.steps).toEqual([
       { op: 'flushTextBox' },
       'The opposing Victini surrounded itself with its Z-Power!',
+      { op: 'zPower', side: 'far' },
       'The opposing Victini used Celebrate!',
       moveOp('far', 'far', 'Celebrate'),
     ])

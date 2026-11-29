@@ -1,4 +1,4 @@
-{"length":6989,"crc32":"4b94cc8e","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
+{"length":6995,"crc32":"58e6ed46","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by smlt3yex epic!"}
 {"line":39,"op":"print","text":"smlt3yex epic sent out SLOTH.!"}
@@ -27,6 +27,7 @@
 {"line":55,"op":"turn","number":2}
 {"line":58,"op":"flushTextBox"}
 {"line":58,"op":"print","text":"Garchomp surrounded itself with its Z-Power!"}
+{"line":58,"op":"zPower","side":"near"}
 {"line":58,"op":"print","text":"Garchomp unleashes its full-force Z-Move!"}
 {"line":59,"op":"print","text":"Garchomp used Devastating Drake!"}
 {"line":59,"op":"move","user":"near","target":"far","move":863,"animTurn":0}
@@ -207,6 +208,7 @@
 {"line":213,"op":"print","text":"Celesteela protected itself!"}
 {"line":214,"op":"flushTextBox"}
 {"line":214,"op":"print","text":"The opposing WRATH. surrounded itself with its Z-Power!"}
+{"line":214,"op":"zPower","side":"far"}
 {"line":214,"op":"print","text":"The opposing WRATH. unleashes its full-force Z-Move!"}
 {"line":215,"op":"print","text":"The opposing WRATH. used Continental Crush!"}
 {"line":215,"op":"move","user":"far","target":"near","move":853,"animTurn":0}
@@ -428,7 +430,5 @@
 {"line":387,"op":"print","text":"The opposing ENVY. fainted!"}
 {"line":390,"op":"print","text":"SMLT3YEX Fireworks won the battle!"}
 {"line":390,"op":"end","outcome":"nearWon"}
-{"line":58,"fallback":"mechanic","detail":"no state in the stream for Z-Power starting"}
 {"line":82,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}
-{"line":214,"fallback":"mechanic","detail":"no state in the stream for Z-Power starting"}
 {"line":263,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}

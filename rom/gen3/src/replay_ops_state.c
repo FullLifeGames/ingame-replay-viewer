@@ -14,9 +14,9 @@
 #include "constants/battle_anim.h"
 #include "constants/pokemon.h"
 
-// The ops of a mon's state (#6, #19, #65, #89, #126): STATUS, STAT, ITEM, ITEM_POP_UP, FORM_CHANGE,
-// TERA and MEGA_EVOLVE. Both parties are local in a recorded battle, so each writes the party mon
-// itself; the battle mon changes only while that party mon is on the field.
+// The ops of a mon's state (#6, #19, #65, #89, #126, #132): STATUS, STAT, ITEM, ITEM_POP_UP,
+// FORM_CHANGE, TERA, MEGA_EVOLVE and Z_POWER. Both parties are local in a recorded battle, so each
+// writes the party mon itself; the battle mon changes only while that party mon is on the field.
 
 static bool32 IsOnField(u32 battler, u32 slot)
 {
@@ -232,4 +232,24 @@ bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step)
     }
     ShowFormSpecies(battler, species);
     return TRUE;
+}
+
+// Z_POWER: the side's mon gathers its Z-Power. ActivateZMove (battle_z_move.c) gives its party slot
+// Z-Move as its gimmick, as TryActivateGimmick calls it at the start of the turn, and the Z-Move's
+// MOVE ends it. CancelerZMoves (battle_move_resolution.c) then runs
+// BattleScript_ZMoveActivateDamaging or BattleScript_ZMoveActivateStatus, whose playanimation plays
+// B_ANIM_ZMOVE_ACTIVATE between STRINGID_ZPOWERSURROUNDS and the next line, which come as PRINT;
+// CancelerZMoves needs a running battle script, and its once-per-battle flag serves the move menu.
+// Z-Move's GimmickInfo (gimmicks.h) names no indicator, so the healthbox keeps "Lv". Behind a
+// substitute the animation plays nothing, as in the game (TryHandleLaunchBattleTableAnimation).
+bool32 Replay_OpZPower(const volatile u8 *operands, u32 step)
+{
+    u32 battler = Replay_GetBattler(operands[0]);
+
+    if (step != 0)
+        return TRUE;
+    SetActiveGimmick(battler, GIMMICK_Z_MOVE);
+    BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_ZMOVE_ACTIVATE, 0);
+    MarkBattlerForControllerExec(battler);
+    return FALSE;
 }

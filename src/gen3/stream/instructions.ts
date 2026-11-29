@@ -96,6 +96,11 @@ interface Operands {
    * The side's mon Mega Evolves into `species`; the form and the mark stay with its party slot.
    */
   megaEvolve: OnSide & { readonly species: number }
+  /**
+   * The side's mon gathers its Z-Power: Z-Move as its gimmick and the activation; the Z-Move's
+   * MOVE ends the gimmick.
+   */
+  zPower: OnSide
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -230,6 +235,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
     ['side', side],
     ['species', species],
   ],
+  zPower: [['side', side]],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

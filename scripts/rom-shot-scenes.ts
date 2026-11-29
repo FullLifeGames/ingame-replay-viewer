@@ -12,6 +12,7 @@ import type { Check, Region } from './rom-shot-probes.ts'
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
 import { teraScene } from './rom-shot-tera.ts'
 import { weatherScene } from './rom-shot-weather.ts'
+import { zPowerScene } from './rom-shot-zpower.ts'
 
 interface Shot {
   name: string
@@ -275,6 +276,7 @@ const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[
   ['first-tera', (input) => teraScene(input.stream)],
   ['first-mega', (input) => megaScene(input.stream)],
   ['first-mega-sprite', (input) => megaSpriteScene(input.stream)],
+  ['first-zpower', (input) => zPowerScene(input.stream)],
   ['first-move', moveScene],
   ['first-hp', hpScene],
   ['first-status', statusScene],

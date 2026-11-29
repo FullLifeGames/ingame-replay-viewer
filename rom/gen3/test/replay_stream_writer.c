@@ -255,6 +255,12 @@ void ReplayStream_MegaEvolve(u32 side, u32 species)
     ReplayStream_Op(REPLAY_OP_MEGA_EVOLVE, REPLAY_OP_MEGA_EVOLVE_SIZE, operands);
 }
 
+void ReplayStream_ZPower(u32 side)
+{
+    const u8 operands[REPLAY_OP_Z_POWER_SIZE] = { side };
+    ReplayStream_Op(REPLAY_OP_Z_POWER, REPLAY_OP_Z_POWER_SIZE, operands);
+}
+
 void ReplayStream_ShowMon(u32 side)
 {
     const u8 operands[REPLAY_OP_SHOW_MON_SIZE] = { side };

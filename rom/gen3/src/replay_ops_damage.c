@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_gfx_sfx_util.h"
+#include "battle_gimmick.h"
 #include "move.h"
 #include "pokemon.h"
 #include "replay_interpreter.h"
@@ -59,7 +60,9 @@ bool32 Replay_OpMoveType(const volatile u8 *operands, u32 step)
 // MOVE: the user's move animation against the target. The animation reads gBattlerAttacker and
 // gBattlerTarget (DoMoveAnim), so they and gCurrentMove are set first. The animation turn goes to
 // the controller as the stream gives it, as the engine passes gBattleScripting.animTurn. The stream
-// gives no damage and no multi-hit count, so both are 0, as for a move that deals none.
+// gives no damage and no multi-hit count, so both are 0, as for a move that deals none. Once the
+// animation has played, MOVE ends a Z-Move gimmick of its user (Z_POWER), as the move's end does
+// (battle_move_resolution.c).
 bool32 Replay_OpMove(const volatile u8 *operands, u32 step)
 {
     u32 user = Replay_GetBattler(operands[0]);
@@ -69,6 +72,8 @@ bool32 Replay_OpMove(const volatile u8 *operands, u32 step)
     if (step != 0)
     {
         gBattleStruct->dynamicMoveType = TYPE_NONE;
+        if (GetActiveGimmick(user) == GIMMICK_Z_MOVE)
+            SetActiveGimmick(user, GIMMICK_NONE);
         return TRUE;
     }
     gBattlerAttacker = user;
