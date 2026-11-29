@@ -3,24 +3,10 @@
 // damaging Z-Move says the full-force line, a status one plays its Z effect first.
 import { describe, expect, it } from 'vitest'
 
-import { gen7ScriptOf, NEXT } from '../../script/testing'
+import { NEXT } from '../../script/testing'
 import { mechanicGap } from '../fallbacks'
 import { moveOf } from '../tables/lookup'
-import { plain } from '../testing'
-import { translate } from './index'
-
-/** The instructions of a Gen 7 log from `NEXT + 1` on, after a switch-in at `NEXT`. */
-function zSceneOf(...lines: string[]) {
-  const translation = translate(gen7ScriptOf(...lines))
-  const after = translation.instructions.filter(
-    ({ line, instruction }) => line > NEXT && instruction.op !== 'end',
-  )
-  return {
-    steps: after.map(({ instruction }) => plain(instruction)),
-    lines: after.map(({ line }) => line),
-    fallbacks: translation.fallbacks.filter(({ line }) => line > NEXT),
-  }
-}
+import { gen7SceneOf as zSceneOf } from '../testing'
 
 const moveOp = (user: string, target: string, name: string) => ({
   op: 'move',
