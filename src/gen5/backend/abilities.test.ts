@@ -85,6 +85,26 @@ describe('Iron Barbs', () => {
   })
 })
 
+// Scene: Absol's Sucker Punch hits Garchomp, whose Rough Skin hurts Absol (census replay
+// gen5ou-2720870256, turn 16). Rough Skin and Iron Barbs share HandlerRoughSkin, so the commands
+// are Iron Barbs' with Rough Skin's holder.
+describe('Rough Skin', () => {
+  it("wraps the attacker's HP, gauge and line in the holder's pop-up, as Iron Barbs", () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Sucker Punch|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|6/100',
+      '|-damage|p1a: Dugtrio|88/100|[from] ability: Rough Skin|[of] p2a: Tyranitar',
+    )
+    expect(writtenAt(all, 2)).toEqual([
+      popIn(TYRANITAR),
+      cmd('SC_OP_SUBTRACT_HP', DUGTRIO, 12),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      set('ironBarbs', DUGTRIO),
+      popOut(TYRANITAR),
+    ])
+  })
+})
+
 // Scene: Breloom's Poison Heal restores HP at the turn's end (smogtours-gen5ou-862240, turn 2).
 // HandlerPoisonHeal's heal goes through BattleHandler_RecoverHP with the pop-up and no line.
 describe('Poison Heal', () => {
@@ -110,5 +130,27 @@ describe('Poison Heal', () => {
       '|-heal|p2a: Tyranitar|100/100|[from] ability: Volt Absorb|[of] p1a: Dugtrio',
     )
     expect([0, 1, 2].map((at) => writtenAt(all, at))).toEqual([undefined, undefined, undefined])
+  })
+})
+
+// Scene: Tentacruel's Rain Dish restores HP at the turn's end in rain (census replay
+// gen5ou-2721015089, turn 8). HandlerRainDish and HandlerIceBody heal through
+// CommonWeatherRecoveryAbility, which asks BattleHandler_RecoverHP with the pop-up and no line.
+describe('Rain Dish and Ice Body', () => {
+  it("wraps Rain Dish's and Ice Body's heal in the pop-up, as Poison Heal's", () => {
+    const all = writes(
+      '|move|p2a: Tyranitar|Rock Slide|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|80/100',
+      '|-heal|p1a: Dugtrio|86/100|[from] ability: Rain Dish',
+      '|-heal|p1a: Dugtrio|92/100|[from] ability: Ice Body',
+    )
+    const heal = (hp: number) => [
+      popIn(DUGTRIO),
+      cmd('SC_EFFECT_BY_POS', NEAR.pos, NUMBERS.flow.recoverEffect),
+      cmd('SC_OP_ADD_HP', DUGTRIO, hp),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      popOut(DUGTRIO),
+    ]
+    expect([2, 3].map((at) => writtenAt(all, at))).toEqual([heal(6), heal(6)])
   })
 })

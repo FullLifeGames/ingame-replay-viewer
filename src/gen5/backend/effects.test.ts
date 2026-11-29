@@ -89,7 +89,7 @@ describe('effectCommands', () => {
 
   // D13: a cause no module copies has no sequence, and the writer lists it as unplayed (#110 D8).
   it.each([
-    ['a heal by Black Sludge', '|-heal|p2a: Tyranitar|60/100|[from] item: Black Sludge'],
+    ["Black Sludge's damage", '|-damage|p2a: Tyranitar|88/100|[from] item: Black Sludge'],
     [
       'a status by an ability',
       '|-status|p1a: Dugtrio|par|[from] ability: Static|[of] p2a: Tyranitar',

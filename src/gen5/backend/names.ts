@@ -105,6 +105,11 @@ export const effectId = (kind: EffectKind, name: string | undefined): ID | undef
 export const causeId = (kind: EffectKind, cause: Effect | undefined): ID | undefined =>
   cause?.kind === kind ? effectId(kind, cause.name) : undefined
 
+/** The ID of a cause with no kind, such as `recoil` for `[from] Recoil`: @pkmn's Gen 5 condition
+ * of that name, and undefined for a cause with a kind or a name @pkmn lacks. */
+export const conditionCauseId = (cause: Effect | undefined): ID | undefined =>
+  cause === undefined || cause.kind !== undefined ? undefined : gen5.conditions.get(cause.name)?.id
+
 /** The one normalising rule: accents dropped, letters and digits alone, upper case. */
 const squashed = (text: string): string =>
   text

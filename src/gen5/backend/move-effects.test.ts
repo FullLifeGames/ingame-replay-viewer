@@ -76,6 +76,32 @@ describe('a drain', () => {
   })
 })
 
+// Scene: Skarmory's Brave Bird hits, and the recoil costs Skarmory HP (census replay
+// gen5ou-2720451296, turn 5). ServerControl_CalcRecoil sets its line for the move's user and
+// takes the HP through ServerControl_SimpleDamageCore, which shows the line after the bar.
+describe('recoil', () => {
+  const all = writes(
+    '|move|p1a: Dugtrio|Brave Bird|p2a: Tyranitar',
+    '|-damage|p2a: Tyranitar|59/100',
+    '|-damage|p1a: Dugtrio|77/100|[from] Recoil',
+    '|move|p2a: Tyranitar|Crunch|p1a: Dugtrio',
+    '|-damage|p1a: Dugtrio|60/100',
+    '|-damage|p1a: Dugtrio|50/100|[from] Recoil',
+  )
+
+  it("takes the user's HP with its gauge, then shows the recoil line with the user", () => {
+    expect(writtenAt(all, 2)).toEqual([
+      cmd('SC_OP_SUBTRACT_HP', DUGTRIO, 23),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      set('recoil', DUGTRIO),
+    ])
+  })
+
+  it("writes nothing for a recoil on another Pokémon than the move's user", () => {
+    expect(writtenAt(all, 5)).toBeUndefined()
+  })
+})
+
 // Scene: an effect of a move that this module has no sequence for writes nothing.
 describe('the move effects it leaves', () => {
   it('writes nothing for Endure, another block, another heal or a drain with no source', () => {

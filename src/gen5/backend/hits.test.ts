@@ -179,12 +179,13 @@ describe('a heal by Leftovers', () => {
   })
 })
 
-// Scene: Dugtrio's Rocky Helmet hurts Tyranitar, a cause no module writes yet. Its line is listed
+// Scene: Black Sludge hurts Tyranitar, a holder that is no Poison type, a cause no module writes
+// yet. Its line is listed
 // as unplayed; the bar moves the way ServerDisplay_SimpleHP moves it, with no line, so it stays at
 // the log's HP.
 describe('an HP change that does not play yet', () => {
   it('moves the bar of a Pokémon in place silently and lists its line', () => {
-    const lines = ['|-damage|p2a: Tyranitar|90/100|[from] item: Rocky Helmet|[of] p1a: Dugtrio']
+    const lines = ['|-damage|p2a: Tyranitar|90/100|[from] item: Black Sludge']
     expect(commandsOf(...lines)).toEqual([
       subtract(TYRANITAR.monId, 10),
       { command: 'SC_UPDATE_HP_GAUGE', args: [TYRANITAR.monId] },

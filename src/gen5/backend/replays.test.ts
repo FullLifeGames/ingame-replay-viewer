@@ -194,7 +194,7 @@ describe('the test replays that run', () => {
     )
     expect(lists).toEqual({
       'smogtours-gen1ou-995161': {
-        unplayed: { status: 1, heal: 4, damage: 2 },
+        unplayed: { status: 1, heal: 4 },
         line: { effectStart: 2 },
       },
       'gen2ou-2718267553': {

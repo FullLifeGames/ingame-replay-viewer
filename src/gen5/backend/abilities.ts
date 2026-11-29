@@ -1,5 +1,5 @@
-// The server's sequences of an ability with its pop-up (#109, lane plan D11): Intimidate, Iron
-// Barbs and Poison Heal, each in the order pokebw2's src/battle/handler/ability_handlers.c and
+// The server's sequences of an ability with its pop-up (#109, lane plan D11; #141): Intimidate,
+// Iron Barbs and Rough Skin, Poison Heal, and Rain Dish and Ice Body, each in the order pokebw2's src/battle/handler/ability_handlers.c and
 // src/battle/btl_server_flow.c put it into the queue. Intimidate's pop-up opens at its line and
 // closes after the last drop of its run, as HandlerIntimidateMemberIn runs the pop-up's start,
 // the stat change and its end; the drop itself is STAT_SEQUENCES' (stats.ts). The writer asks
@@ -58,29 +58,34 @@ function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
   return [...drop, { command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]
 }
 
-/** Iron Barbs (HandlerRoughSkin through BattleHandler_Damage with its pop-up): the holder's pop-up
- * around ServerControl_SimpleDamageCore's HP, gauge and the handler's line for the attacker. */
-function ironBarbs(scene: EffectScene, event: EventOf<'damage'>) {
+/** The abilities that hurt an attacker through HandlerRoughSkin: Rough Skin and Iron Barbs. */
+const ROUGH_SKIN = new Set(['roughskin', 'ironbarbs'])
+
+/** Rough Skin and Iron Barbs (HandlerRoughSkin through BattleHandler_Damage with its pop-up): the
+ * holder's pop-up around ServerControl_SimpleDamageCore's HP, gauge and the handler's line for
+ * the attacker. */
+function roughSkin(scene: EffectScene, event: EventOf<'damage'>) {
   const who = scene.state.inPlace(event.who)
   const holder = event.source && scene.state.inPlace(event.source)
-  if (
-    who === undefined ||
-    holder === undefined ||
-    causeId('ability', event.cause) !== 'ironbarbs'
-  ) {
-    return undefined
-  }
+  const id = causeId('ability', event.cause)
+  if (who === undefined || holder === undefined || !ROUGH_SKIN.has(id ?? '')) return undefined
   return inPopup(holder.monId, [
     ...simpleHp(scene, event.who, event.hp, who.monId),
     message(scene, LINES.ironBarbs, [who.monId]),
   ])
 }
 
-/** Poison Heal (HandlerPoisonHeal through BattleHandler_RecoverHP with its pop-up): the pop-up
- * around ServerControl_RecoverHPCore's effect, HP and gauge, with no line. */
-function poisonHeal(scene: EffectScene, event: EventOf<'heal'>) {
+/** The abilities that heal through BattleHandler_RecoverHP with the pop-up and no line:
+ * HandlerPoisonHeal's, and HandlerRainDish's and HandlerIceBody's through
+ * CommonWeatherRecoveryAbility. */
+const POPUP_HEALS = new Set(['poisonheal', 'raindish', 'icebody'])
+
+/** Poison Heal, Rain Dish and Ice Body (POPUP_HEALS): the pop-up around
+ * ServerControl_RecoverHPCore's effect, HP and gauge, with no line. */
+function popupHeal(scene: EffectScene, event: EventOf<'heal'>) {
   const who = scene.state.inPlace(event.who)
-  if (who === undefined || causeId('ability', event.cause) !== 'poisonheal') return undefined
+  const id = causeId('ability', event.cause)
+  if (who === undefined || !POPUP_HEALS.has(id ?? '')) return undefined
   return inPopup(who.monId, recoverHp(scene, event.who, event.hp, who))
 }
 
@@ -88,6 +93,6 @@ function poisonHeal(scene: EffectScene, event: EventOf<'heal'>) {
 export const ABILITY_SEQUENCES = {
   ability,
   statChange,
-  damage: ironBarbs,
-  heal: poisonHeal,
+  damage: roughSkin,
+  heal: popupHeal,
 } as const satisfies Sequences

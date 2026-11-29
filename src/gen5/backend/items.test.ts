@@ -86,6 +86,43 @@ describe('Life Orb', () => {
   })
 })
 
+// Scene: Liepard's U-turn hits Politoed, whose Rocky Helmet hurts Liepard (census replay
+// gen5ou-2720398728, turn 20). HandlerRockyHelmet's damage goes through BattleHandler_Damage, as
+// Life Orb's does, with the line for the attacker.
+describe('Rocky Helmet', () => {
+  it("takes the attacker's HP with its gauge, then shows the line with the attacker", () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|U-turn|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|76/100',
+      '|-damage|p1a: Dugtrio|84/100|[from] item: Rocky Helmet|[of] p2a: Tyranitar',
+    )
+    expect(writtenAt(all, 2)).toEqual([
+      cmd('SC_OP_SUBTRACT_HP', DUGTRIO, 16),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      set('rockyHelmet', DUGTRIO),
+    ])
+  })
+})
+
+// Scene: Tentacruel's Black Sludge restores its HP at the turn's end (census replay
+// gen5ou-2720638001, turn 10). HandlerBlackSludge asks BattleHandler_RecoverHP for a Poison
+// holder, with no held item used, and its line names the holder and the item.
+describe("Black Sludge's heal", () => {
+  it('heals with the effect, the HP and the gauge, then shows the line with the holder and item', () => {
+    const all = writes(
+      '|move|p2a: Tyranitar|Crunch|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|86/100',
+      '|-heal|p1a: Dugtrio|92/100|[from] item: Black Sludge',
+    )
+    expect(writtenAt(all, 2)).toEqual([
+      cmd('SC_EFFECT_BY_POS', NEAR.pos, RECOVER),
+      cmd('SC_OP_ADD_HP', DUGTRIO, 6),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      set('blackSludge', DUGTRIO, gen5Item('Black Sludge')),
+    ])
+  })
+})
+
 // Scene: Starmie comes in over Stealth Rock with its Air Balloon, and Terrakion's Close Combat
 // pops it (smogtours-gen5ou-862240, turn 25).
 describe('an Air Balloon', () => {
@@ -138,14 +175,14 @@ describe('Knock Off', () => {
 // Scene: an item line whose cause or item has no sequence here, or whose Pokémon stands on the
 // bench, writes nothing; Leftovers stays with hits.ts.
 describe('the item lines it leaves', () => {
-  it('writes nothing for Leftovers, Trick, a berry of its own kind or a bench Pokémon', () => {
+  it("writes nothing for Leftovers, Trick, a berry of its own kind, Black Sludge's damage or a bench Pokémon", () => {
     const all = writes(
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
       '|-item|p2a: Tyranitar|Choice Scarf|[from] move: Trick',
       '|-enditem|p2a: Tyranitar|Lum Berry|[eat]',
       '|-enditem|p2a: Tyranitar|Choice Scarf|[from] move: Trick',
       '|-activate|p2a: Tyranitar|move: Trick|[of] p1a: Dugtrio',
-      '|-damage|p2a: Tyranitar|90/100|[from] item: Rocky Helmet|[of] p1a: Dugtrio',
+      '|-damage|p2a: Tyranitar|90/100|[from] item: Black Sludge',
       '|switch|p2a: Starmie|Starmie|100/100',
       '|-enditem|p2: Tyranitar|Air Balloon',
     )

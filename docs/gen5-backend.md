@@ -98,7 +98,7 @@ Each run replay's not-shown list names what Black 2 does not show of it, by kind
 
 | Replay                    | `unplayed`                                                                                           | `line`           | `plain`        | `set`   | `team`  |
 | ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -------------- | ------- | ------- |
-| `smogtours-gen1ou-995161` | 7: Rest's sleep, 4 heals, 2 recoils                                                                  | 2 Reflects       |                |         |         |
+| `smogtours-gen1ou-995161` | 5: Rest's sleep, 4 heals                                                                             | 2 Reflects       |                |         |         |
 | `gen2ou-2718267553`       | 19: Reflect and Spikes on a side, confusion, Perish Song, Mean Look, Destiny Bond, Thief, Belly Drum |                  | 2 Baton Passes | 1 party | 1 party |
 | `gen3ou-2717564545`       | 10: Rock Blast's hits and count, Trace, Lum Berry, 3 Recovers                                        | 4 weather turns  |                |         | 1 party |
 | `gen4ou-2719079523`       | 4: Salac Berry, Outrage's locked turn                                                                | 6 weather turns  |                | 2 party |         |
