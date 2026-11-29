@@ -3,11 +3,13 @@
 // from the pinned checkout. The replay spec (src/gen5/backend/replays.test.ts) holds each replay's
 // not-shown list on the invented numbers; a run plays the real ones, so the list must be the same
 // there, every block must fit the real room, every printed page (#118) must fit the real window,
-// and the plan must build. CI fetches the pin and generates the file before the check, so there a
-// missing file fails the guard; on a machine without it the relations skip. CI's log is public, so
-// every assertion compares kind names, block names, the replay's own texts or booleans, and an
-// error of the backend is caught, since its text could name a number of pokebw2.
+// and the plan must build. Every replay the Gen 5 page offers must build on them too. CI fetches
+// the pin and generates the file before the check, so there a missing file fails the guard; on a
+// machine without it the relations skip. CI's log is public, so every assertion compares kind
+// names, block names, the replay's own ids and texts or booleans, and an error of the backend is
+// caught, since its text could name a number of pokebw2.
 import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 import { describe, expect, it } from 'vitest'
@@ -33,6 +35,17 @@ const IDS = [
   'gen3ou-2717564545',
   'gen4ou-2719079523',
 ]
+
+/** The page's list of test replays, src/web/gen5/replays.ts. Its type stays out of the scripts'
+ * project, since that module reads Vite's glob through the page's list; vitest loads it as the
+ * page's bundler does. */
+interface PageReplays {
+  GEN5_REPLAYS: readonly { id: string }[]
+}
+
+const PAGE_REPLAYS = join(GEN5_PATHS.repo, 'src', 'web', 'gen5', 'replays.ts')
+const { GEN5_REPLAYS } = (await import(PAGE_REPLAYS)) as PageReplays
+const OFFERED = GEN5_REPLAYS.map(({ id }) => id)
 
 /** An adapter address of our own; the run reads the real one from the heap. */
 const ADAPTER = 0x02134000
@@ -90,6 +103,12 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     expect(replay !== undefined, 'the replay builds').toBe(true)
     const invented = replayOn(id, REPLAY_NUMBERS)
     expect(notShown(replay?.fallbacks ?? [])).toEqual(notShown(invented?.fallbacks ?? []))
+  })
+
+  // Scene: the Gen 5 page offers each of these, and a real block room or label could refuse one
+  // that builds on the invented numbers.
+  it.each(OFFERED)('build %s, which the Gen 5 page offers', (id) => {
+    expect(realReplay(id) !== undefined, `${id} builds`).toBe(true)
   })
 
   // Scene: a block past the client's queue would stop the run at that block.
