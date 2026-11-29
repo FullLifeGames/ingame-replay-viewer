@@ -268,6 +268,10 @@ export interface TextBoxNumbers {
   carrier: string
 }
 
+/** Each forme of @pkmn's Gen 5 data, by @pkmn's name (`Landorus-Therian`), to its form in Black 2
+ * (scripts/gen5-bw2-forms.ts, #140). A base species has no entry: its form is 0. */
+export type FormNumbers = Readonly<Record<string, number>>
+
 /** The version of build/gen5/bw2.json's shape: scripts/gen5-bw2.ts writes it, and numbersOf
  * (src/gen5/build-files.ts) refuses a file of another version or of none. Raise it whenever a key
  * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137); the
