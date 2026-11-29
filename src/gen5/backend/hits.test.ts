@@ -189,7 +189,9 @@ describe('an HP change that does not play yet', () => {
       subtract(TYRANITAR.monId, 10),
       { command: 'SC_UPDATE_HP_GAUGE', args: [TYRANITAR.monId] },
     ])
-    expect(eventFallbacks(...lines)).toEqual(['damage 1 Black 2 does not play this yet'])
+    expect(eventFallbacks(...lines)).toEqual([
+      'damage 1 Black 2 does not play this yet: no sequence',
+    ])
   })
 })
 

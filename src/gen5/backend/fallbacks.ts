@@ -33,13 +33,36 @@ interface EventFallback {
 
 export type Gen5Fallback = TeamFallback | EventFallback
 
-/** The fallback of an event that Black 2 does not play yet. */
-export const unplayedFallback = (event: ScriptEvent): Gen5Fallback => ({
+/** Why an event does not play yet (#141), the census's key: its kind has no rule that plays it
+ * (rules.ts), its action waits whole for several hits, a called move, a charge turn the move
+ * spends or a look of its own (moves.ts), or no module writes it where it stands. */
+export const UNPLAYED_CAUSES = [
+  'a kind it does not play',
+  'several hits',
+  'a called move',
+  'a charge turn',
+  'a look alone',
+  'no sequence',
+] as const
+
+export type UnplayedCause = (typeof UNPLAYED_CAUSES)[number]
+
+const UNPLAYED = 'Black 2 does not play this yet: '
+
+/** The fallback of an event that Black 2 does not play yet, with its cause. */
+export const unplayedFallback = (event: ScriptEvent, cause: UnplayedCause): Gen5Fallback => ({
   line: event.line,
   kind: 'unplayed',
   event: event.kind,
-  detail: 'Black 2 does not play this yet',
+  detail: `${UNPLAYED}${cause}`,
 })
+
+/** The cause an unplayed fallback names, or undefined for any other fallback. */
+export function causeOf(fallback: Gen5Fallback): UnplayedCause | undefined {
+  if (fallback.kind !== 'unplayed') return undefined
+  const named = fallback.detail.slice(UNPLAYED.length)
+  return UNPLAYED_CAUSES.find((cause) => cause === named)
+}
 
 /** The fallback of an event whose line Black 2 lacks. */
 export const lineFallback = (event: ScriptEvent, detail: string): Gen5Fallback => ({

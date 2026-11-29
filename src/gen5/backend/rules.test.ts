@@ -246,13 +246,26 @@ describe('ruleFallbacks', () => {
         line: NEXT + 1,
         kind: 'unplayed',
         event: 'hitCount',
-        detail: 'Black 2 does not play this yet',
+        detail: 'Black 2 does not play this yet: a kind it does not play',
       },
       {
         line: NEXT + 3,
         kind: 'line',
         event: 'win',
         detail: 'Black 2 holds the last scene; the page names the winner, Carol',
+      },
+    ])
+  })
+
+  // Scene: a one-hit KO, a kind Black 2 does not play yet (#141): the census counts its cause.
+  it('names a kind it does not play as the cause of a one-hit KO', () => {
+    const script = scriptOf('|turn|1', '|-ohko|')
+    expect(ruleFallbacks(script.events)).toEqual([
+      {
+        line: NEXT + 1,
+        kind: 'unplayed',
+        event: 'ohko',
+        detail: 'Black 2 does not play this yet: a kind it does not play',
       },
     ])
   })

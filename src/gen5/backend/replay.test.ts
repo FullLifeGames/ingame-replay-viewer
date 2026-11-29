@@ -151,7 +151,12 @@ describe('a Gen 5 replay from a battle script', () => {
         detail:
           'the near side’s Snorlax holds Miracle Berry, which Black 2 lacks: it holds no item',
       },
-      { line: 9, kind: 'unplayed', event: 'itemEnd', detail: 'Black 2 does not play this yet' },
+      {
+        line: 9,
+        kind: 'unplayed',
+        event: 'itemEnd',
+        detail: 'Black 2 does not play this yet: no sequence',
+      },
     ])
     // The cure it brings plays as any cure of the status.
     expect(replay.blocks.some((block) => block.lines.includes(10))).toBe(true)
