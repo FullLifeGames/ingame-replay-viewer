@@ -23,8 +23,7 @@ import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { type Gen5Fallback, type UnplayedCause, unplayedFallback } from './fallbacks.ts'
 import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
-import { isCalledMove } from './move-effects.ts'
-import { gen5, gen5Move } from './names.ts'
+import { gen5, gen5Move, isCalledMove } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
@@ -84,7 +83,7 @@ function refsOf(event: ScriptEvent): PokemonRef[] {
 }
 
 /** Why an action waits whole, or undefined when it does not: several hits (D11), a move another
- * effect called (move-effects.ts; Pursuit on a switch and a locked move's turn play, #141), or a
+ * effect called (names.ts; Pursuit on a switch and a locked move's turn play, #141), or a
  * charge turn or a look of its own that is no charge skip (#141 names each). */
 function heldCause(action: Action, charge: ChargeSkip | undefined): UnplayedCause | undefined {
   const kinds = new Set(action.map((event) => event.kind))

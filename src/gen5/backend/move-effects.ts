@@ -9,19 +9,8 @@ import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
-import { conditionCauseId, effectId, gen5 } from './names.ts'
+import { conditionCauseId, effectId, gen5, isCalledMove } from './names.ts'
 import type { EventOf } from './rules.ts'
-
-/** Whether another effect called the move: its `[from]` names something else than the move
- * itself (Pursuit on a switch, which HandlerPursuitStart only moves ahead of the switch) and than
- * a locked move's next turn (`lockedmove`, which the client sets as the turn's fight action).
- * ServerControl_Fight runs both as any move, with the move's own line. */
-export function isCalledMove(move: EventOf<'move'>): boolean {
-  const by = move.calledBy
-  if (by === undefined) return false
-  const itself = by.kind === undefined && effectId('move', by.name) === effectId('move', move.move)
-  return !itself && conditionCauseId(by) !== 'lockedmove'
-}
 
 /** The effect that lasts the turn:
  * - Protect (HandlerProtect through BattleHandler_Message): its line;

@@ -14,6 +14,7 @@ import {
 } from '@pkmn/data'
 import { Dex } from '@pkmn/dex'
 
+import type { ScriptEvent } from '../../script/events.ts'
 import type { Effect, TeamMember } from '../../script/types.ts'
 import type { FormNumbers, PkmNumbers } from '../bw2-numbers.ts'
 import type { PkmGender } from '../pkm-fields.ts'
@@ -109,6 +110,21 @@ export const causeId = (kind: EffectKind, cause: Effect | undefined): ID | undef
  * of that name, and undefined for a cause with a kind or a name @pkmn lacks. */
 export const conditionCauseId = (cause: Effect | undefined): ID | undefined =>
   cause === undefined || cause.kind !== undefined ? undefined : gen5.conditions.get(cause.name)?.id
+
+/** Whether another effect called the move: its `[from]` names something else than the move
+ * itself (Pursuit on a switch, which HandlerPursuitStart only moves ahead of the switch) and than
+ * a locked move's next turn (`lockedmove`, which the client sets as the turn's fight action).
+ * ServerControl_Fight runs both as any move, with the move's own line, and both are the user's own
+ * moves. The one rule of a called move, for the moves the writer plays and the moves the log
+ * reveals. */
+export function isCalledMove(move: Extract<ScriptEvent, { kind: 'move' }>): boolean {
+  const by = move.calledBy
+  if (by === undefined) return false
+  if (by.kind === undefined && effectId('move', by.name) === effectId('move', move.move)) {
+    return false
+  }
+  return conditionCauseId(by) !== 'lockedmove'
+}
 
 /** The one normalising rule: accents dropped, letters and digits alone, upper case. */
 const squashed = (text: string): string =>
