@@ -129,8 +129,10 @@ function gaugeCheck(gauge: GaugeNumbers): string {
   return `gauge places found: ${counts}, sBtlvEffect ${root}, objMode ${mode}`
 }
 
-/** The generator has held each forme's place to its species' count and records (#140), or thrown. */
-const FORMS_CHECKED = "forms: each of @pkmn's Gen 5 formes on its species' count and records"
+/** The generator has held @pkmn's formes of each species to pokebw2's count and records (#140),
+ * or thrown. A reorder among formes that all have records, or all have none, passes. */
+const FORMS_CHECKED =
+  "forms checked: each species' count and records against @pkmn's Gen 5 formes, not their order"
 
 /** The report for a public log: the pin, the count of the symbols it looked up by our own names,
  * and the two checks, and no number of pokebw2: no address, offset, value or size. Each of

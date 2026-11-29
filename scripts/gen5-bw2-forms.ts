@@ -3,9 +3,10 @@
 // res/pokemon/<species>/data.json) and lists the forms with a personal record of their own
 // (res/pokemon/forms.json), but names no forme; @pkmn names them, and the place of a forme in its
 // base species' `formeOrder` is its form in the game (D1). The reader holds that order to
-// pokebw2's count and records of each species and throws by name where they disagree. Part of
-// build/gen5/bw2.json under `forms`; the errors name species, formes, constants and files, and
-// show no number of pokebw2.
+// pokebw2's count and records of each species and throws by name where they disagree; a reorder
+// among formes that all have records, or all have none, passes (D2). Part of build/gen5/bw2.json
+// under `forms`; the errors name species, formes, constants and files, and show no number of
+// pokebw2.
 import { type Specie, toID } from '@pkmn/data'
 
 import { gen5 } from '../src/gen5/backend/names.ts'
