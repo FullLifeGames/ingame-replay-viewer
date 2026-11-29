@@ -5,7 +5,10 @@ import { ABILITY_SEQUENCES } from './abilities.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { cmd, constant, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
 import { lineId } from './lines.ts'
+import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
+import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
+import { outcomesOf } from './rules.ts'
 
 // The invented battle of REPLAY_NUMBERS: Dugtrio, mon ID 40 at position 0, against Tyranitar, mon
 // ID 10 at position 1; Bob's next Pokémon takes mon ID 11. Line 0 is the first line after
@@ -56,7 +59,7 @@ describe('Intimidate', () => {
       '|move|p1a: Dugtrio|Close Combat|p2a: Tyranitar',
       '|-damage|p2a: Tyranitar|20/100',
       '|-unboost|p1a: Dugtrio|def|1',
-      '|-ability|p2a: Tyranitar|Pressure',
+      '|-ability|p2a: Tyranitar|Unnerve',
       '|-ability|p1a: Dugtrio|Intimidate|boost',
       '|-unboost|p1a: Dugtrio|atk|1',
     )
@@ -152,5 +155,43 @@ describe('Rain Dish and Ice Body', () => {
       popOut(DUGTRIO),
     ]
     expect([2, 3].map((at) => writtenAt(all, at))).toEqual([heal(6), heal(6)])
+  })
+})
+
+// Scene: Excadrill comes in after the leads and its Mold Breaker shows (census replay
+// gen5ou-2720572915), as do Kyurem-Black's Teravolt (smogtours-gen5ou-996448), Reshiram's
+// Turboblaze and Raikou's Pressure (gen5ou-2720893786), each played by Bob's next Pokémon.
+// HandlerMoldBreakerMemberIn picks the line by the ability, and HandlerPressureMemberIn sets up its
+// own; each runs the pop-up's start, a BTL_HANDLER_MESSAGE with the line and the holder, and the
+// pop-up's end.
+describe('an ability that shows as its Pokémon comes in', () => {
+  const NEXT_FAR = FAR.firstMonId + 1
+
+  it.each([
+    ['Excadrill', 'Mold Breaker', 'moldBreaker'],
+    ['Zekrom', 'Teravolt', 'teravolt'],
+    ['Reshiram', 'Turboblaze', 'turboblaze'],
+    ['Aerodactyl', 'Pressure', 'pressure'],
+  ] as const)("shows %s's %s with its own line in the pop-up", (species, name, line) => {
+    const all = writes(
+      `|switch|p2a: ${species}|${species}|100/100`,
+      `|-ability|p2a: ${species}|${name}`,
+    )
+    expect(writtenAt(all, 1)).toEqual([popIn(NEXT_FAR), set(line, NEXT_FAR), popOut(NEXT_FAR)])
+  })
+
+  it('leaves the line of an ability that another one passes on', () => {
+    const all = writes('|-ability|p2a: Tyranitar|Pressure|[from] ability: Trace|[of] p1a: Dugtrio')
+    expect(writtenAt(all, 0)).toBeUndefined()
+  })
+
+  // Scene: Tyranitar leads and shows Pressure before the first turn, where the game plays its own
+  // switch-in effects.
+  it("leaves a lead's line before the first turn to the game", () => {
+    const script = gen5ScriptOf('|-ability|p2a: Tyranitar|Pressure')
+    const replay = buildGen5Replay(script, NUMBERS)
+    expect(outcomesOf(script.events).at(-1)).toEqual({ as: 'game' })
+    expect(replay.blocks.filter((block) => block.lines.includes(NEXT))).toEqual([])
+    expect(replay.fallbacks.filter((one) => 'line' in one && one.line === NEXT)).toEqual([])
   })
 })

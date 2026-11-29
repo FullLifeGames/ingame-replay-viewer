@@ -37,28 +37,31 @@ function replayJson(id: string, lines: readonly string[], gen = 5) {
   }
 }
 
-const SPIKES = replayJson('smogtours-gen5ou-1', [
-  '|move|p2a: Tyranitar|Spikes|p1a: Dugtrio',
-  '|-sidestart|p1: Alice|Spikes',
+const TOXIC_SPIKES = replayJson('smogtours-gen5ou-1', [
+  '|move|p2a: Tyranitar|Toxic Spikes|p1a: Dugtrio',
+  '|-sidestart|p1: Alice|move: Toxic Spikes',
   '|turn|2',
-  '|switch|p1a: Gengar|Gengar, M|100/100',
-  '|-damage|p1a: Gengar|88/100|[from] Spikes',
+  '|move|p1a: Dugtrio|Rapid Spin|p2a: Tyranitar',
+  '|-damage|p2a: Tyranitar|90/100',
+  '|-sideend|p1: Alice|Toxic Spikes|[from] move: Rapid Spin|[of] p1a: Dugtrio',
   '|turn|3',
 ])
 const FORFEIT = replayJson('gen5ou-2', ['|-message|Bob forfeited.', '|win|Alice'])
 const GEN9 = replayJson('gen9ou-3', [], 9)
 
 describe('the census of one replay', () => {
-  // Scene: three hand replays: Spikes set and hit, a forfeit's message, a log of Gen 9.
-  it('counts Spikes under no sequence, the forfeit as printed and the refusal with digits masked', () => {
-    const [spikes, forfeit, gen9] = [SPIKES, FORFEIT, GEN9].map((json) => censusOf(json, NUMBERS))
+  // Scene: three hand replays: Toxic Spikes set and cleared, a forfeit's message, a log of Gen 9.
+  it('counts Toxic Spikes under no sequence, the forfeit as printed and the refusal with digits masked', () => {
+    const [spikes, forfeit, gen9] = [TOXIC_SPIKES, FORFEIT, GEN9].map((json) =>
+      censusOf(json, NUMBERS),
+    )
     expect(spikes).toEqual({
       id: 'smogtours-gen5ou-1',
       date: '2026-11-28',
       tournament: true,
       unplayed: [
-        { cause: 'no sequence', event: 'sideStart', effect: 'Spikes' },
-        { cause: 'no sequence', event: 'damage', effect: 'Spikes' },
+        { cause: 'no sequence', event: 'sideStart', effect: 'Toxic Spikes' },
+        { cause: 'no sequence', event: 'sideEnd', effect: 'Toxic Spikes' },
       ],
       messages: [],
     })
@@ -124,12 +127,12 @@ describe('the table by effect', () => {
   })
 
   it('prints the effects, the messages, the refusals and the replays as Markdown', () => {
-    const census = [SPIKES, FORFEIT, GEN9].map((json) => censusOf(json, NUMBERS))
+    const census = [TOXIC_SPIKES, FORFEIT, GEN9].map((json) => censusOf(json, NUMBERS))
     const lines = censusMarkdown(census).split('\n')
     expect(lines).toContain(
       '3 replays: 1 tournament, 2 ladder, uploaded 2026-11-28 to 2026-11-28. One replay in ten is more than 0.3 replays.',
     )
-    expect(lines).toContain('| 1 | 2 | 33 % | yes | Spikes | no sequence |')
+    expect(lines).toContain('| 1 | 2 | 33 % | yes | Toxic Spikes | no sequence |')
     expect(lines).toContain('| 1 | 1 | `<player> forfeited.` | print |')
     expect(lines).toContain('| gen9ou-3 | Black 2 plays Gen N to N battles; this one is Gen N |')
     expect(lines).toContain('| smogtours-gen5ou-1 | 2026-11-28 | tournament | 2 |')

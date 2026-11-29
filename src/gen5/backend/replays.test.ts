@@ -199,14 +199,13 @@ describe('the test replays that run', () => {
       },
       'gen2ou-2718267553': {
         unplayed: {
-          sideStart: 3,
+          sideStart: 2,
           sideEnd: 2,
           singleMove: 1,
           effectStart: 6,
           effectActivate: 3,
           fieldActivate: 1,
           item: 1,
-          damage: 1,
           statChange: 1,
         },
         plain: { switchIn: 2 },

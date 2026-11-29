@@ -1,5 +1,6 @@
 // The server's sequences of an ability with its pop-up (#109, lane plan D11; #141): Intimidate,
-// Iron Barbs and Rough Skin, Poison Heal, and Rain Dish and Ice Body, each in the order pokebw2's src/battle/handler/ability_handlers.c and
+// the abilities that show as their Pokémon comes in, Iron Barbs and Rough Skin, Poison Heal, and
+// Rain Dish and Ice Body, each in the order pokebw2's src/battle/handler/ability_handlers.c and
 // src/battle/btl_server_flow.c put it into the queue. Intimidate's pop-up opens at its line and
 // closes after the last drop of its run, as HandlerIntimidateMemberIn runs the pop-up's start,
 // the stat change and its end; the drop itself is STAT_SEQUENCES' (stats.ts). The writer asks
@@ -16,6 +17,7 @@ import {
   type Sequences,
   simpleHp,
 } from './effect-scene.ts'
+import type { Gen5Line } from './lines.ts'
 import { causeId, effectId } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { STAT_SEQUENCES } from './stats.ts'
@@ -37,11 +39,34 @@ function runHolder(events: readonly ScriptEvent[], at: number): EventOf<'ability
   return run ? holder : undefined
 }
 
-/** Intimidate's line: the pop-up opens, and closes at once when no drop follows. Every other
- * ability's line has no sequence here. */
-function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
+/** The lines of the abilities that show as their Pokémon comes in, by @pkmn's ability ID:
+ * HandlerMoldBreakerMemberIn's, which it picks for Mold Breaker, Teravolt and Turboblaze, and
+ * HandlerPressureMemberIn's. */
+const SHOWN: Readonly<Partial<Record<string, Gen5Line>>> = {
+  moldbreaker: LINES.moldBreaker,
+  teravolt: LINES.teravolt,
+  turboblaze: LINES.turboblaze,
+  pressure: LINES.pressure,
+}
+
+/** The line of an ability that shows by itself, with no cause of the log; a lead's comes before
+ * the first turn, where the game plays it (rules.ts). HandlerMoldBreakerMemberIn and
+ * HandlerPressureMemberIn run the pop-up's start, a BTL_HANDLER_MESSAGE with the line and the
+ * holder, and the pop-up's end. */
+function shown(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
   const holder = scene.state.inPlace(event.who)
-  if (holder === undefined || !isIntimidate(event)) return undefined
+  const id = event.cause === undefined ? effectId('ability', event.ability) : undefined
+  const line = id === undefined ? undefined : SHOWN[id]
+  if (holder === undefined || line === undefined) return undefined
+  return inPopup(holder.monId, [message(scene, line, [holder.monId])])
+}
+
+/** Intimidate's line: the pop-up opens, and closes at once when no drop follows. An ability that
+ * shows as its Pokémon comes in has its own sequence; every other ability's line has none here. */
+function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
+  if (!isIntimidate(event)) return shown(scene, event)
+  const holder = scene.state.inPlace(event.who)
+  if (holder === undefined) return undefined
   const open = { command: 'SC_ABILITY_POPUP_IN', args: [holder.monId] }
   if (inRun(event, scene.events[scene.at + 1])) return [open]
   return [open, { command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]

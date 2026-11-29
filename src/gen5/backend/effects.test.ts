@@ -94,7 +94,7 @@ describe('effectCommands', () => {
       'a status by an ability',
       '|-status|p1a: Dugtrio|par|[from] ability: Static|[of] p2a: Tyranitar',
     ],
-    ['Spikes', '|-sidestart|p2: Bob|Spikes'],
+    ['Toxic Spikes', '|-sidestart|p2: Bob|move: Toxic Spikes'],
     ['a critical hit on its own', '|-crit|p1a: Dugtrio'],
   ])('gives no commands for %s', (_, line) => {
     expect(writtenAt(effectWritesBy(effectCommands, line), 0)).toBeUndefined()

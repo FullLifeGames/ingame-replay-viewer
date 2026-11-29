@@ -162,12 +162,62 @@ describe('Stealth Rock', () => {
     expect(writtenAt(all, 4)).toEqual([line('stealthRockEnd', FAR_SIDE)])
   })
 
-  it('has no sequence for another side condition', () => {
+  it('has no sequence for Toxic Spikes', () => {
     const all = writes(
-      '|move|p1a: Dugtrio|Spikes|p2a: Tyranitar',
-      '|-sidestart|p2: Bob|Spikes',
-      '|-sideend|p2: Bob|Spikes|[from] move: Rapid Spin|[of] p2a: Tyranitar',
+      '|move|p1a: Dugtrio|Toxic Spikes|p2a: Tyranitar',
+      '|-sidestart|p2: Bob|move: Toxic Spikes',
+      '|-sideend|p2: Bob|Toxic Spikes|[from] move: Rapid Spin|[of] p2a: Tyranitar',
     )
     expect([1, 2].map((at) => writtenAt(all, at))).toEqual([undefined, undefined])
+  })
+})
+
+// Scene: Ferrothorn's Spikes on the far side (census replay smogtours-gen5ou-995937), played by
+// Dugtrio. HandlerSpikes passes its standard line with the side to CommonCreateSideEffect, which
+// sets it up for the first layer and again for each layer after it.
+describe('Spikes', () => {
+  const SPIKES = ['|move|p1a: Dugtrio|Spikes|p2a: Tyranitar', '|-sidestart|p2: Bob|Spikes']
+
+  it("says the spikes lie around the side, by the side's number, at each layer", () => {
+    const all = writes(...SPIKES, ...SPIKES)
+    expect([1, 3].map((at) => writtenAt(all, at))).toEqual([
+      [line('spikesSet', FAR_SIDE)],
+      [line('spikesSet', FAR_SIDE)],
+    ])
+  })
+
+  // Scene: Blissey comes in onto the spikes. HandlerSideSpikes hands the damage with its line to
+  // ServerControl_SimpleDamageCore: the bar moves, then the line.
+  it('hurts a Pokémon that comes in: HP, gauge, then the line', () => {
+    const all = writes(
+      ...SPIKES,
+      '|switch|p2a: Blissey|Blissey, F|100/100',
+      '|-damage|p2a: Blissey|88/100|[from] Spikes',
+    )
+    expect(writtenAt(all, 3)).toEqual([
+      cmd('SC_OP_SUBTRACT_HP', BLISSEY, 12),
+      cmd('SC_UPDATE_HP_GAUGE', BLISSEY),
+      line('spikesHit', BLISSEY),
+    ])
+  })
+
+  // Scene: Excadrill's Rapid Spin clears the spikes and the stones (smogtours-gen5ou-995937, log
+  // lines 379 to 380), played by Tyranitar. BattleHandler_RemoveSideEffectCore ends the side's
+  // effects in the order of their numbers, Spikes before Stealth Rock, as the log does, and
+  // ServerDisplay_SideEffectEnd picks each one's line.
+  it('says the spikes and the stones are gone, in the order of the log', () => {
+    const all = writes(
+      ...SPIKES,
+      '|move|p1a: Dugtrio|Stealth Rock|p2a: Tyranitar',
+      '|-sidestart|p2: Bob|move: Stealth Rock',
+      '|move|p2a: Tyranitar|Rapid Spin|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|90/100',
+      '|-sideend|p2: Bob|Spikes|[from] move: Rapid Spin|[of] p2a: Tyranitar',
+      '|-sideend|p2: Bob|Stealth Rock|[from] move: Rapid Spin|[of] p2a: Tyranitar',
+    )
+    expect([6, 7].map((at) => writtenAt(all, at))).toEqual([
+      [line('spikesEnd', FAR_SIDE)],
+      [line('stealthRockEnd', FAR_SIDE)],
+    ])
   })
 })
