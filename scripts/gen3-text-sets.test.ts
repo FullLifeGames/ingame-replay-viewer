@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
-import { ACQUIRED, EJECTS } from '../src/gen3/text/phrases-items.ts'
+import { ACQUIRED, EJECTS, TERRAIN_SETTERS } from '../src/gen3/text/phrases-items.ts'
 import { THIRD_TYPE_MOVES } from '../src/gen3/text/phrases-types.ts'
 import { saysAllStatsUp } from '../src/gen3/text/phrases-z.ts'
 import { readerTree } from './rom-paths.ts'
@@ -17,6 +17,7 @@ const MOVES_FILE = join(TREE, 'src', 'data', 'moves_info.h')
 const ABILITIES_FILE = join(TREE, 'src', 'data', 'abilities.h')
 const UTIL_FILE = join(TREE, 'src', 'battle_util.c')
 const ITEMS_FILE = join(TREE, 'src', 'data', 'items.h')
+const SCRIPTS_FILE = join(TREE, 'data', 'battle_scripts_1.s')
 
 /** The entries `[NAME] = { ... }` of a table in `source`, each as its constant and its text. */
 function entries(source: string, prefix: string): [string, string][] {
@@ -105,6 +106,46 @@ describe.skipIf(!existsSync(UTIL_FILE) || !existsSync(ABILITIES_FILE))(
         .flatMap((at) => caseLabels(lines, at))
         .map((label) => pkmnId('abilities', nameOf(named.get(label) ?? '')))
       expect(new Set(acquired)).toEqual(ACQUIRED)
+    })
+  },
+)
+
+/** The first `printstring` of the battle script `name` in `source`, battle_scripts_1.s. */
+function firstPrint(source: string, name: string): string | undefined {
+  const start = source.indexOf(`\n${name}::\n`)
+  expect(start, `${name} in battle_scripts_1.s`).toBeGreaterThanOrEqual(0)
+  const body = source.slice(start, source.indexOf('\n\n', start + 1))
+  return /\bprintstring (STRINGID_\w+)/.exec(body)?.[1]
+}
+
+// Each arm of battle_util.c that starts a terrain calls its script right after
+// `TryChangeBattleTerrain`; a script whose line is no STRINGID_TERRAINBECOMES* says the
+// ability's own (#131, review U2).
+describe.skipIf(!existsSync(UTIL_FILE) || !existsSync(SCRIPTS_FILE) || !existsSync(ABILITIES_FILE))(
+  'the abilities that say a line of their own as they start a terrain (pinned tree)',
+  () => {
+    it("are the arms of battle_util.c whose terrain script prints the ability's own line", () => {
+      const lines = readFileSync(UTIL_FILE, 'utf8').split('\n')
+      const scripts = readFileSync(SCRIPTS_FILE, 'utf8')
+      const named = new Map(entries(readFileSync(ABILITIES_FILE, 'utf8'), 'ABILITY'))
+      const calls = lines.flatMap((line, at) => {
+        if (!/\bTryChangeBattleTerrain\((?!enum)/.test(line)) return []
+        const next = lines.slice(at, at + 4).join('\n')
+        const script = /BattleScriptCall\((BattleScript_\w+)\)/.exec(next)?.[1]
+        expect(script, `the script after battle_util.c line ${String(at + 1)}`).toBeDefined()
+        return caseLabels(lines, at).map((label) => [label, script ?? ''] as const)
+      })
+      expect(calls.length).toBeGreaterThan(4)
+      const own = calls.flatMap(([label, script]) => {
+        const line = firstPrint(scripts, script)
+        expect(line, `the line of ${script}`).toBeDefined()
+        if (line === undefined || line.startsWith('STRINGID_TERRAINBECOMES')) return []
+        return [[pkmnId('abilities', nameOf(named.get(label) ?? '')), line] as const]
+      })
+      const ours = Object.entries(TERRAIN_SETTERS).map(
+        ([id, template]) => [id, template.id] as const,
+      )
+      expect(new Map(ours)).toEqual(new Map(own))
     })
   },
 )

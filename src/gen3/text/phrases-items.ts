@@ -4,7 +4,7 @@ import { toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
 import { abilityName, itemName, type Mon, nameAtStart, nameInside, ownerAtStart } from './names'
-import { ownPhrase, type Phrase, tagged } from './template'
+import { ownPhrase, type Phrase, tagged, type Template } from './template'
 
 export const ITEM_TEMPLATES = {
   stole: tagged('STRINGID_PKMNSTOLEITEM', (thief: Mon, victim: Mon, item: string) => {
@@ -163,14 +163,18 @@ export function abilityShown(who: Mon, ability: string): string | undefined {
   return SHOWN[toID(ability)]?.(who)
 }
 
-/** The abilities that say a line of their own as they start a terrain, by the ability's id. */
-const TERRAIN_SETTERS: Readonly<Record<string, (who: Mon) => string>> = {
-  hadronengine: ITEM_TEMPLATES.hadronEngine.render,
+/**
+ * The abilities that say a line of their own as they start a terrain, by the ability's id: the
+ * ones whose terrain script in the pinned expansion prints no STRINGID_TERRAINBECOMES* line
+ * (`scripts/gen3-text-sets.test.ts`).
+ */
+export const TERRAIN_SETTERS: Readonly<Record<string, Template<[Mon]>>> = {
+  hadronengine: ITEM_TEMPLATES.hadronEngine,
 }
 
 /** The line `who`'s ability says as it starts a terrain, if it says its own. */
 export function terrainByAbility(who: Mon, ability: string): string | undefined {
-  return TERRAIN_SETTERS[toID(ability)]?.(who)
+  return TERRAIN_SETTERS[toID(ability)]?.render(who)
 }
 
 /**
