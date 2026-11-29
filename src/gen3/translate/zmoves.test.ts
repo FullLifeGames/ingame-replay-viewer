@@ -153,3 +153,20 @@ describe('a Z-Move through protection (#131)', () => {
     expect(scene.steps).toEqual(["Dugtrio couldn't fully protect itself and got hurt!"])
   })
 })
+
+describe('Celebrate (#131)', () => {
+  // `BattleScript_EffectCelebrate` says STRINGID_CELEBRATEMESSAGE after the animation, and
+  // B_PLAYER_NAME names the near player whichever side celebrates (plan D13).
+  it.each([
+    ['the far side', '|switch|p2a: Victini|Victini|100/100', 'p2a: Victini'],
+    ['the near side', '|switch|p1a: Victini|Victini|100/100', 'p1a: Victini'],
+  ])('congratulates the near player as %s celebrates', (_, switchIn, who) => {
+    const scene = zSceneOf(
+      switchIn,
+      `|move|${who}|Celebrate|${who}`,
+      `|-activate|${who}|move: Celebrate`,
+    )
+    expect(scene.steps.at(-1)).toBe('Congratulations, Alice!')
+    expect(scene.fallbacks).toEqual([])
+  })
+})

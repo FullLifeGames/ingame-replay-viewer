@@ -140,6 +140,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   },
   'effects.megaEvolved': withValue('B_BUFF1', 'Venusaur', FAR),
   'effects.megaWish': { args: [ERIC, FAR], fill: { B_ATK_TRAINER_NAME: ERIC } },
+  'effects.celebrated': withValue('B_PLAYER_NAME', ERIC),
   'effects.tookAttack': withValue('B_BUFF1', nb('Future Sight'), FAR),
   'effects.bufferEnds': withValue('B_BUFF1', 'Taunt', FAR),
   'effects.inLoveWith': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },

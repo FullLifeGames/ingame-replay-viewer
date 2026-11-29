@@ -16,6 +16,7 @@ import type { PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Anim, Volatile } from '../stream/instructions'
 import {
+  celebrated,
   copiedStats,
   effectActivated,
   effectEnded,
@@ -64,6 +65,12 @@ const PERISH_ZERO = 'perish0'
  * line, so the activation says the line and the switch after it none (`pursuedBefore`).
  */
 const PURSUIT = 'pursuit'
+
+/**
+ * Celebrate says "Congratulations" after its animation (`BattleScript_EffectCelebrate`), with the
+ * near player's name whichever side celebrates (#131, plan D13).
+ */
+const CELEBRATE = 'celebrate'
 
 const SINGLE_TURN_ANIM: Partial<Readonly<Record<string, Anim>>> = {
   focuspunch: 'focusPunchSetup',
@@ -151,13 +158,12 @@ function substituteBreaks(event: EventOf<'effectEnd'>, ctx: Context): void {
 
 /**
  * A substitute that takes a hit (`[damage]`) plays the hit first; an item that acts (a berry as it
- * is eaten, Quick Claw) says its own line; Mimicry's end says none; any other effect is a line,
- * which can name the Pokémon of `[of]` (Attract, Lock-On, Snatch).
+ * is eaten, Quick Claw) says its own line, as do Pursuit and Celebrate; Mimicry's end says none;
+ * any other effect is a line, which can name the Pokémon of `[of]` (Attract, Lock-On, Snatch).
  */
 export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): void {
   const { who, effect, line } = event
-  if (itemActed(event, ctx) || SILENT_ACTS.has(toID(effect.name))) return
-  if (pursuitCallsBack(event, ctx)) return
+  if (saidApart(event, ctx)) return
   if (who !== undefined && takesDown(event, who, ctx)) {
     ctx.takenDown = { ...event, who }
     return
@@ -168,10 +174,27 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
   hitLines(event, ctx)
 }
 
+/**
+ * Whether the activation said its own line, or none: an item's, Mimicry's end, Pursuit's
+ * "come back" and Celebrate's.
+ */
+const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
+  itemActed(event, ctx) ||
+  SILENT_ACTS.has(toID(event.effect.name)) ||
+  pursuitCallsBack(event, ctx) ||
+  celebrates(event, ctx)
+
 /** Pursuit's activation, which says "come back" for its target (`PURSUIT`). */
 function pursuitCallsBack({ who, effect, line }: EventOf<'effectActivate'>, ctx: Context): boolean {
   if (toID(effect.name) !== PURSUIT || who === undefined) return false
   ctx.print(line, withdrawn(ctx.mon(who), ctx.player(who.side).text))
+  return true
+}
+
+/** Celebrate's activation, which congratulates the near player (`CELEBRATE`). */
+function celebrates({ effect, line }: EventOf<'effectActivate'>, ctx: Context): boolean {
+  if (toID(effect.name) !== CELEBRATE) return false
+  ctx.print(line, celebrated(ctx.player('near').text))
   return true
 }
 
