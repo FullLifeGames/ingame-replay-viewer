@@ -175,3 +175,16 @@ Four runs of the Gen 1 to 4 test replays and one shot run of the page on 28 and 
 - Gen 2's near lead Gengar, which holds no move, met the first action menu, and the run went on. Gen 3's far party held the 3 members its log shows.
 - The page run checked the picker first: all 16 options in Chromium agree with `replayOptions()`. Its marks agree with run 1's, all 893 by frame and by the hash of main RAM, and the page listed 137 rows, 124 dropped lines and 13 fallbacks, each equal to the row the page's modules give for the replay built in Node. Among them, the `set` rows name Aerodactyl and Latias. Its end line read "Model Magneton won. Black 2 holds the last scene."
 - No run made a request off the machine or left storage behind. The frames, among them a move's line in the box for each replay, stay on the build machine.
+
+Two runs of `smogtours-gen5ou-862240` with its forms on 29 November 2026, each from power-on, each alone:
+
+| Run                                               | Blocks answered | Longest block       | Frames from `hp-before` to `last-scene` | Wall time |
+| ------------------------------------------------- | --------------- | ------------------- | --------------------------------------- | --------- |
+| `smogtours-gen5ou-862240`, run 40                 | 78 of 78        | 948 of 3,000 frames | 31,506                                  | 32.1 min  |
+| `smogtours-gen5ou-862240`, page on the dev server | 78 of 78        | 948 of 3,000 frames | 31,506                                  | 32.0 min  |
+
+- Both Landorus-Therian show in the Therian forme, a four-legged beast: the far one's front sprite in the intro, and the near one's back sprite at its switch-in on log line 106.
+- Both parties held the backend's order at every block's answer, no hash stayed pending, and the not-shown list holds the 15 weather turns and Latias's `set` row alone, as the replay spec's does.
+- The run's frames differ from run 3's from the intro on, where the far Landorus-Therian comes out: the parties' bytes changed, so the marks of earlier runs do not compare.
+- The page run checked the picker first: all 16 options agree with `replayOptions()`. Its marks agree with run 40's, all 1,192 by frame and by the hash of main RAM. The page listed 200 rows, 184 dropped lines and 16 fallbacks, with no `form` row, each equal to the row the page's modules give for the replay built in Node. Its end line read "tizio potente ao won. Monai forfeited. Black 2 holds the last scene."
+- Neither run made a request off the machine or left storage behind. The frames stay on the build machine.
