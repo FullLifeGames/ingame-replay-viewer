@@ -31,6 +31,7 @@ const COVERED_KINDS = [
   ['Z-Moves', '-zpower'],
   ['a Z-Move through Protect', '-zbroken'],
   ['terrains', '-fieldstart'],
+  ['the end of a terrain', '-fieldend'],
 ] as const
 
 function kindOf(line: string): string | undefined {
