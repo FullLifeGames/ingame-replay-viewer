@@ -1,4 +1,4 @@
-// The terrains as the game says them (#131), on Gen 7 logs past the gate: a Surge ability's
+// The terrains as the game says them (#131), on Gen 7 logs: a Surge ability's
 // pop-up holds its terrain's line (`BattleScript_ElectricSurgeActivates`), a terrain's move says
 // it after its animation, and a terrain's end says its own line (`BattleScript_TerrainEnds`). The
 // terrain's background (`B_TERRAIN_BG_CHANGE`) needs a state the stream lacks (plan D2).

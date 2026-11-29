@@ -47,7 +47,7 @@ function sceneAfterLeads(script: BattleScript) {
 
 /**
  * The instructions of a Gen 7 log from `NEXT + 1` on, after a switch-in at `NEXT`, without the END,
- * with their lines and the fallbacks there: the gate refuses Gen 7, so the translate runs alone.
+ * with their lines and the fallbacks there.
  */
 export const gen7SceneOf = (...lines: string[]) => sceneAfterLeads(gen7ScriptOf(...lines))
 

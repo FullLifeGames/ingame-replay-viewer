@@ -1,4 +1,4 @@
-// Z-Moves as the game plays them (#131), on Gen 7 logs past the gate: `CancelerZMoves` empties the
+// Z-Moves as the game plays them (#131), on Gen 7 logs: `CancelerZMoves` empties the
 // text box, says the Z-Power line and plays the activation before the move's "used" line; a
 // damaging Z-Move says the full-force line, a status one plays its Z effect first.
 import { describe, expect, it } from 'vitest'

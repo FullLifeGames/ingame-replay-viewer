@@ -17,7 +17,10 @@ import types from './types.json'
 const GENS = PLAYED_GENS
 
 /** The species the expansion lacks, by generation: Rockruff-Dusk shows Rockruff (D11). */
-const SPECIES_GAPS: Readonly<Partial<Record<number, readonly string[]>>> = { 9: ['Rockruff-Dusk'] }
+const SPECIES_GAPS: Readonly<Partial<Record<number, readonly string[]>>> = {
+  7: ['Rockruff-Dusk'],
+  9: ['Rockruff-Dusk'],
+}
 
 const misses = (list: string[], lookup: (name: string) => Found) =>
   list.filter((name) => lookup(name).fallback !== undefined)
