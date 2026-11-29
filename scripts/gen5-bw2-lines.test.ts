@@ -154,6 +154,50 @@ describe('checkLineSources on the effect lines', () => {
   })
 })
 
+// Scene: Rocky Helmet's hit, Black Sludge's heal, a move's recoil, a status move's heal of its
+// user and Trick's swap each send the line their function sets up or puts (#141); a pin that
+// moves one fails the generator by its label and function.
+describe('checkLineSources on the lines of #141', () => {
+  const text = textNumbers(TEXT_INPUT)
+  const moved = (label: string, id: number): TextNumbers => ({
+    ...text,
+    set: { ...text.set, [label]: id },
+  })
+
+  it.each([
+    ['Bank0018_Text_HurtByRockyHelmet', 'HandlerRockyHelmet'],
+    ['Bank0018_Text_RestoredLittleHpUsing', 'HandlerBlackSludge'],
+    ['Bank0018_Text_DamagedByRecoil', 'ServerControl_CalcRecoil'],
+    ['Bank0018_Text_SHpRestored', 'ServerControl_SimpleRecover'],
+    ['Bank0018_Text_HurtBySpikes', 'HandlerSideSpikes'],
+    ['Bank0018_Text_BreaksMold', 'HandlerMoldBreakerMemberIn'],
+    ['Bank0018_Text_RadiatingBurstingAura', 'HandlerMoldBreakerMemberIn'],
+    ['Bank0018_Text_RadiatingBlazingAura', 'HandlerMoldBreakerMemberIn'],
+    ['Bank0018_Text_ExertingItsPressure', 'HandlerPressureMemberIn'],
+    ['Bank0018_Text_SwitchedItemsItsTarget', 'HandlerTrick'],
+    ['Bank0018_Text_ObtainedOne', 'HandlerTrick'],
+  ])('names %s when %s puts another line', (label, fn) => {
+    const { set } = textNumbers(TEXT_INPUT)
+    const other = set.Bank0018_Text_FillerZeta ?? Number.NaN
+    expect(() => {
+      checkLineSources(FLOW_INPUT, moved(label, other), GEN5_EFFECT_LINES)
+    }).toThrow(new Error(`${label} is not what ${fn} puts`))
+  })
+
+  // Spikes' set and end lines are the standard bank's, picked by HandlerSpikes' literal and by
+  // ServerDisplay_SideEffectEnd's switch.
+  it.each([
+    ['Bank0019_Text_SpikesWereScatteredAll', 'HandlerSpikes'],
+    ['Bank0019_Text_SpikesDisappearedFromAround', 'ServerDisplay_SideEffectEnd'],
+  ])('names %s when %s picks another line', (label, fn) => {
+    const other = text.standard.Bank0019_Text_FillerGamma ?? Number.NaN
+    const standard = { ...text.standard, [label]: other }
+    expect(() => {
+      checkLineSources(FLOW_INPUT, { ...text, standard }, GEN5_EFFECT_LINES)
+    }).toThrow(new Error(`${label} is not what ${fn} puts`))
+  })
+})
+
 // Scene: the generator holds both of the backend's tables to the C, the lines of hits, faints and
 // drags and the lines of the effects.
 describe('checkBackendLines', () => {

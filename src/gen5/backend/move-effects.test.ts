@@ -74,17 +74,141 @@ describe('a drain', () => {
       set('drained', DUGTRIO),
     ])
   })
+
+  // The cause reads as @pkmn's Gen 5 condition `drain`, whatever the letter case of the log.
+  it('heals the same way for a cause spelt `[from] Drain`', () => {
+    const lines = (cause: string) =>
+      writes(
+        '|move|p2a: Tyranitar|Drain Punch|p1a: Dugtrio',
+        '|-damage|p1a: Dugtrio|74/100',
+        `|-heal|p2a: Tyranitar|88/100|[from] ${cause}|[of] p1a: Dugtrio`,
+      )
+    expect(writtenAt(lines('Drain'), 2)).toEqual(writtenAt(lines('drain'), 2))
+    expect(writtenAt(lines('Drain'), 2)).toContainEqual(set('drained', DUGTRIO))
+  })
+})
+
+// Scene: Skarmory's Brave Bird hits, and the recoil costs Skarmory HP (census replay
+// gen5ou-2720451296, turn 5). ServerControl_CalcRecoil sets its line for the move's user and
+// takes the HP through ServerControl_SimpleDamageCore, which shows the line after the bar.
+describe('recoil', () => {
+  const all = writes(
+    '|move|p1a: Dugtrio|Brave Bird|p2a: Tyranitar',
+    '|-damage|p2a: Tyranitar|59/100',
+    '|-damage|p1a: Dugtrio|77/100|[from] Recoil',
+    '|move|p2a: Tyranitar|Crunch|p1a: Dugtrio',
+    '|-damage|p1a: Dugtrio|60/100',
+    '|-damage|p1a: Dugtrio|50/100|[from] Recoil',
+  )
+
+  it("takes the user's HP with its gauge, then shows the recoil line with the user", () => {
+    expect(writtenAt(all, 2)).toEqual([
+      cmd('SC_OP_SUBTRACT_HP', DUGTRIO, 23),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      set('recoil', DUGTRIO),
+    ])
+  })
+
+  it("writes nothing for a recoil on another Pokémon than the move's user", () => {
+    expect(writtenAt(all, 5)).toBeUndefined()
+  })
+})
+
+// Scene: Starmie at 40/100 uses Recover (census replay gen5ou-2720893786); Blissey's Soft-Boiled
+// and Ferrothorn's Synthesis in sun heal the same way. ServerControl_SimpleRecover heals each
+// target through ServerControl_RecoverHP and ServerControl_RecoverHPCore (the heal's effect at
+// its position, the HP and the gauge), then puts its line with the target.
+describe("a status move's heal of its user", () => {
+  it.each(['Recover', 'Soft-Boiled', 'Synthesis'])(
+    'heals with the effect, the HP and the gauge after %s, then shows its line',
+    (move) => {
+      const all = writes(
+        '|move|p2a: Tyranitar|Earthquake|p1a: Dugtrio',
+        '|-damage|p1a: Dugtrio|40/100',
+        `|move|p1a: Dugtrio|${move}|p1a: Dugtrio`,
+        '|-heal|p1a: Dugtrio|90/100',
+      )
+      expect(writtenAt(all, 3)).toEqual([
+        cmd('SC_EFFECT_BY_POS', NEAR.pos, NUMBERS.flow.recoverEffect),
+        cmd('SC_OP_ADD_HP', DUGTRIO, 50),
+        cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+        set('hpRestored', DUGTRIO),
+      ])
+    },
+  )
+
+  // Rest puts its sleep and a heal with no line of ServerControl_SimpleRecover; Wish's heal comes
+  // a turn later by its own effect; Copycat's Recover waits whole as a called move (moves.ts).
+  it.each([
+    [
+      'Rest',
+      [
+        '|move|p1a: Dugtrio|Rest|p1a: Dugtrio',
+        '|-status|p1a: Dugtrio|slp|[from] move: Rest',
+        '|-heal|p1a: Dugtrio|100/100 slp|[silent]',
+      ],
+    ],
+    [
+      'Wish',
+      [
+        '|move|p1a: Dugtrio|Wish|p1a: Dugtrio',
+        '|-heal|p1a: Dugtrio|100/100|[from] move: Wish|[wisher] Dugtrio',
+      ],
+    ],
+    [
+      'Recover called by Copycat',
+      [
+        '|move|p1a: Dugtrio|Recover|p1a: Dugtrio|[from] move: Copycat',
+        '|-heal|p1a: Dugtrio|100/100',
+      ],
+    ],
+    [
+      'Heal Pulse on its target',
+      ['|move|p2a: Tyranitar|Heal Pulse|p1a: Dugtrio', '|-heal|p1a: Dugtrio|100/100'],
+    ],
+    [
+      'a damaging move',
+      [
+        '|move|p1a: Dugtrio|Giga Drain|p2a: Tyranitar',
+        '|-damage|p2a: Tyranitar|80/100',
+        '|-heal|p1a: Dugtrio|100/100',
+      ],
+    ],
+  ])('writes nothing for the heal after %s', (_, lines) => {
+    const all = writes(
+      '|move|p2a: Tyranitar|Earthquake|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|40/100',
+      ...lines,
+    )
+    expect(writtenAt(all, lines.length + 1)).toBeUndefined()
+  })
+})
+
+// Scene: Latios switches out, and Scizor's Pursuit hits it first (census replay
+// smogtours-gen5ou-996448, turn 3). HandlerPursuitStart only queues the interrupt, and
+// ServerControl_SwitchOut runs the Pursuit's action through ActionOrder_InterruptProc before the
+// recall: the server puts nothing for the activation.
+describe('Pursuit on a switch', () => {
+  it('writes no command for the activation', () => {
+    const all = writes(
+      '|-activate|p2a: Tyranitar|move: Pursuit',
+      '|move|p1a: Dugtrio|Pursuit|p2a: Tyranitar|[from] Pursuit',
+      '|-damage|p2a: Tyranitar|60/100',
+    )
+    expect(writtenAt(all, 0)).toEqual([])
+  })
 })
 
 // Scene: an effect of a move that this module has no sequence for writes nothing.
 describe('the move effects it leaves', () => {
-  it('writes nothing for Endure, another block, another heal or a drain with no source', () => {
+  it('writes nothing for Endure, another block, another heal, a drain with no source or Trick', () => {
     const all = writes(
       '|-singleturn|p1a: Dugtrio|move: Endure',
       '|-block|p1a: Dugtrio|move: Quick Guard',
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
       '|-heal|p1a: Dugtrio|100/100|[from] drain',
+      '|-activate|p1a: Dugtrio|move: Trick|[of] p2a: Tyranitar',
     )
-    expect([0, 1, 2, 3].map((at) => writtenAt(all, at))).toEqual(Array(4).fill(undefined))
+    expect([0, 1, 2, 3, 4].map((at) => writtenAt(all, at))).toEqual(Array(5).fill(undefined))
   })
 })

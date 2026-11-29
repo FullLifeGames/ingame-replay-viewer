@@ -4,6 +4,7 @@ import type { ActorPlace } from '../src/gen5/bw2-numbers'
 import { continueRoute } from '../src/gen5/continue-route'
 import type { RamCheck, RamRef } from '../src/gen5/ram-check'
 import { firstRun, readMomentOptions, startLine, type StateFile } from './gen5-moment-args'
+import { CENSUS_TURNS } from './gen5-moment-census'
 import { EFFECTS_TURNS } from './gen5-moment-effects'
 import { HITS_TURN } from './gen5-moment-hits'
 import { SWITCHES_TURNS } from './gen5-moment-switches'
@@ -71,7 +72,7 @@ describe('readMomentOptions', () => {
 
   it('refuses a scene it does not know, a bad save name and minutes that are not positive', () => {
     expect(() => readMomentOptions(['--scene', 'other'], NOW)).toThrow(
-      '--scene takes known, unknown, hits, switches or effects, not "other".',
+      '--scene takes known, unknown, hits, switches, effects or census, not "other".',
     )
     expect(() => readMomentOptions(['--save', '../route-20'], NOW)).toThrow(
       '--save takes lower-case letters and digits, with single hyphens between them, not "../route-20".',
@@ -212,6 +213,21 @@ describe('readMomentOptions', () => {
     })
     expect(() => readMomentOptions(['--scene', 'effects'], NOW)).toThrow(
       "--scene effects plays hand turns after a test replay's start: give it --replay <id>.",
+    )
+  })
+
+  // Scene: the scene run of #141 plays hand turns of each sequence #141 added, with Protect's
+  // block, Iron Barbs, a drain and Focus Punch, as blocks.
+  it('plays the census scene beside --replay alone, with -census at the end of the label', () => {
+    const replay = ['--replay', 'gen5ou-2718717830']
+    const options = readMomentOptions([...replay, '--scene', 'census'], NOW)
+    expect(options).toMatchObject({
+      scene: 'census',
+      team: { from: 'replay', id: 'gen5ou-2718717830', turns: CENSUS_TURNS },
+      label: 'nosave-direct-gen5ou-2718717830-census',
+    })
+    expect(() => readMomentOptions(['--scene', 'census'], NOW)).toThrow(
+      "--scene census plays hand turns after a test replay's start: give it --replay <id>.",
     )
   })
 

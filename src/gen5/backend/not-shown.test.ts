@@ -10,9 +10,24 @@ describe('notShown', () => {
     const fallbacks: Gen5Fallback[] = [
       { line: 3, kind: 'moves', detail: 'Protect past the four moves Scizor holds' },
       { line: 4, kind: 'character', detail: 'é shows as ?' },
-      { line: 10, kind: 'unplayed', event: 'hitCount', detail: 'Black 2 does not play this yet' },
-      { line: 11, kind: 'unplayed', event: 'hitCount', detail: 'Black 2 does not play this yet' },
-      { line: 12, kind: 'unplayed', event: 'ohko', detail: 'Black 2 does not play this yet' },
+      {
+        line: 10,
+        kind: 'unplayed',
+        event: 'hitCount',
+        detail: 'Black 2 does not play this yet: a kind it does not play',
+      },
+      {
+        line: 11,
+        kind: 'unplayed',
+        event: 'hitCount',
+        detail: 'Black 2 does not play this yet: a kind it does not play',
+      },
+      {
+        line: 12,
+        kind: 'unplayed',
+        event: 'ohko',
+        detail: 'Black 2 does not play this yet: a kind it does not play',
+      },
       { line: 13, kind: 'line', event: 'message', detail: 'Black 2 has no such line' },
       { line: 14, kind: 'plain', event: 'switchIn', detail: 'plays as a plain switch: Baton Pass' },
     ]

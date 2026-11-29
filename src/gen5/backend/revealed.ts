@@ -6,6 +6,7 @@ import { toID } from '@pkmn/data'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
+import { isCalledMove } from './names.ts'
 import { refKey } from './slots.ts'
 
 /** One member's moves in the order the log first shows them, and its item and ability. */
@@ -146,7 +147,7 @@ function readMove(reading: Reading, event: Extract<ScriptEvent, { kind: 'move' }
     reveal(reading.abilities, event.user, FROZEN)
     reveal(reading.abilities, event.target, FROZEN)
   }
-  if (event.calledBy === undefined) addMove(reading, event.user, event.move, event.line)
+  if (!isCalledMove(event)) addMove(reading, event.user, event.move, event.line)
 }
 
 type Readers = {
