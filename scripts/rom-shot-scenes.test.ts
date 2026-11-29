@@ -7,8 +7,8 @@ import { SCREEN } from './rom-shot-probes.ts'
 import { missingScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
 import { handMadeStream } from './rom-shot-stream.ts'
 
-// The hand-made battle holds no Terastallization and no Mega Evolution (#89, #126).
-const HAND_MADE_LACKS = ['first-tera', 'first-mega', 'first-mega-sprite']
+// The hand-made battle holds no Terastallization, Mega Evolution or Z-Move (#89, #126, #132).
+const HAND_MADE_LACKS = ['first-tera', 'first-mega', 'first-mega-sprite', 'first-zpower']
 const scenesFor = (instructions: readonly Instruction[]) => scenesOf(streamOf(instructions))
 const named = (instructions: readonly Instruction[], name: string) =>
   scenesFor(instructions).find((scene) => scene.name === name)
@@ -43,6 +43,7 @@ describe('the scene points of a decoded instruction list (S6)', () => {
       'first-tera',
       'first-mega',
       'first-mega-sprite',
+      'first-zpower',
       'first-move',
       'first-hp',
       'first-status',

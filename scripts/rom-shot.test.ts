@@ -122,11 +122,10 @@ describe('the scenes a run must have', () => {
     expect(requiresEveryScene('994086')).toBe(false)
   })
 
-  it('leave out first-tera and the Mega scenes for the default runs, which hold neither (#89, #126)', () => {
+  it('leave out first-tera, the Mega scenes and first-zpower for the default runs (#89, #126, #132)', () => {
     expect(missingThatFails('994052', ['first-tera'])).toEqual([])
-    expect(missingThatFails('994052', ['first-tera', 'first-mega', 'first-mega-sprite'])).toEqual(
-      [],
-    )
+    const gimmicks = ['first-tera', 'first-mega', 'first-mega-sprite', 'first-zpower']
+    expect(missingThatFails('994052', gimmicks)).toEqual([])
     expect(missingThatFails('hand-made', ['first-tera', 'first-move'])).toEqual(['first-move'])
     expect(missingThatFails('994086', ['first-move'])).toEqual([])
     expect(missingThatFails('hand-made', missingScenes(handMadeStream()))).toEqual([])
