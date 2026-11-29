@@ -134,7 +134,7 @@ void ServerDisplay_SideEffectEnd(BtlServerFlow *flow, u32 effect, u32 side) {
     if (effect == SIDE_CONDITION_STEALTH_ROCK) {
         message = 8;
     } else if (effect == SIDE_CONDITION_SPIKES) {
-        message = 2;
+        message = 11;
     }
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, message, side, SC_MSG_ARG_END);
 }
@@ -269,6 +269,10 @@ static void HandlerStealthRock(BattleEventItem *item, BtlServerFlow *flow, u8 mo
     CommonCreateSideEffect(item, flow, monId, work, side, 4, cont, 10);
 }
 
+static void HandlerSpikes(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 13, 3);
+}
+
 static void HandlerSolarBeamCharge(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&msg->string, 5, 3);
     BattleHandler_StrSetup(&msg->string, 6, 56);
@@ -282,10 +286,24 @@ static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId,
 static void HandlerRoughSkin(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 41);
 }
+
+void HandlerMoldBreakerMemberIn(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    message = subId == ABILITY_TERAVOLT ? 69 : subId == ABILITY_TURBOBLAZE ? 65 : 68;
+    BattleHandler_StrSetup(&param->string, BTL_HANDLER_STRING_SET, message);
+}
+
+void HandlerPressureMemberIn(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 5, 64);
+    BattleHandler_StrSetup(&param->string, 6, 63);
+}
 `,
   sideC: `// Invented
 static void HandlerSideStealthRock(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
     BattleHandler_StrSetup(&damage->string, 6, 20);
+}
+
+static void HandlerSideSpikes(u8 side, BattleEventItem *item, BtlServerFlow *flow) {
+    BattleHandler_StrSetup(&damage->string, 6, 66);
 }
 `,
   conditionsC: `// Invented

@@ -169,11 +169,29 @@ describe('checkLineSources on the lines of #141', () => {
     ['Bank0018_Text_RestoredLittleHpUsing', 'HandlerBlackSludge'],
     ['Bank0018_Text_DamagedByRecoil', 'ServerControl_CalcRecoil'],
     ['Bank0018_Text_SHpRestored', 'ServerControl_SimpleRecover'],
+    ['Bank0018_Text_HurtBySpikes', 'HandlerSideSpikes'],
+    ['Bank0018_Text_BreaksMold', 'HandlerMoldBreakerMemberIn'],
+    ['Bank0018_Text_RadiatingBurstingAura', 'HandlerMoldBreakerMemberIn'],
+    ['Bank0018_Text_RadiatingBlazingAura', 'HandlerMoldBreakerMemberIn'],
+    ['Bank0018_Text_ExertingItsPressure', 'HandlerPressureMemberIn'],
   ])('names %s when %s puts another line', (label, fn) => {
     const { set } = textNumbers(TEXT_INPUT)
     const other = set.Bank0018_Text_FillerZeta ?? Number.NaN
     expect(() => {
       checkLineSources(FLOW_INPUT, moved(label, other), GEN5_EFFECT_LINES)
+    }).toThrow(new Error(`${label} is not what ${fn} puts`))
+  })
+
+  // Spikes' set and end lines are the standard bank's, picked by HandlerSpikes' literal and by
+  // ServerDisplay_SideEffectEnd's switch.
+  it.each([
+    ['Bank0019_Text_SpikesWereScatteredAll', 'HandlerSpikes'],
+    ['Bank0019_Text_SpikesDisappearedFromAround', 'ServerDisplay_SideEffectEnd'],
+  ])('names %s when %s picks another line', (label, fn) => {
+    const other = text.standard.Bank0019_Text_FillerGamma ?? Number.NaN
+    const standard = { ...text.standard, [label]: other }
+    expect(() => {
+      checkLineSources(FLOW_INPUT, { ...text, standard }, GEN5_EFFECT_LINES)
     }).toThrow(new Error(`${label} is not what ${fn} puts`))
   })
 })

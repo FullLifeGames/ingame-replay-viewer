@@ -142,6 +142,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       Bank0019_Text_ItsSuperEffective: 0x4b97,
       Bank0019_Text_PointedStonesDisappearedFrom: 0x4c4b,
       Bank0019_Text_PointedStonesFloatAir: 0x4c41,
+      Bank0019_Text_SpikesWereScatteredAll: 0x4c7d,
+      Bank0019_Text_SpikesDisappearedFromAround: 0x4c7f,
     },
     set: {
       Bank0018_Text_RestoredLittleHpUsing: 0x4bad,
@@ -189,6 +191,11 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       Bank0018_Text_HurtByRockyHelmet: 0x4c77,
       Bank0018_Text_DamagedByRecoil: 0x4c79,
       Bank0018_Text_SHpRestored: 0x4c7b,
+      Bank0018_Text_HurtBySpikes: 0x4c81,
+      Bank0018_Text_BreaksMold: 0x4c83,
+      Bank0018_Text_RadiatingBurstingAura: 0x4c85,
+      Bank0018_Text_RadiatingBlazingAura: 0x4c87,
+      Bank0018_Text_ExertingItsPressure: 0x4c89,
     },
   },
   flow: {

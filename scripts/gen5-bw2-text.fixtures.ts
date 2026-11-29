@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of eleven labels and a set bank of sixty-three, each with filler labels between
+/** A standard bank of fourteen labels and a set bank of seventy, each with filler labels between
  * the backend's own. */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
@@ -22,6 +22,9 @@ export const TEXT_INPUT: TextInput = {
     'Bank0019_Text_PointedStonesDisappearedFrom = The invented line of a side swept clean.',
     'Bank0019_Text_FillerTheta = A fifth invented line.',
     'Bank0019_Text_PointedStonesFloatAir = The invented line of stones around a side.',
+    'Bank0019_Text_SpikesDisappearedFromAround = The invented line of spikes swept away.',
+    'Bank0019_Text_FillerIota = A sixth invented line.',
+    'Bank0019_Text_SpikesWereScatteredAll = The invented line of spikes strewn around a side.',
     '\\pad{9}',
   ]),
   setBank: bank([
@@ -88,6 +91,13 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_DamagedByRecoil = The invented line of a hit that strikes back.',
     'Bank0018_Text_FillerChi = A fourteenth invented line in between.',
     'Bank0018_Text_SHpRestored = The invented line of a Pokémon that mends itself.',
+    'Bank0018_Text_ExertingItsPressure = The invented line of a Pokémon that bears down.',
+    'Bank0018_Text_FillerPsi = A fifteenth invented line in between.',
+    'Bank0018_Text_RadiatingBlazingAura = The invented line of a Pokémon wreathed in fire.',
+    'Bank0018_Text_HurtBySpikes = The invented line of spikes that jab.',
+    'Bank0018_Text_FillerOmega = A sixteenth invented line in between.',
+    'Bank0018_Text_BreaksMold = The invented line of a Pokémon that breaks the rules.',
+    'Bank0018_Text_RadiatingBurstingAura = The invented line of a Pokémon crackling with sparks.',
     '\\pad{5}',
   ]),
 }

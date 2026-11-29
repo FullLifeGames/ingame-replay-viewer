@@ -46,7 +46,7 @@ describe('quietLines', () => {
       'entry layouts Kite, Lamp',
       'pkm layouts PartyPkm, PkmBlockA, PkmBlockB; block table, cipher and shiny bound read',
       "text labels of the backend's lines found: standard 1 of 4, set 0 of 5",
-      "text labels of the backend's effect lines found: standard 0 of 2, set 1 of 42",
+      "text labels of the backend's effect lines found: standard 0 of 4, set 1 of 47",
       "line sources checked: each of the backend's lines is what its function puts",
       TEXT_BOX_LINE,
       GAUGE_LINE,
@@ -118,7 +118,7 @@ describe('quietLines', () => {
     }
     const ours = [
       "text labels of the backend's lines found: standard 0 of 4, set 0 of 5",
-      "text labels of the backend's effect lines found: standard 0 of 2, set 0 of 42",
+      "text labels of the backend's effect lines found: standard 0 of 4, set 0 of 47",
     ]
     const [pin, ...rest] = quietLines(sized)
     expect(pin).toBe('pokebw2 c0ffee')
