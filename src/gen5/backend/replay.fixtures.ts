@@ -186,6 +186,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       Bank0018_Text_FastAsleep: 0x4c71,
       Bank0018_Text_FrozenSolid_2: 0x4c73,
       Bank0018_Text_Poisoned: 0x4c75,
+      Bank0018_Text_HurtByRockyHelmet: 0x4c77,
+      Bank0018_Text_DamagedByRecoil: 0x4c79,
     },
   },
   flow: {

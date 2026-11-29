@@ -77,11 +77,14 @@ const FIELD_LINES = {
   ),
 } as const satisfies Record<string, Gen5Line>
 
-/** A held item's lines, Knock Off's, and Iron Barbs' (HandlerRoughSkin). */
+/** A held item's lines, Knock Off's, and Iron Barbs' and Rough Skin's (HandlerRoughSkin). Black
+ * Sludge's heal sets up Leftovers' line. */
 const ITEM_AND_ABILITY_LINES = {
   sitrusBerry: setLine('RestoredItsHealthUsing', itemString('HandlerSitrusBerryUse')),
   custapBerry: setLine('SLetMoveFirst', itemString('HandlerCustapBerryUse')),
   lifeOrb: setLine('LostSomeItsHp', itemString('HandlerLifeOrbReaction')),
+  rockyHelmet: setLine('HurtByRockyHelmet', itemString('HandlerRockyHelmet')),
+  blackSludge: setLine('RestoredLittleHpUsing', itemString('HandlerBlackSludge')),
   airBalloon: setLine('FloatsAirItsAir', itemString('HandlerAirBalloonMemberIn')),
   airBalloonPopped: setLine('SAirBalloonPopped', itemString('HandlerAirBalloonDamageReaction')),
   knockedOff: setLine('KnockedOffS', moveString('HandlerKnockOff')),
@@ -92,14 +95,15 @@ const ITEM_AND_ABILITY_LINES = {
   }),
 } as const satisfies Record<string, Gen5Line>
 
-/** The moves' own effects: Protect and its block, Focus Punch, a drain, Substitute's start, hit
- * and end (the hit and the end pass their line to ServerDisplay_SkyDropTargetAppear), and Solar
- * Beam's charge, which its handler puts as the charge starts (#110). */
+/** The moves' own effects: Protect and its block, Focus Punch, a drain, a recoil, Substitute's
+ * start, hit and end (the hit and the end pass their line to ServerDisplay_SkyDropTargetAppear),
+ * and Solar Beam's charge, which its handler puts as the charge starts (#110). */
 const MOVE_LINES = {
   protected: setLine('ProtectedItself', moveString('HandlerProtect')),
   protectBlocked: setLine('ProtectedItself_2', flowSet('ServerControl_RemoveNoEffectTargets')),
   focusing: setLine('TighteningItsFocus', moveString('HandlerFocuspunch')),
   drained: setLine('HadItsEnergyDrained', flowPicked('ServerControl_DamageDrain')),
+  recoil: setLine('DamagedByRecoil', flowString('ServerControl_CalcRecoil')),
   substitute: setLine('PutSubstitute', flowSet('ServerControl_Substitute')),
   substituteHit: setLine('SubstituteTookDamage', flowPicked('ServerControl_DamageSubstitute')),
   substituteFaded: setLine('SSubstituteFaded', flowPicked('ServerControl_BreakSubstitute')),

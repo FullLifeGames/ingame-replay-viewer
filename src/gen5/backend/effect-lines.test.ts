@@ -50,6 +50,8 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   sitrusBerry: ['Bank0018_Text_RestoredItsHealthUsing', ITEMS, 'HandlerSitrusBerryUse', STRING],
   custapBerry: ['Bank0018_Text_SLetMoveFirst', ITEMS, 'HandlerCustapBerryUse', STRING],
   lifeOrb: ['Bank0018_Text_LostSomeItsHp', ITEMS, 'HandlerLifeOrbReaction', STRING],
+  rockyHelmet: ['Bank0018_Text_HurtByRockyHelmet', ITEMS, 'HandlerRockyHelmet', STRING],
+  blackSludge: ['Bank0018_Text_RestoredLittleHpUsing', ITEMS, 'HandlerBlackSludge', STRING],
   airBalloon: ['Bank0018_Text_FloatsAirItsAir', ITEMS, 'HandlerAirBalloonMemberIn', STRING],
   airBalloonPopped: [
     'Bank0018_Text_SAirBalloonPopped',
@@ -68,6 +70,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   ],
   focusing: ['Bank0018_Text_TighteningItsFocus', MOVES, 'HandlerFocuspunch', STRING],
   drained: ['Bank0018_Text_HadItsEnergyDrained', FLOW, 'ServerControl_DamageDrain', PICKED],
+  recoil: ['Bank0018_Text_DamagedByRecoil', FLOW, 'ServerControl_CalcRecoil', STRING],
   substitute: ['Bank0018_Text_PutSubstitute', FLOW, 'ServerControl_Substitute', SET],
   substituteHit: [
     'Bank0018_Text_SubstituteTookDamage',

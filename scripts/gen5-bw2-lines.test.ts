@@ -154,6 +154,28 @@ describe('checkLineSources on the effect lines', () => {
   })
 })
 
+// Scene: Rocky Helmet's hit, Black Sludge's heal and a move's recoil each send the line their
+// function sets up (#141); a pin that moves one fails the generator by its label and function.
+describe('checkLineSources on the lines of #141', () => {
+  const text = textNumbers(TEXT_INPUT)
+  const moved = (label: string, id: number): TextNumbers => ({
+    ...text,
+    set: { ...text.set, [label]: id },
+  })
+
+  it.each([
+    ['Bank0018_Text_HurtByRockyHelmet', 'HandlerRockyHelmet'],
+    ['Bank0018_Text_RestoredLittleHpUsing', 'HandlerBlackSludge'],
+    ['Bank0018_Text_DamagedByRecoil', 'ServerControl_CalcRecoil'],
+  ])('names %s when %s puts another line', (label, fn) => {
+    const { set } = textNumbers(TEXT_INPUT)
+    const other = set.Bank0018_Text_FillerZeta ?? Number.NaN
+    expect(() => {
+      checkLineSources(FLOW_INPUT, moved(label, other), GEN5_EFFECT_LINES)
+    }).toThrow(new Error(`${label} is not what ${fn} puts`))
+  })
+})
+
 // Scene: the generator holds both of the backend's tables to the C, the lines of hits, faints and
 // drags and the lines of the effects.
 describe('checkBackendLines', () => {

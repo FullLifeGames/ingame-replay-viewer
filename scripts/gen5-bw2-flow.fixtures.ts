@@ -1,5 +1,5 @@
 // The invented C that the flow reader's specs hand to it (#107, #108) and the line check's specs
-// (#109): the functions it reads and the functions that put or pick the backend's lines, in an
+// (#109, #141): the functions it reads and the functions that put or pick the backend's lines, in an
 // order of their own, each reduced to the shape the reader accepts, with numbers of our own and
 // each callee's parameters in an order of their own. The message IDs match the lines of
 // TEXT_INPUT (gen5-bw2-text.fixtures.ts), and some functions also put a message of the other
@@ -196,6 +196,10 @@ u32 ServerControl_CheckChargeTurn(BtlServerFlow *flow, u16 move, BtlMonSet *targ
     return result ? BTL_CHARGE_RELEASED : BTL_CHARGE_RELEASE_FAILED;
 }
 
+void ServerControl_CalcRecoil(BtlServerFlow *flow, u32 damage, BattleMon *mon) {
+    BattleHandler_StrSetup(&flow->message, 6, 60);
+}
+
 u16 ServerControl_DamageSubstitute(BtlServerFlow *flow, BattleMon *target, u16 damage) {
     ServerDisplay_EffectivenessMessageMulti(flow, 1, &effectiveness, &target, FALSE);
     ServerDisplay_SkyDropTargetAppear(flow, target, 8);
@@ -232,6 +236,15 @@ static void HandlerAirBalloonMemberIn(BattleEventItem *item, BtlServerFlow *flow
 
 static void HandlerSitrusBerryUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 44);
+}
+
+static void HandlerRockyHelmet(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 58);
+}
+
+static void HandlerBlackSludge(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&recoverParam->string, 6, 2);
+    BattleHandler_StrSetup(&damageParam->string, 6, 13);
 }
 `,
   movesC: `// Invented
