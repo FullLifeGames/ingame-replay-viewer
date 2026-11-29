@@ -30,7 +30,8 @@ import {
   itemRemoved,
   itemShown,
 } from '../text/phrases-items'
-import { type Context, type EventOf, type HitStage, type Placed, sameMon } from './context'
+import { type Context, type EventOf, type HitStage, sameMon } from './context'
+import { sayAtHit } from './hits'
 
 /** The expansion's number of the item, or undefined for an item it lacks. */
 function numberOf(name: string): number | undefined {
@@ -194,14 +195,6 @@ function hitStageOf(event: EventOf<'itemEnd'>): HitStage | undefined {
   return usedUp(event) && hangsOn(event.item) ? 'result' : undefined
 }
 
-/** Whether `next` is a move's hit on `who`. */
-const hitOn = (next: ScriptEvent | undefined, who: PokemonRef, ctx: Context) =>
-  next?.kind === 'damage' &&
-  next.cause === undefined &&
-  next.silent !== true &&
-  sameMon(next.who, who) &&
-  !sameMon(ctx.mover, who)
-
 /**
  * An item gone. One whose line the game says in the hit after it waits for that hit, which
  * `hits.ts` plays; the end with no hit after it says its line where the log has it.
@@ -212,13 +205,8 @@ export function itemEnd(event: EventOf<'itemEnd'>, ctx: Context): void {
     else endItem(event, ctx)
   }
   const stage = hitStageOf(event)
-  if (stage === undefined || !hitOn(ctx.near(1), event.who, ctx)) {
-    say()
-    return
-  }
-  const placed: Placed[] = []
-  ctx.capture(placed, say)
-  ctx.afterHit = { who: event.who, stage, placed }
+  if (stage === undefined) say()
+  else sayAtHit(event.who, stage, say, ctx)
 }
 
 /** The berry eaten on the line before lessened the hit; that `[eat]` cleared the item. */
