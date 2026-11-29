@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { POKEBW2 } from '../src/gen5/pokebw2-pin.ts'
 
 import { bw2Error } from './gen5-bw2-error.ts'
+import { FORM_FILES } from './gen5-bw2-forms.ts'
 
 /** The pin lives in src/gen5/, where the page reads it too (#111). */
 export { POKEBW2 }
@@ -106,6 +107,9 @@ export const POKEBW2_FILES: readonly string[] = [
   'lib/nnsys/include/nnsys/g2d.h',
   'lib/nitro/include/nitro/gx.h',
   'lib/nitro/include/nitro/fx.h',
+  // The forms (#140): forms.json and the data.json of each species with formes in @pkmn's Gen 5
+  // data, computed from @pkmn, so no species name stands here.
+  ...Object.values(FORM_FILES),
 ]
 
 /** Reads one file of pokebw2 by its path inside the checkout. */

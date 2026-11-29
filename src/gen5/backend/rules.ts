@@ -112,6 +112,12 @@ const RULES = {
   item: play,
   itemEnd: play,
   ability: play,
+  // Only Gen 7 logs the Z-Move lines (#131), and the Gen 5 backend plays Gen 1 to 5 alone.
+  zPower: unplayed,
+  zBroken: unplayed,
+  // Only Gen 6 and later log the terrains (#131).
+  fieldStart: unplayed,
+  fieldEnd: unplayed,
 } satisfies { readonly [K in ScriptEvent['kind']]: Rule<K> }
 
 /** The rule of `event`'s kind; throws by name for a kind with none. */

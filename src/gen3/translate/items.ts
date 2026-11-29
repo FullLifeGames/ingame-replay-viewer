@@ -16,7 +16,9 @@
 // the pop-up and the animation of `BattleScript_QuickClawActivation` stay out (#105, D9). Focus
 // Sash and a berry that weakens a hit (`[weaken]`) end before the hit's `-damage` in the log; the
 // game says them in the hit's lines (#105, D8), so their lines wait for it. Focus Sash shows no
-// pop-up and no animation here, which `BattleScript_HangedOnMsg` plays before its line.
+// pop-up and no animation here, which `BattleScript_HangedOnMsg` plays before its line. Eject
+// Button and Eject Pack show their pop-up, play the held item animation and say their line
+// (`BattleScript_EjectItemActivates`); the switch after them says no come-back line (#131, D12).
 import { Dex, toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
@@ -25,12 +27,15 @@ import { itemOf } from '../tables/lookup'
 import {
   actedFaster,
   berryWeakened,
+  ejected,
+  ejects,
   hangsOn,
   isSteal,
   itemRemoved,
   itemShown,
 } from '../text/phrases-items'
-import { type Context, type EventOf, type HitStage, type Placed, sameMon } from './context'
+import { type Context, type EventOf, type HitStage, sameMon } from './context'
+import { sayAtHit } from './hits'
 
 /** The expansion's number of the item, or undefined for an item it lacks. */
 function numberOf(name: string): number | undefined {
@@ -194,14 +199,6 @@ function hitStageOf(event: EventOf<'itemEnd'>): HitStage | undefined {
   return usedUp(event) && hangsOn(event.item) ? 'result' : undefined
 }
 
-/** Whether `next` is a move's hit on `who`. */
-const hitOn = (next: ScriptEvent | undefined, who: PokemonRef, ctx: Context) =>
-  next?.kind === 'damage' &&
-  next.cause === undefined &&
-  next.silent !== true &&
-  sameMon(next.who, who) &&
-  !sameMon(ctx.mover, who)
-
 /**
  * An item gone. One whose line the game says in the hit after it waits for that hit, which
  * `hits.ts` plays; the end with no hit after it says its line where the log has it.
@@ -212,13 +209,8 @@ export function itemEnd(event: EventOf<'itemEnd'>, ctx: Context): void {
     else endItem(event, ctx)
   }
   const stage = hitStageOf(event)
-  if (stage === undefined || !hitOn(ctx.near(1), event.who, ctx)) {
-    say()
-    return
-  }
-  const placed: Placed[] = []
-  ctx.capture(placed, say)
-  ctx.afterHit = { who: event.who, stage, placed }
+  if (stage === undefined) say()
+  else sayAtHit(event.who, stage, say, ctx)
 }
 
 /** The berry eaten on the line before lessened the hit; that `[eat]` cleared the item. */
@@ -227,17 +219,44 @@ function weakened({ who, item, line }: EventOf<'itemEnd'>, ctx: Context): void {
   ctx.print(line, berryWeakened(ctx.mon(who), item))
 }
 
+/** Whether `event` is an item used up that switches its holder out (Eject Button, Eject Pack). */
+const ejectsBy = (event: EventOf<'itemEnd'>) => usedUp(event) && ejects(event.item)
+
+/**
+ * Whether `who` was switched out by its item in this turn, before the switch in hand: the game
+ * returns it to its ball with no line (`BattleScript_EjectItemActivates`).
+ */
+export function ejectedBefore(who: PokemonRef, ctx: Context): boolean {
+  for (const event of ctx.script.events.slice(0, ctx.at).toReversed()) {
+    if (event.kind === 'turn' || (event.kind === 'switchIn' && sameMon(event.replaces, who))) {
+      return false
+    }
+    if (event.kind === 'itemEnd' && ejectsBy(event) && sameMon(event.who, who)) return true
+  }
+  return false
+}
+
 function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
   const { who, cause, line } = event
   const source = takerOf(event, ctx)
   const number = heldItem(ctx, line, event.item)
-  if (event.eaten || usedForNext(event, ctx)) {
-    // A berry eaten for confusion alone shows none (`BattleScript_BerryCureConfusionRet`).
-    if (!(event.eaten && endsConfusion(ctx.near(1), who))) showPopUp(who, event.item, line, ctx)
-    const anim = event.eaten ? 'heldItemBerry' : 'heldItemEffect'
-    ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim })
+  if (event.eaten || usedForNext(event, ctx) || ejectsBy(event)) {
+    playUse(event, ctx)
   } else if (!event.silent) {
     ctx.print(line, itemRemoved(ctx.mon(who), event.item, cause, source && ctx.mon(source)))
   }
   if (number !== undefined) ctx.emit(line, { op: 'item', side: who.side, slot: who.index, item: 0 })
+}
+
+/**
+ * An item eaten or used: its pop-up and its animation, and the line of an item that switches its
+ * holder out. A berry eaten for confusion alone shows no pop-up
+ * (`BattleScript_BerryCureConfusionRet`).
+ */
+function playUse(event: EventOf<'itemEnd'>, ctx: Context): void {
+  const { who, line } = event
+  if (!(event.eaten && endsConfusion(ctx.near(1), who))) showPopUp(who, event.item, line, ctx)
+  const anim = event.eaten ? 'heldItemBerry' : 'heldItemEffect'
+  ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim })
+  if (ejectsBy(event)) ctx.print(line, ejected(ctx.mon(who), event.item))
 }

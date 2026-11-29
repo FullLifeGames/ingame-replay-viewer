@@ -12,6 +12,7 @@ import { ITEM_TEMPLATES } from '../src/gen3/text/phrases-items.ts'
 import { CANT_TEMPLATES, STATUS_TEMPLATES } from '../src/gen3/text/phrases-status.ts'
 import { TURN_TEMPLATES } from '../src/gen3/text/phrases-turn.ts'
 import { TYPE_TEMPLATES } from '../src/gen3/text/phrases-types.ts'
+import { Z_TEMPLATES } from '../src/gen3/text/phrases-z.ts'
 import { MOVE_TEMPLATES, STAT_TEMPLATES } from '../src/gen3/text/phrases.ts'
 import { NAME_TEMPLATES } from '../src/gen3/text/names.ts'
 
@@ -55,6 +56,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   types: TYPE_TEMPLATES,
   items: ITEM_TEMPLATES,
   charge: CHARGE_TEMPLATES,
+  z: Z_TEMPLATES,
 }
 
 const withValue = (placeholder: string, value: string, ...before: unknown[]): Sample => ({
@@ -138,6 +140,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   },
   'effects.megaEvolved': withValue('B_BUFF1', 'Venusaur', FAR),
   'effects.megaWish': { args: [ERIC, FAR], fill: { B_ATK_TRAINER_NAME: ERIC } },
+  'effects.celebrated': withValue('B_PLAYER_NAME', ERIC),
   'effects.tookAttack': withValue('B_BUFF1', nb('Future Sight'), FAR),
   'effects.bufferEnds': withValue('B_BUFF1', 'Taunt', FAR),
   'effects.inLoveWith': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
@@ -164,6 +167,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   },
   'items.hungOn': withValue('B_LAST_ITEM', nb('Focus Sash'), FAR),
   'items.berryWeakened': withValue('B_LAST_ITEM', nb('Chople Berry'), FAR),
+  'items.ejected': withValue('B_LAST_ITEM', nb('Eject Button'), FAR),
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),
   'items.actsFaster': withValue('B_BUFF1', nb('Custap Berry'), FAR),
   'items.acquired': withValue('B_ATK_ABILITY', 'Mummy', FAR),

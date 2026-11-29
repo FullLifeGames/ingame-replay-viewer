@@ -44,7 +44,7 @@ const mon = (species: string, ability: string) =>
       ability,
       moves: ['Tackle'],
     },
-    { ot: { name: 'Ann', id: 0, gender: 0 }, salt: 0, format: FORMAT },
+    { ot: { name: 'Ann', id: 0, gender: 0 }, salt: 0, format: FORMAT, forms: REPLAY_NUMBERS.forms },
   )
 
 const REPLAY: Gen5Replay = {

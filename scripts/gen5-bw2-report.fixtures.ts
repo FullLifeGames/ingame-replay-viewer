@@ -1,7 +1,8 @@
 // The invented numbers of the generator's report (scripts/gen5-bw2-report.ts): pokebw2's names
 // with symbols, codes, clients and list entries of their own; the parts of the text box, the
-// gauge and the effects come from their own fixtures. scripts/gen5-fixtures-real.test.ts holds
-// that no number here equals the generated one under the same name.
+// gauge, the effects and the forms come from their own fixtures.
+// scripts/gen5-fixtures-real.test.ts holds that no number here equals the generated one under the
+// same name.
 import {
   BW2_NUMBERS_VERSION,
   type Bw2Numbers,
@@ -9,6 +10,8 @@ import {
   type StructLayout,
 } from '../src/gen5/bw2-numbers.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
+import { formNumbers } from './gen5-bw2-forms.ts'
+import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT } from './gen5-bw2-gauge.fixtures.ts'
 import { textBoxNumbers } from './gen5-bw2-textbox.ts'
@@ -112,4 +115,5 @@ export const REPORT_NUMBERS: Bw2Numbers = {
   effects: REPLAY_NUMBERS.effects,
   textBox: textBoxNumbers(TEXT_BOX_INPUT),
   gauge: gaugeNumbers(GAUGE_INPUT),
+  forms: formNumbers(FORM_INPUT, FORM_ORDER),
 }

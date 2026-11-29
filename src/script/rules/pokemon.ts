@@ -115,7 +115,8 @@ function statChange({ line, args, kwArgs, battle }: RuleInput<StatKey>): ScriptE
     return [{ kind: 'statLimit', line, who, stat, direction, ...cause }]
   }
   const sign = kind === '-unboost' ? -1 : 1
-  return [{ kind: 'statChange', line, who, stat, stages: sign * stages, ...cause }]
+  const zEffect = 'zeffect' in kwArgs && kwArgs.zeffect ? { zEffect: true as const } : {}
+  return [{ kind: 'statChange', line, who, stat, stages: sign * stages, ...cause, ...zEffect }]
 }
 
 /**
@@ -232,7 +233,7 @@ export const POKEMON_RULES = {
       },
     ],
   },
-  '|-boost|': { arity: 3, reads: ['from'], build: statChange },
+  '|-boost|': { arity: 3, reads: ['from', 'zeffect'], build: statChange },
   '|-unboost|': { arity: 3, reads: ['from'], build: statChange },
   '|-setboost|': { arity: 3, reads: ['from'], build: statSet },
   '|-clearnegativeboost|': { arity: 1, reads: ['silent'], build: negativeStatReset },

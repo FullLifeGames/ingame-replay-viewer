@@ -105,6 +105,29 @@ export const FIELD_TEMPLATES = {
   perishSong: tagged('STRINGID_FAINTINTHREE', () => {
     return 'All Pokémon that heard the song will faint in three turns!'
   }),
+  electricTerrain: tagged('STRINGID_TERRAINBECOMESELECTRIC', () => {
+    return 'An electric current ran across the battlefield!'
+  }),
+  grassyTerrain: tagged('STRINGID_TERRAINBECOMESGRASSY', () => {
+    return 'Grass grew to cover the battlefield!'
+  }),
+  mistyTerrain: tagged(
+    'STRINGID_TERRAINBECOMESMISTY',
+    () => 'Mist swirled around the battlefield!',
+  ),
+  psychicTerrain: tagged('STRINGID_TERRAINBECOMESPSYCHIC', () => 'The battlefield got weird!'),
+  electricTerrainEnd: tagged('STRINGID_ELECTRICTERRAINENDS', () => {
+    return 'The electricity disappeared from the battlefield.'
+  }),
+  grassyTerrainEnd: tagged('STRINGID_GRASSYTERRAINENDS', () => {
+    return 'The grass disappeared from the battlefield.'
+  }),
+  mistyTerrainEnd: tagged('STRINGID_MISTYTERRAINENDS', () => {
+    return 'The mist disappeared from the battlefield.'
+  }),
+  psychicTerrainEnd: tagged('STRINGID_PSYCHICTERRAINENDS', () => {
+    return 'The weirdness disappeared from the battlefield!'
+  }),
 }
 
 const T = FIELD_TEMPLATES
@@ -230,6 +253,25 @@ export function sideEnded(
 export function fieldActivated(effect: Effect): Phrase {
   if (toID(effect.name) === 'perishsong') return { text: T.perishSong.render() }
   return ownPhrase(`${held(effect.name)} took effect!`, `${effect.name} on the field`)
+}
+
+type TerrainPhase = 'start' | 'end'
+
+/** The terrains' lines by the terrain's id: `BattleScript_*SurgeActivates`, `gTerrainStringIds`. */
+const TERRAINS: Readonly<Record<string, Readonly<Record<TerrainPhase, () => string>>>> = {
+  electricterrain: { start: T.electricTerrain.render, end: T.electricTerrainEnd.render },
+  grassyterrain: { start: T.grassyTerrain.render, end: T.grassyTerrainEnd.render },
+  mistyterrain: { start: T.mistyTerrain.render, end: T.mistyTerrainEnd.render },
+  psychicterrain: { start: T.psychicTerrain.render, end: T.psychicTerrainEnd.render },
+}
+
+/** A terrain's start, by its move or an ability alike, and its end. */
+export function terrainText(terrain: Effect, phase: TerrainPhase): Phrase {
+  const text = TERRAINS[toID(terrain.name)]?.[phase]()
+  if (text !== undefined) return { text }
+  const own =
+    phase === 'start' ? `${held(terrain.name)} took effect!` : `${held(terrain.name)} ended.`
+  return ownPhrase(own, `${terrain.name} at its ${phase}`)
 }
 
 /** The win and tie lines (D8), shared with the Gen 5 backend. */

@@ -37,7 +37,7 @@ describe('replayTeam', () => {
     expect(team.lines[286]).toBe('|-message|isolatedstar forfeited.')
     expect(team.end).toEqual(replayEnd(replayScript('gen5ou-2718717830')))
     const ofTeams = team.fallbacks.filter((one) => one.kind !== 'unplayed' && one.kind !== 'line')
-    expect(ofTeams.map((one) => one.kind)).toEqual(['form', 'set'])
+    expect(ofTeams.map((one) => one.kind)).toEqual(['set'])
   })
 
   // Scene: the hits scene (#107) plays a hand turn of the replay's leads as blocks.

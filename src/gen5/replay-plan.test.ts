@@ -203,7 +203,7 @@ describe('replayEntry', () => {
     ability: 'Torrent',
     moves: ['Tackle'],
   } as const
-  const written = writtenMon(mon, { ot, salt: 0, format })
+  const written = writtenMon(mon, { ot, salt: 0, format, forms: REPLAY_NUMBERS.forms })
   const replay: Gen5Replay = { ...REPLAY, parties: { player: [written], opponent: [written] } }
   const checks: RamCheck[] = [{ name: 'adapter', address: 0x02150000, width: 4 }]
   // The entry's party layouts taken from the format's fixture, which the sealed Pokémon fit.

@@ -54,8 +54,8 @@ const HTML_PAGE = '<!DOCTYPE html>\n<html><body>Not here</body></html>'
 const GEN8 = readReplay({ ...replay994052, log: replay994052.log.replace('|gen|3\n', '|gen|8\n') })
 
 describe('visitorLine for the replay', () => {
-  it('names every generation the backend plays (#86, #88, #125)', () => {
-    expect(PLAYED_FORMATS).toBe('Gen 1 to 6 and Gen 9 singles')
+  it('names every generation the backend plays (#86, #88, #125, #131)', () => {
+    expect(PLAYED_FORMATS).toBe('Gen 1 to 7 and Gen 9 singles')
   })
 
   it('gives a log that starts with |gen|8 the generation line, from the typed refusal', () => {
@@ -71,10 +71,10 @@ describe('visitorLine for the replay', () => {
   })
 
   it('reads the generation from the refusal, never from its message', () => {
-    const refusal = Object.assign(new GenerationRefusal(7, PLAYED_GENS_TEXT), {
-      message: 'this one is Gen 8',
+    const refusal = Object.assign(new GenerationRefusal(8, PLAYED_GENS_TEXT), {
+      message: 'this one is Gen 7',
     })
-    expect(visitorLine(refusal).line).toMatch(/^This replay is a Gen 7 battle\./)
+    expect(visitorLine(refusal).line).toMatch(/^This replay is a Gen 8 battle\./)
   })
 
   it('gives a doubles log the game type line, from the typed refusal', () => {

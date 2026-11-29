@@ -39,15 +39,20 @@ const charsetRead = (text: string) => decodeText(encodeText(text))
  * The mechanic fallbacks the test replays may take, each a look or a state the stream lacks:
  * Perish Song's first count, whose later counts print; Bide's first turn, which the expansion
  * shows as the move alone; Protosynthesis's end, which the expansion has no message for; and
- * Illusion's end, which the stream plays as a switch (#98), in both Gen 9 random battles. A new
- * one fails until it is named here, and one that no test replay takes fails unless NAMED_AHEAD
- * holds it.
+ * Illusion's end, which the stream plays as a switch (#98), in both Gen 9 random battles; in both
+ * Gen 7 replays (#131), the Z-Power's look, which #132 takes away, and the terrains' background,
+ * which the terrain look's issue takes away. A new one fails until it is named here, and one that
+ * no test replay takes fails unless NAMED_AHEAD holds it.
  */
 const NAMED_MECHANICS: ReadonlySet<string> = new Set([
   mechanicGap('perish3', 'starting').detail,
   mechanicGap('Bide', 'starting').detail,
   mechanicGap('Protosynthesis', 'ending').detail,
   illusionGap().detail,
+  mechanicGap('Z-Power', 'starting').detail,
+  mechanicGap('Electric Terrain', 'starting').detail,
+  mechanicGap('Misty Terrain', 'starting').detail,
+  mechanicGap('Psychic Terrain', 'starting').detail,
 ])
 
 /**

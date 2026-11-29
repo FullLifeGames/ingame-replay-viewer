@@ -33,6 +33,8 @@ import { entryNumbers } from './gen5-bw2-entry.ts'
 import { ENTRY_INPUT } from './gen5-bw2-entry.fixtures.ts'
 import { fontNumbers } from './gen5-bw2-font.ts'
 import { FONT_INPUT } from './gen5-bw2-font.fixtures.ts'
+import { formNumbers } from './gen5-bw2-forms.ts'
+import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT, ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures.ts'
 import { pkmNumbers } from './gen5-bw2-pkm.ts'
@@ -202,6 +204,12 @@ const COMPARED = [
     path: ['pkm', 'items'],
   },
   {
+    module: 'scripts/gen5-bw2-forms.fixtures.ts',
+    name: 'FORM_INPUT',
+    value: formNumbers(FORM_INPUT, FORM_ORDER),
+    path: ['forms'],
+  },
+  {
     module: 'scripts/gen5-moment-party.fixtures.ts',
     name: 'PARTY_NUMBERS',
     value: PARTY_NUMBERS.battle,
@@ -224,6 +232,7 @@ const COMPARED = [
       'battle',
       'textBox',
       'gauge',
+      'forms',
     ] as const
   ).map((key) => ({
     module: 'src/gen5/backend/replay.fixtures.ts',

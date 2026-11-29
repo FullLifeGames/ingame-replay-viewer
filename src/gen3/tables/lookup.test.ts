@@ -4,6 +4,7 @@ import { Gen3Error } from '../errors'
 import abilities from './abilities.json'
 import { genericMove } from './generic'
 import { abilityOf, constantOf, itemOf, moveOf, readTable, speciesOf, typeOf } from './lookup'
+import moves from './moves.json'
 import species from './species.json'
 
 describe('constantOf (T8)', () => {
@@ -37,6 +38,12 @@ describe('lookups by @pkmn name', () => {
     const [number] = species.SPECIES_CHARIZARD_MEGA_X
     expect(speciesOf('Charizard-Mega-X')).toEqual({ number, name: 'Charizard' })
     expect(number).not.toBe(speciesOf('Charizard').number)
+  })
+
+  // A Z-Move is a move of its own in the expansion (#131): the MOVE op plays its own animation.
+  it('give a Z-Move its own MOVE_* row', () => {
+    const [number, name] = moves.MOVE_SUBZERO_SLAMMER
+    expect(moveOf('Subzero Slammer')).toEqual({ number, name })
   })
 
   it('take the given name where the expansion has no display name', () => {

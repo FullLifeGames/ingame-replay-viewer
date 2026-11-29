@@ -1,9 +1,11 @@
 // Spec helpers for the Gen 3 game backend: the instruction stream of a short battle log.
 import type { Side } from '../script/types'
-import { NEXT, scriptOf } from '../script/testing'
+import type { BattleScript } from '../script/events'
+import { gen7ScriptOf, gen9ScriptOf, NEXT, scriptOf } from '../script/testing'
 import { buildGen3Stream, type Gen3Stream } from './backend'
 import type { Instruction } from './stream/instructions'
 import { abilityOf } from './tables/lookup'
+import { translate } from './translate/index'
 
 /** The game backend's output for Alice's Dugtrio against Bob's Tyranitar, then `lines`. */
 export const streamOfLog = (...lines: string[]): Gen3Stream => buildGen3Stream(scriptOf(...lines))
@@ -29,3 +31,25 @@ export const popUp = (side: Side, name: string, show: boolean) => ({
   ability: abilityOf(name).number,
   show,
 })
+
+/** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
+function sceneAfterLeads(script: BattleScript) {
+  const translation = translate(script)
+  const after = translation.instructions.filter(
+    ({ line, instruction }) => line > NEXT && instruction.op !== 'end',
+  )
+  return {
+    steps: after.map(({ instruction }) => plain(instruction)),
+    lines: after.map(({ line }) => line),
+    fallbacks: translation.fallbacks.filter(({ line }) => line > NEXT),
+  }
+}
+
+/**
+ * The instructions of a Gen 7 log from `NEXT + 1` on, after a switch-in at `NEXT`, without the END,
+ * with their lines and the fallbacks there.
+ */
+export const gen7SceneOf = (...lines: string[]) => sceneAfterLeads(gen7ScriptOf(...lines))
+
+/** The same for a Gen 9 log, for the items and abilities only a later generation has. */
+export const gen9SceneOf = (...lines: string[]) => sceneAfterLeads(gen9ScriptOf(...lines))

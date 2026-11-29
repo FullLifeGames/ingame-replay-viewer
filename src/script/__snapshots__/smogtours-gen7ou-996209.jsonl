@@ -1,0 +1,408 @@
+{"gen":7,"format":"[Gen 7] OU","teams":{"near":[{"species":"Medicham","name":"Medicham","gender":"F","level":100,"shiny":false},{"species":"Tapu Koko","name":"Tapu Koko","level":100,"shiny":false},{"species":"Hawlucha","name":"Hawlucha","gender":"M","level":100,"shiny":false},{"species":"Kyurem-Black","name":"Kyurem","level":100,"shiny":false},{"species":"Landorus-Therian","name":"Landorus","gender":"M","level":100,"shiny":false},{"species":"Magearna","name":"Magearna","level":100,"shiny":false}],"far":[{"species":"Charizard","name":"rejoice","gender":"M","level":100,"shiny":true},{"species":"Heatran","name":"premonition","gender":"F","level":100,"shiny":false},{"species":"Victini","name":"release","level":100,"shiny":false},{"species":"Landorus-Therian","name":"deception","gender":"M","level":100,"shiny":false},{"species":"Serperior","name":"distasteful","gender":"F","level":100,"shiny":true},{"species":"Tapu Fini","name":"kiss","level":100,"shiny":true}]},"preview":{"near":[{"species":"Medicham","gender":"F","level":100},{"species":"Tapu Koko","level":100},{"species":"Hawlucha","gender":"M","level":100},{"species":"Kyurem-Black","level":100},{"species":"Landorus-Therian","gender":"M","level":100},{"species":"Magearna","level":100}],"far":[{"species":"Charizard","gender":"M","level":100},{"species":"Heatran","gender":"F","level":100},{"species":"Victini","level":100},{"species":"Landorus-Therian","gender":"M","level":100},{"species":"Serperior","gender":"F","level":100},{"species":"Tapu Fini","level":100}]}}
+{"line":0,"text":"|inactive|Battle timer is ON: inactive players will automatically lose when time's up.","reason":"timer"}
+{"line":1,"text":"|t:|1795889356","reason":"timestamp"}
+{"line":2,"text":"|gametype|singles","reason":"metadata"}
+{"kind":"player","line":3,"side":"near","name":"he who is i","avatar":"102"}
+{"kind":"player","line":4,"side":"far","name":"deutzias","avatar":"#uucliambipoms"}
+{"line":5,"text":"|gen|7","reason":"metadata"}
+{"line":6,"text":"|tier|[Gen 7] OU","reason":"metadata"}
+{"line":7,"text":"|rule|HP Percentage Mod: HP is shown in percentages","reason":"rule"}
+{"line":8,"text":"|rule|Endless Battle Clause: Forcing endless battles is banned","reason":"rule"}
+{"line":9,"text":"|rule|Sleep Clause Mod: Limit one foe put to sleep","reason":"rule"}
+{"line":10,"text":"|rule|Species Clause: Limit one of each Pokemon","reason":"rule"}
+{"line":11,"text":"|rule|OHKO Clause: OHKO moves are banned","reason":"rule"}
+{"line":12,"text":"|rule|Evasion Items Clause: Evasion items are banned","reason":"rule"}
+{"line":13,"text":"|rule|Evasion Moves Clause: Evasion moves are banned","reason":"rule"}
+{"line":14,"text":"|clearpoke","reason":"preview"}
+{"line":15,"text":"|poke|p1|Medicham, F|item","reason":"preview"}
+{"line":16,"text":"|poke|p1|Tapu Koko|item","reason":"preview"}
+{"line":17,"text":"|poke|p1|Hawlucha, M|item","reason":"preview"}
+{"line":18,"text":"|poke|p1|Kyurem-Black|item","reason":"preview"}
+{"line":19,"text":"|poke|p1|Landorus-Therian, M|item","reason":"preview"}
+{"line":20,"text":"|poke|p1|Magearna|item","reason":"preview"}
+{"line":21,"text":"|poke|p2|Charizard, M|item","reason":"preview"}
+{"line":22,"text":"|poke|p2|Heatran, F|item","reason":"preview"}
+{"line":23,"text":"|poke|p2|Victini|item","reason":"preview"}
+{"line":24,"text":"|poke|p2|Landorus-Therian, M|item","reason":"preview"}
+{"line":25,"text":"|poke|p2|Serperior, F|item","reason":"preview"}
+{"line":26,"text":"|poke|p2|Tapu Fini|item","reason":"preview"}
+{"line":27,"text":"|teampreview","reason":"preview"}
+{"line":28,"text":"|c|☆deutzias|hf","reason":"chat"}
+{"line":29,"text":"|inactive|he who is i has 270 seconds left.","reason":"timer"}
+{"line":30,"text":"|inactive|deutzias has 270 seconds left.","reason":"timer"}
+{"line":31,"text":"|inactive|he who is i has 240 seconds left.","reason":"timer"}
+{"line":32,"text":"|inactive|deutzias has 240 seconds left.","reason":"timer"}
+{"line":33,"text":"|c|☆he who is i|Hf","reason":"chat"}
+{"line":34,"text":"|inactive|deutzias has 210 seconds left.","reason":"timer"}
+{"line":35,"text":"|","reason":"spacer"}
+{"line":36,"text":"|t:|1795889459","reason":"timestamp"}
+{"kind":"teamSize","line":37,"side":"near","size":6}
+{"kind":"teamSize","line":38,"side":"far","size":6}
+{"kind":"battleStart","line":39}
+{"kind":"switchIn","line":40,"who":{"side":"near","index":1},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":41,"who":{"side":"far","index":3},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":42,"who":{"side":"far","index":3},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":43,"who":{"side":"near","index":1},"stat":"atk","stages":-1}
+{"kind":"fieldStart","line":44,"condition":{"name":"Electric Terrain","kind":"move"},"cause":{"name":"Electric Surge","kind":"ability"},"source":{"side":"near","index":1}}
+{"kind":"turn","line":45,"number":1}
+{"line":46,"text":"|","reason":"spacer"}
+{"line":47,"text":"|t:|1795889467","reason":"timestamp"}
+{"kind":"move","line":48,"user":{"side":"far","index":3},"move":"U-turn","target":{"side":"near","index":1}}
+{"kind":"damage","line":50,"who":{"side":"near","index":1},"hp":{"hp":84,"max":100},"effectiveness":"resisted","folded":[49]}
+{"line":51,"text":"|","reason":"spacer"}
+{"line":52,"text":"|t:|1795889471","reason":"timestamp"}
+{"kind":"switchIn","line":53,"who":{"side":"far","index":1},"replaces":{"side":"far","index":3},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":100,"max":100}}
+{"kind":"move","line":54,"user":{"side":"near","index":1},"move":"Volt Switch","target":{"side":"far","index":1}}
+{"kind":"damage","line":55,"who":{"side":"far","index":1},"hp":{"hp":64,"max":100}}
+{"line":56,"text":"|","reason":"spacer"}
+{"line":57,"text":"|t:|1795889474","reason":"timestamp"}
+{"kind":"switchIn","line":58,"who":{"side":"near","index":0},"replaces":{"side":"near","index":1},"dragged":false,"cause":{"name":"Volt Switch"},"hp":{"hp":100,"max":100}}
+{"line":59,"text":"|","reason":"spacer"}
+{"kind":"heal","line":60,"who":{"side":"far","index":1},"hp":{"hp":70,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":61,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":62,"number":2}
+{"line":63,"text":"|inactive|he who is i disconnected and has 300 seconds to reconnect!","reason":"timer"}
+{"line":64,"text":"|player|p1|","reason":"room"}
+{"line":65,"text":"|inactive|he who is i reconnected and has 295 seconds left.","reason":"timer"}
+{"line":66,"text":"|player|p1|he who is i|102|","reason":"room"}
+{"line":67,"text":"|","reason":"spacer"}
+{"line":68,"text":"|t:|1795889495","reason":"timestamp"}
+{"kind":"switchIn","line":69,"who":{"side":"far","index":3},"replaces":{"side":"far","index":1},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":70,"who":{"side":"far","index":3},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":71,"who":{"side":"near","index":0},"stat":"atk","stages":-1}
+{"line":72,"text":"|detailschange|p1a: Medicham|Medicham-Mega, F","reason":"state"}
+{"kind":"megaEvolve","line":73,"who":{"side":"near","index":0},"species":"Medicham-Mega","item":"Medichamite"}
+{"kind":"move","line":74,"user":{"side":"near","index":0},"move":"High Jump Kick","target":{"side":"far","index":3}}
+{"kind":"damage","line":76,"who":{"side":"far","index":3},"hp":{"hp":63,"max":100},"effectiveness":"resisted","folded":[75]}
+{"line":77,"text":"|","reason":"spacer"}
+{"line":78,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":79,"number":3}
+{"line":80,"text":"|","reason":"spacer"}
+{"line":81,"text":"|t:|1795889506","reason":"timestamp"}
+{"kind":"move","line":82,"user":{"side":"far","index":3},"move":"U-turn","target":{"side":"near","index":0}}
+{"kind":"damage","line":83,"who":{"side":"near","index":0},"hp":{"hp":68,"max":100}}
+{"line":84,"text":"|","reason":"spacer"}
+{"line":85,"text":"|t:|1795889508","reason":"timestamp"}
+{"kind":"switchIn","line":86,"who":{"side":"far","index":5},"replaces":{"side":"far","index":3},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":100,"max":100}}
+{"kind":"fieldStart","line":87,"condition":{"name":"Misty Terrain","kind":"move"},"cause":{"name":"Misty Surge","kind":"ability"},"source":{"side":"far","index":5}}
+{"kind":"move","line":88,"user":{"side":"near","index":0},"move":"Thunder Punch","target":{"side":"far","index":5}}
+{"kind":"damage","line":90,"who":{"side":"far","index":5},"hp":{"hp":54,"max":100},"effectiveness":"super","folded":[89]}
+{"line":91,"text":"|","reason":"spacer"}
+{"kind":"heal","line":92,"who":{"side":"far","index":5},"hp":{"hp":61,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":93,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":94,"number":4}
+{"line":95,"text":"|","reason":"spacer"}
+{"line":96,"text":"|t:|1795889525","reason":"timestamp"}
+{"kind":"switchIn","line":97,"who":{"side":"near","index":1},"replaces":{"side":"near","index":0},"dragged":false,"hp":{"hp":84,"max":100}}
+{"kind":"fieldStart","line":98,"condition":{"name":"Electric Terrain","kind":"move"},"cause":{"name":"Electric Surge","kind":"ability"},"source":{"side":"near","index":1}}
+{"kind":"switchIn","line":99,"who":{"side":"far","index":1},"replaces":{"side":"far","index":5},"dragged":false,"hp":{"hp":70,"max":100}}
+{"line":100,"text":"|","reason":"spacer"}
+{"kind":"heal","line":101,"who":{"side":"far","index":1},"hp":{"hp":76,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":102,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":103,"number":5}
+{"line":104,"text":"|","reason":"spacer"}
+{"line":105,"text":"|t:|1795889532","reason":"timestamp"}
+{"kind":"switchIn","line":106,"who":{"side":"far","index":3},"replaces":{"side":"far","index":1},"dragged":false,"hp":{"hp":63,"max":100}}
+{"kind":"ability","line":107,"who":{"side":"far","index":3},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":108,"who":{"side":"near","index":1},"stat":"atk","stages":-1}
+{"kind":"move","line":109,"user":{"side":"near","index":1},"move":"Volt Switch","target":{"side":"far","index":3}}
+{"kind":"immune","line":110,"who":{"side":"far","index":3}}
+{"line":111,"text":"|","reason":"spacer"}
+{"line":112,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":113,"number":6}
+{"line":114,"text":"|","reason":"spacer"}
+{"line":115,"text":"|t:|1795889541","reason":"timestamp"}
+{"kind":"move","line":116,"user":{"side":"far","index":3},"move":"U-turn","target":{"side":"near","index":1}}
+{"kind":"damage","line":118,"who":{"side":"near","index":1},"hp":{"hp":69,"max":100},"effectiveness":"resisted","folded":[117]}
+{"line":119,"text":"|","reason":"spacer"}
+{"line":120,"text":"|t:|1795889559","reason":"timestamp"}
+{"kind":"switchIn","line":121,"who":{"side":"far","index":1},"replaces":{"side":"far","index":3},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":76,"max":100}}
+{"kind":"move","line":122,"user":{"side":"near","index":1},"move":"Volt Switch","target":{"side":"far","index":1}}
+{"kind":"damage","line":123,"who":{"side":"far","index":1},"hp":{"hp":35,"max":100}}
+{"line":124,"text":"|","reason":"spacer"}
+{"line":125,"text":"|t:|1795889566","reason":"timestamp"}
+{"kind":"switchIn","line":126,"who":{"side":"near","index":0},"replaces":{"side":"near","index":1},"dragged":false,"cause":{"name":"Volt Switch"},"hp":{"hp":68,"max":100}}
+{"line":127,"text":"|","reason":"spacer"}
+{"kind":"heal","line":128,"who":{"side":"far","index":1},"hp":{"hp":42,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":129,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":130,"number":7}
+{"line":131,"text":"|","reason":"spacer"}
+{"line":132,"text":"|t:|1795889570","reason":"timestamp"}
+{"kind":"switchIn","line":133,"who":{"side":"far","index":3},"replaces":{"side":"far","index":1},"dragged":false,"hp":{"hp":63,"max":100}}
+{"kind":"ability","line":134,"who":{"side":"far","index":3},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":135,"who":{"side":"near","index":0},"stat":"atk","stages":-1}
+{"kind":"move","line":136,"user":{"side":"near","index":0},"move":"High Jump Kick","target":{"side":"far","index":3}}
+{"kind":"damage","line":138,"who":{"side":"far","index":3},"hp":{"hp":24,"max":100},"effectiveness":"resisted","folded":[137]}
+{"line":139,"text":"|","reason":"spacer"}
+{"line":140,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":141,"number":8}
+{"line":142,"text":"|","reason":"spacer"}
+{"line":143,"text":"|t:|1795889578","reason":"timestamp"}
+{"kind":"switchIn","line":144,"who":{"side":"near","index":4},"replaces":{"side":"near","index":0},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":145,"who":{"side":"near","index":4},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":146,"who":{"side":"far","index":3},"stat":"atk","stages":-1}
+{"kind":"move","line":147,"user":{"side":"far","index":3},"move":"U-turn","target":{"side":"near","index":4}}
+{"kind":"damage","line":149,"who":{"side":"near","index":4},"hp":{"hp":95,"max":100},"effectiveness":"resisted","folded":[148]}
+{"kind":"damage","line":150,"who":{"side":"far","index":3},"hp":{"hp":7,"max":100},"cause":{"name":"Rocky Helmet","kind":"item"},"source":{"side":"near","index":4}}
+{"line":151,"text":"|","reason":"spacer"}
+{"line":152,"text":"|t:|1795889588","reason":"timestamp"}
+{"kind":"switchIn","line":153,"who":{"side":"far","index":0},"replaces":{"side":"far","index":3},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":100,"max":100}}
+{"line":154,"text":"|","reason":"spacer"}
+{"kind":"fieldEnd","line":155,"condition":{"name":"Electric Terrain","kind":"move"}}
+{"line":156,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":157,"number":9}
+{"line":158,"text":"|inactive|he who is i has 270 seconds left.","reason":"timer"}
+{"line":159,"text":"|inactive|he who is i has 240 seconds left.","reason":"timer"}
+{"line":160,"text":"|","reason":"spacer"}
+{"line":161,"text":"|t:|1795889670","reason":"timestamp"}
+{"line":162,"text":"|detailschange|p2a: rejoice|Charizard-Mega-Y, M, shiny","reason":"state"}
+{"kind":"megaEvolve","line":163,"who":{"side":"far","index":0},"species":"Charizard-Mega-Y","item":"Charizardite Y"}
+{"kind":"weather","line":164,"weather":"Sun","phase":"start","cause":{"name":"Drought","kind":"ability"},"source":{"side":"far","index":0}}
+{"kind":"move","line":165,"user":{"side":"far","index":0},"move":"Flamethrower","target":{"side":"near","index":4}}
+{"kind":"damage","line":166,"who":{"side":"near","index":4},"hp":{"hp":11,"max":100}}
+{"kind":"status","line":167,"who":{"side":"near","index":4},"status":"brn"}
+{"kind":"move","line":168,"user":{"side":"near","index":4},"move":"Stealth Rock","target":{"side":"far","index":0}}
+{"kind":"sideStart","line":169,"side":"far","condition":{"name":"Stealth Rock","kind":"move"}}
+{"line":170,"text":"|","reason":"spacer"}
+{"kind":"weather","line":171,"weather":"Sun","phase":"upkeep"}
+{"kind":"damage","line":172,"who":{"side":"near","index":4},"hp":{"hp":5,"max":100},"status":"brn","cause":{"name":"brn"}}
+{"line":173,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":174,"number":10}
+{"line":175,"text":"|","reason":"spacer"}
+{"line":176,"text":"|t:|1795889679","reason":"timestamp"}
+{"kind":"move","line":177,"user":{"side":"far","index":0},"move":"Flamethrower","target":{"side":"near","index":4}}
+{"kind":"damage","line":178,"who":{"side":"near","index":4},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":179,"who":{"side":"near","index":4}}
+{"line":180,"text":"|","reason":"spacer"}
+{"kind":"weather","line":181,"weather":"Sun","phase":"upkeep"}
+{"line":182,"text":"|upkeep","reason":"upkeep"}
+{"line":183,"text":"|","reason":"spacer"}
+{"line":184,"text":"|t:|1795889682","reason":"timestamp"}
+{"kind":"switchIn","line":185,"who":{"side":"near","index":1},"dragged":false,"hp":{"hp":69,"max":100}}
+{"kind":"fieldStart","line":186,"condition":{"name":"Electric Terrain","kind":"move"},"cause":{"name":"Electric Surge","kind":"ability"},"source":{"side":"near","index":1}}
+{"kind":"turn","line":187,"number":11}
+{"line":188,"text":"|","reason":"spacer"}
+{"line":189,"text":"|t:|1795889698","reason":"timestamp"}
+{"kind":"switchIn","line":190,"who":{"side":"far","index":3},"replaces":{"side":"far","index":0},"dragged":false,"hp":{"hp":7,"max":100}}
+{"kind":"damage","line":191,"who":{"side":"far","index":3},"hp":{"hp":0,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"faint","line":192,"who":{"side":"far","index":3}}
+{"kind":"move","line":193,"user":{"side":"near","index":1},"move":"Volt Switch","target":{"side":"far","index":3},"notarget":true}
+{"kind":"fail","line":194,"who":{"side":"near","index":1}}
+{"line":195,"text":"|","reason":"spacer"}
+{"kind":"weather","line":196,"weather":"Sun","phase":"upkeep"}
+{"line":197,"text":"|upkeep","reason":"upkeep"}
+{"line":198,"text":"|","reason":"spacer"}
+{"line":199,"text":"|t:|1795889701","reason":"timestamp"}
+{"kind":"switchIn","line":200,"who":{"side":"far","index":4},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":201,"who":{"side":"far","index":4},"hp":{"hp":88,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":202,"number":12}
+{"line":203,"text":"|","reason":"spacer"}
+{"line":204,"text":"|t:|1795889715","reason":"timestamp"}
+{"kind":"switchIn","line":205,"who":{"side":"near","index":5},"replaces":{"side":"near","index":1},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"move","line":206,"user":{"side":"far","index":4},"move":"Leech Seed","target":{"side":"near","index":5}}
+{"kind":"effectStart","line":207,"who":{"side":"near","index":5},"effect":{"name":"Leech Seed","kind":"move"}}
+{"line":208,"text":"|","reason":"spacer"}
+{"kind":"weather","line":209,"weather":"Sun","phase":"upkeep"}
+{"kind":"heal","line":210,"who":{"side":"far","index":4},"hp":{"hp":94,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"damage","line":211,"who":{"side":"near","index":5},"hp":{"hp":88,"max":100},"cause":{"name":"Leech Seed"},"source":{"side":"far","index":4}}
+{"kind":"heal","line":212,"who":{"side":"far","index":4},"hp":{"hp":100,"max":100},"silent":true}
+{"line":213,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":214,"number":13}
+{"line":215,"text":"|inactive|he who is i has 210 seconds left.","reason":"timer"}
+{"line":216,"text":"|inactive|deutzias has 270 seconds left.","reason":"timer"}
+{"line":217,"text":"|inactive|deutzias has 240 seconds left.","reason":"timer"}
+{"line":218,"text":"|","reason":"spacer"}
+{"line":219,"text":"|t:|1795889797","reason":"timestamp"}
+{"kind":"switchIn","line":220,"who":{"side":"far","index":5},"replaces":{"side":"far","index":4},"dragged":false,"hp":{"hp":61,"max":100}}
+{"kind":"damage","line":221,"who":{"side":"far","index":5},"hp":{"hp":48,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"fieldStart","line":222,"condition":{"name":"Misty Terrain","kind":"move"},"cause":{"name":"Misty Surge","kind":"ability"},"source":{"side":"far","index":5}}
+{"kind":"move","line":223,"user":{"side":"near","index":5},"move":"Volt Switch","target":{"side":"far","index":5}}
+{"kind":"damage","line":225,"who":{"side":"far","index":5},"hp":{"hp":20,"max":100},"effectiveness":"super","folded":[224]}
+{"line":226,"text":"|inactive|he who is i has 180 seconds left.","reason":"timer"}
+{"line":227,"text":"|","reason":"spacer"}
+{"line":228,"text":"|t:|1795889827","reason":"timestamp"}
+{"kind":"switchIn","line":229,"who":{"side":"near","index":1},"replaces":{"side":"near","index":5},"dragged":false,"cause":{"name":"Volt Switch"},"hp":{"hp":69,"max":100}}
+{"kind":"fieldStart","line":230,"condition":{"name":"Electric Terrain","kind":"move"},"cause":{"name":"Electric Surge","kind":"ability"},"source":{"side":"near","index":1}}
+{"line":231,"text":"|","reason":"spacer"}
+{"kind":"weather","line":232,"weather":"Sun","phase":"end"}
+{"kind":"heal","line":233,"who":{"side":"far","index":5},"hp":{"hp":26,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":234,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":235,"number":14}
+{"line":236,"text":"|inactive|he who is i has 150 seconds left.","reason":"timer"}
+{"line":237,"text":"|","reason":"spacer"}
+{"line":238,"text":"|t:|1795889860","reason":"timestamp"}
+{"kind":"move","line":239,"user":{"side":"near","index":1},"move":"Volt Switch","target":{"side":"far","index":5}}
+{"kind":"damage","line":241,"who":{"side":"far","index":5},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[240]}
+{"kind":"faint","line":242,"who":{"side":"far","index":5}}
+{"line":243,"text":"|inactive|he who is i has 150 seconds left.","reason":"timer"}
+{"line":244,"text":"|","reason":"spacer"}
+{"line":245,"text":"|t:|1795889880","reason":"timestamp"}
+{"kind":"switchIn","line":246,"who":{"side":"near","index":0},"replaces":{"side":"near","index":1},"dragged":false,"cause":{"name":"Volt Switch"},"hp":{"hp":68,"max":100}}
+{"line":247,"text":"|","reason":"spacer"}
+{"line":248,"text":"|upkeep","reason":"upkeep"}
+{"line":249,"text":"|inactive|deutzias has 240 seconds left.","reason":"timer"}
+{"line":250,"text":"|","reason":"spacer"}
+{"line":251,"text":"|t:|1795889911","reason":"timestamp"}
+{"kind":"switchIn","line":252,"who":{"side":"far","index":0},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":253,"who":{"side":"far","index":0},"hp":{"hp":51,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"weather","line":254,"weather":"Sun","phase":"start","cause":{"name":"Drought","kind":"ability"},"source":{"side":"far","index":0}}
+{"kind":"turn","line":255,"number":15}
+{"line":256,"text":"|","reason":"spacer"}
+{"line":257,"text":"|t:|1795889929","reason":"timestamp"}
+{"kind":"switchIn","line":258,"who":{"side":"near","index":5},"replaces":{"side":"near","index":0},"dragged":false,"hp":{"hp":88,"max":100}}
+{"kind":"move","line":259,"user":{"side":"far","index":0},"move":"Flamethrower","target":{"side":"near","index":5}}
+{"kind":"damage","line":261,"who":{"side":"near","index":5},"hp":{"hp":25,"max":100},"effectiveness":"super","folded":[260]}
+{"line":262,"text":"|","reason":"spacer"}
+{"kind":"weather","line":263,"weather":"Sun","phase":"upkeep"}
+{"line":264,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":265,"number":16}
+{"line":266,"text":"|","reason":"spacer"}
+{"line":267,"text":"|t:|1795889937","reason":"timestamp"}
+{"kind":"move","line":268,"user":{"side":"far","index":0},"move":"Flamethrower","target":{"side":"near","index":5}}
+{"kind":"damage","line":270,"who":{"side":"near","index":5},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[269]}
+{"kind":"faint","line":271,"who":{"side":"near","index":5}}
+{"line":272,"text":"|","reason":"spacer"}
+{"kind":"weather","line":273,"weather":"Sun","phase":"upkeep"}
+{"line":274,"text":"|upkeep","reason":"upkeep"}
+{"line":275,"text":"|","reason":"spacer"}
+{"line":276,"text":"|t:|1795889941","reason":"timestamp"}
+{"kind":"switchIn","line":277,"who":{"side":"near","index":1},"dragged":false,"hp":{"hp":69,"max":100}}
+{"kind":"turn","line":278,"number":17}
+{"line":279,"text":"|inactive|deutzias has 240 seconds left.","reason":"timer"}
+{"line":280,"text":"|","reason":"spacer"}
+{"line":281,"text":"|t:|1795889952","reason":"timestamp"}
+{"kind":"move","line":282,"user":{"side":"near","index":1},"move":"Volt Switch","target":{"side":"far","index":0}}
+{"kind":"damage","line":284,"who":{"side":"far","index":0},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[283]}
+{"kind":"faint","line":285,"who":{"side":"far","index":0}}
+{"line":286,"text":"|detailschange|p2: rejoice|Charizard, M, shiny|[silent]","reason":"state"}
+{"line":287,"text":"|inactive|he who is i has 150 seconds left.","reason":"timer"}
+{"line":288,"text":"|","reason":"spacer"}
+{"line":289,"text":"|t:|1795889965","reason":"timestamp"}
+{"kind":"switchIn","line":290,"who":{"side":"near","index":3},"replaces":{"side":"near","index":1},"dragged":false,"cause":{"name":"Volt Switch"},"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":291,"who":{"side":"near","index":3},"ability":"Teravolt"}
+{"line":292,"text":"|","reason":"spacer"}
+{"kind":"weather","line":293,"weather":"Sun","phase":"upkeep"}
+{"kind":"fieldEnd","line":294,"condition":{"name":"Electric Terrain","kind":"move"}}
+{"line":295,"text":"|upkeep","reason":"upkeep"}
+{"line":296,"text":"|inactive|deutzias has 240 seconds left.","reason":"timer"}
+{"line":297,"text":"|","reason":"spacer"}
+{"line":298,"text":"|t:|1795889982","reason":"timestamp"}
+{"kind":"switchIn","line":299,"who":{"side":"far","index":4},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":300,"who":{"side":"far","index":4},"hp":{"hp":88,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":301,"number":18}
+{"line":302,"text":"|","reason":"spacer"}
+{"line":303,"text":"|t:|1795889996","reason":"timestamp"}
+{"kind":"move","line":304,"user":{"side":"far","index":4},"move":"Leech Seed","target":{"side":"near","index":3}}
+{"kind":"effectStart","line":305,"who":{"side":"near","index":3},"effect":{"name":"Leech Seed","kind":"move"}}
+{"kind":"zPower","line":306,"who":{"side":"near","index":3}}
+{"kind":"move","line":307,"user":{"side":"near","index":3},"move":"Subzero Slammer","target":{"side":"far","index":4},"zMove":true}
+{"kind":"damage","line":309,"who":{"side":"far","index":4},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[308]}
+{"kind":"faint","line":310,"who":{"side":"far","index":4}}
+{"line":311,"text":"|","reason":"spacer"}
+{"kind":"weather","line":312,"weather":"Sun","phase":"upkeep"}
+{"line":313,"text":"|upkeep","reason":"upkeep"}
+{"line":314,"text":"|","reason":"spacer"}
+{"line":315,"text":"|t:|1795890000","reason":"timestamp"}
+{"kind":"switchIn","line":316,"who":{"side":"far","index":2},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":317,"who":{"side":"far","index":2},"hp":{"hp":76,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":318,"number":19}
+{"line":319,"text":"|","reason":"spacer"}
+{"line":320,"text":"|t:|1795890005","reason":"timestamp"}
+{"kind":"zPower","line":321,"who":{"side":"far","index":2}}
+{"kind":"move","line":322,"user":{"side":"far","index":2},"move":"Celebrate","target":{"side":"far","index":2},"anim":"Celebrate","zMove":true}
+{"kind":"statChange","line":323,"who":{"side":"far","index":2},"stat":"atk","stages":1,"zEffect":true}
+{"kind":"statChange","line":324,"who":{"side":"far","index":2},"stat":"def","stages":1,"zEffect":true}
+{"kind":"statChange","line":325,"who":{"side":"far","index":2},"stat":"spa","stages":1,"zEffect":true}
+{"kind":"statChange","line":326,"who":{"side":"far","index":2},"stat":"spd","stages":1,"zEffect":true}
+{"kind":"statChange","line":327,"who":{"side":"far","index":2},"stat":"spe","stages":1,"zEffect":true}
+{"kind":"effectActivate","line":328,"who":{"side":"far","index":2},"effect":{"name":"Celebrate","kind":"move"}}
+{"kind":"move","line":329,"user":{"side":"near","index":3},"move":"Fusion Bolt","target":{"side":"far","index":2}}
+{"kind":"damage","line":330,"who":{"side":"far","index":2},"hp":{"hp":47,"max":100}}
+{"line":331,"text":"|","reason":"spacer"}
+{"kind":"weather","line":332,"weather":"Sun","phase":"end"}
+{"kind":"damage","line":333,"who":{"side":"near","index":3},"hp":{"hp":88,"max":100},"cause":{"name":"Leech Seed"},"source":{"side":"far","index":2}}
+{"kind":"heal","line":334,"who":{"side":"far","index":2},"hp":{"hp":64,"max":100},"silent":true}
+{"line":335,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":336,"number":20}
+{"line":337,"text":"|inactive|deutzias has 240 seconds left.","reason":"timer"}
+{"line":338,"text":"|inactive|he who is i has 150 seconds left.","reason":"timer"}
+{"line":339,"text":"|","reason":"spacer"}
+{"line":340,"text":"|t:|1795890064","reason":"timestamp"}
+{"kind":"switchIn","line":341,"who":{"side":"near","index":0},"replaces":{"side":"near","index":3},"dragged":false,"hp":{"hp":68,"max":100}}
+{"kind":"move","line":342,"user":{"side":"far","index":2},"move":"Focus Blast","target":{"side":"near","index":0}}
+{"kind":"damage","line":344,"who":{"side":"near","index":0},"hp":{"hp":32,"max":100},"effectiveness":"resisted","folded":[343]}
+{"line":345,"text":"|","reason":"spacer"}
+{"line":346,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":347,"number":21}
+{"line":348,"text":"|","reason":"spacer"}
+{"line":349,"text":"|t:|1795890074","reason":"timestamp"}
+{"kind":"move","line":350,"user":{"side":"far","index":2},"move":"Stored Power","target":{"side":"near","index":0}}
+{"kind":"damage","line":351,"who":{"side":"near","index":0},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":352,"who":{"side":"near","index":0}}
+{"line":353,"text":"|detailschange|p1: Medicham|Medicham, F|[silent]","reason":"state"}
+{"line":354,"text":"|","reason":"spacer"}
+{"line":355,"text":"|upkeep","reason":"upkeep"}
+{"line":356,"text":"|inactive|he who is i has 120 seconds left.","reason":"timer"}
+{"line":357,"text":"|","reason":"spacer"}
+{"line":358,"text":"|t:|1795890091","reason":"timestamp"}
+{"kind":"switchIn","line":359,"who":{"side":"near","index":1},"dragged":false,"hp":{"hp":69,"max":100}}
+{"kind":"fieldStart","line":360,"condition":{"name":"Electric Terrain","kind":"move"},"cause":{"name":"Electric Surge","kind":"ability"},"source":{"side":"near","index":1}}
+{"kind":"turn","line":361,"number":22}
+{"line":362,"text":"|","reason":"spacer"}
+{"line":363,"text":"|t:|1795890093","reason":"timestamp"}
+{"kind":"move","line":364,"user":{"side":"far","index":2},"move":"Stored Power","target":{"side":"near","index":1}}
+{"kind":"damage","line":365,"who":{"side":"near","index":1},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":366,"who":{"side":"near","index":1}}
+{"line":367,"text":"|","reason":"spacer"}
+{"line":368,"text":"|upkeep","reason":"upkeep"}
+{"line":369,"text":"|","reason":"spacer"}
+{"line":370,"text":"|t:|1795890095","reason":"timestamp"}
+{"kind":"switchIn","line":371,"who":{"side":"near","index":3},"dragged":false,"hp":{"hp":88,"max":100}}
+{"kind":"ability","line":372,"who":{"side":"near","index":3},"ability":"Teravolt"}
+{"kind":"turn","line":373,"number":23}
+{"line":374,"text":"|inactive|deutzias has 240 seconds left.","reason":"timer"}
+{"line":375,"text":"|","reason":"spacer"}
+{"line":376,"text":"|t:|1795890105","reason":"timestamp"}
+{"kind":"move","line":377,"user":{"side":"far","index":2},"move":"Focus Blast","target":{"side":"near","index":3}}
+{"kind":"damage","line":379,"who":{"side":"near","index":3},"hp":{"hp":9,"max":100},"effectiveness":"super","folded":[378]}
+{"kind":"statChange","line":380,"who":{"side":"near","index":3},"stat":"spd","stages":-1}
+{"kind":"move","line":381,"user":{"side":"near","index":3},"move":"Fusion Bolt","target":{"side":"far","index":2}}
+{"kind":"damage","line":382,"who":{"side":"far","index":2},"hp":{"hp":21,"max":100}}
+{"line":383,"text":"|","reason":"spacer"}
+{"line":384,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":385,"number":24}
+{"line":386,"text":"|","reason":"spacer"}
+{"line":387,"text":"|t:|1795890114","reason":"timestamp"}
+{"kind":"move","line":388,"user":{"side":"far","index":2},"move":"Stored Power","target":{"side":"near","index":3}}
+{"kind":"damage","line":389,"who":{"side":"near","index":3},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":390,"who":{"side":"near","index":3}}
+{"line":391,"text":"|","reason":"spacer"}
+{"line":392,"text":"|upkeep","reason":"upkeep"}
+{"line":393,"text":"|","reason":"spacer"}
+{"line":394,"text":"|t:|1795890116","reason":"timestamp"}
+{"kind":"switchIn","line":395,"who":{"side":"near","index":2},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"itemEnd","line":396,"who":{"side":"near","index":2},"item":"Electric Seed"}
+{"kind":"statChange","line":397,"who":{"side":"near","index":2},"stat":"def","stages":1,"cause":{"name":"Electric Seed","kind":"item"}}
+{"kind":"turn","line":398,"number":25}
+{"line":399,"text":"|","reason":"spacer"}
+{"line":400,"text":"|t:|1795890118","reason":"timestamp"}
+{"kind":"move","line":401,"user":{"side":"near","index":2},"move":"Acrobatics","target":{"side":"far","index":2}}
+{"kind":"damage","line":402,"who":{"side":"far","index":2},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":403,"who":{"side":"far","index":2}}
+{"line":404,"text":"|","reason":"spacer"}
+{"line":405,"text":"|upkeep","reason":"upkeep"}
+{"line":406,"text":"|","reason":"spacer"}
+{"line":407,"text":"|t:|1795890120","reason":"timestamp"}
+{"kind":"switchIn","line":408,"who":{"side":"far","index":1},"dragged":false,"hp":{"hp":42,"max":100}}
+{"kind":"damage","line":409,"who":{"side":"far","index":1},"hp":{"hp":29,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":410,"number":26}
+{"line":411,"text":"|","reason":"spacer"}
+{"line":412,"text":"|t:|1795890124","reason":"timestamp"}
+{"kind":"move","line":413,"user":{"side":"near","index":2},"move":"High Jump Kick","target":{"side":"far","index":1}}
+{"kind":"damage","line":415,"who":{"side":"far","index":1},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[414]}
+{"kind":"faint","line":416,"who":{"side":"far","index":1}}
+{"line":417,"text":"|","reason":"spacer"}
+{"kind":"win","line":418,"side":"near","name":"he who is i"}
+{"line":419,"text":"|c|☆deutzias|gg","reason":"chat"}
+{"line":420,"text":"|c|☆he who is i|Gg","reason":"chat"}
+{"line":421,"text":"|player|p1|","reason":"room"}

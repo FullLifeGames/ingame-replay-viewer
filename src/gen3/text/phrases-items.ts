@@ -4,7 +4,7 @@ import { toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
 import { abilityName, itemName, type Mon, nameAtStart, nameInside, ownerAtStart } from './names'
-import { ownPhrase, type Phrase, tagged } from './template'
+import { ownPhrase, type Phrase, tagged, type Template } from './template'
 
 export const ITEM_TEMPLATES = {
   stole: tagged('STRINGID_PKMNSTOLEITEM', (thief: Mon, victim: Mon, item: string) => {
@@ -32,6 +32,10 @@ export const ITEM_TEMPLATES = {
   berryWeakened: tagged('STRINGID_BERRYDMGREDUCES', (who: Mon, item: string) => {
     return `${nameAtStart(who)}'s ${item} lessened the damage it took!`
   }),
+  // `BattleScript_EjectItemActivates`, for Eject Button and Eject Pack alike.
+  ejected: tagged('STRINGID_EJECTBUTTONACTIVATE', (who: Mon, item: string) => {
+    return `${nameAtStart(who)} is switched out with the ${item}!`
+  }),
   whiteHerb: tagged('STRINGID_PKMNSITEMRESTOREDSTATUS', (who: Mon, item: string) => {
     return `${nameAtStart(who)} returned its stats to normal using its ${item}!`
   }),
@@ -41,6 +45,10 @@ export const ITEM_TEMPLATES = {
   // B_MSG_SWITCHIN_NEUTRALIZING_GAS in `gSwitchInAbilityStringIds`, inside the pop-up.
   neutralizingGas: tagged('STRINGID_NEUTRALIZINGGASENTERS', () => {
     return 'Neutralizing gas filled the area!'
+  }),
+  // `BattleScript_HadronEngineActivates`, inside the pop-up, in place of the terrain's own line.
+  hadronEngine: tagged('STRINGID_HADRONENGINEACTIVATES', (who: Mon) => {
+    return `${nameAtStart(who)} turned the ground into Electric Terrain, energizing its futuristic engine!`
   }),
   // `BattleScript_MummyActivates`, inside the pop-up the attacker's new ability overwrites.
   acquired: tagged('STRINGID_ATTACKERACQUIREDABILITY', (who: Mon, ability: string) => {
@@ -118,6 +126,21 @@ export const actedFaster = (who: Mon, item: string): Phrase => ({
 })
 
 /**
+ * The items that switch their holder out as they are used up, by id: the ones of
+ * HOLD_EFFECT_EJECT_BUTTON and HOLD_EFFECT_EJECT_PACK in the pinned expansion
+ * (`scripts/gen3-text-sets.test.ts`).
+ */
+export const EJECTS: ReadonlySet<string> = new Set(['ejectbutton', 'ejectpack'])
+
+/** Whether `item` switches its holder out as it is used up. */
+export const ejects = (item: string) => EJECTS.has(toID(item))
+
+/** The item `who` used up switches it out. */
+export const ejected = (who: Mon, item: string): Phrase => ({
+  text: ITEM_TEMPLATES.ejected.render(who, itemName(item)),
+})
+
+/**
  * Lowered stages back to 0: by the item `who` used up just before (White Herb), or else in a line
  * of ours.
  */
@@ -138,6 +161,20 @@ const SHOWN: Readonly<Record<string, (who: Mon) => string>> = {
 /** The line an ability adds to its pop-up, if it has one. */
 export function abilityShown(who: Mon, ability: string): string | undefined {
   return SHOWN[toID(ability)]?.(who)
+}
+
+/**
+ * The abilities that say a line of their own as they start a terrain, by the ability's id: the
+ * ones whose terrain script in the pinned expansion prints no STRINGID_TERRAINBECOMES* line
+ * (`scripts/gen3-text-sets.test.ts`).
+ */
+export const TERRAIN_SETTERS: Readonly<Record<string, Template<[Mon]>>> = {
+  hadronengine: ITEM_TEMPLATES.hadronEngine,
+}
+
+/** The line `who`'s ability says as it starts a terrain, if it says its own. */
+export function terrainByAbility(who: Mon, ability: string): string | undefined {
+  return TERRAIN_SETTERS[toID(ability)]?.render(who)
 }
 
 /**

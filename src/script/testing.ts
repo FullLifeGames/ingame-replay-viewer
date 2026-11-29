@@ -58,6 +58,9 @@ export const scriptOf = (...lines: string[]): BattleScript => scriptOfGen(3, lin
 /** The same short log in Gen 5, for the lines only a later generation writes (#117). */
 export const gen5ScriptOf = (...lines: string[]): BattleScript => scriptOfGen(5, lines)
 
+/** The same short log in Gen 7, for the Z-Move lines only Gen 7 writes (#131). */
+export const gen7ScriptOf = (...lines: string[]): BattleScript => scriptOfGen(7, lines)
+
 /** The same short log in Gen 9, for an ability that came later still, such as Lingering Aroma. */
 export const gen9ScriptOf = (...lines: string[]): BattleScript => scriptOfGen(9, lines)
 

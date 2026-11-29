@@ -1,7 +1,6 @@
 // The presentation events of the battle script. Every event starts with `kind`, then `line`:
 // the index of the battle log line it came from. Fields a line does not carry stay absent.
 
-import type { WeatherName } from '@pkmn/client'
 import type { StatusName } from '@pkmn/data'
 
 import type {
@@ -19,7 +18,14 @@ import type {
   SingleTurnEvent,
   TerastallizeEvent,
   TransformEvent,
+  ZPowerEvent,
 } from './effect-events'
+import type {
+  FieldActivateEvent,
+  FieldConditionEvent,
+  SideConditionEvent,
+  WeatherEvent,
+} from './field-events'
 import type {
   NegativeStatResetEvent,
   StatChangeEvent,
@@ -134,6 +140,11 @@ interface MoveEvent {
   /** No animation (`[still]`). */
   readonly still?: true
   readonly notarget?: true
+  /**
+   * A Z-Move: the damaging Z-Move the log names (`[zeffect]`), or a status move used with
+   * Z-Power, whose `Z-` the rule takes off.
+   */
+  readonly zMove?: true
 }
 
 /** The charge turn of a two-turn move (`-prepare`), after its `[still]` move line. */
@@ -286,27 +297,6 @@ interface HitCountEvent {
   readonly hits: number
 }
 
-interface WeatherEvent extends Caused {
-  readonly kind: 'weather'
-  readonly line: number
-  readonly weather: WeatherName
-  readonly phase: 'start' | 'upkeep' | 'end'
-}
-
-/** An entry hazard or another condition on one side of the field. */
-interface SideConditionEvent extends Caused {
-  readonly kind: 'sideStart' | 'sideEnd'
-  readonly line: number
-  readonly side: Side
-  readonly condition: Effect
-}
-
-interface FieldActivateEvent {
-  readonly kind: 'fieldActivate'
-  readonly line: number
-  readonly effect: Effect
-}
-
 export type ScriptEvent =
   | PlayerEvent
   | TeamSizeEvent
@@ -348,12 +338,14 @@ export type ScriptEvent =
   | ReplaceEvent
   | TerastallizeEvent
   | MegaEvolveEvent
+  | ZPowerEvent
   | SingleTurnEvent
   | SingleMoveEvent
   | CopyBoostEvent
   | WeatherEvent
   | SideConditionEvent
   | FieldActivateEvent
+  | FieldConditionEvent
   | ItemEvent
   | ItemEndEvent
   | AbilityEvent

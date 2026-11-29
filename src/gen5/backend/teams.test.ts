@@ -90,27 +90,14 @@ describe('a Gen 5 OU replay’s teams', () => {
     })
   })
 
-  it('lists each Therian forme as a fallback at its first switch-in', () => {
-    const forms = (fallbacks: readonly { kind: string; detail: string }[]) =>
-      fallbacks.filter((one) => one.kind === 'form').map((one) => one.detail)
-    expect(forms(partyTeams(SUN_RAIN, ASCII).fallbacks)).toEqual([
-      'Thundurus-Therian shows in the base form of Thundurus',
-    ])
-    expect(forms(partyTeams(SAND, ASCII).fallbacks)).toEqual([
-      'Landorus-Therian shows in the base form of Landorus',
-      'Landorus-Therian shows in the base form of Landorus',
-    ])
-    const firstIn = (side: 'near' | 'far', species: string) =>
-      SAND.events.find(
-        (event) =>
-          event.kind === 'switchIn' &&
-          event.who.side === side &&
-          SAND.teams[side][event.who.index]?.species === species,
-      )?.line
-    const lines = partyTeams(SAND, ASCII)
-      .fallbacks.filter((one) => one.kind === 'form')
-      .map((one) => one.line)
-    expect(lines).toEqual([firstIn('far', 'Landorus-Therian'), firstIn('near', 'Landorus-Therian')])
+  // Scene: the party writes each forme in its own form (#140), so nothing of it goes unshown.
+  it('lists no form for a forme', () => {
+    const kinds = (script: typeof SAND) =>
+      partyTeams(script, ASCII).fallbacks.map((one) => one.kind)
+    expect(speciesOf(partyTeams(SUN_RAIN, ASCII).parties.near)).toContain('Thundurus-Therian')
+    expect(speciesOf(partyTeams(SAND, ASCII).parties.far)).toContain('Landorus-Therian')
+    expect(kinds(SUN_RAIN)).not.toContain('form')
+    expect(kinds(SAND)).not.toContain('form')
   })
 })
 
@@ -148,14 +135,9 @@ describe('Team Preview’s members that never switch in', () => {
     expect(parties.far[0]).toMatchObject({ name: 'Starmie', nicknamed: false, shiny: true })
   })
 
-  it('list a forme at the Team Preview line, and a nickname’s missing character at its switch-in', () => {
+  it('list no forme, and a nickname’s missing character at its switch-in', () => {
     const ofParty = partyTeams(script, ASCII).fallbacks.filter((one) => one.kind !== 'set')
     expect(ofParty).toEqual([
-      {
-        line: TEAMPREVIEW_LINE,
-        kind: 'form',
-        detail: 'Landorus-Therian shows in the base form of Landorus',
-      },
       {
         line: 15,
         kind: 'character',

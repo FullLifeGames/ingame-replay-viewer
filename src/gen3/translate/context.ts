@@ -66,7 +66,7 @@ export interface HeldLines {
  */
 export type HitStage = 'result' | 'moveEnd'
 
-/** An item's instructions that wait for the hit on `who` (`hits.ts` says them). */
+/** Instructions that wait for the hit on `who`, an item's or a Z-Move's (`hits.ts` says them). */
 export interface HeldForHit {
   readonly who: PokemonRef
   readonly stage: HitStage
@@ -108,7 +108,7 @@ export class Context {
   multiHit: MultiHit | undefined
   /** A multi-hit move's last lines, which its knocked out target's faint says. */
   afterFaint: HeldLines | undefined
-  /** An item's lines that the next hit on its holder says (#105, D8). */
+  /** The lines that the next hit on a Pokémon says: its item's (#105, D8), a Z-Move's (#131). */
   afterHit: HeldForHit | undefined
   /** The Pokémon that a charge turn hid, by side; only `hidden.ts` writes it. */
   readonly hidden: Record<Side, Hidden | undefined> = { near: undefined, far: undefined }
@@ -116,6 +116,8 @@ export class Context {
   at = 0
   /** The Pokémon whose move the log shows last; its own HP loss is no hit. */
   mover: PokemonRef | undefined
+  /** The events that an earlier one played ahead of their own line: a status Z-Move's Z effect. */
+  readonly playedAhead = new Set<ScriptEvent>()
   private readonly named: Readonly<Record<Side, readonly NamedMon[]>>
   private readonly active: Record<Side, number | undefined> = { near: undefined, far: undefined }
 
