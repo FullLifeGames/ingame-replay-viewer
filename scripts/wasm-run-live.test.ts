@@ -1,5 +1,7 @@
 // The live cases of wasm:run (#130): each starts one stream's process under timeout with the fake
 // module (wasm-run-fake.ts) and reads its end through the parent's watch.
+import { spawnSync } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import type { ShotPlan } from './rom-shot.ts'
+import { ceilingMessage } from './wasm-run-progress.ts'
 import { finishStreams, playStreams } from './wasm-run-report.ts'
 import { runStream } from './wasm-run.ts'
 
@@ -96,3 +99,60 @@ describe(
     })
   },
 )
+
+/** A run of `onePlan(name)` in a fresh folder, its stream hanging on frame 1; `more` joins it. */
+async function playHanging(name: string, more: object, during?: () => void) {
+  const runDir = mkdtempSync(join(tmpdir(), `irv-${name}-`))
+  try {
+    const module = writeFakeModule(runDir, 'if (frame === 1) for (;;) {}')
+    const baseline = { mode: 'plain' as const, out: runDir }
+    const run = { runDir, module, errors: [], baseline, silenceSeconds: HANG_SECONDS, ...more }
+    const playing = playStreams([onePlan(name)], (one) => runStream(one, run))
+    during?.()
+    const reports = await playing
+    // pgrep exits 1 when no process holds the run's folder in its command line.
+    return { failure: reports[0]?.failure, left: spawnSync('pgrep', ['-f', runDir]).status }
+  } finally {
+    rmSync(runDir, { recursive: true, force: true })
+  }
+}
+
+// A ceiling of a few seconds in place of the 2 h, under the watch's limit: timeout ends the child
+// and exits 124, so the line names the ceiling and not a hang.
+const SHORT_CEILING = 3
+
+describe('the ceiling of one stream, in its own process', { timeout: LIVE_HANG_LIMIT }, () => {
+  it('ends a stream at the ceiling it gets and names the ceiling', async () => {
+    const { failure, left } = await playHanging('ceiling', { ceilingSeconds: SHORT_CEILING })
+    expect(failure).toEqual({ message: ceilingMessage('ceiling', SHORT_CEILING) })
+    expect(left).toBe(1)
+  })
+})
+
+/** A parent of the run's own, which the case ends; it records each signal it gets again. */
+function fakeParent() {
+  const events = new EventEmitter()
+  const resent: string[] = []
+  const parent = {
+    on: (end: string, listener: () => void) => events.on(end, listener),
+    off: (end: string, listener: () => void) => events.off(end, listener),
+    resend: (signal: string) => resent.push(signal),
+  }
+  return { events, resent, parent }
+}
+
+// The parent ends 2 s into the run, long before the watch's limit: a killed wasm:run leaves no
+// stream running (U3 of the batch's review).
+const PARENT_END_MS = 2000
+
+describe('a run whose parent ends, in its own process', { timeout: LIVE_HANG_LIMIT }, () => {
+  it.each(['exit', 'SIGINT', 'SIGTERM'])('ends the stream with the parent on %s', async (end) => {
+    const { events, resent, parent } = fakeParent()
+    const endParent = () => setTimeout(() => events.emit(end), PARENT_END_MS)
+    const { failure, left } = await playHanging('parent', { parent }, endParent)
+    expect(failure).toEqual({ message: `parent: ended with its parent on ${end}` })
+    expect(left).toBe(1)
+    expect(resent).toEqual(end === 'exit' ? [] : [end])
+    expect(events.listenerCount(end)).toBe(0)
+  })
+})

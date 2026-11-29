@@ -75,6 +75,7 @@ import {
   KILL_AFTER_SECONDS,
   runWatched,
 } from './wasm-run-progress.ts'
+import type { Parent } from './wasm-run-progress.ts'
 import { SoundLog } from './wasm-run-sound.ts'
 import { Watch } from './wasm-run-watch.ts'
 
@@ -261,12 +262,16 @@ export interface StreamRun {
   baseline: { mode: RunArgs['mode']; out: string }
   /** The silence that counts as a hang, SILENCE_SECONDS unless a spec passes a short one. */
   silenceSeconds?: number
+  /** timeout's limit, CEILING_SECONDS unless a spec passes a short one. */
+  ceilingSeconds?: number
+  /** The process whose end ends the stream's, this one unless a spec passes its own. */
+  parent?: Parent
 }
 
 /** Plays one stream in its own watched process and reports it; a trap or a hang is thrown. */
 export async function runStream(
   plan: ShotPlan,
-  { runDir, module, errors, baseline, silenceSeconds }: StreamRun,
+  { runDir, module, errors, baseline, ...watched }: StreamRun,
 ): Promise<StreamReport> {
   const dir = join(runDir, plan.name)
   mkdirSync(dir, { recursive: true })
@@ -274,10 +279,13 @@ export async function runStream(
   writeFileSync(join(dir, RUN_FILE), JSON.stringify({ scenes, module, holdBFrom }))
   if (plan.stream !== undefined) writeFileSync(join(dir, STREAM_FILE), plan.stream)
   const start = performance.now()
-  const result = await runWatched(playCommand(dir), { name: plan.name, silenceSeconds })
+  const { silenceSeconds, ceilingSeconds = CEILING_SECONDS, parent } = watched
+  const command = playCommand(dir, ceilingSeconds)
+  const result = await runWatched(command, { name: plan.name, silenceSeconds, parent })
   const seconds = secondsSince(start)
   // timeout's exits when its own limit ended the child: SIGTERM, then SIGKILL.
-  if (result.code === 124 || result.code === 137) throw new Error(ceilingMessage(plan.name))
+  if (result.code === 124 || result.code === 137)
+    throw new Error(ceilingMessage(plan.name, ceilingSeconds))
   if (result.code !== 0)
     throw new Error(`${plan.name}: the run failed (exit ${String(result.code)})`)
   const end = readEnd(dir)

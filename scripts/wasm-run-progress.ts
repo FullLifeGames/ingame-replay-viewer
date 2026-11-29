@@ -3,7 +3,7 @@
 // inside the child (STALL_FRAMES, wasm-run-watch.ts). So the parent tells a hang by the child's
 // progress: the child prints a frame line every FRAME_LINE_EVERY frames, and a child that prints
 // none for SILENCE_SECONDS is ended. timeout's ceiling stays behind it, for a child that prints and
-// never ends.
+// never ends. A parent that exits or gets SIGINT or SIGTERM takes its child along.
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -26,8 +26,8 @@ export function frameLine(frame: number, op: number): string {
 }
 
 /** Why the ceiling ended a stream that kept printing. */
-export function ceilingMessage(name: string): string {
-  return `${name}: no end after ${String(CEILING_SECONDS)} s, the ceiling for one stream`
+export function ceilingMessage(name: string, seconds = CEILING_SECONDS): string {
+  return `${name}: no end after ${String(seconds)} s, the ceiling for one stream`
 }
 
 /** The time since the child's last frame line, from its start; pure, the clock comes in. */
@@ -73,11 +73,54 @@ export interface ChildEnd {
   code: number | null
 }
 
+/** The parent's ends that take the child along. */
+const PARENT_SIGNALS = ['SIGINT', 'SIGTERM'] as const
+type ParentEnd = 'exit' | (typeof PARENT_SIGNALS)[number]
+
+/** The process that runs the watch, as far as its end goes; the specs pass one of their own. */
+export interface Parent {
+  on: (end: ParentEnd, listener: () => void) => void
+  off: (end: ParentEnd, listener: () => void) => void
+  /** Sends `signal` to the parent again once the watch's listener is gone. */
+  resend: (signal: (typeof PARENT_SIGNALS)[number]) => void
+}
+
+const THIS_PROCESS: Parent = {
+  on: (end, listener) => process.on(end, listener),
+  off: (end, listener) => process.off(end, listener),
+  resend: (signal) => process.kill(process.pid, signal),
+}
+
 export interface WatchedRun {
   /** The stream, for the message. */
   name: string
   /** The limit of silence; the specs pass a short one. */
   silenceSeconds?: number | undefined
+  /** The process whose end ends the child, this one unless a spec passes its own. */
+  parent?: Parent | undefined
+}
+
+/**
+ * Sends the child SIGTERM when the parent exits or gets a signal, and the signal on to the parent
+ * once the listeners are gone, so it ends as it would without them. Returns the end it saw, if any.
+ */
+function endWithParent(child: ChildProcess, parent: Parent) {
+  let seen: ParentEnd | undefined
+  const listeners = (['exit', ...PARENT_SIGNALS] as const).map((end) => {
+    const listener = (): void => {
+      seen = end
+      child.kill('SIGTERM')
+      if (end === 'exit') return
+      stop()
+      parent.resend(end)
+    }
+    parent.on(end, listener)
+    return { end, listener }
+  })
+  const stop = (): void => {
+    for (const { end, listener } of listeners) parent.off(end, listener)
+  }
+  return { stop, seen: () => seen }
 }
 
 interface Silence {
@@ -119,14 +162,21 @@ export function runWatched(command: readonly string[], run: WatchedRun): Promise
     watch.note(line, performance.now())
   })
   const silence = endOnSilence(child, watch)
+  const parent = endWithParent(child, run.parent ?? THIS_PROCESS)
+  const stop = (): void => {
+    silence.stop()
+    parent.stop()
+  }
   return new Promise((resolve, reject) => {
     child.on('error', (error) => {
-      silence.stop()
+      stop()
       reject(error)
     })
     child.on('close', (code) => {
-      silence.stop()
-      if (silence.ended()) reject(new Error(watch.message(run.name)))
+      stop()
+      const seen = parent.seen()
+      if (seen !== undefined) reject(new Error(`${run.name}: ended with its parent on ${seen}`))
+      else if (silence.ended()) reject(new Error(watch.message(run.name)))
       else resolve({ stdout, code })
     })
   })
