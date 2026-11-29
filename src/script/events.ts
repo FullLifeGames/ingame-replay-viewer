@@ -1,7 +1,6 @@
 // The presentation events of the battle script. Every event starts with `kind`, then `line`:
 // the index of the battle log line it came from. Fields a line does not carry stay absent.
 
-import type { WeatherName } from '@pkmn/client'
 import type { StatusName } from '@pkmn/data'
 
 import type {
@@ -20,6 +19,7 @@ import type {
   TerastallizeEvent,
   TransformEvent,
 } from './effect-events'
+import type { FieldActivateEvent, SideConditionEvent, WeatherEvent } from './field-events'
 import type {
   NegativeStatResetEvent,
   StatChangeEvent,
@@ -284,27 +284,6 @@ interface HitCountEvent {
   readonly line: number
   readonly who: PokemonRef
   readonly hits: number
-}
-
-interface WeatherEvent extends Caused {
-  readonly kind: 'weather'
-  readonly line: number
-  readonly weather: WeatherName
-  readonly phase: 'start' | 'upkeep' | 'end'
-}
-
-/** An entry hazard or another condition on one side of the field. */
-interface SideConditionEvent extends Caused {
-  readonly kind: 'sideStart' | 'sideEnd'
-  readonly line: number
-  readonly side: Side
-  readonly condition: Effect
-}
-
-interface FieldActivateEvent {
-  readonly kind: 'fieldActivate'
-  readonly line: number
-  readonly effect: Effect
 }
 
 export type ScriptEvent =
