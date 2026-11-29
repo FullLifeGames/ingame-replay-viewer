@@ -95,7 +95,8 @@ const ITEM_AND_ABILITY_LINES = {
   }),
 } as const satisfies Record<string, Gen5Line>
 
-/** The moves' own effects: Protect and its block, Focus Punch, a drain, a recoil, Substitute's
+/** The moves' own effects: Protect and its block, Focus Punch, a drain, a recoil, a status move's
+ * heal of its user (ServerControl_SimpleRecover), Substitute's
  * start, hit and end (the hit and the end pass their line to ServerDisplay_SkyDropTargetAppear),
  * and Solar Beam's charge, which its handler puts as the charge starts (#110). */
 const MOVE_LINES = {
@@ -104,6 +105,7 @@ const MOVE_LINES = {
   focusing: setLine('TighteningItsFocus', moveString('HandlerFocuspunch')),
   drained: setLine('HadItsEnergyDrained', flowPicked('ServerControl_DamageDrain')),
   recoil: setLine('DamagedByRecoil', flowString('ServerControl_CalcRecoil')),
+  hpRestored: setLine('SHpRestored', flowSet('ServerControl_SimpleRecover')),
   substitute: setLine('PutSubstitute', flowSet('ServerControl_Substitute')),
   substituteHit: setLine('SubstituteTookDamage', flowPicked('ServerControl_DamageSubstitute')),
   substituteFaded: setLine('SSubstituteFaded', flowPicked('ServerControl_BreakSubstitute')),

@@ -200,6 +200,14 @@ void ServerControl_CalcRecoil(BtlServerFlow *flow, u32 damage, BattleMon *mon) {
     BattleHandler_StrSetup(&flow->message, 6, 60);
 }
 
+void ServerControl_SimpleRecover(BtlServerFlow *flow, BtlMonSet *targets, BattleMon *mon, u16 move) {
+    if (IsMonFullHP(target)) {
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 7, SC_MSG_ARG_END);
+    } else {
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 62, targetId, SC_MSG_ARG_END);
+    }
+}
+
 u16 ServerControl_DamageSubstitute(BtlServerFlow *flow, BattleMon *target, u16 damage) {
     ServerDisplay_EffectivenessMessageMulti(flow, 1, &effectiveness, &target, FALSE);
     ServerDisplay_SkyDropTargetAppear(flow, target, 8);

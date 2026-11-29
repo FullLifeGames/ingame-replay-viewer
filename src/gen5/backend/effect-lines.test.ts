@@ -71,6 +71,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   focusing: ['Bank0018_Text_TighteningItsFocus', MOVES, 'HandlerFocuspunch', STRING],
   drained: ['Bank0018_Text_HadItsEnergyDrained', FLOW, 'ServerControl_DamageDrain', PICKED],
   recoil: ['Bank0018_Text_DamagedByRecoil', FLOW, 'ServerControl_CalcRecoil', STRING],
+  hpRestored: ['Bank0018_Text_SHpRestored', FLOW, 'ServerControl_SimpleRecover', SET],
   substitute: ['Bank0018_Text_PutSubstitute', FLOW, 'ServerControl_Substitute', SET],
   substituteHit: [
     'Bank0018_Text_SubstituteTookDamage',
