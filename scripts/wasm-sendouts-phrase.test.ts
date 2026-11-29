@@ -1,6 +1,6 @@
-// The send-out battles word their send-out lines through the phrase module, the one place that
-// words "Go!" and "<trainer> sent out" (#92). The mock's lines stand out from the game's, so a line
-// written by hand beside the module fails here.
+// The send-out battles word their intro and send-out lines through the phrase module, the one place
+// that words the challenge, "Go!" and "<trainer> sent out" (#92, #128). The mock's lines stand out
+// from the game's, so a line written by hand beside the module fails here.
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
@@ -11,6 +11,7 @@ import { sendOutStreams } from './wasm-sendouts.ts'
 import type { SendOutAnimations } from './wasm-sendouts.ts'
 
 vi.mock('../src/gen3/text/phrases-field.ts', () => ({
+  challenged: (far: string) => `CHALLENGED:${far}`,
   sentOut: (mon: Mon, trainer: string) => `SENT:${mon.side}:${mon.name}:${trainer}`,
 }))
 
@@ -28,14 +29,14 @@ const ANIMS: SendOutAnimations = {
 const SPECIES = { SPECIES_A: [1, 'Alpha'], SPECIES_B: [2, 'Beta'] } as const
 
 describe('the send-out lines of the send-out battles', () => {
-  it('come from the phrase module, with the far trainer for both sides', () => {
+  it('come from the phrase module, the intro line too, with the far trainer for both sides', () => {
     const [battle, ...rest] = sendOutStreams(ANIMS, SPECIES, { near: 1, far: 2 })
     expect(rest).toEqual([])
     const prints = battle?.stream.instructions.flatMap((instruction) =>
       instruction.op === 'print' ? [instruction.text] : [],
     )
     expect(prints).toEqual([
-      'Far would like to battle!',
+      'CHALLENGED:Far',
       'SENT:far:Alpha:Far',
       'SENT:near:Alpha:Far',
       'SENT:far:Beta:Far',

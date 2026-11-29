@@ -44,7 +44,8 @@ describe('the charge lines (P1)', () => {
       text: 'The opposing Tyranitar is charging Sky Drop!',
       fallback: {
         kind: 'phrase',
-        detail: 'no game message for the charge turn of Sky Drop with no target',
+        detail:
+          "no game message for the charge turn of Sky Drop with no target, since the game's line names the Pokémon it takes",
       },
     })
   })

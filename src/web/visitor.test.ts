@@ -11,7 +11,7 @@ import { downloadedFile, jsonFile, rawLog, replayPage } from '../script/saved-re
 import { fetchBytes, fetchJson } from './fetch'
 import { messageOf } from './message'
 import { createReplayChoice, failed, type ReplayPlace } from './replay-choice'
-import { PLAYED_FORMATS, visitorLine } from './visitor'
+import { pickFailureLine, PLAYED_FORMATS, VISITOR_LINES, visitorLine } from './visitor'
 import { RunFailure } from './wasm/failures'
 
 const REPORT = 'Report it with the link below.'
@@ -262,5 +262,44 @@ describe('visitorLine for a fetch', () => {
     const refusal = await refusalOf(fetchJson('rom/replay-slot.json', answering(new TypeError())))
     expect(visitorLine(refusal).line).toMatch(/^The page could not load its game file /)
     expect(visitorLine(refusal).line).toContain('replay-slot.json (no answer)')
+  })
+})
+
+// #129: the line of a failed pick, a Load or a file names the game that plays, or what Start plays.
+describe('pickFailureLine', () => {
+  const MISSING = 'Showdown has no replay with this ID.'
+  const PLAYED = 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)'
+  const HELD = 'Gen 3 OU: dataexpunged vs Halbert Simpson (994086)'
+  const missing = () =>
+    refusalOf(fetchJson(SHOWDOWN_URL, answering(new Response('', { status: 404 }))))
+
+  // D10 a: the emulator page cannot tell END, so its line holds before END and after it.
+  it('says that the emulator holds the replay, on a page that cannot tell END', async () => {
+    const shown = pickFailureLine(await missing(), { replay: PLAYED, tellsEnd: false }, HELD)
+    expect(shown.line).toBe(`${MISSING} The emulator holds ${PLAYED}.`)
+  })
+
+  it('says that the game plays on, on a page that tells END, and names no Start', async () => {
+    const shown = pickFailureLine(await missing(), { replay: PLAYED, tellsEnd: true }, HELD)
+    expect(shown.line).toBe(`${MISSING} The game plays on with ${PLAYED}.`)
+  })
+
+  it('keeps "The game keeps" out of every line', () => {
+    for (const { text } of Object.values(VISITOR_LINES)) expect(text).not.toMatch(/\bkeeps\b/)
+  })
+
+  // D12 a: a refused file before any run, then Start plays the replay the list still shows.
+  it('names what Start plays while no game plays and the page holds a pick', async () => {
+    const shown = pickFailureLine(await missing(), undefined, HELD)
+    expect(shown).toMatchObject({ line: `${MISSING} Start plays ${HELD}.`, report: false })
+  })
+
+  it('stays as it is while no game plays and the page holds no pick', async () => {
+    expect(pickFailureLine(await missing(), undefined, undefined).line).toBe(MISSING)
+  })
+
+  it('cuts a long label of the held pick to 120 characters', async () => {
+    const shown = pickFailureLine(await missing(), undefined, 'x'.repeat(5000))
+    expect(shown.line).toBe(`${MISSING} Start plays ${'x'.repeat(119)}….`)
   })
 })

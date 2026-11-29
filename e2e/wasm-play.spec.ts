@@ -2,13 +2,16 @@
 // build's rule and skips without it or without the build outputs. It plays the hand-made battle
 // at 1x, switches it to 2x and back while it runs (#50), plays a short window of 994052 at 1x and
 // at 2x (#43), and plays 994052 at fast. It reads the run's status through the page's test hook
-// (wasm-hook.ts) and checks the tick rule's pace at 1x and 2x on both streams. The game's sound
-// plays at 1x and 2x and stays silent at fast; the test counts the samples
-// that pass the audio ring and measures their loudness. A second Start press during the build
-// finds Start disabled, so one run starts, and at END the page leaves fast for 1x. A second test measures mGBA on the emulator page
-// at fast-forward, for the write-up's speed comparison (B7). A third switches the hand-made battle
-// from fast to 1x with the main thread held, and the game stops at the frame of the switch (#104).
-// The frames and the sound come from the dump, so only numbers leave the tests.
+// (wasm-hook.ts) and checks the tick rule's pace at 1x and 2x on both streams. A window passes a
+// wider band when the machine carried a load of one per core or more, and its report line names
+// the load (scripts/web-pace.ts, #130). The game's sound plays at 1x and 2x and stays silent at
+// fast; the test counts the samples that pass the audio ring and measures their loudness. A
+// second Start press during the build, which a route holds open until the press, finds Start
+// disabled, so one run starts, and at END the page leaves fast for 1x. A second test measures
+// mGBA on the emulator page at fast-forward, for the write-up's speed comparison (B7). A third
+// switches the hand-made battle from fast to 1x with the main thread held, and the game stops at
+// the frame of the switch (#104). The frames and the sound come from the dump, so only numbers
+// leave the tests.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -24,6 +27,7 @@ import {
   finished,
   HAND_MADE,
   handMadeBytes,
+  holdBuild,
   measure,
   missingForModule,
   playStream,
@@ -127,6 +131,30 @@ async function firstWithSound(page: Page): Promise<void> {
   expect((await status(page))?.finished).toBe(false)
 }
 
+// The build starts with the dump's pick and must not end before the second press: under load it
+// once did, and the press found Start enabled (#130). The route holds the build's fetch of the
+// patch until the press.
+async function pressDuringBuild(page: Page): Promise<void> {
+  const releaseBuild = await holdBuild(page)
+  await page.getByLabel('Your US Emerald (stays in this tab)').setInputFiles(DUMP)
+  const start = page.getByRole('button', { name: 'Start', exact: true })
+  await start.click()
+  // In one call, so the run cannot begin between the look and the press. A click on a disabled
+  // button does nothing, as a visitor's does.
+  const disabledAtPress = await start.evaluate((button: { disabled: boolean; click(): void }) => {
+    const disabled = button.disabled
+    button.click()
+    return disabled
+  })
+  releaseBuild()
+  expect(disabledAtPress).toBe(true)
+  // The status line may end on the build's line, which comes at the same moment.
+  await expect
+    .poll(async () => (await status(page))?.runs, { timeout: 180_000, intervals: [1000] })
+    .toEqual({ started: 1, live: 1 })
+  await expect(start).toBeEnabled()
+}
+
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
 test('the viewer plays hand-made and 994052 at 1x and 2x, switches the speed while they run, and 994052 at fast', async ({
@@ -145,24 +173,8 @@ test('the viewer plays hand-made and 994052 at 1x and 2x, switches the speed whi
 
   await page.goto('/')
   expect(await page.evaluate('[isSecureContext, crossOriginIsolated]')).toEqual([true, true])
-  await page.getByLabel('Your US Emerald (stays in this tab)').setInputFiles(DUMP)
-
   await test.step('a second Start press during the build finds Start disabled, and one run starts', async () => {
-    const start = page.getByRole('button', { name: 'Start', exact: true })
-    await start.click()
-    // In one call, so the run cannot begin between the look and the press. A click on a disabled
-    // button does nothing, as a visitor's does.
-    const disabledAtPress = await start.evaluate((button: { disabled: boolean; click(): void }) => {
-      const disabled = button.disabled
-      button.click()
-      return disabled
-    })
-    expect(disabledAtPress).toBe(true)
-    // The status line may end on the build's line, which comes at the same moment.
-    await expect
-      .poll(async () => (await status(page))?.runs, { timeout: 180_000, intervals: [1000] })
-      .toEqual({ started: 1, live: 1 })
-    await expect(start).toBeEnabled()
+    await pressDuringBuild(page)
   })
 
   await test.step('the hand-made battle runs at 1x, with its sound', async () => {

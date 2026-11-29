@@ -63,6 +63,8 @@ export interface Session {
    * END still counts, and the game says so.
    */
   readonly playing: () => PlayingGame | undefined
+  /** True once the newest dump's pick is patched, so that Start plays the picked replay (#129). */
+  readonly dumpReady: () => boolean
 }
 
 /** `make`'s promise, made at the first call and made again after it failed. */
@@ -99,6 +101,7 @@ export function createSession(deps: SessionDeps): Session {
   const replays = createReplayChoice(deps.fetchJson)
   let loaded: Emulator | undefined
   let playing: string | undefined
+  let dumpReady = false
   const emulator = once(async () => {
     const ready = await step('Could not start the emulator', deps.loadEmulator)
     ready.onCrash((line) => {
@@ -136,13 +139,16 @@ export function createSession(deps: SessionDeps): Session {
 
   return {
     pickDump: async (bytes) => {
+      dumpReady = false
       const dump = await dumps.pick(patched(bytes))
+      if (dump !== undefined) dumpReady = true
       return dump === undefined ? undefined : { romSha1: dump.description.romSha1 }
     },
     pickTestReplay: replays.pickTestReplay,
     loadReplay: replays.loadReplay,
     start,
     playing: () => (playing === undefined ? undefined : { replay: playing, tellsEnd: false }),
+    dumpReady: () => dumpReady,
     restart: () => {
       try {
         if (loaded === undefined) throw new EmulatorError(NOT_STARTED_LINE)

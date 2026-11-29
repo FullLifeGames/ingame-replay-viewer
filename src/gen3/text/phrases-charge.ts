@@ -2,7 +2,7 @@
 // for the move (`.argument.twoTurnAttack.stringId`, read through `tables/charge.ts`), with the
 // user as B_ATK. The templates cover the two-turn moves of Gen 1 to 5 (#105); a later move that
 // shares one of their strings, such as Phantom Force, takes it by the string (D11). Sky Drop's
-// line names its target as B_DEF; a Sky Drop with no target keeps our line.
+// line names its target as B_DEF; a Sky Drop with no target keeps our line, listed with the reason.
 import { type Mon, moveName, nameAtStart, nameInside } from './names'
 import { ownPhrase, type Phrase, tagged } from './template'
 
@@ -29,6 +29,12 @@ export const CHARGE_TEMPLATES = {
 
 const { tookTarget, ...OF_USER } = CHARGE_TEMPLATES
 
+/**
+ * Why a charge that takes its target and names none keeps our line. The pinned tree's one script
+ * for a Sky Drop with no target, `BattleScript_SkyDropNoTarget`, is the move failing, not a charge.
+ */
+const NO_TARGET = " with no target, since the game's line names the Pokémon it takes"
+
 const BY_STRING: ReadonlyMap<string, (who: Mon) => string> = new Map(
   Object.values(OF_USER).map(({ id, render }) => [id, render]),
 )
@@ -48,5 +54,5 @@ export function chargeLine(
   const render = stringId === undefined ? undefined : BY_STRING.get(stringId)
   if (render !== undefined) return { text: render(who) }
   const own = `${nameAtStart(who)} is charging ${moveName(move)}!`
-  return ownPhrase(own, `the charge turn of ${move}${takesTarget ? ' with no target' : ''}`)
+  return ownPhrase(own, `the charge turn of ${move}${takesTarget ? NO_TARGET : ''}`)
 }

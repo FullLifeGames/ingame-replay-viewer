@@ -136,6 +136,8 @@ test('a Load that fails during a run says that the game plays on, and the next p
   const details = page.locator('#details')
   const reportLink = page.locator('#report')
   const played = await playFirst(page, 60)
+  const counts = (await page.locator('#replay-detail').textContent()) ?? ''
+  expect(counts).toMatch(COUNTS)
 
   await loadReplay(page, MISSING)
   await expect(line).toHaveText(
@@ -150,11 +152,11 @@ test('a Load that fails during a run says that the game plays on, and the next p
   await page.getByLabel('Example replay').selectOption(OTHER)
   await expect(line).toHaveText(`Picked ${labelOf(OTHER)}. Press Start to play it.`)
   await expect(detail).toHaveText('')
-  // "Details" stays for the new pick's counts (#90) and the run's progress line, which it holds
-  // while a game plays.
+  // "Details" stays for the running replay's counts (#90, #129) and its progress line, which it
+  // holds while a game plays: the new pick's counts wait for its Start.
   await expect(details).toBeVisible()
   await expect(page.locator('#details p:not(:empty)')).toHaveCount(2)
-  await expect(page.locator('#replay-detail')).toHaveText(COUNTS)
+  await expect(page.locator('#replay-detail')).toHaveText(counts)
   await expect(page.locator('#progress')).toHaveText(/^Frame \d+, /)
   await expect(reportLink).toBeHidden()
   expect((await status(page))?.runs).toEqual(played.runs)

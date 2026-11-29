@@ -164,7 +164,8 @@ export const noTarget = () => MOVE_TEMPLATES.failed.render()
 
 export const fainted = (who: Mon) => MOVE_TEMPLATES.fainted.render(who)
 
-const statName = (stat: BoostID) => held(STAT_TEMPLATES[stat].render())
+/** A stat's name as the game inserts it, such as "Sp. Atk". */
+export const statName = (stat: BoostID) => held(STAT_TEMPLATES[stat].render())
 
 const RISES = ['', STAT_TEMPLATES.sharply.render(), STAT_TEMPLATES.drastically.render()]
 const FALLS = ['', STAT_TEMPLATES.harshly.render(), STAT_TEMPLATES.severely.render()]

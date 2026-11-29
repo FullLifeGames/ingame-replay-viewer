@@ -1,5 +1,6 @@
 // Phrases for effects that last one turn or until their holder's next move, and for the moves
-// they keep off (plan §5): Protect, Endure, Focus Punch's focus, Destiny Bond, Grudge, Safeguard.
+// they keep off (plan §5): Protect, Endure, Focus Punch's focus, Snatch, Destiny Bond, Grudge,
+// Safeguard.
 import { toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
@@ -20,6 +21,11 @@ export const TURN_TEMPLATES = {
   grudge: tagged('STRINGID_PKMNWANTSGRUDGE', start('wants its target to bear a grudge!')),
   // `BattleScript_SafeguardProtected`, with the Pokémon Safeguard guards as B_SCR.
   safeguarded: tagged('STRINGID_PKMNUSEDSAFEGUARD', start('is protected by Safeguard!')),
+  // `BattleScript_EffectSnatch`, with the user as B_ATK.
+  waitsForTarget: tagged(
+    'STRINGID_PKMNWAITSFORTARGET',
+    start('is waiting for a target to make a move!'),
+  ),
 }
 
 const E = TURN_TEMPLATES
@@ -28,6 +34,7 @@ const SINGLE_TURN: Readonly<Record<string, Line>> = {
   protect: E.protecting.render,
   endure: E.braced.render,
   focuspunch: E.focusing.render,
+  snatch: E.waitsForTarget.render,
 }
 
 /** An effect that lasts the turn, such as Protect or Focus Punch's focus. */

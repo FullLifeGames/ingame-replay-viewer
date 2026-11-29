@@ -1,8 +1,9 @@
 // npm run wasm:run [-- <name>...] (#35, plan B4): plays the streams of rom:shots in the
 // WebAssembly build (build/wasm/irv-emerald.js) in Node and checks the same scenes on its frames.
 // The names, hand-made-b with B held from the first frame and the two refusal runs are those of
-// rom:shots (planStreams, withHeldB). A hang inside the
-// module cannot be interrupted from Node, so each stream runs in its own process under timeout:
+// rom:shots (planStreams, withHeldB). A hang inside the module cannot be interrupted from Node, so
+// each stream runs in its own process under timeout's ceiling, and the parent ends it once it
+// prints no frame line for 180 s (wasm-run-progress.ts, #130):
 // `--play <dir>` writes the stream into the module's slot, calls AgbMain and answers as the shot
 // tool (rom/gen3/shot/replay_shot.c) does, with the frames of its shots as PPM in <dir> and one
 // JSON line per shot, per op start and for the status on stdout, and END or the trap in
@@ -12,7 +13,6 @@
 // plays the module of `wasm:build -- --sanitize shift` (#44) and writes under build/wasm/sanitize.
 // `--all` plays every test replay after the named streams. A stream that fails ends only itself;
 // wasm-run-report.ts reports each stream's END or failure (#66).
-import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -67,6 +67,15 @@ import {
   writeOutcome,
 } from './wasm-run-report.ts'
 import type { StreamReport } from './wasm-run-report.ts'
+import {
+  ceilingMessage,
+  CEILING_SECONDS,
+  FRAME_LINE_EVERY,
+  frameLine,
+  KILL_AFTER_SECONDS,
+  runWatched,
+} from './wasm-run-progress.ts'
+import type { Parent } from './wasm-run-progress.ts'
 import { SoundLog } from './wasm-run-sound.ts'
 import { Watch } from './wasm-run-watch.ts'
 
@@ -75,9 +84,6 @@ export { STALL_FRAMES } from './wasm-run-watch.ts'
 export type { GameModule, ModuleHooks } from '../src/web/wasm/game.ts'
 
 type ModuleFactory = (hooks: ModuleHooks) => Promise<GameModule>
-
-// A run of 994052 takes about 41000 frames; the module plays a few hundred per second.
-const RUN_SECONDS = 900
 
 type Status = ToolOutput['status']
 
@@ -167,7 +173,9 @@ export async function playModule(
       const ended = watch.step(progress, frame)
       holdB(game, watch.frame + 1, request.holdBFrom)
       sound.frame(watch.frame, memory)
-      if (watch.frame % 3000 === 0) say(`frame ${String(watch.frame)}, op ${String(progress.done)}`)
+      if (watch.frame % FRAME_LINE_EVERY === 0) {
+        process.stderr.write(`${frameLine(watch.frame, progress.done)}\n`)
+      }
       if (ended === undefined) return
       const { done, total, turn, error } = progress
       status = { status: ended, frame: watch.frame, done, total, turn, error }
@@ -202,9 +210,10 @@ export function runPlace(out: string, sanitize?: Sanitizer): { module: string; r
 const RUN_FILE = 'play.json'
 const STREAM_FILE = 'stream.bin'
 
-/** One stream's process: killed `seconds` after its start, and 10 s later if it ignores that. */
-export function playCommand(dir: string, seconds: number): string[] {
-  return ['timeout', '--kill-after=10', String(seconds), process.execPath, SCRIPT, '--play', dir]
+/** One stream's process: killed at the ceiling, and 10 s later if it ignores that. */
+export function playCommand(dir: string, seconds = CEILING_SECONDS): string[] {
+  const kill = `--kill-after=${String(KILL_AFTER_SECONDS)}`
+  return ['timeout', kill, String(seconds), process.execPath, SCRIPT, '--play', dir]
 }
 
 function ppm(frame: Frame): Buffer {
@@ -251,32 +260,34 @@ export interface StreamRun {
   module: string
   errors: readonly string[]
   baseline: { mode: RunArgs['mode']; out: string }
+  /** The silence that counts as a hang, SILENCE_SECONDS unless a spec passes a short one. */
+  silenceSeconds?: number
+  /** timeout's limit, CEILING_SECONDS unless a spec passes a short one. */
+  ceilingSeconds?: number
+  /** The process whose end ends the stream's, this one unless a spec passes its own. */
+  parent?: Parent
 }
 
-/** Plays one stream in its own process under timeout and reports it; a trap is thrown. */
-export function runStream(
+/** Plays one stream in its own watched process and reports it; a trap or a hang is thrown. */
+export async function runStream(
   plan: ShotPlan,
-  { runDir, module, errors, baseline }: StreamRun,
-): StreamReport {
+  { runDir, module, errors, baseline, ...watched }: StreamRun,
+): Promise<StreamReport> {
   const dir = join(runDir, plan.name)
   mkdirSync(dir, { recursive: true })
   const { scenes, holdBFrom } = plan
   writeFileSync(join(dir, RUN_FILE), JSON.stringify({ scenes, module, holdBFrom }))
   if (plan.stream !== undefined) writeFileSync(join(dir, STREAM_FILE), plan.stream)
-  const [command, ...args] = playCommand(dir, RUN_SECONDS)
   const start = performance.now()
-  const result = spawnSync(command as string, args, {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit'],
-    maxBuffer: 16 * 1024 * 1024,
-  })
+  const { silenceSeconds, ceilingSeconds = CEILING_SECONDS, parent } = watched
+  const command = playCommand(dir, ceilingSeconds)
+  const result = await runWatched(command, { name: plan.name, silenceSeconds, parent })
   const seconds = secondsSince(start)
-  if (result.error !== undefined) throw result.error
-  if (result.status === 124 || result.status === 137) {
-    throw new Error(`${plan.name}: no end after ${String(RUN_SECONDS)} s, a hang inside the module`)
-  }
-  if (result.status !== 0)
-    throw new Error(`${plan.name}: the run failed (exit ${String(result.status)})`)
+  // timeout's exits when its own limit ended the child: SIGTERM, then SIGKILL.
+  if (result.code === 124 || result.code === 137)
+    throw new Error(ceilingMessage(plan.name, ceilingSeconds))
+  if (result.code !== 0)
+    throw new Error(`${plan.name}: the run failed (exit ${String(result.code)})`)
   const end = readEnd(dir)
   const output = readToolOutput(result.stdout)
   writeOpFrames(dir, opFrameLog({ engine: 'module', stream: plan.name }, output.ops, plan.ops))
@@ -298,7 +309,7 @@ async function runStreams({ mode, names, sanitize, all }: RunArgs): Promise<void
   mkdirSync(runDir, { recursive: true })
   emptyInside(wasmRoots(REPO_DIR), runDir)
   const run = { runDir, module, errors, baseline: { mode, out } }
-  const reports = await playStreams(plans, (plan) => Promise.resolve(runStream(plan, run)))
+  const reports = await playStreams(plans, (plan) => runStream(plan, run))
   const failed = finishStreams(reports, runDir, (line) =>
     process.stdout.write(`wasm:run: ${line}\n`),
   )

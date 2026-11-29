@@ -142,12 +142,15 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'effects.bufferEnds': withValue('B_BUFF1', 'Taunt', FAR),
   'effects.inLoveWith': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.tookAim': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
+  'effects.snatched': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
+  'effects.switchedStat': withValue('B_BUFF1', 'Speed', FAR),
   'effects.copiedStats': { args: [FAR, NEAR], fill: { B_EFF_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.squeezed': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.wrapped': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.clamped': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX: 'Dugtrio' } },
   'types.changedType': withValue('B_BUFF1', 'Ice', FAR),
   'types.changedTypeWith': withValue('B_BUFF1', 'Water', FAR),
+  'types.typeChangedTo': withValue('B_BUFF1', 'Electric', FAR),
   'types.reflectedType': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'types.typeAdded': withValue('B_BUFF1', 'Ghost', FAR),
   'items.stole': {
@@ -163,5 +166,6 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'items.berryWeakened': withValue('B_LAST_ITEM', nb('Chople Berry'), FAR),
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),
   'items.actsFaster': withValue('B_BUFF1', nb('Custap Berry'), FAR),
+  'items.acquired': withValue('B_ATK_ABILITY', 'Mummy', FAR),
   'charge.tookTarget': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
 }

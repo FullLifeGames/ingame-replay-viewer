@@ -1,7 +1,8 @@
 // The team list under the game (#87): a replay that opens with Team Preview lists both teams of
 // six, the far side first and each side in the log's order, on a phone-wide screen without a
 // sideways scroll. Both lists start level when one heading wraps, and a second pick replaces them.
-// A replay without Team Preview hides the list. The page needs no dump for this.
+// A replay without Team Preview hides the list, and a gender sign stays on the line of its
+// species' last word (#129). The page needs no dump for this.
 import { expect, type Page, test } from '@playwright/test'
 
 import { scrollWidth } from './page-text.ts'
@@ -10,6 +11,7 @@ import { guardRequests } from './requests.ts'
 const GEN5 = 'smogtours-gen5ou-862240'
 const GEN5_LADDER = 'gen5ou-2718717830'
 const GEN3 = 'smogtours-gen3ou-994052'
+const GEN9 = 'smogtours-gen9ou-886489'
 const WIDTH = 390
 
 test.use({ viewport: { width: WIDTH, height: 844 } })
@@ -108,4 +110,63 @@ test('a second Gen 5 pick replaces both teams and their headings', async ({ page
     'Thundurus-Therian ♂',
     'Scizor ♀',
   ])
+})
+
+/** A text node as `page.evaluate` sees it; the e2e compiles without the DOM types. */
+interface TextNode {
+  readonly textContent: string | null
+}
+
+/** What the page's document offers for a range over words. */
+interface RangeDocument {
+  querySelectorAll(selectors: string): ArrayLike<{ readonly firstChild: TextNode | null }>
+  createRange(): {
+    setStart(node: TextNode, at: number): void
+    setEnd(node: TextNode, at: number): void
+    getClientRects(): ArrayLike<{ readonly top: number; readonly height: number }>
+  }
+}
+
+/**
+ * The boxes of the text from `words` to the end of the first of `items` that holds them: how many,
+ * and how far apart their tops lie against half the lowest box's height. The text shares a line
+ * while the spread stays under it.
+ */
+async function lineSpread(page: Page, items: string, words: string) {
+  return page.evaluate(
+    ([selectors, wanted]) => {
+      const { document } = globalThis as unknown as { document: RangeDocument }
+      const text = Array.from(document.querySelectorAll(selectors), (item) => item.firstChild).find(
+        (node) => node?.textContent?.includes(wanted) === true,
+      )
+      if (text === undefined || text === null) throw new Error(`no item holds ${wanted}`)
+      const whole = text.textContent ?? ''
+      const range = document.createRange()
+      range.setStart(text, whole.indexOf(wanted))
+      range.setEnd(text, whole.length)
+      const boxes = Array.from(range.getClientRects())
+      const tops = boxes.map(({ top }) => top)
+      return {
+        boxes: boxes.length,
+        spread: Math.max(...tops) - Math.min(...tops),
+        half: Math.min(...boxes.map(({ height }) => height)) / 2,
+      }
+    },
+    [items, words] as const,
+  )
+}
+
+test("a gender sign stays on its species' line at 390 px", async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Example replay').selectOption(GEN9)
+  const { list, near } = teams(page)
+  await expect(list).toBeVisible()
+  await expect(near).toHaveText('Near side: Setsu')
+  const ogerpon = page.locator('#teams-near-members li', { hasText: 'Ogerpon-Wellspring' })
+  await expect(ogerpon).toHaveText('Ogerpon-Wellspring ♀')
+  // The range runs over "Wellspring ♀", the item's last word and its sign.
+  const { boxes, spread, half } = await lineSpread(page, '#teams-near-members li', 'Wellspring')
+  expect(boxes).toBeGreaterThan(0)
+  expect(spread).toBeLessThan(half)
+  expect(await scrollWidth(page)).toBeLessThanOrEqual(WIDTH)
 })

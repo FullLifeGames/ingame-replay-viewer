@@ -31,6 +31,7 @@ import {
 } from '../text/phrases-turn'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { HIT_TURN, isFutureMove } from './anim-turn'
+import { gasWaits } from './gas'
 import { hit, hitLines } from './hits'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
@@ -44,7 +45,15 @@ const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'su
  */
 const SILENT_STARTS: ReadonlySet<string> = new Set(['bide'])
 
+/**
+ * Activations the game shows nothing for: Mimicry's as its terrain ends, since
+ * `TryToRevertMimicryAndFlags` gives the holder its types back with no message
+ * (`scripts/gen3-text-sets.test.ts` reads that function).
+ */
+const SILENT_ACTS: ReadonlySet<string> = new Set(['mimicry'])
+
 const DESTINY_BOND = 'destinybond'
+const ATTRACT = 'attract'
 const PERISH_ZERO = 'perish0'
 
 /**
@@ -89,6 +98,7 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
     substituteBreaks(event, ctx)
     return
   }
+  if (gasWaits(event, ctx)) return
   if (!event.silent) ctx.print(line, endLine(event, ctx))
   if (!event.silent && isFutureMove(effect.name)) futureHit(event, ctx)
   if (volatile !== undefined) {
@@ -118,7 +128,7 @@ function endLine(event: EventOf<'effectEnd'>, ctx: Context): PrintText {
  */
 function futureHit(event: EventOf<'effectEnd'>, ctx: Context): void {
   const { who, effect, line } = event
-  const user = ctx.activeOn(who.side === 'near' ? 'far' : 'near')
+  const user = across(who, ctx)
   ctx.mover = user
   if (user === undefined) {
     ctx.note(line, mechanicGap(effect.name, 'hitting from a side with no Pokémon out'))
@@ -141,24 +151,41 @@ function substituteBreaks(event: EventOf<'effectEnd'>, ctx: Context): void {
 
 /**
  * A substitute that takes a hit (`[damage]`) plays the hit first; an item that acts (a berry as it
- * is eaten, Quick Claw) says its own line; any other effect is a line, which can name the Pokémon
- * of `[of]` (Attract, Lock-On).
+ * is eaten, Quick Claw) says its own line; Mimicry's end says none; any other effect is a line,
+ * which can name the Pokémon of `[of]` (Attract, Lock-On, Snatch).
  */
 export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): void {
   const { who, effect, line } = event
-  if (itemActed(event, ctx)) return
-  if (toID(effect.name) === PURSUIT && who !== undefined) {
-    ctx.print(line, withdrawn(ctx.mon(who), ctx.player(who.side).text))
-    return
-  }
+  if (itemActed(event, ctx) || SILENT_ACTS.has(toID(effect.name))) return
+  if (pursuitCallsBack(event, ctx)) return
   if (who !== undefined && takesDown(event, who, ctx)) {
     ctx.takenDown = { ...event, who }
     return
   }
   if (event.damage && who !== undefined) hit(line, ctx.activeSide(who), event.effectiveness, ctx)
-  const source = event.source && ctx.mon(event.source)
-  ctx.print(line, effectActivated(who && ctx.mon(who), effect, source))
+  const source = sourceOf(event, ctx)
+  ctx.print(line, effectActivated(who && ctx.mon(who), effect, source && ctx.mon(source)))
   hitLines(event, ctx)
+}
+
+/** Pursuit's activation, which says "come back" for its target (`PURSUIT`). */
+function pursuitCallsBack({ who, effect, line }: EventOf<'effectActivate'>, ctx: Context): boolean {
+  if (toID(effect.name) !== PURSUIT || who === undefined) return false
+  ctx.print(line, withdrawn(ctx.mon(who), ctx.player(who.side).text))
+  return true
+}
+
+/** The Pokémon out on the side across from `who`, if one is. */
+const across = (who: PokemonRef, ctx: Context) => ctx.activeOn(who.side === 'near' ? 'far' : 'near')
+
+/**
+ * The Pokémon of `[of]`. Attract's line each turn names the one its holder loves; with no `[of]`
+ * that is the Pokémon out across, since infatuation ends as its source leaves the field.
+ */
+function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
+  const { who, effect, source } = event
+  if (source !== undefined || who === undefined || toID(effect.name) !== ATTRACT) return source
+  return across(who, ctx)
 }
 
 /** Whether a Pursuit's activation in this turn called `who` back before its switch. */

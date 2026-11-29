@@ -167,6 +167,7 @@ function beginRun(
     if (runs.current === run) view.failure(failure, place)
   })
   runs.replace(run)
+  view.showRun(run)
   // A refused resume here shows no line: the Start's own line follows at once (S5-16).
   void soundForNewRun(run, audio)
   return run
@@ -175,6 +176,7 @@ function beginRun(
 /** The page's state and its actions; the view's events call them. */
 function createViewer(view: WasmView) {
   let built: Promise<Built> | undefined
+  let dumpReady = false
   let last: ListedPick | undefined
   const choice = createReplayChoice(fetchJson)
   const runs = new Runs<NamedRun>(stopRun)
@@ -211,9 +213,16 @@ function createViewer(view: WasmView) {
     // run that started meanwhile keeps its line.
     pickDump: (dump: Blob) => {
       const mark = runs.mark()
-      built = dump.arrayBuffer().then((bytes) => buildModule(new Uint8Array(bytes)))
-      return built.then(() => (runs.startedSince(mark) ? undefined : BUILT_LINE))
+      const building = dump.arrayBuffer().then((bytes) => buildModule(new Uint8Array(bytes)))
+      built = building
+      dumpReady = false
+      return building.then(() => {
+        if (built === building) dumpReady = true
+        return runs.startedSince(mark) ? undefined : BUILT_LINE
+      })
     },
+    /** True once the newest dump's module is built, so that Start plays the pick (#129). */
+    dumpReady: () => dumpReady,
     pickTestReplay: choice.pickTestReplay,
     loadReplay: choice.loadReplay,
     loadFile: choice.loadFile,
