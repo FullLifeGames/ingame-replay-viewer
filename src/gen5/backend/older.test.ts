@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT, scriptOf } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
+import { inGen5Shape } from './older.ts'
 import { outcomesOf } from './rules.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
@@ -19,6 +20,12 @@ const writerFallbacks = (...lines: string[]) =>
 
 /** The outcome of the short log's last event. */
 const lastOutcome = (...lines: string[]) => outcomesOf(scriptOf('|turn|1', ...lines).events).at(-1)
+
+/** The short log's events, and the same events in Gen 5's shape. */
+function shapes(...lines: string[]) {
+  const { events } = scriptOf('|turn|1', ...lines)
+  return { logged: events, shaped: inGen5Shape(events) }
+}
 
 // Scene: Gen 1's Zapdos misses with Thunder, and Showdown's Gen 1 log names no target on the miss
 // (smogtours-gen1ou-995161, line 29). The writer gives the miss the target of the move that
@@ -52,6 +59,46 @@ describe('a status caused by the move that plays', () => {
       '|-heal|p1a: Dugtrio|100/100 slp|[silent]',
     ]
     expect(writerFallbacks(...rest)).toEqual(['unplayed status 2', 'unplayed heal 3'])
+  })
+})
+
+// Scene: the reshape gives a miss or a status Gen 5's shape only where the move that plays
+// explains it. A miss by another Pokémon, a status after the turn ends the move's hold, a status
+// on a Pokémon the move does not target, one caused by another move, and one the move does not
+// give each stay as the log wrote them.
+describe('what the reshape leaves alone', () => {
+  const sing = '|move|p2a: Tyranitar|Sing|p1a: Dugtrio'
+
+  it('keeps a miss with no target by a Pokémon other than the move’s user', () => {
+    const { logged, shaped } = shapes(
+      '|move|p1a: Dugtrio|Thunder|p2a: Tyranitar|[miss]',
+      '|-miss|p2a: Tyranitar',
+    )
+    expect(shaped).toEqual(logged)
+  })
+
+  it('keeps a status after the next turn', () => {
+    const { logged, shaped } = shapes(
+      sing,
+      '|turn|2',
+      '|-status|p1a: Dugtrio|slp|[from] move: Sing',
+    )
+    expect(shaped).toEqual(logged)
+  })
+
+  it('keeps a status on a Pokémon other than the move’s target', () => {
+    const { logged, shaped } = shapes(sing, '|-status|p2a: Tyranitar|slp|[from] move: Sing')
+    expect(shaped).toEqual(logged)
+  })
+
+  it('keeps a status that another move causes', () => {
+    const { logged, shaped } = shapes(sing, '|-status|p1a: Dugtrio|slp|[from] move: Hypnosis')
+    expect(shaped).toEqual(logged)
+  })
+
+  it('keeps a status the move does not give', () => {
+    const { logged, shaped } = shapes(sing, '|-status|p1a: Dugtrio|par|[from] move: Sing')
+    expect(shaped).toEqual(logged)
   })
 })
 
