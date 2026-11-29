@@ -173,6 +173,17 @@ TEST("Replay: a MEGA_EVOLVE of another size is refused")
     EXPECT_EQ(CHECK_OP(REPLAY_OP_MEGA_EVOLVE, REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA & 0xFF), REPLAY_ERROR_SIZE);
 }
 
+TEST("Replay: a Z_POWER on a side other than near and far is refused")
+{
+    EXPECT_EQ(CHECK_OP(REPLAY_OP_Z_POWER, 2), REPLAY_ERROR_OPERAND);
+    EXPECT_EQ(CHECK_OP(REPLAY_OP_Z_POWER, REPLAY_SIDE_FAR), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a Z_POWER of another size is refused")
+{
+    EXPECT_EQ(CHECK_OP(REPLAY_OP_Z_POWER, REPLAY_SIDE_FAR, 0), REPLAY_ERROR_SIZE);
+}
+
 // TERA's and MOVE_TYPE's type is one of the game's: TYPE_NONE and the numbers from
 // NUMBER_OF_MON_TYPES up are none. TYPE_MYSTERY lies inside the range.
 TEST("Replay: a TERA to no type or past the game's own is refused")
