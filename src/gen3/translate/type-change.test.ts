@@ -4,10 +4,10 @@ import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { plain, popUp, sceneOf, streamOfLog } from '../testing'
 
-// The file's first case, Libero, loads the translator's tables: alone it takes 1.5 to 1.7 s and
-// the 16 other cases 12 ms or less each (three runs, #130). Under a red rom:check's load it once
-// missed vitest's 5 s default (wave 6), so both blocks take 30 s, as #92 gave the other slow
-// specs.
+// The file's first case, Libero, loads the translator's tables: it took 1.5 to 1.7 s and the 16
+// other cases 35 ms or less each (three runs at a load of 7.7 to 8.9 on six cores, #130). Under a
+// red rom:check's load it once missed vitest's 5 s default (wave 6), so both blocks take 30 s, as
+// #92 gave the other slow specs.
 const TRANSLATE_LIMIT = 30_000
 
 // `BattleScript_ProteanActivates` of the expansion: the ability's pop-up, then
