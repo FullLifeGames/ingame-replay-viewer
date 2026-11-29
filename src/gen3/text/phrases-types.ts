@@ -75,9 +75,9 @@ export function typeChanged(who: Mon, { cause, source, detail }: TypeChange): st
 
 /**
  * The moves of EFFECT_THIRD_TYPE in the pinned `gMovesInfo`, by id: the game says the added type
- * for them alone.
+ * for them alone (`scripts/gen3-text-sets.test.ts`).
  */
-const THIRD_TYPE_MOVES: ReadonlySet<string> = new Set(['trickortreat', 'forestscurse'])
+export const THIRD_TYPE_MOVES: ReadonlySet<string> = new Set(['trickortreat', 'forestscurse'])
 
 /** The game's line for a type added to `who`'s types, if its cause is a move that says one. */
 export function typeAdded(who: Mon, { cause, detail }: TypeChange): string | undefined {

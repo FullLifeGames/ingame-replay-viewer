@@ -142,9 +142,9 @@ export function abilityShown(who: Mon, ability: string): string | undefined {
 
 /**
  * The abilities that say their line as they pass themselves on to the Pokémon they took: the ones
- * the pinned expansion sends to `BattleScript_MummyActivates`.
+ * the pinned expansion sends to `BattleScript_MummyActivates` (`scripts/gen3-text-sets.test.ts`).
  */
-const ACQUIRED: ReadonlySet<string> = new Set(['lingeringaroma', 'mummy'])
+export const ACQUIRED: ReadonlySet<string> = new Set(['lingeringaroma', 'mummy'])
 
 /** The line an ability says as it takes the place of `who`'s own, if it has one. */
 export function abilityAcquired(who: Mon, ability: string): string | undefined {

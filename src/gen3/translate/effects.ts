@@ -47,7 +47,8 @@ const SILENT_STARTS: ReadonlySet<string> = new Set(['bide'])
 
 /**
  * Activations the game shows nothing for: Mimicry's as its terrain ends, since
- * `TryToRevertMimicryAndFlags` gives the holder its types back with no message.
+ * `TryToRevertMimicryAndFlags` gives the holder its types back with no message
+ * (`scripts/gen3-text-sets.test.ts` reads that function).
  */
 const SILENT_ACTS: ReadonlySet<string> = new Set(['mimicry'])
 
