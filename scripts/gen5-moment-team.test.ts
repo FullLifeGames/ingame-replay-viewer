@@ -54,7 +54,7 @@ describe('the moment team', () => {
   })
 
   it('fails by name on a species, a move or an item with no Gen 5 entry', () => {
-    const parties = (team: Team) => () => teamParties(FORMAT, NAMES, team)
+    const parties = (team: Team) => () => teamParties(FORMAT, NAMES, NUMBERS.forms, team)
     expect(parties(withFarLead({ species: 'Sprigatito' }))).toThrow('no Gen 5 species Sprigatito')
     expect(parties(withFarLead({ moves: ['Tackle', 'Moonblast'] }))).toThrow(
       'no Gen 5 move Moonblast',
@@ -69,7 +69,7 @@ describe('the moment team', () => {
   })
 
   it('seals six a side, each opening with a right checksum to the species and moves written', () => {
-    const { parties, written } = teamParties(FORMAT, NAMES)
+    const { parties, written } = teamParties(FORMAT, NAMES, NUMBERS.forms)
     for (const side of SIDES) {
       expect(parties[side]).toHaveLength(6)
       const opened = parties[side].map((bytes) => openPkm(bytes, TEAM_PKM))
@@ -90,14 +90,14 @@ describe('the moment team', () => {
   })
 
   it('keeps the HP that @pkmn calculates', () => {
-    const [lead] = teamParties(FORMAT, NAMES).written.player
+    const [lead] = teamParties(FORMAT, NAMES, NUMBERS.forms).written.player
     const species = Dex.forGen(5).species.get('Oshawott')
     // The Gen 5 formula at level 50 with full IVs and no EVs: base + 75 for HP.
     expect(lead?.maxHp).toBe(species.baseStats.hp + 75)
   })
 
   it('cuts the long nickname to its room and keeps the short one', () => {
-    const { notes, written } = teamParties(FORMAT, NAMES)
+    const { notes, written } = teamParties(FORMAT, NAMES, NUMBERS.forms)
     expect(notes).toContain(
       'player.party.pkms[0] PkmBlockC.nickname: "Shellshocker" cut to "Shellsh", the 7 characters it holds',
     )
@@ -115,7 +115,7 @@ const RUNNER_LIMIT = 30_000
 describe('momentTeam', () => {
   it('gives the hand team with the names given and no fallback', async () => {
     const team = await momentTeam({ from: 'hand', names: NAMES }, NUMBERS)
-    const parties = teamParties(pkmFormat(NUMBERS), NAMES)
+    const parties = teamParties(pkmFormat(NUMBERS), NAMES, NUMBERS.forms)
     expect(team).toEqual({ ...parties, names: NAMES, fallbacks: [], orders: [], lines: [] })
     expect(team.end).toBeUndefined()
   })

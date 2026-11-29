@@ -1,4 +1,4 @@
-// The maps from Showdown's names (src/gen5/backend/names.ts) on pokebw2's real lists:
+// The maps from Showdown's names (src/gen5/backend/names.ts) on pokebw2's real lists and forms:
 // build/gen5/bw2.json, which scripts/gen5-bw2.ts generates from the pinned checkout. CI fetches the
 // pin and generates the file before the check, so there a missing file fails the guard; on a
 // machine without it the spec skips. CI's log is public, so every assertion compares names and
@@ -14,13 +14,14 @@ import {
   constantMatches,
   gameName,
   gen5Ability,
+  gen5Form,
   gen5Item,
   gen5Move,
   gen5Nature,
   gen5Species,
   type NameKind,
 } from '../src/gen5/backend/names.ts'
-import type { PkmNumbers } from '../src/gen5/bw2-numbers.ts'
+import type { FormNumbers, PkmNumbers } from '../src/gen5/bw2-numbers.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
@@ -30,9 +31,13 @@ it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
   expect(existsSync(FILE), 'build/gen5/bw2.json exists').toBe(true)
 })
 
-let cached: PkmNumbers | undefined
-const real = (): PkmNumbers =>
-  (cached ??= (JSON.parse(readFileSync(FILE, 'utf8')) as { pkm: PkmNumbers }).pkm)
+interface RealNumbers {
+  pkm: PkmNumbers
+  forms: FormNumbers
+}
+let cached: RealNumbers | undefined
+const file = (): RealNumbers => (cached ??= JSON.parse(readFileSync(FILE, 'utf8')) as RealNumbers)
+const real = (): PkmNumbers => file().pkm
 
 type GenerationsDex = ConstructorParameters<typeof Generations>[0]
 const gen5 = new Generations(Dex as GenerationsDex).get(5)
@@ -81,6 +86,24 @@ function natureFails(natures: PkmNumbers['natures'], name: string): boolean {
   }
 }
 
+/** Every forme of @pkmn's Gen 5 data, by name: each Gen 5 species in a base species'
+ * `formeOrder` other than the base, the formes that change only the look among them. */
+const gen5Formes = (): string[] =>
+  [...gen5.species]
+    .filter((one) => one.name === one.baseSpecies)
+    .flatMap((base) => base.formeOrder ?? [])
+    .filter((name) => gen5.species.get(name)?.name === name && gen5.species.get(name)?.forme)
+
+/** Whether `gen5Form` finds no form of a forme in the generated table. */
+function formFails(forms: FormNumbers, name: string): boolean {
+  try {
+    gen5Form(forms, name)
+    return false
+  } catch {
+    return true
+  }
+}
+
 describe.skipIf(!existsSync(FILE))("the maps on pokebw2's lists", () => {
   it.each(Object.keys(KINDS) as NameKind[])(
     'give every Gen 5 %s of @pkmn a constant of its name',
@@ -113,5 +136,16 @@ describe.skipIf(!existsSync(FILE))("the maps on pokebw2's lists", () => {
     const failing = names.filter((name) => natureFails(natures, name))
     expect(failing).toEqual([])
     expect(Object.keys(natures).length === names.length, 'one constant per nature').toBe(true)
+  })
+
+  // Scene: a replay names any forme of Gen 5, and the party writes its form (#140).
+  it('give every Gen 5 forme of @pkmn a form off the base form, by name', () => {
+    const { forms } = file()
+    const formes = gen5Formes()
+    expect(formes.length > 0, '@pkmn has Gen 5 formes').toBe(true)
+    expect(formes.filter((name) => formFails(forms, name))).toEqual([])
+    const atBase = formes.filter((name) => !formFails(forms, name) && gen5Form(forms, name) === 0)
+    expect(atBase).toEqual([])
+    expect(Object.keys(forms).filter((name) => !formes.includes(name))).toEqual([])
   })
 })

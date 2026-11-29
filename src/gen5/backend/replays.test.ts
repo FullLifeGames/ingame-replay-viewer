@@ -183,8 +183,8 @@ describe('the test replays that run', () => {
     })
   })
 
-  // The list that #118 leaves for Gen 5: nothing unplayed, only the weather's turns, the forms and
-  // the one member each log reveals nothing of (#139, D4). A Gen 1 or 2 lead holds no ability, so
+  // The list that #118 leaves for Gen 5: nothing unplayed, only the weather's turns and the one
+  // member each log reveals nothing of (#139, D4). A Gen 1 or 2 lead holds no ability, so
   // no Pressure shows as it comes in (D2). A side that shows fewer members than its team size
   // lists `team` (D5). Gen 1's misses with no target and its sleeps by the move play, and its
   // Reflect on one Pokémon is a line Black 2 lacks (D7); Rest's sleep waits as in Gen 5.
@@ -219,19 +219,16 @@ describe('the test replays that run', () => {
         team: { party: 1 },
       },
       'gen4ou-2719079523': {
-        form: { party: 1 },
         line: { weather: 6 },
         unplayed: { itemEnd: 1, statChange: 1, move: 1, damage: 1 },
         set: { party: 2 },
       },
       'gen5ou-2718717830': {
         line: { weather: 10 },
-        form: { party: 1 },
         set: { party: 1 },
       },
       'smogtours-gen5ou-862240': {
         line: { weather: 15 },
-        form: { party: 2 },
         set: { party: 1 },
       },
     })

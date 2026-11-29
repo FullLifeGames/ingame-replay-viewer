@@ -88,15 +88,12 @@ describe('the effects turns as blocks', () => {
     ).toEqual(['b7', 'b16'])
   })
 
-  it('list no unplayed effect: only the sand’s turns, which Black 2 shows nothing for, and the form', () => {
+  it('list no unplayed effect: only the sand’s turns, which Black 2 shows nothing for', () => {
     const turn = lineOf('|turn|1')
     const listed = replay.fallbacks.filter((one) => one.line >= turn)
     expect(listed.filter((one) => one.kind === 'unplayed')).toEqual([])
     expect(listed.map((one) => [one.line, one.kind])).toEqual(
-      [
-        ...linesOf('|-weather|Sandstorm|[upkeep]').map((at) => [at, 'line']),
-        [lineOf('|switch|p1a: Landorus'), 'form'],
-      ].sort(([a], [b]) => Number(a) - Number(b)),
+      linesOf('|-weather|Sandstorm|[upkeep]').map((at) => [at, 'line']),
     )
   })
 })

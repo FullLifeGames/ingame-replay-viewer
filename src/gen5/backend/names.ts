@@ -2,7 +2,8 @@
 // numbers its species, moves, items and abilities as @pkmn's dex does, so a name maps through
 // @pkmn's Gen 5 data; scripts/gen5-names-real.test.ts holds each number to pokebw2's constant of
 // the same name under CI. Natures go by name (@pkmn numbers them in another order than the game),
-// from the generated list. Pure: no number of the game is held here.
+// from the generated list, and a forme's form from the generated table. Pure: no number of the
+// game is held here.
 import {
   type Generation,
   Generations,
@@ -14,7 +15,7 @@ import {
 import { Dex } from '@pkmn/dex'
 
 import type { Effect, TeamMember } from '../../script/types.ts'
-import type { PkmNumbers } from '../bw2-numbers.ts'
+import type { FormNumbers, PkmNumbers } from '../bw2-numbers.ts'
 import type { PkmGender } from '../pkm-fields.ts'
 
 type GenerationsDex = ConstructorParameters<typeof Generations>[0]
@@ -50,17 +51,32 @@ function need<T>(found: T | undefined, kind: NameKind | 'nature', name: string):
   return found
 }
 
+/** @pkmn's entry of a species as the name gives it, a forme's own, such as Landorus-Therian's
+ * stats. */
+export const gen5Specie = (name: string): Specie => need(gen5.species.get(name), 'species', name)
+
 /** @pkmn's entry of a species' base form, such as Landorus for "Landorus-Therian". */
 export function baseSpecie(name: string): Specie {
-  const specie = need(gen5.species.get(name), 'species', name)
-  return need(gen5.species.get(specie.baseSpecies), 'species', specie.baseSpecies)
+  const { baseSpecies } = gen5Specie(name)
+  return need(gen5.species.get(baseSpecies), 'species', baseSpecies)
 }
 
 /** A species' base number, with the forme a name such as "Landorus-Therian" carries. */
 export function gen5Species(name: string): { num: number; forme?: string } {
-  const { forme } = need(gen5.species.get(name), 'species', name)
+  const { forme } = gen5Specie(name)
   const { num } = baseSpecie(name)
   return forme ? { num, forme } : { num }
+}
+
+/** A Pokémon's form in Black 2 (#140): 0 for a species' base form, else the form that the table
+ * of build/gen5/bw2.json gives the forme by @pkmn's name. Throws by name on a forme the table
+ * lacks. */
+export function gen5Form(forms: FormNumbers, name: string): number {
+  const specie = gen5Specie(name)
+  if (!specie.forme) return 0
+  const found = forms[specie.name]
+  if (found === undefined) throw new Error(`bw2.json has no form of ${specie.name}`)
+  return found
 }
 
 /** @pkmn's entry of a move, for its PP. */
