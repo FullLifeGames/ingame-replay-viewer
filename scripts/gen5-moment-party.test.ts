@@ -133,7 +133,7 @@ describe('partyLines', () => {
   it('names a block whose last line the state holds no order for', () => {
     const { lines, matches } = partyLines(BLOCKS, marks, START, ORDERS.slice(0, 2))
     expect(matches).toBe(false)
-    expect(lines[2]).toBe('b3-answered: the state holds no party order after line 10')
+    expect(lines[2]).toBe('b3-answered: the state holds no party order after line 11')
   })
 
   it('names a slot whose pointer led nowhere and a block with no mark', () => {

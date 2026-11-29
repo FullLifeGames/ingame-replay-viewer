@@ -7,9 +7,12 @@ import { showsInPlace as gen5ShowsInPlace } from '../gen5/backend/not-shown'
 import type { Gen5Replay } from '../gen5/backend/replay'
 import { REPLAY_NUMBERS } from '../gen5/backend/replay.fixtures'
 import type { DroppedLine } from '../script/types'
+import GEN5_PAGE from './gen5/index.html?raw'
 import { notShownRows } from './gen5/not-shown'
+import EMULATOR_PAGE from './emulator.html?raw'
 import { loadReplay } from './gen5/replay-load'
 import { GEN5_REPLAYS } from './gen5/replays'
+import VIEWER_PAGE from './index.html?raw'
 import { type FallbackKind, NOT_SHOWN_WORDS, type NotShownRow, rowParts } from './not-shown-list'
 import { type TestReplay, TEST_REPLAYS } from './replays'
 import { notShown, streamOfReplay } from './stream'
@@ -29,6 +32,8 @@ interface Mark {
  * mark the side's rule gives each dropped line and fallback. */
 interface Listed {
   readonly rows: readonly NotShownRow[]
+  /** The battle log's lines, from its first at index 0. */
+  readonly lines: readonly string[]
   readonly reasons: readonly string[]
   readonly kinds: readonly string[]
   readonly marks: readonly Mark[]
@@ -36,6 +41,8 @@ interface Listed {
 
 interface Side {
   readonly name: string
+  /** The HTML of each page that shows the side's list. */
+  readonly pages: readonly string[]
   readonly replays: readonly TestReplay[]
   readonly listOf: (json: unknown) => Listed
   /** A list with a row that the side's rule shows in place, which no test replay may hold. */
@@ -66,6 +73,7 @@ function gen3List(json: unknown): Listed {
   const { replay, stream } = streamOfReplay(json)
   return {
     rows: notShown(replay, stream),
+    lines: replay.log.split('\n'),
     reasons: stream.dropped.map(({ reason }) => reason),
     kinds: stream.fallbacks.map(({ kind }) => kind),
     marks: marksOf(stream.dropped, stream.fallbacks, gen3ShowsInPlace),
@@ -75,6 +83,7 @@ function gen3List(json: unknown): Listed {
 function gen5Listed(replay: Pick<Gen5Replay, 'dropped' | 'fallbacks'>, lines: readonly string[]) {
   return {
     rows: notShownRows(replay, lines),
+    lines,
     reasons: replay.dropped.map(({ reason }) => reason),
     kinds: replay.fallbacks.map(({ kind }) => kind),
     marks: marksOf<Gen5Fallback>(replay.dropped, replay.fallbacks, gen5ShowsInPlace),
@@ -113,12 +122,14 @@ function plainScene(): Listed {
 const SIDES: readonly Side[] = [
   {
     name: 'the Gen 3 pages',
+    pages: [VIEWER_PAGE, EMULATOR_PAGE],
     replays: TEST_REPLAYS,
     listOf: gen3List,
     standInScene: () => gen3List(PRINTED),
   },
   {
     name: 'the Gen 5 page',
+    pages: [GEN5_PAGE],
     replays: GEN5_REPLAYS,
     listOf: gen5List,
     standInScene: plainScene,
@@ -198,5 +209,30 @@ describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf, standI
     expect(at.map((row) => rowParts(row).head)).toEqual([
       `Line ${String(PRINTED_LINE)}, ${NOT_SHOWN_WORDS.fallback.character}${STAND_IN}: `,
     ])
+  })
+
+  // Scene: a visitor reads "Line 284" in a row and finds line 284 of the battle log, counted from
+  // 1 as an editor counts it, and no other number in the row's head (#133).
+  it('give each row one number, its log line counted from 1', () => {
+    const wrong = lists.flatMap(({ rows, lines }) =>
+      rows
+        .filter((row) => {
+          const digits = rowParts(row).head.match(/\d+/g) ?? []
+          return digits.join() !== String(row.line) || lines[row.line - 1] !== row.text
+        })
+        .map((row) => rowParts(row).head),
+    )
+    expect(wrong).toEqual([])
+  })
+})
+
+// Scene: the same rows on a page. A numbered list would put its own counter before "Line N", so
+// each page that shows the side's list holds a bulleted one (#133).
+describe.each(SIDES)('the "Not shown" list of $name', ({ pages }) => {
+  it('is a bulleted list, with no counter beside the line number', () => {
+    for (const html of pages) {
+      expect(html).toContain('<ul id="not-shown-rows"></ul>')
+      expect(html).not.toContain('<ol id="not-shown-rows">')
+    }
   })
 })

@@ -12,6 +12,7 @@ import { offsetOf, slotAddress } from '../src/gen5/battle-mons.ts'
 import type { BattleNumbers } from '../src/gen5/bw2-numbers.ts'
 import type { MarkRecord } from '../src/gen5/hook.ts'
 import type { RamRef } from '../src/gen5/ram-check.ts'
+import { lineNumber } from '../src/script/lines.ts'
 import type { PartyReading } from './gen5-moment-read.ts'
 import type { Side } from './gen5-moment-scene.ts'
 
@@ -108,7 +109,8 @@ function blockLine(
   const name = `${block.name}-answered`
   if (read === undefined) return { line: `${name}: no mark`, matches: false }
   if (has === undefined) {
-    const line = `${name}: the state holds no party order after line ${String(block.lines.at(-1))}`
+    const after = String(block.lines.map(lineNumber).at(-1))
+    const line = `${name}: the state holds no party order after line ${after}`
     return { line, matches: false }
   }
   const reads = (side: Side) => start[side].mons.map((_, slot) => read.get(slotName(side, slot)))
