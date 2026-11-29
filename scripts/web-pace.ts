@@ -14,8 +14,10 @@ interface Band {
 export const PACE_BAND: Band = { floor: 0.95, ceiling: 1.05 }
 export const LOADED_BAND: Band = { floor: 0.85, ceiling: 1.15 }
 /**
- * The load average per core from which a window counts as loaded. The test's own browser and
- * worker take one or two of the cores, which this leaves room for.
+ * The load average per core from which a window counts as loaded. Wave 6's windows at about one
+ * per core need it, so it cannot rise. On the build machine the browser run alone reads about
+ * 1.0 per core (0.96 to 1.11 in the six windows of #130's run), so most windows there take
+ * LOADED_BAND, and a page 10 % slow passes them.
  */
 export const LOADED_PER_CORE = 1
 
