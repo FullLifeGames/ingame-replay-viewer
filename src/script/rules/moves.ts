@@ -2,31 +2,58 @@
 // animation alone (`-anim`, Solar Beam in sun), a Pokémon that cannot move, a miss, a failure, a
 // one-hit KO, a move without a target, an immunity, a block such as Protect's, the critical hit
 // and effectiveness lines that `hits.ts` folds into the hit after them, and the `-hitcount` after
-// a multi-hit move.
+// a multi-hit move. The Z-Move lines of Gen 7 (#131): the Z-Power a Pokémon gathers before its
+// Z-Move (`-zpower`), the Z-Move itself, and a Z-Move through protection (`-zbroken`).
+
+import { Dex } from '@pkmn/dex'
 
 import { causeOf, effectOf, flagsOf, numberOf, refIfAny, refOf } from '../refs'
-import type { Rules } from './index'
+import type { RuleInput, Rules } from './index'
+
+/**
+ * The move a move line names, and whether it is a Z-Move: a damaging Z-Move carries `[zeffect]`;
+ * a status move used with Z-Power is named `Z-<move>`, a name @pkmn's Dex lacks, and takes off
+ * its `Z-` as @pkmn/client reads it.
+ */
+function zMoveOf(name: string, zeffect: unknown): { move: string; zMove?: true } {
+  const base = name.slice('Z-'.length)
+  const status = name.startsWith('Z-') && !Dex.moves.get(name).exists && Dex.moves.get(base).exists
+  if (status) return { move: base, zMove: true }
+  return zeffect === true ? { move: name, zMove: true } : { move: name }
+}
+
+const zPowerRule = (kind: 'zPower' | 'zBroken') => ({
+  arity: 1,
+  reads: [],
+  build: ({ line, args: [, who], battle }: RuleInput<'|-zpower|' | '|-zbroken|'>) => [
+    { kind, line, who: refOf(battle, who, line) } as const,
+  ],
+})
 
 export const MOVE_RULES = {
   '|move|': {
     arity: 3,
-    reads: ['from', 'anim', 'miss', 'still', 'notarget'],
+    reads: ['from', 'anim', 'miss', 'still', 'notarget', 'zeffect'],
     build: ({ line, args: [, user, move, target], kwArgs, battle }) => {
       const ref = refIfAny(battle, target, line)
+      const { move: name, ...zMove } = zMoveOf(move, kwArgs.zeffect)
       return [
         {
           kind: 'move',
           line,
           user: refOf(battle, user, line),
-          move,
+          move: name,
           ...(ref ? { target: ref } : {}),
           ...(kwArgs.from ? { calledBy: effectOf(kwArgs.from) } : {}),
           ...(kwArgs.anim ? { anim: kwArgs.anim } : {}),
           ...flagsOf(kwArgs, ['miss', 'still', 'notarget']),
+          ...zMove,
         },
       ]
     },
   },
+  '|-zpower|': zPowerRule('zPower'),
+  '|-zbroken|': zPowerRule('zBroken'),
   '|-prepare|': {
     arity: 3,
     reads: [],

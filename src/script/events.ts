@@ -18,6 +18,7 @@ import type {
   SingleTurnEvent,
   TerastallizeEvent,
   TransformEvent,
+  ZPowerEvent,
 } from './effect-events'
 import type { FieldActivateEvent, SideConditionEvent, WeatherEvent } from './field-events'
 import type {
@@ -134,6 +135,11 @@ interface MoveEvent {
   /** No animation (`[still]`). */
   readonly still?: true
   readonly notarget?: true
+  /**
+   * A Z-Move: the damaging Z-Move the log names (`[zeffect]`), or a status move used with
+   * Z-Power, whose `Z-` the rule takes off.
+   */
+  readonly zMove?: true
 }
 
 /** The charge turn of a two-turn move (`-prepare`), after its `[still]` move line. */
@@ -327,6 +333,7 @@ export type ScriptEvent =
   | ReplaceEvent
   | TerastallizeEvent
   | MegaEvolveEvent
+  | ZPowerEvent
   | SingleTurnEvent
   | SingleMoveEvent
   | CopyBoostEvent

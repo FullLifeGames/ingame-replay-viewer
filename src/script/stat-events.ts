@@ -12,6 +12,8 @@ export interface StatChangeEvent {
   /** Signed and never 0: a raise is positive, a drop negative. */
   readonly stages: number
   readonly cause?: Effect
+  /** A status Z-Move's raise (`[zeffect]`), which the game plays before the move. */
+  readonly zEffect?: true
 }
 
 /** A raise at +6 or a drop at -6: the log's change of 0 stages, with its direction kept. */

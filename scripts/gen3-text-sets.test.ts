@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ACQUIRED } from '../src/gen3/text/phrases-items.ts'
 import { THIRD_TYPE_MOVES } from '../src/gen3/text/phrases-types.ts'
+import { saysAllStatsUp } from '../src/gen3/text/phrases-z.ts'
 import { readerTree } from './rom-paths.ts'
 
 const TREE = readerTree()
@@ -45,6 +46,20 @@ describe.skipIf(!existsSync(MOVES_FILE))('the moves that say an added type (pinn
       .map(([, entry]) => pkmnId('moves', nameOf(entry)))
     expect(third.length).toBeGreaterThan(0)
     expect(new Set(third)).toEqual(THIRD_TYPE_MOVES)
+  })
+})
+
+// `SetZEffect` says STRINGID_ZMOVEALLSTATSUP for Z_EFFECT_ALL_STATS_UP_1 alone (#131, plan D7).
+describe.skipIf(!existsSync(MOVES_FILE))('the Z-Moves that raise every stat (pinned tree)', () => {
+  it('are the moves of Z_EFFECT_ALL_STATS_UP_1 in moves_info.h', () => {
+    const allStats = entries(readFileSync(MOVES_FILE, 'utf8'), 'MOVE')
+      .filter(([, entry]) =>
+        /\.zMove\s*=\s*\{\s*\.effect\s*=\s*Z_EFFECT_ALL_STATS_UP_1\s*\}/.test(entry),
+      )
+      .map(([, entry]) => pkmnId('moves', nameOf(entry)))
+    const said = Dex.moves.all().filter((move) => saysAllStatsUp(move.name))
+    expect(allStats.length).toBeGreaterThan(0)
+    expect(new Set(said.map((move) => move.id))).toEqual(new Set(allStats))
   })
 })
 

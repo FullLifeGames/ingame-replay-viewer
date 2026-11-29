@@ -1,0 +1,169 @@
+// Z-Moves as the game plays them (#131), on Gen 7 logs past the gate: `CancelerZMoves` empties the
+// text box, says the Z-Power line and plays the activation before the move's "used" line; a
+// damaging Z-Move says the full-force line, a status one plays its Z effect first.
+import { describe, expect, it } from 'vitest'
+
+import { gen7ScriptOf, NEXT } from '../../script/testing'
+import { mechanicGap } from '../fallbacks'
+import { moveOf } from '../tables/lookup'
+import { plain } from '../testing'
+import { translate } from './index'
+
+/** The instructions of a Gen 7 log from `NEXT + 1` on, after a switch-in at `NEXT`. */
+function zSceneOf(...lines: string[]) {
+  const translation = translate(gen7ScriptOf(...lines))
+  const after = translation.instructions.filter(
+    ({ line, instruction }) => line > NEXT && instruction.op !== 'end',
+  )
+  return {
+    steps: after.map(({ instruction }) => plain(instruction)),
+    lines: after.map(({ line }) => line),
+    fallbacks: translation.fallbacks.filter(({ line }) => line > NEXT),
+  }
+}
+
+const moveOp = (user: string, target: string, name: string) => ({
+  op: 'move',
+  user,
+  target,
+  move: moveOf(name).number,
+  animTurn: 0,
+})
+
+const stat = (name: string, arrows: string) => ({
+  op: 'stat',
+  side: 'far',
+  stat: name,
+  stages: 1,
+  arrows,
+})
+
+describe('a damaging Z-Move (#131)', () => {
+  // `BattleScript_ZMoveActivateDamaging`: flushtextbox, STRINGID_ZPOWERSURROUNDS, the activation,
+  // STRINGID_ZMOVEUNLEASHED; the attack string then names the Z-Move.
+  it('empties the text box, says the Z-Power and full-force lines, then uses the Z-Move', () => {
+    const scene = zSceneOf(
+      '|switch|p2a: Kyurem|Kyurem|100/100',
+      '|-zpower|p2a: Kyurem',
+      '|move|p2a: Kyurem|Subzero Slammer|p1a: Dugtrio|[zeffect]',
+    )
+    expect(scene.steps).toEqual([
+      { op: 'flushTextBox' },
+      'The opposing Kyurem surrounded itself with its Z-Power!',
+      'The opposing Kyurem unleashes its full-force Z-Move!',
+      'The opposing Kyurem used Subzero Slammer!',
+      moveOp('far', 'near', 'Subzero Slammer'),
+    ])
+  })
+
+  // Plan D9: the activation's look waits for #132.
+  it('lists the Z-Power look as a mechanic gap at its line', () => {
+    const scene = zSceneOf(
+      '|switch|p1a: Kyurem|Kyurem|100/100',
+      '|-zpower|p1a: Kyurem',
+      '|move|p1a: Kyurem|Subzero Slammer|p2a: Tyranitar|[zeffect]',
+    )
+    expect(scene.steps.slice(1, 3)).toEqual([
+      'Kyurem surrounded itself with its Z-Power!',
+      'Kyurem unleashes its full-force Z-Move!',
+    ])
+    expect(scene.fallbacks).toEqual([{ line: NEXT + 1, ...mechanicGap('Z-Power', 'starting') }])
+  })
+
+  it('fails by name on Z-Power that no Z-Move of its Pokémon follows', () => {
+    expect(() =>
+      zSceneOf(
+        '|switch|p2a: Kyurem|Kyurem|100/100',
+        '|-zpower|p2a: Kyurem',
+        '|move|p2a: Kyurem|Ice Beam|p1a: Dugtrio',
+      ),
+    ).toThrow(/Z-Power of far 1 at line \d+ is followed by no Z-Move of its own/)
+  })
+})
+
+describe('a status Z-Move (#131)', () => {
+  const VICTINI = '|switch|p2a: Victini|Victini|100/100'
+  const RAISES = ['atk', 'def', 'spa', 'spd', 'spe'].map(
+    (name) => `|-boost|p2a: Victini|${name}|1|[zeffect]`,
+  )
+
+  // `BattleScript_ZMoveActivateStatus`: the Z-Power line, the activation, `setzeffect`, then the
+  // attack string with the base move. Z_EFFECT_ALL_STATS_UP_1 says STRINGID_ZMOVEALLSTATSUP and
+  // raises the five stats (`BattleScript_AllStatsUpZMove`). Plan D4 and D5.
+  it("plays Z-Celebrate's raises before it says it used Celebrate", () => {
+    const scene = zSceneOf(
+      VICTINI,
+      '|-zpower|p2a: Victini',
+      '|move|p2a: Victini|Z-Celebrate|p2a: Victini|[anim]Celebrate',
+      ...RAISES,
+    )
+    expect(scene.steps).toEqual([
+      { op: 'flushTextBox' },
+      'The opposing Victini surrounded itself with its Z-Power!',
+      'The opposing Victini boosted its stats using its Z-Power!',
+      stat('atk', 'several'),
+      "The opposing Victini's Attack rose!",
+      stat('def', 'none'),
+      "The opposing Victini's Defense rose!",
+      stat('spa', 'none'),
+      "The opposing Victini's Sp. Atk rose!",
+      stat('spd', 'none'),
+      "The opposing Victini's Sp. Def rose!",
+      stat('spe', 'none'),
+      "The opposing Victini's Speed rose!",
+      'The opposing Victini used Celebrate!',
+      moveOp('far', 'far', 'Celebrate'),
+    ])
+    const raiseLines = [3, 4, 5, 6, 7].map((offset) => NEXT + offset)
+    expect(scene.lines.filter((_, at) => at >= 3 && at < 13 && at % 2 === 1)).toEqual(raiseLines)
+  })
+
+  // Plan D7: a one-stat Z effect runs `BattleScript_MoveEffectStatChange`, with no Z line.
+  it('says a one-stat Z effect by its stat line alone', () => {
+    const scene = zSceneOf(
+      VICTINI,
+      '|-zpower|p2a: Victini',
+      '|move|p2a: Victini|Z-Splash|p2a: Victini',
+      '|-boost|p2a: Victini|atk|3|[zeffect]',
+    )
+    expect(scene.steps.slice(1, 4)).toEqual([
+      'The opposing Victini surrounded itself with its Z-Power!',
+      { op: 'stat', side: 'far', stat: 'atk', stages: 3, arrows: 'one' },
+      "The opposing Victini's Attack rose drastically!",
+    ])
+    expect(scene.steps[4]).toBe('The opposing Victini used Splash!')
+  })
+})
+
+describe('a Z-Move through protection (#131)', () => {
+  // `MoveEndProtectBypassEffects` calls `BattleScript_CouldntFullyProtect` as the move ends, after
+  // the hit's result lines. Plan D10.
+  it("says the target couldn't fully protect itself after the hit's lines", () => {
+    const scene = zSceneOf(
+      '|switch|p2a: Landorus|Landorus-Therian, M|100/100',
+      '|-singleturn|p1a: Dugtrio|Protect',
+      '|-zpower|p2a: Landorus',
+      '|move|p2a: Landorus|Continental Crush|p1a: Dugtrio|[zeffect]',
+      '|-supereffective|p1a: Dugtrio',
+      '|-zbroken|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|60/100',
+    )
+    const after = scene.steps.slice(
+      scene.steps.indexOf('The opposing Landorus used Continental Crush!'),
+    )
+    expect(after.filter((step) => typeof step === 'string')).toEqual([
+      'The opposing Landorus used Continental Crush!',
+      "It's super effective!",
+      "Dugtrio couldn't fully protect itself and got hurt!",
+    ])
+    expect(after.at(-1)).toBe("Dugtrio couldn't fully protect itself and got hurt!")
+  })
+
+  it('says the line in place when no hit follows', () => {
+    const scene = zSceneOf(
+      '|switch|p2a: Landorus|Landorus-Therian, M|100/100',
+      '|-zbroken|p1a: Dugtrio',
+    )
+    expect(scene.steps).toEqual(["Dugtrio couldn't fully protect itself and got hurt!"])
+  })
+})

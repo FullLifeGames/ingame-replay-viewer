@@ -71,6 +71,13 @@ describe('the kind census', () => {
     expect(NAMED_KINDS['|detailschange|']?.reason).toMatch(/other than Mega Evolution/)
   })
 
+  it('gives the Z-Move lines a rule and takes them off the named list (#131)', () => {
+    expect(ruleFor('|-zpower|')).toBeDefined()
+    expect(ruleFor('|-zbroken|')).toBeDefined()
+    expect(NAMED_KINDS['|-zpower|']).toBeUndefined()
+    expect(NAMED_KINDS['|-zbroken|']).toBeUndefined()
+  })
+
   it('gives every named kind a reason', () => {
     const silent = Object.entries(NAMED_KINDS).filter(([, entry]) => entry.reason.trim() === '')
     expect(silent).toEqual([])

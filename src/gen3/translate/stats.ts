@@ -10,7 +10,8 @@
 // stage with no stat animation and says so once (`BattleScript_EffectHaze`). White Herb's reset
 // raises each lowered stage back to 0 with no arrows, then says it with the item its `-enditem`
 // showed (`BattleScript_WhiteHerbRet`). A hit's raise of a Pokémon in a rage then says the rage
-// builds (`rage.ts`).
+// builds (`rage.ts`). A status Z-Move's raises play before its move, from its Z-Power
+// (`zmoves.ts`), by the same arrows rule.
 import type { BoostID } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events'
@@ -28,13 +29,26 @@ const continues = (event: ScriptEvent | undefined, run: StatChangeEvent) =>
   sameMon(event.who, run.who) &&
   Math.sign(event.stages) === Math.sign(run.stages)
 
-export function statChange(event: StatChangeEvent, ctx: Context): void {
+/** The arrows of a run's change: the first plays them for one stat or several, the rest none. */
+const arrowsOf = (first: boolean, more: boolean) => (first ? (more ? 'several' : 'one') : 'none')
+
+function playStat(event: StatChangeEvent, first: boolean, more: boolean, ctx: Context): void {
   const { who, stat, stages, line } = event
-  const first = !continues(ctx.near(-1), event)
-  const arrows = first ? (continues(ctx.near(1), event) ? 'several' : 'one') : 'none'
+  const arrows = arrowsOf(first, more)
   ctx.emit(line, { op: 'stat', side: ctx.activeSide(who), stat, stages, arrows })
   ctx.print(line, statChanged(ctx.mon(who), stat, stages, event.cause))
-  if (buildsRage(event, ctx)) ctx.print(line, rageBuilding(ctx.mon(who)))
+}
+
+/** A status Z-Move's raise played already, from its Z-Power (`playStatRun`). */
+export function statChange(event: StatChangeEvent, ctx: Context): void {
+  if (event.zEffect) return
+  playStat(event, !continues(ctx.near(-1), event), continues(ctx.near(1), event), ctx)
+  if (buildsRage(event, ctx)) ctx.print(event.line, rageBuilding(ctx.mon(event.who)))
+}
+
+/** A run known in advance, each change at its own line: a status Z-Move's raises. */
+export function playStatRun(run: readonly StatChangeEvent[], ctx: Context): void {
+  for (const [at, event] of run.entries()) playStat(event, at === 0, run.length > 1, ctx)
 }
 
 export function statLimit(

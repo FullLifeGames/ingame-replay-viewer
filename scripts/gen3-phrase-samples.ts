@@ -12,6 +12,7 @@ import { ITEM_TEMPLATES } from '../src/gen3/text/phrases-items.ts'
 import { CANT_TEMPLATES, STATUS_TEMPLATES } from '../src/gen3/text/phrases-status.ts'
 import { TURN_TEMPLATES } from '../src/gen3/text/phrases-turn.ts'
 import { TYPE_TEMPLATES } from '../src/gen3/text/phrases-types.ts'
+import { Z_TEMPLATES } from '../src/gen3/text/phrases-z.ts'
 import { MOVE_TEMPLATES, STAT_TEMPLATES } from '../src/gen3/text/phrases.ts'
 import { NAME_TEMPLATES } from '../src/gen3/text/names.ts'
 
@@ -55,6 +56,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   types: TYPE_TEMPLATES,
   items: ITEM_TEMPLATES,
   charge: CHARGE_TEMPLATES,
+  z: Z_TEMPLATES,
 }
 
 const withValue = (placeholder: string, value: string, ...before: unknown[]): Sample => ({
