@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
+import { isHeldCause, UNPLAYED_CAUSES } from './fallbacks.ts'
 import { writeScript } from './moves.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
@@ -74,5 +75,18 @@ describe('the cause of an event that no module writes', () => {
       '|-item|p2a: Tyranitar|Leftovers|[from] ability: Frisk|[of] p1a: Gengar',
     ]
     expect(details(...lines)).toEqual([`item 2 ${WAITS}: no sequence`])
+  })
+})
+
+// The census keys each event of an action that waits whole by the action's opening move
+// (scripts/gen5-census-effect.ts), and reads which causes those are from fallbacks.ts.
+describe('the causes of an action that waits whole', () => {
+  it('are the four that hold an action, and no cause of a lone event', () => {
+    expect(UNPLAYED_CAUSES.filter(isHeldCause)).toEqual([
+      'several hits',
+      'a called move',
+      'a charge turn',
+      'a look alone',
+    ])
   })
 })

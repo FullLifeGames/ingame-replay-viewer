@@ -6,7 +6,7 @@ import { Protocol } from '@pkmn/protocol'
 import type { BattleScript } from '../src/script/events.ts'
 import { type LogLine, readLines } from '../src/script/lines.ts'
 import { actionsOf } from '../src/gen5/backend/blocks.ts'
-import type { UnplayedCause } from '../src/gen5/backend/fallbacks.ts'
+import { isHeldCause, type UnplayedCause } from '../src/gen5/backend/fallbacks.ts'
 import { inGen5Shape } from '../src/gen5/backend/older.ts'
 
 /** The key the census gives an effect with no name. */
@@ -17,14 +17,6 @@ const END_TAGS: ReadonlySet<string> = new Set(['-end', '-sideend', '-fieldend'])
 
 /** The tags whose third field names a stat, no effect. */
 const STAT_TAGS: ReadonlySet<string> = new Set(['-boost', '-unboost', '-setboost'])
-
-/** The causes of an action that waits whole: each of its fallbacks belongs to its move. */
-const HELD: ReadonlySet<UnplayedCause> = new Set([
-  'several hits',
-  'a called move',
-  'a charge turn',
-  'a look alone',
-])
 
 /** The name a line's tag and fields give: an end line what ends, else its `[from]`, else its
  * third field unless that is a stat. */
@@ -67,7 +59,7 @@ export function effectsOf(script: Pick<BattleScript, 'events' | 'dropped'>, log:
   return (line: number, cause: UnplayedCause): string => {
     const at = opener.get(line)
     const opening = at === undefined ? undefined : ownEffect(lines[at])
-    if (HELD.has(cause) && opening !== undefined) return opening
+    if (isHeldCause(cause) && opening !== undefined) return opening
     return ownEffect(lines[line]) ?? opening ?? effectBefore(lines, line)
   }
 }

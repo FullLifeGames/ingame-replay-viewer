@@ -21,7 +21,7 @@ import { type Action, actionsOf, residualOf, type Written } from './blocks.ts'
 import { chargeCommands, type ChargeSkip, chargeSkipOf } from './charge.ts'
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
-import { type Gen5Fallback, type UnplayedCause, unplayedFallback } from './fallbacks.ts'
+import { type Gen5Fallback, type HeldCause, unplayedFallback } from './fallbacks.ts'
 import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
 import { gen5, gen5Move, isCalledMove } from './names.ts'
 import { inGen5Shape } from './older.ts'
@@ -85,7 +85,7 @@ function refsOf(event: ScriptEvent): PokemonRef[] {
 /** Why an action waits whole, or undefined when it does not: several hits (D11), a move another
  * effect called (names.ts; Pursuit on a switch and a locked move's turn play, #141), or a
  * charge turn or a look of its own that is no charge skip (#141 names each). */
-function heldCause(action: Action, charge: ChargeSkip | undefined): UnplayedCause | undefined {
+function heldCause(action: Action, charge: ChargeSkip | undefined): HeldCause | undefined {
   const kinds = new Set(action.map((event) => event.kind))
   const [first] = action
   if (kinds.has('hitCount')) return 'several hits'
@@ -100,7 +100,7 @@ interface Played {
   readonly action: Action
   readonly move: PlayedMove | undefined
   readonly charge: ChargeSkip | undefined
-  readonly held?: UnplayedCause
+  readonly held?: HeldCause
 }
 
 /** `action` with the move that opens it, when that plays: no wait of the whole action. Its user
