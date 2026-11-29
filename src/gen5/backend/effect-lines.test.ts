@@ -68,6 +68,8 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
     STRING,
   ],
   knockedOff: ['Bank0018_Text_KnockedOffS', MOVES, 'HandlerKnockOff', STRING],
+  trickSwitched: ['Bank0018_Text_SwitchedItemsItsTarget', MOVES, 'HandlerTrick', STRING],
+  itemObtained: ['Bank0018_Text_ObtainedOne', MOVES, 'HandlerTrick', STRING],
   ironBarbs: ['Bank0018_Text_Hurt_2', ABILITIES, 'HandlerRoughSkin', STRING],
   moldBreaker: ['Bank0018_Text_BreaksMold', ABILITIES, 'HandlerMoldBreakerMemberIn', PICKED],
   teravolt: [

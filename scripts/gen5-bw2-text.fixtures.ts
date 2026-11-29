@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of fourteen labels and a set bank of seventy, each with filler labels between
+/** A standard bank of fourteen labels and a set bank of seventy-three, each with filler labels between
  * the backend's own. */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
@@ -98,6 +98,9 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_FillerOmega = A sixteenth invented line in between.',
     'Bank0018_Text_BreaksMold = The invented line of a Pokémon that breaks the rules.',
     'Bank0018_Text_RadiatingBurstingAura = The invented line of a Pokémon crackling with sparks.',
+    'Bank0018_Text_ObtainedOne = The invented line of a Pokémon handed an item.',
+    'Bank0018_Text_FillerDigamma = A seventeenth invented line in between.',
+    'Bank0018_Text_SwitchedItemsItsTarget = The invented line of two Pokémon that trade items.',
     '\\pad{5}',
   ]),
 }

@@ -154,9 +154,9 @@ describe('checkLineSources on the effect lines', () => {
   })
 })
 
-// Scene: Rocky Helmet's hit, Black Sludge's heal, a move's recoil and a status move's heal of its
-// user each send the line their function sets up or puts (#141); a pin that moves one fails the
-// generator by its label and function.
+// Scene: Rocky Helmet's hit, Black Sludge's heal, a move's recoil, a status move's heal of its
+// user and Trick's swap each send the line their function sets up or puts (#141); a pin that
+// moves one fails the generator by its label and function.
 describe('checkLineSources on the lines of #141', () => {
   const text = textNumbers(TEXT_INPUT)
   const moved = (label: string, id: number): TextNumbers => ({
@@ -174,6 +174,8 @@ describe('checkLineSources on the lines of #141', () => {
     ['Bank0018_Text_RadiatingBurstingAura', 'HandlerMoldBreakerMemberIn'],
     ['Bank0018_Text_RadiatingBlazingAura', 'HandlerMoldBreakerMemberIn'],
     ['Bank0018_Text_ExertingItsPressure', 'HandlerPressureMemberIn'],
+    ['Bank0018_Text_SwitchedItemsItsTarget', 'HandlerTrick'],
+    ['Bank0018_Text_ObtainedOne', 'HandlerTrick'],
   ])('names %s when %s puts another line', (label, fn) => {
     const { set } = textNumbers(TEXT_INPUT)
     const other = set.Bank0018_Text_FillerZeta ?? Number.NaN

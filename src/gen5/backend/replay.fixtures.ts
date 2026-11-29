@@ -196,6 +196,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       Bank0018_Text_RadiatingBurstingAura: 0x4c85,
       Bank0018_Text_RadiatingBlazingAura: 0x4c87,
       Bank0018_Text_ExertingItsPressure: 0x4c89,
+      Bank0018_Text_SwitchedItemsItsTarget: 0x4c8b,
+      Bank0018_Text_ObtainedOne: 0x4c8d,
     },
   },
   flow: {

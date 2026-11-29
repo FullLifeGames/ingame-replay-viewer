@@ -72,6 +72,18 @@ static void HandlerSolarBeamCharge(BattleEventItem *item, BtlServerFlow *flow, u
     BattleHandler_StrSetup(&msg->string, 6, 56);
 }
 
+static void HandlerTrick(BattleEventItem *item, u8 monId, BtlServerFlow *flow, s32 *work) {
+    if (userItem != 0) {
+        BattleHandler_StrSetup(&param->secondString, 6, 70);
+        BattleHandler_AddArg(&param->secondString, targetId);
+    }
+    BattleHandler_StrSetup(&param->firstString, BTL_HANDLER_STRING_SET, 72);
+    BattleHandler_StrSetup(&param->noteString, 5, 71);
+    if (targetItem != 0) {
+        BattleHandler_StrSetup(&param->thirdString, 6, 70);
+    }
+}
+
 static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&msgParam->string, 6, 47);
 }

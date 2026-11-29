@@ -80,7 +80,8 @@ const FIELD_LINES = {
   spikesEnd: standardLine('SpikesDisappearedFromAround', flowPicked('ServerDisplay_SideEffectEnd')),
 } as const satisfies Record<string, Gen5Line>
 
-/** A held item's lines, Knock Off's, Iron Barbs' and Rough Skin's (HandlerRoughSkin), and the
+/** A held item's lines, Knock Off's, Trick's swap (HandlerTrick sets up the switch and one
+ * obtained line for each item that moves), Iron Barbs' and Rough Skin's (HandlerRoughSkin), and the
  * lines of the abilities that announce themselves as their Pokémon comes in: Mold Breaker's,
  * Teravolt's and Turboblaze's, which HandlerMoldBreakerMemberIn picks by the ability, and
  * Pressure's (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. */
@@ -93,6 +94,8 @@ const ITEM_AND_ABILITY_LINES = {
   airBalloon: setLine('FloatsAirItsAir', itemString('HandlerAirBalloonMemberIn')),
   airBalloonPopped: setLine('SAirBalloonPopped', itemString('HandlerAirBalloonDamageReaction')),
   knockedOff: setLine('KnockedOffS', moveString('HandlerKnockOff')),
+  trickSwitched: setLine('SwitchedItemsItsTarget', moveString('HandlerTrick')),
+  itemObtained: setLine('ObtainedOne', moveString('HandlerTrick')),
   ironBarbs: setLine('Hurt_2', abilityString('HandlerRoughSkin')),
   moldBreaker: setLine('BreaksMold', abilityPicked('HandlerMoldBreakerMemberIn')),
   teravolt: setLine('RadiatingBurstingAura', abilityPicked('HandlerMoldBreakerMemberIn')),
