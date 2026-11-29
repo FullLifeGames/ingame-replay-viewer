@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
+import { Gen3Error } from '../errors'
 import { mechanicGap } from '../fallbacks'
 import { moveOf } from '../tables/lookup'
 import { gen7SceneOf as zSceneOf } from '../testing'
@@ -118,6 +119,106 @@ describe('a status Z-Move (#131)', () => {
       "The opposing Victini's Attack rose drastically!",
     ])
     expect(scene.steps[4]).toBe('The opposing Victini used Splash!')
+  })
+
+  // A stat at +6 says STRINGID_STATSWONTINCREASE inside the Z effect, in the queue's order: the
+  // all-stats queue and the one-stat change alike (`IncreaseStat`, src/battle_stat_change.c).
+  // The arrows play once, at the first stat that rises, for the whole queue (W1 of review-131).
+  it.each([
+    ['without', '|-boost|p2a: Victini|atk|0'],
+    ['with', '|-boost|p2a: Victini|atk|0|[zeffect]'],
+  ])(
+    'a Z-Celebrate with one stat at +6 plays the other raises before its used line (%s [zeffect])',
+    (_, limit) => {
+      const scene = zSceneOf(
+        VICTINI,
+        '|-zpower|p2a: Victini',
+        '|move|p2a: Victini|Z-Celebrate|p2a: Victini|[anim]Celebrate',
+        limit,
+        ...RAISES.slice(1),
+        '|-activate|p2a: Victini|move: Celebrate',
+      )
+      expect(scene.steps).toEqual([
+        { op: 'flushTextBox' },
+        'The opposing Victini surrounded itself with its Z-Power!',
+        'The opposing Victini boosted its stats using its Z-Power!',
+        "The opposing Victini's Attack won't go any higher!",
+        stat('def', 'several'),
+        "The opposing Victini's Defense rose!",
+        stat('spa', 'none'),
+        "The opposing Victini's Sp. Atk rose!",
+        stat('spd', 'none'),
+        "The opposing Victini's Sp. Def rose!",
+        stat('spe', 'none'),
+        "The opposing Victini's Speed rose!",
+        'The opposing Victini used Celebrate!',
+        moveOp('far', 'far', 'Celebrate'),
+        'Congratulations, Alice!',
+      ])
+    },
+  )
+
+  it('says a one-stat Z effect at +6 before the used line', () => {
+    const scene = zSceneOf(
+      VICTINI,
+      '|-zpower|p2a: Victini',
+      '|move|p2a: Victini|Z-Splash|p2a: Victini',
+      '|-boost|p2a: Victini|atk|0',
+    )
+    expect(scene.steps.slice(1, 5)).toEqual([
+      'The opposing Victini surrounded itself with its Z-Power!',
+      "The opposing Victini's Attack won't go any higher!",
+      'The opposing Victini used Splash!',
+      moveOp('far', 'far', 'Splash'),
+    ])
+  })
+
+  // `SetZEffect` skips Z_EFFECT_ALL_STATS_UP_1 when no stat can rise: no all-stats line and no
+  // stat line.
+  it('says neither the all-stats line nor a stat line with every stat at +6', () => {
+    const scene = zSceneOf(
+      VICTINI,
+      '|-zpower|p2a: Victini',
+      '|move|p2a: Victini|Z-Celebrate|p2a: Victini|[anim]Celebrate',
+      ...['atk', 'def', 'spa', 'spd', 'spe'].map((name) => `|-boost|p2a: Victini|${name}|0`),
+    )
+    expect(scene.steps).toEqual([
+      { op: 'flushTextBox' },
+      'The opposing Victini surrounded itself with its Z-Power!',
+      'The opposing Victini used Celebrate!',
+      moveOp('far', 'far', 'Celebrate'),
+    ])
+  })
+
+  // The Z effect's run ends at the first stat line that is not its own: Z-Work Up raises Attack
+  // and Work Up says the maxed Attack again after the used line.
+  it("leaves the move's own stat lines after the used line", () => {
+    const scene = zSceneOf(
+      VICTINI,
+      '|-zpower|p2a: Victini',
+      '|move|p2a: Victini|Z-Work Up|p2a: Victini|[anim]Work Up',
+      '|-boost|p2a: Victini|atk|0',
+      '|-boost|p2a: Victini|atk|0',
+      '|-boost|p2a: Victini|spa|1',
+    )
+    expect(scene.steps.filter((step) => typeof step === 'string')).toEqual([
+      'The opposing Victini surrounded itself with its Z-Power!',
+      "The opposing Victini's Attack won't go any higher!",
+      'The opposing Victini used Work Up!',
+      "The opposing Victini's Attack won't go any higher!",
+      "The opposing Victini's Sp. Atk rose!",
+    ])
+  })
+
+  it('fails by name on a Z effect raise that no Z-Power played', () => {
+    const scene = () =>
+      zSceneOf(
+        VICTINI,
+        '|move|p2a: Victini|Celebrate|p2a: Victini',
+        '|-boost|p2a: Victini|atk|1|[zeffect]',
+      )
+    expect(scene).toThrow(Gen3Error)
+    expect(scene).toThrow(/the Z effect raise of far 1 at line \d+ follows no Z-Power/)
   })
 })
 

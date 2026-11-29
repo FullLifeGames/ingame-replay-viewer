@@ -116,6 +116,8 @@ export class Context {
   at = 0
   /** The Pokémon whose move the log shows last; its own HP loss is no hit. */
   mover: PokemonRef | undefined
+  /** The events that an earlier one played ahead of their own line: a status Z-Move's Z effect. */
+  readonly playedAhead = new Set<ScriptEvent>()
   private readonly named: Readonly<Record<Side, readonly NamedMon[]>>
   private readonly active: Record<Side, number | undefined> = { near: undefined, far: undefined }
 

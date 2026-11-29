@@ -7,12 +7,15 @@
 // place of the base move. The status one runs `setzeffect` first: `SetZEffect`
 // (src/battle_z_move.c) says STRINGID_ZMOVEALLSTATSUP for Z_EFFECT_ALL_STATS_UP_1 and raises the
 // five stats (`BattleScript_AllStatsUpZMove`); a one-stat effect plays the plain stat change
-// (`BattleScript_MoveEffectStatChange`). Its attack string then names the base move.
+// (`BattleScript_MoveEffectStatChange`). Its attack string then names the base move. A stat at
+// its limit says STRINGID_STATSWONTINCREASE in its place in the queue (`IncreaseStat`,
+// src/battle_stat_change.c), and the all-stats effect says nothing when no stat can rise.
 // Showdown logs the raises after the move line, so the Z-Power plays them before the move's
 // "used" line. A Z-Move through protection says STRINGID_COULDNTFULLYPROTECT as the move ends
 // (`MoveEndProtectBypassEffects`, `BattleScript_CouldntFullyProtect`), after the hit's lines.
 import { Dex } from '@pkmn/dex'
 
+import type { ScriptEvent } from '../../script/events'
 import type { PokemonRef } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { mechanicGap } from '../fallbacks'
@@ -37,12 +40,32 @@ function zMoveAfter({ who, line }: EventOf<'zPower'>, ctx: Context): EventOf<'mo
   )
 }
 
-/** The Z effect's raises of `who` that Showdown logs after its status Z-Move (`[zeffect]`). */
-function zEffectsAfter(who: PokemonRef, ctx: Context): EventOf<'statChange'>[] {
-  const run: EventOf<'statChange'>[] = []
-  for (let event = ctx.near(2); event?.kind === 'statChange'; event = ctx.near(run.length + 2)) {
-    if (event.zEffect !== true || !sameMon(event.who, who)) break
+type ZEffectLine = EventOf<'statChange'> | EventOf<'statLimit'>
+
+/**
+ * Whether `event` is a stat line of the Z effect of `who`, which `boosted` names the stats of:
+ * a raise Showdown marks `[zeffect]`, or one of those stats at its limit, which it logs with no
+ * mark. Each stat plays once: a second line of a stat in `run` is the move's own (Work Up).
+ */
+function ofZEffect(
+  event: ScriptEvent | undefined,
+  who: PokemonRef,
+  boosted: ReadonlySet<string>,
+  run: readonly ZEffectLine[],
+): event is ZEffectLine {
+  if (event?.kind !== 'statChange' && event?.kind !== 'statLimit') return false
+  if (!sameMon(event.who, who) || run.some(({ stat }) => stat === event.stat)) return false
+  return event.kind === 'statChange' ? event.zEffect === true : boosted.has(event.stat)
+}
+
+/** The Z effect's stat lines of `who` that Showdown logs after its status Z-Move. */
+function zEffectsAfter(who: PokemonRef, move: string, ctx: Context): ZEffectLine[] {
+  const boosted = new Set(Object.keys(Dex.moves.get(move).zMove?.boost ?? {}))
+  const run: ZEffectLine[] = []
+  let event = ctx.near(2)
+  while (ofZEffect(event, who, boosted, run)) {
     run.push(event)
+    event = ctx.near(run.length + 2)
   }
   return run
 }
@@ -59,8 +82,13 @@ export function zPower(event: EventOf<'zPower'>, ctx: Context): void {
     ctx.print(line, zUnleashed(mon))
     return
   }
-  const run = zEffectsAfter(who, ctx)
-  if (saysAllStatsUp(move.move)) ctx.print(run[0]?.line ?? line, zAllStatsUp(mon))
+  const run = zEffectsAfter(who, move.move, ctx)
+  const allStats = saysAllStatsUp(move.move)
+  if (allStats && !run.some(({ kind }) => kind === 'statChange')) {
+    for (const limit of run) ctx.playedAhead.add(limit)
+    return
+  }
+  if (allStats) ctx.print(run[0]?.line ?? line, zAllStatsUp(mon))
   playStatRun(run, ctx)
 }
 

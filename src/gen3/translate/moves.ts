@@ -51,15 +51,26 @@ const NO_EFFECT: ReadonlySet<ScriptEvent['kind']> = new Set(['fail', 'immune', '
 /** The events that start the next action. */
 const ACTIONS: ReadonlySet<ScriptEvent['kind']> = new Set(['move', 'cant', 'turn'])
 
+/** The first event after the move in hand past those played ahead: a status Z-Move's Z effect. */
+function afterPlayedAhead(ctx: Context): number {
+  let offset = 1
+  for (let event = ctx.near(offset); event !== undefined; event = ctx.near(++offset)) {
+    if (!ctx.playedAhead.has(event)) break
+  }
+  return offset
+}
+
 /**
  * The events the move in hand logs: up to the next action, or the empty line that Showdown puts
- * before the end of the turn (`case 'residual': this.add('')`, sim/battle.ts).
+ * before the end of the turn (`case 'residual': this.add('')`, sim/battle.ts). They start past the
+ * Z effect that its Z-Power played (`zmoves.ts`).
  */
 function eventsOfMove(ctx: Context, { line }: EventOf<'move'>): ScriptEvent[] {
   const spacer = ctx.script.dropped.find((drop) => drop.line > line && drop.reason === 'spacer')
   const end = spacer?.line ?? Infinity
+  const first = afterPlayedAhead(ctx)
   const events: ScriptEvent[] = []
-  for (let event = ctx.near(1); event !== undefined; event = ctx.near(events.length + 1)) {
+  for (let event = ctx.near(first); event !== undefined; event = ctx.near(first + events.length)) {
     if (event.line > end || ACTIONS.has(event.kind)) break
     events.push(event)
   }
@@ -91,7 +102,7 @@ function absorbed(next: ScriptEvent | undefined, { user, target }: EventOf<'move
 
 /** Whether the move in hand did nothing: a no-effect line, an absorb, or only stats at limit. */
 function didNothing(event: EventOf<'move'>, ctx: Context): boolean {
-  const next = ctx.near(1)
+  const next = ctx.near(afterPlayedAhead(ctx))
   if (next !== undefined && NO_EFFECT.has(next.kind)) return true
   if (absorbed(next, event)) return true
   return next?.kind === 'statLimit' && onlyLimits(event, eventsOfMove(ctx, event))
