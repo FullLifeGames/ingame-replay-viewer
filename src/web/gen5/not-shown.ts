@@ -2,8 +2,10 @@
 // script and every fallback of the Gen 5 backend, by the log line an editor counts from 1, in line
 // order, as the Gen 3 page lists its own (src/web/stream.ts). The rows, the heading, the counts and
 // the words of each reason and kind (NOT_SHOWN_WORDS, #133) come from the game-neutral
-// src/web/not-shown-list.ts, which the Gen 3 pages share (lane plan D10 b). The Gen 5 page shows
-// no stand-in, so no row says one shows (D16). No DOM: not-shown-view.ts writes the list.
+// src/web/not-shown-list.ts, which the Gen 3 pages share (lane plan D10 b). A row says a stand-in
+// shows where the Gen 5 backend's rule shows one in place (src/gen5/backend/not-shown.ts, #133).
+// No DOM: not-shown-view.ts writes the list.
+import { showsInPlace } from '../../gen5/backend/not-shown.ts'
 import type { Gen5Replay } from '../../gen5/backend/replay.ts'
 import {
   countText,
@@ -31,7 +33,9 @@ export function notShownRows(
 ): NotShownRow[] {
   return inLineOrder(
     replay.dropped.map(droppedRow),
-    replay.fallbacks.map((fallback) => fallbackRow(fallback, lines[fallback.line], false)),
+    replay.fallbacks.map((fallback) =>
+      fallbackRow(fallback, lines[fallback.line], showsInPlace(fallback)),
+    ),
   )
 }
 

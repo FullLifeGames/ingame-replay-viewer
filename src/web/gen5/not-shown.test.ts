@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
 import GEN4_JSON from '../../../test/fixtures/replays/gen4ou-2719079523.json'
+import { plainFallback } from '../../gen5/backend/fallbacks'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import {
   countText,
@@ -61,8 +62,28 @@ describe('notShownRows', () => {
     expect(ROWS.map(({ line }) => line)).toEqual(ROWS.map(({ line }) => line).sort((a, b) => a - b))
   })
 
-  // Scene: the Gen 5 page shows no stand-in, so no row says one shows (lane plan D16).
-  it('says no stand-in shows for any row', () => {
+  // Scene: a Baton Pass's switch-in plays as a plain switch, so the game shows a plain switch in
+  // its place and the row says a stand-in shows (#133, D4). No other row of the replay does.
+  it('marks a plain switch as a stand-in, and no row of the replay', () => {
+    const lines = ['|switch|p1a: Vaporeon|Vaporeon, F|100/100']
+    const switchIn = {
+      kind: 'switchIn',
+      line: 0,
+      who: { side: 'near', index: 0 },
+      dragged: false,
+      cause: { kind: 'move', name: 'Baton Pass' },
+      hp: { hp: 100, max: 100 },
+    } as const
+    const plain = plainFallback(switchIn, 'the stat stages Baton Pass carries')
+    expect(notShownRows({ dropped: [], fallbacks: [plain] }, lines)).toEqual([
+      {
+        line: 1,
+        what: NOT_SHOWN_WORDS.fallback.plain,
+        text: lines[0],
+        detail: plain.detail,
+        standIn: true,
+      },
+    ])
     expect(ROWS.filter(({ standIn }) => standIn)).toEqual([])
   })
 

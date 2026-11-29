@@ -1,10 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import PRINTED_JSON from '../../test/fixtures/replays/gen5ou-2718717830.json'
+import { showsInPlace as gen3ShowsInPlace } from '../gen3/fallbacks'
+import { type Gen5Fallback, plainFallback } from '../gen5/backend/fallbacks'
+import { showsInPlace as gen5ShowsInPlace } from '../gen5/backend/not-shown'
+import type { Gen5Replay } from '../gen5/backend/replay'
 import { REPLAY_NUMBERS } from '../gen5/backend/replay.fixtures'
+import type { DroppedLine } from '../script/types'
 import { notShownRows } from './gen5/not-shown'
 import { loadReplay } from './gen5/replay-load'
 import { GEN5_REPLAYS } from './gen5/replays'
-import { NOT_SHOWN_WORDS, type NotShownRow, rowParts } from './not-shown-list'
+import { type FallbackKind, NOT_SHOWN_WORDS, type NotShownRow, rowParts } from './not-shown-list'
 import { type TestReplay, TEST_REPLAYS } from './replays'
 import { notShown, streamOfReplay } from './stream'
 
@@ -12,17 +18,48 @@ import { notShown, streamOfReplay } from './stream'
 // 5 s before (W7-29, W7-30), so the lists get a limit of their own.
 const LISTS_LIMIT = 60_000
 
-/** A replay's "Not shown" rows on one side, with the reasons and kinds its backend gave. */
+/** What a row should say of its line: its number, its words and whether a stand-in shows. */
+interface Mark {
+  readonly line: number
+  readonly what: string
+  readonly standIn: boolean
+}
+
+/** A replay's "Not shown" rows on one side, with the reasons and kinds its backend gave and the
+ * mark the side's rule gives each dropped line and fallback. */
 interface Listed {
   readonly rows: readonly NotShownRow[]
   readonly reasons: readonly string[]
   readonly kinds: readonly string[]
+  readonly marks: readonly Mark[]
 }
 
 interface Side {
   readonly name: string
   readonly replays: readonly TestReplay[]
   readonly listOf: (json: unknown) => Listed
+  /** A list with a row that the side's rule shows in place, which no test replay may hold. */
+  readonly standInScene: () => Listed
+}
+
+/** The marks of `dropped` and of `fallbacks` by the side's rule `standIn`. */
+function marksOf<F extends { readonly line: number; readonly kind: FallbackKind }>(
+  dropped: readonly DroppedLine[],
+  fallbacks: readonly F[],
+  standIn: (fallback: F) => boolean,
+): Mark[] {
+  return [
+    ...dropped.map(({ line, reason }) => ({
+      line: line + 1,
+      what: NOT_SHOWN_WORDS.dropped[reason],
+      standIn: false,
+    })),
+    ...fallbacks.map((fallback) => ({
+      line: fallback.line + 1,
+      what: NOT_SHOWN_WORDS.fallback[fallback.kind],
+      standIn: standIn(fallback),
+    })),
+  ]
 }
 
 function gen3List(json: unknown): Listed {
@@ -31,21 +68,61 @@ function gen3List(json: unknown): Listed {
     rows: notShown(replay, stream),
     reasons: stream.dropped.map(({ reason }) => reason),
     kinds: stream.fallbacks.map(({ kind }) => kind),
+    marks: marksOf(stream.dropped, stream.fallbacks, gen3ShowsInPlace),
+  }
+}
+
+function gen5Listed(replay: Pick<Gen5Replay, 'dropped' | 'fallbacks'>, lines: readonly string[]) {
+  return {
+    rows: notShownRows(replay, lines),
+    reasons: replay.dropped.map(({ reason }) => reason),
+    kinds: replay.fallbacks.map(({ kind }) => kind),
+    marks: marksOf<Gen5Fallback>(replay.dropped, replay.fallbacks, gen5ShowsInPlace),
   }
 }
 
 function gen5List(json: unknown): Listed {
   const { replay, lines } = loadReplay(json, REPLAY_NUMBERS)
-  return {
-    rows: notShownRows(replay, lines),
-    reasons: replay.dropped.map(({ reason }) => reason),
-    kinds: replay.fallbacks.map(({ kind }) => kind),
-  }
+  return gen5Listed(replay, lines)
+}
+
+/** gen5ou-2718717830 with a forfeit line before its win, whose "☆" neither game's font holds. */
+const PRINTED = {
+  ...PRINTED_JSON,
+  log: PRINTED_JSON.log.replace(/\n\|win\|/, '\n|-message|Tester☆ forfeited.\n|win|'),
+}
+
+/** The printed line's number, counted from 1. */
+const PRINTED_LINE = PRINTED.log.split('\n').indexOf('|-message|Tester☆ forfeited.') + 1
+
+/** An invented Baton Pass switch-in that plays as a plain switch on the Gen 5 page. */
+function plainScene(): Listed {
+  const lines = ['|switch|p1a: Vaporeon|Vaporeon, F|100/100']
+  const switchIn = {
+    kind: 'switchIn',
+    line: 0,
+    who: { side: 'near', index: 0 },
+    dragged: false,
+    cause: { kind: 'move', name: 'Baton Pass' },
+    hp: { hp: 100, max: 100 },
+  } as const
+  const plain = plainFallback(switchIn, 'the stat stages Baton Pass carries')
+  return gen5Listed({ dropped: [], fallbacks: [plain] }, lines)
 }
 
 const SIDES: readonly Side[] = [
-  { name: 'the Gen 3 pages', replays: TEST_REPLAYS, listOf: gen3List },
-  { name: 'the Gen 5 page', replays: GEN5_REPLAYS, listOf: gen5List },
+  {
+    name: 'the Gen 3 pages',
+    replays: TEST_REPLAYS,
+    listOf: gen3List,
+    standInScene: () => gen3List(PRINTED),
+  },
+  {
+    name: 'the Gen 5 page',
+    replays: GEN5_REPLAYS,
+    listOf: gen5List,
+    standInScene: plainScene,
+  },
 ]
 
 const WORDS = new Set<string>([
@@ -58,10 +135,24 @@ const HEAD = /^Line \d+, (.+?)(?:, a stand-in shows)?(?:: )?$/
 
 const unique = (texts: readonly string[]): string[] => [...new Set(texts)]
 
+const STAND_IN = ', a stand-in shows'
+
+/** `marks` as one sorted list of texts, so that two lists compare whatever the order in a line. */
+const sorted = (marks: readonly Mark[]): string[] =>
+  marks.map(({ line, what, standIn }) => `${String(line)} ${what}${standIn ? STAND_IN : ''}`).sort()
+
+/** The marks the rows show: the number, the words and the stand-in mark of each row's head. */
+const shownMarks = (rows: readonly NotShownRow[]): Mark[] =>
+  rows.map((row) => ({
+    line: row.line,
+    what: row.what,
+    standIn: rowParts(row).head.includes(STAND_IN),
+  }))
+
 // Scene: a visitor picks any test replay on either page and reads its "Not shown" list. Each row
 // says in plain words what the game leaves out, and no row shows a reason's or a kind's code name
 // (#133).
-describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf }) => {
+describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf, standInScene }) => {
   let lists: Listed[] = []
 
   beforeAll(async () => {
@@ -87,5 +178,25 @@ describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf }) => {
       return words === undefined || !WORDS.has(words) || /dropped:|fallback:/.test(head)
     })
     expect(unique(wrong.map((head) => head.replace(/\d+/, 'N')))).toEqual([])
+  })
+
+  // Scene: the game shows something in place of what the log holds, a "?" for a character or a
+  // plain switch for a Baton Pass. That row says a stand-in shows, and no other row does (#133).
+  it("mark a stand-in where the side's rule shows one in place, and nowhere else", () => {
+    const scene = standInScene()
+    expect(scene.marks.filter(({ standIn }) => standIn)).not.toEqual([])
+    for (const { rows, marks } of [...lists, scene]) {
+      expect(sorted(shownMarks(rows))).toEqual(sorted(marks))
+    }
+  })
+
+  // Scene: a player forfeits as "Tester☆". The forfeit line prints in the text box with "?" for
+  // "☆", so its row sits at the printed line, names the character and says a stand-in shows.
+  it("list a printed line's character at the printed line, as a stand-in", () => {
+    const { rows } = listOf(PRINTED)
+    const at = rows.filter(({ line }) => line === PRINTED_LINE)
+    expect(at.map((row) => rowParts(row).head)).toEqual([
+      `Line ${String(PRINTED_LINE)}, ${NOT_SHOWN_WORDS.fallback.character}${STAND_IN}: `,
+    ])
   })
 })
