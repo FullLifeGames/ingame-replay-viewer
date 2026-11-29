@@ -49,8 +49,8 @@ describe('the writer', () => {
   // Scene: both lines come in turn 1; their rules play them, and no module writes them yet.
   it('lists both lines in a turn as unplayed', () => {
     expect(eventFallbacks('|turn|1', FRISK, MUMMY)).toEqual([
-      'item 1 Black 2 does not play this yet',
-      'ability 2 Black 2 does not play this yet',
+      'item 1 Black 2 does not play this yet: no sequence',
+      'ability 2 Black 2 does not play this yet: no sequence',
     ])
   })
 })

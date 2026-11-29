@@ -1,12 +1,14 @@
-// The invented C that the flow reader's specs hand to it (#107, #108) and the line check's specs
-// (#109): the functions it reads and the functions that put or pick the backend's lines, in an
-// order of their own, each reduced to the shape the reader accepts, with numbers of our own and
-// each callee's parameters in an order of their own. The message IDs match the lines of
-// TEXT_INPUT (gen5-bw2-text.fixtures.ts), and some functions also put a message of the other
-// command or kind as a decoy. The reader keeps the damage kinds, the heal effect, the recall
-// effects, the faint's flag and the charge's release index (#110), so
-// scripts/gen5-fixtures-real.test.ts compares those with the generated ones.
+// The invented C of btl_server_flow.c that the flow reader's specs hand to it (#107, #108) and the
+// line check's specs (#109, #141): the functions it reads and the flow's functions that put or pick
+// the backend's lines, in an order of their own, each reduced to the shape the reader accepts, with
+// numbers of our own and each callee's parameters in an order of their own. The message IDs match
+// the lines of TEXT_INPUT (gen5-bw2-text.fixtures.ts), and some functions also put a message of the
+// other command or kind as a decoy. The handler files' C lives in gen5-bw2-handlers.fixtures.ts.
+// The reader keeps the damage kinds, the heal effect, the recall effects, the faint's flag and the
+// charge's release index (#110), so scripts/gen5-fixtures-real.test.ts compares those with the
+// generated ones.
 import type { FlowInput } from './gen5-bw2-flow.ts'
+import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures.ts'
 
 export const FLOW_INPUT: FlowInput = {
   flowC: `// Invented
@@ -134,7 +136,7 @@ void ServerDisplay_SideEffectEnd(BtlServerFlow *flow, u32 effect, u32 side) {
     if (effect == SIDE_CONDITION_STEALTH_ROCK) {
         message = 8;
     } else if (effect == SIDE_CONDITION_SPIKES) {
-        message = 2;
+        message = 11;
     }
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, message, side, SC_MSG_ARG_END);
 }
@@ -196,115 +198,23 @@ u32 ServerControl_CheckChargeTurn(BtlServerFlow *flow, u16 move, BtlMonSet *targ
     return result ? BTL_CHARGE_RELEASED : BTL_CHARGE_RELEASE_FAILED;
 }
 
+void ServerControl_CalcRecoil(BtlServerFlow *flow, u32 damage, BattleMon *mon) {
+    BattleHandler_StrSetup(&flow->message, 6, 60);
+}
+
+void ServerControl_SimpleRecover(BtlServerFlow *flow, BtlMonSet *targets, BattleMon *mon, u16 move) {
+    if (IsMonFullHP(target)) {
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 7, SC_MSG_ARG_END);
+    } else {
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 62, targetId, SC_MSG_ARG_END);
+    }
+}
+
 u16 ServerControl_DamageSubstitute(BtlServerFlow *flow, BattleMon *target, u16 damage) {
     ServerDisplay_EffectivenessMessageMulti(flow, 1, &effectiveness, &target, FALSE);
     ServerDisplay_SkyDropTargetAppear(flow, target, 8);
     return damage;
 }
 `,
-  itemsC: `// Invented
-static void HandlerLeftoversUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work);
-
-static void HandlerLifeOrbReaction(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 21);
-}
-
-static void HandlerLeftoversUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 5, 3);
-    BattleHandler_StrSetup(&param->string, BTL_HANDLER_STRING_SET, 2);
-}
-
-static void HandlerAirBalloonDamageReaction(BattleEventItem *item, BtlServerFlow *flow, u8 monId) {
-    BattleHandler_StrSetup(&param->string, 6, 12);
-}
-
-static void HandlerToxicOrb(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 25);
-}
-
-static void HandlerCustapBerryUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, BTL_HANDLER_STRING_SET, 30);
-}
-
-static void HandlerAirBalloonMemberIn(BattleEventItem *item, BtlServerFlow *flow, u8 monId) {
-    BattleHandler_StrSetup(&param->string, 6, 50);
-}
-
-static void HandlerSitrusBerryUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 44);
-}
-`,
-  movesC: `// Invented
-static void HandlerFocuspunch(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    effect->effect = 11;
-    BattleHandler_StrSetup(&message->string, 6, 35);
-}
-
-static void HandlerKnockOff(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 16);
-}
-
-static void HandlerStealthRock(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    CommonCreateSideEffect(item, flow, monId, work, side, 4, cont, 10);
-}
-
-static void HandlerSolarBeamCharge(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&msg->string, 5, 3);
-    BattleHandler_StrSetup(&msg->string, 6, 56);
-}
-
-static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&msgParam->string, 6, 47);
-}
-`,
-  abilitiesC: `// Invented
-static void HandlerRoughSkin(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 41);
-}
-`,
-  sideC: `// Invented
-static void HandlerSideStealthRock(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
-    BattleHandler_StrSetup(&damage->string, 6, 20);
-}
-`,
-  conditionsC: `// Invented
-static s32 GetConditionAddMessage(s32 condition, BattleCondition value);
-
-static s32 GetConditionDamageMessage(u32 condition) {
-    switch (condition) {
-    case CONDITION_BURN:
-        return 10;
-    case CONDITION_CURSE:
-        return 2;
-    case CONDITION_POISON:
-        return 49;
-    }
-    return -1;
-}
-
-static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
-    s32 message = -1;
-    switch (condition) {
-    case CONDITION_SLEEP:
-        message = 19;
-        break;
-    case CONDITION_POISON:
-        message = Condition_IsBadlyPoisoned(value) ? 46 : 31;
-        break;
-    case CONDITION_PARALYSIS:
-        message = 39;
-        break;
-    case CONDITION_CONFUSION:
-        message = 13;
-        break;
-    case CONDITION_BURN:
-        message = 11;
-        break;
-    case CONDITION_FREEZE:
-        message = 27;
-        break;
-    }
-    return message;
-}
-`,
+  ...HANDLER_INPUT,
 }

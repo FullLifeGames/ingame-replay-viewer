@@ -89,12 +89,12 @@ describe('effectCommands', () => {
 
   // D13: a cause no module copies has no sequence, and the writer lists it as unplayed (#110 D8).
   it.each([
-    ['a heal by Black Sludge', '|-heal|p2a: Tyranitar|60/100|[from] item: Black Sludge'],
+    ["Black Sludge's damage", '|-damage|p2a: Tyranitar|88/100|[from] item: Black Sludge'],
     [
       'a status by an ability',
       '|-status|p1a: Dugtrio|par|[from] ability: Static|[of] p2a: Tyranitar',
     ],
-    ['Spikes', '|-sidestart|p2: Bob|Spikes'],
+    ['Toxic Spikes', '|-sidestart|p2: Bob|move: Toxic Spikes'],
     ['a critical hit on its own', '|-crit|p1a: Dugtrio'],
   ])('gives no commands for %s', (_, line) => {
     expect(writtenAt(effectWritesBy(effectCommands, line), 0)).toBeUndefined()

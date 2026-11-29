@@ -133,6 +133,8 @@ void ReplayStream_FlushTextBox(void);
 void ReplayStream_FormChange(u32 side, u32 species);
 // The side's mon Mega Evolves into species, such as SPECIES_VENUSAUR_MEGA.
 void ReplayStream_MegaEvolve(u32 side, u32 species);
+// The side's mon gathers its Z-Power, as before a Z-Move.
+void ReplayStream_ZPower(u32 side);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.
 void ReplayStream_ShowMon(u32 side);
 // The side's mon Terastallizes into teraType (TYPE_*).

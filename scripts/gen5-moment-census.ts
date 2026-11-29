@@ -1,0 +1,131 @@
+// The census scene of the moment script (#141, lane plan 141-6): fifteen turns written by hand
+// after the start of the test replay gen5ou-2718717830, whose leads are Politoed on the near side
+// and Darmanitan on the far one; Politoed's Drizzle keeps the rain up through every turn, and the
+// game plays the lead's line itself. The scene holds each sequence #141 added, and the four the
+// issue asks to see, with that team's own Pokémon alone. Turn 1: Politoed's Protect blocks
+// Darmanitan's Flare Blitz. Turn 2: Darmanitan tightens its focus, Ferrothorn comes in for
+// Politoed and takes the Focus Punch, and Darmanitan takes Iron Barbs' and Rocky Helmet's hits.
+// Turn 3: Starmie comes in for Darmanitan, and Ferrothorn sets Spikes on the far side. Turn 4:
+// Ferrothorn's Giga Drain hits Starmie and heals Ferrothorn. Turn 5: Scizor comes in for
+// Ferrothorn, Starmie's Trick swaps its Choice Scarf for Scizor's Leftovers, Scizor's Pursuit hits
+// Starmie, and the Leftovers heal it. Turn 6: Starmie switches out under Scizor's Pursuit, and
+// Blissey comes in onto the Spikes. Turn 7: Tentacruel comes in for Scizor, and Blissey's
+// Soft-Boiled heals it. Turn 8: Darmanitan comes in for Blissey onto the Spikes. Turn 9:
+// Darmanitan's Flare Blitz hits Tentacruel and its recoil hurts Darmanitan; Rain Dish and Black
+// Sludge heal Tentacruel. Turn 10: Starmie comes in for Darmanitan onto the Spikes. Turn 11:
+// Starmie's Rapid Spin clears them. Turn 12: Starmie's Recover. Turn 13: Darmanitan comes in for
+// Starmie. Turns 14 and 15: Darmanitan's Thrash, then its locked turn, which ends the scene before
+// the lock's confusion. Every line plays through the backend as buildGen5Replay writes it.
+
+/** The rain's line at a turn's end, which Black 2 shows nothing for, and the turn's close. */
+const RAIN = ['|', '|-weather|RainDance|[upkeep]'] as const
+
+/** The hand turns, in the order Showdown writes their lines. */
+export const CENSUS_TURNS: readonly string[] = [
+  '|turn|1',
+  '|move|p1a: Politoed|Protect|p1a: Politoed',
+  '|-singleturn|p1a: Politoed|Protect',
+  '|move|p2a: Darmanitan|Flare Blitz|p1a: Politoed',
+  '|-activate|p1a: Politoed|move: Protect',
+  ...RAIN,
+  '|upkeep',
+  '|turn|2',
+  '|-singleturn|p2a: Darmanitan|move: Focus Punch',
+  '|switch|p1a: Ferrothorn|Ferrothorn, F, shiny|100/100',
+  '|move|p2a: Darmanitan|Focus Punch|p1a: Ferrothorn',
+  '|-supereffective|p1a: Ferrothorn',
+  '|-damage|p1a: Ferrothorn|45/100',
+  '|-damage|p2a: Darmanitan|88/100|[from] ability: Iron Barbs|[of] p1a: Ferrothorn',
+  '|-damage|p2a: Darmanitan|72/100|[from] item: Rocky Helmet|[of] p1a: Ferrothorn',
+  ...RAIN,
+  '|upkeep',
+  '|turn|3',
+  '|switch|p2a: Starmie|Starmie|100/100',
+  '|move|p1a: Ferrothorn|Spikes|p2a: Starmie',
+  '|-sidestart|p2: abc2158|Spikes',
+  ...RAIN,
+  '|upkeep',
+  '|turn|4',
+  '|move|p1a: Ferrothorn|Giga Drain|p2a: Starmie',
+  '|-supereffective|p2a: Starmie',
+  '|-damage|p2a: Starmie|70/100',
+  '|-heal|p1a: Ferrothorn|60/100|[from] drain|[of] p2a: Starmie',
+  ...RAIN,
+  '|upkeep',
+  '|turn|5',
+  '|switch|p1a: Scizor|Scizor, F|100/100',
+  '|move|p2a: Starmie|Trick|p1a: Scizor',
+  '|-activate|p2a: Starmie|move: Trick|[of] p1a: Scizor',
+  '|-item|p1a: Scizor|Choice Scarf|[from] move: Trick',
+  '|-item|p2a: Starmie|Leftovers|[from] move: Trick',
+  '|move|p1a: Scizor|Pursuit|p2a: Starmie',
+  '|-supereffective|p2a: Starmie',
+  '|-damage|p2a: Starmie|52/100',
+  ...RAIN,
+  '|-heal|p2a: Starmie|58/100|[from] item: Leftovers',
+  '|upkeep',
+  '|turn|6',
+  '|-activate|p2a: Starmie|move: Pursuit',
+  '|move|p1a: Scizor|Pursuit|p2a: Starmie|[from] Pursuit',
+  '|-supereffective|p2a: Starmie',
+  '|-damage|p2a: Starmie|24/100',
+  '|switch|p2a: Blissey|Blissey, F|100/100',
+  '|-damage|p2a: Blissey|88/100|[from] Spikes',
+  ...RAIN,
+  '|upkeep',
+  '|turn|7',
+  '|switch|p1a: Tentacruel|Tentacruel, F|100/100',
+  '|move|p2a: Blissey|Soft-Boiled|p2a: Blissey',
+  '|-heal|p2a: Blissey|100/100',
+  ...RAIN,
+  '|upkeep',
+  '|turn|8',
+  '|switch|p2a: Darmanitan|Darmanitan, F|72/100',
+  '|-damage|p2a: Darmanitan|60/100|[from] Spikes',
+  ...RAIN,
+  '|upkeep',
+  '|turn|9',
+  '|move|p2a: Darmanitan|Flare Blitz|p1a: Tentacruel',
+  '|-resisted|p1a: Tentacruel',
+  '|-damage|p1a: Tentacruel|79/100',
+  '|-damage|p2a: Darmanitan|53/100|[from] Recoil',
+  ...RAIN,
+  '|-heal|p1a: Tentacruel|85/100|[from] ability: Rain Dish',
+  '|-heal|p1a: Tentacruel|91/100|[from] item: Black Sludge',
+  '|upkeep',
+  '|turn|10',
+  '|switch|p2a: Starmie|Starmie|24/100',
+  '|-damage|p2a: Starmie|12/100|[from] Spikes',
+  ...RAIN,
+  '|-heal|p2a: Starmie|18/100|[from] item: Leftovers',
+  '|upkeep',
+  '|turn|11',
+  '|move|p2a: Starmie|Rapid Spin|p1a: Tentacruel',
+  '|-damage|p1a: Tentacruel|84/100',
+  '|-sideend|p2: abc2158|Spikes|[from] move: Rapid Spin|[of] p2a: Starmie',
+  ...RAIN,
+  '|-heal|p1a: Tentacruel|90/100|[from] ability: Rain Dish',
+  '|-heal|p2a: Starmie|24/100|[from] item: Leftovers',
+  '|-heal|p1a: Tentacruel|96/100|[from] item: Black Sludge',
+  '|upkeep',
+  '|turn|12',
+  '|move|p2a: Starmie|Recover|p2a: Starmie',
+  '|-heal|p2a: Starmie|74/100',
+  ...RAIN,
+  '|-heal|p2a: Starmie|80/100|[from] item: Leftovers',
+  '|upkeep',
+  '|turn|13',
+  '|switch|p2a: Darmanitan|Darmanitan, F|53/100',
+  ...RAIN,
+  '|upkeep',
+  '|turn|14',
+  '|move|p2a: Darmanitan|Thrash|p1a: Tentacruel',
+  '|-damage|p1a: Tentacruel|80/100',
+  ...RAIN,
+  '|-heal|p1a: Tentacruel|86/100|[from] ability: Rain Dish',
+  '|-heal|p1a: Tentacruel|92/100|[from] item: Black Sludge',
+  '|upkeep',
+  '|turn|15',
+  '|move|p2a: Darmanitan|Thrash|p1a: Tentacruel|[from] lockedmove',
+  '|-damage|p1a: Tentacruel|76/100',
+]

@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of eleven labels and a set bank of fifty-eight, each with filler labels between
+/** A standard bank of fourteen labels and a set bank of seventy-three, each with filler labels between
  * the backend's own. */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
@@ -22,6 +22,9 @@ export const TEXT_INPUT: TextInput = {
     'Bank0019_Text_PointedStonesDisappearedFrom = The invented line of a side swept clean.',
     'Bank0019_Text_FillerTheta = A fifth invented line.',
     'Bank0019_Text_PointedStonesFloatAir = The invented line of stones around a side.',
+    'Bank0019_Text_SpikesDisappearedFromAround = The invented line of spikes swept away.',
+    'Bank0019_Text_FillerIota = A sixth invented line.',
+    'Bank0019_Text_SpikesWereScatteredAll = The invented line of spikes strewn around a side.',
     '\\pad{9}',
   ]),
   setBank: bank([
@@ -83,6 +86,21 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_FillerTau = An eleventh invented line in between.',
     'Bank0018_Text_AbsorbedLight = The invented line of a Pokémon that gathers sunlight.',
     'Bank0018_Text_FillerUpsilon = A twelfth invented line in between.',
+    'Bank0018_Text_HurtByRockyHelmet = The invented line of a helmet that bruises.',
+    'Bank0018_Text_FillerPhi = A thirteenth invented line in between.',
+    'Bank0018_Text_DamagedByRecoil = The invented line of a hit that strikes back.',
+    'Bank0018_Text_FillerChi = A fourteenth invented line in between.',
+    'Bank0018_Text_SHpRestored = The invented line of a Pokémon that mends itself.',
+    'Bank0018_Text_ExertingItsPressure = The invented line of a Pokémon that bears down.',
+    'Bank0018_Text_FillerPsi = A fifteenth invented line in between.',
+    'Bank0018_Text_RadiatingBlazingAura = The invented line of a Pokémon wreathed in fire.',
+    'Bank0018_Text_HurtBySpikes = The invented line of spikes that jab.',
+    'Bank0018_Text_FillerOmega = A sixteenth invented line in between.',
+    'Bank0018_Text_BreaksMold = The invented line of a Pokémon that breaks the rules.',
+    'Bank0018_Text_RadiatingBurstingAura = The invented line of a Pokémon crackling with sparks.',
+    'Bank0018_Text_ObtainedOne = The invented line of a Pokémon handed an item.',
+    'Bank0018_Text_FillerDigamma = A seventeenth invented line in between.',
+    'Bank0018_Text_SwitchedItemsItsTarget = The invented line of two Pokémon that trade items.',
     '\\pad{5}',
   ]),
 }

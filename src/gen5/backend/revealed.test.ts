@@ -268,6 +268,21 @@ describe('the moves the log reveals', () => {
     expect(sets.near[1]).toEqual({ moves: ['Metronome', 'Calm Mind'] })
   })
 
+  // Scene: Scizor's Pursuit hits Starmie as it switches out (census replay gen5ou-2718717830's
+  // team), and Scizor uses no move of its own: the line names Pursuit itself, and the move is
+  // Scizor's own (isCalledMove).
+  it("Scizor's only Pursuit comes on a switch: its revealed moves hold Pursuit", () => {
+    const scizor = { side: 'near', index: 0 } as const
+    const { sets } = revealedSets({
+      teams: { near: [member('Scizor')], far: [member('Starmie')] },
+      events: [
+        { kind: 'effectActivate', line: 1, who: STARMIE, effect: move('Pursuit') },
+        { kind: 'move', line: 2, user: scizor, move: 'Pursuit', calledBy: { name: 'Pursuit' } },
+      ],
+    })
+    expect(sets.near[0]).toEqual({ moves: ['Pursuit'] })
+  })
+
   // Scene: a long battle shows a fifth move; the game holds four.
   it('keeps the first four distinct moves and lists each later one as a fallback', () => {
     const moves = [

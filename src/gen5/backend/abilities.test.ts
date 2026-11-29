@@ -5,7 +5,10 @@ import { ABILITY_SEQUENCES } from './abilities.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { cmd, constant, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
 import { lineId } from './lines.ts'
+import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
+import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
+import { outcomesOf } from './rules.ts'
 
 // The invented battle of REPLAY_NUMBERS: Dugtrio, mon ID 40 at position 0, against Tyranitar, mon
 // ID 10 at position 1; Bob's next Pokémon takes mon ID 11. Line 0 is the first line after
@@ -56,7 +59,7 @@ describe('Intimidate', () => {
       '|move|p1a: Dugtrio|Close Combat|p2a: Tyranitar',
       '|-damage|p2a: Tyranitar|20/100',
       '|-unboost|p1a: Dugtrio|def|1',
-      '|-ability|p2a: Tyranitar|Pressure',
+      '|-ability|p2a: Tyranitar|Unnerve',
       '|-ability|p1a: Dugtrio|Intimidate|boost',
       '|-unboost|p1a: Dugtrio|atk|1',
     )
@@ -74,6 +77,26 @@ describe('Iron Barbs', () => {
       '|move|p1a: Dugtrio|Quick Attack|p2a: Tyranitar',
       '|-damage|p2a: Tyranitar|83/100',
       '|-damage|p1a: Dugtrio|88/100|[from] ability: Iron Barbs|[of] p2a: Tyranitar',
+    )
+    expect(writtenAt(all, 2)).toEqual([
+      popIn(TYRANITAR),
+      cmd('SC_OP_SUBTRACT_HP', DUGTRIO, 12),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      set('ironBarbs', DUGTRIO),
+      popOut(TYRANITAR),
+    ])
+  })
+})
+
+// Scene: Absol's Sucker Punch hits Garchomp, whose Rough Skin hurts Absol (census replay
+// gen5ou-2720870256, turn 16). Rough Skin and Iron Barbs share HandlerRoughSkin, so the commands
+// are Iron Barbs' with Rough Skin's holder.
+describe('Rough Skin', () => {
+  it("wraps the attacker's HP, gauge and line in the holder's pop-up, as Iron Barbs", () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Sucker Punch|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|6/100',
+      '|-damage|p1a: Dugtrio|88/100|[from] ability: Rough Skin|[of] p2a: Tyranitar',
     )
     expect(writtenAt(all, 2)).toEqual([
       popIn(TYRANITAR),
@@ -110,5 +133,65 @@ describe('Poison Heal', () => {
       '|-heal|p2a: Tyranitar|100/100|[from] ability: Volt Absorb|[of] p1a: Dugtrio',
     )
     expect([0, 1, 2].map((at) => writtenAt(all, at))).toEqual([undefined, undefined, undefined])
+  })
+})
+
+// Scene: Tentacruel's Rain Dish restores HP at the turn's end in rain (census replay
+// gen5ou-2721015089, turn 8). HandlerRainDish and HandlerIceBody heal through
+// CommonWeatherRecoveryAbility, which asks BattleHandler_RecoverHP with the pop-up and no line.
+describe('Rain Dish and Ice Body', () => {
+  it("wraps Rain Dish's and Ice Body's heal in the pop-up, as Poison Heal's", () => {
+    const all = writes(
+      '|move|p2a: Tyranitar|Rock Slide|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|80/100',
+      '|-heal|p1a: Dugtrio|86/100|[from] ability: Rain Dish',
+      '|-heal|p1a: Dugtrio|92/100|[from] ability: Ice Body',
+    )
+    const heal = (hp: number) => [
+      popIn(DUGTRIO),
+      cmd('SC_EFFECT_BY_POS', NEAR.pos, NUMBERS.flow.recoverEffect),
+      cmd('SC_OP_ADD_HP', DUGTRIO, hp),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      popOut(DUGTRIO),
+    ]
+    expect([2, 3].map((at) => writtenAt(all, at))).toEqual([heal(6), heal(6)])
+  })
+})
+
+// Scene: Excadrill comes in after the leads and its Mold Breaker shows (census replay
+// gen5ou-2720572915), as do Kyurem-Black's Teravolt (smogtours-gen5ou-996448), Reshiram's
+// Turboblaze and Raikou's Pressure (gen5ou-2720893786), each played by Bob's next Pokémon.
+// HandlerMoldBreakerMemberIn picks the line by the ability, and HandlerPressureMemberIn sets up its
+// own; each runs the pop-up's start, a BTL_HANDLER_MESSAGE with the line and the holder, and the
+// pop-up's end.
+describe('an ability that shows as its Pokémon comes in', () => {
+  const NEXT_FAR = FAR.firstMonId + 1
+
+  it.each([
+    ['Excadrill', 'Mold Breaker', 'moldBreaker'],
+    ['Zekrom', 'Teravolt', 'teravolt'],
+    ['Reshiram', 'Turboblaze', 'turboblaze'],
+    ['Aerodactyl', 'Pressure', 'pressure'],
+  ] as const)("shows %s's %s with its own line in the pop-up", (species, name, line) => {
+    const all = writes(
+      `|switch|p2a: ${species}|${species}|100/100`,
+      `|-ability|p2a: ${species}|${name}`,
+    )
+    expect(writtenAt(all, 1)).toEqual([popIn(NEXT_FAR), set(line, NEXT_FAR), popOut(NEXT_FAR)])
+  })
+
+  it('leaves the line of an ability that another one passes on', () => {
+    const all = writes('|-ability|p2a: Tyranitar|Pressure|[from] ability: Trace|[of] p1a: Dugtrio')
+    expect(writtenAt(all, 0)).toBeUndefined()
+  })
+
+  // Scene: Tyranitar leads and shows Pressure before the first turn, where the game plays its own
+  // switch-in effects.
+  it("leaves a lead's line before the first turn to the game", () => {
+    const script = gen5ScriptOf('|-ability|p2a: Tyranitar|Pressure')
+    const replay = buildGen5Replay(script, NUMBERS)
+    expect(outcomesOf(script.events).at(-1)).toEqual({ as: 'game' })
+    expect(replay.blocks.filter((block) => block.lines.includes(NEXT))).toEqual([])
+    expect(replay.fallbacks.filter((one) => 'line' in one && one.line === NEXT)).toEqual([])
   })
 })

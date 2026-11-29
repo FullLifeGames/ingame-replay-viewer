@@ -21,9 +21,9 @@ import { type Action, actionsOf, residualOf, type Written } from './blocks.ts'
 import { chargeCommands, type ChargeSkip, chargeSkipOf } from './charge.ts'
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
-import { type Gen5Fallback, unplayedFallback } from './fallbacks.ts'
+import { type Gen5Fallback, type HeldCause, unplayedFallback } from './fallbacks.ts'
 import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
-import { gen5, gen5Move } from './names.ts'
+import { gen5, gen5Move, isCalledMove } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
@@ -82,21 +82,25 @@ function refsOf(event: ScriptEvent): PokemonRef[] {
   return 'source' in event ? [event.source] : []
 }
 
-/** Whether an action waits whole: a charge turn or a look of its own that is no charge skip,
- * several hits (D11), or a called move. */
-function heldWhole(action: Action, charge: ChargeSkip | undefined): boolean {
+/** Why an action waits whole, or undefined when it does not: several hits (D11), a move another
+ * effect called (names.ts; Pursuit on a switch and a locked move's turn play, #141), or a
+ * charge turn or a look of its own that is no charge skip (#141 names each). */
+function heldCause(action: Action, charge: ChargeSkip | undefined): HeldCause | undefined {
   const kinds = new Set(action.map((event) => event.kind))
-  const looks = kinds.has('prepare') || kinds.has('anim')
-  if ((looks && charge === undefined) || kinds.has('hitCount')) return true
   const [first] = action
-  return first?.kind === 'move' && first.calledBy !== undefined
+  if (kinds.has('hitCount')) return 'several hits'
+  if (first?.kind === 'move' && isCalledMove(first)) return 'a called move'
+  if (charge !== undefined) return undefined
+  if (kinds.has('prepare')) return 'a charge turn'
+  return kinds.has('anim') ? 'a look alone' : undefined
 }
 
-/** An action as it plays: its move when that plays, and its charge skip. */
+/** An action as it plays: its move when that plays, its charge skip, and why it waits whole. */
 interface Played {
   readonly action: Action
   readonly move: PlayedMove | undefined
   readonly charge: ChargeSkip | undefined
+  readonly held?: HeldCause
 }
 
 /** `action` with the move that opens it, when that plays: no wait of the whole action. Its user
@@ -104,9 +108,9 @@ interface Played {
 function playedOf(action: Action, state: BattleState): Played {
   const [first] = action
   const charge = chargeSkipOf(action)
-  if (first?.kind !== 'move' || heldWhole(action, charge)) {
-    return { action, move: undefined, charge: undefined }
-  }
+  const held = heldCause(action, charge)
+  if (held !== undefined) return { action, move: undefined, charge: undefined, held }
+  if (first?.kind !== 'move') return { action, move: undefined, charge: undefined }
   const targetRef = first.target ?? charge?.target ?? first.user
   const user = state.placed(first.user, first.line)
   const target = state.placed(targetRef, first.line)
@@ -177,7 +181,7 @@ function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCo
   for (const ref of refsOf(event)) scene.state.placed(ref, event.line)
   const commands = playedCommands(scene, place, event)
   if (commands !== undefined) return commands
-  scene.fallbacks.push(unplayedFallback(event))
+  scene.fallbacks.push(unplayedFallback(event, place.played.held ?? 'no sequence'))
   return silentBar(hits, event)
 }
 

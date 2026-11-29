@@ -152,7 +152,7 @@ export function ruleFallbacks(events: readonly ScriptEvent[]): Gen5Fallback[] {
   const outcomes = outcomesOf(events)
   return events.flatMap((event, i) => {
     const outcome = outcomes[i]
-    if (outcome?.as === 'unplayed') return [unplayedFallback(event)]
+    if (outcome?.as === 'unplayed') return [unplayedFallback(event, 'a kind it does not play')]
     if (outcome?.as === 'line') return [lineFallback(event, outcome.detail)]
     return []
   })

@@ -23,7 +23,8 @@ import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
 import { battleNumbers } from './gen5-bw2-battle.ts'
 import { effectNumbers } from './gen5-bw2-effects.ts'
 import { EFFECTS_CONSTANTS, EFFECTS_INPUT, EFFECTS_ITEMS } from './gen5-bw2-effects.fixtures.ts'
-import { flowNumbers } from './gen5-bw2-flow.ts'
+import { FLOW_SOURCES, flowNumbers } from './gen5-bw2-flow.ts'
+import { LINE_TABLES, putIds } from './gen5-bw2-lines.ts'
 import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
 import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
@@ -51,6 +52,25 @@ const FILE = GEN5_PATHS.bw2Json
 
 /** The folders whose `*.fixtures.ts` modules the guard walks. */
 const FOLDERS = ['src/gen5/', 'src/gen5/backend/', 'scripts/']
+
+/** The backend's lines whose C lives in a handler file (gen5-bw2-handlers.fixtures.ts). */
+const HANDLER_LINES = Object.values(LINE_TABLES)
+  .flatMap((lines) => Object.values(lines))
+  .filter(({ source }) => source.file !== FLOW_SOURCES.flowC)
+
+/** The handler files' C, by what the line check reads from it: the k-th message ID each handler
+ * line's function puts, by bank and label, so that every ID meets the generated one of its label. */
+function handlerIds(k: number) {
+  const ids: Record<string, Record<string, number>> = { standard: {}, set: {} }
+  for (const { bank, label, source } of HANDLER_LINES) {
+    const id = putIds(FLOW_INPUT, source)[k]
+    if (id !== undefined) (ids[bank] ??= {})[label] = id
+  }
+  return ids
+}
+const HANDLER_PUTS = Math.max(
+  ...HANDLER_LINES.map(({ source }) => putIds(FLOW_INPUT, source).length),
+)
 
 /** Each fixture under pokebw2's names: its module, its export, and where the generated file keeps
  * the numbers of the same names. A fixture of C texts is compared by what its reader computes
@@ -185,6 +205,12 @@ const COMPARED = [
     value: flowNumbers(FLOW_INPUT),
     path: ['flow'],
   },
+  ...Array.from({ length: HANDLER_PUTS }, (_, k) => ({
+    module: 'scripts/gen5-bw2-handlers.fixtures.ts',
+    name: `HANDLER_INPUT[${String(k)}]`,
+    value: handlerIds(k),
+    path: ['text'],
+  })),
   {
     module: 'scripts/gen5-bw2-effects.fixtures.ts',
     name: 'EFFECTS_INPUT',

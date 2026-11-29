@@ -1,6 +1,6 @@
-// The server's sequences of a held item (#109, lane plan D12): a Sitrus Berry and a Custap Berry
-// eaten, Life Orb's recoil, an Air Balloon's line as its holder comes in and its pop, and the item
-// Knock Off takes, each in the order pokebw2's src/battle/btl_server_flow.c and
+// The server's sequences of a held item (#109, lane plan D12; #141): a Sitrus Berry and a Custap
+// Berry eaten, Life Orb's recoil, Rocky Helmet's hit, Black Sludge's heal, an Air Balloon's line
+// as its holder comes in and its pop, and the item Knock Off takes, each in the order pokebw2's src/battle/btl_server_flow.c and
 // src/battle/handler/item_handlers.c put it into the queue. Leftovers stays with hits.ts. A berry
 // eaten is two lines in the log: the `[eat]` line writes SC_USE_HELD_ITEM, which
 // ServerControl_UseHeldItem reserves before the handler runs, and the heal or the `[consumed]`
@@ -12,6 +12,7 @@ import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
+import type { Gen5Line } from './lines.ts'
 import { causeId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
@@ -20,7 +21,7 @@ const BERRIES = new Set(['sitrusberry', 'custapberry'])
 
 /** ITEM_NONE: what a Pokémon holds once its item is gone. HandlerAirBalloonDamageReaction
  * names it; HandlerKnockOff and ServerControl_UseHeldItem write its literal. */
-function noItem(scene: EffectScene): number {
+export function noItem(scene: EffectScene): number {
   const none = scene.numbers.pkm.items.ITEM_NONE
   if (none === undefined) throw new Error('bw2.json has no ITEM_NONE')
   return none
@@ -87,16 +88,40 @@ function custapBerry(scene: EffectScene, event: EventOf<'effectActivate'>) {
   ]
 }
 
-/** HandlerLifeOrbReaction through BattleHandler_Damage and ServerControl_SimpleDamageCore: HP and
- * gauge, then the handler's line. */
-function lifeOrb(scene: EffectScene, event: EventOf<'damage'>) {
+/** An item's damage through BattleHandler_Damage and ServerControl_SimpleDamageCore, by the item:
+ * the line of HandlerLifeOrbReaction for its holder, and of HandlerRockyHelmet for the attacker.
+ * Both name the Pokémon hurt. */
+const DAMAGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
+  lifeorb: LINES.lifeOrb,
+  rockyhelmet: LINES.rockyHelmet,
+}
+
+/** An item's damage (DAMAGE_LINES): HP and gauge, then the handler's line. */
+function itemDamage(scene: EffectScene, event: EventOf<'damage'>) {
   const who = scene.state.inPlace(event.who)
-  if (who === undefined || event.cause?.kind !== 'item') return undefined
-  if (effectId('item', event.cause.name) !== 'lifeorb') return undefined
+  const line = DAMAGE_LINES[causeId('item', event.cause) ?? '']
+  if (who === undefined || line === undefined) return undefined
+  return [...simpleHp(scene, event.who, event.hp, who.monId), message(scene, line, [who.monId])]
+}
+
+/** HandlerBlackSludge for a Poison holder through BattleHandler_RecoverHP, with no held item
+ * used: ServerControl_RecoverHPCore's effect, HP and gauge, then the handler's line with the
+ * holder and the item. Its damage to a holder of another type has no sequence here. */
+function blackSludge(scene: EffectScene, event: EventOf<'heal'>, who: InPlace, name: string) {
   return [
-    ...simpleHp(scene, event.who, event.hp, who.monId),
-    message(scene, LINES.lifeOrb, [who.monId]),
+    ...recoverHp(scene, event.who, event.hp, who),
+    message(scene, LINES.blackSludge, [who.monId, gen5Item(name)]),
   ]
+}
+
+/** An item's heal: a Sitrus Berry's or Black Sludge's. Leftovers' stays with hits.ts. */
+function itemHeal(scene: EffectScene, event: EventOf<'heal'>) {
+  const who = scene.state.inPlace(event.who)
+  const id = causeId('item', event.cause)
+  const name = event.cause?.name ?? ''
+  if (who === undefined) return undefined
+  if (id === 'sitrusberry') return sitrusBerry(scene, event, who, name)
+  return id === 'blacksludge' ? blackSludge(scene, event, who, name) : undefined
 }
 
 /** HandlerAirBalloonMemberIn through BattleHandler_Message: the line as its holder comes in. An
@@ -116,14 +141,8 @@ function airBalloon(scene: EffectScene, event: EventOf<'item'>) {
 /** The held items' sequences by the kind of event they write. */
 export const ITEM_SEQUENCES = {
   itemEnd,
-  heal: (scene, event) => {
-    const who = scene.state.inPlace(event.who)
-    const name = event.cause?.kind === 'item' ? event.cause.name : undefined
-    return who && effectId('item', name) === 'sitrusberry'
-      ? sitrusBerry(scene, event, who, name ?? '')
-      : undefined
-  },
+  heal: itemHeal,
   effectActivate: custapBerry,
-  damage: lifeOrb,
+  damage: itemDamage,
   item: airBalloon,
 } as const satisfies Sequences

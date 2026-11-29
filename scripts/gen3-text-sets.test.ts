@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { ACQUIRED, EJECTS, TERRAIN_SETTERS } from '../src/gen3/text/phrases-items.ts'
 import { THIRD_TYPE_MOVES } from '../src/gen3/text/phrases-types.ts'
 import { saysAllStatsUp } from '../src/gen3/text/phrases-z.ts'
+import { entries } from './gen3-tree-entries.ts'
 import { readerTree } from './rom-paths.ts'
 
 const TREE = readerTree()
@@ -18,15 +19,6 @@ const ABILITIES_FILE = join(TREE, 'src', 'data', 'abilities.h')
 const UTIL_FILE = join(TREE, 'src', 'battle_util.c')
 const ITEMS_FILE = join(TREE, 'src', 'data', 'items.h')
 const SCRIPTS_FILE = join(TREE, 'data', 'battle_scripts_1.s')
-
-/** The entries `[NAME] = { ... }` of a table in `source`, each as its constant and its text. */
-function entries(source: string, prefix: string): [string, string][] {
-  const heads = [...source.matchAll(new RegExp(String.raw`\[(${prefix}_\w+)\]\s*=\s*\{`, 'g'))]
-  return heads.map((head, at) => [
-    head[1] ?? '',
-    source.slice(head.index, heads[at + 1]?.index ?? source.length),
-  ])
-}
 
 /** The name an entry gives itself, as written in the C file. */
 const nameOf = (entry: string) =>
