@@ -199,10 +199,10 @@ describe('playing a stream in the module', { timeout: PLAY_LIMIT }, () => {
 })
 
 describe('the run of one stream', () => {
-  it('runs in its own process under timeout, since a hang inside the module cannot be stopped', () => {
-    const [command, ...args] = playCommand('/repo/build/wasm/run/hand-made', 900)
+  it('runs in its own process under timeout with the ceiling of 2 h behind the watch (#130)', () => {
+    const [command, ...args] = playCommand('/repo/build/wasm/run/hand-made')
     expect(command).toBe('timeout')
-    expect(args.slice(0, 2)).toEqual(['--kill-after=10', '900'])
+    expect(args.slice(0, 2)).toEqual(['--kill-after=10', '7200'])
     expect(args.slice(3)).toEqual([
       expect.stringMatching(/scripts\/wasm-run\.ts$/),
       '--play',
@@ -218,9 +218,9 @@ const TRAP_WASM = [
   0x00, 0x00, 0x0b,
 ]
 
-/** A factory module for --play: the fake, which calls the real trap on frame `frame`. */
-function writeTrapModule(dir: string, frame: number): string {
-  const path = join(dir, 'trap-module.mjs')
+/** A factory module for --play: the fake, with `onFrame` run at the start of each frame. */
+function writeFakeModule(dir: string, onFrame: string): string {
+  const path = join(dir, 'fake-module.mjs')
   const fake = pathToFileURL(join(import.meta.dirname, 'wasm-run-fake.ts')).href
   writeFileSync(
     path,
@@ -228,7 +228,7 @@ function writeTrapModule(dir: string, frame: number): string {
 const bytes = Uint8Array.from(${JSON.stringify(TRAP_WASM)})
 const { trap } = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
 const script = (frame) => {
-  if (frame === ${String(frame)}) trap()
+  ${onFrame}
   return { progress: playing(1), colour: 0 }
 }
 export default (hooks) => fakeModule(script).factory(hooks)
@@ -236,6 +236,15 @@ export default (hooks) => fakeModule(script).factory(hooks)
   )
   return path
 }
+
+const onePlan = (name: string): ShotPlan => ({
+  name,
+  stream: undefined,
+  scenes: [],
+  missing: [],
+  expect: 'finished',
+  ops: [],
+})
 
 // The live trap starts timeout and a plain Node process that loads the runner: 1 to 3 s alone,
 // so the limit leaves room for a loaded machine (#92).
@@ -245,17 +254,9 @@ describe('a trap of the module in its own process', { timeout: LIVE_TRAP_LIMIT }
   it('reaches the report through timeout and node --play, with the trap and its frame', async () => {
     const runDir = mkdtempSync(join(tmpdir(), 'irv-trap-'))
     try {
-      const module = writeTrapModule(runDir, 5)
-      const plan: ShotPlan = {
-        name: 'trap',
-        stream: undefined,
-        scenes: [],
-        missing: [],
-        expect: 'finished',
-        ops: [],
-      }
+      const module = writeFakeModule(runDir, 'if (frame === 5) trap()')
       const run = { runDir, module, errors: [], baseline: { mode: 'plain' as const, out: runDir } }
-      const reports = await playStreams([plan], (one) => Promise.resolve(runStream(one, run)))
+      const reports = await playStreams([onePlan('trap')], (one) => runStream(one, run))
       expect(reports[0]?.failure).toEqual({ message: 'RuntimeError: unreachable', frame: 4 })
       const lines: string[] = []
       finishStreams(reports, runDir, (line) => lines.push(line))
@@ -267,6 +268,34 @@ describe('a trap of the module in its own process', { timeout: LIVE_TRAP_LIMIT }
     }
   })
 })
+
+// A short limit of silence in place of the 180 s. The fake hangs after its first frame line, so
+// the case proves that the child's lines reach the watch. The child reached frame 3000 in about
+// 1.7 s at a load of 10.5 on 6 cores; the limit leaves room for more load, and the case takes
+// about HANG_SECONDS + 2 s.
+const HANG_SECONDS = 8
+const LIVE_HANG_LIMIT = 30_000
+
+describe(
+  'a module that never returns from a frame, in its own process',
+  { timeout: LIVE_HANG_LIMIT },
+  () => {
+    it('ends the process when no frame line came for the limit, and names the hang', async () => {
+      const runDir = mkdtempSync(join(tmpdir(), 'irv-hang-'))
+      try {
+        const module = writeFakeModule(runDir, 'if (frame === 3001) for (;;) {}')
+        const baseline = { mode: 'plain' as const, out: runDir }
+        const run = { runDir, module, errors: [], baseline, silenceSeconds: HANG_SECONDS }
+        const reports = await playStreams([onePlan('hang')], (one) => runStream(one, run))
+        expect(reports[0]?.failure).toEqual({
+          message: `hang: no frame for ${String(HANG_SECONDS)} s after frame 3000, a hang inside the module`,
+        })
+      } finally {
+        rmSync(runDir, { recursive: true, force: true })
+      }
+    })
+  },
+)
 
 describe('the module a run plays', () => {
   it('is the module of build/wasm, its runs in build/wasm/run', () => {
