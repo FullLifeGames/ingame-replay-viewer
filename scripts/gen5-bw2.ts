@@ -8,8 +8,9 @@
 // backend sends held to what its function puts, and the flow's damage kinds and heal effect (#107),
 // recall effects and faint flag (#108), the numbers of the effects' sequences and the lines of the
 // effects (#109), the battle view's text box, where a line Black 2 lacks prints (#118), and the
-// places of the battle's gauge that hide the near box's HP numbers (#137), and the form of each
-// forme (#140).
+// places of the battle's gauge that hide the near box's HP numbers (#137), the form of each
+// forme (#140), and a move's switch, the abilities at a move's no-effect check and the move line's
+// rule (#142).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
 // fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
 // and under textBox for the lines the text box prints, both read from the same source;
@@ -55,6 +56,7 @@ import { parseArgFormats, parseMessageRules } from './gen5-bw2-put.ts'
 import { fullLines, quietLines, report } from './gen5-bw2-report.ts'
 import { checkout, listedReader, POKEBW2, type Pokebw2Read } from './gen5-bw2-source.ts'
 import { structLayout } from './gen5-bw2-struct.ts'
+import { switchNumbers } from './gen5-bw2-switch.ts'
 import { TEXT_SOURCES, textNumbers } from './gen5-bw2-text.ts'
 import { TEXT_BOX_SOURCES, textBoxNumbers } from './gen5-bw2-textbox.ts'
 import { SAVE_TRAINER, saveTrainer } from './gen5-bw2-trainer.ts'
@@ -259,7 +261,7 @@ function parse(sources: Sources): Bw2Numbers {
     pkm,
     font,
     text,
-    flow: flowNumbers(sources),
+    flow: { ...flowNumbers(sources), ...switchNumbers(sources) },
     effects,
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),

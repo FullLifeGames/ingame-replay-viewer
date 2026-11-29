@@ -9,7 +9,7 @@
 // The errors name the function, the role and the shape the reader expected, never the C they met,
 // so they show no number of pokebw2. The C files that put the backend's lines are roles here too,
 // for the cross-check in gen5-bw2-lines.ts.
-import type { FlowNumbers } from '../src/gen5/bw2-flow-numbers.ts'
+import type { FlowNumbers, SwitchNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { bodyOf, literal, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 
@@ -190,8 +190,8 @@ export function chargeRelease(flowC: string): number {
 }
 
 /** The damage kinds, the heal effect, the recall effects, the faint's flag and the charge's
- * release index. */
-export const flowNumbers = (input: FlowInput): FlowNumbers => ({
+ * release index; the generator adds a move's switch (gen5-bw2-switch.ts). */
+export const flowNumbers = (input: FlowInput): Omit<FlowNumbers, keyof SwitchNumbers> => ({
   damageKinds: damageKinds(input.flowC),
   recoverEffect: recoverEffect(input.flowC),
   switchEffects: switchEffects(input.flowC),

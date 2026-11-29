@@ -1,4 +1,4 @@
-// The invented text banks that the text reader's specs hand to it (#107, #109, #110): the labels
+// The invented text banks that the text reader's specs hand to it (#107, #109, #110, #142): the labels
 // the backend names, in an order of their own between filler labels, and each bank's pad line last.
 // The text after each label is our own plain words, with none of the game text's tags. The reader
 // keeps a label's line index, so scripts/gen5-fixtures-real.test.ts compares those indices with the
@@ -7,8 +7,8 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of fourteen labels and a set bank of seventy-three, each with filler labels between
- * the backend's own. */
+/** A standard bank of fourteen labels and a set bank of seventy-seven, each with filler labels
+ * between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
     'Bank0019_Text_FillerAlpha = An invented line.',
@@ -101,6 +101,52 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_ObtainedOne = The invented line of a Pokémon handed an item.',
     'Bank0018_Text_FillerDigamma = A seventeenth invented line in between.',
     'Bank0018_Text_SwitchedItemsItsTarget = The invented line of two Pokémon that trade items.',
+    'Bank0018_Text_PowerSFireType = The invented line of a Pokémon that drinks the flame.',
+    'Bank0018_Text_WentBack = The invented line of a Pokémon that heads home.',
+    'Bank0018_Text_FillerKoppa = An eighteenth invented line in between.',
+    'Bank0018_Text_SItemCannotStolen = The invented line of an item that stays put.',
     '\\pad{5}',
   ]),
+  // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns
+  // them; the row of move 0 holds no move, and the third move's foe label is cut short.
+  moveBank: bank([
+    'Bank0016_Text_Empty = !',
+    'Bank0016_Text_Empty_2 = !',
+    'Bank0016_Text_Empty_3 = !',
+    'Bank0016_Text_Empty_4 = !',
+    "Bank0016_Text_FoesUsedSprout = The foe's {0102:0} used\\nSprout!",
+    'Bank0016_Text_FriendUsedSprout = A friend {0102:0} used\\nSprout!',
+    'Bank0016_Text_WildUsedSprout = The wild {0102:0} used\\nSprout!',
+    'Bank0016_Text_UsedSprout = {0102:0} used\\nSprout!',
+    "Bank0016_Text_FoesUsedBrambleLash = The foe's {0102:0} used\\nBramble Lash!",
+    'Bank0016_Text_FriendUsedBrambleLash = A friend {0102:0} used\\nBramble Lash!',
+    'Bank0016_Text_WildUsedBrambleLash = The wild {0102:0} used\\nBramble Lash!',
+    'Bank0016_Text_UsedBrambleLash = {0102:0} used\\nBramble Lash!',
+    "Bank0016_Text_FoesUsedThistl = The foe's {0102:0} used\\nThistle-Down!",
+    'Bank0016_Text_FriendUsedThistl = A friend {0102:0} used\\nThistle-Down!',
+    'Bank0016_Text_WildUsedThistl = The wild {0102:0} used\\nThistle-Down!',
+    'Bank0016_Text_UsedThistleDown = {0102:0} used\\nThistle-Down!',
+    '\\pad{3}',
+  ]),
+  // The move line's rule, in a stride and variants of its own: a wild Pokémon's row, the foe's,
+  // then the own.
+  stringC: `// Invented
+static inline int GetMonVariant(u8 monId) {
+    if (sWork.noFoeVariants == 0 &&
+        AreClientsOnOppositeSides(sWork.mainModule, sWork.clientId, GetClientIDFromMonID(monId))) {
+        if (BtlSetup_GetBattleType(sWork.mainModule) == BTL_TYPE_WILD) {
+            return 2;
+        }
+        return 0;
+    }
+    return 3;
+}
+
+void BtlString_FormatMoveMsg(StrBuf *strbuf, u8 monId, u16 move) {
+    int variant = GetMonVariant(monId);
+
+    move *= 4;
+    GFL_MsgDataLoadStrbuf(sWork.msgData[2], (u16)(move + variant), sWork.strbuf);
+}
+`,
 }

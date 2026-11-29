@@ -29,6 +29,7 @@ import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
 import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
+import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures.ts'
 import { BATTLE_SOURCES } from './gen5-bw2-battle.fixtures.ts'
 import { entryNumbers } from './gen5-bw2-entry.ts'
 import { ENTRY_INPUT } from './gen5-bw2-entry.fixtures.ts'
@@ -43,6 +44,7 @@ import { PKM_INPUT } from './gen5-bw2-pkm.fixtures.ts'
 import { REPORT_NUMBERS, REPORT_OUTSIDE } from './gen5-bw2-report.fixtures.ts'
 import { at, namesAt } from './gen5-numbers-compare.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
+import { switchNumbers } from './gen5-bw2-switch.ts'
 import { textNumbers } from './gen5-bw2-text.ts'
 import { TEXT_INPUT } from './gen5-bw2-text.fixtures.ts'
 import { textBoxNumbers } from './gen5-bw2-textbox.ts'
@@ -203,6 +205,12 @@ const COMPARED = [
     module: 'scripts/gen5-bw2-flow.fixtures.ts',
     name: 'FLOW_INPUT',
     value: flowNumbers(FLOW_INPUT),
+    path: ['flow'],
+  },
+  {
+    module: 'scripts/gen5-bw2-handlers.fixtures.ts',
+    name: 'HANDLER_INPUT.movesC',
+    value: switchNumbers({ movesC: HANDLER_INPUT.movesC, posH: EFFECTS_INPUT.posH }),
     path: ['flow'],
   },
   ...Array.from({ length: HANDLER_PUTS }, (_, k) => ({

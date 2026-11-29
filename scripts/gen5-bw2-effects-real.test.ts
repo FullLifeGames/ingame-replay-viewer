@@ -90,6 +90,19 @@ describe.skipIf(!existsSync(FILE))("the effects' names and numbers on the genera
     expect(names.filter((name) => pkm.abilities[name] === undefined)).toEqual([])
   })
 
+  // Scene: Surf into Water Absorb heals with no animation, as the ability's handler at the move's
+  // no-effect check takes the target out (ServerControl_RemoveNoEffectTargets, #142). The absorbing
+  // abilities, Sticky Hold and Telepathy stand among them, each a real one; Intimidate does not.
+  it('list the absorbing abilities, Sticky Hold and Telepathy at the no-effect check, each a real one', () => {
+    const { effects, pkm } = real()
+    expect(Object.hasOwn(effects, 'noEffectAbilities'), 'the no-effect list in effects').toBe(true)
+    const names = effects.noEffectAbilities
+    const wanted = ['WATER_ABSORB', 'VOLT_ABSORB', 'STORM_DRAIN', 'STICKY_HOLD', 'TELEPATHY']
+    expect(wanted.filter((name) => !names.includes(`ABILITY_${name}`))).toEqual([])
+    expect(names.includes('ABILITY_INTIMIDATE'), 'Intimidate at the no-effect check').toBe(false)
+    expect(names.filter((name) => pkm.abilities[name] === undefined)).toEqual([])
+  })
+
   // Scene: Knock Off, a held item's use, Focus Punch, a cure and a stopped move send a name's
   // number where their C writes a literal; the generator held each literal to its name, and the pin
   // must still match. The check's error names the function and the role alone.

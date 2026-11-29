@@ -230,10 +230,31 @@ struct BattleCondition {
   abilitiesC: `// Invented
 static const AbilityEventAddEntry sAbilityEventAddTable[] = {
     { ABILITY_SPEED_BOOST, EventAddSpeedBoost },
+    { ABILITY_STICKY_HOLD, EventAddStickyHold },
     { ABILITY_INTIMIDATE, EventAddIntimidate },
     { ABILITY_DROUGHT, EventAddDrizzle },
     { ABILITY_DRIZZLE, EventAddDrizzle },
+    { ABILITY_WATER_ABSORB, EventAddWaterAbsorb },
 };
+
+const BattleEventHandlerEntry *EventAddWaterAbsorb(u32 *priority) {
+    *priority = NELEMS(sHandlersWaterAbsorb);
+    return sHandlersWaterAbsorb;
+}
+
+static const BattleEventHandlerEntry sHandlersStickyHold[] = {
+    { BTL_EVENT_ITEM_SET_FAILED, HandlerStickyHoldReaction },
+    { BTL_EVENT_CHECK_NO_EFFECT_3, HandlerStickyHoldNoEffect },
+};
+
+static const BattleEventHandlerEntry sHandlersWaterAbsorb[] = {
+    { BTL_EVENT_CHECK_NO_EFFECT_3, HandlerWaterAbsorb },
+};
+
+const BattleEventHandlerEntry *EventAddStickyHold(u32 *priority) {
+    *priority = NELEMS(sHandlersStickyHold);
+    return sHandlersStickyHold;
+}
 
 static const BattleEventHandlerEntry sHandlersSpeedBoost[] = {
     { BTL_EVENT_TURN_CHECK_END, HandlerSpeedBoost },

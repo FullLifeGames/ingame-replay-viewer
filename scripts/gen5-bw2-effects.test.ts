@@ -5,6 +5,7 @@ import {
   conditionValues,
   effectNumbers,
   memberInAbilities,
+  noEffectAbilities,
   sandEffects,
   sideMask,
   weatherTurns,
@@ -39,7 +40,20 @@ describe('effectNumbers', () => {
       hideWindow: 3,
       focusEffect: 0x7d1,
       memberInAbilities: ['ABILITY_INTIMIDATE', 'ABILITY_DROUGHT', 'ABILITY_DRIZZLE'],
+      noEffectAbilities: ['ABILITY_STICKY_HOLD', 'ABILITY_WATER_ABSORB'],
     })
+  })
+})
+
+// Scene: Surf into Water Absorb heals the target with no animation, as the ability's handler at
+// the move's no-effect check takes the target out (ServerControl_RemoveNoEffectTargets, #142).
+describe('noEffectAbilities', () => {
+  it('lists the abilities with a handler at BTL_EVENT_CHECK_NO_EFFECT_3', () => {
+    expect(noEffectAbilities(EFFECTS_INPUT.abilitiesC)).toEqual([
+      'ABILITY_STICKY_HOLD',
+      'ABILITY_WATER_ABSORB',
+    ])
+    expect(memberInAbilities(EFFECTS_INPUT.abilitiesC)).not.toContain('ABILITY_WATER_ABSORB')
   })
 })
 

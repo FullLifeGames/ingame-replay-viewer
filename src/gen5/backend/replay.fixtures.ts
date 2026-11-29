@@ -199,11 +199,15 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       Bank0018_Text_SwitchedItemsItsTarget: 0x4c8b,
       Bank0018_Text_ObtainedOne: 0x4c8d,
     },
+    moveMessage: { stride: 6, own: 2, foe: 5 },
   },
   flow: {
     damageKinds: { resisted: 12, super: 17, plain: 15 },
     recoverEffect: 0x6d3,
     switchEffects: { switchOut: 0x6d9, drag: 0x6df },
+    selfSwitchEffects: { MOVE_U_TURN: 0x6f1, MOVE_VOLT_SWITCH: 0x6eb },
+    dragEffects: { MOVE_CIRCLE_THROW: 0x6fd, MOVE_DRAGON_TAIL: 0x6fb },
+    batonPassFlag: 0x11,
     faintGaugeFlag: 3,
     chargeRelease: 0x1d,
   },
@@ -228,6 +232,12 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       'ABILITY_DRIZZLE',
       'ABILITY_INTIMIDATE',
       'ABILITY_PRESSURE',
+    ],
+    noEffectAbilities: [
+      'ABILITY_STICKY_HOLD',
+      'ABILITY_VOLT_ABSORB',
+      'ABILITY_FLASH_FIRE',
+      'ABILITY_WATER_ABSORB',
     ],
   },
   battle: {

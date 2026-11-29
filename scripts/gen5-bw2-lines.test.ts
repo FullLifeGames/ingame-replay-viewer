@@ -198,6 +198,35 @@ describe('checkLineSources on the lines of #141', () => {
   })
 })
 
+// Scene: U-turn's went-back line, an absorbing ability's heal and its line at full HP, Flash Fire's
+// line and Sticky Hold's after Knock Off each send the line their handler sets up (#142); a pin
+// that moves one fails the generator by its label and function.
+describe('checkLineSources on the lines of #142', () => {
+  const text = textNumbers(TEXT_INPUT)
+  const other = text.set.Bank0018_Text_FillerZeta ?? Number.NaN
+
+  it('names the went-back line when HandlerUturn puts another line', () => {
+    const set = { ...text.set, Bank0018_Text_WentBack: other }
+    expect(GEN5_LINES).toHaveProperty('wentBack.label', 'Bank0018_Text_WentBack')
+    expect(() => {
+      checkLineSources(FLOW_INPUT, { ...text, set }, GEN5_LINES)
+    }).toThrow(new Error('Bank0018_Text_WentBack is not what HandlerUturn puts'))
+  })
+
+  it.each([
+    ['absorbHeal', 'Bank0018_Text_SHpRestored', 'CommonTypeRecoverHP'],
+    ['noEffect', 'Bank0018_Text_DoesntAffect', 'CommonTypeRecoverHP'],
+    ['flashFire', 'Bank0018_Text_PowerSFireType', 'HandlerFlashFireCheckNoEffect'],
+    ['itemCannotBeStolen', 'Bank0018_Text_SItemCannotStolen', 'HandlerStickyHoldReaction'],
+  ] as const)('names %s (%s) when %s puts another line', (name, label, fn) => {
+    expect(GEN5_EFFECT_LINES).toHaveProperty(`${name}.label`, label)
+    const lines = { [name]: GEN5_EFFECT_LINES[name] }
+    expect(() => {
+      checkLineSources(FLOW_INPUT, { ...text, set: { ...text.set, [label]: other } }, lines)
+    }).toThrow(new Error(`${label} is not what ${fn} puts`))
+  })
+})
+
 // Scene: the generator holds both of the backend's tables to the C, the lines of hits, faints and
 // drags and the lines of the effects.
 describe('checkBackendLines', () => {

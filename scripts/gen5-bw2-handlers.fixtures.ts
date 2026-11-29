@@ -1,10 +1,13 @@
-// The invented C of pokebw2's handler files that the line check's specs hand to it (#109, #141):
-// the handlers that put or pick the backend's lines, in an order of their own, each reduced to the
-// shape the reader accepts, with numbers of our own and each callee's parameters in an order of
-// their own. The message IDs match the lines of TEXT_INPUT (gen5-bw2-text.fixtures.ts), and some
+// The invented C of pokebw2's handler files that the line check's specs hand to it (#109, #141,
+// #142): the handlers that put or pick the backend's lines, in an order of their own, each reduced
+// to the shape the reader accepts, with numbers of our own and each callee's parameters in an order
+// of their own. The message IDs match the lines of TEXT_INPUT (gen5-bw2-text.fixtures.ts), and some
 // handlers also put a message of the other kind as a decoy. FLOW_INPUT (gen5-bw2-flow.fixtures.ts)
 // joins them to the flow's own C, and scripts/gen5-fixtures-real.test.ts compares the message IDs
-// the line check reads from them with the generated ones.
+// the line check reads from them with the generated ones. The move handlers also hold what the
+// switch reader (gen5-bw2-switch.ts) reads: the move table, the adders and their handler tables of
+// U-turn, Circle Throw and Baton Pass, in an order of their own beside a decoy, Protect's; the
+// guard compares what it reads from them as well.
 import type { FlowInput } from './gen5-bw2-flow.ts'
 
 export const HANDLER_INPUT: Omit<FlowInput, 'flowC'> = {
@@ -87,6 +90,89 @@ static void HandlerTrick(BattleEventItem *item, u8 monId, BtlServerFlow *flow, s
 static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&msgParam->string, 6, 47);
 }
+
+static const MoveEventAddEntry sMoveEventAddTable[] = {
+    { MOVE_DRAGON_TAIL, EventAddCircleThrow },
+    { MOVE_VOLT_SWITCH, EventAddUturn },
+    { MOVE_PROTECT, EventAddProtect },
+    { MOVE_BATON_PASS, EventAddBatonPass },
+    { MOVE_U_TURN, EventAddUturn },
+    { MOVE_CIRCLE_THROW, EventAddCircleThrow },
+};
+
+static void HandlerUturn(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work);
+
+static const BattleEventHandlerEntry sHandlersProtect[] = {
+    { BTL_EVENT_MOVE_EXECUTE_CHECK, HandlerProtect },
+};
+
+static const BattleEventHandlerEntry *EventAddUturn(u32 *priority) {
+    *priority = NELEMS(sHandlersUturn);
+    return sHandlersUturn;
+}
+
+static const BattleEventHandlerEntry sCircleThrowHandlers[] = {
+    { BTL_EVENT_DAMAGE_PROCESS_END, HandlerCircleThrow },
+};
+
+static void HandlerCircleThrow(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    if (BattleEventVar_GetValue(BTL_EVAR_ATTACKER) == monId) {
+        param = BattleHandler_PushWork(flow, BTL_HANDLER_FORCE_SWITCH, monId);
+        param->effect = BattleEventItem_GetSubID(item) == MOVE_CIRCLE_THROW ? 0x2c2 : 0x2bd;
+        BattleHandler_PopWork(flow, param);
+    }
+}
+
+static const BattleEventHandlerEntry sHandlersUturn[] = {
+    { BTL_EVENT_DAMAGE_PROCESS_END, HandlerUturn },
+};
+
+static const BattleEventHandlerEntry *EventAddProtect(u32 *priority) {
+    *priority = 2;
+    return sHandlersProtect;
+}
+
+static void HandlerBatonPass(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    if (BattleEventVar_GetValue(BTL_EVAR_ATTACKER) == monId) {
+        param = BattleHandler_PushWork(flow, BTL_HANDLER_ADD_POS_EFFECT, monId);
+        param->effect = 7;
+        BattleHandler_PopWork(flow, param);
+        flag = BattleHandler_PushWork(flow, BTL_HANDLER_SET_CONTINUE_FLAG, monId);
+        flag->flag = 0x13;
+        BattleHandler_PopWork(flow, flag);
+        sw = BattleHandler_PushWork(flow, BTL_HANDLER_SWITCH, monId);
+        sw->flag = 1;
+        BattleHandler_PopWork(flow, sw);
+    }
+}
+
+static const BattleEventHandlerEntry *EventAddCircleThrow(u32 *priority) {
+    *priority = NELEMS(sCircleThrowHandlers);
+    return sCircleThrowHandlers;
+}
+
+static void HandlerUturn(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    if (BattleEventVar_GetValue(BTL_EVAR_ATTACKER) == monId) {
+        param = BattleHandler_PushWork(flow, BTL_HANDLER_SWITCH, monId);
+        BattleHandler_StrSetup(&param->firstString, BTL_HANDLER_STRING_SET, 74);
+        BattleHandler_AddArg(&param->firstString, monId);
+        BattleHandler_PopWork(flow, param);
+        effect = BattleHandler_PushWork(flow, BTL_HANDLER_EFFECT_AT_POS, monId);
+        effect->pos1 = BtlServerFlow_MonIDToPos(flow, monId);
+        effect->effect = BattleEventItem_GetSubID(item) == MOVE_U_TURN ? 0x2b1 : 0x2b6;
+        effect->pos2 = 9;
+        BattleHandler_PopWork(flow, effect);
+    }
+}
+
+static const BattleEventHandlerEntry sHandlersBatonPass[] = {
+    { BTL_EVENT_UNCATEGORIZED_MOVE, HandlerBatonPass },
+};
+
+static const BattleEventHandlerEntry *EventAddBatonPass(u32 *priority) {
+    *priority = NELEMS(sHandlersBatonPass);
+    return sHandlersBatonPass;
+}
 `,
   abilitiesC: `// Invented
 static void HandlerRoughSkin(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
@@ -101,6 +187,27 @@ void HandlerMoldBreakerMemberIn(BattleEventItem *item, BtlServerFlow *flow, u8 m
 void HandlerPressureMemberIn(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 5, 64);
     BattleHandler_StrSetup(&param->string, 6, 63);
+}
+
+void HandlerStickyHoldReaction(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, BTL_HANDLER_STRING_SET, 76);
+}
+
+void CommonTypeRecoverHP(BtlServerFlow *flow, u32 divisor, u8 monId) {
+    if (!IsMonFullHP(mon)) {
+        BattleHandler_StrSetup(&work->string, 6, 62);
+    } else {
+        BattleHandler_StrSetup(&message->string, 5, 0);
+        BattleHandler_StrSetup(&message->string, 6, 0);
+    }
+}
+
+void HandlerFlashFireCheckNoEffect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    if (!GetAdditionalConditionFlag(GetBattleMon(flow, monId), 3)) {
+        BattleHandler_StrSetup(&message->string, 6, 73);
+    } else {
+        BattleHandler_StrSetup(&message->string, 6, 0);
+    }
 }
 `,
   sideC: `// Invented

@@ -3,12 +3,12 @@
 // of a BattleCondition, built from the `common` struct of its union, the condition types and the
 // turns of bad poison and of sleep (D6); the icon of bad poison; the turns of a weather that lasts
 // (D5); the rule from a client to its side; sand's effects and where each goes out; the argument
-// that hides the message window as the turn's end starts (D9); Focus Punch's effect; and the
-// abilities whose handlers run as their Pokémon comes in (D4). pokebw2 has no name for these
-// literals, so the reader takes each from its function by shape and throws on any other. The
-// errors name the function, the role and the shape the reader expected, never the C they met, so
-// they show no number of pokebw2. The literals held to their names' values are in
-// gen5-bw2-effect-literals.ts.
+// that hides the message window as the turn's end starts (D9); Focus Punch's effect; the
+// abilities whose handlers run as their Pokémon comes in (D4); and those whose handlers run as a
+// move checks its targets for no effect (#142). pokebw2 has no name for these literals, so the
+// reader takes each from its function by shape and throws on any other. The errors name the
+// function, the role and the shape the reader expected, never the C they met, so they show no
+// number of pokebw2. The literals held to their names' values are in gen5-bw2-effect-literals.ts.
 import type { EffectNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import {
   bodyOf,
@@ -175,8 +175,8 @@ export function sandEffects(flowC: string, posH: string): EffectNumbers['sandEff
 const ADD_ENTRY = /^\{ (ABILITY_\w+), (EventAdd\w+) \}$/
 
 /** The abilities of sAbilityEventAddTable whose adder returns a handler table that holds
- * BTL_EVENT_MEMBER_IN, in the table's order. */
-export function memberInAbilities(abilitiesC: string): string[] {
+ * `event`, in the table's order. */
+function abilitiesAt(abilitiesC: string, event: string): string[] {
   const code = stripComments(abilitiesC)
   const head = /\bsAbilityEventAddTable\[\]\s*=\s*\{/.exec(code)
   if (head === null) throw bw2Error('no table sAbilityEventAddTable[] = { ... } in the source')
@@ -194,9 +194,19 @@ export function memberInAbilities(abilitiesC: string): string[] {
       }
       return { ability: match[1] ?? '', adder: match[2] ?? '' }
     })
-    .filter(({ adder }) => handlersOf(code, adder).includes('BTL_EVENT_MEMBER_IN'))
+    .filter(({ adder }) => handlersOf(code, adder).includes(event))
     .map(({ ability }) => ability)
 }
+
+/** The abilities whose handlers run as their Pokémon comes in (BTL_EVENT_MEMBER_IN). */
+export const memberInAbilities = (abilitiesC: string): string[] =>
+  abilitiesAt(abilitiesC, 'BTL_EVENT_MEMBER_IN')
+
+/** The abilities whose handlers run as ServerControl_RemoveNoEffectTargets checks a move's targets
+ * (BTL_EVENT_CHECK_NO_EFFECT_3): a handler there that sets the no-effect flag takes the target out
+ * before the move's animation (#142). */
+export const noEffectAbilities = (abilitiesC: string): string[] =>
+  abilitiesAt(abilitiesC, 'BTL_EVENT_CHECK_NO_EFFECT_3')
 
 /** The events of the handler table the adder `adder` returns. */
 function handlersOf(code: string, adder: string): string[] {
@@ -238,6 +248,7 @@ export const effectNumbers = (
     'effect',
   ),
   memberInAbilities: memberInAbilities(input.abilitiesC),
+  noEffectAbilities: noEffectAbilities(input.abilitiesC),
 })
 
 function constantOf(constants: Readonly<Record<string, number>>, name: string): number {
