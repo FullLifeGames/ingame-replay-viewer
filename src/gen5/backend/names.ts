@@ -115,15 +115,16 @@ export const conditionCauseId = (cause: Effect | undefined): ID | undefined =>
  * itself (Pursuit on a switch, which HandlerPursuitStart only moves ahead of the switch) and than
  * a locked move's next turn (`lockedmove`, which the client sets as the turn's fight action).
  * ServerControl_Fight runs both as any move, with the move's own line, and both are the user's own
- * moves. The one rule of a called move, for the moves the writer plays and the moves the log
- * reveals. */
+ * moves. A move with @pkmn's `charge` flag carries `lockedmove` on its release after a charge
+ * turn, whose look ServerControl_CheckChargeTurn sets: that release still counts as called. The
+ * one rule of a called move, for the moves the writer plays and the moves the log reveals. */
 export function isCalledMove(move: Extract<ScriptEvent, { kind: 'move' }>): boolean {
   const by = move.calledBy
   if (by === undefined) return false
   if (by.kind === undefined && effectId('move', by.name) === effectId('move', move.move)) {
     return false
   }
-  return conditionCauseId(by) !== 'lockedmove'
+  return conditionCauseId(by) !== 'lockedmove' || gen5.moves.get(move.move)?.flags.charge === 1
 }
 
 /** The one normalising rule: accents dropped, letters and digits alone, upper case. */

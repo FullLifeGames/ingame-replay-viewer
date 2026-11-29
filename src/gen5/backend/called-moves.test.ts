@@ -68,3 +68,25 @@ describe("a locked move's next turn", () => {
     })
   })
 })
+
+// Scene: Dugtrio digs, and comes up a turn later. The simulator marks the release with the same
+// `[from] lockedmove` as a locked move's turn (the twoturnmove condition's onLockMove), but the
+// game's release sets its own look (ServerControl_CheckChargeTurn), which the backend does not
+// play after a spent charge turn yet: the release waits as a called move, as before #141.
+describe("a two-turn move's release", () => {
+  it("Dig's release turn `[from] lockedmove` after its charge turn holds a called move", () => {
+    const { opening, fallbacks } = written(
+      '|move|p1a: Dugtrio|Dig||[still]',
+      '|-prepare|p1a: Dugtrio|Dig',
+      '|turn|2',
+      '|move|p1a: Dugtrio|Dig|p2a: Tyranitar|[from] lockedmove',
+      '|-damage|p2a: Tyranitar|40/100',
+    )
+    const called = 'Black 2 does not play this yet: a called move'
+    expect(fallbacks.filter((one) => one.line > NEXT + 3)).toEqual([
+      { line: NEXT + 4, kind: 'unplayed', event: 'move', detail: called },
+      { line: NEXT + 5, kind: 'unplayed', event: 'damage', detail: called },
+    ])
+    expect(opening(3)).not.toContainEqual(expect.objectContaining({ command: 'SC_MOVE_MSG' }))
+  })
+})
