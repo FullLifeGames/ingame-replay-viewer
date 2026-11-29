@@ -29,8 +29,8 @@ export interface HitScene {
   readonly move: PlayedMove | undefined
 }
 
-// Two refs to one Pokémon. Its shared home would be src/script/, which #107 leaves as it is.
-const sameRef = (a: PokemonRef, b: PokemonRef | undefined) =>
+/** Two refs to one Pokémon. Its shared home would be src/script/, which #107 leaves as it is. */
+export const sameRef = (a: PokemonRef, b: PokemonRef | undefined) =>
   a.side === b?.side && a.index === b.index
 
 const std = (text: TextNumbers, line: Gen5Line): ServerCommand => ({

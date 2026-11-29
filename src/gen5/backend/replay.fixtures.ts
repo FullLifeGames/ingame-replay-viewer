@@ -182,6 +182,9 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       Bank0018_Text_HadItsEnergyDrained: 0x4c6d,
       Bank0018_Text_SSubstituteFaded: 0x4c5d,
       Bank0018_Text_AbsorbedLight: 0x4c6f,
+      Bank0018_Text_FastAsleep: 0x4c71,
+      Bank0018_Text_FrozenSolid_2: 0x4c73,
+      Bank0018_Text_Poisoned: 0x4c75,
     },
   },
   flow: {
@@ -207,7 +210,12 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     sandEffects: { hit: 0x6f3, after: 0x6f5 },
     hideWindow: 5,
     focusEffect: 0x6f9,
-    memberInAbilities: ['ABILITY_SAND_STREAM', 'ABILITY_DRIZZLE', 'ABILITY_INTIMIDATE'],
+    memberInAbilities: [
+      'ABILITY_SAND_STREAM',
+      'ABILITY_DRIZZLE',
+      'ABILITY_INTIMIDATE',
+      'ABILITY_PRESSURE',
+    ],
   },
   battle: {
     single: { clientCount: 4, posClientIds: [3, 2], clients: { player: 3, opponent: 2 } },

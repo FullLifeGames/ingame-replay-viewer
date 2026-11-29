@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
+import GEN4_JSON from '../../../test/fixtures/replays/gen4ou-2719079523.json'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import { countText, notShownCounts, notShownHeading, rowParts } from '../not-shown-list'
 import { notShownList, notShownRows } from './not-shown'
@@ -80,5 +81,31 @@ describe('notShownList', () => {
     expect(counts).toContainEqual({ what: 'dropped: chat', count: chat })
     expect(counts).toContainEqual({ what: 'fallback: form', count: 1 })
     expect(notShownList(ROWS).counts).toContain('fallback: form (1)')
+  })
+})
+
+const GEN4 = loadReplay(GEN4_JSON, REPLAY_NUMBERS)
+const GEN4_ROWS = notShownRows(GEN4.replay, GEN4.lines)
+
+// Scene: the visitor picks the Gen 4 replay. Near Aerodactyl comes in and does nothing the log
+// shows; the list names it with what Black 2 holds it with, and counts it (#139, D4).
+describe('a member the log reveals nothing of', () => {
+  it('shows as a row of its own and in the counts', () => {
+    const aerodactyl = GEN4_ROWS.filter(
+      (row) => row.what === 'fallback: set' && row.text.includes('Aerodactyl'),
+    )
+    expect(aerodactyl).toEqual([
+      {
+        line: 226,
+        what: 'fallback: set',
+        text: '|switch|p1a: Aerodactyl|Aerodactyl, M|100/100',
+        detail:
+          'the log shows no move, item or ability of the near side’s Aerodactyl: Black 2 holds ' +
+          'it with no move, no item and Rock Head, its species’ first ability in Gen 4',
+        standIn: false,
+      },
+    ])
+    expect(notShownCounts(GEN4_ROWS)).toContainEqual({ what: 'fallback: set', count: 2 })
+    expect(notShownList(GEN4_ROWS).counts).toContain('fallback: set (2)')
   })
 })

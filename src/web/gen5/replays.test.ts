@@ -2,30 +2,52 @@ import { describe, expect, it } from 'vitest'
 
 import { GEN5_REPLAYS, replayOptions } from './replays'
 
-// Scene: the Gen 5 page offers the test replays of a Gen 5 format alone, each with the label the
+/** The test replays of Gen 1 to 5 in the list's order (#139, D9), each with the label the Gen 3
+ * page gives it: the replay the Gen 3 page picks first, then the rest by id. */
+const PLAYED = [
+  { id: 'smogtours-gen3ou-994052', label: 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)' },
+  { id: 'gen2ou-2718267553', label: 'Gen 2 OU: GSCKING vs denyro (2718267553)' },
+  {
+    id: 'gen3ou-2717564545',
+    label: 'Gen 3 OU: chronosxsonorhc vs oldsmellybastard (2717564545)',
+  },
+  { id: 'gen3ou-2718507084', label: 'Gen 3 OU: second children vs nya420 (2718507084)' },
+  {
+    id: 'gen3randombattle-2717609379',
+    label: 'Gen 3 Random Battle: NewbiePlsForgiveMe vs joltylocks (2717609379)',
+  },
+  { id: 'gen4ou-2719079523', label: 'Gen 4 OU: beanstockg vs Model Magneton (2719079523)' },
+  { id: 'gen5ou-2718717830', label: 'Gen 5 OU: isolatedstar vs abc2158 (2718717830)' },
+  { id: 'smogtours-gen1ou-995161', label: 'Gen 1 OU: DADDY TAUROS vs koalacancee (995161)' },
+  { id: 'smogtours-gen2ou-993907', label: 'Gen 2 OU: dark premonitions vs tylerkehne (993907)' },
+  { id: 'smogtours-gen3ou-994086', label: 'Gen 3 OU: dataexpunged vs Halbert Simpson (994086)' },
+  { id: 'smogtours-gen3ou-994128', label: 'Gen 3 OU: Bugsileus vs Christos (994128)' },
+  { id: 'smogtours-gen3ou-994141', label: 'Gen 3 OU: SoggyBagel64 vs Nametab (994141)' },
+  { id: 'smogtours-gen3ou-994176', label: 'Gen 3 OU: Mindnight vs KeshBa45 (994176)' },
+  { id: 'smogtours-gen4ou-690421', label: "Gen 4 OU: UnMecQuiS'enBranle vs Malekith (690421)" },
+  { id: 'smogtours-gen5ou-862240', label: 'Gen 5 OU: tizio potente ao vs Monai (862240)' },
+]
+
+// Scene: the Gen 5 page offers the test replays of Gen 1 to 5 alone, each with the label the
 // Gen 3 page gives it, from the one list of test replays.
 describe('GEN5_REPLAYS', () => {
-  it('lists the two Gen 5 test replays with their labels', () => {
-    expect(GEN5_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual([
-      { id: 'gen5ou-2718717830', label: 'Gen 5 OU: isolatedstar vs abc2158 (2718717830)' },
-      { id: 'smogtours-gen5ou-862240', label: 'Gen 5 OU: tizio potente ao vs Monai (862240)' },
-    ])
+  it('lists the fifteen test replays of Gen 1 to 5 with their labels', () => {
+    expect(GEN5_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual(PLAYED)
   })
 
   it('loads a replay as its JSON', async () => {
     const [first] = GEN5_REPLAYS
-    await expect(first?.load()).resolves.toMatchObject({ id: 'gen5ou-2718717830' })
+    await expect(first?.load()).resolves.toMatchObject({ id: 'smogtours-gen3ou-994052' })
   })
 })
 
 // Scene: the page opens on no replay, so every run script that picks the dump on / keeps its
 // own plan (lane plan D5); the visitor picks a replay by its label.
 describe('replayOptions', () => {
-  it('offers "None: start the game only" first, then each Gen 5 replay by label', () => {
+  it('offers "None: start the game only" first, then each Gen 1 to 5 replay by label', () => {
     expect(replayOptions()).toEqual([
       { value: '', text: 'None: start the game only' },
-      { value: 'gen5ou-2718717830', text: 'Gen 5 OU: isolatedstar vs abc2158 (2718717830)' },
-      { value: 'smogtours-gen5ou-862240', text: 'Gen 5 OU: tizio potente ao vs Monai (862240)' },
+      ...PLAYED.map(({ id, label }) => ({ value: id, text: label })),
     ])
   })
 })

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { PartyMonReading } from '../src/gen5/battle-mons'
 import type { MonIds } from '../src/gen5/bw2-numbers'
 import type { WrittenPkm } from '../src/gen5/pkm-fields'
-import { frontIdLine, partyLine } from './gen5-moment-read'
+import { frontIdLine, partyLine, partyMonLine } from './gen5-moment-read'
 
 // Every number here is invented: three Pokémon as the park wrote them and as the battle read them.
 
@@ -42,6 +42,25 @@ describe('partyLine', () => {
 
   it('counts the party read when nothing was written, as on the walk', () => {
     expect(partyLine('near', READ, undefined)).toBe('near party: 3 read')
+  })
+})
+
+// Scene: the run's log names each Pokémon of a party by species, item and ability, and a Gen 1
+// Pokémon holds the format's "no item" and "no ability" (#139). The invented "no item" is 20 and
+// the invented "no ability" 3; names come from @pkmn's dex numbers.
+describe('partyMonLine', () => {
+  const none = { item: 20, ability: 3 }
+
+  it('says "no item" and "no ability" for the format’s none', () => {
+    expect(partyMonLine('near', 0, one(10, 20, 3), none)).toBe(
+      'near party pkms[0]: Caterpie L30, HP 70/80, no item, no ability',
+    )
+  })
+
+  it('names an item and an ability otherwise', () => {
+    expect(partyMonLine('far', 2, one(12, 234, 4), none)).toBe(
+      'far party pkms[2]: Butterfree L30, HP 70/80, Leftovers, Battle Armor',
+    )
   })
 })
 
