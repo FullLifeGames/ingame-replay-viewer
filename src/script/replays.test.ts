@@ -74,9 +74,18 @@ describe.each(replays)('the battle script of $id', ({ id, log, script }) => {
 
 describe('a line the battle script cannot show', () => {
   it('fails a test replay also when the named list gives its kind a reason (#86, #92)', () => {
+    const swap = '|-swapsideconditions|'
+    const { dropped } = buildBattleScript(`|gen|4\n${swap}\n`)
+    expect(NAMED_KINDS['|-swapsideconditions|']?.group).toBe('newer generation')
+    expect(cannotShow(dropped)).toEqual([
+      expect.objectContaining({ text: swap, reason: 'unsupported' }),
+    ])
+  })
+
+  it('fails a test replay also when its rule cannot show the line (#92, #131)', () => {
     const fieldStart = '|-fieldstart|move: Trick Room|[of] p1a: Dugtrio'
     const { dropped } = buildBattleScript(`|gen|4\n${fieldStart}\n`)
-    expect(NAMED_KINDS['|-fieldstart|']?.group).toBe('newer generation')
+    expect(NAMED_KINDS['|-fieldstart|']).toBeUndefined()
     expect(cannotShow(dropped)).toEqual([
       expect.objectContaining({ text: fieldStart, reason: 'unsupported' }),
     ])

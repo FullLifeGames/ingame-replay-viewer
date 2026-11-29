@@ -16,7 +16,7 @@ import {
   transform,
 } from './effects'
 import { message, tie, win } from './end'
-import { fieldActivate, sideEnd, sideStart, weather } from './field'
+import { fieldActivate, fieldEnd, fieldStart, sideEnd, sideStart, weather } from './field'
 import { formChange, megaEvolve, terastallize } from './forms'
 import { showHidden } from './hidden'
 import { item, itemEnd } from './items'
@@ -90,6 +90,8 @@ const HANDLERS = {
   sideStart,
   sideEnd,
   fieldActivate,
+  fieldStart,
+  fieldEnd,
   item,
   itemEnd,
   ability,

@@ -20,7 +20,12 @@ import type {
   TransformEvent,
   ZPowerEvent,
 } from './effect-events'
-import type { FieldActivateEvent, SideConditionEvent, WeatherEvent } from './field-events'
+import type {
+  FieldActivateEvent,
+  FieldConditionEvent,
+  SideConditionEvent,
+  WeatherEvent,
+} from './field-events'
 import type {
   NegativeStatResetEvent,
   StatChangeEvent,
@@ -340,6 +345,7 @@ export type ScriptEvent =
   | WeatherEvent
   | SideConditionEvent
   | FieldActivateEvent
+  | FieldConditionEvent
   | ItemEvent
   | ItemEndEvent
   | AbilityEvent

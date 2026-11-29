@@ -1,5 +1,6 @@
-// The battle script's events for the field: weather, the conditions on one side, and the
-// effects on the whole field. `events.ts` gathers them into `ScriptEvent`.
+// The battle script's events for the field: weather, the conditions on one side, the conditions
+// on the whole field such as a terrain, and the effects on the whole field. `events.ts` gathers
+// them into `ScriptEvent`.
 
 import type { WeatherName } from '@pkmn/client'
 
@@ -25,4 +26,11 @@ export interface FieldActivateEvent {
   readonly kind: 'fieldActivate'
   readonly line: number
   readonly effect: Effect
+}
+
+/** A condition on the whole field, such as a terrain, starting or ending. */
+export interface FieldConditionEvent extends Caused {
+  readonly kind: 'fieldStart' | 'fieldEnd'
+  readonly line: number
+  readonly condition: Effect
 }

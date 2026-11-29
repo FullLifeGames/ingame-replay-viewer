@@ -87,8 +87,6 @@ export const NAMED_KINDS: Readonly<Partial<Record<Protocol.ArgName, NamedKind>>>
   '|-invertboost|': newer('stat stages inverted'),
   '|-clearboost|': newer("one Pokémon's stat stages cleared by a move"),
   '|-clearpositiveboost|': newer('raised stat stages taken away'),
-  '|-fieldstart|': newer('a field condition starting'),
-  '|-fieldend|': newer('a field condition ending'),
   '|-swapsideconditions|': newer('side conditions swapped between the sides'),
   '|-endability|': newer('an ability suppressed'),
   '|-primal|': newer('Primal Reversion'),
