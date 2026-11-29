@@ -1,0 +1,454 @@
+{"length":7039,"crc32":"06969ef2","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"line":39,"op":"intro"}
+{"line":39,"op":"print","text":"You are challenged by deutzias!"}
+{"line":41,"op":"print","text":"deutzias sent out deception!"}
+{"line":41,"op":"sendOut","side":"far","slot":3,"hp":100,"status":"none"}
+{"line":40,"op":"print","text":"Go! Tapu Koko!"}
+{"line":40,"op":"sendOut","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":42,"op":"ability","side":"far","ability":22,"show":true}
+{"line":43,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":43,"op":"print","text":"Tapu Koko's Attack fell!"}
+{"line":42,"op":"ability","side":"far","ability":22,"show":false}
+{"line":44,"op":"ability","side":"near","ability":226,"show":true}
+{"line":44,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":44,"op":"ability","side":"near","ability":226,"show":false}
+{"line":45,"op":"turn","number":1}
+{"line":48,"op":"print","text":"The opposing deception used U-turn!"}
+{"line":48,"op":"move","user":"far","target":"near","move":369,"animTurn":0}
+{"line":50,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":50,"op":"hp","side":"near","hp":84}
+{"line":50,"op":"print","text":"It's not very effective…"}
+{"line":53,"op":"withdraw","side":"far"}
+{"line":53,"op":"print","text":"deutzias sent out premonition!"}
+{"line":53,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":54,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":54,"op":"move","user":"near","target":"far","move":521,"animTurn":0}
+{"line":55,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":55,"op":"hp","side":"far","hp":64}
+{"line":58,"op":"withdraw","side":"near"}
+{"line":58,"op":"print","text":"Go! Medicham!"}
+{"line":58,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":60,"op":"itemPopUp","side":"far","item":472}
+{"line":60,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":60,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":60,"op":"hp","side":"far","hp":70}
+{"line":62,"op":"turn","number":2}
+{"line":69,"op":"print","text":"deutzias withdrew premonition!"}
+{"line":69,"op":"withdraw","side":"far"}
+{"line":69,"op":"print","text":"deutzias sent out deception!"}
+{"line":69,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
+{"line":70,"op":"ability","side":"far","ability":22,"show":true}
+{"line":71,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":71,"op":"print","text":"Medicham's Attack fell!"}
+{"line":70,"op":"ability","side":"far","ability":22,"show":false}
+{"line":73,"op":"flushTextBox"}
+{"line":73,"op":"print","text":"Medicham's Medichamite is reacting to he who is i's Mega Ring!"}
+{"line":73,"op":"megaEvolve","side":"near","species":934}
+{"line":73,"op":"print","text":"Medicham has Mega Evolved into Mega Medicham!"}
+{"line":74,"op":"print","text":"Medicham used High Jump Kick!"}
+{"line":74,"op":"move","user":"near","target":"far","move":136,"animTurn":0}
+{"line":76,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":76,"op":"hp","side":"far","hp":63}
+{"line":76,"op":"print","text":"It's not very effective…"}
+{"line":79,"op":"turn","number":3}
+{"line":82,"op":"print","text":"The opposing deception used U-turn!"}
+{"line":82,"op":"move","user":"far","target":"near","move":369,"animTurn":0}
+{"line":83,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":83,"op":"hp","side":"near","hp":68}
+{"line":86,"op":"withdraw","side":"far"}
+{"line":86,"op":"print","text":"deutzias sent out kiss!"}
+{"line":86,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":87,"op":"ability","side":"far","ability":228,"show":true}
+{"line":87,"op":"print","text":"Mist swirled around the battlefield!"}
+{"line":87,"op":"ability","side":"far","ability":228,"show":false}
+{"line":88,"op":"print","text":"Medicham used Thunder Punch!"}
+{"line":88,"op":"move","user":"near","target":"far","move":9,"animTurn":0}
+{"line":90,"op":"hit","side":"far","effectiveness":"super"}
+{"line":90,"op":"hp","side":"far","hp":54}
+{"line":90,"op":"print","text":"It's super effective!"}
+{"line":92,"op":"itemPopUp","side":"far","item":472}
+{"line":92,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":92,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":92,"op":"hp","side":"far","hp":61}
+{"line":94,"op":"turn","number":4}
+{"line":97,"op":"print","text":"Medicham, come back!"}
+{"line":97,"op":"withdraw","side":"near"}
+{"line":97,"op":"print","text":"Go! Tapu Koko!"}
+{"line":97,"op":"switchIn","side":"near","slot":1,"hp":84,"status":"none"}
+{"line":98,"op":"ability","side":"near","ability":226,"show":true}
+{"line":98,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":98,"op":"ability","side":"near","ability":226,"show":false}
+{"line":99,"op":"print","text":"deutzias withdrew kiss!"}
+{"line":99,"op":"withdraw","side":"far"}
+{"line":99,"op":"print","text":"deutzias sent out premonition!"}
+{"line":99,"op":"switchIn","side":"far","slot":1,"hp":70,"status":"none"}
+{"line":101,"op":"itemPopUp","side":"far","item":472}
+{"line":101,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":101,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":101,"op":"hp","side":"far","hp":76}
+{"line":103,"op":"turn","number":5}
+{"line":106,"op":"print","text":"deutzias withdrew premonition!"}
+{"line":106,"op":"withdraw","side":"far"}
+{"line":106,"op":"print","text":"deutzias sent out deception!"}
+{"line":106,"op":"switchIn","side":"far","slot":3,"hp":63,"status":"none"}
+{"line":107,"op":"ability","side":"far","ability":22,"show":true}
+{"line":108,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":108,"op":"print","text":"Tapu Koko's Attack fell!"}
+{"line":107,"op":"ability","side":"far","ability":22,"show":false}
+{"line":109,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":110,"op":"print","text":"It doesn't affect the opposing deception…"}
+{"line":113,"op":"turn","number":6}
+{"line":116,"op":"print","text":"The opposing deception used U-turn!"}
+{"line":116,"op":"move","user":"far","target":"near","move":369,"animTurn":0}
+{"line":118,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":118,"op":"hp","side":"near","hp":69}
+{"line":118,"op":"print","text":"It's not very effective…"}
+{"line":121,"op":"withdraw","side":"far"}
+{"line":121,"op":"print","text":"deutzias sent out premonition!"}
+{"line":121,"op":"switchIn","side":"far","slot":1,"hp":76,"status":"none"}
+{"line":122,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":122,"op":"move","user":"near","target":"far","move":521,"animTurn":0}
+{"line":123,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":123,"op":"hp","side":"far","hp":35}
+{"line":126,"op":"withdraw","side":"near"}
+{"line":126,"op":"print","text":"Go! Medicham!"}
+{"line":126,"op":"switchIn","side":"near","slot":0,"hp":68,"status":"none"}
+{"line":128,"op":"itemPopUp","side":"far","item":472}
+{"line":128,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":128,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":128,"op":"hp","side":"far","hp":42}
+{"line":130,"op":"turn","number":7}
+{"line":133,"op":"print","text":"deutzias withdrew premonition!"}
+{"line":133,"op":"withdraw","side":"far"}
+{"line":133,"op":"print","text":"deutzias sent out deception!"}
+{"line":133,"op":"switchIn","side":"far","slot":3,"hp":63,"status":"none"}
+{"line":134,"op":"ability","side":"far","ability":22,"show":true}
+{"line":135,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":135,"op":"print","text":"Medicham's Attack fell!"}
+{"line":134,"op":"ability","side":"far","ability":22,"show":false}
+{"line":136,"op":"print","text":"Medicham used High Jump Kick!"}
+{"line":136,"op":"move","user":"near","target":"far","move":136,"animTurn":0}
+{"line":138,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":138,"op":"hp","side":"far","hp":24}
+{"line":138,"op":"print","text":"It's not very effective…"}
+{"line":141,"op":"turn","number":8}
+{"line":144,"op":"print","text":"Medicham, come back!"}
+{"line":144,"op":"withdraw","side":"near"}
+{"line":144,"op":"print","text":"Go! Landorus!"}
+{"line":144,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
+{"line":145,"op":"ability","side":"near","ability":22,"show":true}
+{"line":146,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
+{"line":146,"op":"print","text":"The opposing deception's Attack fell!"}
+{"line":145,"op":"ability","side":"near","ability":22,"show":false}
+{"line":147,"op":"print","text":"The opposing deception used U-turn!"}
+{"line":147,"op":"move","user":"far","target":"near","move":369,"animTurn":0}
+{"line":149,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":149,"op":"hp","side":"near","hp":95}
+{"line":149,"op":"print","text":"It's not very effective…"}
+{"line":150,"op":"hp","side":"far","hp":7}
+{"line":150,"op":"print","text":"The opposing deception was hurt by the Rocky Helmet!"}
+{"line":153,"op":"withdraw","side":"far"}
+{"line":153,"op":"print","text":"deutzias sent out rejoice!"}
+{"line":153,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":155,"op":"print","text":"The electricity disappeared from the battlefield."}
+{"line":157,"op":"turn","number":9}
+{"line":163,"op":"flushTextBox"}
+{"line":163,"op":"print","text":"The opposing rejoice's Charizardite Y is reacting to deutzias's Mega Ring!"}
+{"line":163,"op":"megaEvolve","side":"far","species":908}
+{"line":163,"op":"print","text":"The opposing rejoice has Mega Evolved into Mega Charizard!"}
+{"line":164,"op":"ability","side":"far","ability":70,"show":true}
+{"line":164,"op":"weather","weather":"sun"}
+{"line":164,"op":"print","text":"The sunlight turned harsh!"}
+{"line":164,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":164,"op":"ability","side":"far","ability":70,"show":false}
+{"line":165,"op":"print","text":"The opposing rejoice used Flamethrower!"}
+{"line":165,"op":"move","user":"far","target":"near","move":53,"animTurn":0}
+{"line":166,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":166,"op":"hp","side":"near","hp":11}
+{"line":167,"op":"anim","side":"near","anim":"statusBrn"}
+{"line":167,"op":"print","text":"Landorus was burned!"}
+{"line":167,"op":"status","side":"near","slot":4,"status":"brn"}
+{"line":168,"op":"print","text":"Landorus used Stealth Rock!"}
+{"line":168,"op":"move","user":"near","target":"far","move":446,"animTurn":0}
+{"line":169,"op":"print","text":"Pointed stones float in the air on the opposing side!"}
+{"line":171,"op":"print","text":"The sunlight is strong."}
+{"line":171,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":172,"op":"print","text":"Landorus was hurt by its burn!"}
+{"line":172,"op":"anim","side":"near","anim":"statusBrn"}
+{"line":172,"op":"hp","side":"near","hp":5}
+{"line":174,"op":"turn","number":10}
+{"line":177,"op":"print","text":"The opposing rejoice used Flamethrower!"}
+{"line":177,"op":"move","user":"far","target":"near","move":53,"animTurn":0}
+{"line":178,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":178,"op":"hp","side":"near","hp":0}
+{"line":179,"op":"faint","side":"near"}
+{"line":179,"op":"print","text":"Landorus fainted!"}
+{"line":181,"op":"print","text":"The sunlight is strong."}
+{"line":181,"op":"anim","side":"far","anim":"sunContinues"}
+{"line":185,"op":"print","text":"Go! Tapu Koko!"}
+{"line":185,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":186,"op":"ability","side":"near","ability":226,"show":true}
+{"line":186,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":186,"op":"ability","side":"near","ability":226,"show":false}
+{"line":187,"op":"turn","number":11}
+{"line":190,"op":"print","text":"deutzias withdrew rejoice!"}
+{"line":190,"op":"withdraw","side":"far"}
+{"line":190,"op":"print","text":"deutzias sent out deception!"}
+{"line":190,"op":"switchIn","side":"far","slot":3,"hp":7,"status":"none"}
+{"line":191,"op":"hp","side":"far","hp":0}
+{"line":191,"op":"print","text":"Pointed stones dug into the opposing deception!"}
+{"line":192,"op":"faint","side":"far"}
+{"line":192,"op":"print","text":"The opposing deception fainted!"}
+{"line":193,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":194,"op":"print","text":"But it failed!"}
+{"line":196,"op":"print","text":"The sunlight is strong."}
+{"line":196,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":200,"op":"print","text":"deutzias sent out distasteful!"}
+{"line":200,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":201,"op":"hp","side":"far","hp":88}
+{"line":201,"op":"print","text":"Pointed stones dug into the opposing distasteful!"}
+{"line":202,"op":"turn","number":12}
+{"line":205,"op":"print","text":"Tapu Koko, come back!"}
+{"line":205,"op":"withdraw","side":"near"}
+{"line":205,"op":"print","text":"Go! Magearna!"}
+{"line":205,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
+{"line":206,"op":"print","text":"The opposing distasteful used Leech Seed!"}
+{"line":206,"op":"move","user":"far","target":"near","move":73,"animTurn":0}
+{"line":207,"op":"print","text":"Magearna was seeded!"}
+{"line":209,"op":"print","text":"The sunlight is strong."}
+{"line":209,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":210,"op":"itemPopUp","side":"far","item":472}
+{"line":210,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":210,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":210,"op":"hp","side":"far","hp":94}
+{"line":211,"op":"anim","side":"near","anim":"leechSeedDrain"}
+{"line":211,"op":"hp","side":"near","hp":88}
+{"line":211,"op":"print","text":"Magearna's health is sapped by Leech Seed!"}
+{"line":212,"op":"hp","side":"far","hp":100}
+{"line":214,"op":"turn","number":13}
+{"line":220,"op":"print","text":"deutzias withdrew distasteful!"}
+{"line":220,"op":"withdraw","side":"far"}
+{"line":220,"op":"print","text":"deutzias sent out kiss!"}
+{"line":220,"op":"switchIn","side":"far","slot":5,"hp":61,"status":"none"}
+{"line":221,"op":"hp","side":"far","hp":48}
+{"line":221,"op":"print","text":"Pointed stones dug into the opposing kiss!"}
+{"line":222,"op":"ability","side":"far","ability":228,"show":true}
+{"line":222,"op":"print","text":"Mist swirled around the battlefield!"}
+{"line":222,"op":"ability","side":"far","ability":228,"show":false}
+{"line":223,"op":"print","text":"Magearna used Volt Switch!"}
+{"line":223,"op":"move","user":"near","target":"far","move":521,"animTurn":0}
+{"line":225,"op":"hit","side":"far","effectiveness":"super"}
+{"line":225,"op":"hp","side":"far","hp":20}
+{"line":225,"op":"print","text":"It's super effective!"}
+{"line":229,"op":"withdraw","side":"near"}
+{"line":229,"op":"print","text":"Go! Tapu Koko!"}
+{"line":229,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":230,"op":"ability","side":"near","ability":226,"show":true}
+{"line":230,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":230,"op":"ability","side":"near","ability":226,"show":false}
+{"line":232,"op":"weather","weather":"none"}
+{"line":232,"op":"print","text":"The sunlight faded."}
+{"line":233,"op":"itemPopUp","side":"far","item":472}
+{"line":233,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":233,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":233,"op":"hp","side":"far","hp":26}
+{"line":235,"op":"turn","number":14}
+{"line":239,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":239,"op":"move","user":"near","target":"far","move":521,"animTurn":0}
+{"line":241,"op":"hit","side":"far","effectiveness":"super"}
+{"line":241,"op":"hp","side":"far","hp":0}
+{"line":241,"op":"print","text":"It's super effective!"}
+{"line":242,"op":"faint","side":"far"}
+{"line":242,"op":"print","text":"The opposing kiss fainted!"}
+{"line":246,"op":"withdraw","side":"near"}
+{"line":246,"op":"print","text":"Go! Medicham!"}
+{"line":246,"op":"switchIn","side":"near","slot":0,"hp":68,"status":"none"}
+{"line":252,"op":"print","text":"deutzias sent out rejoice!"}
+{"line":252,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":253,"op":"hp","side":"far","hp":51}
+{"line":253,"op":"print","text":"Pointed stones dug into the opposing rejoice!"}
+{"line":254,"op":"ability","side":"far","ability":70,"show":true}
+{"line":254,"op":"weather","weather":"sun"}
+{"line":254,"op":"print","text":"The sunlight turned harsh!"}
+{"line":254,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":254,"op":"ability","side":"far","ability":70,"show":false}
+{"line":255,"op":"turn","number":15}
+{"line":258,"op":"print","text":"Medicham, come back!"}
+{"line":258,"op":"withdraw","side":"near"}
+{"line":258,"op":"print","text":"Go! Magearna!"}
+{"line":258,"op":"switchIn","side":"near","slot":5,"hp":88,"status":"none"}
+{"line":259,"op":"print","text":"The opposing rejoice used Flamethrower!"}
+{"line":259,"op":"move","user":"far","target":"near","move":53,"animTurn":0}
+{"line":261,"op":"hit","side":"near","effectiveness":"super"}
+{"line":261,"op":"hp","side":"near","hp":25}
+{"line":261,"op":"print","text":"It's super effective!"}
+{"line":263,"op":"print","text":"The sunlight is strong."}
+{"line":263,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":265,"op":"turn","number":16}
+{"line":268,"op":"print","text":"The opposing rejoice used Flamethrower!"}
+{"line":268,"op":"move","user":"far","target":"near","move":53,"animTurn":0}
+{"line":270,"op":"hit","side":"near","effectiveness":"super"}
+{"line":270,"op":"hp","side":"near","hp":0}
+{"line":270,"op":"print","text":"It's super effective!"}
+{"line":271,"op":"faint","side":"near"}
+{"line":271,"op":"print","text":"Magearna fainted!"}
+{"line":273,"op":"print","text":"The sunlight is strong."}
+{"line":273,"op":"anim","side":"far","anim":"sunContinues"}
+{"line":277,"op":"print","text":"Go! Tapu Koko!"}
+{"line":277,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":278,"op":"turn","number":17}
+{"line":282,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":282,"op":"move","user":"near","target":"far","move":521,"animTurn":0}
+{"line":284,"op":"hit","side":"far","effectiveness":"super"}
+{"line":284,"op":"hp","side":"far","hp":0}
+{"line":284,"op":"print","text":"It's super effective!"}
+{"line":285,"op":"faint","side":"far"}
+{"line":285,"op":"print","text":"The opposing rejoice fainted!"}
+{"line":290,"op":"withdraw","side":"near"}
+{"line":290,"op":"print","text":"Go! Kyurem!"}
+{"line":290,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":291,"op":"ability","side":"near","ability":164,"show":true}
+{"line":291,"op":"ability","side":"near","ability":164,"show":false}
+{"line":293,"op":"print","text":"The sunlight is strong."}
+{"line":293,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":294,"op":"print","text":"The electricity disappeared from the battlefield."}
+{"line":299,"op":"print","text":"deutzias sent out distasteful!"}
+{"line":299,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":300,"op":"hp","side":"far","hp":88}
+{"line":300,"op":"print","text":"Pointed stones dug into the opposing distasteful!"}
+{"line":301,"op":"turn","number":18}
+{"line":304,"op":"print","text":"The opposing distasteful used Leech Seed!"}
+{"line":304,"op":"move","user":"far","target":"near","move":73,"animTurn":0}
+{"line":305,"op":"print","text":"Kyurem was seeded!"}
+{"line":306,"op":"flushTextBox"}
+{"line":306,"op":"print","text":"Kyurem surrounded itself with its Z-Power!"}
+{"line":306,"op":"print","text":"Kyurem unleashes its full-force Z-Move!"}
+{"line":307,"op":"print","text":"Kyurem used Subzero Slammer!"}
+{"line":307,"op":"move","user":"near","target":"far","move":862,"animTurn":0}
+{"line":309,"op":"hit","side":"far","effectiveness":"super"}
+{"line":309,"op":"hp","side":"far","hp":0}
+{"line":309,"op":"print","text":"It's super effective!"}
+{"line":310,"op":"faint","side":"far"}
+{"line":310,"op":"print","text":"The opposing distasteful fainted!"}
+{"line":312,"op":"print","text":"The sunlight is strong."}
+{"line":312,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":316,"op":"print","text":"deutzias sent out release!"}
+{"line":316,"op":"switchIn","side":"far","slot":2,"hp":100,"status":"none"}
+{"line":317,"op":"hp","side":"far","hp":76}
+{"line":317,"op":"print","text":"Pointed stones dug into the opposing release!"}
+{"line":318,"op":"turn","number":19}
+{"line":321,"op":"flushTextBox"}
+{"line":321,"op":"print","text":"The opposing release surrounded itself with its Z-Power!"}
+{"line":323,"op":"print","text":"The opposing release boosted its stats using its Z-Power!"}
+{"line":323,"op":"stat","side":"far","stat":"atk","stages":1,"arrows":"several"}
+{"line":323,"op":"print","text":"The opposing release's Attack rose!"}
+{"line":324,"op":"stat","side":"far","stat":"def","stages":1,"arrows":"none"}
+{"line":324,"op":"print","text":"The opposing release's Defense rose!"}
+{"line":325,"op":"stat","side":"far","stat":"spa","stages":1,"arrows":"none"}
+{"line":325,"op":"print","text":"The opposing release's Sp. Atk rose!"}
+{"line":326,"op":"stat","side":"far","stat":"spd","stages":1,"arrows":"none"}
+{"line":326,"op":"print","text":"The opposing release's Sp. Def rose!"}
+{"line":327,"op":"stat","side":"far","stat":"spe","stages":1,"arrows":"none"}
+{"line":327,"op":"print","text":"The opposing release's Speed rose!"}
+{"line":322,"op":"print","text":"The opposing release used Celebrate!"}
+{"line":322,"op":"move","user":"far","target":"far","move":606,"animTurn":0}
+{"line":328,"op":"print","text":"Congratulations, he who is i!"}
+{"line":329,"op":"print","text":"Kyurem used Fusion Bolt!"}
+{"line":329,"op":"move","user":"near","target":"far","move":559,"animTurn":0}
+{"line":330,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":330,"op":"hp","side":"far","hp":47}
+{"line":332,"op":"weather","weather":"none"}
+{"line":332,"op":"print","text":"The sunlight faded."}
+{"line":333,"op":"anim","side":"near","anim":"leechSeedDrain"}
+{"line":333,"op":"hp","side":"near","hp":88}
+{"line":333,"op":"print","text":"Kyurem's health is sapped by Leech Seed!"}
+{"line":334,"op":"hp","side":"far","hp":64}
+{"line":336,"op":"turn","number":20}
+{"line":341,"op":"print","text":"Kyurem, come back!"}
+{"line":341,"op":"withdraw","side":"near"}
+{"line":341,"op":"print","text":"Go! Medicham!"}
+{"line":341,"op":"switchIn","side":"near","slot":0,"hp":68,"status":"none"}
+{"line":342,"op":"print","text":"The opposing release used Focus Blast!"}
+{"line":342,"op":"move","user":"far","target":"near","move":411,"animTurn":0}
+{"line":344,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":344,"op":"hp","side":"near","hp":32}
+{"line":344,"op":"print","text":"It's not very effective…"}
+{"line":347,"op":"turn","number":21}
+{"line":350,"op":"print","text":"The opposing release used Stored Power!"}
+{"line":350,"op":"move","user":"far","target":"near","move":500,"animTurn":0}
+{"line":351,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":351,"op":"hp","side":"near","hp":0}
+{"line":352,"op":"faint","side":"near"}
+{"line":352,"op":"print","text":"Medicham fainted!"}
+{"line":359,"op":"print","text":"Go! Tapu Koko!"}
+{"line":359,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":360,"op":"ability","side":"near","ability":226,"show":true}
+{"line":360,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":360,"op":"ability","side":"near","ability":226,"show":false}
+{"line":361,"op":"turn","number":22}
+{"line":364,"op":"print","text":"The opposing release used Stored Power!"}
+{"line":364,"op":"move","user":"far","target":"near","move":500,"animTurn":0}
+{"line":365,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":365,"op":"hp","side":"near","hp":0}
+{"line":366,"op":"faint","side":"near"}
+{"line":366,"op":"print","text":"Tapu Koko fainted!"}
+{"line":371,"op":"print","text":"Go! Kyurem!"}
+{"line":371,"op":"switchIn","side":"near","slot":3,"hp":88,"status":"none"}
+{"line":372,"op":"ability","side":"near","ability":164,"show":true}
+{"line":372,"op":"ability","side":"near","ability":164,"show":false}
+{"line":373,"op":"turn","number":23}
+{"line":377,"op":"print","text":"The opposing release used Focus Blast!"}
+{"line":377,"op":"move","user":"far","target":"near","move":411,"animTurn":0}
+{"line":379,"op":"hit","side":"near","effectiveness":"super"}
+{"line":379,"op":"hp","side":"near","hp":9}
+{"line":379,"op":"print","text":"It's super effective!"}
+{"line":380,"op":"stat","side":"near","stat":"spd","stages":-1,"arrows":"one"}
+{"line":380,"op":"print","text":"Kyurem's Sp. Def fell!"}
+{"line":381,"op":"print","text":"Kyurem used Fusion Bolt!"}
+{"line":381,"op":"move","user":"near","target":"far","move":559,"animTurn":0}
+{"line":382,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":382,"op":"hp","side":"far","hp":21}
+{"line":385,"op":"turn","number":24}
+{"line":388,"op":"print","text":"The opposing release used Stored Power!"}
+{"line":388,"op":"move","user":"far","target":"near","move":500,"animTurn":0}
+{"line":389,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":389,"op":"hp","side":"near","hp":0}
+{"line":390,"op":"faint","side":"near"}
+{"line":390,"op":"print","text":"Kyurem fainted!"}
+{"line":395,"op":"print","text":"Go! Hawlucha!"}
+{"line":395,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
+{"line":396,"op":"itemPopUp","side":"near","item":451}
+{"line":396,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":396,"op":"item","side":"near","slot":2,"item":0}
+{"line":397,"op":"stat","side":"near","stat":"def","stages":1,"arrows":"one"}
+{"line":397,"op":"print","text":"The Electric Seed boosted Hawlucha's Defense!"}
+{"line":398,"op":"turn","number":25}
+{"line":401,"op":"print","text":"Hawlucha used Acrobatics!"}
+{"line":401,"op":"move","user":"near","target":"far","move":512,"animTurn":0}
+{"line":402,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":402,"op":"hp","side":"far","hp":0}
+{"line":403,"op":"faint","side":"far"}
+{"line":403,"op":"print","text":"The opposing release fainted!"}
+{"line":408,"op":"print","text":"deutzias sent out premonition!"}
+{"line":408,"op":"switchIn","side":"far","slot":1,"hp":42,"status":"none"}
+{"line":409,"op":"hp","side":"far","hp":29}
+{"line":409,"op":"print","text":"Pointed stones dug into the opposing premonition!"}
+{"line":410,"op":"turn","number":26}
+{"line":413,"op":"print","text":"Hawlucha used High Jump Kick!"}
+{"line":413,"op":"move","user":"near","target":"far","move":136,"animTurn":0}
+{"line":415,"op":"hit","side":"far","effectiveness":"super"}
+{"line":415,"op":"hp","side":"far","hp":0}
+{"line":415,"op":"print","text":"It's super effective!"}
+{"line":416,"op":"faint","side":"far"}
+{"line":416,"op":"print","text":"The opposing premonition fainted!"}
+{"line":418,"op":"print","text":"he who is i won the battle!"}
+{"line":418,"op":"end","outcome":"nearWon"}
+{"line":44,"fallback":"mechanic","detail":"no state in the stream for Electric Terrain starting"}
+{"line":87,"fallback":"mechanic","detail":"no state in the stream for Misty Terrain starting"}
+{"line":98,"fallback":"mechanic","detail":"no state in the stream for Electric Terrain starting"}
+{"line":186,"fallback":"mechanic","detail":"no state in the stream for Electric Terrain starting"}
+{"line":222,"fallback":"mechanic","detail":"no state in the stream for Misty Terrain starting"}
+{"line":230,"fallback":"mechanic","detail":"no state in the stream for Electric Terrain starting"}
+{"line":306,"fallback":"mechanic","detail":"no state in the stream for Z-Power starting"}
+{"line":321,"fallback":"mechanic","detail":"no state in the stream for Z-Power starting"}
+{"line":360,"fallback":"mechanic","detail":"no state in the stream for Electric Terrain starting"}
