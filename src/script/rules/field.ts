@@ -1,11 +1,13 @@
-// Rules for the lines about the whole field or one side of it: weather, entry hazards and
-// field-wide effects such as Perish Song.
+// Rules for the lines about the whole field or one side of it: weather, entry hazards, the
+// terrains and field-wide effects such as Perish Song. The field conditions other than a terrain,
+// such as Trick Room, Gravity and Magic Room, have no rule that shows them yet (#131, plan D2).
 
 import type { WeatherName } from '@pkmn/client'
+import { Dex } from '@pkmn/dex'
 
 import { ScriptError } from '../errors'
 import { causeOf, effectOf, sideOfArg } from '../refs'
-import type { Before, Rules } from './index'
+import type { Before, RuleInput, Rules } from './index'
 
 type Phase = 'start' | 'upkeep' | 'end'
 
@@ -24,6 +26,17 @@ function phaseOf(name: string, upkeep: boolean): Phase {
   }
   return upkeep ? 'upkeep' : 'start'
 }
+
+/** A terrain, by @pkmn's `terrain` field of the move that sets it. */
+const isTerrain = (name: string) => Dex.moves.get(name).terrain !== undefined
+
+type FieldLine = RuleInput<'|-fieldstart|'> | RuleInput<'|-fieldend|'>
+
+/** Why a field condition's line cannot show: only a terrain has a rule yet. */
+const unlessTerrain = ({ args: [, condition] }: FieldLine) =>
+  isTerrain(effectOf(condition).name)
+    ? undefined
+    : 'a field condition other than a terrain: no rule shows it yet'
 
 export const FIELD_RULES = {
   '|-weather|': {
@@ -60,6 +73,27 @@ export const FIELD_RULES = {
     reads: [],
     build: ({ line, args: [, effect] }) => [
       { kind: 'fieldActivate', line, effect: effectOf(effect) },
+    ],
+  },
+  '|-fieldstart|': {
+    arity: 1,
+    reads: ['from', 'of'],
+    unsupported: unlessTerrain,
+    build: ({ line, args: [, condition], kwArgs, battle }) => [
+      {
+        kind: 'fieldStart',
+        line,
+        condition: effectOf(condition),
+        ...causeOf(kwArgs, battle, line),
+      },
+    ],
+  },
+  '|-fieldend|': {
+    arity: 1,
+    reads: [],
+    unsupported: unlessTerrain,
+    build: ({ line, args: [, condition] }) => [
+      { kind: 'fieldEnd', line, condition: effectOf(condition) },
     ],
   },
 } satisfies Rules

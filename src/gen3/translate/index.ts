@@ -16,7 +16,7 @@ import {
   transform,
 } from './effects'
 import { message, tie, win } from './end'
-import { fieldActivate, sideEnd, sideStart, weather } from './field'
+import { fieldActivate, fieldEnd, fieldStart, sideEnd, sideStart, weather } from './field'
 import { formChange, megaEvolve, terastallize } from './forms'
 import { showHidden } from './hidden'
 import { item, itemEnd } from './items'
@@ -38,6 +38,7 @@ import {
 import { negativeStatReset, statChange, statLimit, statReset } from './stats'
 import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
+import { zBroken, zPower } from './zmoves'
 import { tablesOf } from './tables'
 
 type Handler<K extends ScriptEvent['kind']> = (event: EventOf<K>, ctx: Context) => void
@@ -89,10 +90,14 @@ const HANDLERS = {
   sideStart,
   sideEnd,
   fieldActivate,
+  fieldStart,
+  fieldEnd,
   item,
   itemEnd,
   ability,
   hitCount,
+  zPower,
+  zBroken,
 } satisfies { readonly [K in ScriptEvent['kind']]: Handler<K> }
 
 export interface Translation extends Omit<Stream, 'instructions'> {

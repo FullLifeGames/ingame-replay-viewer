@@ -1,0 +1,434 @@
+{"length":6989,"crc32":"4b94cc8e","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
+{"line":37,"op":"intro"}
+{"line":37,"op":"print","text":"You are challenged by smlt3yex epic!"}
+{"line":39,"op":"print","text":"smlt3yex epic sent out SLOTH.!"}
+{"line":39,"op":"sendOut","side":"far","slot":2,"hp":100,"status":"none"}
+{"line":38,"op":"print","text":"Go! Tornadus!"}
+{"line":38,"op":"sendOut","side":"near","slot":5,"hp":100,"status":"none"}
+{"line":40,"op":"turn","number":1}
+{"line":43,"op":"print","text":"Tornadus used Knock Off!"}
+{"line":43,"op":"move","user":"near","target":"far","move":282,"animTurn":0}
+{"line":44,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":44,"op":"hp","side":"far","hp":82}
+{"line":45,"op":"print","text":"Tornadus knocked off the opposing SLOTH.'s Wiki Berry!"}
+{"line":45,"op":"item","side":"far","slot":2,"item":0}
+{"line":46,"op":"print","text":"The opposing SLOTH. used Volt Switch!"}
+{"line":46,"op":"move","user":"far","target":"near","move":521,"animTurn":0}
+{"line":48,"op":"hit","side":"near","effectiveness":"super"}
+{"line":48,"op":"hp","side":"near","hp":44}
+{"line":48,"op":"print","text":"It's super effective!"}
+{"line":49,"op":"itemPopUp","side":"near","item":501}
+{"line":49,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":49,"op":"print","text":"Tornadus is switched out with the Eject Button!"}
+{"line":49,"op":"item","side":"near","slot":5,"item":0}
+{"line":52,"op":"withdraw","side":"near"}
+{"line":52,"op":"print","text":"Go! Garchomp!"}
+{"line":52,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
+{"line":55,"op":"turn","number":2}
+{"line":58,"op":"flushTextBox"}
+{"line":58,"op":"print","text":"Garchomp surrounded itself with its Z-Power!"}
+{"line":58,"op":"print","text":"Garchomp unleashes its full-force Z-Move!"}
+{"line":59,"op":"print","text":"Garchomp used Devastating Drake!"}
+{"line":59,"op":"move","user":"near","target":"far","move":863,"animTurn":0}
+{"line":60,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":60,"op":"hp","side":"far","hp":0}
+{"line":61,"op":"faint","side":"far"}
+{"line":61,"op":"print","text":"The opposing SLOTH. fainted!"}
+{"line":66,"op":"print","text":"smlt3yex epic sent out WRATH.!"}
+{"line":66,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":67,"op":"ability","side":"far","ability":22,"show":true}
+{"line":68,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":68,"op":"print","text":"Garchomp's Attack fell!"}
+{"line":67,"op":"ability","side":"far","ability":22,"show":false}
+{"line":69,"op":"turn","number":3}
+{"line":72,"op":"print","text":"Garchomp used Swords Dance!"}
+{"line":72,"op":"move","user":"near","target":"near","move":14,"animTurn":0}
+{"line":73,"op":"stat","side":"near","stat":"atk","stages":2,"arrows":"one"}
+{"line":73,"op":"print","text":"Garchomp's Attack rose sharply!"}
+{"line":74,"op":"print","text":"The opposing WRATH. used Stealth Rock!"}
+{"line":74,"op":"move","user":"far","target":"near","move":446,"animTurn":0}
+{"line":75,"op":"print","text":"Pointed stones float in the air on your side!"}
+{"line":78,"op":"turn","number":4}
+{"line":81,"op":"print","text":"smlt3yex epic withdrew WRATH.!"}
+{"line":81,"op":"withdraw","side":"far"}
+{"line":81,"op":"print","text":"smlt3yex epic sent out LUST.!"}
+{"line":81,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":82,"op":"ability","side":"far","ability":227,"show":true}
+{"line":82,"op":"print","text":"The battlefield got weird!"}
+{"line":82,"op":"ability","side":"far","ability":227,"show":false}
+{"line":83,"op":"print","text":"Garchomp used Outrage!"}
+{"line":84,"op":"print","text":"It doesn't affect the opposing LUST.…"}
+{"line":87,"op":"turn","number":5}
+{"line":90,"op":"print","text":"smlt3yex epic withdrew LUST.!"}
+{"line":90,"op":"withdraw","side":"far"}
+{"line":90,"op":"print","text":"smlt3yex epic sent out WRATH.!"}
+{"line":90,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":91,"op":"ability","side":"far","ability":22,"show":true}
+{"line":92,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":92,"op":"print","text":"Garchomp's Attack fell!"}
+{"line":91,"op":"ability","side":"far","ability":22,"show":false}
+{"line":93,"op":"print","text":"Garchomp used Earthquake!"}
+{"line":94,"op":"print","text":"It doesn't affect the opposing WRATH.…"}
+{"line":97,"op":"turn","number":6}
+{"line":100,"op":"print","text":"Garchomp used Swords Dance!"}
+{"line":100,"op":"move","user":"near","target":"near","move":14,"animTurn":0}
+{"line":101,"op":"stat","side":"near","stat":"atk","stages":2,"arrows":"one"}
+{"line":101,"op":"print","text":"Garchomp's Attack rose sharply!"}
+{"line":102,"op":"print","text":"The opposing WRATH. used Earthquake!"}
+{"line":102,"op":"move","user":"far","target":"near","move":89,"animTurn":0}
+{"line":104,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":104,"op":"hp","side":"near","hp":11}
+{"line":104,"op":"print","text":"A critical hit!"}
+{"line":107,"op":"turn","number":7}
+{"line":110,"op":"print","text":"smlt3yex epic withdrew WRATH.!"}
+{"line":110,"op":"withdraw","side":"far"}
+{"line":110,"op":"print","text":"smlt3yex epic sent out PRIDE.!"}
+{"line":110,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
+{"line":111,"op":"print","text":"Garchomp used Outrage!"}
+{"line":111,"op":"move","user":"near","target":"far","move":200,"animTurn":0}
+{"line":113,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":113,"op":"hp","side":"far","hp":31}
+{"line":113,"op":"print","text":"It's not very effective…"}
+{"line":116,"op":"turn","number":8}
+{"line":119,"op":"print","text":"The opposing PRIDE. used Knock Off!"}
+{"line":119,"op":"move","user":"far","target":"near","move":282,"animTurn":0}
+{"line":120,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":120,"op":"hp","side":"near","hp":0}
+{"line":121,"op":"ability","side":"near","ability":24,"show":true}
+{"line":121,"op":"hp","side":"far","hp":19}
+{"line":121,"op":"print","text":"The opposing PRIDE. was hurt by Garchomp's Rough Skin!"}
+{"line":121,"op":"ability","side":"near","ability":24,"show":false}
+{"line":122,"op":"faint","side":"near"}
+{"line":122,"op":"print","text":"Garchomp fainted!"}
+{"line":123,"op":"ability","side":"far","ability":224,"show":true}
+{"line":124,"op":"stat","side":"far","stat":"atk","stages":1,"arrows":"one"}
+{"line":124,"op":"print","text":"The opposing PRIDE.'s Attack rose!"}
+{"line":123,"op":"ability","side":"far","ability":224,"show":false}
+{"line":126,"op":"print","text":"The weirdness disappeared from the battlefield!"}
+{"line":130,"op":"print","text":"Go! Tornadus!"}
+{"line":130,"op":"switchIn","side":"near","slot":5,"hp":77,"status":"none"}
+{"line":131,"op":"hp","side":"near","hp":52}
+{"line":131,"op":"print","text":"Pointed stones dug into Tornadus!"}
+{"line":132,"op":"turn","number":9}
+{"line":135,"op":"print","text":"The opposing PRIDE. used Knock Off!"}
+{"line":135,"op":"move","user":"far","target":"near","move":282,"animTurn":0}
+{"line":136,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":136,"op":"hp","side":"near","hp":6}
+{"line":137,"op":"print","text":"Tornadus used Knock Off!"}
+{"line":137,"op":"move","user":"near","target":"far","move":282,"animTurn":0}
+{"line":138,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":138,"op":"hp","side":"far","hp":0}
+{"line":139,"op":"print","text":"Tornadus knocked off the opposing PRIDE.'s Choice Scarf!"}
+{"line":139,"op":"item","side":"far","slot":3,"item":0}
+{"line":140,"op":"faint","side":"far"}
+{"line":140,"op":"print","text":"The opposing PRIDE. fainted!"}
+{"line":145,"op":"print","text":"smlt3yex epic sent out ENVY.!"}
+{"line":145,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":146,"op":"turn","number":10}
+{"line":149,"op":"print","text":"The opposing ENVY. used Shadow Ball!"}
+{"line":149,"op":"move","user":"far","target":"near","move":247,"animTurn":0}
+{"line":150,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":150,"op":"hp","side":"near","hp":0}
+{"line":151,"op":"faint","side":"near"}
+{"line":151,"op":"print","text":"Tornadus fainted!"}
+{"line":156,"op":"print","text":"Go! Celesteela!"}
+{"line":156,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
+{"line":157,"op":"hp","side":"near","hp":88}
+{"line":157,"op":"print","text":"Pointed stones dug into Celesteela!"}
+{"line":158,"op":"turn","number":11}
+{"line":161,"op":"print","text":"smlt3yex epic withdrew ENVY.!"}
+{"line":161,"op":"withdraw","side":"far"}
+{"line":161,"op":"print","text":"smlt3yex epic sent out GLUTTONY.!"}
+{"line":161,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":162,"op":"print","text":"Celesteela used Leech Seed!"}
+{"line":162,"op":"move","user":"near","target":"far","move":73,"animTurn":0}
+{"line":163,"op":"print","text":"The opposing GLUTTONY. was seeded!"}
+{"line":165,"op":"itemPopUp","side":"near","item":472}
+{"line":165,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":165,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":165,"op":"hp","side":"near","hp":94}
+{"line":166,"op":"anim","side":"far","anim":"leechSeedDrain"}
+{"line":166,"op":"hp","side":"far","hp":88}
+{"line":166,"op":"print","text":"The opposing GLUTTONY.'s health is sapped by Leech Seed!"}
+{"line":167,"op":"hp","side":"near","hp":100}
+{"line":169,"op":"turn","number":12}
+{"line":172,"op":"print","text":"Celesteela used Leech Seed!"}
+{"line":173,"op":"print","text":"But it failed!"}
+{"line":174,"op":"print","text":"The opposing GLUTTONY. used Volt Switch!"}
+{"line":174,"op":"move","user":"far","target":"near","move":521,"animTurn":0}
+{"line":176,"op":"hit","side":"near","effectiveness":"super"}
+{"line":176,"op":"hp","side":"near","hp":72}
+{"line":176,"op":"print","text":"It's super effective!"}
+{"line":179,"op":"withdraw","side":"far"}
+{"line":179,"op":"print","text":"smlt3yex epic sent out WRATH.!"}
+{"line":179,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":180,"op":"ability","side":"far","ability":22,"show":true}
+{"line":181,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":181,"op":"print","text":"Celesteela's Attack fell!"}
+{"line":180,"op":"ability","side":"far","ability":22,"show":false}
+{"line":183,"op":"itemPopUp","side":"near","item":472}
+{"line":183,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":183,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":183,"op":"hp","side":"near","hp":78}
+{"line":185,"op":"turn","number":13}
+{"line":188,"op":"print","text":"The opposing WRATH. used Swords Dance!"}
+{"line":188,"op":"move","user":"far","target":"far","move":14,"animTurn":0}
+{"line":189,"op":"stat","side":"far","stat":"atk","stages":2,"arrows":"one"}
+{"line":189,"op":"print","text":"The opposing WRATH.'s Attack rose sharply!"}
+{"line":190,"op":"print","text":"Celesteela used Leech Seed!"}
+{"line":190,"op":"move","user":"near","target":"far","move":73,"animTurn":0}
+{"line":191,"op":"print","text":"The opposing WRATH. was seeded!"}
+{"line":193,"op":"itemPopUp","side":"near","item":472}
+{"line":193,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":193,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":193,"op":"hp","side":"near","hp":84}
+{"line":194,"op":"anim","side":"far","anim":"leechSeedDrain"}
+{"line":194,"op":"hp","side":"far","hp":88}
+{"line":194,"op":"print","text":"The opposing WRATH.'s health is sapped by Leech Seed!"}
+{"line":195,"op":"hp","side":"near","hp":96}
+{"line":197,"op":"turn","number":14}
+{"line":200,"op":"print","text":"The opposing WRATH. used Earthquake!"}
+{"line":201,"op":"print","text":"It doesn't affect Celesteela…"}
+{"line":202,"op":"print","text":"Celesteela used Heavy Slam!"}
+{"line":202,"op":"move","user":"near","target":"far","move":484,"animTurn":0}
+{"line":204,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":204,"op":"hp","side":"far","hp":28}
+{"line":204,"op":"print","text":"A critical hit!"}
+{"line":206,"op":"itemPopUp","side":"near","item":472}
+{"line":206,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":206,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":206,"op":"hp","side":"near","hp":100}
+{"line":207,"op":"anim","side":"far","anim":"leechSeedDrain"}
+{"line":207,"op":"hp","side":"far","hp":15}
+{"line":207,"op":"print","text":"The opposing WRATH.'s health is sapped by Leech Seed!"}
+{"line":209,"op":"turn","number":15}
+{"line":212,"op":"print","text":"Celesteela used Protect!"}
+{"line":212,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
+{"line":213,"op":"print","text":"Celesteela protected itself!"}
+{"line":214,"op":"flushTextBox"}
+{"line":214,"op":"print","text":"The opposing WRATH. surrounded itself with its Z-Power!"}
+{"line":214,"op":"print","text":"The opposing WRATH. unleashes its full-force Z-Move!"}
+{"line":215,"op":"print","text":"The opposing WRATH. used Continental Crush!"}
+{"line":215,"op":"move","user":"far","target":"near","move":853,"animTurn":0}
+{"line":217,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":217,"op":"hp","side":"near","hp":78}
+{"line":216,"op":"print","text":"Celesteela couldn't fully protect itself and got hurt!"}
+{"line":219,"op":"itemPopUp","side":"near","item":472}
+{"line":219,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":219,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":219,"op":"hp","side":"near","hp":84}
+{"line":220,"op":"anim","side":"far","anim":"leechSeedDrain"}
+{"line":220,"op":"hp","side":"far","hp":3}
+{"line":220,"op":"print","text":"The opposing WRATH.'s health is sapped by Leech Seed!"}
+{"line":221,"op":"hp","side":"near","hp":96}
+{"line":223,"op":"turn","number":16}
+{"line":226,"op":"print","text":"The opposing WRATH. used Stone Edge!"}
+{"line":226,"op":"move","user":"far","target":"near","move":444,"animTurn":0}
+{"line":227,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":227,"op":"hp","side":"near","hp":47}
+{"line":228,"op":"print","text":"Celesteela used Heavy Slam!"}
+{"line":228,"op":"move","user":"near","target":"far","move":484,"animTurn":0}
+{"line":229,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":229,"op":"hp","side":"far","hp":0}
+{"line":230,"op":"faint","side":"far"}
+{"line":230,"op":"print","text":"The opposing WRATH. fainted!"}
+{"line":231,"op":"ability","side":"near","ability":224,"show":true}
+{"line":232,"op":"stat","side":"near","stat":"def","stages":1,"arrows":"one"}
+{"line":232,"op":"print","text":"Celesteela's Defense rose!"}
+{"line":231,"op":"ability","side":"near","ability":224,"show":false}
+{"line":234,"op":"itemPopUp","side":"near","item":472}
+{"line":234,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":234,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":234,"op":"hp","side":"near","hp":53}
+{"line":238,"op":"print","text":"smlt3yex epic sent out GLUTTONY.!"}
+{"line":238,"op":"switchIn","side":"far","slot":1,"hp":88,"status":"none"}
+{"line":239,"op":"turn","number":17}
+{"line":242,"op":"print","text":"Celesteela used Protect!"}
+{"line":242,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
+{"line":243,"op":"print","text":"Celesteela protected itself!"}
+{"line":244,"op":"print","text":"The opposing GLUTTONY. used Volt Switch!"}
+{"line":245,"op":"print","text":"Celesteela protected itself!"}
+{"line":247,"op":"itemPopUp","side":"near","item":472}
+{"line":247,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":247,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":247,"op":"hp","side":"near","hp":59}
+{"line":249,"op":"turn","number":18}
+{"line":252,"op":"print","text":"Celesteela, come back!"}
+{"line":252,"op":"withdraw","side":"near"}
+{"line":252,"op":"print","text":"Go! Excadrill!"}
+{"line":252,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":253,"op":"hp","side":"near","hp":98}
+{"line":253,"op":"print","text":"Pointed stones dug into Excadrill!"}
+{"line":254,"op":"print","text":"The opposing GLUTTONY. used Volt Switch!"}
+{"line":255,"op":"print","text":"It doesn't affect Excadrill…"}
+{"line":257,"op":"itemPopUp","side":"near","item":472}
+{"line":257,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":257,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":257,"op":"hp","side":"near","hp":100}
+{"line":259,"op":"turn","number":19}
+{"line":262,"op":"print","text":"smlt3yex epic withdrew GLUTTONY.!"}
+{"line":262,"op":"withdraw","side":"far"}
+{"line":262,"op":"print","text":"smlt3yex epic sent out LUST.!"}
+{"line":262,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":263,"op":"ability","side":"far","ability":227,"show":true}
+{"line":263,"op":"print","text":"The battlefield got weird!"}
+{"line":263,"op":"ability","side":"far","ability":227,"show":false}
+{"line":264,"op":"print","text":"Excadrill used Earthquake!"}
+{"line":264,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":265,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":265,"op":"hp","side":"far","hp":28}
+{"line":268,"op":"turn","number":20}
+{"line":271,"op":"print","text":"Excadrill, come back!"}
+{"line":271,"op":"withdraw","side":"near"}
+{"line":271,"op":"print","text":"Go! Toxapex!"}
+{"line":271,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":272,"op":"hp","side":"near","hp":88}
+{"line":272,"op":"print","text":"Pointed stones dug into Toxapex!"}
+{"line":273,"op":"print","text":"The opposing LUST. used Hidden Power!"}
+{"line":273,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
+{"line":275,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":275,"op":"hp","side":"near","hp":81}
+{"line":275,"op":"print","text":"It's not very effective…"}
+{"line":277,"op":"itemPopUp","side":"near","item":487}
+{"line":277,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":277,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":277,"op":"hp","side":"near","hp":87}
+{"line":279,"op":"turn","number":21}
+{"line":282,"op":"print","text":"The opposing LUST. used Psyshock!"}
+{"line":282,"op":"move","user":"far","target":"near","move":473,"animTurn":0}
+{"line":284,"op":"hit","side":"near","effectiveness":"super"}
+{"line":284,"op":"hp","side":"near","hp":0}
+{"line":284,"op":"print","text":"It's super effective!"}
+{"line":285,"op":"faint","side":"near"}
+{"line":285,"op":"print","text":"Toxapex fainted!"}
+{"line":290,"op":"print","text":"Go! Tyranitar!"}
+{"line":290,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":291,"op":"hp","side":"near","hp":88}
+{"line":291,"op":"print","text":"Pointed stones dug into Tyranitar!"}
+{"line":292,"op":"ability","side":"near","ability":45,"show":true}
+{"line":292,"op":"weather","weather":"sand"}
+{"line":292,"op":"print","text":"A sandstorm kicked up!"}
+{"line":292,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":292,"op":"ability","side":"near","ability":45,"show":false}
+{"line":293,"op":"turn","number":22}
+{"line":297,"op":"flushTextBox"}
+{"line":297,"op":"print","text":"Tyranitar's Tyranitarite is reacting to SMLT3YEX Fireworks's Mega Ring!"}
+{"line":297,"op":"megaEvolve","side":"near","species":926}
+{"line":297,"op":"print","text":"Tyranitar has Mega Evolved into Mega Tyranitar!"}
+{"line":298,"op":"print","text":"The opposing LUST. used Moonblast!"}
+{"line":298,"op":"move","user":"far","target":"near","move":585,"animTurn":0}
+{"line":300,"op":"hit","side":"near","effectiveness":"super"}
+{"line":300,"op":"hp","side":"near","hp":26}
+{"line":300,"op":"print","text":"It's super effective!"}
+{"line":301,"op":"print","text":"Tyranitar used Dragon Dance!"}
+{"line":301,"op":"move","user":"near","target":"near","move":349,"animTurn":0}
+{"line":302,"op":"stat","side":"near","stat":"atk","stages":1,"arrows":"several"}
+{"line":302,"op":"print","text":"Tyranitar's Attack rose!"}
+{"line":303,"op":"stat","side":"near","stat":"spe","stages":1,"arrows":"none"}
+{"line":303,"op":"print","text":"Tyranitar's Speed rose!"}
+{"line":305,"op":"print","text":"The sandstorm is raging."}
+{"line":305,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":306,"op":"print","text":"The opposing LUST. is buffeted by the sandstorm!"}
+{"line":306,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":306,"op":"hp","side":"far","hp":21}
+{"line":308,"op":"turn","number":23}
+{"line":311,"op":"print","text":"Tyranitar used Crunch!"}
+{"line":311,"op":"move","user":"near","target":"far","move":242,"animTurn":0}
+{"line":312,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":312,"op":"hp","side":"far","hp":0}
+{"line":313,"op":"faint","side":"far"}
+{"line":313,"op":"print","text":"The opposing LUST. fainted!"}
+{"line":315,"op":"print","text":"The sandstorm is raging."}
+{"line":315,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":316,"op":"print","text":"The weirdness disappeared from the battlefield!"}
+{"line":320,"op":"print","text":"smlt3yex epic sent out ENVY.!"}
+{"line":320,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":321,"op":"turn","number":24}
+{"line":325,"op":"flushTextBox"}
+{"line":325,"op":"print","text":"The opposing ENVY.'s Alakazite is reacting to smlt3yex epic's Mega Ring!"}
+{"line":325,"op":"megaEvolve","side":"far","species":912}
+{"line":325,"op":"print","text":"The opposing ENVY. has Mega Evolved into Mega Alakazam!"}
+{"line":326,"op":"ability","side":"far","ability":45,"show":true}
+{"line":326,"op":"ability","side":"far","ability":45,"show":false}
+{"line":327,"op":"print","text":"The opposing ENVY. used Focus Blast!"}
+{"line":327,"op":"move","user":"far","target":"near","move":411,"animTurn":0}
+{"line":329,"op":"hit","side":"near","effectiveness":"super"}
+{"line":329,"op":"hp","side":"near","hp":0}
+{"line":329,"op":"print","text":"It's super effective!"}
+{"line":330,"op":"faint","side":"near"}
+{"line":330,"op":"print","text":"Tyranitar fainted!"}
+{"line":333,"op":"print","text":"The sandstorm is raging."}
+{"line":333,"op":"anim","side":"far","anim":"sandstormContinues"}
+{"line":334,"op":"print","text":"The opposing ENVY. is buffeted by the sandstorm!"}
+{"line":334,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":334,"op":"hp","side":"far","hp":95}
+{"line":338,"op":"print","text":"Go! Excadrill!"}
+{"line":338,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":339,"op":"hp","side":"near","hp":98}
+{"line":339,"op":"print","text":"Pointed stones dug into Excadrill!"}
+{"line":340,"op":"turn","number":25}
+{"line":343,"op":"print","text":"smlt3yex epic withdrew ENVY.!"}
+{"line":343,"op":"withdraw","side":"far"}
+{"line":343,"op":"print","text":"smlt3yex epic sent out GLUTTONY.!"}
+{"line":343,"op":"switchIn","side":"far","slot":1,"hp":88,"status":"none"}
+{"line":344,"op":"print","text":"Excadrill used Earthquake!"}
+{"line":344,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":346,"op":"hit","side":"far","effectiveness":"super"}
+{"line":346,"op":"hp","side":"far","hp":22}
+{"line":346,"op":"print","text":"It's super effective!"}
+{"line":348,"op":"print","text":"The sandstorm is raging."}
+{"line":348,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":349,"op":"itemPopUp","side":"near","item":472}
+{"line":349,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":349,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":349,"op":"hp","side":"near","hp":100}
+{"line":351,"op":"turn","number":26}
+{"line":354,"op":"print","text":"Excadrill used Rapid Spin!"}
+{"line":354,"op":"move","user":"near","target":"far","move":229,"animTurn":0}
+{"line":356,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":356,"op":"hp","side":"far","hp":20}
+{"line":356,"op":"print","text":"It's not very effective…"}
+{"line":357,"op":"print","text":"Excadrill blew away Stealth Rock!"}
+{"line":358,"op":"print","text":"The opposing GLUTTONY. used Explosion!"}
+{"line":358,"op":"move","user":"far","target":"near","move":153,"animTurn":0}
+{"line":360,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":360,"op":"hp","side":"near","hp":65}
+{"line":360,"op":"print","text":"It's not very effective…"}
+{"line":361,"op":"faint","side":"far"}
+{"line":361,"op":"print","text":"The opposing GLUTTONY. fainted!"}
+{"line":363,"op":"weather","weather":"none"}
+{"line":363,"op":"print","text":"The sandstorm subsided."}
+{"line":364,"op":"itemPopUp","side":"near","item":472}
+{"line":364,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":364,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":364,"op":"hp","side":"near","hp":71}
+{"line":368,"op":"print","text":"smlt3yex epic sent out ENVY.!"}
+{"line":368,"op":"switchIn","side":"far","slot":5,"hp":95,"status":"none"}
+{"line":369,"op":"ability","side":"far","ability":146,"show":true}
+{"line":369,"op":"ability","side":"far","ability":146,"show":false}
+{"line":370,"op":"turn","number":27}
+{"line":373,"op":"print","text":"The opposing ENVY. used Focus Blast!"}
+{"line":374,"op":"print","text":"Excadrill avoided the attack!"}
+{"line":375,"op":"print","text":"Excadrill used Earthquake!"}
+{"line":375,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":376,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":376,"op":"hp","side":"far","hp":15}
+{"line":378,"op":"itemPopUp","side":"near","item":472}
+{"line":378,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":378,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":378,"op":"hp","side":"near","hp":77}
+{"line":380,"op":"turn","number":28}
+{"line":383,"op":"print","text":"The opposing ENVY. used Focus Blast!"}
+{"line":384,"op":"print","text":"Excadrill avoided the attack!"}
+{"line":385,"op":"print","text":"Excadrill used Earthquake!"}
+{"line":385,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":386,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":386,"op":"hp","side":"far","hp":0}
+{"line":387,"op":"faint","side":"far"}
+{"line":387,"op":"print","text":"The opposing ENVY. fainted!"}
+{"line":390,"op":"print","text":"SMLT3YEX Fireworks won the battle!"}
+{"line":390,"op":"end","outcome":"nearWon"}
+{"line":58,"fallback":"mechanic","detail":"no state in the stream for Z-Power starting"}
+{"line":82,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}
+{"line":214,"fallback":"mechanic","detail":"no state in the stream for Z-Power starting"}
+{"line":263,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}

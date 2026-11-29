@@ -115,6 +115,11 @@ export const EFFECT_TEMPLATES = {
   megaWish: tagged('STRINGID_FERVENTWISHREACHED', (trainer: string, who: Mon) => {
     return `${trainer}'s fervent wish has reached ${nameInside(who)}!`
   }),
+  // `BattleScript_EffectCelebrate`, after the animation. B_PLAYER_NAME is the near player's name,
+  // whichever side celebrates (#131, plan D13).
+  celebrated: tagged('STRINGID_CELEBRATEMESSAGE', (player: string) => {
+    return `Congratulations, ${player}!`
+  }),
   unleashedEnergy: tagged('STRINGID_PKMNUNLEASHEDENERGY', start('unleashed its energy!')),
   // `BattleScript_RageIsBuilding` says it after a hit raises the Attack of a Pokémon in a rage
   // (`rage.ts`); a `-start|<mon>|Rage` line says it as Rage starts.
@@ -312,6 +317,9 @@ export const copiedStats = (who: Mon, from: Mon) => E.copiedStats.render(who, fr
 /** `who` turned into the species `species`, by the expansion's name for it. */
 export const transformed = (who: Mon, species: string) =>
   E.transformed.render(who, speciesName(species))
+
+/** Celebrate's line, which names the near player `player`. */
+export const celebrated = (player: string) => E.celebrated.render(player)
 
 /** `who` took another form of its species. */
 export const formChanged = (who: Mon) => E.formChanged.render(who)

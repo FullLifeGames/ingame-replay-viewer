@@ -120,8 +120,19 @@ describe('buildGen3Stream', () => {
     })
   })
 
-  it.each([7, 8])(
-    'refuses a Gen %i battle with a GenerationRefusal that carries the gen (#87, #88, #125)',
+  it('builds a stream for a Gen 7 battle (#131)', () => {
+    const script = buildBattleScript(
+      ['|gen|7', '|player|p1|Alice|1|', '|player|p2|Bob|2|', '|start'].join('\n') +
+        '\n|switch|p1a: Kartana|Kartana|100/100\n|switch|p2a: Toxapex|Toxapex, F|100/100\n',
+    )
+    expect(buildGen3Stream(script).instructions.at(-1)).toEqual({
+      line: 5,
+      instruction: { op: 'end', outcome: 'unknown' },
+    })
+  })
+
+  it.each([8])(
+    'refuses a Gen %i battle with a GenerationRefusal that carries the gen (#87, #88, #125, #131)',
     (gen) => {
       const script = buildBattleScript(`|gen|${String(gen)}\n`)
       expect(() => buildGen3Stream(script)).toThrow(GenerationRefusal)
@@ -136,15 +147,15 @@ describe('buildGen3Stream', () => {
       expect.objectContaining({
         name: 'GenerationRefusal',
         gen: 8,
-        message: 'the stream plays Gen 1 to 6 and Gen 9 battles, this one is Gen 8',
+        message: 'the stream plays Gen 1 to 7 and Gen 9 battles, this one is Gen 8',
       }),
     )
   })
 })
 
 describe('gensText', () => {
-  it('writes a run of generations as a range and joins the runs with "and" (#88)', () => {
-    expect(gensText([1, 2, 3, 4, 5, 6, 9])).toBe('Gen 1 to 6 and Gen 9')
+  it('writes a run of generations as a range and joins the runs with "and" (#88, #131)', () => {
+    expect(gensText([1, 2, 3, 4, 5, 6, 7, 9])).toBe('Gen 1 to 7 and Gen 9')
   })
 
   it('sorts the generations before it joins their runs', () => {

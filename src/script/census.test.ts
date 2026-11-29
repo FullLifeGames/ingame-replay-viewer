@@ -50,12 +50,12 @@ describe('the kind census', () => {
   })
 
   it('gives a kind its reason from the list, and "no rule for" a kind off it', () => {
-    expect(noRuleReason('|-fieldstart|')).toMatch(/^a field condition starting: /)
+    expect(noRuleReason('|-swapboost|')).toMatch(/^stat stages swapped between two Pokémon: /)
     expect(noRuleReason('|move|')).toBe('no rule for |move|')
   })
 
   it('groups a kind that only Gen 4 and later log apart from the refused formats (#86)', () => {
-    expect(NAMED_KINDS['|-fieldstart|']?.group).toBe('newer generation')
+    expect(NAMED_KINDS['|-swapboost|']?.group).toBe('newer generation')
     expect(NAMED_KINDS['|-candynamax|']?.group).toBe('newer generation')
     expect(NAMED_KINDS['|swap|']?.group).toBe('refused format')
   })
@@ -69,6 +69,20 @@ describe('the kind census', () => {
     expect(ruleFor('|-mega|')).toBeDefined()
     expect(NAMED_KINDS['|-mega|']).toBeUndefined()
     expect(NAMED_KINDS['|detailschange|']?.reason).toMatch(/other than Mega Evolution/)
+  })
+
+  it('gives the Z-Move lines a rule and takes them off the named list (#131)', () => {
+    expect(ruleFor('|-zpower|')).toBeDefined()
+    expect(ruleFor('|-zbroken|')).toBeDefined()
+    expect(NAMED_KINDS['|-zpower|']).toBeUndefined()
+    expect(NAMED_KINDS['|-zbroken|']).toBeUndefined()
+  })
+
+  it('gives the field condition lines a rule and takes them off the named list (#131)', () => {
+    expect(ruleFor('|-fieldstart|')).toBeDefined()
+    expect(ruleFor('|-fieldend|')).toBeDefined()
+    expect(NAMED_KINDS['|-fieldstart|']).toBeUndefined()
+    expect(NAMED_KINDS['|-fieldend|']).toBeUndefined()
   })
 
   it('gives every named kind a reason', () => {

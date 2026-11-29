@@ -72,6 +72,17 @@ describe('the phrase samples', () => {
     expect(missing.map(([key]) => key)).toEqual([])
   })
 
+  // `BattleScript_*SurgeActivates` and `gTerrainStringIds` (#131): each terrain's start and end.
+  it("hold the four terrains' start and end lines", () => {
+    const ids = new Set<string>([...TEMPLATES.values()].map(({ id }) => id))
+    const terrains = ['ELECTRIC', 'GRASSY', 'MISTY', 'PSYCHIC']
+    const wanted = terrains.flatMap((terrain) => [
+      `STRINGID_TERRAINBECOMES${terrain}`,
+      `STRINGID_${terrain}TERRAINENDS`,
+    ])
+    expect(wanted.filter((id) => !ids.has(id))).toEqual([])
+  })
+
   it('fill placeholders in a pinned string, and drop pauses and paragraph ends', () => {
     const text = renderPinned(
       '{PAUSE 16}{B_ATK_NAME_WITH_PREFIX} fainted!\\p{B_UNKNOWN}',

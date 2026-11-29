@@ -94,6 +94,16 @@ export interface MegaEvolveEvent {
   readonly item?: string
 }
 
+/**
+ * `who` gathers its Z-Power before its Z-Move (`-zpower`), or takes a Z-Move through its
+ * protection (`-zbroken`) (#131).
+ */
+export interface ZPowerEvent {
+  readonly kind: 'zPower' | 'zBroken'
+  readonly line: number
+  readonly who: PokemonRef
+}
+
 /** An effect that lasts the turn: Protect, Endure, Focus Punch's focus. */
 export interface SingleTurnEvent {
   readonly kind: 'singleTurn'

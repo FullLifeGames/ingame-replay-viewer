@@ -15,7 +15,7 @@ import type { ScriptEvent } from '../../script/events'
 import type { PokemonRef, Side } from '../../script/types'
 import type { Instruction } from '../stream/instructions'
 import { critical, effective, hitCount as countLine } from '../text/phrases'
-import { type Context, type EventOf, type HitStage, sameMon } from './context'
+import { type Context, type EventOf, type HitStage, type Placed, sameMon } from './context'
 
 type Struck = EventOf<'damage' | 'effectEnd' | 'effectActivate'>
 
@@ -73,7 +73,30 @@ export function hitLines(event: Struck, ctx: Context): void {
   sayHeld(event.who, 'moveEnd', ctx)
 }
 
-/** The instructions an item held for the hit on `who` at `stage`, if it held any. */
+/** Whether `next` is a move's hit on `who`. */
+const hitOn = (next: ScriptEvent | undefined, who: PokemonRef, ctx: Context) =>
+  next?.kind === 'damage' &&
+  next.cause === undefined &&
+  next.silent !== true &&
+  sameMon(next.who, who) &&
+  !sameMon(ctx.mover, who)
+
+/**
+ * Says what `say` writes where the log has it, or, when a move's hit on `who` comes next, holds
+ * it for that hit, which `hitLines` says at `stage`: an item's end (#105, D8) and a Z-Move through
+ * protection (#131).
+ */
+export function sayAtHit(who: PokemonRef, stage: HitStage, say: () => void, ctx: Context): void {
+  if (!hitOn(ctx.near(1), who, ctx)) {
+    say()
+    return
+  }
+  const placed: Placed[] = []
+  ctx.capture(placed, say)
+  ctx.afterHit = { who, stage, placed }
+}
+
+/** The instructions held for the hit on `who` at `stage`, if any were. */
 function sayHeld(who: PokemonRef | undefined, stage: HitStage, ctx: Context): void {
   const held = ctx.afterHit
   if (held?.stage !== stage || !sameMon(who, held.who)) return
