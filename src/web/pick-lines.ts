@@ -20,25 +20,35 @@ export interface PickView {
   readonly visitorLine: (shown: VisitorLine) => void
 }
 
-/** The game that plays and its replay, while one plays; a page that tells none leaves it out. */
-export type Playing = () => PlayingGame | undefined
+/** The game that plays and its replay, while one plays. */
+type Playing = () => PlayingGame | undefined
 
-const NO_GAME: Playing = () => undefined
+/** What a failed pick's line reads of a page's flow (#69, #129). */
+export interface PickFlow {
+  /** The game that plays; a page that tells none leaves it out. */
+  readonly playing?: Playing
+  /** True once the page holds a dump that Start can play; a page that tells none leaves it out. */
+  readonly dumpReady?: () => boolean
+}
 
-/** The game a page's flow names after a failed pick: its `playing`, or none if it tells none. */
-export const playingOf = (flow: { readonly playing?: Playing }): Playing => flow.playing ?? NO_GAME
+/**
+ * The pick the next Start plays, the one the list shows, once a dump is ready. Before that, Start
+ * asks for the dump and plays nothing, so the line names no pick.
+ */
+const heldPick = (view: PickView, flow: PickFlow): string | undefined =>
+  flow.dumpReady?.() === true ? view.shownReplay()?.label : undefined
 
 export type Then = (summary: ReplaySummary) => void
 
 /**
  * Shows the list of a pick, a Load or a file once it settles, then runs `then`. A failure becomes
  * the status line and puts the select back on the replay the page holds (#32); while no game
- * plays, the line names that replay, which Start plays (#129).
+ * plays and a dump is ready, the line names that replay, which Start plays (#129).
  */
 export function showPick(
   view: PickView,
   pending: Promise<ReplaySummary | undefined>,
-  playing: Playing,
+  flow: PickFlow,
   then?: Then,
 ): Promise<void> {
   return pending
@@ -50,7 +60,7 @@ export function showPick(
     })
     .catch((error: unknown) => {
       view.restorePick()
-      view.visitorLine(pickFailureLine(error, playing(), view.shownReplay()?.label))
+      view.visitorLine(pickFailureLine(error, flow.playing?.(), heldPick(view, flow)))
     })
 }
 

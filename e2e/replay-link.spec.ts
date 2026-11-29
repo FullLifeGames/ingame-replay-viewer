@@ -46,16 +46,16 @@ test('a replay loaded by its link fills the list, and only Showdown is asked', a
   await expect(detail).toHaveText('')
   await expect(page.locator('#replay-detail')).toHaveText(COUNTS)
 
-  // No game plays, so each refusal names the pick that Start plays (#129).
+  // No dump yet, so Start plays nothing and no refusal names a pick (#129).
   await loadReplay(page, 'https://example.com/smogtours-gen3ou-994176')
-  await expect(status).toHaveText(`${LINK_LINE} Start plays ${labelOf(FIRST)}.`)
+  await expect(status).toHaveText(LINK_LINE)
   await expect(detail).toHaveText(/^Could not read the replay link: example\.com is not /)
   await expect(details).toBeVisible()
   await expect(summary).toHaveText(labelOf(FIRST))
 
   // A link with markup in it shows as text: the page writes no line as HTML.
   await loadReplay(page, '<img id=injected src=x>')
-  await expect(status).toHaveText(`${LINK_LINE} Start plays ${labelOf(FIRST)}.`)
+  await expect(status).toHaveText(LINK_LINE)
   await expect(detail).toHaveText(
     /^Could not read the replay link: "<img id=injected src=x>" is not a replay ID/,
   )
@@ -115,7 +115,7 @@ test('an example replay that fails to load leaves the select on the replay the p
   const detail = page.locator('#status-detail')
   const report = page.locator('#report')
   await testReplay.selectOption(OTHER)
-  await expect(status).toHaveText(`${EXAMPLE_LINE} Start plays ${labelOf(FIRST)}.`)
+  await expect(status).toHaveText(EXAMPLE_LINE)
   await expect(detail).toHaveText(new RegExp(`^Could not load the example replay ${OTHER}: `))
   await expect(detail).toBeHidden()
   await expect(page.locator('#details')).toBeVisible()
@@ -132,7 +132,7 @@ test('an example replay that fails to load leaves the select on the replay the p
   await expect(page.locator('#replay-detail')).toHaveText(COUNTS)
   await expect(report).toBeHidden()
   await testReplay.selectOption(OTHER)
-  await expect(status).toHaveText(`${EXAMPLE_LINE} Start plays ${labelOf(LINKED)}.`)
+  await expect(status).toHaveText(EXAMPLE_LINE)
   await expect(summary).toHaveText(labelOf(LINKED))
   await expect(testReplay).toHaveValue('')
   expect(notSameOriginGets).toEqual([`GET ${SHOWDOWN}`])

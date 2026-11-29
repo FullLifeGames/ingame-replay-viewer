@@ -11,9 +11,8 @@ import { countText, notShownHeading, type NotShownRow, rowParts } from './not-sh
 import {
   loadedFrom,
   pickedFrom,
+  type PickFlow,
   type PickView,
-  type Playing,
-  playingOf,
   showPick,
   type Then,
 } from './pick-lines'
@@ -179,29 +178,26 @@ type ReplayView = ReturnType<typeof findReplayView>
 type StatusView = ReplayView & PickView
 
 /**
- * What the controls ask of a page's flow: the session's or the viewer's picks, and the replay the
- * viewer's game plays, which a failed pick names (#69).
+ * What the controls ask of a page's flow: the session's or the viewer's picks, the game that
+ * plays and whether a dump is ready, which a failed pick's line reads (#69, #129).
  */
-type ReplayChooser = Pick<ReplayChoice, 'pickTestReplay' | 'loadReplay'> & {
-  readonly playing?: Playing
-}
+type ReplayChooser = Pick<ReplayChoice, 'pickTestReplay' | 'loadReplay'> & PickFlow
 
 /**
  * Offers the test replays and picks the first, so the list shows at once; a later pick or Load
  * shows its list and asks for Start.
  */
 export function wireReplays(chooser: ReplayChooser, view: StatusView): void {
-  const playing = playingOf(chooser)
   const pick = (id: string, then?: Then): void => {
     const replay = TEST_REPLAYS.find((test) => test.id === id)
-    if (replay !== undefined) void showPick(view, chooser.pickTestReplay(replay), playing, then)
+    if (replay !== undefined) void showPick(view, chooser.pickTestReplay(replay), chooser, then)
   }
   view.testReplay.addEventListener('change', () => {
     pick(view.testReplay.value, pickedFrom(view))
   })
   view.replayForm.addEventListener('submit', (event) => {
     event.preventDefault()
-    void showPick(view, chooser.loadReplay(view.replayInput.value), playing, loadedFrom(view))
+    void showPick(view, chooser.loadReplay(view.replayInput.value), chooser, loadedFrom(view))
   })
   view.offer(TEST_REPLAYS, FIRST_REPLAY)
   pick(FIRST_REPLAY)
@@ -212,13 +208,13 @@ export function wireReplays(chooser: ReplayChooser, view: StatusView): void {
  * at once, so the same file picked again fires a change; the file stays in the tab.
  */
 export function wireReplayFile(
-  chooser: Pick<ReplayChoice, 'loadFile'> & { readonly playing?: Playing },
+  chooser: Pick<ReplayChoice, 'loadFile'> & PickFlow,
   view: StatusView & { readonly replayFile: HTMLInputElement },
 ): void {
   view.replayFile.addEventListener('change', () => {
     const file = view.replayFile.files?.[0]
     if (file === undefined) return
     view.replayFile.value = ''
-    void showPick(view, chooser.loadFile(file), playingOf(chooser), loadedFrom(view))
+    void showPick(view, chooser.loadFile(file), chooser, loadedFrom(view))
   })
 }

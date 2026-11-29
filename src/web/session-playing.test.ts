@@ -2,9 +2,9 @@
 // the core crashed or a Start took the game down. The page cannot tell END.
 import { describe, expect, it } from 'vitest'
 
-import { playingOf, type PickView, showPick } from './pick-lines'
+import { type PickView, showPick } from './pick-lines'
 import type { VisitorLine } from './visitor'
-import { OTHER_DUMP, ready, world } from './session-testing'
+import { BASE, OTHER_DUMP, ready, world } from './session-testing'
 
 /** 994052's replay label: the line names the game by it (#90). */
 const PLAYED = 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)'
@@ -32,7 +32,7 @@ describe('a failed pick on the emulator page', () => {
     await ready(session)
     await session.start()
     const { view, shown } = recordingView()
-    await showPick(view, session.loadReplay('smogtours-gen3ou-1'), playingOf(session))
+    await showPick(view, session.loadReplay('smogtours-gen3ou-1'), session)
     expect(shown()).toMatchObject({
       line: `Showdown has no replay with this ID. The emulator holds ${PLAYED}.`,
     })
@@ -43,7 +43,7 @@ describe('a failed pick on the emulator page', () => {
     const { session } = world()
     await ready(session)
     const { view, shown } = recordingView()
-    await showPick(view, session.loadReplay('smogtours-gen3ou-1'), playingOf(session))
+    await showPick(view, session.loadReplay('smogtours-gen3ou-1'), session)
     expect(shown()).toMatchObject({ line: 'Showdown has no replay with this ID.' })
   })
 })
@@ -83,5 +83,35 @@ describe("the session's game", () => {
     await expect(session.pickDump(OTHER_DUMP)).rejects.toThrow()
     await expect(session.start()).rejects.toThrow()
     expect(session.playing()).toEqual({ replay: PLAYED, tellsEnd: false })
+  })
+})
+
+// A failed pick's line names the pick Start plays only once Start would play it (#129).
+describe("the session's dump", () => {
+  it('is ready once the newest pick is patched', async () => {
+    const { session } = world()
+    expect(session.dumpReady()).toBe(false)
+    const picked = session.pickDump(BASE)
+    expect(session.dumpReady()).toBe(false)
+    await picked
+    expect(session.dumpReady()).toBe(true)
+  })
+
+  it('is not ready once the newest pick failed', async () => {
+    const { session } = world()
+    await session.pickDump(BASE)
+    await expect(session.pickDump(OTHER_DUMP)).rejects.toThrow()
+    expect(session.dumpReady()).toBe(false)
+  })
+
+  it('is not ready while a newer pick is patched, nor after the older one ends', async () => {
+    const { session } = world()
+    await session.pickDump(BASE)
+    const first = session.pickDump(BASE)
+    const second = session.pickDump(OTHER_DUMP).catch((error: unknown) => error)
+    await first
+    expect(session.dumpReady()).toBe(false)
+    await second
+    expect(session.dumpReady()).toBe(false)
   })
 })
