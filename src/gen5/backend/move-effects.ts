@@ -43,7 +43,7 @@ function block(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | u
 function drain(scene: EffectScene, event: EventOf<'heal'>) {
   const who = scene.state.inPlace(event.who)
   const drained = event.source && scene.state.inPlace(event.source)
-  const drains = event.cause?.kind === undefined && event.cause?.name === 'drain'
+  const drains = conditionCauseId(event.cause) === 'drain'
   if (who === undefined || drained === undefined || !drains) return undefined
   return [
     ...recoverHp(scene, event.who, event.hp, who),

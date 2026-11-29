@@ -74,6 +74,18 @@ describe('a drain', () => {
       set('drained', DUGTRIO),
     ])
   })
+
+  // The cause reads as @pkmn's Gen 5 condition `drain`, whatever the letter case of the log.
+  it('heals the same way for a cause spelt `[from] Drain`', () => {
+    const lines = (cause: string) =>
+      writes(
+        '|move|p2a: Tyranitar|Drain Punch|p1a: Dugtrio',
+        '|-damage|p1a: Dugtrio|74/100',
+        `|-heal|p2a: Tyranitar|88/100|[from] ${cause}|[of] p1a: Dugtrio`,
+      )
+    expect(writtenAt(lines('Drain'), 2)).toEqual(writtenAt(lines('drain'), 2))
+    expect(writtenAt(lines('Drain'), 2)).toContainEqual(set('drained', DUGTRIO))
+  })
 })
 
 // Scene: Skarmory's Brave Bird hits, and the recoil costs Skarmory HP (census replay
