@@ -23,12 +23,14 @@ describe('formNumbers', () => {
       'Landorus-Spring': 1,
       'Landorus-Summer': 2,
       'Landorus-Therian': 3,
-      'Rotom-Lamp': 1,
-      'Rotom-Bell': 2,
-      'Rotom-Heat': 3,
-      'Rotom-Kite': 4,
-      'Rotom-Wash': 5,
-      'Rotom-Drum': 6,
+      'Rotom-Bell': 1,
+      'Rotom-Kite': 2,
+      'Rotom-Drum': 3,
+      'Rotom-Horn': 4,
+      'Rotom-Clock': 5,
+      'Rotom-Lamp': 6,
+      'Rotom-Heat': 7,
+      'Rotom-Wash': 8,
       'Keldeo-Calm': 1,
       'Keldeo-Resolute': 2,
       'Arceus-Fire': 1,
@@ -38,7 +40,7 @@ describe('formNumbers', () => {
 
   // Scene: a pin that adds or drops a form leaves @pkmn's order and the game's count apart.
   it('fails by species name on a count other than its Gen 5 formes', () => {
-    const files = { ...FORM_INPUT, Rotom: dataJson(8) }
+    const files = { ...FORM_INPUT, Rotom: dataJson(10) }
     expect(() => formNumbers(files, FORM_ORDER)).toThrow(
       "Rotom: pokebw2 counts other forms than the formes of @pkmn's gen5 data",
     )
