@@ -37,7 +37,7 @@ describe('the first Z-Power activation, on the screen (#132)', () => {
         name: 'first-zpower',
         shots: [
           { name: 'first-zpower-before', done: 5, frames: 0 },
-          { name: 'first-zpower', done: 5, frames: 60 },
+          { name: 'first-zpower', done: 5, frames: 130 },
         ],
         check: {
           probe: 'differs',

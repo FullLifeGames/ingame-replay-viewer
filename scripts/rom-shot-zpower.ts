@@ -11,8 +11,12 @@ import type { Stream } from '../src/gen3/stream/instructions.ts'
 import { SCREEN } from './rom-shot-probes.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 
-// A frame inside the op on which the Z background covers the sky.
-const INSIDE = 60
+// The op runs 266 frames. Measured on mGBA's frames of both Gen 7 test replays, every 10 frames
+// into each of their four Z_POWER ops and at 45 and 225 into each one's first: the field dims from
+// frame 10, the Z background covers the whole sky from frame 45 to frame 220, the field fades back
+// from 225, and the first frame after the op equals the frame before it. Frame 130 lies in the
+// middle of that span.
+const INSIDE = 130
 
 /** The sky of the first Z-Power activation against the frame before it. */
 export function zPowerScene(stream: Stream): Scene | undefined {
