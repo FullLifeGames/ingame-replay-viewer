@@ -46,6 +46,10 @@ export const ITEM_TEMPLATES = {
   neutralizingGas: tagged('STRINGID_NEUTRALIZINGGASENTERS', () => {
     return 'Neutralizing gas filled the area!'
   }),
+  // `BattleScript_HadronEngineActivates`, inside the pop-up, in place of the terrain's own line.
+  hadronEngine: tagged('STRINGID_HADRONENGINEACTIVATES', (who: Mon) => {
+    return `${nameAtStart(who)} turned the ground into Electric Terrain, energizing its futuristic engine!`
+  }),
   // `BattleScript_MummyActivates`, inside the pop-up the attacker's new ability overwrites.
   acquired: tagged('STRINGID_ATTACKERACQUIREDABILITY', (who: Mon, ability: string) => {
     return `${nameAtStart(who)} acquired ${ability}!`
@@ -157,6 +161,16 @@ const SHOWN: Readonly<Record<string, (who: Mon) => string>> = {
 /** The line an ability adds to its pop-up, if it has one. */
 export function abilityShown(who: Mon, ability: string): string | undefined {
   return SHOWN[toID(ability)]?.(who)
+}
+
+/** The abilities that say a line of their own as they start a terrain, by the ability's id. */
+const TERRAIN_SETTERS: Readonly<Record<string, (who: Mon) => string>> = {
+  hadronengine: ITEM_TEMPLATES.hadronEngine.render,
+}
+
+/** The line `who`'s ability says as it starts a terrain, if it says its own. */
+export function terrainByAbility(who: Mon, ability: string): string | undefined {
+  return TERRAIN_SETTERS[toID(ability)]?.(who)
 }
 
 /**

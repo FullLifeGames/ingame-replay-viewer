@@ -18,9 +18,10 @@
 // Side and field conditions are a line each; the stream holds no state for them, since the game
 // shows none. A terrain is a line inside its Surge ability's pop-up
 // (`BattleScript_ElectricSurgeActivates` and the other Surges) or after its move's animation, and
-// a line at its end (`BattleScript_TerrainEnds`). The game keeps the terrain's background until it
-// ends (`B_TERRAIN_BG_CHANGE` in `include/config/battle.h`): a state the stream lacks, so a
-// terrain's start lists it (#131, plan D2).
+// a line at its end (`BattleScript_TerrainEnds`). Hadron Engine says its own line in place of
+// the terrain's (`BattleScript_HadronEngineActivates`). The game keeps the terrain's background
+// until it ends (`B_TERRAIN_BG_CHANGE` in `include/config/battle.h`): a state the stream lacks,
+// so a terrain's start lists it (#131, plan D2).
 import type { WeatherName } from '@pkmn/client'
 
 import { mechanicGap } from '../fallbacks'
@@ -32,6 +33,7 @@ import {
   terrainText,
   weatherText,
 } from '../text/phrases-field'
+import { terrainByAbility } from '../text/phrases-items'
 import type { Context, EventOf } from './context'
 
 interface Shown {
@@ -94,9 +96,17 @@ export function fieldActivate({ effect, line }: EventOf<'fieldActivate'>, ctx: C
   ctx.print(line, fieldActivated(effect))
 }
 
-/** A terrain's start: its line, with its background listed as a look the stream lacks. */
-export function fieldStart({ condition, line }: EventOf<'fieldStart'>, ctx: Context): void {
-  ctx.print(line, terrainText(condition, 'start'))
+/**
+ * A terrain's start: its line, with its background listed as a look the stream lacks. An ability
+ * with a line of its own says that one in place of the terrain's (Hadron Engine).
+ */
+export function fieldStart(event: EventOf<'fieldStart'>, ctx: Context): void {
+  const { condition, cause, source, line } = event
+  const own =
+    cause?.kind === 'ability' && source !== undefined
+      ? terrainByAbility(ctx.mon(source), cause.name)
+      : undefined
+  ctx.print(line, own ?? terrainText(condition, 'start'))
   ctx.note(line, mechanicGap(condition.name, 'starting'))
 }
 

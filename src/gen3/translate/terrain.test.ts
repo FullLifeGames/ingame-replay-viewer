@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { NEXT } from '../../script/testing'
 import { mechanicGap } from '../fallbacks'
 import { moveOf } from '../tables/lookup'
-import { gen7SceneOf, popUp } from '../testing'
+import { gen7SceneOf, gen9SceneOf, popUp } from '../testing'
 import { terrainText } from '../text/phrases-field'
 import { ownPhrase } from '../text/template'
 
@@ -99,6 +99,25 @@ describe("a terrain's end (#131)", () => {
     const scene = gen7SceneOf(KOKO_IN, `|-fieldend|${condition}`)
     expect(scene.steps).toEqual([text])
     expect(scene.fallbacks).toEqual([])
+  })
+})
+
+// `BattleScript_HadronEngineActivates` says STRINGID_HADRONENGINEACTIVATES inside the pop-up in
+// place of the Electric Terrain line (W7-35).
+describe('a terrain Hadron Engine starts (#131)', () => {
+  it("says Hadron Engine's line inside its pop-up", () => {
+    const scene = gen9SceneOf(
+      '|switch|p1a: Miraidon|Miraidon|100/100',
+      '|-fieldstart|move: Electric Terrain|[from] ability: Hadron Engine|[of] p1a: Miraidon',
+    )
+    expect(scene.steps.filter((step) => typeof step === 'string').join(' ')).toBe(
+      'Miraidon turned the ground into Electric Terrain, energizing its futuristic engine!',
+    )
+    expect(scene.steps[0]).toEqual(popUp('near', 'Hadron Engine', true))
+    expect(scene.steps.at(-1)).toEqual(popUp('near', 'Hadron Engine', false))
+    expect(scene.fallbacks).toEqual([
+      { line: NEXT + 1, ...mechanicGap('Electric Terrain', 'starting') },
+    ])
   })
 })
 
