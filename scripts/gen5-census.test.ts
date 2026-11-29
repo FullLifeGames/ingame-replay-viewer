@@ -75,17 +75,18 @@ describe('the census of one replay', () => {
     })
   })
 
-  // Scene: Dugtrio's Recover heals it; the heal names no effect, so it takes the move's.
-  it('keys a heal with no [from] after Recover under Recover', () => {
+  // Scene: Tyranitar's Heal Pulse heals Dugtrio; the heal names no effect, so it takes the move's.
+  // A status move's heal of its own user plays since #141, so the scene heals the target.
+  it('keys a heal with no [from] after Heal Pulse under Heal Pulse', () => {
     const json = replayJson('gen5ou-4', [
       '|move|p2a: Tyranitar|Crunch|p1a: Dugtrio',
       '|-damage|p1a: Dugtrio|40/100',
       '|turn|2',
-      '|move|p1a: Dugtrio|Recover|p1a: Dugtrio',
+      '|move|p2a: Tyranitar|Heal Pulse|p1a: Dugtrio',
       '|-heal|p1a: Dugtrio|90/100',
     ])
     expect(censusOf(json, NUMBERS)).toMatchObject({
-      unplayed: [{ cause: 'no sequence', event: 'heal', effect: 'Recover' }],
+      unplayed: [{ cause: 'no sequence', event: 'heal', effect: 'Heal Pulse' }],
     })
   })
 

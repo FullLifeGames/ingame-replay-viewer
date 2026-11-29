@@ -98,16 +98,16 @@ Each run replay's not-shown list names what Black 2 does not show of it, by kind
 
 | Replay                    | `unplayed`                                                                                           | `line`           | `plain`        | `set`   | `team`  |
 | ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -------------- | ------- | ------- |
-| `smogtours-gen1ou-995161` | 5: Rest's sleep, 4 heals                                                                             | 2 Reflects       |                |         |         |
+| `smogtours-gen1ou-995161` | 2: Rest's sleep and its silent heal                                                                  | 2 Reflects       |                |         |         |
 | `gen2ou-2718267553`       | 19: Reflect and Spikes on a side, confusion, Perish Song, Mean Look, Destiny Bond, Thief, Belly Drum |                  | 2 Baton Passes | 1 party | 1 party |
-| `gen3ou-2717564545`       | 10: Rock Blast's hits and count, Trace, Lum Berry, 3 Recovers                                        | 4 weather turns  |                |         | 1 party |
-| `gen4ou-2719079523`       | 4: Salac Berry, Outrage's locked turn                                                                | 6 weather turns  |                | 2 party |         |
+| `gen3ou-2717564545`       | 7: Rock Blast's hits and count, Trace, Lum Berry                                                     | 4 weather turns  |                |         | 1 party |
+| `gen4ou-2719079523`       | 2: Salac Berry and its Speed boost                                                                   | 6 weather turns  |                | 2 party |         |
 | `gen5ou-2718717830`       |                                                                                                      | 10 weather turns |                | 1 party |         |
 | `smogtours-gen5ou-862240` |                                                                                                      | 15 weather turns |                | 1 party |         |
 
 The weather turns are lines such as "The sunlight is strong.", for which the game's server puts no line. The forfeit and the winner's line print in the text box since #118 and left the list. Thundurus-Therian, Landorus-Therian and Rotom-Heat show in their own forms since #140. The `set` rows name Gen 2's Gengar, Gen 4's Aerodactyl and Latias, and the Gen 5 OU replays' Tentacruel and Latias: the log reveals no move, item or ability of each. The far sides of Gen 2 and Gen 3 bring 6 and show 5 and 3, so each party holds those alone. Every `unplayed` row of Gen 1 to 4 is a gap of the Gen 5 backend itself: a Gen 5 log with the same line would list it too.
 
-Other kinds that no run replay holds stay `unplayed` until an issue plays them: a one-hit KO, a move with no target, an HP set by a move, Transform, a forme change and Terastallization. The causes inside a kind that plays: a called move; a hit on the move's own user; a failure or a miss outside a move; a miss or an immunity of a Pokémon other than the move's target; a charge turn spent on its own, a charge skip of a move with no generated charge line, and a release that misses; a look alone; and an effect that no module writes, such as Frisk's item and Mummy's ability.
+Other kinds that no run replay holds stay `unplayed` until an issue plays them: a one-hit KO, a move with no target, an HP set by a move, Transform, a forme change and Terastallization. The causes inside a kind that plays: a move that another move calls, such as Copycat's (Pursuit on a switch and a locked move's next turn play as a first use since #141); a hit on the move's own user; a failure or a miss outside a move; a miss or an immunity of a Pokémon other than the move's target; a charge turn spent on its own, a charge skip of a move with no generated charge line, and a release that misses; a look alone; and an effect that no module writes, such as Frisk's item and Mummy's ability.
 
 ## The census of Gen 5 OU logs
 

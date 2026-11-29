@@ -23,6 +23,7 @@ import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { type Gen5Fallback, type UnplayedCause, unplayedFallback } from './fallbacks.ts'
 import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
+import { isCalledMove } from './move-effects.ts'
 import { gen5, gen5Move } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
@@ -82,13 +83,14 @@ function refsOf(event: ScriptEvent): PokemonRef[] {
   return 'source' in event ? [event.source] : []
 }
 
-/** Why an action waits whole, or undefined when it does not: several hits (D11), a called move,
- * or a charge turn or a look of its own that is no charge skip (#141 names each). */
+/** Why an action waits whole, or undefined when it does not: several hits (D11), a move another
+ * effect called (move-effects.ts; Pursuit on a switch and a locked move's turn play, #141), or a
+ * charge turn or a look of its own that is no charge skip (#141 names each). */
 function heldCause(action: Action, charge: ChargeSkip | undefined): UnplayedCause | undefined {
   const kinds = new Set(action.map((event) => event.kind))
   const [first] = action
   if (kinds.has('hitCount')) return 'several hits'
-  if (first?.kind === 'move' && first.calledBy !== undefined) return 'a called move'
+  if (first?.kind === 'move' && isCalledMove(first)) return 'a called move'
   if (charge !== undefined) return undefined
   if (kinds.has('prepare')) return 'a charge turn'
   return kinds.has('anim') ? 'a look alone' : undefined

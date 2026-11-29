@@ -1,5 +1,6 @@
 // The server's sequences of the moves' own effects (#109, lane plan D8; #141): Protect's line and
-// the line of a move it blocks, Focus Punch's focus, a drain's heal and a recoil, each in the order pokebw2's
+// the line of a move it blocks, Focus Punch's focus, a drain's heal, a recoil, a status move's heal
+// of its user and Pursuit's activation on a switch, each in the order pokebw2's
 // src/battle/handler/move_handlers.c and src/battle/btl_server_flow.c put it into the queue.
 // HandlerProtect also sets a turn flag and its counter, and HandlerFocuspunch a turn flag; the
 // client's view never reads them, so the sequences leave them out. Pure: every number of the game
@@ -8,8 +9,19 @@ import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
-import { conditionCauseId, effectId } from './names.ts'
+import { conditionCauseId, effectId, gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
+
+/** Whether another effect called the move: its `[from]` names something else than the move
+ * itself (Pursuit on a switch, which HandlerPursuitStart only moves ahead of the switch) and than
+ * a locked move's next turn (`lockedmove`, which the client sets as the turn's fight action).
+ * ServerControl_Fight runs both as any move, with the move's own line. */
+export function isCalledMove(move: EventOf<'move'>): boolean {
+  const by = move.calledBy
+  if (by === undefined) return false
+  const itself = by.kind === undefined && effectId('move', by.name) === effectId('move', move.move)
+  return !itself && conditionCauseId(by) !== 'lockedmove'
+}
 
 /** The effect that lasts the turn:
  * - Protect (HandlerProtect through BattleHandler_Message): its line;
@@ -63,10 +75,39 @@ function recoil(scene: EffectScene, event: EventOf<'damage'>) {
   ]
 }
 
+/** Whether @pkmn's Gen 5 data gives `move` the category Status and the target `self`: the moves
+ * whose heal of their user goes through ServerControl_SimpleRecover. */
+function healsItsUser(move: string): boolean {
+  const entry = gen5.moves.get(move)
+  return entry?.category === 'Status' && entry.target === 'self'
+}
+
+/** ServerControl_SimpleRecover: a status move's heal of its user, with no `[from]` and a line of
+ * its own (Rest's heal is silent), through ServerControl_RecoverHP and
+ * ServerControl_RecoverHPCore, then the line with the Pokémon healed. */
+function selfRecover(scene: EffectScene, event: EventOf<'heal'>) {
+  const who = scene.state.inPlace(event.who)
+  const move = scene.action[0]
+  if (who === undefined || move?.kind !== 'move' || isCalledMove(move)) return undefined
+  const plain = event.cause === undefined && event.silent !== true
+  if (!plain || !sameRef(move.user, event.who) || !healsItsUser(move.move)) return undefined
+  return [
+    ...recoverHp(scene, event.who, event.hp, who),
+    message(scene, LINES.hpRestored, [who.monId]),
+  ]
+}
+
+/** Pursuit on a switch: HandlerPursuitStart only queues the interrupt, and
+ * ServerControl_SwitchOut runs the Pursuit's action through ActionOrder_InterruptProc before its
+ * recall, so the server puts nothing for the activation. */
+const pursuit = (_: EffectScene, event: EventOf<'effectActivate'>) =>
+  event.effect.kind === 'move' && effectId('move', event.effect.name) === 'pursuit' ? [] : undefined
+
 /** The moves' own effects by the kind of event they write. */
 export const MOVE_EFFECT_SEQUENCES = {
   singleTurn,
   block,
-  heal: drain,
+  heal: (scene, event) => drain(scene, event) ?? selfRecover(scene, event),
   damage: recoil,
+  effectActivate: pursuit,
 } as const satisfies Sequences

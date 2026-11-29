@@ -194,7 +194,7 @@ describe('the test replays that run', () => {
     )
     expect(lists).toEqual({
       'smogtours-gen1ou-995161': {
-        unplayed: { status: 1, heal: 4 },
+        unplayed: { status: 1, heal: 1 },
         line: { effectStart: 2 },
       },
       'gen2ou-2718267553': {
@@ -214,13 +214,13 @@ describe('the test replays that run', () => {
         team: { party: 1 },
       },
       'gen3ou-2717564545': {
-        unplayed: { move: 1, damage: 2, hitCount: 1, ability: 2, itemEnd: 1, heal: 3 },
+        unplayed: { move: 1, damage: 2, hitCount: 1, ability: 2, itemEnd: 1 },
         line: { weather: 4 },
         team: { party: 1 },
       },
       'gen4ou-2719079523': {
         line: { weather: 6 },
-        unplayed: { itemEnd: 1, statChange: 1, move: 1, damage: 1 },
+        unplayed: { itemEnd: 1, statChange: 1 },
         set: { party: 2 },
       },
       'gen5ou-2718717830': {
