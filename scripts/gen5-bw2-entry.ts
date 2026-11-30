@@ -14,6 +14,7 @@ import type {
 import { type SetupSide, WORD } from '../src/gen5/setup-chain.ts'
 import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
 import { defineValue, enumAround, parseSymbols, pickSymbols } from './gen5-bw2-c.ts'
+import { type BackgroundInput, backgroundNumbers } from './gen5-bw2-backgrounds.ts'
 import { setupIndices } from './gen5-bw2-clients.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import {
@@ -70,12 +71,13 @@ export const BOOT_LINKS: Readonly<Record<string, string>> = {
   ov027: `${OVERLAYS}/ov027/delinks.txt`,
 }
 
-/** The texts of ENTRY_SOURCES by role, the battle overlay's symbols and name, and the boot
- * overlays' link files by overlay name. */
+/** The texts of ENTRY_SOURCES by role, the battle overlay's symbols and name, the boot overlays'
+ * link files by overlay name, and the backgrounds' files (gen5-bw2-backgrounds.ts). */
 export type EntryInput = Record<keyof typeof ENTRY_SOURCES, string> & {
   battleSymbols: string
   battleOverlay: string
   bootLinks: Readonly<Record<string, string>>
+  backgrounds: BackgroundInput
 }
 
 /** The functions the routine calls: the queue and the replace of the proc manager, the game
@@ -116,6 +118,10 @@ const LAYOUTS: Readonly<
       'battleStyle',
       'flags',
       'fieldSituation.bgm',
+      'fieldSituation.env.bgType',
+      'fieldSituation.env.terrain',
+      'fieldSituation.env.zoneId',
+      'fieldSituation.env.hour',
       'party',
       'playerInfo',
       'trainers',
@@ -278,6 +284,7 @@ export function entryNumbers(input: EntryInput): EntryNumbers {
     data: entryData(input, arm9),
     constants: entryConstants(input),
     trainerClasses: trainerClasses(input.trainerClasses),
+    backgrounds: backgroundNumbers(input.backgrounds),
     layouts,
     bufferSizes: Object.fromEntries(
       BUFFER_MAKERS.map((name) => [name, bufferSize(input.setupC, name)]),

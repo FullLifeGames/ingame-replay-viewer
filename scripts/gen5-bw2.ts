@@ -38,6 +38,7 @@ import {
   parseSymbols,
   pickSymbols,
 } from './gen5-bw2-c.ts'
+import { BACKGROUND_SOURCES, type BackgroundInput, ZONE_FILES } from './gen5-bw2-backgrounds.ts'
 import { battleNumbers } from './gen5-bw2-battle.ts'
 import { checkEffectLiterals } from './gen5-bw2-effect-literals.ts'
 import { EFFECT_SOURCES, effectNumbers } from './gen5-bw2-effects.ts'
@@ -195,18 +196,21 @@ const SOURCES = {
 type Sources = Record<keyof typeof SOURCES, string> & {
   bootLinks: Record<string, string>
   formFiles: Record<string, string>
+  backgrounds: BackgroundInput
 }
 
 const readAll = (read: Pokebw2Read, paths: Readonly<Record<string, string>>) =>
   Object.fromEntries(Object.entries(paths).map(([role, path]) => [role, read(path)]))
 
 /** Every file the generator parses, read through `read` before any parsing: the link files of
- * the boot overlays by overlay name, and the forms' files by role (gen5-bw2-forms.ts). */
+ * the boot overlays by overlay name, the forms' files by role (gen5-bw2-forms.ts), and the
+ * backgrounds' files by role with each zone's file by its name (gen5-bw2-backgrounds.ts). */
 export function readSources(read: Pokebw2Read): Sources {
   return {
     ...readAll(read, SOURCES),
     bootLinks: readAll(read, BOOT_LINKS),
     formFiles: readAll(read, FORM_FILES),
+    backgrounds: { ...readAll(read, BACKGROUND_SOURCES), zones: readAll(read, ZONE_FILES) },
   } as Sources
 }
 

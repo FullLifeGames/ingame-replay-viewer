@@ -17,6 +17,8 @@ const data = (name: string, address: number, module = 'arm9'): Bw2Symbol => ({
   module,
 })
 const word = (offset: number) => ({ offset, size: 4 })
+/** A zone's background at the one invented terrain of a path. */
+const background = (bgType: number, zoneId: number) => ({ bgType, terrain: 6, zoneId })
 const layout = (size: number, fields: StructLayout['fields']): StructLayout => ({
   size,
   align: 8,
@@ -62,6 +64,10 @@ export const ENTRY: EntryNumbers = {
     BtlSetup: layout(0x100, {
       battleStyle: word(0x0c),
       'fieldSituation.bgm': { offset: 0x0a, size: 2 },
+      'fieldSituation.env.bgType': { offset: 0x10, size: 2 },
+      'fieldSituation.env.zoneId': { offset: 0x16, size: 2 },
+      'fieldSituation.env.hour': { offset: 0x15, size: 1 },
+      'fieldSituation.env.terrain': word(0x18),
       party: { offset: 0x1c, size: 16 },
       playerInfo: { offset: 0x40, size: 16 },
       trainers: { offset: 0x50, size: 16 },
@@ -97,6 +103,17 @@ export const ENTRY: EntryNumbers = {
     TRAINER_CLASS_PKMN_BREEDER_M: 0x31,
     TRAINER_CLASS_CLERK_M_9: 0x13,
     TRAINER_CLASS_SWIMMER_M: 0x04,
+  },
+  // Every zone of the set, since the specs build replays whose IDs reach any of them.
+  backgrounds: {
+    route_19: background(0x2e, 0x1c3),
+    castelia_city: background(0x07, 0x0b5),
+    lostlorn_forest: background(0x19, 0x262),
+    clay_tunnel: background(0x31, 0x08a),
+    giant_chasm: background(0x0d, 0x2f1),
+    undella_bay: background(0x24, 0x14c),
+    desert_resort: background(0x13, 0x0e9),
+    pokemon_league_9: background(0x2a, 0x1d7),
   },
   bufferSizes: { TrainerBattleSetup_Create: 9 },
   // The two sides' elements of the setup's per-client arrays, the player's after the opponent's.
