@@ -1,8 +1,8 @@
 // The pause before an ability pop-up holds against the pinned tree (#134, plan §2): each script
-// of the table in pop-up-wait.ts pauses its wait right before its first pop-up in
-// battle_scripts_1.s, and the scripts the other pop-ups of the test replays run pause there not at
-// all. The file is read in place and nothing of it is written anywhere; the block skips without
-// the tree.
+// of the table in pop-up-wait.ts pauses its wait before its first pop-up in battle_scripts_1.s,
+// after the script's last visible instruction or label, and the scripts the other pop-ups of the
+// test replays run pause there not at all. The file is read in place and nothing of it is written
+// anywhere; the block skips without the tree.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -32,6 +32,8 @@ const AT_ONCE = [
 
 const POP_UP = /^(?:call BattleScript_AbilityPopUp\w*|showabilitypopup)$/
 const LABEL = /^\w+::?$/
+/** An instruction that shows something or leaves the script, so no pause before it holds a pop-up. */
+const SHOWS = /^(?:print\w*|playanimation\w*|\w*animation|flushtextbox|call|goto|return|end\d?)\b/
 
 /** The script's lines from `label` on, trimmed, without blank lines and comments. */
 function scriptFrom(source: string, label: string): string[] | undefined {
@@ -41,32 +43,35 @@ function scriptFrom(source: string, label: string): string[] | undefined {
 }
 
 /**
- * The instruction right before the first pop-up of `label`, '' where the pop-up comes first, or
- * what keeps the script from having one.
+ * The instructions between the first pop-up of `label` and the script's previous visible
+ * instruction or label, none where the pop-up comes first, or what keeps the script from having
+ * one. A pause anywhere in them holds the pop-up back.
  */
-function beforePopUp(source: string, label: string): { before: string } | { broken: string } {
+function beforePopUp(source: string, label: string): { before: string[] } | { broken: string } {
   const lines = scriptFrom(source, label)
   if (lines === undefined) return { broken: 'battle_scripts_1.s does not define it' }
   const end = lines.findIndex((line) => LABEL.test(line) || POP_UP.test(line))
   if (end === -1 || !POP_UP.test(lines[end] ?? '')) {
     return { broken: 'shows no pop-up before its next label' }
   }
-  return { before: end === 0 ? '' : (lines[end - 1] ?? '') }
+  const lead = lines.slice(0, end)
+  const shown = lead.findLastIndex((line) => SHOWS.test(line))
+  return { before: lead.slice(shown + 1) }
 }
 
 /** What breaks the rule that `label` pauses `wait` (none where undefined) before its pop-up. */
 function brokenRule(source: string, label: string, wait: Wait | undefined): string | undefined {
   const found = beforePopUp(source, label)
   if ('broken' in found) return found.broken
-  const { before } = found
+  const pauses = found.before.filter((line) => line.startsWith('pause '))
   if (wait === undefined) {
-    return before.startsWith('pause ') ? `"${before}" stands before its pop-up` : undefined
+    return pauses.length > 0 ? `"${pauses.join('; ')}" stands before its pop-up` : undefined
   }
   const expected = `pause B_WAIT_TIME_${wait.toUpperCase()}`
-  if (before === expected) return undefined
-  return before === ''
-    ? `its pop-up comes first, not "${expected}"`
-    : `"${before}" stands before its pop-up, not "${expected}"`
+  if (pauses.join() === expected) return undefined
+  return pauses.length === 0
+    ? `no pause stands before its pop-up, not "${expected}"`
+    : `"${pauses.join('; ')}" stands before its pop-up, not "${expected}"`
 }
 
 describe.skipIf(!existsSync(SCRIPTS_FILE))(
