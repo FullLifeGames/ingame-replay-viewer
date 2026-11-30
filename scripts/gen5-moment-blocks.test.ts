@@ -97,7 +97,7 @@ describe('blocksScene', () => {
   })
 
   it('logs the block lines', () => {
-    expect(scene(REPLAY).lines[0]).toBe('b1: lines 12, 13; 3 commands')
+    expect(scene(REPLAY).lines[0]).toBe('b1: lines 13, 14; 3 commands')
   })
 
   it('refuses a replay built on another pin, and one of another version', () => {
@@ -118,11 +118,11 @@ describe('blockLines', () => {
 
   it('logs each block by name, lines and commands, with the text of each line it shows', () => {
     expect(blockLines(REPLAY, { banks: BANKS, sideOf })).toEqual([
-      'b1: lines 12, 13; 3 commands',
+      'b1: lines 13, 14; 3 commands',
       'b1 SC_MOVE_MSG 7, 33; Bank0016_Text_FoesUsedTackle: The foe’s {who} used Tackle!',
       'b1 SC_DAMAGE_PLURAL 1, 3, 33; bytes 5',
       'b1 SC_MSG_STD; message 1: It’s super effective!',
-      'b2: lines 16; 1 command',
+      'b2: lines 17; 1 command',
       'b2 SC_MSG_SET 5; message 0: {who} avoided the attack!',
     ])
   })

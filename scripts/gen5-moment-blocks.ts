@@ -11,6 +11,7 @@ import type { Gen5Replay } from '../src/gen5/backend/replay.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { replayPlan } from '../src/gen5/replay-plan.ts'
 import type { ServerCommand } from '../src/gen5/server-cmd.ts'
+import { lineNumber } from '../src/script/lines.ts'
 import type { Battle } from './gen5-moment-read.ts'
 import { moveLineLabel, type Side, type TEXT_BANKS, textId, textLine } from './gen5-moment-scene.ts'
 
@@ -42,7 +43,7 @@ function shownText(command: ServerCommand, text: BlockText): string {
 export function blockLines(replay: Pick<Gen5Replay, 'blocks'>, text: BlockText): string[] {
   return replay.blocks.flatMap(({ name, lines, commands }) => {
     const count = `${String(commands.length)} command${commands.length === 1 ? '' : 's'}`
-    const head = `${name}: lines ${lines.join(', ')}; ${count}`
+    const head = `${name}: lines ${lines.map(lineNumber).join(', ')}; ${count}`
     return [
       head,
       ...commands.map((command) => {
