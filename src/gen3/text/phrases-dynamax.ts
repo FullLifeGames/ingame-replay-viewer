@@ -8,3 +8,7 @@ export const DYNAMAX_TEMPLATES = {
   timeToDynamax: tagged('STRINGID_TIMETODYNAMAX', () => 'Time to Dynamax!'),
   timeToGigantamax: tagged('STRINGID_TIMETOGIGANTAMAX', () => 'Time to Gigantamax!'),
 }
+
+/** The line before the growth, for a Gigantamax where `gigantamax` is set. */
+export const timeToDynamax = (gigantamax: boolean) =>
+  (gigantamax ? DYNAMAX_TEMPLATES.timeToGigantamax : DYNAMAX_TEMPLATES.timeToDynamax).render()

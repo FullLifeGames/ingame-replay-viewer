@@ -9,7 +9,8 @@
 // activation calls its target back (`PURSUIT`). Transform says the species its user turned into
 // (`BattleScript_EffectTransform`). The ROM's MOVE op for Transform gives the copy the personality
 // and shininess of the target's party mon, as `Cmd_transformdataexecution` does, so the copy draws
-// the target's colours and Spinda's spots from the team table.
+// the target's colours and Spinda's spots from the team table. A Dynamax's start and end take
+// their own path (`dynamax.ts`).
 import { toID } from '@pkmn/dex'
 
 import type { PokemonRef } from '../../script/types'
@@ -32,6 +33,7 @@ import {
 } from '../text/phrases-turn'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { HIT_TURN, isFutureMove } from './anim-turn'
+import { dynamaxEnd, dynamaxStart } from './dynamax'
 import { gasWaits } from './gas'
 import { hit, hitLines } from './hits'
 import { bar, drain, isSubstituteCost } from './hp'
@@ -77,6 +79,7 @@ const SINGLE_TURN_ANIM: Partial<Readonly<Record<string, Anim>>> = {
 }
 
 export function effectStart(event: EventOf<'effectStart'>, ctx: Context): void {
+  if (dynamaxStart(event, ctx)) return
   const { who, effect, line } = event
   const volatile = VOLATILES[toID(effect.name)]
   if (volatile !== undefined) {
@@ -105,7 +108,7 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
     substituteBreaks(event, ctx)
     return
   }
-  if (gasWaits(event, ctx)) return
+  if (gasWaits(event, ctx) || dynamaxEnd(event, ctx)) return
   if (!event.silent) ctx.print(line, endLine(event, ctx))
   if (!event.silent && isFutureMove(effect.name)) futureHit(event, ctx)
   if (volatile !== undefined) {

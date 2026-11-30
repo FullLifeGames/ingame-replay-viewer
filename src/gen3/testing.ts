@@ -1,7 +1,7 @@
 // Spec helpers for the Gen 3 game backend: the instruction stream of a short battle log.
 import type { Side } from '../script/types'
 import type { BattleScript } from '../script/events'
-import { gen7ScriptOf, gen9ScriptOf, NEXT, scriptOf } from '../script/testing'
+import { gen7ScriptOf, gen8ScriptOf, gen9ScriptOf, NEXT, scriptOf } from '../script/testing'
 import { buildGen3Stream, type Gen3Stream } from './backend'
 import type { Instruction } from './stream/instructions'
 import { abilityOf } from './tables/lookup'
@@ -53,6 +53,9 @@ function sceneAfterLeads(script: BattleScript) {
  * with their lines and the fallbacks there.
  */
 export const gen7SceneOf = (...lines: string[]) => sceneAfterLeads(gen7ScriptOf(...lines))
+
+/** The same for a Gen 8 log, for a Dynamax (#135). */
+export const gen8SceneOf = (...lines: string[]) => sceneAfterLeads(gen8ScriptOf(...lines))
 
 /** The same for a Gen 9 log, for the items and abilities only a later generation has. */
 export const gen9SceneOf = (...lines: string[]) => sceneAfterLeads(gen9ScriptOf(...lines))
