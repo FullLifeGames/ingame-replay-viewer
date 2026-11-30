@@ -16,7 +16,10 @@
 // the doesn't-affect line, and Thundurus knocks Starmie out; turn 15, Scizor comes in and the far
 // Ferrothorn makes its doll; turn 16, Scizor makes its own, and Ferrothorn's Power Whip hits it
 // as a quarter; turn 17, Darmanitan comes in; turn 18, Darmanitan's Flare Blitz breaks Scizor's
-// doll as a quadruple. Every line plays through the backend as buildGen5Replay writes it.
+// doll as a quadruple. 142-4's turn: turn 19 opens with Darmanitan's Custap Berry, which the
+// server sends with no line before it, so the window hides first (plan D3), and Darmanitan's
+// Rock Slide goes before Scizor's Swords Dance. Every line plays through the backend as
+// buildGen5Replay writes it.
 
 /** A turn's close in the rain, which Black 2 shows nothing for, and in the sun. */
 const RAIN = ['|', '|-weather|RainDance|[upkeep]'] as const
@@ -164,6 +167,15 @@ export const SEQUENCES_TURNS: readonly string[] = [
   '|-supereffective|p1a: Scizor',
   '|-end|p1a: Scizor|Substitute',
   '|-damage|p2a: Darmanitan|15/100|[from] Recoil',
+  '|move|p1a: Scizor|Swords Dance|p1a: Scizor',
+  '|-boost|p1a: Scizor|atk|2',
+  ...RAIN,
+  '|upkeep',
+  '|turn|19',
+  '|-enditem|p2a: Darmanitan|Custap Berry|[eat]',
+  '|-activate|p2a: Darmanitan|item: Custap Berry|[consumed]',
+  '|move|p2a: Darmanitan|Rock Slide|p1a: Scizor',
+  '|-damage|p1a: Scizor|20/100',
   '|move|p1a: Scizor|Swords Dance|p1a: Scizor',
   '|-boost|p1a: Scizor|atk|2',
 ]

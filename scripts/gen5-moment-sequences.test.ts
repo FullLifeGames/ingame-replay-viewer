@@ -34,12 +34,14 @@ const SPECIES = new Map(
 // near side against Darmanitan in Politoed's rain: a switch by choice, U-turn's and Volt Switch's
 // went-back lines, a faint, Baton Pass with no recall line, Natural Cure after the recall,
 // Roar's look before its drag, Volt Absorb's heal and its line at full HP, a doll on each side,
-// and Scizor's doll hit as a quarter and broken as a quadruple.
+// Scizor's doll hit as a quarter and broken as a quadruple, and a turn that Darmanitan's Custap
+// Berry opens with no line.
 describe('the sequences turns', () => {
-  it('start at the first turn and end with Scizor’s Swords Dance after its doll broke', () => {
+  it('start at the first turn and end with Scizor’s Swords Dance after Custap Berry’s turn', () => {
     expect(SEQUENCES_TURNS[0]).toBe('|turn|1')
     expect(SEQUENCES_TURNS).toContain('|drag|p1a: Politoed|Politoed, M|80/100')
     expect(SEQUENCES_TURNS.at(-2)).toBe('|move|p1a: Scizor|Swords Dance|p1a: Scizor')
+    expect(SEQUENCES_TURNS).toContain('|-enditem|p2a: Darmanitan|Custap Berry|[eat]')
   })
 
   it('use moves each Pokémon learns in Gen 5', async () => {
@@ -110,6 +112,16 @@ const SEQUENCE_BLOCKS: [string, string[], Gen5Line | undefined][] = [
     EFFECT_LINE.noEffect,
   ],
   ['|-start|p2a: Ferrothorn|Substitute', ['SC_SUBSTITUTE_CREATE', 'SC_MSG_SET'], undefined],
+  [
+    '|-enditem|p2a: Darmanitan|Custap Berry|[eat]',
+    ['SC_HIDE_MSG_WINDOW', 'SC_USE_HELD_ITEM'],
+    undefined,
+  ],
+  [
+    '|-activate|p2a: Darmanitan|item: Custap Berry|[consumed]',
+    ['SC_MSG_SET', 'SC_OP_SET_ITEM', 'SC_OP_CONSUME_ITEM'],
+    EFFECT_LINE.custapBerry,
+  ],
   ['|-start|p1a: Scizor|Substitute', ['SC_SUBSTITUTE_CREATE', 'SC_MSG_SET'], undefined],
 ]
 
@@ -117,9 +129,9 @@ describe('the sequences turns as blocks', () => {
   const replay = buildGen5Replay(buildBattleScript(SEQUENCES), ROOMY)
   const blockOf = (line: number) => replay.blocks.find((block) => block.lines.includes(line))
 
-  it('give forty-seven blocks, each with commands', () => {
+  it('give fifty-one blocks, each with commands', () => {
     expect(replay.blocks.map((block) => block.name)).toEqual(
-      Array.from({ length: 47 }, (_, i) => `b${String(i + 1)}`),
+      Array.from({ length: 51 }, (_, i) => `b${String(i + 1)}`),
     )
     expect(replay.blocks.filter((block) => block.commands.length === 0)).toEqual([])
   })
@@ -159,6 +171,14 @@ describe('the sequences turns as blocks', () => {
   ])('hit the doll of %s by the type chart', (text, degree) => {
     const hit = blockOf(lineOf(text))?.commands.find((one) => one.command === 'SC_DAMAGE_EFFECT')
     expect(hit?.args[1]).toBe(ROOMY.battle.constants[degree])
+  })
+
+  // Plan D3: Custap Berry's turn opens with no line, so the window hides before the berry; a turn
+  // that opens with a move's line hides nothing.
+  it('open Custap Berry’s turn with the hidden window, and a move’s turn with its line', () => {
+    const first = (text: string) => blockOf(lineOf(text))?.commands[0]?.command
+    expect(first('|-enditem|p2a: Darmanitan|Custap Berry|[eat]')).toBe('SC_HIDE_MSG_WINDOW')
+    expect(first('|move|p2a: Darmanitan|Flare Blitz|p1a: Scizor')).toBe('SC_MOVE_MSG')
   })
 
   it('send no recall line for Baton Pass', () => {
