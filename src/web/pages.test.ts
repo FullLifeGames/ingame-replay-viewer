@@ -199,9 +199,10 @@ describe('the words for visitors', () => {
     expect(page(VIEWER).match(/id="progress"/g)).toHaveLength(1)
   })
 
-  // The web README quotes the line a Gen 8 replay gets; the quote follows PLAYED_FORMATS.
-  it('quotes the generation line in the web README as the viewer shows it', () => {
-    const line = fillLine(VISITOR_LINES.generation.text, { gen: '8', formats: PLAYED_FORMATS })
+  // The web README quotes the line a doubles replay gets (#135): no log reaches the generation
+  // line since Gen 8 plays.
+  it('quotes the game type line in the web README as the viewer shows it', () => {
+    const line = fillLine(VISITOR_LINES.gameType.text, { gameType: 'doubles' })
     expect(squeezed(README)).toContain(`"${line}"`)
   })
 

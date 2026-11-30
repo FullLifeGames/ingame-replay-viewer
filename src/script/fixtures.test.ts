@@ -118,7 +118,7 @@ describe('formatOf', () => {
     expect(formatOf(id)).toBe(format)
   })
 
-  it.each(['gen8ou-1', 'gen3uu-1', 'gen3randomdoublesbattle-1', 'gen3ou', 'replay-gen3ou-1'])(
+  it.each(['gen10ou-1', 'gen3uu-1', 'gen3randomdoublesbattle-1', 'gen3ou', 'replay-gen3ou-1'])(
     'refuses %s, which names no test-replay format',
     (id) => {
       expect(formatOf(id)).toBeUndefined()
