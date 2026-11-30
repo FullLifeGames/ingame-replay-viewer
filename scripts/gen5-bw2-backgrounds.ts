@@ -10,6 +10,7 @@ import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
 import type { BackgroundNumbers } from '../src/gen5/bw2-numbers.ts'
 import { closingBrace, literal } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
+import { parsed } from './gen5-bw2-json.ts'
 import { listConstants } from './gen5-bw2-trainer.ts'
 
 /** The files the reader takes, by role, besides the zones' own files. */
@@ -40,14 +41,6 @@ interface BackgroundRow {
 /** The tile class of a path, where a trainer spots the player. */
 const PATH_TILE = 'TILE_CLASS_NORMAL'
 const TERRAIN_TABLE = 'TILE_CLASS_BATTLE_TERRAINS'
-
-function parsed(text: string, file: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw bw2Error(`${file} is no JSON`)
-  }
-}
 
 /** The list under `key` of the JSON file `file`. */
 function listOf(text: string, file: string, key: string): unknown[] {

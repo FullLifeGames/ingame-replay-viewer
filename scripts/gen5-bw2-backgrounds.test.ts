@@ -52,6 +52,15 @@ describe('backgroundNumbers on tables that lack a zone or a background', () => {
     )
   })
 
+  it('throws by file name on a zone file or a table that is no JSON', () => {
+    expect(() => backgroundNumbers(withZone('clay_tunnel', '{'))).toThrow(
+      `${ZONE_FILES.clay_tunnel ?? ''} is no JSON`,
+    )
+    expect(() => backgroundNumbers({ ...INPUT, types: '[' })).toThrow(
+      `${BACKGROUND_SOURCES.types} is no JSON`,
+    )
+  })
+
   it('throws on a zone file without battle_bg', () => {
     const input = withZone('undella_bay', JSON.stringify({ map_type: 3, weather: 1 }))
     expect(() => backgroundNumbers(input)).toThrow('the zone undella_bay names no battle_bg')
