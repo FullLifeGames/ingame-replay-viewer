@@ -161,11 +161,10 @@ export function teamParties(
   return { ...sealParties(written, format), written }
 }
 
-/** The direct entry's team as the park writes it: the hand team with the names given, the
- * Youngster and the set's first background, which has no fallback, or the test replay's teams,
- * names, far class and background. src/script/
- * resolves as the page's bundler does, which plain Node cannot load, so the replay's module goes
- * through Vite's module runner. */
+/** The direct entry's team as the park writes it: the hand team (no fallback) with the names
+ * given, the Youngster and the set's first background, or the test replay's teams, names, far
+ * class and background. src/script/ resolves as the page's bundler does, which plain Node cannot
+ * load, so the replay's module goes through Vite's module runner. */
 export async function momentTeam(
   team: MomentTeam,
   numbers: ReplayNumbers,

@@ -67,7 +67,7 @@ const NAMES = { player: 'Ann', opponent: 'Bo' }
 
 /** The class of the shipped save's trainer: the park writes its number from the list. */
 const opponentClass = FALLBACK_CLASS
-/** The background the hand team takes: the set's first zone (#144, plan D6). */
+/** The background the park writes for the table's entries: the set's first zone (#144, plan D6). */
 const background = BACKGROUND_ZONES[0]
 
 /** The direct entry of `entry` with the gauge's hide of the HP numbers, after no battle check. */
