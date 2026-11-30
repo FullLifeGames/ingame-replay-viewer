@@ -266,6 +266,18 @@ function outroScene(input: Input): Scene | undefined {
   return { name: shot.name, shots: [shot], check: outroCheck(input, end.outcome) }
 }
 
+/**
+ * The scenes of the gimmicks, in the order of the plan. Neither default run holds a gimmick: 994052
+ * is a Gen 3 battle, and the hand-made battle keeps the frames of the module's baseline (#89, #126,
+ * #132).
+ */
+export const GIMMICK_SCENES: readonly string[] = [
+  'first-tera',
+  'first-mega',
+  'first-mega-sprite',
+  'first-zpower',
+]
+
 const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[] = [
   ['intro', introScene],
   ['near-balls', (input) => ballScene(input.stream, 'near')],

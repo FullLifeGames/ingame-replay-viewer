@@ -16,7 +16,7 @@ import {
 import type { StreamPlan } from './rom-shot.ts'
 import { readLaneStream } from './rom-shot-lane.ts'
 import { PROGRESS_HEADER_PATH, readProgressLayout } from './rom-shot-run.ts'
-import { missingScenes } from './rom-shot-scenes.ts'
+import { GIMMICK_SCENES, missingScenes } from './rom-shot-scenes.ts'
 import { handMadeStream } from './rom-shot-stream.ts'
 
 describe('the arguments of rom:shots', () => {
@@ -122,10 +122,9 @@ describe('the scenes a run must have', () => {
     expect(requiresEveryScene('994086')).toBe(false)
   })
 
-  it('leave out first-tera, the Mega scenes and first-zpower for the default runs (#89, #126, #132)', () => {
+  it("leave out the gimmicks' scenes for the default runs (#89, #126, #132)", () => {
     expect(missingThatFails('994052', ['first-tera'])).toEqual([])
-    const gimmicks = ['first-tera', 'first-mega', 'first-mega-sprite', 'first-zpower']
-    expect(missingThatFails('994052', gimmicks)).toEqual([])
+    expect(missingThatFails('994052', GIMMICK_SCENES)).toEqual([])
     expect(missingThatFails('hand-made', ['first-tera', 'first-move'])).toEqual(['first-move'])
     expect(missingThatFails('994086', ['first-move'])).toEqual([])
     expect(missingThatFails('hand-made', missingScenes(handMadeStream()))).toEqual([])

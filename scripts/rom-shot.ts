@@ -41,6 +41,7 @@ import {
 import type { ProgressLayout } from './rom-shot-run.ts'
 import type { Expected, SceneVerdict, ToolOutput } from './rom-shot-run.ts'
 import { missingScenes, refusalScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
+import { GIMMICK_SCENES } from './rom-shot-scenes.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 import { lanePlay, parseLaneArgs, readLane } from './rom-shot-lane.ts'
 import type { Lane, LanePlay, ShotArgs } from './rom-shot-lane.ts'
@@ -78,14 +79,10 @@ export function requiresEveryScene(name: string): boolean {
   return name === DEFAULT_REPLAY || name === HAND_MADE
 }
 
-// Neither default run holds a Terastallization, a Mega Evolution or a Z-Move: 994052 is a Gen 3
-// battle, and the hand-made battle keeps the frames of the module's baseline (#89, #126, #132).
-const NOT_IN_DEFAULT_RUNS = ['first-tera', 'first-mega', 'first-mega-sprite', 'first-zpower']
-
-/** The scenes a run lacks that fail it: for a default run, every one but those it cannot hold. */
+/** The scenes a run lacks that fail it: for a default run, every one but the gimmicks' scenes. */
 export function missingThatFails(name: string, missing: readonly string[]): string[] {
   if (!requiresEveryScene(name)) return []
-  return missing.filter((scene) => !NOT_IN_DEFAULT_RUNS.includes(scene))
+  return missing.filter((scene) => !GIMMICK_SCENES.includes(scene))
 }
 
 /** The ids of the test replays among the files of test/fixtures/replays/, in their order. */

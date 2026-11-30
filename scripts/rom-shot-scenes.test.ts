@@ -4,11 +4,9 @@ import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import { DUGTRIO, streamOf } from '../src/gen3/stream/testing.ts'
 
 import { SCREEN } from './rom-shot-probes.ts'
-import { missingScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
+import { GIMMICK_SCENES, missingScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
 import { handMadeStream } from './rom-shot-stream.ts'
 
-// The hand-made battle holds no Terastallization, Mega Evolution or Z-Move (#89, #126, #132).
-const HAND_MADE_LACKS = ['first-tera', 'first-mega', 'first-mega-sprite', 'first-zpower']
 const scenesFor = (instructions: readonly Instruction[]) => scenesOf(streamOf(instructions))
 const named = (instructions: readonly Instruction[], name: string) =>
   scenesFor(instructions).find((scene) => scene.name === name)
@@ -30,7 +28,7 @@ describe('the scene points of a decoded instruction list (S6)', () => {
       'win',
       'outro',
     ])
-    expect(missingScenes(handMadeStream())).toEqual(HAND_MADE_LACKS)
+    expect(missingScenes(handMadeStream())).toEqual(GIMMICK_SCENES)
   })
 
   it('names each scene a stream lacks', () => {
@@ -40,10 +38,7 @@ describe('the scene points of a decoded instruction list (S6)', () => {
       'send-outs',
       'level',
       'weather-start',
-      'first-tera',
-      'first-mega',
-      'first-mega-sprite',
-      'first-zpower',
+      ...GIMMICK_SCENES,
       'first-move',
       'first-hp',
       'first-status',
