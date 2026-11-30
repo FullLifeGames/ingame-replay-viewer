@@ -284,3 +284,17 @@ Two runs for #141 on 29 November 2026, each from power-on, each alone, at a fram
 - Run 50 plays the whole replay. Its frames show Protect's block, Ferrothorn's Iron Barbs after Starmie's Rapid Spin and Volcarona's drain from Scizor. Its marks do not compare with run 3's, which came before #137 hid the HP numbers and #140 gave Thundurus-Therian its form.
 - In both runs both parties held the backend's order at every block's answer. The run's not-shown list holds the 10 weather turns and Tentacruel's `set` row alone, as the replay spec's does, and the scene lists nothing for its hand turns but the rain's turns.
 - Neither run made a request off the machine or left storage behind. The frames stay on the build machine.
+
+Two runs for #142 on 30 November 2026, each from power-on, each alone, at a frame every 10 frames:
+
+| Run                               | Blocks answered | Longest block       | Frames from `hp-before` to `last-scene` | Wall time |
+| --------------------------------- | --------------- | ------------------- | --------------------------------------- | --------- |
+| `gen5ou-2718717830`, run 60       | 59 of 59        | 868 of 3,000 frames | 25,938                                  | 33.2 min  |
+| `smogtours-gen5ou-862240`, run 60 | 78 of 78        | 952 of 3,000 frames | 31,687                                  | 41.0 min  |
+
+- Darmanitan's U-turn on turn 2 of `gen5ou-2718717830` plays in the server's order: "The foe's Darmanitan went back to abc2158!", the recall, the far box gone, U-turn's effect at the empty place, then the send-out line for Blissey.
+- On turn 4 Blissey's withdraw line comes first, and its poison icon stays on the box through the recall until the box goes. No frame shows the box without the icon: the cure and the clear fall between two frames, and Blissey never comes back.
+- Turn 20 of `smogtours-gen5ou-862240` opens with Tyranitar's Custap Berry. The window hides, the item's effect plays on Tyranitar with no line, then "The foe's Tyranitar's Custap Berry let it move first!" shows.
+- In both runs both parties held the backend's order at every block's answer, and no hash stayed pending. Without the `name` rows, each not-shown list equals the replay spec's: the weather turns, 10 and 15, and the `set` row of Tentacruel and of Latias. Each `name` list holds the near trainer's name alone, and isolatedstar's matches the real spec's row.
+- #142 changed the blocks, so these marks do not compare with run 50's or run 40's.
+- Neither run made a request off the machine or left storage behind. The frames stay on the build machine.
