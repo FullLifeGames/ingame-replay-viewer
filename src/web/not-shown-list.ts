@@ -52,7 +52,7 @@ export const NOT_SHOWN_WORDS = {
     name: 'a name the game cuts short',
     unplayed: 'an event the game does not play yet',
     line: 'a line the game neither prints nor plays',
-    plain: 'the stat stages a Pokémon passes on or the look of a drag',
+    plain: "a drag's own look",
   } satisfies Record<FallbackKind, string>,
 } as const
 

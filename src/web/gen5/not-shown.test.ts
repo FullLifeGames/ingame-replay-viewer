@@ -90,7 +90,7 @@ describe('notShownRows', () => {
       },
     ])
     expect(notShownRows({ dropped: [], fallbacks: [plain] }, lines).map(rowText)).toEqual([
-      'Line 1, the stat stages a Pokémon passes on or the look of a drag, a stand-in shows: ' +
+      "Line 1, a drag's own look, a stand-in shows: " +
         '|drag|p1a: Vaporeon|Vaporeon, F|100/100; ' +
         'plays as a plain switch: the look of the drag after Tackle',
     ])
