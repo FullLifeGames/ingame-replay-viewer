@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { plain, popUp, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
 
 describe('ability pop-ups', () => {
   it('sends the leads out, then raises and plays Sand Stream inside its pop-up (X10)', () => {
@@ -13,6 +13,7 @@ describe('ability pop-ups', () => {
     expect(ops.slice(0, 6)).toEqual(['intro', 'print', 'print', 'sendOut', 'print', 'sendOut'])
     const scene = result.instructions.filter(({ line }) => line >= NEXT)
     expect(scene.map(({ instruction }) => plain(instruction))).toEqual([
+      pause('short'),
       popUp('far', 'Sand Stream', true),
       { op: 'weather', weather: 'sand' },
       'A sandstorm kicked up!',
@@ -40,6 +41,7 @@ describe('ability pop-ups', () => {
       'Bob sent out Metagross!',
       { op: 'switchIn', side: 'far', slot: 1, hp: 100, status: 'none' },
       popUp('near', 'Intimidate', true),
+      pause('short'),
       popUp('far', 'Clear Body', true),
       "The opposing Metagross's stats were not lowered!",
       popUp('far', 'Clear Body', false),

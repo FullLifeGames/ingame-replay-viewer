@@ -1,4 +1,4 @@
-{"length":6995,"crc32":"bebd1fd0","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
+{"length":7010,"crc32":"e54904b5","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by smlt3yex epic!"}
 {"line":39,"op":"print","text":"smlt3yex epic sent out SLOTH.!"}
@@ -54,6 +54,7 @@
 {"line":81,"op":"withdraw","side":"far"}
 {"line":81,"op":"print","text":"smlt3yex epic sent out LUST.!"}
 {"line":81,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":82,"op":"pause","wait":"short"}
 {"line":82,"op":"ability","side":"far","ability":227,"show":true}
 {"line":82,"op":"print","text":"The battlefield got weird!"}
 {"line":82,"op":"ability","side":"far","ability":227,"show":false}
@@ -272,6 +273,7 @@
 {"line":262,"op":"withdraw","side":"far"}
 {"line":262,"op":"print","text":"smlt3yex epic sent out LUST.!"}
 {"line":262,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":263,"op":"pause","wait":"short"}
 {"line":263,"op":"ability","side":"far","ability":227,"show":true}
 {"line":263,"op":"print","text":"The battlefield got weird!"}
 {"line":263,"op":"ability","side":"far","ability":227,"show":false}
@@ -307,6 +309,7 @@
 {"line":290,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
 {"line":291,"op":"hp","side":"near","hp":88}
 {"line":291,"op":"print","text":"Pointed stones dug into Tyranitar!"}
+{"line":292,"op":"pause","wait":"short"}
 {"line":292,"op":"ability","side":"near","ability":45,"show":true}
 {"line":292,"op":"weather","weather":"sand"}
 {"line":292,"op":"print","text":"A sandstorm kicked up!"}
@@ -350,6 +353,7 @@
 {"line":325,"op":"print","text":"The opposing ENVY.'s Alakazite is reacting to smlt3yex epic's Mega Ring!"}
 {"line":325,"op":"megaEvolve","side":"far","species":912}
 {"line":325,"op":"print","text":"The opposing ENVY. has Mega Evolved into Mega Alakazam!"}
+{"line":326,"op":"pause","wait":"short"}
 {"line":326,"op":"ability","side":"far","ability":45,"show":true}
 {"line":326,"op":"ability","side":"far","ability":45,"show":false}
 {"line":327,"op":"print","text":"The opposing ENVY. used Focus Blast!"}
@@ -406,6 +410,7 @@
 {"line":364,"op":"hp","side":"near","hp":71}
 {"line":368,"op":"print","text":"smlt3yex epic sent out ENVY.!"}
 {"line":368,"op":"switchIn","side":"far","slot":5,"hp":95,"status":"none"}
+{"line":369,"op":"pause","wait":"short"}
 {"line":369,"op":"ability","side":"far","ability":146,"show":true}
 {"line":369,"op":"ability","side":"far","ability":146,"show":false}
 {"line":370,"op":"turn","number":27}

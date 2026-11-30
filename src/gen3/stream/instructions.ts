@@ -31,7 +31,7 @@ type Arrows = keyof typeof ARROWS
 type Effectiveness = keyof typeof EFFECTIVENESS
 export type Volatile = keyof typeof VOLATILE
 export type Anim = keyof typeof ANIM
-type Wait = keyof typeof WAIT
+export type Wait = keyof typeof WAIT
 
 interface OnSide {
   readonly side: Side

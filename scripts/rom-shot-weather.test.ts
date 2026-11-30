@@ -94,10 +94,11 @@ describe('the weather an ability starts, on the screen (#22)', () => {
     const stream = decodeStream(replayBytes(json))
     expect(weatherScene(stream)?.shots[1]).toEqual({
       name: 'weather-start',
-      done: 9,
+      done: 10,
       frames: 60,
     })
-    expect(stream.instructions.slice(6, 11).map((instruction) => instruction.op)).toEqual([
+    expect(stream.instructions.slice(6, 12).map((instruction) => instruction.op)).toEqual([
+      'pause',
       'ability',
       'weather',
       'print',

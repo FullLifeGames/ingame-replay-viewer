@@ -2,26 +2,32 @@
 // what the ability does and takes the pop-up down. An event an ability caused runs inside its
 // holder's pop-up; an `-ability` line shows the pop-up with its line, if it has one, and keeps it up
 // over the stat changes it causes right after it (`BattleScript_IntimidateActivates`). An ability
-// that takes the place of another says so inside its pop-up where the game does (Mummy). An ability
-// the expansion lacks is text without a pop-up (plan §4).
+// that takes the place of another says so inside its pop-up where the game does (Mummy). A pop-up
+// whose script pauses before it in the expansion gets a PAUSE of that wait first (#134,
+// `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
 import type { ScriptEvent } from '../../script/events'
 import type { Effect, PokemonRef } from '../../script/types'
 import { abilityOf } from '../tables/lookup'
 import { abilityAcquired, abilityAsText, abilityShown } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
+import { waitBefore } from './pop-up-wait'
 
 /** The kinds an `-ability` line's pop-up stays up over. */
 const UNDER_POP_UP = new Set<ScriptEvent['kind']>(['statChange', 'statLimit', 'fail'])
 
+/** Opens the pop-up of `name` on `holder` for `event`, after the pause its script makes. */
 function showPopUp(
   ctx: Context,
-  line: number,
+  event: ScriptEvent,
   holder: PokemonRef,
   name: string,
 ): PopUp | undefined {
+  const { line } = event
   const found = abilityOf(name)
   ctx.note(line, found.fallback)
   if (found.fallback !== undefined) return undefined
+  const wait = waitBefore(event, name)
+  if (wait !== undefined) ctx.emit(line, { op: 'pause', wait })
   const up = { line, side: ctx.activeSide(holder), ability: found.number }
   ctx.emit(line, { op: 'ability', side: up.side, ability: up.ability, show: true })
   return up
@@ -33,7 +39,7 @@ function hidePopUp(ctx: Context, { line, side, ability }: PopUp): void {
 
 export function ability(event: EventOf<'ability'>, ctx: Context): void {
   const { who, line } = event
-  const up = showPopUp(ctx, line, who, event.ability)
+  const up = showPopUp(ctx, event, who, event.ability)
   const shown = event.replaces === undefined ? abilityShown : abilityAcquired
   const text = shown(ctx.mon(who), event.ability)
   if (up === undefined) {
@@ -82,7 +88,7 @@ function causeOf(event: ScriptEvent): Cause {
 export function inCausePopUp(event: ScriptEvent, ctx: Context, handle: () => void): void {
   const { effect, holder } = causeOf(event)
   const shows = effect?.kind === 'ability' && holder !== undefined
-  const up = shows ? showPopUp(ctx, event.line, holder, effect.name) : undefined
+  const up = shows ? showPopUp(ctx, event, holder, effect.name) : undefined
   handle()
   if (up !== undefined) hidePopUp(ctx, up)
 }

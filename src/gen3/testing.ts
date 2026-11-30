@@ -32,6 +32,9 @@ export const popUp = (side: Side, name: string, show: boolean) => ({
   show,
 })
 
+/** The PAUSE a battle script makes before a pop-up (#134, `translate/pop-up-wait.ts`). */
+export const pause = (wait: 'short' | 'shortest') => ({ op: 'pause', wait })
+
 /** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
 function sceneAfterLeads(script: BattleScript) {
   const translation = translate(script)
