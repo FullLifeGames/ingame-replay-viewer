@@ -8,7 +8,8 @@ import type { BackgroundNumbers } from './bw2-numbers.ts'
 
 /** The set, in the order the rule counts: a route, a city, a forest, a cave, rocky ground, the
  * sea, the desert and the Champion's room. A change of the size or the order moves every
- * replay's background. */
+ * replay's background. The zones stand here by name: the @pkmn libraries hold no zones, the set
+ * is the look #144 chose, and the generator checks each name against pokebw2. */
 export const BACKGROUND_ZONES: readonly [string, ...string[]] = [
   'route_19',
   'castelia_city',
