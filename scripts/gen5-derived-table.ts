@@ -11,6 +11,7 @@
 // stand in scripts/gen5-derived-ours.ts.
 import { type AdapterNumbers, adapterNumbers } from '../src/gen5/adapter.ts'
 import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures.ts'
+import { gen5Move } from '../src/gen5/backend/names.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
 import { GEN5_REPLAY_VERSION, type Gen5Replay } from '../src/gen5/backend/replay.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
@@ -23,6 +24,7 @@ import type {
   EntryNumbers,
   PkmNumbers,
   ServerCmdTable,
+  TextNumbers,
 } from '../src/gen5/bw2-numbers.ts'
 import { directEntry } from '../src/gen5/direct-entry.ts'
 import { ENTRY, ROUTINE } from '../src/gen5/direct-entry.fixtures.ts'
@@ -38,6 +40,7 @@ import { newGameRoute } from '../src/gen5/route.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
 import { armWrites, formattedCheck, pageWrites, textBox } from '../src/gen5/text-box.ts'
 import { trainerRoute } from '../src/gen5/trainer-route.ts'
+import { moveLineIndex } from './gen5-bw2-text.ts'
 import { partyRefs } from './gen5-moment-party.ts'
 import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
 
@@ -216,7 +219,19 @@ export const DERIVED: readonly Derivation[] = [
     ours: () => trainerRoute(PLACES, TRAINER),
     real: (numbers) => trainerRoute(numbers.route, numbers.saveTrainer),
   },
+  {
+    name: 'moveLineIndex(REPLAY_NUMBERS.text)',
+    functions: [file('scripts/gen5-bw2-text.ts', 'moveLineIndex')],
+    ours: () => moveLines(REPLAY_NUMBERS.text.moveMessage),
+    real: (numbers) => moveLines(numbers.text.moveMessage),
+  },
 ]
+
+/** Will-O-Wisp's own and foe line in the move bank by a move message rule (#142). */
+const moveLines = (rule: TextNumbers['moveMessage']) => ({
+  own: { value: moveLineIndex(rule, gen5Move('Will-O-Wisp'), 'own') },
+  foe: { value: moveLineIndex(rule, gen5Move('Will-O-Wisp'), 'foe') },
+})
 
 /** The text box's guard, arm, format check and page writes. */
 function textParts(box: Bw2Numbers['textBox']) {

@@ -99,18 +99,24 @@ function statusCommands(scene: EffectScene, event: EventOf<'status'>) {
 const cureLine = (status: StatusName): Gen5Line =>
   status === 'slp' ? LINES.wokeUp : status === 'frz' ? LINES.thawed : LINES.statusCured
 
-/** A cure: SC_OP_CURE_CONDITION and the icon cleared to CONDITION_NONE, which
+/** A cure's two ops: SC_OP_CURE_CONDITION and the icon cleared to CONDITION_NONE, which
  * ServerControl_CureStatus and ServerControl_CureCondition write as a literal (the generator holds
- * both to the name), for a Pokémon in place. In silence, as Natural Cure's through
- * BattleHandler_CureCondition and ServerControl_CureCondition, the two alone; with the status's
- * own line, ServerControl_CureStatus's line after them. */
+ * both to the name). Natural Cure's, through BattleHandler_CureCondition with no line, are these
+ * alone (switch-out.ts). */
+export const cureOps = (
+  scene: Parameters<typeof battleConstant>[0],
+  monId: number,
+): ServerCommand[] => [
+  { command: 'SC_OP_CURE_CONDITION', args: [monId] },
+  { command: 'SC_SET_GAUGE_STATUS', args: [monId, battleConstant(scene, 'CONDITION_NONE')] },
+]
+
+/** A cure for a Pokémon in place: in silence the two ops alone; with the status's own line,
+ * ServerControl_CureStatus's line after them. */
 function cureCommands(scene: EffectScene, event: EventOf<'cureStatus'>) {
   const who = scene.state.inPlace(event.who)
   if (who === undefined || (event.silent !== true && event.msg !== true)) return undefined
-  const ops: ServerCommand[] = [
-    { command: 'SC_OP_CURE_CONDITION', args: [who.monId] },
-    { command: 'SC_SET_GAUGE_STATUS', args: [who.monId, battleConstant(scene, 'CONDITION_NONE')] },
-  ]
+  const ops = cureOps(scene, who.monId)
   return event.silent === true ? ops : [...ops, message(scene, cureLine(event.status), [who.monId])]
 }
 

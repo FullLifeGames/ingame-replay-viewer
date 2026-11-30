@@ -2,12 +2,12 @@
 // and one per generation of Gen 1 to 4, on build/gen5/bw2.json, which scripts/gen5-bw2.ts generates
 // from the pinned checkout. The replay spec (src/gen5/backend/replays.test.ts) holds each replay's
 // not-shown list on the invented numbers; a run plays the real ones, so the list must be the same
-// there, every block must fit the real room, every printed page (#118) must fit the real window,
-// and the plan must build. Every replay the Gen 5 page offers must build on them too. CI fetches
-// the pin and generates the file before the check, so there a missing file fails the guard; on a
-// machine without it the relations skip. CI's log is public, so every assertion compares kind
-// names, block names, the replay's own ids and texts or booleans, and an error of the backend is
-// caught, since its text could name a number of pokebw2.
+// there but for the names a room cuts short (#142), every block must fit the real room, every
+// printed page (#118) must fit the real window, and the plan must build. Every replay the Gen 5
+// page offers must build on them too. CI fetches the pin and generates the file before the check,
+// so there a missing file fails the guard; on a machine without it the relations skip. CI's log is
+// public, so every assertion compares kind names, block names, the replay's own ids and texts or
+// booleans, and an error of the backend is caught, since its text could name a number of pokebw2.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -15,12 +15,14 @@ import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
 import { adapterNumbers, blockRoom } from '../src/gen5/adapter.ts'
+import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
 import { notShown } from '../src/gen5/backend/not-shown.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
 import type { Gen5Block, Gen5Replay } from '../src/gen5/backend/replay.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { numbersOf } from '../src/gen5/build-files.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import { trainerNameRooms } from '../src/gen5/direct-park.ts'
 import { replayPlan } from '../src/gen5/replay-plan.ts'
 import { packCommands } from '../src/gen5/server-cmd.ts'
 import { replayTeam } from './gen5-moment-replay.ts'
@@ -46,6 +48,13 @@ interface PageReplays {
 const PAGE_REPLAYS = join(GEN5_PATHS.repo, 'src', 'web', 'gen5', 'replays.ts')
 const { GEN5_REPLAYS } = (await import(PAGE_REPLAYS)) as PageReplays
 const OFFERED = GEN5_REPLAYS.map(({ id }) => id)
+
+/** The not-shown list of `fallbacks` without the names that a room cuts short. */
+const listOf = (fallbacks: readonly Gen5Fallback[]) =>
+  notShown(fallbacks.filter((one) => one.kind !== 'name'))
+
+/** The line of gen5ou-2718717830's |player| line for isolatedstar, from 0. */
+const PLAYER_LINE = 4
 
 /** An adapter address of our own; the run reads the real one from the heap. */
 const ADAPTER = 0x02134000
@@ -97,12 +106,27 @@ const textsOf = (blocks: readonly Printed[]) =>
   blocks.map(({ print }) => print.replaceAll('\n', ' '))
 
 describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbers', () => {
-  // Scene: the run logs the not-shown list of the real numbers beside the replay spec's.
+  // Scene: the run logs the not-shown list of the real numbers beside the replay spec's. The
+  // `name` rows leave both lists: the invented rooms hold fewer characters than the game's, so
+  // they cut other names (#142).
   it.each(IDS)('give %s the not-shown list of the replay spec', (id) => {
     const replay = realReplay(id)
     expect(replay !== undefined, 'the replay builds').toBe(true)
     const invented = replayOn(id, REPLAY_NUMBERS)
-    expect(notShown(replay?.fallbacks ?? [])).toEqual(notShown(invented?.fallbacks ?? []))
+    expect(listOf(replay?.fallbacks ?? [])).toEqual(listOf(invented?.fallbacks ?? []))
+  })
+
+  // Scene: isolatedstar's name holds more characters than the game's room for the player's name,
+  // so the run lists it cut short at its |player| line, and no other name of the replay. The
+  // assertion is a boolean: the name as shown would give the room's count.
+  it('list isolatedstar’s name in gen5ou-2718717830 as the real room cuts it', () => {
+    const replay = realReplay('gen5ou-2718717830')
+    const { room } = trainerNameRooms(real().entry).player
+    const shown = 'isolatedstar'.slice(0, room - 1)
+    const detail = `the near trainer’s name "isolatedstar" shows as "${shown}"`
+    const names = (replay?.fallbacks ?? []).filter((one) => one.kind === 'name')
+    const alone = isDeepStrictEqual(names, [{ line: PLAYER_LINE, kind: 'name', detail }])
+    expect(alone, 'isolatedstar’s row alone, cut by the real room').toBe(true)
   })
 
   // Scene: the Gen 5 page offers each of these, and a real block room or label could refuse one

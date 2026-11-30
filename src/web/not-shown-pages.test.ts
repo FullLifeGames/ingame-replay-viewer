@@ -104,18 +104,17 @@ const PRINTED = {
 /** The printed line's number, counted from 1. */
 const PRINTED_LINE = PRINTED.log.split('\n').indexOf('|-message|Tester☆ forfeited.') + 1
 
-/** An invented Baton Pass switch-in that plays as a plain switch on the Gen 5 page. */
+/** An invented drag by Red Card after Tackle, which plays with Roar's look on the Gen 5 page. */
 function plainScene(): Listed {
-  const lines = ['|switch|p1a: Vaporeon|Vaporeon, F|100/100']
-  const switchIn = {
+  const lines = ['|drag|p1a: Vaporeon|Vaporeon, F|100/100']
+  const drag = {
     kind: 'switchIn',
     line: 0,
     who: { side: 'near', index: 0 },
-    dragged: false,
-    cause: { kind: 'move', name: 'Baton Pass' },
+    dragged: true,
     hp: { hp: 100, max: 100 },
   } as const
-  const plain = plainFallback(switchIn, 'the stat stages Baton Pass carries')
+  const plain = plainFallback(drag, 'Tackle')
   return gen5Listed({ dropped: [], fallbacks: [plain] }, lines)
 }
 
@@ -191,8 +190,9 @@ describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf, standI
     expect(unique(wrong.map((head) => head.replace(/\d+/, 'N')))).toEqual([])
   })
 
-  // Scene: the game shows something in place of what the log holds, a "?" for a character or a
-  // plain switch for a Baton Pass. That row says a stand-in shows, and no other row does (#133).
+  // Scene: the game shows something in place of what the log holds, a "?" for a character or
+  // Roar's look for a drag by Red Card. That row says a stand-in shows, and no other row does
+  // (#133).
   it("mark a stand-in where the side's rule shows one in place, and nowhere else", () => {
     const scene = standInScene()
     expect(scene.marks.filter(({ standIn }) => standIn)).not.toEqual([])
@@ -223,6 +223,24 @@ describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf, standI
         .map((row) => rowParts(row).head),
     )
     expect(wrong).toEqual([])
+  })
+})
+
+// Scene: on the Gen 5 page a trainer's name holds more characters than the game's room for it, so
+// the battle shows it cut short. Its row sits at the trainer's |player| line, says a stand-in
+// shows and names the name as the game shows it (#142, plan D11). The invented room holds five.
+describe('the "Not shown" row of a cut name on the Gen 5 page', () => {
+  it('sits at the trainer’s line, as a stand-in, with the name as shown', () => {
+    const { rows, lines } = gen5List(PRINTED_JSON)
+    const line = lines.findIndex((text) => text.startsWith('|player|p1|isolatedstar')) + 1
+    const cut = rows.filter((row) => row.what === NOT_SHOWN_WORDS.fallback.name)
+    expect(cut.filter((row) => row.line === line).map((row) => rowParts(row))).toEqual([
+      {
+        head: `Line ${String(line)}, ${NOT_SHOWN_WORDS.fallback.name}${STAND_IN}: `,
+        kind: '|player',
+        rest: `${lines[line - 1]?.slice('|player'.length) ?? ''}; the near trainer’s name "isolatedstar" shows as "isola"`,
+      },
+    ])
   })
 })
 

@@ -31,7 +31,12 @@ describe('notShown', () => {
         detail: 'Black 2 does not play this yet: a kind it does not play',
       },
       { line: 13, kind: 'line', event: 'message', detail: 'Black 2 has no such line' },
-      { line: 14, kind: 'plain', event: 'switchIn', detail: 'plays as a plain switch: Baton Pass' },
+      {
+        line: 14,
+        kind: 'plain',
+        event: 'switchIn',
+        detail: "a drag after Close Combat shows Roar's look in place of its own",
+      },
     ]
     expect(notShown(fallbacks)).toEqual({
       moves: { party: 1 },
@@ -64,6 +69,7 @@ const STAND_IN: Record<Gen5Fallback['kind'], boolean> = {
   item: false,
   set: false,
   team: false,
+  name: true,
   unplayed: false,
   line: false,
 }
@@ -76,11 +82,12 @@ const fallbackOf = (kind: Gen5Fallback['kind']): Gen5Fallback =>
     ? { line: 5, kind, event: 'switchIn', detail: 'x' }
     : ({ line: 5, kind, detail: 'x' } as Gen5Fallback)
 
-// Scene: on the Gen 5 page a name shows "?" for "☆", and a Baton Pass plays as a plain switch. In
-// both the game shows something in place of what the log holds, so the row says a stand-in shows;
-// every other kind shows nothing in its place (#133, D4).
+// Scene: on the Gen 5 page a name shows "?" for "☆", a name past its room shows cut short (#142),
+// and a drag by Red Card plays as a plain one. In each the game shows something in place of what
+// the log holds, so the row says a stand-in shows; every other kind shows nothing in its place
+// (#133, D4).
 describe('showsInPlace', () => {
-  it('shows a stand-in for a character and a plain switch alone', () => {
+  it("shows a stand-in for a character, a cut name and a drag's look alone", () => {
     const kinds = Object.keys(STAND_IN) as Gen5Fallback['kind'][]
     expect(kinds.filter((kind) => showsInPlace(fallbackOf(kind)) !== STAND_IN[kind])).toEqual([])
   })

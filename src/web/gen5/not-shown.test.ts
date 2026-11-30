@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
 import GEN4_JSON from '../../../test/fixtures/replays/gen4ou-2719079523.json'
 import { plainFallback } from '../../gen5/backend/fallbacks'
+import { showsInPlace } from '../../gen5/backend/not-shown'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import {
   countText,
@@ -18,6 +19,7 @@ import { loadReplay } from './replay-load'
 const { replay, lines } = loadReplay(JSON_OF, REPLAY_NUMBERS)
 const ROWS = notShownRows(replay, lines)
 const SET = NOT_SHOWN_WORDS.fallback.set
+const NAME = NOT_SHOWN_WORDS.fallback.name
 
 // Scene: the visitor picks gen5ou-2718717830 and the dump; beside the game the page lists every
 // line Black 2 does not show, as the Gen 3 page lists its own: each dropped line and each fallback
@@ -30,13 +32,14 @@ describe('notShownRows', () => {
         expect.objectContaining({ line: line + 1, what: NOT_SHOWN_WORDS.dropped[reason], text }),
       )
     }
-    for (const { line, kind, detail } of replay.fallbacks) {
+    for (const fallback of replay.fallbacks) {
+      const { line, kind, detail } = fallback
       expect(ROWS).toContainEqual({
         line: line + 1,
         what: NOT_SHOWN_WORDS.fallback[kind],
         text: lines[line],
         detail,
-        standIn: false,
+        standIn: showsInPlace(fallback),
       })
     }
   })
@@ -57,25 +60,26 @@ describe('notShownRows', () => {
         'it with no move, no item and Clear Body, its species’ first ability in Gen 5',
       standIn: false,
     })
-    // Thundurus-Therian shows in its own form since #140, so its switch-in has no row.
-    expect(ROWS.filter(({ line }) => line === 251)).toEqual([])
+    // Thundurus-Therian shows in its own form since #140, so its switch-in has no row but its
+    // name's, which the invented room cuts short (#142).
+    expect(ROWS.filter(({ line }) => line === 251).map(({ what }) => what)).toEqual([NAME])
     for (const row of ROWS) expect(row.text).toBe(lines[row.line - 1])
     expect(ROWS.map(({ line }) => line)).toEqual(ROWS.map(({ line }) => line).sort((a, b) => a - b))
   })
 
-  // Scene: a Baton Pass's switch-in plays as a plain switch, so the game shows a plain switch in
-  // its place and the row says a stand-in shows (#133, D4). No other row of the replay does.
-  it('marks a plain switch as a stand-in, and no row of the replay', () => {
-    const lines = ['|switch|p1a: Vaporeon|Vaporeon, F|100/100']
-    const switchIn = {
+  // Scene: Red Card drags Vaporeon out after Tackle. The drag plays with Roar's look in place of
+  // its own, and the row says a stand-in shows (#133, D4). Of the replay's rows only the names cut
+  // short do (#142).
+  it('marks a plain drag and a cut name as stand-ins, and no other row of the replay', () => {
+    const lines = ['|drag|p1a: Vaporeon|Vaporeon, F|100/100']
+    const drag = {
       kind: 'switchIn',
       line: 0,
       who: { side: 'near', index: 0 },
-      dragged: false,
-      cause: { kind: 'move', name: 'Baton Pass' },
+      dragged: true,
       hp: { hp: 100, max: 100 },
     } as const
-    const plain = plainFallback(switchIn, 'the stat stages Baton Pass carries')
+    const plain = plainFallback(drag, 'Tackle')
     expect(notShownRows({ dropped: [], fallbacks: [plain] }, lines)).toEqual([
       {
         line: 1,
@@ -86,11 +90,13 @@ describe('notShownRows', () => {
       },
     ])
     expect(notShownRows({ dropped: [], fallbacks: [plain] }, lines).map(rowText)).toEqual([
-      'Line 1, the stat stages a Pokémon passes on or the look of a drag, a stand-in shows: ' +
-        '|switch|p1a: Vaporeon|Vaporeon, F|100/100; ' +
-        'plays as a plain switch: the stat stages Baton Pass carries',
+      "Line 1, a drag's own look, a stand-in shows: " +
+        '|drag|p1a: Vaporeon|Vaporeon, F|100/100; ' +
+        "a drag after Tackle shows Roar's look in place of its own",
     ])
-    expect(ROWS.filter(({ standIn }) => standIn)).toEqual([])
+    const standIns = ROWS.filter(({ standIn }) => standIn)
+    expect(standIns).not.toEqual([])
+    expect(standIns.filter(({ what }) => what !== NAME)).toEqual([])
   })
 
   it('refuses a fallback past the log’s end by its line', () => {

@@ -31,8 +31,8 @@ import {
 import { MOMENT_COMMANDS, namesOutsideMainRam, zeroArguments } from './gen5-bw2-report.ts'
 import { listedReader, POKEBW2 } from './gen5-bw2-source.ts'
 import { textBoxRelations } from './gen5-bw2-textbox.ts'
+import { gen5Move } from '../src/gen5/backend/names.ts'
 import {
-  moveLineLabel,
   type SceneName,
   sceneBlocks,
   sceneMove,
@@ -40,6 +40,7 @@ import {
   TEXT_BANKS,
   textId,
 } from './gen5-moment-scene.ts'
+import { moveLabel } from './gen5-move-lines.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
@@ -172,7 +173,9 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
     const missing = SCENES.flatMap((scene) =>
       SIDES.flatMap((mover) =>
         SIDES.filter(
-          (side) => moveLineLabel(sceneMove(scene, mover), side, moves) === undefined,
+          (side) =>
+            moveLabel(moves, real().text.moveMessage, gen5Move(sceneMove(scene, mover)), side) ===
+            undefined,
         ).map((side) => `${scene} ${mover}'s move, ${side} side`),
       ),
     )

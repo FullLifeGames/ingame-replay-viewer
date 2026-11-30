@@ -1,9 +1,9 @@
 // The not-shown list of a Gen 5 replay (#110, lane plan D12): every fallback counted by its kind
-// (`unplayed`, `line`, `plain`, and the party's `character`, `moves`, `game`, `item`, `set` and
-// `team`), then by the event's kind, or `party` for the party's lines. A printed line (#118) is
-// no `line`, and a character of it that the font lacks counts under `character` and `printed`
-// (#133). The run's log and the replay spec read the same list. Here too lives the rule for which
-// rows the pages mark as stand-ins (#133, D4).
+// (`unplayed`, `line`, `plain`, and the party's `character`, `moves`, `game`, `item`, `set`,
+// `team` and `name`), then by the event's kind, or `party` for the party's lines. A printed line
+// (#118) is no `line`, and a character of it that the font lacks counts under `character` and
+// `printed` (#133). The run's log and the replay spec read the same list. Here too lives the rule
+// for which rows the pages mark as stand-ins (#133, D4).
 import type { Gen5Fallback } from './fallbacks.ts'
 import { PRINTED_LINE } from './printed.ts'
 
@@ -11,8 +11,9 @@ import { PRINTED_LINE } from './printed.ts'
 export type NotShown = Record<string, Record<string, number>>
 
 /** The kinds where Black 2 shows something in place of what the log holds: "?" for a character
- * its font lacks, and a plain switch for a switch-in it cannot play whole. */
-const STAND_INS: ReadonlySet<Gen5Fallback['kind']> = new Set(['character', 'plain'])
+ * its font lacks, a cut name for a name past its room, and Roar's look for a drag whose own look
+ * it cannot play. */
+const STAND_INS: ReadonlySet<Gen5Fallback['kind']> = new Set(['character', 'name', 'plain'])
 
 /** Whether the game shows a stand-in for `fallback`'s content, so the row says so. */
 export const showsInPlace = (fallback: Gen5Fallback): boolean => STAND_INS.has(fallback.kind)

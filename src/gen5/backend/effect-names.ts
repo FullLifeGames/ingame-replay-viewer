@@ -56,13 +56,24 @@ export const GEN5_STAGE: Readonly<Record<BoostID, `BATTLEMON_${string}_STAGE`>> 
 
 /** The type effectiveness a hit carries to SC_DAMAGE_EFFECT (ServerControl_DamageSubstitute) by
  * the effectiveness the log names: a super effective hit as double, a resisted one as half; the
- * log does not tell a quadruple or a quarter apart. */
+ * log does not tell a quadruple or a quarter apart, so this is the fallback of GEN5_DEGREE. */
 export const GEN5_EFFECTIVENESS: Readonly<
   Record<NonNullable<Hit['effectiveness']> | 'plain', `TYPE_EFFECTIVENESS_${string}`>
 > = {
   plain: 'TYPE_EFFECTIVENESS_NORMAL',
   super: 'TYPE_EFFECTIVENESS_DOUBLE',
   resisted: 'TYPE_EFFECTIVENESS_HALF',
+}
+
+/** The type effectiveness a hit carries to SC_DAMAGE_EFFECT by the factor of @pkmn's Gen 5 type
+ * chart (plan D8 of #142), which tells a quadruple and a quarter apart. An immunity has no entry:
+ * a hit on a doll never logs one. */
+export const GEN5_DEGREE: Readonly<Record<number, `TYPE_EFFECTIVENESS_${string}`>> = {
+  0.25: 'TYPE_EFFECTIVENESS_QUARTER',
+  0.5: 'TYPE_EFFECTIVENESS_HALF',
+  1: 'TYPE_EFFECTIVENESS_NORMAL',
+  2: 'TYPE_EFFECTIVENESS_DOUBLE',
+  4: 'TYPE_EFFECTIVENESS_QUADRUPLE',
 }
 
 /** The battle's constants by pokebw2's names (BattleNumbers.constants). */

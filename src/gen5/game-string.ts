@@ -17,6 +17,9 @@ export interface StringBuffer {
   length?: PointerChain & { width: number }
 }
 
+/** What decides a name's cut: the buffer's name, its room and the bytes of one character. */
+export type NameRoom = Pick<StringBuffer, 'field' | 'room' | 'charWidth'>
+
 /** The writes of one name, and the log line of its cut if it did not fit. */
 export interface GameString {
   writes: MemoryWrite[]
@@ -32,11 +35,7 @@ export interface NameUnits {
 
 /** The units of `name`, one per character, cut to `buffer`'s room with the terminator counted;
  * throws on a character that needs two units, is the terminator or is too wide for the buffer. */
-export function nameUnits(
-  name: string,
-  buffer: Pick<StringBuffer, 'field' | 'room' | 'charWidth'>,
-  terminator: number,
-): NameUnits {
+export function nameUnits(name: string, buffer: NameRoom, terminator: number): NameUnits {
   const { field, room, charWidth } = buffer
   if (room < 2) throw new RangeError(`${field} holds no character beside its terminator`)
   const all = Array.from(name, (char, i) => {

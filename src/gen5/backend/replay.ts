@@ -1,6 +1,6 @@
 // A battle script as a Gen 5 replay (#106, #107): what the page and the run take into Black 2: its
 // trainers, its parties, the blocks of server commands, and a fallback for each event that does
-// not play yet. Name cuts stay with the writes (`nameUnits`) and reach the log as notes (D9).
+// not play yet, a name that a room of the game cuts short among them (#142).
 // Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { BattleScript } from '../../script/events.ts'
 import type { DroppedLine, Side } from '../../script/types.ts'
@@ -16,6 +16,7 @@ import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
 import { trainerOt, type WrittenSides, writtenMon } from './party-mon.ts'
 import { writeScript } from './moves.ts'
+import { nameFallbacks, trainerNameWhat } from './name-cuts.ts'
 import { ruleFallbacks } from './rules.ts'
 import { byParkSide, PARK_SIDES } from './slots.ts'
 import { leadAbilityFallbacks, partyTeams } from './teams.ts'
@@ -78,11 +79,12 @@ export type ReplayNumbers = Pick<
 > &
   ServerCmdTable & { readonly battle: Pick<BattleNumbers, 'single' | 'monIds' | 'constants'> }
 
-/** The name of the player on `side`, fitted to the font. */
+/** The name of the player on `side`, fitted to the font, and the line of its `player` event. */
 function trainerOf(script: BattleScript, side: Side, chars: string) {
   const player = script.events.find((event) => event.kind === 'player' && event.side === side)
   if (player?.kind !== 'player') throw new Error(`the log names no player on the ${side} side`)
-  return fitName(player.name, chars, { line: player.line, what: `the ${side} trainer’s name` })
+  const { line } = player
+  return { ...fitName(player.name, chars, { line, what: trainerNameWhat(side) }), line }
 }
 
 /** Throws by name when a side's party holds more Pokémon than the game's PARTY_SIZE. */
@@ -130,6 +132,7 @@ export function buildGen5Replay(script: BattleScript, numbers: ReplayNumbers): G
       ...leadAbilityFallbacks(script, numbers.effects.memberInAbilities),
       ...names.near.fallbacks,
       ...names.far.fallbacks,
+      ...nameFallbacks({ trainers: names, ...teams }, numbers),
       ...ruleFallbacks(script.events),
       ...writes.fallbacks,
     ]),

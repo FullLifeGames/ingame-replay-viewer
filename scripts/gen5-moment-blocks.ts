@@ -8,21 +8,25 @@
 import { adapterNumbers } from '../src/gen5/adapter.ts'
 import { nameOfNumber } from '../src/gen5/backend/names.ts'
 import type { Gen5Replay } from '../src/gen5/backend/replay.ts'
-import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import type { Bw2Numbers, TextNumbers } from '../src/gen5/bw2-numbers.ts'
 import { replayPlan } from '../src/gen5/replay-plan.ts'
+import type { MacroStep } from '../src/gen5/macro.ts'
 import type { ServerCommand } from '../src/gen5/server-cmd.ts'
 import { lineNumber } from '../src/script/lines.ts'
 import type { Battle } from './gen5-moment-read.ts'
-import { moveLineLabel, type Side, type TEXT_BANKS, textId, textLine } from './gen5-moment-scene.ts'
+import { type Side, type TEXT_BANKS, textId, textLine } from './gen5-moment-scene.ts'
+import { moveLabel } from './gen5-move-lines.ts'
 
-/** What the log reads a block's lines from: the text banks and each mon ID's side. */
+/** What the log reads a block's lines from: the text banks, each mon ID's side and the client's
+ * rule for a move's line. */
 interface BlockText {
   readonly banks: Record<keyof typeof TEXT_BANKS, string>
   readonly sideOf: (monId: number) => Side
+  readonly rule: TextNumbers['moveMessage']
 }
 
-/** The text a command shows: a move's line by its label, a message's line by its ID. A move with
- * no label in the move bank is named as such: the log never stops a run. */
+/** The text a command shows: a move's line by its label (gen5-move-lines.ts), a message's line by
+ * its ID. A move outside the move bank's table is named as such: the log never stops a run. */
 function shownText(command: ServerCommand, text: BlockText): string {
   const { banks } = text
   if (command.message !== undefined) {
@@ -33,7 +37,7 @@ function shownText(command: ServerCommand, text: BlockText): string {
   const [monId = -1, move = -1] = command.args
   const name = nameOfNumber('move', move)
   if (name === undefined) throw new Error(`@pkmn/dex knows no Gen 5 move ${String(move)}`)
-  const label = moveLineLabel(name, text.sideOf(monId), banks.move)
+  const label = moveLabel(banks.move, text.rule, move, text.sideOf(monId))
   if (label === undefined) return `; no line label for ${name}`
   return `; ${label}: ${textLine(banks.move, textId(banks.move, label))}`
 }
@@ -68,12 +72,26 @@ export function sideOfMon(
   }
 }
 
-/** What a hand scene reads: the numbers, the battle read from RAM and the text banks. */
+/** What a hand scene reads: the numbers, the battle read from RAM and the text banks, and the
+ * blocks to mark more finely. */
 interface SceneInput {
   readonly numbers: Bw2Numbers
   readonly battle: Pick<Battle, 'adapter' | 'parties'>
   readonly banks: BlockText['banks']
+  readonly fine?: readonly string[] | undefined
 }
+
+/** Frames between two marks of a block marked finely: an effect of a few frames, such as Volt
+ * Switch's at its empty place, falls between the plan's own marks (#142). */
+const FINE_FRAMES_EVERY = 2
+
+/** `steps` with the wait of each block in `fine` marked every FINE_FRAMES_EVERY frames. */
+const markedFinely = (steps: MacroStep[], fine: readonly string[]): MacroStep[] =>
+  steps.map((step) =>
+    step.kind === 'until' && fine.includes(step.name)
+      ? { ...step, markEvery: FINE_FRAMES_EVERY }
+      : step,
+  )
 
 /** A hand scene on the battle read: its steps, and its block lines for the log. */
 export function blocksScene(replay: Gen5Replay | undefined, input: SceneInput) {
@@ -81,6 +99,7 @@ export function blocksScene(replay: Gen5Replay | undefined, input: SceneInput) {
   const { numbers, battle, banks } = input
   const sideOf = sideOfMon(battle.parties)
   const setup = { adapterNumbers: adapterNumbers(numbers), table: numbers, adapter: battle.adapter }
-  const steps = replayPlan(replay, { ...setup, pin: numbers.pokebw2.commit })
-  return { steps, lines: blockLines(replay, { banks, sideOf }) }
+  const planned = replayPlan(replay, { ...setup, pin: numbers.pokebw2.commit })
+  const steps = markedFinely(planned, input.fine ?? [])
+  return { steps, lines: blockLines(replay, { banks, sideOf, rule: numbers.text.moveMessage }) }
 }

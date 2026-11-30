@@ -8,6 +8,8 @@ import type { PkmNumbers } from './bw2-numbers.ts'
 import { checkPkmSize, pkmConstant, pkmField, pkmLayout } from './pkm-cipher.ts'
 import {
   memberAt,
+  NICKNAME,
+  OT_NAME,
   type PkmFormat,
   type PkmMove,
   readMoves,
@@ -211,8 +213,8 @@ export function plainPkm(input: WrittenPkm, format: PkmFormat, onto?: Uint8Array
   }
   writeMoves(bytes, pkm, full.moves)
   const cuts = [
-    writeName(bytes, format, ['PkmBlockC', 'nickname'], full.name),
-    writeName(bytes, format, ['PkmBlockD', 'otName'], full.ot.name),
+    writeName(bytes, format, NICKNAME, full.name),
+    writeName(bytes, format, OT_NAME, full.ot.name),
   ].filter((cut) => cut !== undefined)
   return { bytes, cuts }
 }
@@ -248,10 +250,10 @@ export function readPkm(plain: Uint8Array, format: PkmFormat): ReadPkm {
     friendship: a('friendship'),
     moves: readMoves(plain, pkm),
     ivs: ivsOf((key) => b(IV_MEMBERS[key])),
-    name: readName(plain, format, ['PkmBlockC', 'nickname']),
+    name: readName(plain, format, NICKNAME),
     nicknamed: b('isNicknamed') === 1,
     ot: {
-      name: readName(plain, format, ['PkmBlockD', 'otName']),
+      name: readName(plain, format, OT_NAME),
       id: a('id'),
       gender: d('otGender'),
     },

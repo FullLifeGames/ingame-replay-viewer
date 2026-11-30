@@ -8,14 +8,15 @@
 // Then it reads the player's adapter, the server and both Pokémon from main RAM and plays the
 // steps of gen5-moment-plan.ts from a fixed frame after the mark battle: hold the server, answer
 // the action menu and write one block per moment. With --replay and --scene hits, switches,
-// effects or census it writes the blocks of hand turns after the replay's start instead
-// (gen5-moment-blocks.ts, #107 to #109, #141), each logged with its commands and lines, and at each
-// block's answer it checks both parties' order in RAM against the backend's
+// effects, census or sequences it writes the blocks of hand turns after the replay's start
+// instead (gen5-moment-blocks.ts, #107 to #109, #141, #142), each logged with its commands and
+// lines, and at each block's answer it checks both parties' order in RAM against the backend's
 // (gen5-moment-party.ts). It writes a frame per mark under build/gen5/frames/ and the last mark's
 // state under build/gen5/states/ (gitignored, ADR 0002).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-moment.ts
-// [--scene known|unknown|hits|switches|effects|census] [--save <name>] [--entry direct|walk]
-// [--battle single|double] [--player <name>] [--opponent <name>] [--replay <id>] [--minutes 15].
+// [--scene known|unknown|hits|switches|effects|census|sequences] [--save <name>]
+// [--entry direct|walk] [--battle single|double] [--player <name>] [--opponent <name>]
+// [--replay <id>] [--minutes 15].
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -124,7 +125,7 @@ function sceneMoments(scene: SceneName, battle: Battle, numbers: Bw2Numbers) {
   const blocks = sceneBlocks(scene, battle, numbers.battle.single, std)
   for (const { name, moment } of blocks) {
     const side = moment.attacker.monId === battle.near.monId ? 'near' : 'far'
-    const line = sceneLineLabel(scene, side, banks.move)
+    const line = sceneLineLabel(scene, side, banks.move, numbers.text.moveMessage)
     log(
       `${name}: ${JSON.stringify(moment)}; ${line}: ${textLine(banks.move, textId(banks.move, line))}`,
     )
@@ -134,8 +135,9 @@ function sceneMoments(scene: SceneName, battle: Battle, numbers: Bw2Numbers) {
 }
 
 /** A hand scene's steps: the replay's blocks, each logged with its commands and lines. */
-function handSteps(team: Team | undefined, battle: Battle, numbers: Bw2Numbers): MacroStep[] {
-  const { steps, lines } = blocksScene(team?.replay, { numbers, battle, banks: textBanks() })
+function handSteps(options: MomentOptions, battle: Battle, numbers: Bw2Numbers, team?: Team) {
+  const input = { numbers, battle, banks: textBanks(), fine: options.fine }
+  const { steps, lines } = blocksScene(team?.replay, input)
   for (const line of lines) log(line)
   return steps
 }
@@ -144,7 +146,7 @@ function handSteps(team: Team | undefined, battle: Battle, numbers: Bw2Numbers):
  * replay with no scene, whose run ends at the action menu. */
 function secondSteps(options: MomentOptions, battle: Battle, numbers: Bw2Numbers, team?: Team) {
   const { scene } = options
-  if (isHandScene(scene)) return handSteps(team, battle, numbers)
+  if (isHandScene(scene)) return handSteps(options, battle, numbers, team)
   const atMenu = options.team.from === 'replay' ? 'replay' : options.battle
   if (atMenu !== 'single') {
     log(`${atMenu}: the run ends at the action menu`)

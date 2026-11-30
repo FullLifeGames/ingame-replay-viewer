@@ -9,7 +9,7 @@ import { writeScript } from './moves.ts'
 import { gen5Move } from './names.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
-import { SHOW_LINE } from './switches.ts'
+import { SHOW_LINE } from './switch-out.ts'
 
 // The invented battle of REPLAY_NUMBERS: Alice's client 3 holds Dugtrio, mon ID 40, at position
 // 0; Bob's client 2 holds Tyranitar, mon ID 10, at position 1. Each side's Pokémon take the mon

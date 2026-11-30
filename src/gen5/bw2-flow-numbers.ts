@@ -1,10 +1,22 @@
 // The numbers of Black 2's battle server that its flow and handlers put, read from pokebw2 by
-// scripts/gen5-bw2-flow.ts and scripts/gen5-bw2-effects.ts into the keys `flow` and `effects` of
-// build/gen5/bw2.json (#107 to #110). Bw2Numbers in bw2-numbers.ts holds both.
+// scripts/gen5-bw2-flow.ts, scripts/gen5-bw2-switch.ts and scripts/gen5-bw2-effects.ts into the
+// keys `flow` and `effects` of build/gen5/bw2.json (#107 to #110, #142). Bw2Numbers in
+// bw2-numbers.ts holds both.
+
+/** The numbers of a switch that a move makes, which its handler puts as literals
+ * (scripts/gen5-bw2-switch.ts, #142), each record by the moves' constants. */
+export interface SwitchNumbers {
+  /** The effect at the user's position after U-turn's or Volt Switch's switch (HandlerUturn). */
+  selfSwitchEffects: Record<string, number>
+  /** The effect SC_RECALL shows as Dragon Tail or Circle Throw drags (HandlerCircleThrow). */
+  dragEffects: Record<string, number>
+  /** The condition flag Baton Pass sets on its user before the switch (HandlerBatonPass). */
+  batonPassFlag: number
+}
 
 /** The numbers the server's flow puts as literals (scripts/gen5-bw2-flow.ts), which pokebw2 has
- * no name for (#107, #108, #110). */
-export interface FlowNumbers {
+ * no name for (#107, #108, #110), and a move's switch (#142). */
+export interface FlowNumbers extends SwitchNumbers {
   /** The effectiveness category of the hit flash's SC_DAMAGE_PLURAL, which picks the hit sound. */
   damageKinds: { plain: number; super: number; resisted: number }
   /** The effect SC_EFFECT_BY_POS shows at a Pokémon that heals. */
@@ -17,8 +29,8 @@ export interface FlowNumbers {
   chargeRelease: number
 }
 
-/** The numbers of the effects' sequences (scripts/gen5-bw2-effects.ts, #109), conditions and
- * abilities by pokebw2's names. */
+/** The numbers of the effects' sequences (scripts/gen5-bw2-effects.ts, #109), conditions,
+ * abilities and moves by pokebw2's names. */
 export interface EffectNumbers {
   /** The effect shown at a Pokémon as a condition starts (ServerControl_AddCondition). */
   addEffects: Record<string, number>
@@ -40,4 +52,15 @@ export interface EffectNumbers {
   focusEffect: number
   /** The abilities whose handlers run as their Pokémon comes in (BTL_EVENT_MEMBER_IN). */
   memberInAbilities: string[]
+  /** The abilities whose handlers run as a move checks its targets for no effect
+   * (BTL_EVENT_CHECK_NO_EFFECT_3, ServerControl_RemoveNoEffectTargets; #142). */
+  noEffectAbilities: string[]
+  /** The condition flag Flash Fire sets as it takes a Fire move in
+   * (HandlerFlashFireCheckNoEffect's BTL_HANDLER_SET_CONTINUE_FLAG; #142). */
+  flashFireFlag: number
+  /** The moves whose type the server sets in battle: those of the handlers at
+   * BTL_EVENT_GET_MOVE_PARAM that rewrite BTL_EVAR_MOVE_TYPE (#142). */
+  typedInBattle: string[]
+  /** The moves HandlerStickyHoldNoEffect takes out at the no-effect check (#142). */
+  stickyHoldMoves: string[]
 }

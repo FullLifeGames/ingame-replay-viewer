@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import {
+  GEN5_DEGREE,
   GEN5_EFFECTIVENESS,
   GEN5_STAGE,
   GEN5_STATUS,
@@ -29,12 +30,13 @@ it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
 let cached: Bw2Numbers | undefined
 const real = (): Bw2Numbers => (cached ??= JSON.parse(readFileSync(FILE, 'utf8')) as Bw2Numbers)
 
-/** Every name of the four records. */
+/** Every name of the five records. */
 const NAMES = [
   ...Object.values(GEN5_STATUS).map(({ condition }) => condition),
   ...Object.values(GEN5_WEATHER).filter((name) => name !== undefined),
   ...Object.values(GEN5_STAGE),
   ...Object.values(GEN5_EFFECTIVENESS),
+  ...Object.values(GEN5_DEGREE),
 ]
 
 /** The paths of every number under `value`, and whether each is an integer. */
@@ -88,6 +90,47 @@ describe.skipIf(!existsSync(FILE))("the effects' names and numbers on the genera
       ['ABILITY_DRIZZLE', 'ABILITY_INTIMIDATE'].filter((name) => !names.includes(name)),
     ).toEqual([])
     expect(names.filter((name) => pkm.abilities[name] === undefined)).toEqual([])
+  })
+
+  // Scene: Surf into Water Absorb heals with no animation, as the ability's handler at the move's
+  // no-effect check takes the target out (ServerControl_RemoveNoEffectTargets, #142). The absorbing
+  // abilities, Sticky Hold and Telepathy stand among them, each a real one; Intimidate does not.
+  it('list the absorbing abilities, Sticky Hold and Telepathy at the no-effect check, each a real one', () => {
+    const { effects, pkm } = real()
+    expect(Object.hasOwn(effects, 'noEffectAbilities'), 'the no-effect list in effects').toBe(true)
+    const names = effects.noEffectAbilities
+    const wanted = ['WATER_ABSORB', 'VOLT_ABSORB', 'STORM_DRAIN', 'STICKY_HOLD', 'TELEPATHY']
+    expect(wanted.filter((name) => !names.includes(`ABILITY_${name}`))).toEqual([])
+    expect(names.includes('ABILITY_INTIMIDATE'), 'Intimidate at the no-effect check').toBe(false)
+    expect(names.filter((name) => pkm.abilities[name] === undefined)).toEqual([])
+  })
+
+  // Scene: Hidden Power hits a doll, and the game picks the hit's degree by the type its handler
+  // sets in battle (#142). The handlers at BTL_EVENT_GET_MOVE_PARAM that rewrite the move's type
+  // serve these five moves and no other.
+  it('name the five moves whose type the server sets in battle', () => {
+    const { effects } = real()
+    expect(Object.hasOwn(effects, 'typedInBattle'), 'the typed-in-battle list in effects').toBe(
+      true,
+    )
+    const wanted = ['HIDDEN_POWER', 'WEATHER_BALL', 'JUDGMENT', 'TECHNO_BLAST', 'NATURAL_GIFT']
+    expect([...effects.typedInBattle].sort()).toEqual(wanted.map((name) => `MOVE_${name}`).sort())
+  })
+
+  // Scene: Trick into Sticky Hold plays the pop-up and the doesn't-affect line, as
+  // HandlerStickyHoldNoEffect takes out Trick and Switcheroo alone (#142).
+  it('name Trick and Switcheroo as the moves Sticky Hold takes out', () => {
+    const { effects } = real()
+    expect(Object.hasOwn(effects, 'stickyHoldMoves'), "Sticky Hold's moves in effects").toBe(true)
+    expect([...effects.stickyHoldMoves].sort()).toEqual(['MOVE_SWITCHEROO', 'MOVE_TRICK'])
+  })
+
+  // Scene: Fire Blast into Flash Fire sets the holder's condition flag inside the pop-up
+  // (HandlerFlashFireCheckNoEffect, #142); the flag differs from Baton Pass's.
+  it("read Flash Fire's condition flag, apart from Baton Pass's", () => {
+    const { effects, flow } = real()
+    expect(Object.hasOwn(effects, 'flashFireFlag'), "Flash Fire's flag in effects").toBe(true)
+    expect(effects.flashFireFlag === flow.batonPassFlag, "Baton Pass's flag").toBe(false)
   })
 
   // Scene: Knock Off, a held item's use, Focus Punch, a cure and a stopped move send a name's

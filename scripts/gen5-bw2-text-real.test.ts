@@ -8,10 +8,13 @@ import { existsSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
+import { constantMatches, gameName, gen5, gen5Move } from '../src/gen5/backend/names.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { readSources } from './gen5-bw2.ts'
 import { checkLineSources, LINE_TABLES } from './gen5-bw2-lines.ts'
 import { listedReader } from './gen5-bw2-source.ts'
+import { textId, textLine } from './gen5-moment-scene.ts'
+import { moveLabel } from './gen5-move-lines.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
@@ -23,6 +26,25 @@ it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
 
 let cached: Bw2Numbers | undefined
 const real = (): Bw2Numbers => (cached ??= JSON.parse(readFileSync(FILE, 'utf8')) as Bw2Numbers)
+
+/** Whether `side`'s line of `move` resolves by the client's rule (gen5-move-lines.ts) to a label
+ * of its kind whose text after "used" names the move by its game name; the text itself stays out
+ * of the spec's output. */
+function moveLineNames(bank: string, move: string, side: 'near' | 'far'): boolean {
+  const label = moveLabel(bank, real().text.moveMessage, gen5Move(move), side)
+  if (label === undefined) return false
+  const text = textLine(bank, textId(bank, label))
+  const shown = text.slice(text.lastIndexOf(' used') + ' used'.length).replace(/\\n/g, ' ')
+  return constantMatches(`TEXT_${shown}`, gameName('move', move))
+}
+
+/** The constants of a record of moves, each with whether a move of @pkmn's Gen 5 data that
+ * `fits` matches it. */
+const movesFit = (record: Readonly<Record<string, number>>, fits: (move: string) => boolean) =>
+  Object.keys(record).filter(
+    (constant) =>
+      ![...gen5.moves].some((move) => fits(move.id) && constantMatches(constant, move.name)),
+  )
 
 describe.skipIf(!existsSync(FILE))("the backend's lines and the flow's numbers", () => {
   // Scene: a hit, a miss, a failure, a heal or an effect sends its line by the label's index in
@@ -68,6 +90,45 @@ describe.skipIf(!existsSync(FILE))("the backend's lines and the flow's numbers",
       'each effect an integer',
     ).toBe(true)
     expect(switchOut !== drag, 'the two effects differ').toBe(true)
+  })
+
+  // Scene: U-turn and Volt Switch play their own effect at the user after the switch, and Dragon
+  // Tail and Circle Throw drag with theirs (#142). Each record names two moves of @pkmn's kind,
+  // its effects differ, and Baton Pass's flag is an integer. The list names a constant alone.
+  it("give U-turn's, Volt Switch's, Dragon Tail's and Circle Throw's effects and Baton Pass's flag", () => {
+    const keys = ['selfSwitchEffects', 'dragEffects', 'batonPassFlag']
+    expect(
+      keys.every((key) => Object.hasOwn(real().flow, key)),
+      'the switch keys in flow',
+    ).toBe(true)
+    const { selfSwitchEffects, dragEffects, batonPassFlag } = real().flow
+    const selfSwitch = (id: string) => gen5.moves.get(id)?.selfSwitch === true
+    const drag = (id: string) => gen5.moves.get(id)?.forceSwitch === true
+    expect(movesFit(selfSwitchEffects, selfSwitch), 'no self-switching move').toEqual([])
+    expect(movesFit(dragEffects, drag), 'no dragging move').toEqual([])
+    const effects = [...Object.values(selfSwitchEffects), ...Object.values(dragEffects)]
+    expect(effects.length === 4 && new Set(effects).size === 4, 'four effects of their own').toBe(
+      true,
+    )
+    expect(
+      effects.every((effect) => Number.isInteger(effect)),
+      'each effect an integer',
+    ).toBe(true)
+    expect(Number.isInteger(batonPassFlag), "Baton Pass's flag an integer").toBe(true)
+  })
+
+  // Scene: the run's log names each move's line by the client's rule (BtlString_FormatMoveMsg,
+  // #142): every Gen 5 move of @pkmn resolves on both sides to a Used or FoesUsed label whose
+  // line names the move. A failure names the move and the side, never the bank's text.
+  it('resolve every Gen 5 move of @pkmn on both sides', () => {
+    expect(Object.hasOwn(real().text, 'moveMessage'), 'the move message rule in text').toBe(true)
+    const bank = readSources(listedReader(GEN5_PATHS.pokebw2)).moveBank
+    const wrong = [...gen5.moves].flatMap(({ name }) =>
+      (['near', 'far'] as const)
+        .filter((side) => !moveLineNames(bank, name, side))
+        .map((side) => `${name} (${side})`),
+    )
+    expect(wrong).toEqual([])
   })
 
   // Scene: a Pokémon that faints with HP left has its bar emptied with the server's flag.

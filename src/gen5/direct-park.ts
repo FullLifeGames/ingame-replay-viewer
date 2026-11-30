@@ -11,7 +11,7 @@ import type { EntryNumbers } from './bw2-numbers.ts'
 import { partyChecks, partyCounts, type PartySides, partyWrites } from './direct-party.ts'
 import { checkNow, stageRef, type Takeover } from './direct-takeover.ts'
 import { entryConstant, entryField } from './entry-field.ts'
-import { type StringBuffer, stringWrites } from './game-string.ts'
+import { type NameRoom, type StringBuffer, stringWrites } from './game-string.ts'
 import { mark, type MacroStep } from './macro.ts'
 import type { RamCheck, RamRef } from './ram-check.ts'
 import { littleEndian, type MemoryWrite } from './ram-write.ts'
@@ -61,18 +61,28 @@ function opponentStrBuf(entry: EntryNumbers, layout: RoutineLayout, member: stri
   return behindSetup(layout, [trainer, name, entryField(entry, 'StrBuf', member).offset])
 }
 
+/** The rooms of both trainers' names: the opponent's StrBuf holds the size its setup function
+ * gives, the player's PlayerInfo a plain array of characters. The one rule for the writes and for
+ * the replay's list of cut names. */
+export function trainerNameRooms(entry: EntryNumbers): Record<keyof ParkNames, NameRoom> {
+  const charWidth = entryField(entry, 'StrBuf', 'chars').size
+  const room = entry.bufferSizes.TrainerBattleSetup_Create
+  if (room === undefined) throw new Error("the entry gives no size of the trainer's name buffer")
+  const name = entryField(entry, 'PlayerInfo', 'name')
+  return {
+    opponent: { field: 'opponent.name', room, charWidth },
+    player: { field: 'player.name', room: name.size / charWidth, charWidth },
+  }
+}
+
 /** The opponent's name in the StrBuf of the opponent's element of trainers, which the battle's
  * intro prints. */
 function opponentName(entry: EntryNumbers, layout: RoutineLayout): StringBuffer {
   const strbuf = (member: string) => opponentStrBuf(entry, layout, member)
-  const room = entry.bufferSizes.TrainerBattleSetup_Create
-  if (room === undefined) throw new Error("the entry gives no size of the trainer's name buffer")
   const length = entryField(entry, 'StrBuf', 'length')
   return {
-    field: 'opponent.name',
+    ...trainerNameRooms(entry).opponent,
     chars: strbuf('chars'),
-    room,
-    charWidth: entryField(entry, 'StrBuf', 'chars').size,
     length: { ...strbuf('length'), width: length.size },
   }
 }
@@ -80,14 +90,8 @@ function opponentName(entry: EntryNumbers, layout: RoutineLayout): StringBuffer 
 /** The player's name in the PlayerInfo of the player's element of playerInfo, a plain array of characters. */
 function playerName(entry: EntryNumbers, layout: RoutineLayout): StringBuffer {
   const name = entryField(entry, 'PlayerInfo', 'name')
-  const charWidth = entryField(entry, 'StrBuf', 'chars').size
   const hops = [slot(entry, 'playerInfo', 'player'), name.offset]
-  return {
-    field: 'player.name',
-    chars: behindSetup(layout, hops),
-    room: name.size / charWidth,
-    charWidth,
-  }
+  return { ...trainerNameRooms(entry).player, chars: behindSetup(layout, hops) }
 }
 
 /** The battle's style by name, and the regular trainer's track: members of the setup itself, each

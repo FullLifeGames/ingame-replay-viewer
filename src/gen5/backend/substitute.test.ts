@@ -124,6 +124,50 @@ describe('a hit on the Substitute', () => {
     ])
   })
 
+  // Scene: the log says super effective or resisted, not by how much; @pkmn's Gen 5 type chart
+  // over the move's type and the holder's written forme gives the factor (plan D8). Ferrothorn,
+  // Steel and Grass, comes in as mon ID 41.
+  it.each([
+    ['Flare Blitz', '-supereffective', 'TYPE_EFFECTIVENESS_QUADRUPLE'],
+    ['Giga Drain', '-resisted', 'TYPE_EFFECTIVENESS_QUARTER'],
+  ])("%s on Ferrothorn's doll goes by the type chart", (move, logged, degree) => {
+    const all = writes(
+      '|switch|p1a: Ferrothorn|Ferrothorn, M|100/100',
+      '|move|p1a: Ferrothorn|Substitute|p1a: Ferrothorn',
+      '|-start|p1a: Ferrothorn|Substitute',
+      '|-damage|p1a: Ferrothorn|75/100',
+      `|move|p2a: Tyranitar|${move}|p1a: Ferrothorn`,
+      `|${logged}|p1a: Ferrothorn`,
+      '|-activate|p1a: Ferrothorn|move: Substitute|[damage]',
+    )
+    expect(writtenAt(all, 6)?.[0]).toEqual(
+      cmd('SC_DAMAGE_EFFECT', DUGTRIO + 1, constant(degree), gen5Move(move)),
+    )
+  })
+
+  // Scene: HandlerHiddenPowerType gives Hidden Power its type in battle, which no chart over
+  // @pkmn's Normal can tell: on Aggron, Steel and Rock, Normal would read as a quarter, and the
+  // hit keeps the log's degree.
+  it("Hidden Power keeps the log's degree", () => {
+    const all = writes(
+      '|switch|p1a: Aggron|Aggron, M|100/100',
+      '|move|p1a: Aggron|Substitute|p1a: Aggron',
+      '|-start|p1a: Aggron|Substitute',
+      '|-damage|p1a: Aggron|75/100',
+      '|move|p2a: Tyranitar|Hidden Power|p1a: Aggron',
+      '|-resisted|p1a: Aggron',
+      '|-activate|p1a: Aggron|move: Substitute|[damage]',
+    )
+    expect(writtenAt(all, 6)?.[0]).toEqual(
+      cmd(
+        'SC_DAMAGE_EFFECT',
+        DUGTRIO + 1,
+        constant('TYPE_EFFECTIVENESS_HALF'),
+        gen5Move('Hidden Power'),
+      ),
+    )
+  })
+
   it('writes nothing for an end or a hit with no move on the holder before it', () => {
     const all = writes(
       ...START,

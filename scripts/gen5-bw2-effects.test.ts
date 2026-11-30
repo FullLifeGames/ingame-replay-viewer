@@ -5,6 +5,7 @@ import {
   conditionValues,
   effectNumbers,
   memberInAbilities,
+  noEffectAbilities,
   sandEffects,
   sideMask,
   weatherTurns,
@@ -39,7 +40,92 @@ describe('effectNumbers', () => {
       hideWindow: 3,
       focusEffect: 0x7d1,
       memberInAbilities: ['ABILITY_INTIMIDATE', 'ABILITY_DROUGHT', 'ABILITY_DRIZZLE'],
+      noEffectAbilities: ['ABILITY_STICKY_HOLD', 'ABILITY_WATER_ABSORB'],
+      flashFireFlag: 0x1c,
+      typedInBattle: ['MOVE_JUDGMENT', 'MOVE_HIDDEN_POWER', 'MOVE_WEATHER_BALL'],
+      stickyHoldMoves: ['MOVE_SWITCHEROO', 'MOVE_TRICK'],
     })
+  })
+})
+
+// Scene: Hidden Power hits a doll. Its handler at BTL_EVENT_GET_MOVE_PARAM rewrites the move's
+// type, so the chart over @pkmn's type says nothing of the hit (#142). Curse's handler there
+// rewrites another value, and Water Pledge rewrites the type at another event: neither counts.
+describe('the moves whose type the server sets in battle', () => {
+  const read = (movesC: string) =>
+    effectNumbers({ ...EFFECTS_INPUT, movesC }, EFFECTS_CONSTANTS).typedInBattle
+
+  it('names the moves of the handlers at BTL_EVENT_GET_MOVE_PARAM that rewrite the type', () => {
+    expect(read(EFFECTS_INPUT.movesC)).toEqual([
+      'MOVE_JUDGMENT',
+      'MOVE_HIDDEN_POWER',
+      'MOVE_WEATHER_BALL',
+    ])
+  })
+
+  it('refuses a source where no handler there rewrites the type', () => {
+    const none = EFFECTS_INPUT.movesC.replace(
+      /\{ BTL_EVENT_GET_MOVE_PARAM, Handler(HiddenPowerType|WeatherBallType|Judgement) \}/g,
+      '{ BTL_EVENT_MOVE_BASE_POWER, Handler$1 }',
+    )
+    expect(() => read(none)).toThrow(
+      new Error('no handler at BTL_EVENT_GET_MOVE_PARAM rewrites BTL_EVAR_MOVE_TYPE'),
+    )
+  })
+
+  it('refuses a handler that rewrites the type for no move of the table', () => {
+    const unserved = EFFECTS_INPUT.movesC.replace('{ MOVE_JUDGMENT, EventAddJudgement },', '')
+    expect(() => read(unserved)).toThrow(
+      new Error('HandlerJudgement rewrites BTL_EVAR_MOVE_TYPE for no move of sMoveEventAddTable'),
+    )
+  })
+})
+
+// Scene: Trick into Sticky Hold. HandlerStickyHoldNoEffect takes out the moves it compares the
+// used move with, by their constants (#142).
+describe('the moves Sticky Hold takes out', () => {
+  const read = (abilitiesC: string) =>
+    effectNumbers({ ...EFFECTS_INPUT, abilitiesC }, EFFECTS_CONSTANTS).stickyHoldMoves
+
+  it('names the moves HandlerStickyHoldNoEffect compares the used move with', () => {
+    expect(read(EFFECTS_INPUT.abilitiesC)).toEqual(['MOVE_SWITCHEROO', 'MOVE_TRICK'])
+  })
+
+  it('refuses a handler that compares the used move with no move', () => {
+    const none = EFFECTS_INPUT.abilitiesC.replace(
+      '(used == MOVE_SWITCHEROO || used == MOVE_TRICK)',
+      'used != 0',
+    )
+    expect(() => read(none)).toThrow(
+      new Error('HandlerStickyHoldNoEffect compares BTL_EVAR_MOVE with no MOVE_* constant'),
+    )
+  })
+})
+
+// Scene: Fire Blast into Flash Fire sets the holder's condition flag inside the pop-up, as
+// HandlerFlashFireCheckNoEffect sets it with BTL_HANDLER_SET_CONTINUE_FLAG (#142).
+describe('flashFireFlag', () => {
+  it("reads Flash Fire's flag from HandlerFlashFireCheckNoEffect", () => {
+    expect(effectNumbers(EFFECTS_INPUT, EFFECTS_CONSTANTS).flashFireFlag).toBe(0x1c)
+  })
+
+  it('refuses a HandlerFlashFireCheckNoEffect that sets no flag, by the function', () => {
+    const odd = abilitiesC.replace('param->flag = 0x1c;', '')
+    expect(() => effectNumbers({ ...EFFECTS_INPUT, abilitiesC: odd }, EFFECTS_CONSTANTS)).toThrow(
+      /HandlerFlashFireCheckNoEffect: no one flag/,
+    )
+  })
+})
+
+// Scene: Surf into Water Absorb heals the target with no animation, as the ability's handler at
+// the move's no-effect check takes the target out (ServerControl_RemoveNoEffectTargets, #142).
+describe('noEffectAbilities', () => {
+  it('lists the abilities with a handler at BTL_EVENT_CHECK_NO_EFFECT_3', () => {
+    expect(noEffectAbilities(EFFECTS_INPUT.abilitiesC)).toEqual([
+      'ABILITY_STICKY_HOLD',
+      'ABILITY_WATER_ABSORB',
+    ])
+    expect(memberInAbilities(EFFECTS_INPUT.abilitiesC)).not.toContain('ABILITY_WATER_ABSORB')
   })
 })
 

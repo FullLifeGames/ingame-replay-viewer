@@ -9,6 +9,7 @@ import type { BattleScript } from '../../script/events.ts'
 import type { PreviewMember, Side, TeamMember } from '../../script/types.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
+import { monNameWhat } from './name-cuts.ts'
 import { baseSpecie, constantMatches } from './names.ts'
 import type { PartyMon } from './party-mon.ts'
 import { type RevealedSet, revealedSets } from './revealed.ts'
@@ -16,9 +17,11 @@ import { ruledAbility, ruledSet } from './ruled-set.ts'
 import { afterLeads } from './rules.ts'
 import { partyOrder, sentIn } from './slots.ts'
 
-/** Each side's party by Showdown's names, and what the game shows in place of what it lacks. */
+/** Each side's party by Showdown's names, the line where the log first shows each member, in
+ * party order, and what the game shows in place of what it lacks. */
 export interface Teams {
   parties: Record<Side, PartyMon[]>
+  lines: Record<Side, number[]>
   fallbacks: Gen5Fallback[]
 }
 
@@ -37,7 +40,7 @@ function partyMon({ member, set, side, line }: Shown, chars: string, gen: number
   const base = baseSpecie(species).name
   const ruled = ruledSet({ set, species, side, line }, gen)
   const name = member.name ?? base
-  const fit = fitName(name, chars, { line, what: `the name of the ${side} side’s ${species}` })
+  const fit = fitName(name, chars, { line, what: monNameWhat(side, species) })
   const mon: PartyMon = {
     species,
     name: fit.text,
@@ -122,15 +125,24 @@ function teamFallbacks(script: BattleScript, parties: Record<Side, PartyMon[]>):
 export function partyTeams(script: BattleScript, chars: string): Teams {
   const revealed = revealedSets(script)
   const fallbacks: Gen5Fallback[] = [...revealed.fallbacks]
+  const shown = {
+    near: shownOf(script, 'near', revealed.sets.near),
+    far: shownOf(script, 'far', revealed.sets.far),
+  }
   const side = (of: Side) =>
-    shownOf(script, of, revealed.sets[of]).map((shown) => {
-      const one = partyMon(shown, chars, script.gen)
-      fallbacks.push(...one.fallbacks)
-      return one.mon
+    shown[of].map((one) => {
+      const made = partyMon(one, chars, script.gen)
+      fallbacks.push(...made.fallbacks)
+      return made.mon
     })
   const parties = { near: side('near'), far: side('far') }
+  const lines = (of: Side) => shown[of].map(({ line }) => line)
   fallbacks.push(...teamFallbacks(script, parties))
-  return { parties, fallbacks: inLineOrder(fallbacks) }
+  return {
+    parties,
+    lines: { near: lines('near'), far: lines('far') },
+    fallbacks: inLineOrder(fallbacks),
+  }
 }
 
 /** A `game` fallback for each lead whose ability the log never shows while the written one is
