@@ -68,7 +68,10 @@ describe('pageQuery', () => {
 })
 
 describe('rowsVerdict', () => {
-  const node = ['Line 3, dropped: chat: |c|a|hi', 'Line 9, fallback: line: |-weather|Sun']
+  const node = [
+    'Line 3, chat, or someone joining or leaving: |c|a|hi',
+    'Line 9, a line the game neither prints nor plays: |-weather|Sun',
+  ]
 
   it('agrees when the page lists every row of the Node replay in its order', () => {
     expect(rowsVerdict([...node], node)).toEqual({
@@ -83,29 +86,29 @@ describe('rowsVerdict', () => {
       agree: false,
       lines: [
         "rows: 1 on the page, 2 in the Node replay's list",
-        "row 2: missing on the page, the Node replay's: Line 9, fallback: line: |-weather|Sun",
+        "row 2: missing on the page, the Node replay's: Line 9, a line the game neither prints nor plays: |-weather|Sun",
       ],
     })
   })
 
   it('fails on a row that differs, naming both texts', () => {
-    const page = [node[0] ?? '', 'Line 9, fallback: line: |-weather|Rain']
+    const page = [node[0] ?? '', 'Line 9, a line the game neither prints nor plays: |-weather|Rain']
     expect(rowsVerdict(page, node)).toEqual({
       agree: false,
       lines: [
         'rows: 1 of 2 differ',
-        "row 2: Line 9, fallback: line: |-weather|Rain on the page, the Node replay's: Line 9, fallback: line: |-weather|Sun",
+        "row 2: Line 9, a line the game neither prints nor plays: |-weather|Rain on the page, the Node replay's: Line 9, a line the game neither prints nor plays: |-weather|Sun",
       ],
     })
   })
 
   it('fails on a row the Node replay lacks', () => {
-    const page = [...node, 'Line 11, dropped: chat: |c|b|gg']
+    const page = [...node, 'Line 11, chat, or someone joining or leaving: |c|b|gg']
     expect(rowsVerdict(page, node)).toEqual({
       agree: false,
       lines: [
         "rows: 3 on the page, 2 in the Node replay's list",
-        'row 3: Line 11, dropped: chat: |c|b|gg on the page, none in the Node replay',
+        'row 3: Line 11, chat, or someone joining or leaving: |c|b|gg on the page, none in the Node replay',
       ],
     })
   })
