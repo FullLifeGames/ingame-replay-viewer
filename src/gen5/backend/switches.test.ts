@@ -1,54 +1,25 @@
 import { describe, expect, it } from 'vitest'
 
 import { NEXT, scriptOf } from '../../script/testing.ts'
-import type { ServerCommand } from '../server-cmd.ts'
-import { GEN5_LINES, lineId } from './lines.ts'
 import { writeScript } from './moves.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
-import { NO_LINE, SHOW_LINE } from './switches.ts'
+import { NO_LINE } from './switch-out.ts'
+import {
+  cmd,
+  DRAG,
+  FAR,
+  known,
+  NEAR,
+  recall,
+  said,
+  sendIn,
+  SKARMORY_IN,
+  writtenAt,
+} from './switch-testing.ts'
 
-// The invented battle of REPLAY_NUMBERS: Alice's client 3 holds Dugtrio, mon ID 40, at position
-// 0; Bob's client 2 holds Tyranitar, mon ID 10, at position 1. Each side's Pokémon take the mon
-// IDs of their party slots in the order of their first switch-in: Alice's Skarmory is 41, Bob's
-// 11. Line NEXT is `|turn|1`.
-const NEAR = { client: 3, pos: 0 }
-const FAR = { client: 2, pos: 1 }
-const { switchOut: SWITCH_OUT, drag: DRAG } = NUMBERS.flow.switchEffects
-
-const cmd = (command: string, ...args: number[]): ServerCommand => ({ command, args })
-
-/** ServerDisplay_RecallMessage, then ServerControl_SwitchOutCore. */
-const recall = (side: typeof NEAR, monId: number) => [
-  cmd('SC_RECALL_MSG', side.client, monId),
-  cmd('SC_RECALL', side.pos, SWITCH_OUT),
-  cmd('SC_OP_CLEAR_FOR_SWITCH', monId),
-]
-
-/** ServerControl_SwitchInFillSlot: ServerControl_SwitchInCore's commands, then SC_SEND_OUT. */
-const sendIn = (side: typeof NEAR, slot: number, turn: number, show = SHOW_LINE) => [
-  cmd('SC_OP_SETUP_ILLUSION', side.client),
-  cmd('SC_OP_SEND_IN', side.client, 0, slot, turn),
-  cmd('SC_SEND_OUT', side.client, 0, slot, show),
-]
-
-const draggedOut = (monId: number): ServerCommand => ({
-  command: 'SC_MSG_SET',
-  message: lineId(NUMBERS.text, GEN5_LINES.draggedOut),
-  args: [monId],
-})
-
-/** What the short log `|turn|1` and `lines` writes for the event of log line `NEXT + at`, and
- * the writer's fallbacks. */
-function writtenAt(at: number, ...lines: string[]) {
-  const { actions, fallbacks } = writeScript(scriptOf('|turn|1', ...lines), NUMBERS)
-  const commands = actions
-    .flat()
-    .flatMap((event) => (event.line === NEXT + at ? event.commands : []))
-  return { commands, fallbacks }
-}
-
-const SKARMORY_IN = '|switch|p1a: Skarmory|Skarmory, M|100/100'
+// The invented battle of switch-testing.ts: Dugtrio, mon ID 40, leads for Alice at position 0,
+// Tyranitar, mon ID 10, for Bob at position 1.
 
 // Scene: a trainer calls a Pokémon back and sends another out, as ServerControl_ChangePokemon
 // does: the recall line, the recall and the switch's clearing, then the send-in with its line.
@@ -68,50 +39,45 @@ describe('a switch by choice', () => {
   })
 })
 
-// Scene: U-turn hits and its user goes back. The switch plays as a plain one (lane plan D2):
-// the game's own recall line where BattleHandler_Switch would print the handler's.
-describe('a switch after U-turn', () => {
-  it('plays as a plain switch, with nothing listed', () => {
-    const lines = [
-      '|move|p1a: Dugtrio|U-turn|p2a: Tyranitar',
-      '|-damage|p2a: Tyranitar|80/100',
-      `${SKARMORY_IN}|[from] U-turn`,
-    ]
-    expect(writtenAt(3, ...lines)).toEqual({
-      commands: [...recall(NEAR, 40), ...sendIn(NEAR, 1, 1)],
-      fallbacks: [],
-    })
-  })
-})
-
 // Scene: Tyranitar drags Dugtrio out, as ServerControl_ForceSwitchCore does: the recall with the
 // drag's effect and no line, the send-in without its line, then the drag's line (lane plan D4).
+// Roar and Whirlwind pass ServerControl_ForceSwitch's effect; Dragon Tail and Circle Throw their
+// own, which HandlerCircleThrow puts (#142).
 describe('a drag', () => {
   const DRAG_IN = '|drag|p1a: Skarmory|Skarmory, M|100/100'
-  const DRAGGED = [
-    cmd('SC_RECALL', NEAR.pos, DRAG),
+  const dragged = (effect: number) => [
+    cmd('SC_RECALL', NEAR.pos, effect),
     cmd('SC_OP_CLEAR_FOR_SWITCH', 40),
     ...sendIn(NEAR, 1, 1, NO_LINE),
-    draggedOut(41),
+    said('draggedOut', 41),
   ]
 
   it('plays a drag by Roar with nothing listed', () => {
     expect(writtenAt(2, '|move|p2a: Tyranitar|Roar|p1a: Dugtrio', DRAG_IN)).toEqual({
-      commands: DRAGGED,
+      commands: dragged(DRAG),
       fallbacks: [],
     })
   })
 
-  it('plays a drag after Dragon Tail with Roar’s look, and lists it as a plain switch', () => {
-    const lines = ['|move|p2a: Tyranitar|Dragon Tail|p1a: Dugtrio', '|-damage|p1a: Dugtrio|80/100']
+  it.each([
+    ['Dragon Tail', known(NUMBERS.flow.dragEffects.MOVE_DRAGON_TAIL, 'MOVE_DRAGON_TAIL')],
+    ['Circle Throw', known(NUMBERS.flow.dragEffects.MOVE_CIRCLE_THROW, 'MOVE_CIRCLE_THROW')],
+  ])('plays a drag by %s with its own effect and nothing listed', (move, effect) => {
+    const lines = [`|move|p2a: Tyranitar|${move}|p1a: Dugtrio`, '|-damage|p1a: Dugtrio|80/100']
+    expect(writtenAt(3, ...lines, DRAG_IN)).toEqual({ commands: dragged(effect), fallbacks: [] })
+  })
+
+  // Red Card's drag follows the holder's hit, a move that forces no switch (D6).
+  it('plays a drag after a move that forces no switch with Roar’s look, listed as plain', () => {
+    const lines = ['|move|p2a: Tyranitar|Tackle|p1a: Dugtrio', '|-damage|p1a: Dugtrio|80/100']
     expect(writtenAt(3, ...lines, DRAG_IN)).toEqual({
-      commands: DRAGGED,
+      commands: dragged(DRAG),
       fallbacks: [
         {
           line: NEXT + 3,
           kind: 'plain',
           event: 'switchIn',
-          detail: 'plays as a plain switch: the look of the drag after Dragon Tail',
+          detail: 'plays as a plain switch: the look of the drag after Tackle',
         },
       ],
     })
@@ -126,25 +92,6 @@ describe('a drag', () => {
         detail: 'plays as a plain switch: the look of the drag',
       },
     ])
-  })
-})
-
-// Scene: Dugtrio passes its stat stages to Skarmory. The switch plays as a plain one, and the
-// stages it carries wait (lane plan D3).
-describe('a switch by Baton Pass', () => {
-  it('plays as a plain switch and lists the stat stages it carries', () => {
-    const lines = ['|move|p1a: Dugtrio|Baton Pass|p1a: Dugtrio', `${SKARMORY_IN}|[from] Baton Pass`]
-    expect(writtenAt(2, ...lines)).toEqual({
-      commands: [...recall(NEAR, 40), ...sendIn(NEAR, 1, 1)],
-      fallbacks: [
-        {
-          line: NEXT + 2,
-          kind: 'plain',
-          event: 'switchIn',
-          detail: 'plays as a plain switch: the stat stages Baton Pass carries',
-        },
-      ],
-    })
   })
 })
 

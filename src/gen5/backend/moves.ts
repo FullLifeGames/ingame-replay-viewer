@@ -28,6 +28,7 @@ import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import { substituteShows } from './substitute.ts'
+import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
 
 /** The numbers the writer takes. */
@@ -176,8 +177,11 @@ function playedCommands(scene: Scene, { played, index, at }: Place, event: Scrip
 function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
   const hits = { state: scene.state, numbers: scene.numbers, move: place.played.move }
   if (scene.outcomes.get(event)?.as !== 'play') return silentBar(hits, event)
-  if (event.kind === 'switchIn') return switchCommands(scene, event)
+  if (event.kind === 'switchIn') {
+    return switchCommands({ ...scene, events: scene.script.events, at: place.at }, event)
+  }
   if (event.kind === 'faint') return faintCommands(scene, event)
+  if (curedAsItLeaves(scene.script.events, place.at)) return []
   for (const ref of refsOf(event)) scene.state.placed(ref, event.line)
   const commands = playedCommands(scene, place, event)
   if (commands !== undefined) return commands
@@ -197,7 +201,8 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
     return { line, commands: [printedCommand(scene.numbers)], pages }
   }
   const commands = eventCommands(scene, place, event)
-  const shows = substituteShows(scene.script.events, place.at)
+  const { events } = scene.script
+  const shows = [...substituteShows(events, place.at), ...switchOutShows(events, place.at)]
   const opens = commands.length > 0 && !scene.hidden && scene.residual(line)
   if (opens) scene.hidden = true
   const hide = { command: 'SC_HIDE_MSG_WINDOW', args: [scene.numbers.effects.hideWindow] }

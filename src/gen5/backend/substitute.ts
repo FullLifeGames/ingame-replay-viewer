@@ -23,7 +23,8 @@ import { effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
 
-const isSubstitute = (effect: Effect) => effectId('move', effect.name) === 'substitute'
+/** Whether an effect is the move Substitute's doll. */
+export const isSubstitute = (effect: Effect) => effectId('move', effect.name) === 'substitute'
 
 /** The HP drop of the Substitute's start at `at`: the next event, a damage of its holder with no
  * cause. */

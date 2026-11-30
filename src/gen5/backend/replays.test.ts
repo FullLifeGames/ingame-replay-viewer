@@ -208,7 +208,6 @@ describe('the test replays that run', () => {
           item: 1,
           statChange: 1,
         },
-        plain: { switchIn: 2 },
         set: { party: 1 },
         team: { party: 1 },
       },
