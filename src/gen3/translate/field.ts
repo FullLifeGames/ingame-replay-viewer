@@ -1,7 +1,8 @@
 // The field (plan §6): weather, conditions on one side and on the whole field. A weather a move
-// starts is set first and then said, since the move's animation carries it; the weather of each
-// turn is said and then played (`BattleScript_DamagingWeatherContinues`); a weather that ends is
-// cleared, then said. A weather an ability starts is set, said and then played, inside the
+// starts is set first and then said, since the move's animation carries it; a Max Move's plays
+// the weather's animation between the two (`max-moves.ts`, #135). The weather of each turn is
+// said and then played (`BattleScript_DamagingWeatherContinues`); a weather that ends is cleared,
+// then said. A weather an ability starts is set, said and then played, inside the
 // ability's pop-up (`inCausePopUp`), as `BattleScript_WeatherAbilityActivates` orders it
 // (`data/battle_scripts_1.s` of the pinned expansion, the Sand Spit branch left out):
 //
@@ -35,6 +36,7 @@ import {
 } from '../text/phrases-field'
 import { terrainByAbility } from '../text/phrases-items'
 import type { Context, EventOf } from './context'
+import { byMaxMove } from './max-moves'
 
 interface Shown {
   readonly weather: Weather
@@ -59,10 +61,12 @@ const LACKING: Readonly<Partial<Record<EventOf<'weather'>['phase'], string>>> = 
 export function weather(event: EventOf<'weather'>, ctx: Context): void {
   const shown = WEATHERS[event.weather]
   holdWeather(event, shown, ctx)
-  ctx.print(event.line, weatherText(event.weather, event.phase))
-  if (shown && playsAfterText(event)) {
-    ctx.emit(event.line, { op: 'anim', side: ctx.fieldSide(), anim: shown.anim })
+  const play = () => {
+    if (shown) ctx.emit(event.line, { op: 'anim', side: ctx.fieldSide(), anim: shown.anim })
   }
+  if (byMaxMove(event, ctx)) play()
+  ctx.print(event.line, weatherText(event.weather, event.phase))
+  if (playsAfterText(event)) play()
 }
 
 /**

@@ -30,9 +30,12 @@
 EWRAM_DATA bool8 gReplayTestRunStream = FALSE;
 static EWRAM_DATA u16 sCheckedProgress = 0;
 static EWRAM_DATA u8 sKOAnimsAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
+static EWRAM_DATA u32 sFrame = 0;
+static EWRAM_DATA u32 sFramesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u8 sAnimMoveTurnsAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u8 sMoveTypesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sIndicatorsShownAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA bool8 sPopUpsHeldAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sMoveAnimRecorded = FALSE;
 static EWRAM_DATA u8 sMoveTypeAtMoveAnim = TYPE_NONE;
 static EWRAM_DATA struct ReplayTestTrainerSprite sTrainerSpritesAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
@@ -56,9 +59,12 @@ static void ReplayTest_SetUp(void *data)
     DATA.queuedEventsFailIndex = MAX_QUEUED_EVENTS;
     sCheckedProgress = 0;
     memset(sKOAnimsAtOpStart, 0, sizeof(sKOAnimsAtOpStart));
+    sFrame = 0;
+    memset(sFramesAtOpStart, 0, sizeof(sFramesAtOpStart));
     memset(sAnimMoveTurnsAtOpStart, 0, sizeof(sAnimMoveTurnsAtOpStart));
     memset(sMoveTypesAtOpStart, 0, sizeof(sMoveTypesAtOpStart));
     memset(sIndicatorsShownAtOpStart, 0, sizeof(sIndicatorsShownAtOpStart));
+    memset(sPopUpsHeldAtOpStart, 0, sizeof(sPopUpsHeldAtOpStart));
     sMoveAnimRecorded = FALSE;
     sMoveTypeAtMoveAnim = TYPE_NONE;
     memset(sTrainerSpritesAtOpStart, 0, sizeof(sTrainerSpritesAtOpStart));
@@ -140,9 +146,11 @@ void ReplayTest_AtOpStart(u32 op)
     if (op >= REPLAY_TEST_RECORDED_OPS)
         return;
     sKOAnimsAtOpStart[op] = gBattleStruct->battlerKOAnimsRunning;
+    sFramesAtOpStart[op] = sFrame;
     sAnimMoveTurnsAtOpStart[op] = gAnimMoveTurn;
     sMoveTypesAtOpStart[op] = gBattleStruct->dynamicMoveType;
     RecordIndicators(sIndicatorsShownAtOpStart[op]);
+    sPopUpsHeldAtOpStart[op] = gBattleScripting.fixedPopup;
     RecordTrainerSprites(sTrainerSpritesAtOpStart[op]);
 }
 
@@ -174,6 +182,7 @@ static void RecordMoveTypeAtMoveAnim(void)
 // its fade runs, and THEN would never run.
 void ReplayTest_AtFrame(void)
 {
+    sFrame++;
     RecordMoveTypeAtMoveAnim();
     if (gMain.callback2 == CB2_QuitRecordedBattle)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the battle left before END, at op %d of %d", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done, gReplayProgress.total);
@@ -226,6 +235,12 @@ u32 ReplayTest_KOAnimsAtOpStart(u32 op)
     return sKOAnimsAtOpStart[op];
 }
 
+u32 ReplayTest_FrameAtOpStart(u32 op)
+{
+    CheckRecordedOp(op);
+    return sFramesAtOpStart[op];
+}
+
 u32 ReplayTest_AnimMoveTurnAtOpStart(u32 op)
 {
     CheckRecordedOp(op);
@@ -242,6 +257,12 @@ bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side)
 {
     CheckRecordedOp(op);
     return sIndicatorsShownAtOpStart[op][side];
+}
+
+bool32 ReplayTest_PopUpHeldAtOpStart(u32 op)
+{
+    CheckRecordedOp(op);
+    return sPopUpsHeldAtOpStart[op];
 }
 
 u32 ReplayTest_MoveTypeAtMoveAnim(void)

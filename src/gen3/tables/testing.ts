@@ -16,15 +16,20 @@ export const names = (list: Iterable<{ readonly name: string }>) =>
 // Berserk Gene (ITEM_BERSERK_GENE) and none of the others.
 const EXPANSION_KEEPS = ['Berserk Gene']
 
+// The expansion has no TRs, the Gen 8 discs TR00 to TR99 (#135): include/constants/items.h holds
+// no ITEM_TR00 to ITEM_TR99. @pkmn names them by this rule and keeps them in Gen 8 alone.
+const TR = /^TR\d{2}$/
+
 /**
- * The items of a generation that the expansion lacks: Mail, and the Gen 2 items no later
- * generation kept, apart from the one the expansion keeps.
+ * The items of a generation that the expansion lacks: Mail, the Gen 2 items no later generation
+ * kept, apart from the one the expansion keeps, and the Gen 8 TRs.
  */
 export function itemGaps(gen: number): string[] {
   const later = [3, 4, 5, 6, 7, 8, 9].map((number) => gens.get(number))
   const items = names(gens.get(gen).items)
   const gen2Only = (name: string) => later.every((data) => data.items.get(name) === undefined)
   return items.filter(
-    (name) => name === 'Mail' || (gen2Only(name) && !EXPANSION_KEEPS.includes(name)),
+    (name) =>
+      name === 'Mail' || (gen2Only(name) && !EXPANSION_KEEPS.includes(name)) || TR.test(name),
   )
 }

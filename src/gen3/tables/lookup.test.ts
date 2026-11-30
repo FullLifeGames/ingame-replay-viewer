@@ -1,3 +1,4 @@
+import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
 import { Gen3Error } from '../errors'
@@ -44,6 +45,20 @@ describe('lookups by @pkmn name', () => {
   it('give a Z-Move its own MOVE_* row', () => {
     const [number, name] = moves.MOVE_SUBZERO_SLAMMER
     expect(moveOf('Subzero Slammer')).toEqual({ number, name })
+  })
+
+  // So is each Max Move and G-Max Move (#135): its "used" line names it as @pkmn does.
+  it('give every Max Move of Gen 8 its own MOVE_* row under its @pkmn name', () => {
+    const rows: Readonly<Record<string, readonly unknown[]>> = moves
+    const maxMoves = Dex.forGen(8)
+      .moves.all()
+      .filter((move) => move.isMax)
+    expect(maxMoves.length).toBeGreaterThan(19)
+    for (const { name } of maxMoves) {
+      const row = rows[constantOf('MOVE', name)]
+      expect(row, name).toBeDefined()
+      expect(moveOf(name), name).toEqual({ number: row?.[0], name })
+    }
   })
 
   it('take the given name where the expansion has no display name', () => {

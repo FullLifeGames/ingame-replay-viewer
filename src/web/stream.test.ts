@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import replay994052 from '../../test/fixtures/replays/smogtours-gen3ou-994052.json'
 import replay994176 from '../../test/fixtures/replays/smogtours-gen3ou-994176.json'
-import { buildGen3Stream, type Gen3Stream, PLAYED_GENS_TEXT } from '../gen3/backend'
-import { Gen3Error } from '../gen3/errors'
+import { buildGen3Stream, type Gen3Stream } from '../gen3/backend'
 import { showsInPlace } from '../gen3/fallbacks'
 import { buildBattleScript } from '../script/build'
+import { GameTypeRefusal } from '../script/errors'
 import { readReplay, ReplayError } from '../script/replay'
 import { NOT_SHOWN_WORDS, notShownCounts } from './not-shown-list'
 import { notShown, streamOfLoaded, streamOfReplay } from './stream'
@@ -19,12 +19,13 @@ describe('streamOfReplay', () => {
     expect(stream.bytes).toEqual(buildGen3Stream(buildBattleScript(replay994052.log)).bytes)
   })
 
-  it('lets the backend refuse a Gen 8 replay', () => {
-    const gen8 = { ...replay994052, log: replay994052.log.replace('|gen|3\n', '|gen|8\n') }
-    expect(() => streamOfReplay(gen8)).toThrow(Gen3Error)
-    expect(() => streamOfReplay(gen8)).toThrow(
-      `the stream plays ${PLAYED_GENS_TEXT} battles, this one is Gen 8`,
-    )
+  it('lets the battle script refuse a doubles replay', () => {
+    const doubles = {
+      ...replay994052,
+      log: replay994052.log.replace('|gametype|singles', '|gametype|doubles'),
+    }
+    expect(() => streamOfReplay(doubles)).toThrow(GameTypeRefusal)
+    expect(() => streamOfReplay(doubles)).toThrow('line 3: the game type "doubles" is not singles')
   })
 
   it('lets the replay reader refuse JSON without a log', () => {
@@ -42,10 +43,10 @@ describe('streamOfLoaded', () => {
     expect(loaded).toEqual(streamOfReplay(replay994052))
   })
 
-  it('lets the backend refuse a Gen 8 replay', () => {
+  it('lets the battle script refuse a doubles replay', () => {
     const replay = readReplay(replay994052)
-    const gen8 = { ...replay, log: replay.log.replace('|gen|3\n', '|gen|8\n') }
-    expect(() => streamOfLoaded(gen8)).toThrow(Gen3Error)
+    const doubles = { ...replay, log: replay.log.replace('|gametype|singles', '|gametype|doubles') }
+    expect(() => streamOfLoaded(doubles)).toThrow(GameTypeRefusal)
   })
 })
 

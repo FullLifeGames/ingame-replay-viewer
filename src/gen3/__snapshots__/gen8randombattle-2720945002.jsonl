@@ -1,0 +1,285 @@
+{"length":4028,"crc32":"be7985c9","trainers":{"near":{"name":"Flippy1200","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Guest 817722","trainerPic":2,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":801,"maxHp":100,"level":72,"gender":"none","shiny":false,"nickname":"Magearna"},{"species":31,"maxHp":100,"level":81,"gender":"female","shiny":false,"nickname":"Nidoqueen"},{"species":225,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Delibird"},{"species":579,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Reuniclus"},{"species":346,"maxHp":100,"level":87,"gender":"male","shiny":false,"nickname":"Cradily"},{"species":756,"maxHp":100,"level":89,"gender":"female","shiny":false,"nickname":"Shiinotic"}],"far":[{"species":573,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Cinccino"},{"species":244,"maxHp":100,"level":77,"gender":"none","shiny":false,"nickname":"Entei"},{"species":703,"maxHp":100,"level":89,"gender":"none","shiny":false,"nickname":"Carbink"},{"species":481,"maxHp":100,"level":83,"gender":"none","shiny":false,"nickname":"Mesprit"},{"species":806,"maxHp":100,"level":77,"gender":"none","shiny":false,"nickname":"Blacephalon"},null]}}
+{"line":17,"op":"intro"}
+{"line":17,"op":"print","text":"You are challenged by Guest 817722!"}
+{"line":19,"op":"print","text":"Guest 817722 sent out Cinccino!"}
+{"line":19,"op":"sendOut","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":18,"op":"print","text":"Go! Magearna!"}
+{"line":18,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":20,"op":"turn","number":1}
+{"line":24,"op":"print","text":"Guest 817722 withdrew Cinccino!"}
+{"line":24,"op":"withdraw","side":"far"}
+{"line":24,"op":"print","text":"Guest 817722 sent out Entei!"}
+{"line":24,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":25,"op":"print","text":"Magearna used Agility!"}
+{"line":25,"op":"move","user":"near","target":"near","move":97,"animTurn":0}
+{"line":26,"op":"stat","side":"near","stat":"spe","stages":2,"arrows":"one"}
+{"line":26,"op":"print","text":"Magearna's Speed rose sharply!"}
+{"line":29,"op":"turn","number":2}
+{"line":32,"op":"print","text":"Magearna, come back!"}
+{"line":32,"op":"withdraw","side":"near"}
+{"line":32,"op":"print","text":"Go! Nidoqueen!"}
+{"line":32,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":33,"op":"print","text":"The opposing Entei used Sacred Fire!"}
+{"line":33,"op":"move","user":"far","target":"near","move":221,"animTurn":0}
+{"line":34,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":34,"op":"hp","side":"near","hp":41}
+{"line":37,"op":"turn","number":3}
+{"line":40,"op":"print","text":"The opposing Entei used Sacred Fire!"}
+{"line":40,"op":"move","user":"far","target":"near","move":221,"animTurn":0}
+{"line":41,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":41,"op":"hp","side":"near","hp":0}
+{"line":42,"op":"faint","side":"near"}
+{"line":42,"op":"print","text":"Nidoqueen fainted!"}
+{"line":47,"op":"print","text":"Go! Delibird!"}
+{"line":47,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
+{"line":48,"op":"turn","number":4}
+{"line":51,"op":"print","text":"Delibird used Brave Bird!"}
+{"line":51,"op":"move","user":"near","target":"far","move":413,"animTurn":0}
+{"line":52,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":52,"op":"hp","side":"far","hp":57}
+{"line":53,"op":"hp","side":"near","hp":83}
+{"line":53,"op":"print","text":"Delibird was damaged by the recoil!"}
+{"line":54,"op":"print","text":"The opposing Entei used Sacred Fire!"}
+{"line":54,"op":"move","user":"far","target":"near","move":221,"animTurn":0}
+{"line":56,"op":"hit","side":"near","effectiveness":"super"}
+{"line":56,"op":"hp","side":"near","hp":0}
+{"line":56,"op":"print","text":"It's super effective!"}
+{"line":57,"op":"faint","side":"near"}
+{"line":57,"op":"print","text":"Delibird fainted!"}
+{"line":62,"op":"print","text":"Go! Reuniclus!"}
+{"line":62,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":63,"op":"turn","number":5}
+{"line":66,"op":"print","text":"Guest 817722 withdrew Entei!"}
+{"line":66,"op":"withdraw","side":"far"}
+{"line":66,"op":"print","text":"Guest 817722 sent out Cinccino!"}
+{"line":66,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":67,"op":"print","text":"Reuniclus used Psyshock!"}
+{"line":67,"op":"move","user":"near","target":"far","move":473,"animTurn":0}
+{"line":68,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":68,"op":"hp","side":"far","hp":39}
+{"line":71,"op":"turn","number":6}
+{"line":74,"op":"print","text":"The opposing Cinccino used Knock Off!"}
+{"line":74,"op":"move","user":"far","target":"near","move":282,"animTurn":0}
+{"line":76,"op":"hit","side":"near","effectiveness":"super"}
+{"line":76,"op":"hp","side":"near","hp":28}
+{"line":76,"op":"print","text":"It's super effective!"}
+{"line":77,"op":"print","text":"The opposing Cinccino knocked off Reuniclus's Life Orb!"}
+{"line":77,"op":"item","side":"near","slot":3,"item":0}
+{"line":78,"op":"print","text":"Reuniclus used Psyshock!"}
+{"line":78,"op":"move","user":"near","target":"far","move":473,"animTurn":0}
+{"line":80,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":80,"op":"hp","side":"far","hp":0}
+{"line":80,"op":"print","text":"A critical hit!"}
+{"line":81,"op":"faint","side":"far"}
+{"line":81,"op":"print","text":"The opposing Cinccino fainted!"}
+{"line":86,"op":"print","text":"Guest 817722 sent out Entei!"}
+{"line":86,"op":"switchIn","side":"far","slot":1,"hp":57,"status":"none"}
+{"line":87,"op":"turn","number":7}
+{"line":90,"op":"print","text":"The opposing Entei used Sacred Fire!"}
+{"line":90,"op":"move","user":"far","target":"near","move":221,"animTurn":0}
+{"line":91,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":91,"op":"hp","side":"near","hp":0}
+{"line":92,"op":"faint","side":"near"}
+{"line":92,"op":"print","text":"Reuniclus fainted!"}
+{"line":97,"op":"print","text":"Go! Cradily!"}
+{"line":97,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
+{"line":98,"op":"turn","number":8}
+{"line":101,"op":"flushTextBox"}
+{"line":101,"op":"print","text":"Time to Dynamax!"}
+{"line":102,"op":"hp","side":"near","hp":100}
+{"line":103,"op":"print","text":"The opposing Entei used Sacred Fire!"}
+{"line":103,"op":"move","user":"far","target":"near","move":221,"animTurn":0}
+{"line":104,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":104,"op":"hp","side":"near","hp":75}
+{"line":105,"op":"print","text":"Cradily used Max Quake!"}
+{"line":105,"op":"move","user":"near","target":"far","move":888,"animTurn":0}
+{"line":107,"op":"hit","side":"far","effectiveness":"super"}
+{"line":107,"op":"hp","side":"far","hp":0}
+{"line":107,"op":"print","text":"It's super effective!"}
+{"line":108,"op":"stat","side":"near","stat":"spd","stages":1,"arrows":"one"}
+{"line":108,"op":"print","text":"Cradily's Sp. Def rose!"}
+{"line":109,"op":"faint","side":"far"}
+{"line":109,"op":"print","text":"The opposing Entei fainted!"}
+{"line":111,"op":"itemPopUp","side":"near","item":472}
+{"line":111,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":111,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":111,"op":"hp","side":"near","hp":78}
+{"line":115,"op":"print","text":"Guest 817722 sent out Carbink!"}
+{"line":115,"op":"switchIn","side":"far","slot":2,"hp":100,"status":"none"}
+{"line":116,"op":"turn","number":9}
+{"line":119,"op":"print","text":"The opposing Carbink used Iron Defense!"}
+{"line":119,"op":"move","user":"far","target":"far","move":334,"animTurn":0}
+{"line":120,"op":"stat","side":"far","stat":"def","stages":2,"arrows":"one"}
+{"line":120,"op":"print","text":"The opposing Carbink's Defense rose sharply!"}
+{"line":121,"op":"print","text":"Cradily used Max Quake!"}
+{"line":121,"op":"move","user":"near","target":"far","move":888,"animTurn":0}
+{"line":123,"op":"hit","side":"far","effectiveness":"super"}
+{"line":123,"op":"hp","side":"far","hp":58}
+{"line":123,"op":"print","text":"It's super effective!"}
+{"line":124,"op":"stat","side":"near","stat":"spd","stages":1,"arrows":"one"}
+{"line":124,"op":"print","text":"Cradily's Sp. Def rose!"}
+{"line":126,"op":"itemPopUp","side":"far","item":472}
+{"line":126,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":126,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":126,"op":"hp","side":"far","hp":64}
+{"line":127,"op":"itemPopUp","side":"near","item":472}
+{"line":127,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":127,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":127,"op":"hp","side":"near","hp":81}
+{"line":129,"op":"turn","number":10}
+{"line":132,"op":"print","text":"The opposing Carbink used Body Press!"}
+{"line":132,"op":"move","user":"far","target":"near","move":704,"animTurn":0}
+{"line":134,"op":"hit","side":"near","effectiveness":"super"}
+{"line":134,"op":"hp","side":"near","hp":30}
+{"line":134,"op":"print","text":"It's super effective!"}
+{"line":135,"op":"print","text":"Cradily used Max Rockfall!"}
+{"line":135,"op":"move","user":"near","target":"far","move":889,"animTurn":0}
+{"line":136,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":136,"op":"hp","side":"far","hp":47}
+{"line":137,"op":"weather","weather":"sand"}
+{"line":137,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":137,"op":"print","text":"A sandstorm kicked up!"}
+{"line":139,"op":"print","text":"The sandstorm is raging."}
+{"line":139,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":140,"op":"itemPopUp","side":"far","item":472}
+{"line":140,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":140,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":140,"op":"hp","side":"far","hp":53}
+{"line":141,"op":"itemPopUp","side":"near","item":472}
+{"line":141,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":141,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":141,"op":"hp","side":"near","hp":33}
+{"line":143,"op":"flushTextBox"}
+{"line":144,"op":"hp","side":"near","hp":33}
+{"line":145,"op":"turn","number":11}
+{"line":148,"op":"print","text":"The opposing Carbink used Body Press!"}
+{"line":148,"op":"move","user":"far","target":"near","move":704,"animTurn":0}
+{"line":150,"op":"hit","side":"near","effectiveness":"super"}
+{"line":150,"op":"hp","side":"near","hp":0}
+{"line":150,"op":"print","text":"It's super effective!"}
+{"line":151,"op":"faint","side":"near"}
+{"line":151,"op":"print","text":"Cradily fainted!"}
+{"line":153,"op":"print","text":"The sandstorm is raging."}
+{"line":153,"op":"anim","side":"far","anim":"sandstormContinues"}
+{"line":154,"op":"itemPopUp","side":"far","item":472}
+{"line":154,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":154,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":154,"op":"hp","side":"far","hp":59}
+{"line":158,"op":"print","text":"Go! Shiinotic!"}
+{"line":158,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
+{"line":159,"op":"turn","number":12}
+{"line":162,"op":"print","text":"The opposing Carbink used Iron Defense!"}
+{"line":162,"op":"move","user":"far","target":"far","move":334,"animTurn":0}
+{"line":163,"op":"stat","side":"far","stat":"def","stages":2,"arrows":"one"}
+{"line":163,"op":"print","text":"The opposing Carbink's Defense rose sharply!"}
+{"line":164,"op":"print","text":"Shiinotic used Spore!"}
+{"line":164,"op":"move","user":"near","target":"far","move":147,"animTurn":0}
+{"line":165,"op":"anim","side":"far","anim":"statusSlp"}
+{"line":165,"op":"print","text":"The opposing Carbink fell asleep!"}
+{"line":165,"op":"status","side":"far","slot":2,"status":"slp"}
+{"line":167,"op":"print","text":"The sandstorm is raging."}
+{"line":167,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":168,"op":"print","text":"Shiinotic is buffeted by the sandstorm!"}
+{"line":168,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":168,"op":"hp","side":"near","hp":94}
+{"line":169,"op":"itemPopUp","side":"far","item":472}
+{"line":169,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":169,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":169,"op":"hp","side":"far","hp":65}
+{"line":170,"op":"itemPopUp","side":"near","item":472}
+{"line":170,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":170,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":170,"op":"hp","side":"near","hp":100}
+{"line":172,"op":"turn","number":13}
+{"line":175,"op":"print","text":"Guest 817722 withdrew Carbink!"}
+{"line":175,"op":"withdraw","side":"far"}
+{"line":175,"op":"print","text":"Guest 817722 sent out Mesprit!"}
+{"line":175,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
+{"line":176,"op":"print","text":"Shiinotic, come back!"}
+{"line":176,"op":"withdraw","side":"near"}
+{"line":176,"op":"print","text":"Go! Magearna!"}
+{"line":176,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":178,"op":"print","text":"The sandstorm is raging."}
+{"line":178,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":179,"op":"print","text":"The opposing Mesprit is buffeted by the sandstorm!"}
+{"line":179,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":179,"op":"hp","side":"far","hp":94}
+{"line":181,"op":"turn","number":14}
+{"line":184,"op":"print","text":"The opposing Mesprit used U-turn!"}
+{"line":184,"op":"move","user":"far","target":"near","move":369,"animTurn":0}
+{"line":186,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":186,"op":"hp","side":"near","hp":94}
+{"line":186,"op":"print","text":"It's not very effective…"}
+{"line":189,"op":"withdraw","side":"far"}
+{"line":189,"op":"print","text":"Guest 817722 sent out Blacephalon!"}
+{"line":189,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":190,"op":"print","text":"Magearna used Agility!"}
+{"line":190,"op":"move","user":"near","target":"near","move":97,"animTurn":0}
+{"line":191,"op":"stat","side":"near","stat":"spe","stages":2,"arrows":"one"}
+{"line":191,"op":"print","text":"Magearna's Speed rose sharply!"}
+{"line":193,"op":"weather","weather":"none"}
+{"line":193,"op":"print","text":"The sandstorm subsided."}
+{"line":194,"op":"itemPopUp","side":"near","item":472}
+{"line":194,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":194,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":194,"op":"hp","side":"near","hp":100}
+{"line":196,"op":"turn","number":15}
+{"line":199,"op":"flushTextBox"}
+{"line":199,"op":"print","text":"Time to Dynamax!"}
+{"line":200,"op":"hp","side":"far","hp":100}
+{"line":201,"op":"print","text":"Magearna used Calm Mind!"}
+{"line":201,"op":"move","user":"near","target":"near","move":347,"animTurn":0}
+{"line":202,"op":"stat","side":"near","stat":"spa","stages":1,"arrows":"several"}
+{"line":202,"op":"print","text":"Magearna's Sp. Atk rose!"}
+{"line":203,"op":"stat","side":"near","stat":"spd","stages":1,"arrows":"none"}
+{"line":203,"op":"print","text":"Magearna's Sp. Def rose!"}
+{"line":204,"op":"print","text":"The opposing Blacephalon used Max Flare!"}
+{"line":204,"op":"move","user":"far","target":"near","move":893,"animTurn":0}
+{"line":206,"op":"hit","side":"near","effectiveness":"super"}
+{"line":206,"op":"hp","side":"near","hp":3}
+{"line":206,"op":"print","text":"It's super effective!"}
+{"line":207,"op":"weather","weather":"sun"}
+{"line":207,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":207,"op":"print","text":"The sunlight turned harsh!"}
+{"line":209,"op":"print","text":"The sunlight is strong."}
+{"line":209,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":210,"op":"itemPopUp","side":"near","item":472}
+{"line":210,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":210,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":210,"op":"hp","side":"near","hp":9}
+{"line":212,"op":"turn","number":16}
+{"line":215,"op":"print","text":"Magearna used Fleur Cannon!"}
+{"line":215,"op":"move","user":"near","target":"far","move":659,"animTurn":0}
+{"line":217,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":217,"op":"hp","side":"far","hp":72}
+{"line":217,"op":"print","text":"It's not very effective…"}
+{"line":218,"op":"stat","side":"near","stat":"spa","stages":-2,"arrows":"one"}
+{"line":218,"op":"print","text":"Magearna's Sp. Atk harshly fell!"}
+{"line":219,"op":"print","text":"The opposing Blacephalon used Max Flare!"}
+{"line":219,"op":"move","user":"far","target":"near","move":893,"animTurn":0}
+{"line":221,"op":"hit","side":"near","effectiveness":"super"}
+{"line":221,"op":"hp","side":"near","hp":0}
+{"line":221,"op":"print","text":"It's super effective!"}
+{"line":222,"op":"faint","side":"near"}
+{"line":222,"op":"print","text":"Magearna fainted!"}
+{"line":223,"op":"ability","side":"far","ability":224,"show":true}
+{"line":224,"op":"stat","side":"far","stat":"spa","stages":1,"arrows":"one"}
+{"line":224,"op":"print","text":"The opposing Blacephalon's Sp. Atk rose!"}
+{"line":223,"op":"ability","side":"far","ability":224,"show":false}
+{"line":226,"op":"print","text":"The sunlight is strong."}
+{"line":226,"op":"anim","side":"far","anim":"sunContinues"}
+{"line":230,"op":"print","text":"Go! Shiinotic!"}
+{"line":230,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
+{"line":231,"op":"turn","number":17}
+{"line":234,"op":"print","text":"The opposing Blacephalon used Max Flare!"}
+{"line":234,"op":"move","user":"far","target":"near","move":893,"animTurn":0}
+{"line":236,"op":"hit","side":"near","effectiveness":"super"}
+{"line":236,"op":"hp","side":"near","hp":0}
+{"line":236,"op":"print","text":"It's super effective!"}
+{"line":237,"op":"faint","side":"near"}
+{"line":237,"op":"print","text":"Shiinotic fainted!"}
+{"line":239,"op":"print","text":"Guest 817722 won the battle!"}
+{"line":239,"op":"end","outcome":"farWon"}
+{"line":101,"fallback":"mechanic","detail":"no state in the stream for Dynamax starting"}
+{"line":143,"fallback":"mechanic","detail":"no state in the stream for Dynamax ending"}
+{"line":199,"fallback":"mechanic","detail":"no state in the stream for Dynamax starting"}

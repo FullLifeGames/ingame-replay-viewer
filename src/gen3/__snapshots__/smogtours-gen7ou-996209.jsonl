@@ -1,4 +1,4 @@
-{"length":7045,"crc32":"9cce3c08","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"length":7072,"crc32":"1d5c9634","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by deutzias!"}
 {"line":41,"op":"print","text":"deutzias sent out deception!"}
@@ -9,6 +9,7 @@
 {"line":43,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":43,"op":"print","text":"Tapu Koko's Attack fell!"}
 {"line":42,"op":"ability","side":"far","ability":22,"show":false}
+{"line":44,"op":"pause","wait":"short"}
 {"line":44,"op":"ability","side":"near","ability":226,"show":true}
 {"line":44,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":44,"op":"ability","side":"near","ability":226,"show":false}
@@ -58,6 +59,7 @@
 {"line":86,"op":"withdraw","side":"far"}
 {"line":86,"op":"print","text":"deutzias sent out kiss!"}
 {"line":86,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":87,"op":"pause","wait":"short"}
 {"line":87,"op":"ability","side":"far","ability":228,"show":true}
 {"line":87,"op":"print","text":"Mist swirled around the battlefield!"}
 {"line":87,"op":"ability","side":"far","ability":228,"show":false}
@@ -75,6 +77,7 @@
 {"line":97,"op":"withdraw","side":"near"}
 {"line":97,"op":"print","text":"Go! Tapu Koko!"}
 {"line":97,"op":"switchIn","side":"near","slot":1,"hp":84,"status":"none"}
+{"line":98,"op":"pause","wait":"short"}
 {"line":98,"op":"ability","side":"near","ability":226,"show":true}
 {"line":98,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":98,"op":"ability","side":"near","ability":226,"show":false}
@@ -156,6 +159,7 @@
 {"line":163,"op":"print","text":"The opposing rejoice's Charizardite Y is reacting to deutzias's Mega Ring!"}
 {"line":163,"op":"megaEvolve","side":"far","species":908}
 {"line":163,"op":"print","text":"The opposing rejoice has Mega Evolved into Mega Charizard!"}
+{"line":164,"op":"pause","wait":"short"}
 {"line":164,"op":"ability","side":"far","ability":70,"show":true}
 {"line":164,"op":"weather","weather":"sun"}
 {"line":164,"op":"print","text":"The sunlight turned harsh!"}
@@ -187,6 +191,7 @@
 {"line":181,"op":"anim","side":"far","anim":"sunContinues"}
 {"line":185,"op":"print","text":"Go! Tapu Koko!"}
 {"line":185,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":186,"op":"pause","wait":"short"}
 {"line":186,"op":"ability","side":"near","ability":226,"show":true}
 {"line":186,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":186,"op":"ability","side":"near","ability":226,"show":false}
@@ -232,6 +237,7 @@
 {"line":220,"op":"switchIn","side":"far","slot":5,"hp":61,"status":"none"}
 {"line":221,"op":"hp","side":"far","hp":48}
 {"line":221,"op":"print","text":"Pointed stones dug into the opposing kiss!"}
+{"line":222,"op":"pause","wait":"short"}
 {"line":222,"op":"ability","side":"far","ability":228,"show":true}
 {"line":222,"op":"print","text":"Mist swirled around the battlefield!"}
 {"line":222,"op":"ability","side":"far","ability":228,"show":false}
@@ -243,6 +249,7 @@
 {"line":229,"op":"withdraw","side":"near"}
 {"line":229,"op":"print","text":"Go! Tapu Koko!"}
 {"line":229,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":230,"op":"pause","wait":"short"}
 {"line":230,"op":"ability","side":"near","ability":226,"show":true}
 {"line":230,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":230,"op":"ability","side":"near","ability":226,"show":false}
@@ -267,6 +274,7 @@
 {"line":252,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
 {"line":253,"op":"hp","side":"far","hp":51}
 {"line":253,"op":"print","text":"Pointed stones dug into the opposing rejoice!"}
+{"line":254,"op":"pause","wait":"short"}
 {"line":254,"op":"ability","side":"far","ability":70,"show":true}
 {"line":254,"op":"weather","weather":"sun"}
 {"line":254,"op":"print","text":"The sunlight turned harsh!"}
@@ -384,6 +392,7 @@
 {"line":352,"op":"print","text":"Medicham fainted!"}
 {"line":359,"op":"print","text":"Go! Tapu Koko!"}
 {"line":359,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":360,"op":"pause","wait":"short"}
 {"line":360,"op":"ability","side":"near","ability":226,"show":true}
 {"line":360,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":360,"op":"ability","side":"near","ability":226,"show":false}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import replay994052 from '../../test/fixtures/replays/smogtours-gen3ou-994052.json'
-import { buildGen3Stream, PLAYED_GENS_TEXT } from '../gen3/backend'
+import { PLAYED_GENS_TEXT } from '../gen3/backend'
 import { Gen3Error, GenerationRefusal } from '../gen3/errors'
 import { SlotError } from '../patch/slot'
 import { buildBattleScript } from '../script/build'
@@ -51,36 +51,41 @@ const answering = (answer: Response | Error) => () =>
 
 const SHOWDOWN_URL = 'https://replay.pokemonshowdown.com/gen3ou-1.json'
 const HTML_PAGE = '<!DOCTYPE html>\n<html><body>Not here</body></html>'
-const GEN8 = readReplay({ ...replay994052, log: replay994052.log.replace('|gen|3\n', '|gen|8\n') })
+const SAVED_DOUBLES = readReplay({
+  ...replay994052,
+  log: replay994052.log.replace('|gametype|singles', '|gametype|doubles'),
+})
+const DOUBLES_LINE =
+  'This replay is not a singles battle (Showdown calls it "doubles"). The viewer plays singles for now.'
 
 describe('visitorLine for the replay', () => {
-  it('names every generation the backend plays (#86, #88, #125, #131)', () => {
-    expect(PLAYED_FORMATS).toBe('Gen 1 to 7 and Gen 9 singles')
+  it('names every generation the backend plays (#86, #88, #125, #131, #135)', () => {
+    expect(PLAYED_FORMATS).toBe('Gen 1 to 9 singles')
   })
 
-  it('gives a log that starts with |gen|8 the generation line, from the typed refusal', () => {
-    const refusal = caught(() => buildGen3Stream(buildBattleScript('|gen|8\n')))
-    expect(refusal).toBeInstanceOf(GenerationRefusal)
-    const link: ReplayPlace = { source: 'link', replay: 'gen8ou-1' }
+  // No log reaches the generation refusal since Gen 8 plays (#135), so the spec builds one.
+  it('gives a generation refusal the generation line', () => {
+    const refusal = new GenerationRefusal(10, PLAYED_GENS_TEXT)
+    const link: ReplayPlace = { source: 'link', replay: 'gen10ou-1' }
     expect(visitorLine(failed(STREAM, refusal, link))).toEqual({
-      line: `This replay is a Gen 8 battle. The viewer plays ${PLAYED_FORMATS} for now.`,
-      detail: `${STREAM}: the stream plays ${PLAYED_GENS_TEXT} battles, this one is Gen 8`,
+      line: `This replay is a Gen 10 battle. The viewer plays ${PLAYED_FORMATS} for now.`,
+      detail: `${STREAM}: the stream plays ${PLAYED_GENS_TEXT} battles, this one is Gen 10`,
       report: false,
-      replay: 'gen8ou-1',
+      replay: 'gen10ou-1',
     })
   })
 
   it('reads the generation from the refusal, never from its message', () => {
-    const refusal = Object.assign(new GenerationRefusal(8, PLAYED_GENS_TEXT), {
-      message: 'this one is Gen 7',
+    const refusal = Object.assign(new GenerationRefusal(10, PLAYED_GENS_TEXT), {
+      message: 'this one is Gen 9',
     })
-    expect(visitorLine(refusal).line).toMatch(/^This replay is a Gen 8 battle\./)
+    expect(visitorLine(refusal).line).toMatch(/^This replay is a Gen 10 battle\./)
   })
 
   it('gives a doubles log the game type line, from the typed refusal', () => {
     const refusal = caught(() => buildBattleScript('|gametype|doubles\n'))
     expect(visitorLine(refusal)).toEqual({
-      line: 'This replay is not a singles battle (Showdown calls it "doubles"). The viewer plays singles for now.',
+      line: DOUBLES_LINE,
       detail: messageOf(refusal),
       report: false,
     })
@@ -118,15 +123,15 @@ describe('visitorLine for the replay', () => {
   })
 
   it.each([
-    [downloadedFile(GEN8), 'a replay saved with "Download replay"'],
-    [replayPage(GEN8), 'a saved replay page'],
-    [rawLog(GEN8), 'a battle log'],
-    [jsonFile(GEN8), "a replay's JSON file"],
+    [downloadedFile(SAVED_DOUBLES), 'a replay saved with "Download replay"'],
+    [replayPage(SAVED_DOUBLES), 'a saved replay page'],
+    [rawLog(SAVED_DOUBLES), 'a battle log'],
+    [jsonFile(SAVED_DOUBLES), "a replay's JSON file"],
   ])('names the kind of a saved file, never its name: %#', async (text, kind) => {
     const choice = createReplayChoice(() => Promise.reject(new Error('offline')))
     const refusal = await refusalOf(choice.loadFile(fileOf('My replay.html', text)))
     expect(visitorLine(refusal)).toMatchObject({ report: false, replay: kind })
-    expect(visitorLine(refusal).line).toMatch(/^This replay is a Gen 8 battle\./)
+    expect(visitorLine(refusal).line).toBe(DOUBLES_LINE)
   })
 
   // A phone that drops the network while the page fetches the example's file (#59).

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { NEXT } from '../../script/testing'
 import { mechanicGap } from '../fallbacks'
 import { abilityOf, moveOf } from '../tables/lookup'
-import { plain, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, sceneOf, streamOfLog } from '../testing'
 
 const popUp = (name: string, show: boolean) => ({
   op: 'ability',
@@ -26,6 +26,7 @@ describe('weather', () => {
   it('plays the rain Drizzle starts after its line, inside the pop-up', () => {
     const scene = sceneOf('|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
+      pause('short'),
       popUp('Drizzle', true),
       { op: 'weather', weather: 'rain' },
       'It started to rain!',
@@ -37,6 +38,7 @@ describe('weather', () => {
   it('plays the sunlight Drought starts after its line, inside the pop-up', () => {
     const scene = sceneOf('|-weather|SunnyDay|[from] ability: Drought|[of] p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
+      pause('short'),
       popUp('Drought', true),
       { op: 'weather', weather: 'sun' },
       'The sunlight turned harsh!',
@@ -130,6 +132,7 @@ describe('snow (#89)', () => {
 
   it('sets the snow Snow Warning starts, says it and plays it inside the pop-up', () => {
     expect(sceneOf(snowWarning).map(plain)).toEqual([
+      pause('short'),
       popUp('Snow Warning', true),
       { op: 'weather', weather: 'snow' },
       'It started to snow!',
@@ -154,7 +157,7 @@ describe('snow (#89)', () => {
     const lines = [snowWarning, '|-weather|Snowscape|[upkeep]']
     expect(
       sceneOf(...lines)
-        .slice(5)
+        .slice(6)
         .map(plain),
     ).toEqual(['Snow continues to fall.', { op: 'anim', side: 'near', anim: 'snowContinues' }])
     expect(gapsOf(...lines)).toEqual([])
@@ -164,7 +167,7 @@ describe('snow (#89)', () => {
     const lines = [snowWarning, '|-weather|none']
     expect(
       sceneOf(...lines)
-        .slice(5)
+        .slice(6)
         .map(plain),
     ).toEqual([{ op: 'weather', weather: 'none' }, 'The snow stopped.'])
     expect(gapsOf(...lines)).toEqual([])
@@ -179,7 +182,8 @@ describe('a weather the stream lacks', () => {
 
   it('clears the rain that it replaces and lists its look', () => {
     const scene = sceneOf('|-weather|RainDance', strongWinds)
-    expect(scene.slice(2).map(plain).slice(0, 2)).toEqual([
+    expect(scene.slice(2).map(plain).slice(0, 3)).toEqual([
+      pause('short'),
       { op: 'ability', side: 'far', ability: abilityOf('Delta Stream').number, show: true },
       { op: 'weather', weather: 'none' },
     ])

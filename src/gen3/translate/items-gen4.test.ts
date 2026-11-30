@@ -1,6 +1,7 @@
 // Items whose lines Gen 4 logs brought: Custap Berry's `[consumed]` after the berry is eaten
-// (`BattleScript_CustapBerryActivation`), Quick Claw's activation (its line alone, #105), and the
-// Air Balloon's two lines (`BattleScript_AirBalloonMsgInRet`, `BattleScript_AirBalloonMsgPop`).
+// (`BattleScript_CustapBerryActivation`), Quick Claw's activation (its pop-up, the held item
+// animation, then its line: `BattleScript_QuickClawActivation`, #134), and the Air Balloon's two
+// lines (`BattleScript_AirBalloonMsgInRet`, `BattleScript_AirBalloonMsgPop`).
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
@@ -39,10 +40,12 @@ describe('Custap Berry', () => {
   })
 })
 
-describe('Quick Claw (#105, D9)', () => {
-  it('says the holder acts faster in the line alone, with no pop-up, no animation, no fallback', () => {
+describe('Quick Claw (#134)', () => {
+  it('shows its pop-up, plays the held item animation, then says the holder acts faster', () => {
     const result = streamOfLog('|-activate|p2a: Tyranitar|item: Quick Claw')
     expect(sceneFrom(result, NEXT)).toEqual([
+      { op: 'itemPopUp', side: 'far', item: itemOf('Quick Claw').number },
+      { op: 'anim', side: 'far', anim: 'heldItemEffect' },
       'The opposing Tyranitar can act faster than normal, thanks to its Quick Claw!',
     ])
     expect(fallbacksFrom(result, NEXT)).toEqual([])

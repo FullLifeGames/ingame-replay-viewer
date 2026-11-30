@@ -12,13 +12,14 @@
 // too names itself again as the confusion ends (`BattleScript_BerryCureStatusAndConfusionRet`).
 // An item the expansion lacks is text alone (plan §4) and shows no pop-up. A berry that acts as it
 // is eaten (`[consumed]`, Custap Berry) says its line after the pop-up and the animation of its
-// `[eat]` (`BattleScript_CustapBerryActivation`). Quick Claw's activation says the same line alone:
-// the pop-up and the animation of `BattleScript_QuickClawActivation` stay out (#105, D9). Focus
-// Sash and a berry that weakens a hit (`[weaken]`) end before the hit's `-damage` in the log; the
-// game says them in the hit's lines (#105, D8), so their lines wait for it. Focus Sash shows no
-// pop-up and no animation here, which `BattleScript_HangedOnMsg` plays before its line. Eject
-// Button and Eject Pack show their pop-up, play the held item animation and say their line
-// (`BattleScript_EjectItemActivates`); the switch after them says no come-back line (#131, D12).
+// `[eat]` (`BattleScript_CustapBerryActivation`). Quick Claw's activation shows its pop-up, plays
+// the held item animation, then says the same line (`BattleScript_QuickClawActivation`, #134).
+// Focus Sash and a berry that weakens a hit (`[weaken]`) end before the hit's `-damage` in the log;
+// the game says them in the hit's lines (#105, D8), so their lines wait for it. Focus Sash shows
+// its pop-up and plays the hang-on animation before its line, then clears the item
+// (`BattleScript_HangedOnMsg`, #134). Eject Button and Eject Pack show their pop-up, play the held
+// item animation and say their line (`BattleScript_EjectItemActivates`); the switch after them
+// says no come-back line (#131, D12).
 import { Dex, toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
@@ -118,11 +119,16 @@ function berryConsumed(event: EventOf<'effectActivate'>, ctx: Context): boolean 
 /** The held items whose activation lets their holder act first in its priority, by id. */
 const ACTS_FASTER = new Set(['quickclaw'])
 
-/** Says the line of a held item that lets `who` act faster as it activates, and whether it did. */
+/**
+ * Plays a held item that lets `who` act faster as it activates, and says whether it did: its
+ * pop-up, the held item animation, its line (`BattleScript_QuickClawActivation`).
+ */
 function heldActedFaster({ who, effect, line }: EventOf<'effectActivate'>, ctx: Context): boolean {
   if (who === undefined || effect.kind !== 'item' || !ACTS_FASTER.has(toID(effect.name))) {
     return false
   }
+  showPopUp(who, effect.name, line, ctx)
+  ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim: 'heldItemEffect' })
   ctx.print(line, actedFaster(ctx.mon(who), effect.name))
   return true
 }
@@ -243,9 +249,19 @@ function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
   if (event.eaten || usedForNext(event, ctx) || ejectsBy(event)) {
     playUse(event, ctx)
   } else if (!event.silent) {
+    if (usedUp(event) && hangsOn(event.item)) playHangOn(event, ctx)
     ctx.print(line, itemRemoved(ctx.mon(who), event.item, cause, source && ctx.mon(source)))
   }
   if (number !== undefined) ctx.emit(line, { op: 'item', side: who.side, slot: who.index, item: 0 })
+}
+
+/**
+ * Focus Sash used up: its pop-up and the hang-on animation, which `BattleScript_HangedOnMsg` plays
+ * before its line.
+ */
+function playHangOn({ who, item, line }: EventOf<'itemEnd'>, ctx: Context): void {
+  showPopUp(who, item, line, ctx)
+  ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim: 'hangedOn' })
 }
 
 /**

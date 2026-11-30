@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { PLAYED_GENS } from '../gen3/backend'
 import { environmentProblem } from './environment'
 import { REPORT_FIELDS, REPORT_FORM, reportLink } from './report-link'
 import { environmentLine, fillLine, PLAYED_FORMATS, VISITOR_LINES } from './visitor'
@@ -13,7 +14,9 @@ const FORMS = import.meta.glob<string>('../../.github/ISSUE_TEMPLATE/*.yml', {
 
 /** A real value for each slot a line can hold. */
 const REAL_VALUES: Readonly<Record<string, string>> = {
-  gen: '8',
+  // Only the generation line holds {gen}, and it names a generation the backend refuses: the one
+  // after the last it plays, as in the refusal specs.
+  gen: String(Math.max(...PLAYED_GENS) + 1),
   formats: PLAYED_FORMATS,
   gameType: 'doubles',
   line: '42',
@@ -48,6 +51,14 @@ describe('VISITOR_LINES', () => {
       expect(/report it with the link below\.$/i.test(entry.text)).toBe(entry.report)
     },
   )
+})
+
+describe('the sample of the gen slot', () => {
+  it('is a generation the backend refuses, as on the one line that holds the slot', () => {
+    const holders = Object.entries(VISITOR_LINES).filter(([, { text }]) => text.includes('{gen}'))
+    expect(holders.map(([name]) => name)).toEqual(['generation'])
+    expect(PLAYED_GENS).not.toContain(Number(REAL_VALUES.gen))
+  })
 })
 
 describe('fillLine', () => {

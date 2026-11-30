@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { plain, popUp, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
 
 // The file's first case, Libero, loads the translator's tables: it took 1.5 to 1.7 s and the 16
 // other cases 35 ms or less each (three runs at a load of 7.7 to 8.9 on six cores, #130). Under a
@@ -22,6 +22,7 @@ describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () =
     expect(sceneOf(...lines).map(plain)).toEqual([
       'The opposing Tyranitar used Bug Bite!',
       { op: 'move', user: 'far', target: 'near', move: moveOf('Bug Bite').number, animTurn: 0 },
+      pause('shortest'),
       popUp('far', ability, true),
       'The opposing Tyranitar transformed into the Bug type!',
       popUp('far', ability, false),
@@ -31,7 +32,7 @@ describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () =
 
   it('names the type of the line on the near side', () => {
     const scene = sceneOf('|-start|p1a: Dugtrio|typechange|Dark|[from] ability: Libero')
-    expect(scene.map(plain)[1]).toBe('Dugtrio transformed into the Dark type!')
+    expect(scene.map(plain)[2]).toBe('Dugtrio transformed into the Dark type!')
   })
 })
 

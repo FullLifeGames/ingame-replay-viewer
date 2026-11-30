@@ -46,6 +46,11 @@ extern bool8 gReplayTestRunStream;
 #define REPLAY_TEST_RECORDED_OPS 32
 u32 ReplayTest_KOAnimsAtOpStart(u32 op);
 
+// The frame on which the interpreter started op number op, counted by the battle's main function
+// from the first frame the interpreter runs, recorded as the KO animation counter is. The frames
+// between two ops are the second's start minus the first's.
+u32 ReplayTest_FrameAtOpStart(u32 op);
+
 // The trainer sprite of a side when the interpreter started op number op, recorded as the KO
 // animation counter is. A SEND_OUT's ball throw frees the sprite, so a test reads it at the start
 // of the first SEND_OUT, after INTRO drew both trainers.
@@ -70,6 +75,11 @@ u32 ReplayTest_MoveTypeAtOpStart(u32 op);
 // Whether the gimmick indicator of a side (REPLAY_SIDE_*), Tera's type or the Mega mark, was
 // visible when the interpreter started op number op, recorded as the KO animation counter is.
 bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side);
+
+// Whether the game held every ability pop-up in place (gBattleScripting.fixedPopup) when the
+// interpreter started op number op, recorded as the KO animation counter is. A held pop-up's
+// timer stops, so it stays until it is hidden.
+bool32 ReplayTest_PopUpHeldAtOpStart(u32 op);
 
 // The type the first move animation of the stream reads (GetBattleMoveType(gCurrentMove)), taken
 // on the first frame it is active, before its script runs. TYPE_NONE if no move animation played.
@@ -135,6 +145,8 @@ void ReplayStream_FormChange(u32 side, u32 species);
 void ReplayStream_MegaEvolve(u32 side, u32 species);
 // The side's mon gathers its Z-Power, as before a Z-Move.
 void ReplayStream_ZPower(u32 side);
+// A battle script's pause of wait (REPLAY_WAIT_*) before the next op.
+void ReplayStream_Pause(u32 wait);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.
 void ReplayStream_ShowMon(u32 side);
 // The side's mon Terastallizes into teraType (TYPE_*).

@@ -5,6 +5,7 @@
 import type { Mon } from '../src/gen3/text/names.ts'
 import type { AnyTemplate } from '../src/gen3/text/template.ts'
 import { CHARGE_TEMPLATES } from '../src/gen3/text/phrases-charge.ts'
+import { DYNAMAX_TEMPLATES } from '../src/gen3/text/phrases-dynamax.ts'
 import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
 import { FIELD_TEMPLATES } from '../src/gen3/text/phrases-field.ts'
 import { HP_TEMPLATES } from '../src/gen3/text/phrases-hp.ts'
@@ -57,6 +58,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   items: ITEM_TEMPLATES,
   charge: CHARGE_TEMPLATES,
   z: Z_TEMPLATES,
+  dynamax: DYNAMAX_TEMPLATES,
 }
 
 const withValue = (placeholder: string, value: string, ...before: unknown[]): Sample => ({

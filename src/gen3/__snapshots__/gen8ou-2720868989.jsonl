@@ -1,0 +1,428 @@
+{"length":6844,"crc32":"2377062d","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
+{"line":37,"op":"intro"}
+{"line":37,"op":"print","text":"You are challenged by Diegoobrando!"}
+{"line":39,"op":"print","text":"Diegoobrando sent out Kartana!"}
+{"line":39,"op":"sendOut","side":"far","slot":2,"hp":100,"status":"none"}
+{"line":38,"op":"print","text":"Go! Ninetales!"}
+{"line":38,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":40,"op":"pause","wait":"short"}
+{"line":40,"op":"ability","side":"near","ability":117,"show":true}
+{"line":40,"op":"weather","weather":"hail"}
+{"line":40,"op":"print","text":"It started to hail!"}
+{"line":40,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":40,"op":"ability","side":"near","ability":117,"show":false}
+{"line":41,"op":"turn","number":1}
+{"line":44,"op":"print","text":"Ninetales, come back!"}
+{"line":44,"op":"withdraw","side":"near"}
+{"line":44,"op":"print","text":"Go! Corviknight!"}
+{"line":44,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
+{"line":45,"op":"ability","side":"near","ability":46,"show":true}
+{"line":45,"op":"print","text":"Corviknight is exerting its pressure!"}
+{"line":45,"op":"ability","side":"near","ability":46,"show":false}
+{"line":46,"op":"print","text":"The opposing Kartana used Smart Strike!"}
+{"line":46,"op":"move","user":"far","target":"near","move":647,"animTurn":0}
+{"line":48,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":48,"op":"hp","side":"near","hp":87}
+{"line":48,"op":"print","text":"It's not very effective…"}
+{"line":49,"op":"hp","side":"far","hp":84}
+{"line":49,"op":"print","text":"The opposing Kartana was hurt by the Rocky Helmet!"}
+{"line":51,"op":"print","text":"The hail is crashing down."}
+{"line":51,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":52,"op":"print","text":"The opposing Kartana is buffeted by the hail!"}
+{"line":52,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":52,"op":"hp","side":"far","hp":78}
+{"line":53,"op":"print","text":"Corviknight is buffeted by the hail!"}
+{"line":53,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":53,"op":"hp","side":"near","hp":81}
+{"line":55,"op":"turn","number":2}
+{"line":58,"op":"print","text":"Diegoobrando withdrew Kartana!"}
+{"line":58,"op":"withdraw","side":"far"}
+{"line":58,"op":"print","text":"Diegoobrando sent out Melmetal!"}
+{"line":58,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":59,"op":"print","text":"Corviknight used U-turn!"}
+{"line":59,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
+{"line":61,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":61,"op":"hp","side":"far","hp":96}
+{"line":61,"op":"print","text":"It's not very effective…"}
+{"line":64,"op":"withdraw","side":"near"}
+{"line":64,"op":"print","text":"Go! Landorus!"}
+{"line":64,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
+{"line":65,"op":"ability","side":"near","ability":22,"show":true}
+{"line":66,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
+{"line":66,"op":"print","text":"The opposing Melmetal's Attack fell!"}
+{"line":65,"op":"ability","side":"near","ability":22,"show":false}
+{"line":68,"op":"print","text":"The hail is crashing down."}
+{"line":68,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":69,"op":"print","text":"Landorus is buffeted by the hail!"}
+{"line":69,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":69,"op":"hp","side":"near","hp":94}
+{"line":70,"op":"print","text":"The opposing Melmetal is buffeted by the hail!"}
+{"line":70,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":70,"op":"hp","side":"far","hp":90}
+{"line":71,"op":"itemPopUp","side":"near","item":472}
+{"line":71,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":71,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":71,"op":"hp","side":"near","hp":100}
+{"line":73,"op":"turn","number":3}
+{"line":76,"op":"print","text":"Diegoobrando withdrew Melmetal!"}
+{"line":76,"op":"withdraw","side":"far"}
+{"line":76,"op":"print","text":"Diegoobrando sent out Rillaboom!"}
+{"line":76,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
+{"line":77,"op":"pause","wait":"short"}
+{"line":77,"op":"ability","side":"far","ability":229,"show":true}
+{"line":77,"op":"print","text":"Grass grew to cover the battlefield!"}
+{"line":77,"op":"ability","side":"far","ability":229,"show":false}
+{"line":78,"op":"itemPopUp","side":"far","item":454}
+{"line":78,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":78,"op":"item","side":"far","slot":3,"item":0}
+{"line":79,"op":"stat","side":"far","stat":"def","stages":1,"arrows":"one"}
+{"line":79,"op":"print","text":"The Grassy Seed boosted the opposing Rillaboom's Defense!"}
+{"line":80,"op":"print","text":"Landorus used Earthquake!"}
+{"line":80,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":82,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":82,"op":"hp","side":"far","hp":92}
+{"line":82,"op":"print","text":"It's not very effective…"}
+{"line":84,"op":"print","text":"The hail is crashing down."}
+{"line":84,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":85,"op":"print","text":"The opposing Rillaboom is buffeted by the hail!"}
+{"line":85,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":85,"op":"hp","side":"far","hp":86}
+{"line":86,"op":"print","text":"Landorus is buffeted by the hail!"}
+{"line":86,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":86,"op":"hp","side":"near","hp":94}
+{"line":87,"op":"hp","side":"far","hp":92}
+{"line":87,"op":"print","text":"The opposing Rillaboom's HP was restored."}
+{"line":88,"op":"itemPopUp","side":"near","item":472}
+{"line":88,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":88,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":88,"op":"hp","side":"near","hp":100}
+{"line":90,"op":"turn","number":4}
+{"line":93,"op":"print","text":"The opposing Rillaboom used Knock Off!"}
+{"line":93,"op":"move","user":"far","target":"near","move":282,"animTurn":0}
+{"line":94,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":94,"op":"hp","side":"near","hp":67}
+{"line":95,"op":"print","text":"The opposing Rillaboom knocked off Landorus's Leftovers!"}
+{"line":95,"op":"item","side":"near","slot":4,"item":0}
+{"line":96,"op":"print","text":"Landorus used U-turn!"}
+{"line":96,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
+{"line":98,"op":"hit","side":"far","effectiveness":"super"}
+{"line":98,"op":"hp","side":"far","hp":57}
+{"line":98,"op":"print","text":"It's super effective!"}
+{"line":101,"op":"withdraw","side":"near"}
+{"line":101,"op":"print","text":"Go! Dragapult!"}
+{"line":101,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
+{"line":103,"op":"print","text":"The hail is crashing down."}
+{"line":103,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":104,"op":"print","text":"Dragapult is buffeted by the hail!"}
+{"line":104,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":104,"op":"hp","side":"near","hp":95}
+{"line":105,"op":"print","text":"The opposing Rillaboom is buffeted by the hail!"}
+{"line":105,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":105,"op":"hp","side":"far","hp":50}
+{"line":106,"op":"hp","side":"near","hp":100}
+{"line":106,"op":"print","text":"Dragapult's HP was restored."}
+{"line":107,"op":"hp","side":"far","hp":57}
+{"line":107,"op":"print","text":"The opposing Rillaboom's HP was restored."}
+{"line":109,"op":"turn","number":5}
+{"line":112,"op":"print","text":"Dragapult used Flamethrower!"}
+{"line":112,"op":"move","user":"near","target":"far","move":53,"animTurn":0}
+{"line":114,"op":"hit","side":"far","effectiveness":"super"}
+{"line":114,"op":"hp","side":"far","hp":0}
+{"line":114,"op":"print","text":"It's super effective!"}
+{"line":115,"op":"faint","side":"far"}
+{"line":115,"op":"print","text":"The opposing Rillaboom fainted!"}
+{"line":117,"op":"print","text":"The hail is crashing down."}
+{"line":117,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":118,"op":"print","text":"Dragapult is buffeted by the hail!"}
+{"line":118,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":118,"op":"hp","side":"near","hp":95}
+{"line":119,"op":"hp","side":"near","hp":100}
+{"line":119,"op":"print","text":"Dragapult's HP was restored."}
+{"line":123,"op":"print","text":"Diegoobrando sent out Melmetal!"}
+{"line":123,"op":"switchIn","side":"far","slot":0,"hp":90,"status":"none"}
+{"line":124,"op":"turn","number":6}
+{"line":127,"op":"print","text":"Dragapult used Flamethrower!"}
+{"line":127,"op":"move","user":"near","target":"far","move":53,"animTurn":0}
+{"line":129,"op":"hit","side":"far","effectiveness":"super"}
+{"line":129,"op":"hp","side":"far","hp":35}
+{"line":129,"op":"print","text":"It's super effective!"}
+{"line":130,"op":"print","text":"The opposing Melmetal used Ice Punch!"}
+{"line":130,"op":"move","user":"far","target":"near","move":8,"animTurn":0}
+{"line":132,"op":"hit","side":"near","effectiveness":"super"}
+{"line":132,"op":"hp","side":"near","hp":0}
+{"line":132,"op":"print","text":"It's super effective!"}
+{"line":133,"op":"faint","side":"near"}
+{"line":133,"op":"print","text":"Dragapult fainted!"}
+{"line":135,"op":"print","text":"The hail is crashing down."}
+{"line":135,"op":"anim","side":"far","anim":"hailContinues"}
+{"line":136,"op":"print","text":"The opposing Melmetal is buffeted by the hail!"}
+{"line":136,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":136,"op":"hp","side":"far","hp":29}
+{"line":137,"op":"hp","side":"far","hp":35}
+{"line":137,"op":"print","text":"The opposing Melmetal's HP was restored."}
+{"line":141,"op":"print","text":"Go! Arctozolt!"}
+{"line":141,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":142,"op":"turn","number":7}
+{"line":145,"op":"print","text":"Arctozolt used Bolt Beak!"}
+{"line":145,"op":"move","user":"near","target":"far","move":700,"animTurn":0}
+{"line":146,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":146,"op":"hp","side":"far","hp":0}
+{"line":147,"op":"faint","side":"far"}
+{"line":147,"op":"print","text":"The opposing Melmetal fainted!"}
+{"line":149,"op":"print","text":"The hail is crashing down."}
+{"line":149,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":150,"op":"print","text":"The grass disappeared from the battlefield."}
+{"line":154,"op":"print","text":"Diegoobrando sent out Tapu Lele!"}
+{"line":154,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":155,"op":"pause","wait":"short"}
+{"line":155,"op":"ability","side":"far","ability":227,"show":true}
+{"line":155,"op":"print","text":"The battlefield got weird!"}
+{"line":155,"op":"ability","side":"far","ability":227,"show":false}
+{"line":156,"op":"turn","number":8}
+{"line":159,"op":"print","text":"Arctozolt, come back!"}
+{"line":159,"op":"withdraw","side":"near"}
+{"line":159,"op":"print","text":"Go! Toxapex!"}
+{"line":159,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":160,"op":"print","text":"The opposing Tapu Lele used Moonblast!"}
+{"line":160,"op":"move","user":"far","target":"near","move":585,"animTurn":0}
+{"line":162,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":162,"op":"hp","side":"near","hp":78}
+{"line":162,"op":"print","text":"It's not very effective…"}
+{"line":163,"op":"itemPopUp","side":"near","item":501}
+{"line":163,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":163,"op":"print","text":"Toxapex is switched out with the Eject Button!"}
+{"line":163,"op":"item","side":"near","slot":3,"item":0}
+{"line":166,"op":"withdraw","side":"near"}
+{"line":166,"op":"print","text":"Go! Corviknight!"}
+{"line":166,"op":"switchIn","side":"near","slot":2,"hp":81,"status":"none"}
+{"line":167,"op":"ability","side":"near","ability":46,"show":true}
+{"line":167,"op":"print","text":"Corviknight is exerting its pressure!"}
+{"line":167,"op":"ability","side":"near","ability":46,"show":false}
+{"line":169,"op":"weather","weather":"none"}
+{"line":169,"op":"print","text":"The hail stopped."}
+{"line":171,"op":"turn","number":9}
+{"line":174,"op":"print","text":"Diegoobrando withdrew Tapu Lele!"}
+{"line":174,"op":"withdraw","side":"far"}
+{"line":174,"op":"print","text":"Diegoobrando sent out Landorus!"}
+{"line":174,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":175,"op":"ability","side":"far","ability":22,"show":true}
+{"line":176,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":176,"op":"print","text":"Corviknight's Attack fell!"}
+{"line":175,"op":"ability","side":"far","ability":22,"show":false}
+{"line":177,"op":"print","text":"Corviknight used U-turn!"}
+{"line":177,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
+{"line":179,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":179,"op":"hp","side":"far","hp":95}
+{"line":179,"op":"print","text":"It's not very effective…"}
+{"line":182,"op":"withdraw","side":"near"}
+{"line":182,"op":"print","text":"Go! Ninetales!"}
+{"line":182,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":183,"op":"pause","wait":"short"}
+{"line":183,"op":"ability","side":"near","ability":117,"show":true}
+{"line":183,"op":"weather","weather":"hail"}
+{"line":183,"op":"print","text":"It started to hail!"}
+{"line":183,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":183,"op":"ability","side":"near","ability":117,"show":false}
+{"line":185,"op":"print","text":"The hail is crashing down."}
+{"line":185,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":186,"op":"print","text":"The opposing Landorus is buffeted by the hail!"}
+{"line":186,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":186,"op":"hp","side":"far","hp":89}
+{"line":188,"op":"turn","number":10}
+{"line":191,"op":"print","text":"Diegoobrando withdrew Landorus!"}
+{"line":191,"op":"withdraw","side":"far"}
+{"line":191,"op":"print","text":"Diegoobrando sent out Tapu Lele!"}
+{"line":191,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":192,"op":"print","text":"Ninetales used Freeze-Dry!"}
+{"line":192,"op":"move","user":"near","target":"far","move":573,"animTurn":0}
+{"line":193,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":193,"op":"hp","side":"far","hp":78}
+{"line":194,"op":"anim","side":"far","anim":"statusFrz"}
+{"line":194,"op":"print","text":"The opposing Tapu Lele was frozen solid!"}
+{"line":194,"op":"status","side":"far","slot":5,"status":"frz"}
+{"line":196,"op":"print","text":"The hail is crashing down."}
+{"line":196,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":197,"op":"print","text":"The opposing Tapu Lele is buffeted by the hail!"}
+{"line":197,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":197,"op":"hp","side":"far","hp":72}
+{"line":199,"op":"turn","number":11}
+{"line":202,"op":"print","text":"Ninetales used Aurora Veil!"}
+{"line":202,"op":"move","user":"near","target":"near","move":657,"animTurn":0}
+{"line":203,"op":"print","text":"Aurora Veil made your side stronger against physical and special moves!"}
+{"line":204,"op":"print","text":"The opposing Tapu Lele thawed out!"}
+{"line":204,"op":"status","side":"far","slot":5,"status":"none"}
+{"line":205,"op":"print","text":"The opposing Tapu Lele used Moonblast!"}
+{"line":205,"op":"move","user":"far","target":"near","move":585,"animTurn":0}
+{"line":206,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":206,"op":"hp","side":"near","hp":64}
+{"line":208,"op":"print","text":"The hail is crashing down."}
+{"line":208,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":209,"op":"print","text":"The opposing Tapu Lele is buffeted by the hail!"}
+{"line":209,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":209,"op":"hp","side":"far","hp":66}
+{"line":211,"op":"turn","number":12}
+{"line":214,"op":"print","text":"Ninetales, come back!"}
+{"line":214,"op":"withdraw","side":"near"}
+{"line":214,"op":"print","text":"Go! Corviknight!"}
+{"line":214,"op":"switchIn","side":"near","slot":2,"hp":81,"status":"none"}
+{"line":215,"op":"ability","side":"near","ability":46,"show":true}
+{"line":215,"op":"print","text":"Corviknight is exerting its pressure!"}
+{"line":215,"op":"ability","side":"near","ability":46,"show":false}
+{"line":216,"op":"print","text":"The opposing Tapu Lele used Moonblast!"}
+{"line":216,"op":"move","user":"far","target":"near","move":585,"animTurn":0}
+{"line":218,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":218,"op":"hp","side":"near","hp":65}
+{"line":218,"op":"print","text":"It's not very effective…"}
+{"line":220,"op":"print","text":"The hail is crashing down."}
+{"line":220,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":221,"op":"print","text":"The opposing Tapu Lele is buffeted by the hail!"}
+{"line":221,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":221,"op":"hp","side":"far","hp":60}
+{"line":222,"op":"print","text":"Corviknight is buffeted by the hail!"}
+{"line":222,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":222,"op":"hp","side":"near","hp":58}
+{"line":223,"op":"print","text":"The weirdness disappeared from the battlefield!"}
+{"line":225,"op":"turn","number":13}
+{"line":228,"op":"print","text":"Diegoobrando withdrew Tapu Lele!"}
+{"line":228,"op":"withdraw","side":"far"}
+{"line":228,"op":"print","text":"Diegoobrando sent out Kartana!"}
+{"line":228,"op":"switchIn","side":"far","slot":2,"hp":78,"status":"none"}
+{"line":229,"op":"print","text":"Corviknight used Roost!"}
+{"line":229,"op":"move","user":"near","target":"near","move":355,"animTurn":0}
+{"line":230,"op":"hp","side":"near","hp":100}
+{"line":230,"op":"print","text":"Corviknight's HP was restored."}
+{"line":233,"op":"print","text":"The hail is crashing down."}
+{"line":233,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":234,"op":"print","text":"The opposing Kartana is buffeted by the hail!"}
+{"line":234,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":234,"op":"hp","side":"far","hp":72}
+{"line":235,"op":"print","text":"Corviknight is buffeted by the hail!"}
+{"line":235,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":235,"op":"hp","side":"near","hp":94}
+{"line":237,"op":"turn","number":14}
+{"line":240,"op":"print","text":"The opposing Kartana used Sacred Sword!"}
+{"line":240,"op":"move","user":"far","target":"near","move":533,"animTurn":0}
+{"line":241,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":241,"op":"hp","side":"near","hp":81}
+{"line":242,"op":"hp","side":"far","hp":55}
+{"line":242,"op":"print","text":"The opposing Kartana was hurt by the Rocky Helmet!"}
+{"line":243,"op":"print","text":"Corviknight used Body Press!"}
+{"line":243,"op":"move","user":"near","target":"far","move":704,"animTurn":0}
+{"line":245,"op":"hit","side":"far","effectiveness":"super"}
+{"line":245,"op":"hp","side":"far","hp":6}
+{"line":245,"op":"print","text":"It's super effective!"}
+{"line":247,"op":"print","text":"The hail is crashing down."}
+{"line":247,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":248,"op":"print","text":"The opposing Kartana is buffeted by the hail!"}
+{"line":248,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":248,"op":"hp","side":"far","hp":0}
+{"line":249,"op":"print","text":"Corviknight is buffeted by the hail!"}
+{"line":249,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":249,"op":"hp","side":"near","hp":75}
+{"line":250,"op":"faint","side":"far"}
+{"line":250,"op":"print","text":"The opposing Kartana fainted!"}
+{"line":254,"op":"print","text":"Diegoobrando sent out Landorus!"}
+{"line":254,"op":"switchIn","side":"far","slot":1,"hp":89,"status":"none"}
+{"line":255,"op":"ability","side":"far","ability":22,"show":true}
+{"line":256,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":256,"op":"print","text":"Corviknight's Attack fell!"}
+{"line":255,"op":"ability","side":"far","ability":22,"show":false}
+{"line":257,"op":"turn","number":15}
+{"line":260,"op":"print","text":"The opposing Landorus used Knock Off!"}
+{"line":260,"op":"move","user":"far","target":"near","move":282,"animTurn":0}
+{"line":261,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":261,"op":"hp","side":"near","hp":64}
+{"line":262,"op":"hp","side":"far","hp":73}
+{"line":262,"op":"print","text":"The opposing Landorus was hurt by the Rocky Helmet!"}
+{"line":263,"op":"print","text":"The opposing Landorus knocked off Corviknight's Rocky Helmet!"}
+{"line":263,"op":"item","side":"near","slot":2,"item":0}
+{"line":264,"op":"print","text":"Corviknight used U-turn!"}
+{"line":264,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
+{"line":266,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":266,"op":"hp","side":"far","hp":67}
+{"line":266,"op":"print","text":"It's not very effective…"}
+{"line":269,"op":"withdraw","side":"near"}
+{"line":269,"op":"print","text":"Go! Arctozolt!"}
+{"line":269,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":271,"op":"print","text":"The hail is crashing down."}
+{"line":271,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":272,"op":"print","text":"The opposing Landorus is buffeted by the hail!"}
+{"line":272,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":272,"op":"hp","side":"far","hp":61}
+{"line":273,"op":"print","text":"Your side's Aurora Veil wore off!"}
+{"line":275,"op":"turn","number":16}
+{"line":278,"op":"print","text":"Arctozolt used Blizzard!"}
+{"line":278,"op":"move","user":"near","target":"far","move":59,"animTurn":0}
+{"line":280,"op":"hit","side":"far","effectiveness":"super"}
+{"line":280,"op":"hp","side":"far","hp":0}
+{"line":280,"op":"print","text":"It's super effective!"}
+{"line":281,"op":"faint","side":"far"}
+{"line":281,"op":"print","text":"The opposing Landorus fainted!"}
+{"line":283,"op":"weather","weather":"none"}
+{"line":283,"op":"print","text":"The hail stopped."}
+{"line":287,"op":"print","text":"Diegoobrando sent out Tapu Lele!"}
+{"line":287,"op":"switchIn","side":"far","slot":5,"hp":60,"status":"none"}
+{"line":288,"op":"pause","wait":"short"}
+{"line":288,"op":"ability","side":"far","ability":227,"show":true}
+{"line":288,"op":"print","text":"The battlefield got weird!"}
+{"line":288,"op":"ability","side":"far","ability":227,"show":false}
+{"line":289,"op":"turn","number":17}
+{"line":292,"op":"print","text":"Arctozolt, come back!"}
+{"line":292,"op":"withdraw","side":"near"}
+{"line":292,"op":"print","text":"Go! Ninetales!"}
+{"line":292,"op":"switchIn","side":"near","slot":0,"hp":64,"status":"none"}
+{"line":293,"op":"pause","wait":"short"}
+{"line":293,"op":"ability","side":"near","ability":117,"show":true}
+{"line":293,"op":"weather","weather":"hail"}
+{"line":293,"op":"print","text":"It started to hail!"}
+{"line":293,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":293,"op":"ability","side":"near","ability":117,"show":false}
+{"line":294,"op":"print","text":"The opposing Tapu Lele used Moonblast!"}
+{"line":294,"op":"move","user":"far","target":"near","move":585,"animTurn":0}
+{"line":295,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":295,"op":"hp","side":"near","hp":0}
+{"line":296,"op":"faint","side":"near"}
+{"line":296,"op":"print","text":"Ninetales fainted!"}
+{"line":298,"op":"print","text":"The hail is crashing down."}
+{"line":298,"op":"anim","side":"far","anim":"hailContinues"}
+{"line":299,"op":"print","text":"The opposing Tapu Lele is buffeted by the hail!"}
+{"line":299,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":299,"op":"hp","side":"far","hp":54}
+{"line":303,"op":"print","text":"Go! Arctozolt!"}
+{"line":303,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":304,"op":"turn","number":18}
+{"line":307,"op":"print","text":"Arctozolt used Bolt Beak!"}
+{"line":307,"op":"move","user":"near","target":"far","move":700,"animTurn":0}
+{"line":308,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":308,"op":"hp","side":"far","hp":0}
+{"line":309,"op":"faint","side":"far"}
+{"line":309,"op":"print","text":"The opposing Tapu Lele fainted!"}
+{"line":311,"op":"print","text":"The hail is crashing down."}
+{"line":311,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":315,"op":"print","text":"Diegoobrando sent out Dragapult!"}
+{"line":315,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":316,"op":"turn","number":19}
+{"line":319,"op":"print","text":"Arctozolt used Blizzard!"}
+{"line":319,"op":"move","user":"near","target":"far","move":59,"animTurn":0}
+{"line":321,"op":"hit","side":"far","effectiveness":"super"}
+{"line":321,"op":"hp","side":"far","hp":6}
+{"line":321,"op":"print","text":"It's super effective!"}
+{"line":322,"op":"print","text":"The opposing Dragapult used Dragon Darts!"}
+{"line":322,"op":"move","user":"far","target":"near","move":697,"animTurn":0}
+{"line":324,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":324,"op":"hp","side":"near","hp":34}
+{"line":324,"op":"print","text":"A critical hit!"}
+{"line":325,"op":"move","user":"far","target":"near","move":697,"animTurn":0}
+{"line":326,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":326,"op":"hp","side":"near","hp":0}
+{"line":327,"op":"faint","side":"near"}
+{"line":327,"op":"print","text":"Arctozolt fainted!"}
+{"line":328,"op":"hp","side":"far","hp":0}
+{"line":328,"op":"print","text":"The opposing Dragapult was hurt by the Life Orb!"}
+{"line":329,"op":"faint","side":"far"}
+{"line":329,"op":"print","text":"The opposing Dragapult fainted!"}
+{"line":331,"op":"print","text":"nfyhsueryfgius won the battle!"}
+{"line":331,"op":"end","outcome":"nearWon"}
+{"line":77,"fallback":"mechanic","detail":"no state in the stream for Grassy Terrain starting"}
+{"line":155,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}
+{"line":288,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}
