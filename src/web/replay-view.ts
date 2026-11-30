@@ -156,7 +156,7 @@ export function findReplayView(
         summary.rows.length,
       )
       fill(element(page, 'not-shown-counts', HTMLUListElement), summary.counts.map(countText))
-      fillRows(element(page, 'not-shown-rows', HTMLOListElement), summary.rows)
+      fillRows(element(page, 'not-shown-rows', HTMLUListElement), summary.rows)
       shown = summary
     },
     /** The replay the list shows: the newest pick that did not fail. */
