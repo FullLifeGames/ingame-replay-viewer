@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
+import { GEN5_EFFECT_LINES as EFFECT_LINE } from '../src/gen5/backend/effect-lines'
 import type { Gen5Line } from '../src/gen5/backend/lines'
 import { GEN5_LINES as LINE, lineId } from '../src/gen5/backend/lines'
 import { gen5 } from '../src/gen5/backend/names'
@@ -31,12 +32,14 @@ const SPECIES = new Map(
 
 // Scene: the scene run of #142 plays hand turns after the test replay's start, Politoed on the
 // near side against Darmanitan in Politoed's rain: a switch by choice, U-turn's and Volt Switch's
-// went-back lines, a faint, Baton Pass with no recall line, Natural Cure after the recall, and
-// Roar's look before its drag.
+// went-back lines, a faint, Baton Pass with no recall line, Natural Cure after the recall,
+// Roar's look before its drag, Volt Absorb's heal and its line at full HP, a doll on each side,
+// and Scizor's doll hit as a quarter and broken as a quadruple.
 describe('the sequences turns', () => {
-  it('start at the first turn and end with Roar’s drag of Politoed', () => {
+  it('start at the first turn and end with Scizor’s Swords Dance after its doll broke', () => {
     expect(SEQUENCES_TURNS[0]).toBe('|turn|1')
-    expect(SEQUENCES_TURNS.at(-2)).toBe('|drag|p1a: Politoed|Politoed, M|80/100')
+    expect(SEQUENCES_TURNS).toContain('|drag|p1a: Politoed|Politoed, M|80/100')
+    expect(SEQUENCES_TURNS.at(-2)).toBe('|move|p1a: Scizor|Swords Dance|p1a: Scizor')
   })
 
   it('use moves each Pokémon learns in Gen 5', async () => {
@@ -89,15 +92,34 @@ const SEQUENCE_BLOCKS: [string, string[], Gen5Line | undefined][] = [
     ['SC_RECALL', 'SC_OP_CLEAR_FOR_SWITCH', 'SC_SEND_OUT', 'SC_MSG_SET'],
     LINE.draggedOut,
   ],
+  [
+    '|-heal|p1a: Thundurus|100/100|[from] ability: Volt Absorb',
+    [
+      'SC_MOVE_MSG',
+      'SC_ABILITY_POPUP_IN',
+      'SC_EFFECT_BY_POS',
+      'SC_UPDATE_HP_GAUGE',
+      'SC_MSG_SET',
+      'SC_ABILITY_POPUP_OUT',
+    ],
+    EFFECT_LINE.absorbHeal,
+  ],
+  [
+    '|-immune|p1a: Thundurus|[from] ability: Volt Absorb',
+    ['SC_MOVE_MSG', 'SC_ABILITY_POPUP_IN', 'SC_MSG_SET', 'SC_ABILITY_POPUP_OUT'],
+    EFFECT_LINE.noEffect,
+  ],
+  ['|-start|p2a: Ferrothorn|Substitute', ['SC_SUBSTITUTE_CREATE', 'SC_MSG_SET'], undefined],
+  ['|-start|p1a: Scizor|Substitute', ['SC_SUBSTITUTE_CREATE', 'SC_MSG_SET'], undefined],
 ]
 
 describe('the sequences turns as blocks', () => {
   const replay = buildGen5Replay(buildBattleScript(SEQUENCES), ROOMY)
   const blockOf = (line: number) => replay.blocks.find((block) => block.lines.includes(line))
 
-  it('give thirty blocks, each with commands', () => {
+  it('give forty-seven blocks, each with commands', () => {
     expect(replay.blocks.map((block) => block.name)).toEqual(
-      Array.from({ length: 30 }, (_, i) => `b${String(i + 1)}`),
+      Array.from({ length: 47 }, (_, i) => `b${String(i + 1)}`),
     )
     expect(replay.blocks.filter((block) => block.commands.length === 0)).toEqual([])
   })
@@ -109,6 +131,34 @@ describe('the sequences turns as blocks', () => {
     expect(names.filter((name) => commands.includes(name))).toEqual(commands)
     if (line === undefined) return
     expect(blockOf(at)?.commands.map((one) => one.message)).toContain(lineId(ROOMY.text, line))
+  })
+
+  it('play no animation for a Thunderbolt into Volt Absorb', () => {
+    const into = LINES.flatMap((line, at) =>
+      line.startsWith('|move|p2a: Starmie|Thunderbolt') ? [at] : [],
+    )
+    expect(into).toHaveLength(2)
+    for (const at of into) {
+      expect(blockOf(at)?.commands.map((one) => one.command)).not.toContain('SC_MOVE_ANIM')
+    }
+  })
+
+  // Plan D7: the doll stands at the server's position of its holder, one on each side.
+  it('put each doll at its holder’s position, one on each side', () => {
+    const at = (text: string) =>
+      blockOf(lineOf(text))?.commands.find((one) => one.command === 'SC_SUBSTITUTE_CREATE')
+    const far = at('|-start|p2a: Ferrothorn|Substitute')?.args[0]
+    const near = at('|-start|p1a: Scizor|Substitute')?.args[0]
+    expect([far, near].sort()).toEqual([...ROOMY.battle.single.posClientIds.keys()])
+  })
+
+  // Plan D8: Power Whip on Scizor's doll is a quarter, Flare Blitz on it a quadruple.
+  it.each([
+    ['|-activate|p1a: Scizor|move: Substitute|[damage]', 'TYPE_EFFECTIVENESS_QUARTER'],
+    ['|-end|p1a: Scizor|Substitute', 'TYPE_EFFECTIVENESS_QUADRUPLE'],
+  ])('hit the doll of %s by the type chart', (text, degree) => {
+    const hit = blockOf(lineOf(text))?.commands.find((one) => one.command === 'SC_DAMAGE_EFFECT')
+    expect(hit?.args[1]).toBe(ROOMY.battle.constants[degree])
   })
 
   it('send no recall line for Baton Pass', () => {

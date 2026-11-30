@@ -10,7 +10,13 @@
 // Swords Dance raises its Attack; turn 7, Scizor's Baton Pass sends Tentacruel in with no recall
 // line; turn 8, Tentacruel's Toxic badly poisons Blissey; turn 9, Blissey goes back for Ninetales
 // and Natural Cure cures it after the recall; turn 10, Ninetales' Roar drags Politoed in after
-// Roar's look. Every line plays through the backend as buildGen5Replay writes it.
+// Roar's look. 142-3's turns: turn 11, Thundurus comes in and takes Ninetales' Fire Blast; turn
+// 12, Starmie comes in for Ninetales; turn 13, Starmie's Thunderbolt into Volt Absorb heals
+// Thundurus in its pop-up, with no animation; turn 14, the same at full HP plays the pop-up and
+// the doesn't-affect line, and Thundurus knocks Starmie out; turn 15, Scizor comes in and the far
+// Ferrothorn makes its doll; turn 16, Scizor makes its own, and Ferrothorn's Power Whip hits it
+// as a quarter; turn 17, Darmanitan comes in; turn 18, Darmanitan's Flare Blitz breaks Scizor's
+// doll as a quadruple. Every line plays through the backend as buildGen5Replay writes it.
 
 /** A turn's close in the rain, which Black 2 shows nothing for, and in the sun. */
 const RAIN = ['|', '|-weather|RainDance|[upkeep]'] as const
@@ -98,4 +104,66 @@ export const SEQUENCES_TURNS: readonly string[] = [
   '|move|p2a: Ninetales|Roar|p1a: Tentacruel',
   '|drag|p1a: Politoed|Politoed, M|80/100',
   '|-weather|RainDance|[from] ability: Drizzle|[of] p1a: Politoed',
+  ...RAIN,
+  '|upkeep',
+  '|turn|11',
+  '|switch|p1a: Thundurus|Thundurus-Therian, M|100/100',
+  '|move|p2a: Ninetales|Fire Blast|p1a: Thundurus',
+  '|-damage|p1a: Thundurus|75/100',
+  ...RAIN,
+  '|upkeep',
+  '|turn|12',
+  '|switch|p2a: Starmie|Starmie|100/100',
+  '|move|p1a: Thundurus|Thunderbolt|p2a: Starmie',
+  '|-supereffective|p2a: Starmie',
+  '|-damage|p2a: Starmie|45/100',
+  ...RAIN,
+  '|upkeep',
+  '|turn|13',
+  '|move|p2a: Starmie|Thunderbolt|p1a: Thundurus',
+  '|-heal|p1a: Thundurus|100/100|[from] ability: Volt Absorb|[of] p2a: Starmie',
+  '|move|p1a: Thundurus|Thunderbolt|p2a: Starmie',
+  '|-supereffective|p2a: Starmie',
+  '|-damage|p2a: Starmie|10/100',
+  ...RAIN,
+  '|upkeep',
+  '|turn|14',
+  '|move|p2a: Starmie|Thunderbolt|p1a: Thundurus',
+  '|-immune|p1a: Thundurus|[from] ability: Volt Absorb',
+  '|move|p1a: Thundurus|Thunderbolt|p2a: Starmie',
+  '|-supereffective|p2a: Starmie',
+  '|-damage|p2a: Starmie|0 fnt',
+  '|faint|p2a: Starmie',
+  ...RAIN,
+  '|upkeep',
+  '|switch|p2a: Ferrothorn|Ferrothorn, M|100/100',
+  '|turn|15',
+  '|switch|p1a: Scizor|Scizor, F|64/100',
+  '|move|p2a: Ferrothorn|Substitute|p2a: Ferrothorn',
+  '|-start|p2a: Ferrothorn|Substitute',
+  '|-damage|p2a: Ferrothorn|75/100',
+  ...RAIN,
+  '|upkeep',
+  '|turn|16',
+  '|move|p1a: Scizor|Substitute|p1a: Scizor',
+  '|-start|p1a: Scizor|Substitute',
+  '|-damage|p1a: Scizor|39/100',
+  '|move|p2a: Ferrothorn|Power Whip|p1a: Scizor',
+  '|-resisted|p1a: Scizor',
+  '|-activate|p1a: Scizor|move: Substitute|[damage]',
+  ...RAIN,
+  '|upkeep',
+  '|turn|17',
+  '|switch|p2a: Darmanitan|Darmanitan, F|25/100',
+  '|move|p1a: Scizor|Swords Dance|p1a: Scizor',
+  '|-boost|p1a: Scizor|atk|2',
+  ...RAIN,
+  '|upkeep',
+  '|turn|18',
+  '|move|p2a: Darmanitan|Flare Blitz|p1a: Scizor',
+  '|-supereffective|p1a: Scizor',
+  '|-end|p1a: Scizor|Substitute',
+  '|-damage|p2a: Darmanitan|15/100|[from] Recoil',
+  '|move|p1a: Scizor|Swords Dance|p1a: Scizor',
+  '|-boost|p1a: Scizor|atk|2',
 ]
