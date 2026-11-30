@@ -1,0 +1,10 @@
+// Phrases for a Dynamax (#135): the line `BattleScript_DynamaxBegins` says before the growth,
+// STRINGID_TIMETOGIGANTAMAX where `jumpifcangigantamax` takes it. The script's other line,
+// STRINGID_PKMNDYNAMAXED, waits on B_SHOW_DYNAMAX_MESSAGE, which the pinned config sets
+// FALSE (`scripts/gen3-dynamax.test.ts`); a Dynamax's end says nothing.
+import { tagged } from './template'
+
+export const DYNAMAX_TEMPLATES = {
+  timeToDynamax: tagged('STRINGID_TIMETODYNAMAX', () => 'Time to Dynamax!'),
+  timeToGigantamax: tagged('STRINGID_TIMETOGIGANTAMAX', () => 'Time to Gigantamax!'),
+}
