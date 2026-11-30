@@ -271,7 +271,7 @@ The page's write in the frame the game's boot proc queues the boot screens: it p
 _Avoid_: hook (the page's frame hook is another thing)
 
 **Park**:
-The routine's stage once its init has built the battle's setup: it waits frame after frame while the page writes the names, the parties, the style, the track and the text speed into the setup. Those are the park writes.
+The routine's stage once its init has built the battle's setup: it waits frame after frame while the page writes the names, the far trainer's class, the parties, the style, the track, the battle background and the text speed into the setup. Those are the park writes.
 _Avoid_: pause (a control of the viewer)
 
 **Go**:
@@ -287,7 +287,7 @@ _Avoid_: encrypted mon, PKM file
 _Avoid_: leak test
 
 **Gen 5 replay**:
-What the Gen 5 game backend makes of a battle script: the pokebw2 pin its numbers come from, both trainers' names, both parties as written, the blocks of the game's server commands, the Gen 5 fallbacks and the dropped lines. It starts with its format's version.
+What the Gen 5 game backend makes of a battle script: the pokebw2 pin its numbers come from, both trainers' names, the far trainer's class, the battle background by its zone, both parties as written, the blocks of the game's server commands, the Gen 5 fallbacks and the dropped lines. It starts with its format's version.
 _Avoid_: Gen 5 stream, Gen 5 script
 
 **Revealed set**:
