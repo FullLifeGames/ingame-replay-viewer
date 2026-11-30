@@ -235,4 +235,15 @@ describe.each(SIDES)('the "Not shown" list of $name', ({ pages }) => {
       expect(html).not.toContain('<ol id="not-shown-rows">')
     }
   })
+
+  // Tester finding 4 (W7-59): with bullets on both lists, "the battle's format and settings (3)"
+  // read as the first row. The counts drop their bullets and keep a gap before the rows.
+  it('sets the counts apart from the rows: no bullets, and a gap before the rows', () => {
+    for (const html of pages) {
+      const rule = /#not-shown-counts \{([^}]*)\}/.exec(html)?.[1] ?? ''
+      expect(rule).toContain('list-style: none;')
+      expect(rule).toMatch(/margin-bottom: [\d.]+em;/)
+      expect(html).not.toMatch(/#not-shown-rows \{[^}]*list-style/)
+    }
+  })
 })
