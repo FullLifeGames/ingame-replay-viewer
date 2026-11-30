@@ -76,6 +76,11 @@ u32 ReplayTest_MoveTypeAtOpStart(u32 op);
 // visible when the interpreter started op number op, recorded as the KO animation counter is.
 bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side);
 
+// Whether the game held every ability pop-up in place (gBattleScripting.fixedPopup) when the
+// interpreter started op number op, recorded as the KO animation counter is. A held pop-up's
+// timer stops, so it stays until it is hidden.
+bool32 ReplayTest_PopUpHeldAtOpStart(u32 op);
+
 // The type the first move animation of the stream reads (GetBattleMoveType(gCurrentMove)), taken
 // on the first frame it is active, before its script runs. TYPE_NONE if no move animation played.
 // Headless tests skip move animations, so a test that reads it calls FORCE_MOVE_ANIM(TRUE) in

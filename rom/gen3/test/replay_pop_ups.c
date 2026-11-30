@@ -16,14 +16,19 @@
 // some ability pop-ups wait before showabilitypopup, B_WAIT_TIME_SHORT in
 // BattleScript_WeatherAbilityActivates and B_WAIT_TIME_SHORTEST in BattleScript_ProteanActivates.
 
-// nearSpecies near and Tyranitar far, both on the field. StartBattle writes ops 0 to 2.
-static void StartBattle(u32 nearSpecies)
+// nearSpecies near and farSpecies far, both on the field. StartBattleOf writes ops 0 to 2.
+static void StartBattleOf(u32 nearSpecies, u32 farSpecies)
 {
     ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, nearSpecies, 100);
-    ReplayStream_Mon(REPLAY_SIDE_FAR, 0, SPECIES_TYRANITAR, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 0, farSpecies, 100);
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+}
+
+static void StartBattle(u32 nearSpecies)
+{
+    StartBattleOf(nearSpecies, SPECIES_TYRANITAR);
 }
 
 REPLAY_TEST("Focus Sash: the item pop-up, the hang-on animation, then its line")
@@ -120,5 +125,65 @@ REPLAY_TEST("PAUSE waits B_WAIT_TIME_SHORTEST before Libero's pop-up")
     THEN
     {
         EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_SHORTEST + 1);
+    }
+}
+
+// A pin (#134 D1): an ability pop-up leaves by its own timer. BattleScript_SwitchInAbilityMsg
+// shows the pop-up, prints its line and waits, and never sets fixedPopup, so the pop-up rests
+// ABILITY_POP_UP_WAIT_FRAMES once it has slid in and then slides out by itself. The flag must be
+// clear at every op from the one after the show to the hide.
+static void ExpectNoPopUpHeld(u32 firstOp, u32 lastOp)
+{
+    u32 op;
+
+    for (op = firstOp; op <= lastOp; op++)
+        EXPECT_EQ(ReplayTest_PopUpHeldAtOpStart(op), FALSE);
+}
+
+REPLAY_TEST("An ability pop-up leaves by its own timer")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_EXCADRILL);
+        ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_MOLD_BREAKER, TRUE);
+        ReplayStream_Print(COMPOUND_STRING("Excadrill breaks the mold!"));
+        ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_MOLD_BREAKER, FALSE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ABILITY_POPUP(nearMon, ABILITY_MOLD_BREAKER);
+        MESSAGE("Excadrill breaks the mold!");
+    }
+    THEN
+    {
+        ExpectNoPopUpHeld(4, 5);
+    }
+}
+
+// Intimidate's pop-up stays over Clear Body's show and hide, as the backend writes them: ops 3
+// to 8.
+REPLAY_TEST("An ability pop-up leaves by its own timer over another side's pop-up")
+{
+    STREAM
+    {
+        StartBattleOf(SPECIES_GYARADOS, SPECIES_METAGROSS);
+        ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_INTIMIDATE, TRUE);
+        ReplayStream_Pause(REPLAY_WAIT_SHORT);
+        ReplayStream_Ability(REPLAY_SIDE_FAR, ABILITY_CLEAR_BODY, TRUE);
+        ReplayStream_Print(COMPOUND_STRING("The opposing Metagross's stats were not lowered!"));
+        ReplayStream_Ability(REPLAY_SIDE_FAR, ABILITY_CLEAR_BODY, FALSE);
+        ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_INTIMIDATE, FALSE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ABILITY_POPUP(nearMon, ABILITY_INTIMIDATE);
+        ABILITY_POPUP(farMon, ABILITY_CLEAR_BODY);
+        MESSAGE("The opposing Metagross's stats were not lowered!");
+    }
+    THEN
+    {
+        ExpectNoPopUpHeld(4, 8);
     }
 }

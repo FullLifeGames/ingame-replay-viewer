@@ -35,6 +35,7 @@ static EWRAM_DATA u32 sFramesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u8 sAnimMoveTurnsAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u8 sMoveTypesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sIndicatorsShownAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA bool8 sPopUpsHeldAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sMoveAnimRecorded = FALSE;
 static EWRAM_DATA u8 sMoveTypeAtMoveAnim = TYPE_NONE;
 static EWRAM_DATA struct ReplayTestTrainerSprite sTrainerSpritesAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
@@ -63,6 +64,7 @@ static void ReplayTest_SetUp(void *data)
     memset(sAnimMoveTurnsAtOpStart, 0, sizeof(sAnimMoveTurnsAtOpStart));
     memset(sMoveTypesAtOpStart, 0, sizeof(sMoveTypesAtOpStart));
     memset(sIndicatorsShownAtOpStart, 0, sizeof(sIndicatorsShownAtOpStart));
+    memset(sPopUpsHeldAtOpStart, 0, sizeof(sPopUpsHeldAtOpStart));
     sMoveAnimRecorded = FALSE;
     sMoveTypeAtMoveAnim = TYPE_NONE;
     memset(sTrainerSpritesAtOpStart, 0, sizeof(sTrainerSpritesAtOpStart));
@@ -148,6 +150,7 @@ void ReplayTest_AtOpStart(u32 op)
     sAnimMoveTurnsAtOpStart[op] = gAnimMoveTurn;
     sMoveTypesAtOpStart[op] = gBattleStruct->dynamicMoveType;
     RecordIndicators(sIndicatorsShownAtOpStart[op]);
+    sPopUpsHeldAtOpStart[op] = gBattleScripting.fixedPopup;
     RecordTrainerSprites(sTrainerSpritesAtOpStart[op]);
 }
 
@@ -254,6 +257,12 @@ bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side)
 {
     CheckRecordedOp(op);
     return sIndicatorsShownAtOpStart[op][side];
+}
+
+bool32 ReplayTest_PopUpHeldAtOpStart(u32 op)
+{
+    CheckRecordedOp(op);
+    return sPopUpsHeldAtOpStart[op];
 }
 
 u32 ReplayTest_MoveTypeAtMoveAnim(void)
