@@ -1,6 +1,7 @@
 // Max Moves as the pinned game plays them (#135, plan D6 and D7), on Gen 8 logs. A Max Move's
 // weather plays `B_ANIM_MAX_SET_WEATHER` before its line (`BattleScript_MoveEffectSetWeather`),
 // which a weather move's start does not; its stat change and its terrain play as any move's.
+// Max Guard is `EFFECT_PROTECT`, so it says Protect's lines.
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
@@ -86,5 +87,33 @@ describe('a Max Move’s other effects (#135)', () => {
     expect(scene.fallbacks).toEqual([
       { line: NEXT + 3, ...mechanicGap('Grassy Terrain', 'starting') },
     ])
+  })
+})
+
+// `EFFECT_PROTECT` with PROTECT_MAX_GUARD: `setprotectlike` says STRINGID_PKMNPROTECTEDITSELF2,
+// `BattleScript_TargetProtected` says STRINGID_PKMNPROTECTEDITSELF (D7).
+describe('Max Guard (#135, D7)', () => {
+  const guarded = (guard: string, activation: string) =>
+    gen8SceneOf(
+      '|turn|3',
+      `|move|p2a: Tyranitar|${guard}|p2a: Tyranitar`,
+      `|-singleturn|p2a: Tyranitar|${guard}`,
+      '|move|p1a: Dugtrio|Max Flare|p2a: Tyranitar',
+      `|-activate|p2a: Tyranitar|${activation}`,
+    )
+  const scene = guarded('Max Guard', 'move: Max Guard')
+
+  it('plays the move it blocks as a move Protect blocks', () => {
+    const protect = guarded('Protect', 'move: Protect')
+    expect(stepsAt(scene, NEXT + 3)).toEqual(stepsAt(protect, NEXT + 3))
+  })
+
+  it('says Protect’s line as it starts', () => {
+    expect(stepsAt(scene, NEXT + 2)).toEqual(['The opposing Tyranitar protected itself!'])
+  })
+
+  it('says Protect’s line as it blocks a move', () => {
+    expect(stepsAt(scene, NEXT + 4)).toEqual(['The opposing Tyranitar protected itself!'])
+    expect(scene.fallbacks).toEqual([])
   })
 })
