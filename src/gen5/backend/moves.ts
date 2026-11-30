@@ -16,6 +16,7 @@ import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
 import type { BattleNumbers, PkmNumbers, TextNumbers } from '../bw2-numbers.ts'
 import { PLAIN_TURN } from '../moment.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { absorbs } from './absorb.ts'
 import { battleState, type BattleState } from './battle-state.ts'
 import { type Action, actionsOf, residualOf, type Written } from './blocks.ts'
 import { chargeCommands, type ChargeSkip, chargeSkipOf } from './charge.ts'
@@ -136,13 +137,19 @@ function isProtection(event: ScriptEvent): boolean {
  * reserves and ServerControl_PutMoveAnimation fills. It stays empty for a move with no
  * animation, a miss, and a move whose first event after it shows that the server took its one
  * target out: a miss (ServerControl_RemoveHiddenTargets, ServerControl_RemoveMissedTargets), an
- * immunity (ServerControl_CheckMoveEffectiveness), a protection's block
- * (ServerControl_RemoveNoEffectTargets) or a failure (no target left). */
-function moveCommands(action: Action, move: PlayedMove): ServerCommand[] {
+ * immunity (ServerControl_CheckMoveEffectiveness), a protection's block or an ability that takes
+ * the move in at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts,
+ * #142), or a failure (no target left). */
+function moveCommands(
+  action: Action,
+  move: PlayedMove,
+  abilities: readonly string[],
+): ServerCommand[] {
   const [first, next] = action
   const message = { command: 'SC_MOVE_MSG', args: [move.user.monId, move.move] }
   const quiet =
-    (first?.kind === 'move' && (first.still === true || first.miss === true)) ||
+    (first?.kind === 'move' &&
+      (first.still === true || first.miss === true || absorbs(first, next, abilities))) ||
     (next !== undefined && (NO_TARGET_LEFT.has(next.kind) || isProtection(next)))
   if (quiet) return [message]
   const args = [move.user.pos, move.target.pos, move.move, PLAIN_TURN]
@@ -161,7 +168,9 @@ interface Place {
  * play again. */
 function playedCommands(scene: Scene, { played, index, at }: Place, event: ScriptEvent) {
   const { action, move, charge } = played
-  if (event.kind === 'move') return move && moveCommands(action, move)
+  if (event.kind === 'move') {
+    return move && moveCommands(action, move, scene.numbers.effects.noEffectAbilities)
+  }
   if (event.kind === 'prepare' || event.kind === 'anim') {
     return move && charge && chargeCommands(scene, event, move, charge)
   }

@@ -1,0 +1,186 @@
+// The server's sequences of a move that an ability takes in (#142, plan §1.6), each in the order
+// pokebw2's src/battle/handler/ability_handlers.c and src/battle/btl_server_flow.c put it into
+// the queue. ServerControl_RemoveNoEffectTargets fires BTL_EVENT_CHECK_NO_EFFECT_3 for each
+// target; a handler there that sets the no-effect flag takes the target out, and with no target
+// left the move's reserved SC_MOVE_ANIM stays empty (moves.ts asks `absorbs`). The abilities with
+// a handler there come from bw2.json (`effects.noEffectAbilities`). Their sequences:
+// - a heal (CommonTypeRecoverHP: Water Absorb, Volt Absorb, Dry Skin): BattleHandler_RecoverHP
+//   with the pop-up, ServerControl_RecoverHPCore and the handler's line;
+// - a raise (CommonTypeNoEffectRankUp: Storm Drain, Lightning Rod, Motor Drive, Sap Sipper):
+//   BattleHandler_StatChange with the pop-up around ServerDisplay_StatChange;
+// - Flash Fire's start (HandlerFlashFireCheckNoEffect): the pop-up, its line and the condition
+//   flag (BTL_HANDLER_SET_CONTINUE_FLAG);
+// - each of them at full HP, at the stat's limit or with the flag set, and Soundproof, Wonder
+//   Guard and Oblivious: a BTL_HANDLER_MESSAGE with the pop-up and the doesn't-affect line,
+//   which Showdown logs as an immunity from the ability;
+// - Trick or Switcheroo into Sticky Hold (HandlerStickyHoldNoEffect): the same message;
+// - Knock Off's hit on Sticky Hold, which is no no-effect: the hit plays, and
+//   HandlerStickyHoldReaction (BTL_EVENT_ITEM_SET_FAILED) sets the line that the item cannot be
+//   stolen inside the pop-up.
+// HandlerTelepathy takes out only an ally's damaging move (IsAllyMonID, and monId != attackerId),
+// which a single battle never has, so it needs no sequence. Pure: every number of the game comes
+// in from build/gen5/bw2.json.
+import type { ScriptEvent } from '../../script/events.ts'
+import type { Effect, PokemonRef } from '../../script/types.ts'
+import type { ServerCommand } from '../server-cmd.ts'
+import type { InPlace } from './battle-state.ts'
+import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
+import { type EffectScene, inPopup, message, recoverHp, type Sequences } from './effect-scene.ts'
+import { sameRef } from './hits.ts'
+import { constantMatches, effectId, gen5 } from './names.ts'
+import type { EventOf } from './rules.ts'
+import { STAT_SEQUENCES } from './stats.ts'
+
+const abilityOf = (effect: Effect | undefined) =>
+  effect?.kind === 'ability' ? effect.name : undefined
+
+/** An event that names an ability of `who` taking a move in. */
+interface Taking {
+  readonly who: PokemonRef
+  readonly ability: string | undefined
+}
+
+/** The ability an event names as one that takes a move in: a heal's or an immunity's cause, an
+ * ability's raise (`-ability|…|boost`), or an ability's start (Flash Fire's `-start`). */
+function taking(event: ScriptEvent | undefined): Taking | undefined {
+  if (event?.kind === 'heal' || event?.kind === 'immune') {
+    return { who: event.who, ability: abilityOf(event.cause) }
+  }
+  if (event?.kind === 'ability') {
+    return { who: event.who, ability: event.detail === 'boost' ? event.ability : undefined }
+  }
+  return event?.kind === 'effectStart'
+    ? { who: event.who, ability: abilityOf(event.effect) }
+    : undefined
+}
+
+/** Whether `ability` has a handler at BTL_EVENT_CHECK_NO_EFFECT_3. */
+const atNoEffect = (abilities: readonly string[], ability: string | undefined) =>
+  ability !== undefined && abilities.some((constant) => constantMatches(constant, ability))
+
+/** The Pokémon whose ability `next`, the event right after `move`, names as one that takes the
+ * move in, when it is the move's target: ServerControl_RemoveNoEffectTargets took it out. */
+function takenBy(
+  move: EventOf<'move'>,
+  next: ScriptEvent | undefined,
+  abilities: readonly string[],
+): PokemonRef | undefined {
+  const event = taking(next)
+  if (event === undefined || !atNoEffect(abilities, event.ability)) return undefined
+  return sameRef(event.who, move.target) && !sameRef(event.who, move.user) ? event.who : undefined
+}
+
+/** Whether `next`, the event right after `move`, shows an ability of the move's target that
+ * takes the move in. */
+export const absorbs = (
+  move: EventOf<'move'>,
+  next: ScriptEvent | undefined,
+  abilities: readonly string[],
+): boolean => takenBy(move, next, abilities) !== undefined
+
+/** The holder in place of the ability that `event` names, when it takes in the move at the
+ * action's index `moveAt`. */
+function holderOf(scene: EffectScene, event: ScriptEvent, moveAt: number): InPlace | undefined {
+  const move = scene.action[moveAt]
+  const who =
+    move?.kind === 'move'
+      ? takenBy(move, event, scene.numbers.effects.noEffectAbilities)
+      : undefined
+  return who && scene.state.inPlace(who)
+}
+
+/** The doesn't-affect line inside the holder's pop-up (BattleHandler_Message with the pop-up). */
+const noEffect = (scene: EffectScene, holder: InPlace) =>
+  inPopup(holder.monId, [message(scene, LINES.noEffect, [holder.monId])])
+
+/** Whether the species `name` can hold Sticky Hold, by @pkmn's Gen 5 data. */
+function canHoldStickyHold(name: string): boolean {
+  const entry = gen5.species.get(name)
+  if (entry === undefined) return false
+  const { 0: first, 1: second, H: hidden } = entry.abilities
+  return [first, second, hidden].some((one) => effectId('ability', one) === 'stickyhold')
+}
+
+/** Trick or Switcheroo into Sticky Hold: Showdown's immunity with no cause on the move's target
+ * (Trick's onTryImmunity), whose species can hold Sticky Hold. */
+function stickyHoldTrick(scene: EffectScene, event: EventOf<'immune'>): InPlace | undefined {
+  const move = scene.action[scene.index - 1]
+  if (move?.kind !== 'move' || event.cause !== undefined) return undefined
+  const id = effectId('move', move.move)
+  const named = atNoEffect(scene.numbers.effects.noEffectAbilities, 'Sticky Hold')
+  const holds = named && canHoldStickyHold(scene.state.speciesOf(event.who))
+  return (id === 'trick' || id === 'switcheroo') && holds && sameRef(event.who, move.target)
+    ? scene.state.inPlace(event.who)
+    : undefined
+}
+
+/** An immunity from an ability that takes the move in, or Trick's into Sticky Hold. */
+function immune(scene: EffectScene, event: EventOf<'immune'>): ServerCommand[] | undefined {
+  const holder = holderOf(scene, event, scene.index - 1) ?? stickyHoldTrick(scene, event)
+  return holder && noEffect(scene, holder)
+}
+
+/** CommonTypeRecoverHP's heal: the pop-up, ServerControl_RecoverHPCore's effect, HP and gauge,
+ * then the handler's line. */
+function heal(scene: EffectScene, event: EventOf<'heal'>): ServerCommand[] | undefined {
+  const holder = holderOf(scene, event, scene.index - 1)
+  return (
+    holder &&
+    inPopup(holder.monId, [
+      ...recoverHp(scene, event.who, event.hp, holder),
+      message(scene, LINES.absorbHeal, [holder.monId]),
+    ])
+  )
+}
+
+/** CommonTypeNoEffectRankUp's raise opens the pop-up at the ability's line; the raise after it
+ * closes it. */
+function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
+  const holder = holderOf(scene, event, scene.index - 1)
+  return holder && [{ command: 'SC_ABILITY_POPUP_IN', args: [holder.monId] }]
+}
+
+/** The raise after an absorbing ability's line: ServerDisplay_StatChange's commands, then the
+ * pop-up's end. */
+function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
+  const opened = scene.action[scene.index - 1]
+  if (opened?.kind !== 'ability' || !sameRef(opened.who, event.who)) return undefined
+  const holder = holderOf(scene, opened, scene.index - 2)
+  const raise = holder && STAT_SEQUENCES.statChange(scene, event)
+  return holder && raise && [...raise, { command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]
+}
+
+/** HandlerFlashFireCheckNoEffect with the flag not yet set: its line and the condition flag
+ * inside the pop-up. */
+function effectStart(scene: EffectScene, event: EventOf<'effectStart'>) {
+  const holder = holderOf(scene, event, scene.index - 1)
+  if (holder === undefined || effectId('ability', event.effect.name) !== 'flashfire') {
+    return undefined
+  }
+  const flag = scene.numbers.effects.flashFireFlag
+  return inPopup(holder.monId, [
+    message(scene, LINES.flashFire, [holder.monId]),
+    { command: 'SC_OP_SET_CONDITION_FLAG', args: [holder.monId, flag] },
+  ])
+}
+
+/** HandlerStickyHoldReaction after Knock Off's hit on its holder: the line that the item cannot
+ * be stolen inside the pop-up. */
+function block(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | undefined {
+  const move = scene.action.slice(0, scene.index).findLast((one) => one.kind === 'move')
+  if (move?.kind !== 'move' || effectId('move', move.move) !== 'knockoff') return undefined
+  const sticky = effectId('ability', abilityOf(event.effect)) === 'stickyhold'
+  const holder = scene.state.inPlace(event.who)
+  if (!sticky || holder === undefined || !sameRef(event.who, move.target)) return undefined
+  return inPopup(holder.monId, [message(scene, LINES.itemCannotBeStolen, [holder.monId])])
+}
+
+/** The absorbing abilities' and Sticky Hold's sequences by the kind of event they write. */
+export const ABSORB_SEQUENCES = {
+  heal,
+  immune,
+  ability,
+  statChange,
+  effectStart,
+  block,
+} as const satisfies Sequences

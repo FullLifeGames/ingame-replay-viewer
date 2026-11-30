@@ -71,6 +71,21 @@ describe('a move that plays', () => {
         .commands,
     ).toEqual(['SC_MOVE_MSG 10', 'SC_MOVE_ANIM 1'])
   })
+
+  // An absorbing ability's handler at BTL_EVENT_CHECK_NO_EFFECT_3 takes the target out in
+  // ServerControl_RemoveNoEffectTargets, so the reserved animation stays empty (absorb.ts).
+  it.each([
+    ['Surf', ['|-heal|p1a: Dugtrio|85/100|[from] ability: Water Absorb|[of] p2a: Tyranitar']],
+    ['Surf', ['|-ability|p1a: Dugtrio|Storm Drain|boost', '|-boost|p1a: Dugtrio|spa|1']],
+    ['Fire Blast', ['|-start|p1a: Dugtrio|ability: Flash Fire']],
+  ])("%s into an absorbing ability's event plays no animation", (move, events) => {
+    const hurt = '|-damage|p1a: Dugtrio|60/100|[from] Stealth Rock'
+    const used = `|move|p2a: Tyranitar|${move}|p1a: Dugtrio`
+    const { commands, fallbacks } = written(hurt, used, ...events)
+    const at = commands.indexOf('SC_MOVE_MSG 10')
+    expect(commands.slice(at, at + 2)).toEqual(['SC_MOVE_MSG 10', 'SC_ABILITY_POPUP_IN 40'])
+    expect(fallbacks).toEqual([])
+  })
 })
 
 // Scene: a move called by another and a multi-hit move wait whole as unplayed; the bars of the
