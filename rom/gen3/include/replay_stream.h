@@ -215,7 +215,7 @@
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,
 // FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX and DYNAMAX_END, whose side operands
 // name a side with a battler out, and the five weather animations, which need none.
-// replay_stream_check.c asserts each against the names. Ops 0x1E and 0x1F fit the 32 bits.
+// replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit.
 #define REPLAY_ORDER_ON_FIELD_OPS 0x36EDB7A0
 #define REPLAY_ORDER_FREE_ANIMS   0x400F0
 
