@@ -13,7 +13,7 @@
 // differs, a request the page must not make or storage left behind (gen5-moment-session.ts'
 // withGen5Page).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-replay.ts --replay <id> [--run 1] [--every 30]
-// [--blocks <n>] [--against <marks file>] [--minutes 90].
+// [--blocks <n>] [--against <marks file>] [--background <zone>] [--minutes 90].
 import { readFileSync } from 'node:fs'
 
 import type { Page } from '@playwright/test'
@@ -40,7 +40,7 @@ import {
 } from './gen5-moment-session.ts'
 import { momentTeam } from './gen5-moment-team.ts'
 import { log, sampleLine } from './gen5-page.ts'
-import { type ReplayOptions, readReplayOptions } from './gen5-replay-args.ts'
+import { backgroundLine, type ReplayOptions, readReplayOptions } from './gen5-replay-args.ts'
 import { blockReport, endLines, notShownLines, runSummary, teamLines } from './gen5-replay-log.ts'
 import { marksFile, runExit } from './gen5-replay-exit.ts'
 import type { RunMark } from './gen5-replay-marks.ts'
@@ -58,7 +58,7 @@ interface Run {
 }
 
 /** The test replay's team with its fallbacks logged, and its Gen 5 replay cut to the first
- * --blocks blocks. */
+ * --blocks blocks, on the background --background forces, if any. */
 async function replayOf(numbers: Bw2Numbers, options: ReplayOptions) {
   const team = await momentTeam(options.team, numbers)
   const whole = team.replay
@@ -66,15 +66,17 @@ async function replayOf(numbers: Bw2Numbers, options: ReplayOptions) {
   for (const line of teamLines(team.fallbacks)) log(line)
   const blocks = whole.blocks.slice(0, options.blocks ?? whole.blocks.length)
   log(`replay: ${String(blocks.length)} of ${String(whole.blocks.length)} blocks`)
-  return { team, replay: { ...whole, blocks } }
+  const background = options.background ?? whole.background
+  return { team, replay: { ...whole, blocks, background } }
 }
 
-/** The first run: the direct entry from power-on with the replay's parties, names and far
- * trainer's class, logged. */
-function entryPlan(numbers: Bw2Numbers, replay: Gen5Replay): RunPlan {
+/** The first run: the direct entry from power-on with the replay's parties, names, far
+ * trainer's class and background, logged. */
+function entryPlan(numbers: Bw2Numbers, replay: Gen5Replay, options: ReplayOptions): RunPlan {
   const entry = entryRun(replay, numbers, readRoutine())
   for (const note of entry.notes) log(`name cut: ${note}`)
   log(`far trainer: ${replay.opponentClass}`)
+  log(backgroundLine(replay.background, options.background !== undefined))
   log(entry.hpNumbers)
   log(`entry direct: ${String(entry.plan.steps.length)} steps from boot with no save`)
   for (const line of writeLines(entry.plan.steps)) log(line)
@@ -120,7 +122,7 @@ async function play(page: Page, run: Run): Promise<number> {
   const { numbers, options } = run
   const { team, replay } = await replayOf(numbers, options)
   const until = { label: options.label, deadlineMs: options.deadlineMs }
-  const first = await bootRun(page, run.dump, entryPlan(numbers, replay), until)
+  const first = await bootRun(page, run.dump, entryPlan(numbers, replay, options), until)
   logReport(first)
   if (first.status !== 'done') return 1
   const battle = await battleOf(page, numbers, team)

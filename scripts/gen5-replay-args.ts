@@ -1,11 +1,13 @@
 // The command line of scripts/gen5-replay.ts (#110): the test replay to play whole from power-on,
 // the run's number, a frame every so many frames while a block waits, the first blocks alone for
-// a smoke run, and the marks file of an earlier run to compare with. The replay's id, the label
-// and the deadline come from the moment script's rules (gen5-moment-args.ts).
+// a smoke run, the marks file of an earlier run to compare with, and a background that replaces
+// the one the replay's ID gives (#144). The replay's id, the label and the deadline come from the
+// moment script's rules (gen5-moment-args.ts).
 // Usage: --replay <id>, --run <n>, --every <frames>, --blocks <n>, --against <marks file>,
-// --minutes <n>.
+// --background <zone>, --minutes <n>.
 import { parseArgs } from 'node:util'
 
+import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
 import { type MomentTeam, readMomentOptions } from './gen5-moment-args.ts'
 
 /** Frames between two frames of a block while it waits, by default (lane plan D10); the shot
@@ -23,6 +25,21 @@ export interface ReplayOptions {
   blocks: number | undefined
   /** The marks file of an earlier run to compare with. */
   against: string | undefined
+  /** A zone of BACKGROUND_ZONES that replaces the one the replay's ID gives: the run alone shows
+   * a background no played test replay reaches (#144, plan D7). The page has no such choice. */
+  background: string | undefined
+}
+
+/** The log's line of the background the replay plays on. */
+export function backgroundLine(zone: string, forced: boolean): string {
+  return `background: ${zone}${forced ? ' (forced by --background)' : ''}`
+}
+
+/** A zone of the set, or none. */
+function zoneOf(value: string | undefined): string | undefined {
+  if (value === undefined || BACKGROUND_ZONES.includes(value)) return value
+  const set = BACKGROUND_ZONES.join(', ')
+  throw new Error(`--background takes a zone of the set (${set}), not "${value}".`)
 }
 
 /** A whole number from 1. */
@@ -44,6 +61,7 @@ export function readReplayOptions(args: string[], now: number): ReplayOptions {
       every: { type: 'string', default: String(EVERY) },
       blocks: { type: 'string' },
       against: { type: 'string' },
+      background: { type: 'string' },
     },
   })
   const { replay, minutes } = values
@@ -61,5 +79,6 @@ export function readReplayOptions(args: string[], now: number): ReplayOptions {
     every: wholeOf('every', values.every),
     blocks: values.blocks === undefined ? undefined : wholeOf('blocks', values.blocks),
     against: values.against,
+    background: zoneOf(values.background),
   }
 }
