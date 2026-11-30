@@ -9,6 +9,7 @@ import {
   rowParts,
   rowText,
 } from './not-shown-list'
+import type { DropReason } from '../script/types'
 
 const TRICK_ROOM = {
   line: 18,
@@ -161,6 +162,11 @@ describe('the words of the "Not shown" list', () => {
     expect(() => fallbackRow(cut, '|switch|p1a: X|X|100/100', false)).toThrow(
       'no words for the fallback kind "cut"',
     )
+  })
+
+  it('fails by name on a dropped reason with no words', () => {
+    const cut = { line: 3, text: '|cut|x', reason: 'cut' as DropReason }
+    expect(() => droppedRow(cut)).toThrow('no words for the dropped reason "cut"')
   })
 
   // The counts group rows by their words, and the head holds the row's one number and one colon.

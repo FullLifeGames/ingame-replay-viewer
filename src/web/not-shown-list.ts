@@ -55,12 +55,15 @@ export const NOT_SHOWN_WORDS = {
   } satisfies Record<FallbackKind, string>,
 } as const
 
-/** The words of `kind`; a kind that reached a row past the type fails here by name. */
-function wordsOf(kind: FallbackKind): string {
-  if (!Object.hasOwn(NOT_SHOWN_WORDS.fallback, kind)) {
-    throw new Error(`no words for the fallback kind "${kind}"`)
-  }
-  return NOT_SHOWN_WORDS.fallback[kind]
+const COLUMNS = { dropped: 'dropped reason', fallback: 'fallback kind' } as const
+
+/** The words of `key` in `column`; a reason or kind that reached a row past the type fails here
+ * by name. */
+function wordsOf(column: keyof typeof COLUMNS, key: string): string {
+  const words: Readonly<Partial<Record<string, string>>> = NOT_SHOWN_WORDS[column]
+  const found = Object.hasOwn(words, key) ? words[key] : undefined
+  if (found === undefined) throw new Error(`no words for the ${COLUMNS[column]} "${key}"`)
+  return found
 }
 
 /** One row of the page's "Not shown in the game" list. */
@@ -94,7 +97,7 @@ const withDetail = (detail: string | undefined) => (detail === undefined ? {} : 
 /** The row of a line the battle script dropped. */
 export const droppedRow = ({ line, reason, text, detail }: DroppedLine): NotShownRow => ({
   line: lineNumber(line),
-  what: NOT_SHOWN_WORDS.dropped[reason],
+  what: wordsOf('dropped', reason),
   text,
   ...withDetail(detail),
   standIn: false,
@@ -110,7 +113,7 @@ export function fallbackRow(
   if (text === undefined) {
     throw new Error(`a fallback points at line ${String(line)}, past the battle log's end`)
   }
-  return { line, what: wordsOf(fallback.kind), text, detail: fallback.detail, standIn }
+  return { line, what: wordsOf('fallback', fallback.kind), text, detail: fallback.detail, standIn }
 }
 
 /** The rows in line order; a line's dropped row comes before its fallbacks. */
