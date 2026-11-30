@@ -4,13 +4,13 @@
 // (ServerControl_Substitute): the start writes the whole sequence with the drop's HP, and the
 // drop's line shows in the start's block (`substituteShows`, which the writer puts beside the
 // block's lines). Pure: every number of the game comes in from build/gen5/bw2.json.
-import type { ScriptEvent } from '../../script/events.ts'
+import type { Hit, ScriptEvent } from '../../script/events.ts'
 import { scaleHp } from '../../script/hp-scale.ts'
 import type { Effect, PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
-import { GEN5_EFFECTIVENESS } from './effect-names.ts'
+import { GEN5_DEGREE, GEN5_EFFECTIVENESS } from './effect-names.ts'
 import {
   battleConstant,
   type EffectScene,
@@ -19,7 +19,7 @@ import {
   simpleHp,
 } from './effect-scene.ts'
 import { hitLines } from './hits.ts'
-import { effectId, gen5Move } from './names.ts'
+import { effectId, gen5, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
 
@@ -78,15 +78,63 @@ function hitBy(scene: EffectScene, who: PokemonRef): EventOf<'move'> | undefined
   return onHolder ? move : undefined
 }
 
+/** The moves whose type the server sets in battle, by @pkmn's ID: HandlerHiddenPowerType,
+ * HandlerWeatherBallType, HandlerJudgement, HandlerTechnoBlast and HandlerNaturalGiftType
+ * (move_handlers.c) rewrite BTL_EVAR_MOVE_TYPE, so @pkmn's type of the move says nothing. */
+const TYPED_IN_BATTLE: ReadonlySet<string> = new Set([
+  'hiddenpower',
+  'weatherball',
+  'judgment',
+  'technoblast',
+  'naturalgift',
+])
+
+/** The effectiveness the log names for a factor of the type chart; none for an immunity. */
+function loggedAs(factor: number): Hit['effectiveness'] | 'plain' | undefined {
+  if (factor === 0) return undefined
+  if (factor === 1) return 'plain'
+  return factor > 1 ? 'super' : 'resisted'
+}
+
+/** The factor of @pkmn's Gen 5 type chart for `move` on the holder's written forme, or
+ * undefined where the move's type is set in battle or either name is unknown. */
+function chartFactor(scene: EffectScene, move: string, holder: PokemonRef): number | undefined {
+  const entry = gen5.moves.get(move)
+  const species = gen5.species.get(scene.state.speciesOf(holder))
+  if (entry === undefined || species === undefined || TYPED_IN_BATTLE.has(entry.id)) {
+    return undefined
+  }
+  return gen5.types.totalEffectiveness(entry.type, species.types)
+}
+
+/** The type effectiveness of a hit on the doll (plan D8): the chart's factor (GEN5_DEGREE) where
+ * the log names its direction, else the log's degree (GEN5_EFFECTIVENESS). The log's degree
+ * stands for a move whose type the server sets in battle, and for a type the battle changed
+ * (Soak, Roost, Normalize's moves), which the chart cannot see when the directions differ. */
+function degreeOf(scene: EffectScene, hit: Hit, move: string, holder: PokemonRef): string {
+  const logged = hit.effectiveness ?? 'plain'
+  const factor = chartFactor(scene, move, holder)
+  const charted = factor === undefined ? undefined : GEN5_DEGREE[factor]
+  return charted !== undefined && factor !== undefined && loggedAs(factor) === logged
+    ? charted
+    : GEN5_EFFECTIVENESS[logged]
+}
+
+/** A hit on a doll: its holder's ref and place, and the move that hits it. */
+interface Struck {
+  readonly holder: PokemonRef
+  readonly who: InPlace
+  readonly move: EventOf<'move'>
+}
+
 /** ServerControl_DamageSubstitute: SC_DAMAGE_EFFECT with the holder, the type effectiveness and
  * the move, the doll's line, then the effectiveness and critical hit's lines. */
 function hit(
   scene: EffectScene,
   event: EventOf<'effectActivate' | 'effectEnd'>,
-  who: InPlace,
-  move: EventOf<'move'>,
+  { holder, who, move }: Struck,
 ): ServerCommand[] {
-  const effectiveness = battleConstant(scene, GEN5_EFFECTIVENESS[event.effectiveness ?? 'plain'])
+  const effectiveness = battleConstant(scene, degreeOf(scene, event, move.move, holder))
   return [
     { command: 'SC_DAMAGE_EFFECT', args: [who.monId, effectiveness, gen5Move(move.move)] },
     message(scene, LINES.substituteHit, [who.monId]),
@@ -95,10 +143,14 @@ function hit(
 }
 
 /** The holder in place and the move that hits it, for a Substitute's hit or end. */
-function hitScene(scene: EffectScene, event: EventOf<'effectActivate' | 'effectEnd'>) {
-  const who = event.who && scene.state.inPlace(event.who)
-  const move = event.who && hitBy(scene, event.who)
-  return isSubstitute(event.effect) && who && move ? { who, move } : undefined
+function hitScene(
+  scene: EffectScene,
+  event: EventOf<'effectActivate' | 'effectEnd'>,
+): Struck | undefined {
+  const holder = event.who
+  const who = holder && scene.state.inPlace(holder)
+  const move = holder && hitBy(scene, holder)
+  return isSubstitute(event.effect) && holder && who && move ? { holder, who, move } : undefined
 }
 
 /** The Substitute's sequences by the kind of event they write:
@@ -111,14 +163,14 @@ export const SUBSTITUTE_SEQUENCES = {
   damage: drop,
   effectActivate: (scene, event) => {
     const struck = event.damage === true ? hitScene(scene, event) : undefined
-    return struck && hit(scene, event, struck.who, struck.move)
+    return struck && hit(scene, event, struck)
   },
   effectEnd: (scene, event) => {
     const struck = event.silent === true ? undefined : hitScene(scene, event)
     if (struck === undefined) return undefined
-    const { who, move } = struck
+    const { who } = struck
     return [
-      ...hit(scene, event, who, move),
+      ...hit(scene, event, struck),
       message(scene, LINES.substituteFaded, [who.monId]),
       { command: 'SC_OP_DELETE_SUBSTITUTE', args: [who.monId] },
       { command: 'SC_SUBSTITUTE_DELETE', args: [who.pos] },

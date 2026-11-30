@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import {
+  GEN5_DEGREE,
   GEN5_EFFECTIVENESS,
   GEN5_STAGE,
   GEN5_STATUS,
@@ -29,12 +30,13 @@ it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
 let cached: Bw2Numbers | undefined
 const real = (): Bw2Numbers => (cached ??= JSON.parse(readFileSync(FILE, 'utf8')) as Bw2Numbers)
 
-/** Every name of the four records. */
+/** Every name of the five records. */
 const NAMES = [
   ...Object.values(GEN5_STATUS).map(({ condition }) => condition),
   ...Object.values(GEN5_WEATHER).filter((name) => name !== undefined),
   ...Object.values(GEN5_STAGE),
   ...Object.values(GEN5_EFFECTIVENESS),
+  ...Object.values(GEN5_DEGREE),
 ]
 
 /** The paths of every number under `value`, and whether each is an integer. */

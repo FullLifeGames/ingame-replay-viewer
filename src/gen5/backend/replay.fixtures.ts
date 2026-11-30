@@ -274,6 +274,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       TYPE_EFFECTIVENESS_HALF: 0x5c,
       TYPE_EFFECTIVENESS_DOUBLE: 0x5f,
       TYPE_EFFECTIVENESS_NORMAL: 0x5d,
+      TYPE_EFFECTIVENESS_QUARTER: 0x5b,
+      TYPE_EFFECTIVENESS_QUADRUPLE: 0x61,
     },
   },
   // A text box of its own: the buffer's members in an order and widths of their own, every
