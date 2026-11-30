@@ -5,7 +5,7 @@ import { replayLabel } from './label'
 import { FIRST_REPLAY, TEST_REPLAYS } from './replays'
 
 describe('TEST_REPLAYS', () => {
-  it('lists the twenty-four test replays, 994052 first', () => {
+  it('lists the twenty-seven test replays, 994052 first', () => {
     expect(FIRST_REPLAY).toBe('smogtours-gen3ou-994052')
     expect(TEST_REPLAYS.map(({ id }) => id)).toEqual([
       'smogtours-gen3ou-994052',
@@ -18,6 +18,9 @@ describe('TEST_REPLAYS', () => {
       'gen6ou-2719620803',
       'gen7ou-2720097353',
       'gen7ou-2721145220',
+      'gen8ou-2719665436',
+      'gen8ou-2720868989',
+      'gen8randombattle-2720945002',
       'gen9ou-2719598518',
       'gen9randombattle-2719775756',
       'gen9randombattle-2719812975',
@@ -57,6 +60,9 @@ describe('the labels of the example replays', () => {
       'Gen 6 OU: Johnald714 vs primary trout (2719620803)',
       'Gen 7 OU: SMLT3YEX Fireworks vs smlt3yex epic (2720097353)',
       'Gen 7 OU: SMLT3YEX Mwoon vs SMLT3YEX arkos (2721145220)',
+      'Gen 8 OU: lxxznn vs Quamtam2099 (2719665436)',
+      'Gen 8 OU: nfyhsueryfgius vs Diegoobrando (2720868989)',
+      'Gen 8 Random Battle: Flippy1200 vs Guest 817722 (2720945002)',
       'Gen 9 OU: hat_fm vs Snurke (2719598518)',
       'Gen 9 Random Battle: yourmomisaduck vs mmesmerizer (2719775756)',
       'Gen 9 Random Battle: yiurfhasa+ vs aroki 5.0 (2719812975)',
