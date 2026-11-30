@@ -1,7 +1,8 @@
-// The weather an ability starts (#22): Sand Stream, Drizzle or Drought sets the weather, prints its
-// line and plays the weather's animation, as BattleScript_WeatherAbilityActivates orders it. The
-// backend writes that as a WEATHER op, its PRINT and an ANIM op (src/gen3/translate/field.ts); a
-// weather a move starts has none, since the move's own animation carries it.
+// The weather an ability or a Max Move starts (#22, #135): the backend writes a WEATHER op, its
+// PRINT and an ANIM op (src/gen3/translate/field.ts). An ability's weather plays WEATHER, PRINT,
+// ANIM, as BattleScript_WeatherAbilityActivates orders it. A Max Move's weather plays WEATHER,
+// ANIM, PRINT, since BattleScript_MoveEffectSetWeather plays B_ANIM_MAX_SET_WEATHER before the
+// line. A weather another move starts has no ANIM, since the move's own animation carries it.
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 
 import { SCREEN } from './rom-shot-probes.ts'
@@ -14,19 +15,17 @@ import type { Scene } from './rom-shot-scenes.ts'
 // in, the blend is full.
 const WEATHER_FRAMES = 60
 
-// The start's own shape: a WEATHER op that starts a weather, its PRINT and the ANIM, three ops in
-// a row. A weather a move starts ends after its PRINT, and the next ANIM can be the upkeep's
-// (994052's Rain Dance: "It started to rain!", then "Rain continues to fall." and its
+// The start's own shapes: a WEATHER op that starts a weather, then its ANIM, or its PRINT and then
+// its ANIM, in a row. A weather a move starts ends after its PRINT, and the next ANIM can be the
+// upkeep's (994052's Rain Dance: "It started to rain!", then "Rain continues to fall." and its
 // `rainContinues`), so a gap of any length would take an upkeep animation for a start's.
 function weatherAnimAt(instructions: readonly Instruction[]): number {
-  const at = instructions.findIndex(
-    (instruction, index) =>
-      instruction.op === 'weather' &&
-      instruction.weather !== 'none' &&
-      instructions[index + 1]?.op === 'print' &&
-      instructions[index + 2]?.op === 'anim',
-  )
-  return at < 0 ? at : at + 2
+  for (const [at, instruction] of instructions.entries()) {
+    if (instruction.op !== 'weather' || instruction.weather === 'none') continue
+    if (instructions[at + 1]?.op === 'anim') return at + 1
+    if (instructions[at + 1]?.op === 'print' && instructions[at + 2]?.op === 'anim') return at + 2
+  }
+  return -1
 }
 
 /** The weather's animation against the frame before it, on the sky of the battle background. */

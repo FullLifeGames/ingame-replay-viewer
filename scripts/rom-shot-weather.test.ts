@@ -20,9 +20,12 @@ const SAND_STREAM: readonly Instruction[] = [
   { op: 'end', outcome: 'tie' },
 ]
 
+const fixture = (file: string): unknown =>
+  JSON.parse(readFileSync(new URL(`../test/fixtures/replays/${file}`, import.meta.url), 'utf8'))
+
 const sceneOf = (instructions: readonly Instruction[]) => weatherScene(streamOf(instructions))
 
-describe('the weather an ability starts, on the screen (#22)', () => {
+describe('the weather an ability or a Max Move starts, on the screen (#22, #135)', () => {
   it('shoots the weather an ability starts 60 frames into its animation', () => {
     const scene = sceneOf(SAND_STREAM)
     expect(scene?.name).toBe('weather-start')
@@ -74,6 +77,21 @@ describe('the weather an ability starts, on the screen (#22)', () => {
     expect(sceneOf(SAND_STREAM.filter((instruction) => instruction.op !== 'anim'))).toBe(undefined)
   })
 
+  it("shoots a Max Move's weather, whose animation comes before its line, 60 frames in", () => {
+    // BattleScript_MoveEffectSetWeather: B_ANIM_MAX_SET_WEATHER, then the weather's line.
+    const maxRockfall: readonly Instruction[] = [
+      ...SAND_STREAM.slice(0, 2),
+      { op: 'weather', weather: 'sand' },
+      { op: 'anim', side: 'near', anim: 'sandstormContinues' },
+      { op: 'print', text: 'A sandstorm kicked up!' },
+      { op: 'end', outcome: 'tie' },
+    ]
+    expect(sceneOf(maxRockfall)?.shots).toEqual([
+      { name: 'weather-start-before', done: 3, frames: 0 },
+      { name: 'weather-start', done: 3, frames: 60 },
+    ])
+  })
+
   it('finds the sandstorm of the hand-made stream after both send-outs', () => {
     const { instructions } = handMadeStream()
     const at = weatherScene(handMadeStream())?.shots[0]?.done ?? -1
@@ -85,13 +103,7 @@ describe('the weather an ability starts, on the screen (#22)', () => {
   })
 
   it('finds the Sand Stream of 994052 after both send-outs, inside its pop-up', () => {
-    const json: unknown = JSON.parse(
-      readFileSync(
-        new URL('../test/fixtures/replays/smogtours-gen3ou-994052.json', import.meta.url),
-        'utf8',
-      ),
-    )
-    const stream = decodeStream(replayBytes(json))
+    const stream = decodeStream(replayBytes(fixture('smogtours-gen3ou-994052.json')))
     expect(weatherScene(stream)?.shots[1]).toEqual({
       name: 'weather-start',
       done: 10,
@@ -104,6 +116,16 @@ describe('the weather an ability starts, on the screen (#22)', () => {
       'print',
       'anim',
       'ability',
+    ])
+  })
+
+  it("finds Max Rockfall's sandstorm in 2720945002, its animation before its line", () => {
+    const stream = decodeStream(replayBytes(fixture('gen8randombattle-2720945002.json')))
+    const at = weatherScene(stream)?.shots[1]?.done ?? -1
+    expect(stream.instructions.slice(at - 1, at + 2)).toEqual([
+      { op: 'weather', weather: 'sand' },
+      { op: 'anim', side: 'near', anim: 'sandstormContinues' },
+      { op: 'print', text: 'A sandstorm kicked up!' },
     ])
   })
 })
