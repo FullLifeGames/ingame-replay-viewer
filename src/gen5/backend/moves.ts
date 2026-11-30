@@ -1,15 +1,15 @@
-// What each action of a battle script writes into Black 2's battle (#107, #108, lane plans D5,
-// D6, D11 and D1): a move sends its line and its animation, as ServerControl_Fight and
+// What each action of a battle script writes into Black 2's battle (#107, #108, lane plans D5, D6,
+// D11 and D1): a move sends its line and its animation, as ServerControl_Fight and
 // ServerControl_ExecuteMove do, and each event after it plays by its rule (hits.ts). A switch-in
 // after the leads plays its switch, drag or send-in (switches.ts) and moves the places; each faint
 // plays the server's faint (faints.ts) and takes its Pokémon's HP to 0, and the end of Illusion's
 // disguise keeps the game's Pokémon in place (battle-state.ts). Each effect plays by the module
-// that copies its server function (effects.ts, #109); the turn's end opens with the hidden
-// message window, and so does a turn whose first commands hold no line (turn-open.ts). An event that plays and names a Pokémon not in place fails by name. A charge
-// skip plays its charge and release (charge.ts, #110); an action with a called move, several
-// hits, a charge turn the move spends or a look of its own waits whole, listed as unplayed. An
-// event that prints gives its pages and the carrier (printed.ts, #118). Pure: every number of the
-// game comes in from build/gen5/bw2.json.
+// that copies its server function (effects.ts, #109); the turn's end opens with the hidden message
+// window, and so does a turn whose first commands hold no line (turn-open.ts). An event that plays
+// and names a Pokémon not in place fails by name. A charge skip plays its charge and release
+// (charge.ts, #110); an action with a called move, several hits, a charge turn the move spends or a
+// look of its own waits whole, listed as unplayed. An event that prints gives its pages and the
+// carrier (printed.ts, #118). Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
