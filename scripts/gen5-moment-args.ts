@@ -8,10 +8,11 @@
 // --replay <id> the direct entry writes a test replay's teams and trainer names (#106), and with
 // --scene hits, switches, effects, census or sequences beside it the run plays hand turns after
 // the replay's start as blocks (#107, #108, #109, #141, #142). The direct entry hides the near
-// box's HP numbers (#137) unless --hp-numbers shown asks to show them.
+// box's HP numbers (#137) unless --hp-numbers shown asks to show them. --fine names a hand
+// scene's blocks that the run marks more finely (#142).
 // Usage: --scene known|unknown|hits|switches|effects|census|sequences, --save <name>,
 // --entry direct|walk, --battle single|double, --player <name>, --opponent <name>,
-// --replay <id>, --hp-numbers hidden|shown, --minutes <n>.
+// --replay <id>, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
 import { parseArgs } from 'node:util'
 
 import type { ActorPlace } from '../src/gen5/bw2-numbers.ts'
@@ -75,6 +76,8 @@ export interface MomentOptions {
   team: MomentTeam
   /** Whether the direct entry hides the near box's HP numbers; the walk shows them. */
   hpNumbers: MomentHpNumbers
+  /** A hand scene's blocks that the run marks more finely, when given. */
+  fine?: readonly string[]
   /** The prefix of the run's frames and states. */
   label: string
   deadlineMs: number
@@ -130,6 +133,21 @@ function startOf(save: string | undefined, entry: MomentEntry): MomentStart {
   }
   if (!isSaveName(save)) throw new Error(`--save takes ${SAVE_NAME_RULE}, not "${save}".`)
   return { from: 'boot', save, query: `?save=${save}` }
+}
+
+/** Block names, as a Gen 5 replay names its blocks, between commas. */
+const BLOCK_NAMES = /^b[1-9]\d*(?:,b[1-9]\d*)*$/
+
+/** The blocks of a hand scene that --fine names, or none when it is not given. */
+function fineOf(given: string | undefined, scene: MomentScene): string[] | undefined {
+  if (given === undefined) return undefined
+  if (!isHandScene(scene)) {
+    throw new Error('--fine is for a hand scene alone: its blocks are named b1, b2 and on.')
+  }
+  if (!BLOCK_NAMES.test(given)) {
+    throw new Error(`--fine takes block names such as b11,b48, not "${given}".`)
+  }
+  return given.split(',')
 }
 
 /** A test replay's id: lower-case letters and digits with single hyphens between them. */
@@ -200,6 +218,7 @@ export function readMomentOptions(args: string[], now: number): MomentOptions {
       opponent: { type: 'string' },
       replay: { type: 'string' },
       'hp-numbers': { type: 'string' },
+      fine: { type: 'string' },
     },
   })
   const { scene } = values
@@ -215,7 +234,9 @@ export function readMomentOptions(args: string[], now: number): MomentOptions {
   const team = teamOf({ ...values, scene }, entry, battle)
   const hpNumbers = hpNumbersOf(values['hp-numbers'], entry)
   const label = `${labelOf(start, entry, scene, team)}${marksOf(battle, entry, hpNumbers)}`
-  return { scene, start, entry, battle, team, hpNumbers, label, deadlineMs: now + minutes * 60_000 }
+  const fine = fineOf(values.fine, scene)
+  const options = { scene, start, entry, battle, team, hpNumbers, label }
+  return { ...options, ...(fine && { fine }), deadlineMs: now + minutes * 60_000 }
 }
 
 /** Where the session starts, for the log. */

@@ -99,6 +99,16 @@ describe('blocksScene', () => {
     expect(steps.slice(0, 3)).toEqual(moment.slice(0, 3))
   })
 
+  it('marks the blocks it is given every other frame, and the rest as before', () => {
+    const input = { numbers, battle: battle as unknown as Battle, banks: BANKS, fine: ['b2'] }
+    const every = (steps: MacroStep[], name: string) =>
+      steps.find((step) => step.kind === 'until' && step.name === name)
+    const { steps } = blocksScene(REPLAY, input)
+    expect(every(steps, 'b2')).toMatchObject({ markEvery: 2 })
+    expect(every(steps, 'b1')).toEqual(every(scene(REPLAY).steps, 'b1'))
+    expect(every(scene(REPLAY).steps, 'b2')).not.toMatchObject({ markEvery: 2 })
+  })
+
   it('logs the block lines', () => {
     expect(scene(REPLAY).lines[0]).toBe('b1: lines 13, 14; 3 commands')
   })

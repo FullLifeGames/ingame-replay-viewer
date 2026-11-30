@@ -135,8 +135,9 @@ function sceneMoments(scene: SceneName, battle: Battle, numbers: Bw2Numbers) {
 }
 
 /** A hand scene's steps: the replay's blocks, each logged with its commands and lines. */
-function handSteps(team: Team | undefined, battle: Battle, numbers: Bw2Numbers): MacroStep[] {
-  const { steps, lines } = blocksScene(team?.replay, { numbers, battle, banks: textBanks() })
+function handSteps(options: MomentOptions, battle: Battle, numbers: Bw2Numbers, team?: Team) {
+  const input = { numbers, battle, banks: textBanks(), fine: options.fine }
+  const { steps, lines } = blocksScene(team?.replay, input)
   for (const line of lines) log(line)
   return steps
 }
@@ -145,7 +146,7 @@ function handSteps(team: Team | undefined, battle: Battle, numbers: Bw2Numbers):
  * replay with no scene, whose run ends at the action menu. */
 function secondSteps(options: MomentOptions, battle: Battle, numbers: Bw2Numbers, team?: Team) {
   const { scene } = options
-  if (isHandScene(scene)) return handSteps(team, battle, numbers)
+  if (isHandScene(scene)) return handSteps(options, battle, numbers, team)
   const atMenu = options.team.from === 'replay' ? 'replay' : options.battle
   if (atMenu !== 'single') {
     log(`${atMenu}: the run ends at the action menu`)

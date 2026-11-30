@@ -246,6 +246,20 @@ describe('readMomentOptions', () => {
     )
   })
 
+  // Scene: an effect that plays between two frames of a block's marks (Volt Switch's, #142) shows
+  // on a frame once that block alone is marked every other frame.
+  it('marks the blocks --fine names more finely, for a hand scene alone', () => {
+    const scene = ['--replay', 'gen5ou-2718717830', '--scene', 'sequences']
+    expect(readMomentOptions([...scene, '--fine', 'b11,b48'], NOW).fine).toEqual(['b11', 'b48'])
+    expect(readMomentOptions(scene, NOW)).not.toHaveProperty('fine')
+    expect(() => readMomentOptions(['--fine', 'b11'], NOW)).toThrow(
+      '--fine is for a hand scene alone: its blocks are named b1, b2 and on.',
+    )
+    expect(() => readMomentOptions([...scene, '--fine', 'b11,x'], NOW)).toThrow(
+      '--fine takes block names such as b11,b48, not "b11,x".',
+    )
+  })
+
   it('refuses --replay for the walk, in a double, beside a name and with an id that climbs', () => {
     const replay = ['--replay', 'gen5ou-2718717830']
     expect(() => readMomentOptions([...replay, '--entry', 'walk'], NOW)).toThrow(

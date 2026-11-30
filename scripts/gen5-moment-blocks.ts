@@ -10,6 +10,7 @@ import { nameOfNumber } from '../src/gen5/backend/names.ts'
 import type { Gen5Replay } from '../src/gen5/backend/replay.ts'
 import type { Bw2Numbers, TextNumbers } from '../src/gen5/bw2-numbers.ts'
 import { replayPlan } from '../src/gen5/replay-plan.ts'
+import type { MacroStep } from '../src/gen5/macro.ts'
 import type { ServerCommand } from '../src/gen5/server-cmd.ts'
 import { lineNumber } from '../src/script/lines.ts'
 import type { Battle } from './gen5-moment-read.ts'
@@ -71,12 +72,26 @@ export function sideOfMon(
   }
 }
 
-/** What a hand scene reads: the numbers, the battle read from RAM and the text banks. */
+/** What a hand scene reads: the numbers, the battle read from RAM and the text banks, and the
+ * blocks to mark more finely. */
 interface SceneInput {
   readonly numbers: Bw2Numbers
   readonly battle: Pick<Battle, 'adapter' | 'parties'>
   readonly banks: BlockText['banks']
+  readonly fine?: readonly string[] | undefined
 }
+
+/** Frames between two marks of a block marked finely: an effect of a few frames, such as Volt
+ * Switch's at its empty place, falls between the plan's own marks (#142). */
+const FINE_FRAMES_EVERY = 2
+
+/** `steps` with the wait of each block in `fine` marked every FINE_FRAMES_EVERY frames. */
+const markedFinely = (steps: MacroStep[], fine: readonly string[]): MacroStep[] =>
+  steps.map((step) =>
+    step.kind === 'until' && fine.includes(step.name)
+      ? { ...step, markEvery: FINE_FRAMES_EVERY }
+      : step,
+  )
 
 /** A hand scene on the battle read: its steps, and its block lines for the log. */
 export function blocksScene(replay: Gen5Replay | undefined, input: SceneInput) {
@@ -84,6 +99,7 @@ export function blocksScene(replay: Gen5Replay | undefined, input: SceneInput) {
   const { numbers, battle, banks } = input
   const sideOf = sideOfMon(battle.parties)
   const setup = { adapterNumbers: adapterNumbers(numbers), table: numbers, adapter: battle.adapter }
-  const steps = replayPlan(replay, { ...setup, pin: numbers.pokebw2.commit })
+  const planned = replayPlan(replay, { ...setup, pin: numbers.pokebw2.commit })
+  const steps = markedFinely(planned, input.fine ?? [])
   return { steps, lines: blockLines(replay, { banks, sideOf, rule: numbers.text.moveMessage }) }
 }
