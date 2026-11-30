@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers'
 import { ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures'
-import { outsideMainRam, quietLines } from './gen5-bw2-report'
+import { entryLines, outsideMainRam, quietLines } from './gen5-bw2-report'
 import { REPORT_NUMBERS, REPORT_OUTSIDE, REPORT_SYMBOLS } from './gen5-bw2-report.fixtures'
 
 describe('outsideMainRam', () => {
@@ -53,6 +53,7 @@ describe('quietLines', () => {
       GAUGE_LINE,
       FORMS_LINE,
     ])
+    expect(quietLines(REPORT_NUMBERS).join('\n')).not.toMatch(/TRAINER_CLASS|KITE_FLYER/)
   })
 
   // Scene: the text box's numbers (#118) reach the public log as a count of our keys, truth values
@@ -140,5 +141,16 @@ describe('quietLines', () => {
   it('says so when every symbol lies in main RAM', () => {
     const inside = { ...REPORT_NUMBERS, symbols: { inside: REPORT_SYMBOLS.inside } }
     expect(quietLines(inside)).toContain('all symbols in main RAM')
+  })
+})
+
+// Scene: the full report stays on the build machine and shows every number of the direct entry,
+// the trainer classes (#143) among them, in one line beside the entry's constants.
+describe('entryLines', () => {
+  it('prints the trainer classes in one line after the entry constants', () => {
+    const lines = entryLines(REPORT_NUMBERS.entry)
+    const classes = lines.indexOf('entry trainer classes {"TRAINER_CLASS_KITE_FLYER":7}')
+    expect(classes).toBeGreaterThan(0)
+    expect(lines[classes - 1]).toMatch(/^entry constants /)
   })
 })
