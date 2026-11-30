@@ -76,6 +76,11 @@ u32 ReplayTest_MoveTypeAtOpStart(u32 op);
 // visible when the interpreter started op number op, recorded as the KO animation counter is.
 bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side);
 
+// Whether the battler's sprite palette is its mon's own, blended coeff sixteenths of the way to
+// color, as the game tints a Terastallized mon by 8 toward its type's color and a Dynamaxed mon by
+// 4 toward red. Coeff 0 is the mon's own palette.
+bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color);
+
 // Whether the game held every ability pop-up in place (gBattleScripting.fixedPopup) when the
 // interpreter started op number op, recorded as the KO animation counter is. A held pop-up's
 // timer stops, so it stays until it is hidden.
