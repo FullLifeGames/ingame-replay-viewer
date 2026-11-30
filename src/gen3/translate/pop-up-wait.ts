@@ -1,8 +1,11 @@
 // The pause before an ability pop-up (#134, plan §0 and D4): some battle scripts of the pinned
 // expansion pause (`pause B_WAIT_TIME_*`) before they call `BattleScript_AbilityPopUp`, most do
 // not. The table holds the scripts the test replays reach that pause, by label, with the abilities
-// the expansion sends to each; `scripts/gen3-pop-up-waits.test.ts` holds each pause against the
-// pinned tree. Every other pop-up opens at once.
+// the expansion sends to each, by @pkmn's id. The rows live here in TypeScript since the translate
+// reads no C at run time, and plan D4 turned down a generator that reads the C's control flow.
+// `scripts/gen3-pop-up-waits.test.ts` holds each row to the pinned tree: its pause, and its
+// abilities against the C arms that send a Pokémon down the script. Every other pop-up opens at
+// once.
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
