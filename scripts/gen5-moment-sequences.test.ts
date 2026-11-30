@@ -189,7 +189,8 @@ describe('the sequences turns as blocks', () => {
 
   it('list no unplayed event: only the weather’s turns and Ferrothorn’s set', () => {
     const turn = lineOf('|turn|1')
-    const listed = replay.fallbacks.filter((one) => one.line >= turn)
+    // A name the invented room cuts short is the party's row, at a switch-in (#142).
+    const listed = replay.fallbacks.filter((one) => one.line >= turn && one.kind !== 'name')
     expect(
       listed.filter((one) => one.kind !== 'line' || !('event' in one) || one.event !== 'weather'),
     ).toEqual([expect.objectContaining({ kind: 'set', line: lineOf('|switch|p1a: Ferrothorn') })])

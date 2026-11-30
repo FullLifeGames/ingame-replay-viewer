@@ -49,6 +49,7 @@ export const NOT_SHOWN_WORDS = {
     game: "a lead's ability the log leaves out",
     set: 'a Pokémon whose moves, item and ability the log never shows',
     team: 'team members the log does not show',
+    name: 'a name the game cuts short',
     unplayed: 'an event the game does not play yet',
     line: 'a line the game neither prints nor plays',
     plain: 'the stat stages a Pokémon passes on or the look of a drag',

@@ -5,12 +5,13 @@ import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
 import { TEAM_PKM } from '../pkm.fixtures.ts'
 import { nameOfNumber } from './names.ts'
-import { buildGen5Replay, GEN5_REPLAY_VERSION } from './replay.ts'
+import { buildGen5Replay, GEN5_REPLAY_VERSION, type ReplayNumbers } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
 // Built once, outside the specs' time limit.
 const SUN_RAIN = replayScript('gen5ou-2718717830')
 const SAND = replayScript('smogtours-gen5ou-862240')
+const NICKNAMED = replayScript('gen3ou-2717564545')
 
 // Scene: the run takes a test replay's trainers and teams into Black 2's battle at its start.
 describe('a Gen 5 replay from a battle script', () => {
@@ -169,5 +170,86 @@ describe('a Gen 5 replay from a battle script', () => {
     expect(() => buildGen5Replay(SUN_RAIN, small)).toThrow(
       'the near side’s party holds 6 Pokémon; the game’s PARTY_SIZE is 5',
     )
+  })
+})
+
+/** A room of our own, in characters with the terminator, for each name buffer the backend
+ * writes: the player's and the opponent's names, and a Pokémon's nickname. */
+interface Rooms {
+  readonly player: number
+  readonly opponent: number
+  readonly nickname: number
+}
+
+/** A room that holds every name of the test replays. */
+const ROOMY = 40
+
+/** The invented numbers with `rooms` in place of the fixtures' name buffers; a unit is two bytes. */
+function withRooms(rooms: Partial<Rooms>): ReplayNumbers {
+  const { player, opponent, nickname } = {
+    player: ROOMY,
+    opponent: ROOMY,
+    nickname: ROOMY,
+    ...rooms,
+  }
+  const { entry, pkm } = NUMBERS
+  const info = entry.layouts.PlayerInfo
+  const block = pkm.layouts.PkmBlockC
+  if (info === undefined || block === undefined) throw new Error('the fixtures lack a layout')
+  const sized = (field: { offset: number } | undefined, units: number) => ({
+    offset: field?.offset ?? 0,
+    size: units * 2,
+  })
+  return {
+    ...NUMBERS,
+    entry: {
+      ...entry,
+      bufferSizes: { ...entry.bufferSizes, TrainerBattleSetup_Create: opponent },
+      layouts: {
+        ...entry.layouts,
+        PlayerInfo: { ...info, fields: { ...info.fields, name: sized(info.fields.name, player) } },
+      },
+    },
+    pkm: {
+      ...pkm,
+      layouts: {
+        ...pkm.layouts,
+        PkmBlockC: {
+          ...block,
+          fields: { ...block.fields, nickname: sized(block.fields.nickname, nickname) },
+        },
+      },
+    },
+  }
+}
+
+const cutsOf = (script: BattleScript, rooms: Partial<Rooms>) =>
+  buildGen5Replay(script, withRooms(rooms)).fallbacks.filter((one) => one.kind === 'name')
+
+// Scene: a room of the game holds fewer characters than a name of the log, so the battle shows
+// the name cut short. The list names the name as the log has it and as the game shows it (#142).
+describe('a name past the room the game keeps for it', () => {
+  it('a trainer’s name past the game’s room lists a name fallback that names the shown name', () => {
+    expect(cutsOf(SUN_RAIN, { opponent: 4 })).toEqual([
+      { line: 5, kind: 'name', detail: 'the far trainer’s name "abc2158" shows as "abc"' },
+    ])
+    expect(cutsOf(SUN_RAIN, { player: 6 })).toEqual([
+      { line: 4, kind: 'name', detail: 'the near trainer’s name "isolatedstar" shows as "isola"' },
+    ])
+  })
+
+  it('a nickname past its room lists one too', () => {
+    expect(cutsOf(NICKNAMED, { nickname: 14 })).toEqual([
+      {
+        line: 191,
+        kind: 'name',
+        detail: 'the name of the far side’s Heracross "Come on and Slam" shows as "Come on and S"',
+      },
+    ])
+  })
+
+  it('a name that fits lists none', () => {
+    expect(cutsOf(SUN_RAIN, {})).toEqual([])
+    expect(cutsOf(NICKNAMED, {})).toEqual([])
   })
 })

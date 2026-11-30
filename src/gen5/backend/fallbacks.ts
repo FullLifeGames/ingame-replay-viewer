@@ -11,11 +11,12 @@ import type { ScriptEvent } from '../../script/events.ts'
  * lane plan D4). `item`: an item the log reveals that Gen 5 lacks, which the party writes as
  * none (#139, D6). `set`: a member the log reveals no move, item or ability of, which holds what
  * the ruled set gives it (D4). `team`: a side whose team size exceeds the members the log shows;
- * the party holds those (D5).
+ * the party holds those (D5). `name`: a trainer's or a Pokémon's name past the room the game keeps
+ * for it, which shows cut short (#142, plan D11).
  */
 interface TeamFallback {
   readonly line: number
-  readonly kind: 'character' | 'moves' | 'game' | 'item' | 'set' | 'team'
+  readonly kind: 'character' | 'moves' | 'game' | 'item' | 'set' | 'team' | 'name'
   readonly detail: string
 }
 
