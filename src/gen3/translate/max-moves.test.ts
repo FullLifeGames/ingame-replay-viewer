@@ -1,0 +1,90 @@
+// Max Moves as the pinned game plays them (#135, plan D6 and D7), on Gen 8 logs. A Max Move's
+// weather plays `B_ANIM_MAX_SET_WEATHER` before its line (`BattleScript_MoveEffectSetWeather`),
+// which a weather move's start does not; its stat change and its terrain play as any move's.
+import { describe, expect, it } from 'vitest'
+
+import { NEXT } from '../../script/testing'
+import { mechanicGap } from '../fallbacks'
+import { moveOf } from '../tables/lookup'
+import { gen8SceneOf } from '../testing'
+
+type Scene = ReturnType<typeof gen8SceneOf>
+
+/** The steps that log line `line` gives. */
+const stepsAt = (scene: Scene, line: number) =>
+  scene.steps.filter((_, index) => scene.lines[index] === line)
+
+/** Tyranitar's `move` on Dugtrio, its hit, then `after`; the move's line is NEXT + 1. */
+const tyranitarHits = (move: string, ...after: string[]) =>
+  gen8SceneOf(
+    '|turn|5',
+    `|move|p2a: Tyranitar|${move}|p1a: Dugtrio`,
+    '|-damage|p1a: Dugtrio|50/100',
+    ...after,
+  )
+
+describe("a Max Move's weather (#135, D6)", () => {
+  it('sets the sandstorm Max Rockfall starts, plays it, then says it', () => {
+    const scene = tyranitarHits('Max Rockfall', '|-weather|Sandstorm')
+    expect(stepsAt(scene, NEXT + 1)).toContainEqual(
+      expect.objectContaining({ op: 'move', move: moveOf('Max Rockfall').number }),
+    )
+    expect(stepsAt(scene, NEXT + 3)).toEqual([
+      { op: 'weather', weather: 'sand' },
+      { op: 'anim', side: 'near', anim: 'sandstormContinues' },
+      'A sandstorm kicked up!',
+    ])
+  })
+
+  it('sets the sun Max Flare starts, plays it, then says it', () => {
+    const scene = tyranitarHits('Max Flare', '|-weather|SunnyDay')
+    expect(stepsAt(scene, NEXT + 3)).toEqual([
+      { op: 'weather', weather: 'sun' },
+      { op: 'anim', side: 'near', anim: 'sunContinues' },
+      'The sunlight turned harsh!',
+    ])
+  })
+
+  // The move's own animation carries the weather it starts.
+  it('keeps the Sandstorm move’s weather with no animation', () => {
+    const scene = gen8SceneOf(
+      '|turn|5',
+      '|move|p2a: Tyranitar|Sandstorm|p2a: Tyranitar',
+      '|-weather|Sandstorm',
+    )
+    expect(stepsAt(scene, NEXT + 2)).toEqual([
+      { op: 'weather', weather: 'sand' },
+      'A sandstorm kicked up!',
+    ])
+  })
+
+  it('takes the last move of the turn: a weather move after a Max Move plays no animation', () => {
+    const scene = gen8SceneOf(
+      '|turn|5',
+      '|move|p1a: Dugtrio|Max Quake|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|60/100',
+      '|move|p2a: Tyranitar|Sandstorm|p2a: Tyranitar',
+      '|-weather|Sandstorm',
+    )
+    expect(stepsAt(scene, NEXT + 4)).toEqual([
+      { op: 'weather', weather: 'sand' },
+      'A sandstorm kicked up!',
+    ])
+  })
+})
+
+describe('a Max Move’s other effects (#135)', () => {
+  it('says the Max Move’s name and its stat raise after the hit', () => {
+    const scene = tyranitarHits('Max Quake', '|-boost|p2a: Tyranitar|spd|1')
+    expect(stepsAt(scene, NEXT + 1)[0]).toBe('The opposing Tyranitar used Max Quake!')
+    expect(stepsAt(scene, NEXT + 3)).toContain("The opposing Tyranitar's Sp. Def rose!")
+  })
+
+  it('says Max Overgrowth’s terrain after the hit, as a terrain move’s', () => {
+    const scene = tyranitarHits('Max Overgrowth', '|-fieldstart|move: Grassy Terrain')
+    expect(stepsAt(scene, NEXT + 3)).toEqual(['Grass grew to cover the battlefield!'])
+    expect(scene.fallbacks).toEqual([
+      { line: NEXT + 3, ...mechanicGap('Grassy Terrain', 'starting') },
+    ])
+  })
+})
