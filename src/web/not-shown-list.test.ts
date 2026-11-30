@@ -135,8 +135,23 @@ describe('the words of the "Not shown" list', () => {
       detail: 'the game has no Tera type Stellar',
     } as const
     expect(rowText(fallbackRow(tera, '|-terastallize|p1a: Ogerpon|Stellar', false))).toBe(
-      'Line 40, a mechanic the game lacks: |-terastallize|p1a: Ogerpon|Stellar; ' +
+      'Line 40, an effect the viewer cannot pass to the game: ' +
+        '|-terastallize|p1a: Ogerpon|Stellar; ' +
         'the game has no Tera type Stellar',
+    )
+  })
+
+  // Scene: Black 2 shows a lead's ability as it comes in, which the log never names. The row
+  // stays true to the heading "Not shown in the game": the log leaves the ability out.
+  it("names a lead's ability that only the game shows by what the log leaves out", () => {
+    const pressure = {
+      line: 4,
+      kind: 'game',
+      detail: 'Black 2 shows the Pressure of the far side’s Dusclops as it comes in',
+    } as const
+    expect(rowText(fallbackRow(pressure, '|switch|p2a: Dusclops|Dusclops, M|100/100', false))).toBe(
+      "Line 5, a lead's ability the log leaves out: |switch|p2a: Dusclops|Dusclops, M|100/100; " +
+        'Black 2 shows the Pressure of the far side’s Dusclops as it comes in',
     )
   })
 

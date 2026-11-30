@@ -10,6 +10,7 @@ import {
   notShownCounts,
   notShownHeading,
   rowParts,
+  rowText,
 } from '../not-shown-list'
 import { notShownList, notShownRows } from './not-shown'
 import { loadReplay } from './replay-load'
@@ -49,7 +50,7 @@ describe('notShownRows', () => {
     })
     expect(ROWS).toContainEqual({
       line: 284,
-      what: 'a Pokémon the log reveals nothing of',
+      what: 'a Pokémon whose moves, item and ability the log never shows',
       text: '|switch|p1a: Tentacruel|Tentacruel, F|100/100',
       detail:
         'the log shows no move, item or ability of the near side’s Tentacruel: Black 2 holds ' +
@@ -84,6 +85,11 @@ describe('notShownRows', () => {
         standIn: true,
       },
     ])
+    expect(notShownRows({ dropped: [], fallbacks: [plain] }, lines).map(rowText)).toEqual([
+      'Line 1, the stat stages a Pokémon passes on or the look of a drag, a stand-in shows: ' +
+        '|switch|p1a: Vaporeon|Vaporeon, F|100/100; ' +
+        'plays as a plain switch: the stat stages Baton Pass carries',
+    ])
     expect(ROWS.filter(({ standIn }) => standIn)).toEqual([])
   })
 
@@ -111,7 +117,9 @@ describe('notShownList', () => {
     const chat = replay.dropped.filter(({ reason }) => reason === 'chat').length
     expect(counts).toContainEqual({ what: NOT_SHOWN_WORDS.dropped.chat, count: chat })
     expect(counts).toContainEqual({ what: SET, count: 1 })
-    expect(notShownList(ROWS).counts).toContain('a Pokémon the log reveals nothing of (1)')
+    expect(notShownList(ROWS).counts).toContain(
+      'a Pokémon whose moves, item and ability the log never shows (1)',
+    )
     expect(counts.map(({ what }) => what)).not.toContain(NOT_SHOWN_WORDS.fallback.form)
   })
 })
@@ -121,7 +129,7 @@ const GEN4_ROWS = notShownRows(GEN4.replay, GEN4.lines)
 
 // Scene: the visitor picks the Gen 4 replay. Near Aerodactyl comes in and does nothing the log
 // shows; the list names it with what Black 2 holds it with, and counts it (#139, D4).
-describe('a member the log reveals nothing of', () => {
+describe('a member whose moves, item and ability the log never shows', () => {
   it('shows as a row of its own and in the counts', () => {
     const aerodactyl = GEN4_ROWS.filter(
       (row) => row.what === SET && row.text.includes('Aerodactyl'),
@@ -129,7 +137,7 @@ describe('a member the log reveals nothing of', () => {
     expect(aerodactyl).toEqual([
       {
         line: 226,
-        what: 'a Pokémon the log reveals nothing of',
+        what: 'a Pokémon whose moves, item and ability the log never shows',
         text: '|switch|p1a: Aerodactyl|Aerodactyl, M|100/100',
         detail:
           'the log shows no move, item or ability of the near side’s Aerodactyl: Black 2 holds ' +
@@ -138,6 +146,8 @@ describe('a member the log reveals nothing of', () => {
       },
     ])
     expect(notShownCounts(GEN4_ROWS)).toContainEqual({ what: SET, count: 2 })
-    expect(notShownList(GEN4_ROWS).counts).toContain('a Pokémon the log reveals nothing of (2)')
+    expect(notShownList(GEN4_ROWS).counts).toContain(
+      'a Pokémon whose moves, item and ability the log never shows (2)',
+    )
   })
 })

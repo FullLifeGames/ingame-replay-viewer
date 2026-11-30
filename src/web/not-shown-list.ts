@@ -16,7 +16,8 @@ export type FallbackKind = Fallback['kind'] | Gen5Fallback['kind']
  * The words a visitor reads for each dropped line's reason and each fallback's kind (#133), in two
  * columns so that a reason and a kind of one name never meet. The counts group rows by them, so
  * each entry is distinct; the row's head holds its one number and its one colon, so no entry holds
- * a digit or a colon. A new reason or kind fails `tsc -b` here until it has words.
+ * a digit or a colon. Each entry holds for every row of its reason or kind, and a visitor reads it
+ * before the row's detail. A new reason or kind fails `tsc -b` here until it has words.
  */
 export const NOT_SHOWN_WORDS = {
   dropped: {
@@ -43,14 +44,14 @@ export const NOT_SHOWN_WORDS = {
     item: 'an item the game lacks',
     character: "a character the game's font lacks",
     phrase: 'a message the game lacks',
-    mechanic: 'a mechanic the game lacks',
+    mechanic: 'an effect the viewer cannot pass to the game',
     moves: 'a move past the four a Pokémon holds',
-    game: 'something the game shows and the log does not',
-    set: 'a Pokémon the log reveals nothing of',
+    game: "a lead's ability the log leaves out",
+    set: 'a Pokémon whose moves, item and ability the log never shows',
     team: 'team members the log does not show',
     unplayed: 'an event the game does not play yet',
     line: 'a line the game neither prints nor plays',
-    plain: 'part of a switch-in',
+    plain: 'the stat stages a Pokémon passes on or the look of a drag',
   } satisfies Record<FallbackKind, string>,
 } as const
 

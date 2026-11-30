@@ -117,7 +117,7 @@ describe('notShown', () => {
     expect(notShown(replay, stream)).toEqual([
       {
         line: 1,
-        what: 'a mechanic the game lacks',
+        what: 'an effect the viewer cannot pass to the game',
         text: '|gen|3',
         detail: 'no state in the stream for a test',
         standIn: false,
