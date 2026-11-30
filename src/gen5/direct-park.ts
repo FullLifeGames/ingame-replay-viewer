@@ -18,6 +18,7 @@ import { littleEndian, type MemoryWrite } from './ram-write.ts'
 import { blockAddress, type RoutineLayout } from './routine-layout.ts'
 import { ROUTINE_STAGES } from './routine-order.ts'
 import { behindSetup, type SetupChain, type SetupSide, slot, width, WORD } from './setup-chain.ts'
+import { FALLBACK_CLASS, trainerClassValue } from './trainer-class.ts'
 
 /** The names the page writes for the two sides. */
 export interface ParkNames {
@@ -125,7 +126,7 @@ function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides
       field: 'opponent.trainerClass',
       ...behindSetup(layout, classHops),
       bytes: littleEndian(
-        entryConstant(entry, 'TRAINER_CLASS_YOUNGSTER'),
+        trainerClassValue(entry.trainerClasses, FALLBACK_CLASS),
         trainerClass.size,
         'trainerClass',
       ),

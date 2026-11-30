@@ -12,6 +12,7 @@ import type {
   StructLayout,
 } from '../src/gen5/bw2-numbers.ts'
 import { type SetupSide, WORD } from '../src/gen5/setup-chain.ts'
+import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
 import { defineValue, enumAround, parseSymbols, pickSymbols } from './gen5-bw2-c.ts'
 import { setupIndices } from './gen5-bw2-clients.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
@@ -134,8 +135,6 @@ const LAYOUTS: Readonly<
 /** The functions whose string buffer the page writes a name into, each creating one. */
 const BUFFER_MAKERS = ['TrainerBattleSetup_Create']
 
-/** The trainer class of the opponent (D12): the class of the shipped save's trainer. */
-const TRAINER_CLASS = 'TRAINER_CLASS_YOUNGSTER'
 /** The music a regular trainer class battles to, which the park writes (plan E-6, decision 8). */
 const TRAINER_TRACK = 'SEQ_BGM_VS_TRAINER'
 
@@ -194,6 +193,14 @@ function named(values: Readonly<Record<string, number>>, name: string): number {
   return value
 }
 
+/** Every trainer class by name, checked: the list holds the class the opponent keeps when the
+ * avatar spells none. */
+function trainerClasses(text: string): Record<string, number> {
+  const classes = listConstants(text)
+  named(classes, FALLBACK_CLASS)
+  return classes
+}
+
 function entryConstants(input: EntryInput): Record<string, number> {
   const battle = overlayDefine(input.battleProcH, 'OVERLAY_BATTLE_MAIN')
   if (overlayName(battle) !== input.battleOverlay) {
@@ -205,7 +212,6 @@ function entryConstants(input: EntryInput): Record<string, number> {
     OVERLAY_BATTLE_MAIN: battle,
     OVERLAY_NONE: signedDefine(input.overlayH, 'OVERLAY_NONE'),
     SND_CHANNEL_MASK_ALL: defineValue(input.soundH, 'SND_CHANNEL_MASK_ALL'),
-    [TRAINER_CLASS]: named(listConstants(input.trainerClasses), TRAINER_CLASS),
     CONFIG_TEXT_SPEED_FAST: named(
       enumAround(input.configH, 'CONFIG_TEXT_SPEED_FAST'),
       'CONFIG_TEXT_SPEED_FAST',
@@ -271,6 +277,7 @@ export function entryNumbers(input: EntryInput): EntryNumbers {
     functions: entryFunctions(arm9),
     data: entryData(input, arm9),
     constants: entryConstants(input),
+    trainerClasses: trainerClasses(input.trainerClasses),
     layouts,
     bufferSizes: Object.fromEntries(
       BUFFER_MAKERS.map((name) => [name, bufferSize(input.setupC, name)]),

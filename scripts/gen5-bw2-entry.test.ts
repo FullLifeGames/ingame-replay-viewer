@@ -48,7 +48,6 @@ describe('entryNumbers', () => {
       OVERLAY_BATTLE_MAIN: 101,
       OVERLAY_NONE: -3,
       SND_CHANNEL_MASK_ALL: 0xff,
-      TRAINER_CLASS_YOUNGSTER: 1,
       CONFIG_TEXT_SPEED_FAST: 3,
       CHAR_EOM: 0xfffe,
       BTL_STYLE_SINGLE: 4,
@@ -56,6 +55,21 @@ describe('entryNumbers', () => {
       SEQ_BGM_VS_TRAINER: 101,
       BTL_SETUP_FLAG_NO_BLACKOUT: 0x20,
     })
+  })
+
+  // Scene: the far trainer takes the class its avatar spells (#143); the Youngster when it spells
+  // none, so the list must hold him.
+  it('gives the trainer classes by name, the whole list', () => {
+    expect(entryNumbers(INPUT).trainerClasses).toEqual({
+      TRAINER_CLASS_HIKER: 0,
+      TRAINER_CLASS_YOUNGSTER: 1,
+    })
+    expect(Object.keys(entryNumbers(INPUT).constants)).not.toContain('TRAINER_CLASS_YOUNGSTER')
+  })
+
+  it('throws by name on a list of classes without the Youngster', () => {
+    const trainerClasses = INPUT.trainerClasses.replace('_YOUNGSTER', '_ZORBLE')
+    expect(() => entryNumbers({ ...INPUT, trainerClasses })).toThrow(/TRAINER_CLASS_YOUNGSTER/)
   })
 
   it("gives the size TrainerBattleSetup_Create makes the trainer's name buffer", () => {

@@ -172,9 +172,12 @@ export interface EntryNumbers {
   /** The data the page compares and hands over: the proc manager, the boot proc's tables and
    * param, the battle proc's table. */
   data: Record<string, Bw2Symbol>
-  /** The heap, the overlays, the music's channels, the trainer class, the fast text speed, the
-   * string terminator, the single and the double battle style, and the trainer track. */
+  /** The heap, the overlays, the music's channels, the fast text speed, the string terminator,
+   * the single and the double battle style, and the trainer track. */
   constants: Record<string, number>
+  /** Every trainer class by name (generated/trainer_classes.txt): the far trainer takes one by
+   * the avatar (src/gen5/trainer-class.ts). */
+  trainerClasses: Record<string, number>
   /** The structs the page and the routine write through, by struct name. */
   layouts: Record<string, StructLayout>
   /** The size of the string buffer each named function creates (GFL_StrBufCreate's first
@@ -280,8 +283,9 @@ export type FormNumbers = Readonly<Record<string, number>>
  * (src/gen5/build-files.ts) refuses a file of another version or of none. Raise it whenever a key
  * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137), 4
  * since the forms did (#140), 5 since a move's switch, the no-effect abilities and the move line's
- * rule did (#142); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 5
+ * rule did (#142), 6 since the trainer classes did (#143); the files before the text box carry
+ * none. */
+export const BW2_NUMBERS_VERSION = 6
 
 /** The whole of build/gen5/bw2.json. */
 export interface Bw2Numbers extends ServerCmdTable {

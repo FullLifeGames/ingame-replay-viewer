@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+
+import { ENTRY } from './direct-entry.fixtures'
+import { FALLBACK_CLASS, trainerClassOf, trainerClassValue } from './trainer-class'
+
+// The avatars are Showdown's; the classes are the fixture's, whose numbers are invented.
+const CLASSES = ENTRY.trainerClasses
+
+// Scene: the far player's avatar spells one of Black 2's classes, and the opponent takes it.
+describe('trainerClassOf (#143)', () => {
+  it.each([
+    ['wattson-gen3', 'TRAINER_CLASS_WATTSON'],
+    ['elesa', 'TRAINER_CLASS_LEADER_ELESA'],
+    ['swimmerf', 'TRAINER_CLASS_SWIMMER_F'],
+    ['swimmer', 'TRAINER_CLASS_SWIMMER_M'],
+    ['pokemonbreeder-gen4', 'TRAINER_CLASS_PKMN_BREEDER_M'],
+  ])('gives the class %s spells', (avatar, name) => {
+    expect(trainerClassOf(CLASSES, avatar)).toBe(name)
+  })
+
+  // Scene: a trainer with no class of the game, a tie of two classes told apart by a word of
+  // digits alone, a number, or no avatar: the Youngster stays.
+  it.each(['hilbert', 'clerk', '7', '', undefined])('gives the fallback for %j', (avatar) => {
+    expect(trainerClassOf(CLASSES, avatar)).toBe(FALLBACK_CLASS)
+  })
+
+  it('gives the fallback for a custom avatar, which is no name', () => {
+    expect(trainerClassOf(CLASSES, '#monai')).toBe(FALLBACK_CLASS)
+  })
+
+  it('throws by name on a list without the fallback', () => {
+    const without = Object.fromEntries(
+      Object.entries(CLASSES).filter(([name]) => name !== FALLBACK_CLASS),
+    )
+    expect(() => trainerClassOf(without, 'wattson')).toThrow(/TRAINER_CLASS_YOUNGSTER/)
+  })
+})
+
+// Scene: the park writes the class's number, which only the generated list holds.
+describe('trainerClassValue (#143)', () => {
+  it("gives the fixture's number of a class the list holds", () => {
+    expect(trainerClassValue(CLASSES, FALLBACK_CLASS)).toBe(0x21)
+  })
+
+  it('throws by name on a class the list lacks', () => {
+    expect(() => trainerClassValue(CLASSES, 'TRAINER_CLASS_ZORBLE')).toThrow(
+      'the numbers list no trainer class TRAINER_CLASS_ZORBLE',
+    )
+  })
+})

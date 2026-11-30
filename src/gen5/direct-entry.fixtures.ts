@@ -46,7 +46,6 @@ export const ENTRY: EntryNumbers = {
     OVERLAY_BATTLE_MAIN: 99,
     OVERLAY_NONE: -3,
     SND_CHANNEL_MASK_ALL: 0x7fff,
-    TRAINER_CLASS_YOUNGSTER: 0x21,
     CONFIG_TEXT_SPEED_FAST: 3,
     CHAR_EOM: 0xfffe,
     BTL_STYLE_SINGLE: 4,
@@ -86,6 +85,18 @@ export const ENTRY: EntryNumbers = {
     Config: layout(6, { textSpeed: { offset: 0, size: 2, bit: 2, bits: 3 } }),
     BtlFieldStatus: layout(0x0e, {}),
     PartyPkm: layout(0x60, {}),
+  },
+  // The classes by pokebw2's names in an order of their own, and twins told apart by a word of
+  // digits, under an invented name.
+  trainerClasses: {
+    TRAINER_CLASS_SWIMMER_F: 0x05,
+    TRAINER_CLASS_WATTSON: 0x0b,
+    TRAINER_CLASS_CLERK_M_7: 0x12,
+    TRAINER_CLASS_YOUNGSTER: 0x21,
+    TRAINER_CLASS_LEADER_ELESA: 0x2a,
+    TRAINER_CLASS_PKMN_BREEDER_M: 0x31,
+    TRAINER_CLASS_CLERK_M_9: 0x13,
+    TRAINER_CLASS_SWIMMER_M: 0x04,
   },
   bufferSizes: { TrainerBattleSetup_Create: 9 },
   // The two sides' elements of the setup's per-client arrays, the player's after the opponent's.

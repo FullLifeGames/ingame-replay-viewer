@@ -77,6 +77,7 @@ export const REPORT_NUMBERS: Bw2Numbers = {
     },
     data: { sTable: symbol('sTable', 0x02100000) },
     constants: { HEAPID_SPIN: 43 },
+    trainerClasses: { TRAINER_CLASS_KITE_FLYER: 7 },
     layouts: { Kite: LAYOUT, Lamp: LAYOUT },
     bufferSizes: { Kite_Create: 9 },
     setupIndices: { player: 3, opponent: 2 },
