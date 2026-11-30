@@ -57,6 +57,10 @@ bool32 Replay_OpTera(const volatile u8 *operands, u32 step);
 bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step);
 bool32 Replay_OpZPower(const volatile u8 *operands, u32 step);
 
+// replay_ops_dynamax.c
+bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step);
+bool32 Replay_OpDynamaxEnd(const volatile u8 *operands, u32 step);
+
 // replay_anims.c
 bool32 Replay_OpAnim(const volatile u8 *operands, u32 step);
 bool32 Replay_OpTrapTurn(const volatile u8 *operands, u32 step);

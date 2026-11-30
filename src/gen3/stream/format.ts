@@ -1,4 +1,4 @@
-// The instruction stream, version 7 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 8 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -18,7 +18,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 7,
+  version: 8,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -103,6 +103,8 @@ export const OP = {
   megaEvolve: 0x19,
   zPower: 0x1a,
   pause: 0x1b,
+  dynamax: 0x1c,
+  dynamaxEnd: 0x1d,
 } as const
 
 export type Op = keyof typeof OP
@@ -136,6 +138,8 @@ export const OP_SIZE = {
   megaEvolve: 3,
   zPower: 1,
   pause: 1,
+  dynamax: 1,
+  dynamaxEnd: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -206,7 +210,9 @@ export const WAIT = { shortest: 0, short: 1, med: 2, long: 3 } as const
 /**
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose side operands name a
  * side with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
- * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER), and the five
- * weather anims that need none. order.test.ts holds each mask equal to the OR of those names.
+ * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX,
+ * DYNAMAX_END), and the five weather anims that need none. order.test.ts holds each mask equal to
+ * the OR of those names. Ops 0x1e and 0x1f fit the 32 bits; op 0x1f's bit makes the number
+ * negative in TypeScript, where `1 << 31` is below zero.
  */
-export const ORDER = { onFieldOps: 0x6edb7a0, freeAnims: 0x400f0 } as const
+export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x400f0 } as const

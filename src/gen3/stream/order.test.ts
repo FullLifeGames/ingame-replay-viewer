@@ -88,6 +88,8 @@ describe('ORDER', () => {
       'tera',
       'megaEvolve',
       'zPower',
+      'dynamax',
+      'dynamaxEnd',
     ]
     expect(ORDER.onFieldOps).toBe(bits(ops.map((op) => OP[op])))
   })

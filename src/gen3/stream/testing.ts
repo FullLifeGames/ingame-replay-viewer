@@ -96,6 +96,8 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'zPower', side: 'far' },
   { op: 'anim', side: 'far', anim: 'hangedOn' },
   { op: 'pause', wait: 'short' },
+  { op: 'dynamax', side: 'near' },
+  { op: 'dynamaxEnd', side: 'near' },
   { op: 'faint', side: 'near' },
   { op: 'flushTextBox' },
   { op: 'end', outcome: 'farWon' },
@@ -131,6 +133,8 @@ const showMon = (side: Side): Instruction => ({ op: 'showMon', side })
 const tera = (side: Side): Instruction => ({ op: 'tera', side, teraType: 19 })
 const megaEvolve = (side: Side): Instruction => ({ op: 'megaEvolve', side, species: 906 })
 const zPower = (side: Side): Instruction => ({ op: 'zPower', side })
+const dynamax = (side: Side): Instruction => ({ op: 'dynamax', side })
+const dynamaxEnd = (side: Side): Instruction => ({ op: 'dynamaxEnd', side })
 
 export interface OrderCase {
   /** The name of its TEST in replay_refuse_order.c, after "Replay: order: ". */
@@ -237,6 +241,16 @@ export const ORDER_CASES: readonly OrderCase[] = [
     name: 'a Z_POWER on a fainted side is refused',
     instructions: [...LEADS, faint('far'), zPower('far')],
     refused: /^zPower at 4 names the far side, which has no battler out$/,
+  },
+  {
+    name: 'a DYNAMAX before any SEND_OUT is refused',
+    instructions: [intro, dynamax('near')],
+    refused: /^dynamax at 1 names the near side, which has no battler out$/,
+  },
+  {
+    name: 'a DYNAMAX_END on a fainted side is refused',
+    instructions: [...LEADS, faint('far'), dynamaxEnd('far')],
+    refused: /^dynamaxEnd at 4 names the far side, which has no battler out$/,
   },
   {
     name: 'a double KO in sand, the sand upkeep and both switch-ins pass',
