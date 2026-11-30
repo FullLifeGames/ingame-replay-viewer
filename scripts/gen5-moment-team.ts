@@ -161,8 +161,9 @@ export function teamParties(
 }
 
 /** The direct entry's team as the park writes it: the hand team with the names given and the
- * Youngster, which has no fallback, or the test replay's teams, names and far class. src/script/ resolves as the page's bundler
- * does, which plain Node cannot load, so the replay's module goes through Vite's module runner. */
+ * Youngster, which has no fallback, or the test replay's teams, names and far class. src/script/
+ * resolves as the page's bundler does, which plain Node cannot load, so the replay's module goes
+ * through Vite's module runner. */
 export async function momentTeam(
   team: MomentTeam,
   numbers: ReplayNumbers,

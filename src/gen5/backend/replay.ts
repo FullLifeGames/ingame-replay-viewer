@@ -105,9 +105,9 @@ function checkPartySize(parties: Record<Side, readonly unknown[]>, numbers: Repl
 }
 
 /** The Gen 5 replay of a battle script: its trainers, the far trainer's class, both parties at
- * HP_SCALE, the blocks, and the fallbacks. Throws by name on a generation outside PLAYED_GENS, on a species, move, item or
- * ability Gen 5 lacks, on a party longer than the game's, on an event kind with no rule and on a
- * command past a block's room. */
+ * HP_SCALE, the blocks, and the fallbacks. Throws by name on a generation outside PLAYED_GENS,
+ * on a species, move, item or ability Gen 5 lacks, on a party longer than the game's, on an
+ * event kind with no rule and on a command past a block's room. */
 export function buildGen5Replay(script: BattleScript, numbers: ReplayNumbers): Gen5Replay {
   checkGen(script)
   const { chars } = numbers.font

@@ -8,7 +8,8 @@ import { avatarFinds, nameIndex, tailKeys } from '../script/avatar-names.ts'
 
 type Classes = Readonly<Record<string, number>>
 
-/** The class of the shipped save's trainer, which the opponent keeps when the avatar spells none. */
+/** The class of the shipped save's trainer, which the opponent keeps when the avatar
+ * spells none. */
 export const FALLBACK_CLASS = 'TRAINER_CLASS_YOUNGSTER'
 
 const PREFIX = 'TRAINER_CLASS_'
