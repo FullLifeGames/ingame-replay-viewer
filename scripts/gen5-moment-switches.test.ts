@@ -29,7 +29,7 @@ describe('the switches turns', () => {
 })
 
 describe('the switches turns as blocks', () => {
-  const replay = buildGen5Replay(buildBattleScript(SWITCHES), ROOMY)
+  const replay = buildGen5Replay(buildBattleScript(SWITCHES), ROOMY, 'gen5ou-1')
 
   it('give seven blocks in order, each opening with its first line and command', () => {
     const opening = replay.blocks.map((block) => [

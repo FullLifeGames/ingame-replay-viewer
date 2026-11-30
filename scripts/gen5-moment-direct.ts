@@ -28,7 +28,8 @@ export interface SessionInput {
   gauge: GaugeNumbers
   readRoutine: () => RoutineBuild
   readState: (base: string) => StateFile
-  team: { parties: PartySides; names: ParkNames; opponentClass: string } | undefined
+  team:
+    { parties: PartySides; names: ParkNames; opponentClass: string; background: string } | undefined
 }
 
 /** The session's plan, the log lines of any name cut, and the line of the HP numbers. */
@@ -49,6 +50,7 @@ export function sessionPlan(
     parties: team.parties,
     style: options.battle,
     opponentClass: team.opponentClass,
+    background: team.background,
     ...(options.hpNumbers === 'hidden' ? { hpNumbers: input.gauge } : {}),
   }
   const direct = directEntry(entry, input.readRoutine(), sides, refs.checks)

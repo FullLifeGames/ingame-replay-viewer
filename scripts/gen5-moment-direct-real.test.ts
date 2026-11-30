@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import { baseSpecie } from '../src/gen5/backend/names.ts'
+import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
 import { battleRefs } from '../src/gen5/battle-check.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { takeover } from '../src/gen5/direct-takeover.ts'
@@ -69,7 +70,12 @@ describe.skipIf(!FILES.every((file) => existsSync(file)))(
       readState: () => {
         throw new Error('no state')
       },
-      team: { parties: team().parties, names, opponentClass: FALLBACK_CLASS },
+      team: {
+        parties: team().parties,
+        names,
+        opponentClass: FALLBACK_CLASS,
+        background: BACKGROUND_ZONES[0],
+      },
     })
 
     it('build one plan: the takeover right after its window, park, then go before gone', () => {

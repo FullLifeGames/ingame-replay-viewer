@@ -9,7 +9,7 @@ import type { BackgroundNumbers } from './bw2-numbers.ts'
 /** The set, in the order the rule counts: a route, a city, a forest, a cave, rocky ground, the
  * sea, the desert and the Champion's room. A change of the size or the order moves every
  * replay's background. */
-export const BACKGROUND_ZONES: readonly string[] = [
+export const BACKGROUND_ZONES: readonly [string, ...string[]] = [
   'route_19',
   'castelia_city',
   'lostlorn_forest',
@@ -19,6 +19,9 @@ export const BACKGROUND_ZONES: readonly string[] = [
   'desert_resort',
   'pokemon_league_9',
 ]
+
+/** The hour a lit background takes its zone's light at: noon, ours (#144, plan D2). */
+export const BACKGROUND_HOUR = 12
 
 /** The zone of the set whose background the replay of `id` plays on: the CRC-32 of the ID's
  * UTF-8 modulo the set's size. */

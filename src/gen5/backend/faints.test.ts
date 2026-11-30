@@ -64,7 +64,7 @@ const writtenAt = (at: number, ...lines: string[]) => commandsAt(scriptOf(...lin
 
 /** The fallbacks of the replay of `|turn|1` and `lines` whose event is of `kind`. */
 const listedOf = (kind: ScriptEvent['kind'], ...lines: string[]) =>
-  buildGen5Replay(scriptOf(...lines), NUMBERS).fallbacks.filter(
+  buildGen5Replay(scriptOf(...lines), NUMBERS, 'gen5ou-1').fallbacks.filter(
     (one) => 'event' in one && one.event === kind,
   )
 

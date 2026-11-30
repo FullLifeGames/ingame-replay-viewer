@@ -21,6 +21,7 @@ const SIDES = {
   parties: { player: [PKM], opponent: [PKM] },
   style: 'single',
   opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
 } as const
 
 const { steps, notes, watch } = directEntry(ENTRY, ROUTINE, SIDES, BATTLE)

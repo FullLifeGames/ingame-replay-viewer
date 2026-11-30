@@ -31,6 +31,8 @@ export interface ReplayTeam {
   names: ParkNames
   /** The far trainer's class by name (#143). */
   opponentClass: string
+  /** The zone whose background the park writes, from the replay's ID (#144). */
+  background: string
   /** Both parties sealed, in party order. */
   parties: PartySides
   /** Each Pokémon as written. */
@@ -58,14 +60,15 @@ export function replayTeam({ id, turns }: ReplayChoice, numbers: ReplayNumbers):
   const path = join(GEN5_PATHS.replays, `${id}.json`)
   if (!existsSync(path)) throw new Error(`no test replay ${id} in test/fixtures/replays/`)
   const json: unknown = JSON.parse(readFileSync(path, 'utf8'))
-  const { log } = readReplay(json)
+  const { id: replayId, log } = readReplay(json)
   const played = turns ? handLog(log, turns) : log
   const script = buildBattleScript(played)
-  const replay = buildGen5Replay(script, numbers)
+  const replay = buildGen5Replay(script, numbers, replayId)
   const { parties, notes } = sealParties(replay.parties, pkmFormat(numbers))
   return {
     names: replay.trainers,
     opponentClass: replay.opponentClass,
+    background: replay.background,
     parties,
     written: replay.parties,
     notes,

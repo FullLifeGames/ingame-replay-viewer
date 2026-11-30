@@ -29,6 +29,7 @@ const SIDES: ParkSides = {
   parties: { player: [pkm(1), pkm(2)], opponent: [pkm(3)] },
   style: 'single',
   opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
 }
 const withNames = (names: ParkSides['names']): ParkSides => ({ ...SIDES, names })
 
@@ -62,7 +63,7 @@ describe('park', () => {
     expect(notes).toEqual([])
   })
 
-  it('writes the names, the class, the speed, the style, the music and both parties, then the go', () => {
+  it('writes the names, the class, the speed, the style, the music, the background and both parties, then the go', () => {
     expect(writesOf(named(steps, 'park')).map((write) => write.field)).toEqual([
       'opponent.name length',
       'opponent.name',
@@ -71,6 +72,10 @@ describe('park', () => {
       'config.textSpeed',
       'battleStyle',
       'fieldSituation.bgm',
+      'fieldSituation.env.bgType',
+      'fieldSituation.env.terrain',
+      'fieldSituation.env.zoneId',
+      'fieldSituation.env.hour',
       'player.party.pkms[0]',
       'player.party.pkms[1]',
       'player.party.count',
@@ -234,7 +239,7 @@ describe('park', () => {
     )
   })
 
-  it('reads back the class, the style, the music and both counts in the frame after the write', () => {
+  it('reads back the class, the style, the music, the background and both counts after the write', () => {
     const at = steps.findIndex((step) => step.kind === 'write' && step.name === 'park')
     expect(steps[at + 1]).toMatchObject({ kind: 'until', name: 'park-written', limit: 0 })
     expect(steps[at + 2]).toMatchObject({ kind: 'until', name: 'go-region' })
@@ -250,6 +255,10 @@ describe('park', () => {
       },
       { name: 'battleStyle', address: SETUP, hops: [0x0c], width: 4, oneOf: [4] },
       { name: 'fieldSituation.bgm', address: SETUP, hops: [0x0a], width: 2, oneOf: [0x3a7] },
+      { name: 'fieldSituation.env.bgType', address: SETUP, hops: [0x10], width: 2, oneOf: [0x07] },
+      { name: 'fieldSituation.env.terrain', address: SETUP, hops: [0x18], width: 4, oneOf: [6] },
+      { name: 'fieldSituation.env.zoneId', address: SETUP, hops: [0x16], width: 2, oneOf: [0xb5] },
+      { name: 'fieldSituation.env.hour', address: SETUP, hops: [0x15], width: 1, oneOf: [12] },
       { name: 'player.party.count', address: SETUP, hops: [0x20, 0], width: 4, oneOf: [2] },
       { name: 'opponent.party.count', address: SETUP, hops: [0x1c, 0], width: 4, oneOf: [1] },
     ])

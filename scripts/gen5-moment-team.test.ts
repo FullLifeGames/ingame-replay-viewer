@@ -1,6 +1,7 @@
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
+import { BACKGROUND_ZONES, backgroundOf } from '../src/gen5/background'
 import { openPkm } from '../src/gen5/pkm-cipher'
 import { readPkm } from '../src/gen5/pkm-fields'
 import { type PkmFormat, pkmFormat } from '../src/gen5/pkm-members'
@@ -114,11 +115,12 @@ const RUNNER_LIMIT = 30_000
 
 // Scene: the run writes the hand team with the names given, or a test replay's teams and names.
 describe('momentTeam', () => {
-  it('gives the hand team with the names given, the Youngster and no fallback', async () => {
+  it('gives the hand team with the names given, the Youngster, the first background and no fallback', async () => {
     const team = await momentTeam({ from: 'hand', names: NAMES }, NUMBERS)
     const parties = teamParties(pkmFormat(NUMBERS), NAMES, NUMBERS.forms)
     const none = { fallbacks: [], orders: [], lines: [] }
-    expect(team).toEqual({ ...parties, names: NAMES, opponentClass: FALLBACK_CLASS, ...none })
+    const fixed = { opponentClass: FALLBACK_CLASS, background: BACKGROUND_ZONES[0] }
+    expect(team).toEqual({ ...parties, names: NAMES, ...fixed, ...none })
     expect(team.end).toBeUndefined()
   })
 
@@ -131,6 +133,7 @@ describe('momentTeam', () => {
         NUMBERS,
       )
       expect(team).toEqual(replayTeam({ id: 'gen5ou-2718717830', turns: HITS_TURN }, NUMBERS))
+      expect(team.background).toBe(backgroundOf('gen5ou-2718717830'))
     },
   )
 })

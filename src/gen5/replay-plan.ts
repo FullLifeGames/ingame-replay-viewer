@@ -191,14 +191,15 @@ interface EntryInput {
 }
 
 /** The direct entry from power-on to the action menu with the replay's parties sealed, its
- * trainer names and the far trainer's class, and the near box's HP numbers hidden (a replay is a
- * single), once the replay is checked; its notes start with the names cut in a Pokémon. */
+ * trainer names, the far trainer's class and the background, and the near box's HP numbers
+ * hidden (a replay is a single), once the replay is checked; its notes start with the names cut
+ * in a Pokémon. */
 export function replayEntry(replay: Gen5Replay, input: EntryInput): DirectEntry {
   checkReplay(replay, input.pin)
   const { parties, notes } = sealParties(replay.parties, input.format)
   const hpNumbers = input.gauge
-  const { trainers: names, opponentClass } = replay
-  const sides = { names, parties, style: 'single', hpNumbers, opponentClass } as const
+  const { trainers: names, opponentClass, background } = replay
+  const sides = { names, parties, style: 'single', hpNumbers, opponentClass, background } as const
   const direct = directEntry(input.entry, input.routine, sides, input.checks)
   return { ...direct, notes: [...notes, ...direct.notes] }
 }

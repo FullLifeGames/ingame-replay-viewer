@@ -6,6 +6,7 @@
 // regular trainer's track (plan E-6, decisions 4, 5 and 8). Pure: the numbers come in from
 // build/gen5/bw2.json.
 import { battleEntry, type EntryLimits, type EntryPace } from './battle-entry.ts'
+import { BACKGROUND_HOUR, backgroundValues } from './background.ts'
 import { bitsWrite } from './bits-write.ts'
 import type { EntryNumbers } from './bw2-numbers.ts'
 import { partyChecks, partyCounts, type PartySides, partyWrites } from './direct-party.ts'
@@ -26,13 +27,14 @@ export interface ParkNames {
   opponent: string
 }
 
-/** What the park writes: the names, each side's sealed Pokémon, the battle's style and the far
- * trainer's class by name (#143). */
+/** What the park writes: the names, each side's sealed Pokémon, the battle's style, the far
+ * trainer's class by name (#143) and the zone of the background (#144). */
 export interface ParkSides {
   names: ParkNames
   parties: PartySides
   style: 'single' | 'double'
   opponentClass: string
+  background: string
 }
 
 /** The plan's steps, the log lines of any name it cut, and the values it logs. */
@@ -97,17 +99,36 @@ function playerName(entry: EntryNumbers, layout: RoutineLayout): StringBuffer {
   return { ...trainerNameRooms(entry).player, chars: behindSetup(layout, hops) }
 }
 
-/** The battle's style by name, and the regular trainer's track: members of the setup itself, each
- * with the value the park writes. */
-function setupWords(entry: EntryNumbers, layout: RoutineLayout, style: ParkSides['style']) {
-  const word = (member: string, constant: string) => {
-    const field = entryField(entry, 'BtlSetup', member)
-    const chain = behindSetup(layout, [field.offset])
-    return { member, chain, width: width(field, member), value: entryConstant(entry, constant) }
-  }
+/** A member of the setup itself, with the value the park writes there and reads back. */
+function setupWord(entry: EntryNumbers, layout: RoutineLayout, member: string, value: number) {
+  const field = entryField(entry, 'BtlSetup', member)
+  return { member, chain: behindSetup(layout, [field.offset]), width: width(field, member), value }
+}
+
+/** The background of `zone` in the env the battle's view copies after the go: its row of the
+ * background table, the terrain of a path, the zone whose light a lit background takes, and the
+ * hour of that light. Throws by name on a zone the numbers lack. */
+function backgroundWords(entry: EntryNumbers, layout: RoutineLayout, zone: string) {
+  const { bgType, terrain, zoneId } = backgroundValues(entry.backgrounds, zone)
+  const env = (member: string, value: number) =>
+    setupWord(entry, layout, `fieldSituation.env.${member}`, value)
   return [
-    word('battleStyle', style === 'double' ? 'BTL_STYLE_DOUBLE' : 'BTL_STYLE_SINGLE'),
-    word('fieldSituation.bgm', TRAINER_TRACK),
+    env('bgType', bgType),
+    env('terrain', terrain),
+    env('zoneId', zoneId),
+    env('hour', BACKGROUND_HOUR),
+  ]
+}
+
+/** The battle's style by name, the regular trainer's track and the background: members of the
+ * setup itself, each with the value the park writes. */
+function setupWords(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides) {
+  const constant = (member: string, name: string) =>
+    setupWord(entry, layout, member, entryConstant(entry, name))
+  return [
+    constant('battleStyle', sides.style === 'double' ? 'BTL_STYLE_DOUBLE' : 'BTL_STYLE_SINGLE'),
+    constant('fieldSituation.bgm', TRAINER_TRACK),
+    ...backgroundWords(entry, layout, sides.background),
   ]
 }
 
@@ -140,7 +161,7 @@ function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides
     },
     ...player.writes,
     bitsWrite('config.textSpeed', config, speed, entryConstant(entry, 'CONFIG_TEXT_SPEED_FAST')),
-    ...setupWords(entry, layout, sides.style).map(
+    ...setupWords(entry, layout, sides).map(
       ({ member, chain, width: size, value }): MemoryWrite => ({
         kind: 'bytes',
         field: member,
@@ -187,7 +208,7 @@ function parkChecks(entry: EntryNumbers, layout: RoutineLayout): RamCheck[] {
 }
 
 /** What the park wrote, read back in the frame after the write: the far trainer's class, the
- * style, the music and both counts. */
+ * style, the music, the background and both counts. */
 function writtenChecks(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides): RamCheck[] {
   const trainerClass = opponentClass(entry, layout, sides)
   const classCheck: RamCheck = {
@@ -196,14 +217,12 @@ function writtenChecks(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSi
     width: trainerClass.width,
     oneOf: [trainerClass.value],
   }
-  const words = setupWords(entry, layout, sides.style).map(
-    ({ member, chain, width: size, value }) => ({
-      name: member,
-      ...chain,
-      width: size,
-      oneOf: [value],
-    }),
-  )
+  const words = setupWords(entry, layout, sides).map(({ member, chain, width: size, value }) => ({
+    name: member,
+    ...chain,
+    width: size,
+    oneOf: [value],
+  }))
   return [classCheck, ...words, ...partyCounts(entry, layout, sides.parties)]
 }
 

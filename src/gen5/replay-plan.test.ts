@@ -35,6 +35,7 @@ const REPLAY: Gen5Replay = {
   pin: 'c0ffee',
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
   parties: { player: [], opponent: [] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },
@@ -54,14 +55,14 @@ describe('checkReplay', () => {
     }).not.toThrow()
   })
 
-  // Scene: a replay built before the far trainer's class (#143) carries no class to write.
-  it('refuses a replay of version 3 or 1 by name', () => {
+  // Scene: a replay built before the background (#144) carries no background to write.
+  it('refuses a replay of version 4 or 1 by name', () => {
     expect(() => {
-      checkReplay({ ...REPLAY, version: 3 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 3; this plan reads version 4')
+      checkReplay({ ...REPLAY, version: 4 }, 'c0ffee')
+    }).toThrow('a Gen 5 replay of version 4; this plan reads version 5')
     expect(() => {
       checkReplay({ ...REPLAY, version: 1 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 1; this plan reads version 4')
+    }).toThrow('a Gen 5 replay of version 1; this plan reads version 5')
   })
 
   it('refuses a replay built on another pin by name', () => {
@@ -214,6 +215,7 @@ describe('replayEntry', () => {
     ...REPLAY,
     parties: { player: [written], opponent: [written] },
     opponentClass: 'TRAINER_CLASS_WATTSON',
+    background: 'desert_resort',
   }
   const checks: RamCheck[] = [{ name: 'adapter', address: 0x02150000, width: 4 }]
   // The entry's party layouts taken from the format's fixture, which the sealed Pokémon fit.
@@ -229,6 +231,7 @@ describe('replayEntry', () => {
       style: 'single',
       hpNumbers: GAUGE,
       opponentClass: replay.opponentClass,
+      background: replay.background,
     } as const
     const direct = directEntry(entry, ROUTINE, sides, checks)
     const planned = replayEntry(replay, input)
@@ -248,8 +251,18 @@ describe('replayEntry', () => {
     expect(write).toMatchObject({ bytes: [0x0b, 0, 0, 0] })
   })
 
+  // Scene: the replay's ID gave the desert (#144); the park writes the desert's background.
+  it("writes the replay's background into the setup's env", () => {
+    const park = replayEntry(replay, input).steps.find(
+      (step) => step.kind === 'write' && step.name === 'park',
+    )
+    const writes = park?.kind === 'write' ? park.writes : []
+    const write = writes.find((one) => one.field === 'fieldSituation.env.bgType')
+    expect(write).toMatchObject({ bytes: [ENTRY.backgrounds.desert_resort?.bgType, 0] })
+  })
+
   it('refuses another version or pin before any step', () => {
-    expect(() => replayEntry({ ...replay, version: 3 }, input)).toThrow('version 3')
+    expect(() => replayEntry({ ...replay, version: 4 }, input)).toThrow('version 4')
     expect(() => replayEntry({ ...replay, pin: 'beef01' }, input)).toThrow('pokebw2 beef01')
   })
 })

@@ -40,6 +40,7 @@ import { newGameRoute } from '../src/gen5/route.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
 import { armWrites, formattedCheck, pageWrites, textBox } from '../src/gen5/text-box.ts'
 import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
+import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
 import { trainerRoute } from '../src/gen5/trainer-route.ts'
 import { moveLineIndex } from './gen5-bw2-text.ts'
 import { partyRefs } from './gen5-moment-party.ts'
@@ -66,13 +67,22 @@ const NAMES = { player: 'Ann', opponent: 'Bo' }
 
 /** The class of the shipped save's trainer: the park writes its number from the list. */
 const opponentClass = FALLBACK_CLASS
+/** The background the hand team takes: the set's first zone (#144, plan D6). */
+const background = BACKGROUND_ZONES[0]
 
 /** The direct entry of `entry` with the gauge's hide of the HP numbers, after no battle check. */
 const entryOf = (entry: EntryNumbers, hpNumbers: GaugeNumbers) =>
   directEntry(
     entry,
     ROUTINE,
-    { names: NAMES, parties: partiesOf(entry), style: 'single', hpNumbers, opponentClass },
+    {
+      names: NAMES,
+      parties: partiesOf(entry),
+      style: 'single',
+      hpNumbers,
+      opponentClass,
+      background,
+    },
     [],
   )
 
@@ -81,7 +91,7 @@ const parkOf = (entry: EntryNumbers) =>
   park(
     entry,
     takeover(entry, ROUTINE),
-    { names: NAMES, parties: partiesOf(entry), style: 'single', opponentClass },
+    { names: NAMES, parties: partiesOf(entry), style: 'single', opponentClass, background },
     [],
   )
 
@@ -253,6 +263,7 @@ const replayOf = (numbers: PrintTable): Gen5Replay => ({
   pin: PIN,
   trainers: NAMES,
   opponentClass,
+  background,
   parties: { player: [], opponent: [] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },

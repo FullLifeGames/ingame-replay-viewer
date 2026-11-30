@@ -36,6 +36,7 @@ const BARE: Gen5Replay = {
   pin: 'c0ffee',
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
   parties: { player: [], opponent: [] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },

@@ -34,6 +34,7 @@ const REPLAY: Gen5Replay = {
   pin: 'c0ffee',
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
   parties: { player: [], opponent: [] },
   blocks: [
     {

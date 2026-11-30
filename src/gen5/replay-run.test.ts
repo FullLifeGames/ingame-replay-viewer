@@ -53,6 +53,7 @@ const REPLAY: Gen5Replay = {
   pin: NUMBERS.pokebw2.commit,
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
   parties: { player: [mon('Oshawott', 'Torrent')], opponent: [mon('Oshawott', 'Torrent')] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },

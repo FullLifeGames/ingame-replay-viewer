@@ -33,6 +33,7 @@ const team = {
   parties,
   names: { player: 'Viewer', opponent: 'Showdown' },
   opponentClass: FALLBACK_CLASS,
+  background: 'clay_tunnel',
 }
 const input = { refs: REFS, trainer: TRAINER, entry: ENTRY, gauge: GAUGE, readState: noState, team }
 const lastMark = (steps: readonly MacroStep[]) =>
@@ -110,6 +111,17 @@ describe('sessionPlan', () => {
     expect(classOf('TRAINER_CLASS_WATTSON')).toMatchObject({ bytes: [wattson, 0, 0, 0] })
     const youngster = ENTRY.trainerClasses[FALLBACK_CLASS]
     expect(classOf(FALLBACK_CLASS)).toMatchObject({ bytes: [youngster, 0, 0, 0] })
+  })
+
+  // Scene: a --scene run with --replay writes the background of the replay's ID (#144).
+  it("writes the team's background into the setup's env", () => {
+    const options = readMomentOptions(['--entry', 'direct'], NOW)
+    const { plan } = sessionPlan(options, { ...input, readRoutine: () => ROUTINE })
+    const park = plan.steps.find((step) => step.kind === 'write' && step.name === 'park')
+    const writes = park?.kind === 'write' ? park.writes : []
+    const zoneId = writes.find((write) => write.field === 'fieldSituation.env.zoneId')
+    const cave = ENTRY.backgrounds.clay_tunnel?.zoneId ?? 0
+    expect(zoneId).toMatchObject({ bytes: [cave & 0xff, cave >> 8] })
   })
 
   it('refuses the direct entry from a state, and with no parties to write', () => {

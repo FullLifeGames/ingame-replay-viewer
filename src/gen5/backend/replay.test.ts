@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
+import { backgroundOf } from '../background.ts'
 import { TEAM_PKM } from '../pkm.fixtures.ts'
 import { nameOfNumber } from './names.ts'
 import { buildGen5Replay, GEN5_REPLAY_VERSION, type ReplayNumbers } from './replay.ts'
@@ -15,9 +16,9 @@ const NICKNAMED = replayScript('gen3ou-2717564545')
 
 // Scene: the run takes a test replay's trainers and teams into Black 2's battle at its start.
 describe('a Gen 5 replay from a battle script', () => {
-  it('carries version 4, the pin, the trainers and the dropped lines', () => {
-    const replay = buildGen5Replay(SUN_RAIN, NUMBERS)
-    expect(GEN5_REPLAY_VERSION).toBe(4)
+  it('carries version 5, the pin, the trainers and the dropped lines', () => {
+    const replay = buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830')
+    expect(GEN5_REPLAY_VERSION).toBe(5)
     expect(replay.version).toBe(GEN5_REPLAY_VERSION)
     expect(replay.pin).toBe('c0ffee')
     expect(replay.trainers).toEqual({ player: 'isolatedstar', opponent: 'abc2158' })
@@ -26,16 +27,16 @@ describe('a Gen 5 replay from a battle script', () => {
 
   // Lane plan D5: the page writes a printed block's text through the text box the replay carries.
   it('carries the text box when a block prints, and none when no block does', () => {
-    expect(buildGen5Replay(SUN_RAIN, NUMBERS).textBox).toEqual(NUMBERS.textBox)
+    expect(buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830').textBox).toEqual(NUMBERS.textBox)
     const ends = new Set(['message', 'win', 'tie'])
     const events = SUN_RAIN.events.filter((event) => !ends.has(event.kind))
-    const silent = buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS)
+    const silent = buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS, 'gen5ou-2718717830')
     expect(silent.blocks.filter((block) => block.print !== undefined)).toEqual([])
     expect('textBox' in silent).toBe(false)
   })
 
   it('writes twelve species by number, each at HP 100 of 100, its trainer as the OT', () => {
-    const { parties } = buildGen5Replay(SUN_RAIN, NUMBERS)
+    const { parties } = buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830')
     const named = (side: 'player' | 'opponent') =>
       parties[side].map((mon) => nameOfNumber('species', mon.species))
     expect(named('player')).toEqual([
@@ -61,7 +62,7 @@ describe('a Gen 5 replay from a battle script', () => {
   })
 
   it('names each item and ability the log reveals by number', () => {
-    const { parties } = buildGen5Replay(SUN_RAIN, NUMBERS)
+    const { parties } = buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830')
     const [ninetales, ferrothorn] = [parties.opponent[2], parties.opponent[5]]
     expect(nameOfNumber('item', ninetales?.item ?? 0)).toBe('Leftovers')
     expect(nameOfNumber('ability', ninetales?.ability ?? 0)).toBe('Drought')
@@ -72,7 +73,7 @@ describe('a Gen 5 replay from a battle script', () => {
   // Scene: both Gen 5 OU replays carry a Therian forme, which the game draws by its form (#140).
   it('writes each forme in the form the numbers give it, and lists none', () => {
     const forms = (script: BattleScript) => {
-      const { parties, fallbacks } = buildGen5Replay(script, NUMBERS)
+      const { parties, fallbacks } = buildGen5Replay(script, NUMBERS, 'gen5ou-1')
       expect(fallbacks.map((one) => one.kind)).not.toContain('form')
       return [...parties.player, ...parties.opponent].flatMap((mon) => (mon.form ? [mon.form] : []))
     }
@@ -93,14 +94,31 @@ describe('a Gen 5 replay from a battle script', () => {
         const avatar = side === 'far' ? far : near
         return { kind, line, side, name, ...(avatar === undefined ? {} : { avatar }) }
       })
-      return buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS).opponentClass
+      return buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS, 'gen5ou-2718717830').opponentClass
     }
     expect(avatars('red', 'wattson-gen3')).toBe('TRAINER_CLASS_WATTSON')
     expect(avatars('red', 'elesa')).toBe('TRAINER_CLASS_LEADER_ELESA')
-    expect(buildGen5Replay(SUN_RAIN, NUMBERS).opponentClass).toBe('TRAINER_CLASS_YOUNGSTER')
+    expect(buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830').opponentClass).toBe(
+      'TRAINER_CLASS_YOUNGSTER',
+    )
     expect(avatars('red', '#custom')).toBe('TRAINER_CLASS_YOUNGSTER')
     expect(avatars('red', undefined)).toBe('TRAINER_CLASS_YOUNGSTER')
     expect(avatars('wattson-gen3', '#custom')).toBe('TRAINER_CLASS_YOUNGSTER')
+  })
+
+  // Scene: a replay plays on the background its ID gives (#144), and numbers that lack that zone
+  // stop the build by its name.
+  it('carries the background of its ID, and fails by name on numbers without that zone', () => {
+    const zone = backgroundOf('gen5ou-2718717830')
+    expect(buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830').background).toBe(zone)
+    expect(buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2').background).toBe(backgroundOf('gen5ou-2'))
+    const others = Object.fromEntries(
+      Object.entries(NUMBERS.entry.backgrounds).filter(([name]) => name !== zone),
+    )
+    const lacking = { ...NUMBERS, entry: { ...NUMBERS.entry, backgrounds: others } }
+    expect(() => buildGen5Replay(SUN_RAIN, lacking, 'gen5ou-2718717830')).toThrow(
+      `the numbers list no background ${zone}`,
+    )
   })
 
   // Scene: a trainer's name holds a character the font lacks.
@@ -108,7 +126,7 @@ describe('a Gen 5 replay from a battle script', () => {
     const events = SAND.events.map((event) =>
       event.kind === 'player' && event.side === 'far' ? { ...event, name: 'Monaï' } : event,
     )
-    const replay = buildGen5Replay({ ...SAND, events }, NUMBERS)
+    const replay = buildGen5Replay({ ...SAND, events }, NUMBERS, 'smogtours-gen5ou-862240')
     expect(replay.trainers).toEqual({ player: 'tizio potente ao', opponent: 'Mona?' })
     expect(replay.parties.opponent[0]?.ot.name).toBe('Mona?')
     expect(replay.fallbacks.filter((one) => one.kind === 'character')).toEqual([
@@ -119,13 +137,17 @@ describe('a Gen 5 replay from a battle script', () => {
   it('fails by name on a species Gen 5 lacks and on a side with no player', () => {
     const [first, ...rest] = SUN_RAIN.teams.near
     const xerneas = { ...SUN_RAIN.teams, near: [{ ...first, species: 'Xerneas' }, ...rest] }
-    expect(() => buildGen5Replay({ ...SUN_RAIN, teams: xerneas } as BattleScript, NUMBERS)).toThrow(
-      'no Gen 5 species Xerneas',
-    )
+    expect(() =>
+      buildGen5Replay(
+        { ...SUN_RAIN, teams: xerneas } as BattleScript,
+        NUMBERS,
+        'gen5ou-2718717830',
+      ),
+    ).toThrow('no Gen 5 species Xerneas')
     const events = SUN_RAIN.events.filter(
       (event) => event.kind !== 'player' || event.side !== 'far',
     )
-    expect(() => buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS)).toThrow(
+    expect(() => buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS, 'gen5ou-2718717830')).toThrow(
       'the log names no player on the far side',
     )
   })
@@ -142,7 +164,7 @@ describe('a Gen 5 replay from a battle script', () => {
       '|turn|1',
     ]
     const gen9 = buildBattleScript(`${log.join('\n')}\n`)
-    expect(() => buildGen5Replay(gen9, NUMBERS)).toThrow(
+    expect(() => buildGen5Replay(gen9, NUMBERS, 'gen5ou-1')).toThrow(
       'Black 2 plays Gen 1 to 5 battles; this one is Gen 9',
     )
   })
@@ -163,7 +185,7 @@ describe('a Gen 5 replay from a battle script', () => {
       '|-curestatus|p1a: Snorlax|par|[msg]',
       '|turn|2',
     ]
-    const replay = buildGen5Replay(buildBattleScript(`${log.join('\n')}\n`), NUMBERS)
+    const replay = buildGen5Replay(buildBattleScript(`${log.join('\n')}\n`), NUMBERS, 'gen5ou-1')
     expect(replay.parties.player[0]?.item).toBe(TEAM_PKM.items.ITEM_NONE)
     expect(replay.fallbacks.filter((one) => one.line >= 9 || one.kind === 'item')).toEqual([
       {
@@ -187,7 +209,7 @@ describe('a Gen 5 replay from a battle script', () => {
   it('fails by name on a party longer than the game’s PARTY_SIZE', () => {
     const constants = { ...TEAM_PKM.constants, PARTY_SIZE: 5 }
     const small = { ...NUMBERS, pkm: { ...TEAM_PKM, constants } }
-    expect(() => buildGen5Replay(SUN_RAIN, small)).toThrow(
+    expect(() => buildGen5Replay(SUN_RAIN, small, 'gen5ou-2718717830')).toThrow(
       'the near side’s party holds 6 Pokémon; the game’s PARTY_SIZE is 5',
     )
   })
@@ -244,7 +266,9 @@ function withRooms(rooms: Partial<Rooms>): ReplayNumbers {
 }
 
 const cutsOf = (script: BattleScript, rooms: Partial<Rooms>) =>
-  buildGen5Replay(script, withRooms(rooms)).fallbacks.filter((one) => one.kind === 'name')
+  buildGen5Replay(script, withRooms(rooms), 'gen5ou-1').fallbacks.filter(
+    (one) => one.kind === 'name',
+  )
 
 // Scene: a room of the game holds fewer characters than a name of the log, so the battle shows
 // the name cut short. The list names the name as the log has it and as the game shows it (#142).
