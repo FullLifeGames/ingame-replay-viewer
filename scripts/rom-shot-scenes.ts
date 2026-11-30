@@ -7,6 +7,7 @@ import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 
 import { ballScene } from './rom-shot-balls.ts'
+import { dynamaxEndScene, dynamaxScene, dynamaxSpriteScene } from './rom-shot-dynamax.ts'
 import { SCREEN } from './rom-shot-probes.ts'
 import type { Check, Region } from './rom-shot-probes.ts'
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
@@ -269,13 +270,16 @@ function outroScene(input: Input): Scene | undefined {
 /**
  * The scenes of the gimmicks, in the order of the plan. Neither default run holds a gimmick: 994052
  * is a Gen 3 battle, and the hand-made battle keeps the frames of the module's baseline (#89, #126,
- * #132).
+ * #132, #136).
  */
 export const GIMMICK_SCENES: readonly string[] = [
   'first-tera',
   'first-mega',
   'first-mega-sprite',
   'first-zpower',
+  'first-dynamax',
+  'first-dynamax-sprite',
+  'first-dynamax-end',
 ]
 
 const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[] = [
@@ -289,6 +293,9 @@ const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[
   ['first-mega', (input) => megaScene(input.stream)],
   ['first-mega-sprite', (input) => megaSpriteScene(input.stream)],
   ['first-zpower', (input) => zPowerScene(input.stream)],
+  ['first-dynamax', (input) => dynamaxScene(input.stream)],
+  ['first-dynamax-sprite', (input) => dynamaxSpriteScene(input.stream)],
+  ['first-dynamax-end', (input) => dynamaxEndScene(input.stream)],
   ['first-move', moveScene],
   ['first-hp', hpScene],
   ['first-status', statusScene],

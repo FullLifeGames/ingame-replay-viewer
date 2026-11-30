@@ -122,8 +122,10 @@ describe('the scenes a run must have', () => {
     expect(requiresEveryScene('994086')).toBe(false)
   })
 
-  it("leave out the gimmicks' scenes for the default runs (#89, #126, #132)", () => {
+  it("leave out the gimmicks' scenes for the default runs (#89, #126, #132, #136)", () => {
     expect(missingThatFails('994052', ['first-tera'])).toEqual([])
+    const dynamax = ['first-dynamax', 'first-dynamax-sprite', 'first-dynamax-end']
+    expect(missingThatFails('hand-made', dynamax)).toEqual([])
     expect(missingThatFails('994052', GIMMICK_SCENES)).toEqual([])
     expect(missingThatFails('hand-made', ['first-tera', 'first-move'])).toEqual(['first-move'])
     expect(missingThatFails('994086', ['first-move'])).toEqual([])
