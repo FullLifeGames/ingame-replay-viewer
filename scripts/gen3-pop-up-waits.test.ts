@@ -38,7 +38,8 @@ const AT_ONCE = [
 
 const POP_UP = /^(?:call BattleScript_AbilityPopUp\w*|showabilitypopup)$/
 const LABEL = /^\w+::?$/
-/** An instruction that shows something or leaves the script, so no pause before it holds a pop-up. */
+
+/** An instruction that shows something or leaves the script: a pause before it holds no pop-up. */
 const SHOWS = /^(?:print\w*|playanimation\w*|\w*animation|flushtextbox|call|goto|return|end\d?)\b/
 
 /** The script's lines from `label` on, trimmed, without blank lines and comments. */
