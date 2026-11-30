@@ -31,7 +31,12 @@ describe('notShown', () => {
         detail: 'Black 2 does not play this yet: a kind it does not play',
       },
       { line: 13, kind: 'line', event: 'message', detail: 'Black 2 has no such line' },
-      { line: 14, kind: 'plain', event: 'switchIn', detail: 'plays as a plain switch: Baton Pass' },
+      {
+        line: 14,
+        kind: 'plain',
+        event: 'switchIn',
+        detail: "a drag after Close Combat shows Roar's look in place of its own",
+      },
     ]
     expect(notShown(fallbacks)).toEqual({
       moves: { party: 1 },
@@ -82,7 +87,7 @@ const fallbackOf = (kind: Gen5Fallback['kind']): Gen5Fallback =>
 // the log holds, so the row says a stand-in shows; every other kind shows nothing in its place
 // (#133, D4).
 describe('showsInPlace', () => {
-  it('shows a stand-in for a character, a cut name and a plain switch alone', () => {
+  it("shows a stand-in for a character, a cut name and a drag's look alone", () => {
     const kinds = Object.keys(STAND_IN) as Gen5Fallback['kind'][]
     expect(kinds.filter((kind) => showsInPlace(fallbackOf(kind)) !== STAND_IN[kind])).toEqual([])
   })

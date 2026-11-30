@@ -11,8 +11,8 @@ import { PRINTED_LINE } from './printed.ts'
 export type NotShown = Record<string, Record<string, number>>
 
 /** The kinds where Black 2 shows something in place of what the log holds: "?" for a character
- * its font lacks, a cut name for a name past its room, and a plain switch for a switch-in it
- * cannot play whole. */
+ * its font lacks, a cut name for a name past its room, and Roar's look for a drag whose own look
+ * it cannot play. */
 const STAND_INS: ReadonlySet<Gen5Fallback['kind']> = new Set(['character', 'name', 'plain'])
 
 /** Whether the game shows a stand-in for `fallback`'s content, so the row says so. */
