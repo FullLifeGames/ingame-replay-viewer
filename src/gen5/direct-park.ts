@@ -18,7 +18,7 @@ import { littleEndian, type MemoryWrite } from './ram-write.ts'
 import { blockAddress, type RoutineLayout } from './routine-layout.ts'
 import { ROUTINE_STAGES } from './routine-order.ts'
 import { behindSetup, type SetupChain, type SetupSide, slot, width, WORD } from './setup-chain.ts'
-import { FALLBACK_CLASS, trainerClassValue } from './trainer-class.ts'
+import { trainerClassValue } from './trainer-class.ts'
 
 /** The names the page writes for the two sides. */
 export interface ParkNames {
@@ -26,11 +26,13 @@ export interface ParkNames {
   opponent: string
 }
 
-/** What the park writes: the names, each side's sealed Pokémon and the battle's style. */
+/** What the park writes: the names, each side's sealed Pokémon, the battle's style and the far
+ * trainer's class by name (#143). */
 export interface ParkSides {
   names: ParkNames
   parties: PartySides
   style: 'single' | 'double'
+  opponentClass: string
 }
 
 /** The plan's steps, the log lines of any name it cut, and the values it logs. */
@@ -109,14 +111,23 @@ function setupWords(entry: EntryNumbers, layout: RoutineLayout, style: ParkSides
   ]
 }
 
+/** The opponent's trainerClass in its element of trainers, and the number of the class the sides
+ * name, which picks the far trainer's sprite and the class word of the battle's lines. Throws by
+ * name on a class the numbers lack. */
+function opponentClass(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides) {
+  const field = entryField(entry, 'BtlSetupTrainer', 'trainerClass')
+  const chain = behindSetup(layout, [slot(entry, 'trainers', 'opponent'), field.offset])
+  const value = trainerClassValue(entry.trainerClasses, sides.opponentClass)
+  return { chain, width: width(field, 'trainerClass'), value }
+}
+
 /** Every write of the park, the go apart; and the log lines of the names it cut. */
 function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides) {
   const { names } = sides
   const terminator = entryConstant(entry, 'CHAR_EOM')
   const opponent = stringWrites(names.opponent, opponentName(entry, layout), terminator)
   const player = stringWrites(names.player, playerName(entry, layout), terminator)
-  const trainerClass = entryField(entry, 'BtlSetupTrainer', 'trainerClass')
-  const classHops = [slot(entry, 'trainers', 'opponent'), trainerClass.offset]
+  const trainerClass = opponentClass(entry, layout, sides)
   const speed = entryField(entry, 'Config', 'textSpeed')
   const config = behindSetup(layout, [entryField(entry, 'BtlSetup', 'config').offset, speed.offset])
   const writes: MemoryWrite[] = [
@@ -124,12 +135,8 @@ function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides
     {
       kind: 'bytes',
       field: 'opponent.trainerClass',
-      ...behindSetup(layout, classHops),
-      bytes: littleEndian(
-        trainerClassValue(entry.trainerClasses, FALLBACK_CLASS),
-        trainerClass.size,
-        'trainerClass',
-      ),
+      ...trainerClass.chain,
+      bytes: littleEndian(trainerClass.value, trainerClass.width, 'trainerClass'),
     },
     ...player.writes,
     bitsWrite('config.textSpeed', config, speed, entryConstant(entry, 'CONFIG_TEXT_SPEED_FAST')),
@@ -179,9 +186,16 @@ function parkChecks(entry: EntryNumbers, layout: RoutineLayout): RamCheck[] {
   ]
 }
 
-/** What the park wrote, read back in the frame after the write: the style, the music and both
- * counts. */
+/** What the park wrote, read back in the frame after the write: the far trainer's class, the
+ * style, the music and both counts. */
 function writtenChecks(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides): RamCheck[] {
+  const trainerClass = opponentClass(entry, layout, sides)
+  const classCheck: RamCheck = {
+    name: 'opponent.trainerClass',
+    ...trainerClass.chain,
+    width: trainerClass.width,
+    oneOf: [trainerClass.value],
+  }
   const words = setupWords(entry, layout, sides.style).map(
     ({ member, chain, width: size, value }) => ({
       name: member,
@@ -190,7 +204,7 @@ function writtenChecks(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSi
       oneOf: [value],
     }),
   )
-  return [...words, ...partyCounts(entry, layout, sides.parties)]
+  return [classCheck, ...words, ...partyCounts(entry, layout, sides.parties)]
 }
 
 /** Part 2 from the park: the checks, the park's writes and their read-back, the routine's region

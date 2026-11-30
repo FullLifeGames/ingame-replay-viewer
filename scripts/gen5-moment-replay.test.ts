@@ -55,6 +55,13 @@ describe('replayTeam', () => {
     expect(species(team)[0]).toBe(species(full)[0])
   })
 
+  // Scene: gen4ou-2719079523's far avatar is wattson-gen3, a class the park writes (#143).
+  it('gives the class of the far avatar as the replay does', () => {
+    const team = replayTeam({ id: 'gen4ou-2719079523', turns: undefined }, NUMBERS)
+    expect(team.opponentClass).toBe('TRAINER_CLASS_WATTSON')
+    expect(team.replay?.opponentClass).toBe('TRAINER_CLASS_WATTSON')
+  })
+
   it('fails by name on an id with no test replay', () => {
     expect(() => replayTeam({ id: 'gen5ou-1', turns: undefined }, NUMBERS)).toThrow(
       'no test replay gen5ou-1 in test/fixtures/replays/',

@@ -39,6 +39,7 @@ import { replayPlan } from '../src/gen5/replay-plan.ts'
 import { newGameRoute } from '../src/gen5/route.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
 import { armWrites, formattedCheck, pageWrites, textBox } from '../src/gen5/text-box.ts'
+import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
 import { trainerRoute } from '../src/gen5/trainer-route.ts'
 import { moveLineIndex } from './gen5-bw2-text.ts'
 import { partyRefs } from './gen5-moment-party.ts'
@@ -63,12 +64,15 @@ function partiesOf(entry: EntryNumbers) {
 
 const NAMES = { player: 'Ann', opponent: 'Bo' }
 
+/** The class of the shipped save's trainer: the park writes its number from the list. */
+const opponentClass = FALLBACK_CLASS
+
 /** The direct entry of `entry` with the gauge's hide of the HP numbers, after no battle check. */
 const entryOf = (entry: EntryNumbers, hpNumbers: GaugeNumbers) =>
   directEntry(
     entry,
     ROUTINE,
-    { names: NAMES, parties: partiesOf(entry), style: 'single', hpNumbers },
+    { names: NAMES, parties: partiesOf(entry), style: 'single', hpNumbers, opponentClass },
     [],
   )
 
@@ -77,7 +81,7 @@ const parkOf = (entry: EntryNumbers) =>
   park(
     entry,
     takeover(entry, ROUTINE),
-    { names: NAMES, parties: partiesOf(entry), style: 'single' },
+    { names: NAMES, parties: partiesOf(entry), style: 'single', opponentClass },
     [],
   )
 
@@ -248,6 +252,7 @@ const replayOf = (numbers: PrintTable): Gen5Replay => ({
   version: GEN5_REPLAY_VERSION,
   pin: PIN,
   trainers: NAMES,
+  opponentClass,
   parties: { player: [], opponent: [] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },

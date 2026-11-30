@@ -18,6 +18,7 @@ import { readPkm } from '../src/gen5/pkm-fields.ts'
 import { pkmFormat } from '../src/gen5/pkm-members.ts'
 import type { RoutineBuild } from '../src/gen5/routine-order.ts'
 import { ROUTINE_PIECES } from '../src/gen5/routine-layout.ts'
+import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
 import { readMomentOptions } from './gen5-moment-args.ts'
 import { sessionPlan } from './gen5-moment-direct.ts'
 import { TEAM, type TeamMon, teamParties } from './gen5-moment-team.ts'
@@ -68,7 +69,7 @@ describe.skipIf(!FILES.every((file) => existsSync(file)))(
       readState: () => {
         throw new Error('no state')
       },
-      team: { parties: team().parties, names },
+      team: { parties: team().parties, names, opponentClass: FALLBACK_CLASS },
     })
 
     it('build one plan: the takeover right after its window, park, then go before gone', () => {

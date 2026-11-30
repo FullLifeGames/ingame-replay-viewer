@@ -29,6 +29,8 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 export interface ReplayTeam {
   /** The trainers' names, fitted to the font. */
   names: ParkNames
+  /** The far trainer's class by name (#143). */
+  opponentClass: string
   /** Both parties sealed, in party order. */
   parties: PartySides
   /** Each Pokémon as written. */
@@ -63,6 +65,7 @@ export function replayTeam({ id, turns }: ReplayChoice, numbers: ReplayNumbers):
   const { parties, notes } = sealParties(replay.parties, pkmFormat(numbers))
   return {
     names: replay.trainers,
+    opponentClass: replay.opponentClass,
     parties,
     written: replay.parties,
     notes,

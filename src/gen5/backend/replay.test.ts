@@ -15,9 +15,9 @@ const NICKNAMED = replayScript('gen3ou-2717564545')
 
 // Scene: the run takes a test replay's trainers and teams into Black 2's battle at its start.
 describe('a Gen 5 replay from a battle script', () => {
-  it('carries version 3, the pin, the trainers and the dropped lines', () => {
+  it('carries version 4, the pin, the trainers and the dropped lines', () => {
     const replay = buildGen5Replay(SUN_RAIN, NUMBERS)
-    expect(GEN5_REPLAY_VERSION).toBe(3)
+    expect(GEN5_REPLAY_VERSION).toBe(4)
     expect(replay.version).toBe(GEN5_REPLAY_VERSION)
     expect(replay.pin).toBe('c0ffee')
     expect(replay.trainers).toEqual({ player: 'isolatedstar', opponent: 'abc2158' })
@@ -81,6 +81,26 @@ describe('a Gen 5 replay from a battle script', () => {
       NUMBERS.forms['Landorus-Therian'],
       NUMBERS.forms['Landorus-Therian'],
     ])
+  })
+
+  // Scene: the far trainer's Showdown avatar names a class of Black 2's, which the park writes
+  // (#143); an avatar that spells none, a custom one or none at all keeps the Youngster.
+  it('gives the far trainer the class its avatar spells, else the Youngster', () => {
+    const avatars = (near: string | undefined, far: string | undefined) => {
+      const events = SUN_RAIN.events.map((event) => {
+        if (event.kind !== 'player') return event
+        const { kind, line, side, name } = event
+        const avatar = side === 'far' ? far : near
+        return { kind, line, side, name, ...(avatar === undefined ? {} : { avatar }) }
+      })
+      return buildGen5Replay({ ...SUN_RAIN, events }, NUMBERS).opponentClass
+    }
+    expect(avatars('red', 'wattson-gen3')).toBe('TRAINER_CLASS_WATTSON')
+    expect(avatars('red', 'elesa')).toBe('TRAINER_CLASS_LEADER_ELESA')
+    expect(buildGen5Replay(SUN_RAIN, NUMBERS).opponentClass).toBe('TRAINER_CLASS_YOUNGSTER')
+    expect(avatars('red', '#custom')).toBe('TRAINER_CLASS_YOUNGSTER')
+    expect(avatars('red', undefined)).toBe('TRAINER_CLASS_YOUNGSTER')
+    expect(avatars('wattson-gen3', '#custom')).toBe('TRAINER_CLASS_YOUNGSTER')
   })
 
   // Scene: a trainer's name holds a character the font lacks.

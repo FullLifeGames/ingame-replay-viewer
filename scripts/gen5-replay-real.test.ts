@@ -129,6 +129,19 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     expect(alone, 'isolatedstar’s row alone, cut by the real room').toBe(true)
   })
 
+  // Scene: the far avatar picks the class the park writes (#143). hoopster and wattson-gen3 each
+  // spell a class of pokebw2's; lorelei-lgpe spells none, and the custom avatars and the number
+  // keep the Youngster. The assertions name the class alone, never its number.
+  it.each(IDS)('give the far trainer of %s the class its avatar spells', (id) => {
+    const named: Record<string, string> = {
+      'gen3ou-2717564545': 'TRAINER_CLASS_HOOPSTER',
+      'gen4ou-2719079523': 'TRAINER_CLASS_WATTSON',
+    }
+    const opponentClass = realReplay(id)?.opponentClass
+    expect(opponentClass).toBe(named[id] ?? 'TRAINER_CLASS_YOUNGSTER')
+    expect(opponentClass !== undefined && opponentClass in real().entry.trainerClasses).toBe(true)
+  })
+
   // Scene: the Gen 5 page offers each of these, and a real block room or label could refuse one
   // that builds on the invented numbers.
   it.each(OFFERED)('build %s, which the Gen 5 page offers', (id) => {

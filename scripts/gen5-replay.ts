@@ -69,10 +69,12 @@ async function replayOf(numbers: Bw2Numbers, options: ReplayOptions) {
   return { team, replay: { ...whole, blocks } }
 }
 
-/** The first run: the direct entry from power-on with the replay's parties and names, logged. */
+/** The first run: the direct entry from power-on with the replay's parties, names and far
+ * trainer's class, logged. */
 function entryPlan(numbers: Bw2Numbers, replay: Gen5Replay): RunPlan {
   const entry = entryRun(replay, numbers, readRoutine())
   for (const note of entry.notes) log(`name cut: ${note}`)
+  log(`far trainer: ${replay.opponentClass}`)
   log(entry.hpNumbers)
   log(`entry direct: ${String(entry.plan.steps.length)} steps from boot with no save`)
   for (const line of writeLines(entry.plan.steps)) log(line)

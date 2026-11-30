@@ -13,6 +13,7 @@ import { pkmFormat } from './pkm-members.ts'
 import { writesAfterHold } from './plan-writes.ts'
 import type { RamCheck } from './ram-check.ts'
 import { answered, checkReplay, replayEntry, replayPlan, replaySteps } from './replay-plan.ts'
+import { FALLBACK_CLASS } from './trainer-class.ts'
 
 // Invented numbers: the adapter of src/gen5's fixtures, an adapter command and an address.
 const ADAPTER_NUMBERS: AdapterNumbers = {
@@ -33,6 +34,7 @@ const REPLAY: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
   pin: 'c0ffee',
   trainers: { player: 'Alice', opponent: 'Bob' },
+  opponentClass: FALLBACK_CLASS,
   parties: { player: [], opponent: [] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },
@@ -52,10 +54,14 @@ describe('checkReplay', () => {
     }).not.toThrow()
   })
 
-  it('refuses a replay of version 1 by name', () => {
+  // Scene: a replay built before the far trainer's class (#143) carries no class to write.
+  it('refuses a replay of version 3 or 1 by name', () => {
+    expect(() => {
+      checkReplay({ ...REPLAY, version: 3 }, 'c0ffee')
+    }).toThrow('a Gen 5 replay of version 3; this plan reads version 4')
     expect(() => {
       checkReplay({ ...REPLAY, version: 1 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 1; this plan reads version 3')
+    }).toThrow('a Gen 5 replay of version 1; this plan reads version 4')
   })
 
   it('refuses a replay built on another pin by name', () => {
@@ -204,7 +210,11 @@ describe('replayEntry', () => {
     moves: ['Tackle'],
   } as const
   const written = writtenMon(mon, { ot, salt: 0, format, forms: REPLAY_NUMBERS.forms })
-  const replay: Gen5Replay = { ...REPLAY, parties: { player: [written], opponent: [written] } }
+  const replay: Gen5Replay = {
+    ...REPLAY,
+    parties: { player: [written], opponent: [written] },
+    opponentClass: 'TRAINER_CLASS_WATTSON',
+  }
   const checks: RamCheck[] = [{ name: 'adapter', address: 0x02150000, width: 4 }]
   // The entry's party layouts taken from the format's fixture, which the sealed Pokémon fit.
   const entry = { ...ENTRY, layouts: { ...ENTRY.layouts, ...format.pkm.layouts } }
@@ -213,7 +223,13 @@ describe('replayEntry', () => {
 
   it('writes the sealed parties and both names and hides the HP numbers as the direct entry does', () => {
     const names = replay.trainers
-    const sides = { names, parties: sealed.parties, style: 'single', hpNumbers: GAUGE } as const
+    const sides = {
+      names,
+      parties: sealed.parties,
+      style: 'single',
+      hpNumbers: GAUGE,
+      opponentClass: replay.opponentClass,
+    } as const
     const direct = directEntry(entry, ROUTINE, sides, checks)
     const planned = replayEntry(replay, input)
     expect(planned.steps).toEqual(direct.steps)
@@ -222,8 +238,18 @@ describe('replayEntry', () => {
     expect(planned.hpNumbers).toBe('HP numbers: hidden in the near box')
   })
 
+  // Scene: the replay's far avatar named Wattson's class (#143); the park writes its number.
+  it("writes the replay's class into the opponent's setup", () => {
+    const park = replayEntry(replay, input).steps.find(
+      (step) => step.kind === 'write' && step.name === 'park',
+    )
+    const writes = park?.kind === 'write' ? park.writes : []
+    const write = writes.find((one) => one.field === 'opponent.trainerClass')
+    expect(write).toMatchObject({ bytes: [0x0b, 0, 0, 0] })
+  })
+
   it('refuses another version or pin before any step', () => {
-    expect(() => replayEntry({ ...replay, version: 1 }, input)).toThrow('version 1')
+    expect(() => replayEntry({ ...replay, version: 3 }, input)).toThrow('version 3')
     expect(() => replayEntry({ ...replay, pin: 'beef01' }, input)).toThrow('pokebw2 beef01')
   })
 })

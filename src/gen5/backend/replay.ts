@@ -11,6 +11,7 @@ import type { ParkNames } from '../direct-park.ts'
 import { pkmConstant } from '../pkm-cipher.ts'
 import { pkmFormat } from '../pkm-members.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { trainerClassOf } from '../trainer-class.ts'
 import { blocksOf } from './blocks.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
@@ -22,8 +23,9 @@ import { byParkSide, PARK_SIDES } from './slots.ts'
 import { leadAbilityFallbacks, partyTeams } from './teams.ts'
 
 /** The version of the replay's format; a reader refuses one it does not know. Version 2 brought
- * the blocks and the fallbacks of the events, version 3 the printed pages. */
-export const GEN5_REPLAY_VERSION = 3
+ * the blocks and the fallbacks of the events, version 3 the printed pages, version 4 the far
+ * trainer's class. */
+export const GEN5_REPLAY_VERSION = 4
 
 /** The generations whose battles Black 2 plays (#139, D11), oldest first: the backend refuses a
  * battle of any other, and the Gen 5 page offers the test replays of these alone. */
@@ -51,6 +53,8 @@ export interface Gen5Replay {
   /** The pokebw2 commit whose numbers the replay holds. */
   readonly pin: string
   readonly trainers: ParkNames
+  /** The far trainer's class by name, from its avatar (#143). */
+  readonly opponentClass: string
   /** Each side's Pokémon as written, in party order. */
   readonly parties: WrittenSides
   readonly blocks: readonly Gen5Block[]
@@ -79,12 +83,13 @@ export type ReplayNumbers = Pick<
 > &
   ServerCmdTable & { readonly battle: Pick<BattleNumbers, 'single' | 'monIds' | 'constants'> }
 
-/** The name of the player on `side`, fitted to the font, and the line of its `player` event. */
+/** The name of the player on `side`, fitted to the font, the line and the avatar of its first
+ * `player` event. */
 function trainerOf(script: BattleScript, side: Side, chars: string) {
   const player = script.events.find((event) => event.kind === 'player' && event.side === side)
   if (player?.kind !== 'player') throw new Error(`the log names no player on the ${side} side`)
-  const { line } = player
-  return { ...fitName(player.name, chars, { line, what: trainerNameWhat(side) }), line }
+  const { line, avatar } = player
+  return { ...fitName(player.name, chars, { line, what: trainerNameWhat(side) }), line, avatar }
 }
 
 /** Throws by name when a side's party holds more Pokémon than the game's PARTY_SIZE. */
@@ -99,8 +104,8 @@ function checkPartySize(parties: Record<Side, readonly unknown[]>, numbers: Repl
   }
 }
 
-/** The Gen 5 replay of a battle script: its trainers, both parties at HP_SCALE, the blocks, and
- * the fallbacks. Throws by name on a generation outside PLAYED_GENS, on a species, move, item or
+/** The Gen 5 replay of a battle script: its trainers, the far trainer's class, both parties at
+ * HP_SCALE, the blocks, and the fallbacks. Throws by name on a generation outside PLAYED_GENS, on a species, move, item or
  * ability Gen 5 lacks, on a party longer than the game's, on an event kind with no rule and on a
  * command past a block's room. */
 export function buildGen5Replay(script: BattleScript, numbers: ReplayNumbers): Gen5Replay {
@@ -125,6 +130,7 @@ export function buildGen5Replay(script: BattleScript, numbers: ReplayNumbers): G
     version: GEN5_REPLAY_VERSION,
     pin: numbers.pokebw2.commit,
     trainers,
+    opponentClass: trainerClassOf(numbers.entry.trainerClasses, names.far.avatar),
     parties: byParkSide(written),
     blocks,
     fallbacks: inLineOrder([

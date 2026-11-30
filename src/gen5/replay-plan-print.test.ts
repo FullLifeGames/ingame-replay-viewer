@@ -11,6 +11,7 @@ import type { ReadRam } from './ram-check.ts'
 import { type MemoryWrite, wordWrites } from './ram-write.ts'
 import { answered, blockSteps, replayPlan, replaySteps } from './replay-plan.ts'
 import { armWrites, formattedCheck, pageWrites, TEXT_LIMIT, textBox } from './text-box.ts'
+import { FALLBACK_CLASS } from './trainer-class.ts'
 
 // Invented numbers: the adapter and the text box of src/gen5's fixtures, an adapter address and a
 // heap of our own behind the text box's chain.
@@ -34,6 +35,7 @@ const BARE: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
   pin: 'c0ffee',
   trainers: { player: 'Alice', opponent: 'Bob' },
+  opponentClass: FALLBACK_CLASS,
   parties: { player: [], opponent: [] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },
