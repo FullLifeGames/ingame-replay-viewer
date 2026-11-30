@@ -48,6 +48,7 @@ static bool32 Op_End(const volatile u8 *operands, u32 step);
 static bool32 Op_Turn(const volatile u8 *operands, u32 step);
 static bool32 Op_Print(const volatile u8 *operands, u32 step);
 static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step);
+static bool32 Op_Pause(const volatile u8 *operands, u32 step);
 static bool32 Op_Intro(const volatile u8 *operands, u32 step);
 static bool32 Op_SendOut(const volatile u8 *operands, u32 step);
 static void Replay_RunBattle(void);
@@ -87,9 +88,10 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_MOVE_TYPE]      = Replay_OpMoveType,
     [REPLAY_OP_MEGA_EVOLVE]    = Replay_OpMegaEvolve,
     [REPLAY_OP_Z_POWER]        = Replay_OpZPower,
+    [REPLAY_OP_PAUSE]          = Op_Pause,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_Z_POWER + 1, ReplayOpsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_PAUSE + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.
 static const u8 sOutcomes[] =
@@ -99,6 +101,18 @@ static const u8 sOutcomes[] =
     [REPLAY_OUTCOME_TIE]      = B_OUTCOME_DREW,
     [REPLAY_OUTCOME_UNKNOWN]  = B_OUTCOME_DREW,
 };
+
+// The frames of each REPLAY_WAIT_*: the battle scripts' B_WAIT_TIME_*, so the expansion's
+// B_WAIT_TIME_MULTIPLIER sets them.
+static const u16 sWaits[] =
+{
+    [REPLAY_WAIT_SHORTEST] = B_WAIT_TIME_SHORTEST,
+    [REPLAY_WAIT_SHORT]    = B_WAIT_TIME_SHORT,
+    [REPLAY_WAIT_MED]      = B_WAIT_TIME_MED,
+    [REPLAY_WAIT_LONG]     = B_WAIT_TIME_LONG,
+};
+
+STATIC_ASSERT(ARRAY_COUNT(sWaits) == REPLAY_WAIT_LONG + 1, ReplayWaitsCoverTheFormat);
 
 // The battler of each side: a singles battle has one on each.
 static const u8 sSidePositions[] =
@@ -381,6 +395,16 @@ static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step)
     if (step != 0)
         return TRUE;
     return !Replay_FlushTextBox();
+}
+
+// PAUSE: a battle script's pause before what follows, as Cmd_pause waits its frames before the
+// next command. BattleScript_WeatherAbilityActivates and the terrain surges pause
+// B_WAIT_TIME_SHORT before their pop-up, BattleScript_ProteanActivates B_WAIT_TIME_SHORTEST. The
+// next op starts once the wait has run, on the frame after.
+static bool32 Op_Pause(const volatile u8 *operands, u32 step)
+{
+    Replay_Wait(sWaits[operands[0]]);
+    return TRUE;
 }
 
 // INTRO: the game's own intro (DoBattleIntro, saved by Replay_TakeOverBattleMain) up to its first

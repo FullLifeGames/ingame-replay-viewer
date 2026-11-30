@@ -94,6 +94,8 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'moveType', type: 1 },
   { op: 'megaEvolve', side: 'far', species: 906 },
   { op: 'zPower', side: 'far' },
+  { op: 'anim', side: 'far', anim: 'hangedOn' },
+  { op: 'pause', wait: 'short' },
   { op: 'faint', side: 'near' },
   { op: 'flushTextBox' },
   { op: 'end', outcome: 'farWon' },
