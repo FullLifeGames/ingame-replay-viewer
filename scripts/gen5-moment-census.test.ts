@@ -65,7 +65,7 @@ const SEQUENCES: [string, string[], Gen5Line | undefined][] = [
 ]
 
 describe('the census turns as blocks', () => {
-  const replay = buildGen5Replay(buildBattleScript(CENSUS), ROOMY)
+  const replay = buildGen5Replay(buildBattleScript(CENSUS), ROOMY, 'gen5ou-1')
   const blockOf = (line: number) => replay.blocks.find((block) => block.lines.includes(line))
 
   it('give thirty-three blocks, each with commands', () => {

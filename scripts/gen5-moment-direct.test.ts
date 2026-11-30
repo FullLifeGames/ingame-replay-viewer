@@ -5,6 +5,7 @@ import { ENTRY, ROUTINE } from '../src/gen5/direct-entry.fixtures'
 import { GAUGE } from '../src/gen5/hp-numbers.fixtures'
 import type { MacroStep } from '../src/gen5/macro'
 import type { RamCheck, RamRef } from '../src/gen5/ram-check'
+import { FALLBACK_CLASS } from '../src/gen5/trainer-class'
 import { firstRun, readMomentOptions } from './gen5-moment-args'
 import { sessionPlan } from './gen5-moment-direct'
 
@@ -28,7 +29,12 @@ const noRoutine = () => {
 /** Invented sealed Pokémon of the fixture's PartyPkm size: two for the player, one opponent. */
 const PKM = new Uint8Array(0x60).fill(5)
 const parties = { player: [PKM, PKM], opponent: [PKM] }
-const team = { parties, names: { player: 'Viewer', opponent: 'Showdown' } }
+const team = {
+  parties,
+  names: { player: 'Viewer', opponent: 'Showdown' },
+  opponentClass: FALLBACK_CLASS,
+  background: 'clay_tunnel',
+}
 const input = { refs: REFS, trainer: TRAINER, entry: ENTRY, gauge: GAUGE, readState: noState, team }
 const lastMark = (steps: readonly MacroStep[]) =>
   steps.flatMap((step) => (step.kind === 'mark' ? [step.name] : [])).at(-1)
@@ -87,6 +93,37 @@ describe('sessionPlan', () => {
     expect(check?.oneOf).toEqual([ENTRY.constants.BTL_STYLE_DOUBLE])
   })
 
+  // Scene: a --scene run with --replay writes the replay's far class (#143); the hand team the
+  // Youngster's.
+  it("writes the team's class into the opponent's setup", () => {
+    const classOf = (opponentClass: string) => {
+      const options = readMomentOptions(['--entry', 'direct'], NOW)
+      const { plan } = sessionPlan(options, {
+        ...input,
+        team: { ...team, opponentClass },
+        readRoutine: () => ROUTINE,
+      })
+      const park = plan.steps.find((step) => step.kind === 'write' && step.name === 'park')
+      const writes = park?.kind === 'write' ? park.writes : []
+      return writes.find((write) => write.field === 'opponent.trainerClass')
+    }
+    const wattson = ENTRY.trainerClasses.TRAINER_CLASS_WATTSON
+    expect(classOf('TRAINER_CLASS_WATTSON')).toMatchObject({ bytes: [wattson, 0, 0, 0] })
+    const youngster = ENTRY.trainerClasses[FALLBACK_CLASS]
+    expect(classOf(FALLBACK_CLASS)).toMatchObject({ bytes: [youngster, 0, 0, 0] })
+  })
+
+  // Scene: a --scene run with --replay writes the background of the replay's ID (#144).
+  it("writes the team's background into the setup's env", () => {
+    const options = readMomentOptions(['--entry', 'direct'], NOW)
+    const { plan } = sessionPlan(options, { ...input, readRoutine: () => ROUTINE })
+    const park = plan.steps.find((step) => step.kind === 'write' && step.name === 'park')
+    const writes = park?.kind === 'write' ? park.writes : []
+    const zoneId = writes.find((write) => write.field === 'fieldSituation.env.zoneId')
+    const cave = ENTRY.backgrounds.clay_tunnel?.zoneId ?? 0
+    expect(zoneId).toMatchObject({ bytes: [cave & 0xff, cave >> 8] })
+  })
+
   it('refuses the direct entry from a state, and with no parties to write', () => {
     const options = readMomentOptions(['--entry', 'direct'], NOW)
     const fromState = { ...options, start: { from: 'state' as const, state: 's5-battle' } }
@@ -101,7 +138,7 @@ describe('sessionPlan', () => {
     const names = { player: 'Ann', opponent: 'Bartholomew' }
     const { notes } = sessionPlan(readMomentOptions(['--entry', 'direct'], NOW), {
       ...input,
-      team: { parties, names },
+      team: { ...team, names },
       readRoutine: () => ROUTINE,
     })
     expect(notes).toEqual([

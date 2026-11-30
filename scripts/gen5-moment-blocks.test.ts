@@ -6,6 +6,7 @@ import { GEN5_REPLAY_VERSION, type Gen5Replay } from '../src/gen5/backend/replay
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers'
 import type { MacroStep } from '../src/gen5/macro'
+import { FALLBACK_CLASS } from '../src/gen5/trainer-class'
 import { blockLines, blocksScene, sideOfMon } from './gen5-moment-blocks'
 import { momentSteps } from './gen5-moment-plan'
 import type { Battle } from './gen5-moment-read'
@@ -32,6 +33,8 @@ const REPLAY: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
   pin: 'c0ffee',
   trainers: { player: 'Alice', opponent: 'Bob' },
+  opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
   parties: { player: [], opponent: [] },
   blocks: [
     {

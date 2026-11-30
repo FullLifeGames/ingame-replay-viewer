@@ -189,7 +189,7 @@ describe('an ability that shows as its Pokémon comes in', () => {
   // switch-in effects.
   it("leaves a lead's line before the first turn to the game", () => {
     const script = gen5ScriptOf('|-ability|p2a: Tyranitar|Pressure')
-    const replay = buildGen5Replay(script, NUMBERS)
+    const replay = buildGen5Replay(script, NUMBERS, 'gen5ou-1')
     expect(outcomesOf(script.events).at(-1)).toEqual({ as: 'game' })
     expect(replay.blocks.filter((block) => block.lines.includes(NEXT))).toEqual([])
     expect(replay.fallbacks.filter((one) => 'line' in one && one.line === NEXT)).toEqual([])

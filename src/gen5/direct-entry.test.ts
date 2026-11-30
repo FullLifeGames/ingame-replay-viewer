@@ -7,6 +7,7 @@ import { numbersSteps } from './hp-numbers'
 import { GAUGE } from './hp-numbers.fixtures'
 import type { MacroStep } from './macro'
 import type { RamCheck } from './ram-check'
+import { FALLBACK_CLASS } from './trainer-class'
 
 // Every address, offset, size and constant here is invented (direct-entry.fixtures.ts).
 
@@ -19,6 +20,8 @@ const SIDES = {
   names: NAMES,
   parties: { player: [PKM], opponent: [PKM] },
   style: 'single',
+  opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
 } as const
 
 const { steps, notes, watch } = directEntry(ENTRY, ROUTINE, SIDES, BATTLE)

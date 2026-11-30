@@ -50,7 +50,7 @@ describe('Natural Cure as its Pokémon leaves', () => {
     const [cure, switchIn] = script.events
       .filter((one) => ['cureStatus', 'switchIn'].includes(one.kind))
       .slice(-2)
-    const blocks = buildGen5Replay(script, NUMBERS).blocks.filter((block) =>
+    const blocks = buildGen5Replay(script, NUMBERS, 'gen5ou-1').blocks.filter((block) =>
       block.lines.includes(switchIn?.line ?? -1),
     )
     expect(blocks[0]?.lines).toEqual([cure?.line, switchIn?.line])
@@ -63,7 +63,7 @@ describe('Natural Cure as its Pokémon leaves', () => {
       (one) => one.kind === 'cureStatus' && one.cause?.name === 'Natural Cure',
     )
     const [cure, switchIn] = [script.events[at], script.events[at + 1]]
-    const { blocks } = buildGen5Replay(script, NUMBERS)
+    const { blocks } = buildGen5Replay(script, NUMBERS, 'gen5ou-1')
     expect(blocks.filter((block) => block.lines.includes(cure?.line ?? -1))).toHaveLength(1)
     const block = blocks.find((one) => one.lines.includes(cure?.line ?? -1))
     expect(block?.lines.slice(0, 2)).toEqual([cure?.line, switchIn?.line])

@@ -12,6 +12,7 @@ import { type Specie, toID } from '@pkmn/data'
 import { gen5 } from '../src/gen5/backend/names.ts'
 import type { FormNumbers } from '../src/gen5/bw2-numbers.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
+import { parsed } from './gen5-bw2-json.ts'
 
 /** One base species with formes in @pkmn's Gen 5 data: each Gen 5 forme other than the base, by
  * name, with its place in the base's `formeOrder` and whether its types, abilities or base stats
@@ -67,14 +68,6 @@ const PKMN = "@pkmn's gen5 data"
 
 /** pokebw2's constant of a base species, such as SPECIES_LANDORUS. */
 const constantOf = (species: string) => `SPECIES_${toID(species).toUpperCase()}`
-
-function parsed(text: string, file: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw bw2Error(`${file} is no JSON`)
-  }
-}
 
 const isRecord = (entry: unknown): entry is [string, number] =>
   Array.isArray(entry) && typeof entry[0] === 'string' && Number.isInteger(entry[1])

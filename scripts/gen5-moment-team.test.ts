@@ -1,6 +1,7 @@
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
+import { BACKGROUND_ZONES, backgroundOf } from '../src/gen5/background'
 import { openPkm } from '../src/gen5/pkm-cipher'
 import { readPkm } from '../src/gen5/pkm-fields'
 import { type PkmFormat, pkmFormat } from '../src/gen5/pkm-members'
@@ -9,6 +10,7 @@ import { HITS_TURN } from './gen5-moment-hits'
 import { replayTeam } from './gen5-moment-replay'
 import { momentTeam, TEAM, type Team, teamParties } from './gen5-moment-team'
 import { REPLAY_NUMBERS as NUMBERS } from '../src/gen5/backend/replay.fixtures'
+import { FALLBACK_CLASS } from '../src/gen5/trainer-class'
 
 // Every number of the format is invented (src/gen5/pkm.fixtures.ts): a nickname holds seven
 // characters, and the lists hold the team's natures. Species, moves, items and abilities take
@@ -113,10 +115,12 @@ const RUNNER_LIMIT = 30_000
 
 // Scene: the run writes the hand team with the names given, or a test replay's teams and names.
 describe('momentTeam', () => {
-  it('gives the hand team with the names given and no fallback', async () => {
+  it('gives the hand team with the names given, the Youngster, the first background and no fallback', async () => {
     const team = await momentTeam({ from: 'hand', names: NAMES }, NUMBERS)
     const parties = teamParties(pkmFormat(NUMBERS), NAMES, NUMBERS.forms)
-    expect(team).toEqual({ ...parties, names: NAMES, fallbacks: [], orders: [], lines: [] })
+    const none = { fallbacks: [], orders: [], lines: [] }
+    const fixed = { opponentClass: FALLBACK_CLASS, background: BACKGROUND_ZONES[0] }
+    expect(team).toEqual({ ...parties, names: NAMES, ...fixed, ...none })
     expect(team.end).toBeUndefined()
   })
 
@@ -129,6 +133,7 @@ describe('momentTeam', () => {
         NUMBERS,
       )
       expect(team).toEqual(replayTeam({ id: 'gen5ou-2718717830', turns: HITS_TURN }, NUMBERS))
+      expect(team.background).toBe(backgroundOf('gen5ou-2718717830'))
     },
   )
 })

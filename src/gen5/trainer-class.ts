@@ -1,0 +1,50 @@
+// The far trainer's class in Black 2 by the player's Showdown avatar (#143): the name rule of
+// src/script/avatar-names.ts over the generated list of pokebw2's class names
+// (build/gen5/bw2.json's `entry.trainerClasses`). The class alone picks the far trainer's sprite
+// and the class word of the battle's lines. A word of digits tells twins apart in pokebw2 and is
+// no part of a name, and pokebw2 spells `PKMN` where Showdown spells `pokemon`. An avatar that
+// spells no class, a tie, a number and a custom avatar keep the Youngster of the shipped save.
+import { avatarFinds, nameIndex, tailKeys } from '../script/avatar-names.ts'
+
+type Classes = Readonly<Record<string, number>>
+
+/** The class of the shipped save's trainer, which the opponent keeps when the avatar
+ * spells none. */
+export const FALLBACK_CLASS = 'TRAINER_CLASS_YOUNGSTER'
+
+const PREFIX = 'TRAINER_CLASS_'
+
+/** A class name's words as Showdown spells them: no prefix, no word of digits. */
+function classWords(name: string): string[] {
+  const words = (name.startsWith(PREFIX) ? name.slice(PREFIX.length) : name).split('_')
+  return words
+    .filter((word) => !/^\d+$/.test(word))
+    .map((word) => (word === 'PKMN' ? 'POKEMON' : word))
+}
+
+const INDICES = new WeakMap<Classes, (key: string) => string | undefined>()
+
+/** The class each key finds in one list, built once per list. */
+function indexOf(classes: Classes): (key: string) => string | undefined {
+  let index = INDICES.get(classes)
+  if (index === undefined) {
+    const names = Object.keys(classes)
+    index = nameIndex(names.map((name) => [name, tailKeys(classWords(name))] as const))
+    INDICES.set(classes, index)
+  }
+  return index
+}
+
+/** The class's number in the generated list; throws by name on a class it lacks. */
+export function trainerClassValue(classes: Classes, name: string): number {
+  const value = classes[name]
+  if (value === undefined) throw new Error(`the numbers list no trainer class ${name}`)
+  return value
+}
+
+/** The class the far trainer takes from a Showdown avatar, by name; the fallback for none. Throws
+ * by name on a list without the fallback. */
+export function trainerClassOf(classes: Classes, avatar: string | undefined): string {
+  trainerClassValue(classes, FALLBACK_CLASS)
+  return avatarFinds(indexOf(classes), avatar) ?? FALLBACK_CLASS
+}

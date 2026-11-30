@@ -76,7 +76,7 @@ export function censusOf(json: unknown, numbers: ReplayNumbers): CensusReplay {
     names = replay.players
     const script = buildBattleScript(replay.log)
     names = [...names, ...script.events.flatMap((e) => (e.kind === 'player' ? [e.name] : []))]
-    const { fallbacks } = buildGen5Replay(script, numbers)
+    const { fallbacks } = buildGen5Replay(script, numbers, replay.id)
     const effectOf = effectsOf(script, replay.log)
     const unplayed = fallbacks.flatMap((fallback) => {
       const cause = causeOf(fallback)

@@ -178,7 +178,7 @@ function pkmLines(pkm: PkmNumbers): string[] {
 }
 
 /** Every number of the direct entry, for a run on the build machine. */
-function entryLines(entry: EntryNumbers): string[] {
+export function entryLines(entry: EntryNumbers): string[] {
   const span = ({ start, end }: { start: number; end: number }) => `${hex(start)} to ${hex(end)}`
   return [
     ...Object.entries(entry.functions).map(
@@ -188,6 +188,8 @@ function entryLines(entry: EntryNumbers): string[] {
       (symbol) => `entry data ${symbol.name} ${symbol.module} ${hex(symbol.address)}`,
     ),
     `entry constants ${JSON.stringify(entry.constants)}`,
+    `entry trainer classes ${JSON.stringify(entry.trainerClasses)}`,
+    `entry backgrounds ${JSON.stringify(entry.backgrounds)}`,
     `entry buffer sizes ${JSON.stringify(entry.bufferSizes)}`,
     ...Object.entries(entry.layouts).map(
       ([name, layout]) =>

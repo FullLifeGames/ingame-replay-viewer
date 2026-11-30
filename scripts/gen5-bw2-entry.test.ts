@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Bw2Symbol } from '../src/gen5/bw2-numbers'
+import { backgroundNumbers } from './gen5-bw2-backgrounds'
+import { BACKGROUND_INPUT } from './gen5-bw2-backgrounds.fixtures'
 import { callAddress, ENTRY_FUNCTIONS, entryNumbers } from './gen5-bw2-entry'
 import { ENTRY_INPUT as INPUT, link } from './gen5-bw2-entry.fixtures'
 
@@ -48,7 +50,6 @@ describe('entryNumbers', () => {
       OVERLAY_BATTLE_MAIN: 101,
       OVERLAY_NONE: -3,
       SND_CHANNEL_MASK_ALL: 0xff,
-      TRAINER_CLASS_YOUNGSTER: 1,
       CONFIG_TEXT_SPEED_FAST: 3,
       CHAR_EOM: 0xfffe,
       BTL_STYLE_SINGLE: 4,
@@ -56,6 +57,37 @@ describe('entryNumbers', () => {
       SEQ_BGM_VS_TRAINER: 101,
       BTL_SETUP_FLAG_NO_BLACKOUT: 0x20,
     })
+  })
+
+  // Scene: the far trainer takes the class its avatar spells (#143); the Youngster when it spells
+  // none, so the list must hold him.
+  it('gives the trainer classes by name, the whole list', () => {
+    expect(entryNumbers(INPUT).trainerClasses).toEqual({
+      TRAINER_CLASS_HIKER: 0,
+      TRAINER_CLASS_YOUNGSTER: 1,
+    })
+    expect(Object.keys(entryNumbers(INPUT).constants)).not.toContain('TRAINER_CLASS_YOUNGSTER')
+  })
+
+  it('throws by name on a list of classes without the Youngster', () => {
+    const trainerClasses = INPUT.trainerClasses.replace('_YOUNGSTER', '_ZORBLE')
+    expect(() => entryNumbers({ ...INPUT, trainerClasses })).toThrow(/TRAINER_CLASS_YOUNGSTER/)
+  })
+
+  // Scene: the park writes a replay's background from the entry's numbers (#144).
+  it("gives the backgrounds of the set and lays out the setup's field environment", () => {
+    const entry = entryNumbers(INPUT)
+    expect(entry.backgrounds).toEqual(backgroundNumbers(BACKGROUND_INPUT))
+    const env = ['bgType', 'terrain', 'zoneId', 'hour'].map(
+      (member) => `fieldSituation.env.${member}`,
+    )
+    for (const path of env) expect(entry.layouts.BtlSetup?.fields[path]).toBeDefined()
+    expect(entry.layouts.BtlSetup?.fields['fieldSituation.env.terrain']).toEqual({
+      offset: 20,
+      size: 4,
+    })
+    const setupH = INPUT.setupH.replace(/BtlFieldEnv env;/, '')
+    expect(() => entryNumbers({ ...INPUT, setupH })).toThrow(`BtlSetup lacks ${env.join(', ')}`)
   })
 
   it("gives the size TrainerBattleSetup_Create makes the trainer's name buffer", () => {
@@ -96,10 +128,10 @@ describe('entryNumbers', () => {
       'PartyPkm',
     ])
     expect(layouts.GameProcManager?.fields.nextParam).toEqual({ offset: 4, size: 4 })
-    expect(layouts.BtlSetup?.fields['fieldSituation.bgm']).toEqual({ offset: 4, size: 2 })
-    expect(layouts.BtlSetup?.fields.party).toEqual({ offset: 0x0c, size: 0x14 })
-    expect(layouts.BtlSetup?.fields.rand).toEqual({ offset: 0x50, size: 0x10 })
-    expect(layouts.BtlSetup?.size).toBe(0x60)
+    expect(layouts.BtlSetup?.fields['fieldSituation.bgm']).toEqual({ offset: 6, size: 2 })
+    expect(layouts.BtlSetup?.fields.party).toEqual({ offset: 0x20, size: 0x14 })
+    expect(layouts.BtlSetup?.fields.rand).toEqual({ offset: 0x64, size: 0x10 })
+    expect(layouts.BtlSetup?.size).toBe(0x74)
     expect(layouts.BtlSetupTrainer?.size).toBe(0x0c)
     expect(layouts.PokeParty?.fields.pkms).toEqual({ offset: 12, size: 0x40 })
     expect(layouts.PartyPkm?.size).toBe(0x10)

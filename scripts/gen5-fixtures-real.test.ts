@@ -21,6 +21,8 @@ import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
 import { PKM, TEAM_PKM, TERMINATOR } from '../src/gen5/pkm.fixtures.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
+import { backgroundNumbers } from './gen5-bw2-backgrounds.ts'
+import { BACKGROUND_INPUT } from './gen5-bw2-backgrounds.fixtures.ts'
 import { battleNumbers } from './gen5-bw2-battle.ts'
 import { effectNumbers } from './gen5-bw2-effects.ts'
 import { EFFECTS_CONSTANTS, EFFECTS_INPUT, EFFECTS_ITEMS } from './gen5-bw2-effects.fixtures.ts'
@@ -76,6 +78,10 @@ function handlerIds(k: number) {
 const HANDLER_PUTS = Math.max(
   ...HANDLER_LINES.map(({ source }) => putIds(FLOW_INPUT, source).length),
 )
+
+/** The rows of one fixture module: each export by name, with the value compared and its place. */
+const rowsOf = (module: string, rows: Readonly<Record<string, readonly [unknown, string[]]>>) =>
+  Object.entries(rows).map(([name, [value, path]]) => ({ module, name, value, path }))
 
 /** Each fixture under pokebw2's names: its module, its export, and where the generated file keeps
  * the numbers of the same names. A fixture of C texts is compared by what its reader computes
@@ -145,6 +151,9 @@ const COMPARED = [
     value: entryNumbers(ENTRY_INPUT),
     path: ['entry'],
   },
+  ...rowsOf('scripts/gen5-bw2-backgrounds.fixtures.ts', {
+    BACKGROUND_INPUT: [backgroundNumbers(BACKGROUND_INPUT), ['entry', 'backgrounds']],
+  }),
   {
     module: 'scripts/gen5-bw2-pkm.fixtures.ts',
     name: 'PKM_INPUT',
@@ -237,24 +246,11 @@ const COMPARED = [
     value: REPLAY_EFFECTS,
     path: ['effects'],
   },
-  {
-    module: 'scripts/gen5-bw2-effects.fixtures.ts',
-    name: 'EFFECTS_INPUT',
-    value: effectNumbers(EFFECTS_INPUT, EFFECTS_CONSTANTS),
-    path: ['effects'],
-  },
-  {
-    module: 'scripts/gen5-bw2-effects.fixtures.ts',
-    name: 'EFFECTS_CONSTANTS',
-    value: EFFECTS_CONSTANTS,
-    path: ['battle', 'constants'],
-  },
-  {
-    module: 'scripts/gen5-bw2-effects.fixtures.ts',
-    name: 'EFFECTS_ITEMS',
-    value: EFFECTS_ITEMS,
-    path: ['pkm', 'items'],
-  },
+  ...rowsOf('scripts/gen5-bw2-effects.fixtures.ts', {
+    EFFECTS_INPUT: [effectNumbers(EFFECTS_INPUT, EFFECTS_CONSTANTS), ['effects']],
+    EFFECTS_CONSTANTS: [EFFECTS_CONSTANTS, ['battle', 'constants']],
+    EFFECTS_ITEMS: [EFFECTS_ITEMS, ['pkm', 'items']],
+  }),
   {
     module: 'scripts/gen5-bw2-forms.fixtures.ts',
     name: 'FORM_INPUT',

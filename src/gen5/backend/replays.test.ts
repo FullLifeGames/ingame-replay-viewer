@@ -25,7 +25,7 @@ const RUN_IDS = [
 // Built once, outside the specs' time limit.
 const REPLAYS = RUN_IDS.map((id) => {
   const script = replayScript(id)
-  return { id, script, replay: buildGen5Replay(script, NUMBERS) }
+  return { id, script, replay: buildGen5Replay(script, NUMBERS, id) }
 })
 
 /** The battle scripts of every test replay of a generation Black 2 plays, by id. */
@@ -41,7 +41,7 @@ const ALL_LIMIT = 30_000
 function unbuilt(played: readonly { id: string; script: BattleScript }[]): string[] {
   return played.flatMap(({ id, script }) => {
     try {
-      buildGen5Replay(script, NUMBERS)
+      buildGen5Replay(script, NUMBERS, id)
       return []
     } catch (error) {
       return [`${id}: ${(error as Error).message}`]
@@ -116,7 +116,11 @@ describe('the test replays of Gen 1 to 5', () => {
       return move?.kind === 'move' && move.calledBy !== undefined
     })
     expect(called).toHaveLength(2)
-    const { fallbacks } = buildGen5Replay(replayScript('smogtours-gen2ou-993907'), NUMBERS)
+    const { fallbacks } = buildGen5Replay(
+      replayScript('smogtours-gen2ou-993907'),
+      NUMBERS,
+      'smogtours-gen2ou-993907',
+    )
     const listed = fallbacks.filter((one) => 'event' in one && one.event === 'miss')
     expect(listed.map((one) => one.line)).toEqual(called.map((miss) => miss.line))
   })

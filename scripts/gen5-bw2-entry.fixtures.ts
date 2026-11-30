@@ -3,6 +3,7 @@
 // member names the entry reads, in an order and widths of their own.
 // scripts/gen5-fixtures-real.test.ts holds that what the reader computes from them shows no
 // number of build/gen5/bw2.json under the same name.
+import { BACKGROUND_INPUT } from './gen5-bw2-backgrounds.fixtures.ts'
 import { ENTRY_FUNCTIONS, type EntryInput } from './gen5-bw2-entry.ts'
 
 const symbolLines = (names: readonly string[], kind: string, from: number) =>
@@ -31,7 +32,8 @@ export const ENTRY_INPUT: EntryInput = {
   overlayH: '#define OVERLAY_NONE (-3)',
   soundH: '#define SND_CHANNEL_MASK_ALL 0xff',
   strbufC: 'struct StrBuf { u32 stamp; u16 size; u8 tag; u16 length; u16 chars[3]; };',
-  setupH: `struct BtlFieldSituation { u16 winBgm; u16 bgm; };
+  setupH: `typedef struct { u16 zoneId; u8 minute; u32 terrain; u8 hour; u8 bgType; } BtlFieldEnv;
+struct BtlFieldSituation { u16 winBgm; u16 bgm; u8 tide[5]; BtlFieldEnv env; };
 struct BtlSetupTrainer { u16 badge; StrBuf *name; u8 trainerClass; };
 enum {
     BTL_SETUP_FLAG_KITE = 1 << 2,
@@ -57,6 +59,7 @@ struct Config { u8 frame : 3; u8 textSpeed : 2; u8 : 3; };`,
   trainerClasses: 'TRAINER_CLASS_HIKER = 0\nTRAINER_CLASS_YOUNGSTER\n',
   printsysC: '#define CHAR_NEWLINE 0xe000\n#define CHAR_EOM 0xfffe',
   battleH: '#define BTL_STYLE_SINGLE 4\n#define BTL_STYLE_DOUBLE 9',
+  backgrounds: BACKGROUND_INPUT,
   soundList: 'SEQ_SILENCE\nSEQ_BGM_VS_WILD = 100\nSEQ_BGM_VS_TRAINER\n',
   setupC: `static void Kite_Init(Kite *kite) { kite->name = GFL_StrBufCreate(3, heapId); }
 BtlSetupTrainer *TrainerBattleSetup_Create(HeapID heapId) {

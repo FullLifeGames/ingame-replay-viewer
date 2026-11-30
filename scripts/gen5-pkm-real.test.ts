@@ -140,7 +140,7 @@ describe.skipIf(!existsSync(FILE))(
       const results = GEN5_REPLAYS.flatMap((id) => {
         const file = new URL(`../test/fixtures/replays/${id}.json`, import.meta.url)
         const json: unknown = JSON.parse(readFileSync(file, 'utf8'))
-        const replay = buildGen5Replay(buildBattleScript(readReplay(json).log), numbers)
+        const replay = buildGen5Replay(buildBattleScript(readReplay(json).log), numbers, id)
         const { parties } = sealParties(replay.parties, format)
         return (['player', 'opponent'] as const).flatMap((side) =>
           parties[side].map((bytes, i) => {

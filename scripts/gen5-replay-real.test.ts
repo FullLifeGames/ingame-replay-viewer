@@ -19,6 +19,7 @@ import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
 import { notShown } from '../src/gen5/backend/not-shown.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
 import type { Gen5Block, Gen5Replay } from '../src/gen5/backend/replay.ts'
+import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { numbersOf } from '../src/gen5/build-files.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
@@ -127,6 +128,38 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     const names = (replay?.fallbacks ?? []).filter((one) => one.kind === 'name')
     const alone = isDeepStrictEqual(names, [{ line: PLAYER_LINE, kind: 'name', detail }])
     expect(alone, 'isolatedstar’s row alone, cut by the real room').toBe(true)
+  })
+
+  // Scene: the far avatar picks the class the park writes (#143). hoopster and wattson-gen3 each
+  // spell a class of pokebw2's; lorelei-lgpe spells none, and the custom avatars and the number
+  // keep the Youngster. The assertions name the class alone, never its number.
+  it.each(IDS)('give the far trainer of %s the class its avatar spells', (id) => {
+    const named: Record<string, string> = {
+      'gen3ou-2717564545': 'TRAINER_CLASS_HOOPSTER',
+      'gen4ou-2719079523': 'TRAINER_CLASS_WATTSON',
+    }
+    const opponentClass = realReplay(id)?.opponentClass
+    expect(opponentClass).toBe(named[id] ?? 'TRAINER_CLASS_YOUNGSTER')
+    expect(opponentClass !== undefined && opponentClass in real().entry.trainerClasses).toBe(true)
+  })
+
+  // Scene: each replay plays on the background its ID gives (#144), and the generated numbers hold
+  // every zone of the set. The assertions name the zone alone, never its numbers.
+  it.each(IDS)('play %s on the background its ID gives', (id) => {
+    const zones: Record<string, string> = {
+      'gen5ou-2718717830': 'desert_resort',
+      'smogtours-gen5ou-862240': 'pokemon_league_9',
+      'smogtours-gen1ou-995161': 'undella_bay',
+      'gen2ou-2718267553': 'lostlorn_forest',
+      'gen3ou-2717564545': 'pokemon_league_9',
+      'gen4ou-2719079523': 'pokemon_league_9',
+    }
+    expect(realReplay(id)?.background).toBe(zones[id])
+  })
+
+  it('find every zone of the set in the generated numbers', () => {
+    const lacking = BACKGROUND_ZONES.filter((zone) => !(zone in real().entry.backgrounds))
+    expect(lacking).toEqual([])
   })
 
   // Scene: the Gen 5 page offers each of these, and a real block room or label could refuse one
