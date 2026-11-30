@@ -4,7 +4,7 @@
 // build/gen5/bw2.json's `pkm`, the terminator from its `entry`.
 import type { Bw2Numbers, FieldLayout, PkmNumbers } from './bw2-numbers.ts'
 import { entryConstant } from './entry-field.ts'
-import { nameUnits } from './game-string.ts'
+import { type NameRoom, nameUnits } from './game-string.ts'
 import { BLOCKS, dataView, pkmField, pkmLayout } from './pkm-cipher.ts'
 
 export interface PkmMove {
@@ -23,6 +23,13 @@ export const pkmFormat = (numbers: Pick<Bw2Numbers, 'pkm' | 'entry'>): PkmFormat
   pkm: numbers.pkm,
   terminator: entryConstant(numbers.entry, 'CHAR_EOM'),
 })
+
+/** A block's name member: its block struct and its member. */
+export type NameMember = readonly [string, string]
+
+/** The name a Pokémon shows, and its original trainer's. */
+export const NICKNAME: NameMember = ['PkmBlockC', 'nickname']
+export const OT_NAME: NameMember = ['PkmBlockD', 'otName']
 
 /** A name's unit is a halfword in the blocks. */
 const UNIT = 2
@@ -106,19 +113,16 @@ export function readMoves(bytes: Uint8Array, pkm: PkmNumbers): PkmMove[] {
   return move.map((slot, i) => ({ move: read(slot), pp: read(pp[i]), ppUps: read(ppUps[i]) }))
 }
 
+/** A block's name member as a buffer of halfword units, its room the units it holds with the
+ * terminator: the one rule for the writes and for the replay's list of cut names. */
+export function nameRoom(pkm: PkmNumbers, at: NameMember): NameRoom {
+  return { field: at.join('.'), room: memberAt(pkm, ...at).size / UNIT, charWidth: UNIT }
+}
+
 /** `name` and its terminator into a block's name member; the units after the terminator stay. */
-export function writeName(
-  bytes: Uint8Array,
-  format: PkmFormat,
-  at: [string, string],
-  name: string,
-) {
+export function writeName(bytes: Uint8Array, format: PkmFormat, at: NameMember, name: string) {
   const field = memberAt(format.pkm, ...at)
-  const units = nameUnits(
-    name,
-    { field: at.join('.'), room: field.size / UNIT, charWidth: UNIT },
-    format.terminator,
-  )
+  const units = nameUnits(name, nameRoom(format.pkm, at), format.terminator)
   ;[...units.kept, format.terminator].forEach((unit, i) => {
     writeWhole(bytes, { offset: field.offset + i * UNIT, size: UNIT }, unit)
   })
@@ -126,7 +130,7 @@ export function writeName(
 }
 
 /** The units of a name member up to its terminator, or to its room's end. */
-export function readName(bytes: Uint8Array, format: PkmFormat, at: [string, string]): string {
+export function readName(bytes: Uint8Array, format: PkmFormat, at: NameMember): string {
   const field = memberAt(format.pkm, ...at)
   const units: number[] = []
   for (let i = 0; i < field.size / UNIT; i += 1) {

@@ -128,7 +128,8 @@ function packInto(parts: Part[], open: Part | undefined, written: Written, packi
     }
     part.commands.push(command)
     part.bytes += bytes
-    for (const shown of [line, ...(i === 0 ? shows : [])]) {
+    // In log order: Natural Cure's cure stands before its switch (switch-out.ts).
+    for (const shown of i === 0 ? [line, ...shows].toSorted((a, b) => a - b) : [line]) {
       if (!part.lines.includes(shown)) part.lines.push(shown)
     }
   }

@@ -236,10 +236,14 @@ export interface FontNumbers {
 }
 
 /** The labels of the battle's standard and set text banks (scripts/gen5-bw2-text.ts), each with
- * its line's index in the bank, which is the message ID the server sends (#107). */
+ * its line's index in the bank, which is the message ID the server sends (#107), and the client's
+ * rule for a move's line in the move bank (#142). */
 export interface TextNumbers {
   standard: Record<string, number>
   set: Record<string, number>
+  /** BtlString_FormatMoveMsg loads line `move * stride + variant` of the move bank, with
+   * GetMonVariant's variant for the player's Pokémon (`own`) or the foe's in a trainer battle. */
+  moveMessage: { stride: number; own: number; foe: number }
 }
 
 /** The battle view's text box (#118, scripts/gen5-bw2-textbox.ts): the chain from btl_string.c's
@@ -275,8 +279,9 @@ export type FormNumbers = Readonly<Record<string, number>>
 /** The version of build/gen5/bw2.json's shape: scripts/gen5-bw2.ts writes it, and numbersOf
  * (src/gen5/build-files.ts) refuses a file of another version or of none. Raise it whenever a key
  * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137), 4
- * since the forms did (#140); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 4
+ * since the forms did (#140), 5 since a move's switch, the no-effect abilities and the move line's
+ * rule did (#142); the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 5
 
 /** The whole of build/gen5/bw2.json. */
 export interface Bw2Numbers extends ServerCmdTable {

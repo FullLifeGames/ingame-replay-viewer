@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Gen5Fallback } from './fallbacks.ts'
-import { notShown } from './not-shown.ts'
+import { notShown, showsInPlace } from './not-shown.ts'
+import { printedPages } from './printed.ts'
+import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 
 // Scene: a run's log and the replay spec list what of a replay the game does not show, counted
 // by the fallback's kind, then by the event's kind.
@@ -29,7 +31,12 @@ describe('notShown', () => {
         detail: 'Black 2 does not play this yet: a kind it does not play',
       },
       { line: 13, kind: 'line', event: 'message', detail: 'Black 2 has no such line' },
-      { line: 14, kind: 'plain', event: 'switchIn', detail: 'plays as a plain switch: Baton Pass' },
+      {
+        line: 14,
+        kind: 'plain',
+        event: 'switchIn',
+        detail: "a drag after Close Combat shows Roar's look in place of its own",
+      },
     ]
     expect(notShown(fallbacks)).toEqual({
       moves: { party: 1 },
@@ -42,5 +49,46 @@ describe('notShown', () => {
 
   it('gives an empty list for a replay the game shows whole', () => {
     expect(notShown([])).toEqual({})
+  })
+
+  // Scene: the forfeit line "Tester☆ forfeited." prints in the text box with "?" for "☆". The
+  // run's log counts that character under the printed line, not under the party's names (#133).
+  it('counts a printed line’s character under printed', () => {
+    const { fallbacks } = printedPages('Tester☆ forfeited.', 3, REPLAY_NUMBERS)
+    expect(fallbacks.map(({ kind }) => kind)).toEqual(['character'])
+    expect(notShown(fallbacks)).toEqual({ character: { printed: 1 } })
+  })
+})
+
+/** Whether a stand-in shows for each Gen 5 kind; a new kind fails `tsc -b` here until it is named. */
+const STAND_IN: Record<Gen5Fallback['kind'], boolean> = {
+  character: true,
+  plain: true,
+  moves: false,
+  game: false,
+  item: false,
+  set: false,
+  team: false,
+  name: true,
+  unplayed: false,
+  line: false,
+}
+
+const OF_EVENT: ReadonlySet<Gen5Fallback['kind']> = new Set(['unplayed', 'line', 'plain'])
+
+/** One invented fallback of `kind`. */
+const fallbackOf = (kind: Gen5Fallback['kind']): Gen5Fallback =>
+  OF_EVENT.has(kind)
+    ? { line: 5, kind, event: 'switchIn', detail: 'x' }
+    : ({ line: 5, kind, detail: 'x' } as Gen5Fallback)
+
+// Scene: on the Gen 5 page a name shows "?" for "☆", a name past its room shows cut short (#142),
+// and a drag by Red Card plays as a plain one. In each the game shows something in place of what
+// the log holds, so the row says a stand-in shows; every other kind shows nothing in its place
+// (#133, D4).
+describe('showsInPlace', () => {
+  it("shows a stand-in for a character, a cut name and a drag's look alone", () => {
+    const kinds = Object.keys(STAND_IN) as Gen5Fallback['kind'][]
+    expect(kinds.filter((kind) => showsInPlace(fallbackOf(kind)) !== STAND_IN[kind])).toEqual([])
   })
 })

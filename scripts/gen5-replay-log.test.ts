@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { blockReport, endLines, notShownLines, runSummary } from './gen5-replay-log.ts'
+import { blockReport, endLines, notShownLines, runSummary, teamLines } from './gen5-replay-log.ts'
 
-// Every frame and line number here is invented.
+// Every frame and line number here is invented. A block, an end and a fallback hold a line's
+// 0-based index into LINES; the log prints it counted from 1, as both pages do (#133).
 
 const LINES = [
   '|turn|8',
@@ -33,18 +34,18 @@ describe('blockReport', () => {
       mark('b3-answered', 4611),
     ]
     expect(blockReport(BLOCKS, marks, LINES)).toEqual([
-      'b1: answered at frame 4311, 200 frames of 3000; lines 1, 2, 3: |move|p2a: Ninetales|Solar Beam||[still] / |-prepare|p2a: Ninetales|Solar Beam / |-damage|p1a: Politoed|21/100',
-      'b2: answered at frame 4561, 250 frames of 3000; lines 4, 5: |move|p1a: Politoed|Toxic|p2a: Ninetales / |-status|p2a: Ninetales|tox',
-      'b3: answered at frame 4611, 50 frames of 3000; lines 6: |faint|p1a: Politoed',
+      'b1: answered at frame 4311, 200 frames of 3000; lines 2, 3, 4: |move|p2a: Ninetales|Solar Beam||[still] / |-prepare|p2a: Ninetales|Solar Beam / |-damage|p1a: Politoed|21/100',
+      'b2: answered at frame 4561, 250 frames of 3000; lines 5, 6: |move|p1a: Politoed|Toxic|p2a: Ninetales / |-status|p2a: Ninetales|tox',
+      'b3: answered at frame 4611, 50 frames of 3000; lines 7: |faint|p1a: Politoed',
     ])
   })
 
   it('names a block with no answer mark, and gives no count after it', () => {
     const marks = [mark('hp-before', 4111), mark('b2-answered', 4561)]
     expect(blockReport(BLOCKS, marks, LINES)).toEqual([
-      'b1: no answer mark; lines 1, 2, 3: |move|p2a: Ninetales|Solar Beam||[still] / |-prepare|p2a: Ninetales|Solar Beam / |-damage|p1a: Politoed|21/100',
-      'b2: answered at frame 4561; lines 4, 5: |move|p1a: Politoed|Toxic|p2a: Ninetales / |-status|p2a: Ninetales|tox',
-      'b3: no answer mark; lines 6: |faint|p1a: Politoed',
+      'b1: no answer mark; lines 2, 3, 4: |move|p2a: Ninetales|Solar Beam||[still] / |-prepare|p2a: Ninetales|Solar Beam / |-damage|p1a: Politoed|21/100',
+      'b2: answered at frame 4561; lines 5, 6: |move|p1a: Politoed|Toxic|p2a: Ninetales / |-status|p2a: Ninetales|tox',
+      'b3: no answer mark; lines 7: |faint|p1a: Politoed',
     ])
   })
 
@@ -58,8 +59,8 @@ describe('blockReport', () => {
     ]
     const marks = [mark('hp-before', 4611), mark('b4-answered', 4711), mark('b5-answered', 4831)]
     expect(blockReport(blocks, marks, lines)).toEqual([
-      'b4: answered at frame 4711, 100 frames of 3000; lines 7: |-message|isolatedstar forfeited.; prints "isolatedstar forfeited."',
-      'b5: answered at frame 4831, 120 frames of 3000; lines 8: |win|abc2158; prints "abc2158 won" / "the battle!"',
+      'b4: answered at frame 4711, 100 frames of 3000; lines 8: |-message|isolatedstar forfeited.; prints "isolatedstar forfeited."',
+      'b5: answered at frame 4831, 120 frames of 3000; lines 9: |win|abc2158; prints "abc2158 won" / "the battle!"',
     ])
   })
 })
@@ -73,17 +74,36 @@ describe('endLines', () => {
       messages: [{ kind: 'message', line: 7, text: 'isolatedstar forfeited.' }],
     } as const
     expect(endLines(end)).toEqual([
-      'end: abc2158 won (the far side, line 9)',
-      'end: printed in the text box: "isolatedstar forfeited." (line 7)',
+      'end: abc2158 won (the far side, line 10)',
+      'end: printed in the text box: "isolatedstar forfeited." (line 8)',
     ])
   })
 
   it('names a winner of neither side, a tie and a log with no end', () => {
     const win = { kind: 'win', line: 9, name: 'Carol' } as const
-    expect(endLines({ result: win, messages: [] })).toEqual(['end: Carol won (line 9)'])
+    expect(endLines({ result: win, messages: [] })).toEqual(['end: Carol won (line 10)'])
     const tie = { kind: 'tie', line: 4 } as const
-    expect(endLines({ result: tie, messages: [] })).toEqual(['end: a tie (line 4)'])
+    expect(endLines({ result: tie, messages: [] })).toEqual(['end: a tie (line 5)'])
     expect(endLines({ result: undefined, messages: [] })).toEqual(['end: the log names no winner'])
+  })
+})
+
+// Scene: a whole run's log names a fallback of the team by the line the page's row shows, so
+// "team: line 4" and the row "Line 4" point at one battle log line (#133).
+describe('the log lines counted from 1', () => {
+  it('counts every line from 1, as the pages do', () => {
+    const fallbacks = [
+      { line: 3, kind: 'set', detail: 'the log reveals nothing of Politoed' },
+      { line: 0, kind: 'team', detail: 'the far side shows 5 of 6' },
+    ] as const
+    expect(teamLines(fallbacks)).toEqual([
+      'team: line 4, set: the log reveals nothing of Politoed',
+      'team: line 1, team: the far side shows 5 of 6',
+    ])
+    const past = [{ name: 'b9', lines: [6, 7] }]
+    expect(blockReport(past, [], LINES)).toEqual([
+      'b9: no answer mark; lines 7, 8: |faint|p1a: Politoed / (no log line 8)',
+    ])
   })
 })
 

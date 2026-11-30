@@ -110,12 +110,21 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
     PICKED,
   ],
   absorbedLight: ['Bank0018_Text_AbsorbedLight', MOVES, 'HandlerSolarBeamCharge', STRING],
+  absorbHeal: ['Bank0018_Text_SHpRestored', ABILITIES, 'CommonTypeRecoverHP', STRING],
+  noEffect: ['Bank0018_Text_DoesntAffect', ABILITIES, 'CommonTypeRecoverHP', STRING],
+  flashFire: ['Bank0018_Text_PowerSFireType', ABILITIES, 'HandlerFlashFireCheckNoEffect', STRING],
+  itemCannotBeStolen: [
+    'Bank0018_Text_SItemCannotStolen',
+    ABILITIES,
+    'HandlerStickyHoldReaction',
+    STRING,
+  ],
 }
 
 // Scene: a status, a stat stage, a weather's damage, a hazard, an item, an ability and a move's
 // effect each print the game's own line, put or picked by the server function or the handler the
-// backend copies (#109), and so does Solar Beam's charge in sun (#110). The generator holds each
-// label to that C.
+// backend copies (#109), and so does Solar Beam's charge in sun (#110) and an ability that takes a
+// move in (#142). The generator holds each label to that C.
 describe('GEN5_EFFECT_LINES', () => {
   it('names each line by its label, its bank and the C that puts or picks it', () => {
     const bankOf = (label: string) => (label.startsWith('Bank0019_') ? 'standard' : 'set')
@@ -140,7 +149,7 @@ describe('GEN5_EFFECT_LINES', () => {
 // Scene: the backend sends an effect's line by the index its label has in the generated file.
 describe('lineId on the effect lines', () => {
   // Invented: two banks with the labels at line indices of their own.
-  const TEXT: TextNumbers = {
+  const TEXT: Pick<TextNumbers, 'standard' | 'set'> = {
     standard: { Bank0019_Text_PointedStonesFloatAir: 5 },
     set: { Bank0018_Text_Burned: 12 },
   }

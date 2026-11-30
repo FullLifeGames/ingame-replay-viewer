@@ -182,11 +182,12 @@ describe('a heal by Leftovers', () => {
 // Scene: Black Sludge hurts Tyranitar, a holder that is no Poison type, a cause no module writes
 // yet. Its line is listed
 // as unplayed; the bar moves the way ServerDisplay_SimpleHP moves it, with no line, so it stays at
-// the log's HP.
+// the log's HP. It opens the turn, so the window hides first (turn-open.ts).
 describe('an HP change that does not play yet', () => {
   it('moves the bar of a Pokémon in place silently and lists its line', () => {
     const lines = ['|-damage|p2a: Tyranitar|90/100|[from] item: Black Sludge']
     expect(commandsOf(...lines)).toEqual([
+      { command: 'SC_HIDE_MSG_WINDOW', args: [NUMBERS.effects.hideWindow] },
       subtract(TYRANITAR.monId, 10),
       { command: 'SC_UPDATE_HP_GAUGE', args: [TYRANITAR.monId] },
     ])

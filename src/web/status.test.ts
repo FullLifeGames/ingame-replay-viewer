@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import replay994086 from '../../test/fixtures/replays/smogtours-gen3ou-994086.json'
-import { countText, notShownHeading, rowText } from './not-shown-list'
+import { countText, NOT_SHOWN_WORDS, notShownHeading, rowText } from './not-shown-list'
 import {
   BUILDING_LINE,
   BUILT_LINE,
@@ -102,29 +102,32 @@ describe('the list of what the game does not show', () => {
   })
 
   it('gives each reason with its count', () => {
-    expect(countText({ what: 'dropped: spacer', count: 62 })).toBe('dropped: spacer (62)')
+    const what = NOT_SHOWN_WORDS.dropped.spacer
+    expect(countText({ what, count: 62 })).toBe('a line with nothing to show (62)')
   })
 
   it('gives each row its line, what happened and the log line', () => {
-    const row = { line: 12, what: 'dropped: upkeep', text: '|upkeep', standIn: false }
-    expect(rowText(row)).toBe('Line 12, dropped: upkeep: |upkeep')
+    const row = { line: 12, what: NOT_SHOWN_WORDS.dropped.upkeep, text: '|upkeep', standIn: false }
+    expect(rowText(row)).toBe("Line 12, the server's end-of-turn mark: |upkeep")
   })
 
   // Showdown's "|" spacer lines have no text after the bar.
   it('ends a row with an empty log line after what happened', () => {
-    const row = { line: 5, what: 'dropped: spacer', text: '', standIn: false }
-    expect(rowText(row)).toBe('Line 5, dropped: spacer')
+    const row = { line: 5, what: NOT_SHOWN_WORDS.dropped.spacer, text: '', standIn: false }
+    expect(rowText(row)).toBe('Line 5, a line with nothing to show')
   })
 
   it('says when the game shows a stand-in for a fallback, and adds the detail', () => {
     const row = {
       line: 40,
-      what: 'fallback: move',
+      what: NOT_SHOWN_WORDS.fallback.move,
       text: '|move|p1a: X|Y|p2a: Z',
       detail: 'Y',
       standIn: true,
     }
-    expect(rowText(row)).toBe('Line 40, fallback: move, a stand-in shows: |move|p1a: X|Y|p2a: Z; Y')
+    expect(rowText(row)).toBe(
+      'Line 40, a move or look the game lacks, a stand-in shows: |move|p1a: X|Y|p2a: Z; Y',
+    )
   })
 
   // 994086's line 741 is a chat line with a team in Showdown's HTML (#31).
@@ -142,12 +145,12 @@ describe('the list of what the game does not show', () => {
   it('drops the markup from the detail as well', () => {
     const row = {
       line: 9,
-      what: 'dropped: raw',
+      what: NOT_SHOWN_WORDS.dropped.unsupported,
       text: '|raw|<b>x</b>',
       detail: 'a &amp; b',
       standIn: false,
     }
-    expect(rowText(row)).toBe('Line 9, dropped: raw: |raw| x; a & b')
+    expect(rowText(row)).toBe('Line 9, a line the viewer cannot show yet: |raw| x; a & b')
   })
 })
 

@@ -26,7 +26,7 @@ interface EffectSceneNumbers {
 /** The battle state, the numbers, the event's action and its index there, and the script's
  * events with the event's index among them. */
 export interface EffectScene {
-  readonly state: Pick<BattleState, 'inPlace' | 'placed' | 'hpOf' | 'hpTo'>
+  readonly state: Pick<BattleState, 'inPlace' | 'placed' | 'speciesOf' | 'hpOf' | 'hpTo'>
   readonly numbers: EffectSceneNumbers
   readonly action: Action
   readonly index: number
@@ -55,7 +55,10 @@ export function sequenceCommands(
 
 /** The battle's constant `name` (include/constants/battle.h); throws by name where bw2.json lacks
  * it. */
-export function battleConstant(scene: EffectScene, name: string): number {
+export function battleConstant(
+  scene: { readonly numbers: { readonly battle: Pick<BattleNumbers, 'constants'> } },
+  name: string,
+): number {
   const value = scene.numbers.battle.constants[name]
   if (value === undefined) throw new Error(`bw2.json has no ${name}`)
   return value

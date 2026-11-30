@@ -11,19 +11,21 @@ import type { ScriptEvent } from '../../script/events.ts'
  * lane plan D4). `item`: an item the log reveals that Gen 5 lacks, which the party writes as
  * none (#139, D6). `set`: a member the log reveals no move, item or ability of, which holds what
  * the ruled set gives it (D4). `team`: a side whose team size exceeds the members the log shows;
- * the party holds those (D5).
+ * the party holds those (D5). `name`: a trainer's or a Pokémon's name past the room the game keeps
+ * for it, which shows cut short (#142, plan D11).
  */
 interface TeamFallback {
   readonly line: number
-  readonly kind: 'character' | 'moves' | 'game' | 'item' | 'set' | 'team'
+  readonly kind: 'character' | 'moves' | 'game' | 'item' | 'set' | 'team' | 'name'
   readonly detail: string
 }
 
 /** `unplayed`: an event that Black 2 does not play yet (#110, lane plan D8). `line`: a line that
  * Black 2 has no message for and that neither prints nor plays, so nothing shows for it; a
  * message of the simulator, a winner and a tie print in the text box instead (#118), and an
- * empty message is a `line`. `plain`: a switch-in that plays as a plain switch or drag, and
- * `detail` names what of it does not show. `event` is the battle script's kind of the event. */
+ * empty message is a `line`. `plain`: a drag by Red Card or with no move, which plays with Roar's
+ * look (#142, plan D6), and `detail` names the drag with the move before it. `event` is the
+ * battle script's kind of the event. */
 interface EventFallback {
   readonly line: number
   readonly kind: 'unplayed' | 'line' | 'plain'
@@ -75,12 +77,13 @@ export const lineFallback = (event: ScriptEvent, detail: string): Gen5Fallback =
   detail,
 })
 
-/** The fallback of a switch-in that plays as a plain one; `missing` is what does not show. */
-export const plainFallback = (event: ScriptEvent, missing: string): Gen5Fallback => ({
+/** The fallback of a drag that plays with Roar's look in place of its own; `move` is the log's
+ * last move before it, if any. */
+export const plainFallback = (event: ScriptEvent, move: string | undefined): Gen5Fallback => ({
   line: event.line,
   kind: 'plain',
   event: event.kind,
-  detail: `plays as a plain switch: ${missing}`,
+  detail: `a drag${move === undefined ? '' : ` after ${move}`} shows Roar's look in place of its own`,
 })
 
 /** The fallbacks in line order; fallbacks of one line keep their order. */

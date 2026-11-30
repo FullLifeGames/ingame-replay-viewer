@@ -44,8 +44,9 @@ export const setLine = (label: string, source: SetSource): Gen5Line => ({
 const standard = (label: string, fn: string): Gen5Line =>
   standardLine(label, { file: FLOW, function: fn, put: 'PutMsg SC_MSG_STD' })
 
-/** The lines of a single battle's hits, misses, failures, a heal by Leftovers, a faint and a
- * drag. */
+/** The lines of a single battle's hits, misses, failures, a heal by Leftovers, a faint, a drag
+ * and U-turn's or Volt Switch's switch, which HandlerUturn sets up as the switch's first line
+ * (#142). */
 export const GEN5_LINES = {
   superEffective: standard('ItsSuperEffective', 'ServerDisplay_EffectivenessMessageMulti'),
   notVeryEffective: standard('ItsNotVeryEffective', 'ServerDisplay_EffectivenessMessageMulti'),
@@ -76,10 +77,18 @@ export const GEN5_LINES = {
     function: 'ServerControl_ForceSwitchCore',
     put: 'PutMsg SC_MSG_SET',
   }),
+  wentBack: setLine('WentBack', {
+    file: 'src/battle/handler/move_handlers.c',
+    function: 'HandlerUturn',
+    put: 'StrSetup set',
+  }),
 } as const satisfies Record<string, Gen5Line>
 
 /** The message ID of a line: its index in its bank, by its label. */
-export function lineId(text: TextNumbers, line: Pick<Gen5Line, 'bank' | 'label'>): number {
+export function lineId(
+  text: Pick<TextNumbers, Gen5Line['bank']>,
+  line: Pick<Gen5Line, 'bank' | 'label'>,
+): number {
   const id = text[line.bank][line.label]
   if (id === undefined) throw new Error(`bw2.json has no ${line.label}`)
   return id

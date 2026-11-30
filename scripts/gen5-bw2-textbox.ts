@@ -207,7 +207,7 @@ export function textBoxNumbers(input: TextBoxInput): TextBoxNumbers {
 export interface TextBoxParts {
   textBox: TextBoxNumbers
   font: FontNumbers
-  text: TextNumbers
+  text: Pick<TextNumbers, 'standard' | 'set'>
 }
 
 /** The letters a line of the window holds at least, each as wide as font 0's widest Latin letter:

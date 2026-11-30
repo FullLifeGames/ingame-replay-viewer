@@ -1,12 +1,13 @@
 // The one dispatch from an effect's kind and cause to the module that copies its server function
-// (#109, lane plan 109-5): status.ts, abilities.ts, stats.ts, field.ts, items.ts, swap.ts,
-// substitute.ts and move-effects.ts each give their commands or undefined for a cause not their
-// own. The abilities come before the stats: both write a drop with no cause, and only
-// Intimidate's run adds the pop-up's end. An event that no module writes has no sequence, and the
-// writer lists it as unplayed (D13, #110). Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// (#109, lane plan 109-5): absorb.ts, status.ts, abilities.ts, stats.ts, field.ts, items.ts,
+// swap.ts, substitute.ts and move-effects.ts each give their commands or undefined for a cause not
+// their own. The absorbing abilities (#142) and the abilities come before the stats: each writes a
+// raise or a drop with no cause, and only theirs add the pop-up's end. An event that no module
+// writes has no sequence, and the writer lists it as unplayed (D13, #110). Pure: every number of
+// the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { ABSORB_SEQUENCES } from './absorb.ts'
 import { ABILITY_SEQUENCES } from './abilities.ts'
 import { type EffectScene, sequenceCommands, type Sequences } from './effect-scene.ts'
 import { FIELD_SEQUENCES } from './field.ts'
@@ -19,6 +20,7 @@ import { SWAP_SEQUENCES } from './swap.ts'
 
 /** The effects' sequence records in the order the writer asks them. */
 const EFFECT_SEQUENCES: readonly Sequences[] = [
+  ABSORB_SEQUENCES,
   STATUS_SEQUENCES,
   ABILITY_SEQUENCES,
   STAT_SEQUENCES,

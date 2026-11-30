@@ -1,5 +1,5 @@
 // The lines of Black 2's text banks that the Gen 5 backend sends for a battle's effects (#109,
-// #110, #141): statuses, stat stages, a weather's damage, the hazards, held items, abilities and
+// #110, #141, #142): statuses, stat stages, a weather's damage, the hazards, held items, abilities and
 // the moves' own effects, each by its label in pokebw2's bank and with the C that puts or picks it.
 // The generator holds each label to the message IDs its function puts
 // (scripts/gen5-bw2-lines.ts), as for GEN5_LINES, and the backend finds the line's ID in bw2.json
@@ -80,6 +80,17 @@ const FIELD_LINES = {
   spikesEnd: standardLine('SpikesDisappearedFromAround', flowPicked('ServerDisplay_SideEffectEnd')),
 } as const satisfies Record<string, Gen5Line>
 
+/** The lines of an ability that takes a move in (#142): an absorbing ability's heal, and its line
+ * at full HP or at the stat's limit (CommonTypeRecoverHP; CommonTypeNoEffectRankUp sets up the
+ * same at its limit), Flash Fire's (HandlerFlashFireCheckNoEffect), and Sticky Hold's after Knock
+ * Off's hit (HandlerStickyHoldReaction). */
+const NO_EFFECT_LINES = {
+  absorbHeal: setLine('SHpRestored', abilityString('CommonTypeRecoverHP')),
+  noEffect: setLine('DoesntAffect', abilityString('CommonTypeRecoverHP')),
+  flashFire: setLine('PowerSFireType', abilityString('HandlerFlashFireCheckNoEffect')),
+  itemCannotBeStolen: setLine('SItemCannotStolen', abilityString('HandlerStickyHoldReaction')),
+} as const satisfies Record<string, Gen5Line>
+
 /** A held item's lines, Knock Off's, Trick's swap (HandlerTrick sets up the switch and one
  * obtained line for each item that moves), Iron Barbs' and Rough Skin's (HandlerRoughSkin), and the
  * lines of the abilities that announce themselves as their Pokémon comes in: Mold Breaker's,
@@ -127,4 +138,5 @@ export const GEN5_EFFECT_LINES = {
   ...FIELD_LINES,
   ...ITEM_AND_ABILITY_LINES,
   ...MOVE_LINES,
+  ...NO_EFFECT_LINES,
 } as const satisfies Record<string, Gen5Line>

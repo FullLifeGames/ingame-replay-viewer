@@ -45,9 +45,10 @@ describe('quietLines', () => {
       'battle overlay in main RAM, apart from the boot overlays',
       'entry layouts Kite, Lamp',
       'pkm layouts PartyPkm, PkmBlockA, PkmBlockB; block table, cipher and shiny bound read',
-      "text labels of the backend's lines found: standard 1 of 4, set 0 of 5",
-      "text labels of the backend's effect lines found: standard 0 of 4, set 1 of 49",
+      "text labels of the backend's lines found: standard 1 of 4, set 0 of 6",
+      "text labels of the backend's effect lines found: standard 0 of 4, set 1 of 53",
       "line sources checked: each of the backend's lines is what its function puts",
+      "move lines checked: each move's row of the move bank holds its own and its foe's line",
       TEXT_BOX_LINE,
       GAUGE_LINE,
       FORMS_LINE,
@@ -114,11 +115,15 @@ describe('quietLines', () => {
       argFormats: names('ARGS', 6, { code: 0, argCount: 0, puts: [] }),
       commandFormats: names('CMD', 7, 'ARGS_0'),
       pkm: { ...REPORT_NUMBERS.pkm, species: names('SPECIES', 8, 0), moves: names('MOVE', 9, 0) },
-      text: { standard: names('Bank0019_Text_Filler', 10, 0), set: names('Bank0018_Text', 11, 0) },
+      text: {
+        ...REPORT_NUMBERS.text,
+        standard: names('Bank0019_Text_Filler', 10, 0),
+        set: names('Bank0018_Text', 11, 0),
+      },
     }
     const ours = [
-      "text labels of the backend's lines found: standard 0 of 4, set 0 of 5",
-      "text labels of the backend's effect lines found: standard 0 of 4, set 0 of 49",
+      "text labels of the backend's lines found: standard 0 of 4, set 0 of 6",
+      "text labels of the backend's effect lines found: standard 0 of 4, set 0 of 53",
     ]
     const [pin, ...rest] = quietLines(sized)
     expect(pin).toBe('pokebw2 c0ffee')

@@ -76,11 +76,15 @@ function linesOf(text: string, measure: Measure): string[] {
   return lines
 }
 
+/** The name a printed line goes by in a fallback's detail; the not-shown list counts its
+ * characters by it (#133, D5). */
+export const PRINTED_LINE = 'the printed line'
+
 /** The pages of `text` from log line `line`: the font's "?" for each character it lacks, lines
  * within the window's width, at most the window's lines a page. */
 export function printedPages(text: string, line: number, numbers: PrintNumbers): Printed {
   const { advances, windowWidth, pageLines } = numbers.textBox
-  const fitted = fitName(text, numbers.font.chars, { line, what: 'the printed line' })
+  const fitted = fitName(text, numbers.font.chars, { line, what: PRINTED_LINE })
   const lines = linesOf(fitted.text, { advances, width: windowWidth, line })
   const pages: string[] = []
   for (let i = 0; i < lines.length; i += pageLines) {

@@ -64,7 +64,7 @@ const lacksLine = (event: ScriptEvent) =>
   (event.kind === 'effectStart' && olderStartDetail(event) !== undefined) ||
   (event.kind === 'cant' && olderCantDetail(event) !== undefined)
 /** The kinds that play in a block while a part of them is listed: a bar that moves silently
- * while its line waits (D6), and a switch-in that plays as a plain switch (`plain`). */
+ * while its line waits (D6), and a drag that plays with Roar's look (`plain`). */
 const IN_PART = new Set<ScriptEvent['kind']>(['damage', 'heal', 'setHp', 'switchIn'])
 
 const key = (event: { line: number; event?: string; kind: string }) =>
@@ -122,6 +122,20 @@ describe('the test replays of Gen 1 to 5', () => {
   })
 })
 
+// Scene: isolatedstar's name holds more characters than the invented room for the player's name,
+// so Black 2 shows it cut short and the list names it at its |player| line (#142, plan D11).
+describe('the names of gen5ou-2718717830', () => {
+  it('list isolatedstar’s name, cut short, at its player line', () => {
+    const replay = REPLAYS.find(({ id }) => id === 'gen5ou-2718717830')?.replay
+    const trainers = (replay?.fallbacks ?? []).filter(
+      (one) => one.kind === 'name' && one.detail.includes('trainer'),
+    )
+    expect(trainers).toEqual([
+      { line: 4, kind: 'name', detail: 'the near trainer’s name "isolatedstar" shows as "isola"' },
+    ])
+  })
+})
+
 // Scene: the replay spec of #107 and #139. The test replays that run go through the backend; each
 // event plays in a block, is shown by the park, the game or a turn, or is listed as not shown, and
 // the list names why by its kind.
@@ -133,7 +147,7 @@ describe('the test replays that run', () => {
       expect(places.filter((place) => place.listed > 1).map(({ event }) => key(event))).toEqual([])
       const count = (place: (typeof places)[number]) =>
         Number(place.shown) + Number(place.inBlock) + place.listed
-      // A silent bar (D6) or a plain switch is both: it plays in a block, and a part of it waits
+      // A silent bar (D6) or a `plain` drag is both: it plays in a block, and a part of it waits
       // in the list.
       const inPart = (place: (typeof places)[number]) =>
         IN_PART.has(place.event.kind) && place.inBlock && place.listed === 1 && !place.shown
@@ -187,17 +201,21 @@ describe('the test replays that run', () => {
   // member each log reveals nothing of (#139, D4). A Gen 1 or 2 lead holds no ability, so
   // no Pressure shows as it comes in (D2). A side that shows fewer members than its team size
   // lists `team` (D5). Gen 1's misses with no target and its sleeps by the move play, and its
-  // Reflect on one Pokémon is a line Black 2 lacks (D7); Rest's sleep waits as in Gen 5.
+  // Reflect on one Pokémon is a line Black 2 lacks (D7); Rest's sleep waits as in Gen 5. Each
+  // name past the invented rooms is a `name` row (#142): they hold fewer characters than the
+  // game's, so most species' names count here too.
   it('list what does not show by its kind and by event kind', () => {
     const lists = Object.fromEntries(
       REPLAYS.map(({ id, replay }) => [id, notShown(replay.fallbacks)]),
     )
     expect(lists).toEqual({
       'smogtours-gen1ou-995161': {
+        name: { party: 5 },
         unplayed: { status: 1, heal: 1 },
         line: { effectStart: 2 },
       },
       'gen2ou-2718267553': {
+        name: { party: 5 },
         unplayed: {
           sideStart: 2,
           sideEnd: 2,
@@ -208,25 +226,28 @@ describe('the test replays that run', () => {
           item: 1,
           statChange: 1,
         },
-        plain: { switchIn: 2 },
         set: { party: 1 },
         team: { party: 1 },
       },
       'gen3ou-2717564545': {
+        name: { party: 10 },
         unplayed: { move: 1, damage: 2, hitCount: 1, ability: 2, itemEnd: 1 },
         line: { weather: 4 },
         team: { party: 1 },
       },
       'gen4ou-2719079523': {
+        name: { party: 10 },
         line: { weather: 6 },
         unplayed: { itemEnd: 1, statChange: 1 },
         set: { party: 2 },
       },
       'gen5ou-2718717830': {
+        name: { party: 9 },
         line: { weather: 10 },
         set: { party: 1 },
       },
       'smogtours-gen5ou-862240': {
+        name: { party: 7 },
         line: { weather: 15 },
         set: { party: 1 },
       },

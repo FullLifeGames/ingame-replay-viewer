@@ -104,11 +104,15 @@ export const REPORT_NUMBERS: Bw2Numbers = {
   text: {
     standard: { Bank0019_Text_CriticalHit: 3, Bank0019_Text_FillerOne: 8 },
     set: { Bank0018_Text_FillerTwo: 5, Bank0018_Text_Burned: 6 },
+    moveMessage: { stride: 5, own: 1, foe: 4 },
   },
   flow: {
     damageKinds: { plain: 8, super: 6, resisted: 9 },
     recoverEffect: 0x4d,
     switchEffects: { switchOut: 0x5b, drag: 0x5e },
+    selfSwitchEffects: { MOVE_VOLT_SWITCH: 0x61, MOVE_U_TURN: 0x63 },
+    dragEffects: { MOVE_DRAGON_TAIL: 0x66, MOVE_CIRCLE_THROW: 0x68 },
+    batonPassFlag: 9,
     faintGaugeFlag: 3,
     chargeRelease: 0x17,
   },

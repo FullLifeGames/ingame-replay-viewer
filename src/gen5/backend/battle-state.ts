@@ -43,6 +43,8 @@ export interface BattleState {
   faint(ref: PokemonRef): void
   /** Follows the end of a disguise: the real Pokémon plays as the disguise's until it leaves. */
   alias(event: EventOf<'replace'>): void
+  /** `ref`'s species as the log writes it, its forme included. */
+  speciesOf(ref: PokemonRef): string
   /** The HP the game shows for `ref`, on the scale. */
   hpOf(ref: PokemonRef): number
   /** The side's party in the game's order, by mon ID. */
@@ -96,6 +98,7 @@ export function battleState(
     alias: (event) => {
       party.alias(event)
     },
+    speciesOf: (ref) => speciesOf(script, ref),
     hpOf,
     partyMonIds: (side) => party.order(side).map((index) => monIdAt({ side, index })),
     hpTo(ref, after) {

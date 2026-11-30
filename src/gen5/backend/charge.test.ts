@@ -73,6 +73,7 @@ describe('a charge skip', () => {
   })
 
   // Sky Attack through a Power Herb has the same lines, and the backend has no charge line for it.
+  // The silent bar opens the turn with no line, so the window hides first (turn-open.ts).
   it('lists a skip of a move with no generated charge line as unplayed, its bar moving', () => {
     expect(
       written(
@@ -83,6 +84,7 @@ describe('a charge skip', () => {
       ),
     ).toEqual({
       commands: [
+        { command: 'SC_HIDE_MSG_WINDOW', args: [NUMBERS.effects.hideWindow] },
         { command: 'SC_OP_SUBTRACT_HP', args: [40, 50] },
         { command: 'SC_UPDATE_HP_GAUGE', args: [40] },
       ],

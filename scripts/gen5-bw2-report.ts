@@ -109,6 +109,11 @@ const textChecks = (text: TextNumbers) =>
 /** The generator has held each of the backend's lines to what its function puts, or thrown. */
 const LINES_CHECKED = "line sources checked: each of the backend's lines is what its function puts"
 
+/** The generator has held every move's row of the move bank to the move line's rule, or thrown
+ * (#142). */
+const MOVE_LINES_CHECKED =
+  "move lines checked: each move's row of the move bank holds its own and its foe's line"
+
 /** The text box's places by name (#118), which the generator has read and checked or thrown: how
  * many of its keys, where its root lies, whether font 0 gives every character of both fonts an
  * advance, and the carrier's label. Counts of our own keys and truth values alone. */
@@ -148,6 +153,7 @@ export function quietLines(numbers: Bw2Numbers): string[] {
     pkmCheck(numbers.pkm),
     ...textChecks(numbers.text),
     LINES_CHECKED,
+    MOVE_LINES_CHECKED,
     textBoxCheck(numbers.textBox, numbers.font.chars),
     gaugeCheck(numbers.gauge),
     FORMS_CHECKED,
@@ -224,6 +230,7 @@ export function fullLines(numbers: Bw2Numbers): string[] {
       ),
     ),
     LINES_CHECKED,
+    `text move message ${JSON.stringify(numbers.text.moveMessage)}`,
     `flow ${JSON.stringify(numbers.flow)}`,
     `text box ${JSON.stringify(numbers.textBox)}`,
     `gauge ${JSON.stringify(numbers.gauge)}`,

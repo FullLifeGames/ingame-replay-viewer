@@ -7,6 +7,7 @@ import { firstRun, readMomentOptions, startLine, type StateFile } from './gen5-m
 import { CENSUS_TURNS } from './gen5-moment-census'
 import { EFFECTS_TURNS } from './gen5-moment-effects'
 import { HITS_TURN } from './gen5-moment-hits'
+import { SEQUENCES_TURNS } from './gen5-moment-sequences'
 import { SWITCHES_TURNS } from './gen5-moment-switches'
 
 const NOW = 1_000_000
@@ -72,7 +73,7 @@ describe('readMomentOptions', () => {
 
   it('refuses a scene it does not know, a bad save name and minutes that are not positive', () => {
     expect(() => readMomentOptions(['--scene', 'other'], NOW)).toThrow(
-      '--scene takes known, unknown, hits, switches, effects or census, not "other".',
+      '--scene takes known, unknown, hits, switches, effects, census or sequences, not "other".',
     )
     expect(() => readMomentOptions(['--save', '../route-20'], NOW)).toThrow(
       '--save takes lower-case letters and digits, with single hyphens between them, not "../route-20".',
@@ -228,6 +229,34 @@ describe('readMomentOptions', () => {
     })
     expect(() => readMomentOptions(['--scene', 'census'], NOW)).toThrow(
       "--scene census plays hand turns after a test replay's start: give it --replay <id>.",
+    )
+  })
+
+  // Scene: the scene run of #142 plays hand turns of the switches the server plays its own way:
+  // U-turn's and Volt Switch's went-back lines, Baton Pass, Natural Cure and Roar.
+  it('plays the sequences scene beside --replay alone, with -sequences at the end of the label', () => {
+    const replay = ['--replay', 'gen5ou-2718717830']
+    expect(readMomentOptions([...replay, '--scene', 'sequences'], NOW)).toMatchObject({
+      scene: 'sequences',
+      team: { from: 'replay', id: 'gen5ou-2718717830', turns: SEQUENCES_TURNS },
+      label: 'nosave-direct-gen5ou-2718717830-sequences',
+    })
+    expect(() => readMomentOptions(['--scene', 'sequences'], NOW)).toThrow(
+      "--scene sequences plays hand turns after a test replay's start: give it --replay <id>.",
+    )
+  })
+
+  // Scene: an effect that plays between two frames of a block's marks (Volt Switch's, #142) shows
+  // on a frame once that block alone is marked every other frame.
+  it('marks the blocks --fine names more finely, for a hand scene alone', () => {
+    const scene = ['--replay', 'gen5ou-2718717830', '--scene', 'sequences']
+    expect(readMomentOptions([...scene, '--fine', 'b11,b48'], NOW).fine).toEqual(['b11', 'b48'])
+    expect(readMomentOptions(scene, NOW)).not.toHaveProperty('fine')
+    expect(() => readMomentOptions(['--fine', 'b11'], NOW)).toThrow(
+      '--fine is for a hand scene alone: its blocks are named b1, b2 and on.',
+    )
+    expect(() => readMomentOptions([...scene, '--fine', 'b11,x'], NOW)).toThrow(
+      '--fine takes block names such as b11,b48, not "b11,x".',
     )
   })
 

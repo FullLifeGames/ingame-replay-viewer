@@ -94,7 +94,8 @@ describe('the census turns as blocks', () => {
 
   it('list no unplayed effect: only the rain’s turns, which Black 2 shows nothing for', () => {
     const turn = lineOf('|turn|1')
-    const listed = replay.fallbacks.filter((one) => one.line >= turn)
+    // A name the invented room cuts short is the party's row, at a switch-in (#142).
+    const listed = replay.fallbacks.filter((one) => one.line >= turn && one.kind !== 'name')
     expect(listed.filter((one) => one.kind === 'unplayed')).toEqual([])
     expect(listed.map((one) => [one.line, one.kind])).toEqual(
       linesOf('|-weather|RainDance|[upkeep]').map((at) => [at, 'line']),
