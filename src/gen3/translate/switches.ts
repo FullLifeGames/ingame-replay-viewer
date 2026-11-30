@@ -4,12 +4,14 @@
 // Destiny Bond's attacker hears the held line and drains its bar before it faints; a target that
 // a multi-hit move's last hit knocks out hears the move's last lines after its own. Illusion's end
 // swaps the real Pokémon in without a word; the `-end` after it says the game's line. Neutralizing
-// Gas's end comes after the withdraw and before the faint (`gas.ts`).
+// Gas's end comes after the withdraw and before the faint (`gas.ts`); a Dynamax's end comes after
+// "come back!", before the withdraw, and before the faint (`dynamax.ts`).
 import { illusionGap } from '../fallbacks'
 import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { PokemonRef } from '../../script/types'
 import type { Context, EventOf } from './context'
+import { dynamaxOverOnFaint, dynamaxOverOnSwitch } from './dynamax'
 import { pursuedBefore, takeDown } from './effects'
 import { gasOverOnFaint, gasOverOnSwitch } from './gas'
 import { afterFaint } from './hits'
@@ -63,6 +65,7 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
   if (!dragged && cause === undefined && !calledBack(replaces, ctx)) {
     ctx.print(line, withdrawn(ctx.mon(replaces), ctx.player(side).text))
   }
+  dynamaxOverOnSwitch(replaces, ctx)
   ctx.emit(line, { op: 'withdraw', side })
   gasOverOnSwitch(replaces, ctx)
 }
@@ -74,6 +77,7 @@ const calledBack = (who: PokemonRef, ctx: Context) =>
 export function faint({ who, line }: EventOf<'faint'>, ctx: Context): void {
   takeDown(who, line, ctx)
   gasOverOnFaint(who, ctx)
+  dynamaxOverOnFaint(who, line, ctx)
   ctx.emit(line, { op: 'faint', side: ctx.activeSide(who) })
   ctx.print(line, fainted(ctx.mon(who)))
   afterFaint(who, ctx)

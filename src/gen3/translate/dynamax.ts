@@ -1,20 +1,24 @@
-// A Dynamax's start and end as the pinned game plays them (#135, plan D3 to D5). The start:
-// `ActivateDynamax` (src/battle_dynamax.c) runs `BattleScript_DynamaxBegins`, which empties the
-// text box (`flushtextbox`) and says STRINGID_TIMETODYNAMAX, or STRINGID_TIMETOGIGANTAMAX where
-// `jumpifcangigantamax` takes it, before the switch-in and `B_ANIM_DYNAMAX_GROWTH`. Its line that
-// names the Pokémon waits on B_SHOW_DYNAMAX_MESSAGE, which `include/config/battle.h` sets FALSE,
-// so the start names no Pokémon. The end: `HandleEndTurnDynamax` (src/battle_end_turn.c)
-// runs `BattleScript_DynamaxEnds` after the third turn, and `undodynamax` (`BS_UndoDynamax`) runs
-// `BattleScript_DynamaxEnds_Ret` from `BattleScript_DoSwitchOut` and `BattleScript_FaintBattler`;
-// each empties the text box and plays `B_ANIM_FORM_CHANGE` with no line. The stream has no state
-// for the growth and the shrink, so each is a mechanic gap. `scripts/gen3-dynamax.test.ts` holds
+// A Dynamax's start and end as the pinned game plays them (#135, plan D3 to D5; #136, D4 and D8).
+// The start: `ActivateDynamax` (src/battle_dynamax.c) runs `BattleScript_DynamaxBegins`, which
+// empties the text box (`flushtextbox`) and says STRINGID_TIMETODYNAMAX, or
+// STRINGID_TIMETOGIGANTAMAX where `jumpifcangigantamax` takes it, before the switch-in and
+// `B_ANIM_DYNAMAX_GROWTH`; DYNAMAX plays those two. Its line that names the Pokémon waits on
+// B_SHOW_DYNAMAX_MESSAGE, which `include/config/battle.h` sets FALSE, so the start names no
+// Pokémon. A Gigantamax grows the usual sprite, and its form stays a mechanic gap. The end:
+// `HandleEndTurnDynamax` (src/battle_end_turn.c) runs `BattleScript_DynamaxEnds` after the third
+// turn, which empties the text box and plays `B_ANIM_FORM_CHANGE` with no line; DYNAMAX_END plays
+// the form change. `undodynamax` (`BS_UndoDynamax`) runs `BattleScript_DynamaxEnds_Ret`, which
+// pauses after it, from `BattleScript_DoSwitchOut` after "come back!" and from
+// `BattleScript_FaintBattler` before the faint. The log writes that end before the switch line and
+// none at a faint, so the withdraw and the faint play it. `scripts/gen3-dynamax.test.ts` holds
 // these scripts against the pinned tree.
 import { Dex, toID } from '@pkmn/dex'
 
-import type { Effect } from '../../script/types'
+import type { ScriptEvent } from '../../script/events'
+import type { Effect, PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import { timeToDynamax } from '../text/phrases-dynamax'
-import type { Context, EventOf } from './context'
+import { type Context, type EventOf, sameMon } from './context'
 
 const DYNAMAX = Dex.conditions.get('Dynamax').id
 
@@ -24,20 +28,75 @@ const GIGANTAMAX_DETAIL = 'Gmax'
 /** Whether `effect` is the Dynamax itself, by @pkmn's condition id. */
 const isDynamax = (effect: Effect) => effect.kind === undefined && toID(effect.name) === DYNAMAX
 
-/** A Dynamax's start: the empty text box and the line before the growth; false for any other. */
+type EndEvent = EventOf<'effectEnd'>
+
+/** Whether `event` starts or ends a Dynamax of `who`. */
+const dynamaxOf = (event: ScriptEvent | undefined, who: PokemonRef) =>
+  (event?.kind === 'effectStart' || event?.kind === 'effectEnd') &&
+  isDynamax(event.effect) &&
+  sameMon(event.who, who)
+
+/** Whether `event` ends a Dynamax of `who`. */
+const endsDynamax = (event: ScriptEvent | undefined, who: PokemonRef): event is EndEvent =>
+  event?.kind === 'effectEnd' && dynamaxOf(event, who)
+
+/** Whether `event` is the silent heal of `who` that the log writes after its Dynamax's end. */
+const healOf = (event: ScriptEvent | undefined, who: PokemonRef) =>
+  event?.kind === 'heal' && event.silent === true && sameMon(event.who, who)
+
+/** The event `offset` places from the one in hand, over a silent heal of `who` in between. */
+function pastHeal(offset: -1 | 1, who: PokemonRef, ctx: Context): ScriptEvent | undefined {
+  const next = ctx.near(offset)
+  return healOf(next, who) ? ctx.near(2 * offset) : next
+}
+
+/** `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`. */
+function endWithPause(who: PokemonRef, line: number, ctx: Context): void {
+  ctx.emit(line, { op: 'flushTextBox' })
+  ctx.emit(line, { op: 'dynamaxEnd', side: ctx.activeSide(who) })
+  ctx.emit(line, { op: 'pause', wait: 'short' })
+}
+
+/** A Dynamax's start: the empty text box, the line and the growth; false for any other. */
 export function dynamaxStart(event: EventOf<'effectStart'>, ctx: Context): boolean {
   if (!isDynamax(event.effect)) return false
   const gigantamax = event.detail === GIGANTAMAX_DETAIL
   ctx.emit(event.line, { op: 'flushTextBox' })
   ctx.print(event.line, timeToDynamax(gigantamax))
-  ctx.note(event.line, mechanicGap(gigantamax ? 'Gigantamax' : event.effect.name, 'starting'))
+  ctx.emit(event.line, { op: 'dynamax', side: ctx.activeSide(event.who) })
+  if (gigantamax) ctx.note(event.line, mechanicGap('Gigantamax', 'starting'))
   return true
 }
 
-/** A Dynamax's end: the empty text box and no line; false for any other effect. */
-export function dynamaxEnd(event: EventOf<'effectEnd'>, ctx: Context): boolean {
+/**
+ * A Dynamax's end: the empty text box and the end with no line; false for any other effect. An end
+ * before its side's switch waits for the withdraw.
+ */
+export function dynamaxEnd(event: EndEvent, ctx: Context): boolean {
   if (!isDynamax(event.effect)) return false
+  const next = pastHeal(1, event.who, ctx)
+  if (next?.kind === 'switchIn' && sameMon(next.replaces, event.who)) return true
   ctx.emit(event.line, { op: 'flushTextBox' })
-  ctx.note(event.line, mechanicGap(event.effect.name, 'ending'))
+  ctx.emit(event.line, { op: 'dynamaxEnd', side: ctx.activeSide(event.who) })
   return true
+}
+
+/** After "come back!" for `who`: the end of its Dynamax that waited, at the end's own line. */
+export function dynamaxOverOnSwitch(who: PokemonRef, ctx: Context): void {
+  const end = pastHeal(-1, who, ctx)
+  if (endsDynamax(end, who)) endWithPause(who, end.line, ctx)
+}
+
+/** Whether `who` is under a Dynamax: its last start or end since its switch-in is a start. */
+function dynamaxed(who: PokemonRef, ctx: Context): boolean {
+  for (const earlier of ctx.script.events.slice(0, ctx.at).toReversed()) {
+    if (dynamaxOf(earlier, who)) return earlier.kind === 'effectStart'
+    if (earlier.kind === 'switchIn' && sameMon(earlier.who, who)) return false
+  }
+  return false
+}
+
+/** Before the faint of `who`: the end of its Dynamax, which the log does not write. */
+export function dynamaxOverOnFaint(who: PokemonRef, line: number, ctx: Context): void {
+  if (dynamaxed(who, ctx)) endWithPause(who, line, ctx)
 }
