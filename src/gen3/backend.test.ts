@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
+import { ScriptError } from '../script/errors'
+import type { BattleScript } from '../script/events'
 import { scriptOf } from '../script/testing'
 import { buildGen3Stream, gensText, PLAYED_GENS, PLAYED_GENS_TEXT } from './backend'
 import { Gen3Error, GenerationRefusal } from './errors'
@@ -10,6 +12,9 @@ import trainerPics from './tables/trainer-pics.json'
 import { streamOfLog } from './testing'
 
 const full = { maxHp: 100, level: 100, shiny: false } as const
+
+/** A Gen 9 script that names Gen 10, which no log gives today. */
+const gen10Script = (): BattleScript => ({ ...buildBattleScript('|gen|9\n'), gen: 10 })
 
 describe('buildGen3Stream', () => {
   it('takes each trainer pic from the avatar on the player line (#20)', () => {
@@ -131,23 +136,36 @@ describe('buildGen3Stream', () => {
     })
   })
 
-  it.each([8])(
-    'refuses a Gen %i battle with a GenerationRefusal that carries the gen (#87, #88, #125, #131)',
-    (gen) => {
-      const script = buildBattleScript(`|gen|${String(gen)}\n`)
-      expect(() => buildGen3Stream(script)).toThrow(GenerationRefusal)
-      expect(() => buildGen3Stream(script)).toThrow(expect.objectContaining({ gen }))
-    },
-  )
+  it('builds a stream for a Gen 8 battle (#135)', () => {
+    const script = buildBattleScript(
+      ['|gen|8', '|player|p1|Alice|1|', '|player|p2|Bob|2|', '|start'].join('\n') +
+        '\n|switch|p1a: Dragapult|Dragapult, F|100/100\n|switch|p2a: Corviknight|Corviknight, M|100/100\n',
+    )
+    expect(buildGen3Stream(script).instructions.at(-1)).toEqual({
+      line: 5,
+      instruction: { op: 'end', outcome: 'unknown' },
+    })
+  })
 
-  it('refuses a Gen 8 log with a GenerationRefusal that names the played generations (#59, #88)', () => {
-    const script = buildBattleScript('|gen|8\n')
-    expect(() => buildGen3Stream(script)).toThrow(Gen3Error)
-    expect(() => buildGen3Stream(script)).toThrow(
+  // No log reaches the refusal since Gen 8 plays (#135): the script stops at a later generation
+  // first. These specs build a Gen 10 script by hand, as a client that follows Gen 10 would.
+  it('stops a |gen|10 log at the script, which the client cannot follow (#135)', () => {
+    expect(() => buildBattleScript('|gen|10\n')).toThrow(ScriptError)
+    expect(() => buildBattleScript('|gen|10\n')).toThrow('the client cannot follow "|gen|10"')
+  })
+
+  it('refuses a Gen 10 script with a GenerationRefusal that carries the gen (#87, #135)', () => {
+    expect(() => buildGen3Stream(gen10Script())).toThrow(GenerationRefusal)
+    expect(() => buildGen3Stream(gen10Script())).toThrow(expect.objectContaining({ gen: 10 }))
+  })
+
+  it('refuses a Gen 10 script with a GenerationRefusal that names the played generations (#59, #135)', () => {
+    expect(() => buildGen3Stream(gen10Script())).toThrow(Gen3Error)
+    expect(() => buildGen3Stream(gen10Script())).toThrow(
       expect.objectContaining({
         name: 'GenerationRefusal',
-        gen: 8,
-        message: 'the stream plays Gen 1 to 7 and Gen 9 battles, this one is Gen 8',
+        gen: 10,
+        message: 'the stream plays Gen 1 to 9 battles, this one is Gen 10',
       }),
     )
   })
@@ -155,7 +173,11 @@ describe('buildGen3Stream', () => {
 
 describe('gensText', () => {
   it('writes a run of generations as a range and joins the runs with "and" (#88, #131)', () => {
-    expect(gensText([1, 2, 3, 4, 5, 6, 7, 9])).toBe('Gen 1 to 7 and Gen 9')
+    expect(gensText([1, 2, 3, 9])).toBe('Gen 1 to 3 and Gen 9')
+  })
+
+  it('writes the played generations as one run (#135)', () => {
+    expect(gensText(PLAYED_GENS)).toBe('Gen 1 to 9')
   })
 
   it('sorts the generations before it joins their runs', () => {

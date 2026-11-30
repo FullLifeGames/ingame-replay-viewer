@@ -17,10 +17,10 @@ export interface LoadedReplay {
 
 /** The Gen 5 replay, the battle's end and the log's lines of a test replay's JSON. */
 export function loadReplay(json: unknown, numbers: ReplayNumbers): LoadedReplay {
-  const { log } = readReplay(json)
+  const { id, log } = readReplay(json)
   const script = buildBattleScript(log)
   return {
-    replay: buildGen5Replay(script, numbers),
+    replay: buildGen5Replay(script, numbers, id),
     end: replayEnd(script),
     lines: readLines(log).map((line) => line.text),
   }

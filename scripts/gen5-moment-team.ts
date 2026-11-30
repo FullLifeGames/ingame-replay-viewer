@@ -14,6 +14,8 @@ import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import type { FormNumbers } from '../src/gen5/bw2-numbers.ts'
 import type { ParkNames } from '../src/gen5/direct-park.ts'
 import { type PkmFormat, pkmFormat } from '../src/gen5/pkm-members.ts'
+import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
+import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
 import type { MomentTeam } from './gen5-moment-args.ts'
 import type * as MomentReplay from './gen5-moment-replay.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -159,9 +161,10 @@ export function teamParties(
   return { ...sealParties(written, format), written }
 }
 
-/** The direct entry's team as the park writes it: the hand team with the names given, which has
- * no fallback, or the test replay's teams and names. src/script/ resolves as the page's bundler
- * does, which plain Node cannot load, so the replay's module goes through Vite's module runner. */
+/** The direct entry's team as the park writes it: the hand team (no fallback) with the names
+ * given, the Youngster and the set's first background, or the test replay's teams, names, far
+ * class and background. src/script/ resolves as the page's bundler does, which plain Node cannot
+ * load, so the replay's module goes through Vite's module runner. */
 export async function momentTeam(
   team: MomentTeam,
   numbers: ReplayNumbers,
@@ -169,7 +172,8 @@ export async function momentTeam(
   if (team.from === 'hand') {
     const hand = teamParties(pkmFormat(numbers), team.names, numbers.forms)
     const none = { fallbacks: [], replay: undefined, orders: [], lines: [], end: undefined }
-    return { ...hand, names: team.names, ...none }
+    const fixed = { opponentClass: FALLBACK_CLASS, background: BACKGROUND_ZONES[0] }
+    return { ...hand, names: team.names, ...fixed, ...none }
   }
   const path = join(GEN5_PATHS.repo, 'scripts', 'gen5-moment-replay.ts')
   const { module } = await runnerImport<typeof MomentReplay>(path, {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventsAt, eventsFrom, NEXT, refIn, replayScript, scriptOf } from '../testing'
+import { eventsAt, eventsFrom, gen8ScriptOf, NEXT, refIn, replayScript, scriptOf } from '../testing'
 
 // Built once, outside the specs' time limit.
 const REPLAY_994052 = replayScript('smogtours-gen3ou-994052')
@@ -79,6 +79,15 @@ describe('the move rules', () => {
         who: refIn(script, 'far', 'Machine Passage'),
         effect: { name: 'Protect' },
       },
+    ])
+  })
+
+  // @pkmn/protocol turns Protect's activation into `-block` and leaves Max Guard's (#135, D7).
+  it("makes Max Guard's activation a block event, as Protect's", () => {
+    const script = gen8ScriptOf('|-activate|p2a: Tyranitar|move: Max Guard')
+
+    expect(eventsAt(script, NEXT)).toEqual([
+      { kind: 'block', line: NEXT, who: TYRANITAR, effect: { kind: 'move', name: 'Max Guard' } },
     ])
   })
 

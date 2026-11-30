@@ -1,10 +1,11 @@
-{"length":14025,"crc32":"58476bf1","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
+{"length":14037,"crc32":"6b5c7164","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by Christos!"}
 {"line":25,"op":"print","text":"Christos sent out Tyranitar!"}
 {"line":25,"op":"sendOut","side":"far","slot":0,"hp":100,"status":"none"}
 {"line":24,"op":"print","text":"Go! Stantler!"}
 {"line":24,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":26,"op":"pause","wait":"short"}
 {"line":26,"op":"ability","side":"far","ability":45,"show":true}
 {"line":26,"op":"weather","weather":"sand"}
 {"line":26,"op":"print","text":"A sandstorm kicked up!"}
@@ -185,6 +186,7 @@
 {"line":150,"op":"print","text":"Go! Gyarados!"}
 {"line":150,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
 {"line":151,"op":"ability","side":"near","ability":22,"show":true}
+{"line":152,"op":"pause","wait":"short"}
 {"line":152,"op":"ability","side":"far","ability":29,"show":true}
 {"line":152,"op":"print","text":"The opposing Metagross's stats were not lowered!"}
 {"line":152,"op":"ability","side":"far","ability":29,"show":false}
@@ -265,6 +267,7 @@
 {"line":206,"op":"withdraw","side":"far"}
 {"line":206,"op":"print","text":"Christos sent out Tyranitar!"}
 {"line":206,"op":"switchIn","side":"far","slot":0,"hp":42,"status":"none"}
+{"line":207,"op":"pause","wait":"short"}
 {"line":207,"op":"ability","side":"far","ability":45,"show":true}
 {"line":207,"op":"weather","weather":"sand"}
 {"line":207,"op":"print","text":"A sandstorm kicked up!"}
@@ -444,6 +447,7 @@
 {"line":322,"op":"print","text":"Go! Stantler!"}
 {"line":322,"op":"switchIn","side":"near","slot":0,"hp":80,"status":"none"}
 {"line":323,"op":"ability","side":"near","ability":22,"show":true}
+{"line":324,"op":"pause","wait":"short"}
 {"line":324,"op":"ability","side":"far","ability":29,"show":true}
 {"line":324,"op":"print","text":"The opposing Metagross's stats were not lowered!"}
 {"line":324,"op":"ability","side":"far","ability":29,"show":false}

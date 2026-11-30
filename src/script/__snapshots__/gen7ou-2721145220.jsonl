@@ -1,0 +1,84 @@
+{"gen":7,"format":"[Gen 7] OU","teams":{"near":[{"species":"Scizor","name":"Scizor","gender":"M","level":100,"shiny":false},{"species":"Victini","name":"Victini","level":100,"shiny":false},{"species":"Tapu Koko","name":"Tapu Koko","level":100,"shiny":false},{"species":"Landorus-Therian","name":"Landorus","gender":"M","level":100,"shiny":false},{"species":"Rotom-Wash","name":"Rotom","level":100,"shiny":false},{"species":"Tapu Lele","name":"Tapu Lele","level":100,"shiny":false}],"far":[{"species":"Victini","name":"Victini","level":100,"shiny":false},{"species":"Excadrill","name":"Excadrill","gender":"F","level":100,"shiny":false},{"species":"Tapu Lele","name":"Tapu Lele","level":100,"shiny":false},{"species":"Serperior","name":"Serperior","gender":"M","level":100,"shiny":false},{"species":"Mawile","name":"Mawile","gender":"M","level":100,"shiny":false},{"species":"Hawlucha","name":"Hawlucha","gender":"M","level":100,"shiny":false}]},"preview":{"near":[{"species":"Scizor","gender":"M","level":100},{"species":"Victini","level":100},{"species":"Tapu Koko","level":100},{"species":"Landorus-Therian","gender":"M","level":100},{"species":"Rotom-Wash","level":100},{"species":"Tapu Lele","level":100}],"far":[{"species":"Victini","level":100},{"species":"Excadrill","gender":"F","level":100},{"species":"Tapu Lele","level":100},{"species":"Serperior","gender":"M","level":100},{"species":"Mawile","gender":"M","level":100},{"species":"Hawlucha","gender":"M","level":100}]}}
+{"line":0,"text":"|raw|<div class=\"broadcast-blue\"><strong>This battle is required to be public due to a player having a name starting with 'smlt3yex'.</div>","reason":"room"}
+{"line":1,"text":"|j|☆SMLT3YEX Mwoon","reason":"chat"}
+{"line":2,"text":"|j|☆SMLT3YEX arkos","reason":"chat"}
+{"line":3,"text":"|t:|1795937243","reason":"timestamp"}
+{"line":4,"text":"|gametype|singles","reason":"metadata"}
+{"kind":"player","line":5,"side":"near","name":"SMLT3YEX Mwoon","avatar":"allister","rating":1526}
+{"kind":"player","line":6,"side":"far","name":"SMLT3YEX arkos","avatar":"hilbert","rating":1445}
+{"line":7,"text":"|gen|7","reason":"metadata"}
+{"line":8,"text":"|tier|[Gen 7] OU","reason":"metadata"}
+{"line":9,"text":"|rated|","reason":"metadata"}
+{"line":10,"text":"|rule|HP Percentage Mod: HP is shown in percentages","reason":"rule"}
+{"line":11,"text":"|rule|Endless Battle Clause: Forcing endless battles is banned","reason":"rule"}
+{"line":12,"text":"|rule|Sleep Clause Mod: Limit one foe put to sleep","reason":"rule"}
+{"line":13,"text":"|rule|Species Clause: Limit one of each Pokemon","reason":"rule"}
+{"line":14,"text":"|rule|OHKO Clause: OHKO moves are banned","reason":"rule"}
+{"line":15,"text":"|rule|Evasion Items Clause: Evasion items are banned","reason":"rule"}
+{"line":16,"text":"|rule|Evasion Moves Clause: Evasion moves are banned","reason":"rule"}
+{"line":17,"text":"|clearpoke","reason":"preview"}
+{"line":18,"text":"|poke|p1|Scizor, M|item","reason":"preview"}
+{"line":19,"text":"|poke|p1|Victini|item","reason":"preview"}
+{"line":20,"text":"|poke|p1|Tapu Koko|item","reason":"preview"}
+{"line":21,"text":"|poke|p1|Landorus-Therian, M|item","reason":"preview"}
+{"line":22,"text":"|poke|p1|Rotom-Wash|item","reason":"preview"}
+{"line":23,"text":"|poke|p1|Tapu Lele|item","reason":"preview"}
+{"line":24,"text":"|poke|p2|Victini|item","reason":"preview"}
+{"line":25,"text":"|poke|p2|Excadrill, F|item","reason":"preview"}
+{"line":26,"text":"|poke|p2|Tapu Lele|item","reason":"preview"}
+{"line":27,"text":"|poke|p2|Serperior, M|item","reason":"preview"}
+{"line":28,"text":"|poke|p2|Mawile, M|item","reason":"preview"}
+{"line":29,"text":"|poke|p2|Hawlucha, M|item","reason":"preview"}
+{"line":30,"text":"|teampreview","reason":"preview"}
+{"line":31,"text":"|inactive|Battle timer is ON: inactive players will automatically lose when time's up. (requested by SMLT3YEX Mwoon)","reason":"timer"}
+{"line":32,"text":"|j| NoName6392","reason":"chat"}
+{"line":33,"text":"|inactive|SMLT3YEX Mwoon has 120 seconds left.","reason":"timer"}
+{"line":34,"text":"|","reason":"spacer"}
+{"line":35,"text":"|t:|1795937282","reason":"timestamp"}
+{"kind":"teamSize","line":36,"side":"near","size":6}
+{"kind":"teamSize","line":37,"side":"far","size":6}
+{"kind":"battleStart","line":38}
+{"kind":"switchIn","line":39,"who":{"side":"near","index":3},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":40,"who":{"side":"far","index":1},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":41,"who":{"side":"far","index":1},"ability":"Mold Breaker"}
+{"kind":"ability","line":42,"who":{"side":"near","index":3},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":43,"who":{"side":"far","index":1},"stat":"atk","stages":-1}
+{"kind":"turn","line":44,"number":1}
+{"line":45,"text":"|","reason":"spacer"}
+{"line":46,"text":"|t:|1795937288","reason":"timestamp"}
+{"kind":"move","line":47,"user":{"side":"far","index":1},"move":"Stealth Rock","target":{"side":"near","index":3}}
+{"kind":"sideStart","line":48,"side":"near","condition":{"name":"Stealth Rock","kind":"move"}}
+{"kind":"move","line":49,"user":{"side":"near","index":3},"move":"Earthquake","target":{"side":"far","index":1}}
+{"kind":"itemEnd","line":51,"who":{"side":"far","index":1},"item":"Focus Sash"}
+{"kind":"damage","line":52,"who":{"side":"far","index":1},"hp":{"hp":1,"max":100},"effectiveness":"super","folded":[50]}
+{"line":53,"text":"|","reason":"spacer"}
+{"line":54,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":55,"number":2}
+{"line":56,"text":"|","reason":"spacer"}
+{"line":57,"text":"|t:|1795937291","reason":"timestamp"}
+{"kind":"move","line":58,"user":{"side":"far","index":1},"move":"Rock Tomb","target":{"side":"near","index":3}}
+{"kind":"damage","line":59,"who":{"side":"near","index":3},"hp":{"hp":90,"max":100}}
+{"kind":"statChange","line":60,"who":{"side":"near","index":3},"stat":"spe","stages":-1}
+{"kind":"move","line":61,"user":{"side":"near","index":3},"move":"U-turn","target":{"side":"far","index":1}}
+{"kind":"damage","line":63,"who":{"side":"far","index":1},"hp":{"hp":0,"max":100},"effectiveness":"resisted","folded":[62]}
+{"kind":"faint","line":64,"who":{"side":"far","index":1}}
+{"line":65,"text":"|","reason":"spacer"}
+{"line":66,"text":"|t:|1795937309","reason":"timestamp"}
+{"kind":"switchIn","line":67,"who":{"side":"near","index":4},"replaces":{"side":"near","index":3},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":68,"who":{"side":"near","index":4},"hp":{"hp":88,"max":100},"cause":{"name":"Stealth Rock"}}
+{"line":69,"text":"|","reason":"spacer"}
+{"line":70,"text":"|upkeep","reason":"upkeep"}
+{"line":71,"text":"|","reason":"spacer"}
+{"line":72,"text":"|t:|1795937316","reason":"timestamp"}
+{"kind":"switchIn","line":73,"who":{"side":"far","index":3},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"turn","line":74,"number":3}
+{"line":75,"text":"|","reason":"spacer"}
+{"line":76,"text":"|t:|1795937321","reason":"timestamp"}
+{"kind":"switchIn","line":77,"who":{"side":"far","index":0},"replaces":{"side":"far","index":3},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"move","line":78,"user":{"side":"near","index":4},"move":"Volt Switch","target":{"side":"far","index":0}}
+{"kind":"damage","line":79,"who":{"side":"far","index":0},"hp":{"hp":77,"max":100}}
+{"kind":"message","line":80,"text":"SMLT3YEX arkos forfeited."}
+{"line":81,"text":"|","reason":"spacer"}
+{"kind":"win","line":82,"side":"near","name":"SMLT3YEX Mwoon"}
+{"line":83,"text":"|raw|SMLT3YEX Mwoon's rating: 1526 &rarr; <strong>1541</strong><br />(+15 for winning)","reason":"room"}
+{"line":84,"text":"|raw|SMLT3YEX arkos's rating: 1445 &rarr; <strong>1430</strong><br />(-15 for losing)","reason":"room"}

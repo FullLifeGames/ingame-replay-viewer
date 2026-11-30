@@ -1,8 +1,9 @@
 // Phrases for effects that last one turn or until their holder's next move, and for the moves
-// they keep off (plan §5): Protect, Endure, Focus Punch's focus, Snatch, Destiny Bond, Grudge,
-// Safeguard.
+// they keep off (plan §5): Protect, with Max Guard on its lines, Endure, Focus Punch's focus,
+// Snatch, Destiny Bond, Grudge, Safeguard.
 import { toID } from '@pkmn/dex'
 
+import { isMaxGuard } from '../../script/max-guard'
 import type { Effect } from '../../script/types'
 import { held, type Mon, nameAtStart } from './names'
 import { type Line, start } from './phrases-effects'
@@ -30,6 +31,14 @@ export const TURN_TEMPLATES = {
 
 const E = TURN_TEMPLATES
 
+const PROTECT = toID('Protect')
+
+/**
+ * The id whose lines `effect` says. Max Guard is `EFFECT_PROTECT` (`src/data/moves_info.h`), so it
+ * says Protect's lines.
+ */
+const idOf = (effect: Effect) => (isMaxGuard(effect.name) ? PROTECT : toID(effect.name))
+
 const SINGLE_TURN: Readonly<Record<string, Line>> = {
   protect: E.protecting.render,
   endure: E.braced.render,
@@ -39,7 +48,7 @@ const SINGLE_TURN: Readonly<Record<string, Line>> = {
 
 /** An effect that lasts the turn, such as Protect or Focus Punch's focus. */
 export function singleTurn(who: Mon, effect: Effect): Phrase {
-  const text = SINGLE_TURN[toID(effect.name)]?.(who)
+  const text = SINGLE_TURN[idOf(effect)]?.(who)
   if (text !== undefined) return { text }
   const own = `${nameAtStart(who)} is ready with ${held(effect.name)}!`
   return ownPhrase(own, `${effect.name} for one turn`)
@@ -65,8 +74,8 @@ export function singleMove(who: Mon, effect: Effect): Phrase | undefined {
 
 /** A move `who` kept off, such as by Protect or Safeguard. */
 export function blocked(who: Mon, effect: Effect): Phrase {
-  const id = toID(effect.name)
-  if (id === 'protect') return { text: E.protected.render(who) }
+  const id = idOf(effect)
+  if (id === PROTECT) return { text: E.protected.render(who) }
   if (id === 'safeguard') return { text: E.safeguarded.render(who) }
   const own = `${nameAtStart(who)} was protected by ${held(effect.name)}!`
   return ownPhrase(own, `a block by ${effect.name}`)

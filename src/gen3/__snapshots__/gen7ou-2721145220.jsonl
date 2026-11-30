@@ -1,0 +1,59 @@
+{"length":1265,"crc32":"3af19922","trainers":{"near":{"name":"SMLT3YEX Mwoon","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"SMLT3YEX arkos","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":212,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Victini"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Rotom"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Lele"}],"far":[{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Victini"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Lele"},{"species":497,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Serperior"},{"species":303,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Mawile"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"}]}}
+{"line":38,"op":"intro"}
+{"line":38,"op":"print","text":"You are challenged by SMLT3YEX arkos!"}
+{"line":40,"op":"print","text":"SMLT3YEX arkos sent out Excadrill!"}
+{"line":40,"op":"sendOut","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":39,"op":"print","text":"Go! Landorus!"}
+{"line":39,"op":"sendOut","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":41,"op":"ability","side":"far","ability":104,"show":true}
+{"line":41,"op":"ability","side":"far","ability":104,"show":false}
+{"line":42,"op":"ability","side":"near","ability":22,"show":true}
+{"line":43,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
+{"line":43,"op":"print","text":"The opposing Excadrill's Attack fell!"}
+{"line":42,"op":"ability","side":"near","ability":22,"show":false}
+{"line":44,"op":"turn","number":1}
+{"line":47,"op":"print","text":"The opposing Excadrill used Stealth Rock!"}
+{"line":47,"op":"move","user":"far","target":"near","move":446,"animTurn":0}
+{"line":48,"op":"print","text":"Pointed stones float in the air on your side!"}
+{"line":49,"op":"print","text":"Landorus used Earthquake!"}
+{"line":49,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":52,"op":"hit","side":"far","effectiveness":"super"}
+{"line":52,"op":"hp","side":"far","hp":1}
+{"line":51,"op":"itemPopUp","side":"far","item":481}
+{"line":51,"op":"anim","side":"far","anim":"hangedOn"}
+{"line":51,"op":"print","text":"The opposing Excadrill hung on using its Focus Sash!"}
+{"line":51,"op":"item","side":"far","slot":1,"item":0}
+{"line":52,"op":"print","text":"It's super effective!"}
+{"line":55,"op":"turn","number":2}
+{"line":58,"op":"print","text":"The opposing Excadrill used Rock Tomb!"}
+{"line":58,"op":"move","user":"far","target":"near","move":317,"animTurn":0}
+{"line":59,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":59,"op":"hp","side":"near","hp":90}
+{"line":60,"op":"stat","side":"near","stat":"spe","stages":-1,"arrows":"one"}
+{"line":60,"op":"print","text":"Landorus's Speed fell!"}
+{"line":61,"op":"print","text":"Landorus used U-turn!"}
+{"line":61,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
+{"line":63,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":63,"op":"hp","side":"far","hp":0}
+{"line":63,"op":"print","text":"It's not very effective…"}
+{"line":64,"op":"faint","side":"far"}
+{"line":64,"op":"print","text":"The opposing Excadrill fainted!"}
+{"line":67,"op":"withdraw","side":"near"}
+{"line":67,"op":"print","text":"Go! Rotom!"}
+{"line":67,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
+{"line":68,"op":"hp","side":"near","hp":88}
+{"line":68,"op":"print","text":"Pointed stones dug into Rotom!"}
+{"line":73,"op":"print","text":"SMLT3YEX arkos sent out Serperior!"}
+{"line":73,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
+{"line":74,"op":"turn","number":3}
+{"line":77,"op":"print","text":"SMLT3YEX arkos withdrew Serperior!"}
+{"line":77,"op":"withdraw","side":"far"}
+{"line":77,"op":"print","text":"SMLT3YEX arkos sent out Victini!"}
+{"line":77,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":78,"op":"print","text":"Rotom used Volt Switch!"}
+{"line":78,"op":"move","user":"near","target":"far","move":521,"animTurn":0}
+{"line":79,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":79,"op":"hp","side":"far","hp":77}
+{"line":80,"op":"print","text":"SMLT3YEX arkos forfeited."}
+{"line":82,"op":"print","text":"SMLT3YEX Mwoon won the battle!"}
+{"line":82,"op":"end","outcome":"nearWon"}

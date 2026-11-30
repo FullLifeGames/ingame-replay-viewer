@@ -34,7 +34,7 @@ describe('the effects turns', () => {
 })
 
 describe('the effects turns as blocks', () => {
-  const replay = buildGen5Replay(buildBattleScript(EFFECTS), ROOMY)
+  const replay = buildGen5Replay(buildBattleScript(EFFECTS), ROOMY, 'gen5ou-1')
   const commandsOf = (i: number) => replay.blocks[i]?.commands.map((one) => one.command) ?? []
 
   it('give sixteen blocks in order, each opening with its first line and command', () => {

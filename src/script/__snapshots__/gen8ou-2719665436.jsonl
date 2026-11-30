@@ -1,0 +1,361 @@
+{"gen":8,"format":"[Gen 8] OU","teams":{"near":[{"species":"Urshifu-Rapid-Strike","name":"Urshifu","gender":"F","level":100,"shiny":false},{"species":"Tyranitar","name":"Tyranitar","gender":"F","level":100,"shiny":false},{"species":"Excadrill","name":"Excadrill","gender":"M","level":100,"shiny":false},{"species":"Zapdos","name":"Zapdos","level":100,"shiny":false},{"species":"Ferrothorn","name":"Ferrothorn","gender":"M","level":100,"shiny":false},{"species":"Tapu Lele","name":"Tapu Lele","level":100,"shiny":true}],"far":[{"species":"Volcanion","name":"Volcanion","level":100,"shiny":false},{"species":"Zapdos","name":"Zapdos","level":100,"shiny":false},{"species":"Landorus-Therian","name":"Landorus","gender":"M","level":100,"shiny":false},{"species":"Ferrothorn","name":"Ferrothorn","gender":"F","level":100,"shiny":false},{"species":"Bisharp","name":"Bisharp","gender":"M","level":100,"shiny":false},{"species":"Dragapult","name":"Dragapult","gender":"M","level":100,"shiny":false}]},"preview":{"near":[{"species":"Urshifu","gender":"F","level":100},{"species":"Tyranitar","gender":"F","level":100},{"species":"Excadrill","gender":"M","level":100},{"species":"Zapdos","level":100},{"species":"Ferrothorn","gender":"M","level":100},{"species":"Tapu Lele","level":100}],"far":[{"species":"Volcanion","level":100},{"species":"Zapdos","level":100},{"species":"Landorus-Therian","gender":"M","level":100},{"species":"Ferrothorn","gender":"F","level":100},{"species":"Bisharp","gender":"M","level":100},{"species":"Dragapult","gender":"M","level":100}]}}
+{"line":0,"text":"|j|☆lxxznn","reason":"chat"}
+{"line":1,"text":"|j|☆Quamtam2099","reason":"chat"}
+{"line":2,"text":"|t:|1795675889","reason":"timestamp"}
+{"line":3,"text":"|gametype|singles","reason":"metadata"}
+{"kind":"player","line":4,"side":"near","name":"lxxznn","avatar":"zinzolin","rating":1073}
+{"kind":"player","line":5,"side":"far","name":"Quamtam2099","avatar":"maid","rating":1135}
+{"line":6,"text":"|gen|8","reason":"metadata"}
+{"line":7,"text":"|tier|[Gen 8] OU","reason":"metadata"}
+{"line":8,"text":"|rated|","reason":"metadata"}
+{"line":9,"text":"|rule|HP Percentage Mod: HP is shown in percentages","reason":"rule"}
+{"line":10,"text":"|rule|Endless Battle Clause: Forcing endless battles is banned","reason":"rule"}
+{"line":11,"text":"|rule|Sleep Clause Mod: Limit one foe put to sleep","reason":"rule"}
+{"line":12,"text":"|rule|Species Clause: Limit one of each Pokemon","reason":"rule"}
+{"line":13,"text":"|rule|OHKO Clause: OHKO moves are banned","reason":"rule"}
+{"line":14,"text":"|rule|Evasion Items Clause: Evasion items are banned","reason":"rule"}
+{"line":15,"text":"|rule|Evasion Moves Clause: Evasion moves are banned","reason":"rule"}
+{"line":16,"text":"|rule|Dynamax Clause: You cannot dynamax","reason":"rule"}
+{"line":17,"text":"|clearpoke","reason":"preview"}
+{"line":18,"text":"|poke|p1|Urshifu-*, F|","reason":"preview"}
+{"line":19,"text":"|poke|p1|Tyranitar, F|","reason":"preview"}
+{"line":20,"text":"|poke|p1|Excadrill, M|","reason":"preview"}
+{"line":21,"text":"|poke|p1|Zapdos|","reason":"preview"}
+{"line":22,"text":"|poke|p1|Ferrothorn, M|","reason":"preview"}
+{"line":23,"text":"|poke|p1|Tapu Lele|","reason":"preview"}
+{"line":24,"text":"|poke|p2|Volcanion|","reason":"preview"}
+{"line":25,"text":"|poke|p2|Zapdos|","reason":"preview"}
+{"line":26,"text":"|poke|p2|Landorus-Therian, M|","reason":"preview"}
+{"line":27,"text":"|poke|p2|Ferrothorn, F|","reason":"preview"}
+{"line":28,"text":"|poke|p2|Bisharp, M|","reason":"preview"}
+{"line":29,"text":"|poke|p2|Dragapult, M|","reason":"preview"}
+{"line":30,"text":"|teampreview","reason":"preview"}
+{"line":31,"text":"|inactive|Battle timer is ON: inactive players will automatically lose when time's up. (requested by Quamtam2099)","reason":"timer"}
+{"line":32,"text":"|inactive|Quamtam2099 has 120 seconds left.","reason":"timer"}
+{"line":33,"text":"|","reason":"spacer"}
+{"line":34,"text":"|t:|1795675924","reason":"timestamp"}
+{"kind":"teamSize","line":35,"side":"near","size":6}
+{"kind":"teamSize","line":36,"side":"far","size":6}
+{"kind":"battleStart","line":37}
+{"kind":"switchIn","line":38,"who":{"side":"near","index":3},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":39,"who":{"side":"far","index":5},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"turn","line":40,"number":1}
+{"line":41,"text":"|","reason":"spacer"}
+{"line":42,"text":"|t:|1795675939","reason":"timestamp"}
+{"kind":"move","line":43,"user":{"side":"far","index":5},"move":"Dragon Darts","target":{"side":"near","index":3}}
+{"kind":"damage","line":44,"who":{"side":"near","index":3},"hp":{"hp":73,"max":100}}
+{"kind":"anim","line":45,"user":{"side":"far","index":5},"move":"Dragon Darts","target":{"side":"near","index":3}}
+{"kind":"damage","line":46,"who":{"side":"near","index":3},"hp":{"hp":43,"max":100}}
+{"kind":"move","line":47,"user":{"side":"near","index":3},"move":"Hurricane","target":{"side":"far","index":5}}
+{"kind":"damage","line":48,"who":{"side":"far","index":5},"hp":{"hp":42,"max":100}}
+{"line":49,"text":"|","reason":"spacer"}
+{"line":50,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":51,"number":2}
+{"line":52,"text":"|","reason":"spacer"}
+{"line":53,"text":"|t:|1795675950","reason":"timestamp"}
+{"kind":"switchIn","line":54,"who":{"side":"far","index":1},"replaces":{"side":"far","index":5},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":55,"who":{"side":"near","index":5},"replaces":{"side":"near","index":3},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"fieldStart","line":56,"condition":{"name":"Psychic Terrain","kind":"move"},"cause":{"name":"Psychic Surge","kind":"ability"},"source":{"side":"near","index":5}}
+{"line":57,"text":"|","reason":"spacer"}
+{"line":58,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":59,"number":3}
+{"line":60,"text":"|","reason":"spacer"}
+{"line":61,"text":"|t:|1795675958","reason":"timestamp"}
+{"kind":"move","line":62,"user":{"side":"near","index":5},"move":"Moonblast","target":{"side":"far","index":1}}
+{"kind":"damage","line":63,"who":{"side":"far","index":1},"hp":{"hp":40,"max":100}}
+{"kind":"statChange","line":64,"who":{"side":"far","index":1},"stat":"spa","stages":-1}
+{"kind":"move","line":65,"user":{"side":"far","index":1},"move":"Volt Switch","target":{"side":"near","index":5}}
+{"kind":"damage","line":66,"who":{"side":"near","index":5},"hp":{"hp":60,"max":100}}
+{"line":67,"text":"|","reason":"spacer"}
+{"line":68,"text":"|t:|1795675965","reason":"timestamp"}
+{"kind":"switchIn","line":69,"who":{"side":"far","index":4},"replaces":{"side":"far","index":1},"dragged":false,"cause":{"name":"Volt Switch"},"hp":{"hp":100,"max":100}}
+{"line":70,"text":"|","reason":"spacer"}
+{"line":71,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":72,"number":4}
+{"line":73,"text":"|","reason":"spacer"}
+{"line":74,"text":"|t:|1795675975","reason":"timestamp"}
+{"kind":"move","line":75,"user":{"side":"near","index":5},"move":"Moonblast","target":{"side":"far","index":4}}
+{"kind":"damage","line":76,"who":{"side":"far","index":4},"hp":{"hp":28,"max":100}}
+{"kind":"move","line":77,"user":{"side":"far","index":4},"move":"Beat Up","target":{"side":"near","index":5}}
+{"kind":"damage","line":78,"who":{"side":"near","index":5},"hp":{"hp":38,"max":100}}
+{"kind":"damage","line":79,"who":{"side":"near","index":5},"hp":{"hp":15,"max":100}}
+{"kind":"damage","line":80,"who":{"side":"near","index":5},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":81,"who":{"side":"near","index":5}}
+{"kind":"hitCount","line":82,"who":{"side":"near","index":5},"hits":3}
+{"line":83,"text":"|","reason":"spacer"}
+{"line":84,"text":"|upkeep","reason":"upkeep"}
+{"line":85,"text":"|","reason":"spacer"}
+{"line":86,"text":"|t:|1795675982","reason":"timestamp"}
+{"kind":"switchIn","line":87,"who":{"side":"near","index":1},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"weather","line":88,"weather":"Sand","phase":"start","cause":{"name":"Sand Stream","kind":"ability"},"source":{"side":"near","index":1}}
+{"kind":"turn","line":89,"number":5}
+{"line":90,"text":"|","reason":"spacer"}
+{"line":91,"text":"|t:|1795675990","reason":"timestamp"}
+{"kind":"switchIn","line":92,"who":{"side":"far","index":2},"replaces":{"side":"far","index":4},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":93,"who":{"side":"far","index":2},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":94,"who":{"side":"near","index":1},"stat":"atk","stages":-1}
+{"kind":"move","line":95,"user":{"side":"near","index":1},"move":"Crunch","target":{"side":"far","index":2}}
+{"kind":"damage","line":96,"who":{"side":"far","index":2},"hp":{"hp":58,"max":100}}
+{"line":97,"text":"|","reason":"spacer"}
+{"kind":"weather","line":98,"weather":"Sand","phase":"upkeep"}
+{"kind":"heal","line":99,"who":{"side":"far","index":2},"hp":{"hp":64,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":100,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":101,"number":6}
+{"line":102,"text":"|","reason":"spacer"}
+{"line":103,"text":"|t:|1795676004","reason":"timestamp"}
+{"kind":"switchIn","line":104,"who":{"side":"near","index":0},"replaces":{"side":"near","index":1},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"move","line":105,"user":{"side":"far","index":2},"move":"Toxic","target":{"side":"near","index":0}}
+{"kind":"status","line":106,"who":{"side":"near","index":0},"status":"tox"}
+{"line":107,"text":"|","reason":"spacer"}
+{"kind":"weather","line":108,"weather":"Sand","phase":"upkeep"}
+{"kind":"damage","line":109,"who":{"side":"near","index":0},"hp":{"hp":94,"max":100},"status":"tox","cause":{"name":"Sandstorm"}}
+{"kind":"heal","line":110,"who":{"side":"far","index":2},"hp":{"hp":70,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"damage","line":111,"who":{"side":"near","index":0},"hp":{"hp":88,"max":100},"status":"tox","cause":{"name":"psn"}}
+{"kind":"fieldEnd","line":112,"condition":{"name":"Psychic Terrain","kind":"move"}}
+{"line":113,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":114,"number":7}
+{"line":115,"text":"|","reason":"spacer"}
+{"line":116,"text":"|t:|1795676015","reason":"timestamp"}
+{"kind":"move","line":117,"user":{"side":"near","index":0},"move":"U-turn","target":{"side":"far","index":2}}
+{"kind":"damage","line":119,"who":{"side":"far","index":2},"hp":{"hp":57,"max":100},"effectiveness":"resisted","folded":[118]}
+{"line":120,"text":"|","reason":"spacer"}
+{"line":121,"text":"|t:|1795676019","reason":"timestamp"}
+{"kind":"switchIn","line":122,"who":{"side":"near","index":4},"replaces":{"side":"near","index":0},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":100,"max":100}}
+{"kind":"move","line":123,"user":{"side":"far","index":2},"move":"Earthquake","target":{"side":"near","index":4}}
+{"kind":"damage","line":124,"who":{"side":"near","index":4},"hp":{"hp":69,"max":100}}
+{"line":125,"text":"|","reason":"spacer"}
+{"kind":"weather","line":126,"weather":"Sand","phase":"upkeep"}
+{"kind":"heal","line":127,"who":{"side":"far","index":2},"hp":{"hp":63,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"heal","line":128,"who":{"side":"near","index":4},"hp":{"hp":75,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":129,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":130,"number":8}
+{"line":131,"text":"|","reason":"spacer"}
+{"line":132,"text":"|t:|1795676036","reason":"timestamp"}
+{"kind":"move","line":133,"user":{"side":"far","index":2},"move":"Earthquake","target":{"side":"near","index":4}}
+{"kind":"damage","line":134,"who":{"side":"near","index":4},"hp":{"hp":41,"max":100}}
+{"kind":"move","line":135,"user":{"side":"near","index":4},"move":"Leech Seed","target":{"side":"far","index":2}}
+{"kind":"effectStart","line":136,"who":{"side":"far","index":2},"effect":{"name":"Leech Seed","kind":"move"}}
+{"line":137,"text":"|","reason":"spacer"}
+{"kind":"weather","line":138,"weather":"Sand","phase":"upkeep"}
+{"kind":"heal","line":139,"who":{"side":"far","index":2},"hp":{"hp":69,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"heal","line":140,"who":{"side":"near","index":4},"hp":{"hp":47,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"damage","line":141,"who":{"side":"far","index":2},"hp":{"hp":57,"max":100},"cause":{"name":"Leech Seed"},"source":{"side":"near","index":4}}
+{"kind":"heal","line":142,"who":{"side":"near","index":4},"hp":{"hp":60,"max":100},"silent":true}
+{"line":143,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":144,"number":9}
+{"line":145,"text":"|","reason":"spacer"}
+{"line":146,"text":"|t:|1795676054","reason":"timestamp"}
+{"kind":"switchIn","line":147,"who":{"side":"far","index":3},"replaces":{"side":"far","index":2},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"move","line":148,"user":{"side":"near","index":4},"move":"Knock Off","target":{"side":"far","index":3}}
+{"kind":"damage","line":149,"who":{"side":"far","index":3},"hp":{"hp":89,"max":100}}
+{"kind":"damage","line":150,"who":{"side":"near","index":4},"hp":{"hp":48,"max":100},"cause":{"name":"Iron Barbs","kind":"ability"},"source":{"side":"far","index":3}}
+{"kind":"itemEnd","line":151,"who":{"side":"far","index":3},"item":"Leftovers","cause":{"name":"Knock Off","kind":"move"},"source":{"side":"near","index":4}}
+{"line":152,"text":"|","reason":"spacer"}
+{"kind":"weather","line":153,"weather":"Sand","phase":"end"}
+{"kind":"heal","line":154,"who":{"side":"near","index":4},"hp":{"hp":54,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":155,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":156,"number":10}
+{"line":157,"text":"|","reason":"spacer"}
+{"line":158,"text":"|t:|1795676062","reason":"timestamp"}
+{"kind":"move","line":159,"user":{"side":"near","index":4},"move":"Stealth Rock","target":{"side":"far","index":3}}
+{"kind":"sideStart","line":160,"side":"far","condition":{"name":"Stealth Rock","kind":"move"}}
+{"kind":"move","line":161,"user":{"side":"far","index":3},"move":"Stealth Rock","target":{"side":"near","index":4}}
+{"kind":"sideStart","line":162,"side":"near","condition":{"name":"Stealth Rock","kind":"move"}}
+{"line":163,"text":"|","reason":"spacer"}
+{"kind":"heal","line":164,"who":{"side":"near","index":4},"hp":{"hp":60,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":165,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":166,"number":11}
+{"line":167,"text":"|","reason":"spacer"}
+{"line":168,"text":"|t:|1795676070","reason":"timestamp"}
+{"kind":"switchIn","line":169,"who":{"side":"near","index":3},"replaces":{"side":"near","index":4},"dragged":false,"hp":{"hp":43,"max":100}}
+{"kind":"move","line":170,"user":{"side":"far","index":3},"move":"Knock Off","target":{"side":"near","index":3}}
+{"kind":"damage","line":171,"who":{"side":"near","index":3},"hp":{"hp":26,"max":100}}
+{"kind":"status","line":172,"who":{"side":"far","index":3},"status":"par","cause":{"name":"Static","kind":"ability"},"source":{"side":"near","index":3}}
+{"kind":"itemEnd","line":173,"who":{"side":"near","index":3},"item":"Heavy-Duty Boots","cause":{"name":"Knock Off","kind":"move"},"source":{"side":"far","index":3}}
+{"line":174,"text":"|","reason":"spacer"}
+{"line":175,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":176,"number":12}
+{"line":177,"text":"|","reason":"spacer"}
+{"line":178,"text":"|t:|1795676087","reason":"timestamp"}
+{"kind":"switchIn","line":179,"who":{"side":"far","index":4},"replaces":{"side":"far","index":3},"dragged":false,"hp":{"hp":28,"max":100}}
+{"kind":"damage","line":180,"who":{"side":"far","index":4},"hp":{"hp":21,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"move","line":181,"user":{"side":"near","index":3},"move":"Roost","target":{"side":"near","index":3}}
+{"kind":"heal","line":182,"who":{"side":"near","index":3},"hp":{"hp":76,"max":100}}
+{"line":183,"text":"|-singleturn|p1a: Zapdos|move: Roost","reason":"state"}
+{"line":184,"text":"|","reason":"spacer"}
+{"line":185,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":186,"number":13}
+{"line":187,"text":"|","reason":"spacer"}
+{"line":188,"text":"|t:|1795676110","reason":"timestamp"}
+{"kind":"move","line":189,"user":{"side":"far","index":4},"move":"Sucker Punch","target":{"side":"near","index":3}}
+{"kind":"damage","line":190,"who":{"side":"near","index":3},"hp":{"hp":34,"max":100}}
+{"kind":"move","line":191,"user":{"side":"near","index":3},"move":"Volt Switch","target":{"side":"far","index":4}}
+{"kind":"damage","line":192,"who":{"side":"far","index":4},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":193,"who":{"side":"far","index":4}}
+{"line":194,"text":"|","reason":"spacer"}
+{"line":195,"text":"|t:|1795676114","reason":"timestamp"}
+{"kind":"switchIn","line":196,"who":{"side":"near","index":1},"replaces":{"side":"near","index":3},"dragged":false,"cause":{"name":"Volt Switch"},"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":197,"who":{"side":"near","index":1},"hp":{"hp":88,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"weather","line":198,"weather":"Sand","phase":"start","cause":{"name":"Sand Stream","kind":"ability"},"source":{"side":"near","index":1}}
+{"line":199,"text":"|","reason":"spacer"}
+{"kind":"weather","line":200,"weather":"Sand","phase":"upkeep"}
+{"line":201,"text":"|upkeep","reason":"upkeep"}
+{"line":202,"text":"|","reason":"spacer"}
+{"line":203,"text":"|t:|1795676124","reason":"timestamp"}
+{"kind":"switchIn","line":204,"who":{"side":"far","index":3},"dragged":false,"hp":{"hp":89,"max":100},"status":"par"}
+{"kind":"damage","line":205,"who":{"side":"far","index":3},"hp":{"hp":82,"max":100},"status":"par","cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":206,"number":14}
+{"line":207,"text":"|","reason":"spacer"}
+{"line":208,"text":"|t:|1795676128","reason":"timestamp"}
+{"kind":"move","line":209,"user":{"side":"near","index":1},"move":"Fire Punch","target":{"side":"far","index":3}}
+{"kind":"damage","line":211,"who":{"side":"far","index":3},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[210]}
+{"kind":"damage","line":212,"who":{"side":"near","index":1},"hp":{"hp":76,"max":100},"cause":{"name":"Iron Barbs","kind":"ability"},"source":{"side":"far","index":3}}
+{"kind":"faint","line":213,"who":{"side":"far","index":3}}
+{"line":214,"text":"|","reason":"spacer"}
+{"kind":"weather","line":215,"weather":"Sand","phase":"upkeep"}
+{"line":216,"text":"|upkeep","reason":"upkeep"}
+{"line":217,"text":"|","reason":"spacer"}
+{"line":218,"text":"|t:|1795676132","reason":"timestamp"}
+{"kind":"switchIn","line":219,"who":{"side":"far","index":0},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":220,"who":{"side":"far","index":0},"hp":{"hp":76,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":221,"number":15}
+{"line":222,"text":"|","reason":"spacer"}
+{"line":223,"text":"|t:|1795676152","reason":"timestamp"}
+{"kind":"switchIn","line":224,"who":{"side":"near","index":4},"replaces":{"side":"near","index":1},"dragged":false,"hp":{"hp":60,"max":100}}
+{"kind":"damage","line":225,"who":{"side":"near","index":4},"hp":{"hp":54,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"move","line":226,"user":{"side":"far","index":0},"move":"Steam Eruption","target":{"side":"near","index":4}}
+{"kind":"damage","line":229,"who":{"side":"near","index":4},"hp":{"hp":6,"max":100},"crit":true,"effectiveness":"resisted","folded":[227,228]}
+{"kind":"status","line":230,"who":{"side":"near","index":4},"status":"brn"}
+{"line":231,"text":"|","reason":"spacer"}
+{"kind":"weather","line":232,"weather":"Sand","phase":"upkeep"}
+{"kind":"damage","line":233,"who":{"side":"far","index":0},"hp":{"hp":70,"max":100},"cause":{"name":"Sandstorm"}}
+{"kind":"heal","line":234,"who":{"side":"near","index":4},"hp":{"hp":12,"max":100},"status":"brn","cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"damage","line":235,"who":{"side":"near","index":4},"hp":{"hp":6,"max":100},"status":"brn","cause":{"name":"brn"}}
+{"line":236,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":237,"number":16}
+{"line":238,"text":"|","reason":"spacer"}
+{"line":239,"text":"|t:|1795676165","reason":"timestamp"}
+{"kind":"move","line":240,"user":{"side":"far","index":0},"move":"Steam Eruption","target":{"side":"near","index":4}}
+{"kind":"damage","line":242,"who":{"side":"near","index":4},"hp":{"hp":0,"max":100},"effectiveness":"resisted","folded":[241]}
+{"kind":"faint","line":243,"who":{"side":"near","index":4}}
+{"line":244,"text":"|","reason":"spacer"}
+{"kind":"weather","line":245,"weather":"Sand","phase":"upkeep"}
+{"kind":"damage","line":246,"who":{"side":"far","index":0},"hp":{"hp":64,"max":100},"cause":{"name":"Sandstorm"}}
+{"line":247,"text":"|upkeep","reason":"upkeep"}
+{"line":248,"text":"|","reason":"spacer"}
+{"line":249,"text":"|t:|1795676174","reason":"timestamp"}
+{"kind":"switchIn","line":250,"who":{"side":"near","index":3},"dragged":false,"hp":{"hp":34,"max":100}}
+{"kind":"damage","line":251,"who":{"side":"near","index":3},"hp":{"hp":9,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":252,"number":17}
+{"line":253,"text":"|","reason":"spacer"}
+{"line":254,"text":"|t:|1795676185","reason":"timestamp"}
+{"kind":"switchIn","line":255,"who":{"side":"far","index":2},"replaces":{"side":"far","index":0},"dragged":false,"hp":{"hp":57,"max":100}}
+{"kind":"damage","line":256,"who":{"side":"far","index":2},"hp":{"hp":44,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"ability","line":257,"who":{"side":"far","index":2},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":258,"who":{"side":"near","index":3},"stat":"atk","stages":-1}
+{"kind":"move","line":259,"user":{"side":"near","index":3},"move":"Volt Switch","target":{"side":"far","index":2}}
+{"kind":"immune","line":260,"who":{"side":"far","index":2}}
+{"line":261,"text":"|","reason":"spacer"}
+{"kind":"weather","line":262,"weather":"Sand","phase":"end"}
+{"kind":"heal","line":263,"who":{"side":"far","index":2},"hp":{"hp":50,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":264,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":265,"number":18}
+{"line":266,"text":"|","reason":"spacer"}
+{"line":267,"text":"|t:|1795676200","reason":"timestamp"}
+{"kind":"move","line":268,"user":{"side":"near","index":3},"move":"Roost","target":{"side":"near","index":3}}
+{"kind":"heal","line":269,"who":{"side":"near","index":3},"hp":{"hp":59,"max":100}}
+{"line":270,"text":"|-singleturn|p1a: Zapdos|move: Roost","reason":"state"}
+{"kind":"move","line":271,"user":{"side":"far","index":2},"move":"Earthquake","target":{"side":"near","index":3}}
+{"kind":"damage","line":273,"who":{"side":"near","index":3},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[272]}
+{"kind":"faint","line":274,"who":{"side":"near","index":3}}
+{"line":275,"text":"|","reason":"spacer"}
+{"kind":"heal","line":276,"who":{"side":"far","index":2},"hp":{"hp":57,"max":100},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":277,"text":"|upkeep","reason":"upkeep"}
+{"line":278,"text":"|","reason":"spacer"}
+{"line":279,"text":"|t:|1795676210","reason":"timestamp"}
+{"kind":"switchIn","line":280,"who":{"side":"near","index":0},"dragged":false,"hp":{"hp":88,"max":100},"status":"tox"}
+{"kind":"damage","line":281,"who":{"side":"near","index":0},"hp":{"hp":82,"max":100},"status":"tox","cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":282,"number":19}
+{"line":283,"text":"|","reason":"spacer"}
+{"line":284,"text":"|t:|1795676223","reason":"timestamp"}
+{"kind":"switchIn","line":285,"who":{"side":"far","index":1},"replaces":{"side":"far","index":2},"dragged":false,"hp":{"hp":40,"max":100}}
+{"kind":"damage","line":286,"who":{"side":"far","index":1},"hp":{"hp":15,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"move","line":287,"user":{"side":"near","index":0},"move":"Close Combat","target":{"side":"far","index":1}}
+{"kind":"damage","line":289,"who":{"side":"far","index":1},"hp":{"hp":0,"max":100},"effectiveness":"resisted","folded":[288]}
+{"kind":"statChange","line":290,"who":{"side":"near","index":0},"stat":"def","stages":-1}
+{"kind":"statChange","line":291,"who":{"side":"near","index":0},"stat":"spd","stages":-1}
+{"kind":"faint","line":292,"who":{"side":"far","index":1}}
+{"line":293,"text":"|","reason":"spacer"}
+{"kind":"damage","line":294,"who":{"side":"near","index":0},"hp":{"hp":76,"max":100},"status":"tox","cause":{"name":"psn"}}
+{"line":295,"text":"|upkeep","reason":"upkeep"}
+{"line":296,"text":"|","reason":"spacer"}
+{"line":297,"text":"|t:|1795676227","reason":"timestamp"}
+{"kind":"switchIn","line":298,"who":{"side":"far","index":5},"dragged":false,"hp":{"hp":42,"max":100}}
+{"kind":"damage","line":299,"who":{"side":"far","index":5},"hp":{"hp":29,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":300,"number":20}
+{"line":301,"text":"|","reason":"spacer"}
+{"line":302,"text":"|t:|1795676236","reason":"timestamp"}
+{"kind":"move","line":303,"user":{"side":"far","index":5},"move":"U-turn","target":{"side":"near","index":0}}
+{"kind":"damage","line":305,"who":{"side":"near","index":0},"hp":{"hp":49,"max":100},"status":"tox","effectiveness":"resisted","folded":[304]}
+{"line":306,"text":"|","reason":"spacer"}
+{"line":307,"text":"|t:|1795676239","reason":"timestamp"}
+{"kind":"switchIn","line":308,"who":{"side":"far","index":2},"replaces":{"side":"far","index":5},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":57,"max":100}}
+{"kind":"damage","line":309,"who":{"side":"far","index":2},"hp":{"hp":44,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"ability","line":310,"who":{"side":"far","index":2},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":311,"who":{"side":"near","index":0},"stat":"atk","stages":-1}
+{"kind":"move","line":312,"user":{"side":"near","index":0},"move":"Surging Strikes","target":{"side":"far","index":2}}
+{"kind":"damage","line":315,"who":{"side":"far","index":2},"hp":{"hp":7,"max":100},"crit":true,"effectiveness":"super","folded":[313,314]}
+{"kind":"damage","line":318,"who":{"side":"far","index":2},"hp":{"hp":0,"max":100},"crit":true,"effectiveness":"super","folded":[316,317]}
+{"kind":"faint","line":319,"who":{"side":"far","index":2}}
+{"kind":"hitCount","line":320,"who":{"side":"far","index":2},"hits":2}
+{"line":321,"text":"|","reason":"spacer"}
+{"kind":"damage","line":322,"who":{"side":"near","index":0},"hp":{"hp":37,"max":100},"status":"tox","cause":{"name":"psn"}}
+{"line":323,"text":"|upkeep","reason":"upkeep"}
+{"line":324,"text":"|","reason":"spacer"}
+{"line":325,"text":"|t:|1795676241","reason":"timestamp"}
+{"kind":"switchIn","line":326,"who":{"side":"far","index":0},"dragged":false,"hp":{"hp":64,"max":100}}
+{"kind":"damage","line":327,"who":{"side":"far","index":0},"hp":{"hp":39,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":328,"number":21}
+{"line":329,"text":"|","reason":"spacer"}
+{"line":330,"text":"|t:|1795676246","reason":"timestamp"}
+{"kind":"move","line":331,"user":{"side":"near","index":0},"move":"Close Combat","target":{"side":"far","index":0}}
+{"kind":"damage","line":332,"who":{"side":"far","index":0},"hp":{"hp":1,"max":100}}
+{"kind":"statChange","line":333,"who":{"side":"near","index":0},"stat":"def","stages":-1}
+{"kind":"statChange","line":334,"who":{"side":"near","index":0},"stat":"spd","stages":-1}
+{"kind":"move","line":335,"user":{"side":"far","index":0},"move":"Steam Eruption","target":{"side":"near","index":0}}
+{"kind":"damage","line":337,"who":{"side":"near","index":0},"hp":{"hp":0,"max":100},"effectiveness":"resisted","folded":[336]}
+{"kind":"faint","line":338,"who":{"side":"near","index":0}}
+{"line":339,"text":"|","reason":"spacer"}
+{"line":340,"text":"|upkeep","reason":"upkeep"}
+{"line":341,"text":"|","reason":"spacer"}
+{"line":342,"text":"|t:|1795676251","reason":"timestamp"}
+{"kind":"switchIn","line":343,"who":{"side":"near","index":1},"dragged":false,"hp":{"hp":76,"max":100}}
+{"kind":"damage","line":344,"who":{"side":"near","index":1},"hp":{"hp":64,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"weather","line":345,"weather":"Sand","phase":"start","cause":{"name":"Sand Stream","kind":"ability"},"source":{"side":"near","index":1}}
+{"kind":"turn","line":346,"number":22}
+{"line":347,"text":"|","reason":"spacer"}
+{"line":348,"text":"|t:|1795676254","reason":"timestamp"}
+{"kind":"move","line":349,"user":{"side":"far","index":0},"move":"Steam Eruption","target":{"side":"near","index":1}}
+{"kind":"damage","line":351,"who":{"side":"near","index":1},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[350]}
+{"kind":"faint","line":352,"who":{"side":"near","index":1}}
+{"line":353,"text":"|","reason":"spacer"}
+{"kind":"weather","line":354,"weather":"Sand","phase":"upkeep"}
+{"kind":"damage","line":355,"who":{"side":"far","index":0},"hp":{"hp":0,"max":100},"cause":{"name":"Sandstorm"}}
+{"kind":"faint","line":356,"who":{"side":"far","index":0}}
+{"line":357,"text":"|upkeep","reason":"upkeep"}
+{"line":358,"text":"|","reason":"spacer"}
+{"line":359,"text":"|t:|1795676258","reason":"timestamp"}
+{"kind":"switchIn","line":360,"who":{"side":"far","index":5},"dragged":false,"hp":{"hp":29,"max":100}}
+{"kind":"switchIn","line":361,"who":{"side":"near","index":2},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"damage","line":362,"who":{"side":"near","index":2},"hp":{"hp":97,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"damage","line":363,"who":{"side":"far","index":5},"hp":{"hp":17,"max":100},"cause":{"name":"Stealth Rock"}}
+{"kind":"turn","line":364,"number":23}
+{"line":365,"text":"|","reason":"spacer"}
+{"line":366,"text":"|t:|1795676269","reason":"timestamp"}
+{"kind":"move","line":367,"user":{"side":"near","index":2},"move":"Iron Head","target":{"side":"far","index":5}}
+{"kind":"damage","line":368,"who":{"side":"far","index":5},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":369,"who":{"side":"far","index":5}}
+{"line":370,"text":"|","reason":"spacer"}
+{"kind":"win","line":371,"side":"near","name":"lxxznn"}
+{"line":372,"text":"|raw|lxxznn's rating: 1073 &rarr; <strong>1107</strong><br />(+34 for winning)","reason":"room"}
+{"line":373,"text":"|raw|Quamtam2099's rating: 1135 &rarr; <strong>1106</strong><br />(-29 for losing)","reason":"room"}

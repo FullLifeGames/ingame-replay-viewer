@@ -5,6 +5,7 @@ import { ScriptError } from '../errors'
 import type { EffectActivateEvent } from '../effect-events'
 import type { ScriptEvent } from '../events'
 import { keywordDetail } from '../drops'
+import { isMaxGuard } from '../max-guard'
 import { causeOf, effectOf, flagsOf, foesInPlace, refIfAny, refOf, refOfPokemon } from '../refs'
 import type { PokemonRef } from '../types'
 import type { RuleInput, Rules } from './index'
@@ -62,6 +63,13 @@ function abilityPassed(input: ActivateInput, replaces: string): ScriptEvent {
     cause,
     source: refOf(battle, holder, line),
   }
+}
+
+/** Max Guard's activation, a block as @pkmn/protocol makes Protect's (`max-guard.ts`). */
+function maxGuardBlock({ line, args: [, ident, name], battle }: ActivateInput) {
+  const effect = effectOf(name)
+  if (effect.kind !== 'move' || !isMaxGuard(effect.name)) return undefined
+  return { kind: 'block', line, who: refOf(battle, ident, line), effect } satisfies ScriptEvent
 }
 
 /** Any other activation: the effect on its Pokémon, with the Pokémon of `[of]` as its source. */
@@ -129,7 +137,8 @@ export const EFFECT_RULES = {
         : undefined,
     build: (input) => {
       const replaces = replacedAbility(input)
-      return [replaces === undefined ? activation(input) : abilityPassed(input, replaces)]
+      if (replaces !== undefined) return [abilityPassed(input, replaces)]
+      return [maxGuardBlock(input) ?? activation(input)]
     },
   },
   // The client copies the target's boosts, types and moves; the script keeps who turned into whom.

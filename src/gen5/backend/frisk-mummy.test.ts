@@ -16,7 +16,7 @@ const MUMMY = '|-activate|p2a: Tyranitar|ability: Mummy|Arena Trap|[of] p1a: Dug
 
 /** The replay's fallbacks of events, by kind, line after NEXT and detail. */
 const eventFallbacks = (...lines: string[]) =>
-  buildGen5Replay(gen5ScriptOf(...lines), NUMBERS).fallbacks.flatMap((one) =>
+  buildGen5Replay(gen5ScriptOf(...lines), NUMBERS, 'gen5ou-1').fallbacks.flatMap((one) =>
     one.kind === 'unplayed' || one.kind === 'line'
       ? [`${one.event} ${String(one.line - NEXT)} ${one.detail}`]
       : [],

@@ -33,7 +33,7 @@ describe('handLog', () => {
 })
 
 describe('the hits turn as blocks', () => {
-  const replay = buildGen5Replay(buildBattleScript(HITS), NUMBERS)
+  const replay = buildGen5Replay(buildBattleScript(HITS), NUMBERS, 'gen5ou-1')
   const hit = [lineOf('|move|p2a: Darmanitan|Grass Knot'), lineOf('|-damage|p1a: Politoed|38')]
   const miss = [lineOf('|move|p1a: Politoed|Focus Blast'), lineOf('|-miss|')]
   const heal = [lineOf('|-heal|p1a: Politoed|44/100|[from] item: Leftovers')]

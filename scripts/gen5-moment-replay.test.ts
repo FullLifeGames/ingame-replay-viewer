@@ -6,6 +6,7 @@ import { replayEnd } from '../src/gen5/backend/end'
 import { writeScript } from '../src/gen5/backend/moves'
 import { sealParties } from '../src/gen5/backend/party-mon'
 import { buildGen5Replay } from '../src/gen5/backend/replay'
+import { backgroundOf } from '../src/gen5/background'
 import { pkmFormat } from '../src/gen5/pkm-members'
 import { buildBattleScript } from '../src/script/build'
 import { readReplay } from '../src/script/replay'
@@ -25,7 +26,7 @@ const replayScript = (id: string) => buildBattleScript(replayLog(id))
 describe('replayTeam', () => {
   it('gives the replay’s trainers, its parties as written and sealed, the cuts and the fallbacks', () => {
     const team = replayTeam({ id: 'gen5ou-2718717830', turns: undefined }, NUMBERS)
-    const replay = buildGen5Replay(replayScript('gen5ou-2718717830'), NUMBERS)
+    const replay = buildGen5Replay(replayScript('gen5ou-2718717830'), NUMBERS, 'gen5ou-2718717830')
     expect(team.names).toEqual({ player: 'isolatedstar', opponent: 'abc2158' })
     expect(team.written).toEqual(replay.parties)
     const sealed = sealParties(replay.parties, pkmFormat(NUMBERS))
@@ -47,12 +48,26 @@ describe('replayTeam', () => {
   it('plays the hand turns in place of the replay’s turns, with the same parties', () => {
     const team = replayTeam({ id: 'gen5ou-2718717830', turns: HITS_TURN }, NUMBERS)
     const hits = buildBattleScript(handLog(replayLog('gen5ou-2718717830'), HITS_TURN))
-    expect(team.replay).toEqual(buildGen5Replay(hits, NUMBERS))
+    expect(team.replay).toEqual(buildGen5Replay(hits, NUMBERS, 'gen5ou-2718717830'))
     expect(team.orders).toEqual(writeScript(hits, NUMBERS).orders)
     expect(team.replay?.blocks.length).toBeGreaterThanOrEqual(3)
     const species = (of: typeof team) => of.written.player.map((mon) => mon.species)
     const full = replayTeam({ id: 'gen5ou-2718717830', turns: undefined }, NUMBERS)
     expect(species(team)[0]).toBe(species(full)[0])
+  })
+
+  // Scene: gen4ou-2719079523's far avatar is wattson-gen3, a class the park writes (#143).
+  it('gives the class of the far avatar as the replay does', () => {
+    const team = replayTeam({ id: 'gen4ou-2719079523', turns: undefined }, NUMBERS)
+    expect(team.opponentClass).toBe('TRAINER_CLASS_WATTSON')
+    expect(team.replay?.opponentClass).toBe('TRAINER_CLASS_WATTSON')
+  })
+
+  // Scene: the run script plays the replay on the background its ID gives, as the page (#144).
+  it('gives the background of the replay’s ID', () => {
+    const team = replayTeam({ id: 'gen4ou-2719079523', turns: undefined }, NUMBERS)
+    expect(team.background).toBe(backgroundOf('gen4ou-2719079523'))
+    expect(team.replay?.background).toBe(team.background)
   })
 
   it('fails by name on an id with no test replay', () => {

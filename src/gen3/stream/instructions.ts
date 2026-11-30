@@ -17,6 +17,7 @@ import {
   STATUS,
   TRAINER,
   VOLATILE,
+  WAIT,
   WEATHER,
   type Op,
 } from './format'
@@ -30,6 +31,7 @@ type Arrows = keyof typeof ARROWS
 type Effectiveness = keyof typeof EFFECTIVENESS
 export type Volatile = keyof typeof VOLATILE
 export type Anim = keyof typeof ANIM
+export type Wait = keyof typeof WAIT
 
 interface OnSide {
   readonly side: Side
@@ -101,6 +103,8 @@ interface Operands {
    * MOVE ends the gimmick.
    */
   zPower: OnSide
+  /** A battle script's pause (`pause B_WAIT_TIME_*`) before the next op. */
+  pause: { readonly wait: Wait }
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -236,6 +240,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
     ['species', species],
   ],
   zPower: [['side', side]],
+  pause: [['wait', { enum: WAIT }]],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

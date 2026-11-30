@@ -16,9 +16,14 @@ import types from './types.json'
 /** The generations the gate plays, so the tables follow it. */
 const GENS = PLAYED_GENS
 
-/** The species the expansion lacks, by generation: Rockruff-Dusk shows Rockruff (D11). */
+/**
+ * The species the expansion lacks, by generation: Rockruff-Dusk shows Rockruff (D11). The
+ * expansion gives Toxtricity two Gigantamax forms, SPECIES_TOXTRICITY_AMPED_GMAX and
+ * SPECIES_TOXTRICITY_LOW_KEY_GMAX, where @pkmn has one, Toxtricity-Gmax (#135).
+ */
 const SPECIES_GAPS: Readonly<Partial<Record<number, readonly string[]>>> = {
   7: ['Rockruff-Dusk'],
+  8: ['Rockruff-Dusk', 'Toxtricity-Gmax'],
   9: ['Rockruff-Dusk'],
 }
 
@@ -41,7 +46,7 @@ describe('the played generations per @pkmn/data (T5)', () => {
   })
 
   it.each(GENS)(
-    'misses only the Gen 2 items no later generation kept, and Mail, in Gen %i',
+    'misses only the Gen 2 items no later generation kept, Mail and the TRs, in Gen %i',
     (gen) => {
       expect(misses(names(gens.get(gen).items), itemOf)).toEqual(itemGaps(gen))
     },

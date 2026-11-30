@@ -43,7 +43,8 @@ const subtract = (monId: number, amount: number) => ({
 })
 
 /** The replay of the short log `|turn|1` and `lines`. */
-const replayOf = (...lines: string[]) => buildGen5Replay(scriptOf('|turn|1', ...lines), NUMBERS)
+const replayOf = (...lines: string[]) =>
+  buildGen5Replay(scriptOf('|turn|1', ...lines), NUMBERS, 'gen5ou-1')
 
 /** Every command the short log's actions write, in order. */
 const commandsOf = (...lines: string[]) =>

@@ -12,6 +12,7 @@ import { type MacroStep, macroPlayer } from './macro.ts'
 import { pkmFormat } from './pkm-members.ts'
 import { BLOCK_LIMIT, replayEntry, replayPlan } from './replay-plan.ts'
 import { entryRun, MOMENT_GAP, momentStart, playerAdapter, playRun } from './replay-run.ts'
+import { FALLBACK_CLASS } from './trainer-class.ts'
 
 // Invented numbers: two symbols, two adapter commands, an adapter state, the adapter's address
 // in sAdapters and the frame of the mark battle. None comes from the game.
@@ -51,6 +52,8 @@ const REPLAY: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
   pin: NUMBERS.pokebw2.commit,
   trainers: { player: 'Alice', opponent: 'Bob' },
+  opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
   parties: { player: [mon('Oshawott', 'Torrent')], opponent: [mon('Oshawott', 'Torrent')] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import replay from '../../../test/fixtures/replays/gen5ou-2718717830.json'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
+import { backgroundOf } from '../../gen5/background'
 import { loadReplay } from './replay-load'
 
 // Scene: the page builds the Gen 5 replay from the test replay's JSON as the run script does: the
@@ -15,6 +16,15 @@ describe('loadReplay', () => {
     expect(loaded.end.messages.map(({ text }) => text)).toEqual(['isolatedstar forfeited.'])
     expect(loaded.lines.slice(0, 2)).toEqual(['|j|☆isolatedstar', '|j|☆abc2158'])
     expect(loaded.lines).toEqual(replay.log.replace(/\n$/, '').split('\n'))
+  })
+
+  // Scene: the page and the run script give a replay one background, by the JSON's id (#144).
+  it('plays the replay on the background of the JSON’s id', () => {
+    const loaded = loadReplay(replay, REPLAY_NUMBERS)
+    expect(loaded.replay.background).toBe(backgroundOf(replay.id))
+    const renamed = loadReplay({ ...replay, id: 'gen5ou-2' }, REPLAY_NUMBERS)
+    expect(renamed.replay.background).toBe(backgroundOf('gen5ou-2'))
+    expect(renamed.replay.background).not.toBe(loaded.replay.background)
   })
 
   it('passes a reader’s error on by its message', () => {

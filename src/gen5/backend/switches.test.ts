@@ -173,7 +173,7 @@ describe('three swaps on one side', () => {
 // splits between commands into two blocks, both of its line.
 describe('a switch past the room of a block', () => {
   it('splits between commands', () => {
-    const replay = buildGen5Replay(scriptOf('|turn|1', SKARMORY_IN), NUMBERS)
+    const replay = buildGen5Replay(scriptOf('|turn|1', SKARMORY_IN), NUMBERS, 'gen5ou-1')
     const blocks = replay.blocks.filter((block) => block.lines.includes(NEXT + 1))
     expect(blocks.map((block) => block.lines)).toEqual([[NEXT + 1], [NEXT + 1]])
     expect(blocks.map((block) => block.commands)).toEqual([

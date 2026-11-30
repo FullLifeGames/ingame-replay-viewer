@@ -120,7 +120,10 @@ export const berryWeakened = (who: Mon, item: string): Phrase => ({
   text: ITEM_TEMPLATES.berryWeakened.render(who, itemName(item)),
 })
 
-/** The item `who` ate or held let it move first in its priority (Custap Berry, Quick Claw). */
+/**
+ * The item `who` ate or held let it move first in its priority: the line after Custap Berry's
+ * pop-up and animation, and after Quick Claw's (`BattleScript_QuickClawActivation`).
+ */
 export const actedFaster = (who: Mon, item: string): Phrase => ({
   text: ITEM_TEMPLATES.actsFaster.render(who, itemName(item)),
 })

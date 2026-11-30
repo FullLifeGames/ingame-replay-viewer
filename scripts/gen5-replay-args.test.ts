@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { readReplayOptions } from './gen5-replay-args.ts'
+import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
+import { backgroundLine, readReplayOptions } from './gen5-replay-args.ts'
 
 const NOW = 1_000_000
 const ID = 'gen5ou-2718717830'
@@ -69,6 +70,32 @@ describe('readReplayOptions', () => {
   it('refuses an option it does not know', () => {
     expect(() => readReplayOptions(['--replay', ID, '--scene', 'hits'], NOW)).toThrow(
       "Unknown option '--scene'",
+    )
+  })
+})
+
+// Scene: no played test replay reaches route_19 or giant_chasm by the rule (#144, plan D7), so a
+// run forces the background; a typo names the set, and the log says which background played.
+describe('the forced background', () => {
+  it('forces a zone of the set, and leaves the rule alone with no option', () => {
+    expect(readReplayOptions(['--replay', ID, '--background', 'giant_chasm'], NOW).background).toBe(
+      'giant_chasm',
+    )
+    expect(readReplayOptions(['--replay', ID], NOW).background).toBeUndefined()
+  })
+
+  it('refuses a zone outside the set and lists the set', () => {
+    expect(() => readReplayOptions(['--replay', ID, '--background', 'kite_hill'], NOW)).toThrow(
+      new Error(
+        `--background takes a zone of the set (${BACKGROUND_ZONES.join(', ')}), not "kite_hill".`,
+      ),
+    )
+  })
+
+  it('logs the background, and says when the option forced it', () => {
+    expect(backgroundLine('desert_resort', false)).toBe('background: desert_resort')
+    expect(backgroundLine('giant_chasm', true)).toBe(
+      'background: giant_chasm (forced by --background)',
     )
   })
 })

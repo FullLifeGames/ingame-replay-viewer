@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { POKEBW2 } from '../src/gen5/pokebw2-pin.ts'
 
 import { bw2Error } from './gen5-bw2-error.ts'
+import { BACKGROUND_SOURCES, ZONE_FILES } from './gen5-bw2-backgrounds.ts'
 import { FORM_FILES } from './gen5-bw2-forms.ts'
 
 /** The pin lives in src/gen5/, where the page reads it too (#111). */
@@ -110,6 +111,10 @@ export const POKEBW2_FILES: readonly string[] = [
   // The forms (#140): forms.json and the data.json of each species with formes in @pkmn's Gen 5
   // data, computed from @pkmn, so no species name stands here.
   ...Object.values(FORM_FILES),
+  // The battle backgrounds (#144): the background table, its backdrops and grounds, the terrain
+  // of each tile class, the zone list, and the file of each zone of the set, computed from the set.
+  ...Object.values(BACKGROUND_SOURCES),
+  ...Object.values(ZONE_FILES),
 ]
 
 /** Reads one file of pokebw2 by its path inside the checkout. */

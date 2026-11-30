@@ -6,6 +6,7 @@ import { takeover } from './direct-takeover'
 import type { MacroStep } from './macro'
 import { failingCheck, type RamCheck, type ReadRam } from './ram-check'
 import type { MemoryWrite } from './ram-write'
+import { FALLBACK_CLASS } from './trainer-class'
 
 // Every address, offset, size and constant here is invented (direct-entry.fixtures.ts).
 
@@ -27,6 +28,8 @@ const SIDES: ParkSides = {
   names: NAMES,
   parties: { player: [pkm(1), pkm(2)], opponent: [pkm(3)] },
   style: 'single',
+  opponentClass: FALLBACK_CLASS,
+  background: 'castelia_city',
 }
 const withNames = (names: ParkSides['names']): ParkSides => ({ ...SIDES, names })
 
@@ -60,7 +63,7 @@ describe('park', () => {
     expect(notes).toEqual([])
   })
 
-  it('writes the names, the class, the speed, the style, the music and both parties, then the go', () => {
+  it('writes the names, the class, the speed, the style, the music, the background and both parties, then the go', () => {
     expect(writesOf(named(steps, 'park')).map((write) => write.field)).toEqual([
       'opponent.name length',
       'opponent.name',
@@ -69,6 +72,10 @@ describe('park', () => {
       'config.textSpeed',
       'battleStyle',
       'fieldSituation.bgm',
+      'fieldSituation.env.bgType',
+      'fieldSituation.env.terrain',
+      'fieldSituation.env.zoneId',
+      'fieldSituation.env.hour',
       'player.party.pkms[0]',
       'player.party.pkms[1]',
       'player.party.count',
@@ -207,15 +214,51 @@ describe('park', () => {
     expect(writes.filter((write) => write.kind === 'copy')).toEqual([])
   })
 
-  it('reads back the style, the music and both counts in the frame after the write', () => {
+  // Scene: the far avatar names Wattson's class (#143); the park writes its number from the list
+  // and reads it back, and a class the list lacks stops the plan before any step.
+  it('writes the class the sides name, reads it back, and throws by name on one the list lacks', () => {
+    const wattson = park(ENTRY, boot, { ...SIDES, opponentClass: 'TRAINER_CLASS_WATTSON' }, BATTLE)
+    const writes = writesOf(named(wattson.steps, 'park'))
+    expect(writes.find((write) => write.field === 'opponent.trainerClass')).toMatchObject({
+      address: SETUP,
+      hops: [0x50, 0x10],
+      bytes: [0x0b, 0, 0, 0],
+    })
+    const written = named(wattson.steps, 'park-written')
+    const checks = written?.kind === 'until' ? written.checks : []
+    expect(checks.find((check) => check.name === 'opponent.trainerClass')).toEqual({
+      name: 'opponent.trainerClass',
+      address: SETUP,
+      hops: [0x50, 0x10],
+      width: 4,
+      oneOf: [0x0b],
+    })
+    const lacking = { ...SIDES, opponentClass: 'TRAINER_CLASS_KITE_FLYER' }
+    expect(() => park(ENTRY, boot, lacking, BATTLE)).toThrow(
+      'the numbers list no trainer class TRAINER_CLASS_KITE_FLYER',
+    )
+  })
+
+  it('reads back the class, the style, the music, the background and both counts after the write', () => {
     const at = steps.findIndex((step) => step.kind === 'write' && step.name === 'park')
     expect(steps[at + 1]).toMatchObject({ kind: 'until', name: 'park-written', limit: 0 })
     expect(steps[at + 2]).toMatchObject({ kind: 'until', name: 'go-region' })
     const step = steps[at + 1]
     const checks = step?.kind === 'until' ? step.checks : []
     expect(checks).toEqual([
+      {
+        name: 'opponent.trainerClass',
+        address: SETUP,
+        hops: [0x50, 0x10],
+        width: 4,
+        oneOf: [0x21],
+      },
       { name: 'battleStyle', address: SETUP, hops: [0x0c], width: 4, oneOf: [4] },
       { name: 'fieldSituation.bgm', address: SETUP, hops: [0x0a], width: 2, oneOf: [0x3a7] },
+      { name: 'fieldSituation.env.bgType', address: SETUP, hops: [0x10], width: 2, oneOf: [0x07] },
+      { name: 'fieldSituation.env.terrain', address: SETUP, hops: [0x18], width: 4, oneOf: [6] },
+      { name: 'fieldSituation.env.zoneId', address: SETUP, hops: [0x16], width: 2, oneOf: [0xb5] },
+      { name: 'fieldSituation.env.hour', address: SETUP, hops: [0x15], width: 1, oneOf: [12] },
       { name: 'player.party.count', address: SETUP, hops: [0x20, 0], width: 4, oneOf: [2] },
       { name: 'opponent.party.count', address: SETUP, hops: [0x1c, 0], width: 4, oneOf: [1] },
     ])

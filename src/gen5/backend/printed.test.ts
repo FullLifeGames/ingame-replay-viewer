@@ -95,7 +95,7 @@ describe('a message prints once', () => {
   // Scene: gen5ou-2718717830 ends on isolatedstar's forfeit after the last turn, at index 286 of
   // its log.
   it('prints isolatedstar’s forfeit in one block that sends the carrier alone', () => {
-    const replay = buildGen5Replay(replayScript('gen5ou-2718717830'), NUMBERS)
+    const replay = buildGen5Replay(replayScript('gen5ou-2718717830'), NUMBERS, 'gen5ou-2718717830')
     const { printed, others } = around(replay, 286)
     const forfeit = printed.filter((block) => block.print === 'isolatedstar forfeited.')
     expect(forfeit).toHaveLength(1)
@@ -109,8 +109,8 @@ describe('a message prints once', () => {
   it('leaves the Spore’s commands as they are and prints Sleep Clause Mod’s note once after it', () => {
     const spore = '|move|p1a: Dugtrio|Spore|p2a: Tyranitar'
     const note = '|-message|Sleep Clause Mod activated.'
-    const alone = buildGen5Replay(gen5ScriptOf('|turn|1', spore), NUMBERS)
-    const noted = buildGen5Replay(gen5ScriptOf('|turn|1', spore, note), NUMBERS)
+    const alone = buildGen5Replay(gen5ScriptOf('|turn|1', spore), NUMBERS, 'gen5ou-1')
+    const noted = buildGen5Replay(gen5ScriptOf('|turn|1', spore, note), NUMBERS, 'gen5ou-1')
     const sporeLine = NEXT + 1
     const sporeCommands = (replay: Gen5Replay) =>
       replay.blocks

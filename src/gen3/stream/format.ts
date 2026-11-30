@@ -1,4 +1,4 @@
-// The instruction stream, version 6 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 7 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -10,15 +10,15 @@
 // 4. Each side operand of the ops in ORDER.onFieldOps names a side with a battler out; WITHDRAW
 //    and FAINT take it off. An ANIM of ORDER.freeAnims is free: the game plays the weather
 //    animations with no battler out, after a double KO.
-// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, and STATUS
-//    and ITEM, which name a party slot (Heal Bell reaches the whole party).
+// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
+//    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 6,
+  version: 7,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -102,6 +102,7 @@ export const OP = {
   moveType: 0x18,
   megaEvolve: 0x19,
   zPower: 0x1a,
+  pause: 0x1b,
 } as const
 
 export type Op = keyof typeof OP
@@ -134,6 +135,7 @@ export const OP_SIZE = {
   moveType: 1,
   megaEvolve: 3,
   zPower: 1,
+  pause: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -195,7 +197,11 @@ export const ANIM = {
   statusFrz: 16,
   simpleHeal: 17,
   snowContinues: 18,
+  hangedOn: 19,
 } as const
+
+/** The pauses of the battle scripts; the ROM's table maps each to a `B_WAIT_TIME_*`. */
+export const WAIT = { shortest: 0, short: 1, med: 2, long: 3 } as const
 
 /**
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose side operands name a

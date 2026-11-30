@@ -40,6 +40,7 @@ enum ReplayOperand
     OPERAND_ITEM,
     OPERAND_SPECIES,
     OPERAND_TYPE,
+    OPERAND_WAIT,
 };
 
 #define MAX_OPERANDS 4
@@ -90,9 +91,10 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_MOVE_TYPE]      = { REPLAY_OP_MOVE_TYPE_SIZE,      { OPERAND_TYPE } },
     [REPLAY_OP_MEGA_EVOLVE]    = { REPLAY_OP_MEGA_EVOLVE_SIZE,    { OPERAND_SIDE, OPERAND_SPECIES } },
     [REPLAY_OP_Z_POWER]        = { REPLAY_OP_Z_POWER_SIZE,        { OPERAND_SIDE } },
+    [REPLAY_OP_PAUSE]          = { REPLAY_OP_PAUSE_SIZE,          { OPERAND_WAIT } },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_Z_POWER + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_PAUSE + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -109,7 +111,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_EFFECTIVENESS] = { REPLAY_EFFECTIVENESS_NORMAL, REPLAY_EFFECTIVENESS_RESISTED, 1 },
     [OPERAND_STAT]          = { REPLAY_STAT_ATK, REPLAY_STAT_EVASION, 1 },
     [OPERAND_ARROWS]        = { REPLAY_ARROWS_NONE, REPLAY_ARROWS_SEVERAL, 1 },
-    [OPERAND_ANIM]          = { REPLAY_ANIM_SUBSTITUTE_FADE, REPLAY_ANIM_SNOW_CONTINUES, 1 },
+    [OPERAND_ANIM]          = { REPLAY_ANIM_SUBSTITUTE_FADE, REPLAY_ANIM_HANGED_ON, 1 },
     [OPERAND_WEATHER]       = { REPLAY_WEATHER_NONE, REPLAY_WEATHER_SNOW, 1 },
     [OPERAND_VOLATILE]      = { REPLAY_VOLATILE_SUBSTITUTE, REPLAY_VOLATILE_SUBSTITUTE, 1 },
     [OPERAND_MOVE]          = { MOVE_NONE, MOVES_COUNT_ALL - 1, 2 },
@@ -117,6 +119,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_ITEM]          = { ITEM_NONE, ITEMS_COUNT - 1, 2 },
     [OPERAND_SPECIES]       = { SPECIES_NONE + 1, NUM_SPECIES - 1, 2 },
     [OPERAND_TYPE]          = { TYPE_NORMAL, NUMBER_OF_MON_TYPES - 1, 1 },
+    [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_LONG, 1 },
 };
 
 // A glyph the text printer draws. The bytes from CHAR_DYNAMIC up are control codes, which could
@@ -307,7 +310,7 @@ enum ReplayPresence
 
 // The masks hold a bit per op and per animation, and each names its ops as format.ts does.
 STATIC_ASSERT(ARRAY_COUNT(sOpFormats) <= 32, ReplayOrderOpsFitTheMask);
-STATIC_ASSERT(REPLAY_ANIM_SNOW_CONTINUES < 32, ReplayOrderAnimsFitTheMask);
+STATIC_ASSERT(REPLAY_ANIM_HANGED_ON < 32, ReplayOrderAnimsFitTheMask);
 STATIC_ASSERT(REPLAY_ORDER_ON_FIELD_OPS == ((1 << REPLAY_OP_WITHDRAW) | (1 << REPLAY_OP_MOVE) | (1 << REPLAY_OP_HIT) | (1 << REPLAY_OP_HP) | (1 << REPLAY_OP_FAINT) | (1 << REPLAY_OP_STAT) | (1 << REPLAY_OP_ANIM) | (1 << REPLAY_OP_VOLATILE) | (1 << REPLAY_OP_ABILITY) | (1 << REPLAY_OP_ITEM_POP_UP) | (1 << REPLAY_OP_TRAP_TURN) | (1 << REPLAY_OP_FORM_CHANGE) | (1 << REPLAY_OP_SHOW_MON) | (1 << REPLAY_OP_TERA) | (1 << REPLAY_OP_MEGA_EVOLVE) | (1 << REPLAY_OP_Z_POWER)), ReplayOrderOnFieldOps);
 STATIC_ASSERT(REPLAY_ORDER_FREE_ANIMS == ((1 << REPLAY_ANIM_RAIN_CONTINUES) | (1 << REPLAY_ANIM_SUN_CONTINUES) | (1 << REPLAY_ANIM_SANDSTORM_CONTINUES) | (1 << REPLAY_ANIM_HAIL_CONTINUES) | (1 << REPLAY_ANIM_SNOW_CONTINUES)), ReplayOrderFreeAnims);
 

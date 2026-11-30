@@ -8,8 +8,12 @@ import { encodeStream } from './stream/encode'
 import type { Placed } from './translate/context'
 import { translate } from './translate'
 
-/** The generations the stream plays (#86, #87, #88, #125, #131): Gen 8 brings Dynamax, which it lacks. */
-export const PLAYED_GENS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 9]
+/**
+ * The generations the stream plays (#86, #87, #88, #125, #131, #135): every one the script follows.
+ * A later one stops at the script, which @pkmn's client cannot follow yet, and the gate keeps it
+ * out once the client can.
+ */
+export const PLAYED_GENS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 /** A run of generations from `first` to `last`, as the words name it. */
 interface Run {

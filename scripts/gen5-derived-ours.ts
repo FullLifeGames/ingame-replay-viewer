@@ -42,6 +42,12 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     reason: "a side's count: empty before the park, the parties' length after it",
   },
   {
+    derivations: ['park(ENTRY)', 'directEntry(ENTRY, GAUGE)'],
+    check: /^fieldSituation\.env\.hour$/,
+    key: 'oneOf',
+    reason: "the hour of a lit background's light: BACKGROUND_HOUR of background.ts, noon",
+  },
+  {
     derivations: ['battleRefs(CHECK_NUMBERS)'],
     check: /^(sCommMode|returned)$/,
     key: 'oneOf',

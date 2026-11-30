@@ -83,6 +83,13 @@ describe('the phrase samples', () => {
     expect(wanted.filter((id) => !ids.has(id))).toEqual([])
   })
 
+  // `BattleScript_DynamaxBegins` (#135): the line before a Dynamax and before a Gigantamax.
+  it("hold a Dynamax's start lines", () => {
+    const ids = new Set<string>([...TEMPLATES.values()].map(({ id }) => id))
+    const wanted = ['STRINGID_TIMETODYNAMAX', 'STRINGID_TIMETOGIGANTAMAX']
+    expect(wanted.filter((id) => !ids.has(id))).toEqual([])
+  })
+
   it('fill placeholders in a pinned string, and drop pauses and paragraph ends', () => {
     const text = renderPinned(
       '{PAUSE 16}{B_ATK_NAME_WITH_PREFIX} fainted!\\p{B_UNKNOWN}',

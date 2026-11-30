@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 6: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 7: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -18,10 +18,10 @@
 // 4. Each side operand of the ops in REPLAY_ORDER_ON_FIELD_OPS names a side with a battler out;
 //    WITHDRAW and FAINT take it off. An ANIM of REPLAY_ORDER_FREE_ANIMS is free: the game plays
 //    the weather animations with no battler out, after a double KO.
-// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, and STATUS
-//    and ITEM, which name a party slot (Heal Bell reaches the whole party).
+// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
+//    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
 
-#define REPLAY_STREAM_VERSION        6
+#define REPLAY_STREAM_VERSION        7
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -95,6 +95,7 @@
 #define REPLAY_OP_MOVE_TYPE      0x18 // type u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the type the next MOVE's animation reads
 #define REPLAY_OP_MEGA_EVOLVE    0x19 // side u8, species u16 (SPECIES_*, not SPECIES_NONE): the mon Mega Evolves; the form and the mark stay with its party slot
 #define REPLAY_OP_Z_POWER        0x1A // side u8: the mon's Z-Power: Z-Move as its gimmick and the activation; the Z-Move's MOVE ends the gimmick
+#define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*): a battle script's pause before what follows
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -123,6 +124,7 @@
 #define REPLAY_OP_MOVE_TYPE_SIZE      1
 #define REPLAY_OP_MEGA_EVOLVE_SIZE    3
 #define REPLAY_OP_Z_POWER_SIZE        1
+#define REPLAY_OP_PAUSE_SIZE          1
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2
@@ -197,6 +199,13 @@
 #define REPLAY_ANIM_STATUS_FRZ          16
 #define REPLAY_ANIM_SIMPLE_HEAL         17
 #define REPLAY_ANIM_SNOW_CONTINUES      18
+#define REPLAY_ANIM_HANGED_ON           19
+
+// The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*.
+#define REPLAY_WAIT_SHORTEST 0
+#define REPLAY_WAIT_SHORT    1
+#define REPLAY_WAIT_MED      2
+#define REPLAY_WAIT_LONG     3
 
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,

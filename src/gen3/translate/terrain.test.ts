@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { NEXT } from '../../script/testing'
 import { mechanicGap } from '../fallbacks'
 import { moveOf } from '../tables/lookup'
-import { gen7SceneOf, gen9SceneOf, popUp } from '../testing'
+import { gen7SceneOf, gen9SceneOf, pause, popUp } from '../testing'
 import { terrainText } from '../text/phrases-field'
 import { ownPhrase } from '../text/template'
 
@@ -23,6 +23,7 @@ describe('a terrain an ability starts (#131)', () => {
   it('says the terrain inside the pop-up and lists its background as a mechanic gap', () => {
     const scene = gen7SceneOf(KOKO_IN, electricSurge)
     expect(scene.steps).toEqual([
+      pause('short'),
       popUp('near', 'Electric Surge', true),
       'An electric current ran across the battlefield!',
       popUp('near', 'Electric Surge', false),
@@ -42,6 +43,7 @@ describe('a terrain an ability starts (#131)', () => {
       `|-fieldstart|move: ${terrain} Terrain|[from] ability: ${terrain} Surge|[of] p1a: Tapu Koko`,
     )
     expect(scene.steps).toEqual([
+      pause('short'),
       popUp('near', `${terrain} Surge`, true),
       text,
       popUp('near', `${terrain} Surge`, false),
@@ -56,6 +58,7 @@ describe('a terrain an ability starts (#131)', () => {
       '|-fieldstart|move: Misty Terrain|[from] ability: Misty Surge|[of] p2a: Tapu Fini',
     )
     expect(stepsAt(scene, NEXT + 3)).toEqual([
+      pause('short'),
       popUp('far', 'Misty Surge', true),
       'Mist swirled around the battlefield!',
       popUp('far', 'Misty Surge', false),
