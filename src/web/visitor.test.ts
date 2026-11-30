@@ -59,8 +59,8 @@ const DOUBLES_LINE =
   'This replay is not a singles battle (Showdown calls it "doubles"). The viewer plays singles for now.'
 
 describe('visitorLine for the replay', () => {
-  it('names every generation the backend plays (#86, #88, #125, #131)', () => {
-    expect(PLAYED_FORMATS).toBe('Gen 1 to 7 and Gen 9 singles')
+  it('names every generation the backend plays (#86, #88, #125, #131, #135)', () => {
+    expect(PLAYED_FORMATS).toBe('Gen 1 to 9 singles')
   })
 
   // No log reaches the generation refusal since Gen 8 plays (#135), so the spec builds one.
