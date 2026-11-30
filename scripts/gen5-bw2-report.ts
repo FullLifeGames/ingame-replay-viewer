@@ -189,6 +189,7 @@ export function entryLines(entry: EntryNumbers): string[] {
     ),
     `entry constants ${JSON.stringify(entry.constants)}`,
     `entry trainer classes ${JSON.stringify(entry.trainerClasses)}`,
+    `entry backgrounds ${JSON.stringify(entry.backgrounds)}`,
     `entry buffer sizes ${JSON.stringify(entry.bufferSizes)}`,
     ...Object.entries(entry.layouts).map(
       ([name, layout]) =>

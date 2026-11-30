@@ -153,4 +153,16 @@ describe('entryLines', () => {
     expect(classes).toBeGreaterThan(0)
     expect(lines[classes - 1]).toMatch(/^entry constants /)
   })
+
+  // Scene: the backgrounds (#144) join the full report in one line after the trainer classes, and
+  // the quiet report for CI's public log names none of them.
+  it('prints the backgrounds in a line after the trainer classes, the quiet report none', () => {
+    const lines = entryLines(REPORT_NUMBERS.entry)
+    const backgrounds = lines.indexOf(
+      'entry backgrounds {"kite_hill":{"bgType":5,"terrain":2,"zoneId":70}}',
+    )
+    expect(backgrounds).toBeGreaterThan(0)
+    expect(lines[backgrounds - 1]).toMatch(/^entry trainer classes /)
+    expect(quietLines(REPORT_NUMBERS).join('\n')).not.toMatch(/background|kite_hill|bgType|zoneId/)
+  })
 })
