@@ -5,7 +5,7 @@ import { replayLabel } from './label'
 import { FIRST_REPLAY, TEST_REPLAYS } from './replays'
 
 describe('TEST_REPLAYS', () => {
-  it('lists the twenty-three test replays, 994052 first', () => {
+  it('lists the twenty-four test replays, 994052 first', () => {
     expect(FIRST_REPLAY).toBe('smogtours-gen3ou-994052')
     expect(TEST_REPLAYS.map(({ id }) => id)).toEqual([
       'smogtours-gen3ou-994052',
@@ -17,6 +17,7 @@ describe('TEST_REPLAYS', () => {
       'gen5ou-2718717830',
       'gen6ou-2719620803',
       'gen7ou-2720097353',
+      'gen7ou-2721145220',
       'gen9ou-2719598518',
       'gen9randombattle-2719775756',
       'gen9randombattle-2719812975',
@@ -55,6 +56,7 @@ describe('the labels of the example replays', () => {
       'Gen 5 OU: isolatedstar vs abc2158 (2718717830)',
       'Gen 6 OU: Johnald714 vs primary trout (2719620803)',
       'Gen 7 OU: SMLT3YEX Fireworks vs smlt3yex epic (2720097353)',
+      'Gen 7 OU: SMLT3YEX Mwoon vs SMLT3YEX arkos (2721145220)',
       'Gen 9 OU: hat_fm vs Snurke (2719598518)',
       'Gen 9 Random Battle: yourmomisaduck vs mmesmerizer (2719775756)',
       'Gen 9 Random Battle: yiurfhasa+ vs aroki 5.0 (2719812975)',

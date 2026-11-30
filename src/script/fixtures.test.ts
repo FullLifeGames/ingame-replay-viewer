@@ -63,13 +63,14 @@ describe('the test replays', () => {
   // replays with a Mega Evolution on each side, one from a Smogon tournament with Trace after Mega
   // Alakazam's and one from the ladder with Drought's sun after Mega Charizard Y's (#125), and two
   // Gen 7 OU replays with Z-Moves, one from a Smogon tournament with Z-Celebrate and one from the
-  // ladder with a Z-Move through Protect (#131).
-  it('are twelve tournament replays and eleven from the ladder', () => {
+  // ladder with a Z-Move through Protect (#131), and a third Gen 7 OU replay from the ladder with
+  // Focus Sash, Mold Breaker and Intimidate (#134).
+  it('are twelve tournament replays and twelve from the ladder', () => {
     expect(replays.filter(({ file }) => file.startsWith('smogtours-'))).toHaveLength(12)
-    expect(replays).toHaveLength(23)
+    expect(replays).toHaveLength(24)
   })
 
-  it('hold seven Gen 3 OU, one Gen 1, two each of Gen 2, 4, 5, 6, 7 and 9 OU, and three random battles', () => {
+  it('hold seven Gen 3 OU, three Gen 7 OU, one Gen 1, two each of Gen 2, 4, 5, 6 and 9 OU, and three random battles', () => {
     const formats = replays.map(({ file }) => formatOf(file))
     expect(formats.filter((format) => format === 'gen3ou')).toHaveLength(7)
     expect(formats.filter((format) => format === 'gen3randombattle')).toHaveLength(1)
@@ -78,7 +79,7 @@ describe('the test replays', () => {
     expect(formats.filter((format) => format === 'gen4ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen5ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen6ou')).toHaveLength(2)
-    expect(formats.filter((format) => format === 'gen7ou')).toHaveLength(2)
+    expect(formats.filter((format) => format === 'gen7ou')).toHaveLength(3)
     expect(formats.filter((format) => format === 'gen9ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen9randombattle')).toHaveLength(2)
   })
@@ -109,6 +110,7 @@ describe('formatOf', () => {
     ['gen6ou-2719620803', 'gen6ou'],
     ['smogtours-gen7ou-996209', 'gen7ou'],
     ['gen7ou-2720097353', 'gen7ou'],
+    ['gen7ou-2721145220', 'gen7ou'],
     ['smogtours-gen9ou-886489', 'gen9ou'],
     ['gen9ou-2719598518', 'gen9ou'],
     ['gen9randombattle-2719775756', 'gen9randombattle'],
