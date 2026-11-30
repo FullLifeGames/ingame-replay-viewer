@@ -13,7 +13,8 @@ import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { readSources } from './gen5-bw2.ts'
 import { checkLineSources, LINE_TABLES } from './gen5-bw2-lines.ts'
 import { listedReader } from './gen5-bw2-source.ts'
-import { moveLineIndex } from './gen5-bw2-text.ts'
+import { textId, textLine } from './gen5-moment-scene.ts'
+import { moveLabel } from './gen5-move-lines.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
@@ -26,13 +27,15 @@ it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
 let cached: Bw2Numbers | undefined
 const real = (): Bw2Numbers => (cached ??= JSON.parse(readFileSync(FILE, 'utf8')) as Bw2Numbers)
 
-/** The label of `variant`'s line of `move` by the client's rule, and whether the line's text after
- * "used" names the move by its game name; the text itself stays out of the spec's output. */
-function moveLine(lines: readonly string[], move: string, variant: 'own' | 'foe') {
-  const index = moveLineIndex(real().text.moveMessage, gen5Move(move), variant)
-  const [label = '', text = ''] = (lines[index] ?? '').split(' = ', 2)
+/** Whether `side`'s line of `move` resolves by the client's rule (gen5-move-lines.ts) to a label
+ * of its kind whose text after "used" names the move by its game name; the text itself stays out
+ * of the spec's output. */
+function moveLineNames(bank: string, move: string, side: 'near' | 'far'): boolean {
+  const label = moveLabel(bank, real().text.moveMessage, gen5Move(move), side)
+  if (label === undefined) return false
+  const text = textLine(bank, textId(bank, label))
   const shown = text.slice(text.lastIndexOf(' used') + ' used'.length).replace(/\\n/g, ' ')
-  return { label, names: constantMatches(`TEXT_${shown}`, gameName('move', move)) }
+  return constantMatches(`TEXT_${shown}`, gameName('move', move))
 }
 
 /** The constants of a record of moves, each with whether a move of @pkmn's Gen 5 data that
@@ -115,23 +118,15 @@ describe.skipIf(!existsSync(FILE))("the backend's lines and the flow's numbers",
   })
 
   // Scene: the run's log names each move's line by the client's rule (BtlString_FormatMoveMsg,
-  // #142): every Gen 5 move of @pkmn finds on each side a Used or FoesUsed label whose line names
-  // the move. A failure names the move and the side, never the bank's text.
-  it("find every Gen 5 move's own and foe line by the client's rule", () => {
+  // #142): every Gen 5 move of @pkmn resolves on both sides to a Used or FoesUsed label whose
+  // line names the move. A failure names the move and the side, never the bank's text.
+  it('resolve every Gen 5 move of @pkmn on both sides', () => {
     expect(Object.hasOwn(real().text, 'moveMessage'), 'the move message rule in text').toBe(true)
-    const lines = readSources(listedReader(GEN5_PATHS.pokebw2)).moveBank.split('\n')
+    const bank = readSources(listedReader(GEN5_PATHS.pokebw2)).moveBank
     const wrong = [...gen5.moves].flatMap(({ name }) =>
-      (
-        [
-          ['own', 'Bank0016_Text_Used'],
-          ['foe', 'Bank0016_Text_FoesUsed'],
-        ] as const
-      )
-        .filter(([variant, prefix]) => {
-          const line = moveLine(lines, name, variant)
-          return !line.label.startsWith(prefix) || !line.names
-        })
-        .map(([variant]) => `${name} (${variant})`),
+      (['near', 'far'] as const)
+        .filter((side) => !moveLineNames(bank, name, side))
+        .map((side) => `${name} (${side})`),
     )
     expect(wrong).toEqual([])
   })

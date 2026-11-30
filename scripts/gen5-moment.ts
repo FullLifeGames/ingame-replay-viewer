@@ -125,7 +125,7 @@ function sceneMoments(scene: SceneName, battle: Battle, numbers: Bw2Numbers) {
   const blocks = sceneBlocks(scene, battle, numbers.battle.single, std)
   for (const { name, moment } of blocks) {
     const side = moment.attacker.monId === battle.near.monId ? 'near' : 'far'
-    const line = sceneLineLabel(scene, side, banks.move)
+    const line = sceneLineLabel(scene, side, banks.move, numbers.text.moveMessage)
     log(
       `${name}: ${JSON.stringify(moment)}; ${line}: ${textLine(banks.move, textId(banks.move, line))}`,
     )

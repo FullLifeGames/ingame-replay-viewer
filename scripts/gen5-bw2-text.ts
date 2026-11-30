@@ -55,6 +55,12 @@ export function textLabels(bank: string, name: string): Record<string, number> {
 /** The client's rule for a move's line in the move bank. */
 type MoveMessage = TextNumbers['moveMessage']
 
+/** The start of each variant's label in the move bank: "X used Y!" and "The foe's X used Y!". */
+export const MOVE_LINE_PREFIX = {
+  own: 'Bank0016_Text_Used',
+  foe: 'Bank0016_Text_FoesUsed',
+} as const
+
 /** The index of `move`'s line for the player's Pokémon (`own`) or the foe's (`foe`): the line
  * BtlString_FormatMoveMsg loads, `move * stride + variant`. */
 export const moveLineIndex = (rule: MoveMessage, move: number, variant: 'own' | 'foe'): number =>
@@ -112,10 +118,10 @@ function checkMoveBank(bank: string, rule: MoveMessage): void {
   for (let move = Math.max(first, 0); move < rows; move++) {
     const own = labels[moveLineIndex(rule, move, 'own')] ?? ''
     const foe = labels[moveLineIndex(rule, move, 'foe')] ?? ''
-    if (!own.startsWith('Bank0016_Text_Used')) {
+    if (!own.startsWith(MOVE_LINE_PREFIX.own)) {
       throw bw2Error(`move: ${own} stands at a move's own line, no Used label`)
     }
-    if (!foe.startsWith('Bank0016_Text_FoesUsed')) {
+    if (!foe.startsWith(MOVE_LINE_PREFIX.foe)) {
       throw bw2Error(`move: ${foe} stands at a move's foe line, no FoesUsed label`)
     }
   }

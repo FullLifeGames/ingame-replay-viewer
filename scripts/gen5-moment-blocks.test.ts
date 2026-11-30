@@ -1,4 +1,3 @@
-import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
 import type { AdapterNumbers } from '../src/gen5/adapter'
@@ -10,6 +9,7 @@ import type { MacroStep } from '../src/gen5/macro'
 import { blockLines, blocksScene, sideOfMon } from './gen5-moment-blocks'
 import { momentSteps } from './gen5-moment-plan'
 import type { Battle } from './gen5-moment-read'
+import { moveBankOf, moveNum } from './gen5-move-lines-testing'
 
 // Invented numbers: the adapter of src/gen5's fixtures, an adapter command, an address, and
 // message IDs of a small bank of our own.
@@ -49,12 +49,15 @@ const REPLAY: Gen5Replay = {
   dropped: [],
 }
 
-/** Invented text banks: two move lines, two standard lines and one set line. */
+/** The move line's rule of the invented numbers. */
+const RULE = REPLAY_NUMBERS.text.moveMessage
+
+const num = moveNum
+const moveBank = (words: Readonly<Record<string, string>>) => moveBankOf(RULE, words)
+
+/** Invented text banks: a move bank with Tackle's row, two standard lines and one set line. */
 const BANKS = {
-  move: [
-    'Bank0016_Text_UsedTackle = {who} used Tackle!',
-    'Bank0016_Text_FoesUsedTackle = The foe’s {who} used Tackle!',
-  ].join('\n'),
+  move: moveBank({ Tackle: 'Tackle' }),
   standard: 'Bank0019_Text_One = One.\nBank0019_Text_Two = It’s super effective!\n',
   set: 'Bank0018_Text_Avoided = {who} avoided the attack!\n',
 }
@@ -117,7 +120,7 @@ describe('blockLines', () => {
   const sideOf = (monId: number) => (monId === FAR_MON ? 'far' : 'near')
 
   it('logs each block by name, lines and commands, with the text of each line it shows', () => {
-    expect(blockLines(REPLAY, { banks: BANKS, sideOf })).toEqual([
+    expect(blockLines(REPLAY, { banks: BANKS, sideOf, rule: RULE })).toEqual([
       'b1: lines 13, 14; 3 commands',
       'b1 SC_MOVE_MSG 7, 33; Bank0016_Text_FoesUsedTackle: The foe’s {who} used Tackle!',
       'b1 SC_DAMAGE_PLURAL 1, 3, 33; bytes 5',
@@ -127,24 +130,33 @@ describe('blockLines', () => {
     ])
   })
 
-  // Scene: the move bank spells some names apart from @pkmn by case, and names Follow Me in a
-  // word of its own. The log finds the first by the rule and names the move it has no label for.
-  it('finds a label that differs by case and names a move with no label', () => {
-    const num = (name: string) => Dex.forGen(5).moves.get(name).num
-    const moveMsg = (monId: number, move: string) => ({
-      command: 'SC_MOVE_MSG',
-      args: [monId, num(move)],
-    })
-    const commands = [moveMsg(FAR_MON, 'U-turn'), moveMsg(5, 'Solar Beam'), moveMsg(5, 'Follow Me')]
-    const banks = {
-      ...BANKS,
-      move: 'Bank0016_Text_UsedSolarbeam = Beam.\nBank0016_Text_FoesUsedUTurn = Turn.\n',
-    }
+  // Scene: the move bank spells some names apart from @pkmn by more than case, and names a
+  // move such as Follow Me in a word of its own (invented here). The log finds each line by the
+  // client's rule, by the move's row and the side, and names a move past the bank's rows.
+  const moveMsg = (monId: number, move: string) => ({
+    command: 'SC_MOVE_MSG',
+    args: [monId, num(move)],
+  })
+  const logged = (...commands: ReturnType<typeof moveMsg>[]) => {
+    const words = { 'Follow Me': 'Beckon', 'Solar Beam': 'Solarbeam', 'U-turn': 'UTurn' }
+    const banks = { ...BANKS, move: moveBank(words) }
     const replay = { blocks: [{ name: 'b3', lines: [20], commands }] }
-    expect(blockLines(replay, { banks, sideOf }).slice(1)).toEqual([
-      `b3 SC_MOVE_MSG 7, ${String(num('U-turn'))}; Bank0016_Text_FoesUsedUTurn: Turn.`,
-      `b3 SC_MOVE_MSG 5, ${String(num('Solar Beam'))}; Bank0016_Text_UsedSolarbeam: Beam.`,
-      `b3 SC_MOVE_MSG 5, ${String(num('Follow Me'))}; no line label for Follow Me`,
+    return blockLines(replay, { banks, sideOf, rule: RULE }).slice(1)
+  }
+
+  it('logs Follow Me’s line by its label', () => {
+    expect(logged(moveMsg(5, 'Follow Me'), moveMsg(FAR_MON, 'Follow Me'))).toEqual([
+      `b3 SC_MOVE_MSG 5, ${String(num('Follow Me'))}; Bank0016_Text_UsedBeckon: Own Beckon.`,
+      `b3 SC_MOVE_MSG 7, ${String(num('Follow Me'))}; Bank0016_Text_FoesUsedBeckon: The foe’s {who} used Beckon!`,
+    ])
+  })
+
+  it('finds a label that differs by case and names a move outside the table', () => {
+    const commands = [moveMsg(FAR_MON, 'U-turn'), moveMsg(5, 'Solar Beam'), moveMsg(5, 'V-create')]
+    expect(logged(...commands)).toEqual([
+      `b3 SC_MOVE_MSG 7, ${String(num('U-turn'))}; Bank0016_Text_FoesUsedUTurn: The foe’s {who} used UTurn!`,
+      `b3 SC_MOVE_MSG 5, ${String(num('Solar Beam'))}; Bank0016_Text_UsedSolarbeam: Own Solarbeam.`,
+      `b3 SC_MOVE_MSG 5, ${String(num('V-create'))}; no line label for V-create`,
     ])
   })
 })

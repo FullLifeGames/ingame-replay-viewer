@@ -123,7 +123,8 @@ async function play(page: Page, run: Run): Promise<number> {
   if (first.status !== 'done') return 1
   const battle = await battleOf(page, numbers, team)
   const sideOf = sideOfMon(battle.parties)
-  for (const line of blockLines(replay, { banks: textBanks(), sideOf })) log(line)
+  const text = { banks: textBanks(), sideOf, rule: numbers.text.moveMessage }
+  for (const line of blockLines(replay, text)) log(line)
   await hook(page).queueRun(playPlan(run, battle, replay, first))
   const followed = await follow(page, until.label, until.deadlineMs, first.marks.length)
   const report = await hashed(page, followed)

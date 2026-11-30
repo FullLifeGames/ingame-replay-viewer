@@ -2,15 +2,10 @@ import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
 import type { BattleMonReading } from '../src/gen5/battle-mons'
-import {
-  moveLineLabel,
-  sceneBlocks,
-  sceneLineLabel,
-  sceneMove,
-  textId,
-  textLine,
-} from './gen5-moment-scene'
+import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
+import { sceneBlocks, sceneLineLabel, sceneMove, textId, textLine } from './gen5-moment-scene'
 import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
+import { moveBankOf } from './gen5-move-lines-testing'
 
 // Invented readings in the shape the page reads from the clients' container.
 const NEAR: BattleMonReading = {
@@ -79,39 +74,15 @@ describe('textId and textLine', () => {
   })
 })
 
-// Scene: the log names a move's line by its label, as it names the standard line, so no rule of
-// the bank's order stays in code. The bank's lines and their order are invented; its labels are
-// spelled as pokebw2 spells them, some apart from @pkmn's names by case (U-turn, Solar Beam) and one
-// in a word of its own (Follow Me).
-describe('moveLineLabel and sceneMove', () => {
-  const MOVES = [
-    'Bank0016_Text_FoesUsedHydroPump = f',
-    'Bank0016_Text_UsedDoubleEdge = n',
-    'Bank0016_Text_FoesUsedUTurn = u',
-    'Bank0016_Text_UsedSolarbeam = s',
-    'Bank0016_Text_UsedFollow = m',
-  ].join('\n')
+// Scene: a moment scene names the move line it shows by the client's rule
+// (gen5-move-lines.ts), in an invented bank whose rows hold Hydro Pump alone.
+describe('sceneLineLabel and sceneMove', () => {
+  const RULE = REPLAY_NUMBERS.text.moveMessage
+  const MOVES = moveBankOf(RULE, { 'Hydro Pump': 'HydroPump' })
 
-  it("finds the near side's and the far side's label of a move, its name without spaces", () => {
-    expect(moveLineLabel('Hydro Pump', 'far', MOVES)).toBe('Bank0016_Text_FoesUsedHydroPump')
-    expect(moveLineLabel('Double-Edge', 'near', MOVES)).toBe('Bank0016_Text_UsedDoubleEdge')
-  })
-
-  it('compares the name with the labels without case', () => {
-    expect(moveLineLabel('U-turn', 'far', MOVES)).toBe('Bank0016_Text_FoesUsedUTurn')
-    expect(moveLineLabel('Solar Beam', 'near', MOVES)).toBe('Bank0016_Text_UsedSolarbeam')
-  })
-
-  it('gives no label to a move whose label the bank lacks, and fails on a move @pkmn/dex lacks', () => {
-    expect(moveLineLabel('Follow Me', 'near', MOVES)).toBeUndefined()
-    expect(moveLineLabel('U-turn', 'near', MOVES)).toBeUndefined()
-    expect(() => moveLineLabel('No Such Move', 'near', MOVES)).toThrow(/No Such Move/)
-  })
-
-  // Scene: a moment scene names the move line it shows, and stops on a move with no label.
   it("gives a scene's move label and fails by name on a missing one", () => {
-    expect(sceneLineLabel('unknown', 'far', MOVES)).toBe('Bank0016_Text_FoesUsedHydroPump')
-    expect(() => sceneLineLabel('unknown', 'near', MOVES)).toThrow(
+    expect(sceneLineLabel('unknown', 'far', MOVES, RULE)).toBe('Bank0016_Text_FoesUsedHydroPump')
+    expect(() => sceneLineLabel('unknown', 'near', MOVES, RULE)).toThrow(
       'the text bank has no line label for Flamethrower',
     )
   })
