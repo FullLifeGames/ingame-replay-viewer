@@ -13,6 +13,7 @@ import { ENTRY } from '../direct-entry.fixtures.ts'
 import { GAUGE } from '../hp-numbers.fixtures.ts'
 import { TEAM_PKM } from '../pkm.fixtures.ts'
 import { TEXT_BOX_CARRIER } from '../text-box.ts'
+import { REPLAY_EFFECTS } from './replay-effects.fixtures.ts'
 import type { ReplayNumbers } from './replay.ts'
 
 /** A format of `argCount` arguments, each written as a halfword. */
@@ -218,40 +219,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     faintGaugeFlag: 3,
     chargeRelease: 0x1d,
   },
-  effects: {
-    addEffects: {
-      CONDITION_SLEEP: 0x6e1,
-      CONDITION_POISON: 0x6e3,
-      CONDITION_BURN: 0x6e5,
-      CONDITION_PARALYSIS: 0x6e7,
-      CONDITION_FREEZE: 0x6e9,
-    },
-    damageEffects: { CONDITION_POISON: 0x6ed, CONDITION_BURN: 0x6ef },
-    conditionValues: { permanent: 0x1e40, badlyPoisoned: 0x1e57, sleep: 0x2c90 },
-    badlyPoisonedGauge: 0x2d,
-    weatherTurns: 0x5a,
-    sideMask: 0x5,
-    sandEffects: { hit: 0x6f3, after: 0x6f5 },
-    hideWindow: 5,
-    focusEffect: 0x6f9,
-    memberInAbilities: [
-      'ABILITY_SAND_STREAM',
-      'ABILITY_DRIZZLE',
-      'ABILITY_INTIMIDATE',
-      'ABILITY_PRESSURE',
-    ],
-    noEffectAbilities: [
-      'ABILITY_STICKY_HOLD',
-      'ABILITY_VOLT_ABSORB',
-      'ABILITY_FLASH_FIRE',
-      'ABILITY_WATER_ABSORB',
-      'ABILITY_STORM_DRAIN',
-      'ABILITY_SAP_SIPPER',
-      'ABILITY_MOTOR_DRIVE',
-      'ABILITY_LIGHTNING_ROD',
-    ],
-    flashFireFlag: 0x13,
-  },
+  effects: REPLAY_EFFECTS,
   battle: {
     single: { clientCount: 4, posClientIds: [3, 2], clients: { player: 3, opponent: 2 } },
     monIds: { firstByClient: [30, 20, 10, 40], perClient: 9 },

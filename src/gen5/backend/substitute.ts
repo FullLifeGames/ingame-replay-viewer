@@ -19,7 +19,7 @@ import {
   simpleHp,
 } from './effect-scene.ts'
 import { hitLines } from './hits.ts'
-import { effectId, gen5, gen5Move } from './names.ts'
+import { constantMatches, effectId, gen5, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
 
@@ -78,17 +78,6 @@ function hitBy(scene: EffectScene, who: PokemonRef): EventOf<'move'> | undefined
   return onHolder ? move : undefined
 }
 
-/** The moves whose type the server sets in battle, by @pkmn's ID: HandlerHiddenPowerType,
- * HandlerWeatherBallType, HandlerJudgement, HandlerTechnoBlast and HandlerNaturalGiftType
- * (move_handlers.c) rewrite BTL_EVAR_MOVE_TYPE, so @pkmn's type of the move says nothing. */
-const TYPED_IN_BATTLE: ReadonlySet<string> = new Set([
-  'hiddenpower',
-  'weatherball',
-  'judgment',
-  'technoblast',
-  'naturalgift',
-])
-
 /** The effectiveness the log names for a factor of the type chart; none for an immunity. */
 function loggedAs(factor: number): Hit['effectiveness'] | 'plain' | undefined {
   if (factor === 0) return undefined
@@ -96,12 +85,17 @@ function loggedAs(factor: number): Hit['effectiveness'] | 'plain' | undefined {
   return factor > 1 ? 'super' : 'resisted'
 }
 
+/** Whether the server sets the type of the move `name` in battle (effects.typedInBattle):
+ * HandlerHiddenPowerType and the like rewrite BTL_EVAR_MOVE_TYPE, so @pkmn's type says nothing. */
+const typedInBattle = (scene: EffectScene, name: string): boolean =>
+  scene.numbers.effects.typedInBattle.some((constant) => constantMatches(constant, name))
+
 /** The factor of @pkmn's Gen 5 type chart for `move` on the holder's written forme, or
  * undefined where the move's type is set in battle or either name is unknown. */
 function chartFactor(scene: EffectScene, move: string, holder: PokemonRef): number | undefined {
   const entry = gen5.moves.get(move)
   const species = gen5.species.get(scene.state.speciesOf(holder))
-  if (entry === undefined || species === undefined || TYPED_IN_BATTLE.has(entry.id)) {
+  if (entry === undefined || species === undefined || typedInBattle(scene, entry.name)) {
     return undefined
   }
   return gen5.types.totalEffectiveness(entry.type, species.types)

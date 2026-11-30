@@ -3,9 +3,11 @@
 // numbers of our own and each callee's parameters in an order of their own. BattleCondition's
 // `common` struct holds its members in an order and widths of its own, and its condition types
 // count from a value of their own. A decoy case, a decoy handler table and a decoy literal stand
-// beside the read ones. scripts/gen5-fixtures-real.test.ts compares what the reader computes from
-// them, the poison constant and ITEM_NONE, with the generated numbers.
+// beside the read ones. The handlers that name moves come from gen5-bw2-handler-moves.fixtures.ts.
+// scripts/gen5-fixtures-real.test.ts compares what the reader computes from them, the poison
+// constant and ITEM_NONE, with the generated numbers.
 import type { EffectInput } from './gen5-bw2-effects.ts'
+import { HANDLER_MOVES_INPUT } from './gen5-bw2-handler-moves.fixtures.ts'
 
 /** The battle's constants the reader adds to and `checkEffectLiterals` holds the cure icons to,
  * by pokebw2's names. */
@@ -296,8 +298,10 @@ void HandlerFlashFireCheckNoEffect(BattleEventItem *item, BtlServerFlow *flow, u
         BattleHandler_PushRun(flow, BTL_HANDLER_ABILITY_POPUP_REMOVE, monId);
     }
 }
-`,
+
+${HANDLER_MOVES_INPUT.abilitiesC}`,
   movesC: `// Invented
+${HANDLER_MOVES_INPUT.movesC}
 static void HandlerKnockOff(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     if (heldItem != 0x2f) {
         param = BattleHandler_PushWork(flow, BTL_HANDLER_SET_ITEM, monId);

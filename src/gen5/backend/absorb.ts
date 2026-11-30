@@ -102,14 +102,16 @@ function canHoldStickyHold(name: string): boolean {
 }
 
 /** Trick or Switcheroo into Sticky Hold: Showdown's immunity with no cause on the move's target
- * (Trick's onTryImmunity), whose species can hold Sticky Hold. */
+ * (Trick's onTryImmunity), whose species can hold Sticky Hold, after a move that
+ * HandlerStickyHoldNoEffect takes out (effects.stickyHoldMoves). */
 function stickyHoldTrick(scene: EffectScene, event: EventOf<'immune'>): InPlace | undefined {
   const move = scene.action[scene.index - 1]
   if (move?.kind !== 'move' || event.cause !== undefined) return undefined
-  const id = effectId('move', move.move)
-  const named = atNoEffect(scene.numbers.effects.noEffectAbilities, 'Sticky Hold')
+  const { noEffectAbilities, stickyHoldMoves } = scene.numbers.effects
+  const named = atNoEffect(noEffectAbilities, 'Sticky Hold')
   const holds = named && canHoldStickyHold(scene.state.speciesOf(event.who))
-  return (id === 'trick' || id === 'switcheroo') && holds && sameRef(event.who, move.target)
+  const taken = stickyHoldMoves.some((constant) => constantMatches(constant, move.move))
+  return taken && holds && sameRef(event.who, move.target)
     ? scene.state.inPlace(event.who)
     : undefined
 }
@@ -165,7 +167,9 @@ function effectStart(scene: EffectScene, event: EventOf<'effectStart'>) {
 }
 
 /** HandlerStickyHoldReaction after Knock Off's hit on its holder: the line that the item cannot
- * be stolen inside the pop-up. */
+ * be stolen inside the pop-up. Knock Off stays named here: no handler of pokebw2 names
+ * MOVE_KNOCK_OFF. HandlerStickyHoldReaction runs at BTL_EVENT_ITEM_SET_FAILED, which
+ * ServerEvent_ItemSetFailed fires for any item set that fails, Knock Off's among them. */
 function block(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | undefined {
   const move = scene.action.slice(0, scene.index).findLast((one) => one.kind === 'move')
   if (move?.kind !== 'move' || effectId('move', move.move) !== 'knockoff') return undefined

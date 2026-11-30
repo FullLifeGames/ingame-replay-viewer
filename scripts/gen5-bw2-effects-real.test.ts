@@ -105,6 +105,26 @@ describe.skipIf(!existsSync(FILE))("the effects' names and numbers on the genera
     expect(names.filter((name) => pkm.abilities[name] === undefined)).toEqual([])
   })
 
+  // Scene: Hidden Power hits a doll, and the game picks the hit's degree by the type its handler
+  // sets in battle (#142). The handlers at BTL_EVENT_GET_MOVE_PARAM that rewrite the move's type
+  // serve these five moves and no other.
+  it('name the five moves whose type the server sets in battle', () => {
+    const { effects } = real()
+    expect(Object.hasOwn(effects, 'typedInBattle'), 'the typed-in-battle list in effects').toBe(
+      true,
+    )
+    const wanted = ['HIDDEN_POWER', 'WEATHER_BALL', 'JUDGMENT', 'TECHNO_BLAST', 'NATURAL_GIFT']
+    expect([...effects.typedInBattle].sort()).toEqual(wanted.map((name) => `MOVE_${name}`).sort())
+  })
+
+  // Scene: Trick into Sticky Hold plays the pop-up and the doesn't-affect line, as
+  // HandlerStickyHoldNoEffect takes out Trick and Switcheroo alone (#142).
+  it('name Trick and Switcheroo as the moves Sticky Hold takes out', () => {
+    const { effects } = real()
+    expect(Object.hasOwn(effects, 'stickyHoldMoves'), "Sticky Hold's moves in effects").toBe(true)
+    expect([...effects.stickyHoldMoves].sort()).toEqual(['MOVE_SWITCHEROO', 'MOVE_TRICK'])
+  })
+
   // Scene: Fire Blast into Flash Fire sets the holder's condition flag inside the pop-up
   // (HandlerFlashFireCheckNoEffect, #142); the flag differs from Baton Pass's.
   it("read Flash Fire's condition flag, apart from Baton Pass's", () => {

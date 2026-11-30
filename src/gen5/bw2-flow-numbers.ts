@@ -29,8 +29,8 @@ export interface FlowNumbers extends SwitchNumbers {
   chargeRelease: number
 }
 
-/** The numbers of the effects' sequences (scripts/gen5-bw2-effects.ts, #109), conditions and
- * abilities by pokebw2's names. */
+/** The numbers of the effects' sequences (scripts/gen5-bw2-effects.ts, #109), conditions,
+ * abilities and moves by pokebw2's names. */
 export interface EffectNumbers {
   /** The effect shown at a Pokémon as a condition starts (ServerControl_AddCondition). */
   addEffects: Record<string, number>
@@ -58,4 +58,9 @@ export interface EffectNumbers {
   /** The condition flag Flash Fire sets as it takes a Fire move in
    * (HandlerFlashFireCheckNoEffect's BTL_HANDLER_SET_CONTINUE_FLAG; #142). */
   flashFireFlag: number
+  /** The moves whose type the server sets in battle: those of the handlers at
+   * BTL_EVENT_GET_MOVE_PARAM that rewrite BTL_EVAR_MOVE_TYPE (#142). */
+  typedInBattle: string[]
+  /** The moves HandlerStickyHoldNoEffect takes out at the no-effect check (#142). */
+  stickyHoldMoves: string[]
 }

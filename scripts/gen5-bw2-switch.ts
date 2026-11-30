@@ -12,38 +12,13 @@ import { defineValue, literal, stripComments } from './gen5-bw2-c.ts'
 import { oneLiteral } from './gen5-bw2-effects.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, literalOf } from './gen5-bw2-flow.ts'
+import { MOVE_TABLE, movesServed } from './gen5-bw2-handler-moves.ts'
 
 /** The texts the reader parses: the move handlers (`movesC`) and btl_pospoke.h (`posH`), under the
  * generator's roles. */
 export interface SwitchInput {
   movesC: string
   posH: string
-}
-
-const MOVE_TABLE = 'sMoveEventAddTable'
-
-/** The entries `{ first, second }` of the array `name` in `code`, or none without the array. */
-function pairsOf(code: string, name: string): [string, string][] | undefined {
-  const table = new RegExp(`\\b${name}\\[\\]\\s*=\\s*\\{([^;]*)\\};`).exec(code)
-  if (table === null) return undefined
-  return [...(table[1] ?? '').matchAll(/\{\s*(\w+)\s*,\s*(\w+)\s*\}/g)].map(
-    ([, first = '', second = '']) => [first, second],
-  )
-}
-
-const ADDER = /\*(\w+)\(u32 \*priority\)\s*\{\s*\*priority = [^;]+;\s*return (\w+);\s*\}/g
-
-/** The moves of sMoveEventAddTable whose adder returns a handler table that holds `handler`. */
-function movesServed(code: string, handler: string): string[] {
-  const tables = [...code.matchAll(/\bBattleEventHandlerEntry\s+(\w+)\[\]\s*=/g)]
-    .map(([, table = '']) => table)
-    .filter((table) => pairsOf(code, table)?.some(([, held]) => held === handler) === true)
-  const adders = [...code.matchAll(ADDER)]
-    .filter(([, , table = '']) => tables.includes(table))
-    .map(([, adder = '']) => adder)
-  const moves = pairsOf(code, MOVE_TABLE)
-  if (moves === undefined) throw bw2Error(`no table ${MOVE_TABLE}[] = { ... } in the source`)
-  return moves.filter(([, adder]) => adders.includes(adder)).map(([move]) => move)
 }
 
 const BY_MOVE =

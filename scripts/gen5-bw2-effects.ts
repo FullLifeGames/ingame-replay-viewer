@@ -5,10 +5,10 @@
 // (D5); the rule from a client to its side; sand's effects and where each goes out; the argument
 // that hides the message window as the turn's end starts (D9); Focus Punch's effect; the
 // abilities whose handlers run as their Pokémon comes in (D4); and those whose handlers run as a
-// move checks its targets for no effect (#142). pokebw2 has no name for these literals, so the
-// reader takes each from its function by shape and throws on any other. The errors name the
-// function, the role and the shape the reader expected, never the C they met, so they show no
-// number of pokebw2. The literals held to their names' values are in gen5-bw2-effect-literals.ts.
+// move checks its targets for no effect (#142), with the moves of gen5-bw2-handler-moves.ts.
+// pokebw2 has no name for these literals, so the reader takes each from its function by shape and
+// throws on any other. The errors name the function, the role and the shape the reader expected,
+// never the C they met, so they show no number of pokebw2. The literals held to their names' values are in gen5-bw2-effect-literals.ts.
 import type { EffectNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import {
   bodyOf,
@@ -21,6 +21,7 @@ import {
 } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, callsOf, literalOf, passedLiteral } from './gen5-bw2-flow.ts'
+import { stickyHoldMoves, typedInBattle } from './gen5-bw2-handler-moves.ts'
 import { memberLayout } from './gen5-bw2-struct.ts'
 
 /** The files the reader parses beside five the generator reads already, by role. */
@@ -255,6 +256,8 @@ export const effectNumbers = (
     /\bparam->flag = ([^;]+);/g,
     'flag',
   ),
+  typedInBattle: typedInBattle(input.movesC),
+  stickyHoldMoves: stickyHoldMoves(input.abilitiesC),
 })
 
 function constantOf(constants: Readonly<Record<string, number>>, name: string): number {

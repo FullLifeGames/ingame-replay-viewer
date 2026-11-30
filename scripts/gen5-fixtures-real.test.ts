@@ -15,6 +15,7 @@ import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures.ts'
 import { CHECK_NUMBERS } from '../src/gen5/battle-check.fixtures.ts'
 import { BATTLE, ONE_CLIENT_TWICE, SWAPPED_SINGLE } from '../src/gen5/battle-mons.fixtures.ts'
+import { REPLAY_EFFECTS } from '../src/gen5/backend/replay-effects.fixtures.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
@@ -30,6 +31,8 @@ import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
 import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures.ts'
+import { stickyHoldMoves, typedInBattle } from './gen5-bw2-handler-moves.ts'
+import { HANDLER_MOVES_INPUT } from './gen5-bw2-handler-moves.fixtures.ts'
 import { BATTLE_SOURCES } from './gen5-bw2-battle.fixtures.ts'
 import { entryNumbers } from './gen5-bw2-entry.ts'
 import { ENTRY_INPUT } from './gen5-bw2-entry.fixtures.ts'
@@ -219,6 +222,21 @@ const COMPARED = [
     value: handlerIds(k),
     path: ['text'],
   })),
+  {
+    module: 'scripts/gen5-bw2-handler-moves.fixtures.ts',
+    name: 'HANDLER_MOVES_INPUT',
+    value: {
+      typedInBattle: typedInBattle(HANDLER_MOVES_INPUT.movesC),
+      stickyHoldMoves: stickyHoldMoves(HANDLER_MOVES_INPUT.abilitiesC),
+    },
+    path: ['effects'],
+  },
+  {
+    module: 'src/gen5/backend/replay-effects.fixtures.ts',
+    name: 'REPLAY_EFFECTS',
+    value: REPLAY_EFFECTS,
+    path: ['effects'],
+  },
   {
     module: 'scripts/gen5-bw2-effects.fixtures.ts',
     name: 'EFFECTS_INPUT',
