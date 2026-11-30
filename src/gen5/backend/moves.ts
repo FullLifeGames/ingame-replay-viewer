@@ -4,8 +4,8 @@
 // after the leads plays its switch, drag or send-in (switches.ts) and moves the places; each faint
 // plays the server's faint (faints.ts) and takes its Pokémon's HP to 0, and the end of Illusion's
 // disguise keeps the game's Pokémon in place (battle-state.ts). Each effect plays by the module
-// that copies its server function (effects.ts, #109), and the turn's end opens with the hidden
-// message window. An event that plays and names a Pokémon not in place fails by name. A charge
+// that copies its server function (effects.ts, #109); the turn's end opens with the hidden
+// message window, and so does a turn whose first commands hold no line (turn-open.ts). An event that plays and names a Pokémon not in place fails by name. A charge
 // skip plays its charge and release (charge.ts, #110); an action with a called move, several
 // hits, a charge turn the move spends or a look of its own waits whole, listed as unplayed. An
 // event that prints gives its pages and the carrier (printed.ts, #118). Pure: every number of the
@@ -31,6 +31,7 @@ import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import { substituteShows } from './substitute.ts'
 import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
+import { turnOpening } from './turn-open.ts'
 
 /** The numbers the writer takes. */
 export interface WriteNumbers extends PrintNumbers {
@@ -57,8 +58,9 @@ export interface ScriptWrite {
   readonly orders: PartyOrders[]
 }
 
-/** What the writer carries through the script: the turn the log began last, its last move, and
- * whether the turn's end has hidden the message window follow the events (`follow`). */
+/** What the writer carries through the script: the turn the log began last, its last move,
+ * whether the turn's end has hidden the message window and whether the turn's first commands
+ * are written follow the events (`follow`). */
 interface Scene {
   readonly state: BattleState
   readonly numbers: WriteNumbers
@@ -69,6 +71,7 @@ interface Scene {
   turn: number
   lastMove: EventOf<'move'> | undefined
   hidden: boolean
+  opened: boolean
 }
 
 /** The Pokémon an event of a kind that plays names and the game must hold in place: a move's or
@@ -198,35 +201,48 @@ function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCo
   return silentBar(hits, event)
 }
 
-/** What one event writes: a printed event its pages and the carrier, ServerControl_TurnCheck's
- * SC_HIDE_MSG_WINDOW before the first commands of a turn's end (lane plan D9), and a
- * Substitute's start shows its HP drop's line (D10). */
+/** `commands` of log line `line` with the window hidden first where the scene asks:
+ * ServerControl_TurnCheck's SC_HIDE_MSG_WINDOW before the first commands of a turn's end (lane
+ * plan D9), and the same before a turn's first commands when they hold no line (#142 D3). */
+function withHides(scene: Scene, line: number, commands: ServerCommand[]): ServerCommand[] {
+  if (commands.length === 0) return commands
+  const { hideWindow } = scene.numbers.effects
+  const ends = !scene.hidden && scene.residual(line)
+  if (ends) scene.hidden = true
+  const all = ends ? [{ command: 'SC_HIDE_MSG_WINDOW', args: [hideWindow] }, ...commands] : commands
+  if (scene.opened) return all
+  scene.opened = true
+  return turnOpening(all, hideWindow)
+}
+
+/** What one event writes: a printed event its pages and the carrier, the hides (`withHides`),
+ * and a Substitute's start shows its HP drop's line (D10). */
 function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   const { line } = event
   const outcome = scene.outcomes.get(event)
   if (outcome?.as === 'print') {
     const { pages, fallbacks } = printedPages(outcome.text, line, scene.numbers)
     scene.fallbacks.push(...fallbacks)
+    scene.opened = true
     return { line, commands: [printedCommand(scene.numbers)], pages }
   }
   const commands = eventCommands(scene, place, event)
   const { events } = scene.script
   const shows = [...substituteShows(events, place.at), ...switchOutShows(events, place.at)]
-  const opens = commands.length > 0 && !scene.hidden && scene.residual(line)
-  if (opens) scene.hidden = true
-  const hide = { command: 'SC_HIDE_MSG_WINDOW', args: [scene.numbers.effects.hideWindow] }
-  const all = opens ? [hide, ...commands] : commands
+  const all = withHides(scene, line, commands)
   return shows.length > 0 && commands.length > 0
     ? { line, commands: all, shows }
     : { line, commands: all }
 }
 
-/** The scene after `event`: a turn's number with the window not yet hidden, a move as the last
- * one, a faint's HP at 0, the end of a disguise as the real Pokémon's alias. */
+/** The scene after `event`: a turn's number with the window not yet hidden and its first
+ * commands not yet written, a move as the last one, a faint's HP at 0, the end of a disguise as
+ * the real Pokémon's alias. */
 function follow(scene: Scene, event: ScriptEvent): void {
   if (event.kind === 'turn') {
     scene.turn = event.number
     scene.hidden = false
+    scene.opened = false
   }
   if (event.kind === 'move') scene.lastMove = event
   if (event.kind === 'faint') scene.state.faint(event.who)
@@ -251,6 +267,7 @@ export function writeScript(
     turn: 0,
     lastMove: undefined,
     hidden: false,
+    opened: true,
   }
   const { state } = scene
   const orders: PartyOrders[] = []

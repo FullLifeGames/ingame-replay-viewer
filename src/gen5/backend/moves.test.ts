@@ -26,6 +26,9 @@ function written(...lines: string[]) {
   }
 }
 
+// A turn whose first commands hold no line opens with the turn check's hide (turn-open.ts).
+const HIDE = `SC_HIDE_MSG_WINDOW ${String(NUMBERS.effects.hideWindow)}`
+
 // Scene: a move animates from its user's position to its target's, or to the user's own when
 // the log names no target; the server leaves the animation out when the move does not land.
 describe('a move that plays', () => {
@@ -98,7 +101,7 @@ describe('an action that waits whole', () => {
         '|-damage|p2a: Tyranitar|60/100',
       ),
     ).toEqual({
-      commands: ['SC_OP_SUBTRACT_HP 10', 'SC_UPDATE_HP_GAUGE 10'],
+      commands: [HIDE, 'SC_OP_SUBTRACT_HP 10', 'SC_UPDATE_HP_GAUGE 10'],
       fallbacks: ['move 1 unplayed', 'damage 2 unplayed'],
     })
   })
@@ -112,6 +115,7 @@ describe('an action that waits whole', () => {
     ]
     expect(written(...lines)).toEqual({
       commands: [
+        HIDE,
         'SC_OP_SUBTRACT_HP 40',
         'SC_UPDATE_HP_GAUGE 40',
         'SC_OP_SUBTRACT_HP 40',
@@ -200,6 +204,7 @@ describe('the Pokémon a switch-in sends in', () => {
         'SC_OP_SUBTRACT_HP 11',
         'SC_UPDATE_HP_GAUGE 11',
         'SC_MSG_SET 11',
+        HIDE,
         'SC_USE_HELD_ITEM 11',
         'SC_EFFECT_BY_POS 1',
         'SC_OP_ADD_HP 11',
