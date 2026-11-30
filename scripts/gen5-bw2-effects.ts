@@ -249,6 +249,12 @@ export const effectNumbers = (
   ),
   memberInAbilities: memberInAbilities(input.abilitiesC),
   noEffectAbilities: noEffectAbilities(input.abilitiesC),
+  flashFireFlag: oneLiteral(
+    input.abilitiesC,
+    'HandlerFlashFireCheckNoEffect',
+    /\bparam->flag = ([^;]+);/g,
+    'flag',
+  ),
 })
 
 function constantOf(constants: Readonly<Record<string, number>>, name: string): number {

@@ -103,6 +103,14 @@ describe.skipIf(!existsSync(FILE))("the effects' names and numbers on the genera
     expect(names.filter((name) => pkm.abilities[name] === undefined)).toEqual([])
   })
 
+  // Scene: Fire Blast into Flash Fire sets the holder's condition flag inside the pop-up
+  // (HandlerFlashFireCheckNoEffect, #142); the flag differs from Baton Pass's.
+  it("read Flash Fire's condition flag, apart from Baton Pass's", () => {
+    const { effects, flow } = real()
+    expect(Object.hasOwn(effects, 'flashFireFlag'), "Flash Fire's flag in effects").toBe(true)
+    expect(effects.flashFireFlag === flow.batonPassFlag, "Baton Pass's flag").toBe(false)
+  })
+
   // Scene: Knock Off, a held item's use, Focus Punch, a cure and a stopped move send a name's
   // number where their C writes a literal; the generator held each literal to its name, and the pin
   // must still match. The check's error names the function and the role alone.

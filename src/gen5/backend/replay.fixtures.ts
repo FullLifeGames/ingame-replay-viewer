@@ -244,6 +244,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       'ABILITY_FLASH_FIRE',
       'ABILITY_WATER_ABSORB',
     ],
+    flashFireFlag: 0x13,
   },
   battle: {
     single: { clientCount: 4, posClientIds: [3, 2], clients: { player: 3, opponent: 2 } },

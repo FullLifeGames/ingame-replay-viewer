@@ -55,4 +55,7 @@ export interface EffectNumbers {
   /** The abilities whose handlers run as a move checks its targets for no effect
    * (BTL_EVENT_CHECK_NO_EFFECT_3, ServerControl_RemoveNoEffectTargets; #142). */
   noEffectAbilities: string[]
+  /** The condition flag Flash Fire sets as it takes a Fire move in
+   * (HandlerFlashFireCheckNoEffect's BTL_HANDLER_SET_CONTINUE_FLAG; #142). */
+  flashFireFlag: number
 }

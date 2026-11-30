@@ -283,6 +283,19 @@ const BattleEventHandlerEntry *EventAddIntimidate(u32 *priority) {
     *priority = NELEMS(sHandlersIntimidate);
     return sHandlersIntimidate;
 }
+
+void HandlerFlashFireCheckNoEffect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    if (CommonDamageRecoverCheck(flow, monId, 3)) {
+        BattleHandler_PushRun(flow, BTL_HANDLER_ABILITY_POPUP_ADD, monId);
+        if (!GetAdditionalConditionFlag(GetBattleMon(flow, monId), 0x1c)) {
+            param = BattleHandler_PushWork(flow, BTL_HANDLER_SET_CONTINUE_FLAG, monId);
+            param->monIndex = monId;
+            param->flag = 0x1c;
+            BattleHandler_PopWork(flow, param);
+        }
+        BattleHandler_PushRun(flow, BTL_HANDLER_ABILITY_POPUP_REMOVE, monId);
+    }
+}
 `,
   movesC: `// Invented
 static void HandlerKnockOff(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {

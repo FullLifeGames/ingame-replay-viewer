@@ -41,7 +41,23 @@ describe('effectNumbers', () => {
       focusEffect: 0x7d1,
       memberInAbilities: ['ABILITY_INTIMIDATE', 'ABILITY_DROUGHT', 'ABILITY_DRIZZLE'],
       noEffectAbilities: ['ABILITY_STICKY_HOLD', 'ABILITY_WATER_ABSORB'],
+      flashFireFlag: 0x1c,
     })
+  })
+})
+
+// Scene: Fire Blast into Flash Fire sets the holder's condition flag inside the pop-up, as
+// HandlerFlashFireCheckNoEffect sets it with BTL_HANDLER_SET_CONTINUE_FLAG (#142).
+describe('flashFireFlag', () => {
+  it("reads Flash Fire's flag from HandlerFlashFireCheckNoEffect", () => {
+    expect(effectNumbers(EFFECTS_INPUT, EFFECTS_CONSTANTS).flashFireFlag).toBe(0x1c)
+  })
+
+  it('refuses a HandlerFlashFireCheckNoEffect that sets no flag, by the function', () => {
+    const odd = abilitiesC.replace('param->flag = 0x1c;', '')
+    expect(() => effectNumbers({ ...EFFECTS_INPUT, abilitiesC: odd }, EFFECTS_CONSTANTS)).toThrow(
+      /HandlerFlashFireCheckNoEffect: no one flag/,
+    )
   })
 })
 
