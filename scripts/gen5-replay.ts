@@ -41,7 +41,7 @@ import {
 import { momentTeam } from './gen5-moment-team.ts'
 import { log, sampleLine } from './gen5-page.ts'
 import { type ReplayOptions, readReplayOptions } from './gen5-replay-args.ts'
-import { blockReport, endLines, notShownLines, runSummary } from './gen5-replay-log.ts'
+import { blockReport, endLines, notShownLines, runSummary, teamLines } from './gen5-replay-log.ts'
 import { marksFile, runExit } from './gen5-replay-exit.ts'
 import type { RunMark } from './gen5-replay-marks.ts'
 
@@ -63,9 +63,7 @@ async function replayOf(numbers: Bw2Numbers, options: ReplayOptions) {
   const team = await momentTeam(options.team, numbers)
   const whole = team.replay
   if (whole === undefined) throw new Error(`the test replay ${options.team.id} gave no blocks`)
-  for (const { line, kind, detail } of team.fallbacks) {
-    log(`team: line ${String(line)}, ${kind}: ${detail}`)
-  }
+  for (const line of teamLines(team.fallbacks)) log(line)
   const blocks = whole.blocks.slice(0, options.blocks ?? whole.blocks.length)
   log(`replay: ${String(blocks.length)} of ${String(whole.blocks.length)} blocks`)
   return { team, replay: { ...whole, blocks } }

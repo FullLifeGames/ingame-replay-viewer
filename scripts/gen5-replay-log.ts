@@ -1,12 +1,15 @@
-// The log lines of a whole replay's run (#110): a line per block with its answer's frame, the
-// frames it took against its limit, the battle log lines it showed and the page it printed in the
-// text box (#118); the battle's end; the not-shown list; and the run's summary. Pure:
-// scripts/gen5-replay.ts prints the lines.
+// The log lines of a whole replay's run (#110): the team's fallbacks; a line per block with its
+// answer's frame, the frames it took against its limit, the battle log lines it showed and the
+// page it printed in the text box (#118); the battle's end; the not-shown list; and the run's
+// summary. Each battle log line counts from 1, as on both pages (#133). Pure:
+// scripts/gen5-replay.ts and scripts/gen5-moment.ts print the lines.
 import type { ReplayEnd } from '../src/gen5/backend/end.ts'
+import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
 import type { NotShown } from '../src/gen5/backend/not-shown.ts'
 import type { Gen5Block } from '../src/gen5/backend/replay.ts'
 import type { MarkRecord } from '../src/gen5/hook.ts'
 import { BLOCK_LIMIT } from '../src/gen5/replay-plan.ts'
+import { lineNumber } from '../src/script/lines.ts'
 
 type Block = Pick<Gen5Block, 'name' | 'lines' | 'print'>
 type Mark = Pick<MarkRecord, 'name' | 'frame'>
@@ -18,6 +21,9 @@ interface Answer {
   frame: number | undefined
   frames: number | undefined
 }
+
+/** A battle log line's number as the log prints it, counted from 1. */
+const lineText = (index: number) => String(lineNumber(index))
 
 const frameOf = (marks: readonly Mark[], name: string) =>
   marks.findLast((mark) => mark.name === name)?.frame
@@ -42,6 +48,10 @@ const printedText = ({ print }: Block) =>
         .map((line) => JSON.stringify(line))
         .join(' / ')}`
 
+/** A line per fallback of the team, by its log line. */
+export const teamLines = (fallbacks: readonly Pick<Gen5Fallback, 'line' | 'kind' | 'detail'>[]) =>
+  fallbacks.map(({ line, kind, detail }) => `team: line ${lineText(line)}, ${kind}: ${detail}`)
+
 /** One line per block: its answer's frame and its frames of the limit, or no answer mark, then
  * its lines by number and text, and the page it prints. */
 export function blockReport(
@@ -53,8 +63,8 @@ export function blockReport(
     const took = frames === undefined ? '' : `, ${String(frames)} frames of ${String(BLOCK_LIMIT)}`
     const answer =
       frame === undefined ? 'no answer mark' : `answered at frame ${String(frame)}${took}`
-    const shown = block.lines.map((line) => lines[line] ?? `(no log line ${String(line)})`)
-    const head = `${block.name}: ${answer}; lines ${block.lines.join(', ')}`
+    const shown = block.lines.map((line) => lines[line] ?? `(no log line ${lineText(line)})`)
+    const head = `${block.name}: ${answer}; lines ${block.lines.map(lineText).join(', ')}`
     return `${head}: ${shown.join(' / ')}${printedText(block)}`
   })
 }
@@ -63,10 +73,10 @@ export function blockReport(
 export function endLines(end: ReplayEnd): string[] {
   const { result } = end
   const messages = end.messages.map(
-    ({ line, text }) => `end: printed in the text box: "${text}" (line ${String(line)})`,
+    ({ line, text }) => `end: printed in the text box: "${text}" (line ${lineText(line)})`,
   )
   if (result === undefined) return ['end: the log names no winner', ...messages]
-  const at = `line ${String(result.line)}`
+  const at = `line ${lineText(result.line)}`
   if (result.kind === 'tie') return [`end: a tie (${at})`, ...messages]
   const side = result.side === undefined ? '' : `the ${result.side} side, `
   return [`end: ${result.name} won (${side}${at})`, ...messages]

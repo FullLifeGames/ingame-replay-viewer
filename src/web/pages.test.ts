@@ -70,7 +70,7 @@ describe('the dump input', () => {
 // labels and texts of the emulator page, so both pages share replay-view.ts.
 const REPLAY_PARTS: Record<string, RegExp> = {
   'the replay form': /<form id="replay-form">[\s\S]*?<\/form>/,
-  'the list': /<p id="replay-summary"><\/p>[\s\S]*?<ol id="not-shown-rows"><\/ol>/,
+  'the list': /<p id="replay-summary"><\/p>[\s\S]*?<ul id="not-shown-rows"><\/ul>/,
 }
 
 describe('the replay form and the "Not shown" list', () => {

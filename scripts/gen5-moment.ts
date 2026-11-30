@@ -62,6 +62,7 @@ import {
 } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
+import { teamLines } from './gen5-replay-log.ts'
 
 const hex = (value: number) => `0x${value.toString(16)}`
 
@@ -111,9 +112,7 @@ async function startSession(page: Page, dump: string, numbers: Bw2Numbers, sessi
 async function sessionTeam(numbers: Bw2Numbers, options: MomentOptions) {
   if (options.entry !== 'direct') return undefined
   const team = await momentTeam(options.team, numbers)
-  for (const { line, kind, detail } of team.fallbacks) {
-    log(`team: line ${String(line)}, ${kind}: ${detail}`)
-  }
+  for (const line of teamLines(team.fallbacks)) log(line)
   for (const note of team.notes) log(`team: ${note}`)
   return team
 }
