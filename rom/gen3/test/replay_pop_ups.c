@@ -161,8 +161,7 @@ REPLAY_TEST("An ability pop-up leaves by its own timer")
     }
 }
 
-// Intimidate's pop-up stays over Clear Body's show and hide, as the backend writes them: ops 3
-// to 8.
+// Intimidate's show and hide stand around Clear Body's, as the backend writes them: ops 3 to 8.
 REPLAY_TEST("An ability pop-up leaves by its own timer over another side's pop-up")
 {
     STREAM
