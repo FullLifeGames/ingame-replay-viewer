@@ -1,8 +1,9 @@
 // A Dynamax's lines and a Max Move's weather hold against the pinned tree (#135, plan D3, D4, D6).
 // `BattleScript_DynamaxBegins` empties the text box and says the two lines of `phrases-dynamax.ts`
-// before the switch-in, and its "grew huge" line sits behind the B_SHOW_DYNAMAX_MESSAGE gate,
-// which `include/config/battle.h` sets FALSE. `BattleScript_DynamaxEnds` and
-// `BattleScript_DynamaxEnds_Ret` empty the text box and say nothing before their `return`.
+// before the switch-in. Its "grew huge" lines sit behind the B_SHOW_DYNAMAX_MESSAGE gate, whose
+// jump lands on a label past them, and `include/config/battle.h` sets the gate FALSE.
+// `BattleScript_DynamaxEnds` and `BattleScript_DynamaxEnds_Ret` empty the text box and say nothing
+// before their `return`.
 // `BattleScript_MoveEffectSetWeather` plays B_ANIM_MAX_SET_WEATHER before the weather's line, and
 // that animation's script, `gBattleAnimGeneral_SetWeather`, jumps only to scripts that a
 // `B_ANIM_*_CONTINUES` entry of `src/battle_anim.c` names and the stream plays, so the weather's
@@ -42,6 +43,24 @@ function scriptOf(source: string, label: string): string[] | undefined {
 
 const printsOf = (lines: readonly string[]) => lines.filter((line) => PRINT.test(line))
 
+/**
+ * What breaks the gate at `gate`: its jump lands on a label past every line the script says after
+ * it.
+ */
+function gateBroken(lines: readonly string[], gate: number): string[] {
+  const target = /\w+$/.exec(lines[gate] ?? '')?.[0] ?? ''
+  const at = lines.indexOf(`${target}:`)
+  if (at === -1) return [`its message gate jumps to ${target}, which the script does not define`]
+  const passed = printsOf(lines.slice(gate + 1, Math.max(gate + 1, at)))
+  const after = printsOf(lines.slice(Math.max(gate + 1, at)))
+  return [
+    ...(passed.length === 0 ? [`its message gate jumps to ${target} past no line`] : []),
+    ...(after.length === 0
+      ? []
+      : [`its message gate jumps to ${target}, ahead of ${after.join(', ')}`]),
+  ]
+}
+
 /** What breaks the start's rule: its first step, its lines before the switch-in, its gate. */
 function beginsBroken(lines: readonly string[]): string[] {
   const broken: string[] = []
@@ -56,7 +75,7 @@ function beginsBroken(lines: readonly string[]): string[] {
   if (said.join() !== ours.join()) broken.push(`says ${said.join(', ')} before its switch-in`)
   const between = printsOf(lines.slice(switchIn, gate))
   if (between.length > 0) broken.push(`says ${between.join(', ')} ahead of its message gate`)
-  return broken
+  return [...broken, ...gateBroken(lines, gate)]
 }
 
 /** What breaks an end's rule: it empties the text box and says nothing before its `return`. */
