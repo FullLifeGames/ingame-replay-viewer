@@ -1,14 +1,14 @@
 // A Dynamax's start and end as the pinned game plays them (#135, plan D3 to D5; #136, D4 and D8).
 // The start: `ActivateDynamax` (src/battle_dynamax.c) runs `BattleScript_DynamaxBegins`, which
 // empties the text box (`flushtextbox`) and says STRINGID_TIMETODYNAMAX, or
-// STRINGID_TIMETOGIGANTAMAX where `jumpifcangigantamax` takes it, before the switch-in and
-// `B_ANIM_DYNAMAX_GROWTH`; DYNAMAX plays those two. Its line that names the Pokémon waits on
-// B_SHOW_DYNAMAX_MESSAGE, which `include/config/battle.h` sets FALSE, so the start names no
-// Pokémon. A Gigantamax grows the usual sprite, and its form stays a mechanic gap. The end:
-// `HandleEndTurnDynamax` (src/battle_end_turn.c) runs `BattleScript_DynamaxEnds` after the third
-// turn, which empties the text box and plays `B_ANIM_FORM_CHANGE` with no line; DYNAMAX_END plays
-// the form change. `undodynamax` (`BS_UndoDynamax`) runs `BattleScript_DynamaxEnds_Ret`, which
-// pauses after it, from `BattleScript_DoSwitchOut` after "come back!" and from
+// STRINGID_TIMETOGIGANTAMAX where `jumpifcangigantamax` takes it, before the return to the ball,
+// the switch-in and `B_ANIM_DYNAMAX_GROWTH`; DYNAMAX plays those three. Its line that names the
+// Pokémon waits on B_SHOW_DYNAMAX_MESSAGE, which `include/config/battle.h` sets FALSE, so the start
+// names no Pokémon. A Gigantamax grows the usual sprite, and its form stays a mechanic gap. The
+// end: `HandleEndTurnDynamax` (src/battle_end_turn.c) runs `BattleScript_DynamaxEnds` after the
+// third turn, which empties the text box and plays `B_ANIM_FORM_CHANGE` with no line; DYNAMAX_END
+// plays the form change. `undodynamax` (`BS_UndoDynamax`) runs `BattleScript_DynamaxEnds_Ret`,
+// which pauses after it, from `BattleScript_DoSwitchOut` after "come back!" and from
 // `BattleScript_FaintBattler` before the faint. The log writes that end before the switch line and
 // none at a faint, so the withdraw and the faint play it. `scripts/gen3-dynamax.test.ts` holds
 // these scripts against the pinned tree.

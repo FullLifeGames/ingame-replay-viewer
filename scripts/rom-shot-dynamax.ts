@@ -21,11 +21,13 @@ function firstOf(stream: Stream, op: 'dynamax' | 'dynamaxEnd') {
   return found?.op === op ? { at, side: found.side } : undefined
 }
 
-// The frame before the op and the second frame after it. A frame inside either op could show its
-// animation, which hides both healthboxes for its whole length (LaunchBattleAnimation,
-// U/src/battle_anim.c:387, shown again at :1080). On the first frame after the op the healthbox
-// redraw may still be under way while the screen is drawn, as after MEGA_EVOLVE
-// (scripts/rom-shot-mega.ts). The next frame shows what lasts.
+// The frame before the op and the second frame after it. The growth (B_ANIM_DYNAMAX_GROWTH) and
+// the form change (B_ANIM_FORM_CHANGE) stand outside the animations that hide the healthboxes
+// (LaunchBattleAnimation, U/src/battle_anim.c:377-400), and the frames show both boxes through
+// them. Inside DYNAMAX the mon's own box is gone during the return and the switch-in, and inside
+// either op the sprite is mid-animation. On the first frame after the op the healthbox redraw may
+// still be under way while the screen is drawn, as after MEGA_EVOLVE (scripts/rom-shot-mega.ts).
+// The next frame shows what lasts.
 const SETTLED = 1
 
 function sceneAt(
