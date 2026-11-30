@@ -67,9 +67,9 @@ describe('notShownRows', () => {
     expect(ROWS.map(({ line }) => line)).toEqual(ROWS.map(({ line }) => line).sort((a, b) => a - b))
   })
 
-  // Scene: Red Card drags Vaporeon out after Tackle. The drag plays as a plain one, so the game
-  // shows Roar's look in its place and the row says a stand-in shows (#133, D4). Of the replay's
-  // rows only the names cut short do (#142).
+  // Scene: Red Card drags Vaporeon out after Tackle. The drag plays with Roar's look in place of
+  // its own, and the row says a stand-in shows (#133, D4). Of the replay's rows only the names cut
+  // short do (#142).
   it('marks a plain drag and a cut name as stand-ins, and no other row of the replay', () => {
     const lines = ['|drag|p1a: Vaporeon|Vaporeon, F|100/100']
     const drag = {
@@ -79,7 +79,7 @@ describe('notShownRows', () => {
       dragged: true,
       hp: { hp: 100, max: 100 },
     } as const
-    const plain = plainFallback(drag, 'the look of the drag after Tackle')
+    const plain = plainFallback(drag, 'Tackle')
     expect(notShownRows({ dropped: [], fallbacks: [plain] }, lines)).toEqual([
       {
         line: 1,
@@ -92,7 +92,7 @@ describe('notShownRows', () => {
     expect(notShownRows({ dropped: [], fallbacks: [plain] }, lines).map(rowText)).toEqual([
       "Line 1, a drag's own look, a stand-in shows: " +
         '|drag|p1a: Vaporeon|Vaporeon, F|100/100; ' +
-        'plays as a plain switch: the look of the drag after Tackle',
+        "a drag after Tackle shows Roar's look in place of its own",
     ])
     const standIns = ROWS.filter(({ standIn }) => standIn)
     expect(standIns).not.toEqual([])

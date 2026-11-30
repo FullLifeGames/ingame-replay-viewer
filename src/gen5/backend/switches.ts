@@ -46,10 +46,7 @@ function dragEffect(scene: SwitchScene, move: EventOf<'move'> | undefined): numb
 function drag(scene: SwitchScene, event: SwitchIn, sent: SendIn, out: Out): ServerCommand[] {
   const { lastMove } = scene
   const effect = dragEffect(scene, lastMove)
-  if (effect === undefined) {
-    const after = lastMove === undefined ? '' : ` after ${lastMove.move}`
-    scene.fallbacks.push(plainFallback(event, `the look of the drag${after}`))
-  }
+  if (effect === undefined) scene.fallbacks.push(plainFallback(event, lastMove?.move))
   const commands = [
     ...switchOutCore(scene, out, effect ?? scene.numbers.flow.switchEffects.drag),
     ...sendInCommands(scene, event, sent, NO_LINE),

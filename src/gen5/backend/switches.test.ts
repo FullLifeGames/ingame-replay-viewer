@@ -77,19 +77,19 @@ describe('a drag', () => {
           line: NEXT + 3,
           kind: 'plain',
           event: 'switchIn',
-          detail: 'plays as a plain switch: the look of the drag after Tackle',
+          detail: "a drag after Tackle shows Roar's look in place of its own",
         },
       ],
     })
   })
 
-  it('lists a drag that no move came before as a plain switch', () => {
+  it('lists a drag that no move came before as one with Roar’s look', () => {
     expect(writtenAt(1, DRAG_IN).fallbacks).toEqual([
       {
         line: NEXT + 1,
         kind: 'plain',
         event: 'switchIn',
-        detail: 'plays as a plain switch: the look of the drag',
+        detail: "a drag shows Roar's look in place of its own",
       },
     ])
   })

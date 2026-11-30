@@ -24,8 +24,8 @@ interface TeamFallback {
  * Black 2 has no message for and that neither prints nor plays, so nothing shows for it; a
  * message of the simulator, a winner and a tie print in the text box instead (#118), and an
  * empty message is a `line`. `plain`: a drag by Red Card or with no move, which plays with Roar's
- * look (#142, plan D6), and `detail` names what of it does not show. `event` is the battle
- * script's kind of the event. */
+ * look (#142, plan D6), and `detail` names the drag with the move before it. `event` is the
+ * battle script's kind of the event. */
 interface EventFallback {
   readonly line: number
   readonly kind: 'unplayed' | 'line' | 'plain'
@@ -77,12 +77,13 @@ export const lineFallback = (event: ScriptEvent, detail: string): Gen5Fallback =
   detail,
 })
 
-/** The fallback of a switch-in that plays as a plain one; `missing` is what does not show. */
-export const plainFallback = (event: ScriptEvent, missing: string): Gen5Fallback => ({
+/** The fallback of a drag that plays with Roar's look in place of its own; `move` is the log's
+ * last move before it, if any. */
+export const plainFallback = (event: ScriptEvent, move: string | undefined): Gen5Fallback => ({
   line: event.line,
   kind: 'plain',
   event: event.kind,
-  detail: `plays as a plain switch: ${missing}`,
+  detail: `a drag${move === undefined ? '' : ` after ${move}`} shows Roar's look in place of its own`,
 })
 
 /** The fallbacks in line order; fallbacks of one line keep their order. */

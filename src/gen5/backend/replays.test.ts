@@ -64,7 +64,7 @@ const lacksLine = (event: ScriptEvent) =>
   (event.kind === 'effectStart' && olderStartDetail(event) !== undefined) ||
   (event.kind === 'cant' && olderCantDetail(event) !== undefined)
 /** The kinds that play in a block while a part of them is listed: a bar that moves silently
- * while its line waits (D6), and a switch-in that plays as a plain switch (`plain`). */
+ * while its line waits (D6), and a drag that plays with Roar's look (`plain`). */
 const IN_PART = new Set<ScriptEvent['kind']>(['damage', 'heal', 'setHp', 'switchIn'])
 
 const key = (event: { line: number; event?: string; kind: string }) =>
@@ -147,7 +147,7 @@ describe('the test replays that run', () => {
       expect(places.filter((place) => place.listed > 1).map(({ event }) => key(event))).toEqual([])
       const count = (place: (typeof places)[number]) =>
         Number(place.shown) + Number(place.inBlock) + place.listed
-      // A silent bar (D6) or a plain switch is both: it plays in a block, and a part of it waits
+      // A silent bar (D6) or a `plain` drag is both: it plays in a block, and a part of it waits
       // in the list.
       const inPart = (place: (typeof places)[number]) =>
         IN_PART.has(place.event.kind) && place.inBlock && place.listed === 1 && !place.shown

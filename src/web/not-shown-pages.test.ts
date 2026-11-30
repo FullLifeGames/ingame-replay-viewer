@@ -104,7 +104,7 @@ const PRINTED = {
 /** The printed line's number, counted from 1. */
 const PRINTED_LINE = PRINTED.log.split('\n').indexOf('|-message|Tester☆ forfeited.') + 1
 
-/** An invented drag by Red Card after Tackle, which plays as a plain one on the Gen 5 page. */
+/** An invented drag by Red Card after Tackle, which plays with Roar's look on the Gen 5 page. */
 function plainScene(): Listed {
   const lines = ['|drag|p1a: Vaporeon|Vaporeon, F|100/100']
   const drag = {
@@ -114,7 +114,7 @@ function plainScene(): Listed {
     dragged: true,
     hp: { hp: 100, max: 100 },
   } as const
-  const plain = plainFallback(drag, 'the look of the drag after Tackle')
+  const plain = plainFallback(drag, 'Tackle')
   return gen5Listed({ dropped: [], fallbacks: [plain] }, lines)
 }
 
@@ -190,8 +190,9 @@ describe.each(SIDES)('the "Not shown" rows of $name', ({ replays, listOf, standI
     expect(unique(wrong.map((head) => head.replace(/\d+/, 'N')))).toEqual([])
   })
 
-  // Scene: the game shows something in place of what the log holds, a "?" for a character or a
-  // plain switch for a Baton Pass. That row says a stand-in shows, and no other row does (#133).
+  // Scene: the game shows something in place of what the log holds, a "?" for a character or
+  // Roar's look for a drag by Red Card. That row says a stand-in shows, and no other row does
+  // (#133).
   it("mark a stand-in where the side's rule shows one in place, and nowhere else", () => {
     const scene = standInScene()
     expect(scene.marks.filter(({ standIn }) => standIn)).not.toEqual([])
