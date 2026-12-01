@@ -3,7 +3,6 @@
 #include "battle_gimmick.h"
 #include "battle_interface.h"
 #include "battle_terastal.h"
-#include "palette.h"
 #include "pokemon.h"
 #include "sprite.h"
 #include "test/replay_test.h"
@@ -29,31 +28,6 @@ static void StartBattle(void)
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
-}
-
-// The color BlendPalette makes of color, coeff sixteenths of the way to blendColor.
-static u16 BlendColor(u16 color, u32 coeff, u16 blendColor)
-{
-    s32 r = GET_R(color), g = GET_G(color), b = GET_B(color);
-
-    return RGB(r + (((GET_R(blendColor) - r) * (s32)coeff) >> 4),
-               g + (((GET_G(blendColor) - g) * (s32)coeff) >> 4),
-               b + (((GET_B(blendColor) - b) * (s32)coeff) >> 4));
-}
-
-// Whether the battler's sprite palette is its mon's own, blended coeff sixteenths of the way to
-// color, as the game tints a Terastallized mon by 8 toward its type's color.
-static bool32 IsPaletteBlended(u32 battler, u32 coeff, u16 color)
-{
-    const u16 *own = GetMonFrontSpritePal(GetBattlerMon(battler));
-    u32 i;
-
-    for (i = 0; i < 16; i++)
-    {
-        if (gPlttBufferUnfaded[OBJ_PLTT_ID(battler) + i] != BlendColor(own[i], coeff, color))
-            return FALSE;
-    }
-    return TRUE;
 }
 
 static const struct Sprite *GetIndicator(u32 battler)
@@ -107,7 +81,7 @@ REPLAY_TEST("TERA plays the Tera charge and activate animations between Tera's t
         EXPECT_EQ(GetMonData(GetBattlerMon(battler), MON_DATA_TERA_TYPE), TYPE_FAIRY);
         EXPECT_NE(IndexOfSpritePaletteTag(TAG_TERA_INDICATOR_PAL), 0xFF);
         EXPECT(ShowsTeraIndicator(battler));
-        EXPECT(IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_FAIRY)));
+        EXPECT(ReplayTest_IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_FAIRY)));
     }
 }
 
@@ -131,7 +105,7 @@ REPLAY_TEST("A far mon Terastallizes into Stellar")
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_TERA);
         EXPECT_EQ(GetMonData(GetBattlerMon(battler), MON_DATA_TERA_TYPE), TYPE_STELLAR);
         EXPECT(ShowsTeraIndicator(battler));
-        EXPECT(IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_STELLAR)));
+        EXPECT(ReplayTest_IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_STELLAR)));
     }
 }
 
@@ -153,7 +127,7 @@ REPLAY_TEST("A Terastallized mon switched out and back keeps its tint and its in
     {
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_TERA);
         EXPECT(ShowsTeraIndicator(battler));
-        EXPECT(IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_FAIRY)));
+        EXPECT(ReplayTest_IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_FAIRY)));
     }
 }
 
@@ -176,7 +150,7 @@ REPLAY_TEST("The mon that comes in for a Terastallized mon has neither its tint 
         EXPECT_EQ(gBattleStruct->gimmick.activeGimmick[B_TRAINER_PLAYER][0], GIMMICK_TERA);
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE);
         EXPECT(GetIndicator(battler)->invisible);
-        EXPECT(IsPaletteBlended(battler, 0, RGB_BLACK));
+        EXPECT(ReplayTest_IsPaletteBlended(battler, 0, RGB_BLACK));
     }
 }
 

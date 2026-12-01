@@ -261,6 +261,18 @@ void ReplayStream_ZPower(u32 side)
     ReplayStream_Op(REPLAY_OP_Z_POWER, REPLAY_OP_Z_POWER_SIZE, operands);
 }
 
+void ReplayStream_Dynamax(u32 side)
+{
+    const u8 operands[REPLAY_OP_DYNAMAX_SIZE] = { side };
+    ReplayStream_Op(REPLAY_OP_DYNAMAX, REPLAY_OP_DYNAMAX_SIZE, operands);
+}
+
+void ReplayStream_DynamaxEnd(u32 side)
+{
+    const u8 operands[REPLAY_OP_DYNAMAX_END_SIZE] = { side };
+    ReplayStream_Op(REPLAY_OP_DYNAMAX_END, REPLAY_OP_DYNAMAX_END_SIZE, operands);
+}
+
 void ReplayStream_Pause(u32 wait)
 {
     const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait };

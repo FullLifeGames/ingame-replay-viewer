@@ -16,7 +16,7 @@ import {
 import type { StreamPlan } from './rom-shot.ts'
 import { readLaneStream } from './rom-shot-lane.ts'
 import { PROGRESS_HEADER_PATH, readProgressLayout } from './rom-shot-run.ts'
-import { missingScenes } from './rom-shot-scenes.ts'
+import { GIMMICK_SCENES, missingScenes } from './rom-shot-scenes.ts'
 import { handMadeStream } from './rom-shot-stream.ts'
 
 describe('the arguments of rom:shots', () => {
@@ -122,10 +122,11 @@ describe('the scenes a run must have', () => {
     expect(requiresEveryScene('994086')).toBe(false)
   })
 
-  it('leave out first-tera, the Mega scenes and first-zpower for the default runs (#89, #126, #132)', () => {
+  it("leave out the gimmicks' scenes for the default runs (#89, #126, #132, #136)", () => {
     expect(missingThatFails('994052', ['first-tera'])).toEqual([])
-    const gimmicks = ['first-tera', 'first-mega', 'first-mega-sprite', 'first-zpower']
-    expect(missingThatFails('994052', gimmicks)).toEqual([])
+    const dynamax = ['first-dynamax', 'first-dynamax-sprite', 'first-dynamax-end']
+    expect(missingThatFails('hand-made', dynamax)).toEqual([])
+    expect(missingThatFails('994052', GIMMICK_SCENES)).toEqual([])
     expect(missingThatFails('hand-made', ['first-tera', 'first-move'])).toEqual(['first-move'])
     expect(missingThatFails('994086', ['first-move'])).toEqual([])
     expect(missingThatFails('hand-made', missingScenes(handMadeStream()))).toEqual([])
@@ -157,7 +158,7 @@ describe.skipIf(!existsSync(buildPaths().tree))(
       const plans = await planStreams(['send-outs'], layout)
       const names = plans.map((plan) => plan.name)
       expect(names.slice(0, 2)).toEqual(['send-outs-1', 'send-outs-2'])
-      expect(names.slice(-2)).toEqual(['empty-slot', 'version-8'])
+      expect(names.slice(-2)).toEqual(['empty-slot', 'version-9'])
       expect(names.length).toBeGreaterThan(12)
       for (const plan of plans.slice(0, -2)) {
         expect(plan.expect).toBe('finished')
@@ -192,7 +193,7 @@ describe('the plan of a lane’s stream (#128)', { timeout: PLAN_LIMIT }, () => 
       ),
     )
     expect(lane.name).toBe('lane-886489')
-    expect(refusals).toEqual(['empty-slot', 'version-8'])
+    expect(refusals).toEqual(['empty-slot', 'version-9'])
     const at = firstTera(named)?.shots[0]?.done ?? -1
     expect(firstTera(lane)).toEqual(firstTera(named))
     expect([named.ops[at], lane.ops[at]]).toEqual(['tera', 'moveType'])

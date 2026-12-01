@@ -8,12 +8,14 @@
 #include "battle_util2.h"
 #include "m4a.h"
 #include "main.h"
+#include "palette.h"
 #include "pokemon.h"
 #include "replay_ops.h"
 #include "sound.h"
 #include "sprite.h"
 #include "window.h"
 #include "test/replay_test.h"
+#include "constants/rgb.h"
 #include "constants/songs.h"
 
 // The runner of REPLAY_TEST (#7). It borrows upstream's event queue and matchers: SCENE queues
@@ -274,6 +276,29 @@ const struct ReplayTestTrainerSprite *ReplayTest_TrainerSpriteAtOpStart(u32 op, 
 {
     CheckRecordedOp(op);
     return &sTrainerSpritesAtOpStart[op][side];
+}
+
+// The color BlendPalette makes of color, coeff sixteenths of the way to blendColor.
+static u16 BlendColor(u16 color, u32 coeff, u16 blendColor)
+{
+    s32 r = GET_R(color), g = GET_G(color), b = GET_B(color);
+
+    return RGB(r + (((GET_R(blendColor) - r) * (s32)coeff) >> 4),
+               g + (((GET_G(blendColor) - g) * (s32)coeff) >> 4),
+               b + (((GET_B(blendColor) - b) * (s32)coeff) >> 4));
+}
+
+bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color)
+{
+    const u16 *own = GetMonFrontSpritePal(GetBattlerMon(battler));
+    u32 i;
+
+    for (i = 0; i < 16; i++)
+    {
+        if (gPlttBufferUnfaded[OBJ_PLTT_ID(battler) + i] != BlendColor(own[i], coeff, color))
+            return FALSE;
+    }
+    return TRUE;
 }
 
 static void CB2_ReplayTest_Done(void)

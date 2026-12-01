@@ -105,6 +105,13 @@ interface Operands {
   zPower: OnSide
   /** A battle script's pause (`pause B_WAIT_TIME_*`) before the next op. */
   pause: { readonly wait: Wait }
+  /**
+   * The side's mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in, the
+   * mark and the growth.
+   */
+  dynamax: OnSide
+  /** The side's mon's Dynamax ends: no gimmick, "Lv" back and the form change animation. */
+  dynamaxEnd: OnSide
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -241,6 +248,8 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   ],
   zPower: [['side', side]],
   pause: [['wait', { enum: WAIT }]],
+  dynamax: [['side', side]],
+  dynamaxEnd: [['side', side]],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

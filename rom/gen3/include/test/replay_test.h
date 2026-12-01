@@ -72,9 +72,15 @@ u32 ReplayTest_AnimMoveTurnAtOpStart(u32 op);
 // own) when the interpreter started op number op, recorded as the KO animation counter is.
 u32 ReplayTest_MoveTypeAtOpStart(u32 op);
 
-// Whether the gimmick indicator of a side (REPLAY_SIDE_*), Tera's type or the Mega mark, was
-// visible when the interpreter started op number op, recorded as the KO animation counter is.
+// Whether the gimmick indicator of a side (REPLAY_SIDE_*), Tera's type, the Mega mark or the
+// Dynamax mark, was visible when the interpreter started op number op, recorded as the KO
+// animation counter is.
 bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side);
+
+// Whether the battler's sprite palette is its mon's own, blended coeff sixteenths of the way to
+// color, as the game tints a Terastallized mon by 8 toward its type's color and a Dynamaxed mon by
+// 4 toward red. Coeff 0 is the mon's own palette.
+bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color);
 
 // Whether the game held every ability pop-up in place (gBattleScripting.fixedPopup) when the
 // interpreter started op number op, recorded as the KO animation counter is. A held pop-up's
@@ -145,6 +151,9 @@ void ReplayStream_FormChange(u32 side, u32 species);
 void ReplayStream_MegaEvolve(u32 side, u32 species);
 // The side's mon gathers its Z-Power, as before a Z-Move.
 void ReplayStream_ZPower(u32 side);
+// The side's mon Dynamaxes, and its Dynamax ends.
+void ReplayStream_Dynamax(u32 side);
+void ReplayStream_DynamaxEnd(u32 side);
 // A battle script's pause of wait (REPLAY_WAIT_*) before the next op.
 void ReplayStream_Pause(u32 wait);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.

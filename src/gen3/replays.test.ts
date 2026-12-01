@@ -41,9 +41,8 @@ const charsetRead = (text: string) => decodeText(encodeText(text))
  * shows as the move alone; Protosynthesis's end, which the expansion has no message for; and
  * Illusion's end, which the stream plays as a switch (#98), in both Gen 9 random battles; in both
  * Gen 7 replays (#131) and in the Gen 8 OU ones (#135), the terrains' background, which the
- * terrain look's issue takes away; and in the Gen 8 random battle (#135), a Dynamax's growth and
- * shrink, which the issue "Dynamax looks as in the game" takes away. A new one fails until it is
- * named here, and one that no test replay takes fails unless NAMED_AHEAD holds it.
+ * terrain look's issue takes away. A new one fails until it is named here, and one that no test
+ * replay takes fails unless NAMED_AHEAD holds it.
  */
 const NAMED_MECHANICS: ReadonlySet<string> = new Set([
   mechanicGap('perish3', 'starting').detail,
@@ -54,8 +53,6 @@ const NAMED_MECHANICS: ReadonlySet<string> = new Set([
   mechanicGap('Misty Terrain', 'starting').detail,
   mechanicGap('Psychic Terrain', 'starting').detail,
   mechanicGap('Grassy Terrain', 'starting').detail,
-  mechanicGap('Dynamax', 'starting').detail,
-  mechanicGap('Dynamax', 'ending').detail,
 ])
 
 /**
