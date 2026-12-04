@@ -133,12 +133,12 @@ describe('partyMons', () => {
     const many = memory()
     many.put(CLIENT_CON + 0x0c, 7, 1)
     expect(() => partyMons(many.read, SERVER, BATTLE, 0)).toThrow(
-      "client 0's party counts more Pokémon than its slots",
+      "a client's party counts more Pokémon than its slots",
     )
     const outside = memory()
     outside.put(CLIENT_CON + 0x0c + 0x04 + 8, 0x0100, 4)
     expect(() => partyMons(outside.read, SERVER, BATTLE, 0)).toThrow(
-      /Pokémon 2 at 0x100 lies outside/,
+      "a client's Pokémon 2 lies outside main RAM",
     )
   })
 })
@@ -178,9 +178,9 @@ describe('singleBattlePos', () => {
   })
 
   it('refuses a client outside the count', () => {
-    expect(() => singleBattlePos(SWAPPED_SINGLE, 3)).toThrow(/client 3/)
-    expect(() => singleBattlePos(SWAPPED_SINGLE, -1)).toThrow(/client -1/)
-    expect(() => singleBattlePos(SWAPPED_SINGLE, 0.5)).toThrow(/client 0.5/)
-    expect(() => singleBattlePos(ONE_CLIENT_TWICE, 0)).toThrow(/client 0/)
+    expect(() => singleBattlePos(SWAPPED_SINGLE, 3)).toThrow(/no such client/)
+    expect(() => singleBattlePos(SWAPPED_SINGLE, -1)).toThrow(/no such client/)
+    expect(() => singleBattlePos(SWAPPED_SINGLE, 0.5)).toThrow(/no such client/)
+    expect(() => singleBattlePos(ONE_CLIENT_TWICE, 0)).toThrow(/no such client/)
   })
 })

@@ -102,8 +102,8 @@ function checkPartySize(parties: Record<Side, readonly unknown[]>, numbers: Repl
   for (const side of ['near', 'far'] as const) {
     const held = parties[side].length
     if (held > size) {
-      const room = `the game’s PARTY_SIZE is ${String(size)}`
-      throw new Error(`the ${side} side’s party holds ${String(held)} Pokémon; ${room}`)
+      const party = `the ${side} side’s party holds ${String(held)} Pokémon`
+      throw new Error(`${party}, more than the game’s PARTY_SIZE`)
     }
   }
 }

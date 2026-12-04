@@ -109,7 +109,9 @@ describe('a printed block', () => {
 
   it('throws by its name on a page past the buffer’s room', () => {
     const long = { ...PRINTED, print: 'x'.repeat(BOX.room) }
-    expect(() => blockSteps(SETUP, long, BOX)).toThrow(/^b2 \(lines 12\): core\.strbuf: "x+" cut/)
+    expect(() => blockSteps(SETUP, long, BOX)).toThrow(
+      /^b2 \(lines 12\): core\.strbuf cannot hold the page "x+"$/,
+    )
   })
 })
 

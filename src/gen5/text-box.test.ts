@@ -92,7 +92,7 @@ describe('textBox', () => {
     )
     const wide = { ...fields, magic: { offset: 8, size: 3 } }
     expect(() => textBox({ ...BOX, strBuf: { ...BOX.strBuf, fields: wide } })).toThrow(
-      'StrBuf.magic takes 3 bytes',
+      'StrBuf.magic has no width a check reads',
     )
   })
 })
@@ -133,6 +133,8 @@ describe('pageWrites', () => {
   })
 
   it('throws by the buffer’s name on a page past its room', () => {
-    expect(() => pageWrites(BOX, 'x'.repeat(BOX.room))).toThrow(/^core\.strbuf: "x+" cut to/)
+    expect(() => pageWrites(BOX, 'x'.repeat(BOX.room))).toThrow(
+      /^core\.strbuf cannot hold the page "x+"$/,
+    )
   })
 })

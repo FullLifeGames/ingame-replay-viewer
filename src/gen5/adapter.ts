@@ -42,7 +42,7 @@ function checkBlock(length: number, numbers: AdapterNumbers): void {
   if (length <= room) return
   const holder =
     room < fieldOf(numbers.adapter, 'sendCmd.data').size ? "the client's queue" : 'sendCmd.data'
-  throw new RangeError(`The block has ${String(length)} bytes; ${holder} holds ${String(room)}.`)
+  throw new RangeError(`The block has more bytes than ${holder} holds.`)
 }
 
 /** The writes that hand the client an adapter command with `data`, which may be empty: data,

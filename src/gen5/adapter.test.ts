@@ -39,16 +39,14 @@ describe('adapterWrites', () => {
 
   it('takes a block that fills the data field and refuses one byte more', () => {
     expect(adapterWrites(NUMBERS, ADAPTER, new Uint8Array(0x20))).toHaveLength(8)
-    expect(() => adapterWrites(NUMBERS, ADAPTER, new Uint8Array(0x21))).toThrow(/33 bytes.*32/)
+    expect(() => adapterWrites(NUMBERS, ADAPTER, new Uint8Array(0x21))).toThrow(/sendCmd\.data/)
   })
 
   // Scene: the client copies the block into its own command queue, which may be the smaller one.
   it("refuses a block longer than the client's queue", () => {
     const small = { ...NUMBERS, queueSize: 0x10 }
     expect(adapterWrites(small, ADAPTER, new Uint8Array(0x10))).toHaveLength(8)
-    expect(() => adapterWrites(small, ADAPTER, new Uint8Array(0x11))).toThrow(
-      /17 bytes.*queue holds 16/,
-    )
+    expect(() => adapterWrites(small, ADAPTER, new Uint8Array(0x11))).toThrow(/the client's queue/)
   })
 
   // Scene: a block must fit both the adapter's data field and the client's queue.

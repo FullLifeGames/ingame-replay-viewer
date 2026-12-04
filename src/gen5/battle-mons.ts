@@ -25,8 +25,6 @@ export interface PartyMonReading extends BattleMonReading {
   ability: number
 }
 
-const hex = (value: number) => `0x${value.toString(16)}`
-
 function fieldOf(layout: StructLayout, field: string, what: string): FieldLayout {
   const found = layout.fields[field]
   if (found === undefined) throw new Error(`the layout of ${what} has no field ${field}`)
@@ -67,15 +65,15 @@ function clientCon(read: ReadRam, server: number, battle: BattleNumbers): number
     ? field(battle.mainModule, 'server', 'BtlMainModule', mainModule)
     : undefined
   if (back !== server) {
-    throw new Error(`the main module at ${hex(mainModule)} does not point back to ${hex(server)}`)
+    throw new Error('the main module does not point back to its server')
   }
   const serverCon = field(battle.server, 'pokeCon', 'BtlServer', server)
   const con = serverCon - battle.pokeCon.size
   if (field(battle.pokeCon, 'mainModule', 'BtlPokeCon', con) !== mainModule) {
-    throw new Error(`the container at ${hex(con)} belongs to another main module`)
+    throw new Error("the clients' container belongs to another main module")
   }
   if (field(battle.pokeCon, 'forServer', 'BtlPokeCon', con) !== 0) {
-    throw new Error(`the container at ${hex(con)} is the server's, not the clients'`)
+    throw new Error("the container before the server's is a server's too, not the clients'")
   }
   return con
 }
@@ -105,7 +103,7 @@ export function partySlotsAt(
   const count = read(party + offsetOf(battle.party, 'count', 'BattleParty'), 1)
   const slots = fieldOf(battle.party, 'mons', 'BattleParty')
   if (count * SLOT_BYTES > slots.size) {
-    throw new Error(`client ${String(clientId)}'s party counts more Pokémon than its slots`)
+    throw new Error("a client's party counts more Pokémon than its slots")
   }
   return { address: party + slots.offset, count }
 }
@@ -113,7 +111,7 @@ export function partySlotsAt(
 /** A reader of the core of the Pokémon at `address`, checked to lie in main RAM; `what` names it
  * in the error. */
 function coreAt(read: ReadRam, address: number, battle: BattleNumbers, what: string) {
-  if (!inMainRam(address)) throw new Error(`${what} at ${hex(address)} lies outside main RAM`)
+  if (!inMainRam(address)) throw new Error(`${what} lies outside main RAM`)
   return (name: string, width: 1 | 2) =>
     read(address + offsetOf(battle.monCore, name, 'BattleMonCore'), width)
 }
@@ -140,7 +138,7 @@ export function frontMon(
 ): BattleMonReading {
   const party = partyOf(read, server, battle, clientId)
   const address = read(party + offsetOf(battle.party, 'mons', 'BattleParty'), 4)
-  return monAt(read, address, battle, `client ${String(clientId)}'s front Pokémon`)
+  return monAt(read, address, battle, "a client's front Pokémon")
 }
 
 /** Every Pokémon of `clientId`'s party in the clients' container, in party order: each slot's
@@ -152,10 +150,9 @@ export function partyMons(
   clientId: number,
 ): PartyMonReading[] {
   const slots = partySlotsAt(read, server, battle, clientId)
-  const client = `client ${String(clientId)}'s`
   return Array.from({ length: slots.count }, (_, i) => {
     const address = read(slotAddress(slots.address, i), SLOT_BYTES)
-    const what = `${client} Pokémon ${String(i)}`
+    const what = `a client's Pokémon ${String(i)}`
     const core = coreAt(read, address, battle, what)
     const mon: PartyMonReading = {
       ...monAt(read, address, battle, what),
@@ -170,7 +167,7 @@ export function partyMons(
 export function singleBattlePos(single: SingleBattle, clientId: number): number {
   const pos = single.posClientIds.indexOf(clientId)
   if (!Number.isInteger(clientId) || clientId < 0 || clientId >= single.clientCount || pos < 0) {
-    throw new RangeError(`A single battle has no client ${String(clientId)}.`)
+    throw new RangeError('A single battle has no such client.')
   }
   return pos
 }

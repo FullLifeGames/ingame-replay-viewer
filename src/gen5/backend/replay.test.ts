@@ -210,7 +210,7 @@ describe('a Gen 5 replay from a battle script', () => {
     const constants = { ...TEAM_PKM.constants, PARTY_SIZE: 5 }
     const small = { ...NUMBERS, pkm: { ...TEAM_PKM, constants } }
     expect(() => buildGen5Replay(SUN_RAIN, small, 'gen5ou-2718717830')).toThrow(
-      'the near side’s party holds 6 Pokémon; the game’s PARTY_SIZE is 5',
+      'the near side’s party holds 6 Pokémon, more than the game’s PARTY_SIZE',
     )
   })
 })

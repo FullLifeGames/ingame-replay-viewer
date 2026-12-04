@@ -209,7 +209,7 @@ describe('blocksOf', () => {
 
   it('fails by name on a command that alone passes the room', () => {
     expect(() => blocksOf(writtenOf(actionsOf(TURN)), { ...ROOM, room: 5 })).toThrow(
-      `SC_MOVE_MSG (line ${String(NEXT + 2)}) packs to 6 bytes; a block holds 5`,
+      `SC_MOVE_MSG (line ${String(NEXT + 2)}) packs to more bytes than a block holds`,
     )
   })
 })

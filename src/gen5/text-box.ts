@@ -33,7 +33,7 @@ function member(numbers: TextBoxNumbers, name: string): { offset: number; width:
   if (field === undefined) throw new Error(`StrBuf has no ${name}`)
   const { offset, size } = field
   if (size !== 1 && size !== 2 && size !== 4) {
-    throw new Error(`StrBuf.${name} takes ${String(size)} bytes, no width a check reads`)
+    throw new Error(`StrBuf.${name} has no width a check reads`)
   }
   return { offset, width: size }
 }
@@ -96,6 +96,6 @@ export function pageWrites(numbers: TextBoxNumbers, page: string): MemoryWrite[]
   const { CHAR_EOM, CHAR_NEWLINE } = numbers.constants
   const text = page.replaceAll('\n', String.fromCharCode(CHAR_NEWLINE))
   const { writes, cut } = stringWrites(text, textBox(numbers).buffer, CHAR_EOM)
-  if (cut !== undefined) throw new RangeError(cut)
+  if (cut !== undefined) throw new RangeError(`${FIELD} cannot hold the page "${page}"`)
   return writes
 }

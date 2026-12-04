@@ -66,7 +66,7 @@ export function orderBytes(values: Readonly<Record<string, number>>): number[] {
     const value = values[name]
     if (value === undefined) throw new RangeError(`no value for the order member ${name}`)
     if (!Number.isInteger(value) || value < WORD_MIN || value >= WORD_END) {
-      throw new RangeError(`${name}: ${String(value)} fills no word`)
+      throw new RangeError(`${name}: its value fills no word`)
     }
     const word = value >>> 0
     return [0, 8, 16, 24].map((shift) => (word >>> shift) & 0xff)
