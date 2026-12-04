@@ -223,8 +223,7 @@ static enum ReplayError ValidateTeams(const volatile u8 *stream)
 // A single has the left positions alone.
 static bool32 HasPosition(const volatile u8 *stream, u32 position)
 {
-    return position <= REPLAY_POSITION_FAR
-        || Replay_ReadU16(stream + REPLAY_STREAM_OFFSET_BATTLE_TYPE) == REPLAY_BATTLE_TYPE_DOUBLE;
+    return position <= REPLAY_POSITION_FAR || Replay_IsDouble(stream);
 }
 
 static enum ReplayError ValidateOperands(const volatile u8 *stream, const volatile u8 *operands, const u8 *kinds)
@@ -315,9 +314,11 @@ static enum ReplayError ValidateInstructions(const volatile u8 *stream, u16 *cou
 // Where a position's battler is, for the order rules (replay_stream.h).
 enum ReplayPresence
 {
-    PRESENCE_NONE, // no battler sent out yet
+    PRESENCE_NONE,    // no battler sent out yet
+    PRESENCE_IN_BALL, // the left SEND_OUT of its side throws for it too
     PRESENCE_OUT,
-    PRESENCE_LEFT, // its battler left by WITHDRAW or FAINT
+    PRESENCE_LEFT,    // its battler left by WITHDRAW or FAINT
+    PRESENCE_LACKING, // a right position of a single
 };
 
 // The masks hold a bit per op and per animation, and each names its ops as format.ts does.
@@ -331,6 +332,24 @@ static bool32 IsInMask(u32 mask, u32 bit)
     return (mask >> bit) & 1;
 }
 
+// In a double the left SEND_OUT of a side throws for both battlers, so the right one comes first.
+static enum ReplayError ValidateSendOut(u8 *presence, u32 position)
+{
+    u32 right = position | BIT_FLANK;
+
+    if (position == right)
+    {
+        presence[right] = PRESENCE_IN_BALL;
+        return REPLAY_ERROR_NONE;
+    }
+    if (presence[right] == PRESENCE_NONE)
+        return REPLAY_ERROR_ORDER;
+    if (presence[right] == PRESENCE_IN_BALL)
+        presence[right] = PRESENCE_OUT;
+    presence[position] = PRESENCE_OUT;
+    return REPLAY_ERROR_NONE;
+}
+
 // SEND_OUT puts a position's first battler out, SWITCH_IN the next one after WITHDRAW or FAINT.
 static enum ReplayError ValidateEntry(u8 *presence, u32 op, u32 position)
 {
@@ -338,6 +357,8 @@ static enum ReplayError ValidateEntry(u8 *presence, u32 op, u32 position)
 
     if (presence[position] != before)
         return REPLAY_ERROR_ORDER;
+    if (op == REPLAY_OP_SEND_OUT)
+        return ValidateSendOut(presence, position);
     presence[position] = PRESENCE_OUT;
     return REPLAY_ERROR_NONE;
 }
@@ -386,23 +407,28 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
 }
 
 // The second pass, over instructions the first pass let through: each one keeps the order rules
-// of replay_stream.h. END comes last, so the presence after the pass gives the sides out at END,
-// by their left positions, which have the sides' numbers.
-static enum ReplayError ValidateOrder(const volatile u8 *stream, u8 *sidesOut)
+// of replay_stream.h. END comes last, so the presence after the pass gives the positions whose
+// battler is out at END.
+static enum ReplayError ValidateOrder(const volatile u8 *stream, u8 *positionsOut)
 {
     const volatile u8 *instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
     u32 length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
-    u8 presence[REPLAY_POSITION_FAR_RIGHT + 1] = { PRESENCE_NONE };
+    u32 right = Replay_IsDouble(stream) ? PRESENCE_NONE : PRESENCE_LACKING;
+    u8 presence[MAX_BATTLERS_COUNT] =
+    {
+        [REPLAY_POSITION_NEAR_RIGHT] = right,
+        [REPLAY_POSITION_FAR_RIGHT]  = right,
+    };
     bool32 introduced = (instructions[0] == REPLAY_OP_INTRO);
     enum ReplayError error = REPLAY_ERROR_NONE;
-    u32 at, side;
+    u32 at, position;
 
     for (at = 0; at < length && error == REPLAY_ERROR_NONE; at += REPLAY_INSTRUCTION_HEADER_SIZE + instructions[at + 1])
         error = ValidateOrderOf(presence, instructions + at, at, introduced);
-    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    for (position = 0; position < ARRAY_COUNT(presence); position++)
     {
-        if (presence[side] == PRESENCE_OUT)
-            *sidesOut |= 1u << side;
+        if (presence[position] == PRESENCE_OUT)
+            *positionsOut |= 1u << position;
     }
     return error;
 }
@@ -417,7 +443,7 @@ enum ReplayError Replay_ValidateStream(const volatile u8 *stream, u32 length, st
     if (error == REPLAY_ERROR_NONE)
         error = ValidateInstructions(stream, &facts->count);
     if (error == REPLAY_ERROR_NONE)
-        error = ValidateOrder(stream, &facts->sidesOutAtEnd);
+        error = ValidateOrder(stream, &facts->positionsOutAtEnd);
     return error;
 }
 

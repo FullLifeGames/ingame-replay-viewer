@@ -41,8 +41,8 @@ bool32 Replay_OpMoveType(const volatile u8 *operands, u32 step);
 
 // replay_ops_switch.c
 bool32 Replay_OpWithdraw(const volatile u8 *operands, u32 step);
-// The side's mon goes back into its ball, for WITHDRAW and the outro.
-void Replay_ReturnMonToBall(u32 side);
+// The position's mon goes back into its ball, for WITHDRAW and the outro.
+void Replay_ReturnMonToBall(u32 position);
 bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step);
 // The game's own Illusion stays off for a mon that SEND_OUT or SWITCH_IN puts on the field.
 void Replay_KeepIllusionOff(u32 battler);
@@ -74,9 +74,9 @@ bool32 Replay_OpAbility(const volatile u8 *operands, u32 step);
 // Called by the PRINT right before END with END's outcome (REPLAY_OUTCOME_*): a win of either side
 // starts the victory music.
 void Replay_StartVictoryMusic(u32 outcome);
-// Called by END: from the next frame the outro is gBattleMainFunc. sidesOut has a bit for each
-// REPLAY_SIDE_* whose battler is out.
-void Replay_StartOutro(u32 outcome, u32 sidesOut);
+// Called by END: from the next frame the outro is gBattleMainFunc. positionsOut has
+// a bit for each REPLAY_POSITION_* whose battler is out.
+void Replay_StartOutro(u32 outcome, u32 positionsOut);
 // For the outro, once the screen is black: the interpreter holds it or leaves the battle, as
 // Replay_Load's end says.
 void Replay_EndOutro(void);

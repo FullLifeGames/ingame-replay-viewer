@@ -205,6 +205,18 @@ export const ORDER_CASES: readonly OrderCase[] = [
     ],
   },
   {
+    name: 'a SEND_OUT at the left before the right one is refused',
+    double: true,
+    instructions: [intro, sendOut('far')],
+    refused: /^sendOut at 1 names far, whose partner has had no SEND_OUT$/,
+  },
+  {
+    name: 'a MOVE by a right mon whose partner has not been sent out is refused',
+    double: true,
+    instructions: [intro, sendOut('nearRight', 1), move('nearRight', 'nearRight')],
+    refused: /^move at 2 names nearRight, which has no battler out$/,
+  },
+  {
     name: 'HP of a right mon that fainted beside its partner is refused',
     double: true,
     instructions: [...DOUBLE_LEADS, faint('nearRight'), { op: 'hp', side: 'nearRight', hp: 0 }],

@@ -315,6 +315,28 @@ TEST("Replay: order: a STATUS and an ITEM of a benched slot pass")
 }
 
 // A double (#160): each of the four positions keeps the rules alone.
+TEST("Replay: order: a SEND_OUT at the left before the right one is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a MOVE by a right mon whose partner has not been sent out is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Move(REPLAY_POSITION_NEAR_RIGHT, REPLAY_POSITION_NEAR_RIGHT, MOVE_POUND);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
 TEST("Replay: order: HP of a right mon that fainted beside its partner is refused")
 {
     ReplayStream_Begin();

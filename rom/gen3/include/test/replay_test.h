@@ -16,8 +16,9 @@
 //         THEN { EXPECT_EQ(gReplayProgress.turn, 3); }
 //     }
 //
-// nearMon and farMon are the battle mons of the near and far side. Test names start with
-// "Replay: ", so `npm run rom:check` runs them all with TESTS=Replay.
+// nearMon and farMon are the battle mons at the near and far position; a double's right ones are
+// &gBattleMons[REPLAY_POSITION_NEAR_RIGHT] and &gBattleMons[REPLAY_POSITION_FAR_RIGHT]. Test names
+// start with "Replay: ", so `npm run rom:check` runs them all with TESTS=Replay.
 
 extern const struct TestRunner gReplayTestRunner;
 extern bool8 gReplayTestRunStream;
@@ -105,9 +106,10 @@ const struct ReplayProgress *ReplayTest_ProgressAtOutroStart(void);
 bool32 ReplayTest_PlaysLowHpBeep(void);
 bool32 ReplayTest_LowHpBeepAtOutroStart(void);
 
-// Whether the mon of a side (REPLAY_SIDE_*) was visible when the outro sent it back into its
-// ball. FALSE if no outro sent it back.
-bool32 ReplayTest_VisibleAtReturn(u32 side);
+// Whether the mon at a position (REPLAY_POSITION_*) was visible when the outro sent it back into
+// its ball, and whether no other mon was still on its way then. FALSE if no outro sent it back.
+bool32 ReplayTest_VisibleAtReturn(u32 position);
+bool32 ReplayTest_AloneAtReturn(u32 position);
 
 // Called in STREAM: B is held on every frame the interpreter runs the battle, from the frame it
 // takes over the battle to END, as a player who holds B through the whole replay.

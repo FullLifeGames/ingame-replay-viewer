@@ -14,6 +14,8 @@
 // The order rules (#18), which the interpreter's validator and the decoder hold alike:
 // 1. INTRO comes at most once, as the first instruction.
 // 2. SEND_OUT needs INTRO before it and a position that has had no battler out yet.
+//    In a double a side's right SEND_OUT comes before its left one, whose throw brings both
+//    battlers out. Until then the right position has no battler out.
 // 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
 // 4. Each position that an op in REPLAY_ORDER_ON_FIELD_OPS names has a battler out;
 //    WITHDRAW and FAINT take it off. An ANIM of REPLAY_ORDER_FREE_ANIMS is free: the game plays

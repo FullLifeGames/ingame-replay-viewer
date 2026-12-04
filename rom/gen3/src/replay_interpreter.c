@@ -40,7 +40,7 @@ struct ReplayState
     u8 step;
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
     u8 end; // enum ReplayEnd
-    u8 sidesOutAtEnd; // a bit for each REPLAY_SIDE_* whose battler is out at END
+    u8 positionsOutAtEnd; // a bit for each REPLAY_POSITION_* whose battler is out at END
     bool8 loaded;
 };
 
@@ -148,7 +148,7 @@ enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayE
     if (error != REPLAY_ERROR_NONE)
         return error;
     gReplayProgress.total = facts.count;
-    sReplay.sidesOutAtEnd = facts.sidesOutAtEnd;
+    sReplay.positionsOutAtEnd = facts.positionsOutAtEnd;
     sReplay.stream = stream;
     sReplay.instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
     sReplay.length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
@@ -280,7 +280,7 @@ static bool32 Op_End(const volatile u8 *operands, u32 step)
     if (sReplay.end == REPLAY_EXIT_AT_END)
         gBattleMainFunc = Replay_Exit;
     else
-        Replay_StartOutro(operands[0], sReplay.sidesOutAtEnd);
+        Replay_StartOutro(operands[0], sReplay.positionsOutAtEnd);
     return TRUE;
 }
 
@@ -422,7 +422,9 @@ static bool32 Op_Intro(const volatile u8 *operands, u32 step)
 }
 
 // SEND_OUT: the trainer throws the mon's ball at the start of the battle, as DoBattleIntro does
-// for each side (BATTLE_INTRO_STATE_TRAINER_1_SEND_OUT_ANIM, _PRINT_PLAYER_1_SEND_OUT_TEXT).
+// for each side (BATTLE_INTRO_STATE_TRAINER_1_SEND_OUT_ANIM, _PRINT_PLAYER_1_SEND_OUT_TEXT). In a
+// double the throw of the left battler brings both mons of the side out (TwoMonsAtSendOut in
+// src/battle_controllers.c), so the right SEND_OUT, which comes first, throws nothing.
 static bool32 Op_SendOut(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -431,6 +433,8 @@ static bool32 Op_SendOut(const volatile u8 *operands, u32 step)
         return TRUE;
     Replay_PutMonOnField(battler, operands[1], Replay_ReadU16(operands + 2), operands[4]);
     Replay_KeepIllusionOff(battler);
+    if (operands[0] & BIT_FLANK)
+        return TRUE;
     BtlController_EmitIntroTrainerBallThrow(battler, B_COMM_TO_CONTROLLER);
     MarkBattlerForControllerExec(battler);
     return FALSE;

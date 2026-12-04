@@ -7,10 +7,16 @@ import type { Kind } from './fields'
 import { ANIM, type BattlerPosition, OP, type Op, ORDER, POSITION, sideOf } from './format'
 import { type FixedOp, type Instruction, LAYOUT, type Stream } from './instructions'
 
-/** Where a position's battler is: none sent out yet, one out, or gone by WITHDRAW or FAINT. */
-type Presence = 'none' | 'out' | 'left'
+/**
+ * Where a position's battler is: none sent out yet, one in its ball until its partner's SEND_OUT
+ * throws for both, one out, or gone by WITHDRAW or FAINT. A single lacks its right positions.
+ */
+type Presence = 'none' | 'inBall' | 'out' | 'left' | 'lacking'
 
 type Presences = Record<BattlerPosition, Presence>
+
+/** The right position of each side: the partner of its left one. */
+const RIGHT_OF = { near: 'nearRight', far: 'farRight' } as const
 
 /** The names whose bit is set in `mask`, by their number. */
 function namesIn<K extends string>(numbers: Readonly<Record<K, number>>, mask: number): Set<K> {
@@ -41,7 +47,8 @@ function positionsOf(instruction: Instruction): BattlerPosition[] {
 type Checked = Pick<Stream, 'battleType' | 'instructions'>
 
 export function checkOrder({ battleType, instructions }: Checked): void {
-  const presences: Presences = { near: 'none', far: 'none', nearRight: 'none', farRight: 'none' }
+  const right = battleType === 'double' ? 'none' : 'lacking'
+  const presences: Presences = { near: 'none', far: 'none', nearRight: right, farRight: right }
   const introduced = instructions[0]?.op === 'intro'
   instructions.forEach((instruction, at) => {
     const where = `${instruction.op} at ${String(at)}`
@@ -92,8 +99,18 @@ function enter(
   const presence = presences[at]
   if (op === 'sendOut' && presence !== 'none') refuse(where, at, 'which has had a battler out')
   if (op === 'switchIn' && presence === 'out') refuse(where, at, 'whose battler is still out')
-  if (op === 'switchIn' && presence === 'none') refuse(where, at, 'which has had no battler out')
-  presences[at] = 'out'
+  if (op === 'switchIn' && presence !== 'left') refuse(where, at, 'which has had no battler out')
+  presences[at] = op === 'sendOut' ? sentOut(at, where, presences) : 'out'
+}
+
+// Rule 2 in a double: one throw, of the left SEND_OUT, brings both of a side's battlers out.
+function sentOut(at: BattlerPosition, where: string, presences: Presences): Presence {
+  const side = sideOf(at)
+  if (at !== side) return 'inBall'
+  const partner = RIGHT_OF[side]
+  if (presences[partner] === 'none') refuse(where, at, 'whose partner has had no SEND_OUT')
+  if (presences[partner] === 'inBall') presences[partner] = 'out'
+  return 'out'
 }
 
 function refuse(where: string, position: BattlerPosition, why: string): never {

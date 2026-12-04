@@ -34,8 +34,8 @@ struct ReplayOutro
 {
     u16 wait;
     u8 step;
-    u8 outcome;   // REPLAY_OUTCOME_*
-    u8 sidesOut;  // a bit for each REPLAY_SIDE_* whose battler is out
+    u8 outcome;      // REPLAY_OUTCOME_*
+    u8 positionsOut; // a bit for each REPLAY_POSITION_* whose battler is out
 };
 
 // Each step runs once no controller is busy and no wait runs, and returns TRUE when it is done.
@@ -87,6 +87,11 @@ void Replay_StartVictoryMusic(u32 outcome)
     PlayBGM(MUS_VICTORY_TRAINER);
 }
 
+static bool32 IsOut(u32 position)
+{
+    return (sOutro.positionsOut >> position) & 1;
+}
+
 // Fly, Dig, Dive and Bounce hide their user on the charge turn, and a log can end before the hit:
 // a forfeit, or a foe's Explosion that ends the battle. Every mon still out that is hidden shows
 // again with no animation, as SHOW_MON shows it (Replay_OpShowMon), so the ball takes back a mon
@@ -94,13 +99,13 @@ void Replay_StartVictoryMusic(u32 outcome)
 // frames as before.
 static void ShowHiddenMons(void)
 {
-    u32 side;
+    u32 position;
 
-    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    for (position = 0; position < MAX_BATTLERS_COUNT; position++)
     {
-        u32 battler = Replay_GetBattler(side);
+        u32 battler = Replay_GetBattler(position);
 
-        if (!(sOutro.sidesOut & (1u << side)) || !gSprites[gBattlerSpriteIds[battler]].invisible)
+        if (!IsOut(position) || !gSprites[gBattlerSpriteIds[battler]].invisible)
             continue;
         BtlController_EmitSpriteInvisibility(battler, B_COMM_TO_CONTROLLER, FALSE);
         MarkBattlerForControllerExec(battler);
@@ -112,12 +117,12 @@ static void ShowHiddenMons(void)
 // so END stops the beep for every outcome, as a win's line did already. The last line of a log cut
 // short belongs to a battle that goes on, so the box empties as FLUSH_TEXT_BOX empties it. The
 // hidden mons show on END's frame, and the outro's first step waits for the controllers.
-void Replay_StartOutro(u32 outcome, u32 sidesOut)
+void Replay_StartOutro(u32 outcome, u32 positionsOut)
 {
     BattleStopLowHpSound();
     memset(&sOutro, 0, sizeof(sOutro));
     sOutro.outcome = outcome;
-    sOutro.sidesOut = sidesOut;
+    sOutro.positionsOut = positionsOut;
     if (outcome == REPLAY_OUTCOME_UNKNOWN)
         Replay_FlushTextBox();
     ShowHiddenMons();
@@ -143,27 +148,31 @@ static void Replay_Outro(void)
         sOutro.step++;
 }
 
-// As WITHDRAW returns a mon.
-static void ReturnToBall(u32 side)
+// As WITHDRAW returns a mon: the side's left one, then in a double its right one. The return is a
+// battle animation and the game runs one at a time, so each call returns one mon. TRUE once the
+// side has none left to return.
+static bool32 ReturnToBall(u32 side)
 {
-    if (!(sOutro.sidesOut & (1u << side)))
-        return;
+    u32 position = IsOut(side) ? side : side | BIT_FLANK;
+
+    if (!IsOut(position))
+        return TRUE;
 #if TESTING
-    ReplayTest_AtOutroReturn(side);
+    ReplayTest_AtOutroReturn(position);
 #endif
-    Replay_ReturnMonToBall(side);
+    Replay_ReturnMonToBall(position);
+    sOutro.positionsOut &= ~(1u << position);
+    return !IsOut(side | BIT_FLANK);
 }
 
 static bool32 Outro_ReturnLoser(void)
 {
-    ReturnToBall(GetLoserSide());
-    return TRUE;
+    return ReturnToBall(GetLoserSide());
 }
 
 static bool32 Outro_ReturnWinner(void)
 {
-    ReturnToBall(GetWinnerSide());
-    return TRUE;
+    return ReturnToBall(GetWinnerSide());
 }
 
 // The trainer slides in as a battle script's trainerslidein makes the controller run
