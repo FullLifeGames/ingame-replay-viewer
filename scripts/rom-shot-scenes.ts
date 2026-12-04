@@ -3,6 +3,7 @@
 // after the first frame on which the interpreter plays (gReplayProgress.playing) and
 // gReplayProgress.done equals `done`: the frame between op `done - 1` and op `done`, or `frames`
 // into op `done`.
+import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 
@@ -178,11 +179,12 @@ function hpScene(input: Input): Scene | undefined {
 function statusScene(input: Input): Scene | undefined {
   const at = input.stream.instructions.findIndex(
     (instruction, i) =>
-      instruction.op === 'status' && input.active[i]?.[instruction.side] === instruction.slot,
+      instruction.op === 'status' &&
+      input.active[i]?.[sideOf(instruction.side)] === instruction.slot,
   )
   const instruction = input.stream.instructions[at]
   if (instruction?.op !== 'status') return undefined
-  return changeAt('first-status', at, SCREEN.healthbox[instruction.side])
+  return changeAt('first-status', at, SCREEN.healthbox[sideOf(instruction.side)])
 }
 
 function switchScene(input: Input): Scene | undefined {

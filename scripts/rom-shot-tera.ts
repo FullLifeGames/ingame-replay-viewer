@@ -3,6 +3,7 @@
 // .cache/rom/expansion at 79dd436). Between the two animations ApplyBattlerVisualsForTeraAnim
 // redraws the mon's healthbox (U/src/battle_terastal.c:46-58), whose level slot now shows the Tera
 // type's indicator instead of "Lv" (UpdateLvlInHealthbox, U/src/battle_interface.c:879-886).
+import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Stream } from '../src/gen3/stream/instructions.ts'
 
 import { SCREEN } from './rom-shot-probes.ts'
@@ -26,6 +27,6 @@ export function teraScene(stream: Stream): Scene | undefined {
       { name: before, done: at, frames: 0 },
       { name, done: at + 1, frames: 0 },
     ],
-    check: { probe: 'differs', before, after: name, region: SCREEN.healthbox[tera.side] },
+    check: { probe: 'differs', before, after: name, region: SCREEN.healthbox[sideOf(tera.side)] },
   }
 }

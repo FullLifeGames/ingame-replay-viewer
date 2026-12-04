@@ -116,12 +116,13 @@ static const u16 sWaits[] =
 
 STATIC_ASSERT(ARRAY_COUNT(sWaits) == REPLAY_WAIT_LONG + 1, ReplayWaitsCoverTheFormat);
 
-// The battler of each side: a singles battle has one on each.
-static const u8 sSidePositions[] =
-{
-    [REPLAY_SIDE_NEAR] = B_POSITION_PLAYER_LEFT,
-    [REPLAY_SIDE_FAR]  = B_POSITION_OPPONENT_LEFT,
-};
+// The stream numbers the positions as the game does, and a side as its left position.
+STATIC_ASSERT(REPLAY_POSITION_NEAR == B_POSITION_PLAYER_LEFT, ReplayPositionNear);
+STATIC_ASSERT(REPLAY_POSITION_FAR == B_POSITION_OPPONENT_LEFT, ReplayPositionFar);
+STATIC_ASSERT(REPLAY_POSITION_NEAR_RIGHT == B_POSITION_PLAYER_RIGHT, ReplayPositionNearRight);
+STATIC_ASSERT(REPLAY_POSITION_FAR_RIGHT == B_POSITION_OPPONENT_RIGHT, ReplayPositionFarRight);
+STATIC_ASSERT(REPLAY_SIDE_NEAR == REPLAY_POSITION_NEAR, ReplaySideNearIsItsLeftPosition);
+STATIC_ASSERT(REPLAY_SIDE_FAR == REPLAY_POSITION_FAR, ReplaySideFarIsItsLeftPosition);
 
 // The status1 of each REPLAY_STATUS_*. The stream gives no sleep turns, and the status icon shows
 // sleep only while turns are left, so a sleeping mon gets three.
@@ -302,9 +303,9 @@ static bool32 Op_Turn(const volatile u8 *operands, u32 step)
     return TRUE;
 }
 
-u32 Replay_GetBattler(u32 side)
+u32 Replay_GetBattler(u32 position)
 {
-    return GetBattlerAtPosition(sSidePositions[side]);
+    return GetBattlerAtPosition(position);
 }
 
 void Replay_Wait(u32 frames)

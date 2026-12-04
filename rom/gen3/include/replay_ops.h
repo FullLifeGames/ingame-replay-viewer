@@ -8,8 +8,8 @@
 
 typedef bool32 (*ReplayOpFunc)(const volatile u8 *operands, u32 step);
 
-// The battler of a REPLAY_SIDE_*.
-u32 Replay_GetBattler(u32 side);
+// The battler at a REPLAY_POSITION_*. A REPLAY_SIDE_* gives the battler at its side's left.
+u32 Replay_GetBattler(u32 position);
 
 // Waits this many frames before the op's next step.
 void Replay_Wait(u32 frames);

@@ -168,6 +168,7 @@ describe.each(replays)('the instruction stream of $id', ({ id, script, stream, t
     const party = (side: Side) =>
       parties[side].map((mon) => mon && { ...mon, nickname: charsetRead(mon.nickname) })
     expect(decodeStream(stream.bytes)).toEqual({
+      battleType: 'single',
       trainers: { near: trainer('near'), far: trainer('far') },
       parties: { near: party('near'), far: party('far') },
       instructions,

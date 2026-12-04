@@ -8,19 +8,21 @@ import { Gen3Error } from '../errors'
 import { streamOfLog } from '../testing'
 import { decodeStream } from './decode'
 import { encodeStream } from './encode'
-import { ANIM, type Op, OP, ORDER } from './format'
+import { ANIM, type Op, OP, ORDER, POSITION } from './format'
+import type { Instruction } from './instructions'
 import { checkOrder } from './order'
-import { anim, END, ORDER_CASES, rawBytes, streamOf } from './testing'
+import { anim, END, ORDER_CASES } from './order-testing'
+import { doubleOf, rawBytes, streamOf, streamWithLeads } from './testing'
 
 describe('checkOrder, the encoder and the decoder', () => {
-  for (const { name, instructions, refused } of ORDER_CASES) {
+  for (const { name, instructions, double, refused } of ORDER_CASES) {
     it(name, () => {
-      const stream = [...instructions, END]
+      const stream = (double ? doubleOf : streamOf)([...instructions, END])
       if (refused === undefined) {
         expect(() => {
           checkOrder(stream)
         }).not.toThrow()
-        expect(decodeStream(encodeStream(streamOf(stream)))).toEqual(streamOf(stream))
+        expect(decodeStream(encodeStream(stream))).toEqual(stream)
         return
       }
       expect(() => {
@@ -29,7 +31,7 @@ describe('checkOrder, the encoder and the decoder', () => {
       expect(() => {
         checkOrder(stream)
       }).toThrow(refused)
-      expect(() => encodeStream(streamOf(stream))).toThrow(refused)
+      expect(() => encodeStream(stream)).toThrow(refused)
       expect(() => decodeStream(rawBytes(stream))).toThrow(refused)
     })
   }
@@ -39,7 +41,7 @@ describe('checkOrder, the encoder and the decoder', () => {
   it.each(REPLAYS)("lets test replay $id's stream through", ({ log }) => {
     const { bytes } = buildGen3Stream(buildBattleScript(log))
     expect(() => {
-      checkOrder(decodeStream(bytes).instructions)
+      checkOrder(decodeStream(bytes))
     }).not.toThrow()
   })
 
@@ -62,8 +64,29 @@ describe('checkOrder, the encoder and the decoder', () => {
     expect(ops[upkeep]).toEqual(anim('near', 'sandstormContinues'))
     expect(ops.slice(0, upkeep).filter(({ op }) => op === 'faint')).toHaveLength(2)
     expect(() => {
-      checkOrder(ops)
+      checkOrder({ battleType: 'single', instructions: ops })
     }).not.toThrow()
+  })
+})
+
+describe("a single's positions (#160)", () => {
+  const right = /^showMon at 3 names nearRight, which a single lacks$/
+  it.each<[string, Instruction, RegExp]>([
+    ['a battler', { op: 'showMon', side: 'nearRight' }, right],
+    [
+      'the target of a MOVE',
+      { op: 'move', user: 'near', target: 'farRight', move: 1, animTurn: 0 },
+      /^move at 3 names farRight, which a single lacks$/,
+    ],
+    [
+      'a party slot',
+      { op: 'item', side: 'farRight', slot: 0, item: 1 },
+      /^item at 3 names farRight, which a single lacks$/,
+    ],
+  ])('refuse a right position as %s', (_, instruction, refused) => {
+    const stream = streamWithLeads([instruction, END])
+    expect(() => encodeStream(stream)).toThrow(refused)
+    expect(() => decodeStream(rawBytes(stream))).toThrow(refused)
   })
 })
 
@@ -110,46 +133,54 @@ describe('ORDER', () => {
   })
 })
 
-// A TEST of replay_refuse_order.c: the ops its stream writes, each with its side operands in
-// order, and the error it expects.
+// A TEST of replay_refuse_order.c: whether its stream is a double's, the ops it writes, each with
+// its positions in order, and the error it expects.
 interface CTest {
+  readonly double: boolean
   readonly ops: readonly string[]
   readonly errors: readonly string[]
 }
 
-const sidesOf = (values: readonly unknown[]) =>
-  values.filter((value) => value === 'near' || value === 'far')
+const positionsOf = (values: readonly unknown[]) =>
+  values.filter((value) => typeof value === 'string' && Object.hasOwn(POSITION, value))
+
+/** `REPLAY_SIDE_NEAR` and `REPLAY_POSITION_NEAR_RIGHT` as `near` and `nearRight`. */
+const positionOfC = (arg: string) =>
+  arg
+    .replace(/^REPLAY_(?:SIDE|POSITION)_/, '')
+    .toLowerCase()
+    .replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())
 
 function parseCTests(text: string): Map<string, CTest> {
   const tests = new Map<string, CTest>()
   for (const match of text.matchAll(/^TEST\("Replay: order: ([^"]+)"\)\n\{\n([\s\S]*?)^\}/gm)) {
     const [, name, body] = match as unknown as [string, string, string]
     const ops = [...body.matchAll(/ReplayStream_(\w+)\(([^)]*)\)/g)]
-      .filter(([, call = '']) => !['Begin', 'Mon', 'Data', 'Length'].includes(call))
+      .filter(([, call = '']) => !['Begin', 'Double', 'Mon', 'Data', 'Length'].includes(call))
       .map(([, call = '', args = '']) => {
-        const sides = sidesOf(
-          args.split(', ').map((arg) => arg.replace('REPLAY_SIDE_', '').toLowerCase()),
-        )
-        return [call.charAt(0).toLowerCase() + call.slice(1), ...sides].join(' ')
+        const positions = positionsOf(args.split(', ').map(positionOfC))
+        return [call.charAt(0).toLowerCase() + call.slice(1), ...positions].join(' ')
       })
     const errors = [...body.matchAll(/REPLAY_ERROR_\w+/g)].map((error) => error[0])
-    tests.set(name, { ops, errors })
+    tests.set(name, { double: body.includes('ReplayStream_Double();'), ops, errors })
   }
   return tests
 }
 
-// The cases whose TEST is missing or writes other ops, sides or verdicts.
+// The cases whose TEST is missing or writes another battle type, other ops, positions or verdicts.
 function mismatches(text: string): string[] {
   const c = parseCTests(text)
-  return ORDER_CASES.filter(({ name, instructions, refused }) => {
+  return ORDER_CASES.filter(({ name, instructions, double = false, refused }) => {
     const errors = [refused === undefined ? 'REPLAY_ERROR_NONE' : 'REPLAY_ERROR_ORDER']
-    const ops = [...instructions, END].map((i) => [i.op, ...sidesOf(Object.values(i))].join(' '))
-    return JSON.stringify(c.get(name)) !== JSON.stringify({ ops, errors })
+    const ops = [...instructions, END].map((i) =>
+      [i.op, ...positionsOf(Object.values(i))].join(' '),
+    )
+    return JSON.stringify(c.get(name)) !== JSON.stringify({ double, ops, errors })
   }).map(({ name }) => name)
 }
 
 describe('the order cases in TypeScript and in replay_refuse_order.c (I5)', () => {
-  it('gives every case its TEST with the same ops, sides and verdict', () => {
+  it('gives every case its TEST with the same battle type, ops, positions and verdict', () => {
     expect(mismatches(cTests)).toEqual([])
   })
 

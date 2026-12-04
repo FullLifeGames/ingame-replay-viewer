@@ -118,6 +118,8 @@ void ReplayTest_HoldB(void);
 // Wobbuffet with 100 HP on each side; each op call appends one instruction and keeps the header's
 // instruction length right.
 void ReplayStream_Begin(void);
+// Makes the stream a double's: the ops may name the right positions too.
+void ReplayStream_Double(void);
 void ReplayStream_Trainer(u32 side, const u8 *name, u32 trainerPic);
 // A level 100 male mon, not shiny, named as its species.
 void ReplayStream_Mon(u32 side, u32 slot, u32 species, u32 maxHp);

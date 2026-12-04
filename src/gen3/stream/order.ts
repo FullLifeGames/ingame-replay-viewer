@@ -1,17 +1,16 @@
 // The order rules of the instruction stream (#18), as format.ts states them and the ROM's
-// validator holds them (ValidateOrder, replay_stream_check.c). The encoder and the decoder both
-// check them here. ORDER's masks say which ops and anims the rules cover; LAYOUT says which of an
-// op's operands name a side.
-import type { Side } from '../../script/types'
+// validator holds them (ValidateOrder, replay_stream_check.c), and the positions a single has. The
+// encoder and the decoder both check them here. ORDER's masks say which ops and anims the rules
+// cover; LAYOUT says which of an op's operands name a position.
 import { Gen3Error } from '../errors'
 import type { Kind } from './fields'
-import { ANIM, OP, type Op, ORDER, SIDE } from './format'
-import { type FixedOp, type Instruction, LAYOUT } from './instructions'
+import { ANIM, type BattlerPosition, OP, type Op, ORDER, POSITION, sideOf } from './format'
+import { type FixedOp, type Instruction, LAYOUT, type Stream } from './instructions'
 
-/** Where a side's battler is: none sent out yet, one out, or gone by WITHDRAW or FAINT. */
+/** Where a position's battler is: none sent out yet, one out, or gone by WITHDRAW or FAINT. */
 type Presence = 'none' | 'out' | 'left'
 
-type Presences = Record<Side, Presence>
+type Presences = Record<BattlerPosition, Presence>
 
 /** The names whose bit is set in `mask`, by their number. */
 function namesIn<K extends string>(numbers: Readonly<Record<K, number>>, mask: number): Set<K> {
@@ -21,18 +20,28 @@ function namesIn<K extends string>(numbers: Readonly<Record<K, number>>, mask: n
 const ON_FIELD_OPS: ReadonlySet<Op> = namesIn(OP, ORDER.onFieldOps)
 const FREE_ANIMS: ReadonlySet<keyof typeof ANIM> = namesIn(ANIM, ORDER.freeAnims)
 
-const namesSide = (kind: Kind) => typeof kind === 'object' && 'enum' in kind && kind.enum === SIDE
+const namesPosition = (kind: Kind) =>
+  typeof kind === 'object' && 'enum' in kind && kind.enum === POSITION
 
-/** The operands of each op that name a side, in byte order. */
-const SIDE_OPERANDS: ReadonlyMap<Op, readonly string[]> = new Map(
+/** The operands of each op that name a position, in byte order. */
+const POSITION_OPERANDS: ReadonlyMap<Op, readonly string[]> = new Map(
   (Object.keys(LAYOUT) as FixedOp[]).map((op) => {
     const fields: readonly (readonly [string, Kind])[] = LAYOUT[op]
-    return [op, fields.filter(([, kind]) => namesSide(kind)).map(([name]) => name)] as const
+    return [op, fields.filter(([, kind]) => namesPosition(kind)).map(([name]) => name)] as const
   }),
 )
 
-export function checkOrder(instructions: readonly Instruction[]): void {
-  const presences: Presences = { near: 'none', far: 'none' }
+/** The positions that `instruction` names, in byte order. */
+function positionsOf(instruction: Instruction): BattlerPosition[] {
+  const operands = instruction as unknown as Readonly<Record<string, BattlerPosition>>
+  const names = POSITION_OPERANDS.get(instruction.op) ?? []
+  return names.map((name) => operands[name] as BattlerPosition)
+}
+
+type Checked = Pick<Stream, 'battleType' | 'instructions'>
+
+export function checkOrder({ battleType, instructions }: Checked): void {
+  const presences: Presences = { near: 'none', far: 'none', nearRight: 'none', farRight: 'none' }
   const introduced = instructions[0]?.op === 'intro'
   instructions.forEach((instruction, at) => {
     const where = `${instruction.op} at ${String(at)}`
@@ -42,11 +51,19 @@ export function checkOrder(instructions: readonly Instruction[]): void {
     if (instruction.op === 'sendOut' && !introduced) {
       throw new Gen3Error(`${where} comes before INTRO`)
     }
-    checkSides(instruction, where, presences)
+    if (battleType === 'single') refuseRight(instruction, where)
+    checkPresence(instruction, where, presences)
   })
 }
 
-function checkSides(instruction: Instruction, where: string, presences: Presences): void {
+// A single's battlers stand at the left positions, which share their sides' names.
+function refuseRight(instruction: Instruction, where: string): void {
+  for (const position of positionsOf(instruction)) {
+    if (position !== sideOf(position)) refuse(where, position, 'which a single lacks')
+  }
+}
+
+function checkPresence(instruction: Instruction, where: string, presences: Presences): void {
   if (instruction.op === 'sendOut' || instruction.op === 'switchIn') {
     enter(instruction.op, instruction.side, where, presences)
   } else if (ON_FIELD_OPS.has(instruction.op)) {
@@ -55,27 +72,30 @@ function checkSides(instruction: Instruction, where: string, presences: Presence
   }
 }
 
-// Rule 4: every side the op names has its battler out; WITHDRAW and FAINT take it off.
+// Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off.
 function checkOnField(instruction: Instruction, where: string, presences: Presences): void {
-  const operands = instruction as unknown as Readonly<Record<string, Side>>
-  for (const name of SIDE_OPERANDS.get(instruction.op) ?? []) {
-    const side = operands[name] as Side
-    if (presences[side] !== 'out') refuse(where, side, 'which has no battler out')
+  for (const position of positionsOf(instruction)) {
+    if (presences[position] !== 'out') refuse(where, position, 'which has no battler out')
   }
   if (instruction.op === 'withdraw' || instruction.op === 'faint') {
     presences[instruction.side] = 'left'
   }
 }
 
-// SEND_OUT puts a side's first battler out, SWITCH_IN the next one after WITHDRAW or FAINT.
-function enter(op: 'sendOut' | 'switchIn', side: Side, where: string, presences: Presences): void {
-  const presence = presences[side]
-  if (op === 'sendOut' && presence !== 'none') refuse(where, side, 'which has had a battler out')
-  if (op === 'switchIn' && presence === 'out') refuse(where, side, 'whose battler is still out')
-  if (op === 'switchIn' && presence === 'none') refuse(where, side, 'which has had no battler out')
-  presences[side] = 'out'
+// SEND_OUT puts a position's first battler out, SWITCH_IN the next one after WITHDRAW or FAINT.
+function enter(
+  op: 'sendOut' | 'switchIn',
+  at: BattlerPosition,
+  where: string,
+  presences: Presences,
+): void {
+  const presence = presences[at]
+  if (op === 'sendOut' && presence !== 'none') refuse(where, at, 'which has had a battler out')
+  if (op === 'switchIn' && presence === 'out') refuse(where, at, 'whose battler is still out')
+  if (op === 'switchIn' && presence === 'none') refuse(where, at, 'which has had no battler out')
+  presences[at] = 'out'
 }
 
-function refuse(where: string, side: Side, why: string): never {
-  throw new Gen3Error(`${where} names the ${side} side, ${why}`)
+function refuse(where: string, position: BattlerPosition, why: string): never {
+  throw new Gen3Error(`${where} names ${position}, ${why}`)
 }

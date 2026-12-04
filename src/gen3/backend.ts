@@ -61,10 +61,9 @@ export function buildGen3Stream(script: BattleScript): Gen3Stream {
   if (!PLAYED_GENS.includes(script.gen)) {
     throw new GenerationRefusal(script.gen, PLAYED_GENS_TEXT)
   }
-  const { trainers, parties, instructions, fallbacks } = translate(script)
+  const { instructions, fallbacks, ...tables } = translate(script)
   const bytes = encodeStream({
-    trainers,
-    parties,
+    ...tables,
     instructions: instructions.map(({ instruction }) => instruction),
   })
   return { bytes, instructions, fallbacks, dropped: script.dropped }

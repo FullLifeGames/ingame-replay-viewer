@@ -8,6 +8,7 @@
 // are what lasts. DYNAMAX_END clears the gimmick, redraws the healthbox and plays
 // B_ANIM_FORM_CHANGE, whose AnimTask_TransformMon reloads the sprite without the tint
 // (U/data/battle_scripts_1.s:6232-6245, U/src/battle_gfx_sfx_util.c:890-976).
+import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Stream } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 
@@ -18,7 +19,7 @@ import type { Scene } from './rom-shot-scenes.ts'
 function firstOf(stream: Stream, op: 'dynamax' | 'dynamaxEnd') {
   const at = stream.instructions.findIndex((instruction) => instruction.op === op)
   const found = stream.instructions[at]
-  return found?.op === op ? { at, side: found.side } : undefined
+  return found?.op === op ? { at, side: sideOf(found.side) } : undefined
 }
 
 // The frame before the op and the second frame after it. The growth (B_ANIM_DYNAMAX_GROWTH) and

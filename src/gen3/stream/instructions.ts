@@ -9,10 +9,12 @@ import {
   ANIM,
   ARROWS,
   EFFECTIVENESS,
+  type BattlerPosition,
+  type BattleType,
   GENDER,
   MON,
   OUTCOME,
-  SIDE,
+  POSITION,
   STAT,
   STATUS,
   TRAINER,
@@ -34,11 +36,12 @@ export type Anim = keyof typeof ANIM
 export type Wait = keyof typeof WAIT
 
 interface OnSide {
-  readonly side: Side
+  /** The battler's position; in a single, its side. */
+  readonly side: BattlerPosition
 }
 
 interface InParty extends OnSide {
-  /** The mon's party index, `PokemonRef.index`. */
+  /** The mon's index in its side's party, `PokemonRef.index`. */
   readonly slot: number
 }
 
@@ -62,8 +65,8 @@ interface Operands {
    * picks the second animation of a move that has two.
    */
   move: {
-    readonly user: Side
-    readonly target: Side
+    readonly user: BattlerPosition
+    readonly target: BattlerPosition
     readonly move: number
     readonly animTurn: number
   }
@@ -138,6 +141,7 @@ export interface StreamMon {
 export type Party = readonly (StreamMon | null)[]
 
 export interface Stream {
+  readonly battleType: BattleType
   readonly trainers: Readonly<Record<Side, StreamTrainer>>
   readonly parties: Readonly<Record<Side, Party>>
   readonly instructions: readonly Instruction[]
@@ -147,7 +151,8 @@ export type FixedOp = Exclude<Op, 'print'>
 
 export type Fields<T> = readonly (readonly [name: keyof T & string, kind: Kind])[]
 
-const side = { enum: SIDE } as const
+/** A battler's position; `order.ts` refuses a right one in a single. */
+const side = { enum: POSITION } as const
 const status = { enum: STATUS } as const
 
 /** A number of the expansion below its count; the ROM's validator refuses any other. */

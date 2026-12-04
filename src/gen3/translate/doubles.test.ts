@@ -13,6 +13,13 @@ const SINGLE = scriptOf()
 const withEvent = (event: ScriptEvent) => () =>
   translate({ ...SINGLE, events: [...SINGLE.events, event] })
 
+describe('the battle type of the stream (#160)', () => {
+  it("is a single's or a double's, as the battle script's", () => {
+    expect(translate(SINGLE).battleType).toBe('single')
+    expect(translate(doublesScriptOf()).battleType).toBe('double')
+  })
+})
+
 describe("a double's event", () => {
   it.each([
     ['|swap|p2b: Zapdos|0', 'swap'],

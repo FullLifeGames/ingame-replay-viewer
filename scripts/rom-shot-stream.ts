@@ -80,6 +80,7 @@ const INSTRUCTIONS: readonly Instruction[] = [
 
 export function handMadeStream(): Stream {
   return {
+    battleType: 'single',
     trainers: {
       near: {
         name: 'Alice',

@@ -4,6 +4,7 @@
 // AnimTask_HideSwapSprite swaps the mon's sprite for the Mega's mid-way
 // (U/src/battle_anim_effects_3.c:2330-2350), and the healthbox redraw after it puts the Mega mark in
 // place of "Lv" (UpdateLvlInHealthbox, U/src/battle_interface.c:875-896).
+import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Stream } from '../src/gen3/stream/instructions.ts'
 import type { Side } from '../src/script/types.ts'
 
@@ -14,7 +15,7 @@ import type { Scene } from './rom-shot-scenes.ts'
 function firstMega(stream: Stream): { at: number; side: Side } | undefined {
   const at = stream.instructions.findIndex((instruction) => instruction.op === 'megaEvolve')
   const mega = stream.instructions[at]
-  return mega?.op === 'megaEvolve' ? { at, side: mega.side } : undefined
+  return mega?.op === 'megaEvolve' ? { at, side: sideOf(mega.side) } : undefined
 }
 
 // The frame before MEGA_EVOLVE and the second frame after it. A frame inside the op could show the
