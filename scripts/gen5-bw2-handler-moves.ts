@@ -1,8 +1,9 @@
 // What pokebw2's handlers name at its pin (#142), by the constants: the moves, abilities and items
-// that an event table, such as sMoveEventAddTable, gives a handler (#158), the moves whose type a handler sets in battle, and the moves
-// HandlerStickyHoldNoEffect takes out. Each reader takes its moves by shape and throws on a source
-// that holds none. The errors name the function and the shape the reader expected, never the C
-// they met; the readers return names alone, so they show no number of pokebw2.
+// that an event table, such as sMoveEventAddTable, gives a handler (#158), the moves whose type a
+// handler sets in battle, and the moves HandlerStickyHoldNoEffect takes out. Each reader takes its
+// moves by shape and throws on a source that holds none. The errors name the function and the shape
+// the reader expected, never the C they met; the readers return names alone, so they show no number
+// of pokebw2.
 import { bodyOf, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText } from './gen5-bw2-flow.ts'

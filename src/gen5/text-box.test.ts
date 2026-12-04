@@ -137,4 +137,11 @@ describe('pageWrites', () => {
       /^core\.strbuf cannot hold the page "x+"$/,
     )
   })
+
+  // Scene: the page's newline is a character by now, whose code is a number of pokebw2.
+  it('names the character that does not fit and not the page around it', () => {
+    expect(() => pageWrites(BOX, 'Rain\n🌧')).toThrow(
+      /^core\.strbuf: character 5, "🌧", does not fit$/u,
+    )
+  })
 })

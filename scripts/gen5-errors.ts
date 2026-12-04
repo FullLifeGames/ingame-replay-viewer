@@ -1,129 +1,100 @@
 // The errors' check (#158): an error of src/gen5/ names what is wrong and prints none of pokebw2's
-// numbers, since the real specs run that code on the generated file and CI's log is public. The
-// reader goes by syntax alone. ESLint lets a number into a message through a call alone, as
-// `String(size)`, so each call in an error's message counts as a number printed, also behind a
-// const of the module or an argument that one of its functions takes the text as. A call that
-// prints something else stands in scripts/gen5-errors-ours.ts with its reason. A text that another
-// module builds stays outside the check: that module's own specs hold it.
-import { readFileSync } from 'node:fs'
+// numbers, since the real specs run that code on the generated file and CI's log is public. ESLint
+// keeps a bare number out of a message, so a number comes in as a text, such as `String(size)`.
+// Each part of a message that the walk (gen5-error-texts.ts) cannot follow to a text of the source
+// counts as one. A part that prints something else stands in scripts/gen5-errors-ours.ts with its
+// reason, under its function. The check does not see these:
+// - a second part with a listed text in the same function, as another `String(i)`
+// - a number in a value that the list holds as a name, as `entry.command` or a helper's `field`
+// - what a spec or the page hands in to a helper that src/gen5/ or the scripts call too
+// - a text that src/gen5/ returns, as a fault, and code outside it throws
+// - a text that is put into an error's `message` once the error is made
 import { relative } from 'node:path'
 
 import ts from 'typescript'
 
 import { codeFiles } from './gen5-derived-complete.ts'
+import { functionName, nodesOf, programNames, unfollowed } from './gen5-error-texts.ts'
+import { literalProgram } from './gen5-literals.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
-/** A call in an error's message: the module below src/gen5/, the line and the call's text. */
-export interface PrintedCall {
+/** A part of an error's message that no text of the source gives: its file below src/gen5/ or the
+ * repository, the line, the function around it and its own text. */
+export interface PrintedPart {
   readonly file: string
   readonly line: number
-  readonly call: string
+  readonly within: string
+  readonly part: string
 }
 
-/** Every node below `node`, itself included. */
-function nodesOf(node: ts.Node): ts.Node[] {
-  const found = [node]
-  ts.forEachChild(node, (child) => {
-    found.push(...nodesOf(child))
-  })
-  return found
-}
-
-/** The name a function goes by in its module, also an arrow function's const. */
-function functionName(node: ts.SignatureDeclaration): string | undefined {
-  const named = ts.isVariableDeclaration(node.parent) ? node.parent.name : node.name
-  return named && ts.isIdentifier(named) ? named.text : undefined
-}
-
-/** What the module's calls of `name` hand in at `place`. */
-const handedIn = (module: ts.Node, name: string | undefined, place: number) =>
-  nodesOf(module)
-    .filter(ts.isCallExpression)
-    .filter((call) => ts.isIdentifier(call.expression) && call.expression.text === name)
-    .flatMap((call) => call.arguments[place] ?? [])
-
-/** Whether a declaration gives `name` its value. */
-const declares = (node: ts.Node, name: string): node is ts.VariableDeclaration =>
-  ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name
-
-/** The expressions that give an identifier its text: its const's or, for a parameter, those that
- * the module's calls hand in. The nearest function around it that declares the name counts. */
-function sourcesOf(used: ts.Identifier): ts.Expression[] {
-  for (let scope: ts.Node = used.parent; ; scope = scope.parent) {
-    if (ts.isFunctionLike(scope)) {
-      const name = functionName(scope)
-      const place = scope.parameters.findIndex(
-        (parameter) => parameter.name.getText() === used.text,
-      )
-      if (place >= 0) return handedIn(used.getSourceFile(), name, place)
-    }
-    if (ts.isFunctionLike(scope) || ts.isSourceFile(scope)) {
-      const found = nodesOf(scope).filter((node) => declares(node, used.text))
-      if (found.length > 0) return found.flatMap((node) => node.initializer ?? [])
-    }
-    if (ts.isSourceFile(scope)) return []
-  }
-}
-
-/** The expressions whose text a message's expression takes in. */
-function textsOf(node: ts.Expression): readonly ts.Expression[] {
-  if (ts.isTemplateExpression(node)) return node.templateSpans.map((span) => span.expression)
-  if (ts.isConditionalExpression(node)) return [node.whenTrue, node.whenFalse]
-  if (ts.isBinaryExpression(node)) return [node.left, node.right]
-  if (ts.isParenthesizedExpression(node)) return [node.expression]
-  return ts.isIdentifier(node) ? sourcesOf(node) : []
-}
-
-/** The calls whose text a message takes in; `seen` ends a text that takes in itself. */
-function callsIn(message: ts.Expression, seen = new Set<ts.Node>()): ts.CallExpression[] {
-  if (seen.has(message)) return []
-  seen.add(message)
-  if (ts.isCallExpression(message)) return [message]
-  return textsOf(message).flatMap((text) => callsIn(text, seen))
-}
-
-/** The message of an error that `node` makes, with `new` or without, or nothing. */
-function messageOf(node: ts.Node): ts.Expression[] {
+/** What an error that `node` makes takes in, with `new` or without: its message and its cause. */
+function messageOf(node: ts.Node): readonly ts.Expression[] {
   if (!ts.isNewExpression(node) && !ts.isCallExpression(node)) return []
-  return node.expression.getText().endsWith('Error') ? (node.arguments?.slice(0, 1) ?? []) : []
+  return /Error$|^super$/.test(node.expression.getText()) ? (node.arguments ?? []) : []
 }
 
-/** Every call in a message of the errors that a module makes, once each. */
-export function printedCalls(file: string, text: string): PrintedCall[] {
-  const module = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
-  const calls = nodesOf(module)
+/** The nearest function around a node that has a name, or the module. */
+function withinOf({ parent }: ts.Node): string {
+  if (ts.isSourceFile(parent)) return 'module'
+  const name = ts.isFunctionLike(parent) ? functionName(parent) : undefined
+  return name?.getText() ?? withinOf(parent)
+}
+
+/** Every unfollowed part in the messages of the errors that the modules `throwing` make, once
+ * each; the program's modules `calling` are those whose calls count. */
+export function printedParts(
+  program: ts.Program,
+  calling: readonly string[],
+  throwing: (file: string) => boolean,
+): PrintedPart[] {
+  const modules = calling.flatMap((file) => program.getSourceFile(file) ?? [])
+  const names = programNames(program.getTypeChecker(), modules)
+  const parts = modules
+    .filter(({ fileName }) => throwing(fileName))
+    .flatMap(nodesOf)
     .flatMap(messageOf)
-    .flatMap((message) => callsIn(message))
-  return [...new Set(calls)].map((call) => ({
-    file,
-    line: module.getLineAndCharacterOfPosition(call.getStart()).line + 1,
-    call: call.getText(),
-  }))
+    .flatMap((message) => unfollowed(message, names))
+  return [...new Set(parts)].map((part) => {
+    const module = part.getSourceFile()
+    return {
+      file: module.fileName,
+      line: module.getLineAndCharacterOfPosition(part.getStart()).line + 1,
+      within: withinOf(part),
+      part: part.getText().replace(/\s+/g, ' '),
+    }
+  })
 }
 
-/** Every call in a message of src/gen5/'s errors; its specs and fixtures stay out. */
-export const gen5PrintedCalls = (): PrintedCall[] =>
-  codeFiles()
-    .map((path) => ({ path, file: relative(`${GEN5_PATHS.repo}/src/gen5`, path) }))
-    .filter(({ file }) => !file.startsWith('..'))
-    .flatMap(({ path, file }) => printedCalls(file, readFileSync(path, 'utf8')))
+const CODE = `${GEN5_PATHS.repo}/src/gen5/`
 
-/** The calls that print no number of pokebw2, by reason: each as `file call`, or `file *` for all
- * the module's calls. */
-export type OurCalls = Readonly<Record<string, readonly string[]>>
+/** Every unfollowed part in the messages of src/gen5/'s errors; its specs and fixtures stay out. */
+export function gen5PrintedParts(program = literalProgram(codeFiles())): PrintedPart[] {
+  const inCode = (file: string) => file.startsWith(CODE)
+  return printedParts(program, codeFiles(), inCode).map((printed) => {
+    const { file } = printed
+    return { ...printed, file: relative(inCode(file) ? CODE : GEN5_PATHS.repo, file) }
+  })
+}
 
-/** The calls that no reason covers, as `file:line call`, and the entries for a call gone. */
+/** The parts that print no number of pokebw2, by reason: each as `file function part`, or
+ * `file *` for all the module's parts. */
+export type OurParts = Readonly<Record<string, readonly string[]>>
+
+/** The parts that no reason covers, as `file:line function part`, and the entries for one gone. */
 export function unexplained(
-  found: readonly PrintedCall[],
-  ours: OurCalls,
+  found: readonly PrintedPart[],
+  ours: OurParts,
 ): { printed: string[]; stale: string[] } {
   const entries = new Set(Object.values(ours).flat())
-  const namesOf = ({ file, call }: PrintedCall) => [`${file} ${call}`, `${file} *`]
+  const namesOf = ({ file, within, part }: PrintedPart) => [
+    `${file} ${within} ${part}`,
+    `${file} *`,
+  ]
   const used = new Set(found.flatMap(namesOf))
   return {
     printed: found
       .filter((printed) => !namesOf(printed).some((name) => entries.has(name)))
-      .map(({ file, line, call }) => `${file}:${String(line)} ${call}`),
+      .map(({ file, line, within, part }) => `${file}:${String(line)} ${within} ${part}`),
     stale: [...entries].filter((name) => !used.has(name)),
   }
 }
