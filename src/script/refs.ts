@@ -6,7 +6,7 @@ import type { StatusName } from '@pkmn/data'
 import { Protocol } from '@pkmn/protocol'
 
 import { ScriptError } from './errors'
-import type { Effect, HpFraction, PokemonRef, Side } from './types'
+import type { Effect, HpFraction, PlacedRef, Position, Side } from './types'
 
 /** The player each side shows; a flipped view would change only this table. */
 const PLAYERS = { near: 'p1', far: 'p2' } as const satisfies Record<Side, string>
@@ -32,9 +32,36 @@ export function bySide<T>(battle: Battle, read: (side: ClientSide) => T): Record
   return { near: read(battle[PLAYERS.near]), far: read(battle[PLAYERS.far]) }
 }
 
-/** A Pokémon the client tracks, as its side and team index. */
-export function refOfPokemon(pokemon: Pokemon, at: number): PokemonRef {
-  return { side: sideOfClient(pokemon.side, at), index: pokemon.side.team.indexOf(pokemon) }
+/** A double's positions by their place among the client's active Pokémon of a side. */
+const POSITIONS: readonly Position[] = ['left', 'right']
+
+/** The letters a log ident names the same places by (`p2b: Zapdos`). */
+const SLOTS: readonly string[] = ['a', 'b']
+
+/** The place of `ref` among the client's active Pokémon of its side; a single has one place. */
+export function placeOf({ position }: PlacedRef): number {
+  return position === undefined ? 0 : POSITIONS.indexOf(position)
+}
+
+/** A Pokémon the client tracks, with the position of `place`, which only a double names. */
+function refInPlace(pokemon: Pokemon, place: number, at: number): PlacedRef {
+  const { side } = pokemon
+  const ref = { side: sideOfClient(side, at), index: side.team.indexOf(pokemon) }
+  const position = side.battle.gameType === 'doubles' ? POSITIONS[place] : undefined
+  return position === undefined ? ref : { ...ref, position }
+}
+
+/** A Pokémon the client tracks, where the client has it stand now. */
+export function refOfPokemon(pokemon: Pokemon, at: number): PlacedRef {
+  return refInPlace(pokemon, pokemon.side.active.indexOf(pokemon), at)
+}
+
+/**
+ * A Pokémon the client tracks, in the slot a log ident names: the client has emptied the place of
+ * a Pokémon that fainted or was sent back.
+ */
+export function refInSlot(pokemon: Pokemon, ident: string, at: number): PlacedRef {
+  return refInPlace(pokemon, SLOTS.indexOf(ident.charAt(2)), at)
 }
 
 /**
@@ -50,8 +77,8 @@ export function pokemonOf(battle: Battle, ident: string, at: number): Pokemon {
 }
 
 /** The team member a log ident names. */
-export function refOf(battle: Battle, ident: string, at: number): PokemonRef {
-  return refOfPokemon(pokemonOf(battle, ident, at), at)
+export function refOf(battle: Battle, ident: string, at: number): PlacedRef {
+  return refInSlot(pokemonOf(battle, ident, at), ident, at)
 }
 
 /** The Pokémon in place on the other side from the Pokémon a log ident names. */
@@ -65,7 +92,7 @@ export function refIfAny(
   battle: Battle,
   ident: string | undefined,
   at: number,
-): PokemonRef | undefined {
+): PlacedRef | undefined {
   return ident === undefined || ident === '' || ident === 'null'
     ? undefined
     : refOf(battle, ident, at)
@@ -121,7 +148,7 @@ interface CauseArgs {
 
 interface Cause {
   readonly cause?: Effect
-  readonly source?: PokemonRef
+  readonly source?: PlacedRef
 }
 
 /** What `[from]` and `[of]` name, as fields to spread into an event. */

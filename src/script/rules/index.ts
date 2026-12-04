@@ -18,13 +18,13 @@ import { POKEMON_RULES } from './pokemon'
 
 /** What the build knew just before the line was added. */
 export interface Before {
-  /** The client's active Pokémon. */
-  readonly active: Readonly<Record<Side, Pokemon | null>>
+  /** The client's active Pokémon of each side, by place (`placeOf`). */
+  readonly active: Readonly<Record<Side, readonly (Pokemon | null)[]>>
   /**
    * A copy of the boosts of each active Pokémon: the client changes its Pokémon in place, so a
    * rule reads the stages before its line here (`-setboost`).
    */
-  readonly boosts: Readonly<Record<Side, Readonly<Partial<Record<BoostID, number>>>>>
+  readonly boosts: Readonly<Record<Side, readonly Readonly<Partial<Record<BoostID, number>>>[]>>
   /** The client's weather. */
   readonly weather: WeatherName | undefined
   /** The player names the intro showed; a player line after the start changes none. */

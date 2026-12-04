@@ -32,20 +32,12 @@ import type {
   StatLimitEvent,
   StatResetEvent,
 } from './stat-events'
-import type {
-  DroppedLine,
-  Effect,
-  HpFraction,
-  PokemonRef,
-  Preview,
-  Side,
-  TeamMember,
-} from './types'
+import type { DroppedLine, Effect, HpFraction, PlacedRef, Preview, Side, TeamMember } from './types'
 
 /** What `[from]` and `[of]` name: the effect behind a line and the Pokémon it came from. */
 export interface Caused {
   readonly cause?: Effect
-  readonly source?: PokemonRef
+  readonly source?: PlacedRef
 }
 
 /** `super` for a super effective hit, `resisted` for a not very effective one. */
@@ -89,9 +81,9 @@ interface TurnEvent {
 interface SwitchInEvent {
   readonly kind: 'switchIn'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   /** The Pokémon it sends back; absent when the slot was empty after a faint. */
-  readonly replaces?: PokemonRef
+  readonly replaces?: PlacedRef
   /** Forced in by a move such as Roar (`|drag|`). */
   readonly dragged: boolean
   /** Baton Pass, from `[from]`. */
@@ -103,7 +95,7 @@ interface SwitchInEvent {
 interface FaintEvent {
   readonly kind: 'faint'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
 }
 
 /** A text line of the simulator's own, such as a forfeit. */
@@ -129,9 +121,9 @@ interface TieEvent {
 interface MoveEvent {
   readonly kind: 'move'
   readonly line: number
-  readonly user: PokemonRef
+  readonly user: PlacedRef
   readonly move: string
-  readonly target?: PokemonRef
+  readonly target?: PlacedRef
   /** The move or effect that called this one, such as Sleep Talk (`[from]`). */
   readonly calledBy?: Effect
   /** The look the log names for the move's animation (`[anim]`): a move, or a look of its own. */
@@ -151,18 +143,18 @@ interface MoveEvent {
 interface PrepareEvent {
   readonly kind: 'prepare'
   readonly line: number
-  readonly user: PokemonRef
+  readonly user: PlacedRef
   readonly move: string
-  readonly target?: PokemonRef
+  readonly target?: PlacedRef
 }
 
 /** A move's animation without its move line (`-anim`): Solar Beam's hit in sun, on its charge turn. */
 interface AnimEvent {
   readonly kind: 'anim'
   readonly line: number
-  readonly user: PokemonRef
+  readonly user: PlacedRef
   readonly move: string
-  readonly target?: PokemonRef
+  readonly target?: PlacedRef
   readonly miss?: true
   readonly notarget?: true
 }
@@ -170,7 +162,7 @@ interface AnimEvent {
 interface CantEvent {
   readonly kind: 'cant'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly reason: Effect
   readonly move?: string
 }
@@ -178,8 +170,8 @@ interface CantEvent {
 interface MissEvent {
   readonly kind: 'miss'
   readonly line: number
-  readonly user: PokemonRef
-  readonly target?: PokemonRef
+  readonly user: PlacedRef
+  readonly target?: PlacedRef
 }
 
 /** A one-hit KO move's knockout, after its hit. */
@@ -192,13 +184,13 @@ interface OhkoEvent {
 interface NoTargetEvent {
   readonly kind: 'noTarget'
   readonly line: number
-  readonly who?: PokemonRef
+  readonly who?: PlacedRef
 }
 
 interface ImmuneEvent extends Caused {
   readonly kind: 'immune'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   /** What the Pokémon is immune to, where the line names it (Own Tempo's `confusion`). */
   readonly effect?: Effect
 }
@@ -206,7 +198,7 @@ interface ImmuneEvent extends Caused {
 interface FailEvent extends Caused {
   readonly kind: 'fail'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   /** What failed: a status (`par`), `unboost`, a move. */
   readonly effect?: Effect
   /** The stat an `unboost` failure kept, as @pkmn/protocol gives it (`atk`). */
@@ -218,16 +210,16 @@ interface FailEvent extends Caused {
 interface BlockEvent {
   readonly kind: 'block'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly effect: Effect
   readonly move?: string
-  readonly source?: PokemonRef
+  readonly source?: PlacedRef
 }
 
 /** A move's HP change and the other HP changes of a turn. */
 interface HpChange extends Caused {
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly hp: HpFraction
   readonly status?: StatusName
   /** No text of its own; the HP bar still moves. */
@@ -241,7 +233,7 @@ interface DamageEvent extends HpChange, Hit {
 interface HealEvent extends HpChange {
   readonly kind: 'heal'
   /** Whose Wish came true. */
-  readonly wisher?: PokemonRef
+  readonly wisher?: PlacedRef
 }
 
 /** HP set outright, neither a hit nor a heal (Pain Split). */
@@ -252,14 +244,14 @@ interface SetHpEvent extends HpChange {
 interface StatusEvent extends Caused {
   readonly kind: 'status'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly status: StatusName
 }
 
 interface CureStatusEvent {
   readonly kind: 'cureStatus'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly status: StatusName
   readonly cause?: Effect
   readonly silent?: true
@@ -270,7 +262,7 @@ interface CureStatusEvent {
 interface CureTeamEvent {
   readonly kind: 'cureTeam'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly cause?: Effect
 }
 
@@ -278,14 +270,14 @@ interface CureTeamEvent {
 interface CritEvent {
   readonly kind: 'crit'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
 }
 
 /** An effectiveness line that no hit absorbed. */
 interface EffectivenessEvent {
   readonly kind: 'effectiveness'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly effectiveness: Effectiveness
 }
 
@@ -293,7 +285,7 @@ interface EffectivenessEvent {
 interface HitCountEvent {
   readonly kind: 'hitCount'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly hits: number
 }
 

@@ -2,12 +2,12 @@
 
 import type { BoostID } from '@pkmn/data'
 
-import type { Effect, PokemonRef } from './types'
+import type { Effect, PlacedRef } from './types'
 
 export interface StatChangeEvent {
   readonly kind: 'statChange'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly stat: BoostID
   /** Signed and never 0: a raise is positive, a drop negative. */
   readonly stages: number
@@ -20,7 +20,7 @@ export interface StatChangeEvent {
 export interface StatLimitEvent {
   readonly kind: 'statLimit'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly stat: BoostID
   readonly direction: 'up' | 'down'
   readonly cause?: Effect
@@ -36,7 +36,7 @@ export interface StatResetEvent {
 export interface NegativeStatResetEvent {
   readonly kind: 'negativeStatReset'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   /** By stat, the stages each lowered stat climbs to reach 0; always positive. */
   readonly restored: Readonly<Partial<Record<BoostID, number>>>
   readonly silent?: true

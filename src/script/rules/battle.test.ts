@@ -12,8 +12,8 @@ describe('the player rule', () => {
       kwArgs: {},
       battle: newBattle(),
       before: {
-        active: { near: null, far: null },
-        boosts: { near: {}, far: {} },
+        active: { near: [], far: [] },
+        boosts: { near: [], far: [] },
         weather: undefined,
         players: {},
       },

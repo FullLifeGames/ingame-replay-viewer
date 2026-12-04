@@ -4,12 +4,12 @@
 import type { StatusName, TypeName } from '@pkmn/data'
 
 import type { Caused, Hit } from './events'
-import type { Effect, HpFraction, PokemonRef } from './types'
+import type { Effect, HpFraction, PlacedRef } from './types'
 
 export interface EffectStartEvent extends Caused {
   readonly kind: 'effectStart'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly effect: Effect
   /** What the effect names beside it, such as the move Disable disabled. */
   readonly detail?: string
@@ -20,7 +20,7 @@ export interface EffectStartEvent extends Caused {
 export interface EffectEndEvent extends Caused, Hit {
   readonly kind: 'effectEnd'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly effect: Effect
   readonly silent?: true
 }
@@ -34,9 +34,9 @@ export interface EffectEndEvent extends Caused, Hit {
 export interface EffectActivateEvent extends Hit {
   readonly kind: 'effectActivate'
   readonly line: number
-  readonly who?: PokemonRef
+  readonly who?: PlacedRef
   readonly effect: Effect
-  readonly source?: PokemonRef
+  readonly source?: PlacedRef
   readonly damage?: true
   readonly consumed?: true
 }
@@ -45,8 +45,8 @@ export interface EffectActivateEvent extends Hit {
 export interface TransformEvent {
   readonly kind: 'transform'
   readonly line: number
-  readonly who: PokemonRef
-  readonly into: PokemonRef
+  readonly who: PlacedRef
+  readonly into: PlacedRef
 }
 
 /**
@@ -56,7 +56,7 @@ export interface TransformEvent {
 export interface FormChangeEvent extends Caused {
   readonly kind: 'formChange'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly species: string
   readonly msg?: true
 }
@@ -68,8 +68,8 @@ export interface FormChangeEvent extends Caused {
 export interface ReplaceEvent {
   readonly kind: 'replace'
   readonly line: number
-  readonly who: PokemonRef
-  readonly replaces: PokemonRef
+  readonly who: PlacedRef
+  readonly replaces: PlacedRef
   readonly hp: HpFraction
   readonly status?: StatusName
 }
@@ -78,7 +78,7 @@ export interface ReplaceEvent {
 export interface TerastallizeEvent {
   readonly kind: 'terastallize'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly type: TypeName
 }
 
@@ -89,7 +89,7 @@ export interface TerastallizeEvent {
 export interface MegaEvolveEvent {
   readonly kind: 'megaEvolve'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly species: string
   readonly item?: string
 }
@@ -101,14 +101,14 @@ export interface MegaEvolveEvent {
 export interface ZPowerEvent {
   readonly kind: 'zPower' | 'zBroken'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
 }
 
 /** An effect that lasts the turn: Protect, Endure, Focus Punch's focus. */
 export interface SingleTurnEvent {
   readonly kind: 'singleTurn'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly effect: Effect
 }
 
@@ -116,7 +116,7 @@ export interface SingleTurnEvent {
 export interface SingleMoveEvent {
   readonly kind: 'singleMove'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly effect: Effect
 }
 
@@ -124,21 +124,21 @@ export interface SingleMoveEvent {
 export interface CopyBoostEvent extends Caused {
   readonly kind: 'copyBoost'
   readonly line: number
-  readonly who: PokemonRef
-  readonly from: PokemonRef
+  readonly who: PlacedRef
+  readonly from: PlacedRef
 }
 
 export interface ItemEvent extends Caused {
   readonly kind: 'item'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly item: string
 }
 
 export interface ItemEndEvent extends Caused {
   readonly kind: 'itemEnd'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly item: string
   /** A berry eaten (`[eat]`). */
   readonly eaten?: true
@@ -150,7 +150,7 @@ export interface ItemEndEvent extends Caused {
 export interface AbilityEvent extends Caused {
   readonly kind: 'ability'
   readonly line: number
-  readonly who: PokemonRef
+  readonly who: PlacedRef
   readonly ability: string
   /** What the ability did, such as `boost` for Intimidate. */
   readonly detail?: string

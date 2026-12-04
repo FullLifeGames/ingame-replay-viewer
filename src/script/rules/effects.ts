@@ -7,7 +7,7 @@ import type { ScriptEvent } from '../events'
 import { keywordDetail } from '../drops'
 import { isMaxGuard } from '../max-guard'
 import { causeOf, effectOf, flagsOf, foesInPlace, refIfAny, refOf, refOfPokemon } from '../refs'
-import type { PokemonRef } from '../types'
+import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
 
 type ItemInput = RuleInput<'|-item|'>
@@ -18,7 +18,7 @@ type ActivateInput = RuleInput<'|-activate|'>
  * foe in place of the Pokémon of `[of]`, the only one Frisk can have looked at (#117). With two
  * foes in place the line tells no holder, and the text says so.
  */
-function itemHolder({ line, args: [, who], kwArgs, battle }: ItemInput): PokemonRef | string {
+function itemHolder({ line, args: [, who], kwArgs, battle }: ItemInput): PlacedRef | string {
   if (who) return refOf(battle, who, line)
   const foes = foesInPlace(battle, kwArgs.of ?? '', line)
   const [foe] = foes

@@ -5,7 +5,7 @@ import type { Battle, Pokemon } from '@pkmn/client'
 import type { Protocol } from '@pkmn/protocol'
 
 import { noRuleReason } from './census'
-import { newBattle } from './client'
+import { forgetLastOut, newBattle } from './client'
 import { dropReasonOf } from './drops'
 import { GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
@@ -45,8 +45,8 @@ function readGameType(build: Build, line: LogLine): void {
 }
 
 function beforeOf({ battle, players }: Build): Before {
-  const active = bySide(battle, (side) => side.active[0] ?? null)
-  const boosts = bySide(battle, (side) => ({ ...side.active[0]?.boosts }))
+  const active = bySide(battle, (side) => [...side.active])
+  const boosts = bySide(battle, (side) => side.active.map((pokemon) => ({ ...pokemon?.boosts })))
   return { active, boosts, weather: battle.field.weather, players: { ...players } }
 }
 
@@ -60,6 +60,7 @@ function notePlayers(build: Build, events: readonly ScriptEvent[]): void {
 }
 
 function addToClient(battle: Battle, line: LogLine): void {
+  forgetLastOut(battle)
   try {
     battle.add(line.args, line.kwArgs)
   } catch (error) {

@@ -67,6 +67,27 @@ export const gen8ScriptOf = (...lines: string[]): BattleScript => scriptOfGen(8,
 /** The same short log in Gen 9, for an ability that came later still, such as Lingering Aroma. */
 export const gen9ScriptOf = (...lines: string[]): BattleScript => scriptOfGen(9, lines)
 
+const DOUBLES_INTRO = [
+  '|gen|5',
+  '|gametype|doubles',
+  ...PLAYERS,
+  '|start',
+  '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
+  '|switch|p1b: Skarmory|Skarmory, M|100/100',
+  '|switch|p2a: Tyranitar|Tyranitar, M|100/100',
+  '|switch|p2b: Zapdos|Zapdos|100/100',
+]
+
+/** The index of the first line after the intro and the four leads of `doublesScriptOf`. */
+export const DOUBLES_NEXT = DOUBLES_INTRO.length
+
+/**
+ * The battle script of a short double: Alice's Dugtrio and Skarmory meet Bob's Tyranitar and
+ * Zapdos, each side's left one first, then `lines` (#157).
+ */
+export const doublesScriptOf = (...lines: string[]): BattleScript =>
+  buildBattleScript(`${[...DOUBLES_INTRO, ...lines].join('\n')}\n`)
+
 /** The events of `script` from the given lines on. */
 export function eventsFrom(script: BattleScript, line: number): ScriptEvent[] {
   return script.events.filter((event) => event.line >= line)

@@ -45,6 +45,17 @@ export interface PokemonRef {
   readonly index: number
 }
 
+/**
+ * Where a Pokémon stands in a double: on its side's own left or right, as the games name their
+ * positions, not the screen's. The first Pokémon a side sends out stands on the left.
+ */
+export type Position = 'left' | 'right'
+
+/** A Pokémon an event names; in a double it has its position, but for one out of place. */
+export interface PlacedRef extends PokemonRef {
+  readonly position?: Position
+}
+
 /** HP on the log's own scale: `71/100` stays 71 of 100, `24/48` stays 24 of 48. */
 export interface HpFraction {
   readonly hp: number
