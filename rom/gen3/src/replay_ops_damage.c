@@ -142,6 +142,16 @@ bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
     return TRUE;
 }
 
+// The party slot that a disguised Zoroark shares with the mon it copies (Replay_OpHp) holds the HP
+// of the one that stays once the other faints: a redraw of its healthbox reads the slot.
+static void GiveSlotToPartner(u32 battler)
+{
+    u32 partner = GetPartnerBattler(battler);
+
+    if (IsBattlerAlive(partner) && gBattlerPartyIndexes[partner] == gBattlerPartyIndexes[battler])
+        SetMonData(GetBattlerMon(partner), MON_DATA_HP, &gBattleMons[partner].hp);
+}
+
 // FAINT: the mon's faint cry and a pause, then it leaves the field with the faint animation, as
 // BattleScript_FaintBattler plays them (playfaintcry, pause, dofaintanimation).
 //
@@ -164,6 +174,7 @@ bool32 Replay_OpFaint(const volatile u8 *operands, u32 step)
     case 0:
         SetMonData(GetBattlerMon(battler), MON_DATA_HP, &hp);
         gBattleMons[battler].hp = hp;
+        GiveSlotToPartner(battler);
         BtlController_EmitFaintingCry(battler, B_COMM_TO_CONTROLLER);
         Replay_Wait(B_WAIT_TIME_LONG);
         break;

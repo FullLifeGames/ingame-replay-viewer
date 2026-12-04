@@ -13,6 +13,9 @@ const moveFrom = (user: string, target: string, name: string, animTurn = 0) => (
   animTurn,
 })
 
+const isShowMon = (step: ReturnType<typeof doublesSceneOf>[number]) =>
+  typeof step === 'object' && step.op === 'showMon'
+
 describe('Fly on the right', () => {
   const FLY = ['|move|p1b: Skarmory|Fly||[still]', '|-prepare|p1b: Skarmory|Fly']
   const MISS = ['|move|p1b: Skarmory|Fly|p2b: Zapdos|[miss]', '|-miss|p1b: Skarmory|p2b: Zapdos']
@@ -22,13 +25,25 @@ describe('Fly on the right', () => {
     expect(doublesSceneOf(...FLY, ...MISS).at(-1)).toEqual(SHOWN)
   })
 
+  // The game moves the hidden one with its place ("Double: Ally Switch with a hidden ally leaves the
+  // ally hidden and its user shown" in rom/gen3/test/replay_double.c).
+  it('shows it at the place where Ally Switch put it', () => {
+    const swap = [
+      '|move|p1a: Dugtrio|Ally Switch|p1a: Dugtrio',
+      '|swap|p1a: Dugtrio|1|[from] move: Ally Switch',
+    ]
+    const miss = MISS.map((line) => line.replace('p1b', 'p1a'))
+
+    expect(doublesSceneOf(...FLY, ...swap, ...miss).filter(isShowMon)).toEqual([
+      { op: 'showMon', side: 'near' },
+    ])
+  })
+
   it('keeps it hidden while the left one switches', () => {
     const left = '|switch|p1a: Blissey|Blissey, F|100/100'
     const scene = doublesSceneOf(...FLY, left, ...MISS)
 
-    expect(scene.filter((step) => typeof step === 'object' && step.op === 'showMon')).toEqual([
-      SHOWN,
-    ])
+    expect(scene.filter(isShowMon)).toEqual([SHOWN])
   })
 })
 

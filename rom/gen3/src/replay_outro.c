@@ -148,6 +148,21 @@ static void Replay_Outro(void)
         sOutro.step++;
 }
 
+// A mon that is not out counts as absent. The return of a mon behind a substitute ends with the
+// healthbox of every mon that counts as alive on screen (UpdateOamPriorityInAllHealthboxes), also of
+// one that is back in its ball. A mon's own return needs it present, so the flag comes with the
+// next one's.
+static void MarkAbsentMons(void)
+{
+    u32 battler;
+
+    for (battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (!IsOut(GetBattlerPosition(battler)))
+            gAbsentBattlerFlags |= 1u << battler;
+    }
+}
+
 // As WITHDRAW returns a mon: the side's left one, then in a double its right one. The return is a
 // battle animation and the game runs one at a time, so each call returns one mon. TRUE once the
 // side has none left to return.
@@ -157,6 +172,7 @@ static bool32 ReturnToBall(u32 side)
 
     if (!IsOut(position))
         return TRUE;
+    MarkAbsentMons();
 #if TESTING
     ReplayTest_AtOutroReturn(position);
 #endif

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_gfx_sfx_util.h"
+#include "pokemon.h"
 #include "sprite.h"
 #include "test/replay_test.h"
 #include "constants/abilities.h"
@@ -221,6 +222,58 @@ REPLAY_TEST("Double: each bar of two mons with one party slot starts from its ow
     }
 }
 
+// Until the bar of the mon that stays moves again, a redraw of its healthbox reads the party's HP.
+REPLAY_TEST("Double: the party slot that a fainted mon shares holds the HP of the one that stays")
+{
+    STREAM
+    {
+        StartDouble();
+        ReplayStream_Withdraw(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_SwitchIn(REPLAY_POSITION_NEAR_RIGHT, 0, 30, REPLAY_STATUS_NONE);
+        ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 0);
+        ReplayStream_Faint(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_Print(COMPOUND_STRING("Wobbuffet fainted!"));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR_RIGHT].hp, 0);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR].hp, 70);
+        EXPECT_EQ(GetMonData(GetBattlerMon(REPLAY_POSITION_NEAR), MON_DATA_HP), 70);
+    }
+}
+
+static bool32 IsSpriteHidden(u32 position)
+{
+    return gSprites[gBattlerSpriteIds[position]].invisible;
+}
+
+// The game's animation moves "hidden" with the mon that Dig hid (AnimTask_AllySwitchAttacker), so
+// the stream shows neither mon after the swap.
+REPLAY_TEST("Double: Ally Switch with a hidden ally leaves the ally hidden and its user shown")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartDouble();
+        ReplayStream_Move(REPLAY_POSITION_NEAR_RIGHT, REPLAY_POSITION_FAR, MOVE_DIG);
+        ReplayStream_Move(REPLAY_POSITION_NEAR, REPLAY_POSITION_NEAR, MOVE_ALLY_SWITCH);
+        ReplayStream_Move(REPLAY_POSITION_FAR, REPLAY_POSITION_NEAR, MOVE_FLY);
+        ReplayStream_Move(REPLAY_POSITION_FAR_RIGHT, REPLAY_POSITION_FAR_RIGHT, MOVE_ALLY_SWITCH);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR].species, SPECIES_DUGTRIO);
+        EXPECT(IsSpriteHidden(REPLAY_POSITION_NEAR));
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_NEAR_RIGHT));
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_FAR_RIGHT].species, SPECIES_WYNAUT);
+        EXPECT(IsSpriteHidden(REPLAY_POSITION_FAR_RIGHT));
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_FAR));
+    }
+}
+
 REPLAY_TEST("Double: each of the four mons has an ability pop-up of its own")
 {
     u32 position;
@@ -270,6 +323,31 @@ REPLAY_TEST("Double: the outro returns both mons of each side one by one, the lo
             EXPECT(ReplayTest_AloneAtReturn(position));
             EXPECT(gSprites[gHealthboxSpriteIds[position]].invisible);
         }
+    }
+}
+
+// Once the substitute is off, the game shows the healthbox of every mon that counts as alive:
+// LaunchBattleAnimation hides them for B_ANIM_TURN_TRAP and checks only the animation's number,
+// which B_ANIM_SUBSTITUTE_TO_MON has too.
+REPLAY_TEST("Double: the outro keeps the healthboxes of returned mons hidden when a substitute's mon returns")
+{
+    u32 position;
+
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        ReplayTest_PlayOutro();
+        StartDouble();
+        ReplayStream_Move(REPLAY_POSITION_NEAR_RIGHT, REPLAY_POSITION_NEAR_RIGHT, MOVE_SUBSTITUTE);
+        ReplayStream_Volatile(REPLAY_POSITION_NEAR_RIGHT, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_SPECIAL, B_ANIM_SUBSTITUTE_TO_MON, &gBattleMons[REPLAY_POSITION_NEAR_RIGHT]); }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        for (position = 0; position < ARRAY_COUNT(sLeads); position++)
+            EXPECT(gSprites[gHealthboxSpriteIds[position]].invisible);
     }
 }
 
