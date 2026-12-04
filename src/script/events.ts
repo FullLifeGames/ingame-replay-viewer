@@ -355,6 +355,8 @@ export interface BattleScript {
   readonly gen: number
   /** The format as `|tier|` names it, such as `[Gen 3] OU`. */
   readonly format: string
+  /** The `|gametype|doubles` line; absent for a single (#157). */
+  readonly doubles?: { readonly line: number }
   readonly teams: Readonly<Record<Side, readonly TeamMember[]>>
   /** Both teams of Team Preview, for a log that holds it (#87); the page lists them. */
   readonly preview?: Preview

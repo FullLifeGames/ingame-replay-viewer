@@ -7,7 +7,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 /**
  * Why a kind is on the named list: a server never writes it into a battle room's log, only
- * formats the build refuses log it, or only Gen 4 and later log it and no rule shows it yet.
+ * formats the viewer refuses log it, or only Gen 4 and later log it and no rule shows it yet.
  */
 type NamedGroup = 'not in a replay log' | 'refused format' | 'newer generation'
 
@@ -27,10 +27,10 @@ const newer = (what: string): NamedKind => ({
   reason: `${what}: only Gen 4 and later log it, and no rule shows it yet`,
 })
 
-/** A kind that only doubles and triples log; the build refuses those battles. */
+/** A kind that only doubles and triples log; the viewer refuses those battles. */
 const notSingles = (what: string): NamedKind => ({
   group: 'refused format',
-  reason: `${what}: only doubles and triples log it, and the build refuses those battles`,
+  reason: `${what}: only doubles and triples log it, and the viewer refuses those battles`,
 })
 
 /** The kinds on the named list. */

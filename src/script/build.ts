@@ -25,6 +25,8 @@ interface Build {
   readonly hits: HitFolder
   readonly players: Partial<Record<Side, string>>
   started: boolean
+  /** The line that names the game type doubles (#157). */
+  doubles?: BattleScript['doubles']
   /** The teams as `|teampreview|` left them, for the page's list (#87). */
   preview?: Preview
 }
@@ -34,11 +36,12 @@ function drop(build: Build, line: LogLine, reason: DropReason, detail?: string):
   build.dropped.push({ line: index, text, reason, ...(detail === undefined ? {} : { detail }) })
 }
 
-function refuseGameType(line: LogLine): void {
+/** Notes a double, which each game backend plays or refuses, and refuses the larger game types. */
+function readGameType(build: Build, line: LogLine): void {
+  if (line.key !== '|gametype|') return
   const [, gameType] = line.args as Protocol.Args['|gametype|']
-  if (line.key === '|gametype|' && gameType !== 'singles') {
-    throw new GameTypeRefusal(line.index, gameType)
-  }
+  if (gameType === 'doubles') build.doubles = { line: line.index }
+  else if (gameType !== 'singles') throw new GameTypeRefusal(line.index, gameType)
 }
 
 function beforeOf({ battle, players }: Build): Before {
@@ -69,7 +72,7 @@ function readLine(build: Build, line: LogLine): void {
     drop(build, line, 'unknown')
     return
   }
-  refuseGameType(line)
+  readGameType(build, line)
   const before = beforeOf(build)
   addToClient(build.battle, line)
   if (line.key === '|teampreview|') build.preview = previewOf(build.battle)
@@ -113,11 +116,12 @@ export function buildBattleScript(log: string): BattleScript {
   for (const line of readLines(log)) {
     readLine(build, line)
   }
-  const { battle, events, dropped, preview } = build
+  const { battle, events, dropped, preview, doubles } = build
   events.push(...hits.flush())
   return {
     gen: battle.gen.num,
     format: battle.tier,
+    ...(doubles === undefined ? {} : { doubles }),
     teams: bySide(battle, (side) => side.team.map(memberOf)),
     ...(preview === undefined ? {} : { preview }),
     events,

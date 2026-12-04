@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
-import { ScriptError } from '../script/errors'
+import { GameTypeRefusal, ScriptError } from '../script/errors'
 import type { BattleScript } from '../script/events'
 import { scriptOf } from '../script/testing'
 import { buildGen3Stream, gensText, PLAYED_GENS, PLAYED_GENS_TEXT } from './backend'
@@ -168,6 +168,20 @@ describe('buildGen3Stream', () => {
         message: 'the stream plays Gen 1 to 9 battles, this one is Gen 10',
       }),
     )
+  })
+
+  it('refuses a double with a GameTypeRefusal at its line, whatever its generation (#157)', () => {
+    const double = buildBattleScript('|gen|9\n|gametype|doubles\n')
+    for (const script of [double, { ...double, gen: 10 }]) {
+      expect(() => buildGen3Stream(script)).toThrow(GameTypeRefusal)
+      expect(() => buildGen3Stream(script)).toThrow(
+        expect.objectContaining({
+          gameType: 'doubles',
+          line: 1,
+          message: 'line 2: the game type "doubles" is not singles',
+        }),
+      )
+    }
   })
 })
 
