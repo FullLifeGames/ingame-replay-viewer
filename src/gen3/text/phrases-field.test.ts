@@ -191,7 +191,7 @@ describe('sides and the field (P1)', () => {
   })
 
   it('gives side conditions without a rule our wording and a fallback', () => {
-    const started = sceneOf('sideStart', '|-sidestart|p2: Bob|move: Tailwind').event
+    const started = sceneOf('sideStart', '|-sidestart|p2: Bob|move: Lucky Chant').event
     expect(sideStarted(started.side, started.condition).fallback).toMatchObject({ kind: 'phrase' })
     const ended = sceneOf('sideEnd', '|-sideend|p2: Bob|Spikes').event
     expect(sideEnded(ended.side, ended.condition, undefined, undefined)).toEqual({

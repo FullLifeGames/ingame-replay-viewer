@@ -235,10 +235,11 @@ export function transform({ who, into, line }: EventOf<'transform'>, ctx: Contex
   ctx.print(line, transformed(ctx.mon(who), ctx.revealed(into).species))
 }
 
-export function singleTurn({ who, effect, line }: EventOf<'singleTurn'>, ctx: Context): void {
+export function singleTurn(event: EventOf<'singleTurn'>, ctx: Context): void {
+  const { who, effect, source, line } = event
   const anim = SINGLE_TURN_ANIM[toID(effect.name)]
   if (anim !== undefined) ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim })
-  ctx.print(line, lastsTheTurn(ctx.mon(who), effect))
+  ctx.print(line, lastsTheTurn(ctx.mon(who), effect, source && ctx.mon(source)))
 }
 
 /** Rage starts without a line; the game says it as a hit raises Attack. */

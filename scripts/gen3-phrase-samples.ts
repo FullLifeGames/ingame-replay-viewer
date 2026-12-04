@@ -145,6 +145,8 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'field.reflectGone': { args: [FOES] },
   'field.lightScreenGone': { args: [FOES] },
   'field.safeguardGone': { args: [FOES] },
+  'field.tailwind': { args: [FOES_INSIDE] },
+  'field.tailwindEnds': { args: [FOES] },
   'field.woreOff': withValue('B_BUFF1', nb('Light Screen'), FOES),
   'effects.perish': withValue('B_BUFF1', '3', FAR),
   'effects.cursed': { args: [NEAR, FAR], fill: { B_ATK_NAME_WITH_PREFIX: 'Dugtrio' } },
@@ -190,5 +192,10 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'items.actsFaster': withValue('B_BUFF1', nb('Custap Berry'), FAR),
   'items.acquired': withValue('B_ATK_ABILITY', 'Mummy', FAR),
   'turns.switchedPlaces': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
+  'turns.readyToHelp': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
+  'turns.protectsTeam': {
+    args: [nb('Wide Guard'), FOES_INSIDE],
+    fill: { B_CURRENT_MOVE: nb('Wide Guard') },
+  },
   'charge.tookTarget': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
 }

@@ -1,11 +1,12 @@
 // Phrases for effects that last one turn or until their holder's next move, and for the moves
 // they keep off (plan §5): Protect, with Max Guard on its lines, Endure, Focus Punch's focus,
-// Snatch, Destiny Bond, Grudge, Safeguard.
+// Snatch, Destiny Bond, Grudge, Safeguard, and what helps an ally (#160): Follow Me, Rage Powder,
+// Helping Hand, Wide Guard.
 import { toID } from '@pkmn/dex'
 
 import { isMaxGuard } from '../../script/max-guard'
 import type { Effect } from '../../script/types'
-import { held, type Mon, nameAtStart, nameInside } from './names'
+import { held, type Mon, moveName, nameAtStart, nameInside, teamInside } from './names'
 import { type Line, start } from './phrases-effects'
 import { ownPhrase, type Phrase, tagged } from './template'
 
@@ -31,6 +32,19 @@ export const TURN_TEMPLATES = {
   switchedPlaces: tagged('STRINGID_ALLYSWITCHPOSITION', (user: Mon, ally: Mon) => {
     return `${nameAtStart(user)} and ${nameInside(ally)} switched places!`
   }),
+  // `BattleScript_EffectFollowMe`, Rage Powder's too, with the user as B_DEF.
+  centerOfAttention: tagged(
+    'STRINGID_PKMNCENTERATTENTION',
+    start('became the center of attention!'),
+  ),
+  // `BattleScript_EffectHelpingHand`, with the user as B_ATK and its ally as B_DEF.
+  readyToHelp: tagged('STRINGID_PKMNREADYTOHELP', (user: Mon, ally: Mon) => {
+    return `${nameAtStart(user)} is ready to help ${nameInside(ally)}!`
+  }),
+  // B_MSG_PROTECTED_TEAM in `gProtectLikeUsedStringIds` (`BattleScript_EffectProtect`).
+  protectsTeam: tagged('STRINGID_PROTECTEDTEAM', (move: string, team: string) => {
+    return `${move} now protects ${team} side!`
+  }),
 }
 
 const E = TURN_TEMPLATES
@@ -46,16 +60,23 @@ const PROTECT = toID('Protect')
  */
 const idOf = (effect: Effect) => (isMaxGuard(effect.name) ? PROTECT : toID(effect.name))
 
-const SINGLE_TURN: Readonly<Record<string, Line>> = {
+/** The line of an effect on `who`; `source` is the ally it comes from, if the log names one. */
+type TurnLine = (who: Mon, effect: Effect, source?: Mon) => string | undefined
+
+const SINGLE_TURN: Readonly<Record<string, TurnLine>> = {
   protect: E.protecting.render,
   endure: E.braced.render,
   focuspunch: E.focusing.render,
   snatch: E.waitsForTarget.render,
+  followme: E.centerOfAttention.render,
+  ragepowder: E.centerOfAttention.render,
+  helpinghand: (who, _, source) => source && E.readyToHelp.render(source, who),
+  wideguard: ({ side }, { name }) => E.protectsTeam.render(moveName(name), teamInside(side)),
 }
 
-/** An effect that lasts the turn, such as Protect or Focus Punch's focus. */
-export function singleTurn(who: Mon, effect: Effect): Phrase {
-  const text = SINGLE_TURN[idOf(effect)]?.(who)
+/** An effect that lasts the turn, such as Protect, or `source`'s Helping Hand. */
+export function singleTurn(who: Mon, effect: Effect, source?: Mon): Phrase {
+  const text = SINGLE_TURN[idOf(effect)]?.(who, effect, source)
   if (text !== undefined) return { text }
   const own = `${nameAtStart(who)} is ready with ${held(effect.name)}!`
   return ownPhrase(own, `${effect.name} for one turn`)
@@ -79,10 +100,13 @@ export function singleMove(who: Mon, effect: Effect): Phrase | undefined {
   return ownPhrase(own, `${effect.name} until the next move`)
 }
 
+/** The moves whose block says Protect's line (`BattleScript_TargetProtected`). */
+const PROTECTING: ReadonlySet<string> = new Set([PROTECT, 'wideguard'])
+
 /** A move `who` kept off, such as by Protect or Safeguard. */
 export function blocked(who: Mon, effect: Effect): Phrase {
   const id = idOf(effect)
-  if (id === PROTECT) return { text: E.protected.render(who) }
+  if (PROTECTING.has(id)) return { text: E.protected.render(who) }
   if (id === 'safeguard') return { text: E.safeguarded.render(who) }
   const own = `${nameAtStart(who)} was protected by ${held(effect.name)}!`
   return ownPhrase(own, `a block by ${effect.name}`)

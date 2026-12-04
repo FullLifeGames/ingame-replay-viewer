@@ -69,6 +69,9 @@ export const FIELD_TEMPLATES = {
   mist: tagged('gText_PkmnShroudedInMist', (who: Mon) => {
     return `${nameAtStart(who)} surrounds itself with a protective mist!`
   }),
+  tailwind: tagged('STRINGID_TAILWINDBLEW', (team: string) => {
+    return `A tailwind started blowing on ${team} side!`
+  }),
   stealthRock: tagged('STRINGID_POINTEDSTONESFLOAT', (team: string) => {
     return `Pointed stones float in the air on ${team} side!`
   }),
@@ -101,6 +104,10 @@ export const FIELD_TEMPLATES = {
   }),
   safeguardGone: tagged('STRINGID_PKMNSAFEGUARDEXPIRED', (Team: string) => {
     return `${Team} side is no longer protected by the mystical veil!`
+  }),
+  // `BattleScript_TailwindEnds`.
+  tailwindEnds: tagged('STRINGID_TAILWINDENDS', (Team: string) => {
+    return `${Team} side's tailwind petered out!`
   }),
   // `BattleScript_SideStatusWoreOff`, as a side's timer ends a screen; B_BUFF1 is the move.
   woreOff: tagged('STRINGID_PKMNSXWOREOFF', (Team: string, condition: string) => {
@@ -188,6 +195,7 @@ const SIDE_STARTS: Readonly<Record<string, (side: Side) => string>> = {
   lightscreen: (side) => T.lightScreen.render(teamInside(side)),
   auroraveil: (side) => T.auroraVeil.render(teamInside(side)),
   safeguard: (side) => T.safeguard.render(teamAtStart(side)),
+  tailwind: (side) => T.tailwind.render(teamInside(side)),
 }
 
 /**
@@ -222,6 +230,7 @@ const SIDE_ENDS: Readonly<Record<string, (side: Side, condition: Effect) => stri
   lightscreen: (side) => T.lightScreenGone.render(teamAtStart(side)),
   auroraveil: (side, veil) => T.woreOff.render(teamAtStart(side), moveName(veil.name)),
   safeguard: (side) => T.safeguardGone.render(teamAtStart(side)),
+  tailwind: (side) => T.tailwindEnds.render(teamAtStart(side)),
 }
 
 /** The hazards whose end names the Pokémon that blew them away, by the condition's id. */
