@@ -79,7 +79,13 @@ export const HAND_LISTS: readonly HandList[] = [
   {
     list: 'POPUP_HEALS in abilities.ts',
     held: POPUP_HEALS,
-    game: servedIds('ability', 'HandlerPoisonHeal', 'HandlerRainDish', 'HandlerIceBody'),
+    game: servedIds(
+      'ability',
+      'HandlerPoisonHeal',
+      'HandlerDrySkinWeather',
+      'HandlerRainDish',
+      'HandlerIceBody',
+    ),
   },
   {
     list: 'DAMAGE_LINES in items.ts',

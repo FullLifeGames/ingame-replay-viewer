@@ -158,6 +158,36 @@ describe('Rain Dish and Ice Body', () => {
   })
 })
 
+// Scene: Toxicroak's Dry Skin restores HP at the turn's end in rain (smogtours-gen5ou-996395,
+// turn 24), and takes some in sun, where the log names the holder as the source. In rain
+// HandlerDrySkinWeather heals as Rain Dish does. In sun it runs the pop-up's start, a
+// BTL_HANDLER_DAMAGE with no line, and the pop-up's end.
+describe('Dry Skin', () => {
+  it("wraps the rain's heal in the pop-up, as Rain Dish's", () => {
+    const all = writes(
+      '|-damage|p1a: Dugtrio|69/100',
+      '|-heal|p1a: Dugtrio|82/100|[from] ability: Dry Skin',
+    )
+    expect(writtenAt(all, 1)).toEqual([
+      popIn(DUGTRIO),
+      cmd('SC_EFFECT_BY_POS', NEAR.pos, NUMBERS.flow.recoverEffect),
+      cmd('SC_OP_ADD_HP', DUGTRIO, 13),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      popOut(DUGTRIO),
+    ])
+  })
+
+  it.each(['', '|[of] p1a: Dugtrio'])("wraps the sun's damage in the pop-up, no line%s", (of) => {
+    const all = writes(`|-damage|p1a: Dugtrio|88/100|[from] ability: Dry Skin${of}`)
+    expect(writtenAt(all, 0)).toEqual([
+      popIn(DUGTRIO),
+      cmd('SC_OP_SUBTRACT_HP', DUGTRIO, 12),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      popOut(DUGTRIO),
+    ])
+  })
+})
+
 // Scene: Excadrill comes in after the leads and its Mold Breaker shows (census replay
 // gen5ou-2720572915), as do Kyurem-Black's Teravolt (smogtours-gen5ou-996448), Reshiram's
 // Turboblaze and Raikou's Pressure (gen5ou-2720893786), each played by Bob's next Pokémon.

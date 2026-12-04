@@ -36,6 +36,7 @@ const HURT = '|-damage|p1a: Dugtrio|60/100|[from] Stealth Rock'
 describe('an absorbing heal', () => {
   it.each([
     ['Water Absorb', 'Surf'],
+    ['Dry Skin', 'Surf'],
     ['Volt Absorb', 'Thunderbolt'],
   ])("%s's heal plays the pop-up, the heal and its line", (ability, move) => {
     const all = writes(
