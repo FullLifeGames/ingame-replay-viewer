@@ -225,7 +225,7 @@ Each entry gives the scene, the options, the choice and what a reversal costs. R
 
 ## Gate
 
-State on 04.12.2026, before the gate's answers:
+State on 04.12.2026:
 
 | Stage | Lane | Issues                 | Pull request | State                                                           |
 | ----- | ---- | ---------------------- | ------------ | --------------------------------------------------------------- |
@@ -268,33 +268,34 @@ Looks on the review page, for `looks-w7`:
 - Ditto under the far pop-up in Emerald (W7-82).
 - The eight backgrounds, the desert on its green ground among them (W7-80, W7-84).
 
-Seven questions are open on the review page. None has an answer yet; each line names the recommendation.
+The gate's seven answers of 04.12.2026, all a. Five are the recommendation; `w8-fixes-emerald` and `w8-fixes-black2` had b as the recommendation, and the user took all:
 
-- `wave8-cut`, where the two lanes go in wave 8: a, doubles on both games.
-- `m4-doubles`, which doubles issues for Gen 3 to file: a, all three.
-- `gen5-next-8`, what Black 2 learns next: a, doubles and a spike on newer formats.
-- `w8-fixes-emerald`, which Gen 3 fixes become issues: b, the failing replays, the small fixes, the missing lines and the move looks, with the pop-up pauses parked.
-- `w8-fixes-pages`, which page and check fixes become issues: a, both.
-- `w8-fixes-black2`, which Black 2 fixes become issues: b, all but more backgrounds and trainer details.
-- `looks-w7`, whether wave 7's looks stand: a, keep all as built.
+- `wave8-cut` a: doubles on both games.
+- `m4-doubles` a: #157 (the battle script reads doubles), #160 (doubles play on Gen 3) and #168 (VGC and Champions formats).
+- `gen5-next-8` a: #167 (doubles play in Black 2) and the spike #169 (newer formats on borrowed slots).
+- `w8-fixes-emerald` a, all five: #163 (the failing replays), #164 (the small fixes), #171 (the missing lines), #146 off parked (the move looks) and #172 (the pop-ups that wait).
+- `w8-fixes-pages` a: #165 (Gen 3's words and the late wrong dump), #170 (Black 2's words) and #166 (checks under load).
+- `w8-fixes-black2` a, all four: #158 (the guards), #159 (Zoroark and the server's order), #162 (Gen 1 to 4) and #161 (the far trainer and the backgrounds).
+- `looks-w7` a, keep all as built, with the note "There should be even more backgrounds in the game files". The note went into #161.
+
+#47 and #59 close with this booking's pull request.
 
 The open device checks: `check-49` (the phone runs for #49), `check-58` (#58's panel on a device), `check-gen5` (the Gen 5 page's speed on a phone), and the phone halves of `check-56` and `check-57`.
 
 ## The next wave
 
-Wave 8 waits for the gate's answers. `wave8-cut` offers three cuts:
+Wave 8 follows cut A: Gen 3 learns doubles, then VGC and Champions formats, with a batch of fixes between; Black 2 clears its fixes, plays doubles on the same groundwork and tries newer formats in a spike.
 
-- Cut A, recommended: Gen 3 learns doubles, then VGC and Champions formats with a batch of fixes between, while Black 2 clears its fixes, plays doubles on the same groundwork and tries newer formats in a spike.
-- Cut B: the viewer's second version comes first on Gen 3 (flip sides, ratings, jump to a turn), Black 2 clears its fixes and runs the spike, and doubles wait a wave.
-- Cut C: the deploy (#62), the visitor's Gen 5 page (#145) and the device checks come first, then cut A.
+- Lane b, Gen 3: #157; #160; #163, #164, #165 and #166; #168; #146, #171 and #172.
+- Lane a, Black 2: #158 and #159; #161 and #162; #167; #169 and #170.
 
 Milestone 8's candidate, Boundless Black 2, came out as a patch for the player's own file (version 1.0.6 on 30.11.2026). Its public repository holds no source and no licence, so milestone 8 has nothing to build on, and wave 8's gate looks again (W7-90).
 
 ## Rests
 
-The gate plan sorted the rests into proposals, P1 to P10. The question in brackets decides whether a proposal becomes an issue. The parked issues' texts (#146, #147, #145, #29) wait for the edits named here.
+The gate plan sorted the rests into proposals, P1 to P10. The issue in brackets took each proposal at the gate. The texts of #146, #147, #145 and #29 took the edits named here.
 
-P1, Gen 3 small fixes (`w8-fixes-emerald`):
+P1, Gen 3 small fixes (#164):
 
 - A Z-Move that emits no MOVE op (a miss, no target, a failure, an immunity, a block) keeps Z-Move as its slot's gimmick, where the game clears it (W7-51 W1).
 - Pop-ups with no line of their own: Trace's "traced" line, Teravolt's and Mold Breaker's "breaks the mold!" (W7-18 D4, 131-4, W7-81).
@@ -302,7 +303,7 @@ P1, Gen 3 small fixes (`w8-fixes-emerald`):
 - Focus Band's hang-on plays the same script as Focus Sash's (W7-61).
 - `scripts/gen3-dynamax.test.ts`'s branch for prints out of order or a third print before the switch-in has no mutant (W7-71).
 
-P2, the Gen 7 and Gen 8 lines Gen 3 does not print yet, with a census first (`w8-fixes-emerald`):
+P2, the Gen 7 and Gen 8 lines Gen 3 does not print yet, with a census first (#171):
 
 - Lines of the planner's 36 Gen 7 logs that stay unsupported: Imposter's `-transform … [from]`, Battle Bond, High Jump Kick's crash, Mimikyu's Disguise, Ion Deluge, Smack Down's start, a block by Psychic or Misty Terrain and `[fatigue]` (W7-32).
 - Trick Room, Gravity and Magic Room as the game's lines (W7-32 D2).
@@ -310,22 +311,22 @@ P2, the Gen 7 and Gen 8 lines Gen 3 does not print yet, with a census first (`w8
 - Poltergeist's `-activate` and four rarer Gen 8 lines drop as unsupported; Gen 8 lines on phrase fallbacks; field conditions but terrains; G-Max side effects (W7-69 R3 to R5, W7-87 R3).
 - Hadron Engine in a terrain already up (`-activate`) has no rule; no test replay holds one (131-3).
 
-P3, a larger bug, diagnosed on 04.12.2026 (`w8-fixes-emerald`):
+P3, a larger bug, diagnosed on 04.12.2026 (#163):
 
 - Of 987 replay logs, twelve throw a `Gen3Error` while the stream builds: six of Gen 7, four of Gen 8 and two of Gen 9; the test replays all build (W7-69 R1, W7-97). Nine hold a hazard or Future Sight used after the foe fainted, one a hit count after `|win|`, one Revival Blessing's heal on the bench and one Magician's pop-up, which shows on the wrong side when the foe is still out. The page's details name "move at N", the stream instruction's index, which a visitor reads as a log line (W7-92).
 
-P4, pop-ups that wait in the game and not in the stream, recommended to park (`w8-fixes-emerald`):
+P4, pop-ups that wait in the game and not in the stream, which the user approved although the plan would park it (#172):
 
 - Hadron Engine, Orichalcum Pulse, Seed Sower, Flash Fire, Water Absorb, Sturdy, Magic Bounce and the `pause 5` scripts (form changes, Anticipation, Emergency Exit); Hyper Cutter's script pauses short and has no row (W7-61 D4, W7-66).
 - PAUSE may show the pop-up a frame before the game does; inferred, not measured (W7-76).
 
-P5a and P5b, the "Not shown" details and errors in plain words, each game in its own files (`w8-fixes-pages`):
+P5a and P5b, the "Not shown" details and errors in plain words, each game in its own files (#165, #170):
 
 - A row's detail keeps developer words, such as `MOVE_TACKLE`, "no state in the stream for", and the character detail's "charset" and "they" for one character (W7-55 D7, W7-59).
 - The errors that reach a visitor or a run log name a log line 0-based: `src/gen5/backend/rules.ts`, `party-state.ts`, `battle-state.ts`, `blocks.ts`, `effect-names.ts`, `printed.ts`, `src/gen5/replay-plan.ts`, and Gen 3's `zmoves.ts` and `stats.ts` (W7-58 U1).
 - P5a alone: on the Gen 3 viewer a wrong dump picked about a second before the right one overwrites the right one's status with "This file is not US Emerald" while the game plays (W7-59). The late check stalls the page and the game for about 8.5 s, with gaps in the sound (W7-92).
 
-P6, checks that hold under load, second round (`w8-fixes-pages`):
+P6, checks that hold under load, second round (#166):
 
 - Specs that ran into vitest's 5 s limit under load and passed alone: two in `scripts/wasm-divide-run.test.ts`, and `scripts/wasm-layer-blend.test.ts`, `-window` and `-mosaic` (W7-45, W7-66, W7-77, W7-79).
 - `e2e/pause.spec.ts:95` failed once in a full run on the underrun count and passed alone (W7-27).
@@ -334,7 +335,7 @@ P6, checks that hold under load, second round (`w8-fixes-pages`):
 - Each `rom:shots` run empties `build/rom/shots/` at its start, so a `--stream` run wipes the named runs' frames (W7-22, W7-81).
 - An untracked copy of the tree inside a checkout doubles the lint, since `eslint.config.js` does not ignore it; one run died on ESLint's heap limit (W7-85).
 
-P7, a failing Zoroark and the server's own order in Black 2 (`w8-fixes-black2`):
+P7, a failing Zoroark and the server's own order in Black 2 (#159):
 
 - A Zoroark that faints under its disguise with no `|replace|` line makes the real Pokémon's later switch-in fail (`smogtours-gen5ou-996395`, a census replay) (W7-39 D6).
 - A cure of a Pokémon on the bench lists as unplayed; it could play the party's status change (W7-19).
@@ -344,25 +345,25 @@ P7, a failing Zoroark and the server's own order in Black 2 (`w8-fixes-black2`):
 - Dry Skin's rain heal shares Rain Dish's shape, and a type change before a hit on a doll (Soak, Roost) gives the doll's degree wrong in silence (plan-142).
 - Natural Cure's icon goes between two marked frames (W7-73).
 
-P8, Gen 1 to 4 in Black 2 (`w8-fixes-black2`):
+P8, Gen 1 to 4 in Black 2 (#162):
 
 - The Gen 1 to 4 test replays' remaining `unplayed` rows, grouped by module, Sleep Talk's called move among them (W7-17 D8, W7-21).
 - Rerun the Gen 1 to 4 test replays in Black 2 and write their rows in "The record" anew: their blocks changed with #141 (W7-50).
 - A census replay with Mold Breaker, Teravolt or Pressure as a test replay with a whole run, and a scene for #142's criterion 7, about two hours (W7-52 U1, W7-70 U1).
 
-P9, Gen 5 guards for the public log and the pin (`w8-fixes-black2`):
+P9, Gen 5 guards for the public log and the pin (#158):
 
 - The derivation check leaves byte writes out, so a pointer or a packed command written as bytes would pass; `AdapterNumbers` carries pokebw2's roles under other names outside both checks (W7-14 U1, U2).
 - Errors in `src/gen5/` print numbers that the real specs could print in CI: `text-box.ts`, `ram-write.ts`, `server-cmd.ts`, `battle-mons.ts`, `routine-order.ts` (W7-12 D12).
 - The generator could check each form record's contents, so a reorder at a pin or @pkmn bump fails by name; it needs pattern support in CI's sparse fetch (W7-36, #140's D2 b).
 - A real spec could hold the Gen 5 backend's hand lists (`SHOWN`, `ROUGH_SKIN`, `POPUP_HEALS`, `DAMAGE_LINES`, `SWAP_MOVES`, `HAZARDS`, and the older `ironbarbs`, `poisonheal`, `lifeorb`) to pokebw2's handler tables (W7-52 U2, W7-72).
 
-P10, Black 2's far trainer and backgrounds, second round, recommended to park (`w8-fixes-black2`):
+P10, Black 2's far trainer and backgrounds, second round, which the user approved although the plan would park it (#161):
 
 - The far trainer: a `|player|` reconnect line with a name and no avatar would erase the avatar (no test replay holds one), numeric avatars stay the Youngster, and an avatar with no class gets no "Not shown" row on either page (W7-75 D7).
 - The backgrounds: the season's variants, the weather, the Elite Four rooms (D3 b), a background per format and a private replay's password part (D8 b) (W7-80).
 
-Into #146, the move looks the stream skips. Its trigger fired with #136's merge, and `w8-fixes-emerald` decides whether it starts:
+Into #146, the move looks the stream skips. Its trigger fired with #136's merge, and it is off parked since the gate:
 
 - A move at the side of a fainted Pokémon, such as Spikes, plays its animation at the empty place in the game (W7-97).
 - PRINT waits before a line the game follows at once: a weather line before its animation, and "Time to Dynamax!" (W7-61, W7-87 R4).
@@ -419,5 +420,5 @@ Settled within the wave, out of the open list:
 - The integrator scanned each hand-back before its push: home paths and host names, skip markers, every added number above 255 against `build/gen5/bw2.json`, and the fixture fields against the generated layouts. The integrator judged the scan's hits one by one: our own limits, measurements, log line indexes and ladder ratings. Frames went to the private review page alone.
 - Two builders applied stop-slop's rules by hand, and the integrator read their sentences (W7-48, W7-65). One builder amended a commit with `--no-verify`; later briefs say an amend runs the hooks (W7-47).
 - Eight stage pull requests merged without a question under W6-70. AGENTS.md still says a merge into `master` needs the user's okay, since the user gave the ruling "for now".
-- Two older module baselines, stage 4's and stage 7's, stay outside the tree for removal after the gate (W7-83, W7-95).
+- Two older module baselines, stage 4's and stage 7's, stayed outside the tree and went after the gate (W7-83, W7-95).
 - The gate plan names three of the gate's questions `proposals-gen3`, `proposals-pages` and `proposals-gen5`. Those ids already held the user's answers to wave 6's questions, so the review page showed the old picks from 30.11. to 04.12.2026, until the integrator renamed the questions `w8-fixes-emerald`, `w8-fixes-pages` and `w8-fixes-black2`. The old picks do not count as answers, and the integrator checks a new id against the stored answers before a publish (W7-96).
