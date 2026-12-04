@@ -165,14 +165,14 @@ describe('a replay file', () => {
   it('keeps the earlier replay when a file gives no stream', async () => {
     const { choice } = showdown()
     await choice.pickTestReplay(REPLAY_994086)
-    const doubles = rawLog({
+    const triples = rawLog({
       ...REPLAY,
-      log: REPLAY.log.replace('|gametype|singles', '|gametype|doubles'),
+      log: REPLAY.log.replace('|gametype|singles', '|gametype|triples'),
     })
-    const failure = choice.loadFile(savedFile('doubles.log', doubles).file)
+    const failure = choice.loadFile(savedFile('triples.log', triples).file)
     await expect(failure).rejects.toThrow(SessionError)
     await expect(failure).rejects.toThrow(
-      'Could not turn the replay into a stream: line 3: the game type "doubles" is not singles',
+      'Could not turn the replay into a stream: line 3: the game type "triples" is not singles or doubles',
     )
     expect((await choice.chosen())?.summary.id).toBe('smogtours-gen3ou-994086')
   })

@@ -53,13 +53,13 @@ describe('a replay from Showdown', () => {
     )
   })
 
-  it('names the stream step for a doubles battle', async () => {
+  it('names the stream step for a triples battle', async () => {
     const { session, answers } = world()
-    const log = replay994176.log.replace('|gametype|singles', '|gametype|doubles')
+    const log = replay994176.log.replace('|gametype|singles', '|gametype|triples')
     answers.set(SHOWDOWN_994176, { ...replay994176, log })
     await expect(session.loadReplay('smogtours-gen3ou-994176')).rejects.toThrow(
       new SessionError(
-        'Could not turn the replay into a stream: line 3: the game type "doubles" is not singles',
+        'Could not turn the replay into a stream: line 3: the game type "triples" is not singles or doubles',
         undefined,
         { source: 'link', replay: 'smogtours-gen3ou-994176' },
       ),

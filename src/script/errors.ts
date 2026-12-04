@@ -17,16 +17,15 @@ export class ScriptError extends Error {
 }
 
 /**
- * A battle log whose game type is not singles; carries the game type from its `|gametype|` line.
- * The battle script throws it for any game type but singles and doubles, and the Gen 3 game
- * backend for doubles (#157).
+ * A battle log whose game type is neither singles nor doubles; carries the game type from its
+ * `|gametype|` line.
  */
 export class GameTypeRefusal extends ScriptError {
   override name = 'GameTypeRefusal'
   readonly gameType: string
 
   constructor(line: number, gameType: string) {
-    super(line, `the game type "${gameType}" is not singles`)
+    super(line, `the game type "${gameType}" is not singles or doubles`)
     this.gameType = gameType
   }
 }

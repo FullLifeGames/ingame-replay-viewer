@@ -2,7 +2,8 @@
 // six, the far side first and each side in the log's order, on a phone-wide screen without a
 // sideways scroll. Both lists start level when one heading wraps, and a second pick replaces them.
 // A replay without Team Preview hides the list, and a gender sign stays on the line of its
-// species' last word (#129). The page needs no dump for this.
+// species' last word (#129). A double lists both teams of six too, though each side brings four
+// (#160). The page needs no dump for this.
 import { expect, type Page, test } from '@playwright/test'
 
 import { scrollWidth } from './page-text.ts'
@@ -12,6 +13,7 @@ const GEN5 = 'smogtours-gen5ou-862240'
 const GEN5_LADDER = 'gen5ou-2718717830'
 const GEN3 = 'smogtours-gen3ou-994052'
 const GEN9 = 'smogtours-gen9ou-886489'
+const VGC = 'gen9vgc2026regf-2630713962'
 const WIDTH = 390
 
 test.use({ viewport: { width: WIDTH, height: 844 } })
@@ -110,6 +112,44 @@ test('a second Gen 5 pick replaces both teams and their headings', async ({ page
     'Thundurus-Therian ♂',
     'Scizor ♀',
   ])
+})
+
+// Scene: a visitor picks the Gen 9 VGC example on a phone. The panel above the game and the lists
+// under it hold the double before Start.
+test('a double lists both teams of six under the two names of the panel', async ({
+  page,
+  baseURL,
+}) => {
+  const notSameOriginGets = await guardRequests(page, baseURL)
+  await page.goto('/')
+  const { list, far, near, farMembers, nearMembers } = teams(page)
+  await expect(page.locator('#panel-far')).toHaveText('Far side: xXEricXx')
+
+  await page.getByLabel('Example replay').selectOption(VGC)
+  await expect(page.locator('#panel-far')).toHaveText('Far side: victorianvalues')
+  await expect(page.locator('#panel-near')).toHaveText('Near side: Hoxeel')
+  await expect(page.locator('#panel-turn')).toHaveText('Press Start to play it.')
+  await expect(list).toBeVisible()
+  await expect(far).toHaveText('Far side: victorianvalues')
+  await expect(near).toHaveText('Near side: Hoxeel')
+  await expect(farMembers).toHaveText([
+    'Gothitelle ♀ Lv. 50',
+    'Ursaluna-Bloodmoon ♂ Lv. 50',
+    'Skeledirge ♂ Lv. 50',
+    'Blissey ♀ Lv. 50',
+    'Serperior ♀ Lv. 50',
+    'Annihilape ♀ Lv. 50',
+  ])
+  await expect(nearMembers).toHaveText([
+    'Torkoal ♂ Lv. 50',
+    'Lilligant-Hisui ♀ Lv. 50',
+    'Typhlosion-Hisui ♂ Lv. 50',
+    'Krookodile ♀ Lv. 50',
+    'Maushold Lv. 50',
+    'Jumpluff ♂ Lv. 50',
+  ])
+  expect(await scrollWidth(page)).toBeLessThanOrEqual(WIDTH)
+  expect(notSameOriginGets).toEqual([])
 })
 
 /** A text node as `page.evaluate` sees it; the e2e compiles without the DOM types. */
