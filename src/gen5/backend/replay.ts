@@ -128,7 +128,7 @@ export function buildGen5Replay(
 ): Gen5Replay {
   checkGen(script)
   const { chars } = numbers.font
-  const room = blockRoom({ layout: numbers.adapter, queueSize: numbers.queueSize })
+  const room = blockRoom(numbers)
   const format = pkmFormat(numbers)
   const teams = partyTeams(script, chars)
   checkPartySize(teams.parties, numbers)

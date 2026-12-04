@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AdapterNumbers } from './adapter.ts'
-import { ADAPTER_LAYOUT } from './adapter.fixtures.ts'
+import { ADAPTER_LAYOUT, ADAPTER_NUMBERS } from './adapter.fixtures.ts'
 import { sealParties, writtenMon } from './backend/party-mon.ts'
 import { GEN5_REPLAY_VERSION, type Gen5Replay } from './backend/replay.ts'
 import { REPLAY_NUMBERS } from './backend/replay.fixtures.ts'
@@ -15,13 +14,7 @@ import type { RamCheck } from './ram-check.ts'
 import { answered, checkReplay, replayEntry, replayPlan, replaySteps } from './replay-plan.ts'
 import { FALLBACK_CLASS } from './trainer-class.ts'
 
-// Invented numbers: the adapter of src/gen5's fixtures, an adapter command and an address.
-const ADAPTER_NUMBERS: AdapterNumbers = {
-  layout: ADAPTER_LAYOUT,
-  serverCmd: 0x0b,
-  heldState: 2,
-  queueSize: REPLAY_NUMBERS.queueSize,
-}
+// Invented numbers: the adapter of src/gen5's fixtures at an address of our own.
 const ADAPTER = 0x02134000
 const SETUP = {
   adapterNumbers: ADAPTER_NUMBERS,
@@ -101,7 +94,7 @@ describe('replaySteps', () => {
 
   it('refuses an adapter whose `returned` does not sit in one byte', () => {
     const fields = { ...ADAPTER_LAYOUT.fields, returned: { offset: 0x20, size: 2 } }
-    const wide = { ...ADAPTER_NUMBERS, layout: { ...ADAPTER_LAYOUT, fields } }
+    const wide = { ...ADAPTER_NUMBERS, adapter: { ...ADAPTER_LAYOUT, fields } }
     expect(() => answered({ ...SETUP, adapterNumbers: wide })).toThrow(
       "the adapter's returned must sit in one byte",
     )
@@ -185,8 +178,8 @@ describe('replayPlan', () => {
 describe('replayPlan after the hold', () => {
   it('asks no action of the player', () => {
     const { commands, states } = writesAfterHold(replayPlan(THREE, SETUP))
-    expect(commands).toEqual([ADAPTER_NUMBERS.serverCmd])
-    expect(states).toEqual([ADAPTER_NUMBERS.heldState])
+    expect(commands).toEqual([ADAPTER_NUMBERS.adapterCommands.BTL_ACMD_SERVER_CMD])
+    expect(states).toEqual([ADAPTER_NUMBERS.adapterStates.BTL_ADAPTER_STATE_IDLE])
   })
 
   it('refuses to read a plan with no hold', () => {

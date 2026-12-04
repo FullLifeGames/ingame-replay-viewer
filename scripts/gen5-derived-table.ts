@@ -1,16 +1,13 @@
 // The derivation table of the check (scripts/gen5-derived.ts says why): one row per derive
 // function or group of them, by its name, the exported functions it runs, the function on one
 // input and the same function on build/gen5/bw2.json. A row's input comes from named fixtures
-// modules (GAUGE, ENTRY, CHECK_NUMBERS, REPLAY_NUMBERS, PKM, PARTY_NUMBERS, PLACES, TRAINER), so
-// the table runs one input per function (two for gaugeChecks), not every input that a spec hands
-// the function. The inputs that specs build in their own file stand outside the table: the
-// NUMBERS of src/gen5/replay-run.test.ts and the AdapterNumbers of src/gen5/adapter.test.ts,
-// src/gen5/replay-plan.test.ts, src/gen5/replay-plan-print.test.ts and
-// scripts/gen5-moment-plan.test.ts. The inputs of ours (the routine's build, the parties' bytes,
-// a PID, an adapter's address) are the same on both sides. The numbers equal by construction
-// stand in scripts/gen5-derived-ours.ts.
-import { type AdapterNumbers, adapterNumbers } from '../src/gen5/adapter.ts'
-import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures.ts'
+// modules (ADAPTER_NUMBERS, GAUGE, ENTRY, CHECK_NUMBERS, REPLAY_NUMBERS, PKM, PARTY_NUMBERS,
+// PLACES, TRAINER), so the table runs one input per function (two for gaugeChecks), not every
+// input that a spec hands the function. The input that a spec builds in its own file, the NUMBERS
+// of src/gen5/replay-run.test.ts, stands outside the table. The inputs of ours (the routine's
+// build, the parties' bytes, a PID, an adapter's address) are the same on both sides. The numbers
+// equal by construction stand in scripts/gen5-derived-ours.ts.
+import { ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures.ts'
 import { gen5Move } from '../src/gen5/backend/names.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
 import { GEN5_REPLAY_VERSION, type Gen5Replay } from '../src/gen5/backend/replay.ts'
@@ -20,6 +17,7 @@ import { continueRoute } from '../src/gen5/continue-route.ts'
 import { CHECK_NUMBERS } from '../src/gen5/battle-check.fixtures.ts'
 import type { GaugeNumbers } from '../src/gen5/bw2-gauge-numbers.ts'
 import type {
+  AdapterNumbers,
   Bw2Numbers,
   EntryNumbers,
   PkmNumbers,
@@ -94,9 +92,6 @@ const parkOf = (entry: EntryNumbers) =>
     { names: NAMES, parties: partiesOf(entry), style: 'single', opponentClass, background },
     [],
   )
-
-/** The adapter's numbers of the replay plan's spec: its layout, battle-check's commands. */
-const OUR_ADAPTER = { ...adapterNumbers(CHECK_NUMBERS), layout: ADAPTER_LAYOUT }
 
 /** The address at which the specs' adapter sits, and a pin of the replay; ours on both sides. */
 const ADAPTER_AT = 0x02134000
@@ -190,7 +185,7 @@ export const DERIVED: readonly Derivation[] = [
     real: (numbers) => battleRefs(numbers),
   },
   {
-    name: 'replayPlan(REPLAY_NUMBERS, ADAPTER_LAYOUT)',
+    name: 'replayPlan(REPLAY_NUMBERS, ADAPTER_NUMBERS)',
     functions: [
       ...['replayPlan', 'replaySteps', 'menuSteps', 'blockSteps', 'answered'].map((name) =>
         file(`${GEN5}replay-plan.ts`, name),
@@ -199,8 +194,8 @@ export const DERIVED: readonly Derivation[] = [
         file(`${GEN5}adapter.ts`, name),
       ),
     ],
-    ours: () => planOf(REPLAY_NUMBERS, OUR_ADAPTER),
-    real: (numbers) => planOf(numbers, adapterNumbers(numbers)),
+    ours: () => planOf(REPLAY_NUMBERS, ADAPTER_NUMBERS),
+    real: (numbers) => planOf(numbers, numbers),
   },
   {
     name: 'blockPlaces(PKM)',

@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
-import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures.ts'
+import { ADAPTER_LAYOUT, ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures.ts'
 import { CHECK_NUMBERS } from '../src/gen5/battle-check.fixtures.ts'
 import { BATTLE, ONE_CLIENT_TWICE, SWAPPED_SINGLE } from '../src/gen5/battle-mons.fixtures.ts'
 import { REPLAY_EFFECTS } from '../src/gen5/backend/replay-effects.fixtures.ts'
@@ -139,12 +139,10 @@ const COMPARED = [
     value: ODD_GAUGE,
     path: ['gauge'],
   },
-  {
-    module: 'src/gen5/adapter.fixtures.ts',
-    name: 'ADAPTER_LAYOUT',
-    value: ADAPTER_LAYOUT,
-    path: ['adapter'],
-  },
+  ...rowsOf('src/gen5/adapter.fixtures.ts', {
+    ADAPTER_LAYOUT: [ADAPTER_LAYOUT, ['adapter']],
+    ADAPTER_NUMBERS: [ADAPTER_NUMBERS, []],
+  }),
   {
     module: 'scripts/gen5-bw2-entry.fixtures.ts',
     name: 'ENTRY_INPUT',

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AdapterNumbers } from './adapter.ts'
-import { ADAPTER_LAYOUT } from './adapter.fixtures.ts'
+import { ADAPTER_LAYOUT, ADAPTER_NUMBERS } from './adapter.fixtures.ts'
 import { printedCommand } from './backend/printed.ts'
 import { GEN5_REPLAY_VERSION, type Gen5Replay } from './backend/replay.ts'
 import { REPLAY_NUMBERS } from './backend/replay.fixtures.ts'
@@ -15,12 +14,6 @@ import { FALLBACK_CLASS } from './trainer-class.ts'
 
 // Invented numbers: the adapter and the text box of src/gen5's fixtures, an adapter address and a
 // heap of our own behind the text box's chain.
-const ADAPTER_NUMBERS: AdapterNumbers = {
-  layout: ADAPTER_LAYOUT,
-  serverCmd: 0x0b,
-  heldState: 2,
-  queueSize: REPLAY_NUMBERS.queueSize,
-}
 const ADAPTER = 0x02134000
 const SETUP = {
   adapterNumbers: ADAPTER_NUMBERS,
@@ -235,8 +228,8 @@ describe('a printing replay after the hold', () => {
 
   it('asks no action of the player', () => {
     expect(writesAfterHold(plan)).toEqual({
-      commands: [ADAPTER_NUMBERS.serverCmd],
-      states: [ADAPTER_NUMBERS.heldState],
+      commands: [ADAPTER_NUMBERS.adapterCommands.BTL_ACMD_SERVER_CMD],
+      states: [ADAPTER_NUMBERS.adapterStates.BTL_ADAPTER_STATE_IDLE],
     })
   })
 

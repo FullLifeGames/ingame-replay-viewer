@@ -22,7 +22,6 @@ import { join } from 'node:path'
 
 import type { Page } from '@playwright/test'
 
-import { adapterNumbers } from '../src/gen5/adapter.ts'
 import { battleRefs } from '../src/gen5/battle-check.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { PartyOrders } from '../src/gen5/backend/moves.ts'
@@ -153,7 +152,7 @@ function secondSteps(options: MomentOptions, battle: Battle, numbers: Bw2Numbers
     return undefined
   }
   return momentSteps({
-    adapterNumbers: adapterNumbers(numbers),
+    adapterNumbers: numbers,
     table: numbers,
     adapter: battle.adapter,
     blocks: sceneMoments(scene, battle, numbers),

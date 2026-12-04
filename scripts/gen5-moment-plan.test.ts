@@ -1,22 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AdapterNumbers } from '../src/gen5/adapter'
-import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures'
+import { ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures'
 import type { ServerCmdTable } from '../src/gen5/bw2-numbers'
 import type { MacroStep } from '../src/gen5/macro'
 import type { Moment } from '../src/gen5/moment'
 import { writesAfterHold } from '../src/gen5/plan-writes'
 import { MOMENT_GAP, momentStart, momentSteps } from './gen5-moment-plan'
 
+const { BTL_ACMD_SELECT_ACTION, BTL_ACMD_SERVER_CMD } = ADAPTER_NUMBERS.adapterCommands
+
 // Invented numbers in the shapes of bw2.json: offsets, command numbers, IDs and the address.
-/** The adapter command that starts an action selection (BTL_ACMD_SELECT_ACTION), invented. */
-const SELECT_ACTION = 6
-const ADAPTER_NUMBERS: AdapterNumbers = {
-  layout: ADAPTER_LAYOUT,
-  serverCmd: 0x0b,
-  heldState: 2,
-  queueSize: 0x40,
-}
 // Formats without puts: each command packs to its number alone, which the last spec reads.
 const TABLE: ServerCmdTable = {
   serverCommands: { SC_MOVE_MSG: 0x0131, SC_MOVE_ANIM: 0x0122 },
@@ -93,8 +86,8 @@ describe('momentSteps', () => {
 describe('momentSteps after the hold', () => {
   it('writes no action-selection command, only the server command', () => {
     const { commands } = writesAfterHold(steps)
-    expect(commands).not.toContain(SELECT_ACTION)
-    expect(commands).toEqual([ADAPTER_NUMBERS.serverCmd])
+    expect(commands).not.toContain(BTL_ACMD_SELECT_ACTION)
+    expect(commands).toEqual([BTL_ACMD_SERVER_CMD])
   })
 })
 

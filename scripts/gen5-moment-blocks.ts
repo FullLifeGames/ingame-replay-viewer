@@ -5,7 +5,6 @@
 // client answered the one before, and holds the last scene; it refuses a replay of another
 // version or another pokebw2 pin. The log names each block, its lines and its commands, with the
 // text of each line it shows from the checkout's text banks.
-import { adapterNumbers } from '../src/gen5/adapter.ts'
 import { nameOfNumber } from '../src/gen5/backend/names.ts'
 import type { Gen5Replay } from '../src/gen5/backend/replay.ts'
 import type { Bw2Numbers, TextNumbers } from '../src/gen5/bw2-numbers.ts'
@@ -98,7 +97,7 @@ export function blocksScene(replay: Gen5Replay | undefined, input: SceneInput) {
   if (replay === undefined) throw new Error("a hand scene needs the replay's blocks")
   const { numbers, battle, banks } = input
   const sideOf = sideOfMon(battle.parties)
-  const setup = { adapterNumbers: adapterNumbers(numbers), table: numbers, adapter: battle.adapter }
+  const setup = { adapterNumbers: numbers, table: numbers, adapter: battle.adapter }
   const planned = replayPlan(replay, { ...setup, pin: numbers.pokebw2.commit })
   const steps = markedFinely(planned, input.fine ?? [])
   return { steps, lines: blockLines(replay, { banks, sideOf, rule: numbers.text.moveMessage }) }

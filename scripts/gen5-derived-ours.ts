@@ -7,7 +7,61 @@ import type { OursDerived } from './gen5-derived.ts'
 const ROUTINE_RUNS = ['takeover(ENTRY)', 'park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
 const COUNTS = ['partyChecks(ENTRY)', 'park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
 
+const PARTIES = ['partyWrites(ENTRY)', 'park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
+const PARKS = ['park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
+const REPLAY_PLAN = 'replayPlan(REPLAY_NUMBERS, ADAPTER_NUMBERS)'
+const TEXT_BOX = 'textBox(REPLAY_NUMBERS.textBox)'
+
 const ROUTES = ['newGameRoute(PLACES)', 'continueRoute(TRAINER)', 'trainerRoute(PLACES, TRAINER)']
+
+/** The numbers in written bytes that our code fixes (#158). */
+const OURS_WRITTEN: readonly Omit<OursDerived, 'key'>[] = [
+  {
+    derivations: ['takeover(ENTRY)', 'directEntry(ENTRY, GAUGE)'],
+    check: /^routine code$/,
+    reason: "the routine's code: ROUTINE is our build, the same on both sides",
+  },
+  {
+    derivations: PARKS,
+    check: /^go$/,
+    reason: "the block's go word, which the page sets once the park is read back",
+  },
+  {
+    derivations: PARTIES,
+    check: /^(player|opponent)\.party\.pkms\[\d+\]$/,
+    reason: "the sealed Pokémon's bytes, which the table makes up for both sides",
+  },
+  {
+    derivations: PARTIES,
+    check: /^(player|opponent)\.party\.(count|slotExists)$/,
+    reason: "the parties' length, and a bit for each of their Pokémon",
+  },
+  {
+    derivations: PARKS,
+    check: /^(player\.name|opponent\.name( length)?)$/,
+    reason: "a trainer's name of the table and its length; the guard holds CHAR_EOM behind it",
+  },
+  {
+    derivations: PARKS,
+    check: /^fieldSituation\.env\.hour$/,
+    reason: "the hour of a lit background's light: BACKGROUND_HOUR of background.ts, noon",
+  },
+  {
+    derivations: [TEXT_BOX, REPLAY_PLAN],
+    check: /^core\.strbuf( length)?$/,
+    reason: "the printed block's page and its length; the guard holds CHAR_EOM behind it",
+  },
+  {
+    derivations: [REPLAY_PLAN],
+    check: /^(returnData|returnSize)$/,
+    reason: 'the reply a block clears, as BtlAdapter_SetCmd does',
+  },
+  {
+    derivations: [REPLAY_PLAN],
+    check: /^sendCmd\.size$/,
+    reason: "the length of the block's packed bytes, whose widths say nothing alone",
+  },
+]
 
 /** The derived numbers that our code fixes, equal on both sides whatever pokebw2 holds. */
 export const OURS_DERIVED: readonly OursDerived[] = [
@@ -42,7 +96,7 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     reason: "a side's count: empty before the park, the parties' length after it",
   },
   {
-    derivations: ['park(ENTRY)', 'directEntry(ENTRY, GAUGE)'],
+    derivations: PARKS,
     check: /^fieldSituation\.env\.hour$/,
     key: 'oneOf',
     reason: "the hour of a lit background's light: BACKGROUND_HOUR of background.ts, noon",
@@ -54,7 +108,7 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     reason: "the battle checks' clear words: a local battle, a command not yet answered",
   },
   {
-    derivations: ['replayPlan(REPLAY_NUMBERS, ADAPTER_LAYOUT)'],
+    derivations: [REPLAY_PLAN],
     check: /^returned$/,
     key: 'value',
     reason: "the write that hands a block over clears returned, as BtlAdapter_SetCmd's last step",
@@ -78,4 +132,5 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     key: 'address',
     reason: "a slot's address, read from the run's RAM: the same start on both sides",
   },
+  ...OURS_WRITTEN.map((one) => ({ ...one, key: 'bytes' })),
 ]

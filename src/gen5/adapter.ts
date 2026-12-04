@@ -6,18 +6,8 @@
 // BtlAdapter_WaitCmd never reports a reply in that state, so it never takes the client's answer.
 // The layout and the values come from build/gen5/bw2.json; this module holds none of the game's
 // numbers. Adapter fields are ARM9 words, little-endian, unlike the block's own bytes.
-import type { Bw2Numbers, FieldLayout, StructLayout } from './bw2-numbers'
+import type { AdapterNumbers, FieldLayout, StructLayout } from './bw2-numbers'
 import { littleEndian, type MemoryWrite } from './ram-write.ts'
-
-export interface AdapterNumbers {
-  layout: StructLayout
-  /** The adapter command that plays server commands (BTL_ACMD_SERVER_CMD). */
-  serverCmd: number
-  /** The state the writes leave (BTL_ADAPTER_STATE_IDLE), which holds the server. */
-  heldState: number
-  /** The client's command queue (BTL_SERVER_CMD_QUE_SIZE), into which it copies the block. */
-  queueSize: number
-}
 
 function named(table: Readonly<Record<string, number>>, name: string): number {
   const value = table[name]
@@ -25,15 +15,13 @@ function named(table: Readonly<Record<string, number>>, name: string): number {
   return value
 }
 
-/** The adapter's numbers from the generated file, looked up by their pokebw2 names. */
-export function adapterNumbers(numbers: Bw2Numbers): AdapterNumbers {
-  return {
-    layout: numbers.adapter,
-    serverCmd: named(numbers.adapterCommands, 'BTL_ACMD_SERVER_CMD'),
-    heldState: named(numbers.adapterStates, 'BTL_ADAPTER_STATE_IDLE'),
-    queueSize: numbers.queueSize,
-  }
-}
+/** The adapter command that plays server commands. */
+const serverCommand = (numbers: AdapterNumbers) =>
+  named(numbers.adapterCommands, 'BTL_ACMD_SERVER_CMD')
+
+/** The state the writes leave, which holds the server. */
+const heldState = (numbers: AdapterNumbers) =>
+  named(numbers.adapterStates, 'BTL_ADAPTER_STATE_IDLE')
 
 function fieldOf(layout: StructLayout, name: string): FieldLayout {
   const field = layout.fields[name]
@@ -43,8 +31,8 @@ function fieldOf(layout: StructLayout, name: string): FieldLayout {
 
 /** The bytes a block of server commands may take: the smaller of the adapter's `sendCmd.data`
  * and the client's queue, into which the client copies the block. */
-export function blockRoom(numbers: Pick<AdapterNumbers, 'layout' | 'queueSize'>): number {
-  return Math.min(fieldOf(numbers.layout, 'sendCmd.data').size, numbers.queueSize)
+export function blockRoom(numbers: Pick<AdapterNumbers, 'adapter' | 'queueSize'>): number {
+  return Math.min(fieldOf(numbers.adapter, 'sendCmd.data').size, numbers.queueSize)
 }
 
 /** Throws unless the block holds a command and fits both the adapter and the client's queue. */
@@ -53,7 +41,7 @@ function checkBlock(length: number, numbers: AdapterNumbers): void {
   const room = blockRoom(numbers)
   if (length <= room) return
   const holder =
-    room < fieldOf(numbers.layout, 'sendCmd.data').size ? "the client's queue" : 'sendCmd.data'
+    room < fieldOf(numbers.adapter, 'sendCmd.data').size ? "the client's queue" : 'sendCmd.data'
   throw new RangeError(`The block has ${String(length)} bytes; ${holder} holds ${String(room)}.`)
 }
 
@@ -65,7 +53,7 @@ export function commandWrites(
   command: number,
   data: Uint8Array,
 ): MemoryWrite[] {
-  const { layout } = numbers
+  const { adapter: layout } = numbers
   const whole = (field: string, value: number): MemoryWrite => {
     const { offset, size } = fieldOf(layout, field)
     const bytes = littleEndian(value, size, field)
@@ -83,7 +71,7 @@ export function commandWrites(
     whole('sendCmd.size', data.length),
     whole('sendCmd.cmd', command),
     whole('cmd', command),
-    whole('state', numbers.heldState),
+    whole('state', heldState(numbers)),
     whole('returnData', 0),
     whole('returnSize', 0),
     { kind: 'bits', field: 'returned', address: adapterAddress + returned.offset, mask, value: 0 },
@@ -97,13 +85,13 @@ export function adapterWrites(
   block: Uint8Array,
 ): MemoryWrite[] {
   checkBlock(block.length, numbers)
-  return commandWrites(numbers, adapterAddress, numbers.serverCmd, block)
+  return commandWrites(numbers, adapterAddress, serverCommand(numbers), block)
 }
 
 /** The write that holds the server: the adapter's state IDLE, which BtlAdapter_WaitCmd never
  * counts as a reply, so the server waits for the player's action for good. */
 export function holdWrites(numbers: AdapterNumbers, adapterAddress: number): MemoryWrite[] {
-  const { offset, size } = fieldOf(numbers.layout, 'state')
-  const bytes = littleEndian(numbers.heldState, size, 'state')
+  const { offset, size } = fieldOf(numbers.adapter, 'state')
+  const bytes = littleEndian(heldState(numbers), size, 'state')
   return [{ kind: 'bytes', field: 'state', address: adapterAddress + offset, bytes }]
 }

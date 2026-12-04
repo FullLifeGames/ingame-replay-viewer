@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AdapterNumbers } from '../src/gen5/adapter'
-import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures'
+import { ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures'
 import { GEN5_REPLAY_VERSION, type Gen5Replay } from '../src/gen5/backend/replay'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers'
@@ -12,14 +11,8 @@ import { momentSteps } from './gen5-moment-plan'
 import type { Battle } from './gen5-moment-read'
 import { moveBankOf, moveNum } from './gen5-move-lines-testing'
 
-// Invented numbers: the adapter of src/gen5's fixtures, an adapter command, an address, and
-// message IDs of a small bank of our own.
-const ADAPTER_NUMBERS: AdapterNumbers = {
-  layout: ADAPTER_LAYOUT,
-  serverCmd: 0x0b,
-  heldState: 2,
-  queueSize: REPLAY_NUMBERS.queueSize,
-}
+// Invented numbers: the adapter of src/gen5's fixtures, an address, and message IDs of a small
+// bank of our own.
 const SETUP = {
   adapterNumbers: ADAPTER_NUMBERS,
   table: REPLAY_NUMBERS,
@@ -71,11 +64,11 @@ const named = (step: MacroStep) => ('name' in step ? `${step.kind} ${step.name}`
 // player answered the action menu, as the moment does, and hold the last scene as a whole replay
 // does (src/gen5/replay-plan.ts).
 describe('blocksScene', () => {
-  // Invented adapter command and state under their pokebw2 names, as ADAPTER_NUMBERS gives them.
+  // The adapter's invented command and state beside the replay's numbers.
   const numbers = {
     ...REPLAY_NUMBERS,
-    adapterCommands: { BTL_ACMD_SERVER_CMD: ADAPTER_NUMBERS.serverCmd },
-    adapterStates: { BTL_ADAPTER_STATE_IDLE: ADAPTER_NUMBERS.heldState },
+    adapterCommands: ADAPTER_NUMBERS.adapterCommands,
+    adapterStates: ADAPTER_NUMBERS.adapterStates,
   } as unknown as Bw2Numbers
   const party = (monId: number) => ({ mons: [{ monId }] })
   const battle = { adapter: SETUP.adapter, parties: { near: party(5), far: party(FAR_MON) } }

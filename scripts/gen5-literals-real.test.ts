@@ -72,6 +72,8 @@ const GENERATED = {
     single: { clientCount: 9, posClientIds: [5, 6], clients: { player: 7, opponent: 1 } },
   },
   entry: { setupIndices: { player: 2, opponent: 3 } },
+  adapterCommands: { BTL_ACMD_SERVER_CMD: 12 },
+  queueSize: 600,
 }
 
 const NUMBERS_TYPES = join(GEN5_PATHS.repo, 'src/gen5/bw2-numbers.ts')
@@ -143,6 +145,13 @@ const SCENES = {
     `const monCore = { size: 0x48, align: 4, fields: { monId: { offset: 7 * 7, size: 1 } } }`,
     `export const SHORT = { monCore } as unknown as BattleNumbers`,
   ],
+  adapter: [
+    `export const ADAPTER: AdapterNumbers = {`,
+    `  adapterCommands: { BTL_ACMD_SERVER_CMD: 13 }, adapterStates: {}, queueSize: 600,`,
+    `  adapter: { size: 0x50, align: 4, fields: {} },`,
+    `}`,
+    `export const COMMAND = { adapterCommands: { BTL_ACMD_SERVER_CMD: 12 } } as unknown as AdapterNumbers`,
+  ],
 }
 
 /** A code module of the scenes: two functions that derive a plan from the numbers, and two that
@@ -158,7 +167,7 @@ const DERIVING = [
   '',
 ]
 
-const IMPORT = `import type { ArgPut, BattleNumbers, Bw2Numbers, Bw2Symbol, EntryNumbers, ServerCmdTable, Sides, SingleBattle } from '${NUMBERS_TYPES}'`
+const IMPORT = `import type { AdapterNumbers, ArgPut, BattleNumbers, Bw2Numbers, Bw2Symbol, EntryNumbers, ServerCmdTable, Sides, SingleBattle } from '${NUMBERS_TYPES}'`
 
 describe('the typed-literal check on invented specs', () => {
   const folder = mkdtempSync(join(tmpdir(), 'gen5-literals-'))
@@ -246,6 +255,15 @@ describe('the typed-literal check on invented specs', () => {
       '9 BattleNumbers.monCore.fields.monId',
     ])
   })
+
+  // Scene: #158, the adapter's numbers under names of our own passed the check unread.
+  it("reads the adapter's numbers by pokebw2's roles", () => {
+    expect(found('adapter')).toEqual([
+      '2 AdapterNumbers.queueSize',
+      '6 AdapterNumbers.adapterCommands.BTL_ACMD_SERVER_CMD',
+    ])
+  })
+
   // Scene: a new function that derives a check from the numbers must not slip past the table.
   it('finds each exported function that takes the numbers and gives a plan', () => {
     expect([...deriving].sort()).toEqual(['checks', 'steps'])
