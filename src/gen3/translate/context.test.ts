@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build'
-import { scriptOf } from '../../script/testing'
+import { doublesScriptOf, scriptOf } from '../../script/testing'
 import { Gen3Error } from '../errors'
 import { Context } from './context'
 
@@ -25,5 +25,22 @@ describe('Context', () => {
     expect(() => ctx.mon({ side: 'near', index: 0 })).toThrow(Gen3Error)
     expect(() => ctx.revealed({ side: 'far', index: 0 })).toThrow(/no team member 0 on the far/)
     expect(() => ctx.player('far')).toThrow(/no player on the far side/)
+  })
+  it('finds a Pokémon by its position, and one on the bench only beside its team slot', () => {
+    const ctx = new Context(doublesScriptOf())
+    const right = { side: 'far', index: 1, position: 'right' } as const
+    ctx.enter(right, 0)
+
+    expect(ctx.positionOf({ side: 'far', index: 1 })).toBe('farRight')
+    expect(ctx.slotPositionOf(right)).toBe('farRight')
+    expect(() => ctx.positionOf({ ...right, index: 0 })).toThrow(/0 is not active on the far side/)
+    expect(ctx.slotPositionOf({ ...right, index: 0 })).toBe('far')
+  })
+
+  it('plays the field at the first Pokémon out, or at the near position with none', () => {
+    const ctx = new Context(doublesScriptOf())
+    expect(ctx.active.fieldPosition()).toBe('near')
+    ctx.enter({ side: 'far', index: 1, position: 'right' }, 0)
+    expect(ctx.active.fieldPosition()).toBe('farRight')
   })
 })

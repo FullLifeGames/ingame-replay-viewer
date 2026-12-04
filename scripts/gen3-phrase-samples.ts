@@ -67,11 +67,15 @@ const withValue = (placeholder: string, value: string, ...before: unknown[]): Sa
 })
 
 const lumBerry = withValue('B_LAST_ITEM', nb('Lum Berry'), FAR)
+/** Two foes of a spread move: the game inserts the second one's name alone. */
+const twoFoes = withValue('B_DEF_PARTNER_NAME', 'Dugtrio', FAR)
 const rockSlide = withValue('B_CURRENT_MOVE', nb('Rock Slide'), FAR)
 
 export const SAMPLES: Readonly<Record<string, Sample>> = {
   'moves.usedMove': withValue('B_BUFF3', nb('Rock Slide'), FAR),
   'moves.hitCount': { args: [3], fill: { B_BUFF1: '3', B_BUFF2: 's' } },
+  'moves.superEffectiveOnTwo': twoFoes,
+  'moves.notVeryEffectiveOnTwo': twoFoes,
   'stats.rose': {
     args: [FAR, nb('Sp. Atk'), nb(' sharply')],
     fill: { B_BUFF1: nb('Sp. Atk'), B_BUFF2: nb(' sharply') },
@@ -111,7 +115,19 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
     args: [ERIC, FAR.name],
     fill: { B_LINK_OPPONENT1_NAME: ERIC, B_BUFF1: FAR.name },
   },
+  'field.sentOutTwo': {
+    args: [ERIC, FAR.name, NEAR.name],
+    fill: {
+      B_LINK_OPPONENT1_NAME: ERIC,
+      B_OPPONENT_MON1_NAME: FAR.name,
+      B_OPPONENT_MON2_NAME: NEAR.name,
+    },
+  },
   'field.go': withValue('B_BUFF1', FAR.name),
+  'field.goTwo': {
+    args: [FAR.name, NEAR.name],
+    fill: { B_PLAYER_MON1_NAME: FAR.name, B_PLAYER_MON2_NAME: NEAR.name },
+  },
   'field.comeBack': withValue('B_BUFF1', FAR.name),
   'field.withdrew': {
     args: [ERIC, FAR.name],
@@ -129,6 +145,8 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'field.reflectGone': { args: [FOES] },
   'field.lightScreenGone': { args: [FOES] },
   'field.safeguardGone': { args: [FOES] },
+  'field.tailwind': { args: [FOES_INSIDE] },
+  'field.tailwindEnds': { args: [FOES] },
   'field.woreOff': withValue('B_BUFF1', nb('Light Screen'), FOES),
   'effects.perish': withValue('B_BUFF1', '3', FAR),
   'effects.cursed': { args: [NEAR, FAR], fill: { B_ATK_NAME_WITH_PREFIX: 'Dugtrio' } },
@@ -167,11 +185,20 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
     args: [NEAR, FAR, nb('Choice Band')],
     fill: { B_ATK_NAME_WITH_PREFIX: 'Dugtrio', B_LAST_ITEM: nb('Choice Band') },
   },
+  'items.frisked': withValue('B_LAST_ITEM', 'Leftovers', FAR),
+  'items.flung': withValue('B_LAST_ITEM', 'Leftovers', FAR),
+  'items.redCard': { args: [FAR, NEAR], fill: { B_ATK_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'items.hungOn': withValue('B_LAST_ITEM', nb('Focus Sash'), FAR),
   'items.berryWeakened': withValue('B_LAST_ITEM', nb('Chople Berry'), FAR),
   'items.ejected': withValue('B_LAST_ITEM', nb('Eject Button'), FAR),
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),
   'items.actsFaster': withValue('B_BUFF1', nb('Custap Berry'), FAR),
   'items.acquired': withValue('B_ATK_ABILITY', 'Mummy', FAR),
+  'turns.switchedPlaces': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
+  'turns.readyToHelp': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
+  'turns.protectsTeam': {
+    args: [nb('Wide Guard'), FOES_INSIDE],
+    fill: { B_CURRENT_MOVE: nb('Wide Guard') },
+  },
   'charge.tookTarget': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
 }

@@ -32,13 +32,13 @@ import {
   singleTurn as lastsTheTurn,
 } from '../text/phrases-turn'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
-import { HIT_TURN, isFutureMove } from './anim-turn'
+import { isFutureMove } from './anim-turn'
 import { dynamaxEnd, dynamaxStart } from './dynamax'
+import { futureHit } from './future'
 import { gasWaits } from './gas'
 import { hit, hitLines } from './hits'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
-import { playMove } from './moves'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
 
@@ -83,7 +83,7 @@ export function effectStart(event: EventOf<'effectStart'>, ctx: Context): void {
   const { who, effect, line } = event
   const volatile = VOLATILES[toID(effect.name)]
   if (volatile !== undefined) {
-    ctx.emit(line, { op: 'volatile', side: ctx.activeSide(who), volatile, on: true })
+    ctx.emit(line, { op: 'volatile', side: ctx.positionOf(who), volatile, on: true })
   }
   const cost = ctx.near(1)
   if (cost?.kind === 'damage' && isSubstituteCost(event, cost)) bar(cost, ctx)
@@ -112,7 +112,7 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
   if (!event.silent) ctx.print(line, endLine(event, ctx))
   if (!event.silent && isFutureMove(effect.name)) futureHit(event, ctx)
   if (volatile !== undefined) {
-    ctx.emit(line, { op: 'volatile', side: ctx.activeSide(who), volatile, on: false })
+    ctx.emit(line, { op: 'volatile', side: ctx.positionOf(who), volatile, on: false })
   } else if (event.silent) {
     ctx.note(line, mechanicGap(effect.name, 'ending'))
   }
@@ -130,28 +130,11 @@ function endLine(event: EventOf<'effectEnd'>, ctx: Context): PrintText {
   return effectEnded(mon, event.effect)
 }
 
-/**
- * A future attack's hit after its line (`BattleScript_MonTookFutureAttack`): the animation of the
- * Pokémon out on the other side, whose hit the damage after it plays. While no Pokémon is out
- * there, the game still plays the animation from the empty side, before the replacement comes in;
- * the stream has no MOVE without a user, so the hit plays none and notes it.
- */
-function futureHit(event: EventOf<'effectEnd'>, ctx: Context): void {
-  const { who, effect, line } = event
-  const user = across(who, ctx)
-  ctx.mover = user
-  if (user === undefined) {
-    ctx.note(line, mechanicGap(effect.name, 'hitting from a side with no Pokémon out'))
-    return
-  }
-  playMove({ line, user, move: effect.name }, who, HIT_TURN, ctx)
-}
-
 /** The hit that breaks a substitute: it takes the damage, fades, then the hit's lines follow. */
 function substituteBreaks(event: EventOf<'effectEnd'>, ctx: Context): void {
   const { who, effect, line } = event
-  const side = ctx.activeSide(who)
-  hit(line, side, event.effectiveness, ctx)
+  const side = ctx.positionOf(who)
+  hit(event, who, ctx)
   ctx.print(line, effectActivated(ctx.mon(who), effect))
   ctx.emit(line, { op: 'anim', side, anim: 'substituteFade' })
   ctx.print(line, effectEnded(ctx.mon(who), effect))
@@ -167,11 +150,11 @@ function substituteBreaks(event: EventOf<'effectEnd'>, ctx: Context): void {
 export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): void {
   const { who, effect, line } = event
   if (saidApart(event, ctx)) return
-  if (who !== undefined && takesDown(event, who, ctx)) {
+  if (who !== undefined && takesDown(event, ctx)) {
     ctx.takenDown = { ...event, who }
     return
   }
-  if (event.damage && who !== undefined) hit(line, ctx.activeSide(who), event.effectiveness, ctx)
+  if (event.damage && who !== undefined) hit(event, who, ctx)
   const source = sourceOf(event, ctx)
   ctx.print(line, effectActivated(who && ctx.mon(who), effect, source && ctx.mon(source)))
   hitLines(event, ctx)
@@ -201,17 +184,28 @@ function celebrates({ effect, line }: EventOf<'effectActivate'>, ctx: Context): 
   return true
 }
 
-/** The Pokémon out on the side across from `who`, if one is. */
-const across = (who: PokemonRef, ctx: Context) => ctx.activeOn(who.side === 'near' ? 'far' : 'near')
+/** The Pokémon that `who` fell in love with: its start names it, or the move before that does. */
+function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
+  const told = ctx.script.events.slice(0, ctx.at)
+  const at = told.findLastIndex(
+    (event) =>
+      event.kind === 'effectStart' &&
+      toID(event.effect.name) === ATTRACT &&
+      sameMon(event.who, who),
+  )
+  const start = told[at]
+  if (start?.kind !== 'effectStart') return undefined
+  return start.source ?? told.slice(0, at).findLast((event) => event.kind === 'move')?.user
+}
 
 /**
  * The Pokémon of `[of]`. Attract's line each turn names the one its holder loves; with no `[of]`
- * that is the Pokémon out across, since infatuation ends as its source leaves the field.
+ * that is the one it fell in love with, or the Pokémon out across.
  */
 function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
   const { who, effect, source } = event
   if (source !== undefined || who === undefined || toID(effect.name) !== ATTRACT) return source
-  return across(who, ctx)
+  return loveOf(who, ctx) ?? ctx.active.across(who)
 }
 
 /** Whether a Pursuit's activation in this turn called `who` back before its switch. */
@@ -225,12 +219,15 @@ export function pursuedBefore(who: PokemonRef, ctx: Context): boolean {
   return false
 }
 
-/** Destiny Bond waits when a faint of another Pokémon, its attacker, follows in the turn. */
-function takesDown(event: EventOf<'effectActivate'>, holder: PokemonRef, ctx: Context): boolean {
+/**
+ * Destiny Bond waits when the faint of its attacker, the Pokémon whose move the log shows last,
+ * follows in the turn.
+ */
+function takesDown(event: EventOf<'effectActivate'>, ctx: Context): boolean {
   if (toID(event.effect.name) !== DESTINY_BOND) return false
   for (const later of ctx.script.events.slice(ctx.at + 1)) {
     if (later.kind === 'turn') return false
-    if (later.kind === 'faint' && !sameMon(holder, later.who)) return true
+    if (later.kind === 'faint' && sameMon(ctx.mover, later.who)) return true
   }
   return false
 }
@@ -238,7 +235,7 @@ function takesDown(event: EventOf<'effectActivate'>, holder: PokemonRef, ctx: Co
 /** Before the faint of Destiny Bond's attacker `who`: the held line, then its bar drains. */
 export function takeDown(who: PokemonRef, line: number, ctx: Context): void {
   const held = ctx.takenDown
-  if (held === undefined || sameMon(held.who, who)) return
+  if (held === undefined || !sameMon(ctx.mover, who)) return
   ctx.takenDown = undefined
   ctx.print(held.line, effectActivated(ctx.mon(held.who), held.effect))
   drain(who, line, ctx)
@@ -248,10 +245,11 @@ export function transform({ who, into, line }: EventOf<'transform'>, ctx: Contex
   ctx.print(line, transformed(ctx.mon(who), ctx.revealed(into).species))
 }
 
-export function singleTurn({ who, effect, line }: EventOf<'singleTurn'>, ctx: Context): void {
+export function singleTurn(event: EventOf<'singleTurn'>, ctx: Context): void {
+  const { who, effect, source, line } = event
   const anim = SINGLE_TURN_ANIM[toID(effect.name)]
-  if (anim !== undefined) ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim })
-  ctx.print(line, lastsTheTurn(ctx.mon(who), effect))
+  if (anim !== undefined) ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim })
+  ctx.print(line, lastsTheTurn(ctx.mon(who), effect, source && ctx.mon(source)))
 }
 
 /** Rage starts without a line; the game says it as a hit raises Attack. */

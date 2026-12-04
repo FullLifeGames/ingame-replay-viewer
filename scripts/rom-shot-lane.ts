@@ -93,6 +93,7 @@ export function readLaneStream(text: string, file: string): Stream {
     throw new Error(`${file}: row 0 holds no trainers and parties`)
   }
   return {
+    battleType: (head.battleType ?? 'single') as Stream['battleType'],
     trainers: head.trainers as Stream['trainers'],
     parties: head.parties as Stream['parties'],
     instructions: rest.flatMap((row, at) => instructionOf(row, at + 1, file)),

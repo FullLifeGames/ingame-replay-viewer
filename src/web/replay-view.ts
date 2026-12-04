@@ -5,7 +5,7 @@
 // replay file (#56). Both pages write their status line here (#59): a failure's visitor line, its
 // module's words under "Details", and the report link under it.
 import type { ReplayChoice, ReplayPlace, ReplaySummary } from './replay-choice'
-import { FIRST_REPLAY, TEST_REPLAYS } from './replays'
+import { EXAMPLE_REPLAYS, FIRST_REPLAY } from './replays'
 import { reportLink } from './report-link'
 import { countText, notShownHeading, type NotShownRow, rowParts } from './not-shown-list'
 import {
@@ -184,12 +184,12 @@ type StatusView = ReplayView & PickView
 type ReplayChooser = Pick<ReplayChoice, 'pickTestReplay' | 'loadReplay'> & PickFlow
 
 /**
- * Offers the test replays and picks the first, so the list shows at once; a later pick or Load
+ * Offers the example replays and picks the first, so the list shows at once; a later pick or Load
  * shows its list and asks for Start.
  */
 export function wireReplays(chooser: ReplayChooser, view: StatusView): void {
   const pick = (id: string, then?: Then): void => {
-    const replay = TEST_REPLAYS.find((test) => test.id === id)
+    const replay = EXAMPLE_REPLAYS.find((test) => test.id === id)
     if (replay !== undefined) void showPick(view, chooser.pickTestReplay(replay), chooser, then)
   }
   view.testReplay.addEventListener('change', () => {
@@ -199,7 +199,7 @@ export function wireReplays(chooser: ReplayChooser, view: StatusView): void {
     event.preventDefault()
     void showPick(view, chooser.loadReplay(view.replayInput.value), chooser, loadedFrom(view))
   })
-  view.offer(TEST_REPLAYS, FIRST_REPLAY)
+  view.offer(EXAMPLE_REPLAYS, FIRST_REPLAY)
   pick(FIRST_REPLAY)
 }
 

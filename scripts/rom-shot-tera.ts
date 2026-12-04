@@ -5,14 +5,14 @@
 // type's indicator instead of "Lv" (UpdateLvlInHealthbox, U/src/battle_interface.c:879-886).
 import type { Stream } from '../src/gen3/stream/instructions.ts'
 
-import { SCREEN } from './rom-shot-probes.ts'
+import { healthboxAt } from './rom-shot-places.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 
 /**
  * The healthbox of the first Terastallized mon on the frame before TERA and on the frame after it.
  * A frame inside the op could show the charge, which hides both healthboxes for its whole length
  * (LaunchBattleAnimation, U/src/battle_anim.c:377-399), or the activate's white fade. The frame
- * after the op shows what lasts: the indicator in the healthbox of the side that Terastallized.
+ * after the op shows what lasts: the indicator in the healthbox of the mon that Terastallized.
  */
 export function teraScene(stream: Stream): Scene | undefined {
   const at = stream.instructions.findIndex((instruction) => instruction.op === 'tera')
@@ -26,6 +26,6 @@ export function teraScene(stream: Stream): Scene | undefined {
       { name: before, done: at, frames: 0 },
       { name, done: at + 1, frames: 0 },
     ],
-    check: { probe: 'differs', before, after: name, region: SCREEN.healthbox[tera.side] },
+    check: { probe: 'differs', before, after: name, region: healthboxAt(stream, tera.side) },
   }
 }

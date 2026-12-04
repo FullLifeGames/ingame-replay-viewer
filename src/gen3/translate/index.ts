@@ -5,7 +5,7 @@ import type { Fallback } from '../fallbacks'
 import type { Stream } from '../stream/instructions'
 import { ability, closePopUp, inCausePopUp } from './abilities'
 import { Context, type EventOf, type Placed } from './context'
-import { doublesOnly } from './doubles'
+import { combine, swap, waiting } from './doubles'
 import {
   block,
   copyBoost,
@@ -40,6 +40,8 @@ import { negativeStatReset, statChange, statLimit, statReset } from './stats'
 import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
 import { zBroken, zPower } from './zmoves'
+import { playWaiting } from './spread'
+import { orderSpreads } from './spread-order'
 import { tablesOf } from './tables'
 
 type Handler<K extends ScriptEvent['kind']> = (event: EventOf<K>, ctx: Context) => void
@@ -99,9 +101,9 @@ const HANDLERS = {
   hitCount,
   zPower,
   zBroken,
-  swap: doublesOnly,
-  waiting: doublesOnly,
-  combine: doublesOnly,
+  swap,
+  waiting,
+  combine,
 } satisfies { readonly [K in ScriptEvent['kind']]: Handler<K> }
 
 export interface Translation extends Omit<Stream, 'instructions'> {
@@ -110,12 +112,14 @@ export interface Translation extends Omit<Stream, 'instructions'> {
   readonly fallbacks: readonly Fallback[]
 }
 
-export function translate(script: BattleScript): Translation {
-  const ctx = new Context(script)
+export function translate(battle: BattleScript): Translation {
+  const { script, spreads } = orderSpreads(battle)
+  const ctx = new Context(script, spreads)
   for (const [index, event] of script.events.entries()) {
     ctx.at = index
     if (event.kind !== 'switchIn') endIntro(ctx)
     closePopUp(event, ctx)
+    playWaiting(event, ctx)
     const handle = HANDLERS[event.kind] as (event: ScriptEvent, ctx: Context) => void
     inCausePopUp(event, ctx, () => {
       handle(event, ctx)

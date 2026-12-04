@@ -62,7 +62,7 @@ bool32 Replay_OpAbility(const volatile u8 *operands, u32 step)
         DestroyAbilityPopUp(battler);
         return TRUE;
     }
-    CreateAbilityPopUp(battler, ability, FALSE);
+    CreateAbilityPopUp(battler, ability, IsDoubleBattle());
     Replay_Wait(B_WAIT_TIME_SHORT);
     return FALSE;
 }

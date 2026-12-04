@@ -24,7 +24,7 @@
 import { Dex } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
-import type { PokemonRef } from '../../script/types'
+import type { PlacedRef, PokemonRef } from '../../script/types'
 import { animGap } from '../fallbacks'
 import type { Instruction } from '../stream/instructions'
 import { chargeTurnOf } from '../tables/charge'
@@ -40,16 +40,18 @@ import {
   oneHitKo,
   usedMove,
 } from '../text/phrases'
+import type { BattlerPosition } from '../stream/format'
+import { namedPosition } from './active'
 import { type Context, type EventOf, sameMon } from './context'
 import { animTurnOf, animTurnOfAnim, CHARGE_TURN } from './anim-turn'
 import { afterHitTurn, hide, showBeforeMove } from './hidden'
 import { startMove } from './hits'
+import { sayFlung } from './items'
+import { eventsOfMove } from './move-events'
+import { playInOrder } from './spread'
 
 /** The events right after a move that mean it did nothing: MISSED is the move's own `miss` flag. */
 const NO_EFFECT: ReadonlySet<ScriptEvent['kind']> = new Set(['fail', 'immune', 'block'])
-
-/** The events that start the next action. */
-const ACTIONS: ReadonlySet<ScriptEvent['kind']> = new Set(['move', 'cant', 'turn'])
 
 /** The first event after the move in hand past those played ahead: a status Z-Move's Z effect. */
 function afterPlayedAhead(ctx: Context): number {
@@ -60,52 +62,47 @@ function afterPlayedAhead(ctx: Context): number {
   return offset
 }
 
-/**
- * The events the move in hand logs: up to the next action, or the empty line that Showdown puts
- * before the end of the turn (`case 'residual': this.add('')`, sim/battle.ts). They start past the
- * Z effect that its Z-Power played (`zmoves.ts`).
- */
-function eventsOfMove(ctx: Context, { line }: EventOf<'move'>): ScriptEvent[] {
-  const spacer = ctx.script.dropped.find((drop) => drop.line > line && drop.reason === 'spacer')
-  const end = spacer?.line ?? Infinity
-  const first = afterPlayedAhead(ctx)
-  const events: ScriptEvent[] = []
-  for (let event = ctx.near(first); event !== undefined; event = ctx.near(first + events.length)) {
-    if (event.line > end || ACTIONS.has(event.kind)) break
-    events.push(event)
-  }
-  return events
-}
+/** Whom the move is at: those a spread move hits, its one target, or else its user. */
+const targetsOf = ({ user, target = user, spread = [target] }: EventOf<'move' | 'anim'>) => spread
+
+/** Whether the move hit nobody: a spread move names whom it hit, any other has a line after it. */
+const hitsNobody = ({ spread }: EventOf<'move' | 'anim'>, next: ScriptEvent | undefined) =>
+  spread === undefined ? next !== undefined && NO_EFFECT.has(next.kind) : spread.length === 0
+
+/** Whether `event` is a line of one of the move's targets. */
+const onTarget = (event: ScriptEvent, move: EventOf<'move'>) =>
+  'who' in event && targetsOf(move).some((target) => sameMon(event.who, target))
 
 /**
  * Whether a line of the move shows that it changed something: a line on its target other than a
  * limit or a no-effect line, or its user's faint (Memento). Another Pokémon's lines do not count.
  */
-function changed(event: ScriptEvent, { user, target = user }: EventOf<'move'>): boolean {
+function changed(event: ScriptEvent, move: EventOf<'move'>): boolean {
   if (event.kind === 'statLimit' || NO_EFFECT.has(event.kind)) return false
-  if (event.kind === 'faint') return sameMon(event.who, user)
-  return 'who' in event && sameMon(event.who, target)
+  if (event.kind === 'faint') return sameMon(event.who, move.user)
+  return onTarget(event, move)
 }
 
 /** Whether the move's own lines hold a stat of its target at its limit and change nothing else. */
 function onlyLimits(move: EventOf<'move'>, events: readonly ScriptEvent[]): boolean {
-  const target = move.target ?? move.user
-  const limit = (event: ScriptEvent) => event.kind === 'statLimit' && sameMon(event.who, target)
+  const limit = (event: ScriptEvent) => event.kind === 'statLimit' && onTarget(event, move)
   return events.some(limit) && !events.some((event) => changed(event, move))
 }
 
 /** Whether the move's target took it in by its ability: a heal by an ability, right after it. */
-function absorbed(next: ScriptEvent | undefined, { user, target }: EventOf<'move'>): boolean {
+function absorbed(next: ScriptEvent | undefined, event: EventOf<'move'>): boolean {
+  const { user, target, spread } = event
+  if (spread !== undefined) return false
   if (next?.kind !== 'heal' || next.cause?.kind !== 'ability' || target === undefined) return false
   return !sameMon(user, target) && sameMon(next.who, target)
 }
 
-/** Whether the move in hand did nothing: a no-effect line, an absorb, or only stats at limit. */
-function didNothing(event: EventOf<'move'>, ctx: Context): boolean {
+/** Whether the move in hand did nothing: it hit nobody, an absorb, or only stats at limit. */
+function didNothing(event: EventOf<'move'>, events: readonly ScriptEvent[], ctx: Context): boolean {
   const next = ctx.near(afterPlayedAhead(ctx))
-  if (next !== undefined && NO_EFFECT.has(next.kind)) return true
-  if (absorbed(next, event)) return true
-  return next?.kind === 'statLimit' && onlyLimits(event, eventsOfMove(ctx, event))
+  if (hitsNobody(event, next) || absorbed(next, event)) return true
+  // A spread move's first lines can be of a Pokémon it does not hit.
+  return (next?.kind === 'statLimit' || event.spread !== undefined) && onlyLimits(event, events)
 }
 
 /** What the MOVE op plays: a move's animation, and the type its look reads, if the log names one. */
@@ -142,44 +139,84 @@ function animatedMove({ move: name, anim: look, line }: EventOf<'move'>, ctx: Co
 
 /** Sleep Talk and a locked move (`calledBy`) change nothing: the game says "used" each time. */
 export function move(event: EventOf<'move'>, ctx: Context): void {
-  const { user, target, line } = event
+  const { user, line } = event
   ctx.note(line, moveOf(event.move).fallback)
   ctx.print(line, usedMove(ctx.mon(user), event.move))
   ctx.mover = user
-  const events = eventsOfMove(ctx, event)
-  let played: Instruction | undefined
-  if (!(event.miss || event.still || event.notarget || didNothing(event, ctx))) {
-    const animTurn = animTurnOf(event, events, ctx)
-    showBeforeMove(event, animTurn, ctx)
-    played = playMove({ ...event, ...animatedMove(event, ctx) }, target ?? user, animTurn, ctx)
-  }
-  afterHitTurn(event, played, events, ctx)
-  startMove(events, played, ctx)
+  const events = eventsOfMove(ctx.script, event, ctx.at + afterPlayedAhead(ctx))
+  const unplayed = event.miss ?? event.still ?? event.notarget ?? didNothing(event, events, ctx)
+  playInOrder(
+    event,
+    () => {
+      const played = unplayed ? undefined : animate(event, events, ctx)
+      afterHitTurn(event, played, events, ctx)
+      startMove(events, played, ctx)
+    },
+    ctx,
+  )
+}
+
+/**
+ * Whether a move is at the foes as a whole, so that it plays once at the left one
+ * (`GetBattleMoveTarget`, src/battle_util.c): one that does damage or changes stats. Any other, such
+ * as Dark Void, plays at the first one it works on (`Cmd_attackanimation`).
+ */
+function isAtFoes({ move: name, spread }: EventOf<'move' | 'anim'>): boolean {
+  if (spread === undefined) return false
+  const { target, category, boosts } = Dex.moves.get(name)
+  return target.startsWith('allAdjacent') && (category !== 'Status' || Boolean(boosts))
+}
+
+/** Whom the animation is at: the left foe, even behind Protect, or the first one the move hits. */
+function aimOf(event: EventOf<'move' | 'anim'>, ctx: Context): PlacedRef {
+  const [target = event.user] = targetsOf(event)
+  return (isAtFoes(event) ? ctx.active.across(event.user) : undefined) ?? target
+}
+
+/** The MOVE of a move line, on the turn and with the look its lines name. */
+function animate(
+  event: EventOf<'move'>,
+  events: readonly ScriptEvent[],
+  ctx: Context,
+): Instruction {
+  const animTurn = animTurnOf(event, events, ctx)
+  sayFlung(event.user, events, ctx)
+  showBeforeMove(event, animTurn, ctx)
+  return playMove({ ...event, ...animatedMove(event, ctx) }, aimOf(event, ctx), animTurn, ctx)
 }
 
 interface Played {
   readonly line: number
-  readonly user: PokemonRef
+  readonly user: PlacedRef
   readonly move: string
   /** The type the animation reads, written as MOVE_TYPE right before the MOVE (#89). */
   readonly type?: number
 }
 
 /**
- * The MOVE of `move` by its user at `target`'s side on the animation turn `animTurn`, after the
+ * Where a move at `target` plays: at its position, or, once it left the field, at the Pokémon out
+ * on its side. MOVE names battlers that are out.
+ */
+function aimedAt(target: PlacedRef, ctx: Context): BattlerPosition {
+  const [left] = ctx.active.on(target.side)
+  return ctx.active.find(target) ?? namedPosition(left ?? target)
+}
+
+/**
+ * The MOVE of `move` by its user at `target` on the animation turn `animTurn`, after the
  * MOVE_TYPE of its look's type, if it has one. No MOVE and no TURN may come between the two:
  * both clear the type.
  */
 export function playMove(
   { line, user, move: name, type }: Played,
-  target: PokemonRef,
+  target: PlacedRef,
   animTurn: number,
   ctx: Context,
 ): Instruction {
   const played: Instruction = {
     op: 'move',
-    user: ctx.activeSide(user),
-    target: target.side,
+    user: ctx.positionOf(user),
+    target: aimedAt(target, ctx),
     move: moveOf(name).number,
     animTurn,
   }
@@ -255,11 +292,13 @@ export function prepare(event: EventOf<'prepare'>, ctx: Context): void {
   hide(event, ctx)
 }
 
-/** Solar Beam's hit in sun on its charge turn; a beam that misses or fails plays nothing. */
+/** A hit on its charge turn, as Solar Beam's in sun; one that misses or fails plays nothing. */
 export function anim(event: EventOf<'anim'>, ctx: Context): void {
-  const next = ctx.near(1)
-  if (event.miss || event.notarget || (next !== undefined && NO_EFFECT.has(next.kind))) return
-  const animTurn = animTurnOfAnim(event)
-  showBeforeMove(event, animTurn, ctx)
-  playMove(event, event.target ?? event.user, animTurn, ctx)
+  if (event.miss || event.notarget || hitsNobody(event, ctx.near(1))) return
+  const play = () => {
+    const animTurn = animTurnOfAnim(event)
+    showBeforeMove(event, animTurn, ctx)
+    playMove(event, aimOf(event, ctx), animTurn, ctx)
+  }
+  playInOrder(event, play, ctx)
 }

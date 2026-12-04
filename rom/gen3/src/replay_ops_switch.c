@@ -15,9 +15,9 @@
 // switch scripts). After a faint the stream has no WITHDRAW: the faint animation has taken the mon
 // off the field.
 
-void Replay_ReturnMonToBall(u32 side)
+void Replay_ReturnMonToBall(u32 position)
 {
-    u32 battler = Replay_GetBattler(side);
+    u32 battler = Replay_GetBattler(position);
 
     BtlController_EmitReturnMonToBall(battler, B_COMM_TO_CONTROLLER, FALSE);
     MarkBattlerForControllerExec(battler);

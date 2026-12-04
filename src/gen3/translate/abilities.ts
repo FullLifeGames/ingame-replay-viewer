@@ -28,7 +28,7 @@ function showPopUp(
   if (found.fallback !== undefined) return undefined
   const wait = waitBefore(event, name)
   if (wait !== undefined) ctx.emit(line, { op: 'pause', wait })
-  const up = { line, side: ctx.activeSide(holder), ability: found.number }
+  const up = { line, side: ctx.positionOf(holder), ability: found.number }
   ctx.emit(line, { op: 'ability', side: up.side, ability: up.ability, show: true })
   return up
 }

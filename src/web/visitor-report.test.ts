@@ -18,7 +18,7 @@ const REAL_VALUES: Readonly<Record<string, string>> = {
   // after the last it plays, as in the refusal specs.
   gen: String(Math.max(...PLAYED_GENS) + 1),
   formats: PLAYED_FORMATS,
-  gameType: 'doubles',
+  gameType: 'triples',
   line: '42',
   status: '404',
   file: 'smogtours-gen3ou-994052.json',

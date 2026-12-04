@@ -85,13 +85,19 @@ export function missingThatFails(name: string, missing: readonly string[]): stri
   return missing.filter((scene) => !GIMMICK_SCENES.includes(scene))
 }
 
+// The files of test/fixtures/replays/ and then those of its doubles/, named from the former.
+const replayNames = (): string[] =>
+  ['', 'doubles'].flatMap((dir) =>
+    readdirSync(join(REPLAY_DIR, dir)).map((name) => join(dir, name)),
+  )
+
 /** The ids of the test replays among the files of test/fixtures/replays/, in their order. */
 function testReplayIds(files: readonly string[]): string[] {
   return files.flatMap((name) => /-(\d+)\.json$/.exec(name)?.[1] ?? [])
 }
 
-/** The file in test/fixtures/replays/ of the test replay with this id. */
-export function replayFile(id: string, files: readonly string[]): string {
+/** The file in test/fixtures/replays/ of the test replay with this id, a double's in its doubles/. */
+export function replayFile(id: string, files: readonly string[] = replayNames()): string {
   const file = files.find((name) => name.endsWith(`-${id}.json`))
   if (file === undefined) {
     const ids = testReplayIds(files)
@@ -103,7 +109,7 @@ export function replayFile(id: string, files: readonly string[]): string {
 /** The named streams, then every test replay not named among them (wasm:run --all, #66). */
 export function withEveryTestReplay(
   names: readonly string[],
-  files: readonly string[] = readdirSync(REPLAY_DIR),
+  files: readonly string[] = replayNames(),
 ): string[] {
   return [...names, ...testReplayIds(files).filter((id) => !names.includes(id))]
 }
@@ -183,7 +189,7 @@ function readBuiltRom(paths: BuildPaths): { rom: Uint8Array; description: SlotDe
 function namedStreams(shot: typeof ShotStream, name: string): [string, Uint8Array][] {
   if (name === SEND_OUTS) return shot.sendOutBytes()
   if (name === HAND_MADE) return [[name, shot.handMadeBytes()]]
-  const file = join(REPLAY_DIR, replayFile(name, readdirSync(REPLAY_DIR)))
+  const file = join(REPLAY_DIR, replayFile(name))
   return [[name, shot.replayBytes(JSON.parse(readFileSync(file, 'utf8')))]]
 }
 

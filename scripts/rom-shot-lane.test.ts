@@ -97,6 +97,13 @@ describe('the rows of a lane’s stream', () => {
     expect(stream.instructions).toContainEqual({ op: 'moveType', type: 1 })
   })
 
+  it("read a single's battle type from a first row that names none, and a double's (#160)", () => {
+    const [head = '', ...rows] = SNAPSHOT.split('\n')
+    const double = JSON.stringify({ ...(JSON.parse(head) as object), battleType: 'double' })
+    expect(readLaneStream(SNAPSHOT, LANE_FILE).battleType).toBe('single')
+    expect(readLaneStream([double, ...rows].join('\n'), LANE_FILE).battleType).toBe('double')
+  })
+
   it('refuse a first row without trainers and parties, by the file', () => {
     expect(() => readLaneStream('{"line":1,"op":"intro"}\n', LANE_FILE)).toThrow(
       `${LANE_FILE}: row 0 holds no trainers and parties`,

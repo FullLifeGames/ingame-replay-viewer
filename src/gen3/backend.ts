@@ -1,6 +1,5 @@
 // The Gen 3 game backend (plan §6): a battle script in, the instruction stream for the replay slot
 // out, with the fallbacks it took and the battle script's dropped lines beside it.
-import { GameTypeRefusal } from '../script/errors'
 import type { BattleScript } from '../script/events'
 import type { DroppedLine } from '../script/types'
 import { GenerationRefusal } from './errors'
@@ -51,20 +50,13 @@ export interface Gen3Stream {
   readonly dropped: readonly DroppedLine[]
 }
 
-/** Throws a GameTypeRefusal on a double, which the stream does not play yet (#157). */
-function refuseDoubles({ doubles }: BattleScript): void {
-  if (doubles !== undefined) throw new GameTypeRefusal(doubles.line, 'doubles')
-}
-
 export function buildGen3Stream(script: BattleScript): Gen3Stream {
-  refuseDoubles(script)
   if (!PLAYED_GENS.includes(script.gen)) {
     throw new GenerationRefusal(script.gen, PLAYED_GENS_TEXT)
   }
-  const { trainers, parties, instructions, fallbacks } = translate(script)
+  const { instructions, fallbacks, ...tables } = translate(script)
   const bytes = encodeStream({
-    trainers,
-    parties,
+    ...tables,
     instructions: instructions.map(({ instruction }) => instruction),
   })
   return { bytes, instructions, fallbacks, dropped: script.dropped }

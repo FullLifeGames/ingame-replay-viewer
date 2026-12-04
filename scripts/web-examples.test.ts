@@ -40,13 +40,19 @@ describe('the list of example replays', () => {
 })
 
 describe('the files of the test replays', () => {
-  it('are the JSON files of the folder, without its subfolders', () => {
+  it('are the JSON files of the folder, then those of its doubles (#160)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'web-examples-'))
     try {
       mkdirSync(join(dir, 'doubles'))
+      mkdirSync(join(dir, 'notes'))
       writeFileSync(join(dir, 'gen3ou-1.json'), '{}')
       writeFileSync(join(dir, 'README.md'), 'text')
-      expect(replayFiles(dir)).toEqual([{ name: 'gen3ou-1.json', text: '{}' }])
+      writeFileSync(join(dir, 'doubles', 'gen5vgc-2.json'), '{ }')
+      writeFileSync(join(dir, 'notes', 'gen3ou-3.json'), '{}')
+      expect(replayFiles(dir)).toEqual([
+        { name: 'gen3ou-1.json', text: '{}' },
+        { name: 'gen5vgc-2.json', text: '{ }' },
+      ])
     } finally {
       rmSync(dir, { recursive: true })
     }

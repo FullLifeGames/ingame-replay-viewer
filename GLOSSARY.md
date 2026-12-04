@@ -69,7 +69,7 @@ The opening of a battle before the first turn: the challenge line ("You are chal
 _Avoid_: lead-in, opening
 
 **Position**:
-Where a Pokémon stands in a double: on its own side's left or right. The first Pokémon a side sends out stands on the left. The far side faces you, so its left is on the right of the screen. A single's events name no position.
+Where a Pokémon stands in a double: on its own side's left or right. The first Pokémon a side sends out stands on the left. The far side faces you, so its left is on the right of the screen. A single's events name no position. The Gen 3 instruction stream names one for each Pokémon on the field: near, far, near right and far right. Near and far are the left ones, and a single has no other.
 _Avoid_: slot, spot, field place
 
 **Spread move**:

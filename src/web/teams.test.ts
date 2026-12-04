@@ -37,11 +37,11 @@ describe('the team list', () => {
     expect(teamLists(WITH_PREVIEW)).toEqual([
       {
         heading: 'Far side: Monai',
-        members: ['Keldeo-Resolute', 'Politoed\u00a0♀', 'Pikachu\u00a0♂ Lv. 5'],
+        members: ['Keldeo-Resolute', 'Politoed\u00a0♀', 'Pikachu\u00a0♂ Lv.\u00a05'],
       },
       {
         heading: 'Near side: Alice',
-        members: ['Landorus-Therian\u00a0♂', 'Starmie', 'Zoroark\u00a0♀ Lv. 50'],
+        members: ['Landorus-Therian\u00a0♂', 'Starmie', 'Zoroark\u00a0♀ Lv.\u00a050'],
       },
     ])
   })

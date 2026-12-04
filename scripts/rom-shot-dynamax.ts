@@ -9,16 +9,14 @@
 // B_ANIM_FORM_CHANGE, whose AnimTask_TransformMon reloads the sprite without the tint
 // (U/data/battle_scripts_1.s:6232-6245, U/src/battle_gfx_sfx_util.c:890-976).
 import type { Stream } from '../src/gen3/stream/instructions.ts'
-import type { Side } from '../src/script/types.ts'
 
-import { SCREEN } from './rom-shot-probes.ts'
-import type { Region } from './rom-shot-probes.ts'
+import { healthboxAt, monAt } from './rom-shot-places.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 
 function firstOf(stream: Stream, op: 'dynamax' | 'dynamaxEnd') {
   const at = stream.instructions.findIndex((instruction) => instruction.op === op)
   const found = stream.instructions[at]
-  return found?.op === op ? { at, side: found.side } : undefined
+  return found?.op === op ? { at, position: found.side } : undefined
 }
 
 // The frame before the op and the second frame after it. The growth (B_ANIM_DYNAMAX_GROWTH) and
@@ -34,7 +32,7 @@ function sceneAt(
   stream: Stream,
   op: 'dynamax' | 'dynamaxEnd',
   name: string,
-  region: (side: Side) => Region,
+  regionAt: typeof healthboxAt,
 ): Scene | undefined {
   const found = firstOf(stream, op)
   if (found === undefined) return undefined
@@ -45,21 +43,21 @@ function sceneAt(
       { name: before, done: found.at, frames: 0 },
       { name, done: found.at + 1, frames: SETTLED },
     ],
-    check: { probe: 'differs', before, after: name, region: region(found.side) },
+    check: { probe: 'differs', before, after: name, region: regionAt(stream, found.position) },
   }
 }
 
 /** The healthbox of the first Dynamax: the Dynamax mark in place of "Lv" after the op. */
 export function dynamaxScene(stream: Stream): Scene | undefined {
-  return sceneAt(stream, 'dynamax', 'first-dynamax', (side) => SCREEN.healthbox[side])
+  return sceneAt(stream, 'dynamax', 'first-dynamax', healthboxAt)
 }
 
 /** The sprite of the first Dynamax: tinted toward red after the op. */
 export function dynamaxSpriteScene(stream: Stream): Scene | undefined {
-  return sceneAt(stream, 'dynamax', 'first-dynamax-sprite', (side) => SCREEN.mon[side])
+  return sceneAt(stream, 'dynamax', 'first-dynamax-sprite', monAt)
 }
 
 /** The sprite at the first Dynamax's end: the tint gone after the op. */
 export function dynamaxEndScene(stream: Stream): Scene | undefined {
-  return sceneAt(stream, 'dynamaxEnd', 'first-dynamax-end', (side) => SCREEN.mon[side])
+  return sceneAt(stream, 'dynamaxEnd', 'first-dynamax-end', monAt)
 }

@@ -23,6 +23,10 @@
     "format": "[Gen 5] OU",
     "players": ["isolatedstar", "abc2158"]
   },
+  "gen5vgc2013-2715845058": {
+    "format": "[Gen 5] VGC 2013",
+    "players": ["defiantvgc", "12lonbiatiger"]
+  },
   "gen6ou-2719620803": {
     "format": "[Gen 6] OU",
     "players": ["Johnald714", "primary trout"]
@@ -58,6 +62,10 @@
   "gen9randombattle-2719812975": {
     "format": "[Gen 9] Random Battle",
     "players": ["yiurfhasa+", "aroki 5.0"]
+  },
+  "gen9vgc2026regf-2630713962": {
+    "format": "[Gen 9] VGC 2026 Reg F",
+    "players": ["Hoxeel", "victorianvalues"]
   },
   "smogtours-gen1ou-995161": {
     "format": "[Gen 1] OU",

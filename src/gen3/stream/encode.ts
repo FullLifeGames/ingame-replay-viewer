@@ -6,6 +6,8 @@ import { Gen3Error } from '../errors'
 import { encodeText, EOS } from '../text/charset'
 import { fieldBytes } from './fields'
 import {
+  BATTLE_TYPE,
+  type BattleType,
   MON,
   MON_OFFSET,
   OP,
@@ -36,10 +38,10 @@ const SIDES = Object.keys(SIDE) as Side[]
 export function encodeStream(stream: Stream): Uint8Array {
   checkEnd(stream.instructions)
   checkTeams(stream)
-  checkOrder(stream.instructions)
+  checkOrder(stream)
   const body = stream.instructions.flatMap(encodeInstruction)
   const bytes = new Uint8Array(STREAM.tablesEnd + body.length)
-  bytes.set(headerBytes(body.length), 0)
+  bytes.set(headerBytes(stream.battleType, body.length), 0)
   for (const side of SIDES) {
     const trainer = recordBytes(TRAINER_FIELDS, TRAINER_OFFSET, TRAINER.size, stream.trainers[side])
     bytes.set(trainer, trainerOffset(side))
@@ -63,13 +65,14 @@ function checkEnd(instructions: readonly Instruction[]): void {
   }
 }
 
-function headerBytes(instructionsLength: number): Uint8Array {
+function headerBytes(battleType: BattleType, instructionsLength: number): Uint8Array {
   const header = new Uint8Array(STREAM.headerSize)
   const view = new DataView(header.buffer)
   view.setUint16(STREAM_OFFSET.version, STREAM.version, true)
   view.setUint16(STREAM_OFFSET.headerSize, STREAM.headerSize, true)
   view.setUint8(STREAM_OFFSET.trainerSize, TRAINER.size)
   view.setUint8(STREAM_OFFSET.monSize, MON.size)
+  view.setUint16(STREAM_OFFSET.battleType, BATTLE_TYPE[battleType], true)
   view.setUint32(STREAM_OFFSET.instructionsOffset, STREAM.tablesEnd, true)
   view.setUint32(STREAM_OFFSET.instructionsLength, instructionsLength, true)
   return header

@@ -2,12 +2,15 @@
 // of the team members, the active Pokémon, and the output with its fallbacks. Handlers read and
 // write it; the rules of each scene live in their own modules.
 import type { BattleScript, ScriptEvent } from '../../script/events'
-import type { PokemonRef, Side, TeamMember } from '../../script/types'
+import type { PlacedRef, PokemonRef, Side, TeamMember } from '../../script/types'
 import { Gen3Error } from '../errors'
-import type { Fallback, Noted } from '../fallbacks'
+import { type Fallback, type Noted, sharedSlotGap } from '../fallbacks'
+import type { BattlerPosition } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
 import { splitForPrint } from '../text/charset'
 import { type Mon, type NamedMon, nameMon } from '../text/names'
+import { Active, namedPosition } from './active'
+import type { SpreadHit, Spreads } from './spread-order'
 
 /** The event of one kind, also where one event type carries two kinds (`sideStart | sideEnd`). */
 export type EventOf<K extends ScriptEvent['kind']> = ScriptEvent extends infer E
@@ -31,13 +34,19 @@ export interface Placed {
 /** Text for one PRINT, with what a phrase or a name reports beside it. */
 export type PrintText = string | { readonly text: string; readonly fallback?: Noted }
 
-/** The leads' text and SEND_OUT, by side, while the intro sends them out. */
-export type Leads = Readonly<Record<Side, Placed[]>>
+/** The leads' switch-ins, by side, while the intro sends them out. */
+export type Leads = Readonly<Record<Side, EventOf<'switchIn'>[]>>
+
+/** A spread move whose hits have played, while the lines of those hit follow (`spread.ts`). */
+export interface Spread {
+  readonly user: PlacedRef
+  readonly hits: readonly SpreadHit[]
+}
 
 /** An ability pop-up that is up, as ABILITY's operands name it, and the line that raised it. */
 export interface PopUp {
   readonly line: number
-  readonly side: Side
+  readonly side: BattlerPosition
   readonly ability: number
 }
 
@@ -110,21 +119,33 @@ export class Context {
   afterFaint: HeldLines | undefined
   /** The lines that the next hit on a Pokémon says: its item's (#105, D8), a Z-Move's (#131). */
   afterHit: HeldForHit | undefined
-  /** The Pokémon that a charge turn hid, by side; only `hidden.ts` writes it. */
-  readonly hidden: Record<Side, Hidden | undefined> = { near: undefined, far: undefined }
+  /** The Pokémon that their charge turns hid; only `hidden.ts` writes it. */
+  hidden: readonly Hidden[] = []
   /** The index in `script.events` of the event in hand; the walk sets it. */
   at = 0
   /** The Pokémon whose move the log shows last; its own HP loss is no hit. */
   mover: PokemonRef | undefined
-  /** The events that an earlier one played ahead of their own line: a status Z-Move's Z effect. */
+  /**
+   * The events that an earlier one played ahead of their own line: a status Z-Move's Z effect, the
+   * hits of a spread move.
+   */
   readonly playedAhead = new Set<ScriptEvent>()
+  /** What plays right before an event: a spread move that waits for earlier lines (`spread.ts`). */
+  readonly playFirst = new Map<ScriptEvent, () => void>()
+  /** The last spread move that hit. */
+  spread: Spread | undefined
+  /** The Pokémon that are out. */
+  readonly active = new Active()
   private readonly named: Readonly<Record<Side, readonly NamedMon[]>>
-  private readonly active: Record<Side, number | undefined> = { near: undefined, far: undefined }
 
   readonly script: BattleScript
 
-  constructor(script: BattleScript) {
+  /** The spread moves of `script`, whose events stand in the game's order (`spread-order.ts`). */
+  readonly spreads: Spreads
+
+  constructor(script: BattleScript, spreads: Spreads = new Map()) {
     this.script = script
+    this.spreads = spreads
     const nameTeam = (side: Side) =>
       script.teams[side].map((member, index) => {
         const named = nameMon(side, member)
@@ -185,36 +206,32 @@ export class Context {
     return player
   }
 
-  enter(ref: PokemonRef): void {
-    this.active[ref.side] = ref.index
+  /** `ref` comes in at its position; one that is out twice is listed (#160, D7). */
+  enter(ref: PlacedRef, line: number): void {
+    this.active.enter(ref)
+    if (this.active.isTwice(ref)) this.note(line, sharedSlotGap(this.revealed(ref).name))
   }
 
-  leave(side: Side): void {
-    this.active[side] = undefined
-  }
-
-  /** The side of `ref`, which must be the active Pokémon there: every op names a side alone. */
-  activeSide(ref: PokemonRef): Side {
-    if (this.active[ref.side] !== ref.index) {
+  /** Where `ref` stands, which must be out: an op that names a battler names its position. */
+  positionOf(ref: PlacedRef): BattlerPosition {
+    const position = this.active.find(ref)
+    if (position === undefined) {
       throw new Gen3Error(`team member ${String(ref.index)} is not active on the ${ref.side} side`)
     }
-    return ref.side
+    return position
   }
 
-  /** The active Pokémon of `side`, or undefined while none is out. */
-  activeOn(side: Side): PokemonRef | undefined {
-    const index = this.active[side]
-    return index === undefined ? undefined : { side, index }
+  /**
+   * The position an op names beside the team slot of `ref`, which may be on the bench: STATUS and
+   * ITEM. A benched Pokémon takes its side's left position (#160, D6).
+   */
+  slotPositionOf(ref: PlacedRef): BattlerPosition {
+    return this.active.find(ref) ?? namedPosition({ side: ref.side, index: ref.index })
   }
 
   /** The event `offset` places from the one in hand: -1 the one before, 1 the one after. */
   near(offset: number): ScriptEvent | undefined {
     return this.script.events[this.at + offset]
-  }
-
-  /** Where an animation of the whole field plays: the near Pokémon, or the far one while none. */
-  fieldSide(): Side {
-    return this.active.near === undefined && this.active.far !== undefined ? 'far' : 'near'
   }
 
   /**

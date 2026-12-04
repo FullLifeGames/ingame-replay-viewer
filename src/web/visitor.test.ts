@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import replay994052 from '../../test/fixtures/replays/smogtours-gen3ou-994052.json'
-import { buildGen3Stream, PLAYED_GENS_TEXT } from '../gen3/backend'
+import { PLAYED_GENS_TEXT } from '../gen3/backend'
 import { Gen3Error, GenerationRefusal } from '../gen3/errors'
 import { SlotError } from '../patch/slot'
 import { buildBattleScript } from '../script/build'
@@ -51,16 +51,16 @@ const answering = (answer: Response | Error) => () =>
 
 const SHOWDOWN_URL = 'https://replay.pokemonshowdown.com/gen3ou-1.json'
 const HTML_PAGE = '<!DOCTYPE html>\n<html><body>Not here</body></html>'
-const SAVED_DOUBLES = readReplay({
+const SAVED_TRIPLES = readReplay({
   ...replay994052,
-  log: replay994052.log.replace('|gametype|singles', '|gametype|doubles'),
+  log: replay994052.log.replace('|gametype|singles', '|gametype|triples'),
 })
-const DOUBLES_LINE =
-  'This replay is not a singles battle (Showdown calls it "doubles"). The viewer plays singles for now.'
+const TRIPLES_LINE =
+  'This replay is not a singles or doubles battle (Showdown calls it "triples"). The viewer plays singles and doubles for now.'
 
 describe('visitorLine for the replay', () => {
   it('names every generation the backend plays (#86, #88, #125, #131, #135)', () => {
-    expect(PLAYED_FORMATS).toBe('Gen 1 to 9 singles')
+    expect(PLAYED_FORMATS).toBe('Gen 1 to 9 singles and doubles')
   })
 
   // No log reaches the generation refusal since Gen 8 plays (#135), so the spec builds one.
@@ -82,10 +82,10 @@ describe('visitorLine for the replay', () => {
     expect(visitorLine(refusal).line).toMatch(/^This replay is a Gen 10 battle\./)
   })
 
-  it('gives a doubles log the game type line, from the typed refusal', () => {
-    const refusal = caught(() => buildGen3Stream(buildBattleScript('|gametype|doubles\n')))
+  it('gives a triples log the game type line, from the typed refusal (#160)', () => {
+    const refusal = caught(() => buildBattleScript('|gametype|triples\n'))
     expect(visitorLine(refusal)).toEqual({
-      line: DOUBLES_LINE,
+      line: TRIPLES_LINE,
       detail: messageOf(refusal),
       report: false,
     })
@@ -123,15 +123,15 @@ describe('visitorLine for the replay', () => {
   })
 
   it.each([
-    [downloadedFile(SAVED_DOUBLES), 'a replay saved with "Download replay"'],
-    [replayPage(SAVED_DOUBLES), 'a saved replay page'],
-    [rawLog(SAVED_DOUBLES), 'a battle log'],
-    [jsonFile(SAVED_DOUBLES), "a replay's JSON file"],
+    [downloadedFile(SAVED_TRIPLES), 'a replay saved with "Download replay"'],
+    [replayPage(SAVED_TRIPLES), 'a saved replay page'],
+    [rawLog(SAVED_TRIPLES), 'a battle log'],
+    [jsonFile(SAVED_TRIPLES), "a replay's JSON file"],
   ])('names the kind of a saved file, never its name: %#', async (text, kind) => {
     const choice = createReplayChoice(() => Promise.reject(new Error('offline')))
     const refusal = await refusalOf(choice.loadFile(fileOf('My replay.html', text)))
     expect(visitorLine(refusal)).toMatchObject({ report: false, replay: kind })
-    expect(visitorLine(refusal).line).toBe(DOUBLES_LINE)
+    expect(visitorLine(refusal).line).toBe(TRIPLES_LINE)
   })
 
   // A phone that drops the network while the page fetches the example's file (#59).
@@ -150,13 +150,13 @@ describe('visitorLine for the replay', () => {
 
   it('keeps the line of an example that loads but holds a log the viewer cannot follow', async () => {
     const choice = createReplayChoice(() => Promise.reject(new Error('offline')))
-    const doubles = replay994052.log.replace('|gametype|singles', '|gametype|doubles')
+    const triples = replay994052.log.replace('|gametype|singles', '|gametype|triples')
     const example = {
-      id: 'doubles',
-      load: () => Promise.resolve({ ...replay994052, log: doubles }),
+      id: 'triples',
+      load: () => Promise.resolve({ ...replay994052, log: triples }),
     }
     const refusal = await refusalOf(choice.pickTestReplay(example))
-    expect(visitorLine(refusal).line).toMatch(/^This replay is not a singles battle /)
+    expect(visitorLine(refusal).line).toMatch(/^This replay is not a singles or doubles battle /)
   })
 
   it('counts the line of a ScriptError from one, in the line and in "Details"', () => {
@@ -174,13 +174,13 @@ describe('visitorLine for the replay', () => {
     ...replay994052,
     log: replay994052.log.replace('|turn|1\n', '|turn|1\n|-damage|p1a: Nobody|50/100\n'),
   }
-  const DOUBLES = {
+  const TRIPLES = {
     ...replay994052,
-    log: replay994052.log.replace('|gametype|singles', '|gametype|doubles'),
+    log: replay994052.log.replace('|gametype|singles', '|gametype|triples'),
   }
   it.each([
     ['a Pokémon that never appeared', 29, NOBODY, 'no Pokémon "p1a: Nobody" has appeared'],
-    ['the game type doubles', 3, DOUBLES, 'the game type "doubles" is not singles'],
+    ['the game type triples', 3, TRIPLES, 'the game type "triples" is not singles or doubles'],
   ])(
     'gives %s on line %i the same number in the line and in "Details"',
     async (_, number, json, reason) => {
