@@ -1,16 +1,15 @@
 // The disguise scene of the moment script (#159): hand turns written after the start of the census
 // replay smogtours-gen5ou-996395, whose leads are Reuniclus on the near side and Latios on the far
 // one. Its far side has a Zoroark, a Terrakion and a Toxicroak with Dry Skin, which no test replay
-// has beside each other. The replay lies in test/fixtures/gen5-census/, and --replay reads
-// test/fixtures/replays/: copy it there for the run, untracked, and delete the copy after. Turn 1:
-// Politoed comes in and its Drizzle brings rain. Turn 2: Toxicroak comes in, and Dry Skin heals it
-// in the rain. Turn 3: Toxicroak's Sunny Day, and Dry Skin hurts it in the sun. Turn 4: Zoroark
-// comes in as Terrakion, and Focus Blast ends its disguise. Turn 5: the real Terrakion comes in for
-// it. Turn 6: Zoroark comes in under its own name. Turn 7: its Night Daze, and the sun's end. Turn
-// 8: Jirachi comes in. Turn 9: Zoroark comes in as Terrakion once more and faints by Toxic's
-// poison, so nothing ends the disguise, and the real Terrakion comes in next. Turn 10: Terrakion's
-// Close Combat. Turn 11: Gliscor and Politoed come in. Turn 12: Gliscor makes a doll. Turn 13:
-// Gliscor roosts, so Politoed's Ice Beam breaks its doll as a double, not as a quadruple.
+// has beside each other. Turn 1: Politoed comes in and its Drizzle brings rain. Turn 2: Toxicroak
+// comes in, and Dry Skin heals it in the rain. Turn 3: Toxicroak's Sunny Day, and Dry Skin hurts it
+// in the sun. Turn 4: Zoroark comes in as Terrakion, and Focus Blast ends its disguise. Turn 5: the
+// real Terrakion comes in for it. Turn 6: Zoroark comes in under its own name. Turn 7: its Night
+// Daze, and the sun's end. Turn 8: Jirachi comes in. Turn 9: Zoroark comes in as Terrakion once
+// more and faints by Toxic's poison, so nothing ends the disguise, and the real Terrakion comes in
+// next. Turn 10: Terrakion's Close Combat. Turn 11: Gliscor and Politoed come in. Turn 12: Gliscor
+// makes a doll. Turn 13: Gliscor roosts, so Politoed's Ice Beam breaks its doll as a double, not as
+// a quadruple.
 
 const RAIN = ['|', '|-weather|RainDance|[upkeep]'] as const
 const SUN = ['|', '|-weather|SunnyDay|[upkeep]'] as const
@@ -56,9 +55,8 @@ export const DISGUISE_TURNS: readonly string[] = [
   '|upkeep',
   '|turn|6',
   '|switch|p2a: Zoroark|Zoroark, M|5/100',
-  '|move|p1a: Reuniclus|Calm Mind|p1a: Reuniclus',
-  '|-boost|p1a: Reuniclus|spa|1',
-  '|-boost|p1a: Reuniclus|spd|1',
+  '|move|p1a: Reuniclus|Focus Blast|p2a: Zoroark|[miss]',
+  '|-miss|p1a: Reuniclus|p2a: Zoroark',
   ...SUN,
   '|upkeep',
   '|turn|7',

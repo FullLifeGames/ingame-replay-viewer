@@ -70,9 +70,16 @@ describe('replayTeam', () => {
     expect(team.replay?.background).toBe(team.background)
   })
 
-  it('fails by name on an id with no test replay', () => {
+  // Scene: the census replay of #159 lies apart from the test replays, which the page reads as a
+  // set, and the run scripts play it from there.
+  it('plays a census replay from its own folder', () => {
+    const team = replayTeam({ id: 'smogtours-gen5ou-996395', turns: undefined }, NUMBERS)
+    expect(team.names).toEqual({ player: 'Monai', opponent: 'crying' })
+  })
+
+  it('fails by name on an id with no replay', () => {
     expect(() => replayTeam({ id: 'gen5ou-1', turns: undefined }, NUMBERS)).toThrow(
-      'no test replay gen5ou-1 in test/fixtures/replays/',
+      'no replay gen5ou-1 in test/fixtures/replays/ or test/fixtures/gen5-census/',
     )
   })
 })
