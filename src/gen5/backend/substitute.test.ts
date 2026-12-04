@@ -206,9 +206,9 @@ describe('a hit on the Substitute', () => {
     },
     {
       after: 'Reflect Type',
-      name: 'Dugtrio',
+      name: 'Hippowdon',
       move: 'Surf',
-      changes: ['|-start|p1a: Dugtrio|typechange|[from] move: Reflect Type|[of] p2a: Golem'],
+      changes: ['|-start|p1a: Hippowdon|typechange|[from] move: Reflect Type|[of] p2a: Golem'],
       degree: 'QUADRUPLE',
     },
     { after: 'Roost', ...DRAGONITE, changes: ROOST, degree: 'DOUBLE' },
