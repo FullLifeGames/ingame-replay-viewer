@@ -303,7 +303,7 @@ What the battle log shows of a team member's own moves, item and ability. A move
 _Avoid_: known set, inferred set
 
 **Ruled set**:
-What a Gen 5 replay's party writes of a member, by one rule from its revealed set, its species and the battle's generation: the revealed moves and none past them, the revealed item if Gen 5 has it, the revealed ability or else the species' first one in that generation, and nature Hardy. Gen 1 and Gen 2 know no ability, so their Pokémon hold none.
+What a Gen 5 replay's party writes of a member, by one rule from its revealed set, its species and the battle's generation: the revealed moves and none past them, the revealed item if Gen 5 has it, the revealed ability or else the species' first one in that generation, and nature Hardy. Gen 1 and Gen 2 know no ability, so their Pokémon hold none, and neither does a Zoroark (#159): the log names each disguise itself.
 _Avoid_: default set, filled set
 
 **Unrevealed member**:
