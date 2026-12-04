@@ -3,7 +3,11 @@
 // before the switch-in. Its "grew huge" lines sit behind the B_SHOW_DYNAMAX_MESSAGE gate, whose
 // jump lands on a label past them, and `include/config/battle.h` sets the gate FALSE.
 // `BattleScript_DynamaxEnds` and `BattleScript_DynamaxEnds_Ret` empty the text box and say nothing
-// before their `return`.
+// before their `return`. `undodynamax` ends a Dynamax at two sites, whose order the translate
+// follows (#136, D4): `BattleScript_ActionSwitch` says "come back!" and jumps to
+// `BattleScript_DoSwitchOut`, which ends it before `returnatktoball`, and
+// `BattleScript_FaintBattler` ends it before `playfaintcry`. `BattleScript_DynamaxEnds_Ret`, the
+// script `undodynamax` runs, pauses B_WAIT_TIME_SHORT after the form change.
 // `BattleScript_MoveEffectSetWeather` plays B_ANIM_MAX_SET_WEATHER before the weather's line, and
 // that animation's script, `gBattleAnimGeneral_SetWeather`, jumps only to scripts that a
 // `B_ANIM_*_CONTINUES` entry of `src/battle_anim.c` names and the stream plays, so the weather's
@@ -24,9 +28,13 @@ const ANIM_TABLE_FILE = join(readerTree(), 'src', 'battle_anim.c')
 const ANIM_SCRIPTS_FILE = join(readerTree(), 'data', 'battle_anim_scripts.s')
 
 const BEGINS = 'BattleScript_DynamaxBegins'
-const ENDS = ['BattleScript_DynamaxEnds', 'BattleScript_DynamaxEnds_Ret']
+const ENDS_RET = 'BattleScript_DynamaxEnds_Ret'
+const ENDS = ['BattleScript_DynamaxEnds', ENDS_RET]
 const MESSAGE_GATE = /^jumpifbyteequal B_SHOW_DYNAMAX_MESSAGE, FALSE, \w+$/
 const PRINT = /^(?:printstring|printfromtable|printselectionstring)\b/
+const ACTION_SWITCH = 'BattleScript_ActionSwitch'
+const DO_SWITCH_OUT = 'BattleScript_DoSwitchOut'
+const FAINT_BATTLER = 'BattleScript_FaintBattler'
 const SET_WEATHER = 'BattleScript_MoveEffectSetWeather'
 const MAX_WEATHER_ANIM = 'B_ANIM_MAX_SET_WEATHER'
 const GENERAL_SET_WEATHER = 'gBattleAnimGeneral_SetWeather'
@@ -86,6 +94,34 @@ function endBroken(lines: readonly string[]): string[] {
   const said = printsOf(lines.slice(0, back))
   return said.length === 0 ? broken : [...broken, `says ${said.join(', ')}`]
 }
+
+/** The index of the first line that is `step` or starts with it and its operands. */
+const stepAt = (lines: readonly string[], step: string) =>
+  lines.findIndex((line) => line === step || line.startsWith(`${step} `))
+
+/** What breaks the order of two steps: the script holds both, `first` ahead of `then`. */
+function orderBroken(lines: readonly string[], first: string, then: string): string[] {
+  const missing = [first, then].filter((step) => stepAt(lines, step) === -1)
+  if (missing.length > 0) return missing.map((step) => `holds no ${step}`)
+  const [at, next] = [stepAt(lines, first), stepAt(lines, then)]
+  return at < next ? [] : [`holds ${lines[next] ?? ''} ahead of ${lines[at] ?? ''}`]
+}
+
+/** What breaks the switch's start: it says "come back!" before it jumps to the switch-out. */
+const actionSwitchBroken = (lines: readonly string[]) =>
+  orderBroken(lines, 'printstring STRINGID_RETURNMON', `jumpifnopursuitswitchdmg ${DO_SWITCH_OUT}`)
+
+/** What breaks the switch-out: it ends the Dynamax before the mon goes back into its ball. */
+const doSwitchOutBroken = (lines: readonly string[]) =>
+  orderBroken(lines, 'undodynamax BS_ATTACKER', 'returnatktoball')
+
+/** What breaks the faint: it ends the Dynamax before the faint cry. */
+const faintBattlerBroken = (lines: readonly string[]) =>
+  orderBroken(lines, 'undodynamax BS_FAINTED', 'playfaintcry')
+
+/** What breaks the end that `undodynamax` runs: it pauses short after the form change. */
+const endsRetBroken = (lines: readonly string[]) =>
+  orderBroken(lines, 'playanimation BS_SCRIPTING, B_ANIM_FORM_CHANGE', 'pause B_WAIT_TIME_SHORT')
 
 /** What breaks the Max Move weather's rule: B_ANIM_MAX_SET_WEATHER plays before its line. */
 function setWeatherBroken(lines: readonly string[]): string[] {
@@ -155,6 +191,15 @@ describe.skipIf(!existsSync(SCRIPTS_FILE) || !existsSync(CONFIG_FILE))(
 
     it('hold none at the end', () => {
       expect(ENDS.flatMap((label) => brokenOf(SCRIPTS_FILE, label, endBroken))).toEqual([])
+    })
+
+    it('end before the return to the ball and before the faint cry, with a short pause', () => {
+      expect([
+        ...brokenOf(SCRIPTS_FILE, ACTION_SWITCH, actionSwitchBroken),
+        ...brokenOf(SCRIPTS_FILE, DO_SWITCH_OUT, doSwitchOutBroken),
+        ...brokenOf(SCRIPTS_FILE, FAINT_BATTLER, faintBattlerBroken),
+        ...brokenOf(SCRIPTS_FILE, ENDS_RET, endsRetBroken),
+      ]).toEqual([])
     })
   },
 )

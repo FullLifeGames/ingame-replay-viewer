@@ -1,0 +1,81 @@
+#include "global.h"
+#include "battle.h"
+#include "battle_controllers.h"
+#include "battle_gimmick.h"
+#include "battle_interface.h"
+#include "replay_ops.h"
+#include "constants/battle.h"
+#include "constants/battle_anim.h"
+
+// The ops of a Dynamax (#136): DYNAMAX and DYNAMAX_END. The game's start runs
+// TryActivateGimmick, then ActivateDynamax (battle_dynamax.c) and BattleScript_DynamaxBegins; its
+// end runs UndoDynamax and BattleScript_DynamaxEnds after the third turn (HandleEndTurnDynamax),
+// or BattleScript_DynamaxEnds_Ret through undodynamax before a switch's return and before a faint.
+// The lines of both scripts come as PRINT and FLUSH_TEXT_BOX, _Ret's pause as PAUSE.
+//
+// Both ops set the gimmick of the mon's party slot and leave HP and stats alone.
+// ActivateDynamax's once-per-battle flag and turn count serve the move menu, the AI and the
+// turn-end handler, and the stream brings the end itself. BS_UpdateDynamax's RecalcBattlerStats
+// and UndoDynamax rescale HP from the species' base stats, where the stream keeps every mon on
+// the battle log's scale; the ops keep its healthbox redraw alone.
+//
+// What lasts on screen reads the gimmick. BattleLoadMonSpriteGfx tints the sprite of a Dynamaxed
+// mon red at every load, and UpdateLvlInHealthbox shows the mark of gGimmicksInfo[GIMMICK_DYNAMAX]
+// in place of "Lv", with the palette TAG_MISC_INDICATOR_PAL. Behind a substitute the animations
+// play nothing, as in the game (TryHandleLaunchBattleTableAnimation); ActivateDynamax clears the
+// substitute first, and Showdown ends it with a line of its own.
+
+// DYNAMAX: the side's mon Dynamaxes, as BattleScript_DynamaxBegins plays it after "Time to
+// Dynamax!". Its party slot gets Dynamax as its gimmick, as ActivateDynamax sets it, and the
+// indicator palettes load, which the game loads at the first turn's events
+// (LoadIndicatorSpritesGfx). Then come returnatktoball, pause B_WAIT_TIME_SHORT, returntoball with
+// no animation, switchinanim of the mon on the field, whose sprite load draws the tint,
+// updatedynamax's healthbox redraw, which shows the mark, and B_ANIM_DYNAMAX_GROWTH. A battler has
+// one bufferA, so each step emits one controller command.
+bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
+{
+    u32 battler = Replay_GetBattler(operands[0]);
+
+    switch (step)
+    {
+    case 0:
+        SetActiveGimmick(battler, GIMMICK_DYNAMAX);
+        LoadIndicatorSpritesGfx();
+        BtlController_EmitReturnMonToBall(battler, B_COMM_TO_CONTROLLER, FALSE);
+        MarkBattlerForControllerExec(battler);
+        Replay_Wait(B_WAIT_TIME_SHORT);
+        return FALSE;
+    case 1:
+        BtlController_EmitReturnMonToBall(battler, B_COMM_TO_CONTROLLER, TRUE);
+        MarkBattlerForControllerExec(battler);
+        return FALSE;
+    case 2:
+        BtlController_EmitSwitchInAnim(battler, B_COMM_TO_CONTROLLER, gBattlerPartyIndexes[battler], TRUE, TRUE);
+        MarkBattlerForControllerExec(battler);
+        return FALSE;
+    case 3:
+        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
+        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_DYNAMAX_GROWTH, 0);
+        MarkBattlerForControllerExec(battler);
+        return FALSE;
+    default:
+        return TRUE;
+    }
+}
+
+// DYNAMAX_END: the side's mon's Dynamax ends, as BattleScript_DynamaxEnds plays it after its
+// flushtextbox. Its party slot loses the gimmick, as UndoDynamax clears it; updatedynamax's
+// healthbox redraw puts "Lv" back, and B_ANIM_FORM_CHANGE reloads the sprite with no tint
+// (HandleSpeciesGfxDataChange).
+bool32 Replay_OpDynamaxEnd(const volatile u8 *operands, u32 step)
+{
+    u32 battler = Replay_GetBattler(operands[0]);
+
+    if (step != 0)
+        return TRUE;
+    SetActiveGimmick(battler, GIMMICK_NONE);
+    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
+    BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_FORM_CHANGE, 0);
+    MarkBattlerForControllerExec(battler);
+    return FALSE;
+}

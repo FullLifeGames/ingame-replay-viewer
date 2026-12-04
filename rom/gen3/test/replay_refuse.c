@@ -29,8 +29,8 @@ static void ExpectVersionRefused(u32 version)
 // Version 1 is the format before ITEM_POP_UP and TRAP_TURN, version 2 the one before MOVE's
 // animation turn, version 3 the one before snow, TERA and MOVE_TYPE, version 4 the one before
 // MEGA_EVOLVE, version 5 the one before Z_POWER, version 6 the one before PAUSE and the hang-on
-// animation, as an older backend writes them.
-TEST("Replay: a stream of version 1, 2, 3, 4, 5, 6 or 8 is refused before a battle starts")
+// animation, version 7 the one before DYNAMAX and DYNAMAX_END, as an older backend writes them.
+TEST("Replay: a stream of version 1, 2, 3, 4, 5, 6, 7 or 9 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -38,7 +38,8 @@ TEST("Replay: a stream of version 1, 2, 3, 4, 5, 6 or 8 is refused before a batt
     ExpectVersionRefused(4);
     ExpectVersionRefused(5);
     ExpectVersionRefused(6);
-    ExpectVersionRefused(8);
+    ExpectVersionRefused(7);
+    ExpectVersionRefused(9);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")

@@ -220,6 +220,27 @@ TEST("Replay: order: a Z_POWER on a fainted side is refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
+TEST("Replay: order: a DYNAMAX before any SEND_OUT is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_Dynamax(REPLAY_SIDE_NEAR);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a DYNAMAX_END on a fainted side is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_DynamaxEnd(REPLAY_SIDE_FAR);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
 // Explosion in sand: both battlers faint, the game still plays the sandstorm at the end of the
 // turn, then both sides send in their next mon.
 TEST("Replay: order: a double KO in sand, the sand upkeep and both switch-ins pass")
