@@ -4,10 +4,14 @@
 // BattleClient_ScOpSendIn on the client, both through BattleParty_Swap in pokebw2's
 // src/battle/btl_main.c. A fainted Pokémon keeps its place until the next send-in. When Illusion's
 // disguise ends, the game keeps the disguise's Pokémon in place, and the real one is its alias
-// until it leaves (lane plan D8). A send-in that the game's party cannot follow fails by its log
-// line and species.
+// until it leaves (lane plan D8). A faint is the Pokémon's the log names, which after a disguise's
+// end is the real one, so the Pokémon it posed as can still come in. Where the log never ends the
+// disguise, `disguisedFaint` tells whose faint it was (#159). The game raises the Pokémon that comes
+// in by its HP alone (sendInCommands), as IsFainted reads an HP of 0. A send-in that the game's party
+// cannot follow fails by its log line and species.
 import type { BattleScript } from '../../script/events.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
+import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { partyOrder, refKey } from './slots.ts'
 
@@ -15,8 +19,12 @@ import { partyOrder, refKey } from './slots.ts'
  * place within its client that SC_OP_SEND_IN and SC_SEND_OUT name. */
 export const FRONT_SLOT = 0
 
+/** The ability under which a Pokémon comes in, and can faint, as another of its side. */
+const ILLUSION = 'Illusion'
+
 /** What a send-in did to the party: the incoming Pokémon's slot before the swap, and the
- * Pokémon it sent back; none after a faint. */
+ * Pokémon it sent back; none after a faint. The slot is the front's for a Pokémon whose disguise
+ * fainted there. */
 interface SentIn {
   readonly slot: number
   readonly out?: PokemonRef
@@ -29,8 +37,8 @@ export interface PartyState {
   front(side: Side): PokemonRef
   /** Swaps the incoming Pokémon to the front; throws by name where the game cannot follow. */
   sendIn(event: EventOf<'switchIn'>): SentIn
-  /** Marks `ref` fainted, or the Pokémon it is the alias of: it stays in place until the next
-   * send-in and never comes back. */
+  /** Marks `ref` fainted, which the log names. The Pokémon in place stays there until the next
+   * send-in, and `ref` comes back only where the faint was a disguise's. */
   faint(ref: PokemonRef): void
   /** Follows the end of a disguise: the real Pokémon becomes the alias of the one in place until
    * it leaves; throws by name when the disguise does not stand in place. */
@@ -57,12 +65,13 @@ export function speciesOf(script: Pick<BattleScript, 'teams'>, ref: PokemonRef):
   return script.teams[ref.side][ref.index]?.species ?? `Pokémon ${String(ref.index)}`
 }
 
-/** What the refusals read: the script's teams, each side's order, the fainted Pokémon, and each
- * side's alias by the real Pokémon's team index. */
+/** What the refusals read: the script's teams, each side's order, the Pokémon that fainted, the
+ * sides whose Pokémon in place did, and each side's alias by the real Pokémon's team index. */
 interface Party {
   readonly script: Pick<BattleScript, 'teams'>
   readonly orders: Readonly<Record<Side, readonly number[]>>
   readonly fainted: ReadonlySet<string>
+  readonly down: ReadonlySet<Side>
   readonly aliases: ReadonlyMap<Side, number>
 }
 
@@ -75,20 +84,40 @@ const frontOf = (party: Party, side: Side): PokemonRef => ({
 const gameRefOf = (party: Party, ref: PokemonRef): PokemonRef =>
   party.aliases.get(ref.side) === ref.index ? frontOf(party, ref.side) : ref
 
+/** Whether @pkmn's Gen 5 data gives `species` Illusion. */
+const canPose = (species: string): boolean =>
+  Object.values(gen5.species.get(species)?.abilities ?? {}).includes(ILLUSION)
+
+/**
+ * The Pokémon that fainted as `who`, which the log sends in again: the one Pokémon of its side that
+ * has not fainted and can have Illusion. A faint without a hit, such as by Stealth Rock, ends no
+ * disguise in the log. Undefined where none or more than one can have posed as `who`.
+ */
+function disguisedFaint({ script, fainted }: Party, who: PokemonRef): PokemonRef | undefined {
+  const posers = script.teams[who.side].flatMap(({ species }, index) => {
+    const one = { side: who.side, index }
+    return canPose(species) && !fainted.has(refKey(one)) ? [one] : []
+  })
+  return posers.length === 1 ? posers[0] : undefined
+}
+
 /** Why the game cannot send in `who`: no such Pokémon, in place already, or fainted. */
 function inRefusal(party: Party, who: PokemonRef): string | undefined {
-  const slot = party.orders[who.side].indexOf(who.index)
-  if (slot === -1) return `the ${who.side} side’s party holds no Pokémon ${String(who.index)}`
+  const { side } = who
+  const slot = party.orders[side].indexOf(who.index)
+  if (slot === -1) return `the ${side} side’s party holds no Pokémon ${String(who.index)}`
   const name = speciesOf(party.script, who)
-  if (slot === FRONT_SLOT) return `the log sends in ${name}, which the game holds in place already`
-  return party.fainted.has(refKey(who)) ? `the log sends in ${name}, which fainted` : undefined
+  if (slot === FRONT_SLOT && !party.down.has(side))
+    return `the log sends in ${name}, which the game holds in place already`
+  const stays = party.fainted.has(refKey(who)) && disguisedFaint(party, who) === undefined
+  return stays ? `the log sends in ${name}, which fainted` : undefined
 }
 
 /** Why the game cannot send back `replaces`: the log's Pokémon sent back is not the game's
  * front, or the log sends back none while the front has not fainted, or one after a faint. */
 function backRefusal(party: Party, event: EventOf<'switchIn'>): string | undefined {
   const held = frontOf(party, event.who.side)
-  const back = party.fainted.has(refKey(held)) ? undefined : held
+  const back = party.down.has(event.who.side) ? undefined : held
   const { replaces } = event
   const sentBack = replaces && gameRefOf(party, replaces)
   if (sentBack?.index === back?.index) return undefined
@@ -103,8 +132,9 @@ export function partyState(script: Pick<BattleScript, 'teams' | 'events'>): Part
   const start = partyOrder(script)
   const orders: Record<Side, readonly number[]> = { near: start.near, far: start.far }
   const fainted = new Set<string>()
+  const down = new Set<Side>()
   const aliases = new Map<Side, number>()
-  const party: Party = { script, orders, fainted, aliases }
+  const party: Party = { script, orders, fainted, down, aliases }
   return {
     order: (side) => orders[side],
     front: (side) => frontOf(party, side),
@@ -112,14 +142,20 @@ export function partyState(script: Pick<BattleScript, 'teams' | 'events'>): Part
       const why = inRefusal(party, event.who) ?? backRefusal(party, event)
       if (why !== undefined) throw new Error(`line ${String(event.line)}: ${why}`)
       const { side, index } = event.who
+      const poser = fainted.has(refKey(event.who)) ? disguisedFaint(party, event.who) : undefined
+      if (poser !== undefined) {
+        fainted.delete(refKey(event.who))
+        fainted.add(refKey(poser))
+      }
       const out = frontOf(party, side)
       const slot = orders[side].indexOf(index)
       orders[side] = sendInSwap(orders[side], FRONT_SLOT, slot)
       aliases.delete(side)
-      return fainted.has(refKey(out)) ? { slot } : { slot, out }
+      return down.delete(side) ? { slot } : { slot, out }
     },
     faint(ref) {
-      fainted.add(refKey(gameRefOf(party, ref)))
+      fainted.add(refKey(ref))
+      down.add(ref.side)
     },
     alias(event) {
       const { side } = event.who

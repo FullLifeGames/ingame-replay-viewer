@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { sendInSwap } from './party-state.ts'
+import { buildBattleScript } from '../../script/build.ts'
+import { writeScript } from './moves.ts'
+import { FRONT_SLOT, sendInSwap } from './party-state.ts'
+import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 
 // Scene: BattleParty_Swap swaps two pointers of the party, the front's and the incoming
 // Pokémon's, and leaves every other slot as it was.
@@ -18,5 +21,89 @@ describe('sendInSwap', () => {
   it('refuses a slot the party does not have', () => {
     expect(() => sendInSwap([4, 0], 0, 2)).toThrow('the party of 2 has no slot 2')
     expect(() => sendInSwap([4, 0], 3, 0)).toThrow('the party of 2 has no slot 3')
+  })
+})
+
+// Scene: Bob's Zoroark comes in as Terrakion at 1/100 and Stealth Rock faints it, so no
+// `|replace|` line ends the disguise; the real Terrakion comes in later at full HP
+// (smogtours-gen5ou-996395). The game holds Terrakion in place and takes its HP to 0.
+describe('a faint under a disguise that the log never ends', () => {
+  const FAINT = [
+    '|drag|p2a: Terrakion|Terrakion|1/100',
+    '|-damage|p2a: Terrakion|0 fnt|[from] Stealth Rock',
+    '|faint|p2a: Terrakion',
+    '|',
+    '|upkeep',
+  ]
+  const TYRANITAR = '|switch|p2a: Tyranitar|Tyranitar, M|100/100'
+  const TERRAKION = '|switch|p2a: Terrakion|Terrakion|100/100'
+
+  /** Bob's team of `bench` behind Tyranitar, and the commands by log line after `|turn|1`. */
+  const writtenWith = (bench: readonly string[], ...lines: string[]) => {
+    const head = [
+      '|gen|5',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|teamsize|p1|1',
+      `|teamsize|p2|${String(bench.length + 1)}`,
+      '|poke|p1|Dugtrio, M|item',
+      ...['Tyranitar, M', ...bench].map((one) => `|poke|p2|${one}|item`),
+      '|teampreview',
+      '|start',
+      '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
+      TYRANITAR,
+      '|turn|1',
+    ]
+    const script = buildBattleScript(`${[...head, ...lines].join('\n')}\n`)
+    const writes = writeScript(script, REPLAY_NUMBERS).actions.flat()
+    return lines.map((_, at) =>
+      writes.filter(({ line }) => line === head.length + at).flatMap(({ commands }) => commands),
+    )
+  }
+  const fails = (species: string) => new RegExp(`the log sends in ${species}, which fainted$`)
+
+  it('sends in the Pokémon it posed as, at the log’s HP', () => {
+    const lines = [...FAINT, TYRANITAR, '|turn|2', TERRAKION]
+    const commands = writtenWith(['Terrakion', 'Zoroark, M'], ...lines).at(-1) ?? []
+    const names = commands.map(({ command }) => command)
+    expect(names.slice(-4)).toEqual([
+      'SC_OP_ADD_HP',
+      'SC_OP_SETUP_ILLUSION',
+      'SC_OP_SEND_IN',
+      'SC_SEND_OUT',
+    ])
+  })
+
+  // The game's Pokémon in place is the one that comes in, so the send-in names the front's slot.
+  it('sends it in where it stands when it comes in next', () => {
+    const commands = writtenWith(['Terrakion', 'Zoroark, M'], ...FAINT, TERRAKION).at(-1)
+    expect(commands?.slice(-4)).toEqual([
+      { command: 'SC_OP_ADD_HP', args: [11, 100] },
+      { command: 'SC_OP_SETUP_ILLUSION', args: [2] },
+      { command: 'SC_OP_SEND_IN', args: [2, FRONT_SLOT, FRONT_SLOT, 1] },
+      { command: 'SC_SEND_OUT', args: [2, FRONT_SLOT, FRONT_SLOT, 1] },
+    ])
+  })
+
+  it('refuses the Zoroark by name once the faint is its own', () => {
+    const lines = [...FAINT, TYRANITAR, '|turn|2', TERRAKION, '|turn|3']
+    const zoroark = '|switch|p2a: Zoroark|Zoroark, M|1/100'
+    expect(() => writtenWith(['Terrakion', 'Zoroark, M'], ...lines, zoroark)).toThrow(
+      fails('Zoroark'),
+    )
+  })
+
+  it('refuses it by name once it fainted itself, as the disguise explains one faint', () => {
+    const twice = [...FAINT, TYRANITAR, '|turn|2', TERRAKION, ...FAINT.slice(1), TYRANITAR]
+    const bench = ['Terrakion', 'Zoroark, M']
+    expect(() => writtenWith(bench, ...twice, '|turn|3', TERRAKION)).toThrow(fails('Terrakion'))
+  })
+
+  it.each([
+    ['no Pokémon', ['Terrakion', 'Gengar, M']],
+    ['two Pokémon', ['Terrakion', 'Zoroark, M', 'Zorua, M']],
+  ])('refuses it by name where %s of the side can have Illusion', (_, bench) => {
+    const lines = [...FAINT, TYRANITAR, '|turn|2', TERRAKION]
+    expect(() => writtenWith(bench, ...lines)).toThrow(fails('Terrakion'))
   })
 })
