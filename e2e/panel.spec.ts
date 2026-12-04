@@ -1,7 +1,8 @@
 // The panel above the game (#58): the two players by side and the turn the game has reached, on a
 // phone-wide screen. The names come from other people's replays, so the panel writes them as text
 // and wraps a long one. With the dump and the module, the panel's turn follows the game's turn
-// word at fast, and a pick during the run asks for Start in place of the running battle's turn.
+// word at fast, and a pick during the run asks for Start in place of the running battle's turn. A
+// double's panel follows its turns too, over the team lists of both sides (#160).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -18,6 +19,7 @@ import { DUMP, missingForModule, report, waitFor } from './wasm-hook.ts'
 
 const FIRST = 'smogtours-gen3ou-994052'
 const OTHER = 'smogtours-gen3ou-994086'
+const VGC = 'gen9vgc2026regf-2630713962'
 const WIDTH = 360
 const PRESS_START = 'Press Start to play it.'
 
@@ -52,6 +54,26 @@ const sampleTurn = (page: Page) =>
         })
       }),
   )
+
+/** Loads the dump and starts the picked replay `id` at fast, up to its first turn. */
+async function startAtFast(page: Page, id: string): Promise<void> {
+  const line = page.getByRole('status')
+  await page.getByLabel('Your US Emerald (stays in this tab)').setInputFiles(DUMP)
+  await expect(line).toHaveText(/^Your dump is US Emerald/, { timeout: 180_000 })
+  await page.getByLabel('Fast').check()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(line).toHaveText(startsWith(`Running ${labelOf(id)}.`))
+  await waitFor(page, (run) => run.turn >= 1, 120_000)
+}
+
+/** Skips a test of a running game where the dump or a build output is missing. */
+function needsModule(): void {
+  const missing = missingForModule()
+  test.skip(
+    missing.length > 0,
+    `missing ${missing.join(', ')}; run ${WASM_BUILD_STEPS}, or set IRV_BASE_ROM`,
+  )
+}
 
 test('the panel names the first pick by side and fits a phone-wide screen', async ({
   page,
@@ -107,26 +129,15 @@ test('the panel follows the game turn by turn and asks for Start after another p
   page,
   baseURL,
 }) => {
-  const missing = missingForModule()
-  test.skip(
-    missing.length > 0,
-    `missing ${missing.join(', ')}; run ${WASM_BUILD_STEPS}, or set IRV_BASE_ROM`,
-  )
+  needsModule()
   test.setTimeout(300_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   const notSameOriginGets = await guardRequests(page, baseURL)
   await page.goto('/')
-  const line = page.getByRole('status')
   const { far, near, turn } = panel(page)
   await expect(far).toHaveText('Far side: xXEricXx')
-  await page.getByLabel('Your US Emerald (stays in this tab)').setInputFiles(DUMP)
-  await expect(line).toHaveText(/^Your dump is US Emerald/, { timeout: 180_000 })
-
-  await page.getByLabel('Fast').check()
-  await page.getByRole('button', { name: 'Start', exact: true }).click()
-  await expect(line).toHaveText(startsWith(`Running ${labelOf(FIRST)}.`))
-  await waitFor(page, (run) => run.turn >= 1, 120_000)
+  await startAtFast(page, FIRST)
   const samples: { panel: string; hook: number | undefined }[] = []
   for (let sample = 0; sample < 5; sample += 1) {
     if (sample > 0) await page.waitForTimeout(2000)
@@ -144,4 +155,39 @@ test('the panel follows the game turn by turn and asks for Start after another p
   await expect(turn).toHaveText(PRESS_START)
   expect(errors).toEqual([])
   expect(notSameOriginGets).toEqual([])
+})
+
+test.describe('a double on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  // Scene: a visitor starts the Gen 9 VGC example. Its panel names the players and the turn the
+  // game has reached, and both team lists stay under the game.
+  test('the panel names the turn while a double plays', async ({ page, baseURL }) => {
+    needsModule()
+    test.setTimeout(300_000)
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const notSameOriginGets = await guardRequests(page, baseURL)
+    await page.goto('/')
+    const { far, near } = panel(page)
+    await expect(far).toHaveText('Far side: xXEricXx')
+    await page.getByLabel('Example replay').selectOption(VGC)
+    await expect(far).toHaveText('Far side: victorianvalues')
+    await startAtFast(page, VGC)
+
+    for (const reached of [1, 2]) {
+      await waitFor(page, (run) => run.turn >= reached, 120_000)
+      const one = await sampleTurn(page)
+      report({ doublePanel: `${one.panel}/${String(one.hook)}` })
+      expect(one.hook).toBeGreaterThanOrEqual(reached)
+      expect(one.panel).toBe(`Turn ${String(one.hook)}`)
+    }
+    await expect(far).toHaveText('Far side: victorianvalues')
+    await expect(near).toHaveText('Near side: Hoxeel')
+    await expect(page.locator('#teams-far-members li')).toHaveCount(6)
+    await expect(page.locator('#teams-near-members li')).toHaveCount(6)
+    expect(await scrollWidth(page)).toBeLessThanOrEqual(390)
+    expect(errors).toEqual([])
+    expect(notSameOriginGets).toEqual([])
+  })
 })
