@@ -70,7 +70,14 @@ describe('textId and textLine', () => {
     expect(textId(BANK, 'Bank_Text_Two')).toBe(2)
     expect(textLine(BANK, 1)).toBe('{0102:0} used\\nOne!')
     expect(() => textId(BANK, 'Bank_Text_Absent')).toThrow(/Absent/)
-    expect(() => textLine(BANK, 9)).toThrow(/9/)
+    expect(() => textLine(BANK, 9)).toThrow('the text bank ends before the message')
+  })
+
+  // Scene: CI's public log must not show a message number of pokebw2's bank.
+  it('names the label of a message without a text', () => {
+    expect(() => textLine('Bank_Text_Zero = zero\nBank_Text_One\n', 1)).toThrow(
+      /^the text bank has no text behind Bank_Text_One$/,
+    )
   })
 })
 

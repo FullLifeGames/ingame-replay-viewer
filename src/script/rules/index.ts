@@ -11,6 +11,7 @@ import type { LogLine } from '../lines'
 import type { ScriptEvent } from '../events'
 import type { Side } from '../types'
 import { BATTLE_RULES } from './battle'
+import { DOUBLES_RULES } from './doubles'
 import { EFFECT_RULES } from './effects'
 import { FIELD_RULES } from './field'
 import { MOVE_RULES } from './moves'
@@ -18,13 +19,13 @@ import { POKEMON_RULES } from './pokemon'
 
 /** What the build knew just before the line was added. */
 export interface Before {
-  /** The client's active Pokémon. */
-  readonly active: Readonly<Record<Side, Pokemon | null>>
+  /** The client's active Pokémon of each side, by place (`placeOf`). */
+  readonly active: Readonly<Record<Side, readonly (Pokemon | null)[]>>
   /**
    * A copy of the boosts of each active Pokémon: the client changes its Pokémon in place, so a
    * rule reads the stages before its line here (`-setboost`).
    */
-  readonly boosts: Readonly<Record<Side, Readonly<Partial<Record<BoostID, number>>>>>
+  readonly boosts: Readonly<Record<Side, readonly Readonly<Partial<Record<BoostID, number>>>[]>>
   /** The client's weather. */
   readonly weather: WeatherName | undefined
   /** The player names the intro showed; a player line after the start changes none. */
@@ -69,6 +70,7 @@ const RULES: Readonly<Partial<Record<string, AnyRule>>> = {
   ...MOVE_RULES,
   ...EFFECT_RULES,
   ...FIELD_RULES,
+  ...DOUBLES_RULES,
 }
 
 /** The rule for a protocol key, if the battle script shows that kind of line. */

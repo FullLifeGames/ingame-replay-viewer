@@ -1,0 +1,137 @@
+// The Gen 5 backend's hand lists held to pokebw2's handler tables (#158). A list such as
+// SWAP_MOVES names what the backend plays by one sequence, since one handler of the game serves
+// them all. Each list stands here with that handler, and the check names what a list lacks and what
+// it holds beside the handler, by @pkmn's IDs, so it shows no number of pokebw2.
+import { POPUP_HEALS, ROUGH_SKIN, SHOWN } from '../src/gen5/backend/abilities.ts'
+import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
+import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
+import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, HAZARDS } from '../src/gen5/backend/field.ts'
+import { BERRIES, DAMAGE_LINES as ITEM_DAMAGE_LINES } from '../src/gen5/backend/items.ts'
+import { effectId, type EffectKind } from '../src/gen5/backend/names.ts'
+import { DAMAGE_LINES as STATUS_DAMAGE_LINES, TEAM_CURES } from '../src/gen5/backend/status.ts'
+import { SWAP_MOVES } from '../src/gen5/backend/swap.ts'
+import { stripComments } from './gen5-bw2-c.ts'
+import { bw2Error } from './gen5-bw2-error.ts'
+import { bodyText, type FlowInput } from './gen5-bw2-flow.ts'
+import {
+  ABILITY_TABLE,
+  type EventTable,
+  ITEM_TABLE,
+  MOVE_TABLE,
+  servedBy,
+} from './gen5-bw2-handler-moves.ts'
+
+/** One hand list: its name and module, the names it holds, and the names pokebw2 gives. */
+export interface HandList {
+  readonly list: string
+  readonly held: Iterable<string>
+  readonly game: (sources: FlowInput) => readonly string[]
+}
+
+const TABLES: Readonly<Record<EffectKind, { role: keyof FlowInput; table: EventTable }>> = {
+  ability: { role: 'abilitiesC', table: ABILITY_TABLE },
+  item: { role: 'itemsC', table: ITEM_TABLE },
+  move: { role: 'movesC', table: MOVE_TABLE },
+}
+
+/** @pkmn's ID of a constant such as MOVE_SOLAR_BEAM, and the constant where @pkmn has none. */
+const idOf = (kind: EffectKind, constant: string): string =>
+  effectId(kind, constant.slice(constant.indexOf('_') + 1)) ?? constant
+
+/** The IDs of what `handlers` serve in their event table; throws on a handler that serves none. */
+export const servedIds =
+  (kind: EffectKind, ...handlers: readonly string[]): HandList['game'] =>
+  (sources) => {
+    const { role, table } = TABLES[kind]
+    const code = stripComments(sources[role])
+    return handlers.flatMap((handler) => {
+      const constants = servedBy(code, table, handler)
+      if (constants.length === 0) throw bw2Error(`${handler} serves nothing of ${table}`)
+      return constants.map((constant) => idOf(kind, constant))
+    })
+  }
+
+/** The names of `constants` that have a case of their own in the function `fn`. */
+export const casesOf =
+  (role: keyof FlowInput, fn: string, constants: Iterable<readonly [string, string | undefined]>) =>
+  (sources: FlowInput): string[] => {
+    const cases = [...bodyText(sources[role], fn).matchAll(/\bcase (\w+):/g)].map(([, one]) => one)
+    return [...constants]
+      .filter(([, constant]) => constant !== undefined && cases.includes(constant))
+      .map(([name]) => name)
+  }
+
+const CONDITIONS = Object.entries(GEN5_STATUS).map(
+  ([name, { condition }]) => [name, condition] as const,
+)
+
+export const HAND_LISTS: readonly HandList[] = [
+  {
+    list: 'SHOWN in abilities.ts',
+    held: Object.keys(SHOWN),
+    game: servedIds('ability', 'HandlerMoldBreakerMemberIn', 'HandlerPressureMemberIn'),
+  },
+  {
+    list: 'ROUGH_SKIN in abilities.ts',
+    held: ROUGH_SKIN,
+    game: servedIds('ability', 'HandlerRoughSkin'),
+  },
+  {
+    list: 'POPUP_HEALS in abilities.ts',
+    held: POPUP_HEALS,
+    game: servedIds(
+      'ability',
+      'HandlerPoisonHeal',
+      'HandlerDrySkinWeather',
+      'HandlerRainDish',
+      'HandlerIceBody',
+    ),
+  },
+  {
+    list: 'DAMAGE_LINES in items.ts',
+    held: Object.keys(ITEM_DAMAGE_LINES),
+    game: servedIds('item', 'HandlerLifeOrbReaction', 'HandlerRockyHelmet'),
+  },
+  {
+    list: 'BERRIES in items.ts',
+    held: BERRIES,
+    game: servedIds('item', 'HandlerSitrusBerryUse', 'HandlerCustapBerryUse'),
+  },
+  { list: 'SWAP_MOVES in swap.ts', held: SWAP_MOVES, game: servedIds('move', 'HandlerTrick') },
+  {
+    list: 'TEAM_CURES in status.ts',
+    held: Object.keys(TEAM_CURES),
+    game: servedIds('move', 'HandlerHealBell', 'HandlerAromatherapy'),
+  },
+  {
+    list: 'HAZARDS in field.ts',
+    held: Object.keys(HAZARDS),
+    game: servedIds('move', 'HandlerStealthRock', 'HandlerSpikes'),
+  },
+  {
+    list: 'CHARGE_LINES in charge.ts',
+    held: Object.keys(CHARGE_LINES),
+    game: servedIds('move', 'HandlerSolarBeamCharge'),
+  },
+  {
+    list: 'DAMAGE_LINES in field.ts',
+    held: Object.keys(WEATHER_DAMAGE_LINES),
+    game: casesOf('flowC', 'ServerControl_WeatherDamage', Object.entries(GEN5_WEATHER)),
+  },
+  {
+    list: 'DAMAGE_LINES in status.ts',
+    held: Object.keys(STATUS_DAMAGE_LINES),
+    game: casesOf('conditionsC', 'GetConditionDamageMessage', CONDITIONS),
+  },
+]
+
+/** What `list` lacks of the game's names, and what it holds beside them, each as a line. */
+export function handListFaults({ list, held, game }: HandList, sources: FlowInput): string[] {
+  const [ours, theirs] = [new Set(held), new Set(game(sources))]
+  return [
+    ...[...theirs].filter((name) => !ours.has(name)).map((name) => `${list} lacks ${name}`),
+    ...[...ours]
+      .filter((name) => !theirs.has(name))
+      .map((name) => `${list} holds ${name} too many`),
+  ]
+}

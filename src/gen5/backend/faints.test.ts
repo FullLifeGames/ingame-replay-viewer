@@ -223,24 +223,42 @@ describe('a Pokémon under Illusion’s disguise', () => {
     )
   })
 
-  // The limit of the alias: the game marks the Pokémon in place fainted, so the disguise's own
-  // Pokémon cannot come in after the real one fainted under it.
-  it('faints under the disguise’s mon ID, and refuses the disguise’s Pokémon later by name', () => {
-    const lines = [
-      ...CRUNCH,
-      '|-damage|p1a: Dugtrio|0 fnt',
-      '|replace|p1a: Zoroark|Zoroark, M',
-      '|-end|p1a: Zoroark|Illusion',
-      '|faint|p1a: Zoroark',
-      '|',
-      '|upkeep',
-      '|switch|p1a: Skarmory|Skarmory, M|100/100',
-      '|turn|2',
-      '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
-    ]
-    expect(writtenAt(6, ...lines.slice(0, -2))).toEqual(fainted(40))
-    expect(() => writeScript(scriptOf(...lines), NUMBERS)).toThrow(
-      new Error(`line ${String(NEXT + 11)}: the log sends in Dugtrio, which fainted`),
+  const FAINTED = [
+    ...CRUNCH,
+    '|-damage|p1a: Dugtrio|0 fnt',
+    '|replace|p1a: Zoroark|Zoroark, M',
+    '|-end|p1a: Zoroark|Illusion',
+    '|faint|p1a: Zoroark',
+    '|',
+    '|upkeep',
+  ]
+  const DUGTRIO = '|switch|p1a: Dugtrio|Dugtrio, M|100/100'
+
+  // The log names the Zoroark that fainted, so the Pokémon it posed as comes in later at its HP.
+  it('faints under the disguise’s mon ID, and the disguise’s Pokémon comes in later', () => {
+    const lines = [...FAINTED, '|switch|p1a: Skarmory|Skarmory, M|100/100', '|turn|2', DUGTRIO]
+    expect(writtenAt(6, ...FAINTED)).toEqual(fainted(40))
+    expect(writtenAt(11, ...lines)).toContainEqual(cmd('SC_OP_ADD_HP', 40, 100))
+  })
+
+  it('sends the disguise’s Pokémon in where it stands when it comes in next', () => {
+    expect(writtenAt(9, ...FAINTED, DUGTRIO)).toEqual([
+      cmd('SC_OP_ADD_HP', 40, 100),
+      ...sendIn(0, 1),
+    ])
+  })
+
+  it('refuses the real Pokémon by name once it fainted under the disguise', () => {
+    const lines = [...FAINTED, DUGTRIO, '|turn|2', '|switch|p1a: Skarmory|Skarmory, M|100/100']
+    const script = scriptOf(...lines)
+    const zoroark: PokemonRef = { side: 'near', index: 1 }
+    const events = script.events.map((event): ScriptEvent =>
+      event.kind === 'switchIn' && event.line === NEXT + lines.length
+        ? { ...event, who: zoroark }
+        : event,
+    )
+    expect(() => writeScript({ ...script, events }, NUMBERS)).toThrow(
+      new Error(`line ${String(NEXT + lines.length)}: the log sends in Zoroark, which fainted`),
     )
   })
 })

@@ -147,7 +147,7 @@ describe('packCommands', () => {
   })
 
   it('throws on a wrong argument count and on a message where none goes, or none where one goes', () => {
-    expect(() => pack({ command: 'CMD_HP_DOWN', args: [1] })).toThrow(/CMD_HP_DOWN.*not 1/)
+    expect(() => pack({ command: 'CMD_HP_DOWN', args: [1] })).toThrow(/CMD_HP_DOWN.*fewer/)
     expect(() => pack({ command: 'CMD_GAUGE', message: 1, args: [1] })).toThrow(
       /CMD_GAUGE.*message/,
     )
@@ -157,7 +157,7 @@ describe('packCommands', () => {
   // Scene: an HP of 70000 must not reach the game as 4464.
   it('throws on an argument wider than its field, never cutting it', () => {
     expect(() => pack({ command: 'CMD_HP_DOWN', args: [1, 70000] })).toThrow(
-      /CMD_HP_DOWN.*argument 1.*70000/,
+      /CMD_HP_DOWN.*argument 1/,
     )
     expect(() => pack({ command: 'CMD_ANIM', args: [64, 0, 0, 0] })).toThrow(/argument 0/)
     expect(() => pack({ command: 'CMD_GAUGE', args: [-1] })).toThrow(/argument 0/)
@@ -168,13 +168,13 @@ describe('packCommands', () => {
   // packer error names the command, its format and the role, never a number of the format.
   it("names the format of a wrong argument count, not the format's count", () => {
     expect(thrown({ command: 'CMD_HP_DOWN', args: [1] })).toBe(
-      'CMD_HP_DOWN takes as many arguments as ARGS_U8_U16 holds, not 1',
+      'CMD_HP_DOWN has fewer arguments than ARGS_U8_U16 holds',
     )
   })
 
   it("names the format of an argument wider than its field, not the field's mask", () => {
     expect(thrown({ command: 'CMD_HP_DOWN', args: [1, 70000] })).toBe(
-      'CMD_HP_DOWN: argument 1 is 70000, wider than its field in ARGS_U8_U16',
+      'CMD_HP_DOWN: argument 1 is wider than its field in ARGS_U8_U16',
     )
   })
 
@@ -202,7 +202,7 @@ describe('packCommands with trailing bytes', () => {
 
   it('throws by name on a trailing byte past 255, never cutting it', () => {
     expect(() => pack({ command: 'CMD_SIX', args: [1, 2, 3], bytes: [4, 256] })).toThrow(
-      /CMD_SIX.*byte 1.*256/,
+      /CMD_SIX.*byte 1/,
     )
     expect(() => pack({ command: 'CMD_GAUGE', args: [1], bytes: [-1] })).toThrow(
       /CMD_GAUGE.*byte 0/,

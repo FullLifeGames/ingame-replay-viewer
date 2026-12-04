@@ -23,9 +23,9 @@ interface TeamFallback {
 /** `unplayed`: an event that Black 2 does not play yet (#110, lane plan D8). `line`: a line that
  * Black 2 has no message for and that neither prints nor plays, so nothing shows for it; a
  * message of the simulator, a winner and a tie print in the text box instead (#118), and an
- * empty message is a `line`. `plain`: a drag by Red Card or with no move, which plays with Roar's
- * look (#142, plan D6), and `detail` names the drag with the move before it. `event` is the
- * battle script's kind of the event. */
+ * empty message is a `line`. `plain`: a drag with no move or Red Card that forces it, which
+ * plays with Roar's look (#142, plan D6), and `detail` names the drag with the move before it.
+ * `event` is the battle script's kind of the event. */
 interface EventFallback {
   readonly line: number
   readonly kind: 'unplayed' | 'line' | 'plain'

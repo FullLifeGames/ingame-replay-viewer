@@ -70,7 +70,7 @@ export function effectWritesBy(write: Write, ...lines: string[]): EffectWrite[] 
         silentBar({ state, numbers: REPLAY_NUMBERS, move: undefined }, event)
       if (event.line >= FIRST) writes.push({ at: event.line - FIRST, commands })
       if (event.kind === 'switchIn' && after[at] === true) state.sendIn(event)
-      if (event.kind === 'faint') state.faint(event.who)
+      if (event.kind === 'faint') state.follow(event)
     }
   }
   return writes

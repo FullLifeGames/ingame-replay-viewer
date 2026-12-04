@@ -12,6 +12,7 @@ import {
   POKEBW2,
   POKEBW2_FILES,
 } from './gen5-bw2-source'
+import { FORM_FILES } from './gen5-bw2-forms'
 import { TEXT_BANKS } from './gen5-moment-scene'
 
 const DIR = '/invented/pokebw2'
@@ -40,6 +41,21 @@ describe('listedReader', () => {
     const read = listedReader(DIR, ['a/listed.c'], readText)
     expect(() => read('a/unlisted.c')).toThrow('a/unlisted.c is not in POKEBW2_FILES')
     expect(asked).toEqual([])
+  })
+
+  // Scene: pokebw2 keeps a record for some formes alone, so git checks out no file for the others
+  // (#158).
+  it("gives no text for a forme's record that the tree lacks, and throws for any other file", () => {
+    const gone = (path: string) => {
+      throw Object.assign(new Error(`no file ${path}`), { code: 'ENOENT' })
+    }
+    const read = listedReader(DIR, POKEBW2_FILES, gone)
+    expect(read(FORM_FILES['Landorus-Therian'] ?? '')).toBe('')
+    expect(() => read('src/battle/btl_server.c')).toThrow('no file')
+    const denied = listedReader(DIR, POKEBW2_FILES, () => {
+      throw new Error('denied')
+    })
+    expect(() => denied(FORM_FILES['Landorus-Therian'] ?? '')).toThrow('denied')
   })
 })
 

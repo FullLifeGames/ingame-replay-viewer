@@ -7,9 +7,10 @@
 // that copies its server function (effects.ts, #109); the turn's end opens with the hidden message
 // window, and so does a turn whose first commands hold no line (turn-open.ts). An event that plays
 // and names a Pokémon not in place fails by name. A charge skip plays its charge and release
-// (charge.ts, #110); an action with a called move, several hits, a charge turn the move spends or a
-// look of its own waits whole, listed as unplayed. An event that prints gives its pages and the
-// carrier (printed.ts, #118). Pure: every number of the game comes in from build/gen5/bw2.json.
+// (charge.ts, #110), and so does a release a turn after its charge turn (#159); an action with a
+// called move, several hits, a charge turn the move spends or a look of its own waits whole, listed
+// as unplayed. An event that prints gives its pages and the carrier (printed.ts, #118). Pure: every
+// number of the game comes in from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
@@ -19,7 +20,13 @@ import type { ServerCommand } from '../server-cmd.ts'
 import { absorbs } from './absorb.ts'
 import { battleState, type BattleState } from './battle-state.ts'
 import { type Action, actionsOf, residualOf, type Written } from './blocks.ts'
-import { chargeCommands, type ChargeSkip, chargeSkipOf } from './charge.ts'
+import {
+  chargeCommands,
+  type ChargeSkip,
+  chargeSkipOf,
+  opensRelease,
+  withUserShown,
+} from './charge.ts'
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { type Gen5Fallback, type HeldCause, unplayedFallback } from './fallbacks.ts'
@@ -75,20 +82,20 @@ interface Scene {
 }
 
 /** The Pokémon an event of a kind that plays names and the game must hold in place: a move's or
- * a miss's user and target, every other kind's `who`, and a side's or the field's event's
- * `source` (`[of]`). A cure may name a Pokémon on the bench (Heal Bell's, #139), and its
- * sequence asks for the place itself. */
-function refsOf(event: ScriptEvent): PokemonRef[] {
+ * a miss's user and target (`targetOf`), every other kind's `who`, and a side's or the field's
+ * event's `source` (`[of]`). A cure may name a Pokémon on the bench (Heal Bell's, #139), and its
+ * sequence plays there too (#159). */
+function refsOf(event: ScriptEvent, state: BattleState): PokemonRef[] {
   if (event.kind === 'cureStatus') return []
   if (event.kind === 'move' || event.kind === 'miss') {
-    return event.target === undefined ? [event.user] : [event.user, event.target]
+    return event.target === undefined ? [event.user] : [event.user, state.targetOf(event.target)]
   }
   if ('who' in event) return [event.who]
   return 'source' in event ? [event.source] : []
 }
 
 /** Why an action waits whole, or undefined when it does not: several hits (D11), a move another
- * effect called (names.ts; Pursuit on a switch and a locked move's turn play, #141), or a
+ * effect called (names.ts; Pursuit on a switch and the turn a move locked play, #141), or a
  * charge turn or a look of its own that is no charge skip (#141 names each). */
 function heldCause(action: Action, charge: ChargeSkip | undefined): HeldCause | undefined {
   const kinds = new Set(action.map((event) => event.kind))
@@ -116,7 +123,7 @@ function playedOf(action: Action, state: BattleState): Played {
   const held = heldCause(action, charge)
   if (held !== undefined) return { action, move: undefined, charge: undefined, held }
   if (first?.kind !== 'move') return { action, move: undefined, charge: undefined }
-  const targetRef = first.target ?? charge?.target ?? first.user
+  const targetRef = state.targetOf(first.target ?? charge?.target ?? first.user)
   const user = state.placed(first.user, first.line)
   const target = state.placed(targetRef, first.line)
   return { action, move: { user, target, targetRef, move: gen5Move(first.move) }, charge }
@@ -137,25 +144,29 @@ function isProtection(event: ScriptEvent): boolean {
 }
 
 /** ServerControl_Fight's SC_MOVE_MSG, then the SC_MOVE_ANIM that ServerControl_ExecuteMove
- * reserves and ServerControl_PutMoveAnimation fills. It stays empty for a move with no
- * animation, a miss, and a move whose first event after it shows that the server took its one
- * target out: a miss (ServerControl_RemoveHiddenTargets, ServerControl_RemoveMissedTargets), an
- * immunity (ServerControl_CheckMoveEffectiveness), a protection's block or an ability that takes
- * the move in at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts,
- * #142), or a failure (no target left). */
+ * reserves and ServerControl_PutMoveAnimation fills, with the release's look where the move ends
+ * its charge (charge.ts). It stays empty for a move with no animation, a miss, and a move whose
+ * first event after it shows that the server took its one target out: a miss
+ * (ServerControl_RemoveHiddenTargets, ServerControl_RemoveMissedTargets), an immunity
+ * (ServerControl_CheckMoveEffectiveness), a protection's block or an ability that takes the move in
+ * at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts, #142), or a
+ * failure (no target left). */
 function moveCommands(
   action: Action,
   move: PlayedMove,
-  abilities: readonly string[],
+  { effects, flow }: WriteNumbers,
 ): ServerCommand[] {
   const [first, next] = action
   const message = { command: 'SC_MOVE_MSG', args: [move.user.monId, move.move] }
   const quiet =
     (first?.kind === 'move' &&
-      (first.still === true || first.miss === true || absorbs(first, next, abilities))) ||
+      (first.still === true ||
+        first.miss === true ||
+        absorbs(first, next, effects.noEffectAbilities))) ||
     (next !== undefined && (NO_TARGET_LEFT.has(next.kind) || isProtection(next)))
   if (quiet) return [message]
-  const args = [move.user.pos, move.target.pos, move.move, PLAIN_TURN]
+  const look = opensRelease(action) ? flow.chargeRelease : PLAIN_TURN
+  const args = [move.user.pos, move.target.pos, move.move, look]
   return [message, { command: 'SC_MOVE_ANIM', args }]
 }
 
@@ -172,7 +183,7 @@ interface Place {
 function playedCommands(scene: Scene, { played, index, at }: Place, event: ScriptEvent) {
   const { action, move, charge } = played
   if (event.kind === 'move') {
-    return move && moveCommands(action, move, scene.numbers.effects.noEffectAbilities)
+    return move && moveCommands(action, move, scene.numbers)
   }
   if (event.kind === 'prepare' || event.kind === 'anim') {
     return move && charge && chargeCommands(scene, event, move, charge)
@@ -194,7 +205,7 @@ function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCo
   }
   if (event.kind === 'faint') return faintCommands(scene, event)
   if (curedAsItLeaves(scene.script.events, place.at)) return []
-  for (const ref of refsOf(event)) scene.state.placed(ref, event.line)
+  for (const ref of refsOf(event, scene.state)) scene.state.placed(ref, event.line)
   const commands = playedCommands(scene, place, event)
   if (commands !== undefined) return commands
   scene.fallbacks.push(unplayedFallback(event, place.played.held ?? 'no sequence'))
@@ -236,8 +247,7 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
 }
 
 /** The scene after `event`: a turn's number with the window not yet hidden and its first
- * commands not yet written, a move as the last one, a faint's HP at 0, the end of a disguise as
- * the real Pokémon's alias. */
+ * commands not yet written, a move as the last one, and the battle state's own (`follow`). */
 function follow(scene: Scene, event: ScriptEvent): void {
   if (event.kind === 'turn') {
     scene.turn = event.number
@@ -245,8 +255,7 @@ function follow(scene: Scene, event: ScriptEvent): void {
     scene.opened = false
   }
   if (event.kind === 'move') scene.lastMove = event
-  if (event.kind === 'faint') scene.state.faint(event.who)
-  if (event.kind === 'replace') scene.state.alias(event)
+  scene.state.follow(event)
 }
 
 /** The commands of each action of `logged`, in replay order, from the battle's start. */
@@ -276,13 +285,14 @@ export function writeScript(
   const places = new Map(script.events.map((event, at) => [event, at]))
   const actions = actionsOf(script).map((action) => {
     const played = playedOf(action, state)
-    return action.map((event, index) => {
+    const all = action.map((event, index) => {
       const written = writtenOf(scene, { played, index, at: places.get(event) ?? -1 }, event)
       follow(scene, event)
       const { line } = event
       orders.push({ line, near: state.partyMonIds('near'), far: state.partyMonIds('far') })
       return written
     })
+    return opensRelease(action) && played.move ? withUserShown(all, played.move) : all
   })
   return { actions, fallbacks: scene.fallbacks, orders }
 }

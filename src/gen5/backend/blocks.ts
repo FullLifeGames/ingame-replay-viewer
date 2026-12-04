@@ -104,7 +104,7 @@ function bytesOf({ table, room }: Packing, command: ServerCommand, line: number)
   const bytes = packCommands(table, [command]).length
   if (bytes > room) {
     const at = `${command.command} (line ${String(line)})`
-    throw new RangeError(`${at} packs to ${String(bytes)} bytes; a block holds ${String(room)}`)
+    throw new RangeError(`${at} packs to more bytes than a block holds`)
   }
   return bytes
 }

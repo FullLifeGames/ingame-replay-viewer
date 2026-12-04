@@ -1,8 +1,8 @@
-// An invented adapter layout (#72) for the specs of the adapter, the generator and the moment's
-// plan: every offset and size is made up for them, and none is copied from pokebw2.
+// An invented adapter (#72) for the specs of the adapter, the generator, the replay's plan and the
+// moment's: every offset, size and value is made up for them, and none is copied from pokebw2.
 // scripts/gen5-fixtures-real.test.ts holds that no member sits at its place in build/gen5/bw2.json
-// under the same name.
-import type { StructLayout } from './bw2-numbers.ts'
+// under the same name, and that no other number equals the generated one.
+import type { AdapterNumbers, StructLayout } from './bw2-numbers.ts'
 
 /** Every member the spike reads, at offsets of its own: `returned` in the high bits of its byte,
  * the size before the command, and a 0x20-byte data field so the limit shows in a short block. */
@@ -24,3 +24,12 @@ export const ADAPTER_LAYOUT: StructLayout = {
     'sendCmd.data': { offset: 0x2c, size: 0x20 },
   },
 }
+
+/** The adapter's numbers over that layout: the two names the writes look up, and the command that
+ * starts an action selection, which no block sends. */
+export const ADAPTER_NUMBERS = {
+  adapterCommands: { BTL_ACMD_SELECT_ACTION: 6, BTL_ACMD_SERVER_CMD: 0x0b },
+  adapterStates: { BTL_ADAPTER_STATE_IDLE: 2 },
+  queueSize: 0x40,
+  adapter: ADAPTER_LAYOUT,
+} satisfies AdapterNumbers

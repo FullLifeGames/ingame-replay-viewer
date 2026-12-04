@@ -10,7 +10,7 @@ import { POKEBW2 } from '../src/gen5/pokebw2-pin.ts'
 
 import { bw2Error } from './gen5-bw2-error.ts'
 import { BACKGROUND_SOURCES, ZONE_FILES } from './gen5-bw2-backgrounds.ts'
-import { FORM_FILES } from './gen5-bw2-forms.ts'
+import { FORM_FILES, FORM_RECORD_FILES } from './gen5-bw2-forms.ts'
 
 /** The pin lives in src/gen5/, where the page reads it too (#111). */
 export { POKEBW2 }
@@ -108,8 +108,8 @@ export const POKEBW2_FILES: readonly string[] = [
   'lib/nnsys/include/nnsys/g2d.h',
   'lib/nitro/include/nitro/gx.h',
   'lib/nitro/include/nitro/fx.h',
-  // The forms (#140): forms.json and the data.json of each species with formes in @pkmn's Gen 5
-  // data, computed from @pkmn, so no species name stands here.
+  // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
+  // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
   ...Object.values(FORM_FILES),
   // The battle backgrounds (#144): the background table, its backdrops and grounds, the terrain
   // of each tile class, the zone list, and the file of each zone of the set, computed from the set.
@@ -120,7 +120,14 @@ export const POKEBW2_FILES: readonly string[] = [
 /** Reads one file of pokebw2 by its path inside the checkout. */
 export type Pokebw2Read = (path: string) => string
 
-/** A reader of the checkout in `dir` that throws for a path outside `files` before it reads. */
+/** The listed files that the pin may lack: git's sparse list passes over a path that the tree does
+ * not hold. */
+const OPTIONAL_FILES: ReadonlySet<string> = new Set(Object.values(FORM_RECORD_FILES))
+
+const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT'
+
+/** A reader of the checkout in `dir` that throws for a path outside `files` before it reads, and
+ * gives no text for a missing file of OPTIONAL_FILES. */
 export function listedReader(
   dir: string,
   files: readonly string[] = POKEBW2_FILES,
@@ -129,7 +136,12 @@ export function listedReader(
   const listed = new Set(files)
   return (path) => {
     if (!listed.has(path)) throw bw2Error(`${path} is not in POKEBW2_FILES`)
-    return readText(join(dir, path))
+    try {
+      return readText(join(dir, path))
+    } catch (error) {
+      if (OPTIONAL_FILES.has(path) && isMissing(error)) return ''
+      throw error
+    }
   }
 }
 

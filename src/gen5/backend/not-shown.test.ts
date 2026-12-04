@@ -83,7 +83,7 @@ const fallbackOf = (kind: Gen5Fallback['kind']): Gen5Fallback =>
     : ({ line: 5, kind, detail: 'x' } as Gen5Fallback)
 
 // Scene: on the Gen 5 page a name shows "?" for "☆", a name past its room shows cut short (#142),
-// and a drag by Red Card plays as a plain one. In each the game shows something in place of what
+// and a drag that no move of the log forces plays as a plain one. In each the game shows something in place of what
 // the log holds, so the row says a stand-in shows; every other kind shows nothing in its place
 // (#133, D4).
 describe('showsInPlace', () => {

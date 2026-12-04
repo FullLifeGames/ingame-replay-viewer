@@ -10,7 +10,9 @@ import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
 import { conditionCauseId, effectId, gen5, isCalledMove } from './names.ts'
+import { isPursuit, recalledUnderPursuit, recallLine } from './pursuit.ts'
 import type { EventOf } from './rules.ts'
+import { clientOf } from './slots.ts'
 
 /** The effect that lasts the turn:
  * - Protect (HandlerProtect through BattleHandler_Message): its line;
@@ -86,11 +88,16 @@ function selfRecover(scene: EffectScene, event: EventOf<'heal'>) {
   ]
 }
 
-/** Pursuit on a switch: HandlerPursuitStart only queues the interrupt, and
- * ServerControl_SwitchOut runs the Pursuit's action through ActionOrder_InterruptProc before its
- * recall, so the server puts nothing for the activation. */
-const pursuit = (_: EffectScene, event: EventOf<'effectActivate'>) =>
-  event.effect.kind === 'move' && effectId('move', event.effect.name) === 'pursuit' ? [] : undefined
+/** Pursuit on a switch (pursuit.ts): the recall line of the Pokémon that leaves by choice, which
+ * ServerControl_ChangePokemon puts before ServerControl_SwitchOut runs the Pursuit. */
+function pursuit(scene: EffectScene, event: EventOf<'effectActivate'>) {
+  if (!isPursuit(event)) return undefined
+  const { events, at, state, numbers } = scene
+  const leaves = recalledUnderPursuit(events, at + 1).find((who) => sameRef(who, event.who))
+  if (leaves === undefined) return []
+  const client = clientOf(numbers.battle.single, leaves.side)
+  return [recallLine(client, state.placed(leaves, event.line).monId)]
+}
 
 /** The moves' own effects by the kind of event they write. */
 export const MOVE_EFFECT_SEQUENCES = {

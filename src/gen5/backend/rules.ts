@@ -118,6 +118,10 @@ const RULES = {
   // Only Gen 6 and later log the terrains (#131).
   fieldStart: unplayed,
   fieldEnd: unplayed,
+  // Only a double logs these (#157), and the backend refuses a double (replay.ts).
+  swap: unplayed,
+  waiting: unplayed,
+  combine: unplayed,
 } satisfies { readonly [K in ScriptEvent['kind']]: Rule<K> }
 
 /** The rule of `event`'s kind; throws by name for a kind with none. */

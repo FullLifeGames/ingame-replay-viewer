@@ -15,7 +15,7 @@ export type MemoryWrite =
 /** The `size` bytes of `value`, lowest first; throws when it does not fit them unsigned. */
 export function littleEndian(value: number, size: number, field: string): number[] {
   if (!Number.isInteger(value) || value < 0 || value >= 2 ** (size * 8)) {
-    throw new RangeError(`${field} cannot hold ${String(value)} in ${String(size)} bytes`)
+    throw new RangeError(`${field} cannot hold the value written`)
   }
   return Array.from({ length: size }, (_, i) => Math.floor(value / 2 ** (i * 8)) % 256)
 }
@@ -43,13 +43,13 @@ function ownChanges(write: Exclude<MemoryWrite, CopyWrite>): ByteChange[] {
   if (write.kind === 'bytes') {
     return write.bytes.map((value, i) => {
       if (!Number.isInteger(value) || value < 0 || value > 0xff) {
-        throw new RangeError(`${write.field}: byte ${String(i)} is ${String(value)}`)
+        throw new RangeError(`${write.field}: byte ${String(i)} does not fit one byte`)
       }
       return { address: i, mask: 0xff, value }
     })
   }
   if ((write.value & ~write.mask) !== 0 || write.mask > 0xff || write.value < 0) {
-    throw new RangeError(`${write.field}: ${String(write.value)} lies outside the mask`)
+    throw new RangeError(`${write.field}: the value lies outside the mask`)
   }
   return [{ address: 0, mask: write.mask, value: write.value }]
 }
@@ -58,7 +58,7 @@ function ownChanges(write: Exclude<MemoryWrite, CopyWrite>): ByteChange[] {
 function copyChanges(write: CopyWrite, readWord: (address: number) => number): Changes {
   const { field, length } = write
   if (!Number.isInteger(length) || length < 1) {
-    throw new RangeError(`${field}: a copy of ${String(length)} bytes`)
+    throw new RangeError(`${field}: a copy needs one whole byte at least`)
   }
   const from = chainAddress(`${field} from`, write.from, length, readWord)
   if ('fault' in from) return from

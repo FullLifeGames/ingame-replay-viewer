@@ -244,15 +244,17 @@ describe('the Pokémon a switch-in sends in', () => {
   })
 
   // Scene: Dugtrio's Heal Bell cures Skarmory on the bench, as `gen3randombattle-2717609379`
-  // logs it (#139). The cure lists as unplayed, as any status of a Pokémon out of place does.
-  it('lists the cure of a Pokémon on the bench as unplayed', () => {
+  // logs it (#139). Skarmory's mon ID names it, and nothing of the turn lists (#159).
+  it('plays the cure of a Pokémon on the bench', () => {
     const lines = [
       ...BACK_AND_FORTH,
       '|move|p2a: Tyranitar|Heal Bell|p2a: Tyranitar',
       '|-activate|p2a: Tyranitar|move: Heal Bell',
       '|-curestatus|p2: Skarmory|tox|[silent]',
     ]
-    expect(written(...lines).fallbacks).toContain(`cureStatus ${String(lines.length)} unplayed`)
+    const { commands, fallbacks } = written(...lines)
+    expect(commands.at(-1)).toBe('SC_OP_CURE_CONDITION 11')
+    expect(fallbacks).toEqual([])
   })
 
   // The script reads a fainted Pokémon sent in again as a new team member: a hand-cast line.

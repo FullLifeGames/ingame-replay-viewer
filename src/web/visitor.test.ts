@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import replay994052 from '../../test/fixtures/replays/smogtours-gen3ou-994052.json'
-import { PLAYED_GENS_TEXT } from '../gen3/backend'
+import { buildGen3Stream, PLAYED_GENS_TEXT } from '../gen3/backend'
 import { Gen3Error, GenerationRefusal } from '../gen3/errors'
 import { SlotError } from '../patch/slot'
 import { buildBattleScript } from '../script/build'
@@ -83,7 +83,7 @@ describe('visitorLine for the replay', () => {
   })
 
   it('gives a doubles log the game type line, from the typed refusal', () => {
-    const refusal = caught(() => buildBattleScript('|gametype|doubles\n'))
+    const refusal = caught(() => buildGen3Stream(buildBattleScript('|gametype|doubles\n')))
     expect(visitorLine(refusal)).toEqual({
       line: DOUBLES_LINE,
       detail: messageOf(refusal),

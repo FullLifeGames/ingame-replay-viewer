@@ -19,7 +19,7 @@ describe('streamOfReplay', () => {
     expect(stream.bytes).toEqual(buildGen3Stream(buildBattleScript(replay994052.log)).bytes)
   })
 
-  it('lets the battle script refuse a doubles replay', () => {
+  it('lets the Gen 3 backend refuse a doubles replay', () => {
     const doubles = {
       ...replay994052,
       log: replay994052.log.replace('|gametype|singles', '|gametype|doubles'),
@@ -43,7 +43,7 @@ describe('streamOfLoaded', () => {
     expect(loaded).toEqual(streamOfReplay(replay994052))
   })
 
-  it('lets the battle script refuse a doubles replay', () => {
+  it('lets the Gen 3 backend refuse a doubles replay', () => {
     const replay = readReplay(replay994052)
     const doubles = { ...replay, log: replay.log.replace('|gametype|singles', '|gametype|doubles') }
     expect(() => streamOfLoaded(doubles)).toThrow(GameTypeRefusal)

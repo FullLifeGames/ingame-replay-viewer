@@ -67,7 +67,26 @@ describe('a drag', () => {
     expect(writtenAt(3, ...lines, DRAG_IN)).toEqual({ commands: dragged(effect), fallbacks: [] })
   })
 
-  // Red Card's drag follows the holder's hit, a move that forces no switch (D6).
+  // Scene: Dugtrio's Tackle meets Tyranitar's Red Card, which drags Dugtrio out (#159).
+  // HandlerRedCard passes the effect HandlerCircleThrow passes for Dragon Tail.
+  const RED_CARD = [
+    '|move|p1a: Dugtrio|Tackle|p2a: Tyranitar',
+    '|-damage|p2a: Tyranitar|80/100',
+    '|-enditem|p2a: Tyranitar|Red Card|[of] p1a: Dugtrio',
+  ]
+  it('plays a drag by Red Card with Dragon Tail’s effect and nothing listed', () => {
+    const effect = known(NUMBERS.flow.dragEffects.MOVE_DRAGON_TAIL, 'MOVE_DRAGON_TAIL')
+    expect(writtenAt(4, ...RED_CARD, DRAG_IN)).toEqual({ commands: dragged(effect), fallbacks: [] })
+  })
+
+  // Scene: an ingrained Dugtrio stays after the Red Card, and Roar drags it out a turn later.
+  it('plays a later drag by Roar with Roar’s effect', () => {
+    const roar = ['|turn|2', '|move|p2a: Tyranitar|Roar|p1a: Dugtrio']
+    const { commands, fallbacks } = writtenAt(6, ...RED_CARD, ...roar, DRAG_IN)
+    expect(commands[0]).toEqual(cmd('SC_RECALL', NEAR.pos, DRAG))
+    expect(fallbacks).toEqual([])
+  })
+
   it('plays a drag after a move that forces no switch with Roar’s look, listed as plain', () => {
     const lines = ['|move|p2a: Tyranitar|Tackle|p1a: Dugtrio', '|-damage|p1a: Dugtrio|80/100']
     expect(writtenAt(3, ...lines, DRAG_IN)).toEqual({

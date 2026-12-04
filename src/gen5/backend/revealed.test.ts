@@ -283,6 +283,17 @@ describe('the moves the log reveals', () => {
     expect(sets.near[0]).toEqual({ moves: ['Pursuit'] })
   })
 
+  // Scene: Metronome calls Dig, whose release a turn later names `lockedmove` alone: the first turn
+  // reveals a locked or charged move where it is the Pokémon's own.
+  it('adds no move on a turn that the move before it locked', () => {
+    const { sets } = revealed(
+      { kind: 'move', line: 1, user: GARDEVOIR, move: 'Metronome' },
+      { kind: 'move', line: 2, user: GARDEVOIR, move: 'Dig', calledBy: move('Metronome') },
+      { kind: 'move', line: 3, user: GARDEVOIR, move: 'Dig', calledBy: { name: 'lockedmove' } },
+    )
+    expect(sets.near[1]).toEqual({ moves: ['Metronome'] })
+  })
+
   // Scene: a long battle shows a fifth move; the game holds four.
   it('keeps the first four distinct moves and lists each later one as a fallback', () => {
     const moves = [

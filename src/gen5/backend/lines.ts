@@ -8,7 +8,9 @@ import type { TextNumbers } from '../bw2-numbers.ts'
  * message command the ID goes through; `StrSetup set` is a handler's string of the set kind
  * (`BattleHandler_StrSetup` with `BTL_HANDLER_STRING_SET`), which goes out as SC_MSG_SET; and
  * `message literal` is a function that picks the ID by a switch or passes it on to the function
- * that puts it, so the ID stands among its number literals (#109). */
+ * that puts it, so the ID stands among its number literals (#109). `message row` is a table of
+ * messages by condition: `function` names the table, and the ID stands in a row's second column
+ * (#159). */
 interface LineSource<Put extends string> {
   readonly file: string
   readonly function: string
@@ -22,7 +24,9 @@ export type Gen5Line =
   | { readonly bank: 'set'; readonly label: string; readonly source: SetSource }
 
 export type StandardSource = LineSource<'PutMsg SC_MSG_STD' | 'message literal'>
-export type SetSource = LineSource<'PutMsg SC_MSG_SET' | 'StrSetup set' | 'message literal'>
+export type SetSource = LineSource<
+  'PutMsg SC_MSG_SET' | 'StrSetup set' | 'message literal' | 'message row'
+>
 
 /** The server's flow, where most lines are put. */
 export const FLOW = 'src/battle/btl_server_flow.c'

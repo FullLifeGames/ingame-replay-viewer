@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -34,5 +36,19 @@ describe('the list of example replays', () => {
     expect(() => examplesText([{ name: 'gen3ou-4.json', text: '{"id":"gen3ou-4"}' }])).toThrow(
       'gen3ou-4.json',
     )
+  })
+})
+
+describe('the files of the test replays', () => {
+  it('are the JSON files of the folder, without its subfolders', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'web-examples-'))
+    try {
+      mkdirSync(join(dir, 'doubles'))
+      writeFileSync(join(dir, 'gen3ou-1.json'), '{}')
+      writeFileSync(join(dir, 'README.md'), 'text')
+      expect(replayFiles(dir)).toEqual([{ name: 'gen3ou-1.json', text: '{}' }])
+    } finally {
+      rmSync(dir, { recursive: true })
+    }
   })
 })

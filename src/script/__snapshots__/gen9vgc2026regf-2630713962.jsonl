@@ -1,0 +1,142 @@
+{"gen":9,"format":"[Gen 9] VGC 2026 Reg F","doubles":{"line":5},"teams":{"near":[{"species":"Torkoal","name":"Choco Fountain","gender":"M","level":50,"shiny":false},{"species":"Lilligant-Hisui","name":"Lollipop","gender":"F","level":50,"shiny":true},{"species":"Typhlosion-Hisui","name":"Potato Chips","gender":"M","level":50,"shiny":false},{"species":"Krookodile","name":"Krookodile","gender":"F","level":50,"shiny":false},{"species":"Maushold","name":"Maushold","level":50,"shiny":false},{"species":"Jumpluff","name":"Cotton Candy","gender":"M","level":50,"shiny":true}],"far":[{"species":"Gothitelle","name":"Gothitelle","gender":"F","level":50,"shiny":false},{"species":"Ursaluna-Bloodmoon","name":"Ursaluna","gender":"M","level":50,"shiny":false},{"species":"Skeledirge","name":"Skeledirge","gender":"M","level":50,"shiny":false},{"species":"Blissey","name":"Blissey","gender":"F","level":50,"shiny":false},{"species":"Serperior","name":"Serperior","gender":"F","level":50,"shiny":false},{"species":"Annihilape","name":"Annihilape","gender":"F","level":50,"shiny":false}]},"preview":{"near":[{"species":"Torkoal","gender":"M","level":50},{"species":"Lilligant-Hisui","gender":"F","level":50},{"species":"Typhlosion-Hisui","gender":"M","level":50},{"species":"Krookodile","gender":"F","level":50},{"species":"Maushold","level":50},{"species":"Jumpluff","gender":"M","level":50}],"far":[{"species":"Gothitelle","gender":"F","level":50},{"species":"Ursaluna-Bloodmoon","gender":"M","level":50},{"species":"Skeledirge","gender":"M","level":50},{"species":"Blissey","gender":"F","level":50},{"species":"Serperior","gender":"F","level":50},{"species":"Annihilape","gender":"F","level":50}]}}
+{"line":0,"text":"|j|☆Hoxeel","reason":"chat"}
+{"line":1,"text":"|j|☆victorianvalues","reason":"chat"}
+{"line":2,"text":"|html|<table width=\"100%\"><tr><td align=\"left\">Hoxeel</td><td align=\"right\">victorianvalues</tr><tr><td align=\"left\"><i class=\"fa fa-circle-o\"></i> <i class=\"fa fa-circle-o\"></i> </td><td align=\"right\"><i class=\"fa fa-circle-o\"></i> <i class=\"fa fa-circle-o\"></i> </tr></table>","reason":"room"}
+{"line":3,"text":"|uhtml|bestof|<h2><strong>Game 1</strong> of <a href=\"/game-bestof3-gen9vgc2026regf-2630713961\">a best-of-3</a></h2>","reason":"room"}
+{"line":4,"text":"|t:|1781287304","reason":"timestamp"}
+{"line":5,"text":"|gametype|doubles","reason":"metadata"}
+{"kind":"player","line":6,"side":"near","name":"Hoxeel","avatar":"cynthia-gen4"}
+{"kind":"player","line":7,"side":"far","name":"victorianvalues","avatar":"pokekid"}
+{"line":8,"text":"|gen|9","reason":"metadata"}
+{"line":9,"text":"|tier|[Gen 9] VGC 2026 Reg F","reason":"metadata"}
+{"line":10,"text":"|rule|Species Clause: Limit one of each Pokémon","reason":"rule"}
+{"line":11,"text":"|rule|Item Clause: Limit 1 of each item","reason":"rule"}
+{"line":12,"text":"|raw|<div class=\"infobox\"><details class=\"readmore\" open><summary><strong>1 custom rule:</strong></summary> Best of = 3</details></div>","reason":"room"}
+{"line":13,"text":"|clearpoke","reason":"preview"}
+{"line":14,"text":"|poke|p1|Torkoal, L50, M|","reason":"preview"}
+{"line":15,"text":"|poke|p1|Lilligant-Hisui, L50, F|","reason":"preview"}
+{"line":16,"text":"|poke|p1|Typhlosion-Hisui, L50, M|","reason":"preview"}
+{"line":17,"text":"|poke|p1|Krookodile, L50, F|","reason":"preview"}
+{"line":18,"text":"|poke|p1|Maushold, L50|","reason":"preview"}
+{"line":19,"text":"|poke|p1|Jumpluff, L50, M|","reason":"preview"}
+{"line":20,"text":"|poke|p2|Gothitelle, L50, F|","reason":"preview"}
+{"line":21,"text":"|poke|p2|Ursaluna-Bloodmoon, L50, M|","reason":"preview"}
+{"line":22,"text":"|poke|p2|Skeledirge, L50, M|","reason":"preview"}
+{"line":23,"text":"|poke|p2|Blissey, L50, F|","reason":"preview"}
+{"line":24,"text":"|poke|p2|Serperior, L50, F|","reason":"preview"}
+{"line":25,"text":"|poke|p2|Annihilape, L50, F|","reason":"preview"}
+{"line":26,"text":"|teampreview|4","reason":"preview"}
+{"line":27,"text":"victorianvalues rejected open team sheets.","reason":"room"}
+{"line":28,"text":"|j| NimbasaNobles","reason":"chat"}
+{"line":29,"text":"|j| DomPrez","reason":"chat"}
+{"line":30,"text":"|","reason":"spacer"}
+{"line":31,"text":"|t:|1781287450","reason":"timestamp"}
+{"kind":"teamSize","line":32,"side":"near","size":4}
+{"kind":"teamSize","line":33,"side":"far","size":4}
+{"kind":"battleStart","line":34}
+{"kind":"switchIn","line":35,"who":{"side":"near","index":2,"position":"left"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":36,"who":{"side":"near","index":5,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":37,"who":{"side":"far","index":0,"position":"left"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":38,"who":{"side":"far","index":1,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"item","line":39,"who":{"side":"far","index":0,"position":"left"},"item":"Mental Herb","cause":{"name":"Frisk","kind":"ability"},"source":{"side":"near","index":2,"position":"left"}}
+{"kind":"item","line":40,"who":{"side":"far","index":1,"position":"right"},"item":"Life Orb","cause":{"name":"Frisk","kind":"ability"},"source":{"side":"near","index":2,"position":"left"}}
+{"kind":"turn","line":41,"number":1}
+{"line":42,"text":"|","reason":"spacer"}
+{"line":43,"text":"|t:|1781287542","reason":"timestamp"}
+{"kind":"move","line":44,"user":{"side":"near","index":5,"position":"right"},"move":"Protect","target":{"side":"near","index":5,"position":"right"}}
+{"kind":"singleTurn","line":45,"who":{"side":"near","index":5,"position":"right"},"effect":{"name":"Protect"}}
+{"kind":"move","line":46,"user":{"side":"near","index":2,"position":"left"},"move":"Protect","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"singleTurn","line":47,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":48,"user":{"side":"far","index":0,"position":"left"},"move":"Fake Out","target":{"side":"near","index":5,"position":"right"}}
+{"kind":"block","line":49,"who":{"side":"near","index":5,"position":"right"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"move","line":50,"user":{"side":"far","index":1,"position":"right"},"move":"Earth Power","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"block","line":51,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"line":52,"text":"|","reason":"spacer"}
+{"line":53,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":54,"number":2}
+{"line":55,"text":"|","reason":"spacer"}
+{"line":56,"text":"|t:|1781287558","reason":"timestamp"}
+{"kind":"move","line":57,"user":{"side":"far","index":1,"position":"right"},"move":"Protect","target":{"side":"far","index":1,"position":"right"}}
+{"kind":"singleTurn","line":58,"who":{"side":"far","index":1,"position":"right"},"effect":{"name":"Protect"}}
+{"kind":"move","line":59,"user":{"side":"near","index":5,"position":"right"},"move":"Fling","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"damage","line":61,"who":{"side":"near","index":2,"position":"left"},"hp":{"hp":96,"max":100},"effectiveness":"super","folded":[60]}
+{"kind":"effectStart","line":62,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Focus Energy","kind":"move"}}
+{"kind":"itemEnd","line":63,"who":{"side":"near","index":2,"position":"left"},"item":"Weakness Policy"}
+{"kind":"statChange","line":64,"who":{"side":"near","index":2,"position":"left"},"stat":"atk","stages":2,"cause":{"name":"Weakness Policy","kind":"item"}}
+{"kind":"statChange","line":65,"who":{"side":"near","index":2,"position":"left"},"stat":"spa","stages":2,"cause":{"name":"Weakness Policy","kind":"item"}}
+{"kind":"itemEnd","line":66,"who":{"side":"near","index":5,"position":"right"},"item":"Lansat Berry","cause":{"name":"Fling","kind":"move"}}
+{"kind":"move","line":67,"user":{"side":"near","index":2,"position":"left"},"move":"Eruption","target":{"side":"far","index":0,"position":"left"},"spread":[{"side":"far","index":0,"position":"left"}]}
+{"kind":"block","line":68,"who":{"side":"far","index":1,"position":"right"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"damage","line":70,"who":{"side":"far","index":0,"position":"left"},"hp":{"hp":0,"max":100},"crit":true,"folded":[69]}
+{"kind":"faint","line":71,"who":{"side":"far","index":0,"position":"left"}}
+{"line":72,"text":"|","reason":"spacer"}
+{"line":73,"text":"|upkeep","reason":"upkeep"}
+{"line":74,"text":"|","reason":"spacer"}
+{"line":75,"text":"|t:|1781287586","reason":"timestamp"}
+{"kind":"switchIn","line":76,"who":{"side":"far","index":4,"position":"left"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"turn","line":77,"number":3}
+{"line":78,"text":"|","reason":"spacer"}
+{"line":79,"text":"|t:|1781287601","reason":"timestamp"}
+{"kind":"terastallize","line":80,"who":{"side":"far","index":4,"position":"left"},"type":"Water"}
+{"kind":"move","line":81,"user":{"side":"near","index":2,"position":"left"},"move":"Protect","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"singleTurn","line":82,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":83,"user":{"side":"far","index":4,"position":"left"},"move":"Tera Blast","target":{"side":"near","index":2,"position":"left"},"anim":"Tera Blast Water"}
+{"kind":"block","line":84,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"move","line":85,"user":{"side":"near","index":5,"position":"right"},"move":"Tailwind","target":{"side":"near","index":5,"position":"right"}}
+{"kind":"sideStart","line":86,"side":"near","condition":{"name":"Tailwind","kind":"move"}}
+{"kind":"move","line":87,"user":{"side":"far","index":1,"position":"right"},"move":"Earth Power","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"block","line":88,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"line":89,"text":"|","reason":"spacer"}
+{"line":90,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":91,"number":4}
+{"line":92,"text":"|","reason":"spacer"}
+{"line":93,"text":"|t:|1781287643","reason":"timestamp"}
+{"kind":"terastallize","line":94,"who":{"side":"near","index":2,"position":"left"},"type":"Fire"}
+{"kind":"move","line":95,"user":{"side":"near","index":5,"position":"right"},"move":"Sunny Day","target":{"side":"near","index":5,"position":"right"}}
+{"kind":"weather","line":96,"weather":"Sun","phase":"start"}
+{"kind":"move","line":97,"user":{"side":"near","index":2,"position":"left"},"move":"Eruption","target":{"side":"far","index":4,"position":"left"},"spread":[{"side":"far","index":4,"position":"left"},{"side":"far","index":1,"position":"right"}]}
+{"kind":"itemEnd","line":100,"who":{"side":"far","index":4,"position":"left"},"item":"Focus Sash"}
+{"kind":"damage","line":101,"who":{"side":"far","index":4,"position":"left"},"hp":{"hp":1,"max":100},"effectiveness":"resisted","folded":[98]}
+{"kind":"damage","line":102,"who":{"side":"far","index":1,"position":"right"},"hp":{"hp":0,"max":100},"crit":true,"folded":[99]}
+{"kind":"faint","line":103,"who":{"side":"far","index":1,"position":"right"}}
+{"kind":"move","line":104,"user":{"side":"far","index":4,"position":"left"},"move":"Tera Blast","target":{"side":"near","index":2,"position":"left"},"anim":"Tera Blast Water"}
+{"kind":"damage","line":106,"who":{"side":"near","index":2,"position":"left"},"hp":{"hp":65,"max":100},"effectiveness":"super","folded":[105]}
+{"line":107,"text":"|","reason":"spacer"}
+{"kind":"weather","line":108,"weather":"Sun","phase":"upkeep"}
+{"line":109,"text":"|upkeep","reason":"upkeep"}
+{"line":110,"text":"|","reason":"spacer"}
+{"line":111,"text":"|t:|1781287655","reason":"timestamp"}
+{"kind":"switchIn","line":112,"who":{"side":"far","index":3,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"turn","line":113,"number":5}
+{"line":114,"text":"|","reason":"spacer"}
+{"line":115,"text":"|t:|1781287685","reason":"timestamp"}
+{"kind":"switchIn","line":116,"who":{"side":"near","index":1,"position":"right"},"replaces":{"side":"near","index":5,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"move","line":117,"user":{"side":"near","index":2,"position":"left"},"move":"Eruption","target":{"side":"far","index":4,"position":"left"},"spread":[{"side":"far","index":4,"position":"left"},{"side":"far","index":3,"position":"right"}]}
+{"kind":"damage","line":120,"who":{"side":"far","index":4,"position":"left"},"hp":{"hp":0,"max":100},"effectiveness":"resisted","folded":[118]}
+{"kind":"damage","line":121,"who":{"side":"far","index":3,"position":"right"},"hp":{"hp":5,"max":100},"crit":true,"folded":[119]}
+{"kind":"faint","line":122,"who":{"side":"far","index":4,"position":"left"}}
+{"kind":"itemEnd","line":123,"who":{"side":"far","index":3,"position":"right"},"item":"Red Card","source":{"side":"near","index":2,"position":"left"}}
+{"kind":"switchIn","line":124,"who":{"side":"near","index":0,"position":"left"},"replaces":{"side":"near","index":2,"position":"left"},"dragged":true,"hp":{"hp":100,"max":100}}
+{"kind":"move","line":125,"user":{"side":"far","index":3,"position":"right"},"move":"Soft-Boiled","target":{"side":"far","index":3,"position":"right"}}
+{"kind":"heal","line":126,"who":{"side":"far","index":3,"position":"right"},"hp":{"hp":55,"max":100}}
+{"line":127,"text":"|","reason":"spacer"}
+{"kind":"weather","line":128,"weather":"Sun","phase":"upkeep"}
+{"line":129,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":130,"number":6}
+{"line":131,"text":"|","reason":"spacer"}
+{"line":132,"text":"|t:|1781287701","reason":"timestamp"}
+{"kind":"move","line":133,"user":{"side":"near","index":0,"position":"left"},"move":"Helping Hand","target":{"side":"near","index":1,"position":"right"}}
+{"kind":"singleTurn","line":134,"who":{"side":"near","index":1,"position":"right"},"effect":{"name":"Helping Hand"},"source":{"side":"near","index":0,"position":"left"}}
+{"kind":"move","line":135,"user":{"side":"near","index":1,"position":"right"},"move":"Close Combat","target":{"side":"far","index":3,"position":"right"}}
+{"kind":"damage","line":137,"who":{"side":"far","index":3,"position":"right"},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[136]}
+{"kind":"statChange","line":138,"who":{"side":"near","index":1,"position":"right"},"stat":"def","stages":-1}
+{"kind":"statChange","line":139,"who":{"side":"near","index":1,"position":"right"},"stat":"spd","stages":-1}
+{"kind":"faint","line":140,"who":{"side":"far","index":3,"position":"right"}}
+{"line":141,"text":"|","reason":"spacer"}
+{"kind":"win","line":142,"side":"near","name":"Hoxeel"}
+{"line":143,"text":"||victorianvalues is ready for game 2.","reason":"room"}
+{"line":144,"text":"|inactive|Hoxeel has 30 seconds to confirm battle start!","reason":"timer"}
+{"line":145,"text":"|inactive|Hoxeel has 20 seconds to confirm battle start!","reason":"timer"}
+{"line":146,"text":"||Hoxeel is ready for game 2.","reason":"room"}
+{"line":147,"text":"|uhtml|next|Next: <a href=\"/battle-gen9vgc2026regf-2630718341\"><strong>Game 2 of 3</strong></a>","reason":"room"}
+{"line":148,"text":"|l| DomPrez","reason":"chat"}

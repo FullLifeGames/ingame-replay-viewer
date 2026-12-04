@@ -5,9 +5,20 @@
 // a multi-hit move. The Z-Move lines of Gen 7 (#131): the Z-Power a Pokémon gathers before its
 // Z-Move (`-zpower`), the Z-Move itself, and a Z-Move through protection (`-zbroken`).
 
+import type { Battle } from '@pkmn/client'
 import { Dex } from '@pkmn/dex'
 
-import { causeOf, effectOf, flagsOf, numberOf, refIfAny, refOf } from '../refs'
+import {
+  bySide,
+  causeOf,
+  effectOf,
+  flagsOf,
+  numberOf,
+  refIfAny,
+  refOf,
+  refStandingIn,
+} from '../refs'
+import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
 
 /**
@@ -22,6 +33,21 @@ function zMoveOf(name: string, zeffect: unknown): { move: string; zMove?: true }
   return zeffect === true ? { move: name, zMove: true } : { move: name }
 }
 
+/**
+ * Whom a spread move hits, as a field to spread into its event: `[spread] p2a,p2b` names the slots,
+ * and a bare `[spread]` none.
+ */
+function spreadOf(
+  { spread }: { readonly spread?: string | true | undefined },
+  battle: Battle,
+  at: number,
+): { spread?: readonly PlacedRef[] } {
+  if (spread === undefined) return {}
+  const slots = spread === true ? [] : spread.split(',')
+  const active = bySide(battle, (side) => side.active)
+  return { spread: slots.map((slot) => refStandingIn(active, slot, at)) }
+}
+
 const zPowerRule = (kind: 'zPower' | 'zBroken') => ({
   arity: 1,
   reads: [],
@@ -33,7 +59,7 @@ const zPowerRule = (kind: 'zPower' | 'zBroken') => ({
 export const MOVE_RULES = {
   '|move|': {
     arity: 3,
-    reads: ['from', 'anim', 'miss', 'still', 'notarget', 'zeffect'],
+    reads: ['from', 'anim', 'miss', 'still', 'notarget', 'zeffect', 'spread'],
     build: ({ line, args: [, user, move, target], kwArgs, battle }) => {
       const ref = refIfAny(battle, target, line)
       const { move: name, ...zMove } = zMoveOf(move, kwArgs.zeffect)
@@ -44,6 +70,7 @@ export const MOVE_RULES = {
           user: refOf(battle, user, line),
           move: name,
           ...(ref ? { target: ref } : {}),
+          ...spreadOf(kwArgs, battle, line),
           ...(kwArgs.from ? { calledBy: effectOf(kwArgs.from) } : {}),
           ...(kwArgs.anim ? { anim: kwArgs.anim } : {}),
           ...flagsOf(kwArgs, ['miss', 'still', 'notarget']),
@@ -72,7 +99,7 @@ export const MOVE_RULES = {
   },
   '|-anim|': {
     arity: 3,
-    reads: ['miss', 'notarget'],
+    reads: ['miss', 'notarget', 'spread'],
     build: ({ line, args: [, user, move, target], kwArgs, battle }) => {
       const ref = refIfAny(battle, target, line)
       return [
@@ -82,6 +109,7 @@ export const MOVE_RULES = {
           user: refOf(battle, user, line),
           move,
           ...(ref ? { target: ref } : {}),
+          ...spreadOf(kwArgs, battle, line),
           ...flagsOf(kwArgs, ['miss', 'notarget']),
         },
       ]

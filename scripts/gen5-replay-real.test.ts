@@ -14,7 +14,7 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { describe, expect, it } from 'vitest'
 
-import { adapterNumbers, blockRoom } from '../src/gen5/adapter.ts'
+import { blockRoom } from '../src/gen5/adapter.ts'
 import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
 import { notShown } from '../src/gen5/backend/not-shown.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
@@ -171,7 +171,7 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
   // Scene: a block past the client's queue would stop the run at that block.
   it.each(IDS)('fit every block of %s into the real room', (id) => {
     const numbers = real()
-    const room = blockRoom({ layout: numbers.adapter, queueSize: numbers.queueSize })
+    const room = blockRoom(numbers)
     const blocks = realReplay(id)?.blocks ?? []
     expect(blocks.length > 0, 'the replay has blocks').toBe(true)
     const wide = blocks.filter((block) => packCommands(numbers, block.commands).length > room)
@@ -215,7 +215,7 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
       replay &&
       quietly(() =>
         replayPlan(replay, {
-          adapterNumbers: adapterNumbers(numbers),
+          adapterNumbers: numbers,
           table: numbers,
           adapter: ADAPTER,
           pin: numbers.pokebw2.commit,

@@ -39,6 +39,11 @@ function checkGen({ gen }: BattleScript) {
   throw new Error(`Black 2 plays ${span} battles; this one is Gen ${String(gen)}`)
 }
 
+/** Throws by name on a double, which Black 2 does not play yet (#157). */
+function checkSingle({ doubles }: BattleScript) {
+  if (doubles !== undefined) throw new Error('Black 2 plays singles; this battle is a double')
+}
+
 /** The server commands of one action, one residual line or one printed page, named `b1`, `b2`…
  * in replay order, with the log lines they show. A printed page's block sends the carrier alone,
  * and `print` is the page, its lines joined by "\n" (#118). */
@@ -102,8 +107,8 @@ function checkPartySize(parties: Record<Side, readonly unknown[]>, numbers: Repl
   for (const side of ['near', 'far'] as const) {
     const held = parties[side].length
     if (held > size) {
-      const room = `the game’s PARTY_SIZE is ${String(size)}`
-      throw new Error(`the ${side} side’s party holds ${String(held)} Pokémon; ${room}`)
+      const party = `the ${side} side’s party holds ${String(held)} Pokémon`
+      throw new Error(`${party}, more than the game’s PARTY_SIZE`)
     }
   }
 }
@@ -118,17 +123,18 @@ function backgroundOfReplay(numbers: ReplayNumbers, id: string): string {
 
 /** The Gen 5 replay of the battle script of the replay `id`: its trainers, the far trainer's
  * class, the background its ID gives, both parties at HP_SCALE, the blocks, and the fallbacks.
- * Throws by name on a generation outside PLAYED_GENS, on a species, move, item or ability Gen 5
- * lacks, on a party longer than the game's, on an event kind with no rule, on a command past a
- * block's room and on a background zone the numbers lack. */
+ * Throws by name on a double, on a generation outside PLAYED_GENS, on a species, move, item or
+ * ability Gen 5 lacks, on a party longer than the game's, on an event kind with no rule, on a
+ * command past a block's room and on a background zone the numbers lack. */
 export function buildGen5Replay(
   script: BattleScript,
   numbers: ReplayNumbers,
   id: string,
 ): Gen5Replay {
+  checkSingle(script)
   checkGen(script)
   const { chars } = numbers.font
-  const room = blockRoom({ layout: numbers.adapter, queueSize: numbers.queueSize })
+  const room = blockRoom(numbers)
   const format = pkmFormat(numbers)
   const teams = partyTeams(script, chars)
   checkPartySize(teams.parties, numbers)

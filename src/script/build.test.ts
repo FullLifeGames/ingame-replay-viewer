@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from './build'
-import { GameTypeRefusal, ScriptError } from './errors'
+import { GameTypeRefusal } from './errors'
 import type { ScriptEvent } from './events'
 import { lineNumber } from './lines'
 import { NEXT, replayScript, scriptOf } from './testing'
@@ -201,24 +201,39 @@ describe('buildBattleScript: lines it cannot show', () => {
   })
 })
 
-describe('buildBattleScript: logs it refuses', () => {
-  it('refuses doubles', () => {
-    expect(() => buildBattleScript('|gametype|doubles\n')).toThrow(ScriptError)
-    expect(() => buildBattleScript('|gametype|doubles\n')).toThrow(/^line 1: .*doubles/)
+// Each game backend decides whether it plays a double (#157).
+describe('buildBattleScript: the game type', () => {
+  it('builds a double and keeps the line that names it', () => {
+    const double = buildBattleScript('|t:|1795191374\n|gametype|doubles\n')
+    expect(double.doubles).toEqual({ line: 1 })
+    expect(double.dropped.at(-1)).toEqual({
+      line: 1,
+      text: '|gametype|doubles',
+      reason: 'metadata',
+    })
   })
 
-  it('refuses doubles with a GameTypeRefusal that carries the game type (#59)', () => {
-    const build = () => buildBattleScript('|gametype|doubles\n')
-    expect(build).toThrow(GameTypeRefusal)
-    expect(build).toThrow(
-      expect.objectContaining({
-        name: 'GameTypeRefusal',
-        gameType: 'doubles',
-        line: 0,
-        message: 'line 1: the game type "doubles" is not singles',
-      }),
-    )
+  it('names no doubles line for a single', () => {
+    expect(script).not.toHaveProperty('doubles')
   })
+})
+
+describe('buildBattleScript: logs it refuses', () => {
+  it.each(['triples', 'multi', 'freeforall', 'rotation'])(
+    'refuses %s with a GameTypeRefusal that carries the game type (#59)',
+    (gameType) => {
+      const build = () => buildBattleScript(`|gametype|${gameType}\n`)
+      expect(build).toThrow(GameTypeRefusal)
+      expect(build).toThrow(
+        expect.objectContaining({
+          name: 'GameTypeRefusal',
+          gameType,
+          line: 0,
+          message: `line 1: the game type "${gameType}" is not singles`,
+        }),
+      )
+    },
+  )
 
   it('refuses a faint of a Pokémon that never appeared, with its line', () => {
     expect(() => buildBattleScript('|start\n|faint|p1a: Mew\n')).toThrow(/^line 2: /)

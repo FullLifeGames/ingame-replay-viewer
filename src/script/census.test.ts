@@ -57,7 +57,18 @@ describe('the kind census', () => {
   it('groups a kind that only Gen 4 and later log apart from the refused formats (#86)', () => {
     expect(NAMED_KINDS['|-swapboost|']?.group).toBe('newer generation')
     expect(NAMED_KINDS['|-candynamax|']?.group).toBe('newer generation')
-    expect(NAMED_KINDS['|swap|']?.group).toBe('refused format')
+    expect(NAMED_KINDS['|-center|']?.group).toBe('refused format')
+  })
+
+  it('gives the kinds that doubles log a rule and keeps the one that triples alone log (#157)', () => {
+    const kinds = ['|swap|', '|-waiting|', '|-combine|', '|-center|'] as const
+    expect(kinds.map((kind) => placesOf(kind))).toEqual([
+      ['a rule'],
+      ['a rule'],
+      ['a rule'],
+      ['the named list (refused format)'],
+    ])
+    expect(noRuleReason('|-center|')).toMatch(/: only triples log it, /)
   })
 
   it('gives Terastallization a rule and takes it off the named list (#88)', () => {

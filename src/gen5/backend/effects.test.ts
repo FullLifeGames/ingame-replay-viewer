@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ABILITY_SEQUENCES } from './abilities.ts'
+import { ABSORB_SEQUENCES } from './absorb.ts'
 import type { Sequences } from './effect-scene.ts'
 import { effectWrites, effectWritesBy, writtenAt } from './effect-testing.ts'
 import { effectCommands } from './effects.ts'
@@ -49,6 +50,28 @@ const CASES: readonly Case[] = [
     ['|-status|p1a: Dugtrio|tox', '|-heal|p1a: Dugtrio|100/100 tox|[from] ability: Poison Heal'],
     1,
     ABILITY_SEQUENCES,
+  ],
+  [
+    "Dry Skin's heal in rain",
+    ['|-damage|p1a: Dugtrio|50/100', '|-heal|p1a: Dugtrio|62/100|[from] ability: Dry Skin'],
+    1,
+    ABILITY_SEQUENCES,
+  ],
+  [
+    "Dry Skin's damage in sun",
+    ['|-damage|p1a: Dugtrio|88/100|[from] ability: Dry Skin|[of] p1a: Dugtrio'],
+    0,
+    ABILITY_SEQUENCES,
+  ],
+  [
+    "a Water move's heal by Dry Skin",
+    [
+      '|-damage|p1a: Dugtrio|50/100',
+      '|move|p2a: Tyranitar|Surf|p1a: Dugtrio',
+      '|-heal|p1a: Dugtrio|75/100|[from] ability: Dry Skin|[of] p2a: Tyranitar',
+    ],
+    2,
+    ABSORB_SEQUENCES,
   ],
   [
     'a drain',

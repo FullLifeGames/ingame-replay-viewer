@@ -1,11 +1,11 @@
-// The server's sequences of an ability with its pop-up (#109, lane plan D11; #141): Intimidate,
-// the abilities that show as their Pokémon comes in, Iron Barbs and Rough Skin, Poison Heal, and
-// Rain Dish and Ice Body, each in the order pokebw2's src/battle/handler/ability_handlers.c and
-// src/battle/btl_server_flow.c put it into the queue. Intimidate's pop-up opens at its line and
-// closes after the last drop of its run, as HandlerIntimidateMemberIn runs the pop-up's start,
-// the stat change and its end; the drop itself is STAT_SEQUENCES' (stats.ts). The writer asks
-// these sequences before stats.ts', which writes the same drop without the pop-up. Pure: every
-// number of the game comes in from build/gen5/bw2.json.
+// The server's sequences of an ability with its pop-up (#109, lane plan D11; #141): Intimidate, the
+// abilities that show as their Pokémon comes in, Iron Barbs and Rough Skin, Poison Heal, Rain Dish
+// and Ice Body, and Dry Skin in rain and sun, each in the order pokebw2's
+// src/battle/handler/ability_handlers.c and src/battle/btl_server_flow.c put it into the queue.
+// Intimidate's pop-up opens at its line and closes after the last drop of its run, as
+// HandlerIntimidateMemberIn runs the pop-up's start, the stat change and its end; the drop itself
+// is STAT_SEQUENCES' (stats.ts). The writer asks these sequences before stats.ts', which writes the
+// same drop without the pop-up. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
@@ -42,7 +42,7 @@ function runHolder(events: readonly ScriptEvent[], at: number): EventOf<'ability
 /** The lines of the abilities that show as their Pokémon comes in, by @pkmn's ability ID:
  * HandlerMoldBreakerMemberIn's, which it picks for Mold Breaker, Teravolt and Turboblaze, and
  * HandlerPressureMemberIn's. */
-const SHOWN: Readonly<Partial<Record<string, Gen5Line>>> = {
+export const SHOWN: Readonly<Partial<Record<string, Gen5Line>>> = {
   moldbreaker: LINES.moldBreaker,
   teravolt: LINES.teravolt,
   turboblaze: LINES.turboblaze,
@@ -84,7 +84,7 @@ function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
 }
 
 /** The abilities that hurt an attacker through HandlerRoughSkin: Rough Skin and Iron Barbs. */
-const ROUGH_SKIN = new Set(['roughskin', 'ironbarbs'])
+export const ROUGH_SKIN: ReadonlySet<string> = new Set(['roughskin', 'ironbarbs'])
 
 /** Rough Skin and Iron Barbs (HandlerRoughSkin through BattleHandler_Damage with its pop-up): the
  * holder's pop-up around ServerControl_SimpleDamageCore's HP, gauge and the handler's line for
@@ -100,13 +100,26 @@ function roughSkin(scene: EffectScene, event: EventOf<'damage'>) {
   ])
 }
 
-/** The abilities that heal through BattleHandler_RecoverHP with the pop-up and no line:
- * HandlerPoisonHeal's, and HandlerRainDish's and HandlerIceBody's through
- * CommonWeatherRecoveryAbility. */
-const POPUP_HEALS = new Set(['poisonheal', 'raindish', 'icebody'])
+/** Dry Skin in sun (HandlerDrySkinWeather): the pop-up's start, BattleHandler_Damage's HP and
+ * gauge with no line, and the pop-up's end. */
+function drySkinSun(scene: EffectScene, event: EventOf<'damage'>) {
+  const who = scene.state.inPlace(event.who)
+  if (who === undefined || causeId('ability', event.cause) !== 'dryskin') return undefined
+  return inPopup(who.monId, simpleHp(scene, event.who, event.hp, who.monId))
+}
 
-/** Poison Heal, Rain Dish and Ice Body (POPUP_HEALS): the pop-up around
- * ServerControl_RecoverHPCore's effect, HP and gauge, with no line. */
+/** The abilities that heal through BattleHandler_RecoverHP with the pop-up and no line:
+ * HandlerPoisonHeal's, HandlerDrySkinWeather's in rain, and HandlerRainDish's and HandlerIceBody's
+ * through CommonWeatherRecoveryAbility. */
+export const POPUP_HEALS: ReadonlySet<string> = new Set([
+  'poisonheal',
+  'dryskin',
+  'raindish',
+  'icebody',
+])
+
+/** A heal of POPUP_HEALS: the pop-up around ServerControl_RecoverHPCore's effect, HP and gauge,
+ * with no line. The writer asks absorb.ts first, which plays Dry Skin's heal from a Water move. */
 function popupHeal(scene: EffectScene, event: EventOf<'heal'>) {
   const who = scene.state.inPlace(event.who)
   const id = causeId('ability', event.cause)
@@ -118,6 +131,6 @@ function popupHeal(scene: EffectScene, event: EventOf<'heal'>) {
 export const ABILITY_SEQUENCES = {
   ability,
   statChange,
-  damage: roughSkin,
+  damage: (scene, event) => roughSkin(scene, event) ?? drySkinSun(scene, event),
   heal: popupHeal,
 } as const satisfies Sequences

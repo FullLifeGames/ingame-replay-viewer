@@ -41,7 +41,7 @@ export function nameUnits(name: string, buffer: NameRoom, terminator: number): N
   const all = Array.from(name, (char, i) => {
     const unit = char.codePointAt(0) ?? 0
     if (unit > 0xffff || unit === terminator || unit >= 2 ** (8 * charWidth)) {
-      throw new RangeError(`${field}: character ${String(i)} of "${name}" does not fit`)
+      throw new RangeError(`${field}: character ${String(i)}, "${char}", does not fit`)
     }
     return unit
   })

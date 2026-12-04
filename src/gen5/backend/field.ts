@@ -19,7 +19,7 @@ import { clientOf } from './slots.ts'
 
 /** The line ServerControl_WeatherDamage sets up by the field's weather; the other weathers hurt
  * no one. */
-const DAMAGE_LINES: Readonly<Partial<Record<WeatherName, Gen5Line>>> = {
+export const DAMAGE_LINES: Readonly<Partial<Record<WeatherName, Gen5Line>>> = {
   Sand: LINES.sandHurts,
   Hail: LINES.hailHurts,
 }
@@ -33,7 +33,7 @@ interface HazardLines {
 
 /** The hazards whose lines the backend sends, by @pkmn's Gen 5 condition ID; Toxic Spikes poisons
  * through other handlers and has no sequence here. */
-const HAZARDS: Readonly<Partial<Record<string, HazardLines>>> = {
+export const HAZARDS: Readonly<Partial<Record<string, HazardLines>>> = {
   stealthrock: { set: LINES.stealthRockSet, hit: LINES.stealthRockHit, end: LINES.stealthRockEnd },
   spikes: { set: LINES.spikesSet, hit: LINES.spikesHit, end: LINES.spikesEnd },
 }

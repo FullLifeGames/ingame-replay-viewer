@@ -83,6 +83,33 @@ describe('putIds of a picker', () => {
   })
 })
 
+// Scene: Heal Bell's cure says the line that a row of condition_effects.c holds for the status. A row
+// also holds the line of a cure by an item, which no row of ours sends (#159).
+describe('putIds of a message table', () => {
+  const source = {
+    file: CONDITIONS,
+    function: 'sConditionCureMessages',
+    put: 'message row',
+  } as const
+
+  it("gives each row's message, the second of its columns", () => {
+    expect(putIds(FLOW_INPUT, source)).toEqual([78, 36, 13, 82, 22, 80])
+  })
+
+  it('refuses a file without the table, and a message that is no literal', () => {
+    expect(() => putIds(FLOW_INPUT, { ...source, function: 'sOther' })).toThrow(
+      new Error('no table sOther[] = { ... } in the source'),
+    )
+    const conditionsC = FLOW_INPUT.conditionsC.replace(
+      'CONDITION_SLEEP, 36',
+      'CONDITION_SLEEP, MSG',
+    )
+    expect(() => putIds({ ...FLOW_INPUT, conditionsC }, source)).toThrow(
+      new Error('sConditionCureMessages: the message of a message row is no number literal'),
+    )
+  })
+})
+
 // Scene: a pin that moves a line in its bank fails the generator by the line's label (D9).
 describe('checkLineSources', () => {
   const text = textNumbers(TEXT_INPUT)
@@ -223,6 +250,27 @@ describe('checkLineSources on the lines of #142', () => {
     const lines = { [name]: GEN5_EFFECT_LINES[name] }
     expect(() => {
       checkLineSources(FLOW_INPUT, { ...text, set: { ...text.set, [label]: other } }, lines)
+    }).toThrow(new Error(`${label} is not what ${fn} puts`))
+  })
+})
+
+// Scene: Heal Bell's chime, a cure's line and Red Card's line each stand where their handler or
+// their table holds them (#159); a pin that moves one fails the generator by its label.
+describe('checkLineSources on the lines of #159', () => {
+  const text = textNumbers(TEXT_INPUT)
+
+  it.each([
+    ['standard', 'Bank0019_Text_BellChimed', 'HandlerHealBell'],
+    ['standard', 'Bank0019_Text_SoothingAromaWaftedThrough', 'HandlerAromatherapy'],
+    ['set', 'Bank0018_Text_CuredItsPoisoning', 'sConditionCureMessages'],
+    ['set', 'Bank0018_Text_SBurnHealed', 'sConditionCureMessages'],
+    ['set', 'Bank0018_Text_CuredParalysis', 'sConditionCureMessages'],
+    ['set', 'Bank0018_Text_HeldUpItsRed', 'HandlerRedCard'],
+  ] as const)('names the %s line %s when %s holds another', (bank, label, fn) => {
+    const moved = { ...text, [bank]: { ...text[bank], [label]: 7 } }
+    const lines = Object.entries(GEN5_EFFECT_LINES).filter(([, line]) => line.label === label)
+    expect(() => {
+      checkLineSources(FLOW_INPUT, moved, Object.fromEntries(lines))
     }).toThrow(new Error(`${label} is not what ${fn} puts`))
   })
 })

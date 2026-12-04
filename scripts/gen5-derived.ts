@@ -5,14 +5,14 @@
 // build/gen5/bw2.json, and names every number that comes out equal at the same path.
 //
 // Only the numbers under a role key count: an address, a hop, a mask, a value, a check's values
-// and bounds, an offset and a bit. A read's width and the main RAM flag are ours; written bytes
-// (sealed Pokémon, the routine's code, names, text, packed commands) stay out, since one byte
-// matches by chance and the guard holds the numbers behind them by name. A row can add keys of
-// offsets, as a record of block places. A 0 under a hop or an offset names nothing: every struct
-// and every buffer starts there. A 0 under a row's key counts: a block place of 0 says which block
-// opens the row, a fact of the real order. A number that our code fixes, equal on both sides by
-// construction, stands in the table's list of our own with its reason. A finding names the
-// derivation, the check and the path, never a value.
+// and bounds, an offset and a bit, and the numbers in a write's bytes
+// (scripts/gen5-derived-bytes.ts). A read's width and the main RAM flag are ours. A row can add
+// keys of offsets, as a record of block places. A 0 under a hop or an offset names nothing: every
+// struct and every buffer starts there. A 0 under a row's key counts: a block place of 0 says
+// which block opens the row, a fact of the real order. A number that our code fixes, equal on both
+// sides by construction, stands in the table's list of our own with its reason. A finding names
+// the derivation, the check and the path, never a value.
+import { equalBytes } from './gen5-derived-bytes.ts'
 import { isObject } from './gen5-numbers-compare.ts'
 
 /** The keys whose numbers carry a derived fact of pokebw2. */
@@ -28,8 +28,11 @@ const ROLE_KEYS = new Set([
   'bit',
 ])
 
-/** The keys that hold no number of pokebw2: our read widths and written bytes. */
-const OUR_KEYS = new Set(['width', 'mainRamPointer', 'bytes'])
+/** The keys that hold no number of pokebw2: our read widths and the main RAM flag. */
+const OUR_KEYS = new Set(['width', 'mainRamPointer'])
+
+/** The key of a write's bytes. */
+const BYTES = 'bytes'
 
 /** The keys under which a 0 is where every struct starts. */
 const START_KEYS = new Set(['hops', 'offset'])
@@ -78,6 +81,22 @@ const labelOf = (value: Record<string, unknown>, check: string) =>
 const counts = (value: number, key: string | undefined) =>
   key !== undefined && !(value === 0 && START_KEYS.has(key))
 
+const isBytes = (value: unknown): value is number[] =>
+  Array.isArray(value) && value.every((part) => typeof part === 'number')
+
+/** The numbers found equal in the bytes of the write that `place` stands in. */
+function equalsInBytes(ours: unknown, real: unknown, { path, step, check }: Place): Equal[] {
+  const bytes = plain(ours)
+  const others = plain(real)
+  if (!isBytes(bytes) || !isBytes(others)) return []
+  return equalBytes(check, bytes, others).map((at) => ({
+    step,
+    check,
+    key: BYTES,
+    path: `${path}${at}`,
+  }))
+}
+
 function equalsIn(ours: unknown, real: unknown, place: Place, roles: Set<string>): Equal[] {
   const value = plain(ours)
   const other = plain(real)
@@ -99,7 +118,8 @@ function equalsIn(ours: unknown, real: unknown, place: Place, roles: Set<string>
     .flatMap((key) => {
       const role = roles.has(key) ? key : place.key
       const inner = { path: `${place.path}.${key}`, step, check, key: role }
-      return equalsIn(value[key], isObject(other) ? other[key] : undefined, inner, roles)
+      const equals = key === BYTES ? equalsInBytes : equalsIn
+      return equals(value[key], isObject(other) ? other[key] : undefined, inner, roles)
     })
 }
 

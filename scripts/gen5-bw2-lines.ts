@@ -6,7 +6,7 @@
 import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines.ts'
 import { type Gen5Line, GEN5_LINES } from '../src/gen5/backend/lines.ts'
 import type { TextNumbers } from '../src/gen5/bw2-numbers.ts'
-import { enumAround, literal, literalsIn } from './gen5-bw2-c.ts'
+import { enumAround, literal, literalsIn, rowsOf, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, FLOW_SOURCES, type FlowInput, literalOf } from './gen5-bw2-flow.ts'
 
@@ -24,7 +24,11 @@ type Put = Gen5Line['source']['put']
 /** Each message a body puts as [command or string kind, message]: `PutMsg` by its command, and a
  * handler's `StrSetup` by the string kind's name, a literal kind resolved through the kinds'
  * enum of the flow. */
-function putsOf(body: string, flowC: string, put: Exclude<Put, 'message literal'>): string[] {
+function putsOf(
+  body: string,
+  flowC: string,
+  put: Exclude<Put, 'message literal' | 'message row'>,
+): string[] {
   if (put !== 'StrSetup set') {
     const command = put.slice('PutMsg '.length)
     return [...body.matchAll(/BtlServerCmdQueue_PutMsg\([^,]+, (SC_MSG_\w+), ([^,)]+)/g)]
@@ -40,14 +44,22 @@ function putsOf(body: string, flowC: string, put: Exclude<Put, 'message literal'
 /** How a put names itself in an error. */
 const putName = (put: Put) => (put === 'StrSetup set' ? 'set string' : put.replace(/^PutMsg /, ''))
 
-/** The literal message IDs a line's function puts the way its line goes out; for a picker, every
- * number literal of its body (#109). */
+/** The messages of a line's source as its C writes them: a table's by row, the second column
+ * (#159), a picker's every number literal (#109), any other function's by the put. */
+function messagesOf(input: FlowInput, source: Gen5Line['source']): string[] {
+  const text = sourceText(input, source.file)
+  if (source.put === 'message row') {
+    return rowsOf(stripComments(text), source.function).map(([, message = '']) => message)
+  }
+  const body = bodyText(text, source.function)
+  return source.put === 'message literal' ? literalsIn(body) : putsOf(body, input.flowC, source.put)
+}
+
+/** The literal message IDs a line's function puts the way its line goes out, or its table holds. */
 export function putIds(input: FlowInput, source: Gen5Line['source']): number[] {
   const fn = source.function
-  const body = bodyText(sourceText(input, source.file), fn)
   const what = putName(source.put)
-  const messages =
-    source.put === 'message literal' ? literalsIn(body) : putsOf(body, input.flowC, source.put)
+  const messages = messagesOf(input, source)
   if (messages.length === 0) throw bw2Error(`${fn} puts no ${what}`)
   return messages.map((message) => literalOf(message, fn, `message of a ${what}`))
 }

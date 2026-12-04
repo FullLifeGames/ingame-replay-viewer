@@ -24,7 +24,7 @@ function adapterField(numbers: Bw2Numbers, name: string): RamRef {
   const field: FieldLayout | undefined = numbers.adapter.fields[name]
   if (field === undefined) throw new Error(`the adapter's layout has no field ${name}`)
   if (field.size !== 1 && field.size !== 2 && field.size !== 4) {
-    throw new Error(`the adapter's field ${name} has ${String(field.size)} bytes`)
+    throw new Error(`the adapter's field ${name} has no width a check reads`)
   }
   const ref: RamRef = {
     name,

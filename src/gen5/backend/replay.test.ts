@@ -169,6 +169,15 @@ describe('a Gen 5 replay from a battle script', () => {
     )
   })
 
+  // Scene: a run script is handed a doubles replay; its game type is named before its generation
+  // (#157).
+  it.each([5, 9])('refuses a Gen %i double by name', (gen) => {
+    const double = buildBattleScript(`|gen|${String(gen)}\n|gametype|doubles\n`)
+    expect(() => buildGen5Replay(double, NUMBERS, 'gen5doublesou-1')).toThrow(
+      'Black 2 plays singles; this battle is a double',
+    )
+  })
+
   // Scene: a Gen 2 Snorlax eats its Miracle Berry, an item Black 2 lacks (#139, D6).
   it('writes no item for an item Gen 5 lacks, lists it, and lists the berry eaten as unplayed', () => {
     const log = [
@@ -210,7 +219,7 @@ describe('a Gen 5 replay from a battle script', () => {
     const constants = { ...TEAM_PKM.constants, PARTY_SIZE: 5 }
     const small = { ...NUMBERS, pkm: { ...TEAM_PKM, constants } }
     expect(() => buildGen5Replay(SUN_RAIN, small, 'gen5ou-2718717830')).toThrow(
-      'the near side’s party holds 6 Pokémon; the game’s PARTY_SIZE is 5',
+      'the near side’s party holds 6 Pokémon, more than the game’s PARTY_SIZE',
     )
   })
 })

@@ -145,6 +145,61 @@ describe('a cure', () => {
   })
 })
 
+// Scene: Tyranitar's Heal Bell cures Bob's team, as `gen5ou-2720880832` logs it (#159).
+// HandlerHealBell says the bell chimed, then BattleHandler_CureCondition cures one Pokémon after the
+// other: ServerControl_CureCondition clears the icon of one in place alone, and
+// Condition_SetCureMessage picks the line of its status.
+describe("a team's cure", () => {
+  const BENCHED = FAR.firstMonId + 1
+  const cured = (status: string, flag: string, move = 'Heal Bell') =>
+    writes(
+      '|switch|p2a: Skarmory|Skarmory, M|100/100',
+      '|switch|p2a: Tyranitar|Tyranitar, M|100/100',
+      `|move|p2a: Tyranitar|${move}|p2a: Tyranitar`,
+      `|-activate|p2a: Tyranitar|move: ${move}`,
+      `|-curestatus|p2: Skarmory|${status}|[${flag}]`,
+      `|-curestatus|p2a: Tyranitar|${status}|[${flag}]`,
+    )
+
+  it.each([
+    ['Heal Bell', 'bellChimed'],
+    ['Aromatherapy', 'soothingAroma'],
+  ] as const)('says the line of %s', (move, line) => {
+    const message = lineId(NUMBERS.text, GEN5_EFFECT_LINES[line])
+    expect(writtenAt(cured('par', 'msg', move), 3)).toEqual([
+      { command: 'SC_MSG_STD', message, args: [] },
+    ])
+  })
+
+  it.each([
+    ['psn', 'poisonCured'],
+    ['tox', 'poisonCured'],
+    ['brn', 'burnHealed'],
+    ['par', 'paralysisCured'],
+    ['slp', 'wokeUp'],
+    ['frz', 'thawed'],
+  ] as const)('cures %s on the bench with no icon, and in place with one', (status, line) => {
+    const all = cured(status, 'msg')
+    expect(writtenAt(all, 4)).toEqual([cmd('SC_OP_CURE_CONDITION', BENCHED), set(line, BENCHED)])
+    expect(writtenAt(all, 5)).toEqual([
+      cmd('SC_OP_CURE_CONDITION', TYRANITAR.monId),
+      cmd('SC_SET_GAUGE_STATUS', TYRANITAR.monId, constant('CONDITION_NONE')),
+      set(line, TYRANITAR.monId),
+    ])
+  })
+
+  // Scene: Gen 3's log keeps each cure silent (`gen3randombattle-2717609379`).
+  it('cures in silence with the ops alone', () => {
+    const all = cured('tox', 'silent')
+    expect(writtenAt(all, 4)).toEqual([cmd('SC_OP_CURE_CONDITION', BENCHED)])
+    expect(writtenAt(all, 5)).toHaveLength(2)
+  })
+
+  it('has no sequence for another move that the log activates', () => {
+    expect(writtenAt(writes('|-activate|p2a: Tyranitar|move: Pursuit'), 0)).toBeUndefined()
+  })
+})
+
 // Scene: at the turn's end poison hurts Tyranitar and a burn hurts Dugtrio.
 // ServerControl_ConditionDamage plays the condition's effect, moves the bar and says why.
 describe("a status's damage", () => {
@@ -201,16 +256,16 @@ describe('a move a status stops', () => {
   })
 })
 
-// Scene: a status on a Pokémon in the party, out of the battle's places, has no sequence here.
+// Scene: a status or a stopped move of a Pokémon in the party, out of the battle's places, has no
+// sequence here; a cure has one (#159).
 describe('a Pokémon out of place', () => {
   it('has no sequence', () => {
     const lines = [
       '|switch|p1a: Politoed|Politoed, M|100/100',
       '|-status|p1: Dugtrio|brn',
-      '|-curestatus|p1: Dugtrio|brn|[msg]',
       '|cant|p1: Dugtrio|par',
     ]
     const all = writes(...lines)
-    expect([1, 2, 3].map((at) => writtenAt(all, at))).toEqual([undefined, undefined, undefined])
+    expect([1, 2].map((at) => writtenAt(all, at))).toEqual([undefined, undefined])
   })
 })

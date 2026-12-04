@@ -5,7 +5,7 @@
 import type { Move } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
-import type { FlowNumbers } from '../bw2-flow-numbers.ts'
+import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
 import type { BattleNumbers, TextNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, SendIn } from './battle-state.ts'
@@ -14,7 +14,7 @@ import { causeId, constantMatches } from './names.ts'
 import { FRONT_SLOT } from './party-state.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
-import { cureOps } from './status.ts'
+import { cureOp, cureOps, setConditionOp } from './status.ts'
 
 /** C's TRUE as ServerControl_SwitchInFillSlot's flag: SC_SEND_OUT shows the send-out line. */
 export const SHOW_LINE = 1
@@ -29,6 +29,7 @@ export interface SwitchScene {
   readonly numbers: {
     readonly text: TextNumbers
     readonly flow: FlowNumbers
+    readonly effects: Pick<EffectNumbers, 'conditionValues'>
     readonly battle: Pick<BattleNumbers, 'constants'>
   }
   readonly turn: number
@@ -85,10 +86,19 @@ export function moveNumber(record: Record<string, number>, move: Move, what: str
   return found[1]
 }
 
+/** The op that gives `who` the status the log sends it in with, where the game's Pokémon holds
+ * another (#159): its disguised double got that one, or `who` got its own under a disguise. Both
+ * ops write data alone, and the box draws the icon at the send-out. */
+function statusOps(scene: SwitchScene, { who, status }: SwitchIn): ServerCommand[] {
+  if (!scene.state.statusTo(who, status)) return []
+  const monId = scene.state.monIdOf(who)
+  return [status === undefined ? cureOp(monId) : setConditionOp(scene, monId, status)]
+}
+
 /** ServerControl_SwitchInFillSlot: ServerControl_SwitchInCore's SC_OP_SETUP_ILLUSION and
  * SC_OP_SEND_IN with the log's turn (D7), then SC_SEND_OUT with the line shown or not. Before
- * them the game's HP of the incoming Pokémon follows the log's when they differ (D6); the box
- * draws at the send-out, so no gauge follows the op. */
+ * them the game's HP and status of the incoming Pokémon follow the log's when they differ (D6); the
+ * box draws at the send-out, so no gauge follows the op. */
 export function sendInCommands(
   scene: SwitchScene,
   event: SwitchIn,
@@ -99,6 +109,7 @@ export function sendInCommands(
   const { client, slot } = sent
   return [
     ...(op === undefined ? [] : [op]),
+    ...statusOps(scene, event),
     { command: 'SC_OP_SETUP_ILLUSION', args: [client] },
     { command: 'SC_OP_SEND_IN', args: [client, FRONT_SLOT, slot, scene.turn] },
     { command: 'SC_SEND_OUT', args: [client, FRONT_SLOT, slot, show] },

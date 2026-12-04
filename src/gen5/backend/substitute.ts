@@ -22,6 +22,7 @@ import { hitLines } from './hits.ts'
 import { constantMatches, effectId, gen5, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
+import { typesAt } from './types-now.ts'
 
 /** Whether an effect is the move Substitute's doll. */
 export const isSubstitute = (effect: Effect) => effectId('move', effect.name) === 'substitute'
@@ -90,21 +91,21 @@ function loggedAs(factor: number): Hit['effectiveness'] | 'plain' | undefined {
 const typedInBattle = (scene: EffectScene, name: string): boolean =>
   scene.numbers.effects.typedInBattle.some((constant) => constantMatches(constant, name))
 
-/** The factor of @pkmn's Gen 5 type chart for `move` on the holder's written forme, or
- * undefined where the move's type is set in battle or either name is unknown. */
+/** The factor of @pkmn's Gen 5 type chart for `move` on the types the holder has at the hit
+ * (types-now.ts), or undefined where the move's type is set in battle or a name is unknown. */
 function chartFactor(scene: EffectScene, move: string, holder: PokemonRef): number | undefined {
   const entry = gen5.moves.get(move)
-  const species = gen5.species.get(scene.state.speciesOf(holder))
-  if (entry === undefined || species === undefined || typedInBattle(scene, entry.name)) {
+  const types = typesAt(scene, scene.at, holder)
+  if (entry === undefined || types === undefined || typedInBattle(scene, entry.name)) {
     return undefined
   }
-  return gen5.types.totalEffectiveness(entry.type, species.types)
+  return gen5.types.totalEffectiveness(entry.type, [...types])
 }
 
 /** The type effectiveness of a hit on the doll (plan D8): the chart's factor (GEN5_DEGREE) where
  * the log names its direction, else the log's degree (GEN5_EFFECTIVENESS). The log's degree
- * stands for a move whose type the server sets in battle, and for a type the battle changed
- * (Soak, Roost, Normalize's moves), which the chart cannot see when the directions differ. */
+ * stands for a move whose type the server sets in battle, and where the chart's direction is
+ * another (a type that an ability changed, such as Normalize's moves). */
 function degreeOf(scene: EffectScene, hit: Hit, move: string, holder: PokemonRef): string {
   const logged = hit.effectiveness ?? 'plain'
   const factor = chartFactor(scene, move, holder)

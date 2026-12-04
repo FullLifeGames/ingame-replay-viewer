@@ -92,7 +92,7 @@ describe('textBox', () => {
     )
     const wide = { ...fields, magic: { offset: 8, size: 3 } }
     expect(() => textBox({ ...BOX, strBuf: { ...BOX.strBuf, fields: wide } })).toThrow(
-      'StrBuf.magic takes 3 bytes',
+      'StrBuf.magic has no width a check reads',
     )
   })
 })
@@ -133,6 +133,15 @@ describe('pageWrites', () => {
   })
 
   it('throws by the buffer’s name on a page past its room', () => {
-    expect(() => pageWrites(BOX, 'x'.repeat(BOX.room))).toThrow(/^core\.strbuf: "x+" cut to/)
+    expect(() => pageWrites(BOX, 'x'.repeat(BOX.room))).toThrow(
+      /^core\.strbuf cannot hold the page "x+"$/,
+    )
+  })
+
+  // Scene: the page's newline is a character by now, whose code is a number of pokebw2.
+  it('names the character that does not fit and not the page around it', () => {
+    expect(() => pageWrites(BOX, 'Rain\n🌧')).toThrow(
+      /^core\.strbuf: character 5, "🌧", does not fit$/u,
+    )
   })
 })

@@ -35,12 +35,13 @@ const SPECIES = new Map(
 // went-back lines, a faint, Baton Pass with no recall line, Natural Cure after the recall,
 // Roar's look before its drag, Volt Absorb's heal and its line at full HP, a doll on each side,
 // Scizor's doll hit as a quarter and broken as a quadruple, and a turn that Darmanitan's Custap
-// Berry opens with no line.
+// Berry opens with no line. #159 adds Dig's release, Blissey back in after its Natural Cure, its
+// Red Card and its Heal Bell for Darmanitan on the bench.
 describe('the sequences turns', () => {
-  it('start at the first turn and end with Scizor’s Swords Dance after Custap Berry’s turn', () => {
+  it('start at the first turn and end with the cured Darmanitan back in', () => {
     expect(SEQUENCES_TURNS[0]).toBe('|turn|1')
     expect(SEQUENCES_TURNS).toContain('|drag|p1a: Politoed|Politoed, M|80/100')
-    expect(SEQUENCES_TURNS.at(-2)).toBe('|move|p1a: Scizor|Swords Dance|p1a: Scizor')
+    expect(SEQUENCES_TURNS.at(-1)).toBe('|switch|p2a: Darmanitan|Darmanitan, F|9/100')
     expect(SEQUENCES_TURNS).toContain('|-enditem|p2a: Darmanitan|Custap Berry|[eat]')
   })
 
@@ -123,15 +124,32 @@ const SEQUENCE_BLOCKS: [string, string[], Gen5Line | undefined][] = [
     EFFECT_LINE.custapBerry,
   ],
   ['|-start|p1a: Scizor|Substitute', ['SC_SUBSTITUTE_CREATE', 'SC_MSG_SET'], undefined],
+  [
+    '|move|p2a: Darmanitan|Dig|p1a: Keldeo|[from] lockedmove',
+    ['SC_MOVE_MSG', 'SC_MOVE_ANIM', 'SC_DAMAGE_PLURAL', 'SC_SET_MON_VISIBLE'],
+    undefined,
+  ],
+  ['|switch|p2a: Blissey|Blissey, F|94/100', ['SC_RECALL_MSG', 'SC_SEND_OUT'], undefined],
+  [
+    '|-enditem|p2a: Blissey|Red Card|[of] p1a: Keldeo',
+    ['SC_USE_HELD_ITEM', 'SC_MSG_SET', 'SC_OP_SET_ITEM', 'SC_OP_CONSUME_ITEM'],
+    EFFECT_LINE.redCard,
+  ],
+  ['|drag|p1a: Tentacruel|Tentacruel, F|70/100', ['SC_RECALL', 'SC_SEND_OUT'], LINE.draggedOut],
+  [
+    '|-curestatus|p2: Darmanitan|tox|[msg]',
+    ['SC_MOVE_MSG', 'SC_MOVE_ANIM', 'SC_MSG_STD', 'SC_OP_CURE_CONDITION', 'SC_MSG_SET'],
+    undefined,
+  ],
 ]
 
 describe('the sequences turns as blocks', () => {
   const replay = buildGen5Replay(buildBattleScript(SEQUENCES), ROOMY, 'gen5ou-1')
   const blockOf = (line: number) => replay.blocks.find((block) => block.lines.includes(line))
 
-  it('give fifty-one blocks, each with commands', () => {
+  it('give sixty-five blocks, each with commands', () => {
     expect(replay.blocks.map((block) => block.name)).toEqual(
-      Array.from({ length: 51 }, (_, i) => `b${String(i + 1)}`),
+      Array.from({ length: 65 }, (_, i) => `b${String(i + 1)}`),
     )
     expect(replay.blocks.filter((block) => block.commands.length === 0)).toEqual([])
   })
@@ -187,12 +205,16 @@ describe('the sequences turns as blocks', () => {
     expect(block?.commands.map((one) => one.command)).not.toContain('SC_MSG_SET')
   })
 
-  it('list no unplayed event: only the weather’s turns and Ferrothorn’s set', () => {
+  it('list no unplayed event: only the weather’s turns, Ferrothorn’s set and Dig’s charge', () => {
     const turn = lineOf('|turn|1')
     // A name the invented room cuts short is the party's row, at a switch-in (#142).
     const listed = replay.fallbacks.filter((one) => one.line >= turn && one.kind !== 'name')
     expect(
       listed.filter((one) => one.kind !== 'line' || !('event' in one) || one.event !== 'weather'),
-    ).toEqual([expect.objectContaining({ kind: 'set', line: lineOf('|switch|p1a: Ferrothorn') })])
+    ).toEqual([
+      expect.objectContaining({ kind: 'set', line: lineOf('|switch|p1a: Ferrothorn') }),
+      expect.objectContaining({ line: lineOf('|move|p2a: Darmanitan|Dig||') }),
+      expect.objectContaining({ line: lineOf('|-prepare|p2a: Darmanitan|Dig') }),
+    ])
   })
 })
