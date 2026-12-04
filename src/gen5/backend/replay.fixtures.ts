@@ -82,6 +82,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_OP_CREATE_SUBSTITUTE: 0x6a72,
     SC_OP_SET_CONDITION_FLAG: 0x6a78,
     SC_OP_BATON_PASS: 0x6a79,
+    SC_SET_MON_VISIBLE: 0x6a7a,
   },
   argFormats: {
     HALF_ONE: halves(0x41, 1),
@@ -134,6 +135,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_OP_CREATE_SUBSTITUTE: 'HALF_TWO',
     SC_OP_SET_CONDITION_FLAG: 'HALF_TWO',
     SC_OP_BATON_PASS: 'HALF_TWO',
+    SC_SET_MON_VISIBLE: 'HALF_TWO',
   },
   messages: { formats: ['SAY', 'SAY_SE'], soundCommand: 'SC_MSG_STD_SE', argEnd: 0x7e5d0000 },
   adapter: ADAPTER_LAYOUT,

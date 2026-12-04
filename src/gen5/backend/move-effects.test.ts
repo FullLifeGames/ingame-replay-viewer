@@ -185,17 +185,16 @@ describe("a status move's heal of its user", () => {
 })
 
 // Scene: Latios switches out, and Scizor's Pursuit hits it first (census replay
-// smogtours-gen5ou-996448, turn 3). HandlerPursuitStart only queues the interrupt, and
-// ServerControl_SwitchOut runs the Pursuit's action through ActionOrder_InterruptProc before the
-// recall: the server puts nothing for the activation.
+// smogtours-gen5ou-996448, turn 3). ServerControl_ChangePokemon puts the recall line
+// (ServerDisplay_RecallMessage) before ServerControl_SwitchOut runs the Pursuit.
 describe('Pursuit on a switch', () => {
-  it('writes no command for the activation', () => {
+  it('writes the recall line of the Pokémon that leaves for the activation', () => {
     const all = writes(
       '|-activate|p2a: Tyranitar|move: Pursuit',
       '|move|p1a: Dugtrio|Pursuit|p2a: Tyranitar|[from] Pursuit',
       '|-damage|p2a: Tyranitar|60/100',
     )
-    expect(writtenAt(all, 0)).toEqual([])
+    expect(writtenAt(all, 0)).toEqual([cmd('SC_RECALL_MSG', FAR.client, FAR.firstMonId)])
   })
 })
 

@@ -111,20 +111,28 @@ export const causeId = (kind: EffectKind, cause: Effect | undefined): ID | undef
 export const conditionCauseId = (cause: Effect | undefined): ID | undefined =>
   cause === undefined || cause.kind !== undefined ? undefined : gen5.conditions.get(cause.name)?.id
 
+/** Whether `move` is the next turn of a locked move or the release of a two-turn move
+ * (`lockedmove`): the client sets the move as the turn's fight action (AutoSelectAction). */
+export const isLockedTurn = (move: Extract<ScriptEvent, { kind: 'move' }>): boolean =>
+  conditionCauseId(move.calledBy) === 'lockedmove'
+
+/** Whether `move` is the release of a two-turn move a turn after its charge turn: the moves with
+ * @pkmn's `charge` flag carry `lockedmove` there alone. */
+export const isChargeRelease = (move: Extract<ScriptEvent, { kind: 'move' }>): boolean =>
+  isLockedTurn(move) && gen5.moves.get(move.move)?.flags.charge === 1
+
 /** Whether another effect called the move: its `[from]` names something else than the move
  * itself (Pursuit on a switch, which HandlerPursuitStart only moves ahead of the switch) and than
- * a locked move's next turn (`lockedmove`, which the client sets as the turn's fight action).
- * ServerControl_Fight runs both as any move, with the move's own line, and both are the user's own
- * moves. A move with @pkmn's `charge` flag carries `lockedmove` on its release after a charge
- * turn, whose look ServerControl_CheckChargeTurn sets: that release still counts as called. The
- * one rule of a called move, for the moves the writer plays and the moves the log reveals. */
+ * the turn that a move locked (`isLockedTurn`). ServerControl_Fight runs both as any move, with the
+ * move's own line. The one rule of a called move, for the moves the writer plays and the moves the
+ * log reveals. */
 export function isCalledMove(move: Extract<ScriptEvent, { kind: 'move' }>): boolean {
   const by = move.calledBy
   if (by === undefined) return false
   if (by.kind === undefined && effectId('move', by.name) === effectId('move', move.move)) {
     return false
   }
-  return conditionCauseId(by) !== 'lockedmove' || gen5.moves.get(move.move)?.flags.charge === 1
+  return !isLockedTurn(move)
 }
 
 /** The one normalising rule: accents dropped, letters and digits alone, upper case. */

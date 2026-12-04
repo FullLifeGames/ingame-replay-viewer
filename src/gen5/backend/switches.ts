@@ -13,6 +13,7 @@ import { sameRef } from './hits.ts'
 import { isRedCard } from './items.ts'
 import { GEN5_LINES, lineId } from './lines.ts'
 import { gen5 } from './names.ts'
+import { recallLine, recalledUnderPursuit } from './pursuit.ts'
 import { selfSwitchCommands } from './self-switch.ts'
 import {
   moveNumber,
@@ -71,24 +72,35 @@ function drag(scene: SwitchScene, event: SwitchIn, sent: SendIn, out: Out): Serv
   return [...commands, { command: 'SC_MSG_SET', message: line, args: [monId] }]
 }
 
+/** Whether Pursuit's activation put the recall line of the Pokémon that leaves (pursuit.ts). The
+ * game's mon ID tells it, as the log names another Pokémon where the Pursuit ends a disguise. It is
+ * read before the party swaps. */
+function recalledBefore({ events, at, state }: SwitchScene, { replaces }: SwitchIn): boolean {
+  if (replaces === undefined) return false
+  const leaves = state.monIdOf(replaces)
+  return recalledUnderPursuit(events, at).some((who) => state.monIdOf(who) === leaves)
+}
+
 /**
  * The commands of a switch-in after the leads:
  * - after a faint (BtlServerFlow_RunFaintSwitch): the send-in alone, with its line;
  * - a drag: `drag`;
  * - after U-turn or Volt Switch, or by Baton Pass: the move's own sequence (self-switch.ts);
  * - any other switch by choice (ServerControl_ChangePokemon): ServerDisplay_RecallMessage's
- *   SC_RECALL_MSG, ServerControl_SwitchOutCore with ServerControl_SwitchOut's effect, then the
- *   send-in with its line.
+ *   SC_RECALL_MSG, which a Pursuit's activation put already (pursuit.ts),
+ *   ServerControl_SwitchOutCore with ServerControl_SwitchOut's effect, then the send-in with its
+ *   line.
  * Throws by name where the game's party cannot follow the log (party-state.ts).
  */
 export function switchCommands(scene: SwitchScene, event: SwitchIn): ServerCommand[] {
+  const recalled = recalledBefore(scene, event)
   const sent = scene.state.sendIn(event)
   const { out } = sent
   if (out === undefined) return sendInCommands(scene, event, sent, SHOW_LINE)
   if (event.dragged) return drag(scene, event, sent, out)
   return (
     selfSwitchCommands(scene, event, { ...sent, out }) ?? [
-      { command: 'SC_RECALL_MSG', args: [sent.client, out.monId] },
+      ...(recalled ? [] : [recallLine(sent.client, out.monId)]),
       ...switchOutCore(scene, out, scene.numbers.flow.switchEffects.switchOut),
       ...sendInCommands(scene, event, sent, SHOW_LINE),
     ]
