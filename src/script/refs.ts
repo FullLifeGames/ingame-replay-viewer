@@ -18,7 +18,7 @@ const SIDES: Partial<Record<string, Side>> = { [PLAYERS.near]: 'near', [PLAYERS.
 export function sideOf(player: string, at: number): Side {
   const side = SIDES[player]
   if (side === undefined) {
-    throw new ScriptError(at, `player ${player} has no side in a singles battle`)
+    throw new ScriptError(at, `player ${player} has no side in a battle of two players`)
   }
   return side
 }

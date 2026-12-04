@@ -40,15 +40,18 @@ class SteadySide extends Side {
   }
 
   /**
-   * The index of the entry that already shows the Pokémon, or -1. Without the Species Clause, a
-   * fainted or standing one may be a second Pokémon alike while the team has room.
+   * The index of the entry that already shows the Pokémon, or -1. From Gen 5 on, a disguise can show
+   * a fainted or standing one again, so a Pokémon alike is the same team member. The cost: two alike
+   * share an index there when Team Preview is off. Before Gen 5 and without the Species Clause, it is
+   * a second one while the team has room.
    */
   private entryOf(details: Details): number {
     // Team Preview names no Pokémon yet.
     if (!details.searchid) return -1
     const alike = this.team.filter((member) => identityOf(member) === identityOf(details))
     const benched = alike.find((member) => !member.fainted && !this.active.includes(member))
-    const single = this.battle.speciesClause || this.team.length >= this.totalPokemon
+    const { gen, speciesClause } = this.battle
+    const single = gen.num >= 5 || speciesClause || this.team.length >= this.totalPokemon
     const entry = benched ?? (single ? alike[0] : undefined)
     return entry === undefined ? -1 : this.team.indexOf(entry)
   }

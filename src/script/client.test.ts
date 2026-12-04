@@ -83,6 +83,30 @@ describe('a team member after its disguise fainted', () => {
   })
 })
 
+// Scene: Bob's Zoroark ends its disguise as Terrakion, and the real Terrakion faints. Then Zoroark
+// comes in as Terrakion again. The game has neither the Species Clause nor Team Preview.
+it('takes a Pokémon alike for the same team member from Gen 5 on', () => {
+  const script = build(
+    ...['|gen|9', '|teamsize|p2|3', '|start', FOE],
+    '|switch|p2a: Terrakion|Terrakion|100/100',
+    '|replace|p2a: Zoroark|Zoroark, M',
+    '|switch|p2a: Terrakion|Terrakion|50/100',
+    '|faint|p2a: Terrakion',
+    '|switch|p2a: Terrakion|Terrakion|100/100',
+    '|switch|p2a: Skarmory|Skarmory, M|100/100',
+  )
+
+  expect(bobs(script)).toEqual(['Terrakion', 'Zoroark', 'Skarmory'])
+  expect(storyOf(script)).toEqual([
+    'switchIn Terrakion',
+    'replace Zoroark',
+    'switchIn Terrakion',
+    'faint Terrakion',
+    'switchIn Terrakion',
+    'switchIn Skarmory',
+  ])
+})
+
 // Scene: Bob's Zoroark terastallizes as Terrakion and goes back, then the real one comes in.
 it('keeps the index of a team member whose disguise terastallized', () => {
   const script = build(
@@ -134,14 +158,14 @@ describe('a disguise beside the Pokémon it copies in a double', () => {
   })
 })
 
-// Scene: Terrakion stands in the team twice, as two Pokémon alike can without the Species Clause.
-// Skarmory is the third one of three, and the client drops a Terrakion for it.
+// Scene: Blissey stands in the team twice, as two Pokémon alike can without the Species Clause.
+// Skarmory is the third one in a team of two, and the client drops a Blissey for it.
 it('refuses a log whose team grows past its size', () => {
   const log = [
-    ...['|gen|5', '|teamsize|p2|2', '|start', FOE],
-    '|switch|p2a: Terrakion|Terrakion|100/100',
-    '|faint|p2a: Terrakion',
-    '|switch|p2a: Terrakion|Terrakion|100/100',
+    ...['|gen|3', '|teamsize|p2|2', '|start', FOE],
+    '|switch|p2a: Blissey|Blissey, F|100/100',
+    '|faint|p2a: Blissey',
+    '|switch|p2a: Blissey|Blissey, F|100/100',
     '|switch|p2a: Skarmory|Skarmory, M|100/100',
   ]
 
