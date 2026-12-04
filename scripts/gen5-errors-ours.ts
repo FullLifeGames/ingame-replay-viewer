@@ -110,6 +110,7 @@ export const OUR_PARTS: OurParts = {
     'backend/switch-testing.ts known name',
     'direct-park.ts opponentClass sides.opponentClass',
     'direct-park.ts setupWords sides.background',
+    'direct-park.ts variantFlag sides.background',
     'pkm-fields.ts memberValues GENDER_CONSTANTS[p.gender]',
     'routine-layout.ts checkLayout boot[0]',
   ],

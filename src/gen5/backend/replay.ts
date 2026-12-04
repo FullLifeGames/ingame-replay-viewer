@@ -25,8 +25,8 @@ import { leadAbilityFallbacks, partyTeams } from './teams.ts'
 
 /** The version of the replay's format; a reader refuses one it does not know. Version 2 brought
  * the blocks and the fallbacks of the events, version 3 the printed pages, version 4 the far
- * trainer's class, version 5 the background. */
-export const GEN5_REPLAY_VERSION = 5
+ * trainer's class, version 5 the background, version 6 its season and variant. */
+export const GEN5_REPLAY_VERSION = 6
 
 /** The generations whose battles Black 2 plays (#139, D11), oldest first: the backend refuses a
  * battle of any other, and the Gen 5 page offers the test replays of these alone. */

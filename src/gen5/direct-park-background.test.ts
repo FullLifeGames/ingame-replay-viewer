@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { BACKGROUND_HOUR } from './background'
+import { BACKGROUND_HOUR, BACKGROUNDS } from './background'
 import { ENTRY, ROUTINE } from './direct-entry.fixtures'
 import { park, type ParkSides } from './direct-park'
 import { takeover } from './direct-takeover'
 import type { MacroStep } from './macro'
+import { wordWrites } from './ram-write'
 import { FALLBACK_CLASS } from './trainer-class'
 
 // Every address, offset, size and number here is invented (direct-entry.fixtures.ts): the
-// setup's word, the four env members' offsets and widths, and each zone's background.
+// setup's word, the env members' offsets and widths, the variant's bit, and each background.
 
 const SETUP = 0x0230003c
 
@@ -22,7 +23,11 @@ const SIDES: ParkSides = {
   background: 'desert_resort',
 }
 
-const ENV = ['bgType', 'terrain', 'zoneId', 'hour'].map((member) => `fieldSituation.env.${member}`)
+const SEASON = 'fieldSituation.env.season'
+const VARIANT = 'alternateFieldVariant'
+const ENV = ['bgType', 'terrain', 'zoneId', 'season', 'hour'].map(
+  (member) => `fieldSituation.env.${member}`,
+)
 
 const stepsOn = (background: string) => park(ENTRY, boot, { ...SIDES, background }, []).steps
 const named = (steps: readonly MacroStep[], name: string) =>
@@ -37,12 +42,12 @@ const writtenChecks = (steps: readonly MacroStep[]) => {
 }
 
 // Scene: a replay whose ID gives the desert (#144). The park writes the desert's background, the
-// terrain of a path, the desert's zone and noon into the setup's fieldSituation.env, which the
-// battle's view reads after the go.
+// terrain of a path, the desert's zone, spring and noon into the setup's fieldSituation.env, which
+// the battle's view reads after the go.
 describe('the park on a background', () => {
   const desert = stepsOn('desert_resort')
 
-  it('writes the zone’s background, terrain and zone and the hour into the env', () => {
+  it('writes the background’s row, terrain, zone and season and the hour into the env', () => {
     const writes = parkWrites(desert).filter((write) => ENV.includes(write.field))
     expect(writes).toEqual([
       {
@@ -68,6 +73,13 @@ describe('the park on a background', () => {
       },
       {
         kind: 'bytes',
+        field: 'fieldSituation.env.season',
+        address: SETUP,
+        hops: [0x14],
+        bytes: [11],
+      },
+      {
+        kind: 'bytes',
         field: 'fieldSituation.env.hour',
         address: SETUP,
         hops: [0x15],
@@ -76,12 +88,13 @@ describe('the park on a background', () => {
     ])
   })
 
-  it('reads the four back in the frame after the write, beside the class and the counts', () => {
+  it('reads the five back in the frame after the write, beside the class and the counts', () => {
     const checks = writtenChecks(desert)
     expect(checks.filter((check) => ENV.includes(check.name))).toEqual([
       { name: 'fieldSituation.env.bgType', address: SETUP, hops: [0x10], width: 2, oneOf: [0x13] },
       { name: 'fieldSituation.env.terrain', address: SETUP, hops: [0x18], width: 4, oneOf: [6] },
       { name: 'fieldSituation.env.zoneId', address: SETUP, hops: [0x16], width: 2, oneOf: [0xe9] },
+      { name: 'fieldSituation.env.season', address: SETUP, hops: [0x14], width: 1, oneOf: [11] },
       {
         name: 'fieldSituation.env.hour',
         address: SETUP,
@@ -95,6 +108,7 @@ describe('the park on a background', () => {
       'battleStyle',
       'fieldSituation.bgm',
       ...ENV,
+      VARIANT,
       'player.party.count',
       'opponent.party.count',
     ])
@@ -112,7 +126,60 @@ describe('the park on a background', () => {
     expect(others(cave)).toEqual(others(desert))
   })
 
-  it('throws by name on a zone the numbers lack', () => {
+  it('throws by name on a background the numbers lack', () => {
     expect(() => stepsOn('kite_hill')).toThrow('the numbers list no background kite_hill')
+  })
+})
+
+const written = (background: string, field: string) =>
+  parkWrites(stepsOn(background)).find((write) => write.field === field)
+const readBack = (background: string, name: string) =>
+  writtenChecks(stepsOn(background)).find((check) => check.name === name)
+
+// Scene: the same grass in winter and in spring (#161). The game's clock gives the setup a season of
+// its own, so the park writes one on every background.
+describe('the park on a background with a season', () => {
+  it('writes the season of winter and reads it back', () => {
+    expect(written('route_19_winter', SEASON)).toMatchObject({ kind: 'bytes', bytes: [13] })
+    expect(readBack('route_19_winter', SEASON)).toMatchObject({ hops: [0x14], oneOf: [13] })
+  })
+
+  it('writes spring for every background with no season of its own', () => {
+    const spring = BACKGROUNDS.filter((name) => ENTRY.backgrounds[name]?.season === 11)
+    expect(spring).toHaveLength(BACKGROUNDS.length - 1)
+    for (const name of spring) {
+      expect(written(name, SEASON), name).toMatchObject({ bytes: [11] })
+      expect(readBack(name, SEASON), name).toMatchObject({ oneOf: [11] })
+    }
+  })
+})
+
+// Scene: the World Tournament's final shows the tournament's backdrop in its other variant (#161), a
+// flag in a byte whose other bits hold the setup's own flags.
+describe('the park on the tournament’s final', () => {
+  const FLAG = { address: SETUP, hops: [0x6c], mask: 8 }
+
+  it('writes the variant’s bit alone and reads it back', () => {
+    const write = written('tournament_final', VARIANT)
+    expect(write).toEqual({ kind: 'bits', field: VARIANT, ...FLAG, value: 8 })
+    const check = { name: VARIANT, ...FLAG, width: 1, oneOf: [8] }
+    expect(readBack('tournament_final', VARIANT)).toEqual(check)
+    // The setup's byte at the flag's hop, its other bits set.
+    const setup = 0x02301000
+    const read = (address: number) => (address === SETUP ? setup : 0xf7f7f7f7)
+    const words = write === undefined ? undefined : wordWrites(write, read)
+    expect(words).toEqual({ words: [{ address: setup + 0x6c, value: 0xf7f7f7ff }] })
+  })
+
+  it('writes the bit clear for every other background', () => {
+    for (const name of BACKGROUNDS.filter((one) => one !== 'tournament_final')) {
+      expect(written(name, VARIANT), name).toEqual({
+        kind: 'bits',
+        field: VARIANT,
+        ...FLAG,
+        value: 0,
+      })
+      expect(readBack(name, VARIANT), name).toMatchObject({ mask: 8, oneOf: [0] })
+    }
   })
 })

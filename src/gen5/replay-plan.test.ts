@@ -48,14 +48,14 @@ describe('checkReplay', () => {
     }).not.toThrow()
   })
 
-  // Scene: a replay built before the background (#144) carries no background to write.
-  it('refuses a replay of version 4 or 1 by name', () => {
+  // Scene: a replay built before the seasons and variants (#161) names a background without them.
+  it('refuses a replay of version 5 or 1 by name', () => {
     expect(() => {
-      checkReplay({ ...REPLAY, version: 4 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 4; this plan reads version 5')
+      checkReplay({ ...REPLAY, version: 5 }, 'c0ffee')
+    }).toThrow('a Gen 5 replay of version 5; this plan reads version 6')
     expect(() => {
       checkReplay({ ...REPLAY, version: 1 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 1; this plan reads version 5')
+    }).toThrow('a Gen 5 replay of version 1; this plan reads version 6')
   })
 
   it('refuses a replay built on another pin by name', () => {
@@ -255,7 +255,7 @@ describe('replayEntry', () => {
   })
 
   it('refuses another version or pin before any step', () => {
-    expect(() => replayEntry({ ...replay, version: 4 }, input)).toThrow('version 4')
+    expect(() => replayEntry({ ...replay, version: 5 }, input)).toThrow('version 5')
     expect(() => replayEntry({ ...replay, pin: 'beef01' }, input)).toThrow('pokebw2 beef01')
   })
 })

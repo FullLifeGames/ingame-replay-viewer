@@ -77,14 +77,19 @@ describe('readReplayOptions', () => {
 // Scene: no played test replay reaches route_19 or giant_chasm by the rule (#144, plan D7), so a
 // run forces the background; a typo names the set, and the log says which background played.
 describe('the forced background', () => {
-  it('forces a zone of the set, and leaves the rule alone with no option', () => {
-    expect(readReplayOptions(['--replay', ID, '--background', 'giant_chasm'], NOW).background).toBe(
-      'giant_chasm',
-    )
+  it.each(['giant_chasm', 'route_19_winter', 'tournament_final'])(
+    'forces %s, a background of the set',
+    (name) => {
+      const options = readReplayOptions(['--replay', ID, '--background', name], NOW)
+      expect(options.background).toBe(name)
+    },
+  )
+
+  it('leaves the rule alone with no option', () => {
     expect(readReplayOptions(['--replay', ID], NOW).background).toBeUndefined()
   })
 
-  it('refuses a zone outside the set and lists the set', () => {
+  it('refuses a background outside the set and lists the set', () => {
     expect(() => readReplayOptions(['--replay', ID, '--background', 'kite_hill'], NOW)).toThrow(
       new Error(
         `--background takes a background of the set (${BACKGROUNDS.join(', ')}), not "kite_hill".`,

@@ -78,7 +78,7 @@ describe('entryNumbers', () => {
   it("gives the backgrounds of the set and lays out the setup's field environment", () => {
     const entry = entryNumbers(INPUT)
     expect(entry.backgrounds).toEqual(backgroundNumbers(BACKGROUND_INPUT))
-    const env = ['bgType', 'terrain', 'zoneId', 'hour'].map(
+    const env = ['bgType', 'terrain', 'zoneId', 'season', 'hour'].map(
       (member) => `fieldSituation.env.${member}`,
     )
     for (const path of env) expect(entry.layouts.BtlSetup?.fields[path]).toBeDefined()
@@ -88,6 +88,16 @@ describe('entryNumbers', () => {
     })
     const setupH = INPUT.setupH.replace(/BtlFieldEnv env;/, '')
     expect(() => entryNumbers({ ...INPUT, setupH })).toThrow(`BtlSetup lacks ${env.join(', ')}`)
+  })
+
+  // Scene: the tournament's final shows its backdrop's other variant (#161).
+  it("lays out the setup's flag of the backdrop's other variant, and throws by name without it", () => {
+    expect(entryNumbers(INPUT).layouts.BtlSetup?.fields.alternateFieldVariant).toMatchObject({
+      bit: 3,
+      bits: 1,
+    })
+    const setupH = INPUT.setupH.replace('u8 alternateFieldVariant', 'u8 kite')
+    expect(() => entryNumbers({ ...INPUT, setupH })).toThrow('BtlSetup lacks alternateFieldVariant')
   })
 
   it("gives the size TrainerBattleSetup_Create makes the trainer's name buffer", () => {
