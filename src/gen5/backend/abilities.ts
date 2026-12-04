@@ -1,7 +1,8 @@
 // The server's sequences of an ability with its pop-up (#109, lane plan D11; #141): Intimidate, the
 // abilities that show as their Pokémon comes in, Iron Barbs and Rough Skin, Poison Heal, Rain Dish
-// and Ice Body, and Dry Skin in rain and sun, each in the order pokebw2's
-// src/battle/handler/ability_handlers.c and src/battle/btl_server_flow.c put it into the queue.
+// and Ice Body, Dry Skin in rain and sun, and Trace and Clear Body (#162), each in the order
+// pokebw2's src/battle/handler/ability_handlers.c and src/battle/btl_server_flow.c put it into the
+// queue.
 // Intimidate's pop-up opens at its line and closes after the last drop of its run, as
 // HandlerIntimidateMemberIn runs the pop-up's start, the stat change and its end; the drop itself
 // is STAT_SEQUENCES' (stats.ts). The writer asks these sequences before stats.ts', which writes the
@@ -18,22 +19,36 @@ import {
   simpleHp,
 } from './effect-scene.ts'
 import type { Gen5Line } from './lines.ts'
-import { causeId, effectId } from './names.ts'
+import { causeId, effectId, gen5Ability } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { STAT_SEQUENCES } from './stats.ts'
 
+/** Intimidate as its holder comes in; one that Trace copied is Trace's line. */
 const isIntimidate = (event: ScriptEvent | undefined): event is EventOf<'ability'> =>
-  event?.kind === 'ability' && effectId('ability', event.ability) === 'intimidate'
+  event?.kind === 'ability' &&
+  event.cause === undefined &&
+  effectId('ability', event.ability) === 'intimidate'
 
-/** A drop of Intimidate's run: a stat change with no cause of the log on the other side than the
- * holder's. */
+/** The abilities that keep every stat through HandlerClearBodyGuard, by @pkmn's ability ID. */
+export const STAT_GUARDS: ReadonlySet<string> = new Set(['clearbody', 'whitesmoke'])
+
+/** Whether `event` is a drop that an ability of STAT_GUARDS kept off. */
+const isKept = (event: ScriptEvent | undefined): event is EventOf<'fail'> =>
+  event?.kind === 'fail' && STAT_GUARDS.has(causeId('ability', event.cause) ?? '')
+
+/** An event that Intimidate's run can hold. */
+const isDrop = (event: ScriptEvent | undefined): event is EventOf<'statChange' | 'fail'> =>
+  (event?.kind === 'statChange' && event.cause === undefined) || isKept(event)
+
+/** A drop of Intimidate's run, or one kept off: a stat change with no cause of the log, or a
+ * failure by an ability of STAT_GUARDS, on the other side than the holder's. */
 const inRun = (holder: EventOf<'ability'>, event: ScriptEvent | undefined) =>
-  event?.kind === 'statChange' && event.cause === undefined && event.who.side !== holder.who.side
+  isDrop(event) && event.who.side !== holder.who.side
 
-/** The Intimidate whose run holds the stat change at `at`, if one does. */
+/** The Intimidate whose run holds the drop at `at`, if one does. */
 function runHolder(events: readonly ScriptEvent[], at: number): EventOf<'ability'> | undefined {
   let start = at
-  while (events[start - 1]?.kind === 'statChange') start -= 1
+  while (isDrop(events[start - 1])) start -= 1
   const holder = events[start - 1]
   const run = isIntimidate(holder) && events.slice(start, at + 1).every((e) => inRun(holder, e))
   return run ? holder : undefined
@@ -61,9 +76,29 @@ function shown(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] |
   return inPopup(holder.monId, [message(scene, line, [holder.monId])])
 }
 
+/** Trace (HandlerTrace through BattleHandler_AbilityChange): the pop-up, the ability changed on the
+ * screen, the line with the Pokémon traced and its ability, the holder's ability, then the pop-up's
+ * end, which the server puts twice. */
+function trace(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
+  const holder = scene.state.inPlace(event.who)
+  const traced = event.source && scene.state.inPlace(event.source)
+  if (holder === undefined || traced === undefined) return undefined
+  const ability = gen5Ability(event.ability)
+  const { monId } = holder
+  return [
+    ...inPopup(monId, [
+      { command: 'SC_CHANGE_ABILITY', args: [monId, ability] },
+      message(scene, LINES.traced, [traced.monId, ability]),
+      { command: 'SC_OP_CHANGE_ABILITY', args: [monId, ability] },
+    ]),
+    { command: 'SC_ABILITY_POPUP_OUT', args: [monId] },
+  ]
+}
+
 /** Intimidate's line: the pop-up opens, and closes at once when no drop follows. An ability that
  * shows as its Pokémon comes in has its own sequence; every other ability's line has none here. */
 function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
+  if (causeId('ability', event.cause) === 'trace') return trace(scene, event)
   if (!isIntimidate(event)) return shown(scene, event)
   const holder = scene.state.inPlace(event.who)
   if (holder === undefined) return undefined
@@ -72,15 +107,31 @@ function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[]
   return [open, { command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]
 }
 
+/** What ends Intimidate's run after the scene's event: the end of the holder's pop-up after the run's
+ * last drop, nothing before it; undefined outside a run. */
+function runEnd({ events, at, state }: EffectScene): ServerCommand[] | undefined {
+  const run = runHolder(events, at)
+  const holder = run && state.inPlace(run.who)
+  if (run === undefined || holder === undefined) return undefined
+  if (inRun(run, events[at + 1])) return []
+  return [{ command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]
+}
+
 /** A drop of Intimidate's run: ServerDisplay_StatChange's commands through
  * BattleHandler_StatChange, then after the run's last drop the holder's pop-up closes. */
 function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
-  const run = runHolder(scene.events, scene.at)
-  const holder = run && scene.state.inPlace(run.who)
+  const end = runEnd(scene)
   const drop = STAT_SEQUENCES.statChange(scene, event)
-  if (run === undefined || holder === undefined || drop === undefined) return undefined
-  if (inRun(run, scene.events[scene.at + 1])) return drop
-  return [...drop, { command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]
+  return end && drop && [...drop, ...end]
+}
+
+/** HandlerClearBodyGuard: the pop-up of the Pokémon that keeps its stats, with the line; after
+ * Intimidate's the end of its pop-up, which this one stands in. */
+function statsKept(scene: EffectScene, event: EventOf<'fail'>): ServerCommand[] | undefined {
+  const who = scene.state.inPlace(event.who)
+  if (who === undefined || !isKept(event)) return undefined
+  const kept = inPopup(who.monId, [message(scene, LINES.statsKept, [who.monId])])
+  return [...kept, ...(runEnd(scene) ?? [])]
 }
 
 /** The abilities that hurt an attacker through HandlerRoughSkin: Rough Skin and Iron Barbs. */
@@ -131,6 +182,7 @@ function popupHeal(scene: EffectScene, event: EventOf<'heal'>) {
 export const ABILITY_SEQUENCES = {
   ability,
   statChange,
+  fail: statsKept,
   damage: (scene, event) => roughSkin(scene, event) ?? drySkinSun(scene, event),
   heal: popupHeal,
 } as const satisfies Sequences

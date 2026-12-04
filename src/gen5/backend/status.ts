@@ -1,11 +1,13 @@
-// The server's sequences of a status condition (#109, lane plan D6): its start by a move or by
-// Toxic Orb, its cure, also on the bench (#159), its damage at the turn's end, and the turn it stops
-// a move, each in the order pokebw2's src/battle/btl_server_flow.c puts it into the queue. The
+// The server's sequences of a status condition (#109, lane plan D6): its start by a move, by Rest
+// (#162) or by Toxic Orb, its cure, also on the bench (#159) and by a Lum Berry (#162), its damage
+// at the turn's end, and the turn it stops a move; and confusion's start, turns and hits (#162).
+// Each stands in the order pokebw2's src/battle/btl_server_flow.c puts it into the queue. The
 // condition's value keeps its type, so the client finds the status again after a switch, and bad
 // poison its mark. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { StatusName } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
+import type { Effect } from '../../script/types.ts'
 import type { EffectNumbers } from '../bw2-flow-numbers.ts'
 import type { BattleNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
@@ -17,11 +19,14 @@ import {
   effectNumber,
   type EffectScene,
   message,
+  recoverHp,
   type Sequences,
   simpleHp,
 } from './effect-scene.ts'
 import type { Gen5Line } from './lines.ts'
-import { causeId, gen5Item } from './names.ts'
+import { sameRef } from './hits.ts'
+import { itemGone } from './items.ts'
+import { causeId, conditionCauseId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** The line GetConditionAddMessage picks for each status. */
@@ -49,6 +54,9 @@ const CANT_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
   flinch: LINES.flinched,
 }
 
+/** Confusion's condition (BattleNumbers.constants). */
+const CONFUSION = 'CONDITION_CONFUSION'
+
 const isStatus = (name: string): name is StatusName => Object.hasOwn(GEN5_STATUS, name)
 
 /** What a condition's op takes. */
@@ -67,18 +75,16 @@ function conditionValue(scene: ConditionScene, status: StatusName): number {
   return status === 'slp' ? values.sleep : values.permanent
 }
 
-/** SC_OP_SET_CONDITION with `status`, which replaces any other status (SetMoveCondition). */
+/** SC_OP_SET_CONDITION with `status`, which replaces any other status (SetMoveCondition); Rest's
+ * sleep brings a value of its own. */
 export const setConditionOp = (
   scene: ConditionScene,
   monId: number,
   status: StatusName,
+  value = conditionValue(scene, status),
 ): ServerCommand => ({
   command: 'SC_OP_SET_CONDITION',
-  args: [
-    monId,
-    battleConstant(scene, GEN5_STATUS[status].condition),
-    conditionValue(scene, status),
-  ],
+  args: [monId, battleConstant(scene, GEN5_STATUS[status].condition), value],
 })
 
 /** SC_OP_CURE_CONDITION: the Pokémon has no status, with no line and no icon changed. */
@@ -87,11 +93,17 @@ export const cureOp = (monId: number): ServerCommand => ({
   args: [monId],
 })
 
+/** The effect ServerControl_AddCondition plays at a Pokémon for `condition`. */
+const startEffect = (scene: EffectScene, who: InPlace, condition: string): ServerCommand => ({
+  command: 'SC_EFFECT_BY_POS',
+  args: [who.pos, effectNumber(scene, 'addEffects', condition)],
+})
+
 /** ServerControl_AddCondition: ServerDisplay_AddCondition's SC_OP_SET_CONDITION and its icon,
  * bad poison's apart, the condition's effect at the Pokémon, then `line`. */
 function addCondition(
   scene: EffectScene,
-  status: StatusName,
+  { status, value }: { status: StatusName; value?: number },
   who: InPlace,
   line: ServerCommand,
 ): ServerCommand[] {
@@ -99,30 +111,43 @@ function addCondition(
   const number = battleConstant(scene, condition)
   const icon = badly ? scene.numbers.effects.badlyPoisonedGauge : number
   return [
-    setConditionOp(scene, who.monId, status),
+    setConditionOp(scene, who.monId, status, value),
     { command: 'SC_SET_GAUGE_STATUS', args: [who.monId, icon] },
-    { command: 'SC_EFFECT_BY_POS', args: [who.pos, effectNumber(scene, 'addEffects', condition)] },
+    startEffect(scene, who, condition),
     line,
   ]
 }
 
-/** A status by a move, with GetConditionAddMessage's line; by Toxic Orb, with HandlerToxicOrb's
- * line and the item (through BattleHandler_AddCondition). */
+/** Whether `event` is the sleep of Rest. */
+const isRest = (event: ScriptEvent | undefined): event is EventOf<'status'> =>
+  event?.kind === 'status' && causeId('move', event.cause) === 'rest'
+
+/** Rest's heal, which HandlerRest asks for with no line once its sleep is set: the log keeps it
+ * silent, right after the sleep. */
+function restHeal(scene: EffectScene, event: EventOf<'heal'>) {
+  const who = scene.state.inPlace(event.who)
+  const slept = scene.events[scene.at - 1]
+  const rests = isRest(slept) && sameRef(slept.who, event.who) && event.silent === true
+  return who && rests ? recoverHp(scene, event.who, event.hp, who) : undefined
+}
+
+/** A status by a move, with GetConditionAddMessage's line; by Rest, with HandlerRest's turns and
+ * line; by Toxic Orb, with HandlerToxicOrb's line and the item. The handlers' go through
+ * BattleHandler_AddCondition. */
 function statusCommands(scene: EffectScene, event: EventOf<'status'>) {
   const who = scene.state.inPlace(event.who)
   if (who === undefined) return undefined
   const { cause } = event
   if (cause === undefined) {
-    return addCondition(
-      scene,
-      event.status,
-      who,
-      message(scene, ADD_LINES[event.status], [who.monId]),
-    )
+    return addCondition(scene, event, who, message(scene, ADD_LINES[event.status], [who.monId]))
+  }
+  if (isRest(event)) {
+    const sleep = { status: event.status, value: scene.numbers.effects.conditionValues.rest }
+    return addCondition(scene, sleep, who, message(scene, LINES.restSlept, [who.monId]))
   }
   if (causeId('item', cause) !== 'toxicorb') return undefined
   const line = message(scene, LINES.toxicOrb, [who.monId, gen5Item(cause.name)])
-  return addCondition(scene, event.status, who, line)
+  return addCondition(scene, event, who, line)
 }
 
 /** The line ServerControl_CureStatus puts for a cure the log says: woke up, thawed, or back to
@@ -169,6 +194,48 @@ const HANDLER_CURE_LINES: Readonly<Record<StatusName, Gen5Line>> = {
   tox: LINES.poisonCured,
 }
 
+/** The line of sConditionCureMessages for each status that an item cures. */
+const ITEM_CURE_LINES: Readonly<Record<StatusName, Gen5Line>> = {
+  brn: LINES.itemCuredBurn,
+  par: LINES.itemCuredParalysis,
+  slp: LINES.itemWokeUp,
+  frz: LINES.itemThawed,
+  psn: LINES.itemCuredPoison,
+  tox: LINES.itemCuredPoison,
+}
+
+/** A cure by the Lum Berry eaten on the line before (HandlerLumBerryUse through
+ * BattleHandler_CureCondition): the ops, the status's line with the berry, then the berry used up. */
+function berryCure(scene: EffectScene, event: EventOf<'cureStatus'>, monId: number) {
+  const eaten = scene.events[scene.at - 1]
+  const byLum =
+    eaten?.kind === 'itemEnd' &&
+    eaten.eaten === true &&
+    effectId('item', eaten.item) === 'lumberry' &&
+    sameRef(eaten.who, event.who)
+  if (!byLum) return undefined
+  const berry = gen5Item(eaten.item)
+  return [
+    ...cureOps(scene, monId),
+    message(scene, ITEM_CURE_LINES[event.status], [monId, berry]),
+    ...itemGone(scene, monId, berry),
+  ]
+}
+
+/** An older log's one line for a team's cure (CommonCureAllyMonStatus): the move's line, then each
+ * Pokémon with a status, in the party's order, cured with the line of its status. */
+function cureTeam(scene: EffectScene, event: EventOf<'cureTeam'>): ServerCommand[] | undefined {
+  const line = TEAM_CURES[causeId('move', event.cause) ?? '']
+  if (line === undefined) return undefined
+  const cures = scene.state
+    .ailing(event.who.side)
+    .flatMap(({ monId, status, benched }) => [
+      ...cureOps(scene, monId).slice(0, benched ? 1 : undefined),
+      message(scene, HANDLER_CURE_LINES[status], [monId]),
+    ])
+  return [message(scene, line, []), ...cures]
+}
+
 /** A cure: in silence its ops alone, else the status's own line after them. ServerControl_CureStatus
  * cures a Pokémon in place. A team's cure goes through BattleHandler_CureCondition, the one way to
  * the bench, with the line of Condition_SetCureMessage; its ServerControl_CureCondition clears the
@@ -179,6 +246,8 @@ function cureCommands(scene: EffectScene, event: EventOf<'cureStatus'>) {
   const monId = scene.state.monIdOf(event.who)
   const ops = cureOps(scene, monId).slice(0, benched ? 1 : undefined)
   if (event.silent === true) return ops
+  const byBerry = berryCure(scene, event, monId)
+  if (byBerry !== undefined) return byBerry
   const byTeam = scene.action.slice(0, scene.index).some((one) => teamCureLine(one) !== undefined)
   const line = benched || byTeam ? HANDLER_CURE_LINES[event.status] : cureLine(event.status)
   return [...ops, message(scene, line, [monId])]
@@ -200,6 +269,41 @@ function statusDamage(scene: EffectScene, event: EventOf<'damage'>) {
   ]
 }
 
+/** Whether `effect` is confusion, which the log names with no kind. */
+const isConfusion = (effect: Effect | undefined) => conditionCauseId(effect) === 'confusion'
+
+/** Confusion's start (ServerControl_AddCondition): the condition with no icon, its effect at the
+ * Pokémon, and its line. */
+function confusionStart(scene: EffectScene, event: EventOf<'effectStart'>) {
+  const who = scene.state.inPlace(event.who)
+  if (who === undefined || event.cause !== undefined || !isConfusion(event.effect)) return undefined
+  const condition = battleConstant(scene, CONFUSION)
+  const value = scene.numbers.effects.conditionValues.confusion
+  return [
+    { command: 'SC_OP_SET_CONDITION', args: [who.monId, condition, value] },
+    startEffect(scene, who, CONFUSION),
+    message(scene, LINES.becameConfused, [who.monId]),
+  ]
+}
+
+/** ServerDisplay_Confused: the effect and the line before a confused Pokémon's move. */
+function confused(scene: EffectScene, event: EventOf<'effectActivate'>) {
+  const who = event.who && scene.state.inPlace(event.who)
+  if (who === undefined || !isConfusion(event.effect)) return undefined
+  return [startEffect(scene, who, CONFUSION), message(scene, LINES.confused, [who.monId])]
+}
+
+/** ServerDisplay_ConfusionDamage: the hit on itself, its HP and gauge, and the line. */
+function confusionDamage(scene: EffectScene, event: EventOf<'damage'>) {
+  const who = scene.state.inPlace(event.who)
+  if (who === undefined || !isConfusion(event.cause)) return undefined
+  return [
+    { command: 'SC_CONFUSION_DAMAGE', args: [who.monId] },
+    ...simpleHp(scene, event.who, event.hp, who.monId),
+    message(scene, LINES.hurtItself, [who.monId]),
+  ]
+}
+
 /** ServerControl_MoveFail: ServerDisplay_MoveFailMessage's line, then for sleep, paralysis and
  * freeze the condition's effect at the Pokémon, the one ServerControl_AddCondition plays. */
 function cantCommands(scene: EffectScene, event: EventOf<'cant'>) {
@@ -209,15 +313,17 @@ function cantCommands(scene: EffectScene, event: EventOf<'cant'>) {
   if (line === undefined || who === undefined) return undefined
   const said = message(scene, line, [who.monId])
   if (!isStatus(name)) return [said]
-  const effect = effectNumber(scene, 'addEffects', GEN5_STATUS[name].condition)
-  return [said, { command: 'SC_EFFECT_BY_POS', args: [who.pos, effect] }]
+  return [said, startEffect(scene, who, GEN5_STATUS[name].condition)]
 }
 
 /** The status sequences by the kind of event they write. */
 export const STATUS_SEQUENCES = {
   status: statusCommands,
   cureStatus: cureCommands,
-  effectActivate: teamCure,
-  damage: statusDamage,
+  cureTeam,
+  heal: restHeal,
+  effectStart: confusionStart,
+  effectActivate: (scene, event) => teamCure(scene, event) ?? confused(scene, event),
+  damage: (scene, event) => statusDamage(scene, event) ?? confusionDamage(scene, event),
   cant: cantCommands,
 } as const satisfies Sequences

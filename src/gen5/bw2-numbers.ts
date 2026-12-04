@@ -305,7 +305,7 @@ export type FormNumbers = Readonly<Record<string, number>>
  * since the forms did (#140), 5 since a move's switch, the no-effect abilities and the move line's
  * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144), 8 since
  * a background holds its season and variant (#161); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 8
+export const BW2_NUMBERS_VERSION = 9
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

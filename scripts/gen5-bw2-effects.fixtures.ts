@@ -100,6 +100,10 @@ void ServerDisplay_AddCondition(BtlServerFlow *flow, BattleMon *mon, s32 conditi
     }
 }
 
+void ServerDisplay_Confused(BtlServerFlow *flow, BattleMon *mon) {
+    ServerDisplay_AddEffectAtPosition(flow, mon, 0x7ac);
+}
+
 void ServerControl_ChangeHeldItem(BtlServerFlow *flow, BOOL consume, BattleMon *mon, u16 item) {
 }
 
@@ -190,6 +194,14 @@ u8 GetClientSide(BtlMainModule *mainModule, u8 clientId) {
   calcC: `// Invented
 u32 BtlCalc_RandomRange(u32 max, u32 min) {
     return min;
+}
+
+void BtlCalc_MakeDefaultCondition(s32 condition, BattleMon *mon, BattleCondition *out) {
+    switch (condition) {
+    case CONDITION_CONFUSION:
+        *out = SetConditionTurns(BtlCalc_RandomRange(12, 4));
+        break;
+    }
 }
 
 BattleCondition BtlCalc_MakeStatusCondition(u32 status) {
@@ -302,6 +314,18 @@ void HandlerFlashFireCheckNoEffect(BattleEventItem *item, BtlServerFlow *flow, u
 ${HANDLER_MOVES_INPUT.abilitiesC}`,
   movesC: `// Invented
 ${HANDLER_MOVES_INPUT.movesC}
+static void HandlerThief(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    effectParam = BattleHandler_PushWork(flow, BTL_HANDLER_SET_MOVE_EFFECT_INDEX, monId);
+    effectParam->index = 0x15;
+    BattleHandler_PopWork(flow, effectParam);
+}
+
+static void HandlerRest(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    condition = BattleHandler_PushWork(flow, BTL_HANDLER_ADD_CONDITION, monId);
+    condition->value = BtlCalc_MakeTurnCondition(6);
+    condition->condition = 0x21;
+}
+
 static void HandlerKnockOff(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     if (heldItem != 0x2f) {
         param = BattleHandler_PushWork(flow, BTL_HANDLER_SET_ITEM, monId);

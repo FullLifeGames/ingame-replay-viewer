@@ -1,6 +1,6 @@
 // Helpers for the specs of the effects' sequences (#109): a short Gen 5 log of Alice's Dugtrio
 // against Bob's Tyranitar, and the commands a module's sequences write for each of its events on
-// REPLAY_NUMBERS, with the battle state following the switch-ins and faints as the writer does.
+// REPLAY_NUMBERS, with the battle state following each event as the writer does.
 import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
@@ -70,7 +70,7 @@ export function effectWritesBy(write: Write, ...lines: string[]): EffectWrite[] 
         silentBar({ state, numbers: REPLAY_NUMBERS, move: undefined }, event)
       if (event.line >= FIRST) writes.push({ at: event.line - FIRST, commands })
       if (event.kind === 'switchIn' && after[at] === true) state.sendIn(event)
-      if (event.kind === 'faint') state.follow(event)
+      state.follow(event)
     }
   }
   return writes

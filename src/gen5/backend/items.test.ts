@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
-import { cmd, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
+import { cmd, constant, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
 import { ITEM_SEQUENCES } from './items.ts'
 import { lineId } from './lines.ts'
 import { gen5Item } from './names.ts'
@@ -202,7 +202,7 @@ describe('the item lines it leaves', () => {
     const all = writes(
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
       '|-item|p2a: Tyranitar|Choice Scarf|[from] move: Trick',
-      '|-enditem|p2a: Tyranitar|Lum Berry|[eat]',
+      '|-enditem|p2a: Tyranitar|Oran Berry|[eat]',
       '|-enditem|p2a: Tyranitar|Choice Scarf|[from] move: Trick',
       '|-activate|p2a: Tyranitar|move: Trick|[of] p1a: Dugtrio',
       '|-damage|p2a: Tyranitar|90/100|[from] item: Black Sludge',
@@ -210,5 +210,56 @@ describe('the item lines it leaves', () => {
       '|-enditem|p2: Tyranitar|Air Balloon',
     )
     expect([0, 1, 2, 3, 4, 5, 7].map((at) => writtenAt(all, at))).toEqual(Array(7).fill(undefined))
+  })
+})
+
+// Scene: Stealth Rock takes Swampert low and its Salac Berry raises its Speed (gen4ou-2719079523).
+// CommonStatBoostBerry asks for the raise, whose line names the berry; then the berry is gone.
+describe('a berry that raises a stat', () => {
+  it.each([
+    ['Salac Berry', 'spe', 'BATTLEMON_SPEED_STAGE'],
+    ['Liechi Berry', 'atk', 'BATTLEMON_ATTACK_STAGE'],
+    ['Petaya Berry', 'spa', 'BATTLEMON_SP_ATTACK_STAGE'],
+  ])('%s uses the held item, then raises %s, names the berry and uses it up', (name, id, stage) => {
+    const all = writes(
+      `|-enditem|p1a: Dugtrio|${name}|[eat]`,
+      `|-boost|p1a: Dugtrio|${id}|1|[from] item: ${name}`,
+    )
+    const [berry, stat] = [gen5Item(name), constant(stage)]
+    expect(writtenAt(all, 0)).toEqual([cmd('SC_USE_HELD_ITEM', DUGTRIO)])
+    expect(writtenAt(all, 1)).toEqual([
+      cmd('SC_OP_RAISE_STAT_STAGE', DUGTRIO, stat, 1),
+      cmd('SC_STAT_UP_EFFECT', DUGTRIO, stat, 1),
+      set('itemRaisedStat', DUGTRIO, berry, stat, 1),
+      cmd('SC_OP_SET_ITEM', DUGTRIO, NONE),
+      cmd('SC_OP_CONSUME_ITEM', DUGTRIO, berry),
+    ])
+  })
+
+  it('has no sequence for a raise by another item', () => {
+    const all = writes('|-boost|p1a: Dugtrio|atk|2|[from] item: Weakness Policy')
+    expect(writtenAt(all, 0)).toBeUndefined()
+  })
+})
+
+// Scene: Donphan knocks off Latias' Leftovers in a Gen 4 log, which names no attacker
+// (smogtours-gen4ou-690421). HandlerKnockOff's line names the move's user.
+describe('Knock Off with no attacker in the log', () => {
+  const LINE = '|-enditem|p2a: Tyranitar|Leftovers|[from] move: Knock Off'
+
+  it("names the user of the action's move", () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Knock Off|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|96/100',
+      LINE,
+    )
+    expect(writtenAt(all, 2)).toEqual([
+      set('knockedOff', DUGTRIO, TYRANITAR, gen5Item('Leftovers')),
+      cmd('SC_OP_SET_ITEM', TYRANITAR, NONE),
+    ])
+  })
+
+  it('has no sequence outside a move', () => {
+    expect(writtenAt(writes(LINE), 0)).toBeUndefined()
   })
 })

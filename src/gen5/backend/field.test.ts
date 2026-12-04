@@ -221,3 +221,34 @@ describe('Spikes', () => {
     ])
   })
 })
+
+// Scene: Jolteon's Reflect guards its side and ends five turns later (gen2ou-2718267553), and
+// Latias' Safeguard keeps a paralysis off (smogtours-gen4ou-690421).
+describe('Reflect and Safeguard', () => {
+  it.each([
+    ['Reflect', 'reflectSet', 'reflectEnd'],
+    ['Safeguard', 'safeguardSet', 'safeguardEnd'],
+  ] as const)('say that %s starts and ends, by the side', (name, start, end) => {
+    const all = writes(
+      `|move|p1a: Dugtrio|${name}|p1a: Dugtrio`,
+      `|-sidestart|p1: Alice|${name}`,
+      '|',
+      `|-sideend|p1: Alice|${name}`,
+      '|upkeep',
+    )
+    expect([1, 3].map((at) => writtenAt(all, at))).toEqual([
+      [line(start, NEAR_SIDE)],
+      [line(end, NEAR_SIDE)],
+    ])
+  })
+
+  it('say that Safeguard protects the target', () => {
+    const all = writes(
+      '|move|p2a: Tyranitar|Thunder Wave|p1a: Dugtrio',
+      '|-activate|p1a: Dugtrio|move: Safeguard',
+      '|-activate|p1a: Dugtrio|move: Protect',
+    )
+    expect(writtenAt(all, 1)).toEqual([line('safeguardBlocked', NEAR.firstMonId)])
+    expect(writtenAt(all, 2)).toBeUndefined()
+  })
+})

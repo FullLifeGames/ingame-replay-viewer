@@ -24,6 +24,7 @@ describe('effectNumbers', () => {
         CONDITION_POISON: 0x7a6,
         CONDITION_PARALYSIS: 0x7a8,
         CONDITION_BURN: 0x7aa,
+        CONDITION_CONFUSION: 0x7ac,
       },
       damageEffects: { CONDITION_POISON: 0x7b1, CONDITION_BURN: 0x7b3 },
       // The types count on from 2, and `common` holds 4 bits of padding, the turns in 7 bits and
@@ -32,6 +33,8 @@ describe('effectNumbers', () => {
         permanent: 4 << 11,
         badlyPoisoned: (4 << 11) | (21 << 4),
         sleep: (3 << 11) | (9 << 4),
+        rest: (3 << 11) | (6 << 4),
+        confusion: (3 << 11) | (12 << 4),
       },
       badlyPoisonedGauge: 0x41 + 3,
       weatherTurns: 0x3c,
@@ -42,6 +45,7 @@ describe('effectNumbers', () => {
       memberInAbilities: ['ABILITY_INTIMIDATE', 'ABILITY_DROUGHT', 'ABILITY_DRIZZLE'],
       noEffectAbilities: ['ABILITY_STICKY_HOLD', 'ABILITY_WATER_ABSORB'],
       flashFireFlag: 0x1c,
+      stealLook: 0x15,
       typedInBattle: ['MOVE_JUDGMENT', 'MOVE_HIDDEN_POWER', 'MOVE_WEATHER_BALL'],
       stickyHoldMoves: ['MOVE_SWITCHEROO', 'MOVE_TRICK'],
     })
@@ -190,6 +194,21 @@ describe('conditionValues', () => {
     const input = { ...EFFECTS_INPUT, calcC: EFFECTS_INPUT.calcC.replace('(9, 3)', '(MAX, 3)') }
     expect(() => conditionValues(input)).toThrow(
       new Error('BtlCalc_MakeStatusCondition: the max is no number literal'),
+    )
+  })
+})
+
+// Scene: a Pokémon that Rest put to sleep wakes after Rest's own turns, and a confused one after the
+// turns the game draws (#162).
+describe("the values of Rest's sleep and of confusion", () => {
+  it.each([
+    ['movesC', 'MakeTurnCondition(6)', 'HandlerRest', 'turns of its sleep'],
+    ['calcC', 'RandomRange(12,', 'BtlCalc_MakeDefaultCondition', 'max'],
+  ] as const)('refuse turns in %s that are no literal', (file, text, fn, role) => {
+    const changed = text.replace(/\d+/, 'MAX')
+    const input = { ...EFFECTS_INPUT, [file]: EFFECTS_INPUT[file].replace(text, changed) }
+    expect(() => conditionValues(input)).toThrow(
+      new Error(`${fn}: the ${role} is no number literal`),
     )
   })
 })

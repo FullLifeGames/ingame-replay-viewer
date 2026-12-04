@@ -35,6 +35,13 @@ export interface SendIn {
   readonly out?: InPlace & { readonly ref: PokemonRef }
 }
 
+/** A Pokémon with a status, and whether it stands on the bench. */
+interface Ailing {
+  readonly monId: number
+  readonly status: StatusName
+  readonly benched: boolean
+}
+
 export interface BattleState {
   /** `ref`'s mon ID and position when it stands in the game's place, else undefined. */
   inPlace(ref: PokemonRef): InPlace | undefined
@@ -57,6 +64,8 @@ export interface BattleState {
   hpOf(ref: PokemonRef): number
   /** The side's party in the game's order, by mon ID. */
   partyMonIds(side: Side): number[]
+  /** The side's Pokémon with a status, in the game's party order. */
+  ailing(side: Side): Ailing[]
   /** The command that takes `ref`'s HP in the game to `after` on the scale (SC_OP_SUBTRACT_HP or
    * SC_OP_ADD_HP, as ServerDisplay_DecreaseHP and ServerDisplay_SimpleHP send them), and the
    * game's HP with it; undefined when the HP stays. */
@@ -66,7 +75,8 @@ export interface BattleState {
   statusTo(ref: PokemonRef, after: StatusName | undefined): boolean
 }
 
-/** The status the game holds for each Pokémon of `party`; a faint clears it (Clear_ForFainted). */
+/** The status the game holds for each Pokémon of `party`; a faint clears it (Clear_ForFainted), and
+ * so does a cure of its team. */
 function gameStatuses(party: PartyState) {
   const held = new Map<string, StatusName | undefined>()
   const keyOf = (ref: PokemonRef) => refKey(party.gameRef(ref))
@@ -74,7 +84,17 @@ function gameStatuses(party: PartyState) {
     follow(event: ScriptEvent) {
       if (event.kind === 'status') held.set(keyOf(event.who), event.status)
       if (event.kind === 'cureStatus' || event.kind === 'faint') held.delete(keyOf(event.who))
+      if (event.kind !== 'cureTeam') return
+      const { side } = event.who
+      for (const index of party.order(side)) held.delete(refKey({ side, index }))
     },
+    ailing: (side: Side, monIdAt: (ref: PokemonRef) => number) =>
+      party.order(side).flatMap((index): Ailing[] => {
+        const ref = { side, index }
+        const status = held.get(refKey(ref))
+        const benched = party.front(side).index !== index
+        return status === undefined ? [] : [{ monId: monIdAt(ref), status, benched }]
+      }),
     to: (ref: PokemonRef, after: StatusName | undefined) => {
       const before = held.get(keyOf(ref))
       held.set(keyOf(ref), after)
@@ -132,6 +152,7 @@ export function battleState(
     speciesOf: (ref) => speciesOf(script, ref),
     hpOf,
     partyMonIds: (side) => party.order(side).map((index) => monIdAt({ side, index })),
+    ailing: (side) => statuses.ailing(side, monIdAt),
     hpTo(ref, after) {
       const from = hpOf(ref)
       const to = scaleHp(after)

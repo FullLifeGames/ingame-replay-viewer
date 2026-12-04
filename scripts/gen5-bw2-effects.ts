@@ -55,6 +55,7 @@ const cases = (source: string, fn: string, names: readonly string[]) =>
   Object.fromEntries(names.map((name) => [name, caseLiteral(source, fn, name)]))
 
 const MAJOR = ['SLEEP', 'POISON', 'BURN', 'PARALYSIS', 'FREEZE'].map((name) => `CONDITION_${name}`)
+const STARTING = [...MAJOR, 'CONDITION_CONFUSION']
 const HURTING = ['CONDITION_POISON', 'CONDITION_BURN']
 
 /** The members of the struct `common` in the union of struct BattleCondition. */
@@ -88,8 +89,8 @@ function conditionOf(pokeparamH: string) {
 }
 
 /** The values SC_OP_SET_CONDITION carries for a status for good, for bad poison
- * (MakeConditionBadlyPoisoned) and for sleep at the most turns BtlCalc_MakeStatusCondition
- * draws. */
+ * (MakeConditionBadlyPoisoned), for sleep at the most turns BtlCalc_MakeStatusCondition draws,
+ * for Rest's sleep, and for confusion at the most turns BtlCalc_MakeDefaultCondition draws. */
 export function conditionValues(input: EffectInput): EffectNumbers['conditionValues'] {
   const types = enumAround(input.pokeparamH, 'BTL_CONDITION_TYPE_NONE')
   const type = (name: string) => {
@@ -98,17 +99,22 @@ export function conditionValues(input: EffectInput): EffectNumbers['conditionVal
     return value
   }
   const bad = defineValue(input.pokeparamH, 'BTL_CONDITION_BADLY_POISONED_TURNS')
-  const sleep = passedLiteral(
-    input.calcC,
-    'BtlCalc_MakeStatusCondition',
-    'BtlCalc_RandomRange',
-    'max',
+  const mostTurns = (fn: string) => passedLiteral(input.calcC, fn, 'BtlCalc_RandomRange', 'max')
+  const rest = oneLiteral(
+    input.movesC,
+    'HandlerRest',
+    /\bBtlCalc_MakeTurnCondition\(([^)]+)\)/g,
+    'turns of its sleep',
   )
+  const sleep = mostTurns('BtlCalc_MakeStatusCondition')
+  const confusion = mostTurns('BtlCalc_MakeDefaultCondition')
   const condition = conditionOf(input.pokeparamH)
   return {
     permanent: condition(type('PERMANENT'), 0, 'a status for good'),
     badlyPoisoned: condition(type('PERMANENT'), bad, 'bad poison'),
     sleep: condition(type('TURNS'), sleep, 'sleep'),
+    rest: condition(type('TURNS'), rest, 'the sleep of Rest'),
+    confusion: condition(type('TURNS'), confusion, 'confusion'),
   }
 }
 
@@ -229,7 +235,7 @@ export const effectNumbers = (
   input: EffectInput,
   constants: Readonly<Record<string, number>>,
 ): EffectNumbers => ({
-  addEffects: cases(input.flowC, 'ServerControl_AddCondition', MAJOR),
+  addEffects: cases(input.flowC, 'ServerControl_AddCondition', STARTING),
   damageEffects: cases(input.flowC, 'ServerControl_ConditionDamage', HURTING),
   conditionValues: conditionValues(input),
   badlyPoisonedGauge: badlyPoisonedGauge(input.flowC, constantOf(constants, 'CONDITION_POISON')),
@@ -255,6 +261,12 @@ export const effectNumbers = (
     'HandlerFlashFireCheckNoEffect',
     /\bparam->flag = ([^;]+);/g,
     'flag',
+  ),
+  stealLook: oneLiteral(
+    input.movesC,
+    'HandlerThief',
+    /\beffectParam->index = ([^;]+);/g,
+    'index of its look',
   ),
   typedInBattle: typedInBattle(input.movesC),
   stickyHoldMoves: stickyHoldMoves(input.abilitiesC),

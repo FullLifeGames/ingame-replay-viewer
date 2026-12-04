@@ -29,6 +29,7 @@ import {
 } from './charge.ts'
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
+import { isSafeguard } from './field.ts'
 import { type Gen5Fallback, type HeldCause, unplayedFallback } from './fallbacks.ts'
 import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
 import { gen5, gen5Move, isCalledMove } from './names.ts'
@@ -36,6 +37,7 @@ import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import { substituteShows } from './substitute.ts'
+import { steals } from './swap.ts'
 import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
 import { turnOpening } from './turn-open.ts'
@@ -143,30 +145,35 @@ function isProtection(event: ScriptEvent): boolean {
   )
 }
 
+/** Whether `next`, the first event after a move, shows that the server took its one target out. */
+const takenOut = (next: ScriptEvent | undefined): boolean =>
+  next !== undefined && (NO_TARGET_LEFT.has(next.kind) || isProtection(next) || isSafeguard(next))
+
+/** The look of a move's animation: the release's where the move ends its charge (charge.ts), Thief's
+ * where it takes an item (swap.ts, #162), else the plain one. */
+function lookOf(action: Action, { effects, flow }: WriteNumbers): number {
+  if (opensRelease(action)) return flow.chargeRelease
+  return steals(action) ? effects.stealLook : PLAIN_TURN
+}
+
 /** ServerControl_Fight's SC_MOVE_MSG, then the SC_MOVE_ANIM that ServerControl_ExecuteMove
- * reserves and ServerControl_PutMoveAnimation fills, with the release's look where the move ends
- * its charge (charge.ts). It stays empty for a move with no animation, a miss, and a move whose
+ * reserves and ServerControl_PutMoveAnimation fills, with its look (`lookOf`). It stays empty for a move with no animation, a miss, and a move whose
  * first event after it shows that the server took its one target out: a miss
  * (ServerControl_RemoveHiddenTargets, ServerControl_RemoveMissedTargets), an immunity
  * (ServerControl_CheckMoveEffectiveness), a protection's block or an ability that takes the move in
- * at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts, #142), or a
- * failure (no target left). */
-function moveCommands(
-  action: Action,
-  move: PlayedMove,
-  { effects, flow }: WriteNumbers,
-): ServerCommand[] {
+ * at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts, #142), a status
+ * that Safeguard keeps off (ServerControl_SimpleCondition, #162), or a failure (no target left). */
+function moveCommands(action: Action, move: PlayedMove, numbers: WriteNumbers): ServerCommand[] {
   const [first, next] = action
   const message = { command: 'SC_MOVE_MSG', args: [move.user.monId, move.move] }
   const quiet =
     (first?.kind === 'move' &&
       (first.still === true ||
         first.miss === true ||
-        absorbs(first, next, effects.noEffectAbilities))) ||
-    (next !== undefined && (NO_TARGET_LEFT.has(next.kind) || isProtection(next)))
+        absorbs(first, next, numbers.effects.noEffectAbilities))) ||
+    takenOut(next)
   if (quiet) return [message]
-  const look = opensRelease(action) ? flow.chargeRelease : PLAIN_TURN
-  const args = [move.user.pos, move.target.pos, move.move, look]
+  const args = [move.user.pos, move.target.pos, move.move, lookOf(action, numbers)]
   return [message, { command: 'SC_MOVE_ANIM', args }]
 }
 

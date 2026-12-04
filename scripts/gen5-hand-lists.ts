@@ -2,14 +2,14 @@
 // SWAP_MOVES names what the backend plays by one sequence, since one handler of the game serves
 // them all. Each list stands here with that handler, and the check names what a list lacks and what
 // it holds beside the handler, by @pkmn's IDs, so it shows no number of pokebw2.
-import { POPUP_HEALS, ROUGH_SKIN, SHOWN } from '../src/gen5/backend/abilities.ts'
+import { POPUP_HEALS, ROUGH_SKIN, SHOWN, STAT_GUARDS } from '../src/gen5/backend/abilities.ts'
 import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
-import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, HAZARDS } from '../src/gen5/backend/field.ts'
+import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
 import { BERRIES, DAMAGE_LINES as ITEM_DAMAGE_LINES } from '../src/gen5/backend/items.ts'
 import { effectId, type EffectKind } from '../src/gen5/backend/names.ts'
 import { DAMAGE_LINES as STATUS_DAMAGE_LINES, TEAM_CURES } from '../src/gen5/backend/status.ts'
-import { SWAP_MOVES } from '../src/gen5/backend/swap.ts'
+import { SWAP_MOVES, THIEVES } from '../src/gen5/backend/swap.ts'
 import { stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, type FlowInput } from './gen5-bw2-flow.ts'
@@ -77,6 +77,11 @@ export const HAND_LISTS: readonly HandList[] = [
     game: servedIds('ability', 'HandlerRoughSkin'),
   },
   {
+    list: 'STAT_GUARDS in abilities.ts',
+    held: STAT_GUARDS,
+    game: servedIds('ability', 'HandlerClearBodyGuard'),
+  },
+  {
     list: 'POPUP_HEALS in abilities.ts',
     held: POPUP_HEALS,
     game: servedIds(
@@ -95,9 +100,18 @@ export const HAND_LISTS: readonly HandList[] = [
   {
     list: 'BERRIES in items.ts',
     held: BERRIES,
-    game: servedIds('item', 'HandlerSitrusBerryUse', 'HandlerCustapBerryUse'),
+    game: servedIds(
+      'item',
+      'HandlerSitrusBerryUse',
+      'HandlerCustapBerryUse',
+      'HandlerLumBerryUse',
+      'HandlerSalacBerry',
+      'HandlerLiechiBerry',
+      'HandlerPetayaBerry',
+    ),
   },
   { list: 'SWAP_MOVES in swap.ts', held: SWAP_MOVES, game: servedIds('move', 'HandlerTrick') },
+  { list: 'THIEVES in swap.ts', held: THIEVES, game: servedIds('move', 'HandlerThief') },
   {
     list: 'TEAM_CURES in status.ts',
     held: Object.keys(TEAM_CURES),
@@ -107,6 +121,11 @@ export const HAND_LISTS: readonly HandList[] = [
     list: 'HAZARDS in field.ts',
     held: Object.keys(HAZARDS),
     game: servedIds('move', 'HandlerStealthRock', 'HandlerSpikes'),
+  },
+  {
+    list: 'GUARDS in field.ts',
+    held: Object.keys(GUARDS),
+    game: servedIds('move', 'HandlerReflect', 'HandlerSafeguard'),
   },
   {
     list: 'CHARGE_LINES in charge.ts',

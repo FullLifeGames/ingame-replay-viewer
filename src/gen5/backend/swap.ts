@@ -8,7 +8,9 @@
 // its item and got none, for which HandlerTrick sets up no line. Both items go with the swap's
 // last line. ServerControl_ChangeHeldItem's condition flag for an item gone stays out, as in
 // items.ts (D8), and what ServerControl_CheckItemReaction sets off, such as a berry eaten at once,
-// comes in the log as lines of its own. Pure: every number of the game comes in from
+// comes in the log as lines of its own. Thief's item (#162) is a swap with one line of HandlerThief's.
+// The log of Gen 3 and later names it by `-enditem … [silent]` for the target, then `-item` for the
+// thief; Gen 2's holds the second alone. Pure: every number of the game comes in from
 // build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
@@ -32,11 +34,14 @@ const isActivation = (event: ScriptEvent | undefined): event is EventOf<'effectA
   event.effect.kind === 'move' &&
   SWAP_MOVES.has(effectId('move', event.effect.name) ?? '')
 
-/** A swap's line, `[from]` a move of SWAP_MOVES. */
-function isSwapLine(event: ScriptEvent | undefined): event is SwapLine {
+/** Whether `event` is a line of an item that moved, `[from]` one of `moves`. */
+function movedBy(moves: ReadonlySet<string>, event: ScriptEvent | undefined): event is SwapLine {
   const line = event?.kind === 'item' || (event?.kind === 'itemEnd' && event.silent === true)
-  return line && SWAP_MOVES.has(causeId('move', event.cause) ?? '')
+  return line && moves.has(causeId('move', event.cause) ?? '')
 }
+
+/** A swap's line, `[from]` a move of SWAP_MOVES. */
+const isSwapLine = (event: ScriptEvent | undefined): event is SwapLine => movedBy(SWAP_MOVES, event)
 
 /** The swap of the event at `scene.index`: the activation before its lines, and its lines up to
  * that event; undefined where no activation opens them. */
@@ -47,6 +52,9 @@ function swapOf({ action, index }: EffectScene) {
   if (!isActivation(activation)) return undefined
   return { activation, lines: action.slice(first, index + 1).filter(isSwapLine) }
 }
+
+const inPlaceOf = (scene: EffectScene, ref: PokemonRef | undefined) =>
+  ref && scene.state.inPlace(ref)
 
 /** An item's number, or undefined for an item Gen 5 lacks (#139, D6). */
 const itemOf = (name: string) => (effectId('item', name) === undefined ? undefined : gen5Item(name))
@@ -90,9 +98,37 @@ function swapLine(scene: EffectScene, event: SwapLine): ServerCommand[] | undefi
   return items && [...obtained, ...items]
 }
 
-/** Trick's swap by the kind of event it writes. */
+/** The moves whose handler is HandlerThief (EventAddThief), by @pkmn's Gen 5 move ID. */
+export const THIEVES: ReadonlySet<string> = new Set(['thief', 'covet'])
+
+/** Whether `event` is a line of a theft: the target's item gone, or the thief's item. */
+const isTheft = (event: ScriptEvent | undefined): event is SwapLine => movedBy(THIEVES, event)
+
+/** Whether `action` holds a theft, for which HandlerThief sets a look of its own (moves.ts). */
+export const steals = (action: readonly ScriptEvent[]): boolean =>
+  action.some((event) => event.kind === 'item' && isTheft(event))
+
+/** A theft's line: HandlerThief's string with the thief, the target and the item at its first line,
+ * and both items, the thief's first (BattleHandler_SwapItem), at the thief's. */
+function theft(scene: EffectScene, event: SwapLine): ServerCommand[] | undefined {
+  if (!isTheft(event)) return undefined
+  const gets = event.kind === 'item'
+  const [own, other] = [scene.state.inPlace(event.who), inPlaceOf(scene, event.source)]
+  const item = itemOf(event.item)
+  if (own === undefined || other === undefined || item === undefined) return undefined
+  const [thief, target] = gets ? [own.monId, other.monId] : [other.monId, own.monId]
+  const said = [message(scene, LINES.stolen, [thief, target, item])]
+  if (!gets) return said
+  return [
+    ...(isTheft(scene.action[scene.index - 1]) ? [] : said),
+    { command: 'SC_OP_SET_ITEM', args: [thief, item] },
+    { command: 'SC_OP_SET_ITEM', args: [target, noItem(scene)] },
+  ]
+}
+
+/** Trick's swap and Thief's by the kind of event they write. */
 export const SWAP_SEQUENCES = {
   effectActivate: switched,
-  item: swapLine,
-  itemEnd: swapLine,
+  item: (scene, event) => swapLine(scene, event) ?? theft(scene, event),
+  itemEnd: (scene, event) => swapLine(scene, event) ?? theft(scene, event),
 } as const satisfies Sequences

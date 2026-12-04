@@ -15,6 +15,7 @@ const SET = 'PutMsg SC_MSG_SET'
 const STRING = 'StrSetup set'
 const PICKED = 'message literal'
 const ROW = 'message row'
+const ITEM_ROW = 'item row'
 
 /** Each line by our name: its bank's label, and the file, function and put of its C. */
 const EXPECTED: Record<string, [string, string, string, string]> = {
@@ -117,6 +118,50 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
     PICKED,
   ],
   absorbedLight: ['Bank0018_Text_AbsorbedLight', MOVES, 'HandlerSolarBeamCharge', STRING],
+  restSlept: ['Bank0018_Text_SleptBecameHealthy', MOVES, 'HandlerRest', STRING],
+  becameConfused: ['Bank0018_Text_BecameConfused', CONDITIONS, 'GetConditionAddMessage', PICKED],
+  confused: ['Bank0018_Text_Confused', FLOW, 'ServerDisplay_Confused', SET],
+  hurtItself: [
+    'Bank0019_Text_HurtItselfItsConfusion',
+    FLOW,
+    'ServerDisplay_ConfusionDamage',
+    'PutMsg SC_MSG_STD',
+  ],
+  itemCuredPoison: [
+    'Bank0018_Text_SCuredItsPoison',
+    CONDITIONS,
+    'sConditionCureMessages',
+    ITEM_ROW,
+  ],
+  itemCuredBurn: ['Bank0018_Text_SHealedItsBurn', CONDITIONS, 'sConditionCureMessages', ITEM_ROW],
+  itemCuredParalysis: [
+    'Bank0018_Text_SCuredItsParalysis',
+    CONDITIONS,
+    'sConditionCureMessages',
+    ITEM_ROW,
+  ],
+  itemWokeUp: ['Bank0018_Text_SWokeUp', CONDITIONS, 'sConditionCureMessages', ITEM_ROW],
+  itemThawed: ['Bank0018_Text_SDefrosted', CONDITIONS, 'sConditionCureMessages', ITEM_ROW],
+  itemRaisedStat: ['Bank0018_Text_RaisedSAttack', FLOW, 'ServerDisplay_StatChange', SET],
+  bellyDrum: ['Bank0018_Text_CutItsOwnHp', MOVES, 'HandlerBellyDrum', STRING],
+  reflectSet: ['Bank0019_Text_ReflectRaisedTeamsDefense', MOVES, 'HandlerReflect', PICKED],
+  reflectEnd: ['Bank0019_Text_TeamsReflectWoreOff', FLOW, 'ServerDisplay_SideEffectEnd', PICKED],
+  safeguardSet: ['Bank0019_Text_TeamBecameCloakedMystical', MOVES, 'HandlerSafeguard', PICKED],
+  safeguardEnd: [
+    'Bank0019_Text_TeamNoLongerProtected',
+    FLOW,
+    'ServerDisplay_SideEffectEnd',
+    PICKED,
+  ],
+  safeguardBlocked: [
+    'Bank0018_Text_ProtectedBySafeguard',
+    SIDE,
+    'HandlerSideSafeguardFixFail',
+    STRING,
+  ],
+  stolen: ['Bank0018_Text_StoleS_2', MOVES, 'HandlerThief', STRING],
+  traced: ['Bank0018_Text_TracedS', ABILITIES, 'HandlerTrace', STRING],
+  statsKept: ['Bank0018_Text_SStatsWereNot', ABILITIES, 'HandlerClearBodyGuard', PICKED],
   absorbHeal: ['Bank0018_Text_SHpRestored', ABILITIES, 'CommonTypeRecoverHP', STRING],
   noEffect: ['Bank0018_Text_DoesntAffect', ABILITIES, 'CommonTypeRecoverHP', STRING],
   flashFire: ['Bank0018_Text_PowerSFireType', ABILITIES, 'HandlerFlashFireCheckNoEffect', STRING],

@@ -21,13 +21,19 @@ function sourceText(input: FlowInput, file: string): string {
 
 type Put = Gen5Line['source']['put']
 
+/** The column of a message table that each kind of row holds its message in. */
+const ROW_COLUMNS: Readonly<Partial<Record<Put, number>>> = { 'message row': 1, 'item row': 2 }
+
+/** What a row holds in the place of a message it lacks. */
+const NO_MESSAGE = '-1'
+
 /** Each message a body puts as [command or string kind, message]: `PutMsg` by its command, and a
  * handler's `StrSetup` by the string kind's name, a literal kind resolved through the kinds'
  * enum of the flow. */
 function putsOf(
   body: string,
   flowC: string,
-  put: Exclude<Put, 'message literal' | 'message row'>,
+  put: Exclude<Put, 'message literal' | 'message row' | 'item row'>,
 ): string[] {
   if (put !== 'StrSetup set') {
     const command = put.slice('PutMsg '.length)
@@ -44,12 +50,13 @@ function putsOf(
 /** How a put names itself in an error. */
 const putName = (put: Put) => (put === 'StrSetup set' ? 'set string' : put.replace(/^PutMsg /, ''))
 
-/** The messages of a line's source as its C writes them: a table's by row, the second column
- * (#159), a picker's every number literal (#109), any other function's by the put. */
+/** The messages of a line's source as its C writes them: a table's by row (ROW_COLUMNS), a picker's every number literal (#109), any other function's by the put. */
 function messagesOf(input: FlowInput, source: Gen5Line['source']): string[] {
   const text = sourceText(input, source.file)
-  if (source.put === 'message row') {
-    return rowsOf(stripComments(text), source.function).map(([, message = '']) => message)
+  if (source.put === 'message row' || source.put === 'item row') {
+    const column = ROW_COLUMNS[source.put] ?? 0
+    const rows = rowsOf(stripComments(text), source.function)
+    return rows.map((row) => row[column] ?? '').filter((message) => message !== NO_MESSAGE)
   }
   const body = bodyText(text, source.function)
   return source.put === 'message literal' ? literalsIn(body) : putsOf(body, input.flowC, source.put)

@@ -49,8 +49,9 @@ function cantEffect(flowC: string, condition: CantCondition): number {
  * call: the item HandlerKnockOff leaves and the one ServerControl_UseHeldItem passes to
  * ServerControl_ChangeHeldItem (ITEM_NONE), BattleHandler_EffectAtPos' SC_HIDE_MSG_WINDOW
  * argument, HandlerFocuspunch's second position (BTL_POS_NONE), the icon ServerControl_CureStatus
- * and ServerControl_CureCondition clear to (CONDITION_NONE), and the effect ServerControl_MoveFail
- * plays for a move that sleep, paralysis or freeze stops (ServerControl_AddCondition's). */
+ * and ServerControl_CureCondition clear to (CONDITION_NONE), and the effects that
+ * ServerDisplay_Confused plays before a confused Pokémon's move and ServerControl_MoveFail for a move
+ * that sleep, paralysis or freeze stops (ServerControl_AddCondition's). */
 export const effectLiterals = (input: Pick<EffectInput, 'flowC' | 'movesC'>) => ({
   knockOffItem: oneLiteral(
     input.movesC,
@@ -83,6 +84,7 @@ export const effectLiterals = (input: Pick<EffectInput, 'flowC' | 'movesC'>) => 
     GAUGE,
     'icon it clears to',
   ),
+  confusedEffect: oneLiteral(input.flowC, 'ServerDisplay_Confused', EFFECT_AT, 'effect'),
   cantEffects: Object.fromEntries(
     CANT_CONDITIONS.map((condition) => [condition, cantEffect(input.flowC, condition)]),
   ) as Record<CantCondition, number>,
@@ -123,6 +125,11 @@ function literalPairs(
     ['HandlerFocuspunch: the second position is not BTL_POS_NONE', read.focusPunchPos, posNone],
     [`ServerControl_CureStatus: ${icon}`, read.cureStatusIcon, conditionNone],
     [`ServerControl_CureCondition: ${icon}`, read.cureConditionIcon, conditionNone],
+    [
+      "ServerDisplay_Confused: the effect is not ServerControl_AddCondition's",
+      read.confusedEffect,
+      named(names.addEffects, 'CONDITION_CONFUSION', 'the effects as a condition starts'),
+    ],
     ...CANT_CONDITIONS.map((condition): [string, number, number] => [
       `${FAIL}: the effect for ${condition} is not ServerControl_AddCondition's`,
       read.cantEffects[condition],

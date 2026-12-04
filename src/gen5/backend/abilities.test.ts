@@ -5,6 +5,7 @@ import { ABILITY_SEQUENCES } from './abilities.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { cmd, constant, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
 import { lineId } from './lines.ts'
+import { gen5Ability } from './names.ts'
 import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
@@ -210,8 +211,8 @@ describe('an ability that shows as its Pokémon comes in', () => {
     expect(writtenAt(all, 1)).toEqual([popIn(NEXT_FAR), set(line, NEXT_FAR), popOut(NEXT_FAR)])
   })
 
-  it('leaves the line of an ability that another one passes on', () => {
-    const all = writes('|-ability|p2a: Tyranitar|Pressure|[from] ability: Trace|[of] p1a: Dugtrio')
+  it('leaves the line of an ability that a move copies', () => {
+    const all = writes('|-ability|p2a: Tyranitar|Pressure|[from] move: Role Play|[of] p1a: Dugtrio')
     expect(writtenAt(all, 0)).toBeUndefined()
   })
 
@@ -223,5 +224,55 @@ describe('an ability that shows as its Pokémon comes in', () => {
     expect(outcomesOf(script.events).at(-1)).toEqual({ as: 'game' })
     expect(replay.blocks.filter((block) => block.lines.includes(NEXT))).toEqual([])
     expect(replay.fallbacks.filter((one) => 'line' in one && one.line === NEXT)).toEqual([])
+  })
+})
+
+// Scene: Porygon2 comes in and traces Torrent (gen3ou-2717564545). HandlerTrace asks for the ability's
+// change with the pop-up, and BattleHandler_AbilityChange closes the pop-up twice.
+describe('Trace', () => {
+  const traced = (ability: string, id: number) => {
+    const all = writes(
+      '|switch|p2a: Porygon2|Porygon2|100/100',
+      `|-ability|p2a: Porygon2|${ability}|Trace|[from] ability: Trace|[of] p1a: Dugtrio`,
+    )
+    expect(writtenAt(all, 1)).toEqual([
+      popIn(LANDORUS),
+      cmd('SC_CHANGE_ABILITY', LANDORUS, id),
+      set('traced', DUGTRIO, id),
+      cmd('SC_OP_CHANGE_ABILITY', LANDORUS, id),
+      popOut(LANDORUS),
+      popOut(LANDORUS),
+    ])
+  }
+
+  it.each(['Torrent', 'Intimidate'])('changes the ability to %s inside the pop-up', (ability) => {
+    traced(ability, gen5Ability(ability))
+  })
+
+  it('has no sequence with no Pokémon it traced', () => {
+    const all = writes('|-ability|p2a: Tyranitar|Torrent|[from] ability: Trace')
+    expect(writtenAt(all, 0)).toBeUndefined()
+  })
+})
+
+// Scene: Gyarados' Intimidate meets Metagross' Clear Body (smogtours-gen3ou-994128).
+// HandlerClearBodyGuard shows its line in a pop-up of its own inside Intimidate's.
+describe('Clear Body', () => {
+  const kept = (ability: string) =>
+    `|-fail|p1a: Dugtrio|unboost|[from] ability: ${ability}|[of] p1a: Dugtrio`
+  const pop = [popIn(DUGTRIO), set('statsKept', DUGTRIO), popOut(DUGTRIO)]
+
+  it.each(['Clear Body', 'White Smoke'])(
+    "keeps the stats by %s inside Intimidate's run",
+    (name) => {
+      const all = writes('|-ability|p2a: Tyranitar|Intimidate|boost', kept(name))
+      expect(writtenAt(all, 0)).toEqual([popIn(TYRANITAR)])
+      expect(writtenAt(all, 1)).toEqual([...pop, popOut(TYRANITAR)])
+    },
+  )
+
+  it('keeps them alone after a move', () => {
+    const all = writes('|move|p2a: Tyranitar|Growl|p1a: Dugtrio', kept('Clear Body'))
+    expect(writtenAt(all, 1)).toEqual(pop)
   })
 })
