@@ -32,6 +32,9 @@ const move = (user: BattlerPosition, target: BattlerPosition): Instruction => ({
   animTurn: 0,
 })
 const faint = (side: BattlerPosition): Instruction => ({ op: 'faint', side })
+const hit = (side: BattlerPosition): Instruction => ({ op: 'hit', side, effectiveness: 'normal' })
+const hp = (side: BattlerPosition): Instruction => ({ op: 'hp', side, hp: 50 })
+const together = (count: number): Instruction => ({ op: 'together', count })
 const formChange = (side: BattlerPosition): Instruction => ({
   op: 'formChange',
   side,
@@ -237,6 +240,45 @@ export const ORDER_CASES: readonly OrderCase[] = [
       faint('farRight'),
       move('nearRight', 'far'),
       switchIn('farRight'),
+    ],
+  },
+  {
+    name: 'a TOGETHER of one HIT is refused',
+    instructions: [...LEADS, together(1), hit('far')],
+    refused: /^together at 3 plays 1, not two or more$/,
+  },
+  {
+    name: 'a TOGETHER of MOVEs is refused',
+    instructions: [...LEADS, together(2), move('near', 'far'), move('far', 'near')],
+    refused: /^together at 3 holds move, not HITs alone or HPs alone$/,
+  },
+  {
+    name: 'a TOGETHER of a HIT and an HP is refused',
+    instructions: [...LEADS, together(2), hit('near'), hp('far')],
+    refused: /^together at 3 holds hit and hp, not HITs alone or HPs alone$/,
+  },
+  {
+    name: 'a TOGETHER past the end is refused',
+    instructions: [...LEADS, together(3), hit('near'), hit('far')],
+    refused: /^together at 3 holds hit and end, not HITs alone or HPs alone$/,
+  },
+  {
+    name: 'a TOGETHER of one position twice is refused',
+    instructions: [...LEADS, together(2), hp('far'), hp('far')],
+    refused: /^together at 3 names far, which it has named before$/,
+  },
+  {
+    name: 'a TOGETHER of HITs and one of HPs pass',
+    double: true,
+    instructions: [
+      ...DOUBLE_LEADS,
+      together(2),
+      hit('farRight'),
+      hit('far'),
+      together(3),
+      hp('far'),
+      hp('nearRight'),
+      hp('farRight'),
     ],
   },
   {

@@ -115,6 +115,8 @@ interface Operands {
   dynamax: OnSide
   /** The side's mon's Dynamax ends: no gimmick, "Lv" back and the form change animation. */
   dynamaxEnd: OnSide
+  /** The next `count` ops, all HIT or all HP, at the same time: a spread move's targets. */
+  together: { readonly count: number }
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -255,6 +257,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   pause: [['wait', { enum: WAIT }]],
   dynamax: [['side', side]],
   dynamaxEnd: [['side', side]],
+  together: [['count', 'u8']],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

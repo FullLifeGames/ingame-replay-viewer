@@ -256,6 +256,11 @@ describe('encodeInstruction', () => {
     expect(encodeInstruction({ op: 'dynamaxEnd', side: 'far' })).toEqual([0x1d, 1, 1])
   })
 
+  it('encodes TOGETHER as the number of ops it plays at the same time (#160)', () => {
+    expect(encodeInstruction({ op: 'together', count: 3 })).toEqual([0x1e, 1, 3])
+    expect(() => encodeInstruction({ op: 'together', count: 0x100 })).toThrow(Gen3Error)
+  })
+
   it('encodes the hang-on animation as ANIM 19', () => {
     const hangedOn: Instruction = { op: 'anim', side: 'far', anim: 'hangedOn' }
     expect(encodeInstruction(hangedOn)).toEqual([0x0d, 2, 1, 19])

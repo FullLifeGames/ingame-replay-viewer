@@ -158,6 +158,8 @@ void ReplayStream_ZPower(u32 side);
 // The side's mon Dynamaxes, and its Dynamax ends.
 void ReplayStream_Dynamax(u32 side);
 void ReplayStream_DynamaxEnd(u32 side);
+// The next count ops, all HIT or all HP, play at the same time.
+void ReplayStream_Together(u32 count);
 // A battle script's pause of wait (REPLAY_WAIT_*) before the next op.
 void ReplayStream_Pause(u32 wait);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.

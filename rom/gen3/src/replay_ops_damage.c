@@ -118,6 +118,10 @@ bool32 Replay_OpHit(const volatile u8 *operands, u32 step)
 // that sets datahpupdate's HP starts or stops the low-HP beep of a near mon on the new HP
 // (SetBattlerMonData in battle_controllers.c), and so does this op. The bar's end checks only the
 // HP from before the op, so without this call the beep would follow one HP op late.
+//
+// First the party gets the battle mon's HP. The two differ in a double alone, where a disguised
+// Zoroark stands beside the mon it copies: the stream plays the disguise by the copied mon's party
+// slot, so the slot holds the HP of whichever mon changed last (#160).
 bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -126,6 +130,7 @@ bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
 
     if (step == 0)
     {
+        SetMonData(mon, MON_DATA_HP, &gBattleMons[battler].hp);
         BtlController_EmitHealthBarUpdate(battler, B_COMM_TO_CONTROLLER, GetMonData(mon, MON_DATA_HP) - hp);
         MarkBattlerForControllerExec(battler);
         return FALSE;

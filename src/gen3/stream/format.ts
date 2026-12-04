@@ -12,7 +12,9 @@
 // 4. Each position that an op in ORDER.onFieldOps names has a battler out; WITHDRAW and FAINT take
 //    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations with no
 //    battler out, after a double KO.
-// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
+// 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
+//    position of its own.
+// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
 //    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
 import type { BoostID, StatusName } from '@pkmn/data'
 
@@ -107,6 +109,7 @@ export const OP = {
   pause: 0x1b,
   dynamax: 0x1c,
   dynamaxEnd: 0x1d,
+  together: 0x1e,
 } as const
 
 export type Op = keyof typeof OP
@@ -142,6 +145,7 @@ export const OP_SIZE = {
   pause: 1,
   dynamax: 1,
   dynamaxEnd: 1,
+  together: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -238,7 +242,7 @@ export const WAIT = { shortest: 0, short: 1, med: 2, long: 3 } as const
  * positions with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
  * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX,
  * DYNAMAX_END), and the five weather anims that need none. order.test.ts holds each mask equal to
- * the OR of those names. Ops 0x1e and 0x1f fit the 32 bits; op 0x1f's bit makes the number
+ * the OR of those names. Op 0x1f is the last that fits the 32 bits; its bit makes the number
  * negative in TypeScript, where `1 << 31` is below zero.
  */
 export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x400f0 } as const

@@ -20,7 +20,9 @@
 // 4. Each position that an op in REPLAY_ORDER_ON_FIELD_OPS names has a battler out;
 //    WITHDRAW and FAINT take it off. An ANIM of REPLAY_ORDER_FREE_ANIMS is free: the game plays
 //    the weather animations with no battler out, after a double KO.
-// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
+// 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
+//    position of its own.
+// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
 //    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
 
 #define REPLAY_STREAM_VERSION        9
@@ -101,6 +103,7 @@
 #define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*): a battle script's pause before what follows
 #define REPLAY_OP_DYNAMAX        0x1C // side u8: the mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in of BattleScript_DynamaxBegins, the mark and B_ANIM_DYNAMAX_GROWTH
 #define REPLAY_OP_DYNAMAX_END    0x1D // side u8: the mon's Dynamax ends: no gimmick, "Lv" back and B_ANIM_FORM_CHANGE
+#define REPLAY_OP_TOGETHER       0x1E // count u8: the next count ops, all HIT or all HP, play at the same time
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -132,6 +135,7 @@
 #define REPLAY_OP_PAUSE_SIZE          1
 #define REPLAY_OP_DYNAMAX_SIZE        1
 #define REPLAY_OP_DYNAMAX_END_SIZE    1
+#define REPLAY_OP_TOGETHER_SIZE       1
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2

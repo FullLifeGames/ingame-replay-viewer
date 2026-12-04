@@ -116,7 +116,7 @@ describe('decodeStream', () => {
   })
 
   it('refuses an unknown op, the one after the last op of version 9', () => {
-    expect(patched([END], STREAM.tablesEnd, [0x1e])).toThrow(/op 30/)
+    expect(patched([END], STREAM.tablesEnd, [0x1f])).toThrow(/op 31/)
   })
 
   it('holds one instruction of each op in EACH_OP', () => {

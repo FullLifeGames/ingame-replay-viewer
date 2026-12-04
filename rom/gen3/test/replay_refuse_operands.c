@@ -242,6 +242,11 @@ TEST("Replay: a DYNAMAX or a DYNAMAX_END of another size is refused")
     EXPECT_EQ(CHECK_OP(REPLAY_OP_DYNAMAX_END, REPLAY_SIDE_FAR, 0), REPLAY_ERROR_SIZE);
 }
 
+TEST("Replay: a TOGETHER of another size is refused")
+{
+    EXPECT_EQ(CHECK_OP(REPLAY_OP_TOGETHER, 2, 0), REPLAY_ERROR_SIZE);
+}
+
 TEST("Replay: a PAUSE with a wait outside REPLAY_WAIT_* is refused")
 {
     EXPECT_EQ(CHECK_OP(REPLAY_OP_PAUSE, REPLAY_WAIT_LONG + 1), REPLAY_ERROR_OPERAND);

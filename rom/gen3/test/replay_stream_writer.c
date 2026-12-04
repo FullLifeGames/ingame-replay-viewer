@@ -278,6 +278,12 @@ void ReplayStream_DynamaxEnd(u32 side)
     ReplayStream_Op(REPLAY_OP_DYNAMAX_END, REPLAY_OP_DYNAMAX_END_SIZE, operands);
 }
 
+void ReplayStream_Together(u32 count)
+{
+    const u8 operands[REPLAY_OP_TOGETHER_SIZE] = { count };
+    ReplayStream_Op(REPLAY_OP_TOGETHER, REPLAY_OP_TOGETHER_SIZE, operands);
+}
+
 void ReplayStream_Pause(u32 wait)
 {
     const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait };

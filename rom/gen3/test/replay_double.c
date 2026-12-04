@@ -20,7 +20,7 @@ static const u16 sLeads[] =
     [REPLAY_POSITION_FAR_RIGHT]  = SPECIES_MAGNETON,
 };
 
-// Slot 0 at the left, slot 1 at the right and slot 2 on the bench of both sides. The send-outs'
+// Slot 0 at the left, slot 1 at the right and the rest on the bench of both sides. The send-outs'
 // ball effects run on for a few frames after the last one, so each test goes on past them.
 static void StartDouble(void)
 {
@@ -31,6 +31,7 @@ static void StartDouble(void)
         ReplayStream_Mon(position & BIT_SIDE, position >> 1, sLeads[position], 100);
     ReplayStream_Mon(REPLAY_SIDE_NEAR, 2, SPECIES_PIKACHU, 100);
     ReplayStream_Mon(REPLAY_SIDE_FAR, 2, SPECIES_EEVEE, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 3, SPECIES_SKARMORY, 100);
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 90, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
@@ -93,6 +94,130 @@ REPLAY_TEST("Double: a replacement comes in beside a mon that stays")
         EXPECT_EQ(gBattleMons[REPLAY_POSITION_FAR_RIGHT].hp, 60);
         for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
             EXPECT(IsShown(battler));
+    }
+}
+
+// The controllers run battler by battler on each frame, so bars that move together start in
+// battler order, whatever the stream's order.
+REPLAY_TEST("Double: a spread move's hits play together, then its bars, and both foes are replaced")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartDouble();
+        ReplayStream_Move(REPLAY_POSITION_NEAR, REPLAY_POSITION_FAR, MOVE_EARTHQUAKE);
+        ReplayStream_Together(3);
+        ReplayStream_Hit(REPLAY_POSITION_FAR_RIGHT, REPLAY_EFFECTIVENESS_SUPER);
+        ReplayStream_Hit(REPLAY_POSITION_NEAR_RIGHT, REPLAY_EFFECTIVENESS_SUPER);
+        ReplayStream_Hit(REPLAY_POSITION_FAR, REPLAY_EFFECTIVENESS_SUPER);
+        ReplayStream_Together(3);
+        ReplayStream_Hp(REPLAY_POSITION_FAR_RIGHT, 0);
+        ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 35);
+        ReplayStream_Hp(REPLAY_POSITION_FAR, 0);
+        ReplayStream_Faint(REPLAY_POSITION_FAR);
+        ReplayStream_Print(COMPOUND_STRING("The opposing Wynaut fainted!"));
+        ReplayStream_Faint(REPLAY_POSITION_FAR_RIGHT);
+        ReplayStream_Print(COMPOUND_STRING("The opposing Magneton fainted!"));
+        ReplayStream_SwitchIn(REPLAY_POSITION_FAR, 2, 60, REPLAY_STATUS_NONE);
+        ReplayStream_SwitchIn(REPLAY_POSITION_FAR_RIGHT, 3, 50, REPLAY_STATUS_NONE);
+        ReplayStream_Pause(REPLAY_WAIT_LONG);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EARTHQUAKE, &gBattleMons[REPLAY_POSITION_NEAR]);
+        HP_BAR(&gBattleMons[REPLAY_POSITION_FAR], hp: 0);
+        HP_BAR(&gBattleMons[REPLAY_POSITION_NEAR_RIGHT], hp: 35);
+        HP_BAR(&gBattleMons[REPLAY_POSITION_FAR_RIGHT], hp: 0);
+        MESSAGE("The opposing Wynaut fainted!");
+        MESSAGE("The opposing Magneton fainted!");
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR_RIGHT].hp, 35);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_FAR].species, SPECIES_EEVEE);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_FAR].hp, 60);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_FAR_RIGHT].species, SPECIES_SKARMORY);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_FAR_RIGHT].hp, 50);
+        EXPECT_EQ(gReplayProgress.done, gReplayProgress.total);
+    }
+}
+
+// The group's hits count as done with it, so the op after it is number 10.
+REPLAY_TEST("Double: two hits of a TOGETHER take the frames of one")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartDouble();
+        ReplayStream_Hit(REPLAY_POSITION_FAR, REPLAY_EFFECTIVENESS_NORMAL);
+        ReplayStream_Together(2);
+        ReplayStream_Hit(REPLAY_POSITION_FAR, REPLAY_EFFECTIVENESS_NORMAL);
+        ReplayStream_Hit(REPLAY_POSITION_FAR_RIGHT, REPLAY_EFFECTIVENESS_NORMAL);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        u32 one = ReplayTest_FrameAtOpStart(7) - ReplayTest_FrameAtOpStart(6);
+
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT_GT(one, 32);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(10) - ReplayTest_FrameAtOpStart(7), one);
+    }
+}
+
+// The game's Ally Switch swaps the two battlers inside its animation, which headless tests play.
+REPLAY_TEST("Double: Ally Switch swaps the two allies, and the next ops reach them where they stand")
+{
+    STREAM
+    {
+        StartDouble();
+        ReplayStream_Move(REPLAY_POSITION_NEAR, REPLAY_POSITION_NEAR, MOVE_ALLY_SWITCH);
+        ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 40);
+        ReplayStream_Withdraw(REPLAY_POSITION_NEAR);
+        ReplayStream_SwitchIn(REPLAY_POSITION_NEAR, 2, 50, REPLAY_STATUS_NONE);
+        ReplayStream_Pause(REPLAY_WAIT_LONG);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_ALLY_SWITCH, &gBattleMons[REPLAY_POSITION_NEAR]);
+        HP_BAR(&gBattleMons[REPLAY_POSITION_NEAR_RIGHT], damage: 30);
+    }
+    THEN
+    {
+        EXPECT_EQ(gBattlerPartyIndexes[REPLAY_POSITION_NEAR_RIGHT], 0);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR_RIGHT].species, SPECIES_WOBBUFFET);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR_RIGHT].hp, 40);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR].species, SPECIES_PIKACHU);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR].hp, 50);
+    }
+}
+
+// A disguised Zoroark beside the mon it copies: the stream plays the disguise by the copied mon's
+// party slot, so both battlers have one slot, which holds one HP.
+REPLAY_TEST("Double: each bar of two mons with one party slot starts from its own HP")
+{
+    STREAM
+    {
+        StartDouble();
+        ReplayStream_Withdraw(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_SwitchIn(REPLAY_POSITION_NEAR_RIGHT, 0, 30, REPLAY_STATUS_NONE);
+        ReplayStream_Hp(REPLAY_POSITION_NEAR, 60);
+        ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 25);
+        ReplayStream_Pause(REPLAY_WAIT_LONG);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        HP_BAR(&gBattleMons[REPLAY_POSITION_NEAR], damage: 10);
+        HP_BAR(&gBattleMons[REPLAY_POSITION_NEAR_RIGHT], damage: 5);
+    }
+    THEN
+    {
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR].hp, 60);
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_NEAR_RIGHT].hp, 25);
     }
 }
 

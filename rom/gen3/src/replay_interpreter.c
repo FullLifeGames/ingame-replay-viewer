@@ -51,6 +51,7 @@ static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step);
 static bool32 Op_Pause(const volatile u8 *operands, u32 step);
 static bool32 Op_Intro(const volatile u8 *operands, u32 step);
 static bool32 Op_SendOut(const volatile u8 *operands, u32 step);
+static bool32 Op_Together(const volatile u8 *operands, u32 step);
 static void Replay_RunBattle(void);
 static void Replay_Hold(void);
 static void Replay_Exit(void);
@@ -91,9 +92,10 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_PAUSE]          = Op_Pause,
     [REPLAY_OP_DYNAMAX]        = Replay_OpDynamax,
     [REPLAY_OP_DYNAMAX_END]    = Replay_OpDynamaxEnd,
+    [REPLAY_OP_TOGETHER]       = Op_Together,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_DYNAMAX_END + 1, ReplayOpsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_TOGETHER + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.
 static const u8 sOutcomes[] =
@@ -438,4 +440,30 @@ static bool32 Op_SendOut(const volatile u8 *operands, u32 step)
     BtlController_EmitIntroTrainerBallThrow(battler, B_COMM_TO_CONTROLLER);
     MarkBattlerForControllerExec(battler);
     return FALSE;
+}
+
+// TOGETHER: the hits or the HP bars of a spread move's targets at the same time, as the engine
+// emits each target's command before it waits for any (CancelerHitAnimation and
+// CancelerHealthBarUpdate in battle_move_resolution.c). The order rules let only HITs alone or HPs
+// alone through, so all of them take the same steps and end on the same one. They count as done
+// with the TOGETHER.
+static bool32 Op_Together(const volatile u8 *operands, u32 step)
+{
+    const volatile u8 *first = GetNextInstruction();
+    const volatile u8 *instruction = first;
+    bool32 done = TRUE;
+    u32 i;
+
+    for (i = 0; i < operands[0]; i++)
+    {
+        if (!sOps[instruction[0]](instruction + REPLAY_INSTRUCTION_HEADER_SIZE, step))
+            done = FALSE;
+        instruction += REPLAY_INSTRUCTION_HEADER_SIZE + instruction[1];
+    }
+    if (done)
+    {
+        gReplayProgress.done += operands[0];
+        sReplay.at += instruction - first;
+    }
+    return done;
 }

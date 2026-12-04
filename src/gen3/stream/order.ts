@@ -59,8 +59,25 @@ export function checkOrder({ battleType, instructions }: Checked): void {
       throw new Gen3Error(`${where} comes before INTRO`)
     }
     if (battleType === 'single') refuseRight(instruction, where)
+    if (instruction.op === 'together') {
+      checkTogether(instructions.slice(at + 1, at + 1 + instruction.count), where)
+    }
     checkPresence(instruction, where, presences)
   })
+}
+
+// Rule 5: the ops a TOGETHER plays. END is neither HIT nor HP, so none lies past the end.
+function checkTogether(group: readonly Instruction[], where: string): void {
+  if (group.length < 2) {
+    throw new Gen3Error(`${where} plays ${String(group.length)}, not two or more`)
+  }
+  const ops = [...new Set(group.map(({ op }) => op))]
+  if (ops.length > 1 || !(ops[0] === 'hit' || ops[0] === 'hp')) {
+    throw new Gen3Error(`${where} holds ${ops.join(' and ')}, not HITs alone or HPs alone`)
+  }
+  const positions = group.flatMap(positionsOf)
+  const again = positions.find((position, at) => positions.indexOf(position) !== at)
+  if (again !== undefined) refuse(where, again, 'which it has named before')
 }
 
 // A single's battlers stand at the left positions, which share their sides' names.

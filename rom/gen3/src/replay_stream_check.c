@@ -94,9 +94,10 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_PAUSE]          = { REPLAY_OP_PAUSE_SIZE,          { OPERAND_WAIT } },
     [REPLAY_OP_DYNAMAX]        = { REPLAY_OP_DYNAMAX_SIZE,        { OPERAND_POSITION } },
     [REPLAY_OP_DYNAMAX_END]    = { REPLAY_OP_DYNAMAX_END_SIZE,    { OPERAND_POSITION } },
+    [REPLAY_OP_TOGETHER]       = { REPLAY_OP_TOGETHER_SIZE,       { OPERAND_U8 } },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_DYNAMAX_END + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_TOGETHER + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -388,6 +389,29 @@ static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 
     return REPLAY_ERROR_NONE;
 }
 
+// The ops a TOGETHER plays: two or more, all HIT or all HP, each at a position of its own. END is
+// neither, so the walk stops before the stream's end.
+static enum ReplayError ValidateTogether(const volatile u8 *together)
+{
+    const volatile u8 *instruction = together + REPLAY_INSTRUCTION_HEADER_SIZE + REPLAY_OP_TOGETHER_SIZE;
+    u32 count = together[REPLAY_INSTRUCTION_HEADER_SIZE];
+    u32 op = instruction[0];
+    u32 i, position, positions = 0;
+
+    if (count < 2 || (op != REPLAY_OP_HIT && op != REPLAY_OP_HP))
+        return REPLAY_ERROR_ORDER;
+    for (i = 0; i < count; i++)
+    {
+        // The position is the first operand of HIT and HP.
+        position = instruction[REPLAY_INSTRUCTION_HEADER_SIZE];
+        if (instruction[0] != op || IsInMask(positions, position))
+            return REPLAY_ERROR_ORDER;
+        positions |= 1u << position;
+        instruction += REPLAY_INSTRUCTION_HEADER_SIZE + instruction[1];
+    }
+    return REPLAY_ERROR_NONE;
+}
+
 // One instruction at byte at of the instructions, under the order rules.
 static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruction, u32 at, bool32 introduced)
 {
@@ -398,6 +422,8 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
         return (at == 0) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
     if (op == REPLAY_OP_SEND_OUT && !introduced)
         return REPLAY_ERROR_ORDER;
+    if (op == REPLAY_OP_TOGETHER)
+        return ValidateTogether(instruction);
     // The position is the first operand of SEND_OUT and SWITCH_IN.
     if (op == REPLAY_OP_SEND_OUT || op == REPLAY_OP_SWITCH_IN)
         return ValidateEntry(presence, op, operands[0]);
