@@ -151,9 +151,15 @@ export const EFFECT_RULES = {
   },
   '|-singleturn|': {
     arity: 2,
-    reads: [],
-    build: ({ line, args: [, who, effect], battle }) => [
-      { kind: 'singleTurn', line, who: refOf(battle, who, line), effect: effectOf(effect) },
+    reads: ['of'],
+    build: ({ line, args: [, who, effect], kwArgs, battle }) => [
+      {
+        kind: 'singleTurn',
+        line,
+        who: refOf(battle, who, line),
+        effect: effectOf(effect),
+        ...causeOf(kwArgs, battle, line),
+      },
     ],
   },
   '|-singlemove|': {

@@ -3,6 +3,7 @@
 
 import type { StatusName } from '@pkmn/data'
 
+import type { CombineEvent, SwapEvent, WaitingEvent } from './doubles-events'
 import type {
   AbilityEvent,
   EffectActivateEvent,
@@ -124,6 +125,11 @@ interface MoveEvent {
   readonly user: PlacedRef
   readonly move: string
   readonly target?: PlacedRef
+  /**
+   * Whom a spread move hits (`[spread]`), in the log's order; empty when it hits nobody. Absent
+   * for a move at one target.
+   */
+  readonly spread?: readonly PlacedRef[]
   /** The move or effect that called this one, such as Sleep Talk (`[from]`). */
   readonly calledBy?: Effect
   /** The look the log names for the move's animation (`[anim]`): a move, or a look of its own. */
@@ -155,6 +161,8 @@ interface AnimEvent {
   readonly user: PlacedRef
   readonly move: string
   readonly target?: PlacedRef
+  /** As on a move. */
+  readonly spread?: readonly PlacedRef[]
   readonly miss?: true
   readonly notarget?: true
 }
@@ -341,6 +349,9 @@ export type ScriptEvent =
   | ItemEvent
   | ItemEndEvent
   | AbilityEvent
+  | SwapEvent
+  | WaitingEvent
+  | CombineEvent
 
 /** The battle script of one battle log. */
 export interface BattleScript {

@@ -6,7 +6,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { noRuleReason } from './census'
 import { forgetLastOut, newBattle } from './client'
-import { dropReasonOf } from './drops'
+import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
 import { GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
 import { readLines } from './lines'
@@ -70,7 +70,7 @@ function addToClient(battle: Battle, line: LogLine): void {
 
 function readLine(build: Build, line: LogLine): void {
   if (line.key === undefined) {
-    drop(build, line, 'unknown')
+    drop(build, line, dropReasonOutsideProtocol(line))
     return
   }
   readGameType(build, line)

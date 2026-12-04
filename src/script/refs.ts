@@ -81,6 +81,18 @@ export function refOf(battle: Battle, ident: string, at: number): PlacedRef {
   return refInSlot(pokemonOf(battle, ident, at), ident, at)
 }
 
+/** The Pokémon `active` has standing in a slot the log names alone (`p2b`). */
+export function refStandingIn(
+  active: Readonly<Record<Side, readonly (Pokemon | null)[]>>,
+  slot: string,
+  at: number,
+): PlacedRef {
+  const place = SLOTS.indexOf(slot.charAt(2))
+  const pokemon = active[sideOf(slot.slice(0, 2), at)][place]
+  if (!pokemon) throw new ScriptError(at, `no Pokémon stands in ${slot}`)
+  return refInPlace(pokemon, place, at)
+}
+
 /** The Pokémon in place on the other side from the Pokémon a log ident names. */
 export function foesInPlace(battle: Battle, ident: string, at: number): Pokemon[] {
   const { active } = pokemonOf(battle, ident, at).side.foe

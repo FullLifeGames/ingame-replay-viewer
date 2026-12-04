@@ -104,12 +104,14 @@ export interface ZPowerEvent {
   readonly who: PlacedRef
 }
 
-/** An effect that lasts the turn: Protect, Endure, Focus Punch's focus. */
+/** An effect that lasts the turn: Protect, Endure, Focus Punch's focus, an ally's Helping Hand. */
 export interface SingleTurnEvent {
   readonly kind: 'singleTurn'
   readonly line: number
   readonly who: PlacedRef
   readonly effect: Effect
+  /** Whose Helping Hand it is. */
+  readonly source?: PlacedRef
 }
 
 /** An effect that lasts until its user's next move: Destiny Bond, Grudge, Rage. */

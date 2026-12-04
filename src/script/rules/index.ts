@@ -11,6 +11,7 @@ import type { LogLine } from '../lines'
 import type { ScriptEvent } from '../events'
 import type { Side } from '../types'
 import { BATTLE_RULES } from './battle'
+import { DOUBLES_RULES } from './doubles'
 import { EFFECT_RULES } from './effects'
 import { FIELD_RULES } from './field'
 import { MOVE_RULES } from './moves'
@@ -69,6 +70,7 @@ const RULES: Readonly<Partial<Record<string, AnyRule>>> = {
   ...MOVE_RULES,
   ...EFFECT_RULES,
   ...FIELD_RULES,
+  ...DOUBLES_RULES,
 }
 
 /** The rule for a protocol key, if the battle script shows that kind of line. */
