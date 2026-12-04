@@ -15,14 +15,12 @@ import type { BattleScript } from '../../script/events.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
 import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
+import { ILLUSION } from './ruled-set.ts'
 import { partyOrder, refKey } from './slots.ts'
 
 /** The party slot of the Pokémon in place: in a single battle slot 0 is the front, and the
  * place within its client that SC_OP_SEND_IN and SC_SEND_OUT name. */
 export const FRONT_SLOT = 0
-
-/** The ability under which a Pokémon comes in, and can faint, as another of its side. */
-const ILLUSION = 'Illusion'
 
 /** What a send-in did to the party: the incoming Pokémon's slot before the swap, and the
  * Pokémon it sent back; none after a faint. The slot is the front's for a Pokémon whose disguised
