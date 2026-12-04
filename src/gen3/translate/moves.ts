@@ -46,6 +46,7 @@ import { type Context, type EventOf, sameMon } from './context'
 import { animTurnOf, animTurnOfAnim, CHARGE_TURN } from './anim-turn'
 import { afterHitTurn, hide, showBeforeMove } from './hidden'
 import { startMove } from './hits'
+import { sayFlung } from './items'
 import { eventsOfMove } from './move-events'
 import { playInOrder } from './spread'
 
@@ -179,6 +180,7 @@ function animate(
   ctx: Context,
 ): Instruction {
   const animTurn = animTurnOf(event, events, ctx)
+  sayFlung(event.user, events, ctx)
   showBeforeMove(event, animTurn, ctx)
   return playMove({ ...event, ...animatedMove(event, ctx) }, aimOf(event, ctx), animTurn, ctx)
 }

@@ -13,8 +13,20 @@ export const ITEM_TEMPLATES = {
   obtained: tagged('STRINGID_PKMNOBTAINEDX', (who: Mon, item: string) => {
     return `${nameAtStart(who)} obtained ${item}.`
   }),
+  // `BattleScript_FriskMsg`, inside the frisker's pop-up.
+  frisked: tagged('STRINGID_FRISKACTIVATES', (who: Mon, item: string) => {
+    return `${nameAtStart(who)} was frisked, revealing its ${item}!`
+  }),
   knockedOff: tagged('STRINGID_PKMNKNOCKEDOFF', (user: Mon, target: Mon, item: string) => {
     return `${nameAtStart(user)} knocked off ${nameInside(target)}'s ${item}!`
+  }),
+  // `BattleScript_FlingMessage`, before Fling's animation.
+  flung: tagged('STRINGID_PKMNFLUNG', (who: Mon, item: string) => {
+    return `${nameAtStart(who)} flung its ${item}!`
+  }),
+  // `BattleScript_RedCardActivates`, before the attacker leaves.
+  redCard: tagged('STRINGID_REDCARDACTIVATE', (who: Mon, attacker: Mon) => {
+    return `${nameAtStart(who)} held up its Red Card against ${nameInside(attacker)}!`
   }),
   airBalloon: tagged('STRINGID_AIRBALLOONFLOAT', (who: Mon) => {
     return `${nameAtStart(who)} floats in the air with its Air Balloon!`
@@ -75,6 +87,13 @@ const AIR_BALLOON = 'airballoon'
 export const isSteal = (cause: Effect | undefined) =>
   cause !== undefined && STEALS.has(toID(cause.name))
 
+/** Red Card names the attacker it sends away, which the log gives as the item's source. */
+export const isRedCard = (item: string) => toID(item) === 'redcard'
+
+/** Whether an item ended by `cause` was thrown by Fling. */
+export const isFlung = (cause: Effect | undefined) =>
+  cause !== undefined && toID(cause.name) === 'fling'
+
 /** An item `who` now holds or shows; `source` is the Pokémon it came from. */
 export function itemShown(
   who: Mon,
@@ -88,6 +107,7 @@ export function itemShown(
     return { text: ITEM_TEMPLATES.stole.render(who, source, name) }
   }
   if (id !== undefined && SWAPS.has(id)) return { text: ITEM_TEMPLATES.obtained.render(who, name) }
+  if (id === 'frisk') return { text: ITEM_TEMPLATES.frisked.render(who, name) }
   if (cause === undefined && toID(item) === AIR_BALLOON) {
     return { text: ITEM_TEMPLATES.airBalloon.render(who) }
   }
@@ -106,6 +126,7 @@ export function itemRemoved(
   if (cause && toID(cause.name) === 'knockoff' && source !== undefined) {
     return { text: ITEM_TEMPLATES.knockedOff.render(source, who, name) }
   }
+  if (isFlung(cause)) return { text: ITEM_TEMPLATES.flung.render(who, name) }
   if (cause === undefined && toID(item) === AIR_BALLOON) {
     return { text: ITEM_TEMPLATES.airBalloonPopped.render(who) }
   }
@@ -137,6 +158,11 @@ export const EJECTS: ReadonlySet<string> = new Set(['ejectbutton', 'ejectpack'])
 
 /** Whether `item` switches its holder out as it is used up. */
 export const ejects = (item: string) => EJECTS.has(toID(item))
+
+/** `who` held up its Red Card against `attacker`. */
+export const heldUpRedCard = (who: Mon, attacker: Mon): Phrase => ({
+  text: ITEM_TEMPLATES.redCard.render(who, attacker),
+})
 
 /** The item `who` used up switches it out. */
 export const ejected = (who: Mon, item: string): Phrase => ({

@@ -19,7 +19,9 @@
 // its pop-up and plays the hang-on animation before its line, then clears the item
 // (`BattleScript_HangedOnMsg`, #134). Eject Button and Eject Pack show their pop-up, play the held
 // item animation and say their line (`BattleScript_EjectItemActivates`); the switch after them
-// says no come-back line (#131, D12).
+// says no come-back line (#131, D12). Red Card does the same and names the attacker
+// (`BattleScript_RedCardActivates`). Fling's item is named before the animation
+// (`BattleScript_FlingMessage`), and the log ends it after the hit (#160).
 import { Dex, toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
@@ -31,6 +33,9 @@ import {
   ejected,
   ejects,
   hangsOn,
+  heldUpRedCard,
+  isFlung,
+  isRedCard,
   isSteal,
   itemRemoved,
   itemShown,
@@ -242,15 +247,37 @@ export function ejectedBefore(who: PokemonRef, ctx: Context): boolean {
   return false
 }
 
-function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
+/** The attacker that the Red Card of `event` sends away, if it is one held up. */
+const sentAwayBy = (event: EventOf<'itemEnd'>) =>
+  usedUp(event) && isRedCard(event.item) ? event.source : undefined
+
+/**
+ * Names the item that `user` throws with Fling, before the animation; the log ends it among the
+ * `events` of the move.
+ */
+export function sayFlung(user: PokemonRef, events: readonly ScriptEvent[], ctx: Context): void {
+  for (const event of events) {
+    if (event.kind !== 'itemEnd' || !isFlung(event.cause) || !sameMon(event.who, user)) continue
+    ctx.playedAhead.add(event)
+    sayGone(event, ctx)
+  }
+}
+
+/** The line of an item gone that shows no pop-up. */
+function sayGone(event: EventOf<'itemEnd'>, ctx: Context): void {
   const { who, cause, line } = event
   const source = takerOf(event, ctx)
+  ctx.print(line, itemRemoved(ctx.mon(who), event.item, cause, source && ctx.mon(source)))
+}
+
+function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
+  const { who, line } = event
   const number = heldItem(ctx, line, event.item)
-  if (event.eaten || usedForNext(event, ctx) || ejectsBy(event)) {
+  if (playsUse(event, ctx)) {
     playUse(event, ctx)
-  } else if (!event.silent) {
+  } else if (!event.silent && !ctx.playedAhead.has(event)) {
     if (usedUp(event) && hangsOn(event.item)) playHangOn(event, ctx)
-    ctx.print(line, itemRemoved(ctx.mon(who), event.item, cause, source && ctx.mon(source)))
+    sayGone(event, ctx)
   }
   if (number !== undefined)
     ctx.emit(line, { op: 'item', side: ctx.slotPositionOf(who), slot: who.index, item: 0 })
@@ -265,9 +292,16 @@ function playHangOn({ who, item, line }: EventOf<'itemEnd'>, ctx: Context): void
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'hangedOn' })
 }
 
+/** Whether an item gone shows its pop-up and its animation in place of a line that it is gone. */
+const playsUse = (event: EventOf<'itemEnd'>, ctx: Context) =>
+  event.eaten === true ||
+  usedForNext(event, ctx) ||
+  ejectsBy(event) ||
+  sentAwayBy(event) !== undefined
+
 /**
  * An item eaten or used: its pop-up and its animation, and the line of an item that switches its
- * holder out. A berry eaten for confusion alone shows no pop-up
+ * holder or the attacker out. A berry eaten for confusion alone shows no pop-up
  * (`BattleScript_BerryCureConfusionRet`).
  */
 function playUse(event: EventOf<'itemEnd'>, ctx: Context): void {
@@ -276,4 +310,6 @@ function playUse(event: EventOf<'itemEnd'>, ctx: Context): void {
   const anim = event.eaten ? 'heldItemBerry' : 'heldItemEffect'
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim })
   if (ejectsBy(event)) ctx.print(line, ejected(ctx.mon(who), event.item))
+  const attacker = sentAwayBy(event)
+  if (attacker !== undefined) ctx.print(line, heldUpRedCard(ctx.mon(who), ctx.mon(attacker)))
 }
