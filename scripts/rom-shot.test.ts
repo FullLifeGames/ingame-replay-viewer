@@ -93,6 +93,20 @@ describe('the file of a test replay', () => {
   })
 })
 
+describe('the doubles among the test replays (#160)', () => {
+  it('stand in their own folder and are named by their id as the singles are', () => {
+    expect(replayFile('2715845058')).toBe(join('doubles', 'gen5vgc2013-2715845058.json'))
+    expect(replayFile('2630713962')).toBe(join('doubles', 'gen9vgc2026regf-2630713962.json'))
+    expect(replayFile('994052')).toBe('smogtours-gen3ou-994052.json')
+  })
+
+  it('follow the singles when every test replay plays', () => {
+    const ids = withEveryTestReplay([])
+    expect(ids.slice(-2)).toEqual(['2715845058', '2630713962'])
+    expect(ids.indexOf('994052')).toBeLessThan(ids.length - 2)
+  })
+})
+
 describe('every test replay (wasm:run --all, #66)', () => {
   const files = ['gen2ou-2718267553.json', 'smogtours-gen3ou-994052.json', 'README.md']
 
