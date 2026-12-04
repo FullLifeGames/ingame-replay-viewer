@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
+import { BACKGROUNDS } from '../src/gen5/background.ts'
 import { backgroundLine, readReplayOptions } from './gen5-replay-args.ts'
 
 const NOW = 1_000_000
@@ -87,7 +87,7 @@ describe('the forced background', () => {
   it('refuses a zone outside the set and lists the set', () => {
     expect(() => readReplayOptions(['--replay', ID, '--background', 'kite_hill'], NOW)).toThrow(
       new Error(
-        `--background takes a zone of the set (${BACKGROUND_ZONES.join(', ')}), not "kite_hill".`,
+        `--background takes a background of the set (${BACKGROUNDS.join(', ')}), not "kite_hill".`,
       ),
     )
   })

@@ -104,7 +104,6 @@ export const OUR_PARTS: OurParts = {
     'backend/effect-scene.ts battleConstant name',
     'backend/effect-testing.ts constant name',
     'backend/lines.ts lineId line.label',
-    'backend/replay.ts backgroundOfReplay backgroundOf(id)',
     'backend/status.ts addCondition condition',
     'backend/status.ts cantCommands GEN5_STATUS[name].condition',
     'backend/status.ts statusDamage GEN5_STATUS[name].condition',

@@ -19,7 +19,7 @@ import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
 import { notShown } from '../src/gen5/backend/not-shown.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
 import type { Gen5Block, Gen5Replay } from '../src/gen5/backend/replay.ts'
-import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
+import { BACKGROUNDS } from '../src/gen5/background.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { numbersOf } from '../src/gen5/build-files.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
@@ -144,21 +144,21 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
   })
 
   // Scene: each replay plays on the background its ID gives (#144), and the generated numbers hold
-  // every zone of the set. The assertions name the zone alone, never its numbers.
+  // every background of the set. The assertions name the background alone, never its numbers.
   it.each(IDS)('play %s on the background its ID gives', (id) => {
-    const zones: Record<string, string> = {
-      'gen5ou-2718717830': 'desert_resort',
-      'smogtours-gen5ou-862240': 'pokemon_league_9',
-      'smogtours-gen1ou-995161': 'undella_bay',
-      'gen2ou-2718267553': 'lostlorn_forest',
-      'gen3ou-2717564545': 'pokemon_league_9',
-      'gen4ou-2719079523': 'pokemon_league_9',
+    const backgrounds: Record<string, string> = {
+      'gen5ou-2718717830': 'pokemon_league_5',
+      'smogtours-gen5ou-862240': 'black_tower_2',
+      'smogtours-gen1ou-995161': 'mistralton_cave',
+      'gen2ou-2718267553': 'brush_1',
+      'gen3ou-2717564545': 'pokemon_league_6',
+      'gen4ou-2719079523': 'white_treehollow_2',
     }
-    expect(realReplay(id)?.background).toBe(zones[id])
+    expect(realReplay(id)?.background).toBe(backgrounds[id])
   })
 
-  it('find every zone of the set in the generated numbers', () => {
-    const lacking = BACKGROUND_ZONES.filter((zone) => !(zone in real().entry.backgrounds))
+  it('find every background of the set in the generated numbers', () => {
+    const lacking = BACKGROUNDS.filter((name) => !(name in real().entry.backgrounds))
     expect(lacking).toEqual([])
   })
 

@@ -61,8 +61,7 @@ export interface Gen5Replay {
   readonly trainers: ParkNames
   /** The far trainer's class by name, from its avatar (#143). */
   readonly opponentClass: string
-  /** The zone of BACKGROUND_ZONES whose background the battle shows, by the replay's ID
-   * (#144). */
+  /** The background of BACKGROUNDS that the battle shows, by the replay's ID (#144). */
   readonly background: string
   /** Each side's Pokémon as written, in party order. */
   readonly parties: WrittenSides
@@ -113,19 +112,19 @@ function checkPartySize(parties: Record<Side, readonly unknown[]>, numbers: Repl
   }
 }
 
-/** The zone whose background the replay of `id` plays on; throws by name when the numbers lack
- * it, so the build stops before the park would. */
+/** The background that the replay of `id` plays on; throws by name when the numbers lack it, so
+ * the build stops before the park would. */
 function backgroundOfReplay(numbers: ReplayNumbers, id: string): string {
-  const zone = backgroundOf(id)
-  backgroundValues(numbers.entry.backgrounds, zone)
-  return zone
+  const background = backgroundOf(id)
+  backgroundValues(numbers.entry.backgrounds, background)
+  return background
 }
 
 /** The Gen 5 replay of the battle script of the replay `id`: its trainers, the far trainer's
  * class, the background its ID gives, both parties at HP_SCALE, the blocks, and the fallbacks.
  * Throws by name on a double, on a generation outside PLAYED_GENS, on a species, move, item or
  * ability Gen 5 lacks, on a party longer than the game's, on an event kind with no rule, on a
- * command past a block's room and on a background zone the numbers lack. */
+ * command past a block's room and on a background the numbers lack. */
 export function buildGen5Replay(
   script: BattleScript,
   numbers: ReplayNumbers,

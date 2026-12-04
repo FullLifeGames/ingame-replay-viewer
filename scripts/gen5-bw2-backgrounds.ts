@@ -1,14 +1,24 @@
-// The battle backgrounds of Black 2 (#144), from pokebw2 at its pin: for each zone of the set
-// (src/gen5/background.ts), the background a battle there shows, the terrain of a trainer battle on
-// a path, and the zone's constant, whose area light a lit background takes. A zone names its
-// background as `battle_bg` (res/field/zones/<zone>.json), a row of the background table
-// (types.json), whose `fields` and `stages` give the backdrop and the ground by terrain. The
-// terrain of a path is TILE_CLASS_NORMAL's in TILE_CLASS_BATTLE_TERRAINS (map_attr.c). pokebw2
-// names each zone file after its constant in generated/zones.txt. Part of build/gen5/bw2.json under
-// `entry.backgrounds`; the errors name zones, files and tables and show no number of pokebw2.
-import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
+// The battle backgrounds of Black 2 (#144, #161), from pokebw2 at its pin: for each background of
+// the set (src/gen5/background.ts), its row of the background table, its terrain, its season, its
+// variant, and the constant of its zone, whose area light a lit background takes. A zone names its
+// row as `battle_bg` (res/field/zones/<zone>.json); the table (types.json) gives a row's backdrop
+// and ground by terrain (`fields`, `stages`). The terrain is a tile class's in
+// TILE_CLASS_BATTLE_TERRAINS (map_attr.c): a path's, where a trainer spots the player, or the
+// grass's, which turns with the season. The backgrounds that no zone names come from the game's own
+// setups of special battles (gen5-bw2-battle-rooms.ts). Part of build/gen5/bw2.json under
+// `entry.backgrounds`; the errors name backgrounds, zones, files and tables and show no number of
+// pokebw2.
+import { type BackgroundName, BACKGROUNDS } from '../src/gen5/background.ts'
 import type { BackgroundNumbers } from '../src/gen5/bw2-numbers.ts'
-import { closingBrace, literal } from './gen5-bw2-c.ts'
+import {
+  type BackgroundRow,
+  battleRooms,
+  inside,
+  type Room,
+  ROOM_SOURCES,
+  type RoomName,
+} from './gen5-bw2-battle-rooms.ts'
+import { closingBrace, enumAround, literal } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { parsed } from './gen5-bw2-json.ts'
 import { listConstants } from './gen5-bw2-trainer.ts'
@@ -19,12 +29,81 @@ export const BACKGROUND_SOURCES = {
   fields: 'res/battle/backgrounds/fields.json',
   stages: 'res/battle/backgrounds/stages.json',
   tileTerrains: 'src/field/map/map_attr.c',
+  seasons: 'include/system/season.h',
   zoneList: 'generated/zones.txt',
+  ...ROOM_SOURCES,
 }
 
-/** Each zone's file of the set, by the zone's name. */
+/** Where a background's numbers come from: its zone, the tile class of its ground and its season. */
+interface ZoneSource {
+  zone: string
+  tile: 'TILE_CLASS_NORMAL' | 'TILE_CLASS_GRASS'
+  season: 'SEASON_SPRING' | 'SEASON_SUMMER' | 'SEASON_AUTUMN' | 'SEASON_WINTER'
+}
+
+/** A trainer battle on a path of `zone`, in spring. */
+const path = (zone: string): ZoneSource => ({
+  zone,
+  tile: 'TILE_CLASS_NORMAL',
+  season: 'SEASON_SPRING',
+})
+/** A battle in the grass of `zone`, which shows the season. */
+const grass = (zone: string, season: ZoneSource['season']): ZoneSource => ({
+  zone,
+  tile: 'TILE_CLASS_GRASS',
+  season,
+})
+
+/** The source of each background whose row its zone names. */
+const ZONE_BACKGROUNDS: Record<Exclude<BackgroundName, RoomName>, ZoneSource> = {
+  route_19: path('route_19'),
+  castelia_city: path('castelia_city'),
+  lostlorn_forest: path('lostlorn_forest'),
+  clay_tunnel: path('clay_tunnel'),
+  giant_chasm: path('giant_chasm'),
+  undella_bay: path('undella_bay'),
+  desert_resort: path('desert_resort'),
+  pokemon_league_9: path('pokemon_league_9'),
+  castelia_city_gym: path('castelia_city_gym'),
+  mistralton_cave: path('mistralton_cave'),
+  pokemon_league_5: path('pokemon_league_5'),
+  pokemon_league_6: path('pokemon_league_6'),
+  pokemon_league_7: path('pokemon_league_7'),
+  pokemon_league_8: path('pokemon_league_8'),
+  ns_castle_5: path('ns_castle_5'),
+  dragonspiral_tower_9: path('dragonspiral_tower_9'),
+  route_19_summer: grass('route_19', 'SEASON_SUMMER'),
+  route_19_autumn: grass('route_19', 'SEASON_AUTUMN'),
+  route_19_winter: grass('route_19', 'SEASON_WINTER'),
+  aspertia_city_summer: grass('aspertia_city', 'SEASON_SUMMER'),
+  aspertia_city_autumn: grass('aspertia_city', 'SEASON_AUTUMN'),
+  aspertia_city_winter: grass('aspertia_city', 'SEASON_WINTER'),
+}
+
+/** The source of what the game's own setup leaves to the zone. The setup gives the row of all but
+ * the brush strokes, which take the gym's, a row without a light. */
+const ROOM_ZONES: Record<RoomName, ZoneSource> = {
+  tournament: path('driftveil_city'),
+  tournament_final: path('driftveil_city'),
+  competition: path('driftveil_city'),
+  ghetsis: path('giant_chasm_6'),
+  black_tower_1: path('black_tower'),
+  black_tower_2: path('black_tower'),
+  black_tower_3: path('black_tower'),
+  black_tower_4: path('black_tower'),
+  white_treehollow_1: path('white_treehollow'),
+  white_treehollow_2: path('white_treehollow'),
+  white_treehollow_3: path('white_treehollow'),
+  white_treehollow_4: path('white_treehollow'),
+  brush_1: path('castelia_city_gym'),
+  brush_2: path('castelia_city_gym'),
+}
+
+const SOURCES: Record<BackgroundName, ZoneSource> = { ...ZONE_BACKGROUNDS, ...ROOM_ZONES }
+
+/** The file of each zone that names a row of the set, by the zone's name. */
 export const ZONE_FILES: Readonly<Record<string, string>> = Object.fromEntries(
-  BACKGROUND_ZONES.map((zone) => [zone, `res/field/zones/${zone}.json`]),
+  Object.values(ZONE_BACKGROUNDS).map(({ zone }) => [zone, `res/field/zones/${zone}.json`]),
 )
 
 /** The texts of BACKGROUND_SOURCES by role, and each zone's file by the zone's name. */
@@ -32,33 +111,56 @@ export type BackgroundInput = Record<keyof typeof BACKGROUND_SOURCES, string> & 
   zones: Readonly<Record<string, string>>
 }
 
-/** A row of the background table: the backdrop (`fields`) and the ground (`stages`) by terrain. */
-interface BackgroundRow {
-  fields: unknown[]
-  stages: unknown[]
-}
-
-/** The tile class of a path, where a trainer spots the player. */
-const PATH_TILE = 'TILE_CLASS_NORMAL'
 const TERRAIN_TABLE = 'TILE_CLASS_BATTLE_TERRAINS'
 
-/** The list under `key` of the JSON file `file`. */
-function listOf(text: string, file: string, key: string): unknown[] {
-  const list = (parsed(text, file) as Record<string, unknown> | null)?.[key]
+/** The list under `key` of the JSON file that holds it. */
+function listOf(input: BackgroundInput, key: 'types' | 'fields' | 'stages'): unknown[] {
+  const file = BACKGROUND_SOURCES[key]
+  const list = (parsed(input[key], file) as Record<string, unknown> | null)?.[key]
   if (!Array.isArray(list)) throw bw2Error(`${file} holds no list ${key}`)
   return list
 }
 
-/** The terrain beside TILE_CLASS_NORMAL in the body of TILE_CLASS_BATTLE_TERRAINS. */
-function pathTerrain(source: string): number {
+/** The background table's rows, checked: each lists a backdrop and a ground by terrain. */
+function rowsOf(input: BackgroundInput): BackgroundRow[] {
+  const rows = listOf(input, 'types') as (BackgroundRow | null)[]
+  if (rows.some((row) => !Array.isArray(row?.fields) || !Array.isArray(row.stages))) {
+    throw bw2Error(`${BACKGROUND_SOURCES.types} holds a row without fields or stages`)
+  }
+  return rows as BackgroundRow[]
+}
+
+/** The terrain of each tile class in TILE_CLASS_BATTLE_TERRAINS. */
+function tileTerrainsOf(source: string): Record<string, number> {
   const opener = new RegExp(`\\b${TERRAIN_TABLE}\\s*(?:\\[[^\\]]*\\]\\s*)*=\\s*\\{`).exec(source)
   const open = opener === null ? -1 : opener.index + opener[0].length - 1
   const body = open < 0 ? '' : source.slice(open + 1, closingBrace(source, open) - 1)
-  const given = new RegExp(`\\{\\s*${PATH_TILE}\\s*,\\s*(\\w+)\\s*\\}`).exec(body)?.[1]
-  const terrain = literal(given ?? '')
-  if (terrain === undefined) throw bw2Error(`${TERRAIN_TABLE} gives ${PATH_TILE} no terrain`)
-  return terrain
+  return Object.fromEntries(
+    [...body.matchAll(/\{\s*(\w+)\s*,\s*(\w+)\s*\}/g)].map(([, tile = '', given = '']) => {
+      const terrain = literal(given)
+      if (terrain === undefined) throw bw2Error(`${TERRAIN_TABLE} gives ${tile} no plain number`)
+      return [tile, terrain]
+    }),
+  )
 }
+
+/** The tables that every background reads. */
+function tablesOf(input: BackgroundInput) {
+  const rows = rowsOf(input)
+  const backdrops = listOf(input, 'fields').length
+  const tileTerrains = tileTerrainsOf(input.tileTerrains)
+  return {
+    rows,
+    backdrops,
+    grounds: listOf(input, 'stages').length,
+    tileTerrains,
+    seasons: enumAround(input.seasons, 'SEASON_SPRING'),
+    zones: listConstants(input.zoneList),
+    rooms: battleRooms(input, { rows, backdrops, tileTerrains }) as Record<string, Room>,
+  }
+}
+
+type Tables = ReturnType<typeof tablesOf>
 
 /** The zone's `battle_bg`. */
 function battleBg(input: BackgroundInput, zone: string): number {
@@ -69,45 +171,55 @@ function battleBg(input: BackgroundInput, zone: string): number {
   return bg as number
 }
 
-/** True when `value` indexes a list of `length`. */
-const inside = (value: unknown, length: number) =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) < length
-
-/** The zone's row, checked: it shows a backdrop and a ground at `terrain`. */
-function rowOf(input: BackgroundInput, zone: string, terrain: number): BackgroundRow {
-  const types = listOf(input.types, BACKGROUND_SOURCES.types, 'types') as BackgroundRow[]
-  const bg = battleBg(input, zone)
-  const row = types[bg]
-  if (!Array.isArray(row?.fields) || !Array.isArray(row.stages)) {
-    throw bw2Error(`${zone}'s battle_bg has no row in the background table`)
-  }
-  const backdrops = listOf(input.fields, BACKGROUND_SOURCES.fields, 'fields').length
-  if (!inside(row.fields[terrain], backdrops)) {
-    throw bw2Error(`${zone}'s background shows no backdrop at the terrain`)
-  }
-  const grounds = listOf(input.stages, BACKGROUND_SOURCES.stages, 'stages').length
-  if (!inside(row.stages[terrain], grounds)) {
-    throw bw2Error(`${zone}'s background shows no ground at the terrain`)
-  }
-  return row
+/** The value under `name` in what `table` names. */
+function valueIn(values: Readonly<Record<string, number>>, name: string, table: string): number {
+  const value = values[name]
+  if (value === undefined) throw bw2Error(`${table} has no ${name}`)
+  return value
 }
 
-/** Each zone of BACKGROUND_ZONES by name with its background's numbers, checked: each shows a
- * backdrop and a ground at the path's terrain, no two show one backdrop, and the zone list holds
- * each zone's constant. */
+/** The numbers of the background `name`: what the game's own setup gives, and the rest from its
+ * zone. */
+function numbersOf(input: BackgroundInput, tables: Tables, name: BackgroundName) {
+  const { zone, tile, season } = SOURCES[name]
+  const room = tables.rooms[name] ?? {}
+  return {
+    bgType: room.bgType ?? battleBg(input, zone),
+    terrain: room.terrain ?? valueIn(tables.tileTerrains, tile, TERRAIN_TABLE),
+    zoneId: valueIn(tables.zones, `ZONE_${zone.toUpperCase()}`, 'the zone list'),
+    season: valueIn(tables.seasons, season, "the seasons' enum"),
+    alternateFieldVariant: room.alternateFieldVariant ?? false,
+  }
+}
+
+/** What the background `name` shows, as one text: its backdrop, ground, season and variant, checked
+ * to be there. */
+function lookOf(tables: Tables, name: BackgroundName, numbers: BackgroundNumbers): string {
+  const { bgType, terrain, season, alternateFieldVariant } = numbers
+  const row = tables.rows[bgType]
+  if (row === undefined) throw bw2Error(`${name} has no row in the background table`)
+  const [backdrop, ground] = [row.fields[terrain], row.stages[terrain]]
+  if (!inside(backdrop, tables.backdrops)) throw bw2Error(`${name} shows no backdrop`)
+  if (!inside(ground, tables.grounds)) throw bw2Error(`${name} shows no ground`)
+  if (SOURCES[name].season !== 'SEASON_SPRING' && row.seasonal !== true) {
+    throw bw2Error(`${name} has no seasons`)
+  }
+  return [backdrop, ground, season, alternateFieldVariant].join(' ')
+}
+
+/** Each background of BACKGROUNDS by name with its numbers, checked: each shows a backdrop and a
+ * ground, a season changes its look, and no two look the same. */
 export function backgroundNumbers(input: BackgroundInput): Record<string, BackgroundNumbers> {
-  const terrain = pathTerrain(input.tileTerrains)
-  const zones = listConstants(input.zoneList)
-  const backdrops = new Map<unknown, string>()
+  const tables = tablesOf(input)
+  const looks = new Map<string, string>()
   return Object.fromEntries(
-    BACKGROUND_ZONES.map((zone) => {
-      const backdrop = rowOf(input, zone, terrain).fields[terrain]
-      const other = backdrops.get(backdrop)
-      if (other !== undefined) throw bw2Error(`${other} and ${zone} show one backdrop`)
-      backdrops.set(backdrop, zone)
-      const zoneId = zones[`ZONE_${zone.toUpperCase()}`]
-      if (zoneId === undefined) throw bw2Error(`the zone list has no ZONE_${zone.toUpperCase()}`)
-      return [zone, { bgType: battleBg(input, zone), terrain, zoneId }]
+    BACKGROUNDS.map((name) => {
+      const numbers = numbersOf(input, tables, name)
+      const look = lookOf(tables, name, numbers)
+      const other = looks.get(look)
+      if (other !== undefined) throw bw2Error(`${other} and ${name} look the same`)
+      looks.set(look, name)
+      return [name, numbers]
     }),
   )
 }
