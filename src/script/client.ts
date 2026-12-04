@@ -1,4 +1,5 @@
-import { Battle } from '@pkmn/client'
+import { Battle, Side } from '@pkmn/client'
+import type { Pokemon } from '@pkmn/client'
 import { Generations } from '@pkmn/data'
 import { Dex } from '@pkmn/dex'
 
@@ -6,20 +7,63 @@ import { Dex } from '@pkmn/dex'
 // @pkmn/data's Dex. The runtime objects match; the cast stays in this one place.
 type GenerationsDex = ConstructorParameters<typeof Generations>[0]
 
-/** A fresh @pkmn/client battle over the full dex; `|gen|` switches it to the log's generation. */
-export function newBattle(): Battle {
-  // @pkmn/client 0.7.4 pins @pkmn/data ^0.10 and types its Battle against that copy; our
-  // 0.11 Generations has the same shape (plan D2).
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- see above
-  return new Battle(new Generations(Dex as GenerationsDex))
+type Details = Parameters<Side['addPokemon']>[0]
+
+/** Every entry a client's team has held, also one that another entry has replaced since. */
+const indices = new WeakMap<Pokemon, number>()
+
+/** The team index of a Pokémon the client tracks, which lasts for the whole battle. */
+export function teamIndexOf(pokemon: Pokemon): number {
+  const index = indices.get(pokemon)
+  if (index === undefined) throw new Error('a Pokémon outside the teams has no team index')
+  return index
 }
 
+/** Name and details of an entry without the Tera Type, which a disguise can carry too. */
+const identityOf = ({ searchid }: Pick<Details, 'searchid'>): string =>
+  searchid.replace(/, tera:\w+/, '')
+
 /**
- * Lets a double's client forget the last Pokémon to leave each side before a new line. The client
- * takes that one for a new team member when it comes back into an empty place, as it can when the
- * other place's Pokémon fainted. A switch notes it afresh before Baton Pass copies from it.
+ * A side whose team members keep their index. The client makes a new entry for a Pokémon that comes
+ * in when its own entry fainted or stands in place, as a disguise's does, or left last in a double.
+ * It then drops one of the two, and every member after that one moves up. Here the new entry takes
+ * the old one's place.
  */
-export function forgetLastOut(battle: Battle): void {
-  if (battle.gameType !== 'doubles') return
-  for (const side of battle.sides) side.lastPokemon = null
+class SteadySide extends Side {
+  override addPokemon(details: Details, replaceSlot = -1): Pokemon {
+    const index = replaceSlot >= 0 ? replaceSlot : this.entryOf(details)
+    const size = this.team.length + (index >= 0 ? 0 : 1)
+    const pokemon = super.addPokemon(details, index)
+    if (this.team.length !== size) throw new Error('the client dropped another team member')
+    indices.set(pokemon, this.team.indexOf(pokemon))
+    return pokemon
+  }
+
+  /**
+   * The index of the entry that already shows the Pokémon, or -1. Without the Species Clause, a
+   * fainted or standing one may be a second Pokémon alike while the team has room.
+   */
+  private entryOf(details: Details): number {
+    // Team Preview names no Pokémon yet.
+    if (!details.searchid) return -1
+    const alike = this.team.filter((member) => identityOf(member) === identityOf(details))
+    const benched = alike.find((member) => !member.fainted && !this.active.includes(member))
+    const single = this.battle.speciesClause || this.team.length >= this.totalPokemon
+    const entry = benched ?? (single ? alike[0] : undefined)
+    return entry === undefined ? -1 : this.team.indexOf(entry)
+  }
+}
+
+/** A fresh @pkmn/client battle over the full dex; `|gen|` switches it to the log's generation. */
+export function newBattle(): Battle {
+  return new Battle(
+    // @pkmn/client 0.7.4 pins @pkmn/data ^0.10 and types its Battle against that copy; our
+    // 0.11 Generations has the same shape (plan D2).
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- see above
+    new Generations(Dex as GenerationsDex),
+    null,
+    undefined,
+    undefined,
+    (battle, n, sets) => new SteadySide(battle, n, sets),
+  )
 }

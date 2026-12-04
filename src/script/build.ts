@@ -5,7 +5,7 @@ import type { Battle, Pokemon } from '@pkmn/client'
 import type { Protocol } from '@pkmn/protocol'
 
 import { noRuleReason } from './census'
-import { forgetLastOut, newBattle } from './client'
+import { newBattle } from './client'
 import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
 import { GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
@@ -60,7 +60,6 @@ function notePlayers(build: Build, events: readonly ScriptEvent[]): void {
 }
 
 function addToClient(battle: Battle, line: LogLine): void {
-  forgetLastOut(battle)
   try {
     battle.add(line.args, line.kwArgs)
   } catch (error) {

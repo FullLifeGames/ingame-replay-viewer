@@ -5,6 +5,7 @@ import type { Battle, Side as ClientSide, Pokemon } from '@pkmn/client'
 import type { StatusName } from '@pkmn/data'
 import { Protocol } from '@pkmn/protocol'
 
+import { teamIndexOf } from './client'
 import { ScriptError } from './errors'
 import type { Effect, HpFraction, PlacedRef, Position, Side } from './types'
 
@@ -46,7 +47,7 @@ export function placeOf({ position }: PlacedRef): number {
 /** A Pokémon the client tracks, with the position of `place`, which only a double names. */
 function refInPlace(pokemon: Pokemon, place: number, at: number): PlacedRef {
   const { side } = pokemon
-  const ref = { side: sideOfClient(side, at), index: side.team.indexOf(pokemon) }
+  const ref = { side: sideOfClient(side, at), index: teamIndexOf(pokemon) }
   const position = side.battle.gameType === 'doubles' ? POSITIONS[place] : undefined
   return position === undefined ? ref : { ...ref, position }
 }
