@@ -7,20 +7,34 @@ import type { PokemonRef, Side } from './types'
 
 const DIR = '../../test/fixtures/replays/'
 
-const files = import.meta.glob('../../test/fixtures/replays/*.json', {
+const singles = import.meta.glob('../../test/fixtures/replays/*.json', {
   eager: true,
   import: 'default',
 })
 
-/** The test replays from #2, by id. */
-export const REPLAYS = Object.entries(files).map(([path, json]) => {
-  const { log } = readReplay(json)
-  return { id: path.slice(DIR.length, -'.json'.length), log }
+const doubles = import.meta.glob('../../test/fixtures/replays/doubles/*.json', {
+  eager: true,
+  import: 'default',
 })
 
-/** The battle log of a test replay. */
+const logsIn = (files: Readonly<Record<string, unknown>>, dir: string) =>
+  Object.entries(files).map(([path, json]) => {
+    const { log } = readReplay(json)
+    return { id: path.slice(dir.length, -'.json'.length), log }
+  })
+
+/** The test replays from #2, by id; each is a single. */
+export const REPLAYS = logsIn(singles, DIR)
+
+/**
+ * The doubles replays from #157, by id. Their own folder keeps them off the pages and out of the
+ * runs that play every test replay.
+ */
+export const DOUBLES_REPLAYS = logsIn(doubles, `${DIR}doubles/`)
+
+/** The battle log of a test replay, single or double. */
 function logOf(id: string): string {
-  const replay = REPLAYS.find((candidate) => candidate.id === id)
+  const replay = [...REPLAYS, ...DOUBLES_REPLAYS].find((candidate) => candidate.id === id)
   if (replay === undefined) {
     throw new Error(`no test replay ${id}`)
   }
