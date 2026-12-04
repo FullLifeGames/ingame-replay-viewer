@@ -2,8 +2,8 @@
 // six, the far side first and each side in the log's order, on a phone-wide screen without a
 // sideways scroll. Both lists start level when one heading wraps, and a second pick replaces them.
 // A replay without Team Preview hides the list, and a gender sign stays on the line of its
-// species' last word (#129). A double lists both teams of six too, though each side brings four
-// (#160). The page needs no dump for this.
+// species' last word (#129), and a level's number on the line of its "Lv.". A double lists both
+// teams of six too, though each side brings four (#160). The page needs no dump for this.
 import { expect, type Page, test } from '@playwright/test'
 
 import { scrollWidth } from './page-text.ts'
@@ -206,6 +206,17 @@ test("a gender sign stays on its species' line at 390 px", async ({ page }) => {
   await expect(ogerpon).toHaveText('Ogerpon-Wellspring ♀')
   // The range runs over "Wellspring ♀", the item's last word and its sign.
   const { boxes, spread, half } = await lineSpread(page, '#teams-near-members li', 'Wellspring')
+  expect(boxes).toBeGreaterThan(0)
+  expect(spread).toBeLessThan(half)
+  expect(await scrollWidth(page)).toBeLessThanOrEqual(WIDTH)
+})
+
+test("a level's number stays on the line of its Lv. at 390 px", async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Example replay').selectOption(VGC)
+  const lilligant = '#teams-near-members li:nth-child(2)'
+  await expect(page.locator(lilligant)).toHaveText('Lilligant-Hisui ♀ Lv. 50')
+  const { boxes, spread, half } = await lineSpread(page, lilligant, 'Lv.')
   expect(boxes).toBeGreaterThan(0)
   expect(spread).toBeLessThan(half)
   expect(await scrollWidth(page)).toBeLessThanOrEqual(WIDTH)

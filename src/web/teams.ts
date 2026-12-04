@@ -17,13 +17,16 @@ const SIGNS = { M: '♂', F: '♀' } as const
 /** The level a battle shows no level for; Showdown's details leave it out too. */
 const FULL_LEVEL = 100
 
-/** The space before the sign, a no-break one: a narrow column never leaves the sign alone (#129). */
-const SIGN_SPACE = '\u00a0'
+/**
+ * The space before the sign (#129) and before the level's number (#160), a no-break one: a narrow
+ * column never leaves either alone.
+ */
+const KEPT_SPACE = '\u00a0'
 
 /** "Zoroark ♀ Lv. 50": the species, its sign when the log gives one, its level below 100. */
 function memberText({ species, gender, level }: PreviewMember): string {
-  const sign = gender === undefined ? '' : `${SIGN_SPACE}${SIGNS[gender]}`
-  const shownLevel = level < FULL_LEVEL ? ` Lv. ${String(level)}` : ''
+  const sign = gender === undefined ? '' : `${KEPT_SPACE}${SIGNS[gender]}`
+  const shownLevel = level < FULL_LEVEL ? ` Lv.${KEPT_SPACE}${String(level)}` : ''
   return `${species}${sign}${shownLevel}`
 }
 
