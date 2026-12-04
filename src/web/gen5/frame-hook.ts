@@ -75,7 +75,7 @@ class FrameDriver {
   frame = 0
   /** Emulated frame minus the page's frame counter; kept after a run ends, for the clock. */
   private offset = 0
-  /** The page frame at which a state load was asked for. */
+  /** The page frame at which the queued run's state load was asked for. */
   private loadedAt: number | undefined
   /** The page frame of the last picture asked for, and its promise. */
   private lastShot: { page: number; shot: Promise<Uint8Array> } | undefined
@@ -203,6 +203,7 @@ class FrameDriver {
       begin: performance.now(),
     }
     this.queued = undefined
+    this.loadedAt = undefined
     this.report.status = 'running'
   }
 

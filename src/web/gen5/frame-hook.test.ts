@@ -198,6 +198,21 @@ describe('frameHook', () => {
     })
   })
 
+  // Scene: one browser session plays one battle on many backgrounds (#161), each from the state at
+  // the park: a run that starts with no load of its own would go on in the battle before it.
+  it('loads the state again for each run from a state', () => {
+    const { game, hook, iterate } = setup()
+    const loads: number[] = []
+    game.onLoad = () => loads.push(game.frame)
+    const run = plan([{ kind: 'wait', frames: 3 }], { state: toBase64(Uint8Array.of(1)) })
+    for (let i = 0; i < 2; i += 1) {
+      hook.calls.queueRun(run)
+      for (let k = 0; k < 20; k += 1) iterate()
+      expect(hook.calls.runReport().status).toBe('done')
+    }
+    expect(loads).toEqual([10, 20])
+  })
+
   // Scene: the takeover writes through the pointer at the proc manager, and the park copies a
   // Pokémon from one party into the other, both behind pointers.
   it('applies a write and a copy behind pointers', () => {
