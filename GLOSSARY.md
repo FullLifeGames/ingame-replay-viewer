@@ -68,6 +68,14 @@ _Avoid_: opponent, enemy
 The opening of a battle before the first turn: the challenge line ("You are challenged by Bob!"), both teams shown as Poké Balls, and the first send-outs.
 _Avoid_: lead-in, opening
 
+**Position**:
+Where a Pokémon stands in a double: on its own side's left or right. The first Pokémon a side sends out stands on the left. The far side faces you, so its left is on the right of the screen. A single's events name no position.
+_Avoid_: slot, spot, field place
+
+**Spread move**:
+A move that can hit several Pokémon at once, such as Blizzard or, with the user's ally among them, Earthquake. In a double the battle script names each Pokémon the move hit. A Pokémon that Protect guards, that the move misses or that is immune to it has an event of its own instead. With one target left, the log writes the move as it writes a move at one Pokémon.
+_Avoid_: multi-target move, area move
+
 **Side condition**:
 An effect that lasts on one side of the field, such as Spikes or Reflect.
 _Avoid_: hazard (only some are), field effect
@@ -213,7 +221,7 @@ A replay whose format's generation is no newer than the target game's, so every 
 _Avoid_: native replay
 
 **Dropped line**:
-A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams, and `format` marks a line that a format writes for itself.
+A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams. It also marks the open team sheets that some VGC replays log; the viewer does not show them yet. The reason `format` marks a line that a format writes for itself.
 _Avoid_: ignored line, skipped event
 
 **Kind census**:
