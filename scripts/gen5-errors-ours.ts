@@ -23,7 +23,7 @@ export const OUR_PARTS: OurParts = {
     'backend/replay.ts checkGen String(PLAYED_GENS.at(-1))',
     'backend/replay.ts checkGen String(PLAYED_GENS[0])',
     'backend/replay.ts checkGen String(gen)',
-    'backend/ruled-set.ts ruledAbility String(gen)',
+    'backend/ruled-set.ts firstAbility String(gen)',
   ],
   "a count of the log's team, or a Pokémon's place in it": [
     'backend/party-state.ts sendInSwap String(missing)',
