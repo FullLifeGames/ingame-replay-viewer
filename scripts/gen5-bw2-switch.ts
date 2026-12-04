@@ -12,7 +12,7 @@ import { defineValue, literal, stripComments } from './gen5-bw2-c.ts'
 import { oneLiteral } from './gen5-bw2-effects.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, literalOf } from './gen5-bw2-flow.ts'
-import { MOVE_TABLE, movesServed } from './gen5-bw2-handler-moves.ts'
+import { MOVE_TABLE, servedBy } from './gen5-bw2-handler-moves.ts'
 
 /** The texts the reader parses: the move handlers (`movesC`) and btl_pospoke.h (`posH`), under the
  * generator's roles. */
@@ -33,7 +33,7 @@ function effectsByMove(movesC: string, handler: string): Record<string, number> 
     throw bw2Error(`${handler}: no one effect by BattleEventItem_GetSubID(item) == MOVE_* ? … : …`)
   }
   const [, named = '', when = '', otherwise = ''] = picks[0] ?? []
-  const served = movesServed(code, handler)
+  const served = servedBy(code, MOVE_TABLE, handler)
   if (served.length !== 2) throw bw2Error(`${handler} serves not two moves of ${MOVE_TABLE}`)
   const other = served.find((move) => move !== named)
   if (other === undefined || !served.includes(named)) {

@@ -17,7 +17,7 @@ import { causeId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** The berries whose use has a sequence here, by @pkmn's Gen 5 item ID. */
-const BERRIES = new Set(['sitrusberry', 'custapberry'])
+export const BERRIES: ReadonlySet<string> = new Set(['sitrusberry', 'custapberry'])
 
 /** ITEM_NONE: what a Pokémon holds once its item is gone. HandlerAirBalloonDamageReaction
  * names it; HandlerKnockOff and ServerControl_UseHeldItem write its literal. */
@@ -91,7 +91,7 @@ function custapBerry(scene: EffectScene, event: EventOf<'effectActivate'>) {
 /** An item's damage through BattleHandler_Damage and ServerControl_SimpleDamageCore, by the item:
  * the line of HandlerLifeOrbReaction for its holder, and of HandlerRockyHelmet for the attacker.
  * Both name the Pokémon hurt. */
-const DAMAGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
+export const DAMAGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
   lifeorb: LINES.lifeOrb,
   rockyhelmet: LINES.rockyHelmet,
 }

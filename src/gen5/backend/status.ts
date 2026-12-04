@@ -32,7 +32,7 @@ const ADD_LINES: Readonly<Record<StatusName, Gen5Line>> = {
 }
 
 /** The line GetConditionDamageMessage picks for the statuses that hurt at the turn's end. */
-const DAMAGE_LINES: Readonly<Partial<Record<StatusName, Gen5Line>>> = {
+export const DAMAGE_LINES: Readonly<Partial<Record<StatusName, Gen5Line>>> = {
   psn: LINES.hurtByPoison,
   tox: LINES.hurtByPoison,
   brn: LINES.hurtByBurn,

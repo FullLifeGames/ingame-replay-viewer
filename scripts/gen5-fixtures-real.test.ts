@@ -288,9 +288,14 @@ const COMPARED = [
   })),
 ]
 
-/** The fixture modules that hold no number of pokebw2: the archives' fixtures. `ROUTINE` beside
- * `ENTRY` stays out of the compare too: it is the build of our own routine, not pokebw2's. */
-const NOT_POKEBW2 = ['src/gen5/lzma.fixtures.ts', 'src/gen5/seven-zip.fixtures.ts']
+/** The fixture modules that hold no number of pokebw2: the hand lists' C of names alone and the
+ * archives' fixtures. `ROUTINE` beside `ENTRY` stays out of the compare too: it is the build of our
+ * own routine, not pokebw2's. */
+const NOT_POKEBW2 = [
+  'scripts/gen5-hand-lists.fixtures.ts',
+  'src/gen5/lzma.fixtures.ts',
+  'src/gen5/seven-zip.fixtures.ts',
+]
 
 // Scene: CI must never pass with the spec on the real numbers skipped.
 it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {

@@ -42,7 +42,7 @@ function runHolder(events: readonly ScriptEvent[], at: number): EventOf<'ability
 /** The lines of the abilities that show as their Pokémon comes in, by @pkmn's ability ID:
  * HandlerMoldBreakerMemberIn's, which it picks for Mold Breaker, Teravolt and Turboblaze, and
  * HandlerPressureMemberIn's. */
-const SHOWN: Readonly<Partial<Record<string, Gen5Line>>> = {
+export const SHOWN: Readonly<Partial<Record<string, Gen5Line>>> = {
   moldbreaker: LINES.moldBreaker,
   teravolt: LINES.teravolt,
   turboblaze: LINES.turboblaze,
@@ -84,7 +84,7 @@ function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
 }
 
 /** The abilities that hurt an attacker through HandlerRoughSkin: Rough Skin and Iron Barbs. */
-const ROUGH_SKIN = new Set(['roughskin', 'ironbarbs'])
+export const ROUGH_SKIN: ReadonlySet<string> = new Set(['roughskin', 'ironbarbs'])
 
 /** Rough Skin and Iron Barbs (HandlerRoughSkin through BattleHandler_Damage with its pop-up): the
  * holder's pop-up around ServerControl_SimpleDamageCore's HP, gauge and the handler's line for
@@ -103,7 +103,7 @@ function roughSkin(scene: EffectScene, event: EventOf<'damage'>) {
 /** The abilities that heal through BattleHandler_RecoverHP with the pop-up and no line:
  * HandlerPoisonHeal's, and HandlerRainDish's and HandlerIceBody's through
  * CommonWeatherRecoveryAbility. */
-const POPUP_HEALS = new Set(['poisonheal', 'raindish', 'icebody'])
+export const POPUP_HEALS: ReadonlySet<string> = new Set(['poisonheal', 'raindish', 'icebody'])
 
 /** Poison Heal, Rain Dish and Ice Body (POPUP_HEALS): the pop-up around
  * ServerControl_RecoverHPCore's effect, HP and gauge, with no line. */

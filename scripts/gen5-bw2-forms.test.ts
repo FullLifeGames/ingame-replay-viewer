@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
 import { gen5 } from '../src/gen5/backend/names'
-import { FORM_FILES, formNumbers, gen5FormeOrders, type SpeciesFormes } from './gen5-bw2-forms'
+import {
+  FORM_FILES,
+  formNumbers,
+  type FormInput,
+  gen5FormeOrders,
+  type SpeciesFormes,
+} from './gen5-bw2-forms'
 import {
   dataJson,
   FORM_INPUT,
   FORM_ORDER,
   FORM_RECORDS,
   formsJson,
+  recordJson,
 } from './gen5-bw2-forms.fixtures'
 
 /** FORM_ORDER with one species' formes replaced. */
@@ -15,6 +22,7 @@ const reordered = (species: string, formes: SpeciesFormes['formes']): SpeciesFor
   FORM_ORDER.map((order) => (order.species === species ? { species, formes } : order))
 
 const LANDORUS = FORM_ORDER.find(({ species }) => species === 'Landorus')?.formes ?? {}
+const THERIAN = LANDORUS['Landorus-Therian'] ?? expect.fail('FORM_ORDER has no Landorus-Therian')
 
 // Scene: a replay names a forme such as Landorus-Therian, and Black 2 draws it by its form (#140).
 describe('formNumbers', () => {
@@ -47,7 +55,7 @@ describe('formNumbers', () => {
   })
 
   it("fails by forme name on a forme past its species' count", () => {
-    const formes = { ...LANDORUS, 'Landorus-Therian': { place: 4, ownData: true } }
+    const formes = { ...LANDORUS, 'Landorus-Therian': { ...THERIAN, place: 4 } }
     expect(() => formNumbers(FORM_INPUT, reordered('Landorus', formes))).toThrow(
       'Landorus-Therian lies at or past the count of forms pokebw2 gives Landorus',
     )
@@ -102,6 +110,59 @@ describe('formNumbers', () => {
 
 // Scene: the generator learns from @pkmn which species carry formes and where each forme sits, so
 // it reads the data.json of those species alone and no species name is typed by hand.
+// Scene: a new pin or a new @pkmn puts two formes of a species in another order, and Black 2 would
+// draw Rotom-Wash for Rotom-Heat (#158).
+describe("formNumbers on the formes' records", () => {
+  /** The error of FORM_INPUT with `changed` texts. */
+  const failing = (changed: FormInput) => {
+    try {
+      formNumbers({ ...FORM_INPUT, ...changed }, FORM_ORDER)
+    } catch (error) {
+      return (error as Error).message
+    }
+    return 'no error'
+  }
+
+  it('fails by forme name on two records that changed places', () => {
+    const swapped = {
+      'Rotom-Heat': FORM_INPUT['Rotom-Wash'] ?? '',
+      'Rotom-Wash': FORM_INPUT['Rotom-Heat'] ?? '',
+    }
+    expect(failing(swapped)).toBe(
+      "Rotom-Heat: the record at its form has other types than @pkmn's gen5 data",
+    )
+  })
+
+  it.each([
+    ['types', recordJson(['BUG', 'BUG'], ['LEVITATE', 'RUN_AWAY', 'RAIN_DISH'], 500)],
+    ['abilities', recordJson(['BUG', 'FIRE'], ['LEVITATE', 'RUN_AWAY', 'NONE'], 500)],
+    ['stats', recordJson(['BUG', 'FIRE'], ['LEVITATE', 'RUN_AWAY', 'RAIN_DISH'], 501)],
+  ])('fails by forme name on a record with other %s', (role, text) => {
+    expect(failing({ 'Rotom-Heat': text })).toBe(
+      `Rotom-Heat: the record at its form has other ${role} than @pkmn's gen5 data`,
+    )
+  })
+
+  // Scene: the sparse checkout lacks the file of a record that forms.json lists.
+  it('fails by forme name on a listed record without a file or without its keys', () => {
+    expect(failing({ 'Rotom-Heat': '' })).toBe(
+      'Rotom-Heat: res/pokemon/forms.json lists its record, and the checkout has no file of it',
+    )
+    expect(failing({ 'Rotom-Heat': '{}' })).toBe(
+      'Rotom-Heat: its record lacks types, abilities, hidden_ability or base_stats',
+    )
+  })
+
+  // Scene: Darmanitan's Zen Mode holds its species' abilities in the game and Zen Mode in @pkmn.
+  it("leaves out the abilities of a forme that a battle alone brings, and gives @pkmn's otherwise", () => {
+    const formes = gen5FormeOrders().flatMap((order) => Object.entries(order.formes))
+    const abilities = new Map(formes.map(([name, { data }]) => [name, data.abilities]))
+    expect(abilities.has('Darmanitan-Zen')).toBe(true)
+    expect(abilities.get('Darmanitan-Zen')).toBeUndefined()
+    expect(abilities.get('Landorus-Therian')).toEqual(['Intimidate'])
+  })
+})
+
 describe('gen5FormeOrders', () => {
   const orders = gen5FormeOrders()
   const of = (species: string) => orders.find((order) => order.species === species)?.formes
@@ -109,10 +170,10 @@ describe('gen5FormeOrders', () => {
     gen5.species.get(species)?.formeOrder?.findIndex((forme) => forme === name)
 
   it("gives each forme its place in its base species' formeOrder, and whether its data differs", () => {
-    expect(of('Landorus')).toEqual({
+    expect(of('Landorus')).toMatchObject({
       'Landorus-Therian': { place: placeIn('Landorus', 'Landorus-Therian'), ownData: true },
     })
-    expect(of('Keldeo')?.['Keldeo-Resolute']).toEqual({
+    expect(of('Keldeo')?.['Keldeo-Resolute']).toMatchObject({
       place: placeIn('Keldeo', 'Keldeo-Resolute'),
       ownData: false,
     })
@@ -131,12 +192,17 @@ describe('gen5FormeOrders', () => {
 })
 
 describe('FORM_FILES', () => {
-  it("names forms.json and each species' data.json by the species' ID", () => {
+  it("names forms.json, each species' data.json by the species' ID and each forme's record by its place", () => {
     expect(FORM_FILES.records).toBe('res/pokemon/forms.json')
     expect(FORM_FILES.Landorus).toBe('res/pokemon/landorus/data.json')
     expect(Object.keys(FORM_FILES)).toEqual([
       'records',
       ...gen5FormeOrders().map(({ species }) => species),
+      ...gen5FormeOrders().flatMap(({ formes }) => Object.keys(formes)),
     ])
+    const { place } = gen5FormeOrders().find(({ species }) => species === 'Landorus')?.formes[
+      'Landorus-Therian'
+    ] ?? { place: NaN }
+    expect(FORM_FILES['Landorus-Therian']).toBe(`res/pokemon/landorus/form_${String(place)}.json`)
   })
 })

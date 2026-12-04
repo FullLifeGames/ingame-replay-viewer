@@ -22,7 +22,7 @@ import type { EventOf } from './rules.ts'
 
 /** The line each move's handler puts as its charge starts, by the move's ID: the moves whose
  * charge skip plays. */
-const CHARGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
+export const CHARGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
   solarbeam: GEN5_EFFECT_LINES.absorbedLight,
 }
 

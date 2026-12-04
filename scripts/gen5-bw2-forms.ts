@@ -3,27 +3,28 @@
 // res/pokemon/<species>/data.json) and lists the forms with a personal record of their own
 // (res/pokemon/forms.json), but names no forme; @pkmn names them, and the place of a forme in its
 // base species' `formeOrder` is its form in the game (D1). The reader holds that order to
-// pokebw2's count and records of each species and throws by name where they disagree; a reorder
-// among formes that all have records, or all have none, passes (D2). Part of build/gen5/bw2.json
-// under `forms`; the errors name species, formes, constants and files, and show no number of
-// pokebw2.
+// pokebw2's count and records of each species and throws by name where they disagree, and
+// gen5-bw2-form-records.ts holds each record to its forme's data; a reorder among formes without
+// a record passes (D2). Part of build/gen5/bw2.json under `forms`; the errors name species, formes,
+// constants and files, and show no number of pokebw2.
 import { type Specie, toID } from '@pkmn/data'
 
 import { gen5 } from '../src/gen5/backend/names.ts'
 import type { FormNumbers } from '../src/gen5/bw2-numbers.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
+import { checkFormRecord, type FormeData, formeData, PKMN } from './gen5-bw2-form-records.ts'
 import { parsed } from './gen5-bw2-json.ts'
 
 /** One base species with formes in @pkmn's Gen 5 data: each Gen 5 forme other than the base, by
- * name, with its place in the base's `formeOrder` and whether its types, abilities or base stats
- * differ from the base's. */
+ * name, with its place in the base's `formeOrder`, whether its types, abilities or base stats differ
+ * from the base's, and those data. */
 export interface SpeciesFormes {
   species: string
-  formes: Readonly<Record<string, { place: number; ownData: boolean }>>
+  formes: Readonly<Record<string, { place: number; ownData: boolean; data: FormeData }>>
 }
 
-/** The texts the reader takes: res/pokemon/forms.json under `records`, and each species' data.json
- * under its base species' name. */
+/** The texts the reader takes: res/pokemon/forms.json under `records`, each species' data.json under
+ * its base species' name, and each forme's record under the forme's name, empty without a file. */
 export type FormInput = Readonly<Record<string, string>>
 
 /** The file of the forms with a record of their own. */
@@ -41,7 +42,7 @@ function formesOf(base: Specie): SpeciesFormes['formes'] {
     order.flatMap((name, place) => {
       const forme = gen5.species.get(name)
       if (forme?.name !== name || place === 0) return []
-      return [[name, { place, ownData: ownData(forme, base) }]]
+      return [[name, { place, ownData: ownData(forme, base), data: formeData(forme) }]]
     }),
   )
 }
@@ -54,20 +55,35 @@ export function gen5FormeOrders(): SpeciesFormes[] {
     .filter(({ formes }) => Object.keys(formes).length > 0)
 }
 
-/** The files the reader takes, by role: forms.json, and each species' data.json under the name of
- * its base species, in the folder of its ID (`directory` in pokebw2's tools/data/species_data.py). */
+/** The folder of a species, by its ID (`directory` in pokebw2's tools/data/species_data.py). */
+const folderOf = (species: string) => `res/pokemon/${toID(species)}`
+
+/** The file of each forme's record, by the forme's name. pokebw2 has one for some formes alone and
+ * says in forms.json for which, so the checkout may lack a file of this list. */
+export const FORM_RECORD_FILES: Readonly<Record<string, string>> = Object.fromEntries(
+  gen5FormeOrders().flatMap(({ species, formes }) =>
+    Object.entries(formes).map(([name, { place }]) => [
+      name,
+      `${folderOf(species)}/form_${String(place)}.json`,
+    ]),
+  ),
+)
+
+/** The files the reader takes, by role: forms.json, each species' data.json under the name of its
+ * base species, and the formes' records. */
 export const FORM_FILES: Readonly<Record<string, string>> = {
   records: RECORDS,
   ...Object.fromEntries(
-    gen5FormeOrders().map(({ species }) => [species, `res/pokemon/${toID(species)}/data.json`]),
+    gen5FormeOrders().map(({ species }) => [species, `${folderOf(species)}/data.json`]),
   ),
+  ...FORM_RECORD_FILES,
 }
-
-/** What @pkmn's data is called in a message: one with "Gen 5" would be withheld (bw2Error). */
-const PKMN = "@pkmn's gen5 data"
 
 /** pokebw2's constant of a base species, such as SPECIES_LANDORUS. */
 const constantOf = (species: string) => `SPECIES_${toID(species).toUpperCase()}`
+
+/** A record's key, as recordKeys gives it. */
+const recordKey = (species: string, place: number) => `${constantOf(species)}/${String(place)}`
 
 const isRecord = (entry: unknown): entry is [string, number] =>
   Array.isArray(entry) && typeof entry[0] === 'string' && Number.isInteger(entry[1])
@@ -106,9 +122,22 @@ function checkSpecies(order: SpeciesFormes, files: FormInput, records: Set<strin
     if (place >= count) {
       throw bw2Error(`${name} lies at or past the count of forms pokebw2 gives ${species}`)
     }
-    if (ownData && !palette && !records.has(`${constantOf(species)}/${String(place)}`)) {
+    if (ownData && !palette && !records.has(recordKey(species, place))) {
       throw bw2Error(`${name} differs from ${species}, and ${RECORDS} lists no record of its form`)
     }
+  }
+}
+
+/** Throws by forme name where a record that forms.json lists has no file or other contents than
+ * the forme at its place. */
+function checkContents({ species, formes }: SpeciesFormes, files: FormInput, records: Set<string>) {
+  for (const [name, { place, data }] of Object.entries(formes)) {
+    if (!records.has(recordKey(species, place))) continue
+    const text = files[name] ?? ''
+    if (text === '') {
+      throw bw2Error(`${name}: ${RECORDS} lists its record, and the checkout has no file of it`)
+    }
+    checkFormRecord(name, data, text)
   }
 }
 
@@ -142,6 +171,7 @@ export function formNumbers(
   const records = recordKeys(files.records)
   for (const order of orders) checkSpecies(order, files, records)
   checkRecords(records, orders)
+  for (const order of orders) checkContents(order, files, records)
   return Object.fromEntries(
     orders.flatMap(({ formes }) =>
       Object.entries(formes).map(([name, { place }]) => [name, place]),

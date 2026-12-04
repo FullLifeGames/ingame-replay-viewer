@@ -32,7 +32,7 @@ describe('quietLines', () => {
   const GAUGE_LINE =
     'gauge places found: 4 layouts, 6 constants, sBtlvEffect in main RAM, objMode in one byte'
   const FORMS_LINE =
-    "forms checked: each species' count and records against @pkmn's Gen 5 formes, not their order"
+    "forms checked: each species' count and each record's contents against @pkmn's Gen 5 formes"
 
   it('gives the pin, the count of symbols and the checks, and no address, offset or value', () => {
     expect(quietLines(REPORT_NUMBERS)).toEqual([
