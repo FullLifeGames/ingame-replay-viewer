@@ -4,10 +4,14 @@ import { buildBattleScript } from './build'
 import { NAMED_KINDS } from './census'
 import type { BattleScript } from './events'
 import { readLines } from './lines'
-import { REPLAYS } from './testing'
+import { DOUBLES_REPLAYS, REPLAYS } from './testing'
 import type { DroppedLine } from './types'
 
-const replays = REPLAYS.map(({ id, log }) => ({ id, log, script: buildBattleScript(log) }))
+const replays = [...REPLAYS, ...DOUBLES_REPLAYS].map(({ id, log }) => ({
+  id,
+  log,
+  script: buildBattleScript(log),
+}))
 
 /** The lines the events stand at. One line may give several events. */
 function ownLines(script: BattleScript): Set<number> {
@@ -32,10 +36,12 @@ function isSorted(numbers: readonly number[]): boolean {
  * The battle script as JSON lines: first the header, then the events and the dropped lines,
  * merged in log order, so a snapshot diff reads along the battle log.
  */
-function toJsonl({ gen, format, teams, preview, events, dropped }: BattleScript): string {
+function toJsonl(script: BattleScript): string {
+  const { gen, format, doubles, teams, preview, events, dropped } = script
   const rows = [...events, ...dropped].sort((a, b) => a.line - b.line)
-  // JSON drops an absent `preview`, so the header of a log without Team Preview stays as it was.
-  return [{ gen, format, teams, preview }, ...rows]
+  // JSON drops an absent `doubles` or `preview`, so the header of a single without Team Preview
+  // stays as it was.
+  return [{ gen, format, doubles, teams, preview }, ...rows]
     .map((row) => `${JSON.stringify(row)}\n`)
     .join('')
 }

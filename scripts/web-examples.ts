@@ -39,20 +39,21 @@ const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : Number(a > b
 
 /**
  * The list's text: each test replay's `format` and `players` as its JSON gives them, by id in
- * code-unit order, written as Prettier writes JSON (jsonText). Each JSON file is a test replay,
- * as replays.ts reads the folder.
+ * code-unit order, written as Prettier writes JSON (jsonText).
  */
 export function examplesText(files: readonly ReplayFile[]): string {
-  const examples = files
-    .filter(({ name }) => name.endsWith('.json'))
-    .map(exampleOf)
-    .toSorted(([a], [b]) => byCodeUnits(a, b))
+  const examples = files.map(exampleOf).toSorted(([a], [b]) => byCodeUnits(a, b))
   return jsonText(Object.fromEntries(examples))
 }
 
-/** The files of test/fixtures/replays/, in the order readdirSync gives. */
+/**
+ * The JSON files of test/fixtures/replays/, in the order readdirSync gives. Each is a test replay,
+ * as replays.ts reads the folder; the doubles replays stand in a subfolder, off the pages (#157).
+ */
 export const replayFiles = (dir = REPLAY_DIR): ReplayFile[] =>
-  readdirSync(dir).map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }))
+  readdirSync(dir)
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }))
 
 function main(): void {
   runCli('web-examples', () => {

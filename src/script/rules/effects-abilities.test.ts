@@ -10,11 +10,11 @@ const DUGTRIO = { side: 'near', index: 0 } as const
 const TYRANITAR = { side: 'far', index: 0 } as const
 const FRISK = '|-item||Leftovers|[from] ability: Frisk|[of] p1a: Dugtrio'
 
-/** Alice's Dugtrio meets Bob's Tyranitar and Skarmory, both in place, then `lines`. The build
- * refuses a `|gametype|doubles` line, so this log names no game type. */
+/** Alice's Dugtrio meets Bob's Tyranitar and Skarmory, both in place, then `lines`. */
 function twoFoesOf(...lines: string[]) {
   const log = [
     '|gen|5',
+    '|gametype|doubles',
     '|player|p1|Alice|1|',
     '|player|p2|Bob|2|',
     '|start',
