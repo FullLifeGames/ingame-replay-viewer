@@ -155,6 +155,23 @@ export function move(event: EventOf<'move'>, ctx: Context): void {
   )
 }
 
+/**
+ * Whether a move is at the foes as a whole, so that it plays once at the left one
+ * (`GetBattleMoveTarget`, src/battle_util.c): one that does damage or changes stats. Any other, such
+ * as Dark Void, plays at the first one it works on (`Cmd_attackanimation`).
+ */
+function isAtFoes({ move: name, spread }: EventOf<'move' | 'anim'>): boolean {
+  if (spread === undefined) return false
+  const { target, category, boosts } = Dex.moves.get(name)
+  return target.startsWith('allAdjacent') && (category !== 'Status' || Boolean(boosts))
+}
+
+/** Whom the animation is at: the left foe, even behind Protect, or the first one the move hits. */
+function aimOf(event: EventOf<'move' | 'anim'>, ctx: Context): PlacedRef {
+  const [target = event.user] = targetsOf(event)
+  return (isAtFoes(event) ? ctx.active.across(event.user) : undefined) ?? target
+}
+
 /** The MOVE of a move line, on the turn and with the look its lines name. */
 function animate(
   event: EventOf<'move'>,
@@ -163,8 +180,7 @@ function animate(
 ): Instruction {
   const animTurn = animTurnOf(event, events, ctx)
   showBeforeMove(event, animTurn, ctx)
-  const [target = event.user] = targetsOf(event)
-  return playMove({ ...event, ...animatedMove(event, ctx) }, target, animTurn, ctx)
+  return playMove({ ...event, ...animatedMove(event, ctx) }, aimOf(event, ctx), animTurn, ctx)
 }
 
 interface Played {
@@ -274,11 +290,13 @@ export function prepare(event: EventOf<'prepare'>, ctx: Context): void {
   hide(event, ctx)
 }
 
-/** Solar Beam's hit in sun on its charge turn; a beam that misses or fails plays nothing. */
+/** A hit on its charge turn, as Solar Beam's in sun; one that misses or fails plays nothing. */
 export function anim(event: EventOf<'anim'>, ctx: Context): void {
   if (event.miss || event.notarget || hitsNobody(event, ctx.near(1))) return
-  const animTurn = animTurnOfAnim(event)
-  showBeforeMove(event, animTurn, ctx)
-  const [target = event.user] = targetsOf(event)
-  playMove(event, target, animTurn, ctx)
+  const play = () => {
+    const animTurn = animTurnOfAnim(event)
+    showBeforeMove(event, animTurn, ctx)
+    playMove(event, aimOf(event, ctx), animTurn, ctx)
+  }
+  playInOrder(event, play, ctx)
 }

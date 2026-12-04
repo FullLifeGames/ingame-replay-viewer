@@ -184,18 +184,28 @@ function celebrates({ effect, line }: EventOf<'effectActivate'>, ctx: Context): 
   return true
 }
 
-/** The Pokémon out on the side across from `who`, the left one first, if one is. */
-const across = (who: PokemonRef, ctx: Context): PokemonRef | undefined =>
-  ctx.active.on(who.side === 'near' ? 'far' : 'near')[0]
+/** The Pokémon that `who` fell in love with: its start names it, or the move before that does. */
+function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
+  const told = ctx.script.events.slice(0, ctx.at)
+  const at = told.findLastIndex(
+    (event) =>
+      event.kind === 'effectStart' &&
+      toID(event.effect.name) === ATTRACT &&
+      sameMon(event.who, who),
+  )
+  const start = told[at]
+  if (start?.kind !== 'effectStart') return undefined
+  return start.source ?? told.slice(0, at).findLast((event) => event.kind === 'move')?.user
+}
 
 /**
  * The Pokémon of `[of]`. Attract's line each turn names the one its holder loves; with no `[of]`
- * that is the Pokémon out across, since infatuation ends as its source leaves the field.
+ * that is the one it fell in love with, or the Pokémon out across.
  */
 function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
   const { who, effect, source } = event
   if (source !== undefined || who === undefined || toID(effect.name) !== ATTRACT) return source
-  return across(who, ctx)
+  return loveOf(who, ctx) ?? ctx.active.across(who)
 }
 
 /** Whether a Pursuit's activation in this turn called `who` back before its switch. */

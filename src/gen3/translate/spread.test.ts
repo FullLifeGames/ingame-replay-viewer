@@ -36,6 +36,25 @@ const ROCK_SLIDE = '|move|p1a: Dugtrio|Rock Slide|p2a: Tyranitar|[spread] p2a,p2
 const EARTHQUAKE = '|move|p1a: Dugtrio|Earthquake|p2b: Zapdos|[spread] p2a,p1b'
 
 describe('a spread move', () => {
+  // Scene: a Power Herb lets Dugtrio fire Razor Wind in the turn it charges.
+  it('plays the same way when the log names those it hits in its animation', () => {
+    const scene = doublesSceneOf(
+      '|move|p1a: Dugtrio|Razor Wind||[still]',
+      '|-prepare|p1a: Dugtrio|Razor Wind',
+      '|-anim|p1a: Dugtrio|Razor Wind|p2a: Tyranitar|[spread] p2a,p2b',
+      '|-crit|p2b: Zapdos',
+      '|-damage|p2a: Tyranitar|60/100',
+      '|-damage|p2b: Zapdos|40/100',
+    )
+
+    expect(movesOf(scene).slice(1)).toEqual([
+      moveFrom('near', 'far', 'Razor Wind', 1),
+      ...hits('normal', 'far', 'farRight'),
+      ...bars(['far', 60], ['farRight', 40]),
+    ])
+    expect(textOf(scene).at(-1)).toBe('A critical hit on the opposing Zapdos!')
+  })
+
   it('hits two foes together, moves their bars together, then says the lines of each', () => {
     const scene = doublesSceneOf(
       '|move|p1a: Dugtrio|Blizzard|p2a: Tyranitar|[spread] p2a,p2b',
@@ -126,7 +145,7 @@ describe('those a spread move does not hit', () => {
     expect(scene).toEqual([
       'Dugtrio used Rock Slide!',
       'The opposing Tyranitar avoided the attack!',
-      moveFrom('near', 'farRight', 'Rock Slide'),
+      moveFrom('near', 'far', 'Rock Slide'),
       { op: 'hit', side: 'farRight', effectiveness: 'super' },
       { op: 'hp', side: 'farRight', hp: 20 },
       "It's super effective on the opposing Zapdos!",
@@ -158,7 +177,7 @@ describe('those a spread move does not hit', () => {
       "It doesn't affect the opposing Tyranitar…",
       "The opposing Zapdos's Attack fell!",
     ])
-    expect(scene[2]).toEqual(moveFrom('near', 'farRight', 'Growl'))
+    expect(scene[2]).toEqual(moveFrom('near', 'far', 'Growl'))
   })
 
   it('say so in a log that ends there', () => {

@@ -12,7 +12,7 @@ import { isHit, type SpreadHit, type SpreadOrder } from './spread-order'
  * plays its hits too; before the lines of each later target the text box empties
  * (`BattleScript_FlushMessageBox`).
  */
-export function playInOrder(event: EventOf<'move'>, play: () => void, ctx: Context): void {
+export function playInOrder(event: EventOf<'move' | 'anim'>, play: () => void, ctx: Context): void {
   const order = ctx.spreads.get(event)
   if (order === undefined) {
     play()
@@ -41,7 +41,7 @@ export function playWaiting(event: ScriptEvent, ctx: Context): void {
  * The hits of a spread move together, then its bars; the events of both then say their lines alone.
  * Two Pokémon that share a place in the game's team move their bars one by one (#160, D7).
  */
-function hitAll({ user }: EventOf<'move'>, { targets }: SpreadOrder, ctx: Context): void {
+function hitAll({ user }: EventOf<'move' | 'anim'>, { targets }: SpreadOrder, ctx: Context): void {
   const hits = targets.flatMap((own) => own.filter(isHit).slice(0, 1))
   ctx.spread = { user, hits }
   const effectiveness = soundOf(hits)

@@ -47,6 +47,39 @@ describe('a move in a double', () => {
     )
   })
 
+  // `GetBattleMoveTarget` (src/battle_util.c of the pinned expansion): TARGET_BOTH and
+  // TARGET_FOES_AND_ALLY aim at the left foe, or at the right one once the left one fainted.
+  it.each([
+    ['Rock Slide', 'p2b'],
+    ['Earthquake', 'p2b,p1b'],
+    ['Earthquake', 'p1b'],
+  ])('aims %s at the left foe behind Protect as it hits %s', (name, spread) => {
+    const scene = doublesSceneOf(
+      `|move|p1a: Dugtrio|${name}|p2b: Zapdos|[spread] ${spread}`,
+      '|-activate|p2a: Tyranitar|move: Protect',
+    )
+
+    expect(scene).toContainEqual(moveFrom('near', 'far', name))
+  })
+
+  // Its script runs for one foe after the other (`MoveEndNextTarget`), so it plays at the first one
+  // it works on.
+  it('aims a status move at the foe it works on', () => {
+    const scene = doublesSceneOf(
+      '|move|p1a: Dugtrio|Dark Void|p2a: Tyranitar|[spread] p2b',
+      '|-activate|p2a: Tyranitar|move: Protect',
+      '|-status|p2b: Zapdos|slp',
+    )
+
+    expect(scene).toContainEqual(moveFrom('near', 'farRight', 'Dark Void'))
+  })
+
+  it('aims a move on its own side at its user', () => {
+    const dew = '|move|p1a: Dugtrio|Life Dew|p1a: Dugtrio|[spread] p1a,p1b'
+
+    expect(doublesSceneOf(dew)).toContainEqual(moveFrom('near', 'near', 'Life Dew'))
+  })
+
   // Scene: Earthquake hits Tyranitar and Dugtrio's own ally, and Zapdos is immune.
   it('plays a spread move that one Pokémon is immune to, with a hit on each of the others', () => {
     const scene = doublesSceneOf(

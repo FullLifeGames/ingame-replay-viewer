@@ -152,7 +152,7 @@ export function orderSpreads(script: BattleScript): { script: BattleScript; spre
   const spreads = new Map<ScriptEvent, SpreadOrder>()
   const events = [...script.events]
   for (const [at, event] of script.events.entries()) {
-    if (event.kind !== 'move' || event.spread === undefined) continue
+    if (!('spread' in event)) continue
     const told = eventsOfMove(script, event, at + 1)
     const order = orderOf(tell(event.user, event.spread, told))
     events.splice(at + 1, told.length, ...order.before, ...order.targets.flat(), ...order.after)

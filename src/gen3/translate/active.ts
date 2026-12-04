@@ -47,6 +47,11 @@ export class Active {
     })
   }
 
+  /** The Pokémon out across from `who`, the left one first, if one is. */
+  across({ side }: PokemonRef): PlacedRef | undefined {
+    return this.on(side === 'near' ? 'far' : 'near')[0]
+  }
+
   /** Whether `ref` stands at both positions of its side: a disguise beside the one it copies. */
   isTwice({ side, index }: PokemonRef): boolean {
     return this.on(side).filter((one) => one.index === index).length > 1
