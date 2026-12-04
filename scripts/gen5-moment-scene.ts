@@ -104,10 +104,13 @@ export function textId(bank: string, label: string): number {
   return id
 }
 
-/** The text of message `id` in a text bank, as pokebw2 writes it. */
+/** The text of message `id` in a text bank, as pokebw2 writes it; throws by the message's label,
+ * never by its ID, since CI's log is public. */
 export function textLine(bank: string, id: number): string {
-  const line = lines(bank)[id]
-  const at = line?.indexOf(' = ') ?? -1
-  if (line === undefined || at < 0) throw new Error(`the text bank has no message ${String(id)}`)
+  const line = lines(bank)[id] ?? ''
+  const [label] = line.split(' ', 1)
+  if (!label) throw new Error('the text bank ends before the message')
+  const at = line.indexOf(' = ')
+  if (at < 0) throw new Error(`the text bank has no text behind ${label}`)
   return line.slice(at + 3)
 }
