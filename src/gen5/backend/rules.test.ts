@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ScriptEvent } from '../../script/events.ts'
-import { eventsFrom, NEXT, scriptOf } from '../../script/testing.ts'
+import { doublesScriptOf, eventsFrom, NEXT, scriptOf } from '../../script/testing.ts'
 import { type Outcome, outcomesOf, ruleFallbacks, ruleOf } from './rules.ts'
 
 const shown = (outcome: Outcome) => outcome.as
@@ -229,6 +229,13 @@ describe('outcomesOf the kinds that play and those that do not', () => {
       'setHp unplayed',
       'transform unplayed',
     ])
+  })
+
+  it('lists the kinds that only a double logs as unplayed (#157)', () => {
+    const lines = ['|swap|p2b: Zapdos|0', '|-waiting|p1a: Dugtrio|p1b: Skarmory', '|-combine']
+    const { events } = doublesScriptOf(...lines)
+    expect(events.slice(-3).map(({ kind }) => kind)).toEqual(['swap', 'waiting', 'combine'])
+    expect(outcomesOf(events).slice(-3).map(shown)).toEqual(['unplayed', 'unplayed', 'unplayed'])
   })
 })
 

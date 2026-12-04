@@ -73,6 +73,16 @@ describe('the preview of a battle script', () => {
     expect(preview?.near[3]).toEqual({ species: 'Arceus', level: 100 })
   })
 
+  // Scene: a Gen 9 Champions log previews a Mawile, which no Gen 9 game holds (#157).
+  it('names a species that the generation of the log lacks', () => {
+    const { preview } = buildBattleScript(
+      ['|gen|9', '|player|p1|Alice|1|', '|player|p2|Bob|2|', '|clearpoke']
+        .concat('|poke|p1|Mawile, L50, M|', '|teampreview')
+        .join('\n'),
+    )
+    expect(preview?.near).toEqual([{ species: 'Mawile', gender: 'M', level: 50 }])
+  })
+
   it('stays dropped lines with the reason "preview"', () => {
     const { dropped } = buildBattleScript(log())
     const lines = dropped.filter(({ reason }) => reason === 'preview').map(({ text }) => text)

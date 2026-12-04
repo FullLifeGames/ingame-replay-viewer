@@ -1,0 +1,171 @@
+{"gen":5,"format":"[Gen 5] VGC 2013","doubles":{"line":3},"teams":{"near":[{"species":"Abomasnow","name":"Mr. O'Neal","gender":"F","level":50,"shiny":false},{"species":"Articuno","name":"Articuno","level":50,"shiny":true},{"species":"Amoonguss","name":"Amoonguss","gender":"M","level":50,"shiny":false},{"species":"Heatran","name":"Heatran","gender":"F","level":50,"shiny":false},{"species":"Jellicent","name":"Jellicent","gender":"M","level":50,"shiny":false},{"species":"Hitmontop","name":"Hitmontop","gender":"M","level":50,"shiny":false}],"far":[{"species":"Politoed","name":"Politoed","gender":"F","level":50,"shiny":false},{"species":"Kingdra","name":"Kingdra","gender":"M","level":50,"shiny":false},{"species":"Hydreigon","name":"Hydreigon","gender":"M","level":50,"shiny":false},{"species":"Scizor","name":"Scizor","gender":"M","level":50,"shiny":false},{"species":"Thundurus","name":"Thundurus","gender":"M","level":50,"shiny":false},{"species":"Breloom","name":"Breloom","gender":"M","level":50,"shiny":false}]},"preview":{"near":[{"species":"Abomasnow","gender":"F","level":50},{"species":"Articuno","level":50},{"species":"Amoonguss","gender":"M","level":50},{"species":"Heatran","gender":"F","level":50},{"species":"Jellicent","gender":"M","level":50},{"species":"Hitmontop","gender":"M","level":50}],"far":[{"species":"Politoed","gender":"F","level":50},{"species":"Kingdra","gender":"M","level":50},{"species":"Hydreigon","gender":"M","level":50},{"species":"Scizor","gender":"M","level":50},{"species":"Thundurus","gender":"M","level":50},{"species":"Breloom","gender":"M","level":50}]}}
+{"line":0,"text":"|j|☆defiantvgc","reason":"chat"}
+{"line":1,"text":"|j|☆12lonbiatiger","reason":"chat"}
+{"line":2,"text":"|t:|1795001181","reason":"timestamp"}
+{"line":3,"text":"|gametype|doubles","reason":"metadata"}
+{"kind":"player","line":4,"side":"near","name":"defiantvgc","avatar":"spark-casual"}
+{"kind":"player","line":5,"side":"far","name":"12lonbiatiger","avatar":"harlequin"}
+{"line":6,"text":"|gen|5","reason":"metadata"}
+{"line":7,"text":"|tier|[Gen 5] VGC 2013","reason":"metadata"}
+{"line":8,"text":"|rated|Tournament battle","reason":"metadata"}
+{"line":9,"text":"|rule|Species Clause: Limit one of each Pokemon","reason":"rule"}
+{"line":10,"text":"|rule|Item Clause: Limit 1 of each item","reason":"rule"}
+{"line":11,"text":"|clearpoke","reason":"preview"}
+{"line":12,"text":"|poke|p1|Abomasnow, L50, F|item","reason":"preview"}
+{"line":13,"text":"|poke|p1|Articuno, L50|item","reason":"preview"}
+{"line":14,"text":"|poke|p1|Amoonguss, L50, M|item","reason":"preview"}
+{"line":15,"text":"|poke|p1|Heatran, L50, F|item","reason":"preview"}
+{"line":16,"text":"|poke|p1|Jellicent, L50, M|item","reason":"preview"}
+{"line":17,"text":"|poke|p1|Hitmontop, L50, M|item","reason":"preview"}
+{"line":18,"text":"|poke|p2|Politoed, L50, F|item","reason":"preview"}
+{"line":19,"text":"|poke|p2|Kingdra, L50, M|item","reason":"preview"}
+{"line":20,"text":"|poke|p2|Hydreigon, L50, M|item","reason":"preview"}
+{"line":21,"text":"|poke|p2|Scizor, L50, M|item","reason":"preview"}
+{"line":22,"text":"|poke|p2|Thundurus, L50, M|item","reason":"preview"}
+{"line":23,"text":"|poke|p2|Breloom, L50, M|item","reason":"preview"}
+{"line":24,"text":"|teampreview|4","reason":"preview"}
+{"line":25,"text":"|j| dododano","reason":"chat"}
+{"line":26,"text":"|inactive|Battle timer is ON: inactive players will automatically lose when time's up. (requested by 12lonbiatiger)","reason":"timer"}
+{"line":27,"text":"|inactive|defiantvgc also wants the timer to be on.","reason":"timer"}
+{"line":28,"text":"|c|☆12lonbiatiger|gl","reason":"chat"}
+{"line":29,"text":"|l| dododano","reason":"chat"}
+{"line":30,"text":"|j| dododano","reason":"chat"}
+{"line":31,"text":"|j| 1stcharizadxglazer","reason":"chat"}
+{"line":32,"text":"|inactive|defiantvgc has 120 seconds left.","reason":"timer"}
+{"line":33,"text":"|inactive|12lonbiatiger has 120 seconds left.","reason":"timer"}
+{"line":34,"text":"|j| DeDonutNoob","reason":"chat"}
+{"line":35,"text":"|inactive|defiantvgc has 90 seconds left.","reason":"timer"}
+{"line":36,"text":"|inactive|12lonbiatiger has 90 seconds left.","reason":"timer"}
+{"line":37,"text":"|inactive|12lonbiatiger has 60 seconds left.","reason":"timer"}
+{"line":38,"text":"|","reason":"spacer"}
+{"line":39,"text":"|t:|1795001273","reason":"timestamp"}
+{"kind":"teamSize","line":40,"side":"near","size":4}
+{"kind":"teamSize","line":41,"side":"far","size":4}
+{"kind":"battleStart","line":42}
+{"kind":"switchIn","line":43,"who":{"side":"near","index":1,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"switchIn","line":44,"who":{"side":"near","index":0,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"switchIn","line":45,"who":{"side":"far","index":5,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"switchIn","line":46,"who":{"side":"far","index":2,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"ability","line":47,"who":{"side":"near","index":1,"position":"left"},"ability":"Pressure"}
+{"kind":"weather","line":48,"weather":"Hail","phase":"start","cause":{"name":"Snow Warning","kind":"ability"},"source":{"side":"near","index":0,"position":"right"}}
+{"kind":"turn","line":49,"number":1}
+{"line":50,"text":"|","reason":"spacer"}
+{"line":51,"text":"|t:|1795001298","reason":"timestamp"}
+{"kind":"switchIn","line":52,"who":{"side":"far","index":0,"position":"left"},"replaces":{"side":"far","index":5,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"weather","line":53,"weather":"Rain","phase":"start","cause":{"name":"Drizzle","kind":"ability"},"source":{"side":"far","index":0,"position":"left"}}
+{"kind":"move","line":54,"user":{"side":"far","index":2,"position":"right"},"move":"Flamethrower","target":{"side":"near","index":0,"position":"right"}}
+{"kind":"damage","line":56,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":13,"max":48},"effectiveness":"super","folded":[55]}
+{"kind":"move","line":57,"user":{"side":"near","index":1,"position":"left"},"move":"Blizzard","target":{"side":"far","index":0,"position":"left"},"spread":[{"side":"far","index":2,"position":"right"}]}
+{"kind":"miss","line":58,"user":{"side":"near","index":1,"position":"left"},"target":{"side":"far","index":0,"position":"left"}}
+{"kind":"damage","line":60,"who":{"side":"far","index":2,"position":"right"},"hp":{"hp":0,"max":48},"effectiveness":"super","folded":[59]}
+{"kind":"faint","line":61,"who":{"side":"far","index":2,"position":"right"}}
+{"kind":"move","line":62,"user":{"side":"near","index":0,"position":"right"},"move":"Blizzard","target":{"side":"far","index":0,"position":"left"},"miss":true}
+{"kind":"miss","line":63,"user":{"side":"near","index":0,"position":"right"},"target":{"side":"far","index":0,"position":"left"}}
+{"line":64,"text":"|","reason":"spacer"}
+{"kind":"weather","line":65,"weather":"Rain","phase":"upkeep"}
+{"line":66,"text":"|upkeep","reason":"upkeep"}
+{"line":67,"text":"|","reason":"spacer"}
+{"line":68,"text":"|t:|1795001311","reason":"timestamp"}
+{"kind":"switchIn","line":69,"who":{"side":"far","index":1,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"turn","line":70,"number":2}
+{"line":71,"text":"|","reason":"spacer"}
+{"line":72,"text":"|t:|1795001317","reason":"timestamp"}
+{"kind":"move","line":73,"user":{"side":"far","index":1,"position":"right"},"move":"Substitute","target":{"side":"far","index":1,"position":"right"}}
+{"kind":"effectStart","line":74,"who":{"side":"far","index":1,"position":"right"},"effect":{"name":"Substitute"}}
+{"kind":"damage","line":75,"who":{"side":"far","index":1,"position":"right"},"hp":{"hp":36,"max":48}}
+{"kind":"move","line":76,"user":{"side":"near","index":1,"position":"left"},"move":"Blizzard","target":{"side":"far","index":0,"position":"left"},"spread":[{"side":"far","index":0,"position":"left"}]}
+{"kind":"miss","line":77,"user":{"side":"near","index":1,"position":"left"},"target":{"side":"far","index":1,"position":"right"}}
+{"kind":"damage","line":79,"who":{"side":"far","index":0,"position":"left"},"hp":{"hp":39,"max":48},"effectiveness":"resisted","folded":[78]}
+{"kind":"move","line":80,"user":{"side":"far","index":0,"position":"left"},"move":"Icy Wind","target":{"side":"near","index":0,"position":"right"},"spread":[{"side":"near","index":1,"position":"left"},{"side":"near","index":0,"position":"right"}]}
+{"kind":"damage","line":81,"who":{"side":"near","index":1,"position":"left"},"hp":{"hp":45,"max":48}}
+{"kind":"damage","line":82,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":8,"max":48}}
+{"kind":"statChange","line":83,"who":{"side":"near","index":1,"position":"left"},"stat":"spe","stages":-1}
+{"kind":"statChange","line":84,"who":{"side":"near","index":0,"position":"right"},"stat":"spe","stages":-1}
+{"kind":"move","line":85,"user":{"side":"near","index":0,"position":"right"},"move":"Giga Drain","target":{"side":"far","index":0,"position":"left"}}
+{"kind":"damage","line":87,"who":{"side":"far","index":0,"position":"left"},"hp":{"hp":14,"max":48},"effectiveness":"super","folded":[86]}
+{"kind":"heal","line":88,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":20,"max":48},"cause":{"name":"drain"},"source":{"side":"far","index":0,"position":"left"}}
+{"line":89,"text":"|","reason":"spacer"}
+{"kind":"weather","line":90,"weather":"Rain","phase":"upkeep"}
+{"line":91,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":92,"number":3}
+{"line":93,"text":"|","reason":"spacer"}
+{"line":94,"text":"|t:|1795001332","reason":"timestamp"}
+{"kind":"move","line":95,"user":{"side":"far","index":0,"position":"left"},"move":"Helping Hand","target":{"side":"far","index":1,"position":"right"}}
+{"kind":"singleTurn","line":96,"who":{"side":"far","index":1,"position":"right"},"effect":{"name":"Helping Hand"},"source":{"side":"far","index":0,"position":"left"}}
+{"kind":"move","line":97,"user":{"side":"far","index":1,"position":"right"},"move":"Muddy Water","target":{"side":"near","index":0,"position":"right"},"spread":[{"side":"near","index":1,"position":"left"},{"side":"near","index":0,"position":"right"}]}
+{"kind":"damage","line":100,"who":{"side":"near","index":1,"position":"left"},"hp":{"hp":1,"max":48},"crit":true,"folded":[98]}
+{"kind":"damage","line":101,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":4,"max":48},"effectiveness":"resisted","folded":[99]}
+{"kind":"statChange","line":102,"who":{"side":"near","index":1,"position":"left"},"stat":"accuracy","stages":-1}
+{"kind":"move","line":103,"user":{"side":"near","index":1,"position":"left"},"move":"Blizzard","target":{"side":"far","index":0,"position":"left"},"spread":[{"side":"far","index":0,"position":"left"}]}
+{"kind":"miss","line":104,"user":{"side":"near","index":1,"position":"left"},"target":{"side":"far","index":1,"position":"right"}}
+{"kind":"damage","line":106,"who":{"side":"far","index":0,"position":"left"},"hp":{"hp":6,"max":48},"effectiveness":"resisted","folded":[105]}
+{"kind":"move","line":107,"user":{"side":"near","index":0,"position":"right"},"move":"Giga Drain","target":{"side":"far","index":0,"position":"left"}}
+{"kind":"damage","line":109,"who":{"side":"far","index":0,"position":"left"},"hp":{"hp":0,"max":48},"effectiveness":"super","folded":[108]}
+{"kind":"heal","line":110,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":7,"max":48},"cause":{"name":"drain"},"source":{"side":"far","index":0,"position":"left"}}
+{"kind":"faint","line":111,"who":{"side":"far","index":0,"position":"left"}}
+{"line":112,"text":"|","reason":"spacer"}
+{"kind":"weather","line":113,"weather":"Rain","phase":"upkeep"}
+{"line":114,"text":"|upkeep","reason":"upkeep"}
+{"line":115,"text":"|","reason":"spacer"}
+{"line":116,"text":"|t:|1795001338","reason":"timestamp"}
+{"kind":"switchIn","line":117,"who":{"side":"far","index":5,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"turn","line":118,"number":4}
+{"line":119,"text":"|","reason":"spacer"}
+{"line":120,"text":"|t:|1795001350","reason":"timestamp"}
+{"kind":"switchIn","line":121,"who":{"side":"near","index":4,"position":"left"},"replaces":{"side":"near","index":1,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"move","line":122,"user":{"side":"near","index":0,"position":"right"},"move":"Ice Shard","target":{"side":"far","index":5,"position":"left"}}
+{"kind":"damage","line":124,"who":{"side":"far","index":5,"position":"left"},"hp":{"hp":26,"max":48},"effectiveness":"super","folded":[123]}
+{"kind":"move","line":125,"user":{"side":"far","index":1,"position":"right"},"move":"Muddy Water","target":{"side":"near","index":0,"position":"right"},"spread":[{"side":"near","index":0,"position":"right"}]}
+{"kind":"immune","line":126,"who":{"side":"near","index":4,"position":"left"},"cause":{"name":"Water Absorb","kind":"ability"}}
+{"kind":"damage","line":128,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":0,"max":48},"effectiveness":"resisted","folded":[127]}
+{"kind":"faint","line":129,"who":{"side":"near","index":0,"position":"right"}}
+{"kind":"move","line":130,"user":{"side":"far","index":5,"position":"left"},"move":"Spore","target":{"side":"near","index":4,"position":"left"}}
+{"kind":"status","line":131,"who":{"side":"near","index":4,"position":"left"},"status":"slp","cause":{"name":"Spore","kind":"move"}}
+{"line":132,"text":"|","reason":"spacer"}
+{"kind":"weather","line":133,"weather":"Rain","phase":"upkeep"}
+{"line":134,"text":"|upkeep","reason":"upkeep"}
+{"line":135,"text":"|","reason":"spacer"}
+{"line":136,"text":"|t:|1795001359","reason":"timestamp"}
+{"kind":"switchIn","line":137,"who":{"side":"near","index":1,"position":"right"},"dragged":false,"hp":{"hp":1,"max":48}}
+{"kind":"ability","line":138,"who":{"side":"near","index":1,"position":"right"},"ability":"Pressure"}
+{"kind":"turn","line":139,"number":5}
+{"line":140,"text":"|","reason":"spacer"}
+{"line":141,"text":"|t:|1795001372","reason":"timestamp"}
+{"kind":"move","line":142,"user":{"side":"far","index":5,"position":"left"},"move":"Protect","target":{"side":"far","index":5,"position":"left"}}
+{"kind":"singleTurn","line":143,"who":{"side":"far","index":5,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":144,"user":{"side":"far","index":1,"position":"right"},"move":"Muddy Water","target":{"side":"near","index":4,"position":"left"},"spread":[]}
+{"kind":"immune","line":145,"who":{"side":"near","index":4,"position":"left"},"cause":{"name":"Water Absorb","kind":"ability"}}
+{"kind":"miss","line":146,"user":{"side":"far","index":1,"position":"right"},"target":{"side":"near","index":1,"position":"right"}}
+{"kind":"move","line":147,"user":{"side":"near","index":1,"position":"right"},"move":"Ice Beam","target":{"side":"far","index":5,"position":"left"}}
+{"kind":"block","line":148,"who":{"side":"far","index":5,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"cant","line":149,"who":{"side":"near","index":4,"position":"left"},"reason":{"name":"slp"}}
+{"line":150,"text":"|","reason":"spacer"}
+{"kind":"weather","line":151,"weather":"Rain","phase":"upkeep"}
+{"line":152,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":153,"number":6}
+{"line":154,"text":"|c|☆defiantvgc|the one positive rng I get didnt matter","reason":"chat"}
+{"line":155,"text":"|c|☆defiantvgc|.-.","reason":"chat"}
+{"line":156,"text":"|","reason":"spacer"}
+{"line":157,"text":"|t:|1795001397","reason":"timestamp"}
+{"kind":"move","line":158,"user":{"side":"far","index":1,"position":"right"},"move":"Muddy Water","target":{"side":"near","index":4,"position":"left"},"spread":[{"side":"near","index":1,"position":"right"}]}
+{"kind":"immune","line":159,"who":{"side":"near","index":4,"position":"left"},"cause":{"name":"Water Absorb","kind":"ability"}}
+{"kind":"damage","line":160,"who":{"side":"near","index":1,"position":"right"},"hp":{"hp":0,"max":48}}
+{"kind":"faint","line":161,"who":{"side":"near","index":1,"position":"right"}}
+{"kind":"move","line":162,"user":{"side":"far","index":5,"position":"left"},"move":"Bullet Seed","target":{"side":"near","index":4,"position":"left"}}
+{"kind":"damage","line":164,"who":{"side":"near","index":4,"position":"left"},"hp":{"hp":29,"max":48},"status":"slp","effectiveness":"super","folded":[163]}
+{"kind":"damage","line":167,"who":{"side":"near","index":4,"position":"left"},"hp":{"hp":0,"max":48},"crit":true,"effectiveness":"super","folded":[165,166]}
+{"kind":"faint","line":168,"who":{"side":"near","index":4,"position":"left"}}
+{"kind":"hitCount","line":169,"who":{"side":"near","index":4},"hits":2}
+{"line":170,"text":"|","reason":"spacer"}
+{"kind":"weather","line":171,"weather":"Rain","phase":"upkeep"}
+{"line":172,"text":"|upkeep","reason":"upkeep"}
+{"line":173,"text":"|c|☆12lonbiatiger|:)","reason":"chat"}
+{"line":174,"text":"|inactive|defiantvgc has 120 seconds left.","reason":"timer"}
+{"kind":"message","line":175,"text":"defiantvgc forfeited."}
+{"line":176,"text":"|","reason":"spacer"}
+{"kind":"win","line":177,"side":"far","name":"12lonbiatiger"}
+{"line":178,"text":"|n|☆defiantvgc|defiantvgc","reason":"chat"}
+{"line":179,"text":"|n|☆12lonbiatiger|12lonbiatiger","reason":"chat"}
+{"line":180,"text":"|n| dododano|dododano","reason":"chat"}
+{"line":181,"text":"|n| 1stcharizadxglazer|1stcharizadxglazer","reason":"chat"}
+{"line":182,"text":"|n| DeDonutNoob|dedonutnoob","reason":"chat"}

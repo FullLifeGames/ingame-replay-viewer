@@ -102,6 +102,13 @@ export function dropReasonOf(line: LogLine, started: boolean): DropReason | unde
   return line.key && dropReasonOfKind(line.key)
 }
 
+/**
+ * The reason a line of a kind @pkmn/protocol does not know is a dropped line: an open team sheet
+ * (`|showteam|`) shows a team before the battle, as Team Preview does.
+ */
+export const dropReasonOutsideProtocol = ({ text }: LogLine): DropReason =>
+  text.startsWith('|showteam|') ? 'preview' : 'unknown'
+
 /** Why every line of a kind is a dropped line, or undefined when the kind alone does not say. */
 export function dropReasonOfKind(key: Protocol.ArgName): DropReason | undefined {
   return REASONS[key]

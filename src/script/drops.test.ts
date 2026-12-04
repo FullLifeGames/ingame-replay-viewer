@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { noRuleReason } from './census'
-import { dropReasonOf } from './drops'
+import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
 import { readLines } from './lines'
 import type { LogLine } from './lines'
 import { NEXT, scriptOf } from './testing'
@@ -101,5 +101,19 @@ describe('dropReasonOf', () => {
     '|-foo|bar',
   ])('shows %j', (text) => {
     expect(dropReasonOf(lineOf(text), false)).toBeUndefined()
+  })
+})
+
+// @pkmn/protocol knows no `|showteam|`, with which a format shows both players' sheets.
+describe('a line outside the protocol', () => {
+  it('drops an open team sheet as preview', () => {
+    const text = '|showteam|p1|Dugtrio||ChoiceBand|ArenaTrap|Earthquake,RockSlide||||||50|'
+
+    expect(dropReasonOutsideProtocol(lineOf(text))).toBe('preview')
+    expect(scriptOf(text).dropped.at(-1)).toEqual({ line: NEXT, text, reason: 'preview' })
+  })
+
+  it.each(['|-foo|bar', '|showteams|p1|Dugtrio'])('keeps %j unknown', (text) => {
+    expect(scriptOf(text).dropped.at(-1)).toEqual({ line: NEXT, text, reason: 'unknown' })
   })
 })

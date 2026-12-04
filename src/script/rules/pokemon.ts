@@ -12,11 +12,13 @@ import {
   flagsOf,
   healthOf,
   numberOf,
+  placeOf,
   pokemonOf,
+  refInSlot,
   refOf,
   refOfPokemon,
 } from '../refs'
-import type { PokemonRef } from '../types'
+import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
 
 type SwitchKey = '|switch|' | '|drag|'
@@ -24,16 +26,16 @@ type SwitchKey = '|switch|' | '|drag|'
 function switchIn({ line, args, kwArgs, battle, before }: RuleInput<SwitchKey>): ScriptEvent[] {
   const [kind, ident, , hpStatus] = args
   const pokemon = pokemonOf(battle, ident, line)
-  const who = refOfPokemon(pokemon, line)
+  const who = refInSlot(pokemon, ident, line)
   // The slot is empty after a faint; otherwise the client held the Pokémon sent back.
-  const previous = before.active[who.side]
+  const previous = before.active[who.side][placeOf(who)]
   const from = 'from' in kwArgs ? kwArgs.from : undefined
   return [
     {
       kind: 'switchIn',
       line,
       who,
-      ...(previous ? { replaces: refOfPokemon(previous, line) } : {}),
+      ...(previous ? { replaces: refInSlot(previous, ident, line) } : {}),
       dragged: kind === 'drag',
       ...(from ? { cause: effectOf(from) } : {}),
       ...healthOf(hpStatus, pokemon.maxhp, line),
@@ -47,11 +49,11 @@ function switchIn({ line, args, kwArgs, battle, before }: RuleInput<SwitchKey>):
  */
 function replace({ line, args: [, ident], battle, before }: RuleInput<'|replace|'>): ScriptEvent[] {
   const pokemon = pokemonOf(battle, ident, line)
-  const who = refOfPokemon(pokemon, line)
-  const disguise = before.active[who.side]
+  const who = refInSlot(pokemon, ident, line)
+  const disguise = before.active[who.side][placeOf(who)]
   if (!disguise) throw new ScriptError(line, `no disguise stands where "${ident}" appears`)
   const hp = { hp: pokemon.hp, max: pokemon.maxhp }
-  const replaces = refOfPokemon(disguise, line)
+  const replaces = refInSlot(disguise, ident, line)
   const status = pokemon.status ? { status: pokemon.status } : {}
   return [{ kind: 'replace', line, who, replaces, hp, ...status }]
 }
@@ -63,7 +65,7 @@ function hpChange({ line, args: [, ident, hpStatus], kwArgs, battle }: RuleInput
   const pokemon = pokemonOf(battle, ident, line)
   return {
     line,
-    who: refOfPokemon(pokemon, line),
+    who: refInSlot(pokemon, ident, line),
     ...healthOf(hpStatus, pokemon.maxhp, line),
     ...causeOf(kwArgs, battle, line),
     ...flagsOf(kwArgs, ['silent']),
@@ -71,7 +73,7 @@ function hpChange({ line, args: [, ident, hpStatus], kwArgs, battle }: RuleInput
 }
 
 /** The team member whose Wish came true; the log names it by its nickname. */
-function wisherOf(pokemon: Pokemon, name: string, at: number): PokemonRef {
+function wisherOf(pokemon: Pokemon, name: string, at: number): PlacedRef {
   const wisher = pokemon.side.team.find((member) => member.name === name)
   if (wisher === undefined) {
     throw new ScriptError(at, `no wisher "${name}" has appeared`)
@@ -93,7 +95,7 @@ function setHp({ line, args, kwArgs, battle }: RuleInput<'|-sethp|'>): ScriptEve
   const cause = causeOf(kwArgs, battle, line)
   const setOne = (ident: string, hpStatus: string, silent: boolean): ScriptEvent => {
     const pokemon = pokemonOf(battle, ident, line)
-    const who = refOfPokemon(pokemon, line)
+    const who = refInSlot(pokemon, ident, line)
     const health = healthOf(hpStatus, pokemon.maxhp, line)
     return { kind: 'setHp', line, who, ...health, ...cause, ...(silent ? { silent } : {}) }
   }
@@ -128,7 +130,7 @@ function statSet({ line, args, kwArgs, battle, before }: RuleInput<'|-setboost|'
   const who = refOf(battle, ident, line)
   const cause = kwArgs.from ? { cause: effectOf(kwArgs.from) } : {}
   const set = numberOf(amount, line)
-  const stages = set - (before.boosts[who.side][stat] ?? 0)
+  const stages = set - (before.boosts[who.side][placeOf(who)]?.[stat] ?? 0)
   if (stages === 0) {
     return [{ kind: 'statLimit', line, who, stat, direction: set < 0 ? 'down' : 'up', ...cause }]
   }
@@ -140,7 +142,8 @@ function negativeStatReset(input: RuleInput<'|-clearnegativeboost|'>): ScriptEve
   const { line, args, kwArgs, battle, before } = input
   const who = refOf(battle, args[1], line)
   const restored: Partial<Record<BoostID, number>> = {}
-  for (const [stat, stages] of Object.entries(before.boosts[who.side]) as [BoostID, number][]) {
+  const boosts = before.boosts[who.side][placeOf(who)] ?? {}
+  for (const [stat, stages] of Object.entries(boosts) as [BoostID, number][]) {
     if (stages < 0) restored[stat] = -stages
   }
   return [{ kind: 'negativeStatReset', line, who, restored, ...flagsOf(kwArgs, ['silent']) }]
@@ -168,7 +171,7 @@ function formChange({ line, args, kwArgs, battle }: RuleInput<'|-formechange|'>)
 function megaEvolve({ line, args, battle }: RuleInput<'|-mega|'>): ScriptEvent[] {
   const [, ident, , item] = args
   const pokemon = pokemonOf(battle, ident, line)
-  const who = refOfPokemon(pokemon, line)
+  const who = refInSlot(pokemon, ident, line)
   const stone = item ? { item } : {}
   return [{ kind: 'megaEvolve', line, who, species: pokemon.speciesForme, ...stone }]
 }

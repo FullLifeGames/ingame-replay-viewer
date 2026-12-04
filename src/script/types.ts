@@ -4,11 +4,11 @@
 /**
  * Why a battle log line is a dropped line. `state` marks a line whose state the client keeps and
  * a later line shows (`-mustrecharge`: the next turn's `cant`), or a one-turn state the game never
- * shows (Roost's turn without the Flying type). `preview` marks a Team Preview line: the intro's
- * balls show each team, and the page lists both teams. `format` marks a line a format writes for
- * its own client (`|custom|`). `unknown` and `unsupported` mark lines the battle script cannot
- * show yet; no test replay may contain them, not even an `unsupported` line whose kind the named
- * list (`census.ts`) gives a reason in one of its three groups.
+ * shows (Roost's turn without the Flying type). `preview` marks a Team Preview line, for which the
+ * intro's balls show each team and the page lists both teams, or an open team sheet. `format` marks
+ * a line a format writes for its own client (`|custom|`). `unknown` and `unsupported` mark lines the
+ * battle script cannot show yet; no test replay may contain them, not even an `unsupported` line
+ * whose kind the named list (`census.ts`) gives a reason in one of its three groups.
  */
 export type DropReason =
   | 'spacer'
@@ -43,6 +43,17 @@ export type Side = 'near' | 'far'
 export interface PokemonRef {
   readonly side: Side
   readonly index: number
+}
+
+/**
+ * Where a Pokémon stands in a double: on its side's own left or right, as the games name their
+ * positions, not the screen's. The first Pokémon a side sends out stands on the left.
+ */
+export type Position = 'left' | 'right'
+
+/** A Pokémon an event names; in a double it has its position, but for one out of place. */
+export interface PlacedRef extends PokemonRef {
+  readonly position?: Position
 }
 
 /** HP on the log's own scale: `71/100` stays 71 of 100, `24/48` stays 24 of 48. */

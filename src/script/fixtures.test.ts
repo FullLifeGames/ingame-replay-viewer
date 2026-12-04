@@ -2,6 +2,7 @@ import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
 import { readReplay } from './replay'
+import { DOUBLES_REPLAYS } from './testing'
 
 const DIR = '../../test/fixtures/replays/'
 
@@ -160,4 +161,33 @@ describe('formatOf', () => {
       expect(formatOf(id)).toBeUndefined()
     },
   )
+})
+
+/** The doubles replays by id: a VGC battle of Gen 5 and one of Gen 9. */
+const DOUBLES_IDS = ['gen5vgc2013-2715845058', 'gen9vgc2026regf-2630713962'] as const
+
+// The scenes issue #157 needs of each doubles replay, as a pattern of one or more log lines. Between
+// a turn's first line and its first move, a switch is a switch by choice.
+const DOUBLES_SCENES = [
+  ['a double', /^\|gametype\|doubles$/m],
+  ['a spread move over two Pokémon', /^\|move\|.*\|\[spread\] p\d[ab],p\d[ab]$/m],
+  ['a move at an ally', /^\|move\|(?:(p\d)a: .*\|\1b: |(p\d)b: .*\|\2a: )/m],
+  ['a switch by choice', /^\|turn\|\d+\n(?:(?!\|move\||\|upkeep).*\n)*\|switch\|/m],
+  ['the end', /^\|win\|/m],
+] as const
+
+// Both are four of six at Team Preview. The Gen 5 one holds HP in 48ths, hail against rain and
+// spread moves that hit one Pokémon or none; the Gen 9 one holds Terastallization on both sides and
+// Red Card's drag. They stand in a folder of their own, because the pages offer every replay beside
+// it and no game backend plays a double yet (#157).
+describe('the doubles replays', () => {
+  it('are a Gen 5 and a Gen 9 VGC battle', () => {
+    expect(DOUBLES_REPLAYS.map(({ id }) => id)).toEqual(DOUBLES_IDS)
+  })
+
+  describe.each(DOUBLES_IDS)('%s', (id) => {
+    it.each(DOUBLES_SCENES)('covers %s', (_scene, pattern) => {
+      expect(DOUBLES_REPLAYS.find((replay) => replay.id === id)?.log).toMatch(pattern)
+    })
+  })
 })
