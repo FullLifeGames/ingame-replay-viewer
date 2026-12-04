@@ -46,6 +46,9 @@ export interface PartyState {
   /** Whether `side` can have shown a disguise: a Pokémon that can have Illusion, or a Pokémon sent
    * in for itself. */
   disguises(side: Side): boolean
+  /** The Pokémon that a move at `ref` aims at: the one in place where that fainted. The log names
+   * the real Pokémon there when a disguised one fainted with no end of its disguise. */
+  targetOf(ref: PokemonRef): PokemonRef
   /** The Pokémon the game holds for `ref`: the one in place for its alias, else `ref`. */
   gameRef(ref: PokemonRef): PokemonRef
 }
@@ -171,6 +174,8 @@ export function partyState(script: Pick<BattleScript, 'teams' | 'events'>): Part
     },
     disguises: (side) =>
       posed.has(side) || script.teams[side].some(({ species }) => canPose(species)),
+    targetOf: (ref) =>
+      down.has(ref.side) && aliases.get(ref.side) !== ref.index ? frontOf(party, ref.side) : ref,
     gameRef: (ref) => gameRefOf(party, ref),
   }
 }

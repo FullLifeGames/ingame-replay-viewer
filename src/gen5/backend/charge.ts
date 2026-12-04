@@ -6,8 +6,8 @@
 // SC_MOVE_ANIM with the plain look. The release then sets the look's index, which
 // ServerControl_PutMoveAnimation sends, before the hit. A charge turn the move spends, and a move
 // with no generated charge line, wait as unplayed. The release a turn after the charge turn plays
-// (#159): the move line, the release's look and the hit, then ServerControl_Fight shows the user. Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// (#159): the move line, the release's look and the hit, then ServerControl_Fight shows the user.
+// Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { FlowNumbers } from '../bw2-flow-numbers.ts'

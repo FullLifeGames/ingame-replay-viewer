@@ -82,13 +82,13 @@ interface Scene {
 }
 
 /** The Pokémon an event of a kind that plays names and the game must hold in place: a move's or
- * a miss's user and target, every other kind's `who`, and a side's or the field's event's
- * `source` (`[of]`). A cure may name a Pokémon on the bench (Heal Bell's, #139), and its
+ * a miss's user and target (`targetOf`), every other kind's `who`, and a side's or the field's
+ * event's `source` (`[of]`). A cure may name a Pokémon on the bench (Heal Bell's, #139), and its
  * sequence plays there too (#159). */
-function refsOf(event: ScriptEvent): PokemonRef[] {
+function refsOf(event: ScriptEvent, state: BattleState): PokemonRef[] {
   if (event.kind === 'cureStatus') return []
   if (event.kind === 'move' || event.kind === 'miss') {
-    return event.target === undefined ? [event.user] : [event.user, event.target]
+    return event.target === undefined ? [event.user] : [event.user, state.targetOf(event.target)]
   }
   if ('who' in event) return [event.who]
   return 'source' in event ? [event.source] : []
@@ -123,7 +123,7 @@ function playedOf(action: Action, state: BattleState): Played {
   const held = heldCause(action, charge)
   if (held !== undefined) return { action, move: undefined, charge: undefined, held }
   if (first?.kind !== 'move') return { action, move: undefined, charge: undefined }
-  const targetRef = first.target ?? charge?.target ?? first.user
+  const targetRef = state.targetOf(first.target ?? charge?.target ?? first.user)
   const user = state.placed(first.user, first.line)
   const target = state.placed(targetRef, first.line)
   return { action, move: { user, target, targetRef, move: gen5Move(first.move) }, charge }
@@ -146,10 +146,11 @@ function isProtection(event: ScriptEvent): boolean {
 /** ServerControl_Fight's SC_MOVE_MSG, then the SC_MOVE_ANIM that ServerControl_ExecuteMove
  * reserves and ServerControl_PutMoveAnimation fills, with the release's look where the move ends
  * its charge (charge.ts). It stays empty for a move with no animation, a miss, and a move whose
- * first event after it shows that the server took its one target out: a miss (ServerControl_RemoveHiddenTargets, ServerControl_RemoveMissedTargets), an
- * immunity (ServerControl_CheckMoveEffectiveness), a protection's block or an ability that takes
- * the move in at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts,
- * #142), or a failure (no target left). */
+ * first event after it shows that the server took its one target out: a miss
+ * (ServerControl_RemoveHiddenTargets, ServerControl_RemoveMissedTargets), an immunity
+ * (ServerControl_CheckMoveEffectiveness), a protection's block or an ability that takes the move in
+ * at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts, #142), or a
+ * failure (no target left). */
 function moveCommands(
   action: Action,
   move: PlayedMove,
@@ -204,7 +205,7 @@ function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCo
   }
   if (event.kind === 'faint') return faintCommands(scene, event)
   if (curedAsItLeaves(scene.script.events, place.at)) return []
-  for (const ref of refsOf(event)) scene.state.placed(ref, event.line)
+  for (const ref of refsOf(event, scene.state)) scene.state.placed(ref, event.line)
   const commands = playedCommands(scene, place, event)
   if (commands !== undefined) return commands
   scene.fallbacks.push(unplayedFallback(event, place.played.held ?? 'no sequence'))

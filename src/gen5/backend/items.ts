@@ -2,12 +2,13 @@
 // Berry eaten, Life Orb's recoil, Rocky Helmet's hit, Black Sludge's heal, an Air Balloon's line
 // as its holder comes in and its pop, the item Knock Off takes, and a Red Card held up (#159), each
 // in the order pokebw2's src/battle/btl_server_flow.c and src/battle/handler/item_handlers.c put it
-// into the queue. Leftovers stays with hits.ts. A berry eaten is two lines in the log: the `[eat]` line writes SC_USE_HELD_ITEM, which
-// ServerControl_UseHeldItem reserves before the handler runs, and the heal or the `[consumed]`
-// line after it writes the handler's commands and the item's change. ServerControl_ChangeHeldItem
-// also sets a condition flag (scPut_SetContFlag) as an item goes, and a turn flag
-// (ServerDisplay_SetTurnFlag) as one is consumed; the client's view never reads either, so the
-// sequences leave both out (D8). Pure: every number of the game comes in from build/gen5/bw2.json.
+// into the queue. Leftovers stays with hits.ts. A berry eaten is two lines in the log: the `[eat]`
+// line writes SC_USE_HELD_ITEM, which ServerControl_UseHeldItem reserves before the handler runs,
+// and the heal or the `[consumed]` line after it writes the handler's commands and the item's
+// change. ServerControl_ChangeHeldItem also sets a condition flag (scPut_SetContFlag) as an item
+// goes, and a turn flag (ServerDisplay_SetTurnFlag) as one is consumed; the client's view never
+// reads either, so the sequences leave both out (D8). Pure: every number of the game
+// comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'

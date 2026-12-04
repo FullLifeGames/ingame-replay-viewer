@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
 import { writeScript } from './moves.ts'
+import { gen5Move } from './names.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 import { NO_LINE } from './switch-out.ts'
 import { cmd, DRAG, known, NEAR, recall, said, sendIn } from './switch-testing.ts'
@@ -32,16 +33,18 @@ const REVEALED = [
 const TERRAKION = '|switch|p1a: Terrakion|Terrakion|100/100'
 const SKARMORY = '|switch|p1a: Skarmory|Skarmory, M|100/100'
 
-/** The commands of the last of `lines`, which follow `|turn|1`, with Alice's `team`. */
-function lastWith(team: readonly string[], ...lines: string[]) {
+/** The commands of the last `count` of `lines`, which follow `|turn|1`, with Alice's `team`. */
+function endWith(count: number, team: readonly string[], ...lines: string[]) {
   const log = [...introOf(team), ...lines]
   const script = buildBattleScript(`${log.join('\n')}\n`)
   const written = writeScript(script, NUMBERS).actions.flat()
-  return written.flatMap(({ line, commands }) => (line === log.length - 1 ? commands : []))
+  return written.flatMap(({ line, commands }) => (line >= log.length - count ? commands : []))
 }
 
-const lastOf = (...lines: string[]) =>
-  lastWith(['Terrakion', 'Skarmory, M', 'Zoroark, M'], ...lines)
+const lastWith = (team: readonly string[], ...lines: string[]) => endWith(1, team, ...lines)
+
+const TEAM = ['Terrakion', 'Skarmory, M', 'Zoroark, M']
+const lastOf = (...lines: string[]) => lastWith(TEAM, ...lines)
 
 const burn = (monId: number) => {
   const { constants } = NUMBERS.battle
@@ -87,6 +90,33 @@ describe('a disguised Pokémon that leaves alive for the one it posed as', () =>
       cmd('SC_OP_CLEAR_FOR_SWITCH', 40),
       ...sendIn(NEAR, 0, 2, NO_LINE),
       said('draggedOut', 40),
+    ])
+  })
+})
+
+// Stealth Rock takes Zoroark, as Terrakion again, when it comes in. Tyranitar moves after that, and
+// the log names Zoroark as its target, where the game holds the fainted Terrakion in place.
+describe('a move at a disguised Pokémon that fainted as it came in', () => {
+  const FAINTED = [
+    ...REVEALED,
+    SKARMORY,
+    '|turn|3',
+    '|switch|p1a: Terrakion|Terrakion|10/100',
+    '|-damage|p1a: Terrakion|0 fnt|[from] Stealth Rock',
+    '|faint|p1a: Terrakion',
+  ]
+  const line = (move: string) => cmd('SC_MOVE_MSG', 10, gen5Move(move))
+
+  it('plays its line and the failure where the move finds no target', () => {
+    const crunch = '|move|p2a: Tyranitar|Crunch|p1: Zoroark|[notarget]'
+    const commands = endWith(2, TEAM, ...FAINTED, crunch, '|-fail|p2a: Tyranitar')
+    expect(commands).toEqual([line('Crunch'), { ...said('failed'), command: 'SC_MSG_STD' }])
+  })
+
+  it('plays a move at the side, with its look at the place', () => {
+    expect(lastOf(...FAINTED, '|move|p2a: Tyranitar|Stealth Rock|p1: Zoroark')).toEqual([
+      line('Stealth Rock'),
+      cmd('SC_MOVE_ANIM', 1, NEAR.pos, gen5Move('Stealth Rock'), 0),
     ])
   })
 })

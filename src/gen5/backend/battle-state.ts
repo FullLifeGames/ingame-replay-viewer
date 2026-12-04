@@ -43,6 +43,8 @@ export interface BattleState {
   /** `ref`'s place, which the event of log line `line` names; throws by name when the game does
    * not hold `ref` in place (lane plan D1). */
   placed(ref: PokemonRef, line: number): InPlace
+  /** The Pokémon that a move at `ref` aims at (party-state.ts). */
+  targetOf(ref: PokemonRef): PokemonRef
   /** Follows a switch-in after the leads; throws by name where the game's party cannot. */
   sendIn(event: EventOf<'switchIn'>): SendIn
   /** Follows an event that names a Pokémon. After a faint its HP is 0, and it stays in place until
@@ -112,6 +114,7 @@ export function battleState(
         `line ${String(line)}: the log names ${name}, which the game does not hold in place`,
       )
     },
+    targetOf: (ref) => party.targetOf(ref),
     sendIn(event) {
       const { slot, out } = party.sendIn(event)
       const client = clientOf(battle.single, event.who.side)

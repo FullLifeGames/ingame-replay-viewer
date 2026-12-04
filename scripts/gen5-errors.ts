@@ -9,6 +9,8 @@
 // - what a spec or the page hands in to a helper that src/gen5/ or the scripts call too
 // - a text that src/gen5/ returns, as a fault, and code outside it throws
 // - a text that is put into an error's `message` once the error is made
+// - an error class under another name, as `const Fail = RangeError`
+// - a number set on the error itself, as `Object.assign(new Error('x'), { n })` does
 import { relative } from 'node:path'
 
 import ts from 'typescript'
