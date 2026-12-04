@@ -58,10 +58,13 @@ describe('a move in a double', () => {
 
     expect(scene.filter((step) => typeof step === 'object')).toEqual([
       moveFrom('near', 'far', 'Earthquake'),
+      { op: 'together', count: 2 },
       { op: 'hit', side: 'far', effectiveness: 'normal' },
-      { op: 'hp', side: 'far', hp: 40 },
       { op: 'hit', side: 'nearRight', effectiveness: 'normal' },
+      { op: 'together', count: 2 },
+      { op: 'hp', side: 'far', hp: 40 },
       { op: 'hp', side: 'nearRight', hp: 60 },
+      { op: 'flushTextBox' },
     ])
   })
 
@@ -135,7 +138,7 @@ describe('a move in a double', () => {
     )
 
     expect(scene.slice(-5)).toEqual([
-      'Dugtrio fainted!',
+      'Skarmory fainted!',
       'Skarmory took its attacker down with it!',
       { op: 'hp', side: 'far', hp: 0 },
       { op: 'faint', side: 'far' },

@@ -134,7 +134,7 @@ function endLine(event: EventOf<'effectEnd'>, ctx: Context): PrintText {
 function substituteBreaks(event: EventOf<'effectEnd'>, ctx: Context): void {
   const { who, effect, line } = event
   const side = ctx.positionOf(who)
-  hit(line, side, event.effectiveness, ctx)
+  hit(event, who, ctx)
   ctx.print(line, effectActivated(ctx.mon(who), effect))
   ctx.emit(line, { op: 'anim', side, anim: 'substituteFade' })
   ctx.print(line, effectEnded(ctx.mon(who), effect))
@@ -154,7 +154,7 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
     ctx.takenDown = { ...event, who }
     return
   }
-  if (event.damage && who !== undefined) hit(line, ctx.positionOf(who), event.effectiveness, ctx)
+  if (event.damage && who !== undefined) hit(event, who, ctx)
   const source = sourceOf(event, ctx)
   ctx.print(line, effectActivated(who && ctx.mon(who), effect, source && ctx.mon(source)))
   hitLines(event, ctx)

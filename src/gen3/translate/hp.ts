@@ -77,8 +77,8 @@ export function damage(event: DamageEvent, ctx: Context): void {
 }
 
 function moveHit(event: DamageEvent, ctx: Context): void {
-  hit(event.line, ctx.positionOf(event.who), event.effectiveness, ctx)
-  bar(event, ctx)
+  hit(event, event.who, ctx)
+  if (!ctx.playedAhead.has(event)) bar(event, ctx)
   hitLines(event, ctx)
 }
 

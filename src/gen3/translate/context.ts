@@ -10,6 +10,7 @@ import type { Instruction } from '../stream/instructions'
 import { splitForPrint } from '../text/charset'
 import { type Mon, type NamedMon, nameMon } from '../text/names'
 import { Active, namedPosition } from './active'
+import type { SpreadHit, Spreads } from './spread-order'
 
 /** The event of one kind, also where one event type carries two kinds (`sideStart | sideEnd`). */
 export type EventOf<K extends ScriptEvent['kind']> = ScriptEvent extends infer E
@@ -35,6 +36,12 @@ export type PrintText = string | { readonly text: string; readonly fallback?: No
 
 /** The leads' switch-ins, by side, while the intro sends them out. */
 export type Leads = Readonly<Record<Side, EventOf<'switchIn'>[]>>
+
+/** A spread move whose hits have played, while the lines of those hit follow (`spread.ts`). */
+export interface Spread {
+  readonly user: PlacedRef
+  readonly hits: readonly SpreadHit[]
+}
 
 /** An ability pop-up that is up, as ABILITY's operands name it, and the line that raised it. */
 export interface PopUp {
@@ -118,16 +125,27 @@ export class Context {
   at = 0
   /** The Pokémon whose move the log shows last; its own HP loss is no hit. */
   mover: PokemonRef | undefined
-  /** The events that an earlier one played ahead of their own line: a status Z-Move's Z effect. */
+  /**
+   * The events that an earlier one played ahead of their own line: a status Z-Move's Z effect, the
+   * hits of a spread move.
+   */
   readonly playedAhead = new Set<ScriptEvent>()
+  /** What plays right before an event: a spread move that waits for earlier lines (`spread.ts`). */
+  readonly playFirst = new Map<ScriptEvent, () => void>()
+  /** The last spread move that hit. */
+  spread: Spread | undefined
   /** The Pokémon that are out. */
   readonly active = new Active()
   private readonly named: Readonly<Record<Side, readonly NamedMon[]>>
 
   readonly script: BattleScript
 
-  constructor(script: BattleScript) {
+  /** The spread moves of `script`, whose events stand in the game's order (`spread-order.ts`). */
+  readonly spreads: Spreads
+
+  constructor(script: BattleScript, spreads: Spreads = new Map()) {
     this.script = script
+    this.spreads = spreads
     const nameTeam = (side: Side) =>
       script.teams[side].map((member, index) => {
         const named = nameMon(side, member)

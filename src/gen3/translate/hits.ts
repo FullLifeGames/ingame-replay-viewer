@@ -12,9 +12,9 @@
 // out faints before both lines (upstream's test/battle/move_effect/multi_hit.c). Showdown logs
 // `-hitcount` once after the last hit and the faint after it (data/mods/gen3/scripts.ts).
 import type { ScriptEvent } from '../../script/events'
-import type { PokemonRef } from '../../script/types'
-import type { BattlerPosition } from '../stream/format'
+import type { PlacedRef, PokemonRef } from '../../script/types'
 import type { Instruction } from '../stream/instructions'
+import type { Mon } from '../text/names'
 import { critical, effective, hitCount as countLine } from '../text/phrases'
 import { type Context, type EventOf, type HitStage, type Placed, sameMon } from './context'
 
@@ -38,21 +38,18 @@ export function startMove(
 }
 
 /**
- * One hit on `side`; before every hit after the first, a multi-hit move empties the text box and
- * plays its MOVE again.
+ * The hit of `event` on `who`; before every hit after the first, a multi-hit move empties the text
+ * box and plays its MOVE again. A spread move played its hits together ahead of their lines.
  */
-export function hit(
-  line: number,
-  side: BattlerPosition,
-  effectiveness: Struck['effectiveness'],
-  ctx: Context,
-): void {
+export function hit(event: Struck, who: PlacedRef, ctx: Context): void {
+  if (ctx.playedAhead.has(event)) return
+  const { line, effectiveness = 'normal' } = event
   const multiHit = ctx.multiHit
   if (multiHit !== undefined) {
     if (multiHit.hits > 0) nextHit(line, multiHit.move, ctx)
     multiHit.hits += 1
   }
-  ctx.emit(line, { op: 'hit', side, effectiveness: effectiveness ?? 'normal' })
+  ctx.emit(line, { op: 'hit', side: ctx.positionOf(who), effectiveness })
 }
 
 function nextHit(line: number, move: Instruction | undefined, ctx: Context): void {
@@ -65,13 +62,40 @@ function nextHit(line: number, move: Instruction | undefined, ctx: Context): voi
  * multi-hit move holds, then an item's line as the move ends (a berry that weakened the hit).
  */
 export function hitLines(event: Struck, ctx: Context): void {
-  if (event.crit) ctx.print(event.line, critical())
+  if (event.crit) ctx.print(event.line, critical(hitBySpread(event, ctx)))
   sayHeld(event.who, 'result', ctx)
   if (event.effectiveness !== undefined) {
-    if (ctx.multiHit === undefined) ctx.print(event.line, effective(event.effectiveness))
+    if (ctx.multiHit === undefined) sayEffective(event, event.effectiveness, ctx)
     else ctx.multiHit.effectiveness = event.effectiveness
   }
   sayHeld(event.who, 'moveEnd', ctx)
+}
+
+/** The Pokémon of `event` as the lines of a spread move name it; undefined for any other move. */
+const hitBySpread = (event: Struck, ctx: Context): Mon | undefined =>
+  ctx.spread?.hits.some((one) => one === event) === true && event.who !== undefined
+    ? ctx.mon(event.who)
+    : undefined
+
+/** The effectiveness of a hit, unless the line for two foes says it. */
+function sayEffective(event: Struck, effectiveness: 'super' | 'resisted', ctx: Context): void {
+  const mon = hitBySpread(event, ctx)
+  const ally = mon && allyHitAlike(event, ctx)
+  // `ShouldPrintTwoFoesMessage` (src/battle_script_commands.c): the foe opposite the user says it.
+  if (ally !== undefined && event.who?.position !== ctx.spread?.user.position) return
+  ctx.print(event.line, effective(effectiveness, mon, ally && ctx.mon(ally)))
+}
+
+/** The other foe, if the spread move hit both alike. */
+function allyHitAlike({ who, effectiveness }: Struck, { spread }: Context): PlacedRef | undefined {
+  if (who === undefined || spread === undefined || who.side === spread.user.side) return undefined
+  const alike = spread.hits.find(
+    (one) =>
+      one.who.side === who.side &&
+      one.who.position !== who.position &&
+      one.effectiveness === effectiveness,
+  )
+  return alike?.who
 }
 
 /** Whether `next` is a move's hit on `who`. */

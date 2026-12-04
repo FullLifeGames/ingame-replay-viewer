@@ -87,3 +87,7 @@ export const doublesSceneOf = (...lines: string[]) =>
       ({ line, instruction }) => line >= DOUBLES_NEXT && instruction.op !== 'end',
     )
     .map(({ instruction }) => plain(instruction))
+
+/** What a scene says, without what it plays. */
+export const textOf = (scene: ReturnType<typeof doublesSceneOf>) =>
+  scene.filter((step) => typeof step === 'string')

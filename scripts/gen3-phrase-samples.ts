@@ -67,11 +67,15 @@ const withValue = (placeholder: string, value: string, ...before: unknown[]): Sa
 })
 
 const lumBerry = withValue('B_LAST_ITEM', nb('Lum Berry'), FAR)
+/** Two foes of a spread move: the game inserts the second one's name alone. */
+const twoFoes = withValue('B_DEF_PARTNER_NAME', 'Dugtrio', FAR)
 const rockSlide = withValue('B_CURRENT_MOVE', nb('Rock Slide'), FAR)
 
 export const SAMPLES: Readonly<Record<string, Sample>> = {
   'moves.usedMove': withValue('B_BUFF3', nb('Rock Slide'), FAR),
   'moves.hitCount': { args: [3], fill: { B_BUFF1: '3', B_BUFF2: 's' } },
+  'moves.superEffectiveOnTwo': twoFoes,
+  'moves.notVeryEffectiveOnTwo': twoFoes,
   'stats.rose': {
     args: [FAR, nb('Sp. Atk'), nb(' sharply')],
     fill: { B_BUFF1: nb('Sp. Atk'), B_BUFF2: nb(' sharply') },
