@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import { littleEndian } from '../src/gen5/ram-write.ts'
 import { derivedNames, type OursDerived } from './gen5-derived.ts'
 import { OURS_DERIVED } from './gen5-derived-ours.ts'
 import { DERIVED } from './gen5-derived-table.ts'
@@ -100,6 +101,53 @@ describe('the derivations on invented numbers', () => {
       'places <>.A',
       'places <>.C',
     ])
+  })
+})
+
+describe('the bytes of a derivation on invented numbers', () => {
+  /** An invented derivation: the write of a pointer to the slot `base + index * 4`. */
+  const pointerWrite = ({ base, index }: { base: number; index: number }) => ({
+    kind: 'bytes',
+    field: 'party',
+    address: 0x02180000 + index,
+    bytes: littleEndian(base + index * 4, 4, 'party'),
+  })
+  /** The numbers named where a write of `field` gives `ours` and the real one gives `real`. */
+  const named = (ours: number[], real: number[], field = 'party') =>
+    derivedNames('write', { ours: { field, bytes: ours }, real: { field, bytes: real } }, [])
+
+  // Scene: #158, two fixture numbers that each differ from the real ones add up to the real
+  // pointer, and the derivation writes it as four bytes.
+  it('names a pointer written as bytes while both inputs differ', () => {
+    const ours = [pointerWrite({ base: 0x02100010, index: 1 })]
+    const real = [pointerWrite({ base: 0x0210000c, index: 2 })]
+    expect(derivedNames('pointer', { ours, real }, [])).toEqual(['pointer <party>.0.bytes'])
+    const own = [{ derivations: ['pointer'], check: /^party$/, key: 'bytes', reason: 'invented' }]
+    expect(derivedNames('pointer', { ours, real }, own)).toEqual([])
+  })
+
+  it('takes one to four bytes as one number, whatever its width and a 0 too', () => {
+    expect(named([7], [7])).toEqual(['write <party>.bytes'])
+    expect(named([7, 0], [7, 0, 0, 0])).toEqual(['write <party>.bytes'])
+    expect(named([0, 0], [0, 0])).toEqual(['write <party>.bytes'])
+    expect(named([7, 1], [7, 2])).toEqual([])
+    expect(named([7], [])).toEqual([])
+  })
+
+  // Scene: a name or a struct written whole holds padding, and single bytes of two numbers meet
+  // by chance.
+  it('takes a longer run by its words, without the padding', () => {
+    const ours = [1, 2, 3, 4, 0, 0, 0, 0, 5, 6, 7, 8, 9, 9]
+    const real = [1, 2, 3, 5, 0, 0, 0, 0, 5, 6, 7, 8, 9, 9]
+    expect(named(ours, real)).toEqual(['write <party>.bytes.8', 'write <party>.bytes.12'])
+  })
+
+  // Scene: the queue's packed commands open with a command's number in two bytes.
+  it('takes the packed commands by halfwords', () => {
+    expect(named([1, 2, 3, 4], [1, 2, 3, 5], 'sendCmd.data')).toEqual([
+      'write <sendCmd.data>.bytes.0',
+    ])
+    expect(named([0, 0, 3, 4], [0, 0, 5, 4], 'sendCmd.data')).toEqual([])
   })
 })
 

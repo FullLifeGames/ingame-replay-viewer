@@ -303,16 +303,24 @@ export type FormNumbers = Readonly<Record<string, number>>
  * files before the text box carry none. */
 export const BW2_NUMBERS_VERSION = 7
 
+/** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
+export interface AdapterNumbers {
+  /** The adapter commands (`BTL_ACMD_*`). */
+  adapterCommands: Record<string, number>
+  /** The adapter's states (`BTL_ADAPTER_STATE_*`). */
+  adapterStates: Record<string, number>
+  /** The client's command queue (BTL_SERVER_CMD_QUE_SIZE), into which it copies a block. */
+  queueSize: number
+  /** The adapter's layout. */
+  adapter: StructLayout
+}
+
 /** The whole of build/gen5/bw2.json. */
-export interface Bw2Numbers extends ServerCmdTable {
+export interface Bw2Numbers extends ServerCmdTable, AdapterNumbers {
   /** BW2_NUMBERS_VERSION when the file was made. */
   version: number
   pokebw2: { repository: string; commit: string }
   symbols: Record<string, Bw2Symbol>
-  adapterCommands: Record<string, number>
-  adapterStates: Record<string, number>
-  queueSize: number
-  adapter: StructLayout
   battle: BattleNumbers
   route: RoutePlaces
   /** The trainer the shipped save stands before (#78), Youngster Terrell on Route 20: the tile of

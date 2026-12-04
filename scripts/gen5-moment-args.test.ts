@@ -7,6 +7,7 @@ import { firstRun, readMomentOptions, startLine, type StateFile } from './gen5-m
 import { CENSUS_TURNS } from './gen5-moment-census'
 import { EFFECTS_TURNS } from './gen5-moment-effects'
 import { HITS_TURN } from './gen5-moment-hits'
+import { DISGUISE_TURNS } from './gen5-moment-disguise'
 import { SEQUENCES_TURNS } from './gen5-moment-sequences'
 import { SWITCHES_TURNS } from './gen5-moment-switches'
 
@@ -73,7 +74,7 @@ describe('readMomentOptions', () => {
 
   it('refuses a scene it does not know, a bad save name and minutes that are not positive', () => {
     expect(() => readMomentOptions(['--scene', 'other'], NOW)).toThrow(
-      '--scene takes known, unknown, hits, switches, effects, census or sequences, not "other".',
+      '--scene takes known, unknown, hits, switches, effects, census, sequences or disguise, not "other".',
     )
     expect(() => readMomentOptions(['--save', '../route-20'], NOW)).toThrow(
       '--save takes lower-case letters and digits, with single hyphens between them, not "../route-20".',
@@ -244,6 +245,15 @@ describe('readMomentOptions', () => {
     expect(() => readMomentOptions(['--scene', 'sequences'], NOW)).toThrow(
       "--scene sequences plays hand turns after a test replay's start: give it --replay <id>.",
     )
+  })
+
+  // Scene: the disguise scene of #159 plays hand turns of Illusion and Dry Skin.
+  it('plays the disguise scene beside --replay alone', () => {
+    const run = ['--replay', 'smogtours-gen5ou-996395', '--scene', 'disguise']
+    expect(readMomentOptions(run, NOW)).toMatchObject({
+      scene: 'disguise',
+      team: { from: 'replay', id: 'smogtours-gen5ou-996395', turns: DISGUISE_TURNS },
+    })
   })
 
   // Scene: an effect that plays between two frames of a block's marks (Volt Switch's, #142) shows

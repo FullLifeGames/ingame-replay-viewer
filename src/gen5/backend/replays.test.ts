@@ -164,7 +164,7 @@ describe('the test replays that run', () => {
   })
 
   it('play the leads’ hits in blocks, each within the room of a block', () => {
-    const room = blockRoom({ layout: NUMBERS.adapter, queueSize: NUMBERS.queueSize })
+    const room = blockRoom(NUMBERS)
     for (const { replay } of REPLAYS) {
       expect(replay.blocks.length).toBeGreaterThan(0)
       const sizes = replay.blocks.map((block) => packCommands(NUMBERS, block.commands).length)

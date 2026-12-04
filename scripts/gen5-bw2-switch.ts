@@ -7,16 +7,18 @@
 // name for these literals, so the reader takes each by shape and throws on any other. The errors
 // name the function, the role and the shape the reader expected, never the C they met, so they
 // show no number of pokebw2.
+import { RED_CARD_DRAG } from '../src/gen5/backend/switches.ts'
 import type { SwitchNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { defineValue, literal, stripComments } from './gen5-bw2-c.ts'
 import { oneLiteral } from './gen5-bw2-effects.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, literalOf } from './gen5-bw2-flow.ts'
-import { MOVE_TABLE, movesServed } from './gen5-bw2-handler-moves.ts'
+import { MOVE_TABLE, servedBy } from './gen5-bw2-handler-moves.ts'
 
-/** The texts the reader parses: the move handlers (`movesC`) and btl_pospoke.h (`posH`), under the
- * generator's roles. */
+/** The texts the reader parses: the item and the move handlers (`itemsC`, `movesC`) and
+ * btl_pospoke.h (`posH`), under the generator's roles. */
 export interface SwitchInput {
+  itemsC: string
   movesC: string
   posH: string
 }
@@ -33,7 +35,7 @@ function effectsByMove(movesC: string, handler: string): Record<string, number> 
     throw bw2Error(`${handler}: no one effect by BattleEventItem_GetSubID(item) == MOVE_* ? … : …`)
   }
   const [, named = '', when = '', otherwise = ''] = picks[0] ?? []
-  const served = movesServed(code, handler)
+  const served = servedBy(code, MOVE_TABLE, handler)
   if (served.length !== 2) throw bw2Error(`${handler} serves not two moves of ${MOVE_TABLE}`)
   const other = served.find((move) => move !== named)
   if (other === undefined || !served.includes(named)) {
@@ -71,9 +73,21 @@ export const dragEffects = (movesC: string): Record<string, number> =>
 export const batonPassFlag = (movesC: string): number =>
   oneLiteral(movesC, 'HandlerBatonPass', /\bflag->flag = ([^;]+);/g, 'flag')
 
-/** The three, under the flow's key. */
-export const switchNumbers = (input: SwitchInput): SwitchNumbers => ({
-  selfSwitchEffects: selfSwitchEffects(input.movesC, input.posH),
-  dragEffects: dragEffects(input.movesC),
-  batonPassFlag: batonPassFlag(input.movesC),
-})
+/** Throws unless HandlerRedCard drags with the effect of the move the backend plays it by (#159). */
+function checkRedCard(itemsC: string, effects: Record<string, number>): void {
+  const effect = oneLiteral(itemsC, 'HandlerRedCard', /->effect = ([^;]+);/g, 'effect')
+  if (effect !== effects[RED_CARD_DRAG]) {
+    throw bw2Error(`HandlerRedCard's effect is not the drag effect of ${RED_CARD_DRAG}`)
+  }
+}
+
+/** The three, under the flow's key, with Red Card's drag held to Dragon Tail's. */
+export function switchNumbers(input: SwitchInput): SwitchNumbers {
+  const drags = dragEffects(input.movesC)
+  checkRedCard(input.itemsC, drags)
+  return {
+    selfSwitchEffects: selfSwitchEffects(input.movesC, input.posH),
+    dragEffects: drags,
+    batonPassFlag: batonPassFlag(input.movesC),
+  }
+}

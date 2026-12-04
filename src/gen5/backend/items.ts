@@ -1,13 +1,15 @@
 // The server's sequences of a held item (#109, lane plan D12; #141): a Sitrus Berry and a Custap
 // Berry eaten, Life Orb's recoil, Rocky Helmet's hit, Black Sludge's heal, an Air Balloon's line
-// as its holder comes in and its pop, and the item Knock Off takes, each in the order pokebw2's src/battle/btl_server_flow.c and
-// src/battle/handler/item_handlers.c put it into the queue. Leftovers stays with hits.ts. A berry
-// eaten is two lines in the log: the `[eat]` line writes SC_USE_HELD_ITEM, which
-// ServerControl_UseHeldItem reserves before the handler runs, and the heal or the `[consumed]`
-// line after it writes the handler's commands and the item's change. ServerControl_ChangeHeldItem
-// also sets a condition flag (scPut_SetContFlag) as an item goes, and a turn flag
-// (ServerDisplay_SetTurnFlag) as one is consumed; the client's view never reads either, so the
-// sequences leave both out (D8). Pure: every number of the game comes in from build/gen5/bw2.json.
+// as its holder comes in and its pop, the item Knock Off takes, and a Red Card held up (#159), each
+// in the order pokebw2's src/battle/btl_server_flow.c and src/battle/handler/item_handlers.c put it
+// into the queue. Leftovers stays with hits.ts. A berry eaten is two lines in the log: the `[eat]`
+// line writes SC_USE_HELD_ITEM, which ServerControl_UseHeldItem reserves before the handler runs,
+// and the heal or the `[consumed]` line after it writes the handler's commands and the item's
+// change. ServerControl_ChangeHeldItem also sets a condition flag (scPut_SetContFlag) as an item
+// goes, and a turn flag (ServerDisplay_SetTurnFlag) as one is consumed; the client's view never
+// reads either, so the sequences leave both out (D8). Pure: every number of the game
+// comes in from build/gen5/bw2.json.
+import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
@@ -17,7 +19,7 @@ import { causeId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** The berries whose use has a sequence here, by @pkmn's Gen 5 item ID. */
-const BERRIES = new Set(['sitrusberry', 'custapberry'])
+export const BERRIES: ReadonlySet<string> = new Set(['sitrusberry', 'custapberry'])
 
 /** ITEM_NONE: what a Pokémon holds once its item is gone. HandlerAirBalloonDamageReaction
  * names it; HandlerKnockOff and ServerControl_UseHeldItem write its literal. */
@@ -48,11 +50,28 @@ function knockedOff(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace)
   return [message(scene, LINES.knockedOff, args), ...itemGone(scene, who.monId)]
 }
 
+/** Whether `event` is a Red Card's end. */
+export const isRedCard = (event: ScriptEvent): event is EventOf<'itemEnd'> =>
+  event.kind === 'itemEnd' && effectId('item', event.item) === 'redcard'
+
+/** HandlerRedCard through BattleHandler_ConsumeItem: the held item used, the line with the holder
+ * and the attacker (`[of]`), then the card used up. Its drag is the next switch-in's (switches.ts). */
+function redCard(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
+  const attacker = event.source && scene.state.inPlace(event.source)
+  if (attacker === undefined) return undefined
+  return [
+    { command: 'SC_USE_HELD_ITEM', args: [who.monId] },
+    message(scene, LINES.redCard, [who.monId, attacker.monId]),
+    ...itemGone(scene, who.monId, gen5Item(event.item)),
+  ]
+}
+
 /** An item's end:
  * - a Sitrus or Custap Berry eaten: SC_USE_HELD_ITEM, reserved by ServerControl_UseHeldItem;
  * - an Air Balloon popped (HandlerAirBalloonDamageReaction through BattleHandler_SetItem): the
  *   line, then the item to none;
- * - Knock Off's (`knockedOff`). */
+ * - Knock Off's (`knockedOff`);
+ * - a Red Card's (`redCard`). */
 function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[] | undefined {
   const who = scene.state.inPlace(event.who)
   if (who === undefined || event.silent === true) return undefined
@@ -61,6 +80,7 @@ function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[]
     return BERRIES.has(item) ? [{ command: 'SC_USE_HELD_ITEM', args: [who.monId] }] : undefined
   }
   if (event.cause !== undefined) return knockedOff(scene, event, who)
+  if (isRedCard(event)) return redCard(scene, event, who)
   if (item !== 'airballoon') return undefined
   return [message(scene, LINES.airBalloonPopped, [who.monId]), ...itemGone(scene, who.monId)]
 }
@@ -91,7 +111,7 @@ function custapBerry(scene: EffectScene, event: EventOf<'effectActivate'>) {
 /** An item's damage through BattleHandler_Damage and ServerControl_SimpleDamageCore, by the item:
  * the line of HandlerLifeOrbReaction for its holder, and of HandlerRockyHelmet for the attacker.
  * Both name the Pokémon hurt. */
-const DAMAGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
+export const DAMAGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
   lifeorb: LINES.lifeOrb,
   rockyhelmet: LINES.rockyHelmet,
 }

@@ -1,27 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  type AdapterNumbers,
-  adapterNumbers,
-  adapterWrites,
-  blockRoom,
-  commandWrites,
-  holdWrites,
-} from './adapter'
-import { ADAPTER_LAYOUT as LAYOUT } from './adapter.fixtures'
-import type { Bw2Numbers } from './bw2-numbers'
+import { adapterWrites, blockRoom, commandWrites, holdWrites } from './adapter'
+import { ADAPTER_LAYOUT as LAYOUT, ADAPTER_NUMBERS as NUMBERS } from './adapter.fixtures'
 import type { MemoryWrite } from './ram-write'
 
-// Invented values over the invented layout of adapter.fixtures.ts. An adapter.ts that hard-codes
-// an offset or a value fails here.
-const NUMBERS: AdapterNumbers = {
-  layout: LAYOUT,
-  serverCmd: 0x0b,
-  heldState: 2,
-  queueSize: 0x40,
-}
-/** Another adapter command, invented, that carries no data. */
-const OTHER_COMMAND = 6
+// The invented numbers of adapter.fixtures.ts. An adapter.ts that hard-codes an offset or a value
+// fails here.
+/** Another adapter command that carries no data. */
+const OTHER_COMMAND = NUMBERS.adapterCommands.BTL_ACMD_SELECT_ACTION
 const ADAPTER = 0x02180000
 
 const shown = (writes: MemoryWrite[]) =>
@@ -53,16 +39,14 @@ describe('adapterWrites', () => {
 
   it('takes a block that fills the data field and refuses one byte more', () => {
     expect(adapterWrites(NUMBERS, ADAPTER, new Uint8Array(0x20))).toHaveLength(8)
-    expect(() => adapterWrites(NUMBERS, ADAPTER, new Uint8Array(0x21))).toThrow(/33 bytes.*32/)
+    expect(() => adapterWrites(NUMBERS, ADAPTER, new Uint8Array(0x21))).toThrow(/sendCmd\.data/)
   })
 
   // Scene: the client copies the block into its own command queue, which may be the smaller one.
   it("refuses a block longer than the client's queue", () => {
     const small = { ...NUMBERS, queueSize: 0x10 }
     expect(adapterWrites(small, ADAPTER, new Uint8Array(0x10))).toHaveLength(8)
-    expect(() => adapterWrites(small, ADAPTER, new Uint8Array(0x11))).toThrow(
-      /17 bytes.*queue holds 16/,
-    )
+    expect(() => adapterWrites(small, ADAPTER, new Uint8Array(0x11))).toThrow(/the client's queue/)
   })
 
   // Scene: a block must fit both the adapter's data field and the client's queue.
@@ -76,7 +60,7 @@ describe('adapterWrites', () => {
   })
 
   it('refuses a command that its field cannot hold', () => {
-    const wide = { ...NUMBERS, serverCmd: 0x100 }
+    const wide = { ...NUMBERS, adapterCommands: { BTL_ACMD_SERVER_CMD: 0x100 } }
     expect(() => adapterWrites(wide, ADAPTER, Uint8Array.of(1))).toThrow(/cmd/)
   })
 
@@ -84,7 +68,7 @@ describe('adapterWrites', () => {
     const fields = { ...LAYOUT.fields }
     delete fields['sendCmd.size']
     expect(() =>
-      adapterWrites({ ...NUMBERS, layout: { ...LAYOUT, fields } }, ADAPTER, Uint8Array.of(1)),
+      adapterWrites({ ...NUMBERS, adapter: { ...LAYOUT, fields } }, ADAPTER, Uint8Array.of(1)),
     ).toThrow(/sendCmd\.size/)
   })
 
@@ -93,15 +77,15 @@ describe('adapterWrites', () => {
   it('refuses a returned field of two bytes', () => {
     const fields = { ...LAYOUT.fields, returned: { offset: 0x20, size: 2 } }
     expect(() =>
-      adapterWrites({ ...NUMBERS, layout: { ...LAYOUT, fields } }, ADAPTER, Uint8Array.of(1)),
+      adapterWrites({ ...NUMBERS, adapter: { ...LAYOUT, fields } }, ADAPTER, Uint8Array.of(1)),
     ).toThrow('returned must sit in one byte for a bits write')
   })
 
   // Scene: a layout where `returned` is a plain byte, not a bitfield.
   it('clears the whole byte when returned is no bitfield', () => {
     const fields = { ...LAYOUT.fields, returned: { offset: 0x24, size: 1 } }
-    const layout = { ...LAYOUT, fields }
-    const writes = adapterWrites({ ...NUMBERS, layout }, ADAPTER, Uint8Array.of(1))
+    const adapter = { ...LAYOUT, fields }
+    const writes = adapterWrites({ ...NUMBERS, adapter }, ADAPTER, Uint8Array.of(1))
     expect(shown(writes).at(-1)).toBe('returned @2180024 bits 255=0')
   })
 })
@@ -129,21 +113,15 @@ describe('commandWrites', () => {
   })
 })
 
-describe('adapterNumbers', () => {
-  it('takes the commands and the held state from the generated numbers by name', () => {
-    const numbers = {
-      adapter: LAYOUT,
-      adapterCommands: { BTL_ACMD_NONE: 1, BTL_ACMD_SELECT_ACTION: 6, BTL_ACMD_SERVER_CMD: 0x0b },
-      adapterStates: { BTL_ADAPTER_STATE_IDLE: 2, BTL_ADAPTER_STATE_SEND: 5 },
-      queueSize: 0x40,
-    } as unknown as Bw2Numbers
-    expect(adapterNumbers(numbers)).toEqual({
-      layout: LAYOUT,
-      serverCmd: 0x0b,
-      heldState: 2,
-      queueSize: 0x40,
-    })
-    const without = { ...numbers, adapterStates: {} }
-    expect(() => adapterNumbers(without)).toThrow(/BTL_ADAPTER_STATE_IDLE/)
+// Scene: a generated file that lacks a name must not write undefined into the game.
+describe('the names the writes look up', () => {
+  it('throws by name when the numbers lack the server command or the held state', () => {
+    const block = Uint8Array.of(1)
+    expect(() => adapterWrites({ ...NUMBERS, adapterCommands: {} }, ADAPTER, block)).toThrow(
+      'bw2.json names no BTL_ACMD_SERVER_CMD',
+    )
+    expect(() => holdWrites({ ...NUMBERS, adapterStates: {} }, ADAPTER)).toThrow(
+      'bw2.json names no BTL_ADAPTER_STATE_IDLE',
+    )
   })
 })

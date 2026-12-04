@@ -72,6 +72,13 @@ describe('the ruled ability', () => {
     expect(ruledAbility({ moves: [] }, 'Zapdos', 2)).toBeUndefined()
   })
 
+  // Scene: the log sends in Zoroark under its own name. UpdatePartyIllusionDisguises would show it
+  // as the last healthy Pokémon of its party (#159).
+  it('is none for Zoroark, whose Illusion the game would put a disguise on', () => {
+    expect(ruledAbility({ moves: [] }, 'Zoroark', 5)).toBeUndefined()
+    expect(ruledAbility({ moves: [], ability: 'Illusion' }, 'Zoroark', 5)).toBeUndefined()
+  })
+
   it('fails by name on a species its generation lacks', () => {
     expect(() => ruledAbility({ moves: [] }, 'Ferrothorn', 3)).toThrow(
       'no Gen 3 species Ferrothorn',

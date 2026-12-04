@@ -3,7 +3,6 @@
 // the player's adapter was read from main RAM, the play of every block from MOMENT_GAP frames
 // after the entry's mark `battle`. Both runs come from src/gen5/replay-plan.ts. Pure: no Node, no
 // DOM; plain Node loads it, since nothing here imports src/script/build.ts.
-import { adapterNumbers } from './adapter.ts'
 import type { Gen5Replay } from './backend/replay.ts'
 import { battleRefs } from './battle-check.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
@@ -70,7 +69,7 @@ export function playRun(replay: Gen5Replay, numbers: Bw2Numbers, start: PlayStar
   const startAt = momentStart(start.marks)
   if (startAt === undefined) throw new Error('the entry ended with no mark battle')
   const steps = replayPlan(replay, {
-    adapterNumbers: adapterNumbers(numbers),
+    adapterNumbers: numbers,
     table: numbers,
     adapter: start.adapter,
     pin: numbers.pokebw2.commit,

@@ -57,7 +57,7 @@ describe('battleRefs', () => {
   it('refuses a field of three bytes', () => {
     const fields = { ...NUMBERS.adapter.fields, cmd: { offset: 0x22, size: 3 } }
     const numbers: Bw2Numbers = { ...NUMBERS, adapter: { ...NUMBERS.adapter, fields } }
-    expect(() => battleRefs(numbers)).toThrow("the adapter's field cmd has 3 bytes")
+    expect(() => battleRefs(numbers)).toThrow("the adapter's field cmd has no width a check reads")
   })
 
   // Scene: a bw2.json generated from a checkout that lacks a symbol or a command the end needs.

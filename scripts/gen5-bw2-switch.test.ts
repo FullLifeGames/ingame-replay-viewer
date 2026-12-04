@@ -4,7 +4,7 @@ import { EFFECTS_INPUT } from './gen5-bw2-effects.fixtures'
 import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures'
 import { batonPassFlag, dragEffects, selfSwitchEffects, switchNumbers } from './gen5-bw2-switch'
 
-const { movesC } = HANDLER_INPUT
+const { itemsC, movesC } = HANDLER_INPUT
 const { posH } = EFFECTS_INPUT
 
 // Scene: Scizor's U-turn hits, then Scizor goes back and U-turn's effect plays at its place; Volt
@@ -98,10 +98,19 @@ describe('batonPassFlag', () => {
 // Scene: the generator keeps the three under the flow's key.
 describe('switchNumbers', () => {
   it('gives the effects of both handlers and the flag', () => {
-    expect(switchNumbers({ movesC, posH })).toEqual({
+    expect(switchNumbers({ itemsC, movesC, posH })).toEqual({
       selfSwitchEffects: { MOVE_U_TURN: 0x2b1, MOVE_VOLT_SWITCH: 0x2b6 },
       dragEffects: { MOVE_CIRCLE_THROW: 0x2c2, MOVE_DRAGON_TAIL: 0x2bd },
       batonPassFlag: 0x13,
     })
+  })
+
+  // Scene: the backend plays Red Card's drag with Dragon Tail's effect (#159), so a pin that gives
+  // HandlerRedCard an effect of its own stops the generator.
+  it("refuses a Red Card whose effect is not Dragon Tail's", () => {
+    const odd = itemsC.replace('->effect = 0x2bd;', '->effect = 0x2c2;')
+    expect(() => switchNumbers({ itemsC: odd, movesC, posH })).toThrow(
+      new Error("HandlerRedCard's effect is not the drag effect of MOVE_DRAGON_TAIL"),
+    )
   })
 })

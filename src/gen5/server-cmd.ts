@@ -28,7 +28,7 @@ const MESSAGE_ARG_BYTES = 4
 /** Appends `value` in `bytes` bytes, high byte first; throws unless it fits. */
 function pushBigEndian(out: number[], value: number, bytes: number, what: string): void {
   if (!Number.isInteger(value) || value < 0 || value >= 2 ** (bytes * 8)) {
-    throw new RangeError(`${what} is ${String(value)}, which does not fit ${String(bytes)} bytes`)
+    throw new RangeError(`${what} does not fit the bytes it goes into`)
   }
   for (let i = bytes - 1; i >= 0; i -= 1) out.push(Math.floor(value / 2 ** (i * 8)) % 256)
 }
@@ -41,8 +41,8 @@ function putValue(put: ArgPut, args: readonly number[], command: string, format:
   for (const field of put.fields) {
     const arg = args[field.arg] ?? Number.NaN
     if (!Number.isInteger(arg) || arg < 0 || arg > field.mask) {
-      const at = `argument ${String(field.arg)} is ${String(arg)}`
-      throw new RangeError(`${command}: ${at}, wider than its field in ${format}`)
+      const at = `argument ${String(field.arg)}`
+      throw new RangeError(`${command}: ${at} is wider than its field in ${format}`)
     }
     value += arg * 2 ** field.shift
   }
@@ -60,8 +60,8 @@ function packFormatted(
     throw new Error(`${entry.command} takes no message and no sound (format ${format})`)
   }
   if (entry.args.length !== argCount) {
-    const count = String(entry.args.length)
-    throw new Error(`${entry.command} takes as many arguments as ${format} holds, not ${count}`)
+    const off = entry.args.length < argCount ? 'fewer' : 'more'
+    throw new Error(`${entry.command} has ${off} arguments than ${format} holds`)
   }
   for (const put of puts) {
     pushBigEndian(out, putValue(put, entry.args, entry.command, format), put.bytes, entry.command)

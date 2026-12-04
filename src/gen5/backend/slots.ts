@@ -68,10 +68,9 @@ export function clientOf(single: SingleBattle, side: Side): number {
  * plus the slot (PokeCon_CreateClientParty). */
 export function monIdOf(monIds: MonIds, client: number, slot: number): number {
   const first = monIds.firstByClient[client]
-  if (first === undefined) throw new Error(`the battle has no client ${String(client)}`)
+  if (first === undefined) throw new Error('the battle has no such client')
   if (!Number.isInteger(slot) || slot < 0 || slot >= monIds.perClient) {
-    const room = `client ${String(client)}’s ${String(monIds.perClient)} mon IDs`
-    throw new Error(`slot ${String(slot)} lies outside ${room}`)
+    throw new Error(`slot ${String(slot)} lies outside the client’s mon IDs`)
   }
   return first + slot
 }

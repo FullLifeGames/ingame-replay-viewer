@@ -21,7 +21,7 @@ import { causeId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** The moves whose handler is HandlerTrick (EventAddTrick), by @pkmn's Gen 5 move ID. */
-const SWAP_MOVES: ReadonlySet<string> = new Set(['trick', 'switcheroo'])
+export const SWAP_MOVES: ReadonlySet<string> = new Set(['trick', 'switcheroo'])
 
 /** A line of a swap: an item that came, or a silent end. */
 type SwapLine = EventOf<'item'> | EventOf<'itemEnd'>

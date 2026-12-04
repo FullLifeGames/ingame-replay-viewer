@@ -47,6 +47,12 @@ static void HandlerRockyHelmet(BattleEventItem *item, BtlServerFlow *flow, u8 mo
     BattleHandler_StrSetup(&param->string, 6, 58);
 }
 
+static void HandlerRedCard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&noteParam->string, 5, 12);
+    BattleHandler_StrSetup(&consumeParam->string, 6, 79);
+    switchParam->effect = 0x2bd;
+}
+
 static void HandlerBlackSludge(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&recoverParam->string, 6, 2);
     BattleHandler_StrSetup(&damageParam->string, 6, 13);
@@ -64,6 +70,10 @@ static void HandlerKnockOff(BattleEventItem *item, BtlServerFlow *flow, u8 monId
 
 static void HandlerStealthRock(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     CommonCreateSideEffect(item, flow, monId, work, side, 4, cont, 10);
+}
+
+static void HandlerAromatherapy(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCureAllyMonStatus(14, item, flow, monId, work);
 }
 
 static void HandlerSpikes(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
@@ -85,6 +95,10 @@ static void HandlerTrick(BattleEventItem *item, u8 monId, BtlServerFlow *flow, s
     if (targetItem != 0) {
         BattleHandler_StrSetup(&param->thirdString, 6, 70);
     }
+}
+
+static void HandlerHealBell(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCureAllyMonStatus(16, item, flow, monId, work);
 }
 
 static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
@@ -233,6 +247,13 @@ static s32 GetConditionDamageMessage(u32 condition) {
     }
     return -1;
 }
+
+// Invented
+static const ConditionCureMessage sConditionCureMessages[] = {
+    { CONDITION_PARALYSIS, 78, 61 }, { CONDITION_SLEEP, 36, 57 }, { CONDITION_TORMENT, 13, -1 },
+    { CONDITION_POISON, 82, 55 },
+    { CONDITION_FREEZE, 22, 53 }, { CONDITION_BURN, 80, 43 },
+};
 
 static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
     s32 message = -1;

@@ -6,11 +6,11 @@
 // (src/gen5/continue-route.ts) plays to the trainer's action menu, where the moment starts; with
 // no save it starts as the spike's did, from the state s5-battle under build/gen5/states/. With
 // --replay <id> the direct entry writes a test replay's teams and trainer names (#106), and with
-// --scene hits, switches, effects, census or sequences beside it the run plays hand turns after
-// the replay's start as blocks (#107, #108, #109, #141, #142). The direct entry hides the near
+// --scene hits, switches, effects, census, sequences or disguise beside it the run plays hand turns
+// after the replay's start as blocks (#107, #108, #109, #141, #142, #159). The direct entry hides the near
 // box's HP numbers (#137) unless --hp-numbers shown asks to show them. --fine names a hand
 // scene's blocks that the run marks more finely (#142).
-// Usage: --scene known|unknown|hits|switches|effects|census|sequences, --save <name>,
+// Usage: --scene known|unknown|hits|switches|effects|census|sequences|disguise, --save <name>,
 // --entry direct|walk, --battle single|double, --player <name>, --opponent <name>,
 // --replay <id>, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
 import { parseArgs } from 'node:util'
@@ -23,6 +23,7 @@ import type { RamCheck, RamRef } from '../src/gen5/ram-check.ts'
 import { isSaveName, SAVE_NAME_RULE } from '../src/gen5/save-file.ts'
 import { HITS_TURN } from './gen5-moment-hits.ts'
 import { CENSUS_TURNS } from './gen5-moment-census.ts'
+import { DISGUISE_TURNS } from './gen5-moment-disguise.ts'
 import { EFFECTS_TURNS } from './gen5-moment-effects.ts'
 import type { SceneName } from './gen5-moment-scene.ts'
 import { SEQUENCES_TURNS } from './gen5-moment-sequences.ts'
@@ -52,6 +53,7 @@ const HAND_TURNS = {
   effects: EFFECTS_TURNS,
   census: CENSUS_TURNS,
   sequences: SEQUENCES_TURNS,
+  disguise: DISGUISE_TURNS,
 } as const
 
 /** A scene of hand turns after a test replay's start. */
@@ -224,7 +226,7 @@ export function readMomentOptions(args: string[], now: number): MomentOptions {
   const { scene } = values
   if (!isScene(scene))
     throw new Error(
-      `--scene takes known, unknown, hits, switches, effects, census or sequences, not "${scene}".`,
+      `--scene takes known, unknown, hits, switches, effects, census, sequences or disguise, not "${scene}".`,
     )
   const minutes = Number(values.minutes)
   if (!(minutes > 0)) throw new Error(`--minutes takes a positive number, not "${values.minutes}".`)

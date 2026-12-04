@@ -23,6 +23,16 @@ export function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
 }
 
+/** The rows `{ first, second, … }` of the array `name` in `code`, which holds no comments, each as
+ * its cells; throws by name without the array. */
+export function rowsOf(code: string, name: string): string[][] {
+  const table = new RegExp(`\\b${name}\\[\\]\\s*=\\s*\\{([^;]*)\\};`).exec(code)
+  if (table === null) throw bw2Error(`no table ${name}[] = { ... } in the source`)
+  return [...(table[1] ?? '').matchAll(/\{([^{}]*)\}/g)].map(([, row = '']) =>
+    row.split(',').map((cell) => cell.trim()),
+  )
+}
+
 /** The index just past the brace that closes the one at `open`. */
 export function closingBrace(text: string, open: number): number {
   let depth = 0

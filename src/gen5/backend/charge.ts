@@ -5,24 +5,25 @@
 // ServerControl_StartChargeTurn: the charge's line by its handler (HandlerSolarBeamCharge), then
 // SC_MOVE_ANIM with the plain look. The release then sets the look's index, which
 // ServerControl_PutMoveAnimation sends, before the hit. A charge turn the move spends, and a move
-// with no generated charge line, wait as unplayed. Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// with no generated charge line, wait as unplayed. The release a turn after the charge turn plays
+// (#159): the move line, the release's look and the hit, then ServerControl_Fight shows the user.
+// Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { FlowNumbers } from '../bw2-flow-numbers.ts'
 import type { TextNumbers } from '../bw2-numbers.ts'
 import { PLAIN_TURN } from '../moment.ts'
 import type { ServerCommand } from '../server-cmd.ts'
-import type { Action } from './blocks.ts'
+import type { Action, Written } from './blocks.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import type { PlayedMove } from './hits.ts'
 import { type Gen5Line, lineId } from './lines.ts'
-import { effectId } from './names.ts'
+import { effectId, isChargeRelease } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** The line each move's handler puts as its charge starts, by the move's ID: the moves whose
  * charge skip plays. */
-const CHARGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
+export const CHARGE_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
   solarbeam: GEN5_EFFECT_LINES.absorbedLight,
 }
 
@@ -83,4 +84,23 @@ export function chargeCommands(
   if (event.kind !== 'prepare') return undefined
   const message = lineId(scene.numbers.text, skip.line)
   return [{ command: 'SC_MSG_SET', message, args: [move.user.monId] }, look(PLAIN_TURN)]
+}
+
+/** Whether `action` opens with a release a turn after its charge turn. */
+export const opensRelease = ([move]: Action): boolean =>
+  move?.kind === 'move' && isChargeRelease(move)
+
+/** C's FALSE as SC_SET_MON_VISIBLE's argument: BtlvCore_SetMonVisible shows the Pokémon and does
+ * nothing for one that shows already. */
+const SHOW_MON = 0
+
+/** The release `written` with its user shown at its end, as ServerControl_Fight puts it after
+ * ServerControl_ExecuteMove for the turn flag that ServerControl_CheckChargeTurn sets. A charge
+ * skip sets the flag too; its one move, Solar Beam, never hides its user, so it plays without. */
+export function withUserShown(written: readonly Written[], { user }: PlayedMove): Written[] {
+  const last = written.findLastIndex(({ commands }) => commands.length > 0)
+  const shown: ServerCommand = { command: 'SC_SET_MON_VISIBLE', args: [user.monId, SHOW_MON] }
+  return written.map((one, i) =>
+    i === last ? { ...one, commands: [...one.commands, shown] } : one,
+  )
 }

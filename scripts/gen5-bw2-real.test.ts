@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { adapterNumbers, adapterWrites } from '../src/gen5/adapter.ts'
+import { adapterWrites } from '../src/gen5/adapter.ts'
 import { battleRefs } from '../src/gen5/battle-check.ts'
 import { singleBattlePos } from '../src/gen5/battle-mons.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
@@ -95,8 +95,8 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
 
   it('give the adapter and the end condition every name they look up', () => {
     expect(
-      passes(() => adapterNumbers(real())),
-      'adapterNumbers',
+      passes(() => adapterWrites(real(), MAIN_RAM_START, Uint8Array.of(1))),
+      'adapterWrites',
     ).toBe(true)
     expect(
       passes(() => battleRefs(real())),
@@ -154,12 +154,11 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
 
   it("hand each scene's moments to the adapter, which takes each block", () => {
     const numbers = real()
-    const adapter = adapterNumbers(numbers)
     const fails = SCENES.flatMap((scene) =>
       sceneBlocks(scene, MONS, numbers.battle.single, STD_MESSAGE)
         .filter(({ moment }) => {
           const block = () => packCommands(numbers, momentCommands(moment))
-          return !passes(() => adapterWrites(adapter, MAIN_RAM_START, block()))
+          return !passes(() => adapterWrites(numbers, MAIN_RAM_START, block()))
         })
         .map(({ name }) => `${scene} ${name}`),
     )

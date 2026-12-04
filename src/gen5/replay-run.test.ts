@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { adapterNumbers } from './adapter.ts'
 import { writtenMon } from './backend/party-mon.ts'
 import { GEN5_REPLAY_VERSION, type Gen5Replay } from './backend/replay.ts'
 import { REPLAY_NUMBERS } from './backend/replay.fixtures.ts'
@@ -134,7 +133,7 @@ describe('playRun', () => {
   it("starts MOMENT_GAP after the last mark battle with replayPlan's steps at the adapter", () => {
     const run = playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks: MARKS })
     const steps = replayPlan(REPLAY, {
-      adapterNumbers: adapterNumbers(NUMBERS),
+      adapterNumbers: NUMBERS,
       table: NUMBERS,
       adapter: ADAPTER,
       pin: NUMBERS.pokebw2.commit,

@@ -26,10 +26,10 @@ describe('the mon ID of a client’s party slot', () => {
   })
 
   it('refuses a slot past the client’s range and a client the battle lacks', () => {
-    expect(() => monIdOf(MON_IDS, 1, 8)).toThrow('slot 8 lies outside client 1’s 8 mon IDs')
-    expect(() => monIdOf(MON_IDS, 1, -1)).toThrow('slot -1 lies outside client 1’s 8 mon IDs')
-    expect(() => monIdOf(MON_IDS, 1, 1.5)).toThrow('slot 1.5 lies outside client 1’s 8 mon IDs')
-    expect(() => monIdOf(MON_IDS, 4, 0)).toThrow('the battle has no client 4')
+    expect(() => monIdOf(MON_IDS, 1, 8)).toThrow('slot 8 lies outside the client’s mon IDs')
+    expect(() => monIdOf(MON_IDS, 1, -1)).toThrow('slot -1 lies outside the client’s mon IDs')
+    expect(() => monIdOf(MON_IDS, 1, 1.5)).toThrow('slot 1.5 lies outside the client’s mon IDs')
+    expect(() => monIdOf(MON_IDS, 4, 0)).toThrow('the battle has no such client')
   })
 })
 

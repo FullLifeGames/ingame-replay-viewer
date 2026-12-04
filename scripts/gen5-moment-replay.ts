@@ -1,12 +1,13 @@
 // A test replay's teams and trainer names for the moment script's direct start (#106): the replay
-// from test/fixtures/replays/, its battle script, the Gen 5 replay of src/gen5/backend/ and both
-// parties sealed as the park writes them. With a hand scene's `turns` the log keeps the replay's
-// lines before its first turn and plays those turns (gen5-moment-hits.ts' `handLog`, #107, #108),
-// and the run writes the replay's blocks and checks the party orders the writer keeps after each
-// event (gen5-moment-party.ts). It keeps the log by line and the battle's end
-// (src/gen5/backend/end.ts) for the log of a whole replay's run (scripts/gen5-replay.ts, #110).
-// src/script/ imports without file extensions, as the page's bundler resolves it, so
-// gen5-moment-team.ts loads this module through Vite's module runner (D11), not with plain Node.
+// from test/fixtures/replays/ or a census replay from test/fixtures/gen5-census/, its battle
+// script, the Gen 5 replay of src/gen5/backend/ and both parties sealed as the park writes them.
+// With a hand scene's `turns` the log keeps the replay's lines before its first turn and plays
+// those turns (gen5-moment-hits.ts' `handLog`, #107, #108), and the run writes the replay's blocks
+// and checks the party orders the writer keeps after each event (gen5-moment-party.ts). It keeps
+// the log by line and the battle's end (src/gen5/backend/end.ts) for the log of a whole replay's
+// run (scripts/gen5-replay.ts, #110). src/script/ imports without file extensions, as the page's
+// bundler resolves it, so gen5-moment-team.ts loads this module through Vite's module runner (D11),
+// not with plain Node.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -54,12 +55,20 @@ export interface ReplayTeam {
 
 type ReplayChoice = Omit<Extract<MomentTeam, { from: 'replay' }>, 'from'>
 
+/** The file of the replay `id`: a test replay's or a census replay's. */
+function replayFile(id: string): string {
+  const folders = [GEN5_PATHS.replays, GEN5_PATHS.censusReplays]
+  const found = folders.map((folder) => join(folder, `${id}.json`)).find((path) => existsSync(path))
+  if (found === undefined) {
+    throw new Error(`no replay ${id} in test/fixtures/replays/ or test/fixtures/gen5-census/`)
+  }
+  return found
+}
+
 /** The teams and trainer names of the test replay `id`, as the park writes them, with the hand
  * `turns` in place of its turns when given. */
 export function replayTeam({ id, turns }: ReplayChoice, numbers: ReplayNumbers): ReplayTeam {
-  const path = join(GEN5_PATHS.replays, `${id}.json`)
-  if (!existsSync(path)) throw new Error(`no test replay ${id} in test/fixtures/replays/`)
-  const json: unknown = JSON.parse(readFileSync(path, 'utf8'))
+  const json: unknown = JSON.parse(readFileSync(replayFile(id), 'utf8'))
   const { id: replayId, log } = readReplay(json)
   const played = turns ? handLog(log, turns) : log
   const script = buildBattleScript(played)

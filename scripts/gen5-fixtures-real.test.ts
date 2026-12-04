@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
-import { ADAPTER_LAYOUT } from '../src/gen5/adapter.fixtures.ts'
+import { ADAPTER_LAYOUT, ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures.ts'
 import { CHECK_NUMBERS } from '../src/gen5/battle-check.fixtures.ts'
 import { BATTLE, ONE_CLIENT_TWICE, SWAPPED_SINGLE } from '../src/gen5/battle-mons.fixtures.ts'
 import { REPLAY_EFFECTS } from '../src/gen5/backend/replay-effects.fixtures.ts'
@@ -139,12 +139,10 @@ const COMPARED = [
     value: ODD_GAUGE,
     path: ['gauge'],
   },
-  {
-    module: 'src/gen5/adapter.fixtures.ts',
-    name: 'ADAPTER_LAYOUT',
-    value: ADAPTER_LAYOUT,
-    path: ['adapter'],
-  },
+  ...rowsOf('src/gen5/adapter.fixtures.ts', {
+    ADAPTER_LAYOUT: [ADAPTER_LAYOUT, ['adapter']],
+    ADAPTER_NUMBERS: [ADAPTER_NUMBERS, []],
+  }),
   {
     module: 'scripts/gen5-bw2-entry.fixtures.ts',
     name: 'ENTRY_INPUT',
@@ -222,7 +220,7 @@ const COMPARED = [
   {
     module: 'scripts/gen5-bw2-handlers.fixtures.ts',
     name: 'HANDLER_INPUT.movesC',
-    value: switchNumbers({ movesC: HANDLER_INPUT.movesC, posH: EFFECTS_INPUT.posH }),
+    value: switchNumbers({ ...HANDLER_INPUT, posH: EFFECTS_INPUT.posH }),
     path: ['flow'],
   },
   ...Array.from({ length: HANDLER_PUTS }, (_, k) => ({
@@ -290,9 +288,14 @@ const COMPARED = [
   })),
 ]
 
-/** The fixture modules that hold no number of pokebw2: the archives' fixtures. `ROUTINE` beside
- * `ENTRY` stays out of the compare too: it is the build of our own routine, not pokebw2's. */
-const NOT_POKEBW2 = ['src/gen5/lzma.fixtures.ts', 'src/gen5/seven-zip.fixtures.ts']
+/** The fixture modules that hold no number of pokebw2: the hand lists' C of names alone and the
+ * archives' fixtures. `ROUTINE` beside `ENTRY` stays out of the compare too: it is the build of our
+ * own routine, not pokebw2's. */
+const NOT_POKEBW2 = [
+  'scripts/gen5-hand-lists.fixtures.ts',
+  'src/gen5/lzma.fixtures.ts',
+  'src/gen5/seven-zip.fixtures.ts',
+]
 
 // Scene: CI must never pass with the spec on the real numbers skipped.
 it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {

@@ -168,6 +168,74 @@ describe('a hit on the Substitute', () => {
     )
   })
 
+  // Scene: the battle changes the holder's types before the hit (#159): Soak through
+  // BattleHandler_ChangeType, Reflect Type with its target's, and Roost, whose user is no Flying
+  // type until the turn ends (splitTypeCore). The log names the direction alone, so a holder that
+  // stays weak shows the change in the degree.
+  const doll = (name: string) => [
+    `|switch|p1a: ${name}|${name}, M|100/100`,
+    `|-start|p1a: ${name}|Substitute`,
+    `|-damage|p1a: ${name}|75/100`,
+  ]
+  const struck = (name: string, move: string) => [
+    `|move|p2a: Golem|${move}|p1a: ${name}`,
+    `|-supereffective|p1a: ${name}`,
+    `|-activate|p1a: ${name}|move: Substitute|[damage]`,
+  ]
+  const ROOST = [
+    '|move|p1a: Dragonite|Roost|p1a: Dragonite',
+    '|-heal|p1a: Dragonite|100/100',
+    '|-singleturn|p1a: Dragonite|move: Roost',
+  ]
+  const GYARADOS = { name: 'Gyarados', move: 'Thunderbolt' }
+  const DRAGONITE = { name: 'Dragonite', move: 'Ice Beam' }
+  const SOAKED = '|-start|p1a: Gyarados|typechange|Water'
+  it.each([
+    { after: 'Soak', ...GYARADOS, changes: [SOAKED], degree: 'DOUBLE' },
+    {
+      after: 'Soak and a switch',
+      ...GYARADOS,
+      changes: [SOAKED, '|switch|p1a: Dugtrio|Dugtrio, M|100/100', ...doll('Gyarados')],
+      degree: 'QUADRUPLE',
+    },
+    {
+      after: 'a change to a type Gen 5 lacks',
+      ...GYARADOS,
+      changes: ['|-start|p1a: Gyarados|typechange|Fairy'],
+      degree: 'DOUBLE',
+    },
+    {
+      after: 'Reflect Type',
+      name: 'Hippowdon',
+      move: 'Surf',
+      changes: ['|-start|p1a: Hippowdon|typechange|[from] move: Reflect Type|[of] p2a: Golem'],
+      degree: 'QUADRUPLE',
+    },
+    { after: 'Roost', ...DRAGONITE, changes: ROOST, degree: 'DOUBLE' },
+    {
+      after: 'Roost a turn ago',
+      ...DRAGONITE,
+      changes: [...ROOST, '|turn|2'],
+      degree: 'QUADRUPLE',
+    },
+    {
+      after: 'a Roost that fails',
+      ...DRAGONITE,
+      changes: ['|move|p1a: Dragonite|Roost|p1a: Dragonite', '|-fail|p1a: Dragonite|heal'],
+      degree: 'QUADRUPLE',
+    },
+  ])("after $after, $name's doll takes $move by its types then", (scene) => {
+    const { name, move, changes, degree } = scene
+    const all = writes(
+      '|switch|p2a: Golem|Golem, M|100/100',
+      ...doll(name),
+      ...changes,
+      ...struck(name, move),
+    )
+    const commands = writtenAt(all, 1 + 3 + changes.length + 2)
+    expect(commands?.[0]?.args[1]).toBe(constant(`TYPE_EFFECTIVENESS_${degree}`))
+  })
+
   it('writes nothing for an end or a hit with no move on the holder before it', () => {
     const all = writes(
       ...START,

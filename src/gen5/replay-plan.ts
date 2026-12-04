@@ -7,11 +7,11 @@
 // built on another pokebw2 pin than the numbers they write with, before any step. The moment
 // script (scripts/gen5-moment-plan.ts) and its hand scenes (scripts/gen5-moment-blocks.ts) write
 // through the same steps, and the page plays them frame by frame. Pure: no Node, no DOM.
-import { type AdapterNumbers, adapterWrites, holdWrites } from './adapter.ts'
+import { adapterWrites, holdWrites } from './adapter.ts'
 import { sealParties } from './backend/party-mon.ts'
 import { type Gen5Block, GEN5_REPLAY_VERSION, type Gen5Replay } from './backend/replay.ts'
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
-import type { EntryNumbers, ServerCmdTable, TextBoxNumbers } from './bw2-numbers.ts'
+import type { AdapterNumbers, EntryNumbers, ServerCmdTable, TextBoxNumbers } from './bw2-numbers.ts'
 import { type DirectEntry, directEntry } from './direct-entry.ts'
 import { mark, type MacroStep, wait } from './macro.ts'
 import type { PkmFormat } from './pkm-members.ts'
@@ -48,7 +48,7 @@ interface ReplaySetup extends BlockSetup {
 
 /** The check that the client answered its last command: `returned` reads 1 at the adapter. */
 export function answered(setup: BlockSetup): RamCheck {
-  const field = setup.adapterNumbers.layout.fields.returned
+  const field = setup.adapterNumbers.adapter.fields.returned
   if (field?.size !== 1) throw new Error("the adapter's returned must sit in one byte")
   const mask = (2 ** (field.bits ?? 8) - 1) * 2 ** (field.bit ?? 0)
   const address = setup.adapter + field.offset

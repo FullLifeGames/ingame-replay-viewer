@@ -26,7 +26,10 @@ interface EffectSceneNumbers {
 /** The battle state, the numbers, the event's action and its index there, and the script's
  * events with the event's index among them. */
 export interface EffectScene {
-  readonly state: Pick<BattleState, 'inPlace' | 'placed' | 'speciesOf' | 'hpOf' | 'hpTo'>
+  readonly state: Pick<
+    BattleState,
+    'inPlace' | 'monIdOf' | 'placed' | 'speciesOf' | 'hpOf' | 'hpTo'
+  >
   readonly numbers: EffectSceneNumbers
   readonly action: Action
   readonly index: number

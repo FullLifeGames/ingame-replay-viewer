@@ -28,12 +28,17 @@ const sideString = putIn(SIDE, 'StrSetup set')
 const abilityString = putIn(ABILITIES, 'StrSetup set')
 const abilityPicked = putIn(ABILITIES, 'message literal')
 const conditionPicked = putIn(`${HANDLERS}/condition_effects.c`, 'message literal')
+const conditionRow = putIn(`${HANDLERS}/condition_effects.c`, 'message row')
 
 /** A status starts: the line GetConditionAddMessage picks by condition, bad poison apart. */
 const added = (label: string) => setLine(label, conditionPicked('GetConditionAddMessage'))
 
+/** A status ends by a handler's cure: the line Condition_SetCureMessage takes from the table. */
+const cured = (label: string) => setLine(label, conditionRow('sConditionCureMessages'))
+
 /** The lines of a status: its start, Toxic Orb's, its damage, its cure, and the turn it stops a
- * move (ServerDisplay_MoveFailMessage by cause). */
+ * move (ServerDisplay_MoveFailMessage by cause). A team's cure opens with Heal Bell's or
+ * Aromatherapy's line, and says a wake-up and a thaw as any cure does (#159). */
 const STATUS_LINES = {
   burned: added('Burned'),
   paralyzed: added('ParalyzedMayUnableMove'),
@@ -47,6 +52,11 @@ const STATUS_LINES = {
   wokeUp: setLine('WokeUp', flowSet('ServerControl_CureStatus')),
   thawed: setLine('ThawedOut', flowSet('ServerControl_CureStatus')),
   statusCured: setLine('SStatusReturnedNormal', flowSet('ServerControl_CureStatus')),
+  bellChimed: standardLine('BellChimed', movePicked('HandlerHealBell')),
+  soothingAroma: standardLine('SoothingAromaWaftedThrough', movePicked('HandlerAromatherapy')),
+  poisonCured: cured('CuredItsPoisoning'),
+  burnHealed: cured('SBurnHealed'),
+  paralysisCured: cured('CuredParalysis'),
   fastAsleep: setLine('FastAsleep', flowSet('ServerDisplay_MoveFailMessage')),
   fullyParalyzed: setLine('ParalyzedCantMove', flowSet('ServerDisplay_MoveFailMessage')),
   frozenSolid: setLine('FrozenSolid_2', flowSet('ServerDisplay_MoveFailMessage')),
@@ -100,6 +110,7 @@ const ITEM_AND_ABILITY_LINES = {
   sitrusBerry: setLine('RestoredItsHealthUsing', itemString('HandlerSitrusBerryUse')),
   custapBerry: setLine('SLetMoveFirst', itemString('HandlerCustapBerryUse')),
   lifeOrb: setLine('LostSomeItsHp', itemString('HandlerLifeOrbReaction')),
+  redCard: setLine('HeldUpItsRed', itemString('HandlerRedCard')),
   rockyHelmet: setLine('HurtByRockyHelmet', itemString('HandlerRockyHelmet')),
   blackSludge: setLine('RestoredLittleHpUsing', itemString('HandlerBlackSludge')),
   airBalloon: setLine('FloatsAirItsAir', itemString('HandlerAirBalloonMemberIn')),

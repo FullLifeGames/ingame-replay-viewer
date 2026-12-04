@@ -53,6 +53,7 @@ const SEQUENCES: [string, string[], Gen5Line | undefined][] = [
   ['|-activate|p2a: Starmie|move: Trick', ['SC_OP_SET_ITEM'], LINE.trickSwitched],
   ['|-item|p1a: Scizor|Choice Scarf', ['SC_OP_SET_ITEM'], LINE.itemObtained],
   ['|-heal|p2a: Starmie|58/100|[from] item: Leftovers', ['SC_USE_HELD_ITEM'], undefined],
+  ['|-activate|p2a: Starmie|move: Pursuit', ['SC_RECALL_MSG'], undefined],
   ['|move|p1a: Scizor|Pursuit|p2a: Starmie|[from] Pursuit', ['SC_MOVE_ANIM'], undefined],
   ['|-damage|p2a: Blissey|88/100|[from] Spikes', ['SC_SEND_OUT'], LINE.spikesHit],
   ['|-heal|p2a: Blissey|100/100', ['SC_EFFECT_BY_POS', 'SC_OP_ADD_HP'], LINE.hpRestored],
@@ -68,9 +69,9 @@ describe('the census turns as blocks', () => {
   const replay = buildGen5Replay(buildBattleScript(CENSUS), ROOMY, 'gen5ou-1')
   const blockOf = (line: number) => replay.blocks.find((block) => block.lines.includes(line))
 
-  it('give thirty-three blocks, each with commands', () => {
+  it('give thirty-four blocks, each with commands', () => {
     expect(replay.blocks.map((block) => block.name)).toEqual(
-      Array.from({ length: 33 }, (_, i) => `b${String(i + 1)}`),
+      Array.from({ length: 34 }, (_, i) => `b${String(i + 1)}`),
     )
     expect(replay.blocks.filter((block) => block.commands.length === 0)).toEqual([])
   })

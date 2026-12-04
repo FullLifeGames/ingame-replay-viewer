@@ -18,8 +18,12 @@
 // as a quarter; turn 17, Darmanitan comes in; turn 18, Darmanitan's Flare Blitz breaks Scizor's
 // doll as a quadruple. 142-4's turn: turn 19 opens with Darmanitan's Custap Berry, which the
 // server sends with no line before it, so the window hides first (plan D3), and Darmanitan's
-// Rock Slide goes before Scizor's Swords Dance. Every line plays through the backend as
-// buildGen5Replay writes it.
+// Rock Slide goes before Scizor's Swords Dance. #159's turns: turn 20, Keldeo comes in and
+// Darmanitan digs, a charge turn Black 2 does not play yet; turn 21, Darmanitan comes up, and
+// Keldeo's Toxic badly poisons it; turn 22, Blissey comes back without the status Natural Cure
+// took, and its Red Card drags Tentacruel in for Keldeo; turn 23, Blissey's Heal Bell cures
+// Darmanitan on the bench; turn 24, Darmanitan comes in cured. Every line plays through the
+// backend as buildGen5Replay writes it.
 
 /** A turn's close in the rain, which Black 2 shows nothing for, and in the sun. */
 const RAIN = ['|', '|-weather|RainDance|[upkeep]'] as const
@@ -178,4 +182,43 @@ export const SEQUENCES_TURNS: readonly string[] = [
   '|-damage|p1a: Scizor|20/100',
   '|move|p1a: Scizor|Swords Dance|p1a: Scizor',
   '|-boost|p1a: Scizor|atk|2',
+  ...RAIN,
+  '|upkeep',
+  '|turn|20',
+  '|switch|p1a: Keldeo|Keldeo|100/100',
+  '|move|p2a: Darmanitan|Dig||[still]',
+  '|-prepare|p2a: Darmanitan|Dig',
+  ...RAIN,
+  '|upkeep',
+  '|turn|21',
+  '|move|p2a: Darmanitan|Dig|p1a: Keldeo|[from] lockedmove',
+  '|-damage|p1a: Keldeo|70/100',
+  '|move|p1a: Keldeo|Toxic|p2a: Darmanitan',
+  '|-status|p2a: Darmanitan|tox',
+  ...RAIN,
+  '|-damage|p2a: Darmanitan|9/100 tox|[from] psn',
+  '|upkeep',
+  '|turn|22',
+  '|switch|p2a: Blissey|Blissey, F|94/100',
+  '|move|p1a: Keldeo|Secret Sword|p2a: Blissey',
+  '|-supereffective|p2a: Blissey',
+  '|-damage|p2a: Blissey|30/100',
+  '|-enditem|p2a: Blissey|Red Card|[of] p1a: Keldeo',
+  '|drag|p1a: Tentacruel|Tentacruel, F|70/100',
+  ...RAIN,
+  '|-heal|p1a: Tentacruel|76/100|[from] ability: Rain Dish',
+  '|-heal|p1a: Tentacruel|82/100|[from] item: Black Sludge',
+  '|upkeep',
+  '|turn|23',
+  '|move|p1a: Tentacruel|Surf|p2a: Blissey',
+  '|-damage|p2a: Blissey|20/100',
+  '|move|p2a: Blissey|Heal Bell|p2a: Blissey',
+  '|-activate|p2a: Blissey|move: Heal Bell',
+  '|-curestatus|p2: Darmanitan|tox|[msg]',
+  ...RAIN,
+  '|-heal|p1a: Tentacruel|88/100|[from] ability: Rain Dish',
+  '|-heal|p1a: Tentacruel|94/100|[from] item: Black Sludge',
+  '|upkeep',
+  '|turn|24',
+  '|switch|p2a: Darmanitan|Darmanitan, F|9/100',
 ]
