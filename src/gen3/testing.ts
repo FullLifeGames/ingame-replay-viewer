@@ -1,8 +1,17 @@
 // Spec helpers for the Gen 3 game backend: the instruction stream of a short battle log.
-import type { Side } from '../script/types'
 import type { BattleScript } from '../script/events'
-import { gen7ScriptOf, gen8ScriptOf, gen9ScriptOf, NEXT, scriptOf } from '../script/testing'
+import {
+  DOUBLES_NEXT,
+  doublesScriptOf,
+  gen7ScriptOf,
+  gen8ScriptOf,
+  gen9ScriptOf,
+  NEXT,
+  scriptOf,
+} from '../script/testing'
 import { buildGen3Stream, type Gen3Stream } from './backend'
+import { encodeStream } from './stream/encode'
+import type { BattlerPosition } from './stream/format'
 import type { Instruction } from './stream/instructions'
 import { abilityOf } from './tables/lookup'
 import { translate } from './translate/index'
@@ -25,7 +34,7 @@ export const plain = (instruction: Instruction) =>
   instruction.op === 'print' ? instruction.text.replaceAll(' ', ' ') : instruction
 
 /** The ABILITY op that raises (`show`) or lowers the pop-up of `name` on `side`. */
-export const popUp = (side: Side, name: string, show: boolean) => ({
+export const popUp = (side: BattlerPosition, name: string, show: boolean) => ({
   op: 'ability',
   side,
   ability: abilityOf(name).number,
@@ -59,3 +68,22 @@ export const gen8SceneOf = (...lines: string[]) => sceneAfterLeads(gen8ScriptOf(
 
 /** The same for a Gen 9 log, for the items and abilities only a later generation has. */
 export const gen9SceneOf = (...lines: string[]) => sceneAfterLeads(gen9ScriptOf(...lines))
+
+/**
+ * The translation of a double, Alice's Dugtrio and Skarmory against Bob's Tyranitar and Zapdos,
+ * then `lines`. It encodes the stream too, so each scene keeps the order rules (#160).
+ */
+export function translatedDouble(...lines: string[]) {
+  const translation = translate(doublesScriptOf(...lines))
+  const instructions = translation.instructions.map(({ instruction }) => instruction)
+  encodeStream({ ...translation, instructions })
+  return translation
+}
+
+/** The instructions that `lines` give in that double after the four leads, without the END. */
+export const doublesSceneOf = (...lines: string[]) =>
+  translatedDouble(...lines)
+    .instructions.filter(
+      ({ line, instruction }) => line >= DOUBLES_NEXT && instruction.op !== 'end',
+    )
+    .map(({ instruction }) => plain(instruction))

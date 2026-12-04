@@ -12,7 +12,8 @@
 // out faints before both lines (upstream's test/battle/move_effect/multi_hit.c). Showdown logs
 // `-hitcount` once after the last hit and the faint after it (data/mods/gen3/scripts.ts).
 import type { ScriptEvent } from '../../script/events'
-import type { PokemonRef, Side } from '../../script/types'
+import type { PokemonRef } from '../../script/types'
+import type { BattlerPosition } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
 import { critical, effective, hitCount as countLine } from '../text/phrases'
 import { type Context, type EventOf, type HitStage, type Placed, sameMon } from './context'
@@ -42,7 +43,7 @@ export function startMove(
  */
 export function hit(
   line: number,
-  side: Side,
+  side: BattlerPosition,
   effectiveness: Struck['effectiveness'],
   ctx: Context,
 ): void {

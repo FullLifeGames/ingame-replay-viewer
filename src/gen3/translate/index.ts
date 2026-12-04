@@ -5,7 +5,7 @@ import type { Fallback } from '../fallbacks'
 import type { Stream } from '../stream/instructions'
 import { ability, closePopUp, inCausePopUp } from './abilities'
 import { Context, type EventOf, type Placed } from './context'
-import { doublesOnly } from './doubles'
+import { combine, swap, waiting } from './doubles'
 import {
   block,
   copyBoost,
@@ -99,9 +99,9 @@ const HANDLERS = {
   hitCount,
   zPower,
   zBroken,
-  swap: doublesOnly,
-  waiting: doublesOnly,
-  combine: doublesOnly,
+  swap,
+  waiting,
+  combine,
 } satisfies { readonly [K in ScriptEvent['kind']]: Handler<K> }
 
 export interface Translation extends Omit<Stream, 'instructions'> {

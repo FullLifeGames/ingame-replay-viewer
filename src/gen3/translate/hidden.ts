@@ -27,14 +27,12 @@
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
-import type { PokemonRef, Side } from '../../script/types'
+import type { PlacedRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Instruction } from '../stream/instructions'
 import { chargeTurnOf } from '../tables/charge'
 import { HIT_TURN } from './anim-turn'
 import { type Context, type EventOf, type Hidden, sameMon } from './context'
-
-const SIDES: readonly Side[] = ['near', 'far']
 
 /** The `cant` reasons after which Gen 1 keeps the user out of reach. */
 const KEEPS_OUT_OF_REACH_IN_GEN_1: ReadonlySet<string> = new Set(['par', 'disable'])
@@ -42,31 +40,35 @@ const KEEPS_OUT_OF_REACH_IN_GEN_1: ReadonlySet<string> = new Set(['par', 'disabl
 /** A move by its user, as `move`, `prepare` and `anim` events name it. */
 interface ByUser {
   readonly line: number
-  readonly user: PokemonRef
+  readonly user: PlacedRef
   readonly move: string
 }
 
-function show(side: Side, line: number, ctx: Context): void {
-  ctx.emit(line, { op: 'showMon', side })
-  ctx.hidden[side] = undefined
+/** Takes `one` off the hidden Pokémon: its hit's animation, its faint or its switch ended it. */
+function forget(one: Hidden, ctx: Context): void {
+  ctx.hidden = ctx.hidden.filter((hidden) => hidden !== one)
+}
+
+function show(hidden: Hidden, line: number, ctx: Context): void {
+  ctx.emit(line, { op: 'showMon', side: ctx.positionOf(hidden.who) })
+  forget(hidden, ctx)
 }
 
 /** The hidden Pokémon that `user` is, if it is one. */
-function hiddenAs(user: PokemonRef, ctx: Context): Hidden | undefined {
-  const hidden = ctx.hidden[user.side]
-  return hidden !== undefined && sameMon(hidden.who, user) ? hidden : undefined
-}
+const hiddenAs = (user: PlacedRef, ctx: Context): Hidden | undefined =>
+  ctx.hidden.find(({ who }) => sameMon(who, user))
 
 /** After a charge turn: a charge that hides its user keeps it hidden until its hit turn. */
 export function hide({ user, move }: EventOf<'prepare'>, ctx: Context): void {
-  if (chargeTurnOf(move)?.semiInvulnerable === true) ctx.hidden[user.side] = { who: user, move }
+  if (chargeTurnOf(move)?.semiInvulnerable !== true) return
+  ctx.hidden = [...ctx.hidden.filter(({ who }) => !sameMon(who, user)), { who: user, move }]
 }
 
 /** Before a MOVE by `user`: a hidden user shows first, unless the MOVE is its hit. */
 export function showBeforeMove({ line, user, move }: ByUser, animTurn: number, ctx: Context): void {
   const hidden = hiddenAs(user, ctx)
   if (hidden === undefined) return
-  if (toID(hidden.move) !== toID(move) || animTurn !== HIT_TURN) show(user.side, line, ctx)
+  if (toID(hidden.move) !== toID(move) || animTurn !== HIT_TURN) show(hidden, line, ctx)
 }
 
 /**
@@ -83,13 +85,8 @@ export function afterHitTurn(
   const hidden = hiddenAs(user, ctx)
   if (hidden === undefined) return
   if (played === undefined) hidden.pendingAt = events.length > 0 ? ctx.at + 1 : ctx.at
-  else ctx.hidden[user.side] = undefined
+  else forget(hidden, ctx)
 }
-
-/** Whether `event` ends the hidden state with no show: a faint, or a switch on its side. */
-const endsHidden = (event: ScriptEvent, { who }: Hidden) =>
-  (event.kind === 'faint' && sameMon(event.who, who)) ||
-  (event.kind === 'switchIn' && event.who.side === who.side)
 
 /**
  * Whether `event` is the last of a hit turn that hit nothing. A confusion self-hit that knocks the
@@ -116,14 +113,13 @@ function noteGen1(event: ScriptEvent, { move }: Hidden, ctx: Context): void {
 
 /** After each event's handler: shows a hidden Pokémon whose hit turn ended without a hit. */
 export function showHidden(event: ScriptEvent, ctx: Context): void {
-  for (const side of SIDES) {
-    const hidden = ctx.hidden[side]
-    if (hidden === undefined) continue
-    if (endsHidden(event, hidden)) {
-      ctx.hidden[side] = undefined
+  for (const hidden of ctx.hidden) {
+    // A faint or a switch took it off the field, which needs no show.
+    if (ctx.active.find(hidden.who) === undefined) {
+      forget(hidden, ctx)
     } else if (endsHitTurn(event, hidden, ctx)) {
       noteGen1(event, hidden, ctx)
-      show(side, event.line, ctx)
+      show(hidden, event.line, ctx)
     }
   }
 }

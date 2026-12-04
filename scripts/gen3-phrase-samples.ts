@@ -111,7 +111,19 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
     args: [ERIC, FAR.name],
     fill: { B_LINK_OPPONENT1_NAME: ERIC, B_BUFF1: FAR.name },
   },
+  'field.sentOutTwo': {
+    args: [ERIC, FAR.name, NEAR.name],
+    fill: {
+      B_LINK_OPPONENT1_NAME: ERIC,
+      B_OPPONENT_MON1_NAME: FAR.name,
+      B_OPPONENT_MON2_NAME: NEAR.name,
+    },
+  },
   'field.go': withValue('B_BUFF1', FAR.name),
+  'field.goTwo': {
+    args: [FAR.name, NEAR.name],
+    fill: { B_PLAYER_MON1_NAME: FAR.name, B_PLAYER_MON2_NAME: NEAR.name },
+  },
   'field.comeBack': withValue('B_BUFF1', FAR.name),
   'field.withdrew': {
     args: [ERIC, FAR.name],
@@ -173,5 +185,6 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),
   'items.actsFaster': withValue('B_BUFF1', nb('Custap Berry'), FAR),
   'items.acquired': withValue('B_ATK_ABILITY', 'Mummy', FAR),
+  'turns.switchedPlaces': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'charge.tookTarget': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
 }

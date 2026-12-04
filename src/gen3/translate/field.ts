@@ -62,7 +62,8 @@ export function weather(event: EventOf<'weather'>, ctx: Context): void {
   const shown = WEATHERS[event.weather]
   holdWeather(event, shown, ctx)
   const play = () => {
-    if (shown) ctx.emit(event.line, { op: 'anim', side: ctx.fieldSide(), anim: shown.anim })
+    if (shown)
+      ctx.emit(event.line, { op: 'anim', side: ctx.active.fieldPosition(), anim: shown.anim })
   }
   if (byMaxMove(event, ctx)) play()
   ctx.print(event.line, weatherText(event.weather, event.phase))

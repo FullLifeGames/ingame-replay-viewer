@@ -77,7 +77,7 @@ export function damage(event: DamageEvent, ctx: Context): void {
 }
 
 function moveHit(event: DamageEvent, ctx: Context): void {
-  hit(event.line, ctx.activeSide(event.who), event.effectiveness, ctx)
+  hit(event.line, ctx.positionOf(event.who), event.effectiveness, ctx)
   bar(event, ctx)
   hitLines(event, ctx)
 }
@@ -146,7 +146,7 @@ export function setHp(event: SetHpEvent, ctx: Context): void {
 
 /** The steps of one HP change; `say` prints `text`. */
 function play(steps: readonly Step[], event: HpEvent, ctx: Context, text: PrintText): void {
-  const side = ctx.activeSide(event.who)
+  const side = ctx.positionOf(event.who)
   for (const step of steps) {
     if (step === 'say') ctx.print(event.line, text)
     else if (step === 'bar') bar(event, ctx)
@@ -163,11 +163,11 @@ function play(steps: readonly Step[], event: HpEvent, ctx: Context, text: PrintT
 function trapTurn({ who, line }: DamageEvent, move: string, ctx: Context): void {
   const found = moveOf(move)
   ctx.note(line, found.fallback)
-  ctx.emit(line, { op: 'trapTurn', side: ctx.activeSide(who), move: found.number })
+  ctx.emit(line, { op: 'trapTurn', side: ctx.positionOf(who), move: found.number })
 }
 
 export function bar({ who, line, hp }: HpEvent, ctx: Context): void {
-  ctx.emit(line, { op: 'hp', side: ctx.activeSide(who), hp: scaleHp(hp) })
+  ctx.emit(line, { op: 'hp', side: ctx.positionOf(who), hp: scaleHp(hp) })
 }
 
 /**
@@ -176,5 +176,5 @@ export function bar({ who, line, hp }: HpEvent, ctx: Context): void {
  * (`BattleScript_DestinyBondTakesLife`, `BattleScript_PerishSongTakesLife`).
  */
 export function drain(who: PokemonRef, line: number, ctx: Context): void {
-  ctx.emit(line, { op: 'hp', side: ctx.activeSide(who), hp: 0 })
+  ctx.emit(line, { op: 'hp', side: ctx.positionOf(who), hp: 0 })
 }

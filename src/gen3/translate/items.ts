@@ -69,7 +69,7 @@ export function itemPopUp(who: PokemonRef, name: string, line: number, ctx: Cont
 
 function showPopUp(who: PokemonRef, name: string, line: number, ctx: Context): boolean {
   const item = popUpOf(name)
-  if (item !== undefined) ctx.emit(line, { op: 'itemPopUp', side: ctx.activeSide(who), item })
+  if (item !== undefined) ctx.emit(line, { op: 'itemPopUp', side: ctx.positionOf(who), item })
   return item !== undefined
 }
 
@@ -128,7 +128,7 @@ function heldActedFaster({ who, effect, line }: EventOf<'effectActivate'>, ctx: 
     return false
   }
   showPopUp(who, effect.name, line, ctx)
-  ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim: 'heldItemEffect' })
+  ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'heldItemEffect' })
   ctx.print(line, actedFaster(ctx.mon(who), effect.name))
   return true
 }
@@ -148,10 +148,10 @@ export function item(event: EventOf<'item'>, ctx: Context): void {
   const { who, cause, source, line } = event
   const number = heldItem(ctx, line, event.item)
   if (number !== undefined) {
-    ctx.emit(line, { op: 'item', side: who.side, slot: who.index, item: number })
+    ctx.emit(line, { op: 'item', side: ctx.slotPositionOf(who), slot: who.index, item: number })
   }
   if (isSteal(cause) && source !== undefined) {
-    ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim: 'itemSteal' })
+    ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'itemSteal' })
   }
   ctx.print(line, itemShown(ctx.mon(who), event.item, cause, source && ctx.mon(source)))
 }
@@ -188,12 +188,12 @@ function usedForNext(event: EventOf<'itemEnd'>, ctx: Context): boolean {
 }
 
 /**
- * The Pokémon whose move took the item: `[of]`, or else the last mover on the other side, since
+ * The Pokémon whose move took the item: `[of]`, or else the last mover but for `who` itself, since
  * Gen 4 logs Knock Off's end with no `[of]` (`-enditem|<target>|<item>|[from] move: Knock Off`).
  */
 function takerOf({ who, cause, source }: EventOf<'itemEnd'>, ctx: Context): PokemonRef | undefined {
   if (source !== undefined || cause?.kind !== 'move') return source
-  return ctx.mover?.side === who.side ? undefined : ctx.mover
+  return sameMon(ctx.mover, who) ? undefined : ctx.mover
 }
 
 /**
@@ -252,7 +252,8 @@ function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
     if (usedUp(event) && hangsOn(event.item)) playHangOn(event, ctx)
     ctx.print(line, itemRemoved(ctx.mon(who), event.item, cause, source && ctx.mon(source)))
   }
-  if (number !== undefined) ctx.emit(line, { op: 'item', side: who.side, slot: who.index, item: 0 })
+  if (number !== undefined)
+    ctx.emit(line, { op: 'item', side: ctx.slotPositionOf(who), slot: who.index, item: 0 })
 }
 
 /**
@@ -261,7 +262,7 @@ function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
  */
 function playHangOn({ who, item, line }: EventOf<'itemEnd'>, ctx: Context): void {
   showPopUp(who, item, line, ctx)
-  ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim: 'hangedOn' })
+  ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'hangedOn' })
 }
 
 /**
@@ -273,6 +274,6 @@ function playUse(event: EventOf<'itemEnd'>, ctx: Context): void {
   const { who, line } = event
   if (!(event.eaten && endsConfusion(ctx.near(1), who))) showPopUp(who, event.item, line, ctx)
   const anim = event.eaten ? 'heldItemBerry' : 'heldItemEffect'
-  ctx.emit(line, { op: 'anim', side: ctx.activeSide(who), anim })
+  ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim })
   if (ejectsBy(event)) ctx.print(line, ejected(ctx.mon(who), event.item))
 }

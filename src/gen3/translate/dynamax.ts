@@ -53,7 +53,7 @@ function pastHeal(offset: -1 | 1, who: PokemonRef, ctx: Context): ScriptEvent | 
 /** `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`. */
 function endWithPause(who: PokemonRef, line: number, ctx: Context): void {
   ctx.emit(line, { op: 'flushTextBox' })
-  ctx.emit(line, { op: 'dynamaxEnd', side: ctx.activeSide(who) })
+  ctx.emit(line, { op: 'dynamaxEnd', side: ctx.positionOf(who) })
   ctx.emit(line, { op: 'pause', wait: 'short' })
 }
 
@@ -63,7 +63,7 @@ export function dynamaxStart(event: EventOf<'effectStart'>, ctx: Context): boole
   const gigantamax = event.detail === GIGANTAMAX_DETAIL
   ctx.emit(event.line, { op: 'flushTextBox' })
   ctx.print(event.line, timeToDynamax(gigantamax))
-  ctx.emit(event.line, { op: 'dynamax', side: ctx.activeSide(event.who) })
+  ctx.emit(event.line, { op: 'dynamax', side: ctx.positionOf(event.who) })
   if (gigantamax) ctx.note(event.line, mechanicGap('Gigantamax', 'starting'))
   return true
 }
@@ -77,7 +77,7 @@ export function dynamaxEnd(event: EndEvent, ctx: Context): boolean {
   const next = pastHeal(1, event.who, ctx)
   if (next?.kind === 'switchIn' && sameMon(next.replaces, event.who)) return true
   ctx.emit(event.line, { op: 'flushTextBox' })
-  ctx.emit(event.line, { op: 'dynamaxEnd', side: ctx.activeSide(event.who) })
+  ctx.emit(event.line, { op: 'dynamaxEnd', side: ctx.positionOf(event.who) })
   return true
 }
 

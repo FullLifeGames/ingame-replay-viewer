@@ -5,7 +5,7 @@ import { toID } from '@pkmn/dex'
 
 import { isMaxGuard } from '../../script/max-guard'
 import type { Effect } from '../../script/types'
-import { held, type Mon, nameAtStart } from './names'
+import { held, type Mon, nameAtStart, nameInside } from './names'
 import { type Line, start } from './phrases-effects'
 import { ownPhrase, type Phrase, tagged } from './template'
 
@@ -27,9 +27,16 @@ export const TURN_TEMPLATES = {
     'STRINGID_PKMNWAITSFORTARGET',
     start('is waiting for a target to make a move!'),
   ),
+  // `BattleScript_EffectAllySwitch`, with the user as B_ATK and its ally as B_SCR.
+  switchedPlaces: tagged('STRINGID_ALLYSWITCHPOSITION', (user: Mon, ally: Mon) => {
+    return `${nameAtStart(user)} and ${nameInside(ally)} switched places!`
+  }),
 }
 
 const E = TURN_TEMPLATES
+
+/** Ally Switch's line: its user and the ally it changed places with. */
+export const switchedPlaces = E.switchedPlaces.render
 
 const PROTECT = toID('Protect')
 

@@ -37,7 +37,7 @@ const arrowsOf = (first: boolean, more: boolean) => (first ? (more ? 'several' :
 function playStat(event: StatChangeEvent, first: boolean, more: boolean, ctx: Context): void {
   const { who, stat, stages, line } = event
   const arrows = arrowsOf(first, more)
-  ctx.emit(line, { op: 'stat', side: ctx.activeSide(who), stat, stages, arrows })
+  ctx.emit(line, { op: 'stat', side: ctx.positionOf(who), stat, stages, arrows })
   ctx.print(line, statChanged(ctx.mon(who), stat, stages, event.cause))
 }
 
@@ -86,7 +86,7 @@ export function statReset({ line }: EventOf<'statReset'>, ctx: Context): void {
 
 export function negativeStatReset(event: EventOf<'negativeStatReset'>, ctx: Context): void {
   const { who, line } = event
-  const side = ctx.activeSide(who)
+  const side = ctx.positionOf(who)
   for (const [stat, stages] of Object.entries(event.restored) as [BoostID, number][]) {
     ctx.emit(line, { op: 'stat', side, stat, stages, arrows: 'none' })
   }

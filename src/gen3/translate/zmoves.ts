@@ -76,7 +76,7 @@ export function zPower(event: EventOf<'zPower'>, ctx: Context): void {
   const mon = ctx.mon(who)
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.print(line, zPowerSurrounds(mon))
-  ctx.emit(line, { op: 'zPower', side: ctx.activeSide(who) })
+  ctx.emit(line, { op: 'zPower', side: ctx.positionOf(who) })
   if (Dex.moves.get(move.move).category !== 'Status') {
     ctx.print(line, zUnleashed(mon))
     return

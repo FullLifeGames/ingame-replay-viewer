@@ -17,7 +17,11 @@ export const FIELD_TEMPLATES = {
   sentOut: tagged('sText_LinkTrainerSentOutPkmn', (far: string, mon: string) => {
     return `${far} sent out ${mon}!`
   }),
+  sentOutTwo: tagged('sText_LinkTrainerSentOutTwoPkmn', (far: string, a: string, b: string) => {
+    return `${far} sent out ${a} and ${b}!`
+  }),
   go: tagged('sText_GoPkmn2', (mon: string) => `Go! ${mon}!`),
+  goTwo: tagged('sText_GoTwoPkmn', (a: string, b: string) => `Go! ${a} and ${b}!`),
   comeBack: tagged('sText_PkmnComeBack', (mon: string) => `${mon}, come back!`),
   withdrew: tagged('sText_LinkTrainer1WithdrewPkmn', (far: string, mon: string) => {
     return `${far} withdrew ${mon}!`
@@ -135,8 +139,17 @@ const T = FIELD_TEMPLATES
 /** The far player's challenge that opens a battle (plan §13); `far` is the name for text. */
 export const challenged = (far: string) => T.challenged.render(far)
 
-/** A Pokémon sent out: by the far trainer's name, or with "Go!" on the near side. */
-export function sentOut(mon: Mon, trainer: string): string {
+/**
+ * A Pokémon sent out: by the far trainer's name, or with "Go!" on the near side. A double's leads
+ * share one line, the left one first; `ally` is the right one.
+ */
+export function sentOut(mon: Mon, trainer: string, ally?: Mon): string {
+  if (ally !== undefined) {
+    const { name } = mon
+    return mon.side === 'far'
+      ? T.sentOutTwo.render(trainer, name, ally.name)
+      : T.goTwo.render(name, ally.name)
+  }
   return mon.side === 'far' ? T.sentOut.render(trainer, mon.name) : T.go.render(mon.name)
 }
 

@@ -39,7 +39,7 @@ const HELD_BACK_ANIM: Partial<Readonly<Record<string, Anim>>> = {
 
 export function status(event: EventOf<'status'>, ctx: Context): void {
   const { who, line } = event
-  const side = ctx.activeSide(who)
+  const side = ctx.positionOf(who)
   if (event.cause !== undefined && toID(event.cause.name) === 'rest') {
     ctx.print(line, rested(ctx.mon(who)))
   } else {
@@ -53,7 +53,7 @@ export function status(event: EventOf<'status'>, ctx: Context): void {
 export function cureStatus(event: EventOf<'cureStatus'>, ctx: Context): void {
   const { who, line } = event
   if (!event.silent) ctx.print(line, cureText(event, ctx))
-  ctx.emit(line, { op: 'status', side: who.side, slot: who.index, status: 'none' })
+  ctx.emit(line, { op: 'status', side: ctx.slotPositionOf(who), slot: who.index, status: 'none' })
 }
 
 /** A cure by a berry eaten on the line before, or by an item the log names, names the item. */
@@ -69,14 +69,15 @@ export function cureTeam(event: EventOf<'cureTeam'>, ctx: Context): void {
   const { who, line } = event
   ctx.print(line, teamCured(ctx.mon(who), event.cause))
   for (const index of ctx.script.teams[who.side].keys()) {
-    if (statusOf(ctx, { side: who.side, index }) === 'none') continue
-    ctx.emit(line, { op: 'status', side: who.side, slot: index, status: 'none' })
+    const member = { side: who.side, index }
+    if (statusOf(ctx, member) === 'none') continue
+    ctx.emit(line, { op: 'status', side: ctx.slotPositionOf(member), slot: index, status: 'none' })
   }
 }
 
 export function cant(event: EventOf<'cant'>, ctx: Context): void {
   const { who, reason, line } = event
-  const side = ctx.activeSide(who)
+  const side = ctx.positionOf(who)
   ctx.print(line, heldBack(ctx.mon(who), reason, event.move))
   const anim = HELD_BACK_ANIM[reason.name]
   if (anim !== undefined) ctx.emit(line, { op: 'anim', side, anim })

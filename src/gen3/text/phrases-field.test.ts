@@ -14,6 +14,7 @@ import {
   won,
 } from './phrases-field'
 import { sceneOf } from './testing'
+import type { Side } from '../../script/types'
 
 const NBSP = '\u00a0'
 
@@ -32,6 +33,17 @@ describe('intro and switches (P1)', () => {
     expect(sentOut(mon(event.who), trainer(event.who.side))).toBe('Bob sent out Skarmory!')
     const near = { side: 'near', name: `Machine${NBSP}Passage` } as const
     expect(sentOut(near, trainer('near'))).toBe(`Go! Machine${NBSP}Passage!`)
+  })
+
+  it("sends a double's two leads out in one line, by side", () => {
+    const [left, right] = ['Dugtrio', `Machine${NBSP}Passage`] as const
+    const lead = (side: Side, name: string) => ({ side, name })
+    expect(sentOut(lead('far', left), 'Bob', lead('far', right))).toBe(
+      `Bob sent out Dugtrio and Machine${NBSP}Passage!`,
+    )
+    expect(sentOut(lead('near', left), 'Alice', lead('near', right))).toBe(
+      `Go! Dugtrio and Machine${NBSP}Passage!`,
+    )
   })
 
   it('withdraws the Pokémon a switch replaces, by side', () => {
