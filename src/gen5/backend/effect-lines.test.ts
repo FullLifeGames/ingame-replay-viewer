@@ -14,6 +14,7 @@ const CONDITIONS = 'src/battle/handler/condition_effects.c'
 const SET = 'PutMsg SC_MSG_SET'
 const STRING = 'StrSetup set'
 const PICKED = 'message literal'
+const ROW = 'message row'
 
 /** Each line by our name: its bank's label, and the file, function and put of its C. */
 const EXPECTED: Record<string, [string, string, string, string]> = {
@@ -29,6 +30,11 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   wokeUp: ['Bank0018_Text_WokeUp', FLOW, 'ServerControl_CureStatus', SET],
   thawed: ['Bank0018_Text_ThawedOut', FLOW, 'ServerControl_CureStatus', SET],
   statusCured: ['Bank0018_Text_SStatusReturnedNormal', FLOW, 'ServerControl_CureStatus', SET],
+  bellChimed: ['Bank0019_Text_BellChimed', MOVES, 'HandlerHealBell', PICKED],
+  soothingAroma: ['Bank0019_Text_SoothingAromaWaftedThrough', MOVES, 'HandlerAromatherapy', PICKED],
+  poisonCured: ['Bank0018_Text_CuredItsPoisoning', CONDITIONS, 'sConditionCureMessages', ROW],
+  burnHealed: ['Bank0018_Text_SBurnHealed', CONDITIONS, 'sConditionCureMessages', ROW],
+  paralysisCured: ['Bank0018_Text_CuredParalysis', CONDITIONS, 'sConditionCureMessages', ROW],
   fastAsleep: ['Bank0018_Text_FastAsleep', FLOW, 'ServerDisplay_MoveFailMessage', SET],
   fullyParalyzed: ['Bank0018_Text_ParalyzedCantMove', FLOW, 'ServerDisplay_MoveFailMessage', SET],
   frozenSolid: ['Bank0018_Text_FrozenSolid_2', FLOW, 'ServerDisplay_MoveFailMessage', SET],
@@ -58,6 +64,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   sitrusBerry: ['Bank0018_Text_RestoredItsHealthUsing', ITEMS, 'HandlerSitrusBerryUse', STRING],
   custapBerry: ['Bank0018_Text_SLetMoveFirst', ITEMS, 'HandlerCustapBerryUse', STRING],
   lifeOrb: ['Bank0018_Text_LostSomeItsHp', ITEMS, 'HandlerLifeOrbReaction', STRING],
+  redCard: ['Bank0018_Text_HeldUpItsRed', ITEMS, 'HandlerRedCard', STRING],
   rockyHelmet: ['Bank0018_Text_HurtByRockyHelmet', ITEMS, 'HandlerRockyHelmet', STRING],
   blackSludge: ['Bank0018_Text_RestoredLittleHpUsing', ITEMS, 'HandlerBlackSludge', STRING],
   airBalloon: ['Bank0018_Text_FloatsAirItsAir', ITEMS, 'HandlerAirBalloonMemberIn', STRING],

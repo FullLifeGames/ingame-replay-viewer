@@ -220,7 +220,7 @@ const COMPARED = [
   {
     module: 'scripts/gen5-bw2-handlers.fixtures.ts',
     name: 'HANDLER_INPUT.movesC',
-    value: switchNumbers({ movesC: HANDLER_INPUT.movesC, posH: EFFECTS_INPUT.posH }),
+    value: switchNumbers({ ...HANDLER_INPUT, posH: EFFECTS_INPUT.posH }),
     path: ['flow'],
   },
   ...Array.from({ length: HANDLER_PUTS }, (_, k) => ({

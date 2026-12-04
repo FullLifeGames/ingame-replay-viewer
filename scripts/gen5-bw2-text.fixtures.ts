@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of fourteen labels and a set bank of seventy-seven, each with filler labels
+/** A standard bank of seventeen labels and a set bank of eighty-three, each with filler labels
  * between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
@@ -25,6 +25,9 @@ export const TEXT_INPUT: TextInput = {
     'Bank0019_Text_SpikesDisappearedFromAround = The invented line of spikes swept away.',
     'Bank0019_Text_FillerIota = A sixth invented line.',
     'Bank0019_Text_SpikesWereScatteredAll = The invented line of spikes strewn around a side.',
+    'Bank0019_Text_SoothingAromaWaftedThrough = The invented line of a scent that soothes.',
+    'Bank0019_Text_FillerKappa = A seventh invented line.',
+    'Bank0019_Text_BellChimed = The invented line of a bell that rings.',
     '\\pad{9}',
   ]),
   setBank: bank([
@@ -105,6 +108,12 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_WentBack = The invented line of a Pokémon that heads home.',
     'Bank0018_Text_FillerKoppa = An eighteenth invented line in between.',
     'Bank0018_Text_SItemCannotStolen = The invented line of an item that stays put.',
+    'Bank0018_Text_FillerSampi = A nineteenth invented line in between.',
+    'Bank0018_Text_CuredParalysis = The invented line of a Pokémon that moves freely again.',
+    'Bank0018_Text_HeldUpItsRed = The invented line of a card shown to the attacker.',
+    'Bank0018_Text_SBurnHealed = The invented line of a burn that fades.',
+    'Bank0018_Text_FillerStigma = A twentieth invented line in between.',
+    'Bank0018_Text_CuredItsPoisoning = The invented line of poison that wears off.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

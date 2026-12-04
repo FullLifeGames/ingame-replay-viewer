@@ -34,6 +34,8 @@ export interface SendIn {
 export interface BattleState {
   /** `ref`'s mon ID and position when it stands in the game's place, else undefined. */
   inPlace(ref: PokemonRef): InPlace | undefined
+  /** `ref`'s mon ID, in place or on the bench. */
+  monIdOf(ref: PokemonRef): number
   /** `ref`'s place, which the event of log line `line` names; throws by name when the game does
    * not hold `ref` in place (lane plan D1). */
   placed(ref: PokemonRef, line: number): InPlace
@@ -76,6 +78,7 @@ export function battleState(
     party.front(ref.side).index === party.gameRef(ref).index ? placeOf(ref) : undefined
   return {
     inPlace,
+    monIdOf: monIdOfRef,
     placed(ref, line) {
       const place = inPlace(ref)
       if (place !== undefined) return place

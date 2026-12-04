@@ -4,7 +4,7 @@
 // moves by shape and throws on a source that holds none. The errors name the function and the shape
 // the reader expected, never the C they met; the readers return names alone, so they show no number
 // of pokebw2.
-import { bodyOf, stripComments } from './gen5-bw2-c.ts'
+import { bodyOf, rowsOf, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText } from './gen5-bw2-flow.ts'
 
@@ -14,20 +14,11 @@ export const ABILITY_TABLE = 'sAbilityEventAddTable'
 export const ITEM_TABLE = 'sItemEventAddTable'
 export type EventTable = typeof MOVE_TABLE | typeof ABILITY_TABLE | typeof ITEM_TABLE
 
-/** The entries `{ first, second }` of the array `name` in `code`, or none without the array. */
-function pairsOf(code: string, name: string): [string, string][] | undefined {
-  const table = new RegExp(`\\b${name}\\[\\]\\s*=\\s*\\{([^;]*)\\};`).exec(code)
-  if (table === null) return undefined
-  return [...(table[1] ?? '').matchAll(/\{\s*(\w+)\s*,\s*(\w+)\s*\}/g)].map(
-    ([, first = '', second = '']) => [first, second],
-  )
-}
-
 /** The constants of `table` whose adder is one of `adders`, in the table's order. */
 function addedBy(code: string, table: EventTable, adders: readonly string[]): string[] {
-  const entries = pairsOf(code, table)
-  if (entries === undefined) throw bw2Error(`no table ${table}[] = { ... } in the source`)
-  return entries.filter(([, adder]) => adders.includes(adder)).map(([constant]) => constant)
+  return rowsOf(code, table)
+    .filter(([, adder = '']) => adders.includes(adder))
+    .map(([constant = '']) => constant)
 }
 
 /** An adder: it writes its count of handlers to its one parameter and returns their table. */
@@ -37,7 +28,7 @@ const ADDER = /\*(\w+)\(u32 \*(\w+)\)\s*\{\s*\*\2 = [^;]+;\s*return (\w+);\s*\}/
 function addersOf(code: string, handlers: readonly string[]): string[] {
   const tables = [...code.matchAll(/\bBattleEventHandlerEntry\s+(\w+)\[\]\s*=/g)]
     .map(([, table = '']) => table)
-    .filter((table) => pairsOf(code, table)?.some(([, held]) => handlers.includes(held)) === true)
+    .filter((table) => rowsOf(code, table).some(([, held = '']) => handlers.includes(held)))
   return [...code.matchAll(ADDER)]
     .filter(([, , , table = '']) => tables.includes(table))
     .map(([, adder = '']) => adder)

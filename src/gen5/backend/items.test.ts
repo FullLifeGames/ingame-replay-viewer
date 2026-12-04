@@ -147,6 +147,29 @@ describe('an Air Balloon', () => {
   })
 })
 
+// Scene: Dugtrio hits Tyranitar, which holds a Red Card (#159). HandlerRedCard hands its line with the
+// holder and the attacker to BattleHandler_ConsumeItem: the held item used, the line, the item gone
+// and used up. The drag after it is a switch's (switches.ts).
+describe('a Red Card', () => {
+  it('uses the held item, names the holder and the attacker, then sets and consumes the item', () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|41/100',
+      '|-enditem|p2a: Tyranitar|Red Card|[of] p1a: Dugtrio',
+    )
+    expect(writtenAt(all, 2)).toEqual([
+      cmd('SC_USE_HELD_ITEM', TYRANITAR),
+      set('redCard', TYRANITAR, DUGTRIO),
+      cmd('SC_OP_SET_ITEM', TYRANITAR, NONE),
+      cmd('SC_OP_CONSUME_ITEM', TYRANITAR, gen5Item('Red Card')),
+    ])
+  })
+
+  it('has no sequence for a Red Card that names no attacker', () => {
+    expect(writtenAt(writes('|-enditem|p2a: Tyranitar|Red Card'), 0)).toBeUndefined()
+  })
+})
+
 // Scene: Ferrothorn's Knock Off takes Ninetales' Leftovers (gen5ou-2718717830, turn 6).
 describe('Knock Off', () => {
   it('shows the line with the attacker, the target and the item, then takes the item', () => {

@@ -1,10 +1,11 @@
 // The server's sequences of a status condition (#109, lane plan D6): its start by a move or by
-// Toxic Orb, its cure, its damage at the turn's end, and the turn it stops a move, each in the
-// order pokebw2's src/battle/btl_server_flow.c puts it into the queue. The condition's value keeps
-// its type, so the client finds the status again after a switch, and bad poison its mark. Pure:
-// every number of the game comes in from build/gen5/bw2.json.
+// Toxic Orb, its cure, also on the bench (#159), its damage at the turn's end, and the turn it stops
+// a move, each in the order pokebw2's src/battle/btl_server_flow.c puts it into the queue. The
+// condition's value keeps its type, so the client finds the status again after a switch, and bad
+// poison its mark. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { StatusName } from '@pkmn/data'
 
+import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
@@ -111,13 +112,46 @@ export const cureOps = (
   { command: 'SC_SET_GAUGE_STATUS', args: [monId, battleConstant(scene, 'CONDITION_NONE')] },
 ]
 
-/** A cure for a Pokémon in place: in silence the two ops alone; with the status's own line,
- * ServerControl_CureStatus's line after them. */
+/** The moves that cure the user's team, each with the line its handler hands to
+ * CommonCureAllyMonStatus, by @pkmn's Gen 5 move ID. */
+export const TEAM_CURES: Readonly<Partial<Record<string, Gen5Line>>> = {
+  healbell: LINES.bellChimed,
+  aromatherapy: LINES.soothingAroma,
+}
+
+/** The line of `event`'s move when that cures a team, or undefined. */
+const teamCureLine = (event: ScriptEvent): Gen5Line | undefined =>
+  event.kind === 'effectActivate' ? TEAM_CURES[causeId('move', event.effect) ?? ''] : undefined
+
+/** Heal Bell's or Aromatherapy's line, which names no Pokémon (BattleHandler_Message). */
+function teamCure(scene: EffectScene, event: EventOf<'effectActivate'>) {
+  const line = teamCureLine(event)
+  return line && [message(scene, line, [])]
+}
+
+/** The line of sConditionCureMessages for each status, which Condition_SetCureMessage sets up. */
+const HANDLER_CURE_LINES: Readonly<Record<StatusName, Gen5Line>> = {
+  brn: LINES.burnHealed,
+  par: LINES.paralysisCured,
+  slp: LINES.wokeUp,
+  frz: LINES.thawed,
+  psn: LINES.poisonCured,
+  tox: LINES.poisonCured,
+}
+
+/** A cure: in silence its ops alone, else the status's own line after them. ServerControl_CureStatus
+ * cures a Pokémon in place. A team's cure goes through BattleHandler_CureCondition, the one way to
+ * the bench, with the line of Condition_SetCureMessage; its ServerControl_CureCondition clears the
+ * icon of a Pokémon in place alone. */
 function cureCommands(scene: EffectScene, event: EventOf<'cureStatus'>) {
-  const who = scene.state.inPlace(event.who)
-  if (who === undefined || (event.silent !== true && event.msg !== true)) return undefined
-  const ops = cureOps(scene, who.monId)
-  return event.silent === true ? ops : [...ops, message(scene, cureLine(event.status), [who.monId])]
+  if (event.silent !== true && event.msg !== true) return undefined
+  const benched = scene.state.inPlace(event.who) === undefined
+  const monId = scene.state.monIdOf(event.who)
+  const ops = cureOps(scene, monId).slice(0, benched ? 1 : undefined)
+  if (event.silent === true) return ops
+  const byTeam = scene.action.slice(0, scene.index).some((one) => teamCureLine(one) !== undefined)
+  const line = benched || byTeam ? HANDLER_CURE_LINES[event.status] : cureLine(event.status)
+  return [...ops, message(scene, line, [monId])]
 }
 
 /** ServerControl_ConditionDamage for poison and a burn: the condition's effect at the Pokémon,
@@ -153,6 +187,7 @@ function cantCommands(scene: EffectScene, event: EventOf<'cant'>) {
 export const STATUS_SEQUENCES = {
   status: statusCommands,
   cureStatus: cureCommands,
+  effectActivate: teamCure,
   damage: statusDamage,
   cant: cantCommands,
 } as const satisfies Sequences

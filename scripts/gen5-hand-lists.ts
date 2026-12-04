@@ -8,7 +8,7 @@ import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, HAZARDS } from '../src/gen5/backend/field.ts'
 import { BERRIES, DAMAGE_LINES as ITEM_DAMAGE_LINES } from '../src/gen5/backend/items.ts'
 import { effectId, type EffectKind } from '../src/gen5/backend/names.ts'
-import { DAMAGE_LINES as STATUS_DAMAGE_LINES } from '../src/gen5/backend/status.ts'
+import { DAMAGE_LINES as STATUS_DAMAGE_LINES, TEAM_CURES } from '../src/gen5/backend/status.ts'
 import { SWAP_MOVES } from '../src/gen5/backend/swap.ts'
 import { stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
@@ -98,6 +98,11 @@ export const HAND_LISTS: readonly HandList[] = [
     game: servedIds('item', 'HandlerSitrusBerryUse', 'HandlerCustapBerryUse'),
   },
   { list: 'SWAP_MOVES in swap.ts', held: SWAP_MOVES, game: servedIds('move', 'HandlerTrick') },
+  {
+    list: 'TEAM_CURES in status.ts',
+    held: Object.keys(TEAM_CURES),
+    game: servedIds('move', 'HandlerHealBell', 'HandlerAromatherapy'),
+  },
   {
     list: 'HAZARDS in field.ts',
     held: Object.keys(HAZARDS),

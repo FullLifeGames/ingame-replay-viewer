@@ -118,6 +118,7 @@ export const OUR_PARTS: OurParts = {
     'backend/items.ts custapBerry event.effect.name',
     'backend/items.ts itemHeal event.cause?.name',
     'backend/items.ts knockedOff event.item',
+    'backend/items.ts redCard event.item',
     'backend/moves.ts playedOf first.move',
     'backend/names.ts baseSpecie baseSpecies',
     'backend/names.ts gameName name',
