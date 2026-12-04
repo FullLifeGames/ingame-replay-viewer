@@ -6,6 +6,8 @@
 import type { StatusName } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
+import type { EffectNumbers } from '../bw2-flow-numbers.ts'
+import type { BattleNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
@@ -49,13 +51,41 @@ const CANT_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
 
 const isStatus = (name: string): name is StatusName => Object.hasOwn(GEN5_STATUS, name)
 
+/** What a condition's op takes. */
+interface ConditionScene {
+  readonly numbers: {
+    readonly effects: Pick<EffectNumbers, 'conditionValues'>
+    readonly battle: Pick<BattleNumbers, 'constants'>
+  }
+}
+
 /** The value SC_OP_SET_CONDITION carries: bad poison's, sleep's at the game's most turns, or a
  * status for good (BtlCalc_MakeStatusCondition, MakeConditionBadlyPoisoned). */
-function conditionValue(scene: EffectScene, status: StatusName): number {
+function conditionValue(scene: ConditionScene, status: StatusName): number {
   const values = scene.numbers.effects.conditionValues
   if (GEN5_STATUS[status].badly) return values.badlyPoisoned
   return status === 'slp' ? values.sleep : values.permanent
 }
+
+/** SC_OP_SET_CONDITION with `status`, which replaces any other status (SetMoveCondition). */
+export const setConditionOp = (
+  scene: ConditionScene,
+  monId: number,
+  status: StatusName,
+): ServerCommand => ({
+  command: 'SC_OP_SET_CONDITION',
+  args: [
+    monId,
+    battleConstant(scene, GEN5_STATUS[status].condition),
+    conditionValue(scene, status),
+  ],
+})
+
+/** SC_OP_CURE_CONDITION: the Pokémon has no status, with no line and no icon changed. */
+export const cureOp = (monId: number): ServerCommand => ({
+  command: 'SC_OP_CURE_CONDITION',
+  args: [monId],
+})
 
 /** ServerControl_AddCondition: ServerDisplay_AddCondition's SC_OP_SET_CONDITION and its icon,
  * bad poison's apart, the condition's effect at the Pokémon, then `line`. */
@@ -69,7 +99,7 @@ function addCondition(
   const number = battleConstant(scene, condition)
   const icon = badly ? scene.numbers.effects.badlyPoisonedGauge : number
   return [
-    { command: 'SC_OP_SET_CONDITION', args: [who.monId, number, conditionValue(scene, status)] },
+    setConditionOp(scene, who.monId, status),
     { command: 'SC_SET_GAUGE_STATUS', args: [who.monId, icon] },
     { command: 'SC_EFFECT_BY_POS', args: [who.pos, effectNumber(scene, 'addEffects', condition)] },
     line,
@@ -108,7 +138,7 @@ export const cureOps = (
   scene: Parameters<typeof battleConstant>[0],
   monId: number,
 ): ServerCommand[] => [
-  { command: 'SC_OP_CURE_CONDITION', args: [monId] },
+  cureOp(monId),
   { command: 'SC_SET_GAUGE_STATUS', args: [monId, battleConstant(scene, 'CONDITION_NONE')] },
 ]
 

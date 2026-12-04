@@ -7,8 +7,10 @@
 // until it leaves (lane plan D8). A faint is the Pokémon's the log names, which after a disguise's
 // end is the real one, so the Pokémon it posed as can still come in. Where the log never ends the
 // disguise, `disguisedFaint` tells whose faint it was (#159). The game raises the Pokémon that comes
-// in by its HP alone (sendInCommands), as IsFainted reads an HP of 0. A send-in that the game's party
-// cannot follow fails by its log line and species.
+// in by its HP alone (sendInCommands), as IsFainted reads an HP of 0. Where a disguised Pokémon
+// leaves alive for the one it posed as, the game recalls that one and sends it in again, from the
+// front's slot to the front's slot. A send-in that the game's party cannot follow fails by its log
+// line and species.
 import type { BattleScript } from '../../script/events.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
 import { gen5 } from './names.ts'
@@ -23,8 +25,8 @@ export const FRONT_SLOT = 0
 const ILLUSION = 'Illusion'
 
 /** What a send-in did to the party: the incoming Pokémon's slot before the swap, and the
- * Pokémon it sent back; none after a faint. The slot is the front's for a Pokémon whose disguise
- * fainted there. */
+ * Pokémon it sent back; none after a faint. The slot is the front's for a Pokémon whose disguised
+ * double stood there. */
 interface SentIn {
   readonly slot: number
   readonly out?: PokemonRef
@@ -43,6 +45,9 @@ export interface PartyState {
   /** Follows the end of a disguise: the real Pokémon becomes the alias of the one in place until
    * it leaves; throws by name when the disguise does not stand in place. */
   alias(event: EventOf<'replace'>): void
+  /** Whether `side` can have shown a disguise: a Pokémon that can have Illusion, or a Pokémon sent
+   * in for itself. */
+  disguises(side: Side): boolean
   /** The Pokémon the game holds for `ref`: the one in place for its alias, else `ref`. */
   gameRef(ref: PokemonRef): PokemonRef
 }
@@ -101,16 +106,13 @@ function disguisedFaint({ script, fainted }: Party, who: PokemonRef): PokemonRef
   return posers.length === 1 ? posers[0] : undefined
 }
 
-/** Why the game cannot send in `who`: no such Pokémon, in place already, or fainted. */
+/** Why the game cannot send in `who`: no such Pokémon, or fainted. */
 function inRefusal(party: Party, who: PokemonRef): string | undefined {
   const { side } = who
-  const slot = party.orders[side].indexOf(who.index)
-  if (slot === -1) return `the ${side} side’s party holds no Pokémon ${String(who.index)}`
-  const name = speciesOf(party.script, who)
-  if (slot === FRONT_SLOT && !party.down.has(side))
-    return `the log sends in ${name}, which the game holds in place already`
+  if (!party.orders[side].includes(who.index))
+    return `the ${side} side’s party holds no Pokémon ${String(who.index)}`
   const stays = party.fainted.has(refKey(who)) && disguisedFaint(party, who) === undefined
-  return stays ? `the log sends in ${name}, which fainted` : undefined
+  return stays ? `the log sends in ${speciesOf(party.script, who)}, which fainted` : undefined
 }
 
 /** Why the game cannot send back `replaces`: the log's Pokémon sent back is not the game's
@@ -134,6 +136,7 @@ export function partyState(script: Pick<BattleScript, 'teams' | 'events'>): Part
   const fainted = new Set<string>()
   const down = new Set<Side>()
   const aliases = new Map<Side, number>()
+  const posed = new Set<Side>()
   const party: Party = { script, orders, fainted, down, aliases }
   return {
     order: (side) => orders[side],
@@ -151,6 +154,7 @@ export function partyState(script: Pick<BattleScript, 'teams' | 'events'>): Part
       const slot = orders[side].indexOf(index)
       orders[side] = sendInSwap(orders[side], FRONT_SLOT, slot)
       aliases.delete(side)
+      if (slot === FRONT_SLOT) posed.add(side)
       return down.delete(side) ? { slot } : { slot, out }
     },
     faint(ref) {
@@ -167,6 +171,8 @@ export function partyState(script: Pick<BattleScript, 'teams' | 'events'>): Part
       }
       aliases.set(side, event.who.index)
     },
+    disguises: (side) =>
+      posed.has(side) || script.teams[side].some(({ species }) => canPose(species)),
     gameRef: (ref) => gameRefOf(party, ref),
   }
 }

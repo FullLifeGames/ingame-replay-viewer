@@ -246,8 +246,7 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
 }
 
 /** The scene after `event`: a turn's number with the window not yet hidden and its first
- * commands not yet written, a move as the last one, a faint's HP at 0, the end of a disguise as
- * the real Pokémon's alias. */
+ * commands not yet written, a move as the last one, and the battle state's own (`follow`). */
 function follow(scene: Scene, event: ScriptEvent): void {
   if (event.kind === 'turn') {
     scene.turn = event.number
@@ -255,8 +254,7 @@ function follow(scene: Scene, event: ScriptEvent): void {
     scene.opened = false
   }
   if (event.kind === 'move') scene.lastMove = event
-  if (event.kind === 'faint') scene.state.faint(event.who)
-  if (event.kind === 'replace') scene.state.alias(event)
+  scene.state.follow(event)
 }
 
 /** The commands of each action of `logged`, in replay order, from the battle's start. */

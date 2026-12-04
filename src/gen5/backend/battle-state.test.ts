@@ -98,7 +98,7 @@ describe('a faint', () => {
     const state = battleState(FAINT, REPLAY_NUMBERS.battle)
     const [skarmory, dugtrio] = sendInsOf(FAINT)
     if (skarmory) state.sendIn(skarmory)
-    state.faint(SKARMORY)
+    state.follow({ kind: 'faint', line: 0, who: SKARMORY })
     expect(state.hpOf(SKARMORY)).toBe(0)
     expect(state.hpOf(DUGTRIO)).toBe(100)
     expect(state.inPlace(SKARMORY)).toEqual({ monId: 41, pos: 0 })
@@ -121,18 +121,10 @@ describe('a send-in the game cannot follow', () => {
     )
   })
 
-  it('refuses a Pokémon in place already', () => {
-    const state = battleState(SCRIPT, REPLAY_NUMBERS.battle)
-    const twice = skarmoryIn && { ...skarmoryIn, who: DUGTRIO }
-    expect(() => twice && state.sendIn(twice)).toThrow(
-      new Error(`${at(twice)}: the log sends in Dugtrio, which the game holds in place already`),
-    )
-  })
-
   it('refuses a Pokémon that fainted', () => {
     const state = battleState(FAINT, REPLAY_NUMBERS.battle)
     if (skarmoryIn) state.sendIn(skarmoryIn)
-    state.faint(SKARMORY)
+    state.follow({ kind: 'faint', line: 0, who: SKARMORY })
     const backAfterFaint = afterFaint && { ...afterFaint, replaces: SKARMORY }
     expect(() => backAfterFaint && state.sendIn(backAfterFaint)).toThrow(
       new Error(

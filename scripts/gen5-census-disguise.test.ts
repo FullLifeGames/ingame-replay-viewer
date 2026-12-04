@@ -27,6 +27,11 @@ describe(ID, () => {
     expect(commandsAt('|switch|p2a: Terrakion|Terrakion|100/100')).toContain('SC_SEND_OUT')
   })
 
+  // The Zoroark was paralyzed as Toxicroak, and comes in as Terrakion next.
+  it('moves the Zoroark’s paralysis along with its disguise', () => {
+    expect(commandsAt('|drag|p2a: Terrakion|Terrakion|1/100 par')).toContain('SC_OP_SET_CONDITION')
+  })
+
   it('plays the rain’s heal of Dry Skin in its pop-up', () => {
     const heal = '|-heal|p2a: Toxicroak|82/100|[from] ability: Dry Skin'
     expect(commandsAt(heal)).toContain('SC_ABILITY_POPUP_IN')
