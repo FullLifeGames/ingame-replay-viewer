@@ -10,7 +10,7 @@ import type { FormInput, SpeciesFormes } from './gen5-bw2-forms.ts'
 const formeData = (
   types: readonly string[],
   first: number,
-  abilities?: readonly string[],
+  abilities: readonly string[],
 ): FormeData => ({
   types,
   abilities,
@@ -34,9 +34,9 @@ const forme = (place: number, ownData: boolean, data: FormeData = PLAIN) => ({
 })
 
 /** The invented order: Landorus with two spare formes before its Therian one, Rotom with five
- * spares before three formes of its own data, at places past any Rotom form the game has, Keldeo with a spare before its Resolute one, and Arceus as a palette
- * species whose formes differ in their types and have no record. Keldeo-Resolute holds no abilities,
- * as a forme that a battle alone brings. */
+ * spares before three formes of its own data, at places past any Rotom form the game has, Keldeo
+ * with a spare before its Resolute one, and Arceus as a palette species whose formes differ in their
+ * types and have no record. */
 export const FORM_ORDER: readonly SpeciesFormes[] = [
   {
     species: 'Landorus',
@@ -67,7 +67,7 @@ export const FORM_ORDER: readonly SpeciesFormes[] = [
     species: 'Keldeo',
     formes: {
       'Keldeo-Calm': forme(1, false),
-      'Keldeo-Resolute': forme(2, false, formeData(['Water'], 600)),
+      'Keldeo-Resolute': forme(2, false, formeData(['Water'], 600, ['Pickup'])),
     },
   },
   { species: 'Arceus', formes: { 'Arceus-Fire': forme(1, true), 'Arceus-Water': forme(2, true) } },

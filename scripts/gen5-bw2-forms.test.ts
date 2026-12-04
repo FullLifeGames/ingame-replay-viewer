@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { gen5 } from '../src/gen5/backend/names'
+import { checkFormRecord } from './gen5-bw2-form-records'
 import {
   FORM_FILES,
   formNumbers,
@@ -153,13 +154,21 @@ describe("formNumbers on the formes' records", () => {
     )
   })
 
-  // Scene: Darmanitan's Zen Mode holds its species' abilities in the game and Zen Mode in @pkmn.
-  it("leaves out the abilities of a forme that a battle alone brings, and gives @pkmn's otherwise", () => {
-    const formes = gen5FormeOrders().flatMap((order) => Object.entries(order.formes))
-    const abilities = new Map(formes.map(([name, { data }]) => [name, data.abilities]))
-    expect(abilities.has('Darmanitan-Zen')).toBe(true)
-    expect(abilities.get('Darmanitan-Zen')).toBeUndefined()
-    expect(abilities.get('Landorus-Therian')).toEqual(['Intimidate'])
+  // Scene: the game's record of a form that a battle alone brings holds its species' abilities, and
+  // @pkmn gives Darmanitan's Zen Mode another one.
+  it('fails by forme name on a battle-only form with other abilities than its species', () => {
+    const zen = gen5FormeOrders().find(({ species }) => species === 'Darmanitan')
+    const data = zen?.formes['Darmanitan-Zen']?.data
+    const stats = FORM_ORDER[0]?.formes['Landorus-Therian']?.data.stats
+    if (!data || !stats) throw new Error('the formes lack Darmanitan-Zen or Landorus-Therian')
+    const check = (abilities: [string, string, string]) => () => {
+      const record = recordJson(['FIRE', 'PSYCHIC'], abilities, 700)
+      checkFormRecord('Darmanitan-Zen', { ...data, stats }, record)
+    }
+    expect(check(['SHEER_FORCE', 'NONE', 'ZEN_MODE'])).not.toThrow()
+    expect(check(['ZEN_MODE', 'NONE', 'NONE'])).toThrow(
+      "Darmanitan-Zen: the record at its form has other abilities than @pkmn's gen5 data",
+    )
   })
 })
 

@@ -12,19 +12,25 @@ import { parsed } from './gen5-bw2-json.ts'
 /** What @pkmn's data is called in a message: one with "Gen 5" would be withheld (bw2Error). */
 export const PKMN = "@pkmn's gen5 data"
 
-/** A forme's data of its own by @pkmn: the names of its types, the names of its abilities, the
- * hidden one last, and its base stats. A forme that a battle alone brings has no abilities here:
- * the game's record of Darmanitan's Zen Mode repeats its species' ones. */
+/** A forme's data as its record holds them: the names of its types, the names of its abilities, the
+ * hidden one last, and its base stats. */
 export interface FormeData {
   readonly types: readonly string[]
-  readonly abilities: readonly string[] | undefined
+  readonly abilities: readonly string[]
   readonly stats: Specie['baseStats']
 }
 
-export const formeData = ({ types, abilities, baseStats, battleOnly }: Specie): FormeData => ({
-  types,
-  abilities: battleOnly === undefined ? Object.values(abilities) : undefined,
-  stats: baseStats,
+/** The species whose abilities a forme's record holds: the one that a forme of a battle alone comes
+ * from, as Darmanitan for its Zen Mode, and else the forme itself. */
+function abilitiesFrom(forme: Specie): Specie {
+  const [from = forme.name] = [forme.battleOnly ?? []].flat()
+  return gen5.species.get(from) ?? forme
+}
+
+export const formeData = (forme: Specie): FormeData => ({
+  types: forme.types,
+  abilities: Object.values(abilitiesFrom(forme).abilities),
+  stats: forme.baseStats,
 })
 
 /** The keys of a record that the check reads. */
@@ -68,7 +74,7 @@ export function checkFormRecord(name: string, data: FormeData, text: string): vo
   )
   const same: [string, boolean][] = [
     ['types', sameNames(record.types, data.types)],
-    ['abilities', data.abilities === undefined || sameNames(abilities, data.abilities)],
+    ['abilities', sameNames(abilities, data.abilities)],
     ['stats', sameStats(record.base_stats, data.stats)],
   ]
   const other = same.find(([, equal]) => !equal)
