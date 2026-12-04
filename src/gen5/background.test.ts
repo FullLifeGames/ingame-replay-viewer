@@ -26,15 +26,16 @@ describe('backgroundOf', () => {
   // Scene: the order of the set is part of the rule; our CRC over our test replays' IDs.
   it('counts the set in its order', () => {
     expect(backgroundOf('gen5ou-2718717830')).toBe('pokemon_league_5')
-    expect(backgroundOf('smogtours-gen5ou-862240')).toBe('black_tower_2')
-    expect(backgroundOf('gen2ou-2718267553')).toBe('brush_1')
+    expect(backgroundOf('smogtours-gen5ou-862240')).toBe('brush')
+    expect(backgroundOf('gen2ou-2718267553')).toBe('aspertia_city_autumn')
   })
 })
 
-// Scene: the gate of #144 saw eight backgrounds and asked for every one of the game (#161).
+// Scene: the gate of #144 saw eight backgrounds and asked for every one of the game (#161); the one
+// that shows a hole in its floor on screen stays out.
 describe('BACKGROUNDS', () => {
-  it('holds 36 backgrounds, each once, the eight of #144 first and under their names', () => {
-    expect(BACKGROUNDS).toHaveLength(36)
+  it('holds 35 backgrounds, each once, the eight of #144 first and under their names', () => {
+    expect(BACKGROUNDS).toHaveLength(35)
     expect(new Set(BACKGROUNDS).size).toBe(BACKGROUNDS.length)
     expect(BACKGROUNDS.slice(0, 8)).toEqual([
       'route_19',

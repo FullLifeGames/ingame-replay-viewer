@@ -56,17 +56,15 @@ describe("the backgrounds of the game's own setups", () => {
     }
   })
 
-  it("gives the brush strokes the gym's row at the two terrains that nothing names", () => {
-    const { bgType } = numbers.castelia_city_gym ?? {}
-    expect(numbers.brush_1?.bgType).toBe(bgType)
-    expect(numbers.brush_2?.bgType).toBe(bgType)
+  // The second such terrain shows a hole in its floor on screen, so the set leaves it out.
+  it("gives the brush strokes the gym's row at the first terrain that nothing names", () => {
+    expect(numbers.brush?.bgType).toBe(numbers.castelia_city_gym?.bgType)
     const named = [
       ...[...INPUT.tileTerrains.matchAll(/, (\d+) \}/g)].map(([, value]) => Number(value)),
       ...assigned(INPUT.dungeon, 'terrain'),
     ]
-    expect(named).not.toContain(numbers.brush_1?.terrain)
-    expect(named).not.toContain(numbers.brush_2?.terrain)
-    expect(numbers.brush_1?.terrain).toBeLessThan(numbers.brush_2?.terrain ?? 0)
+    const terrains = [...(ROWS[0]?.fields ?? []).keys()]
+    expect(numbers.brush?.terrain).toBe(terrains.find((terrain) => !named.includes(terrain)))
   })
 })
 

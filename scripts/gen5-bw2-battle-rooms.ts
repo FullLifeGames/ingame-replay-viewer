@@ -1,7 +1,7 @@
 // The battle backgrounds that the game's own setups of special battles pick (#161), from pokebw2 at
 // its pin: the tournament, its final and the competition's stage (wbt_battle.c), Ghetsis' battle
-// (tr_tool.c), the colours of Black Tower and White Treehollow (fld_btl_inst_tool.c), and the two
-// terrains with a backdrop that no battle of the game uses. Each reader takes what the function or
+// (tr_tool.c), the colours of Black Tower and White Treehollow (fld_btl_inst_tool.c), and a
+// terrain with a backdrop that no battle of the game uses. Each reader takes what the function or
 // the table gives and leaves the rest to the background's zone (gen5-bw2-backgrounds.ts); it stops
 // by the function's or the table's name when the code it takes is gone, and shows no number.
 import type { BackgroundName } from '../src/gen5/background.ts'
@@ -47,7 +47,7 @@ export type RoomName = Extract<
   | 'competition'
   | 'ghetsis'
   | `${'black_tower' | 'white_treehollow'}_${Colour}`
-  | `brush_${1 | 2}`
+  | 'brush'
 >
 
 const TOURNAMENT = 'WbtBattle_SetupBattle'
@@ -139,14 +139,15 @@ function colours({ rows, backdrops }: RoomTables, terrain: number): Record<Colou
   return { 1: first, 2: second, 3: third, 4: fourth }
 }
 
-/** The two terrains that the rows list and that neither a tile class nor a tower gives a battle. */
-function unusedTerrains({ rows, tileTerrains }: RoomTables, towers: number[]): [Room, Room] {
+/** The first of the two terrains that the rows list and that neither a tile class nor a tower gives
+ * a battle. The second one's floor shows a black hole on screen, so the set leaves it out (#161). */
+function unusedTerrain({ rows, tileTerrains }: RoomTables, towers: number[]): Room {
   const used = new Set([...Object.values(tileTerrains), ...towers])
   const [first, second, ...more] = [...(rows[0]?.fields ?? []).keys()].filter((t) => !used.has(t))
   if (first === undefined || second === undefined || more.length > 0) {
     throw bw2Error('the terrains that no tile class and no tower names are not two')
   }
-  return [{ terrain: first }, { terrain: second }]
+  return { terrain: first }
 }
 
 /** Each background that the game's own setups pick, with what they give for it. */
@@ -157,7 +158,6 @@ export function battleRooms(
   const towers = towerTerrains(input.dungeon)
   const black = colours(tables, towers.black)
   const white = colours(tables, towers.white)
-  const [brush1, brush2] = unusedTerrains(tables, Object.values(towers))
   return {
     ...tournamentRooms(input.tournament),
     ghetsis: ghetsisRoom(input.classBackgrounds),
@@ -169,7 +169,6 @@ export function battleRooms(
     white_treehollow_2: white[2],
     white_treehollow_3: white[3],
     white_treehollow_4: white[4],
-    brush_1: brush1,
-    brush_2: brush2,
+    brush: unusedTerrain(tables, Object.values(towers)),
   }
 }

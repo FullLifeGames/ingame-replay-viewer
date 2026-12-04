@@ -95,8 +95,7 @@ const ROOM_ZONES: Record<RoomName, ZoneSource> = {
   white_treehollow_2: path('white_treehollow'),
   white_treehollow_3: path('white_treehollow'),
   white_treehollow_4: path('white_treehollow'),
-  brush_1: path('castelia_city_gym'),
-  brush_2: path('castelia_city_gym'),
+  brush: path('castelia_city_gym'),
 }
 
 const SOURCES: Record<BackgroundName, ZoneSource> = { ...ZONE_BACKGROUNDS, ...ROOM_ZONES }

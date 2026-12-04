@@ -35,9 +35,9 @@ export function backgroundLine(name: string, forced: boolean): string {
   return `background: ${name}${forced ? ' (forced by --background)' : ''}`
 }
 
-/** A background of the set, or none. */
-function backgroundNamed(value: string | undefined): string | undefined {
-  if (value === undefined || BACKGROUNDS.some((name) => name === value)) return value
+/** The background of the set that --background names. */
+export function backgroundNamed(value: string): string {
+  if (BACKGROUNDS.some((name) => name === value)) return value
   const set = BACKGROUNDS.join(', ')
   throw new Error(`--background takes a background of the set (${set}), not "${value}".`)
 }
@@ -79,6 +79,6 @@ export function readReplayOptions(args: string[], now: number): ReplayOptions {
     every: wholeOf('every', values.every),
     blocks: values.blocks === undefined ? undefined : wholeOf('blocks', values.blocks),
     against: values.against,
-    background: backgroundNamed(values.background),
+    background: values.background === undefined ? undefined : backgroundNamed(values.background),
   }
 }

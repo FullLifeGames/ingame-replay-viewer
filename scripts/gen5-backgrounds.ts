@@ -1,0 +1,88 @@
+// Every battle background of the set on screen in Black 2 (#161): the game boots once to the park,
+// and from the state there each background plays its battle's opening up to the action menu, in
+// one browser session. Each mark's frame goes to build/gen5/frames/background-<name>-<mark>.png
+// (gitignored, ADR 0002). Exit 1 when a battle does not reach its menu, beside the page's own
+// rules (gen5-moment-session.ts' withGen5Page).
+// Usage: GEN5_DUMP=<path> node scripts/gen5-backgrounds.ts [--replay <id>] [--background <name>]...
+// [--minutes 90].
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import type { Page } from '@playwright/test'
+
+import { BACKGROUNDS } from '../src/gen5/background.ts'
+import type { RunPlan } from '../src/gen5/hook.ts'
+import { entryRun } from '../src/gen5/replay-run.ts'
+import {
+  atPark,
+  backgroundRun,
+  type BackgroundsOptions,
+  frameLabel,
+  PARK,
+  type ParkState,
+  readBackgroundsOptions,
+} from './gen5-backgrounds-plan.ts'
+import { follow, hashed, hook, logReport } from './gen5-moment-follow.ts'
+import { bootRun, readNumbers, readRoutine, withGen5Page } from './gen5-moment-session.ts'
+import { momentTeam } from './gen5-moment-team.ts'
+import { log, sampleLine } from './gen5-page.ts'
+import { GEN5_PATHS } from './gen5-paths.ts'
+
+const BOOT = 'backgrounds'
+
+/** The direct entry of the test replay on a background. */
+async function entriesOf(options: BackgroundsOptions): Promise<(background: string) => RunPlan> {
+  const numbers = readNumbers()
+  const { replay } = await momentTeam(options.team, numbers)
+  if (replay === undefined) throw new Error(`the test replay ${options.team.id} gave no blocks`)
+  const routine = readRoutine()
+  return (background) => entryRun({ ...replay, background }, numbers, routine).plan
+}
+
+/** Boots the game to the park and gives the state there; undefined when the run failed. */
+async function parked(page: Page, dump: string, plan: RunPlan, deadlineMs: number) {
+  const ended = await bootRun(page, dump, atPark(plan), { label: BOOT, deadlineMs })
+  const report = await hashed(page, ended)
+  logReport(report)
+  const at = report.marks.findLast((each) => each.name === PARK)
+  if (report.status !== 'done' || at === undefined) return undefined
+  const bytes = readFileSync(join(GEN5_PATHS.states, `${BOOT}-${PARK}.state`))
+  return { state: bytes.toString('base64'), stateSha: at.ramSha, startFrame: at.frame }
+}
+
+/** Plays a background's battle from the park to the action menu; false when it did not get there. */
+async function shown(page: Page, background: string, plan: RunPlan, deadlineMs: number) {
+  const known = (await hook(page).runReport()).marks.length
+  await hook(page).queueRun(plan)
+  const report = await follow(page, frameLabel(background), deadlineMs, known)
+  const failed = report.status === 'done' ? '' : `: ${report.failed ?? 'past the deadline'}`
+  log(`background ${background}: ${report.status}${failed}; ${report.loadCheck ?? 'no load check'}`)
+  return report.status === 'done'
+}
+
+async function play(page: Page, dump: string, options: BackgroundsOptions): Promise<number> {
+  const { backgrounds, deadlineMs } = options
+  const entryOn = await entriesOf(options)
+  const park: ParkState | undefined = await parked(page, dump, entryOn(BACKGROUNDS[0]), deadlineMs)
+  if (park === undefined) return 1
+  const missing: string[] = []
+  for (const background of backgrounds) {
+    const plan = backgroundRun(entryOn(background), park)
+    if (!(await shown(page, background, plan, deadlineMs))) missing.push(background)
+  }
+  log(
+    `backgrounds: ${String(backgrounds.length - missing.length)} of ${String(backgrounds.length)}`,
+  )
+  if (missing.length > 0) log(`not shown: ${missing.join(', ')}`)
+  return missing.length > 0 ? 1 : 0
+}
+
+async function main(): Promise<void> {
+  const options = readBackgroundsOptions(process.argv.slice(2), Date.now())
+  const dump = process.env.GEN5_DUMP
+  if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
+  log(`gen5-backgrounds: ${JSON.stringify(options)}; ${sampleLine()}`)
+  await withGen5Page('', (page) => play(page, dump, options))
+}
+
+if (import.meta.main) await main()

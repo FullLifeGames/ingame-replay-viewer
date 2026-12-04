@@ -8,8 +8,8 @@
 import { crc32 } from '../patch/crc32.ts'
 import type { BackgroundNumbers } from './bw2-numbers.ts'
 
-/** The set, in the order the rule counts: every background of the game's battles that looks like no
- * other of the set. A change of the size or the order moves every replay's background. The names
+/** The set, in the order the rule counts: every background of the game's battles that plays whole
+ * and looks like no other of the set (docs/gen5-backend.md names the ones left out). A change of the size or the order moves every replay's background. The names
  * stand here by hand: the @pkmn libraries hold no battle backgrounds, and the generator checks each
  * one against pokebw2. */
 export const BACKGROUNDS = [
@@ -47,8 +47,7 @@ export const BACKGROUNDS = [
   'white_treehollow_2',
   'white_treehollow_3',
   'white_treehollow_4',
-  'brush_1',
-  'brush_2',
+  'brush',
 ] as const
 
 /** A background of the set, by name. */
