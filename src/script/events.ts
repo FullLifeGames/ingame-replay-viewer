@@ -5,6 +5,13 @@ import type { StatusName } from '@pkmn/data'
 
 import type { CombineEvent, SwapEvent, WaitingEvent } from './doubles-events'
 import type {
+  CritEvent,
+  Effectiveness,
+  EffectivenessEvent,
+  EffectivenessTier,
+  HitCountEvent,
+} from './hit-events'
+import type {
   AbilityEvent,
   EffectActivateEvent,
   EffectEndEvent,
@@ -33,7 +40,16 @@ import type {
   StatLimitEvent,
   StatResetEvent,
 } from './stat-events'
-import type { DroppedLine, Effect, HpFraction, PlacedRef, Preview, Side, TeamMember } from './types'
+import type {
+  DroppedLine,
+  Effect,
+  HpFraction,
+  PlacedRef,
+  Preview,
+  Sheets,
+  Side,
+  TeamMember,
+} from './types'
 
 /** What `[from]` and `[of]` name: the effect behind a line and the Pokémon it came from. */
 export interface Caused {
@@ -41,13 +57,12 @@ export interface Caused {
   readonly source?: PlacedRef
 }
 
-/** `super` for a super effective hit, `resisted` for a not very effective one. */
-type Effectiveness = 'super' | 'resisted'
-
 /** A hit takes the critical hit and effectiveness lines before it (plan D1, `hits.ts`). */
 export interface Hit {
   readonly crit?: true
   readonly effectiveness?: Effectiveness
+  /** The tier of the effectiveness line this hit absorbed. */
+  readonly tier?: EffectivenessTier
   /** The lines of the modifiers this hit absorbed. */
   readonly folded?: readonly number[]
 }
@@ -274,29 +289,6 @@ interface CureTeamEvent {
   readonly cause?: Effect
 }
 
-/** A critical hit that no hit absorbed. */
-interface CritEvent {
-  readonly kind: 'crit'
-  readonly line: number
-  readonly who: PlacedRef
-}
-
-/** An effectiveness line that no hit absorbed. */
-interface EffectivenessEvent {
-  readonly kind: 'effectiveness'
-  readonly line: number
-  readonly who: PlacedRef
-  readonly effectiveness: Effectiveness
-}
-
-/** Showdown's `-hitcount` after a multi-hit move's last hit; `who` is the move's target. */
-interface HitCountEvent {
-  readonly kind: 'hitCount'
-  readonly line: number
-  readonly who: PlacedRef
-  readonly hits: number
-}
-
 export type ScriptEvent =
   | PlayerEvent
   | TeamSizeEvent
@@ -363,6 +355,8 @@ export interface BattleScript {
   readonly teams: Readonly<Record<Side, readonly TeamMember[]>>
   /** Both teams of Team Preview, for a log that holds it (#87); the page lists them. */
   readonly preview?: Preview
+  /** The sets of each side that showed an open team sheet (#168). */
+  readonly sheets?: Sheets
   /** In log order. */
   readonly events: readonly ScriptEvent[]
   /** In log order. */

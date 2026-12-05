@@ -46,6 +46,7 @@ function fold(hit: HitEvent, modifiers: readonly Modifier[]): HitEvent {
     ...hit,
     ...(crit ? { crit } : {}),
     ...(effectiveness ? { effectiveness: effectiveness.effectiveness } : {}),
+    ...(effectiveness?.tier === undefined ? {} : { tier: effectiveness.tier }),
     folded: modifiers.map(({ line }) => line),
   }
 }

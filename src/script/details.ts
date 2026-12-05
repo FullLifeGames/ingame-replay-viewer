@@ -191,6 +191,16 @@ export function characterDetail(
 export const phraseDetail = (scene: string): string =>
   `the game has no line for ${scene}; our words show`
 
+/**
+ * An effectiveness line whose tier is neither 1 nor 2, the two that Showdown's Champions rules
+ * write (#168).
+ */
+export const effectivenessTierDetail = (tier: string): string =>
+  `the effectiveness tier ${JSON.stringify(tier)}, where Showdown writes 1 or 2`
+
+/** An open team sheet (`|showteam|`) that @pkmn/sets cannot unpack (#168). */
+export const sheetDetail = (): string => 'an open team sheet the viewer cannot read'
+
 /** The detail of a line dropped for a keyword argument that no rule shows. */
 export function keywordDetail(name: string): string {
   return `keyword argument [${name}]`

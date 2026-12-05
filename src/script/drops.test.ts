@@ -74,10 +74,14 @@ describe('dropReasonOf', () => {
   })
 
   // Showdown writes a Mega's details before its `-mega` line, which plays the change, and turns a
-  // fainted Mega back for the team list (#125).
+  // fainted Mega back for the team list (#125). Champions' Megas of Tatsugiri and Meowstic carry
+  // no `isMega` in @pkmn/dex; their forme names the Mega (#168).
   it.each([
     '|detailschange|p2a: Venusaur|Venusaur-Mega, M',
     '|detailschange|p2a: Charizard|Charizard-Mega-X, F',
+    '|detailschange|p2a: Tatsugiri|Tatsugiri-Curly-Mega, L50, F',
+    '|detailschange|p2b: Tatsugiri|Tatsugiri-Stretchy-Mega, L50, M',
+    '|detailschange|p1a: Meowstic|Meowstic-F-Mega, L50, F',
     '|detailschange|p2: Venusaur|Venusaur, M|[silent]',
   ])('drops %j as state', (text) => {
     expect(dropReasonOf(lineOf(text), true)).toBe('state')
@@ -86,6 +90,7 @@ describe('dropReasonOf', () => {
   it('keeps a permanent forme change other than Mega Evolution unsupported, by its reason', () => {
     const text = '|detailschange|p2a: Tyranitar|Kyogre-Primal'
     expect(dropReasonOf(lineOf(text), true)).toBeUndefined()
+    expect(dropReasonOf(lineOf('|detailschange|p2a: Tyranitar|Meganium'), true)).toBeUndefined()
     expect(scriptOf(text).dropped.filter(({ line }) => line >= NEXT)).toEqual([
       { line: NEXT, text, reason: 'unsupported', detail: noRuleReason('|detailschange|') },
     ])

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   abilityDetail,
   characterDetail,
+  effectivenessTierDetail,
   effectName,
   effectWords,
   formByCauseDetail,
@@ -13,6 +14,7 @@ import {
   moveDetail,
   noStateDetail,
   phraseDetail,
+  sheetDetail,
   sharedSlotDetail,
   teraTypeDetail,
 } from './details'
@@ -143,6 +145,13 @@ describe('the details of a fallback', () => {
     expect(characterDetail('Pão #1!', ['ã', '#', '!'], '?')).toBe(
       '"Pão #1!" has ã, # and !, which the game\'s font lacks; they show as ?',
     )
+  })
+
+  it('say an effectiveness tier Showdown never writes and a team sheet no reader takes', () => {
+    expect(effectivenessTierDetail('3')).toBe(
+      'the effectiveness tier "3", where Showdown writes 1 or 2',
+    )
+    expect(sheetDetail()).toBe('an open team sheet the viewer cannot read')
   })
 
   it('say a keyword argument by its name', () => {
