@@ -12,9 +12,10 @@ import { join } from 'node:path'
 
 import { build, runnerImport } from 'vite'
 
+import { ADDON_SCRIPT } from '../src/web/practice/live-names.ts'
 import { BUILT_PORT, type LiveRoutes } from './gen5-built.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
-import { ADDON_SCRIPT, addonHeader, bundleAddon, plainHost } from './live-addon.ts'
+import { addonHeader, bundleAddon, plainHost } from './live-addon.ts'
 import type * as LiveOpponent from './live-opponent.ts'
 import { pipeUpgrade } from './live-pipe.ts'
 import { startShowdown, type ShowdownServer } from './live-server.ts'

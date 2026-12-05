@@ -155,13 +155,28 @@ export async function startGen5Server(host = false): Promise<ViteDevServer> {
   return server
 }
 
-/** Starts live play; Ctrl-C or SIGTERM ends it, Showdown's processes included, then the process. */
+/** Lists what the guard refused Showdown's processes, once they have ended. */
+function sayRefused(live: Live): void {
+  const refused = live.showdown.refused()
+  process.stdout.write(`gen5-serve: stopped; the guard refused ${String(refused.length)}\n`)
+  for (const line of refused) process.stdout.write(`${line}\n`)
+}
+
+/**
+ * Starts live play; Ctrl-C or SIGTERM ends it, Showdown's processes included, lists what the guard
+ * refused them, then ends the process.
+ */
 async function serveLive(host: boolean): Promise<Live> {
   await buildLivePages()
   const live = await startLive({ host })
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {
-      void live.stop().finally(() => process.exit(0))
+      void live
+        .stop()
+        .then(() => {
+          sayRefused(live)
+        })
+        .finally(() => process.exit(0))
     })
   }
   return live

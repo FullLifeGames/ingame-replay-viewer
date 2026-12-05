@@ -7,8 +7,7 @@ import type { IncomingMessage } from 'node:http'
 import { connect } from 'node:net'
 import type { Duplex } from 'node:stream'
 
-/** The path where the server takes a plain websocket (server/sockets.ts at the pin). */
-const SHOWDOWN_SOCKET = '/showdown/websocket'
+import { SHOWDOWN_SOCKET } from '../src/web/practice/live-names.ts'
 
 /** Headers that say where a request came from; the pipe passes none of them on. */
 const DROPPED = new Set(['host', 'x-forwarded-for', 'x-real-ip', 'forwarded'])

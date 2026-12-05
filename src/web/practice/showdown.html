@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Practice battle</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+        max-width: 40rem;
+      }
+      button,
+      select {
+        font: inherit;
+        min-height: 2.75rem;
+        padding: 0.25rem 0.9rem;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+      }
+      #status {
+        font-weight: 600;
+      }
+      #log {
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        border-left: 3px solid #888;
+        padding-left: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Practice battle</h1>
+    <p>
+      This page stands in for Showdown. You battle Practice Foe, a random player, on a Showdown
+      server that runs beside this page. Pick your moves on the live page.
+    </p>
+    <p id="status" role="status">Connecting to the practice server.</p>
+    <p id="start" hidden><a href="/">Back to the start</a></p>
+    <div class="controls">
+      <button id="find" type="button" disabled>Find a battle</button>
+      <label
+        >Showdown client
+        <select id="client">
+          <option value="old">Old client (app)</option>
+          <option value="new">New client (PS)</option>
+        </select>
+      </label>
+    </div>
+    <h2>Battle</h2>
+    <pre id="log"></pre>
+    <script type="module" src="./showdown.ts"></script>
+  </body>
+</html>

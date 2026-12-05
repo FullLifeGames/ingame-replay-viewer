@@ -8,12 +8,10 @@ import { join } from 'node:path'
 
 import { build } from 'vite'
 
+import { ADDON_SCRIPT } from '../src/web/practice/live-names.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
 const ADDON_DIR = join(REPO_DIR, 'src', 'web', 'addon')
-
-/** The name the script is served under. */
-export const ADDON_SCRIPT = 'addon.user.js'
 
 /** The five things the script asks the manager for, and nothing else. */
 const GRANTS = [

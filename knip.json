@@ -4,6 +4,8 @@
     "src/web/gen5/main.ts",
     "src/web/gen5/extract7z.ts",
     "src/web/addon/main.ts",
+    "src/web/practice/live.ts",
+    "src/web/practice/showdown.ts",
     "scripts/gen5-*.ts"
   ],
   "project": ["src/**/*.ts", "scripts/**/*.ts"],

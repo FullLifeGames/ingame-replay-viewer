@@ -249,4 +249,14 @@ describe('a reloaded Showdown tab', () => {
     expect(goesOn(log, `${JOIN}\n|turn|2\n`)).toBe(false)
     expect(goesOn('', log)).toBe(true)
   })
+
+  it('goes on after a reload when the player lines alone differ', () => {
+    // The server sends a player's line twice to the tab that joins, in the join and after it; the
+    // next join's log holds it once.
+    const player = '|player|p2|Bob|2|\n'
+    const played = `${player}${player}|t:|1700000000\n|gametype|singles\n`
+    const now = `${player}|t:|1700000000\n|gametype|singles\n|player|p2|\n${player}|turn|3\n`
+    expect(goesOn(played, now)).toBe(true)
+    expect(goesOn(played, `${player}|t:|1700000000\n|gametype|doubles\n`)).toBe(false)
+  })
 })

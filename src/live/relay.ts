@@ -234,5 +234,16 @@ export function commandFor(relay: Relay, value: unknown): Judged {
   return { relay: taken ? { ...relay, press } : relay, sent: { ...sent, refused } }
 }
 
-/** Whether the log after a reload goes on from the log already played. */
-export const goesOn = (played: string, now: string): boolean => now.startsWith(played)
+/**
+ * A log without its player lines. The server sends a player's line twice to the tab that joins, in
+ * the join and after it, and the next join's log holds it once; the lines name the players alone.
+ */
+const withoutPlayers = (log: string): string =>
+  log
+    .split('\n')
+    .filter((line) => !line.startsWith('|player|'))
+    .join('\n')
+
+/** Whether the log after a reload goes on from the log already played, its player lines aside. */
+export const goesOn = (played: string, now: string): boolean =>
+  withoutPlayers(now).startsWith(withoutPlayers(played))

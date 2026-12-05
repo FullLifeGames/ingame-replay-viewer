@@ -16,9 +16,8 @@ import { answerTo } from '../src/live/answer.ts'
 import type { PlayerPick } from '../src/live/answer.ts'
 import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import type { LiveBattle } from '../src/live/battle.ts'
+import { PRACTICE_FOE } from '../src/web/practice/live-names.ts'
 import { SIGN_IN_ALGORITHM } from './live-server.ts'
-
-const OPPONENT_NAME = 'Practice Foe'
 
 /** Random picks tried before the player leaves the pick to the server (`default`). */
 const TRIES = 50
@@ -162,7 +161,7 @@ export function startOpponent(options: OpponentOptions): Opponent {
   const {
     port,
     seed = 1,
-    name = OPPONENT_NAME,
+    name = PRACTICE_FOE,
     connect = connectWebSocket,
     signInKey,
     onEnd,
