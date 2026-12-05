@@ -2,7 +2,8 @@
 // live page on another, both with our pages' cross-origin isolation. The script manager's stand-in
 // gives both tabs the five functions the add-on asks for, over one store in the test process, and
 // runs the built script at the document's start, as Violentmonkey does. Every request off the two
-// origins is aborted and listed, and every websocket too: the add-on opens no connection.
+// origins is aborted and listed, and every websocket but the ones a spec names: the add-on opens no
+// connection, and the practice battle's stand-in opens its own socket to Showdown alone.
 import { createServer, type Server, type ServerResponse } from 'node:http'
 
 import type { Browser, BrowserContext, Disposable, Page } from '@playwright/test'
@@ -133,8 +134,12 @@ function installManager(seed: Record<string, unknown>): void {
   }
 }
 
-/** Aborts and lists every request off `origins`, and lists and closes every websocket. */
-async function guard(context: BrowserContext, origins: readonly string[]): Promise<string[]> {
+/** Aborts and lists every request off `origins`, and lists and closes every websocket off `sockets`. */
+async function guard(
+  context: BrowserContext,
+  origins: readonly string[],
+  sockets: readonly string[],
+): Promise<string[]> {
   const aborted: string[] = []
   await context.route(
     (url) => !origins.includes(url.origin),
@@ -143,18 +148,34 @@ async function guard(context: BrowserContext, origins: readonly string[]): Promi
       return route.abort('blockedbyclient')
     },
   )
-  await context.routeWebSocket(/.*/, (socket) => {
-    aborted.push(socket.url())
-    void socket.close()
-  })
+  await context.routeWebSocket(
+    (url) => !sockets.includes(url.href),
+    (socket) => {
+      aborted.push(socket.url())
+      void socket.close()
+    },
+  )
   return aborted
 }
 
+/** One write to the store, in the order the tabs made them. */
+export interface Write {
+  readonly key: string
+  readonly value: unknown
+  readonly deleted: boolean
+}
+
 /** The manager's stand-in for one browser context: its store, its tabs and the request guard. */
-export async function openTabs(browser: Browser, script: string, origins: readonly string[]) {
+export async function openTabs(
+  browser: Browser,
+  script: string,
+  origins: readonly string[],
+  sockets: readonly string[] = [],
+) {
   const context = await browser.newContext()
-  const aborted = await guard(context, origins)
+  const aborted = await guard(context, origins, sockets)
   const store = new Map<string, unknown>()
+  const writes: Write[] = []
   const errors: string[] = []
   const installed = new Map<Page, Disposable[]>()
   await context.exposeBinding(
@@ -162,6 +183,7 @@ export async function openTabs(browser: Browser, script: string, origins: readon
     async ({ page: from }, key: string, value: unknown, deleted: boolean) => {
       if (deleted) store.delete(key)
       else store.set(key, value)
+      writes.push({ key, value, deleted })
       const others = context.pages().filter((each) => each !== from && !each.isClosed())
       for (const other of others) {
         await other
@@ -186,11 +208,13 @@ export async function openTabs(browser: Browser, script: string, origins: readon
   return {
     context,
     store,
+    writes,
     aborted,
     errors,
-    /** A new tab with the manager and the script, at `url`. */
-    open: async (url: string) => {
+    /** A new tab with the manager and the script, at `url`; `watch` sees the tab before it loads. */
+    open: async (url: string, watch?: (tab: Page) => void) => {
       const tab = await context.newPage()
+      watch?.(tab)
       await install(tab)
       await tab.goto(url)
       return tab

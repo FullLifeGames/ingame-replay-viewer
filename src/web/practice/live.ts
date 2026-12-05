@@ -84,7 +84,7 @@ function play(addon: Addon): void {
     view.log.textContent = lastLines(page.battle.log)
   }
   const refresh = () => {
-    const next = follow(page, addon.battle())
+    const next = follow(page, addon.battle(), addon.sent())
     page = next.page
     if (next.leave) addon.leave()
     draw()

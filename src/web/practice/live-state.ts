@@ -81,6 +81,8 @@ export interface LivePage {
   /** Why the last press gave no choice. */
   readonly said?: string | undefined
   readonly pressed?: Pressed | undefined
+  /** The Showdown tab's last answer when the open request came: a later one was to another press. */
+  readonly heard?: number | undefined
 }
 
 const JOINED: LivePage = { joined: true, played: '', battle: NO_BATTLE }
@@ -102,12 +104,23 @@ export function endedIn(log: string): string | undefined {
 }
 
 /**
- * The page after the add-on's battle changed, and whether to let the battle go: at its end the
- * page calls `leave`, which deletes every value of the add-on.
+ * The page's press, its words and the answer it heard stay while the request does; a new request
+ * starts them anew.
+ */
+function carried(page: LivePage, next: LivePage, sent: SentValue | undefined): LivePage {
+  const same = next.battle.request?.rqid === page.battle.request?.rqid && page.heard !== undefined
+  if (same) return { ...next, said: page.said, pressed: page.pressed, heard: page.heard }
+  return { ...next, heard: sent?.press ?? 0 }
+}
+
+/**
+ * The page after the add-on's battle or answer changed, and whether to let the battle go: at its
+ * end the page calls `leave`, which deletes every value of the add-on.
  */
 export function follow(
   page: LivePage,
   value: BattleValue | undefined,
+  sent?: SentValue,
 ): { page: LivePage; leave: boolean } {
   if (!page.joined || page.ended === true) return { page, leave: false }
   const stay = (sentence: string) => ({
@@ -121,8 +134,7 @@ export function follow(
   const sentence = endedIn(battle.log)
   const ended = sentence !== undefined
   const next: LivePage = { joined: true, played: battle.log, battle, sentence, ended }
-  const same = battle.request?.rqid === page.battle.request?.rqid
-  return { page: same ? { ...next, said: page.said, pressed: page.pressed } : next, leave: ended }
+  return { page: carried(page, next, sent), leave: ended }
 }
 
 /** A button of the page: a move or a team member by its name. */
@@ -174,6 +186,16 @@ export function mayPress(page: LivePage, sent: SentValue | undefined, now: numbe
   return refused || isSilent(pressed, sent, now)
 }
 
+/**
+ * The Showdown tab's refusal of a press this page did not make: one of another tab of our page, or
+ * one this page made before it was reloaded.
+ */
+function refusedElsewhere(page: LivePage, sent: SentValue | undefined): string | undefined {
+  if (sent?.refused === undefined) return undefined
+  const last = Math.max(page.heard ?? 0, page.pressed?.press ?? 0)
+  return sent.press > last ? SAID.refusals[sent.refused] : undefined
+}
+
 /** What the page says about the last press. */
 export function answerOf(
   page: LivePage,
@@ -181,9 +203,11 @@ export function answerOf(
   now: number,
 ): string | undefined {
   const { pressed } = page
-  if (pressed === undefined) return page.said
-  if (sent?.press === pressed.press) {
+  if (pressed !== undefined && sent?.press === pressed.press) {
     return sent.refused === undefined ? undefined : SAID.refusals[sent.refused]
   }
+  if (pressed === undefined && page.said !== undefined) return page.said
+  const elsewhere = refusedElsewhere(page, sent)
+  if (elsewhere !== undefined || pressed === undefined) return elsewhere
   return isSilent(pressed, sent, now) ? SAID.noAnswer : undefined
 }

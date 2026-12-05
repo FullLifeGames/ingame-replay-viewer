@@ -182,4 +182,23 @@ describe('the picks our live page offers', () => {
     const ended = follow(sent, valueOf([JOIN, INTRO, MOVE, WIN])).page
     expect(mayPress(ended, undefined, 1000)).toBe(false)
   })
+
+  it('says why the Showdown tab refused a press the page did not make, until the next request', () => {
+    const value = valueOf([JOIN, INTRO, MOVE])
+    const opened = follow(openedPage(value), value, sentOf(2, 'late')).page
+    expect(answerOf(opened, sentOf(2, 'late'), 0)).toBeUndefined()
+    expect(answerOf(opened, sentOf(3, 'late'), 0)).toBe(SAID.refusals.late)
+    expect(answerOf(opened, sentOf(3), 0)).toBeUndefined()
+    expect(mayPress(opened, sentOf(3, 'late'), 0)).toBe(true)
+    const kept = follow(opened, value, sentOf(3, 'late')).page
+    expect(answerOf(kept, sentOf(3, 'late'), 0)).toBe(SAID.refusals.late)
+    const disabled = pressed(opened, fakeAddon(value), { kind: 'move', slot: 1 }, 0)
+    expect(answerOf(disabled, sentOf(3, 'late'), 0)).toBe(SAID.reasons.disabled)
+    const next = follow(
+      opened,
+      valueOf([JOIN, INTRO, MOVE, TURN, MOVE.replace('"rqid":7', '"rqid":8')]),
+      sentOf(3, 'late'),
+    ).page
+    expect(answerOf(next, sentOf(3, 'late'), 0)).toBeUndefined()
+  })
 })
