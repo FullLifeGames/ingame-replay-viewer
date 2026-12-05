@@ -187,7 +187,7 @@ Both teams as Team Preview names them, listed under the game on the viewer. Each
 _Avoid_: roster
 
 **Open team sheet**:
-The sets both players agreed to show before a VGC battle: each Pokémon's item, ability, moves and Tera type. Showdown writes them as `|showteam|`; the team list shows them.
+The sets both players agreed to show before a VGC battle: each Pokémon's item, ability, moves and Tera type. A Champions sheet holds a nature in place of the Tera type. Showdown writes them as `|showteam|`; the team list shows them.
 _Avoid_: OTS
 
 **Pause**:

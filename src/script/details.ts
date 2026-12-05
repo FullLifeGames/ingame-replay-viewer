@@ -18,6 +18,9 @@ const PROTOCOL_IDS: Readonly<Record<string, { readonly words: string; readonly n
   healreplacement: { words: 'the heal of the Pokémon that comes in', name: 'Z-Power heal' },
 }
 
+/** The table's entry for `id`: its own keys alone, never one every object inherits. */
+const protocolId = (id: string) => (Object.hasOwn(PROTOCOL_IDS, id) ? PROTOCOL_IDS[id] : undefined)
+
 /** The protocol's name of a count that differs from its move's ID: Perish Song's `perish3`. */
 const COUNTED_MOVES: Readonly<Record<string, string>> = { perish: 'perishsong' }
 
@@ -81,7 +84,7 @@ export function effectWords(name: string): string {
   const count = counted(id)
   const raise = raised(id)
   const words =
-    PROTOCOL_IDS[id]?.words ??
+    protocolId(id)?.words ??
     dexName(id) ??
     (count && countWords(count)) ??
     (raise && `${raise.ability} raising ${raise.stat}`)
@@ -95,7 +98,7 @@ export function effectWords(name: string): string {
 export function effectName(name: string): string {
   const id = withoutKind(name)
   if (toID(id) !== id) return id
-  const words = PROTOCOL_IDS[id]?.name ?? dexName(id) ?? counted(id)?.name ?? raised(id)?.ability
+  const words = protocolId(id)?.name ?? dexName(id) ?? counted(id)?.name ?? raised(id)?.ability
   return words ?? id
 }
 

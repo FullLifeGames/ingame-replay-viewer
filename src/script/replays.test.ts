@@ -37,11 +37,11 @@ function isSorted(numbers: readonly number[]): boolean {
  * merged in log order, so a snapshot diff reads along the battle log.
  */
 function toJsonl(script: BattleScript): string {
-  const { gen, format, doubles, teams, preview, events, dropped } = script
+  const { gen, format, doubles, teams, preview, sheets, events, dropped } = script
   const rows = [...events, ...dropped].sort((a, b) => a.line - b.line)
-  // JSON drops an absent `doubles` or `preview`, so the header of a single without Team Preview
-  // stays as it was.
-  return [{ gen, format, doubles, teams, preview }, ...rows]
+  // JSON drops an absent `doubles`, `preview` or `sheets`, so the header of a replay without them
+  // stays as it was, and the open team sheets of a replay that shows them are held (#168).
+  return [{ gen, format, doubles, teams, preview, sheets }, ...rows]
     .map((row) => `${JSON.stringify(row)}\n`)
     .join('')
 }

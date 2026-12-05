@@ -82,6 +82,12 @@ describe('effectName', () => {
       expect(effectName(name)).toBe(name)
     },
   )
+
+  // The review's U9: the table's lookup read a key every object inherits.
+  it('keeps an ID that only an inherited key of the table matches', () => {
+    expect(effectName('constructor')).toBe('constructor')
+    expect(effectWords('constructor')).toBe('constructor')
+  })
 })
 
 describe('the details of a fallback', () => {

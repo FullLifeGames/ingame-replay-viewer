@@ -47,8 +47,8 @@ describe('the preview of a picked replay', () => {
   })
 })
 
-// #168: the sets of an open team sheet travel with the preview. The VGC test replay logs no sheet,
-// so the spec adds invented ones.
+// #168: the sets of an open team sheet travel with the preview. The Reg F test replay logs no
+// sheet, so the spec adds invented ones.
 describe('the open team sheets of a picked replay', () => {
   const plain = readReplay(replayVgc)
   const shown = { ...plain, log: withSheets(plain.log) }

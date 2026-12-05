@@ -29,7 +29,7 @@ const FULL_LEVEL = 100
  * The space before the sign (#129) and before the level's number (#160), a no-break one: a narrow
  * column never leaves either alone.
  */
-const KEPT_SPACE = ' '
+const KEPT_SPACE = '\u00a0'
 
 /** "Zoroark ♀ Lv. 50": the species, its sign when the log gives one, its level below 100. */
 function memberText({ species, gender, level }: PreviewMember): string {
