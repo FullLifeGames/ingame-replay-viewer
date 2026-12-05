@@ -2,7 +2,7 @@
 
 This folder holds what we add to pokeemerald-expansion and the changes we make to it, without a fork (ADR 0007).
 
-- `build.json`: the pinned upstream (repository, tag, commit), the SHA1 of the US Emerald dump that the BPS patch starts from, and the cap on make jobs.
+- `build.json`: the pinned upstream (repository, tag, commit), the SHA1 and the size of the US Emerald dump that the BPS patch starts from, and the cap on make jobs. The size is the cartridge image's, 16 MiB; the page refuses a file of another size before it reads it.
 - `src/`, `include/`, `test/`: our own C files. The build copies them into the same folders of the upstream tree, where the Makefile's wildcards find them. Their names start with `replay_`. A file that upstream already tracks is an error.
 - `patches/series`: the changes to upstream files, one patch per line, applied in order. Each `NNNN-name.patch` is a `git diff` with its reason in a few lines above the first `diff --git`. A patch never adds a file; new files go into `src/`, `include/` or `test/`.
 - `shot/replay_shot.c`: the screenshot tool, a host program that `npm run rom:shots` builds against libmgba. The build never copies it into the upstream tree.

@@ -71,21 +71,33 @@ export function readSlotDescription(json: unknown): SlotDescription {
   return Object.fromEntries(entries) as SlotDescription
 }
 
+/** The dump the patch is made from: US Emerald's SHA1 and size, as rom/gen3/build.json holds them. */
+export interface BaseRom {
+  readonly sha1: string
+  readonly size: number
+}
+
+const refusal = (why: string): DumpRefusal =>
+  new DumpRefusal(
+    `This file is not the US Emerald dump the patch fits: ${why}. Pick your US Emerald dump.`,
+  )
+
 /**
- * Refuses `base` unless it has the SHA1 the patch was made from (rom/gen3/build.json's by
- * default). The page runs it before it fetches the patch, so a wrong file costs no download.
+ * The bytes of `dump`, refused unless it is the dump the patch was made from (rom/gen3/build.json's
+ * by default). A file of another size is refused before a byte of it is read, so a large file of
+ * another game costs no read and no hash (#165). The page runs it before it fetches the patch, so
+ * a wrong file costs no download.
  */
-export async function checkBaseRom(
-  base: Uint8Array,
-  baseSha1: string = build.baseRom.sha1,
-): Promise<void> {
-  const found = await sha1Hex(base)
-  if (found !== baseSha1) {
-    throw new DumpRefusal(
-      `This file is not the US Emerald dump the patch fits: its SHA1 is ${found}, ` +
-        `US Emerald's is ${baseSha1}. Pick your US Emerald dump.`,
+export async function checkBaseRom(dump: Blob, base: BaseRom = build.baseRom): Promise<Uint8Array> {
+  if (dump.size !== base.size) {
+    throw refusal(
+      `its size is ${String(dump.size)} bytes, US Emerald's is ${String(base.size)} bytes`,
     )
   }
+  const bytes = new Uint8Array(await dump.arrayBuffer())
+  const found = await sha1Hex(bytes)
+  if (found !== base.sha1) throw refusal(`its SHA1 is ${found}, US Emerald's is ${base.sha1}`)
+  return bytes
 }
 
 /**

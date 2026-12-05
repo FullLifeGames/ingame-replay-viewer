@@ -1,6 +1,7 @@
-// rom/gen3/build.json: the pinned upstream, the SHA1 of the base ROM the patch is made from, and
-// the make job cap (3 keeps a build beside another session on the build machine's 6 shared cores
-// and 12 GB).
+// rom/gen3/build.json: the pinned upstream, the SHA1 and the size of the base ROM the patch is made
+// from (US Emerald's cartridge image, 16 MiB; the page refuses a file of another size before it
+// reads it, #165), and the make job cap (3 keeps a build beside another session on the build
+// machine's 6 shared cores and 12 GB).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -14,7 +15,7 @@ export interface UpstreamPin {
 
 export interface BuildConfig {
   upstream: UpstreamPin
-  baseRom: { sha1: string }
+  baseRom: { sha1: string; size: number }
   make: { jobs: number }
 }
 
@@ -52,7 +53,10 @@ export function readBuildConfig(text: string): BuildConfig {
       tag: field(value, 'upstream.tag', /^\S+$/),
       commit: field(value, 'upstream.commit', FULL_SHA1),
     },
-    baseRom: { sha1: field(value, 'baseRom.sha1', FULL_SHA1) },
+    baseRom: {
+      sha1: field(value, 'baseRom.sha1', FULL_SHA1),
+      size: positiveInteger(value, 'baseRom.size'),
+    },
     make: { jobs: positiveInteger(value, 'make.jobs') },
   }
 }

@@ -17,7 +17,7 @@ function wireRun(session: Session, view: View, audio: AudioHandOver): void {
     if (file === undefined) return
     view.status(say.CHECKING_LINE)
     act(view, async () => {
-      const dump = await session.pickDump(new Uint8Array(await file.arrayBuffer()))
+      const dump = await session.pickDump(file)
       if (dump !== undefined) view.status(say.dumpLine(dump))
     })
   })

@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+
+import { dumpPicks } from './dump-pick'
+
+/** A promise and its two ends, so a spec settles each pick when it likes. */
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined
+  let reject: (error: Error) => void = () => undefined
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done
+    reject = fail
+  })
+  return { promise, resolve, reject }
+}
+
+/** Picks whose work the spec settles: each file names the deferred work it starts. */
+function picksOf(...works: ReturnType<typeof deferred<string>>[]) {
+  const files = works.map((_, index) => new Blob([String(index)]))
+  const picks = dumpPicks((file: Blob) => {
+    const work = works[files.indexOf(file)]
+    if (work === undefined) throw new Error('no work for this file')
+    return work.promise
+  })
+  return { files, picks }
+}
+
+describe('a dump pick', () => {
+  // W7-92: a wrong file picked a second before the right one failed after the game began, and
+  // its refusal took the status line from the running game.
+  it('gives nothing for a pick that a newer one replaced, even when it fails late', async () => {
+    const wrong = deferred<string>()
+    const right = deferred<string>()
+    const { files, picks } = picksOf(wrong, right)
+    const first = picks.pick(files[0] as Blob)
+    const second = picks.pick(files[1] as Blob)
+    right.resolve('built')
+    expect(await second).toBe('built')
+    wrong.reject(new Error('This file is not US Emerald'))
+    expect(await first).toBeUndefined()
+    expect(picks.ready()).toBe(true)
+    expect(await picks.get()).toBe('built')
+  })
+
+  it("passes the newest pick's refusal on, to the pick and to Start", async () => {
+    const wrong = deferred<string>()
+    const { files, picks } = picksOf(wrong)
+    const pick = picks.pick(files[0] as Blob)
+    wrong.reject(new Error('refused'))
+    await expect(pick).rejects.toThrow('refused')
+    await expect(picks.get()).rejects.toThrow('refused')
+    expect(picks.ready()).toBe(false)
+  })
+
+  // #129: Start plays the pick only once the newest dump is built.
+  it('is ready once the newest pick is done, and not while a newer one runs', async () => {
+    const first = deferred<string>()
+    const second = deferred<string>()
+    const { files, picks } = picksOf(first, second)
+    expect(picks.get()).toBeUndefined()
+    const done = picks.pick(files[0] as Blob)
+    first.resolve('first')
+    expect(await done).toBe('first')
+    expect(picks.ready()).toBe(true)
+    const later = picks.pick(files[1] as Blob)
+    expect(picks.ready()).toBe(false)
+    second.resolve('second')
+    expect(await later).toBe('second')
+    expect(picks.ready()).toBe(true)
+  })
+})

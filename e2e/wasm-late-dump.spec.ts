@@ -1,0 +1,133 @@
+// A wrong file on the viewer (#165, W7-92), in Chromium. The wrong files are buffers of zeros
+// made here, never a dump. A wrong file of US Emerald's size, picked just before the user's US
+// Emerald, is refused only after the game began: its late answer leaves the running game's
+// status line alone. That test reads the user's US Emerald by the build's rule and skips without
+// it or without the module. A file of another size is refused before the page reads a byte of
+// it, so a large file of another game costs no read and no hash.
+import { truncateSync, writeFileSync } from 'node:fs'
+
+import { expect, test } from '@playwright/test'
+
+import { loadBuildConfig } from '../scripts/rom-config.ts'
+import { WASM_BUILD_STEPS } from '../scripts/wasm-link.ts'
+import { labelOf } from './page-text.ts'
+import { guardRequests } from './requests.ts'
+import { DUMP, missingForModule, waitFor } from './wasm-hook.ts'
+
+const SIZE = loadBuildConfig().baseRom.size
+const DUMP_INPUT = 'Your US Emerald (stays in this tab)'
+const REFUSAL = 'This file is not US Emerald. Pick your US Emerald dump.'
+const FIRST_LABEL = labelOf('smogtours-gen3ou-994052')
+
+const zeros = (size: number) => ({
+  name: 'not-emerald.gba',
+  mimeType: 'application/octet-stream',
+  buffer: Buffer.alloc(size),
+})
+
+// Holds the SHA1 of a buffer of zeros of US Emerald's size until the test releases it, and marks
+// when the held hash settled plus 100 ms, after the page's answer to it ran. Other buffers, the
+// user's dump among them, hash at once. The e2e's tsconfig knows no DOM, so the script is text.
+const HOLD_ZEROS_HASH = `(() => {
+  const digest = crypto.subtle.digest.bind(crypto.subtle)
+  let release = () => undefined
+  const released = new Promise((resolve) => { release = resolve })
+  const state = { held: false, settled: false, release: () => release() }
+  globalThis.irvLateDump = state
+  const allZero = (data) => {
+    const view = ArrayBuffer.isView(data)
+      ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+      : new Uint8Array(data)
+    return view.every((byte) => byte === 0)
+  }
+  crypto.subtle.digest = async (algorithm, data) => {
+    if (data.byteLength !== ${String(SIZE)} || !allZero(data)) return digest(algorithm, data)
+    state.held = true
+    await released
+    const hash = await digest(algorithm, data)
+    setTimeout(() => { state.settled = true }, 100)
+    return hash
+  }
+})()`
+
+// Counts each read of a file larger than US Emerald, by any of a Blob's readers.
+const COUNT_LARGE_READS = `(() => {
+  const counts = { large: 0 }
+  globalThis.irvLargeReads = counts
+  for (const name of ['arrayBuffer', 'bytes', 'stream', 'text']) {
+    const read = Blob.prototype[name]
+    if (read === undefined) continue
+    Blob.prototype[name] = function (...args) {
+      if (this.size > ${String(SIZE)}) counts.large += 1
+      return read.apply(this, args)
+    }
+  }
+})()`
+
+type Hooked = typeof globalThis & {
+  irvLateDump: { held: boolean; settled: boolean; release(): void }
+  irvLargeReads: { large: number }
+}
+
+test("a wrong file's late refusal leaves the running game's status line alone", async ({
+  page,
+  baseURL,
+}) => {
+  const missing = missingForModule()
+  test.skip(
+    missing.length > 0,
+    `missing ${missing.join(', ')}; run ${WASM_BUILD_STEPS}, or set IRV_BASE_ROM`,
+  )
+  test.setTimeout(300_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const requests = await guardRequests(page, baseURL)
+  await page.addInitScript(HOLD_ZEROS_HASH)
+  await page.goto('/')
+  await page.getByLabel('1x').check()
+  const status = page.getByRole('status')
+
+  await page.getByLabel(DUMP_INPUT).setInputFiles(zeros(SIZE))
+  await page.waitForFunction(() => (globalThis as Hooked).irvLateDump.held)
+  await page.getByLabel(DUMP_INPUT).setInputFiles(DUMP)
+  await expect(status).toHaveText(/^Your dump is US Emerald/, { timeout: 180_000 })
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 60_000 })
+  const before = await waitFor(page, (run) => run.frame >= 60, 60_000)
+
+  // The wrong file's hash ends now, while the game plays: its refusal writes no line.
+  await page.evaluate(() => {
+    ;(globalThis as Hooked).irvLateDump.release()
+  })
+  await page.waitForFunction(() => (globalThis as Hooked).irvLateDump.settled)
+  await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 1_000 })
+  const after = await waitFor(page, (run) => run.frame > before.frame + 60, 60_000)
+  expect(after.runs).toEqual(before.runs)
+  expect(errors).toEqual([])
+  expect(requests).toEqual([])
+})
+
+test('a file of another size is refused before the page reads a byte of it', async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const requests = await guardRequests(page, baseURL)
+  await page.addInitScript(COUNT_LARGE_READS)
+  await page.goto('/')
+
+  // Playwright hands over a buffer of at most 50 MB, so the large file of zeros is a file.
+  const large = testInfo.outputPath('not-emerald.gba')
+  writeFileSync(large, '')
+  truncateSync(large, 4 * SIZE)
+  await page.getByLabel(DUMP_INPUT).setInputFiles(large)
+  await expect(page.getByRole('status')).toHaveText(REFUSAL, { timeout: 60_000 })
+  expect(await page.evaluate(() => (globalThis as Hooked).irvLargeReads.large)).toBe(0)
+  await expect(page.locator('#status-detail')).toContainText(
+    `its size is ${String(4 * SIZE)} bytes, US Emerald's is ${String(SIZE)} bytes`,
+  )
+  expect(errors).toEqual([])
+  expect(requests).toEqual([])
+})

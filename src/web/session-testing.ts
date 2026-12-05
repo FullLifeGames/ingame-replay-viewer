@@ -20,7 +20,10 @@ TARGET.set(new TextEncoder().encode('IRV_SLOT'), 0x100)
 TARGET.fill(0, 0x108, 0x8000)
 export const PATCH = createBps(BASE, TARGET)
 const BASE_SHA1 = await sha1Hex(BASE)
-export const OTHER_DUMP = new Uint8Array(BASE).fill(0, 0, 0x10)
+const OTHER_DUMP = new Uint8Array(BASE).fill(0, 0, 0x10)
+/** The two dumps as the files the visitor picks. */
+export const BASE_FILE = new Blob([BASE])
+export const OTHER_FILE = new Blob([OTHER_DUMP])
 
 export const DESCRIPTION: SlotDescription = {
   slotVersion: 1,
@@ -82,7 +85,7 @@ export function world(adapter?: Emulator) {
       return Promise.resolve(adapter ?? emulator)
     },
     onCrash: (line) => crashLines.push(line),
-    baseSha1: BASE_SHA1,
+    baseRom: { sha1: BASE_SHA1, size: BASE.length },
   }
   const crashNow = (line: string): void => crash?.(line)
   return { answers, fetched, runs, crashLines, log, crashNow, session: createSession(deps) }
@@ -104,6 +107,6 @@ export function slotStream(rom: Uint8Array): Uint8Array {
 }
 
 export async function ready(session: Session): Promise<void> {
-  await session.pickDump(BASE)
+  await session.pickDump(BASE_FILE)
   await session.pickTestReplay(REPLAY_994052)
 }

@@ -6,10 +6,10 @@ import type { TestReplay } from './replays'
 import { ROM_FILES } from './rom-files'
 import { SessionError } from './replay-choice'
 import {
-  BASE,
+  BASE_FILE,
   DESCRIPTION,
   MISSING,
-  OTHER_DUMP,
+  OTHER_FILE,
   PATCH,
   ready,
   SHOWDOWN_994176,
@@ -95,11 +95,11 @@ describe('a step that fails', () => {
       ROM_FILES.patch,
       new FetchError(`${ROM_FILES.patch} answered 404: ${MISSING}`, ROM_FILES.patch, 404),
     )
-    await expect(session.pickDump(BASE)).rejects.toThrow(
+    await expect(session.pickDump(BASE_FILE)).rejects.toThrow(
       new SessionError(`Could not fetch the patch: ${ROM_FILES.patch} answered 404: ${MISSING}`),
     )
     answers.set(ROM_FILES.patch, PATCH)
-    expect(await session.pickDump(BASE)).toEqual({ romSha1: DESCRIPTION.romSha1 })
+    expect(await session.pickDump(BASE_FILE)).toEqual({ romSha1: DESCRIPTION.romSha1 })
     expect(fetched.filter((url) => url === ROM_FILES.patch)).toHaveLength(2)
   })
 
@@ -109,11 +109,11 @@ describe('a step that fails', () => {
       ROM_FILES.slot,
       new FetchError(`${ROM_FILES.slot} answered 404`, ROM_FILES.slot, 404),
     )
-    await expect(session.pickDump(BASE)).rejects.toThrow(
+    await expect(session.pickDump(BASE_FILE)).rejects.toThrow(
       new SessionError(`Could not fetch replay-slot.json: ${ROM_FILES.slot} answered 404`),
     )
     answers.set(ROM_FILES.slot, { ...DESCRIPTION, offset: 'x' })
-    await expect(session.pickDump(BASE)).rejects.toThrow(
+    await expect(session.pickDump(BASE_FILE)).rejects.toThrow(
       new SessionError(
         'Could not read replay-slot.json: replay-slot.json lacks "offset" or holds the wrong type there',
       ),
@@ -156,7 +156,7 @@ describe('a step that fails', () => {
   // A wrong file costs no download of the 18 MB patch, and the refusal needs no build.
   it('refuses a dump that is not US Emerald before it fetches anything', async () => {
     const { session, fetched } = world()
-    await expect(session.pickDump(OTHER_DUMP)).rejects.toThrow(
+    await expect(session.pickDump(OTHER_FILE)).rejects.toThrow(
       /^Could not patch your dump: This file is not the US Emerald dump/,
     )
     expect(fetched).toEqual([])
@@ -164,7 +164,7 @@ describe('a step that fails', () => {
 
   it('keeps the cause of a refusal', async () => {
     const { session } = world()
-    const refusal = await session.pickDump(OTHER_DUMP).catch((error: unknown) => error)
+    const refusal = await session.pickDump(OTHER_FILE).catch((error: unknown) => error)
     expect(refusal).toBeInstanceOf(SessionError)
     expect((refusal as SessionError).cause).toMatchObject({ name: 'DumpRefusal' })
   })

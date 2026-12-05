@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { type PickView, showPick } from './pick-lines'
 import type { VisitorLine } from './visitor'
-import { BASE, OTHER_DUMP, ready, world } from './session-testing'
+import { BASE_FILE, OTHER_FILE, ready, world } from './session-testing'
 
 /** 994052's replay label: the line names the game by it (#90). */
 const PLAYED = 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)'
@@ -80,7 +80,7 @@ describe("the session's game", () => {
     const { session } = world()
     await ready(session)
     await session.start()
-    await expect(session.pickDump(OTHER_DUMP)).rejects.toThrow()
+    await expect(session.pickDump(OTHER_FILE)).rejects.toThrow()
     await expect(session.start()).rejects.toThrow()
     expect(session.playing()).toEqual({ replay: PLAYED, tellsEnd: false })
   })
@@ -91,7 +91,7 @@ describe("the session's dump", () => {
   it('is ready once the newest pick is patched', async () => {
     const { session } = world()
     expect(session.dumpReady()).toBe(false)
-    const picked = session.pickDump(BASE)
+    const picked = session.pickDump(BASE_FILE)
     expect(session.dumpReady()).toBe(false)
     await picked
     expect(session.dumpReady()).toBe(true)
@@ -99,16 +99,16 @@ describe("the session's dump", () => {
 
   it('is not ready once the newest pick failed', async () => {
     const { session } = world()
-    await session.pickDump(BASE)
-    await expect(session.pickDump(OTHER_DUMP)).rejects.toThrow()
+    await session.pickDump(BASE_FILE)
+    await expect(session.pickDump(OTHER_FILE)).rejects.toThrow()
     expect(session.dumpReady()).toBe(false)
   })
 
   it('is not ready while a newer pick is patched, nor after the older one ends', async () => {
     const { session } = world()
-    await session.pickDump(BASE)
-    const first = session.pickDump(BASE)
-    const second = session.pickDump(OTHER_DUMP).catch((error: unknown) => error)
+    await session.pickDump(BASE_FILE)
+    const first = session.pickDump(BASE_FILE)
+    const second = session.pickDump(OTHER_FILE).catch((error: unknown) => error)
     await first
     expect(session.dumpReady()).toBe(false)
     await second
