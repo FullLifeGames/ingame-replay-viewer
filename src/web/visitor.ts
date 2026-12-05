@@ -28,8 +28,11 @@ import { clip } from './report-link'
 import { BuildMismatchError, DumpRefusal } from './rom'
 import { MemoryRefusal, RunFailure, type RunFailureKind } from './wasm/failures'
 
-/** The formats the viewer plays, in the backend's words; the viewer's intro names them too. */
-export const PLAYED_FORMATS = `${PLAYED_GENS_TEXT} singles and doubles`
+/**
+ * The formats the viewer plays, in the backend's words, with the two families of #168; the viewer's
+ * intro names them too.
+ */
+export const PLAYED_FORMATS = `${PLAYED_GENS_TEXT} singles and doubles, VGC and Champions among them`
 
 const REPORT = 'Report it with the link below.'
 const RELOAD = 'Reload the page. If it fails again, report it with the link below.'
@@ -43,7 +46,7 @@ interface VisitorEntry {
 /** Every line the pages show a visitor for a failure. */
 export const VISITOR_LINES = {
   generation: {
-    text: 'This replay is a Gen {gen} battle. The viewer plays {formats} for now.',
+    text: 'This replay is a Gen {gen} battle. The viewer plays {formats}.',
     report: false,
   },
   gameType: {

@@ -3,9 +3,17 @@
 // sideways scroll. Both lists start level when one heading wraps, and a second pick replaces them.
 // A replay without Team Preview hides the list, and a gender sign stays on the line of its
 // species' last word (#129), and a level's number on the line of its "Lv.". A double lists both
-// teams of six too, though each side brings four (#160). The page needs no dump for this.
+// teams of six too, though each side brings four (#160), and a side that showed an open team
+// sheet shows each Pokémon's set under its name (#168). The page needs no dump for this.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { expect, type Page, test } from '@playwright/test'
 
+import { REPO_DIR } from '../scripts/rom-paths.ts'
+import { readReplay } from '../src/script/replay.ts'
+import { jsonFile } from '../src/script/saved-replay-testing.ts'
+import { SHEET_REPLAY, withSheets } from '../src/web/sheets-testing.ts'
 import { scrollWidth } from './page-text.ts'
 import { guardRequests } from './requests.ts'
 
@@ -148,6 +156,47 @@ test('a double lists both teams of six under the two names of the panel', async 
     'Maushold Lv. 50',
     'Jumpluff ♂ Lv. 50',
   ])
+  expect(await scrollWidth(page)).toBeLessThanOrEqual(WIDTH)
+  expect(notSameOriginGets).toEqual([])
+})
+
+/** The VGC test replay with invented open team sheets on both sides, as a saved replay file. */
+function sheetReplay(): string {
+  const path = join(REPO_DIR, 'test', 'fixtures', 'replays', 'doubles', `${SHEET_REPLAY}.json`)
+  const replay = readReplay(JSON.parse(readFileSync(path, 'utf8')))
+  return jsonFile({ ...replay, log: withSheets(replay.log) })
+}
+
+// Scene: a visitor on a phone opens a VGC replay whose players showed their open team sheets.
+// Each of the twelve shows its set in two lines under its name, and the page keeps its width.
+test('a double with open team sheets lists each set under its Pokémon at 390 px', async ({
+  page,
+  baseURL,
+}) => {
+  const notSameOriginGets = await guardRequests(page, baseURL)
+  await page.goto('/')
+  await page.locator('#replay-file').setInputFiles({
+    name: `${SHEET_REPLAY}.json`,
+    mimeType: 'application/json',
+    buffer: Buffer.from(sheetReplay()),
+  })
+  const { list, near, farMembers, nearMembers } = teams(page)
+  await expect(list).toBeVisible()
+  await expect(near).toHaveText('Near side: Hoxeel')
+  await expect(farMembers.nth(1)).toHaveText(
+    "Ursaluna-Bloodmoon ♂ Lv. 50 Life Orb · Mind's Eye · Tera Normal Blood Moon, Earth Power, Hyper Voice, Protect",
+    { useInnerText: true },
+  )
+  // Krookodile holds no item: its set line starts with the ability.
+  await expect(nearMembers.nth(3).locator('.set-line')).toHaveText([
+    'Intimidate · Tera Dark',
+    'Knock Off, High Horsepower, Rock Slide, Protect',
+  ])
+  await expect(farMembers.locator('.set-line')).toHaveCount(12)
+  await expect(nearMembers.locator('.set-line')).toHaveCount(12)
+  const far = await topOf(page, '#teams-far-members li:first-child')
+  const nearTop = await topOf(page, '#teams-near-members li:first-child')
+  expect(Math.abs(far - nearTop)).toBeLessThanOrEqual(1)
   expect(await scrollWidth(page)).toBeLessThanOrEqual(WIDTH)
   expect(notSameOriginGets).toEqual([])
 })
