@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 import type { Page } from '@playwright/test'
 
-import { BACKGROUNDS } from '../src/gen5/background.ts'
+import { PLACES } from '../src/gen5/background.ts'
 import type { RunPlan } from '../src/gen5/hook.ts'
 import { entryRun } from '../src/gen5/replay-run.ts'
 import {
@@ -63,7 +63,7 @@ async function shown(page: Page, background: string, plan: RunPlan, deadlineMs: 
 async function play(page: Page, dump: string, options: BackgroundsOptions): Promise<number> {
   const { backgrounds, deadlineMs } = options
   const entryOn = await entriesOf(options)
-  const park: ParkState | undefined = await parked(page, dump, entryOn(BACKGROUNDS[0]), deadlineMs)
+  const park: ParkState | undefined = await parked(page, dump, entryOn(PLACES[0][0]), deadlineMs)
   if (park === undefined) return 1
   const missing: string[] = []
   for (const background of backgrounds) {

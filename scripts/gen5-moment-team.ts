@@ -15,7 +15,7 @@ import type { FormNumbers } from '../src/gen5/bw2-numbers.ts'
 import type { ParkNames } from '../src/gen5/direct-park.ts'
 import { type PkmFormat, pkmFormat } from '../src/gen5/pkm-members.ts'
 import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
-import { BACKGROUNDS } from '../src/gen5/background.ts'
+import { PLACES } from '../src/gen5/background.ts'
 import type { MomentTeam } from './gen5-moment-args.ts'
 import type * as MomentReplay from './gen5-moment-replay.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -172,7 +172,7 @@ export async function momentTeam(
   if (team.from === 'hand') {
     const hand = teamParties(pkmFormat(numbers), team.names, numbers.forms)
     const none = { fallbacks: [], replay: undefined, orders: [], lines: [], end: undefined }
-    const fixed = { opponentClass: FALLBACK_CLASS, background: BACKGROUNDS[0] }
+    const fixed = { opponentClass: FALLBACK_CLASS, background: PLACES[0][0] }
     return { ...hand, names: team.names, ...fixed, ...none }
   }
   const path = join(GEN5_PATHS.repo, 'scripts', 'gen5-moment-replay.ts')

@@ -16,8 +16,9 @@ export const ROOM_SOURCES = {
 }
 
 /** A row of the background table: the backdrop (`fields`) and the ground (`stages`) by terrain,
- * and whether the season picks their variant. */
+ * whether the season picks their variant, and whether the zone lights them. */
 export interface BackgroundRow {
+  light: unknown
   seasonal: unknown
   fields: unknown[]
   stages: unknown[]
@@ -31,10 +32,13 @@ export interface RoomTables {
   tileTerrains: Readonly<Record<string, number>>
 }
 
-/** What a setup of the game gives for a background; the background's zone gives the rest. */
+/** What a setup of the game gives for a background, or a film set's place, which holds what it shows
+ * as one text; the background's zone gives the rest. */
 export interface Room {
   bgType?: number
   terrain?: number
+  season?: number
+  shown?: string
   alternateFieldVariant?: boolean
 }
 

@@ -5,7 +5,8 @@
 // and ground by terrain (`fields`, `stages`). The terrain is a tile class's in
 // TILE_CLASS_BATTLE_TERRAINS (map_attr.c): a path's, where a trainer spots the player, or the
 // grass's, which turns with the season. The backgrounds that no zone names come from the game's own
-// setups of special battles (gen5-bw2-battle-rooms.ts). Part of build/gen5/bw2.json under
+// setups of special battles (gen5-bw2-battle-rooms.ts), and the film sets of Pokéstar Studios from
+// places past the end of the rows' lists (gen5-bw2-studio.ts). Part of build/gen5/bw2.json under
 // `entry.backgrounds`; the errors name backgrounds, zones, files and tables and show no number of
 // pokebw2.
 import { type BackgroundName, BACKGROUNDS } from '../src/gen5/background.ts'
@@ -21,6 +22,7 @@ import {
 import { closingBrace, enumAround, literal } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { parsed } from './gen5-bw2-json.ts'
+import { type Resources, type StudioName, studioPlaces } from './gen5-bw2-studio.ts'
 import { listConstants } from './gen5-bw2-trainer.ts'
 
 /** The files the reader takes, by role, besides the zones' own files. */
@@ -55,7 +57,7 @@ const grass = (zone: string, season: ZoneSource['season']): ZoneSource => ({
 })
 
 /** The source of each background whose row its zone names. */
-const ZONE_BACKGROUNDS: Record<Exclude<BackgroundName, RoomName>, ZoneSource> = {
+const ZONE_BACKGROUNDS: Record<Exclude<BackgroundName, RoomName | StudioName>, ZoneSource> = {
   route_19: path('route_19'),
   castelia_city: path('castelia_city'),
   lostlorn_forest: path('lostlorn_forest'),
@@ -98,7 +100,12 @@ const ROOM_ZONES: Record<RoomName, ZoneSource> = {
   brush: path('castelia_city_gym'),
 }
 
-const SOURCES: Record<BackgroundName, ZoneSource> = { ...ZONE_BACKGROUNDS, ...ROOM_ZONES }
+/** The zone of every film set: the gym, whose floor on a path lies under the Pokémon there. */
+const FILM_ZONE = path('castelia_city_gym')
+const isFilm = (name: BackgroundName): name is StudioName => name.startsWith('studio_')
+
+const sourceOf = (name: BackgroundName): ZoneSource =>
+  isFilm(name) ? FILM_ZONE : { ...ZONE_BACKGROUNDS, ...ROOM_ZONES }[name]
 
 /** The file of each zone that names a row of the set, by the zone's name. */
 export const ZONE_FILES: Readonly<Record<string, string>> = Object.fromEntries(
@@ -143,11 +150,21 @@ function tileTerrainsOf(source: string): Record<string, number> {
   )
 }
 
+/** The film sets' places, on the gym's floor. */
+function filmsOf(input: BackgroundInput, rows: BackgroundRow[], terrains: Record<string, number>) {
+  const row = rows[battleBg(input, FILM_ZONE.zone)]
+  const floor = row?.stages[valueIn(terrains, FILM_ZONE.tile, TERRAIN_TABLE)]
+  const resources = (key: 'fields' | 'stages') => listOf(input, key) as Resources[]
+  const tables = { rows, fields: resources('fields'), stages: resources('stages') }
+  return studioPlaces(BACKGROUNDS.filter(isFilm), tables, Number(floor))
+}
+
 /** The tables that every background reads. */
 function tablesOf(input: BackgroundInput) {
   const rows = rowsOf(input)
   const backdrops = listOf(input, 'fields').length
   const tileTerrains = tileTerrainsOf(input.tileTerrains)
+  const rooms = battleRooms(input, { rows, backdrops, tileTerrains })
   return {
     rows,
     backdrops,
@@ -155,7 +172,7 @@ function tablesOf(input: BackgroundInput) {
     tileTerrains,
     seasons: enumAround(input.seasons, 'SEASON_SPRING'),
     zones: listConstants(input.zoneList),
-    rooms: battleRooms(input, { rows, backdrops, tileTerrains }) as Record<string, Room>,
+    rooms: { ...rooms, ...filmsOf(input, rows, tileTerrains) } as Record<string, Room>,
   }
 }
 
@@ -180,27 +197,29 @@ function valueIn(values: Readonly<Record<string, number>>, name: string, table: 
 /** The numbers of the background `name`: what the game's own setup gives, and the rest from its
  * zone. */
 function numbersOf(input: BackgroundInput, tables: Tables, name: BackgroundName) {
-  const { zone, tile, season } = SOURCES[name]
+  const { zone, tile, season } = sourceOf(name)
   const room = tables.rooms[name] ?? {}
   return {
     bgType: room.bgType ?? battleBg(input, zone),
     terrain: room.terrain ?? valueIn(tables.tileTerrains, tile, TERRAIN_TABLE),
     zoneId: valueIn(tables.zones, `ZONE_${zone.toUpperCase()}`, 'the zone list'),
-    season: valueIn(tables.seasons, season, "the seasons' enum"),
+    season: room.season ?? valueIn(tables.seasons, season, "the seasons' enum"),
     alternateFieldVariant: room.alternateFieldVariant ?? false,
   }
 }
 
 /** What the background `name` shows, as one text: its backdrop, ground, season and variant, checked
- * to be there. */
+ * to be there. A film set's place was found by what it shows. */
 function lookOf(tables: Tables, name: BackgroundName, numbers: BackgroundNumbers): string {
+  const { shown } = tables.rooms[name] ?? {}
+  if (shown !== undefined) return shown
   const { bgType, terrain, season, alternateFieldVariant } = numbers
   const row = tables.rows[bgType]
   if (row === undefined) throw bw2Error(`${name} has no row in the background table`)
   const [backdrop, ground] = [row.fields[terrain], row.stages[terrain]]
   if (!inside(backdrop, tables.backdrops)) throw bw2Error(`${name} shows no backdrop`)
   if (!inside(ground, tables.grounds)) throw bw2Error(`${name} shows no ground`)
-  if (SOURCES[name].season !== 'SEASON_SPRING' && row.seasonal !== true) {
+  if (sourceOf(name).season !== 'SEASON_SPRING' && row.seasonal !== true) {
     throw bw2Error(`${name} has no seasons`)
   }
   return [backdrop, ground, season, alternateFieldVariant].join(' ')

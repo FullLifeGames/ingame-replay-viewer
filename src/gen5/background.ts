@@ -1,54 +1,86 @@
 // The battle background of a replay in Black 2 (#144, #161). The set is a list of backgrounds by
 // name: a zone's background goes by pokebw2's file name of the zone (res/field/zones/), with the
 // season behind it where the season is not spring, and a background that no zone names goes by
-// words of ours. scripts/gen5-bw2-backgrounds.ts holds the source of each one and reads its
-// numbers into build/gen5/bw2.json. A replay takes the background at the CRC-32 of its ID modulo
-// the set's size, so the page and the run script give one replay the same background every time,
-// with no state.
+// words of ours. A film set of Pokéstar Studios goes by studio_<set>_<look>, both our own count in
+// the order of pokebw2's list of backdrops, which names no film. scripts/gen5-bw2-backgrounds.ts
+// holds the source of each one and reads its numbers into build/gen5/bw2.json. A replay's ID picks
+// its place and then one of the place's looks, so the page and the run script give one replay the
+// same background every time, with no state.
 import { crc32 } from '../patch/crc32.ts'
 import type { BackgroundNumbers } from './bw2-numbers.ts'
 
-/** The set, in the order the rule counts: every background of the game's battles that plays whole
- * and looks like no other of the set (docs/gen5-backend.md names the ones left out). A change of the
- * size or the order moves every replay's background. The names stand here by hand: the @pkmn
- * libraries hold no battle backgrounds, and the generator checks each one against pokebw2. */
-export const BACKGROUNDS = [
-  'route_19',
-  'castelia_city',
-  'lostlorn_forest',
-  'clay_tunnel',
-  'giant_chasm',
-  'undella_bay',
-  'desert_resort',
-  'pokemon_league_9',
-  'castelia_city_gym',
-  'mistralton_cave',
-  'pokemon_league_5',
-  'pokemon_league_6',
-  'pokemon_league_7',
-  'pokemon_league_8',
-  'ns_castle_5',
-  'dragonspiral_tower_9',
-  'route_19_summer',
-  'route_19_autumn',
-  'route_19_winter',
-  'aspertia_city_summer',
-  'aspertia_city_autumn',
-  'aspertia_city_winter',
-  'tournament',
-  'tournament_final',
-  'competition',
-  'ghetsis',
-  'black_tower_1',
-  'black_tower_2',
-  'black_tower_3',
-  'black_tower_4',
-  'white_treehollow_1',
-  'white_treehollow_2',
-  'white_treehollow_3',
-  'white_treehollow_4',
-  'brush',
+/** The set by place, each with its looks: its seasons, the colours of a tower's lights, a film set's
+ * weather or lights. It holds every battle background of the game that plays whole and looks like no
+ * other of the set (docs/gen5-backend.md names the ones left out). A change of the order, of the
+ * number of places or of a place's looks moves replays to other backgrounds. The names stand here by
+ * hand: the @pkmn libraries hold no battle backgrounds, and the generator checks each one against
+ * pokebw2. */
+export const PLACES = [
+  ['route_19', 'route_19_summer', 'route_19_autumn', 'route_19_winter'],
+  ['castelia_city', 'aspertia_city_summer', 'aspertia_city_autumn', 'aspertia_city_winter'],
+  ['lostlorn_forest'],
+  ['clay_tunnel'],
+  ['giant_chasm'],
+  ['undella_bay'],
+  ['desert_resort'],
+  ['castelia_city_gym'],
+  ['mistralton_cave'],
+  ['pokemon_league_5'],
+  ['pokemon_league_6'],
+  ['pokemon_league_7'],
+  ['pokemon_league_8'],
+  ['pokemon_league_9'],
+  ['ns_castle_5'],
+  ['dragonspiral_tower_9'],
+  ['tournament', 'tournament_final'],
+  ['competition'],
+  ['ghetsis'],
+  ['black_tower_1', 'black_tower_2', 'black_tower_3', 'black_tower_4'],
+  ['white_treehollow_1', 'white_treehollow_2', 'white_treehollow_3', 'white_treehollow_4'],
+  ['brush'],
+  // Film sets: the amusement park in the evening and at night.
+  [
+    'studio_2_1',
+    'studio_2_2',
+    'studio_2_3',
+    'studio_2_4',
+    'studio_2_5',
+    'studio_7_1',
+    'studio_7_2',
+    'studio_7_3',
+    'studio_7_4',
+  ],
+  // The street, by day and at night.
+  [
+    'studio_3_1',
+    'studio_3_2',
+    'studio_3_3',
+    'studio_3_4',
+    'studio_3_5',
+    'studio_12_1',
+    'studio_12_2',
+    'studio_12_3',
+  ],
+  // The city of the future.
+  ['studio_4_1', 'studio_4_2'],
+  // The beach.
+  ['studio_5_1', 'studio_5_2', 'studio_5_3'],
+  // The harbour.
+  ['studio_6_1', 'studio_6_2', 'studio_6_3', 'studio_6_4'],
+  // The dungeon cell.
+  ['studio_8_1', 'studio_8_2', 'studio_8_3', 'studio_8_4'],
+  // The graveyard.
+  ['studio_9_1', 'studio_9_2', 'studio_9_3', 'studio_9_4', 'studio_9_5'],
+  // The laboratory.
+  ['studio_10_3', 'studio_10_4', 'studio_10_5'],
+  // The living room.
+  ['studio_11_1', 'studio_11_2', 'studio_11_3', 'studio_11_4', 'studio_11_5'],
+  // Above the clouds and in space.
+  ['studio_13_1', 'studio_13_2', 'studio_13_3'],
 ] as const
+
+/** Every background of the set, place by place. */
+export const BACKGROUNDS = PLACES.flat()
 
 /** A background of the set, by name. */
 export type BackgroundName = (typeof BACKGROUNDS)[number]
@@ -56,11 +88,13 @@ export type BackgroundName = (typeof BACKGROUNDS)[number]
 /** The hour a lit background takes its zone's light at: noon, ours (#144, plan D2). */
 export const BACKGROUND_HOUR = 12
 
-/** The background of the set that the replay of `id` plays on: the one at the CRC-32 of the ID's
- * UTF-8 modulo the set's size. */
+/** The background of the set that the replay of `id` plays on: the CRC-32 of the ID's UTF-8 modulo
+ * the number of places picks the place, and the quotient modulo the place's looks picks the look. So
+ * every place takes the same share of the replays, however many looks it has. */
 export function backgroundOf(id: string): BackgroundName {
-  const at = crc32(new TextEncoder().encode(id)) % BACKGROUNDS.length
-  return BACKGROUNDS[at] as BackgroundName
+  const crc = crc32(new TextEncoder().encode(id))
+  const looks = PLACES[crc % PLACES.length] as readonly BackgroundName[]
+  return looks[Math.floor(crc / PLACES.length) % looks.length] as BackgroundName
 }
 
 /** The numbers of the background `name`; throws when the numbers lack it. */

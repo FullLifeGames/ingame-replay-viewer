@@ -183,3 +183,33 @@ describe('the park on the tournament’s final', () => {
     }
   })
 })
+
+// Scene: a film set stands past the end of the background table's lists (#161), so its row and its
+// terrain fill a whole word, the highest bit included.
+describe('the park on a background past the end of the lists', () => {
+  const [bgType, terrain] = [0xc1d2e3f4, 0xfedcba98]
+  const [route] = Object.values(ENTRY.backgrounds)
+  const { BtlSetup } = ENTRY.layouts
+  if (route === undefined || BtlSetup === undefined) throw new Error('the fixture lacks a layout')
+  const wide = {
+    ...ENTRY,
+    layouts: {
+      ...ENTRY.layouts,
+      BtlSetup: {
+        ...BtlSetup,
+        fields: { ...BtlSetup.fields, 'fieldSituation.env.bgType': { offset: 0x70, size: 4 } },
+      },
+    },
+    backgrounds: { film: { ...route, bgType, terrain } },
+  }
+  const steps = park(wide, boot, { ...SIDES, background: 'film' }, []).steps
+
+  it('writes each as a whole word and reads it back', () => {
+    const bytes = (field?: string) => parkWrites(steps).find((write) => write.field === field)
+    expect(bytes(ENV[0])).toMatchObject({ bytes: [0xf4, 0xe3, 0xd2, 0xc1] })
+    expect(bytes(ENV[1])).toMatchObject({ bytes: [0x98, 0xba, 0xdc, 0xfe] })
+    const check = (name?: string) => writtenChecks(steps).find((one) => one.name === name)
+    expect(check(ENV[0])).toMatchObject({ width: 4, oneOf: [bgType] })
+    expect(check(ENV[1])).toMatchObject({ width: 4, oneOf: [terrain] })
+  })
+})

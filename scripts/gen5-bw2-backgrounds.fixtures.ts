@@ -16,9 +16,16 @@ const GRASS = 11
 const TOURNAMENT = 2
 const TOWERS = [3, 7]
 const UNNAMED = [5, 12]
-/** The backdrops and grounds the invented lists hold. */
-const BACKDROPS = ROWS * TERRAINS
+/** The row of the zone at `at` in the set's order: one of its own, spread over the table. */
+const bgOf = (at: number) => (at * 11 + 13) % ROWS
+/** The backdrops that the rows name, the film sets behind them, and the grounds. */
+const NAMED = ROWS * TERRAINS
+const FILMS = 13
+const BACKDROPS = NAMED + FILMS
 const GROUNDS = 17
+/** The variants of the invented lists, and those that a film set has: its looks. */
+const VARIANTS = 12
+const LOOKS = [0, 2, 3, 4, 5]
 /** The rows from which the towers show their colours, and how many rows share one. */
 const TOWER_ROWS = 3
 const SHARED = 12
@@ -29,16 +36,35 @@ const backdrop = (r: number, t: number) => {
   return r < TOWER_ROWS ? BACKDROPS : Math.floor((r - TOWER_ROWS) / SHARED) + t * TERRAINS
 }
 
-/** Row r of the background table: its grounds repeat. */
+/** The ground of the gym's row on a path. */
+const GYM = Object.keys(ZONE_FILES).indexOf('castelia_city_gym')
+const FLOOR = (bgOf(GYM) + PATH) % GROUNDS
+
+/** Row r of the background table: its grounds repeat. Behind them it holds more bytes, which a
+ * terrain past the lists reads: the film sets as backdrops, and the gym's floor as their ground. */
 const row = (r: number) => ({
   light: r % 3 !== 0,
   seasonal: r % 4 === 1,
   fields: Array.from({ length: TERRAINS }, (_, t) => backdrop(r, t)),
   stages: Array.from({ length: TERRAINS }, (_, t) => (r + t) % GROUNDS),
+  kite: Array.from({ length: 2 * FILMS }, (_, k) => (k < FILMS ? NAMED + k : FLOOR)),
 })
 
-const list = (key: string, length: number) =>
-  JSON.stringify({ [key]: Array.from({ length }, () => ({ models: [] })) })
+/** The invented resources of a backdrop or a ground: a model, and an animation in one of two lists,
+ * each in the variants that `has` names. */
+const resources = (id: number, has: readonly number[]) => {
+  const numbers = (from: number) =>
+    Array.from({ length: VARIANTS }, (_, v) => (has.includes(v) ? from + id * VARIANTS + v : null))
+  return { models: numbers(0x4000), animations: [numbers(0x9000), numbers(-1).fill(null)] }
+}
+const backdrops = Array.from({ length: BACKDROPS }, (_, id) =>
+  resources(id, id < NAMED ? [0] : LOOKS),
+)
+/** A ground holds two models to a variant, one to a side. */
+const grounds = Array.from({ length: GROUNDS }, (_, id) => ({
+  edge_color: { red: id, green: 3, blue: 5 },
+  ...resources(id, [0, 1]),
+}))
 
 /** The zones the set reads a file of, and those it names for their light alone. */
 const ZONES = [
@@ -51,7 +77,7 @@ const ZONES = [
 
 /** Each zone's invented background: a row of its own, spread over the table. */
 const ZONE_BACKGROUNDS: Readonly<Record<string, number>> = Object.fromEntries(
-  Object.keys(ZONE_FILES).map((zone, at) => [zone, (at * 11 + 13) % ROWS]),
+  Object.keys(ZONE_FILES).map((zone, at) => [zone, bgOf(at)]),
 )
 
 /** The invented zone list: a zone outside the set first, then the set's in an order of their own
@@ -72,8 +98,8 @@ const TILES = Array.from({ length: TERRAINS }, (_, t) => t)
  * list, and a file per zone with keys around its battle_bg. */
 export const BACKGROUND_INPUT: BackgroundInput = {
   types: JSON.stringify({ types: Array.from({ length: ROWS }, (_, r) => row(r)) }),
-  fields: list('fields', BACKDROPS),
-  stages: list('stages', GROUNDS),
+  fields: JSON.stringify({ fields: backdrops }),
+  stages: JSON.stringify({ stages: grounds }),
   tileTerrains: `static const u8 TILE_CLASS_BATTLE_TERRAINS[4][2] = {
 ${TILES.join('\n')}
     { TILE_CLASS_GRASS, ${String(GRASS)} },

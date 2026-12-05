@@ -1,7 +1,7 @@
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
-import { BACKGROUNDS, backgroundOf } from '../src/gen5/background'
+import { PLACES, backgroundOf } from '../src/gen5/background'
 import { openPkm } from '../src/gen5/pkm-cipher'
 import { readPkm } from '../src/gen5/pkm-fields'
 import { type PkmFormat, pkmFormat } from '../src/gen5/pkm-members'
@@ -119,7 +119,7 @@ describe('momentTeam', () => {
     const team = await momentTeam({ from: 'hand', names: NAMES }, NUMBERS)
     const parties = teamParties(pkmFormat(NUMBERS), NAMES, NUMBERS.forms)
     const none = { fallbacks: [], orders: [], lines: [] }
-    const fixed = { opponentClass: FALLBACK_CLASS, background: BACKGROUNDS[0] }
+    const fixed = { opponentClass: FALLBACK_CLASS, background: PLACES[0][0] }
     expect(team).toEqual({ ...parties, names: NAMES, ...fixed, ...none })
     expect(team.end).toBeUndefined()
   })

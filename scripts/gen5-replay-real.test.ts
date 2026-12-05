@@ -147,12 +147,12 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
   // every background of the set. The assertions name the background alone, never its numbers.
   it.each(IDS)('play %s on the background its ID gives', (id) => {
     const backgrounds: Record<string, string> = {
-      'gen5ou-2718717830': 'pokemon_league_5',
-      'smogtours-gen5ou-862240': 'brush',
-      'smogtours-gen1ou-995161': 'lostlorn_forest',
-      'gen2ou-2718267553': 'aspertia_city_autumn',
-      'gen3ou-2717564545': 'white_treehollow_1',
-      'gen4ou-2719079523': 'undella_bay',
+      'gen5ou-2718717830': 'studio_11_1',
+      'smogtours-gen5ou-862240': 'castelia_city_gym',
+      'smogtours-gen1ou-995161': 'studio_10_5',
+      'gen2ou-2718267553': 'ghetsis',
+      'gen3ou-2717564545': 'dragonspiral_tower_9',
+      'gen4ou-2719079523': 'studio_13_1',
     }
     expect(realReplay(id)?.background).toBe(backgrounds[id])
   })

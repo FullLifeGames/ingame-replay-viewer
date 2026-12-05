@@ -172,7 +172,8 @@ export interface BackgroundNumbers {
    * of a special battle writes. */
   bgType: number
   /** The terrain, which picks the row's backdrop and ground: the one `TILE_CLASS_BATTLE_TERRAINS`
-   * gives a tile class, or the one that the game's own setup of a special battle writes. */
+   * gives a tile class, or the one that the game's own setup of a special battle writes. A film
+   * set's lies past the end of the row's lists, and its row can lie past the table (#161). */
   terrain: number
   /** The constant of the background's zone: a lit background takes the light of its area. */
   zoneId: number

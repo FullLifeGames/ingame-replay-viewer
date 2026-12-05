@@ -294,8 +294,12 @@ _Avoid_: encrypted mon, PKM file
 `scripts/gen5-fixtures-real.test.ts`: it fails by name when a fixture's field sits at its real place or another number of a fixture equals the generated one under the same name, so a fixture under pokebw2's names, the C texts for the generator's readers among them, holds invented numbers in an order of its own.
 _Avoid_: leak test
 
+**Film set**:
+A backdrop of Pokéstar Studios, which Black 2 shows in a film alone and our set of battle backgrounds plays a replay on.
+_Avoid_: movie background, studio field
+
 **Gen 5 replay**:
-What the Gen 5 game backend makes of a battle script: the pokebw2 pin its numbers come from, both trainers' names, the far trainer's class, the battle background by its name in our set, both parties as written, the blocks of the game's server commands, the Gen 5 fallbacks and the dropped lines. It starts with its format's version.
+What the Gen 5 game backend makes of a battle script: the pokebw2 pin its numbers come from, both trainers' names, the far trainer's class, the battle background by its name in our set (a place and one of its looks), both parties as written, the blocks of the game's server commands, the Gen 5 fallbacks and the dropped lines. It starts with its format's version.
 _Avoid_: Gen 5 stream, Gen 5 script
 
 **Revealed set**:
