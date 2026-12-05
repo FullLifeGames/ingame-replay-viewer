@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { Gen3Error } from '../errors'
+import { characterDetail } from '../../script/details'
 import { decodeText, encodeText, fitCharset, splitForPrint } from './charset'
 
 const NBSP = '\u00a0'
@@ -37,10 +38,15 @@ describe('fitCharset', () => {
       text: 'Wobb? ?1?',
       fallback: {
         kind: 'character',
-        detail: '"Wobb🦀 #1🦀" has 🦀 # outside the game\'s charset; they show as ?',
+        detail: characterDetail('Wobb🦀 #1🦀', ['🦀', '#'], '?'),
       },
     })
     expect(() => encodeText(fitCharset('Wobb🦀').text)).not.toThrow()
+  })
+
+  it('says one character outside the charset as "it", and two as "they"', () => {
+    expect(fitCharset('Pão').fallback?.detail).toMatch(/has ã, .*; it shows as \?$/)
+    expect(fitCharset('Pão #1').fallback?.detail).toMatch(/has ã and #, .*; they show as \?$/)
   })
 })
 

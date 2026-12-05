@@ -4,7 +4,7 @@
 import { ScriptError } from '../errors'
 import type { EffectActivateEvent } from '../effect-events'
 import type { ScriptEvent } from '../events'
-import { keywordDetail } from '../drops'
+import { keywordDetail } from '../details'
 import { isMaxGuard } from '../max-guard'
 import { causeOf, effectOf, flagsOf, foesInPlace, refIfAny, refOf, refOfPokemon } from '../refs'
 import type { PlacedRef } from '../types'

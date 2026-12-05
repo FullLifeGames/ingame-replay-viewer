@@ -45,14 +45,14 @@ const charsetRead = (text: string) => decodeText(encodeText(text))
  * replay takes fails unless NAMED_AHEAD holds it.
  */
 const NAMED_MECHANICS: ReadonlySet<string> = new Set([
-  mechanicGap('perish3', 'starting').detail,
-  mechanicGap('Bide', 'starting').detail,
-  mechanicGap('Protosynthesis', 'ending').detail,
+  mechanicGap('perish3', 'start').detail,
+  mechanicGap('Bide', 'start').detail,
+  mechanicGap('Protosynthesis', 'end').detail,
   illusionGap().detail,
-  mechanicGap('Electric Terrain', 'starting').detail,
-  mechanicGap('Misty Terrain', 'starting').detail,
-  mechanicGap('Psychic Terrain', 'starting').detail,
-  mechanicGap('Grassy Terrain', 'starting').detail,
+  mechanicGap('Electric Terrain', 'start').detail,
+  mechanicGap('Misty Terrain', 'start').detail,
+  mechanicGap('Psychic Terrain', 'start').detail,
+  mechanicGap('Grassy Terrain', 'start').detail,
 ])
 
 /**
@@ -75,7 +75,7 @@ const NAMED_LOOKS: ReadonlySet<string> = new Set<string>()
  * this list once a test replay with Bide's first turn joins the fixtures.
  */
 const NAMED_AHEAD: ReadonlySet<string> = new Set([
-  mechanicGap('Bide', 'starting').detail,
+  mechanicGap('Bide', 'start').detail,
   phraseGap(PARTIAL_TRAP_SCENE).detail,
 ])
 
@@ -103,6 +103,15 @@ function isNamed({ kind, detail }: Fallback, gen: number): boolean {
  */
 const contentGaps = (stream: Gen3Stream, gen: number): Fallback[] =>
   stream.fallbacks.filter((fallback) => showsInPlace(fallback) && !isNamed(fallback, gen))
+
+/**
+ * Words a visitor cannot read in a fallback's detail (#165): a constant of the expansion
+ * (`SPECIES_AEGISLASH_BLADE`), the stream itself, or a raw ID with a count (`perish3`).
+ */
+const RAW_WORDS = /[A-Z]+_[A-Z0-9_]+|no state in the stream|\b[a-z]+\d\b/
+
+/** A name in quotes, such as an avatar or a nickname: the player's own words. */
+const QUOTED = /"[^"]*"/g
 
 const listed = (fallbacks: readonly Fallback[]) =>
   fallbacks.map(({ line, detail }) => `${String(line)}: ${detail}`)
@@ -144,6 +153,13 @@ describe.each(replays)('the instruction stream of $id', ({ id, script, stream, t
       (fallback) => !showsInPlace(fallback) && !NAMED_MECHANICS.has(fallback.detail),
     )
     expect(unnamed.map(({ line, detail }) => `${String(line)}: ${detail}`)).toEqual([])
+  })
+
+  it('names no constant, raw ID or stream in a detail, outside the quoted names', () => {
+    const raw = stream.fallbacks.filter(({ detail }) =>
+      RAW_WORDS.test(detail.replaceAll(QUOTED, '""')),
+    )
+    expect(listed(raw)).toEqual([])
   })
 
   it('fits the replay slot', () => {

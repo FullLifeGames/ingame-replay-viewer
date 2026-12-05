@@ -1,6 +1,7 @@
 // A double in the stream (#160): every op names the position its Pokémon stands at.
 import { describe, expect, it } from 'vitest'
 
+import { noStateDetail, sharedSlotDetail } from '../../script/details'
 import { doublesScriptOf, scriptOf } from '../../script/testing'
 import { itemOf } from '../tables/lookup'
 import { doublesSceneOf, plain, popUp, translatedDouble } from '../testing'
@@ -92,7 +93,7 @@ describe('a switch in a double', () => {
       ['farRight', 70],
     ])
     expect(fallbacks.map(({ kind, detail }) => [kind, detail])).toEqual([
-      ['mechanic', "Zapdos and the ally disguised as it, which share one place in the game's team"],
+      ['mechanic', sharedSlotDetail('Zapdos')],
     ])
   })
 })
@@ -168,13 +169,13 @@ describe('what shows over a Pokémon in a double', () => {
 
 describe('the Pledge moves of two allies', () => {
   it.each([
-    ['|-waiting|p1a: Dugtrio|p1b: Skarmory', 'a Pledge move waiting for its ally'],
-    ['|-combine', 'a Pledge move combining with its ally'],
-  ])('are listed as not shown: %j', (line, gap) => {
+    ['|-waiting|p1a: Dugtrio|p1b: Skarmory', 'pledgeWaits'],
+    ['|-combine', 'pledgeCombines'],
+  ] as const)('are listed as not shown: %j', (line, phase) => {
     const { fallbacks } = translatedDouble(line)
 
     expect(fallbacks.map(({ kind, detail }) => [kind, detail])).toEqual([
-      ['mechanic', `no state in the stream for ${gap}`],
+      ['mechanic', noStateDetail('a Pledge move', phase)],
     ])
   })
 })

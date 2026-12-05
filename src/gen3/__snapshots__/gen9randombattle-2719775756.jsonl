@@ -61,4 +61,4 @@
 {"line":81,"op":"end","outcome":"nearWon"}
 {"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"dawn\""}
 {"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"colress\""}
-{"line":62,"fallback":"mechanic","detail":"Illusion's end, which the game plays as a switch"}
+{"line":62,"fallback":"mechanic","detail":"Illusion's end plays as a switch; the game's own scene changes the Pokémon in place"}

@@ -1,6 +1,7 @@
 // The effects of Gen 1 and Gen 2 moves on one Pokémon (#60), as the Gen 3 backend plays them.
 import { describe, expect, it } from 'vitest'
 
+import { noStateDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { plain, sceneOf, streamOfLog } from '../testing'
 
@@ -31,7 +32,7 @@ describe('Bide (Gen 1 to 3)', () => {
 
   it('names the start, which the expansion shows only as the move', () => {
     expect(fallbacksOf(...lines)).toEqual([
-      { line: NEXT + 1, kind: 'mechanic', detail: 'no state in the stream for Bide starting' },
+      { line: NEXT + 1, kind: 'mechanic', detail: noStateDetail('Bide', 'start') },
     ])
   })
 })

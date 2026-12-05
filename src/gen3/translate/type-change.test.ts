@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { noStateDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
@@ -125,7 +126,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     ]
     expect(sceneOf(start, ...ends).slice(sceneOf(start).length)).toEqual([])
     expect(linesOf(start, ...ends).fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual(
-      [{ kind: 'mechanic', detail: 'no state in the stream for typechange ending' }],
+      [{ kind: 'mechanic', detail: noStateDetail('typechange', 'end') }],
     )
   })
 

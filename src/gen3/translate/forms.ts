@@ -17,8 +17,9 @@
 // change and the Mega mark are MEGA_EVOLVE, which plays the game's Mega animation; a Mega that
 // comes back keeps its form, since the ROM keeps the species of a party slot that Mega Evolved. A
 // forme the game lacks keeps both lines and names the form fallback.
-import { toID } from '@pkmn/dex'
+import { Dex, toID } from '@pkmn/dex'
 
+import { formByCauseDetail } from '../../script/details'
 import type { Effect } from '../../script/types'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf, typeOf } from '../tables/lookup'
@@ -31,11 +32,8 @@ const isForecast = (cause: Effect | undefined) =>
   cause?.kind === 'ability' && toID(cause.name) === FORECAST
 
 function notByForecast(species: string, cause: Effect | undefined) {
-  const by = cause === undefined ? 'no cause' : cause.name
-  return {
-    kind: 'form',
-    detail: `${species} by ${by}: Gen 3 changes forms by Forecast only`,
-  } as const
+  const forecast = Dex.abilities.get(FORECAST).name
+  return { kind: 'form', detail: formByCauseDetail(species, cause?.name, forecast) } as const
 }
 
 export function formChange(event: EventOf<'formChange'>, ctx: Context): void {

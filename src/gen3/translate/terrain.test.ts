@@ -29,7 +29,7 @@ describe('a terrain an ability starts (#131)', () => {
       popUp('near', 'Electric Surge', false),
     ])
     expect(scene.fallbacks).toEqual([
-      { line: NEXT + 1, ...mechanicGap('Electric Terrain', 'starting') },
+      { line: NEXT + 1, ...mechanicGap('Electric Terrain', 'start') },
     ])
   })
 
@@ -87,7 +87,7 @@ describe('a terrain its move starts (#131)', () => {
       'An electric current ran across the battlefield!',
     ])
     expect(scene.fallbacks).toEqual([
-      { line: NEXT + 2, ...mechanicGap('Electric Terrain', 'starting') },
+      { line: NEXT + 2, ...mechanicGap('Electric Terrain', 'start') },
     ])
   })
 })
@@ -119,7 +119,7 @@ describe('a terrain Hadron Engine starts (#131)', () => {
     expect(scene.steps[0]).toEqual(popUp('near', 'Hadron Engine', true))
     expect(scene.steps.at(-1)).toEqual(popUp('near', 'Hadron Engine', false))
     expect(scene.fallbacks).toEqual([
-      { line: NEXT + 1, ...mechanicGap('Electric Terrain', 'starting') },
+      { line: NEXT + 1, ...mechanicGap('Electric Terrain', 'start') },
     ])
   })
 })

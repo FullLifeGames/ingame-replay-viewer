@@ -1,6 +1,7 @@
 // The game's character set (plan §5): Unicode text to the pinned charmap's bytes and back. The
 // codec at the stream seam is strict; `fitCharset` makes text from outside (names, simulator
 // messages) fit first and reports what it replaced.
+import { characterDetail } from '../../script/details'
 import { Gen3Error } from '../errors'
 import { PRINT_SIZE } from '../stream/format'
 import charmap from '../tables/charmap.json'
@@ -66,7 +67,7 @@ export function fitCharset(text: string): Fitted {
   const outside = [...new Set(chars.filter((char) => !BYTES.has(char)))]
   if (outside.length === 0) return { text }
   const fitted = chars.map((char) => (BYTES.has(char) ? char : REPLACEMENT)).join('')
-  const detail = `"${text}" has ${outside.join(' ')} outside the game's charset; they show as ?`
+  const detail = characterDetail(text, outside, REPLACEMENT)
   return { text: fitted, fallback: { kind: 'character', detail } }
 }
 
