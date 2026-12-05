@@ -57,7 +57,7 @@ _Avoid_: hack, mod
 ## Presentation
 
 **Near side**:
-The replay side drawn at the bottom of the screen, with back sprites. Player 1 unless the view is flipped.
+The replay side drawn at the bottom of the screen, with back sprites. In a replay that is player 1's side, in live play the player's own.
 _Avoid_: player side, own side
 
 **Far side**:

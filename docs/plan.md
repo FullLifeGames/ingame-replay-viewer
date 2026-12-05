@@ -10,7 +10,7 @@ Decisions from the design session on 2026-11-20 that are not ADRs, plus the road
 - **Game-side code**: no forks (ADR 0007). Gen 3 replays go into the game's memory before it starts (ADR 0009); the emulator page, the fallback, writes them into the ROM image (ADR 0008).
 - **Battle text**: BW2 uses its own message banks; Gen 3 starts with finished text from outside (ADR 0005).
 - **Replay input (v1)**: a replay URL or ID from replay.pokemonshowdown.com, or an uploaded file (Showdown's downloaded replay HTML, or a raw log). The browser fetches the replay JSON directly; no proxy is needed.
-- **Viewer controls (v1)**: play/pause, speed (1×/2×/fast), restart, and a small panel with player names and the turn number. Player 1 is always the near side.
+- **Viewer controls (v1)**: play/pause, speed (1×/2×/fast), restart, and a small panel with player names and the turn number. The near side is player 1 in a replay and the player in live play.
 - **Presentation (v1)**:
   - trainer sprites picked from the Showdown avatar, falling back to Brendan on the near side and May on the far side; the near side shows an avatar only if the game has its back sprite
   - the intro with the Poké Ball team display, in the expansion's wording ("You are challenged by Bob!")

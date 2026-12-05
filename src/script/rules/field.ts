@@ -51,8 +51,13 @@ export const FIELD_RULES = {
   '|-sidestart|': {
     arity: 2,
     reads: [],
-    build: ({ line, args: [, side, condition] }) => [
-      { kind: 'sideStart', line, side: sideOfArg(side, line), condition: effectOf(condition) },
+    build: ({ line, args: [, side, condition], battle }) => [
+      {
+        kind: 'sideStart',
+        line,
+        side: sideOfArg(battle, side, line),
+        condition: effectOf(condition),
+      },
     ],
   },
   '|-sideend|': {
@@ -62,7 +67,7 @@ export const FIELD_RULES = {
       {
         kind: 'sideEnd',
         line,
-        side: sideOfArg(side, line),
+        side: sideOfArg(battle, side, line),
         condition: effectOf(condition),
         ...causeOf(kwArgs, battle, line),
       },

@@ -45,7 +45,7 @@ function spreadOf(
   if (spread === undefined) return {}
   const slots = spread === true ? [] : spread.split(',')
   const active = bySide(battle, (side) => side.active)
-  return { spread: slots.map((slot) => refStandingIn(active, slot, at)) }
+  return { spread: slots.map((slot) => refStandingIn(battle, active, slot, at)) }
 }
 
 const zPowerRule = (kind: 'zPower' | 'zBroken') => ({

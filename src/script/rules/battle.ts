@@ -12,7 +12,7 @@ export const BATTLE_RULES = {
   '|player|': {
     arity: 4,
     reads: [],
-    build: ({ line, args }) => {
+    build: ({ line, args, battle }) => {
       // dropReasonOf drops a player line without a name before any rule sees it.
       if (!isNamedPlayer(args)) {
         throw new ScriptError(line, 'a player line without a name reached its rule')
@@ -22,7 +22,7 @@ export const BATTLE_RULES = {
         {
           kind: 'player',
           line,
-          side: sideOf(player, line),
+          side: sideOf(battle, player, line),
           name,
           ...(avatar ? { avatar } : {}),
           ...(rating ? { rating: numberOf(rating, line) } : {}),
@@ -33,8 +33,8 @@ export const BATTLE_RULES = {
   '|teamsize|': {
     arity: 2,
     reads: [],
-    build: ({ line, args: [, player, size] }) => [
-      { kind: 'teamSize', line, side: sideOf(player, line), size: numberOf(size, line) },
+    build: ({ line, args: [, player, size], battle }) => [
+      { kind: 'teamSize', line, side: sideOf(battle, player, line), size: numberOf(size, line) },
     ],
   },
   '|start|': { arity: 0, reads: [], build: ({ line }) => [{ kind: 'battleStart', line }] },

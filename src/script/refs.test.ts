@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { newBattle } from './client'
 import { ScriptError } from './errors'
-import { bySide, effectOf, healthOf, refOf, sideOf } from './refs'
+import { bySide, effectOf, healthOf, refOf, seenBy, sideOf } from './refs'
 
 function battleAfter(log: string): Battle {
   const battle = newBattle()
@@ -15,21 +15,39 @@ function battleAfter(log: string): Battle {
 
 describe('sideOf', () => {
   it('puts player 1 on the near side and player 2 on the far side', () => {
-    expect(sideOf('p1', 3)).toBe('near')
-    expect(sideOf('p2', 4)).toBe('far')
+    expect(sideOf(newBattle(), 'p1', 3)).toBe('near')
+    expect(sideOf(newBattle(), 'p2', 4)).toBe('far')
   })
 
-  it('refuses a third player with the line number', () => {
-    expect(() => sideOf('p3', 7)).toThrow(ScriptError)
-    expect(() => sideOf('p3', 7)).toThrow(/^line 8: /)
+  it('puts player 2 on the near side of the battle they see', () => {
+    const battle = seenBy(newBattle(), 'p2')
+
+    expect(sideOf(battle, 'p2', 3)).toBe('near')
+    expect(sideOf(battle, 'p1', 4)).toBe('far')
   })
+
+  it.each(['p1', 'p2'] as const)(
+    'refuses a third player with the line number, seen by %s',
+    (near) => {
+      const battle = seenBy(newBattle(), near)
+
+      expect(() => sideOf(battle, 'p3', 7)).toThrow(ScriptError)
+      expect(() => sideOf(battle, 'p3', 7)).toThrow(/^line 8: /)
+    },
+  )
 })
 
 describe('bySide', () => {
-  it('reads player 1 for the near side and player 2 for the far side', () => {
-    const battle = battleAfter('|player|p1|Alice|1|\n|player|p2|Bob|2|')
+  const intro = '|player|p1|Alice|1|\n|player|p2|Bob|2|'
 
-    expect(bySide(battle, (side) => side.name)).toEqual({ near: 'Alice', far: 'Bob' })
+  it('reads player 1 for the near side and player 2 for the far side', () => {
+    expect(bySide(battleAfter(intro), (side) => side.name)).toEqual({ near: 'Alice', far: 'Bob' })
+  })
+
+  it('reads player 2 for the near side of the battle they see', () => {
+    const battle = seenBy(battleAfter(intro), 'p2')
+
+    expect(bySide(battle, (side) => side.name)).toEqual({ near: 'Bob', far: 'Alice' })
   })
 })
 
