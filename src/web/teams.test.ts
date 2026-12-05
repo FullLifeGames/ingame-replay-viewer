@@ -117,20 +117,25 @@ describe('the sets of an open team sheet', () => {
     expect(near?.members[0]).toEqual({
       text: 'Landorus-Therian\u00a0♂',
       set: [
-        'Choice Scarf · Intimidate · Tera Flying',
+        'Choice Scarf\u00a0· Intimidate\u00a0· Tera Flying',
         'U-turn, Stomping Tantrum, Rock Slide, Stone Edge',
       ],
     })
   })
 
+  it('keeps each separator on the line of the part before it (tester of #168, 390 px)', () => {
+    const [, near] = teamLists(WITH_SHEET) ?? []
+    for (const member of near?.members ?? []) expect(member.set?.[0]).not.toMatch(/ ·/)
+  })
+
   it('leaves out an empty field with its separator', () => {
     const [, near] = teamLists(WITH_SHEET) ?? []
     expect(near?.members[1]?.set).toEqual([
-      'Natural Cure · Tera Water',
+      'Natural Cure\u00a0· Tera Water',
       'Hydro Pump, Psychic, Recover, Protect',
     ])
     expect(near?.members[2]?.set).toEqual([
-      'Focus Sash · Illusion',
+      'Focus Sash\u00a0· Illusion',
       'Night Daze, Flamethrower, Protect, Nasty Plot',
     ])
   })

@@ -26,8 +26,8 @@ const SIGNS = { M: '♂', F: '♀' } as const
 const FULL_LEVEL = 100
 
 /**
- * The space before the sign (#129) and before the level's number (#160), a no-break one: a narrow
- * column never leaves either alone.
+ * The space before the sign (#129), the level's number (#160) and a set line's separator (#168), a
+ * no-break one: a narrow column keeps each on the line of the word before it.
  */
 const KEPT_SPACE = '\u00a0'
 
@@ -43,7 +43,7 @@ const said = (line: string): boolean => line !== ''
 /** "Choice Scarf · Intimidate · Tera Flying" and "U-turn, Rock Slide": an empty part says nothing. */
 function setLines({ item = '', ability = '', teraType, moves }: SheetMember): string[] {
   const tera = teraType === undefined ? '' : `Tera ${teraType}`
-  return [[item, ability, tera].filter(said).join(' · '), moves.join(', ')].filter(said)
+  return [[item, ability, tera].filter(said).join(`${KEPT_SPACE}· `), moves.join(', ')].filter(said)
 }
 
 /**
