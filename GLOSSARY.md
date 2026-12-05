@@ -77,7 +77,7 @@ A move that can hit several Pokémon at once, such as Blizzard or, with the user
 _Avoid_: multi-target move, area move
 
 **Effectiveness tier**:
-How effective a hit was, as Champions writes it: tier 1 for twice or half the damage, tier 2 for four times or a quarter. Emerald says "It's extremely effective!" or "It's mostly ineffective…" for tier 2. Other formats write no tier.
+How effective a hit was, as Champions writes it: tier 1 for twice or half the damage, tier 2 for four times or a quarter. Emerald prints "It's extremely effective!" or "It's mostly ineffective…" for tier 2. Other formats write no tier.
 _Avoid_: multiplier level
 
 **Side condition**:
