@@ -82,7 +82,10 @@ function moveHit(event: DamageEvent, ctx: Context): void {
   hitLines(event, ctx)
 }
 
-/** A held item heals as `itemHeal` says; Wish plays and names its wisher. */
+/**
+ * A held item heals as `itemHeal` says; Wish plays and names its wisher. A heal of a Pokémon that
+ * stands nowhere, as Revival Blessing's on the bench, prints its line alone (#163).
+ */
 export function heal(event: HealEvent, ctx: Context): void {
   const { who, cause, wisher } = event
   if (event.silent) {
@@ -90,7 +93,9 @@ export function heal(event: HealEvent, ctx: Context): void {
     return
   }
   const text = healed(ctx.mon(who), cause, event.source && ctx.mon(event.source))
-  if (wisher !== undefined) {
+  if (ctx.active.find(who) === undefined) {
+    ctx.print(event.line, text)
+  } else if (wisher !== undefined) {
     play(['wishHeal', 'say', 'bar'], event, ctx, wishCameTrue(ctx.mon(wisher)))
     ctx.print(event.line, text)
   } else {

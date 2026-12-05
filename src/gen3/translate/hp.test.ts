@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { itemOf, moveOf } from '../tables/lookup'
-import { plain, sceneOf, streamOfLog } from '../testing'
+import { gen9SceneOf, plain, sceneOf, streamOfLog } from '../testing'
 import { STATUS_ANIM } from './status'
 
 const hp = (side: 'near' | 'far', value: number) => ({ op: 'hp', side, hp: value })
@@ -141,6 +141,19 @@ describe('heals', () => {
       hp('far', 60),
       'Dugtrio had its energy drained!',
     ])
+  })
+
+  // gen9ou-2719658327: Revival Blessing heals a fainted Pokémon on the bench (#163).
+  it('prints the line alone for a heal of a Pokémon on the bench', () => {
+    const scene = gen9SceneOf(
+      '|-damage|p2a: Tyranitar|0 fnt',
+      '|faint|p2a: Tyranitar',
+      '|switch|p2a: Metagross|Metagross|100/100',
+      '|move|p2a: Metagross|Revival Blessing|p2a: Metagross',
+      '|-heal|p2: Tyranitar|50/100|[from] move: Revival Blessing',
+    )
+    const heal = scene.steps.filter((_, index) => scene.lines[index] === NEXT + 4)
+    expect(heal).toEqual(["The opposing Tyranitar's HP was restored."])
   })
 })
 

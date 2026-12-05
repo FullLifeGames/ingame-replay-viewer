@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
+import { gen9SceneOf, pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
 
 describe('ability pop-ups', () => {
   it('sends the leads out, then raises and plays Sand Stream inside its pop-up (X10)', () => {
@@ -173,5 +173,38 @@ describe('Neutralizing Gas', () => {
       { op: 'end', outcome: 'unknown' },
     ])
     expect(result.fallbacks.filter(({ line }) => line >= NEXT)).toEqual([])
+  })
+})
+
+// gen9ou-2719643813: Magician's holder takes the item of the Pokémon it hit, which the log names by
+// `[of]` (#163). Frisk is the one item cause whose holder is `[of]` (frisk-mummy.test.ts).
+describe('Magician', () => {
+  const EARTHQUAKE = '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar'
+  const takes = (of: string) => `|-item|p1a: Dugtrio|Leftovers|[from] ability: Magician|[of] ${of}`
+  const popUps = (scene: ReturnType<typeof gen9SceneOf>, line: number) =>
+    scene.steps.filter(
+      (step, index) =>
+        scene.lines[index] === line && typeof step === 'object' && step.op === 'ability',
+    )
+
+  it('shows its pop-up on the side that takes the item, with the foe out', () => {
+    const scene = gen9SceneOf(EARTHQUAKE, '|-damage|p2a: Tyranitar|40/100', takes('p2a: Tyranitar'))
+    expect(popUps(scene, NEXT + 2)).toEqual([
+      popUp('near', 'Magician', true),
+      popUp('near', 'Magician', false),
+    ])
+  })
+
+  it('shows its pop-up on the side that takes the item, with the foe fainted', () => {
+    const scene = gen9SceneOf(
+      EARTHQUAKE,
+      '|-damage|p2a: Tyranitar|0 fnt',
+      '|faint|p2a: Tyranitar',
+      takes('p2: Tyranitar'),
+    )
+    expect(popUps(scene, NEXT + 3)).toEqual([
+      popUp('near', 'Magician', true),
+      popUp('near', 'Magician', false),
+    ])
   })
 })

@@ -8,7 +8,7 @@
 import type { ScriptEvent } from '../../script/events'
 import type { Effect, PokemonRef } from '../../script/types'
 import { abilityOf } from '../tables/lookup'
-import { abilityAcquired, abilityAsText, abilityShown } from '../text/phrases-items'
+import { abilityAcquired, abilityAsText, abilityShown, isFrisk } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
 import { waitBefore } from './pop-up-wait'
 
@@ -70,10 +70,14 @@ const NO_CAUSE: Cause = { effect: undefined, holder: undefined }
 /** `silent` is present only where a line has `[silent]`. */
 const isSilent = (event: ScriptEvent) => 'silent' in event
 
-/** The ability's holder: the healed Pokémon for a heal, else the one of `[of]` or the one hit. */
+/**
+ * The ability's holder: the healed Pokémon for a heal and the one that gets an item (Magician), but
+ * for Frisk; else the one of `[of]` or the one hit.
+ */
 function holderOf(event: ScriptEvent): PokemonRef | undefined {
   const who = 'who' in event ? event.who : undefined
   if (event.kind === 'heal') return who
+  if (event.kind === 'item' && !isFrisk(event.cause)) return who
   return ('source' in event ? event.source : undefined) ?? who
 }
 

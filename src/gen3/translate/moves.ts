@@ -25,7 +25,7 @@ import { Dex } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
 import type { PlacedRef, PokemonRef } from '../../script/types'
-import { animGap } from '../fallbacks'
+import { animGap, emptySideGap } from '../fallbacks'
 import type { Instruction } from '../stream/instructions'
 import { chargeTurnOf } from '../tables/charge'
 import { moveOf, typeOf } from '../tables/lookup'
@@ -173,12 +173,12 @@ function aimOf(event: EventOf<'move' | 'anim'>, ctx: Context): PlacedRef {
   return (isAtFoes(event) ? ctx.active.across(event.user) : undefined) ?? target
 }
 
-/** The MOVE of a move line, on the turn and with the look its lines name. */
+/** The MOVE of a move line, on the turn and with the look its lines name, if its side has one out. */
 function animate(
   event: EventOf<'move'>,
   events: readonly ScriptEvent[],
   ctx: Context,
-): Instruction {
+): Instruction | undefined {
   const animTurn = animTurnOf(event, events, ctx)
   sayFlung(event.user, events, ctx)
   showBeforeMove(event, animTurn, ctx)
@@ -195,28 +195,33 @@ interface Played {
 
 /**
  * Where a move at `target` plays: at its position, or, once it left the field, at the Pokémon out
- * on its side. MOVE names battlers that are out.
+ * on its side; nowhere when nobody is out there. MOVE names battlers that are out.
  */
-function aimedAt(target: PlacedRef, ctx: Context): BattlerPosition {
+function aimedAt(target: PlacedRef, ctx: Context): BattlerPosition | undefined {
   const [left] = ctx.active.on(target.side)
-  return ctx.active.find(target) ?? namedPosition(left ?? target)
+  return ctx.active.find(target) ?? (left === undefined ? undefined : namedPosition(left))
 }
 
 /**
  * The MOVE of `move` by its user at `target` on the animation turn `animTurn`, after the
  * MOVE_TYPE of its look's type, if it has one. No MOVE and no TURN may come between the two:
- * both clear the type.
+ * both clear the type. A move at a side with nobody out writes neither and notes the gap (#163).
  */
 export function playMove(
   { line, user, move: name, type }: Played,
   target: PlacedRef,
   animTurn: number,
   ctx: Context,
-): Instruction {
+): Instruction | undefined {
+  const at = aimedAt(target, ctx)
+  if (at === undefined) {
+    ctx.note(line, emptySideGap(name))
+    return undefined
+  }
   const played: Instruction = {
     op: 'move',
     user: ctx.positionOf(user),
-    target: aimedAt(target, ctx),
+    target: at,
     move: moveOf(name).number,
     animTurn,
   }

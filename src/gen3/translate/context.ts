@@ -132,6 +132,8 @@ export class Context {
   readonly playedAhead = new Set<ScriptEvent>()
   /** What plays right before an event: a spread move that waits for earlier lines (`spread.ts`). */
   readonly playFirst = new Map<ScriptEvent, () => void>()
+  /** The result line and its END, which wait for the log's last event (`end.ts`). */
+  result: (() => void) | undefined
   /** The last spread move that hit. */
   spread: Spread | undefined
   /** The Pokémon that are out. */

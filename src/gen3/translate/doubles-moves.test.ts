@@ -1,8 +1,11 @@
 // A double's moves in the stream (#160): each plays from its user's position at its target's.
 import { describe, expect, it } from 'vitest'
 
+import { buildBattleScript } from '../../script/build'
+import { doublesLogOf } from '../../script/testing'
+import { buildGen3Stream } from '../backend'
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf } from '../testing'
+import { doublesSceneOf, plain } from '../testing'
 
 /** The MOVE of `name` from one position at another, with no turn of its own. */
 const moveFrom = (user: string, target: string, name: string, animTurn = 0) => ({
@@ -216,6 +219,32 @@ describe('Ally Switch', () => {
     expect(scene.filter((step) => typeof step === 'object' && step.op === 'hp')).toEqual([
       { op: 'hp', side: 'nearRight', hp: 50 },
       { op: 'hp', side: 'near', hp: 70 },
+    ])
+  })
+})
+
+// gen7vgc2017-2719024956: the Z-Power line starts the next action, so a spread move's lines on the
+// Pokémon it hit stay before it (#163).
+describe('a Z-Move right after a spread move in a Gen 7 double', () => {
+  it('plays the Z-Power and the Z-Move after the lines of the spread move', () => {
+    const log = doublesLogOf(
+      '|move|p1a: Dugtrio|Rock Slide|p2a: Tyranitar|[spread] p2a,p2b',
+      '|-supereffective|p2b: Zapdos',
+      '|-damage|p2a: Tyranitar|80/100',
+      '|-damage|p2b: Zapdos|50/100',
+      '|-zpower|p2a: Tyranitar',
+      '|move|p2a: Tyranitar|Black Hole Eclipse|p1a: Dugtrio|[zeffect]',
+    ).replace('|gen|5', '|gen|7')
+    const steps = buildGen3Stream(buildBattleScript(log))
+      .instructions.filter(({ instruction }) => instruction.op !== 'end')
+      .map(({ instruction }) => plain(instruction))
+    expect(steps.slice(-6)).toEqual([
+      { op: 'flushTextBox' },
+      'The opposing Tyranitar surrounded itself with its Z-Power!',
+      { op: 'zPower', side: 'far' },
+      'The opposing Tyranitar unleashes its full-force Z-Move!',
+      'The opposing Tyranitar used Black Hole Eclipse!',
+      moveFrom('far', 'near', 'Black Hole Eclipse'),
     ])
   })
 })

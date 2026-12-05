@@ -87,6 +87,13 @@ const AIR_BALLOON = 'airballoon'
 export const isSteal = (cause: Effect | undefined) =>
   cause !== undefined && STEALS.has(toID(cause.name))
 
+/**
+ * Frisk shows the item of the Pokémon it finds, and the log names its holder by `[of]`. Every other
+ * ability that gives an item (Magician, Pickpocket, Pickup, Harvest) belongs to the one that gets it.
+ */
+export const isFrisk = (cause: Effect | undefined) =>
+  cause !== undefined && toID(cause.name) === 'frisk'
+
 /** Red Card names the attacker it sends away, which the log gives as the item's source. */
 export const isRedCard = (item: string) => toID(item) === 'redcard'
 
@@ -107,7 +114,7 @@ export function itemShown(
     return { text: ITEM_TEMPLATES.stole.render(who, source, name) }
   }
   if (id !== undefined && SWAPS.has(id)) return { text: ITEM_TEMPLATES.obtained.render(who, name) }
-  if (id === 'frisk') return { text: ITEM_TEMPLATES.frisked.render(who, name) }
+  if (isFrisk(cause)) return { text: ITEM_TEMPLATES.frisked.render(who, name) }
   if (cause === undefined && toID(item) === AIR_BALLOON) {
     return { text: ITEM_TEMPLATES.airBalloon.render(who) }
   }

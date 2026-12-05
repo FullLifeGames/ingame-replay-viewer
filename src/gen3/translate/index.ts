@@ -16,7 +16,7 @@ import {
   singleTurn,
   transform,
 } from './effects'
-import { message, tie, win } from './end'
+import { closeStream, message, tie, win } from './end'
 import { fieldActivate, fieldEnd, fieldStart, sideEnd, sideStart, weather } from './field'
 import { formChange, megaEvolve, terastallize } from './forms'
 import { showHidden } from './hidden'
@@ -132,11 +132,4 @@ export function translate(battle: BattleScript): Translation {
   const tables = tablesOf(ctx)
   const fallbacks = ctx.fallbacks.toSorted((a, b) => a.line - b.line)
   return { ...tables, instructions: ctx.instructions, fallbacks }
-}
-
-/** A log without a result ends with an END of unknown outcome, on its last line. */
-function closeStream(ctx: Context): void {
-  if (ctx.instructions.at(-1)?.instruction.op === 'end') return
-  const lines = [...ctx.script.events, ...ctx.script.dropped].map(({ line }) => line)
-  ctx.emit(Math.max(0, ...lines), { op: 'end', outcome: 'unknown' })
 }
