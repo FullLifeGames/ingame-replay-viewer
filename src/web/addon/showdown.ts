@@ -1,0 +1,162 @@
+// The add-on's half in the player's Showdown tab. It hooks the client's own `receive`, keeps the
+// battle's messages, writes them for our page once the player pressed "Join my battle", and hands
+// each choice of our page to the client's own `send`. Past its start it runs on no timer.
+
+import {
+  battleValue,
+  closing,
+  commandFor,
+  isWanted,
+  mayWrite,
+  NO_RELAY,
+  pressOf,
+  relayed,
+  RELAY_KEYS,
+  reopened,
+} from '../../live/relay'
+import type { Relay } from '../../live/relay'
+import type { Store } from './gm'
+
+export interface Clock {
+  now(): number
+  /** Calls `tick` every `ms` until the returned function stops it. */
+  every(ms: number, tick: () => void): () => void
+}
+
+/** What both of Showdown's clients offer: `app` in the old one, `PS` in the new one. */
+export interface Client {
+  receive: (this: unknown, ...args: unknown[]) => unknown
+  send: (text: string, room: string) => unknown
+}
+
+export interface ShowdownWindow {
+  readonly app?: unknown
+  readonly PS?: unknown
+  addEventListener(
+    type: 'pagehide' | 'pageshow',
+    listener: (event: { readonly persisted: boolean }) => void,
+  ): void
+}
+
+/** The client's object appears after the add-on starts: it looks this often, and this long. */
+const LOOK_EVERY = 20
+const LOOK_FOR = 10_000
+
+interface Half {
+  readonly store: Store
+  readonly clock: Clock
+  relay: Relay
+  client?: Client
+}
+
+const isClient = (value: unknown): value is Client =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Partial<Client>).receive === 'function' &&
+  typeof (value as Partial<Client>).send === 'function'
+
+/** The old client's object or the new one's, once it has `receive` and `send`. */
+export const clientOf = (win: ShowdownWindow): Client | undefined =>
+  [win.app, win.PS].find(isClient)
+
+/**
+ * Puts a wrapper on the client's `receive`. It calls the function it found first, with the same
+ * `this` and arguments, and returns its result; then it hands the text to `onText`. An error of
+ * ours stays in the wrapper: the client gets every text whatever the add-on does with it.
+ */
+export function wrapReceive(client: Client, onText: (text: string) => void): void {
+  const found = client.receive
+  client.receive = function (this: unknown, ...args: unknown[]): unknown {
+    const result = found.apply(this, args)
+    try {
+      const [text] = args
+      if (typeof text === 'string') onText(text)
+    } catch {
+      // The client has its text already; an error of ours must never reach it.
+    }
+    return result
+  }
+}
+
+const isWantedNow = ({ store, clock }: Half): boolean =>
+  isWanted(store.get(RELAY_KEYS.wanted), clock.now())
+
+/** Whether this tab may write the battle: the first battle tab claims it. */
+const owns = ({ store, relay }: Half): boolean => mayWrite(store.get(RELAY_KEYS.battle), relay.room)
+
+function write(half: Half): void {
+  const value = battleValue(half.relay)
+  if (value !== undefined && isWantedNow(half) && owns(half)) {
+    half.store.set(RELAY_KEYS.battle, value)
+  }
+}
+
+function change(half: Half, relay: Relay): void {
+  if (relay === half.relay) return
+  half.relay = relay
+  write(half)
+}
+
+/** A press of "Join my battle" lets the battle out; its deletion takes everything back. */
+function onWanted(half: Half, value: unknown): void {
+  if (value !== undefined) {
+    write(half)
+    return
+  }
+  for (const key of [RELAY_KEYS.battle, RELAY_KEYS.choice, RELAY_KEYS.sent]) half.store.remove(key)
+}
+
+/** A press in the game's menu: one command at most, and the answer for our page. */
+function onChoice(half: Half, value: unknown): void {
+  if (value === undefined || !isWantedNow(half) || !owns(half)) return
+  const { relay, command, sent } = commandFor(half.relay, value)
+  half.relay = relay
+  if (command !== undefined) half.client?.send(command.text, command.room)
+  half.store.set(RELAY_KEYS.sent, sent)
+}
+
+function hook(half: Half, win: ShowdownWindow): boolean {
+  const client = clientOf(win)
+  if (client === undefined) return false
+  half.client = client
+  wrapReceive(client, (text) => {
+    change(half, relayed(half.relay, text))
+  })
+  return true
+}
+
+/** Looks for the client every 20 ms, the add-on's one timer, and gives up after 10 s. */
+function look(half: Half, win: ShowdownWindow): void {
+  if (hook(half, win)) return
+  const start = half.clock.now()
+  const stop = half.clock.every(LOOK_EVERY, () => {
+    if (hook(half, win)) {
+      stop()
+    } else if (half.clock.now() - start >= LOOK_FOR) {
+      stop()
+      change(half, { ...half.relay, state: 'unknown-client' })
+    }
+  })
+}
+
+/**
+ * Starts the Showdown half. After a reload its press count goes on from the stored answer, so a
+ * choice it sent before is never sent again.
+ */
+export function startShowdownHalf(win: ShowdownWindow, store: Store, clock: Clock): void {
+  const relay = { ...NO_RELAY, press: pressOf(store.get(RELAY_KEYS.sent)) }
+  const half: Half = { store, clock, relay }
+  store.listen(RELAY_KEYS.wanted, (value) => {
+    onWanted(half, value)
+  })
+  store.listen(RELAY_KEYS.choice, (value) => {
+    onChoice(half, value)
+  })
+  win.addEventListener('pagehide', () => {
+    change(half, closing(half.relay))
+  })
+  win.addEventListener('pageshow', () => {
+    change(half, reopened(half.relay))
+  })
+  look(half, win)
+}

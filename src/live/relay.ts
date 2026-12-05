@@ -52,7 +52,7 @@ export interface ChoiceValue {
   readonly choice: string
 }
 
-interface SentValue {
+export interface SentValue {
   readonly version: typeof RELAY_VERSION
   readonly press: number
   readonly refused?: Refusal
@@ -166,6 +166,10 @@ export function battleValue({ room, messages, state }: Relay): BattleValue | und
 export const closing = (relay: Relay): Relay =>
   relay.state === 'gone' ? relay : { ...relay, state: 'closed' }
 
+/** The relay when its tab comes back from the browser's cache after it was closed. */
+export const reopened = (relay: Relay): Relay =>
+  relay.state === 'closed' ? { ...relay, state: 'playing' } : relay
+
 /** Whether `irv-wanted` holds a press of "Join my battle" that still counts at `now`. */
 export function isWanted(value: unknown, now: number): value is WantedValue {
   if (!isRecord(value) || value.version !== RELAY_VERSION || typeof value.at !== 'number') {
@@ -183,7 +187,8 @@ export function mayWrite(stored: unknown, room: string | undefined): boolean {
   return stored.room === room || LET_GO.has(stored.state as RelayState)
 }
 
-const pressOf = (value: unknown): number =>
+/** The press a stored choice or answer names, or 0 for a value with none. */
+export const pressOf = (value: unknown): number =>
   isRecord(value) && typeof value.press === 'number' ? value.press : 0
 
 const isChoiceValue = (
