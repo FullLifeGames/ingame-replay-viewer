@@ -29,7 +29,7 @@ import { BuildMismatchError, DumpRefusal } from './rom'
 import { MemoryRefusal, RunFailure, type RunFailureKind } from './wasm/failures'
 
 /** The formats the viewer plays, in the backend's words; the viewer's intro names them too. */
-export const PLAYED_FORMATS = `${PLAYED_GENS_TEXT} singles`
+export const PLAYED_FORMATS = `${PLAYED_GENS_TEXT} singles and doubles`
 
 const REPORT = 'Report it with the link below.'
 const RELOAD = 'Reload the page. If it fails again, report it with the link below.'
@@ -47,7 +47,7 @@ export const VISITOR_LINES = {
     report: false,
   },
   gameType: {
-    text: 'This replay is not a singles battle (Showdown calls it "{gameType}"). The viewer plays singles for now.',
+    text: 'This replay is not a singles or doubles battle (Showdown calls it "{gameType}"). The viewer plays singles and doubles for now.',
     report: false,
   },
   linkInput: {

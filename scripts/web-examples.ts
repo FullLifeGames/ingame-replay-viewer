@@ -1,7 +1,8 @@
 // node scripts/web-examples.ts: the format and the players of each test replay in
-// test/fixtures/replays/, written to src/web/example-replays.json for the labels of the select
-// "Example replay" (#69). The pages load a test replay only when it is picked, so the labels come
-// from this list; its spec generates the list again and compares it with the committed one.
+// test/fixtures/replays/ and its doubles/, written to src/web/example-replays.json for the labels
+// of the select "Example replay" (#69). The pages load a test replay only when it is picked, so the
+// labels come from this list; its spec generates the list again and compares it with the committed
+// one.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -46,14 +47,20 @@ export function examplesText(files: readonly ReplayFile[]): string {
   return jsonText(Object.fromEntries(examples))
 }
 
-/**
- * The JSON files of test/fixtures/replays/, in the order readdirSync gives. Each is a test replay,
- * as replays.ts reads the folder; the doubles replays stand in a subfolder, off the pages (#157).
- */
-export const replayFiles = (dir = REPLAY_DIR): ReplayFile[] =>
+/** The JSON files of `dir`, in the order readdirSync gives. */
+const jsonFiles = (dir: string): ReplayFile[] =>
   readdirSync(dir)
     .filter((name) => name.endsWith('.json'))
     .map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }))
+
+/**
+ * The JSON files of test/fixtures/replays/, then those of its doubles/. Each is a test replay, as
+ * src/web/replays.ts reads the two folders (#160).
+ */
+export const replayFiles = (dir = REPLAY_DIR): ReplayFile[] => [
+  ...jsonFiles(dir),
+  ...jsonFiles(join(dir, 'doubles')),
+]
 
 function main(): void {
   runCli('web-examples', () => {

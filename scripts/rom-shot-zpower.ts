@@ -8,7 +8,7 @@
 // (U/src/data/gimmicks.h:20-29), so the scene looks at the sky.
 import type { Stream } from '../src/gen3/stream/instructions.ts'
 
-import { SCREEN } from './rom-shot-probes.ts'
+import { skyOf } from './rom-shot-places.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 
 // The op runs 266 frames. Measured on mGBA's frames of both Gen 7 test replays, every 10 frames
@@ -30,6 +30,6 @@ export function zPowerScene(stream: Stream): Scene | undefined {
       { name: before, done: at, frames: 0 },
       { name, done: at, frames: INSIDE },
     ],
-    check: { probe: 'differs', before, after: name, region: SCREEN.sky },
+    check: { probe: 'differs', before, after: name, region: skyOf(stream) },
   }
 }

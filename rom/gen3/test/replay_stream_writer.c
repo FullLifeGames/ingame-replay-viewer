@@ -100,6 +100,11 @@ void ReplayStream_Begin(void)
     ReplayStream_Mon(REPLAY_SIDE_FAR, 0, SPECIES_WOBBUFFET, 100);
 }
 
+void ReplayStream_Double(void)
+{
+    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+}
+
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands)
 {
     u8 *at = Reserve(REPLAY_INSTRUCTION_HEADER_SIZE + size);
@@ -271,6 +276,12 @@ void ReplayStream_DynamaxEnd(u32 side)
 {
     const u8 operands[REPLAY_OP_DYNAMAX_END_SIZE] = { side };
     ReplayStream_Op(REPLAY_OP_DYNAMAX_END, REPLAY_OP_DYNAMAX_END_SIZE, operands);
+}
+
+void ReplayStream_Together(u32 count)
+{
+    const u8 operands[REPLAY_OP_TOGETHER_SIZE] = { count };
+    ReplayStream_Op(REPLAY_OP_TOGETHER, REPLAY_OP_TOGETHER_SIZE, operands);
 }
 
 void ReplayStream_Pause(u32 wait)

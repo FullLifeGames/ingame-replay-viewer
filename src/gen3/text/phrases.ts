@@ -18,6 +18,23 @@ export const MOVE_TEMPLATES = {
   critical: tagged('STRINGID_CRITICALHIT', () => 'A critical hit!'),
   superEffective: tagged('STRINGID_SUPEREFFECTIVE', () => "It's super effective!"),
   notVeryEffective: tagged('STRINGID_NOTVERYEFFECTIVE', () => "It's not very effective…"),
+  // A spread move names whom it hit, two foes alike in one line (`Cmd_critmessage` and
+  // `Cmd_resultmessage`, src/battle_script_commands.c); the second foe has no prefix.
+  criticalOn: tagged('STRINGID_CRITICALHITONDEF', (who: Mon) => {
+    return `A critical hit on ${nameInside(who)}!`
+  }),
+  superEffectiveOn: tagged('STRINGID_SUPEREFFECTIVEONDEF', (who: Mon) => {
+    return `It's super effective on ${nameInside(who)}!`
+  }),
+  notVeryEffectiveOn: tagged('STRINGID_NOTVERYEFFECTIVEONDEF', (who: Mon) => {
+    return `It's not very effective on ${nameInside(who)}.`
+  }),
+  superEffectiveOnTwo: tagged('STRINGID_SUPEREFFECTIVETWOFOES', (who: Mon, ally: string) => {
+    return `It's super effective on ${nameInside(who)} and ${ally}!`
+  }),
+  notVeryEffectiveOnTwo: tagged('STRINGID_NOTVERYEFFECTIVETWOFOES', (who: Mon, ally: string) => {
+    return `It's not very effective on ${nameInside(who)} and ${ally}.`
+  }),
   // `BattleScript_MultiHitPrintStrings` (data/battle_scripts_1.s); `BS_MultiHitPlurality`
   // (src/battle_script_commands.c) gives B_BUFF2 "" for one hit and "s" for more.
   hitCount: tagged('STRINGID_HITXTIMES', (hits: number) => {
@@ -119,11 +136,16 @@ export function missed(user: Mon, target: Mon | undefined): Phrase {
   return ownPhrase(`${ownerAtStart(user)} attack missed!`, 'a miss without a target')
 }
 
-export const critical = () => MOVE_TEMPLATES.critical.render()
+/** A critical hit; a spread move's names `who`. */
+export const critical = (who?: Mon) =>
+  who === undefined ? MOVE_TEMPLATES.critical.render() : MOVE_TEMPLATES.criticalOn.render(who)
 
-export function effective(effectiveness: 'super' | 'resisted'): string {
+/** The effectiveness of a hit; a spread move's names `who`, with the `ally` it hit alike. */
+export function effective(effectiveness: 'super' | 'resisted', who?: Mon, ally?: Mon): string {
   const template = effectiveness === 'super' ? 'superEffective' : 'notVeryEffective'
-  return MOVE_TEMPLATES[template].render()
+  if (who === undefined) return MOVE_TEMPLATES[template].render()
+  if (ally === undefined) return MOVE_TEMPLATES[`${template}On`].render(who)
+  return MOVE_TEMPLATES[`${template}OnTwo`].render(who, ally.name)
 }
 
 /** The count line after a multi-hit move's last hit. */

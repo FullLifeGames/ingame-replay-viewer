@@ -1,16 +1,20 @@
-// The instruction stream, version 8 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 9 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
 // The order rules (#18): a stream that breaks one is refused by the encoder, the decoder
 // (order.ts) and the ROM's validator alike.
 // 1. INTRO comes at most once, as the first instruction.
-// 2. SEND_OUT needs INTRO before it and a side that has had no battler out yet.
-// 3. SWITCH_IN needs a side whose battler left by WITHDRAW or FAINT.
-// 4. Each side operand of the ops in ORDER.onFieldOps names a side with a battler out; WITHDRAW
-//    and FAINT take it off. An ANIM of ORDER.freeAnims is free: the game plays the weather
-//    animations with no battler out, after a double KO.
-// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
+// 2. SEND_OUT needs INTRO before it and a position that has had no battler out yet.
+//    In a double a side's right SEND_OUT comes before its left one, whose throw brings both
+//    battlers out. Until then the right position has no battler out.
+// 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
+// 4. Each position that an op in ORDER.onFieldOps names has a battler out; WITHDRAW and FAINT take
+//    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations with no
+//    battler out, after a double KO.
+// 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
+//    position of its own.
+// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
 //    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
 import type { BoostID, StatusName } from '@pkmn/data'
 
@@ -18,7 +22,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 8,
+  version: 9,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -33,7 +37,7 @@ export const STREAM_OFFSET = {
   headerSize: 0x02,
   trainerSize: 0x04,
   monSize: 0x05,
-  reserved: 0x06,
+  battleType: 0x06,
   instructionsOffset: 0x08,
   instructionsLength: 0x0c,
 } as const
@@ -105,6 +109,7 @@ export const OP = {
   pause: 0x1b,
   dynamax: 0x1c,
   dynamaxEnd: 0x1d,
+  together: 0x1e,
 } as const
 
 export type Op = keyof typeof OP
@@ -140,12 +145,37 @@ export const OP_SIZE = {
   pause: 1,
   dynamax: 1,
   dynamaxEnd: 1,
+  together: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
 export const PRINT_SIZE = { min: 2, max: 255 } as const
 
 export const SIDE = { near: 0, far: 1 } as const satisfies Record<Side, number>
+
+/** A single or a double, in the stream header. */
+export const BATTLE_TYPE = { single: 0, double: 1 } as const
+
+export type BattleType = keyof typeof BATTLE_TYPE
+
+/**
+ * Where a battler stands (#160), numbered as the expansion's `B_POSITION_*`. `near` and `far` are
+ * the left positions, with the numbers of their sides; a single has these two alone. An operand
+ * that names a battler holds a position, under the name `side`.
+ */
+export const POSITION = { near: 0, far: 1, nearRight: 2, farRight: 3 } as const
+
+export type BattlerPosition = keyof typeof POSITION
+
+const SIDE_OF = {
+  near: 'near',
+  far: 'far',
+  nearRight: 'near',
+  farRight: 'far',
+} as const satisfies Record<BattlerPosition, Side>
+
+/** The side a position belongs to. */
+export const sideOf = (position: BattlerPosition): Side => SIDE_OF[position]
 
 export const GENDER = { male: 0, female: 1, none: 2 } as const
 
@@ -208,11 +238,11 @@ export const ANIM = {
 export const WAIT = { shortest: 0, short: 1, med: 2, long: 3 } as const
 
 /**
- * The masks of the order rules, as bits by OP and ANIM number: the ops whose side operands name a
- * side with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
+ * The masks of the order rules, as bits by OP and ANIM number: the ops whose operands name
+ * positions with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
  * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX,
  * DYNAMAX_END), and the five weather anims that need none. order.test.ts holds each mask equal to
- * the OR of those names. Ops 0x1e and 0x1f fit the 32 bits; op 0x1f's bit makes the number
+ * the OR of those names. Op 0x1f is the last that fits the 32 bits; its bit makes the number
  * negative in TypeScript, where `1 << 31` is below zero.
  */
 export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x400f0 } as const

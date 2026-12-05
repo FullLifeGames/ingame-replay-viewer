@@ -39,6 +39,15 @@ export function illusionGap(): MechanicFallback {
 }
 
 /**
+ * A Pokémon disguised as the ally beside it (Illusion): the log names the copied team member twice,
+ * so the game keeps one HP and status in the team for both (#160).
+ */
+export function sharedSlotGap(name: string): MechanicFallback {
+  const detail = `${name} and the ally disguised as it, which share one place in the game's team`
+  return { kind: 'mechanic', detail }
+}
+
+/**
  * A look of `move` that the log names (`[anim] Shell Side Arm Physical`) and the game lacks: the
  * MOVE op carries the move alone, so the game plays the move's own animation. A look by type
  * (`[anim] Ivy Cudgel Water`) is none: its MOVE_TYPE gives the game the type (#89).

@@ -1,4 +1,4 @@
-// The header's trainer and party tables (plan §2) from what the walk learnt: the players, their
+// The header's battle type, trainer and party tables (plan §2) from what the walk learnt: the players, their
 // trainer pics (from the avatars, `tables/avatars.ts`), their team sizes and the revealed team
 // members.
 import type { Side, TeamMember } from '../../script/types'
@@ -14,6 +14,7 @@ const GENDERS = { M: 'male', F: 'female' } as const
 
 export function tablesOf(ctx: Context): Omit<Stream, 'instructions'> {
   return {
+    battleType: ctx.script.doubles === undefined ? 'single' : 'double',
     trainers: { near: trainerOf(ctx, 'near'), far: trainerOf(ctx, 'far') },
     parties: { near: partyOf(ctx, 'near'), far: partyOf(ctx, 'far') },
   }

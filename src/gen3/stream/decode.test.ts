@@ -17,7 +17,16 @@ import {
   trainerOffset,
 } from './format'
 import type { Instruction } from './instructions'
-import { AFTER_LEADS, EACH_OP, LEADS, rawBytes, streamOf, streamWithLeads } from './testing'
+import {
+  AFTER_LEADS,
+  DOUBLE_LEADS,
+  doubleOf,
+  EACH_OP,
+  LEADS,
+  rawBytes,
+  streamOf,
+  streamWithLeads,
+} from './testing'
 
 const END: Instruction = { op: 'end', outcome: 'tie' }
 
@@ -49,12 +58,25 @@ describe('decodeStream', () => {
     expect(decodeStream(slot.subarray(8, 8 + bytes.length))).toEqual(streamOf([END]))
   })
 
-  it('refuses versions 1, 2, 3, 4, 5, 6, 7 and 9 (F7)', () => {
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 9]) {
+  it('refuses versions 1 to 8 and 10 (F7)', () => {
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 10]) {
       expect(patched([END], 0, [version])).toThrow(
-        `stream version ${String(version)} is unknown; this reads version 8`,
+        `stream version ${String(version)} is unknown; this reads version 9`,
       )
     }
+  })
+
+  it('reads back a double with a Pokémon at each of its four positions (#160)', () => {
+    const stream = doubleOf([
+      ...DOUBLE_LEADS,
+      { op: 'move', user: 'nearRight', target: 'farRight', move: 1, animTurn: 0 },
+      { op: 'status', side: 'nearRight', slot: 0, status: 'slp' },
+      END,
+    ])
+    expect(decodeStream(encodeStream(stream))).toEqual(stream)
+    expect(patched([...LEADS, { op: 'showMon', side: 'near' }, END], AFTER_LEADS + 2, [4])).toThrow(
+      /showMon side 4 is not in its enum/,
+    )
   })
 
   it('reads back the snow and its animation of each turn, which version 3 lacked', () => {
@@ -93,8 +115,8 @@ describe('decodeStream', () => {
     expect(patched([turn, END], at, [1])).toThrow(Gen3Error)
   })
 
-  it('refuses an unknown op, the one after the last op of version 8', () => {
-    expect(patched([END], STREAM.tablesEnd, [0x1e])).toThrow(/op 30/)
+  it('refuses an unknown op, the one after the last op of version 9', () => {
+    expect(patched([END], STREAM.tablesEnd, [0x1f])).toThrow(/op 31/)
   })
 
   it('holds one instruction of each op in EACH_OP', () => {
@@ -121,11 +143,13 @@ describe('decodeStream', () => {
     }
   })
 
-  it('refuses a header whose sizes or offsets are not those of version 8', () => {
+  it('refuses a header whose sizes or offsets are not those of version 9', () => {
     const cases: [number, number][] = [
       [STREAM_OFFSET.headerSize, 0x20],
       [STREAM_OFFSET.trainerSize, 25],
       [STREAM_OFFSET.monSize, 23],
+      [STREAM_OFFSET.battleType, 2],
+      [STREAM_OFFSET.battleType + 1, 1],
       [STREAM_OFFSET.instructionsOffset, 0x10],
       [STREAM_OFFSET.instructionsLength, 4],
     ]
@@ -223,10 +247,12 @@ describe('decodeStream', () => {
 
   it('refuses a MOVE before any SEND_OUT, as the ROM does (#18)', () => {
     const move: Instruction = { op: 'move', user: 'near', target: 'far', move: 1, animTurn: 0 }
-    expect(() => decodeStream(rawBytes([{ op: 'intro' }, move, END]))).toThrow(
-      'move at 1 names the near side, which has no battler out',
+    expect(() => decodeStream(rawBytes(streamOf([{ op: 'intro' }, move, END])))).toThrow(
+      'move at 1 names near, which has no battler out',
     )
-    expect(decodeStream(rawBytes([...LEADS, move, END]))).toEqual(streamWithLeads([move, END]))
+    expect(decodeStream(rawBytes(streamWithLeads([move, END])))).toEqual(
+      streamWithLeads([move, END]),
+    )
   })
 
   it('refuses a side whose party holds no mon', () => {

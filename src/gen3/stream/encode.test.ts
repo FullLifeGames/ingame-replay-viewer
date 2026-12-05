@@ -5,15 +5,26 @@ import counts from '../tables/counts.json'
 import trainerPics from '../tables/trainer-pics.json'
 import { encodeInstruction, encodeStream } from './encode'
 import { fieldSize } from './fields'
-import { MON, MON_OFFSET, OP_SIZE, STREAM, TRAINER, TRAINER_OFFSET } from './format'
+import {
+  type BattlerPosition,
+  MON,
+  MON_OFFSET,
+  OP,
+  OP_SIZE,
+  STREAM,
+  STREAM_OFFSET,
+  TRAINER,
+  TRAINER_OFFSET,
+} from './format'
 import {
   type Instruction,
   LAYOUT,
   MON_FIELDS,
+  type Stream,
   type StreamMon,
   TRAINER_FIELDS,
 } from './instructions'
-import { DUGTRIO, streamOf, streamWithLeads } from './testing'
+import { doubleOf, DUGTRIO, streamOf, streamWithLeads } from './testing'
 
 const END: Instruction = { op: 'end', outcome: 'nearWon' }
 
@@ -21,12 +32,32 @@ const u16 = (bytes: Uint8Array, at: number) => (bytes[at] ?? 0) | ((bytes[at + 1
 const u32 = (bytes: Uint8Array, at: number) => u16(bytes, at) + u16(bytes, at + 2) * 0x10000
 
 describe('encodeStream', () => {
-  it('starts a stream of END alone with version 8 and header size 16 (F1)', () => {
+  it('starts a stream of END alone with version 9 and header size 16 (F1)', () => {
     const bytes = encodeStream(streamOf([END]))
-    expect([...bytes.subarray(0, 4)]).toEqual([0x08, 0x00, 0x10, 0x00])
+    expect([...bytes.subarray(0, 4)]).toEqual([0x09, 0x00, 0x10, 0x00])
     expect([bytes[4], bytes[5], u16(bytes, 6)]).toEqual([24, 24, 0])
     expect([u32(bytes, 8), u32(bytes, 12)]).toEqual([STREAM.tablesEnd, 3])
     expect([...bytes.subarray(STREAM.tablesEnd)]).toEqual([0x00, 0x01, 0x00])
+  })
+
+  it("writes a single's battle type as 0 and a double's as 1 (#160)", () => {
+    const type = (stream: Stream) => u16(encodeStream(stream), STREAM_OFFSET.battleType)
+    expect(type(streamOf([END]))).toBe(0)
+    expect(type(doubleOf([END]))).toBe(1)
+  })
+
+  it("writes a double's right positions after the two left ones (#160)", () => {
+    const bytes = (side: BattlerPosition) => encodeInstruction({ op: 'faint', side })
+    expect(bytes('near')).toEqual([OP.faint, 1, 0])
+    expect(bytes('far')).toEqual([OP.faint, 1, 1])
+    expect(bytes('nearRight')).toEqual([OP.faint, 1, 2])
+    expect(bytes('farRight')).toEqual([OP.faint, 1, 3])
+  })
+
+  it("finds a right position's Pokémon in its side's party (#160)", () => {
+    const item = (slot: number): Instruction => ({ op: 'item', side: 'nearRight', slot, item: 1 })
+    expect(() => encodeStream(doubleOf([item(1), END]))).not.toThrow()
+    expect(() => encodeStream(doubleOf([item(4), END]))).toThrow(/item names nearRight slot 4/)
   })
 
   it('writes the trainers near first, names EOS-padded', () => {
@@ -61,7 +92,7 @@ describe('encodeStream', () => {
   it('refuses a MOVE before any SEND_OUT, as the ROM does (#18)', () => {
     const move: Instruction = { op: 'move', user: 'near', target: 'far', move: 1, animTurn: 0 }
     expect(() => encodeStream(streamOf([{ op: 'intro' }, move, END]))).toThrow(
-      'move at 1 names the near side, which has no battler out',
+      'move at 1 names near, which has no battler out',
     )
     expect(() => encodeStream(streamWithLeads([move, END]))).not.toThrow()
   })
@@ -223,6 +254,11 @@ describe('encodeInstruction', () => {
   it('encodes DYNAMAX and DYNAMAX_END as the side alone, as Z_POWER', () => {
     expect(encodeInstruction({ op: 'dynamax', side: 'near' })).toEqual([0x1c, 1, 0])
     expect(encodeInstruction({ op: 'dynamaxEnd', side: 'far' })).toEqual([0x1d, 1, 1])
+  })
+
+  it('encodes TOGETHER as the number of ops it plays at the same time (#160)', () => {
+    expect(encodeInstruction({ op: 'together', count: 3 })).toEqual([0x1e, 1, 3])
+    expect(() => encodeInstruction({ op: 'together', count: 0x100 })).toThrow(Gen3Error)
   })
 
   it('encodes the hang-on animation as ANIM 19', () => {

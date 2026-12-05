@@ -5,7 +5,7 @@
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { DRAWN_VIEW, fitsSide } from '../tables/avatars'
-import { SIDE } from './format'
+import { SIDE, sideOf } from './format'
 import type { Stream } from './instructions'
 
 export function checkTeams({ trainers, parties, instructions }: Stream): void {
@@ -19,8 +19,9 @@ export function checkTeams({ trainers, parties, instructions }: Stream): void {
     }
   }
   for (const instruction of instructions) {
-    if ('slot' in instruction && (parties[instruction.side][instruction.slot] ?? null) === null) {
-      const { op, side, slot } = instruction
+    if (!('slot' in instruction)) continue
+    const { op, side, slot } = instruction
+    if ((parties[sideOf(side)][slot] ?? null) === null) {
       throw new Gen3Error(`${op} names ${side} slot ${String(slot)}, which holds no mon`)
     }
   }

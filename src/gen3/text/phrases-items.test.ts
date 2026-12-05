@@ -12,7 +12,11 @@ describe('items (P1)', () => {
       "Dugtrio stole the opposing Tyranitar's Leftovers!",
     ],
     ['p1a: Dugtrio|Choice Band|[from] move: Trick', `Dugtrio obtained Choice${NBSP}Band.`],
-  ])('words an item that changes hands: %s', (rest, text) => {
+    [
+      'p2a: Tyranitar|Leftovers|[from] ability: Frisk|[of] p1a: Dugtrio',
+      'The opposing Tyranitar was frisked, revealing its Leftovers!',
+    ],
+  ])('words an item that changes hands or that Frisk finds: %s', (rest, text) => {
     const { event, mon } = sceneOf('item', `|-item|${rest}`)
     const source = event.source && mon(event.source)
     expect(itemShown(mon(event.who), event.item, event.cause, source)).toEqual({ text })
@@ -21,12 +25,12 @@ describe('items (P1)', () => {
   it('gives an item shown another way our wording and a fallback', () => {
     const { event, mon } = sceneOf(
       'item',
-      '|-item|p2a: Tyranitar|Leftovers|[from] ability: Frisk|[of] p1a: Dugtrio',
+      '|-item|p2a: Tyranitar|Leftovers|[from] move: Bestow|[of] p1a: Dugtrio',
     )
     const source = event.source && mon(event.source)
     expect(itemShown(mon(event.who), event.item, event.cause, source)).toEqual({
       text: "The opposing Tyranitar's Leftovers was revealed!",
-      fallback: { kind: 'phrase', detail: 'no game message for an item shown by Frisk' },
+      fallback: { kind: 'phrase', detail: 'no game message for an item shown by Bestow' },
     })
   })
 

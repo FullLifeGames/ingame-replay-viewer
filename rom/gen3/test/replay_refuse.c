@@ -29,8 +29,9 @@ static void ExpectVersionRefused(u32 version)
 // Version 1 is the format before ITEM_POP_UP and TRAP_TURN, version 2 the one before MOVE's
 // animation turn, version 3 the one before snow, TERA and MOVE_TYPE, version 4 the one before
 // MEGA_EVOLVE, version 5 the one before Z_POWER, version 6 the one before PAUSE and the hang-on
-// animation, version 7 the one before DYNAMAX and DYNAMAX_END, as an older backend writes them.
-TEST("Replay: a stream of version 1, 2, 3, 4, 5, 6, 7 or 9 is refused before a battle starts")
+// animation, version 7 the one before DYNAMAX and DYNAMAX_END, version 8 the one
+// before the four positions, as an older backend writes them.
+TEST("Replay: a stream of version 1 to 8 or 10 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -39,7 +40,8 @@ TEST("Replay: a stream of version 1, 2, 3, 4, 5, 6, 7 or 9 is refused before a b
     ExpectVersionRefused(5);
     ExpectVersionRefused(6);
     ExpectVersionRefused(7);
-    ExpectVersionRefused(9);
+    ExpectVersionRefused(8);
+    ExpectVersionRefused(10);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -54,6 +56,18 @@ TEST("Replay: a header size of 15 is refused")
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     ReplayStream_SetU16(REPLAY_STREAM_OFFSET_HEADER_SIZE, 15);
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+}
+
+TEST("Replay: a battle type other than single and double is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE + 1);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, 0x100);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
 TEST("Replay: instructions that lie outside the stream are refused")

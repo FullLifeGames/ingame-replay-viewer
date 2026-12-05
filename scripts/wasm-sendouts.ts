@@ -16,6 +16,7 @@
 // format changes. For each animation the species with the lowest number plays it. The phrase module
 // imports without file extensions, so scripts/rom-shot-stream.ts loads this file through Vite's
 // module runner.
+import { sideOf } from '../src/gen3/stream/format.ts'
 import type { Instruction, Party, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
 import { challenged, sentOut } from '../src/gen3/text/phrases-field.ts'
 import type { Side } from '../src/script/types.ts'
@@ -165,6 +166,7 @@ function battle(teams: Readonly<Record<Side, StreamMon[]>>, pics: Record<Side, n
     revealed: teams[side].length,
   })
   return {
+    battleType: 'single',
     trainers: { near: trainer('near'), far: trainer('far') },
     parties: { near: party('near'), far: party('far') },
     instructions: [
@@ -217,8 +219,9 @@ export function sendOutCoverage(
   for (const { stream } of streams) {
     for (const instruction of stream.instructions) {
       if (instruction.op !== 'sendOut' && instruction.op !== 'switchIn') continue
-      const number = stream.parties[instruction.side][instruction.slot]?.species ?? 0
-      reached.add(animOf[instruction.side].get(number) ?? '')
+      const side = sideOf(instruction.side)
+      const number = stream.parties[side][instruction.slot]?.species ?? 0
+      reached.add(animOf[side].get(number) ?? '')
       sendOuts += 1
     }
   }

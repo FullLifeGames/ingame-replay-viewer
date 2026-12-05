@@ -5,7 +5,7 @@
 // line. A weather another move starts has no ANIM, since the move's own animation carries it.
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 
-import { SCREEN } from './rom-shot-probes.ts'
+import { skyOf } from './rom-shot-places.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 
 // The sandstorm background blends in from the first frame of the animation over 28 frames (7
@@ -40,6 +40,6 @@ export function weatherScene(stream: Stream): Scene | undefined {
       { name: before, done: at, frames: 0 },
       { name, done: at, frames: WEATHER_FRAMES },
     ],
-    check: { probe: 'differs', before, after: name, region: SCREEN.sky },
+    check: { probe: 'differs', before, after: name, region: skyOf(stream) },
   }
 }

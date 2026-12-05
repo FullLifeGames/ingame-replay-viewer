@@ -502,6 +502,32 @@ static void PlayMoveOnAnimTurn(u32 species, u32 move, u32 animTurn)
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
 }
 
+// `CancelerMoveAnimation` picks the wide animation for more than one target.
+DOUBLE_BATTLE_TEST("Replay: engine: Expanding Force at two foes plays turn 1")
+{
+    GIVEN
+    {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); }
+        PLAYER(SPECIES_WYNAUT) { Speed(4); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(3); }
+        OPPONENT(SPECIES_WYNAUT) { Speed(2); }
+    }
+    WHEN
+    {
+        TURN { MOVE(playerRight, MOVE_PSYCHIC_TERRAIN); MOVE(playerLeft, MOVE_EXPANDING_FORCE, target: opponentLeft); }
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EXPANDING_FORCE, playerLeft);
+        HP_BAR(opponentLeft);
+        HP_BAR(opponentRight);
+    }
+    THEN
+    {
+        EXPECT_EQ(gAnimMoveTurn, 1);
+    }
+}
+
 REPLAY_TEST("MOVE plays Curse by a mon that is not a Ghost on turn 1")
 {
     STREAM { PlayMoveOnAnimTurn(SPECIES_SNORLAX, MOVE_CURSE, 1); }

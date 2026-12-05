@@ -17,7 +17,11 @@ export const FIELD_TEMPLATES = {
   sentOut: tagged('sText_LinkTrainerSentOutPkmn', (far: string, mon: string) => {
     return `${far} sent out ${mon}!`
   }),
+  sentOutTwo: tagged('sText_LinkTrainerSentOutTwoPkmn', (far: string, a: string, b: string) => {
+    return `${far} sent out ${a} and ${b}!`
+  }),
   go: tagged('sText_GoPkmn2', (mon: string) => `Go! ${mon}!`),
+  goTwo: tagged('sText_GoTwoPkmn', (a: string, b: string) => `Go! ${a} and ${b}!`),
   comeBack: tagged('sText_PkmnComeBack', (mon: string) => `${mon}, come back!`),
   withdrew: tagged('sText_LinkTrainer1WithdrewPkmn', (far: string, mon: string) => {
     return `${far} withdrew ${mon}!`
@@ -65,6 +69,9 @@ export const FIELD_TEMPLATES = {
   mist: tagged('gText_PkmnShroudedInMist', (who: Mon) => {
     return `${nameAtStart(who)} surrounds itself with a protective mist!`
   }),
+  tailwind: tagged('STRINGID_TAILWINDBLEW', (team: string) => {
+    return `A tailwind started blowing on ${team} side!`
+  }),
   stealthRock: tagged('STRINGID_POINTEDSTONESFLOAT', (team: string) => {
     return `Pointed stones float in the air on ${team} side!`
   }),
@@ -97,6 +104,10 @@ export const FIELD_TEMPLATES = {
   }),
   safeguardGone: tagged('STRINGID_PKMNSAFEGUARDEXPIRED', (Team: string) => {
     return `${Team} side is no longer protected by the mystical veil!`
+  }),
+  // `BattleScript_TailwindEnds`.
+  tailwindEnds: tagged('STRINGID_TAILWINDENDS', (Team: string) => {
+    return `${Team} side's tailwind petered out!`
   }),
   // `BattleScript_SideStatusWoreOff`, as a side's timer ends a screen; B_BUFF1 is the move.
   woreOff: tagged('STRINGID_PKMNSXWOREOFF', (Team: string, condition: string) => {
@@ -135,8 +146,17 @@ const T = FIELD_TEMPLATES
 /** The far player's challenge that opens a battle (plan §13); `far` is the name for text. */
 export const challenged = (far: string) => T.challenged.render(far)
 
-/** A Pokémon sent out: by the far trainer's name, or with "Go!" on the near side. */
-export function sentOut(mon: Mon, trainer: string): string {
+/**
+ * A Pokémon sent out: by the far trainer's name, or with "Go!" on the near side. A double's leads
+ * share one line, the left one first; `ally` is the right one.
+ */
+export function sentOut(mon: Mon, trainer: string, ally?: Mon): string {
+  if (ally !== undefined) {
+    const { name } = mon
+    return mon.side === 'far'
+      ? T.sentOutTwo.render(trainer, name, ally.name)
+      : T.goTwo.render(name, ally.name)
+  }
   return mon.side === 'far' ? T.sentOut.render(trainer, mon.name) : T.go.render(mon.name)
 }
 
@@ -175,6 +195,7 @@ const SIDE_STARTS: Readonly<Record<string, (side: Side) => string>> = {
   lightscreen: (side) => T.lightScreen.render(teamInside(side)),
   auroraveil: (side) => T.auroraVeil.render(teamInside(side)),
   safeguard: (side) => T.safeguard.render(teamAtStart(side)),
+  tailwind: (side) => T.tailwind.render(teamInside(side)),
 }
 
 /**
@@ -209,6 +230,7 @@ const SIDE_ENDS: Readonly<Record<string, (side: Side, condition: Effect) => stri
   lightscreen: (side) => T.lightScreenGone.render(teamAtStart(side)),
   auroraveil: (side, veil) => T.woreOff.render(teamAtStart(side), moveName(veil.name)),
   safeguard: (side) => T.safeguardGone.render(teamAtStart(side)),
+  tailwind: (side) => T.tailwindEnds.render(teamAtStart(side)),
 }
 
 /** The hazards whose end names the Pokémon that blew them away, by the condition's id. */

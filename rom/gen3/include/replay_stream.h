@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 8: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 9: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -13,15 +13,19 @@
 //
 // The order rules (#18), which the interpreter's validator and the decoder hold alike:
 // 1. INTRO comes at most once, as the first instruction.
-// 2. SEND_OUT needs INTRO before it and a side that has had no battler out yet.
-// 3. SWITCH_IN needs a side whose battler left by WITHDRAW or FAINT.
-// 4. Each side operand of the ops in REPLAY_ORDER_ON_FIELD_OPS names a side with a battler out;
+// 2. SEND_OUT needs INTRO before it and a position that has had no battler out yet.
+//    In a double a side's right SEND_OUT comes before its left one, whose throw brings both
+//    battlers out. Until then the right position has no battler out.
+// 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
+// 4. Each position that an op in REPLAY_ORDER_ON_FIELD_OPS names has a battler out;
 //    WITHDRAW and FAINT take it off. An ANIM of REPLAY_ORDER_FREE_ANIMS is free: the game plays
 //    the weather animations with no battler out, after a double KO.
-// 5. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
+// 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
+//    position of its own.
+// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
 //    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
 
-#define REPLAY_STREAM_VERSION        8
+#define REPLAY_STREAM_VERSION        9
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -34,7 +38,7 @@
 #define REPLAY_STREAM_OFFSET_HEADER_SIZE         0x02
 #define REPLAY_STREAM_OFFSET_TRAINER_SIZE        0x04
 #define REPLAY_STREAM_OFFSET_MON_SIZE            0x05
-#define REPLAY_STREAM_OFFSET_RESERVED            0x06
+#define REPLAY_STREAM_OFFSET_BATTLE_TYPE         0x06
 #define REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET 0x08
 #define REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH 0x0C
 
@@ -65,7 +69,8 @@
 #define REPLAY_MON_MAX_HP_LIMIT 0x7FFF
 
 // An instruction: u8 op, u8 size, then size bytes of operands. In the operands, side is a
-// REPLAY_SIDE_*, slot a party index, and HP is on the battle log's scale (maxHp of its mon).
+// battler's position (REPLAY_POSITION_*; a single has the two left ones alone), slot an index in
+// the party of that position's side, and HP is on the battle log's scale (maxHp of its mon).
 #define REPLAY_INSTRUCTION_HEADER_SIZE 2
 
 #define REPLAY_OP_END            0x00 // outcome u8 (REPLAY_OUTCOME_*); the last instruction
@@ -98,6 +103,7 @@
 #define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*): a battle script's pause before what follows
 #define REPLAY_OP_DYNAMAX        0x1C // side u8: the mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in of BattleScript_DynamaxBegins, the mark and B_ANIM_DYNAMAX_GROWTH
 #define REPLAY_OP_DYNAMAX_END    0x1D // side u8: the mon's Dynamax ends: no gimmick, "Lv" back and B_ANIM_FORM_CHANGE
+#define REPLAY_OP_TOGETHER       0x1E // count u8: the next count ops, all HIT or all HP, play at the same time
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -129,6 +135,7 @@
 #define REPLAY_OP_PAUSE_SIZE          1
 #define REPLAY_OP_DYNAMAX_SIZE        1
 #define REPLAY_OP_DYNAMAX_END_SIZE    1
+#define REPLAY_OP_TOGETHER_SIZE       1
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2
@@ -136,8 +143,19 @@
 
 // The stream's own enums. Species, moves, abilities, items and trainer pics are the expansion's
 // numbers; the interpreter maps these to the game's own.
-#define REPLAY_SIDE_NEAR 0 // the battler at B_POSITION_PLAYER_LEFT
-#define REPLAY_SIDE_FAR  1 // the battler at B_POSITION_OPPONENT_LEFT
+#define REPLAY_SIDE_NEAR 0
+#define REPLAY_SIDE_FAR  1
+
+// A single or a double, in the header.
+#define REPLAY_BATTLE_TYPE_SINGLE 0
+#define REPLAY_BATTLE_TYPE_DOUBLE 1
+
+// Where a battler stands, numbered as B_POSITION_*: the left positions first, each with its side's
+// REPLAY_SIDE_* number. A single has the two left ones alone.
+#define REPLAY_POSITION_NEAR       0
+#define REPLAY_POSITION_FAR        1
+#define REPLAY_POSITION_NEAR_RIGHT 2
+#define REPLAY_POSITION_FAR_RIGHT  3
 
 #define REPLAY_GENDER_MALE   0
 #define REPLAY_GENDER_FEMALE 1
@@ -213,8 +231,8 @@
 
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,
-// FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX and DYNAMAX_END, whose side operands
-// name a side with a battler out, and the five weather animations, which need none.
+// FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX and DYNAMAX_END, whose operands
+// name positions with a battler out, and the five weather animations, which need none.
 // replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit.
 #define REPLAY_ORDER_ON_FIELD_OPS 0x36EDB7A0
 #define REPLAY_ORDER_FREE_ANIMS   0x400F0
@@ -225,7 +243,7 @@ struct ReplayStreamHeader
     u16 headerSize;
     u8 trainerSize;
     u8 monSize;
-    u16 reserved;
+    u16 battleType; // REPLAY_BATTLE_TYPE_*
     u32 instructionsOffset; // from the start of the stream
     u32 instructionsLength;
 };
@@ -262,7 +280,7 @@ STATIC_ASSERT(offsetof(struct ReplayStreamHeader, version) == REPLAY_STREAM_OFFS
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, headerSize) == REPLAY_STREAM_OFFSET_HEADER_SIZE, ReplayStreamHeaderSizeOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, trainerSize) == REPLAY_STREAM_OFFSET_TRAINER_SIZE, ReplayStreamTrainerSizeOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, monSize) == REPLAY_STREAM_OFFSET_MON_SIZE, ReplayStreamMonSizeOffset);
-STATIC_ASSERT(offsetof(struct ReplayStreamHeader, reserved) == REPLAY_STREAM_OFFSET_RESERVED, ReplayStreamReservedOffset);
+STATIC_ASSERT(offsetof(struct ReplayStreamHeader, battleType) == REPLAY_STREAM_OFFSET_BATTLE_TYPE, ReplayStreamBattleTypeOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, instructionsOffset) == REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET, ReplayStreamInstructionsOffsetOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, instructionsLength) == REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStreamInstructionsLengthOffset);
 STATIC_ASSERT(sizeof(struct ReplayStreamHeader) == REPLAY_STREAM_HEADER_SIZE, ReplayStreamHeaderSize);
