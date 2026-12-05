@@ -7,7 +7,7 @@ import { toID } from '@pkmn/dex'
 
 import { isMaxGuard } from '../../script/max-guard'
 import type { Effect } from '../../script/types'
-import { held, type Mon, moveName, nameAtStart, nameInside, teamInside } from './names'
+import { heldEffectName, type Mon, moveName, nameAtStart, nameInside, teamInside } from './names'
 import { type Line, start } from './phrases-effects'
 import { ownPhrase, type Phrase, tagged } from './template'
 
@@ -79,7 +79,7 @@ const SINGLE_TURN: Readonly<Record<string, TurnLine>> = {
 export function singleTurn(who: Mon, effect: Effect, source?: Mon): Phrase {
   const text = SINGLE_TURN[idOf(effect)]?.(who, effect, source)
   if (text !== undefined) return { text }
-  const own = `${nameAtStart(who)} is ready with ${held(effect.name)}!`
+  const own = `${nameAtStart(who)} is ready with ${heldEffectName(effect.name)}!`
   return ownPhrase(own, `${effectWords(effect.name)} for one turn`)
 }
 
@@ -97,7 +97,7 @@ export function singleMove(who: Mon, effect: Effect): Phrase | undefined {
   if (SILENT_SINGLE_MOVE.has(id)) return undefined
   const text = SINGLE_MOVE[id]?.(who)
   if (text !== undefined) return { text }
-  const own = `${nameAtStart(who)} readied ${held(effect.name)}!`
+  const own = `${nameAtStart(who)} readied ${heldEffectName(effect.name)}!`
   return ownPhrase(own, `${effectWords(effect.name)} until the next move`)
 }
 
@@ -109,6 +109,6 @@ export function blocked(who: Mon, effect: Effect): Phrase {
   const id = idOf(effect)
   if (PROTECTING.has(id)) return { text: E.protected.render(who) }
   if (id === 'safeguard') return { text: E.safeguarded.render(who) }
-  const own = `${nameAtStart(who)} was protected by ${held(effect.name)}!`
+  const own = `${nameAtStart(who)} was protected by ${heldEffectName(effect.name)}!`
   return ownPhrase(own, `a block by ${effectWords(effect.name)}`)
 }

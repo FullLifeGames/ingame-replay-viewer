@@ -9,6 +9,7 @@ import {
   sideEnded,
   sideStarted,
   simulatorMessage,
+  terrainText,
   tie,
   weatherText,
   withdrawn,
@@ -210,6 +211,21 @@ describe('sides and the field (P1)', () => {
       text: 'Gravity took effect!',
       fallback: { kind: 'phrase', detail: phraseDetail('Gravity on the field') },
     })
+  })
+})
+
+describe('an effect on the field or a side, by its ID (#165)', () => {
+  it('names the effect in words in its line', () => {
+    const shield = { name: 'craftyshield' }
+    expect(fieldActivated({ name: 'deltastream' }).text).toBe(`Delta${NBSP}Stream took effect!`)
+    expect(sideStarted('far', shield).text).toBe(
+      `Crafty${NBSP}Shield took effect on the${NBSP}opposing side!`,
+    )
+    expect(sideEnded('near', shield, undefined, undefined).text).toBe(
+      `Your side's Crafty${NBSP}Shield wore off!`,
+    )
+    expect(terrainText({ name: 'gravity' }, 'start').text).toBe('Gravity took effect!')
+    expect(terrainText({ name: 'gravity' }, 'end').text).toBe('Gravity ended.')
   })
 })
 

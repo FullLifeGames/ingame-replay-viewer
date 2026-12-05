@@ -273,7 +273,7 @@ describe('decodeStream', () => {
     for (const [before, instruction] of cases) {
       const slot = STREAM.tablesEnd + before.flatMap(encodeInstruction).length + 3
       expect(patched([...before, instruction, END], slot, [2]), instruction.op).toThrow(
-        new RegExp(`${instruction.op} names near slot 2, which holds no mon`),
+        /names slot 3 of the near left position's party, which holds no Pokémon/,
       )
     }
     const operands = STREAM.tablesEnd + 2

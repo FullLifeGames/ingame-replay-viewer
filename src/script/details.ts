@@ -6,15 +6,16 @@
 import { Dex, toID } from '@pkmn/dex'
 
 /**
- * The words of an ID that Showdown's protocol writes for an effect and that the dex does not
- * name: a Mimicry or Soak type change, a Forest's Curse type added, a move with no PP left, the
- * heal of a Healing Wish.
+ * The IDs that Showdown's protocol writes for an effect and that the dex does not name: a Mimicry
+ * or Soak type change, a Forest's Curse type added, a move with no PP left, the heal of a Healing
+ * Wish or a Z-Parting Shot. `words` names it in a detail; `name` in a line of ours in the game,
+ * where it stands as a move's name stands ("is under …!", "'s … wore off!").
  */
-const PROTOCOL_WORDS: Readonly<Record<string, string>> = {
-  typechange: 'a type change',
-  typeadd: 'an added type',
-  nopp: 'no PP left',
-  healreplacement: 'the heal of the Pokémon that comes in',
+const PROTOCOL_IDS: Readonly<Record<string, { readonly words: string; readonly name: string }>> = {
+  typechange: { words: 'a type change', name: 'type change' },
+  typeadd: { words: 'an added type', name: 'added type' },
+  nopp: { words: 'no PP left', name: 'no PP' },
+  healreplacement: { words: 'the heal of the Pokémon that comes in', name: 'Z-Power heal' },
 }
 
 /** The protocol's name of a count that differs from its move's ID: Perish Song's `perish3`. */
@@ -31,26 +32,42 @@ function dexName(id: string): string | undefined {
 }
 
 /** Supreme Overlord with its count, or with none when the log writes none. */
-function fallenWords(count: string): string {
-  const name = Dex.abilities.get(SUPREME_OVERLORD).name
+function fallenWords(name: string, count: string): string {
   if (!/^\d+$/.test(count)) return `${name} with no count in the log`
   return `${name} with ${count} fainted ${count === '1' ? 'ally' : 'allies'}`
 }
 
-/** A counted effect (`perish3`, `stockpile2`, `fallen1`), or undefined for any other. */
-function countWords(id: string): string | undefined {
+interface Counted {
+  readonly name: string
+  readonly count: string
+  readonly fallen: boolean
+}
+
+/** A counted effect (`perish3`, `stockpile2`, `fallen1`) as its name and count, or undefined. */
+function counted(id: string): Counted | undefined {
   const [, stem = '', count = ''] = /^([a-z]+?)(\d+|undefined)$/.exec(id) ?? []
-  if (stem === FALLEN) return fallenWords(count)
+  if (stem === FALLEN)
+    return { name: Dex.abilities.get(SUPREME_OVERLORD).name, count, fallen: true }
   const move = Dex.moves.get(COUNTED_MOVES[stem] ?? stem)
-  return move.exists && /^\d+$/.test(count) ? `${move.name}'s count of ${count}` : undefined
+  return move.exists && /^\d+$/.test(count) ? { name: move.name, count, fallen: false } : undefined
+}
+
+function countWords({ name, count, fallen }: Counted): string {
+  return fallen ? fallenWords(name, count) : `${name}'s count of ${count}`
 }
 
 /** An ability that raises one stat (`quarkdrivespe`, `protosynthesisatk`), or undefined. */
-function raiseWords(id: string): string | undefined {
+function raised(id: string): { readonly ability: string; readonly stat: string } | undefined {
   const stat = Dex.stats.ids().find((each) => id.endsWith(each))
   if (stat === undefined) return undefined
   const ability = Dex.abilities.get(id.slice(0, -stat.length))
-  return ability.exists ? `${ability.name} raising ${Dex.stats.names[stat]}` : undefined
+  return ability.exists ? { ability: ability.name, stat: Dex.stats.names[stat] } : undefined
+}
+
+/** `name` without a kind before a colon: `pokemon: Mimikyu-Busted` as `Mimikyu-Busted`. */
+function withoutKind(name: string): string {
+  const rest = /^[a-z]+: (.+)$/.exec(name)?.[1]
+  return rest === undefined ? name : withoutKind(rest)
 }
 
 /**
@@ -59,11 +76,27 @@ function raiseWords(id: string): string | undefined {
  * colon (`pokemon: Mimikyu-Busted`) goes. An ID that none of them knows stays as it is.
  */
 export function effectWords(name: string): string {
-  const [, kind, rest = ''] = /^([a-z]+): (.+)$/.exec(name) ?? []
-  if (kind !== undefined) return effectWords(rest)
-  if (toID(name) !== name) return name
-  const words = PROTOCOL_WORDS[name] ?? dexName(name) ?? countWords(name) ?? raiseWords(name)
-  return words ?? name
+  const id = withoutKind(name)
+  if (toID(id) !== id) return id
+  const count = counted(id)
+  const raise = raised(id)
+  const words =
+    PROTOCOL_IDS[id]?.words ??
+    dexName(id) ??
+    (count && countWords(count)) ??
+    (raise && `${raise.ability} raising ${raise.stat}`)
+  return words ?? id
+}
+
+/**
+ * An effect's name for a line of ours in the game, which names it as the game names a move: the
+ * dex's name, with no count or raised stat (its detail keeps them), or the protocol's ID in words.
+ */
+export function effectName(name: string): string {
+  const id = withoutKind(name)
+  if (toID(id) !== id) return id
+  const words = PROTOCOL_IDS[id]?.name ?? dexName(id) ?? counted(id)?.name ?? raised(id)?.ability
+  return words ?? id
 }
 
 /** When an effect does something the stream holds no state for. */

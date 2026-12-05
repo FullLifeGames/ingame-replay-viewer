@@ -6,7 +6,7 @@ import { toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
 import {
-  held,
+  heldEffectName,
   itemName,
   type Mon,
   moveName,
@@ -230,7 +230,7 @@ type Started = TypeChange
 
 /** A start listed with what it names: our line, or the game's line that leaves the detail out. */
 function ownStart(who: Mon, effect: Effect, detail: string | undefined, game?: string): Phrase {
-  const text = game ?? `${nameAtStart(who)} is under ${held(effect.name)}!`
+  const text = game ?? `${nameAtStart(who)} is under ${heldEffectName(effect.name)}!`
   const what = detail === undefined ? 'starting' : `starting with ${detail}`
   return ownPhrase(text, `${effectWords(effect.name)} ${what}`)
 }
@@ -278,7 +278,7 @@ export function effectActivated(who: Mon | undefined, effect: Effect, source?: M
   const withSource = source && ACTS_WITH_SOURCE[id]
   const text = who && (withSource ? withSource(who, source) : ACTS[id]?.(who))
   if (text !== undefined) return { text }
-  const name = held(effect.name)
+  const name = heldEffectName(effect.name)
   const own = who === undefined ? `${name} took effect!` : `${nameAtStart(who)} used ${name}!`
   return ownPhrase(own, `${effectWords(effect.name)} acting`)
 }
@@ -305,7 +305,7 @@ export function effectEnded(who: Mon, effect: Effect): Phrase {
   const namingMove = isTrapping(effect.name) ? E.freed.render : ENDS_NAMING_MOVE[toID(effect.name)]
   const text = namingMove ? namingMove(who, moveName(effect.name)) : ENDS[toID(effect.name)]?.(who)
   if (text !== undefined) return { text }
-  const own = `${ownerAtStart(who)} ${held(effect.name)} wore off!`
+  const own = `${ownerAtStart(who)} ${heldEffectName(effect.name)} wore off!`
   return ownPhrase(own, `${effectWords(effect.name)} ending`)
 }
 

@@ -19,7 +19,7 @@ type Presences = Record<BattlerPosition, Presence>
 const RIGHT_OF = { near: 'nearRight', far: 'farRight' } as const
 
 /** A position in words (GLOSSARY "Position"): near and far are the left ones. */
-const POSITION_WORDS: Readonly<Record<BattlerPosition, string>> = {
+export const POSITION_WORDS: Readonly<Record<BattlerPosition, string>> = {
   near: 'near left',
   far: 'far left',
   nearRight: 'near right',
@@ -28,6 +28,10 @@ const POSITION_WORDS: Readonly<Record<BattlerPosition, string>> = {
 
 /** An op by its name in `replay_stream.h`, after `REPLAY_OP_`: `sendOut` as SEND_OUT. */
 const opName = (op: Op): string => op.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
+
+/** The instruction at index `at` of the stream, counted from 1, with its op: a refusal's start. */
+export const instructionAt = (at: number, op: Op): string =>
+  `the stream's instruction ${String(at + 1)}, ${opName(op)},`
 
 /** The names whose bit is set in `mask`, by their number. */
 function namesIn<K extends string>(numbers: Readonly<Record<K, number>>, mask: number): Set<K> {
@@ -62,7 +66,7 @@ export function checkOrder({ battleType, instructions }: Checked): void {
   const presences: Presences = { near: 'none', far: 'none', nearRight: right, farRight: right }
   const introduced = instructions[0]?.op === 'intro'
   instructions.forEach((instruction, at) => {
-    const where = `the stream's instruction ${String(at + 1)}, ${opName(instruction.op)},`
+    const where = instructionAt(at, instruction.op)
     if (instruction.op === 'intro' && at !== 0) {
       throw new Gen3Error(`${where} is not the first instruction`)
     }

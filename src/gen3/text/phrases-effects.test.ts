@@ -37,13 +37,26 @@ describe('an effect that starts (P1)', () => {
     })
   })
 
-  // The protocol writes these effects as IDs; a detail names them in words (#165).
+  // The protocol writes these effects as IDs; a detail and the line name them in words (#165).
   it.each([
-    ['quarkdrivespe', 'Quark Drive raising Speed starting'],
-    ['stockpile1', "Stockpile's count of 1 starting"],
-  ])('names the effect %s in words in its fallback', (effect, scene) => {
+    ['quarkdrivespe', 'Quark Drive raising Speed starting', `Quark${NBSP}Drive`],
+    ['protosynthesisspa', 'Protosynthesis raising Special Attack starting', 'Protosynthesis'],
+    ['stockpile1', "Stockpile's count of 1 starting", 'Stockpile'],
+  ])('names the effect %s in words in its fallback and its line', (effect, scene, name) => {
     const { event, mon } = sceneOf('effectStart', `|-start|p2a: Tyranitar|${effect}`)
-    expect(effectStarted(mon(event.who), event.effect).fallback?.detail).toBe(phraseDetail(scene))
+    expect(effectStarted(mon(event.who), event.effect)).toEqual({
+      text: `The opposing Tyranitar is under ${name}!`,
+      fallback: { kind: 'phrase', detail: phraseDetail(scene) },
+    })
+  })
+
+  it('names a type change to a type the line leaves out in words (#165)', () => {
+    const line = '|-start|p2b: Tyranitar|typechange|???|[from] move: Burn Up'
+    const { event, mon } = sceneOf('effectStart', line)
+    const by = { cause: event.cause, detail: event.detail }
+    expect(effectStarted(mon(event.who), event.effect, by).text).toBe(
+      `The opposing Tyranitar is under type${NBSP}change!`,
+    )
   })
 
   it('words a type change with the type the line names (#88)', () => {
@@ -139,10 +152,19 @@ describe('an effect that acts (P1)', () => {
 })
 
 describe('an effect that acts, by its ID (#165)', () => {
-  it('names Delta Stream in words in its fallback', () => {
+  it('names Delta Stream in words in its fallback and its line', () => {
     const { event, mon } = sceneOf('effectActivate', '|-activate|p2a: Tyranitar|deltastream')
-    expect(effectActivated(event.who && mon(event.who), event.effect).fallback?.detail).toBe(
-      phraseDetail('Delta Stream acting'),
+    expect(effectActivated(event.who && mon(event.who), event.effect)).toEqual({
+      text: `The opposing Tyranitar used Delta${NBSP}Stream!`,
+      fallback: { kind: 'phrase', detail: phraseDetail('Delta Stream acting') },
+    })
+    expect(effectActivated(undefined, event.effect).text).toBe(`Delta${NBSP}Stream took effect!`)
+  })
+
+  it("names Z-Parting Shot's heal of the Pokémon that comes in in words", () => {
+    const { event, mon } = sceneOf('effectActivate', '|-activate|p1a: Dugtrio|healreplacement')
+    expect(effectActivated(event.who && mon(event.who), event.effect).text).toBe(
+      `Dugtrio used Z-Power${NBSP}heal!`,
     )
   })
 })
@@ -168,6 +190,13 @@ describe('an effect that ends (P1)', () => {
     expect(effectEnded(mon(event.who), event.effect)).toEqual({
       text: "The opposing Tyranitar's Taunt wore off!",
     })
+  })
+
+  it('names an effect the protocol writes as an ID in words as it ends (#165)', () => {
+    const { event, mon } = sceneOf('effectEnd', '|-end|p1a: Dugtrio|quarkdrivespe')
+    expect(effectEnded(mon(event.who), event.effect).text).toBe(
+      `Dugtrio's Quark${NBSP}Drive wore off!`,
+    )
   })
 
   it('gives an effect without a message our wording and a fallback', () => {

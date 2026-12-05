@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   abilityDetail,
   characterDetail,
+  effectName,
   effectWords,
   formByCauseDetail,
   formDetail,
@@ -50,6 +51,35 @@ describe('effectWords', () => {
   it('keeps an ID that the dex does not know', () => {
     expect(effectWords('slp')).toBe('slp')
   })
+})
+
+// A line of ours in the game names an effect as the game names a move or an ability: by its name
+// alone, with no count or stat, which the line's detail keeps (#165).
+describe('effectName', () => {
+  it.each([
+    ['perish3', 'Perish Song'],
+    ['stockpile1', 'Stockpile'],
+    ['fallen2', 'Supreme Overlord'],
+    ['fallenundefined', 'Supreme Overlord'],
+    ['quarkdrivespe', 'Quark Drive'],
+    ['protosynthesisatk', 'Protosynthesis'],
+    ['mindblown', 'Mind Blown'],
+    ['deltastream', 'Delta Stream'],
+    ['pokemon: Mimikyu-Busted', 'Mimikyu-Busted'],
+    ['typechange', 'type change'],
+    ['typeadd', 'added type'],
+    ['nopp', 'no PP'],
+    ['healreplacement', 'Z-Power heal'],
+  ])('names %s %j', (name, words) => {
+    expect(effectName(name)).toBe(words)
+  })
+
+  it.each(['Magma Storm', 'Strong Winds', 'slp'])(
+    'keeps %j, a name or an ID no one knows',
+    (name) => {
+      expect(effectName(name)).toBe(name)
+    },
+  )
 })
 
 describe('the details of a fallback', () => {

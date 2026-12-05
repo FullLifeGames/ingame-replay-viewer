@@ -57,7 +57,9 @@ describe('encodeStream', () => {
   it("finds a right position's Pokémon in its side's party (#160)", () => {
     const item = (slot: number): Instruction => ({ op: 'item', side: 'nearRight', slot, item: 1 })
     expect(() => encodeStream(doubleOf([item(1), END]))).not.toThrow()
-    expect(() => encodeStream(doubleOf([item(4), END]))).toThrow(/item names nearRight slot 4/)
+    expect(() => encodeStream(doubleOf([item(4), END]))).toThrow(
+      "the stream's instruction 1, ITEM, names slot 5 of the near right position's party, which holds no Pokémon",
+    )
   })
 
   it('writes the trainers near first, names EOS-padded', () => {
@@ -138,7 +140,9 @@ describe('encodeStream', () => {
     const empty = { ...stream.parties, far: Array<null>(6).fill(null) }
     expect(() => encodeStream({ ...stream, parties: empty })).toThrow(/far party holds no mon/)
     const item: Instruction = { op: 'item', side: 'near', slot: 4, item: 1 }
-    expect(() => encodeStream(streamOf([item, END]))).toThrow(/item names near slot 4/)
+    expect(() => encodeStream(streamOf([item, END]))).toThrow(
+      /ITEM, names slot 5 of the near left position's party/,
+    )
     const none = {
       ...stream.parties,
       near: [{ ...DUGTRIO, species: 0 }, ...stream.parties.near.slice(1)],

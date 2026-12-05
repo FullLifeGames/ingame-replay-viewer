@@ -6,7 +6,7 @@ import { Dex, toID } from '@pkmn/dex'
 import type { Effect } from '../../script/types'
 import {
   abilityName,
-  held,
+  heldEffectName,
   itemName,
   type Mon,
   moveName,
@@ -111,7 +111,7 @@ function hurtByKind(who: Mon, cause: Effect, source: Mon | undefined): string | 
 export function hurt(who: Mon, cause: Effect, source: Mon | undefined): Phrase {
   const text = HURT_BY[toID(cause.name)]?.(who) ?? hurtByKind(who, cause, source)
   if (text !== undefined) return { text }
-  const own = `${nameAtStart(who)} was hurt by ${held(cause.name)}!`
+  const own = `${nameAtStart(who)} was hurt by ${heldEffectName(cause.name)}!`
   return ownPhrase(own, `damage from ${effectWords(cause.name)}`)
 }
 

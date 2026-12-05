@@ -149,7 +149,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     ['Protean', '|[from] ability: Protean'],
   ])('lists a third type added with %s and says our line', (_, cause) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typeadd|Ghost${cause}`)
-    expect(texts.at(-1)).toBe('Dugtrio is under typeadd!')
+    expect(texts.at(-1)).toBe('Dugtrio is under added type!')
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
       kind: 'phrase',
       detail: phraseDetail('an added type starting with Ghost'),
@@ -163,7 +163,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     ['Flying', 'move: Double Shock'],
   ])('lists the change to %s by %s and says our line', (type, cause) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typechange|${type}|[from] ${cause}`)
-    expect(texts.at(-1)).toBe('Dugtrio is under typechange!')
+    expect(texts.at(-1)).toBe('Dugtrio is under type change!')
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
       kind: 'phrase',
       detail: phraseDetail(`a type change starting with ${type}`),
@@ -172,7 +172,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
 
   it.each(['Fire/Flying', '???'])('lists a change to %s and says our line', (type) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typechange|${type}`)
-    expect(texts).toEqual(['Dugtrio is under typechange!'])
+    expect(texts).toEqual(['Dugtrio is under type change!'])
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual([
       { kind: 'phrase', detail: phraseDetail(`a type change starting with ${type}`) },
     ])
@@ -182,7 +182,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     const { texts, fallbacks } = linesOf(
       '|-start|p1a: Dugtrio|typechange|[from] move: Reflect Type',
     )
-    expect(texts).toEqual(['Dugtrio is under typechange!'])
+    expect(texts).toEqual(['Dugtrio is under type change!'])
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual([
       { kind: 'phrase', detail: phraseDetail('a type change starting') },
     ])

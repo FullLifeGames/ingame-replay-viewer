@@ -45,12 +45,16 @@ describe('damage from a cause (P1)', () => {
 
   // The protocol writes a recoil's move and Disguise's bust as IDs and names (#165).
   it.each([
-    ['highjumpkick', 'damage from High Jump Kick'],
-    ['pokemon: Mimikyu-Busted', 'damage from Mimikyu-Busted'],
-  ])('names the cause %s in words in its fallback', (from, scene) => {
+    ['highjumpkick', 'damage from High Jump Kick', `High${NBSP}Jump${NBSP}Kick`],
+    ['mindblown', 'damage from Mind Blown', `Mind${NBSP}Blown`],
+    ['pokemon: Mimikyu-Busted', 'damage from Mimikyu-Busted', 'Mimikyu-Busted'],
+  ])('names the cause %s in words in its fallback and its line', (from, scene, name) => {
     const { event, mon } = damage(from)
     if (event.cause === undefined) throw new Error('no cause')
-    expect(hurt(mon(event.who), event.cause, undefined).fallback?.detail).toBe(phraseDetail(scene))
+    expect(hurt(mon(event.who), event.cause, undefined)).toEqual({
+      text: `Dugtrio was hurt by ${name}!`,
+      fallback: { kind: 'phrase', detail: phraseDetail(scene) },
+    })
   })
 
   it('gives an ability without its source our wording and a fallback', () => {

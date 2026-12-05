@@ -6,7 +6,15 @@ import { toID } from '@pkmn/dex'
 
 import type { Effect, Side } from '../../script/types'
 import { type Fitted, fitCharset } from './charset'
-import { held, type Mon, moveName, nameAtStart, teamAtStart, teamInside } from './names'
+import {
+  held,
+  heldEffectName,
+  type Mon,
+  moveName,
+  nameAtStart,
+  teamAtStart,
+  teamInside,
+} from './names'
 import { ownPhrase, type Phrase, tagged } from './template'
 
 type Phase = 'start' | 'upkeep' | 'end'
@@ -221,7 +229,7 @@ export function sideStarted(side: Side, condition: Effect, user?: Mon): Phrase {
   const byUser = SIDE_STARTS_BY_USER[id]
   const text = user && byUser ? byUser(user) : SIDE_STARTS[id]?.(side)
   if (text !== undefined) return { text }
-  const own = `${held(condition.name)} took effect on ${teamInside(side)} side!`
+  const own = `${heldEffectName(condition.name)} took effect on ${teamInside(side)} side!`
   return ownPhrase(own, `${effectWords(condition.name)} starting on a side`)
 }
 
@@ -269,13 +277,16 @@ export function sideEnded(
 ): Phrase {
   const text = sideEndText(side, condition, source, cause)
   if (text !== undefined) return { text }
-  const own = T.woreOff.render(teamAtStart(side), held(condition.name))
+  const own = T.woreOff.render(teamAtStart(side), heldEffectName(condition.name))
   return ownPhrase(own, `${effectWords(condition.name)} ending on a side`)
 }
 
 export function fieldActivated(effect: Effect): Phrase {
   if (toID(effect.name) === 'perishsong') return { text: T.perishSong.render() }
-  return ownPhrase(`${held(effect.name)} took effect!`, `${effectWords(effect.name)} on the field`)
+  return ownPhrase(
+    `${heldEffectName(effect.name)} took effect!`,
+    `${effectWords(effect.name)} on the field`,
+  )
 }
 
 type TerrainPhase = 'start' | 'end'
@@ -293,7 +304,9 @@ export function terrainText(terrain: Effect, phase: TerrainPhase): Phrase {
   const text = TERRAINS[toID(terrain.name)]?.[phase]()
   if (text !== undefined) return { text }
   const own =
-    phase === 'start' ? `${held(terrain.name)} took effect!` : `${held(terrain.name)} ended.`
+    phase === 'start'
+      ? `${heldEffectName(terrain.name)} took effect!`
+      : `${heldEffectName(terrain.name)} ended.`
   return ownPhrase(own, `${effectWords(terrain.name)} at its ${phase}`)
 }
 
