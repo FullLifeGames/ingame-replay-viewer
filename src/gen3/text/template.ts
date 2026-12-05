@@ -2,6 +2,7 @@
 // pinned `src/battle_message.c` whose string it mirrors. The pinned-tree spec
 // `scripts/gen3-phrases.test.ts` renders that string and holds the two equal; nothing of the file
 // lives in this repository.
+import { phraseDetail } from '../../script/details'
 
 /** `STRINGID_*` through `gBattleStringsTable`, or a `sText_*`/`gText_*` string of the file. */
 export type MessageId = `STRINGID_${string}` | `sText_${string}` | `gText_${string}`
@@ -35,7 +36,7 @@ export interface Phrase {
 
 /** The fallback of `scene`, which the game has no message for. */
 export function phraseGap(scene: string): PhraseFallback {
-  return { kind: 'phrase', detail: `no game message for ${scene}` }
+  return { kind: 'phrase', detail: phraseDetail(scene) }
 }
 
 /** Our wording for `scene`, listed as a fallback. */

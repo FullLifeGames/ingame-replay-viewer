@@ -248,7 +248,7 @@ describe('decodeStream', () => {
   it('refuses a MOVE before any SEND_OUT, as the ROM does (#18)', () => {
     const move: Instruction = { op: 'move', user: 'near', target: 'far', move: 1, animTurn: 0 }
     expect(() => decodeStream(rawBytes(streamOf([{ op: 'intro' }, move, END])))).toThrow(
-      'move at 1 names near, which has no battler out',
+      "the stream's instruction 2, MOVE, names the near left position, where no Pokémon is out",
     )
     expect(decodeStream(rawBytes(streamWithLeads([move, END])))).toEqual(
       streamWithLeads([move, END]),

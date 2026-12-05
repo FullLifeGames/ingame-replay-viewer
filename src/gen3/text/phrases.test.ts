@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { Gen3Error } from '../errors'
 import { encodeText } from './charset'
 import {
@@ -49,7 +50,7 @@ describe('move phrases (P1)', () => {
     const { event, mon } = sceneOf('miss', '|-miss|p2a: Tyranitar')
     expect(missed(mon(event.user), undefined)).toEqual({
       text: "The opposing Tyranitar's attack missed!",
-      fallback: { kind: 'phrase', detail: 'no game message for a miss without a target' },
+      fallback: { kind: 'phrase', detail: phraseDetail('a miss without a target') },
     })
   })
 

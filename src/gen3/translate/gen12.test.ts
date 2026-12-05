@@ -1,6 +1,7 @@
 // The lines Gen 1 and Gen 2 replays add (#60), as the Gen 3 backend plays them.
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { decodeStream } from '../stream/decode'
 import { plain, sceneOf, streamOfLog } from '../testing'
@@ -22,7 +23,7 @@ describe('a miss without a target (Gen 1 and 2)', () => {
   it('keeps our line where no move with a target comes before it', () => {
     expect(sceneOf('|-miss|p1a: Dugtrio').map(plain)).toEqual(["Dugtrio's attack missed!"])
     expect(fallbacksOf('|-miss|p1a: Dugtrio')).toEqual([
-      { line: NEXT, kind: 'phrase', detail: 'no game message for a miss without a target' },
+      { line: NEXT, kind: 'phrase', detail: phraseDetail('a miss without a target') },
     ])
   })
 })
@@ -182,7 +183,7 @@ describe('Disable (Gen 1 to 3)', () => {
       {
         line: NEXT,
         kind: 'phrase',
-        detail: 'no game message for confusion starting with Body Slam',
+        detail: phraseDetail('Confusion starting with Body Slam'),
       },
     ])
   })
@@ -243,7 +244,7 @@ describe("Gen 1's partial trap, which keeps its target from moving", () => {
       {
         line: NEXT,
         kind: 'phrase',
-        detail: 'no game message for a Pokémon a partial trap keeps from moving',
+        detail: phraseDetail('a Pokémon a partial trap keeps from moving'),
       },
     ])
   })

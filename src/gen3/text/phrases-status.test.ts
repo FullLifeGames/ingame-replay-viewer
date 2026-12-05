@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { cant, itemCured, rested, statusCured, statusGiven, teamCured } from './phrases-status'
 import { sceneOf } from './testing'
 
@@ -53,7 +54,7 @@ describe('status phrases (P1)', () => {
       'Refresh',
       {
         text: "Dugtrio's team was cured!",
-        fallback: { kind: 'phrase', detail: 'no game message for a team cured by Refresh' },
+        fallback: { kind: 'phrase', detail: phraseDetail('a team cured by Refresh') },
       },
     ],
   ])('words a team cure by %s', (move, phrase) => {
@@ -67,7 +68,7 @@ describe('a team cure with no cause (P1)', () => {
     const { event, mon } = sceneOf('cureTeam', '|-cureteam|p1a: Dugtrio')
     expect(teamCured(mon(event.who), event.cause).fallback).toEqual({
       kind: 'phrase',
-      detail: 'no game message for a team cured',
+      detail: phraseDetail('a team cured'),
     })
   })
 })
@@ -93,8 +94,15 @@ describe('a Pokémon that cannot move (P1)', () => {
     const { event, mon } = sceneOf('cant', '|cant|p2a: Tyranitar|Sky Drop')
     expect(cant(mon(event.who), event.reason, event.move)).toEqual({
       text: "The opposing Tyranitar couldn't move!",
-      fallback: { kind: 'phrase', detail: 'no game message for a Pokémon held back by Sky Drop' },
+      fallback: { kind: 'phrase', detail: phraseDetail('a Pokémon held back by Sky Drop') },
     })
+  })
+
+  it('names a reason the protocol writes as an ID in words (#165)', () => {
+    const { event, mon } = sceneOf('cant', '|cant|p2a: Tyranitar|nopp')
+    expect(cant(mon(event.who), event.reason, event.move).fallback?.detail).toBe(
+      phraseDetail('a Pokémon held back by no PP left'),
+    )
   })
 
   it('gives a move-bound reason without its move our wording too', () => {

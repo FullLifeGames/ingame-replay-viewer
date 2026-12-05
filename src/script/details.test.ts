@@ -11,6 +11,7 @@ import {
   keywordDetail,
   moveDetail,
   noStateDetail,
+  phraseDetail,
   sharedSlotDetail,
   teraTypeDetail,
 } from './details'
@@ -27,6 +28,7 @@ describe('effectWords', () => {
     ['deltastream', 'Delta Stream'],
     ['pokemon: Mimikyu-Busted', 'Mimikyu-Busted'],
     ['typechange', 'a type change'],
+    ['typeadd', 'an added type'],
     ['nopp', 'no PP left'],
     ['healreplacement', 'the heal of the Pokémon that comes in'],
   ])('says %s as %j', (name, words) => {
@@ -115,5 +117,13 @@ describe('the details of a fallback', () => {
 
   it('say a keyword argument by its name', () => {
     expect(keywordDetail('still')).toBe('keyword argument [still]')
+  })
+})
+
+describe('phraseDetail', () => {
+  it('says the game has no line for the scene and our words show', () => {
+    expect(phraseDetail('Sticky Web acting')).toBe(
+      'the game has no line for Sticky Web acting; our words show',
+    )
   })
 })

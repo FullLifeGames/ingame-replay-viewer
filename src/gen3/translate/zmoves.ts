@@ -17,7 +17,7 @@ import { Dex } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
 import type { PokemonRef } from '../../script/types'
-import { Gen3Error } from '../errors'
+import { Gen3Error, logLineOf } from '../errors'
 import {
   notFullyProtected,
   saysAllStatsUp,
@@ -33,10 +33,8 @@ import { playStatRun } from './stats'
 function zMoveAfter({ who, line }: EventOf<'zPower'>, ctx: Context): EventOf<'move'> {
   const next = ctx.near(1)
   if (next?.kind === 'move' && next.zMove === true && sameMon(next.user, who)) return next
-  const mon = `${who.side} ${String(who.index)}`
-  throw new Gen3Error(
-    `the Z-Power of ${mon} at line ${String(line)} is followed by no Z-Move of its own`,
-  )
+  const at = logLineOf(line, who, ctx.revealed(who))
+  throw new Gen3Error(`the Z-Power on ${at} is followed by no Z-Move of its own`)
 }
 
 type ZEffectLine = EventOf<'statChange'> | EventOf<'statLimit'>

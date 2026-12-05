@@ -7,10 +7,12 @@ import { Dex, toID } from '@pkmn/dex'
 
 /**
  * The words of an ID that Showdown's protocol writes for an effect and that the dex does not
- * name: a Mimicry or Soak type change, a move with no PP left, the heal of a Healing Wish.
+ * name: a Mimicry or Soak type change, a Forest's Curse type added, a move with no PP left, the
+ * heal of a Healing Wish.
  */
 const PROTOCOL_WORDS: Readonly<Record<string, string>> = {
   typechange: 'a type change',
+  typeadd: 'an added type',
   nopp: 'no PP left',
   healreplacement: 'the heal of the Pokémon that comes in',
 }
@@ -151,6 +153,10 @@ export function characterDetail(
   const shows = outside.length === 1 ? 'it shows' : 'they show'
   return `"${text}" has ${listWords(outside)}, which the game's font lacks; ${shows} as ${replacement}`
 }
+
+/** A scene the game has no line for, such as "Sticky Web acting": a line of ours shows instead. */
+export const phraseDetail = (scene: string): string =>
+  `the game has no line for ${scene}; our words show`
 
 /** The detail of a line dropped for a keyword argument that no rule shows. */
 export function keywordDetail(name: string): string {

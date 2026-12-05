@@ -2,6 +2,7 @@
 // they keep off (plan §5): Protect, with Max Guard on its lines, Endure, Focus Punch's focus,
 // Snatch, Destiny Bond, Grudge, Safeguard, and what helps an ally (#160): Follow Me, Rage Powder,
 // Helping Hand, Wide Guard.
+import { effectWords } from '../../script/details'
 import { toID } from '@pkmn/dex'
 
 import { isMaxGuard } from '../../script/max-guard'
@@ -79,7 +80,7 @@ export function singleTurn(who: Mon, effect: Effect, source?: Mon): Phrase {
   const text = SINGLE_TURN[idOf(effect)]?.(who, effect, source)
   if (text !== undefined) return { text }
   const own = `${nameAtStart(who)} is ready with ${held(effect.name)}!`
-  return ownPhrase(own, `${effect.name} for one turn`)
+  return ownPhrase(own, `${effectWords(effect.name)} for one turn`)
 }
 
 const SINGLE_MOVE: Readonly<Record<string, Line>> = {
@@ -97,7 +98,7 @@ export function singleMove(who: Mon, effect: Effect): Phrase | undefined {
   const text = SINGLE_MOVE[id]?.(who)
   if (text !== undefined) return { text }
   const own = `${nameAtStart(who)} readied ${held(effect.name)}!`
-  return ownPhrase(own, `${effect.name} until the next move`)
+  return ownPhrase(own, `${effectWords(effect.name)} until the next move`)
 }
 
 /** The moves whose block says Protect's line (`BattleScript_TargetProtected`). */
@@ -109,5 +110,5 @@ export function blocked(who: Mon, effect: Effect): Phrase {
   if (PROTECTING.has(id)) return { text: E.protected.render(who) }
   if (id === 'safeguard') return { text: E.safeguarded.render(who) }
   const own = `${nameAtStart(who)} was protected by ${held(effect.name)}!`
-  return ownPhrase(own, `a block by ${effect.name}`)
+  return ownPhrase(own, `a block by ${effectWords(effect.name)}`)
 }

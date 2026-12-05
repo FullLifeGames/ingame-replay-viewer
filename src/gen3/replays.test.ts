@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import slotHeader from '../../rom/gen3/include/replay_slot.h?raw'
 import { buildBattleScript } from '../script/build'
+import { phraseDetail } from '../script/details'
 import type { ScriptEvent } from '../script/events'
 import type { Side } from '../script/types'
 import { DOUBLES_REPLAYS, REPLAYS, replayScript } from '../script/testing'
@@ -239,7 +240,7 @@ describe('the content-gap test', () => {
     const stream = gen1StreamOf('|turn|1', '|-miss|p1a: Dugtrio')
 
     expect(listed(contentGaps(stream, 1))).toEqual([
-      '9: no game message for a miss without a target',
+      `9: ${phraseDetail('a miss without a target')}`,
     ])
   })
 })

@@ -1,5 +1,6 @@
 // Phrases for HP changes with a cause (plan §5): damage from weather, hazards, status, recoil,
 // items and abilities, and healing. A move's own damage has no line of its own.
+import { effectWords } from '../../script/details'
 import { Dex, toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
@@ -111,7 +112,7 @@ export function hurt(who: Mon, cause: Effect, source: Mon | undefined): Phrase {
   const text = HURT_BY[toID(cause.name)]?.(who) ?? hurtByKind(who, cause, source)
   if (text !== undefined) return { text }
   const own = `${nameAtStart(who)} was hurt by ${held(cause.name)}!`
-  return ownPhrase(own, `damage from ${cause.name}`)
+  return ownPhrase(own, `damage from ${effectWords(cause.name)}`)
 }
 
 /**

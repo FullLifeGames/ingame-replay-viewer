@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { blocked, singleTurn } from './phrases-turn'
 import { sceneOf } from './testing'
 
@@ -29,7 +30,7 @@ describe('an effect for one turn, and a block (P1)', () => {
     })
     expect(blocked(mon(event.who), { name: 'Magic Coat', kind: 'move' })).toEqual({
       text: `The opposing Tyranitar was protected by Magic${NBSP}Coat!`,
-      fallback: { kind: 'phrase', detail: 'no game message for a block by Magic Coat' },
+      fallback: { kind: 'phrase', detail: phraseDetail('a block by Magic Coat') },
     })
   })
 

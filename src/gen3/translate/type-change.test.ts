@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { noStateDetail } from '../../script/details'
+import { noStateDetail, phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
@@ -152,7 +152,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     expect(texts.at(-1)).toBe('Dugtrio is under typeadd!')
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
       kind: 'phrase',
-      detail: 'no game message for typeadd starting with Ghost',
+      detail: phraseDetail('an added type starting with Ghost'),
     })
   })
 
@@ -166,7 +166,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     expect(texts.at(-1)).toBe('Dugtrio is under typechange!')
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
       kind: 'phrase',
-      detail: `no game message for typechange starting with ${type}`,
+      detail: phraseDetail(`a type change starting with ${type}`),
     })
   })
 
@@ -174,7 +174,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typechange|${type}`)
     expect(texts).toEqual(['Dugtrio is under typechange!'])
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual([
-      { kind: 'phrase', detail: `no game message for typechange starting with ${type}` },
+      { kind: 'phrase', detail: phraseDetail(`a type change starting with ${type}`) },
     ])
   })
 
@@ -184,7 +184,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     )
     expect(texts).toEqual(['Dugtrio is under typechange!'])
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual([
-      { kind: 'phrase', detail: 'no game message for typechange starting' },
+      { kind: 'phrase', detail: phraseDetail('a type change starting') },
     ])
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { healed, hpSet, hurt, wishCameTrue } from './phrases-hp'
 import { sceneOf } from './testing'
 
@@ -38,8 +39,18 @@ describe('damage from a cause (P1)', () => {
     if (event.cause === undefined) throw new Error('no cause')
     expect(hurt(mon(event.who), event.cause, undefined)).toEqual({
       text: `Dugtrio was hurt by Solar${NBSP}Flare!`,
-      fallback: { kind: 'phrase', detail: 'no game message for damage from Solar Flare' },
+      fallback: { kind: 'phrase', detail: phraseDetail('damage from Solar Flare') },
     })
+  })
+
+  // The protocol writes a recoil's move and Disguise's bust as IDs and names (#165).
+  it.each([
+    ['highjumpkick', 'damage from High Jump Kick'],
+    ['pokemon: Mimikyu-Busted', 'damage from Mimikyu-Busted'],
+  ])('names the cause %s in words in its fallback', (from, scene) => {
+    const { event, mon } = damage(from)
+    if (event.cause === undefined) throw new Error('no cause')
+    expect(hurt(mon(event.who), event.cause, undefined).fallback?.detail).toBe(phraseDetail(scene))
   })
 
   it('gives an ability without its source our wording and a fallback', () => {

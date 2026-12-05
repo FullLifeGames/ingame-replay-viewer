@@ -4,6 +4,7 @@
 // lines (`BattleScript_AirBalloonMsgInRet`, `BattleScript_AirBalloonMsgPop`).
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { itemOf } from '../tables/lookup'
 import { plain, streamOfLog } from '../testing'
@@ -35,7 +36,7 @@ describe('Custap Berry', () => {
   it('keeps our wording and its fallback for a `[consumed]` line with no berry eaten before', () => {
     const result = streamOfLog(CONSUMED)
     expect(fallbacksFrom(result, NEXT)).toMatchObject([
-      { kind: 'phrase', detail: 'no game message for Custap Berry acting' },
+      { kind: 'phrase', detail: phraseDetail('Custap Berry acting') },
     ])
   })
 })

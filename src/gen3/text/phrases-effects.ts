@@ -1,6 +1,7 @@
 // Phrases for effects on one Pokémon (plan §5): Substitute, Leech Seed, confusion, the perish
 // count, partial traps and the like as they start, act and end. Effects for one turn or one move,
 // and blocks, are in `phrases-turn.ts`.
+import { effectWords } from '../../script/details'
 import { toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
@@ -231,7 +232,7 @@ type Started = TypeChange
 function ownStart(who: Mon, effect: Effect, detail: string | undefined, game?: string): Phrase {
   const text = game ?? `${nameAtStart(who)} is under ${held(effect.name)}!`
   const what = detail === undefined ? 'starting' : `starting with ${detail}`
-  return ownPhrase(text, `${effect.name} ${what}`)
+  return ownPhrase(text, `${effectWords(effect.name)} ${what}`)
 }
 
 /**
@@ -279,7 +280,7 @@ export function effectActivated(who: Mon | undefined, effect: Effect, source?: M
   if (text !== undefined) return { text }
   const name = held(effect.name)
   const own = who === undefined ? `${name} took effect!` : `${nameAtStart(who)} used ${name}!`
-  return ownPhrase(own, `${effect.name} acting`)
+  return ownPhrase(own, `${effectWords(effect.name)} acting`)
 }
 
 const ENDS: Readonly<Record<string, Line>> = {
@@ -305,7 +306,7 @@ export function effectEnded(who: Mon, effect: Effect): Phrase {
   const text = namingMove ? namingMove(who, moveName(effect.name)) : ENDS[toID(effect.name)]?.(who)
   if (text !== undefined) return { text }
   const own = `${ownerAtStart(who)} ${held(effect.name)} wore off!`
-  return ownPhrase(own, `${effect.name} ending`)
+  return ownPhrase(own, `${effectWords(effect.name)} ending`)
 }
 
 /** `who`'s rage builds as a hit raises its Attack. */

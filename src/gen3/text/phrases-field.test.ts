@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import {
   challenged,
   draggedOut,
@@ -92,7 +93,7 @@ describe('weather (P1)', () => {
   it('gives a weather without a Gen 3 message our wording and a fallback', () => {
     expect(weatherText('Heavy Rain', 'start')).toEqual({
       text: 'The weather changed to Heavy\u00a0Rain!',
-      fallback: { kind: 'phrase', detail: 'no game message for Heavy Rain at its start' },
+      fallback: { kind: 'phrase', detail: phraseDetail('Heavy Rain at its start') },
     })
   })
 })
@@ -186,7 +187,7 @@ describe('sides and the field (P1)', () => {
     const { event } = sceneOf('sideEnd', '|-sideend|p2: Bob|move: Toxic Spikes')
     expect(sideEnded(event.side, event.condition, undefined, undefined).fallback).toEqual({
       kind: 'phrase',
-      detail: 'no game message for Toxic Spikes ending on a side',
+      detail: phraseDetail('Toxic Spikes ending on a side'),
     })
   })
 
@@ -196,7 +197,7 @@ describe('sides and the field (P1)', () => {
     const ended = sceneOf('sideEnd', '|-sideend|p2: Bob|Spikes').event
     expect(sideEnded(ended.side, ended.condition, undefined, undefined)).toEqual({
       text: "The\u00a0opposing side's Spikes wore off!",
-      fallback: { kind: 'phrase', detail: 'no game message for Spikes ending on a side' },
+      fallback: { kind: 'phrase', detail: phraseDetail('Spikes ending on a side') },
     })
   })
 
@@ -207,7 +208,7 @@ describe('sides and the field (P1)', () => {
     })
     expect(fieldActivated({ name: 'Gravity', kind: 'move' })).toEqual({
       text: 'Gravity took effect!',
-      fallback: { kind: 'phrase', detail: 'no game message for Gravity on the field' },
+      fallback: { kind: 'phrase', detail: phraseDetail('Gravity on the field') },
     })
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { effectActivated, effectEnded, effectStarted } from './phrases-effects'
 import { sceneOf } from './testing'
 
@@ -32,8 +33,17 @@ describe('an effect that starts (P1)', () => {
     const { event, mon } = sceneOf('effectStart', '|-start|p2a: Tyranitar|Magnet Rise')
     expect(effectStarted(mon(event.who), event.effect)).toEqual({
       text: `The opposing Tyranitar is under Magnet${NBSP}Rise!`,
-      fallback: { kind: 'phrase', detail: 'no game message for Magnet Rise starting' },
+      fallback: { kind: 'phrase', detail: phraseDetail('Magnet Rise starting') },
     })
+  })
+
+  // The protocol writes these effects as IDs; a detail names them in words (#165).
+  it.each([
+    ['quarkdrivespe', 'Quark Drive raising Speed starting'],
+    ['stockpile1', "Stockpile's count of 1 starting"],
+  ])('names the effect %s in words in its fallback', (effect, scene) => {
+    const { event, mon } = sceneOf('effectStart', `|-start|p2a: Tyranitar|${effect}`)
+    expect(effectStarted(mon(event.who), event.effect).fallback?.detail).toBe(phraseDetail(scene))
   })
 
   it('words a type change with the type the line names (#88)', () => {
@@ -119,12 +129,21 @@ describe('an effect that acts (P1)', () => {
     const { event, mon } = sceneOf('effectActivate', '|-activate|p1a: Dugtrio|move: Mimic')
     expect(effectActivated(event.who && mon(event.who), event.effect)).toEqual({
       text: 'Dugtrio used Mimic!',
-      fallback: { kind: 'phrase', detail: 'no game message for Mimic acting' },
+      fallback: { kind: 'phrase', detail: phraseDetail('Mimic acting') },
     })
     expect(effectActivated(undefined, event.effect)).toEqual({
       text: 'Mimic took effect!',
-      fallback: { kind: 'phrase', detail: 'no game message for Mimic acting' },
+      fallback: { kind: 'phrase', detail: phraseDetail('Mimic acting') },
     })
+  })
+})
+
+describe('an effect that acts, by its ID (#165)', () => {
+  it('names Delta Stream in words in its fallback', () => {
+    const { event, mon } = sceneOf('effectActivate', '|-activate|p2a: Tyranitar|deltastream')
+    expect(effectActivated(event.who && mon(event.who), event.effect).fallback?.detail).toBe(
+      phraseDetail('Delta Stream acting'),
+    )
   })
 })
 
@@ -155,7 +174,7 @@ describe('an effect that ends (P1)', () => {
     const { event, mon } = sceneOf('effectEnd', '|-end|p1a: Dugtrio|move: Magnet Rise')
     expect(effectEnded(mon(event.who), event.effect)).toEqual({
       text: `Dugtrio's Magnet${NBSP}Rise wore off!`,
-      fallback: { kind: 'phrase', detail: 'no game message for Magnet Rise ending' },
+      fallback: { kind: 'phrase', detail: phraseDetail('Magnet Rise ending') },
     })
   })
 })

@@ -1,5 +1,6 @@
 // Phrases for the battle around the Pokémon (plan §5): the intro, switches, weather, conditions on
 // one side or the whole field, and the end. The near player is "you" (D8: the win line is ours).
+import { effectWords } from '../../script/details'
 import type { WeatherName } from '@pkmn/client'
 import { toID } from '@pkmn/dex'
 
@@ -184,7 +185,7 @@ const isSaidWeather = (weather: WeatherName): weather is SaidWeather => weather 
 export function weatherText(weather: WeatherName, phase: Phase): Phrase {
   if (isSaidWeather(weather)) return { text: WEATHER[weather][phase]() }
   const own = `The weather changed to ${held(weather)}!`
-  return ownPhrase(own, `${weather} at its ${phase}`)
+  return ownPhrase(own, `${effectWords(weather)} at its ${phase}`)
 }
 
 const SIDE_STARTS: Readonly<Record<string, (side: Side) => string>> = {
@@ -221,7 +222,7 @@ export function sideStarted(side: Side, condition: Effect, user?: Mon): Phrase {
   const text = user && byUser ? byUser(user) : SIDE_STARTS[id]?.(side)
   if (text !== undefined) return { text }
   const own = `${held(condition.name)} took effect on ${teamInside(side)} side!`
-  return ownPhrase(own, `${condition.name} starting on a side`)
+  return ownPhrase(own, `${effectWords(condition.name)} starting on a side`)
 }
 
 const SIDE_ENDS: Readonly<Record<string, (side: Side, condition: Effect) => string>> = {
@@ -269,12 +270,12 @@ export function sideEnded(
   const text = sideEndText(side, condition, source, cause)
   if (text !== undefined) return { text }
   const own = T.woreOff.render(teamAtStart(side), held(condition.name))
-  return ownPhrase(own, `${condition.name} ending on a side`)
+  return ownPhrase(own, `${effectWords(condition.name)} ending on a side`)
 }
 
 export function fieldActivated(effect: Effect): Phrase {
   if (toID(effect.name) === 'perishsong') return { text: T.perishSong.render() }
-  return ownPhrase(`${held(effect.name)} took effect!`, `${effect.name} on the field`)
+  return ownPhrase(`${held(effect.name)} took effect!`, `${effectWords(effect.name)} on the field`)
 }
 
 type TerrainPhase = 'start' | 'end'
@@ -293,7 +294,7 @@ export function terrainText(terrain: Effect, phase: TerrainPhase): Phrase {
   if (text !== undefined) return { text }
   const own =
     phase === 'start' ? `${held(terrain.name)} took effect!` : `${held(terrain.name)} ended.`
-  return ownPhrase(own, `${terrain.name} at its ${phase}`)
+  return ownPhrase(own, `${effectWords(terrain.name)} at its ${phase}`)
 }
 
 /** The win and tie lines (D8), shared with the Gen 5 backend. */

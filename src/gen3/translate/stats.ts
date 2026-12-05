@@ -15,7 +15,7 @@
 import type { BoostID } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events'
-import { Gen3Error } from '../errors'
+import { Gen3Error, logLineOf } from '../errors'
 import { statChanged, statChangesGone, statWontChange } from '../text/phrases'
 import { rageBuilding } from '../text/phrases-effects'
 import { loweredStatsReset } from '../text/phrases-items'
@@ -45,10 +45,8 @@ function playStat(event: StatChangeEvent, first: boolean, more: boolean, ctx: Co
 export function statChange(event: StatChangeEvent, ctx: Context): void {
   if (event.zEffect) {
     if (ctx.playedAhead.has(event)) return
-    const mon = `${event.who.side} ${String(event.who.index)}`
-    throw new Gen3Error(
-      `the Z effect raise of ${mon} at line ${String(event.line)} follows no Z-Power`,
-    )
+    const at = logLineOf(event.line, event.who, ctx.revealed(event.who))
+    throw new Gen3Error(`the Z effect's raise on ${at} follows no Z-Power`)
   }
   playStat(event, !continues(ctx.near(-1), event), continues(ctx.near(1), event), ctx)
   if (buildsRage(event, ctx)) ctx.print(event.line, rageBuilding(ctx.mon(event.who)))
