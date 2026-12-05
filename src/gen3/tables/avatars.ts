@@ -46,8 +46,16 @@ const picOfKey = nameIndex(
     .map(([constant, pic]) => [pic, keysOf(constant)] as const),
 )
 
-/** The trainer pic `side` shows for a player with this avatar. */
-export function trainerPicOf(side: Side, avatar: string | undefined): number {
+/** The pic `avatar` finds, if `side` can draw it. */
+function ownPic(side: Side, avatar: string | undefined): number | undefined {
   const pic = avatarFinds(picOfKey, avatar)
-  return pic !== undefined && fitsSide(side, pic) ? pic : FALLBACK[side]
+  return pic !== undefined && fitsSide(side, pic) ? pic : undefined
 }
+
+/** The trainer pic `side` shows for a player with this avatar. */
+export const trainerPicOf = (side: Side, avatar: string | undefined): number =>
+  ownPic(side, avatar) ?? FALLBACK[side]
+
+/** Whether `side` draws the avatar's own trainer and no stand-in. */
+export const showsAvatar = (side: Side, avatar: string): boolean =>
+  ownPic(side, avatar) !== undefined

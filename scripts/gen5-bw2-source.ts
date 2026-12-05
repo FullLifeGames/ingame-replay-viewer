@@ -111,8 +111,9 @@ export const POKEBW2_FILES: readonly string[] = [
   // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
   // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
   ...Object.values(FORM_FILES),
-  // The battle backgrounds (#144): the background table, its backdrops and grounds, the terrain
-  // of each tile class, the zone list, and the file of each zone of the set, computed from the set.
+  // The battle backgrounds (#144, #161): the background table, its backdrops and grounds, the terrain
+  // of each tile class, the seasons, the zone list, the setups of special battles, and the file of
+  // each zone that names a background of the set, computed from the set.
   ...Object.values(BACKGROUND_SOURCES),
   ...Object.values(ZONE_FILES),
 ]

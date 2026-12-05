@@ -69,7 +69,7 @@ The opening of a battle before the first turn: the challenge line ("You are chal
 _Avoid_: lead-in, opening
 
 **Position**:
-Where a Pokémon stands in a double: on its own side's left or right. The first Pokémon a side sends out stands on the left. The far side faces you, so its left is on the right of the screen. A single's events name no position.
+Where a Pokémon stands in a double: on its own side's left or right. The first Pokémon a side sends out stands on the left. The far side faces you, so its left is on the right of the screen. A single's events name no position. The Gen 3 instruction stream names one for each Pokémon on the field: near, far, near right and far right. Near and far are the left ones, and a single has no other.
 _Avoid_: slot, spot, field place
 
 **Spread move**:
@@ -294,8 +294,12 @@ _Avoid_: encrypted mon, PKM file
 `scripts/gen5-fixtures-real.test.ts`: it fails by name when a fixture's field sits at its real place or another number of a fixture equals the generated one under the same name, so a fixture under pokebw2's names, the C texts for the generator's readers among them, holds invented numbers in an order of its own.
 _Avoid_: leak test
 
+**Film set**:
+A backdrop of Pokéstar Studios, which Black 2 shows in a film alone and our set of battle backgrounds plays a replay on.
+_Avoid_: movie background, studio field
+
 **Gen 5 replay**:
-What the Gen 5 game backend makes of a battle script: the pokebw2 pin its numbers come from, both trainers' names, the far trainer's class, the battle background by its zone, both parties as written, the blocks of the game's server commands, the Gen 5 fallbacks and the dropped lines. It starts with its format's version.
+What the Gen 5 game backend makes of a battle script: the pokebw2 pin its numbers come from, both trainers' names, the far trainer's class, the battle background by its name in our set (a place and one of its looks), both parties as written, the blocks of the game's server commands, the Gen 5 fallbacks and the dropped lines. It starts with its format's version.
 _Avoid_: Gen 5 stream, Gen 5 script
 
 **Revealed set**:
@@ -323,7 +327,7 @@ The game's server commands for one action of a Gen 5 replay, for one line at a t
 _Avoid_: packet, batch, moment (a moment is the spike's block of one move)
 
 **Gen 5 fallback**:
-A Gen 5 replay's note of a content gap, with its log line: a character of a name or a printed line that the battle's font lacks and shows as "?", or a move past the four a Pokémon holds. An event that Black 2 does not play yet is one too (`unplayed`), until an issue plays it. So is a line Black 2 has no message for and the viewer does not print, which shows nothing, and a drag that plays as a plain one (`plain`): a drag by Red Card or with no move shows Roar's look in place of its own. Dragon Tail, Circle Throw and Baton Pass play as the server sends them since #142. So is what the game shows that the log does not (`game`): a lead's written ability that acts as it comes in while the log never shows it. Three name a party's gap: an unrevealed member (`set`), a side that shows fewer members than its team size and whose party holds those alone (`team`), and a revealed item that Gen 5 lacks, which the member does not hold (`item`). A trainer's or a Pokémon's name past the room the game keeps for it is one too (`name`): the game shows it cut short, and the row names it as the game shows it. The run lists each one.
+A Gen 5 replay's note of a content gap, with its log line: a character of a name or a printed line that the battle's font lacks and shows as "?", or a move past the four a Pokémon holds. An event that Black 2 does not play yet is one too (`unplayed`), until an issue plays it. So is a line Black 2 has no message for and the viewer does not print, which shows nothing, and a drag that plays as a plain one (`plain`): a drag by Red Card or with no move shows Roar's look in place of its own. Dragon Tail, Circle Throw and Baton Pass play as the server sends them since #142. So is what the game shows that the log does not (`game`): a lead's written ability that acts as it comes in while the log never shows it. Three name a party's gap: an unrevealed member (`set`), a side that shows fewer members than its team size and whose party holds those alone (`team`), and a revealed item that Gen 5 lacks, which the member does not hold (`item`). A trainer's or a Pokémon's name past the room the game keeps for it is one too (`name`): the game shows it cut short, and the row names it as the game shows it. The far trainer's avatar is one when it spells no trainer class of the game (`avatar`): the Youngster shows. The run lists each one.
 _Avoid_: warning
 
 **Printed line**:

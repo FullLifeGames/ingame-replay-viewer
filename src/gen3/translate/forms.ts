@@ -40,7 +40,7 @@ function notByForecast(species: string, cause: Effect | undefined) {
 
 export function formChange(event: EventOf<'formChange'>, ctx: Context): void {
   const { who, line, species, cause } = event
-  const side = ctx.activeSide(who)
+  const side = ctx.positionOf(who)
   const found = speciesOf(species)
   ctx.note(line, found.fallback)
   if (!isForecast(cause)) ctx.note(line, notByForecast(species, cause))
@@ -56,7 +56,7 @@ export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.print(line, storing)
   if (teraType === undefined) ctx.note(line, teraTypeGap(type))
-  else ctx.emit(line, { op: 'tera', side: ctx.activeSide(who), teraType })
+  else ctx.emit(line, { op: 'tera', side: ctx.positionOf(who), teraType })
   ctx.print(line, into)
 }
 
@@ -69,7 +69,7 @@ export function megaEvolve(event: EventOf<'megaEvolve'>, ctx: Context): void {
   ctx.print(line, reacting)
   ctx.note(line, found.fallback)
   if (found.fallback === undefined) {
-    ctx.emit(line, { op: 'megaEvolve', side: ctx.activeSide(who), species: found.number })
+    ctx.emit(line, { op: 'megaEvolve', side: ctx.positionOf(who), species: found.number })
   }
   ctx.print(line, evolved)
 }

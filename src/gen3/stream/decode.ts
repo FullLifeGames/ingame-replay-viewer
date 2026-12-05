@@ -2,13 +2,16 @@
 // debug view. It refuses every stream the ROM's validator refuses (replay_stream_check.c): a
 // version it does not know, a header or an op of the wrong size, an operand outside its range, a
 // number at or above the expansion's count, a mon the game cannot make, an empty side, a slot
-// operand that names no mon, an instruction that breaks the order rules (order.ts). It refuses
+// operand that names no mon, a right position in a single, an
+// instruction that breaks the order rules (order.ts). It refuses
 // more: a byte outside the charset, a trainer pic at or above its count.
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { decodeText, EOS } from '../text/charset'
 import { fieldSize, readField } from './fields'
 import {
+  BATTLE_TYPE,
+  type BattleType,
   INSTRUCTION,
   MON,
   MON_OFFSET,
@@ -43,22 +46,30 @@ const OPS: ReadonlyMap<number, Op> = new Map(
 )
 
 export function decodeStream(bytes: Uint8Array): Stream {
-  const { offset, length } = readHeader(bytes)
+  const { battleType, offset, length } = readHeader(bytes)
   const trainer = (side: Side) =>
     readRecord<StreamTrainer>(TRAINER_FIELDS, TRAINER_OFFSET, bytes.subarray(trainerOffset(side)), {
       label: `${side} trainer`,
     })
   const stream: Stream = {
+    battleType,
     trainers: { near: trainer('near'), far: trainer('far') },
     parties: { near: readParty(bytes, 'near'), far: readParty(bytes, 'far') },
     instructions: readInstructions(bytes.subarray(offset, offset + length)),
   }
   checkTeams(stream)
-  checkOrder(stream.instructions)
+  checkOrder(stream)
   return stream
 }
 
-function readHeader(bytes: Uint8Array): { offset: number; length: number } {
+interface Header {
+  readonly battleType: BattleType
+  /** Where the instructions start in the stream, and their bytes. */
+  readonly offset: number
+  readonly length: number
+}
+
+function readHeader(bytes: Uint8Array): Header {
   if (bytes.length < STREAM.headerSize) {
     throw new Gen3Error(`a stream has ${String(STREAM.headerSize)} bytes of header at least`)
   }
@@ -78,7 +89,15 @@ function readHeader(bytes: Uint8Array): { offset: number; length: number } {
     const span = `${String(offset)}+${String(length)}`
     throw new Gen3Error(`instructions at ${span} lie outside the ${String(bytes.length)} bytes`)
   }
-  return { offset, length }
+  return { battleType: readBattleType(view), offset, length }
+}
+
+function readBattleType(view: DataView): BattleType {
+  const value = view.getUint16(STREAM_OFFSET.battleType, true)
+  const types = Object.keys(BATTLE_TYPE) as BattleType[]
+  const type = types.find((name) => BATTLE_TYPE[name] === value)
+  if (type === undefined) throw new Gen3Error(`battle type ${String(value)} is no single or double`)
+  return type
 }
 
 function expectValue(name: string, value: number, expected: number): void {

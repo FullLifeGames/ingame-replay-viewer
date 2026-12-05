@@ -28,7 +28,8 @@ export interface HpBar {
   empty: readonly number[]
 }
 
-// Where the probes look on the 240x160 screen of a singles battle. Lines are of the pinned tree's
+// Where the probes look on the 240x160 screen of a singles battle; rom-shot-places.ts holds a
+// double's places. Lines are of the pinned tree's
 // own files (U = .cache/rom/expansion, 79dd436); the far HP bar and the healthbox background were
 // measured on frames, as their comments say.
 export const SCREEN = {
@@ -124,6 +125,8 @@ export type Check =
     }
   | { probe: 'balls'; shot: string; cells: readonly Region[]; colour: number; balls: number }
   | PlacedCheck
+  /** Every check must pass: a double shows one thing at several positions (#160). */
+  | { probe: 'all'; checks: readonly Check[] }
 
 export interface Verdict {
   pass: boolean
@@ -267,6 +270,14 @@ function textVerdict(frame: Frame, check: Extract<Check, { probe: 'text' }>): Ve
   return { pass: count >= MIN_TEXT_PIXELS, detail: `${detail} on ${hexColour(colour)}` }
 }
 
+function allVerdict(checks: readonly Check[], frame: (name: string) => Frame): Verdict {
+  const verdicts = checks.map((check) => verdictOf(check, frame))
+  return {
+    pass: verdicts.length > 0 && verdicts.every(({ pass }) => pass),
+    detail: verdicts.map(({ detail }) => detail).join('; '),
+  }
+}
+
 function verdictOf(check: Check, frame: (name: string) => Frame): Verdict {
   switch (check.probe) {
     case 'differs':
@@ -288,6 +299,8 @@ function verdictOf(check: Check, frame: (name: string) => Frame): Verdict {
       return ballsVerdict(frame(check.shot), check)
     case 'placed':
       return placedVerdict(frame(check.before), frame(check.after), check)
+    case 'all':
+      return allVerdict(check.checks, frame)
   }
 }
 

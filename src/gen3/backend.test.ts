@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
-import { GameTypeRefusal, ScriptError } from '../script/errors'
+import { ScriptError } from '../script/errors'
 import type { BattleScript } from '../script/events'
-import { scriptOf } from '../script/testing'
+import { DOUBLES_REPLAYS, replayScript, scriptOf } from '../script/testing'
 import { buildGen3Stream, gensText, PLAYED_GENS, PLAYED_GENS_TEXT } from './backend'
 import { Gen3Error, GenerationRefusal } from './errors'
 import { decodeStream } from './stream/decode'
 import { speciesOf } from './tables/lookup'
 import trainerPics from './tables/trainer-pics.json'
-import { streamOfLog } from './testing'
+import { streamOfLog, withoutAvatars } from './testing'
 
 const full = { maxHp: 100, level: 100, shiny: false } as const
 
@@ -74,7 +74,7 @@ describe('buildGen3Stream', () => {
   })
 
   it('passes the dropped lines on and lists no fallback for a plain battle', () => {
-    const script = scriptOf('|', '|turn|1')
+    const script = withoutAvatars(scriptOf('|', '|turn|1'))
     const result = buildGen3Stream(script)
     expect(result.dropped).toBe(script.dropped)
     expect(result.fallbacks).toEqual([])
@@ -170,18 +170,34 @@ describe('buildGen3Stream', () => {
     )
   })
 
-  it('refuses a double with a GameTypeRefusal at its line, whatever its generation (#157)', () => {
+  it.each(DOUBLES_REPLAYS)('builds a stream for the double $id (#160)', ({ id }) => {
+    const { bytes, instructions } = buildGen3Stream(replayScript(id))
+    const stream = decodeStream(bytes)
+    expect(stream.battleType).toBe('double')
+    expect(stream.instructions).toHaveLength(instructions.length)
+    expect(stream.instructions.at(-1)?.op).toBe('end')
+  })
+
+  it('refuses a double with one lead on a side by name (#160)', () => {
+    const log = [
+      '|gen|9',
+      '|gametype|doubles',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|start',
+      '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
+      '|switch|p2a: Tyranitar|Tyranitar, M|100/100',
+      '|switch|p2b: Zapdos|Zapdos|100/100',
+      '|turn|1',
+    ]
+    const build = () => buildGen3Stream(buildBattleScript(log.join('\n')))
+    expect(build).toThrow(Gen3Error)
+    expect(build).toThrow('a double starts with two Pokémon a side, the near side with one')
+  })
+
+  it('refuses a Gen 10 double by its generation, as a single (#160)', () => {
     const double = buildBattleScript('|gen|9\n|gametype|doubles\n')
-    for (const script of [double, { ...double, gen: 10 }]) {
-      expect(() => buildGen3Stream(script)).toThrow(GameTypeRefusal)
-      expect(() => buildGen3Stream(script)).toThrow(
-        expect.objectContaining({
-          gameType: 'doubles',
-          line: 1,
-          message: 'line 2: the game type "doubles" is not singles',
-        }),
-      )
-    }
+    expect(() => buildGen3Stream({ ...double, gen: 10 })).toThrow(GenerationRefusal)
   })
 })
 
@@ -223,8 +239,8 @@ describe('the team tables', () => {
       buildBattleScript(
         [
           '|gen|3',
-          '|player|p1|Alice★|1|',
-          '|player|p2|Bob|2|',
+          '|player|p1|Alice★|',
+          '|player|p2|Bob|',
           '|start',
           '|switch|p1a: Dug🙂|Dugtrio, M|100/100',
           '|switch|p2a: Tyranitar|Tyranitar, M|100/100',

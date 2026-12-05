@@ -5,8 +5,8 @@ import { type Fallback, showsInPlace } from './fallbacks'
 const fallback = (kind: Fallback['kind']): Fallback => ({ line: 1, kind, detail: 'detail' })
 
 describe('showsInPlace', () => {
-  it('holds where the game shows something in place: a phrase, character, form, move, ability or item', () => {
-    const kinds = ['phrase', 'character', 'form', 'move', 'ability', 'item'] as const
+  it('holds where the game shows something in place: a phrase, character, form, move, ability, item or avatar', () => {
+    const kinds = ['phrase', 'character', 'form', 'move', 'ability', 'item', 'avatar'] as const
     expect(kinds.filter((kind) => !showsInPlace(fallback(kind)))).toEqual([])
   })
 

@@ -102,6 +102,25 @@ describe("the right-hand Pokémon's lines in a double", () => {
   })
 })
 
+describe('a Pokémon beside its own disguise', () => {
+  // Scene: Bob's Zoroark stands on the left as Zapdos when the real Zapdos comes in on the right.
+  // Poison faints the disguise, and Zapdos moves.
+  it('keeps its place when the disguise faints', () => {
+    const script = doublesScriptOf(
+      '|switch|p2b: Blissey|Blissey, F|100/100',
+      '|switch|p2a: Zapdos|Zapdos|100/100',
+      '|switch|p2b: Zapdos|Zapdos|100/100',
+      '|faint|p2a: Zapdos',
+      '|move|p2b: Zapdos|Thunderbolt|p1a: Dugtrio',
+      '|switch|p2a: Tyranitar|Tyranitar, M|100/100',
+    )
+
+    const last = script.events.at(-1)
+    expect(last).toMatchObject({ kind: 'switchIn', who: TYRANITAR })
+    expect(last).not.toHaveProperty('replaces')
+  })
+})
+
 describe('the last Pokémon to leave', () => {
   // Scene: Skarmory faints, Dugtrio switches out on the left and comes back on the right.
   it('keeps its team index when it comes back into the other place', () => {

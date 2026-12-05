@@ -10,7 +10,7 @@ import type { TextNumbers } from '../bw2-numbers.ts'
  * `message literal` is a function that picks the ID by a switch or passes it on to the function
  * that puts it, so the ID stands among its number literals (#109). `message row` is a table of
  * messages by condition: `function` names the table, and the ID stands in a row's second column
- * (#159). */
+ * (#159). `item row` is the same table's third column, the line of a cure by an item (#162). */
 interface LineSource<Put extends string> {
   readonly file: string
   readonly function: string
@@ -25,7 +25,7 @@ export type Gen5Line =
 
 export type StandardSource = LineSource<'PutMsg SC_MSG_STD' | 'message literal'>
 export type SetSource = LineSource<
-  'PutMsg SC_MSG_SET' | 'StrSetup set' | 'message literal' | 'message row'
+  'PutMsg SC_MSG_SET' | 'StrSetup set' | 'message literal' | 'message row' | 'item row'
 >
 
 /** The server's flow, where most lines are put. */

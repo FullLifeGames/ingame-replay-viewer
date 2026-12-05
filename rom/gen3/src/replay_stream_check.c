@@ -25,8 +25,8 @@ enum ReplayOperand
     OPERAND_U16,
     OPERAND_S8,
     OPERAND_FLAG,
-    OPERAND_SIDE,
-    OPERAND_SLOT, // a party slot of the last side before it, which holds a mon
+    OPERAND_POSITION,
+    OPERAND_SLOT, // a party slot of the last position's side, which holds a mon
     OPERAND_OUTCOME,
     OPERAND_STATUS,
     OPERAND_EFFECTIVENESS,
@@ -68,35 +68,36 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_TURN]           = { REPLAY_OP_TURN_SIZE,           { OPERAND_U16 } },
     [REPLAY_OP_PRINT]          = { SIZE_VARIABLE },
     [REPLAY_OP_INTRO]          = { REPLAY_OP_INTRO_SIZE },
-    [REPLAY_OP_SEND_OUT]       = { REPLAY_OP_SEND_OUT_SIZE,       { OPERAND_SIDE, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
-    [REPLAY_OP_WITHDRAW]       = { REPLAY_OP_WITHDRAW_SIZE,       { OPERAND_SIDE } },
-    [REPLAY_OP_SWITCH_IN]      = { REPLAY_OP_SWITCH_IN_SIZE,      { OPERAND_SIDE, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
-    [REPLAY_OP_MOVE]           = { REPLAY_OP_MOVE_SIZE,           { OPERAND_SIDE, OPERAND_SIDE, OPERAND_MOVE, OPERAND_U8 } },
-    [REPLAY_OP_HIT]            = { REPLAY_OP_HIT_SIZE,            { OPERAND_SIDE, OPERAND_EFFECTIVENESS } },
-    [REPLAY_OP_HP]             = { REPLAY_OP_HP_SIZE,             { OPERAND_SIDE, OPERAND_U16 } },
-    [REPLAY_OP_FAINT]          = { REPLAY_OP_FAINT_SIZE,          { OPERAND_SIDE } },
-    [REPLAY_OP_STATUS]         = { REPLAY_OP_STATUS_SIZE,         { OPERAND_SIDE, OPERAND_SLOT, OPERAND_STATUS } },
-    [REPLAY_OP_STAT]           = { REPLAY_OP_STAT_SIZE,           { OPERAND_SIDE, OPERAND_STAT, OPERAND_S8, OPERAND_ARROWS } },
-    [REPLAY_OP_ANIM]           = { REPLAY_OP_ANIM_SIZE,           { OPERAND_SIDE, OPERAND_ANIM } },
+    [REPLAY_OP_SEND_OUT]       = { REPLAY_OP_SEND_OUT_SIZE,       { OPERAND_POSITION, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
+    [REPLAY_OP_WITHDRAW]       = { REPLAY_OP_WITHDRAW_SIZE,       { OPERAND_POSITION } },
+    [REPLAY_OP_SWITCH_IN]      = { REPLAY_OP_SWITCH_IN_SIZE,      { OPERAND_POSITION, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
+    [REPLAY_OP_MOVE]           = { REPLAY_OP_MOVE_SIZE,           { OPERAND_POSITION, OPERAND_POSITION, OPERAND_MOVE, OPERAND_U8 } },
+    [REPLAY_OP_HIT]            = { REPLAY_OP_HIT_SIZE,            { OPERAND_POSITION, OPERAND_EFFECTIVENESS } },
+    [REPLAY_OP_HP]             = { REPLAY_OP_HP_SIZE,             { OPERAND_POSITION, OPERAND_U16 } },
+    [REPLAY_OP_FAINT]          = { REPLAY_OP_FAINT_SIZE,          { OPERAND_POSITION } },
+    [REPLAY_OP_STATUS]         = { REPLAY_OP_STATUS_SIZE,         { OPERAND_POSITION, OPERAND_SLOT, OPERAND_STATUS } },
+    [REPLAY_OP_STAT]           = { REPLAY_OP_STAT_SIZE,           { OPERAND_POSITION, OPERAND_STAT, OPERAND_S8, OPERAND_ARROWS } },
+    [REPLAY_OP_ANIM]           = { REPLAY_OP_ANIM_SIZE,           { OPERAND_POSITION, OPERAND_ANIM } },
     [REPLAY_OP_WEATHER]        = { REPLAY_OP_WEATHER_SIZE,        { OPERAND_WEATHER } },
-    [REPLAY_OP_VOLATILE]       = { REPLAY_OP_VOLATILE_SIZE,       { OPERAND_SIDE, OPERAND_VOLATILE, OPERAND_FLAG } },
-    [REPLAY_OP_ABILITY]        = { REPLAY_OP_ABILITY_SIZE,        { OPERAND_SIDE, OPERAND_ABILITY, OPERAND_FLAG } },
-    [REPLAY_OP_ITEM]           = { REPLAY_OP_ITEM_SIZE,           { OPERAND_SIDE, OPERAND_SLOT, OPERAND_ITEM } },
-    [REPLAY_OP_ITEM_POP_UP]    = { REPLAY_OP_ITEM_POP_UP_SIZE,    { OPERAND_SIDE, OPERAND_ITEM } },
-    [REPLAY_OP_TRAP_TURN]      = { REPLAY_OP_TRAP_TURN_SIZE,      { OPERAND_SIDE, OPERAND_MOVE } },
+    [REPLAY_OP_VOLATILE]       = { REPLAY_OP_VOLATILE_SIZE,       { OPERAND_POSITION, OPERAND_VOLATILE, OPERAND_FLAG } },
+    [REPLAY_OP_ABILITY]        = { REPLAY_OP_ABILITY_SIZE,        { OPERAND_POSITION, OPERAND_ABILITY, OPERAND_FLAG } },
+    [REPLAY_OP_ITEM]           = { REPLAY_OP_ITEM_SIZE,           { OPERAND_POSITION, OPERAND_SLOT, OPERAND_ITEM } },
+    [REPLAY_OP_ITEM_POP_UP]    = { REPLAY_OP_ITEM_POP_UP_SIZE,    { OPERAND_POSITION, OPERAND_ITEM } },
+    [REPLAY_OP_TRAP_TURN]      = { REPLAY_OP_TRAP_TURN_SIZE,      { OPERAND_POSITION, OPERAND_MOVE } },
     [REPLAY_OP_FLUSH_TEXT_BOX] = { REPLAY_OP_FLUSH_TEXT_BOX_SIZE },
-    [REPLAY_OP_FORM_CHANGE]    = { REPLAY_OP_FORM_CHANGE_SIZE,    { OPERAND_SIDE, OPERAND_SPECIES } },
-    [REPLAY_OP_SHOW_MON]       = { REPLAY_OP_SHOW_MON_SIZE,       { OPERAND_SIDE } },
-    [REPLAY_OP_TERA]           = { REPLAY_OP_TERA_SIZE,           { OPERAND_SIDE, OPERAND_TYPE } },
+    [REPLAY_OP_FORM_CHANGE]    = { REPLAY_OP_FORM_CHANGE_SIZE,    { OPERAND_POSITION, OPERAND_SPECIES } },
+    [REPLAY_OP_SHOW_MON]       = { REPLAY_OP_SHOW_MON_SIZE,       { OPERAND_POSITION } },
+    [REPLAY_OP_TERA]           = { REPLAY_OP_TERA_SIZE,           { OPERAND_POSITION, OPERAND_TYPE } },
     [REPLAY_OP_MOVE_TYPE]      = { REPLAY_OP_MOVE_TYPE_SIZE,      { OPERAND_TYPE } },
-    [REPLAY_OP_MEGA_EVOLVE]    = { REPLAY_OP_MEGA_EVOLVE_SIZE,    { OPERAND_SIDE, OPERAND_SPECIES } },
-    [REPLAY_OP_Z_POWER]        = { REPLAY_OP_Z_POWER_SIZE,        { OPERAND_SIDE } },
+    [REPLAY_OP_MEGA_EVOLVE]    = { REPLAY_OP_MEGA_EVOLVE_SIZE,    { OPERAND_POSITION, OPERAND_SPECIES } },
+    [REPLAY_OP_Z_POWER]        = { REPLAY_OP_Z_POWER_SIZE,        { OPERAND_POSITION } },
     [REPLAY_OP_PAUSE]          = { REPLAY_OP_PAUSE_SIZE,          { OPERAND_WAIT } },
-    [REPLAY_OP_DYNAMAX]        = { REPLAY_OP_DYNAMAX_SIZE,        { OPERAND_SIDE } },
-    [REPLAY_OP_DYNAMAX_END]    = { REPLAY_OP_DYNAMAX_END_SIZE,    { OPERAND_SIDE } },
+    [REPLAY_OP_DYNAMAX]        = { REPLAY_OP_DYNAMAX_SIZE,        { OPERAND_POSITION } },
+    [REPLAY_OP_DYNAMAX_END]    = { REPLAY_OP_DYNAMAX_END_SIZE,    { OPERAND_POSITION } },
+    [REPLAY_OP_TOGETHER]       = { REPLAY_OP_TOGETHER_SIZE,       { OPERAND_U8 } },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_DYNAMAX_END + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_TOGETHER + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -106,7 +107,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_U16]           = { 0, 0xFFFF, 2 },
     [OPERAND_S8]            = { 0, 0xFF, 1 },
     [OPERAND_FLAG]          = { FALSE, TRUE, 1 },
-    [OPERAND_SIDE]          = { REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, 1 },
+    [OPERAND_POSITION]      = { REPLAY_POSITION_NEAR, REPLAY_POSITION_FAR_RIGHT, 1 },
     [OPERAND_SLOT]          = { 0, REPLAY_STREAM_PARTY_SIZE - 1, 1 },
     [OPERAND_OUTCOME]       = { REPLAY_OUTCOME_NEAR_WON, REPLAY_OUTCOME_UNKNOWN, 1 },
     [OPERAND_STATUS]        = { REPLAY_STATUS_NONE, REPLAY_STATUS_TOX, 1 },
@@ -156,7 +157,8 @@ static enum ReplayError ValidateHeader(const volatile u8 *stream, u32 length)
         return REPLAY_ERROR_VERSION;
     if (Replay_ReadU16(stream + REPLAY_STREAM_OFFSET_HEADER_SIZE) != REPLAY_STREAM_HEADER_SIZE
      || stream[REPLAY_STREAM_OFFSET_TRAINER_SIZE] != REPLAY_TRAINER_SIZE
-     || stream[REPLAY_STREAM_OFFSET_MON_SIZE] != REPLAY_MON_SIZE)
+     || stream[REPLAY_STREAM_OFFSET_MON_SIZE] != REPLAY_MON_SIZE
+     || Replay_ReadU16(stream + REPLAY_STREAM_OFFSET_BATTLE_TYPE) > REPLAY_BATTLE_TYPE_DOUBLE)
         return REPLAY_ERROR_HEADER;
     offset = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
     span = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
@@ -219,6 +221,12 @@ static enum ReplayError ValidateTeams(const volatile u8 *stream)
     return REPLAY_ERROR_NONE;
 }
 
+// A single has the left positions alone.
+static bool32 HasPosition(const volatile u8 *stream, u32 position)
+{
+    return position <= REPLAY_POSITION_FAR || Replay_IsDouble(stream);
+}
+
 static enum ReplayError ValidateOperands(const volatile u8 *stream, const volatile u8 *operands, const u8 *kinds)
 {
     u32 i, value, side = REPLAY_SIDE_NEAR;
@@ -230,8 +238,10 @@ static enum ReplayError ValidateOperands(const volatile u8 *stream, const volati
         value = (range->width == 2) ? Replay_ReadU16(operands) : operands[0];
         if (value < range->min || value > range->max)
             return REPLAY_ERROR_OPERAND;
-        if (kinds[i] == OPERAND_SIDE)
-            side = value;
+        if (kinds[i] == OPERAND_POSITION && !HasPosition(stream, value))
+            return REPLAY_ERROR_OPERAND;
+        if (kinds[i] == OPERAND_POSITION)
+            side = value & BIT_SIDE;
         if (kinds[i] == OPERAND_SLOT && !Replay_HoldsMon(stream, side, value))
             return REPLAY_ERROR_OPERAND;
         operands += range->width;
@@ -302,12 +312,14 @@ static enum ReplayError ValidateInstructions(const volatile u8 *stream, u16 *cou
     return ended ? REPLAY_ERROR_NONE : REPLAY_ERROR_NO_END;
 }
 
-// Where a side's battler is, for the order rules (replay_stream.h).
+// Where a position's battler is, for the order rules (replay_stream.h).
 enum ReplayPresence
 {
-    PRESENCE_NONE, // no battler sent out yet
+    PRESENCE_NONE,    // no battler sent out yet
+    PRESENCE_IN_BALL, // the left SEND_OUT of its side throws for it too
     PRESENCE_OUT,
-    PRESENCE_LEFT, // its battler left by WITHDRAW or FAINT
+    PRESENCE_LEFT,    // its battler left by WITHDRAW or FAINT
+    PRESENCE_LACKING, // a right position of a single
 };
 
 // The masks hold a bit per op and per animation, and each names its ops as format.ts does.
@@ -321,39 +333,82 @@ static bool32 IsInMask(u32 mask, u32 bit)
     return (mask >> bit) & 1;
 }
 
-// SEND_OUT puts a side's first battler out, SWITCH_IN the next one after WITHDRAW or FAINT.
-static enum ReplayError ValidateEntry(u8 *presence, u32 op, u32 side)
+// In a double the left SEND_OUT of a side throws for both battlers, so the right one comes first.
+static enum ReplayError ValidateSendOut(u8 *presence, u32 position)
 {
-    u32 before = (op == REPLAY_OP_SEND_OUT) ? PRESENCE_NONE : PRESENCE_LEFT;
+    u32 right = position | BIT_FLANK;
 
-    if (presence[side] != before)
+    if (position == right)
+    {
+        presence[right] = PRESENCE_IN_BALL;
+        return REPLAY_ERROR_NONE;
+    }
+    if (presence[right] == PRESENCE_NONE)
         return REPLAY_ERROR_ORDER;
-    presence[side] = PRESENCE_OUT;
+    if (presence[right] == PRESENCE_IN_BALL)
+        presence[right] = PRESENCE_OUT;
+    presence[position] = PRESENCE_OUT;
     return REPLAY_ERROR_NONE;
 }
 
-// Every side operand of the op names a side with its battler out, unless the op is an ANIM of
+// SEND_OUT puts a position's first battler out, SWITCH_IN the next one after WITHDRAW or FAINT.
+static enum ReplayError ValidateEntry(u8 *presence, u32 op, u32 position)
+{
+    u32 before = (op == REPLAY_OP_SEND_OUT) ? PRESENCE_NONE : PRESENCE_LEFT;
+
+    if (presence[position] != before)
+        return REPLAY_ERROR_ORDER;
+    if (op == REPLAY_OP_SEND_OUT)
+        return ValidateSendOut(presence, position);
+    presence[position] = PRESENCE_OUT;
+    return REPLAY_ERROR_NONE;
+}
+
+// Every position the op names has its battler out, unless the op is an ANIM of
 // REPLAY_ORDER_FREE_ANIMS. WITHDRAW and FAINT then take the battler off.
 static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 *operands)
 {
     const u8 *kinds = sOpFormats[op].operands;
     const volatile u8 *operand = operands;
-    bool32 sidesOut = TRUE;
+    bool32 battlersOut = TRUE;
     u32 i;
 
     for (i = 0; i < MAX_OPERANDS && kinds[i] != OPERAND_NONE; i++)
     {
-        if (kinds[i] == OPERAND_SIDE && presence[*operand] != PRESENCE_OUT)
-            sidesOut = FALSE;
+        if (kinds[i] == OPERAND_POSITION && presence[*operand] != PRESENCE_OUT)
+            battlersOut = FALSE;
         if (kinds[i] == OPERAND_ANIM && IsInMask(REPLAY_ORDER_FREE_ANIMS, *operand))
             return REPLAY_ERROR_NONE;
         operand += sOperandRanges[kinds[i]].width;
     }
-    if (!sidesOut)
+    if (!battlersOut)
         return REPLAY_ERROR_ORDER;
-    // The side is the one operand of WITHDRAW and FAINT.
+    // The position is the one operand of WITHDRAW and FAINT.
     if (op == REPLAY_OP_WITHDRAW || op == REPLAY_OP_FAINT)
         presence[operands[0]] = PRESENCE_LEFT;
+    return REPLAY_ERROR_NONE;
+}
+
+// The ops a TOGETHER plays: two or more, all HIT or all HP, each at a position of its own. END is
+// neither, so the walk stops before the stream's end.
+static enum ReplayError ValidateTogether(const volatile u8 *together)
+{
+    const volatile u8 *instruction = together + REPLAY_INSTRUCTION_HEADER_SIZE + REPLAY_OP_TOGETHER_SIZE;
+    u32 count = together[REPLAY_INSTRUCTION_HEADER_SIZE];
+    u32 op = instruction[0];
+    u32 i, position, positions = 0;
+
+    if (count < 2 || (op != REPLAY_OP_HIT && op != REPLAY_OP_HP))
+        return REPLAY_ERROR_ORDER;
+    for (i = 0; i < count; i++)
+    {
+        // The position is the first operand of HIT and HP.
+        position = instruction[REPLAY_INSTRUCTION_HEADER_SIZE];
+        if (instruction[0] != op || IsInMask(positions, position))
+            return REPLAY_ERROR_ORDER;
+        positions |= 1u << position;
+        instruction += REPLAY_INSTRUCTION_HEADER_SIZE + instruction[1];
+    }
     return REPLAY_ERROR_NONE;
 }
 
@@ -367,7 +422,9 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
         return (at == 0) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
     if (op == REPLAY_OP_SEND_OUT && !introduced)
         return REPLAY_ERROR_ORDER;
-    // The side is the first operand of SEND_OUT and SWITCH_IN.
+    if (op == REPLAY_OP_TOGETHER)
+        return ValidateTogether(instruction);
+    // The position is the first operand of SEND_OUT and SWITCH_IN.
     if (op == REPLAY_OP_SEND_OUT || op == REPLAY_OP_SWITCH_IN)
         return ValidateEntry(presence, op, operands[0]);
     if (IsInMask(REPLAY_ORDER_ON_FIELD_OPS, op))
@@ -376,22 +433,28 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
 }
 
 // The second pass, over instructions the first pass let through: each one keeps the order rules
-// of replay_stream.h. END comes last, so the presence after the pass gives the sides out at END.
-static enum ReplayError ValidateOrder(const volatile u8 *stream, u8 *sidesOut)
+// of replay_stream.h. END comes last, so the presence after the pass gives the positions whose
+// battler is out at END.
+static enum ReplayError ValidateOrder(const volatile u8 *stream, u8 *positionsOut)
 {
     const volatile u8 *instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
     u32 length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
-    u8 presence[REPLAY_STREAM_SIDE_COUNT] = { PRESENCE_NONE, PRESENCE_NONE };
+    u32 right = Replay_IsDouble(stream) ? PRESENCE_NONE : PRESENCE_LACKING;
+    u8 presence[MAX_BATTLERS_COUNT] =
+    {
+        [REPLAY_POSITION_NEAR_RIGHT] = right,
+        [REPLAY_POSITION_FAR_RIGHT]  = right,
+    };
     bool32 introduced = (instructions[0] == REPLAY_OP_INTRO);
     enum ReplayError error = REPLAY_ERROR_NONE;
-    u32 at, side;
+    u32 at, position;
 
     for (at = 0; at < length && error == REPLAY_ERROR_NONE; at += REPLAY_INSTRUCTION_HEADER_SIZE + instructions[at + 1])
         error = ValidateOrderOf(presence, instructions + at, at, introduced);
-    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    for (position = 0; position < ARRAY_COUNT(presence); position++)
     {
-        if (presence[side] == PRESENCE_OUT)
-            *sidesOut |= 1u << side;
+        if (presence[position] == PRESENCE_OUT)
+            *positionsOut |= 1u << position;
     }
     return error;
 }
@@ -406,7 +469,7 @@ enum ReplayError Replay_ValidateStream(const volatile u8 *stream, u32 length, st
     if (error == REPLAY_ERROR_NONE)
         error = ValidateInstructions(stream, &facts->count);
     if (error == REPLAY_ERROR_NONE)
-        error = ValidateOrder(stream, &facts->sidesOutAtEnd);
+        error = ValidateOrder(stream, &facts->positionsOutAtEnd);
     return error;
 }
 

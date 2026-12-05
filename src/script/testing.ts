@@ -27,8 +27,8 @@ const logsIn = (files: Readonly<Record<string, unknown>>, dir: string) =>
 export const REPLAYS = logsIn(singles, DIR)
 
 /**
- * The doubles replays from #157, by id. Their own folder keeps them off the pages and out of the
- * runs that play every test replay.
+ * The doubles replays from #157, by id. Their own folder keeps them out of the runs that
+ * play every test replay, and off the Gen 5 page.
  */
 export const DOUBLES_REPLAYS = logsIn(doubles, `${DIR}doubles/`)
 

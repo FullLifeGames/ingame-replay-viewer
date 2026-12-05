@@ -45,7 +45,8 @@ static EWRAM_DATA bool8 sPlayOutro = FALSE;
 static EWRAM_DATA bool8 sHoldB = FALSE;
 static EWRAM_DATA struct ReplayProgress sProgressAtOutroStart = {0};
 static EWRAM_DATA bool8 sLowHpBeepAtOutroStart = FALSE;
-static EWRAM_DATA bool8 sVisibleAtOutroReturn[REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA bool8 sVisibleAtOutroReturn[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA bool8 sAloneAtOutroReturn[MAX_BATTLERS_COUNT] = {0};
 
 static void CB2_ReplayTest_Done(void);
 
@@ -75,6 +76,7 @@ static void ReplayTest_SetUp(void *data)
     memset(&sProgressAtOutroStart, 0, sizeof(sProgressAtOutroStart));
     sLowHpBeepAtOutroStart = FALSE;
     memset(sVisibleAtOutroReturn, 0, sizeof(sVisibleAtOutroReturn));
+    memset(sAloneAtOutroReturn, 0, sizeof(sAloneAtOutroReturn));
     Replay_Unload();
 }
 
@@ -215,14 +217,20 @@ bool32 ReplayTest_LowHpBeepAtOutroStart(void)
     return sLowHpBeepAtOutroStart;
 }
 
-void ReplayTest_AtOutroReturn(u32 side)
+void ReplayTest_AtOutroReturn(u32 position)
 {
-    sVisibleAtOutroReturn[side] = !gSprites[gBattlerSpriteIds[Replay_GetBattler(side)]].invisible;
+    sVisibleAtOutroReturn[position] = !gSprites[gBattlerSpriteIds[Replay_GetBattler(position)]].invisible;
+    sAloneAtOutroReturn[position] = (gBattleControllerExecFlags == 0);
 }
 
-bool32 ReplayTest_VisibleAtReturn(u32 side)
+bool32 ReplayTest_VisibleAtReturn(u32 position)
 {
-    return sVisibleAtOutroReturn[side];
+    return sVisibleAtOutroReturn[position];
+}
+
+bool32 ReplayTest_AloneAtReturn(u32 position)
+{
+    return sAloneAtOutroReturn[position];
 }
 
 static void CheckRecordedOp(u32 op)

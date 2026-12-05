@@ -1,7 +1,7 @@
 // What the Gen 3 backend makes of Gen 5's Frisk and Mummy lines (#117): the battle script gives
 // Frisk's item event for the foe in place and Mummy's change of ability for the attacker, and the
-// existing rules play both as they arrive. Frisk's item plays inside the frisker's pop-up with our
-// wording (items.ts), and Mummy's change raises the Mummy pop-up over the attacker, says the
+// existing rules play both as they arrive. Frisk's item plays inside the frisker's pop-up with the
+// game's line (items.ts), and Mummy's change raises the Mummy pop-up over the attacker, says the
 // game's line that the attacker acquired it (`BattleScript_MummyActivates`) and lowers the pop-up
 // (abilities.ts). The holder's own pop-up stays out.
 import { describe, expect, it } from 'vitest'
@@ -35,17 +35,15 @@ function streamOf(script: ReturnType<typeof gen5ScriptOf>) {
 
 describe("Gen 5's Frisk line", () => {
   // Scene: Dugtrio's Frisk finds Tyranitar's Leftovers.
-  it("sets the foe's item inside the frisker's pop-up and says it in our wording", () => {
+  it("sets the foe's item inside the frisker's pop-up and says the game's line (#160)", () => {
     expect(streamFrom(FRISK)).toEqual({
       scene: [
         popUp('near', 'Frisk', true),
         { op: 'item', side: 'far', slot: 0, item: itemOf('Leftovers').number },
-        "The opposing Tyranitar's Leftovers was revealed!",
+        'The opposing Tyranitar was frisked, revealing its Leftovers!',
         popUp('near', 'Frisk', false),
       ],
-      fallbacks: [
-        { line: NEXT, kind: 'phrase', detail: 'no game message for an item shown by Frisk' },
-      ],
+      fallbacks: [],
     })
   })
 })

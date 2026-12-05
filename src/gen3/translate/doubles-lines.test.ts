@@ -1,0 +1,97 @@
+// The lines that mostly doubles log (#160): each move's animation, then the game's own line.
+import { describe, expect, it } from 'vitest'
+
+import { moveOf } from '../tables/lookup'
+import { doublesSceneOf, textOf, translatedDouble } from '../testing'
+
+/** The scene of `name` used on the near side's right, at `target`, with the line it logs. */
+const SUPPORT: readonly [string, { target: string; at: string; logs: string; says: string }][] = [
+  [
+    'Tailwind',
+    {
+      target: 'p1b: Skarmory',
+      at: 'nearRight',
+      logs: '|-sidestart|p1: Alice|move: Tailwind',
+      says: 'A tailwind started blowing on your side!',
+    },
+  ],
+  [
+    'Rage Powder',
+    {
+      target: 'p1b: Skarmory',
+      at: 'nearRight',
+      logs: '|-singleturn|p1b: Skarmory|move: Rage Powder',
+      says: 'Skarmory became the center of attention!',
+    },
+  ],
+  [
+    'Follow Me',
+    {
+      target: 'p1b: Skarmory',
+      at: 'nearRight',
+      logs: '|-singleturn|p1b: Skarmory|move: Follow Me',
+      says: 'Skarmory became the center of attention!',
+    },
+  ],
+  [
+    'Helping Hand',
+    {
+      target: 'p1a: Dugtrio',
+      at: 'near',
+      logs: '|-singleturn|p1a: Dugtrio|Helping Hand|[of] p1b: Skarmory',
+      says: 'Skarmory is ready to help Dugtrio!',
+    },
+  ],
+  [
+    'Wide Guard',
+    {
+      target: 'p1b: Skarmory',
+      at: 'nearRight',
+      logs: '|-singleturn|p1b: Skarmory|Wide Guard',
+      says: 'Wide Guard now protects your side!',
+    },
+  ],
+]
+
+describe('a move that helps its side', () => {
+  it.each(SUPPORT)('%s plays, then says its line', (name, { target, at, logs, says }) => {
+    const lines = [`|move|p1b: Skarmory|${name}|${target}`, logs]
+
+    expect(doublesSceneOf(...lines)).toEqual([
+      `Skarmory used ${name}!`,
+      { op: 'move', user: 'nearRight', target: at, move: moveOf(name).number, animTurn: 0 },
+      says,
+    ])
+    expect(translatedDouble(...lines).fallbacks).toEqual([])
+  })
+})
+
+describe("Tailwind's end", () => {
+  it.each([
+    ['p1: Alice', "Your side's tailwind petered out!"],
+    ['p2: Bob', "The opposing side's tailwind petered out!"],
+  ])('is said for the side of %s', (side, says) => {
+    const end = `|-sideend|${side}|move: Tailwind`
+
+    expect(doublesSceneOf(end)).toEqual([says])
+    expect(translatedDouble(end).fallbacks).toEqual([])
+  })
+})
+
+describe('a block by Wide Guard', () => {
+  it('says the line of Protect for each Pokémon it guards, and the spread move does not play', () => {
+    const lines = [
+      '|move|p1a: Dugtrio|Rock Slide|p2a: Tyranitar|[spread] ',
+      '|-activate|p2a: Tyranitar|move: Wide Guard',
+      '|-activate|p2b: Zapdos|move: Wide Guard',
+    ]
+
+    const scene = doublesSceneOf(...lines)
+    expect(scene).toEqual(textOf(scene))
+    expect(scene.slice(1)).toEqual([
+      'The opposing Tyranitar protected itself!',
+      'The opposing Zapdos protected itself!',
+    ])
+    expect(translatedDouble(...lines).fallbacks).toEqual([])
+  })
+})

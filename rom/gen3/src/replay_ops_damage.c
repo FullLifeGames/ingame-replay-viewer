@@ -118,6 +118,10 @@ bool32 Replay_OpHit(const volatile u8 *operands, u32 step)
 // that sets datahpupdate's HP starts or stops the low-HP beep of a near mon on the new HP
 // (SetBattlerMonData in battle_controllers.c), and so does this op. The bar's end checks only the
 // HP from before the op, so without this call the beep would follow one HP op late.
+//
+// First the party gets the battle mon's HP. The two differ in a double alone, where a disguised
+// Zoroark stands beside the mon it copies: the stream plays the disguise by the copied mon's party
+// slot, so the slot holds the HP of whichever mon changed last (#160).
 bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -126,6 +130,7 @@ bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
 
     if (step == 0)
     {
+        SetMonData(mon, MON_DATA_HP, &gBattleMons[battler].hp);
         BtlController_EmitHealthBarUpdate(battler, B_COMM_TO_CONTROLLER, GetMonData(mon, MON_DATA_HP) - hp);
         MarkBattlerForControllerExec(battler);
         return FALSE;
@@ -135,6 +140,16 @@ bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
     if (IsOnPlayerSide(battler))
         HandleLowHpMusicChange(mon, battler);
     return TRUE;
+}
+
+// The party slot that a disguised Zoroark shares with the mon it copies (Replay_OpHp) holds the HP
+// of the one that stays once the other faints: a redraw of its healthbox reads the slot.
+static void GiveSlotToPartner(u32 battler)
+{
+    u32 partner = GetPartnerBattler(battler);
+
+    if (IsBattlerAlive(partner) && gBattlerPartyIndexes[partner] == gBattlerPartyIndexes[battler])
+        SetMonData(GetBattlerMon(partner), MON_DATA_HP, &gBattleMons[partner].hp);
 }
 
 // FAINT: the mon's faint cry and a pause, then it leaves the field with the faint animation, as
@@ -159,6 +174,7 @@ bool32 Replay_OpFaint(const volatile u8 *operands, u32 step)
     case 0:
         SetMonData(GetBattlerMon(battler), MON_DATA_HP, &hp);
         gBattleMons[battler].hp = hp;
+        GiveSlotToPartner(battler);
         BtlController_EmitFaintingCry(battler, B_COMM_TO_CONTROLLER);
         Replay_Wait(B_WAIT_TIME_LONG);
         break;

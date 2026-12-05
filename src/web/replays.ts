@@ -1,12 +1,16 @@
-// The test replays (#2) the page offers, each loaded only when picked. Vite bundles each JSON as
+// The test replays (#2) the pages offer, each loaded only when picked. Vite bundles each JSON as
 // its own chunk; the dev server serves them from test/fixtures/replays/. The labels come from
-// example-replays.json, which scripts/web-examples.ts writes from the same files (#69).
+// example-replays.json, which scripts/web-examples.ts writes from the same files (#69). The
+// doubles replays have a list of their own: the Gen 3 pages offer them, the Gen 5 page does not
+// (#160).
 import examples from './example-replays.json'
 import { type LabelFields, replayLabel } from './label'
 
-const DIR = '../../test/fixtures/replays/'
+const singles = import.meta.glob<unknown>('../../test/fixtures/replays/*.json', {
+  import: 'default',
+})
 
-const files = import.meta.glob<unknown>('../../test/fixtures/replays/*.json', {
+const doubles = import.meta.glob<unknown>('../../test/fixtures/replays/doubles/*.json', {
   import: 'default',
 })
 
@@ -26,8 +30,8 @@ interface ExampleReplay extends TestReplay {
 
 const EXAMPLES: Readonly<Record<string, LabelFields | undefined>> = examples
 
-function exampleReplay(path: string, load: () => Promise<unknown>): ExampleReplay {
-  const id = path.slice(DIR.length, -'.json'.length)
+function exampleReplay([path, load]: [string, () => Promise<unknown>]): ExampleReplay {
+  const id = path.slice(path.lastIndexOf('/') + 1, -'.json'.length)
   const example = EXAMPLES[id]
   if (example === undefined) {
     throw new Error(`example-replays.json lacks ${id}: run node scripts/web-examples.ts`)
@@ -35,10 +39,19 @@ function exampleReplay(path: string, load: () => Promise<unknown>): ExampleRepla
   return { id, label: replayLabel(id, example), load }
 }
 
-const byId = Object.entries(files).map(([path, load]) => exampleReplay(path, load))
+const byId = (files: Readonly<Record<string, () => Promise<unknown>>>): readonly ExampleReplay[] =>
+  Object.entries(files)
+    .map(exampleReplay)
+    .toSorted(
+      (a, b) =>
+        Number(b.id === FIRST_REPLAY) - Number(a.id === FIRST_REPLAY) || a.id.localeCompare(b.id),
+    )
 
-/** The test replays by ID, `FIRST_REPLAY` first, with their labels. */
-export const TEST_REPLAYS: readonly ExampleReplay[] = byId.toSorted(
-  (a, b) =>
-    Number(b.id === FIRST_REPLAY) - Number(a.id === FIRST_REPLAY) || a.id.localeCompare(b.id),
-)
+/** The test replays that are singles, by ID, `FIRST_REPLAY` first, with their labels. */
+export const TEST_REPLAYS = byId(singles)
+
+/** The doubles replays (#157), by ID, with their labels. */
+export const DOUBLES_REPLAYS = byId(doubles)
+
+/** The example replays of the Gen 3 pages: the singles, then the doubles (#160). */
+export const EXAMPLE_REPLAYS: readonly ExampleReplay[] = [...TEST_REPLAYS, ...DOUBLES_REPLAYS]

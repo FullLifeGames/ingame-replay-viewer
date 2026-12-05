@@ -137,6 +137,10 @@ void ServerDisplay_SideEffectEnd(BtlServerFlow *flow, u32 effect, u32 side) {
         message = 8;
     } else if (effect == SIDE_CONDITION_SPIKES) {
         message = 11;
+    } else if (effect == SIDE_CONDITION_REFLECT) {
+        message = 18;
+    } else if (effect == SIDE_CONDITION_SAFEGUARD) {
+        message = 23;
     }
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, message, side, SC_MSG_ARG_END);
 }
@@ -183,7 +187,17 @@ void ServerDisplay_StatChange(BtlServerFlow *flow, BattleMon *mon, int change, i
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 15, monId, stat, actual, SC_MSG_ARG_END);
     } else if (context == 0) {
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 34, monId, stat, actual, SC_MSG_ARG_END);
+    } else {
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 93, monId, context, stat, actual, SC_MSG_ARG_END);
     }
+}
+
+void ServerDisplay_ConfusionDamage(BtlServerFlow *flow, BattleMon *mon, u32 damage) {
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 19, monId, SC_MSG_ARG_END);
+}
+
+void ServerDisplay_Confused(BtlServerFlow *flow, BattleMon *mon) {
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 97, GetMonID(mon), SC_MSG_ARG_END);
 }
 
 void ServerControl_RemoveNoEffectTargets(BtlServerFlow *flow, BattleMon *mon) {

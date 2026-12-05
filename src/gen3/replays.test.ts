@@ -4,7 +4,7 @@ import slotHeader from '../../rom/gen3/include/replay_slot.h?raw'
 import { buildBattleScript } from '../script/build'
 import type { ScriptEvent } from '../script/events'
 import type { Side } from '../script/types'
-import { REPLAYS, replayScript } from '../script/testing'
+import { DOUBLES_REPLAYS, REPLAYS, replayScript } from '../script/testing'
 import { crc32 } from '../patch/crc32'
 import { buildGen3Stream, type Gen3Stream } from './backend'
 import { type Fallback, illusionGap, mechanicGap, showsInPlace } from './fallbacks'
@@ -86,8 +86,12 @@ const NAMED_AHEAD: ReadonlySet<string> = new Set([
 const itemGapDetails = (gen: number): ReadonlySet<string> =>
   new Set(itemGaps(gen).flatMap((name) => itemOf(name).fallback?.detail ?? []))
 
-/** Whether a list above names `fallback`, from a battle of `gen`. */
+/**
+ * Whether a list above names `fallback`, from a battle of `gen`. An avatar is the player's choice,
+ * so a test replay may bring any that the game has no picture for (#161).
+ */
 function isNamed({ kind, detail }: Fallback, gen: number): boolean {
+  if (kind === 'avatar') return true
   if (kind === 'item') return itemGapDetails(gen).has(detail)
   if (kind === 'move') return NAMED_LOOKS.has(detail)
   return kind === 'phrase' && NAMED_PHRASES.has(detail)
@@ -103,20 +107,22 @@ const contentGaps = (stream: Gen3Stream, gen: number): Fallback[] =>
 const listed = (fallbacks: readonly Fallback[]) =>
   fallbacks.map(({ line, detail }) => `${String(line)}: ${detail}`)
 
-const replays = REPLAYS.map(({ id }) => {
+const replays = [...REPLAYS, ...DOUBLES_REPLAYS].map(({ id }) => {
   const script = replayScript(id)
   return { id, script, stream: buildGen3Stream(script), tables: translate(script) }
 })
 
 /**
  * The stream as JSON lines: first the header tables with the byte length and checksum, then one
- * row per instruction with its log line and its text in Unicode, then the fallbacks.
+ * row per instruction with its log line and its text in Unicode, then the fallbacks. The first row
+ * names the battle type of a double alone; a row without one is a single's (#160).
  */
 function toJsonl({ bytes, instructions, fallbacks }: Gen3Stream, tables: Translation): string {
-  const { trainers, parties } = tables
+  const { battleType, trainers, parties } = tables
+  const type = battleType === 'single' ? {} : { battleType }
   const crc = crc32(bytes).toString(16).padStart(8, '0')
   const rows = [
-    { length: bytes.length, crc32: crc, trainers, parties },
+    { length: bytes.length, crc32: crc, ...type, trainers, parties },
     ...instructions.map(({ line, instruction }) => ({ line, ...instruction })),
     ...fallbacks.map(({ line, kind, detail }) => ({ line, fallback: kind, detail })),
   ]
@@ -155,7 +161,7 @@ describe.each(replays)('the instruction stream of $id', ({ id, script, stream, t
   })
 
   it('decodes back to its model, as the charset reads it', () => {
-    const { trainers, parties } = tables
+    const { battleType, trainers, parties } = tables
     const instructions = stream.instructions.map(({ instruction }) =>
       instruction.op === 'print'
         ? { ...instruction, text: charsetRead(instruction.text) }
@@ -168,6 +174,7 @@ describe.each(replays)('the instruction stream of $id', ({ id, script, stream, t
     const party = (side: Side) =>
       parties[side].map((mon) => mon && { ...mon, nickname: charsetRead(mon.nickname) })
     expect(decodeStream(stream.bytes)).toEqual({
+      battleType,
       trainers: { near: trainer('near'), far: trainer('far') },
       parties: { near: party('near'), far: party('far') },
       instructions,

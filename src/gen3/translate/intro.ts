@@ -4,17 +4,31 @@
 import { fitCharset } from '../text/charset'
 import { nameTrainer } from '../text/names'
 import { challenged, sentOut } from '../text/phrases-field'
-import type { Context, EventOf, Leads } from './context'
+import { lastAvatar } from '../../script/avatar-names'
 import { scaleHp } from '../../script/hp-scale'
+import type { Side } from '../../script/types'
+import { Gen3Error } from '../errors'
+import { avatarGap } from '../fallbacks'
+import { DRAWN_VIEW, showsAvatar } from '../tables/avatars'
+import type { Context, EventOf, Leads } from './context'
+
+type SwitchInEvent = EventOf<'switchIn'>
 
 export function player(event: EventOf<'player'>, ctx: Context): void {
   const text = nameTrainer(event.name)
   ctx.note(event.line, text.fallback)
+  const named = lastAvatar(ctx.script.events, event.side)
   ctx.players[event.side] = {
     header: fitCharset(event.name).text,
     text: text.text,
-    avatar: event.avatar,
+    avatar: named?.avatar,
   }
+  if (event === named) noteAvatar(event, ctx)
+}
+
+function noteAvatar({ side, avatar, line }: EventOf<'player'>, ctx: Context): void {
+  if (avatar === undefined || showsAvatar(side, avatar)) return
+  ctx.note(line, avatarGap(DRAWN_VIEW[side], avatar))
 }
 
 export function teamSize(event: EventOf<'teamSize'>, ctx: Context): void {
@@ -33,27 +47,44 @@ export function turn(event: EventOf<'turn'>, ctx: Context): void {
   ctx.emit(event.line, { op: 'turn', number: event.number })
 }
 
-/** A lead switched in while the intro runs: its text and SEND_OUT wait for `endIntro`. */
-export function sendOutLead(event: EventOf<'switchIn'>, ctx: Context, leads: Leads): void {
-  const { who, line } = event
-  ctx.capture(leads[who.side], () => {
-    ctx.print(line, sentOut(ctx.mon(who), ctx.player(who.side).text))
-    const status = event.status ?? 'none'
-    ctx.emit(line, {
-      op: 'sendOut',
-      side: who.side,
-      slot: who.index,
-      hp: scaleHp(event.hp),
-      status,
-    })
-  })
-  ctx.enter(who)
-}
+/** Whether `event` is a lead: the first switch-in at its position while the intro runs. */
+export const isLead = ({ who }: SwitchInEvent, leads: Leads): boolean =>
+  leads[who.side].every((lead) => lead.who.position !== who.position)
 
-/** The intro ends with the first event that is no lead: the far lead first, then the near one. */
+/** The intro ends with the first event that is no lead: the far side first, then the near one. */
 export function endIntro(ctx: Context): void {
   const { leads } = ctx
   if (leads === undefined) return
   ctx.leads = undefined
-  ctx.instructions.push(...leads.far, ...leads.near)
+  for (const side of ['far', 'near'] as const) sendOutLeads(side, leads[side], ctx)
+}
+
+/**
+ * One side's line and SEND_OUTs. A double's right SEND_OUT comes before the left one, whose throw
+ * brings both out (#160, D3).
+ */
+function sendOutLeads(side: Side, leads: readonly SwitchInEvent[], ctx: Context): void {
+  if (ctx.script.doubles !== undefined && leads.length === 1) {
+    throw new Gen3Error(`a double starts with two Pokémon a side, the ${side} side with one`)
+  }
+  const [left, right] = leads.toSorted((a, b) => leftFirst(a) - leftFirst(b))
+  if (left === undefined) return
+  const trainer = ctx.player(side).text
+  ctx.print(left.line, sentOut(ctx.mon(left.who), trainer, right && ctx.mon(right.who)))
+  if (right !== undefined) sendOut(right, ctx)
+  sendOut(left, ctx)
+}
+
+const leftFirst = ({ who }: SwitchInEvent) => (who.position === 'right' ? 1 : 0)
+
+function sendOut({ who, hp, status, line }: SwitchInEvent, ctx: Context): void {
+  ctx.enter(who, line)
+  const side = ctx.positionOf(who)
+  ctx.emit(line, {
+    op: 'sendOut',
+    side,
+    slot: who.index,
+    hp: scaleHp(hp),
+    status: status ?? 'none',
+  })
 }

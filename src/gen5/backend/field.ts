@@ -1,19 +1,20 @@
 // The server's sequences of the field (#109, lane plan D2, D5; #141): a weather's start by a move
-// or by an ability, its end, its turn, sand's and hail's damage, and Stealth Rock's and Spikes'
-// set, hit and end, each in the order pokebw2's src/battle/btl_server_flow.c puts it into the
-// queue. The client prints a weather's start and end lines itself (BattleClient_ScWeatherStart,
-// BattleClient_ScWeatherEnd in btl_client.c), and Black 2 has no look of its own for a hazard, so
-// a hazard shows as lines alone. Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// or by an ability, its end, its turn, sand's and hail's damage, Stealth Rock's and Spikes'
+// set, hit and end, and Reflect's and Safeguard's start and end (#162), each in the order
+// pokebw2's src/battle/btl_server_flow.c puts it into the queue. The client prints a weather's
+// start and end lines itself (BattleClient_ScWeatherStart, BattleClient_ScWeatherEnd in
+// btl_client.c), and Black 2 has no look of its own for a hazard, so a hazard shows as lines
+// alone. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { WeatherName } from '@pkmn/client'
 
+import type { ScriptEvent } from '../../script/events.ts'
 import type { Side } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { gen5Weather } from './effect-names.ts'
 import { type EffectScene, message, type Sequences, simpleHp } from './effect-scene.ts'
 import type { Gen5Line } from './lines.ts'
-import { gen5 } from './names.ts'
+import { causeId, gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { clientOf } from './slots.ts'
 
@@ -38,11 +39,16 @@ export const HAZARDS: Readonly<Partial<Record<string, HazardLines>>> = {
   spikes: { set: LINES.spikesSet, hit: LINES.spikesHit, end: LINES.spikesEnd },
 }
 
-/** The lines of the hazard `name` names, by @pkmn's Gen 5 condition. */
-const hazardOf = (name: string | undefined): HazardLines | undefined => {
-  const id = name === undefined ? undefined : gen5.conditions.get(name)?.id
-  return id === undefined ? undefined : HAZARDS[id]
+/** The lines of the guards of a side whose start and end the backend sends, by @pkmn's Gen 5
+ * condition ID (#162). */
+export const GUARDS: Readonly<Partial<Record<string, Pick<HazardLines, 'set' | 'end'>>>> = {
+  reflect: { set: LINES.reflectSet, end: LINES.reflectEnd },
+  safeguard: { set: LINES.safeguardSet, end: LINES.safeguardEnd },
 }
+
+/** @pkmn's Gen 5 condition ID of `name`, and '' for none. */
+const conditionId = (name: string | undefined): string =>
+  (name === undefined ? undefined : gen5.conditions.get(name)?.id) ?? ''
 
 /** A weather by @pkmn's Gen 5 data, as the cause of a damage names it. */
 const isWeather = (name: string) => gen5.conditions.get(name)?.effectType === 'Weather'
@@ -110,7 +116,7 @@ function weatherDamage(scene: EffectScene, event: EventOf<'damage'>) {
  * ServerControl_SimpleDamageCore: HP and gauge, then the handler's line. */
 function hazardHit(scene: EffectScene, event: EventOf<'damage'>) {
   const who = scene.state.inPlace(event.who)
-  const hazard = hazardOf(event.cause?.name)
+  const hazard = HAZARDS[conditionId(event.cause?.name)]
   if (who === undefined || hazard === undefined) return undefined
   return [
     ...simpleHp(scene, event.who, event.hp, who.monId),
@@ -121,13 +127,27 @@ function hazardHit(scene: EffectScene, event: EventOf<'damage'>) {
 /** A hazard's set, HandlerStealthRock's or HandlerSpikes' standard line through
  * CommonCreateSideEffect, which sets it up again for each layer, or its end,
  * ServerDisplay_SideEffectEnd's, which Rapid Spin's clearing shows for each hazard in turn
- * (BattleHandler_RemoveSideEffectCore); each names the side. */
+ * (BattleHandler_RemoveSideEffectCore); each names the side. Reflect's and Safeguard's go the same
+ * way (HandlerReflect, HandlerSafeguard). */
 const sideLine =
   (phase: 'set' | 'end') =>
   (scene: EffectScene, event: EventOf<'sideStart' | 'sideEnd'>): ServerCommand[] | undefined => {
-    const hazard = hazardOf(event.condition.name)
-    return hazard && [message(scene, hazard[phase], [sideOf(scene, event.side)])]
+    const id = conditionId(event.condition.name)
+    const lines = HAZARDS[id] ?? GUARDS[id]
+    return lines && [message(scene, lines[phase], [sideOf(scene, event.side)])]
   }
+
+/** Whether `event` is a block by Safeguard, which keeps a move's status off (moves.ts). */
+export const isSafeguard = (event: ScriptEvent): event is EventOf<'block'> =>
+  event.kind === 'block' && causeId('move', event.effect) === 'safeguard'
+
+/** HandlerSideSafeguardFixFail: the line of the Pokémon that its side's Safeguard protects. */
+function safeguarded(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | undefined {
+  const who = scene.state.inPlace(event.who)
+  return who && isSafeguard(event)
+    ? [message(scene, LINES.safeguardBlocked, [who.monId])]
+    : undefined
+}
 
 /** The field's sequences by the kind of event they write. */
 export const FIELD_SEQUENCES = {
@@ -135,4 +155,5 @@ export const FIELD_SEQUENCES = {
   damage: (scene, event) => weatherDamage(scene, event) ?? hazardHit(scene, event),
   sideStart: sideLine('set'),
   sideEnd: sideLine('end'),
+  block: safeguarded,
 } as const satisfies Sequences

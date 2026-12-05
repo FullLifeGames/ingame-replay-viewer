@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { BACKGROUND_ZONES } from '../src/gen5/background'
+import { BACKGROUNDS } from '../src/gen5/background'
 import { BACKGROUND_SOURCES, backgroundNumbers, ZONE_FILES } from './gen5-bw2-backgrounds'
 import { BACKGROUND_INPUT as INPUT } from './gen5-bw2-backgrounds.fixtures'
+import { enumAround } from './gen5-bw2-c'
 import { listConstants } from './gen5-bw2-trainer'
 
-// Every input here is invented; the reader's texts are in gen5-bw2-backgrounds.fixtures.ts.
+// Every input here is invented; the reader's texts are in gen5-bw2-backgrounds.fixtures.ts. The
+// battles whose own setup picks a background are in gen5-bw2-battle-rooms.test.ts.
 
 /** The input with one zone's file replaced, or dropped for undefined. */
 function withZone(zone: string, text: string | undefined) {
@@ -17,34 +19,60 @@ function withZone(zone: string, text: string | undefined) {
 const battleBg = (zone: string) =>
   (JSON.parse(INPUT.zones[zone] ?? '{}') as { battle_bg: number }).battle_bg
 
-/** The rows of the fixture's background table. */
-const rows = () =>
-  (JSON.parse(INPUT.types) as { types: { fields: number[]; stages: number[] }[] }).types
+interface Row {
+  seasonal: boolean
+  fields: number[]
+  stages: number[]
+}
 
-// Scene: the generator reads the background, the path's terrain and the zone of each zone of the
-// set from the files it names.
+/** The fixture's terrain of a tile class. */
+const terrainOf = (tile: string) =>
+  Number(new RegExp(`\\{ ${tile}, (\\d+) \\}`).exec(INPUT.tileTerrains)?.[1])
+
+/** The input with the rows of the background table changed by `change`. */
+function withRows(change: (rows: Row[]) => void) {
+  const { types } = JSON.parse(INPUT.types) as { types: Row[] }
+  change(types)
+  return { ...INPUT, types: JSON.stringify({ types }) }
+}
+
+// Scene: the generator reads the numbers of each background of the set from the files it names.
 describe('backgroundNumbers', () => {
-  it("gives each zone of the set its battle_bg, the path's terrain and its constant", () => {
-    const terrain = Number(/\{ TILE_CLASS_NORMAL, (\d+) \}/.exec(INPUT.tileTerrains)?.[1])
-    const zones = listConstants(INPUT.zoneList)
-    const expected = Object.fromEntries(
-      BACKGROUND_ZONES.map((zone) => [
-        zone,
-        { bgType: battleBg(zone), terrain, zoneId: zones[`ZONE_${zone.toUpperCase()}`] },
-      ]),
-    )
-    expect(backgroundNumbers(INPUT)).toEqual(expected)
-    expect(Object.keys(backgroundNumbers(INPUT))).toEqual(BACKGROUND_ZONES)
+  it("gives a zone's background its battle_bg, the path's terrain, its constant and spring", () => {
+    const numbers = backgroundNumbers(INPUT)
+    expect(numbers.lostlorn_forest).toEqual({
+      bgType: battleBg('lostlorn_forest'),
+      terrain: terrainOf('TILE_CLASS_NORMAL'),
+      zoneId: listConstants(INPUT.zoneList).ZONE_LOSTLORN_FOREST,
+      season: enumAround(INPUT.seasons, 'SEASON_SPRING').SEASON_SPRING,
+      alternateFieldVariant: false,
+    })
+    expect(Object.keys(numbers)).toEqual(BACKGROUNDS)
   })
 
-  it("names each zone's file and the tables' files", () => {
+  // Scene: the grass turns with the season, the path does not (#161).
+  it("gives a seasonal background its zone's battle_bg, its season and the grass", () => {
+    const { aspertia_city_winter: winter, aspertia_city_summer: summer } = backgroundNumbers(INPUT)
+    expect(winter).toEqual({
+      bgType: battleBg('aspertia_city'),
+      terrain: terrainOf('TILE_CLASS_GRASS'),
+      zoneId: listConstants(INPUT.zoneList).ZONE_ASPERTIA_CITY,
+      season: enumAround(INPUT.seasons, 'SEASON_WINTER').SEASON_WINTER,
+      alternateFieldVariant: false,
+    })
+    const season = enumAround(INPUT.seasons, 'SEASON_SUMMER').SEASON_SUMMER
+    expect(summer).toEqual({ ...winter, season })
+  })
+
+  it("names each zone's file once and the tables' files", () => {
     expect(ZONE_FILES.desert_resort).toBe('res/field/zones/desert_resort.json')
-    expect(Object.keys(ZONE_FILES)).toEqual(BACKGROUND_ZONES)
+    expect(ZONE_FILES.aspertia_city).toBe('res/field/zones/aspertia_city.json')
+    expect(ZONE_FILES).not.toHaveProperty('tournament')
     expect(BACKGROUND_SOURCES.tileTerrains).toBe('src/field/map/map_attr.c')
   })
 })
 
-// Scenes: a zone or a background that the tables lack stops the generator by name.
+// Scenes: a zone or a row that the tables lack stops the generator by name.
 describe('backgroundNumbers on tables that lack a zone or a background', () => {
   it('throws on a zone file missing from the input', () => {
     expect(() => backgroundNumbers(withZone('clay_tunnel', undefined))).toThrow(
@@ -67,32 +95,26 @@ describe('backgroundNumbers on tables that lack a zone or a background', () => {
   })
 
   it("throws on a battle_bg past the background table's rows", () => {
-    const input = withZone('giant_chasm', JSON.stringify({ battle_bg: rows().length }))
-    expect(() => backgroundNumbers(input)).toThrow(
-      "giant_chasm's battle_bg has no row in the background table",
-    )
+    const input = withZone('giant_chasm', JSON.stringify({ battle_bg: 99999 }))
+    expect(() => backgroundNumbers(input)).toThrow('giant_chasm has no row in the background table')
   })
 
   it('throws on a backdrop or a ground past the lists at the terrain', () => {
-    const short = (key: 'fields' | 'stages') =>
-      JSON.stringify({ [key]: (JSON.parse(INPUT[key]) as Record<string, []>)[key]?.slice(0, 1) })
-    expect(() => backgroundNumbers({ ...INPUT, fields: short('fields') })).toThrow(
-      /background shows no backdrop at the terrain/,
-    )
-    expect(() => backgroundNumbers({ ...INPUT, stages: short('stages') })).toThrow(
-      /background shows no ground at the terrain/,
-    )
+    const past = (key: 'fields' | 'stages') =>
+      withRows((rows) => {
+        const row = rows[battleBg('giant_chasm')]
+        if (row !== undefined) row[key][terrainOf('TILE_CLASS_NORMAL')] = 99999
+      })
+    expect(() => backgroundNumbers(past('fields'))).toThrow('giant_chasm shows no backdrop')
+    expect(() => backgroundNumbers(past('stages'))).toThrow('giant_chasm shows no ground')
   })
+})
 
-  it('throws on two zones of the set that show one backdrop', () => {
-    const input = withZone('desert_resort', JSON.stringify({ battle_bg: battleBg('route_19') }))
-    expect(() => backgroundNumbers(input)).toThrow('route_19 and desert_resort show one backdrop')
-  })
-
-  it('throws on a terrain table without TILE_CLASS_NORMAL', () => {
-    const tileTerrains = INPUT.tileTerrains.replace('TILE_CLASS_NORMAL', 'TILE_CLASS_KITE')
+describe('backgroundNumbers on tables that lack a constant or a season', () => {
+  it('throws on a terrain table without a tile class of the set', () => {
+    const tileTerrains = INPUT.tileTerrains.replace('TILE_CLASS_NORMAL', 'TILE_CLASS_LAMP')
     expect(() => backgroundNumbers({ ...INPUT, tileTerrains })).toThrow(
-      'TILE_CLASS_BATTLE_TERRAINS gives TILE_CLASS_NORMAL no terrain',
+      'TILE_CLASS_BATTLE_TERRAINS has no TILE_CLASS_NORMAL',
     )
   })
 
@@ -101,5 +123,42 @@ describe('backgroundNumbers on tables that lack a zone or a background', () => {
     expect(() => backgroundNumbers({ ...INPUT, zoneList })).toThrow(
       'the zone list has no ZONE_CASTELIA_CITY',
     )
+  })
+
+  it('throws on seasons without one of the set, and on a row whose season picks nothing', () => {
+    const seasons = INPUT.seasons.replace('SEASON_AUTUMN', 'SEASON_MONSOON')
+    expect(() => backgroundNumbers({ ...INPUT, seasons })).toThrow(
+      "the seasons' enum has no SEASON_AUTUMN",
+    )
+    const still = withRows((rows) => {
+      for (const row of rows) row.seasonal = false
+    })
+    expect(() => backgroundNumbers(still)).toThrow('route_19_summer has no seasons')
+  })
+})
+
+// Scenes: two backgrounds of the set that look the same, and two that share the backdrop alone.
+describe('backgroundNumbers on two backgrounds with one backdrop', () => {
+  const caveAsTunnel = (change: (tunnel: Row, cave: Row, path: number) => void) =>
+    withRows((rows) => {
+      const [tunnel, cave] = [rows[battleBg('clay_tunnel')], rows[battleBg('mistralton_cave')]]
+      if (tunnel === undefined || cave === undefined) throw new Error('the fixture lacks a row')
+      const path = terrainOf('TILE_CLASS_NORMAL')
+      cave.fields[path] = tunnel.fields[path] ?? 0
+      change(tunnel, cave, path)
+    })
+
+  it('throws by both names when the ground, the season and the variant are equal too', () => {
+    const same = caveAsTunnel((tunnel, cave, path) => {
+      cave.stages[path] = tunnel.stages[path] ?? 0
+    })
+    expect(() => backgroundNumbers(same)).toThrow('clay_tunnel and mistralton_cave look the same')
+  })
+
+  it('takes both on different grounds', () => {
+    const apart = caveAsTunnel((tunnel, cave, path) => {
+      cave.stages[path] = ((tunnel.stages[path] ?? 0) + 1) % 10
+    })
+    expect(backgroundNumbers(apart)).toEqual(backgroundNumbers(INPUT))
   })
 })

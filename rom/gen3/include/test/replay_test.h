@@ -16,8 +16,9 @@
 //         THEN { EXPECT_EQ(gReplayProgress.turn, 3); }
 //     }
 //
-// nearMon and farMon are the battle mons of the near and far side. Test names start with
-// "Replay: ", so `npm run rom:check` runs them all with TESTS=Replay.
+// nearMon and farMon are the battle mons at the near and far position; a double's right ones are
+// &gBattleMons[REPLAY_POSITION_NEAR_RIGHT] and &gBattleMons[REPLAY_POSITION_FAR_RIGHT]. Test names
+// start with "Replay: ", so `npm run rom:check` runs them all with TESTS=Replay.
 
 extern const struct TestRunner gReplayTestRunner;
 extern bool8 gReplayTestRunStream;
@@ -105,9 +106,10 @@ const struct ReplayProgress *ReplayTest_ProgressAtOutroStart(void);
 bool32 ReplayTest_PlaysLowHpBeep(void);
 bool32 ReplayTest_LowHpBeepAtOutroStart(void);
 
-// Whether the mon of a side (REPLAY_SIDE_*) was visible when the outro sent it back into its
-// ball. FALSE if no outro sent it back.
-bool32 ReplayTest_VisibleAtReturn(u32 side);
+// Whether the mon at a position (REPLAY_POSITION_*) was visible when the outro sent it back into
+// its ball, and whether no other mon was still on its way then. FALSE if no outro sent it back.
+bool32 ReplayTest_VisibleAtReturn(u32 position);
+bool32 ReplayTest_AloneAtReturn(u32 position);
 
 // Called in STREAM: B is held on every frame the interpreter runs the battle, from the frame it
 // takes over the battle to END, as a player who holds B through the whole replay.
@@ -118,6 +120,8 @@ void ReplayTest_HoldB(void);
 // Wobbuffet with 100 HP on each side; each op call appends one instruction and keeps the header's
 // instruction length right.
 void ReplayStream_Begin(void);
+// Makes the stream a double's: the ops may name the right positions too.
+void ReplayStream_Double(void);
 void ReplayStream_Trainer(u32 side, const u8 *name, u32 trainerPic);
 // A level 100 male mon, not shiny, named as its species.
 void ReplayStream_Mon(u32 side, u32 slot, u32 species, u32 maxHp);
@@ -154,6 +158,8 @@ void ReplayStream_ZPower(u32 side);
 // The side's mon Dynamaxes, and its Dynamax ends.
 void ReplayStream_Dynamax(u32 side);
 void ReplayStream_DynamaxEnd(u32 side);
+// The next count ops, all HIT or all HP, play at the same time.
+void ReplayStream_Together(u32 count);
 // A battle script's pause of wait (REPLAY_WAIT_*) before the next op.
 void ReplayStream_Pause(u32 wait);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.

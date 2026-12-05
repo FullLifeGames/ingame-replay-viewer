@@ -52,13 +52,17 @@ describe('a status caused by the move that plays', () => {
     expect(writerFallbacks(move, '|-status|p1a: Dugtrio|slp|[from] move: Sing')).toEqual([])
   })
 
-  it('leaves Rest’s sleep unplayed', () => {
+  // Rest's own sequence plays its sleep, which no move of Gen 5's data gives (#162).
+  it('leaves Rest’s sleep its cause', () => {
     const rest = [
       '|move|p1a: Dugtrio|Rest|p1a: Dugtrio',
       '|-status|p1a: Dugtrio|slp|[from] move: Rest',
       '|-heal|p1a: Dugtrio|100/100 slp|[silent]',
     ]
-    expect(writerFallbacks(...rest)).toEqual(['unplayed status 2', 'unplayed heal 3'])
+    expect(writerFallbacks(...rest)).toEqual([])
+    expect(commandsOf(...rest)).not.toEqual(
+      commandsOf(...rest.map((line) => line.replace('|[from] move: Rest', ''))),
+    )
   })
 })
 

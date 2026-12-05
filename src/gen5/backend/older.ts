@@ -4,7 +4,7 @@
 // that plays, which Gen 1 to 3 log, loses its cause when @pkmn's Gen 5 data gives that status to
 // the move's target. Two list as a line Black 2 lacks: Gen 1's Reflect, Light Screen and Mist on
 // one Pokémon, which Gen 5 holds as a side's condition, and the move that Gen 1's partial trapping
-// stops. Rest gives no status in @pkmn's data, so its sleep waits as in any generation.
+// stops. Rest gives no status in @pkmn's data, so its sleep keeps its cause and status.ts plays it.
 import type { ScriptEvent } from '../../script/events.ts'
 import { sameRef } from './hits.ts'
 import { gen5 } from './names.ts'

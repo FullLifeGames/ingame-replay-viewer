@@ -12,6 +12,7 @@
 // - Brick Break: 1 when its lines end a screen on its target's side, else 0.
 // - Future Sight and Doom Desire (`flags.futuremove`): 1 on the hit.
 // - Swallow: the Stockpile count, the last `stockpile<n>` its user started.
+// - Expanding Force: 1 as a spread move, else 0 (`CancelerMoveAnimation`).
 // - Every other move, the later hits of a multi-hit move, Bide's unleash and Pursuit on a
 //   switching target: 0.
 import { Dex, toID } from '@pkmn/dex'
@@ -60,6 +61,7 @@ const BY_MOVE: Readonly<Partial<Record<string, TurnRule>>> = {
   curse: (_move, events) => (events.some(startsCurse) ? PLAIN_TURN : HIT_TURN),
   brickbreak: brickBreak,
   swallow: stockpiles,
+  expandingforce: ({ spread }) => (spread === undefined ? PLAIN_TURN : HIT_TURN),
 }
 
 /**

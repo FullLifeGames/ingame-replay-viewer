@@ -5,6 +5,7 @@
 // here equals the one that build/gen5/bw2.json generates under the same name, and
 // scripts/gen5-derived-real.test.ts holds the same of what the plan derives from them, such as a
 // side's slot in the setup's arrays. The routine's build is ours, not pokebw2's.
+import { BACKGROUNDS } from './background.ts'
 import type { Bw2Symbol, EntryNumbers, StructLayout } from './bw2-numbers.ts'
 import type { RoutineBuild } from './routine-order.ts'
 import { ORDER_MEMBERS } from './routine-order.ts'
@@ -17,8 +18,17 @@ const data = (name: string, address: number, module = 'arm9'): Bw2Symbol => ({
   module,
 })
 const word = (offset: number) => ({ offset, size: 4 })
-/** A zone's background at the one invented terrain of a path. */
-const background = (bgType: number, zoneId: number) => ({ bgType, terrain: 6, zoneId })
+/** The invented spring, which a background takes when the set names no season, and winter. */
+const SPRING = 11
+const WINTER = 13
+/** A background at the one invented terrain of a path. */
+const background = (bgType: number, zoneId: number, season = SPRING) => ({
+  bgType,
+  terrain: 6,
+  zoneId,
+  season,
+  alternateFieldVariant: false,
+})
 const layout = (size: number, fields: StructLayout['fields']): StructLayout => ({
   size,
   align: 8,
@@ -68,6 +78,8 @@ export const ENTRY: EntryNumbers = {
       'fieldSituation.env.zoneId': { offset: 0x16, size: 2 },
       'fieldSituation.env.hour': { offset: 0x15, size: 1 },
       'fieldSituation.env.terrain': word(0x18),
+      'fieldSituation.env.season': { offset: 0x14, size: 1 },
+      alternateFieldVariant: { offset: 0x6c, size: 1, bit: 3, bits: 1 },
       party: { offset: 0x1c, size: 16 },
       playerInfo: { offset: 0x40, size: 16 },
       trainers: { offset: 0x50, size: 16 },
@@ -104,8 +116,12 @@ export const ENTRY: EntryNumbers = {
     TRAINER_CLASS_CLERK_M_9: 0x13,
     TRAINER_CLASS_SWIMMER_M: 0x04,
   },
-  // Every zone of the set, since the specs build replays whose IDs reach any of them.
+  // Every background of the set, since the specs build replays whose IDs reach any of them; the
+  // ten below have numbers of their own.
   backgrounds: {
+    ...Object.fromEntries(
+      BACKGROUNDS.map((name, at) => [name, background(0x35 + at, 0x2f2 + at * 5)]),
+    ),
     route_19: background(0x2e, 0x1c3),
     castelia_city: background(0x07, 0x0b5),
     lostlorn_forest: background(0x19, 0x262),
@@ -114,6 +130,8 @@ export const ENTRY: EntryNumbers = {
     undella_bay: background(0x24, 0x14c),
     desert_resort: background(0x13, 0x0e9),
     pokemon_league_9: background(0x2a, 0x1d7),
+    route_19_winter: background(0x2f, 0x1c3, WINTER),
+    tournament_final: { ...background(0x09, 0x1e5), alternateFieldVariant: true },
   },
   bufferSizes: { TrainerBattleSetup_Create: 9 },
   // The two sides' elements of the setup's per-client arrays, the player's after the opponent's.

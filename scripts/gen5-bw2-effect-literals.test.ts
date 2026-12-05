@@ -26,6 +26,7 @@ describe('effectLiterals', () => {
       focusPunchPos: 9,
       cureStatusIcon: 0x40,
       cureConditionIcon: 0x40,
+      confusedEffect: 0x7ac,
       // The causes count from a value of their own, and a decoy case beside them.
       cantEffects: { CONDITION_SLEEP: 0x7a2, CONDITION_PARALYSIS: 0x7a8, CONDITION_FREEZE: 0x7a4 },
     })
@@ -35,6 +36,14 @@ describe('effectLiterals', () => {
   })
 
   it.each([
+    [
+      'flowC',
+      `void ServerDisplay_Confused(BtlServerFlow *flow, BattleMon *mon) {
+    ServerDisplay_AddEffectAtPosition(flow, mon, 0x7ac);`,
+      `void ServerDisplay_Confused(BtlServerFlow *flow, BattleMon *mon) {
+    ServerDisplay_AddEffectAtPosition(flow, mon, 0x7ad);`,
+      "ServerDisplay_Confused: the effect is not ServerControl_AddCondition's",
+    ],
     [
       'movesC',
       'param->item = 0x2f;',

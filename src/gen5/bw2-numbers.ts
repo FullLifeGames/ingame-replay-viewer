@@ -165,16 +165,22 @@ export interface EntryFunction {
   thumb: boolean
 }
 
-/** The battle background of one zone of the set (src/gen5/background.ts, #144), as
+/** One battle background of the set (src/gen5/background.ts, #144 and #161), as
  * scripts/gen5-bw2-backgrounds.ts reads it. */
 export interface BackgroundNumbers {
-  /** The row of the background table that a battle in the zone shows: the zone's `battle_bg`. */
+  /** The row of the background table: the zone's `battle_bg`, or the row that the game's own setup
+   * of a special battle writes. */
   bgType: number
-  /** The terrain of a trainer battle on a path, `TILE_CLASS_NORMAL`'s in
-   * `TILE_CLASS_BATTLE_TERRAINS`; it picks the row's backdrop and ground. */
+  /** The terrain, which picks the row's backdrop and ground: the one `TILE_CLASS_BATTLE_TERRAINS`
+   * gives a tile class, or the one that the game's own setup of a special battle writes. A film
+   * set's lies past the end of the row's lists, and its row can lie past the table (#161). */
   terrain: number
-  /** The zone's constant: a lit background takes the light of its area. */
+  /** The constant of the background's zone: a lit background takes the light of its area. */
   zoneId: number
+  /** The season (`SEASON_*`), which a seasonal row shows; spring where the set names none. */
+  season: number
+  /** Whether the battle shows its backdrop's other variant (`alternateFieldVariant`). */
+  alternateFieldVariant: boolean
 }
 
 /** What the direct battle start (#97) needs, all by pokebw2's own names (scripts/gen5-bw2-entry.ts). */
@@ -190,9 +196,8 @@ export interface EntryNumbers {
   /** Every trainer class by name (generated/trainer_classes.txt): the far trainer takes one by
    * the avatar (src/gen5/trainer-class.ts). */
   trainerClasses: Record<string, number>
-  /** Each zone of BACKGROUND_ZONES by name: the background its battles show, the terrain of a
-   * path, and the zone, whose light a lit background takes. The terrain stands in each record, so
-   * the park reads one. */
+  /** Each background of BACKGROUNDS by name, with every number the park needs for it, so the park
+   * reads one record. */
   backgrounds: Record<string, BackgroundNumbers>
   /** The structs the page and the routine write through, by struct name. */
   layouts: Record<string, StructLayout>
@@ -299,9 +304,11 @@ export type FormNumbers = Readonly<Record<string, number>>
  * (src/gen5/build-files.ts) refuses a file of another version or of none. Raise it whenever a key
  * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137), 4
  * since the forms did (#140), 5 since a move's switch, the no-effect abilities and the move line's
- * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144); the
- * files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 7
+ * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144), 8
+ * since a background holds its season and variant (#161), 9 since the effects hold the values of
+ * Rest's sleep and of confusion and Thief's look (#162); the files before the text box carry
+ * none. */
+export const BW2_NUMBERS_VERSION = 9
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

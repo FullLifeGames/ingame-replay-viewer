@@ -14,7 +14,7 @@ import { loadReplay } from './gen5/replay-load'
 import { GEN5_REPLAYS } from './gen5/replays'
 import VIEWER_PAGE from './index.html?raw'
 import { type FallbackKind, NOT_SHOWN_WORDS, type NotShownRow, rowParts } from './not-shown-list'
-import { type TestReplay, TEST_REPLAYS } from './replays'
+import { EXAMPLE_REPLAYS, type TestReplay } from './replays'
 import { notShown, streamOfReplay } from './stream'
 
 // Building every list of a side takes about 4 s alone; under the check's load it ran past vitest's
@@ -122,7 +122,7 @@ const SIDES: readonly Side[] = [
   {
     name: 'the Gen 3 pages',
     pages: [VIEWER_PAGE, EMULATOR_PAGE],
-    replays: TEST_REPLAYS,
+    replays: EXAMPLE_REPLAYS,
     listOf: gen3List,
     standInScene: () => gen3List(PRINTED),
   },

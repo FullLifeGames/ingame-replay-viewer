@@ -13,10 +13,11 @@
 #include "constants/pokemon.h"
 #include "constants/trainers.h"
 
-// The battle a replay plays in (#6): a recorded link battle, as the expansion's own singles tests
+// The battle a replay plays in (#6): a recorded link battle, as the expansion's own battle tests
 // start one (test/test_runner_battle.c). It needs no input: the recorded controllers play no
 // menus, and BattlePutTextOnWindow scrolls text by itself in a recorded battle.
 
+// A double adds BATTLE_TYPE_DOUBLE.
 #define REPLAY_BATTLE_FLAGS (BATTLE_TYPE_IS_MASTER | BATTLE_TYPE_RECORDED_IS_MASTER | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_TRAINER)
 
 // Each side's trainer pic from the stream, for the recorded controllers (patch 0004). A side is
@@ -216,6 +217,8 @@ enum ReplayError Replay_Start(const volatile u8 *stream, u32 length, enum Replay
     FillLinkPlayers(save, stream);
     KeepTrainerPics(stream);
     save->battleFlags = REPLAY_BATTLE_FLAGS;
+    if (Replay_IsDouble(stream))
+        save->battleFlags |= BATTLE_TYPE_DOUBLE;
     save->opponentA = TRAINER_LINK_OPPONENT;
     save->textSpeed = OPTIONS_TEXT_SPEED_FAST;
     gBattleTypeFlags = save->battleFlags;

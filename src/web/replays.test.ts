@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { readReplay } from '../script/replay'
 import { replayLabel } from './label'
-import { FIRST_REPLAY, TEST_REPLAYS } from './replays'
+import { DOUBLES_REPLAYS, EXAMPLE_REPLAYS, FIRST_REPLAY, TEST_REPLAYS } from './replays'
 
 describe('TEST_REPLAYS', () => {
-  it('lists the twenty-seven test replays, 994052 first', () => {
+  it('lists the twenty-seven singles, 994052 first', () => {
     expect(FIRST_REPLAY).toBe('smogtours-gen3ou-994052')
     expect(TEST_REPLAYS.map(({ id }) => id)).toEqual([
       'smogtours-gen3ou-994052',
@@ -39,11 +39,29 @@ describe('TEST_REPLAYS', () => {
   })
 
   it('loads each to the replay JSON of its ID', async () => {
-    for (const { id, load } of TEST_REPLAYS) {
+    for (const { id, load } of EXAMPLE_REPLAYS) {
       const replay = readReplay(await load())
       expect(replay.id).toBe(id)
       expect(replay.log).toContain('|win|')
     }
+  })
+})
+
+// Scene: the Gen 3 pages offer the doubles after the singles; the Gen 5 page reads TEST_REPLAYS,
+// and Black 2 plays no double yet (#160).
+describe('EXAMPLE_REPLAYS', () => {
+  it('lists the two doubles replays after the test replays', () => {
+    expect(DOUBLES_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual([
+      {
+        id: 'gen5vgc2013-2715845058',
+        label: 'Gen 5 VGC 2013: defiantvgc vs 12lonbiatiger (2715845058)',
+      },
+      {
+        id: 'gen9vgc2026regf-2630713962',
+        label: 'Gen 9 VGC 2026 Reg F: Hoxeel vs victorianvalues (2630713962)',
+      },
+    ])
+    expect(EXAMPLE_REPLAYS).toEqual([...TEST_REPLAYS, ...DOUBLES_REPLAYS])
   })
 })
 
@@ -81,7 +99,7 @@ describe('the labels of the example replays', () => {
   })
 
   it("takes the format and the players from each replay's own JSON", async () => {
-    for (const { id, label, load } of TEST_REPLAYS) {
+    for (const { id, label, load } of EXAMPLE_REPLAYS) {
       const { format, players } = readReplay(await load())
       expect(label).toBe(replayLabel(id, { format, players }))
     }

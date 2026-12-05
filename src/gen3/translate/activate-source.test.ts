@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
-import { plain, sceneOf, streamOfLog } from '../testing'
+import { doublesSceneOf, plain, sceneOf, streamOfLog } from '../testing'
 
 /** The PRINTs and the fallbacks of `lines` after the leads. */
 function linesOf(...lines: string[]) {
@@ -82,6 +82,24 @@ describe('an activation that names its source', () => {
       texts: ['The opposing Tyranitar is in love with Dugtrio!'],
       fallbacks: [],
     })
+  })
+
+  // Scene: in a double, Attract's line each turn names no source, and the right one caused it.
+  it.each([
+    ['its move', '|move|p1b: Skarmory|Attract|p2a: Tyranitar', '|-start|p2a: Tyranitar|Attract'],
+    [
+      'its ability',
+      '|move|p2a: Tyranitar|Crunch|p1b: Skarmory',
+      '|-start|p2a: Tyranitar|Attract|[from] ability: Cute Charm|[of] p1b: Skarmory',
+    ],
+  ])('says it with the Pokémon that caused it by %s', (_, ...lines) => {
+    const scene = doublesSceneOf(
+      ...lines,
+      '|move|p1a: Dugtrio|Slash|p2b: Zapdos',
+      '|-activate|p2a: Tyranitar|move: Attract',
+    )
+
+    expect(scene.at(-1)).toBe('The opposing Tyranitar is in love with Skarmory!')
   })
 
   it('keeps our listed line for an Attract with no source and no Pokémon across', () => {

@@ -28,7 +28,7 @@ interface EffectSceneNumbers {
 export interface EffectScene {
   readonly state: Pick<
     BattleState,
-    'inPlace' | 'monIdOf' | 'placed' | 'speciesOf' | 'hpOf' | 'hpTo'
+    'inPlace' | 'monIdOf' | 'placed' | 'speciesOf' | 'hpOf' | 'hpTo' | 'ailing'
   >
   readonly numbers: EffectSceneNumbers
   readonly action: Action

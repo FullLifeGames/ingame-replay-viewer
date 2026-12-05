@@ -40,7 +40,7 @@ struct ReplayState
     u8 step;
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
     u8 end; // enum ReplayEnd
-    u8 sidesOutAtEnd; // a bit for each REPLAY_SIDE_* whose battler is out at END
+    u8 positionsOutAtEnd; // a bit for each REPLAY_POSITION_* whose battler is out at END
     bool8 loaded;
 };
 
@@ -51,6 +51,7 @@ static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step);
 static bool32 Op_Pause(const volatile u8 *operands, u32 step);
 static bool32 Op_Intro(const volatile u8 *operands, u32 step);
 static bool32 Op_SendOut(const volatile u8 *operands, u32 step);
+static bool32 Op_Together(const volatile u8 *operands, u32 step);
 static void Replay_RunBattle(void);
 static void Replay_Hold(void);
 static void Replay_Exit(void);
@@ -91,9 +92,10 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_PAUSE]          = Op_Pause,
     [REPLAY_OP_DYNAMAX]        = Replay_OpDynamax,
     [REPLAY_OP_DYNAMAX_END]    = Replay_OpDynamaxEnd,
+    [REPLAY_OP_TOGETHER]       = Op_Together,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_DYNAMAX_END + 1, ReplayOpsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_TOGETHER + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.
 static const u8 sOutcomes[] =
@@ -116,12 +118,13 @@ static const u16 sWaits[] =
 
 STATIC_ASSERT(ARRAY_COUNT(sWaits) == REPLAY_WAIT_LONG + 1, ReplayWaitsCoverTheFormat);
 
-// The battler of each side: a singles battle has one on each.
-static const u8 sSidePositions[] =
-{
-    [REPLAY_SIDE_NEAR] = B_POSITION_PLAYER_LEFT,
-    [REPLAY_SIDE_FAR]  = B_POSITION_OPPONENT_LEFT,
-};
+// The stream numbers the positions as the game does, and a side as its left position.
+STATIC_ASSERT(REPLAY_POSITION_NEAR == B_POSITION_PLAYER_LEFT, ReplayPositionNear);
+STATIC_ASSERT(REPLAY_POSITION_FAR == B_POSITION_OPPONENT_LEFT, ReplayPositionFar);
+STATIC_ASSERT(REPLAY_POSITION_NEAR_RIGHT == B_POSITION_PLAYER_RIGHT, ReplayPositionNearRight);
+STATIC_ASSERT(REPLAY_POSITION_FAR_RIGHT == B_POSITION_OPPONENT_RIGHT, ReplayPositionFarRight);
+STATIC_ASSERT(REPLAY_SIDE_NEAR == REPLAY_POSITION_NEAR, ReplaySideNearIsItsLeftPosition);
+STATIC_ASSERT(REPLAY_SIDE_FAR == REPLAY_POSITION_FAR, ReplaySideFarIsItsLeftPosition);
 
 // The status1 of each REPLAY_STATUS_*. The stream gives no sleep turns, and the status icon shows
 // sleep only while turns are left, so a sleeping mon gets three.
@@ -147,7 +150,7 @@ enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayE
     if (error != REPLAY_ERROR_NONE)
         return error;
     gReplayProgress.total = facts.count;
-    sReplay.sidesOutAtEnd = facts.sidesOutAtEnd;
+    sReplay.positionsOutAtEnd = facts.positionsOutAtEnd;
     sReplay.stream = stream;
     sReplay.instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
     sReplay.length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
@@ -279,7 +282,7 @@ static bool32 Op_End(const volatile u8 *operands, u32 step)
     if (sReplay.end == REPLAY_EXIT_AT_END)
         gBattleMainFunc = Replay_Exit;
     else
-        Replay_StartOutro(operands[0], sReplay.sidesOutAtEnd);
+        Replay_StartOutro(operands[0], sReplay.positionsOutAtEnd);
     return TRUE;
 }
 
@@ -302,9 +305,9 @@ static bool32 Op_Turn(const volatile u8 *operands, u32 step)
     return TRUE;
 }
 
-u32 Replay_GetBattler(u32 side)
+u32 Replay_GetBattler(u32 position)
 {
-    return GetBattlerAtPosition(sSidePositions[side]);
+    return GetBattlerAtPosition(position);
 }
 
 void Replay_Wait(u32 frames)
@@ -421,7 +424,9 @@ static bool32 Op_Intro(const volatile u8 *operands, u32 step)
 }
 
 // SEND_OUT: the trainer throws the mon's ball at the start of the battle, as DoBattleIntro does
-// for each side (BATTLE_INTRO_STATE_TRAINER_1_SEND_OUT_ANIM, _PRINT_PLAYER_1_SEND_OUT_TEXT).
+// for each side (BATTLE_INTRO_STATE_TRAINER_1_SEND_OUT_ANIM, _PRINT_PLAYER_1_SEND_OUT_TEXT). In a
+// double the throw of the left battler brings both mons of the side out (TwoMonsAtSendOut in
+// src/battle_controllers.c), so the right SEND_OUT, which comes first, throws nothing.
 static bool32 Op_SendOut(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -430,7 +435,35 @@ static bool32 Op_SendOut(const volatile u8 *operands, u32 step)
         return TRUE;
     Replay_PutMonOnField(battler, operands[1], Replay_ReadU16(operands + 2), operands[4]);
     Replay_KeepIllusionOff(battler);
+    if (operands[0] & BIT_FLANK)
+        return TRUE;
     BtlController_EmitIntroTrainerBallThrow(battler, B_COMM_TO_CONTROLLER);
     MarkBattlerForControllerExec(battler);
     return FALSE;
+}
+
+// TOGETHER: the hits or the HP bars of a spread move's targets at the same time, as the engine
+// emits each target's command before it waits for any (CancelerHitAnimation and
+// CancelerHealthBarUpdate in battle_move_resolution.c). The order rules let only HITs alone or HPs
+// alone through, so all of them take the same steps and end on the same one. They count as done
+// with the TOGETHER.
+static bool32 Op_Together(const volatile u8 *operands, u32 step)
+{
+    const volatile u8 *first = GetNextInstruction();
+    const volatile u8 *instruction = first;
+    bool32 done = TRUE;
+    u32 i;
+
+    for (i = 0; i < operands[0]; i++)
+    {
+        if (!sOps[instruction[0]](instruction + REPLAY_INSTRUCTION_HEADER_SIZE, step))
+            done = FALSE;
+        instruction += REPLAY_INSTRUCTION_HEADER_SIZE + instruction[1];
+    }
+    if (done)
+    {
+        gReplayProgress.done += operands[0];
+        sReplay.at += instruction - first;
+    }
+    return done;
 }

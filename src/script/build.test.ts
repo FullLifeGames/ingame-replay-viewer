@@ -229,7 +229,7 @@ describe('buildBattleScript: logs it refuses', () => {
           name: 'GameTypeRefusal',
           gameType,
           line: 0,
-          message: `line 1: the game type "${gameType}" is not singles`,
+          message: `line 1: the game type "${gameType}" is not singles or doubles`,
         }),
       )
     },

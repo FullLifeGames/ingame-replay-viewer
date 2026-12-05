@@ -68,12 +68,18 @@ export function refInSlot(pokemon: Pokemon, ident: string, at: number): PlacedRe
 /**
  * The client's Pokémon for a log ident (`p2a: Fantasy Meadow`). The client hands back whoever
  * is active in the named slot, so the name is checked as well.
+ *
+ * For an empty slot the client takes any Pokémon of that name and moves it there. After a disguised
+ * Zoroark has fainted, that can be the one it copied, which still stands beside the empty slot: it
+ * keeps its place.
  */
 export function pokemonOf(battle: Battle, ident: string, at: number): Pokemon {
   const pokemon = battle.getPokemon(ident as Protocol.PokemonIdent)
   if (pokemon?.name !== Protocol.parsePokemonIdent(ident as Protocol.PokemonIdent).name) {
     throw new ScriptError(at, `no Pokémon "${ident}" has appeared`)
   }
+  const place = pokemon.side.active.indexOf(pokemon)
+  if (place !== -1) pokemon.slot = place
   return pokemon
 }
 

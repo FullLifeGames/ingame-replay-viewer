@@ -28,7 +28,7 @@ export interface ParkNames {
 }
 
 /** What the park writes: the names, each side's sealed Pokémon, the battle's style, the far
- * trainer's class by name (#143) and the zone of the background (#144). */
+ * trainer's class by name (#143) and the background by name (#144). */
 export interface ParkSides {
   names: ParkNames
   parties: PartySides
@@ -105,22 +105,34 @@ function setupWord(entry: EntryNumbers, layout: RoutineLayout, member: string, v
   return { member, chain: behindSetup(layout, [field.offset]), width: width(field, member), value }
 }
 
-/** The background of `zone` in the env the battle's view copies after the go: its row of the
- * background table, the terrain of a path, the zone whose light a lit background takes, and the
- * hour of that light. Throws by name on a zone the numbers lack. */
-function backgroundWords(entry: EntryNumbers, layout: RoutineLayout, zone: string) {
-  const { bgType, terrain, zoneId } = backgroundValues(entry.backgrounds, zone)
+/** The background `name` in the env the battle's view copies after the go: its row of the
+ * background table, its terrain, the zone whose light a lit background takes, its season, and the
+ * hour of that light. Every background writes a season, or a seasonal row would show the one of
+ * the game's clock. Throws by name on a background the numbers lack. */
+function backgroundWords(entry: EntryNumbers, layout: RoutineLayout, name: string) {
+  const { bgType, terrain, zoneId, season } = backgroundValues(entry.backgrounds, name)
   const env = (member: string, value: number) =>
     setupWord(entry, layout, `fieldSituation.env.${member}`, value)
   return [
     env('bgType', bgType),
     env('terrain', terrain),
     env('zoneId', zoneId),
+    env('season', season),
     env('hour', BACKGROUND_HOUR),
   ]
 }
 
-/** The battle's style by name, the regular trainer's track and the background: members of the
+/** The setup's flag for the other variant of the backdrop, which the tournament's final shows
+ * (#161): set or cleared under its mask, so the byte's other flags stay. */
+function variantFlag(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides) {
+  const member = 'alternateFieldVariant'
+  const { alternateFieldVariant } = backgroundValues(entry.backgrounds, sides.background)
+  const field = entryField(entry, 'BtlSetup', member)
+  const value = Number(alternateFieldVariant)
+  return bitsWrite(member, behindSetup(layout, [field.offset]), field, value)
+}
+
+/** The battle's style by name, the regular trainer's track and the background's env: members of the
  * setup itself, each with the value the park writes. */
 function setupWords(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides) {
   const constant = (member: string, name: string) =>
@@ -169,6 +181,7 @@ function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides
         bytes: littleEndian(value, size, member),
       }),
     ),
+    variantFlag(entry, layout, sides),
     ...partyWrites(entry, layout, sides.parties),
   ]
   const notes = [opponent.cut, player.cut].filter((note) => note !== undefined)
@@ -223,7 +236,9 @@ function writtenChecks(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSi
     width: size,
     oneOf: [value],
   }))
-  return [classCheck, ...words, ...partyCounts(entry, layout, sides.parties)]
+  const { field: name, address, hops, mask, value } = variantFlag(entry, layout, sides)
+  const variant: RamCheck = { name, address, hops, width: 1, mask, oneOf: [value] }
+  return [classCheck, ...words, variant, ...partyCounts(entry, layout, sides.parties)]
 }
 
 /** Part 2 from the park: the checks, the park's writes and their read-back, the routine's region

@@ -93,6 +93,20 @@ describe('the file of a test replay', () => {
   })
 })
 
+describe('the doubles among the test replays (#160)', () => {
+  it('stand in their own folder and are named by their id as the singles are', () => {
+    expect(replayFile('2715845058')).toBe(join('doubles', 'gen5vgc2013-2715845058.json'))
+    expect(replayFile('2630713962')).toBe(join('doubles', 'gen9vgc2026regf-2630713962.json'))
+    expect(replayFile('994052')).toBe('smogtours-gen3ou-994052.json')
+  })
+
+  it('follow the singles when every test replay plays', () => {
+    const ids = withEveryTestReplay([])
+    expect(ids.slice(-2)).toEqual(['2715845058', '2630713962'])
+    expect(ids.indexOf('994052')).toBeLessThan(ids.length - 2)
+  })
+})
+
 describe('every test replay (wasm:run --all, #66)', () => {
   const files = ['gen2ou-2718267553.json', 'smogtours-gen3ou-994052.json', 'README.md']
 
@@ -158,7 +172,7 @@ describe.skipIf(!existsSync(buildPaths().tree))(
       const plans = await planStreams(['send-outs'], layout)
       const names = plans.map((plan) => plan.name)
       expect(names.slice(0, 2)).toEqual(['send-outs-1', 'send-outs-2'])
-      expect(names.slice(-2)).toEqual(['empty-slot', 'version-9'])
+      expect(names.slice(-2)).toEqual(['empty-slot', 'version-10'])
       expect(names.length).toBeGreaterThan(12)
       for (const plan of plans.slice(0, -2)) {
         expect(plan.expect).toBe('finished')
@@ -193,7 +207,7 @@ describe('the plan of a lane’s stream (#128)', { timeout: PLAN_LIMIT }, () => 
       ),
     )
     expect(lane.name).toBe('lane-886489')
-    expect(refusals).toEqual(['empty-slot', 'version-9'])
+    expect(refusals).toEqual(['empty-slot', 'version-10'])
     const at = firstTera(named)?.shots[0]?.done ?? -1
     expect(firstTera(lane)).toEqual(firstTera(named))
     expect([named.ops[at], lane.ops[at]]).toEqual(['tera', 'moveType'])

@@ -75,7 +75,9 @@ describe('park', () => {
       'fieldSituation.env.bgType',
       'fieldSituation.env.terrain',
       'fieldSituation.env.zoneId',
+      'fieldSituation.env.season',
       'fieldSituation.env.hour',
+      'alternateFieldVariant',
       'player.party.pkms[0]',
       'player.party.pkms[1]',
       'player.party.count',
@@ -239,13 +241,15 @@ describe('park', () => {
     )
   })
 
-  it('reads back the class, the style, the music, the background and both counts after the write', () => {
+  // The background's checks are in direct-park-background.test.ts.
+  it('reads back the class, the style, the music and both counts after the write', () => {
     const at = steps.findIndex((step) => step.kind === 'write' && step.name === 'park')
     expect(steps[at + 1]).toMatchObject({ kind: 'until', name: 'park-written', limit: 0 })
     expect(steps[at + 2]).toMatchObject({ kind: 'until', name: 'go-region' })
     const step = steps[at + 1]
     const checks = step?.kind === 'until' ? step.checks : []
-    expect(checks).toEqual([
+    const background = /^(fieldSituation\.env\.|alternateFieldVariant$)/
+    expect(checks.filter((check) => !background.test(check.name))).toEqual([
       {
         name: 'opponent.trainerClass',
         address: SETUP,
@@ -255,10 +259,6 @@ describe('park', () => {
       },
       { name: 'battleStyle', address: SETUP, hops: [0x0c], width: 4, oneOf: [4] },
       { name: 'fieldSituation.bgm', address: SETUP, hops: [0x0a], width: 2, oneOf: [0x3a7] },
-      { name: 'fieldSituation.env.bgType', address: SETUP, hops: [0x10], width: 2, oneOf: [0x07] },
-      { name: 'fieldSituation.env.terrain', address: SETUP, hops: [0x18], width: 4, oneOf: [6] },
-      { name: 'fieldSituation.env.zoneId', address: SETUP, hops: [0x16], width: 2, oneOf: [0xb5] },
-      { name: 'fieldSituation.env.hour', address: SETUP, hops: [0x15], width: 1, oneOf: [12] },
       { name: 'player.party.count', address: SETUP, hops: [0x20, 0], width: 4, oneOf: [2] },
       { name: 'opponent.party.count', address: SETUP, hops: [0x1c, 0], width: 4, oneOf: [1] },
     ])
