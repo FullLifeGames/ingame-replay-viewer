@@ -151,6 +151,7 @@ export async function pickName(run: Run): Promise<string> {
   run.actions = answerAt(numbers, battle.adapter, read) ?? run.actions
   const pick = readPick(numbers, battle.adapter, read)
   if (pick.kind === 'none') return 'no pick'
+  if (pick.kind === 'other') return `other ${pick.action ?? 'action'}`
   if (pick.kind === 'move') return `move ${nameOfNumber('move', pick.move) ?? '?'}`
   const mons = partyMons(read, battle.server, numbers.battle, battle.parties.near.client)
   return `switch ${nameOfNumber('species', mons[pick.slot]?.species ?? 0) ?? '?'}`

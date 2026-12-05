@@ -45,9 +45,12 @@ export function openMenu(numbers: MenuNumbers, adapter: number, menu: Menu): Mem
 }
 
 /** What the player picked: a move by its number, the party slot of a switch in the party order of
- * now, or nothing. */
+ * now, nothing, or another action such as the bag or a run, by its name in bw2.json. */
 export type MenuPick =
-  { kind: 'move'; move: number } | { kind: 'switch'; slot: number } | { kind: 'none' }
+  | { kind: 'move'; move: number }
+  | { kind: 'switch'; slot: number }
+  | { kind: 'none' }
+  | { kind: 'other'; action?: string }
 
 function fieldOf(layout: StructLayout, name: string): FieldLayout {
   const field = layout.fields[name]
@@ -77,7 +80,7 @@ export function answerAt(
 
 /** The player's pick behind the answer of the adapter at `adapter`, once `returned` reads 1 and
  * before the next command. An answer of no size leaves old bytes behind the pointer and is no
- * pick. Throws by name on an action that is neither a move nor a switch. */
+ * pick, and so is a switch the client marks `deplete`, which found nobody to send. */
 export function readPick(
   numbers: Pick<MenuNumbers, 'adapter' | 'action'>,
   adapter: number,
@@ -91,10 +94,11 @@ export function readPick(
     return { kind: 'move', move: valueAt(read, action, layouts.bits, 'move') }
   }
   if (kind === kinds.BATTLE_ACTION_CHANGE) {
+    if (valueAt(read, action, layouts.change, 'deplete') !== 0) return { kind: 'none' }
     return { kind: 'switch', slot: valueAt(read, action, layouts.change, 'slot') }
   }
   const name = Object.keys(kinds).find((one) => kinds[one] === kind)
-  throw new Error(`the player picked ${name ?? 'an action that bw2.json does not name'}`)
+  return name === undefined ? { kind: 'other' } : { kind: 'other', action: name }
 }
 
 /** A move's PP as Showdown's request gives them. */

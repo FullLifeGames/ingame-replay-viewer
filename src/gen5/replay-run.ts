@@ -35,11 +35,13 @@ export function playerAdapter(numbers: Bw2Numbers, read32: (address: number) => 
 
 /** The first run: the direct entry from boot with the replay's parties and trainer names, the
  * battle's checks at its end, the names cut in a Pokémon as notes, and the entry's line on the
- * HP numbers. */
+ * HP numbers. A replay hides the near box's HP numbers; live play shows the player's real HP
+ * there (#177). */
 export function entryRun(
   replay: Gen5Replay,
   numbers: Bw2Numbers,
   routine: RoutineBuild,
+  hpNumbers: 'hidden' | 'shown' = 'hidden',
 ): { plan: RunPlan; notes: string[]; hpNumbers: string } {
   const refs = battleRefs(numbers)
   const entry = replayEntry(replay, {
@@ -48,7 +50,7 @@ export function entryRun(
     format: pkmFormat(numbers),
     checks: refs.checks,
     pin: numbers.pokebw2.commit,
-    gauge: numbers.gauge,
+    gauge: hpNumbers === 'hidden' ? numbers.gauge : undefined,
   })
   const watch = [...entry.watch, ...refs.watch]
   const plan = { steps: entry.steps, startFrame: 0, watch, stateMarks: [] }

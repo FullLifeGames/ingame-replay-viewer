@@ -96,6 +96,18 @@ export const exportedFunctions = (program: ts.Program, files: readonly string[])
 export const NOT_DERIVED: Readonly<Record<string, string>> = {
   'src/gen5/direct-takeover.ts stageRef':
     "the stage word of the routine's block, which takeover(ENTRY)'s row watches and checks",
+  'src/gen5/live-plan.ts closeRun':
+    'closeMenu, the answered check and reopenable at the adapter that the run reads: the ' +
+    'openMenu and replayPlan rows run them',
+  'src/gen5/live-plan.ts firstCloseRun':
+    'key presses and the answered check at the adapter that the run reads: the replayPlan row ' +
+    'runs the check',
+  'src/gen5/live-plan.ts holdRun':
+    'holdWrites and the answered check at the adapter that the run reads: the replayPlan row ' +
+    'runs both',
+  'src/gen5/live-plan.ts roundRun':
+    'blockSteps, refusalBlocks and openMenu at the adapter that the run reads: the replayPlan ' +
+    'and openMenu rows run them',
   'src/gen5/replay-plan.ts replayEntry':
     "directEntry on the replay's sealed parties: the directEntry row runs the plan, and the " +
     'sealing gives bytes, which the check leaves out',

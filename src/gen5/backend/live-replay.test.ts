@@ -20,6 +20,7 @@ import { baseSpecie } from './names'
 import type { Gen5Block } from './replay'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures'
 import { clientOf, monIdOf } from './slots'
+import { refusalOf } from './live-refusal'
 
 // Every number of the game is invented (replay.fixtures.ts). The battles run in @pkmn/sim, each
 // seen by both players: the near side is the one whose connection the messages reach.
@@ -222,17 +223,18 @@ describe('liveStart', () => {
 
   it('refuses a battle with no Team Preview', () => {
     const { script, request } = pair('gen5customgame@@@!Team Preview')
-    expect(() => liveStart(script, request, chars, ID)).toThrow(/Team Preview/)
+    expect(refusalOf(() => liveStart(script, request, chars, ID))).toEqual({ kind: 'preview' })
   })
 
   it('refuses a double', () => {
     const { script, request } = pair('gen5doublescustomgame')
-    expect(() => liveStart(script, request, chars, ID)).toThrow(/double/)
+    expect(refusalOf(() => liveStart(script, request, chars, ID))).toEqual({ kind: 'double' })
   })
 
   it('refuses a battle of another generation', () => {
     const { script, request } = pair('gen5customgame')
-    expect(() => liveStart({ ...script, gen: 4 }, request, chars, ID)).toThrow(/Gen 5/)
+    const gen4 = { ...script, gen: 4 }
+    expect(refusalOf(() => liveStart(gen4, request, chars, ID))).toEqual({ kind: 'gen', gen: 4 })
   })
 
   it('names the members whose order it cannot place', () => {

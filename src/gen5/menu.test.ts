@@ -53,6 +53,14 @@ describe('openMenu', () => {
     expect(midTurn[0]).toBe('sendCmd.data 1')
     expect(midTurn[3]).toBe('cmd 13')
   })
+
+  it('throws by name on a command that bw2.json lacks', () => {
+    const adapterCommands = Object.fromEntries(
+      Object.entries(NUMBERS.adapterCommands).filter(([name]) => !name.endsWith('FAINTED')),
+    )
+    const open = () => openMenu({ ...NUMBERS, adapterCommands }, ADAPTER, 'fainted')
+    expect(open).toThrow('bw2.json names no BTL_ACMD_SELECT_CHANGE_FAINTED')
+  })
 })
 
 describe('readPick', () => {
@@ -75,11 +83,31 @@ describe('readPick', () => {
     expect(readPick(NUMBERS, ADAPTER, answer(0, 2 + 5 * 2 ** 10))).toEqual({ kind: 'none' })
   })
 
-  // Scene: the player ran or used an item, or the client had nothing to ask.
-  it('names an action that is neither a move nor a switch', () => {
-    const read = (kind: number) => () => readPick(NUMBERS, ADAPTER, answer(8, kind * 2 ** 10))
-    expect(read(6)).toThrow('the player picked BATTLE_ACTION_NULL')
-    expect(read(29)).toThrow('the player picked an action that bw2.json does not name')
+  // Scene: the party list found nobody to send and the client marked its switch deplete.
+  it('reads no pick from a switch the client marks deplete', () => {
+    const word = 2 + 5 * 2 ** 10 + 1 * 2 ** 24
+    expect(readPick(NUMBERS, ADAPTER, answer(8, word))).toEqual({ kind: 'none' })
+  })
+
+  // Scene: the player opened the bag or ran, which Showdown's battle has no answer for (#177).
+  it('gives an action that is neither a move nor a switch by its name', () => {
+    const read = (kind: number) => readPick(NUMBERS, ADAPTER, answer(8, kind * 2 ** 10))
+    expect(read(9)).toEqual({ kind: 'other', action: 'BATTLE_ACTION_ITEM' })
+    expect(read(12)).toEqual({ kind: 'other', action: 'BATTLE_ACTION_ESCAPE' })
+    expect(read(29)).toEqual({ kind: 'other' })
+  })
+
+  it('throws by name on a field the layout lacks', () => {
+    const { change } = NUMBERS.action.layouts
+    const fields = Object.fromEntries(
+      Object.entries(change.fields).filter(([name]) => name !== 'deplete'),
+    )
+    const action = {
+      ...NUMBERS.action,
+      layouts: { ...NUMBERS.action.layouts, change: { ...change, fields } },
+    }
+    const read = () => readPick({ ...NUMBERS, action }, ADAPTER, answer(8, 5 * 2 ** 10))
+    expect(read).toThrow('bw2.json lays out no deplete')
   })
 })
 

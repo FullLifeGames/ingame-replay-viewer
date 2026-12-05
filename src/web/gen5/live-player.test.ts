@@ -1,0 +1,259 @@
+import { describe, expect, it } from 'vitest'
+
+import { LIVE_TEAMS, LiveGame } from '../../gen5/backend/live-testing'
+import { gen5Move } from '../../gen5/backend/names'
+import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
+import type { Bw2Numbers } from '../../gen5/bw2-numbers'
+import { ENTRY, ROUTINE } from '../../gen5/direct-entry.fixtures'
+import type { RunPlan, RunReport } from '../../gen5/hook'
+import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
+import { pkmFormat } from '../../gen5/pkm-members'
+import { type LiveDeps, livePlayer } from './live-player'
+import { LATE_LINE, refusalLine, stopLine } from './live-words'
+
+// Invented numbers: sAdapters and the adapter's address in it, the client's actions, and the
+// fixtures' layouts with room for six Pokémon. None comes from the game.
+const ADAPTERS = 0x0213a5c0
+const ADAPTER = 0x02180000
+const ACTIONS = 0x02190000
+const FORMAT = pkmFormat(REPLAY_NUMBERS)
+const LAYOUTS = { ...ENTRY.layouts, ...FORMAT.pkm.layouts }
+const PARTY = LAYOUTS.PokeParty
+const ROOM = 6 * (LAYOUTS.PartyPkm?.size ?? 0)
+const NUMBERS = {
+  ...REPLAY_NUMBERS,
+  ...MENU_NUMBERS,
+  battle: { ...REPLAY_NUMBERS.battle, ...MENU_NUMBERS.battle },
+  serverCommands: { ...REPLAY_NUMBERS.serverCommands, ...MENU_NUMBERS.serverCommands },
+  commandFormats: { ...REPLAY_NUMBERS.commandFormats, ...MENU_NUMBERS.commandFormats },
+  entry: {
+    ...ENTRY,
+    layouts: {
+      ...LAYOUTS,
+      PokeParty: PARTY && {
+        ...PARTY,
+        fields: { ...PARTY.fields, pkms: { offset: 0x10, size: ROOM } },
+      },
+    },
+  },
+  symbols: {
+    sAdapters: { name: 'sAdapters', kind: 'bss', address: ADAPTERS, module: 'ov1' },
+    sCommMode: { name: 'sCommMode', kind: 'bss', address: 0x0213a5b8, module: 'ov1' },
+  },
+} as unknown as Bw2Numbers
+const ROOM_ID = 'battle-gen5customgame-1'
+/** The fixtures' action kinds: a move's 11, an item's 9; the kind sits ten bits up. */
+const FIGHT = 11 * 2 ** 10
+const ITEM = 9 * 2 ** 10
+
+/** A page with a fake hook and main RAM, and a battle of @pkmn/sim that feeds it p1's messages. */
+function setup() {
+  const plans: RunPlan[] = []
+  const said: string[] = []
+  const ram = new Map<number, number>([[ADAPTERS, ADAPTER]])
+  const report: RunReport = { status: 'idle', frame: 0, step: 0, marks: [], watch: [], jumps: 0 }
+  const listeners: ((report: RunReport) => void)[] = []
+  const deps: LiveDeps = {
+    hook: {
+      queueRun: (plan) => {
+        plans.push(plan)
+        report.status = 'queued'
+      },
+      runReport: () => report,
+      onRunEnd: (listener) => {
+        listeners.push(listener)
+      },
+    },
+    read: (address) => ram.get(address) ?? 0,
+    say: (text) => {
+      said.push(text)
+    },
+    buildFiles: () => Promise.resolve({ numbers: NUMBERS, routine: ROUTINE }),
+  }
+  const live = livePlayer(deps)
+  const game = new LiveGame(LIVE_TEAMS)
+  let fed = 0
+  const feed = () => {
+    for (const text of game.messages.p1.slice(fed)) live.receive(ROOM_ID, text)
+    fed = game.messages.p1.length
+  }
+  const end = (status: 'done' | 'failed' = 'done') => {
+    report.status = status
+    for (const listener of listeners) listener(report)
+  }
+  /** The run in hand reached its wait for the pick. */
+  const atPick = () => {
+    report.status = 'running'
+    report.step = plans.at(-1)?.steps.findIndex((s) => s.kind === 'until' && s.name === 'pick') ?? 0
+  }
+  /** The client answered with the action word `word` at ACTIONS. */
+  const answer = (word: number) => {
+    ram.set(ADAPTER + 0x0c, 8)
+    ram.set(ADAPTER + 0x10, ACTIONS)
+    ram.set(ACTIONS + 4, word)
+  }
+  const turn = (p1: string, p2 = 'move 1') => {
+    game.battle.choose('p1', p1)
+    game.battle.choose('p2', p2)
+    game.battle.sendUpdates()
+    feed()
+  }
+  const preview = () => {
+    for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'team 1')
+    game.battle.sendUpdates()
+    feed()
+  }
+  return { live, plans, said, game, feed, end, atPick, answer, turn, preview }
+}
+
+const names = (plan: RunPlan | undefined) =>
+  plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
+
+/** The page at the battle's first menu: the dump picked, the battle ready, the entry ended. */
+async function atFirstMenu() {
+  const page = setup()
+  expect(await page.live.load()).toBe(true)
+  page.feed()
+  page.preview()
+  let started = 0
+  page.live.picked(() => {
+    started += 1
+  })
+  page.end()
+  page.atPick()
+  return { ...page, started: () => started }
+}
+
+describe('livePlayer before the battle', () => {
+  // Scene: the add-on passes the battle's first messages before the player picked the dump.
+  it('starts nothing before the dump is picked', async () => {
+    const { live, plans, feed, preview } = setup()
+    await live.load()
+    feed()
+    preview()
+    expect(plans).toEqual([])
+    expect(live.progress().phase).toBe('waiting')
+  })
+
+  // Scene: the dump is picked first, and the battle reaches turn 1 later.
+  it('queues the entry and starts the emulator once the battle is ready', async () => {
+    const { live, plans, feed, preview } = setup()
+    await live.load()
+    let started = 0
+    live.picked(() => {
+      started += 1
+    })
+    feed()
+    expect(started).toBe(0)
+    preview()
+    expect(started).toBe(1)
+    expect(plans).toHaveLength(1)
+    expect(names(plans[0])).toContain('mark battle')
+    expect(live.progress().phase).toBe('entry')
+  })
+})
+
+describe('livePlayer at a menu', () => {
+  // Scene: the entry stands at the battle's first menu, which belongs to the game.
+  it('holds the server at once once the entry ends', async () => {
+    const { plans, started, live } = await atFirstMenu()
+    expect(started()).toBe(1)
+    expect(names(plans[1]).slice(0, 2)).toEqual(['write hold', 'until pick'])
+    expect(live.progress()).toMatchObject({ phase: 'menu', menu: 'turn' })
+  })
+
+  // Scene: the player picks Starmie's Hydro Pump in the game's menu.
+  it('hands out the move the player picked, with the request ID', async () => {
+    const { live, end, answer, game } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    const rqid = game.live.p1.request?.rqid
+    expect(live.choices()).toEqual([{ press: 1, choice: `move 1|${String(rqid)}` }])
+    expect(live.progress().phase).toBe('playing')
+  })
+
+  // Scene: the player opens the bag, which a Showdown battle has no answer for.
+  it('prints why a pick has no answer and opens the same menu again', async () => {
+    const { live, plans, end, answer } = await atFirstMenu()
+    answer(ITEM)
+    end()
+    expect(live.choices()).toEqual([])
+    const again = names(plans.at(-1))
+    expect(again[0]).toBe('until refused1-box')
+    expect(again).toContain('write menu-turn')
+    expect(refusalLine('other')).not.toBe('')
+  })
+
+  // Scene: the Showdown tab chose turn 1 while the game's first menu stood open (D6).
+  it('closes the menu by keys and hands out nothing when the other tab chose first', async () => {
+    const { live, plans, turn } = await atFirstMenu()
+    turn('move 2')
+    expect(names(plans.at(-1))).toContain('until closed')
+    expect(names(plans.at(-1))).not.toContain('write close')
+    expect(live.choices()).toEqual([])
+  })
+
+  // Scene: a later menu stands open, an earlier answer showed the client's actions, and the
+  // Showdown tab chose.
+  it('closes a later menu through cmdLimitTime', async () => {
+    const { live, plans, end, answer, atPick, turn } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    turn('move 1')
+    end()
+    expect(names(plans.at(-1))).toContain('write menu-turn')
+    atPick()
+    turn('move 2')
+    expect(names(plans.at(-1)).slice(0, 2)).toEqual(['write close', 'until closed'])
+    expect(live.choices()).toHaveLength(1)
+  })
+
+  // Scene: the add-on says the Showdown tab chose first; the game shows it before the next turn.
+  it('prints the late line before the next blocks', async () => {
+    const { live, plans, end, answer, turn } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    live.answered(1, 'late')
+    turn('move 2')
+    const next = plans.at(-1)
+    expect(names(next)[1]).toBe('write refused1')
+    const page = next?.steps.find((step) => step.kind === 'write' && step.name === 'refused1-text')
+    expect(page).toBeDefined()
+    expect(LATE_LINE).toBe('Your Showdown tab chose first.')
+  })
+
+  // Scene: a chat line or a timer line reaches the page while the menu stands open.
+  it('builds nothing for a message that leaves the log as it was', async () => {
+    const { live, plans } = await atFirstMenu()
+    const builds = live.progress().builds
+    live.receive(ROOM_ID, '|c|☆p2|hi')
+    live.receive(ROOM_ID, '|inactive|p2 has 120 seconds left.')
+    expect(live.progress().builds).toBe(builds)
+    expect(plans).toHaveLength(2)
+  })
+})
+
+describe('livePlayer when the log breaks', () => {
+  // Scene: a reload sends the battle again, and a line the game played already reads otherwise.
+  it('says the stop sentence and queues nothing more', async () => {
+    const { live, plans, end, answer, turn, game, said } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    turn('move 1')
+    end()
+    const queued = plans.length
+    const log = game.live.p1.log.replace(
+      '|move|p1a: Star|Hydro Pump|',
+      '|move|p1a: Star|Rapid Spin|',
+    )
+    expect(log).not.toBe(game.live.p1.log)
+    live.receive(ROOM_ID, `|init|battle\n${log}`)
+    const { phase, stopped } = live.progress()
+    expect(phase).toBe('stopped')
+    expect(stopped).toMatch(/Showdown tab/)
+    expect(said.at(-1)).toBe(stopped)
+    expect(stopLine('why')).toMatch(/why/)
+    turn('move 1')
+    expect(plans).toHaveLength(queued)
+  })
+})

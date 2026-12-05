@@ -29,7 +29,7 @@ const FIGHT = 'BATTLE_ACTION_FIGHT'
 const KINDS = [FIGHT, 'BATTLE_ACTION_CHANGE']
 
 /** The members the page reads of each struct. */
-const MEMBERS = { bits: ['action', 'target', 'move'], change: ['action', 'pos', 'slot'] }
+const MEMBERS = { bits: ['action', 'target', 'move'], change: ['action', 'pos', 'slot', 'deplete'] }
 
 /** The layouts of the union's structs by name. */
 function unionStructs(source: string): Map<string, StructLayout> {

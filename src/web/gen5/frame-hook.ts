@@ -37,7 +37,7 @@ const WATCH_LINES = 400
 /** A run from a state loads it once the core has run this many frames, so RetroArch is up. */
 const LOAD_AFTER_FRAMES = 10
 
-function readWidth(ram: MainRam, address: number, width: 1 | 2 | 4): number {
+export function readWidth(ram: MainRam, address: number, width: 1 | 2 | 4): number {
   if (width === 4) return ram.read32(address)
   const bytes = ram.read(address, width)
   return (bytes[0] ?? 0) + (width === 2 ? (bytes[1] ?? 0) * 256 : 0)

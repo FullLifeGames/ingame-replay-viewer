@@ -7,6 +7,7 @@ import { battleRefs } from './battle-check.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
 import { ENTRY, ROUTINE } from './direct-entry.fixtures.ts'
 import { GAUGE } from './hp-numbers.fixtures.ts'
+import { SHOWN_LINE } from './hp-numbers.ts'
 import { type MacroStep, macroPlayer } from './macro.ts'
 import { pkmFormat } from './pkm-members.ts'
 import { BLOCK_LIMIT, replayEntry, replayPlan } from './replay-plan.ts'
@@ -112,6 +113,14 @@ describe('entryRun', () => {
     })
     expect(notes).toEqual(entry.notes)
     expect(hpNumbers).toBe(entry.hpNumbers)
+  })
+})
+
+// Scene: live play shows the player's real HP in the near box (#177, live-hp a).
+describe('entryRun for live play', () => {
+  it("leaves the near box's HP numbers shown", () => {
+    expect(entryRun(REPLAY, NUMBERS, ROUTINE).hpNumbers).not.toBe(SHOWN_LINE)
+    expect(entryRun(REPLAY, NUMBERS, ROUTINE, 'shown').hpNumbers).toBe(SHOWN_LINE)
   })
 })
 

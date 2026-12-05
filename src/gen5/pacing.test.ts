@@ -27,12 +27,26 @@ describe('emulatorOptions', () => {
   // Scene: the player taps a move on the lower screen (#175). melonDS's own default, Mouse, moves a
   // cursor by the mouse's moves; Touch takes the point under the pointer.
   it("touches the lower screen at the pointer's point", () => {
+    expect(emulatorOptions({ threads: false, vsync: false })).toMatchObject({
+      melonds_touch_mode: 'Touch',
+    })
+    expect(emulatorOptions({ threads: true, vsync: true })).toMatchObject({
+      melonds_touch_mode: 'Touch',
+    })
+  })
+
+  // Scene: the player taps FIGHT, then a move (#175, #177). EmulatorJS locks the pointer on the
+  // first click, and the core then moves the pointer by the mouse's moves, so the second tap
+  // misses.
+  it('keeps the pointer unlocked, so every tap lands where it points', () => {
     expect(emulatorOptions({ threads: false, vsync: false })).toEqual({
       vsync: 'disabled',
       melonds_touch_mode: 'Touch',
+      lockMouse: 'disabled',
     })
     expect(emulatorOptions({ threads: true, vsync: true })).toEqual({
       melonds_touch_mode: 'Touch',
+      lockMouse: 'disabled',
     })
   })
 })

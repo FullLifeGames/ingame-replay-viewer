@@ -11,6 +11,7 @@ import { gen5, gen5Ability, gen5Item, gen5Move, gen5Species, natureEntry } from 
 import { type PartyMon, trainerOt, writtenMon } from './party-mon'
 import { REPLAY_NUMBERS } from './replay.fixtures'
 import { partyTeams } from './teams'
+import { refusalOf } from './live-refusal'
 
 // Every number of the game is invented (replay.fixtures.ts); species, moves, items and abilities go
 // by @pkmn's dex numbers, which in Gen 5 the game shares. The battles run in @pkmn/sim.
@@ -156,13 +157,20 @@ describe('the near party from the request', () => {
   it('refuses a near member below level 100 by name', () => {
     const low = setOf('Blissey', ['Soft-Boiled'], { name: 'Egg', level: 50 })
     const { script, request } = startedBattle({ p1: [ROTOM, low], p2: FOES })
-    expect(() => liveTeams(script, request, chars)).toThrow(/Egg.*level 50/)
+    expect(refusalOf(() => liveTeams(script, request, chars))).toEqual({
+      kind: 'level',
+      name: 'Egg',
+      level: 50,
+    })
   })
 
   it('refuses a near member whose ability is Illusion by name', () => {
     const fox = setOf('Zoroark', ['Night Daze'], { name: 'Fox', ability: 'Illusion' })
     const { script, request } = startedBattle({ p1: [ROTOM, fox], p2: FOES })
-    expect(() => liveTeams(script, request, chars)).toThrow(/Fox.*Illusion/)
+    expect(refusalOf(() => liveTeams(script, request, chars))).toEqual({
+      kind: 'illusion',
+      name: 'Fox',
+    })
   })
 })
 
@@ -187,7 +195,7 @@ describe('the far party from Team Preview', () => {
     const { script, request } = startedBattle({ p1: [ROTOM], p2: FOES })
     const unpreviewed: { -readonly [K in keyof BattleScript]: BattleScript[K] } = { ...script }
     delete unpreviewed.preview
-    expect(() => liveTeams(unpreviewed, request, chars)).toThrow(/Team Preview/)
+    expect(refusalOf(() => liveTeams(unpreviewed, request, chars))).toEqual({ kind: 'preview' })
   })
 
   it('writes the foe lead first with its nickname, the rest in preview order by species', () => {

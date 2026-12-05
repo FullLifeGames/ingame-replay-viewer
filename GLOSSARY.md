@@ -323,7 +323,7 @@ A team member the battle log shows no move, item or ability of. A Gen 5 replay l
 _Avoid_: unknown Pokémon, hidden member
 
 **Party order**:
-The order of a side's Pokémon in a Gen 5 replay's party: the members by the line that first shows them, their first switch-in or the end of a disguise that reveals them, then the ones never shown, in team order. The game sends the first slot out first, so the replay's lead leads.
+The order of a side's Pokémon in a Gen 5 replay's party: the members by the line that first shows them, their first switch-in or the end of a disguise that reveals them, then the ones never shown, in team order. The game sends the first slot out first, so the replay's lead leads. A live battle fixes its parties at the first menu (#177): the player's in the order of Showdown's request, the foe's with its lead first, then in Team Preview's order. Both orders then swap each Pokémon sent in to the front, as the game does.
 _Avoid_: team order, preview order (Team Preview's order is another)
 
 **Mon ID**:

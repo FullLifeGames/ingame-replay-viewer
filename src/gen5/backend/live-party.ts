@@ -18,6 +18,7 @@ import { maxPp, type PartyMon } from './party-mon.ts'
 import { revealedSets } from './revealed.ts'
 import { ILLUSION } from './ruled-set.ts'
 import { firstSwitchIns, partyMon, previewLine, type Shown, type Teams, unshown } from './teams.ts'
+import { LiveRefusalError } from './live-refusal.ts'
 
 /** More experience than any species needs for level 100. The game computes a party Pokémon's
  * level from it as the party list opens. */
@@ -61,13 +62,16 @@ function hiddenPowerOf(moves: readonly string[], shown: readonly ActiveMove[]) {
 /** Throws by name on a member Black 2 cannot play live. */
 function checkOwn(mon: RequestMon, ability: string) {
   if (mon.level < LEVEL) {
+    const refusal = { kind: 'level', name: mon.name, level: mon.level } as const
     const level = String(mon.level)
-    throw new Error(
-      `Black 2 plays your Pokémon at level 100 alone; your ${mon.name} is level ${level}`,
+    throw new LiveRefusalError(
+      `a near member below level 100: ${mon.name} at level ${level}`,
+      refusal,
     )
   }
   if (ability === ILLUSION) {
-    throw new Error(`Black 2 cannot follow your ${mon.name} live: ${ILLUSION} hides it in the log`)
+    const refusal = { kind: 'illusion', name: mon.name } as const
+    throw new LiveRefusalError(`a near member with ${ILLUSION}: ${mon.name}`, refusal)
   }
 }
 
@@ -139,7 +143,9 @@ function nearParty(script: BattleScript, request: Protocol.MoveRequest, chars: s
  * order, as it shows them. The lead leaves the preview's list by its base species. */
 function farShown(script: BattleScript): Shown[] {
   const preview = script.preview?.far
-  if (preview === undefined) throw new Error('Black 2 plays live battles with Team Preview alone')
+  if (preview === undefined) {
+    throw new LiveRefusalError('a live battle with no Team Preview', { kind: 'preview' })
+  }
   const [lead] = [...firstSwitchIns(script, 'far')].sort(([, a], [, b]) => a - b)
   const member = lead && script.teams.far[lead[0]]
   if (lead === undefined || member === undefined) throw new Error('the log shows no far lead yet')

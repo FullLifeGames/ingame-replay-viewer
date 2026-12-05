@@ -41,7 +41,7 @@ function checkGen({ gen }: BattleScript) {
 }
 
 /** Throws by name on a double, which Black 2 does not play yet (#157). */
-export function checkSingle({ doubles }: BattleScript) {
+function checkSingle({ doubles }: BattleScript) {
   if (doubles !== undefined) throw new Error('Black 2 plays singles; this battle is a double')
 }
 

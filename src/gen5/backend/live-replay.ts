@@ -11,15 +11,10 @@ import type { BattleScript } from '../../script/events.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
 import type { Side } from '../../script/types.ts'
 import { liveTeams } from './live-party.ts'
+import { LiveRefusalError } from './live-refusal.ts'
 import { baseSpecie } from './names.ts'
 import type { PartyMon } from './party-mon.ts'
-import {
-  checkSingle,
-  type Gen5Block,
-  type Gen5Replay,
-  replayOf,
-  type ReplayNumbers,
-} from './replay.ts'
+import { type Gen5Block, type Gen5Replay, replayOf, type ReplayNumbers } from './replay.ts'
 import type { PartyStart } from './slots.ts'
 import type { Teams } from './teams.ts'
 
@@ -57,9 +52,10 @@ export function liveStart(
   chars: string,
   id: string,
 ): LiveStart {
-  checkSingle(script)
+  if (script.doubles !== undefined) throw new LiveRefusalError('a live double', { kind: 'double' })
   if (script.gen !== LIVE_GEN) {
-    throw new Error(`Black 2 follows Gen 5 battles live; this one is Gen ${String(script.gen)}`)
+    const { gen } = script
+    throw new LiveRefusalError(`a live battle of Gen ${String(gen)}`, { kind: 'gen', gen })
   }
   const teams = liveTeams(script, request, chars)
   const { near, far } = teams.parties

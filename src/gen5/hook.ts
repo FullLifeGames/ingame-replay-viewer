@@ -1,6 +1,7 @@
 // The test hook the Gen 5 spike page puts on `window.gen5` (#72), which scripts/gen5-shot.ts reads
 // through Playwright. One type for both sides; the page fills it, the script only calls it.
 import { BUTTON, type MacroStep } from './macro.ts'
+import type { Menu } from './menu.ts'
 import type { RamRef } from './ram-check.ts'
 
 /** The device figures the page measures at load, to set this machine beside another device. */
@@ -94,6 +95,36 @@ export interface ReplayProgress {
   failed?: string
 }
 
+/** A choice the page handed out for the add-on to send, numbered from 1 (#177). */
+export interface LiveChoice {
+  press: number
+  /** Showdown's answer with the request's ID, such as `move 2|7`. */
+  choice: string
+}
+
+/** Where the page's live play stands (#177): loading the build files, waiting for the battle's
+ * turn 1, the direct entry, playing blocks, a menu open for the request `rqid`, the end, or a stop
+ * with its sentence. `builds` counts the page's builds of the battle. */
+export interface LiveProgress {
+  phase: 'loading' | 'waiting' | 'entry' | 'playing' | 'menu' | 'ended' | 'stopped'
+  menu?: Menu
+  rqid?: number
+  stopped?: string
+  builds: number
+}
+
+/** Live play's side of the hook, on a page opened with `?live=1` (#177). */
+export interface LiveHook {
+  /** One message of the battle's server to the player, without its room line, and the room's ID,
+   * which picks the background. */
+  receive: (room: string, text: string) => void
+  progress: () => LiveProgress
+  /** Every choice handed out so far. */
+  choices: () => readonly LiveChoice[]
+  /** The outside's answer to choice `press`: none when sent, else why not, `late` among them. */
+  answered: (press: number, refusal?: string) => void
+}
+
 export interface Gen5Hook {
   /** The page's status line. */
   status: () => string
@@ -140,6 +171,8 @@ export interface Gen5Hook {
   takeSave: () => Promise<SaveReport | undefined>
   /** The play of the test replay picked on the page; undefined when none was picked. */
   replay: () => ReplayProgress | undefined
+  /** Live play, on a page opened with `?live=1`. */
+  live?: LiveHook
 }
 
 /** libretro's joypad index of Start (RETRO_DEVICE_ID_JOYPAD_START in libretro.h). */

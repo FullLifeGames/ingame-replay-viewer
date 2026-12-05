@@ -50,6 +50,8 @@ export class LiveGame {
   readonly live: Record<Player, LiveBattle> = { p1: NO_BATTLE, p2: NO_BATTLE }
   /** Each player's battle after each message, oldest first. */
   readonly seen: Record<Player, LiveBattle[]> = { p1: [], p2: [] }
+  /** Each message as the player's connection received it, oldest first. */
+  readonly messages: Record<Player, string[]> = { p1: [], p2: [] }
   private requests = 0
 
   constructor(teams: Readonly<Record<Player, PokemonSet[]>>, format: string = FORMAT) {
@@ -64,6 +66,7 @@ export class LiveGame {
 
   /** Hands `text` to `player`'s connection as one message. */
   receive(player: Player, text: string) {
+    this.messages[player].push(text)
     this.live[player] = receive(this.live[player], text)
     this.seen[player].push(this.live[player])
   }
