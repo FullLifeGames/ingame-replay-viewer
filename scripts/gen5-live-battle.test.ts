@@ -50,4 +50,18 @@ describe('LiveRun', () => {
     const act = live.next()
     expect(act?.kind).toBe('close')
   })
+
+  // Scene: after the end, a reload sends the battle again with an earlier line changed.
+  it('doctors one line of an earlier turn', () => {
+    const live = new LiveRun(LIVE_SEED)
+    for (let act = live.next(); act !== undefined; act = live.next()) {
+      live.send(act.kind === 'late' ? act.instead.choice : act.option.choice)
+    }
+    const doctored = live.doctored()
+    expect(doctored.startsWith('|init|battle\n')).toBe(true)
+    const lines = (text: string) => text.split('\n').filter((line) => line.startsWith('|-damage|'))
+    const before = lines(live.game.live.p1.log)
+    const after = lines(doctored)
+    expect(after.filter((line, i) => line !== before[i])).toHaveLength(1)
+  })
 })

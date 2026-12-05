@@ -163,11 +163,12 @@ export class LiveRun {
   }
 
   /** A whole battle once more, as a reload sends it, with an earlier line changed: the first
-   * damage to the far side shows one HP more or less. */
+   * damage to the far side shows one point more or less of its scale, which Showdown
+   * gives the foe in 48ths without its HP percentage rule. */
   doctored(): string {
     const { log } = this.game.live.p1
     const changed = log.replace(
-      /\n(\|-damage\|p2a: [^|]*\|)(\d+)(\/100)/,
+      /\n(\|-damage\|p2a: [^|]*\|)(\d+)(\/\d+)/,
       (_, head: string, hp: string, tail: string) =>
         `\n${head}${String(Number(hp) > 1 ? Number(hp) - 1 : Number(hp) + 1)}${tail}`,
     )
