@@ -74,7 +74,7 @@
 #define REPLAY_INSTRUCTION_HEADER_SIZE 2
 
 #define REPLAY_OP_END            0x00 // outcome u8 (REPLAY_OUTCOME_*); the last instruction
-#define REPLAY_OP_TURN           0x01 // number u16
+#define REPLAY_OP_TURN           0x01 // number u16; ends a MOVE_TYPE and a Z-Move's gimmick that no MOVE took
 #define REPLAY_OP_PRINT          0x02 // text in the game's charset, ends with EOS; no line breaks
 #define REPLAY_OP_INTRO          0x03 // no operands
 #define REPLAY_OP_SEND_OUT       0x04 // side u8, slot u8, hp u16, status u8 (REPLAY_STATUS_*)
@@ -99,7 +99,7 @@
 #define REPLAY_OP_TERA           0x17 // side u8, teraType u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the mon Terastallizes
 #define REPLAY_OP_MOVE_TYPE      0x18 // type u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the type the next MOVE's animation reads
 #define REPLAY_OP_MEGA_EVOLVE    0x19 // side u8, species u16 (SPECIES_*, not SPECIES_NONE): the mon Mega Evolves; the form and the mark stay with its party slot
-#define REPLAY_OP_Z_POWER        0x1A // side u8: the mon's Z-Power: Z-Move as its gimmick and the activation; the Z-Move's MOVE ends the gimmick
+#define REPLAY_OP_Z_POWER        0x1A // side u8: the mon's Z-Power: Z-Move as its gimmick and the activation; the Z-Move's MOVE ends the gimmick, or TURN
 #define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*): a battle script's pause before what follows
 #define REPLAY_OP_DYNAMAX        0x1C // side u8: the mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in of BattleScript_DynamaxBegins, the mark and B_ANIM_DYNAMAX_GROWTH
 #define REPLAY_OP_DYNAMAX_END    0x1D // side u8: the mon's Dynamax ends: no gimmick, "Lv" back and B_ANIM_FORM_CHANGE

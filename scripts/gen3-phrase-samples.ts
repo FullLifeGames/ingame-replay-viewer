@@ -194,6 +194,10 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),
   'items.actsFaster': withValue('B_BUFF1', nb('Custap Berry'), FAR),
   'items.acquired': withValue('B_ATK_ABILITY', 'Mummy', FAR),
+  'items.traced': {
+    args: [FAR, nb('Sand Stream')],
+    fill: { B_BUFF1: FAR_INSIDE, B_BUFF2: nb('Sand Stream') },
+  },
   'turns.switchedPlaces': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'turns.readyToHelp': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'turns.protectsTeam': {

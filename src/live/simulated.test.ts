@@ -153,6 +153,27 @@ describe.each([
   )
 })
 
+describe.each(['icebeam', 'stealthrock'])('%s at a Zoroark that fainted in disguise', (move) => {
+  // Scene: Bob's Zoroark stands as Dragonite and faints by its own Memento. Alice's move comes
+  // second and names Zoroark. Then Dragonite itself comes in.
+  it('leaves the battle running for either player', () => {
+    const p2 = [
+      setOf('Zoroark', 'illusion', ['memento']),
+      setOf('Dragonite', 'pressure', ['splash']),
+    ]
+    const game = new Simulated(NO_PREVIEW, { p1: [setOf('Regice', 'clearbody', [move])], p2 })
+    expect(game.choose('p1', 'move 1|1') && game.choose('p2', 'move 1|2')).toBe(true)
+    game.battle.sendUpdates()
+    expect(game.live.p1.log).toContain('|p2: Zoroark')
+    game.choose('p2', 'switch 2|4')
+    game.battle.sendUpdates()
+    for (const near of PLAYERS) {
+      const { events } = buildBattleScript(game.live[near].log, near)
+      expect(events.at(-1)).toMatchObject({ kind: 'turn', number: 2 })
+    }
+  })
+})
+
 describe('a choice Showdown does not take', () => {
   const foe = (name: string, ability: string) => [
     setOf(name, ability, ['splash']),

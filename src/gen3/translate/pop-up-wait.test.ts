@@ -40,14 +40,15 @@ describe('the pause before an ability pop-up (#134)', { timeout: TRANSLATE_LIMIT
     ])
   })
 
-  it('pauses short before the pop-up of an ability Trace takes', () => {
+  it("pauses short before Trace's pop-up", () => {
     const scene = sceneOf(
       '|-ability|p2a: Tyranitar|Torrent|Trace|[from] ability: Trace|[of] p1a: Dugtrio',
     )
     expect(scene.map(plain)).toEqual([
       SHORT,
-      popUp('far', 'Torrent', true),
-      popUp('far', 'Torrent', false),
+      popUp('far', 'Trace', true),
+      "It traced Dugtrio's Torrent!",
+      popUp('far', 'Trace', false),
     ])
   })
 

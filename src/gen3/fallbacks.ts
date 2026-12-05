@@ -55,6 +55,14 @@ export function sharedSlotGap(name: string): MechanicFallback {
 }
 
 /**
+ * A move at a side whose Pokémon fainted earlier in the turn, such as Spikes (#163): the game plays
+ * its animation at the empty place, and MOVE names battlers that are out, so the lines show alone.
+ */
+export function emptySideGap(move: string): MechanicFallback {
+  return { kind: 'mechanic', detail: `the animation of ${move} at a side with no Pokémon out` }
+}
+
+/**
  * A look of `move` that the log names (`[anim] Shell Side Arm Physical`) and the game lacks: the
  * MOVE op carries the move alone, so the game plays the move's own animation. A look by type
  * (`[anim] Ivy Cudgel Water`) is none: its MOVE_TYPE gives the game the type (#89).

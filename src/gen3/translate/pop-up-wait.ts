@@ -68,20 +68,12 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
 
 const ROWS = Object.values(POP_UP_WAITS)
 
-/** The ability behind `event`, if an ability caused it. */
-const causeOf = (event: ScriptEvent) =>
-  'cause' in event && event.cause.kind === 'ability' ? event.cause.name : undefined
-
 /**
- * The wait before the pop-up of `ability` that `event` opens, if its script pauses. The script
- * runs for the event's cause where that differs from the pop-up's ability: Trace shows the ability
- * it took.
+ * The wait before the pop-up of `ability` that `event` opens, if its script pauses. Each pop-up
+ * names the ability whose script runs, Trace's too (#164).
  */
 export function waitBefore(event: ScriptEvent, ability: string): Wait | undefined {
-  const cause = causeOf(event)
-  const ids: readonly string[] = [toID(ability), ...(cause === undefined ? [] : [toID(cause)])]
-  const row = ROWS.find(
-    ({ kind, abilities }) => kind === event.kind && abilities.some((id) => ids.includes(id)),
-  )
+  const id = toID(ability)
+  const row = ROWS.find(({ kind, abilities }) => kind === event.kind && abilities.includes(id))
   return row?.wait
 }

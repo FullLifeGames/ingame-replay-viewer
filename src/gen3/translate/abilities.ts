@@ -2,15 +2,27 @@
 // what the ability does and takes the pop-up down. An event an ability caused runs inside its
 // holder's pop-up; an `-ability` line shows the pop-up with its line, if it has one, and keeps it up
 // over the stat changes it causes right after it (`BattleScript_IntimidateActivates`). An ability
-// that takes the place of another says so inside its pop-up where the game does (Mummy). A pop-up
+// that takes the place of another says so inside its pop-up where the game does (Mummy). Trace
+// shows its own pop-up and says what it took (`BattleScript_TraceActivates`). A pop-up
 // whose script pauses before it in the expansion gets a PAUSE of that wait first (#134,
 // `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
+import { toID } from '@pkmn/dex'
+
 import type { ScriptEvent } from '../../script/events'
 import type { Effect, PokemonRef } from '../../script/types'
 import { abilityOf } from '../tables/lookup'
-import { abilityAcquired, abilityAsText, abilityShown } from '../text/phrases-items'
+import {
+  abilityAcquired,
+  abilityAsText,
+  abilityShown,
+  abilityTraced,
+  isFrisk,
+} from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
 import { waitBefore } from './pop-up-wait'
+
+/** Trace's id: its `-ability` line names the ability taken and the Pokémon traced by `[of]`. */
+const TRACE = 'trace'
 
 /** The kinds an `-ability` line's pop-up stays up over. */
 const UNDER_POP_UP = new Set<ScriptEvent['kind']>(['statChange', 'statLimit', 'fail'])
@@ -38,7 +50,11 @@ function hidePopUp(ctx: Context, { line, side, ability }: PopUp): void {
 }
 
 export function ability(event: EventOf<'ability'>, ctx: Context): void {
-  const { who, line } = event
+  const { who, line, cause, source } = event
+  if (cause !== undefined && source !== undefined && toID(cause.name) === TRACE) {
+    traced(event, cause.name, source, ctx)
+    return
+  }
   const up = showPopUp(ctx, event, who, event.ability)
   const shown = event.replaces === undefined ? abilityShown : abilityAcquired
   const text = shown(ctx.mon(who), event.ability)
@@ -50,6 +66,16 @@ export function ability(event: EventOf<'ability'>, ctx: Context): void {
   const next = ctx.near(1)
   if (next !== undefined && UNDER_POP_UP.has(next.kind)) ctx.popUp = up
   else hidePopUp(ctx, up)
+}
+
+/**
+ * Trace, `name`, took the ability of `source`: the pop-up names the holder's own ability around
+ * its line (`showabilitypopup`); `settracedability` gives it the ability taken after both.
+ */
+function traced(event: EventOf<'ability'>, name: string, source: PokemonRef, ctx: Context): void {
+  const up = showPopUp(ctx, event, event.who, name)
+  ctx.print(event.line, abilityTraced(ctx.mon(source), event.ability))
+  if (up !== undefined) hidePopUp(ctx, up)
 }
 
 /** Takes an `-ability` line's pop-up down before an event it does not stay up over. */
@@ -70,10 +96,14 @@ const NO_CAUSE: Cause = { effect: undefined, holder: undefined }
 /** `silent` is present only where a line has `[silent]`. */
 const isSilent = (event: ScriptEvent) => 'silent' in event
 
-/** The ability's holder: the healed Pokémon for a heal, else the one of `[of]` or the one hit. */
+/**
+ * The ability's holder: the healed Pokémon for a heal and the one that gets an item (Magician), but
+ * for Frisk; else the one of `[of]` or the one hit.
+ */
 function holderOf(event: ScriptEvent): PokemonRef | undefined {
   const who = 'who' in event ? event.who : undefined
   if (event.kind === 'heal') return who
+  if (event.kind === 'item' && !isFrisk(event.cause)) return who
   return ('source' in event ? event.source : undefined) ?? who
 }
 

@@ -51,6 +51,19 @@ export const ITEM_TEMPLATES = {
   whiteHerb: tagged('STRINGID_PKMNSITEMRESTOREDSTATUS', (who: Mon, item: string) => {
     return `${nameAtStart(who)} returned its stats to normal using its ${item}!`
   }),
+  // `BattleScript_TraceActivates`, inside Trace's pop-up: `who` is the Pokémon traced.
+  traced: tagged('STRINGID_PKMNTRACED', (who: Mon, ability: string) => {
+    return `It traced ${nameInside(who)}'s ${ability}!`
+  }),
+  moldBreaker: tagged('STRINGID_MOLDBREAKERENTERS', (who: Mon) => {
+    return `${nameAtStart(who)} breaks the mold!`
+  }),
+  teravolt: tagged('STRINGID_TERAVOLTENTERS', (who: Mon) => {
+    return `${nameAtStart(who)} is radiating a bursting aura!`
+  }),
+  turboblaze: tagged('STRINGID_TURBOBLAZEENTERS', (who: Mon) => {
+    return `${nameAtStart(who)} is radiating a blazing aura!`
+  }),
   pressure: tagged('STRINGID_PRESSUREENTERS', (who: Mon) => {
     return `${nameAtStart(who)} is exerting its pressure!`
   }),
@@ -73,8 +86,16 @@ const STEALS = new Set(['thief', 'covet'])
 /** Trick and Switcheroo (EFFECT_TRICK) say each item by `gItemSwapStringIds`. */
 const SWAPS = new Set(['trick', 'switcheroo'])
 
-/** Whether `item` is Focus Sash, which says its holder hung on (`BattleScript_HangedOnMsg`). */
-export const hangsOn = (item: string) => toID(item) === 'focussash'
+/** Focus Sash and Focus Band, which say their holder hung on (`BattleScript_HangedOnMsg`), by id. */
+const HANGS_ON: ReadonlySet<string> = new Set(['focussash', 'focusband'])
+
+/** Whether `item` says its holder hung on: Focus Sash, used up, and Focus Band, kept. */
+export const hangsOn = (item: string) => HANGS_ON.has(toID(item))
+
+/** `who` hung on using its `item`. */
+export const hungOn = (who: Mon, item: string): Phrase => ({
+  text: ITEM_TEMPLATES.hungOn.render(who, itemName(item)),
+})
 
 /**
  * The Air Balloon says its lines with no pop-up: as its holder comes in, and as a hit pops it
@@ -86,6 +107,13 @@ const AIR_BALLOON = 'airballoon'
 /** Thief and Covet take the item of the Pokémon of `[of]`. */
 export const isSteal = (cause: Effect | undefined) =>
   cause !== undefined && STEALS.has(toID(cause.name))
+
+/**
+ * Frisk shows the item of the Pokémon it finds, and the log names its holder by `[of]`. Every other
+ * ability that gives an item (Magician, Pickpocket, Pickup, Harvest) belongs to the one that gets it.
+ */
+export const isFrisk = (cause: Effect | undefined) =>
+  cause !== undefined && toID(cause.name) === 'frisk'
 
 /** Red Card names the attacker it sends away, which the log gives as the item's source. */
 export const isRedCard = (item: string) => toID(item) === 'redcard'
@@ -107,7 +135,7 @@ export function itemShown(
     return { text: ITEM_TEMPLATES.stole.render(who, source, name) }
   }
   if (id !== undefined && SWAPS.has(id)) return { text: ITEM_TEMPLATES.obtained.render(who, name) }
-  if (id === 'frisk') return { text: ITEM_TEMPLATES.frisked.render(who, name) }
+  if (isFrisk(cause)) return { text: ITEM_TEMPLATES.frisked.render(who, name) }
   if (cause === undefined && toID(item) === AIR_BALLOON) {
     return { text: ITEM_TEMPLATES.airBalloon.render(who) }
   }
@@ -130,9 +158,7 @@ export function itemRemoved(
   if (cause === undefined && toID(item) === AIR_BALLOON) {
     return { text: ITEM_TEMPLATES.airBalloonPopped.render(who) }
   }
-  if (cause === undefined && hangsOn(item)) {
-    return { text: ITEM_TEMPLATES.hungOn.render(who, name) }
-  }
+  if (cause === undefined && hangsOn(item)) return hungOn(who, item)
   return ownPhrase(`${ownerAtStart(who)} ${name} was used up!`, `${item} used up`)
 }
 
@@ -184,6 +210,9 @@ export function loweredStatsReset(who: Mon, item: string | undefined): Phrase {
 /** The lines abilities add to their pop-ups, by the ability's id. */
 const SHOWN: Readonly<Record<string, (who: Mon) => string>> = {
   pressure: ITEM_TEMPLATES.pressure.render,
+  moldbreaker: ITEM_TEMPLATES.moldBreaker.render,
+  teravolt: ITEM_TEMPLATES.teravolt.render,
+  turboblaze: ITEM_TEMPLATES.turboblaze.render,
   neutralizinggas: ITEM_TEMPLATES.neutralizingGas.render,
 }
 
@@ -191,6 +220,10 @@ const SHOWN: Readonly<Record<string, (who: Mon) => string>> = {
 export function abilityShown(who: Mon, ability: string): string | undefined {
   return SHOWN[toID(ability)]?.(who)
 }
+
+/** Trace's line: it took `ability` from `from`. */
+export const abilityTraced = (from: Mon, ability: string): string =>
+  ITEM_TEMPLATES.traced.render(from, abilityName(ability))
 
 /**
  * The abilities that say a line of their own as they start a terrain, by the ability's id: the
