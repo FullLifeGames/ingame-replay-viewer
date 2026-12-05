@@ -437,3 +437,5 @@
 {"line":401,"op":"print","text":"Monai forfeited."}
 {"line":403,"op":"print","text":"tizio potente ao won the battle!"}
 {"line":403,"op":"end","outcome":"nearWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"youngster-gen1\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"#monai\""}

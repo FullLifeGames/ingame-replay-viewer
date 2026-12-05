@@ -13,12 +13,19 @@ interface MechanicFallback {
   readonly detail: string
 }
 
+/** An avatar the game has no picture for, so the side's stand-in shows (#161). */
+interface AvatarFallback {
+  readonly kind: 'avatar'
+  readonly detail: string
+}
+
 /** A fallback as a lookup or a phrase reports it, before the backend gives it its line. */
 export type Noted =
   | NonNullable<Found['fallback']>
   | CharacterFallback
   | NonNullable<Phrase['fallback']>
   | MechanicFallback
+  | AvatarFallback
 
 /** `effect` at `phase` ("starting", "ending"), which the stream cannot hold. */
 export function mechanicGap(effect: string, phase: string): MechanicFallback {
@@ -56,6 +63,11 @@ export function animGap(look: string, move: string): NonNullable<Found['fallback
   return { kind: 'move', detail: `the game has no look for ${look}; it plays ${move}` }
 }
 
+/** The avatar that no trainer pic with a `view` pic matches. */
+export function avatarGap(view: 'back' | 'front', avatar: string): AvatarFallback {
+  return { kind: 'avatar', detail: `no ${view} picture in the game matches "${avatar}"` }
+}
+
 export interface Fallback {
   readonly line: number
   readonly kind: Noted['kind']
@@ -64,7 +76,7 @@ export interface Fallback {
 
 /**
  * Whether the game shows something in place of `fallback`'s content gap: a phrase, a character, a
- * form, a move, an ability or an item. A mechanic the game lacks is a content gap too, but nothing
+ * form, a move, an ability, an item or an avatar. A mechanic the game lacks is a content gap too, but nothing
  * shows in its place either way, so a test replay may list it.
  */
 export const showsInPlace = (fallback: Fallback): boolean => fallback.kind !== 'mechanic'

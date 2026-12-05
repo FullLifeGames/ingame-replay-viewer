@@ -1174,3 +1174,4 @@
 {"line":734,"op":"print","text":"Nametab forfeited."}
 {"line":736,"op":"print","text":"SoggyBagel64 won the battle!"}
 {"line":736,"op":"end","outcome":"nearWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"ltsurge-gen2\""}

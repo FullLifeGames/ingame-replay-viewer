@@ -42,9 +42,13 @@ export function trainerClassValue(classes: Classes, name: string): number {
   return value
 }
 
+/** The class a Showdown avatar spells, by name, if any. */
+export const spelledClass = (classes: Classes, avatar: string | undefined): string | undefined =>
+  avatarFinds(indexOf(classes), avatar)
+
 /** The class the far trainer takes from a Showdown avatar, by name; the fallback for none. Throws
  * by name on a list without the fallback. */
 export function trainerClassOf(classes: Classes, avatar: string | undefined): string {
   trainerClassValue(classes, FALLBACK_CLASS)
-  return avatarFinds(indexOf(classes), avatar) ?? FALLBACK_CLASS
+  return spelledClass(classes, avatar) ?? FALLBACK_CLASS
 }

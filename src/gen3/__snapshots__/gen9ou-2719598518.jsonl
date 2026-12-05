@@ -517,3 +517,5 @@
 {"line":463,"op":"print","text":"Cinderace fainted!"}
 {"line":465,"op":"print","text":"Snurke won the battle!"}
 {"line":465,"op":"end","outcome":"farWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"pilot\""}
+{"line":34,"fallback":"avatar","detail":"no front picture in the game matches \"101\""}

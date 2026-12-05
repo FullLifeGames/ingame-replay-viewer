@@ -454,6 +454,8 @@
 {"line":416,"op":"print","text":"The opposing premonition fainted!"}
 {"line":418,"op":"print","text":"he who is i won the battle!"}
 {"line":418,"op":"end","outcome":"nearWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"102\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"#uucliambipoms\""}
 {"line":44,"fallback":"mechanic","detail":"no state in the stream for Electric Terrain starting"}
 {"line":87,"fallback":"mechanic","detail":"no state in the stream for Misty Terrain starting"}
 {"line":98,"fallback":"mechanic","detail":"no state in the stream for Electric Terrain starting"}

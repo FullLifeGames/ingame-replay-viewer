@@ -430,3 +430,5 @@
 {"line":418,"op":"print","text":"koalacancee forfeited."}
 {"line":420,"op":"print","text":"DADDY TAUROS won the battle!"}
 {"line":420,"op":"end","outcome":"nearWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"#roaplxiichompions\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"#splxiiicryonicles\""}

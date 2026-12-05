@@ -467,4 +467,6 @@
 {"line":369,"op":"print","text":"The opposing Dragapult fainted!"}
 {"line":371,"op":"print","text":"lxxznn won the battle!"}
 {"line":371,"op":"end","outcome":"nearWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"zinzolin\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"maid\""}
 {"line":56,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}

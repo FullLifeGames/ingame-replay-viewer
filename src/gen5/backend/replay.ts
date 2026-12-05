@@ -13,6 +13,7 @@ import { pkmConstant } from '../pkm-cipher.ts'
 import { pkmFormat } from '../pkm-members.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { trainerClassOf } from '../trainer-class.ts'
+import { farAvatar } from './avatar.ts'
 import { blocksOf } from './blocks.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
@@ -91,13 +92,13 @@ export type ReplayNumbers = Pick<
 > &
   ServerCmdTable & { readonly battle: Pick<BattleNumbers, 'single' | 'monIds' | 'constants'> }
 
-/** The name of the player on `side`, fitted to the font, the line and the avatar of its first
- * `player` event. */
+/** The name of the player on `side`, fitted to the font, and the line of its first `player`
+ * event. */
 function trainerOf(script: BattleScript, side: Side, chars: string) {
   const player = script.events.find((event) => event.kind === 'player' && event.side === side)
   if (player?.kind !== 'player') throw new Error(`the log names no player on the ${side} side`)
-  const { line, avatar } = player
-  return { ...fitName(player.name, chars, { line, what: trainerNameWhat(side) }), line, avatar }
+  const { line } = player
+  return { ...fitName(player.name, chars, { line, what: trainerNameWhat(side) }), line }
 }
 
 /** Throws by name when a side's party holds more Pokémon than the game's PARTY_SIZE. */
@@ -139,6 +140,7 @@ export function buildGen5Replay(
   checkPartySize(teams.parties, numbers)
   const names = { near: trainerOf(script, 'near', chars), far: trainerOf(script, 'far', chars) }
   const trainers: ParkNames = byParkSide((side) => names[side].text)
+  const far = farAvatar(script, numbers.entry.trainerClasses)
   const writes = writeScript(script, numbers)
   const written = (side: Side) => {
     const ot = trainerOt(trainers[PARK_SIDES[side]])
@@ -152,7 +154,7 @@ export function buildGen5Replay(
     version: GEN5_REPLAY_VERSION,
     pin: numbers.pokebw2.commit,
     trainers,
-    opponentClass: trainerClassOf(numbers.entry.trainerClasses, names.far.avatar),
+    opponentClass: trainerClassOf(numbers.entry.trainerClasses, far.avatar),
     background: backgroundOfReplay(numbers, id),
     parties: byParkSide(written),
     blocks,
@@ -161,6 +163,7 @@ export function buildGen5Replay(
       ...leadAbilityFallbacks(script, numbers.effects.memberInAbilities),
       ...names.near.fallbacks,
       ...names.far.fallbacks,
+      ...far.fallbacks,
       ...nameFallbacks({ trainers: names, ...teams }, numbers),
       ...ruleFallbacks(script.events),
       ...writes.fallbacks,

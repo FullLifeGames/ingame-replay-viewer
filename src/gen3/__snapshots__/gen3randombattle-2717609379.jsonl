@@ -3226,3 +3226,5 @@
 {"line":2275,"op":"print","text":"Swampert fainted!"}
 {"line":2277,"op":"print","text":"joltylocks won the battle!"}
 {"line":2277,"op":"end","outcome":"farWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"170\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"cynthia-gen4\""}

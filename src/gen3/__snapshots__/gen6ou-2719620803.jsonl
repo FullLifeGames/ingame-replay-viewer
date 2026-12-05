@@ -390,3 +390,5 @@
 {"line":341,"op":"print","text":"The opposing Medicham fainted!"}
 {"line":344,"op":"print","text":"Johnald714 won the battle!"}
 {"line":344,"op":"end","outcome":"nearWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"266\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"marshal\""}

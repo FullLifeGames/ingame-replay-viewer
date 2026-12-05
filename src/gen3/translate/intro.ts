@@ -7,6 +7,8 @@ import { challenged, sentOut } from '../text/phrases-field'
 import { scaleHp } from '../../script/hp-scale'
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
+import { avatarGap } from '../fallbacks'
+import { DRAWN_VIEW, trainerPicOf } from '../tables/avatars'
 import type { Context, EventOf, Leads } from './context'
 
 type SwitchInEvent = EventOf<'switchIn'>
@@ -14,11 +16,38 @@ type SwitchInEvent = EventOf<'switchIn'>
 export function player(event: EventOf<'player'>, ctx: Context): void {
   const text = nameTrainer(event.name)
   ctx.note(event.line, text.fallback)
+  const named = namedAvatar(event.side, ctx)
   ctx.players[event.side] = {
     header: fitCharset(event.name).text,
     text: text.text,
-    avatar: event.avatar,
+    avatar: named?.avatar,
   }
+  if (event === named) noteAvatar(event, ctx)
+}
+
+/**
+ * The `player` event with the last avatar `side` names: a reconnect's line may name none, which
+ * keeps the one before (#161). The Gen 5 backend takes the same one (src/gen5/backend/avatar.ts).
+ */
+function namedAvatar(side: Side, ctx: Context): EventOf<'player'> | undefined {
+  return ctx.script.events
+    .filter((event) => event.kind === 'player')
+    .findLast((event) => event.side === side && event.avatar !== undefined)
+}
+
+function noteAvatar({ side, avatar, line }: EventOf<'player'>, ctx: Context): void {
+  if (avatar === undefined || showsAvatar(side, avatar)) return
+  ctx.note(line, avatarGap(DRAWN_VIEW[side], avatar))
+}
+
+/**
+ * Whether `side` draws the avatar's own trainer. The two stand-ins differ and have both views, so
+ * an avatar that gives a side its stand-in names that trainer only if the other side draws it too.
+ */
+function showsAvatar(side: Side, avatar: string): boolean {
+  const standIn = trainerPicOf(side, undefined)
+  const other = side === 'near' ? 'far' : 'near'
+  return trainerPicOf(side, avatar) !== standIn || trainerPicOf(other, avatar) === standIn
 }
 
 export function teamSize(event: EventOf<'teamSize'>, ctx: Context): void {

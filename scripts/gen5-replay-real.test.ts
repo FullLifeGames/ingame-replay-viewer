@@ -50,9 +50,9 @@ const PAGE_REPLAYS = join(GEN5_PATHS.repo, 'src', 'web', 'gen5', 'replays.ts')
 const { GEN5_REPLAYS } = (await import(PAGE_REPLAYS)) as PageReplays
 const OFFERED = GEN5_REPLAYS.map(({ id }) => id)
 
-/** The not-shown list of `fallbacks` without the names that a room cuts short. */
+/** The not-shown list of `fallbacks` without the names that a room cuts short and the avatar. */
 const listOf = (fallbacks: readonly Gen5Fallback[]) =>
-  notShown(fallbacks.filter((one) => one.kind !== 'name'))
+  notShown(fallbacks.filter(({ kind }) => kind !== 'name' && kind !== 'avatar'))
 
 /** The line of gen5ou-2718717830's |player| line for isolatedstar, from 0. */
 const PLAYER_LINE = 4
@@ -109,7 +109,8 @@ const textsOf = (blocks: readonly Printed[]) =>
 describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbers', () => {
   // Scene: the run logs the not-shown list of the real numbers beside the replay spec's. The
   // `name` rows leave both lists: the invented rooms hold fewer characters than the game's, so
-  // they cut other names (#142).
+  // they cut other names (#142). So does the `avatar` row: the game has more classes than the
+  // invented list, and the spec of the far trainer's class below checks that row (#161).
   it.each(IDS)('give %s the not-shown list of the replay spec', (id) => {
     const replay = realReplay(id)
     expect(replay !== undefined, 'the replay builds').toBe(true)
@@ -132,7 +133,8 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
 
   // Scene: the far avatar picks the class the park writes (#143). hoopster and wattson-gen3 each
   // spell a class of pokebw2's; lorelei-lgpe spells none, and the custom avatars and the number
-  // keep the Youngster. The assertions name the class alone, never its number.
+  // keep the Youngster and are listed (#161). The assertions name the class alone, never its
+  // number.
   it.each(IDS)('give the far trainer of %s the class its avatar spells', (id) => {
     const named: Record<string, string> = {
       'gen3ou-2717564545': 'TRAINER_CLASS_HOOPSTER',
@@ -141,6 +143,8 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     const opponentClass = realReplay(id)?.opponentClass
     expect(opponentClass).toBe(named[id] ?? 'TRAINER_CLASS_YOUNGSTER')
     expect(opponentClass !== undefined && opponentClass in real().entry.trainerClasses).toBe(true)
+    const rows = (realReplay(id)?.fallbacks ?? []).filter(({ kind }) => kind === 'avatar')
+    expect(rows).toHaveLength(id in named ? 0 : 1)
   })
 
   // Scene: each replay plays on the background its ID gives (#144), and the generated numbers hold

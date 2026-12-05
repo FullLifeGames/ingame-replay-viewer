@@ -12,11 +12,12 @@ import type { ScriptEvent } from '../../script/events.ts'
  * none (#139, D6). `set`: a member the log reveals no move, item or ability of, which holds what
  * the ruled set gives it (D4). `team`: a side whose team size exceeds the members the log shows;
  * the party holds those (D5). `name`: a trainer's or a Pokémon's name past the room the game keeps
- * for it, which shows cut short (#142, plan D11).
+ * for it, which shows cut short (#142, plan D11). `avatar`: the far trainer's avatar, which spells
+ * no trainer class of the game, so the Youngster shows (#161).
  */
 interface TeamFallback {
   readonly line: number
-  readonly kind: 'character' | 'moves' | 'game' | 'item' | 'set' | 'team' | 'name'
+  readonly kind: 'character' | 'moves' | 'game' | 'item' | 'set' | 'team' | 'name' | 'avatar'
   readonly detail: string
 }
 

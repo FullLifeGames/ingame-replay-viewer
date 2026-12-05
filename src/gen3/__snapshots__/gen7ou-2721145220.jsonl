@@ -57,3 +57,5 @@
 {"line":80,"op":"print","text":"SMLT3YEX arkos forfeited."}
 {"line":82,"op":"print","text":"SMLT3YEX Mwoon won the battle!"}
 {"line":82,"op":"end","outcome":"nearWon"}
+{"line":5,"fallback":"avatar","detail":"no back picture in the game matches \"allister\""}
+{"line":6,"fallback":"avatar","detail":"no front picture in the game matches \"hilbert\""}

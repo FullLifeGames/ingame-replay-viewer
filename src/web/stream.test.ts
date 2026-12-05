@@ -75,11 +75,12 @@ describe('the players of a replay stream', () => {
 })
 
 describe('notShown', () => {
+  // Its one fallback is the near player's custom avatar (#161).
   it('lists every dropped line of 994052 by its 1-based line, with its reason and text', () => {
     const { replay, stream } = streamOfReplay(replay994052)
     const rows = notShown(replay, stream)
-    expect(stream.fallbacks).toHaveLength(0)
-    expect(rows).toEqual(
+    expect(stream.fallbacks.map(({ kind }) => kind)).toEqual(['avatar'])
+    expect(rows.filter(({ what }) => what !== NOT_SHOWN_WORDS.fallback.avatar)).toEqual(
       stream.dropped.map(({ line, reason, text }) => ({
         line: line + 1,
         what: NOT_SHOWN_WORDS.dropped[reason],
