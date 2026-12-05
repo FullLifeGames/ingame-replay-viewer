@@ -1,6 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createPublicKey, createSign, createVerify } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { inspect } from 'node:util'
 import { runInNewContext } from 'node:vm'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -13,6 +15,7 @@ import {
   showdownSpawn,
   startShowdown,
 } from './live-server.ts'
+import type { ShowdownOptions, ShowdownServer } from './live-server.ts'
 
 /** The values a config file sets, read as the server reads it: a CommonJS module. */
 function configOf(text: string): Record<string, unknown> {
@@ -46,9 +49,18 @@ if (role === 'child') {
 `
 
 const folders: string[] = []
-afterEach(() => {
+/** Every server a spec started; each ends after its spec, also one that failed. */
+const servers: ShowdownServer[] = []
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((server) => server.stop()))
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
 })
+
+const started = (options: ShowdownOptions): ShowdownServer => {
+  const server = startShowdown(options)
+  servers.push(server)
+  return server
+}
 
 function standInCheckout(): string {
   const dir = mkdtempSync(join(tmpdir(), 'live-server-'))
@@ -128,7 +140,7 @@ describe('the local Showdown server', () => {
 
   it('refuses a host off the machine in a process the server starts, and ends them all', async () => {
     const lines: string[] = []
-    const server = startShowdown({
+    const server = started({
       port: 5190,
       dir: standInCheckout(),
       log: (line) => lines.push(line),
@@ -140,6 +152,28 @@ describe('the local Showdown server', () => {
     expect(isRunning(sleeper)).toBe(false)
     expect(server.refused()).toEqual(['live-guard: refused 192.0.2.1:80'])
   }, 20_000)
+
+  it('names a key made for this start in the config, and only its public half', async () => {
+    const dir = standInCheckout()
+    const publicHalves: unknown[] = []
+    for (const start of [1, 2]) {
+      const server = started({ port: 5190, dir })
+      await server.ready
+      const text = readFileSync(join(dir, 'config', 'config.js'), 'utf8')
+      const config = configOf(text)
+      expect(config.loginserverkeyalgo, `start ${String(start)}`).toBe('RSA-SHA256')
+      const publicHalf = createPublicKey(server.signInKey).export({ type: 'spki', format: 'pem' })
+      expect(config.loginserverpublickey).toBe(publicHalf)
+      expect(text).not.toMatch(/PRIVATE/)
+      expect(inspect(server, { depth: 9 })).not.toMatch(/PRIVATE|BEGIN/)
+      const signed = createSign('RSA-SHA256').update('a,b').sign(server.signInKey, 'hex')
+      const verifier = createVerify(String(config.loginserverkeyalgo)).update('a,b')
+      expect(verifier.verify(String(config.loginserverpublickey), signed, 'hex')).toBe(true)
+      publicHalves.push(config.loginserverpublickey)
+      await server.stop()
+    }
+    expect(publicHalves[0]).not.toBe(publicHalves[1])
+  }, 30_000)
 
   it('says the server ended before it listened', async () => {
     const dir = standInCheckout()

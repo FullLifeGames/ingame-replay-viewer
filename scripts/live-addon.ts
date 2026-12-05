@@ -13,7 +13,7 @@ import { REPO_DIR } from './rom-paths.ts'
 const ADDON_DIR = join(REPO_DIR, 'src', 'web', 'addon')
 
 /** The name the script is served under. */
-const ADDON_SCRIPT = 'addon.user.js'
+export const ADDON_SCRIPT = 'addon.user.js'
 
 /** The five things the script asks the manager for, and nothing else. */
 const GRANTS = [

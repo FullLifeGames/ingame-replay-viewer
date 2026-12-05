@@ -6,9 +6,10 @@
 // them, /source/* the archives it names, /gen5-build/* the two files of build/gen5/ that the page
 // reads (#111), and /licences.html, which the build writes from the pinned sources (#79). It binds
 // to 127.0.0.1 unless --host.
-// Usage: node scripts/gen5-serve.ts --built [--host] [--port N]
+// With --live it also serves live play's routes first (scripts/live-serve.ts, #178).
+// Usage: node scripts/gen5-serve.ts --built [--host] [--port N] [--live]
 import { writeFileSync } from 'node:fs'
-import { createServer, type Server } from 'node:http'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -26,7 +27,12 @@ export interface BuiltServerOptions {
   /** Listen on every interface, for the user's devices; else loopback only. */
   host: boolean
   port: number
+  /** Live play beside the page (#178): the live routes, the stand-in, Showdown and its player. */
+  live?: boolean
 }
+
+/** Answers a request it knows and says so; scripts/live-serve.ts makes them for live play. */
+export type LiveRoutes = (req: IncomingMessage, res: ServerResponse) => boolean
 
 export function builtServerOptions(argv: readonly string[]): BuiltServerOptions {
   const { values } = parseArgs({
@@ -34,6 +40,7 @@ export function builtServerOptions(argv: readonly string[]): BuiltServerOptions 
     options: {
       built: { type: 'boolean', default: false },
       host: { type: 'boolean', default: false },
+      live: { type: 'boolean', default: false },
       port: { type: 'string', default: String(BUILT_PORT) },
     },
   })
@@ -41,7 +48,7 @@ export function builtServerOptions(argv: readonly string[]): BuiltServerOptions 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new RangeError(`gen5-built: "${values.port}" is no port`)
   }
-  return { host: values.host, port }
+  return { host: values.host, port, live: values.live }
 }
 
 /** The page's unpacker worker (src/web/gen5/extract7z.ts) bundled into one classic script, an
@@ -96,10 +103,12 @@ export async function buildGen5Page(): Promise<void> {
   writeLicencesPage(GEN5_PATHS.built, licences)
 }
 
-/** Serves the built page from `folders`; resolves once it listens. */
+/** Serves the built page from `folders`, after the live routes when there are any; resolves once
+ * it listens. Without them /live/ falls to the built page, which holds no such folder. */
 export function startBuiltServer(
   options: BuiltServerOptions,
   folders: ServedFolders = GEN5_PATHS,
+  live?: LiveRoutes,
 ): Promise<Server> {
   const server = createServer((req, res) => {
     const url = req.url ?? '/'
@@ -108,6 +117,7 @@ export function startBuiltServer(
       res.end()
       return
     }
+    if (live?.(req, res) === true) return
     sendFile(res, fileFor(url, folders), url)
   })
   return new Promise((resolve, reject) => {

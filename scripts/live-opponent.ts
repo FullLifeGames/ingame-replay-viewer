@@ -1,16 +1,22 @@
 // The random player of the practice battle (#178): a guest on the local Showdown server
 // (scripts/live-server.ts) that accepts every challenge and answers each request with a random pick
 // of a seeded generator. It reads each battle message as the viewer does (src/live/battle.ts) and
-// answers with src/live/answer.ts, so its choices are the ones the viewer would send.
+// answers with src/live/answer.ts, so its choices are the ones the viewer would send. Given the
+// run's key (scripts/live-server.ts), it signs its name and counts as registered, so it may chat in
+// a battle; else it is a guest.
 // src/live/ and src/script/ import without file extensions, as the page's bundler resolves them, so
 // a script run with plain Node loads this module through Vite's module runner (`runnerImport`), as
 // scripts/gen5-census.ts does.
+import { createSign } from 'node:crypto'
+import type { KeyObject } from 'node:crypto'
+
 import type { Protocol } from '@pkmn/protocol'
 
 import { answerTo } from '../src/live/answer.ts'
 import type { PlayerPick } from '../src/live/answer.ts'
 import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import type { LiveBattle } from '../src/live/battle.ts'
+import { SIGN_IN_ALGORITHM } from './live-server.ts'
 
 const OPPONENT_NAME = 'Practice Foe'
 
@@ -71,6 +77,8 @@ export interface OpponentOptions {
   seed?: number
   name?: string
   connect?: Connect
+  /** The private half of the run's key: the player signs its name with it. */
+  signInKey?: KeyObject
   /** Called once a battle has ended, before the player leaves its room. */
   onEnd?: (room: string, battle: LiveBattle) => void
 }
@@ -114,11 +122,32 @@ function answerOf(room: Room, body: string, random: () => number): string | unde
   return choice === undefined ? undefined : `/choose ${choice}`
 }
 
+/** The host a signed name is for; the server checks it only against a list it does not have. */
+const SIGNED_HOST = 'localhost'
+/** The user type of a registered name (server/users.ts at the pin). */
+const REGISTERED = '2'
+
+/**
+ * The command that names the player for the connection's `challenge`: signed with `key` as the
+ * server checks it (server/users.ts, validateToken, at the pin), or a guest's without one.
+ */
+function nameCommand(name: string, challenge: string, key: KeyObject | undefined): string {
+  if (key === undefined) return `/trn ${name},0,`
+  const seconds = String(Math.floor(Date.now() / 1000))
+  const data = [challenge, toId(name), REGISTERED, seconds, SIGNED_HOST].join(',')
+  const signature = createSign(SIGN_IN_ALGORITHM).update(data).sign(key, 'hex')
+  return `/trn ${name},1,${data};${signature}`
+}
+
 /** What the player sends for a line outside any room, and whether the line names it. */
-function serverReply(line: string, name: string): { commands: string[]; named: boolean } {
+function serverReply(
+  line: string,
+  name: string,
+  key: KeyObject | undefined,
+): { commands: string[]; named: boolean } {
   const [, kind, first = '', second = '', ...rest] = line.split('|')
   const me = toId(name)
-  if (kind === 'challstr') return { commands: [`/trn ${name},0,`], named: false }
+  if (kind === 'challstr') return { commands: [nameCommand(name, second, key)], named: false }
   if (kind === 'updateuser') return { commands: [], named: toId(first) === me && second === '1' }
   const challenged =
     kind === 'pm' &&
@@ -130,7 +159,14 @@ function serverReply(line: string, name: string): { commands: string[]; named: b
 
 /** Starts the random player: it names itself, accepts challenges and plays each battle to its end. */
 export function startOpponent(options: OpponentOptions): Opponent {
-  const { port, seed = 1, name = OPPONENT_NAME, connect = connectWebSocket, onEnd } = options
+  const {
+    port,
+    seed = 1,
+    name = OPPONENT_NAME,
+    connect = connectWebSocket,
+    signInKey,
+    onEnd,
+  } = options
   const random = seededRandom(seed)
   const rooms = new Map<string, Room>()
   const left = new Set<string>()
@@ -143,7 +179,7 @@ export function startOpponent(options: OpponentOptions): Opponent {
   }
 
   const onGlobal = (line: string) => {
-    const { commands, named: names } = serverReply(line, name)
+    const { commands, named: names } = serverReply(line, name, signInKey)
     for (const command of commands) send('', command)
     if (names) isNamed()
   }

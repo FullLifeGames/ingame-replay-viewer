@@ -1,11 +1,16 @@
 // The local Showdown server for live play (#178): the pinned pokemon-showdown, fetched, installed
 // and built into .cache/showdown/server/ (out of the tracked tree), and started on loopback with
 // guests let in without a login server. The server and every process it starts load the guard
-// (scripts/live-guard.ts), which refuses any host off the machine.
+// (scripts/live-guard.ts), which refuses any host off the machine. Each start makes a key pair in
+// memory: the config names its public half, so a player that signs its name with the private half
+// (scripts/live-opponent.ts) counts as registered and may chat in a battle, which no guest may on
+// the pinned server. The private half never goes to the disk or into a log.
 // Usage: node scripts/live-server.ts --fetch      fetch the pinned commit, install, build
 //        node scripts/live-server.ts --start [--port N]   start it until Ctrl-C (port 5190)
 import { execFileSync, spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
+import { generateKeyPairSync } from 'node:crypto'
+import type { KeyObject } from 'node:crypto'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -60,9 +65,17 @@ const CONFIG = {
   },
 }
 
-/** The server's config/config.js for `port`. */
-export function showdownConfig(port: number): string {
-  const lines = Object.entries({ port, ...CONFIG }).map(
+/** How the server checks a signed name (server/verifier.ts at the pin); the player signs so. */
+export const SIGN_IN_ALGORITHM = 'RSA-SHA256'
+
+/** The server's config/config.js for `port`; with `publicKey`, a PEM, names signed with its
+ * private half count as registered. */
+export function showdownConfig(port: number, publicKey?: string): string {
+  const key =
+    publicKey === undefined
+      ? {}
+      : { loginserverpublickey: publicKey, loginserverkeyalgo: SIGN_IN_ALGORITHM }
+  const lines = Object.entries({ port, ...CONFIG, ...key }).map(
     ([key, value]) => `exports.${key} = ${JSON.stringify(value)};`,
   )
   return `'use strict';\n// Written by scripts/live-server.ts.\n${lines.join('\n')}\n`
@@ -140,6 +153,8 @@ export interface ShowdownOptions {
 
 export interface ShowdownServer {
   readonly pid: number
+  /** The private half of this start's key, for a player's signed name; it never leaves memory. */
+  readonly signInKey: KeyObject
   /** Resolves once the server listens; rejects if it ends first. */
   readonly ready: Promise<void>
   /** The guard's lines from every process of the server. Whole once `stop` resolved. */
@@ -199,7 +214,9 @@ export function startShowdown({
     throw new Error(`no Showdown build in ${dir}: run node scripts/live-server.ts --fetch first`)
   }
   mkdirSync(join(dir, 'config'), { recursive: true })
-  writeFileSync(join(dir, 'config', 'config.js'), showdownConfig(port))
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const publicHalf = publicKey.export({ type: 'spki', format: 'pem' })
+  writeFileSync(join(dir, 'config', 'config.js'), showdownConfig(port, publicHalf))
   const { command, args, env } = showdownSpawn(port)
   const child = spawn(command, args, {
     cwd: dir,
@@ -233,6 +250,7 @@ export function startShowdown({
   })
   return {
     pid: child.pid ?? 0,
+    signInKey: privateKey,
     ready,
     refused: () => [...refused],
     stop: () => stopGroup(child, closed),

@@ -1,3 +1,5 @@
+import { createVerify, generateKeyPairSync } from 'node:crypto'
+
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
@@ -96,6 +98,36 @@ describe('the random player on the server', () => {
     expect(sent).toHaveLength(1)
     frame('|pm| Alice| Practice Foe|/challenge gen5randombattle|gen5randombattle|||')
     expect(sent.slice(1)).toEqual(['|/utm null', '|/accept Alice'])
+  })
+
+  // The server's own check of a name's token (server/users.ts, validateToken, at the pin): five
+  // fields, the connection's challenge, the name's ID, a time within a day, and the signature.
+  it('signs its name with the run’s key, so the server lets it chat in a battle', async () => {
+    const run = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const other = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const { opponent, sent, frame } = opponentOnFrames({ signInKey: run.privateKey })
+    frame('|challstr|4|0a1b2c3d')
+    expect(sent).toHaveLength(1)
+    const [, data = '', signature = ''] = /^\|\/trn Practice Foe,1,([^;]*);([0-9a-f]+)$/.exec(
+      sent[0] ?? '',
+    ) ?? ['', '', '']
+    const [challenge, id, userType, date, host, ...rest] = data.split(',')
+    expect({ challenge, id, userType, host, rest }).toEqual({
+      challenge: '0a1b2c3d',
+      id: 'practicefoe',
+      userType: '2',
+      host: 'localhost',
+      rest: [],
+    })
+    expect(Math.abs(Number(date) - Date.now() / 1000)).toBeLessThan(60)
+    const verifies = (key: typeof run.publicKey) =>
+      createVerify('RSA-SHA256')
+        .update(data)
+        .verify(key.export({ type: 'spki', format: 'pem' }), signature, 'hex')
+    expect(verifies(run.publicKey)).toBe(true)
+    expect(verifies(other.publicKey)).toBe(false)
+    frame('|updateuser| Practice Foe|1|1|{}')
+    await opponent.named
   })
 
   it('answers each request in its room once, and the server’s refusal with its own pick', () => {

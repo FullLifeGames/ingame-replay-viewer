@@ -35,7 +35,7 @@ const TYPES: Record<string, string> = {
 }
 
 /** The request path without its query, decoded; undefined for a malformed escape or a NUL. */
-function decodedPath(url: string): string | undefined {
+export function decodedPath(url: string): string | undefined {
   try {
     const path = decodeURIComponent(url.split('?')[0] ?? '')
     return path.includes('\0') ? undefined : path
@@ -51,7 +51,7 @@ function normalizedInside(inside: string): string | undefined {
 }
 
 /** `inside` as a file in `root`, or undefined when it would climb out; '' is index.html. */
-function inFolder(root: string, inside: string): string | undefined {
+export function inFolder(root: string, inside: string): string | undefined {
   const relative = normalizedInside(inside === '' ? 'index.html' : inside)
   return relative === undefined ? undefined : join(root, relative)
 }
