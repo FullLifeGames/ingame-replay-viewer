@@ -236,7 +236,7 @@ bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step)
 
 // Z_POWER: the side's mon gathers its Z-Power. ActivateZMove (battle_z_move.c) gives its party slot
 // Z-Move as its gimmick, as TryActivateGimmick calls it at the start of the turn, and the Z-Move's
-// MOVE ends it. CancelerZMoves (battle_move_resolution.c) then runs
+// MOVE ends it, or TURN when no MOVE played (Replay_EndZMoves). CancelerZMoves (battle_move_resolution.c) then runs
 // BattleScript_ZMoveActivateDamaging or BattleScript_ZMoveActivateStatus, whose playanimation plays
 // B_ANIM_ZMOVE_ACTIVATE between STRINGID_ZPOWERSURROUNDS and the next line, which come as PRINT;
 // CancelerZMoves needs a running battle script, and its once-per-battle flag serves the move menu.
@@ -252,4 +252,22 @@ bool32 Replay_OpZPower(const volatile u8 *operands, u32 step)
     BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_ZMOVE_ACTIVATE, 0);
     MarkBattlerForControllerExec(battler);
     return FALSE;
+}
+
+// TURN ends the gimmick of a Z-Move that played no MOVE: the mon flinched, slept or went back
+// after its Z-Power line. The game ends it at the move's end, or as the mon switches out
+// (Cmd_switchoutabilities), so no Z-Move gimmick lasts into the next turn. The gimmick stays with
+// the party slot, so every slot of every party is cleared; a Mega's or a Dynamax's stays.
+void Replay_EndZMoves(void)
+{
+    u32 trainer, slot;
+
+    for (trainer = 0; trainer < MAX_BATTLE_TRAINERS; trainer++)
+    {
+        for (slot = 0; slot < PARTY_SIZE; slot++)
+        {
+            if (gBattleStruct->gimmick.activeGimmick[trainer][slot] == GIMMICK_Z_MOVE)
+                gBattleStruct->gimmick.activeGimmick[trainer][slot] = GIMMICK_NONE;
+        }
+    }
 }

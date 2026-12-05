@@ -13,7 +13,8 @@
 // CancelerZMoves (battle_move_resolution.c) runs BattleScript_ZMoveActivateDamaging or
 // BattleScript_ZMoveActivateStatus, whose playanimation plays B_ANIM_ZMOVE_ACTIVATE after the
 // line "surrounded itself with its Z-Power!". The full-force line, or a status Z-Move's Z effect,
-// comes after it. The Z-Move's own MOVE ends the gimmick, as the move's end does. Z-Move's
+// comes after it. The Z-Move's own MOVE ends the gimmick, as the move's end does, or TURN when
+// no MOVE played. Z-Move's
 // GimmickInfo has no indicator, so the healthbox keeps "Lv". Headless tests skip the animations
 // (LaunchBattleAnimation) and record them, so SCENE reads the order and THEN the state.
 
@@ -151,4 +152,73 @@ REPLAY_TEST("A Z-Move plays its own animation")
         ANIMATION(ANIM_TYPE_MOVE, MOVE_BREAKNECK_BLITZ, farMon);
     }
     THEN { EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE); }
+}
+
+// A Z-Move can play no MOVE: the mon flinches or sleeps after its Z-Power line, or the move fails.
+// In the game the gimmick then ends at the end of the turn; TURN ends it here, as it ends a
+// MOVE_TYPE that no MOVE took.
+REPLAY_TEST("TURN ends the gimmick of a Z-Move that played no MOVE")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_ZPower(REPLAY_SIDE_FAR);
+        ReplayStream_Print(COMPOUND_STRING("Kyurem flinched and couldn't move!"));
+        ReplayStream_Turn(2);
+        ReplayStream_End(REPLAY_OUTCOME_FAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_ZMOVE_ACTIVATE, farMon); }
+    THEN
+    {
+        EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE);
+        EXPECT_EQ(gBattleStruct->gimmick.activeGimmick[B_TRAINER_OPPONENT_A][0], GIMMICK_NONE);
+    }
+}
+
+// The gimmick stays with the party slot, so a mon that goes back before TURN would keep it there.
+REPLAY_TEST("TURN clears the slot of a Z-Move user that went back before it")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_ZPower(REPLAY_SIDE_FAR);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_Turn(2);
+        ReplayStream_End(REPLAY_OUTCOME_FAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_ZMOVE_ACTIVATE, farMon); }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_WOBBUFFET);
+        EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE);
+        EXPECT_EQ(gBattleStruct->gimmick.activeGimmick[B_TRAINER_OPPONENT_A][0], GIMMICK_NONE);
+    }
+}
+
+// A Mega keeps its gimmick for the rest of the battle: TURN ends a Z-Move's alone.
+REPLAY_TEST("TURN leaves the gimmick of a Mega")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        ReplayStream_Mon(REPLAY_SIDE_FAR, 0, SPECIES_VENUSAUR, 100);
+        ReplayStream_Intro();
+        ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_MegaEvolve(REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA);
+        ReplayStream_Turn(2);
+        ReplayStream_End(REPLAY_OUTCOME_FAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_MEGA_EVOLUTION, farMon); }
+    THEN
+    {
+        EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_MEGA);
+        EXPECT_EQ(gBattleStruct->gimmick.activeGimmick[B_TRAINER_OPPONENT_A][0], GIMMICK_MEGA);
+    }
 }

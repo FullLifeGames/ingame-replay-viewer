@@ -103,7 +103,7 @@ interface Operands {
   megaEvolve: OnSide & { readonly species: number }
   /**
    * The side's mon gathers its Z-Power: Z-Move as its gimmick and the activation; the Z-Move's
-   * MOVE ends the gimmick.
+   * MOVE ends the gimmick, or TURN when no MOVE played.
    */
   zPower: OnSide
   /** A battle script's pause (`pause B_WAIT_TIME_*`) before the next op. */

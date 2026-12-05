@@ -295,12 +295,13 @@ void Replay_EndOutro(void)
 }
 
 // TURN: the number of the turn that starts. No move of the last turn is still in action, as
-// HandleAction_ActionFinished clears gCurrentMove after each action, and a MOVE_TYPE that no MOVE
-// took ends with it.
+// HandleAction_ActionFinished clears gCurrentMove after each action. A MOVE_TYPE that no MOVE took
+// ends with it, and so does the gimmick of a Z-Move that played no MOVE (Replay_EndZMoves).
 static bool32 Op_Turn(const volatile u8 *operands, u32 step)
 {
     gCurrentMove = MOVE_NONE;
     gBattleStruct->dynamicMoveType = TYPE_NONE;
+    Replay_EndZMoves();
     gReplayProgress.turn = Replay_ReadU16(operands);
     return TRUE;
 }

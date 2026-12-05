@@ -56,6 +56,8 @@ bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step);
 bool32 Replay_OpTera(const volatile u8 *operands, u32 step);
 bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step);
 bool32 Replay_OpZPower(const volatile u8 *operands, u32 step);
+// TURN calls it: no Z-Move gimmick outlasts its turn.
+void Replay_EndZMoves(void);
 
 // replay_ops_dynamax.c
 bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step);
