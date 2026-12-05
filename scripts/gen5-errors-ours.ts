@@ -16,10 +16,13 @@ export const OUR_PARTS: OurParts = {
     'backend/rules.ts ruleOf String(event.line)',
   ],
   "a block's name with its log lines": [
+    "backend/live-replay.ts newBlocks block.lines.join(', ')",
+    'backend/live-replay.ts newBlocks block.name',
     'replay-plan.ts blockSteps labelOf(block)',
     'replay-plan.ts named labelOf(block)',
   ],
   "the log's generation and the generations that our backend plays": [
+    'backend/live-replay.ts liveStart String(script.gen)',
     'backend/replay.ts checkGen String(PLAYED_GENS.at(-1))',
     'backend/replay.ts checkGen String(PLAYED_GENS[0])',
     'backend/replay.ts checkGen String(gen)',
@@ -142,6 +145,7 @@ export const OUR_PARTS: OurParts = {
     'backend/live-party.ts nearParty own.species',
     'backend/live-party.ts ownMon mon.speciesForme',
     'backend/live-party.ts ownMon name',
+    'backend/live-replay.ts orderOf species',
     'backend/live-spread.ts noSpread gen5.stats.display(stat)',
     'backend/live-spread.ts pairsOf want.species',
     'backend/moves.ts playedOf first.move',

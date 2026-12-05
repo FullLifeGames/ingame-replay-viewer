@@ -162,9 +162,9 @@ export function liveTeams(
   request: Protocol.MoveRequest,
   chars: string,
 ): Teams {
+  const shown = farShown(script)
   const near = nearParty(script, request, chars)
   const fallbacks: Gen5Fallback[] = [...near.fallbacks]
-  const shown = farShown(script)
   const far = shown.map((one) => {
     const made = partyMon(one, chars, script.gen, 'revealed')
     fallbacks.push(...made.fallbacks)

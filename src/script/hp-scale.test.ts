@@ -38,4 +38,14 @@ describe('scaleHp (D5)', () => {
       }
     }
   })
+
+  // Scene: in live play the player's Starmie shows its real 193/321 (#177, D3).
+  it('scales to another maximum', () => {
+    expect(scaleHp({ hp: 193, max: 321 }, 321)).toBe(193)
+    expect(scaleHp({ hp: 1, max: 100 }, 321)).toBeGreaterThanOrEqual(1)
+    expect(scaleHp({ hp: 99, max: 100 }, 321)).toBeLessThan(321)
+    expect(scaleHp({ hp: 100, max: 100 }, 321)).toBe(321)
+    expect(scaleHp({ hp: 0, max: 100 }, 321)).toBe(0)
+    expect(scaleHp({ hp: 1, max: 1 }, 1)).toBe(1)
+  })
 })

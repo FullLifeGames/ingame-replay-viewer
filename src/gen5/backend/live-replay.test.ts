@@ -1,0 +1,243 @@
+import type { Protocol } from '@pkmn/protocol'
+import { PRNG } from '@pkmn/sim'
+import { describe, expect, it } from 'vitest'
+
+import type { LiveBattle } from '../../live/battle'
+import { buildBattleScript } from '../../script/build'
+import { scaleHp } from '../../script/hp-scale'
+import type { Player, Side } from '../../script/types'
+import { buildLiveReplay, type LiveStart, liveStart, newBlocks } from './live-replay'
+import {
+  firstRound,
+  LIVE_TEAMS,
+  type LiveGame,
+  playRound,
+  setOf,
+  startedBattle,
+} from './live-testing'
+import { writeScript } from './moves'
+import { baseSpecie } from './names'
+import type { Gen5Block } from './replay'
+import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures'
+import { clientOf, monIdOf } from './slots'
+
+// Every number of the game is invented (replay.fixtures.ts). The battles run in @pkmn/sim, each
+// seen by both players: the near side is the one whose connection the messages reach.
+
+const { chars } = NUMBERS.font
+/** The battle room's ID, which picks the background. */
+const ID = 'battle-gen5customgame-1'
+const PLAYERS: readonly Player[] = ['p1', 'p2']
+const other = (player: Player): Player => (player === 'p1' ? 'p2' : 'p1')
+
+/** The start of `player`'s view of `game` at its open request for a move. */
+function startOf(game: LiveGame, player: Player): LiveStart {
+  const { log, request } = game.live[player]
+  if (request?.requestType !== 'move') throw new Error(`${player} has no move to pick`)
+  return liveStart(buildBattleScript(log, player), request, chars, ID)
+}
+
+/** The mon ID of the Pokémon in party slot `slot` of `side`. */
+const monIdAt = (side: Side, slot: number) =>
+  monIdOf(NUMBERS.battle.monIds, clientOf(NUMBERS.battle.single, side), slot)
+
+// Scene: the player's Starmie takes the foe's Pursuit and shows its real HP, such as 120 of 262
+// lost; the foe's Tyranitar takes Hidden Power Fire and shows its share of 100, as before
+// (live-hp a).
+describe('the live replay', () => {
+  const { game, start, replay, drop } = firstRound(NUMBERS)
+
+  it('plays the player’s HP on its real scale', () => {
+    const near = drop('near', ({ hp }) => hp)
+    expect(near.sent).toBe(near.due)
+    expect(game.live.p1.request?.side?.pokemon[0]?.condition).not.toMatch(/\/100$/)
+    const far = drop('far', (hp) => scaleHp(hp))
+    expect(far.sent).toBe(far.due)
+  })
+
+  it('writes the player’s Pokémon with their real maximum HP, the foe’s with 100', () => {
+    const shown = start.teams.parties.near.length
+    expect(replay.parties.player.map(({ maxHp }) => maxHp)).toEqual(
+      game.live.p1.request?.side?.pokemon.slice(0, shown).map(({ maxhp }) => maxhp),
+    )
+    expect(new Set(replay.parties.opponent.map(({ hp, maxHp }) => [hp, maxHp].join()))).toEqual(
+      new Set(['100,100']),
+    )
+  })
+})
+
+/** What a view of a battle gave: each build that broke the blocks played, the parties of each
+ * build, and the blocks played. */
+interface Followed {
+  breaks: string[]
+  parties: Set<string>
+  blocks: readonly Gen5Block[]
+}
+
+/** The base species of each side in the game's party order after `log`'s last event. */
+function gameOrders(start: LiveStart, log: string, near: Player): Record<Side, string[]> {
+  const { orders } = writeScript(buildBattleScript(log, near), NUMBERS, start.parties)
+  const sideOf = (side: Side) => {
+    const party = start.teams.parties[side]
+    const ids = orders.at(-1)?.[side] ?? party.map((_, slot) => monIdAt(side, slot))
+    return ids.map((id) => {
+      const slot = party.findIndex((_, at) => monIdAt(side, at) === id)
+      return baseSpecie(party[slot]?.species ?? '?').name
+    })
+  }
+  return { near: sideOf('near'), far: sideOf('far') }
+}
+
+/** The base species in a request's order. */
+const requestOrder = (request: Protocol.Request | undefined) =>
+  (request?.side?.pokemon ?? []).map(({ speciesForme }) => baseSpecie(speciesForme).name)
+
+/** Each side of each view of `game` whose party order in the game differs from the order its
+ * player's request lists. */
+function orderBreaks(game: LiveGame, starts: Record<Player, LiveStart>, round: number): string[] {
+  return PLAYERS.flatMap((near) => {
+    const held = gameOrders(starts[near], game.live[near].log, near)
+    return (['near', 'far'] as const).flatMap((side) => {
+      const want = requestOrder(game.live[side === 'near' ? near : other(near)].request)
+      if (want.length === 0 || held[side].join() === want.join()) return []
+      return [`${near}, ${side}, round ${String(round)}: ${held[side].join()} for ${want.join()}`]
+    })
+  })
+}
+
+/** Each view's build after each message whose log changed, as the page builds it. */
+function followView(views: readonly LiveBattle[], start: LiveStart, near: Player): Followed {
+  const followed: Followed = { breaks: [], parties: new Set(), blocks: [] }
+  let log = ''
+  views.forEach((view, at) => {
+    if (view.log === log) return
+    log = view.log
+    try {
+      const replay = buildLiveReplay(buildBattleScript(log, near), NUMBERS, start)
+      followed.blocks = [...followed.blocks, ...newBlocks(followed.blocks, replay.blocks)]
+      followed.parties.add(JSON.stringify(replay.parties))
+    } catch (error) {
+      followed.breaks.push(`${near} at message ${String(at)}: ${(error as Error).message}`)
+    }
+  })
+  return followed
+}
+
+/** A seeded battle of LIVE_TEAMS played to its end, each view followed from its first move
+ * request; `echo` repeats each player's own `|player|` line in its log after the second round. */
+function followBattle(seed: string, echo: boolean) {
+  const { game } = startedBattle(LIVE_TEAMS)
+  const starts = { p1: startOf(game, 'p1'), p2: startOf(game, 'p2') }
+  const from = { p1: game.seen.p1.length - 1, p2: game.seen.p2.length - 1 }
+  const prng = new PRNG(seed as `${number},${number},${number},${number}`)
+  const orders: string[] = []
+  for (let round = 1; round <= 300 && !game.battle.ended; round++) {
+    if (echo && round === 3) for (const player of PLAYERS) game.echoPlayer(player)
+    playRound(game, prng)
+    if (!echo) orders.push(...orderBreaks(game, starts, round))
+  }
+  const views = PLAYERS.map((near) => ({
+    near,
+    log: game.live[near].log,
+    ...followView(game.seen[near].slice(from[near]), starts[near], near),
+  }))
+  return { ended: game.battle.ended, orders, views }
+}
+
+// Two seeded battles of LIVE_TEAMS to their end, each seen by both players, and the second seed
+// once more with each player's `|player|` line repeated mid-battle (#178, R40): three battles, six
+// views, seeds 11,12,13,14 and 21,22,23,24, about 30 rounds each. The orders are checked on the
+// first two; the third plays the same battle. Built once, outside the specs' time limit.
+const BATTLES = [
+  { seed: '11,12,13,14', echo: false },
+  { seed: '21,22,23,24', echo: false },
+  { seed: '21,22,23,24', echo: true },
+].map((battle) => ({ ...battle, ...followBattle(battle.seed, battle.echo) }))
+
+describe.each(BATTLES)('the simulated battle of seed $seed, echo $echo', (battle) => {
+  it('ends', () => {
+    expect(battle.ended).toBe(true)
+  })
+
+  it('keeps the blocks of every earlier part', () => {
+    expect(battle.views.flatMap(({ breaks }) => breaks)).toEqual([])
+    for (const view of battle.views) expect(view.parties.size).toBe(1)
+  })
+
+  it('holds the player’s party in the request’s order, and the foe’s in the foe’s', () => {
+    expect(battle.orders).toEqual([])
+  })
+})
+
+describe('a log that repeats a player’s line', () => {
+  it('plays the same blocks as the log without it', () => {
+    const [, plain, echoed] = BATTLES
+    const blocksOf = (battle: (typeof BATTLES)[number] | undefined, near: number) =>
+      battle?.views[near]?.blocks.map(({ commands }) => commands)
+    for (const near of [0, 1]) expect(blocksOf(echoed, near)).toEqual(blocksOf(plain, near))
+    for (const { near, log } of echoed?.views ?? []) {
+      const own = log.split('\n').filter((line) => line.startsWith(`|player|${near}|`))
+      expect(own).toHaveLength(2)
+    }
+  })
+})
+
+/** Blocks named b1… with the commands `bytes` and the lines from 10 on. */
+const blocksOf = (...bytes: readonly number[]): Gen5Block[] =>
+  bytes.map((byte, at) => ({
+    name: `b${String(at + 1)}`,
+    lines: [10 + 2 * at, 11 + 2 * at],
+    commands: [{ command: 'SC_OP_SUBTRACT_HP', args: [1, byte] }],
+  }))
+
+// Scene: a later part of the log changes what an earlier block played; the game played it
+// already, so the page must stop by name (criterion 3).
+describe('newBlocks', () => {
+  it('gives the blocks past the ones played', () => {
+    expect(newBlocks(blocksOf(1, 2), blocksOf(1, 2, 3))).toEqual(blocksOf(1, 2, 3).slice(2))
+    expect(newBlocks([], blocksOf(1))).toEqual(blocksOf(1))
+  })
+
+  it('stops by name when an earlier block changes', () => {
+    expect(() => newBlocks(blocksOf(1, 2), blocksOf(1, 5, 3))).toThrow(/block b2 \(lines 12, 13\)/)
+    const printed = blocksOf(1, 2).map((block) => ({ ...block, print: 'Bob forfeited.' }))
+    expect(() => newBlocks(printed, blocksOf(1, 2))).toThrow(/block b1 \(lines 10, 11\)/)
+  })
+
+  it('stops by name when the build holds fewer blocks than were played', () => {
+    expect(() => newBlocks(blocksOf(1, 2), blocksOf(1))).toThrow(/block b2 \(lines 12, 13\)/)
+  })
+})
+
+// Scene: a friend challenges the player to a battle Black 2 cannot follow live (D12).
+describe('liveStart', () => {
+  const pair = (format: string) =>
+    startedBattle(
+      {
+        p1: [setOf('Starmie', ['Surf']), setOf('Jirachi', ['Iron Head'])],
+        p2: [setOf('Tyranitar', ['Crunch']), setOf('Ferrothorn', ['Gyro Ball'])],
+      },
+      { format },
+    )
+
+  it('refuses a battle with no Team Preview', () => {
+    const { script, request } = pair('gen5customgame@@@!Team Preview')
+    expect(() => liveStart(script, request, chars, ID)).toThrow(/Team Preview/)
+  })
+
+  it('refuses a double', () => {
+    const { script, request } = pair('gen5doublescustomgame')
+    expect(() => liveStart(script, request, chars, ID)).toThrow(/double/)
+  })
+
+  it('refuses a battle of another generation', () => {
+    const { script, request } = pair('gen5customgame')
+    expect(() => liveStart({ ...script, gen: 4 }, request, chars, ID)).toThrow(/Gen 5/)
+  })
+
+  it('names the members whose order it cannot place', () => {
+    const { script, request } = pair('gen5customgame')
+    const teams = { ...script.teams, near: script.teams.near.slice(1) }
+    expect(() => liveStart({ ...script, teams }, request, chars, ID)).toThrow(/Starmie/)
+  })
+})

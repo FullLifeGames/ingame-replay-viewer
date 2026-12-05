@@ -21,8 +21,8 @@ import { trainerOt, type WrittenSides, writtenMon } from './party-mon.ts'
 import { writeScript } from './moves.ts'
 import { nameFallbacks, trainerNameWhat } from './name-cuts.ts'
 import { ruleFallbacks } from './rules.ts'
-import { byParkSide, PARK_SIDES } from './slots.ts'
-import { leadAbilityFallbacks, partyTeams } from './teams.ts'
+import { byParkSide, PARK_SIDES, type PartyStart } from './slots.ts'
+import { leadAbilityFallbacks, partyTeams, type Teams } from './teams.ts'
 
 /** The version of the replay's format; a reader refuses one it does not know. Version 2 brought
  * the blocks and the fallbacks of the events, version 3 the printed pages, version 4 the far
@@ -41,7 +41,7 @@ function checkGen({ gen }: BattleScript) {
 }
 
 /** Throws by name on a double, which Black 2 does not play yet (#157). */
-function checkSingle({ doubles }: BattleScript) {
+export function checkSingle({ doubles }: BattleScript) {
   if (doubles !== undefined) throw new Error('Black 2 plays singles; this battle is a double')
 }
 
@@ -121,32 +121,38 @@ function backgroundOfReplay(numbers: ReplayNumbers, id: string): string {
   return background
 }
 
-/** The Gen 5 replay of the battle script of the replay `id`: its trainers, the far trainer's
- * class, the background its ID gives, both parties at HP_SCALE, the blocks, and the fallbacks.
- * Throws by name on a double, on a generation outside PLAYED_GENS, on a species, move, item or
- * ability Gen 5 lacks, on a party longer than the game's, on an event kind with no rule, on a
- * command past a block's room and on a background the numbers lack. */
-export function buildGen5Replay(
+/** What a replay's body takes besides the script and the numbers: the battle's ID, which picks
+ * the background, its parties with their fallbacks, the rows of the leads' abilities, and how the
+ * parties start (#177). A replay's parties start in `partyOrder` at HP_SCALE. */
+interface ReplayParts {
+  readonly id: string
+  readonly teams: Teams
+  readonly leads: readonly Gen5Fallback[]
+  readonly start?: PartyStart
+}
+
+/** The Gen 5 replay of `script` with `parts`, a single of a generation in PLAYED_GENS. Throws by
+ * name on a party longer than the game's, on an event kind with no rule, on a command past a
+ * block's room and on a background the numbers lack. */
+export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
-  id: string,
+  { id, teams, leads, start }: ReplayParts,
 ): Gen5Replay {
-  checkSingle(script)
-  checkGen(script)
   const { chars } = numbers.font
   const room = blockRoom(numbers)
   const format = pkmFormat(numbers)
-  const teams = partyTeams(script, chars)
   checkPartySize(teams.parties, numbers)
   const names = { near: trainerOf(script, 'near', chars), far: trainerOf(script, 'far', chars) }
   const trainers: ParkNames = byParkSide((side) => names[side].text)
   const far = farAvatar(script, numbers.entry.trainerClasses)
-  const writes = writeScript(script, numbers)
+  const writes = writeScript(script, numbers, start)
   const written = (side: Side) => {
     const ot = trainerOt(trainers[PARK_SIDES[side]])
-    return teams.parties[side].map((mon, salt) =>
-      writtenMon(mon, { ot, salt, format, forms: numbers.forms, hp: HP_SCALE }),
-    )
+    return teams.parties[side].map((mon, salt) => {
+      const hp = start?.maxHp?.[side][salt] ?? HP_SCALE
+      return writtenMon(mon, { ot, salt, format, forms: numbers.forms, hp })
+    })
   }
   const blocks = blocksOf(writes.actions, { table: numbers, room })
   const prints = blocks.some((block) => block.print !== undefined)
@@ -160,7 +166,7 @@ export function buildGen5Replay(
     blocks,
     fallbacks: inLineOrder([
       ...teams.fallbacks,
-      ...leadAbilityFallbacks(script, numbers.effects.memberInAbilities),
+      ...leads,
       ...names.near.fallbacks,
       ...names.far.fallbacks,
       ...far.fallbacks,
@@ -171,4 +177,20 @@ export function buildGen5Replay(
     dropped: script.dropped,
     ...(prints && { textBox: numbers.textBox }),
   }
+}
+
+/** The Gen 5 replay of the battle script of the replay `id`: its trainers, the far trainer's
+ * class, the background its ID gives, both parties at HP_SCALE, the blocks, and the fallbacks.
+ * Throws by name as `replayOf` does, on a double, on a generation outside PLAYED_GENS and on a
+ * species, move, item or ability Gen 5 lacks. */
+export function buildGen5Replay(
+  script: BattleScript,
+  numbers: ReplayNumbers,
+  id: string,
+): Gen5Replay {
+  checkSingle(script)
+  checkGen(script)
+  const teams = partyTeams(script, numbers.font.chars)
+  const leads = leadAbilityFallbacks(script, numbers.effects.memberInAbilities)
+  return replayOf(script, numbers, { id, teams, leads })
 }

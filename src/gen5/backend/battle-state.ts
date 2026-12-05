@@ -5,7 +5,8 @@
 // slot through every swap, as PokeCon_CreateClientParty gives it once. The real Pokémon behind
 // Illusion's disguise answers for the disguise's Pokémon, by its mon ID and its HP, until it leaves
 // (lane plan D8). Every Pokémon starts at HP_SCALE, and each HP change runs from the game's HP to
-// the logged one on that scale. A status stays with the game's Pokémon through a switch, so the
+// the logged one on that scale; in a live battle the player's own play on their real maximum HP
+// (#177). A status stays with the game's Pokémon through a switch, so the
 // state keeps the one that the log's events gave it. A send-in takes it to the log's where a
 // disguise can have left another (#159).
 // Pure: the clients and mon IDs come from build/gen5/bw2.json's `battle`.
@@ -19,7 +20,7 @@ import type { BattleNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { type PartyState, partyState, speciesOf } from './party-state.ts'
 import type { EventOf } from './rules.ts'
-import { clientOf, monIdOf, partyOrder, partySlot, refKey } from './slots.ts'
+import { clientOf, monIdOf, partyOrder, type PartyStart, partySlot, refKey } from './slots.ts'
 
 /** A Pokémon in one of the battle's places: the mon ID and the position the commands name. */
 export interface InPlace {
@@ -62,6 +63,8 @@ export interface BattleState {
   speciesOf(ref: PokemonRef): string
   /** The HP the game shows for `ref`, on the scale. */
   hpOf(ref: PokemonRef): number
+  /** The logged HP `after` on `ref`'s scale. */
+  hpOn(ref: PokemonRef, after: HpFraction): number
   /** The side's party in the game's order, by mon ID. */
   partyMonIds(side: Side): number[]
   /** The side's Pokémon with a status, in the game's party order. */
@@ -103,24 +106,47 @@ function gameStatuses(party: PartyState) {
   }
 }
 
-/** The state of `script`'s Pokémon at the battle's start. */
+/** The HP the game holds for each Pokémon of `party`, on its scale: the maximum HP that `parties`
+ * gives its slot, else HP_SCALE. */
+function gameHps(party: PartyState, parties: PartyStart) {
+  const held = new Map<string, number>()
+  const keyOf = (ref: PokemonRef) => refKey(party.gameRef(ref))
+  const scaleOf = (ref: PokemonRef) => {
+    const game = party.gameRef(ref)
+    return parties.maxHp?.[game.side][partySlot(parties.order, game)] ?? HP_SCALE
+  }
+  const of = (ref: PokemonRef) => held.get(keyOf(ref)) ?? scaleOf(ref)
+  return {
+    of,
+    on: (ref: PokemonRef, after: HpFraction) => scaleHp(after, scaleOf(ref)),
+    faint: (ref: PokemonRef) => held.set(keyOf(ref), 0),
+    /** Takes `ref`'s HP to `after`; the HP before and after on the scale. */
+    to(ref: PokemonRef, after: HpFraction) {
+      const from = of(ref)
+      const to = scaleHp(after, scaleOf(ref))
+      held.set(keyOf(ref), to)
+      return { from, to }
+    },
+  }
+}
+
+/** The state of `script`'s Pokémon at the battle's start, its parties as `parties` start. */
 export function battleState(
   script: Pick<BattleScript, 'teams' | 'events'>,
   battle: Pick<BattleNumbers, 'single' | 'monIds'>,
+  parties: PartyStart = { order: partyOrder(script) },
 ): BattleState {
-  const start = partyOrder(script)
-  const party = partyState(script)
-  const hp = new Map<string, number>()
+  const start = parties.order
+  const party = partyState(script, start)
+  const hps = gameHps(party, parties)
   const statuses = gameStatuses(party)
   const monIdAt = (ref: PokemonRef) =>
     monIdOf(battle.monIds, clientOf(battle.single, ref.side), partySlot(start, ref))
   const monIdOfRef = (ref: PokemonRef) => monIdAt(party.gameRef(ref))
-  const hpKey = (ref: PokemonRef) => refKey(party.gameRef(ref))
   const placeOf = (ref: PokemonRef): InPlace => ({
     monId: monIdOfRef(ref),
     pos: singleBattlePos(battle.single, clientOf(battle.single, ref.side)),
   })
-  const hpOf = (ref: PokemonRef) => hp.get(hpKey(ref)) ?? HP_SCALE
   const inPlace = (ref: PokemonRef) =>
     party.front(ref.side).index === party.gameRef(ref).index ? placeOf(ref) : undefined
   return {
@@ -147,16 +173,15 @@ export function battleState(
       if (event.kind === 'replace') party.alias(event)
       if (event.kind !== 'faint') return
       party.faint(event.who)
-      hp.set(hpKey(event.who), 0)
+      hps.faint(event.who)
     },
     speciesOf: (ref) => speciesOf(script, ref),
-    hpOf,
+    hpOf: hps.of,
     partyMonIds: (side) => party.order(side).map((index) => monIdAt({ side, index })),
     ailing: (side) => statuses.ailing(side, monIdAt),
+    hpOn: hps.on,
     hpTo(ref, after) {
-      const from = hpOf(ref)
-      const to = scaleHp(after)
-      hp.set(hpKey(ref), to)
+      const { from, to } = hps.to(ref, after)
       if (to === from) return undefined
       const command = to < from ? 'SC_OP_SUBTRACT_HP' : 'SC_OP_ADD_HP'
       return { command, args: [monIdOfRef(ref), Math.abs(from - to)] }

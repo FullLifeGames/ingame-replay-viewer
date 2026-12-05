@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+
+import { REPLAYS, replayScript } from '../../script/testing.ts'
+import { crc32 } from '../../patch/crc32.ts'
+import { buildGen5Replay, PLAYED_GENS } from './replay.ts'
+import { REPLAY_NUMBERS } from './replay.fixtures.ts'
+
+// Scene: live play shares the replay's body (#177), and a replay must play as before: the same
+// blocks, parties and fallbacks for every test replay of Gen 1 to 5. Each value is the CRC-32 of the
+// replay as JSON on the invented numbers, taken before #177's live build joined the body. A changed
+// value is a fault of the change, not a value to update.
+const KEPT: Readonly<Record<string, number>> = {
+  'gen2ou-2718267553': 2543063261,
+  'gen3ou-2717564545': 3395164114,
+  'gen3ou-2718507084': 2157345347,
+  'gen3randombattle-2717609379': 1827514218,
+  'gen4ou-2719079523': 2162872587,
+  'gen5ou-2718717830': 2079690136,
+  'smogtours-gen1ou-995161': 3880448247,
+  'smogtours-gen2ou-993907': 501671893,
+  'smogtours-gen3ou-994052': 3860695817,
+  'smogtours-gen3ou-994086': 779027210,
+  'smogtours-gen3ou-994128': 363235659,
+  'smogtours-gen3ou-994141': 1638375916,
+  'smogtours-gen3ou-994176': 3479173766,
+  'smogtours-gen4ou-690421': 3467912469,
+  'smogtours-gen5ou-862240': 3707075261,
+}
+
+/** The CRC-32 of what the replay of `id` plays and lists. */
+function crcOf(id: string): number {
+  const { blocks, parties, fallbacks } = buildGen5Replay(replayScript(id), REPLAY_NUMBERS, id)
+  return crc32(new TextEncoder().encode(JSON.stringify({ blocks, parties, fallbacks })))
+}
+
+describe('the test replays of Gen 1 to 5', () => {
+  // Building the fifteen takes about a second alone; the limit stands far above it under load.
+  it(
+    'play the blocks, the parties and the fallbacks they played before live play',
+    { timeout: 30_000 },
+    () => {
+      const ids = REPLAYS.map(({ id }) => id).filter((id) =>
+        PLAYED_GENS.includes(replayScript(id).gen),
+      )
+      expect(Object.fromEntries(ids.map((id) => [id, crcOf(id)]))).toEqual(KEPT)
+    },
+  )
+})

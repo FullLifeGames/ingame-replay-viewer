@@ -1,5 +1,5 @@
 // The party order that Black 2's battle keeps for each side while a Gen 5 replay plays (#108,
-// lane plan D1). The order starts as `partyOrder` gives it. Each send-in swaps the front's slot
+// lane plan D1). The order starts as `partyOrder` gives it, or as a live battle's start (#177). Each send-in swaps the front's slot
 // with the incoming Pokémon's, as ServerControl_SwitchInCore does on the server and
 // BattleClient_ScOpSendIn on the client, both through BattleParty_Swap in pokebw2's
 // src/battle/btl_main.c. A fainted Pokémon keeps its place until the next send-in. When Illusion's
@@ -16,7 +16,7 @@ import type { PokemonRef, Side } from '../../script/types.ts'
 import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { ILLUSION } from './ruled-set.ts'
-import { partyOrder, refKey } from './slots.ts'
+import { partyOrder, type PartyStart, refKey } from './slots.ts'
 
 /** The party slot of the Pokémon in place: in a single battle slot 0 is the front, and the
  * place within its client that SC_OP_SEND_IN and SC_SEND_OUT name. */
@@ -131,8 +131,10 @@ function backRefusal(party: Party, event: EventOf<'switchIn'>): string | undefin
 }
 
 /** The party state of `script`'s sides at the battle's start. */
-export function partyState(script: Pick<BattleScript, 'teams' | 'events'>): PartyState {
-  const start = partyOrder(script)
+export function partyState(
+  script: Pick<BattleScript, 'teams' | 'events'>,
+  start: PartyStart['order'] = partyOrder(script),
+): PartyState {
   const orders: Record<Side, readonly number[]> = { near: start.near, far: start.far }
   const fainted = new Set<string>()
   const down = new Set<Side>()
