@@ -47,6 +47,11 @@ describe('the log of a running battle', () => {
     expect(receive(first, `${JOIN}\n${INTRO}`)).toEqual(after(`${JOIN}\n${INTRO}`))
   })
 
+  it('starts again at the last |init| of a message, without the lines before it', () => {
+    const joins = [MOVE, JOIN, INTRO, MOVE, JOIN, INTRO, TURN].join('\n')
+    expect(receive(after(JOIN, INTRO), joins)).toEqual(after(`${JOIN}\n${INTRO}\n${TURN}`))
+  })
+
   it('begins after a reload as it began before', () => {
     const before = after(JOIN, INTRO, '|c|☆Alice|hi', '|inactive|Bob has 120 seconds left.')
     const again = after(`${JOIN}\n${INTRO}\n${TURN}`, MOVE)
@@ -59,6 +64,33 @@ describe('the log of a running battle', () => {
     const { log, dropped } = after(...messages)
     const kept = [...log.split('\n').slice(0, -1), ...dropped.map(({ text }) => text)]
     expect(kept.sort()).toEqual(messages.join('\n').split('\n').sort())
+  })
+})
+
+describe('a message with chat', () => {
+  it.each(['|c|☆Alice|hi', '|c:|1700000001|☆Alice|hi', '|chat|☆Alice|hi'])(
+    'that begins with %s holds chat alone',
+    (chat) => {
+      const before = after(JOIN, INTRO, MOVE)
+      const lines = [chat, ...TURN.split('\n'), WAIT, JOIN]
+      const { dropped, ...now } = receive(before, lines.join('\n'))
+      expect({ ...now, dropped: before.dropped }).toEqual(before)
+      const texts = lines.join('\n').split('\n')
+      expect(dropped.slice(before.dropped.length)).toEqual(
+        texts.map((text) => ({ text, reason: 'chat' })),
+      )
+    },
+  )
+
+  it('holds chat alone from its first chat line on', () => {
+    const before = after(JOIN, INTRO, MOVE)
+    const now = receive(before, `|player|p1|\n|c|☆Alice|hi\n${TURN}`)
+    expect({ ...now, dropped: [] }).toEqual({ ...before, dropped: [] })
+  })
+
+  it('holds the battle’s lines after its chat when it is a join', () => {
+    const joined = after([JOIN, INTRO, '|c|☆Alice|hi', TURN].join('\n'))
+    expect(joined.log).toBe(`${INTRO}\n${TURN}\n`)
   })
 })
 
@@ -109,6 +141,25 @@ describe('the player’s decision', () => {
     expect(request).toMatchObject({ requestType: 'move', rqid: 7 })
   })
 
+  it.each([
+    '|init|battle',
+    '|request|null',
+    WAIT,
+    '|sentchoice|move 1',
+    '|error|[Invalid choice] No',
+  ])('stays as it is at a line for the player inside another message: %s', (line) => {
+    const before = after(JOIN, INTRO, MOVE)
+    const now = receive(before, `|inactive|Time left: 150 sec this turn\n${line}`)
+    expect({ ...now, dropped: [] }).toEqual({ ...before, dropped: [] })
+    expect(now.dropped.at(-1)).toEqual({ text: line, reason: 'room' })
+  })
+
+  it('takes a request and the choice for it from one message', () => {
+    const { request, choice } = after(JOIN, INTRO, `${MOVE}\n|sentchoice|move 1`)
+    expect(request).toBeDefined()
+    expect(choice).toBe('move 1')
+  })
+
   it('names the player from a wait request too', () => {
     expect(after(WAIT)).toMatchObject({ player: 'p2', request: { requestType: 'wait' } })
   })
@@ -143,6 +194,18 @@ describe('the player’s decision', () => {
     )
     expect(request).toBeDefined()
     expect({ choice, error }).toEqual({ choice: undefined, error: '[Invalid choice] No' })
+  })
+
+  it.each([
+    "Can't undo: A trapping/disabling effect would cause undo to leak information",
+    'Sorry, too late to cancel; the next turn has already started',
+    'Sorry, too late to make a different move; the next turn has already started',
+    "There's nothing to cancel",
+    "There's nothing to choose",
+  ])('keeps the choice the server holds after a refused change: %s', (reason) => {
+    const before = after(MOVE, '|sentchoice|move 1')
+    const { choice, error } = receive(before, `|error|[Invalid choice] ${reason}`)
+    expect({ choice, error }).toEqual({ choice: 'move 1', error: undefined })
   })
 
   it('keeps the refusal beside the request that replaces the first', () => {

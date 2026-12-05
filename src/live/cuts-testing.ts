@@ -7,13 +7,13 @@ import { buildGen5Replay, PLAYED_GENS } from '../gen5/backend/replay'
 import { REPLAY_NUMBERS } from '../gen5/backend/replay.fixtures'
 import { buildBattleScript } from '../script/build'
 import type { BattleScript } from '../script/events'
-import type { REPLAYS } from '../script/testing'
+import { DOUBLES_REPLAYS, REPLAYS } from '../script/testing'
 import { NO_BATTLE, receive } from './battle'
 import type { LiveBattle } from './battle'
 import { isStart, textsOf } from './testing'
 
-/** The server writes a spacer and the time, then one part. */
-const partsOf = (log: string): string[] => log.split(/\n(?=\|\n\|t:\|)/)
+/** The server writes a spacer and the time, then one part. A chat line ends its message. */
+const partsOf = (log: string): string[] => log.split(/\n(?=\|\n\|t:\|)|(?<=\n\|c:?\|.*)\n/)
 
 /** The battle after each message. */
 function battlesOf(messages: readonly string[]): LiveBattle[] {
@@ -37,8 +37,11 @@ const LINE_NUMBERS = ['line', 'folded']
 const unnumbered = ({ events }: BattleScript): string =>
   JSON.stringify(events, (key, value: unknown) => (LINE_NUMBERS.includes(key) ? 0 : value))
 
-/** The specs of the battles cut after each part. */
-export const describeCuts = (replays: typeof REPLAYS) => {
+/** The specs of the battles cut after each part: the tournaments' test replays or all others. */
+export const describeCuts = (group: 'tournament' | 'other') => {
+  const replays = [...REPLAYS, ...DOUBLES_REPLAYS].filter(
+    ({ id }) => id.startsWith('smogtours-') === (group === 'tournament'),
+  )
   describe.each(replays)('the running battle of $id', ({ id, log }) => {
     const parts = partsOf(log)
     const battles = battlesOf(parts)

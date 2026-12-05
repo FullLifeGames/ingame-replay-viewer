@@ -32,6 +32,19 @@ export const NO_BATTLE: LiveBattle = { log: '', dropped: [] }
 /** The reasons of the lines a room adds; they stay out of the log, the same after a reload. */
 const ROOM_REASONS: ReadonlySet<DropReason> = new Set(['chat', 'timer', 'room'])
 
+const CHAT: ReadonlySet<LogLine['key']> = new Set(['|chat|', '|c:|'])
+
+/** The kinds the server sends to one player: a message that holds one begins with one. */
+const TO_PLAYER: ReadonlySet<LogLine['key']> = new Set([
+  '|init|',
+  '|request|',
+  '|sentchoice|',
+  '|error|',
+])
+
+/** Whether the battle has started within `text`, one line or more. */
+const hasStarted = (text: string): boolean => `\n${text}\n`.includes('\n|start\n')
+
 /** Why `line` stays out of the log, or undefined for a line the battle script answers for. */
 function roomReasonOf(line: LogLine, started: boolean): DropReason | undefined {
   const reason = dropReasonOf(line, started)
@@ -54,12 +67,17 @@ function asked(decision: Decision, json: string): Decision {
   return { player: isPlayer(id) ? id : decision.player, request, error: decision.error }
 }
 
+/** Showdown's answers to a cancel or a change it does not take: the choice it holds stands. */
+const CHOICE_STANDS = /^\[\w+ choice\] (?:Can't undo|Sorry, too late|There's nothing to)/
+
 /**
  * The decision after an error: the simulator refuses a choice with `[Invalid choice]` or
  * `[Unavailable choice]`, and a room has other errors.
  */
 const refused = (decision: Decision, error: string): Decision =>
-  /^\[\w+ choice\]/.test(error) ? { ...decision, choice: undefined, error } : decision
+  /^\[\w+ choice\]/.test(error) && !CHOICE_STANDS.test(error)
+    ? { ...decision, choice: undefined, error }
+    : decision
 
 /** What the player's decision is after a line, from the text behind the line's kind. */
 const DECISIONS: Partial<Record<Protocol.ArgName, (now: Decision, rest: string) => Decision>> = {
@@ -76,21 +94,40 @@ function decisionAfter(decision: Decision, { key, text }: LogLine): Decision {
   return next ? next(decision, text.slice(key.length)) : decision
 }
 
+interface Message {
+  /** A join sends the whole battle again. */
+  readonly joins: boolean
+  readonly toPlayer: boolean
+  readonly lines: readonly LogLine[]
+  /** What a message holds from its first chat line on. A join has the battle's lines there. */
+  readonly chat: readonly LogLine[]
+}
+
+function messageOf(text: string): Message {
+  const lines = readLines(text)
+  const toPlayer = TO_PLAYER.has(lines[0]?.key)
+  const join = toPlayer ? lines.findLastIndex(({ key }) => key === '|init|') : -1
+  if (join >= 0) return { joins: true, toPlayer, lines: lines.slice(join), chat: [] }
+  const chat = lines.findIndex(({ key }) => CHAT.has(key))
+  const end = chat < 0 ? lines.length : chat
+  return { joins: false, toPlayer, lines: lines.slice(0, end), chat: lines.slice(end) }
+}
+
 /** The battle after one message of the server, without the line that names its room. */
 export function receive(battle: LiveBattle, text: string): LiveBattle {
-  const lines = readLines(text)
-  // A join sends the whole battle again.
-  const before = lines.some(({ key }) => key === '|init|') ? NO_BATTLE : battle
+  const { joins, toPlayer, lines, chat } = messageOf(text)
+  const before = joins ? NO_BATTLE : battle
   const log: string[] = []
   const dropped = [...before.dropped]
-  let started = /^\|start$/m.test(before.log)
+  let started = hasStarted(before.log)
   let decision: Decision = before
   for (const line of lines) {
     const reason = roomReasonOf(line, started)
     if (reason === undefined) log.push(`${line.text}\n`)
     else dropped.push({ text: line.text, reason })
-    started ||= line.key === '|start|'
-    decision = decisionAfter(decision, line)
+    started ||= hasStarted(line.text)
+    if (toPlayer || !TO_PLAYER.has(line.key)) decision = decisionAfter(decision, line)
   }
+  dropped.push(...chat.map((line) => ({ text: line.text, reason: 'chat' as const })))
   return { ...decision, log: before.log + log.join(''), dropped }
 }
