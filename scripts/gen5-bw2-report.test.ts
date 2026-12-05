@@ -46,7 +46,7 @@ describe('quietLines', () => {
       'entry layouts Kite, Lamp',
       'pkm layouts PartyPkm, PkmBlockA, PkmBlockB; block table, cipher and shiny bound read',
       "text labels of the backend's lines found: standard 1 of 4, set 0 of 6",
-      "text labels of the backend's effect lines found: standard 0 of 6, set 1 of 57",
+      "text labels of the backend's effect lines found: standard 0 of 11, set 1 of 71",
       "line sources checked: each of the backend's lines is what its function puts",
       "move lines checked: each move's row of the move bank holds its own and its foe's line",
       TEXT_BOX_LINE,
@@ -124,7 +124,7 @@ describe('quietLines', () => {
     }
     const ours = [
       "text labels of the backend's lines found: standard 0 of 4, set 0 of 6",
-      "text labels of the backend's effect lines found: standard 0 of 6, set 0 of 57",
+      "text labels of the backend's effect lines found: standard 0 of 11, set 0 of 71",
     ]
     const [pin, ...rest] = quietLines(sized)
     expect(pin).toBe('pokebw2 c0ffee')
@@ -159,7 +159,7 @@ describe('entryLines', () => {
   it('prints the backgrounds in a line after the trainer classes, the quiet report none', () => {
     const lines = entryLines(REPORT_NUMBERS.entry)
     const backgrounds = lines.indexOf(
-      'entry backgrounds {"kite_hill":{"bgType":5,"terrain":2,"zoneId":70}}',
+      'entry backgrounds {"kite_hill":{"bgType":5,"terrain":2,"zoneId":70,"season":8,"alternateFieldVariant":true}}',
     )
     expect(backgrounds).toBeGreaterThan(0)
     expect(lines[backgrounds - 1]).toMatch(/^entry trainer classes /)

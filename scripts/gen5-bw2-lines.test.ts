@@ -83,8 +83,8 @@ describe('putIds of a picker', () => {
   })
 })
 
-// Scene: Heal Bell's cure says the line that a row of condition_effects.c holds for the status. A row
-// also holds the line of a cure by an item, which no row of ours sends (#159).
+// Scene: Heal Bell's cure says the line that a row of condition_effects.c holds for the status (#159).
+// The row's third column holds the line of a cure by an item, such as a Lum Berry (#162).
 describe('putIds of a message table', () => {
   const source = {
     file: CONDITIONS,
@@ -94,6 +94,11 @@ describe('putIds of a message table', () => {
 
   it("gives each row's message, the second of its columns", () => {
     expect(putIds(FLOW_INPUT, source)).toEqual([78, 36, 13, 82, 22, 80])
+  })
+
+  it("gives each row's line of a cure by an item, the third of its columns, and no -1", () => {
+    const byItem = { ...source, put: 'item row' } as const
+    expect(putIds(FLOW_INPUT, byItem)).toEqual([100, 84, 92, 98, 88])
   })
 
   it('refuses a file without the table, and a message that is no literal', () => {
@@ -272,6 +277,41 @@ describe('checkLineSources on the lines of #159', () => {
     expect(() => {
       checkLineSources(FLOW_INPUT, moved, Object.fromEntries(lines))
     }).toThrow(new Error(`${label} is not what ${fn} puts`))
+  })
+})
+
+// Scene: the lines that the Gen 1 to 4 test replays need each stand where their function or table
+// holds them (#162); a pin that moves one fails the generator by its label.
+describe('checkLineSources on the lines of #162', () => {
+  const text = textNumbers(TEXT_INPUT)
+
+  it.each([
+    ['restSlept', 'SleptBecameHealthy', 'HandlerRest'],
+    ['becameConfused', 'BecameConfused', 'GetConditionAddMessage'],
+    ['confused', 'Confused', 'ServerDisplay_Confused'],
+    ['hurtItself', 'HurtItselfItsConfusion', 'ServerDisplay_ConfusionDamage'],
+    ['itemCuredPoison', 'SCuredItsPoison', 'sConditionCureMessages'],
+    ['itemCuredBurn', 'SHealedItsBurn', 'sConditionCureMessages'],
+    ['itemCuredParalysis', 'SCuredItsParalysis', 'sConditionCureMessages'],
+    ['itemWokeUp', 'SWokeUp', 'sConditionCureMessages'],
+    ['itemThawed', 'SDefrosted', 'sConditionCureMessages'],
+    ['bellyDrum', 'CutItsOwnHp', 'HandlerBellyDrum'],
+    ['itemRaisedStat', 'RaisedSAttack', 'ServerDisplay_StatChange'],
+    ['reflectSet', 'ReflectRaisedTeamsDefense', 'HandlerReflect'],
+    ['reflectEnd', 'TeamsReflectWoreOff', 'ServerDisplay_SideEffectEnd'],
+    ['safeguardSet', 'TeamBecameCloakedMystical', 'HandlerSafeguard'],
+    ['safeguardEnd', 'TeamNoLongerProtected', 'ServerDisplay_SideEffectEnd'],
+    ['safeguardBlocked', 'ProtectedBySafeguard', 'HandlerSideSafeguardFixFail'],
+    ['stolen', 'StoleS_2', 'HandlerThief'],
+    ['traced', 'TracedS', 'HandlerTrace'],
+    ['statsKept', 'SStatsWereNot', 'HandlerClearBodyGuard'],
+  ] as const)('names %s (%s) when %s holds another line', (name, end, fn) => {
+    const line = GEN5_EFFECT_LINES[name]
+    expect(line.label.endsWith(`_Text_${end}`)).toBe(true)
+    const moved = { ...text, [line.bank]: { ...text[line.bank], [line.label]: 5 } }
+    expect(() => {
+      checkLineSources(FLOW_INPUT, moved, { [name]: line })
+    }).toThrow(new Error(`${line.label} is not what ${fn} puts`))
   })
 })
 

@@ -191,3 +191,5 @@
 {"line":175,"op":"print","text":"defiantvgc forfeited."}
 {"line":177,"op":"print","text":"12lonbiatiger won the battle!"}
 {"line":177,"op":"end","outcome":"farWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"spark-casual\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"harlequin\""}

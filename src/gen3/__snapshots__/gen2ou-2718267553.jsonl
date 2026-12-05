@@ -468,5 +468,7 @@
 {"line":390,"op":"print","text":"denyro lost due to inactivity."}
 {"line":392,"op":"print","text":"GSCKING won the battle!"}
 {"line":392,"op":"end","outcome":"nearWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"1\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"170\""}
 {"line":163,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
 {"line":164,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}

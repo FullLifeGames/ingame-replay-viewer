@@ -498,3 +498,5 @@
 {"line":441,"op":"print","text":"red rush fainted!"}
 {"line":443,"op":"print","text":"nya420 won the battle!"}
 {"line":443,"op":"end","outcome":"farWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"rocketgruntf\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"emma\""}

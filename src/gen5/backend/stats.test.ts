@@ -92,3 +92,39 @@ describe('a stat at its limit', () => {
     expect(writtenAt(all, 1)).toBeUndefined()
   })
 })
+
+// Scene: Charizard's Belly Drum (gen2ou-2718267553). HandlerBellyDrum takes the HP through
+// BattleHandler_ChangeHP, with no hit, then raises Attack with one line of its own.
+describe('Belly Drum', () => {
+  const all = writes(
+    '|move|p2a: Tyranitar|Dragon Dance|p2a: Tyranitar',
+    '|-boost|p2a: Tyranitar|atk|1',
+    '|move|p2a: Tyranitar|Belly Drum|p2a: Tyranitar',
+    '|-damage|p2a: Tyranitar|50/100',
+    '|-setboost|p2a: Tyranitar|atk|6|[from] move: Belly Drum',
+  )
+
+  it('takes the HP and moves the gauge', () => {
+    expect(writtenAt(all, 3)).toEqual([
+      cmd('SC_OP_SUBTRACT_HP', TYRANITAR, 50),
+      cmd('SC_UPDATE_HP_GAUGE', TYRANITAR),
+    ])
+  })
+
+  it('raises Attack by the stages it lacks, then says so once', () => {
+    const args = [TYRANITAR, constant('BATTLEMON_ATTACK_STAGE'), 5]
+    expect(writtenAt(all, 4)).toEqual([
+      cmd('SC_OP_RAISE_STAT_STAGE', ...args),
+      cmd('SC_STAT_UP_EFFECT', ...args),
+      set('bellyDrum', TYRANITAR),
+    ])
+  })
+
+  it('leaves every other damage to its own sequence', () => {
+    const hit = writes(
+      '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|1/100',
+    )
+    expect(writtenAt(hit, 1)).toBeUndefined()
+  })
+})

@@ -353,7 +353,7 @@ Each is one issue proposal.
 - The FreeBIOS fallback of EmulatorJS's melonDS is read from its source; its log line never reached the browser.
 - The direct entry's EXP bar: with an experience of 0 the near box draws its bar empty (#97).
 - A nickname and the opponent's original-trainer names are cut to their fields' room: "Shellshocker" shows as "Shellshock", and "Showdown" as an original trainer as "Showdow". The log says so in its `team:` lines.
-- The direct entry's battle showed the plain default background, since the routine resets the field status. Since #144 the park writes a background of eight by the replay's ID (`docs/gen5-backend.md`, "The background").
+- The direct entry's battle showed the plain default background, since the routine resets the field status. Since #144 the park writes a background of a set by the replay's ID (`docs/gen5-backend.md`, "The background").
 - A state in the visitor's browser saves a few seconds at most on the direct entry, since the park comes by frame 267.
 - SkyEmu: which of the two RAM bases is live, its own "Emulation FPS" counter, its uncapped speed, and the white screen after five minutes on the title (likely the opening's loop) stay open.
 - The watch in S6 logs only while a macro step waits, so the client's answer shows as the end frame of that step.

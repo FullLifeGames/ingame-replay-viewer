@@ -20,6 +20,7 @@ const { replay, lines } = loadReplay(JSON_OF, REPLAY_NUMBERS)
 const ROWS = notShownRows(replay, lines)
 const SET = NOT_SHOWN_WORDS.fallback.set
 const NAME = NOT_SHOWN_WORDS.fallback.name
+const AVATAR = NOT_SHOWN_WORDS.fallback.avatar
 
 // Scene: the visitor picks gen5ou-2718717830 and the dump; beside the game the page lists every
 // line Black 2 does not show, as the Gen 3 page lists its own: each dropped line and each fallback
@@ -69,8 +70,8 @@ describe('notShownRows', () => {
 
   // Scene: Red Card drags Vaporeon out after Tackle. The drag plays with Roar's look in place of
   // its own, and the row says a stand-in shows (#133, D4). Of the replay's rows only the names cut
-  // short do (#142).
-  it('marks a plain drag and a cut name as stand-ins, and no other row of the replay', () => {
+  // short (#142) and the far trainer's avatar (#161) do.
+  it('marks a plain drag, a cut name and an avatar as stand-ins, and no other row of the replay', () => {
     const lines = ['|drag|p1a: Vaporeon|Vaporeon, F|100/100']
     const drag = {
       kind: 'switchIn',
@@ -95,8 +96,7 @@ describe('notShownRows', () => {
         "a drag after Tackle shows Roar's look in place of its own",
     ])
     const standIns = ROWS.filter(({ standIn }) => standIn)
-    expect(standIns).not.toEqual([])
-    expect(standIns.filter(({ what }) => what !== NAME)).toEqual([])
+    expect(new Set(standIns.map(({ what }) => what))).toEqual(new Set([NAME, AVATAR]))
   })
 
   it('refuses a fallback past the log’s end by its line', () => {

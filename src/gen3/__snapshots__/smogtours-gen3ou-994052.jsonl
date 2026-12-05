@@ -494,3 +494,4 @@
 {"line":370,"op":"print","text":"xXEricXx forfeited."}
 {"line":372,"op":"print","text":"A Welcome Guest won the battle!"}
 {"line":372,"op":"end","outcome":"nearWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"#uwliiiskyminflyers\""}

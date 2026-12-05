@@ -37,10 +37,10 @@ describe('replayTeam', () => {
     expect(team.lines).toEqual(replayLog('gen5ou-2718717830').split('\n').slice(0, -1))
     expect(team.lines[286]).toBe('|-message|isolatedstar forfeited.')
     expect(team.end).toEqual(replayEnd(replayScript('gen5ou-2718717830')))
-    // Beside the names that the invented rooms cut short (#142), the one member the log reveals
-    // nothing of.
+    // Beside the names that the invented rooms cut short (#142), the far avatar that spells no
+    // class (#161) and the one member the log reveals nothing of.
     const ofTeams = team.fallbacks.filter((one) => !['unplayed', 'line', 'name'].includes(one.kind))
-    expect(ofTeams.map((one) => one.kind)).toEqual(['set'])
+    expect(ofTeams.map((one) => one.kind)).toEqual(['avatar', 'set'])
     expect(team.fallbacks.filter((one) => one.kind === 'name')).not.toEqual([])
   })
 

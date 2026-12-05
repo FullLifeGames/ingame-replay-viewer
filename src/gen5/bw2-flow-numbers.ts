@@ -36,8 +36,15 @@ export interface EffectNumbers {
   addEffects: Record<string, number>
   /** The effect shown at a Pokémon that poison or a burn hurts (ServerControl_ConditionDamage). */
   damageEffects: Record<string, number>
-  /** SC_OP_SET_CONDITION's values: a status for good, bad poison, sleep at its most turns. */
-  conditionValues: { permanent: number; badlyPoisoned: number; sleep: number }
+  /** SC_OP_SET_CONDITION's values: a status for good, bad poison, sleep at its most turns, Rest's
+   * sleep (HandlerRest) and confusion at its most turns (BtlCalc_MakeDefaultCondition, #162). */
+  conditionValues: {
+    permanent: number
+    badlyPoisoned: number
+    sleep: number
+    rest: number
+    confusion: number
+  }
   /** The icon SC_SET_GAUGE_STATUS shows for bad poison (ServerDisplay_AddCondition). */
   badlyPoisonedGauge: number
   /** SC_WEATHER_START's turns for a weather that lasts (BtlServerFlow_StartBattle). */
@@ -58,6 +65,8 @@ export interface EffectNumbers {
   /** The condition flag Flash Fire sets as it takes a Fire move in
    * (HandlerFlashFireCheckNoEffect's BTL_HANDLER_SET_CONTINUE_FLAG; #142). */
   flashFireFlag: number
+  /** The index SC_MOVE_ANIM shows as Thief takes an item (HandlerThief, #162). */
+  stealLook: number
   /** The moves whose type the server sets in battle: those of the handlers at
    * BTL_EVENT_GET_MOVE_PARAM that rewrite BTL_EVAR_MOVE_TYPE (#142). */
   typedInBattle: string[]

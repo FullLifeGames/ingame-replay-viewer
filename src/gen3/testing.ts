@@ -16,8 +16,22 @@ import type { Instruction } from './stream/instructions'
 import { abilityOf } from './tables/lookup'
 import { translate } from './translate/index'
 
+/**
+ * `script` with no avatar on its player lines. Alice and Bob carry numbers, which match no picture
+ * and would add a row to every scene's fallbacks (#161).
+ */
+export const withoutAvatars = (script: BattleScript): BattleScript => ({
+  ...script,
+  events: script.events.map((event) => {
+    if (event.kind !== 'player') return event
+    const { kind, line, side, name } = event
+    return { kind, line, side, name }
+  }),
+})
+
 /** The game backend's output for Alice's Dugtrio against Bob's Tyranitar, then `lines`. */
-export const streamOfLog = (...lines: string[]): Gen3Stream => buildGen3Stream(scriptOf(...lines))
+export const streamOfLog = (...lines: string[]): Gen3Stream =>
+  buildGen3Stream(withoutAvatars(scriptOf(...lines)))
 
 /**
  * The instructions that `lines` give after the intro and the leads, without the END that closes
@@ -74,7 +88,7 @@ export const gen9SceneOf = (...lines: string[]) => sceneAfterLeads(gen9ScriptOf(
  * then `lines`. It encodes the stream too, so each scene keeps the order rules (#160).
  */
 export function translatedDouble(...lines: string[]) {
-  const translation = translate(doublesScriptOf(...lines))
+  const translation = translate(withoutAvatars(doublesScriptOf(...lines)))
   const instructions = translation.instructions.map(({ instruction }) => instruction)
   encodeStream({ ...translation, instructions })
   return translation

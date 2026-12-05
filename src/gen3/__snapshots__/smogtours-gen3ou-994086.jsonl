@@ -1112,3 +1112,5 @@
 {"line":732,"op":"print","text":"Blissey fainted!"}
 {"line":734,"op":"print","text":"Halbert Simpson won the battle!"}
 {"line":734,"op":"end","outcome":"farWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"viola\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"bugsy-gen2\""}

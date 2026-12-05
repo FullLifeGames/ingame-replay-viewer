@@ -13,7 +13,7 @@
 // differs, a request the page must not make or storage left behind (gen5-moment-session.ts'
 // withGen5Page).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-replay.ts --replay <id> [--run 1] [--every 30]
-// [--blocks <n>] [--against <marks file>] [--background <zone>] [--minutes 90].
+// [--blocks <n>] [--against <marks file>] [--background <name>] [--minutes 90].
 import { readFileSync } from 'node:fs'
 
 import type { Page } from '@playwright/test'

@@ -1935,6 +1935,8 @@
 {"line":1403,"op":"print","text":"Tyranitar fainted!"}
 {"line":1405,"op":"print","text":"KeshBa45 won the battle!"}
 {"line":1405,"op":"end","outcome":"farWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"1\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"#rbtt9phantoms2\""}
 {"line":66,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
 {"line":67,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
 {"line":162,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}

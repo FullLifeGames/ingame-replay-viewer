@@ -5,7 +5,7 @@
 // (scripts/gen5-bw2-lines.ts), as for GEN5_LINES, and the backend finds the line's ID in bw2.json
 // by its label (`lineId`). Each label is the player's row; the game picks the wild or the foe's
 // row itself.
-import { FLOW, type Gen5Line, type SetSource, setLine, standardLine } from './lines.ts'
+import { FLOW, type Gen5Line, setLine, standardLine } from './lines.ts'
 
 const HANDLERS = 'src/battle/handler'
 const ITEMS = `${HANDLERS}/item_handlers.c`
@@ -15,7 +15,7 @@ const SIDE = `${HANDLERS}/side_handlers.c`
 
 /** The source of a line put in `file` by `put`, by its function. */
 const putIn =
-  <Put extends SetSource['put']>(file: string, put: Put) =>
+  <Put extends Gen5Line['source']['put']>(file: string, put: Put) =>
   (fn: string) => ({ file, function: fn, put })
 
 const flowSet = putIn(FLOW, 'PutMsg SC_MSG_SET')
@@ -29,12 +29,17 @@ const abilityString = putIn(ABILITIES, 'StrSetup set')
 const abilityPicked = putIn(ABILITIES, 'message literal')
 const conditionPicked = putIn(`${HANDLERS}/condition_effects.c`, 'message literal')
 const conditionRow = putIn(`${HANDLERS}/condition_effects.c`, 'message row')
+const conditionItemRow = putIn(`${HANDLERS}/condition_effects.c`, 'item row')
+const flowStandard = putIn(FLOW, 'PutMsg SC_MSG_STD')
 
 /** A status starts: the line GetConditionAddMessage picks by condition, bad poison apart. */
 const added = (label: string) => setLine(label, conditionPicked('GetConditionAddMessage'))
 
 /** A status ends by a handler's cure: the line Condition_SetCureMessage takes from the table. */
 const cured = (label: string) => setLine(label, conditionRow('sConditionCureMessages'))
+
+/** A status ends by an item: the line Condition_SetCureMessage takes from the table for one. */
+const curedByItem = (label: string) => setLine(label, conditionItemRow('sConditionCureMessages'))
 
 /** The lines of a status: its start, Toxic Orb's, its damage, its cure, and the turn it stops a
  * move (ServerDisplay_MoveFailMessage by cause). A team's cure opens with Heal Bell's or
@@ -63,19 +68,38 @@ const STATUS_LINES = {
   flinched: setLine('FlinchedCouldntMove', flowSet('ServerDisplay_MoveFailMessage')),
 } as const satisfies Record<string, Gen5Line>
 
+/** Rest's sleep (HandlerRest), confusion's start, the line before each move of a confused Pokémon
+ * and the line of its hit on itself, and a status cured by a berry (#162). */
+const REST_AND_CONFUSION_LINES = {
+  restSlept: setLine('SleptBecameHealthy', moveString('HandlerRest')),
+  becameConfused: added('BecameConfused'),
+  confused: setLine('Confused', flowSet('ServerDisplay_Confused')),
+  hurtItself: standardLine('HurtItselfItsConfusion', flowStandard('ServerDisplay_ConfusionDamage')),
+  itemCuredPoison: curedByItem('SCuredItsPoison'),
+  itemCuredBurn: curedByItem('SHealedItsBurn'),
+  itemCuredParalysis: curedByItem('SCuredItsParalysis'),
+  itemWokeUp: curedByItem('SWokeUp'),
+  itemThawed: curedByItem('SDefrosted'),
+} as const satisfies Record<string, Gen5Line>
+
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row
- * from the arguments (FormatStatChange, FormatStatLimit in btl_string.c). */
+ * from the arguments (FormatStatChange, FormatStatLimit in btl_string.c). A raise by an item names
+ * the item, and Belly Drum's raise has the line of HandlerBellyDrum (#162). */
 const STAT_LINES = {
   statRose: setLine('SAttackRose', flowSet('ServerDisplay_StatChange')),
   statFell: setLine('SAttackFell', flowSet('ServerDisplay_StatChange')),
   statWontRise: setLine('SAttackWontGo', flowSet('ServerDisplay_StatChangeLimit')),
   statWontFall: setLine('SAttackWontGo_2', flowSet('ServerDisplay_StatChangeLimit')),
+  itemRaisedStat: setLine('RaisedSAttack', flowSet('ServerDisplay_StatChange')),
+  bellyDrum: setLine('CutItsOwnHp', moveString('HandlerBellyDrum')),
 } as const satisfies Record<string, Gen5Line>
 
 /** Sand's and hail's damage, and Stealth Rock's and Spikes' set, hit and end; the game picks the
  * foe's row of a side's line by the side argument. Each hazard's move passes its set line to
  * CommonCreateSideEffect, which sets it up again for each layer, and Rapid Spin's clearing shows
- * ServerDisplay_SideEffectEnd's line, through BattleHandler_RemoveSideEffectCore. */
+ * ServerDisplay_SideEffectEnd's line, through BattleHandler_RemoveSideEffectCore. Reflect and
+ * Safeguard start and end the same way, and Safeguard has a line for a status it keeps off
+ * (#162). */
 const FIELD_LINES = {
   sandHurts: setLine('BuffetedBySandstorm', flowString('ServerControl_WeatherDamage')),
   hailHurts: setLine('BuffetedByHail', flowString('ServerControl_WeatherDamage')),
@@ -88,6 +112,11 @@ const FIELD_LINES = {
   spikesSet: standardLine('SpikesWereScatteredAll', movePicked('HandlerSpikes')),
   spikesHit: setLine('HurtBySpikes', sideString('HandlerSideSpikes')),
   spikesEnd: standardLine('SpikesDisappearedFromAround', flowPicked('ServerDisplay_SideEffectEnd')),
+  reflectSet: standardLine('ReflectRaisedTeamsDefense', movePicked('HandlerReflect')),
+  reflectEnd: standardLine('TeamsReflectWoreOff', flowPicked('ServerDisplay_SideEffectEnd')),
+  safeguardSet: standardLine('TeamBecameCloakedMystical', movePicked('HandlerSafeguard')),
+  safeguardEnd: standardLine('TeamNoLongerProtected', flowPicked('ServerDisplay_SideEffectEnd')),
+  safeguardBlocked: setLine('ProtectedBySafeguard', sideString('HandlerSideSafeguardFixFail')),
 } as const satisfies Record<string, Gen5Line>
 
 /** The lines of an ability that takes a move in (#142): an absorbing ability's heal, and its line
@@ -105,7 +134,8 @@ const NO_EFFECT_LINES = {
  * obtained line for each item that moves), Iron Barbs' and Rough Skin's (HandlerRoughSkin), and the
  * lines of the abilities that announce themselves as their Pokémon comes in: Mold Breaker's,
  * Teravolt's and Turboblaze's, which HandlerMoldBreakerMemberIn picks by the ability, and
- * Pressure's (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. */
+ * Pressure's (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. Thief's item,
+ * Trace's ability and the stats that Clear Body keeps have a line each (#162). */
 const ITEM_AND_ABILITY_LINES = {
   sitrusBerry: setLine('RestoredItsHealthUsing', itemString('HandlerSitrusBerryUse')),
   custapBerry: setLine('SLetMoveFirst', itemString('HandlerCustapBerryUse')),
@@ -118,11 +148,14 @@ const ITEM_AND_ABILITY_LINES = {
   knockedOff: setLine('KnockedOffS', moveString('HandlerKnockOff')),
   trickSwitched: setLine('SwitchedItemsItsTarget', moveString('HandlerTrick')),
   itemObtained: setLine('ObtainedOne', moveString('HandlerTrick')),
+  stolen: setLine('StoleS_2', moveString('HandlerThief')),
   ironBarbs: setLine('Hurt_2', abilityString('HandlerRoughSkin')),
   moldBreaker: setLine('BreaksMold', abilityPicked('HandlerMoldBreakerMemberIn')),
   teravolt: setLine('RadiatingBurstingAura', abilityPicked('HandlerMoldBreakerMemberIn')),
   turboblaze: setLine('RadiatingBlazingAura', abilityPicked('HandlerMoldBreakerMemberIn')),
   pressure: setLine('ExertingItsPressure', abilityString('HandlerPressureMemberIn')),
+  traced: setLine('TracedS', abilityString('HandlerTrace')),
+  statsKept: setLine('SStatsWereNot', abilityPicked('HandlerClearBodyGuard')),
 } as const satisfies Record<string, Gen5Line>
 
 /** The moves' own effects: Protect and its block, Focus Punch, a drain, a recoil, a status move's
@@ -145,6 +178,7 @@ const MOVE_LINES = {
 /** Every line of the effects, by our name. */
 export const GEN5_EFFECT_LINES = {
   ...STATUS_LINES,
+  ...REST_AND_CONFUSION_LINES,
   ...STAT_LINES,
   ...FIELD_LINES,
   ...ITEM_AND_ABILITY_LINES,

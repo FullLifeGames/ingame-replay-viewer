@@ -59,6 +59,26 @@ static void HandlerBlackSludge(BattleEventItem *item, BtlServerFlow *flow, u8 mo
 }
 `,
   movesC: `// Invented
+static void HandlerBellyDrum(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&msgParam->string, 6, 90);
+}
+
+static void HandlerSafeguard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 7, 22);
+}
+
+static void HandlerRest(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&condition->string, 6, 94);
+}
+
+static void HandlerThief(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&swapParam->firstString, 6, 89);
+}
+
+static void HandlerReflect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 9, 20);
+}
+
 static void HandlerFocuspunch(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     effect->effect = 11;
     BattleHandler_StrSetup(&message->string, 6, 35);
@@ -189,6 +209,14 @@ static const BattleEventHandlerEntry *EventAddBatonPass(u32 *priority) {
 }
 `,
   abilitiesC: `// Invented
+void HandlerTrace(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 86);
+}
+
+void HandlerClearBodyGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonStatDropGuardFixed(96, flow, monId, work);
+}
+
 static void HandlerRoughSkin(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 41);
 }
@@ -229,6 +257,10 @@ static void HandlerSideStealthRock(BattleEventItem *item, BtlServerFlow *flow, u
     BattleHandler_StrSetup(&damage->string, 6, 20);
 }
 
+static void HandlerSideSafeguardFixFail(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
+    BattleHandler_StrSetup(&message->string, 6, 99);
+}
+
 static void HandlerSideSpikes(u8 side, BattleEventItem *item, BtlServerFlow *flow) {
     BattleHandler_StrSetup(&damage->string, 6, 66);
 }
@@ -250,9 +282,9 @@ static s32 GetConditionDamageMessage(u32 condition) {
 
 // Invented
 static const ConditionCureMessage sConditionCureMessages[] = {
-    { CONDITION_PARALYSIS, 78, 61 }, { CONDITION_SLEEP, 36, 57 }, { CONDITION_TORMENT, 13, -1 },
-    { CONDITION_POISON, 82, 55 },
-    { CONDITION_FREEZE, 22, 53 }, { CONDITION_BURN, 80, 43 },
+    { CONDITION_PARALYSIS, 78, 100 }, { CONDITION_SLEEP, 36, 84 }, { CONDITION_TORMENT, 13, -1 },
+    { CONDITION_POISON, 82, 92 },
+    { CONDITION_FREEZE, 22, 98 }, { CONDITION_BURN, 80, 88 },
 };
 
 static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
@@ -268,7 +300,7 @@ static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
         message = 39;
         break;
     case CONDITION_CONFUSION:
-        message = 13;
+        message = 85;
         break;
     case CONDITION_BURN:
         message = 11;

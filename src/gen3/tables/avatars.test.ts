@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fitsSide, trainerPicOf } from './avatars'
+import { fitsSide, showsAvatar, trainerPicOf } from './avatars'
 import backPics from './trainer-back-pics.json'
 import trainerPics from './trainer-pics.json'
 
@@ -51,6 +51,26 @@ describe('trainerPicOf (#20)', () => {
     for (const avatar of ['265', '#uwliiiskyminflyers', 'hoopster', 'maniac', 'm', undefined]) {
       expect(trainerPicOf('near', avatar), String(avatar)).toBe(PIC.TRAINER_PIC_BRENDAN)
       expect(trainerPicOf('far', avatar), String(avatar)).toBe(PIC.TRAINER_PIC_MAY)
+    }
+  })
+})
+
+describe('showsAvatar (#161)', () => {
+  it('holds for an avatar with a pic the side draws, the stand-ins among them', () => {
+    expect(showsAvatar('far', 'norman')).toBe(true)
+    expect(showsAvatar('near', 'steven')).toBe(true)
+    for (const avatar of ['brendan', 'may']) {
+      expect(showsAvatar('near', avatar), avatar).toBe(true)
+      expect(showsAvatar('far', avatar), avatar).toBe(true)
+    }
+  })
+
+  it('fails for an avatar with no pic, or with none of the view the side draws', () => {
+    expect(showsAvatar('near', 'norman')).toBe(false)
+    expect(showsAvatar('far', 'pokedude')).toBe(false)
+    for (const avatar of ['265', '#zorble', 'hoopster']) {
+      expect(showsAvatar('near', avatar), avatar).toBe(false)
+      expect(showsAvatar('far', avatar), avatar).toBe(false)
     }
   })
 })

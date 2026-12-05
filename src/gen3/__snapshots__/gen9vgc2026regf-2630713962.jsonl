@@ -154,3 +154,5 @@
 {"line":140,"op":"print","text":"The opposing Blissey fainted!"}
 {"line":142,"op":"print","text":"Hoxeel won the battle!"}
 {"line":142,"op":"end","outcome":"nearWon"}
+{"line":6,"fallback":"avatar","detail":"no back picture in the game matches \"cynthia-gen4\""}
+{"line":7,"fallback":"avatar","detail":"no front picture in the game matches \"pokekid\""}

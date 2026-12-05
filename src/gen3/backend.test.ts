@@ -9,7 +9,7 @@ import { Gen3Error, GenerationRefusal } from './errors'
 import { decodeStream } from './stream/decode'
 import { speciesOf } from './tables/lookup'
 import trainerPics from './tables/trainer-pics.json'
-import { streamOfLog } from './testing'
+import { streamOfLog, withoutAvatars } from './testing'
 
 const full = { maxHp: 100, level: 100, shiny: false } as const
 
@@ -74,7 +74,7 @@ describe('buildGen3Stream', () => {
   })
 
   it('passes the dropped lines on and lists no fallback for a plain battle', () => {
-    const script = scriptOf('|', '|turn|1')
+    const script = withoutAvatars(scriptOf('|', '|turn|1'))
     const result = buildGen3Stream(script)
     expect(result.dropped).toBe(script.dropped)
     expect(result.fallbacks).toEqual([])
@@ -239,8 +239,8 @@ describe('the team tables', () => {
       buildBattleScript(
         [
           '|gen|3',
-          '|player|p1|Alice★|1|',
-          '|player|p2|Bob|2|',
+          '|player|p1|Alice★|',
+          '|player|p2|Bob|',
           '|start',
           '|switch|p1a: Dug🙂|Dugtrio, M|100/100',
           '|switch|p2a: Tyranitar|Tyranitar, M|100/100',

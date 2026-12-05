@@ -423,6 +423,7 @@
 {"line":329,"op":"print","text":"The opposing Dragapult fainted!"}
 {"line":331,"op":"print","text":"nfyhsueryfgius won the battle!"}
 {"line":331,"op":"end","outcome":"nearWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"ghetsis\""}
 {"line":77,"fallback":"mechanic","detail":"no state in the stream for Grassy Terrain starting"}
 {"line":155,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}
 {"line":288,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}

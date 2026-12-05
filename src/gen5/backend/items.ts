@@ -10,16 +10,36 @@
 // reads either, so the sequences leave both out (D8). Pure: every number of the game
 // comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
+import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
-import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
+import { GEN5_STAGE } from './effect-names.ts'
+import {
+  battleConstant,
+  type EffectScene,
+  message,
+  recoverHp,
+  type Sequences,
+  simpleHp,
+} from './effect-scene.ts'
+import { sameRef } from './hits.ts'
 import type { Gen5Line } from './lines.ts'
 import { causeId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
+import { raiseOps } from './stats.ts'
 
-/** The berries whose use has a sequence here, by @pkmn's Gen 5 item ID. */
-export const BERRIES: ReadonlySet<string> = new Set(['sitrusberry', 'custapberry'])
+/** The berries that raise a stat through CommonStatBoostBerry, by @pkmn's Gen 5 item ID. */
+const STAT_BERRIES: readonly string[] = ['salacberry', 'liechiberry', 'petayaberry']
+
+/** The berries whose use has a sequence here (a Lum Berry's cure stands in status.ts), by @pkmn's
+ * Gen 5 item ID. */
+export const BERRIES: ReadonlySet<string> = new Set([
+  'sitrusberry',
+  'custapberry',
+  'lumberry',
+  ...STAT_BERRIES,
+])
 
 /** ITEM_NONE: what a Pokémon holds once its item is gone. HandlerAirBalloonDamageReaction
  * names it; HandlerKnockOff and ServerControl_UseHeldItem write its literal. */
@@ -31,17 +51,25 @@ export function noItem(scene: EffectScene): number {
 
 /** ServerControl_ChangeHeldItem to none: SC_OP_SET_ITEM, and for an item used up
  * SC_OP_CONSUME_ITEM with the item it held. */
-function itemGone(scene: EffectScene, monId: number, consumed?: number): ServerCommand[] {
+export function itemGone(scene: EffectScene, monId: number, consumed?: number): ServerCommand[] {
   const set = { command: 'SC_OP_SET_ITEM', args: [monId, noItem(scene)] }
   return consumed === undefined
     ? [set]
     : [set, { command: 'SC_OP_CONSUME_ITEM', args: [monId, consumed] }]
 }
 
+/** Knock Off's user: the one the log names, or in Gen 4's log, which names none, the user of the
+ * action's move (#162). */
+function knockOffUser({ action, state }: EffectScene, event: EventOf<'itemEnd'>) {
+  const [move] = action
+  const user = event.source ?? (move?.kind === 'move' ? move.user : undefined)
+  return user && state.inPlace(user)
+}
+
 /** HandlerKnockOff through BattleHandler_SetItem: the line with the attacker, the target and the
  * item, then the target's item to none. */
 function knockedOff(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
-  const attacker = event.source && scene.state.inPlace(event.source)
+  const attacker = knockOffUser(scene, event)
   const knockOff = causeId('move', event.cause) === 'knockoff'
   // An item Gen 5 lacks, such as a Gen 2 Miracle Berry, has no number for the line (#139, D6).
   const known = effectId('item', event.item) !== undefined
@@ -67,7 +95,7 @@ function redCard(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
 }
 
 /** An item's end:
- * - a Sitrus or Custap Berry eaten: SC_USE_HELD_ITEM, reserved by ServerControl_UseHeldItem;
+ * - a berry of BERRIES eaten: SC_USE_HELD_ITEM, reserved by ServerControl_UseHeldItem;
  * - an Air Balloon popped (HandlerAirBalloonDamageReaction through BattleHandler_SetItem): the
  *   line, then the item to none;
  * - Knock Off's (`knockedOff`);
@@ -144,6 +172,33 @@ function itemHeal(scene: EffectScene, event: EventOf<'heal'>) {
   return id === 'blacksludge' ? blackSludge(scene, event, who, name) : undefined
 }
 
+/** The end of the berry that `who` ate on the line before `at`. A berry that Pluck or Bug Bite took
+ * from another Pokémon is none of its own. */
+export function eatenBefore(
+  { events, at }: Pick<EffectScene, 'events' | 'at'>,
+  who: PokemonRef,
+): EventOf<'itemEnd'> | undefined {
+  const end = events[at - 1]
+  const own = end?.kind === 'itemEnd' && end.eaten === true && sameRef(end.who, who)
+  return own ? end : undefined
+}
+
+/** A raise by a berry of STAT_BERRIES (BattleHandler_StatChange): ServerDisplay_StatChange's ops
+ * with the line that names the item, then the Pokémon's own berry used up. */
+function berryRaise(scene: EffectScene, event: EventOf<'statChange'>) {
+  const who = scene.state.inPlace(event.who)
+  const { cause } = event
+  if (who === undefined || cause === undefined) return undefined
+  if (!STAT_BERRIES.includes(causeId('item', cause) ?? '')) return undefined
+  const berry = gen5Item(cause.name)
+  const change = [battleConstant(scene, GEN5_STAGE[event.stat]), event.stages]
+  return [
+    ...raiseOps(who.monId, change),
+    message(scene, LINES.itemRaisedStat, [who.monId, berry, ...change]),
+    ...(eatenBefore(scene, event.who) ? itemGone(scene, who.monId, berry) : []),
+  ]
+}
+
 /** HandlerAirBalloonMemberIn through BattleHandler_Message: the line as its holder comes in. An
  * item the log reveals by a move or an ability has no sequence here. */
 function airBalloon(scene: EffectScene, event: EventOf<'item'>) {
@@ -164,5 +219,6 @@ export const ITEM_SEQUENCES = {
   heal: itemHeal,
   effectActivate: custapBerry,
   damage: itemDamage,
+  statChange: berryRaise,
   item: airBalloon,
 } as const satisfies Sequences

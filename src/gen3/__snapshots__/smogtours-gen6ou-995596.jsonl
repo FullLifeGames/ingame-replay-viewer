@@ -379,3 +379,5 @@
 {"line":377,"op":"print","text":"White Atoq forfeited."}
 {"line":379,"op":"print","text":"ManOfMany won the battle!"}
 {"line":379,"op":"end","outcome":"farWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"#bwwciiperu\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"102\""}

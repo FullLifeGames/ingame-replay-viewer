@@ -4,9 +4,12 @@
 import { fitCharset } from '../text/charset'
 import { nameTrainer } from '../text/names'
 import { challenged, sentOut } from '../text/phrases-field'
+import { lastAvatar } from '../../script/avatar-names'
 import { scaleHp } from '../../script/hp-scale'
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
+import { avatarGap } from '../fallbacks'
+import { DRAWN_VIEW, showsAvatar } from '../tables/avatars'
 import type { Context, EventOf, Leads } from './context'
 
 type SwitchInEvent = EventOf<'switchIn'>
@@ -14,11 +17,18 @@ type SwitchInEvent = EventOf<'switchIn'>
 export function player(event: EventOf<'player'>, ctx: Context): void {
   const text = nameTrainer(event.name)
   ctx.note(event.line, text.fallback)
+  const named = lastAvatar(ctx.script.events, event.side)
   ctx.players[event.side] = {
     header: fitCharset(event.name).text,
     text: text.text,
-    avatar: event.avatar,
+    avatar: named?.avatar,
   }
+  if (event === named) noteAvatar(event, ctx)
+}
+
+function noteAvatar({ side, avatar, line }: EventOf<'player'>, ctx: Context): void {
+  if (avatar === undefined || showsAvatar(side, avatar)) return
+  ctx.note(line, avatarGap(DRAWN_VIEW[side], avatar))
 }
 
 export function teamSize(event: EventOf<'teamSize'>, ctx: Context): void {

@@ -70,6 +70,7 @@ const STAND_IN: Record<Gen5Fallback['kind'], boolean> = {
   set: false,
   team: false,
   name: true,
+  avatar: true,
   unplayed: false,
   line: false,
 }
@@ -83,11 +84,11 @@ const fallbackOf = (kind: Gen5Fallback['kind']): Gen5Fallback =>
     : ({ line: 5, kind, detail: 'x' } as Gen5Fallback)
 
 // Scene: on the Gen 5 page a name shows "?" for "☆", a name past its room shows cut short (#142),
-// and a drag that no move of the log forces plays as a plain one. In each the game shows something in place of what
-// the log holds, so the row says a stand-in shows; every other kind shows nothing in its place
-// (#133, D4).
+// a drag that no move of the log forces plays as a plain one, and the Youngster stands in for an
+// avatar that spells no class (#161). In each the game shows something in place of what the log
+// holds, so the row says a stand-in shows; every other kind shows nothing in its place (#133, D4).
 describe('showsInPlace', () => {
-  it("shows a stand-in for a character, a cut name and a drag's look alone", () => {
+  it("shows a stand-in for a character, a cut name, a drag's look and an avatar alone", () => {
     const kinds = Object.keys(STAND_IN) as Gen5Fallback['kind'][]
     expect(kinds.filter((kind) => showsInPlace(fallbackOf(kind)) !== STAND_IN[kind])).toEqual([])
   })

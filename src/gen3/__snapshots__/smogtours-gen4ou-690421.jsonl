@@ -673,3 +673,4 @@
 {"line":589,"op":"print","text":"Scizor fainted!"}
 {"line":591,"op":"print","text":"Malekith won the battle!"}
 {"line":591,"op":"end","outcome":"farWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"fantina\""}

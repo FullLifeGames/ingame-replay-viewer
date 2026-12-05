@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { avatarFinds, keyOf, nameIndex, tailKeys } from './avatar-names'
+import { avatarFinds, keyOf, lastAvatar, nameIndex, tailKeys } from './avatar-names'
+import type { ScriptEvent } from './events'
 
 // Invented words only: each backend's spec runs the rule over its own game's names.
 
@@ -87,5 +88,31 @@ describe('avatarFinds (#143)', () => {
     expect(avatarFinds(find, 'quib-gen9')).toBe('suffixed')
     expect(avatarFinds(find, 'quib-gen8')).toBe('plain')
     expect(avatarFinds(find, 'nowhere-gen9')).toBeUndefined()
+  })
+})
+
+// Scene: Bob's connection drops twice and he joins again; the last line of his names no avatar.
+describe('lastAvatar (#161)', () => {
+  const player = (line: number, side: 'near' | 'far', avatar?: string): ScriptEvent => ({
+    kind: 'player',
+    line,
+    side,
+    name: side,
+    ...(avatar === undefined ? {} : { avatar }),
+  })
+  const events = [
+    player(1, 'near', 'quib'),
+    player(2, 'far', 'zorble'),
+    player(3, 'far', 'blim'),
+    player(4, 'far'),
+  ]
+
+  it('gives the last player event in which the side names an avatar', () => {
+    expect(lastAvatar(events, 'far')).toBe(events[2])
+    expect(lastAvatar(events, 'near')).toBe(events[0])
+  })
+
+  it('gives none for a side that names none', () => {
+    expect(lastAvatar([player(1, 'near', 'quib'), player(2, 'far')], 'far')).toBeUndefined()
   })
 })

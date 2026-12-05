@@ -59,4 +59,6 @@
 {"line":79,"op":"print","text":"mmesmerizer lost due to inactivity."}
 {"line":81,"op":"print","text":"yourmomisaduck won the battle!"}
 {"line":81,"op":"end","outcome":"nearWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"dawn\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"colress\""}
 {"line":62,"fallback":"mechanic","detail":"Illusion's end, which the game plays as a switch"}

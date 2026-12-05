@@ -314,3 +314,5 @@
 {"line":255,"op":"print","text":"chronosxsonorhc forfeited."}
 {"line":257,"op":"print","text":"oldsmellybastard won the battle!"}
 {"line":257,"op":"end","outcome":"farWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"265\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"hoopster\""}

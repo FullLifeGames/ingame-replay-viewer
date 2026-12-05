@@ -4,10 +4,10 @@
 // the one the replay's ID gives (#144). The replay's id, the label and the deadline come from the
 // moment script's rules (gen5-moment-args.ts).
 // Usage: --replay <id>, --run <n>, --every <frames>, --blocks <n>, --against <marks file>,
-// --background <zone>, --minutes <n>.
+// --background <name>, --minutes <n>.
 import { parseArgs } from 'node:util'
 
-import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
+import { BACKGROUNDS } from '../src/gen5/background.ts'
 import { type MomentTeam, readMomentOptions } from './gen5-moment-args.ts'
 
 /** Frames between two frames of a block while it waits, by default (lane plan D10); the shot
@@ -25,21 +25,21 @@ export interface ReplayOptions {
   blocks: number | undefined
   /** The marks file of an earlier run to compare with. */
   against: string | undefined
-  /** A zone of BACKGROUND_ZONES that replaces the one the replay's ID gives: the run alone shows
+  /** A background of BACKGROUNDS that replaces the one the replay's ID gives: the run alone shows
    * a background no played test replay reaches (#144, plan D7). The page has no such choice. */
   background: string | undefined
 }
 
 /** The log's line of the background the replay plays on. */
-export function backgroundLine(zone: string, forced: boolean): string {
-  return `background: ${zone}${forced ? ' (forced by --background)' : ''}`
+export function backgroundLine(name: string, forced: boolean): string {
+  return `background: ${name}${forced ? ' (forced by --background)' : ''}`
 }
 
-/** A zone of the set, or none. */
-function zoneOf(value: string | undefined): string | undefined {
-  if (value === undefined || BACKGROUND_ZONES.includes(value)) return value
-  const set = BACKGROUND_ZONES.join(', ')
-  throw new Error(`--background takes a zone of the set (${set}), not "${value}".`)
+/** The background of the set that --background names. */
+export function backgroundNamed(value: string): string {
+  if (BACKGROUNDS.some((name) => name === value)) return value
+  const set = BACKGROUNDS.join(', ')
+  throw new Error(`--background takes a background of the set (${set}), not "${value}".`)
 }
 
 /** A whole number from 1. */
@@ -79,6 +79,6 @@ export function readReplayOptions(args: string[], now: number): ReplayOptions {
     every: wholeOf('every', values.every),
     blocks: values.blocks === undefined ? undefined : wholeOf('blocks', values.blocks),
     against: values.against,
-    background: zoneOf(values.background),
+    background: values.background === undefined ? undefined : backgroundNamed(values.background),
   }
 }

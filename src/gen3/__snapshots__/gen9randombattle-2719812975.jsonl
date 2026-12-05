@@ -88,4 +88,6 @@
 {"line":91,"op":"print","text":"yiurfhasa+ forfeited."}
 {"line":93,"op":"print","text":"aroki 5.0 won the battle!"}
 {"line":93,"op":"end","outcome":"farWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"lucas\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"roxie\""}
 {"line":69,"fallback":"mechanic","detail":"Illusion's end, which the game plays as a switch"}

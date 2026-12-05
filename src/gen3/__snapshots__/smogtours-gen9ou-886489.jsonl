@@ -637,6 +637,8 @@
 {"line":586,"op":"print","text":"The opposing Walking Wake fainted!"}
 {"line":589,"op":"print","text":"Setsu won the battle!"}
 {"line":589,"op":"end","outcome":"nearWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"gloria-league\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"unknownf\""}
 {"line":121,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
 {"line":155,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
 {"line":240,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}

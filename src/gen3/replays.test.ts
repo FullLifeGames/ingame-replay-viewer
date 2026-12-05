@@ -86,8 +86,12 @@ const NAMED_AHEAD: ReadonlySet<string> = new Set([
 const itemGapDetails = (gen: number): ReadonlySet<string> =>
   new Set(itemGaps(gen).flatMap((name) => itemOf(name).fallback?.detail ?? []))
 
-/** Whether a list above names `fallback`, from a battle of `gen`. */
+/**
+ * Whether a list above names `fallback`, from a battle of `gen`. An avatar is the player's choice,
+ * so a test replay may bring any that the game has no picture for (#161).
+ */
 function isNamed({ kind, detail }: Fallback, gen: number): boolean {
+  if (kind === 'avatar') return true
   if (kind === 'item') return itemGapDetails(gen).has(detail)
   if (kind === 'move') return NAMED_LOOKS.has(detail)
   return kind === 'phrase' && NAMED_PHRASES.has(detail)

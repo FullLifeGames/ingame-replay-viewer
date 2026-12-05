@@ -19,7 +19,7 @@ import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
 import { notShown } from '../src/gen5/backend/not-shown.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
 import type { Gen5Block, Gen5Replay } from '../src/gen5/backend/replay.ts'
-import { BACKGROUND_ZONES } from '../src/gen5/background.ts'
+import { BACKGROUNDS } from '../src/gen5/background.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { numbersOf } from '../src/gen5/build-files.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
@@ -50,9 +50,9 @@ const PAGE_REPLAYS = join(GEN5_PATHS.repo, 'src', 'web', 'gen5', 'replays.ts')
 const { GEN5_REPLAYS } = (await import(PAGE_REPLAYS)) as PageReplays
 const OFFERED = GEN5_REPLAYS.map(({ id }) => id)
 
-/** The not-shown list of `fallbacks` without the names that a room cuts short. */
+/** The not-shown list of `fallbacks` without the names that a room cuts short and the avatar. */
 const listOf = (fallbacks: readonly Gen5Fallback[]) =>
-  notShown(fallbacks.filter((one) => one.kind !== 'name'))
+  notShown(fallbacks.filter(({ kind }) => kind !== 'name' && kind !== 'avatar'))
 
 /** The line of gen5ou-2718717830's |player| line for isolatedstar, from 0. */
 const PLAYER_LINE = 4
@@ -109,7 +109,8 @@ const textsOf = (blocks: readonly Printed[]) =>
 describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbers', () => {
   // Scene: the run logs the not-shown list of the real numbers beside the replay spec's. The
   // `name` rows leave both lists: the invented rooms hold fewer characters than the game's, so
-  // they cut other names (#142).
+  // they cut other names (#142). So does the `avatar` row: the game has more classes than the
+  // invented list, and the spec of the far trainer's class below checks that row (#161).
   it.each(IDS)('give %s the not-shown list of the replay spec', (id) => {
     const replay = realReplay(id)
     expect(replay !== undefined, 'the replay builds').toBe(true)
@@ -132,7 +133,8 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
 
   // Scene: the far avatar picks the class the park writes (#143). hoopster and wattson-gen3 each
   // spell a class of pokebw2's; lorelei-lgpe spells none, and the custom avatars and the number
-  // keep the Youngster. The assertions name the class alone, never its number.
+  // keep the Youngster and are listed (#161). The assertions name the class alone, never its
+  // number.
   it.each(IDS)('give the far trainer of %s the class its avatar spells', (id) => {
     const named: Record<string, string> = {
       'gen3ou-2717564545': 'TRAINER_CLASS_HOOPSTER',
@@ -141,24 +143,26 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     const opponentClass = realReplay(id)?.opponentClass
     expect(opponentClass).toBe(named[id] ?? 'TRAINER_CLASS_YOUNGSTER')
     expect(opponentClass !== undefined && opponentClass in real().entry.trainerClasses).toBe(true)
+    const rows = (realReplay(id)?.fallbacks ?? []).filter(({ kind }) => kind === 'avatar')
+    expect(rows).toHaveLength(id in named ? 0 : 1)
   })
 
   // Scene: each replay plays on the background its ID gives (#144), and the generated numbers hold
-  // every zone of the set. The assertions name the zone alone, never its numbers.
+  // every background of the set. The assertions name the background alone, never its numbers.
   it.each(IDS)('play %s on the background its ID gives', (id) => {
-    const zones: Record<string, string> = {
-      'gen5ou-2718717830': 'desert_resort',
-      'smogtours-gen5ou-862240': 'pokemon_league_9',
-      'smogtours-gen1ou-995161': 'undella_bay',
-      'gen2ou-2718267553': 'lostlorn_forest',
-      'gen3ou-2717564545': 'pokemon_league_9',
-      'gen4ou-2719079523': 'pokemon_league_9',
+    const backgrounds: Record<string, string> = {
+      'gen5ou-2718717830': 'studio_11_1',
+      'smogtours-gen5ou-862240': 'castelia_city_gym',
+      'smogtours-gen1ou-995161': 'studio_10_5',
+      'gen2ou-2718267553': 'ghetsis',
+      'gen3ou-2717564545': 'dragonspiral_tower_9',
+      'gen4ou-2719079523': 'studio_13_1',
     }
-    expect(realReplay(id)?.background).toBe(zones[id])
+    expect(realReplay(id)?.background).toBe(backgrounds[id])
   })
 
-  it('find every zone of the set in the generated numbers', () => {
-    const lacking = BACKGROUND_ZONES.filter((zone) => !(zone in real().entry.backgrounds))
+  it('find every background of the set in the generated numbers', () => {
+    const lacking = BACKGROUNDS.filter((name) => !(name in real().entry.backgrounds))
     expect(lacking).toEqual([])
   })
 

@@ -1110,3 +1110,4 @@
 {"line":811,"op":"print","text":"Blissey fainted!"}
 {"line":813,"op":"print","text":"Christos won the battle!"}
 {"line":813,"op":"end","outcome":"farWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"bugsy\""}

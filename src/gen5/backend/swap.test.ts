@@ -127,10 +127,10 @@ describe('Trick from a Pokémon with no item', () => {
 
 // Scene: lines that are no swap of Trick's write nothing here.
 describe('the lines it leaves', () => {
-  it('writes nothing for Thief, an Air Balloon, a lone obtained line or a bare silent end', () => {
+  it('writes nothing for Bestow, an Air Balloon, a lone obtained line or a bare silent end', () => {
     const all = writes(
       '|-item|p1a: Dugtrio|Air Balloon',
-      '|-item|p1a: Dugtrio|Leftovers|[from] move: Thief|[of] p2a: Tyranitar',
+      '|-item|p1a: Dugtrio|Leftovers|[from] move: Bestow|[of] p2a: Tyranitar',
       '|-item|p2a: Tyranitar|Choice Scarf|[from] move: Trick',
       '|-enditem|p2a: Tyranitar|Leftovers|[silent]',
       '|-activate|p1a: Dugtrio|move: Protect',
@@ -152,5 +152,32 @@ describe('the lines it leaves', () => {
       undefined,
       undefined,
     ])
+  })
+})
+
+// Scene: Skarmory's Thief takes a Choice Band (smogtours-gen3ou-994086). HandlerThief's swap has one
+// line, with the thief, its target and the item; the thief's item is set first. A Gen 2 log has the
+// thief's line alone (gen2ou-2718267553).
+describe('Thief takes an item', () => {
+  const BAND = gen5Item('Choice Band')
+  const HIT = ['|move|p1a: Dugtrio|Thief|p2a: Tyranitar', '|-damage|p2a: Tyranitar|95/100']
+  const LOST = '|-enditem|p2a: Tyranitar|Choice Band|[silent]|[from] move: Thief|[of] p1a: Dugtrio'
+  const GOT = '|-item|p1a: Dugtrio|Choice Band|[from] move: Thief|[of] p2a: Tyranitar'
+  const line = set('stolen', DUGTRIO, TYRANITAR, BAND)
+  const items = [cmd('SC_OP_SET_ITEM', DUGTRIO, BAND), cmd('SC_OP_SET_ITEM', TYRANITAR, NONE)]
+
+  it('says so at the item lost, then sets both items', () => {
+    const all = writes(...HIT, LOST, GOT)
+    expect([2, 3].map((at) => writtenAt(all, at))).toEqual([[line], items])
+  })
+
+  it("says so and sets both items at a Gen 2 log's one line", () => {
+    expect(writtenAt(writes(...HIT, GOT), 2)).toEqual([line, ...items])
+  })
+
+  it('has no sequence for an item Gen 5 lacks', () => {
+    const lines = [LOST, GOT].map((one) => one.replace('Choice Band', 'Miracle Berry'))
+    const all = writes(...HIT, ...lines)
+    expect([2, 3].map((at) => writtenAt(all, at))).toEqual([undefined, undefined])
   })
 })

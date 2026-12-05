@@ -1,0 +1,58 @@
+// The pure part of scripts/gen5-backgrounds.ts (#161): its command line, and the direct entry's
+// plan cut in two at the mark park. The first part boots the game once and keeps the state there;
+// the second plays one battle from that state, so a background costs its battle's opening alone.
+// Usage: [--replay <id>] [--background <name>]... [--minutes <n>].
+import { parseArgs } from 'node:util'
+
+import { BACKGROUNDS } from '../src/gen5/background.ts'
+import type { RunPlan } from '../src/gen5/hook.ts'
+import { backgroundNamed, readReplayOptions, type ReplayOptions } from './gen5-replay-args.ts'
+
+/** The test replay whose Pokémon stand on the backgrounds. */
+const REPLAY = 'gen5ou-2718717830'
+
+/** The mark the routine waits at for the page's writes (direct-takeover.ts). */
+export const PARK = 'park'
+
+/** The state at the park: its bytes in base64, main RAM's hash and the emulated frame. */
+export type ParkState = Required<Pick<RunPlan, 'state' | 'startFrame'>> & Pick<RunPlan, 'stateSha'>
+
+export interface BackgroundsOptions extends Pick<ReplayOptions, 'team' | 'deadlineMs'> {
+  /** The backgrounds to play, in their order. */
+  backgrounds: string[]
+}
+
+export function readBackgroundsOptions(args: string[], now: number): BackgroundsOptions {
+  const { values } = parseArgs({
+    args,
+    options: {
+      replay: { type: 'string', default: REPLAY },
+      minutes: { type: 'string', default: '90' },
+      background: { type: 'string', multiple: true, default: [...BACKGROUNDS] },
+    },
+  })
+  const { replay, minutes, background } = values
+  const run = readReplayOptions(['--replay', replay, '--minutes', minutes], now)
+  const backgrounds = background.map(backgroundNamed)
+  return { team: run.team, backgrounds, deadlineMs: run.deadlineMs }
+}
+
+/** The number of steps up to the mark park, the mark included. */
+function stepsToPark({ steps }: RunPlan): number {
+  const at = steps.findIndex((step) => step.kind === 'mark' && step.name === PARK)
+  if (at < 0) throw new Error(`the entry has no mark ${PARK}`)
+  return at + 1
+}
+
+/** The entry from boot to the park, which keeps its state. */
+export function atPark(entry: RunPlan): RunPlan {
+  return { ...entry, steps: entry.steps.slice(0, stepsToPark(entry)), stateMarks: [PARK] }
+}
+
+/** The entry from the park's state on: its writes and the battle's opening. */
+export function backgroundRun(entry: RunPlan, park: ParkState): RunPlan {
+  return { ...entry, ...park, steps: entry.steps.slice(stepsToPark(entry)) }
+}
+
+/** The label of a background's run, which names its frames. */
+export const frameLabel = (background: string) => `background-${background}`
