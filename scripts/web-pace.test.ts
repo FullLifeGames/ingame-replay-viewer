@@ -3,80 +3,105 @@ import { availableParallelism } from 'node:os'
 import { describe, expect, it } from 'vitest'
 
 import {
+  excusedWait,
   judgeDrySpells,
   judgePace,
   judgeSound,
-  LOADED_BAND,
-  LOADED_PER_CORE,
   PACE_BAND,
   readLoad,
   windowLoad,
 } from './web-pace.ts'
+import type { Account } from './web-sched.ts'
 
-// The recorded windows of wave 6 (W6-76 and the browser run of S5), each with a page that
-// behaved: the paced frames per second over the game's rate at the window's speed, and the
-// load average of one minute over the machine's six cores.
 const CORES = 6
-const LOADED_WINDOWS = [
-  { window: 'hand-made, 1x switched back', ratio: 63.2 / 59.7275, load: 6 },
-  { window: 'hand-made, 2x', ratio: 112.4 / (2 * 59.7275), load: 6 },
-  { window: '994052, 1x', ratio: 0.9402, load: 9.79 },
+
+// A window of 5 s whose worker never waited on a run queue: the figures of every window recorded
+// before the kernel's account was read.
+const UNWAITED: Account = { thread: 'DedicatedWorker', window: 5000, onCore: 1800, wait: 0 }
+
+// Wave 8's windows on pace (preview/*.log, s2b/160-end-2-e2e.log): the pace and the load per core.
+const ON_PACE_WINDOWS = [
+  { window: '1x, switched back', ratio: 0.962, load: 1.065 },
+  { window: '1x', ratio: 0.972, load: 1.427 },
+  { window: '2x', ratio: 0.994, load: 0.477 },
+  { window: '1x, switched back', ratio: 1.025, load: 1.663 },
+  { window: '2x', ratio: 1.029, load: 0.937 },
+  { window: '2x', ratio: 1.035, load: 1.093 },
 ]
 
-describe('judgePace (#130)', () => {
-  it('holds the bounds the gate had and the wider ones for a loaded machine', () => {
+describe('judgePace (#130, #166)', () => {
+  it('holds the bounds the gate had', () => {
     expect(PACE_BAND).toEqual({ floor: 0.95, ceiling: 1.05 })
-    expect(LOADED_BAND).toEqual({ floor: 0.85, ceiling: 1.15 })
-    expect(LOADED_PER_CORE).toBe(1)
   })
 
-  it.each(LOADED_WINDOWS)('passes $window as loaded at load $load', ({ ratio, load }) => {
-    const verdict = judgePace({ ratio, loadPerCore: load / CORES })
-    expect(verdict.verdict).toBe('loaded')
-    expect(verdict.passes).toBe(true)
-    expect(verdict.line).toContain(`load ${(load / CORES).toFixed(2)} per core`)
-  })
-
-  it('fails 0.940 of the rate at load 2 of 6 as slow', () => {
-    const verdict = judgePace({ ratio: 0.9402, loadPerCore: 2 / CORES })
+  it('fails a page 10 % slow at load 1.02 per core whose worker never waited', () => {
+    const verdict = judgePace({ ratio: 0.9, loadPerCore: 1.02, account: UNWAITED })
+    expect(verdict.passes, verdict.line).toBe(false)
     expect(verdict.verdict).toBe('slow')
-    expect(verdict.passes).toBe(false)
-    expect(verdict.line).toBe(
-      'slow: 0.940 of the game rate at load 0.33 per core, outside 0.95 to 1.05',
-    )
   })
 
-  it('fails 1.058 of the rate at load 2 of 6 as fast', () => {
-    const verdict = judgePace({ ratio: 1.058, loadPerCore: 2 / CORES })
+  it.each(ON_PACE_WINDOWS)('passes $window at $ratio, load $load', ({ ratio, load }) => {
+    for (const account of [UNWAITED, undefined]) {
+      const verdict = judgePace({ ratio, loadPerCore: load, account })
+      expect(verdict.verdict, verdict.line).toBe('on pace')
+      expect(verdict.passes).toBe(true)
+    }
+  })
+
+  it('excuses the time the worker waited on a run queue past its sleep', () => {
+    const waited = { thread: 'DedicatedWorker', window: 5000, onCore: 3000, wait: 1900 }
+    expect(excusedWait(waited)).toBe(1800)
+    expect(judgePace({ ratio: 0.9, loadPerCore: 1.02, account: waited })).toEqual({
+      verdict: 'excused',
+      passes: true,
+      line: 'excused: 0.900 of the game rate, 1.406 corrected for 1800 of 5000 ms waited on a run queue, at load 1.02 per core, inside 0.95 to 1.05',
+    })
+  })
+
+  it('excuses no wait the worker slept off', () => {
+    const slept = { thread: 'DedicatedWorker', window: 5000, onCore: 2000, wait: 1500 }
+    expect(excusedWait(slept)).toBe(0)
+    expect(judgePace({ ratio: 0.9, loadPerCore: 1.02, account: slept }).passes).toBe(false)
+  })
+
+  it('fails a page slow by its own code, which spends its time on a core', () => {
+    const busy = { thread: 'DedicatedWorker', window: 5000, onCore: 4900, wait: 100 }
+    const verdict = judgePace({ ratio: 0.9, loadPerCore: 1.02, account: busy })
+    expect(verdict.line).toBe(
+      'slow: 0.900 of the game rate, 0.918 corrected for 100 of 5000 ms waited on a run queue, at load 1.02 per core, outside 0.95 to 1.05',
+    )
+    expect(verdict.passes).toBe(false)
+  })
+
+  it('takes no excuse upward', () => {
+    const waited = { thread: 'DedicatedWorker', window: 5000, onCore: 3000, wait: 1900 }
+    const verdict = judgePace({ ratio: 1.058, loadPerCore: 1, account: waited })
     expect(verdict.verdict).toBe('fast')
     expect(verdict.passes).toBe(false)
   })
 
-  it.each([0.5, 0, 1.2])('fails %s of the rate at load 10 of 6', (ratio) => {
-    const verdict = judgePace({ ratio, loadPerCore: 10 / CORES })
-    expect(verdict.passes).toBe(false)
-    expect(verdict.verdict).toBe(ratio > 1 ? 'fast' : 'slow')
-    expect(verdict.line).toContain('outside 0.85 to 1.15')
+  it('fails a stalled game however long its worker waited', () => {
+    const stalled = { thread: 'DedicatedWorker', window: 5000, onCore: 0, wait: 5000 }
+    expect(judgePace({ ratio: 0, loadPerCore: 10 / CORES, account: stalled }).passes).toBe(false)
   })
 
-  it.each([0, 0.5, 1, 2, 10 / CORES])('passes 1.00 of the rate at load %s per core', (load) => {
-    const verdict = judgePace({ ratio: 1, loadPerCore: load })
-    expect(verdict).toEqual({
-      verdict: 'on pace',
-      passes: true,
-      line: `on pace: 1.000 of the game rate at load ${load.toFixed(2)} per core`,
+  it('judges a window with no account on the band alone, and says so', () => {
+    expect(judgePace({ ratio: 0.9402, loadPerCore: 9.79 / CORES, account: undefined })).toEqual({
+      verdict: 'slow',
+      passes: false,
+      line: 'slow: 0.940 of the game rate, no run-queue account, at load 1.63 per core, outside 0.95 to 1.05',
     })
   })
 
-  it('names the load and the wider band in a loaded line', () => {
-    expect(judgePace({ ratio: 0.9402, loadPerCore: 9.79 / CORES }).line).toBe(
-      'loaded: 0.940 of the game rate at load 1.63 per core, inside 0.85 to 1.15',
+  it('names the ratio, the corrected ratio and the load in a line on pace', () => {
+    expect(judgePace({ ratio: 1, loadPerCore: 0.5, account: UNWAITED }).line).toBe(
+      'on pace: 1.000 of the game rate, 1.000 corrected for 0 of 5000 ms waited on a run queue, at load 0.50 per core',
     )
   })
 
   it('takes a bound itself as outside, as the gate did', () => {
-    expect(judgePace({ ratio: 0.95, loadPerCore: 0 }).verdict).toBe('slow')
-    expect(judgePace({ ratio: 1.15, loadPerCore: 1 }).verdict).toBe('fast')
+    expect(judgePace({ ratio: 0.95, loadPerCore: 0, account: UNWAITED }).verdict).toBe('slow')
+    expect(judgePace({ ratio: 1.05, loadPerCore: 0, account: UNWAITED }).verdict).toBe('fast')
   })
 })
 
@@ -127,17 +152,39 @@ describe('judgeSound (#166)', () => {
 })
 
 describe('judgeDrySpells (#166)', () => {
+  const RESERVE_MS = 31.9
+
   it('passes a Play that counted no dry spell past the pause', () => {
-    expect(judgeDrySpells({ held: 4, played: 4 })).toEqual({
+    expect(
+      judgeDrySpells({ held: 4, played: 4, account: UNWAITED, reserveMs: RESERVE_MS }),
+    ).toEqual({
       passes: true,
-      line: 'dry spells after Play: 0 (4 before, 4 after)',
+      line: 'dry spells after Play: 0 (4 before, 4 after), the worker waited 0.0 ms on a run queue against the reserve of 31.9 ms',
     })
   })
 
-  it('fails the dry spell of wave 8 after Play, and names the counts', () => {
-    expect(judgeDrySpells({ held: 4, played: 5 })).toEqual({
+  it('fails the dry spell of wave 8 after Play when the worker did not wait, and names the counts', () => {
+    expect(
+      judgeDrySpells({ held: 4, played: 5, account: UNWAITED, reserveMs: RESERVE_MS }),
+    ).toEqual({
       passes: false,
-      line: 'dry spells after Play: 1 (4 before, 5 after)',
+      line: 'dry spells after Play: 1 (4 before, 5 after), the worker waited 0.0 ms on a run queue against the reserve of 31.9 ms',
+    })
+  })
+
+  it('excuses a dry spell while the worker waited on a run queue as long as the reserve plays', () => {
+    const waited = { ...UNWAITED, window: 400, onCore: 60, wait: 48 }
+    const verdict = judgeDrySpells({ held: 4, played: 5, account: waited, reserveMs: RESERVE_MS })
+    expect(verdict.passes, verdict.line).toBe(true)
+    expect(verdict.line).toContain('waited 48.0 ms on a run queue against the reserve of 31.9 ms')
+  })
+
+  it('counts every dry spell where there is no account, and says so', () => {
+    expect(
+      judgeDrySpells({ held: 4, played: 5, account: undefined, reserveMs: RESERVE_MS }),
+    ).toEqual({
+      passes: false,
+      line: 'dry spells after Play: 1 (4 before, 5 after), no run-queue account',
     })
   })
 })
