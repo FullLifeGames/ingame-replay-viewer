@@ -2,9 +2,11 @@
 // made here, never a dump. A wrong file of US Emerald's size, picked just before the user's US
 // Emerald, is refused only after the game began: its late answer leaves the running game's
 // status line alone. That test reads the user's US Emerald by the build's rule and skips without
-// it or without the module, as does the test of Restart after a wrong file picked during the run,
-// which plays the last dump that passed. A file of another size is refused before the page reads a
-// byte of it, so a large file of another game costs no read and no hash.
+// it or without the module, as do the tests of Restart. A wrong file picked during the run leaves
+// the game playing on at its frames with no dry spell in its sound, and Restart then plays the last
+// dump that passed. Before any run, Restart after a wrong file refuses, as Start does. A file of
+// another size is refused before the page reads a byte of it, so a large file of another game
+// costs no read and no hash.
 import { truncateSync, writeFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
@@ -13,12 +15,13 @@ import { loadBuildConfig } from '../scripts/rom-config.ts'
 import { WASM_BUILD_STEPS } from '../scripts/wasm-link.ts'
 import { labelOf } from './page-text.ts'
 import { guardRequests } from './requests.ts'
-import { DUMP, missingForModule, waitFor } from './wasm-hook.ts'
+import { DUMP, missingForModule, status as runStatus, waitFor } from './wasm-hook.ts'
 
 const SIZE = loadBuildConfig().baseRom.size
 const DUMP_INPUT = 'Your US Emerald (stays in this tab)'
 const REFUSAL = 'This file is not US Emerald. Pick your US Emerald dump.'
 const FIRST_LABEL = labelOf('smogtours-gen3ou-994052')
+const OTHER = 'smogtours-gen3ou-994086'
 
 const zeros = (size: number) => ({
   name: 'not-emerald.gba',
@@ -109,8 +112,10 @@ test("a wrong file's late refusal leaves the running game's status line alone", 
 })
 
 // The tester's finding 1 of #165: Restart after a refused pick showed the refusal again and
-// played nothing; it restarts the run with the dump that passed, as the mGBA page does.
-test('Restart after a wrong file picked during the run plays the dump that passed', async ({
+// played nothing; it restarts the run with the dump that passed, as the mGBA page does. The
+// review's U3: the refusal of a file of US Emerald's size, read and hashed during the run, stalls
+// no frame and opens no gap in the sound.
+test('a wrong file picked during the run leaves the game playing, and Restart plays the dump that passed', async ({
   page,
   baseURL,
 }) => {
@@ -135,11 +140,47 @@ test('Restart after a wrong file picked during the run plays the dump that passe
 
   await page.getByLabel(DUMP_INPUT).setInputFiles(zeros(SIZE))
   await expect(status).toHaveText(REFUSAL, { timeout: 60_000 })
+  const refused = await waitFor(page, () => true, 1_000)
+  const played = await waitFor(page, (run) => run.frame > refused.frame + 60, 60_000)
+  expect(refused.frame).toBeGreaterThan(before.frame)
+  expect(played.audio.state).toBe('running')
+  expect(played.audio.underruns).toBe(before.audio.underruns)
   await page.getByRole('button', { name: 'Restart' }).click()
   await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 60_000 })
   const after = await waitFor(page, (run) => run.runs.started > before.runs.started, 60_000)
   expect(after.runs.started).toBe(before.runs.started + 1)
   expect(after.runs.live).toBe(1)
+  expect(errors).toEqual([])
+  expect(requests).toEqual([])
+})
+
+// The review's U4: before any run, Restart played the dump that passed where Start refused.
+test('Restart before any run refuses after a wrong file, as Start does', async ({
+  page,
+  baseURL,
+}) => {
+  const missing = missingForModule()
+  test.skip(
+    missing.length > 0,
+    `missing ${missing.join(', ')}; run ${WASM_BUILD_STEPS}, or set IRV_BASE_ROM`,
+  )
+  test.setTimeout(300_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const requests = await guardRequests(page, baseURL)
+  await page.goto('/')
+  const status = page.getByRole('status')
+
+  await page.getByLabel(DUMP_INPUT).setInputFiles(DUMP)
+  await expect(status).toHaveText(/^Your dump is US Emerald/, { timeout: 180_000 })
+  await page.getByLabel(DUMP_INPUT).setInputFiles(zeros(SIZE))
+  await expect(status).toHaveText(REFUSAL, { timeout: 60_000 })
+  // A pick of another replay changes the line, so the refusal that follows is Restart's own.
+  await page.locator('#test-replay').selectOption(OTHER)
+  await expect(status).toHaveText(`Picked ${labelOf(OTHER)}. Press Start to play it.`)
+  await page.getByRole('button', { name: 'Restart' }).click()
+  await expect(status).toHaveText(REFUSAL, { timeout: 60_000 })
+  expect(await runStatus(page)).toBeUndefined()
   expect(errors).toEqual([])
   expect(requests).toEqual([])
 })

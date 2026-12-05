@@ -228,10 +228,11 @@ function createViewer(view: WasmView) {
     playing: () => playingGame(runs.current),
     play,
     /**
-     * The stream that ran last, from its start; the picked replay when none ran yet. A wrong file
-     * picked since leaves the dump that passed to it, as on the mGBA page (#165).
+     * The stream that ran last, from its start; the picked replay when none ran yet, with the
+     * newest pick, as Start. A wrong file picked since a run leaves the dump that passed to it, as
+     * on the mGBA page (#165).
      */
-    restart: () => play(last, dumps.passed()),
+    restart: () => play(last, dumps.forRestart(last !== undefined)),
     changeSpeed,
     /** Pauses or plays the current run; the sound's call runs inside the caller's event. */
     togglePause: () => toggleCurrent(runs, audio, view.shownReplay()),
