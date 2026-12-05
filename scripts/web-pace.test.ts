@@ -105,6 +105,50 @@ describe('judgePace (#130, #166)', () => {
   })
 })
 
+// The windows of #166's recording run on the build machine: the pace, the load per core and the
+// kernel's account of the game worker in ms. Each was on pace, and in each the worker slept
+// longer than it waited on a run queue, so no wait was excused.
+const RECORDED_WINDOWS = [
+  { window: 'hand-made, 1x', ratio: 0.9938, load: 1.227, sched: [5338, 1935, 445.5] },
+  {
+    window: 'hand-made, 2x, switched while running',
+    ratio: 1.003,
+    load: 1.288,
+    sched: [5099, 2899, 575.6],
+  },
+  { window: 'hand-made, 1x, switched back', ratio: 0.996, load: 1.27, sched: [5120, 2213, 373.1] },
+  { window: 'hand-made, 2x', ratio: 1.0182, load: 1.33, sched: [5180, 3557, 493.3] },
+  { window: '994052, 1x', ratio: 0.9888, load: 1.175, sched: [5176, 2429, 421.0] },
+  {
+    window: '994052, 2x, switched while running',
+    ratio: 0.998,
+    load: 1.123,
+    sched: [5090, 2753, 191.4],
+  },
+].map(({ sched: [window = 0, onCore = 0, wait = 0], ...rest }) => ({
+  ...rest,
+  account: { thread: 'DedicatedWorker', window, onCore, wait },
+}))
+
+describe('judgePace on the recorded accounts (#166)', () => {
+  it.each(RECORDED_WINDOWS)(
+    'passes $window on pace, no wait excused',
+    ({ ratio, load, account }) => {
+      expect(excusedWait(account)).toBe(0)
+      const verdict = judgePace({ ratio, loadPerCore: load, account })
+      expect(verdict.verdict, verdict.line).toBe('on pace')
+    },
+  )
+
+  it.each(RECORDED_WINDOWS)(
+    'fails a page 10 % slow in the account of $window',
+    ({ load, account }) => {
+      const verdict = judgePace({ ratio: 0.9, loadPerCore: load, account })
+      expect(verdict.verdict, verdict.line).toBe('slow')
+    },
+  )
+})
+
 // Wave 8's windows whose pace passed as loaded (preview/s1-merge-e2e.log, pace-interleave.log):
 // the sound followed the frames, as it did within 0.005 in each of the 52 windows recorded.
 const SOUND_WINDOWS = [
@@ -177,6 +221,12 @@ describe('judgeDrySpells (#166)', () => {
     const verdict = judgeDrySpells({ held: 4, played: 5, account: waited, reserveMs: RESERVE_MS })
     expect(verdict.passes, verdict.line).toBe(true)
     expect(verdict.line).toContain('waited 48.0 ms on a run queue against the reserve of 31.9 ms')
+  })
+
+  it('counts a dry spell in the recorded stretch after Play, where the worker waited 6.7 ms', () => {
+    const recorded = { thread: 'DedicatedWorker', window: 280.3, onCore: 74.6, wait: 6.7 }
+    const verdict = judgeDrySpells({ held: 0, played: 1, account: recorded, reserveMs: 33.5 })
+    expect(verdict.passes, verdict.line).toBe(false)
   })
 
   it('counts every dry spell where there is no account, and says so', () => {
