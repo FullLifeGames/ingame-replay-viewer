@@ -10,6 +10,7 @@ const COUNTS = ['partyChecks(ENTRY)', 'park(ENTRY)', 'directEntry(ENTRY, GAUGE)'
 const PARTIES = ['partyWrites(ENTRY)', 'park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
 const PARKS = ['park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
 const REPLAY_PLAN = 'replayPlan(REPLAY_NUMBERS, ADAPTER_NUMBERS)'
+const OPEN_MENU = 'openMenu(MENU_NUMBERS)'
 const TEXT_BOX = 'textBox(REPLAY_NUMBERS.textBox)'
 
 const ROUTES = ['newGameRoute(PLACES)', 'continueRoute(TRAINER)', 'trainerRoute(PLACES, TRAINER)']
@@ -52,14 +53,19 @@ const OURS_WRITTEN: readonly Omit<OursDerived, 'key'>[] = [
     reason: "the printed block's page and its length; the guard holds CHAR_EOM behind it",
   },
   {
-    derivations: [REPLAY_PLAN],
+    derivations: [REPLAY_PLAN, OPEN_MENU],
     check: /^(returnData|returnSize)$/,
-    reason: 'the reply a block clears, as BtlAdapter_SetCmd does',
+    reason: 'the reply a command clears, as BtlAdapter_SetCmd does',
   },
   {
     derivations: [REPLAY_PLAN],
     check: /^sendCmd\.size$/,
     reason: "the length of the block's packed bytes, whose widths say nothing alone",
+  },
+  {
+    derivations: [OPEN_MENU],
+    check: /^sendCmd\.size$/,
+    reason: "the length of a menu's data: a byte per position to fill, or nothing",
   },
 ]
 
@@ -108,10 +114,10 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     reason: "the battle checks' clear words: a local battle, a command not yet answered",
   },
   {
-    derivations: [REPLAY_PLAN],
+    derivations: [REPLAY_PLAN, OPEN_MENU],
     check: /^returned$/,
     key: 'value',
-    reason: "the write that hands a block over clears returned, as BtlAdapter_SetCmd's last step",
+    reason: "the write that hands a command over clears returned, as BtlAdapter_SetCmd's last step",
   },
   {
     derivations: ROUTES,

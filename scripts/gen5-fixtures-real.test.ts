@@ -19,6 +19,7 @@ import { REPLAY_EFFECTS } from '../src/gen5/backend/replay-effects.fixtures.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
+import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { PKM, TEAM_PKM, TERMINATOR } from '../src/gen5/pkm.fixtures.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
 import { backgroundNumbers } from './gen5-bw2-backgrounds.ts'
@@ -42,6 +43,8 @@ import { fontNumbers } from './gen5-bw2-font.ts'
 import { FONT_INPUT } from './gen5-bw2-font.fixtures.ts'
 import { formNumbers } from './gen5-bw2-forms.ts'
 import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
+import { actionNumbers } from './gen5-bw2-action.ts'
+import { ACTION_H } from './gen5-bw2-action.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT, ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures.ts'
 import { pkmNumbers } from './gen5-bw2-pkm.ts'
@@ -97,17 +100,10 @@ const COMPARED = [
   },
   { module: 'src/gen5/direct-entry.fixtures.ts', name: 'ENTRY', value: ENTRY, path: ['entry'] },
   { module: 'src/gen5/battle-mons.fixtures.ts', name: 'BATTLE', value: BATTLE, path: ['battle'] },
-  ...(
-    [
-      ['SWAPPED_SINGLE', SWAPPED_SINGLE],
-      ['ONE_CLIENT_TWICE', ONE_CLIENT_TWICE],
-    ] as const
-  ).map(([name, value]) => ({
-    module: 'src/gen5/battle-mons.fixtures.ts',
-    name,
-    value,
-    path: ['battle', 'single'],
-  })),
+  ...rowsOf('src/gen5/battle-mons.fixtures.ts', {
+    SWAPPED_SINGLE: [SWAPPED_SINGLE, ['battle', 'single']],
+    ONE_CLIENT_TWICE: [ONE_CLIENT_TWICE, ['battle', 'single']],
+  }),
   ...(
     [
       ['INVENTED', INVENTED],
@@ -238,6 +234,10 @@ const COMPARED = [
     },
     path: ['effects'],
   },
+  ...rowsOf('scripts/gen5-bw2-action.fixtures.ts', {
+    ACTION_H: [actionNumbers(ACTION_H), ['action']],
+  }),
+  ...rowsOf('src/gen5/menu.fixtures.ts', { MENU_NUMBERS: [MENU_NUMBERS, []] }),
   {
     module: 'src/gen5/backend/replay-effects.fixtures.ts',
     name: 'REPLAY_EFFECTS',

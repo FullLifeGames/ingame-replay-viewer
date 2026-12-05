@@ -10,6 +10,7 @@ import {
   type StructLayout,
 } from '../src/gen5/bw2-numbers.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
+import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { formNumbers } from './gen5-bw2-forms.ts'
 import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
@@ -124,4 +125,5 @@ export const REPORT_NUMBERS: Bw2Numbers = {
   textBox: textBoxNumbers(TEXT_BOX_INPUT),
   gauge: gaugeNumbers(GAUGE_INPUT),
   forms: formNumbers(FORM_INPUT, FORM_ORDER),
+  action: MENU_NUMBERS.action,
 }

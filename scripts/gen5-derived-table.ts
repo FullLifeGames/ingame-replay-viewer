@@ -31,6 +31,8 @@ import { partyChecks, partyWrites } from '../src/gen5/direct-party.ts'
 import { takeover } from '../src/gen5/direct-takeover.ts'
 import { gaugeChecks, hideWrites } from '../src/gen5/hp-numbers.ts'
 import { GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
+import { type Menu, type MenuNumbers, openMenu } from '../src/gen5/menu.ts'
+import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { blockPlaces } from '../src/gen5/pkm-cipher.ts'
 import { PKM, ROW_0_PID, ROW_2_PID, rowPids } from '../src/gen5/pkm.fixtures.ts'
 import { replayPlan } from '../src/gen5/replay-plan.ts'
@@ -198,6 +200,12 @@ export const DERIVED: readonly Derivation[] = [
     real: (numbers) => planOf(numbers, numbers),
   },
   {
+    name: 'openMenu(MENU_NUMBERS)',
+    functions: [file(`${GEN5}menu.ts`, 'openMenu')],
+    ours: () => menusOf(MENU_NUMBERS),
+    real: (numbers) => menusOf(numbers),
+  },
+  {
     name: 'blockPlaces(PKM)',
     functions: [file(`${GEN5}pkm-cipher.ts`, 'blockPlaces')],
     ours: () => placesOf(PKM),
@@ -241,6 +249,12 @@ const moveLines = (rule: TextNumbers['moveMessage']) => ({
   own: { value: moveLineIndex(rule, gen5Move('Will-O-Wisp'), 'own') },
   foe: { value: moveLineIndex(rule, gen5Move('Will-O-Wisp'), 'foe') },
 })
+
+/** The writes that open each of the player's menus, at the specs' adapter. */
+const menusOf = (numbers: MenuNumbers) =>
+  (['turn', 'fainted', 'midTurn'] satisfies Menu[]).map((menu) =>
+    openMenu(numbers, ADAPTER_AT, menu),
+  )
 
 /** The text box's guard, arm, format check and page writes. */
 function textParts(box: Bw2Numbers['textBox']) {

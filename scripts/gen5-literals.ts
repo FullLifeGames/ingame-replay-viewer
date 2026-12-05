@@ -18,9 +18,12 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 const REPO = GEN5_PATHS.repo
 
 /** The files that declare the numbers types. */
-const NUMBERS_FILES = ['bw2-numbers.ts', 'bw2-gauge-numbers.ts', 'bw2-flow-numbers.ts'].map(
-  (file) => join(REPO, 'src/gen5', file),
-)
+const NUMBERS_FILES = [
+  'bw2-numbers.ts',
+  'bw2-gauge-numbers.ts',
+  'bw2-flow-numbers.ts',
+  'bw2-action-numbers.ts',
+].map((file) => join(REPO, 'src/gen5', file))
 
 /** The folders whose specs the check reads. */
 const LITERAL_FOLDERS = ['scripts', 'src/gen5', 'src/web/gen5']
