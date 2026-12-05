@@ -4,7 +4,7 @@ import { Pokemon } from '@pkmn/client'
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from './build'
-import { teamIndexOf } from './client'
+import { shownSpeciesOf, teamIndexOf } from './client'
 import type { BattleScript, ScriptEvent } from './events'
 
 const PLAYERS = ['|player|p1|Alice|1|', '|player|p2|Bob|2|']
@@ -187,8 +187,9 @@ it.each([
   expect(script.teams.near[0]?.species).toBe('Scizor-Mega')
 })
 
-it('gives no team index to a Pokémon outside the teams', () => {
+it('gives no team index and no species to a Pokémon outside the teams', () => {
   const stranger = Object.create(Pokemon.prototype) as Pokemon
 
   expect(() => teamIndexOf(stranger)).toThrow('no team index')
+  expect(() => shownSpeciesOf(stranger)).toThrow('shown no species')
 })

@@ -5,7 +5,7 @@ import type { Battle, Pokemon } from '@pkmn/client'
 import type { Protocol } from '@pkmn/protocol'
 
 import { noRuleReason } from './census'
-import { newBattle } from './client'
+import { newBattle, shownSpeciesOf } from './client'
 import { sheetDetail } from './details'
 import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
 import { GameTypeRefusal, ScriptError } from './errors'
@@ -114,12 +114,12 @@ function readLine(build: Build, line: LogLine): void {
 }
 
 /**
- * A team member as its switch line shows it. `baseSpeciesForme` is that species; the client's
- * `speciesForme` is the form of a form change or Transform while it lasts.
+ * A team member with the species it first showed (`shownSpeciesOf`), which the game's party table
+ * holds. The log's forme changes, also those for good, are events or dropped lines.
  */
 function memberOf(pokemon: Pokemon): TeamMember {
-  const { baseSpeciesForme: species, name, level, shiny } = pokemon
-  return { species, name, ...genderOf(pokemon), level, shiny }
+  const { name, level, shiny } = pokemon
+  return { species: shownSpeciesOf(pokemon), name, ...genderOf(pokemon), level, shiny }
 }
 
 /**
