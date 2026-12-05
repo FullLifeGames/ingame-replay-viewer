@@ -4,13 +4,15 @@
 // loaded machine the worker waits on a run queue for a core, and the time it waited past its
 // sleep is excused: the window passes when its pace over the time the worker could run clears
 // the floor. A page slow by its own code spends its time on a core or asleep, never on a run
-// queue, so it cannot excuse itself, and no wait excuses a pace above the ceiling. Without the
-// account (no /proc) the window is judged on PACE_BAND alone, and its line says so. Each line
-// names the load per core the machine carried. The sound follows the frames (judgeSound), and a
-// Play after a pause plays from the ring's fill (judgeDrySpells).
+// queue, so it cannot excuse itself, and no wait excuses a pace above the ceiling. The limit: a
+// page 10 % slow by its own pacing fails only while the excused wait stays under about 5 % of the
+// window. Only the game worker's account excuses, and a window excused for more than half its
+// length gets no pass. Without the account (no /proc) the window is judged on PACE_BAND alone,
+// and its line says so. Each line names the load per core the machine carried. The sound follows
+// the frames (judgeSound), and a Play after a pause plays from the ring's fill (judgeDrySpells).
 import { availableParallelism, loadavg } from 'node:os'
 
-import type { Account } from './web-sched.ts'
+import { type Account, isWorkerThread } from './web-sched.ts'
 
 interface Band {
   readonly floor: number
@@ -18,6 +20,9 @@ interface Band {
 }
 
 export const PACE_BAND: Band = { floor: 0.95, ceiling: 1.05 }
+
+/** The share of a window past which the machine held the worker back too long to judge it. */
+const HELD_SHARE = 0.5
 
 export interface PaceVerdict {
   readonly verdict: 'on pace' | 'excused' | 'slow' | 'fast'
@@ -31,23 +36,39 @@ const bounds = ({ floor, ceiling }: Band) => `${floor.toFixed(2)} to ${ceiling.t
 /**
  * The milliseconds of the window that the worker waited on a run queue past the time it slept:
  * a worker that slept had caught up with its grant, so only the wait beyond its sleep cost frames.
+ * A thread that is not the game worker excuses nothing.
  */
-export function excusedWait({ window, onCore, wait }: Account): number {
+export function excusedWait({ thread, window, onCore, wait }: Account): number {
+  if (!isWorkerThread(thread)) return 0
   const sleep = Math.max(0, window - onCore - wait)
   return Math.min(window, Math.max(0, wait - sleep))
 }
+
+const notWorker = (thread: string) => `no excuse from ${thread}, which is not the game worker`
 
 /** The pace over the time the worker could run: `ratio` with the excused wait taken out. */
 const corrected = (ratio: number, account: Account, excused: number) =>
   ratio === 0 ? 0 : (ratio * account.window) / (account.window - excused)
 
-const describeAccount = (ratio: number, account: Account | undefined) => {
-  if (!account) return { fair: ratio, words: 'no run-queue account' }
+interface Excuse {
+  readonly fair: number
+  readonly words: string
+  readonly heldBack: boolean
+}
+
+const describeAccount = (ratio: number, account: Account | undefined): Excuse => {
+  if (!account) return { fair: ratio, words: 'no run-queue account', heldBack: false }
+  if (!isWorkerThread(account.thread)) {
+    return { fair: ratio, words: notWorker(account.thread), heldBack: false }
+  }
   const excused = excusedWait(account)
-  const fair = corrected(ratio, account, excused)
   const ms = (value: number) => value.toFixed(0)
-  const words = `${fair.toFixed(3)} corrected for ${ms(excused)} of ${ms(account.window)} ms waited on a run queue`
-  return { fair, words }
+  const waited = `${ms(excused)} of ${ms(account.window)} ms that ${account.thread} waited on a run queue`
+  if (excused > account.window * HELD_SHARE) {
+    return { fair: ratio, words: `${waited}, more than half the window`, heldBack: true }
+  }
+  const fair = corrected(ratio, account, excused)
+  return { fair, words: `${fair.toFixed(3)} corrected for ${waited}`, heldBack: false }
 }
 
 /**
@@ -63,7 +84,7 @@ export function judgePace({
   loadPerCore: number
   account: Account | undefined
 }): PaceVerdict {
-  const { fair, words } = describeAccount(ratio, account)
+  const { fair, words, heldBack } = describeAccount(ratio, account)
   const measured = `${ratio.toFixed(3)} of the game rate, ${words}, at load ${loadPerCore.toFixed(2)} per core`
   const line = (kind: PaceVerdict['verdict'], passes: boolean, tail = '') => ({
     verdict: kind,
@@ -71,9 +92,10 @@ export function judgePace({
     line: `${kind}: ${measured}${tail}`,
   })
   if (inside(ratio, PACE_BAND)) return line('on pace', true)
-  const passes = fair > PACE_BAND.floor && ratio < PACE_BAND.ceiling
+  const passes = !heldBack && fair > PACE_BAND.floor && ratio < PACE_BAND.ceiling
   if (passes) return line('excused', true, `, inside ${bounds(PACE_BAND)}`)
-  return line(ratio < 1 ? 'slow' : 'fast', false, `, outside ${bounds(PACE_BAND)}`)
+  const why = heldBack ? ': the machine held the worker back too long' : ''
+  return line(ratio < 1 ? 'slow' : 'fast', false, `, outside ${bounds(PACE_BAND)}${why}`)
 }
 
 export interface SoundVerdict {
@@ -100,29 +122,33 @@ export function judgeSound({ written, ratio }: { written: number; ratio: number 
 /**
  * The verdict on the dry spells the worklet counted from Play to the first read past the held
  * frame, `held` before and `played` after. The ring keeps its fill across the pause, so Play
- * plays at once. A spell counts against the page unless the game worker waited on a run queue in
- * that stretch for as long as the reserve plays, `reserveMs`: then the machine kept it from the
- * core. Without the account every spell counts.
+ * plays at once. A spell counts against the page unless the game worker waited on a run queue
+ * past its sleep in that stretch for as long as the ring's fill at Play plays, `fillMs`: then
+ * the machine kept it from the core until the ring ran dry. Without the account every spell
+ * counts.
  */
 export function judgeDrySpells({
   held,
   played,
   account,
-  reserveMs,
+  fillMs,
 }: {
   held: number
   played: number
   account: Account | undefined
-  reserveMs: number
+  fillMs: number
 }): SoundVerdict {
   const spells = played - held
   const counts = `dry spells after Play: ${String(spells)} (${String(held)} before, ${String(played)} after)`
-  const waited = account ? account.wait : 0
-  const words = account
-    ? `the worker waited ${waited.toFixed(1)} ms on a run queue against the reserve of ${reserveMs.toFixed(1)} ms`
-    : 'no run-queue account'
+  const excused = account ? excusedWait(account) : 0
+  const against = `against the ring's fill of ${fillMs.toFixed(1)} ms at Play`
+  const words = !account
+    ? 'no run-queue account'
+    : isWorkerThread(account.thread)
+      ? `${account.thread} waited ${excused.toFixed(1)} ms on a run queue past its sleep, ${against}`
+      : notWorker(account.thread)
   return {
-    passes: spells === 0 || (account !== undefined && waited >= reserveMs),
+    passes: spells === 0 || (account !== undefined && excused >= fillMs),
     line: `${counts}, ${words}`,
   }
 }

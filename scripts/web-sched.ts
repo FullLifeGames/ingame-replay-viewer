@@ -3,14 +3,18 @@
 // waited on a run queue for one (`/proc/<pid>/task/<tid>/schedstat`). The test reads both for the
 // threads of the browser it launched, the processes that descend from its own, at a window's start
 // and end. The game worker is the dedicated worker thread that ran most in the window; where no
-// thread of that name ran, the busiest thread stands in and the account names it. Where there is
-// no /proc there is no account, and the pace gate says so (scripts/web-pace.ts).
+// thread of that name ran, the busiest thread stands in and the account names it, and the pace
+// gate takes no excuse from it. Where there is no /proc there is no account, and the pace gate
+// says so (scripts/web-pace.ts).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { hrtime } from 'node:process'
 
 /** Chromium's name for a dedicated worker's thread, cut to the kernel's 15 characters. */
 const WORKER_THREAD = 'DedicatedWorker'
+
+/** Whether a thread of this name is a dedicated worker, the thread the game runs in. */
+export const isWorkerThread = (name: string): boolean => name.startsWith(WORKER_THREAD)
 
 /** A thread's account so far, in milliseconds, under the key `<pid>/<tid>`. */
 export interface Thread {
@@ -124,7 +128,7 @@ export function workerAccount(
       ? [{ thread: name, window, onCore: onCore - from.onCore, wait: wait - from.wait }]
       : []
   })
-  return busiest(spans.filter(({ thread }) => thread.startsWith(WORKER_THREAD))) ?? busiest(spans)
+  return busiest(spans.filter(({ thread }) => isWorkerThread(thread))) ?? busiest(spans)
 }
 
 const nowMs = () => Number(hrtime.bigint()) / NS_PER_MS

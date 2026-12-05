@@ -54,7 +54,7 @@ describe('judgePace (#130, #166)', () => {
     expect(judgePace({ ratio: 0.9, loadPerCore: 1.02, account: waited })).toEqual({
       verdict: 'excused',
       passes: true,
-      line: 'excused: 0.900 of the game rate, 1.406 corrected for 1800 of 5000 ms waited on a run queue, at load 1.02 per core, inside 0.95 to 1.05',
+      line: 'excused: 0.900 of the game rate, 1.406 corrected for 1800 of 5000 ms that DedicatedWorker waited on a run queue, at load 1.02 per core, inside 0.95 to 1.05',
     })
   })
 
@@ -68,7 +68,7 @@ describe('judgePace (#130, #166)', () => {
     const busy = { thread: 'DedicatedWorker', window: 5000, onCore: 4900, wait: 100 }
     const verdict = judgePace({ ratio: 0.9, loadPerCore: 1.02, account: busy })
     expect(verdict.line).toBe(
-      'slow: 0.900 of the game rate, 0.918 corrected for 100 of 5000 ms waited on a run queue, at load 1.02 per core, outside 0.95 to 1.05',
+      'slow: 0.900 of the game rate, 0.918 corrected for 100 of 5000 ms that DedicatedWorker waited on a run queue, at load 1.02 per core, outside 0.95 to 1.05',
     )
     expect(verdict.passes).toBe(false)
   })
@@ -95,7 +95,7 @@ describe('judgePace (#130, #166)', () => {
 
   it('names the ratio, the corrected ratio and the load in a line on pace', () => {
     expect(judgePace({ ratio: 1, loadPerCore: 0.5, account: UNWAITED }).line).toBe(
-      'on pace: 1.000 of the game rate, 1.000 corrected for 0 of 5000 ms waited on a run queue, at load 0.50 per core',
+      'on pace: 1.000 of the game rate, 1.000 corrected for 0 of 5000 ms that DedicatedWorker waited on a run queue, at load 0.50 per core',
     )
   })
 
@@ -196,43 +196,50 @@ describe('judgeSound (#166)', () => {
 })
 
 describe('judgeDrySpells (#166)', () => {
-  const RESERVE_MS = 31.9
+  // The ring's fill at Play in ms: the recorded runs held 8518 to 15544 samples there.
+  const FILL_MS = 150
 
   it('passes a Play that counted no dry spell past the pause', () => {
-    expect(
-      judgeDrySpells({ held: 4, played: 4, account: UNWAITED, reserveMs: RESERVE_MS }),
-    ).toEqual({
+    expect(judgeDrySpells({ held: 4, played: 4, account: UNWAITED, fillMs: FILL_MS })).toEqual({
       passes: true,
-      line: 'dry spells after Play: 0 (4 before, 4 after), the worker waited 0.0 ms on a run queue against the reserve of 31.9 ms',
+      line: "dry spells after Play: 0 (4 before, 4 after), DedicatedWorker waited 0.0 ms on a run queue past its sleep, against the ring's fill of 150.0 ms at Play",
     })
   })
 
   it('fails the dry spell of wave 8 after Play when the worker did not wait, and names the counts', () => {
-    expect(
-      judgeDrySpells({ held: 4, played: 5, account: UNWAITED, reserveMs: RESERVE_MS }),
-    ).toEqual({
+    expect(judgeDrySpells({ held: 4, played: 5, account: UNWAITED, fillMs: FILL_MS })).toEqual({
       passes: false,
-      line: 'dry spells after Play: 1 (4 before, 5 after), the worker waited 0.0 ms on a run queue against the reserve of 31.9 ms',
+      line: "dry spells after Play: 1 (4 before, 5 after), DedicatedWorker waited 0.0 ms on a run queue past its sleep, against the ring's fill of 150.0 ms at Play",
     })
   })
 
-  it('excuses a dry spell while the worker waited on a run queue as long as the reserve plays', () => {
-    const waited = { ...UNWAITED, window: 400, onCore: 60, wait: 48 }
-    const verdict = judgeDrySpells({ held: 4, played: 5, account: waited, reserveMs: RESERVE_MS })
+  it("excuses a dry spell while the worker waited past its sleep as long as the ring's fill plays", () => {
+    const waited = { ...UNWAITED, window: 400, onCore: 100, wait: 280 }
+    const verdict = judgeDrySpells({ held: 4, played: 5, account: waited, fillMs: FILL_MS })
     expect(verdict.passes, verdict.line).toBe(true)
-    expect(verdict.line).toContain('waited 48.0 ms on a run queue against the reserve of 31.9 ms')
+    expect(verdict.line).toContain('waited 260.0 ms on a run queue past its sleep')
+  })
+
+  it('counts a dry spell in a long stretch whose wait stays below its sleep (W2)', () => {
+    const stretched = { thread: 'DedicatedWorker', window: 1280, onCore: 75, wait: 102 }
+    const verdict = judgeDrySpells({ held: 0, played: 1, account: stretched, fillMs: 101 })
+    expect(verdict.passes, verdict.line).toBe(false)
+  })
+
+  it("counts a dry spell whose excused wait falls short of the ring's fill", () => {
+    const short = { thread: 'DedicatedWorker', window: 400, onCore: 200, wait: 160 }
+    const verdict = judgeDrySpells({ held: 0, played: 1, account: short, fillMs: FILL_MS })
+    expect(verdict.passes, verdict.line).toBe(false)
   })
 
   it('counts a dry spell in the recorded stretch after Play, where the worker waited 6.7 ms', () => {
     const recorded = { thread: 'DedicatedWorker', window: 280.3, onCore: 74.6, wait: 6.7 }
-    const verdict = judgeDrySpells({ held: 0, played: 1, account: recorded, reserveMs: 33.5 })
+    const verdict = judgeDrySpells({ held: 0, played: 1, account: recorded, fillMs: 185 })
     expect(verdict.passes, verdict.line).toBe(false)
   })
 
   it('counts every dry spell where there is no account, and says so', () => {
-    expect(
-      judgeDrySpells({ held: 4, played: 5, account: undefined, reserveMs: RESERVE_MS }),
-    ).toEqual({
+    expect(judgeDrySpells({ held: 4, played: 5, account: undefined, fillMs: FILL_MS })).toEqual({
       passes: false,
       line: 'dry spells after Play: 1 (4 before, 5 after), no run-queue account',
     })
