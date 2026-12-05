@@ -1,5 +1,5 @@
-// How the battle script names sides, Pokémon, HP and effects. The only place that knows that
-// player 1 is the near side.
+// How the battle script names sides, Pokémon, HP and effects. The only place that knows
+// which player is near.
 
 import type { Battle, Side as ClientSide, Pokemon } from '@pkmn/client'
 import type { StatusName } from '@pkmn/data'
@@ -7,30 +7,42 @@ import { Protocol } from '@pkmn/protocol'
 
 import { teamIndexOf } from './client'
 import { ScriptError } from './errors'
-import type { Effect, HpFraction, PlacedRef, Position, Side } from './types'
+import type { Effect, HpFraction, PlacedRef, Player, Position, Side } from './types'
 
-/** The player each side shows; a flipped view would change only this table. */
-const PLAYERS = { near: 'p1', far: 'p2' } as const satisfies Record<Side, string>
+/** The player each side shows, by the player who is near. */
+const PLAYERS: Readonly<Record<Player, Readonly<Record<Side, Player>>>> = {
+  p1: { near: 'p1', far: 'p2' },
+  p2: { near: 'p2', far: 'p1' },
+}
 
-const SIDES: Partial<Record<string, Side>> = { [PLAYERS.near]: 'near', [PLAYERS.far]: 'far' }
+/** The player who is near, by battle; player 1 in a battle nobody turned. */
+const nearPlayers = new WeakMap<Battle, Player>()
+
+/** `battle` with `near` on the near side. */
+export function seenBy(battle: Battle, near: Player): Battle {
+  nearPlayers.set(battle, near)
+  return battle
+}
+
+const playersOf = (battle: Battle) => PLAYERS[nearPlayers.get(battle) ?? 'p1']
 
 /** The side of a player (`p1`, `p2`) at log line `at`. */
-export function sideOf(player: string, at: number): Side {
-  const side = SIDES[player]
-  if (side === undefined) {
-    throw new ScriptError(at, `player ${player} has no side in a battle of two players`)
-  }
-  return side
+export function sideOf(battle: Battle, player: string, at: number): Side {
+  const { near, far } = playersOf(battle)
+  if (player === near) return 'near'
+  if (player === far) return 'far'
+  throw new ScriptError(at, `player ${player} has no side in a battle of two players`)
 }
 
 /** The side of a side the client tracks; `n` counts players from 0, `id` holds a name. */
 function sideOfClient(side: ClientSide, at: number): Side {
-  return sideOf(`p${String(side.n + 1)}`, at)
+  return sideOf(side.battle, `p${String(side.n + 1)}`, at)
 }
 
 /** One value per side, read from the client's side of that side's player. */
 export function bySide<T>(battle: Battle, read: (side: ClientSide) => T): Record<Side, T> {
-  return { near: read(battle[PLAYERS.near]), far: read(battle[PLAYERS.far]) }
+  const { near, far } = playersOf(battle)
+  return { near: read(battle[near]), far: read(battle[far]) }
 }
 
 /** A double's positions by their place among the client's active Pokémon of a side. */
@@ -90,12 +102,13 @@ export function refOf(battle: Battle, ident: string, at: number): PlacedRef {
 
 /** The Pokémon `active` has standing in a slot the log names alone (`p2b`). */
 export function refStandingIn(
+  battle: Battle,
   active: Readonly<Record<Side, readonly (Pokemon | null)[]>>,
   slot: string,
   at: number,
 ): PlacedRef {
   const place = SLOTS.indexOf(slot.charAt(2))
-  const pokemon = active[sideOf(slot.slice(0, 2), at)][place]
+  const pokemon = active[sideOf(battle, slot.slice(0, 2), at)][place]
   if (!pokemon) throw new ScriptError(at, `no Pokémon stands in ${slot}`)
   return refInPlace(pokemon, place, at)
 }
@@ -118,8 +131,8 @@ export function refIfAny(
 }
 
 /** The side a side ident names (`p1: A Welcome Guest`). */
-export function sideOfArg(ident: string, at: number): Side {
-  return sideOf(ident.split(':', 1)[0] ?? '', at)
+export function sideOfArg(battle: Battle, ident: string, at: number): Side {
+  return sideOf(battle, ident.split(':', 1)[0] ?? '', at)
 }
 
 /** A count from the log (`|turn|12`, `|teamsize|p1|6`). */

@@ -11,12 +11,12 @@ import { GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
 import { readLines } from './lines'
 import { genderOf, previewOf } from './preview'
-import { bySide } from './refs'
+import { bySide, seenBy } from './refs'
 import type { LogLine } from './lines'
 import { eventsOf, ruleFor, unreadPart, unsupportedOf } from './rules/index'
 import type { Before } from './rules/index'
 import type { BattleScript, ScriptEvent } from './events'
-import type { DroppedLine, DropReason, Preview, Side, TeamMember } from './types'
+import type { DroppedLine, DropReason, Player, Preview, Side, TeamMember } from './types'
 
 interface Build {
   readonly battle: Battle
@@ -102,11 +102,14 @@ function memberOf(pokemon: Pokemon): TeamMember {
   return { species, name, ...genderOf(pokemon), level, shiny }
 }
 
-/** Turns a battle log into its battle script. Throws a ScriptError the script cannot follow. */
-export function buildBattleScript(log: string): BattleScript {
+/**
+ * Turns a battle log into its battle script, with the player `near` on the near side. Throws a
+ * ScriptError the script cannot follow.
+ */
+export function buildBattleScript(log: string, near: Player = 'p1'): BattleScript {
   const hits = new HitFolder()
   const build: Build = {
-    battle: newBattle(),
+    battle: seenBy(newBattle(), near),
     events: [],
     dropped: [],
     hits,

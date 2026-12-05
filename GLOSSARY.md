@@ -57,7 +57,7 @@ _Avoid_: hack, mod
 ## Presentation
 
 **Near side**:
-The replay side drawn at the bottom of the screen, with back sprites. Player 1 unless the view is flipped.
+The replay side drawn at the bottom of the screen, with back sprites. In a replay that is player 1's side, in live play the player's own.
 _Avoid_: player side, own side
 
 **Far side**:
@@ -243,6 +243,14 @@ _Avoid_: placeholder, substitute (a move)
 **Live play**:
 The later goal: using a target game's own menus to play a battle on Showdown in real time.
 _Avoid_: online mode, reverse mode
+
+**Part**:
+The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices.
+_Avoid_: chunk, update
+
+**Request**:
+Showdown's question to one player after a part: a move or a switch, the replacement of a fainted Pokémon, or the lead at Team Preview. Its ID goes back with the answer. While the other player alone decides, the request says to wait.
+_Avoid_: prompt, decision
 
 ## Gen 5
 

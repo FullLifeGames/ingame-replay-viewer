@@ -27,6 +27,7 @@ export default defineConfig({
       reporter: ['text-summary', 'html'],
       thresholds: {
         'src/script/**': { lines: 90, branches: 90 },
+        'src/live/**': { lines: 90, branches: 90 },
         'src/gen3/**': { lines: 90, branches: 90 },
         'src/gen5/**': { lines: 90, branches: 90 },
         'src/patch/**': { lines: 90, branches: 90 },
