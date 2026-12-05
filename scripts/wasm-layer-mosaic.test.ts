@@ -15,6 +15,7 @@ import {
   DISPCNT_OBJ_1D,
   dispcntBg,
   drawFrame,
+  HARNESS_CASE_MS,
   pixel,
   REG,
   rgb,
@@ -84,7 +85,7 @@ function area(
 
 const blockStart = (size: number) => (x: number, y: number) => [x - (x % size), y - (y % size)]
 
-describe('BG mosaic', () => {
+describe('BG mosaic', { timeout: HARNESS_CASE_MS }, () => {
   it('repeats the upper left pixel of each 4x4 block on a BG with its BGCNT bit 6', () => {
     const plain = drawFrame(host, patternBg(false))
     const drawn = drawFrame(host, patternBg(true).io16(REG.MOSAIC, mosaic(3, 3)))
@@ -107,7 +108,7 @@ describe('BG mosaic', () => {
   })
 })
 
-describe('OBJ mosaic', () => {
+describe('OBJ mosaic', { timeout: HARNESS_CASE_MS }, () => {
   it('repeats the upper left pixel of each 4x4 screen block on a sprite with its mosaic bit', () => {
     const plain = drawFrame(host, patternObj({ x: 8, y: 8 }))
     const drawn = drawFrame(

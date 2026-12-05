@@ -98,3 +98,22 @@ export function emptyInside(roots: RomRoots, dir: string): void {
   if (real !== roots.cache && real !== roots.out) checkRemovable(roots, dir)
   for (const name of readdirSync(dir)) removeInside(roots, join(dir, name))
 }
+
+// rom:shots writes each run's frames into <shots>/<name>/ and a ROM of its own into
+// <shots>/<name>.gba; a run empties those two and leaves the frames of runs it does not make.
+export function emptyRuns(
+  roots: RomRoots,
+  shotsDir: string,
+  runs: readonly { name: string }[],
+): void {
+  const names = runs.map((run) => run.name)
+  for (const name of names) {
+    if (name === '' || name === '.' || name === '..' || basename(name) !== name) {
+      throw new Error(`"${name}" is not a run name: a run's frames go into a folder of that name`)
+    }
+  }
+  for (const name of names) {
+    removeInside(roots, join(shotsDir, name))
+    removeInside(roots, join(shotsDir, `${name}.gba`))
+  }
+}

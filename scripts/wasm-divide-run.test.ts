@@ -31,6 +31,11 @@ const { WebAssembly } = globalThis as unknown as { WebAssembly: Wasm }
 const { emcc } = wasmPaths(REPO_DIR)
 const wasmAs = binaryenTool(emcc, 'wasm-as')
 
+// A limit for each step that runs Binaryen through divideModule: it spawns wasm-dis and wasm-as,
+// and at a load of 10 on 6 cores two cases ran past vitest's 5 s that pass in about a second alone
+// (wave 7's checks).
+const BINARYEN_CASE_MS = 30_000
+
 const LIMITS = {
   i32: { max: '2147483647', min: '-2147483648' },
   i64: { max: '9223372036854775807', min: '-9223372036854775808' },
@@ -82,7 +87,7 @@ describe.skipIf(!existsSync(wasmAs))(
       output = join(dir, 'divided.wasm')
       await divideModule(input, output, emcc)
       ops = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(output))).exports
-    })
+    }, BINARYEN_CASE_MS)
     afterAll(() => {
       rmSync(dir, { recursive: true, force: true })
     })
@@ -140,19 +145,27 @@ describe.skipIf(!existsSync(wasmAs))(
       expect(names(output)).toEqual(names(input))
     })
 
-    it('reports the sites it rewrote and the ops it left in the helpers', async () => {
-      const counts = await divideModule(input, join(dir, 'again.wasm'), emcc)
-      expect(Object.values(counts.rewritten)).toEqual(DIVIDE_OPS.map(() => 1))
-      expect(Object.values(counts.inHelpers)).toEqual(DIVIDE_OPS.map(() => 1))
-    })
+    it(
+      'reports the sites it rewrote and the ops it left in the helpers',
+      { timeout: BINARYEN_CASE_MS },
+      async () => {
+        const counts = await divideModule(input, join(dir, 'again.wasm'), emcc)
+        expect(Object.values(counts.rewritten)).toEqual(DIVIDE_OPS.map(() => 1))
+        expect(Object.values(counts.inHelpers)).toEqual(DIVIDE_OPS.map(() => 1))
+      },
+    )
 
-    it('refuses a module without the helpers and writes nothing', async () => {
-      const bare = assemble('bare', users)
-      const refused = join(dir, 'refused.wasm')
-      await expect(divideModule(bare, refused, emcc)).rejects.toThrow(
-        'the module lacks the division helpers IrvWasm_I32DivS,',
-      )
-      expect(existsSync(refused)).toBe(false)
-    })
+    it(
+      'refuses a module without the helpers and writes nothing',
+      { timeout: BINARYEN_CASE_MS },
+      async () => {
+        const bare = assemble('bare', users)
+        const refused = join(dir, 'refused.wasm')
+        await expect(divideModule(bare, refused, emcc)).rejects.toThrow(
+          'the module lacks the division helpers IrvWasm_I32DivS,',
+        )
+        expect(existsSync(refused)).toBe(false)
+      },
+    )
   },
 )

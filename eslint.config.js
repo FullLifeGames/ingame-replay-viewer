@@ -131,7 +131,7 @@ const specs = {
 }
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', '.waves', '.cache', 'build']),
+  globalIgnores(['dist', 'coverage', '.waves', '.cache', 'build', '.claude']),
   {
     files: ['**/*.ts'],
     extends: [
