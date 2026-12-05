@@ -9,6 +9,7 @@ import type { Menu } from '../src/gen5/menu.ts'
 import type * as LiveBattle from './gen5-live-battle.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import { livePage, partyCheck, pressKeys, shot, tapAll, waitFrames } from './gen5-live-page.ts'
+import { hook } from './gen5-moment-follow.ts'
 import { log } from './gen5-page.ts'
 
 /** Frames from the page's word `menu` to the first key or tap: the game draws the menu a few
@@ -51,15 +52,22 @@ const miss = (ctx: Ctx, what: string) => {
   log(`MISS ${what}`)
 }
 
+/** Wall time a menu may take to come after the last one: a turn's blocks take a few minutes. */
+const MENU_WAIT_MS = 15 * 60_000
+
 /** Waits until the page stands at the menu of request `rqid`, then the frames the game takes to
- * draw it; false when the page stopped or the deadline passed. */
+ * draw it; false when the page stopped, the menu took MENU_WAIT_MS or the deadline passed. */
 export async function waitMenu(ctx: Ctx, rqid: number | undefined): Promise<boolean> {
   const live = livePage(ctx.page)
+  const until = Math.min(ctx.deadline, Date.now() + MENU_WAIT_MS)
   for (;;) {
     const now = await live.progress()
     if (now?.phase === 'menu' && now.rqid === rqid) break
-    if (now?.phase === 'stopped' || Date.now() > ctx.deadline) {
-      miss(ctx, `menu of request ${String(rqid)}: ${JSON.stringify(now)}`)
+    if (now?.phase === 'stopped' || Date.now() > until) {
+      const { status, step, failed } = await hook(ctx.page).runReport()
+      const run = `the page's run ${status} at step ${String(step)}${failed ? `: ${failed}` : ''}`
+      miss(ctx, `menu of request ${String(rqid)}: ${JSON.stringify(now)}; ${run}`)
+      await shot(ctx.page, ctx.frames, `no-menu-${String(rqid)}`)
       return false
     }
     await new Promise((r) => setTimeout(r, LOOK_MS))
@@ -256,6 +264,7 @@ async function acted(ctx: Ctx, act: LiveBattle.Act, name: string): Promise<void>
 /** Plays `act`: the menu, the parties, its frames, then the act. */
 export async function play(ctx: Ctx, act: LiveBattle.Act): Promise<void> {
   const name = `t${String(ctx.run.turn())}-${act.kind}${'menu' in act ? `-${act.menu}` : ''}`
+  await feed(ctx)
   if (!(await waitMenu(ctx, ctx.run.game.live.p1.request?.rqid)))
     throw new Error(`${name}: no menu`)
   await checkParties(ctx, name)
