@@ -68,7 +68,9 @@ describe('readPick', () => {
     expect(readPick(NUMBERS, ADAPTER, answer(8, word))).toEqual({ kind: 'switch', slot: 2 })
   })
 
-  // Scene: a forced list found nobody to replace and answered with size 0 over old bytes.
+  // Scene: BattleClient_SetAutoChangeActions or BattleClient_SetSelectedChangeActions found
+  // nobody to send and answered with size 0 over old bytes. A forced list that finds nobody
+  // answers one whole action instead.
   it('reads no pick from an answer of no size', () => {
     expect(readPick(NUMBERS, ADAPTER, answer(0, 2 + 5 * 2 ** 10))).toEqual({ kind: 'none' })
   })
