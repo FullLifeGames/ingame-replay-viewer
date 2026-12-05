@@ -16,7 +16,14 @@ import { planStreams } from '../scripts/rom-shot.ts'
 import { wasmPaths } from '../scripts/wasm-compile.ts'
 import { LINK_OUTPUTS } from '../scripts/wasm-link.ts'
 import { WASM_OUTPUT_NAMES } from '../scripts/wasm-outputs.ts'
-import { judgePace, readLoad, windowLoad, type PaceVerdict } from '../scripts/web-pace.ts'
+import {
+  judgePace,
+  judgeSound,
+  readLoad,
+  type PaceVerdict,
+  type SoundVerdict,
+  windowLoad,
+} from '../scripts/web-pace.ts'
 import { WASM_FILES } from '../src/web/wasm/files.ts'
 import { GBA_FRAMES_PER_SECOND, MIXER_RATE } from '../src/web/wasm/protocol.ts'
 
@@ -75,6 +82,8 @@ interface Sound {
   overruns: number
   skipped: number
   underruns: number
+  /** The samples that wait in the ring before the worklet plays, left and right counted. */
+  reserve: number
   rms: number
   rate: number | undefined
   state: string | undefined
@@ -117,11 +126,15 @@ export async function playStream(page: Page, id: string, bytes: number[]): Promi
   )
 }
 
-/** Waits until the run's status passes `reached`; the game's failure line ends the wait at once. */
+/**
+ * Waits until the run's status passes `reached`, read every `interval` ms; the game's failure line
+ * ends the wait at once.
+ */
 export async function waitFor(
   page: Page,
   reached: (now: Status) => boolean,
   timeout: number,
+  interval = 1_000,
 ): Promise<Status> {
   await expect
     .poll(
@@ -130,7 +143,7 @@ export async function waitFor(
         if (now === undefined) return undefined
         return now.failure ?? (reached(now) || undefined)
       },
-      { timeout, intervals: [1000] },
+      { timeout, intervals: [interval] },
     )
     .toBeDefined()
   const now = (await status(page)) as Status
@@ -175,10 +188,9 @@ type Measured = Awaited<ReturnType<typeof rate>>
  * (scripts/web-pace.ts), and the sound written into the ring at the mixer's rate: at 2x the worker
  * filters twice the frames and keeps one pair of each two, so the ring fills as fast as at 1x.
  */
-function expectPace({ written, rms }: Measured, pace: PaceVerdict): void {
+function expectPace({ rms }: Measured, pace: PaceVerdict, sound: SoundVerdict): void {
   expect(pace.passes, pace.line).toBe(true)
-  expect(written).toBeGreaterThan(0.95)
-  expect(written).toBeLessThan(1.05)
+  expect(sound.passes, sound.line).toBe(true)
   expect(rms).toBeGreaterThan(0)
 }
 
@@ -197,8 +209,11 @@ export async function measure(
   const measured = await rate(page, 5_000)
   const loadPerCore = windowLoad([loadBefore, readLoad()])
   const { paced, written, read, played, rms } = measured
-  const pace = judgePace({ ratio: paced / GBA_FRAMES_PER_SECOND / factor, loadPerCore })
-  report({ stream, speed, paced, written, read, played, rms, pace: pace.line, loadPerCore })
-  expectPace(measured, pace)
+  const ratio = paced / GBA_FRAMES_PER_SECOND / factor
+  const pace = judgePace({ ratio, loadPerCore })
+  const sound = judgeSound({ written, ratio })
+  const lines = { pace: pace.line, sound: sound.line }
+  report({ stream, speed, paced, written, read, played, rms, ...lines, loadPerCore })
+  expectPace(measured, pace, sound)
   return measured
 }

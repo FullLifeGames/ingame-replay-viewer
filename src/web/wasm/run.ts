@@ -204,6 +204,8 @@ function audioStatus(run: Run) {
     overruns: ring.overruns,
     skipped: ring.skipped,
     underruns: ring.underruns,
+    /** The samples that wait in the ring before the worklet plays, left and right counted. */
+    reserve: AUDIO_RESERVE,
     rms: meter.rms,
     rate: context?.sampleRate,
     state: context?.state,
