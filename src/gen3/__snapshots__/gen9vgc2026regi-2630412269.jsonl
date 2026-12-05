@@ -1,0 +1,184 @@
+{"length":3119,"crc32":"9f5b900a","battleType":"double","trainers":{"near":{"name":"normalizer1111","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"SecretOrg09","trainerPic":142,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Calyrex"},{"species":36,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Clefable"},{"species":547,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":591,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Amoonguss"},{"species":1228,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":131,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Lapras"}],"far":[{"species":730,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Primarina"},{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"YEEEHAWWW"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Kyogre"},{"species":1411,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Sinistcha"},{"species":1425,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Archaludon"},{"species":454,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Toxicroak"}]}}
+{"line":40,"op":"intro"}
+{"line":40,"op":"print","text":"You are challenged by SecretOrg09!"}
+{"line":43,"op":"print","text":"SecretOrg09 sent out YEEEHAWWW and Toxicroak!"}
+{"line":44,"op":"sendOut","side":"farRight","slot":5,"hp":100,"status":"none"}
+{"line":43,"op":"sendOut","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":41,"op":"print","text":"Go! Whimsicott and Amoonguss!"}
+{"line":42,"op":"sendOut","side":"nearRight","slot":3,"hp":100,"status":"none"}
+{"line":41,"op":"sendOut","side":"near","slot":2,"hp":100,"status":"none"}
+{"line":45,"op":"ability","side":"far","ability":266,"show":true}
+{"line":45,"op":"ability","side":"far","ability":266,"show":false}
+{"line":46,"op":"ability","side":"far","ability":127,"show":true}
+{"line":46,"op":"ability","side":"far","ability":127,"show":false}
+{"line":47,"op":"turn","number":1}
+{"line":50,"op":"print","text":"Whimsicott used Protect!"}
+{"line":50,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
+{"line":51,"op":"print","text":"Whimsicott protected itself!"}
+{"line":52,"op":"print","text":"Amoonguss used Protect!"}
+{"line":52,"op":"move","user":"nearRight","target":"nearRight","move":182,"animTurn":0}
+{"line":53,"op":"print","text":"Amoonguss protected itself!"}
+{"line":54,"op":"print","text":"The opposing Toxicroak used Fake Out!"}
+{"line":55,"op":"print","text":"Amoonguss protected itself!"}
+{"line":56,"op":"print","text":"The opposing YEEEHAWWW used Astral Barrage!"}
+{"line":57,"op":"print","text":"Whimsicott protected itself!"}
+{"line":58,"op":"print","text":"Amoonguss protected itself!"}
+{"line":61,"op":"turn","number":2}
+{"line":64,"op":"print","text":"SecretOrg09 withdrew Toxicroak!"}
+{"line":64,"op":"withdraw","side":"farRight"}
+{"line":64,"op":"print","text":"SecretOrg09 sent out Kyogre!"}
+{"line":64,"op":"switchIn","side":"farRight","slot":2,"hp":100,"status":"none"}
+{"line":65,"op":"pause","wait":"short"}
+{"line":65,"op":"ability","side":"farRight","ability":2,"show":true}
+{"line":65,"op":"weather","weather":"rain"}
+{"line":65,"op":"print","text":"It started to rain!"}
+{"line":65,"op":"anim","side":"near","anim":"rainContinues"}
+{"line":65,"op":"ability","side":"farRight","ability":2,"show":false}
+{"line":66,"op":"print","text":"Whimsicott used Tailwind!"}
+{"line":66,"op":"move","user":"near","target":"near","move":366,"animTurn":0}
+{"line":67,"op":"print","text":"A tailwind started blowing on your side!"}
+{"line":68,"op":"print","text":"The opposing YEEEHAWWW used Astral Barrage!"}
+{"line":68,"op":"move","user":"far","target":"near","move":753,"animTurn":0}
+{"line":69,"op":"together","count":2}
+{"line":69,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":70,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":69,"op":"together","count":2}
+{"line":69,"op":"hp","side":"near","hp":38}
+{"line":70,"op":"hp","side":"nearRight","hp":43}
+{"line":70,"op":"flushTextBox"}
+{"line":71,"op":"print","text":"Amoonguss used Spore!"}
+{"line":71,"op":"move","user":"nearRight","target":"far","move":147,"animTurn":0}
+{"line":72,"op":"anim","side":"far","anim":"statusSlp"}
+{"line":72,"op":"print","text":"The opposing YEEEHAWWW fell asleep!"}
+{"line":72,"op":"status","side":"far","slot":1,"status":"slp"}
+{"line":74,"op":"print","text":"Rain continues to fall."}
+{"line":74,"op":"anim","side":"near","anim":"rainContinues"}
+{"line":76,"op":"turn","number":3}
+{"line":79,"op":"print","text":"Amoonguss, come back!"}
+{"line":79,"op":"withdraw","side":"nearRight"}
+{"line":79,"op":"print","text":"Go! Zamazenta!"}
+{"line":79,"op":"switchIn","side":"nearRight","slot":4,"hp":100,"status":"none"}
+{"line":80,"op":"ability","side":"nearRight","ability":235,"show":true}
+{"line":81,"op":"stat","side":"nearRight","stat":"def","stages":1,"arrows":"one"}
+{"line":81,"op":"print","text":"Zamazenta's Defense rose!"}
+{"line":80,"op":"ability","side":"nearRight","ability":235,"show":false}
+{"line":82,"op":"print","text":"Whimsicott used Protect!"}
+{"line":82,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
+{"line":83,"op":"print","text":"Whimsicott protected itself!"}
+{"line":84,"op":"print","text":"The opposing YEEEHAWWW is fast asleep."}
+{"line":84,"op":"anim","side":"far","anim":"statusSlp"}
+{"line":85,"op":"print","text":"The opposing Kyogre used Icy Wind!"}
+{"line":86,"op":"print","text":"Whimsicott protected itself!"}
+{"line":85,"op":"move","user":"farRight","target":"near","move":196,"animTurn":0}
+{"line":88,"op":"hit","side":"nearRight","effectiveness":"resisted"}
+{"line":88,"op":"hp","side":"nearRight","hp":95}
+{"line":88,"op":"print","text":"It's not very effective on Zamazenta."}
+{"line":89,"op":"stat","side":"nearRight","stat":"spe","stages":-1,"arrows":"one"}
+{"line":89,"op":"print","text":"Zamazenta's Speed fell!"}
+{"line":91,"op":"print","text":"Rain continues to fall."}
+{"line":91,"op":"anim","side":"near","anim":"rainContinues"}
+{"line":93,"op":"turn","number":4}
+{"line":96,"op":"flushTextBox"}
+{"line":96,"op":"print","text":"Zamazenta is storing energy!"}
+{"line":96,"op":"tera","side":"nearRight","teraType":2}
+{"line":96,"op":"print","text":"Zamazenta terastallized into the Fighting type!"}
+{"line":97,"op":"print","text":"Whimsicott used Moonblast!"}
+{"line":97,"op":"move","user":"near","target":"far","move":585,"animTurn":0}
+{"line":98,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":98,"op":"hp","side":"far","hp":71}
+{"line":99,"op":"print","text":"Zamazenta used Body Press!"}
+{"line":99,"op":"move","user":"nearRight","target":"farRight","move":704,"animTurn":0}
+{"line":100,"op":"hit","side":"farRight","effectiveness":"normal"}
+{"line":100,"op":"hp","side":"farRight","hp":23}
+{"line":101,"op":"print","text":"The opposing YEEEHAWWW woke up!"}
+{"line":101,"op":"status","side":"far","slot":1,"status":"none"}
+{"line":102,"op":"print","text":"The opposing YEEEHAWWW used Astral Barrage!"}
+{"line":102,"op":"move","user":"far","target":"near","move":753,"animTurn":0}
+{"line":103,"op":"together","count":2}
+{"line":103,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":104,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":103,"op":"together","count":2}
+{"line":103,"op":"hp","side":"near","hp":0}
+{"line":104,"op":"hp","side":"nearRight","hp":54}
+{"line":105,"op":"faint","side":"near"}
+{"line":105,"op":"print","text":"Whimsicott fainted!"}
+{"line":104,"op":"flushTextBox"}
+{"line":106,"op":"ability","side":"far","ability":265,"show":true}
+{"line":107,"op":"stat","side":"far","stat":"spa","stages":1,"arrows":"one"}
+{"line":107,"op":"print","text":"The opposing YEEEHAWWW's Sp. Atk rose!"}
+{"line":106,"op":"ability","side":"far","ability":265,"show":false}
+{"line":108,"op":"print","text":"The opposing Kyogre used Icy Wind!"}
+{"line":108,"op":"move","user":"farRight","target":"nearRight","move":196,"animTurn":0}
+{"line":109,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":109,"op":"hp","side":"nearRight","hp":37}
+{"line":110,"op":"stat","side":"nearRight","stat":"spe","stages":-1,"arrows":"one"}
+{"line":110,"op":"print","text":"Zamazenta's Speed fell!"}
+{"line":112,"op":"print","text":"Rain continues to fall."}
+{"line":112,"op":"anim","side":"nearRight","anim":"rainContinues"}
+{"line":116,"op":"print","text":"Go! Amoonguss!"}
+{"line":116,"op":"switchIn","side":"near","slot":3,"hp":43,"status":"none"}
+{"line":117,"op":"turn","number":5}
+{"line":120,"op":"print","text":"Amoonguss used Protect!"}
+{"line":120,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
+{"line":121,"op":"print","text":"Amoonguss protected itself!"}
+{"line":122,"op":"print","text":"The opposing YEEEHAWWW used Astral Barrage!"}
+{"line":123,"op":"print","text":"Amoonguss protected itself!"}
+{"line":122,"op":"move","user":"far","target":"near","move":753,"animTurn":0}
+{"line":124,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":124,"op":"hp","side":"nearRight","hp":0}
+{"line":125,"op":"faint","side":"nearRight"}
+{"line":125,"op":"print","text":"Zamazenta fainted!"}
+{"line":126,"op":"ability","side":"far","ability":265,"show":true}
+{"line":127,"op":"stat","side":"far","stat":"spa","stages":1,"arrows":"one"}
+{"line":127,"op":"print","text":"The opposing YEEEHAWWW's Sp. Atk rose!"}
+{"line":126,"op":"ability","side":"far","ability":265,"show":false}
+{"line":128,"op":"print","text":"The opposing Kyogre used Icy Wind!"}
+{"line":129,"op":"print","text":"Amoonguss protected itself!"}
+{"line":131,"op":"print","text":"Rain continues to fall."}
+{"line":131,"op":"anim","side":"near","anim":"rainContinues"}
+{"line":132,"op":"print","text":"Your side's tailwind petered out!"}
+{"line":136,"op":"print","text":"Go! Calyrex!"}
+{"line":136,"op":"switchIn","side":"nearRight","slot":0,"hp":100,"status":"none"}
+{"line":137,"op":"ability","side":"nearRight","ability":266,"show":true}
+{"line":137,"op":"ability","side":"nearRight","ability":266,"show":false}
+{"line":138,"op":"ability","side":"nearRight","ability":127,"show":true}
+{"line":138,"op":"ability","side":"nearRight","ability":127,"show":false}
+{"line":139,"op":"turn","number":6}
+{"line":140,"op":"itemPopUp","side":"farRight","item":462}
+{"line":140,"op":"anim","side":"farRight","anim":"heldItemEffect"}
+{"line":140,"op":"print","text":"The opposing Kyogre can act faster than normal, thanks to its Quick Claw!"}
+{"line":143,"op":"flushTextBox"}
+{"line":143,"op":"print","text":"The opposing YEEEHAWWW is storing energy!"}
+{"line":143,"op":"tera","side":"far","teraType":7}
+{"line":143,"op":"print","text":"The opposing YEEEHAWWW terastallized into the Bug type!"}
+{"line":144,"op":"print","text":"The opposing Kyogre used Icy Wind!"}
+{"line":144,"op":"move","user":"farRight","target":"near","move":196,"animTurn":0}
+{"line":146,"op":"together","count":2}
+{"line":146,"op":"hit","side":"near","effectiveness":"super"}
+{"line":147,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":146,"op":"together","count":2}
+{"line":146,"op":"hp","side":"near","hp":8}
+{"line":147,"op":"hp","side":"nearRight","hp":83}
+{"line":146,"op":"print","text":"It's super effective on Amoonguss!"}
+{"line":148,"op":"stat","side":"near","stat":"spe","stages":-1,"arrows":"one"}
+{"line":148,"op":"print","text":"Amoonguss's Speed fell!"}
+{"line":147,"op":"flushTextBox"}
+{"line":149,"op":"stat","side":"nearRight","stat":"spe","stages":-1,"arrows":"one"}
+{"line":149,"op":"print","text":"Calyrex's Speed fell!"}
+{"line":150,"op":"print","text":"The opposing YEEEHAWWW used Astral Barrage!"}
+{"line":150,"op":"move","user":"far","target":"near","move":753,"animTurn":0}
+{"line":152,"op":"together","count":2}
+{"line":152,"op":"hit","side":"near","effectiveness":"super"}
+{"line":153,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":152,"op":"together","count":2}
+{"line":152,"op":"hp","side":"near","hp":0}
+{"line":153,"op":"hp","side":"nearRight","hp":0}
+{"line":154,"op":"faint","side":"near"}
+{"line":154,"op":"print","text":"Amoonguss fainted!"}
+{"line":153,"op":"flushTextBox"}
+{"line":153,"op":"print","text":"It's super effective on Calyrex!"}
+{"line":155,"op":"faint","side":"nearRight"}
+{"line":155,"op":"print","text":"Calyrex fainted!"}
+{"line":157,"op":"print","text":"SecretOrg09 won the battle!"}
+{"line":157,"op":"end","outcome":"farWon"}
+{"line":6,"fallback":"avatar","detail":"no back picture in the game matches \"170\""}

@@ -163,30 +163,56 @@ describe('formatOf', () => {
   )
 })
 
-/** The doubles replays by id: a VGC battle of Gen 5 and one of Gen 9. */
-const DOUBLES_IDS = ['gen5vgc2013-2715845058', 'gen9vgc2026regf-2630713962'] as const
+/** The doubles replays by id: VGC battles of Gen 5 and Gen 9, and one of Champions. */
+const DOUBLES_IDS = [
+  'gen5vgc2013-2715845058',
+  'gen9championsvgc2026regmcbo3-2724414270',
+  'gen9vgc2026regf-2630713962',
+  'gen9vgc2026regi-2630412269',
+] as const
+
+type Scene = readonly [string, RegExp]
 
 // The scenes issue #157 needs of each doubles replay, as a pattern of one or more log lines. Between
 // a turn's first line and its first move, a switch is a switch by choice.
-const DOUBLES_SCENES = [
+const DOUBLES_SCENES: readonly Scene[] = [
   ['a double', /^\|gametype\|doubles$/m],
   ['a spread move over two Pokémon', /^\|move\|.*\|\[spread\] p\d[ab],p\d[ab]$/m],
-  ['a move at an ally', /^\|move\|(?:(p\d)a: .*\|\1b: |(p\d)b: .*\|\2a: )/m],
   ['a switch by choice', /^\|turn\|\d+\n(?:(?!\|move\||\|upkeep).*\n)*\|switch\|/m],
   ['the end', /^\|win\|/m],
-] as const
+]
 
-// Both are four of six at Team Preview. The Gen 5 one holds HP in 48ths, hail against rain and
-// spread moves that hit one Pokémon or none; the Gen 9 one holds Terastallization on both sides and
-// Red Card's drag. They stand in a folder of their own, because the pages offer every replay beside
-// it and no game backend plays a double yet (#157).
+const AT_AN_ALLY: Scene = ['a move at an ally', /^\|move\|(?:(p\d)a: .*\|\1b: |(p\d)b: .*\|\2a: )/m]
+const SHEETS: Scene = ['an open team sheet of each side', /^\|showteam\|p1\|.*\n\|showteam\|p2\|/m]
+
+// The scenes of one replay each: #157's move at an ally, and #168's open team sheets, a gimmick of
+// a Pokémon at the right and Champions' tier 2 effectiveness.
+const OWN_SCENES: Readonly<Record<(typeof DOUBLES_IDS)[number], readonly Scene[]>> = {
+  'gen5vgc2013-2715845058': [AT_AN_ALLY],
+  'gen9championsvgc2026regmcbo3-2724414270': [
+    SHEETS,
+    ['a Mega Evolution at a right position', /^\|-mega\|p\db: /m],
+    ['a hit of effectiveness tier 2', /^\|-(?:supereffective|resisted)\|[^|\n]*\|2$/m],
+  ],
+  'gen9vgc2026regf-2630713962': [AT_AN_ALLY],
+  'gen9vgc2026regi-2630412269': [
+    SHEETS,
+    ['a Terastallization at a right position', /^\|-terastallize\|p\db: /m],
+  ],
+}
+
+// Each is four of six at Team Preview. The Gen 5 one holds HP in 48ths, hail against rain and
+// spread moves that hit one Pokémon or none; the Gen 9 Reg F one holds Terastallization on both
+// sides and Red Card's drag. The Reg I one and the Champions one show both open team sheets, and a
+// Pokémon at the right Terastallizes in the first and Mega Evolves in the second (#168). They stand
+// in a folder of their own, because the Gen 5 page does not offer them.
 describe('the doubles replays', () => {
-  it('are a Gen 5 and a Gen 9 VGC battle', () => {
+  it('are VGC battles of Gen 5 and Gen 9 and one of Champions', () => {
     expect(DOUBLES_REPLAYS.map(({ id }) => id)).toEqual(DOUBLES_IDS)
   })
 
   describe.each(DOUBLES_IDS)('%s', (id) => {
-    it.each(DOUBLES_SCENES)('covers %s', (_scene, pattern) => {
+    it.each([...DOUBLES_SCENES, ...OWN_SCENES[id]])('covers %s', (_scene, pattern) => {
       expect(DOUBLES_REPLAYS.find((replay) => replay.id === id)?.log).toMatch(pattern)
     })
   })

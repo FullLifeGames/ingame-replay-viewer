@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { noStateDetail, sharedSlotDetail } from '../../script/details'
 import { doublesScriptOf, scriptOf } from '../../script/testing'
-import { itemOf } from '../tables/lookup'
+import { itemOf, speciesOf } from '../tables/lookup'
 import { doublesSceneOf, plain, popUp, translatedDouble } from '../testing'
 import { translate } from './index'
 
@@ -164,6 +164,31 @@ describe('what shows over a Pokémon in a double', () => {
     const scene = doublesSceneOf(...rain.slice(0, 1), ...faints, ...rain.slice(1))
 
     expect(scene.at(-1)).toEqual({ op: 'anim', side: 'nearRight', anim: 'rainContinues' })
+  })
+})
+
+// Scene: the test replays of #168, where a Pokémon at the right Terastallizes or Mega Evolves.
+describe('a gimmick in a double', () => {
+  it('Terastallizes the Pokémon at the near right position', () => {
+    expect(doublesSceneOf('|-terastallize|p1b: Skarmory|Fairy')).toContainEqual({
+      op: 'tera',
+      side: 'nearRight',
+      teraType: 19,
+    })
+  })
+
+  it('Mega Evolves the Pokémon at the far right position', () => {
+    const scene = doublesSceneOf(
+      '|switch|p2b: Venusaur|Venusaur, M|100/100',
+      '|detailschange|p2b: Venusaur|Venusaur-Mega, M',
+      '|-mega|p2b: Venusaur|Venusaur|Venusaurite',
+    )
+
+    expect(scene).toContainEqual({
+      op: 'megaEvolve',
+      side: 'farRight',
+      species: speciesOf('Venusaur-Mega').number,
+    })
   })
 })
 

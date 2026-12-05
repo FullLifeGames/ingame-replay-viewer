@@ -51,6 +51,10 @@
     "format": "[Gen 8] Random Battle",
     "players": ["Flippy1200", "Guest 817722"]
   },
+  "gen9championsvgc2026regmcbo3-2724414270": {
+    "format": "[Gen 9 Champions] VGC 2026 Reg M-C (Bo3)",
+    "players": ["royalblaz", "greazypancakes"]
+  },
   "gen9ou-2719598518": {
     "format": "[Gen 9] OU",
     "players": ["hat_fm", "Snurke"]
@@ -66,6 +70,10 @@
   "gen9vgc2026regf-2630713962": {
     "format": "[Gen 9] VGC 2026 Reg F",
     "players": ["Hoxeel", "victorianvalues"]
+  },
+  "gen9vgc2026regi-2630412269": {
+    "format": "[Gen 9] VGC 2026 Reg I",
+    "players": ["normalizer1111", "SecretOrg09"]
   },
   "smogtours-gen1ou-995161": {
     "format": "[Gen 1] OU",

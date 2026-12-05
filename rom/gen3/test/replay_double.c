@@ -1,12 +1,17 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_gfx_sfx_util.h"
+#include "battle_gimmick.h"
+#include "battle_interface.h"
+#include "battle_terastal.h"
 #include "pokemon.h"
 #include "sprite.h"
 #include "test/replay_test.h"
 #include "constants/abilities.h"
 #include "constants/battle_anim.h"
 #include "constants/moves.h"
+#include "constants/pokemon.h"
+#include "constants/rgb.h"
 #include "constants/species.h"
 
 // A double (#160): a battler at each of four positions, whose numbers are the battlers' own. One
@@ -371,5 +376,80 @@ REPLAY_TEST("Double: the outro shows a hidden right mon and leaves a fainted one
         EXPECT(ReplayTest_VisibleAtReturn(REPLAY_POSITION_NEAR_RIGHT));
         EXPECT(ReplayTest_VisibleAtReturn(REPLAY_POSITION_FAR));
         EXPECT(!ReplayTest_VisibleAtReturn(REPLAY_POSITION_FAR_RIGHT));
+    }
+}
+
+// The healthbox of a mon with a gimmick shows the gimmick's indicator in place of "Lv", drawn with
+// the indicator's palette (replay_tera.c, replay_mega.c).
+static bool32 ShowsIndicator(u32 battler, u32 paletteTag)
+{
+    const struct Sprite *indicator = &gSprites[gBattleStruct->gimmick.indicatorSpriteId[battler]];
+
+    return !indicator->invisible && indicator->oam.paletteNum == IndexOfSpritePaletteTag(paletteTag);
+}
+
+// A gimmick at a right position (#168): TERA and MEGA_EVOLVE act on the battler at the op's
+// position, and the other three keep their own state.
+REPLAY_TEST("Double: TERA at the near right position tints that battler alone")
+{
+    u32 battler;
+
+    STREAM
+    {
+        StartDouble();
+        ReplayStream_Tera(REPLAY_POSITION_NEAR_RIGHT, TYPE_FAIRY);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_TERA_CHARGE, &gBattleMons[REPLAY_POSITION_NEAR_RIGHT]);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_TERA_ACTIVATE, &gBattleMons[REPLAY_POSITION_NEAR_RIGHT]);
+    }
+    THEN
+    {
+        EXPECT_EQ(GetMonData(GetBattlerMon(REPLAY_POSITION_NEAR_RIGHT), MON_DATA_TERA_TYPE), TYPE_FAIRY);
+        EXPECT(ReplayTest_IsPaletteBlended(REPLAY_POSITION_NEAR_RIGHT, 8, GetTeraTypeRGB(TYPE_FAIRY)));
+        for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
+        {
+            bool32 isTera = (battler == REPLAY_POSITION_NEAR_RIGHT);
+
+            EXPECT_EQ(GetActiveGimmick(battler), isTera ? GIMMICK_TERA : GIMMICK_NONE);
+            EXPECT_EQ(ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL), isTera);
+            if (!isTera)
+                EXPECT(ReplayTest_IsPaletteBlended(battler, 0, RGB_BLACK));
+        }
+    }
+}
+
+// Skarmory, the far side's slot 3, comes in at the far right first: the leads have no Mega.
+REPLAY_TEST("Double: MEGA_EVOLVE at the far right position changes that battler's species and mark alone")
+{
+    u32 battler;
+
+    STREAM
+    {
+        StartDouble();
+        ReplayStream_Withdraw(REPLAY_POSITION_FAR_RIGHT);
+        ReplayStream_SwitchIn(REPLAY_POSITION_FAR_RIGHT, 3, 100, REPLAY_STATUS_NONE);
+        ReplayStream_MegaEvolve(REPLAY_POSITION_FAR_RIGHT, SPECIES_SKARMORY_MEGA);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_MEGA_EVOLUTION, &gBattleMons[REPLAY_POSITION_FAR_RIGHT]); }
+    THEN
+    {
+        EXPECT_EQ(gBattleMons[REPLAY_POSITION_FAR_RIGHT].species, SPECIES_SKARMORY_MEGA);
+        EXPECT_EQ(GetMonData(GetBattlerMon(REPLAY_POSITION_FAR_RIGHT), MON_DATA_SPECIES), SPECIES_SKARMORY_MEGA);
+        for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
+        {
+            bool32 isMega = (battler == REPLAY_POSITION_FAR_RIGHT);
+
+            EXPECT_EQ(GetActiveGimmick(battler), isMega ? GIMMICK_MEGA : GIMMICK_NONE);
+            EXPECT_EQ(ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL), isMega);
+            if (!isMega)
+            {
+                EXPECT_EQ(gBattleMons[battler].species, sLeads[battler]);
+                EXPECT_EQ(GetMonData(GetBattlerMon(battler), MON_DATA_SPECIES), sLeads[battler]);
+            }
+        }
     }
 }

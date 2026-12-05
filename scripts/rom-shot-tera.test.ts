@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import { LEADS, streamOf } from '../src/gen3/stream/testing.ts'
 
+import { healthboxAt } from './rom-shot-places.ts'
 import { SCREEN } from './rom-shot-probes.ts'
 import { missingScenes, scenesOf } from './rom-shot-scenes.ts'
 import { decodeStream, handMadeStream, replayBytes } from './rom-shot-stream.ts'
@@ -75,6 +76,15 @@ describe('the first Terastallization, on the screen (#89)', () => {
     expect(near.instructions[104]).toEqual({ op: 'tera', side: 'near', teraType: 4 })
     expect(teraScene(near)?.shots[0]?.done).toBe(104)
     expect(teraScene(near)?.check).toMatchObject({ region: SCREEN.healthbox.near })
+  })
+
+  // In a double the scene looks at the healthbox of the position that Terastallized (#168).
+  it("finds 2630412269's near right Zamazenta Terastallizing into Fighting at op 81", () => {
+    const double = fixtureStream('doubles/gen9vgc2026regi-2630412269')
+    expect(double.instructions[81]).toEqual({ op: 'tera', side: 'nearRight', teraType: 2 })
+    expect(teraScene(double)?.shots[0]?.done).toBe(81)
+    expect(teraScene(double)?.check).toMatchObject({ region: healthboxAt(double, 'nearRight') })
+    expect(healthboxAt(double, 'nearRight')).not.toEqual(healthboxAt(double, 'near'))
   })
 
   it('places the first Terastallization after the weather and before the first move (#89)', () => {

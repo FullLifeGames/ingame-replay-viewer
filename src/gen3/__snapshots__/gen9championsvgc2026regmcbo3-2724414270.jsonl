@@ -1,0 +1,150 @@
+{"length":2961,"crc32":"1e824d1b","battleType":"double","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":1554,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":1539,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
+{"line":32,"op":"intro"}
+{"line":32,"op":"print","text":"You are challenged by greazypancakes!"}
+{"line":35,"op":"print","text":"greazypancakes sent out Golurk and Delphox!"}
+{"line":36,"op":"sendOut","side":"farRight","slot":0,"hp":100,"status":"none"}
+{"line":35,"op":"sendOut","side":"far","slot":2,"hp":100,"status":"none"}
+{"line":33,"op":"print","text":"Go! Master Roshi and Ash's Mom!"}
+{"line":34,"op":"sendOut","side":"nearRight","slot":4,"hp":100,"status":"none"}
+{"line":33,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":37,"op":"turn","number":1}
+{"line":41,"op":"flushTextBox"}
+{"line":41,"op":"print","text":"The opposing Delphox's Delphoxite is reacting to greazypancakes's Mega Ring!"}
+{"line":41,"op":"megaEvolve","side":"farRight","species":1539}
+{"line":41,"op":"print","text":"The opposing Delphox has Mega Evolved into Mega Delphox!"}
+{"line":42,"op":"print","text":"Ash's Mom used Protect!"}
+{"line":42,"op":"move","user":"nearRight","target":"nearRight","move":182,"animTurn":0}
+{"line":43,"op":"print","text":"Ash's Mom protected itself!"}
+{"line":44,"op":"print","text":"Master Roshi used Protect!"}
+{"line":44,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
+{"line":45,"op":"print","text":"Master Roshi protected itself!"}
+{"line":46,"op":"print","text":"The opposing Delphox used Heat Wave!"}
+{"line":47,"op":"print","text":"Master Roshi protected itself!"}
+{"line":48,"op":"print","text":"Ash's Mom protected itself!"}
+{"line":49,"op":"print","text":"The opposing Golurk used Earthquake!"}
+{"line":50,"op":"print","text":"Master Roshi protected itself!"}
+{"line":51,"op":"print","text":"Ash's Mom protected itself!"}
+{"line":52,"op":"ability","side":"farRight","ability":26,"show":true}
+{"line":52,"op":"print","text":"It doesn't affect the opposing Delphox…"}
+{"line":52,"op":"ability","side":"farRight","ability":26,"show":false}
+{"line":55,"op":"turn","number":2}
+{"line":58,"op":"print","text":"greazypancakes withdrew Delphox!"}
+{"line":58,"op":"withdraw","side":"farRight"}
+{"line":58,"op":"print","text":"greazypancakes sent out Ampharos!"}
+{"line":58,"op":"switchIn","side":"farRight","slot":5,"hp":100,"status":"none"}
+{"line":59,"op":"print","text":"Ash's Mom, come back!"}
+{"line":59,"op":"withdraw","side":"nearRight"}
+{"line":59,"op":"print","text":"Go! Monke!"}
+{"line":59,"op":"switchIn","side":"nearRight","slot":1,"hp":100,"status":"none"}
+{"line":60,"op":"pause","wait":"short"}
+{"line":60,"op":"ability","side":"nearRight","ability":229,"show":true}
+{"line":60,"op":"print","text":"Grass grew to cover the battlefield!"}
+{"line":60,"op":"ability","side":"nearRight","ability":229,"show":false}
+{"line":61,"op":"print","text":"Master Roshi used Sucker Punch!"}
+{"line":61,"op":"move","user":"near","target":"far","move":389,"animTurn":0}
+{"line":63,"op":"hit","side":"far","effectiveness":"super"}
+{"line":63,"op":"hp","side":"far","hp":1}
+{"line":63,"op":"print","text":"It's super effective!"}
+{"line":64,"op":"print","text":"The opposing Golurk used Dynamic Punch!"}
+{"line":64,"op":"move","user":"far","target":"near","move":223,"animTurn":0}
+{"line":66,"op":"hit","side":"near","effectiveness":"super"}
+{"line":66,"op":"hp","side":"near","hp":0}
+{"line":66,"op":"print","text":"It's extremely effective!"}
+{"line":67,"op":"faint","side":"near"}
+{"line":67,"op":"print","text":"Master Roshi fainted!"}
+{"line":68,"op":"hp","side":"far","hp":0}
+{"line":68,"op":"print","text":"The opposing Golurk was hurt by the Life Orb!"}
+{"line":69,"op":"faint","side":"far"}
+{"line":69,"op":"print","text":"The opposing Golurk fainted!"}
+{"line":74,"op":"print","text":"Go! RayRay!"}
+{"line":74,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
+{"line":75,"op":"print","text":"greazypancakes sent out Indeedee!"}
+{"line":75,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":76,"op":"pause","wait":"short"}
+{"line":76,"op":"ability","side":"far","ability":227,"show":true}
+{"line":76,"op":"print","text":"The battlefield got weird!"}
+{"line":76,"op":"ability","side":"far","ability":227,"show":false}
+{"line":77,"op":"turn","number":3}
+{"line":80,"op":"print","text":"greazypancakes withdrew Ampharos!"}
+{"line":80,"op":"withdraw","side":"farRight"}
+{"line":80,"op":"print","text":"greazypancakes sent out Delphox!"}
+{"line":80,"op":"switchIn","side":"farRight","slot":0,"hp":100,"status":"none"}
+{"line":81,"op":"print","text":"The opposing Indeedee used Expanding Force!"}
+{"line":81,"op":"move","user":"far","target":"near","move":725,"animTurn":1}
+{"line":82,"op":"together","count":2}
+{"line":82,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":83,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":82,"op":"together","count":2}
+{"line":82,"op":"hp","side":"near","hp":19}
+{"line":83,"op":"hp","side":"nearRight","hp":20}
+{"line":83,"op":"flushTextBox"}
+{"line":84,"op":"print","text":"Monke used Knock Off!"}
+{"line":84,"op":"move","user":"nearRight","target":"far","move":282,"animTurn":0}
+{"line":86,"op":"hit","side":"far","effectiveness":"super"}
+{"line":86,"op":"hp","side":"far","hp":0}
+{"line":86,"op":"print","text":"It's super effective!"}
+{"line":87,"op":"print","text":"Monke knocked off the opposing Indeedee's Choice Scarf!"}
+{"line":87,"op":"item","side":"far","slot":1,"item":0}
+{"line":88,"op":"faint","side":"far"}
+{"line":88,"op":"print","text":"The opposing Indeedee fainted!"}
+{"line":89,"op":"print","text":"RayRay used Earthquake!"}
+{"line":90,"op":"ability","side":"farRight","ability":26,"show":true}
+{"line":90,"op":"print","text":"It doesn't affect the opposing Delphox…"}
+{"line":90,"op":"ability","side":"farRight","ability":26,"show":false}
+{"line":89,"op":"move","user":"near","target":"farRight","move":89,"animTurn":0}
+{"line":92,"op":"hit","side":"nearRight","effectiveness":"resisted"}
+{"line":92,"op":"hp","side":"nearRight","hp":0}
+{"line":92,"op":"print","text":"It's not very effective on Monke."}
+{"line":93,"op":"faint","side":"nearRight"}
+{"line":93,"op":"print","text":"Monke fainted!"}
+{"line":98,"op":"print","text":"Go! Ash's Mom!"}
+{"line":98,"op":"switchIn","side":"nearRight","slot":4,"hp":100,"status":"none"}
+{"line":99,"op":"print","text":"greazypancakes sent out Ampharos!"}
+{"line":99,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":100,"op":"turn","number":4}
+{"line":104,"op":"flushTextBox"}
+{"line":104,"op":"print","text":"Ash's Mom's Raichunite Y is reacting to royalblaz's Mega Ring!"}
+{"line":104,"op":"megaEvolve","side":"nearRight","species":1554}
+{"line":104,"op":"print","text":"Ash's Mom has Mega Evolved into Mega Raichu!"}
+{"line":105,"op":"print","text":"The opposing Delphox used Protect!"}
+{"line":105,"op":"move","user":"farRight","target":"farRight","move":182,"animTurn":0}
+{"line":106,"op":"print","text":"The opposing Delphox protected itself!"}
+{"line":107,"op":"print","text":"The opposing Ampharos used Protect!"}
+{"line":107,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
+{"line":108,"op":"print","text":"The opposing Ampharos protected itself!"}
+{"line":109,"op":"print","text":"Ash's Mom used Zap Cannon!"}
+{"line":110,"op":"print","text":"The opposing Delphox protected itself!"}
+{"line":111,"op":"print","text":"RayRay used Icicle Crash!"}
+{"line":112,"op":"print","text":"The opposing Ampharos protected itself!"}
+{"line":115,"op":"turn","number":5}
+{"line":118,"op":"print","text":"The opposing Delphox used Heat Wave!"}
+{"line":118,"op":"move","user":"farRight","target":"near","move":257,"animTurn":0}
+{"line":120,"op":"together","count":2}
+{"line":120,"op":"hit","side":"near","effectiveness":"super"}
+{"line":121,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":120,"op":"together","count":2}
+{"line":120,"op":"hp","side":"near","hp":0}
+{"line":121,"op":"hp","side":"nearRight","hp":28}
+{"line":120,"op":"print","text":"It's super effective on RayRay!"}
+{"line":122,"op":"faint","side":"near"}
+{"line":122,"op":"print","text":"RayRay fainted!"}
+{"line":121,"op":"flushTextBox"}
+{"line":123,"op":"print","text":"Ash's Mom used Zap Cannon!"}
+{"line":123,"op":"move","user":"nearRight","target":"farRight","move":192,"animTurn":0}
+{"line":124,"op":"hit","side":"farRight","effectiveness":"normal"}
+{"line":124,"op":"hp","side":"farRight","hp":22}
+{"line":125,"op":"anim","side":"farRight","anim":"statusPrz"}
+{"line":125,"op":"print","text":"The opposing Delphox is paralyzed, so it may be unable to move!"}
+{"line":125,"op":"status","side":"farRight","slot":0,"status":"par"}
+{"line":126,"op":"print","text":"The opposing Ampharos used Dragon Pulse!"}
+{"line":126,"op":"move","user":"far","target":"nearRight","move":406,"animTurn":0}
+{"line":127,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":127,"op":"hp","side":"nearRight","hp":0}
+{"line":128,"op":"faint","side":"nearRight"}
+{"line":128,"op":"print","text":"Ash's Mom fainted!"}
+{"line":130,"op":"print","text":"greazypancakes won the battle!"}
+{"line":130,"op":"end","outcome":"farWon"}
+{"line":6,"fallback":"avatar","detail":"no back picture in the game matches \"102\""}
+{"line":7,"fallback":"avatar","detail":"no front picture in the game matches \"170\""}
+{"line":60,"fallback":"mechanic","detail":"Grassy Terrain, as it starts"}
+{"line":76,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}
