@@ -53,6 +53,11 @@ export function status(event: EventOf<'status'>, ctx: Context): void {
 export function cureStatus(event: EventOf<'cureStatus'>, ctx: Context): void {
   const { who, line } = event
   if (!event.silent) ctx.print(line, cureText(event, ctx))
+  clearStatus(who, line, ctx)
+}
+
+/** Clears the status icon of `who` (`updatestatusicon` after `clearstatus` or a cure). */
+export function clearStatus(who: PokemonRef, line: number, ctx: Context): void {
   ctx.emit(line, { op: 'status', side: ctx.slotPositionOf(who), slot: who.index, status: 'none' })
 }
 
@@ -70,8 +75,7 @@ export function cureTeam(event: EventOf<'cureTeam'>, ctx: Context): void {
   ctx.print(line, teamCured(ctx.mon(who), event.cause))
   for (const index of ctx.script.teams[who.side].keys()) {
     const member = { side: who.side, index }
-    if (statusOf(ctx, member) === 'none') continue
-    ctx.emit(line, { op: 'status', side: ctx.slotPositionOf(member), slot: index, status: 'none' })
+    if (statusOf(ctx, member) !== 'none') clearStatus(member, line, ctx)
   }
 }
 
@@ -104,7 +108,7 @@ function statusIn(event: ScriptEvent, ref: PokemonRef): Status | undefined {
 }
 
 /** The status of `ref` before the event in hand, by the last event that showed it. */
-function statusOf(ctx: Context, ref: PokemonRef): Status {
+export function statusOf(ctx: Context, ref: PokemonRef): Status {
   for (const event of ctx.script.events.slice(0, ctx.at).toReversed()) {
     const found = statusIn(event, ref)
     if (found !== undefined) return found

@@ -36,8 +36,11 @@ export interface DroppedLine {
   readonly detail?: string
 }
 
-/** Player 1 is the near side; a flipped view would change only `PLAYERS` in `refs.ts`. */
+/** A side as the target game shows it; `refs.ts` knows which player it is. */
 export type Side = 'near' | 'far'
+
+/** A player of a battle, as the log names them. */
+export type Player = 'p1' | 'p2'
 
 /** A Pokémon as an index into `teams[side]`, in order of first appearance. */
 export interface PokemonRef {

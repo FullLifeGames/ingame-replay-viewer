@@ -11,6 +11,7 @@ Rules for agents working on the Ingame Replay Viewer. Claude Code reads this fil
 The viewer plays Pokémon Showdown replays back inside real Pokémon games. A game backend turns each replay into an instruction stream that the target game plays: pokeemerald-expansion first, then Black 2/White 2.
 
 - `src/script/`: battle log to battle script (game-neutral), plain TypeScript.
+- `src/live/`: a running battle, kept from the messages Showdown's server sends to one player, and the answers to its requests (#176), plain TypeScript for both games. Its specs run battles in `@pkmn/sim`, which no other code imports.
 - `src/gen3/`: the Gen 3 game backend (battle script to instruction stream), plain TypeScript.
 - `src/web/`: the pages and the emulator.
 - `rom/gen3/`: our C files and the list of changes against the pinned pokeemerald-expansion. The build scripts are `scripts/rom-*`. The upstream checkout (`.cache/rom/`) and the build outputs (`build/rom/`) stay out of the tracked tree.
@@ -43,7 +44,7 @@ The viewer plays Pokémon Showdown replays back inside real Pokémon games. A ga
 ## Rules for the code
 
 - Species, moves, abilities, items and rules come from the @pkmn libraries (`@pkmn/protocol`, `@pkmn/client`, `@pkmn/dex`, `@pkmn/data`). Our code reads library data and never lists names by hand. A mapping to a target game's own numbers is generated from that game's pinned sources and checked by a spec.
-- `src/script/`, `src/gen3/`, `src/gen5/` and `src/patch/` import no DOM, no browser API and no emulator, and `src/patch/` and `src/gen5/` import nothing from Node; the import zones in `eslint.config.js` hold it.
+- `src/script/`, `src/live/`, `src/gen3/`, `src/gen5/` and `src/patch/` import no DOM, no browser API and no emulator. `src/live/`, `src/gen5/` and `src/patch/` import nothing from Node, and `src/live/` nothing from a game backend, its specs aside; the import zones in `eslint.config.js` hold it.
 - No silent drops: every battle log line becomes events or a dropped line, and an unknown line fails the specs.
 - Formats that cross into the game carry a version: the instruction stream starts with one, and the ROM interpreter refuses a version it does not know.
 - One rule lives in one module; every other place imports it.
@@ -54,7 +55,7 @@ The viewer plays Pokémon Showdown replays back inside real Pokémon games. A ga
 ## Checks before commit and push
 
 - `npm run check` runs lint, `tsc -b`, the Prettier check, knip and the unit specs with coverage. Run it before every push; CI runs the same.
-- Coverage of `src/script/`, `src/gen3/`, `src/gen5/` and `src/patch/` stays at 90 % of lines and branches or more.
+- Coverage of `src/script/`, `src/live/`, `src/gen3/`, `src/gen5/` and `src/patch/` stays at 90 % of lines and branches or more.
 - CI fetches pokebw2 at its pin (depth 1, partial and sparse: the files in `POKEBW2_FILES` alone), generates `build/gen5/bw2.json` with `node scripts/gen5-bw2.ts --quiet` and runs the Gen 5 code on it in `scripts/gen5-bw2-real.test.ts`. Without the file that spec skips on your machine and fails under CI. `scripts/gen5-bw2-battle-real.test.ts`, `scripts/gen5-bw2-text-real.test.ts`, `scripts/gen5-bw2-effects-real.test.ts`, `scripts/gen5-names-real.test.ts`, `scripts/gen5-pkm-real.test.ts`, `scripts/gen5-replay-real.test.ts`, `scripts/gen5-fixtures-real.test.ts`, `scripts/gen5-literals-real.test.ts`, `scripts/gen5-derived-real.test.ts` and `scripts/gen5-hand-lists-real.test.ts` run there too, and each fails under CI without the file. CI's log is public, so the quiet report and the specs' assertions show no number of pokebw2. The fallback, a committed table, goes to a gate when CI cannot fetch the pin on two runs at least a day apart, or when the fetch and the generator add more than 30 s to the check job (the median of five runs against the five before).
 - A fixture under pokebw2's names holds invented numbers, its members in an order and widths of its own: in pokebw2's order with natural widths it ends up with the real offsets, sizes and bit places. `scripts/gen5-fixtures-real.test.ts` fails by name on a field at its real offset and bit whatever its size, on a first member at offset 0 in its real width, and on any other number equal to the generated one but a struct's alignment. Every `*.fixtures.ts` in `src/gen5/` and `scripts/` goes under it, and the C texts that specs hand to the generator's readers live in such modules, compared by what the readers compute from them. A spec's literal of a `src/gen5/bw2-numbers.ts` type passes `scripts/gen5-literals-real.test.ts`, which compares it with the generated file by the same rules. `scripts/gen5-derived-real.test.ts` runs each function that derives a hop, mask or value from the numbers on its fixture and on the generated file, and fails on an equal result; a new derive function joins its table or `scripts/gen5-derived-complete.ts` with its reason.
 - Test first: a red test that fails for the right reason, then the code.

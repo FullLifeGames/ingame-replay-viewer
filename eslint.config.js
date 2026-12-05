@@ -6,16 +6,17 @@ import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-// Import zone (AGENTS.md): the battle script, the Gen 3 game backend, the Gen 5 modules and the
-// BPS codec are plain TypeScript. They use no DOM or browser API, import nothing from the pages and
-// no emulator.
+// Import zone (AGENTS.md): the battle script, the running battle, the Gen 3 game backend, the Gen 5
+// modules and the BPS codec are plain TypeScript. They use no DOM or browser API, import nothing
+// from the pages and no emulator.
 const PURE_MODULES = [
   'src/script/**/*.ts',
+  'src/live/**/*.ts',
   'src/gen3/**/*.ts',
   'src/gen5/**/*.ts',
   'src/patch/**/*.ts',
 ]
-const PURE_FOLDERS = 'src/script/, src/gen3/, src/gen5/ and src/patch/'
+const PURE_FOLDERS = 'src/script/, src/live/, src/gen3/, src/gen5/ and src/patch/'
 
 // Environment-neutral helpers that browsers list among their globals and Node has as well.
 const NEUTRAL_GLOBALS = new Set([
@@ -55,6 +56,11 @@ const pureZone = {
   },
 }
 
+const noBackend = (folder) => ({
+  group: ['**/gen3', '**/gen3/**', '**/gen5', '**/gen5/**'],
+  message: `${folder} is game-neutral and imports nothing from a game backend.`,
+})
+
 // The battle script is game-neutral (ADR 0004): a game backend imports it, never the other way.
 // Flat config replaces a rule's options per file, so this block repeats the pure patterns.
 const scriptZone = {
@@ -62,22 +68,14 @@ const scriptZone = {
   rules: {
     'no-restricted-imports': [
       'error',
-      {
-        patterns: [
-          ...PURE_IMPORT_PATTERNS,
-          {
-            group: ['**/gen3', '**/gen3/**', '**/gen5', '**/gen5/**'],
-            message: 'src/script/ is game-neutral and imports nothing from a game backend.',
-          },
-        ],
-      },
+      { patterns: [...PURE_IMPORT_PATTERNS, noBackend('src/script/')] },
     ],
   },
 }
 
 // A pure folder that also runs on the page imports nothing from Node either. The block repeats the
 // pure patterns for the same reason as the one above.
-function noNodeZone(folder, message) {
+function noNodeZone(folder, message, patterns = []) {
   return {
     files: [`${folder}**/*.ts`],
     rules: {
@@ -85,7 +83,7 @@ function noNodeZone(folder, message) {
         'error',
         {
           paths: builtinModules.map((name) => ({ name, message })),
-          patterns: [...PURE_IMPORT_PATTERNS, { group: ['node:*'], message }],
+          patterns: [...PURE_IMPORT_PATTERNS, ...patterns, { group: ['node:*'], message }],
         },
       ],
     },
@@ -102,6 +100,14 @@ const gen5Zone = noNodeZone(
   'src/gen5/',
   'src/gen5/ runs on the page as well; it imports nothing from Node.',
 )
+
+// The running battle serves both games (#176). Its specs play the test replays in a game backend.
+const liveZone = {
+  ...noNodeZone('src/live/', 'src/live/ runs on the page; it imports nothing from Node.', [
+    noBackend('src/live/'),
+  ]),
+  ignores: ['src/live/**/*.test.ts', 'src/live/cuts-testing.ts'],
+}
 
 // Ceilings (AGENTS.md): fixed for every TypeScript file from the first commit.
 const ceilings = {
@@ -162,6 +168,7 @@ export default defineConfig([
   scriptZone,
   patchZone,
   gen5Zone,
+  liveZone,
   ceilings,
   specs,
   prettier,

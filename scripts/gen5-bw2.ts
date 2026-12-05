@@ -9,8 +9,9 @@
 // recall effects and faint flag (#108), the numbers of the effects' sequences and the lines of the
 // effects (#109), the battle view's text box, where a line Black 2 lacks prints (#118), and the
 // places of the battle's gauge that hide the near box's HP numbers (#137), the form of each
-// forme (#140), and a move's switch, the abilities at a move's no-effect check, the moves whose
-// type the server sets in battle, the moves Sticky Hold takes out and the move line's rule (#142).
+// forme (#140), a move's switch, the abilities at a move's no-effect check, the moves whose type the
+// server sets in battle, the moves Sticky Hold takes out and the move line's rule (#142), and the
+// player's answer to a menu (#175).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
 // fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
 // and under textBox for the lines the text box prints, both read from the same source;
@@ -38,6 +39,7 @@ import {
   parseSymbols,
   pickSymbols,
 } from './gen5-bw2-c.ts'
+import { ACTION_SOURCES, actionNumbers } from './gen5-bw2-action.ts'
 import { BACKGROUND_SOURCES, type BackgroundInput, ZONE_FILES } from './gen5-bw2-backgrounds.ts'
 import { battleNumbers } from './gen5-bw2-battle.ts'
 import { checkEffectLiterals } from './gen5-bw2-effect-literals.ts'
@@ -191,6 +193,7 @@ const SOURCES = {
   ...EFFECT_SOURCES,
   ...TEXT_BOX_SOURCES,
   ...GAUGE_SOURCES,
+  ...ACTION_SOURCES,
 }
 
 type Sources = Record<keyof typeof SOURCES, string> & {
@@ -270,6 +273,7 @@ function parse(sources: Sources): Bw2Numbers {
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
     forms: formNumbers(sources.formFiles),
+    action: actionNumbers(sources),
   }
 }
 

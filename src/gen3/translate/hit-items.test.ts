@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { itemOf } from '../tables/lookup'
-import { plain, streamOfLog } from '../testing'
+import { doublesSceneOf, plain, streamOfLog } from '../testing'
 
 /** The instructions of the log lines from `first` on, with plain spaces, without the END. */
 const sceneFrom = (result: ReturnType<typeof streamOfLog>, first: number) =>
@@ -34,8 +34,8 @@ const ITEM_GONE = { op: 'item', side: 'far', slot: 0, item: 0 }
 const SASH_ITEM = itemOf('Focus Sash').number
 
 /** What `BattleScript_HangedOnMsg` plays on `side` before its line: the pop-up, the hang-on. */
-const hangsOnBy = (side: 'far' | 'near') => [
-  { op: 'itemPopUp', side, item: SASH_ITEM },
+const hangsOnBy = (side: 'far' | 'near', item = SASH_ITEM) => [
+  { op: 'itemPopUp', side, item },
   { op: 'anim', side, anim: 'hangedOn' },
 ]
 
@@ -120,5 +120,42 @@ describe('an item end that no hit follows', () => {
       ITEM_GONE,
       "The opposing Tyranitar's Chople Berry lessened the damage it took!",
     ])
+  })
+})
+
+// Focus Band activates before the hit's `-damage` and stays held; the game says it as the hit's
+// result, as Focus Sash (`BattleScript_HangedOnMsg`, #164).
+describe('Focus Band', () => {
+  const BAND = '|-activate|p2a: Tyranitar|item: Focus Band'
+  const BAND_ITEM = itemOf('Focus Band').number
+  const BAND_LINE = 'The opposing Tyranitar hung on using its Focus Band!'
+
+  it('shows its pop-up and the hang-on after the bar, says its line, keeps the item', () => {
+    const result = streamOfLog(BRICK_BREAK, SUPER, BAND, '|-damage|p2a: Tyranitar|1/100')
+    const scene = fromHit(result)
+    expect(scene[1]).toMatchObject({ op: 'hp', side: 'far' })
+    expect(scene.slice(2)).toEqual([...hangsOnBy('far', BAND_ITEM), BAND_LINE, SUPER_LINE])
+    expect(fallbacksFrom(result, NEXT)).toEqual([])
+  })
+
+  // gen3doublesou-2723383886: Earthquake, one foe immune, the other hangs on.
+  it('says its line in the hit on its holder in a spread move', () => {
+    const scene = doublesSceneOf(
+      '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[spread] p2a,p2b',
+      '|-immune|p2b: Zapdos',
+      SUPER,
+      BAND,
+      '|-damage|p2a: Tyranitar|1/100',
+    )
+    const bar = scene.findIndex((step) => typeof step === 'object' && step.op === 'hp')
+    const said = scene.indexOf(BAND_LINE)
+    expect(bar).toBeGreaterThan(-1)
+    expect(scene.slice(said - 2, said + 2)).toEqual([
+      ...hangsOnBy('far', BAND_ITEM),
+      BAND_LINE,
+      "It's super effective on the opposing Tyranitar!",
+    ])
+    expect(said).toBeGreaterThan(bar)
+    expect(scene).not.toContainEqual(expect.objectContaining({ op: 'item' }))
   })
 })

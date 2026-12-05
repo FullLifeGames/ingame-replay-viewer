@@ -17,7 +17,8 @@
 // Focus Sash and a berry that weakens a hit (`[weaken]`) end before the hit's `-damage` in the log;
 // the game says them in the hit's lines (#105, D8), so their lines wait for it. Focus Sash shows
 // its pop-up and plays the hang-on animation before its line, then clears the item
-// (`BattleScript_HangedOnMsg`, #134). Eject Button and Eject Pack show their pop-up, play the held
+// (`BattleScript_HangedOnMsg`, #134). Focus Band activates before the hit, says the same as the
+// hit's result and stays held (#164). Eject Button and Eject Pack show their pop-up, play the held
 // item animation and say their line (`BattleScript_EjectItemActivates`); the switch after them
 // says no come-back line (#131, D12). Red Card does the same and names the attacker
 // (`BattleScript_RedCardActivates`). Fling's item is named before the animation
@@ -34,6 +35,7 @@ import {
   ejects,
   hangsOn,
   heldUpRedCard,
+  hungOn,
   isFlung,
   isRedCard,
   isSteal,
@@ -139,11 +141,25 @@ function heldActedFaster({ who, effect, line }: EventOf<'effectActivate'>, ctx: 
 }
 
 /**
- * Says the line of an item that acts (a berry as it is eaten, Quick Claw) and says whether it did;
- * any other activation is the effect's own line.
+ * Plays Focus Band as it holds `who` on, and says whether it did: as the result of the hit after
+ * it, its pop-up, the hang-on and its line (`BattleScript_HangedOnMsg`). It stays held.
+ */
+function heldOn({ who, effect, line }: EventOf<'effectActivate'>, ctx: Context): boolean {
+  if (who === undefined || effect.kind !== 'item' || !hangsOn(effect.name)) return false
+  const say = () => {
+    playHangOn({ who, item: effect.name, line }, ctx)
+    ctx.print(line, hungOn(ctx.mon(who), effect.name))
+  }
+  sayAtHit(who, 'result', say, ctx)
+  return true
+}
+
+/**
+ * Says the line of an item that acts (a berry as it is eaten, Quick Claw, Focus Band) and says
+ * whether it did; any other activation is the effect's own line.
  */
 export const itemActed = (event: EventOf<'effectActivate'>, ctx: Context) =>
-  berryConsumed(event, ctx) || heldActedFaster(event, ctx)
+  berryConsumed(event, ctx) || heldActedFaster(event, ctx) || heldOn(event, ctx)
 
 /** Whether `event` ends the confusion of `who`. */
 export const endsConfusion = (event: ScriptEvent | undefined, who: PokemonRef) =>
@@ -283,11 +299,18 @@ function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
     ctx.emit(line, { op: 'item', side: ctx.slotPositionOf(who), slot: who.index, item: 0 })
 }
 
+/** Where an item hangs its holder on: the holder, the item, the log line. */
+interface HangOn {
+  readonly who: PokemonRef
+  readonly item: string
+  readonly line: number
+}
+
 /**
- * Focus Sash used up: its pop-up and the hang-on animation, which `BattleScript_HangedOnMsg` plays
- * before its line.
+ * Focus Sash used up or Focus Band held: its pop-up and the hang-on animation, which
+ * `BattleScript_HangedOnMsg` plays before its line.
  */
-function playHangOn({ who, item, line }: EventOf<'itemEnd'>, ctx: Context): void {
+function playHangOn({ who, item, line }: HangOn, ctx: Context): void {
   showPopUp(who, item, line, ctx)
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'hangedOn' })
 }

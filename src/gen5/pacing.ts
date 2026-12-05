@@ -21,9 +21,12 @@ export function pageSettings(query: string): PageSettings {
   return { threads: params.get('threads') === ON, vsync: params.get('vsync') === ON }
 }
 
-/** What the page puts in EJS_defaultOptions; EmulatorJS applies it once the game runs. */
+/** What the page puts in EJS_defaultOptions; EmulatorJS applies it once the game runs. melonDS
+ * touches the lower screen at the pointer's point (Touch) and not by a cursor that the mouse's moves
+ * push (its default, Mouse), as the menu spike's taps found (#175). */
 export function emulatorOptions(settings: PageSettings): Record<string, string> {
-  return settings.vsync ? {} : { vsync: 'disabled' }
+  const touch = { melonds_touch_mode: 'Touch' }
+  return settings.vsync ? touch : { vsync: 'disabled', ...touch }
 }
 
 /** The address query with one switch turned the other way, the rest kept. */

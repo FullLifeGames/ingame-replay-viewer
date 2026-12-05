@@ -172,6 +172,21 @@ it('refuses a log whose team grows past its size', () => {
   expect(() => build(...log)).toThrow(/^line 10: the client cannot follow ".*Skarmory, M/)
 })
 
+// Scene: National Dex plays Gen 9 with Kartana and Mega Scizor, which Scarlet and Violet lack.
+it.each([
+  { what: 'Roost', lines: ['|-singleturn|p1a: Scizor|move: Roost'] },
+  { what: 'Transform', lines: ['|-transform|p2a: Ditto|p1a: Scizor'] },
+])('follows $what with a Pokémon the generation lacks', ({ lines }) => {
+  const script = build(
+    ...['|gen|9', '|tier|[Gen 9] National Dex', '|start'],
+    '|switch|p1a: Scizor|Scizor-Mega, M|100/100',
+    '|switch|p2a: Ditto|Ditto|100/100',
+    ...lines,
+  )
+
+  expect(script.teams.near[0]?.species).toBe('Scizor-Mega')
+})
+
 it('gives no team index to a Pokémon outside the teams', () => {
   const stranger = Object.create(Pokemon.prototype) as Pokemon
 

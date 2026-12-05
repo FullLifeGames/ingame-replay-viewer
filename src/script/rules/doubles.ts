@@ -15,11 +15,12 @@ const singleHasNone = ({ battle }: { readonly battle: Battle }): string | undefi
 function swapped({
   line,
   args: [, ident],
+  battle,
   before,
 }: RuleInput<'|swap|'>): Record<'who' | 'ally', PlacedRef> {
   const player = ident.slice(0, 2)
-  const left = refStandingIn(before.active, `${player}a`, line)
-  const right = refStandingIn(before.active, `${player}b`, line)
+  const left = refStandingIn(battle, before.active, `${player}a`, line)
+  const right = refStandingIn(battle, before.active, `${player}b`, line)
   return ident.charAt(2) === 'a' ? { who: left, ally: right } : { who: right, ally: left }
 }
 

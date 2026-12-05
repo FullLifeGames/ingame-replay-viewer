@@ -17,11 +17,23 @@ describe('pageSettings', () => {
 describe('emulatorOptions', () => {
   // EmulatorJS's own default is "enabled": the main loop waits for requestAnimationFrame.
   it("turns EmulatorJS's vsync setting off, so a frame never waits for the display", () => {
-    expect(emulatorOptions({ threads: false, vsync: false })).toEqual({ vsync: 'disabled' })
+    expect(emulatorOptions({ threads: false, vsync: false })).toMatchObject({ vsync: 'disabled' })
   })
 
-  it('leaves EmulatorJS at its own default with ?vsync=1', () => {
-    expect(emulatorOptions({ threads: true, vsync: true })).toEqual({})
+  it('leaves EmulatorJS at its own vsync with ?vsync=1', () => {
+    expect(emulatorOptions({ threads: true, vsync: true })).not.toHaveProperty('vsync')
+  })
+
+  // Scene: the player taps a move on the lower screen (#175). melonDS's own default, Mouse, moves a
+  // cursor by the mouse's moves; Touch takes the point under the pointer.
+  it("touches the lower screen at the pointer's point", () => {
+    expect(emulatorOptions({ threads: false, vsync: false })).toEqual({
+      vsync: 'disabled',
+      melonds_touch_mode: 'Touch',
+    })
+    expect(emulatorOptions({ threads: true, vsync: true })).toEqual({
+      melonds_touch_mode: 'Touch',
+    })
   })
 })
 

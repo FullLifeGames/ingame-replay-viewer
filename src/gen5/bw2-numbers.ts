@@ -1,6 +1,7 @@
 // The numbers of Black 2 (USA) that the Gen 5 spike (#72) reads from a pinned pokebw2 checkout.
 // scripts/gen5-bw2.ts generates them into build/gen5/bw2.json at run time (D4); nothing of pokebw2
 // is committed, and the pure modules here take the numbers as input and hold none of the game's.
+import type { ActionNumbers } from './bw2-action-numbers.ts'
 import type { EffectNumbers, FlowNumbers } from './bw2-flow-numbers.ts'
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
 
@@ -306,9 +307,10 @@ export type FormNumbers = Readonly<Record<string, number>>
  * since the forms did (#140), 5 since a move's switch, the no-effect abilities and the move line's
  * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144), 8
  * since a background holds its season and variant (#161), 9 since the effects hold the values of
- * Rest's sleep and of confusion and Thief's look (#162); the files before the text box carry
- * none. */
-export const BW2_NUMBERS_VERSION = 9
+ * Rest's sleep and of confusion and Thief's look (#162), 10 since the player's action joined
+ * (#175), 11 since the action holds the client's cmdLimitTime (#175); the files before the text
+ * box carry none. */
+export const BW2_NUMBERS_VERSION = 11
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {
@@ -343,4 +345,5 @@ export interface Bw2Numbers extends ServerCmdTable, AdapterNumbers {
   textBox: TextBoxNumbers
   gauge: GaugeNumbers
   forms: FormNumbers
+  action: ActionNumbers
 }

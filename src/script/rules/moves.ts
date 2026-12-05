@@ -17,6 +17,7 @@ import {
   refIfAny,
   refOf,
   refStandingIn,
+  targetOf,
 } from '../refs'
 import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
@@ -45,7 +46,7 @@ function spreadOf(
   if (spread === undefined) return {}
   const slots = spread === true ? [] : spread.split(',')
   const active = bySide(battle, (side) => side.active)
-  return { spread: slots.map((slot) => refStandingIn(active, slot, at)) }
+  return { spread: slots.map((slot) => refStandingIn(battle, active, slot, at)) }
 }
 
 const zPowerRule = (kind: 'zPower' | 'zBroken') => ({
@@ -61,7 +62,7 @@ export const MOVE_RULES = {
     arity: 3,
     reads: ['from', 'anim', 'miss', 'still', 'notarget', 'zeffect', 'spread'],
     build: ({ line, args: [, user, move, target], kwArgs, battle }) => {
-      const ref = refIfAny(battle, target, line)
+      const ref = targetOf(battle, target, line)
       const { move: name, ...zMove } = zMoveOf(move, kwArgs.zeffect)
       return [
         {
@@ -85,7 +86,7 @@ export const MOVE_RULES = {
     arity: 3,
     reads: [],
     build: ({ line, args: [, user, move, target], battle }) => {
-      const ref = refIfAny(battle, target, line)
+      const ref = targetOf(battle, target, line)
       return [
         {
           kind: 'prepare',
@@ -101,7 +102,7 @@ export const MOVE_RULES = {
     arity: 3,
     reads: ['miss', 'notarget', 'spread'],
     build: ({ line, args: [, user, move, target], kwArgs, battle }) => {
-      const ref = refIfAny(battle, target, line)
+      const ref = targetOf(battle, target, line)
       return [
         {
           kind: 'anim',

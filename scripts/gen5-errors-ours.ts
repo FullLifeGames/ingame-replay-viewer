@@ -93,6 +93,7 @@ export const OUR_PARTS: OurParts = {
   ],
   "a server command's or its format's name": [
     'backend/blocks.ts bytesOf command.command',
+    'menu.ts openMenu command',
     'server-cmd.ts packCommands entry.command',
     'server-cmd.ts packCommands table.commandFormats[entry.command]',
     'server-cmd.ts packFormatted entry.command',
@@ -111,6 +112,7 @@ export const OUR_PARTS: OurParts = {
     'direct-park.ts opponentClass sides.opponentClass',
     'direct-park.ts setupWords sides.background',
     'direct-park.ts variantFlag sides.background',
+    'menu.ts readPick Object.keys(kinds).find((one) => kinds[one] === kind)',
     'pkm-fields.ts memberValues GENDER_CONSTANTS[p.gender]',
     'routine-layout.ts checkLayout boot[0]',
   ],
@@ -143,6 +145,7 @@ export const OUR_PARTS: OurParts = {
     'backend/teams.ts partyMon species',
     'backend/teams.ts previewOnly member.species',
     'backend/teams.ts unshown species',
+    'scripts/gen5-menu-battle.ts ppOf name',
   ],
   "a member, a struct or a symbol by pokebw2's name, or our name of a write": [
     'battle-check.ts field name',

@@ -96,11 +96,15 @@ const DOUBLES_INTRO = [
 export const DOUBLES_NEXT = DOUBLES_INTRO.length
 
 /**
- * The battle script of a short double: Alice's Dugtrio and Skarmory meet Bob's Tyranitar and
- * Zapdos, each side's left one first, then `lines` (#157).
+ * The log of a short double: Alice's Dugtrio and Skarmory meet Bob's Tyranitar and Zapdos, each
+ * side's left one first, then `lines` (#157).
  */
+export const doublesLogOf = (...lines: string[]): string =>
+  `${[...DOUBLES_INTRO, ...lines].join('\n')}\n`
+
+/** The battle script of the short double of `doublesLogOf`. */
 export const doublesScriptOf = (...lines: string[]): BattleScript =>
-  buildBattleScript(`${[...DOUBLES_INTRO, ...lines].join('\n')}\n`)
+  buildBattleScript(doublesLogOf(...lines))
 
 /** The events of `script` from the given lines on. */
 export function eventsFrom(script: BattleScript, line: number): ScriptEvent[] {

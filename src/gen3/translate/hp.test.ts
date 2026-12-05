@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { itemOf, moveOf } from '../tables/lookup'
-import { plain, sceneOf, streamOfLog } from '../testing'
+import { gen9SceneOf, plain, sceneOf, streamOfLog } from '../testing'
 import { STATUS_ANIM } from './status'
 
 const hp = (side: 'near' | 'far', value: number) => ({ op: 'hp', side, hp: value })
@@ -140,6 +140,67 @@ describe('heals', () => {
       "Dugtrio's HP was restored.",
       hp('far', 60),
       'Dugtrio had its energy drained!',
+    ])
+  })
+
+  // gen9ou-2719658327: Revival Blessing heals a fainted Pokémon on the bench (#163).
+  it('prints the line alone for a heal of a Pokémon on the bench', () => {
+    const scene = gen9SceneOf(
+      '|-damage|p2a: Tyranitar|0 fnt',
+      '|faint|p2a: Tyranitar',
+      '|switch|p2a: Metagross|Metagross|100/100',
+      '|move|p2a: Metagross|Revival Blessing|p2a: Metagross',
+      '|-heal|p2: Tyranitar|50/100|[from] move: Revival Blessing',
+    )
+    const heal = scene.steps.filter((_, index) => scene.lines[index] === NEXT + 4)
+    expect(heal).toEqual(["The opposing Tyranitar's HP was restored."])
+  })
+})
+
+// `BattleScript_EffectHealingWishRestore` clears the status after the bar (`clearstatus`,
+// `updatestatusicon`); the log gives the heal's HP with no status (smogtours-gen6ou-995596, #164).
+describe('a heal that cures the status', () => {
+  const HEALING_WISH = '[from] move: Healing Wish'
+  const healAt = (...lines: string[]) =>
+    streamOfLog(...lines)
+      .instructions.filter(({ line, instruction }) => line === NEXT + 1 && instruction.op !== 'end')
+      .map(({ instruction }) => plain(instruction))
+
+  it('clears the status icon right after the bar when the HP shows none', () => {
+    const steps = healAt('|-status|p1a: Dugtrio|brn', `|-heal|p1a: Dugtrio|100/100|${HEALING_WISH}`)
+    expect(steps.slice(0, 2)).toEqual([
+      hp('near', 100),
+      { op: 'status', side: 'near', slot: 0, status: 'none' },
+    ])
+    expect(steps).toHaveLength(3)
+  })
+
+  // The rule reads the HP line, not the cause: the icon follows the HP line Showdown sends, which
+  // carries the status whenever the Pokémon has one. Six simulated doubles heal by Leftovers,
+  // Grassy Terrain or no cause a Pokémon whose name and index a disguised Zoroark shares, and
+  // their HP shows no status while the icon knows one.
+  it('clears the status icon after a heal by an item when the HP shows none', () => {
+    const steps = healAt(
+      '|-status|p1a: Dugtrio|brn',
+      '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
+    )
+    expect(steps).toEqual([
+      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number },
+      { op: 'anim', side: 'near', anim: 'heldItemEffect' },
+      { op: 'anim', side: 'near', anim: 'simpleHeal' },
+      hp('near', 100),
+      { op: 'status', side: 'near', slot: 0, status: 'none' },
+    ])
+  })
+
+  it('leaves the icon of a heal whose HP shows the status', () => {
+    const steps = healAt(
+      '|-status|p1a: Dugtrio|brn',
+      `|-heal|p1a: Dugtrio|100/100 brn|${HEALING_WISH}`,
+    )
+    expect(steps.map((step) => (typeof step === 'string' ? 'print' : step.op))).toEqual([
+      'hp',
+      'print',
     ])
   })
 })
