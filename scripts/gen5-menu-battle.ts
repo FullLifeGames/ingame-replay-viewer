@@ -5,6 +5,7 @@
 // what a player's own has, as the party list shows its level and HP in numbers. Pure:
 // scripts/gen5-menu.ts loads this module through Vite's module runner, as src/script/ needs it, and
 // plays it. Thrown away with the script, or kept by #177's word.
+import { FULL_EXP } from '../src/gen5/backend/live-party.ts'
 import { gen5, gen5Move, moveEntry } from '../src/gen5/backend/names.ts'
 import { buildGen5Replay, type Gen5Replay, type ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { clientOf, monIdOf } from '../src/gen5/backend/slots.ts'
@@ -231,10 +232,6 @@ function refusalOf(choice: Choice, numbers: PrintNumbers): Update['refused'] {
   if (fallbacks.length > 0) throw new Error(`the font lacks a character of: ${reason}`)
   return { pick: `move ${move}`, keys: keysOf({ ...choice, pick: { move } }), blocks }
 }
-
-/** More experience than any species needs for level 100. The game computes a party Pokémon's
- * level from it as the party list opens, and the backend writes none. */
-const FULL_EXP = 2_000_000
 
 /** The near party as a player's own: four moves each, the experience of level 100 and the max HP
  * that the party list computes. */

@@ -62,6 +62,12 @@ export const PKM: PkmNumbers = {
       id: at(8, 4),
       species: at(12, 2),
       item: at(14, 2),
+      spdEV: at(16, 2),
+      spaEV: at(18, 2),
+      speEV: at(20, 2),
+      defEV: at(22, 2),
+      atkEV: at(24, 2),
+      hpEV: at(26, 2),
     }),
     PkmBlockB: layout(CHUNK, {
       nature: at(0, 1),
