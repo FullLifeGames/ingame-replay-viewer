@@ -15,7 +15,7 @@ import { loadBuildConfig } from '../scripts/rom-config.ts'
 import { WASM_BUILD_STEPS } from '../scripts/wasm-link.ts'
 import { labelOf } from './page-text.ts'
 import { guardRequests } from './requests.ts'
-import { DUMP, missingForModule, status as runStatus, waitFor } from './wasm-hook.ts'
+import { DUMP, missingForModule, report, status as runStatus, waitFor } from './wasm-hook.ts'
 
 const SIZE = loadBuildConfig().baseRom.size
 const DUMP_INPUT = 'Your US Emerald (stays in this tab)'
@@ -118,7 +118,7 @@ test("a wrong file's late refusal leaves the running game's status line alone", 
 test('a wrong file picked during the run leaves the game playing, and Restart plays the dump that passed', async ({
   page,
   baseURL,
-}) => {
+}, testInfo) => {
   const missing = missingForModule()
   test.skip(
     missing.length > 0,
@@ -136,12 +136,21 @@ test('a wrong file picked during the run leaves the game playing, and Restart pl
   await expect(status).toHaveText(/^Your dump is US Emerald/, { timeout: 180_000 })
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 60_000 })
-  const before = await waitFor(page, (run) => run.frame >= 60, 60_000)
+  // Three seconds in, past the start, whose sound fills the ring first.
+  const before = await waitFor(page, (run) => run.frame >= 180, 60_000)
 
-  await page.getByLabel(DUMP_INPUT).setInputFiles(zeros(SIZE))
+  // A file on disk, as a visitor picks one: a buffer would travel to the page through the
+  // test's own channel and cost the page's main thread a copy that no pick costs.
+  const wrong = testInfo.outputPath('not-emerald.gba')
+  writeFileSync(wrong, '')
+  truncateSync(wrong, SIZE)
+  await page.getByLabel(DUMP_INPUT).setInputFiles(wrong)
   await expect(status).toHaveText(REFUSAL, { timeout: 60_000 })
   const refused = await waitFor(page, () => true, 1_000)
   const played = await waitFor(page, (run) => run.frame > refused.frame + 60, 60_000)
+  const underruns = [before, refused, played].map((run) => run.audio.underruns).join(', ')
+  const frames = [before, refused, played].map((run) => run.frame).join(', ')
+  report({ stream: 'smogtours-gen3ou-994052', frames, underruns })
   expect(refused.frame).toBeGreaterThan(before.frame)
   expect(played.audio.state).toBe('running')
   expect(played.audio.underruns).toBe(before.audio.underruns)
