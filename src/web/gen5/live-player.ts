@@ -68,6 +68,9 @@ const stopOf = (error: unknown) =>
     ? refusedLine(error.refusal)
     : stopLine((error as Error).message)
 
+/** The status line while a round plays: the late line while the round prints it (D7). */
+const playingLine = (print: string | undefined) => (print === LATE_LINE ? LATE_LINE : LIVE_PLAYING)
+
 class LivePlayer {
   readonly battle = new LiveFollow()
   readonly choices: LiveChoice[] = []
@@ -111,7 +114,7 @@ class LivePlayer {
     if (this.stopped !== undefined) return
     const before = this.battle.receive(room, text)
     const { error } = this.battle.battle
-    if (error !== undefined && error !== before.error) {
+    if (error !== undefined && text.split('\n').includes(`|error|${error}`)) {
       this.print = showdownLine(error)
       this.answeredRqid = undefined
     }
@@ -149,7 +152,17 @@ class LivePlayer {
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin(files)
     else if (running === undefined) this.round(files)
-    else if (this.atPick(running) && this.outrun(running)) this.close(files)
+    else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files)
+  }
+
+  /** `running`, its menu's request replaced by a new one for the same decision: Showdown sends
+   * one after it refused a choice, and the log stays as it was. */
+  private renew(running: Running): Running {
+    const { request, log } = this.battle.battle
+    const asked = running.request
+    if (asked === undefined || request === undefined || log !== running.log) return running
+    if (menuOf(request) === menuOf(asked)) running.request = request
+    return running
   }
 
   private begin({ numbers, routine }: Files): void {
@@ -196,8 +209,8 @@ class LivePlayer {
       menu === 'turn' && request ? ppCommands(request, this.battle.frontMonId(numbers)) : []
     const plan = roundRun(numbers, this.adapter, { print: this.print, blocks, pp, menu })
     this.queue({ kind: 'round', plan, request: menu && request, log })
+    this.deps.say(playingLine(this.print))
     this.print = undefined
-    this.deps.say(LIVE_PLAYING)
   }
 
   private checkEnd(): void {
@@ -250,8 +263,10 @@ class LivePlayer {
 
   answered(press: number, refusal?: string): void {
     if (press !== this.choices.length || refusal === undefined) return
-    if (refusal === 'late') this.print = LATE_LINE
-    else this.answeredRqid = undefined
+    if (refusal === 'late') {
+      this.print = LATE_LINE
+      this.deps.say(LATE_LINE)
+    } else this.answeredRqid = undefined
     this.step()
   }
 }

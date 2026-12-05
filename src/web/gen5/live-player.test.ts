@@ -9,7 +9,7 @@ import type { RunPlan, RunReport } from '../../gen5/hook'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { type LiveDeps, livePlayer } from './live-player'
-import { LATE_LINE, refusalLine, stopLine } from './live-words'
+import { LATE_LINE, LIVE_PLAYING, refusalLine, showdownLine, stopLine } from './live-words'
 
 // Invented numbers: sAdapters and the adapter's address in it, the client's actions, and the
 // fixtures' layouts with room for six Pokémon. None comes from the game.
@@ -220,6 +220,57 @@ describe('livePlayer at a menu', () => {
     const page = next?.steps.find((step) => step.kind === 'write' && step.name === 'refused1-text')
     expect(page).toBeDefined()
     expect(LATE_LINE).toBe('Your Showdown tab chose first.')
+  })
+
+  // Scene: the add-on says the Showdown tab chose first; the page's status line says it too (D7).
+  it('says the late line in the status line until the next round', async () => {
+    const { live, end, answer, turn, said } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    live.answered(1, 'late')
+    expect(said.at(-1)).toBe(LATE_LINE)
+    turn('move 2')
+    expect(said.at(-1)).toBe(LATE_LINE)
+    end()
+    expect(said.at(-1)).toBe(LIVE_PLAYING)
+  })
+
+  // Scene: Showdown refuses the same switch twice, a trap the try reveals; each refusal prints.
+  it("prints Showdown's refusal each time it comes, the same text too", async () => {
+    const { live, plans, end, answer, game } = await atFirstMenu()
+    const error = "|error|[Unavailable choice] Can't switch: The active Pokémon is trapped"
+    for (const press of [1, 2]) {
+      answer(FIGHT + gen5Move('Hydro Pump'))
+      end()
+      expect(live.choices()).toHaveLength(press)
+      const queued = plans.length
+      live.receive(ROOM_ID, error)
+      expect(plans, `refusal ${String(press)}`).toHaveLength(queued + 1)
+      const print = plans.at(-1)?.steps.find((s) => s.kind === 'write' && s.name === 'refused1')
+      expect(print, `refusal ${String(press)}`).toBeDefined()
+      expect(names(plans.at(-1))).toContain('write menu-turn')
+    }
+    expect(showdownLine(error.slice('|error|'.length))).toMatch(/^Can't switch/)
+    expect(game.live.p1.error).toBeUndefined()
+  })
+
+  // Scene: Showdown's refusal comes with a new request for the same decision; the menu that
+  // opens again answers the new request, and a chat line then closes nothing.
+  it("answers Showdown's new request after its refusal", async () => {
+    const { live, plans, end, answer, atPick, game } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    const old = game.live.p1.request?.rqid ?? 0
+    const json = game.messages.p1.findLast((text) => text.startsWith('|request|')) ?? ''
+    live.receive(ROOM_ID, "|error|[Unavailable choice] Can't switch: The active Pokémon is trapped")
+    live.receive(ROOM_ID, json.replace(`"rqid":${String(old)}`, `"rqid":${String(old + 50)}`))
+    atPick()
+    live.receive(ROOM_ID, '|c|☆p2|hi')
+    expect(names(plans.at(-1))).not.toContain('until closed')
+    expect(live.progress()).toMatchObject({ phase: 'menu', rqid: old + 50 })
+    answer(FIGHT + gen5Move('Rapid Spin'))
+    end()
+    expect(live.choices().at(-1)?.choice).toBe(`move 2|${String(old + 50)}`)
   })
 
   // Scene: a chat line or a timer line reaches the page while the menu stands open.
