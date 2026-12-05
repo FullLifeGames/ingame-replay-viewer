@@ -1,6 +1,8 @@
 // The avatar of the far trainer (#161), which picks its class in Black 2. A player who reconnects
-// may have a `|player|` line that names none, so the last avatar the side named counts, as in the
-// Gen 3 backend (src/gen3/translate/intro.ts). The near trainer's class does not show in a battle.
+// may have a `|player|` line that names none, so the last avatar the side named counts
+// (src/script/avatar-names.ts), as in the Gen 3 backend. The near trainer's class does not show in
+// a battle.
+import { lastAvatar } from '../../script/avatar-names.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { Bw2Numbers } from '../bw2-numbers.ts'
 import { spelledClass } from '../trainer-class.ts'
@@ -17,10 +19,8 @@ export function farAvatar(
   script: BattleScript,
   classes: Bw2Numbers['entry']['trainerClasses'],
 ): FarAvatar {
-  const named = script.events
-    .filter((event) => event.kind === 'player')
-    .findLast((event) => event.side === 'far' && event.avatar !== undefined)
-  if (named?.avatar === undefined) return { avatar: undefined, fallbacks: [] }
+  const named = lastAvatar(script.events, 'far')
+  if (named === undefined) return { avatar: undefined, fallbacks: [] }
   const { line, avatar } = named
   if (spelledClass(classes, avatar) !== undefined) return { avatar, fallbacks: [] }
   const detail = `no trainer class in the game matches "${avatar}"`

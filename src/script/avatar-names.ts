@@ -1,6 +1,21 @@
 // The rule that turns a player's Showdown avatar into one of a game's own names (#20, #143). Each
 // game backend hands it the names of its game and lists none itself: an avatar finds the name it
 // spells, whole or by a tail of the name's words, and a key that two names share finds none.
+// Which of a player's avatars counts (#161) is the same for each game too.
+import type { ScriptEvent } from './events'
+import type { Side } from './types'
+
+type NamedPlayer = Extract<ScriptEvent, { kind: 'player' }> & { readonly avatar: string }
+
+const namesAvatar = (event: ScriptEvent): event is NamedPlayer =>
+  event.kind === 'player' && event.avatar !== undefined
+
+/**
+ * The last `player` event in which `side` names an avatar: the line of a reconnect may name none,
+ * which keeps the one before.
+ */
+export const lastAvatar = (events: readonly ScriptEvent[], side: Side): NamedPlayer | undefined =>
+  events.filter(namesAvatar).findLast((event) => event.side === side)
 
 /** Lowercase letters and digits only: `Deck_Hand-F` and `deckhandf` share a key. */
 export const keyOf = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]/g, '')

@@ -76,7 +76,7 @@ export interface Fallback {
 
 /**
  * Whether the game shows something in place of `fallback`'s content gap: a phrase, a character, a
- * form, a move, an ability, an item or an avatar. A mechanic the game lacks is a content gap too, but nothing
- * shows in its place either way, so a test replay may list it.
+ * form, a move, an ability, an item or an avatar. A mechanic the game lacks is a content gap too,
+ * but nothing shows in its place either way, so a test replay may list it.
  */
 export const showsInPlace = (fallback: Fallback): boolean => fallback.kind !== 'mechanic'
