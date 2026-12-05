@@ -189,13 +189,16 @@ function createViewer(view: WasmView) {
   }
   drawLoop(view, runs, changeSpeed)
 
-  const play = async (stream?: ListedPick): Promise<StatusLine | undefined> => {
+  const play = async (
+    stream?: ListedPick,
+    built = dumps.get(),
+  ): Promise<StatusLine | undefined> => {
     const ticket = runs.nextPlay()
     const picked = stream ?? pickedStream(choice)
     // Before the context resumes, a paused run's sound leaves the speakers (R39).
     const press = soundForPress(runs, ticket, audio)
     try {
-      const [module, chosen, sound] = await Promise.all([dumps.get(), picked, press.sound])
+      const [module, chosen, sound] = await Promise.all([built, picked, press.sound])
       if (module === undefined) throw new SessionError(PICK_DUMP)
       if (chosen === undefined) throw new SessionError(PICK_REPLAY)
       // A later Start or Restart came while this one waited; that one runs.
@@ -224,8 +227,11 @@ function createViewer(view: WasmView) {
     /** A failed pick says that this game plays on (#69). */
     playing: () => playingGame(runs.current),
     play,
-    /** The stream that ran last, from its start; the picked replay when none ran yet. */
-    restart: () => play(last),
+    /**
+     * The stream that ran last, from its start; the picked replay when none ran yet. A wrong file
+     * picked since leaves the dump that passed to it, as on the mGBA page (#165).
+     */
+    restart: () => play(last, dumps.passed()),
     changeSpeed,
     /** Pauses or plays the current run; the sound's call runs inside the caller's event. */
     togglePause: () => toggleCurrent(runs, audio, view.shownReplay()),

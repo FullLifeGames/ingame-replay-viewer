@@ -91,7 +91,7 @@ Vite accepts the `.ts.net` host name (`server.allowedHosts` in `vite.config.ts`)
 
 ## Your dump
 
-The page reads your dump in this tab. Its picker takes any file: a phone greys out a `.gba` file when the picker filters by that extension, and the checks refuse any other file. It checks the file's size and then its SHA1 against `rom/gen3/build.json`, so a file of another size is refused before the page reads it. It applies the patch and keeps the patched ROM in memory. It never uploads the dump and never stores it: no IndexedDB, no local storage, no savestate. mGBA's file system stays in memory, and its autosave is off. A reload forgets the dump.
+The page reads your dump in this tab. Its picker takes any file: a phone greys out a `.gba` file when the picker filters by that extension, and the checks refuse any other file. It checks the file's size and then its SHA1 against `rom/gen3/build.json`, so a file of another size is refused before the page reads it. A file refused during a run leaves the game playing, and Restart starts the run over from the dump that passed, on both pages. Start plays only after a dump passes again. It applies the patch and keeps the patched ROM in memory. It never uploads the dump and never stores it: no IndexedDB, no local storage, no savestate. mGBA's file system stays in memory, and its autosave is off. A reload forgets the dump.
 
 Besides its own files, each page sends only GET requests. The emulator page fetches the two `/rom/` files from its own server. The viewer fetches the glue `/wasm/irv-emerald.js`, the module patch `/wasm/irv-emerald-wasm.bps` and the slot file `/rom/replay-slot.json`. Both fetch a replay JSON from `replay.pokemonshowdown.com` when you load a replay by link or ID.
 

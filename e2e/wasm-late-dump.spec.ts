@@ -2,8 +2,9 @@
 // made here, never a dump. A wrong file of US Emerald's size, picked just before the user's US
 // Emerald, is refused only after the game began: its late answer leaves the running game's
 // status line alone. That test reads the user's US Emerald by the build's rule and skips without
-// it or without the module. A file of another size is refused before the page reads a byte of
-// it, so a large file of another game costs no read and no hash.
+// it or without the module, as does the test of Restart after a wrong file picked during the run,
+// which plays the last dump that passed. A file of another size is refused before the page reads a
+// byte of it, so a large file of another game costs no read and no hash.
 import { truncateSync, writeFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
@@ -103,6 +104,42 @@ test("a wrong file's late refusal leaves the running game's status line alone", 
   await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 1_000 })
   const after = await waitFor(page, (run) => run.frame > before.frame + 60, 60_000)
   expect(after.runs).toEqual(before.runs)
+  expect(errors).toEqual([])
+  expect(requests).toEqual([])
+})
+
+// The tester's finding 1 of #165: Restart after a refused pick showed the refusal again and
+// played nothing; it restarts the run with the dump that passed, as the mGBA page does.
+test('Restart after a wrong file picked during the run plays the dump that passed', async ({
+  page,
+  baseURL,
+}) => {
+  const missing = missingForModule()
+  test.skip(
+    missing.length > 0,
+    `missing ${missing.join(', ')}; run ${WASM_BUILD_STEPS}, or set IRV_BASE_ROM`,
+  )
+  test.setTimeout(300_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const requests = await guardRequests(page, baseURL)
+  await page.goto('/')
+  await page.getByLabel('1x').check()
+  const status = page.getByRole('status')
+
+  await page.getByLabel(DUMP_INPUT).setInputFiles(DUMP)
+  await expect(status).toHaveText(/^Your dump is US Emerald/, { timeout: 180_000 })
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 60_000 })
+  const before = await waitFor(page, (run) => run.frame >= 60, 60_000)
+
+  await page.getByLabel(DUMP_INPUT).setInputFiles(zeros(SIZE))
+  await expect(status).toHaveText(REFUSAL, { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Restart' }).click()
+  await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 60_000 })
+  const after = await waitFor(page, (run) => run.runs.started > before.runs.started, 60_000)
+  expect(after.runs.started).toBe(before.runs.started + 1)
+  expect(after.runs.live).toBe(1)
   expect(errors).toEqual([])
   expect(requests).toEqual([])
 })
