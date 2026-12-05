@@ -78,7 +78,7 @@ Order after milestone 2 (user, 22.11.2026): milestone 3 starts first, and Gen 5 
    - A block by Protect or Wide Guard says its line and leaves out the game's animation, in singles too.
    - For #168: Champions formats, open team sheets, the sets in the team list, and a check of Tera and Mega Evolution in a double on purpose.
    - Black 2 refuses a double by name until #167. Its backend then has to play or refuse Illusion beside the Pokémon it copies, which the battle script names as one team member in two positions.
-   - Open: which Champions mechanics the expansion covers.
+   - The pinned expansion plays Champions as a generation of its own: its rules, its Megas, its abilities and its lines for a hit four times or a quarter as effective. Since #168 the viewer prints those lines ("It's extremely effective!", "It's mostly ineffective…"). The expansion lacks the ability Special Order, whose line shows without a pop-up and which "Not shown in the game" lists by name. In 215 public Champions logs, checked on 05.12.2026, nothing else was missing.
 5. **Viewer v2.** Jump to a turn, flip sides, exact HP for random formats (re-running the battle from the published seed and inputs), backgrounds per format, music, rating display.
 6. **Gen 5.** Black 2/White 2 driven from outside: first Gen 1–5 formats, then newer ones.
    - Starts with a time-boxed spike in wave 5 (#72; user, 24.11.2026), on Black 2 (USA) from the user's dump.

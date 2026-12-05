@@ -9,6 +9,7 @@ import type { BattlerPosition } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
 import { splitForPrint } from '../text/charset'
 import { type Mon, type NamedMon, nameMon } from '../text/names'
+import type { Said } from '../text/phrases'
 import { Active, namedPosition } from './active'
 import type { SpreadHit, Spreads } from './spread-order'
 
@@ -57,8 +58,8 @@ export interface MultiHit {
   /** Whether the target that the count line names faints in the move's own lines. */
   readonly faints: boolean
   hits: number
-  /** The effectiveness of the hits, said once after the last. */
-  effectiveness: 'super' | 'resisted' | undefined
+  /** The effectiveness of the hits with its tier, said once after the last. */
+  effectiveness: Said | undefined
 }
 
 /** Lines that wait for the faint of `who`. */

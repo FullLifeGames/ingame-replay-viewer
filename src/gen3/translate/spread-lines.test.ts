@@ -124,3 +124,38 @@ describe('those a spread move knocks out', () => {
     expect(textOf(scene).at(-1)).toBe('A critical hit on Skarmory!')
   })
 })
+
+// Champions' tiers (#168): `ShouldPrintTwoFoesMessage` (src/battle_script_commands.c) joins two
+// foes only when both hits have the same result, and a tier 2 result is not a tier 1 one.
+describe("the effectiveness tiers of Champions' spread moves", () => {
+  const both = (user: string, kind: string, tiers: readonly [string, string]) =>
+    textOf(
+      doublesSceneOf(
+        `|move|${user}|Rock Slide|p2a: Tyranitar|[spread] p2a,p2b`,
+        `|-${kind}|p2a: Tyranitar|${tiers[0]}`,
+        `|-${kind}|p2b: Zapdos|${tiers[1]}`,
+        '|-damage|p2a: Tyranitar|50/100',
+        '|-damage|p2b: Zapdos|40/100',
+      ),
+    ).slice(1)
+
+  it('say each foe on its own line when their tiers differ', () => {
+    expect(both('p1a: Dugtrio', 'supereffective', ['2', '1'])).toEqual([
+      "It's extremely effective on the opposing Tyranitar!",
+      "It's super effective on the opposing Zapdos!",
+    ])
+    expect(both('p1a: Dugtrio', 'resisted', ['1', '2'])).toEqual([
+      "It's not very effective on the opposing Tyranitar.",
+      "It's mostly ineffective on the opposing Zapdos.",
+    ])
+  })
+
+  it('say two foes of tier 2 alike in one line', () => {
+    expect(both('p1a: Dugtrio', 'supereffective', ['2', '2'])).toEqual([
+      "It's extremely effective on the opposing Tyranitar and Zapdos!",
+    ])
+    expect(both('p1b: Skarmory', 'resisted', ['2', '2'])).toEqual([
+      "It's mostly ineffective on the opposing Zapdos and Tyranitar.",
+    ])
+  })
+})

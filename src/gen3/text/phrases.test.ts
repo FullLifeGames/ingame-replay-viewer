@@ -64,8 +64,10 @@ describe('move phrases (P1)', () => {
     )
     expect(event).toMatchObject({ crit: true, effectiveness: 'super' })
     expect(critical()).toBe('A critical hit!')
-    expect(effective('super')).toBe("It's super effective!")
-    expect(effective('resisted')).toBe("It's not very effective…")
+    expect(effective({ effectiveness: 'super' })).toBe("It's super effective!")
+    expect(effective({ effectiveness: 'resisted' })).toBe("It's not very effective…")
+    expect(effective({ effectiveness: 'super', tier: 2 })).toBe("It's extremely effective!")
+    expect(effective({ effectiveness: 'resisted', tier: 2 })).toBe("It's mostly ineffective…")
   })
 
   it('counts the hits of a multi-hit move, one in the singular', () => {

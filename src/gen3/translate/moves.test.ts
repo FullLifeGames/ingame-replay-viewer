@@ -271,12 +271,14 @@ describe('move results', () => {
       '|-fail|p2a: Tyranitar',
       '|-crit|p2a: Tyranitar',
       '|-resisted|p2a: Tyranitar',
+      '|-supereffective|p2a: Tyranitar|2',
     )
     expect(scene.map(plain)).toEqual([
       "It doesn't affect Dugtrio…",
       'But it failed!',
       'A critical hit!',
       "It's not very effective…",
+      "It's extremely effective!",
     ])
   })
 })
