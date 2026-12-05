@@ -379,15 +379,6 @@ REPLAY_TEST("Double: the outro shows a hidden right mon and leaves a fainted one
     }
 }
 
-// The healthbox of a mon with a gimmick shows the gimmick's indicator in place of "Lv", drawn with
-// the indicator's palette (replay_tera.c, replay_mega.c).
-static bool32 ShowsIndicator(u32 battler, u32 paletteTag)
-{
-    const struct Sprite *indicator = &gSprites[gBattleStruct->gimmick.indicatorSpriteId[battler]];
-
-    return !indicator->invisible && indicator->oam.paletteNum == IndexOfSpritePaletteTag(paletteTag);
-}
-
 // A gimmick at a right position (#168): TERA and MEGA_EVOLVE act on the battler at the op's
 // position, and the other three keep their own state.
 REPLAY_TEST("Double: TERA at the near right position tints that battler alone")
@@ -414,7 +405,7 @@ REPLAY_TEST("Double: TERA at the near right position tints that battler alone")
             bool32 isTera = (battler == REPLAY_POSITION_NEAR_RIGHT);
 
             EXPECT_EQ(GetActiveGimmick(battler), isTera ? GIMMICK_TERA : GIMMICK_NONE);
-            EXPECT_EQ(ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL), isTera);
+            EXPECT_EQ(ReplayTest_ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL), isTera);
             if (!isTera)
                 EXPECT(ReplayTest_IsPaletteBlended(battler, 0, RGB_BLACK));
         }
@@ -444,7 +435,7 @@ REPLAY_TEST("Double: MEGA_EVOLVE at the far right position changes that battler'
             bool32 isMega = (battler == REPLAY_POSITION_FAR_RIGHT);
 
             EXPECT_EQ(GetActiveGimmick(battler), isMega ? GIMMICK_MEGA : GIMMICK_NONE);
-            EXPECT_EQ(ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL), isMega);
+            EXPECT_EQ(ReplayTest_ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL), isMega);
             if (!isMega)
             {
                 EXPECT_EQ(gBattleMons[battler].species, sLeads[battler]);

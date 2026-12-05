@@ -32,14 +32,6 @@ static const struct Sprite *GetIndicator(u32 battler)
     return &gSprites[gBattleStruct->gimmick.indicatorSpriteId[battler]];
 }
 
-// The healthbox shows the Mega mark in place of "Lv", drawn with the mark's palette.
-static bool32 ShowsMegaIndicator(u32 battler)
-{
-    const struct Sprite *indicator = GetIndicator(battler);
-
-    return !indicator->invisible && indicator->oam.paletteNum == IndexOfSpritePaletteTag(TAG_MEGA_INDICATOR_PAL);
-}
-
 REPLAY_TEST("MEGA_EVOLVE plays the Mega Evolution animation between the two lines")
 {
     u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
@@ -102,7 +94,7 @@ REPLAY_TEST("The far healthbox shows the Mega mark in place of Lv")
     THEN
     {
         EXPECT_NE(IndexOfSpritePaletteTag(TAG_MEGA_INDICATOR_PAL), 0xFF);
-        EXPECT(ShowsMegaIndicator(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL));
     }
 }
 
@@ -122,7 +114,7 @@ REPLAY_TEST("The near healthbox shows the Mega mark in place of Lv")
     {
         EXPECT_EQ(nearMon->species, SPECIES_VENUSAUR_MEGA);
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_MEGA);
-        EXPECT(ShowsMegaIndicator(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL));
     }
 }
 
@@ -201,7 +193,7 @@ REPLAY_TEST("A Mega switched out and back keeps its Mega species and its mark")
         EXPECT_EQ(farMon->species, SPECIES_VENUSAUR_MEGA);
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_VENUSAUR_MEGA);
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_MEGA);
-        EXPECT(ShowsMegaIndicator(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL));
     }
 }
 

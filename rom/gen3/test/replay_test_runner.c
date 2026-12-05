@@ -309,6 +309,13 @@ bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color)
     return TRUE;
 }
 
+bool32 ReplayTest_ShowsIndicator(u32 battler, u32 paletteTag)
+{
+    const struct Sprite *indicator = &gSprites[gBattleStruct->gimmick.indicatorSpriteId[battler]];
+
+    return !indicator->invisible && indicator->oam.paletteNum == IndexOfSpritePaletteTag(paletteTag);
+}
+
 static void CB2_ReplayTest_Done(void)
 {
     Replay_Unload();
