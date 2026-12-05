@@ -57,13 +57,17 @@ class SteadySide extends Side {
   }
 }
 
-/** A fresh @pkmn/client battle over the full dex; `|gen|` switches it to the log's generation. */
+/**
+ * A fresh @pkmn/client battle over the full dex; `|gen|` switches it to the log's generation. Each
+ * generation holds what the dex knows, also a species its games lack, since formats such as National
+ * Dex play them.
+ */
 export function newBattle(): Battle {
   return new Battle(
     // @pkmn/client 0.7.4 pins @pkmn/data ^0.10 and types its Battle against that copy; our
     // 0.11 Generations has the same shape (plan D2).
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- see above
-    new Generations(Dex as GenerationsDex),
+    new Generations(Dex as GenerationsDex, ({ exists }) => exists === true),
     null,
     undefined,
     undefined,

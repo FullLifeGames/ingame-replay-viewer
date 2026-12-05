@@ -77,6 +77,14 @@ export function refInSlot(pokemon: Pokemon, ident: string, at: number): PlacedRe
   return refInPlace(pokemon, SLOTS.indexOf(ident.charAt(2)), at)
 }
 
+/** The side of an ident that names no slot (`p2: Zoroark`): its Pokémon fainted or sits out. */
+const sideOffField = (battle: Battle, ident: string): ClientSide | undefined =>
+  battle.sides.find(({ n }) => ident.startsWith(`p${String(n + 1)}: `))
+
+/** The team member an ident that names no slot names, once it has appeared. */
+const memberOffField = (battle: Battle, ident: string): Pokemon | undefined =>
+  sideOffField(battle, ident)?.team.find(({ originalIdent }) => originalIdent === ident)
+
 /**
  * The client's Pokémon for a log ident (`p2a: Fantasy Meadow`). The client hands back whoever
  * is active in the named slot, so the name is checked as well.
@@ -84,9 +92,12 @@ export function refInSlot(pokemon: Pokemon, ident: string, at: number): PlacedRe
  * For an empty slot the client takes any Pokémon of that name and moves it there. After a disguised
  * Zoroark has fainted, that can be the one it copied, which still stands beside the empty slot: it
  * keeps its place.
+ *
+ * For an ident that names no slot the client passes over a Pokémon in place. A disguise of the one
+ * named can stand there, which is the same team member.
  */
 export function pokemonOf(battle: Battle, ident: string, at: number): Pokemon {
-  const pokemon = battle.getPokemon(ident as Protocol.PokemonIdent)
+  const pokemon = battle.getPokemon(ident as Protocol.PokemonIdent) ?? memberOffField(battle, ident)
   if (pokemon?.name !== Protocol.parsePokemonIdent(ident as Protocol.PokemonIdent).name) {
     throw new ScriptError(at, `no Pokémon "${ident}" has appeared`)
   }
@@ -128,6 +139,22 @@ export function refIfAny(
   return ident === undefined || ident === '' || ident === 'null'
     ? undefined
     : refOf(battle, ident, at)
+}
+
+/**
+ * The team member a move aims at. A move at an empty slot names the Pokémon that fainted there, and
+ * a disguised Zoroark by its own name. The battle script knows it by its disguise, as the side's
+ * last one to faint.
+ */
+export function targetOf(
+  battle: Battle,
+  ident: string | undefined,
+  at: number,
+): PlacedRef | undefined {
+  const last = sideOffField(battle, ident ?? '')?.lastPokemon
+  return ident !== undefined && last?.fainted && !memberOffField(battle, ident)
+    ? refInSlot(last, ident, at)
+    : refIfAny(battle, ident, at)
 }
 
 /** The side a side ident names (`p1: A Welcome Guest`). */
