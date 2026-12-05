@@ -31,3 +31,25 @@ union BattleAction {
 
 static inline u16 BattleAction_GetMove(const BattleAction *action);
 `
+
+/** A client whose members between its answer's pointer and its actions take widths of their own,
+ * with one member before the pointer that the distance must not count. */
+export const CLIENT_C = `struct BtlClient {
+    u8 clientId;
+    const void *returnData;
+    u32 cmdLimitTime; // the menu's time
+    u8 hintShown[3];
+    MATHRandContext32 aiRand;
+    BattleAction actions[2];
+    u8 after;
+};
+`
+
+/** A random context of one 64-bit word, which the game's compiler sets at a word. */
+export const MATH_H = `typedef struct MATHRandContext32 {
+    u64 x;
+} MATHRandContext32;
+`
+
+/** The files of the action reader by role. */
+export const ACTION_INPUT = { actionH: ACTION_H, clientC: CLIENT_C, mathH: MATH_H }

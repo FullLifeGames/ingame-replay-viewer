@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { openMenu, readPick, setPp } from './menu'
+import { REPLAY_NUMBERS } from './backend/replay.fixtures'
+import { answerAt, closeMenu, openMenu, readPick, refusalBlocks, reopenable, setPp } from './menu'
 import { MENU_NUMBERS as NUMBERS } from './menu.fixtures'
 import type { MemoryWrite } from './ram-write'
 
 // The invented numbers of menu.fixtures.ts and adapter.fixtures.ts: a move's action is kind 11 and
-// a switch's kind 5, ten bits up in the action's second word.
+// a switch's kind 5, ten bits up in the action's second word; cmdLimitTime is a word 24 bytes
+// before the actions.
 const ADAPTER = 0x02180000
 const ACTIONS = 0x02190000
 
@@ -90,5 +92,41 @@ describe('setPp', () => {
 
   it('leaves a move with no PP empty', () => {
     expect(setPp({ monId: 4, move: 1 }, { pp: 0, maxpp: 24 })).toHaveLength(1)
+  })
+})
+
+// Scene: the player's menu stands open, an earlier answer pointed at the client's actions, and the
+// opponent leaves or the turn's time runs out.
+describe('closeMenu', () => {
+  it('keeps the actions that an answer points at', () => {
+    expect(answerAt(NUMBERS, ADAPTER, answer(8, 0))).toBe(ACTIONS)
+    expect(answerAt(NUMBERS, ADAPTER, answer(0, 0))).toBeUndefined()
+  })
+
+  it('closes the menu by a cmdLimitTime not 0 before the kept actions', () => {
+    expect(closeMenu(NUMBERS, ACTIONS)).toEqual([
+      { kind: 'bytes', field: 'cmdLimitTime', address: ACTIONS - 24, bytes: [1, 0, 0, 0] },
+    ])
+  })
+
+  // Scene: the game answered for the player; the next menu must stay open until a pick.
+  it('clears cmdLimitTime once the game answered, so the next menu stays open', () => {
+    expect(reopenable(NUMBERS, ACTIONS)).toEqual([
+      { kind: 'bytes', field: 'cmdLimitTime', address: ACTIONS - 24, bytes: [0, 0, 0, 0] },
+    ])
+  })
+})
+
+// Scene: the player picked a move that Showdown refuses; the reason prints in the text box before
+// the same menu opens again.
+describe('refusalBlocks', () => {
+  it('prints the reason over the carrier line, a block per page', () => {
+    const reason = "Ferrothorn can't use Leech Seed now. Pick another move."
+    const { blocks, fallbacks } = refusalBlocks(REPLAY_NUMBERS, reason)
+    expect(blocks.map(({ name, print }) => [name, print])).toEqual([
+      ['refused1', "Ferrothorn can't use Leech Seed\nnow. Pick another move."],
+    ])
+    expect(blocks[0]?.commands[0]?.command).toBe('SC_MSG_STD')
+    expect(fallbacks).toEqual([])
   })
 })

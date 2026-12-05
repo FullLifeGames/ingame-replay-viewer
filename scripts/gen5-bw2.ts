@@ -273,7 +273,7 @@ function parse(sources: Sources): Bw2Numbers {
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
     forms: formNumbers(sources.formFiles),
-    action: actionNumbers(sources.actionH),
+    action: actionNumbers(sources),
   }
 }
 

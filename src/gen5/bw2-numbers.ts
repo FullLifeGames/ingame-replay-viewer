@@ -308,8 +308,9 @@ export type FormNumbers = Readonly<Record<string, number>>
  * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144), 8
  * since a background holds its season and variant (#161), 9 since the effects hold the values of
  * Rest's sleep and of confusion and Thief's look (#162), 10 since the player's action joined
- * (#175); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 10
+ * (#175), 11 since the action holds the client's cmdLimitTime (#175); the files before the text
+ * box carry none. */
+export const BW2_NUMBERS_VERSION = 11
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

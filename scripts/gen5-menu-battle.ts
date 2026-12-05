@@ -1,5 +1,6 @@
-// The hand-made battle of the menu spike (#175): six turns in which the player picks each time in
-// Black 2's own menu, and the log's lines after a pick are what it leads to. The whole log becomes
+// The hand-made battle of the menu spike (#175): seven turns in which the player picks each time in
+// Black 2's own menu, and the log's lines after a pick are what it leads to. In turn 5 the script
+// refuses the first pick and prints why, in turn 6 it closes the menu from outside. The whole log becomes
 // one Gen 5 replay, and its blocks fall to the choice whose lines they show. The near party holds
 // what a player's own has, as the party list shows its level and HP in numbers. Pure:
 // scripts/gen5-menu.ts loads this module through Vite's module runner, as src/script/ needs it, and
@@ -8,10 +9,12 @@ import { gen5, gen5Move, moveEntry } from '../src/gen5/backend/names.ts'
 import { buildGen5Replay, type Gen5Replay, type ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { clientOf, monIdOf } from '../src/gen5/backend/slots.ts'
 import type { Button } from '../src/gen5/macro.ts'
-import { type Menu, setPp } from '../src/gen5/menu.ts'
+import type { PrintNumbers } from '../src/gen5/backend/printed.ts'
+import { type Menu, refusalBlocks, setPp } from '../src/gen5/menu.ts'
 import type { ServerCommand } from '../src/gen5/server-cmd.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { HP_SCALE } from '../src/script/hp-scale.ts'
+import { type Tap, tapsOf } from './gen5-menu-touch.ts'
 
 /** The near party in party order, with the four moves of each. */
 const NEAR = [
@@ -50,12 +53,15 @@ const START = [
 /** A move by its name, or a switch with its party slot in the order of now. */
 type Pick = { readonly move: string } | { readonly switch: NearName; readonly slot: number }
 
-/** A menu, who stands in front as it opens, the pick, and the log's lines it leads to. */
+/** A menu, who stands in front as it opens, the pick, and the log's lines it leads to; a move the
+ * script refuses first with its reason, or a menu it closes from outside, the game picking. */
 interface Choice {
   readonly menu: Menu
   readonly front: NearName
   readonly pick: Pick
   readonly lines: readonly string[]
+  readonly refused?: { readonly move: string; readonly reason: string }
+  readonly closed?: true
 }
 
 /** Ferrothorn's move and Snorlax's, to the next turn. */
@@ -138,13 +144,24 @@ export const MENU_CHOICES: readonly Choice[] = [
     menu: 'turn',
     front: 'Ferrothorn',
     pick: { move: 'Gyro Ball' },
+    refused: {
+      move: 'Leech Seed',
+      reason: "Ferrothorn can't use Leech Seed now. Pick another move.",
+    },
     lines: exchange('Gyro Ball', 25, 70, 6),
   },
   {
     menu: 'turn',
     front: 'Ferrothorn',
     pick: { move: 'Power Whip' },
-    lines: exchange('Power Whip', 5, 60, 7),
+    closed: true,
+    lines: exchange('Power Whip', 15, 60, 7),
+  },
+  {
+    menu: 'turn',
+    front: 'Ferrothorn',
+    pick: { move: 'Gyro Ball' },
+    lines: exchange('Gyro Ball', 5, 50, 8),
   },
 ]
 
@@ -157,16 +174,20 @@ const gridKeys = (place: number): Button[] => [
   ...(place % 2 === 1 ? (['Right'] as const) : []),
 ]
 
+/** The pick's kind and its place: the move's among the front's four, or the party slot. */
+const placeOf = ({ front, pick }: Omit<Choice, 'lines'>) =>
+  'move' in pick
+    ? { kind: 'move' as const, place: movesOf(front).indexOf(pick.move) }
+    : { kind: 'switch' as const, place: pick.slot }
+
 /** The keys that lead to the choice's pick, one at a time: X wakes the cursor and does nothing
  * else, Up and Left lead to a screen's first button, and a party Pokémon's own page stands on
  * the switch. */
-function keysOf({ menu, front, pick }: Choice): Button[] {
-  if ('move' in pick) {
-    const place = movesOf(front).indexOf(pick.move)
-    return ['X', 'Up', 'A', 'X', 'Up', 'Left', ...gridKeys(place), 'A']
-  }
-  const list: Button[] = [...gridKeys(pick.slot), 'A', 'A']
-  return menu === 'turn' ? ['X', 'Up', 'Right', 'A', ...list] : list
+function keysOf(choice: Omit<Choice, 'lines'>): Button[] {
+  const { kind, place } = placeOf(choice)
+  if (kind === 'move') return ['X', 'Up', 'A', 'X', 'Up', 'Left', ...gridKeys(place), 'A']
+  const list: Button[] = [...gridKeys(place), 'A', 'A']
+  return choice.menu === 'turn' ? ['X', 'Up', 'Right', 'A', ...list] : list
 }
 
 /** The commands that set the front's PP before choice `at`, each move's as the log's uses leave
@@ -191,8 +212,24 @@ export interface Update {
   /** `move Surf`, `switch Flygon`. */
   readonly pick: string
   readonly keys: readonly Button[]
+  readonly taps: readonly Tap[]
   readonly pp: readonly ServerCommand[]
   readonly blocks: Gen5Replay['blocks']
+  /** The pick refused first, the keys to it and the printed blocks of its reason. */
+  readonly refused?:
+    { pick: string; keys: readonly Button[]; blocks: Refusal['blocks'] } | undefined
+  readonly closed?: true | undefined
+}
+
+type Refusal = ReturnType<typeof refusalBlocks>
+
+/** The refused pick of a choice, by name, its keys and the blocks that print its reason. */
+function refusalOf(choice: Choice, numbers: PrintNumbers): Update['refused'] {
+  if (choice.refused === undefined) return undefined
+  const { move, reason } = choice.refused
+  const { blocks, fallbacks } = refusalBlocks(numbers, reason)
+  if (fallbacks.length > 0) throw new Error(`the font lacks a character of: ${reason}`)
+  return { pick: `move ${move}`, keys: keysOf({ ...choice, pick: { move } }), blocks }
 }
 
 /** More experience than any species needs for level 100. The game computes a party Pokémon's
@@ -233,7 +270,10 @@ function withOwnParty(replay: Gen5Replay, { monIds, single }: ReplayNumbers['bat
 }
 
 /** The battle as one replay, and an update per choice with the blocks that show its lines. */
-export function menuBattle(numbers: ReplayNumbers): { replay: Gen5Replay; updates: Update[] } {
+export function menuBattle(numbers: ReplayNumbers & PrintNumbers): {
+  replay: Gen5Replay
+  updates: Update[]
+} {
   const log = [...START, ...MENU_CHOICES.flatMap(({ lines }) => lines)]
   const script = buildBattleScript(`${log.join('\n')}\n`)
   const replay = withOwnParty(buildGen5Replay(script, numbers, 'menu-spike'), numbers.battle)
@@ -241,12 +281,15 @@ export function menuBattle(numbers: ReplayNumbers): { replay: Gen5Replay; update
   const updates = MENU_CHOICES.map((choice, at) => {
     const from = start
     start += choice.lines.length
-    const { pick, menu } = choice
+    const { pick, menu, closed } = choice
     return {
       menu,
       pick: 'move' in pick ? `move ${pick.move}` : `switch ${pick.switch}`,
       keys: keysOf(choice),
+      taps: tapsOf(menu, placeOf(choice)),
       pp: ppOf(at, numbers.battle),
+      refused: refusalOf(choice, numbers),
+      closed,
       blocks: replay.blocks.filter(({ lines }) =>
         lines.every((line) => line >= from && line < start),
       ),

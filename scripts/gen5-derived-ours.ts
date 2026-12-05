@@ -64,6 +64,11 @@ const OURS_WRITTEN: readonly Omit<OursDerived, 'key'>[] = [
   },
   {
     derivations: [OPEN_MENU],
+    check: /^cmdLimitTime$/,
+    reason: 'the limit our page writes: any value but 0 closes the menu, and 0 lets the next stay',
+  },
+  {
+    derivations: [OPEN_MENU],
     check: /^sendCmd\.size$/,
     reason: "the length of a menu's data: a byte per position to fill, or nothing",
   },

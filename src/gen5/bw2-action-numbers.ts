@@ -9,4 +9,14 @@ export interface ActionNumbers {
   layouts: { bits: StructLayout; change: StructLayout }
   /** The kinds of an action (`BATTLE_ACTION_*`). */
   kinds: Record<string, number>
+  /** The client's cmdLimitTime, which closes an open menu when it is not 0. */
+  cmdLimitTime: LimitNumbers
+}
+
+/** A member of the client by the client's actions, where an answer's pointer leads. */
+export interface LimitNumbers {
+  /** The bytes from the member to the actions. */
+  before: number
+  /** The member's width in bytes. */
+  size: number
 }

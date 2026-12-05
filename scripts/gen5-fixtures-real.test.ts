@@ -44,7 +44,7 @@ import { FONT_INPUT } from './gen5-bw2-font.fixtures.ts'
 import { formNumbers } from './gen5-bw2-forms.ts'
 import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
 import { actionNumbers } from './gen5-bw2-action.ts'
-import { ACTION_H } from './gen5-bw2-action.fixtures.ts'
+import { ACTION_INPUT } from './gen5-bw2-action.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT, ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures.ts'
 import { pkmNumbers } from './gen5-bw2-pkm.ts'
@@ -235,7 +235,7 @@ const COMPARED = [
     path: ['effects'],
   },
   ...rowsOf('scripts/gen5-bw2-action.fixtures.ts', {
-    ACTION_H: [actionNumbers(ACTION_H), ['action']],
+    ACTION_INPUT: [actionNumbers(ACTION_INPUT), ['action']],
   }),
   ...rowsOf('src/gen5/menu.fixtures.ts', { MENU_NUMBERS: [MENU_NUMBERS, []] }),
   {

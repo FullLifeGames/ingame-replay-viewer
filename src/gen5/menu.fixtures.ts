@@ -34,6 +34,7 @@ const ACTION: ActionNumbers = {
     },
   },
   kinds: { BATTLE_ACTION_CHANGE: 5, BATTLE_ACTION_NULL: 6, BATTLE_ACTION_FIGHT: 11 },
+  cmdLimitTime: { before: 24, size: 4 },
 }
 
 export const MENU_NUMBERS = {

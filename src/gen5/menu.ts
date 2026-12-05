@@ -2,14 +2,18 @@
 // picks in the game, and the client answers with one BattleAction. The server stays held, as a
 // replay holds it (adapter.ts), so the page alone decides what plays after a pick. The client's
 // answer lies behind `returnData` until the next command's writes clear it, so the page reads the
-// pick first. Pure: no Node, no DOM; every number comes from build/gen5/bw2.json.
+// pick first, and keeps where it pointed: the client's actions, by which the page finds the
+// client's cmdLimitTime and closes a menu from outside. Pure: no Node, no DOM; every number comes
+// from build/gen5/bw2.json.
 import { commandWrites } from './adapter.ts'
+import type { Gen5Fallback } from './backend/fallbacks.ts'
+import { printedCommand, printedPages, type PrintNumbers } from './backend/printed.ts'
 import { clientOf } from './backend/slots.ts'
 import { singleBattlePos } from './battle-mons.ts'
 import type { ActionNumbers } from './bw2-action-numbers.ts'
 import type { AdapterNumbers, FieldLayout, SingleBattle, StructLayout } from './bw2-numbers.ts'
 import type { ReadRam } from './ram-check.ts'
-import type { MemoryWrite } from './ram-write.ts'
+import { littleEndian, type MemoryWrite } from './ram-write.ts'
 import type { ServerCommand } from './server-cmd.ts'
 
 /** A menu of the player's: a turn's action, the party list after a faint, or the party list in the
@@ -59,6 +63,18 @@ function valueAt(read: ReadRam, address: number, layout: StructLayout, name: str
   return Math.floor(whole / 2 ** (field.bit ?? 0)) % 2 ** field.bits
 }
 
+/** Where the answer of the adapter at `adapter` points, once `returned` reads 1 and before the
+ * next command: the client's actions, or undefined for an answer of no size, whose pointer is
+ * old. */
+export function answerAt(
+  numbers: Pick<MenuNumbers, 'adapter'>,
+  adapter: number,
+  read: ReadRam,
+): number | undefined {
+  if (valueAt(read, adapter, numbers.adapter, 'returnSize') === 0) return undefined
+  return valueAt(read, adapter, numbers.adapter, 'returnData')
+}
+
 /** The player's pick behind the answer of the adapter at `adapter`, once `returned` reads 1 and
  * before the next command. An answer of no size leaves old bytes behind the pointer and is no
  * pick. Throws by name on an action that is neither a move nor a switch. */
@@ -68,8 +84,8 @@ export function readPick(
   read: ReadRam,
 ): MenuPick {
   const { layouts, kinds } = numbers.action
-  if (valueAt(read, adapter, numbers.adapter, 'returnSize') === 0) return { kind: 'none' }
-  const action = valueAt(read, adapter, numbers.adapter, 'returnData')
+  const action = answerAt(numbers, adapter, read)
+  if (action === undefined) return { kind: 'none' }
   const kind = valueAt(read, action, layouts.bits, 'action')
   if (kind === kinds.BATTLE_ACTION_FIGHT) {
     return { kind: 'move', move: valueAt(read, action, layouts.bits, 'move') }
@@ -95,4 +111,47 @@ export function setPp(
 ): ServerCommand[] {
   const empty = { command: 'SC_OP_SUBTRACT_PP', args: [monId, move, maxpp] }
   return pp === 0 ? [empty] : [empty, { command: 'SC_OP_ADD_PP', args: [monId, move, pp] }]
+}
+
+/** The write of `value` into the cmdLimitTime of the client whose actions lie at `actions`. */
+function limitWrite({ action }: Pick<MenuNumbers, 'action'>, actions: number, value: number) {
+  const { before, size } = action.cmdLimitTime
+  const field = 'cmdLimitTime'
+  const write: MemoryWrite = {
+    kind: 'bytes',
+    field,
+    address: actions - before,
+    bytes: littleEndian(value, size, field),
+  }
+  return [write]
+}
+
+/** The write that closes the open menu as if its time ran out, at the client whose actions an
+ * earlier answer pointed at: a cmdLimitTime not 0 over a timer that never ran. The game then
+ * answers for the player, and the page leaves that answer unread. */
+export const closeMenu = (numbers: Pick<MenuNumbers, 'action'>, actions: number) =>
+  limitWrite(numbers, actions, 1)
+
+/** The write that clears cmdLimitTime again once the game answered, or the next menu closes as
+ * it opens. */
+export const reopenable = (numbers: Pick<MenuNumbers, 'action'>, actions: number) =>
+  limitWrite(numbers, actions, 0)
+
+/** The blocks that print why a pick was refused, a page each over the carrier line, and the
+ * fallbacks of the characters the font lacks. A refusal stands on no log line: errors name line
+ * 0. */
+export function refusalBlocks(
+  numbers: PrintNumbers,
+  reason: string,
+): {
+  blocks: { name: string; commands: ServerCommand[]; print: string }[]
+  fallbacks: Gen5Fallback[]
+} {
+  const { pages, fallbacks } = printedPages(reason, 0, numbers)
+  const blocks = pages.map((print, i) => ({
+    name: `refused${String(i + 1)}`,
+    commands: [printedCommand(numbers)],
+    print,
+  }))
+  return { blocks, fallbacks }
 }

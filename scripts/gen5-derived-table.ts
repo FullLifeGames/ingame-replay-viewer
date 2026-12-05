@@ -31,7 +31,7 @@ import { partyChecks, partyWrites } from '../src/gen5/direct-party.ts'
 import { takeover } from '../src/gen5/direct-takeover.ts'
 import { gaugeChecks, hideWrites } from '../src/gen5/hp-numbers.ts'
 import { GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
-import { type Menu, type MenuNumbers, openMenu } from '../src/gen5/menu.ts'
+import { closeMenu, type Menu, type MenuNumbers, openMenu, reopenable } from '../src/gen5/menu.ts'
 import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { blockPlaces } from '../src/gen5/pkm-cipher.ts'
 import { PKM, ROW_0_PID, ROW_2_PID, rowPids } from '../src/gen5/pkm.fixtures.ts'
@@ -97,6 +97,8 @@ const parkOf = (entry: EntryNumbers) =>
 
 /** The address at which the specs' adapter sits, and a pin of the replay; ours on both sides. */
 const ADAPTER_AT = 0x02134000
+/** The client's actions, where an answer points. */
+const ACTIONS_AT = 0x02138000
 const PIN = 'c0ffee'
 
 /** The numbers a replay plan with a printed block reads. */
@@ -201,7 +203,7 @@ export const DERIVED: readonly Derivation[] = [
   },
   {
     name: 'openMenu(MENU_NUMBERS)',
-    functions: [file(`${GEN5}menu.ts`, 'openMenu')],
+    functions: ['openMenu', 'closeMenu', 'reopenable'].map((name) => file(`${GEN5}menu.ts`, name)),
     ours: () => menusOf(MENU_NUMBERS),
     real: (numbers) => menusOf(numbers),
   },
@@ -250,11 +252,15 @@ const moveLines = (rule: TextNumbers['moveMessage']) => ({
   foe: { value: moveLineIndex(rule, gen5Move('Will-O-Wisp'), 'foe') },
 })
 
-/** The writes that open each of the player's menus, at the specs' adapter. */
-const menusOf = (numbers: MenuNumbers) =>
-  (['turn', 'fainted', 'midTurn'] satisfies Menu[]).map((menu) =>
+/** The writes that open each of the player's menus at the specs' adapter, and that close a menu
+ * and clear its limit at the specs' actions. */
+const menusOf = (numbers: MenuNumbers) => ({
+  open: (['turn', 'fainted', 'midTurn'] satisfies Menu[]).map((menu) =>
     openMenu(numbers, ADAPTER_AT, menu),
-  )
+  ),
+  close: closeMenu(numbers, ACTIONS_AT),
+  reopen: reopenable(numbers, ACTIONS_AT),
+})
 
 /** The text box's guard, arm, format check and page writes. */
 function textParts(box: Bw2Numbers['textBox']) {
