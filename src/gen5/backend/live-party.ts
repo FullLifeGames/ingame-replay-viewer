@@ -22,7 +22,7 @@ import { LiveRefusalError } from './live-refusal.ts'
 
 /** More experience than any species needs for level 100. The game computes a party Pokémon's
  * level from it as the party list opens. */
-export const FULL_EXP = 2_000_000
+const FULL_EXP = 2_000_000
 
 /** The one level whose experience the backend writes (D4). */
 const LEVEL = 100
