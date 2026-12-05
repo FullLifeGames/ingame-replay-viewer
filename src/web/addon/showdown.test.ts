@@ -151,6 +151,24 @@ describe('the choice the add-on sends', () => {
     expect(sent).toEqual([])
     expect(tabs.addon.sent()?.refused).toBe('repeat')
   })
+
+  it('sends the first press of a new join in the same Showdown tab', () => {
+    const tabs = playing()
+    tabs.addon.choose('move 1|7')
+    tabs.addon.leave()
+    const reloaded = new FakeWindow({ mark: true })
+    startPageHalf(reloaded, tabs.shared.tab(), tabs.clock.now)
+    const addon = addonOf(reloaded)
+    addon.join()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    const press = addon.choose('move 1|7')
+    expect(press).toBe(1)
+    expect(tabs.sent.map(({ args }) => args)).toEqual([
+      ['/choose move 1|7', ROOM],
+      ['/choose move 1|7', ROOM],
+    ])
+    expect(addon.sent()).toEqual({ version: RELAY_VERSION, press })
+  })
 })
 
 describe('the Showdown tab', () => {

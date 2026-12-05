@@ -1,0 +1,129 @@
+// The live add-on's user script (#178): src/web/addon/main.ts bundled into one classic script, and
+// the header that the script manager reads. The header asks for the manager's storage and the
+// page's window alone: no network, no cookie. The page server writes it for the address it was asked
+// under (L4-2b), so no private address sits in the source. The build stays in memory; its cache
+// goes to build/addon/, out of the tracked tree. The specs run the script in node:vm and in two
+// Chromium tabs (e2e/live-addon.spec.ts).
+import { join } from 'node:path'
+
+import { build } from 'vite'
+
+import { REPO_DIR } from './rom-paths.ts'
+
+const ADDON_DIR = join(REPO_DIR, 'src', 'web', 'addon')
+
+/** The name the script is served under. */
+const ADDON_SCRIPT = 'addon.user.js'
+
+/** The five things the script asks the manager for, and nothing else. */
+const GRANTS = [
+  'GM_getValue',
+  'GM_setValue',
+  'GM_deleteValue',
+  'GM_addValueChangeListener',
+  'unsafeWindow',
+]
+
+/** Showdown's battle pages, where the player's own tab shows the battle (design of #178). */
+export const SHOWDOWN_BATTLES = 'https://play.pokemonshowdown.com/battle-*'
+
+export interface AddonBundle {
+  /** One classic script: an IIFE with no import or export. */
+  code: string
+  /** Every module the bundle holds. */
+  moduleIds: string[]
+}
+
+/** Bundles the add-on into one classic script, as scripts/gen5-built.ts bundles the unpacker. */
+export async function bundleAddon(): Promise<AddonBundle> {
+  const result = await build({
+    configFile: false,
+    root: ADDON_DIR,
+    cacheDir: join(REPO_DIR, 'build', 'addon', 'vite-cache'),
+    logLevel: 'warn',
+    publicDir: false,
+    build: {
+      write: false,
+      emptyOutDir: false,
+      minify: false,
+      lib: {
+        entry: join(ADDON_DIR, 'main.ts'),
+        formats: ['iife'],
+        name: 'ingameReplayViewerAddon',
+        fileName: () => ADDON_SCRIPT,
+      },
+    },
+  })
+  const outputs = Array.isArray(result) ? result : 'output' in result ? [result] : []
+  const chunks = outputs.flatMap((each) => each.output).filter((file) => file.type === 'chunk')
+  const [chunk] = chunks
+  if (chunks.length !== 1 || chunk === undefined) {
+    throw new Error(`live-addon: the add-on bundled into ${String(chunks.length)} scripts, not one`)
+  }
+  return { code: chunk.code, moduleIds: [...chunk.moduleIds] }
+}
+
+const LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i
+
+/** Whether `name` is a host name of plain labels or an IPv4 address. */
+function plainName(name: string): boolean {
+  const labels = name.split('.')
+  if (!labels.every((label) => LABEL.test(label))) return false
+  if (!labels.every((label) => /^\d+$/.test(label))) return true
+  return labels.length === 4 && labels.every((label) => Number(label) <= 255)
+}
+
+/** `value` when it is a plain host with an optional port (`name:port`, `a.b.c.d:port`, a bare
+ * name), else undefined: no user, no path, no space, no IPv6. */
+export function plainHost(value: string | undefined): string | undefined {
+  const match = /^([^:]+)(?::(\d{1,5}))?$/.exec(value ?? '')
+  if (match === null) return undefined
+  const [, name = '', port] = match
+  const portFits = port === undefined || (Number(port) >= 1 && Number(port) <= 65535)
+  return portFits && plainName(name) ? value : undefined
+}
+
+export interface HeaderOptions {
+  /** The origin of our live page, such as `http://192.0.2.10:5184`. */
+  pageOrigin: string
+  /** The origin of our stand-in for Showdown, for the practice battle. */
+  practiceOrigin?: string
+  /** Whether the script also runs on Showdown's own battle pages. */
+  showdown: boolean
+  /** When the script was built, in ms: its version, so the manager takes a new build. */
+  builtAt: number
+}
+
+/** `origin` when it is http or https with a plain host and nothing after it; else it throws. */
+function checkedOrigin(origin: string): string {
+  const match = /^https?:\/\/(.*)$/.exec(origin)
+  if (match?.[1] === undefined || plainHost(match[1]) === undefined) {
+    throw new RangeError(`live-addon: "${origin}" is no origin of a plain host`)
+  }
+  return origin
+}
+
+/** The script's header: two addresses of ours and Showdown's battles at most, five grants. */
+export function addonHeader({
+  pageOrigin,
+  practiceOrigin,
+  showdown,
+  builtAt,
+}: HeaderOptions): string {
+  const matches = [`${checkedOrigin(pageOrigin)}/live/*`]
+  if (practiceOrigin !== undefined) matches.push(`${checkedOrigin(practiceOrigin)}/battle-*`)
+  if (showdown) matches.push(SHOWDOWN_BATTLES)
+  const tags = [
+    ['name', 'Ingame Replay Viewer: live play'],
+    ['namespace', 'ingame-replay-viewer'],
+    ['version', `1.${String(Math.floor(builtAt / 1000))}`],
+    ['description', 'Carries your Showdown battle to the viewer and your picks back to Showdown.'],
+    ...matches.map((match) => ['match', match]),
+    ...GRANTS.map((grant) => ['grant', grant]),
+    ['run-at', 'document-start'],
+    ['inject-into', 'page'],
+    ['noframes', ''],
+  ]
+  const lines = tags.map(([tag = '', value = '']) => `// @${tag.padEnd(12)}${value}`.trimEnd())
+  return ['// ==UserScript==', ...lines, '// ==/UserScript==', ''].join('\n')
+}

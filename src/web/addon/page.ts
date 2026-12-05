@@ -27,9 +27,12 @@ export interface Addon {
   leave(): void
 }
 
+/** The document's `readyState`, named here so the specs in Node can build it without the DOM. */
+export type ReadyState = 'loading' | 'interactive' | 'complete'
+
 export interface PageWindow {
   readonly document: {
-    readonly readyState: DocumentReadyState
+    readonly readyState: ReadyState
     querySelector(selectors: string): unknown
   }
   irvAddon?: Addon

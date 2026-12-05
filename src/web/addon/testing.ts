@@ -4,7 +4,7 @@
 import { requestLine } from '../../live/testing'
 import type { Store } from './gm'
 import { LIVE_PAGE_MARK, startPageHalf } from './page'
-import type { Addon } from './page'
+import type { Addon, ReadyState } from './page'
 import { startShowdownHalf } from './showdown'
 import type { Client, Clock } from './showdown'
 
@@ -111,13 +111,13 @@ export class FakeWindow {
   PS?: unknown
   irvAddon?: Addon
   readonly events: string[] = []
-  readonly document: { readyState: DocumentReadyState; querySelector(selectors: string): unknown }
+  readonly document: { readyState: ReadyState; querySelector(selectors: string): unknown }
   private readonly listeners: { type: string; listener: Listener }[] = []
 
   constructor({
     mark = false,
     readyState = 'complete',
-  }: { mark?: boolean; readyState?: DocumentReadyState } = {}) {
+  }: { mark?: boolean; readyState?: ReadyState } = {}) {
     this.document = {
       readyState,
       querySelector: (selectors) => (mark && selectors === LIVE_PAGE_MARK ? {} : null),

@@ -97,9 +97,13 @@ function change(half: Half, relay: Relay): void {
   write(half)
 }
 
-/** A press of "Join my battle" lets the battle out; its deletion takes everything back. */
+/**
+ * A press of "Join my battle" lets the battle out and starts the press count anew: the join deleted
+ * the last choice, and our page counts from 1 again. Its deletion takes everything back.
+ */
 function onWanted(half: Half, value: unknown): void {
   if (value !== undefined) {
+    half.relay = { ...half.relay, press: 0 }
     write(half)
     return
   }
