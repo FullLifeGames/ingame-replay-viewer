@@ -184,7 +184,9 @@ export const OUR_PARTS: OurParts = {
     'backend/teams.ts partyMon species',
     'backend/teams.ts previewOnly member.species',
     'backend/teams.ts unshown species',
+    'scripts/gen5-live-battle.ts orders mon.speciesForme',
     'scripts/gen5-menu-battle.ts ppOf name',
+    "scripts/gen5-live-page.ts speciesOf nameOfNumber('species', num)",
   ],
   "a member, a struct or a symbol by pokebw2's name, or our name of a write": [
     'battle-check.ts field name',

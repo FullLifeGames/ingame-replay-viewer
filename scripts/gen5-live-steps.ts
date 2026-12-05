@@ -1,0 +1,266 @@
+// One act of the live run's player at a time (#177): the wait for the page's menu, the parties
+// read there, the pick by keys or by touch, the choice the page hands out compared with the act's,
+// and the scenes the page shows: a refused pick printed and the menu again, the late line, a menu
+// the Showdown tab answered first, and Showdown's own refusal. scripts/gen5-live.ts plays them.
+import type { Page } from '@playwright/test'
+
+import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import type { Menu } from '../src/gen5/menu.ts'
+import type * as LiveBattle from './gen5-live-battle.ts'
+import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
+import { livePage, partyCheck, pressKeys, shot, tapAll, waitFrames } from './gen5-live-page.ts'
+import { log } from './gen5-page.ts'
+
+/** Frames from the page's word `menu` to the first key or tap: the game draws the menu a few
+ * frames after its command. */
+const MENU_FRAMES = 120
+/** Frames the game may take to answer the last key or tap, and to show a printed line. */
+const ANSWER_FRAMES = 900
+const PRINT_SHOTS = [40, 60, 60, 80] as const
+/** Wall time between two looks at the page's progress. */
+const LOOK_MS = 250
+
+/** What the run plays with and counts. */
+export interface Ctx {
+  readonly page: Page
+  readonly module: typeof LiveBattle
+  readonly run: LiveBattle.LiveRun
+  readonly numbers: Bw2Numbers
+  readonly frames: string
+  readonly deadline: number
+  readonly seen: Set<string>
+  readonly misses: string[]
+  readonly at: { server?: number }
+  fed: number
+  menus: number
+  keys: number
+  taps: number
+  parties: { checked: number; same: number }
+}
+
+/** Hands the page every message of the near player it has not had yet. */
+export async function feed(ctx: Ctx): Promise<void> {
+  const live = livePage(ctx.page)
+  const texts = ctx.run.game.messages.p1.slice(ctx.fed)
+  for (const text of texts) await live.receive(ctx.module.LIVE_ROOM, text)
+  ctx.fed += texts.length
+}
+
+const miss = (ctx: Ctx, what: string) => {
+  ctx.misses.push(what)
+  log(`MISS ${what}`)
+}
+
+/** Waits until the page stands at the menu of request `rqid`, then the frames the game takes to
+ * draw it; false when the page stopped or the deadline passed. */
+export async function waitMenu(ctx: Ctx, rqid: number | undefined): Promise<boolean> {
+  const live = livePage(ctx.page)
+  for (;;) {
+    const now = await live.progress()
+    if (now?.phase === 'menu' && now.rqid === rqid) break
+    if (now?.phase === 'stopped' || Date.now() > ctx.deadline) {
+      miss(ctx, `menu of request ${String(rqid)}: ${JSON.stringify(now)}`)
+      return false
+    }
+    await new Promise((r) => setTimeout(r, LOOK_MS))
+  }
+  await waitFrames(ctx.page, MENU_FRAMES)
+  ctx.menus += 1
+  return true
+}
+
+/** Both parties at the menu, read from main RAM and compared. */
+export async function checkParties(ctx: Ctx, name: string): Promise<void> {
+  const orders = ctx.run.orders(ctx.numbers)
+  const { line, ok } = await partyCheck(ctx.page, ctx.numbers, orders, ctx.at)
+  ctx.parties.checked += 1
+  if (ok) ctx.parties.same += 1
+  else miss(ctx, `${name} parties: ${line}`)
+  log(`${name} parties: ${line}`)
+}
+
+/** Whether a pick goes by touch: the party lists always, a turn's menu one time in three. */
+const byTouch = (ctx: Ctx, menu: Menu) => menu !== 'turn' || ctx.menus % 3 === 0
+
+/** Picks `pick` in `menu` by keys or taps; `name` names the move screen's frame. */
+async function input(ctx: Ctx, menu: Menu, pick: GamePick, name: string): Promise<string> {
+  const opened = () => shot(ctx.page, ctx.frames, `moves-${name}`)
+  if (byTouch(ctx, menu)) {
+    const taps = tapsOf(menu, pick)
+    ctx.taps += taps.length
+    return `taps ${(await tapAll(ctx.page, taps, opened)).join(', ')}`
+  }
+  const keys = keysOf(menu, pick)
+  ctx.keys += keys.length
+  await pressKeys(ctx.page, keys, opened)
+  return `keys ${keys.join(' ')}`
+}
+
+/** The page's next choice after `count`, within ANSWER_FRAMES. */
+async function choiceAfter(ctx: Ctx, count: number) {
+  const live = livePage(ctx.page)
+  const start = await live.frames()
+  for (;;) {
+    const list = await live.choices()
+    if (list.length > count) return list[count]
+    if ((await live.frames()) > start + ANSWER_FRAMES) return undefined
+    await new Promise((r) => setTimeout(r, LOOK_MS))
+  }
+}
+
+/** Picks `pick` and gives the page's choice; once more by keys after BACK_KEYS when the first
+ * input led nowhere, which counts as a miss. */
+async function picked(ctx: Ctx, menu: Menu, pick: GamePick, name: string) {
+  const count = (await livePage(ctx.page).choices()).length
+  log(`${name}: ${await input(ctx, menu, pick, name)}`)
+  const first = await choiceAfter(ctx, count)
+  if (first) return first
+  miss(ctx, `${name}: no choice after the input; keys once more`)
+  await pressKeys(ctx.page, menu === 'turn' ? BACK_KEYS : ['B'])
+  await pressKeys(ctx.page, keysOf(menu, pick))
+  return choiceAfter(ctx, count)
+}
+
+/** Frames of the game's text box while a line of ours or Showdown's prints. */
+async function printShots(ctx: Ctx, name: string): Promise<void> {
+  for (const [i, frames] of PRINT_SHOTS.entries()) {
+    await waitFrames(ctx.page, frames)
+    await shot(ctx.page, ctx.frames, `${name}-${String(i + 1)}`)
+  }
+}
+
+/** The choice the page handed out against the act's, by its words and its request ID. */
+function compared(ctx: Ctx, name: string, got: { choice: string } | undefined, want: string) {
+  const rqid = ctx.run.game.live.p1.request?.rqid
+  const expected = `${want}|${String(rqid)}`
+  if (got?.choice === expected) {
+    log(`${name}: the page hands out ${got.choice}, as picked`)
+    return true
+  }
+  miss(ctx, `${name}: the page handed out ${got?.choice ?? 'nothing'}; expected ${expected}`)
+  return false
+}
+
+/** The scene a pick shows once the page handed out its choice. */
+const met = (ctx: Ctx, scene: string) => ctx.seen.add(scene)
+
+/** A pick in the game's menu: its choice goes to the simulator. */
+async function pickAct(ctx: Ctx, act: Extract<LiveBattle.Act, { kind: 'pick' }>, name: string) {
+  const got = await picked(ctx, act.menu, act.option.game, name)
+  if (compared(ctx, name, got, act.option.choice))
+    met(ctx, ctx.module.sceneOf(act.menu, act.option))
+  ctx.run.send(act.option.choice)
+}
+
+/** Waits until the page left the menu of request `rqid`; false when it stopped or the deadline
+ * passed. */
+async function leftMenu(ctx: Ctx, rqid: number | undefined): Promise<boolean> {
+  const live = livePage(ctx.page)
+  for (;;) {
+    const now = await live.progress()
+    if (now?.phase === 'stopped' || Date.now() > ctx.deadline) return false
+    if (now?.phase !== 'menu' || now.rqid !== rqid) return true
+    await new Promise((r) => setTimeout(r, LOOK_MS))
+  }
+}
+
+/** The Showdown tab chooses while the menu stands open; the page closes it and hands out
+ * nothing. */
+async function closeAct(ctx: Ctx, act: Extract<LiveBattle.Act, { kind: 'close' }>, name: string) {
+  const live = livePage(ctx.page)
+  const count = (await live.choices()).length
+  const rqid = ctx.run.game.live.p1.request?.rqid
+  ctx.run.send(act.option.choice)
+  await feed(ctx)
+  if (!(await leftMenu(ctx, rqid))) {
+    miss(ctx, `${name}: the menu did not close`)
+    return
+  }
+  const handed = (await live.choices()).length - count
+  const scene = ctx.seen.has('firstClose') ? 'close' : 'firstClose'
+  if (handed === 0) met(ctx, scene)
+  else miss(ctx, `${name}: the page handed out a choice for a menu it closed`)
+  log(`${name}: the Showdown tab chose ${act.option.choice}; the page closed its menu (${scene})`)
+}
+
+/** A pick the page must refuse: its reason prints, the same menu opens again, and the act's pick
+ * goes. */
+async function refusedAct(
+  ctx: Ctx,
+  act: Extract<LiveBattle.Act, { kind: 'refused' }>,
+  name: string,
+) {
+  const live = livePage(ctx.page)
+  const count = (await live.choices()).length
+  log(`${name}: refused first by ${await input(ctx, act.menu, act.first, `${name}-refused`)}`)
+  await printShots(ctx, 'refused-reason')
+  const rqid = ctx.run.game.live.p1.request?.rqid
+  const again = (await live.choices()).length === count && (await waitMenu(ctx, rqid))
+  await shot(ctx.page, ctx.frames, 'refused-menu-again')
+  if (again) met(ctx, 'refused')
+  else miss(ctx, `${name}: no refusal and no menu again`)
+  await pickAct(ctx, { kind: 'pick', menu: act.menu, option: act.option }, name)
+}
+
+/** The add-on answers late: the page prints the late line and says it, and the other choice goes
+ * to the simulator. */
+async function lateAct(ctx: Ctx, act: Extract<LiveBattle.Act, { kind: 'late' }>, name: string) {
+  const live = livePage(ctx.page)
+  const got = await picked(ctx, act.menu, act.option.game, name)
+  compared(ctx, name, got, act.option.choice)
+  await live.answered(got?.press ?? 0, 'late')
+  const status = await live.status()
+  log(`${name}: answered late; the status line says "${status}"`)
+  ctx.run.send(act.instead.choice)
+  await feed(ctx)
+  await printShots(ctx, 'too-late-line')
+  if (status === 'Your Showdown tab chose first.') met(ctx, 'late')
+  else miss(ctx, `${name}: the status line does not say the late line`)
+}
+
+/** A switch the game takes and Showdown refuses: Showdown's words print, and the menu opens again
+ * for its new request. */
+async function showdownAct(
+  ctx: Ctx,
+  act: Extract<LiveBattle.Act, { kind: 'showdown' }>,
+  name: string,
+) {
+  const got = await picked(ctx, act.menu, act.option.game, name)
+  compared(ctx, name, got, act.option.choice)
+  const taken = ctx.run.send(act.option.choice)
+  await feed(ctx)
+  log(
+    `${name}: Showdown ${taken ? 'took' : 'refused'} ${act.option.choice}: ${ctx.run.game.live.p1.error ?? ''}`,
+  )
+  await printShots(ctx, 'showdown-refusal')
+  if (!taken && (await waitMenu(ctx, ctx.run.game.live.p1.request?.rqid))) met(ctx, 'showdown')
+  else miss(ctx, `${name}: Showdown's refusal did not print and reopen the menu`)
+}
+
+/** Plays `act` once its menu stands and the parties are checked. */
+async function acted(ctx: Ctx, act: LiveBattle.Act, name: string): Promise<void> {
+  switch (act.kind) {
+    case 'pick':
+      return pickAct(ctx, act, name)
+    case 'close':
+      return closeAct(ctx, act, name)
+    case 'refused':
+      return refusedAct(ctx, act, name)
+    case 'late':
+      return lateAct(ctx, act, name)
+    case 'showdown':
+      return showdownAct(ctx, act, name)
+  }
+}
+
+/** Plays `act`: the menu, the parties, its frames, then the act. */
+export async function play(ctx: Ctx, act: LiveBattle.Act): Promise<void> {
+  const name = `t${String(ctx.run.turn())}-${act.kind}${'menu' in act ? `-${act.menu}` : ''}`
+  if (!(await waitMenu(ctx, ctx.run.game.live.p1.request?.rqid)))
+    throw new Error(`${name}: no menu`)
+  await checkParties(ctx, name)
+  if ('menu' in act && act.menu !== 'turn') await shot(ctx.page, ctx.frames, `list-${name}`)
+  if (ctx.menus === 3) await shot(ctx.page, ctx.frames, 'hp-box-numbers')
+  await acted(ctx, act, name)
+  await feed(ctx)
+}
