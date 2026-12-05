@@ -58,6 +58,7 @@ async function doctored(ctx: Ctx): Promise<boolean> {
     `after the doctored message: ${now?.phase ?? 'no progress'}; the status line says "${status}"`,
   )
   await ctx.page.setViewportSize(PHONE)
+  await ctx.page.locator('#status').scrollIntoViewIfNeeded()
   await ctx.page.screenshot({ path: join(ctx.frames, 'page-stopped.png') })
   return now?.phase === 'stopped' && status === now.stopped
 }
