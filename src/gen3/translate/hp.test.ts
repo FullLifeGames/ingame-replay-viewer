@@ -175,6 +175,24 @@ describe('a heal that cures the status', () => {
     expect(steps).toHaveLength(3)
   })
 
+  // The rule reads the HP line, not the cause: the icon follows the HP line Showdown sends, which
+  // carries the status whenever the Pokémon has one. Six simulated doubles heal by Leftovers,
+  // Grassy Terrain or no cause a Pokémon whose name and index a disguised Zoroark shares, and
+  // their HP shows no status while the icon knows one.
+  it('clears the status icon after a heal by an item when the HP shows none', () => {
+    const steps = healAt(
+      '|-status|p1a: Dugtrio|brn',
+      '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
+    )
+    expect(steps).toEqual([
+      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number },
+      { op: 'anim', side: 'near', anim: 'heldItemEffect' },
+      { op: 'anim', side: 'near', anim: 'simpleHeal' },
+      hp('near', 100),
+      { op: 'status', side: 'near', slot: 0, status: 'none' },
+    ])
+  })
+
   it('leaves the icon of a heal whose HP shows the status', () => {
     const steps = healAt(
       '|-status|p1a: Dugtrio|brn',

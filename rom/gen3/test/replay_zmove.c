@@ -154,9 +154,9 @@ REPLAY_TEST("A Z-Move plays its own animation")
     THEN { EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_NONE); }
 }
 
-// A Z-Move can play no MOVE: the mon flinches or sleeps after its Z-Power line, or the move fails.
-// In the game the gimmick then ends at the end of the turn; TURN ends it here, as it ends a
-// MOVE_TYPE that no MOVE took.
+// A Z-Move can play no MOVE: after its Z-Power line the move misses, fails, finds no target, meets
+// an immunity or is blocked. In the game the move's end ends the gimmick all the same
+// (MoveEndClearBits); here TURN ends what no MOVE ended, as it ends a MOVE_TYPE that no MOVE took.
 REPLAY_TEST("TURN ends the gimmick of a Z-Move that played no MOVE")
 {
     u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
@@ -165,7 +165,7 @@ REPLAY_TEST("TURN ends the gimmick of a Z-Move that played no MOVE")
     {
         StartBattle();
         ReplayStream_ZPower(REPLAY_SIDE_FAR);
-        ReplayStream_Print(COMPOUND_STRING("Kyurem flinched and couldn't move!"));
+        ReplayStream_Print(COMPOUND_STRING("But it failed!"));
         ReplayStream_Turn(2);
         ReplayStream_End(REPLAY_OUTCOME_FAR_WON);
     }

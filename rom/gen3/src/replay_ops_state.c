@@ -254,9 +254,11 @@ bool32 Replay_OpZPower(const volatile u8 *operands, u32 step)
     return FALSE;
 }
 
-// TURN ends the gimmick of a Z-Move that played no MOVE: the mon flinched, slept or went back
-// after its Z-Power line. The game ends it at the move's end, or as the mon switches out
-// (Cmd_switchoutabilities), so no Z-Move gimmick lasts into the next turn. The gimmick stays with
+// TURN ends the gimmick of a Z-Move that played no MOVE: after its Z-Power line the move missed,
+// failed, found no target, met an immunity or was blocked, and the mon may have gone back since.
+// The game ends it at the move's end (MoveEndClearBits), which a move that missed or failed
+// reaches too, or as the mon switches out (Cmd_switchoutabilities), so no Z-Move gimmick lasts
+// into the next turn. The gimmick stays with
 // the party slot, so every slot of every party is cleared; a Mega's or a Dynamax's stays.
 void Replay_EndZMoves(void)
 {
