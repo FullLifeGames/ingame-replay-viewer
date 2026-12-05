@@ -97,6 +97,41 @@ describe('ability pop-ups', () => {
     ])
   })
 
+  // `BattleScript_SwitchInAbilityMsg` prints these three inside the pop-up (#164).
+  it.each([
+    ['Mold Breaker', 'The opposing Tyranitar breaks the mold!'],
+    ['Teravolt', 'The opposing Tyranitar is radiating a bursting aura!'],
+    ['Turboblaze', 'The opposing Tyranitar is radiating a blazing aura!'],
+  ])("says %s's line inside its pop-up", (name, line) => {
+    expect(sceneOf(`|-ability|p2a: Tyranitar|${name}`).map(plain)).toEqual([
+      popUp('far', name, true),
+      line,
+      popUp('far', name, false),
+    ])
+  })
+
+  // `BattleScript_TraceActivates`: the pop-up shows the holder's own ability, Trace, then the line;
+  // `settracedability` gives it the ability taken after that (#164).
+  it.each([
+    {
+      line: '|-ability|p2a: Tyranitar|Intimidate|Trace|[from] ability: Trace|[of] p1a: Dugtrio',
+      side: 'far' as const,
+      text: "It traced Dugtrio's Intimidate!",
+    },
+    {
+      line: '|-ability|p1a: Dugtrio|Sand Stream|Trace|[from] ability: Trace|[of] p2a: Tyranitar',
+      side: 'near' as const,
+      text: "It traced the opposing Tyranitar's Sand Stream!",
+    },
+  ])("names Trace in its pop-up and says the game's line on the $side side", (scene) => {
+    expect(sceneOf(scene.line).map(plain)).toEqual([
+      pause('short'),
+      popUp(scene.side, 'Trace', true),
+      scene.text,
+      popUp(scene.side, 'Trace', false),
+    ])
+  })
+
   // Own Tempo: `BattleScript_OwnTempoPrevents` runs before `attackanimation`, and Swagger's
   // `BattleScript_SwaggerOwnTempoPrevents` after the animation and the raise (#37).
   it('shows Own Tempo stopping confusion in place of a Confuse Ray', () => {

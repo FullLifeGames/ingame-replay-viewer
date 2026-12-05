@@ -1,4 +1,4 @@
-{"length":7072,"crc32":"9ced70f7","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"length":7150,"crc32":"952ee129","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by deutzias!"}
 {"line":41,"op":"print","text":"deutzias sent out deception!"}
@@ -316,6 +316,7 @@
 {"line":290,"op":"print","text":"Go! Kyurem!"}
 {"line":290,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
 {"line":291,"op":"ability","side":"near","ability":164,"show":true}
+{"line":291,"op":"print","text":"Kyurem is radiating a bursting aura!"}
 {"line":291,"op":"ability","side":"near","ability":164,"show":false}
 {"line":293,"op":"print","text":"The sunlight is strong."}
 {"line":293,"op":"anim","side":"near","anim":"sunContinues"}
@@ -406,6 +407,7 @@
 {"line":371,"op":"print","text":"Go! Kyurem!"}
 {"line":371,"op":"switchIn","side":"near","slot":3,"hp":88,"status":"none"}
 {"line":372,"op":"ability","side":"near","ability":164,"show":true}
+{"line":372,"op":"print","text":"Kyurem is radiating a bursting aura!"}
 {"line":372,"op":"ability","side":"near","ability":164,"show":false}
 {"line":373,"op":"turn","number":23}
 {"line":377,"op":"print","text":"The opposing release used Focus Blast!"}

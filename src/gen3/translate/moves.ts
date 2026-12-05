@@ -297,11 +297,24 @@ export function prepare(event: EventOf<'prepare'>, ctx: Context): void {
   hide(event, ctx)
 }
 
-/** A hit on its charge turn, as Solar Beam's in sun; one that misses or fails plays nothing. */
+/**
+ * Whether `event` is a later hit of a move whose line played the first one, as Dragon Darts logs
+ * it; Solar Beam's line in sun is `[still]`, and its `-anim` plays the move's one animation.
+ */
+function laterHit(event: EventOf<'anim'>, ctx: Context): boolean {
+  const own = ctx.script.events.slice(0, ctx.at).findLast((one) => one.kind === 'move')
+  return own?.move === event.move && own.still !== true
+}
+
+/**
+ * A hit on its charge turn, as Solar Beam's in sun, or a later hit that empties the text box first
+ * (`laterHit`); one that misses or fails plays nothing.
+ */
 export function anim(event: EventOf<'anim'>, ctx: Context): void {
   if (event.miss || event.notarget || hitsNobody(event, ctx.near(1))) return
   const play = () => {
     const animTurn = animTurnOfAnim(event)
+    if (laterHit(event, ctx)) ctx.emit(event.line, { op: 'flushTextBox' })
     showBeforeMove(event, animTurn, ctx)
     playMove(event, aimOf(event, ctx), animTurn, ctx)
   }

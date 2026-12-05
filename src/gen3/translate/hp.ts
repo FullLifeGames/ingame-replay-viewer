@@ -5,6 +5,8 @@
 // drains first; a partial trap plays its turn's animation with the trapping move, says it and moves
 // the bar (`BattleScript_WrapTurnDmg`); hazards, recoil, items and abilities move the bar before
 // the line. A held item's heal shows its pop-up and says nothing (`BattleScript_ItemHealHP_Ret`).
+// A heal whose HP shows no status while the Pokémon had one clears the icon after the bar, as
+// Healing Wish and Lunar Dance do (`clearstatus` in `BattleScript_EffectHealingWishRestore`).
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
@@ -16,9 +18,10 @@ import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { hit, hitLines } from './hits'
 import { itemPopUp, shownBefore } from './items'
 import { scaleHp } from '../../script/hp-scale'
-import { STATUS_ANIM } from './status'
+import { clearStatus, STATUS_ANIM, statusOf } from './status'
 
-type Step = 'say' | 'hit' | 'bar' | Anim
+/** `cure` clears the status icon. */
+type Step = 'say' | 'hit' | 'bar' | 'cure' | Anim
 
 const SAY_HIT_BAR: readonly Step[] = ['say', 'hit', 'bar']
 const SAY_BAR: readonly Step[] = ['say', 'bar']
@@ -99,9 +102,18 @@ export function heal(event: HealEvent, ctx: Context): void {
     play(['wishHeal', 'say', 'bar'], event, ctx, wishCameTrue(ctx.mon(wisher)))
     ctx.print(event.line, text)
   } else {
-    play(cause?.kind === 'item' ? itemHeal(event, cause.name, ctx) : BAR_SAY, event, ctx, text)
+    const steps = cause?.kind === 'item' ? itemHeal(event, cause.name, ctx) : BAR_SAY
+    play(curesStatus(event, ctx) ? cureAfterBar(steps) : steps, event, ctx, text)
   }
 }
+
+/** Whether the heal's HP shows no status while its Pokémon had one; no move is named. */
+const curesStatus = ({ who, status }: HealEvent, ctx: Context) =>
+  status === undefined && statusOf(ctx, who) !== 'none'
+
+/** `steps` with the status icon cleared right after the bar. */
+const cureAfterBar = (steps: readonly Step[]): readonly Step[] =>
+  steps.flatMap((step): Step[] => (step === 'bar' ? ['bar', 'cure'] : [step]))
 
 /**
  * A held item's heal says nothing in the expansion: Leftovers and Shell Bell show the pop-up and
@@ -155,6 +167,7 @@ function play(steps: readonly Step[], event: HpEvent, ctx: Context, text: PrintT
   for (const step of steps) {
     if (step === 'say') ctx.print(event.line, text)
     else if (step === 'bar') bar(event, ctx)
+    else if (step === 'cure') clearStatus(event.who, event.line, ctx)
     else if (step === 'hit') ctx.emit(event.line, { op: 'hit', side, effectiveness: 'normal' })
     else ctx.emit(event.line, { op: 'anim', side, anim: step })
   }

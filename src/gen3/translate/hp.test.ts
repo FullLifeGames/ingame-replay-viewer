@@ -157,6 +157,36 @@ describe('heals', () => {
   })
 })
 
+// `BattleScript_EffectHealingWishRestore` clears the status after the bar (`clearstatus`,
+// `updatestatusicon`); the log gives the heal's HP with no status (smogtours-gen6ou-995596, #164).
+describe('a heal that cures the status', () => {
+  const HEALING_WISH = '[from] move: Healing Wish'
+  const healAt = (...lines: string[]) =>
+    streamOfLog(...lines)
+      .instructions.filter(({ line, instruction }) => line === NEXT + 1 && instruction.op !== 'end')
+      .map(({ instruction }) => plain(instruction))
+
+  it('clears the status icon right after the bar when the HP shows none', () => {
+    const steps = healAt('|-status|p1a: Dugtrio|brn', `|-heal|p1a: Dugtrio|100/100|${HEALING_WISH}`)
+    expect(steps.slice(0, 2)).toEqual([
+      hp('near', 100),
+      { op: 'status', side: 'near', slot: 0, status: 'none' },
+    ])
+    expect(steps).toHaveLength(3)
+  })
+
+  it('leaves the icon of a heal whose HP shows the status', () => {
+    const steps = healAt(
+      '|-status|p1a: Dugtrio|brn',
+      `|-heal|p1a: Dugtrio|100/100 brn|${HEALING_WISH}`,
+    )
+    expect(steps.map((step) => (typeof step === 'string' ? 'print' : step.op))).toEqual([
+      'hp',
+      'print',
+    ])
+  })
+})
+
 /** The ops from the line `from` on, without the closing END. */
 const opsFrom = (from: number, ...lines: string[]) =>
   streamOfLog(...lines)
