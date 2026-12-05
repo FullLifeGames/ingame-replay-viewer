@@ -16,6 +16,7 @@ import { LATE_LINE, LIVE_PLAYING, refusalLine, showdownLine, stopLine } from './
 const ADAPTERS = 0x0213a5c0
 const ADAPTER = 0x02180000
 const ACTIONS = 0x02190000
+const OTHER = 0x021a0000
 const FORMAT = pkmFormat(REPLAY_NUMBERS)
 const LAYOUTS = { ...ENTRY.layouts, ...FORMAT.pkm.layouts }
 const PARTY = LAYOUTS.PokeParty
@@ -103,7 +104,7 @@ function setup() {
     game.battle.sendUpdates()
     feed()
   }
-  return { live, plans, said, game, feed, end, atPick, answer, turn, preview }
+  return { live, plans, said, game, feed, end, atPick, answer, turn, preview, ram }
 }
 
 const names = (plan: RunPlan | undefined) =>
@@ -281,6 +282,27 @@ describe('livePlayer at a menu', () => {
     live.receive(ROOM_ID, '|inactive|p2 has 120 seconds left.')
     expect(live.progress().builds).toBe(builds)
     expect(plans).toHaveLength(2)
+  })
+})
+
+describe('livePlayer between two menus', () => {
+  // Scene: a round that printed a line of ours ended on the game's answer to a block, which points
+  // elsewhere; a later menu closes at the client's actions all the same.
+  it("keeps the client's actions from the answers to its menus alone", async () => {
+    const { live, plans, end, answer, atPick, turn, ram } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    live.answered(1, 'late')
+    ram.set(ADAPTER + 0x10, OTHER)
+    end()
+    turn('move 2')
+    end()
+    atPick()
+    turn('move 1')
+    const close = plans.at(-1)?.steps.find((s) => s.kind === 'write' && s.name === 'close')
+    const write = close?.kind === 'write' ? close.writes[0] : undefined
+    const written = write?.kind === 'bytes' ? write.address : undefined
+    expect(written).toBe(ACTIONS - MENU_NUMBERS.action.cmdLimitTime.before)
   })
 })
 

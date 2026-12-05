@@ -18,6 +18,8 @@ const MENU_FRAMES = 120
 /** Frames the game may take to answer the last key or tap, and to show a printed line. */
 const ANSWER_FRAMES = 900
 const PRINT_SHOTS = [40, 60, 60, 80] as const
+/** Frames after the page left a menu the Showdown tab answered: its close fails within 600. */
+const CLOSE_FRAMES = 700
 /** Wall time between two looks at the page's progress. */
 const LOOK_MS = 250
 
@@ -184,10 +186,12 @@ async function closeAct(ctx: Ctx, act: Extract<LiveBattle.Act, { kind: 'close' }
     miss(ctx, `${name}: the menu did not close`)
     return
   }
+  await waitFrames(ctx.page, CLOSE_FRAMES)
+  const stopped = (await live.progress())?.phase === 'stopped'
   const handed = (await live.choices()).length - count
   const scene = ctx.seen.has('firstClose') ? 'close' : 'firstClose'
-  if (handed === 0) met(ctx, scene)
-  else miss(ctx, `${name}: the page handed out a choice for a menu it closed`)
+  if (handed === 0 && !stopped) met(ctx, scene)
+  else miss(ctx, `${name}: the close ${stopped ? 'stopped the page' : 'handed out a choice'}`)
   log(`${name}: the Showdown tab chose ${act.option.choice}; the page closed its menu (${scene})`)
 }
 

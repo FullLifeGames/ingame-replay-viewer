@@ -240,7 +240,11 @@ class LivePlayer {
       this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter), request, log })
       return
     }
-    this.actions = answerAt(numbers, this.adapter, this.deps.read) ?? this.actions
+    // The client's actions come from the answers to the page's menus alone: a block's answer
+    // points at another of the client's words.
+    if (running.kind === 'close' || running.request !== undefined) {
+      this.actions = answerAt(numbers, this.adapter, this.deps.read) ?? this.actions
+    }
     if (running.kind === 'round' && running.request !== undefined) {
       this.answer(numbers, running.request)
     }
