@@ -7,7 +7,7 @@
 import type { StatusName } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
-import type { Effect } from '../../script/types.ts'
+import type { Effect, PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers } from '../bw2-flow-numbers.ts'
 import type { BattleNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
@@ -25,7 +25,7 @@ import {
 } from './effect-scene.ts'
 import type { Gen5Line } from './lines.ts'
 import { sameRef } from './hits.ts'
-import { itemGone } from './items.ts'
+import { eatenBefore, itemGone } from './items.ts'
 import { causeId, conditionCauseId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
@@ -122,11 +122,19 @@ function addCondition(
 const isRest = (event: ScriptEvent | undefined): event is EventOf<'status'> =>
   event?.kind === 'status' && causeId('move', event.cause) === 'rest'
 
+/** The event before the one at `at`, past the two lines of a berry that `who` ate: its end and the
+ * cure it brought. */
+function beforeBerry({ events, at }: EffectScene, who: PokemonRef): ScriptEvent | undefined {
+  const last = events[at - 1]
+  const cured = last?.kind === 'cureStatus' && sameRef(last.who, who)
+  return cured && eatenBefore({ events, at: at - 1 }, who) ? events[at - 3] : last
+}
+
 /** Rest's heal, which HandlerRest asks for with no line once its sleep is set: the log keeps it
- * silent, right after the sleep. */
+ * silent, right after the sleep or after the berry that ended the sleep at once. */
 function restHeal(scene: EffectScene, event: EventOf<'heal'>) {
   const who = scene.state.inPlace(event.who)
-  const slept = scene.events[scene.at - 1]
+  const slept = beforeBerry(scene, event.who)
   const rests = isRest(slept) && sameRef(slept.who, event.who) && event.silent === true
   return who && rests ? recoverHp(scene, event.who, event.hp, who) : undefined
 }
@@ -207,13 +215,8 @@ const ITEM_CURE_LINES: Readonly<Record<StatusName, Gen5Line>> = {
 /** A cure by the Lum Berry eaten on the line before (HandlerLumBerryUse through
  * BattleHandler_CureCondition): the ops, the status's line with the berry, then the berry used up. */
 function berryCure(scene: EffectScene, event: EventOf<'cureStatus'>, monId: number) {
-  const eaten = scene.events[scene.at - 1]
-  const byLum =
-    eaten?.kind === 'itemEnd' &&
-    eaten.eaten === true &&
-    effectId('item', eaten.item) === 'lumberry' &&
-    sameRef(eaten.who, event.who)
-  if (!byLum) return undefined
+  const eaten = eatenBefore(scene, event.who)
+  if (eaten === undefined || effectId('item', eaten.item) !== 'lumberry') return undefined
   const berry = gen5Item(eaten.item)
   return [
     ...cureOps(scene, monId),

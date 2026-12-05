@@ -304,8 +304,10 @@ export type FormNumbers = Readonly<Record<string, number>>
  * (src/gen5/build-files.ts) refuses a file of another version or of none. Raise it whenever a key
  * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137), 4
  * since the forms did (#140), 5 since a move's switch, the no-effect abilities and the move line's
- * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144), 8 since
- * a background holds its season and variant (#161); the files before the text box carry none. */
+ * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144), 8
+ * since a background holds its season and variant (#161), 9 since the effects hold the values of
+ * Rest's sleep and of confusion and Thief's look (#162); the files before the text box carry
+ * none. */
 export const BW2_NUMBERS_VERSION = 9
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */

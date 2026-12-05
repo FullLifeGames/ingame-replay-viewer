@@ -57,6 +57,30 @@ describe("Rest's sleep", () => {
     const lines = ['|-damage|p1a: Dugtrio|30/100', '|-heal|p1a: Dugtrio|50/100|[silent]']
     expect(writtenAt(writes(...lines), 1)).toBeUndefined()
   })
+
+  // Scene: the Pokémon holds a Lum Berry. Showdown lets it eat the berry inside Rest's status, so
+  // the berry's two lines stand between the sleep and the heal (Gen 3 to 5).
+  const eats = (status: string, who = 'p1a: Dugtrio') => [
+    '|-damage|p1a: Dugtrio|30/100',
+    `|-status|p1a: Dugtrio|slp${status}`,
+    `|-enditem|${who}|Lum Berry|[eat]`,
+    `|-curestatus|${who}|slp|[msg]`,
+    '|-heal|p1a: Dugtrio|100/100|[silent]',
+  ]
+
+  it('heals past the two lines of a berry that the Pokémon ate', () => {
+    const berry = writes(...eats('|[from] move: Rest'))
+    expect(writtenAt(berry, 4)).toEqual(writtenAt(all, 3))
+  })
+
+  it('has no sequence for a silent heal after a berry that ended another sleep', () => {
+    expect(writtenAt(writes(...eats('')), 4)).toBeUndefined()
+  })
+
+  it('has no sequence for a silent heal after a berry of another Pokémon', () => {
+    const other = eats('|[from] move: Rest', 'p2a: Tyranitar')
+    expect(writtenAt(writes(...other), 4)).toBeUndefined()
+  })
 })
 
 // Scene: Misdreavus' Confuse Ray hits Skarmory, which hits itself the same turn (gen2ou-2718267553).

@@ -157,8 +157,9 @@ function lookOf(action: Action, { effects, flow }: WriteNumbers): number {
 }
 
 /** ServerControl_Fight's SC_MOVE_MSG, then the SC_MOVE_ANIM that ServerControl_ExecuteMove
- * reserves and ServerControl_PutMoveAnimation fills, with its look (`lookOf`). It stays empty for a move with no animation, a miss, and a move whose
- * first event after it shows that the server took its one target out: a miss
+ * reserves and ServerControl_PutMoveAnimation fills, with its look (`lookOf`). It stays empty for a
+ * move with no animation, a miss, and a move whose first event after it shows that the server took
+ * its one target out: a miss
  * (ServerControl_RemoveHiddenTargets, ServerControl_RemoveMissedTargets), an immunity
  * (ServerControl_CheckMoveEffectiveness), a protection's block or an ability that takes the move in
  * at ServerControl_RemoveNoEffectTargets' BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts, #142), a status

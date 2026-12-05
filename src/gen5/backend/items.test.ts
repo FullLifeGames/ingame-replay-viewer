@@ -236,6 +236,22 @@ describe('a berry that raises a stat', () => {
     ])
   })
 
+  // Scene: Staraptor's Pluck eats Snorlax's Liechi Berry. Staraptor keeps the item it holds.
+  it('keeps the item of a Pokémon whose Pluck ate the berry of another', () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Pluck|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|60/100',
+      '|-enditem|p2a: Tyranitar|Liechi Berry|[from] stealeat|[move] Pluck|[of] p1a: Dugtrio',
+      '|-boost|p1a: Dugtrio|atk|1|[from] item: Liechi Berry',
+    )
+    const stat = constant('BATTLEMON_ATTACK_STAGE')
+    expect(writtenAt(all, 3)).toEqual([
+      cmd('SC_OP_RAISE_STAT_STAGE', DUGTRIO, stat, 1),
+      cmd('SC_STAT_UP_EFFECT', DUGTRIO, stat, 1),
+      set('itemRaisedStat', DUGTRIO, gen5Item('Liechi Berry'), stat, 1),
+    ])
+  })
+
   it('has no sequence for a raise by another item', () => {
     const all = writes('|-boost|p1a: Dugtrio|atk|2|[from] item: Weakness Policy')
     expect(writtenAt(all, 0)).toBeUndefined()
