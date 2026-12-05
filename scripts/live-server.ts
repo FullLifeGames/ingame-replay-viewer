@@ -1,0 +1,274 @@
+// The local Showdown server for live play (#178): the pinned pokemon-showdown, fetched, installed
+// and built into .cache/showdown/server/ (out of the tracked tree), and started on loopback with
+// guests let in without a login server. The server and every process it starts load the guard
+// (scripts/live-guard.ts), which refuses any host off the machine.
+// Usage: node scripts/live-server.ts --fetch      fetch the pinned commit, install, build
+//        node scripts/live-server.ts --start [--port N]   start it until Ctrl-C (port 5190)
+import { execFileSync, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { setTimeout as delay } from 'node:timers/promises'
+import type { Readable } from 'node:stream'
+import { parseArgs } from 'node:util'
+
+import { REPO_DIR } from './rom-paths.ts'
+
+/** pokemon-showdown at 03.12.2026, the commit the design of #178 read. */
+export const SHOWDOWN_COMMIT = '992df22beea6b6338e2a3f939b4e1f00c7625109'
+const SHOWDOWN_SOURCE = 'https://github.com/smogon/pokemon-showdown'
+
+const SHOWDOWN_PATHS = { server: join(REPO_DIR, '.cache', 'showdown', 'server') }
+export const GUARD_FILE = join(import.meta.dirname, 'live-guard.ts')
+const DEFAULT_PORT = 5190
+
+/** How long the server may take to end after SIGTERM before the whole group gets SIGKILL. */
+const STOP_MS = 10_000
+
+/**
+ * Merged over the server's config-example.js. noguestsecurity, nothrottle and noipchecks are what
+ * the server's own --no-security sets; the login server is a closed port on loopback. No address
+ * gets the console: a connection through our pipe (L4-2b) comes from loopback too. One process for
+ * each of the four kinds a battle needs; the rest run inside the main process.
+ */
+const CONFIG = {
+  bindaddress: '127.0.0.1',
+  noguestsecurity: true,
+  nothrottle: true,
+  noipchecks: true,
+  loginserver: 'http://127.0.0.1:9/',
+  backdoor: false,
+  consoleips: [],
+  repl: false,
+  watchconfig: false,
+  autolockdown: false,
+  reportjoins: false,
+  subprocesses: {
+    network: 1,
+    simulator: 1,
+    validator: 1,
+    verifier: 1,
+    localartemis: 0,
+    remoteartemis: 0,
+    battlesearch: 0,
+    datasearch: 0,
+    friends: 0,
+    chatdb: 0,
+    modlog: 0,
+    pm: 0,
+  },
+}
+
+/** The server's config/config.js for `port`. */
+export function showdownConfig(port: number): string {
+  const lines = Object.entries({ port, ...CONFIG }).map(
+    ([key, value]) => `exports.${key} = ${JSON.stringify(value)};`,
+  )
+  return `'use strict';\n// Written by scripts/live-server.ts.\n${lines.join('\n')}\n`
+}
+
+export interface Step {
+  command: string
+  args: string[]
+  env?: NodeJS.ProcessEnv
+}
+
+/** `env` with the guard added to NODE_OPTIONS, so each Node process started from it loads the guard. */
+function guarded(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const options = [env.NODE_OPTIONS, `--import "${GUARD_FILE}"`].filter(Boolean).join(' ')
+  return { ...env, NODE_OPTIONS: options }
+}
+
+/**
+ * The fetch, in the checkout's folder. Not --omit=optional: esbuild's binary for the platform is an
+ * optional package. The build runs with the guard; it needs no network once the install is done.
+ */
+export function fetchSteps(): Step[] {
+  return [
+    { command: 'git', args: ['init', '--quiet'] },
+    { command: 'git', args: ['fetch', '--depth', '1', SHOWDOWN_SOURCE, SHOWDOWN_COMMIT] },
+    { command: 'git', args: ['checkout', '--quiet', '--detach', 'FETCH_HEAD'] },
+    { command: 'npm', args: ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'] },
+    {
+      command: process.execPath,
+      args: ['--import', GUARD_FILE, 'build'],
+      env: guarded(process.env),
+    },
+  ]
+}
+
+function runStep({ command, args, env }: Step, cwd: string): void {
+  process.stdout.write(`live-server: ${[command, ...args].join(' ')}\n`)
+  execFileSync(command, args, { cwd, env: env ?? process.env, stdio: 'inherit' })
+}
+
+/** Fetches, checks, installs and builds the pinned server afresh. */
+function fetchShowdown(dir: string = SHOWDOWN_PATHS.server): void {
+  const started = Date.now()
+  rmSync(dir, { recursive: true, force: true })
+  mkdirSync(join(dir, 'config'), { recursive: true })
+  const steps = fetchSteps()
+  for (const step of steps.slice(0, 3)) runStep(step, dir)
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim()
+  if (head !== SHOWDOWN_COMMIT)
+    throw new Error(`the checkout is at ${head}, not ${SHOWDOWN_COMMIT}`)
+  for (const step of steps.slice(3, -1)) runStep(step, dir)
+  // The build copies config-example.js where no config is; ours goes there first.
+  writeFileSync(join(dir, 'config', 'config.js'), showdownConfig(DEFAULT_PORT))
+  for (const step of steps.slice(-1)) runStep(step, dir)
+  const seconds = ((Date.now() - started) / 1000).toFixed(1)
+  process.stdout.write(`live-server: ${SHOWDOWN_COMMIT} built in ${dir} in ${seconds} s\n`)
+}
+
+/** The server's start: Node with the guard, also in NODE_OPTIONS for the processes it forks. */
+export function showdownSpawn(port: number, env: NodeJS.ProcessEnv = process.env): Required<Step> {
+  return {
+    command: process.execPath,
+    args: ['--import', GUARD_FILE, 'pokemon-showdown', 'start', '--skip-build', String(port)],
+    env: guarded(env),
+  }
+}
+
+export interface ShowdownOptions {
+  port: number
+  /** The checkout; the fetched one by default. */
+  dir?: string
+  /** Gets each line the server writes. */
+  log?: (line: string) => void
+}
+
+export interface ShowdownServer {
+  readonly pid: number
+  /** Resolves once the server listens; rejects if it ends first. */
+  readonly ready: Promise<void>
+  /** The guard's lines from every process of the server. Whole once `stop` resolved. */
+  refused(): string[]
+  /** Ends the server and every process it started, then resolves. */
+  stop(): Promise<void>
+}
+
+function eachLine(stream: Readable | null, onLine: (line: string) => void): void {
+  if (stream) createInterface({ input: stream, crlfDelay: Infinity }).on('line', onLine)
+}
+
+/** Sends `signal` to the server's process group: the server and the processes it forked. */
+function signalGroup(child: ChildProcess, signal: NodeJS.Signals): void {
+  try {
+    if (child.pid !== undefined) process.kill(-child.pid, signal)
+  } catch {
+    // The group has ended.
+  }
+}
+
+/** Whether a process of the group is left, one its new parent has not reaped yet included. */
+function hasGroup(pgid: number): boolean {
+  try {
+    process.kill(-pgid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Ends the group: SIGTERM, then SIGKILL after STOP_MS. Resolves once every pipe of it closed and no
+ * process of it is left.
+ */
+async function stopGroup(child: ChildProcess, closed: Promise<void>): Promise<void> {
+  const kill = setTimeout(() => {
+    signalGroup(child, 'SIGKILL')
+  }, STOP_MS)
+  signalGroup(child, 'SIGTERM')
+  try {
+    await closed
+    const deadline = Date.now() + STOP_MS
+    while (child.pid !== undefined && hasGroup(child.pid) && Date.now() < deadline) await delay(20)
+  } finally {
+    clearTimeout(kill)
+  }
+}
+
+/** Starts the server on 127.0.0.1:`port` in a process group of its own. */
+export function startShowdown({
+  port,
+  dir = SHOWDOWN_PATHS.server,
+  log,
+}: ShowdownOptions): ShowdownServer {
+  if (!existsSync(join(dir, 'dist'))) {
+    throw new Error(`no Showdown build in ${dir}: run node scripts/live-server.ts --fetch first`)
+  }
+  mkdirSync(join(dir, 'config'), { recursive: true })
+  writeFileSync(join(dir, 'config', 'config.js'), showdownConfig(port))
+  const { command, args, env } = showdownSpawn(port)
+  const child = spawn(command, args, {
+    cwd: dir,
+    env,
+    detached: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  const refused: string[] = []
+  const listening = new RegExp(`now listening on 127\\.0\\.0\\.1:${String(port)}\\b`)
+  const ready = new Promise<void>((resolve, reject) => {
+    eachLine(child.stdout, (line) => {
+      log?.(line)
+      if (listening.test(line)) resolve()
+    })
+    child.on('exit', (code, signal) => {
+      reject(
+        new Error(`the Showdown server ended with ${String(code ?? signal)} before it listened`),
+      )
+    })
+    child.on('error', reject)
+  })
+  eachLine(child.stderr, (line) => {
+    log?.(line)
+    if (line.startsWith('live-guard: refused ')) refused.push(line)
+  })
+  ready.catch(() => undefined)
+  const closed = new Promise<void>((resolve) => {
+    child.on('close', () => {
+      resolve()
+    })
+  })
+  return {
+    pid: child.pid ?? 0,
+    ready,
+    refused: () => [...refused],
+    stop: () => stopGroup(child, closed),
+  }
+}
+
+/** Starts the server and keeps it until Ctrl-C, then lists what the guard refused. */
+async function serve(port: number): Promise<void> {
+  const server = startShowdown({ port, log: (line) => process.stdout.write(`${line}\n`) })
+  process.once('SIGINT', () => {
+    void server.stop().then(() => {
+      const refused = server.refused()
+      process.stdout.write(`live-server: stopped; the guard refused ${String(refused.length)}\n`)
+      for (const line of refused) process.stdout.write(`${line}\n`)
+    })
+  })
+  await server.ready
+  process.stdout.write(
+    `live-server: Showdown listens on 127.0.0.1:${String(port)}; Ctrl-C ends it\n`,
+  )
+}
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({
+    options: { fetch: { type: 'boolean' }, start: { type: 'boolean' }, port: { type: 'string' } },
+  })
+  const port = Number(values.port ?? DEFAULT_PORT)
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+    throw new RangeError(`--port takes a port from 1024 to 65535, not ${String(values.port)}`)
+  }
+  if (values.fetch) fetchShowdown()
+  if (values.start) await serve(port)
+  if (values.fetch !== true && values.start !== true) {
+    process.stderr.write('usage: node scripts/live-server.ts --fetch | --start [--port N]\n')
+    process.exitCode = 2
+  }
+}
+
+if (import.meta.main) await main()
