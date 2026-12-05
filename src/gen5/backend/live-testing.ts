@@ -54,11 +54,15 @@ export class LiveGame {
   readonly messages: Record<Player, string[]> = { p1: [], p2: [] }
   private requests = 0
 
-  constructor(teams: Readonly<Record<Player, PokemonSet[]>>, format: string = FORMAT) {
+  constructor(
+    teams: Readonly<Record<Player, PokemonSet[]>>,
+    format: string = FORMAT,
+    seed: `${number},${number},${number},${number}` = '1,2,3,4',
+  ) {
     const send = (type: string, data: string | string[]) => {
       this.send(type, [data].flat().join('\n'))
     }
-    this.battle = new Battle({ formatid: format as ID, seed: '1,2,3,4', send })
+    this.battle = new Battle({ formatid: format as ID, seed, send })
     for (const player of PLAYERS)
       this.battle.setPlayer(player, { name: player, team: teams[player] })
     this.battle.sendUpdates()
