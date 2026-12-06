@@ -4,9 +4,10 @@
 // the battle's first menu it holds the server, and from then on each round plays the new blocks,
 // then the menu the request asks for. The player's pick there goes out through `choices` with the
 // request's ID; a pick with no answer prints why and opens the same menu again. When the Showdown
-// tab answers first, the page closes the open menu and hands out nothing. The page builds only
-// when the log changed (W8-38), and a block it played that a later build changes stops the play
-// by name. The hook, main RAM, the status line and the build files come in as parameters.
+// tab answers first, the page closes the open menu once the turn plays and hands out nothing; a
+// pick in the game before then replaces the tab's choice. The page builds only when the log
+// changed (W8-38), and a block it played that a later build changes stops the play by name. The
+// hook, main RAM, the status line and the build files come in as parameters.
 import type { Protocol } from '@pkmn/protocol'
 
 import { LiveRefusalError } from '../../gen5/backend/live-refusal.ts'
