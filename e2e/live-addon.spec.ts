@@ -200,7 +200,12 @@ test('says when it finds no client', async () => {
   await tabs.context.clock.runFor(10_000)
   await expect
     .poll(() => battle(page))
-    .toEqual({ version: RELAY_VERSION, messages: [], state: 'unknown-client' })
+    .toMatchObject({
+      version: RELAY_VERSION,
+      messages: [],
+      state: 'unknown-client',
+      claim: { joined: 0 },
+    })
 })
 
 test('leaves the two origins never', async () => {
