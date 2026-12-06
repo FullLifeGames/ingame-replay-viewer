@@ -170,6 +170,24 @@ describe('the link between the relay and the game', () => {
     expect(next.feed).toEqual([TURN_TEXT])
   })
 
+  // Scene: the player reloads the Showdown tab before the add-on wrote the pick. The reloaded tab
+  // writes the very list the page fed, the join and the open request, under a claim of its own.
+  it('says a pick was lost when a reloaded tab writes the list the page fed', () => {
+    const game = battle()
+    const rqid = String(game.live.p1.request?.rqid)
+    const first = { tab: 'a', joined: 10, press: 1 }
+    const list = [`|init|battle\n${game.live.p1.log}`, lastRequest(game)]
+    const fed = linkOn(NO_LINK, { ...value(list), claim: first }).link
+    const link = chosen(fed, 1, 4, `move 1|${rqid}`)
+    const again = linkOn(link, { ...value(list), claim: { ...first, press: 2 } })
+    expect([again.feed, again.rejoin, again.lost]).toEqual([[], undefined, undefined])
+    const back = linkOn(link, { ...value(list), claim: { ...first, joined: 20 } })
+    expect([back.feed, back.lost]).toEqual([[], 1])
+    expect(back.rejoin?.log).toBe(link.battle.log)
+    const other = linkOn(link, { ...value(list), claim: { ...first, tab: 'b' } })
+    expect(other.lost).toBe(1)
+  })
+
   // Scene: the add-on sent the game's first press as its fourth, then answers for it.
   it("maps the add-on's answers to the game's presses", () => {
     const link = chosen(fedAll(battle()), 1, 4, 'move 1|3')
