@@ -187,6 +187,26 @@ export function mayWrite(stored: unknown, room: string | undefined): boolean {
   return stored.room === room || LET_GO.has(stored.state as RelayState)
 }
 
+const STATES: ReadonlySet<unknown> = new Set<RelayState>([
+  'playing',
+  'reload',
+  'gone',
+  'closed',
+  'unknown-client',
+])
+
+const isMessages = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((message) => typeof message === 'string')
+
+const fitsBattle = ({ room, messages, state }: Record<string, unknown>): boolean =>
+  (room === undefined || typeof room === 'string') && isMessages(messages) && STATES.has(state)
+
+/** The stored value of `irv-battle` when it is a battle of this version, else none. */
+export function storedBattle(value: unknown): BattleValue | undefined {
+  if (!isRecord(value) || value.version !== RELAY_VERSION) return undefined
+  return fitsBattle(value) ? (value as unknown as BattleValue) : undefined
+}
+
 /** The press a stored choice or answer names, or 0 for a value with none. */
 export const pressOf = (value: unknown): number =>
   isRecord(value) && typeof value.press === 'number' ? value.press : 0

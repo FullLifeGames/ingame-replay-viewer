@@ -94,7 +94,7 @@ describe('the spike page', () => {
       'melonDS',
       'RetroArch',
       'no warranty',
-      '<a href="licences.html">',
+      '<a href="/licences.html">',
     ]) {
       expect(text).toContain(words)
     }

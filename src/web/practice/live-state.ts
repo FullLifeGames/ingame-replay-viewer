@@ -11,55 +11,10 @@ import type { LiveBattle } from '../../live/battle'
 import { goesOn } from '../../live/relay'
 import type { BattleValue, SentValue } from '../../live/relay'
 import type { Addon } from '../addon/page'
-
-type Reason = Extract<ReturnType<typeof answerTo>, { reason: unknown }>['reason']
-type Refusal = NonNullable<SentValue['refused']>
+import { SAID, STATE_SAID } from './live-said'
 
 /** How long the page waits for the Showdown tab's answer to a press. */
 export const ANSWER_WAIT_MS = 10_000
-
-const REINSTALL = 'This page and your add-on differ. Install the add-on again.'
-
-/** Every sentence of the live page. */
-export const SAID = {
-  noAddon: 'Install the add-on, then reload this page.',
-  noBattle: 'Open your battle on Showdown and reload that tab.',
-  reload: 'Reload your Showdown tab.',
-  unknownClient: 'Showdown changed its page. Play on in the Showdown tab.',
-  closed: 'You closed your Showdown tab. Open your battle there again.',
-  gone: 'This battle is over on Showdown.',
-  apart: 'This page and your Showdown tab disagree on the battle. Finish it in the Showdown tab.',
-  tie: 'The battle ended in a tie.',
-  won: (name: string) => `${name} won.`,
-  noAnswer: 'Open your Showdown tab once, then come back.',
-  reasons: {
-    absent: 'That slot is empty.',
-    active: 'That Pokémon is in battle already.',
-    disabled: "You can't use that move this turn.",
-    double: 'This page plays single battles only.',
-    fainted: 'That Pokémon has fainted.',
-    locked: 'Your Pokémon has to use its move again.',
-    other: 'Showdown asks for another kind of pick.',
-    trapped: "Your Pokémon can't switch out.",
-    wait: 'Wait for the other player.',
-  } satisfies Record<Reason, string>,
-  refusals: {
-    late: 'That turn has passed. Pick again.',
-    repeat: 'Your Showdown tab sent that pick already.',
-    kind: 'Your Showdown tab sends moves and switches only.',
-    room: 'Your Showdown tab follows another battle.',
-    'no-battle': 'Your Showdown tab has no battle open.',
-    version: REINSTALL,
-    shape: REINSTALL,
-  } satisfies Record<Refusal, string>,
-}
-
-const STATE_SAID: Record<Exclude<BattleValue['state'], 'playing'>, string> = {
-  reload: SAID.reload,
-  'unknown-client': SAID.unknownClient,
-  closed: SAID.closed,
-  gone: SAID.gone,
-}
 
 /** A press the add-on took: its number, the request it answers, and when. */
 interface Pressed {

@@ -11,6 +11,7 @@ import {
   relayed,
   RELAY_KEYS,
   RELAY_VERSION,
+  storedBattle,
   tailAfter,
 } from './relay'
 import type { ChoiceValue, Relay } from './relay'
@@ -268,5 +269,32 @@ describe('a reloaded Showdown tab', () => {
     expect(tailAfter(`${player}${log}${player}`, `${log}${player}`)).toBe('')
     expect(tailAfter(log, `${log}|\n|turn|3\n`)).toBe('|\n|turn|3\n')
     expect(tailAfter(log, `${JOIN}\n|turn|2\n`)).toBe('')
+  })
+})
+
+describe('a stored battle', () => {
+  // Scene: our page reads `irv-battle` before it hands the game anything; a value another version
+  // of the add-on wrote, or one it cannot read, counts as no battle.
+  it('reads a battle of this version and shape alone', () => {
+    const value = {
+      version: RELAY_VERSION,
+      room: ROOM,
+      messages: ['|init|battle'],
+      state: 'playing',
+    }
+    expect(storedBattle(value)).toEqual(value)
+    const noRoom = { version: RELAY_VERSION, messages: [], state: 'unknown-client' }
+    expect(storedBattle(noRoom)).toEqual(noRoom)
+    for (const bad of [
+      undefined,
+      'battle',
+      { ...value, version: 2 },
+      { ...value, room: 7 },
+      { ...value, messages: '|init|battle' },
+      { ...value, messages: ['|init|battle', 7] },
+      { ...value, state: 'asleep' },
+    ]) {
+      expect(storedBattle(bad), JSON.stringify(bad)).toBeUndefined()
+    }
   })
 })

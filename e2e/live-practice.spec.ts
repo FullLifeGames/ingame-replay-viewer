@@ -22,7 +22,7 @@ import {
   RELAY_KEYS,
   type SentValue,
 } from '../src/live/relay.ts'
-import { SAID } from '../src/web/practice/live-state.ts'
+import { SAID } from '../src/web/practice/live-said.ts'
 import { openTabs, type Tabs, type Write } from './live-tabs.ts'
 
 const PORTS = { page: 5186, standIn: 5187, showdown: 5191 }
@@ -139,7 +139,7 @@ async function findBattle(tabs: Tabs, frames: Frames): Promise<Omit<Run, 'p'>> {
 
 /** Tab P: our live page, "Join my battle", the first request's buttons. */
 async function joinBattle(tabs: Tabs): Promise<Page> {
-  const p = await tabs.open(`${PAGE}/live/`)
+  const p = await tabs.open(`${PAGE}/live/text.html`)
   await p.locator('#join:not([disabled])').click()
   await p.locator(ENABLED).first().waitFor({ timeout: 30_000 })
   return p

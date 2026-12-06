@@ -10,6 +10,8 @@ import { answerFor, chosen, type LiveLink, linkOn, NO_LINK } from './live-link'
 const ROOM = 'battle-gen5customgame-1000000001'
 const OTHER = 'battle-gen5customgame-1000000002'
 const PLAYERS: readonly Player[] = ['p1', 'p2']
+/** A message after the request, which asks nothing. */
+const TURN_TEXT = '|\n|turn|2'
 
 const toss = (species: string) => setOf(species, ['Seismic Toss'])
 
@@ -124,8 +126,26 @@ describe('the link between the relay and the game', () => {
     const again = reloaded(`|j|☆Carol\n${game.live.p1.log}`, lastRequest(game))
     expect(linkOn(lost.link, again).rejoin).toBeDefined()
     expect(linkOn(lost.link, again).lost).toBeUndefined()
-    const held = reloaded(game.live.p1.log, lastRequest(game), `|sentchoice|move 1|${rqid}`)
+    const held = reloaded(game.live.p1.log, `${lastRequest(game)}\n|sentchoice|move 1|${rqid}`)
     expect(linkOn(link, held).lost).toBeUndefined()
+  })
+
+  // Scene: as the pinned server sends it, the reloaded tab gets the join with the whole log first,
+  // and the open request in a message of its own after it, with `|sentchoice|` beside it when the
+  // server holds a choice.
+  it('says a pick was lost when the request follows the reloaded join', () => {
+    const game = battle()
+    const rqid = String(game.live.p1.request?.rqid)
+    const link = chosen(fedAll(game), 1, 4, `move 1|${rqid}`)
+    const joinAlone = linkOn(link, reloaded(game.live.p1.log))
+    expect([joinAlone.rejoin !== undefined, joinAlone.lost]).toEqual([true, undefined])
+    const asked = linkOn(joinAlone.link, reloaded(game.live.p1.log, lastRequest(game)))
+    expect([asked.feed, asked.lost]).toEqual([[lastRequest(game)], 1])
+    expect(
+      linkOn(asked.link, reloaded(game.live.p1.log, lastRequest(game), TURN_TEXT)).lost,
+    ).toBeUndefined()
+    const held = `${lastRequest(game)}\n|sentchoice|move 1|${rqid}`
+    expect(linkOn(joinAlone.link, reloaded(game.live.p1.log, held)).lost).toBeUndefined()
   })
 
   // Scene: the add-on sent the game's first press as its fourth, then answers for it.

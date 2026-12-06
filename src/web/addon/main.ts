@@ -7,6 +7,10 @@ import { startShowdownHalf } from './showdown'
 
 const win = managerWindow()
 const now = () => Date.now()
+// The Gen 5 page runs its own clock for the game and replaces `Date.now` (fixClock in
+// src/web/gen5/core-runtime.ts). The add-on starts before the page's scripts, so it keeps the
+// browser's clock for the time it writes: the Showdown tab compares that time with its own.
+const browserNow = Date.now.bind(Date)
 
 if (win.location.pathname.startsWith('/battle-')) {
   startShowdownHalf(win, managerStore(), {
@@ -19,5 +23,5 @@ if (win.location.pathname.startsWith('/battle-')) {
     },
   })
 } else {
-  startPageHalf(win, managerStore(), now)
+  startPageHalf(win, managerStore(), browserNow)
 }

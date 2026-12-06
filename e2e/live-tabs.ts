@@ -134,7 +134,8 @@ function installManager(seed: Record<string, unknown>): void {
   }
 }
 
-/** Aborts and lists every request off `origins`, and lists and closes every websocket off `sockets`. */
+/** Aborts and lists every request off `origins`, and lists and closes every websocket off `sockets`,
+ * which name a socket's address without its query. */
 async function guard(
   context: BrowserContext,
   origins: readonly string[],
@@ -149,7 +150,7 @@ async function guard(
     },
   )
   await context.routeWebSocket(
-    (url) => !sockets.includes(url.href),
+    (url) => !sockets.includes(url.href.split('?')[0] ?? ''),
     (socket) => {
       aborted.push(socket.url())
       void socket.close()

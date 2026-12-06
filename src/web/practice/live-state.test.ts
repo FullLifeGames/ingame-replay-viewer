@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RELAY_VERSION } from '../../live/relay'
 import type { BattleValue, SentValue } from '../../live/relay'
 import { member, requestLine } from '../../live/testing'
+import { SAID } from './live-said'
 import {
   ANSWER_WAIT_MS,
   answerOf,
@@ -14,7 +15,6 @@ import {
   openedPage,
   picksOf,
   pressed,
-  SAID,
 } from './live-state'
 import type { LivePage } from './live-state'
 

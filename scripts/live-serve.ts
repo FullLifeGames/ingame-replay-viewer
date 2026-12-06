@@ -1,7 +1,8 @@
 // Live play's servers (#178). The page server (scripts/gen5-built.ts with --live) asks the live
-// routes first: /live/addon.user.js, the add-on with a header for the address it was asked under,
-// and /live/ with its assets, the bare live page built into build/live/. The stand-in server plays
-// Showdown's client for the practice battle: / and /battle-* answer the stand-in page, and its
+// routes first: /live/addon.user.js, the add-on with a header for the address it was asked under;
+// /live/, the built Gen 5 page, whose assets the page server answers beside it; and
+// /live/text.html with its assets, the bare live page built into build/live/. The stand-in server
+// plays Showdown's client for the practice battle: / and /battle-* answer the stand-in page, and its
 // battle socket goes through the pipe (scripts/live-pipe.ts) to the local Showdown server, which
 // listens on loopback alone. startLive starts Showdown, the random player and the stand-in, and
 // loads the guard (scripts/live-guard.ts) into its own process first, so the process that serves
@@ -12,9 +13,10 @@ import { join } from 'node:path'
 
 import { build, runnerImport } from 'vite'
 
-import { ADDON_SCRIPT } from '../src/web/practice/live-names.ts'
+import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
 import { BUILT_PORT, type LiveRoutes } from './gen5-built.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
+import { GEN5_PATHS } from './gen5-paths.ts'
 import { addonHeader, bundleAddon, plainHost } from './live-addon.ts'
 import type * as LiveOpponent from './live-opponent.ts'
 import { pipeUpgrade } from './live-pipe.ts'
@@ -29,7 +31,9 @@ const LIVE_PATHS = {
   built: join(REPO_DIR, 'build', 'live'),
   opponent: join(import.meta.dirname, 'live-opponent.ts'),
 }
-const LIVE_PREFIX = '/live/'
+const LIVE_PREFIX = LIVE_PAGE_PATH
+/** The bare live page beside the Gen 5 page, for the practice battle's e2e (D10). */
+const BARE_PAGE = 'text.html'
 const ASSETS = 'assets/'
 const ADDON_PATH = `${LIVE_PREFIX}${ADDON_SCRIPT}`
 
@@ -66,6 +70,8 @@ interface LiveRoutesOptions {
   standInPort: number
   /** The built pages; build/live/ by default. */
   folder?: string
+  /** The built Gen 5 page; build/gen5/page/ by default. */
+  gen5Folder?: string
 }
 
 /** A plain-text answer, uncached. */
@@ -74,7 +80,8 @@ function sendText(res: ServerResponse, status: number, text: string): void {
   res.end(text)
 }
 
-/** The add-on for the address the request names: our page there and the stand-in beside it. */
+/** The add-on for the address the request names: our page there, the stand-in beside it, and
+ * Showdown's battle pages. */
 function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoutesOptions): void {
   const host = plainHost(req.headers.host)
   if (host === undefined) {
@@ -85,7 +92,7 @@ function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoute
   const header = addonHeader({
     pageOrigin: `http://${host}`,
     practiceOrigin: `http://${name}:${String(options.standInPort)}`,
-    showdown: false,
+    showdown: true,
     builtAt: options.builtAt,
   })
   res.writeHead(200, {
@@ -96,10 +103,11 @@ function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoute
   res.end(`${header}${options.addonCode}`)
 }
 
-/** The file for a path under LIVE_PREFIX: the live page, or one of its assets. */
-function livePageFile(path: string, folder: string): string | undefined {
+/** The file for a path under LIVE_PREFIX: the Gen 5 page, the bare page, or one of its assets. */
+function livePageFile(path: string, folder: string, gen5Folder: string): string | undefined {
   const inside = path.slice(LIVE_PREFIX.length)
-  if (inside === '') return join(folder, 'live.html')
+  if (inside === '') return join(gen5Folder, 'index.html')
+  if (inside === BARE_PAGE) return join(folder, 'live.html')
   if (!inside.startsWith(ASSETS)) return undefined
   return inFolder(join(folder, ASSETS), inside.slice(ASSETS.length))
 }
@@ -107,6 +115,7 @@ function livePageFile(path: string, folder: string): string | undefined {
 /** The page server's live routes: they answer every path under /live/ and pass the rest. */
 export function liveRoutes(options: LiveRoutesOptions): LiveRoutes {
   const folder = options.folder ?? LIVE_PATHS.built
+  const gen5Folder = options.gen5Folder ?? GEN5_PATHS.built
   return (req, res) => {
     const path = decodedPath(req.url ?? '/')
     if (path === LIVE_PREFIX.slice(0, -1)) {
@@ -116,7 +125,7 @@ export function liveRoutes(options: LiveRoutesOptions): LiveRoutes {
     }
     if (path?.startsWith(LIVE_PREFIX) !== true) return false
     if (path === ADDON_PATH) sendAddon(req, res, options)
-    else sendFile(res, livePageFile(path, folder), path)
+    else sendFile(res, livePageFile(path, folder, gen5Folder), path)
     return true
   }
 }

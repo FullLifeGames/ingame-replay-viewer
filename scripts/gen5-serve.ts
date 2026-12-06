@@ -7,10 +7,10 @@
 // (scripts/gen5-built.ts, #79). With --built it builds the page and serves the build instead,
 // for the user's own check (scripts/gen5-built.ts). Every answer is cross-origin isolated, which
 // the core's thread build needs. Both bind to 127.0.0.1 unless the command line says --host.
-// --built --live adds live play (#178, scripts/live-serve.ts): the live page and the add-on under
-// /live/, the stand-in for Showdown's client on its own port, and the local Showdown server with
-// its random player on 127.0.0.1 alone (node scripts/live-server.ts --fetch first). Ctrl-C ends
-// them all.
+// --built --live adds live play (#178, scripts/live-serve.ts): the built page again as the live
+// page at /live/, the bare live page and the add-on beside it, the stand-in for Showdown's client
+// on its own port, and the local Showdown server with its random player on 127.0.0.1 alone (node
+// scripts/live-server.ts --fetch first). Ctrl-C ends them all.
 // Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live]
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'

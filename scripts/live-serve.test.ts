@@ -19,6 +19,8 @@ beforeAll(() => {
   writeFileSync(join(folder, 'live.html'), '<p>live page</p>')
   writeFileSync(join(folder, 'showdown.html'), '<p>stand-in page</p>')
   writeFileSync(join(folder, 'assets', 'page.js'), 'export {}')
+  mkdirSync(join(folder, 'gen5'))
+  writeFileSync(join(folder, 'gen5', 'index.html'), '<p>Gen 5 page</p>')
 })
 
 afterAll(() => {
@@ -60,6 +62,7 @@ async function pageServer(): Promise<number> {
     builtAt: 0,
     standInPort: 5185,
     folder,
+    gen5Folder: join(folder, 'gen5'),
   })
   const server = createServer((req, res) => {
     if (routes(req, res)) return
@@ -72,7 +75,7 @@ async function pageServer(): Promise<number> {
 }
 
 describe('the live routes of the page server', () => {
-  it('serves the script for the address it was asked under', async () => {
+  it('serves the script for our live page, the stand-in and Showdown’s battle pages alone', async () => {
     const port = await pageServer()
     const script = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
     expect(script.status).toBe(200)
@@ -82,18 +85,24 @@ describe('the live routes of the page server', () => {
     expect(matches).toEqual([
       '// @match       http://192.0.2.10:5184/live/*',
       '// @match       http://192.0.2.10:5185/battle-*',
+      '// @match       https://play.pokemonshowdown.com/battle-*',
     ])
+    expect(header.split('\n').filter((line) => line.startsWith('// @grant'))).toHaveLength(5)
     expect(script.body.endsWith('/* the add-on */')).toBe(true)
     expect((await get(port, '/live/addon.user.js', 'evil/x')).status).toBe(400)
     expect((await get(port, '/live/addon.user.js', 'user@192.0.2.10')).status).toBe(400)
   })
 
-  it('serves the live page and its assets from the build, and no other file', async () => {
+  it('answers the Gen 5 page at /live/ and the bare page beside it, and no other file', async () => {
     const port = await pageServer()
     const page = await get(port, '/live/')
-    expect([page.status, page.type, page.body]).toEqual([200, 'text/html', '<p>live page</p>'])
+    expect([page.status, page.type, page.body]).toEqual([200, 'text/html', '<p>Gen 5 page</p>'])
+    const bare = await get(port, '/live/text.html')
+    expect([bare.status, bare.type, bare.body]).toEqual([200, 'text/html', '<p>live page</p>'])
     expect((await get(port, '/live/assets/page.js')).type).toBe('text/javascript')
     expect((await get(port, '/live')).location).toBe('/live/')
+    expect((await get(port, '/live/live.html')).status).toBe(404)
+    expect((await get(port, '/live/index.html')).status).toBe(404)
     expect((await get(port, '/live/showdown.html')).status).toBe(404)
     expect((await get(port, '/live/assets/../showdown.html')).status).toBe(404)
     expect((await get(port, '/')).status).toBe(418)

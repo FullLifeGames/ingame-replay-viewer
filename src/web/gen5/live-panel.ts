@@ -1,0 +1,62 @@
+// The live panel on the Gen 5 page (#178): the steps, Join my battle, and the line for the Showdown
+// tab (`#link`, D3). It waits for the add-on (addon-link.ts) and for the build files, then joins
+// the game to the add-on (live-join.ts). Without the add-on it offers the script to install.
+import type { LiveChoice } from '../../gen5/hook.ts'
+import { whenAddon } from '../practice/addon-link.ts'
+import { element } from '../practice/elements.ts'
+import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../practice/live-names.ts'
+import { SAID } from '../practice/live-said.ts'
+import { type JoinDeps, type JoinedGame, joinGame } from './live-join.ts'
+
+export interface LivePanel {
+  /** Hands the game's pick to the add-on once the panel has joined them. */
+  readonly chose: (choice: LiveChoice) => void
+  /** Shows the panel. Join opens once the add-on is there and `ready` resolved true. */
+  readonly start: (live: JoinDeps['live'], ready: Promise<boolean>) => Promise<void>
+}
+
+const PAGE = 'the Gen 5 page'
+
+function viewOf() {
+  return {
+    section: element(PAGE, 'live', HTMLElement),
+    install: element(PAGE, 'live-install', HTMLParagraphElement),
+    join: element(PAGE, 'join', HTMLButtonElement),
+    link: element(PAGE, 'link', HTMLParagraphElement),
+  }
+}
+
+/** The panel of a page in live play. */
+export function livePanel(): LivePanel {
+  let game: JoinedGame | undefined
+  return {
+    chose: (choice) => {
+      game?.chose(choice)
+    },
+    start: async (live, ready) => {
+      const view = viewOf()
+      view.section.hidden = false
+      const say = (line: string) => {
+        view.link.textContent = line
+      }
+      const found = await whenAddon(window)
+      if ('install' in found) {
+        say(SAID.noAddon)
+        const anchor = document.createElement('a')
+        anchor.href = `${LIVE_PAGE_PATH}${ADDON_SCRIPT}`
+        anchor.textContent = 'Install the add-on'
+        view.install.replaceChildren(anchor)
+        view.install.hidden = false
+        return
+      }
+      if (!(await ready)) return
+      const wait = (ms: number, then: () => void) => window.setTimeout(then, ms)
+      const joined = joinGame({ addon: found.addon, live, say, wait })
+      game = joined
+      view.join.addEventListener('click', () => {
+        joined.join()
+      })
+      view.join.disabled = false
+    },
+  }
+}

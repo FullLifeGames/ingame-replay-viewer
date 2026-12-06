@@ -5,6 +5,7 @@
 import type { Addon } from '../addon/page'
 import { whenAddon } from './addon-link'
 import { element } from './elements'
+import { SAID } from './live-said'
 import {
   ANSWER_WAIT_MS,
   answerOf,
@@ -14,7 +15,6 @@ import {
   openedPage,
   picksOf,
   pressed,
-  SAID,
 } from './live-state'
 import type { LivePage, Offer } from './live-state'
 
