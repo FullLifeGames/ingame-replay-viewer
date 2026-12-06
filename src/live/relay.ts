@@ -21,8 +21,9 @@ export const RELAY_KEYS = {
 } as const
 
 /**
- * `reload`: the first battle message was no join, so the tab must load the battle anew. `gone`: the
- * server has no such battle or the tab left it. `closed`: the tab was closed. `unknown-client`: the
+ * `reload`: the server asked the player for a choice in a battle whose join the tab never received,
+ * so the tab must load the battle anew; it holds that battle, past its end too, until a join or the
+ * room goes (`src/live/follow.ts`). `gone`: the server has no such battle or the tab left it. `closed`: the tab was closed. `unknown-client`: the
  * add-on found no Showdown client to hook.
  */
 export type RelayState = 'playing' | 'reload' | 'gone' | 'closed' | 'unknown-client'

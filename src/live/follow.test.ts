@@ -100,6 +100,22 @@ describe('the battle the relay follows', () => {
     expect(late).toMatchObject({ room: OTHER, messages: [], state: 'reload', press: 2 })
   })
 
+  // Scene: the player's second battle showed without its join, and the tab asks for a reload. The
+  // player plays that battle to its end in Showdown without the reload. The tab holds it and goes on
+  // asking: the next battle's join waits for the reload or for the room to go.
+  it('holds a battle that asks for a reload past its end', () => {
+    const third = at('battle-gen5ou-1000000003')
+    const late = pressed(2, inRoom(JOIN), inRoom(MOVE), inRoom(WIN), at(OTHER)(MOVE))
+    const over = relayed(late, at(OTHER)(WIN))
+    expect(over).toBe(late)
+    expect(battleValue(over)).toMatchObject({ room: OTHER, state: 'reload' })
+    expect(relayed(over, third(JOIN))).toBe(over)
+    const reloaded = relayed(over, at(OTHER)(JOIN))
+    expect(reloaded).toMatchObject({ room: OTHER, messages: [JOIN], state: 'playing' })
+    const gone = relayed(over, at(OTHER)('|deinit'))
+    expect(relayed(gone, third(JOIN))).toMatchObject({ messages: [JOIN], state: 'playing' })
+  })
+
   it('starts the list anew at a join', () => {
     expect(after(inRoom(JOIN), inRoom(TURN), inRoom(JOIN)).messages).toEqual([JOIN])
     expect(relayed(OPEN, inRoom(JOIN))).toMatchObject({ messages: [JOIN], mine: true })
