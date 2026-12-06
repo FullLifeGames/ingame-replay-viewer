@@ -10,6 +10,7 @@ import type { Protocol } from '@pkmn/protocol'
 import type { BattleScript } from '../../script/events.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
 import type { Side } from '../../script/types.ts'
+import { shownAbilities } from './live-abilities.ts'
 import { liveTeams } from './live-party.ts'
 import { LiveRefusalError } from './live-refusal.ts'
 import { baseSpecie } from './names.ts'
@@ -77,18 +78,21 @@ export function liveStart(
   }
 }
 
-/** The Gen 5 replay of a live battle's script so far, on the parties of its `start`. Throws by
- * name as the replay's body does (replay.ts). */
+/** The Gen 5 replay of a live battle's script so far, on the parties of its `start`; a foe's
+ * Pokémon that holds no ability there takes the one the log shows before its first pop-up
+ * (live-abilities.ts). Throws by name as the replay's body does (replay.ts). */
 export function buildLiveReplay(
   script: BattleScript,
   numbers: ReplayNumbers,
   start: LiveStart,
 ): Gen5Replay {
+  const { far } = start.teams.parties
   return replayOf(script, numbers, {
     id: start.id,
     teams: start.teams,
     leads: [],
     start: start.parties,
+    abilities: shownAbilities(script, far, start.parties, numbers.battle),
   })
 }
 

@@ -155,6 +155,7 @@ export const OUR_PARTS: OurParts = {
     'backend/items.ts itemHeal event.cause?.name',
     'backend/items.ts knockedOff event.item',
     'backend/items.ts redCard event.item',
+    'backend/live-abilities.ts shownAbilities sets.far[start.order.far[slot] ?? -1]?.ability',
     'backend/live-party.ts farShown member.species',
     'backend/live-party.ts farShown one.species',
     'backend/live-party.ts lineOf script.teams[side][event.who.index]?.species',

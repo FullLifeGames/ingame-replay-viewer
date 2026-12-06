@@ -17,6 +17,7 @@ import { farAvatar } from './avatar.ts'
 import { blocksOf } from './blocks.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
+import { withShownAbilities } from './live-abilities.ts'
 import { trainerOt, type WrittenSides, writtenMon } from './party-mon.ts'
 import { writeScript } from './moves.ts'
 import { nameFallbacks, trainerNameWhat } from './name-cuts.ts'
@@ -122,13 +123,15 @@ function backgroundOfReplay(numbers: ReplayNumbers, id: string): string {
 }
 
 /** What a replay's body takes besides the script and the numbers: the battle's ID, which picks
- * the background, its parties with their fallbacks, the rows of the leads' abilities, and how the
- * parties start (#177). A replay's parties start in `partyOrder` at HP_SCALE. */
+ * the background, its parties with their fallbacks, the rows of the leads' abilities, how the
+ * parties start, and the abilities that Pokémon written with none take before their first pop-up,
+ * by mon ID (#177, live-abilities.ts). A replay's parties start in `partyOrder` at HP_SCALE. */
 interface ReplayParts {
   readonly id: string
   readonly teams: Teams
   readonly leads: readonly Gen5Fallback[]
   readonly start?: PartyStart
+  readonly abilities?: ReadonlyMap<number, number>
 }
 
 /** The Gen 5 replay of `script` with `parts`, a single of a generation in PLAYED_GENS. Throws by
@@ -137,7 +140,7 @@ interface ReplayParts {
 export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
-  { id, teams, leads, start }: ReplayParts,
+  { id, teams, leads, start, abilities }: ReplayParts,
 ): Gen5Replay {
   const { chars } = numbers.font
   const room = blockRoom(numbers)
@@ -154,7 +157,8 @@ export function replayOf(
       return writtenMon(mon, { ot, salt, format, forms: numbers.forms, hp })
     })
   }
-  const blocks = blocksOf(writes.actions, { table: numbers, room })
+  const actions = abilities ? withShownAbilities(writes.actions, abilities) : writes.actions
+  const blocks = blocksOf(actions, { table: numbers, room })
   const prints = blocks.some((block) => block.print !== undefined)
   return {
     version: GEN5_REPLAY_VERSION,

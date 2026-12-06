@@ -16,7 +16,7 @@ import {
   startedBattle,
 } from './live-testing'
 import { writeScript } from './moves'
-import { baseSpecie } from './names'
+import { baseSpecie, gen5Ability } from './names'
 import type { Gen5Block } from './replay'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures'
 import { clientOf, monIdOf } from './slots'
@@ -193,6 +193,39 @@ const blocksOf = (...bytes: readonly number[]): Gen5Block[] =>
 
 // Scene: a later part of the log changes what an earlier block played; the game played it
 // already, so the page must stop by name (criterion 3).
+// Scene: the foe's Landorus-Therian comes in after turn 1 and shows Intimidate. It held no ability
+// since Team Preview, and the game's pop-up draws the ability its Pokémon holds.
+describe('a far member that shows its ability after the start', () => {
+  it('holds it from its first pop-up on', () => {
+    const { game, request, script } = startedBattle({
+      p1: [setOf('Starmie', ['Surf'], { ability: 'Natural Cure' })],
+      p2: [
+        setOf('Tyranitar', ['Crunch'], { ability: 'Sand Stream' }),
+        setOf('Landorus-Therian', ['Earthquake'], { ability: 'Intimidate' }),
+      ],
+    })
+    const start = liveStart(script, request, chars, ID)
+    expect(start.teams.parties.far.map(({ ability }) => ability)).toEqual([
+      'Sand Stream',
+      undefined,
+    ])
+    const before = buildLiveReplay(script, NUMBERS, start).blocks
+    game.battle.choose('p1', 'move 1')
+    game.battle.choose('p2', 'switch 2')
+    game.battle.sendUpdates()
+    const { blocks } = buildLiveReplay(buildBattleScript(game.live.p1.log, 'p1'), NUMBERS, start)
+    expect(newBlocks(before, blocks).length).toBeGreaterThan(0)
+    const commands = blocks.flatMap((block) => block.commands)
+    const landorus = monIdAt('far', 1)
+    const popup = commands.findIndex(
+      ({ command, args }) => command === 'SC_ABILITY_POPUP_IN' && args[0] === landorus,
+    )
+    const change = { command: 'SC_OP_CHANGE_ABILITY', args: [landorus, gen5Ability('Intimidate')] }
+    expect(commands[popup - 1]).toEqual(change)
+    expect(commands.filter(({ command }) => command === change.command)).toEqual([change])
+  })
+})
+
 describe('newBlocks', () => {
   it('gives the blocks past the ones played', () => {
     expect(newBlocks(blocksOf(1, 2), blocksOf(1, 2, 3))).toEqual(blocksOf(1, 2, 3).slice(2))
