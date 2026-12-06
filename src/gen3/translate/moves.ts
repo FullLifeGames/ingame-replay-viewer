@@ -47,6 +47,7 @@ import { animTurnOf, animTurnOfAnim, CHARGE_TURN } from './anim-turn'
 import { afterHitTurn, hide, showBeforeMove } from './hidden'
 import { startMove } from './hits'
 import { sayFlung } from './items'
+import { sayAhead } from './effects'
 import { eventsOfMove } from './move-events'
 import { playInOrder } from './spread'
 import { setTerrainOfMove } from './terrain'
@@ -183,6 +184,7 @@ function animate(
 ): Instruction {
   const animTurn = animTurnOf(event, events, ctx)
   sayFlung(event.user, events, ctx)
+  sayAhead(events, ctx)
   showBeforeMove(event, animTurn, ctx)
   return playMove({ ...event, ...animatedMove(event, ctx) }, aimOf(event, ctx), animTurn, ctx)
 }

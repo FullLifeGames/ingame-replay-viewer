@@ -3,14 +3,16 @@
 // holder's pop-up; an `-ability` line shows the pop-up with its line, if it has one, and keeps it up
 // over the stat changes it causes right after it (`BattleScript_IntimidateActivates`). An ability
 // that takes the place of another says so inside its pop-up where the game does (Mummy). Trace
-// shows its own pop-up and says what it took (`BattleScript_TraceActivates`). A pop-up
-// whose script pauses before it in the expansion gets a PAUSE of that wait and lead first (#134,
-// #172, `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
+// shows its own pop-up and says what it took (`BattleScript_TraceActivates`). An ability that acts
+// with a line of its own as its terrain or weather is up already says it in its pop-up (#171). A
+// pop-up whose script pauses before it in the expansion gets a PAUSE of that wait and lead first
+// (#134, #172, `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
 import type { Effect, PokemonRef } from '../../script/types'
 import { abilityOf } from '../tables/lookup'
+import { abilityActed } from '../text/phrases-abilities'
 import {
   abilityAcquired,
   abilityAsText,
@@ -76,6 +78,21 @@ function traced(event: EventOf<'ability'>, name: string, source: PokemonRef, ctx
   const up = showPopUp(ctx, event, event.who, name)
   ctx.print(event.line, abilityTraced(ctx.mon(source), event.ability))
   if (up !== undefined) hidePopUp(ctx, up)
+}
+
+/**
+ * An activation of an ability with a line of its own (Hadron Engine in its terrain, Orichalcum
+ * Pulse in its sun): the pop-up after its script's pause, and the line; false for any other.
+ */
+export function abilityActivate(event: EventOf<'effectActivate'>, ctx: Context): boolean {
+  const { who, effect, line } = event
+  if (effect.kind !== 'ability' || who === undefined) return false
+  const text = abilityActed(ctx.mon(who), effect.name)
+  if (text === undefined) return false
+  const up = showPopUp(ctx, event, who, effect.name)
+  ctx.print(line, text)
+  if (up !== undefined) hidePopUp(ctx, up)
+  return true
 }
 
 /** Takes an `-ability` line's pop-up down before an event it does not stay up over. */

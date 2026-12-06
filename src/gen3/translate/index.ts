@@ -14,7 +14,6 @@ import {
   effectStart,
   singleMove,
   singleTurn,
-  transform,
 } from './effects'
 import { closeStream, message, tie, win } from './end'
 import { fieldActivate, fieldEnd, fieldStart, sideEnd, sideStart, weather } from './field'
@@ -44,6 +43,7 @@ import { playWaiting } from './spread'
 import { setTerrainFirst } from './terrain'
 import { orderSpreads } from './spread-order'
 import { tablesOf } from './tables'
+import { transform } from './transform'
 
 type Handler<K extends ScriptEvent['kind']> = (event: EventOf<K>, ctx: Context) => void
 

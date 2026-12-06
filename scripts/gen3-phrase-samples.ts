@@ -4,6 +4,7 @@
 // needs no sample: it gets the far Pokémon, which every Pokémon placeholder names by default.
 import type { Mon } from '../src/gen3/text/names.ts'
 import type { AnyTemplate } from '../src/gen3/text/template.ts'
+import { ABILITY_TEMPLATES } from '../src/gen3/text/phrases-abilities.ts'
 import { CHARGE_TEMPLATES } from '../src/gen3/text/phrases-charge.ts'
 import { DYNAMAX_TEMPLATES } from '../src/gen3/text/phrases-dynamax.ts'
 import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
@@ -55,6 +56,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   field: FIELD_TEMPLATES,
   rooms: ROOM_TEMPLATES,
   effects: EFFECT_TEMPLATES,
+  abilities: ABILITY_TEMPLATES,
   turns: TURN_TEMPLATES,
   types: TYPE_TEMPLATES,
   items: ITEM_TEMPLATES,
@@ -175,6 +177,8 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'effects.squeezed': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.wrapped': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.clamped': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX: 'Dugtrio' } },
+  'effects.poltergeist': lumBerry,
+  'abilities.imposter': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'types.changedType': withValue('B_BUFF1', 'Ice', FAR),
   'types.changedTypeWith': withValue('B_BUFF1', 'Water', FAR),
   'types.typeChangedTo': withValue('B_BUFF1', 'Electric', FAR),

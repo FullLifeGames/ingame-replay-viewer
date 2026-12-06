@@ -84,6 +84,15 @@ export const EFFECT_TEMPLATES = {
     return `${nameAtStart(trapper)} clamped down on ${nameInside(who)}!`
   }),
   quicksand: tagged('STRINGID_PKMNTRAPPEDBYSANDTOMB', start('became trapped by the quicksand!')),
+  // B_MSG_WRAPPED_MAGMA_STORM in `gWrappedStringIds`, with the trapped Pokémon as B_EFF (#171).
+  magma: tagged('STRINGID_TRAPPEDBYSWIRLINGMAGMA', start('became trapped by swirling magma!')),
+  // `BattleScript_MoveEffectSmackDown`, with the target as B_EFF (#171).
+  fellDown: tagged('STRINGID_FELLSTRAIGHTDOWN', start('fell straight down!')),
+  // `BattleScript_PoltergeistMessage` before the attack, with the target as B_EFF and its item as
+  // B_LAST_ITEM (#171).
+  poltergeist: tagged('STRINGID_ABOUTTOUSEPOLTERGEIST', (who: Mon, item: string) => {
+    return `${nameAtStart(who)} is about to be attacked by its ${item}!`
+  }),
   // `BattleScript_EffectMeanLook` (data/battle_scripts_1.s), with the target as B_DEF.
   cantEscape: tagged('STRINGID_TARGETCANTESCAPENOW', start('can no longer escape!')),
   // `BattleScript_EffectDisable`, with the target as B_DEF and its move as B_BUFF1.
@@ -182,6 +191,8 @@ const STARTS: Readonly<Record<string, Line>> = {
   firespin: E.vortex.render,
   whirlpool: E.vortex.render,
   sandtomb: E.quicksand.render,
+  magmastorm: E.magma.render,
+  smackdown: E.fellDown.render,
   // Mean Look's `-activate|<target>|trapped`, which the parser reads as a start.
   trapped: E.cantEscape.render,
   rage: E.rageBuilding.render,
@@ -271,12 +282,31 @@ const ACTS_WITH_SOURCE: Readonly<Record<string, (who: Mon, source: Mon) => strin
   mindreader: E.tookAim.render,
 }
 
-/** An effect that acts, with `source` the Pokémon of `[of]`; Splash's "nothing" names no Pokémon. */
-export function effectActivated(who: Mon | undefined, effect: Effect, source?: Mon): Phrase {
+/** The act lines that name the item the effect names, by the effect's id. */
+const ACTS_WITH_ITEM: Readonly<Record<string, (who: Mon, item: string) => string>> = {
+  poltergeist: E.poltergeist.render,
+}
+
+/** What an act line can read beside its Pokémon: the Pokémon of `[of]`, the item it names. */
+interface Acted {
+  readonly source?: Mon | undefined
+  readonly item?: string | undefined
+}
+
+/** The game's act line of `who`, if it has one for the effect `id`. */
+function actText(who: Mon, id: string, { source, item }: Acted): string | undefined {
+  const withSource = source && ACTS_WITH_SOURCE[id]
+  if (withSource) return withSource(who, source)
+  const withItem = item && ACTS_WITH_ITEM[id]
+  if (withItem) return withItem(who, itemName(item))
+  return ACTS[id]?.(who)
+}
+
+/** An effect that acts, with what it names beside; Splash's "nothing" names no Pokémon. */
+export function effectActivated(who: Mon | undefined, effect: Effect, by: Acted = {}): Phrase {
   const id = toID(effect.name)
   if (id === 'splash') return { text: E.nothing.render() }
-  const withSource = source && ACTS_WITH_SOURCE[id]
-  const text = who && (withSource ? withSource(who, source) : ACTS[id]?.(who))
+  const text = who && actText(who, id, by)
   if (text !== undefined) return { text }
   const name = heldEffectName(effect.name)
   const own = who === undefined ? `${name} took effect!` : `${nameAtStart(who)} used ${name}!`

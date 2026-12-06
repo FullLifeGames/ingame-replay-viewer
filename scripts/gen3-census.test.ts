@@ -44,18 +44,18 @@ const MUD_SPORT = [
   '|move|p2a: Tyranitar|Mud Sport|p2a: Tyranitar',
   '|-fieldstart|move: Mud Sport|[of] p2a: Tyranitar',
 ]
-const MAGMA_STORM = [
-  '|move|p1a: Fantasy Meadow|Magma Storm|p2a: Tyranitar',
+const INFESTATION = [
+  '|move|p1a: Fantasy Meadow|Infestation|p2a: Tyranitar',
   '|-damage|p2a: Tyranitar|80/100',
-  '|-activate|p2a: Tyranitar|move: Magma Storm|[of] p1a: Fantasy Meadow',
+  '|-activate|p2a: Tyranitar|move: Infestation|[of] p1a: Fantasy Meadow',
 ]
 const MUD_SPORT_KEY = '|-fieldstart| Mud Sport'
-const MAGMA_STORM_DETAIL = 'the game has no line for Magma Storm starting; our words show'
+const INFESTATION_DETAIL = 'the game has no line for Infestation starting; our words show'
 
 describe('the census of one replay', () => {
-  // Scene: Bob's Tyranitar sets Mud Sport twice, Alice's Heatran, nicknamed, traps it in Magma Storm.
+  // Scene: Bob's Tyranitar sets Mud Sport twice; Alice's nicknamed Heatran uses Infestation.
   it('counts an unsupported line and a phrase fallback per row, with no name', () => {
-    const census = censusOf(replayJson([...MUD_SPORT, '|turn|3', ...MAGMA_STORM]))
+    const census = censusOf(replayJson([...MUD_SPORT, '|turn|3', ...INFESTATION]))
 
     expect(census).toEqual({
       gen: 7,
@@ -64,7 +64,7 @@ describe('the census of one replay', () => {
       lines: [
         { group: 'unsupported', key: MUD_SPORT_KEY },
         { group: 'unsupported', key: MUD_SPORT_KEY },
-        { group: 'phrase', key: MAGMA_STORM_DETAIL },
+        { group: 'phrase', key: INFESTATION_DETAIL },
       ],
     })
     for (const name of ['Alice', 'Bob', 'Fantasy', 'gen7ou-1']) {

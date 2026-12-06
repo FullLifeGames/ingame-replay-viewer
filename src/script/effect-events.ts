@@ -14,6 +14,8 @@ export interface EffectStartEvent extends Caused {
   /** What the effect names beside it, such as the move Disable disabled. */
   readonly detail?: string
   readonly silent?: true
+  /** Confusion that a rampage's end brings (`[fatigue]`: Outrage, Thrash, Petal Dance). */
+  readonly fatigue?: true
 }
 
 /** A Substitute that breaks is a hit. */
@@ -29,7 +31,8 @@ export interface EffectEndEvent extends Caused, Hit {
  * A Substitute that takes a hit is one (`[damage]`). Splash's `|-nothing` is one on no Pokémon:
  * the parser reads it as `-activate||move: Splash`, and the game says "But nothing happened!".
  * An item that acts as it is used up carries `[consumed]` (Custap Berry, after its `[eat]`).
- * `source` is the Pokémon of `[of]`, such as the target of Trick.
+ * `source` is the Pokémon of `[of]`, such as the target of Trick. `item` is the item the effect
+ * names, such as the one Poltergeist attacks with.
  */
 export interface EffectActivateEvent extends Hit {
   readonly kind: 'effectActivate'
@@ -37,12 +40,13 @@ export interface EffectActivateEvent extends Hit {
   readonly who?: PlacedRef
   readonly effect: Effect
   readonly source?: PlacedRef
+  readonly item?: string
   readonly damage?: true
   readonly consumed?: true
 }
 
-/** `who` turns into a copy of `into` (Transform). */
-export interface TransformEvent {
+/** `who` turns into a copy of `into`: by the move Transform, or by its cause (Imposter). */
+export interface TransformEvent extends Caused {
   readonly kind: 'transform'
   readonly line: number
   readonly who: PlacedRef

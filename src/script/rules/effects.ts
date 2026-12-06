@@ -1,6 +1,8 @@
 // Rules for the effects on one Pokémon: volatile effects such as Substitute, the effects of a
 // single turn and until the next move, copied stat stages, items and abilities.
 
+import { toID } from '@pkmn/dex'
+
 import { ScriptError } from '../errors'
 import type { EffectActivateEvent } from '../effect-events'
 import type { ScriptEvent } from '../events'
@@ -72,6 +74,14 @@ function maxGuardBlock({ line, args: [, ident, name], battle }: ActivateInput) {
   return { kind: 'block', line, who: refOf(battle, ident, line), effect } satisfies ScriptEvent
 }
 
+/** The one activation whose item an event holds: the item Poltergeist attacks with. */
+const POLTERGEIST = 'poltergeist'
+
+/** Whether the activation names an item no event holds, such as Symbiosis's. */
+function namesOtherItem({ args: [, , effect], kwArgs }: ActivateInput): boolean {
+  return 'item' in kwArgs && toID(effectOf(effect).name) !== POLTERGEIST
+}
+
 /** Any other activation: the effect on its Pokémon, with the Pokémon of `[of]` as its source. */
 function activation(input: ActivateInput): EffectActivateEvent {
   const {
@@ -88,8 +98,17 @@ function activation(input: ActivateInput): EffectActivateEvent {
     ...(who ? { who } : {}),
     effect: effectOf(effect),
     ...(source ? { source } : {}),
+    ...(kwArgs.item ? { item: kwArgs.item } : {}),
     ...flagsOf(kwArgs, ['damage', 'consumed']),
   }
+}
+
+/** Why an activation stays a dropped line: an ability or an item that no event holds. */
+function activationUnsupported(input: ActivateInput): string | undefined {
+  if ('ability' in input.kwArgs && replacedAbility(input) === undefined) {
+    return keywordDetail('ability')
+  }
+  return namesOtherItem(input) ? keywordDetail('item') : undefined
 }
 
 export const EFFECT_RULES = {
@@ -97,7 +116,7 @@ export const EFFECT_RULES = {
   // The third argument is what the effect names beside it, such as Disable's move (plan D14).
   '|-start|': {
     arity: 3,
-    reads: ['from', 'of', 'silent'],
+    reads: ['from', 'of', 'silent', 'fatigue'],
     build: ({ line, args: [, who, effect, detail], kwArgs, battle }) => [
       {
         kind: 'effectStart',
@@ -106,7 +125,7 @@ export const EFFECT_RULES = {
         effect: effectOf(effect),
         ...(detail ? { detail } : {}),
         ...causeOf(kwArgs, battle, line),
-        ...flagsOf(kwArgs, ['silent']),
+        ...flagsOf(kwArgs, ['silent', 'fatigue']),
       },
     ],
   },
@@ -126,27 +145,32 @@ export const EFFECT_RULES = {
     ],
   },
   // The parser moves `[of]` into the third argument: Trick names its target there. It moves the
-  // abilities an activation names into `[ability]` and `[ability2]`.
+  // abilities an activation names into `[ability]` and `[ability2]`, and the item of Poltergeist
+  // and Symbiosis into `[item]`.
   '|-activate|': {
     arity: 3,
-    reads: ['of', 'damage', 'consumed', 'ability', 'ability2'],
+    reads: ['of', 'damage', 'consumed', 'ability', 'ability2', 'item'],
     // Tested by the key, as `unreadPart` tests: Skill Swap's bare line sets it with no value.
-    unsupported: (input) =>
-      'ability' in input.kwArgs && replacedAbility(input) === undefined
-        ? keywordDetail('ability')
-        : undefined,
+    unsupported: activationUnsupported,
     build: (input) => {
       const replaces = replacedAbility(input)
       if (replaces !== undefined) return [abilityPassed(input, replaces)]
       return [maxGuardBlock(input) ?? activation(input)]
     },
   },
-  // The client copies the target's boosts, types and moves; the script keeps who turned into whom.
+  // The client copies the target's boosts, types and moves; the script keeps who turned into whom,
+  // and the ability that did it (Imposter's `[from]`).
   '|-transform|': {
     arity: 2,
-    reads: [],
-    build: ({ line, args: [, who, into], battle }) => [
-      { kind: 'transform', line, who: refOf(battle, who, line), into: refOf(battle, into, line) },
+    reads: ['from'],
+    build: ({ line, args: [, who, into], kwArgs, battle }) => [
+      {
+        kind: 'transform',
+        line,
+        who: refOf(battle, who, line),
+        into: refOf(battle, into, line),
+        ...causeOf(kwArgs, battle, line),
+      },
     ],
   },
   '|-singleturn|': {

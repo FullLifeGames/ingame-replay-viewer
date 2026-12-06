@@ -3,7 +3,8 @@
 // cause follows the cause's script (`battle_scripts_1.s`): weather and confusion say it, hit and
 // move the bar; poison and burn say it, play the status animation and move the bar; Leech Seed
 // drains first; a partial trap plays its turn's animation with the trapping move, says it and moves
-// the bar (`BattleScript_WrapTurnDmg`); hazards, recoil, items and abilities move the bar before
+// the bar (`BattleScript_WrapTurnDmg`); High Jump Kick's crash says it and moves the bar
+// (`BattleScript_RecoilIfMiss`, #171); hazards, recoil, items and abilities move the bar before
 // the line. A held item's heal shows its pop-up and says nothing (`BattleScript_ItemHealHP_Ret`).
 // A heal whose HP shows no status while the Pokémon had one clears the icon after the bar, as
 // Healing Wish and Lunar Dance do (`clearstatus` in `BattleScript_EffectHealingWishRestore`).
@@ -41,6 +42,8 @@ const CAUSED: Readonly<Record<string, readonly Step[]>> = {
   leechseed: ['leechSeedDrain', 'bar', 'say'],
   curse: SAY_BAR,
   nightmare: SAY_BAR,
+  highjumpkick: SAY_BAR,
+  jumpkick: SAY_BAR,
 }
 
 type DamageEvent = EventOf<'damage'>

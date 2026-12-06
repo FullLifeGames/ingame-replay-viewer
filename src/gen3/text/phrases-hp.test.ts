@@ -45,7 +45,7 @@ describe('damage from a cause (P1)', () => {
 
   // The protocol writes a recoil's move and Disguise's bust as IDs and names (#165).
   it.each([
-    ['highjumpkick', 'damage from High Jump Kick', `High${NBSP}Jump${NBSP}Kick`],
+    ['steelbeam', 'damage from Steel Beam', `Steel${NBSP}Beam`],
     ['mindblown', 'damage from Mind Blown', `Mind${NBSP}Blown`],
     ['pokemon: Mimikyu-Busted', 'damage from Mimikyu-Busted', 'Mimikyu-Busted'],
   ])('names the cause %s in words in its fallback and its line', (from, scene, name) => {

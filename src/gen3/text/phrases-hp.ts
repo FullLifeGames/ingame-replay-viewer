@@ -76,6 +76,10 @@ export const HP_TEMPLATES = {
     (wisher: Mon) => `${ownerAtStart(wisher)} wish came true!`,
   ),
   sharedPain: tagged('STRINGID_SHAREDPAIN', () => 'The battlers shared their pain!'),
+  // `BattleScript_RecoilIfMiss`, before the bar, as High Jump Kick or Jump Kick misses (#171).
+  crashed: tagged('STRINGID_PKMNCRASHED', (who: Mon) => {
+    return `${nameAtStart(who)} kept going and crashed!`
+  }),
 }
 
 /** Causes whose line names the damaged Pokémon alone, by the effect's id. */
@@ -92,6 +96,8 @@ const HURT_BY: Readonly<Record<string, (who: Mon) => string>> = {
   confusion: HP_TEMPLATES.confusion.render,
   curse: HP_TEMPLATES.curse.render,
   nightmare: HP_TEMPLATES.nightmare.render,
+  highjumpkick: HP_TEMPLATES.crashed.render,
+  jumpkick: HP_TEMPLATES.crashed.render,
 }
 
 /** Wrap, Fire Spin and the other moves that trap and hurt each turn, by @pkmn's data. */

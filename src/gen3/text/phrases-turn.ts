@@ -9,6 +9,7 @@ import { isMaxGuard } from '../../script/max-guard'
 import type { Effect } from '../../script/types'
 import { heldEffectName, type Mon, moveName, nameAtStart, nameInside, teamInside } from './names'
 import { type Line, start } from './phrases-effects'
+import { terrainBlocked } from './phrases-field'
 import { ownPhrase, type Phrase, tagged } from './template'
 
 export const TURN_TEMPLATES = {
@@ -104,11 +105,13 @@ export function singleMove(who: Mon, effect: Effect): Phrase | undefined {
 /** The moves whose block says Protect's line (`BattleScript_TargetProtected`). */
 const PROTECTING: ReadonlySet<string> = new Set([PROTECT, 'wideguard'])
 
-/** A move `who` kept off, such as by Protect or Safeguard. */
+/** A move `who` kept off, such as by Protect, Safeguard or a terrain. */
 export function blocked(who: Mon, effect: Effect): Phrase {
   const id = idOf(effect)
   if (PROTECTING.has(id)) return { text: E.protected.render(who) }
   if (id === 'safeguard') return { text: E.safeguarded.render(who) }
+  const terrain = terrainBlocked(who, effect)
+  if (terrain !== undefined) return { text: terrain }
   const own = `${nameAtStart(who)} was protected by ${heldEffectName(effect.name)}!`
   return ownPhrase(own, `a block by ${effectWords(effect.name)}`)
 }

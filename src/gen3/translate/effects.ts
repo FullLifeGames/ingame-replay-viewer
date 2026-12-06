@@ -6,13 +6,14 @@
 // Destiny Bond's line before both faints; the game says it after the holder's faint, then drains
 // the attacker's bar (`BattleScript_DestinyBondTakesLife`), so the line waits for that faint. A
 // perish count at 0 drains the bar after its line (`BattleScript_PerishSongTakesLife`). Pursuit's
-// activation calls its target back (`PURSUIT`). Transform says the species its user turned into
-// (`BattleScript_EffectTransform`). The ROM's MOVE op for Transform gives the copy the personality
-// and shininess of the target's party mon, as `Cmd_transformdataexecution` does, so the copy draws
-// the target's colours and Spinda's spots from the team table. A Dynamax's start and end take
-// their own path (`dynamax.ts`). Attract's hearts play on the one in love (#146).
+// activation calls its target back (`PURSUIT`). Poltergeist names its item before the attack's
+// animation (`BattleScript_PoltergeistMessage`, #171). An ability that acts with a line of its own
+// shows its pop-up (`abilities.ts`). A Dynamax's start and end take their own path
+// (`dynamax.ts`), Transform its own (`transform.ts`). Attract's hearts play on the one in love
+// (#146).
 import { toID } from '@pkmn/dex'
 
+import type { ScriptEvent } from '../../script/events'
 import type { Effect, PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Anim, Volatile } from '../stream/instructions'
@@ -22,15 +23,15 @@ import {
   effectActivated,
   effectEnded,
   effectStarted,
-  transformed,
 } from '../text/phrases-effects'
 import { withdrawn } from '../text/phrases-field'
-import { itemEndedConfusion } from '../text/phrases-status'
+import { fatigueConfused, itemEndedConfusion } from '../text/phrases-status'
 import {
   blocked,
   singleMove as untilNextMove,
   singleTurn as lastsTheTurn,
 } from '../text/phrases-turn'
+import { abilityActivate } from './abilities'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { isFutureMove } from './anim-turn'
 import { dynamaxEnd, dynamaxStart } from './dynamax'
@@ -74,6 +75,9 @@ const PURSUIT = 'pursuit'
  */
 const CELEBRATE = 'celebrate'
 
+/** Poltergeist's activation, which names its item before the attack (`sayAhead`). */
+const POLTERGEIST = 'poltergeist'
+
 const SINGLE_TURN_ANIM: Partial<Readonly<Record<string, Anim>>> = {
   focuspunch: 'focusPunchSetup',
 }
@@ -113,7 +117,9 @@ function startLine(event: EventOf<'effectStart'>, ctx: Context): void {
   if (isAttract(event) && event.cause?.kind === 'ability') hearts(who, line, ctx)
   const source = event.source && ctx.mon(event.source)
   const { cause, detail } = event
-  ctx.print(line, effectStarted(ctx.mon(who), effect, { source, cause, detail }))
+  const mon = ctx.mon(who)
+  const said = event.fatigue ? { text: fatigueConfused(mon) } : undefined
+  ctx.print(line, said ?? effectStarted(mon, effect, { source, cause, detail }))
   if (toID(effect.name) === PERISH_ZERO) drain(who, line, ctx)
 }
 
@@ -172,20 +178,38 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
   }
   if (event.damage && who !== undefined) hit(event, who, ctx)
   const source = sourceOf(event, ctx)
-  ctx.print(line, effectActivated(who && ctx.mon(who), effect, source && ctx.mon(source)))
+  const by = { source: source && ctx.mon(source), item: event.item }
+  ctx.print(line, effectActivated(who && ctx.mon(who), effect, by))
   if (who !== undefined && isAttract(event)) hearts(who, line, ctx)
   hitLines(event, ctx)
 }
 
 /**
- * Whether the activation said its own line, or none: an item's, Mimicry's end, Pursuit's
- * "come back" and Celebrate's.
+ * Whether the activation said its own line, or none: one said ahead, an item's, Mimicry's end,
+ * Pursuit's "come back", Celebrate's and an ability's own.
  */
 const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
+  ctx.playedAhead.has(event) ||
   itemActed(event, ctx) ||
   SILENT_ACTS.has(toID(event.effect.name)) ||
   pursuitCallsBack(event, ctx) ||
-  celebrates(event, ctx)
+  celebrates(event, ctx) ||
+  abilityActivate(event, ctx)
+
+/**
+ * Before a move's animation, among its `events`: Poltergeist's line, which the log puts after the
+ * move line and the game says first (`CANCELER_PRE_ATTACK_MOVE_EFFECT`), as Fling's.
+ */
+export function sayAhead(events: readonly ScriptEvent[], ctx: Context): void {
+  for (const event of events) {
+    if (event.kind !== 'effectActivate' || toID(event.effect.name) !== POLTERGEIST) continue
+    ctx.print(
+      event.line,
+      effectActivated(event.who && ctx.mon(event.who), event.effect, { item: event.item }),
+    )
+    ctx.playedAhead.add(event)
+  }
+}
 
 /** Pursuit's activation, which says "come back" for its target (`PURSUIT`). */
 function pursuitCallsBack({ who, effect, line }: EventOf<'effectActivate'>, ctx: Context): boolean {
@@ -253,10 +277,6 @@ export function takeDown(who: PokemonRef, line: number, ctx: Context): void {
   ctx.takenDown = undefined
   ctx.print(held.line, effectActivated(ctx.mon(held.who), held.effect))
   drain(who, line, ctx)
-}
-
-export function transform({ who, into, line }: EventOf<'transform'>, ctx: Context): void {
-  ctx.print(line, transformed(ctx.mon(who), ctx.revealed(into).species))
 }
 
 export function singleTurn(event: EventOf<'singleTurn'>, ctx: Context): void {
