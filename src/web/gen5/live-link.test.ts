@@ -138,7 +138,7 @@ describe('the link between the relay and the game', () => {
     const rqid = String(game.live.p1.request?.rqid)
     const link = chosen(fedAll(game), 1, 4, `move 1|${rqid}`)
     const joinAlone = linkOn(link, reloaded(game.live.p1.log))
-    expect([joinAlone.rejoin !== undefined, joinAlone.lost]).toEqual([true, undefined])
+    expect([joinAlone.feed, joinAlone.rejoin, joinAlone.lost]).toEqual([[], undefined, undefined])
     const asked = linkOn(joinAlone.link, reloaded(game.live.p1.log, lastRequest(game)))
     expect([asked.feed, asked.lost]).toEqual([[lastRequest(game)], 1])
     expect(
@@ -146,6 +146,28 @@ describe('the link between the relay and the game', () => {
     ).toBeUndefined()
     const held = `${lastRequest(game)}\n|sentchoice|move 1|${rqid}`
     expect(linkOn(joinAlone.link, reloaded(game.live.p1.log, held)).lost).toBeUndefined()
+  })
+
+  // Scene: the player reloads the Showdown tab while the game's menu stands open. The join with the
+  // whole log comes first, the open request in a message of its own after it, then the player's
+  // line again: the game keeps the battle it holds, so its menu stays open.
+  it('keeps the open menu through a reloaded join that adds nothing', () => {
+    const game = play(battle(), 1)
+    const link = fedAll(game)
+    const { log } = game.live.p1
+    const joinAlone = linkOn(link, reloaded(log))
+    expect([joinAlone.feed, joinAlone.rejoin, joinAlone.lost]).toEqual([[], undefined, undefined])
+    expect(joinAlone.link.battle).toBe(link.battle)
+    const asked = linkOn(joinAlone.link, reloaded(log, lastRequest(game)))
+    expect([asked.feed, asked.rejoin, asked.lost]).toEqual([
+      [lastRequest(game)],
+      undefined,
+      undefined,
+    ])
+    expect(asked.link.battle.log).toBe(log)
+    expect(asked.link.battle.request?.rqid).toBe(game.live.p1.request?.rqid)
+    const next = linkOn(asked.link, reloaded(log, lastRequest(game), TURN_TEXT))
+    expect(next.feed).toEqual([TURN_TEXT])
   })
 
   // Scene: the add-on sent the game's first press as its fourth, then answers for it.

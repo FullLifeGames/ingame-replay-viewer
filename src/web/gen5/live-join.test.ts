@@ -140,9 +140,8 @@ describe('the Gen 5 page joined through the add-on', () => {
     startShowdownHalf(again, tabs.shared.tab(), tabs.clock)
     const before = tabs.calls.length
     for (const text of [inRoom(JOIN), inRoom(MOVE)]) reloaded.client.receive(text)
-    const [rejoined, ...rest] = tabs.calls.slice(before)
-    expect(rejoined && 'rejoin' in rejoined && rejoined.rejoin.log).toContain('|turn|1')
-    expect(rest).toEqual([
+    // The join adds nothing to the battle the game holds, so the game keeps it (no rejoin).
+    expect(tabs.calls.slice(before)).toEqual([
       { receive: MOVE, room: ROOM },
       { answered: 1, refusal: 'lost' },
     ])

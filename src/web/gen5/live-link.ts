@@ -83,7 +83,13 @@ function reloaded(link: LiveLink, room: string, messages: readonly string[]): Li
   if (goesOn(now, played) && !goesOn(played, now)) {
     return { link: { ...link, room, messages, behind: true }, feed: [] }
   }
-  const log = played !== '' && goesOn(played, now) ? played + tailAfter(played, now) : now
+  const follows = played !== '' && goesOn(played, now)
+  if (follows && rebuilt.request === undefined && tailAfter(played, now) === '') {
+    // The join alone, which adds nothing: its request follows in a message of its own, so the
+    // game keeps the battle it holds, and that request judges the game's last press.
+    return { link: { ...link, room, messages, behind: false, rejoined: true }, feed: [] }
+  }
+  const log = follows ? played + tailAfter(played, now) : now
   const battle = { ...rebuilt, log }
   const lost = lostPress(link, battle)
   const rejoined = battle.request === undefined
