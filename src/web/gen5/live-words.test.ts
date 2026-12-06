@@ -31,6 +31,7 @@ describe('the lines Black 2 prints', () => {
   it('give every reason a line in the font', () => {
     const { chars } = REPLAY_NUMBERS.font
     for (const line of [...REASONS.map(refusalLine), LATE_LINE]) {
+      expect(line).not.toBe('')
       expect(Array.from(line).filter((char) => !chars.includes(char))).toEqual([])
     }
   })
