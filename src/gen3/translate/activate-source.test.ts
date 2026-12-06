@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
-import { doublesSceneOf, plain, sceneOf, streamOfLog } from '../testing'
+import type { BattlerPosition } from '../stream/format'
+import { doublesSceneOf, plain, popUp, sceneOf, streamOfLog, textOf } from '../testing'
 
 /** The PRINTs and the fallbacks of `lines` after the leads. */
 function linesOf(...lines: string[]) {
@@ -100,7 +101,7 @@ describe('an activation that names its source', () => {
       '|-activate|p2a: Tyranitar|move: Attract',
     )
 
-    expect(scene.at(-1)).toBe('The opposing Tyranitar is in love with Skarmory!')
+    expect(textOf(scene).at(-1)).toBe('The opposing Tyranitar is in love with Skarmory!')
   })
 
   it('keeps our listed line for an Attract with no source and no Pokémon across', () => {
@@ -108,5 +109,70 @@ describe('an activation that names its source', () => {
       texts: ['Dugtrio fainted!', 'The opposing Tyranitar used Attract!'],
       fallbacks: [{ kind: 'phrase', detail: phraseDetail('Attract acting') }],
     })
+  })
+})
+
+/** The ANIM of the hearts on the Pokémon in love (`VOLATILE_INFATUATION`, #146). */
+const hearts = (side: BattlerPosition) => ({ op: 'anim', side, anim: 'infatuation' })
+
+// Attract's hearts (#146): `volatileanimation BS_ATTACKER, VOLATILE_INFATUATION` plays the status
+// animation `B_ANIM_STATUS_INFATUATION` on the one in love.
+describe("Attract's hearts", () => {
+  // `BattleScript_MoveUsedIsInLove`: the line, `waitmessage B_WAIT_TIME_LONG`, then the hearts.
+  it.each([
+    ['p2a: Tyranitar', 'p1a: Dugtrio', 'far'],
+    ['p1a: Dugtrio', 'p2a: Tyranitar', 'near'],
+  ] as const)("plays them on %s after Attract's line each turn", (who, love, side) => {
+    const [line, ...rest] = sceneOf(`|-activate|${who}|move: Attract|[of] ${love}`).map(plain)
+
+    expect(line).toMatch(/ is in love with /)
+    expect(rest).toEqual([hearts(side)])
+  })
+
+  // `BattleScript_MoveUsedIsInLoveCantAttack` follows the hearts with its own line.
+  it('plays them before the line of a Pokémon immobilized by love', () => {
+    expect(
+      sceneOf(
+        '|-activate|p2a: Tyranitar|move: Attract|[of] p1a: Dugtrio',
+        '|cant|p2a: Tyranitar|Attract',
+      ).map(plain),
+    ).toEqual([
+      'The opposing Tyranitar is in love with Dugtrio!',
+      hearts('far'),
+      'The opposing Tyranitar is immobilized by love!',
+    ])
+  })
+
+  it('plays them at the position of the one in love in a double', () => {
+    expect(doublesSceneOf('|-activate|p2b: Zapdos|move: Attract|[of] p1a: Dugtrio')).toEqual([
+      'The opposing Zapdos is in love with Dugtrio!',
+      hearts('farRight'),
+    ])
+  })
+
+  // `BattleScript_CuteCharmActivates`: the pop-up, the hearts on the attacker, then its line.
+  it("plays them between Cute Charm's pop-up and its line", () => {
+    const scene = sceneOf(
+      '|move|p2a: Tyranitar|Crunch|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|50/100',
+      '|-start|p2a: Tyranitar|Attract|[from] ability: Cute Charm|[of] p1a: Dugtrio',
+    ).map(plain)
+
+    expect(scene.slice(-4)).toEqual([
+      popUp('near', 'Cute Charm', true),
+      hearts('far'),
+      'The opposing Tyranitar fell in love!',
+      popUp('near', 'Cute Charm', false),
+    ])
+  })
+
+  // `BattleScript_EffectAttract` plays the move's animation, which holds hearts of its own, then
+  // says "fell in love!" with no volatile animation.
+  it('plays none after the move Attract, whose animation shows its own', () => {
+    expect(
+      sceneOf('|move|p1a: Dugtrio|Attract|p2a: Tyranitar', '|-start|p2a: Tyranitar|Attract')
+        .map(plain)
+        .filter((step) => typeof step !== 'string' && step.op === 'anim'),
+    ).toEqual([])
   })
 })

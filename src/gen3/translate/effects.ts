@@ -10,10 +10,10 @@
 // (`BattleScript_EffectTransform`). The ROM's MOVE op for Transform gives the copy the personality
 // and shininess of the target's party mon, as `Cmd_transformdataexecution` does, so the copy draws
 // the target's colours and Spinda's spots from the team table. A Dynamax's start and end take
-// their own path (`dynamax.ts`).
+// their own path (`dynamax.ts`). Attract's hearts play on the one in love (#146).
 import { toID } from '@pkmn/dex'
 
-import type { PokemonRef } from '../../script/types'
+import type { Effect, PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Anim, Volatile } from '../stream/instructions'
 import {
@@ -92,9 +92,25 @@ export function effectStart(event: EventOf<'effectStart'>, ctx: Context): void {
   else if (volatile === undefined) ctx.note(line, mechanicGap(effect.name, 'start'))
 }
 
-/** The line of an effect that starts; a perish count at 0 then drains the bar. */
+const isAttract = ({ effect }: { readonly effect: Effect }) => toID(effect.name) === ATTRACT
+
+/**
+ * Attract's hearts on the one in love (`volatileanimation BS_ATTACKER, VOLATILE_INFATUATION`, #146):
+ * after its line each turn (`BattleScript_MoveUsedIsInLove`), and inside Cute Charm's pop-up before
+ * its line (`BattleScript_CuteCharmActivates`). The move Attract's animation shows hearts of its
+ * own, and its script plays no more.
+ */
+function hearts(who: PokemonRef, line: number, ctx: Context): void {
+  ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'infatuation' })
+}
+
+/**
+ * The line of an effect that starts, after the hearts of an Attract an ability started; a perish
+ * count at 0 then drains the bar.
+ */
 function startLine(event: EventOf<'effectStart'>, ctx: Context): void {
   const { who, effect, line } = event
+  if (isAttract(event) && event.cause?.kind === 'ability') hearts(who, line, ctx)
   const source = event.source && ctx.mon(event.source)
   const { cause, detail } = event
   ctx.print(line, effectStarted(ctx.mon(who), effect, { source, cause, detail }))
@@ -157,6 +173,7 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
   if (event.damage && who !== undefined) hit(event, who, ctx)
   const source = sourceOf(event, ctx)
   ctx.print(line, effectActivated(who && ctx.mon(who), effect, source && ctx.mon(source)))
+  if (who !== undefined && isAttract(event)) hearts(who, line, ctx)
   hitLines(event, ctx)
 }
 
@@ -188,10 +205,7 @@ function celebrates({ effect, line }: EventOf<'effectActivate'>, ctx: Context): 
 function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
   const told = ctx.script.events.slice(0, ctx.at)
   const at = told.findLastIndex(
-    (event) =>
-      event.kind === 'effectStart' &&
-      toID(event.effect.name) === ATTRACT &&
-      sameMon(event.who, who),
+    (event) => event.kind === 'effectStart' && isAttract(event) && sameMon(event.who, who),
   )
   const start = told[at]
   if (start?.kind !== 'effectStart') return undefined
@@ -203,8 +217,8 @@ function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
  * that is the one it fell in love with, or the Pokémon out across.
  */
 function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
-  const { who, effect, source } = event
-  if (source !== undefined || who === undefined || toID(effect.name) !== ATTRACT) return source
+  const { who, source } = event
+  if (source !== undefined || who === undefined || !isAttract(event)) return source
   return loveOf(who, ctx) ?? ctx.active.across(who)
 }
 

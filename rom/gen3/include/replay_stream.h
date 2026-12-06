@@ -219,8 +219,8 @@
 
 #define REPLAY_VOLATILE_SUBSTITUTE 1
 
-// General and status animations; the interpreter's table maps each to a B_ANIM_* or a status
-// animation id.
+// General, status and volatile animations; the interpreter's table maps each to a B_ANIM_*, a
+// status animation or a volatile animation id.
 #define REPLAY_ANIM_SUBSTITUTE_FADE     1
 #define REPLAY_ANIM_HELD_ITEM_EFFECT    2
 #define REPLAY_ANIM_HELD_ITEM_BERRY     3
@@ -241,6 +241,7 @@
 #define REPLAY_ANIM_SNOW_CONTINUES      18
 #define REPLAY_ANIM_HANGED_ON           19
 #define REPLAY_ANIM_RESTORE_BG          20
+#define REPLAY_ANIM_INFATUATION         21
 
 // The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*,
 // REPLAY_WAIT_FIVE to the 5 frames of the scripts that write `pause 5` (#172), and

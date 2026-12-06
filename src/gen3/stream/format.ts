@@ -226,7 +226,7 @@ export const EFFECTIVENESS = { normal: 0, super: 1, resisted: 2 } as const
 
 export const VOLATILE = { substitute: 1 } as const
 
-/** Our animation ids; #6's C table maps each to a B_ANIM_* or a status animation. */
+/** Our animation ids; #6's C table maps each to a B_ANIM_*, a status or a volatile animation. */
 export const ANIM = {
   substituteFade: 1,
   heldItemEffect: 2,
@@ -248,6 +248,7 @@ export const ANIM = {
   snowContinues: 18,
   hangedOn: 19,
   restoreBg: 20,
+  infatuation: 21,
 } as const
 
 /**

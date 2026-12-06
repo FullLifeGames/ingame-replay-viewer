@@ -106,6 +106,7 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'weather', weather: 'hail' },
   { op: 'terrain', terrain: 'misty' },
   { op: 'anim', side: 'far', anim: 'restoreBg' },
+  { op: 'anim', side: 'near', anim: 'infatuation' },
   { op: 'volatile', side: 'far', volatile: 'substitute', on: true },
   { op: 'ability', side: 'near', ability: 45, show: false },
   { op: 'item', side: 'far', slot: 3, item: 234 },
