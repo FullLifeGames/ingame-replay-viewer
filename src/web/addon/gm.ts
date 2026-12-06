@@ -1,8 +1,7 @@
 // The script manager's storage behind one interface. Violentmonkey defines these functions for the
 // add-on alone; the header grants exactly them, and the two tabs talk through them (design of #178).
 
-import type { PageWindow } from './page'
-import type { ShowdownWindow } from './showdown'
+import type { StartWindow } from './start'
 
 declare function GM_getValue(key: string): unknown
 declare function GM_setValue(key: string, value: unknown): void
@@ -39,12 +38,10 @@ export const managerStore = (): Store => ({
 })
 
 /** The parts of the page's window that the add-on touches, named without the DOM's types. */
-export type ManagerWindow = ShowdownWindow &
-  PageWindow & {
-    readonly location: { readonly pathname: string }
-    setInterval(handler: () => void, ms: number): number
-    clearInterval(timer: number): void
-  }
+export type ManagerWindow = StartWindow & {
+  setInterval(handler: () => void, ms: number): number
+  clearInterval(timer: number): void
+}
 
 /** The page's own window, which the add-on reaches through the manager. */
 export const managerWindow = (): ManagerWindow => unsafeWindow

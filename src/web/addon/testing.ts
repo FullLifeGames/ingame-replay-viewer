@@ -106,23 +106,34 @@ export class FakeClock implements Clock {
 
 type Listener = (event: { readonly persisted: boolean }) => void
 
-/** A window with the parts both halves touch. */
+interface FakeDocument {
+  readyState: ReadyState
+  readonly contentType: string
+  querySelector(selectors: string): unknown
+}
+
+/** A window with the parts both halves and the add-on's start touch. */
 export class FakeWindow {
   app?: unknown
   PS?: unknown
   irvAddon?: Addon
   readonly events: string[] = []
-  readonly document: { readyState: ReadyState; querySelector(selectors: string): unknown }
+  readonly document: FakeDocument
+  readonly location: { readonly pathname: string }
   private readonly listeners: { type: string; listener: Listener }[] = []
 
   constructor({
     mark = false,
     readyState = 'complete',
-  }: { mark?: boolean; readyState?: ReadyState } = {}) {
+    path = '/',
+    contentType = 'text/html',
+  }: { mark?: boolean; readyState?: ReadyState; path?: string; contentType?: string } = {}) {
     this.document = {
       readyState,
+      contentType,
       querySelector: (selectors) => (mark && selectors === LIVE_PAGE_MARK ? {} : null),
     }
+    this.location = { pathname: path }
   }
 
   addEventListener(type: string, listener: Listener): void {
@@ -134,7 +145,9 @@ export class FakeWindow {
     return true
   }
 
+  /** Fires `type`; `DOMContentLoaded` makes the document interactive first, as a browser does. */
   fire(type: string, persisted = false): void {
+    if (type === 'DOMContentLoaded') this.document.readyState = 'interactive'
     for (const each of this.listeners.filter((entry) => entry.type === type)) {
       each.listener({ persisted })
     }
