@@ -43,9 +43,14 @@ function orderOf(script: BattleScript, side: Side, party: readonly PartyMon[]): 
   })
 }
 
+/** The turn a battle script stands at: its last turn line's number, 0 before turn 1. */
+const turnOf = ({ events }: BattleScript): number =>
+  events.findLast((event) => event.kind === 'turn')?.number ?? 0
+
 /** The start of a live battle from its battle script and the player's first request for a move.
- * Throws by name on a battle of another generation than Gen 5, on a double, on a battle with no
- * Team Preview and on a player's member Black 2 cannot follow (live-party.ts). */
+ * Throws by name on a battle of another generation than Gen 5, on a double, on a battle past turn
+ * 1 (D5), on a battle with no Team Preview and on a player's member Black 2 cannot follow
+ * (live-party.ts). */
 export function liveStart(
   script: BattleScript,
   request: Protocol.MoveRequest,
@@ -57,6 +62,9 @@ export function liveStart(
     const { gen } = script
     throw new LiveRefusalError(`a live battle of Gen ${String(gen)}`, { kind: 'gen', gen })
   }
+  const turn = turnOf(script)
+  if (turn > 1)
+    throw new LiveRefusalError(`a live battle at turn ${String(turn)}`, { kind: 'turn', turn })
   const teams = liveTeams(script, request, chars)
   const { near, far } = teams.parties
   return {

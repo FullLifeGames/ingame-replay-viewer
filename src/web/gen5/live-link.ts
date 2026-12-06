@@ -1,0 +1,113 @@
+// The link between the add-on's relay and Black 2 on the Gen 5 page (#178). The Showdown tab
+// writes the battle's messages from its last join on into `irv-battle`; the link keeps what it
+// handed the game and gives, for each new value, the messages to feed one by one, or the battle to
+// rejoin after a reload of the Showdown tab. A rejoin carries the log the game played plus what
+// the reloaded log adds, so a reload that adds nothing changes no log, and an open menu stays
+// open. When the reloaded tab asks the request the game answered again and the server holds no
+// choice, the game's pick never left: the link names that press as lost (D4). It also maps the
+// add-on's answers back to the game's presses. Pure: no DOM and no storage.
+import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
+import { type BattleValue, goesOn, type SentValue, tailAfter } from '../../live/relay.ts'
+
+/** One press of the game as the add-on took it, and what became of it. */
+interface Press {
+  readonly game: number
+  readonly addon: number
+  /** The request the press answers. */
+  readonly rqid: number
+  /** `sent` and `refused` come from the add-on; `lost` from a rejoin. */
+  readonly fate: 'open' | 'sent' | 'refused' | 'lost'
+}
+
+/** What the link handed the game. */
+export interface LiveLink {
+  readonly room?: string | undefined
+  /** The relay's list the link follows. */
+  readonly messages: readonly string[]
+  /** The battle the game holds. */
+  readonly battle: LiveBattle
+  /** A reloaded list whose log is still shorter than the one played: the link waits. */
+  readonly behind: boolean
+  readonly presses: readonly Press[]
+}
+
+/** What one value of `irv-battle` asks of the page. */
+export interface Linked {
+  readonly link: LiveLink
+  /** Each new message, for `receive`, in order. */
+  readonly feed: readonly string[]
+  /** The battle a reloaded Showdown tab sent again, for `rejoin`. */
+  readonly rejoin?: LiveBattle
+  /** The game's press the reloaded tab never sent. */
+  readonly lost?: number
+  /** The value follows another room than the game. */
+  readonly apart?: true
+}
+
+/** The link before the first value. */
+export const NO_LINK: LiveLink = { messages: [], battle: NO_BATTLE, behind: false, presses: [] }
+
+/** Whether `messages` is the list the link fed, with more or none after it. */
+function goesOnList({ messages: fed }: LiveLink, messages: readonly string[]): boolean {
+  const last = fed.length - 1
+  if (last < 0) return true
+  return messages.length > last && messages[0] === fed[0] && messages[last] === fed[last]
+}
+
+/** The game's last press, when the reloaded `battle` asks its request again with no choice. */
+function lostPress({ presses }: LiveLink, { request, choice }: LiveBattle): Press | undefined {
+  const last = presses.at(-1)
+  const open = last?.fate === 'open' || last?.fate === 'sent'
+  return open && choice === undefined && request?.rqid === last.rqid ? last : undefined
+}
+
+/** The press `press` with its new fate. */
+const withFate = (presses: readonly Press[], press: Press, fate: Press['fate']): Press[] =>
+  presses.map((each) => (each === press ? { ...each, fate } : each))
+
+/** A reloaded list: wait while its log is shorter than the one played, else rejoin. */
+function reloaded(link: LiveLink, room: string, messages: readonly string[]): Linked {
+  const rebuilt = messages.reduce(receive, NO_BATTLE)
+  const played = link.battle.log
+  const now = rebuilt.log
+  if (goesOn(now, played) && !goesOn(played, now)) {
+    return { link: { ...link, room, messages, behind: true }, feed: [] }
+  }
+  const log = played !== '' && goesOn(played, now) ? played + tailAfter(played, now) : now
+  const battle = { ...rebuilt, log }
+  const lost = lostPress(link, battle)
+  const presses = lost === undefined ? link.presses : withFate(link.presses, lost, 'lost')
+  const next = { ...link, room, messages, battle, behind: false, presses }
+  return { link: next, feed: [], rejoin: battle, ...(lost && { lost: lost.game }) }
+}
+
+/** What the page does with a value of `irv-battle`: feed, rejoin, or nothing. */
+export function linkOn(link: LiveLink, value: BattleValue | undefined): Linked {
+  const room = value?.room
+  if (value === undefined || room === undefined) return { link, feed: [] }
+  if (link.room !== undefined && room !== link.room) return { link, feed: [], apart: true }
+  const { messages } = value
+  if (link.behind || !goesOnList(link, messages)) return reloaded(link, room, messages)
+  const feed = messages.slice(link.messages.length)
+  const battle = feed.reduce(receive, link.battle)
+  return { link: { ...link, room, messages, battle }, feed }
+}
+
+/** The link once the add-on took the game's press `game` as its press `addon`, with `choice`. */
+export function chosen(link: LiveLink, game: number, addon: number, choice: string): LiveLink {
+  const rqid = Number(choice.split('|')[1])
+  return { ...link, presses: [...link.presses, { game, addon, rqid, fate: 'open' }] }
+}
+
+/** The game's press an answer of the add-on names, with its refusal; none for a press the link
+ * does not know or one answered already. */
+export function answerFor(
+  link: LiveLink,
+  { press, refused }: SentValue,
+): { link: LiveLink; answer?: { press: number; refusal?: string } } {
+  const taken = link.presses.find(({ addon, fate }) => addon === press && fate === 'open')
+  if (taken === undefined) return { link }
+  const presses = withFate(link.presses, taken, refused === undefined ? 'sent' : 'refused')
+  const answer = { press: taken.game, ...(refused !== undefined && { refusal: refused }) }
+  return { link: { ...link, presses }, answer }
+}

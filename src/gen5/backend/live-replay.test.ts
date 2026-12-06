@@ -237,6 +237,26 @@ describe('liveStart', () => {
     expect(refusalOf(() => liveStart(gen4, request, chars, ID))).toEqual({ kind: 'gen', gen: 4 })
   })
 
+  // Scene: the player presses Join at turn 3; the page would fix the start on turn 3's HP and
+  // play every block from turn 1 (D5).
+  it('refuses a battle first met after turn 1', () => {
+    const splash = (species: string) => setOf(species, ['Splash'])
+    const teams = { p1: [splash('Starmie')], p2: [splash('Tyranitar')] }
+    const { game } = startedBattle(teams, { format: 'gen5customgame' })
+    for (const turn of [2, 3]) {
+      for (const player of PLAYERS) game.battle.choose(player, 'move 1')
+      game.battle.sendUpdates()
+      expect(game.live.p1.log).toContain(`|turn|${String(turn)}\n`)
+    }
+    const { log, request } = game.live.p1
+    if (request?.requestType !== 'move') throw new Error('p1 has no move to pick')
+    const script = buildBattleScript(log, 'p1')
+    expect(refusalOf(() => liveStart(script, request, chars, ID))).toEqual({
+      kind: 'turn',
+      turn: 3,
+    })
+  })
+
   it('names the members whose order it cannot place', () => {
     const { script, request } = pair('gen5customgame')
     const teams = { ...script.teams, near: script.teams.near.slice(1) }

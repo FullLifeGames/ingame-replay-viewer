@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { LIVE_TEAMS, LiveGame } from '../../gen5/backend/live-testing'
 import { gen5Move } from '../../gen5/backend/names'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers'
-import { ENTRY, ROUTINE } from '../../gen5/direct-entry.fixtures'
-import type { RunPlan, RunReport } from '../../gen5/hook'
+import { ENTRY } from '../../gen5/direct-entry.fixtures'
+import type { RunPlan } from '../../gen5/hook'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
-import { type LiveDeps, livePlayer } from './live-player'
+import { livePage } from './live-testing'
 import { LATE_LINE, LIVE_PLAYING, refusalLine, showdownLine, stopLine } from './live-words'
 
 // Invented numbers: sAdapters and the adapter's address in it, the client's actions, and the
@@ -48,64 +47,8 @@ const FIGHT = 11 * 2 ** 10
 const ITEM = 9 * 2 ** 10
 
 /** A page with a fake hook and main RAM, and a battle of @pkmn/sim that feeds it p1's messages. */
-function setup() {
-  const plans: RunPlan[] = []
-  const said: string[] = []
-  const ram = new Map<number, number>([[ADAPTERS, ADAPTER]])
-  const report: RunReport = { status: 'idle', frame: 0, step: 0, marks: [], watch: [], jumps: 0 }
-  const listeners: ((report: RunReport) => void)[] = []
-  const deps: LiveDeps = {
-    hook: {
-      queueRun: (plan) => {
-        plans.push(plan)
-        report.status = 'queued'
-      },
-      runReport: () => report,
-      onRunEnd: (listener) => {
-        listeners.push(listener)
-      },
-    },
-    read: (address) => ram.get(address) ?? 0,
-    say: (text) => {
-      said.push(text)
-    },
-    buildFiles: () => Promise.resolve({ numbers: NUMBERS, routine: ROUTINE }),
-  }
-  const live = livePlayer(deps)
-  const game = new LiveGame(LIVE_TEAMS)
-  let fed = 0
-  const feed = () => {
-    for (const text of game.messages.p1.slice(fed)) live.receive(ROOM_ID, text)
-    fed = game.messages.p1.length
-  }
-  const end = (status: 'done' | 'failed' = 'done') => {
-    report.status = status
-    for (const listener of listeners) listener(report)
-  }
-  /** The run in hand reached its wait for the pick. */
-  const atPick = () => {
-    report.status = 'running'
-    report.step = plans.at(-1)?.steps.findIndex((s) => s.kind === 'until' && s.name === 'pick') ?? 0
-  }
-  /** The client answered with the action word `word` at ACTIONS. */
-  const answer = (word: number) => {
-    ram.set(ADAPTER + 0x0c, 8)
-    ram.set(ADAPTER + 0x10, ACTIONS)
-    ram.set(ACTIONS + 4, word)
-  }
-  const turn = (p1: string, p2 = 'move 1') => {
-    game.battle.choose('p1', p1)
-    game.battle.choose('p2', p2)
-    game.battle.sendUpdates()
-    feed()
-  }
-  const preview = () => {
-    for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'team 1')
-    game.battle.sendUpdates()
-    feed()
-  }
-  return { live, plans, said, game, feed, end, atPick, answer, turn, preview, ram }
-}
+const setup = () =>
+  livePage(NUMBERS, ROOM_ID, { adapters: ADAPTERS, adapter: ADAPTER, actions: ACTIONS })
 
 const names = (plan: RunPlan | undefined) =>
   plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
@@ -328,5 +271,54 @@ describe('livePlayer when the log breaks', () => {
     expect(stopLine('why')).toMatch(/why/)
     turn('move 1')
     expect(plans).toHaveLength(queued)
+  })
+})
+
+describe('livePlayer through a reloaded Showdown tab', () => {
+  // Scene: the Showdown tab reloads while the game's menu stands open, and the battle holds nothing
+  // new.
+  it('keeps the open menu through a rejoin that adds nothing', async () => {
+    const { live, plans, game } = await atFirstMenu()
+    live.rejoin(ROOM_ID, game.live.p1)
+    expect(plans).toHaveLength(2)
+    expect(live.progress()).toMatchObject({ phase: 'menu', menu: 'turn' })
+  })
+
+  // Scene: the reloaded tab's log reads a line the game played otherwise.
+  it('stops by name when a rejoin changes a played block', async () => {
+    const { live, end, answer, turn, game } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    turn('move 1')
+    end()
+    const log = game.live.p1.log.replace('|Hydro Pump|', '|Rapid Spin|')
+    live.rejoin(ROOM_ID, { ...game.live.p1, log })
+    const { phase, stopped } = live.progress()
+    expect(phase).toBe('stopped')
+    expect(stopped).toMatch(/block b\d+ \(lines/)
+  })
+
+  // Scene: the game's pick went into the store while the Showdown tab was closed; the tab comes
+  // back with the same request and no choice of the server's (D4).
+  it('opens the menu again for a lost pick', async () => {
+    const { live, plans, end, answer, game } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    end()
+    live.rejoin(ROOM_ID, game.live.p1)
+    const queued = plans.length
+    live.answered(1, 'lost')
+    expect(plans).toHaveLength(queued + 1)
+    expect(names(plans.at(-1))).toContain('write menu-turn')
+    expect(names(plans.at(-1))).not.toContain('write refused1')
+  })
+
+  // Scene: the player picks in the game; the add-on gets the choice at once.
+  it('hands each choice to chose as it is made', async () => {
+    const { live, end, answer, chosen } = await atFirstMenu()
+    answer(FIGHT + gen5Move('Hydro Pump'))
+    expect(chosen).toEqual([])
+    end()
+    expect(chosen).toEqual(live.choices())
+    expect(chosen).toHaveLength(1)
   })
 })

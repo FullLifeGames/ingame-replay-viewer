@@ -238,12 +238,22 @@ export function commandFor(relay: Relay, value: unknown): Judged {
  * A log without its player lines. The server sends a player's line twice to the tab that joins, in
  * the join and after it, and the next join's log holds it once; the lines name the players alone.
  */
+const isPlayerLine = (line: string): boolean => line.startsWith('|player|')
+
 const withoutPlayers = (log: string): string =>
   log
     .split('\n')
-    .filter((line) => !line.startsWith('|player|'))
+    .filter((line) => !isPlayerLine(line))
     .join('\n')
 
 /** Whether the log after a reload goes on from the log already played, its player lines aside. */
 export const goesOn = (played: string, now: string): boolean =>
   withoutPlayers(now).startsWith(withoutPlayers(played))
+
+/**
+ * The lines a reloaded log `now` adds to the log already played, their player lines aside as
+ * `goesOn` compares them; nothing for a log that does not go on.
+ */
+export function tailAfter(played: string, now: string): string {
+  return goesOn(played, now) ? withoutPlayers(now).slice(withoutPlayers(played).length) : ''
+}

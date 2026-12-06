@@ -25,6 +25,7 @@ import { answerAt, readPick } from '../../gen5/menu.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
 import { entryRun, playerAdapter } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
+import type { LiveBattle } from '../../live/battle.ts'
 import { LiveFollow } from './live-follow.ts'
 import {
   LATE_LINE,
@@ -52,6 +53,8 @@ export interface LiveDeps {
   read: ReadRam
   say: (text: string) => void
   buildFiles: () => Promise<Files | { problem: string }>
+  /** Each choice as the page hands it out, for the add-on. */
+  chose?: (choice: LiveChoice) => void
 }
 
 /** The run in hand: the entry, a round, or a close; a menu's request and the log it stood on. */
@@ -118,6 +121,18 @@ class LivePlayer {
       this.print = showdownLine(error)
       this.answeredRqid = undefined
     }
+    this.follow(before)
+  }
+
+  /** The battle a reloaded Showdown tab sent again: a log that adds nothing leaves the open menu
+   * open, and one that changes a played block stops the play by name. */
+  rejoin(room: string, battle: LiveBattle): void {
+    if (this.stopped !== undefined) return
+    this.follow(this.battle.rejoin(room, battle))
+  }
+
+  /** Builds again from the battle `before` the last message, then takes the next step. */
+  private follow(before: LiveBattle): void {
     const { files } = this
     if (files !== undefined) {
       this.guarded(() => {
@@ -256,8 +271,10 @@ class LivePlayer {
     const pick = readPick(numbers, this.adapter, this.deps.read)
     const answer = liveAnswer(request, pick, this.battle.near().species)
     if ('choice' in answer) {
-      this.choices.push({ press: this.choices.length + 1, choice: answer.choice })
+      const choice = { press: this.choices.length + 1, choice: answer.choice }
+      this.choices.push(choice)
       this.answeredRqid = request.rqid
+      this.deps.chose?.(choice)
       return
     }
     const print = refusalLine(answer.reason)
@@ -302,6 +319,7 @@ function progressOf(player: LivePlayer): LiveProgress {
 export function livePlayer(deps: LiveDeps): LiveHook & {
   load: () => Promise<boolean>
   picked: (launch: () => void) => void
+  rejoin: (room: string, battle: LiveBattle) => void
 } {
   const player = new LivePlayer(deps)
   return {
@@ -311,6 +329,9 @@ export function livePlayer(deps: LiveDeps): LiveHook & {
     },
     receive: (room: string, text: string) => {
       player.receive(room, text)
+    },
+    rejoin: (room: string, battle: LiveBattle) => {
+      player.rejoin(room, battle)
     },
     answered: (press: number, refusal?: string) => {
       player.answered(press, refusal)

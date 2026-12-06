@@ -34,6 +34,8 @@ export function refusedLine(refusal: Refusal): string {
       return `Black 2 plays Gen 5 battles only, and this one is Gen ${String(refusal.gen)}. ${play}`
     case 'double':
       return `Black 2 plays singles only, and this battle is a double. ${play}`
+    case 'turn':
+      return `Black 2 joins a battle at its first turn only, and this one is at turn ${String(refusal.turn)}. ${play}`
   }
 }
 

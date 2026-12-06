@@ -43,6 +43,9 @@ describe('the status line', () => {
     expect(refusedLine({ kind: 'gen', gen: 4 })).toMatch(/Gen 4/)
     expect(refusedLine({ kind: 'preview' })).toMatch(/Team Preview/)
     expect(refusedLine({ kind: 'double' })).toMatch(/double/)
+    expect(refusedLine({ kind: 'turn', turn: 3 })).toBe(
+      'Black 2 joins a battle at its first turn only, and this one is at turn 3. Play it in your Showdown tab.',
+    )
   })
 
   it('sends the player to the Showdown tab when it stops', () => {

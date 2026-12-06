@@ -39,6 +39,15 @@ export class LiveFollow {
     return before
   }
 
+  /** Takes the battle a reloaded Showdown tab sent again in place of the one kept, and gives the
+   * battle before it. */
+  rejoin(room: string, battle: LiveBattle): LiveBattle {
+    const before = this.battle
+    this.room = room
+    this.battle = battle
+    return before
+  }
+
   /** Fixes the start once the battle is ready, then builds again whenever the log changed since
    * `before`. Throws by name as the backend does. */
   follow(before: LiveBattle, numbers: ReplayNumbers): void {

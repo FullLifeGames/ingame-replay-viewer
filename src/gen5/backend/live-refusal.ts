@@ -9,6 +9,7 @@ export type Refusal =
   | { kind: 'preview' }
   | { kind: 'gen'; gen: number }
   | { kind: 'double' }
+  | { kind: 'turn'; turn: number }
 
 /** The backend's refusal of a live battle before its first block. */
 export class LiveRefusalError extends Error {

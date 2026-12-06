@@ -11,6 +11,7 @@ import {
   relayed,
   RELAY_KEYS,
   RELAY_VERSION,
+  tailAfter,
 } from './relay'
 import type { ChoiceValue, Relay } from './relay'
 import { requestLine } from './testing'
@@ -258,5 +259,14 @@ describe('a reloaded Showdown tab', () => {
     const now = `${player}|t:|1700000000\n|gametype|singles\n|player|p2|\n${player}|turn|3\n`
     expect(goesOn(played, now)).toBe(true)
     expect(goesOn(played, `${player}|t:|1700000000\n|gametype|doubles\n`)).toBe(false)
+  })
+
+  it('gives what a reloaded log adds', () => {
+    const log = `${JOIN}\n${TURN}\n`
+    expect(tailAfter(log, log)).toBe('')
+    const player = '|player|p2|Bob|2|\n'
+    expect(tailAfter(`${player}${log}${player}`, `${log}${player}`)).toBe('')
+    expect(tailAfter(log, `${log}|\n|turn|3\n`)).toBe('|\n|turn|3\n')
+    expect(tailAfter(log, `${JOIN}\n|turn|2\n`)).toBe('')
   })
 })
