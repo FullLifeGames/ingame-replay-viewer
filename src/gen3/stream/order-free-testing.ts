@@ -1,0 +1,80 @@
+// The order cases of TOGETHER (rule 5) and of the free ops (rules 6 and 7), which order-testing.ts
+// lists with the others.
+import {
+  hit,
+  hp,
+  move,
+  named,
+  type OrderCase,
+  printWait,
+  refusal,
+  together,
+} from './order-builders'
+import { DOUBLE_LEADS, LEADS } from './testing'
+
+export const TOGETHER_AND_FREE_CASES: readonly OrderCase[] = [
+  {
+    name: 'a TOGETHER of one HIT is refused',
+    instructions: [...LEADS, together(1), hit('far')],
+    refused: refusal(4, 'TOGETHER', 'groups 1 instruction, not two or more'),
+  },
+  {
+    name: 'a TOGETHER of MOVEs is refused',
+    instructions: [...LEADS, together(2), move('near', 'far'), move('far', 'near')],
+    refused: refusal(4, 'TOGETHER', 'holds MOVE, not HITs alone or HPs alone'),
+  },
+  {
+    name: 'a TOGETHER of a HIT and an HP is refused',
+    instructions: [...LEADS, together(2), hit('near'), hp('far')],
+    refused: refusal(4, 'TOGETHER', 'holds HIT and HP, not HITs alone or HPs alone'),
+  },
+  {
+    name: 'a TOGETHER past the end is refused',
+    instructions: [...LEADS, together(3), hit('near'), hit('far')],
+    refused: refusal(4, 'TOGETHER', 'holds HIT and END, not HITs alone or HPs alone'),
+  },
+  {
+    name: 'a TOGETHER of one position twice is refused',
+    instructions: [...LEADS, together(2), hp('far'), hp('far')],
+    refused: named(4, 'TOGETHER', 'far left', 'which it has named before'),
+  },
+  {
+    name: 'a TOGETHER of HITs and one of HPs pass',
+    double: true,
+    instructions: [
+      ...DOUBLE_LEADS,
+      together(2),
+      hit('farRight'),
+      hit('far'),
+      together(3),
+      hp('far'),
+      hp('nearRight'),
+      hp('farRight'),
+    ],
+  },
+  {
+    name: 'a WEATHER with no INTRO passes',
+    instructions: [{ op: 'weather', weather: 'rain' }],
+  },
+  {
+    name: 'TURN and PRINT with no INTRO pass',
+    instructions: [
+      { op: 'turn', number: 1 },
+      { op: 'print', text: 'Hi' },
+    ],
+  },
+  {
+    name: 'a PRINT_WAIT before its PRINT passes with no INTRO',
+    instructions: [printWait, { op: 'print', text: 'Hi' }],
+  },
+  {
+    name: 'a PRINT_WAIT before a MOVE is refused',
+    instructions: [...LEADS, printWait, move('near', 'far')],
+    refused: refusal(4, 'PRINT_WAIT', 'stands before MOVE, not before a PRINT'),
+  },
+  {
+    name: 'a PRINT_WAIT before END is refused',
+    instructions: [printWait],
+    refused: refusal(1, 'PRINT_WAIT', 'stands before END, not before a PRINT'),
+  },
+]

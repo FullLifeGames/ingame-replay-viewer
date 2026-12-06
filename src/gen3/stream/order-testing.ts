@@ -6,9 +6,6 @@ import {
   switchIn,
   move,
   faint,
-  hit,
-  hp,
-  together,
   formChange,
   showMon,
   tera,
@@ -16,24 +13,13 @@ import {
   zPower,
   dynamax,
   dynamaxEnd,
-  printWait,
   refusal,
   named,
   noneOut,
+  type OrderCase,
 } from './order-builders'
-import type { Instruction } from './instructions'
+import { TOGETHER_AND_FREE_CASES } from './order-free-testing'
 import { DOUBLE_LEADS, LEADS } from './testing'
-
-export interface OrderCase {
-  /** The name of its TEST in replay_refuse_order.c, after "Replay: order: ". */
-  readonly name: string
-  /** The instructions before END. */
-  readonly instructions: readonly Instruction[]
-  /** Whether the stream is a double's, as `ReplayStream_Double` makes the TEST's. */
-  readonly double?: true
-  /** The message of the refusal; a case without one passes. */
-  readonly refused?: RegExp
-}
 
 // The order cases both sides hold: each one a TEST in replay_refuse_order.c with the same ops.
 export const ORDER_CASES: readonly OrderCase[] = [
@@ -83,9 +69,13 @@ export const ORDER_CASES: readonly OrderCase[] = [
     refused: noneOut(5, 'FAINT', 'far left'),
   },
   {
-    name: 'a MOVE at a fainted target is refused',
+    name: 'a MOVE at a fainted target passes',
     instructions: [...LEADS, faint('far'), move('near', 'far')],
-    refused: noneOut(5, 'MOVE', 'far left'),
+  },
+  {
+    name: 'a MOVE by a fainted user is refused',
+    instructions: [...LEADS, faint('near'), move('near', 'far')],
+    refused: noneOut(5, 'MOVE', 'near left'),
   },
   {
     name: 'a status ANIM after a WITHDRAW is refused',
@@ -207,6 +197,12 @@ export const ORDER_CASES: readonly OrderCase[] = [
     refused: noneOut(3, 'MOVE', 'near right'),
   },
   {
+    name: 'a MOVE at a target never sent out is refused',
+    double: true,
+    instructions: [intro, sendOut('nearRight', 1), sendOut('near'), move('near', 'farRight')],
+    refused: named(4, 'MOVE', 'far right', 'where no Pokémon has been out yet'),
+  },
+  {
     name: 'HP of a right mon that fainted beside its partner is refused',
     double: true,
     instructions: [...DOUBLE_LEADS, faint('nearRight'), { op: 'hp', side: 'nearRight', hp: 0 }],
@@ -229,68 +225,5 @@ export const ORDER_CASES: readonly OrderCase[] = [
       switchIn('farRight'),
     ],
   },
-  {
-    name: 'a TOGETHER of one HIT is refused',
-    instructions: [...LEADS, together(1), hit('far')],
-    refused: refusal(4, 'TOGETHER', 'groups 1 instruction, not two or more'),
-  },
-  {
-    name: 'a TOGETHER of MOVEs is refused',
-    instructions: [...LEADS, together(2), move('near', 'far'), move('far', 'near')],
-    refused: refusal(4, 'TOGETHER', 'holds MOVE, not HITs alone or HPs alone'),
-  },
-  {
-    name: 'a TOGETHER of a HIT and an HP is refused',
-    instructions: [...LEADS, together(2), hit('near'), hp('far')],
-    refused: refusal(4, 'TOGETHER', 'holds HIT and HP, not HITs alone or HPs alone'),
-  },
-  {
-    name: 'a TOGETHER past the end is refused',
-    instructions: [...LEADS, together(3), hit('near'), hit('far')],
-    refused: refusal(4, 'TOGETHER', 'holds HIT and END, not HITs alone or HPs alone'),
-  },
-  {
-    name: 'a TOGETHER of one position twice is refused',
-    instructions: [...LEADS, together(2), hp('far'), hp('far')],
-    refused: named(4, 'TOGETHER', 'far left', 'which it has named before'),
-  },
-  {
-    name: 'a TOGETHER of HITs and one of HPs pass',
-    double: true,
-    instructions: [
-      ...DOUBLE_LEADS,
-      together(2),
-      hit('farRight'),
-      hit('far'),
-      together(3),
-      hp('far'),
-      hp('nearRight'),
-      hp('farRight'),
-    ],
-  },
-  {
-    name: 'a WEATHER with no INTRO passes',
-    instructions: [{ op: 'weather', weather: 'rain' }],
-  },
-  {
-    name: 'TURN and PRINT with no INTRO pass',
-    instructions: [
-      { op: 'turn', number: 1 },
-      { op: 'print', text: 'Hi' },
-    ],
-  },
-  {
-    name: 'a PRINT_WAIT before its PRINT passes with no INTRO',
-    instructions: [printWait, { op: 'print', text: 'Hi' }],
-  },
-  {
-    name: 'a PRINT_WAIT before a MOVE is refused',
-    instructions: [...LEADS, printWait, move('near', 'far')],
-    refused: refusal(4, 'PRINT_WAIT', 'stands before MOVE, not before a PRINT'),
-  },
-  {
-    name: 'a PRINT_WAIT before END is refused',
-    instructions: [printWait],
-    refused: refusal(1, 'PRINT_WAIT', 'stands before END, not before a PRINT'),
-  },
+  ...TOGETHER_AND_FREE_CASES,
 ]

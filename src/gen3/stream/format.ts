@@ -11,7 +11,9 @@
 // 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
 // 4. Each position that an op in ORDER.onFieldOps names has a battler out; WITHDRAW and FAINT take
 //    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations and a
-//    terrain's background fade with no battler out, after a double KO.
+//    terrain's background fade with no battler out, after a double KO. MOVE's target may also name
+//    a position whose battler left and that has had none since: the game plays Spikes after the
+//    foe's Explosion at the empty place (#146).
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,

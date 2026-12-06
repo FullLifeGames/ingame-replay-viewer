@@ -130,10 +130,6 @@ export const illusionDetail = (): string =>
 export const sharedSlotDetail = (name: string): string =>
   `${name} and the ally disguised as it share one place in the game's team`
 
-/** A move's animation at a side whose Pokémon fainted earlier in the turn. */
-export const emptySideDetail = (move: string): string =>
-  `the animation of ${move} at a side with no Pokémon out`
-
 /** A look of a move that the log names and the game lacks: the move's own animation plays. */
 export const lookDetail = (look: string, move: string): string =>
   `the game has no look for ${look}; it plays ${move}`

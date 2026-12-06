@@ -2,7 +2,6 @@
 // lists each one with its log line beside the battle script's dropped lines.
 import {
   avatarDetail,
-  emptySideDetail,
   illusionDetail,
   lookDetail,
   type NoStatePhase,
@@ -61,14 +60,6 @@ export function illusionGap(): MechanicFallback {
  */
 export function sharedSlotGap(name: string): MechanicFallback {
   return { kind: 'mechanic', detail: sharedSlotDetail(name) }
-}
-
-/**
- * A move at a side whose Pokémon fainted earlier in the turn, such as Spikes (#163): the game plays
- * its animation at the empty place, and MOVE names battlers that are out, so the lines show alone.
- */
-export function emptySideGap(move: string): MechanicFallback {
-  return { kind: 'mechanic', detail: emptySideDetail(move) }
 }
 
 /**

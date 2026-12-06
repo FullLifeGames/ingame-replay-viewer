@@ -26,6 +26,7 @@ enum ReplayOperand
     OPERAND_S8,
     OPERAND_FLAG,
     OPERAND_POSITION,
+    OPERAND_TARGET, // MOVE's target: a position, which may also be one whose battler left (rule 4)
     OPERAND_SLOT, // a party slot of the last position's side, which holds a mon
     OPERAND_OUTCOME,
     OPERAND_STATUS,
@@ -76,7 +77,7 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_SEND_OUT]       = { REPLAY_OP_SEND_OUT_SIZE,       { OPERAND_POSITION, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
     [REPLAY_OP_WITHDRAW]       = { REPLAY_OP_WITHDRAW_SIZE,       { OPERAND_POSITION } },
     [REPLAY_OP_SWITCH_IN]      = { REPLAY_OP_SWITCH_IN_SIZE,      { OPERAND_POSITION, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
-    [REPLAY_OP_MOVE]           = { REPLAY_OP_MOVE_SIZE,           { OPERAND_POSITION, OPERAND_POSITION, OPERAND_MOVE, OPERAND_U8 } },
+    [REPLAY_OP_MOVE]           = { REPLAY_OP_MOVE_SIZE,           { OPERAND_POSITION, OPERAND_TARGET, OPERAND_MOVE, OPERAND_U8 } },
     [REPLAY_OP_HIT]            = { REPLAY_OP_HIT_SIZE,            { OPERAND_POSITION, OPERAND_EFFECTIVENESS } },
     [REPLAY_OP_HP]             = { REPLAY_OP_HP_SIZE,             { OPERAND_POSITION, OPERAND_U16 } },
     [REPLAY_OP_FAINT]          = { REPLAY_OP_FAINT_SIZE,          { OPERAND_POSITION } },
@@ -117,6 +118,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_S8]            = { 0, 0xFF, 1 },
     [OPERAND_FLAG]          = { FALSE, TRUE, 1 },
     [OPERAND_POSITION]      = { REPLAY_POSITION_NEAR, REPLAY_POSITION_FAR_RIGHT, 1 },
+    [OPERAND_TARGET]        = { REPLAY_POSITION_NEAR, REPLAY_POSITION_FAR_RIGHT, 1 },
     [OPERAND_SLOT]          = { 0, REPLAY_STREAM_PARTY_SIZE - 1, 1 },
     [OPERAND_OUTCOME]       = { REPLAY_OUTCOME_NEAR_WON, REPLAY_OUTCOME_UNKNOWN, 1 },
     [OPERAND_STATUS]        = { REPLAY_STATUS_NONE, REPLAY_STATUS_TOX, 1 },
@@ -238,6 +240,11 @@ static bool32 HasPosition(const volatile u8 *stream, u32 position)
     return position <= REPLAY_POSITION_FAR || Replay_IsDouble(stream);
 }
 
+static bool32 NamesPosition(u32 kind)
+{
+    return kind == OPERAND_POSITION || kind == OPERAND_TARGET;
+}
+
 static enum ReplayError ValidateOperands(const volatile u8 *stream, const volatile u8 *operands, const u8 *kinds)
 {
     u32 i, value, side = REPLAY_SIDE_NEAR;
@@ -249,9 +256,9 @@ static enum ReplayError ValidateOperands(const volatile u8 *stream, const volati
         value = (range->width == 2) ? Replay_ReadU16(operands) : operands[0];
         if (value < range->min || value > range->max)
             return REPLAY_ERROR_OPERAND;
-        if (kinds[i] == OPERAND_POSITION && !HasPosition(stream, value))
+        if (NamesPosition(kinds[i]) && !HasPosition(stream, value))
             return REPLAY_ERROR_OPERAND;
-        if (kinds[i] == OPERAND_POSITION)
+        if (NamesPosition(kinds[i]))
             side = value & BIT_SIDE;
         if (kinds[i] == OPERAND_SLOT && !Replay_HoldsMon(stream, side, value))
             return REPLAY_ERROR_OPERAND;
@@ -379,7 +386,9 @@ static enum ReplayError ValidateEntry(u8 *presence, u32 op, u32 position)
 }
 
 // Every position the op names has its battler out, unless the op is an ANIM of
-// REPLAY_ORDER_FREE_ANIMS. WITHDRAW and FAINT then take the battler off.
+// REPLAY_ORDER_FREE_ANIMS. MOVE's target may also name a position whose battler left and that has
+// had none since: the game plays Spikes there after the foe's Explosion (#146). WITHDRAW and FAINT
+// then take the battler off.
 static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 *operands)
 {
     const u8 *kinds = sOpFormats[op].operands;
@@ -390,6 +399,8 @@ static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 
     for (i = 0; i < MAX_OPERANDS && kinds[i] != OPERAND_NONE; i++)
     {
         if (kinds[i] == OPERAND_POSITION && presence[*operand] != PRESENCE_OUT)
+            battlersOut = FALSE;
+        if (kinds[i] == OPERAND_TARGET && presence[*operand] != PRESENCE_OUT && presence[*operand] != PRESENCE_LEFT)
             battlersOut = FALSE;
         if (kinds[i] == OPERAND_ANIM && IsInMask(REPLAY_ORDER_FREE_ANIMS, *operand))
             return REPLAY_ERROR_NONE;

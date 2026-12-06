@@ -5,7 +5,7 @@
 import { Gen3Error } from '../errors'
 import type { Kind } from './fields'
 import { ANIM, type BattlerPosition, OP, type Op, ORDER, POSITION, sideOf } from './format'
-import { type FixedOp, type Instruction, LAYOUT, type Stream } from './instructions'
+import { type FixedOp, type Instruction, LAYOUT, type Stream, TARGET } from './instructions'
 
 /**
  * Where a position's battler is: none sent out yet, one in its ball until its partner's SEND_OUT
@@ -51,20 +51,31 @@ const FREE_ANIMS: ReadonlySet<keyof typeof ANIM> = namesIn(ANIM, ORDER.freeAnims
 const namesPosition = (kind: Kind) =>
   typeof kind === 'object' && 'enum' in kind && kind.enum === POSITION
 
+/** An operand that names a position, and whether it is MOVE's target (rule 4). */
+interface PositionOperand {
+  readonly name: string
+  readonly target: boolean
+}
+
 /** The operands of each op that name a position, in byte order. */
-const POSITION_OPERANDS: ReadonlyMap<Op, readonly string[]> = new Map(
+const POSITION_OPERANDS: ReadonlyMap<Op, readonly PositionOperand[]> = new Map(
   (Object.keys(LAYOUT) as FixedOp[]).map((op) => {
     const fields: readonly (readonly [string, Kind])[] = LAYOUT[op]
-    return [op, fields.filter(([, kind]) => namesPosition(kind)).map(([name]) => name)] as const
+    const named = fields.filter(([, kind]) => namesPosition(kind))
+    return [op, named.map(([name, kind]) => ({ name, target: kind === TARGET }))] as const
   }),
 )
 
-/** The positions that `instruction` names, in byte order. */
-function positionsOf(instruction: Instruction): BattlerPosition[] {
+/** The positions that `instruction` names, in byte order, each with whether it is a target. */
+function placesOf(instruction: Instruction): { at: BattlerPosition; target: boolean }[] {
   const operands = instruction as unknown as Readonly<Record<string, BattlerPosition>>
-  const names = POSITION_OPERANDS.get(instruction.op) ?? []
-  return names.map((name) => operands[name] as BattlerPosition)
+  const named = POSITION_OPERANDS.get(instruction.op) ?? []
+  return named.map(({ name, target }) => ({ at: operands[name] as BattlerPosition, target }))
 }
+
+/** The positions that `instruction` names, in byte order. */
+const positionsOf = (instruction: Instruction): BattlerPosition[] =>
+  placesOf(instruction).map(({ at }) => at)
 
 type Checked = Pick<Stream, 'battleType' | 'instructions'>
 
@@ -128,10 +139,13 @@ function checkPresence(instruction: Instruction, where: string, presences: Prese
   }
 }
 
-// Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off.
+// Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off. MOVE's
+// target may also name a position whose battler left and that has had none since (#146).
 function checkOnField(instruction: Instruction, where: string, presences: Presences): void {
-  for (const position of positionsOf(instruction)) {
-    if (presences[position] !== 'out') refuse(where, position, 'where no Pokémon is out')
+  for (const { at, target } of placesOf(instruction)) {
+    const presence = presences[at]
+    if (presence === 'out' || (target && presence === 'left')) continue
+    refuse(where, at, target ? 'where no Pokémon has been out yet' : 'where no Pokémon is out')
   }
   if (instruction.op === 'withdraw' || instruction.op === 'faint') {
     presences[instruction.side] = 'left'

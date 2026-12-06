@@ -168,6 +168,12 @@ export type Fields<T> = readonly (readonly [name: keyof T & string, kind: Kind])
 
 /** A battler's position; `order.ts` refuses a right one in a single. */
 const side = { enum: POSITION } as const
+
+/**
+ * MOVE's target: a position as `side` is, which may also be one whose battler fainted or left and
+ * that has had no battler since (rule 4, #146). `order.ts` tells it from `side` by identity.
+ */
+export const TARGET = { enum: POSITION } as const
 const status = { enum: STATUS } as const
 
 /** A number of the expansion below its count; the ROM's validator refuses any other. */
@@ -199,7 +205,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   ],
   move: [
     ['user', side],
-    ['target', side],
+    ['target', TARGET],
     ['move', below(counts.MOVES_COUNT_ALL)],
     ['animTurn', 'u8'],
   ],

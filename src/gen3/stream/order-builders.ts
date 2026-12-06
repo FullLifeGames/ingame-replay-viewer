@@ -2,6 +2,17 @@
 import type { ANIM, BattlerPosition } from './format'
 import type { Instruction } from './instructions'
 
+export interface OrderCase {
+  /** The name of its TEST in replay_refuse_order.c, after "Replay: order: ". */
+  readonly name: string
+  /** The instructions before END. */
+  readonly instructions: readonly Instruction[]
+  /** Whether the stream is a double's, as `ReplayStream_Double` makes the TEST's. */
+  readonly double?: true
+  /** The message of the refusal; a case without one passes. */
+  readonly refused?: RegExp
+}
+
 export function anim(side: BattlerPosition, name: keyof typeof ANIM): Instruction {
   return { op: 'anim', side, anim: name }
 }

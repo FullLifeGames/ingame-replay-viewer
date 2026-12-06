@@ -25,7 +25,7 @@ import { Dex } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
 import type { PlacedRef, PokemonRef } from '../../script/types'
-import { animGap, emptySideGap } from '../fallbacks'
+import { animGap } from '../fallbacks'
 import type { Instruction } from '../stream/instructions'
 import { chargeTurnOf } from '../tables/charge'
 import { moveOf, typeOf } from '../tables/lookup'
@@ -175,12 +175,12 @@ function aimOf(event: EventOf<'move' | 'anim'>, ctx: Context): PlacedRef {
   return (isAtFoes(event) ? ctx.active.across(event.user) : undefined) ?? target
 }
 
-/** The MOVE of a move line, on the turn and with the look its lines name, if its side has one out. */
+/** The MOVE of a move line, on the turn and with the look its lines name. */
 function animate(
   event: EventOf<'move'>,
   events: readonly ScriptEvent[],
   ctx: Context,
-): Instruction | undefined {
+): Instruction {
   const animTurn = animTurnOf(event, events, ctx)
   sayFlung(event.user, events, ctx)
   showBeforeMove(event, animTurn, ctx)
@@ -197,33 +197,29 @@ interface Played {
 
 /**
  * Where a move at `target` plays: at its position, or, once it left the field, at the Pokémon out
- * on its side; nowhere when nobody is out there. MOVE names battlers that are out.
+ * on its side. With nobody out there it plays at the empty place the target names, as the game
+ * plays Spikes after the foe's Explosion (#146); rule 4 lets MOVE's target name it.
  */
-function aimedAt(target: PlacedRef, ctx: Context): BattlerPosition | undefined {
+function aimedAt(target: PlacedRef, ctx: Context): BattlerPosition {
   const [left] = ctx.active.on(target.side)
-  return ctx.active.find(target) ?? (left === undefined ? undefined : namedPosition(left))
+  return ctx.active.find(target) ?? namedPosition(left ?? target)
 }
 
 /**
  * The MOVE of `move` by its user at `target` on the animation turn `animTurn`, after the
  * MOVE_TYPE of its look's type, if it has one. No MOVE and no TURN may come between the two:
- * both clear the type. A move at a side with nobody out writes neither and notes the gap (#163).
+ * both clear the type.
  */
 export function playMove(
   { line, user, move: name, type }: Played,
   target: PlacedRef,
   animTurn: number,
   ctx: Context,
-): Instruction | undefined {
-  const at = aimedAt(target, ctx)
-  if (at === undefined) {
-    ctx.note(line, emptySideGap(name))
-    return undefined
-  }
+): Instruction {
   const played: Instruction = {
     op: 'move',
     user: ctx.positionOf(user),
-    target: at,
+    target: aimedAt(target, ctx),
     move: moveOf(name).number,
     animTurn,
   }
