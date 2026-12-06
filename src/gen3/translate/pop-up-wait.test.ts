@@ -248,6 +248,7 @@ describe('the table of the scripts that pause before their pop-up', () => {
       'BattleScript_AbilityNoSpecificStatLoss',
       'BattleScript_AbilityNoStatLoss',
       'BattleScript_AbilityProtectedTarget',
+      'BattleScript_BattleBondActivatesOnMoveEndAttacker',
       'BattleScript_BattlerFormChange',
       'BattleScript_BattlerFormChangeWithString',
       'BattleScript_ElectricSurgeActivates',
@@ -267,14 +268,17 @@ describe('the table of the scripts that pause before their pop-up', () => {
       'BattleScript_SeedSowerActivates',
       'BattleScript_SturdiedMsg',
       'BattleScript_SturdyPreventsOHKO',
+      'BattleScript_TargetFormChangeWithString',
       'BattleScript_TraceActivates',
       'BattleScript_WeatherAbilityActivates',
+      'BattleScript_ZeroToHeroActivates',
     ])
   })
 
-  it('gives no event kind and ability to two rows', () => {
-    const pairs = Object.values(POP_UP_WAITS).flatMap(({ kinds, abilities }) =>
-      kinds.flatMap((kind) => abilities.map((id) => `${kind} ${id}`)),
+  // A row with forms (#171) comes first in the table, so its forms take it over a row without.
+  it('gives no event kind, ability and form to two rows', () => {
+    const pairs = Object.values(POP_UP_WAITS).flatMap(({ kinds, abilities, into }) =>
+      kinds.flatMap((kind) => abilities.map((id) => `${kind} ${id} ${String(into)}`)),
     )
     expect(pairs.filter((pair, at) => pairs.indexOf(pair) !== at)).toEqual([])
   })

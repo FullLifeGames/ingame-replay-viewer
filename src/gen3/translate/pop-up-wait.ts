@@ -25,6 +25,11 @@ interface PopUpWait extends Pause {
   readonly kinds: readonly ScriptEvent['kind'][]
   /** The abilities the expansion sends to the script, by @pkmn's id. */
   readonly abilities: readonly string[]
+  /**
+   * The forms the script changes into, by @pkmn's id, where one ability takes two scripts by the
+   * form: Ice Face breaks on a hit and comes back in snow (#171).
+   */
+  readonly into?: readonly string[]
 }
 
 /** `pause B_WAIT_TIME_SHORT`, then `call BattleScript_AbilityPopUp`, which runs one command more. */
@@ -144,6 +149,24 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
     abilities: ['emergencyexit', 'wimpout'],
     ...FIVE,
   },
+  // The lasting form changes (#171). Ice Face breaks through `BattleScript_IceFaceNullsDamage`,
+  // which calls the second script and does nothing else, and comes back in snow through
+  // `BattleScript_BattlerFormChangeWithString`.
+  BattleScript_BattleBondActivatesOnMoveEndAttacker: one('battlebond', ['formChange'], {
+    wait: 'five',
+    lead: 2,
+  }),
+  BattleScript_TargetFormChangeWithString: {
+    kinds: ['formChange'],
+    abilities: ['iceface'],
+    into: ['eiscuenoice'],
+    wait: 'five',
+    lead: 2,
+  },
+  BattleScript_ZeroToHeroActivates: one('zerotohero', ['effectActivate'], {
+    wait: 'short',
+    lead: 3,
+  }),
   // The form changes of the form change table that take no script of their own.
   BattleScript_BattlerFormChange: {
     kinds: ['formChange'],
@@ -165,8 +188,12 @@ const ROWS = Object.values(POP_UP_WAITS)
  */
 export function pauseBefore(event: ScriptEvent, ability: string): Pause | undefined {
   const id = toID(ability)
+  const form = event.kind === 'formChange' ? toID(event.species) : undefined
   const row = ROWS.find(
-    ({ kinds, abilities }) => kinds.includes(event.kind) && abilities.includes(id),
+    ({ kinds, abilities, into }) =>
+      kinds.includes(event.kind) &&
+      abilities.includes(id) &&
+      (into === undefined || (form !== undefined && into.includes(form))),
   )
   return row === undefined ? undefined : { wait: row.wait, lead: row.lead }
 }

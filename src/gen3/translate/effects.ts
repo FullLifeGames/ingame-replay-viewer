@@ -40,6 +40,7 @@ import { gasWaits } from './gas'
 import { hit, hitLines } from './hits'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
+import { leadsIntoForm } from './lasting-forms'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
 
@@ -185,11 +186,12 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
 }
 
 /**
- * Whether the activation said its own line, or none: one said ahead, an item's, Mimicry's end,
- * Pursuit's "come back", Celebrate's and an ability's own.
+ * Whether the activation said its own line, or none: one said ahead, one a lasting form change
+ * says (#171), an item's, Mimicry's end, Pursuit's "come back", Celebrate's and an ability's own.
  */
 const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
   ctx.playedAhead.has(event) ||
+  leadsIntoForm(ctx) ||
   itemActed(event, ctx) ||
   SILENT_ACTS.has(toID(event.effect.name)) ||
   pursuitCallsBack(event, ctx) ||
@@ -297,6 +299,8 @@ export function copyBoost({ who, from, line }: EventOf<'copyBoost'>, ctx: Contex
   ctx.print(line, copiedStats(ctx.mon(who), ctx.mon(from)))
 }
 
+/** A block by an ability that leads into its holder's lasting form change says nothing (#171). */
 export function block({ who, effect, line }: EventOf<'block'>, ctx: Context): void {
+  if (leadsIntoForm(ctx)) return
   ctx.print(line, blocked(ctx.mon(who), effect))
 }

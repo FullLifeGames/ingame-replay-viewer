@@ -61,6 +61,17 @@ export const LINE_WAITS = {
     print: 'printstring STRINGID_ZPOWERSURROUNDS',
     wait: 'none',
   },
+  // Battle Bond's first line, then Greninja's change and its animation (#171).
+  bondCharged: {
+    script: 'BattleScript_BattleBondActivatesOnMoveEndAttacker',
+    print: 'printstring STRINGID_ATTACKERBECAMEFULLYCHARGED',
+    wait: 'none',
+  },
+  disguiseBusted: {
+    script: 'BattleScript_BattlerFormChangeDisguise',
+    print: 'printstring STRINGID_PKMNDISGUISEWASBUSTED',
+    wait: 'short',
+  },
 } as const satisfies Readonly<Record<string, LineWait>>
 
 /** The PRINT_WAIT before the line of `row`; none where PRINT's own wait holds. */

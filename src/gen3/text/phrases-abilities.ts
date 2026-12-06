@@ -2,10 +2,14 @@
 // pinned expansion's scripts, each said inside the holder's pop-up. Hadron Engine and Orichalcum
 // Pulse say their own line when their terrain or sun is up already
 // (`BattleScript_HadronEngineActivatesInTerrain`, `BattleScript_OrichalcumPulseActivatesInSun`);
-// Imposter says its line after Transform's animation (`BattleScript_ImposterActivates`).
+// Imposter says its line after Transform's animation (`BattleScript_ImposterActivates`). The
+// lasting form changes say theirs around the change (#171): Battle Bond's two lines
+// (`BattleScript_BattleBondActivatesOnMoveEndAttacker`), Disguise's busted line
+// (`BattleScript_BattlerFormChangeDisguise`), and Zero to Hero's at the next switch-in
+// (`BattleScript_ZeroToHeroActivates`).
 import { toID } from '@pkmn/dex'
 
-import { type Mon, nameAtStart, nameInside } from './names'
+import { type Mon, nameAtStart, nameInside, ownerAtStart } from './names'
 import { tagged } from './template'
 
 export const ABILITY_TEMPLATES = {
@@ -20,6 +24,20 @@ export const ABILITY_TEMPLATES = {
   imposter: tagged('STRINGID_IMPOSTERTRANSFORM', (who: Mon, into: Mon) => {
     return `${nameAtStart(who)} transformed into ${nameInside(into)}!`
   }),
+  // The holder as B_ATK.
+  bondCharged: tagged('STRINGID_ATTACKERBECAMEFULLYCHARGED', (who: Mon) => {
+    return `${nameAtStart(who)} became fully charged due to its bond with its trainer!`
+  }),
+  bondChanged: tagged('STRINGID_ATTACKERBECAMEASHSPECIES', (who: Mon) => {
+    return `${nameAtStart(who)} became Ash-Greninja!`
+  }),
+  // The holder as B_SCR.
+  disguiseBusted: tagged('STRINGID_PKMNDISGUISEWASBUSTED', (who: Mon) => {
+    return `${ownerAtStart(who)} disguise was busted!`
+  }),
+  zeroToHero: tagged('STRINGID_ZEROTOHEROTRANSFORMATION', (who: Mon) => {
+    return `${nameAtStart(who)} underwent a heroic transformation!`
+  }),
 }
 
 const A = ABILITY_TEMPLATES
@@ -28,6 +46,7 @@ const A = ABILITY_TEMPLATES
 const ACTED: Readonly<Record<string, (who: Mon) => string>> = {
   hadronengine: A.hadronEngineInTerrain.render,
   orichalcumpulse: A.orichalcumPulseInSun.render,
+  zerotohero: A.zeroToHero.render,
 }
 
 /** The line `who`'s ability says as it acts, if the game gives it one. */
@@ -37,3 +56,12 @@ export function abilityActed(who: Mon, ability: string): string | undefined {
 
 /** `who` turned into a copy of `into` by Imposter. */
 export const imposterTransformed = (who: Mon, into: Mon) => A.imposter.render(who, into)
+
+/** Battle Bond's lines before and after Greninja's change: fully charged, then Ash-Greninja. */
+export const bondLines = (who: Mon): readonly [string, string] => [
+  A.bondCharged.render(who),
+  A.bondChanged.render(who),
+]
+
+/** `who`'s disguise was busted (Mimikyu). */
+export const disguiseBusted = (who: Mon) => A.disguiseBusted.render(who)

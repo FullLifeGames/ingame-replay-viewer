@@ -21,6 +21,7 @@ import {
   isFrisk,
 } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
+import { changesAsItLeaves } from './lasting-forms'
 import { pauseBefore } from './pop-up-wait'
 
 /** Trace's id: its `-ability` line names the ability taken and the Pokémon traced by `[of]`. */
@@ -131,10 +132,13 @@ function causeOf(event: ScriptEvent): Cause {
   return { effect: event.cause, holder: holderOf(event) }
 }
 
-/** Runs `handle` inside the pop-up of the ability that caused `event`, if one did. */
+/**
+ * Runs `handle` inside the pop-up of the ability that caused `event`, if one did. A lasting form
+ * change as its Pokémon leaves shows none: the game changes it at the switch-out with no script.
+ */
 export function inCausePopUp(event: ScriptEvent, ctx: Context, handle: () => void): void {
   const { effect, holder } = causeOf(event)
-  const shows = effect?.kind === 'ability' && holder !== undefined
+  const shows = effect?.kind === 'ability' && holder !== undefined && !changesAsItLeaves(event, ctx)
   const up = shows ? showPopUp(ctx, event, holder, effect.name) : undefined
   handle()
   if (up !== undefined) hidePopUp(ctx, up)

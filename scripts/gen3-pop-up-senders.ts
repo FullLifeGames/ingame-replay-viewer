@@ -212,6 +212,12 @@ export const SENDERS: Readonly<Record<string, (c: Sources) => string[]>> = {
     conditionsBefore(c('battle_util.c'), '|= MOVE_RESULT_ONE_HIT_KO_STURDY;'),
   BattleScript_MagicBounce: comparedInFunction('battle_move_resolution.c', 'TryMagicBounce'),
   BattleScript_EmergencyExit: comparedInFunction('battle_util.c', 'EmergencyExitCanBeTriggered'),
+  BattleScript_BattleBondActivatesOnMoveEndAttacker: calledBy(
+    'BattleScript_BattleBondActivatesOnMoveEndAttacker',
+  ),
+  // `BattleScript_IceFaceNullsDamage` calls it and does nothing else (#171).
+  BattleScript_TargetFormChangeWithString: calledBy('BattleScript_IceFaceNullsDamage'),
+  BattleScript_ZeroToHeroActivates: calledBy('BattleScript_ZeroToHeroActivates'),
   BattleScript_BattlerFormChange: formSenders('BattleScript_BattlerFormChange'),
   BattleScript_BattlerFormChangeWithString: formSenders('BattleScript_BattlerFormChangeWithString'),
 }

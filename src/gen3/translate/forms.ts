@@ -4,7 +4,7 @@
 // "X transformed!". The weather's end turns Castform back with the same scene and its base
 // species. Showdown logs no change back when Castform leaves the field; the ROM's switch-in takes
 // the species of the team table again. A change by another cause plays the same scene and names
-// the fallback.
+// the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`).
 //
 // A Terastallization (#88, #89) plays `BattleScript_Terastallization`: flushtextbox, "X is
 // storing energy!", TERA with the game's number of the type, which plays the two animations and
@@ -26,6 +26,7 @@ import { teraTypeGap } from '../fallbacks'
 import { speciesOf, typeOf } from '../tables/lookup'
 import { formChanged, megaEvolving, terastallizing } from '../text/phrases-effects'
 import type { Context, EventOf } from './context'
+import { lastingFormChange } from './lasting-forms'
 import { LINE_WAITS } from './line-wait'
 
 const FORECAST = 'forecast'
@@ -39,6 +40,10 @@ function notByForecast(species: string, cause: Effect | undefined) {
 }
 
 export function formChange(event: EventOf<'formChange'>, ctx: Context): void {
+  if (event.lasting === true) {
+    lastingFormChange(event, ctx)
+    return
+  }
   const { who, line, species, cause } = event
   const side = ctx.positionOf(who)
   const found = speciesOf(species)

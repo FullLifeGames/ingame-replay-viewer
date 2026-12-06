@@ -48,6 +48,7 @@ import { afterHitTurn, hide, showBeforeMove } from './hidden'
 import { startMove } from './hits'
 import { sayFlung } from './items'
 import { sayAhead } from './effects'
+import { leadsIntoForm } from './lasting-forms'
 import { eventsOfMove } from './move-events'
 import { playInOrder } from './spread'
 import { setTerrainOfMove } from './terrain'
@@ -99,10 +100,15 @@ function absorbed(next: ScriptEvent | undefined, event: EventOf<'move'>): boolea
   return !sameMon(user, target) && sameMon(next.who, target)
 }
 
-/** Whether the move in hand did nothing: it hit nobody, an absorb, or only stats at limit. */
+/**
+ * Whether the move in hand did nothing: it hit nobody, an absorb, or only stats at limit. A block
+ * that leads into a lasting form change is a disguise the move hits for 0 HP (#171).
+ */
 function didNothing(event: EventOf<'move'>, events: readonly ScriptEvent[], ctx: Context): boolean {
-  const next = ctx.near(afterPlayedAhead(ctx))
-  if (hitsNobody(event, next) || absorbed(next, event)) return true
+  const offset = afterPlayedAhead(ctx)
+  const next = ctx.near(offset)
+  const nobody = hitsNobody(event, next) && !leadsIntoForm(ctx, offset)
+  if (nobody || absorbed(next, event)) return true
   // A spread move's first lines can be of a Pokémon it does not hit.
   return (next?.kind === 'statLimit' || event.spread !== undefined) && onlyLimits(event, events)
 }

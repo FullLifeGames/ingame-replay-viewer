@@ -72,11 +72,21 @@ export function isSubstituteCost(start: ScriptEvent | undefined, cost: DamageEve
   )
 }
 
+/** The kind Showdown puts before a form's name as a cause, which @pkmn/protocol keeps in it. */
+const FROM_FORM = 'pokemon: '
+
+/**
+ * HP a move's user pays itself (Substitute, Belly Drum) moves the bar with no hit. So does HP a
+ * form takes, which Showdown logs from the form (`[from] pokemon: Mimikyu-Busted`): Disguise's loss
+ * from Gen 8 on, which `BattleScript_ApplyDisguiseFormChangeHPLoss` plays with no line (#171).
+ */
+const barAlone = ({ who, cause }: DamageEvent, ctx: Context) =>
+  cause === undefined ? sameMon(ctx.mover, who) : cause.name.startsWith(FROM_FORM)
+
 export function damage(event: DamageEvent, ctx: Context): void {
   const { who, cause } = event
   if (isSubstituteCost(ctx.near(-1), event)) return
-  // HP a move's user pays itself (Substitute, Belly Drum) moves the bar with no hit.
-  if (event.silent || (cause === undefined && sameMon(ctx.mover, who))) {
+  if (event.silent || barAlone(event, ctx)) {
     bar(event, ctx)
   } else if (cause === undefined) {
     moveHit(event, ctx)
