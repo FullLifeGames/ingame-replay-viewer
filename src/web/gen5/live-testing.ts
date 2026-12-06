@@ -50,6 +50,7 @@ function fakeHook() {
   const plans: RunPlan[] = []
   const report: RunReport = { status: 'idle', frame: 0, step: 0, marks: [], watch: [], jumps: 0 }
   const listeners: ((report: RunReport) => void)[] = []
+  const waiting: ((report: RunReport) => void)[] = []
   const hook: LiveDeps['hook'] = {
     queueRun: (plan) => {
       plans.push(plan)
@@ -59,15 +60,19 @@ function fakeHook() {
     onRunEnd: (listener) => {
       listeners.push(listener)
     },
+    onUntil: (listener) => {
+      waiting.push(listener)
+    },
   }
   const end = (status: 'done' | 'failed' = 'done') => {
     report.status = status
     for (const listener of listeners) listener(report)
   }
-  /** The run in hand reached its wait for the pick. */
+  /** The run in hand reached its wait for the pick, and the hook says so. */
   const atPick = () => {
     report.status = 'running'
     report.step = plans.at(-1)?.steps.findIndex((s) => s.kind === 'until' && s.name === 'pick') ?? 0
+    for (const listener of waiting) listener(report)
   }
   return { hook, plans, end, atPick }
 }

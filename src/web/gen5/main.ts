@@ -125,7 +125,7 @@ const panel =
 const live =
   panel &&
   livePlayer({
-    hook: { ...frames.calls, onRunEnd: frames.onRunEnd },
+    hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onUntil: frames.onUntil },
     read: (address, width) => readWidth(ram.ram(), address, width),
     say,
     buildFiles: () => fetchBuildFiles((url) => fetch(url)),

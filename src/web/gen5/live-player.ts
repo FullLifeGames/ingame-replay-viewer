@@ -49,6 +49,8 @@ interface Files {
 export interface LiveDeps {
   hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
     onRunEnd: (listener: (report: RunReport) => void) => void
+    /** Hears each `until` step of the run in hand as it begins: the pick's wait among them. */
+    onUntil: (listener: (report: RunReport) => void) => void
   }
   read: ReadRam
   say: (text: string) => void
@@ -88,6 +90,11 @@ class LivePlayer {
     this.deps = deps
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
+    })
+    // A round reaches its menu with no message: the battle may have moved on while its blocks
+    // played, so the menu closes as soon as it opens.
+    deps.hook.onUntil(() => {
+      this.step()
     })
   }
 
