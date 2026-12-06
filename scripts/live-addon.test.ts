@@ -9,7 +9,7 @@ import {
   type AddonBundle,
   bundleAddon,
   plainHost,
-  SHOWDOWN_BATTLES,
+  SHOWDOWN_CLIENT,
 } from './live-addon.ts'
 
 const GRANTS = [
@@ -176,7 +176,7 @@ describe('the add-on’s header', () => {
     expect(text.trimEnd().split('\n').at(-1)).toBe('// ==/UserScript==')
     expect(lines(text, 'match')).toEqual([
       'http://192.0.2.10:5184/live/*',
-      'http://192.0.2.10:5185/battle-*',
+      'http://192.0.2.10:5185/*',
     ])
     expect(lines(text, 'grant')).toEqual(GRANTS)
     expect(lines(text, 'namespace')).toEqual(['ingame-replay-viewer'])
@@ -187,10 +187,10 @@ describe('the add-on’s header', () => {
     expect(text).not.toMatch(/@connect|@require|@downloadURL|@updateURL|GM_xmlhttpRequest/)
     expect(lines(header(true), 'match')).toEqual([
       'http://192.0.2.10:5184/live/*',
-      'http://192.0.2.10:5185/battle-*',
-      SHOWDOWN_BATTLES,
+      'http://192.0.2.10:5185/*',
+      SHOWDOWN_CLIENT,
     ])
-    expect(SHOWDOWN_BATTLES).toMatch(/^https:\/\/[a-z.]+\/battle-\*$/)
+    expect(SHOWDOWN_CLIENT).toMatch(/^https:\/\/[a-z.]+\/\*$/)
   })
 
   it('takes only an origin of a plain host', () => {

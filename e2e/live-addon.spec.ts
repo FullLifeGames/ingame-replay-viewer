@@ -6,7 +6,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { addonHeader, bundleAddon } from '../scripts/live-addon.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
-import { inRoom, JOIN, MOVE, ROOM, TURN } from '../src/web/addon/testing.ts'
+import { inRoom, JOIN, MOVE, OTHER, ROOM, TURN } from '../src/web/addon/testing.ts'
 import {
   CLIENT_OBJECT,
   type ClientKind,
@@ -54,9 +54,13 @@ test.afterAll(async () => {
   await servers.close()
 })
 
-/** The Showdown tab with the client `kind`, once the add-on has hooked it. */
-async function showdownTab(tabs: Tabs, kind: Exclude<ClientKind, 'none'>): Promise<Page> {
-  const tab = await tabs.open(`${servers.showdown}/${ROOM}?client=${kind}`)
+/** The Showdown tab with the client `kind` at `path`, once the add-on has hooked it. */
+async function showdownTab(
+  tabs: Tabs,
+  kind: Exclude<ClientKind, 'none'>,
+  path = `/${ROOM}`,
+): Promise<Page> {
+  const tab = await tabs.open(`${servers.showdown}${path}?client=${kind}`)
   await tab.waitForFunction((name) => {
     const scope = globalThis as unknown as StandInScope
     return scope[name] !== undefined && scope[name].receive !== scope.standIn.own
@@ -111,6 +115,26 @@ for (const kind of ['old', 'new'] as const) {
     const page = await pageTab(tabs)
     await join(page)
     await expect.poll(() => battle(page)).toMatchObject({ room: ROOM, messages: [JOIN, MOVE] })
+    const press = await choose(page, 'move 1|7')
+    await expect.poll(() => sent(page)).toEqual({ version: RELAY_VERSION, press })
+    expect((await records(showdown)).sent).toEqual([['/choose move 1|7', ROOM]])
+  })
+
+  // Scene: the player pressed Join, then sits on Showdown's home page: the lobby chats, a friend
+  // writes, the player watches a battle, and their own battle opens with no reload.
+  test(`follows the player’s battle on the home page with no reload (${kind} client)`, async () => {
+    const showdown = await showdownTab(tabs, kind, '/')
+    const page = await pageTab(tabs)
+    await join(page)
+    const outside = [
+      '>lobby\n|c| Carol|lobby words',
+      '|pm| Carol| Alice|secret words',
+      inRoom(JOIN, OTHER),
+      inRoom(TURN, OTHER),
+    ]
+    await receive(showdown, kind, ...outside, inRoom(JOIN), inRoom(MOVE))
+    await expect.poll(() => battle(page)).toMatchObject({ room: ROOM, messages: [JOIN, MOVE] })
+    expect(JSON.stringify(tabs.writes)).not.toMatch(/secret|lobby words|1000000002/)
     const press = await choose(page, 'move 1|7')
     await expect.poll(() => sent(page)).toEqual({ version: RELAY_VERSION, press })
     expect((await records(showdown)).sent).toEqual([['/choose move 1|7', ROOM]])

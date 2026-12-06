@@ -22,8 +22,11 @@ const GRANTS = [
   'unsafeWindow',
 ]
 
-/** Showdown's battle pages, where the player's own tab shows the battle (design of #178). */
-export const SHOWDOWN_BATTLES = 'https://play.pokemonshowdown.com/battle-*'
+/**
+ * Every page of Showdown's client: a battle opens on the page the player is on, often the home page,
+ * and the add-on must hook the client before the battle's join comes (#178).
+ */
+export const SHOWDOWN_CLIENT = 'https://play.pokemonshowdown.com/*'
 
 export interface AddonBundle {
   /** One classic script: an IIFE with no import or export. */
@@ -86,7 +89,7 @@ export interface HeaderOptions {
   pageOrigin: string
   /** The origin of our stand-in for Showdown, for the practice battle. */
   practiceOrigin?: string
-  /** Whether the script also runs on Showdown's own battle pages. */
+  /** Whether the script also runs on every page of Showdown's own client. */
   showdown: boolean
   /** When the script was built, in ms: its version, so the manager takes a new build. */
   builtAt: number
@@ -101,7 +104,7 @@ function checkedOrigin(origin: string): string {
   return origin
 }
 
-/** The script's header: two addresses of ours and Showdown's battles at most, five grants. */
+/** The script's header: two addresses of ours and Showdown's client at most, five grants. */
 export function addonHeader({
   pageOrigin,
   practiceOrigin,
@@ -109,8 +112,8 @@ export function addonHeader({
   builtAt,
 }: HeaderOptions): string {
   const matches = [`${checkedOrigin(pageOrigin)}/live/*`]
-  if (practiceOrigin !== undefined) matches.push(`${checkedOrigin(practiceOrigin)}/battle-*`)
-  if (showdown) matches.push(SHOWDOWN_BATTLES)
+  if (practiceOrigin !== undefined) matches.push(`${checkedOrigin(practiceOrigin)}/*`)
+  if (showdown) matches.push(SHOWDOWN_CLIENT)
   const tags = [
     ['name', 'Ingame Replay Viewer: live play'],
     ['namespace', 'ingame-replay-viewer'],

@@ -39,7 +39,10 @@ globalThis.${name} = client
 const page = (head: string) =>
   `<!doctype html><html><head><meta charset="utf-8"><title>Stand-in</title>${head}</head><body></body></html>`
 
-/** The old client creates `app` in an inline script, the new one `PS` in a deferred one. */
+/**
+ * The old client creates `app` in an inline script, the new one `PS` in a deferred one. Each
+ * answers at the home page and at a battle's address.
+ */
 const STAND_IN: Record<ClientKind, string> = {
   old: page(`<script>${CLIENT(CLIENT_OBJECT.old)}</script>`),
   new: page('<script defer src="/client-new.js"></script>'),
@@ -57,7 +60,8 @@ function standInServer(): Server {
   return createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
     const kind = url.searchParams.get('client') as ClientKind | null
-    if (url.pathname.startsWith('/battle-') && kind !== null && kind in STAND_IN) {
+    const client = url.pathname === '/' || url.pathname.startsWith('/battle-')
+    if (client && kind !== null && kind in STAND_IN) {
       answer(response, 'text/html', STAND_IN[kind])
     } else if (url.pathname === '/client-new.js') {
       answer(response, 'text/javascript', CLIENT(CLIENT_OBJECT.new))
