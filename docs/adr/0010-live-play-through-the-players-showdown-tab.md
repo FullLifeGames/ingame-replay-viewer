@@ -1,5 +1,5 @@
 ---
-status: accepted, 04.12.2026 (wave 8, answer live-login c)
+status: accepted, 04.12.2026 (wave 8, answer live-login c); its battle pages and its reload superseded by ADR 0011 (06.12.2026)
 ---
 
 # Live play goes through the player's own Showdown tab

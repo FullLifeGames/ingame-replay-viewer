@@ -5,7 +5,7 @@ import { requestLine } from '../../live/testing'
 import type { Store } from './gm'
 import { LIVE_PAGE_MARK, startPageHalf } from './page'
 import type { Addon, ReadyState } from './page'
-import { startShowdownHalf } from './showdown'
+import { CLIENT_PAGE, startShowdownHalf } from './showdown'
 import type { Client, Clock } from './showdown'
 
 export const ROOM = 'battle-gen5ou-1000000001'
@@ -106,23 +106,44 @@ export class FakeClock implements Clock {
 
 type Listener = (event: { readonly persisted: boolean }) => void
 
-/** A window with the parts both halves touch. */
+interface FakeDocument {
+  readyState: ReadyState
+  readonly contentType: string
+  querySelector(selectors: string): unknown
+}
+
+/** A window with the parts both halves and the add-on's start touch. */
 export class FakeWindow {
   app?: unknown
   PS?: unknown
   irvAddon?: Addon
   readonly events: string[] = []
-  readonly document: { readyState: ReadyState; querySelector(selectors: string): unknown }
+  readonly document: FakeDocument
+  readonly location: { readonly pathname: string }
   private readonly listeners: { type: string; listener: Listener }[] = []
 
   constructor({
     mark = false,
     readyState = 'complete',
-  }: { mark?: boolean; readyState?: ReadyState } = {}) {
+    path = '/',
+    contentType = 'text/html',
+    clientPage = !mark,
+  }: {
+    mark?: boolean
+    readyState?: ReadyState
+    path?: string
+    contentType?: string
+    /** Whether the page loads Showdown's client, as its own pages do; else a page with our mark. */
+    clientPage?: boolean
+  } = {}) {
+    const found = (selectors: string) =>
+      (mark && selectors === LIVE_PAGE_MARK) || (clientPage && selectors === CLIENT_PAGE)
     this.document = {
       readyState,
-      querySelector: (selectors) => (mark && selectors === LIVE_PAGE_MARK ? {} : null),
+      contentType,
+      querySelector: (selectors) => (found(selectors) ? {} : null),
     }
+    this.location = { pathname: path }
   }
 
   addEventListener(type: string, listener: Listener): void {
@@ -134,7 +155,9 @@ export class FakeWindow {
     return true
   }
 
+  /** Fires `type`; `DOMContentLoaded` makes the document interactive first, as a browser does. */
   fire(type: string, persisted = false): void {
+    if (type === 'DOMContentLoaded') this.document.readyState = 'interactive'
     for (const each of this.listeners.filter((entry) => entry.type === type)) {
       each.listener({ persisted })
     }

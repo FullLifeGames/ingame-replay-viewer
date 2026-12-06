@@ -17,7 +17,7 @@ const tab = (
   claim: Claim,
   fields: Partial<Relay> = {},
 ): { relay: Relay; claim: Claim } => ({
-  relay: { ...NO_RELAY, room, joins: 1, ...fields },
+  relay: { ...NO_RELAY, room, joins: 1, mine: true, ...fields },
   claim,
 })
 
@@ -46,7 +46,6 @@ describe('the claim on the battle', () => {
     expect(may(stored(ROOM, 'playing', first), tab(ROOM, first))).toBe(true)
     expect(may(stored(ROOM, 'playing', first), tab(ROOM, later))).toBe(true)
     expect(may(stored(ROOM, 'playing', later), tab(ROOM, first))).toBe(false)
-    expect(may(stored(ROOM, 'closed', later), tab(ROOM, first))).toBe(false)
     expect(may(stored(ROOM, 'playing'), tab(ROOM, first))).toBe(true)
     const odd = { tab: 7 } as unknown as Claim
     expect(may(stored(ROOM, 'playing', odd), tab(ROOM, first))).toBe(true)
@@ -86,5 +85,16 @@ describe('the claim on the battle', () => {
       expect(may(stored(ROOM, 'playing', first), ended), JSON.stringify(over)).toBe(true)
     }
     expect(may(undefined, tab(undefined, first, { state: 'unknown-client' }))).toBe(true)
+  })
+
+  // Scene: two Showdown tabs of the player hear the battle; the one that held it closes or leaves
+  // the room, and the other plays on.
+  it('lets a tab of the battle take over from a tab of it that closed or went', () => {
+    for (const state of ['closed', 'gone', 'unknown-client'] as const) {
+      expect(may(stored(ROOM, state, later), tab(ROOM, first)), state).toBe(true)
+      expect(may(stored(ROOM, state, later), tab(ROOM, first, { ended: true })), state).toBe(false)
+      expect(may(stored(OTHER, state, later), tab(ROOM, first)), state).toBe(false)
+    }
+    expect(may(stored(ROOM, 'reload', later), tab(ROOM, first))).toBe(false)
   })
 })

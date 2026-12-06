@@ -1,8 +1,9 @@
 // The claim on the battle among the player's Showdown tabs (#178). Every Showdown tab of the battle
 // hears every press in the game. Only the tab that received the battle's last join writes the
 // battle and answers a choice, so one press sends one command; a reloaded or reopened tab takes the
-// claim with its join. A press of "Join my battle" counts for one battle and lapses with it.
-// Pure: the add-on bundles this module.
+// claim with its join, and a tab still in the battle takes it from one that closed or left. A press
+// of "Join my battle" counts for one battle and lapses with it. Pure: the add-on bundles this
+// module.
 
 import { storedBattle } from './relay'
 import type { BattleValue, Relay, RelayState } from './relay'
@@ -51,7 +52,8 @@ const isOver = ({ ended, state }: Relay): boolean => ended || state === 'gone' |
 
 /**
  * Whether a tab with `relay` and `claim` may write over `stored`, the value in `irv-battle`, and
- * answer a choice. Of two tabs of the same battle the one with the later join writes. A press
+ * answer a choice. Of two tabs of the same battle the one with the later join writes, and a tab
+ * that plays on takes over from one that closed or left the battle. A press
  * belongs to the first battle written under it, through its end or the close of its tabs, so a tab
  * of another battle waits for the next press. A tab whose battle is over never takes a press.
  */
@@ -60,5 +62,6 @@ export function mayWrite(stored: unknown, relay: Relay, claim: Claim): boolean {
   if (value === 'newer') return false
   if (value === undefined) return !isOver(relay)
   if (value.room !== relay.room) return !isOver(relay) && !tookPress(value)
+  if (LET_GO.has(value.state) && !isOver(relay)) return true
   return !isClaim(value.claim) || outranks(claim, value.claim)
 }

@@ -1,11 +1,9 @@
 // The rules of the relay between the player's Showdown tab and our page. The add-on keeps four
 // values in the script manager's storage; both of its halves follow these rules, and our page reads
-// the battle from them. Pure: the add-on bundles this module, so it reads messages without the dex.
+// the battle from them; `src/live/follow.ts` says which battle a tab follows. Pure: the add-on
+// bundles this module.
 
 import type { Claim } from './claim'
-import { messageOf } from './message'
-import type { Message } from './message'
-import type { LogLine } from '../script/lines'
 
 /** The version of every value the relay keeps; a value of another version is refused. */
 export const RELAY_VERSION = 1
@@ -23,8 +21,9 @@ export const RELAY_KEYS = {
 } as const
 
 /**
- * `reload`: the first battle message was no join, so the tab must load the battle anew. `gone`: the
- * server has no such battle or the tab left it. `closed`: the tab was closed. `unknown-client`: the
+ * `reload`: the server asked the player for a choice in a battle whose join the tab never received,
+ * so the tab must load the battle anew; it holds that battle, past its end too, until a join or the
+ * room goes (`src/live/follow.ts`). `gone`: the server has no such battle or the tab left it. `closed`: the tab was closed. `unknown-client`: the
  * add-on found no Showdown client to hook.
  */
 export type RelayState = 'playing' | 'reload' | 'gone' | 'closed' | 'unknown-client'
@@ -75,6 +74,8 @@ export interface Relay {
   readonly joins: number
   /** The battle has its win or tie. */
   readonly ended: boolean
+  /** The server asked the player for a choice in this room: the player plays the battle. */
+  readonly mine: boolean
 }
 
 /** A command for Showdown's client, with the room it goes to. */
@@ -91,7 +92,14 @@ export interface Judged {
 }
 
 /** A Showdown tab before its first battle message. */
-export const NO_RELAY: Relay = { messages: [], state: 'playing', press: 0, joins: 0, ended: false }
+export const NO_RELAY: Relay = {
+  messages: [],
+  state: 'playing',
+  press: 0,
+  joins: 0,
+  ended: false,
+  mine: false,
+}
 
 /** How long a press of "Join my battle" lets the battle out. */
 const WANTED_FOR = 2 * 60 * 60 * 1000
@@ -102,81 +110,12 @@ export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 /** The only choices that leave: a move or a switch, with the request's ID. */
 const MOVE_OR_SWITCH = /^(?:move [1-4]|switch [1-6])\|(\d+)$/
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
-/** The lines that end a battle. */
-const END: ReadonlySet<LogLine['key']> = new Set(['|win|', '|tie|'])
-
-const endsIn = ({ lines }: Message): boolean => lines.some(({ key }) => END.has(key))
-
-/** The battle room a server text belongs to, and the message without its room line. */
-function battleOf(text: string): { room: string; body: string } | undefined {
-  const end = text.indexOf('\n')
-  const room = text.slice(1, end)
-  return text.startsWith('>') && end > 0 && BATTLE_ROOM.test(room)
-    ? { room, body: text.slice(end + 1) }
-    : undefined
-}
-
-/** What a message that begins with `|noinit|` or `|deinit` means: the battle is gone, or nothing. */
-function noticeOf(body: string): 'gone' | 'nothing' | undefined {
-  const [, kind, reason] = (body.split('\n', 1)[0] ?? '').split('|')
-  if (kind === 'deinit') return 'gone'
-  if (kind === 'noinit') return reason === 'nonexistent' ? 'gone' : 'nothing'
-  return undefined
-}
-
-/** The `rqid` of a request's JSON; none for `null`, an empty request or one it cannot read. */
-function requestIdOf(json: string): number | undefined {
-  try {
-    const request: unknown = JSON.parse(json)
-    return isRecord(request) && typeof request.rqid === 'number' ? request.rqid : undefined
-  } catch {
-    return undefined
-  }
-}
-
-/** The open request's ID after a message: only a message to the player opens or closes one. */
-function requestIdAfter(before: number | undefined, { toPlayer, lines }: Message) {
-  if (!toPlayer) return before
-  let requestId = before
-  for (const { key, text } of lines) {
-    if (key === '|request|') requestId = requestIdOf(text.slice(key.length))
-  }
-  return requestId
-}
-
-/** The relay after a battle message of `room`: a join starts the list anew, the rest goes on it. */
-function messaged(relay: Relay, room: string, body: string): Relay {
-  const message = messageOf(body)
-  const ended = endsIn(message)
-  if (message.joins) {
-    const requestId = requestIdAfter(undefined, message)
-    const joins = relay.joins + 1
-    return { ...relay, room, messages: [body], state: 'playing', requestId, joins, ended }
-  }
-  if (relay.room === undefined) return { ...relay, room, state: 'reload' }
-  if (relay.state === 'reload') return relay
-  const requestId = requestIdAfter(relay.requestId, message)
-  return { ...relay, messages: [...relay.messages, body], requestId, ended: relay.ended || ended }
-}
-
-/** The relay after one text the Showdown client receives, with its room line. */
-export function relayed(relay: Relay, text: string): Relay {
-  const battle = battleOf(text)
-  if (!battle || (relay.room !== undefined && battle.room !== relay.room)) return relay
-  if (relay.state === 'gone') return relay
-  const { room, body } = battle
-  const notice = noticeOf(body)
-  if (notice === 'nothing') return relay
-  if (notice === 'gone') return { ...relay, room, state: 'gone', requestId: undefined }
-  return messaged(relay, room, body)
-}
-
-/** The value for `irv-battle`, or none while the tab follows no battle. */
-export function battleValue({ room, messages, state }: Relay): BattleValue | undefined {
-  if (room === undefined && state !== 'unknown-client') return undefined
+/** The value for `irv-battle`, or none while the tab follows no battle of the player's. */
+export function battleValue({ room, messages, state, mine }: Relay): BattleValue | undefined {
+  if (room === undefined ? state !== 'unknown-client' : !mine) return undefined
   return { version: RELAY_VERSION, ...(room === undefined ? {} : { room }), messages, state }
 }
 
@@ -239,7 +178,7 @@ function shapeOf(value: unknown): Refusal | ChoiceValue {
 function refusalOf(relay: Relay, choice: unknown): Refusal | undefined {
   const value = shapeOf(choice)
   if (typeof value === 'string') return value
-  if (relay.room === undefined || relay.state !== 'playing') return 'no-battle'
+  if (relay.room === undefined || relay.state !== 'playing' || !relay.mine) return 'no-battle'
   if (value.room !== relay.room) return 'room'
   if (value.press <= relay.press) return 'repeat'
   const requestId = MOVE_OR_SWITCH.exec(value.choice)?.[1]

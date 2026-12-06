@@ -7,46 +7,18 @@ import {
   goesOn,
   isWanted,
   NO_RELAY,
-  relayed,
   RELAY_KEYS,
   RELAY_VERSION,
   storedBattle,
   tailAfter,
 } from './relay'
 import type { ChoiceValue, Relay } from './relay'
-import { requestLine } from './testing'
+import { relayed } from './follow'
+import { after, inRoom, JOIN, MOVE, OTHER, ROOM, TURN } from './testing'
 
-const ROOM = 'battle-gen5ou-1000000001'
-const OTHER = 'battle-gen5ou-1000000002'
 const NOW = 1_800_000_000_000
 const HOURS = 60 * 60 * 1000
-
-const at =
-  (room: string) =>
-  (body: string): string =>
-    `>${room}\n${body}`
-const inRoom = at(ROOM)
-const after = (...texts: string[]): Relay => texts.reduce(relayed, NO_RELAY)
-
-const JOIN = [
-  '|init|battle',
-  '|title|Alice vs. Bob',
-  '|j|☆Alice',
-  '|j|☆Bob',
-  '|gametype|singles',
-  '|player|p1|Alice|1|',
-  '|player|p2|Bob|2|',
-  '|gen|5',
-  '|',
-  '|start',
-  '|switch|p1a: Tyranitar|Tyranitar, M|100/100',
-  '|switch|p2a: Dragonite|Dragonite, M|300/300',
-  '|turn|1',
-].join('\n')
-const TURN = '|\n|t:|1700000010\n|move|p2a: Dragonite|Splash|p2a: Dragonite\n|-nothing\n|\n|turn|2'
-const MOVE = requestLine({ active: [{ moves: [{ move: 'Splash', id: 'splash' }] }] })
 const LATER = MOVE.replace('"rqid":7', '"rqid":9')
-const NONEXISTENT = '|noinit|nonexistent|The room "battle-gen5ou-1000000001" does not exist.'
 
 /** The battle followed, with the request whose ID is 7 open. */
 const OPEN = after(inRoom(JOIN), inRoom(MOVE))
@@ -60,70 +32,6 @@ const choice = (fields: Partial<Record<keyof ChoiceValue, unknown>> = {}): objec
 })
 const refusalOf = (relay: Relay, value: unknown): string | undefined =>
   commandFor(relay, value).sent.refused
-
-describe('the battle the relay follows', () => {
-  it('passes only the battle room’s messages', () => {
-    const outside = [
-      '|pm|~|Alice|hi',
-      '|challstr|4|abc',
-      '|updateuser| Alice|1|1|{}',
-      '>lobby\n|c|Alice|hi',
-      '>battle-Gen5OU-1000000001\n|c|Alice|hi',
-      `>${ROOM}`,
-    ]
-    expect(after(...outside)).toBe(NO_RELAY)
-    const others = [...outside, at(OTHER)(JOIN), at(OTHER)(MOVE)]
-    const followed = after(inRoom(JOIN))
-    expect(battleValue(followed)).toEqual({
-      version: RELAY_VERSION,
-      room: ROOM,
-      messages: [JOIN],
-      state: 'playing',
-    })
-    expect(others.reduce(relayed, followed)).toBe(followed)
-    expect(after(at(`${ROOM}-pw1234`)(JOIN)).room).toBe(`${ROOM}-pw1234`)
-  })
-
-  it('starts the list anew at a join', () => {
-    expect(after(inRoom(JOIN), inRoom(TURN), inRoom(JOIN)).messages).toEqual([JOIN])
-  })
-
-  it('keeps each message by itself', () => {
-    const chat = '|c|☆Alice|hi\n|c|☆Bob|hi\n'
-    expect(after(inRoom(JOIN), inRoom(TURN), inRoom(chat)).messages).toEqual([JOIN, TURN, chat])
-  })
-
-  it('asks for a reload when the first battle message is no join', () => {
-    const part = after(inRoom(TURN), inRoom(MOVE))
-    expect(battleValue(part)).toEqual({
-      version: RELAY_VERSION,
-      room: ROOM,
-      messages: [],
-      state: 'reload',
-    })
-    expect(relayed(part, inRoom(JOIN))).toMatchObject({ messages: [JOIN], state: 'playing' })
-  })
-
-  it('ignores a join it cannot make yet, and marks a battle that is gone', () => {
-    const name = inRoom('|noinit|namerequired|You must have a name in order to join this room.')
-    expect(after(name)).toBe(NO_RELAY)
-    const joined = after(inRoom(JOIN))
-    expect(relayed(joined, name)).toBe(joined)
-    const gone = relayed(joined, inRoom(NONEXISTENT))
-    expect(gone).toMatchObject({ room: ROOM, messages: [JOIN], state: 'gone' })
-    expect(relayed(gone, inRoom('|init|battle\n|title|Alice vs. Bob')).state).toBe('gone')
-    expect(after(inRoom(JOIN), inRoom('|deinit')).state).toBe('gone')
-    expect(after(inRoom(NONEXISTENT))).toMatchObject({ room: ROOM, state: 'gone' })
-  })
-
-  it('marks a battle ended at its win or tie, in a join too', () => {
-    expect(OPEN.ended).toBe(false)
-    expect(relayed(OPEN, inRoom('|\n|win|Alice')).ended).toBe(true)
-    expect(after(inRoom(JOIN), inRoom('|\n|tie'), inRoom(TURN)).ended).toBe(true)
-    expect(after(inRoom(`${JOIN}\n|win|Alice`)).ended).toBe(true)
-    expect(after(inRoom(`${JOIN}\n|win|Alice`), inRoom(JOIN)).ended).toBe(false)
-  })
-})
 
 describe('what leaves the Showdown tab', () => {
   it('lets nothing out before the press', () => {
@@ -228,6 +136,12 @@ describe('the choice the relay sends', () => {
     expect(refusalOf(NO_RELAY, choice())).toBe('no-battle')
     expect(refusalOf(after(inRoom(TURN), inRoom(MOVE)), choice())).toBe('no-battle')
     expect(refusalOf(relayed(OPEN, inRoom('|deinit')), choice())).toBe('no-battle')
+  })
+
+  // Scene: the tab holds a battle the player watches, and our page sends a choice for its room.
+  it('refuses a choice while the followed battle is not the player’s', () => {
+    expect(refusalOf(after(inRoom(JOIN)), choice())).toBe('no-battle')
+    expect(refusalOf(after(inRoom(JOIN), inRoom(TURN)), choice())).toBe('no-battle')
   })
 })
 

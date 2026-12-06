@@ -1,9 +1,11 @@
 // The add-on's half in the player's Showdown tab. It hooks the client's own `receive`, keeps the
-// battle's messages, writes them for our page once the player pressed "Join my battle", and hands
-// each choice of our page to the client's own `send`. Past its start it runs on no timer.
+// messages of the battle it follows (`src/live/follow.ts`), writes them for our page once the
+// player pressed "Join my battle", and hands each choice of our page to the client's own `send`.
+// Past its start it runs on no timer.
 
 import { mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
+import { relayed } from '../../live/follow'
 import {
   battleValue,
   closing,
@@ -11,7 +13,6 @@ import {
   isWanted,
   NO_RELAY,
   pressOf,
-  relayed,
   RELAY_KEYS,
   reopened,
 } from '../../live/relay'
@@ -33,11 +34,24 @@ export interface Client {
 export interface ShowdownWindow {
   readonly app?: unknown
   readonly PS?: unknown
+  readonly document: { querySelector(selectors: string): unknown }
   addEventListener(
     type: 'pagehide' | 'pageshow',
     listener: (event: { readonly persisted: boolean }) => void,
   ): void
 }
+
+/**
+ * The scripts that load Showdown's client on its own pages: the old client's in `index-old.html`,
+ * the new one's in `index-new.html`. The change check watches both.
+ */
+export const CLIENT_SCRIPTS = ['/js/oldclient/client.js', '/js/client-main.js'] as const
+
+/**
+ * A page that loads one of them is Showdown's client. The site's other web pages, such as a
+ * directory listing or the 404 page, load none, so they never say that the client changed.
+ */
+export const CLIENT_PAGE = CLIENT_SCRIPTS.map((path) => `script[src*="${path}"]`).join(', ')
 
 /** The client's object appears after the add-on starts: it looks this often, and this long. */
 const LOOK_EVERY = 20
@@ -122,9 +136,13 @@ function onWanted(half: Half, value: unknown): void {
   for (const key of [RELAY_KEYS.battle, RELAY_KEYS.choice, RELAY_KEYS.sent]) half.store.remove(key)
 }
 
-/** A press in the game's menu: one command at most, and the answer for our page. */
+/**
+ * A press in the game's menu: one command at most, and the answer for our page. A tab that follows
+ * no battle of the player's answers nothing, so it never writes over the answer of the tab that does.
+ */
 function onChoice(half: Half, value: unknown): void {
-  if (value === undefined || heldClaim(half) === undefined) return
+  if (value === undefined || battleValue(half.relay) === undefined) return
+  if (heldClaim(half) === undefined) return
   const { relay, command, sent } = commandFor(half.relay, value)
   half.relay = relay
   if (command !== undefined) half.client?.send(command.text, command.room)
@@ -141,7 +159,10 @@ function hook(half: Half, win: ShowdownWindow): boolean {
   return true
 }
 
-/** Looks for the client every 20 ms, the add-on's one timer, and gives up after 10 s. */
+/**
+ * Looks for the client every 20 ms, the add-on's one timer, and gives up after 10 s: on a page of
+ * the client it then says that it found none.
+ */
 function look(half: Half, win: ShowdownWindow): void {
   if (hook(half, win)) return
   const start = half.clock.now()
@@ -150,6 +171,7 @@ function look(half: Half, win: ShowdownWindow): void {
       stop()
     } else if (half.clock.now() - start >= LOOK_FOR) {
       stop()
+      if (win.document.querySelector(CLIENT_PAGE) === null) return
       change(half, { ...half.relay, state: 'unknown-client' })
     }
   })

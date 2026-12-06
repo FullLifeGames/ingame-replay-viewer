@@ -39,11 +39,15 @@ globalThis.${name} = client
 const page = (head: string) =>
   `<!doctype html><html><head><meta charset="utf-8"><title>Stand-in</title>${head}</head><body></body></html>`
 
-/** The old client creates `app` in an inline script, the new one `PS` in a deferred one. */
+/**
+ * The old client creates `app` in an inline script, the new one `PS` in a deferred one. `none`
+ * loads the new client's script under Showdown's own name, and that script sets no object: a client
+ * that Showdown changed. Each answers at the home page and at a battle's address.
+ */
 const STAND_IN: Record<ClientKind, string> = {
   old: page(`<script>${CLIENT(CLIENT_OBJECT.old)}</script>`),
   new: page('<script defer src="/client-new.js"></script>'),
-  none: page(''),
+  none: page('<script defer src="/js/client-main.js"></script>'),
 }
 
 const LIVE_PAGE = page('<meta name="irv-live-page">')
@@ -57,10 +61,13 @@ function standInServer(): Server {
   return createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
     const kind = url.searchParams.get('client') as ClientKind | null
-    if (url.pathname.startsWith('/battle-') && kind !== null && kind in STAND_IN) {
+    const client = url.pathname === '/' || url.pathname.startsWith('/battle-')
+    if (client && kind !== null && kind in STAND_IN) {
       answer(response, 'text/html', STAND_IN[kind])
     } else if (url.pathname === '/client-new.js') {
       answer(response, 'text/javascript', CLIENT(CLIENT_OBJECT.new))
+    } else if (url.pathname === '/js/client-main.js') {
+      answer(response, 'text/javascript', '')
     } else {
       response.writeHead(404, ISOLATION).end()
     }

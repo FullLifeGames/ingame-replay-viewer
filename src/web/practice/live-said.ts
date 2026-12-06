@@ -12,7 +12,7 @@ const REINSTALL = 'This page and your add-on differ. Install the add-on again.'
 /** Every sentence of the live page. */
 export const SAID = {
   noAddon: 'Install the add-on, then reload this page.',
-  noBattle: 'Open your battle on Showdown and reload that tab.',
+  noBattle: 'Start or open your battle in your Showdown tab.',
   reload: 'Reload your Showdown tab.',
   unknownClient: 'Showdown changed its page. Play on in the Showdown tab.',
   closed: 'You closed your Showdown tab. Open your battle there again.',
