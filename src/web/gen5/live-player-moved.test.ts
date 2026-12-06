@@ -42,7 +42,8 @@ describe('livePlayer during the entry', () => {
     const held = names(plans.at(-1)).filter((name) => /^(write|until)/.test(name))
     expect(held).toEqual(['write hold', 'until closed'])
     end()
-    expect(names(plans.at(-1))).toContain('write menu-turn')
+    const writes = names(plans.at(-1)).filter((name) => name.startsWith('write'))
+    expect([writes[0], writes.at(-1)]).toEqual(['write b1', 'write menu-turn'])
     atPick()
     const rqid = game.live.p1.request?.rqid
     expect(live.progress()).toMatchObject({ phase: 'menu', rqid })
