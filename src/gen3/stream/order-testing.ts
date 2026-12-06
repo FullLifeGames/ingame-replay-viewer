@@ -8,6 +8,7 @@ import {
   faint,
   formChange,
   showMon,
+  illusionOff,
   tera,
   megaEvolve,
   zPower,
@@ -93,6 +94,11 @@ export const ORDER_CASES: readonly OrderCase[] = [
     refused: noneOut(5, 'SHOW_MON', 'near left'),
   },
   {
+    name: 'an ILLUSION_OFF after a WITHDRAW is refused',
+    instructions: [...LEADS, { op: 'withdraw', side: 'near' }, illusionOff('near')],
+    refused: noneOut(5, 'ILLUSION_OFF', 'near left'),
+  },
+  {
     name: 'a TERA before any SEND_OUT is refused',
     instructions: [intro, tera('near')],
     refused: noneOut(2, 'TERA', 'near left'),
@@ -175,6 +181,10 @@ export const ORDER_CASES: readonly OrderCase[] = [
   {
     name: 'a SHOW_MON of a battler on the field passes',
     instructions: [...LEADS, showMon('near'), showMon('far')],
+  },
+  {
+    name: 'an ILLUSION_OFF of a battler on the field passes',
+    instructions: [...LEADS, illusionOff('near'), illusionOff('far')],
   },
   {
     name: 'a STATUS and an ITEM of a benched slot pass',

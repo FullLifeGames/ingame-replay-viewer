@@ -3,10 +3,9 @@
 // (`BattleScript_EffectBatonPass`) return it without a word; a faint plays before its line.
 // Destiny Bond's attacker hears the held line and drains its bar before it faints; a target that
 // a multi-hit move's last hit knocks out hears the move's last lines after its own. Illusion's end
-// swaps the real Pokémon in without a word; the `-end` after it says the game's line. Neutralizing
+// puts the real Pokémon in place without a word; the `-end` after it says the game's line. Neutralizing
 // Gas's end comes after the withdraw and before the faint (`gas.ts`); a Dynamax's end comes after
 // "come back!", before the withdraw, and before the faint (`dynamax.ts`).
-import { illusionGap } from '../fallbacks'
 import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { PokemonRef } from '../../script/types'
@@ -42,7 +41,7 @@ export function switchIn(event: SwitchInEvent, ctx: Context): void {
 }
 
 /** The Pokémon of `event` takes its position, where the SWITCH_IN given back brings it in. */
-function enter(event: SwitchInEvent | EventOf<'replace'>, ctx: Context): Instruction {
+function enter(event: SwitchInEvent, ctx: Context): Instruction {
   const { who, line } = event
   const status = event.status ?? 'none'
   ctx.enter(who, line)
@@ -51,14 +50,15 @@ function enter(event: SwitchInEvent | EventOf<'replace'>, ctx: Context): Instruc
 }
 
 /**
- * Illusion's end (#98, D5): the disguise goes back and the real Pokémon comes in at the disguise's
- * HP and status, with neither switch line. The game morphs the sprite in place instead.
+ * Illusion's end (#98, #146): the real Pokémon takes the disguise's position in place, with neither
+ * switch line, as `BattleScript_IllusionOff` morphs the sprite. The ROM carries the disguise's HP
+ * and status over, as the client copies them into the event. In a double the disguise may share
+ * its team slot with the Pokémon it copies beside it; the op names the real Pokémon's own.
  */
-export function replace(event: EventOf<'replace'>, ctx: Context): void {
-  const { replaces, line } = event
-  ctx.emit(line, { op: 'withdraw', side: ctx.positionOf(replaces) })
-  ctx.emit(line, enter(event, ctx))
-  ctx.note(line, illusionGap())
+export function replace({ who, replaces, line }: EventOf<'replace'>, ctx: Context): void {
+  const side = ctx.positionOf(replaces)
+  ctx.enter(who, line)
+  ctx.emit(line, { op: 'illusionOff', side, slot: who.index })
 }
 
 /**

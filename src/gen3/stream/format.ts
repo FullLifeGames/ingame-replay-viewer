@@ -115,6 +115,7 @@ export const OP = {
   dynamax: 0x1c,
   dynamaxEnd: 0x1d,
   together: 0x1e,
+  illusionOff: 0x1f,
   printWait: 0x20,
   terrain: 0x21,
 } as const
@@ -153,6 +154,7 @@ export const OP_SIZE = {
   dynamax: 1,
   dynamaxEnd: 1,
   together: 1,
+  illusionOff: 2,
   printWait: 1,
   terrain: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
@@ -268,10 +270,10 @@ export const PAUSE = { leadMax: 3 } as const
 /**
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose operands name
  * positions with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
- * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX,
- * DYNAMAX_END), and the anims that need none: the five weathers' and the background fade. order.test.ts holds each mask equal to
- * the OR of those names. Op 0x1f is the last that fits the 32 bits; its bit makes the number
- * negative in TypeScript, where `1 << 31` is below zero. An op from 0x20 on is free by rule, and
+ * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX, DYNAMAX_END,
+ * ILLUSION_OFF), and the anims that need none: the five weathers' and the background fade.
+ * order.test.ts holds each mask equal to the OR of those names, read unsigned as the C masks are.
+ * ILLUSION_OFF, op 0x1f, takes the last of the 32 bits. An op from 0x20 on is free by rule, and
  * both sides read a bit below 32 alone (#146, D6).
  */
-export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x1400f0 } as const
+export const ORDER = { onFieldOps: 0xb6edb7a0, freeAnims: 0x1400f0 } as const

@@ -11,6 +11,7 @@ import type { Side } from '../src/script/types.ts'
 import { ballScene } from './rom-shot-balls.ts'
 import { leadsCheck, outroFrames, singleChanges, spreadScene } from './rom-shot-doubles.ts'
 import { dynamaxEndScene, dynamaxScene, dynamaxSpriteScene } from './rom-shot-dynamax.ts'
+import { illusionScene } from './rom-shot-illusion.ts'
 import { barCheck, farRise, healthboxAt, isDouble } from './rom-shot-places.ts'
 import type { HpChange } from './rom-shot-places.ts'
 import { SCREEN } from './rom-shot-probes.ts'
@@ -43,7 +44,8 @@ function activeSlots(instructions: readonly Instruction[]): Active[] {
   let active: Active = {}
   return instructions.map((instruction) => {
     const before = active
-    if (instruction.op === 'sendOut' || instruction.op === 'switchIn') {
+    const { op } = instruction
+    if (op === 'sendOut' || op === 'switchIn' || op === 'illusionOff') {
       active = { ...active, [instruction.side]: instruction.slot }
     }
     return before
@@ -276,13 +278,13 @@ export const GIMMICK_SCENES: readonly string[] = [
 ]
 
 /**
- * The scenes of a terrain, which neither default run holds either: 994052 is a Gen 3 battle, and
- * the hand-made battle sets no terrain (#146).
+ * The scenes of a terrain and of Illusion's end, which neither default run holds either: 994052 is
+ * a Gen 3 battle, and the hand-made battle sets no terrain and has no Zoroark (#146).
  */
-const FIELD_SCENES: readonly string[] = ['first-terrain']
+const LOOK_SCENES: readonly string[] = ['first-terrain', 'illusion-off']
 
-/** The scenes a default run may lack: the gimmicks' and the terrain's. */
-export const OPTIONAL_SCENES: readonly string[] = [...GIMMICK_SCENES, ...FIELD_SCENES]
+/** The scenes a default run may lack, in the order of the plan: the looks' and the gimmicks'. */
+export const OPTIONAL_SCENES: readonly string[] = [...LOOK_SCENES, ...GIMMICK_SCENES]
 
 const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[] = [
   ['intro', introScene],
@@ -292,6 +294,7 @@ const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[
   ['level', levelScene],
   ['weather-start', (input) => weatherScene(input.stream)],
   ['first-terrain', (input) => terrainScene(input.stream)],
+  ['illusion-off', (input) => illusionScene(input.stream)],
   ['first-tera', (input) => teraScene(input.stream)],
   ['first-mega', (input) => megaScene(input.stream)],
   ['first-mega-sprite', (input) => megaSpriteScene(input.stream)],

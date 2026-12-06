@@ -1,13 +1,12 @@
-// Illusion's end (#98) in the stream. Showdown logs `|replace|` after the hit's `-damage` that broke
-// the disguise, and the pinned expansion ends it after the hit too (`TryClearIllusion` in
-// `MoveEndAbilities`, then `BattleScript_IllusionOff`). The stream has no op that changes the shown
-// Pokémon in place, so the disguise goes back and the real Pokémon comes in at its HP without a
-// word, and the game's own line follows.
+// Illusion's end (#98, #146) in the stream. Showdown logs `|replace|` after the hit's `-damage` that
+// broke the disguise, and the pinned expansion ends it after the hit too (`TryClearIllusion` in
+// `MoveEndAbilities`, then `BattleScript_IllusionOff`). ILLUSION_OFF puts the real Pokémon at the
+// disguise's position in place, at its HP, with the morph and the health box's name, and the game's
+// own line follows.
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build'
 import { buildGen3Stream, type Gen3Stream } from '../backend'
-import { illusionGap } from '../fallbacks'
 import { plain } from '../testing'
 
 const INTRO = [
@@ -49,8 +48,8 @@ function hpOfHit(stream: Gen3Stream) {
 
 const WORE_OFF = "Zoroark's illusion wore off!"
 
-describe("Illusion's end (#98)", () => {
-  it('swaps the real Pokémon in at the HP the hit left, with the game line and no switch lines', () => {
+describe("Illusion's end (#98, #146)", () => {
+  it('plays ILLUSION_OFF and its line, no switch', () => {
     const stream = streamOf(
       '|-damage|p1a: Latios|40/100',
       '|replace|p1a: Zoroark|Zoroark, M',
@@ -63,21 +62,23 @@ describe("Illusion's end (#98)", () => {
     )
     const scene = sceneFrom(stream, REPLACE)
 
-    expect(scene.slice(0, 3)).toEqual([
-      { op: 'withdraw', side: 'near' },
-      { op: 'switchIn', side: 'near', slot: 1, hp: hpOfHit(stream), status: 'none' },
-      WORE_OFF,
-    ])
-    expect(scene[3]).toBe('Zoroark used Focus Blast!')
-    expect(scene[4]).toMatchObject({ op: 'move', user: 'near' })
-    const texts = scene.filter((step) => typeof step === 'string')
-    expect(texts.filter((text) => /come back|Go!/.test(text))).toEqual([])
-    expect(stream.fallbacks.filter(({ line }) => line >= DAMAGE)).toEqual([
-      { line: REPLACE, ...illusionGap() },
-    ])
+    expect(scene.slice(0, 2)).toEqual([{ op: 'illusionOff', side: 'near', slot: 1 }, WORE_OFF])
+    expect(scene[2]).toBe('Zoroark used Focus Blast!')
+    expect(scene[3]).toMatchObject({ op: 'move', user: 'near' })
+    const ops = scene.flatMap((step) => (typeof step === 'string' ? [] : [step.op]))
+    expect(ops).not.toContain('withdraw')
+    expect(ops).not.toContain('switchIn')
+    expect(stream.fallbacks.filter(({ line }) => line >= DAMAGE)).toEqual([])
   })
 
-  it('stands the real Pokémon in at 0 HP before it faints when the hit knocks it out', () => {
+  it('takes over the HP the hit left, which the ROM carries from the disguise', () => {
+    const stream = streamOf('|-damage|p1a: Latios|40/100', '|replace|p1a: Zoroark|Zoroark, M')
+
+    expect(hpOfHit(stream)).toBe(40)
+    expect(sceneFrom(stream, REPLACE)).toEqual([{ op: 'illusionOff', side: 'near', slot: 1 }])
+  })
+
+  it('ends the disguise at 0 HP before the real Pokémon faints when the hit knocks it out', () => {
     const stream = streamOf(
       '|-damage|p1a: Latios|0 fnt',
       '|replace|p1a: Zoroark|Zoroark, M',
@@ -87,9 +88,8 @@ describe("Illusion's end (#98)", () => {
     )
 
     expect(hpOfHit(stream)).toBe(0)
-    expect(sceneFrom(stream, REPLACE).slice(0, 5)).toEqual([
-      { op: 'withdraw', side: 'near' },
-      { op: 'switchIn', side: 'near', slot: 1, hp: 0, status: 'none' },
+    expect(sceneFrom(stream, REPLACE).slice(0, 4)).toEqual([
+      { op: 'illusionOff', side: 'near', slot: 1 },
       WORE_OFF,
       { op: 'faint', side: 'near' },
       'Zoroark fainted!',

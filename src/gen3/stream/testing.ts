@@ -114,6 +114,7 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'trapTurn', side: 'far', move: 83 },
   { op: 'formChange', side: 'far', species: 1051 },
   { op: 'showMon', side: 'far' },
+  { op: 'illusionOff', side: 'far', slot: 4 },
   { op: 'tera', side: 'far', teraType: 20 },
   { op: 'moveType', type: 1 },
   { op: 'megaEvolve', side: 'far', species: 906 },

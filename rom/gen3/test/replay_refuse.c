@@ -80,11 +80,11 @@ TEST("Replay: instructions that lie outside the stream are refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
-// 0x1F lies between TOGETHER and PRINT_WAIT and has no op (#146, D6).
-TEST("Replay: op 0x1F, which no op takes, is refused")
+// TERRAIN is the last op of version 10 (#146).
+TEST("Replay: op 0x22, the one after the last op, is refused")
 {
     ReplayStream_Begin();
-    ReplayStream_Op(0x1F, 0, NULL);
+    ReplayStream_Op(REPLAY_OP_TERRAIN + 1, 0, NULL);
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     EXPECT_EQ(Validate(), REPLAY_ERROR_OP);
 }

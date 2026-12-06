@@ -290,6 +290,12 @@ void ReplayStream_Together(u32 count)
     ReplayStream_Op(REPLAY_OP_TOGETHER, REPLAY_OP_TOGETHER_SIZE, operands);
 }
 
+void ReplayStream_IllusionOff(u32 side, u32 slot)
+{
+    const u8 operands[REPLAY_OP_ILLUSION_OFF_SIZE] = { side, slot };
+    ReplayStream_Op(REPLAY_OP_ILLUSION_OFF, REPLAY_OP_ILLUSION_OFF_SIZE, operands);
+}
+
 void ReplayStream_Pause(u32 wait, u32 lead)
 {
     const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait, lead };

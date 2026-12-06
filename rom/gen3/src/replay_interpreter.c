@@ -95,11 +95,11 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_DYNAMAX]        = Replay_OpDynamax,
     [REPLAY_OP_DYNAMAX_END]    = Replay_OpDynamaxEnd,
     [REPLAY_OP_TOGETHER]       = Op_Together,
+    [REPLAY_OP_ILLUSION_OFF]   = Replay_OpIllusionOff,
     [REPLAY_OP_PRINT_WAIT]     = Op_PrintWait,
     [REPLAY_OP_TERRAIN]        = Replay_OpTerrain,
 };
 
-// 0x1F has no step function: Replay_Validate refuses it.
 STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_TERRAIN + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.

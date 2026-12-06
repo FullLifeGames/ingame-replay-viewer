@@ -2,7 +2,6 @@
 // lists each one with its log line beside the battle script's dropped lines.
 import {
   avatarDetail,
-  illusionDetail,
   lookDetail,
   type NoStatePhase,
   noStateDetail,
@@ -44,14 +43,6 @@ export function mechanicGap(effect: string, phase: NoStatePhase): MechanicFallba
 /** A Terastallization into `type`, which the game has no `TYPE_*` for: the lines show alone. */
 export function teraTypeGap(type: string): MechanicFallback {
   return { kind: 'mechanic', detail: teraTypeDetail(type) }
-}
-
-/**
- * Illusion's end, which the game plays as a morph of the sprite in place (`B_ANIM_ILLUSION_OFF`)
- * and the stream as a switch: the disguise goes back and the real Pokémon comes in (#98).
- */
-export function illusionGap(): MechanicFallback {
-  return { kind: 'mechanic', detail: illusionDetail() }
 }
 
 /**

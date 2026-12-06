@@ -55,6 +55,11 @@ export const formChange = (side: BattlerPosition): Instruction => ({
   species: 1051,
 })
 export const showMon = (side: BattlerPosition): Instruction => ({ op: 'showMon', side })
+export const illusionOff = (side: BattlerPosition): Instruction => ({
+  op: 'illusionOff',
+  side,
+  slot: 0,
+})
 export const tera = (side: BattlerPosition): Instruction => ({ op: 'tera', side, teraType: 19 })
 export const megaEvolve = (side: BattlerPosition): Instruction => ({
   op: 'megaEvolve',

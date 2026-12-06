@@ -122,10 +122,6 @@ export const noStateDetail = (effect: string, phase: NoStatePhase): string =>
 /** A Terastallization into a type the game lacks: its lines show alone. */
 export const teraTypeDetail = (type: string): string => `the game has no ${type} Tera type`
 
-/** Illusion's end, which the game shows as a change in place and the stream as a switch. */
-export const illusionDetail = (): string =>
-  `${Dex.abilities.get('illusion').name}'s end plays as a switch; the game's own scene changes the Pokémon in place`
-
 /** A Pokémon and the ally disguised as it, which keep one HP and status in the game's team. */
 export const sharedSlotDetail = (name: string): string =>
   `${name} and the ally disguised as it share one place in the game's team`

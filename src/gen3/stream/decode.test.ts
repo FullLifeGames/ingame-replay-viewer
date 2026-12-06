@@ -116,9 +116,8 @@ describe('decodeStream', () => {
     expect(patched([turn, END], at, [1])).toThrow(Gen3Error)
   })
 
-  // 0x1f waits for an op on the field (#146, D6); TERRAIN is the last op of version 10.
-  it('refuses an unknown op: 0x1f, and the one after the last op of version 10', () => {
-    expect(patched([END], STREAM.tablesEnd, [0x1f])).toThrow(/op 31/)
+  // TERRAIN is the last op of version 10; ILLUSION_OFF fills 0x1f (#146, D9).
+  it('refuses an unknown op: the one after the last op of version 10', () => {
     expect(patched([END], STREAM.tablesEnd, [0x22])).toThrow(/op 34/)
   })
 

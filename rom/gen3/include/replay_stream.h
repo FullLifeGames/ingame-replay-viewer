@@ -109,7 +109,7 @@
 #define REPLAY_OP_DYNAMAX        0x1C // side u8: the mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in of BattleScript_DynamaxBegins, the mark and B_ANIM_DYNAMAX_GROWTH
 #define REPLAY_OP_DYNAMAX_END    0x1D // side u8: the mon's Dynamax ends: no gimmick, "Lv" back and B_ANIM_FORM_CHANGE
 #define REPLAY_OP_TOGETHER       0x1E // count u8: the next count ops, all HIT or all HP, play at the same time
-// 0x1F has no op yet: it is the last number the masks hold, kept for an op on the field.
+#define REPLAY_OP_ILLUSION_OFF   0x1F // side u8, slot u8: the real mon behind a disguise takes the position from its party slot, with B_ANIM_ILLUSION_OFF in place of a switch
 #define REPLAY_OP_PRINT_WAIT     0x20 // wait u8 (REPLAY_WAIT_*): the wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG
 #define REPLAY_OP_TERRAIN        0x21 // terrain u8 (REPLAY_TERRAIN_*): the terrain whose background the game keeps and fades to
 
@@ -144,6 +144,7 @@
 #define REPLAY_OP_DYNAMAX_SIZE        1
 #define REPLAY_OP_DYNAMAX_END_SIZE    1
 #define REPLAY_OP_TOGETHER_SIZE       1
+#define REPLAY_OP_ILLUSION_OFF_SIZE   2
 #define REPLAY_OP_PRINT_WAIT_SIZE     1
 #define REPLAY_OP_TERRAIN_SIZE        1
 
@@ -261,12 +262,13 @@
 
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,
-// FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX and DYNAMAX_END, whose operands
-// name positions with a battler out, and the five weather animations and the background fade,
-// which need none.
-// replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit. An
-// op from 0x20 on is free by rule, and the validator reads a bit below 32 alone (#146).
-#define REPLAY_ORDER_ON_FIELD_OPS 0x36EDB7A0
+// FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX, DYNAMAX_END and ILLUSION_OFF, whose
+// operands name positions with a battler out, and the five weather animations and the background
+// fade, which need none.
+// replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit, and
+// ILLUSION_OFF takes the last bit. An op from 0x20 on is free by rule, and the validator reads a
+// bit below 32 alone (#146).
+#define REPLAY_ORDER_ON_FIELD_OPS 0xB6EDB7A0
 #define REPLAY_ORDER_FREE_ANIMS   0x1400F0
 
 struct ReplayStreamHeader

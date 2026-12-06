@@ -170,6 +170,8 @@ void ReplayStream_Dynamax(u32 side);
 void ReplayStream_DynamaxEnd(u32 side);
 // The next count ops, all HIT or all HP, play at the same time.
 void ReplayStream_Together(u32 count);
+// The disguise at the side ends: the real mon from its party slot takes the position in place.
+void ReplayStream_IllusionOff(u32 side, u32 slot);
 // A battle script's pause of wait (REPLAY_WAIT_*) and lead frames more before the next op.
 void ReplayStream_Pause(u32 wait, u32 lead);
 // The wait (REPLAY_WAIT_*) after the text of the next PRINT, in place of B_WAIT_TIME_LONG.

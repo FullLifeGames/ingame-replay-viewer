@@ -123,6 +123,8 @@ interface Operands {
   dynamaxEnd: OnSide
   /** The next `count` ops, all HIT or all HP, at the same time: a spread move's targets. */
   together: { readonly count: number }
+  /** The real mon behind a disguise takes the position from its party slot, in place (#146). */
+  illusionOff: InParty
   /**
    * The wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG: what the
    * line's battle script waits after it (#146).
@@ -280,6 +282,10 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   dynamax: [['side', side]],
   dynamaxEnd: [['side', side]],
   together: [['count', 'u8']],
+  illusionOff: [
+    ['side', side],
+    ['slot', 'slot'],
+  ],
   printWait: [['wait', { enum: WAIT }]],
   terrain: [['terrain', { enum: TERRAIN }]],
 }

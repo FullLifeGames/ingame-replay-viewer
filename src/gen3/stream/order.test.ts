@@ -93,7 +93,8 @@ describe("a single's positions (#160)", () => {
 })
 
 describe('ORDER', () => {
-  const bits = (numbers: readonly number[]) => numbers.reduce((mask, n) => mask | (1 << n), 0)
+  // Unsigned, as the C masks are: op 0x1f's bit would make the OR negative.
+  const bits = (numbers: readonly number[]) => numbers.reduce((mask, n) => mask | (1 << n), 0) >>> 0
 
   it('names the ops whose side operands need a battler out', () => {
     const ops: readonly Op[] = [
@@ -115,6 +116,7 @@ describe('ORDER', () => {
       'zPower',
       'dynamax',
       'dynamaxEnd',
+      'illusionOff',
     ]
     expect(ORDER.onFieldOps).toBe(bits(ops.map((op) => OP[op])))
   })

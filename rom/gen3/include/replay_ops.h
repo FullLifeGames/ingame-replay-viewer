@@ -46,6 +46,7 @@ void Replay_ReturnMonToBall(u32 position);
 bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step);
 // The game's own Illusion stays off for a mon that SEND_OUT or SWITCH_IN puts on the field.
 void Replay_KeepIllusionOff(u32 battler);
+bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step);
 
 // replay_ops_state.c
 bool32 Replay_OpStatus(const volatile u8 *operands, u32 step);

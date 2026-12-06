@@ -170,6 +170,18 @@ TEST("Replay: order: a SHOW_MON after a WITHDRAW is refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
+TEST("Replay: order: an ILLUSION_OFF after a WITHDRAW is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+    ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 0);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
 TEST("Replay: order: a TERA before any SEND_OUT is refused")
 {
     ReplayStream_Begin();
@@ -331,6 +343,18 @@ TEST("Replay: order: a SHOW_MON of a battler on the field passes")
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_ShowMon(REPLAY_SIDE_NEAR);
     ReplayStream_ShowMon(REPLAY_SIDE_FAR);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: an ILLUSION_OFF of a battler on the field passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 0);
+    ReplayStream_IllusionOff(REPLAY_SIDE_FAR, 0);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
