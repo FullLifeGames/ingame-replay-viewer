@@ -89,8 +89,8 @@ describe('a line the battle script cannot show', () => {
   })
 
   it('fails a test replay also when its rule cannot show the line (#92, #131)', () => {
-    const fieldStart = '|-fieldstart|move: Trick Room|[of] p1a: Dugtrio'
-    const { dropped } = buildBattleScript(`|gen|4\n${fieldStart}\n`)
+    const fieldStart = '|-fieldstart|move: Mud Sport|[of] p1a: Dugtrio'
+    const { dropped } = buildBattleScript(`|gen|6\n${fieldStart}\n`)
     expect(NAMED_KINDS['|-fieldstart|']).toBeUndefined()
     expect(cannotShow(dropped)).toEqual([
       expect.objectContaining({ text: fieldStart, reason: 'unsupported' }),

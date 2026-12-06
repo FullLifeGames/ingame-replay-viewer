@@ -83,6 +83,22 @@ describe('the phrase samples', () => {
     expect(wanted.filter((id) => !ids.has(id))).toEqual([])
   })
 
+  // `gRoomsStringIds`, Gravity's scripts and each room's end script (#171).
+  it("hold the rooms' and Gravity's start and end lines", () => {
+    const ids = new Set<string>([...TEMPLATES.values()].map(({ id }) => id))
+    const wanted = [
+      'STRINGID_PKMNTWISTEDDIMENSIONS',
+      'STRINGID_TRICKROOMENDS',
+      'STRINGID_GRAVITYINTENSIFIED',
+      'STRINGID_GRAVITYENDS',
+      'STRINGID_HELDITEMSLOSEEFFECTS',
+      'STRINGID_MAGICROOMENDS',
+      'STRINGID_SWAPSDEFANDSPDEFOFALLPOKEMON',
+      'STRINGID_WONDERROOMENDS',
+    ]
+    expect(wanted.filter((id) => !ids.has(id))).toEqual([])
+  })
+
   // `BattleScript_DynamaxBegins` (#135): the line before a Dynamax and before a Gigantamax.
   it("hold a Dynamax's start lines", () => {
     const ids = new Set<string>([...TEMPLATES.values()].map(({ id }) => id))

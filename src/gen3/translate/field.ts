@@ -23,7 +23,8 @@
 // and the other Surges) or after its move's animation, and a line at its end
 // (`BattleScript_TerrainEnds`). Hadron Engine says its own line in place of the terrain's
 // (`BattleScript_HadronEngineActivates`). Around each line TERRAIN and the background's fade play
-// as `terrain.ts` places them (#146).
+// as `terrain.ts` places them (#146). A room and Gravity are a line as each starts and ends, after
+// its move's animation; the game shows no state for them (#171, `phrases-rooms.ts`).
 import type { WeatherName } from '@pkmn/client'
 import { toID } from '@pkmn/dex'
 
@@ -38,6 +39,7 @@ import {
   weatherText,
 } from '../text/phrases-field'
 import { terrainByAbility } from '../text/phrases-items'
+import { roomText } from '../text/phrases-rooms'
 import type { Context, EventOf } from './context'
 import { LINE_WAITS, type LineWait } from './line-wait'
 import { byMaxMove } from './max-moves'
@@ -122,21 +124,23 @@ export function fieldActivate({ effect, line }: EventOf<'fieldActivate'>, ctx: C
 /**
  * A terrain's start, which TERRAIN set before (`terrain.ts`): its line and the fade to its
  * background. An ability with a line of its own says that one in place of the terrain's (Hadron
- * Engine).
+ * Engine). A room's start and Gravity's are their line alone.
  */
 export function fieldStart(event: EventOf<'fieldStart'>, ctx: Context): void {
   const { condition, cause, source, line } = event
+  const setter = source && ctx.mon(source)
   const own =
-    cause?.kind === 'ability' && source !== undefined
-      ? terrainByAbility(ctx.mon(source), cause.name)
+    cause?.kind === 'ability' && setter !== undefined
+      ? terrainByAbility(setter, cause.name)
       : undefined
-  ctx.print(line, own ?? terrainText(condition, 'start'))
+  ctx.print(line, own ?? roomText(condition, 'start', setter) ?? terrainText(condition, 'start'))
   fadeBackground(event, ctx)
 }
 
-/** A terrain's end: TERRAIN none, its line and the fade back. */
+/** A terrain's end: TERRAIN none, its line and the fade back. A room's end is its line alone. */
 export function fieldEnd(event: EventOf<'fieldEnd'>, ctx: Context): void {
+  const { condition, line } = event
   clearTerrain(event, ctx)
-  ctx.print(event.line, terrainText(event.condition, 'end'))
+  ctx.print(line, roomText(condition, 'end') ?? terrainText(condition, 'end'))
   fadeBackground(event, ctx)
 }

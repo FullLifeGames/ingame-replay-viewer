@@ -37,33 +37,33 @@ function replayJson(lines: readonly string[], gen = 7, head: readonly string[] =
   }
 }
 
-const TRICK_ROOM = [
-  '|move|p2a: Tyranitar|Trick Room|p2a: Tyranitar',
-  '|-fieldstart|move: Trick Room|[of] p2a: Tyranitar',
+const MUD_SPORT = [
+  '|move|p2a: Tyranitar|Mud Sport|p2a: Tyranitar',
+  '|-fieldstart|move: Mud Sport|[of] p2a: Tyranitar',
   '|turn|2',
-  '|move|p2a: Tyranitar|Trick Room|p2a: Tyranitar',
-  '|-fieldstart|move: Trick Room|[of] p2a: Tyranitar',
+  '|move|p2a: Tyranitar|Mud Sport|p2a: Tyranitar',
+  '|-fieldstart|move: Mud Sport|[of] p2a: Tyranitar',
 ]
 const MAGMA_STORM = [
   '|move|p1a: Fantasy Meadow|Magma Storm|p2a: Tyranitar',
   '|-damage|p2a: Tyranitar|80/100',
   '|-activate|p2a: Tyranitar|move: Magma Storm|[of] p1a: Fantasy Meadow',
 ]
-const TRICK_ROOM_KEY = '|-fieldstart| Trick Room'
+const MUD_SPORT_KEY = '|-fieldstart| Mud Sport'
 const MAGMA_STORM_DETAIL = 'the game has no line for Magma Storm starting; our words show'
 
 describe('the census of one replay', () => {
-  // Scene: Bob's Tyranitar sets Trick Room twice, Alice's Heatran, nicknamed, traps it in Magma Storm.
+  // Scene: Bob's Tyranitar sets Mud Sport twice, Alice's Heatran, nicknamed, traps it in Magma Storm.
   it('counts an unsupported line and a phrase fallback per row, with no name', () => {
-    const census = censusOf(replayJson([...TRICK_ROOM, '|turn|3', ...MAGMA_STORM]))
+    const census = censusOf(replayJson([...MUD_SPORT, '|turn|3', ...MAGMA_STORM]))
 
     expect(census).toEqual({
       gen: 7,
       format: '[Gen 7] OU',
       date: '2026-11-28',
       lines: [
-        { group: 'unsupported', key: TRICK_ROOM_KEY },
-        { group: 'unsupported', key: TRICK_ROOM_KEY },
+        { group: 'unsupported', key: MUD_SPORT_KEY },
+        { group: 'unsupported', key: MUD_SPORT_KEY },
         { group: 'phrase', key: MAGMA_STORM_DETAIL },
       ],
     })
@@ -73,7 +73,7 @@ describe('the census of one replay', () => {
   })
 
   it.each([
-    ['|-fieldend|move: Trick Room', '|-fieldend| Trick Room'],
+    ['|-fieldend|move: Water Sport', '|-fieldend| Water Sport'],
     ['|-start|p1a: Fantasy Meadow|confusion|[fatigue]', '|-start| Confusion [fatigue]'],
     [
       '|-transform|p2a: Ditto|p1a: Fantasy Meadow|[from] ability: Imposter',
@@ -130,19 +130,19 @@ const entry = (gen: number, ...keys: string[]): CensusReplay => ({
 })
 
 describe('the table by line and generation', () => {
-  // Scene: eleven Gen 7 replays, Trick Room twice in one; one Gen 8 replay with Trick Room once.
+  // Scene: eleven Gen 7 replays, Mud Sport twice in one; one Gen 8 replay with Mud Sport once.
   const census = [
-    entry(7, TRICK_ROOM_KEY, TRICK_ROOM_KEY, '|-clearboost|'),
+    entry(7, MUD_SPORT_KEY, MUD_SPORT_KEY, '|-clearboost|'),
     entry(7, '|-clearboost|'),
     ...Array.from({ length: 9 }, () => entry(7)),
-    entry(8, TRICK_ROOM_KEY),
+    entry(8, MUD_SPORT_KEY),
   ]
 
   it('counts replays and rows per generation, the highest share first, and marks the cut', () => {
     expect(censusRows(census)).toEqual([
       {
         group: 'unsupported',
-        key: TRICK_ROOM_KEY,
+        key: MUD_SPORT_KEY,
         gens: [
           { gen: 7, replays: 1, rows: 2, above: false },
           { gen: 8, replays: 1, rows: 1, above: true },
@@ -170,7 +170,7 @@ describe('the table by line and generation', () => {
       '| unsupported | `\\|-clearboost\\|` | 2 (18.2 %) | 2 | 0 (0 %) | 0 | Gen 7 |',
     )
     expect(lines).toContain(
-      '| unsupported | `\\|-fieldstart\\| Trick Room` | 1 (9.1 %) | 2 | 1 (50 %) | 1 | Gen 8 |',
+      '| unsupported | `\\|-fieldstart\\| Mud Sport` | 1 (9.1 %) | 2 | 1 (50 %) | 1 | Gen 8 |',
     )
     expect(lines).toContain('| Gen 8 | AlikeRefusal | yes | 1 |')
   })

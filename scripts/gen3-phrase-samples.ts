@@ -10,6 +10,7 @@ import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
 import { FIELD_TEMPLATES } from '../src/gen3/text/phrases-field.ts'
 import { HP_TEMPLATES } from '../src/gen3/text/phrases-hp.ts'
 import { ITEM_TEMPLATES } from '../src/gen3/text/phrases-items.ts'
+import { ROOM_TEMPLATES } from '../src/gen3/text/phrases-rooms.ts'
 import { CANT_TEMPLATES, STATUS_TEMPLATES } from '../src/gen3/text/phrases-status.ts'
 import { TURN_TEMPLATES } from '../src/gen3/text/phrases-turn.ts'
 import { TYPE_TEMPLATES } from '../src/gen3/text/phrases-types.ts'
@@ -52,6 +53,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   status: STATUS_TEMPLATES,
   cant: CANT_TEMPLATES,
   field: FIELD_TEMPLATES,
+  rooms: ROOM_TEMPLATES,
   effects: EFFECT_TEMPLATES,
   turns: TURN_TEMPLATES,
   types: TYPE_TEMPLATES,
