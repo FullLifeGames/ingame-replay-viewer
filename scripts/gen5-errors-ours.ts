@@ -132,16 +132,22 @@ export const OUR_PARTS: OurParts = {
     'pkm-fields.ts memberValues GENDER_CONSTANTS[p.gender]',
     'routine-layout.ts checkLayout boot[0]',
   ],
-  "a live battle's refusal by its kind, with a name and a level of the request or the log's generation or turn, which the page words":
+  "a live battle's refusal by its kind, with a name, a level and a move ID of the request or the log's generation or turn, which the page words":
     [
       "backend/live-party.ts checkOwn { kind: 'illusion', name: mon.name }",
       "backend/live-party.ts checkOwn { kind: 'level', name: mon.name, level: mon.level }",
       "backend/live-party.ts farShown { kind: 'preview' }",
+      "backend/live-party.ts moveOf { kind: 'move', id }",
       'backend/live-refusal.ts module message',
       "backend/live-replay.ts liveStart { kind: 'double' }",
       "backend/live-replay.ts liveStart { kind: 'gen', gen }",
       "backend/live-replay.ts liveStart { kind: 'turn', turn }",
       'backend/live-replay.ts liveStart String(turn)',
+    ],
+  "a live battle's stop by its kind, with a move's name of @pkmn, a slot of the party and the base species there in the game and in the request, which the page words":
+    [
+      "live-round.ts movePick { kind: 'move', move: name }",
+      "live-round.ts switchPick { kind: 'slot', slot: slot + 1, game: holds, showdown: asked }",
     ],
   'a name of @pkmn or of the log': [
     "live-round.ts movePick nameOfNumber('move', move)",

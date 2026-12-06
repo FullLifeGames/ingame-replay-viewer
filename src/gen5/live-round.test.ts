@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NO_BATTLE } from '../live/battle'
 import { buildBattleScript } from '../script/build'
+import { playStopOf } from './backend/live-refusal'
 import { liveStart } from './backend/live-replay'
 import { LIVE_TEAMS, startedBattle } from './backend/live-testing'
 import { baseSpecie, gen5Move } from './backend/names'
@@ -99,6 +100,10 @@ describe('pickOf', () => {
 
   it('throws by name on a move the front does not know', () => {
     expect(() => pickOf(MOVE, move('Surf'), HELD)).toThrow(/Surf/)
+    expect(playStopOf(() => pickOf(MOVE, move('Surf'), HELD))).toEqual({
+      kind: 'move',
+      move: 'Surf',
+    })
   })
 
   it('gives a switch by its slot in the party order of now', () => {
@@ -110,6 +115,12 @@ describe('pickOf', () => {
   it('throws by name when the slot holds another base species than the request', () => {
     const held = ['Starmie', 'Dragonite', 'Ferrothorn']
     expect(() => pickOf(MOVE, { kind: 'switch', slot: 1 }, held)).toThrow(/Dragonite.*Ferrothorn/)
+    expect(playStopOf(() => pickOf(MOVE, { kind: 'switch', slot: 1 }, held))).toEqual({
+      kind: 'slot',
+      slot: 2,
+      game: 'Dragonite',
+      showdown: 'Ferrothorn',
+    })
   })
 
   // Scene: the client answered with no Pokémon to send, or the player opened the bag or ran.

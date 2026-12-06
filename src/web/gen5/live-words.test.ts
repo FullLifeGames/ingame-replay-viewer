@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import type { LiveReason } from '../../gen5/live-round'
-import { LATE_LINE, refusalLine, refusedLine, showdownLine, stopLine } from './live-words'
+import { LiveRefusalError, LiveStopError } from '../../gen5/backend/live-refusal'
+import {
+  errorLine,
+  LATE_LINE,
+  refusalLine,
+  refusedLine,
+  showdownLine,
+  stopLine,
+} from './live-words'
 
 const REASONS: readonly LiveReason[] = [
   'absent',
@@ -50,5 +58,32 @@ describe('the status line', () => {
 
   it('sends the player to the Showdown tab when it stops', () => {
     expect(stopLine('the log changed block b4')).toMatch(/b4.*Showdown tab/)
+  })
+
+  it('names the move Gen 5 lacks', () => {
+    expect(refusedLine({ kind: 'move', id: 'moonblast' })).toBe(
+      'Black 2 does not know the move moonblast of your team. Play it in your Showdown tab.',
+    )
+  })
+
+  // Scene: the game's front and Showdown's hold different moves, as after a Transform the game did
+  // not play, and the player picks one Showdown's front lacks.
+  it('says why it stopped in words a player reads', () => {
+    const move = new LiveStopError('the game picked Surf', { kind: 'move', move: 'Surf' })
+    expect(errorLine(move)).toBe(
+      'Black 2 stopped following this battle: you picked Surf in Black 2, and your Pokémon on Showdown does not know it. Finish it in your Showdown tab.',
+    )
+    const slot = { kind: 'slot', slot: 2, game: 'Dragonite', showdown: 'Ferrothorn' } as const
+    expect(errorLine(new LiveStopError('the game holds Dragonite', slot))).toBe(
+      'Black 2 stopped following this battle: the game holds Dragonite in slot 2 of your team, and Showdown holds Ferrothorn there. Finish it in your Showdown tab.',
+    )
+  })
+
+  it('says a refusal by its words and any other error as the stop', () => {
+    const preview = new LiveRefusalError('no preview', { kind: 'preview' })
+    expect(errorLine(preview)).toBe(refusedLine({ kind: 'preview' }))
+    expect(errorLine(new Error('the log changed block b4'))).toBe(
+      stopLine('the log changed block b4'),
+    )
   })
 })

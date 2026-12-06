@@ -8,6 +8,7 @@ import type { Protocol } from '@pkmn/protocol'
 import { answerTo, type PlayerPick } from '../live/answer.ts'
 import type { LiveBattle } from '../live/battle.ts'
 import type { BattleScript } from '../script/events.ts'
+import { LiveStopError } from './backend/live-refusal.ts'
 import type { LiveStart } from './backend/live-replay.ts'
 import { baseSpecie, gen5, nameOfNumber } from './backend/names.ts'
 import { FRONT_SLOT, sendInSwap } from './backend/party-state.ts'
@@ -63,7 +64,8 @@ function movePick(request: Protocol.Request, move: number): PlayerPick | { reaso
   const known = request.side.pokemon[FRONT_SLOT]?.moves ?? []
   if (known.some((id) => moveNum(id) === move)) return { reason: 'locked' }
   const name = nameOfNumber('move', move) ?? 'a move'
-  throw new Error(`the game picked ${name}, which Showdown's front does not know`)
+  const stop = { kind: 'move', move: name } as const
+  throw new LiveStopError(`the game picked ${name}, which Showdown's front does not know`, stop)
 }
 
 function switchPick(request: Protocol.Request, slot: number, held: readonly string[]) {
@@ -72,7 +74,9 @@ function switchPick(request: Protocol.Request, slot: number, held: readonly stri
   if (member !== undefined && holds !== undefined) {
     const asked = baseSpecie(member.speciesForme).name
     if (asked !== holds) {
-      throw new Error(`the game holds ${holds} at slot ${String(slot + 1)}, Showdown ${asked}`)
+      const stop = { kind: 'slot', slot: slot + 1, game: holds, showdown: asked } as const
+      const at = String(slot + 1)
+      throw new LiveStopError(`the game holds ${holds} at slot ${at}, Showdown ${asked}`, stop)
     }
   }
   return { kind: 'switch', slot } as const

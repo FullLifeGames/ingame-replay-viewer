@@ -36,7 +36,9 @@ type ActiveMove = Protocol.Request.ActivePokemon['moves'][number]
  * active list adds it to Hidden Power's. */
 function moveOf(id: string) {
   const found = gen5.moves.get(id) ?? gen5.moves.get(id.replace(/\d+$/, ''))
-  if (found === undefined) throw new Error(`no Gen 5 move of the request’s ${id}`)
+  if (found === undefined) {
+    throw new LiveRefusalError(`no Gen 5 move of the request’s ${id}`, { kind: 'move', id })
+  }
   return found
 }
 

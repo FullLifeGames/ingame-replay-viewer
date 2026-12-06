@@ -1,7 +1,12 @@
 // Every sentence of live play in Black 2 (#177), in one place: the page's status line, and the
 // lines of ours that Black 2 prints in its text box. A line for the text box keeps to the font's
 // characters, so it writes "Pokemon" without the accent.
-import type { Refusal } from '../../gen5/backend/live-refusal.ts'
+import {
+  LiveRefusalError,
+  LiveStopError,
+  type PlayStop,
+  type Refusal,
+} from '../../gen5/backend/live-refusal.ts'
 import type { LiveReason } from '../../gen5/live-round.ts'
 
 export const LIVE_LOADING = 'Loading the numbers for live play.'
@@ -36,7 +41,27 @@ export function refusedLine(refusal: Refusal): string {
       return `Black 2 plays singles only, and this battle is a double. ${play}`
     case 'turn':
       return `Black 2 joins a battle at its first turn only, and this one is at turn ${String(refusal.turn)}. ${play}`
+    case 'move':
+      return `Black 2 does not know the move ${refusal.id} of your team. ${play}`
   }
+}
+
+/** Why Black 2 stopped following a battle it played, for the stop's line. */
+function stopWhy(stop: PlayStop): string {
+  switch (stop.kind) {
+    case 'move':
+      return `you picked ${stop.move} in Black 2, and your Pokémon on Showdown does not know it`
+    case 'slot':
+      return `the game holds ${stop.game} in slot ${String(stop.slot)} of your team, and Showdown holds ${stop.showdown} there`
+  }
+}
+
+/** The status line for an error of the build or the play: a refusal or a stop by its words, else
+ * the stop with the error's message. */
+export function errorLine(error: unknown): string {
+  if (error instanceof LiveRefusalError) return refusedLine(error.refusal)
+  if (error instanceof LiveStopError) return stopLine(stopWhy(error.stop))
+  return stopLine((error as Error).message)
 }
 
 /** The line Black 2 prints when the player's pick has no answer, before the menu opens again. */

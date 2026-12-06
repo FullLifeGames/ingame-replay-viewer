@@ -1,4 +1,4 @@
-import type { StatsTable } from '@pkmn/data'
+import type { ID, StatsTable } from '@pkmn/data'
 import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
@@ -161,6 +161,18 @@ describe('the near party from the request', () => {
       kind: 'level',
       name: 'Egg',
       level: 50,
+    })
+  })
+
+  // Scene: the request names a move that Gen 5 lacks, which a custom rule could let in.
+  it('refuses a near move that Gen 5 lacks by its ID', () => {
+    const { script, request } = startedBattle({ p1: [ROTOM], p2: FOES })
+    const [rotom] = request.side.pokemon
+    const odd = rotom && { ...rotom, moves: ['moonblast' as ID, ...rotom.moves.slice(1)] }
+    const doctored = { ...request, side: { ...request.side, pokemon: odd ? [odd] : [] } }
+    expect(refusalOf(() => liveTeams(script, doctored, chars))).toEqual({
+      kind: 'move',
+      id: 'moonblast',
     })
   })
 

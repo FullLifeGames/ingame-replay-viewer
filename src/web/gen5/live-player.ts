@@ -10,7 +10,6 @@
 // hook, main RAM, the status line and the build files come in as parameters.
 import type { Protocol } from '@pkmn/protocol'
 
-import { LiveRefusalError } from '../../gen5/backend/live-refusal.ts'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type {
   Gen5Hook,
@@ -29,6 +28,7 @@ import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import { LiveFollow } from './live-follow.ts'
 import {
+  errorLine,
   LATE_LINE,
   LIVE_ENDED,
   LIVE_LOADING,
@@ -37,7 +37,6 @@ import {
   LIVE_WAITING,
   loadFailedLine,
   refusalLine,
-  refusedLine,
   showdownLine,
   stopLine,
 } from './live-words.ts'
@@ -66,12 +65,6 @@ interface Running {
   request?: Protocol.Request | undefined
   log: string
 }
-
-/** The sentence for an error of the build or the play: a refusal by its words, else the stop. */
-const stopOf = (error: unknown) =>
-  error instanceof LiveRefusalError
-    ? refusedLine(error.refusal)
-    : stopLine((error as Error).message)
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
 const playingLine = (print: string | undefined) => (print === LATE_LINE ? LATE_LINE : LIVE_PLAYING)
@@ -149,7 +142,7 @@ class LivePlayer {
     try {
       run()
     } catch (error) {
-      this.stop(stopOf(error))
+      this.stop(errorLine(error))
     }
   }
 
