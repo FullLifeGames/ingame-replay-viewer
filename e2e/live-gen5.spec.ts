@@ -71,7 +71,7 @@ test.afterAll(async () => {
 const VITE_SOCKET = 'ws://127.0.0.1:5183/'
 
 test.beforeEach(async ({ browser }) => {
-  tabs = await openTabs(browser, script, [servers.showdown, GEN5], [VITE_SOCKET])
+  tabs = await openTabs(browser, script, [servers.showdown, GEN5], { sockets: [VITE_SOCKET] })
 })
 
 // Spec 7, "leaves the two origins never", after every test.
@@ -143,7 +143,7 @@ async function frame(tab: Page, name: string): Promise<void> {
 }
 
 test('offers the add-on when it finds none', async ({ browser }) => {
-  const bare = await openTabs(browser, '', [GEN5], [VITE_SOCKET])
+  const bare = await openTabs(browser, '', [GEN5], { sockets: [VITE_SOCKET] })
   const tab = await bare.open(`${GEN5}/?live=1`)
   await expect(tab.locator('#link')).toHaveText(SAID.noAddon, { timeout: 60_000 })
   await expect(tab.locator('#live-install a')).toHaveAttribute('href', '/live/addon.user.js')

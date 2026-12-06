@@ -6,7 +6,13 @@
 // connection, and the practice battle's stand-in opens its own socket to Showdown alone.
 import { createServer, type Server, type ServerResponse } from 'node:http'
 
-import type { Browser, BrowserContext, Disposable, Page } from '@playwright/test'
+import type {
+  Browser,
+  BrowserContext,
+  BrowserContextOptions,
+  Disposable,
+  Page,
+} from '@playwright/test'
 
 import { ISOLATION } from '../scripts/gen5-files.ts'
 
@@ -166,14 +172,22 @@ export interface Write {
   readonly deleted: boolean
 }
 
+/** What a context's tabs may open beyond the origins, and the context's own options. */
+export interface TabOptions {
+  /** The websockets the tabs may open, by address without the query. */
+  readonly sockets?: readonly string[]
+  /** The context's options, such as the viewport a Gen 5 run sets. */
+  readonly context?: BrowserContextOptions
+}
+
 /** The manager's stand-in for one browser context: its store, its tabs and the request guard. */
 export async function openTabs(
   browser: Browser,
   script: string,
   origins: readonly string[],
-  sockets: readonly string[] = [],
+  { sockets = [], context: options }: TabOptions = {},
 ) {
-  const context = await browser.newContext()
+  const context = await browser.newContext(options)
   const aborted = await guard(context, origins, sockets)
   const store = new Map<string, unknown>()
   const writes: Write[] = []

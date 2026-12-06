@@ -306,7 +306,7 @@ const hostOf = (line: string): string =>
 
 test('plays a practice battle to its end through the add-on', async ({ browser }) => {
   test.setTimeout(420_000)
-  const tabs = await openTabs(browser, script, [PAGE, STAND_IN], [SOCKET])
+  const tabs = await openTabs(browser, script, [PAGE, STAND_IN], { sockets: [SOCKET] })
   const frames: Frames = { sent: [], received: [] }
   const found = await findBattle(tabs, frames)
   const run: Run = { ...found, p: await joinBattle(tabs) }
