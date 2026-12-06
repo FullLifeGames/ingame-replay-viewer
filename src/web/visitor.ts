@@ -8,7 +8,7 @@ import { PLAYED_GENS_TEXT } from '../gen3/backend'
 import { Gen3Error, GenerationRefusal } from '../gen3/errors'
 import { BpsError } from '../patch/bps-format'
 import { SlotError, SlotMismatchError } from '../patch/slot'
-import { GameTypeRefusal, ScriptError } from '../script/errors'
+import { AlikeRefusal, GameTypeRefusal, ScriptError } from '../script/errors'
 import { lineNumber } from '../script/lines'
 import { ReplayError } from '../script/replay'
 import { EmulatorError } from './emulator'
@@ -51,6 +51,10 @@ export const VISITOR_LINES = {
   },
   gameType: {
     text: 'This replay is not a singles or doubles battle (Showdown calls it "{gameType}"). The viewer plays singles and doubles for now.',
+    report: false,
+  },
+  alike: {
+    text: "At line {line}, this replay's battle log names two Pokémon of one team the same way, by name and details. The viewer cannot tell them apart.",
     report: false,
   },
   linkInput: {
@@ -201,6 +205,10 @@ const RULES: readonly Rule[] = [
   (error) =>
     error instanceof GameTypeRefusal
       ? { name: 'gameType', values: { gameType: clip(error.gameType, SLOT_LONGEST) } }
+      : undefined,
+  (error) =>
+    error instanceof AlikeRefusal
+      ? { name: 'alike', values: { line: String(lineNumber(error.line)) } }
       : undefined,
   (error, { source }) => {
     const name = source === undefined ? undefined : REPLAY_LINES[source]

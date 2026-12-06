@@ -39,6 +39,14 @@ const identityOf = ({ searchid }: Pick<Details, 'searchid'>): string =>
   searchid.replace(/, tera:\w+/, '')
 
 /**
+ * A Pokémon that takes its own entry of Team Preview while another entry that has appeared shows
+ * the same name and details. The build refuses the log by its line (AlikeRefusal).
+ */
+export class AlikeInTeam extends Error {
+  override name = 'AlikeInTeam'
+}
+
+/**
  * A side whose team members keep their index. The client makes a new entry for a Pokémon that comes
  * in when its own entry fainted or stands in place, as a disguise's does, or left last in a double.
  * It then drops one of the two, and every member after that one moves up. Here the new entry takes
@@ -49,12 +57,23 @@ class SteadySide extends Side {
     const index = replaceSlot >= 0 ? replaceSlot : this.entryOf(details)
     const size = this.team.length + (index >= 0 ? 0 : 1)
     const replaced = this.team[index]
+    if (replaced !== undefined && !replaced.searchid) this.refuseAlike(details, replaced)
     const pokemon = super.addPokemon(details, index)
     if (this.team.length !== size) throw new Error('the client dropped another team member')
     indices.set(pokemon, this.team.indexOf(pokemon))
     // An entry a switch line named has shown its species; Team Preview's may hide a forme.
     shown.set(pokemon, replaced?.searchid ? shownSpeciesOf(replaced) : details.speciesForme)
     return pokemon
+  }
+
+  /**
+   * Refuses a Pokémon that takes `entry` of Team Preview while another entry that has appeared
+   * shows it by the same name and details: two alike, which no later line tells apart.
+   */
+  private refuseAlike(details: Details, entry: Pokemon): void {
+    const alike = (member: Pokemon) =>
+      member !== entry && Boolean(member.searchid) && identityOf(member) === identityOf(details)
+    if (details.searchid && this.team.some(alike)) throw new AlikeInTeam()
   }
 
   /**

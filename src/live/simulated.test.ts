@@ -36,10 +36,14 @@ function setOf(name: string, ability: string, moves: readonly string[]): Pokemon
   return { ...set, gender: '', evs: stats, ivs, level: 100 }
 }
 
-/** Six species with moves each can learn, three of four of them doing damage. */
+/**
+ * Six different species with moves each can learn, three of four of them doing damage. Two alike
+ * that the log names the same way would be refused (AlikeRefusal, #171).
+ */
 function teamFrom(prng: PRNG): PokemonSet[] {
-  return SIX.map(() => {
-    const { id, name, abilities } = prng.sample(SPECIES)
+  const drawn = new Set<(typeof SPECIES)[number]>()
+  while (drawn.size < SIX.length) drawn.add(prng.sample(SPECIES))
+  return [...drawn].map(({ id, name, abilities }) => {
     const pool = [...gen5.species.getMovePool(id)].map((move) => gen5.moves.get(move))
     prng.shuffle(pool)
     const hits = pool.filter(({ category }) => category !== 'Status').slice(0, 3)
