@@ -18,6 +18,7 @@ describe('the charge turns', () => {
       stringId: 'STRINGID_PKMNTOOKSUNLIGHT',
       animationFirst: false,
       semiInvulnerable: false,
+      liftsTarget: false,
     })
     expect(chargeTurnOf('Skull Bash')?.animationFirst).toBe(true)
     expect(chargeTurnOf('Earthquake')).toBeUndefined()
@@ -30,5 +31,12 @@ describe('the charge turns', () => {
     const withCondition = CHARGING.filter((move) => move.condition !== undefined)
     expect(hiding.map(({ name }) => name)).toEqual(withCondition.map(({ name }) => name))
     expect(hiding).toHaveLength(4)
+  })
+
+  // Sky Drop came with Gen 5; its effect holds its target in the sky with its user (#146).
+  it('lift the target of Sky Drop alone, which hides its user too', () => {
+    expect(chargeTurnOf('Sky Drop')).toMatchObject({ semiInvulnerable: true, liftsTarget: true })
+    const lifting = Dex.moves.all().filter((move) => chargeTurnOf(move.name)?.liftsTarget === true)
+    expect(lifting.map(({ name }) => name)).toEqual(['Sky Drop'])
   })
 })

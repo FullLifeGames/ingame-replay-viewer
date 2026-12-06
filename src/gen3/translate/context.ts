@@ -89,6 +89,8 @@ export interface Hidden {
   readonly who: PokemonRef
   /** The move whose charge hid it. */
   readonly move: string
+  /** The user of the Sky Drop that lifted it, whose hit or faint brings it down (#146). */
+  readonly liftedBy?: PokemonRef
   /** The index in `script.events` of the event after which it shows again, once known. */
   pendingAt?: number
 }
