@@ -1,8 +1,9 @@
 // The practice battle in Chromium (#178): the local Showdown server on loopback with its random
 // player, our stand-in for Showdown's client and our bare live page, with the built user script in
-// both tabs through the script manager's stand-in (e2e/live-tabs.ts). Tab S picks a sample team,
-// finds a Gen 5 OU battle, picks the lead at Team Preview and reloads, as a player does on Showdown;
-// tab P joins it and plays it to its end with seeded presses. The pages build into a folder of the
+// both tabs through the script manager's stand-in (e2e/live-tabs.ts). Tab S, at `/` with one of
+// the two clients, picks a sample team, finds a Gen 5 OU battle and picks the lead at Team Preview,
+// with no reload (ADR 0011); tab P joins it and plays it to its end with seeded presses. The battle
+// runs once per client. The pages build into a folder of the
 // e2e's own, and the server on its port runs from its own copy of the checkout, so the fetched
 // checkout's config stays as it was (checked by its hash). The guard (scripts/live-guard.ts) sits
 // in every server process and in this one; the browser reaches the two origins and the stand-in's
@@ -18,8 +19,7 @@ import type { LiveRoutes } from '../scripts/gen5-built.ts'
 import { seededRandom } from '../scripts/live-opponent.ts'
 import { refusedHost, unexpectedRefusals } from '../scripts/live-refused.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from '../scripts/live-serve.ts'
-import { type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
-import { messageOf } from '../src/live/message.ts'
+import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import {
   type BattleValue,
   type ChoiceValue,
@@ -29,7 +29,8 @@ import {
 } from '../src/live/relay.ts'
 import { PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
-import { openTabs, type Tabs, type Write } from './live-tabs.ts'
+import { checkChat, type Frames, watch } from './live-practice-steps.ts'
+import { CLIENT_OBJECT, openTabs, type Tabs, type Write } from './live-tabs.ts'
 
 const PORTS = { page: 5186, standIn: 5187, showdown: 5191 }
 const PAGE = `http://127.0.0.1:${String(PORTS.page)}`
@@ -45,28 +46,25 @@ const REASONS = new Set(Object.values(SAID.reasons).filter((said) => said !== SA
 /** A choice for a request long past: the battle's first request has the ID 1. */
 const LATE = 'move 1|1'
 
+/** The stand-in's two clients, as the player picks one in `#client`. */
+type Client = keyof typeof CLIENT_OBJECT
+
 /** What the tabs' windows offer to `evaluate`; the e2e compiles without the DOM types. */
 interface Scope {
   irvAddon: { choose(choice: string): number }
-  app: { send(text: string, room: string): void }
 }
 
-/** Tab S's socket frames over every load of the tab, and when the challenge and the battle's
- * start passed, in ms. */
-interface Frames {
-  sent: string[]
-  received: string[]
-  challengedAt?: number
-  initAt?: number
-}
+/** The stand-in's client object, under its name in `CLIENT_OBJECT`. */
+type ClientScope = Record<string, { send(text: string, room: string): void } | undefined>
 
 interface Run {
   readonly tabs: Tabs
   readonly s: Page
   readonly p: Page
+  readonly client: Client
   readonly room: string
   readonly frames: Frames
-  /** Frames S sent before its join. */
+  /** Frames S sent up to its lead. */
   readonly joinedAt: number
 }
 
@@ -132,41 +130,42 @@ function chatter(): (frame: string) => void {
   }
 }
 
-function watch(tab: Page, frames: Frames, onFrame: (frame: string) => void): void {
-  tab.on('websocket', (socket) => {
-    socket.on('framesent', ({ payload }) => {
-      frames.sent.push(String(payload))
-      if (String(payload).startsWith('|/challenge ')) frames.challengedAt ??= Date.now()
-    })
-    socket.on('framereceived', ({ payload }) => {
-      frames.received.push(String(payload))
-      if (/^\|init\|battle$/m.test(String(payload))) frames.initAt ??= Date.now()
-      onFrame(String(payload))
-    })
-  })
+/** The stand-in's client, chosen as the player does before a battle: a change reloads the tab at
+ * `/`. */
+async function pickClient(s: Page, client: Client): Promise<void> {
+  const status = s.locator('#status')
+  await expect(status).toContainText('You play as', { timeout: 30_000 })
+  const select = s.locator('#client')
+  if ((await select.inputValue()) !== client) {
+    const loaded = s.waitForEvent('load')
+    await select.selectOption(client)
+    await loaded
+    await expect(status).toContainText('You play as', { timeout: 30_000 })
+  }
+  await expect(select).toHaveValue(client)
 }
 
-/** Tab S at `/`: the first sample team, "Find a battle", the battle's address, the lead at Team
- * Preview, the reload a player makes. */
-async function findBattle(tabs: Tabs, frames: Frames): Promise<Omit<Run, 'p'>> {
+/** Tab S at `/` with `client`: the first sample team, "Find a battle", the battle's address and
+ * the lead at Team Preview, with no reload. */
+async function findBattle(tabs: Tabs, frames: Frames, client: Client): Promise<Omit<Run, 'p'>> {
   const chat = chatter()
   const s = await tabs.open(`${STAND_IN}/`, (tab) => {
     watch(tab, frames, chat)
   })
+  await pickClient(s, client)
   const status = s.locator('#status')
-  await expect(status).toContainText('You play as', { timeout: 30_000 })
   await s.locator('#team').selectOption('0')
   await s.locator('#find').click()
   await expect(status).toContainText('Showdown checks both teams')
   await s.waitForURL(/\/battle-/, { timeout: 60_000 })
   await expect(status).toHaveText('Pick your lead.', { timeout: 30_000 })
   await s.locator('#leads button').first().click()
-  await expect(status).toContainText('Reload this tab')
+  await expect(status).toContainText('You are in your battle')
   await expect(s.locator('#leads')).toBeHidden()
-  await tabs.reload(s)
-  await expect(status).toContainText('You are in your battle', { timeout: 30_000 })
   const room = new URL(s.url()).pathname.slice(1)
-  return { tabs, s, room, frames, joinedAt: frames.sent.length }
+  const lead = `${room}|/choose team `
+  await expect.poll(() => frames.sent.some((frame) => frame.startsWith(lead))).toBe(true)
+  return { tabs, s, client, room, frames, joinedAt: frames.sent.length }
 }
 
 /** Tab P: our live page, "Join my battle", the first request's buttons. */
@@ -215,17 +214,19 @@ async function reloadShowdown(run: Run): Promise<void> {
 }
 
 async function refuseLate(run: Run): Promise<void> {
-  const { p, s, room, frames } = run
+  const { p, s, room, frames, client } = run
   const sentBefore = frames.sent.length
   await p.evaluate((choice) => (globalThis as unknown as Scope).irvAddon.choose(choice), LATE)
   await expect(p.locator('#answer')).toHaveText(SAID.refusals.late)
   expect(frames.sent.length).toBe(sentBefore)
   const receivedBefore = frames.received.length
   await s.evaluate(
-    ([choice, at]) => {
-      ;(globalThis as unknown as Scope).app.send(`/choose ${choice}`, at)
+    ([choice, at, name]) => {
+      const object = (globalThis as unknown as ClientScope)[name]
+      if (object === undefined) throw new Error(`no ${name} in the stand-in`)
+      object.send(`/choose ${choice}`, at)
     },
-    [LATE, room] as const,
+    [LATE, room, CLIENT_OBJECT[client]] as const,
   )
   await expect
     .poll(() => frames.received.slice(receivedBefore).join('\n'))
@@ -275,68 +276,44 @@ function checkFrames(run: Run): void {
   expect(others[1]).toBe(`|/join ${run.room}`)
 }
 
-/** The server sends a join's log after the join, in a message of its own. */
-const FIRST_TURN = /^\|turn\|1$/m
-
-/**
- * Each line from the first chat line on in a frame S got for the battle that is no join, read
- * alone against the battle as it stood at turn 1: it leaves the log as it was. Returns the count of
- * lines read.
- */
-function checkChat(frames: Frames): number {
-  const bodies = frames.received
-    .filter((frame) => frame.startsWith('>battle-'))
-    .map((frame) => frame.slice(frame.indexOf('\n') + 1))
-  let started: LiveBattle = NO_BATTLE
-  for (const body of bodies) {
-    started = receive(started, body)
-    if (FIRST_TURN.test(started.log)) break
-  }
-  expect(started.log).toMatch(FIRST_TURN)
-  const chatted = bodies
-    .filter((body) => !messageOf(body).joins)
-    .filter((body) => messageOf(body).chat.length > 0)
-  const lines = chatted.flatMap((body) => messageOf(body).chat)
-  for (const line of lines) {
-    expect(receive(started, line.text).log, line.text).toBe(started.log)
-  }
-  return lines.length
+for (const client of ['old', 'new'] as const) {
+  test(`plays a practice battle to its end through the add-on (${client} client)`, async ({
+    browser,
+  }) => {
+    test.setTimeout(420_000)
+    const tabs = await openTabs(browser, script, [PAGE, STAND_IN], { sockets: [SOCKET] })
+    const frames: Frames = { sent: [], received: [] }
+    const found = await findBattle(tabs, frames, client)
+    const run: Run = { ...found, p: await joinBattle(tabs) }
+    const presses = await test.step('plays a practice battle to its end', () =>
+      playToEnd(run, seededRandom(11)))
+    await expect(run.p.locator('#sentence')).toHaveText(ENDED)
+    await test.step('sends each choice as one /choose and nothing else', () => {
+      checkFrames(run)
+    })
+    const chatLines = await test.step('keeps the chat out of the battle’s log', () =>
+      checkChat(frames))
+    expect(chatLines, 'chat lines read').toBeGreaterThanOrEqual(2)
+    await test.step('deletes the battle at the end', async () => {
+      const left = () => Object.values(RELAY_KEYS).filter((key) => tabs.store.has(key))
+      await expect.poll(left).toEqual([])
+    })
+    await test.step('connects to nothing off the machine', () => {
+      expect(unexpectedRefusals(live.showdown.refused())).toEqual([])
+      expect(tabs.aborted).toEqual([])
+      expect(tabs.errors).toEqual([])
+    })
+    const turns = Math.max(
+      ...frames.received.flatMap((f) =>
+        [...f.matchAll(/^\|turn\|(\d+)$/gm)].map((m) => Number(m[1])),
+      ),
+    )
+    const refused = live.showdown.refused().map(refusedHost)
+    const { challengedAt = NaN, initAt = NaN } = frames
+    const toInit = ((initAt - challengedAt) / 1000).toFixed(1)
+    process.stdout.write(
+      `live-practice: ${client} client, ${PRACTICE_FORMAT}, ${toInit} s from the challenge to |init|, ${String(turns)} turns, ${String(presses)} presses, ${String(chatLines)} chat lines; refused ${JSON.stringify(refused)}\n`,
+    )
+    await tabs.context.close()
+  })
 }
-
-test('plays a practice battle to its end through the add-on', async ({ browser }) => {
-  test.setTimeout(420_000)
-  const tabs = await openTabs(browser, script, [PAGE, STAND_IN], { sockets: [SOCKET] })
-  const frames: Frames = { sent: [], received: [] }
-  const found = await findBattle(tabs, frames)
-  const run: Run = { ...found, p: await joinBattle(tabs) }
-  const presses = await test.step('plays a practice battle to its end', () =>
-    playToEnd(run, seededRandom(11)))
-  await expect(run.p.locator('#sentence')).toHaveText(ENDED)
-  await test.step('sends each choice as one /choose and nothing else', () => {
-    checkFrames(run)
-  })
-  const chatLines = await test.step('keeps the chat out of the battle’s log', () =>
-    checkChat(frames))
-  expect(chatLines, 'chat lines read').toBeGreaterThanOrEqual(2)
-  await test.step('deletes the battle at the end', async () => {
-    const left = () => Object.values(RELAY_KEYS).filter((key) => tabs.store.has(key))
-    await expect.poll(left).toEqual([])
-  })
-  await test.step('connects to nothing off the machine', () => {
-    expect(unexpectedRefusals(live.showdown.refused())).toEqual([])
-    expect(tabs.aborted).toEqual([])
-    expect(tabs.errors).toEqual([])
-  })
-  const turns = Math.max(
-    ...frames.received.flatMap((f) =>
-      [...f.matchAll(/^\|turn\|(\d+)$/gm)].map((m) => Number(m[1])),
-    ),
-  )
-  const refused = live.showdown.refused().map(refusedHost)
-  const { challengedAt = NaN, initAt = NaN } = frames
-  const toInit = ((initAt - challengedAt) / 1000).toFixed(1)
-  process.stdout.write(
-    `live-practice: ${PRACTICE_FORMAT}, ${toInit} s from the challenge to |init|, ${String(turns)} turns, ${String(presses)} presses, ${String(chatLines)} chat lines; refused ${JSON.stringify(refused)}\n`,
-  )
-  await tabs.context.close()
-})
