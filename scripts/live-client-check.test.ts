@@ -45,6 +45,20 @@ describe('the check of Showdown’s client', () => {
     expect(code).toBe(0)
   })
 
+  // The add-on reads `PS` from the window. The new client's page loads the built `client-main.js`
+  // as a classic script, and the build turns `export const PS` into a top-level `var`.
+  it('watches the build that puts the new client’s object on the window', () => {
+    const anchors = (path: string) =>
+      CLIENT_FILES.find((file) => file.path === path)?.anchors.map(({ text }) => text)
+    expect(anchors('play.pokemonshowdown.com/index-new.html')).toEqual([
+      '<script defer src="/js/client-main.js',
+    ])
+    expect(anchors('.babelrc')).toEqual([
+      '"remove-import-export"',
+      '"@babel/plugin-transform-block-scoping"',
+    ])
+  })
+
   it('names the anchor and the file when `receive` is renamed', async () => {
     const OLD = 'play.pokemonshowdown.com/src/oldclient/client.js'
     const renamed = standIn((path, text) =>
@@ -66,11 +80,13 @@ describe('the check of Showdown’s client', () => {
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-main.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-connection.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/.htaccess`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-new.html`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/.babelrc`,
     ])
     await expect(rawOnly(fetch)('https://play.pokemonshowdown.com/.htaccess')).rejects.toThrow(
       /raw\.githubusercontent\.com/,
     )
-    expect(asked).toHaveLength(4)
+    expect(asked).toHaveLength(6)
   })
 
   it('counts every anchor of a file it cannot read as missing, with the answer', async () => {

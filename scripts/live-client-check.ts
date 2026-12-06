@@ -1,8 +1,9 @@
-// The change check of live play (#178, D7). The add-on hooks Showdown's own client: the old one's
-// `app` and the new one's `PS`, each with `receive` and `send`. This script reads four files of the
-// client's public source at a ref from GitHub's raw host alone and looks for the names and
-// signatures the add-on relies on. It prints each anchor found or missing and exits 1 on a missing
-// one. The anchors are names and signatures, no copied code. It never asks Showdown's own servers.
+// The change check of live play (#178, D7). The add-on hooks the `receive` of Showdown's own client
+// and calls its `send`: the old one's `app` and the new one's `PS`, both read from the window. This
+// script reads six files of the client's public source at a ref from GitHub's raw host alone and
+// looks for the names, signatures and build settings the add-on relies on. It prints each anchor
+// found or missing and exits 1 on a missing one. The anchors are names, no copied code. It never
+// asks Showdown's own servers.
 //
 //   node scripts/live-client-check.ts [--ref <ref>]      (master by default)
 //
@@ -55,6 +56,28 @@ export const CLIENT_FILES: readonly ClientFile[] = [
     anchors: [
       { text: 'index-old.html', role: 'the old client’s page' },
       { text: 'RewriteRule ^battle-', role: 'the rule for battle- addresses' },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/index-new.html',
+    anchors: [
+      {
+        text: '<script defer src="/js/client-main.js',
+        role: 'the new client’s page loads its object as a classic script',
+      },
+    ],
+  },
+  {
+    path: '.babelrc',
+    anchors: [
+      {
+        text: '"remove-import-export"',
+        role: 'the build drops the export of the new client’s object',
+      },
+      {
+        text: '"@babel/plugin-transform-block-scoping"',
+        role: 'the build declares the new client’s object with var, so it lands on the window',
+      },
     ],
   },
 ]

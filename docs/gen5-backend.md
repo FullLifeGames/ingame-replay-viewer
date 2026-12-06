@@ -306,15 +306,16 @@ On 6 December 2026 the run played its battle whole on the build machine in 52 mi
 
 ### The change check
 
-The add-on relies on names in Showdown's client. In the Showdown tab it gives up when neither `app` nor `PS` shows within 10 s, and `#link` says "Showdown changed its page. Play on in the Showdown tab." To catch such a change before a battle, `node scripts/live-client-check.ts [--ref <ref>]` reads the client's public source (smogon/pokemon-showdown-client, `master` by default) and looks for ten anchors, names and signatures the add-on relies on:
+The add-on relies on names in Showdown's client. In the Showdown tab it gives up when neither `app` nor `PS` shows within 10 s, and `#link` says "Showdown changed its page. Play on in the Showdown tab." To catch such a change before a battle, `node scripts/live-client-check.ts [--ref <ref>]` reads the client's public source (smogon/pokemon-showdown-client, `master` by default) and looks for thirteen anchors, names, signatures and build settings the add-on relies on:
 
 - in the old client (`play.pokemonshowdown.com/src/oldclient/client.js`): the object it puts on the window, its `receive`, its `send`, and its socket that hands each message to `receive`;
 - in the new client (`play.pokemonshowdown.com/src/client-main.ts` and `client-connection.ts`): its object, its `receive`, its `send`, and its socket that hands each message to `receive`;
-- in the site's rewrite rules (`play.pokemonshowdown.com/.htaccess`): the old client's page and the rule for `battle-` addresses.
+- in the site's rewrite rules (`play.pokemonshowdown.com/.htaccess`): the old client's page and the rule for `battle-` addresses;
+- in the new client's page (`play.pokemonshowdown.com/index-new.html`) and its build settings (`.babelrc`): the page loads the built `client-main.js` as a classic script, and the build drops `export` and turns `const` into `var`. So `export const PS` becomes a top-level `var`, a property of the window, where the add-on reads it.
 
 It prints each anchor as found or missing, with its file and its role, and exits 1 on a missing anchor or on a file it cannot read. It reads from GitHub's raw host alone: it refuses any other address before it asks and follows no redirect, so it never asks Showdown's own servers. CI does not run it, since a change in another project would turn our check red; it runs by hand, before a battle or once `#link` reports a changed page.
 
-On 6 December 2026 it found 10 of 10 anchors on `master`, and master's rewrite rules matched those of the commit the add-on was written against byte for byte. The anchor for `battle-` addresses tells only that such a rule exists: a new rule that sends today's battle addresses elsewhere would pass it.
+On 6 December 2026 it found 13 of 13 anchors on `master` and at the commit the add-on was written against, and master's rewrite rules matched that commit's byte for byte. The anchor for `battle-` addresses tells only that such a rule exists: a new rule that sends today's battle addresses elsewhere would pass it.
 
 ## The record
 
