@@ -8,6 +8,7 @@ import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { PICKED_TEAM_PATH, PRACTICE_TEAMS_PATH } from '../src/web/practice/live-names.ts'
 import { LIVE_PORTS, liveRoutes, startStandIn } from './live-serve.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'live-serve-'))
@@ -38,10 +39,16 @@ interface Answer {
   body: string
 }
 
-/** GET `path` on 127.0.0.1:`port`, asked under the address `host`. */
-function get(port: number, path: string, host = `127.0.0.1:${String(port)}`): Promise<Answer> {
+/** GET `path` on 127.0.0.1:`port`, asked under the address `host`; or another method. */
+function get(
+  port: number,
+  path: string,
+  host = `127.0.0.1:${String(port)}`,
+  method = 'GET',
+): Promise<Answer> {
   return new Promise((resolve, reject) => {
-    const asked = request({ host: '127.0.0.1', port, path, headers: { Host: host } }, (res) => {
+    const options = { host: '127.0.0.1', port, path, method, headers: { Host: host } }
+    const asked = request(options, (res) => {
       let body = ''
       res.setEncoding('utf8')
       res.on('data', (chunk: string) => (body += chunk))
@@ -110,8 +117,14 @@ describe('the live routes of the page server', () => {
   })
 })
 
+/** The teams the stand-in offers in the specs. */
+const TEAMS = [
+  { name: 'Starmie, Ferrothorn and 4 more', team: 'Starmie|||-|hydropump|||||||' },
+  { name: 'Tyranitar, Jirachi and 4 more', team: 'Tyranitar|||-|pursuit|||||||' },
+]
+
 /** Starts the stand-in; Showdown's port is a server of the spec that keeps what it got. */
-async function standIn() {
+async function standIn(picked: (index: number) => void = () => undefined) {
   let reached: (head: string) => void = () => undefined
   const got = new Promise<string>((resolve) => {
     reached = resolve
@@ -126,7 +139,14 @@ async function standIn() {
   })
   await new Promise<void>((resolve) => showdown.listen(0, '127.0.0.1', resolve))
   const showdownPort = (showdown.address() as AddressInfo).port
-  const server = await startStandIn({ host: false, port: 0, showdownPort, folder })
+  const server = await startStandIn({
+    host: false,
+    port: 0,
+    showdownPort,
+    folder,
+    teams: TEAMS,
+    picked,
+  })
   servers.push(server, showdown as unknown as Server)
   return { port: portOf(server), got }
 }
@@ -150,6 +170,21 @@ describe('the stand-in server', () => {
     expect((await get(port, '/live/')).status).toBe(404)
     expect((await get(port, '/live/addon.user.js')).status).toBe(404)
     expect((await get(port, '/showdown.html')).status).toBe(404)
+  })
+
+  it('serves the practice teams packed, and hears which one the player took', async () => {
+    const picks: number[] = []
+    const { port } = await standIn((index) => picks.push(index))
+    const teams = await get(port, PRACTICE_TEAMS_PATH)
+    expect([teams.status, teams.type]).toEqual([200, 'application/json'])
+    expect(JSON.parse(teams.body)).toEqual(TEAMS)
+    const host = `127.0.0.1:${String(port)}`
+    expect((await get(port, `${PICKED_TEAM_PATH}1`, host, 'POST')).status).toBe(204)
+    expect((await get(port, `${PICKED_TEAM_PATH}2`, host, 'POST')).status).toBe(404)
+    expect((await get(port, `${PICKED_TEAM_PATH}x`, host, 'POST')).status).toBe(404)
+    expect((await get(port, `${PICKED_TEAM_PATH}0`)).status).toBe(404)
+    expect((await get(port, '/', host, 'POST')).status).toBe(405)
+    expect(picks).toEqual([1])
   })
 
   it('passes the battle socket on to Showdown', async () => {

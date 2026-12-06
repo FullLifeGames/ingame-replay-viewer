@@ -22,6 +22,9 @@
         align-items: center;
         gap: 0.5rem 1rem;
       }
+      #leads[hidden] {
+        display: none;
+      }
       #status {
         font-weight: 600;
       }
@@ -38,12 +41,18 @@
   <body>
     <h1>Practice battle</h1>
     <p>
-      This page stands in for Showdown. You battle Practice Foe, a random player, on a Showdown
-      server that runs beside this page. Pick your moves on the live page.
+      This page stands in for Showdown. You battle Practice Foe, a random player, in Gen 5 OU on a
+      Showdown server that runs beside this page. Pick a team; Practice Foe takes the other. Pick
+      your lead here and your moves on the live page.
     </p>
     <p id="status" role="status">Connecting to the practice server.</p>
     <p id="start" hidden><a href="/">Back to the start</a></p>
+    <div id="leads" class="controls" hidden></div>
     <div class="controls">
+      <label
+        >Your team
+        <select id="team" disabled></select>
+      </label>
       <button id="find" type="button" disabled>Find a battle</button>
       <label
         >Showdown client

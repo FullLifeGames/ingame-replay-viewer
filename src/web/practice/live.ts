@@ -8,7 +8,7 @@ import { element } from './elements'
 import { SAID } from './live-said'
 import {
   ANSWER_WAIT_MS,
-  answerOf,
+  answerLine,
   follow,
   joinedPage,
   mayPress,
@@ -63,13 +63,6 @@ function drawPicks(page: LivePage, enabled: boolean, onPick: (offer: Offer) => v
   view.picks.replaceChildren(...rows.values())
 }
 
-/** The line under the buttons: the answer to the last press, or the wait for the other player. */
-function answerLine(page: LivePage, addon: Addon): string {
-  const answer = answerOf(page, addon.sent(), Date.now())
-  if (answer !== undefined) return answer
-  return page.battle.request?.requestType === 'wait' ? SAID.reasons.wait : ''
-}
-
 /** Follows the add-on's battle and sends the player's picks. */
 function play(addon: Addon): void {
   let page = openedPage(addon.battle())
@@ -80,7 +73,7 @@ function play(addon: Addon): void {
       draw()
       window.setTimeout(draw, ANSWER_WAIT_MS)
     })
-    view.answer.textContent = answerLine(page, addon)
+    view.answer.textContent = answerLine(page, addon.sent(), Date.now())
     view.log.textContent = lastLines(page.battle.log)
   }
   const refresh = () => {

@@ -4,15 +4,26 @@
 // (scripts/live-guard.ts), which refuses any host off the machine. Each start makes a key pair in
 // memory: the config names its public half, so a player that signs its name with the private half
 // (scripts/live-opponent.ts) counts as registered and may chat in a battle, which no guest may on
-// the pinned server. The private half never goes to the disk or into a log.
+// the pinned server. The private half never goes to the disk or into a log. A server on another
+// port than 5190 runs from a copy of the checkout of its own, .cache/showdown/server-<port>/, since
+// each start writes the config with its port: no start rewrites the config of another server (D9).
 // Usage: node scripts/live-server.ts --fetch      fetch the pinned commit, install, build
 //        node scripts/live-server.ts --start [--port N]   start it until Ctrl-C (port 5190)
 import { execFileSync, spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { generateKeyPairSync } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { join, relative, sep } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { Readable } from 'node:stream'
@@ -134,6 +145,43 @@ function fetchShowdown(dir: string = SHOWDOWN_PATHS.server): void {
   process.stdout.write(`live-server: ${SHOWDOWN_COMMIT} built in ${dir} in ${seconds} s\n`)
 }
 
+/** The commit a checkout's detached HEAD names, or none. */
+function headOf(dir: string): string | undefined {
+  try {
+    return readFileSync(join(dir, '.git', 'HEAD'), 'utf8').trim()
+  } catch {
+    return undefined
+  }
+}
+
+/** Whether `path` in the checkout `source` is a log file, which a copy leaves out. */
+function isLogFile(source: string, path: string): boolean {
+  const inside = relative(source, path)
+  return inside.startsWith(`logs${sep}`) && !lstatSync(path).isDirectory()
+}
+
+/**
+ * The checkout a server on `port` runs from: the fetched one for the default port, else its copy
+ * beside it, made afresh when missing or not at the pin. The copy keeps the log folders, not the
+ * logs; it is built whole under another name first, so a copy cut short is never taken.
+ */
+function checkoutFor(source: string, port: number): string {
+  if (port === DEFAULT_PORT) return source
+  const copy = `${source}-${String(port)}`
+  if (headOf(copy) === SHOWDOWN_COMMIT) return copy
+  if (headOf(source) !== SHOWDOWN_COMMIT) {
+    throw new Error(
+      `the checkout ${source} is not at ${SHOWDOWN_COMMIT}: run node scripts/live-server.ts --fetch`,
+    )
+  }
+  const part = `${copy}.part`
+  for (const dir of [part, copy]) rmSync(dir, { recursive: true, force: true })
+  const filter = (path: string) => !isLogFile(source, path)
+  cpSync(source, part, { recursive: true, verbatimSymlinks: true, filter })
+  renameSync(part, copy)
+  return copy
+}
+
 /** The server's start: Node with the guard, also in NODE_OPTIONS for the processes it forks. */
 export function showdownSpawn(port: number, env: NodeJS.ProcessEnv = process.env): Required<Step> {
   return {
@@ -145,7 +193,7 @@ export function showdownSpawn(port: number, env: NodeJS.ProcessEnv = process.env
 
 export interface ShowdownOptions {
   port: number
-  /** The checkout; the fetched one by default. */
+  /** The checkout; the fetched one by default. A port other than 5190 runs from its copy. */
   dir?: string
   /** Gets each line the server writes. */
   log?: (line: string) => void
@@ -207,12 +255,13 @@ async function stopGroup(child: ChildProcess, closed: Promise<void>): Promise<vo
 /** Starts the server on 127.0.0.1:`port` in a process group of its own. */
 export function startShowdown({
   port,
-  dir = SHOWDOWN_PATHS.server,
+  dir: source = SHOWDOWN_PATHS.server,
   log,
 }: ShowdownOptions): ShowdownServer {
-  if (!existsSync(join(dir, 'dist'))) {
-    throw new Error(`no Showdown build in ${dir}: run node scripts/live-server.ts --fetch first`)
+  if (!existsSync(join(source, 'dist'))) {
+    throw new Error(`no Showdown build in ${source}: run node scripts/live-server.ts --fetch first`)
   }
+  const dir = checkoutFor(source, port)
   mkdirSync(join(dir, 'config'), { recursive: true })
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
   const publicHalf = publicKey.export({ type: 'spki', format: 'pem' })

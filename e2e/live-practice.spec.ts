@@ -1,10 +1,14 @@
 // The practice battle in Chromium (#178): the local Showdown server on loopback with its random
 // player, our stand-in for Showdown's client and our bare live page, with the built user script in
-// both tabs through the script manager's stand-in (e2e/live-tabs.ts). Tab S finds a battle and
-// reloads, as a player does on Showdown; tab P joins it and plays it to its end with seeded presses.
-// The guard (scripts/live-guard.ts) sits in every server process and in this one; the browser
-// reaches the two origins and the stand-in's own socket alone.
-import { existsSync } from 'node:fs'
+// both tabs through the script manager's stand-in (e2e/live-tabs.ts). Tab S picks a sample team,
+// finds a Gen 5 OU battle, picks the lead at Team Preview and reloads, as a player does on Showdown;
+// tab P joins it and plays it to its end with seeded presses. The pages build into a folder of the
+// e2e's own, and the server on its port runs from its own copy of the checkout, so the fetched
+// checkout's config stays as it was (checked by its hash). The guard (scripts/live-guard.ts) sits
+// in every server process and in this one; the browser reaches the two origins and the stand-in's
+// own socket alone.
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 
@@ -12,7 +16,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import type { LiveRoutes } from '../scripts/gen5-built.ts'
 import { seededRandom } from '../scripts/live-opponent.ts'
-import { buildLivePages, type Live, startLive } from '../scripts/live-serve.ts'
+import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from '../scripts/live-serve.ts'
 import { type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
 import { messageOf } from '../src/live/message.ts'
 import {
@@ -22,6 +26,7 @@ import {
   RELAY_KEYS,
   type SentValue,
 } from '../src/live/relay.ts'
+import { PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
 import { openTabs, type Tabs, type Write } from './live-tabs.ts'
 
@@ -29,7 +34,9 @@ const PORTS = { page: 5186, standIn: 5187, showdown: 5191 }
 const PAGE = `http://127.0.0.1:${String(PORTS.page)}`
 const STAND_IN = `http://127.0.0.1:${String(PORTS.standIn)}`
 const SOCKET = `ws://127.0.0.1:${String(PORTS.standIn)}/showdown/websocket`
-const SERVER_BUILD = join(import.meta.dirname, '..', '.cache', 'showdown', 'server', 'dist')
+const CHECKOUT = join(import.meta.dirname, '..', '.cache', 'showdown', 'server')
+const SERVER_BUILD = join(CHECKOUT, 'dist')
+const CHECKOUT_CONFIG = join(CHECKOUT, 'config', 'config.js')
 
 /** What the pinned server asks for off the machine, refused: the Tor exit list and the ladder. */
 const REFUSED_HOSTS = new Set(['check.torproject.org', 'pokemonshowdown.com'])
@@ -45,10 +52,13 @@ interface Scope {
   app: { send(text: string, room: string): void }
 }
 
-/** Tab S's socket frames over every load of the tab. */
+/** Tab S's socket frames over every load of the tab, and when the challenge and the battle's
+ * start passed, in ms. */
 interface Frames {
   sent: string[]
   received: string[]
+  challengedAt?: number
+  initAt?: number
 }
 
 interface Run {
@@ -69,6 +79,13 @@ test.skip(
 let live: Live
 let pages: Server
 let script = ''
+let configBefore = ''
+
+/** The fetched checkout's config, by its hash, and none when it is missing. */
+const configHash = (): string =>
+  existsSync(CHECKOUT_CONFIG)
+    ? createHash('sha256').update(readFileSync(CHECKOUT_CONFIG)).digest('hex')
+    : 'none'
 
 const listen = (routes: LiveRoutes) =>
   new Promise<Server>((resolve, reject) => {
@@ -83,8 +100,9 @@ const listen = (routes: LiveRoutes) =>
 
 test.beforeAll(async () => {
   test.setTimeout(240_000)
-  await buildLivePages()
-  live = await startLive({ host: false, ports: PORTS, seed: 5 })
+  configBefore = configHash()
+  await buildLivePages(LIVE_FOLDERS.e2e)
+  live = await startLive({ host: false, ports: PORTS, seed: 5, folder: LIVE_FOLDERS.e2e })
   pages = await listen(live.routes)
   script = await (await fetch(`${PAGE}/live/addon.user.js`)).text()
 })
@@ -93,6 +111,11 @@ test.afterAll(async () => {
   pages.closeAllConnections()
   await new Promise((resolve) => pages.close(resolve))
   await live.stop()
+  const configAfter = configHash()
+  process.stdout.write(
+    `live-practice: checkout config ${configBefore} before, ${configAfter} after\n`,
+  )
+  expect(configAfter, 'the fetched checkout’s config').toBe(configBefore)
 })
 
 /** The random player chats at the battle's first turn and every third turn after it. */
@@ -112,15 +135,20 @@ function chatter(): (frame: string) => void {
 
 function watch(tab: Page, frames: Frames, onFrame: (frame: string) => void): void {
   tab.on('websocket', (socket) => {
-    socket.on('framesent', ({ payload }) => frames.sent.push(String(payload)))
+    socket.on('framesent', ({ payload }) => {
+      frames.sent.push(String(payload))
+      if (String(payload).startsWith('|/challenge ')) frames.challengedAt ??= Date.now()
+    })
     socket.on('framereceived', ({ payload }) => {
       frames.received.push(String(payload))
+      if (/^\|init\|battle$/m.test(String(payload))) frames.initAt ??= Date.now()
       onFrame(String(payload))
     })
   })
 }
 
-/** Tab S at `/`: "Find a battle", the battle's address, the reload a player makes. */
+/** Tab S at `/`: the first sample team, "Find a battle", the battle's address, the lead at Team
+ * Preview, the reload a player makes. */
 async function findBattle(tabs: Tabs, frames: Frames): Promise<Omit<Run, 'p'>> {
   const chat = chatter()
   const s = await tabs.open(`${STAND_IN}/`, (tab) => {
@@ -128,9 +156,14 @@ async function findBattle(tabs: Tabs, frames: Frames): Promise<Omit<Run, 'p'>> {
   })
   const status = s.locator('#status')
   await expect(status).toContainText('You play as', { timeout: 30_000 })
+  await s.locator('#team').selectOption('0')
   await s.locator('#find').click()
-  await s.waitForURL(/\/battle-/, { timeout: 30_000 })
+  await expect(status).toContainText('Showdown checks both teams')
+  await s.waitForURL(/\/battle-/, { timeout: 60_000 })
+  await expect(status).toHaveText('Pick your lead.', { timeout: 30_000 })
+  await s.locator('#leads button').first().click()
   await expect(status).toContainText('Reload this tab')
+  await expect(s.locator('#leads')).toBeHidden()
   await tabs.reload(s)
   await expect(status).toContainText('You are in your battle', { timeout: 30_000 })
   const room = new URL(s.url()).pathname.slice(1)
@@ -302,8 +335,10 @@ test('plays a practice battle to its end through the add-on', async ({ browser }
     ),
   )
   const refused = live.showdown.refused().map(hostOf)
+  const { challengedAt = NaN, initAt = NaN } = frames
+  const toInit = ((initAt - challengedAt) / 1000).toFixed(1)
   process.stdout.write(
-    `live-practice: ${String(turns)} turns, ${String(presses)} presses, ${String(chatFrames)} frames with chat; refused ${JSON.stringify(refused)}\n`,
+    `live-practice: ${PRACTICE_FORMAT}, ${toInit} s from the challenge to |init|, ${String(turns)} turns, ${String(presses)} presses, ${String(chatFrames)} frames with chat; refused ${JSON.stringify(refused)}\n`,
   )
   await tabs.context.close()
 })

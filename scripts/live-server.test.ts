@@ -1,5 +1,5 @@
 import { createPublicKey, createSign, createVerify } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { inspect } from 'node:util'
@@ -42,6 +42,7 @@ if (role === 'child') {
   const sleeper = fork(__filename, ['sleeper'])
   fork(__filename, ['child'], { execArgv: [] }).on('exit', () => {
     console.log('sleeper ' + sleeper.pid)
+    console.log('folder ' + process.cwd())
     console.log('Worker 1 now listening on ' + config.bindaddress + ':' + config.port)
   })
   setInterval(() => {}, 1000)
@@ -174,6 +175,43 @@ describe('the local Showdown server', () => {
     }
     expect(publicHalves[0]).not.toBe(publicHalves[1])
   }, 30_000)
+
+  it('starts a server on another port from its own copy of the checkout', async () => {
+    const parent = mkdtempSync(join(tmpdir(), 'live-server-copy-'))
+    folders.push(parent)
+    const source = join(parent, 'server')
+    mkdirSync(join(source, 'dist'), { recursive: true })
+    mkdirSync(join(source, '.git'))
+    mkdirSync(join(source, 'config'))
+    mkdirSync(join(source, 'logs', 'chat'), { recursive: true })
+    writeFileSync(join(source, 'pokemon-showdown'), STAND_IN)
+    writeFileSync(join(source, '.git', 'HEAD'), `${SHOWDOWN_COMMIT}\n`)
+    writeFileSync(join(source, 'config', 'config.js'), showdownConfig(5190))
+    writeFileSync(join(source, 'logs', 'chat', 'old.txt'), 'an old line')
+    const lines: string[] = []
+    const server = started({ port: 5191, dir: source, log: (line) => lines.push(line) })
+    await server.ready
+    const copy = join(parent, 'server-5191')
+    expect(lines).toContain(`folder ${copy}`)
+    expect(configOf(readFileSync(join(copy, 'config', 'config.js'), 'utf8')).port).toBe(5191)
+    expect(readFileSync(join(source, 'config', 'config.js'), 'utf8')).toBe(showdownConfig(5190))
+    expect(existsSync(join(copy, 'logs', 'chat'))).toBe(true)
+    expect(existsSync(join(copy, 'logs', 'chat', 'old.txt'))).toBe(false)
+    await server.stop()
+    writeFileSync(join(copy, 'kept.txt'), 'the copy stays while it holds the pin')
+    await started({ port: 5191, dir: source }).ready
+    expect(existsSync(join(copy, 'kept.txt'))).toBe(true)
+    await servers.splice(0).pop()?.stop()
+    writeFileSync(join(copy, '.git', 'HEAD'), '0000000000000000000000000000000000000000\n')
+    await started({ port: 5191, dir: source }).ready
+    expect(existsSync(join(copy, 'kept.txt'))).toBe(false)
+  }, 30_000)
+
+  it('refuses to copy a checkout that is not at the pin', () => {
+    const source = standInCheckout()
+    expect(() => started({ port: 5191, dir: source })).toThrow(/not at .*--fetch/)
+    expect(existsSync(`${source}-5191`)).toBe(false)
+  })
 
   it('says the server ended before it listened', async () => {
     const dir = standInCheckout()

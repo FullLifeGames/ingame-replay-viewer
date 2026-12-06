@@ -7,6 +7,7 @@ import { member, requestLine } from '../../live/testing'
 import { SAID } from './live-said'
 import {
   ANSWER_WAIT_MS,
+  answerLine,
   answerOf,
   endedIn,
   follow,
@@ -141,10 +142,21 @@ describe('the picks our live page offers', () => {
     ])
     const forced = picksOf(request(requestLine({ forceSwitch: [true] })))
     expect(forced.map(({ pick }) => pick.kind)).toEqual(['switch', 'switch', 'switch'])
-    const team = picksOf(request(requestLine({ teamPreview: true }, [member('Zapdos')])))
-    expect(team.map(({ label, pick }) => [label, pick.kind])).toEqual([['Zapdos', 'lead']])
     expect(picksOf(request(requestLine({ wait: true })))).toEqual([])
     expect(picksOf(undefined)).toEqual([])
+  })
+
+  it('offers no lead pick; the Showdown tab takes it', () => {
+    const preview = requestLine({ teamPreview: true }, [member('Zapdos')])
+    expect(picksOf(request(preview))).toEqual([])
+    const page = playing(JOIN, preview)
+    expect(page.battle.request?.requestType).toBe('team')
+    expect(answerLine(page, undefined, 0)).toBe(SAID.leadInShowdown)
+    expect(SAID.leadInShowdown).toBe('Pick your lead in the Showdown tab.')
+    expect(answerLine(playing(JOIN, INTRO, requestLine({ wait: true })), undefined, 0)).toBe(
+      SAID.reasons.wait,
+    )
+    expect(answerLine(playing(JOIN, INTRO, MOVE), undefined, 0)).toBe('')
   })
 
   it('sends a pick the request allows, and says why not for the rest', () => {

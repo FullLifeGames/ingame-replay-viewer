@@ -1,19 +1,26 @@
 // Live play's servers (#178). The page server (scripts/gen5-built.ts with --live) asks the live
 // routes first: /live/addon.user.js, the add-on with a header for the address it was asked under;
 // /live/, the built Gen 5 page, whose assets the page server answers beside it; and
-// /live/text.html with its assets, the bare live page built into build/live/. The stand-in server
-// plays Showdown's client for the practice battle: / and /battle-* answer the stand-in page, and its
-// battle socket goes through the pipe (scripts/live-pipe.ts) to the local Showdown server, which
-// listens on loopback alone. startLive starts Showdown, the random player and the stand-in, and
-// loads the guard (scripts/live-guard.ts) into its own process first, so the process that serves
-// them reaches no host off the machine either.
+// /live/text.html with its assets, the bare live page. The stand-in server plays Showdown's client
+// for the practice battle: / and /battle-* answer the stand-in page, /teams.json the sample teams
+// (scripts/live-teams.ts), and its battle socket goes through the pipe (scripts/live-pipe.ts) to the
+// local Showdown server, which listens on loopback alone. startLive starts Showdown, the random
+// player and the stand-in, and loads the guard (scripts/live-guard.ts) into its own process first,
+// so the process that serves them reaches no host off the machine either. The pages build into a
+// folder of each user's own (LIVE_FOLDERS): the servers of gen5-serve.ts, the e2e and the run never
+// share one.
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 
 import { build, runnerImport } from 'vite'
 
-import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
+import {
+  ADDON_SCRIPT,
+  LIVE_PAGE_PATH,
+  PICKED_TEAM_PATH,
+  PRACTICE_TEAMS_PATH,
+} from '../src/web/practice/live-names.ts'
 import { BUILT_PORT, type LiveRoutes } from './gen5-built.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -21,6 +28,8 @@ import { addonHeader, bundleAddon, plainHost } from './live-addon.ts'
 import type * as LiveOpponent from './live-opponent.ts'
 import { pipeUpgrade } from './live-pipe.ts'
 import { startShowdown, type ShowdownServer } from './live-server.ts'
+import type * as LiveTeams from './live-teams.ts'
+import type { PackedTeam } from './live-teams.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
 /** The page server, the stand-in for Showdown's client, and the local Showdown server. */
@@ -28,8 +37,15 @@ export const LIVE_PORTS = { page: BUILT_PORT, standIn: 5185, showdown: 5190 }
 
 const LIVE_PATHS = {
   pages: join(REPO_DIR, 'src', 'web', 'practice'),
-  built: join(REPO_DIR, 'build', 'live'),
   opponent: join(import.meta.dirname, 'live-opponent.ts'),
+  teams: join(import.meta.dirname, 'live-teams.ts'),
+}
+
+/** The built live pages of each user: gen5-serve.ts --live, the practice e2e, and a run. */
+export const LIVE_FOLDERS = {
+  serve: join(REPO_DIR, 'build', 'live'),
+  e2e: join(REPO_DIR, 'build', 'live-e2e'),
+  run: join(REPO_DIR, 'build', 'live-run'),
 }
 const LIVE_PREFIX = LIVE_PAGE_PATH
 /** The bare live page beside the Gen 5 page, for the practice battle's e2e (D10). */
@@ -40,17 +56,18 @@ const ADDON_PATH = `${LIVE_PREFIX}${ADDON_SCRIPT}`
 /** How long the random player may take to get its name once Showdown listens. */
 const NAMED_MS = 30_000
 
-/** Builds the live page and the stand-in page into build/live/, with paths relative to each. */
-export async function buildLivePages(): Promise<void> {
+/** Builds the live page and the stand-in page into `outDir`, emptied first, with paths relative to
+ * each. Each folder has a cache of its own beside it. */
+export async function buildLivePages(outDir: string): Promise<void> {
   await build({
     configFile: false,
     root: LIVE_PATHS.pages,
     base: './',
-    cacheDir: join(REPO_DIR, 'build', 'live-vite-cache'),
+    cacheDir: `${outDir}-vite-cache`,
     logLevel: 'warn',
     publicDir: false,
     build: {
-      outDir: LIVE_PATHS.built,
+      outDir,
       emptyOutDir: true,
       rolldownOptions: {
         input: {
@@ -68,8 +85,8 @@ interface LiveRoutesOptions {
   /** When the add-on was bundled, in ms: its version in the header. */
   builtAt: number
   standInPort: number
-  /** The built pages; build/live/ by default. */
-  folder?: string
+  /** The built pages (LIVE_FOLDERS). */
+  folder: string
   /** The built Gen 5 page; build/gen5/page/ by default. */
   gen5Folder?: string
 }
@@ -114,7 +131,7 @@ function livePageFile(path: string, folder: string, gen5Folder: string): string 
 
 /** The page server's live routes: they answer every path under /live/ and pass the rest. */
 export function liveRoutes(options: LiveRoutesOptions): LiveRoutes {
-  const folder = options.folder ?? LIVE_PATHS.built
+  const { folder } = options
   const gen5Folder = options.gen5Folder ?? GEN5_PATHS.built
   return (req, res) => {
     const path = decodedPath(req.url ?? '/')
@@ -154,21 +171,53 @@ interface StandInOptions {
   port: number
   /** The local Showdown server's port on 127.0.0.1. */
   showdownPort: number
-  /** The built pages; build/live/ by default. */
-  folder?: string
+  /** The built pages (LIVE_FOLDERS). */
+  folder: string
+  /** The sample teams the player picks from. */
+  teams: readonly PackedTeam[]
+  /** Hears the team the player took, by its place. */
+  picked: (index: number) => void
+}
+
+/** Answers the player's pick of a team: its place among the teams, or 404. */
+function pickTeam(res: ServerResponse, path: string, options: StandInOptions): void {
+  const place = path.slice(PICKED_TEAM_PATH.length)
+  const index = Number(place)
+  const known = /^\d+$/.test(place) && index < options.teams.length
+  if (known) options.picked(index)
+  res.writeHead(known ? 204 : 404, { ...ISOLATION, 'Cache-Control': 'no-store' })
+  res.end()
+}
+
+/** The stand-in's answer to one request. */
+function standInAnswer(req: IncomingMessage, res: ServerResponse, options: StandInOptions): void {
+  const path = decodedPath(req.url ?? '/')
+  if (req.method === 'POST' && path?.startsWith(PICKED_TEAM_PATH) === true) {
+    req.resume()
+    pickTeam(res, path, options)
+    return
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { ...ISOLATION, Allow: 'GET, HEAD' })
+    res.end()
+    return
+  }
+  if (path !== PRACTICE_TEAMS_PATH) {
+    sendFile(res, standInFile(path, options.folder), path ?? '')
+    return
+  }
+  res.writeHead(200, {
+    ...ISOLATION,
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+  })
+  res.end(JSON.stringify(options.teams))
 }
 
 /** Starts the stand-in for Showdown's client; resolves once it listens. */
 export function startStandIn(options: StandInOptions): Promise<Server> {
-  const folder = options.folder ?? LIVE_PATHS.built
   const server = createServer((req, res) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405, { ...ISOLATION, Allow: 'GET, HEAD' })
-      res.end()
-      return
-    }
-    const path = decodedPath(req.url ?? '/')
-    sendFile(res, standInFile(path, folder), path ?? '')
+    standInAnswer(req, res, options)
   })
   server.on('upgrade', pipeUpgrade(options.showdownPort))
   return listen(server, options.port, options.host)
@@ -182,6 +231,10 @@ interface LiveOptions {
   seed?: number
   /** Gets each line the Showdown server writes. */
   log?: (line: string) => void
+  /** The built pages (LIVE_FOLDERS). */
+  folder: string
+  /** The built Gen 5 page; build/gen5/page/ by default. */
+  gen5Folder?: string
 }
 
 export interface Live {
@@ -209,12 +262,31 @@ async function within<T>(promise: Promise<T>, ms: number, what: string): Promise
   }
 }
 
+const RUNNER = { configFile: false as const, logLevel: 'silent' as const }
+
+/** The sample teams, and the one the random player takes: another than the player took, the
+ * second until the player picks. */
+async function practiceTeams() {
+  const { module } = await runnerImport<typeof LiveTeams>(LIVE_PATHS.teams, RUNNER)
+  const teams = module.packedTeams()
+  let taken = 0
+  const foe = () => teams.find((_team, at) => at !== taken)?.team ?? 'null'
+  const picked = (index: number) => {
+    taken = index
+  }
+  return { teams, foe, picked }
+}
+
 /** Starts the random player through Vite's module runner: src/live/ imports without extensions. */
-async function startPlayer(showdown: ShowdownServer, options: LiveOptions, port: number) {
-  const runner = { configFile: false as const, logLevel: 'silent' as const }
-  const { module } = await runnerImport<typeof LiveOpponent>(LIVE_PATHS.opponent, runner)
+async function startPlayer(
+  showdown: ShowdownServer,
+  options: LiveOptions,
+  port: number,
+  team: () => string,
+) {
+  const { module } = await runnerImport<typeof LiveOpponent>(LIVE_PATHS.opponent, RUNNER)
   const seed = options.seed === undefined ? {} : { seed: options.seed }
-  const opponent = module.startOpponent({ port, ...seed, signInKey: showdown.signInKey })
+  const opponent = module.startOpponent({ port, ...seed, signInKey: showdown.signInKey, team })
   await within(opponent.named, NAMED_MS, 'the random player got no name')
   return opponent
 }
@@ -228,13 +300,20 @@ export async function startLive(options: LiveOptions): Promise<Live> {
   let opponent: LiveOpponent.Opponent | undefined
   try {
     await showdown.ready
-    opponent = await startPlayer(showdown, options, ports.showdown)
+    const { teams, foe, picked } = await practiceTeams()
+    opponent = await startPlayer(showdown, options, ports.showdown, foe)
     const { code } = await bundleAddon()
-    const routes = liveRoutes({ addonCode: code, builtAt: Date.now(), standInPort: ports.standIn })
+    const { folder } = options
+    const gen5 = options.gen5Folder === undefined ? {} : { gen5Folder: options.gen5Folder }
+    const built = { addonCode: code, builtAt: Date.now(), standInPort: ports.standIn }
+    const routes = liveRoutes({ ...built, folder, ...gen5 })
     const standIn = await startStandIn({
       host: options.host,
       port: ports.standIn,
       showdownPort: ports.showdown,
+      folder,
+      teams,
+      picked,
     })
     const player = opponent
     const stop = async () => {

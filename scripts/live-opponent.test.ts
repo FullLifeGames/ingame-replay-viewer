@@ -100,6 +100,22 @@ describe('the random player on the server', () => {
     expect(sent.slice(1)).toEqual(['|/utm null', '|/accept Alice'])
   })
 
+  it('takes its team into a challenge of a format with teams', () => {
+    const teams = ['Starmie|||-|hydropump|||||||', 'Tyranitar|||-|pursuit|||||||']
+    let next = 0
+    const { sent, frame } = opponentOnFrames({ team: () => teams[next] ?? '' })
+    frame('|challstr|4|abc')
+    frame('|pm| Alice| Practice Foe|/challenge gen5ou|gen5ou|||')
+    next = 1
+    frame('|pm| Carol| Practice Foe|/challenge gen5ou|gen5ou|||')
+    expect(sent.slice(1)).toEqual([
+      `|/utm ${teams[0] ?? ''}`,
+      '|/accept Alice',
+      `|/utm ${teams[1] ?? ''}`,
+      '|/accept Carol',
+    ])
+  })
+
   // The server's own check of a name's token (server/users.ts, validateToken, at the pin): five
   // fields, the connection's challenge, the name's ID, a time within a day, and the signature.
   it('signs its name with the run’s key, so the server lets it chat in a battle', async () => {

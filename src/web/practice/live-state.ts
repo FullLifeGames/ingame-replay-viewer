@@ -98,12 +98,16 @@ export interface Offer {
   readonly pick: PlayerPick
 }
 
-/** The picks of `request`: each move, then each team member, in the request's order. */
+/**
+ * The picks of `request`: each move, then each team member, in the request's order. None at Team
+ * Preview: the Showdown tab picks the lead, since the add-on sends moves and switches alone.
+ */
 export function picksOf(request: Protocol.Request | undefined): Offer[] {
-  if (request === undefined || request.requestType === 'wait') return []
+  if (request === undefined || request.requestType === 'wait' || request.requestType === 'team') {
+    return []
+  }
   const members = (kind: PlayerPick['kind']) =>
     request.side.pokemon.map(({ name }, slot) => ({ label: name, pick: { kind, slot } }))
-  if (request.requestType === 'team') return members('lead')
   if (request.requestType === 'switch') return members('switch')
   const moves = request.active[0]?.moves ?? []
   const offers = moves.map(({ name }, slot) => ({ label: name, pick: { kind: 'move', slot } }))
@@ -165,4 +169,14 @@ export function answerOf(
   const elsewhere = refusedElsewhere(page, sent)
   if (elsewhere !== undefined || pressed === undefined) return elsewhere
   return isSilent(pressed, sent, now) ? SAID.noAnswer : undefined
+}
+
+/** The line under the buttons: the answer to the last press, the wait for the other player, or
+ * the lead to pick in the Showdown tab. */
+export function answerLine(page: LivePage, sent: SentValue | undefined, now: number): string {
+  const answer = answerOf(page, sent, now)
+  if (answer !== undefined) return answer
+  const kind = page.battle.request?.requestType
+  if (kind === 'wait') return SAID.reasons.wait
+  return kind === 'team' ? SAID.leadInShowdown : ''
 }

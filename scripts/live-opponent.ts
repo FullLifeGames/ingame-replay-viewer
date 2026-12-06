@@ -78,6 +78,8 @@ export interface OpponentOptions {
   connect?: Connect
   /** The private half of the run's key: the player signs its name with it. */
   signInKey?: KeyObject
+  /** The team it takes into a challenge, packed, asked at each one; none for a random format. */
+  team?: () => string
   /** Called once a battle has ended, before the player leaves its room. */
   onEnd?: (room: string, battle: LiveBattle) => void
 }
@@ -138,11 +140,23 @@ function nameCommand(name: string, challenge: string, key: KeyObject | undefined
   return `/trn ${name},1,${data};${signature}`
 }
 
+/** How the player names itself and what it takes into a challenge. */
+interface Self {
+  readonly name: string
+  readonly key: KeyObject | undefined
+  readonly team: (() => string) | undefined
+}
+
+/** The answer to a challenge from `challenger`: its team, or none for a random format, then yes. */
+const accepted = (challenger: string, team: Self['team']): string[] => [
+  `/utm ${team === undefined ? 'null' : team()}`,
+  `/accept ${challenger}`,
+]
+
 /** What the player sends for a line outside any room, and whether the line names it. */
 function serverReply(
   line: string,
-  name: string,
-  key: KeyObject | undefined,
+  { name, key, team }: Self,
 ): { commands: string[]; named: boolean } {
   const [, kind, first = '', second = '', ...rest] = line.split('|')
   const me = toId(name)
@@ -153,7 +167,7 @@ function serverReply(
     toId(second) === me &&
     toId(first) !== me &&
     /^\/challenge [^|]/.test(rest.join('|'))
-  return { commands: challenged ? ['/utm null', `/accept ${first.slice(1)}`] : [], named: false }
+  return { commands: challenged ? accepted(first.slice(1), team) : [], named: false }
 }
 
 /** Starts the random player: it names itself, accepts challenges and plays each battle to its end. */
@@ -164,8 +178,10 @@ export function startOpponent(options: OpponentOptions): Opponent {
     name = PRACTICE_FOE,
     connect = connectWebSocket,
     signInKey,
+    team,
     onEnd,
   } = options
+  const self: Self = { name, key: signInKey, team }
   const random = seededRandom(seed)
   const rooms = new Map<string, Room>()
   const left = new Set<string>()
@@ -178,7 +194,7 @@ export function startOpponent(options: OpponentOptions): Opponent {
   }
 
   const onGlobal = (line: string) => {
-    const { commands, named: names } = serverReply(line, name, signInKey)
+    const { commands, named: names } = serverReply(line, self)
     for (const command of commands) send('', command)
     if (names) isNamed()
   }

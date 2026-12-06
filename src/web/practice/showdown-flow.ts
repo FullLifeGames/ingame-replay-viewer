@@ -1,9 +1,13 @@
 // What our stand-in for Showdown's client sends in the practice battle, after each message of the
-// server and each press. At `/` it names the player, challenges the random player and moves to the
-// battle's address; there it asks for a reload, as a player does on Showdown before joining with
-// the add-on. At `/battle-…` it names the player again and joins the battle. Pure: the page
+// server and each press. At `/` it names the player, challenges the random player with the team the
+// player chose and moves to the battle's address; at Team Preview it offers the lead, sends the
+// player's pick, and asks for a reload, as a player does on Showdown before joining with the
+// add-on. At `/battle-…` it names the player again and joins the battle. Pure: the page
 // (showdown.ts) runs the socket and the timer.
 
+import { Protocol } from '@pkmn/protocol'
+
+import { answerTo } from '../../live/answer'
 import { PRACTICE_FOE, PRACTICE_FORMAT } from './live-names'
 
 /** A command for the server: `room|text`, with an empty room for a command outside any room. */
@@ -14,7 +18,17 @@ export interface Command {
 
 /** What the stand-in tells the player after a step; showdown.ts holds the sentences. */
 export type FlowNote =
-  'ready' | 'challenged' | 'reload' | 'joining' | 'joined' | 'retrying' | 'name-kept' | 'gone'
+  | 'ready'
+  | 'challenged'
+  | 'lead'
+  | 'reload'
+  | 'joining'
+  | 'joined'
+  | 'retrying'
+  | 'name-kept'
+  | 'gone'
+
+type TeamRequest = Extract<Protocol.Request, { requestType: 'team' }>
 
 export interface Flow {
   readonly name: string
@@ -25,6 +39,8 @@ export interface Flow {
   readonly joining: boolean
   /** How often the server said the name is taken. */
   readonly taken: number
+  /** The open request of Team Preview, until the player picks the lead. */
+  readonly lead?: TeamRequest | undefined
 }
 
 export interface Step {
@@ -37,6 +53,8 @@ export interface Step {
   readonly retryInMs?: number
   /** A pop-up of the server, with its line breaks. */
   readonly popup?: string
+  /** The team's names at Team Preview, in its order: the lead to pick. */
+  readonly leads?: readonly string[]
 }
 
 /** The old connection may hold the name for a moment after a reload: try this often, this far apart. */
@@ -100,24 +118,44 @@ const isGone = (first: string): boolean =>
   first === '|deinit' ||
   (first.startsWith('|noinit|') && !first.startsWith('|noinit|namerequired|'))
 
-/** The step after a message of the room `room`. */
-function roomStep(flow: Flow, room: string, lines: readonly string[]): Step {
-  const none: Step = { flow, commands: [] }
-  if (!BATTLE_ROOM.test(room) || (flow.room !== undefined && flow.room !== room)) return none
-  if (isGone(lines[0] ?? '')) return { ...none, note: 'gone' }
-  if (!lines.includes('|init|battle')) return none
-  if (flow.room === undefined) {
-    return { flow: { ...flow, room }, commands: [], note: 'reload', address: `/${room}` }
-  }
-  return { ...none, note: 'joined' }
-}
-
 /** Merges the step after one line into the steps before it. */
 const merged = (before: Step, after: Step): Step => ({
   ...before,
   ...after,
   commands: [...before.commands, ...after.commands],
 })
+
+/** The open request of Team Preview in a message, unless the server holds the player's pick. */
+function teamRequest(lines: readonly string[]): TeamRequest | undefined {
+  if (lines.some((line) => line.startsWith('|sentchoice|'))) return undefined
+  const json = lines.find((line) => line.startsWith('|request|'))?.slice('|request|'.length)
+  if (json === undefined || json === '') return undefined
+  const request = Protocol.parseRequest(json as Protocol.RequestJSON)
+  return request.requestType === 'team' ? request : undefined
+}
+
+/** The step after the battle's start: at `/` the battle's address, after a reload the join. */
+const initStep = (flow: Flow, room: string): Step =>
+  flow.room === undefined
+    ? { flow: { ...flow, room }, commands: [], address: `/${room}` }
+    : { flow, commands: [], note: 'joined' }
+
+/** The step after a message that may hold Team Preview's request: the lead to pick. */
+function leadStep(flow: Flow, lines: readonly string[]): Step {
+  const lead = teamRequest(lines)
+  if (lead === undefined) return { flow, commands: [] }
+  const leads = lead.side.pokemon.map(({ name }) => name)
+  return { flow: { ...flow, lead }, commands: [], note: 'lead', leads }
+}
+
+/** The step after a message of the room `room`. */
+function roomStep(flow: Flow, room: string, lines: readonly string[]): Step {
+  const none: Step = { flow, commands: [] }
+  if (!BATTLE_ROOM.test(room) || (flow.room !== undefined && flow.room !== room)) return none
+  if (isGone(lines[0] ?? '')) return { ...none, note: 'gone' }
+  const started = lines.includes('|init|battle') ? initStep(flow, room) : none
+  return merged(started, leadStep(started.flow, lines))
+}
 
 /** What the stand-in sends and says after one message of the server. */
 export function flowOn(flow: Flow, text: string): Step {
@@ -128,13 +166,28 @@ export function flowOn(flow: Flow, text: string): Step {
   return lines.reduce((step, line) => merged(step, globalStep(step.flow, line)), none)
 }
 
-/** "Find a battle": a challenge to the random player, once the server knows the name. */
-export function findBattle(flow: Flow): Step {
+/** "Find a battle": a challenge to the random player with `team`, packed, once the server knows
+ * the name. */
+export function findBattle(flow: Flow, team: string): Step {
   if (!flow.named || flow.room !== undefined) return { flow, commands: [] }
   return {
     flow,
-    commands: [global('/utm null'), global(`/challenge ${PRACTICE_FOE}, ${PRACTICE_FORMAT}`)],
+    commands: [global(`/utm ${team}`), global(`/challenge ${PRACTICE_FOE}, ${PRACTICE_FORMAT}`)],
     note: 'challenged',
+  }
+}
+
+/** The lead the player picked at Team Preview, by its place from 0; then the reload at `/`. */
+export function pickLead(flow: Flow, slot: number): Step {
+  const { lead, room } = flow
+  const none: Step = { flow, commands: [] }
+  if (lead === undefined || room === undefined) return none
+  const answer = answerTo(lead, { kind: 'lead', slot })
+  if (!('choice' in answer)) return none
+  return {
+    flow: { ...flow, lead: undefined },
+    commands: [{ room, text: `/choose ${answer.choice}` }],
+    note: flow.joining ? 'joined' : 'reload',
   }
 }
 

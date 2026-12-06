@@ -1,11 +1,13 @@
 // Our stand-in for Showdown's client in the practice battle. It sets `window.app` (or `window.PS`,
 // the new client's object, when the session asks for it) with `receive` and `send`, and its socket
 // calls `receive` through that object for every message, as both of Showdown's clients do, so the
-// add-on's wrapper sees each one. It shows the battle's lines; the player picks on the live page.
+// add-on's wrapper sees each one. It offers the sample teams (/teams.json) and tells the stand-in
+// server which one the player took, so the random player takes another. It shows the battle's
+// lines and the lead buttons at Team Preview; the player picks every later turn on the live page.
 
 import { element } from './elements'
-import { PRACTICE_FOE, SHOWDOWN_SOCKET } from './live-names'
-import { findBattle, flowOn, keptName, nameAgain, startFlow } from './showdown-flow'
+import { PICKED_TEAM_PATH, PRACTICE_FOE, PRACTICE_TEAMS_PATH, SHOWDOWN_SOCKET } from './live-names'
+import { findBattle, flowOn, keptName, nameAgain, pickLead, startFlow } from './showdown-flow'
 import type { Flow, FlowNote, Step } from './showdown-flow'
 
 interface StandIn {
@@ -14,6 +16,12 @@ interface StandIn {
 }
 
 type ClientName = 'app' | 'PS'
+
+/** A sample team as the stand-in server gives it: its name and its sets, packed. */
+interface Team {
+  readonly name: string
+  readonly team: string
+}
 type ClientWindow = Window & { app?: StandIn; PS?: StandIn }
 
 /** The session keeps the name, so a reload signs in as the same player, and the client's kind. */
@@ -26,7 +34,9 @@ const LOG_LINES = 200
 
 const NOTES: Record<FlowNote, (name: string) => string> = {
   ready: (name) => `You play as ${name}. Press Find a battle.`,
-  challenged: () => `You challenged ${PRACTICE_FOE}. The battle starts once it accepts.`,
+  challenged: () =>
+    `You challenged ${PRACTICE_FOE}. Showdown checks both teams first, which can take half a minute.`,
+  lead: () => 'Pick your lead.',
   reload: () => 'Reload this tab now, as you would on Showdown.',
   joining: () => 'Joining your battle.',
   joined: () => 'You are in your battle. Play your turns on the live page.',
@@ -40,6 +50,8 @@ const view = {
   status: element('showdown', 'status', HTMLParagraphElement),
   start: element('showdown', 'start', HTMLParagraphElement),
   find: element('showdown', 'find', HTMLButtonElement),
+  team: element('showdown', 'team', HTMLSelectElement),
+  leads: element('showdown', 'leads', HTMLDivElement),
   client: element('showdown', 'client', HTMLSelectElement),
   log: element('showdown', 'log', HTMLPreElement),
 }
@@ -75,6 +87,30 @@ function say(step: Step, name: string): void {
   if (step.address !== undefined) history.replaceState(null, '', step.address)
 }
 
+/** The sample teams in the team select; none when the stand-in server gives none. */
+async function loadTeams(): Promise<Team[]> {
+  const answer = await fetch(PRACTICE_TEAMS_PATH)
+  const teams = answer.ok ? ((await answer.json()) as Team[]) : []
+  view.team.replaceChildren(...teams.map(({ name }, index) => new Option(name, String(index))))
+  view.team.disabled = teams.length === 0
+  return teams
+}
+
+/** The lead buttons of Team Preview: one per member, in the team's order. */
+function drawLeads(names: readonly string[], onPick: (slot: number) => void): void {
+  view.leads.replaceChildren(
+    ...names.map((name, slot) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = name
+      button.addEventListener('click', () => {
+        onPick(slot)
+      })
+      return button
+    }),
+  )
+}
+
 /** Opens the socket; each message goes to the client's `receive`, looked up on the window. */
 function connect(win: ClientWindow, which: ClientName): WebSocket {
   const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -95,13 +131,20 @@ function standIn(win: ClientWindow, which: ClientName): void {
   let flow: Flow = startFlow(location.pathname, name)
   let challenged = false
   let socket: WebSocket | undefined
+  let teams: Team[] = []
 
   const apply = (step: Step) => {
     flow = step.flow
     for (const { room, text } of step.commands) client.send(text, room)
     say(step, name)
-    challenged ||= step.note === 'challenged'
-    view.find.disabled = challenged || findBattle(flow).commands.length === 0
+    if (step.leads !== undefined)
+      drawLeads(step.leads, (slot) => {
+        apply(pickLead(flow, slot))
+      })
+    view.leads.hidden = flow.lead === undefined
+    challenged = (challenged || step.note === 'challenged') && step.popup === undefined
+    const findable = teams.length > 0 && findBattle(flow, '').commands.length > 0
+    view.find.disabled = challenged || !findable
     if (step.retryInMs === undefined) return
     window.setTimeout(() => {
       apply(nameAgain(flow))
@@ -124,7 +167,15 @@ function standIn(win: ClientWindow, which: ClientName): void {
   }
   win[which] = client
   view.find.addEventListener('click', () => {
-    apply(findBattle(flow))
+    const index = Number(view.team.value)
+    view.find.disabled = true
+    void fetch(`${PICKED_TEAM_PATH}${String(index)}`, { method: 'POST' }).then(() => {
+      apply(findBattle(flow, teams[index]?.team ?? 'null'))
+    })
+  })
+  void loadTeams().then((loaded) => {
+    teams = loaded
+    apply({ flow, commands: [] })
   })
   window.setTimeout(() => {
     socket = connect(win, which)

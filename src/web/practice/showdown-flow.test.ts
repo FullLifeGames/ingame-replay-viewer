@@ -1,15 +1,36 @@
 import { describe, expect, it } from 'vitest'
 
 import { PRACTICE_FOE, PRACTICE_FORMAT } from './live-names'
-import { findBattle, flowOn, keptName, nameAgain, startFlow } from './showdown-flow'
+import { findBattle, flowOn, keptName, nameAgain, pickLead, startFlow } from './showdown-flow'
 import type { Flow, Step } from './showdown-flow'
 
 const NAME = 'Practice 1234'
-const ROOM = 'battle-gen5randombattle-1000000001'
+const ROOM = 'battle-gen5ou-1000000001'
+const PACKED = 'Star|starmie|leftovers|naturalcure|hydropump|Timid|||||'
 const CHALLSTR = '|challstr|4|abcdef'
 const GUEST = '|updateuser| Guest 4711|0|170|{}'
 const NAMED = `|updateuser| ${NAME}|1|170|{}`
 const INIT = `>${ROOM}\n|init|battle\n|title|${NAME} vs. ${PRACTICE_FOE}\n|j|☆${NAME}`
+const member = (name: string, species: string) => ({
+  ident: `p1: ${name}`,
+  details: `${species}, L100`,
+  condition: '100/100',
+  active: false,
+  stats: { atk: 100, def: 100, spa: 100, spd: 100, spe: 100 },
+  moves: ['protect'],
+  baseAbility: 'pressure',
+  item: '',
+  pokeball: 'pokeball',
+})
+const TEAM_REQUEST = `>${ROOM}\n|request|${JSON.stringify({
+  teamPreview: true,
+  side: {
+    name: NAME,
+    id: 'p1',
+    pokemon: [member('Star', 'Starmie'), member('Ferrothorn', 'Ferrothorn')],
+  },
+  rqid: 3,
+})}`
 
 /** The texts of a step's commands, each with its room before a bar, as the client sends them. */
 const sent = (step: Step): string[] => step.commands.map(({ room, text }) => `${room}|${text}`)
@@ -33,26 +54,51 @@ const last = (steps: readonly Step[]): Step => {
 }
 
 describe('the stand-in’s practice battle', () => {
-  it('challenges the random player and moves to the battle’s address', () => {
+  it('challenges with the chosen team in Gen 5 OU', () => {
     const [named, ready] = run(startFlow('/', NAME), CHALLSTR, NAMED)
     expect(named && sent(named)).toEqual([`|/trn ${NAME},0,`])
     expect(ready?.note).toBe('ready')
     expect(ready && sent(ready)).toEqual([])
     if (ready === undefined) throw new Error('no step')
-    const found = findBattle(ready.flow)
-    expect(sent(found)).toEqual(['|/utm null', `|/challenge ${PRACTICE_FOE}, ${PRACTICE_FORMAT}`])
+    const found = findBattle(ready.flow, PACKED)
+    expect(PRACTICE_FORMAT).toBe('gen5ou')
+    expect(sent(found)).toEqual([`|/utm ${PACKED}`, `|/challenge ${PRACTICE_FOE}, gen5ou`])
     expect(found.note).toBe('challenged')
     const started = flowOn(found.flow, INIT)
     expect(started.address).toBe(`/${ROOM}`)
-    expect(started.note).toBe('reload')
+    expect(started.note).toBeUndefined()
     expect(sent(started)).toEqual([])
-    const later = flowOn(started.flow, `>${ROOM}\n|\n|turn|2`)
-    expect(later.address).toBeUndefined()
-    expect(later.note).toBeUndefined()
+  })
+
+  it('offers the lead at Team Preview and sends it with the request’s ID', () => {
+    const [, ready] = run(startFlow('/', NAME), CHALLSTR, NAMED)
+    if (ready === undefined) throw new Error('no step')
+    const started = flowOn(findBattle(ready.flow, PACKED).flow, INIT)
+    expect(pickLead(started.flow, 0)).toEqual({ flow: started.flow, commands: [] })
+    const preview = flowOn(started.flow, TEAM_REQUEST)
+    expect(preview.note).toBe('lead')
+    expect(preview.leads).toEqual(['Star', 'Ferrothorn'])
+    const picked = pickLead(preview.flow, 1)
+    expect(sent(picked)).toEqual([`${ROOM}|/choose team 2|3`])
+    expect(picked.note).toBe('reload')
+    expect(sent(pickLead(picked.flow, 1))).toEqual([])
+    const later = flowOn(picked.flow, `>${ROOM}\n|\n|turn|2`)
+    expect([later.address, later.note, later.leads]).toEqual([undefined, undefined, undefined])
+  })
+
+  it('offers the lead again after a reload, unless the server holds it', () => {
+    const steps = run(startFlow(`/${ROOM}`, NAME), CHALLSTR, NAMED, INIT, TEAM_REQUEST)
+    expect(steps.map((step) => step.note)).toEqual([undefined, 'joining', 'joined', 'lead'])
+    const picked = pickLead(last(steps).flow, 0)
+    expect(sent(picked)).toEqual([`${ROOM}|/choose team 1|3`])
+    expect(picked.note).toBe('joined')
+    const held = `${TEAM_REQUEST}\n|sentchoice|team 1|3`
+    const again = run(startFlow(`/${ROOM}`, NAME), CHALLSTR, NAMED, INIT, held)
+    expect([last(again).note, last(again).leads]).toEqual([undefined, undefined])
   })
 
   it('finds no battle before the server knows the name', () => {
-    const found = findBattle(startFlow('/', NAME))
+    const found = findBattle(startFlow('/', NAME), PACKED)
     expect(sent(found)).toEqual([])
     expect(found.note).toBeUndefined()
   })

@@ -42,7 +42,7 @@ import {
 import { licencesHtml } from './gen5-licences.ts'
 import { readLicencesInput } from './gen5-licences-read.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
-import { buildLivePages, LIVE_PORTS, startLive, type Live } from './live-serve.ts'
+import { buildLivePages, LIVE_FOLDERS, LIVE_PORTS, startLive, type Live } from './live-serve.ts'
 
 /** Lane a's port (plan section 0); Vite moves to the next free one above it if it is taken. */
 const PORT = 5183
@@ -167,8 +167,8 @@ function sayRefused(live: Live): void {
  * refused them, then ends the process.
  */
 async function serveLive(host: boolean): Promise<Live> {
-  await buildLivePages()
-  const live = await startLive({ host })
+  await buildLivePages(LIVE_FOLDERS.serve)
+  const live = await startLive({ host, folder: LIVE_FOLDERS.serve })
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {
       void live
