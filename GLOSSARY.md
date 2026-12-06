@@ -111,7 +111,7 @@ One step of an instruction stream: a line of text, a move animation, an HP bar m
 _Avoid_: command, opcode
 
 **Pop-up lead**:
-The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens the pause's frames and then one frame per command between the pause and `showabilitypopup` after the pause starts. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
+The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset
 
 **Team table**:
