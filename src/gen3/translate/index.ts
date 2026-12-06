@@ -38,7 +38,7 @@ import {
 import { negativeStatReset, statChange, statLimit, statReset } from './stats'
 import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
-import { zBroken, zPower } from './zmoves'
+import { zBroken, zEffectAhead, zPower } from './zmoves'
 import { playWaiting } from './spread'
 import { setTerrainFirst } from './terrain'
 import { orderSpreads } from './spread-order'
@@ -124,7 +124,7 @@ export function translate(battle: BattleScript): Translation {
     setTerrainFirst(event, ctx)
     const handle = HANDLERS[event.kind] as (event: ScriptEvent, ctx: Context) => void
     inCausePopUp(event, ctx, () => {
-      handle(event, ctx)
+      if (!zEffectAhead(event, ctx)) handle(event, ctx)
     })
     showHidden(event, ctx)
   }

@@ -17,6 +17,7 @@ import {
   refInSlot,
   refOf,
   refOfPokemon,
+  zEffectOf,
 } from '../refs'
 import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
@@ -84,7 +85,8 @@ function wisherOf(pokemon: Pokemon, name: string, at: number): PlacedRef {
 function heal(input: RuleInput<'|-heal|'>): ScriptEvent[] {
   const { line, args, kwArgs, battle } = input
   const wisher = kwArgs.wisher && wisherOf(pokemonOf(battle, args[1], line), kwArgs.wisher, line)
-  return [{ kind: 'heal', ...hpChange(input), ...(wisher ? { wisher } : {}) }]
+  const zEffect = zEffectOf(kwArgs)
+  return [{ kind: 'heal', ...hpChange(input), ...(wisher ? { wisher } : {}), ...zEffect }]
 }
 
 /**
@@ -117,7 +119,7 @@ function statChange({ line, args, kwArgs, battle }: RuleInput<StatKey>): ScriptE
     return [{ kind: 'statLimit', line, who, stat, direction, ...cause }]
   }
   const sign = kind === '-unboost' ? -1 : 1
-  const zEffect = 'zeffect' in kwArgs && kwArgs.zeffect ? { zEffect: true as const } : {}
+  const zEffect = zEffectOf(kwArgs)
   return [{ kind: 'statChange', line, who, stat, stages: sign * stages, ...cause, ...zEffect }]
 }
 
@@ -146,7 +148,8 @@ function negativeStatReset(input: RuleInput<'|-clearnegativeboost|'>): ScriptEve
   for (const [stat, stages] of Object.entries(boosts) as [BoostID, number][]) {
     if (stages < 0) restored[stat] = -stages
   }
-  return [{ kind: 'negativeStatReset', line, who, restored, ...flagsOf(kwArgs, ['silent']) }]
+  const flags = { ...flagsOf(kwArgs, ['silent']), ...zEffectOf(kwArgs) }
+  return [{ kind: 'negativeStatReset', line, who, restored, ...flags }]
 }
 
 /** A form until the Pokémon leaves the field: Castform's Forecast in Gen 3. */
@@ -195,7 +198,7 @@ export const POKEMON_RULES = {
     reads: ['from', 'of', 'silent', 'partiallytrapped'],
     build: (input) => [{ kind: 'damage', ...hpChange(input) }],
   },
-  '|-heal|': { arity: 2, reads: ['from', 'of', 'silent', 'wisher'], build: heal },
+  '|-heal|': { arity: 2, reads: ['from', 'of', 'silent', 'wisher', 'zeffect'], build: heal },
   '|-sethp|': { arity: 4, reads: ['from', 'silent'], build: setHp },
   '|-status|': {
     arity: 2,
@@ -239,7 +242,7 @@ export const POKEMON_RULES = {
   '|-boost|': { arity: 3, reads: ['from', 'zeffect'], build: statChange },
   '|-unboost|': { arity: 3, reads: ['from'], build: statChange },
   '|-setboost|': { arity: 3, reads: ['from'], build: statSet },
-  '|-clearnegativeboost|': { arity: 1, reads: ['silent'], build: negativeStatReset },
+  '|-clearnegativeboost|': { arity: 1, reads: ['silent', 'zeffect'], build: negativeStatReset },
   // The third argument, when present, is empty.
   '|-formechange|': { arity: 2, reads: ['from', 'of', 'msg'], build: formChange },
   // The type is the log's, as @pkmn/protocol reads it.

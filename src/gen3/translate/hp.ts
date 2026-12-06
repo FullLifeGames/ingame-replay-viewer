@@ -20,6 +20,7 @@ import { hit, hitLines } from './hits'
 import { itemPopUp, shownBefore } from './items'
 import { scaleHp } from '../../script/hp-scale'
 import { clearStatus, STATUS_ANIM, statusOf } from './status'
+import { zHpTrap } from '../text/phrases-z'
 
 /** `cure` clears the status icon. */
 type Step = 'say' | 'hit' | 'bar' | 'cure' | Anim
@@ -44,6 +45,11 @@ const CAUSED: Readonly<Record<string, readonly Step[]>> = {
   nightmare: SAY_BAR,
   highjumpkick: SAY_BAR,
   jumpkick: SAY_BAR,
+  // `BattleScript_DamageNonTypesContinues` (#171); G-Max Steelsurge hurts as a hazard does.
+  gmaxvinelash: SAY_HIT_BAR,
+  gmaxcannonade: SAY_HIT_BAR,
+  gmaxwildfire: SAY_HIT_BAR,
+  gmaxvolcalith: SAY_HIT_BAR,
 }
 
 type DamageEvent = EventOf<'damage'>
@@ -104,6 +110,9 @@ export function heal(event: HealEvent, ctx: Context): void {
   } else if (wisher !== undefined) {
     play(['wishHeal', 'say', 'bar'], event, ctx, wishCameTrue(ctx.mon(wisher)))
     ctx.print(event.line, text)
+  } else if (event.zEffect) {
+    // The heal Z-Memento leaves (`BattleScript_HealReplacementZMove`); `zEffectAhead` takes the rest.
+    play(['wishHeal', 'say', 'bar'], event, ctx, zHpTrap(ctx.mon(who)))
   } else {
     const steps = cause?.kind === 'item' ? itemHeal(event, cause.name, ctx) : BAR_SAY
     play(curesStatus(event, ctx) ? cureAfterBar(steps) : steps, event, ctx, text)

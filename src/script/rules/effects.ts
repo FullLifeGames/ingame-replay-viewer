@@ -8,7 +8,16 @@ import type { EffectActivateEvent } from '../effect-events'
 import type { ScriptEvent } from '../events'
 import { keywordDetail } from '../details'
 import { isMaxGuard } from '../max-guard'
-import { causeOf, effectOf, flagsOf, foesInPlace, refIfAny, refOf, refOfPokemon } from '../refs'
+import {
+  causeOf,
+  effectOf,
+  flagsOf,
+  foesInPlace,
+  refIfAny,
+  refOf,
+  refOfPokemon,
+  zEffectOf,
+} from '../refs'
 import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
 
@@ -116,7 +125,7 @@ export const EFFECT_RULES = {
   // The third argument is what the effect names beside it, such as Disable's move (plan D14).
   '|-start|': {
     arity: 3,
-    reads: ['from', 'of', 'silent', 'fatigue'],
+    reads: ['from', 'of', 'silent', 'fatigue', 'zeffect'],
     build: ({ line, args: [, who, effect, detail], kwArgs, battle }) => [
       {
         kind: 'effectStart',
@@ -126,6 +135,7 @@ export const EFFECT_RULES = {
         ...(detail ? { detail } : {}),
         ...causeOf(kwArgs, battle, line),
         ...flagsOf(kwArgs, ['silent', 'fatigue']),
+        ...zEffectOf(kwArgs),
       },
     ],
   },
@@ -175,7 +185,7 @@ export const EFFECT_RULES = {
   },
   '|-singleturn|': {
     arity: 2,
-    reads: ['of'],
+    reads: ['of', 'zeffect'],
     build: ({ line, args: [, who, effect], kwArgs, battle }) => [
       {
         kind: 'singleTurn',
@@ -183,6 +193,7 @@ export const EFFECT_RULES = {
         who: refOf(battle, who, line),
         effect: effectOf(effect),
         ...causeOf(kwArgs, battle, line),
+        ...zEffectOf(kwArgs),
       },
     ],
   },

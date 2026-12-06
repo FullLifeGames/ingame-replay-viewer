@@ -15,6 +15,7 @@ import {
   teamAtStart,
   teamInside,
 } from './names'
+import { GMAX_SIDE_ENDS, GMAX_SIDE_STARTS } from './phrases-gmax'
 import { ownPhrase, type Phrase, tagged } from './template'
 
 type Phase = 'start' | 'upkeep' | 'end'
@@ -221,6 +222,7 @@ const SIDE_STARTS: Readonly<Record<string, (side: Side) => string>> = {
   auroraveil: (side) => T.auroraVeil.render(teamInside(side)),
   safeguard: (side) => T.safeguard.render(teamAtStart(side)),
   tailwind: (side) => T.tailwind.render(teamInside(side)),
+  ...GMAX_SIDE_STARTS,
 }
 
 /**
@@ -256,6 +258,7 @@ const SIDE_ENDS: Readonly<Record<string, (side: Side, condition: Effect) => stri
   auroraveil: (side, veil) => T.woreOff.render(teamAtStart(side), moveName(veil.name)),
   safeguard: (side) => T.safeguardGone.render(teamAtStart(side)),
   tailwind: (side) => T.tailwindEnds.render(teamAtStart(side)),
+  ...GMAX_SIDE_ENDS,
 }
 
 /** The hazards whose end names the Pokémon that blew them away, by the condition's id. */

@@ -16,6 +16,8 @@ export interface EffectStartEvent extends Caused {
   readonly silent?: true
   /** Confusion that a rampage's end brings (`[fatigue]`: Outrage, Thrash, Petal Dance). */
   readonly fatigue?: true
+  /** A status Z-Move's Focus Energy (`[zeffect]`), which the game plays before the move. */
+  readonly zEffect?: true
 }
 
 /** A Substitute that breaks is a hit. */
@@ -116,6 +118,8 @@ export interface SingleTurnEvent {
   readonly effect: Effect
   /** Whose Helping Hand it is. */
   readonly source?: PlacedRef
+  /** A status Z-Move's Follow Me (`[zeffect]`), which the game plays before the move. */
+  readonly zEffect?: true
 }
 
 /** An effect that lasts until its user's next move: Destiny Bond, Grudge, Rage. */

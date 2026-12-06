@@ -14,6 +14,7 @@ import {
   nameInside,
   ownerAtStart,
 } from './names'
+import { GMAX_HURT_BY } from './phrases-gmax'
 import { ownPhrase, type Phrase, tagged } from './template'
 
 export const HP_TEMPLATES = {
@@ -98,6 +99,7 @@ const HURT_BY: Readonly<Record<string, (who: Mon) => string>> = {
   nightmare: HP_TEMPLATES.nightmare.render,
   highjumpkick: HP_TEMPLATES.crashed.render,
   jumpkick: HP_TEMPLATES.crashed.render,
+  ...GMAX_HURT_BY,
 }
 
 /** Wrap, Fire Spin and the other moves that trap and hurt each turn, by @pkmn's data. */

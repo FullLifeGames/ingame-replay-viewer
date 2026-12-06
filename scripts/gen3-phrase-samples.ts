@@ -9,6 +9,7 @@ import { CHARGE_TEMPLATES } from '../src/gen3/text/phrases-charge.ts'
 import { DYNAMAX_TEMPLATES } from '../src/gen3/text/phrases-dynamax.ts'
 import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
 import { FIELD_TEMPLATES } from '../src/gen3/text/phrases-field.ts'
+import { GMAX_TEMPLATES } from '../src/gen3/text/phrases-gmax.ts'
 import { HP_TEMPLATES } from '../src/gen3/text/phrases-hp.ts'
 import { ITEM_TEMPLATES } from '../src/gen3/text/phrases-items.ts'
 import { ROOM_TEMPLATES } from '../src/gen3/text/phrases-rooms.ts'
@@ -62,6 +63,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   items: ITEM_TEMPLATES,
   charge: CHARGE_TEMPLATES,
   z: Z_TEMPLATES,
+  gmax: GMAX_TEMPLATES,
   dynamax: DYNAMAX_TEMPLATES,
 }
 
@@ -154,6 +156,12 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'field.tailwind': { args: [FOES_INSIDE] },
   'field.tailwindEnds': { args: [FOES] },
   'field.woreOff': withValue('B_BUFF1', nb('Light Screen'), FOES),
+  'gmax.steelsurge': { args: [FOES_INSIDE] },
+  'gmax.steelsurgeGone': { args: [FOES_INSIDE] },
+  'gmax.vineLash': { args: [FOES] },
+  'gmax.cannonade': { args: [FOES] },
+  'gmax.wildfire': { args: [FOES] },
+  'gmax.volcalith': { args: [FOES] },
   'effects.perish': withValue('B_BUFF1', '3', FAR),
   'effects.cursed': { args: [NEAR, FAR], fill: { B_ATK_NAME_WITH_PREFIX: 'Dugtrio' } },
   'effects.freed': withValue('B_BUFF1', nb('Fire Spin'), FAR),
