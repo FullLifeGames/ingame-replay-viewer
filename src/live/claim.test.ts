@@ -57,4 +57,11 @@ describe('the claim on the battle', () => {
     expect(may(stored(undefined, 'unknown-client', later), tab(ROOM, first))).toBe(true)
     expect(may({ ...stored(OTHER, 'playing', later), version: 2 }, tab(ROOM, first))).toBe(true)
   })
+
+  it('lets a tab whose battle ended write that battle alone', () => {
+    const ended = { ...tab(ROOM, later), relay: { ...tab(ROOM, later).relay, ended: true } }
+    expect(may(undefined, ended)).toBe(false)
+    expect(may(stored(OTHER, 'gone', first), ended)).toBe(false)
+    expect(may(stored(ROOM, 'playing', first), ended)).toBe(true)
+  })
 })

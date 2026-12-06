@@ -30,11 +30,12 @@ const outranks = (mine: Claim, theirs: Claim): boolean =>
 /**
  * Whether a tab with `relay` and `claim` may write over `stored`, the value in `irv-battle`, and
  * answer a choice. Of two tabs of the same battle the one with the later join writes; a tab of
- * another battle writes nothing while the stored battle plays.
+ * another battle writes nothing while the stored battle plays. A tab whose battle ended writes
+ * nothing but that battle, so it never takes the next press of "Join my battle".
  */
 export function mayWrite(stored: unknown, relay: Relay, claim: Claim): boolean {
   const value = storedBattle(stored)
-  if (value === undefined) return true
-  if (value.room !== relay.room) return LET_GO.has(value.state)
+  if (value === undefined) return !relay.ended
+  if (value.room !== relay.room) return !relay.ended && LET_GO.has(value.state)
   return !isClaim(value.claim) || outranks(claim, value.claim)
 }

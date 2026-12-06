@@ -115,6 +115,14 @@ describe('the battle the relay follows', () => {
     expect(after(inRoom(JOIN), inRoom('|deinit')).state).toBe('gone')
     expect(after(inRoom(NONEXISTENT))).toMatchObject({ room: ROOM, state: 'gone' })
   })
+
+  it('marks a battle ended at its win or tie, in a join too', () => {
+    expect(OPEN.ended).toBe(false)
+    expect(relayed(OPEN, inRoom('|\n|win|Alice')).ended).toBe(true)
+    expect(after(inRoom(JOIN), inRoom('|\n|tie'), inRoom(TURN)).ended).toBe(true)
+    expect(after(inRoom(`${JOIN}\n|win|Alice`)).ended).toBe(true)
+    expect(after(inRoom(`${JOIN}\n|win|Alice`), inRoom(JOIN)).ended).toBe(false)
+  })
 })
 
 describe('what leaves the Showdown tab', () => {

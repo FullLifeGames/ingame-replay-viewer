@@ -9,6 +9,7 @@ import { startShowdownHalf } from './showdown'
 import type { Client, Clock } from './showdown'
 
 export const ROOM = 'battle-gen5ou-1000000001'
+export const OTHER = 'battle-gen5ou-1000000002'
 
 /** A server text of `room`: its room line, then the message. */
 export const inRoom = (body: string, room = ROOM): string => `>${room}\n${body}`
@@ -165,6 +166,22 @@ export function fakeClient() {
 export function addonOf(win: FakeWindow): Addon {
   if (win.irvAddon === undefined) throw new Error('the page half set no irvAddon')
   return win.irvAddon
+}
+
+/** One more Showdown tab on the store and clock of `liveTabs`, with the old client and the ID `tab`. */
+export function anotherTab(
+  { shared, clock }: { shared: ReturnType<typeof sharedStore>; clock: FakeClock },
+  tab: string,
+) {
+  const window = new FakeWindow()
+  const fake = fakeClient()
+  window.app = fake.client
+  const store = shared.tab()
+  startShowdownHalf(window, store, clock, tab)
+  const receive = (...texts: string[]) => {
+    for (const text of texts) fake.client.receive(text)
+  }
+  return { ...fake, window, store, receive }
 }
 
 /** A Showdown tab with the old client and our page, sharing one store. */

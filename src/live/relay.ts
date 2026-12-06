@@ -5,6 +5,7 @@
 import type { Claim } from './claim'
 import { messageOf } from './message'
 import type { Message } from './message'
+import type { LogLine } from '../script/lines'
 
 /** The version of every value the relay keeps; a value of another version is refused. */
 export const RELAY_VERSION = 1
@@ -72,6 +73,8 @@ export interface Relay {
   readonly press: number
   /** Counts the joins the tab received. */
   readonly joins: number
+  /** The battle has its win or tie. */
+  readonly ended: boolean
 }
 
 /** A command for Showdown's client, with the room it goes to. */
@@ -88,7 +91,7 @@ export interface Judged {
 }
 
 /** A Showdown tab before its first battle message. */
-export const NO_RELAY: Relay = { messages: [], state: 'playing', press: 0, joins: 0 }
+export const NO_RELAY: Relay = { messages: [], state: 'playing', press: 0, joins: 0, ended: false }
 
 /** How long a press of "Join my battle" lets the battle out. */
 const WANTED_FOR = 2 * 60 * 60 * 1000
@@ -100,6 +103,11 @@ const MOVE_OR_SWITCH = /^(?:move [1-4]|switch [1-6])\|(\d+)$/
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
+
+/** The lines that end a battle. */
+const END: ReadonlySet<LogLine['key']> = new Set(['|win|', '|tie|'])
+
+const endsIn = ({ lines }: Message): boolean => lines.some(({ key }) => END.has(key))
 
 /** The battle room a server text belongs to, and the message without its room line. */
 function battleOf(text: string): { room: string; body: string } | undefined {
@@ -138,6 +146,21 @@ function requestIdAfter(before: number | undefined, { toPlayer, lines }: Message
   return requestId
 }
 
+/** The relay after a battle message of `room`: a join starts the list anew, the rest goes on it. */
+function messaged(relay: Relay, room: string, body: string): Relay {
+  const message = messageOf(body)
+  const ended = endsIn(message)
+  if (message.joins) {
+    const requestId = requestIdAfter(undefined, message)
+    const joins = relay.joins + 1
+    return { ...relay, room, messages: [body], state: 'playing', requestId, joins, ended }
+  }
+  if (relay.room === undefined) return { ...relay, room, state: 'reload' }
+  if (relay.state === 'reload') return relay
+  const requestId = requestIdAfter(relay.requestId, message)
+  return { ...relay, messages: [...relay.messages, body], requestId, ended: relay.ended || ended }
+}
+
 /** The relay after one text the Showdown client receives, with its room line. */
 export function relayed(relay: Relay, text: string): Relay {
   const battle = battleOf(text)
@@ -147,15 +170,7 @@ export function relayed(relay: Relay, text: string): Relay {
   const notice = noticeOf(body)
   if (notice === 'nothing') return relay
   if (notice === 'gone') return { ...relay, room, state: 'gone', requestId: undefined }
-  const message = messageOf(body)
-  if (message.joins) {
-    const requestId = requestIdAfter(undefined, message)
-    return { ...relay, room, messages: [body], state: 'playing', requestId, joins: relay.joins + 1 }
-  }
-  if (relay.room === undefined) return { ...relay, room, state: 'reload' }
-  if (relay.state === 'reload') return relay
-  const requestId = requestIdAfter(relay.requestId, message)
-  return { ...relay, messages: [...relay.messages, body], requestId }
+  return messaged(relay, room, body)
 }
 
 /** The value for `irv-battle`, or none while the tab follows no battle. */
