@@ -55,7 +55,10 @@ export const CLIENT_FILES: readonly ClientFile[] = [
     path: 'play.pokemonshowdown.com/.htaccess',
     anchors: [
       { text: 'index-old.html', role: 'the old client’s page' },
-      { text: 'RewriteRule ^battle-', role: 'the rule for battle- addresses' },
+      {
+        text: 'RewriteRule ^battle-',
+        role: 'a reload at a battle- address loads the client again',
+      },
     ],
   },
   {

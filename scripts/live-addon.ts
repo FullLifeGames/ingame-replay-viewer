@@ -24,7 +24,7 @@ const GRANTS = [
 
 /**
  * Every page of Showdown's client: a battle opens on the page the player is on, often the home page,
- * and the add-on must hook the client before the battle's join comes (#178).
+ * and the add-on must hook the client before the battle's join comes (#178, ADR 0011).
  */
 export const SHOWDOWN_CLIENT = 'https://play.pokemonshowdown.com/*'
 

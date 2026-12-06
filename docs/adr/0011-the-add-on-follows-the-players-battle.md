@@ -1,0 +1,26 @@
+---
+status: accepted, 06.12.2026 (wave 8, answer live-reload b); supersedes ADR 0010's battle pages and its reload per battle
+---
+
+# The add-on follows the player's battle on every page of Showdown
+
+The add-on runs on every page of Showdown's client and on our live page. Once a page has loaded, our page's mark starts the page half, and any other web page of Showdown starts the Showdown half. In the Showdown tab the add-on hooks the client's `receive` and follows the battle in which the server asks the player for a choice: a battle room whose join the tab received, followed by a `|request|` line in a message to the player. It keeps that battle's messages from its join on. Every other text it drops at once. Nothing reaches our page but that battle, and only after a press of Join my battle. The transport, the relay and the claim stay as ADR 0010 and `src/live/claim.ts` hold them.
+
+The server sends a request to the player alone, never to a spectator. A battle the player only watches therefore never reaches our page. The first battle of the player's stays followed until it ends or goes; a battle of theirs that opens meanwhile waits.
+
+## Considered options
+
+- **Showdown's battle pages alone, one reload per battle** (ADR 0010). The battle's start reaches the client while the tab is still at `/`, and the client changes the address only after it built the room. A hook that the script manager injects at a battle page always comes after the join, so the player reloads the tab. The second try-out showed what that costs.
+- **Every page, following the room the client shows** (the old client's `app.curRoom`, the new client's focused room). It follows a battle the player watches, loses the battle when the player opens another panel, and adds names of the client for the change check to watch.
+- **Every page, following the battle that asks the player for a choice.** Chosen.
+- **Every page, with the hook set only once a battle opens.** The join comes before the room opens, so the hook would miss it again.
+
+## Consequences
+
+- The add-on sees every message the client gets on every Showdown page: chat rooms, private messages, the global room and battles the player watches. It holds a battle room's messages from its join only until it knows whether the player plays there. It keeps them in the tab, writes none of them and passes none of them on.
+- The server joins every connection of the player to a new battle, so every open Showdown tab of the player hears it. The claim lets one tab write and send. When that tab closes, another tab of the same battle takes over.
+- After installing the add-on, the player reloads any Showdown tab that was already open, once.
+- A second battle of the player in the same tab waits until the first ends, and then asks for a reload.
+- A tab opened at a battle's address still works: the client joins the battle, and the server sends the open request after the join.
+- The rule rests on Showdown's protocol, which the practice battle tries against the pinned server. The change check reads the client alone and needs no new anchor. Its anchor for `battle-` addresses now stands for a reload at a battle's address, which loads the client again.
+- Violentmonkey's install page lists Showdown's whole site. The relay's values keep their shape and version, so an add-on installed before this change goes on working with its reload per battle.

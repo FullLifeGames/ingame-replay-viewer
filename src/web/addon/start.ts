@@ -1,7 +1,7 @@
-// Which half of the add-on a page runs (#178). The add-on loads on every page of Showdown's
-// client and on our live page, so the address no longer tells: once the document has loaded, our
-// mark gives the page half; a page of ours without the mark gets nothing; any other web page gets
-// the Showdown half; any other document, such as an image, gets nothing.
+// Which half of the add-on a page runs (#178, ADR 0011). The add-on loads on every page of
+// Showdown's client and on our live page, so the address no longer tells: once the document has
+// loaded, our mark gives the page half; a page of ours without the mark gets nothing; any other web
+// page gets the Showdown half; any other document, such as an image, gets nothing.
 
 import { LIVE_PAGE_PATH } from '../practice/live-names'
 import type { Store } from './gm'
