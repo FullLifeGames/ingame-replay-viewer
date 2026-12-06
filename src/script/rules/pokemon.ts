@@ -3,6 +3,7 @@
 
 import type { Pokemon } from '@pkmn/client'
 import type { BoostID } from '@pkmn/data'
+import { Dex } from '@pkmn/dex'
 
 import { ScriptError } from '../errors'
 import type { ScriptEvent } from '../events'
@@ -168,6 +169,43 @@ function formChange({ line, args, kwArgs, battle }: RuleInput<'|-formechange|'>)
 }
 
 /**
+ * The ability that makes a forme change for good, as @pkmn/dex names it: the new forme's, or that
+ * of the battle-only forme the Pokémon turns back from (Eiscue in snow). Showdown's line names none.
+ */
+function lastingCauseOf(species: string): string | undefined {
+  const forme = Dex.species.get(species)
+  if (forme.requiredAbility) return forme.requiredAbility
+  const leaves = (forme.otherFormes ?? []).map((name) => Dex.species.get(name))
+  return leaves.find((other) => [other.battleOnly].flat().includes(forme.name))?.requiredAbility
+}
+
+type DetailsInput = RuleInput<'|detailschange|'>
+
+const speciesAfter = ({ line, args: [, ident], battle }: DetailsInput) =>
+  pokemonOf(battle, ident, line).speciesForme
+
+/**
+ * A forme change for good (#171), other than a Mega's, which drops as state: Ash-Greninja,
+ * Mimikyu-Busted, Eiscue-Noice and Palafin-Hero. The client holds the new forme after the line.
+ */
+function lastingFormChange(input: DetailsInput): ScriptEvent[] {
+  const { line, args, battle } = input
+  const species = speciesAfter(input)
+  const name = lastingCauseOf(species)
+  const cause = name === undefined ? {} : { cause: { name, kind: 'ability' } as const }
+  return [
+    {
+      kind: 'formChange',
+      line,
+      who: refOf(battle, args[1], line),
+      species,
+      ...cause,
+      lasting: true,
+    },
+  ]
+}
+
+/**
  * A Mega Evolution (#125). The `detailschange` line before it set the client's `speciesForme` to
  * the Mega forme; the line's species is the base one. Rayquaza's line names no stone.
  */
@@ -254,6 +292,15 @@ export const POKEMON_RULES = {
     ],
   },
   '|-mega|': { arity: 3, reads: [], build: megaEvolve },
+  '|detailschange|': {
+    arity: 2,
+    reads: [],
+    unsupported: (input) =>
+      lastingCauseOf(speciesAfter(input)) === undefined
+        ? 'a forme change for good that no ability makes: no rule shows it yet'
+        : undefined,
+    build: lastingFormChange,
+  },
   // Haze: the line names no Pokémon; the client resets the stages of every active one.
   '|-clearallboost|': { arity: 0, reads: [], build: ({ line }) => [{ kind: 'statReset', line }] },
 } satisfies Rules

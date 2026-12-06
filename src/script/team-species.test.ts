@@ -1,7 +1,8 @@
 // A team member keeps the species it first showed, also when a later `|detailschange|` turns it
 // into another forme for good. The game's party table holds that species, and the backend plays
-// the change where the game has an op for it: a Mega's MEGA_EVOLVE gives the Mega forme. A change
-// the game cannot play stays a dropped line, so the game shows the first species throughout.
+// the change where the game has an op for it: a Mega's MEGA_EVOLVE gives the Mega forme, and a
+// lasting form change the others (#171). A change no ability makes stays a dropped line, so the
+// game shows the first species throughout.
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from './build'
@@ -95,7 +96,10 @@ describe('a team member whose forme changed for good', () => {
     )
 
     expect(speciesIn(script, 'near')).toEqual(['Palafin', 'Arcanine-Hisui'])
-    expect(droppedAs(script, hero)).toBe('unsupported')
+    expect(droppedAs(script, hero)).toBeUndefined()
+    expect(script.events).toContainEqual(
+      expect.objectContaining({ kind: 'formChange', species: 'Palafin-Hero', lasting: true }),
+    )
   })
 
   it('takes the species of the switch line over a forme Team Preview hides', () => {

@@ -57,7 +57,8 @@ export interface TransformEvent extends Caused {
 
 /**
  * `who` takes the form `species` until it leaves the field (Castform's Forecast); `msg` marks a
- * line the client shows with its message.
+ * line the client shows with its message. A `lasting` change keeps the form for good (#171): it
+ * stays when the Pokémon leaves and comes back, as Ash-Greninja's and Palafin-Hero's do.
  */
 export interface FormChangeEvent extends Caused {
   readonly kind: 'formChange'
@@ -65,6 +66,7 @@ export interface FormChangeEvent extends Caused {
   readonly who: PlacedRef
   readonly species: string
   readonly msg?: true
+  readonly lasting?: true
 }
 
 /**
