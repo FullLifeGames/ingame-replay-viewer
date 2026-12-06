@@ -118,7 +118,7 @@ for (const kind of ['old', 'new'] as const) {
 
   test(`keeps another room’s text in the tab (${kind} client)`, async () => {
     const showdown = await showdownTab(tabs, kind)
-    await receive(showdown, kind, inRoom(JOIN))
+    await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
     const page = await pageTab(tabs)
     await join(page)
     const others = [
@@ -127,8 +127,8 @@ for (const kind of ['old', 'new'] as const) {
       inRoom('|c| Carol|other battle words', 'battle-gen5ou-1000000002'),
     ]
     await receive(showdown, kind, ...others, inRoom(TURN))
-    await expect.poll(() => battle(page)).toMatchObject({ messages: [JOIN, TURN] })
-    expect((await records(showdown)).received).toHaveLength(5)
+    await expect.poll(() => battle(page)).toMatchObject({ messages: [JOIN, MOVE, TURN] })
+    expect((await records(showdown)).received).toHaveLength(6)
     expect(JSON.stringify([...tabs.store])).not.toMatch(
       /secret|lobby words|other battle|1000000002/,
     )
@@ -136,10 +136,10 @@ for (const kind of ['old', 'new'] as const) {
 
   test(`gives every text to the client’s own receive, also when ours fails (${kind} client)`, async () => {
     const showdown = await showdownTab(tabs, kind)
-    await receive(showdown, kind, inRoom(JOIN))
+    await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
     const page = await pageTab(tabs)
     await join(page)
-    await expect.poll(() => battle(page)).toMatchObject({ messages: [JOIN] })
+    await expect.poll(() => battle(page)).toMatchObject({ messages: [JOIN, MOVE] })
     await showdown.evaluate(() => {
       ;(globalThis as unknown as StandInScope).irvStoreFull = true
     })
@@ -150,10 +150,13 @@ for (const kind of ['old', 'new'] as const) {
     await receive(showdown, kind, inRoom(TURN))
     expect((await records(showdown)).received).toEqual([
       inRoom(JOIN),
+      inRoom(MOVE),
       inRoom('|request|x'),
       inRoom(TURN),
     ])
-    await expect.poll(() => battle(page)).toMatchObject({ messages: [JOIN, '|request|x', TURN] })
+    await expect
+      .poll(() => battle(page))
+      .toMatchObject({ messages: [JOIN, MOVE, '|request|x', TURN] })
   })
 
   test(`goes on after a reload of the Showdown tab (${kind} client)`, async () => {

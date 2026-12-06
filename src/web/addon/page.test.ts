@@ -32,8 +32,8 @@ describe('the battle our page reads', () => {
       '>lobby\n|c| Alice|hi',
     ]
     const others = [inRoom(JOIN, OTHER), inRoom(TURN, OTHER), inRoom('|c| Alice|hi', OTHER)]
-    tabs.receive(...outside, inRoom(JOIN), ...others)
-    expect(tabs.addon.battle()?.messages).toEqual([JOIN])
+    tabs.receive(...outside, inRoom(JOIN), inRoom(MOVE), ...others)
+    expect(tabs.addon.battle()?.messages).toEqual([JOIN, MOVE])
     const stored = JSON.stringify([...tabs.shared.values.values()])
     for (const text of ['abc', '|pm|', 'updateuser', 'lobby', OTHER]) {
       expect(stored, text).not.toContain(text)

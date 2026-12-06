@@ -73,6 +73,8 @@ export interface Relay {
   readonly joins: number
   /** The battle has its win or tie. */
   readonly ended: boolean
+  /** The server asked the player for a choice in this room: the player plays the battle. */
+  readonly mine: boolean
 }
 
 /** A command for Showdown's client, with the room it goes to. */
@@ -89,7 +91,14 @@ export interface Judged {
 }
 
 /** A Showdown tab before its first battle message. */
-export const NO_RELAY: Relay = { messages: [], state: 'playing', press: 0, joins: 0, ended: false }
+export const NO_RELAY: Relay = {
+  messages: [],
+  state: 'playing',
+  press: 0,
+  joins: 0,
+  ended: false,
+  mine: false,
+}
 
 /** How long a press of "Join my battle" lets the battle out. */
 const WANTED_FOR = 2 * 60 * 60 * 1000
@@ -103,9 +112,9 @@ const MOVE_OR_SWITCH = /^(?:move [1-4]|switch [1-6])\|(\d+)$/
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
-/** The value for `irv-battle`, or none while the tab follows no battle. */
-export function battleValue({ room, messages, state }: Relay): BattleValue | undefined {
-  if (room === undefined && state !== 'unknown-client') return undefined
+/** The value for `irv-battle`, or none while the tab follows no battle of the player's. */
+export function battleValue({ room, messages, state, mine }: Relay): BattleValue | undefined {
+  if (room === undefined ? state !== 'unknown-client' : !mine) return undefined
   return { version: RELAY_VERSION, ...(room === undefined ? {} : { room }), messages, state }
 }
 
@@ -168,7 +177,7 @@ function shapeOf(value: unknown): Refusal | ChoiceValue {
 function refusalOf(relay: Relay, choice: unknown): Refusal | undefined {
   const value = shapeOf(choice)
   if (typeof value === 'string') return value
-  if (relay.room === undefined || relay.state !== 'playing') return 'no-battle'
+  if (relay.room === undefined || relay.state !== 'playing' || !relay.mine) return 'no-battle'
   if (value.room !== relay.room) return 'room'
   if (value.press <= relay.press) return 'repeat'
   const requestId = MOVE_OR_SWITCH.exec(value.choice)?.[1]

@@ -1,6 +1,7 @@
 // The add-on's half in the player's Showdown tab. It hooks the client's own `receive`, keeps the
-// battle's messages, writes them for our page once the player pressed "Join my battle", and hands
-// each choice of our page to the client's own `send`. Past its start it runs on no timer.
+// messages of the battle it follows (`src/live/follow.ts`), writes them for our page once the
+// player pressed "Join my battle", and hands each choice of our page to the client's own `send`.
+// Past its start it runs on no timer.
 
 import { mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
@@ -122,9 +123,13 @@ function onWanted(half: Half, value: unknown): void {
   for (const key of [RELAY_KEYS.battle, RELAY_KEYS.choice, RELAY_KEYS.sent]) half.store.remove(key)
 }
 
-/** A press in the game's menu: one command at most, and the answer for our page. */
+/**
+ * A press in the game's menu: one command at most, and the answer for our page. A tab that follows
+ * no battle of the player's answers nothing, so it never writes over the answer of the tab that does.
+ */
 function onChoice(half: Half, value: unknown): void {
-  if (value === undefined || heldClaim(half) === undefined) return
+  if (value === undefined || battleValue(half.relay) === undefined) return
+  if (heldClaim(half) === undefined) return
   const { relay, command, sent } = commandFor(half.relay, value)
   half.relay = relay
   if (command !== undefined) half.client?.send(command.text, command.room)

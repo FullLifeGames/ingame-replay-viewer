@@ -73,10 +73,10 @@ describe('the Gen 5 page joined through the add-on', () => {
   it('follows a battle the add-on holds when the page opens', () => {
     const tabs = liveTabs()
     tabs.addon.join()
-    tabs.receive(inRoom(JOIN))
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
     const game = fakeGame()
     joinGame({ addon: tabs.addon, live: game.live, say: () => undefined, wait: () => undefined })
-    expect(fed(game.calls)).toEqual([JOIN])
+    expect(fed(game.calls)).toEqual([JOIN, MOVE])
   })
 
   // Scene: the player closes the Showdown tab, then opens the battle there again.
@@ -84,6 +84,8 @@ describe('the Gen 5 page joined through the add-on', () => {
     const tabs = joined()
     expect(tabs.line()).toBe(SAID.noBattle)
     tabs.receive(inRoom(JOIN))
+    expect(tabs.line()).toBe(SAID.noBattle)
+    tabs.receive(inRoom(MOVE))
     expect(tabs.line()).toBe('')
     tabs.showdown.fire('pagehide')
     expect(tabs.line()).toBe(SAID.closed)
@@ -137,10 +139,12 @@ describe('the Gen 5 page joined through the add-on', () => {
   })
 
   // Scene: the Showdown tab was gone when the game picked; the player opens the battle again,
-  // and the server asks the same request with no choice held.
+  // and the server asks the same request with no choice held. The battle's first message held its
+  // opening alone; the join after the reload holds the whole log.
   it('opens the menu again for a pick the reloaded tab never sent', () => {
     const tabs = joined()
-    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    const start = JOIN.indexOf('|player|')
+    tabs.receive(inRoom(JOIN.slice(0, start)), inRoom(JOIN.slice(start)), inRoom(MOVE))
     tabs.showdownStore.close()
     tabs.page.chose({ press: 1, choice: 'move 1|7' })
     tabs.clock.advance(1_000)
@@ -150,11 +154,12 @@ describe('the Gen 5 page joined through the add-on', () => {
     startShowdownHalf(again, tabs.shared.tab(), tabs.clock)
     const before = tabs.calls.length
     for (const text of [inRoom(JOIN), inRoom(MOVE)]) reloaded.client.receive(text)
-    // The join adds nothing to the battle the game holds, so the game keeps it (no rejoin).
-    expect(tabs.calls.slice(before)).toEqual([
-      { receive: MOVE, room: ROOM },
-      { answered: 1, refusal: 'lost' },
-    ])
+    // The tab writes the battle once its request proves it the player's, so the join and the
+    // request come in one value: the game rejoins with the log it played, and the request judges
+    // the pick.
+    const [rejoin, answer, ...rest] = tabs.calls.slice(before)
+    expect(rejoin).toMatchObject({ room: ROOM, rejoin: { request: { rqid: 7 } } })
+    expect([answer, ...rest]).toEqual([{ answered: 1, refusal: 'lost' }])
     expect(tabs.line()).toBe(SAID.lost)
   })
 
@@ -182,22 +187,22 @@ describe('the Gen 5 page joined through the add-on', () => {
   // counts for one battle, so the other battle waits for the next press.
   it('feeds another battle only after the next press of Join', () => {
     const tabs = joined()
-    tabs.receive(inRoom(JOIN))
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
     tabs.showdown.fire('pagehide')
     const other = anotherTab(tabs, 'other')
-    other.receive(inRoom(JOIN, OTHER))
-    expect(fed(tabs.calls)).toEqual([JOIN])
+    other.receive(inRoom(JOIN, OTHER), inRoom(MOVE, OTHER))
+    expect(fed(tabs.calls)).toEqual([JOIN, MOVE])
     expect(tabs.line()).toBe(SAID.closed)
     tabs.page.join()
-    expect(tabs.calls.at(-1)).toEqual({ receive: JOIN, room: OTHER })
+    expect(tabs.calls.at(-1)).toEqual({ receive: MOVE, room: OTHER })
     expect(tabs.line()).toBe('')
   })
 
   // Scene: the battle ends; the add-on lets it go, and the line keeps the result.
   it('lets the battle go at its end', () => {
     const tabs = joined()
-    tabs.receive(inRoom(JOIN), inRoom('|\n|win|Alice'))
-    expect(fed(tabs.calls)).toEqual([JOIN, '|\n|win|Alice'])
+    tabs.receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
+    expect(fed(tabs.calls)).toEqual([JOIN, MOVE, '|\n|win|Alice'])
     expect(tabs.line()).toBe(SAID.won('Alice'))
     expect([...tabs.shared.values.keys()]).toEqual([])
     const calls = tabs.calls.length

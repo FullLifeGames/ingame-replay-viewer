@@ -137,6 +137,12 @@ describe('the choice the relay sends', () => {
     expect(refusalOf(after(inRoom(TURN), inRoom(MOVE)), choice())).toBe('no-battle')
     expect(refusalOf(relayed(OPEN, inRoom('|deinit')), choice())).toBe('no-battle')
   })
+
+  // Scene: the tab holds a battle the player watches, and our page sends a choice for its room.
+  it('refuses a choice while the followed battle is not the player’s', () => {
+    expect(refusalOf(after(inRoom(JOIN)), choice())).toBe('no-battle')
+    expect(refusalOf(after(inRoom(JOIN), inRoom(TURN)), choice())).toBe('no-battle')
+  })
 })
 
 describe('a reloaded Showdown tab', () => {
