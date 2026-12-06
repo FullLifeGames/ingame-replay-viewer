@@ -54,9 +54,9 @@ export const OUR_PARTS: OurParts = {
       'backend/live-party.ts ownMon id',
       'backend/live-party.ts ppUpsOf shown?.id',
       'backend/live-spread.ts noSpread String(MAX_EVS)',
+      'backend/live-spread.ts noSpread String(level)',
       'backend/live-spread.ts noSpread String(value)',
-      'backend/live-spread.ts noSpread String(want.level)',
-      'backend/live-spread.ts noSpread want.who',
+      'backend/live-spread.ts noSpread who',
     ],
   "a replay's version, and the pokebw2 commit a replay or the numbers are of": [
     'replay-plan.ts checkReplay String(GEN5_REPLAY_VERSION)',
@@ -132,7 +132,7 @@ export const OUR_PARTS: OurParts = {
     'pkm-fields.ts memberValues GENDER_CONSTANTS[p.gender]',
     'routine-layout.ts checkLayout boot[0]',
   ],
-  "a live battle's refusal by its kind, with a name, a level and a move ID of the request or the log's generation or turn, which the page words":
+  "a live battle's refusal by its kind, with a name, a level, a stat and a move ID of the request, the log's generation or turn, or a member and Hidden Power's type that no spread gives, which the page words":
     [
       "backend/live-party.ts checkOwn { kind: 'illusion', name: mon.name }",
       "backend/live-party.ts checkOwn { kind: 'level', name: mon.name, level: mon.level }",
@@ -143,6 +143,8 @@ export const OUR_PARTS: OurParts = {
       "backend/live-replay.ts liveStart { kind: 'gen', gen }",
       "backend/live-replay.ts liveStart { kind: 'turn', turn }",
       'backend/live-replay.ts liveStart String(turn)',
+      "backend/live-spread.ts noSpread { kind: 'spread', who, ...(type && { hiddenPower: type }) }",
+      "backend/live-spread.ts noSpread { kind: 'spread', who, stat: { name, value, level } }",
     ],
   "a live battle's stop by its kind, with a move's name of @pkmn, a slot of the party and the base species there in the game and in the request, which the page words":
     [

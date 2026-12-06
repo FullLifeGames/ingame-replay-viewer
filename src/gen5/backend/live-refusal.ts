@@ -12,6 +12,16 @@ export type Refusal =
   | { kind: 'double' }
   | { kind: 'turn'; turn: number }
   | { kind: 'move'; id: string }
+  | SpreadRefusal
+
+/** A member whose stats no IVs, EVs and nature give: one `stat` that none reaches alone, else the
+ * stats together within the EVs a Pokémon holds, with the Hidden Power the request shows. */
+export interface SpreadRefusal {
+  kind: 'spread'
+  who: string
+  stat?: { name: string; value: number; level: number }
+  hiddenPower?: string
+}
 
 /** The backend's refusal of a live battle before its first block. */
 export class LiveRefusalError extends Error {

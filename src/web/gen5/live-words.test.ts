@@ -61,6 +61,20 @@ describe('the status line', () => {
     expect(stopLine('the log changed block b4')).toMatch(/b4.*Showdown tab/)
   })
 
+  // Scene: a custom game let in a team over 510 EVs, or a stat no spread reaches.
+  it('names the member and the stat Black 2 cannot give', () => {
+    const stat = { name: 'Spe', value: 999, level: 100 }
+    expect(refusedLine({ kind: 'spread', who: 'your Star', stat })).toBe(
+      'Black 2 cannot give your Star its Spe of 999: no IV, EV and nature reach it at level 100. Play it in your Showdown tab.',
+    )
+    expect(refusedLine({ kind: 'spread', who: 'your Lax' })).toBe(
+      'Black 2 cannot give your Lax its stats within 510 EVs. Play it in your Showdown tab.',
+    )
+    expect(refusedLine({ kind: 'spread', who: 'your Lax', hiddenPower: 'Fire' })).toBe(
+      'Black 2 cannot give your Lax its stats and Hidden Power Fire within 510 EVs. Play it in your Showdown tab.',
+    )
+  })
+
   it('names the move Gen 5 lacks', () => {
     expect(refusedLine({ kind: 'move', id: 'moonblast' })).toBe(
       'Black 2 does not know the move moonblast of your team. Play it in your Showdown tab.',

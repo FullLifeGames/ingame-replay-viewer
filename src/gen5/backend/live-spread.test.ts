@@ -1,6 +1,7 @@
 import type { StatsTable } from '@pkmn/data'
 import { describe, expect, it } from 'vitest'
 
+import { refusalOf } from './live-refusal'
 import { solveSpread, type Spread } from './live-spread'
 import { gen5, gen5Specie, natureEntry } from './names'
 
@@ -82,19 +83,35 @@ describe('solveSpread', () => {
     expect(statsOf('Latios', 100, solved)).toEqual(stats)
   })
 
-  it('throws by member and stat on a stat no spread reaches', () => {
+  // Scene: a custom game lets in a team that no legal spread gives; the page refuses it at the
+  // start, before the emulator runs.
+  it('refuses by member and stat a stat no spread reaches', () => {
     const stats = {
       ...statsOf('Rotom-Wash', 100, REAL[0]?.spread ?? { nature: 'Hardy', ivs: FULL, evs: NONE }),
       spe: 999,
     }
-    expect(() => solveSpread({ species: 'Rotom-Wash', level: 100, stats, who: 'Wash' })).toThrow(
-      /Wash.*Spe.*999/,
-    )
+    const want = { species: 'Rotom-Wash', level: 100, stats, who: 'Wash' }
+    expect(() => solveSpread(want)).toThrow(/Wash.*Spe.*999/)
+    expect(refusalOf(() => solveSpread(want))).toEqual({
+      kind: 'spread',
+      who: 'Wash',
+      stat: { name: 'Spe', value: 999, level: 100 },
+    })
   })
 
-  it('throws by member on stats that need more EVs than a Pokémon holds', () => {
+  it('refuses by member stats that need more EVs than a Pokémon holds', () => {
     const spread = { nature: 'Hardy', ivs: FULL, evs: { ...NONE, atk: 252, def: 252, spa: 252 } }
-    const stats = statsOf('Snorlax', 100, spread)
-    expect(() => solveSpread({ species: 'Snorlax', level: 100, stats, who: 'Lax' })).toThrow(/Lax/)
+    const want = { species: 'Snorlax', level: 100, stats: statsOf('Snorlax', 100, spread) }
+    expect(() => solveSpread({ ...want, who: 'Lax' })).toThrow(/Lax/)
+    expect(refusalOf(() => solveSpread({ ...want, who: 'Lax' }))).toEqual({
+      kind: 'spread',
+      who: 'Lax',
+    })
+    const fire = { ...want, who: 'Lax', hiddenPower: { type: 'Fire' as const } }
+    expect(refusalOf(() => solveSpread(fire))).toEqual({
+      kind: 'spread',
+      who: 'Lax',
+      hiddenPower: 'Fire',
+    })
   })
 })

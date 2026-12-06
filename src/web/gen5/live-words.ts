@@ -6,7 +6,9 @@ import {
   LiveStopError,
   type PlayStop,
   type Refusal,
+  type SpreadRefusal,
 } from '../../gen5/backend/live-refusal.ts'
+import { MAX_EVS } from '../../gen5/backend/live-spread.ts'
 import type { LiveReason } from '../../gen5/live-round.ts'
 
 export const LIVE_LOADING = 'Loading the numbers for live play.'
@@ -24,6 +26,15 @@ export const stopLine = (why: string) =>
 
 /** The status line when the build files did not load. */
 export const loadFailedLine = (why: string) => `Live play did not load: ${why}.`
+
+/** Why Black 2 cannot build a member of the player's team. */
+function spreadWhy({ who, stat, hiddenPower }: SpreadRefusal): string {
+  if (stat !== undefined) {
+    return `Black 2 cannot give ${who} its ${stat.name} of ${String(stat.value)}: no IV, EV and nature reach it at level ${String(stat.level)}.`
+  }
+  const power = hiddenPower === undefined ? '' : ` and Hidden Power ${hiddenPower}`
+  return `Black 2 cannot give ${who} its stats${power} within ${String(MAX_EVS)} EVs.`
+}
 
 /** Why Black 2 does not play a battle at all, before the emulator starts. */
 export function refusedLine(refusal: Refusal): string {
@@ -43,6 +54,8 @@ export function refusedLine(refusal: Refusal): string {
       return `Black 2 joins a battle at its first turn only, and this one is at turn ${String(refusal.turn)}. ${play}`
     case 'move':
       return `Black 2 does not know the move ${refusal.id} of your team. ${play}`
+    case 'spread':
+      return `${spreadWhy(refusal)} ${play}`
   }
 }
 

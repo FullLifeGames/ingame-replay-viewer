@@ -6,6 +6,7 @@
 // Power comes from @pkmn's Gen 5 data. Pure.
 import type { Nature, StatID, StatsTable, TypeName } from '@pkmn/data'
 
+import { LiveRefusalError } from './live-refusal.ts'
 import { gen5, gen5Specie } from './names.ts'
 import { NATURE } from './ruled-set.ts'
 
@@ -33,7 +34,7 @@ export interface SpreadWant {
  * level 100. */
 const MAX_IV = 31
 const MAX_EV = 252
-const MAX_EVS = 510
+export const MAX_EVS = 510
 const EV_STEP = 4
 
 /** The six stats in @pkmn's order. */
@@ -112,28 +113,31 @@ const cheaper = (a: Scored['cost'], b: Scored['cost']): boolean => {
   return at !== -1 && (a[at] ?? 0) < (b[at] ?? 0)
 }
 
-/** The error of a request that no spread meets: the first stat that no IV, EV and nature reaches
- * alone, else the stats together. */
-function noSpread(want: SpreadWant): Error {
+/** The refusal of a request that no spread meets: the first stat that no IV, EV and nature
+ * reaches alone, else the stats together. */
+function noSpread(want: SpreadWant): LiveRefusalError {
   const natures = [...gen5.natures]
-  const level = String(want.level)
+  const { who, level } = want
   for (const stat of STATS) {
     const value = want.stats[stat]
     if (natures.every((nature) => pairsOf(stat, value, want, nature).length === 0)) {
       const name = gen5.stats.display(stat)
-      return new Error(
-        `${want.who}’s ${name} of ${String(value)} lies beyond every IV, EV and nature at level ${level}`,
+      return new LiveRefusalError(
+        `${who}’s ${name} of ${String(value)} lies beyond every IV, EV and nature at level ${String(level)}`,
+        { kind: 'spread', who, stat: { name, value, level } },
       )
     }
   }
-  const power = want.hiddenPower ? ` and Hidden Power ${want.hiddenPower.type}` : ''
-  return new Error(
-    `no IVs, nature and EVs within ${String(MAX_EVS)} give ${want.who} its stats${power}`,
+  const type = want.hiddenPower?.type
+  const power = type ? ` and Hidden Power ${type}` : ''
+  return new LiveRefusalError(
+    `no IVs, nature and EVs within ${String(MAX_EVS)} give ${who} its stats${power}`,
+    { kind: 'spread', who, ...(type && { hiddenPower: type }) },
   )
 }
 
-/** The spread that gives the request's stats and Hidden Power; throws by member and stat when
- * none does. */
+/** The spread that gives the request's stats and Hidden Power; refuses the battle by member and
+ * stat when none does. */
 export function solveSpread(want: SpreadWant): Spread {
   let best: Scored | undefined
   for (const nature of gen5.natures) {
