@@ -1,70 +1,33 @@
 import { describe, expect, it } from 'vitest'
 
 import { gen5Move } from '../../gen5/backend/names'
-import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
-import type { Bw2Numbers } from '../../gen5/bw2-numbers'
-import { ENTRY } from '../../gen5/direct-entry.fixtures'
-import type { RunPlan } from '../../gen5/hook'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
-import { pkmFormat } from '../../gen5/pkm-members'
-import { livePage } from './live-testing'
-import { LATE_LINE, LIVE_ENDED, LIVE_PLAYING } from './live-words'
+import { enteringPage, liveNumbers, livePage, planNames } from './live-testing'
+import { LATE_LINE, LIVE_PLAYING } from './live-words'
 
-// Invented numbers: sAdapters and the adapter's address in it, the client's actions, and the
-// fixtures' layouts with room for six Pokémon. None comes from the game.
+// Invented numbers: sAdapters and the adapter's address in it, and the client's actions. None
+// comes from the game.
 const ADAPTERS = 0x0213a5c0
 const ADAPTER = 0x02180000
 const ACTIONS = 0x02190000
 const OTHER = 0x021a0000
-const FORMAT = pkmFormat(REPLAY_NUMBERS)
-const LAYOUTS = { ...ENTRY.layouts, ...FORMAT.pkm.layouts }
-const PARTY = LAYOUTS.PokeParty
-const ROOM = 6 * (LAYOUTS.PartyPkm?.size ?? 0)
-const NUMBERS = {
-  ...REPLAY_NUMBERS,
-  ...MENU_NUMBERS,
-  battle: { ...REPLAY_NUMBERS.battle, ...MENU_NUMBERS.battle },
-  serverCommands: { ...REPLAY_NUMBERS.serverCommands, ...MENU_NUMBERS.serverCommands },
-  commandFormats: { ...REPLAY_NUMBERS.commandFormats, ...MENU_NUMBERS.commandFormats },
-  entry: {
-    ...ENTRY,
-    layouts: {
-      ...LAYOUTS,
-      PokeParty: PARTY && {
-        ...PARTY,
-        fields: { ...PARTY.fields, pkms: { offset: 0x10, size: ROOM } },
-      },
-    },
-  },
-  symbols: {
-    sAdapters: { name: 'sAdapters', kind: 'bss', address: ADAPTERS, module: 'ov1' },
-    sCommMode: { name: 'sCommMode', kind: 'bss', address: 0x0213a5b8, module: 'ov1' },
-  },
-} as unknown as Bw2Numbers
+const NUMBERS = liveNumbers({
+  sAdapters: { name: 'sAdapters', kind: 'bss', address: ADAPTERS, module: 'ov1' },
+  sCommMode: { name: 'sCommMode', kind: 'bss', address: 0x0213a5b8, module: 'ov1' },
+})
 const ROOM_ID = 'battle-gen5customgame-1'
 /** The fixtures' action kinds: a move's 11, an item's 9; the kind sits ten bits up. */
 const FIGHT = 11 * 2 ** 10
 const ITEM = 9 * 2 ** 10
 
-/** A page with a fake hook and main RAM, and a battle of @pkmn/sim that feeds it p1's messages. */
-const setup = () =>
-  livePage(NUMBERS, ROOM_ID, { adapters: ADAPTERS, adapter: ADAPTER, actions: ACTIONS })
+const ADDRESSES = { adapters: ADAPTERS, adapter: ADAPTER, actions: ACTIONS }
 
-const names = (plan: RunPlan | undefined) =>
-  plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
+/** A page with a fake hook and main RAM, and a battle of @pkmn/sim that feeds it p1's messages. */
+const setup = () => livePage(NUMBERS, ROOM_ID, ADDRESSES)
+const names = planNames
 
 /** The page during the entry: the dump picked and the battle ready. */
-async function inEntry() {
-  const page = setup()
-  expect(await page.live.load()).toBe(true)
-  page.feed()
-  page.preview()
-  let started = 0
-  page.live.picked(() => {
-    started += 1
-  })
-  return { ...page, started: () => started }
-}
+const inEntry = () => enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
 
 /** The page at the battle's first menu: the entry ended. */
 async function atFirstMenu() {
@@ -100,40 +63,6 @@ describe('livePlayer before the battle', () => {
     expect(plans).toHaveLength(1)
     expect(names(plans[0])).toContain('mark battle')
     expect(live.progress().phase).toBe('entry')
-  })
-})
-
-describe('livePlayer during the entry', () => {
-  // Scene: the Showdown tab answers turn 1 while Black 2 boots; the game's first menu is turn 1's,
-  // and a pick there must not go out as the answer to turn 2.
-  it('closes the first menu when the Showdown tab answers turn 1 during the entry', async () => {
-    const { live, plans, end, atPick, turn, game, pick } = await inEntry()
-    turn('move 2')
-    end()
-    const held = names(plans.at(-1)).filter((name) => /^(write|until)/.test(name))
-    expect(held).toEqual(['write hold', 'until closed'])
-    end()
-    expect(names(plans.at(-1))).toContain('write menu-turn')
-    atPick()
-    const rqid = game.live.p1.request?.rqid
-    expect(live.progress()).toMatchObject({ phase: 'menu', rqid })
-    pick(FIGHT + gen5Move('Hydro Pump'))
-    expect(live.choices()).toEqual([{ press: 1, choice: `move 1|${String(rqid)}` }])
-  })
-
-  // Scene: the foe forfeits while Black 2 boots; the game plays the end and the page says it.
-  it('plays the end when the battle ends during the entry', async () => {
-    const { live, plans, end, game, feed, said } = await inEntry()
-    game.battle.lose('p2')
-    game.battle.sendUpdates()
-    feed()
-    end()
-    expect(names(plans.at(-1))).toContain('until closed')
-    end()
-    end()
-    expect(live.progress().phase).toBe('ended')
-    expect(said.at(-1)).toBe(LIVE_ENDED)
-    expect(live.choices()).toEqual([])
   })
 })
 
