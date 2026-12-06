@@ -261,11 +261,11 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Relay**:
-The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it.
+The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it. Of two Showdown tabs of one battle, only the tab that received the last join writes the battle and answers the choices.
 _Avoid_: bridge, channel
 
 **Join**:
-The live page's press "Join my battle". Until it the Showdown tab lets nothing out; from then on the add-on writes the battle for the page.
+The live page's press "Join my battle". Until it the Showdown tab lets nothing out; from then on the add-on writes the battle for the page. A press counts for one battle and lapses with it: another battle waits for the next press.
 _Avoid_: connect, attach
 
 **Practice battle**:

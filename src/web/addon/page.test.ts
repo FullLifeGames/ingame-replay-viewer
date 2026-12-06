@@ -18,7 +18,7 @@ describe('the battle our page reads', () => {
       room: ROOM,
       messages: [JOIN, TURN, MOVE],
       state: 'playing',
-      claim: { tab: 'first', joined: tabs.clock.now() },
+      claim: { tab: 'first', joined: tabs.clock.now(), press: tabs.clock.now() },
     })
   })
 

@@ -47,7 +47,9 @@ interface Half {
   readonly store: Store
   readonly clock: Clock
   relay: Relay
-  claim: Claim
+  /** The tab's own ID, and when it received its battle's last join. */
+  readonly tab: string
+  joined: number
   client?: Client
 }
 
@@ -80,23 +82,29 @@ export function wrapReceive(client: Client, onText: (text: string) => void): voi
   }
 }
 
-const isWantedNow = ({ store, clock }: Half): boolean =>
-  isWanted(store.get(RELAY_KEYS.wanted), clock.now())
+/** The time of the press of "Join my battle" that still counts, or none. */
+function wantedAt({ store, clock }: Half): number | undefined {
+  const value = store.get(RELAY_KEYS.wanted)
+  return isWanted(value, clock.now()) ? value.at : undefined
+}
 
-/** Whether this tab may write the battle: the tab with the battle's last join holds it. */
-const owns = ({ store, relay, claim }: Half): boolean =>
-  mayWrite(store.get(RELAY_KEYS.battle), relay, claim)
+/** The tab's claim under the press that counts, while it holds the battle; else none. */
+function heldClaim(half: Half): Claim | undefined {
+  const press = wantedAt(half)
+  if (press === undefined) return undefined
+  const claim = { tab: half.tab, joined: half.joined, press }
+  return mayWrite(half.store.get(RELAY_KEYS.battle), half.relay, claim) ? claim : undefined
+}
 
 function write(half: Half): void {
   const value = battleValue(half.relay)
-  if (value !== undefined && isWantedNow(half) && owns(half)) {
-    half.store.set(RELAY_KEYS.battle, { ...value, claim: half.claim })
-  }
+  const claim = value === undefined ? undefined : heldClaim(half)
+  if (claim !== undefined) half.store.set(RELAY_KEYS.battle, { ...value, claim })
 }
 
 function change(half: Half, relay: Relay): void {
   if (relay === half.relay) return
-  if (relay.joins !== half.relay.joins) half.claim = { ...half.claim, joined: half.clock.now() }
+  if (relay.joins !== half.relay.joins) half.joined = half.clock.now()
   half.relay = relay
   write(half)
 }
@@ -116,7 +124,7 @@ function onWanted(half: Half, value: unknown): void {
 
 /** A press in the game's menu: one command at most, and the answer for our page. */
 function onChoice(half: Half, value: unknown): void {
-  if (value === undefined || !isWantedNow(half) || !owns(half)) return
+  if (value === undefined || heldClaim(half) === undefined) return
   const { relay, command, sent } = commandFor(half.relay, value)
   half.relay = relay
   if (command !== undefined) half.client?.send(command.text, command.room)
@@ -161,7 +169,7 @@ export function startShowdownHalf(
   tab = drawTab(),
 ): void {
   const relay = { ...NO_RELAY, press: pressOf(store.get(RELAY_KEYS.sent)) }
-  const half: Half = { store, clock, relay, claim: { tab, joined: 0 } }
+  const half: Half = { store, clock, relay, tab, joined: 0 }
   store.listen(RELAY_KEYS.wanted, (value) => {
     onWanted(half, value)
   })

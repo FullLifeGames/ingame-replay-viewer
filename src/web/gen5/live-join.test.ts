@@ -2,15 +2,24 @@ import { describe, expect, it } from 'vitest'
 
 import type { LiveBattle } from '../../live/battle'
 import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
-import { fakeClient, FakeWindow, inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from '../addon/testing'
+import {
+  anotherTab,
+  fakeClient,
+  FakeWindow,
+  inRoom,
+  JOIN,
+  liveTabs,
+  MOVE,
+  OTHER,
+  ROOM,
+  TURN,
+} from '../addon/testing'
 import { startShowdownHalf } from '../addon/showdown'
 import { SAID } from '../practice/live-said'
 import { joinGame } from './live-join'
 
 // Invented names and rooms. The Showdown half and the page half of the add-on run over one fake
 // store (src/web/addon/testing.ts); the game is a fake that records what the page hands it.
-
-const OTHER = 'battle-gen5ou-1000000002'
 
 /** A fake game: every message, rejoin and answer the page hands it, in order. */
 function fakeGame() {
@@ -169,18 +178,19 @@ describe('the Gen 5 page joined through the add-on', () => {
     expect(tabs.line()).toBe('')
   })
 
-  // Scene: the Showdown tab follows another battle than the one the game plays.
-  it('feeds nothing of another room', () => {
+  // Scene: the player closes the battle's Showdown tab and opens another battle. A press of Join
+  // counts for one battle, so the other battle waits for the next press.
+  it('feeds another battle only after the next press of Join', () => {
     const tabs = joined()
     tabs.receive(inRoom(JOIN))
-    const other = new FakeWindow()
-    const client = fakeClient()
-    other.app = client.client
     tabs.showdown.fire('pagehide')
-    startShowdownHalf(other, tabs.shared.tab(), tabs.clock)
-    client.client.receive(inRoom(JOIN, OTHER))
+    const other = anotherTab(tabs, 'other')
+    other.receive(inRoom(JOIN, OTHER))
     expect(fed(tabs.calls)).toEqual([JOIN])
-    expect(tabs.line()).toBe(SAID.apart)
+    expect(tabs.line()).toBe(SAID.closed)
+    tabs.page.join()
+    expect(tabs.calls.at(-1)).toEqual({ receive: JOIN, room: OTHER })
+    expect(tabs.line()).toBe('')
   })
 
   // Scene: the battle ends; the add-on lets it go, and the line keeps the result.

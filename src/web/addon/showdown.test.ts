@@ -50,6 +50,7 @@ describe('the Showdown client the add-on hooks', () => {
     const page = new FakeWindow({ mark: true })
     startPageHalf(page, shared.tab(), clock.now)
     clock.advance(9_980)
+    const press = clock.now()
     addonOf(page).join()
     expect(addonOf(page).battle()).toBeUndefined()
     clock.advance(20)
@@ -57,7 +58,7 @@ describe('the Showdown client the add-on hooks', () => {
       version: RELAY_VERSION,
       messages: [],
       state: 'unknown-client',
-      claim: { tab: 'first', joined: 0 },
+      claim: { tab: 'first', joined: 0, press },
     })
     expect(clock.running).toBe(0)
   })
@@ -237,6 +238,22 @@ describe('Showdown tabs of two battles', () => {
     tabs.receive(inRoom(JOIN), inRoom('|\n|win|Alice'))
     second.receive(inRoom(TURN, OTHER))
     expect(tabs.addon.battle()).toMatchObject({ room: OTHER, messages: [JOIN, TURN] })
+  })
+
+  // Scene: the battle ended or its tabs closed before our page read the end; an hour later the
+  // player opens a new battle with no new press of Join.
+  it.each([
+    ['ended', inRoom('|\n|win|Alice')],
+    ['closed', undefined],
+  ])('lets no later battle out under the press of one that %s', (_, last) => {
+    const tabs = liveTabs()
+    tabs.addon.join()
+    tabs.receive(inRoom(JOIN), ...(last === undefined ? [] : [last]))
+    tabs.showdown.fire('pagehide')
+    tabs.showdownStore.close()
+    tabs.clock.advance(60 * 60 * 1000)
+    anotherTab(tabs, 'second').receive(inRoom(JOIN, OTHER))
+    expect(tabs.addon.battle()?.room).toBe(ROOM)
   })
 })
 
