@@ -1,7 +1,8 @@
 // The Showdown tab of the practice run (#178): our stand-in for Showdown's client, played as a
-// player plays Showdown. It picks a sample team, finds a battle, picks the lead at Team Preview and
-// reloads; later it reloads at a menu, closes, ends with no warning as Android may, opens the
-// battle's address again, and answers a request itself. scripts/gen5-live-practice.ts drives it.
+// player plays Showdown. It picks a sample team, finds a battle and picks the lead at Team Preview,
+// with no reload (ADR 0011); later it reloads at a menu, closes, ends with no warning as Android
+// may, opens the battle's address again, and answers a request itself.
+// scripts/gen5-live-practice.ts drives it.
 import { join } from 'node:path'
 
 import type { Page } from '@playwright/test'
@@ -33,8 +34,8 @@ async function phoneShot(tab: Page, frames: string, name: string): Promise<void>
 const joined = (tab: Page) =>
   tab.locator('#status').filter({ hasText: JOINED }).waitFor({ timeout: 90_000 })
 
-/** The first sample team, Find a battle, the lead at Team Preview, then the reload a player makes;
- * gives the tab and its battle's room. */
+/** The first sample team, Find a battle and the lead at Team Preview; gives the tab and its
+ * battle's room once the tab is in its battle. */
 export async function findBattle(
   tabs: Tabs,
   standIn: string,
@@ -50,8 +51,6 @@ export async function findBattle(
   await status.filter({ hasText: 'Pick your lead.' }).waitFor({ timeout: 60_000 })
   await phoneShot(s, frames, 'standin-lead')
   await s.locator('#leads button').first().click()
-  await status.filter({ hasText: 'Reload this tab' }).waitFor({ timeout: 30_000 })
-  await tabs.reload(s)
   await joined(s)
   await phoneShot(s, frames, 'standin-joined')
   return { s, room: new URL(s.url()).pathname.slice(1) }

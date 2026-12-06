@@ -70,7 +70,7 @@ describe('the stand-in’s practice battle', () => {
     expect(sent(started)).toEqual([])
   })
 
-  it('offers the lead at Team Preview and sends it with the request’s ID', () => {
+  it('offers the lead at Team Preview, sends it and says the tab is in its battle', () => {
     const [, ready] = run(startFlow('/', NAME), CHALLSTR, NAMED)
     if (ready === undefined) throw new Error('no step')
     const started = flowOn(findBattle(ready.flow, PACKED).flow, INIT)
@@ -80,7 +80,7 @@ describe('the stand-in’s practice battle', () => {
     expect(preview.leads).toEqual(['Star', 'Ferrothorn'])
     const picked = pickLead(preview.flow, 1)
     expect(sent(picked)).toEqual([`${ROOM}|/choose team 2|3`])
-    expect(picked.note).toBe('reload')
+    expect(picked.note).toBe('joined')
     expect(sent(pickLead(picked.flow, 1))).toEqual([])
     const later = flowOn(picked.flow, `>${ROOM}\n|\n|turn|2`)
     expect([later.address, later.note, later.leads]).toEqual([undefined, undefined, undefined])
