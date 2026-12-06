@@ -188,6 +188,26 @@ describe('the link between the relay and the game', () => {
     expect(other.lost).toBe(1)
   })
 
+  // Scene: the add-on in tab A sent the game's pick, and the player closes A while the foe still
+  // chooses. Tab B, in the battle since before A's join, takes over (J2) and writes the list it
+  // heard, with a chat line after the request. The server holds the pick, but B's list carries no
+  // `|sentchoice|`: only a reload's join brings one.
+  it('loses no pick the closed tab sent when another tab takes over', () => {
+    const game = battle()
+    const rqid = String(game.live.p1.request?.rqid)
+    const holder = { tab: 'a', joined: 20, press: 1 }
+    const list = [`|init|battle\n${game.live.p1.log}`, lastRequest(game)]
+    const fed = linkOn(NO_LINK, { ...value(list), claim: holder }).link
+    const picked = chosen(fed, 1, 4, `move 1|${rqid}`)
+    const sent = answerFor(picked, { version: RELAY_VERSION, press: 4 }).link
+    const chat = [...list, '|\n|c|☆Carol|gl']
+    const taken = linkOn(sent, { ...value(chat), claim: { ...holder, tab: 'b', joined: 10 } })
+    expect([taken.feed, taken.lost]).toEqual([[], undefined])
+    expect(taken.rejoin).toBeDefined()
+    const back = linkOn(sent, { ...value(list), claim: { ...holder, tab: 'c', joined: 30 } })
+    expect(back.lost).toBe(1)
+  })
+
   // Scene: the add-on sent the game's first press as its fourth, then answers for it.
   it("maps the add-on's answers to the game's presses", () => {
     const link = chosen(fedAll(battle()), 1, 4, 'move 1|3')

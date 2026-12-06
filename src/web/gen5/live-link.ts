@@ -5,8 +5,10 @@
 // the reloaded log adds, so a reload that adds nothing changes no log, and an open menu stays
 // open. When the reloaded tab asks the request the game answered again and the server holds no
 // choice, the game's pick never left: the link names that press as lost (D4). A value under another
-// tab's claim or a later join is a reload too, even when its list equals the one fed. It also maps
-// the add-on's answers back to the game's presses. Pure: no DOM and no storage.
+// tab's claim or a later join is a reload too, even when its list equals the one fed. A takeover,
+// another tab's claim with no later join (ADR 0011), brings no `|sentchoice|`, so after one only
+// a press the add-on never answered counts as lost. It also maps the add-on's answers back to the
+// game's presses. Pure: no DOM and no storage.
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { Claim } from '../../live/claim.ts'
 import { type BattleValue, goesOn, type SentValue, tailAfter } from '../../live/relay.ts'
@@ -34,6 +36,8 @@ export interface LiveLink {
   readonly behind: boolean
   /** A rejoin with no request yet: the first request that comes judges the game's last press. */
   readonly rejoined: boolean
+  /** The last reload was a takeover: its list cannot say whether the server holds a sent pick. */
+  readonly takenOver: boolean
   readonly presses: readonly Press[]
   /** The claim of the last value the link followed. */
   readonly claim?: Claim | undefined
@@ -58,6 +62,7 @@ export const NO_LINK: LiveLink = {
   battle: NO_BATTLE,
   behind: false,
   rejoined: false,
+  takenOver: false,
   presses: [],
 }
 
@@ -69,9 +74,12 @@ function goesOnList({ messages: fed }: LiveLink, messages: readonly string[]): b
 }
 
 /** The game's last press, when the reloaded `battle` asks its request again with no choice. */
-function lostPress({ presses }: LiveLink, { request, choice }: LiveBattle): Press | undefined {
+function lostPress(
+  { presses, takenOver }: LiveLink,
+  { request, choice }: LiveBattle,
+): Press | undefined {
   const last = presses.at(-1)
-  const open = last?.fate === 'open' || last?.fate === 'sent'
+  const open = last?.fate === 'open' || (last?.fate === 'sent' && !takenOver)
   return open && choice === undefined && request?.rqid === last.rqid ? last : undefined
 }
 
@@ -135,6 +143,10 @@ function fedOn(link: LiveLink, room: string, messages: readonly string[]): Linke
 const claimMoved = ({ claim: last }: LiveLink, claim: Claim | undefined): boolean =>
   last !== undefined && (claim?.tab !== last.tab || claim.joined !== last.joined)
 
+/** Whether `claim` takes over: another tab's, with no later join than the claim the link followed. */
+const tookOver = ({ claim: last }: LiveLink, claim: Claim | undefined): boolean =>
+  last !== undefined && claim !== undefined && claim.tab !== last.tab && claim.joined <= last.joined
+
 /** What the page does with a value of `irv-battle`: feed, rejoin, or nothing. */
 export function linkOn(link: LiveLink, value: BattleValue | undefined): Linked {
   const room = value?.room
@@ -142,7 +154,9 @@ export function linkOn(link: LiveLink, value: BattleValue | undefined): Linked {
   if (link.room !== undefined && room !== link.room) return { link, feed: [], apart: true }
   const { messages, claim } = value
   const reload = link.behind || claimMoved(link, claim) || !goesOnList(link, messages)
-  const linked = reload ? reloaded(link, room, messages) : fedOn(link, room, messages)
+  const linked = reload
+    ? reloaded({ ...link, takenOver: tookOver(link, claim) }, room, messages)
+    : fedOn(link, room, messages)
   return { ...linked, link: { ...linked.link, claim } }
 }
 
