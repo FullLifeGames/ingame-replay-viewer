@@ -4,7 +4,7 @@ status: accepted, 04.12.2026 (wave 8, answer live-login c)
 
 # Live play goes through the player's own Showdown tab
 
-The player logs in and plays on Showdown as always, in a browser tab of their own: the Showdown tab. A user script of ours, the add-on, runs in that tab inside Violentmonkey, a script manager. It hooks the client's own `receive` and `send`. It passes each message of the battle's server to our live page, and hands each pick made in the game's menus to the client, which sends it as the player's choice. Our page holds no password, no cookie and no login code, and opens no connection to Showdown.
+The player logs in and plays on Showdown as always, in a browser tab of their own: the Showdown tab. A user script of ours, the add-on, runs in that tab inside Violentmonkey, a script manager. It hooks the client's own `receive` and calls its `send`. It passes each message of the battle's server to our live page, and hands each pick made in the game's menus to the client, which sends it as the player's choice. Our page holds no password, no cookie and no login code, and opens no connection to Showdown.
 
 The two tabs talk through the script manager's storage. That storage reaches across origins and past our pages' `Cross-Origin-Opener-Policy`, which the emulator's threads need. The add-on runs on Showdown's battle pages alone, so the player reloads the battle's tab once per battle, after the hook is in place. It is built for Firefox on PC and on Android.
 
