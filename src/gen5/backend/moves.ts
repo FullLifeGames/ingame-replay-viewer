@@ -36,6 +36,7 @@ import { gen5, gen5Move, isCalledMove } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
+import type { PartyStart } from './slots.ts'
 import { substituteShows } from './substitute.ts'
 import { steals } from './swap.ts'
 import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
@@ -266,16 +267,18 @@ function follow(scene: Scene, event: ScriptEvent): void {
   scene.state.follow(event)
 }
 
-/** The commands of each action of `logged`, in replay order, from the battle's start. */
+/** The commands of each action of `logged`, in replay order, from the battle's start, its parties
+ * as `parties` start (a replay's by `partyOrder`, #177). */
 export function writeScript(
   logged: Pick<BattleScript, 'teams' | 'events' | 'dropped'>,
   numbers: WriteNumbers,
+  parties?: PartyStart,
 ): ScriptWrite {
   // The lines only an older generation logs take Gen 5's shape first (older.ts, #139).
   const script = { ...logged, events: inGen5Shape(logged.events) }
   const outcomes = outcomesOf(script.events)
   const scene: Scene = {
-    state: battleState(script, numbers.battle),
+    state: battleState(script, numbers.battle, parties),
     numbers,
     script,
     outcomes: new Map(script.events.map((event, i) => [event, outcomes[i]])),

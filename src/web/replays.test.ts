@@ -50,15 +50,23 @@ describe('TEST_REPLAYS', () => {
 // Scene: the Gen 3 pages offer the doubles after the singles; the Gen 5 page reads TEST_REPLAYS,
 // and Black 2 plays no double yet (#160).
 describe('EXAMPLE_REPLAYS', () => {
-  it('lists the two doubles replays after the test replays', () => {
+  it('lists the four doubles replays after the test replays', () => {
     expect(DOUBLES_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual([
       {
         id: 'gen5vgc2013-2715845058',
         label: 'Gen 5 VGC 2013: defiantvgc vs 12lonbiatiger (2715845058)',
       },
       {
+        id: 'gen9championsvgc2026regmcbo3-2724414270',
+        label: 'Gen 9 Champions VGC 2026 Reg M-C (Bo3): royalblaz vs greazypancakes (2724414270)',
+      },
+      {
         id: 'gen9vgc2026regf-2630713962',
         label: 'Gen 9 VGC 2026 Reg F: Hoxeel vs victorianvalues (2630713962)',
+      },
+      {
+        id: 'gen9vgc2026regi-2630412269',
+        label: 'Gen 9 VGC 2026 Reg I: normalizer1111 vs SecretOrg09 (2630412269)',
       },
     ])
     expect(EXAMPLE_REPLAYS).toEqual([...TEST_REPLAYS, ...DOUBLES_REPLAYS])

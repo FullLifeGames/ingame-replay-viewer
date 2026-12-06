@@ -70,18 +70,19 @@ describe('checkOrder, the encoder and the decoder', () => {
 })
 
 describe("a single's positions (#160)", () => {
-  const right = /^showMon at 3 names nearRight, which a single lacks$/
+  const right =
+    /^the stream's instruction 4, SHOW_MON, names the near right position, which a single lacks$/
   it.each<[string, Instruction, RegExp]>([
     ['a battler', { op: 'showMon', side: 'nearRight' }, right],
     [
       'the target of a MOVE',
       { op: 'move', user: 'near', target: 'farRight', move: 1, animTurn: 0 },
-      /^move at 3 names farRight, which a single lacks$/,
+      /^the stream's instruction 4, MOVE, names the far right position, which a single lacks$/,
     ],
     [
       'a party slot',
       { op: 'item', side: 'farRight', slot: 0, item: 1 },
-      /^item at 3 names farRight, which a single lacks$/,
+      /^the stream's instruction 4, ITEM, names the far right position, which a single lacks$/,
     ],
   ])('refuse a right position as %s', (_, instruction, refused) => {
     const stream = streamWithLeads([instruction, END])

@@ -67,13 +67,13 @@ export interface Run {
   failure: string | undefined
 }
 
-export async function buildModule(dump: Uint8Array): Promise<Built> {
-  await checkBaseRom(dump)
+export async function buildModule(dump: Blob): Promise<Built> {
+  const bytes = await checkBaseRom(dump)
   const [patch, json] = await Promise.all([fetchBytes(WASM_FILES.patch), fetchJson(ROM_FILES.slot)])
   const slot = readSlotDescription(json)
   try {
-    const bytes = applyBps(patch, dump)
-    const module = await WebAssembly.compile(bytes as Uint8Array<ArrayBuffer>)
+    const game = applyBps(patch, bytes)
+    const module = await WebAssembly.compile(game as Uint8Array<ArrayBuffer>)
     return { module, slot }
   } catch (error: unknown) {
     throw buildFailure(error)
@@ -204,6 +204,8 @@ function audioStatus(run: Run) {
     overruns: ring.overruns,
     skipped: ring.skipped,
     underruns: ring.underruns,
+    /** The samples that wait in the ring before the worklet plays, left and right counted. */
+    reserve: AUDIO_RESERVE,
     rms: meter.rms,
     rate: context?.sampleRate,
     state: context?.state,

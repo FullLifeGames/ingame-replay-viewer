@@ -269,7 +269,7 @@ export function crit({ line }: EventOf<'crit'>, ctx: Context): void {
 }
 
 export function effectiveness(event: EventOf<'effectiveness'>, ctx: Context): void {
-  ctx.print(event.line, effective(event.effectiveness))
+  ctx.print(event.line, effective(event))
 }
 
 /**

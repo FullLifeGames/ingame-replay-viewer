@@ -65,7 +65,10 @@ describe('a damaging Z-Move (#131)', () => {
         '|-zpower|p2a: Kyurem',
         '|move|p2a: Kyurem|Ice Beam|p1a: Dugtrio',
       ),
-    ).toThrow(/Z-Power of far 1 at line \d+ is followed by no Z-Move of its own/)
+    ).toThrow(
+      // The -zpower line is the second after the leads, at index NEXT + 1: log line NEXT + 2.
+      `the Z-Power on log line ${String(NEXT + 2)} (the far side's Kyurem) is followed by no Z-Move of its own`,
+    )
   })
 })
 
@@ -224,7 +227,10 @@ describe('a status Z-Move (#131)', () => {
         '|-boost|p2a: Victini|atk|1|[zeffect]',
       )
     expect(scene).toThrow(Gen3Error)
-    expect(scene).toThrow(/the Z effect raise of far 1 at line \d+ follows no Z-Power/)
+    // The -boost line is the third after the leads, at index NEXT + 2: log line NEXT + 3.
+    expect(scene).toThrow(
+      `the Z effect's raise on log line ${String(NEXT + 3)} (the far side's Victini) follows no Z-Power`,
+    )
   })
 })
 

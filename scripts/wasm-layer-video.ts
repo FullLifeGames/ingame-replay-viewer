@@ -266,6 +266,11 @@ export const pixel = (drawn: DrawnFrame, x: number, y: number) =>
 export const row = (drawn: DrawnFrame, y: number) =>
   Array.from(drawn.pixels.subarray(y * FRAME_WIDTH, (y + 1) * FRAME_WIDTH))
 
+// A case's limit in the specs that draw through the harness: each frame spawns the harness. At a
+// load of 10 on 6 cores, cases of three of these specs ran past vitest's 5 s, and the same cases
+// pass in about a second alone (wave 7's checks). A case that draws two frames spawns twice.
+export const HARNESS_CASE_MS = 30_000
+
 /** Runs the state's script and one frame; `logMax` IRQ calls come back in order. */
 export function drawFrame(host: string, video: Video, logMax = 0): DrawnFrame {
   const ops = [...videoOps(video), frame, irqLog(logMax)]

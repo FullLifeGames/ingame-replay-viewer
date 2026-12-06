@@ -109,6 +109,52 @@ const liveZone = {
   ignores: ['src/live/**/*.test.ts', 'src/live/cuts-testing.ts'],
 }
 
+// The add-on (#178) runs in the player's Showdown tab: it reads no cookie or storage of the site and
+// opens no connection. It talks to our page only through the script manager's storage.
+const ADDON_MESSAGE =
+  'The add-on reads no cookie or storage of the site and opens no connection (#178).'
+const addonZone = {
+  files: ['src/web/addon/**/*.ts'],
+  ignores: ['src/web/addon/**/*.test.ts'],
+  rules: {
+    'no-restricted-globals': [
+      'error',
+      ...[
+        'fetch',
+        'XMLHttpRequest',
+        'WebSocket',
+        'EventSource',
+        'localStorage',
+        'sessionStorage',
+        'indexedDB',
+        'caches',
+        'cookieStore',
+        'BroadcastChannel',
+        'Worker',
+        'SharedWorker',
+        'navigator',
+        'open',
+      ].map((name) => ({ name, message: ADDON_MESSAGE })),
+    ],
+    'no-restricted-properties': [
+      'error',
+      ...[
+        'cookie',
+        'localStorage',
+        'sessionStorage',
+        'fetch',
+        'sendBeacon',
+        'WebSocket',
+        'XMLHttpRequest',
+        'indexedDB',
+        'open',
+      ].map((property) => ({ property, message: ADDON_MESSAGE })),
+    ],
+    'no-restricted-syntax': ['error', { selector: 'ImportExpression', message: ADDON_MESSAGE }],
+    'no-eval': 'error',
+  },
+}
+
 // Ceilings (AGENTS.md): fixed for every TypeScript file from the first commit.
 const ceilings = {
   files: ['**/*.ts'],
@@ -131,7 +177,7 @@ const specs = {
 }
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', '.waves', '.cache', 'build']),
+  globalIgnores(['dist', 'coverage', '.waves', '.cache', 'build', '.claude']),
   {
     files: ['**/*.ts'],
     extends: [
@@ -169,6 +215,7 @@ export default defineConfig([
   patchZone,
   gen5Zone,
   liveZone,
+  addonZone,
   ceilings,
   specs,
   prettier,

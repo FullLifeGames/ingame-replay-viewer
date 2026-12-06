@@ -6,6 +6,7 @@
 // frame. The game's sound goes from the worker through the audio ring to an audio worklet
 // (audio.ts), at 1x and 2x; fast stays silent. Pause and the Space key hold the running replay
 // and its sound until Play (pause.ts). The dump stays in this tab.
+import { dumpPicks } from '../dump-pick'
 import { environmentProblem, startsModuleWorkers } from '../environment'
 import { fetchJson } from '../fetch'
 import {
@@ -175,8 +176,7 @@ function beginRun(
 
 /** The page's state and its actions; the view's events call them. */
 function createViewer(view: WasmView) {
-  let built: Promise<Built> | undefined
-  let dumpReady = false
+  const dumps = dumpPicks(buildModule)
   let last: ListedPick | undefined
   const choice = createReplayChoice(fetchJson)
   const runs = new Runs<NamedRun>(stopRun)
@@ -189,7 +189,10 @@ function createViewer(view: WasmView) {
   }
   drawLoop(view, runs, changeSpeed)
 
-  const play = async (stream?: ListedPick): Promise<StatusLine | undefined> => {
+  const play = async (
+    stream?: ListedPick,
+    built = dumps.get(),
+  ): Promise<StatusLine | undefined> => {
     const ticket = runs.nextPlay()
     const picked = stream ?? pickedStream(choice)
     // Before the context resumes, a paused run's sound leaves the speakers (R39).
@@ -209,28 +212,27 @@ function createViewer(view: WasmView) {
   }
 
   return {
-    // The build starts before the file is read, so a Start during the read waits for it too. A
-    // run that started meanwhile keeps its line.
-    pickDump: (dump: Blob) => {
+    // The build starts at the pick, so a Start during the read waits for it too. A run that
+    // started meanwhile keeps its line, and so does a newer pick, even when this one fails (#165).
+    pickDump: async (dump: Blob) => {
       const mark = runs.mark()
-      const building = dump.arrayBuffer().then((bytes) => buildModule(new Uint8Array(bytes)))
-      built = building
-      dumpReady = false
-      return building.then(() => {
-        if (built === building) dumpReady = true
-        return runs.startedSince(mark) ? undefined : BUILT_LINE
-      })
+      const module = await dumps.pick(dump)
+      return module === undefined || runs.startedSince(mark) ? undefined : BUILT_LINE
     },
     /** True once the newest dump's module is built, so that Start plays the pick (#129). */
-    dumpReady: () => dumpReady,
+    dumpReady: dumps.ready,
     pickTestReplay: choice.pickTestReplay,
     loadReplay: choice.loadReplay,
     loadFile: choice.loadFile,
     /** A failed pick says that this game plays on (#69). */
     playing: () => playingGame(runs.current),
     play,
-    /** The stream that ran last, from its start; the picked replay when none ran yet. */
-    restart: () => play(last),
+    /**
+     * The stream that ran last, from its start; the picked replay when none ran yet, with the
+     * newest pick, as Start. A wrong file picked since a run leaves the dump that passed to it, as
+     * on the mGBA page (#165).
+     */
+    restart: () => play(last, dumps.forRestart(last !== undefined)),
     changeSpeed,
     /** Pauses or plays the current run; the sound's call runs inside the caller's event. */
     togglePause: () => toggleCurrent(runs, audio, view.shownReplay()),

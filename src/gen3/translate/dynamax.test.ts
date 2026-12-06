@@ -68,7 +68,7 @@ describe('a Dynamax that starts (#135, #136)', () => {
       'Time to Gigantamax!',
       { op: 'dynamax', side: 'far' },
     ])
-    expect(scene.fallbacks).toEqual([{ line: NEXT + 2, ...mechanicGap('Gigantamax', 'starting') }])
+    expect(scene.fallbacks).toEqual([{ line: NEXT + 2, ...mechanicGap('Gigantamax', 'start') }])
   })
 })
 

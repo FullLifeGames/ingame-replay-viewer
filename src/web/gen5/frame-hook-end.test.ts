@@ -161,3 +161,43 @@ describe('onRunEnd', () => {
     expect(hook.calls.runReport()).toMatchObject({ status: 'queued', step: 0 })
   })
 })
+
+// Scene: the live page checks the battle once a round reaches its wait for the player's pick, which
+// no run end marks, so it must hear each wait as it begins.
+describe('onUntil', () => {
+  it('hears each until step once, as it begins', () => {
+    const { hook, iterate } = setup()
+    const waits: string[] = []
+    hook.onUntil(({ status, step, frame }) => {
+      waits.push(`${status} step ${String(step)} frame ${String(frame)}`)
+    })
+    hook.calls.queueRun(plan([{ kind: 'wait', frames: 2 }, never, never]))
+    iterate(10)
+    expect(waits).toEqual(['running step 1 frame 2'])
+  })
+
+  it('starts a run queued inside the listener on the next frame, in place of the wait', () => {
+    const { hook, heard, iterate } = setup()
+    hook.onUntil(() => {
+      hook.calls.queueRun(plan([{ kind: 'mark', name: 'play' }]))
+    })
+    hook.calls.queueRun(plan([begin, { ...never, limit: 100 }]))
+    iterate(4)
+    expect(
+      hook.calls.runReport().marks.map(({ name, frame }) => `${name} ${String(frame)}`),
+    ).toEqual(['begin 0', 'play 1'])
+    expect(heard).toEqual([{ status: 'done', frame: 1 }])
+  })
+
+  it('fails the run when the listener throws', () => {
+    const { hook, heard, iterate } = setup()
+    hook.onUntil(() => {
+      throw new Error('boom')
+    })
+    hook.calls.queueRun(plan([never]))
+    iterate(2)
+    expect(heard).toEqual([
+      { status: 'failed', frame: 0, failed: 'the frame hook threw: Error: boom' },
+    ])
+  })
+})

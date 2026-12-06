@@ -639,10 +639,10 @@
 {"line":589,"op":"end","outcome":"nearWon"}
 {"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"gloria-league\""}
 {"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"unknownf\""}
-{"line":121,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
-{"line":155,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
-{"line":240,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
-{"line":393,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
-{"line":434,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
-{"line":450,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
-{"line":587,"fallback":"mechanic","detail":"no state in the stream for Protosynthesis ending"}
+{"line":121,"fallback":"mechanic","detail":"Protosynthesis, as it ends"}
+{"line":155,"fallback":"mechanic","detail":"Protosynthesis, as it ends"}
+{"line":240,"fallback":"mechanic","detail":"Protosynthesis, as it ends"}
+{"line":393,"fallback":"mechanic","detail":"Protosynthesis, as it ends"}
+{"line":434,"fallback":"mechanic","detail":"Protosynthesis, as it ends"}
+{"line":450,"fallback":"mechanic","detail":"Protosynthesis, as it ends"}
+{"line":587,"fallback":"mechanic","detail":"Protosynthesis, as it ends"}

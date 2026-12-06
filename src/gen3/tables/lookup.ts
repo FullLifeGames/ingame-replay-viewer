@@ -3,6 +3,7 @@
 // that turns a @pkmn name into the expansion's constant lives here and nowhere else.
 import { Dex } from '@pkmn/dex'
 
+import { abilityDetail, formDetail, itemDetail, moveDetail } from '../../script/details'
 import { Gen3Error } from '../errors'
 import abilities from './abilities.json'
 import { genericMove } from './generic'
@@ -76,9 +77,6 @@ function rowOf(prefix: Prefix, name: string): Found | undefined {
   return row === undefined ? undefined : { number: row.number, name: row.name ?? name }
 }
 
-const missing = (prefix: Prefix, name: string) =>
-  `${name} has no ${constantOf(prefix, name)} in the expansion`
-
 export function speciesOf(name: string): Found {
   const known = Dex.species.get(name)
   if (!known.exists) throw new Gen3Error(`unknown species "${name}"`)
@@ -90,8 +88,7 @@ export function speciesOf(name: string): Found {
       `${known.name} has no ${constantOf('SPECIES', known.name)} and no base species in the expansion`,
     )
   }
-  const detail = `${missing('SPECIES', known.name)}; it shows ${base.name}`
-  return { ...base, fallback: { kind: 'form', detail } }
+  return { ...base, fallback: { kind: 'form', detail: formDetail(known.name, base.name) } }
 }
 
 // Every Hidden Power type is one move in the expansion: `Hidden Power Fire` has the id
@@ -103,16 +100,15 @@ export function moveOf(name: string): Found {
   const own = rowOf('MOVE', real)
   if (own !== undefined) return own
   const generic = genericMove(known.type, known.category, (other) => rowOf('MOVE', other)?.number)
-  const first = `the first ${known.type} ${known.category} move`
-  const detail = `${missing('MOVE', real)}; it plays ${generic.name}, ${first}`
+  const detail = moveDetail(real, generic.name, known)
   return { number: generic.number, name: real, fallback: { kind: 'move', detail } }
 }
 
 // An ability or item without a constant is text alone: number 0 is ABILITY_NONE or ITEM_NONE.
-function textOnly(prefix: Prefix, name: string, kind: FallbackKind, shows: string): Found {
+function textOnly(prefix: Prefix, name: string, kind: FallbackKind, detail: string): Found {
   const own = rowOf(prefix, name)
   if (own !== undefined) return own
-  return { number: 0, name, fallback: { kind, detail: `${missing(prefix, name)}; ${shows}` } }
+  return { number: 0, name, fallback: { kind, detail } }
 }
 
 /** Whether `constant` holds the words of `form` as whole parts: TEAL in `…_TEAL_MASK`. */
@@ -137,13 +133,14 @@ function sharedName(name: string): Found | undefined {
 export function abilityOf(name: string): Found {
   const known = Dex.abilities.get(name)
   const real = known.exists ? known.name : name
-  const shows = 'text without a pop-up'
-  return rowOf('ABILITY', real) ?? sharedName(real) ?? textOnly('ABILITY', real, 'ability', shows)
+  const own = rowOf('ABILITY', real) ?? sharedName(real)
+  return own ?? textOnly('ABILITY', real, 'ability', abilityDetail(real))
 }
 
 export function itemOf(name: string): Found {
   const known = Dex.items.get(name)
-  return textOnly('ITEM', known.exists ? known.name : name, 'item', 'text only')
+  const real = known.exists ? known.name : name
+  return textOnly('ITEM', real, 'item', itemDetail(real))
 }
 
 /**

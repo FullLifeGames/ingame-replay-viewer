@@ -1,11 +1,38 @@
-// Touch in the menu spike (#175): the buttons of the player's menus on Black 2's touch screen, as
-// fractions of the lower screen read off our own frames of the battle (no number of pokebw2), the
-// taps that lead to a pick, and a tap on the page's canvas. The core draws both screens one above
-// the other at their aspect, so the lower screen is the lower half of the picture inside the
-// canvas. Thrown away with gen5-menu.ts, or kept by #177's word.
+// The player's inputs in Black 2's battle menus for the live run (#177), taken over from the menu
+// spike (#175): the keys that lead to a pick, one at a time, and the taps on the touch screen. The
+// tap points are fractions of the lower screen read off our own frames of the battle, with no
+// number of pokebw2. The core draws both screens one above the other at their aspect, so the lower
+// screen is the lower half of the picture inside the canvas. scripts/gen5-live.ts presses them.
 import type { Page } from '@playwright/test'
 
+import type { Button } from '../src/gen5/macro.ts'
 import type { Menu } from '../src/gen5/menu.ts'
+
+/** A pick in the game's menus: a move by its place in the front's own list, or a party slot in
+ * the order of now, both counted from 0. */
+export interface GamePick {
+  readonly kind: 'move' | 'switch'
+  readonly place: number
+}
+
+/** The keys from place 0 of a grid of two columns, as the moves and the party stand. */
+const gridKeys = (place: number): Button[] => [
+  ...Array.from({ length: Math.floor(place / 2) }, () => 'Down' as const),
+  ...(place % 2 === 1 ? (['Right'] as const) : []),
+]
+
+/** The keys that lead to `pick` in `menu`, one at a time: X wakes the cursor and does nothing
+ * else, Up and Left lead to a screen's first button, and a party Pokémon's own page stands on
+ * the switch. The party lists after a faint and in the middle of a turn open on the party. */
+export function keysOf(menu: Menu, { kind, place }: GamePick): Button[] {
+  if (kind === 'move') return ['X', 'Up', 'A', 'X', 'Up', 'Left', ...gridKeys(place), 'A']
+  const list: Button[] = [...gridKeys(place), 'A', 'A']
+  return menu === 'turn' ? ['X', 'Up', 'Right', 'A', ...list] : list
+}
+
+/** The keys back to a turn's first screen before the keys once more, when an input led
+ * nowhere. */
+export const BACK_KEYS: readonly Button[] = ['B', 'B', 'B']
 
 /** A button by its name and its middle, in fractions of the lower screen's width and height. */
 export interface Tap {
@@ -17,8 +44,6 @@ export interface Tap {
 const FIGHT: Tap = { name: 'FIGHT', x: 0.5, y: 0.5 }
 /** POKéMON's upper part: the run's viewport ends above the button's middle. */
 const POKEMON: Tap = { name: 'POKEMON', x: 0.86, y: 0.8 }
-/** The middle of POKéMON, below the run's viewport, where the first whole run's tap did nothing. */
-export const POKEMON_MIDDLE: Tap = { name: 'POKEMON middle', x: 0.86, y: 0.85 }
 /** The big middle button of a party Pokémon's own page. */
 const SHIFT: Tap = { name: 'SHIFT', x: 0.5, y: 0.5 }
 
@@ -38,11 +63,11 @@ function gridTap(grid: keyof typeof GRIDS, place: number): Tap {
   return { name: `${grid}${String(place + 1)}`, x, y }
 }
 
-/** The taps that lead to a move at its place, or to a switch to a party slot in the order of now:
- * a turn's menu needs FIGHT or POKéMON first, the forced lists open on the party. */
-export function tapsOf(menu: Menu, pick: { kind: 'move' | 'switch'; place: number }): Tap[] {
-  if (pick.kind === 'move') return [FIGHT, gridTap('move', pick.place)]
-  return [...(menu === 'turn' ? [POKEMON] : []), gridTap('slot', pick.place), SHIFT]
+/** The taps that lead to `pick`: a turn's menu needs FIGHT or POKéMON first, the forced lists open
+ * on the party. */
+export function tapsOf(menu: Menu, { kind, place }: GamePick): Tap[] {
+  if (kind === 'move') return [FIGHT, gridTap('move', place)]
+  return [...(menu === 'turn' ? [POKEMON] : []), gridTap('slot', place), SHIFT]
 }
 
 /** The width over the height of both screens one above the other. */
@@ -57,29 +82,6 @@ export async function pointOf(page: Page, { x, y }: Tap): Promise<{ x: number; y
   const left = box.x + (box.width - width) / 2
   const top = box.y + (box.height - height) / 2 + height / 2
   return { x: left + x * width, y: top + (y * height) / 2 }
-}
-
-/** The core's option that sets touch by the page's absolute mouse point instead of its moves. */
-export const TOUCH_MODES = ['Mouse', 'Touch'] as const
-
-/** Reloads the page with the core's touch mode `mode` in the options the page hands EmulatorJS,
- * and without the canvas's pointer lock: EmulatorJS locks the pointer on a click, and RetroArch
- * then moves the pointer by the mouse's moves instead of taking its point. */
-export async function withTouchMode(page: Page, mode: (typeof TOUCH_MODES)[number]): Promise<void> {
-  await page.addInitScript((value) => {
-    let options: Record<string, string> | undefined
-    Object.defineProperty(globalThis, 'EJS_defaultOptions', {
-      configurable: true,
-      get: () => options,
-      set: (given: Record<string, string>) => {
-        options = { ...given, melonds_touch_mode: value }
-      },
-    })
-    const canvas = (globalThis as unknown as { HTMLCanvasElement: { prototype: object } })
-      .HTMLCanvasElement.prototype
-    Object.defineProperty(canvas, 'requestPointerLock', { value: undefined })
-  }, mode)
-  await page.reload()
 }
 
 /** Moves the mouse to `tap` and gives the element there, as `tag.class`. */

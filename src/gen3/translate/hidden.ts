@@ -108,7 +108,7 @@ function endsHitTurn(event: ScriptEvent, hidden: Hidden, ctx: Context): boolean 
 function noteGen1(event: ScriptEvent, { move }: Hidden, ctx: Context): void {
   if (ctx.script.gen !== 1 || event.kind !== 'cant') return
   if (!KEEPS_OUT_OF_REACH_IN_GEN_1.has(toID(event.reason.name))) return
-  ctx.note(event.line, mechanicGap(move, 'keeping its user out of reach after it could not move'))
+  ctx.note(event.line, mechanicGap(move, 'outOfReach'))
 }
 
 /** After each event's handler: shows a hidden Pokémon whose hit turn ended without a hit. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { plain, sceneOf, streamOfLog } from '../testing'
 
@@ -125,7 +126,7 @@ describe('a Pokémon that cannot move', () => {
   it('lists a reason the game has no line for as a fallback', () => {
     const result = streamOfLog('|cant|p1a: Dugtrio|Mystery')
     expect(result.fallbacks).toEqual([
-      { line: NEXT, kind: 'phrase', detail: 'no game message for a Pokémon held back by Mystery' },
+      { line: NEXT, kind: 'phrase', detail: phraseDetail('a Pokémon held back by Mystery') },
     ])
   })
 })

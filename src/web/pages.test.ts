@@ -210,7 +210,7 @@ describe('the words for visitors', () => {
     const intro = /<h1>Ingame Replay Viewer<\/h1>([\s\S]*?)<div id="environment"/.exec(
       page(VIEWER),
     )?.[1]
-    expect(intro).toContain(`The viewer plays ${PLAYED_FORMATS} for now.`)
+    expect(intro).toContain(`The viewer plays ${PLAYED_FORMATS}.`)
     expect(intro).toContain('The page uploads nothing.')
     expect(intro).toContain('US Emerald')
     expect(intro).toContain('<a href="./licences.html">Licences</a>')

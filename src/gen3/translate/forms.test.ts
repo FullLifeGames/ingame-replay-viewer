@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
+import { formByCauseDetail } from '../../script/details'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf } from '../tables/lookup'
 import { plain, popUp, streamOfLog } from '../testing'
@@ -87,7 +88,7 @@ describe('a form change by anything but Forecast', () => {
       {
         line: NEXT + 1,
         kind: 'form',
-        detail: 'Castform-Sunny by no cause: Gen 3 changes forms by Forecast only',
+        detail: formByCauseDetail('Castform-Sunny', undefined, 'Forecast'),
       },
     ])
   })
@@ -95,7 +96,7 @@ describe('a form change by anything but Forecast', () => {
   it('names the cause it came from', () => {
     const lines = [CASTFORM_IN, '|-formechange|p2a: Castform|Castform-Rainy|[from] item: Damp Rock']
     expect(fallbacksOf(...lines).map(({ detail }) => detail)).toEqual([
-      'Castform-Rainy by Damp Rock: Gen 3 changes forms by Forecast only',
+      formByCauseDetail('Castform-Rainy', 'Damp Rock', 'Forecast'),
     ])
   })
 

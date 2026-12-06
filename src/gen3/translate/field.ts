@@ -25,6 +25,7 @@
 // so a terrain's start lists it (#131, plan D2).
 import type { WeatherName } from '@pkmn/client'
 
+import type { NoStatePhase } from '../../script/details'
 import { mechanicGap } from '../fallbacks'
 import type { Anim, Weather } from '../stream/instructions'
 import {
@@ -53,9 +54,9 @@ const WEATHERS: Partial<Readonly<Record<WeatherName, Shown>>> = {
 }
 
 /** The look of a weather the stream lacks, listed at its start and on each of its turns. */
-const LACKING: Readonly<Partial<Record<EventOf<'weather'>['phase'], string>>> = {
-  start: 'starting',
-  upkeep: 'continuing',
+const LACKING: Readonly<Partial<Record<EventOf<'weather'>['phase'], NoStatePhase>>> = {
+  start: 'start',
+  upkeep: 'upkeep',
 }
 
 export function weather(event: EventOf<'weather'>, ctx: Context): void {
@@ -112,7 +113,7 @@ export function fieldStart(event: EventOf<'fieldStart'>, ctx: Context): void {
       ? terrainByAbility(ctx.mon(source), cause.name)
       : undefined
   ctx.print(line, own ?? terrainText(condition, 'start'))
-  ctx.note(line, mechanicGap(condition.name, 'starting'))
+  ctx.note(line, mechanicGap(condition.name, 'start'))
 }
 
 export function fieldEnd({ condition, line }: EventOf<'fieldEnd'>, ctx: Context): void {

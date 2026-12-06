@@ -3,6 +3,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { LogLine } from './lines'
 import { effectOf } from './refs'
+import { isSheetLine } from './sheets'
 import type { DropReason } from './types'
 
 type NamedPlayerArgs = Extract<Protocol.Args['|player|'], { length: 5 }>
@@ -68,6 +69,15 @@ function isStateSingleTurn({ key, args: [, , effect] }: LogLine): boolean {
 }
 
 /**
+ * Whether @pkmn/dex names `species` a Mega. Champions' Megas of Tatsugiri and Meowstic carry no
+ * `isMega`; their forme names the Mega, as `Curly-Mega` and `F-Mega` (#168).
+ */
+function isMegaSpecies(species: string): boolean {
+  const { isMega, forme } = Dex.species.get(species)
+  return isMega === true || forme.split('-').includes('Mega')
+}
+
+/**
  * Whether `line` is a `detailschange` the game never shows (#125). Showdown writes a Mega's
  * details before its `-mega` line, which plays the change, and turns a fainted Mega back
  * (`[silent]`) for the team list, which the game never shows. The species is the details' text
@@ -77,7 +87,7 @@ function isStateDetailsChange({ key, args: [, , details], kwArgs }: LogLine): bo
   if (key !== '|detailschange|' || typeof details !== 'string') return false
   if ('silent' in kwArgs) return true
   const [species = ''] = details.split(',')
-  return Dex.species.get(species).isMega === true
+  return isMegaSpecies(species)
 }
 
 /** A `|player|` line that names its player, as the intro shows it. */
@@ -106,15 +116,10 @@ export function dropReasonOf(line: LogLine, started: boolean): DropReason | unde
  * The reason a line of a kind @pkmn/protocol does not know is a dropped line: an open team sheet
  * (`|showteam|`) shows a team before the battle, as Team Preview does.
  */
-export const dropReasonOutsideProtocol = ({ text }: LogLine): DropReason =>
-  text.startsWith('|showteam|') ? 'preview' : 'unknown'
+export const dropReasonOutsideProtocol = (line: LogLine): DropReason =>
+  isSheetLine(line) ? 'preview' : 'unknown'
 
 /** Why every line of a kind is a dropped line, or undefined when the kind alone does not say. */
 export function dropReasonOfKind(key: Protocol.ArgName): DropReason | undefined {
   return REASONS[key]
-}
-
-/** The detail of a line dropped for a keyword argument that no rule shows. */
-export function keywordDetail(name: string): string {
-  return `keyword argument [${name}]`
 }

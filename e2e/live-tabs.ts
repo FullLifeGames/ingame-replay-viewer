@@ -1,0 +1,245 @@
+// Two tabs for the live add-on's e2e (#178): our stand-in for Showdown's client on one origin, our
+// live page on another, both with our pages' cross-origin isolation. The script manager's stand-in
+// gives both tabs the five functions the add-on asks for, over one store in the test process, and
+// runs the built script at the document's start, as Violentmonkey does. Every request off the two
+// origins is aborted and listed, and every websocket but the ones a spec names: the add-on opens no
+// connection, and the practice battle's stand-in opens its own socket to Showdown alone.
+import { createServer, type Server, type ServerResponse } from 'node:http'
+
+import type {
+  Browser,
+  BrowserContext,
+  BrowserContextOptions,
+  Disposable,
+  Page,
+} from '@playwright/test'
+
+import { ISOLATION } from '../scripts/gen5-files.ts'
+
+/** The stand-in for Showdown and our live page; 5184 and 5185 belong to the practice battle. */
+export const TAB_PORTS = { showdown: 5186, page: 5187 }
+
+export type ClientKind = 'old' | 'new' | 'none'
+
+/** The object each client offers: `app` in the old one, `PS` in the new one. */
+export const CLIENT_OBJECT = { old: 'app', new: 'PS' } as const
+
+/** A client that records what it receives and sends, as the stand-in's records. */
+const CLIENT = (name: string) => `
+const records = { received: [], sent: [] }
+const client = {
+  receive(text) { records.received.push(text) },
+  send(text, room) { records.sent.push([text, room]) },
+}
+records.own = client.receive
+globalThis.standIn = records
+globalThis.${name} = client
+`
+
+const page = (head: string) =>
+  `<!doctype html><html><head><meta charset="utf-8"><title>Stand-in</title>${head}</head><body></body></html>`
+
+/** The old client creates `app` in an inline script, the new one `PS` in a deferred one. */
+const STAND_IN: Record<ClientKind, string> = {
+  old: page(`<script>${CLIENT(CLIENT_OBJECT.old)}</script>`),
+  new: page('<script defer src="/client-new.js"></script>'),
+  none: page(''),
+}
+
+const LIVE_PAGE = page('<meta name="irv-live-page">')
+
+function answer(response: ServerResponse, type: string, body: string): void {
+  response.writeHead(200, { ...ISOLATION, 'Content-Type': type, 'Cache-Control': 'no-store' })
+  response.end(body)
+}
+
+function standInServer(): Server {
+  return createServer((request, response) => {
+    const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+    const kind = url.searchParams.get('client') as ClientKind | null
+    if (url.pathname.startsWith('/battle-') && kind !== null && kind in STAND_IN) {
+      answer(response, 'text/html', STAND_IN[kind])
+    } else if (url.pathname === '/client-new.js') {
+      answer(response, 'text/javascript', CLIENT(CLIENT_OBJECT.new))
+    } else {
+      response.writeHead(404, ISOLATION).end()
+    }
+  })
+}
+
+function pageServer(): Server {
+  return createServer((request, response) => {
+    if (request.url === '/live/') answer(response, 'text/html', LIVE_PAGE)
+    else response.writeHead(404, ISOLATION).end()
+  })
+}
+
+const listen = (server: Server, port: number) =>
+  new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(port, '127.0.0.1', resolve)
+  })
+
+/** Starts both servers on loopback; `close` ends them. */
+export async function startTabServers() {
+  const servers = [standInServer(), pageServer()]
+  await listen(servers[0] as Server, TAB_PORTS.showdown)
+  await listen(servers[1] as Server, TAB_PORTS.page)
+  return {
+    showdown: `http://127.0.0.1:${String(TAB_PORTS.showdown)}`,
+    page: `http://127.0.0.1:${String(TAB_PORTS.page)}`,
+    close: () =>
+      Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve)))),
+  }
+}
+
+type Change = (key: string, old: unknown, value: unknown, remote: boolean) => void
+
+/** What the manager's stand-in sets on the page's window; the e2e compiles without the DOM. */
+interface ManagerScope {
+  GM_getValue(key: string): unknown
+  GM_setValue(key: string, value: unknown): void
+  GM_deleteValue(key: string): void
+  GM_addValueChangeListener(key: string, listener: Change): number
+  unsafeWindow: unknown
+  /** Set by a spec: the next writes fail, as a full store would. */
+  irvStoreFull?: boolean
+  irvChanged(key: string, value: unknown, deleted: boolean): void
+  irvSet(key: string, value: unknown, deleted: boolean): Promise<void>
+}
+
+/** Runs in the tab before its own scripts: the five functions over a copy of the store. */
+function installManager(seed: Record<string, unknown>): void {
+  const scope = globalThis as unknown as ManagerScope
+  const values = new Map(Object.entries(seed))
+  const listeners: { key: string; listener: Change }[] = []
+  const put = (key: string, value: unknown, deleted: boolean, remote: boolean) => {
+    const old = values.get(key)
+    if (deleted) values.delete(key)
+    else values.set(key, value)
+    for (const each of listeners.filter((entry) => entry.key === key)) {
+      each.listener(key, old, deleted ? undefined : value, remote)
+    }
+  }
+  const write = (key: string, value: unknown, deleted: boolean) => {
+    if (scope.irvStoreFull === true) throw new Error('the store is full')
+    void scope.irvSet(key, value, deleted)
+    put(key, value, deleted, false)
+  }
+  scope.GM_getValue = (key) => structuredClone(values.get(key))
+  scope.GM_setValue = (key, value) => {
+    write(key, structuredClone(value), false)
+  }
+  scope.GM_deleteValue = (key) => {
+    write(key, undefined, true)
+  }
+  scope.GM_addValueChangeListener = (key, listener) => listeners.push({ key, listener })
+  scope.unsafeWindow = scope
+  scope.irvChanged = (key, value, deleted) => {
+    put(key, value, deleted, true)
+  }
+}
+
+/** Aborts and lists every request off `origins`, and lists and closes every websocket off `sockets`,
+ * which name a socket's address without its query. */
+async function guard(
+  context: BrowserContext,
+  origins: readonly string[],
+  sockets: readonly string[],
+): Promise<string[]> {
+  const aborted: string[] = []
+  await context.route(
+    (url) => !origins.includes(url.origin),
+    (route) => {
+      aborted.push(route.request().url())
+      return route.abort('blockedbyclient')
+    },
+  )
+  await context.routeWebSocket(
+    (url) => !sockets.includes(url.href.split('?')[0] ?? ''),
+    (socket) => {
+      aborted.push(socket.url())
+      void socket.close()
+    },
+  )
+  return aborted
+}
+
+/** One write to the store, in the order the tabs made them. */
+export interface Write {
+  readonly key: string
+  readonly value: unknown
+  readonly deleted: boolean
+}
+
+/** What a context's tabs may open beyond the origins, and the context's own options. */
+export interface TabOptions {
+  /** The websockets the tabs may open, by address without the query. */
+  readonly sockets?: readonly string[]
+  /** The context's options, such as the viewport a Gen 5 run sets. */
+  readonly context?: BrowserContextOptions
+}
+
+/** The manager's stand-in for one browser context: its store, its tabs and the request guard. */
+export async function openTabs(
+  browser: Browser,
+  script: string,
+  origins: readonly string[],
+  { sockets = [], context: options }: TabOptions = {},
+) {
+  const context = await browser.newContext(options)
+  const aborted = await guard(context, origins, sockets)
+  const store = new Map<string, unknown>()
+  const writes: Write[] = []
+  const errors: string[] = []
+  const installed = new Map<Page, Disposable[]>()
+  await context.exposeBinding(
+    'irvSet',
+    async ({ page: from }, key: string, value: unknown, deleted: boolean) => {
+      if (deleted) store.delete(key)
+      else store.set(key, value)
+      writes.push({ key, value, deleted })
+      const others = context.pages().filter((each) => each !== from && !each.isClosed())
+      for (const other of others) {
+        await other
+          .evaluate(
+            ([k, v, d]) => {
+              ;(globalThis as unknown as ManagerScope).irvChanged(k, v, d)
+            },
+            [key, value, deleted] as const,
+          )
+          .catch((error: unknown) => errors.push(String(error)))
+      }
+    },
+  )
+  const install = async (tab: Page) => {
+    for (const each of installed.get(tab) ?? []) await each.dispose()
+    const seed = Object.fromEntries(store)
+    installed.set(tab, [
+      await tab.addInitScript(installManager, seed),
+      await tab.addInitScript({ content: script }),
+    ])
+  }
+  return {
+    context,
+    store,
+    writes,
+    aborted,
+    errors,
+    /** A new tab with the manager and the script, at `url`; `watch` sees the tab before it loads. */
+    open: async (url: string, watch?: (tab: Page) => void) => {
+      const tab = await context.newPage()
+      watch?.(tab)
+      await install(tab)
+      await tab.goto(url)
+      return tab
+    },
+    /** Reloads `tab` with the store as it is now, as the manager hands it to a new page. */
+    reload: async (tab: Page) => {
+      await install(tab)
+      await tab.reload()
+    },
+  }
+}
+
+export type Tabs = Awaited<ReturnType<typeof openTabs>>

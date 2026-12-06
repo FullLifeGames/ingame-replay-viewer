@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventsAt, eventsFrom, gen8ScriptOf, NEXT, refIn, replayScript, scriptOf } from '../testing'
+import { effectivenessTierDetail } from '../details'
+import {
+  DOUBLES_NEXT,
+  doublesScriptOf,
+  eventsAt,
+  eventsFrom,
+  gen8ScriptOf,
+  NEXT,
+  refIn,
+  replayScript,
+  scriptOf,
+} from '../testing'
 
 // Built once, outside the specs' time limit.
 const REPLAY_994052 = replayScript('smogtours-gen3ou-994052')
@@ -271,6 +282,71 @@ describe('a charge turn and a move animation alone', () => {
         target: TYRANITAR,
         miss: true,
       },
+    ])
+  })
+})
+
+// Champions writes the effectiveness with a tier (`data/mods/champions/scripts.ts`): 1 for twice
+// or half as effective, 2 for four times or a quarter (#168). Earlier formats write no tier.
+describe('the effectiveness tiers of Champions', () => {
+  const LEFT_FOE = { side: 'far', index: 0, position: 'left' } as const
+  const RIGHT_FOE = { side: 'far', index: 1, position: 'right' } as const
+
+  it('keeps tier 2 on an effectiveness line no hit took', () => {
+    const script = doublesScriptOf('|-supereffective|p2a: Tyranitar|2', '|-resisted|p2b: Zapdos|2')
+
+    expect(script.dropped.filter(({ line }) => line >= DOUBLES_NEXT)).toEqual([])
+    expect(eventsFrom(script, DOUBLES_NEXT)).toEqual([
+      { kind: 'effectiveness', line: DOUBLES_NEXT, who: LEFT_FOE, effectiveness: 'super', tier: 2 },
+      {
+        kind: 'effectiveness',
+        line: DOUBLES_NEXT + 1,
+        who: RIGHT_FOE,
+        effectiveness: 'resisted',
+        tier: 2,
+      },
+    ])
+  })
+
+  it('folds tier 2 into the hit with its effectiveness', () => {
+    const script = doublesScriptOf(
+      '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar',
+      '|-supereffective|p2a: Tyranitar|2',
+      '|-damage|p2a: Tyranitar|10/100',
+    )
+
+    expect(eventsAt(script, DOUBLES_NEXT + 2)).toEqual([
+      {
+        kind: 'damage',
+        line: DOUBLES_NEXT + 2,
+        who: LEFT_FOE,
+        hp: { hp: 10, max: 100 },
+        effectiveness: 'super',
+        tier: 2,
+        folded: [DOUBLES_NEXT + 1],
+      },
+    ])
+  })
+
+  it('gives tier 1 no tier, as an effectiveness line with none', () => {
+    const tiered = doublesScriptOf('|-supereffective|p2a: Tyranitar|1', '|-resisted|p2b: Zapdos|1')
+    const plain = doublesScriptOf('|-supereffective|p2a: Tyranitar', '|-resisted|p2b: Zapdos')
+
+    expect(tiered.dropped.filter(({ line }) => line >= DOUBLES_NEXT)).toEqual([])
+    expect(tiered.events).toEqual(plain.events)
+    expect(eventsFrom(plain, DOUBLES_NEXT)).toEqual([
+      { kind: 'effectiveness', line: DOUBLES_NEXT, who: LEFT_FOE, effectiveness: 'super' },
+      { kind: 'effectiveness', line: DOUBLES_NEXT + 1, who: RIGHT_FOE, effectiveness: 'resisted' },
+    ])
+  })
+
+  it('keeps a tier Champions never writes unsupported, by its reason', () => {
+    const text = '|-supereffective|p2a: Tyranitar|3'
+    const script = doublesScriptOf(text)
+
+    expect(eventsFrom(script, DOUBLES_NEXT)).toEqual([])
+    expect(script.dropped.filter(({ line }) => line >= DOUBLES_NEXT)).toEqual([
+      { line: DOUBLES_NEXT, text, reason: 'unsupported', detail: effectivenessTierDetail('3') },
     ])
   })
 })

@@ -3,6 +3,7 @@
 // user as B_ATK. The templates cover the two-turn moves of Gen 1 to 5 (#105); a later move that
 // shares one of their strings, such as Phantom Force, takes it by the string (D11). Sky Drop's
 // line names its target as B_DEF; a Sky Drop with no target keeps our line, listed with the reason.
+import { effectWords } from '../../script/details'
 import { type Mon, moveName, nameAtStart, nameInside } from './names'
 import { ownPhrase, type Phrase, tagged } from './template'
 
@@ -54,5 +55,5 @@ export function chargeLine(
   const render = stringId === undefined ? undefined : BY_STRING.get(stringId)
   if (render !== undefined) return { text: render(who) }
   const own = `${nameAtStart(who)} is charging ${moveName(move)}!`
-  return ownPhrase(own, `the charge turn of ${move}${takesTarget ? NO_TARGET : ''}`)
+  return ownPhrase(own, `the charge turn of ${effectWords(move)}${takesTarget ? NO_TARGET : ''}`)
 }

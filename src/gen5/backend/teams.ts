@@ -13,7 +13,7 @@ import { monNameWhat } from './name-cuts.ts'
 import { baseSpecie, constantMatches } from './names.ts'
 import type { PartyMon } from './party-mon.ts'
 import { type RevealedSet, revealedSets } from './revealed.ts'
-import { ruledAbility, ruledSet } from './ruled-set.ts'
+import { type AbilityRule, ruledAbility, ruledSet } from './ruled-set.ts'
 import { afterLeads } from './rules.ts'
 import { partyOrder, sentIn } from './slots.ts'
 
@@ -26,7 +26,7 @@ export interface Teams {
 }
 
 /** A member and where the log first shows it: its first switch-in, else Team Preview. */
-interface Shown {
+export interface Shown {
   readonly member: Omit<TeamMember, 'name'> & { name?: string }
   readonly set: RevealedSet
   readonly side: Side
@@ -34,11 +34,16 @@ interface Shown {
 }
 
 /** One Pokémon of the party in a battle of generation `gen`, with its fallbacks: each character
- * the font lacks, and the ruled set's. */
-function partyMon({ member, set, side, line }: Shown, chars: string, gen: number) {
+ * the font lacks, and the ruled set's under `rule`. */
+export function partyMon(
+  { member, set, side, line }: Shown,
+  chars: string,
+  gen: number,
+  rule: AbilityRule = 'first',
+) {
   const { species, gender, level, shiny } = member
   const base = baseSpecie(species).name
-  const ruled = ruledSet({ set, species, side, line }, gen)
+  const ruled = ruledSet({ set, species, side, line }, gen, rule)
   const name = member.name ?? base
   const fit = fitName(name, chars, { line, what: monNameWhat(side, species) })
   const mon: PartyMon = {
@@ -54,7 +59,7 @@ function partyMon({ member, set, side, line }: Shown, chars: string, gen: number
 }
 
 /** The line of `|teampreview|`, where a member that never switches in shows. */
-function previewLine(script: BattleScript, side: Side, species: string): number {
+export function previewLine(script: BattleScript, side: Side, species: string): number {
   const found = script.dropped.find((line) => line.text.startsWith('|teampreview'))
   if (found === undefined) throw new Error(`no line of the log shows the ${side} side’s ${species}`)
   return found.line
@@ -71,7 +76,7 @@ function previewOnly(script: BattleScript, side: Side): PreviewMember[] {
 }
 
 /** The line where each member is first sent in (`sentIn`), by team index. */
-function firstSwitchIns(script: BattleScript, side: Side): Map<number, number> {
+export function firstSwitchIns(script: BattleScript, side: Side): Map<number, number> {
   const found = new Map<number, number>()
   for (const event of script.events) {
     const index = sentIn(event, side)
@@ -81,7 +86,12 @@ function firstSwitchIns(script: BattleScript, side: Side): Map<number, number> {
 }
 
 /** A member that never switches in, as Team Preview shows it: no nickname, not shiny. */
-function unshown(script: BattleScript, side: Side, member: PreviewMember, set: RevealedSet): Shown {
+export function unshown(
+  script: BattleScript,
+  side: Side,
+  member: PreviewMember,
+  set: RevealedSet,
+): Shown {
   const { species, gender, level } = member
   const line = previewLine(script, side, species)
   return {

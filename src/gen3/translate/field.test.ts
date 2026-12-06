@@ -189,7 +189,7 @@ describe('a weather the stream lacks', () => {
     ])
     const gaps = streamOfLog('|-weather|RainDance', strongWinds).fallbacks
     expect(gaps.filter(({ kind }) => kind === 'mechanic').map(({ detail }) => detail)).toEqual([
-      mechanicGap('Strong Winds', 'starting').detail,
+      mechanicGap('Strong Winds', 'start').detail,
     ])
   })
 })

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The add-on's page half starts on a page with this mark alone (src/web/addon/page.ts). -->
+    <meta name="irv-live-page" content="1" />
+    <title>Live play</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 1rem;
+        max-width: 40rem;
+      }
+      button {
+        font: inherit;
+        min-height: 2.75rem;
+        padding: 0.25rem 0.9rem;
+      }
+      .picks {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.5rem 0;
+      }
+      .picks span {
+        flex-basis: 100%;
+        font-weight: 600;
+      }
+      #sentence,
+      #answer {
+        font-weight: 600;
+      }
+      #log {
+        font-family: ui-monospace, monospace;
+        font-size: 0.8rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        border-left: 3px solid #888;
+        padding-left: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Live play</h1>
+    <p>
+      Start a battle on Showdown, then press Join my battle. Each button below sends your pick to
+      your Showdown tab.
+    </p>
+    <p id="install" hidden></p>
+    <button id="join" type="button" disabled>Join my battle</button>
+    <p id="sentence" role="status"></p>
+    <div id="picks"></div>
+    <p id="answer" role="status"></p>
+    <h2>Last lines of the log</h2>
+    <pre id="log"></pre>
+    <script type="module" src="./live.ts"></script>
+  </body>
+</html>

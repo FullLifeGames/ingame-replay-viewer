@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { doublesSceneOf, plain, sceneOf, streamOfLog } from '../testing'
 
@@ -105,7 +106,7 @@ describe('an activation that names its source', () => {
   it('keeps our listed line for an Attract with no source and no Pokémon across', () => {
     expect(linesOf('|faint|p1a: Dugtrio', '|-activate|p2a: Tyranitar|move: Attract')).toEqual({
       texts: ['Dugtrio fainted!', 'The opposing Tyranitar used Attract!'],
-      fallbacks: [{ kind: 'phrase', detail: 'no game message for Attract acting' }],
+      fallbacks: [{ kind: 'phrase', detail: phraseDetail('Attract acting') }],
     })
   })
 })

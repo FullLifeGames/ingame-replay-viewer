@@ -41,7 +41,7 @@ export function futureHit(end: EndEvent, ctx: Context): void {
   const user = userOf(end, ctx)
   ctx.mover = user
   if (user === undefined) {
-    ctx.note(line, mechanicGap(effect.name, 'hitting from a side with no Pokémon out'))
+    ctx.note(line, mechanicGap(effect.name, 'hitFromEmptySide'))
     return
   }
   playMove({ line, user, move: effect.name }, who, HIT_TURN, ctx)

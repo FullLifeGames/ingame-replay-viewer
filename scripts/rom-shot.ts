@@ -9,7 +9,8 @@
 // (scripts/rom-shot-lane.ts, #128). Two refusal runs follow: the built ROM's empty slot (refused
 // as EMPTY) and the hand-made stream with an unknown version (refused as VERSION).
 // Frames, each stream's op frame log (op-frames.ts), the ROMs and report.json go to
-// build/rom/shots/. Needs a ROM from npm run rom:build and libmgba-dev.
+// build/rom/shots/; a run replaces only the folders and ROMs of its own runs, and report.json holds
+// the last run's. Needs a ROM from npm run rom:build and libmgba-dev.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,7 +25,7 @@ import { opFrameLog, writeOpFrames } from './op-frames.ts'
 import { nmOutput } from './rom-build.ts'
 import { runCliAsync } from './rom-cli.ts'
 import { OUTPUT_NAMES } from './rom-outputs.ts'
-import { buildPaths, emptyInside, REPO_DIR } from './rom-paths.ts'
+import { buildPaths, emptyRuns, REPO_DIR } from './rom-paths.ts'
 import type { BuildPaths } from './rom-paths.ts'
 import { checkShots, readPpm } from './rom-shot-probes.ts'
 import type { Frame } from './rom-shot-probes.ts'
@@ -347,7 +348,7 @@ async function runShots(names: readonly string[], lane: Lane | undefined): Promi
     errors: readErrorNames(readFileSync(INTERPRETER_HEADER_PATH, 'utf8')),
   }
   const plans = await planRuns(paths, names, layout, lane)
-  emptyInside(paths.roots, shotsDir)
+  emptyRuns(paths.roots, shotsDir, plans)
   mkdirSync(shotsDir, { recursive: true })
   const reports = plans.map((plan) => playRun(context, plan))
   finishRuns(reports, shotsDir, say)

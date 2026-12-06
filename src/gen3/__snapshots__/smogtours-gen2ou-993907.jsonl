@@ -1556,5 +1556,5 @@
 {"line":1107,"op":"end","outcome":"farWon"}
 {"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"#roaplxiichompions\""}
 {"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"clown\""}
-{"line":585,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":586,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
+{"line":585,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":586,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}

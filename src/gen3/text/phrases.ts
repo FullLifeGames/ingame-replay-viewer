@@ -3,6 +3,7 @@
 import type { BoostID, StatusName } from '@pkmn/data'
 import { toID } from '@pkmn/dex'
 
+import type { EffectivenessEvent } from '../../script/hit-events'
 import type { Effect } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { held, itemName, type Mon, moveName, nameAtStart, nameInside, ownerAtStart } from './names'
@@ -34,6 +35,25 @@ export const MOVE_TEMPLATES = {
   }),
   notVeryEffectiveOnTwo: tagged('STRINGID_NOTVERYEFFECTIVETWOFOES', (who: Mon, ally: string) => {
     return `It's not very effective on ${nameInside(who)} and ${ally}.`
+  }),
+  // Champions' tier 2, four times or a quarter as effective (`Cmd_resultmessage` with
+  // MOVE_RESULT_EXTREMELY_EFFECTIVE and MOVE_RESULT_MOSTLY_INEFFECTIVE).
+  extremelyEffective: tagged('STRINGID_EXTREMELYEFFECTIVE', () => "It's extremely effective!"),
+  mostlyIneffective: tagged('STRINGID_MOSTLYINEFFECTIVE', () => "It's mostly ineffective…"),
+  extremelyEffectiveOn: tagged('STRINGID_EXTREMELYEFFECTIVEONDEF', (who: Mon) => {
+    return `It's extremely effective on ${nameInside(who)}!`
+  }),
+  mostlyIneffectiveOn: tagged('STRINGID_MOSTLYINEFFECTIVEONDEF', (who: Mon) => {
+    return `It's mostly ineffective on ${nameInside(who)}.`
+  }),
+  extremelyEffectiveOnTwo: tagged(
+    'STRINGID_EXTREMELYEFFECTIVETWOFOES',
+    (who: Mon, ally: string) => {
+      return `It's extremely effective on ${nameInside(who)} and ${ally}!`
+    },
+  ),
+  mostlyIneffectiveOnTwo: tagged('STRINGID_MOSTLYINEFFECTIVETWOFOES', (who: Mon, ally: string) => {
+    return `It's mostly ineffective on ${nameInside(who)} and ${ally}.`
   }),
   // `BattleScript_MultiHitPrintStrings` (data/battle_scripts_1.s); `BS_MultiHitPlurality`
   // (src/battle_script_commands.c) gives B_BUFF2 "" for one hit and "s" for more.
@@ -140,9 +160,15 @@ export function missed(user: Mon, target: Mon | undefined): Phrase {
 export const critical = (who?: Mon) =>
   who === undefined ? MOVE_TEMPLATES.critical.render() : MOVE_TEMPLATES.criticalOn.render(who)
 
+/** An effectiveness line as the battle script gives it: Champions' tier 2 has lines of its own. */
+export type Said = Pick<EffectivenessEvent, 'effectiveness' | 'tier'>
+
+const TIER_1 = { super: 'superEffective', resisted: 'notVeryEffective' } as const
+const TIER_2 = { super: 'extremelyEffective', resisted: 'mostlyIneffective' } as const
+
 /** The effectiveness of a hit; a spread move's names `who`, with the `ally` it hit alike. */
-export function effective(effectiveness: 'super' | 'resisted', who?: Mon, ally?: Mon): string {
-  const template = effectiveness === 'super' ? 'superEffective' : 'notVeryEffective'
+export function effective({ effectiveness, tier }: Said, who?: Mon, ally?: Mon): string {
+  const template = (tier === 2 ? TIER_2 : TIER_1)[effectiveness]
   if (who === undefined) return MOVE_TEMPLATES[template].render()
   if (ally === undefined) return MOVE_TEMPLATES[`${template}On`].render(who)
   return MOVE_TEMPLATES[`${template}OnTwo`].render(who, ally.name)

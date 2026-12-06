@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest'
+
+import { LiveGame, setOf } from '../../gen5/backend/live-testing'
+import { type BattleValue, goesOn, RELAY_VERSION } from '../../live/relay'
+import type { Player } from '../../script/types'
+import { answerFor, chosen, type LiveLink, linkOn, NO_LINK } from './live-link'
+
+// Invented rooms; the battles run in @pkmn/sim, and the first player's connection gets the
+// messages. Seismic Toss takes a fixed 100 HP, so no Pokémon faints within the specs' turns.
+const ROOM = 'battle-gen5customgame-1000000001'
+const OTHER = 'battle-gen5customgame-1000000002'
+const PLAYERS: readonly Player[] = ['p1', 'p2']
+/** A message after the request, which asks nothing. */
+const TURN_TEXT = '|\n|turn|2'
+
+const toss = (species: string) => setOf(species, ['Seismic Toss'])
+
+/** A battle after Team Preview, at turn 1. */
+function battle(): LiveGame {
+  const game = new LiveGame({ p1: [toss('Blissey')], p2: [toss('Chansey')] })
+  for (const player of PLAYERS) game.battle.choose(player, 'team 1')
+  game.battle.sendUpdates()
+  return game
+}
+
+/** Plays `rounds` turns of `game`. */
+function play(game: LiveGame, rounds: number): LiveGame {
+  for (let round = 0; round < rounds; round += 1) {
+    for (const player of PLAYERS) game.battle.choose(player, 'move 1')
+    game.battle.sendUpdates()
+  }
+  return game
+}
+
+const value = (messages: readonly string[], room = ROOM): BattleValue => ({
+  version: RELAY_VERSION,
+  room,
+  messages,
+  state: 'playing',
+})
+
+/** The link once it fed every message `game` sent so far. */
+const fedAll = (game: LiveGame): LiveLink => linkOn(NO_LINK, value(game.messages.p1)).link
+
+/** The list a reloaded Showdown tab writes: the join with `log`, then each of `after`. */
+const reloaded = (log: string, ...after: string[]): BattleValue =>
+  value([`|init|battle\n${log}`, ...after])
+
+/** The last request message the first player got. */
+const lastRequest = (game: LiveGame): string =>
+  game.messages.p1.findLast((text) => text.startsWith('|request|')) ?? ''
+
+describe('the link between the relay and the game', () => {
+  // Scene: the Showdown tab passes the battle as it comes, one message at a time, and once two
+  // at a time when the page was busy.
+  it('hands the game each message once, in order', () => {
+    const game = play(battle(), 2)
+    const all = game.messages.p1
+    let link = NO_LINK
+    const fed: string[] = []
+    for (const end of [1, 2, 4, ...all.map((_, at) => at + 1).slice(4)]) {
+      const linked = linkOn(link, value(all.slice(0, end)))
+      fed.push(...linked.feed)
+      link = linked.link
+      expect(linked.rejoin).toBeUndefined()
+    }
+    expect(fed).toEqual(all)
+    expect(link.battle.log).toBe(game.live.p1.log)
+  })
+
+  // Scene: after turn 2 the player reloads the Showdown tab; the join holds the log through turn
+  // 3, and the request follows.
+  it('follows a reloaded Showdown tab from where the game stands', () => {
+    const game = play(battle(), 1)
+    const link = fedAll(game)
+    const played = link.battle.log
+    play(game, 1)
+    const linked = linkOn(link, reloaded(game.live.p1.log, lastRequest(game)))
+    expect(linked.feed).toEqual([])
+    expect(linked.rejoin?.log).toBe(game.live.p1.log)
+    expect(linked.rejoin?.log.startsWith(played)).toBe(true)
+    expect(linked.rejoin?.log).toMatch(/\|turn\|3\n$/)
+    expect(linked.rejoin?.request?.rqid).toBe(game.live.p1.request?.rqid)
+    expect(linked.lost).toBeUndefined()
+  })
+
+  // Scene: the reloaded tab's first value holds the join's head alone.
+  it('waits while a reloaded log is shorter than the one played', () => {
+    const game = battle()
+    const head = game.live.p1.log
+    const seen = game.messages.p1.length
+    play(game, 2)
+    const link = fedAll(game)
+    const waiting = linkOn(link, reloaded(head))
+    expect(waiting).toMatchObject({ feed: [] })
+    expect(waiting.rejoin).toBeUndefined()
+    const rest = game.messages.p1.slice(seen)
+    const whole = linkOn(waiting.link, reloaded(head, ...rest))
+    expect(whole.feed).toEqual([])
+    expect(whole.rejoin?.log).toBe(game.live.p1.log)
+  })
+
+  // Scene: the reloaded log reads an earlier damage line otherwise.
+  it('hands on a log that does not go on', () => {
+    const game = play(battle(), 2)
+    const link = fedAll(game)
+    const log = game.live.p1.log.replace(
+      /(\|-damage\|p2a: Chansey\|)(\d+)/,
+      (_, line: string, hp: string) => `${line}${String(Number(hp) - 1)}`,
+    )
+    expect(log).not.toBe(game.live.p1.log)
+    const linked = linkOn(link, reloaded(log, lastRequest(game)))
+    expect(linked.rejoin?.log).toBe(log)
+    expect(goesOn(link.battle.log, log)).toBe(false)
+  })
+
+  // Scene: the game's pick waited in the store while the Showdown tab was closed; the tab comes
+  // back and the server asks the same request again (D4).
+  it('says a pick was lost when the reloaded tab asks the answered request again', () => {
+    const game = battle()
+    const rqid = String(game.live.p1.request?.rqid)
+    const link = chosen(fedAll(game), 1, 4, `move 1|${rqid}`)
+    const back = reloaded(game.live.p1.log, lastRequest(game))
+    const lost = linkOn(link, back)
+    expect(lost.lost).toBe(1)
+    const again = reloaded(`|j|☆Carol\n${game.live.p1.log}`, lastRequest(game))
+    expect(linkOn(lost.link, again).rejoin).toBeDefined()
+    expect(linkOn(lost.link, again).lost).toBeUndefined()
+    const held = reloaded(game.live.p1.log, `${lastRequest(game)}\n|sentchoice|move 1|${rqid}`)
+    expect(linkOn(link, held).lost).toBeUndefined()
+  })
+
+  // Scene: as the pinned server sends it, the reloaded tab gets the join with the whole log first,
+  // and the open request in a message of its own after it, with `|sentchoice|` beside it when the
+  // server holds a choice.
+  it('says a pick was lost when the request follows the reloaded join', () => {
+    const game = battle()
+    const rqid = String(game.live.p1.request?.rqid)
+    const link = chosen(fedAll(game), 1, 4, `move 1|${rqid}`)
+    const joinAlone = linkOn(link, reloaded(game.live.p1.log))
+    expect([joinAlone.feed, joinAlone.rejoin, joinAlone.lost]).toEqual([[], undefined, undefined])
+    const asked = linkOn(joinAlone.link, reloaded(game.live.p1.log, lastRequest(game)))
+    expect([asked.feed, asked.lost]).toEqual([[lastRequest(game)], 1])
+    expect(
+      linkOn(asked.link, reloaded(game.live.p1.log, lastRequest(game), TURN_TEXT)).lost,
+    ).toBeUndefined()
+    const held = `${lastRequest(game)}\n|sentchoice|move 1|${rqid}`
+    expect(linkOn(joinAlone.link, reloaded(game.live.p1.log, held)).lost).toBeUndefined()
+  })
+
+  // Scene: the player reloads the Showdown tab while the game's menu stands open. The join with the
+  // whole log comes first, the open request in a message of its own after it, then the player's
+  // line again: the game keeps the battle it holds, so its menu stays open.
+  it('keeps the open menu through a reloaded join that adds nothing', () => {
+    const game = play(battle(), 1)
+    const link = fedAll(game)
+    const { log } = game.live.p1
+    const joinAlone = linkOn(link, reloaded(log))
+    expect([joinAlone.feed, joinAlone.rejoin, joinAlone.lost]).toEqual([[], undefined, undefined])
+    expect(joinAlone.link.battle).toBe(link.battle)
+    const asked = linkOn(joinAlone.link, reloaded(log, lastRequest(game)))
+    expect([asked.feed, asked.rejoin, asked.lost]).toEqual([
+      [lastRequest(game)],
+      undefined,
+      undefined,
+    ])
+    expect(asked.link.battle.log).toBe(log)
+    expect(asked.link.battle.request?.rqid).toBe(game.live.p1.request?.rqid)
+    const next = linkOn(asked.link, reloaded(log, lastRequest(game), TURN_TEXT))
+    expect(next.feed).toEqual([TURN_TEXT])
+  })
+
+  // Scene: the add-on sent the game's first press as its fourth, then answers for it.
+  it("maps the add-on's answers to the game's presses", () => {
+    const link = chosen(fedAll(battle()), 1, 4, 'move 1|3')
+    const late = answerFor(link, { version: RELAY_VERSION, press: 4, refused: 'late' })
+    expect(late.answer).toEqual({ press: 1, refusal: 'late' })
+    expect(answerFor(late.link, { version: RELAY_VERSION, press: 4 }).answer).toBeUndefined()
+    expect(answerFor(link, { version: RELAY_VERSION, press: 5 }).answer).toBeUndefined()
+    expect(answerFor(link, { version: RELAY_VERSION, press: 4 }).answer).toEqual({ press: 1 })
+  })
+
+  // Scene: a second Showdown tab follows another battle and writes its own list.
+  it('follows one room', () => {
+    const game = battle()
+    const link = fedAll(game)
+    const linked = linkOn(link, value(game.messages.p1, OTHER))
+    expect(linked).toEqual({ link, feed: [], apart: true })
+  })
+})

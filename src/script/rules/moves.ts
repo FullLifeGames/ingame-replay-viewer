@@ -8,6 +8,8 @@
 import type { Battle } from '@pkmn/client'
 import { Dex } from '@pkmn/dex'
 
+import { effectivenessTierDetail } from '../details'
+import type { EffectivenessTier } from '../hit-events'
 import {
   bySide,
   causeOf,
@@ -32,6 +34,27 @@ function zMoveOf(name: string, zeffect: unknown): { move: string; zMove?: true }
   const status = name.startsWith('Z-') && !Dex.moves.get(name).exists && Dex.moves.get(base).exists
   if (status) return { move: base, zMove: true }
   return zeffect === true ? { move: name, zMove: true } : { move: name }
+}
+
+/**
+ * The tier after an effectiveness line's Pokémon, which Champions writes and @pkmn/protocol does
+ * not type (#168): 1 for twice or half as effective, 2 for four times or a quarter.
+ */
+const tierArgOf = (args: readonly unknown[]): unknown => args[2]
+
+/** Tier 2 as a field to spread into the event; tier 1 and a line with none give no field. */
+const tierOf = (args: readonly unknown[]): { tier?: EffectivenessTier } =>
+  tierArgOf(args) === '2' ? { tier: 2 } : {}
+
+/** The tiers an effectiveness line shows: none, 1 and 2. */
+const KNOWN_TIERS: ReadonlySet<string> = new Set(['', '1', '2'])
+
+/** Why an effectiveness line's tier cannot show: one that is neither absent, 1 nor 2. */
+function unknownTierOf(args: readonly unknown[]): string | undefined {
+  const tier = tierArgOf(args)
+  return typeof tier !== 'string' || KNOWN_TIERS.has(tier)
+    ? undefined
+    : effectivenessTierDetail(tier)
 }
 
 /**
@@ -199,17 +222,31 @@ export const MOVE_RULES = {
     ],
   },
   '|-supereffective|': {
-    arity: 1,
+    arity: 2,
     reads: [],
-    build: ({ line, args: [, who], battle }) => [
-      { kind: 'effectiveness', line, who: refOf(battle, who, line), effectiveness: 'super' },
+    unsupported: ({ args }) => unknownTierOf(args),
+    build: ({ line, args, battle }) => [
+      {
+        kind: 'effectiveness',
+        line,
+        who: refOf(battle, args[1], line),
+        effectiveness: 'super',
+        ...tierOf(args),
+      },
     ],
   },
   '|-resisted|': {
-    arity: 1,
+    arity: 2,
     reads: [],
-    build: ({ line, args: [, who], battle }) => [
-      { kind: 'effectiveness', line, who: refOf(battle, who, line), effectiveness: 'resisted' },
+    unsupported: ({ args }) => unknownTierOf(args),
+    build: ({ line, args, battle }) => [
+      {
+        kind: 'effectiveness',
+        line,
+        who: refOf(battle, args[1], line),
+        effectiveness: 'resisted',
+        ...tierOf(args),
+      },
     ],
   },
   '|-hitcount|': {

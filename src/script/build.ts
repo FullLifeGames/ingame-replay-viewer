@@ -5,18 +5,20 @@ import type { Battle, Pokemon } from '@pkmn/client'
 import type { Protocol } from '@pkmn/protocol'
 
 import { noRuleReason } from './census'
-import { newBattle } from './client'
+import { newBattle, shownSpeciesOf } from './client'
+import { sheetDetail } from './details'
 import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
 import { GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
 import { readLines } from './lines'
 import { genderOf, previewOf } from './preview'
 import { bySide, seenBy } from './refs'
+import { isSheetLine, sheetOf } from './sheets'
 import type { LogLine } from './lines'
 import { eventsOf, ruleFor, unreadPart, unsupportedOf } from './rules/index'
 import type { Before } from './rules/index'
 import type { BattleScript, ScriptEvent } from './events'
-import type { DroppedLine, DropReason, Player, Preview, Side, TeamMember } from './types'
+import type { DroppedLine, DropReason, Player, Preview, Sheets, Side, TeamMember } from './types'
 
 interface Build {
   readonly battle: Battle
@@ -29,6 +31,8 @@ interface Build {
   doubles?: BattleScript['doubles']
   /** The teams as `|teampreview|` left them, for the page's list (#87). */
   preview?: Preview
+  /** The open team sheets so far (#168). */
+  sheets?: Sheets
 }
 
 function drop(build: Build, line: LogLine, reason: DropReason, detail?: string): void {
@@ -67,9 +71,25 @@ function addToClient(battle: Battle, line: LogLine): void {
   }
 }
 
+/**
+ * A line @pkmn/protocol does not know: an open team sheet keeps its sets and stays a dropped
+ * line; one @pkmn/sets cannot unpack stays unsupported.
+ */
+function readOutsideProtocol(build: Build, line: LogLine): void {
+  if (isSheetLine(line)) {
+    const sheet = sheetOf(build.battle, line)
+    if (sheet === undefined) {
+      drop(build, line, 'unsupported', sheetDetail())
+      return
+    }
+    build.sheets = { ...build.sheets, [sheet.side]: sheet.members }
+  }
+  drop(build, line, dropReasonOutsideProtocol(line))
+}
+
 function readLine(build: Build, line: LogLine): void {
   if (line.key === undefined) {
-    drop(build, line, dropReasonOutsideProtocol(line))
+    readOutsideProtocol(build, line)
     return
   }
   readGameType(build, line)
@@ -94,12 +114,12 @@ function readLine(build: Build, line: LogLine): void {
 }
 
 /**
- * A team member as its switch line shows it. `baseSpeciesForme` is that species; the client's
- * `speciesForme` is the form of a form change or Transform while it lasts.
+ * A team member with the species it first showed (`shownSpeciesOf`), which the game's party table
+ * holds. The log's forme changes, also those for good, are events or dropped lines.
  */
 function memberOf(pokemon: Pokemon): TeamMember {
-  const { baseSpeciesForme: species, name, level, shiny } = pokemon
-  return { species, name, ...genderOf(pokemon), level, shiny }
+  const { name, level, shiny } = pokemon
+  return { species: shownSpeciesOf(pokemon), name, ...genderOf(pokemon), level, shiny }
 }
 
 /**
@@ -119,7 +139,7 @@ export function buildBattleScript(log: string, near: Player = 'p1'): BattleScrip
   for (const line of readLines(log)) {
     readLine(build, line)
   }
-  const { battle, events, dropped, preview, doubles } = build
+  const { battle, events, dropped, preview, sheets, doubles } = build
   events.push(...hits.flush())
   return {
     gen: battle.gen.num,
@@ -127,6 +147,7 @@ export function buildBattleScript(log: string, near: Player = 'p1'): BattleScrip
     ...(doubles === undefined ? {} : { doubles }),
     teams: bySide(battle, (side) => side.team.map(memberOf)),
     ...(preview === undefined ? {} : { preview }),
+    ...(sheets === undefined ? {} : { sheets }),
     events,
     dropped,
   }

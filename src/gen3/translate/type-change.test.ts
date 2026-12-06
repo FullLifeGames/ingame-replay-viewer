@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { noStateDetail, phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
@@ -125,7 +126,7 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     ]
     expect(sceneOf(start, ...ends).slice(sceneOf(start).length)).toEqual([])
     expect(linesOf(start, ...ends).fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual(
-      [{ kind: 'mechanic', detail: 'no state in the stream for typechange ending' }],
+      [{ kind: 'mechanic', detail: noStateDetail('typechange', 'end') }],
     )
   })
 
@@ -148,10 +149,10 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     ['Protean', '|[from] ability: Protean'],
   ])('lists a third type added with %s and says our line', (_, cause) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typeadd|Ghost${cause}`)
-    expect(texts.at(-1)).toBe('Dugtrio is under typeadd!')
+    expect(texts.at(-1)).toBe('Dugtrio is under added type!')
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
       kind: 'phrase',
-      detail: 'no game message for typeadd starting with Ghost',
+      detail: phraseDetail('an added type starting with Ghost'),
     })
   })
 
@@ -162,18 +163,18 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     ['Flying', 'move: Double Shock'],
   ])('lists the change to %s by %s and says our line', (type, cause) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typechange|${type}|[from] ${cause}`)
-    expect(texts.at(-1)).toBe('Dugtrio is under typechange!')
+    expect(texts.at(-1)).toBe('Dugtrio is under type change!')
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toContainEqual({
       kind: 'phrase',
-      detail: `no game message for typechange starting with ${type}`,
+      detail: phraseDetail(`a type change starting with ${type}`),
     })
   })
 
   it.each(['Fire/Flying', '???'])('lists a change to %s and says our line', (type) => {
     const { texts, fallbacks } = linesOf(`|-start|p1a: Dugtrio|typechange|${type}`)
-    expect(texts).toEqual(['Dugtrio is under typechange!'])
+    expect(texts).toEqual(['Dugtrio is under type change!'])
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual([
-      { kind: 'phrase', detail: `no game message for typechange starting with ${type}` },
+      { kind: 'phrase', detail: phraseDetail(`a type change starting with ${type}`) },
     ])
   })
 
@@ -181,9 +182,9 @@ describe('a type change by its cause (#88)', { timeout: TRANSLATE_LIMIT }, () =>
     const { texts, fallbacks } = linesOf(
       '|-start|p1a: Dugtrio|typechange|[from] move: Reflect Type',
     )
-    expect(texts).toEqual(['Dugtrio is under typechange!'])
+    expect(texts).toEqual(['Dugtrio is under type change!'])
     expect(fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual([
-      { kind: 'phrase', detail: 'no game message for typechange starting' },
+      { kind: 'phrase', detail: phraseDetail('a type change starting') },
     ])
   })
 })

@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import { LEADS, streamOf } from '../src/gen3/stream/testing.ts'
+import { speciesOf } from '../src/gen3/tables/lookup.ts'
 
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
+import { healthboxAt, monAt } from './rom-shot-places.ts'
 import { SCREEN } from './rom-shot-probes.ts'
 import type { Region } from './rom-shot-probes.ts'
 import { missingScenes, scenesOf } from './rom-shot-scenes.ts'
@@ -94,6 +96,20 @@ describe('the first Mega Evolution, on the screen (#126)', () => {
     expect(medicham.instructions[17]).toEqual({ op: 'megaEvolve', side: 'far', species: 934 })
     expect(megaScene(medicham)?.shots[0]?.done).toBe(17)
     expect(megaScene(medicham)?.check).toMatchObject({ region: SCREEN.healthbox.far })
+  })
+
+  // In a double both scenes look at the position that Mega Evolved (#168).
+  it("finds 2724414270's far right Delphox Mega Evolving at op 11", () => {
+    const double = fixtureStream('doubles/gen9championsvgc2026regmcbo3-2724414270')
+    const species = speciesOf('Delphox-Mega').number
+    expect(double.instructions[11]).toEqual({ op: 'megaEvolve', side: 'farRight', species })
+    for (const scene of [megaScene(double), megaSpriteScene(double)]) {
+      expect(scene?.shots[0]?.done).toBe(11)
+    }
+    expect(megaScene(double)?.check).toMatchObject({ region: healthboxAt(double, 'farRight') })
+    expect(megaSpriteScene(double)?.check).toMatchObject({ region: monAt(double, 'farRight') })
+    expect(healthboxAt(double, 'farRight')).not.toEqual(healthboxAt(double, 'far'))
+    expect(monAt(double, 'farRight')).not.toEqual(monAt(double, 'far'))
   })
 
   it('places both Mega scenes after the first Terastallization and before the first move', () => {

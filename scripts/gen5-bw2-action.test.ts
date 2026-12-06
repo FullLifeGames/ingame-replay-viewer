@@ -42,6 +42,7 @@ describe('actionNumbers', () => {
     const gone = (from: string, to: string) => () => actionNumbers(swap(from, to))
     expect(gone('} change;', '} item;')).toThrow('BattleAction has no struct change')
     expect(gone('u32 slot : 6;', 'u32 seat : 6;')).toThrow('BattleAction.change lacks slot')
+    expect(gone('u32 deplete : 4;', 'u32 spent : 4;')).toThrow('BattleAction.change lacks deplete')
     expect(gone('u32 move : 10;', 'u32 item : 10;')).toThrow('BattleAction.bits lacks move')
     expect(gone('BATTLE_ACTION_CHANGE,', 'BATTLE_ACTION_SWAP,')).toThrow(
       "an action's kinds lack BATTLE_ACTION_CHANGE",

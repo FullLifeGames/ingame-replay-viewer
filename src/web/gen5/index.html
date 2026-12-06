@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The add-on's page half starts on a page with this mark alone (src/web/addon/page.ts, #178). -->
+    <meta name="irv-live-page" content="1" />
     <title>Gen 5 spike: Black 2 in melonDS</title>
     <style>
       body {
@@ -24,6 +26,17 @@
         font-size: 0.9rem;
         border-left: 3px solid #888;
         padding-left: 0.75rem;
+      }
+      #live-steps {
+        padding-left: 1.5rem;
+      }
+      #join {
+        font: inherit;
+        min-height: 2.75rem;
+        padding: 0.25rem 0.9rem;
+      }
+      #link {
+        font-weight: 600;
       }
       #game {
         width: min(512px, 100%);
@@ -68,13 +81,23 @@
   </head>
   <body>
     <h1>Gen 5 spike</h1>
+    <section id="live" hidden>
+      <ol id="live-steps">
+        <li>Once on each device: install Violentmonkey in your browser, then the add-on.</li>
+        <li>For each battle: open it in your Showdown tab, then reload that tab.</li>
+        <li>Here: pick your dump, press Join my battle, and play in the game.</li>
+      </ol>
+      <p id="live-install" hidden></p>
+      <button id="join" type="button" disabled>Join my battle</button>
+      <p id="link" role="status"></p>
+    </section>
     <section id="licence-notice">
       <p>
         This page runs EmulatorJS 4.2.3 with its melonDS core and RetroArch, copyright their
         authors, together with this viewer's own code. The page as a whole is licensed to you under
         the GNU General Public License, version 3 (GPL-3.0). You may copy, change and share it under
         that licence. It comes with no warranty. The page
-        <a href="licences.html">Licences and source code</a> holds the licence text, the copyright
+        <a href="/licences.html">Licences and source code</a> holds the licence text, the copyright
         notices and the source archives.
       </p>
     </section>

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+
+import { CLIENT_FILES, rawOnly, runCheck } from './live-client-check.ts'
+import type { Fetch } from './live-client-check.ts'
+
+const REF = 'invented-ref'
+
+/** An invented file that holds each of its anchors between lines of its own. */
+const textOf = (path: string): string => {
+  const file = CLIENT_FILES.find((each) => each.path === path)
+  return (file?.anchors ?? [])
+    .map(({ text }) => `// invented line\n${text} /* invented */`)
+    .join('\n')
+}
+
+/** A fetch stand-in that answers each file's invented text and keeps every address it was asked. */
+function standIn(change: (path: string, text: string) => string = (_path, text) => text) {
+  const asked: string[] = []
+  const fetch: Fetch = (url) => {
+    asked.push(url)
+    const path = CLIENT_FILES.find((file) => url.endsWith(`/${REF}/${file.path}`))?.path
+    const text = path === undefined ? '' : change(path, textOf(path))
+    return Promise.resolve({
+      ok: path !== undefined,
+      status: path === undefined ? 404 : 200,
+      text: () => Promise.resolve(text),
+    })
+  }
+  return { asked, fetch }
+}
+
+const run = async (fetch: Fetch) => {
+  const lines: string[] = []
+  const code = await runCheck(REF, fetch, (line) => lines.push(line))
+  return { code, lines }
+}
+
+describe('the check of Showdown’s client', () => {
+  it('finds every name in a client that keeps them', async () => {
+    const { code, lines } = await run(standIn().fetch)
+    const anchors = CLIENT_FILES.flatMap((file) => file.anchors)
+    expect(anchors.length).toBeGreaterThanOrEqual(10)
+    expect(lines.filter((line) => line.startsWith('found '))).toHaveLength(anchors.length)
+    expect(lines.filter((line) => line.startsWith('missing '))).toEqual([])
+    expect(code).toBe(0)
+  })
+
+  // The add-on reads `PS` from the window. The new client's page loads the built `client-main.js`
+  // as a classic script, and the build turns `export const PS` into a top-level `var`.
+  it('watches the build that puts the new client’s object on the window', () => {
+    const anchors = (path: string) =>
+      CLIENT_FILES.find((file) => file.path === path)?.anchors.map(({ text }) => text)
+    expect(anchors('play.pokemonshowdown.com/index-new.html')).toEqual([
+      '<script defer src="/js/client-main.js',
+    ])
+    expect(anchors('.babelrc')).toEqual([
+      '"remove-import-export"',
+      '"@babel/plugin-transform-block-scoping"',
+    ])
+  })
+
+  it('names the anchor and the file when `receive` is renamed', async () => {
+    const OLD = 'play.pokemonshowdown.com/src/oldclient/client.js'
+    const renamed = standIn((path, text) =>
+      path === OLD ? text.replace('receive: function (data)', 'take: function (data)') : text,
+    )
+    const { code, lines } = await run(renamed.fetch)
+    const missing = lines.filter((line) => line.startsWith('missing '))
+    expect(missing).toHaveLength(1)
+    expect(missing[0]).toContain('receive: function (data)')
+    expect(missing[0]).toContain(OLD)
+    expect(code).toBe(1)
+  })
+
+  it('reads from GitHub’s raw host alone', async () => {
+    const { asked, fetch } = standIn()
+    await run(rawOnly(fetch))
+    expect(asked).toEqual([
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/oldclient/client.js`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-main.ts`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-connection.ts`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/.htaccess`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-new.html`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/.babelrc`,
+    ])
+    await expect(rawOnly(fetch)('https://play.pokemonshowdown.com/.htaccess')).rejects.toThrow(
+      /raw\.githubusercontent\.com/,
+    )
+    expect(asked).toHaveLength(6)
+  })
+
+  it('counts every anchor of a file it cannot read as missing, with the answer', async () => {
+    const gone = standIn()
+    const fetch: Fetch = (url) =>
+      url.endsWith('.htaccess')
+        ? Promise.resolve({ ok: false, status: 404, text: () => Promise.resolve('') })
+        : gone.fetch(url)
+    const { code, lines } = await run(fetch)
+    const missing = lines.filter((line) => line.startsWith('missing '))
+    expect(missing).toHaveLength(2)
+    expect(missing.every((line) => line.includes('.htaccess') && line.includes('404'))).toBe(true)
+    expect(code).toBe(1)
+  })
+})

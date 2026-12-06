@@ -30,10 +30,17 @@ const ACTION: ActionNumbers = {
         slot: { offset: 4, size: 4, bit: 0, bits: 6 },
         action: { offset: 4, size: 4, bit: 10, bits: 5 },
         pos: { offset: 4, size: 4, bit: 15, bits: 2 },
+        deplete: { offset: 4, size: 4, bit: 24, bits: 2 },
       },
     },
   },
-  kinds: { BATTLE_ACTION_CHANGE: 5, BATTLE_ACTION_NULL: 6, BATTLE_ACTION_FIGHT: 11 },
+  kinds: {
+    BATTLE_ACTION_CHANGE: 5,
+    BATTLE_ACTION_NULL: 6,
+    BATTLE_ACTION_ITEM: 9,
+    BATTLE_ACTION_FIGHT: 11,
+    BATTLE_ACTION_ESCAPE: 12,
+  },
   cmdLimitTime: { before: 24, size: 4 },
 }
 
@@ -46,4 +53,7 @@ export const MENU_NUMBERS = {
   },
   battle: { single: SINGLE },
   action: ACTION,
+  /** The two commands that set a move's PP, in a format of replay.fixtures.ts. */
+  serverCommands: { SC_OP_SUBTRACT_PP: 0x6a90, SC_OP_ADD_PP: 0x6a91 },
+  commandFormats: { SC_OP_SUBTRACT_PP: 'HALF_THREE', SC_OP_ADD_PP: 'HALF_THREE' },
 }

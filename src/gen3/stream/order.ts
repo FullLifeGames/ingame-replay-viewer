@@ -18,6 +18,21 @@ type Presences = Record<BattlerPosition, Presence>
 /** The right position of each side: the partner of its left one. */
 const RIGHT_OF = { near: 'nearRight', far: 'farRight' } as const
 
+/** A position in words (GLOSSARY "Position"): near and far are the left ones. */
+export const POSITION_WORDS: Readonly<Record<BattlerPosition, string>> = {
+  near: 'near left',
+  far: 'far left',
+  nearRight: 'near right',
+  farRight: 'far right',
+}
+
+/** An op by its name in `replay_stream.h`, after `REPLAY_OP_`: `sendOut` as SEND_OUT. */
+const opName = (op: Op): string => op.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
+
+/** The instruction at index `at` of the stream, counted from 1, with its op: a refusal's start. */
+export const instructionAt = (at: number, op: Op): string =>
+  `the stream's instruction ${String(at + 1)}, ${opName(op)},`
+
 /** The names whose bit is set in `mask`, by their number. */
 function namesIn<K extends string>(numbers: Readonly<Record<K, number>>, mask: number): Set<K> {
   return new Set((Object.keys(numbers) as K[]).filter((name) => (mask >>> numbers[name]) & 1))
@@ -51,7 +66,7 @@ export function checkOrder({ battleType, instructions }: Checked): void {
   const presences: Presences = { near: 'none', far: 'none', nearRight: right, farRight: right }
   const introduced = instructions[0]?.op === 'intro'
   instructions.forEach((instruction, at) => {
-    const where = `${instruction.op} at ${String(at)}`
+    const where = instructionAt(at, instruction.op)
     if (instruction.op === 'intro' && at !== 0) {
       throw new Gen3Error(`${where} is not the first instruction`)
     }
@@ -69,11 +84,13 @@ export function checkOrder({ battleType, instructions }: Checked): void {
 // Rule 5: the ops a TOGETHER plays. END is neither HIT nor HP, so none lies past the end.
 function checkTogether(group: readonly Instruction[], where: string): void {
   if (group.length < 2) {
-    throw new Gen3Error(`${where} plays ${String(group.length)}, not two or more`)
+    const instructions = group.length === 1 ? 'instruction' : 'instructions'
+    throw new Gen3Error(`${where} groups ${String(group.length)} ${instructions}, not two or more`)
   }
   const ops = [...new Set(group.map(({ op }) => op))]
   if (ops.length > 1 || !(ops[0] === 'hit' || ops[0] === 'hp')) {
-    throw new Gen3Error(`${where} holds ${ops.join(' and ')}, not HITs alone or HPs alone`)
+    const held = ops.map(opName).join(' and ')
+    throw new Gen3Error(`${where} holds ${held}, not HITs alone or HPs alone`)
   }
   const positions = group.flatMap(positionsOf)
   const again = positions.find((position, at) => positions.indexOf(position) !== at)
@@ -99,7 +116,7 @@ function checkPresence(instruction: Instruction, where: string, presences: Prese
 // Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off.
 function checkOnField(instruction: Instruction, where: string, presences: Presences): void {
   for (const position of positionsOf(instruction)) {
-    if (presences[position] !== 'out') refuse(where, position, 'which has no battler out')
+    if (presences[position] !== 'out') refuse(where, position, 'where no Pokémon is out')
   }
   if (instruction.op === 'withdraw' || instruction.op === 'faint') {
     presences[instruction.side] = 'left'
@@ -114,9 +131,11 @@ function enter(
   presences: Presences,
 ): void {
   const presence = presences[at]
-  if (op === 'sendOut' && presence !== 'none') refuse(where, at, 'which has had a battler out')
-  if (op === 'switchIn' && presence === 'out') refuse(where, at, 'whose battler is still out')
-  if (op === 'switchIn' && presence !== 'left') refuse(where, at, 'which has had no battler out')
+  if (op === 'sendOut' && presence !== 'none')
+    refuse(where, at, 'where a Pokémon has been out before')
+  if (op === 'switchIn' && presence === 'out') refuse(where, at, 'where a Pokémon is still out')
+  if (op === 'switchIn' && presence !== 'left')
+    refuse(where, at, 'where no Pokémon has been out yet')
   presences[at] = op === 'sendOut' ? sentOut(at, where, presences) : 'out'
 }
 
@@ -125,11 +144,12 @@ function sentOut(at: BattlerPosition, where: string, presences: Presences): Pres
   const side = sideOf(at)
   if (at !== side) return 'inBall'
   const partner = RIGHT_OF[side]
-  if (presences[partner] === 'none') refuse(where, at, 'whose partner has had no SEND_OUT')
+  if (presences[partner] === 'none')
+    refuse(where, at, 'whose partner on the right has had no SEND_OUT yet')
   if (presences[partner] === 'inBall') presences[partner] = 'out'
   return 'out'
 }
 
 function refuse(where: string, position: BattlerPosition, why: string): never {
-  throw new Gen3Error(`${where} names ${position}, ${why}`)
+  throw new Gen3Error(`${where} names the ${POSITION_WORDS[position]} position, ${why}`)
 }

@@ -83,6 +83,11 @@ bool32 ReplayTest_IndicatorShownAtOpStart(u32 op, u32 side);
 // 4 toward red. Coeff 0 is the mon's own palette.
 bool32 ReplayTest_IsPaletteBlended(u32 battler, u32 coeff, u16 color);
 
+// Whether the battler's healthbox shows a gimmick's indicator in place of "Lv", drawn with the
+// palette of paletteTag: Tera's type, the Mega mark or the mark that Alpha, Omega and Dynamax
+// share.
+bool32 ReplayTest_ShowsIndicator(u32 battler, u32 paletteTag);
+
 // Whether the game held every ability pop-up in place (gBattleScripting.fixedPopup) when the
 // interpreter started op number op, recorded as the KO animation counter is. A held pop-up's
 // timer stops, so it stays until it is hidden.

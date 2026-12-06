@@ -51,6 +51,16 @@ const zPower = (side: BattlerPosition): Instruction => ({ op: 'zPower', side })
 const dynamax = (side: BattlerPosition): Instruction => ({ op: 'dynamax', side })
 const dynamaxEnd = (side: BattlerPosition): Instruction => ({ op: 'dynamaxEnd', side })
 
+/** The refusal of the stream's instruction `at`, counted from 1, by its op's name in C. */
+const refusal = (at: number, op: string, why: string) =>
+  new RegExp(`^the stream's instruction ${String(at)}, ${op}, ${why}$`)
+
+/** The refusal of an op for the position it names, in words such as "near left". */
+const named = (at: number, op: string, position: string, why: string) =>
+  refusal(at, op, `names the ${position} position, ${why}`)
+const noneOut = (at: number, op: string, position: string) =>
+  named(at, op, position, 'where no Pokémon is out')
+
 export interface OrderCase {
   /** The name of its TEST in replay_refuse_order.c, after "Replay: order: ". */
   readonly name: string
@@ -67,107 +77,107 @@ export const ORDER_CASES: readonly OrderCase[] = [
   {
     name: 'a MOVE before any SEND_OUT is refused',
     instructions: [intro, move('near', 'far')],
-    refused: /^move at 1 names near, which has no battler out$/,
+    refused: noneOut(2, 'MOVE', 'near left'),
   },
   {
     name: 'a SEND_OUT before INTRO is refused',
     instructions: [sendOut('near')],
-    refused: /^sendOut at 0 comes before INTRO$/,
+    refused: refusal(1, 'SEND_OUT', 'comes before INTRO'),
   },
   {
     name: 'an INTRO after the first instruction is refused',
     instructions: [{ op: 'turn', number: 1 }, intro],
-    refused: /^intro at 1 is not the first instruction$/,
+    refused: refusal(2, 'INTRO', 'is not the first instruction'),
   },
   {
     name: 'a second INTRO is refused',
     instructions: [intro, intro],
-    refused: /^intro at 1 is not the first instruction$/,
+    refused: refusal(2, 'INTRO', 'is not the first instruction'),
   },
   {
     name: 'a second SEND_OUT of the near side is refused',
     instructions: [...LEADS, sendOut('near', 1)],
-    refused: /^sendOut at 3 names near, which has had a battler out$/,
+    refused: named(4, 'SEND_OUT', 'near left', 'where a Pokémon has been out before'),
   },
   {
     name: 'a SWITCH_IN while the battler is out is refused',
     instructions: [...LEADS, switchIn('near')],
-    refused: /^switchIn at 3 names near, whose battler is still out$/,
+    refused: named(4, 'SWITCH_IN', 'near left', 'where a Pokémon is still out'),
   },
   {
     name: 'a SWITCH_IN of a side never sent out is refused',
     instructions: [intro, sendOut('near'), switchIn('far')],
-    refused: /^switchIn at 2 names far, which has had no battler out$/,
+    refused: named(3, 'SWITCH_IN', 'far left', 'where no Pokémon has been out yet'),
   },
   {
     name: 'HP of a side whose battler fainted is refused',
     instructions: [...LEADS, faint('far'), { op: 'hp', side: 'far', hp: 0 }],
-    refused: /^hp at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'HP', 'far left'),
   },
   {
     name: 'a FAINT twice is refused',
     instructions: [...LEADS, faint('far'), faint('far')],
-    refused: /^faint at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'FAINT', 'far left'),
   },
   {
     name: 'a MOVE at a fainted target is refused',
     instructions: [...LEADS, faint('far'), move('near', 'far')],
-    refused: /^move at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'MOVE', 'far left'),
   },
   {
     name: 'a status ANIM after a WITHDRAW is refused',
     instructions: [...LEADS, { op: 'withdraw', side: 'near' }, anim('near', 'statusPsn')],
-    refused: /^anim at 4 names near, which has no battler out$/,
+    refused: noneOut(5, 'ANIM', 'near left'),
   },
   {
     name: 'a FORM_CHANGE after a WITHDRAW is refused',
     instructions: [...LEADS, { op: 'withdraw', side: 'far' }, formChange('far')],
-    refused: /^formChange at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'FORM_CHANGE', 'far left'),
   },
   {
     name: 'a SHOW_MON after a WITHDRAW is refused',
     instructions: [...LEADS, { op: 'withdraw', side: 'near' }, showMon('near')],
-    refused: /^showMon at 4 names near, which has no battler out$/,
+    refused: noneOut(5, 'SHOW_MON', 'near left'),
   },
   {
     name: 'a TERA before any SEND_OUT is refused',
     instructions: [intro, tera('near')],
-    refused: /^tera at 1 names near, which has no battler out$/,
+    refused: noneOut(2, 'TERA', 'near left'),
   },
   {
     name: 'a TERA on a fainted side is refused',
     instructions: [...LEADS, faint('far'), tera('far')],
-    refused: /^tera at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'TERA', 'far left'),
   },
   {
     name: 'a MEGA_EVOLVE before any SEND_OUT is refused',
     instructions: [intro, megaEvolve('near')],
-    refused: /^megaEvolve at 1 names near, which has no battler out$/,
+    refused: noneOut(2, 'MEGA_EVOLVE', 'near left'),
   },
   {
     name: 'a MEGA_EVOLVE on a fainted side is refused',
     instructions: [...LEADS, faint('far'), megaEvolve('far')],
-    refused: /^megaEvolve at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'MEGA_EVOLVE', 'far left'),
   },
   {
     name: 'a Z_POWER before any SEND_OUT is refused',
     instructions: [intro, zPower('near')],
-    refused: /^zPower at 1 names near, which has no battler out$/,
+    refused: noneOut(2, 'Z_POWER', 'near left'),
   },
   {
     name: 'a Z_POWER on a fainted side is refused',
     instructions: [...LEADS, faint('far'), zPower('far')],
-    refused: /^zPower at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'Z_POWER', 'far left'),
   },
   {
     name: 'a DYNAMAX before any SEND_OUT is refused',
     instructions: [intro, dynamax('near')],
-    refused: /^dynamax at 1 names near, which has no battler out$/,
+    refused: noneOut(2, 'DYNAMAX', 'near left'),
   },
   {
     name: 'a DYNAMAX_END on a fainted side is refused',
     instructions: [...LEADS, faint('far'), dynamaxEnd('far')],
-    refused: /^dynamaxEnd at 4 names far, which has no battler out$/,
+    refused: noneOut(5, 'DYNAMAX_END', 'far left'),
   },
   {
     name: 'a double KO in sand, the sand upkeep and both switch-ins pass',
@@ -211,25 +221,25 @@ export const ORDER_CASES: readonly OrderCase[] = [
     name: 'a SEND_OUT at the left before the right one is refused',
     double: true,
     instructions: [intro, sendOut('far')],
-    refused: /^sendOut at 1 names far, whose partner has had no SEND_OUT$/,
+    refused: named(2, 'SEND_OUT', 'far left', 'whose partner on the right has had no SEND_OUT yet'),
   },
   {
     name: 'a MOVE by a right mon whose partner has not been sent out is refused',
     double: true,
     instructions: [intro, sendOut('nearRight', 1), move('nearRight', 'nearRight')],
-    refused: /^move at 2 names nearRight, which has no battler out$/,
+    refused: noneOut(3, 'MOVE', 'near right'),
   },
   {
     name: 'HP of a right mon that fainted beside its partner is refused',
     double: true,
     instructions: [...DOUBLE_LEADS, faint('nearRight'), { op: 'hp', side: 'nearRight', hp: 0 }],
-    refused: /^hp at 6 names nearRight, which has no battler out$/,
+    refused: noneOut(7, 'HP', 'near right'),
   },
   {
     name: 'a SWITCH_IN at the left while the right mon alone fainted is refused',
     double: true,
     instructions: [...DOUBLE_LEADS, faint('farRight'), switchIn('far')],
-    refused: /^switchIn at 6 names far, whose battler is still out$/,
+    refused: named(7, 'SWITCH_IN', 'far left', 'where a Pokémon is still out'),
   },
   {
     name: 'a MOVE and a SWITCH_IN beside a mon that stays pass',
@@ -245,27 +255,27 @@ export const ORDER_CASES: readonly OrderCase[] = [
   {
     name: 'a TOGETHER of one HIT is refused',
     instructions: [...LEADS, together(1), hit('far')],
-    refused: /^together at 3 plays 1, not two or more$/,
+    refused: refusal(4, 'TOGETHER', 'groups 1 instruction, not two or more'),
   },
   {
     name: 'a TOGETHER of MOVEs is refused',
     instructions: [...LEADS, together(2), move('near', 'far'), move('far', 'near')],
-    refused: /^together at 3 holds move, not HITs alone or HPs alone$/,
+    refused: refusal(4, 'TOGETHER', 'holds MOVE, not HITs alone or HPs alone'),
   },
   {
     name: 'a TOGETHER of a HIT and an HP is refused',
     instructions: [...LEADS, together(2), hit('near'), hp('far')],
-    refused: /^together at 3 holds hit and hp, not HITs alone or HPs alone$/,
+    refused: refusal(4, 'TOGETHER', 'holds HIT and HP, not HITs alone or HPs alone'),
   },
   {
     name: 'a TOGETHER past the end is refused',
     instructions: [...LEADS, together(3), hit('near'), hit('far')],
-    refused: /^together at 3 holds hit and end, not HITs alone or HPs alone$/,
+    refused: refusal(4, 'TOGETHER', 'holds HIT and END, not HITs alone or HPs alone'),
   },
   {
     name: 'a TOGETHER of one position twice is refused',
     instructions: [...LEADS, together(2), hp('far'), hp('far')],
-    refused: /^together at 3 names far, which it has named before$/,
+    refused: named(4, 'TOGETHER', 'far left', 'which it has named before'),
   },
   {
     name: 'a TOGETHER of HITs and one of HPs pass',

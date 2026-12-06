@@ -4,11 +4,11 @@
 // only; it composes the page's modules, and each failure reaches the page as one line that names
 // the step and keeps the module's own words.
 import { type SlotDescription, writeReplaySlot } from '../patch/slot'
+import { dumpPicks } from './dump-pick'
 import { type Emulator, EmulatorError, NOT_STARTED_LINE } from './emulator'
 import {
   createReplayChoice,
   failed,
-  newest,
   PICK_DUMP,
   PICK_REPLAY,
   type ReplaySummary,
@@ -16,7 +16,7 @@ import {
   step,
 } from './replay-choice'
 import type { TestReplay } from './replays'
-import { checkBaseRom, patchBaseRom, readSlotDescription } from './rom'
+import { type BaseRom, checkBaseRom, patchBaseRom, readSlotDescription } from './rom'
 import { ROM_FILES } from './rom-files'
 import type { PlayingGame } from './visitor'
 
@@ -29,8 +29,8 @@ export interface SessionDeps {
   /** Called at the first Start, and again only after it failed. */
   readonly loadEmulator: () => Promise<Emulator>
   readonly onCrash: (line: string) => void
-  /** The dump's SHA1 the patch needs; rom/gen3/build.json's when absent. */
-  readonly baseSha1?: string
+  /** The dump the patch needs; rom/gen3/build.json's when absent. */
+  readonly baseRom?: BaseRom
 }
 
 export interface DumpSummary {
@@ -51,7 +51,7 @@ interface StartSummary {
  * so Start repeats its refusal while the file input shows that file.
  */
 export interface Session {
-  pickDump(bytes: Uint8Array): Promise<DumpSummary | undefined>
+  pickDump(dump: Blob): Promise<DumpSummary | undefined>
   pickTestReplay(replay: TestReplay): Promise<ReplaySummary | undefined>
   /** A replay ID or a link to replay.pokemonshowdown.com. */
   loadReplay(input: string): Promise<ReplaySummary | undefined>
@@ -97,11 +97,9 @@ const PATCH_STEP = 'Could not patch your dump'
 
 export function createSession(deps: SessionDeps): Session {
   const buildFiles = once(() => fetchBuildFiles(deps))
-  const dumps = newest<Dump>(false)
   const replays = createReplayChoice(deps.fetchJson)
   let loaded: Emulator | undefined
   let playing: string | undefined
-  let dumpReady = false
   const emulator = once(async () => {
     const ready = await step('Could not start the emulator', deps.loadEmulator)
     ready.onCrash((line) => {
@@ -112,12 +110,13 @@ export function createSession(deps: SessionDeps): Session {
     return ready
   })
 
-  const patched = async (bytes: Uint8Array): Promise<Dump> => {
-    await step(PATCH_STEP, () => checkBaseRom(bytes, deps.baseSha1))
+  const patched = async (file: Blob): Promise<Dump> => {
+    const bytes = await step(PATCH_STEP, () => checkBaseRom(file, deps.baseRom))
     const { patch, description } = await buildFiles()
     const rom = await step(PATCH_STEP, () => patchBaseRom(bytes, patch, description))
     return { rom, description }
   }
+  const dumps = dumpPicks(patched)
 
   const start = async (): Promise<StartSummary> => {
     const [dump, chosen] = await Promise.all([dumps.get(), replays.chosen()])
@@ -138,17 +137,15 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   return {
-    pickDump: async (bytes) => {
-      dumpReady = false
-      const dump = await dumps.pick(patched(bytes))
-      if (dump !== undefined) dumpReady = true
+    pickDump: async (file) => {
+      const dump = await dumps.pick(file)
       return dump === undefined ? undefined : { romSha1: dump.description.romSha1 }
     },
     pickTestReplay: replays.pickTestReplay,
     loadReplay: replays.loadReplay,
     start,
     playing: () => (playing === undefined ? undefined : { replay: playing, tellsEnd: false }),
-    dumpReady: () => dumpReady,
+    dumpReady: dumps.ready,
     restart: () => {
       try {
         if (loaded === undefined) throw new EmulatorError(NOT_STARTED_LINE)

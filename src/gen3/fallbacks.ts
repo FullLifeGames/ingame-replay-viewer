@@ -1,5 +1,15 @@
 // The fallbacks of plan "Fallbacks": what the game shows in place of content it lacks. The backend
 // lists each one with its log line beside the battle script's dropped lines.
+import {
+  avatarDetail,
+  emptySideDetail,
+  illusionDetail,
+  lookDetail,
+  type NoStatePhase,
+  noStateDetail,
+  sharedSlotDetail,
+  teraTypeDetail,
+} from '../script/details'
 import type { Found } from './tables/lookup'
 import type { CharacterFallback } from './text/charset'
 import type { Phrase } from './text/template'
@@ -27,14 +37,14 @@ export type Noted =
   | MechanicFallback
   | AvatarFallback
 
-/** `effect` at `phase` ("starting", "ending"), which the stream cannot hold. */
-export function mechanicGap(effect: string, phase: string): MechanicFallback {
-  return { kind: 'mechanic', detail: `no state in the stream for ${effect} ${phase}` }
+/** `effect` at `phase` (its start, its end), which the stream cannot hold. */
+export function mechanicGap(effect: string, phase: NoStatePhase): MechanicFallback {
+  return { kind: 'mechanic', detail: noStateDetail(effect, phase) }
 }
 
 /** A Terastallization into `type`, which the game has no `TYPE_*` for: the lines show alone. */
 export function teraTypeGap(type: string): MechanicFallback {
-  return { kind: 'mechanic', detail: `the game has no Tera type ${type}` }
+  return { kind: 'mechanic', detail: teraTypeDetail(type) }
 }
 
 /**
@@ -42,7 +52,7 @@ export function teraTypeGap(type: string): MechanicFallback {
  * and the stream as a switch: the disguise goes back and the real Pokémon comes in (#98).
  */
 export function illusionGap(): MechanicFallback {
-  return { kind: 'mechanic', detail: "Illusion's end, which the game plays as a switch" }
+  return { kind: 'mechanic', detail: illusionDetail() }
 }
 
 /**
@@ -50,8 +60,7 @@ export function illusionGap(): MechanicFallback {
  * so the game keeps one HP and status in the team for both (#160).
  */
 export function sharedSlotGap(name: string): MechanicFallback {
-  const detail = `${name} and the ally disguised as it, which share one place in the game's team`
-  return { kind: 'mechanic', detail }
+  return { kind: 'mechanic', detail: sharedSlotDetail(name) }
 }
 
 /**
@@ -59,7 +68,7 @@ export function sharedSlotGap(name: string): MechanicFallback {
  * its animation at the empty place, and MOVE names battlers that are out, so the lines show alone.
  */
 export function emptySideGap(move: string): MechanicFallback {
-  return { kind: 'mechanic', detail: `the animation of ${move} at a side with no Pokémon out` }
+  return { kind: 'mechanic', detail: emptySideDetail(move) }
 }
 
 /**
@@ -68,12 +77,12 @@ export function emptySideGap(move: string): MechanicFallback {
  * (`[anim] Ivy Cudgel Water`) is none: its MOVE_TYPE gives the game the type (#89).
  */
 export function animGap(look: string, move: string): NonNullable<Found['fallback']> {
-  return { kind: 'move', detail: `the game has no look for ${look}; it plays ${move}` }
+  return { kind: 'move', detail: lookDetail(look, move) }
 }
 
 /** The avatar that no trainer pic with a `view` pic matches. */
 export function avatarGap(view: 'back' | 'front', avatar: string): AvatarFallback {
-  return { kind: 'avatar', detail: `no ${view} picture in the game matches "${avatar}"` }
+  return { kind: 'avatar', detail: avatarDetail(view, avatar) }
 }
 
 export interface Fallback {

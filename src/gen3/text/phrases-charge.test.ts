@@ -1,3 +1,4 @@
+import { phraseDetail } from '../../script/details'
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
@@ -44,8 +45,9 @@ describe('the charge lines (P1)', () => {
       text: 'The opposing Tyranitar is charging Sky Drop!',
       fallback: {
         kind: 'phrase',
-        detail:
-          "no game message for the charge turn of Sky Drop with no target, since the game's line names the Pokémon it takes",
+        detail: phraseDetail(
+          "the charge turn of Sky Drop with no target, since the game's line names the Pokémon it takes",
+        ),
       },
     })
   })
@@ -53,7 +55,7 @@ describe('the charge lines (P1)', () => {
   it('word a charge turn the game has no line for, and list it', () => {
     expect(chargeLine(user, 'Geomancy', undefined, undefined)).toEqual({
       text: 'The opposing Tyranitar is charging Geomancy!',
-      fallback: { kind: 'phrase', detail: 'no game message for the charge turn of Geomancy' },
+      fallback: { kind: 'phrase', detail: phraseDetail('the charge turn of Geomancy') },
     })
   })
 })

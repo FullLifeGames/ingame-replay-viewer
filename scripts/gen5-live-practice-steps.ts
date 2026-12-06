@@ -1,0 +1,265 @@
+// The Gen 5 tab of the practice run (#178): the wait for each of the game's menus, both parties
+// read there, the near player's pick by keys or by touch, and the choice the page hands out
+// compared with the pick. The battle comes from the add-on's store, as the page gets it.
+// scripts/gen5-live-practice.ts plays the menus, gen5-live-practice-scenes.ts the scenes.
+import { join } from 'node:path'
+
+import type { Page } from '@playwright/test'
+import type { PRNG } from '@pkmn/sim'
+
+import type { Tabs } from '../e2e/live-tabs.ts'
+import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import type { LiveChoice } from '../src/gen5/hook.ts'
+import type { Menu } from '../src/gen5/menu.ts'
+import type * as Picks from './gen5-live-practice-picks.ts'
+import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
+import { livePage, partyCheck, pressKeys, shot, tapAll, waitFrames } from './gen5-live-page.ts'
+import { hook } from './gen5-moment-follow.ts'
+import { log, logSave } from './gen5-page.ts'
+import { logStorage } from './gen5-requests.ts'
+
+/** Frames from the page's word `menu` to the first key or tap: the game draws the menu a few
+ * frames after its command. */
+const MENU_FRAMES = 120
+/** Frames the game may take to answer the last key or tap. */
+const ANSWER_FRAMES = 900
+/** Wall time between two looks at the page, and the longest wait for the next menu: a turn's
+ * blocks take a few minutes. */
+const LOOK_MS = 250
+const MENU_WAIT_MS = 15 * 60_000
+/** The page's width on a phone, for the frames of its lines. */
+const PHONE = { width: 390, height: 844 }
+
+/** What the run plays with and counts. */
+export interface PracticeCtx {
+  readonly tabs: Tabs
+  /** The Showdown tab; a scene that closes it opens another. */
+  s: Page
+  /** The Gen 5 page in live play. */
+  readonly p: Page
+  readonly standIn: string
+  readonly room: string
+  readonly module: typeof Picks
+  readonly prng: PRNG
+  readonly numbers: Bw2Numbers
+  readonly frames: string
+  readonly deadline: number
+  readonly seen: Set<string>
+  readonly played: Set<Picks.PracticeScene>
+  readonly misses: string[]
+  readonly at: { server?: number }
+  battle?: Picks.PracticeBattle
+  menus: number
+  keys: number
+  taps: number
+  parties: { checked: number; same: number }
+}
+
+/** An open menu of the game: the request it answers and its kind. */
+export interface OpenMenu {
+  readonly request: Picks.Request
+  readonly rqid: number
+  readonly menu: Menu
+  readonly name: string
+}
+
+export const miss = (ctx: PracticeCtx, what: string) => {
+  ctx.misses.push(what)
+  log(`MISS ${what}`)
+}
+
+export const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** `promise`, or a rejection that names `what` once `ms` passed: a call into a page whose main
+ * thread never answers must not hold the run. */
+export async function within<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${what} took more than ${String(ms / 60_000)} min`))
+    }, ms)
+  })
+  try {
+    return await Promise.race([promise, late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** The line for the Showdown tab on the Gen 5 page. */
+export const linkLine = async (p: Page) => (await p.locator('#link').textContent()) ?? ''
+
+/** The whole page's frame at a phone's width, then at the run's: both lines and the game. The
+ * dump's picker is masked, since it shows the file's name. */
+export async function pageShot(ctx: PracticeCtx, name: string): Promise<void> {
+  const mask = [ctx.p.locator('#dump')]
+  const size = ctx.p.viewportSize()
+  await ctx.p.setViewportSize(PHONE)
+  await ctx.p.screenshot({ path: join(ctx.frames, `${name}-390.png`), fullPage: true, mask })
+  if (size !== null) await ctx.p.setViewportSize(size)
+  await ctx.p.screenshot({
+    path: join(ctx.frames, `${name}-${String(size?.width ?? 0)}.png`),
+    fullPage: true,
+    mask,
+  })
+}
+
+/** The battle as the add-on's store holds it now; the run's battle follows it once it is ready
+ * for its first menu. */
+export function stored(ctx: PracticeCtx) {
+  const messages = ctx.module.storedMessages(ctx.tabs.store)
+  if (ctx.battle === undefined) {
+    const ready = ctx.module.PracticeBattle.ready(messages, ctx.room)
+    if (ready === undefined) return undefined
+    ctx.battle = ready
+  }
+  return ctx.battle.update(messages)
+}
+
+/** The open menu of `request`, named by the turn, the menu and the request's ID. */
+function openOf(ctx: PracticeCtx, request: Picks.Request, rqid: number): OpenMenu | undefined {
+  const menu = ctx.module.menuOf(request)
+  if (menu === undefined) return undefined
+  const turn = ctx.battle?.turn() ?? 0
+  return { request, rqid, menu, name: `t${String(turn)}-${menu}-r${String(rqid)}` }
+}
+
+/** The menu the page stands at, when it is the one the stored request opens. */
+async function menuNow(ctx: PracticeCtx): Promise<OpenMenu | 'stopped' | 'ended' | undefined> {
+  const now = await livePage(ctx.p).progress()
+  if (now?.phase === 'stopped' || now?.phase === 'ended') return now.phase
+  const request = stored(ctx)?.request
+  if (now?.phase !== 'menu' || request === undefined || now.rqid !== request.rqid) return undefined
+  return openOf(ctx, request, request.rqid)
+}
+
+/** Waits for the game's next menu, then the frames it takes to draw; `end` once the battle ended.
+ * Throws when the page stopped, or the menu took MENU_WAIT_MS or past the deadline. */
+export async function waitMenu(ctx: PracticeCtx): Promise<OpenMenu | 'end'> {
+  const until = Math.min(ctx.deadline, Date.now() + MENU_WAIT_MS)
+  for (;;) {
+    const open = await menuNow(ctx)
+    // The page lets the battle go at its end, and the store empties: the page's word counts too.
+    if (open === 'ended' || ctx.battle?.ended() === true) return 'end'
+    if (open !== undefined && open !== 'stopped') {
+      await waitFrames(ctx.p, MENU_FRAMES)
+      ctx.menus += 1
+      return open
+    }
+    if (open === 'stopped' || Date.now() > until) {
+      const { status, step, failed } = await hook(ctx.p).runReport()
+      const progress = JSON.stringify(await livePage(ctx.p).progress())
+      await shot(ctx.p, ctx.frames, `no-menu-${String(ctx.menus)}`)
+      throw new Error(`no menu: ${progress}; the run ${status} at ${String(step)} ${failed ?? ''}`)
+    }
+    await pause(LOOK_MS)
+  }
+}
+
+/** Both parties at the menu, read from main RAM and compared. */
+export async function checkParties(ctx: PracticeCtx, name: string): Promise<void> {
+  if (ctx.battle === undefined) return
+  const orders = ctx.battle.orders(ctx.numbers)
+  const { line, ok } = await partyCheck(ctx.p, ctx.numbers, orders, ctx.at)
+  ctx.parties.checked += 1
+  if (ok) ctx.parties.same += 1
+  else miss(ctx, `${name} parties: ${line}`)
+  log(`${name} parties: ${line}`)
+}
+
+/** The canvas as `evaluate` hands it; the scripts compile without the DOM types. */
+interface ScrollsIntoView {
+  scrollIntoView(options: { block: 'end' }): void
+}
+
+/** Whether a pick goes by touch: the party lists always, a turn's menu one time in three. */
+const byTouch = (ctx: PracticeCtx, menu: Menu) => menu !== 'turn' || ctx.menus % 3 === 0
+
+/** Picks `pick` in `menu` by keys or taps, with the game's lower screen in view. */
+async function input(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<string> {
+  await ctx.p
+    .locator('#game canvas')
+    .first()
+    .evaluate((canvas) => {
+      ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
+    })
+  if (byTouch(ctx, menu)) {
+    const taps = tapsOf(menu, pick)
+    ctx.taps += taps.length
+    return `taps ${(await tapAll(ctx.p, taps)).join(', ')}`
+  }
+  const keys = keysOf(menu, pick)
+  ctx.keys += keys.length
+  await pressKeys(ctx.p, keys)
+  return `keys ${keys.join(' ')}`
+}
+
+/** The page's next choice after `count`, within ANSWER_FRAMES. */
+async function choiceAfter(ctx: PracticeCtx, count: number): Promise<LiveChoice | undefined> {
+  const live = livePage(ctx.p)
+  const start = await live.frames()
+  for (;;) {
+    const list = await live.choices()
+    if (list.length > count) return list[count]
+    if ((await live.frames()) > start + ANSWER_FRAMES) return undefined
+    await pause(LOOK_MS)
+  }
+}
+
+/** Picks `option` in the open menu and compares the page's choice with it; once more by keys
+ * after BACK_KEYS when the first input led nowhere, which counts as a miss. */
+export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option) {
+  const count = (await livePage(ctx.p).choices()).length
+  const by = await input(ctx, open.menu, option.game)
+  const left = Math.round((ctx.deadline - Date.now()) / 60_000)
+  log(`${open.name}: ${option.choice} by ${by} (${String(left)} min left)`)
+  let got = await choiceAfter(ctx, count)
+  if (got === undefined) {
+    miss(ctx, `${open.name}: no choice after the input; keys once more`)
+    await pressKeys(ctx.p, open.menu === 'turn' ? BACK_KEYS : ['B'])
+    await pressKeys(ctx.p, keysOf(open.menu, option.game))
+    got = await choiceAfter(ctx, count)
+  }
+  const wanted = `${option.choice}|${String(open.rqid)}`
+  if (got?.choice === wanted) ctx.seen.add(option.game.kind)
+  else
+    miss(ctx, `${open.name}: the page handed out ${got?.choice ?? 'nothing'}; expected ${wanted}`)
+  return got
+}
+
+/** Waits until the page left the menu of `rqid`; false when it stopped or the deadline passed. */
+export async function leftMenu(ctx: PracticeCtx, rqid: number): Promise<boolean> {
+  const live = livePage(ctx.p)
+  for (;;) {
+    const now = await live.progress()
+    if (now?.phase === 'stopped' || Date.now() > ctx.deadline) return false
+    if (now?.phase !== 'menu' || now.rqid !== rqid) return true
+    await pause(LOOK_MS)
+  }
+}
+
+/** How long a look at the page after a fault, or at its storage, may take. */
+const LOOK_LIMIT_MS = 60_000
+
+/** What the page shows when the battle failed, within LOOK_LIMIT_MS each. */
+export async function fault(ctx: PracticeCtx, error: unknown): Promise<void> {
+  miss(ctx, (error as Error).message)
+  const report = async () => {
+    log(`at the fault: ${JSON.stringify(await livePage(ctx.p).progress())}`)
+    log(`at the fault: ${JSON.stringify(await hook(ctx.p).runReport())}`)
+  }
+  await within(report(), LOOK_LIMIT_MS, 'the report').catch((late: unknown) => {
+    log(String(late))
+  })
+  await within(pageShot(ctx, 'fault'), LOOK_LIMIT_MS, 'the fault frame').catch(() => undefined)
+}
+
+/** The save and the storage at the end, within LOOK_LIMIT_MS. */
+export async function saveAndStorage(ctx: PracticeCtx): Promise<void> {
+  const check = async () => {
+    await logSave(ctx.p, 'at the end')
+    return logStorage(ctx.p)
+  }
+  const clean = await within(check(), LOOK_LIMIT_MS, 'the storage check').catch(() => false)
+  if (!clean) miss(ctx, 'the save folder is in IndexedDB, or the page did not answer')
+}

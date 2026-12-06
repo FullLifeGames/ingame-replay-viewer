@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { itemOf, moveOf } from '../tables/lookup'
 import { gen9SceneOf, plain, sceneOf, streamOfLog } from '../testing'
@@ -76,7 +77,7 @@ describe('damage with a cause', () => {
   it('lists damage the game has no line for as a fallback', () => {
     const result = streamOfLog('|-damage|p1a: Dugtrio|50/100|[from] Mystery Wind')
     expect(result.fallbacks).toEqual([
-      { line: NEXT, kind: 'phrase', detail: 'no game message for damage from Mystery Wind' },
+      { line: NEXT, kind: 'phrase', detail: phraseDetail('damage from Mystery Wind') },
     ])
   })
 })

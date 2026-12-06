@@ -6,9 +6,9 @@ import { Protocol } from '@pkmn/protocol'
 
 import { NAMED_KINDS } from '../script/census'
 import { dropReasonOf } from '../script/drops'
-import { readLines } from '../script/lines'
 import type { LogLine } from '../script/lines'
 import type { DroppedLine, DropReason, Player } from '../script/types'
+import { messageOf, TO_PLAYER } from './message'
 
 /** A running battle, as one player's connection sees it. */
 export interface LiveBattle {
@@ -31,16 +31,6 @@ export const NO_BATTLE: LiveBattle = { log: '', dropped: [] }
 
 /** The reasons of the lines a room adds; they stay out of the log, the same after a reload. */
 const ROOM_REASONS: ReadonlySet<DropReason> = new Set(['chat', 'timer', 'room'])
-
-const CHAT: ReadonlySet<LogLine['key']> = new Set(['|chat|', '|c:|'])
-
-/** The kinds the server sends to one player: a message that holds one begins with one. */
-const TO_PLAYER: ReadonlySet<LogLine['key']> = new Set([
-  '|init|',
-  '|request|',
-  '|sentchoice|',
-  '|error|',
-])
 
 /** Whether the battle has started within `text`, one line or more. */
 const hasStarted = (text: string): boolean => `\n${text}\n`.includes('\n|start\n')
@@ -92,25 +82,6 @@ const DECISIONS: Partial<Record<Protocol.ArgName, (now: Decision, rest: string) 
 function decisionAfter(decision: Decision, { key, text }: LogLine): Decision {
   const next = key && DECISIONS[key]
   return next ? next(decision, text.slice(key.length)) : decision
-}
-
-interface Message {
-  /** A join sends the whole battle again. */
-  readonly joins: boolean
-  readonly toPlayer: boolean
-  readonly lines: readonly LogLine[]
-  /** What a message holds from its first chat line on. A join has the battle's lines there. */
-  readonly chat: readonly LogLine[]
-}
-
-function messageOf(text: string): Message {
-  const lines = readLines(text)
-  const toPlayer = TO_PLAYER.has(lines[0]?.key)
-  const join = toPlayer ? lines.findLastIndex(({ key }) => key === '|init|') : -1
-  if (join >= 0) return { joins: true, toPlayer, lines: lines.slice(join), chat: [] }
-  const chat = lines.findIndex(({ key }) => CHAT.has(key))
-  const end = chat < 0 ? lines.length : chat
-  return { joins: false, toPlayer, lines: lines.slice(0, end), chat: lines.slice(end) }
 }
 
 /** The battle after one message of the server, without the line that names its room. */

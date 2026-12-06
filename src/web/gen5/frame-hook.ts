@@ -4,7 +4,8 @@
 // (src/gen5/clock.ts). core-runtime.ts hands the call to the core. RetroArch runs at most one core
 // frame per iteration; the core's frame counter tells which iterations ran one, and the hook counts
 // the frames it did not see. Listeners hear each run end, which lets the page queue a replay's
-// play once its entry ended.
+// play once its entry ended, and each `until` step as it begins, which lets live play check the
+// battle when a round reaches its wait for the player's pick.
 import type { Gen5Hook, MarkRecord, RunPlan, RunReport } from '../../gen5/hook.ts'
 import {
   type Button,
@@ -31,13 +32,15 @@ type FrameHookCalls = Pick<Gen5Hook, 'queueRun' | 'runReport' | 'takeMark'>
 
 /** Hears each run end, done or failed, with the report, after the frame it ended on. */
 type RunEndListener = (report: RunReport) => void
+/** Hears the run in hand on the first frame of each of its `until` steps. */
+type UntilListener = (report: RunReport) => void
 
 /** Watch lines kept; the log needs the battle's start, not a flood. */
 const WATCH_LINES = 400
 /** A run from a state loads it once the core has run this many frames, so RetroArch is up. */
 const LOAD_AFTER_FRAMES = 10
 
-function readWidth(ram: MainRam, address: number, width: 1 | 2 | 4): number {
+export function readWidth(ram: MainRam, address: number, width: 1 | 2 | 4): number {
   if (width === 4) return ram.read32(address)
   const bytes = ram.read(address, width)
   return (bytes[0] ?? 0) + (width === 2 ? (bytes[1] ?? 0) * 256 : 0)
@@ -52,6 +55,8 @@ interface Run {
   firstFrame: number
   watched: (number | undefined)[]
   begin: number
+  /** The `until` step the listeners last heard of. */
+  waited?: number
 }
 
 interface Capture {
@@ -71,6 +76,7 @@ class FrameDriver {
   }
   readonly captures = new Map<string, Capture>()
   readonly listeners: RunEndListener[] = []
+  readonly untilListeners: UntilListener[] = []
   queued: RunPlan | undefined
   frame = 0
   /** Emulated frame minus the page's frame counter; kept after a run ends, for the clock. */
@@ -219,7 +225,7 @@ class FrameDriver {
     }
     run.held = input.buttons
     this.report.step = input.step
-    if (run.plan.steps[input.step]?.kind === 'until') this.watch(run)
+    if (run.plan.steps[input.step]?.kind === 'until') this.waiting(run, input.step)
     if (input.done) this.finish(g, run, input.failed, page)
   }
 
@@ -248,6 +254,15 @@ class FrameDriver {
     for (const word of words.words) ram.write32(word.address, word.value)
     this.report.watch.push(`${String(this.frame)}: wrote ${write.field}`)
     return undefined
+  }
+
+  /** Logs the watched values while `run` waits at step `at`; the until listeners hear the step's
+   * first frame. A listener that throws fails the run, as a throw of the frame hook does. */
+  private waiting(run: Run, at: number): void {
+    this.watch(run)
+    if (run.waited === at) return
+    run.waited = at
+    for (const listener of this.untilListeners) listener(this.report)
   }
 
   private watch(run: Run): void {
@@ -326,6 +341,7 @@ export function frameHook(
   preMainLoop: () => boolean
   frame: () => number
   onRunEnd: (listener: RunEndListener) => void
+  onUntil: (listener: UntilListener) => void
 } {
   const driver = new FrameDriver(game, ram)
   const calls: FrameHookCalls = {
@@ -348,6 +364,9 @@ export function frameHook(
     frame: () => driver.frame,
     onRunEnd: (listener) => {
       driver.listeners.push(listener)
+    },
+    onUntil: (listener) => {
+      driver.untilListeners.push(listener)
     },
   }
 }

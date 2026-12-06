@@ -7,6 +7,7 @@ import { Gen3Error } from '../errors'
 import { DRAWN_VIEW, fitsSide } from '../tables/avatars'
 import { SIDE, sideOf } from './format'
 import type { Stream } from './instructions'
+import { instructionAt, POSITION_WORDS } from './order'
 
 export function checkTeams({ trainers, parties, instructions }: Stream): void {
   for (const side of Object.keys(SIDE) as Side[]) {
@@ -18,11 +19,13 @@ export function checkTeams({ trainers, parties, instructions }: Stream): void {
       throw new Gen3Error(`the ${side} party holds no mon`)
     }
   }
-  for (const instruction of instructions) {
-    if (!('slot' in instruction)) continue
+  instructions.forEach((instruction, at) => {
+    if (!('slot' in instruction)) return
     const { op, side, slot } = instruction
     if ((parties[sideOf(side)][slot] ?? null) === null) {
-      throw new Gen3Error(`${op} names ${side} slot ${String(slot)}, which holds no mon`)
+      const party = `the ${POSITION_WORDS[side]} position's party`
+      const where = `names slot ${String(slot + 1)} of ${party}, which holds no Pokémon`
+      throw new Gen3Error(`${instructionAt(at, op)} ${where}`)
     }
-  }
+  })
 }

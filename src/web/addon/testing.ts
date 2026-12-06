@@ -1,0 +1,203 @@
+// Fakes for the add-on's specs: the script manager's storage shared by two tabs, a window with the
+// parts the add-on touches, a clock and a Showdown client. Names and the battle are invented.
+
+import { requestLine } from '../../live/testing'
+import type { Store } from './gm'
+import { LIVE_PAGE_MARK, startPageHalf } from './page'
+import type { Addon, ReadyState } from './page'
+import { startShowdownHalf } from './showdown'
+import type { Client, Clock } from './showdown'
+
+export const ROOM = 'battle-gen5ou-1000000001'
+export const OTHER = 'battle-gen5ou-1000000002'
+
+/** A server text of `room`: its room line, then the message. */
+export const inRoom = (body: string, room = ROOM): string => `>${room}\n${body}`
+
+export const JOIN = [
+  '|init|battle',
+  '|title|Alice vs. Bob',
+  '|j|☆Alice',
+  '|j|☆Bob',
+  '|player|p1|Alice|1|',
+  '|player|p2|Bob|2|',
+  '|start',
+  '|switch|p1a: Tyranitar|Tyranitar, M|100/100',
+  '|switch|p2a: Dragonite|Dragonite, M|300/300',
+  '|turn|1',
+].join('\n')
+export const TURN = '|\n|move|p1a: Tyranitar|Splash|p1a: Tyranitar\n|-nothing\n|\n|turn|2'
+/** The request whose ID is 7. */
+export const MOVE = requestLine({ active: [{ moves: [{ move: 'Splash', id: 'splash' }] }] })
+
+export interface FakeStore extends Store {
+  /** Drops this tab's listeners, as a closed tab does. */
+  close(): void
+}
+
+/** The manager's storage: a change in one tab wakes the listeners of every tab. */
+export function sharedStore() {
+  const values = new Map<string, unknown>()
+  const listeners: {
+    tab: object
+    key: string
+    listener: (value: unknown, remote: boolean) => void
+  }[] = []
+  const notify = (tab: object, key: string, value: unknown) => {
+    for (const each of listeners.filter((entry) => entry.key === key)) {
+      each.listener(value, each.tab !== tab)
+    }
+  }
+  const tab = (): FakeStore => {
+    const me = {}
+    return {
+      get: (key) => values.get(key),
+      set: (key, value) => {
+        values.set(key, structuredClone(value))
+        notify(me, key, value)
+      },
+      remove: (key) => {
+        values.delete(key)
+        notify(me, key, undefined)
+      },
+      listen: (key, listener) => listeners.push({ tab: me, key, listener }),
+      close: () => {
+        listeners.splice(0, listeners.length, ...listeners.filter((entry) => entry.tab !== me))
+      },
+    }
+  }
+  return { values, tab }
+}
+
+/** A clock whose time moves only when a spec moves it. */
+export class FakeClock implements Clock {
+  time = 1_800_000_000_000
+  private readonly timers: { ms: number; next: number; tick: () => void; stopped: boolean }[] = []
+
+  now = (): number => this.time
+
+  every(ms: number, tick: () => void): () => void {
+    const timer = { ms, next: this.time + ms, tick, stopped: false }
+    this.timers.push(timer)
+    return () => {
+      timer.stopped = true
+    }
+  }
+
+  /** The timers that still run. */
+  get running(): number {
+    return this.timers.filter(({ stopped }) => !stopped).length
+  }
+
+  advance(ms: number): void {
+    const end = this.time + ms
+    for (;;) {
+      const due = this.timers
+        .filter(({ stopped, next }) => !stopped && next <= end)
+        .sort((a, b) => a.next - b.next)[0]
+      if (due === undefined) break
+      this.time = due.next
+      due.next += due.ms
+      due.tick()
+    }
+    this.time = end
+  }
+}
+
+type Listener = (event: { readonly persisted: boolean }) => void
+
+/** A window with the parts both halves touch. */
+export class FakeWindow {
+  app?: unknown
+  PS?: unknown
+  irvAddon?: Addon
+  readonly events: string[] = []
+  readonly document: { readyState: ReadyState; querySelector(selectors: string): unknown }
+  private readonly listeners: { type: string; listener: Listener }[] = []
+
+  constructor({
+    mark = false,
+    readyState = 'complete',
+  }: { mark?: boolean; readyState?: ReadyState } = {}) {
+    this.document = {
+      readyState,
+      querySelector: (selectors) => (mark && selectors === LIVE_PAGE_MARK ? {} : null),
+    }
+  }
+
+  addEventListener(type: string, listener: Listener): void {
+    this.listeners.push({ type, listener })
+  }
+
+  dispatchEvent(event: Event): boolean {
+    this.events.push(event.type)
+    return true
+  }
+
+  fire(type: string, persisted = false): void {
+    for (const each of this.listeners.filter((entry) => entry.type === type)) {
+      each.listener({ persisted })
+    }
+  }
+}
+
+interface Call {
+  readonly self: unknown
+  readonly args: readonly unknown[]
+}
+
+/** A Showdown client that records what it receives and sends, and `this` of each call. */
+export function fakeClient() {
+  const received: Call[] = []
+  const sent: Call[] = []
+  const client: Client = {
+    receive: function (this: unknown, ...args: unknown[]): unknown {
+      received.push({ self: this, args })
+      return 'handled'
+    },
+    send: function (this: unknown, ...args: unknown[]): void {
+      sent.push({ self: this, args })
+    },
+  }
+  return { client, received, sent }
+}
+
+/** The page half's API, or a failed spec. */
+export function addonOf(win: FakeWindow): Addon {
+  if (win.irvAddon === undefined) throw new Error('the page half set no irvAddon')
+  return win.irvAddon
+}
+
+/** One more Showdown tab on the store and clock of `liveTabs`, with the old client and the ID `tab`. */
+export function anotherTab(
+  { shared, clock }: { shared: ReturnType<typeof sharedStore>; clock: FakeClock },
+  tab: string,
+) {
+  const window = new FakeWindow()
+  const fake = fakeClient()
+  window.app = fake.client
+  const store = shared.tab()
+  startShowdownHalf(window, store, clock, tab)
+  const receive = (...texts: string[]) => {
+    for (const text of texts) fake.client.receive(text)
+  }
+  return { ...fake, window, store, receive }
+}
+
+/** A Showdown tab with the old client and our page, sharing one store. */
+export function liveTabs() {
+  const shared = sharedStore()
+  const clock = new FakeClock()
+  const showdown = new FakeWindow()
+  const fake = fakeClient()
+  showdown.app = fake.client
+  const showdownStore = shared.tab()
+  startShowdownHalf(showdown, showdownStore, clock, 'first')
+  const page = new FakeWindow({ mark: true })
+  startPageHalf(page, shared.tab(), clock.now)
+  /** The client's own `receive` as the page calls it, with the add-on's wrapper on it. */
+  const receive = (...texts: string[]) => {
+    for (const text of texts) fake.client.receive(text)
+  }
+  return { ...fake, shared, clock, showdown, showdownStore, addon: addonOf(page), receive }
+}

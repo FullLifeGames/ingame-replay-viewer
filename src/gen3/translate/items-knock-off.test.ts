@@ -2,6 +2,7 @@
 // with no `[of]`, so the user is the last mover on the other side (D4).
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { plain, streamOfLog } from '../testing'
 
@@ -30,7 +31,7 @@ describe("Knock Off's user without `[of]`", () => {
     const line = NEXT + before.length
     expect(printsFrom(result, line)).toEqual(["Dugtrio's Leftovers was used up!"])
     expect(result.fallbacks.filter((fallback) => fallback.line === line)).toMatchObject([
-      { kind: 'phrase', detail: 'no game message for Leftovers used up' },
+      { kind: 'phrase', detail: phraseDetail('Leftovers used up') },
     ])
   })
 })

@@ -59,6 +59,7 @@
     "@pkmn/data": "^0.11.0",
     "@pkmn/dex": "^0.11.0",
     "@pkmn/protocol": "^0.7.4",
+    "@pkmn/sets": "^8.0.0",
     "@thenick775/mgba-wasm": "^2.6.0"
   }
 }

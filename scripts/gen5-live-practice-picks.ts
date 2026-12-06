@@ -1,0 +1,144 @@
+// The practice run's pure part (#178): the scenes it plays with the Showdown tab, each from its
+// turn on, the near player's seeded pick at each menu, and the battle as the game holds it, from
+// the add-on's stored messages, for the parties' check at each menu. No DOM and no browser:
+// scripts/gen5-live-practice.ts loads it through Vite's module runner, as src/script/ needs it.
+import type { Protocol } from '@pkmn/protocol'
+import { PRNG } from '@pkmn/sim'
+
+import { liveStart, type LiveStart } from '../src/gen5/backend/live-replay.ts'
+import { writeScript } from '../src/gen5/backend/moves.ts'
+import { baseSpecie } from '../src/gen5/backend/names.ts'
+import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
+import { liveReady, menuOf } from '../src/gen5/live-round.ts'
+import type { Menu } from '../src/gen5/menu.ts'
+import { type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
+import { goesOn, RELAY_KEYS, storedBattle, tailAfter } from '../src/live/relay.ts'
+import type { Player } from '../src/script/types.ts'
+import { buildBattleScript } from '../src/script/build.ts'
+import { type Option, optionsOf } from './gen5-live-acts.ts'
+
+export { menuOf, type Option }
+
+export type Request = Protocol.Request
+
+/** The battle's messages the add-on's store holds, none when it holds no battle. */
+export const storedMessages = (store: ReadonlyMap<string, unknown>): readonly string[] =>
+  storedBattle(store.get(RELAY_KEYS.battle))?.messages ?? []
+
+/** The relay's keys the store still holds. */
+export const keysLeft = (store: ReadonlyMap<string, unknown>): string[] =>
+  Object.values(RELAY_KEYS).filter((key) => store.has(key))
+
+/** The Showdown tab's scenes at a turn's menu, each from its turn on, in this order: a reload, a
+ * close with a pick it misses, an end with no warning as Android may give, and its own answer
+ * before the game's. */
+export const PRACTICE_SCENES = [
+  { scene: 'reload', turn: 2 },
+  { scene: 'closed', turn: 4 },
+  { scene: 'crashed', turn: 6 },
+  { scene: 'showdownFirst', turn: 8 },
+] as const
+
+export type PracticeScene = (typeof PRACTICE_SCENES)[number]['scene']
+
+/** The scene due at a menu: the first one not played yet whose turn came, at a turn's menu
+ * alone. */
+export function sceneDue(
+  menu: Menu,
+  turn: number,
+  played: ReadonlySet<PracticeScene>,
+): PracticeScene | undefined {
+  if (menu !== 'turn') return undefined
+  return PRACTICE_SCENES.find((each) => !played.has(each.scene) && turn >= each.turn)?.scene
+}
+
+/** The run's chance from its seed, in the simulator's form. */
+export const practicePrng = (seed: number) =>
+  new PRNG(
+    [seed, seed + 1, seed + 2, seed + 3].join(',') as `${number},${number},${number},${number}`,
+  )
+
+/** A pick by the seed among the answers `request` takes: a move four times in five, else a
+ * switch, and no switch while a foe may trap the front. */
+export function practicePick(request: Protocol.Request, prng: PRNG): Option {
+  const options = optionsOf(request)
+  if (options.length === 0) throw new Error(`request ${String(request.rqid)} takes no answer`)
+  const moves = options.filter(({ game }) => game.kind === 'move')
+  const trap = request.requestType === 'move' && request.active[0]?.maybeTrapped === true
+  const switches = trap ? [] : options.filter(({ game }) => game.kind === 'switch')
+  const pool =
+    moves.length > 0 && (switches.length === 0 || prng.randomChance(4, 5)) ? moves : switches
+  return prng.sample(pool.length > 0 ? pool : options)
+}
+
+/** The battle a list of messages makes. */
+export const battleOf = (messages: readonly string[]): LiveBattle =>
+  messages.reduce(receive, NO_BATTLE)
+
+/** A battle that ended holds a `win` or a `tie` line. */
+const ENDED = /(?:^|\n)\|(?:win|tie)\|/
+
+/** The battle as the game holds it: its start, fixed at the first menu as the page fixes it, and
+ * the log played since, which a reloaded list only lengthens, as the page's link does. */
+export class PracticeBattle {
+  private readonly first: LiveBattle & { readonly player: Player }
+  private readonly room: string
+  private log: string
+  private start: LiveStart | undefined
+  private now: LiveBattle
+
+  private constructor(first: LiveBattle & { readonly player: Player }, room: string) {
+    this.first = first
+    this.room = room
+    this.log = first.log
+    this.now = first
+  }
+
+  /** The battle once a list of messages makes it ready for its first menu; none before. */
+  static ready(messages: readonly string[], room: string): PracticeBattle | undefined {
+    let battle = NO_BATTLE
+    for (const text of messages) {
+      battle = receive(battle, text)
+      const { player } = battle
+      if (liveReady(battle) && player !== undefined)
+        return new PracticeBattle({ ...battle, player }, room)
+    }
+    return undefined
+  }
+
+  /** Follows the stored list of messages; gives the battle it makes. */
+  update(messages: readonly string[]): LiveBattle {
+    this.now = battleOf(messages)
+    if (goesOn(this.log, this.now.log)) this.log += tailAfter(this.log, this.now.log)
+    return this.now
+  }
+
+  /** The log the game holds. */
+  played(): string {
+    return this.log
+  }
+
+  /** The turn the log stands at. */
+  turn(): number {
+    const turns = [...this.log.matchAll(/(?:^|\n)\|turn\|(\d+)\n/g)]
+    return Number(turns.at(-1)?.[1] ?? 0)
+  }
+
+  ended(): boolean {
+    return ENDED.test(this.log)
+  }
+
+  /** The near party's species in the open request's order, and both parties' mon IDs in the
+   * order the backend's battle state holds after the log's last line. */
+  orders(numbers: ReplayNumbers): { request: string[]; near: number[]; far: number[] } {
+    const { player } = this.first
+    const firstRequest = this.first.request as Protocol.MoveRequest
+    const script = (log: string) => buildBattleScript(log, player)
+    this.start ??= liveStart(script(this.first.log), firstRequest, numbers.font.chars, this.room)
+    const { orders } = writeScript(script(this.log), numbers, this.start.parties)
+    const last = orders.at(-1)
+    const pokemon = (this.now.request ?? firstRequest).side?.pokemon ?? []
+    const request = pokemon.map((mon) => baseSpecie(mon.speciesForme).name)
+    return { request, near: [...(last?.near ?? [])], far: [...(last?.far ?? [])] }
+  }
+}

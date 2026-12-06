@@ -76,6 +76,10 @@ _Avoid_: slot, spot, field place
 A move that can hit several Pokémon at once, such as Blizzard or, with the user's ally among them, Earthquake. In a double the battle script names each Pokémon the move hit. A Pokémon that Protect guards, that the move misses or that is immune to it has an event of its own instead. With one target left, the log writes the move as it writes a move at one Pokémon.
 _Avoid_: multi-target move, area move
 
+**Effectiveness tier**:
+How effective a hit was, as Champions writes it: tier 1 for twice or half the damage, tier 2 for four times or a quarter. Emerald prints "It's extremely effective!" or "It's mostly ineffective…" for tier 2. Other formats write no tier.
+_Avoid_: multiplier level
+
 **Side condition**:
 An effect that lasts on one side of the field, such as Spikes or Reflect.
 _Avoid_: hazard (only some are), field effect
@@ -179,8 +183,12 @@ The lines above the game on the viewer: the two players' names by side and the t
 _Avoid_: HUD, scoreboard
 
 **Team list**:
-Both teams as Team Preview names them, listed under the game on the viewer. Each side sits under the panel's words for it, the far side first. A Pokémon shows its species, its gender sign and its level when below 100. A replay without Team Preview has no team list.
-_Avoid_: roster, team sheet
+Both teams as Team Preview names them, listed under the game on the viewer. Each side sits under the panel's words for it, the far side first. A Pokémon shows its species, its gender sign and its level when below 100. On a side that showed an open team sheet, each Pokémon also shows its set in two smaller lines: its item, ability and Tera type, then its moves. A replay without Team Preview has no team list.
+_Avoid_: roster
+
+**Open team sheet**:
+The sets both players agreed to show before a VGC battle: each Pokémon's item, ability, moves and Tera type. A Champions sheet holds a nature in place of the Tera type. Showdown writes them as `|showteam|`; the team list shows them.
+_Avoid_: OTS
 
 **Pause**:
 The viewer's Pause and Play button. It holds the running replay at its frame and suspends its sound until Play.
@@ -221,7 +229,7 @@ A replay whose format's generation is no newer than the target game's, so every 
 _Avoid_: native replay
 
 **Dropped line**:
-A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams. It also marks the open team sheets that some VGC replays log; the viewer does not show them yet. The reason `format` marks a line that a format writes for itself.
+A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams. It also marks the open team sheets that some VGC replays log; the team list shows their sets. The reason `format` marks a line that a format writes for itself.
 _Avoid_: ignored line, skipped event
 
 **Kind census**:
@@ -241,7 +249,7 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-The later goal: using a target game's own menus to play a battle on Showdown in real time.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178.
 _Avoid_: online mode, reverse mode
 
 **Part**:
@@ -251,6 +259,26 @@ _Avoid_: chunk, update
 **Request**:
 Showdown's question to one player after a part: a move or a switch, the replacement of a fainted Pokémon, or the lead at Team Preview. Its ID goes back with the answer. While the other player alone decides, the request says to wait.
 _Avoid_: prompt, decision
+
+**Showdown tab**:
+The browser tab in which the player logs in and plays on Showdown as always, beside the live page. It holds the battle's one connection to Showdown; the live page opens none.
+_Avoid_: Showdown window, client tab
+
+**Add-on**:
+Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hooks the client's own `receive` and calls its `send`; on the live page it hands the page the battle and takes the game's picks. It sends no choice without a press in the game.
+_Avoid_: extension, plugin
+
+**Relay**:
+The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it. Of two Showdown tabs of one battle, only the tab that received the last join writes the battle and answers the choices.
+_Avoid_: bridge, channel
+
+**Join**:
+The live page's press "Join my battle". Until it the Showdown tab lets nothing out; from then on the add-on writes the battle for the page. A press counts for one battle and lapses with it: another battle waits for the next press.
+_Avoid_: connect, attach
+
+**Practice battle**:
+A Gen 5 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. A stand-in page for Showdown's client plays the Showdown tab's part, with one of two sample teams.
+_Avoid_: test battle, local match
 
 ## Gen 5
 
@@ -323,7 +351,7 @@ A team member the battle log shows no move, item or ability of. A Gen 5 replay l
 _Avoid_: unknown Pokémon, hidden member
 
 **Party order**:
-The order of a side's Pokémon in a Gen 5 replay's party: the members by the line that first shows them, their first switch-in or the end of a disguise that reveals them, then the ones never shown, in team order. The game sends the first slot out first, so the replay's lead leads.
+The order of a side's Pokémon in a Gen 5 replay's party: the members by the line that first shows them, their first switch-in or the end of a disguise that reveals them, then the ones never shown, in team order. The game sends the first slot out first, so the replay's lead leads. A live battle fixes its parties at the first menu (#177): the player's in the order of Showdown's request, the foe's with its lead first, then in Team Preview's order. Both orders then swap each Pokémon sent in to the front, as the game does.
 _Avoid_: team order, preview order (Team Preview's order is another)
 
 **Mon ID**:
