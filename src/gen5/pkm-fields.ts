@@ -23,7 +23,8 @@ import {
 
 export type PkmGender = 'male' | 'female' | 'none'
 
-interface PkmIvs {
+/** A number for each stat, as the IVs and the EVs hold them. */
+interface PkmSixStats {
   hp: number
   atk: number
   def: number
@@ -56,7 +57,9 @@ export interface WrittenPkm {
   /** Up to the block's slots; the slots left over stay empty. */
   moves: PkmMove[]
   /** Default: every bit of each IV set. */
-  ivs?: PkmIvs
+  ivs?: PkmSixStats
+  /** Default: none. */
+  evs?: PkmSixStats
   /** The name shown, and whether it is a nickname rather than the species' name. */
   name: string
   nicknamed: boolean
@@ -100,6 +103,14 @@ const IV_MEMBERS = {
   spa: 'spaIV',
   spd: 'spdIV',
 }
+const EV_MEMBERS = {
+  hp: 'hpEV',
+  atk: 'atkEV',
+  def: 'defEV',
+  spe: 'speEV',
+  spa: 'spaEV',
+  spd: 'spdEV',
+}
 const STAT_KEYS = ['atk', 'def', 'spe', 'spa', 'spd'] as const
 
 const halvesXor = (a: number, b: number) => (a >>> 16) ^ (a & 0xffff) ^ (b >>> 16) ^ (b & 0xffff)
@@ -138,13 +149,14 @@ function personalityOf(input: WrittenPkm, salt: number, shinyBelow: number): num
 /** The input with every default filled in. */
 function filled(input: WrittenPkm, pkm: PkmNumbers): ReadPkm {
   const { salt = 0, ...rest } = input
-  const fullIv = (key: keyof PkmIvs) =>
+  const fullIv = (key: keyof PkmSixStats) =>
     2 ** widthOf(pkmField(pkm, 'PkmBlockB', IV_MEMBERS[key])) - 1
   const ball = pkm.items.ITEM_POKE_BALL
   if (ball === undefined) throw new Error('the Pokémon format has no item ITEM_POKE_BALL')
   return {
     ...rest,
-    ivs: input.ivs ?? ivsOf(fullIv),
+    ivs: input.ivs ?? sixOf(fullIv),
+    evs: input.evs ?? sixOf(() => 0),
     ball: input.ball ?? ball,
     metLevel: input.metLevel ?? input.level,
     language: input.language ?? pkmConstant(pkm, 'LANGUAGE_ENGLISH'),
@@ -154,7 +166,7 @@ function filled(input: WrittenPkm, pkm: PkmNumbers): ReadPkm {
   }
 }
 
-const ivsOf = (of: (key: keyof PkmIvs) => number): PkmIvs => ({
+const sixOf = (of: (key: keyof PkmSixStats) => number): PkmSixStats => ({
   hp: of('hp'),
   atk: of('atk'),
   def: of('def'),
@@ -168,11 +180,12 @@ type MemberValue = [struct: string, member: string, value: number]
 /** Each number of a filled Pokémon beside its member. */
 function memberValues(p: ReadPkm, pkm: PkmNumbers): MemberValue[] {
   const gender = pkmConstant(pkm, GENDER_CONSTANTS[p.gender])
-  const ivs = Object.entries(IV_MEMBERS).map(([key, member]): MemberValue => [
-    'PkmBlockB',
-    member,
-    p.ivs[key as keyof PkmIvs],
-  ])
+  const six = (struct: string, members: Record<string, string>, values: PkmSixStats) =>
+    Object.entries(members).map(([key, member]): MemberValue => [
+      struct,
+      member,
+      values[key as keyof PkmSixStats],
+    ])
   const stats = STAT_KEYS.map((key): MemberValue => ['PartyPkm', key, p.stats[key]])
   return [
     ['PartyPkm', 'base.pid', p.personality],
@@ -183,7 +196,8 @@ function memberValues(p: ReadPkm, pkm: PkmNumbers): MemberValue[] {
     ['PkmBlockA', 'friendship', p.friendship],
     ['PkmBlockA', 'ability', p.ability],
     ['PkmBlockA', 'language', p.language],
-    ...ivs,
+    ...six('PkmBlockA', EV_MEMBERS, p.evs),
+    ...six('PkmBlockB', IV_MEMBERS, p.ivs),
     ['PkmBlockB', 'isNicknamed', p.nicknamed ? 1 : 0],
     ['PkmBlockB', 'gender', gender],
     ['PkmBlockB', 'form', p.form],
@@ -249,7 +263,8 @@ export function readPkm(plain: Uint8Array, format: PkmFormat): ReadPkm {
     item: a('item'),
     friendship: a('friendship'),
     moves: readMoves(plain, pkm),
-    ivs: ivsOf((key) => b(IV_MEMBERS[key])),
+    ivs: sixOf((key) => b(IV_MEMBERS[key])),
+    evs: sixOf((key) => a(EV_MEMBERS[key])),
     name: readName(plain, format, NICKNAME),
     nicknamed: b('isNicknamed') === 1,
     ot: {

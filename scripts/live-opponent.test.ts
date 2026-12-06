@@ -1,0 +1,179 @@
+import { createVerify, generateKeyPairSync } from 'node:crypto'
+
+import type { Protocol } from '@pkmn/protocol'
+import { describe, expect, it } from 'vitest'
+
+import { NO_BATTLE, receive } from '../src/live/battle.ts'
+import { KNOWN, member, requestLine, TEAM } from '../src/live/testing.ts'
+import { pickChoice, seededRandom, startOpponent } from './live-opponent.ts'
+import type { OpponentOptions } from './live-opponent.ts'
+
+const ROOM = 'battle-gen5randombattle-1000000001'
+const MOVES = KNOWN.map((id) => ({ move: id, id, pp: 10, maxpp: 10, target: 'normal' }))
+const TURN = { active: [{ moves: MOVES }] }
+
+function requestOf(fields: object, team: readonly object[] = TEAM): Protocol.Request {
+  const { request } = receive(NO_BATTLE, requestLine(fields, team))
+  if (request === undefined) throw new Error('no request is open')
+  return request
+}
+
+/** Every choice of `count` picks with the seed. */
+const picks = (request: Protocol.Request, seed: number, count = 200): (string | undefined)[] => {
+  const random = seededRandom(seed)
+  return Array.from({ length: count }, () => pickChoice(request, random))
+}
+
+describe('the random player’s picks', () => {
+  it('answers each open request with a choice the request allows', () => {
+    const turn = new Set(picks(requestOf(TURN), 1))
+    expect([...turn].sort()).toEqual(['move 1|7', 'move 2|7', 'move 3|7', 'move 4|7', 'switch 3|7'])
+    const forced = new Set(picks(requestOf({ forceSwitch: [true] }), 2))
+    expect([...forced]).toEqual(['switch 3|7'])
+    expect(new Set(picks(requestOf({ wait: true }), 3))).toEqual(new Set([undefined]))
+    const disabled = MOVES.map((move) => ({ ...move, disabled: move.id !== 'splash' }))
+    expect(new Set(picks(requestOf({ active: [{ moves: disabled, trapped: true }] }), 4))).toEqual(
+      new Set(['move 4|7']),
+    )
+  })
+
+  it('falls back to the server’s own pick when no pick passes', () => {
+    const fainted = [
+      member('Dragonite', { active: true }),
+      member('Skarmory', { condition: '0 fnt' }),
+    ]
+    const request = requestOf({ forceSwitch: [true] }, fainted)
+    expect(pickChoice(request, seededRandom(5))).toBe('default|7')
+  })
+
+  it('gives the same picks for the same seed', () => {
+    const request = requestOf(TURN)
+    expect(picks(request, 9, 50)).toEqual(picks(request, 9, 50))
+    expect(picks(request, 9, 50)).not.toEqual(picks(request, 10, 50))
+  })
+})
+
+/** The random player over a socket of the spec: the frames it gets, and what it sends. */
+function opponentOnFrames(options: Partial<OpponentOptions> = {}) {
+  const sent: string[] = []
+  const urls: string[] = []
+  const ends: string[] = []
+  let deliver: (frame: string) => void = () => undefined
+  let closed = false
+  const opponent = startOpponent({
+    port: 5190,
+    seed: 1,
+    onEnd: (room) => ends.push(room),
+    ...options,
+    connect: (url, onFrame) => {
+      urls.push(url)
+      deliver = onFrame
+      return {
+        send: (data) => sent.push(data),
+        close: () => {
+          closed = true
+        },
+      }
+    },
+  })
+  const frame = (text: string) => {
+    deliver(text)
+  }
+  return { opponent, sent, urls, ends, frame, isClosed: () => closed }
+}
+
+const inRoom = (text: string) => `>${ROOM}\n${text}`
+
+describe('the random player on the server', () => {
+  it('names itself as a guest and accepts a challenge', async () => {
+    const { opponent, sent, urls, frame } = opponentOnFrames()
+    expect(urls).toEqual(['ws://127.0.0.1:5190/showdown/websocket'])
+    frame('|challstr|4|abc')
+    expect(sent).toEqual(['|/trn Practice Foe,0,'])
+    frame('|updateuser| Practice Foe|1|1|{}')
+    await opponent.named
+    frame('|pm| Alice| Bob|/challenge gen5randombattle||||')
+    frame('|pm| Practice Foe| Alice|/challenge gen5randombattle||||')
+    frame('|pm| Alice| Practice Foe|/challenge|')
+    expect(sent).toHaveLength(1)
+    frame('|pm| Alice| Practice Foe|/challenge gen5randombattle|gen5randombattle|||')
+    expect(sent.slice(1)).toEqual(['|/utm null', '|/accept Alice'])
+  })
+
+  it('takes its team into a challenge of a format with teams', () => {
+    const teams = ['Starmie|||-|hydropump|||||||', 'Tyranitar|||-|pursuit|||||||']
+    let next = 0
+    const { sent, frame } = opponentOnFrames({ team: () => teams[next] ?? '' })
+    frame('|challstr|4|abc')
+    frame('|pm| Alice| Practice Foe|/challenge gen5ou|gen5ou|||')
+    next = 1
+    frame('|pm| Carol| Practice Foe|/challenge gen5ou|gen5ou|||')
+    expect(sent.slice(1)).toEqual([
+      `|/utm ${teams[0] ?? ''}`,
+      '|/accept Alice',
+      `|/utm ${teams[1] ?? ''}`,
+      '|/accept Carol',
+    ])
+  })
+
+  // The server's own check of a name's token (server/users.ts, validateToken, at the pin): five
+  // fields, the connection's challenge, the name's ID, a time within a day, and the signature.
+  it('signs its name with the run’s key, so the server lets it chat in a battle', async () => {
+    const run = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const other = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const { opponent, sent, frame } = opponentOnFrames({ signInKey: run.privateKey })
+    frame('|challstr|4|0a1b2c3d')
+    expect(sent).toHaveLength(1)
+    const [, data = '', signature = ''] = /^\|\/trn Practice Foe,1,([^;]*);([0-9a-f]+)$/.exec(
+      sent[0] ?? '',
+    ) ?? ['', '', '']
+    const [challenge, id, userType, date, host, ...rest] = data.split(',')
+    expect({ challenge, id, userType, host, rest }).toEqual({
+      challenge: '0a1b2c3d',
+      id: 'practicefoe',
+      userType: '2',
+      host: 'localhost',
+      rest: [],
+    })
+    expect(Math.abs(Number(date) - Date.now() / 1000)).toBeLessThan(60)
+    const verifies = (key: typeof run.publicKey) =>
+      createVerify('RSA-SHA256')
+        .update(data)
+        .verify(key.export({ type: 'spki', format: 'pem' }), signature, 'hex')
+    expect(verifies(run.publicKey)).toBe(true)
+    expect(verifies(other.publicKey)).toBe(false)
+    frame('|updateuser| Practice Foe|1|1|{}')
+    await opponent.named
+  })
+
+  it('answers each request in its room once, and the server’s refusal with its own pick', () => {
+    const { sent, frame } = opponentOnFrames()
+    frame(inRoom('|init|battle\n|title|Alice vs. Practice Foe\n|j|☆Alice'))
+    frame(inRoom(requestLine(TURN)))
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatch(new RegExp(`^${ROOM}\\|/choose (?:move [1-4]|switch 3)\\|7$`))
+    frame(inRoom('|c|☆Alice|hi'))
+    expect(sent).toHaveLength(1)
+    frame(inRoom('|error|[Unavailable choice] Can’t move'))
+    expect(sent.slice(1)).toEqual([`${ROOM}|/choose default|7`])
+    frame(inRoom(requestLine({ wait: true })))
+    expect(sent).toHaveLength(2)
+  })
+
+  it('leaves the room at the end and says so', () => {
+    const { sent, ends, frame } = opponentOnFrames()
+    frame(inRoom('|init|battle\n|title|Alice vs. Practice Foe'))
+    frame(inRoom('|\n|win|Alice'))
+    expect(sent).toEqual([`${ROOM}|/leave`])
+    expect(ends).toEqual([ROOM])
+  })
+
+  it('says chat in a room, and a command only as text', () => {
+    const { opponent, sent, isClosed } = opponentOnFrames()
+    opponent.say(ROOM, 'good luck')
+    opponent.say(ROOM, '/forfeit')
+    expect(sent).toEqual([`${ROOM}|good luck`, `${ROOM}|//forfeit`])
+    opponent.stop()
+    expect(isClosed()).toBe(true)
+  })
+})

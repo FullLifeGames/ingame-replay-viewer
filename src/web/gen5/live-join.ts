@@ -1,0 +1,145 @@
+// The Gen 5 page's side of the add-on (#178). Once the player presses Join my battle, each value of
+// `irv-battle` goes through the link (live-link.ts) to the game: the new messages, or the battle
+// to rejoin after a reload of the Showdown tab. Each pick of the game goes to the Showdown tab, and
+// each answer back to the game. The line for the Showdown tab (D3) says the tab's state, a refused
+// or lost pick, and a pick with no answer after 10 s. At the battle's end it names the result, and
+// the page lets the battle go. No DOM: live-panel.ts draws the line.
+import type { LiveChoice, LiveHook } from '../../gen5/hook.ts'
+import type { LiveBattle } from '../../live/battle.ts'
+import { type BattleValue, storedBattle } from '../../live/relay.ts'
+import type { Addon } from '../addon/page.ts'
+import { SAID, STATE_SAID } from '../practice/live-said.ts'
+import { ANSWER_WAIT_MS, endedIn } from '../practice/live-state.ts'
+import { answerFor, chosen, type Linked, linkOn, NO_LINK, unanswered } from './live-link.ts'
+
+export interface JoinDeps {
+  readonly addon: Addon
+  readonly live: Pick<LiveHook, 'receive' | 'answered'> & {
+    rejoin: (room: string, battle: LiveBattle) => void
+  }
+  /** Writes the line for the Showdown tab. */
+  readonly say: (line: string) => void
+  /** Calls `then` once, `ms` from now. */
+  readonly wait: (ms: number, then: () => void) => void
+}
+
+export interface JoinedGame {
+  /** Join my battle: the add-on lets the Showdown tab's battle out, and the game follows it. */
+  join(): void
+  /** The game's pick, for the Showdown tab. */
+  chose(choice: LiveChoice): void
+}
+
+/** The line for the Showdown tab: its state first, then a pick's fate. */
+function lineOf(
+  value: BattleValue | undefined,
+  apart: boolean,
+  note: string | undefined,
+  silent: boolean,
+): string {
+  if (value === undefined) return SAID.noBattle
+  if (value.state !== 'playing') return STATE_SAID[value.state]
+  if (apart) return SAID.apart
+  return note ?? (silent ? SAID.noAnswer : '')
+}
+
+class Joining {
+  private link = NO_LINK
+  private joined: boolean
+  private ended = false
+  /** A refused or lost pick's sentence, until the next pick. */
+  private note: string | undefined
+  /** The game's last press, and whether 10 s passed since it. */
+  private pending: number | undefined
+  private waited = false
+  private readonly deps: JoinDeps
+
+  constructor(deps: JoinDeps) {
+    this.deps = deps
+    this.joined = storedBattle(deps.addon.battle()) !== undefined
+  }
+
+  join(): void {
+    this.link = NO_LINK
+    this.joined = true
+    this.ended = false
+    this.note = undefined
+    this.pending = undefined
+    this.deps.addon.join()
+    this.refresh()
+  }
+
+  /** Follows the add-on's battle, then its answer: the battle first, so the game holds the
+   * request an answer refers to. */
+  refresh(): void {
+    if (!this.joined || this.ended) return
+    const value = storedBattle(this.deps.addon.battle())
+    const linked = linkOn(this.link, value)
+    this.link = linked.link
+    this.hand(linked)
+    this.hear()
+    const end = endedIn(this.link.battle.log)
+    if (end === undefined) {
+      const silent =
+        this.waited && this.pending !== undefined && unanswered(this.link, this.pending)
+      this.deps.say(lineOf(value, linked.apart === true, this.note, silent))
+      return
+    }
+    this.ended = true
+    this.deps.say(end)
+    this.deps.addon.leave()
+  }
+
+  private hand({ link, feed, rejoin, lost }: Linked): void {
+    const { live } = this.deps
+    const room = link.room ?? ''
+    for (const text of feed) live.receive(room, text)
+    if (rejoin !== undefined) live.rejoin(room, rejoin)
+    if (lost === undefined) return
+    this.note = SAID.lost
+    live.answered(lost, 'lost')
+  }
+
+  private hear(): void {
+    const sent = this.deps.addon.sent()
+    if (sent === undefined) return
+    const { link, answer } = answerFor(this.link, sent)
+    this.link = link
+    if (answer === undefined) return
+    const { press, refusal } = answer
+    this.deps.live.answered(press, refusal)
+    if (refusal !== undefined && refusal !== 'late') this.note = SAID.refusals[refusal]
+  }
+
+  chose({ press, choice }: LiveChoice): void {
+    // The Showdown tab may answer before `choose` returns; the refresh after `chosen` hears it.
+    const taken = this.deps.addon.choose(choice)
+    this.link = chosen(this.link, press, taken, choice)
+    this.note = undefined
+    this.pending = press
+    this.waited = false
+    this.deps.wait(ANSWER_WAIT_MS, () => {
+      if (this.pending !== press) return
+      this.waited = true
+      this.refresh()
+    })
+    this.refresh()
+  }
+}
+
+/** Joins the game to the add-on; it follows a battle the add-on holds when the page opens. */
+export function joinGame(deps: JoinDeps): JoinedGame {
+  const joining = new Joining(deps)
+  deps.addon.onChange(() => {
+    joining.refresh()
+  })
+  joining.refresh()
+  return {
+    join: () => {
+      joining.join()
+    },
+    chose: (choice) => {
+      joining.chose(choice)
+    },
+  }
+}

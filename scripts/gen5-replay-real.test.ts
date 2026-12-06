@@ -14,8 +14,13 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { describe, expect, it } from 'vitest'
 
+import { PRNG } from '@pkmn/sim'
+
+import { buildBattleScript } from '../src/script/build.ts'
 import { blockRoom } from '../src/gen5/adapter.ts'
 import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
+import { buildLiveReplay, newBlocks } from '../src/gen5/backend/live-replay.ts'
+import { firstRound, playRound } from '../src/gen5/backend/live-testing.ts'
 import { notShown } from '../src/gen5/backend/not-shown.ts'
 import { printedCommand } from '../src/gen5/backend/printed.ts'
 import type { Gen5Block, Gen5Replay } from '../src/gen5/backend/replay.ts'
@@ -231,4 +236,44 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     )
     expect(pageWrites).toEqual(printedOf(replay).map((block) => `${block.name}-text`))
   })
+
+  // Scene: a live battle builds on the real numbers too (#177). The player's first HP drop is
+  // Showdown's own number, and after each message every build keeps the blocks played and fits
+  // each block into the real room. One seeded battle of LIVE_TEAMS (seed 11,12,13,14), seen by
+  // the first player; the assertions name block names and HP from Showdown alone.
+  // The battle plays out inside the spec, about 30 rounds: the limit stands far above its 5 s under
+  // a full check's load.
+  const LIVE_LIMIT = 60_000
+  it(
+    'build a live battle on the player’s real HP, each block in the real room',
+    { timeout: LIVE_LIMIT },
+    () => {
+      const numbers = real()
+      const room = blockRoom(numbers)
+      const round = quietly(() => firstRound(numbers))
+      expect(round !== undefined, 'the first round builds').toBe(true)
+      const near = quietly(() => round?.drop('near', ({ hp }) => hp))
+      expect(near !== undefined && near.sent === near.due, 'the drop is Showdown’s').toBe(true)
+      if (round === undefined) return
+      const { game, start } = round
+      const from = game.seen.p1.length - 1
+      const prng = new PRNG('11,12,13,14')
+      for (let at = 0; at < 300 && !game.battle.ended; at++) playRound(game, prng)
+      let played: readonly Gen5Block[] = []
+      const logs = [...new Set(game.seen.p1.slice(from).map(({ log }) => log))]
+      const faults = logs.flatMap((log, at) => {
+        const script = buildBattleScript(log, 'p1')
+        const blocks = quietly(() => buildLiveReplay(script, numbers, start).blocks)
+        const fresh = blocks && quietly(() => newBlocks(played, blocks))
+        if (fresh === undefined) return [`log ${String(at)}`]
+        played = [...played, ...fresh]
+        return fresh
+          .filter((block) => packCommands(numbers, block.commands).length > room)
+          .map(({ name }) => name)
+      })
+      expect(game.battle.ended, 'the battle ends').toBe(true)
+      expect(played.length > 100, 'the battle plays its blocks').toBe(true)
+      expect(faults).toEqual([])
+    },
+  )
 })

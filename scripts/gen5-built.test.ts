@@ -33,13 +33,22 @@ import { ARCHIVES } from '../src/gen5/seven-zip.fixtures'
 describe('builtServerOptions', () => {
   it('binds to loopback on port 5184 unless told otherwise', () => {
     expect(BUILT_PORT).toBe(5184)
-    expect(builtServerOptions(['--built'])).toEqual({ host: false, port: 5184 })
+    expect(builtServerOptions(['--built'])).toEqual({ host: false, port: 5184, live: false })
   })
 
   it('reads --host and --port', () => {
     expect(builtServerOptions(['--built', '--host', '--port', '5190'])).toEqual({
       host: true,
       port: 5190,
+      live: false,
+    })
+  })
+
+  it('reads --live', () => {
+    expect(builtServerOptions(['--built', '--live'])).toEqual({
+      host: false,
+      port: 5184,
+      live: true,
     })
   })
 
@@ -85,7 +94,7 @@ describe('the spike page', () => {
       'melonDS',
       'RetroArch',
       'no warranty',
-      '<a href="licences.html">',
+      '<a href="/licences.html">',
     ]) {
       expect(text).toContain(words)
     }
@@ -124,6 +133,7 @@ describe('startBuiltServer', () => {
   }
   const archive = archiveName(COMPONENTS.melonds.source)
   let server: Server | undefined
+  let live: Server | undefined
 
   beforeAll(async () => {
     for (const file of [
@@ -152,11 +162,17 @@ describe('startBuiltServer', () => {
       gpl: 'invented',
       viewerLicence: 'invented',
     })
-    server = await startBuiltServer({ host: false, port: 0 }, folders)
+    server = await startBuiltServer({ host: false, port: 0, live: false }, folders)
+    live = await startBuiltServer({ host: false, port: 0, live: true }, folders, (req, res) => {
+      if (req.url !== '/live/addon.user.js') return false
+      res.end('the add-on')
+      return true
+    })
   })
 
   afterAll(() => {
     server?.close()
+    live?.close()
     rmSync(root, { recursive: true, force: true })
   })
 
@@ -214,6 +230,16 @@ describe('startBuiltServer', () => {
     expect(await status('/bw2.json')).toBe(404)
     expect(await status('/routine.json')).toBe(404)
     expect(await status('/gen5-build/other.json')).toBe(404)
+  })
+
+  it('answers 404 for the add-on without --live', async () => {
+    expect(await status('/live/addon.user.js')).toBe(404)
+  })
+
+  it('asks the live routes first, and the built page for the rest', async () => {
+    const at = `http://127.0.0.1:${String((live?.address() as AddressInfo).port)}`
+    expect(await (await fetch(`${at}/live/addon.user.js`)).text()).toBe('the add-on')
+    expect((await fetch(`${at}/emulatorjs/data/loader.js`)).status).toBe(200)
   })
 
   it('answers an archive the manifest names as gzip, and 404 for another name', async () => {

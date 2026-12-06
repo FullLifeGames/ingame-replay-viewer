@@ -33,6 +33,14 @@ export function partyOrder(
   return { near: order('near'), far: order('far') }
 }
 
+/** How a battle's parties start: each side's team indices in party order, and, where a party's
+ * HP is not on HP_SCALE, each party slot's maximum HP. A replay's parties start in `partyOrder`;
+ * a live battle's as Showdown's request and Team Preview give them (#177). */
+export interface PartyStart {
+  readonly order: Readonly<Record<Side, readonly number[]>>
+  readonly maxHp?: Readonly<Record<Side, readonly number[]>>
+}
+
 /** The key of a battle script's Pokémon, the same for each ref to it: its side and team index. */
 export const refKey = (ref: PokemonRef): string => `${ref.side} ${String(ref.index)}`
 

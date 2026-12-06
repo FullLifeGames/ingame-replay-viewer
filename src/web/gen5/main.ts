@@ -9,7 +9,10 @@
 // starts; the save folder lives in memory alone, never in IndexedDB (save-load.ts). `window.gen5`
 // is the hook that the scripts read. The picker above the dump offers the Gen 5 test replays and
 // opens on none; a picked replay plays by itself from power-on (replay-player.ts, #111), and the
-// list beside the game shows what Black 2 does not show of it from the pick to the end line.
+// list beside the game shows what Black 2 does not show of it from the pick to the end line. At
+// /live/ or with `?live=1` the page plays a running battle instead (live-player.ts, #177): the live
+// panel joins it to the player's Showdown tab through the add-on (live-panel.ts, #178), and the
+// emulator starts once the dump is picked and the battle reached turn 1.
 import { figuresLine } from '../../gen5/figures.ts'
 import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
 import type { MainRamFacts } from '../../gen5/main-ram.ts'
@@ -17,11 +20,14 @@ import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
 import { emulatorOptions, pageSettings } from '../../gen5/pacing.ts'
 import { CONTENT_NAME, saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import { emulatorPaths } from '../../gen5/unpacker.ts'
+import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { fetchBuildFiles } from './build-load.ts'
 import { wireControls } from './controls.ts'
 import { fromBase64, sha256, toBase64 } from './codec.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
-import { frameHook } from './frame-hook.ts'
+import { frameHook, readWidth } from './frame-hook.ts'
+import { livePanel } from './live-panel.ts'
+import { livePlayer } from './live-player.ts'
 import { notShownList, notShownRows } from './not-shown.ts'
 import { showEnd, showNotShown } from './not-shown-view.ts'
 import { guardPick } from './pick-guard.ts'
@@ -112,6 +118,20 @@ const player = replayPlayer({
 })
 for (const { value, text } of replayOptions()) replayPicker?.add(new Option(text, value))
 
+const panel =
+  location.pathname === LIVE_PAGE_PATH || new URLSearchParams(location.search).get('live') === '1'
+    ? livePanel()
+    : undefined
+const live =
+  panel &&
+  livePlayer({
+    hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onUntil: frames.onUntil },
+    read: (address, width) => readWidth(ram.ram(), address, width),
+    say,
+    buildFiles: () => fetchBuildFiles((url) => fetch(url)),
+    chose: panel.chose,
+  })
+
 async function saveReport(game: GameManager): Promise<SaveReport> {
   const { path, mount, bytes } = takeSave(game)
   if (bytes === undefined) return { path, mount }
@@ -169,6 +189,7 @@ window.gen5 = {
     return game ? saveReport(game) : undefined
   },
   replay: () => player.progress(),
+  ...(live && { live }),
   ...ram.hook,
   ...frames.calls,
 }
@@ -228,6 +249,14 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
     say(check.reason)
     return
   }
+  if (live !== undefined) {
+    facts = await readFacts(file, check.header, headerBytes)
+    picker.disabled = true
+    live.picked(() => {
+      startEmulator(file)
+    })
+    return
+  }
   const replay = GEN5_REPLAYS.find(({ id }) => id === replayPicker?.value)
   if (replay !== undefined && !(await player.start(replay, location.search))) return
   const loaded = player.loaded()
@@ -242,6 +271,11 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
 
 input?.addEventListener('change', () => void guardPick(() => onPick(input), say))
 wireControls(settings, window.gen5)
+
+if (live !== undefined && panel !== undefined) {
+  if (replayPicker?.parentElement) replayPicker.parentElement.hidden = true
+  void panel.start(live, live.load())
+}
 
 // The loop holds the page's thread for two seconds, so it runs once, before a dump is picked.
 setTimeout(() => {

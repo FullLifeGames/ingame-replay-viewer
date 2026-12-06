@@ -28,7 +28,7 @@ describe('the notice before the file input', () => {
 
   it('names the licences page for the licence text, the notices and the archives, and its gaps exactly while one is open', () => {
     for (const words of [
-      '<a href="licences.html">Licences and source code</a>',
+      '<a href="/licences.html">Licences and source code</a>',
       'the licence text, the copyright notices and the source archives',
     ]) {
       expect(notice).toContain(words)

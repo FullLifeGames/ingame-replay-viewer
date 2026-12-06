@@ -2,7 +2,8 @@
 // the log reveals of it (revealed.ts), its species and the battle's generation. The moves the log
 // reveals, at most four, and none past them; the revealed item if Gen 5 has it, else none; the
 // revealed ability, else the species' first one in the battle's generation, which is none in Gen 1
-// and 2 (D2), and none for Illusion (#159); nature Hardy. A forme takes its own first ability, not
+// and 2 (D2), and none for Illusion (#159); nature Hardy. A live battle's foe holds no ability
+// until the log shows one (#177). A forme takes its own first ability, not
 // its base species': the party draws it in its own form (#140, D5). Black 2's server gives
 // ABILITY_NONE no handler (AbilityEvent_AddItem in pokebw2's
 // src/battle/handler/ability_handlers.c), so a Pokémon of no ability never acts by one. An item Gen
@@ -14,7 +15,7 @@ import { effectId, generation } from './names.ts'
 import type { RevealedSet } from './revealed.ts'
 
 /** The nature of every Pokémon: the log never shows one. */
-const NATURE = 'Hardy'
+export const NATURE = 'Hardy'
 
 /** What the party writes of a member. No ability writes the format's ABILITY_NONE, no item its
  * ITEM_NONE. */
@@ -37,11 +38,20 @@ export interface RuledMember {
 /** The ability under which a Pokémon comes in, and can faint, as another of its side. */
 export const ILLUSION = 'Illusion'
 
-/** The ability the party writes: none for Illusion, else the revealed or the first one. The log
- * names the Pokémon that shows, so the party holds that one for a disguise, and Zoroark comes in
- * under its own name. UpdatePartyIllusionDisguises would disguise it there (#159). */
-export function ruledAbility(set: RevealedSet, species: string, gen: number): string | undefined {
-  const ability = set.ability ?? firstAbility(species, gen)
+/** What a member the log shows no ability of holds: its species' first one, as in a replay, or
+ * none, as for the foe in a live battle, whose ability is unknown until the log shows it (#177). */
+export type AbilityRule = 'first' | 'revealed'
+
+/** The ability the party writes: none for Illusion, else the revealed one, else what `rule` says.
+ * The log names the Pokémon that shows, so the party holds that one for a disguise, and Zoroark
+ * comes in under its own name. UpdatePartyIllusionDisguises would disguise it there (#159). */
+export function ruledAbility(
+  set: RevealedSet,
+  species: string,
+  gen: number,
+  rule: AbilityRule = 'first',
+): string | undefined {
+  const ability = set.ability ?? (rule === 'first' ? firstAbility(species, gen) : undefined)
   return ability === ILLUSION ? undefined : ability
 }
 
@@ -81,9 +91,10 @@ function itemFallback({ species, side, line }: RuledMember, item: string): Gen5F
 export function ruledSet(
   member: RuledMember,
   gen: number,
+  rule: AbilityRule = 'first',
 ): { set: RuledSet; fallbacks: Gen5Fallback[] } {
   const { set: revealed, species } = member
-  const ability = ruledAbility(revealed, species, gen)
+  const ability = ruledAbility(revealed, species, gen, rule)
   const { item } = revealed
   /** The revealed item, where Gen 5 lacks it. */
   const lacked = item !== undefined && effectId('item', item) === undefined ? item : undefined

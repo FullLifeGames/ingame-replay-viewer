@@ -5,7 +5,6 @@
 // drop's line shows in the start's block (`substituteShows`, which the writer puts beside the
 // block's lines). Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { Hit, ScriptEvent } from '../../script/events.ts'
-import { scaleHp } from '../../script/hp-scale.ts'
 import type { Effect, PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
@@ -51,7 +50,7 @@ function start(scene: EffectScene, event: EventOf<'effectStart'>): ServerCommand
   const drop = startDrop(scene.events, scene.at)
   const who = scene.state.inPlace(event.who)
   if (drop === undefined || who === undefined) return undefined
-  const cost = scene.state.hpOf(event.who) - scaleHp(drop.hp)
+  const cost = scene.state.hpOf(event.who) - scene.state.hpOn(event.who, drop.hp)
   if (cost <= 0) return undefined
   return [
     ...simpleHp(scene, event.who, drop.hp, who.monId),

@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest'
+
+import type { LiveBattle } from '../../live/battle'
+import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
+import {
+  anotherTab,
+  fakeClient,
+  FakeWindow,
+  inRoom,
+  JOIN,
+  liveTabs,
+  MOVE,
+  OTHER,
+  ROOM,
+  TURN,
+} from '../addon/testing'
+import { startShowdownHalf } from '../addon/showdown'
+import { SAID } from '../practice/live-said'
+import { joinGame } from './live-join'
+
+// Invented names and rooms. The Showdown half and the page half of the add-on run over one fake
+// store (src/web/addon/testing.ts); the game is a fake that records what the page hands it.
+
+/** A fake game: every message, rejoin and answer the page hands it, in order. */
+function fakeGame() {
+  const calls: (
+    | { receive: string; room: string }
+    | { rejoin: LiveBattle; room: string }
+    | { answered: number; refusal?: string }
+  )[] = []
+  const live = {
+    receive: (room: string, text: string) => calls.push({ receive: text, room }),
+    rejoin: (room: string, battle: LiveBattle) => calls.push({ rejoin: battle, room }),
+    answered: (press: number, refusal?: string) =>
+      calls.push({ answered: press, ...(refusal !== undefined && { refusal }) }),
+  }
+  return { live, calls }
+}
+
+/** Both tabs, the game, and the page's link line; `timers` holds each wait the page asked for. */
+function joined({ join = true } = {}) {
+  const tabs = liveTabs()
+  const game = fakeGame()
+  const lines: string[] = []
+  const timers: { ms: number; then: () => void }[] = []
+  const page = joinGame({
+    addon: tabs.addon,
+    live: game.live,
+    say: (line) => lines.push(line),
+    wait: (ms, then) => timers.push({ ms, then }),
+  })
+  if (join) page.join()
+  const line = () => lines.at(-1)
+  return { ...tabs, ...game, page, line, timers }
+}
+
+const fed = (calls: ReturnType<typeof fakeGame>['calls']) =>
+  calls.flatMap((call) => ('receive' in call ? [call.receive] : []))
+
+describe('the Gen 5 page joined through the add-on', () => {
+  // Scene: the Showdown tab holds the battle; the player presses Join my battle on our page.
+  it('hands the game every message once the player joins', () => {
+    const tabs = joined({ join: false })
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    expect(tabs.calls).toEqual([])
+    tabs.page.join()
+    tabs.receive(inRoom(TURN))
+    expect(tabs.calls).toEqual([JOIN, MOVE, TURN].map((receive) => ({ receive, room: ROOM })))
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: the page was reloaded while the add-on held a battle.
+  it('follows a battle the add-on holds when the page opens', () => {
+    const tabs = liveTabs()
+    tabs.addon.join()
+    tabs.receive(inRoom(JOIN))
+    const game = fakeGame()
+    joinGame({ addon: tabs.addon, live: game.live, say: () => undefined, wait: () => undefined })
+    expect(fed(game.calls)).toEqual([JOIN])
+  })
+
+  // Scene: the player closes the Showdown tab, then opens the battle there again.
+  it('says the Showdown tab’s state in the link line', () => {
+    const tabs = joined()
+    expect(tabs.line()).toBe(SAID.noBattle)
+    tabs.receive(inRoom(JOIN))
+    expect(tabs.line()).toBe('')
+    tabs.showdown.fire('pagehide')
+    expect(tabs.line()).toBe(SAID.closed)
+    tabs.showdown.fire('pageshow', true)
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: a stored value of another add-on's version or shape.
+  it('reads no battle of another version or shape', () => {
+    const tabs = joined()
+    tabs.shared.tab().set(RELAY_KEYS.battle, { version: RELAY_VERSION, room: ROOM, messages: 7 })
+    expect(tabs.line()).toBe(SAID.noBattle)
+    expect(tabs.calls).toEqual([])
+  })
+
+  // Scene: a pick in the game goes out through the Showdown tab; one arrives too late.
+  it('hands each pick to the Showdown tab and its answer to the game', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    expect(tabs.sent.map(({ args }) => args)).toEqual([['/choose move 1|7', ROOM]])
+    tabs.receive(inRoom(TURN), inRoom(MOVE.replace('"rqid":7', '"rqid":8')))
+    tabs.page.chose({ press: 2, choice: 'move 1|7' })
+    expect(tabs.calls.filter((call) => 'answered' in call)).toEqual([
+      { answered: 1 },
+      { answered: 2, refusal: 'late' },
+    ])
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: the Showdown tab refuses a pick for another reason than time.
+  it('says why the Showdown tab refused a pick', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.page.chose({ press: 1, choice: 'team 1|7' })
+    expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'kind' })
+    expect(tabs.line()).toBe(SAID.refusals.kind)
+    tabs.page.chose({ press: 2, choice: 'move 1|7' })
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: the browser ended the Showdown tab with no word, and the pick waits.
+  it('asks for the Showdown tab when a pick has no answer after 10 s', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.showdownStore.close()
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    expect(tabs.timers.map(({ ms }) => ms)).toEqual([10_000])
+    tabs.timers[0]?.then()
+    expect(tabs.line()).toBe(SAID.noAnswer)
+  })
+
+  // Scene: the Showdown tab was gone when the game picked; the player opens the battle again,
+  // and the server asks the same request with no choice held.
+  it('opens the menu again for a pick the reloaded tab never sent', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.showdownStore.close()
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    tabs.clock.advance(1_000)
+    const again = new FakeWindow()
+    const reloaded = fakeClient()
+    again.app = reloaded.client
+    startShowdownHalf(again, tabs.shared.tab(), tabs.clock)
+    const before = tabs.calls.length
+    for (const text of [inRoom(JOIN), inRoom(MOVE)]) reloaded.client.receive(text)
+    // The join adds nothing to the battle the game holds, so the game keeps it (no rejoin).
+    expect(tabs.calls.slice(before)).toEqual([
+      { receive: MOVE, room: ROOM },
+      { answered: 1, refusal: 'lost' },
+    ])
+    expect(tabs.line()).toBe(SAID.lost)
+  })
+
+  // Scene: the player opens the battle in a second Showdown tab; chat comes after a pick.
+  it('loses no pick to a second Showdown tab of the battle', () => {
+    const tabs = joined()
+    const next = MOVE.replace('"rqid":7', '"rqid":8')
+    tabs.receive(inRoom(JOIN), inRoom(MOVE), inRoom(TURN), inRoom(next))
+    tabs.clock.advance(1_000)
+    const second = new FakeWindow()
+    const client = fakeClient()
+    second.app = client.client
+    startShowdownHalf(second, tabs.shared.tab(), tabs.clock, 'second')
+    for (const text of [inRoom(`${JOIN}\n${TURN}`), inRoom(next)]) client.client.receive(text)
+    tabs.page.chose({ press: 1, choice: 'move 1|8' })
+    const chat = inRoom('|c|☆Bob|hi')
+    tabs.receive(chat)
+    client.client.receive(chat)
+    expect(tabs.sent.length + client.sent.length).toBe(1)
+    expect(tabs.calls.filter((call) => 'answered' in call)).toEqual([{ answered: 1 }])
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: the player closes the battle's Showdown tab and opens another battle. A press of Join
+  // counts for one battle, so the other battle waits for the next press.
+  it('feeds another battle only after the next press of Join', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN))
+    tabs.showdown.fire('pagehide')
+    const other = anotherTab(tabs, 'other')
+    other.receive(inRoom(JOIN, OTHER))
+    expect(fed(tabs.calls)).toEqual([JOIN])
+    expect(tabs.line()).toBe(SAID.closed)
+    tabs.page.join()
+    expect(tabs.calls.at(-1)).toEqual({ receive: JOIN, room: OTHER })
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: the battle ends; the add-on lets it go, and the line keeps the result.
+  it('lets the battle go at its end', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom('|\n|win|Alice'))
+    expect(fed(tabs.calls)).toEqual([JOIN, '|\n|win|Alice'])
+    expect(tabs.line()).toBe(SAID.won('Alice'))
+    expect([...tabs.shared.values.keys()]).toEqual([])
+    const calls = tabs.calls.length
+    tabs.receive(inRoom(TURN))
+    expect(tabs.calls).toHaveLength(calls)
+  })
+})

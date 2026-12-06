@@ -180,26 +180,34 @@ export function replayPlan(replay: Gen5Replay, setup: ReplaySetup): MacroStep[] 
 }
 
 /** What the direct entry is built from: the entry's numbers, the routine's build, the Pokémon
- * format, the battle's checks, the pokebw2 commit of the numbers and the gauge's numbers. */
+ * format, the battle's checks, the pokebw2 commit of the numbers and, to hide the near box's HP
+ * numbers, the gauge's numbers. */
 interface EntryInput {
   entry: EntryNumbers
   routine: RoutineBuild
   format: PkmFormat
   checks: readonly RamCheck[]
   pin: string
-  gauge: GaugeNumbers
+  gauge?: GaugeNumbers | undefined
 }
 
 /** The direct entry from power-on to the action menu with the replay's parties sealed, its
  * trainer names, the far trainer's class and the background, and the near box's HP numbers
- * hidden (a replay is a single), once the replay is checked; its notes start with the names cut
- * in a Pokémon. */
+ * hidden when the gauge comes in (a replay is a single), once the replay is checked; its notes
+ * start with the names cut in a Pokémon. */
 export function replayEntry(replay: Gen5Replay, input: EntryInput): DirectEntry {
   checkReplay(replay, input.pin)
   const { parties, notes } = sealParties(replay.parties, input.format)
-  const hpNumbers = input.gauge
+  const hpNumbers = input.gauge && { hpNumbers: input.gauge }
   const { trainers: names, opponentClass, background } = replay
-  const sides = { names, parties, style: 'single', hpNumbers, opponentClass, background } as const
+  const sides = {
+    names,
+    parties,
+    style: 'single',
+    ...hpNumbers,
+    opponentClass,
+    background,
+  } as const
   const direct = directEntry(input.entry, input.routine, sides, input.checks)
   return { ...direct, notes: [...notes, ...direct.notes] }
 }

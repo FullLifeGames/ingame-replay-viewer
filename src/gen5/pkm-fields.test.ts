@@ -200,6 +200,7 @@ describe('readPkm', () => {
       ...written,
       moves: [...BUDLING.moves, { move: 0, pp: 0, ppUps: 0 }, { move: 0, pp: 0, ppUps: 0 }],
       ivs: { hp: 31, atk: 31, def: 31, spe: 31, spa: 31, spd: 31 },
+      evs: { hp: 0, atk: 0, def: 0, spe: 0, spa: 0, spd: 0 },
       ball: 3,
       metLevel: 12,
       language: 9,
@@ -207,6 +208,17 @@ describe('readPkm', () => {
       status: 0,
       personality: 0xfafc_0500,
     })
+  })
+
+  it('writes and reads back the EVs, each in its member', () => {
+    const evs = { hp: 252, atk: 0, def: 4, spe: 252, spa: 1, spd: 255 }
+    const bytes = plainPkm({ ...BUDLING, evs }, FORMAT).bytes
+    expect(readPkm(bytes, FORMAT).evs).toEqual(evs)
+    // The invented members: spdEV at 16 of block A, then spaEV, speEV, defEV, atkEV and hpEV, two
+    // bytes apart.
+    expect([16, 18, 20, 22, 24, 26].map((at) => u16(bytes, A + at))).toEqual([
+      255, 1, 252, 4, 0, 252,
+    ])
   })
 
   it('reads a male and a genderless Pokémon, and a shiny one', () => {

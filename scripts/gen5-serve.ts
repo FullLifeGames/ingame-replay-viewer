@@ -7,7 +7,11 @@
 // (scripts/gen5-built.ts, #79). With --built it builds the page and serves the build instead,
 // for the user's own check (scripts/gen5-built.ts). Every answer is cross-origin isolated, which
 // the core's thread build needs. Both bind to 127.0.0.1 unless the command line says --host.
-// Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N]
+// --built --live adds live play (#178, scripts/live-serve.ts): the built page again as the live
+// page at /live/, the bare live page and the add-on beside it, the stand-in for Showdown's client
+// on its own port, and the local Showdown server with its random player on 127.0.0.1 alone (node
+// scripts/live-server.ts --fetch first). Ctrl-C ends them all.
+// Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live]
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 
@@ -38,6 +42,7 @@ import {
 import { licencesHtml } from './gen5-licences.ts'
 import { readLicencesInput } from './gen5-licences-read.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
+import { buildLivePages, LIVE_FOLDERS, LIVE_PORTS, startLive, type Live } from './live-serve.ts'
 
 /** Lane a's port (plan section 0); Vite moves to the next free one above it if it is taken. */
 const PORT = 5183
@@ -150,13 +155,46 @@ export async function startGen5Server(host = false): Promise<ViteDevServer> {
   return server
 }
 
+/** Lists what the guard refused Showdown's processes, once they have ended. */
+function sayRefused(live: Live): void {
+  const refused = live.showdown.refused()
+  process.stdout.write(`gen5-serve: stopped; the guard refused ${String(refused.length)}\n`)
+  for (const line of refused) process.stdout.write(`${line}\n`)
+}
+
+/**
+ * Starts live play; Ctrl-C or SIGTERM ends it, Showdown's processes included, lists what the guard
+ * refused them, then ends the process.
+ */
+async function serveLive(host: boolean): Promise<Live> {
+  await buildLivePages(LIVE_FOLDERS.serve)
+  const live = await startLive({ host, folder: LIVE_FOLDERS.serve })
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => {
+      void live
+        .stop()
+        .then(() => {
+          sayRefused(live)
+        })
+        .finally(() => process.exit(0))
+    })
+  }
+  return live
+}
+
 async function serveBuilt(argv: readonly string[]): Promise<void> {
   const options = builtServerOptions(argv)
   await buildGen5Page()
-  await startBuiltServer(options)
+  const live = options.live ? await serveLive(options.host) : undefined
+  await startBuiltServer(options, GEN5_PATHS, live?.routes)
   const where = options.host ? 'every interface' : '127.0.0.1'
   process.stdout.write(
     `gen5-serve: the built page on ${where}, port ${String(options.port)} (default ${String(BUILT_PORT)})\n`,
+  )
+  if (live === undefined) return
+  process.stdout.write(
+    `gen5-serve: live play at /live/, the stand-in on ${where}, port ${String(LIVE_PORTS.standIn)}, ` +
+      `Showdown on 127.0.0.1, port ${String(LIVE_PORTS.showdown)}\n`,
   )
 }
 
