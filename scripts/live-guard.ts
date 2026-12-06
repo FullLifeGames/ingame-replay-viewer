@@ -1,8 +1,9 @@
 // The guard of the local Showdown server (#178): a preload that keeps a Node process on the machine.
 // scripts/live-server.ts loads it with --import into the server and, through NODE_OPTIONS, into every
-// process the server starts. A TCP connection, a name lookup or a UDP datagram to any host but
-// loopback fails as a refused connection would, and one line `live-guard: refused <host>:<port>`
-// goes to stderr. A Unix socket passes. Loading it twice installs it once.
+// process the server starts. A TCP connection, a name lookup, a DNS query or a UDP datagram to any
+// host but loopback fails as a refused connection would, and one line `live-guard: refused
+// <host>:<port>` goes to stderr. A DNS query passes only for a loopback name or address, asked of
+// loopback servers alone. A Unix socket passes. Loading it twice installs it once.
 import dgram from 'node:dgram'
 import dns from 'node:dns'
 import { syncBuiltinESMExports } from 'node:module'
@@ -66,6 +67,15 @@ function guardSockets(): void {
   )
 }
 
+/** Hands `error` to a node-style callback on the next tick, as a failed call would. */
+function failLater(callback: unknown, error: Error): void {
+  if (typeof callback === 'function') {
+    process.nextTick(() => {
+      Reflect.apply(callback, null, [error])
+    })
+  }
+}
+
 function guardLookups(): void {
   replace(
     dns,
@@ -75,13 +85,7 @@ function guardLookups(): void {
         if (typeof hostname !== 'string' || isLoopback(hostname)) {
           return Reflect.apply(lookup, this, [hostname, ...rest])
         }
-        const error = refusal(`${hostname} (lookup)`, 'ENOTFOUND')
-        const callback = rest.at(-1)
-        if (typeof callback === 'function') {
-          process.nextTick(() => {
-            Reflect.apply(callback, null, [error])
-          })
-        }
+        failLater(rest.at(-1), refusal(`${hostname} (lookup)`, 'ENOTFOUND'))
         return undefined
       },
   )
@@ -94,6 +98,57 @@ function guardLookups(): void {
           ? Reflect.apply(lookup, this, [hostname, ...rest])
           : Promise.reject(refusal(`${hostname} (lookup)`, 'ENOTFOUND'))
       },
+  )
+}
+
+/** Node's DNS queries beside `lookup`, by name or by address: each asks the resolver's servers. */
+const QUERY = /^(?:resolve|reverse)/
+
+/** The host of a server as `getServers` gives it: `192.0.2.1`, `192.0.2.1:53`, `[::1]:53` or `::1`. */
+function serverHost(server: string): string {
+  const bracketed = /^\[(.*)\]/.exec(server)?.[1]
+  if (bracketed !== undefined) return bracketed
+  return net.isIPv6(server) ? server : server.replace(/:\d+$/, '')
+}
+
+/** What a query asks off the machine: its name or address, or a server; none when it stays. */
+function queryOff(subject: unknown, servers: readonly string[]): string | undefined {
+  if (typeof subject === 'string' && !isLoopback(subject)) return `${subject} (query)`
+  const server = servers.map(serverHost).find((host) => !isLoopback(host))
+  return server === undefined ? undefined : `${server} (query)`
+}
+
+/** Guards every query of `target`; `serversOf` gives the servers a call with that `this` asks. */
+function guardQueries(
+  target: object,
+  serversOf: (self: unknown) => readonly string[],
+  promised: boolean,
+): void {
+  for (const name of Object.getOwnPropertyNames(target).filter((each) => QUERY.test(each))) {
+    replace(
+      target,
+      name,
+      (query) =>
+        function (this: unknown, subject: unknown, ...rest: unknown[]) {
+          const off = queryOff(subject, serversOf(this))
+          if (off === undefined) return Reflect.apply(query, this, [subject, ...rest])
+          const error = refusal(off, 'ECONNREFUSED')
+          if (promised) return Promise.reject(error)
+          failLater(rest.at(-1), error)
+          return undefined
+        },
+    )
+  }
+}
+
+function guardQueriesAll(): void {
+  guardQueries(dns, () => dns.getServers(), false)
+  guardQueries(dns.Resolver.prototype, (self) => (self as dns.Resolver).getServers(), false)
+  guardQueries(dns.promises, () => dns.promises.getServers(), true)
+  guardQueries(
+    dns.promises.Resolver.prototype,
+    (self) => (self as dns.promises.Resolver).getServers(),
+    true,
   )
 }
 
@@ -135,6 +190,7 @@ if (marks[INSTALLED] !== true) {
   marks[INSTALLED] = true
   guardSockets()
   guardLookups()
+  guardQueriesAll()
   guardDatagrams()
   syncBuiltinESMExports()
 }

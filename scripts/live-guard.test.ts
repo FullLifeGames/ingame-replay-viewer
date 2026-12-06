@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { createSocket } from 'node:dgram'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
@@ -59,6 +60,48 @@ console.log(results.join(' '))
       'live-guard: refused example.invalid (lookup)',
       'live-guard: refused 192.0.2.1:8080',
     ])
+  })
+
+  // Each query the guard lets through goes to a closed port on loopback, so nothing leaves the
+  // machine whatever the guard does; the refused lines tell what it stopped.
+  it('refuses a DNS query for a host off the machine in every form', async () => {
+    const probe = createSocket('udp4')
+    probe.bind(0, '127.0.0.1')
+    await once(probe, 'listening')
+    const { port } = probe.address()
+    probe.close()
+    const { stdout, stderr } = await guarded(`${OUTCOME}
+import dns from 'node:dns'
+const servers = ['127.0.0.1:${String(port)}']
+dns.setServers(servers)
+dns.promises.setServers(servers)
+const resolver = new dns.Resolver({ timeout: 300, tries: 1 })
+resolver.setServers(servers)
+const promised = new dns.promises.Resolver({ timeout: 300, tries: 1 })
+promised.setServers(servers)
+const far = new dns.promises.Resolver({ timeout: 300, tries: 1 })
+far.setServers(['192.0.2.1', '[::1]:53'])
+const called = (query) => new Promise((resolve, reject) => query((error) => error ? reject(error) : resolve()))
+const results = await Promise.all([
+  outcome(called((done) => dns.resolve4('example.invalid', done))),
+  outcome(called((done) => dns.reverse('192.0.2.1', done))),
+  outcome(dns.promises.resolveTxt('example.invalid')),
+  outcome(called((done) => resolver.resolve('example.invalid', 'MX', done))),
+  outcome(promised.reverse('192.0.2.1')),
+  outcome(far.resolve4('localhost')),
+  outcome(promised.reverse('127.0.0.1')),
+])
+console.log(results.join(' '))
+`)
+    expect(stderr.trim().split('\n').sort()).toEqual([
+      'live-guard: refused 192.0.2.1 (query)',
+      'live-guard: refused 192.0.2.1 (query)',
+      'live-guard: refused 192.0.2.1 (query)',
+      'live-guard: refused example.invalid (query)',
+      'live-guard: refused example.invalid (query)',
+      'live-guard: refused example.invalid (query)',
+    ])
+    expect(stdout.trim().split(' ').slice(0, 6)).toEqual(Array(6).fill('ECONNREFUSED'))
   })
 
   it('lets a connection on loopback pass, by address and by name', async () => {
