@@ -159,8 +159,11 @@ void ReplayStream_ItemPopUp(u32 side, u32 item);
 // move is the move that traps the side's mon.
 void ReplayStream_TrapTurn(u32 side, u32 move);
 void ReplayStream_FlushTextBox(void);
-// species is the form the side's mon takes, such as SPECIES_CASTFORM_SUNNY.
+// species is the form the side's mon takes, such as SPECIES_CASTFORM_SUNNY, with the form change
+// animation and until the mon leaves the field.
 void ReplayStream_FormChange(u32 side, u32 species);
+// The same with the look (REPLAY_FORM_LOOK_*) and whether the form stays with the party slot.
+void ReplayStream_FormChangeAs(u32 side, u32 species, u32 look, bool32 lasting);
 // The side's mon Mega Evolves into species, such as SPECIES_VENUSAUR_MEGA.
 void ReplayStream_MegaEvolve(u32 side, u32 species);
 // The side's mon gathers its Z-Power, as before a Z-Move.

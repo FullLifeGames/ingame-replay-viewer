@@ -45,7 +45,7 @@ export function formChange(event: EventOf<'formChange'>, ctx: Context): void {
   ctx.note(line, found.fallback)
   if (!isForecast(cause)) ctx.note(line, notByForecast(species, cause))
   ctx.emit(line, { op: 'flushTextBox' })
-  ctx.emit(line, { op: 'formChange', side, species: found.number })
+  ctx.emit(line, { op: 'formChange', side, species: found.number, look: 'change', lasting: false })
   ctx.print(line, formChanged(ctx.mon(who)))
 }
 

@@ -144,7 +144,7 @@ export const OP_SIZE = {
   itemPopUp: 3,
   trapTurn: 3,
   flushTextBox: 0,
-  formChange: 3,
+  formChange: 5,
   showMon: 1,
   tera: 2,
   moveType: 1,
@@ -259,6 +259,12 @@ export const ANIM = {
  * line whose script shows its next thing with no `waitmessage` (#146).
  */
 export const WAIT = { shortest: 0, short: 1, med: 2, long: 3, five: 4, none: 5 } as const
+
+/**
+ * What a FORM_CHANGE shows (#171): the form change animation, the disguise's breaking
+ * (Mimikyu), or nothing, as the game changes a form at a switch-out (Palafin's Zero to Hero).
+ */
+export const FORM_LOOK = { change: 0, disguise: 1, none: 2 } as const
 
 /**
  * PAUSE's lead: the frames the ROM waits past the wait, one less than the commands the game's

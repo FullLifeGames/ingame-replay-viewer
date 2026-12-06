@@ -7,10 +7,13 @@ import { speciesOf } from '../tables/lookup'
 import { pause, plain, popUp, printWait, streamOfLog } from '../testing'
 
 const CASTFORM_IN = '|switch|p2a: Castform|Castform|100/100'
+// Castform's Forecast plays the form change animation, and the form leaves with the mon (#171).
 const formChange = (name: string) => ({
   op: 'formChange',
   side: 'far',
   species: speciesOf(name).number,
+  look: 'change',
+  lasting: false,
 })
 const megaEvolve = (name: string) => ({
   op: 'megaEvolve',
@@ -104,11 +107,7 @@ describe('a form change by anything but Forecast', () => {
 
   it('names a form the expansion lacks and shows its base species', () => {
     const lines = ['|-formechange|p2a: Tyranitar|Rockruff-Dusk|[msg]|[from] ability: Forecast']
-    expect(sceneFrom(NEXT, ...lines)).toContainEqual({
-      op: 'formChange',
-      side: 'far',
-      species: speciesOf('Rockruff').number,
-    })
+    expect(sceneFrom(NEXT, ...lines)).toContainEqual(formChange('Rockruff'))
     expect(fallbacksOf(...lines).map(({ kind }) => kind)).toEqual(['form'])
   })
 })

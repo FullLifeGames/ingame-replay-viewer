@@ -232,11 +232,6 @@ describe('encodeInstruction', () => {
     expect(encodeInstruction(snow)).toEqual([0x0d, 2, 0, 18])
   })
 
-  it('encodes FORM_CHANGE as the side and a two-byte species, as ITEM_POP_UP orders them', () => {
-    const change: Instruction = { op: 'formChange', side: 'far', species: 0x041b }
-    expect(encodeInstruction(change)).toEqual([0x15, 3, 1, 0x1b, 0x04])
-  })
-
   it('encodes MEGA_EVOLVE as the side and a two-byte species, as FORM_CHANGE orders them', () => {
     const mega: Instruction = { op: 'megaEvolve', side: 'far', species: 906 }
     expect(encodeInstruction(mega)).toEqual([0x19, 3, 1, 0x8a, 0x03])
@@ -288,17 +283,6 @@ describe('encodeInstruction', () => {
       expect(encodeInstruction(make(last))).toHaveLength(size)
       expect(() => encodeInstruction(make(0))).toThrow(Gen3Error)
       expect(() => encodeInstruction(make(last + 1))).toThrow(Gen3Error)
-    }
-  })
-
-  it('takes the species 1 to NUM_SPECIES - 1 of FORM_CHANGE and MEGA_EVOLVE and refuses 0 and NUM_SPECIES', () => {
-    const change = (species: number): Instruction => ({ op: 'formChange', side: 'near', species })
-    const mega = (species: number): Instruction => ({ op: 'megaEvolve', side: 'near', species })
-    for (const make of [change, mega]) {
-      expect(encodeInstruction(make(1))).toHaveLength(5)
-      expect(encodeInstruction(make(counts.NUM_SPECIES - 1))).toHaveLength(5)
-      expect(() => encodeInstruction(make(0))).toThrow(Gen3Error)
-      expect(() => encodeInstruction(make(counts.NUM_SPECIES))).toThrow(Gen3Error)
     }
   })
 

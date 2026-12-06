@@ -118,6 +118,10 @@ _Avoid_: delay, hold time
 The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset
 
+**Lasting form change**:
+A form change that stays with the Pokémon's party slot after it leaves the field: Ash-Greninja, a busted Mimikyu, Palafin's Hero form. Showdown logs it as `detailschange`. FORM_CHANGE carries it with its lasting mark, and SWITCH_IN brings the Pokémon back in that form. A form change without the mark, such as Castform's Forecast, ends when the Pokémon leaves.
+_Avoid_: permanent forme change
+
 **Team table**:
 The start of an instruction stream that names both trainers and their teams, so the renderer can set up the battle before the first instruction.
 _Avoid_: header, roster

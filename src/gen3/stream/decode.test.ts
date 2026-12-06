@@ -298,7 +298,13 @@ describe('decodeStream', () => {
     const move: Instruction = { op: 'move', user: 'far', target: 'near', move: 1, animTurn: 0 }
     const ability: Instruction = { op: 'ability', side: 'near', ability: 1, show: true }
     const item: Instruction = { op: 'item', side: 'far', slot: 0, item: 1 }
-    const change: Instruction = { op: 'formChange', side: 'near', species: 1 }
+    const change: Instruction = {
+      op: 'formChange',
+      side: 'near',
+      species: 1,
+      look: 'none',
+      lasting: true,
+    }
     const mega: Instruction = { op: 'megaEvolve', side: 'far', species: 1 }
     const cases: [Instruction, number, number, RegExp][] = [
       [move, 2, counts.MOVES_COUNT_ALL, /move move 935/],

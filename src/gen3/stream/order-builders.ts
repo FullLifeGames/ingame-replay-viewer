@@ -53,6 +53,8 @@ export const formChange = (side: BattlerPosition): Instruction => ({
   op: 'formChange',
   side,
   species: 1051,
+  look: 'change',
+  lasting: false,
 })
 export const showMon = (side: BattlerPosition): Instruction => ({ op: 'showMon', side })
 export const illusionOff = (side: BattlerPosition): Instruction => ({

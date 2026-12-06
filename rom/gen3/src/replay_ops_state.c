@@ -152,19 +152,34 @@ static void ShowFormSpecies(u32 battler, u32 species)
         SetBattlerShadowSpriteCallback(battler, species);
 }
 
+// The animation of each FORM_CHANGE look but REPLAY_FORM_LOOK_NONE.
+static const u16 sFormChangeAnims[] =
+{
+    [REPLAY_FORM_LOOK_CHANGE]   = B_ANIM_FORM_CHANGE,
+    [REPLAY_FORM_LOOK_DISGUISE] = B_ANIM_FORM_CHANGE_DISGUISE,
+};
+
 // FORM_CHANGE: the side's mon takes another form, as BattleScript_BattlerFormChangeWithString
 // changes it between the ability pop-up and STRINGID_PKMNTRANSFORMED, which come as ABILITY and
-// PRINT, with B_ANIM_FORM_CHANGE between the two halves. A switch brings the form of the team
-// table back (Replay_PutMonOnField).
+// PRINT, with the look's animation between the two halves: B_ANIM_FORM_CHANGE, or
+// B_ANIM_FORM_CHANGE_DISGUISE as BattleScript_BattlerFormChangeDisguise plays it. A change with no
+// look sets the species alone and draws nothing, as TryBattleFormChange does at a switch-out
+// (Palafin's Zero to Hero). A switch brings the form of the team table back
+// (Replay_PutMonOnField), unless the change is lasting (#171): then the party slot keeps it.
 bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
     u32 species = Replay_ReadU16(operands + 1);
+    u32 look = operands[3];
 
     if (step == 0)
     {
         SetFormSpecies(battler, species);
-        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_FORM_CHANGE, 0);
+        if (operands[4])
+            Replay_KeepForm(battler, species);
+        if (look == REPLAY_FORM_LOOK_NONE)
+            return TRUE;
+        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, sFormChangeAnims[look], 0);
         MarkBattlerForControllerExec(battler);
         return FALSE;
     }

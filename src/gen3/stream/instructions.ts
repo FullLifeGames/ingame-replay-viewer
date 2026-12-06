@@ -9,6 +9,7 @@ import {
   ANIM,
   ARROWS,
   EFFECTIVENESS,
+  FORM_LOOK,
   type BattlerPosition,
   type BattleType,
   GENDER,
@@ -37,6 +38,7 @@ type Effectiveness = keyof typeof EFFECTIVENESS
 export type Volatile = keyof typeof VOLATILE
 export type Anim = keyof typeof ANIM
 export type Wait = keyof typeof WAIT
+type FormLook = keyof typeof FORM_LOOK
 
 interface OnSide {
   /** The battler's position; in a single, its side. */
@@ -89,8 +91,16 @@ interface Operands {
   trapTurn: OnSide & { readonly move: number }
   /** The text box emptied, as a battle script's `flushtextbox`; no operands. */
   flushTextBox: unknown
-  /** The side's mon takes the form of `species` (Castform's Forecast) until it leaves the field. */
-  formChange: OnSide & { readonly species: number }
+  /**
+   * The side's mon takes the form of `species` with the `look` the game shows. A form that is not
+   * `lasting` (Castform's Forecast) goes when the mon leaves the field; a lasting one (Mimikyu's
+   * busted disguise, Ash-Greninja, Palafin's Hero form) stays with its party slot (#171).
+   */
+  formChange: OnSide & {
+    readonly species: number
+    readonly look: FormLook
+    readonly lasting: boolean
+  }
   /**
    * The side's mon shown again with no animation, as the game shows a Fly, Dig, Dive or Bounce
    * user whose hit turn plays no move animation (the controller's sprite invisibility command).
@@ -263,6 +273,8 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   formChange: [
     ['side', side],
     ['species', species],
+    ['look', { enum: FORM_LOOK }],
+    ['lasting', 'bool'],
   ],
   showMon: [['side', side]],
   tera: [

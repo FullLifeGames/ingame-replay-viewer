@@ -1,0 +1,162 @@
+#include "global.h"
+#include "battle.h"
+#include "battle_anim.h"
+#include "pokemon.h"
+#include "test/replay_test.h"
+#include "constants/battle_anim.h"
+#include "constants/species.h"
+
+// Lasting form changes (#171): FORM_CHANGE's look picks what the game shows, and a lasting form
+// stays with its party slot, so SWITCH_IN brings the mon back in it where a form that is not
+// lasting goes back to the team table's species. Headless tests skip the animations and record
+// them, so they read the order in SCENE and the species in THEN.
+
+// The mon of the far side's slot 0 on the field against Wobbuffet, Wobbuffet behind it.
+static void StartBattle(u32 species)
+{
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 0, species, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+}
+
+// The far mon leaves for slot 1 and comes back.
+static void SwitchOutAndBack(void)
+{
+    ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+    ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+    ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+}
+
+static u32 GetFarTransformSpecies(void)
+{
+    return gBattleSpritesDataPtr->battlerData[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].transformSpecies;
+}
+
+// Battle Bond: BattleScript_BattleBondActivatesOnMoveEndAttacker changes the form with
+// B_ANIM_FORM_CHANGE, and the game keeps Ash-Greninja until the battle ends.
+REPLAY_TEST("A lasting FORM_CHANGE comes back after WITHDRAW and SWITCH_IN")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_GRENINJA);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_GRENINJA_ASH, REPLAY_FORM_LOOK_CHANGE, TRUE);
+        SwitchOutAndBack();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FORM_CHANGE, farMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_GRENINJA_ASH);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_GRENINJA_ASH);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][1], MON_DATA_SPECIES), SPECIES_WOBBUFFET);
+    }
+}
+
+// The mark stays with the party slot that changed: the mon that comes in for it takes the species
+// of its own team table.
+REPLAY_TEST("A lasting FORM_CHANGE stays with its party slot alone")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_GRENINJA);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_GRENINJA_ASH, REPLAY_FORM_LOOK_CHANGE, TRUE);
+        ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+        ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_WOBBUFFET);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_GRENINJA_ASH);
+    }
+}
+
+// Disguise: BattleScript_BattlerFormChangeDisguise plays B_ANIM_FORM_CHANGE_DISGUISE, and the busted
+// form lasts.
+REPLAY_TEST("The disguise look plays B_ANIM_FORM_CHANGE_DISGUISE")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_MIMIKYU_DISGUISED);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_MIMIKYU_BUSTED, REPLAY_FORM_LOOK_DISGUISE, TRUE);
+        SwitchOutAndBack();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FORM_CHANGE_DISGUISE, farMon);
+        NOT ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FORM_CHANGE, farMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_MIMIKYU_BUSTED);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_MIMIKYU_BUSTED);
+    }
+}
+
+// Zero to Hero: the game changes Palafin's form as it switches out (TryBattleFormChange with
+// FORM_CHANGE_BATTLE_SWITCH_OUT), which sets the species and draws nothing.
+REPLAY_TEST("No look plays no animation and leaves the sprite and the healthbox alone")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_PALAFIN_ZERO);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_PALAFIN_HERO, REPLAY_FORM_LOOK_NONE, TRUE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        NONE_OF
+        {
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FORM_CHANGE, farMon);
+            ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FORM_CHANGE_DISGUISE, farMon);
+        }
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_PALAFIN_HERO);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_PALAFIN_HERO);
+        EXPECT_EQ(GetFarTransformSpecies(), SPECIES_NONE);
+    }
+}
+
+// Palafin comes back as Hero at its next switch-in, where Zero to Hero's pop-up follows.
+REPLAY_TEST("A lasting FORM_CHANGE with no look comes back at the next SWITCH_IN")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_PALAFIN_ZERO);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_PALAFIN_HERO, REPLAY_FORM_LOOK_NONE, TRUE);
+        SwitchOutAndBack();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_PALAFIN_HERO);
+    }
+}
+
+// A form that is not lasting still goes when the mon leaves, though the other side's slot 0 holds a
+// lasting one: the mark belongs to a side's party slot.
+REPLAY_TEST("A FORM_CHANGE that is not lasting goes back to the team table's species at SWITCH_IN")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_CASTFORM);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_NEAR, SPECIES_PALAFIN_HERO, REPLAY_FORM_LOOK_NONE, TRUE);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_CASTFORM_SUNNY, REPLAY_FORM_LOOK_CHANGE, FALSE);
+        SwitchOutAndBack();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(farMon->species, SPECIES_CASTFORM);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_CASTFORM);
+    }
+}

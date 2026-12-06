@@ -256,7 +256,12 @@ void ReplayStream_FlushTextBox(void)
 
 void ReplayStream_FormChange(u32 side, u32 species)
 {
-    const u8 operands[REPLAY_OP_FORM_CHANGE_SIZE] = { side, species, species >> 8 };
+    ReplayStream_FormChangeAs(side, species, REPLAY_FORM_LOOK_CHANGE, FALSE);
+}
+
+void ReplayStream_FormChangeAs(u32 side, u32 species, u32 look, bool32 lasting)
+{
+    const u8 operands[REPLAY_OP_FORM_CHANGE_SIZE] = { side, species, species >> 8, look, lasting };
     ReplayStream_Op(REPLAY_OP_FORM_CHANGE, REPLAY_OP_FORM_CHANGE_SIZE, operands);
 }
 

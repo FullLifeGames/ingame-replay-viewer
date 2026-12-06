@@ -38,6 +38,7 @@ struct ReplayState
     void (*upstreamIntro)(void);
     u16 wait;
     u16 printWait; // the frames the next PRINT waits after its text: B_WAIT_TIME_LONG or a PRINT_WAIT's
+    u16 lastingForms[NUM_BATTLE_SIDES][PARTY_SIZE]; // the lasting form of each party slot, or SPECIES_NONE
     u8 step;
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
     u8 end; // enum ReplayEnd
@@ -340,9 +341,12 @@ u32 Replay_GetStatus1(u32 status)
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
 {
     struct Pokemon *mon = &GetBattlerParty(battler)[slot];
-    u32 species = Replay_ReadU16(Replay_GetMon(sReplay.stream, GetBattlerSide(battler), slot) + REPLAY_MON_OFFSET_SPECIES);
+    u32 side = GetBattlerSide(battler);
+    u32 species = sReplay.lastingForms[side][slot];
     u32 status1 = sStatus1[status];
 
+    if (species == SPECIES_NONE)
+        species = Replay_ReadU16(Replay_GetMon(sReplay.stream, side, slot) + REPLAY_MON_OFFSET_SPECIES);
     gBattlerPartyIndexes[battler] = slot;
     if (GetActiveGimmick(battler) != GIMMICK_MEGA)
         SetMonData(mon, MON_DATA_SPECIES, &species);
@@ -350,6 +354,11 @@ void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
     SetMonData(mon, MON_DATA_HP, &hp);
     SetMonData(mon, MON_DATA_STATUS, &status1);
     PokemonToBattleMon(mon, &gBattleMons[battler]);
+}
+
+void Replay_KeepForm(u32 battler, u32 species)
+{
+    sReplay.lastingForms[GetBattlerSide(battler)][gBattlerPartyIndexes[battler]] = species;
 }
 
 // The text is broken into the text box's lines with scroll prompts as

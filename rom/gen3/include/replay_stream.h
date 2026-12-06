@@ -99,7 +99,7 @@
 #define REPLAY_OP_ITEM_POP_UP    0x12 // side u8, item u16 (ITEM_*): the pop-up of a held item that takes effect
 #define REPLAY_OP_TRAP_TURN      0x13 // side u8, move u16 (MOVE_*): the trapping move
 #define REPLAY_OP_FLUSH_TEXT_BOX 0x14 // no operands: empties the text box, as flushtextbox does
-#define REPLAY_OP_FORM_CHANGE    0x15 // side u8, species u16 (SPECIES_*, not SPECIES_NONE): the mon's form until it leaves the field
+#define REPLAY_OP_FORM_CHANGE    0x15 // side u8, species u16 (SPECIES_*, not SPECIES_NONE), look u8 (REPLAY_FORM_LOOK_*), lasting u8: the mon's form until it leaves the field, or with its party slot when lasting
 #define REPLAY_OP_SHOW_MON       0x16 // side u8: shows the mon's sprite again, with no animation
 #define REPLAY_OP_TERA           0x17 // side u8, teraType u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the mon Terastallizes
 #define REPLAY_OP_MOVE_TYPE      0x18 // type u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the type the next MOVE's animation reads
@@ -134,7 +134,7 @@
 #define REPLAY_OP_ITEM_POP_UP_SIZE    3
 #define REPLAY_OP_TRAP_TURN_SIZE      3
 #define REPLAY_OP_FLUSH_TEXT_BOX_SIZE 0
-#define REPLAY_OP_FORM_CHANGE_SIZE    3
+#define REPLAY_OP_FORM_CHANGE_SIZE    5
 #define REPLAY_OP_SHOW_MON_SIZE       1
 #define REPLAY_OP_TERA_SIZE           2
 #define REPLAY_OP_MOVE_TYPE_SIZE      1
@@ -254,6 +254,12 @@
 #define REPLAY_WAIT_LONG     3
 #define REPLAY_WAIT_FIVE     4
 #define REPLAY_WAIT_NONE     5
+
+// What a FORM_CHANGE shows (#171): B_ANIM_FORM_CHANGE, B_ANIM_FORM_CHANGE_DISGUISE (Mimikyu's
+// disguise breaking), or nothing, as the game changes a form at a switch-out (Palafin's Zero to Hero).
+#define REPLAY_FORM_LOOK_CHANGE   0
+#define REPLAY_FORM_LOOK_DISGUISE 1
+#define REPLAY_FORM_LOOK_NONE     2
 
 // PAUSE's lead: the frames the interpreter waits past the wait, one less than the commands the
 // game's script runs between its pause and its pop-up, one a frame (#172). Trace's and the form

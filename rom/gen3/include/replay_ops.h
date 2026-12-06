@@ -16,8 +16,12 @@ void Replay_Wait(u32 frames);
 
 // A party mon takes the field: its party slot gets the species of the stream's team table, the
 // HP, at most its max HP, and the status (REPLAY_STATUS_*), and the battler's battle mon is made
-// from it.
+// from it. A Mega keeps its species, and a slot with a lasting form gets that form.
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status);
+
+// The battler's party slot keeps species as its lasting form (FORM_CHANGE's lasting mark, #171)
+// until the replay ends: Replay_PutMonOnField brings the mon back in it.
+void Replay_KeepForm(u32 battler, u32 species);
 
 // The status1 of a REPLAY_STATUS_*.
 u32 Replay_GetStatus1(u32 status);
