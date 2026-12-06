@@ -10,6 +10,7 @@
 import { createSign } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 
+import { toID } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { answerTo } from '../src/live/answer.ts'
@@ -94,8 +95,6 @@ export interface Opponent {
   stop(): void
 }
 
-const toId = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '')
-
 interface Room {
   battle: LiveBattle
   /** The request ID the player answered, and the one it left to the server. */
@@ -135,7 +134,7 @@ const REGISTERED = '2'
 function nameCommand(name: string, challenge: string, key: KeyObject | undefined): string {
   if (key === undefined) return `/trn ${name},0,`
   const seconds = String(Math.floor(Date.now() / 1000))
-  const data = [challenge, toId(name), REGISTERED, seconds, SIGNED_HOST].join(',')
+  const data = [challenge, toID(name), REGISTERED, seconds, SIGNED_HOST].join(',')
   const signature = createSign(SIGN_IN_ALGORITHM).update(data).sign(key, 'hex')
   return `/trn ${name},1,${data};${signature}`
 }
@@ -159,13 +158,13 @@ function serverReply(
   { name, key, team }: Self,
 ): { commands: string[]; named: boolean } {
   const [, kind, first = '', second = '', ...rest] = line.split('|')
-  const me = toId(name)
+  const me = toID(name)
   if (kind === 'challstr') return { commands: [nameCommand(name, second, key)], named: false }
-  if (kind === 'updateuser') return { commands: [], named: toId(first) === me && second === '1' }
+  if (kind === 'updateuser') return { commands: [], named: toID(first) === me && second === '1' }
   const challenged =
     kind === 'pm' &&
-    toId(second) === me &&
-    toId(first) !== me &&
+    toID(second) === me &&
+    toID(first) !== me &&
     /^\/challenge [^|]/.test(rest.join('|'))
   return { commands: challenged ? accepted(first.slice(1), team) : [], named: false }
 }

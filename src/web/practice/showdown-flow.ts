@@ -5,9 +5,11 @@
 // add-on. At `/battle-…` it names the player again and joins the battle. Pure: the page
 // (showdown.ts) runs the socket and the timer.
 
+import { toID } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
 import { answerTo } from '../../live/answer'
+import { BATTLE_ROOM } from '../../live/relay'
 import { PRACTICE_FOE, PRACTICE_FORMAT } from './live-names'
 
 /** A command for the server: `room|text`, with an empty room for a command outside any room. */
@@ -61,11 +63,7 @@ export interface Step {
 const NAME_TRIES = 5
 const NAME_RETRY_MS = 1000
 
-const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 const PRACTICE_NAME = /^Practice \d{4}$/
-
-/** Showdown's ID of a name: lower case letters and digits. */
-const toId = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '')
 
 /** The name the session kept, or a new one. */
 export const keptName = (stored: string | null | undefined, random: () => number): string =>
@@ -108,7 +106,7 @@ function globalStep(flow: Flow, line: string): Step {
   if (kind === 'popup') {
     return { flow, commands: [], popup: [first, ...rest].join('|').replaceAll('||', '\n') }
   }
-  if (toId(first) !== toId(flow.name)) return { flow, commands: [] }
+  if (toID(first) !== toID(flow.name)) return { flow, commands: [] }
   if (kind === 'nametaken') return takenStep(flow)
   return kind === 'updateuser' && rest[0] === '1' ? namedStep(flow) : { flow, commands: [] }
 }

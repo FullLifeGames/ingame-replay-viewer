@@ -96,7 +96,8 @@ export const NO_RELAY: Relay = { messages: [], state: 'playing', press: 0, joins
 /** How long a press of "Join my battle" lets the battle out. */
 const WANTED_FOR = 2 * 60 * 60 * 1000
 
-const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
+/** A battle room's ID: `battle-<format>-<number>`, with a password part for a hidden battle. */
+export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 
 /** The only choices that leave: a move or a switch, with the request's ID. */
 const MOVE_OR_SWITCH = /^(?:move [1-4]|switch [1-6])\|(\d+)$/
