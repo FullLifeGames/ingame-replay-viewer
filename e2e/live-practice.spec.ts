@@ -278,7 +278,11 @@ function checkFrames(run: Run): void {
 /** The server sends a join's log after the join, in a message of its own. */
 const FIRST_TURN = /^\|turn\|1$/m
 
-/** Each frame S got for the battle that is no join, against the battle as it stood at turn 1. */
+/**
+ * Each line from the first chat line on in a frame S got for the battle that is no join, read
+ * alone against the battle as it stood at turn 1: it leaves the log as it was. Returns the count of
+ * lines read.
+ */
 function checkChat(frames: Frames): number {
   const bodies = frames.received
     .filter((frame) => frame.startsWith('>battle-'))
@@ -292,12 +296,11 @@ function checkChat(frames: Frames): number {
   const chatted = bodies
     .filter((body) => !messageOf(body).joins)
     .filter((body) => messageOf(body).chat.length > 0)
-  for (const body of chatted) {
-    for (const line of messageOf(body).chat.slice(1)) {
-      expect(receive(started, line.text).log, line.text).toBe(started.log)
-    }
+  const lines = chatted.flatMap((body) => messageOf(body).chat)
+  for (const line of lines) {
+    expect(receive(started, line.text).log, line.text).toBe(started.log)
   }
-  return chatted.length
+  return lines.length
 }
 
 test('plays a practice battle to its end through the add-on', async ({ browser }) => {
@@ -312,9 +315,9 @@ test('plays a practice battle to its end through the add-on', async ({ browser }
   await test.step('sends each choice as one /choose and nothing else', () => {
     checkFrames(run)
   })
-  const chatFrames = await test.step('puts no battle line after a chat line in one message', () =>
+  const chatLines = await test.step('keeps the chat out of the battle’s log', () =>
     checkChat(frames))
-  expect(chatFrames, 'frames with chat').toBeGreaterThanOrEqual(2)
+  expect(chatLines, 'chat lines read').toBeGreaterThanOrEqual(2)
   await test.step('deletes the battle at the end', async () => {
     const left = () => Object.values(RELAY_KEYS).filter((key) => tabs.store.has(key))
     await expect.poll(left).toEqual([])
@@ -333,7 +336,7 @@ test('plays a practice battle to its end through the add-on', async ({ browser }
   const { challengedAt = NaN, initAt = NaN } = frames
   const toInit = ((initAt - challengedAt) / 1000).toFixed(1)
   process.stdout.write(
-    `live-practice: ${PRACTICE_FORMAT}, ${toInit} s from the challenge to |init|, ${String(turns)} turns, ${String(presses)} presses, ${String(chatFrames)} frames with chat; refused ${JSON.stringify(refused)}\n`,
+    `live-practice: ${PRACTICE_FORMAT}, ${toInit} s from the challenge to |init|, ${String(turns)} turns, ${String(presses)} presses, ${String(chatLines)} chat lines; refused ${JSON.stringify(refused)}\n`,
   )
   await tabs.context.close()
 })
