@@ -2,6 +2,7 @@
 // values in the script manager's storage; both of its halves follow these rules, and our page reads
 // the battle from them. Pure: the add-on bundles this module, so it reads messages without the dex.
 
+import type { Claim } from './claim'
 import { messageOf } from './message'
 import type { Message } from './message'
 
@@ -25,7 +26,7 @@ export const RELAY_KEYS = {
  * server has no such battle or the tab left it. `closed`: the tab was closed. `unknown-client`: the
  * add-on found no Showdown client to hook.
  */
-type RelayState = 'playing' | 'reload' | 'gone' | 'closed' | 'unknown-client'
+export type RelayState = 'playing' | 'reload' | 'gone' | 'closed' | 'unknown-client'
 
 /** Why the Showdown tab sent no command for a choice. */
 type Refusal = 'version' | 'shape' | 'room' | 'repeat' | 'kind' | 'late' | 'no-battle'
@@ -41,6 +42,8 @@ export interface BattleValue {
   /** The server's messages without their room line, one each, from the last join on. */
   readonly messages: readonly string[]
   readonly state: RelayState
+  /** The tab that wrote the value, as `src/live/claim.ts` judges it. */
+  readonly claim?: Claim
 }
 
 export interface ChoiceValue {
@@ -67,6 +70,8 @@ export interface Relay {
   readonly requestId?: number | undefined
   /** The last press the tab took. */
   readonly press: number
+  /** Counts the joins the tab received. */
+  readonly joins: number
 }
 
 /** A command for Showdown's client, with the room it goes to. */
@@ -83,7 +88,7 @@ export interface Judged {
 }
 
 /** A Showdown tab before its first battle message. */
-export const NO_RELAY: Relay = { messages: [], state: 'playing', press: 0 }
+export const NO_RELAY: Relay = { messages: [], state: 'playing', press: 0, joins: 0 }
 
 /** How long a press of "Join my battle" lets the battle out. */
 const WANTED_FOR = 2 * 60 * 60 * 1000
@@ -92,9 +97,6 @@ const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 
 /** The only choices that leave: a move or a switch, with the request's ID. */
 const MOVE_OR_SWITCH = /^(?:move [1-4]|switch [1-6])\|(\d+)$/
-
-/** The states in which a tab holds no battle another tab must leave alone. */
-const LET_GO: ReadonlySet<RelayState> = new Set(['gone', 'closed', 'unknown-client'])
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -148,7 +150,7 @@ export function relayed(relay: Relay, text: string): Relay {
   const message = messageOf(body)
   if (message.joins) {
     const requestId = requestIdAfter(undefined, message)
-    return { ...relay, room, messages: [body], state: 'playing', requestId }
+    return { ...relay, room, messages: [body], state: 'playing', requestId, joins: relay.joins + 1 }
   }
   if (relay.room === undefined) return { ...relay, room, state: 'reload' }
   if (relay.state === 'reload') return relay
@@ -176,15 +178,6 @@ export function isWanted(value: unknown, now: number): value is WantedValue {
     return false
   }
   return value.at <= now && now - value.at < WANTED_FOR
-}
-
-/**
- * Whether a tab that follows `room` may write over `stored`, the value in `irv-battle`: the first
- * battle tab claims the relay, and a second one writes nothing while the first plays.
- */
-export function mayWrite(stored: unknown, room: string | undefined): boolean {
-  if (!isRecord(stored) || stored.version !== RELAY_VERSION) return true
-  return stored.room === room || LET_GO.has(stored.state as RelayState)
 }
 
 const STATES: ReadonlySet<unknown> = new Set<RelayState>([

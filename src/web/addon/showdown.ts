@@ -2,12 +2,13 @@
 // battle's messages, writes them for our page once the player pressed "Join my battle", and hands
 // each choice of our page to the client's own `send`. Past its start it runs on no timer.
 
+import { mayWrite } from '../../live/claim'
+import type { Claim } from '../../live/claim'
 import {
   battleValue,
   closing,
   commandFor,
   isWanted,
-  mayWrite,
   NO_RELAY,
   pressOf,
   relayed,
@@ -46,6 +47,7 @@ interface Half {
   readonly store: Store
   readonly clock: Clock
   relay: Relay
+  claim: Claim
   client?: Client
 }
 
@@ -81,18 +83,20 @@ export function wrapReceive(client: Client, onText: (text: string) => void): voi
 const isWantedNow = ({ store, clock }: Half): boolean =>
   isWanted(store.get(RELAY_KEYS.wanted), clock.now())
 
-/** Whether this tab may write the battle: the first battle tab claims it. */
-const owns = ({ store, relay }: Half): boolean => mayWrite(store.get(RELAY_KEYS.battle), relay.room)
+/** Whether this tab may write the battle: the tab with the battle's last join holds it. */
+const owns = ({ store, relay, claim }: Half): boolean =>
+  mayWrite(store.get(RELAY_KEYS.battle), relay, claim)
 
 function write(half: Half): void {
   const value = battleValue(half.relay)
   if (value !== undefined && isWantedNow(half) && owns(half)) {
-    half.store.set(RELAY_KEYS.battle, value)
+    half.store.set(RELAY_KEYS.battle, { ...value, claim: half.claim })
   }
 }
 
 function change(half: Half, relay: Relay): void {
   if (relay === half.relay) return
+  if (relay.joins !== half.relay.joins) half.claim = { ...half.claim, joined: half.clock.now() }
   half.relay = relay
   write(half)
 }
@@ -143,13 +147,21 @@ function look(half: Half, win: ShowdownWindow): void {
   })
 }
 
+/** A tab's own ID: two tabs that join at the same time still differ by it. */
+const drawTab = (): string => Math.random().toString(36).slice(2)
+
 /**
  * Starts the Showdown half. After a reload its press count goes on from the stored answer, so a
- * choice it sent before is never sent again.
+ * choice it sent before is never sent again. `tab` names the tab in its claim on the battle.
  */
-export function startShowdownHalf(win: ShowdownWindow, store: Store, clock: Clock): void {
+export function startShowdownHalf(
+  win: ShowdownWindow,
+  store: Store,
+  clock: Clock,
+  tab = drawTab(),
+): void {
   const relay = { ...NO_RELAY, press: pressOf(store.get(RELAY_KEYS.sent)) }
-  const half: Half = { store, clock, relay }
+  const half: Half = { store, clock, relay, claim: { tab, joined: 0 } }
   store.listen(RELAY_KEYS.wanted, (value) => {
     onWanted(half, value)
   })

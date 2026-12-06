@@ -6,7 +6,6 @@ import {
   commandFor,
   goesOn,
   isWanted,
-  mayWrite,
   NO_RELAY,
   relayed,
   RELAY_KEYS,
@@ -132,26 +131,6 @@ describe('what leaves the Showdown tab', () => {
     ]) {
       expect(isWanted(value, NOW), JSON.stringify(value)).toBe(false)
     }
-  })
-
-  it('claims the battle for the first tab', () => {
-    const stored = (room: string, state: string): object => ({
-      version: RELAY_VERSION,
-      room,
-      messages: [],
-      state,
-    })
-    expect(mayWrite(stored(OTHER, 'playing'), ROOM)).toBe(false)
-    expect(mayWrite(stored(OTHER, 'reload'), ROOM)).toBe(false)
-    expect(mayWrite(stored(OTHER, 'playing'), undefined)).toBe(false)
-    expect(mayWrite(undefined, ROOM)).toBe(true)
-    expect(mayWrite(stored(ROOM, 'playing'), ROOM)).toBe(true)
-    expect(mayWrite(stored(OTHER, 'gone'), ROOM)).toBe(true)
-    expect(mayWrite(stored(OTHER, 'closed'), ROOM)).toBe(true)
-    expect(mayWrite({ version: RELAY_VERSION, messages: [], state: 'unknown-client' }, ROOM)).toBe(
-      true,
-    )
-    expect(mayWrite({ ...stored(OTHER, 'playing'), version: 2 }, ROOM)).toBe(true)
   })
 
   it('marks a closed tab, and keeps a battle that is gone', () => {

@@ -175,7 +175,7 @@ export function liveTabs() {
   const fake = fakeClient()
   showdown.app = fake.client
   const showdownStore = shared.tab()
-  startShowdownHalf(showdown, showdownStore, clock)
+  startShowdownHalf(showdown, showdownStore, clock, 'first')
   const page = new FakeWindow({ mark: true })
   startPageHalf(page, shared.tab(), clock.now)
   /** The client's own `receive` as the page calls it, with the add-on's wrapper on it. */

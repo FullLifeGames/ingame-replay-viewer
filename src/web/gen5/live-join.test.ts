@@ -134,6 +134,7 @@ describe('the Gen 5 page joined through the add-on', () => {
     tabs.receive(inRoom(JOIN), inRoom(MOVE))
     tabs.showdownStore.close()
     tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    tabs.clock.advance(1_000)
     const again = new FakeWindow()
     const reloaded = fakeClient()
     again.app = reloaded.client
@@ -146,6 +147,26 @@ describe('the Gen 5 page joined through the add-on', () => {
       { answered: 1, refusal: 'lost' },
     ])
     expect(tabs.line()).toBe(SAID.lost)
+  })
+
+  // Scene: the player opens the battle in a second Showdown tab; chat comes after a pick.
+  it('loses no pick to a second Showdown tab of the battle', () => {
+    const tabs = joined()
+    const next = MOVE.replace('"rqid":7', '"rqid":8')
+    tabs.receive(inRoom(JOIN), inRoom(MOVE), inRoom(TURN), inRoom(next))
+    tabs.clock.advance(1_000)
+    const second = new FakeWindow()
+    const client = fakeClient()
+    second.app = client.client
+    startShowdownHalf(second, tabs.shared.tab(), tabs.clock, 'second')
+    for (const text of [inRoom(`${JOIN}\n${TURN}`), inRoom(next)]) client.client.receive(text)
+    tabs.page.chose({ press: 1, choice: 'move 1|8' })
+    const chat = inRoom('|c|☆Bob|hi')
+    tabs.receive(chat)
+    client.client.receive(chat)
+    expect(tabs.sent.length + client.sent.length).toBe(1)
+    expect(tabs.calls.filter((call) => 'answered' in call)).toEqual([{ answered: 1 }])
+    expect(tabs.line()).toBe('')
   })
 
   // Scene: the Showdown tab follows another battle than the one the game plays.

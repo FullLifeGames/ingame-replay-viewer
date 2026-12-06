@@ -14,6 +14,7 @@ import {
   MOVE,
   ROOM,
   sharedStore,
+  TURN,
 } from './testing'
 
 describe('the Showdown client the add-on hooks', () => {
@@ -43,7 +44,7 @@ describe('the Showdown client the add-on hooks', () => {
   it('says after 10 s that it found no client, once a press is there', () => {
     const shared = sharedStore()
     const clock = new FakeClock()
-    startShowdownHalf(new FakeWindow(), shared.tab(), clock)
+    startShowdownHalf(new FakeWindow(), shared.tab(), clock, 'first')
     const page = new FakeWindow({ mark: true })
     startPageHalf(page, shared.tab(), clock.now)
     clock.advance(9_980)
@@ -54,6 +55,7 @@ describe('the Showdown client the add-on hooks', () => {
       version: RELAY_VERSION,
       messages: [],
       state: 'unknown-client',
+      claim: { tab: 'first', joined: 0 },
     })
     expect(clock.running).toBe(0)
   })
@@ -140,6 +142,7 @@ describe('the choice the add-on sends', () => {
     const tabs = playing()
     tabs.addon.choose('move 1|7')
     tabs.showdownStore.close()
+    tabs.clock.advance(1_000)
     const reloaded = new FakeWindow()
     const { client, sent } = fakeClient()
     reloaded.app = client
@@ -168,6 +171,66 @@ describe('the choice the add-on sends', () => {
       ['/choose move 1|7', ROOM],
     ])
     expect(addon.sent()).toEqual({ version: RELAY_VERSION, press })
+  })
+})
+
+describe('two Showdown tabs of the same battle', () => {
+  /** A second Showdown tab beside `liveTabs`' own, with the old client and the ID `tab`. */
+  const secondTab = (tabs: ReturnType<typeof liveTabs>, tab: string) => {
+    const window = new FakeWindow()
+    const fake = fakeClient()
+    window.app = fake.client
+    const store = tabs.shared.tab()
+    startShowdownHalf(window, store, tabs.clock, tab)
+    const receive = (...texts: string[]) => {
+      for (const text of texts) fake.client.receive(text)
+    }
+    return { ...fake, window, store, receive }
+  }
+
+  // Scene: the player opens the battle's address again in a new tab, or the phone's browser
+  // restores a tab beside one that is still open; one press in the game must send one command.
+  it('a second tab of the same battle sends nothing and writes nothing', () => {
+    const tabs = liveTabs()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.clock.advance(1_000)
+    const second = secondTab(tabs, 'second')
+    second.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.addon.join()
+    tabs.addon.choose('move 1|7')
+    expect(tabs.sent).toEqual([])
+    expect(second.sent.map(({ args }) => args)).toEqual([['/choose move 1|7', ROOM]])
+    const stored = tabs.shared.values.get(RELAY_KEYS.battle)
+    tabs.receive(inRoom(TURN))
+    tabs.showdown.fire('pagehide')
+    expect(tabs.shared.values.get(RELAY_KEYS.battle)).toBe(stored)
+  })
+
+  // Scene: the tab that held the battle reloads; its join takes the battle back.
+  it('hands the battle to the tab that received the last join', () => {
+    const tabs = liveTabs()
+    const second = secondTab(tabs, 'second')
+    second.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.clock.advance(1_000)
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.addon.join()
+    tabs.addon.choose('move 1|7')
+    expect([tabs.sent.length, second.sent.length]).toEqual([1, 0])
+    tabs.clock.advance(1_000)
+    second.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.addon.choose('move 1|7')
+    expect([tabs.sent.length, second.sent.length]).toEqual([1, 1])
+  })
+
+  // Scene: both tabs received their joins in the same millisecond.
+  it('lets one tab of two send when both joined at once', () => {
+    const tabs = liveTabs()
+    const second = secondTab(tabs, 'second')
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    second.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.addon.join()
+    tabs.addon.choose('move 1|7')
+    expect(tabs.sent.length + second.sent.length).toBe(1)
   })
 })
 
