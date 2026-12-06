@@ -1,11 +1,12 @@
-// The pause before an ability pop-up holds against the pinned tree (#134, plan §2): each script
-// of the table in pop-up-wait.ts pauses its wait before its first pop-up in battle_scripts_1.s,
-// after the script's last visible instruction or label, and the scripts the other pop-ups of the
-// test replays run pause there not at all. Each row's abilities are the ones the C of the tree
-// sends down its script (SENDERS), so an arm the expansion adds or drops fails by the ability's
-// name. The files are read in place and nothing of them is written anywhere; each block skips
-// without the tree.
-import { existsSync, readFileSync } from 'node:fs'
+// The pause before an ability pop-up holds against the pinned tree (#134, plan §2, #172): each
+// script of the table in pop-up-wait.ts pauses its wait before its first pop-up in
+// battle_scripts_1.s, after the script's last visible instruction or label, and the scripts the
+// other pop-ups of the test replays run pause there not at all. Every script #172 names has a row.
+// Each row's abilities are the ones the C of the tree sends down its script (SENDERS in
+// gen3-pop-up-senders.ts), so an arm the expansion adds or drops fails by the ability's name. The
+// files are read in place and nothing of them is written anywhere; each block skips without the
+// tree.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { toID } from '@pkmn/dex'
@@ -14,17 +15,42 @@ import { describe, expect, it } from 'vitest'
 import type { Wait } from '../src/gen3/stream/instructions.ts'
 import abilityTable from '../src/gen3/tables/abilities.json'
 import { POP_UP_WAITS } from '../src/gen3/translate/pop-up-wait.ts'
+import { armsHolding, SENDER_FILES, SENDERS, type Sources } from './gen3-pop-up-senders.ts'
 import { readerTree } from './rom-paths.ts'
 
 const SCRIPTS_FILE = join(readerTree(), 'data', 'battle_scripts_1.s')
-const C_FILES = ['battle_util.c', 'battle_stat_change.c', 'battle_script_commands.c'] as const
-type CFile = (typeof C_FILES)[number]
+
+/**
+ * The scripts #172 names, by the pop-ups of its rests: Hadron Engine, Orichalcum Pulse and Seed
+ * Sower with their scripts for a terrain or a sun already up, Flash Fire, Water Absorb's heal and
+ * its block at full HP, Sturdy's endure and its block of a one-hit KO, Magic Bounce, Hyper
+ * Cutter's script, the two form change scripts of `pause 5` and Emergency Exit's. Anticipation's
+ * `pause 5` script runs nowhere in the tree (see below).
+ */
+const NAMED = [
+  'BattleScript_HadronEngineActivates',
+  'BattleScript_HadronEngineActivatesInTerrain',
+  'BattleScript_OrichalcumPulseActivates',
+  'BattleScript_OrichalcumPulseActivatesInSun',
+  'BattleScript_SeedSowerActivates',
+  'BattleScript_FlashFireBoost',
+  'BattleScript_MoveHPDrain',
+  'BattleScript_AbilityProtectedTarget',
+  'BattleScript_SturdiedMsg',
+  'BattleScript_SturdyPreventsOHKO',
+  'BattleScript_MagicBounce',
+  'BattleScript_AbilityNoSpecificStatLoss',
+  'BattleScript_BattlerFormChange',
+  'BattleScript_BattlerFormChangeWithString',
+  'BattleScript_EmergencyExit',
+]
 
 /**
  * The scripts that the test replays' other pop-ups run (plan §0): Intimidate, Poison Heal,
- * the switch-in lines (Pressure, Mold Breaker, Teravolt, Neutralizing Gas), the Ruin abilities,
- * Iron Barbs and Rough Skin, the stat raises (Beast Boost, Dauntless Shield, Speed Boost) and
- * Cursed Body.
+ * the switch-in lines (Pressure, Mold Breaker, Teravolt, Neutralizing Gas, and Anticipation's
+ * shudder), the Ruin abilities, Iron Barbs and Rough Skin, the stat raises (Beast Boost,
+ * Dauntless Shield, Speed Boost) and Cursed Body; and Zen Mode's, which flushes the text box
+ * before its pop-up where the other form changes pause.
  */
 const AT_ONCE = [
   'BattleScript_IntimidateActivates',
@@ -34,7 +60,21 @@ const AT_ONCE = [
   'BattleScript_RoughSkinActivates',
   'BattleScript_AbilityStatChange',
   'BattleScript_CursedBodyActivates',
+  'BattleScript_ZenMode',
 ]
+
+/** Each wait as the battle scripts write it: `pause 5` has no B_WAIT_TIME_* of its own. */
+const PAUSE_TEXT: Readonly<Record<Wait, string>> = {
+  shortest: 'pause B_WAIT_TIME_SHORTEST',
+  short: 'pause B_WAIT_TIME_SHORT',
+  med: 'pause B_WAIT_TIME_MED',
+  long: 'pause B_WAIT_TIME_LONG',
+  five: 'pause 5',
+}
+
+/** The wait of a script's `pause` line, if the stream has a name for it. */
+const waitOf = (line: string) =>
+  (Object.keys(PAUSE_TEXT) as Wait[]).find((wait) => PAUSE_TEXT[wait] === line)
 
 const POP_UP = /^(?:call BattleScript_AbilityPopUp\w*|showabilitypopup)$/
 const LABEL = /^\w+::?$/
@@ -74,83 +114,11 @@ function brokenRule(source: string, label: string, wait: Wait | undefined): stri
   if (wait === undefined) {
     return pauses.length > 0 ? `"${pauses.join('; ')}" stands before its pop-up` : undefined
   }
-  const expected = `pause B_WAIT_TIME_${wait.toUpperCase()}`
-  if (pauses.join() === expected) return undefined
+  const expected = PAUSE_TEXT[wait]
+  if (pauses.length === 1 && waitOf(pauses[0] ?? '') === wait) return undefined
   return pauses.length === 0
     ? `no pause stands before its pop-up, not "${expected}"`
     : `"${pauses.join('; ')}" stands before its pop-up, not "${expected}"`
-}
-
-/** The C files of the tree by name, read once. */
-type Sources = (file: CFile) => string
-
-/** The text of the C function `name`, from its definition to the brace that closes it. */
-function functionOf(source: string, name: string): string {
-  const lines = source.split('\n')
-  const head = new RegExp(`^\\w[\\w\\s*]*\\b${name}\\(`)
-  const start = lines.findIndex((line) => head.test(line) && !line.trimEnd().endsWith(';'))
-  if (start === -1) throw new Error(`the tree defines no ${name}`)
-  const end = lines.findIndex((line, at) => at > start && line.startsWith('}'))
-  return lines.slice(start, end + 1).join('\n')
-}
-
-const CASE = /^\s*case (ABILITY_\w+):/
-const ARM_END = /^\s*(?:case \w+:|default:)|^}/
-
-/** The abilities of the `case ABILITY_*` arms whose body holds `needle`, falling through. */
-function armsHolding(source: string, needle: string): string[] {
-  const lines = source.split('\n')
-  return lines.flatMap((line, at) => {
-    const ability = CASE.exec(line)?.[1]
-    if (ability === undefined) return []
-    const rest = lines.slice(at + 1)
-    const first = rest.findIndex((next) => !CASE.test(next))
-    const body = rest.slice(Math.max(0, first))
-    const end = body.findIndex((next) => ARM_END.test(next))
-    return body.slice(0, end).join('\n').includes(needle) ? [ability] : []
-  })
-}
-
-/** The abilities that `text` compares with `==`. */
-const comparedIn = (text: string) =>
-  [...text.matchAll(/==\s*(ABILITY_\w+)/g)].map(([, id = '']) => id)
-
-/** The abilities the nearest `if` above each line that holds `needle` compares. */
-function conditionsBefore(source: string, needle: string): string[] {
-  const lines = source.split('\n')
-  return lines.flatMap((line, at) => {
-    if (!line.includes(needle)) return []
-    return comparedIn(lines.slice(0, at).findLast((above) => /\bif \(/.test(above)) ?? '')
-  })
-}
-
-const calledBy = (label: string) => (c: Sources) =>
-  armsHolding(c('battle_util.c'), `BattleScriptCall(${label})`)
-
-/**
- * Where the pinned tree sends a Pokémon down each script of the table, as the expansion's
- * constants: the weather abilities' arms but the ones `TryChangeWeatherWithAbility` sends to a
- * script of their own (Orichalcum Pulse), the Surges' and Trace's arms, the stat loss arms of
- * `CanAbilityPreventStatLoss`, the sleep check before `BattleScript_PrintAbilityMadeIneffective`
- * and the abilities `ProteanTryChangeType` lets change their type.
- */
-const SENDERS: Readonly<Record<string, (c: Sources) => string[]>> = {
-  BattleScript_WeatherAbilityActivates: (c) => {
-    const own = comparedIn(functionOf(c('battle_util.c'), 'TryChangeWeatherWithAbility'))
-    const arms = armsHolding(c('battle_util.c'), 'TryChangeWeatherWithAbility(')
-    return arms.filter((id) => !own.includes(id))
-  },
-  BattleScript_ElectricSurgeActivates: calledBy('BattleScript_ElectricSurgeActivates'),
-  BattleScript_GrassySurgeActivates: calledBy('BattleScript_GrassySurgeActivates'),
-  BattleScript_MistySurgeActivates: calledBy('BattleScript_MistySurgeActivates'),
-  BattleScript_PsychicSurgeActivates: calledBy('BattleScript_PsychicSurgeActivates'),
-  BattleScript_TraceActivates: calledBy('BattleScript_TraceActivates'),
-  BattleScript_AbilityNoStatLoss: (c) =>
-    armsHolding(functionOf(c('battle_stat_change.c'), 'CanAbilityPreventStatLoss'), 'return TRUE'),
-  BattleScript_PrintAbilityMadeIneffective: (c) =>
-    conditionsBefore(c('battle_util.c'), '= BattleScript_PrintAbilityMadeIneffective;'),
-  BattleScript_ProteanActivates: (c) =>
-    comparedIn(functionOf(c('battle_script_commands.c'), 'ProteanTryChangeType')),
 }
 
 const ABILITY_IDS: ReadonlyMap<string, string> = new Map(
@@ -182,6 +150,16 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))(
       expect(broken).toEqual([])
     })
 
+    it('reads `pause 5` as five and every B_WAIT_TIME_* by its name', () => {
+      expect(waitOf('pause 5')).toBe('five')
+      expect(waitOf('pause B_WAIT_TIME_SHORTEST')).toBe('shortest')
+      expect(waitOf('pause 6')).toBeUndefined()
+    })
+
+    it('has a row for every script #172 names', () => {
+      expect(NAMED.filter((label) => !(label in POP_UP_WAITS))).toEqual([])
+    })
+
     it("stands before none of the other test replays' pop-ups", () => {
       const source = readFileSync(SCRIPTS_FILE, 'utf8')
       const broken = AT_ONCE.flatMap((label) => {
@@ -193,20 +171,41 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))(
   },
 )
 
-const C_PATHS = C_FILES.map((file) => join(readerTree(), 'src', file))
+const C_PATHS = SENDER_FILES.map((file) => join(readerTree(), 'src', file))
+
+/** The tree's files the readers take, read once. */
+function readSources(): Sources {
+  const texts = new Map(
+    SENDER_FILES.map((file, at) => [file, readFileSync(C_PATHS[at] ?? '', 'utf8')]),
+  )
+  return (file) => texts.get(file) ?? ''
+}
 
 describe.skipIf(!C_PATHS.every((path) => existsSync(path)))(
   "the abilities of the pop-ups' pauses (pinned tree)",
   () => {
     it('are the ones the tree sends down each script that pauses', () => {
-      const texts = new Map(
-        C_FILES.map((file, at) => [file, readFileSync(C_PATHS[at] ?? '', 'utf8')]),
-      )
-      const c: Sources = (file) => texts.get(file) ?? ''
+      const c = readSources()
       const drift = Object.entries(POP_UP_WAITS).flatMap(([label, { abilities }]) =>
         rowDrift(label, abilities, c),
       )
       expect(drift).toEqual([])
+    })
+
+    it('send Anticipation down BattleScript_SwitchInAbilityMsg, and no C file to its pause 5 script', () => {
+      const c = readSources()
+      const shudder = armsHolding(
+        c('battle_util.c'),
+        'BattleScriptCall(BattleScript_SwitchInAbilityMsg)',
+      )
+      expect(shudder).toContain('ABILITY_ANTICIPATION')
+      const folder = join(readerTree(), 'src')
+      const naming = readdirSync(folder)
+        .filter((file) => file.endsWith('.c'))
+        .filter((file) =>
+          readFileSync(join(folder, file), 'utf8').includes('BattleScript_AnticipationActivates'),
+        )
+      expect(naming).toEqual([])
     })
   },
 )

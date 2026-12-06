@@ -4,7 +4,7 @@ import { NEXT } from '../../script/testing'
 import { formByCauseDetail } from '../../script/details'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf } from '../tables/lookup'
-import { plain, popUp, streamOfLog } from '../testing'
+import { pause, plain, popUp, streamOfLog } from '../testing'
 
 const CASTFORM_IN = '|switch|p2a: Castform|Castform|100/100'
 const formChange = (name: string) => ({
@@ -29,8 +29,8 @@ const fallbacksOf = (...lines: string[]) =>
   streamOfLog(...lines).fallbacks.filter(({ line }) => line >= NEXT)
 
 describe("Castform's Forecast", () => {
-  // `BattleScript_BattlerFormChangeWithString`: the pop-up, flushtextbox, the change and its
-  // animation, then STRINGID_PKMNTRANSFORMED.
+  // `BattleScript_BattlerFormChangeWithString`: `pause 5` (#172), the pop-up, flushtextbox, the
+  // change and its animation, then STRINGID_PKMNTRANSFORMED.
   it('shows the pop-up, empties the text box, changes the form, then says so', () => {
     const lines = [
       CASTFORM_IN,
@@ -38,6 +38,7 @@ describe("Castform's Forecast", () => {
       '|-formechange|p2a: Castform|Castform-Sunny|[msg]|[from] ability: Forecast',
     ]
     expect(sceneFrom(NEXT + 2, ...lines)).toEqual([
+      pause('five'),
       popUp('far', 'Forecast', true),
       { op: 'flushTextBox' },
       formChange('Castform-Sunny'),
@@ -57,6 +58,7 @@ describe("Castform's Forecast", () => {
       '|-formechange|p2a: Castform|Castform|[msg]|[from] ability: Forecast',
     )
     expect(scene).toEqual([
+      pause('five'),
       popUp('far', 'Forecast', true),
       { op: 'flushTextBox' },
       formChange('Castform'),

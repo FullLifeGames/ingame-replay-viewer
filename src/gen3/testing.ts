@@ -12,7 +12,7 @@ import {
 import { buildGen3Stream, type Gen3Stream } from './backend'
 import { encodeStream } from './stream/encode'
 import type { BattlerPosition } from './stream/format'
-import type { Instruction } from './stream/instructions'
+import type { Instruction, Wait } from './stream/instructions'
 import { abilityOf } from './tables/lookup'
 import { translate } from './translate/index'
 
@@ -56,7 +56,7 @@ export const popUp = (side: BattlerPosition, name: string, show: boolean) => ({
 })
 
 /** The PAUSE a battle script makes before a pop-up (#134, `translate/pop-up-wait.ts`). */
-export const pause = (wait: 'short' | 'shortest') => ({ op: 'pause', wait })
+export const pause = (wait: Wait) => ({ op: 'pause', wait })
 
 /** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
 function sceneAfterLeads(script: BattleScript) {

@@ -87,6 +87,8 @@ describe('ability pop-ups', () => {
       { op: 'hp', side: 'near', hp: 90 },
       "Dugtrio was hurt by the opposing Tyranitar's Rough Skin!",
       popUp('far', 'Rough Skin', false),
+      // BattleScript_MoveHPDrain pauses before its pop-up (#172); Levitate's block does not yet.
+      pause('short'),
       popUp('far', 'Volt Absorb', true),
       { op: 'hp', side: 'far', hp: 100 },
       'The opposing Tyranitar had its HP restored.',

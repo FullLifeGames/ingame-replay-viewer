@@ -14,7 +14,8 @@
 // BattleScript_QuickClawActivation shows the Quick Claw's pop-up, plays B_ANIM_HELD_ITEM_EFFECT and
 // prints its line before the move. PAUSE is a battle script's pause (Cmd_pause): the scripts of
 // some ability pop-ups wait before showabilitypopup, B_WAIT_TIME_SHORT in
-// BattleScript_WeatherAbilityActivates and B_WAIT_TIME_SHORTEST in BattleScript_ProteanActivates.
+// BattleScript_WeatherAbilityActivates, B_WAIT_TIME_SHORTEST in BattleScript_ProteanActivates and
+// 5 frames (`pause 5`) in BattleScript_BattlerFormChange (#172).
 
 // nearSpecies near and farSpecies far, both on the field. StartBattleOf writes ops 0 to 2.
 static void StartBattleOf(u32 nearSpecies, u32 farSpecies)
@@ -125,6 +126,31 @@ REPLAY_TEST("PAUSE waits B_WAIT_TIME_SHORTEST before Libero's pop-up")
     THEN
     {
         EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_SHORTEST + 1);
+    }
+}
+
+// REPLAY_WAIT_FIVE has no B_WAIT_TIME_* of its own: the form change scripts write `pause 5`.
+REPLAY_TEST("PAUSE waits 5 frames before a form change's pop-up")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_AEGISLASH_SHIELD);
+        ReplayStream_Pause(REPLAY_WAIT_FIVE);
+        ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_STANCE_CHANGE, TRUE);
+        ReplayStream_FormChange(REPLAY_SIDE_NEAR, SPECIES_AEGISLASH_BLADE);
+        ReplayStream_Print(COMPOUND_STRING("Aegislash transformed!"));
+        ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_STANCE_CHANGE, FALSE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ABILITY_POPUP(nearMon, ABILITY_STANCE_CHANGE);
+        MESSAGE("Aegislash transformed!");
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), 5 + 1);
+        EXPECT_EQ(nearMon->species, SPECIES_AEGISLASH_BLADE);
     }
 }
 

@@ -1,4 +1,4 @@
-// The instruction stream, version 9 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 10 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -22,7 +22,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 9,
+  version: 10,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -234,8 +234,11 @@ export const ANIM = {
   hangedOn: 19,
 } as const
 
-/** The pauses of the battle scripts; the ROM's table maps each to a `B_WAIT_TIME_*`. */
-export const WAIT = { shortest: 0, short: 1, med: 2, long: 3 } as const
+/**
+ * The pauses of the battle scripts; the ROM's table maps each to a `B_WAIT_TIME_*`, and `five` to
+ * the 5 frames of the scripts that write `pause 5` (#172).
+ */
+export const WAIT = { shortest: 0, short: 1, med: 2, long: 3, five: 4 } as const
 
 /**
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose operands name

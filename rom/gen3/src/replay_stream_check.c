@@ -122,7 +122,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_ITEM]          = { ITEM_NONE, ITEMS_COUNT - 1, 2 },
     [OPERAND_SPECIES]       = { SPECIES_NONE + 1, NUM_SPECIES - 1, 2 },
     [OPERAND_TYPE]          = { TYPE_NORMAL, NUMBER_OF_MON_TYPES - 1, 1 },
-    [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_LONG, 1 },
+    [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_FIVE, 1 },
 };
 
 // A glyph the text printer draws. The bytes from CHAR_DYNAMIC up are control codes, which could

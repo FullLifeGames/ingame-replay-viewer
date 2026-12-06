@@ -107,16 +107,18 @@ static const u8 sOutcomes[] =
 };
 
 // The frames of each REPLAY_WAIT_*: the battle scripts' B_WAIT_TIME_*, so the expansion's
-// B_WAIT_TIME_MULTIPLIER sets them.
+// B_WAIT_TIME_MULTIPLIER sets them. BattleScript_BattlerFormChange, its WithString twin and
+// BattleScript_EmergencyExit write `pause 5`, a count of frames with no name of its own.
 static const u16 sWaits[] =
 {
     [REPLAY_WAIT_SHORTEST] = B_WAIT_TIME_SHORTEST,
     [REPLAY_WAIT_SHORT]    = B_WAIT_TIME_SHORT,
     [REPLAY_WAIT_MED]      = B_WAIT_TIME_MED,
     [REPLAY_WAIT_LONG]     = B_WAIT_TIME_LONG,
+    [REPLAY_WAIT_FIVE]     = 5,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sWaits) == REPLAY_WAIT_LONG + 1, ReplayWaitsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sWaits) == REPLAY_WAIT_FIVE + 1, ReplayWaitsCoverTheFormat);
 
 // The stream numbers the positions as the game does, and a side as its left position.
 STATIC_ASSERT(REPLAY_POSITION_NEAR == B_POSITION_PLAYER_LEFT, ReplayPositionNear);
@@ -405,8 +407,8 @@ static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step)
 
 // PAUSE: a battle script's pause before what follows, as Cmd_pause waits its frames before the
 // next command. BattleScript_WeatherAbilityActivates and the terrain surges pause
-// B_WAIT_TIME_SHORT before their pop-up, BattleScript_ProteanActivates B_WAIT_TIME_SHORTEST. The
-// next op starts once the wait has run, on the frame after.
+// B_WAIT_TIME_SHORT before their pop-up, BattleScript_ProteanActivates B_WAIT_TIME_SHORTEST and
+// the form changes 5 frames. The next op starts once the wait has run, on the frame after.
 static bool32 Op_Pause(const volatile u8 *operands, u32 step)
 {
     Replay_Wait(sWaits[operands[0]]);

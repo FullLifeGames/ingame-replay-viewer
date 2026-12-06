@@ -1,4 +1,4 @@
-{"length":3502,"crc32":"8ee2338b","battleType":"double","trainers":{"near":{"name":"defiantvgc","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"12lonbiatiger","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":460,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Mr. O'Neal"},{"species":144,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Articuno"},{"species":591,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Amoonguss"},{"species":485,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":593,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Jellicent"},{"species":237,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Hitmontop"}],"far":[{"species":186,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Politoed"},{"species":230,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":635,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Hydreigon"},{"species":212,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Scizor"},{"species":642,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Thundurus"},{"species":286,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Breloom"}]}}
+{"length":3511,"crc32":"88a3c456","battleType":"double","trainers":{"near":{"name":"defiantvgc","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"12lonbiatiger","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":460,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Mr. O'Neal"},{"species":144,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Articuno"},{"species":591,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Amoonguss"},{"species":485,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":593,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Jellicent"},{"species":237,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Hitmontop"}],"far":[{"species":186,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Politoed"},{"species":230,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":635,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Hydreigon"},{"species":212,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Scizor"},{"species":642,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Thundurus"},{"species":286,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Breloom"}]}}
 {"line":42,"op":"intro"}
 {"line":42,"op":"print","text":"You are challenged by 12lonbiatiger!"}
 {"line":45,"op":"print","text":"12lonbiatiger sent out Breloom and Hydreigon!"}
@@ -127,6 +127,7 @@
 {"line":124,"op":"hp","side":"far","hp":54}
 {"line":124,"op":"print","text":"It's super effective!"}
 {"line":125,"op":"print","text":"The opposing Kingdra used Muddy Water!"}
+{"line":126,"op":"pause","wait":"short"}
 {"line":126,"op":"ability","side":"near","ability":11,"show":true}
 {"line":126,"op":"print","text":"It doesn't affect Jellicent…"}
 {"line":126,"op":"ability","side":"near","ability":11,"show":false}
@@ -153,6 +154,7 @@
 {"line":142,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":143,"op":"print","text":"The opposing Breloom protected itself!"}
 {"line":144,"op":"print","text":"The opposing Kingdra used Muddy Water!"}
+{"line":145,"op":"pause","wait":"short"}
 {"line":145,"op":"ability","side":"near","ability":11,"show":true}
 {"line":145,"op":"print","text":"It doesn't affect Jellicent…"}
 {"line":145,"op":"ability","side":"near","ability":11,"show":false}
@@ -165,6 +167,7 @@
 {"line":151,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":153,"op":"turn","number":6}
 {"line":158,"op":"print","text":"The opposing Kingdra used Muddy Water!"}
+{"line":159,"op":"pause","wait":"short"}
 {"line":159,"op":"ability","side":"near","ability":11,"show":true}
 {"line":159,"op":"print","text":"It doesn't affect Jellicent…"}
 {"line":159,"op":"ability","side":"near","ability":11,"show":false}

@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 9: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 10: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -25,7 +25,7 @@
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
 //    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
 
-#define REPLAY_STREAM_VERSION        9
+#define REPLAY_STREAM_VERSION        10
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -223,11 +223,13 @@
 #define REPLAY_ANIM_SNOW_CONTINUES      18
 #define REPLAY_ANIM_HANGED_ON           19
 
-// The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*.
+// The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*, and
+// REPLAY_WAIT_FIVE to the 5 frames of the scripts that write `pause 5` (#172).
 #define REPLAY_WAIT_SHORTEST 0
 #define REPLAY_WAIT_SHORT    1
 #define REPLAY_WAIT_MED      2
 #define REPLAY_WAIT_LONG     3
+#define REPLAY_WAIT_FIVE     4
 
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,

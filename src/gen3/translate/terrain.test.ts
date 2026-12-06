@@ -116,7 +116,7 @@ describe('a terrain Hadron Engine starts (#131)', () => {
     expect(scene.steps.filter((step) => typeof step === 'string').join(' ')).toBe(
       'Miraidon turned the ground into Electric Terrain, energizing its futuristic engine!',
     )
-    expect(scene.steps[0]).toEqual(popUp('near', 'Hadron Engine', true))
+    expect(scene.steps.slice(0, 2)).toEqual([pause('short'), popUp('near', 'Hadron Engine', true)])
     expect(scene.steps.at(-1)).toEqual(popUp('near', 'Hadron Engine', false))
     expect(scene.fallbacks).toEqual([
       { line: NEXT + 1, ...mechanicGap('Electric Terrain', 'start') },
