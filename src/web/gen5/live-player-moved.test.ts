@@ -33,9 +33,9 @@ async function afterTabAnswer() {
 }
 
 describe('livePlayer during the entry', () => {
-  // Scene: the Showdown tab answers turn 1 while Black 2 boots; the game's first menu is turn 1's,
-  // and a pick there must not go out as the answer to turn 2.
-  it('closes the first menu when the Showdown tab answers turn 1 during the entry', async () => {
+  // Scene: the Showdown tab answers turn 1 and the turn plays while Black 2 boots; the game's first
+  // menu is turn 1's, and a pick there must not go out as the answer to turn 2.
+  it('closes the first menu when turn 1 plays during the entry', async () => {
     const { live, plans, end, atPick, turn, game, pick } = await inEntry()
     turn('move 2')
     end()

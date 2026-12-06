@@ -43,8 +43,8 @@ describe('holdRun', () => {
     expect(pickStep(plan)).toBe(1)
   })
 
-  // Scene: the Showdown tab answered turn 1 while the entry ran; the first menu closes by keys at
-  // once, as no message may come to close it later.
+  // Scene: turn 1 played on Showdown while the entry ran; the first menu closes by keys at once, as
+  // no message may come to close it later.
   it('holds the server, then closes the first menu by keys when the battle moved on', () => {
     const plan = holdRun(NUMBERS, ADAPTER, true)
     const steps = named(plan.steps)
