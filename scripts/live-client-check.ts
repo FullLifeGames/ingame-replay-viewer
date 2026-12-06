@@ -1,0 +1,127 @@
+// The change check of live play (#178, D7). The add-on hooks Showdown's own client: the old one's
+// `app` and the new one's `PS`, each with `receive` and `send`. This script reads four files of the
+// client's public source at a ref from GitHub's raw host alone and looks for the names and
+// signatures the add-on relies on. It prints each anchor found or missing and exits 1 on a missing
+// one. The anchors are names and signatures, no copied code. It never asks Showdown's own servers.
+//
+//   node scripts/live-client-check.ts [--ref <ref>]      (master by default)
+//
+// The plans read the client at ce010f8d7c2a526368797e381a5be6b12f23a17b.
+import { parseArgs } from 'node:util'
+
+/** A name or signature the add-on relies on, and what it stands for. */
+interface Anchor {
+  readonly text: string
+  readonly role: string
+}
+
+interface ClientFile {
+  readonly path: string
+  readonly anchors: readonly Anchor[]
+}
+
+const RAW_HOST = 'raw.githubusercontent.com'
+const REPOSITORY = 'smogon/pokemon-showdown-client'
+
+export const CLIENT_FILES: readonly ClientFile[] = [
+  {
+    path: 'play.pokemonshowdown.com/src/oldclient/client.js',
+    anchors: [
+      { text: 'window.app = this', role: 'the old client puts its object on the window' },
+      { text: 'receive: function (data)', role: 'the old client’s receive' },
+      { text: 'send: function (data, room)', role: 'the old client’s send' },
+      {
+        text: 'self.receive(msg.data)',
+        role: 'the old client’s socket hands each message to receive',
+      },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/client-main.ts',
+    anchors: [
+      { text: 'export const PS', role: 'the new client’s object' },
+      { text: 'receive(msg: string)', role: 'the new client’s receive' },
+      { text: 'send(msg: string, roomid', role: 'the new client’s send' },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/src/client-connection.ts',
+    anchors: [
+      { text: 'PS.receive(data)', role: 'the new client’s socket hands each message to receive' },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/.htaccess',
+    anchors: [
+      { text: 'index-old.html', role: 'the old client’s page' },
+      { text: 'RewriteRule ^battle-', role: 'the rule for battle- addresses' },
+    ],
+  },
+]
+
+/** The part of a fetch answer the check reads. */
+interface Answer {
+  readonly ok: boolean
+  readonly status: number
+  text(): Promise<string>
+}
+
+export type Fetch = (url: string) => Promise<Answer>
+
+/** The address of a file of the client at a ref on GitHub's raw host. */
+const rawUrl = (ref: string, path: string): string =>
+  `https://${RAW_HOST}/${REPOSITORY}/${encodeURI(ref)}/${path}`
+
+/** A fetch that refuses every address off GitHub's raw host before it asks. */
+export const rawOnly =
+  (fetch: Fetch): Fetch =>
+  (url) =>
+    new URL(url).host === RAW_HOST && new URL(url).protocol === 'https:'
+      ? fetch(url)
+      : Promise.reject(new Error(`live-client-check reads from https://${RAW_HOST} alone: ${url}`))
+
+/** The file's text, or why there is none. */
+async function read(fetch: Fetch, url: string): Promise<{ text: string } | { why: string }> {
+  try {
+    const answer = await fetch(url)
+    if (!answer.ok) return { why: `GitHub answered ${String(answer.status)}` }
+    return { text: await answer.text() }
+  } catch (error) {
+    return { why: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/** Looks for each anchor at the ref, writes one line per anchor, and gives the exit code. */
+export async function runCheck(
+  ref: string,
+  fetch: Fetch,
+  write: (line: string) => void,
+): Promise<number> {
+  let missing = 0
+  for (const file of CLIENT_FILES) {
+    const got = await read(fetch, rawUrl(ref, file.path))
+    for (const { text, role } of file.anchors) {
+      const found = 'text' in got && got.text.includes(text)
+      const why = 'why' in got ? ` (${got.why})` : ''
+      if (!found) missing += 1
+      write(`${found ? 'found' : 'missing'} ${text} in ${file.path}: ${role}${why}`)
+    }
+  }
+  write(
+    missing === 0
+      ? `live-client-check: every anchor holds at ${ref}`
+      : `live-client-check: ${String(missing)} missing at ${ref}`,
+  )
+  return missing === 0 ? 0 : 1
+}
+
+/** Node's fetch with no redirect followed, so that no answer comes from another host. */
+const nodeFetch: Fetch = (url) => fetch(url, { redirect: 'error' })
+
+async function main(): Promise<void> {
+  const { values } = parseArgs({ options: { ref: { type: 'string', default: 'master' } } })
+  const write = (line: string) => process.stdout.write(`${line}\n`)
+  process.exitCode = await runCheck(values.ref, rawOnly(nodeFetch), write)
+}
+
+if (import.meta.main) await main()
