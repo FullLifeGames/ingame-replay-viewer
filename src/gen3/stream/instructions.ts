@@ -18,6 +18,7 @@ import {
   POSITION,
   STAT,
   STATUS,
+  TERRAIN,
   TRAINER,
   VOLATILE,
   WAIT,
@@ -29,6 +30,7 @@ type Gender = keyof typeof GENDER
 type Outcome = keyof typeof OUTCOME
 export type Status = keyof typeof STATUS
 export type Weather = keyof typeof WEATHER
+export type Terrain = keyof typeof TERRAIN
 type Stat = keyof typeof STAT
 type Arrows = keyof typeof ARROWS
 type Effectiveness = keyof typeof EFFECTIVENESS
@@ -126,6 +128,8 @@ interface Operands {
    * line's battle script waits after it (#146).
    */
   printWait: { readonly wait: Wait }
+  /** The terrain whose background the game keeps and fades to (#146). */
+  terrain: { readonly terrain: Terrain }
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -271,6 +275,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   dynamaxEnd: [['side', side]],
   together: [['count', 'u8']],
   printWait: [['wait', { enum: WAIT }]],
+  terrain: [['terrain', { enum: TERRAIN }]],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

@@ -18,13 +18,12 @@
 // A weather the stream lacks (Gen 6's and 7's Strong Winds, Harsh Sunshine and Heavy Rain) clears
 // the stream's weather as it starts, so the game forgets the rain it replaced (D12); its start and
 // its turns list the look the stream lacks. Snow is the stream's own since version 4 (#89).
-// Side and field conditions are a line each; the stream holds no state for them, since the game
-// shows none. A terrain is a line inside its Surge ability's pop-up
-// (`BattleScript_ElectricSurgeActivates` and the other Surges) or after its move's animation, and
-// a line at its end (`BattleScript_TerrainEnds`). Hadron Engine says its own line in place of
-// the terrain's (`BattleScript_HadronEngineActivates`). The game keeps the terrain's background
-// until it ends (`B_TERRAIN_BG_CHANGE` in `include/config/battle.h`): a state the stream lacks,
-// so a terrain's start lists it (#131, plan D2).
+// Side conditions are a line each; the stream holds no state for them, since the game shows none.
+// A terrain is a line inside its Surge ability's pop-up (`BattleScript_ElectricSurgeActivates`
+// and the other Surges) or after its move's animation, and a line at its end
+// (`BattleScript_TerrainEnds`). Hadron Engine says its own line in place of the terrain's
+// (`BattleScript_HadronEngineActivates`). Around each line TERRAIN and the background's fade play
+// as `terrain.ts` places them (#146).
 import type { WeatherName } from '@pkmn/client'
 import { toID } from '@pkmn/dex'
 
@@ -42,6 +41,7 @@ import { terrainByAbility } from '../text/phrases-items'
 import type { Context, EventOf } from './context'
 import { LINE_WAITS, type LineWait } from './line-wait'
 import { byMaxMove } from './max-moves'
+import { clearTerrain, fadeBackground } from './terrain'
 
 interface Shown {
   readonly weather: Weather
@@ -120,8 +120,9 @@ export function fieldActivate({ effect, line }: EventOf<'fieldActivate'>, ctx: C
 }
 
 /**
- * A terrain's start: its line, with its background listed as a look the stream lacks. An ability
- * with a line of its own says that one in place of the terrain's (Hadron Engine).
+ * A terrain's start, which TERRAIN set before (`terrain.ts`): its line and the fade to its
+ * background. An ability with a line of its own says that one in place of the terrain's (Hadron
+ * Engine).
  */
 export function fieldStart(event: EventOf<'fieldStart'>, ctx: Context): void {
   const { condition, cause, source, line } = event
@@ -130,9 +131,12 @@ export function fieldStart(event: EventOf<'fieldStart'>, ctx: Context): void {
       ? terrainByAbility(ctx.mon(source), cause.name)
       : undefined
   ctx.print(line, own ?? terrainText(condition, 'start'))
-  ctx.note(line, mechanicGap(condition.name, 'start'))
+  fadeBackground(event, ctx)
 }
 
-export function fieldEnd({ condition, line }: EventOf<'fieldEnd'>, ctx: Context): void {
-  ctx.print(line, terrainText(condition, 'end'))
+/** A terrain's end: TERRAIN none, its line and the fade back. */
+export function fieldEnd(event: EventOf<'fieldEnd'>, ctx: Context): void {
+  clearTerrain(event, ctx)
+  ctx.print(event.line, terrainText(event.condition, 'end'))
+  fadeBackground(event, ctx)
 }

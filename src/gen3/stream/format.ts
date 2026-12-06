@@ -10,12 +10,13 @@
 //    battlers out. Until then the right position has no battler out.
 // 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
 // 4. Each position that an op in ORDER.onFieldOps names has a battler out; WITHDRAW and FAINT take
-//    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations with no
-//    battler out, after a double KO.
+//    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations and a
+//    terrain's background fade with no battler out, after a double KO.
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
-//    PRINT_WAIT, and STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
+//    PRINT_WAIT, TERRAIN, and STATUS and ITEM, which name a party slot (Heal Bell reaches the
+//    whole party).
 //    An op from 0x20 on is free by rule (#146): ORDER's masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
 import type { BoostID, StatusName } from '@pkmn/data'
@@ -113,6 +114,7 @@ export const OP = {
   dynamaxEnd: 0x1d,
   together: 0x1e,
   printWait: 0x20,
+  terrain: 0x21,
 } as const
 
 export type Op = keyof typeof OP
@@ -150,6 +152,7 @@ export const OP_SIZE = {
   dynamaxEnd: 1,
   together: 1,
   printWait: 1,
+  terrain: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -197,6 +200,12 @@ export const STATUS = {
 
 export const WEATHER = { none: 0, rain: 1, sun: 2, sand: 3, hail: 4, snow: 5 } as const
 
+/**
+ * The terrain whose background the game keeps while it lasts (#146); the ROM's table maps each to
+ * the expansion's `enum BattleTerrain`.
+ */
+export const TERRAIN = { none: 0, electric: 1, grassy: 2, misty: 3, psychic: 4 } as const
+
 /** The order of the expansion's `enum Stat`, which starts with STAT_HP = 0. */
 export const STAT = {
   atk: 1,
@@ -236,6 +245,7 @@ export const ANIM = {
   simpleHeal: 17,
   snowContinues: 18,
   hangedOn: 19,
+  restoreBg: 20,
 } as const
 
 /**
@@ -256,9 +266,9 @@ export const PAUSE = { leadMax: 3 } as const
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose operands name
  * positions with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
  * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX,
- * DYNAMAX_END), and the five weather anims that need none. order.test.ts holds each mask equal to
+ * DYNAMAX_END), and the anims that need none: the five weathers' and the background fade. order.test.ts holds each mask equal to
  * the OR of those names. Op 0x1f is the last that fits the 32 bits; its bit makes the number
  * negative in TypeScript, where `1 << 31` is below zero. An op from 0x20 on is free by rule, and
  * both sides read a bit below 32 alone (#146, D6).
  */
-export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x400f0 } as const
+export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x1400f0 } as const

@@ -213,6 +213,12 @@ void ReplayStream_Weather(u32 weather)
     ReplayStream_Op(REPLAY_OP_WEATHER, REPLAY_OP_WEATHER_SIZE, operands);
 }
 
+void ReplayStream_Terrain(u32 terrain)
+{
+    const u8 operands[REPLAY_OP_TERRAIN_SIZE] = { terrain };
+    ReplayStream_Op(REPLAY_OP_TERRAIN, REPLAY_OP_TERRAIN_SIZE, operands);
+}
+
 void ReplayStream_Volatile(u32 side, u32 volatileId, bool32 on)
 {
     const u8 operands[REPLAY_OP_VOLATILE_SIZE] = { side, volatileId, on };

@@ -6,7 +6,17 @@ import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
 import { gen9ScriptOf } from '../../script/testing'
-import { gen7SceneOf, gen9SceneOf, pause, plain, popUp, printWait, sceneOf } from '../testing'
+import {
+  gen7SceneOf,
+  gen9SceneOf,
+  pause,
+  plain,
+  popUp,
+  printWait,
+  restoreBg,
+  sceneOf,
+  terrain,
+} from '../testing'
 import { pauseBefore, POP_UP_WAITS } from './pop-up-wait'
 
 // The first case loads the translator's tables, which took over 1.5 s under load (type-change.test.ts).
@@ -45,9 +55,11 @@ describe('the pause before an ability pop-up (#134)', { timeout: TRANSLATE_LIMIT
       '|-fieldstart|move: Electric Terrain|[from] ability: Electric Surge|[of] p1a: Tapu Koko',
     )
     expect(scene.steps).toEqual([
+      terrain('electric'),
       SHORT,
       popUp('near', 'Electric Surge', true),
       'An electric current ran across the battlefield!',
+      restoreBg('near'),
       popUp('near', 'Electric Surge', false),
     ])
   })
@@ -118,7 +130,11 @@ describe('the pause before the pop-ups #172 names', { timeout: TRANSLATE_LIMIT }
   it("pauses short before Hadron Engine's pop-up, as BattleScript_HadronEngineActivates does", () => {
     const line =
       '|-fieldstart|move: Electric Terrain|[from] ability: Hadron Engine|[of] p1a: Miraidon'
-    expect(untilPopUp(MIRAIDON, line)).toEqual([SHORT, popUp('near', 'Hadron Engine', true)])
+    expect(untilPopUp(MIRAIDON, line)).toEqual([
+      terrain('electric'),
+      SHORT,
+      popUp('near', 'Hadron Engine', true),
+    ])
   })
 
   it("pauses short before Orichalcum Pulse's pop-up, with a command more before the call", () => {
@@ -133,7 +149,11 @@ describe('the pause before the pop-ups #172 names', { timeout: TRANSLATE_LIMIT }
   it("pauses short before Seed Sower's pop-up", () => {
     const arboliva = '|switch|p1a: Arboliva|Arboliva|100/100'
     const line = '|-fieldstart|move: Grassy Terrain|[from] ability: Seed Sower|[of] p1a: Arboliva'
-    expect(untilPopUp(arboliva, line)).toEqual([SHORT, popUp('near', 'Seed Sower', true)])
+    expect(untilPopUp(arboliva, line)).toEqual([
+      terrain('grassy'),
+      SHORT,
+      popUp('near', 'Seed Sower', true),
+    ])
   })
 
   it.each([

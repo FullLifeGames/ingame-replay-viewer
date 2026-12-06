@@ -42,7 +42,7 @@ import {
 import type { ProgressLayout } from './rom-shot-run.ts'
 import type { Expected, SceneVerdict, ToolOutput } from './rom-shot-run.ts'
 import { missingScenes, refusalScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
-import { GIMMICK_SCENES } from './rom-shot-scenes.ts'
+import { OPTIONAL_SCENES } from './rom-shot-scenes.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 import { lanePlay, parseLaneArgs, readLane } from './rom-shot-lane.ts'
 import type { Lane, LanePlay, ShotArgs } from './rom-shot-lane.ts'
@@ -80,10 +80,10 @@ export function requiresEveryScene(name: string): boolean {
   return name === DEFAULT_REPLAY || name === HAND_MADE
 }
 
-/** The scenes a run lacks that fail it: for a default run, every one but the gimmicks' scenes. */
+/** The scenes a run lacks that fail it: for a default run, every one but OPTIONAL_SCENES. */
 export function missingThatFails(name: string, missing: readonly string[]): string[] {
   if (!requiresEveryScene(name)) return []
-  return missing.filter((scene) => !GIMMICK_SCENES.includes(scene))
+  return missing.filter((scene) => !OPTIONAL_SCENES.includes(scene))
 }
 
 // The files of test/fixtures/replays/ and then those of its doubles/, named from the former.

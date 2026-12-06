@@ -5,9 +5,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
-import { mechanicGap } from '../fallbacks'
 import { moveOf } from '../tables/lookup'
-import { gen8SceneOf } from '../testing'
+import { gen8SceneOf, restoreBg, terrain } from '../testing'
 
 type Scene = ReturnType<typeof gen8SceneOf>
 
@@ -81,10 +80,15 @@ describe('a Max Move’s other effects (#135)', () => {
     expect(stepsAt(scene, NEXT + 3)).toContain("The opposing Tyranitar's Sp. Def rose!")
   })
 
-  it('says Max Overgrowth’s terrain after the hit, as a terrain move’s', () => {
+  // BattleScript_MoveEffectSetTerrain: the hit sets the terrain, then its line and the fade (#146).
+  it('sets Max Overgrowth’s terrain after the hit, says it, then fades the background', () => {
     const scene = tyranitarHits('Max Overgrowth', '|-fieldstart|move: Grassy Terrain')
-    expect(stepsAt(scene, NEXT + 3)).toEqual(['Grass grew to cover the battlefield!'])
-    expect(scene.fallbacks).toEqual([{ line: NEXT + 3, ...mechanicGap('Grassy Terrain', 'start') }])
+    expect(stepsAt(scene, NEXT + 3)).toEqual([
+      terrain('grassy'),
+      'Grass grew to cover the battlefield!',
+      restoreBg('far'),
+    ])
+    expect(scene.fallbacks).toEqual([])
   })
 })
 

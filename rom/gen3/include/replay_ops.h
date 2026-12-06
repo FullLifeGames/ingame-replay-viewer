@@ -69,6 +69,7 @@ bool32 Replay_OpTrapTurn(const volatile u8 *operands, u32 step);
 
 // replay_ops_field.c
 bool32 Replay_OpWeather(const volatile u8 *operands, u32 step);
+bool32 Replay_OpTerrain(const volatile u8 *operands, u32 step);
 bool32 Replay_OpVolatile(const volatile u8 *operands, u32 step);
 bool32 Replay_OpAbility(const volatile u8 *operands, u32 step);
 

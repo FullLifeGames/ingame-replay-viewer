@@ -17,6 +17,7 @@ import { SCREEN } from './rom-shot-probes.ts'
 import type { Check, Region } from './rom-shot-probes.ts'
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
 import { teraScene } from './rom-shot-tera.ts'
+import { terrainScene } from './rom-shot-terrain.ts'
 import { weatherScene } from './rom-shot-weather.ts'
 import { zPowerScene } from './rom-shot-zpower.ts'
 
@@ -274,6 +275,15 @@ export const GIMMICK_SCENES: readonly string[] = [
   'first-dynamax-end',
 ]
 
+/**
+ * The scenes of a terrain, which neither default run holds either: 994052 is a Gen 3 battle, and
+ * the hand-made battle sets no terrain (#146).
+ */
+const FIELD_SCENES: readonly string[] = ['first-terrain']
+
+/** The scenes a default run may lack: the gimmicks' and the terrain's. */
+export const OPTIONAL_SCENES: readonly string[] = [...GIMMICK_SCENES, ...FIELD_SCENES]
+
 const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[] = [
   ['intro', introScene],
   ['near-balls', (input) => ballScene(input.stream, 'near')],
@@ -281,6 +291,7 @@ const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[
   ['send-outs', sendOutScene],
   ['level', levelScene],
   ['weather-start', (input) => weatherScene(input.stream)],
+  ['first-terrain', (input) => terrainScene(input.stream)],
   ['first-tera', (input) => teraScene(input.stream)],
   ['first-mega', (input) => megaScene(input.stream)],
   ['first-mega-sprite', (input) => megaSpriteScene(input.stream)],

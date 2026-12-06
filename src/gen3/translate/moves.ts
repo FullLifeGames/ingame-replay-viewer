@@ -49,6 +49,7 @@ import { startMove } from './hits'
 import { sayFlung } from './items'
 import { eventsOfMove } from './move-events'
 import { playInOrder } from './spread'
+import { setTerrainOfMove } from './terrain'
 
 /** The events right after a move that mean it did nothing: MISSED is the move's own `miss` flag. */
 const NO_EFFECT: ReadonlySet<ScriptEvent['kind']> = new Set(['fail', 'immune', 'block'])
@@ -144,6 +145,7 @@ export function move(event: EventOf<'move'>, ctx: Context): void {
   ctx.print(line, usedMove(ctx.mon(user), event.move))
   ctx.mover = user
   const events = eventsOfMove(ctx.script, event, ctx.at + afterPlayedAhead(ctx))
+  setTerrainOfMove(event, events, ctx)
   const unplayed = event.miss ?? event.still ?? event.notarget ?? didNothing(event, events, ctx)
   playInOrder(
     event,

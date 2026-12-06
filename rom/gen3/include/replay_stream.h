@@ -19,11 +19,12 @@
 // 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
 // 4. Each position that an op in REPLAY_ORDER_ON_FIELD_OPS names has a battler out;
 //    WITHDRAW and FAINT take it off. An ANIM of REPLAY_ORDER_FREE_ANIMS is free: the game plays
-//    the weather animations with no battler out, after a double KO.
+//    the weather animations and a terrain's background fade with no battler out, after a double KO.
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
-//    PRINT_WAIT, and STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
+//    PRINT_WAIT, TERRAIN, and STATUS and ITEM, which name a party slot (Heal Bell reaches the
+//    whole party).
 //    An op from 0x20 on is free by rule (#146): the masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
 
@@ -108,6 +109,7 @@
 #define REPLAY_OP_TOGETHER       0x1E // count u8: the next count ops, all HIT or all HP, play at the same time
 // 0x1F has no op yet: it is the last number the masks hold, kept for an op on the field.
 #define REPLAY_OP_PRINT_WAIT     0x20 // wait u8 (REPLAY_WAIT_*): the wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG
+#define REPLAY_OP_TERRAIN        0x21 // terrain u8 (REPLAY_TERRAIN_*): the terrain whose background the game keeps and fades to
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -141,6 +143,7 @@
 #define REPLAY_OP_DYNAMAX_END_SIZE    1
 #define REPLAY_OP_TOGETHER_SIZE       1
 #define REPLAY_OP_PRINT_WAIT_SIZE     1
+#define REPLAY_OP_TERRAIN_SIZE        1
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2
@@ -186,6 +189,14 @@
 #define REPLAY_WEATHER_HAIL 4
 #define REPLAY_WEATHER_SNOW 5
 
+// The terrain whose background the game keeps while it lasts (#146); the interpreter's table maps
+// each to an enum BattleTerrain.
+#define REPLAY_TERRAIN_NONE     0
+#define REPLAY_TERRAIN_ELECTRIC 1
+#define REPLAY_TERRAIN_GRASSY   2
+#define REPLAY_TERRAIN_MISTY    3
+#define REPLAY_TERRAIN_PSYCHIC  4
+
 // The order of enum Stat.
 #define REPLAY_STAT_ATK      1
 #define REPLAY_STAT_DEF      2
@@ -227,6 +238,7 @@
 #define REPLAY_ANIM_SIMPLE_HEAL         17
 #define REPLAY_ANIM_SNOW_CONTINUES      18
 #define REPLAY_ANIM_HANGED_ON           19
+#define REPLAY_ANIM_RESTORE_BG          20
 
 // The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*,
 // REPLAY_WAIT_FIVE to the 5 frames of the scripts that write `pause 5` (#172), and
@@ -247,11 +259,12 @@
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,
 // FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX and DYNAMAX_END, whose operands
-// name positions with a battler out, and the five weather animations, which need none.
+// name positions with a battler out, and the five weather animations and the background fade,
+// which need none.
 // replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit. An
 // op from 0x20 on is free by rule, and the validator reads a bit below 32 alone (#146).
 #define REPLAY_ORDER_ON_FIELD_OPS 0x36EDB7A0
-#define REPLAY_ORDER_FREE_ANIMS   0x400F0
+#define REPLAY_ORDER_FREE_ANIMS   0x1400F0
 
 struct ReplayStreamHeader
 {

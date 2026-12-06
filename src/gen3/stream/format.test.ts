@@ -27,6 +27,7 @@ const GROUPS: readonly (readonly [Numbers, string, string])[] = [
   [format.OUTCOME, 'REPLAY_OUTCOME_', ''],
   [format.STATUS, 'REPLAY_STATUS_', ''],
   [format.WEATHER, 'REPLAY_WEATHER_', ''],
+  [format.TERRAIN, 'REPLAY_TERRAIN_', ''],
   [format.STAT, 'REPLAY_STAT_', ''],
   [format.ARROWS, 'REPLAY_ARROWS_', ''],
   [format.EFFECTIVENESS, 'REPLAY_EFFECTIVENESS_', ''],

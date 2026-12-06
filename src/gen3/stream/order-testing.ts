@@ -156,6 +156,20 @@ export const ORDER_CASES: readonly OrderCase[] = [
     ],
   },
   {
+    name: "a double KO in a terrain, the terrain's end and both switch-ins pass",
+    instructions: [
+      ...LEADS,
+      { op: 'terrain', terrain: 'grassy' },
+      move('near', 'far'),
+      faint('far'),
+      faint('near'),
+      { op: 'terrain', terrain: 'none' },
+      anim('near', 'restoreBg'),
+      switchIn('near'),
+      switchIn('far'),
+    ],
+  },
+  {
     name: 'a WITHDRAW, then a SWITCH_IN and a MOVE pass',
     instructions: [
       ...LEADS,

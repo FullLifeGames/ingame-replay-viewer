@@ -181,6 +181,8 @@ void ReplayStream_Tera(u32 side, u32 teraType);
 // The next MOVE's animation plays as a move of type (TYPE_*), as Ivy Cudgel's and Tera Blast's do.
 void ReplayStream_MoveType(u32 type);
 void ReplayStream_Weather(u32 weather);
+// The terrain (REPLAY_TERRAIN_*) whose background the game keeps.
+void ReplayStream_Terrain(u32 terrain);
 void ReplayStream_Volatile(u32 side, u32 volatileId, bool32 on);
 // show: TRUE shows the ability pop-up, FALSE hides it.
 void ReplayStream_Ability(u32 side, u32 ability, bool32 show);

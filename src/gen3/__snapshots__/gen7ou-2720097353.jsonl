@@ -1,4 +1,4 @@
-{"length":7096,"crc32":"29436bdb","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
+{"length":7124,"crc32":"f9aec478","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by smlt3yex epic!"}
 {"line":39,"op":"print","text":"smlt3yex epic sent out SLOTH.!"}
@@ -55,9 +55,11 @@
 {"line":81,"op":"withdraw","side":"far"}
 {"line":81,"op":"print","text":"smlt3yex epic sent out LUST.!"}
 {"line":81,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":82,"op":"terrain","terrain":"psychic"}
 {"line":82,"op":"pause","wait":"short","lead":1}
 {"line":82,"op":"ability","side":"far","ability":227,"show":true}
 {"line":82,"op":"print","text":"The battlefield got weird!"}
+{"line":82,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":82,"op":"ability","side":"far","ability":227,"show":false}
 {"line":83,"op":"print","text":"Garchomp used Outrage!"}
 {"line":84,"op":"print","text":"It doesn't affect the opposing LUST.…"}
@@ -107,7 +109,9 @@
 {"line":124,"op":"stat","side":"far","stat":"atk","stages":1,"arrows":"one"}
 {"line":124,"op":"print","text":"The opposing PRIDE.'s Attack rose!"}
 {"line":123,"op":"ability","side":"far","ability":224,"show":false}
+{"line":126,"op":"terrain","terrain":"none"}
 {"line":126,"op":"print","text":"The weirdness disappeared from the battlefield!"}
+{"line":126,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":130,"op":"print","text":"Go! Tornadus!"}
 {"line":130,"op":"switchIn","side":"near","slot":5,"hp":77,"status":"none"}
 {"line":131,"op":"hp","side":"near","hp":52}
@@ -275,9 +279,11 @@
 {"line":262,"op":"withdraw","side":"far"}
 {"line":262,"op":"print","text":"smlt3yex epic sent out LUST.!"}
 {"line":262,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":263,"op":"terrain","terrain":"psychic"}
 {"line":263,"op":"pause","wait":"short","lead":1}
 {"line":263,"op":"ability","side":"far","ability":227,"show":true}
 {"line":263,"op":"print","text":"The battlefield got weird!"}
+{"line":263,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":263,"op":"ability","side":"far","ability":227,"show":false}
 {"line":264,"op":"print","text":"Excadrill used Earthquake!"}
 {"line":264,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
@@ -348,7 +354,9 @@
 {"line":313,"op":"print","text":"The opposing LUST. fainted!"}
 {"line":315,"op":"print","text":"The sandstorm is raging."}
 {"line":315,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":316,"op":"terrain","terrain":"none"}
 {"line":316,"op":"print","text":"The weirdness disappeared from the battlefield!"}
+{"line":316,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":320,"op":"print","text":"smlt3yex epic sent out ENVY.!"}
 {"line":320,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
 {"line":321,"op":"turn","number":24}
@@ -441,5 +449,3 @@
 {"line":390,"op":"print","text":"SMLT3YEX Fireworks won the battle!"}
 {"line":390,"op":"end","outcome":"nearWon"}
 {"line":5,"fallback":"avatar","detail":"no back picture in the game matches \"pokefanf-gen2\""}
-{"line":82,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}
-{"line":263,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}

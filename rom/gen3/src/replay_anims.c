@@ -45,9 +45,11 @@ static const struct ReplayAnim sAnims[] =
     [REPLAY_ANIM_SIMPLE_HEAL]         = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_SIMPLE_HEAL },
     [REPLAY_ANIM_SNOW_CONTINUES]      = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_SNOW_CONTINUES },
     [REPLAY_ANIM_HANGED_ON]           = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_HANGED_ON },
+    // The fade to the terrain's background, or back to the battle's, after a terrain's line (#146).
+    [REPLAY_ANIM_RESTORE_BG]          = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_RESTORE_BG },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_HANGED_ON + 1, ReplayAnimsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_RESTORE_BG + 1, ReplayAnimsCoverTheFormat);
 
 // ANIM: the animation on the side's mon; the op ends when the controller has played it.
 bool32 Replay_OpAnim(const volatile u8 *operands, u32 step)

@@ -1,4 +1,4 @@
-{"length":7171,"crc32":"f16e94f4","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"length":7234,"crc32":"a9ba3678","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by deutzias!"}
 {"line":41,"op":"print","text":"deutzias sent out deception!"}
@@ -9,9 +9,11 @@
 {"line":43,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":43,"op":"print","text":"Tapu Koko's Attack fell!"}
 {"line":42,"op":"ability","side":"far","ability":22,"show":false}
+{"line":44,"op":"terrain","terrain":"electric"}
 {"line":44,"op":"pause","wait":"short","lead":1}
 {"line":44,"op":"ability","side":"near","ability":226,"show":true}
 {"line":44,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":44,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":44,"op":"ability","side":"near","ability":226,"show":false}
 {"line":45,"op":"turn","number":1}
 {"line":48,"op":"print","text":"The opposing deception used U-turn!"}
@@ -59,9 +61,11 @@
 {"line":86,"op":"withdraw","side":"far"}
 {"line":86,"op":"print","text":"deutzias sent out kiss!"}
 {"line":86,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":87,"op":"terrain","terrain":"misty"}
 {"line":87,"op":"pause","wait":"short","lead":1}
 {"line":87,"op":"ability","side":"far","ability":228,"show":true}
 {"line":87,"op":"print","text":"Mist swirled around the battlefield!"}
+{"line":87,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":87,"op":"ability","side":"far","ability":228,"show":false}
 {"line":88,"op":"print","text":"Medicham used Thunder Punch!"}
 {"line":88,"op":"move","user":"near","target":"far","move":9,"animTurn":0}
@@ -77,9 +81,11 @@
 {"line":97,"op":"withdraw","side":"near"}
 {"line":97,"op":"print","text":"Go! Tapu Koko!"}
 {"line":97,"op":"switchIn","side":"near","slot":1,"hp":84,"status":"none"}
+{"line":98,"op":"terrain","terrain":"electric"}
 {"line":98,"op":"pause","wait":"short","lead":1}
 {"line":98,"op":"ability","side":"near","ability":226,"show":true}
 {"line":98,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":98,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":98,"op":"ability","side":"near","ability":226,"show":false}
 {"line":99,"op":"print","text":"deutzias withdrew kiss!"}
 {"line":99,"op":"withdraw","side":"far"}
@@ -153,7 +159,9 @@
 {"line":153,"op":"withdraw","side":"far"}
 {"line":153,"op":"print","text":"deutzias sent out rejoice!"}
 {"line":153,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":155,"op":"terrain","terrain":"none"}
 {"line":155,"op":"print","text":"The electricity disappeared from the battlefield."}
+{"line":155,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":157,"op":"turn","number":9}
 {"line":163,"op":"flushTextBox"}
 {"line":163,"op":"print","text":"The opposing rejoice's Charizardite Y is reacting to deutzias's Mega Ring!"}
@@ -192,9 +200,11 @@
 {"line":181,"op":"anim","side":"far","anim":"sunContinues"}
 {"line":185,"op":"print","text":"Go! Tapu Koko!"}
 {"line":185,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":186,"op":"terrain","terrain":"electric"}
 {"line":186,"op":"pause","wait":"short","lead":1}
 {"line":186,"op":"ability","side":"near","ability":226,"show":true}
 {"line":186,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":186,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":186,"op":"ability","side":"near","ability":226,"show":false}
 {"line":187,"op":"turn","number":11}
 {"line":190,"op":"print","text":"deutzias withdrew rejoice!"}
@@ -238,9 +248,11 @@
 {"line":220,"op":"switchIn","side":"far","slot":5,"hp":61,"status":"none"}
 {"line":221,"op":"hp","side":"far","hp":48}
 {"line":221,"op":"print","text":"Pointed stones dug into the opposing kiss!"}
+{"line":222,"op":"terrain","terrain":"misty"}
 {"line":222,"op":"pause","wait":"short","lead":1}
 {"line":222,"op":"ability","side":"far","ability":228,"show":true}
 {"line":222,"op":"print","text":"Mist swirled around the battlefield!"}
+{"line":222,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":222,"op":"ability","side":"far","ability":228,"show":false}
 {"line":223,"op":"print","text":"Magearna used Volt Switch!"}
 {"line":223,"op":"move","user":"near","target":"far","move":521,"animTurn":0}
@@ -250,9 +262,11 @@
 {"line":229,"op":"withdraw","side":"near"}
 {"line":229,"op":"print","text":"Go! Tapu Koko!"}
 {"line":229,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":230,"op":"terrain","terrain":"electric"}
 {"line":230,"op":"pause","wait":"short","lead":1}
 {"line":230,"op":"ability","side":"near","ability":226,"show":true}
 {"line":230,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":230,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":230,"op":"ability","side":"near","ability":226,"show":false}
 {"line":232,"op":"weather","weather":"none"}
 {"line":232,"op":"print","text":"The sunlight faded."}
@@ -322,7 +336,9 @@
 {"line":291,"op":"ability","side":"near","ability":164,"show":false}
 {"line":293,"op":"print","text":"The sunlight is strong."}
 {"line":293,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":294,"op":"terrain","terrain":"none"}
 {"line":294,"op":"print","text":"The electricity disappeared from the battlefield."}
+{"line":294,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":299,"op":"print","text":"deutzias sent out distasteful!"}
 {"line":299,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
 {"line":300,"op":"hp","side":"far","hp":88}
@@ -397,9 +413,11 @@
 {"line":352,"op":"print","text":"Medicham fainted!"}
 {"line":359,"op":"print","text":"Go! Tapu Koko!"}
 {"line":359,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"none"}
+{"line":360,"op":"terrain","terrain":"electric"}
 {"line":360,"op":"pause","wait":"short","lead":1}
 {"line":360,"op":"ability","side":"near","ability":226,"show":true}
 {"line":360,"op":"print","text":"An electric current ran across the battlefield!"}
+{"line":360,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":360,"op":"ability","side":"near","ability":226,"show":false}
 {"line":361,"op":"turn","number":22}
 {"line":364,"op":"print","text":"The opposing release used Stored Power!"}
@@ -462,10 +480,3 @@
 {"line":418,"op":"end","outcome":"nearWon"}
 {"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"102\""}
 {"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"#uucliambipoms\""}
-{"line":44,"fallback":"mechanic","detail":"Electric Terrain, as it starts"}
-{"line":87,"fallback":"mechanic","detail":"Misty Terrain, as it starts"}
-{"line":98,"fallback":"mechanic","detail":"Electric Terrain, as it starts"}
-{"line":186,"fallback":"mechanic","detail":"Electric Terrain, as it starts"}
-{"line":222,"fallback":"mechanic","detail":"Misty Terrain, as it starts"}
-{"line":230,"fallback":"mechanic","detail":"Electric Terrain, as it starts"}
-{"line":360,"fallback":"mechanic","detail":"Electric Terrain, as it starts"}

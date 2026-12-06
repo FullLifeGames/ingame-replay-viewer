@@ -41,6 +41,7 @@ import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
 import { zBroken, zPower } from './zmoves'
 import { playWaiting } from './spread'
+import { setTerrainFirst } from './terrain'
 import { orderSpreads } from './spread-order'
 import { tablesOf } from './tables'
 
@@ -120,6 +121,7 @@ export function translate(battle: BattleScript): Translation {
     if (event.kind !== 'switchIn') endIntro(ctx)
     closePopUp(event, ctx)
     playWaiting(event, ctx)
+    setTerrainFirst(event, ctx)
     const handle = HANDLERS[event.kind] as (event: ScriptEvent, ctx: Context) => void
     inCausePopUp(event, ctx, () => {
       handle(event, ctx)
