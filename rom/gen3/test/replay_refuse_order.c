@@ -122,6 +122,19 @@ TEST("Replay: order: a MOVE at a fainted target passes")
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
+// The same holds for a position whose battler left by WITHDRAW and has had no SWITCH_IN since.
+TEST("Replay: order: a MOVE at a target withdrawn and not yet replaced passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_POUND);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
 TEST("Replay: order: a MOVE by a fainted user is refused")
 {
     ReplayStream_Begin();

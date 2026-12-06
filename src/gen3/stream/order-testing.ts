@@ -74,6 +74,10 @@ export const ORDER_CASES: readonly OrderCase[] = [
     instructions: [...LEADS, faint('far'), move('near', 'far')],
   },
   {
+    name: 'a MOVE at a target withdrawn and not yet replaced passes',
+    instructions: [...LEADS, { op: 'withdraw', side: 'far' }, move('near', 'far')],
+  },
+  {
     name: 'a MOVE by a fainted user is refused',
     instructions: [...LEADS, faint('near'), move('near', 'far')],
     refused: noneOut(5, 'MOVE', 'near left'),
