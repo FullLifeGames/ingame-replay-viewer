@@ -89,7 +89,7 @@ export function effectStart(event: EventOf<'effectStart'>, ctx: Context): void {
   if (cost?.kind === 'damage' && isSubstituteCost(event, cost)) bar(cost, ctx)
   const silent = event.silent ?? SILENT_STARTS.has(toID(effect.name))
   if (!silent) startLine(event, ctx)
-  else if (volatile === undefined) ctx.note(line, mechanicGap(effect.name, 'starting'))
+  else if (volatile === undefined) ctx.note(line, mechanicGap(effect.name, 'start'))
 }
 
 /** The line of an effect that starts; a perish count at 0 then drains the bar. */
@@ -114,7 +114,7 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
   if (volatile !== undefined) {
     ctx.emit(line, { op: 'volatile', side: ctx.positionOf(who), volatile, on: false })
   } else if (event.silent) {
-    ctx.note(line, mechanicGap(effect.name, 'ending'))
+    ctx.note(line, mechanicGap(effect.name, 'end'))
   }
 }
 

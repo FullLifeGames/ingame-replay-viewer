@@ -94,7 +94,7 @@ describe('visitorLine for the game and the build', () => {
 })
 
 /** `size` bytes that look random, as a file that is no dump at all. */
-function noise(size: number): Uint8Array {
+function noise(size: number): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(size)
   let seed = 0x2545f491
   for (let index = 0; index < size; index += 1) {
@@ -107,14 +107,8 @@ function noise(size: number): Uint8Array {
 describe('visitorLine for a file that is not US Emerald (#59)', () => {
   const SHA1 = /[0-9a-f]{40}/
 
-  // The tester's two files: a 1000-byte file, which no dump is, and 16 MiB of random bytes.
-  it.each([
-    ['a tiny file', 1000],
-    ['a file of random bytes', 16 * 1024 * 1024],
-  ])('gives %s one plain line and keeps both SHA1s for "Details"', async (_, size) => {
-    const refusal = await refusalOf(
-      step('Could not patch your dump', () => checkBaseRom(noise(size))),
-    )
+  const refusalLine = async (file: Blob) => {
+    const refusal = await refusalOf(step('Could not patch your dump', () => checkBaseRom(file)))
     const shown = visitorLine(refusal)
     expect(shown).toEqual({
       line: 'This file is not US Emerald. Pick your US Emerald dump.',
@@ -122,8 +116,23 @@ describe('visitorLine for a file that is not US Emerald (#59)', () => {
       report: false,
     })
     expect(shown.line).not.toMatch(SHA1)
-    expect(shown.detail).toContain(`US Emerald's is ${build.baseRom.sha1}`)
-    expect(shown.detail.match(new RegExp(SHA1, 'g'))).toHaveLength(2)
+    return shown.detail
+  }
+
+  // The tester's 16 MiB of random bytes: the size fits, so the SHA1s tell them apart.
+  it('gives a file of random bytes one plain line and keeps both SHA1s for "Details"', async () => {
+    const detail = await refusalLine(new Blob([noise(build.baseRom.size)]))
+    expect(detail).toContain(`US Emerald's is ${build.baseRom.sha1}`)
+    expect(detail.match(new RegExp(SHA1, 'g'))).toHaveLength(2)
+  })
+
+  // The tester's 1000-byte file, which no dump is: refused by its size, before it is read (#165).
+  it('gives a tiny file the same line and keeps both sizes for "Details"', async () => {
+    const detail = await refusalLine(new Blob([noise(1000)]))
+    expect(detail).toContain(
+      `its size is 1000 bytes, US Emerald's is ${String(build.baseRom.size)}`,
+    )
+    expect(detail).not.toMatch(SHA1)
   })
 })
 

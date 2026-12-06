@@ -1,6 +1,8 @@
 // The viewer's Pause and Play (#57) in Chromium. Each test reads the user's US Emerald by the
 // build's rule and skips without it or without the module. A pause holds the hand-made battle's
-// frame and its sound counts, and Play takes the battle to the END frame an unpaused run reaches.
+// frame, its sound counts and the ring's fill of at least the reserve, Play counts no dry spell
+// unless the game worker waited on a run queue past its sleep as long as that fill plays, and Play
+// takes the battle to the END frame an unpaused run reaches.
 // Start plays a replay picked during a run, and during a pause too, and a Play refused its sound
 // after such a pick keeps the pick's line. A mouse click on Start hands the focus to Pause once the
 // run begins, so Space pauses that run. Space toggles the pause on the page's body and through the
@@ -9,6 +11,8 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import { WASM_BUILD_STEPS } from '../scripts/wasm-link.ts'
+import { judgeDrySpells } from '../scripts/web-pace.ts'
+import { startAccount } from '../scripts/web-sched.ts'
 import { labelOf, startsWith } from './page-text.ts'
 import { guardRequests } from './requests.ts'
 import {
@@ -20,6 +24,7 @@ import {
   playStream,
   REFUSING_AUDIO,
   report,
+  ringMs,
   status,
   waitFor,
 } from './wasm-hook.ts'
@@ -92,6 +97,30 @@ async function standing(page: Page) {
   return before
 }
 
+/**
+ * Presses Play on the run held at `held` and reads every 100 ms until the frame passes it, so the
+ * judgment covers the first moment of Play and not a second. The ring kept its samples across the
+ * pause, so Play counts no dry spell (#57) unless the game worker waited on a run queue past its
+ * sleep for as long as that fill plays.
+ */
+async function playOn(page: Page, held: Awaited<ReturnType<typeof read>>): Promise<void> {
+  const endAccount = startAccount()
+  await pauseButton(page).click()
+  await expect(pauseButton(page)).toHaveText('Pause')
+  await waitFor(page, (now) => now.frame > held.frame, 10_000, 100)
+  const played = await read(page)
+  const account = endAccount()
+  expect(played.audio.state).toBe('running')
+  const spells = judgeDrySpells({
+    held: held.audio.underruns,
+    played: played.audio.underruns,
+    account,
+    fillMs: ringMs(held.audio.written - held.audio.read),
+  })
+  report({ stream: HAND_MADE, drySpells: spells.line, ...account })
+  expect(spells.passes, spells.line).toBe(true)
+}
+
 test('Pause holds the hand-made battle at 1x for 3 s, and Play reaches the END of an unpaused run', async ({
   page,
   baseURL,
@@ -118,12 +147,19 @@ test('Pause holds the hand-made battle at 1x for 3 s, and Play reaches the END o
     await expect(pause).toHaveText('Pause')
     await pause.click()
     await expect(pause).toHaveText('Play')
+    await expect.poll(async () => (await read(page)).audio.state).toBe('suspended')
     const before = await standing(page)
     await page.waitForTimeout(3_000)
     const after = await read(page)
     const counts = (now: typeof after) => [now.frame, now.audio.underruns, now.audio.overruns]
+    const fill = (now: typeof after) => now.audio.written - now.audio.read
+    const { reserve } = after.audio
     report({ stream: HAND_MADE, pausedAt: before.frame, standsAt: after.frame })
+    report({ stream: HAND_MADE, fillPaused: fill(before), fillHeld: fill(after), reserve })
     expect(counts(after)).toEqual(counts(before))
+    // The ring keeps its samples across the pause, at least the reserve, so Play plays at once.
+    expect(fill(after)).toBe(fill(before))
+    expect(fill(after)).toBeGreaterThanOrEqual(reserve)
     expect(after.paused).toBe(true)
     expect(after.audio.state).toBe('suspended')
     await expect(pause).toHaveText('Play')
@@ -131,18 +167,7 @@ test('Pause holds the hand-made battle at 1x for 3 s, and Play reaches the END o
   })
 
   await test.step('Play goes on from the held frame and reaches the same END', async () => {
-    await pause.click()
-    await expect(pause).toHaveText('Pause')
-    await waitFor(page, (now) => now.frame > held.frame, 10_000)
-    const played = await read(page)
-    expect(played.audio.state).toBe('running')
-    // The ring kept its samples across the pause, so Play counts no dry spell (#57).
-    report({
-      stream: HAND_MADE,
-      underrunsHeld: held.audio.underruns,
-      played: played.audio.underruns,
-    })
-    expect(played.audio.underruns).toBe(held.audio.underruns)
+    await playOn(page, held)
     // A pause leaves the frames the game plays as they were, so fast takes it to the same END.
     await page.getByLabel('Fast').check()
     const end = await finished(page, 180_000)

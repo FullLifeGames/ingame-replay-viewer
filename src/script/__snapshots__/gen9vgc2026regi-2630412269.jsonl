@@ -1,0 +1,164 @@
+{"gen":9,"format":"[Gen 9] VGC 2026 Reg I","doubles":{"line":5},"teams":{"near":[{"species":"Calyrex-Shadow","name":"Calyrex","level":50,"shiny":false},{"species":"Clefable","name":"Clefable","gender":"F","level":50,"shiny":false},{"species":"Whimsicott","name":"Whimsicott","gender":"M","level":50,"shiny":false},{"species":"Amoonguss","name":"Amoonguss","gender":"F","level":50,"shiny":false},{"species":"Zamazenta-Crowned","name":"Zamazenta","level":50,"shiny":false},{"species":"Lapras","name":"Lapras","gender":"F","level":50,"shiny":false}],"far":[{"species":"Primarina","name":"Primarina","gender":"M","level":50,"shiny":false},{"species":"Calyrex-Shadow","name":"YEEEHAWWW","level":50,"shiny":false},{"species":"Kyogre","name":"Kyogre","level":50,"shiny":true},{"species":"Sinistcha","name":"Sinistcha","level":50,"shiny":false},{"species":"Archaludon","name":"Archaludon","gender":"F","level":50,"shiny":false},{"species":"Toxicroak","name":"Toxicroak","gender":"F","level":50,"shiny":true}]},"preview":{"near":[{"species":"Calyrex-Shadow","level":50},{"species":"Clefable","gender":"F","level":50},{"species":"Whimsicott","gender":"M","level":50},{"species":"Amoonguss","gender":"F","level":50},{"species":"Zamazenta","level":50},{"species":"Lapras","gender":"F","level":50}],"far":[{"species":"Primarina","gender":"M","level":50},{"species":"Calyrex-Shadow","level":50},{"species":"Kyogre","level":50},{"species":"Sinistcha","level":50},{"species":"Archaludon","gender":"F","level":50},{"species":"Toxicroak","gender":"F","level":50}]},"sheets":{"near":[{"species":"Calyrex-Shadow","item":"Safety Goggles","ability":"As One (Spectrier)","moves":["Protect","Astral Barrage","Draining Kiss","Nasty Plot"],"teraType":"Fairy"},{"species":"Clefable","item":"Sitrus Berry","ability":"Magic Guard","moves":["Encore","Follow Me","Dazzling Gleam","Knock Off"],"teraType":"Water"},{"species":"Whimsicott","item":"Covert Cloak","ability":"Prankster","moves":["Tailwind","Moonblast","Protect","Encore"],"teraType":"Grass"},{"species":"Amoonguss","item":"Mental Herb","ability":"Effect Spore","moves":["Protect","Spore","Pollen Puff","Hex"],"teraType":"Ghost"},{"species":"Zamazenta-Crowned","item":"Rusted Shield","ability":"Dauntless Shield","moves":["Body Press","Iron Defense","Play Rough","Protect"],"teraType":"Fighting"},{"species":"Lapras","item":"Focus Sash","ability":"Water Absorb","moves":["Rain Dance","Protect","Weather Ball","Thunder"],"teraType":"Fire"}],"far":[{"species":"Primarina","item":"Mystic Water","ability":"Liquid Voice","moves":["Shadow Ball","Protect","Hyper Voice","Dazzling Gleam"],"teraType":"Water"},{"species":"Calyrex-Shadow","item":"Clear Amulet","ability":"As One (Spectrier)","moves":["Nasty Plot","Astral Barrage","Pollen Puff","Psychic"],"teraType":"Bug"},{"species":"Kyogre","item":"Quick Claw","ability":"Drizzle","moves":["Origin Pulse","Thunder","Icy Wind","Ancient Power"],"teraType":"Electric"},{"species":"Sinistcha","item":"Mirror Herb","ability":"Hospitality","moves":["Life Dew","Matcha Gotcha","Strength Sap","Protect"],"teraType":"Grass"},{"species":"Archaludon","item":"Assault Vest","ability":"Stamina","moves":["Aura Sphere","Flash Cannon","Electro Shot","Dragon Pulse"],"teraType":"Fighting"},{"species":"Toxicroak","item":"Focus Sash","ability":"Dry Skin","moves":["Fake Out","Bullet Punch","Brick Break","Knock Off"],"teraType":"Steel"}]}}
+{"line":0,"text":"|j|☆normalizer1111","reason":"chat"}
+{"line":1,"text":"|j|☆SecretOrg09","reason":"chat"}
+{"line":2,"text":"|html|<table width=\"100%\"><tr><td align=\"left\">normalizer1111</td><td align=\"right\">SecretOrg09</tr><tr><td align=\"left\"><i class=\"fa fa-circle-o\"></i> <i class=\"fa fa-circle-o\"></i> </td><td align=\"right\"><i class=\"fa fa-circle-o\"></i> <i class=\"fa fa-circle\"></i> </tr></table>","reason":"room"}
+{"line":3,"text":"|uhtml|bestof|<h2><strong>Game 2</strong> of <a href=\"/game-bestof3-gen9vgc2026regi-2630409110\">a best-of-3</a></h2>","reason":"room"}
+{"line":4,"text":"|t:|1781252931","reason":"timestamp"}
+{"line":5,"text":"|gametype|doubles","reason":"metadata"}
+{"kind":"player","line":6,"side":"near","name":"normalizer1111","avatar":"170"}
+{"kind":"player","line":7,"side":"far","name":"SecretOrg09","avatar":"misty"}
+{"line":8,"text":"|gen|9","reason":"metadata"}
+{"line":9,"text":"|tier|[Gen 9] VGC 2026 Reg I","reason":"metadata"}
+{"line":10,"text":"|rule|Species Clause: Limit one of each Pokémon","reason":"rule"}
+{"line":11,"text":"|rule|Item Clause: Limit 1 of each item","reason":"rule"}
+{"line":12,"text":"|raw|<div class=\"infobox\"><details class=\"readmore\" open><summary><strong>1 custom rule:</strong></summary> Best of = 3</details></div>","reason":"room"}
+{"line":13,"text":"|clearpoke","reason":"preview"}
+{"line":14,"text":"|poke|p1|Calyrex-Shadow, L50|","reason":"preview"}
+{"line":15,"text":"|poke|p1|Clefable, L50, F|","reason":"preview"}
+{"line":16,"text":"|poke|p1|Whimsicott, L50, M|","reason":"preview"}
+{"line":17,"text":"|poke|p1|Amoonguss, L50, F|","reason":"preview"}
+{"line":18,"text":"|poke|p1|Zamazenta-*, L50|","reason":"preview"}
+{"line":19,"text":"|poke|p1|Lapras, L50, F|","reason":"preview"}
+{"line":20,"text":"|poke|p2|Primarina, L50, M|","reason":"preview"}
+{"line":21,"text":"|poke|p2|Calyrex-Shadow, L50|","reason":"preview"}
+{"line":22,"text":"|poke|p2|Kyogre, L50|","reason":"preview"}
+{"line":23,"text":"|poke|p2|Sinistcha, L50|","reason":"preview"}
+{"line":24,"text":"|poke|p2|Archaludon, L50, F|","reason":"preview"}
+{"line":25,"text":"|poke|p2|Toxicroak, L50, F|","reason":"preview"}
+{"line":26,"text":"|teampreview|4","reason":"preview"}
+{"line":27,"text":"normalizer1111 has agreed to open team sheets.","reason":"room"}
+{"line":28,"text":"|c|☆SecretOrg09|you can use / that word to forfiet","reason":"chat"}
+{"line":29,"text":"SecretOrg09 has agreed to open team sheets.","reason":"room"}
+{"line":30,"text":"|showteam|p1|Calyrex-Shadow||SafetyGoggles|AsOneSpectrier|Protect,AstralBarrage,DrainingKiss,NastyPlot||||||50|,,,,,Fairy]Clefable||SitrusBerry|MagicGuard|Encore,FollowMe,DazzlingGleam,KnockOff|||F|||50|,,,,,Water]Whimsicott||CovertCloak|Prankster|Tailwind,Moonblast,Protect,Encore|||M|||50|,,,,,Grass]Amoonguss||MentalHerb|EffectSpore|Protect,Spore,PollenPuff,Hex|||F|||50|,,,,,Ghost]Zamazenta-Crowned||RustedShield|DauntlessShield|BodyPress,IronDefense,PlayRough,Protect||||||50|,,,,,Fighting]Lapras||FocusSash|WaterAbsorb|RainDance,Protect,WeatherBall,Thunder|||F|||50|,,,,,Fire","reason":"preview"}
+{"line":31,"text":"|showteam|p2|Primarina||MysticWater|LiquidVoice|ShadowBall,Protect,HyperVoice,DazzlingGleam|||M|||50|,,,,,Water]Calyrex-Shadow||ClearAmulet|AsOneSpectrier|NastyPlot,AstralBarrage,PollenPuff,Psychic||||||50|,,,,,Bug]Kyogre||QuickClaw|Drizzle|OriginPulse,Thunder,IcyWind,AncientPower||||||50|,,,,,Electric]Sinistcha||MirrorHerb|Hospitality|LifeDew,MatchaGotcha,StrengthSap,Protect||||||50|,,,,,Grass]Archaludon||AssaultVest|Stamina|AuraSphere,FlashCannon,ElectroShot,DragonPulse|||F|||50|,,,,,Fighting]Toxicroak||FocusSash|DrySkin|FakeOut,BulletPunch,BrickBreak,KnockOff|||F|||50|,,,,,Steel","reason":"preview"}
+{"line":32,"text":"|c|☆SecretOrg09|XD","reason":"chat"}
+{"line":33,"text":"|c|☆SecretOrg09|g!","reason":"chat"}
+{"line":34,"text":"|c|☆SecretOrg09|gl!","reason":"chat"}
+{"line":35,"text":"|c|☆normalizer1111|Gl !","reason":"chat"}
+{"line":36,"text":"|","reason":"spacer"}
+{"line":37,"text":"|t:|1781253000","reason":"timestamp"}
+{"kind":"teamSize","line":38,"side":"near","size":4}
+{"kind":"teamSize","line":39,"side":"far","size":4}
+{"kind":"battleStart","line":40}
+{"kind":"switchIn","line":41,"who":{"side":"near","index":2,"position":"left"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":42,"who":{"side":"near","index":3,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":43,"who":{"side":"far","index":1,"position":"left"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"switchIn","line":44,"who":{"side":"far","index":5,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":45,"who":{"side":"far","index":1,"position":"left"},"ability":"As One"}
+{"kind":"ability","line":46,"who":{"side":"far","index":1,"position":"left"},"ability":"Unnerve"}
+{"kind":"turn","line":47,"number":1}
+{"line":48,"text":"|","reason":"spacer"}
+{"line":49,"text":"|t:|1781253018","reason":"timestamp"}
+{"kind":"move","line":50,"user":{"side":"near","index":2,"position":"left"},"move":"Protect","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"singleTurn","line":51,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":52,"user":{"side":"near","index":3,"position":"right"},"move":"Protect","target":{"side":"near","index":3,"position":"right"}}
+{"kind":"singleTurn","line":53,"who":{"side":"near","index":3,"position":"right"},"effect":{"name":"Protect"}}
+{"kind":"move","line":54,"user":{"side":"far","index":5,"position":"right"},"move":"Fake Out","target":{"side":"near","index":3,"position":"right"}}
+{"kind":"block","line":55,"who":{"side":"near","index":3,"position":"right"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"move","line":56,"user":{"side":"far","index":1,"position":"left"},"move":"Astral Barrage","target":{"side":"near","index":3,"position":"right"},"spread":[]}
+{"kind":"block","line":57,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"block","line":58,"who":{"side":"near","index":3,"position":"right"},"effect":{"name":"Protect","kind":"move"}}
+{"line":59,"text":"|","reason":"spacer"}
+{"line":60,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":61,"number":2}
+{"line":62,"text":"|","reason":"spacer"}
+{"line":63,"text":"|t:|1781253057","reason":"timestamp"}
+{"kind":"switchIn","line":64,"who":{"side":"far","index":2,"position":"right"},"replaces":{"side":"far","index":5,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"weather","line":65,"weather":"Rain","phase":"start","cause":{"name":"Drizzle","kind":"ability"},"source":{"side":"far","index":2,"position":"right"}}
+{"kind":"move","line":66,"user":{"side":"near","index":2,"position":"left"},"move":"Tailwind","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"sideStart","line":67,"side":"near","condition":{"name":"Tailwind","kind":"move"}}
+{"kind":"move","line":68,"user":{"side":"far","index":1,"position":"left"},"move":"Astral Barrage","target":{"side":"near","index":3,"position":"right"},"spread":[{"side":"near","index":2,"position":"left"},{"side":"near","index":3,"position":"right"}]}
+{"kind":"damage","line":69,"who":{"side":"near","index":2,"position":"left"},"hp":{"hp":38,"max":100}}
+{"kind":"damage","line":70,"who":{"side":"near","index":3,"position":"right"},"hp":{"hp":43,"max":100}}
+{"kind":"move","line":71,"user":{"side":"near","index":3,"position":"right"},"move":"Spore","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"status","line":72,"who":{"side":"far","index":1,"position":"left"},"status":"slp","cause":{"name":"Spore","kind":"move"}}
+{"line":73,"text":"|","reason":"spacer"}
+{"kind":"weather","line":74,"weather":"Rain","phase":"upkeep"}
+{"line":75,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":76,"number":3}
+{"line":77,"text":"|","reason":"spacer"}
+{"line":78,"text":"|t:|1781253085","reason":"timestamp"}
+{"kind":"switchIn","line":79,"who":{"side":"near","index":4,"position":"right"},"replaces":{"side":"near","index":3,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":80,"who":{"side":"near","index":4,"position":"right"},"ability":"Dauntless Shield","detail":"boost"}
+{"kind":"statChange","line":81,"who":{"side":"near","index":4,"position":"right"},"stat":"def","stages":1}
+{"kind":"move","line":82,"user":{"side":"near","index":2,"position":"left"},"move":"Protect","target":{"side":"near","index":2,"position":"left"}}
+{"kind":"singleTurn","line":83,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"cant","line":84,"who":{"side":"far","index":1,"position":"left"},"reason":{"name":"slp"}}
+{"kind":"move","line":85,"user":{"side":"far","index":2,"position":"right"},"move":"Icy Wind","target":{"side":"near","index":2,"position":"left"},"spread":[{"side":"near","index":4,"position":"right"}]}
+{"kind":"block","line":86,"who":{"side":"near","index":2,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"damage","line":88,"who":{"side":"near","index":4,"position":"right"},"hp":{"hp":95,"max":100},"effectiveness":"resisted","folded":[87]}
+{"kind":"statChange","line":89,"who":{"side":"near","index":4,"position":"right"},"stat":"spe","stages":-1}
+{"line":90,"text":"|","reason":"spacer"}
+{"kind":"weather","line":91,"weather":"Rain","phase":"upkeep"}
+{"line":92,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":93,"number":4}
+{"line":94,"text":"|","reason":"spacer"}
+{"line":95,"text":"|t:|1781253110","reason":"timestamp"}
+{"kind":"terastallize","line":96,"who":{"side":"near","index":4,"position":"right"},"type":"Fighting"}
+{"kind":"move","line":97,"user":{"side":"near","index":2,"position":"left"},"move":"Moonblast","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"damage","line":98,"who":{"side":"far","index":1,"position":"left"},"hp":{"hp":71,"max":100},"status":"slp"}
+{"kind":"move","line":99,"user":{"side":"near","index":4,"position":"right"},"move":"Body Press","target":{"side":"far","index":2,"position":"right"}}
+{"kind":"damage","line":100,"who":{"side":"far","index":2,"position":"right"},"hp":{"hp":23,"max":100}}
+{"kind":"cureStatus","line":101,"who":{"side":"far","index":1,"position":"left"},"status":"slp","msg":true}
+{"kind":"move","line":102,"user":{"side":"far","index":1,"position":"left"},"move":"Astral Barrage","target":{"side":"near","index":4,"position":"right"},"spread":[{"side":"near","index":2,"position":"left"},{"side":"near","index":4,"position":"right"}]}
+{"kind":"damage","line":103,"who":{"side":"near","index":2,"position":"left"},"hp":{"hp":0,"max":100}}
+{"kind":"damage","line":104,"who":{"side":"near","index":4,"position":"right"},"hp":{"hp":54,"max":100}}
+{"kind":"faint","line":105,"who":{"side":"near","index":2,"position":"left"}}
+{"kind":"ability","line":106,"who":{"side":"far","index":1,"position":"left"},"ability":"Grim Neigh","detail":"boost"}
+{"kind":"statChange","line":107,"who":{"side":"far","index":1,"position":"left"},"stat":"spa","stages":1}
+{"kind":"move","line":108,"user":{"side":"far","index":2,"position":"right"},"move":"Icy Wind","target":{"side":"near","index":4,"position":"right"}}
+{"kind":"damage","line":109,"who":{"side":"near","index":4,"position":"right"},"hp":{"hp":37,"max":100}}
+{"kind":"statChange","line":110,"who":{"side":"near","index":4,"position":"right"},"stat":"spe","stages":-1}
+{"line":111,"text":"|","reason":"spacer"}
+{"kind":"weather","line":112,"weather":"Rain","phase":"upkeep"}
+{"line":113,"text":"|upkeep","reason":"upkeep"}
+{"line":114,"text":"|","reason":"spacer"}
+{"line":115,"text":"|t:|1781253127","reason":"timestamp"}
+{"kind":"switchIn","line":116,"who":{"side":"near","index":3,"position":"left"},"dragged":false,"hp":{"hp":43,"max":100}}
+{"kind":"turn","line":117,"number":5}
+{"line":118,"text":"|","reason":"spacer"}
+{"line":119,"text":"|t:|1781253153","reason":"timestamp"}
+{"kind":"move","line":120,"user":{"side":"near","index":3,"position":"left"},"move":"Protect","target":{"side":"near","index":3,"position":"left"}}
+{"kind":"singleTurn","line":121,"who":{"side":"near","index":3,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":122,"user":{"side":"far","index":1,"position":"left"},"move":"Astral Barrage","target":{"side":"near","index":4,"position":"right"},"spread":[{"side":"near","index":4,"position":"right"}]}
+{"kind":"block","line":123,"who":{"side":"near","index":3,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"damage","line":124,"who":{"side":"near","index":4,"position":"right"},"hp":{"hp":0,"max":100}}
+{"kind":"faint","line":125,"who":{"side":"near","index":4,"position":"right"}}
+{"kind":"ability","line":126,"who":{"side":"far","index":1,"position":"left"},"ability":"Grim Neigh","detail":"boost"}
+{"kind":"statChange","line":127,"who":{"side":"far","index":1,"position":"left"},"stat":"spa","stages":1}
+{"kind":"move","line":128,"user":{"side":"far","index":2,"position":"right"},"move":"Icy Wind","target":{"side":"near","index":3,"position":"left"}}
+{"kind":"block","line":129,"who":{"side":"near","index":3,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"line":130,"text":"|","reason":"spacer"}
+{"kind":"weather","line":131,"weather":"Rain","phase":"upkeep"}
+{"kind":"sideEnd","line":132,"side":"near","condition":{"name":"Tailwind","kind":"move"}}
+{"line":133,"text":"|upkeep","reason":"upkeep"}
+{"line":134,"text":"|","reason":"spacer"}
+{"line":135,"text":"|t:|1781253165","reason":"timestamp"}
+{"kind":"switchIn","line":136,"who":{"side":"near","index":0,"position":"right"},"dragged":false,"hp":{"hp":100,"max":100}}
+{"kind":"ability","line":137,"who":{"side":"near","index":0,"position":"right"},"ability":"As One"}
+{"kind":"ability","line":138,"who":{"side":"near","index":0,"position":"right"},"ability":"Unnerve"}
+{"kind":"turn","line":139,"number":6}
+{"kind":"effectActivate","line":140,"who":{"side":"far","index":2,"position":"right"},"effect":{"name":"Quick Claw","kind":"item"}}
+{"line":141,"text":"|","reason":"spacer"}
+{"line":142,"text":"|t:|1781253186","reason":"timestamp"}
+{"kind":"terastallize","line":143,"who":{"side":"far","index":1,"position":"left"},"type":"Bug"}
+{"kind":"move","line":144,"user":{"side":"far","index":2,"position":"right"},"move":"Icy Wind","target":{"side":"near","index":3,"position":"left"},"spread":[{"side":"near","index":3,"position":"left"},{"side":"near","index":0,"position":"right"}]}
+{"kind":"damage","line":146,"who":{"side":"near","index":3,"position":"left"},"hp":{"hp":8,"max":100},"effectiveness":"super","folded":[145]}
+{"kind":"damage","line":147,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":83,"max":100}}
+{"kind":"statChange","line":148,"who":{"side":"near","index":3,"position":"left"},"stat":"spe","stages":-1}
+{"kind":"statChange","line":149,"who":{"side":"near","index":0,"position":"right"},"stat":"spe","stages":-1}
+{"kind":"move","line":150,"user":{"side":"far","index":1,"position":"left"},"move":"Astral Barrage","target":{"side":"near","index":3,"position":"left"},"spread":[{"side":"near","index":3,"position":"left"},{"side":"near","index":0,"position":"right"}]}
+{"kind":"damage","line":152,"who":{"side":"near","index":3,"position":"left"},"hp":{"hp":0,"max":100}}
+{"kind":"damage","line":153,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":0,"max":100},"effectiveness":"super","folded":[151]}
+{"kind":"faint","line":154,"who":{"side":"near","index":3,"position":"left"}}
+{"kind":"faint","line":155,"who":{"side":"near","index":0,"position":"right"}}
+{"line":156,"text":"|","reason":"spacer"}
+{"kind":"win","line":157,"side":"far","name":"SecretOrg09"}
+{"line":158,"text":"|c|☆SecretOrg09|quick claw my beloved","reason":"chat"}
+{"line":159,"text":"|c|☆normalizer1111|Lmao","reason":"chat"}
+{"line":160,"text":"|l|☆normalizer1111","reason":"chat"}
+{"line":161,"text":"|player|p1|","reason":"room"}
+{"line":162,"text":"|l|☆SecretOrg09","reason":"chat"}
+{"line":163,"text":"|player|p2|","reason":"room"}
+{"line":164,"text":"|j|☆SecretOrg09","reason":"chat"}
+{"line":165,"text":"|player|p2|SecretOrg09|misty|","reason":"room"}

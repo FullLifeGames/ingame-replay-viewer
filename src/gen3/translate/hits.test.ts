@@ -204,3 +204,38 @@ describe('a move with one hit', () => {
     ])
   })
 })
+
+// Champions writes a tier after the effectiveness (#168): 2 for four times or a quarter. The
+// pinned expansion has its own lines for it (`Cmd_resultmessage`, MOVE_RESULT_EXTREMELY_EFFECTIVE
+// and MOVE_RESULT_MOSTLY_INEFFECTIVE); a tier 1 line is the usual one.
+describe("Champions' effectiveness tiers", () => {
+  const champions = (kind: string, tier: string) =>
+    shown(
+      '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar',
+      `|-${kind}|p2a: Tyranitar|${tier}`,
+      '|-damage|p2a: Tyranitar|50/100',
+    ).at(-1)
+
+  it('says a tier 2 hit is extremely effective or mostly ineffective', () => {
+    expect(champions('supereffective', '2')).toBe("It's extremely effective!")
+    expect(champions('resisted', '2')).toBe("It's mostly ineffective…")
+  })
+
+  it('says a tier 1 hit as every other format does', () => {
+    expect(champions('supereffective', '1')).toBe(SUPER)
+    expect(champions('resisted', '1')).toBe("It's not very effective…")
+  })
+
+  it("holds a multi-hit move's tier for the line after its last hit", () => {
+    expect(
+      shown(
+        '|move|p1a: Dugtrio|Double Kick|p2a: Tyranitar',
+        '|-supereffective|p2a: Tyranitar|2',
+        '|-damage|p2a: Tyranitar|60/100',
+        '|-supereffective|p2a: Tyranitar|2',
+        '|-damage|p2a: Tyranitar|20/100',
+        '|-hitcount|p2a: Tyranitar|2',
+      ).slice(-2),
+    ).toEqual(["It's extremely effective!", 'The Pokémon was hit 2 times!'])
+  })
+})

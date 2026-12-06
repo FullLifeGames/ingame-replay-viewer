@@ -1,5 +1,6 @@
 // Names in battle text (plan §5, D1, D6, D7). The game inserts every name with no-break spaces, so
 // a name never breaks across lines, and puts "The opposing " before a far Pokémon.
+import { effectName } from '../../script/details'
 import type { Side, TeamMember } from '../../script/types'
 import { MON } from '../stream/format'
 import { abilityOf, itemOf, moveOf, speciesOf } from '../tables/lookup'
@@ -73,3 +74,6 @@ export const speciesName = (name: string) => held(speciesOf(name).name)
 export const moveName = (name: string) => held(moveOf(name).name)
 export const itemName = (name: string) => held(itemOf(name).name)
 export const abilityName = (name: string) => held(abilityOf(name).name)
+
+/** An effect's name in a line of ours, as the game would name it: no protocol ID (#165). */
+export const heldEffectName = (name: string) => held(effectName(name))

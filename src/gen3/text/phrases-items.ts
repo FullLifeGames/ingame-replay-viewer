@@ -1,5 +1,6 @@
 // Phrases for held items and abilities (plan §5). The expansion shows an ability by its pop-up,
 // so most abilities have no line of their own.
+import { effectWords } from '../../script/details'
 import { toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'
@@ -139,7 +140,7 @@ export function itemShown(
   if (cause === undefined && toID(item) === AIR_BALLOON) {
     return { text: ITEM_TEMPLATES.airBalloon.render(who) }
   }
-  const by = cause === undefined ? '' : ` by ${cause.name}`
+  const by = cause === undefined ? '' : ` by ${effectWords(cause.name)}`
   return ownPhrase(`${ownerAtStart(who)} ${name} was revealed!`, `an item shown${by}`)
 }
 
@@ -159,7 +160,7 @@ export function itemRemoved(
     return { text: ITEM_TEMPLATES.airBalloonPopped.render(who) }
   }
   if (cause === undefined && hangsOn(item)) return hungOn(who, item)
-  return ownPhrase(`${ownerAtStart(who)} ${name} was used up!`, `${item} used up`)
+  return ownPhrase(`${ownerAtStart(who)} ${name} was used up!`, `${effectWords(item)} used up`)
 }
 
 /** The berry `who` ate lessened the damage of the hit on it. */

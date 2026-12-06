@@ -42,15 +42,6 @@ static const struct Sprite *GetIndicator(u32 battler)
     return &gSprites[gBattleStruct->gimmick.indicatorSpriteId[battler]];
 }
 
-// The healthbox shows the Dynamax mark in place of "Lv", drawn with the palette that the Alpha,
-// Omega and Dynamax marks share.
-static bool32 ShowsDynamaxMark(u32 battler)
-{
-    const struct Sprite *indicator = GetIndicator(battler);
-
-    return !indicator->invisible && indicator->oam.paletteNum == IndexOfSpritePaletteTag(TAG_MISC_INDICATOR_PAL);
-}
-
 REPLAY_TEST("DYNAMAX plays the return, the switch-in and the growth after the line")
 {
     STREAM
@@ -114,7 +105,7 @@ REPLAY_TEST("A far mon Dynamaxes")
     {
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_DYNAMAX);
         EXPECT(ReplayTest_IsPaletteBlended(battler, DYNAMAX_TINT_COEFF, DYNAMAX_TINT));
-        EXPECT(ShowsDynamaxMark(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MISC_INDICATOR_PAL));
     }
 }
 
@@ -135,7 +126,7 @@ REPLAY_TEST("DYNAMAX shows the Dynamax mark in place of Lv")
     {
         EXPECT_NE(IndexOfSpritePaletteTag(TAG_MISC_INDICATOR_PAL), 0xFF);
         EXPECT_EQ(GetIndicatorPalTag(battler), TAG_MISC_INDICATOR_PAL);
-        EXPECT(ShowsDynamaxMark(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MISC_INDICATOR_PAL));
     }
 }
 
@@ -160,7 +151,7 @@ REPLAY_TEST("A Dynamaxed mon's Max Move plays its own animation and keeps the Dy
     THEN
     {
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_DYNAMAX);
-        EXPECT(ShowsDynamaxMark(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MISC_INDICATOR_PAL));
     }
 }
 

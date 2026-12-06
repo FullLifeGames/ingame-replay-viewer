@@ -1,6 +1,7 @@
 import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
+import { abilityDetail, formDetail, itemDetail, moveDetail } from '../../script/details'
 import { Gen3Error } from '../errors'
 import abilities from './abilities.json'
 import { genericMove } from './generic'
@@ -123,7 +124,7 @@ describe('fallbacks (T9)', () => {
       name: 'Rockruff',
       fallback: {
         kind: 'form',
-        detail: 'Rockruff-Dusk has no SPECIES_ROCKRUFF_DUSK in the expansion; it shows Rockruff',
+        detail: formDetail('Rockruff-Dusk', 'Rockruff'),
       },
     })
   })
@@ -134,8 +135,7 @@ describe('fallbacks (T9)', () => {
       name: 'Paleo Wave',
       fallback: {
         kind: 'move',
-        detail:
-          'Paleo Wave has no MOVE_PALEO_WAVE in the expansion; it plays Ancient Power, the first Rock Special move',
+        detail: moveDetail('Paleo Wave', 'Ancient Power', { type: 'Rock', category: 'Special' }),
       },
     })
     expect(moveOf('Shadow Strike').number).toBe(122)
@@ -147,13 +147,13 @@ describe('fallbacks (T9)', () => {
       name: 'Mountaineer',
       fallback: {
         kind: 'ability',
-        detail: 'Mountaineer has no ABILITY_MOUNTAINEER in the expansion; text without a pop-up',
+        detail: abilityDetail('Mountaineer'),
       },
     })
     expect(itemOf('Mail')).toEqual({
       number: 0,
       name: 'Mail',
-      fallback: { kind: 'item', detail: 'Mail has no ITEM_MAIL in the expansion; text only' },
+      fallback: { kind: 'item', detail: itemDetail('Mail') },
     })
     expect(itemOf('Not An Item').name).toBe('Not An Item')
     expect(abilityOf('Not An Ability').name).toBe('Not An Ability')

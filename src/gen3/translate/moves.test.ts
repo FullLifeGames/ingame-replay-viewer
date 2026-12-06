@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { plain, popUp, sceneOf, streamOfLog } from '../testing'
@@ -41,7 +42,7 @@ describe('moves', () => {
       { op: 'end', outcome: 'unknown' },
     ])
     expect(result.fallbacks).toEqual([
-      { line: NEXT, kind: 'phrase', detail: 'no game message for a miss without a target' },
+      { line: NEXT, kind: 'phrase', detail: phraseDetail('a miss without a target') },
     ])
   })
 
@@ -270,12 +271,14 @@ describe('move results', () => {
       '|-fail|p2a: Tyranitar',
       '|-crit|p2a: Tyranitar',
       '|-resisted|p2a: Tyranitar',
+      '|-supereffective|p2a: Tyranitar|2',
     )
     expect(scene.map(plain)).toEqual([
       "It doesn't affect Dugtrio…",
       'But it failed!',
       'A critical hit!',
       "It's not very effective…",
+      "It's extremely effective!",
     ])
   })
 })

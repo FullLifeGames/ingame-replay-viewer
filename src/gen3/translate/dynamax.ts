@@ -64,7 +64,7 @@ export function dynamaxStart(event: EventOf<'effectStart'>, ctx: Context): boole
   ctx.emit(event.line, { op: 'flushTextBox' })
   ctx.print(event.line, timeToDynamax(gigantamax))
   ctx.emit(event.line, { op: 'dynamax', side: ctx.positionOf(event.who) })
-  if (gigantamax) ctx.note(event.line, mechanicGap('Gigantamax', 'starting'))
+  if (gigantamax) ctx.note(event.line, mechanicGap('Gigantamax', 'start'))
   return true
 }
 

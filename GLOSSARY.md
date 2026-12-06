@@ -76,6 +76,10 @@ _Avoid_: slot, spot, field place
 A move that can hit several Pokémon at once, such as Blizzard or, with the user's ally among them, Earthquake. In a double the battle script names each Pokémon the move hit. A Pokémon that Protect guards, that the move misses or that is immune to it has an event of its own instead. With one target left, the log writes the move as it writes a move at one Pokémon.
 _Avoid_: multi-target move, area move
 
+**Effectiveness tier**:
+How effective a hit was, as Champions writes it: tier 1 for twice or half the damage, tier 2 for four times or a quarter. Emerald prints "It's extremely effective!" or "It's mostly ineffective…" for tier 2. Other formats write no tier.
+_Avoid_: multiplier level
+
 **Side condition**:
 An effect that lasts on one side of the field, such as Spikes or Reflect.
 _Avoid_: hazard (only some are), field effect
@@ -179,8 +183,12 @@ The lines above the game on the viewer: the two players' names by side and the t
 _Avoid_: HUD, scoreboard
 
 **Team list**:
-Both teams as Team Preview names them, listed under the game on the viewer. Each side sits under the panel's words for it, the far side first. A Pokémon shows its species, its gender sign and its level when below 100. A replay without Team Preview has no team list.
-_Avoid_: roster, team sheet
+Both teams as Team Preview names them, listed under the game on the viewer. Each side sits under the panel's words for it, the far side first. A Pokémon shows its species, its gender sign and its level when below 100. On a side that showed an open team sheet, each Pokémon also shows its set in two smaller lines: its item, ability and Tera type, then its moves. A replay without Team Preview has no team list.
+_Avoid_: roster
+
+**Open team sheet**:
+The sets both players agreed to show before a VGC battle: each Pokémon's item, ability, moves and Tera type. A Champions sheet holds a nature in place of the Tera type. Showdown writes them as `|showteam|`; the team list shows them.
+_Avoid_: OTS
 
 **Pause**:
 The viewer's Pause and Play button. It holds the running replay at its frame and suspends its sound until Play.
@@ -221,7 +229,7 @@ A replay whose format's generation is no newer than the target game's, so every 
 _Avoid_: native replay
 
 **Dropped line**:
-A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams. It also marks the open team sheets that some VGC replays log; the viewer does not show them yet. The reason `format` marks a line that a format writes for itself.
+A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams. It also marks the open team sheets that some VGC replays log; the team list shows their sets. The reason `format` marks a line that a format writes for itself.
 _Avoid_: ignored line, skipped event
 
 **Kind census**:

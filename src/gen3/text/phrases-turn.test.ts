@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { blocked, singleTurn } from './phrases-turn'
+import { phraseDetail } from '../../script/details'
+import { blocked, singleMove, singleTurn } from './phrases-turn'
 import { sceneOf } from './testing'
 
 const NBSP = '\u00a0'
@@ -29,8 +30,16 @@ describe('an effect for one turn, and a block (P1)', () => {
     })
     expect(blocked(mon(event.who), { name: 'Magic Coat', kind: 'move' })).toEqual({
       text: `The opposing Tyranitar was protected by Magic${NBSP}Coat!`,
-      fallback: { kind: 'phrase', detail: 'no game message for a block by Magic Coat' },
+      fallback: { kind: 'phrase', detail: phraseDetail('a block by Magic Coat') },
     })
+  })
+
+  it('names an effect the protocol writes as an ID in words in its line (#165)', () => {
+    const { event, mon } = sceneOf('singleTurn', '|-singleturn|p1a: Dugtrio|craftyshield')
+    const who = mon(event.who)
+    expect(singleTurn(who, event.effect).text).toBe(`Dugtrio is ready with Crafty${NBSP}Shield!`)
+    expect(singleMove(who, event.effect)?.text).toBe(`Dugtrio readied Crafty${NBSP}Shield!`)
+    expect(blocked(who, event.effect).text).toBe(`Dugtrio was protected by Crafty${NBSP}Shield!`)
   })
 
   it("says Safeguard's block, which the parser reads from Gen 4's `-activate` line", () => {

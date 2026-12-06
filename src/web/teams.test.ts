@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { SheetMember } from '../script/types'
 import type { ReplaySummary } from './replay-choice'
 import { panelText, sideLine } from './status'
 import { teamLists } from './teams'
@@ -37,11 +38,19 @@ describe('the team list', () => {
     expect(teamLists(WITH_PREVIEW)).toEqual([
       {
         heading: 'Far side: Monai',
-        members: ['Keldeo-Resolute', 'Politoed\u00a0♀', 'Pikachu\u00a0♂ Lv.\u00a05'],
+        members: [
+          { text: 'Keldeo-Resolute' },
+          { text: 'Politoed\u00a0♀' },
+          { text: 'Pikachu\u00a0♂ Lv.\u00a05' },
+        ],
       },
       {
         heading: 'Near side: Alice',
-        members: ['Landorus-Therian\u00a0♂', 'Starmie', 'Zoroark\u00a0♀ Lv.\u00a050'],
+        members: [
+          { text: 'Landorus-Therian\u00a0♂' },
+          { text: 'Starmie' },
+          { text: 'Zoroark\u00a0♀ Lv.\u00a050' },
+        ],
       },
     ])
   })
@@ -49,8 +58,8 @@ describe('the team list', () => {
   // #129: at 390 px "Ogerpon-Wellspring ♀" broke before the sign, which then stood alone.
   it('joins the gender sign to its species with a no-break space', () => {
     const [, near] = teamLists(WITH_PREVIEW) ?? []
-    expect(near?.members[0]).toBe('Landorus-Therian\u00a0♂')
-    expect(near?.members.join('')).not.toMatch(/ [♂♀]/u)
+    expect(near?.members[0]?.text).toBe('Landorus-Therian\u00a0♂')
+    expect(near?.members.map(({ text }) => text).join('')).not.toMatch(/ [♂♀]/u)
   })
 
   it("heads each side with the panel's words", () => {
@@ -68,5 +77,99 @@ describe('the team list', () => {
 
   it('is absent for a replay without Team Preview', () => {
     expect(teamLists(PLAIN)).toBeUndefined()
+  })
+})
+
+// #168: a side that showed an open team sheet shows each Pokémon's set under its name, in two
+// smaller lines: "Item · Ability · Tera Type" and the moves. The sets here are invented.
+const LANDORUS: SheetMember = {
+  species: 'Landorus-Therian',
+  item: 'Choice Scarf',
+  ability: 'Intimidate',
+  moves: ['U-turn', 'Stomping Tantrum', 'Rock Slide', 'Stone Edge'],
+  nature: 'Jolly',
+  teraType: 'Flying',
+}
+
+const STARMIE: SheetMember = {
+  species: 'Starmie',
+  ability: 'Natural Cure',
+  moves: ['Hydro Pump', 'Psychic', 'Recover', 'Protect'],
+  teraType: 'Water',
+}
+
+// Champions' sheets give no Tera type.
+const ZOROARK: SheetMember = {
+  species: 'Zoroark',
+  item: 'Focus Sash',
+  ability: 'Illusion',
+  moves: ['Night Daze', 'Flamethrower', 'Protect', 'Nasty Plot'],
+  nature: 'Timid',
+}
+
+const NEAR_SHEET = [LANDORUS, STARMIE, ZOROARK]
+
+const WITH_SHEET: ReplaySummary = { ...WITH_PREVIEW, sheets: { near: NEAR_SHEET } }
+
+describe('the sets of an open team sheet', () => {
+  it('writes the set line and the moves under each Pokémon of the side that showed one', () => {
+    const [, near] = teamLists(WITH_SHEET) ?? []
+    expect(near?.members[0]).toEqual({
+      text: 'Landorus-Therian\u00a0♂',
+      set: [
+        'Choice Scarf\u00a0· Intimidate\u00a0· Tera Flying',
+        'U-turn, Stomping Tantrum, Rock Slide, Stone Edge',
+      ],
+    })
+  })
+
+  it('keeps each separator on the line of the part before it (tester of #168, 390 px)', () => {
+    const [, near] = teamLists(WITH_SHEET) ?? []
+    for (const member of near?.members ?? []) expect(member.set?.[0]).not.toMatch(/ ·/)
+  })
+
+  it('leaves out an empty field with its separator', () => {
+    const [, near] = teamLists(WITH_SHEET) ?? []
+    expect(near?.members[1]?.set).toEqual([
+      'Natural Cure\u00a0· Tera Water',
+      'Hydro Pump, Psychic, Recover, Protect',
+    ])
+    expect(near?.members[2]?.set).toEqual([
+      'Focus Sash\u00a0· Illusion',
+      'Night Daze, Flamethrower, Protect, Nasty Plot',
+    ])
+  })
+
+  it('writes no empty line for a set with nothing but moves', () => {
+    const bare = { species: 'Starmie', moves: ['Surf'] }
+    const [, near] =
+      teamLists({ ...WITH_PREVIEW, sheets: { near: [LANDORUS, bare, ZOROARK] } }) ?? []
+    expect(near?.members[1]?.set).toEqual(['Surf'])
+  })
+
+  it('shows names alone on the side without a sheet', () => {
+    const [far] = teamLists(WITH_SHEET) ?? []
+    expect(far?.members.map((member) => Object.keys(member))).toEqual([
+      ['text'],
+      ['text'],
+      ['text'],
+    ])
+  })
+
+  // A sheet that lists another number of Pokémon than Team Preview cannot pair its sets by order.
+  it('shows names alone on a side whose sheet lists another number than Team Preview', () => {
+    const [, near] = teamLists({ ...WITH_PREVIEW, sheets: { near: NEAR_SHEET.slice(0, 2) } }) ?? []
+    expect(near?.members.map((member) => Object.keys(member))).toEqual([
+      ['text'],
+      ['text'],
+      ['text'],
+    ])
+  })
+
+  it('writes a set with markup as it stands', () => {
+    const odd = { species: 'Starmie', item: '<b>x</b>', moves: ['&amp;'] }
+    const sheets = { near: [LANDORUS, odd, ZOROARK] }
+    const [, near] = teamLists({ ...WITH_PREVIEW, sheets }) ?? []
+    expect(near?.members[1]?.set).toEqual(['<b>x</b>', '&amp;'])
   })
 })

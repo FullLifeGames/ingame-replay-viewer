@@ -76,6 +76,8 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'moves.hitCount': { args: [3], fill: { B_BUFF1: '3', B_BUFF2: 's' } },
   'moves.superEffectiveOnTwo': twoFoes,
   'moves.notVeryEffectiveOnTwo': twoFoes,
+  'moves.extremelyEffectiveOnTwo': twoFoes,
+  'moves.mostlyIneffectiveOnTwo': twoFoes,
   'stats.rose': {
     args: [FAR, nb('Sp. Atk'), nb(' sharply')],
     fill: { B_BUFF1: nb('Sp. Atk'), B_BUFF2: nb(' sharply') },

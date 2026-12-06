@@ -3,7 +3,6 @@
 // and the team list are the viewer's own.
 import type { ReplayPlace, ReplaySummary } from '../replay-choice'
 import {
-  fill,
   findReplayView,
   fitDetails,
   element as pageElement,
@@ -14,7 +13,7 @@ import {
   showVisitorLine,
 } from '../replay-view'
 import { countsShown, type PanelText, type StatusLine } from '../status'
-import { TEAM_SIDES, teamLists } from '../teams'
+import { TEAM_SIDES, type TeamMember, teamLists } from '../teams'
 import type { VisitorLine } from '../visitor'
 import type { PauseButton } from './pause'
 import { SPEEDS, type Speed } from './protocol'
@@ -63,6 +62,16 @@ function findPause() {
   }
 }
 
+/** A Pokémon of the team list: its line, then its set's lines (#168), each as text. */
+function memberItem({ text, set = [] }: TeamMember): HTMLLIElement {
+  const lines = set.map((line) =>
+    Object.assign(document.createElement('span'), { className: 'set-line', textContent: line }),
+  )
+  const item = document.createElement('li')
+  item.append(text, ...lines)
+  return item
+}
+
 /**
  * The team list under the game (#87): each side's heading and Pokémon, written as text, never as
  * markup, since the names come from other people's replays. A replay without Team Preview hides it.
@@ -78,7 +87,7 @@ function findTeams(): (summary: ReplaySummary) => void {
     section.hidden = lists === undefined
     columns.forEach(({ heading, members }, at) => {
       heading.textContent = lists?.[at]?.heading ?? ''
-      fill(members, lists?.[at]?.members ?? [])
+      members.replaceChildren(...(lists?.[at]?.members ?? []).map(memberItem))
     })
   }
 }

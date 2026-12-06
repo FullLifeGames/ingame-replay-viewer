@@ -15,9 +15,9 @@ export function swap({ who, ally, line }: EventOf<'swap'>, ctx: Context): void {
 
 /** A Pledge move that waits for the ally's, and the two that combine: listed until they play. */
 export function waiting({ line }: EventOf<'waiting'>, ctx: Context): void {
-  ctx.note(line, mechanicGap('a Pledge move', 'waiting for its ally'))
+  ctx.note(line, mechanicGap('a Pledge move', 'pledgeWaits'))
 }
 
 export function combine({ line }: EventOf<'combine'>, ctx: Context): void {
-  ctx.note(line, mechanicGap('a Pledge move', 'combining with its ally'))
+  ctx.note(line, mechanicGap('a Pledge move', 'pledgeCombines'))
 }

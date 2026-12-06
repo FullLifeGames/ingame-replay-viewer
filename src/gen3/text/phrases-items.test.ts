@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { abilityShown, itemRemoved, itemShown } from './phrases-items'
 import { sceneOf } from './testing'
 
@@ -30,7 +31,7 @@ describe('items (P1)', () => {
     const source = event.source && mon(event.source)
     expect(itemShown(mon(event.who), event.item, event.cause, source)).toEqual({
       text: "The opposing Tyranitar's Leftovers was revealed!",
-      fallback: { kind: 'phrase', detail: 'no game message for an item shown by Bestow' },
+      fallback: { kind: 'phrase', detail: phraseDetail('an item shown by Bestow') },
     })
   })
 
@@ -38,7 +39,7 @@ describe('items (P1)', () => {
     const { event, mon } = sceneOf('item', '|-item|p1a: Dugtrio|Leftovers')
     expect(itemShown(mon(event.who), event.item, event.cause, undefined).fallback).toEqual({
       kind: 'phrase',
-      detail: 'no game message for an item shown',
+      detail: phraseDetail('an item shown'),
     })
   })
 
@@ -68,7 +69,7 @@ describe('items (P1)', () => {
     const { event, mon } = sceneOf('itemEnd', '|-enditem|p1a: Dugtrio|White Herb')
     expect(itemRemoved(mon(event.who), event.item, event.cause, undefined)).toEqual({
       text: `Dugtrio's White${NBSP}Herb was used up!`,
-      fallback: { kind: 'phrase', detail: 'no game message for White Herb used up' },
+      fallback: { kind: 'phrase', detail: phraseDetail('White Herb used up') },
     })
   })
 })

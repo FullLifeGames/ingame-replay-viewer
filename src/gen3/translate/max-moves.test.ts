@@ -84,9 +84,7 @@ describe('a Max Move’s other effects (#135)', () => {
   it('says Max Overgrowth’s terrain after the hit, as a terrain move’s', () => {
     const scene = tyranitarHits('Max Overgrowth', '|-fieldstart|move: Grassy Terrain')
     expect(stepsAt(scene, NEXT + 3)).toEqual(['Grass grew to cover the battlefield!'])
-    expect(scene.fallbacks).toEqual([
-      { line: NEXT + 3, ...mechanicGap('Grassy Terrain', 'starting') },
-    ])
+    expect(scene.fallbacks).toEqual([{ line: NEXT + 3, ...mechanicGap('Grassy Terrain', 'start') }])
   })
 })
 

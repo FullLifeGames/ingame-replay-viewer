@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { phraseDetail } from '../../script/details'
 import { Gen3Error } from '../errors'
 import { encodeText } from './charset'
 import {
@@ -49,7 +50,7 @@ describe('move phrases (P1)', () => {
     const { event, mon } = sceneOf('miss', '|-miss|p2a: Tyranitar')
     expect(missed(mon(event.user), undefined)).toEqual({
       text: "The opposing Tyranitar's attack missed!",
-      fallback: { kind: 'phrase', detail: 'no game message for a miss without a target' },
+      fallback: { kind: 'phrase', detail: phraseDetail('a miss without a target') },
     })
   })
 
@@ -63,8 +64,10 @@ describe('move phrases (P1)', () => {
     )
     expect(event).toMatchObject({ crit: true, effectiveness: 'super' })
     expect(critical()).toBe('A critical hit!')
-    expect(effective('super')).toBe("It's super effective!")
-    expect(effective('resisted')).toBe("It's not very effective…")
+    expect(effective({ effectiveness: 'super' })).toBe("It's super effective!")
+    expect(effective({ effectiveness: 'resisted' })).toBe("It's not very effective…")
+    expect(effective({ effectiveness: 'super', tier: 2 })).toBe("It's extremely effective!")
+    expect(effective({ effectiveness: 'resisted', tier: 2 })).toBe("It's mostly ineffective…")
   })
 
   it('counts the hits of a multi-hit move, one in the singular', () => {

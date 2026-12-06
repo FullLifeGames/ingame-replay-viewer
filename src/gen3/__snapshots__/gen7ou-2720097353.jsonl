@@ -438,5 +438,5 @@
 {"line":390,"op":"print","text":"SMLT3YEX Fireworks won the battle!"}
 {"line":390,"op":"end","outcome":"nearWon"}
 {"line":5,"fallback":"avatar","detail":"no back picture in the game matches \"pokefanf-gen2\""}
-{"line":82,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}
-{"line":263,"fallback":"mechanic","detail":"no state in the stream for Psychic Terrain starting"}
+{"line":82,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}
+{"line":263,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}

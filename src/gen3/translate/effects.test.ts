@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { noStateDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
 import { plain, sceneOf, streamOfLog } from '../testing'
@@ -140,8 +141,8 @@ describe('other effects on one Pokémon', () => {
     )
     expect(result.instructions.filter(({ line }) => line >= NEXT).length).toBe(1)
     expect(result.fallbacks).toEqual([
-      { line: NEXT, kind: 'mechanic', detail: 'no state in the stream for perish3 starting' },
-      { line: NEXT + 1, kind: 'mechanic', detail: 'no state in the stream for perish3 ending' },
+      { line: NEXT, kind: 'mechanic', detail: noStateDetail('perish3', 'start') },
+      { line: NEXT + 1, kind: 'mechanic', detail: noStateDetail('perish3', 'end') },
     ])
   })
 })
@@ -262,7 +263,7 @@ describe('a future attack whose user has fainted (U4)', () => {
       {
         line: NEXT + 5,
         kind: 'mechanic',
-        detail: 'no state in the stream for Future Sight hitting from a side with no Pokémon out',
+        detail: noStateDetail('Future Sight', 'hitFromEmptySide'),
       },
     ])
   })

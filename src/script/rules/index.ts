@@ -6,7 +6,7 @@ import type { Battle, Pokemon, WeatherName } from '@pkmn/client'
 import type { BoostID } from '@pkmn/data'
 import type { Protocol } from '@pkmn/protocol'
 
-import { keywordDetail } from '../drops'
+import { keywordDetail } from '../details'
 import type { LogLine } from '../lines'
 import type { ScriptEvent } from '../events'
 import type { Side } from '../types'

@@ -20,6 +20,7 @@ import { ROM_DIR } from './rom-config.ts'
 import {
   buildPaths,
   emptyInside,
+  emptyRuns,
   readerTree,
   REPO_DIR,
   removeInside,
@@ -195,6 +196,39 @@ describe('emptying a folder', () => {
   })
 })
 
+describe('emptying the runs of rom:shots', () => {
+  function shots(roots: RomRoots): string {
+    const dir = join(roots.out, 'shots')
+    for (const name of ['a', 'b']) {
+      mkdirSync(join(dir, name), { recursive: true })
+      writeFileSync(join(dir, name, 'frame.ppm'), 'P6\n')
+      writeFileSync(join(dir, `${name}.gba`), 'rom\n')
+    }
+    writeFileSync(join(dir, 'report.json'), '[]\n')
+    return dir
+  }
+
+  it("empties the folder and the ROM of each run it makes and keeps the other runs' frames", () => {
+    const { roots } = layout()
+    const dir = shots(roots)
+    emptyRuns(roots, dir, [{ name: 'b' }])
+    expect(readdirSync(dir).sort()).toEqual(['a', 'a.gba', 'report.json'])
+    expect(readdirSync(join(dir, 'a'))).toEqual(['frame.ppm'])
+  })
+
+  it('refuses a run name that is no plain name, and deletes nothing', () => {
+    const { roots } = layout()
+    const dir = shots(roots)
+    for (const name of ['..', '.', '', 'a/b', '../repro']) {
+      expect(() => {
+        emptyRuns(roots, dir, [{ name }])
+      }).toThrow(/not a run name/)
+    }
+    expect(readdirSync(dir).sort()).toEqual(['a', 'a.gba', 'b', 'b.gba', 'report.json'])
+    expect(existsSync(join(roots.out, 'repro'))).toBe(true)
+  })
+})
+
 describe('the scripts', () => {
   it('delete files only through the guard', () => {
     const here = dirname(fileURLToPath(import.meta.url))
@@ -208,6 +242,13 @@ describe('the scripts', () => {
       ),
     )
     expect(deleting).toEqual([])
+  })
+
+  it('let rom:shots empty only the runs it makes, never its whole folder', () => {
+    const here = dirname(fileURLToPath(import.meta.url))
+    const shot = readFileSync(join(here, 'rom-shot.ts'), 'utf8')
+    expect(shot).not.toMatch(/\bemptyInside\(/)
+    expect(shot).toMatch(/\bemptyRuns\(/)
   })
 
   it('build, clean and repro never take the tree for readers', () => {

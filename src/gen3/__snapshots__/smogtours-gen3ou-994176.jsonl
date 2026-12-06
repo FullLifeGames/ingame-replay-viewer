@@ -1937,13 +1937,13 @@
 {"line":1405,"op":"end","outcome":"farWon"}
 {"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"1\""}
 {"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"#rbtt9phantoms2\""}
-{"line":66,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":67,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":162,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":163,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":557,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":558,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":765,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":766,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":972,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
-{"line":973,"fallback":"mechanic","detail":"no state in the stream for perish3 starting"}
+{"line":66,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":67,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":162,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":163,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":557,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":558,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":765,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":766,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":972,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
+{"line":973,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}

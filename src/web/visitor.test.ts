@@ -59,8 +59,8 @@ const TRIPLES_LINE =
   'This replay is not a singles or doubles battle (Showdown calls it "triples"). The viewer plays singles and doubles for now.'
 
 describe('visitorLine for the replay', () => {
-  it('names every generation the backend plays (#86, #88, #125, #131, #135)', () => {
-    expect(PLAYED_FORMATS).toBe('Gen 1 to 9 singles and doubles')
+  it('names every generation the backend plays, VGC and Champions among them (#86, #88, #125, #131, #135, #168)', () => {
+    expect(PLAYED_FORMATS).toBe('Gen 1 to 9 singles and doubles, VGC and Champions among them')
   })
 
   // No log reaches the generation refusal since Gen 8 plays (#135), so the spec builds one.
@@ -68,7 +68,7 @@ describe('visitorLine for the replay', () => {
     const refusal = new GenerationRefusal(10, PLAYED_GENS_TEXT)
     const link: ReplayPlace = { source: 'link', replay: 'gen10ou-1' }
     expect(visitorLine(failed(STREAM, refusal, link))).toEqual({
-      line: `This replay is a Gen 10 battle. The viewer plays ${PLAYED_FORMATS} for now.`,
+      line: `This replay is a Gen 10 battle. The viewer plays ${PLAYED_FORMATS}.`,
       detail: `${STREAM}: the stream plays ${PLAYED_GENS_TEXT} battles, this one is Gen 10`,
       report: false,
       replay: 'gen10ou-1',

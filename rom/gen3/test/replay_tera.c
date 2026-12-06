@@ -35,14 +35,6 @@ static const struct Sprite *GetIndicator(u32 battler)
     return &gSprites[gBattleStruct->gimmick.indicatorSpriteId[battler]];
 }
 
-// The healthbox shows the Tera indicator in place of "Lv", drawn with the indicator's palette.
-static bool32 ShowsTeraIndicator(u32 battler)
-{
-    const struct Sprite *indicator = GetIndicator(battler);
-
-    return !indicator->invisible && indicator->oam.paletteNum == IndexOfSpritePaletteTag(TAG_TERA_INDICATOR_PAL);
-}
-
 // The game loads the indicator palettes at the first turn's events (LoadIndicatorSpritesGfx), a
 // state the replay never reaches: TERA loads them itself.
 REPLAY_TEST("INTRO and the send-outs load no Tera indicator palette")
@@ -80,7 +72,7 @@ REPLAY_TEST("TERA plays the Tera charge and activate animations between Tera's t
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_TERA);
         EXPECT_EQ(GetMonData(GetBattlerMon(battler), MON_DATA_TERA_TYPE), TYPE_FAIRY);
         EXPECT_NE(IndexOfSpritePaletteTag(TAG_TERA_INDICATOR_PAL), 0xFF);
-        EXPECT(ShowsTeraIndicator(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL));
         EXPECT(ReplayTest_IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_FAIRY)));
     }
 }
@@ -104,7 +96,7 @@ REPLAY_TEST("A far mon Terastallizes into Stellar")
     {
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_TERA);
         EXPECT_EQ(GetMonData(GetBattlerMon(battler), MON_DATA_TERA_TYPE), TYPE_STELLAR);
-        EXPECT(ShowsTeraIndicator(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL));
         EXPECT(ReplayTest_IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_STELLAR)));
     }
 }
@@ -126,7 +118,7 @@ REPLAY_TEST("A Terastallized mon switched out and back keeps its tint and its in
     THEN
     {
         EXPECT_EQ(GetActiveGimmick(battler), GIMMICK_TERA);
-        EXPECT(ShowsTeraIndicator(battler));
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL));
         EXPECT(ReplayTest_IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_FAIRY)));
     }
 }

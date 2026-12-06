@@ -91,3 +91,19 @@ export interface PreviewMember {
 
 /** Both sides' teams as Team Preview shows them, each in the log's order. */
 export type Preview = Readonly<Record<Side, readonly PreviewMember[]>>
+
+/**
+ * A set of an open team sheet (#168), with @pkmn's names: the species, never a nickname. A part
+ * the sheet leaves out is absent, such as the Tera type of a Champions sheet.
+ */
+export interface SheetMember {
+  readonly species: string
+  readonly item?: string
+  readonly ability?: string
+  readonly moves: readonly string[]
+  readonly nature?: string
+  readonly teraType?: string
+}
+
+/** The sets of each side that showed an open team sheet, in the sheet's order. */
+export type Sheets = Readonly<Partial<Record<Side, readonly SheetMember[]>>>

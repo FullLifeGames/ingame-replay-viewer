@@ -14,7 +14,7 @@ import {
 import { sha1Hex } from './sha1'
 
 // Synthetic bytes only: a small "base ROM" and a "built ROM" that differs in a few places.
-function synthetic(size: number, seed: number): Uint8Array {
+function synthetic(size: number, seed: number): Uint8Array<ArrayBuffer> {
   return Uint8Array.from({ length: size }, (_, index) => (index * 31 + seed) & 0xff)
 }
 
@@ -38,16 +38,29 @@ const DESCRIPTION: SlotDescription = {
   romSize: TARGET.length,
 }
 
+// The size first (#165): a file of another size is refused before a byte of it is read, so a
+// large file of another game neither stalls the page nor costs a hash.
+const BASE_ROM = { sha1: BASE_SHA1, size: BASE.length }
+
+/** A file of `size` bytes whose every reader throws: a check that reads it fails at once. */
+function unread(size: number): Blob {
+  const file = new Blob([new Uint8Array(size)])
+  const refuse = () => {
+    throw new Error('the check read the file')
+  }
+  return Object.assign(file, { arrayBuffer: refuse, bytes: refuse, stream: refuse, text: refuse })
+}
+
 describe('checkBaseRom', () => {
-  it('passes the dump the patch was made from', async () => {
-    await expect(checkBaseRom(BASE, BASE_SHA1)).resolves.toBeUndefined()
+  it('passes the dump the patch was made from and gives its bytes', async () => {
+    expect(await checkBaseRom(new Blob([BASE]), BASE_ROM)).toEqual(BASE)
   })
 
   // The user picks a European Emerald, or any other file: its SHA1 is not the build's.
   it('refuses a dump with another SHA1 and names both SHA1s', async () => {
     const other = synthetic(0x400, 8)
     const otherSha1 = await sha1Hex(other)
-    const refusal = checkBaseRom(other, BASE_SHA1)
+    const refusal = checkBaseRom(new Blob([other]), BASE_ROM)
     await expect(refusal).rejects.toThrow(RomError)
     await expect(refusal).rejects.toBeInstanceOf(DumpRefusal)
     await expect(refusal).rejects.toMatchObject({ name: 'DumpRefusal' })
@@ -57,8 +70,22 @@ describe('checkBaseRom', () => {
     )
   })
 
-  it('checks against the base ROM SHA1 in rom/gen3/build.json by default', async () => {
-    await expect(checkBaseRom(BASE)).rejects.toThrow(`US Emerald's is ${build.baseRom.sha1}`)
+  // W7-92: a Black 2 dump picked by mistake was read and hashed whole on the page's thread.
+  it('refuses a file of another size before it reads a byte, and names both sizes', async () => {
+    const refusal = checkBaseRom(unread(4 * BASE.length), BASE_ROM)
+    await expect(refusal).rejects.toBeInstanceOf(DumpRefusal)
+    await expect(refusal).rejects.toThrow(
+      `This file is not the US Emerald dump the patch fits: its size is ${String(4 * BASE.length)} ` +
+        `bytes, US Emerald's is ${String(BASE.length)} bytes. Pick your US Emerald dump.`,
+    )
+  })
+
+  it('checks against the size and the SHA1 in rom/gen3/build.json by default', async () => {
+    await expect(checkBaseRom(unread(BASE.length))).rejects.toThrow(
+      `US Emerald's is ${String(build.baseRom.size)} bytes`,
+    )
+    const sized = new Blob([new Uint8Array(build.baseRom.size)])
+    await expect(checkBaseRom(sized)).rejects.toThrow(`US Emerald's is ${build.baseRom.sha1}`)
   })
 })
 

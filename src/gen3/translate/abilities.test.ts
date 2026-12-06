@@ -189,6 +189,25 @@ describe('ability pop-ups', () => {
       [NEXT + 1, 'ability'],
     ])
   })
+
+  // Champions' Special Order (#168): the pinned expansion has no ABILITY_SPECIAL_ORDER, so its
+  // name stands in a line of text and its boost plays as any other.
+  it('lists Special Order by name and shows it with no pop-up', () => {
+    const result = streamOfLog(
+      '|-ability|p2a: Tyranitar|Special Order|boost',
+      '|-boost|p2a: Tyranitar|spa|1',
+    )
+    const scene = result.instructions.filter(({ line }) => line >= NEXT)
+    expect(scene.map(({ instruction }) => plain(instruction))).toEqual([
+      "The opposing Tyranitar's Special Order took effect!",
+      { op: 'stat', side: 'far', stat: 'spa', stages: 1, arrows: 'one' },
+      "The opposing Tyranitar's Sp. Atk rose!",
+      { op: 'end', outcome: 'unknown' },
+    ])
+    expect(result.fallbacks).toEqual([
+      { line: NEXT, kind: 'ability', detail: expect.stringContaining('Special Order') as string },
+    ])
+  })
 })
 
 // The expansion's `BattleScript_SwitchInAbilityMsg` with B_MSG_SWITCHIN_NEUTRALIZING_GAS, and

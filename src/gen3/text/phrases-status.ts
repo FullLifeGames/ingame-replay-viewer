@@ -1,5 +1,6 @@
 // Phrases for status conditions (plan §5): a status given or cured, a whole team cured, and a
 // Pokémon that cannot move.
+import { effectWords } from '../../script/details'
 import type { StatusName } from '@pkmn/data'
 import { toID } from '@pkmn/dex'
 
@@ -124,7 +125,7 @@ const TEAM_CURES: Readonly<Record<string, () => string>> = {
 export function teamCured(who: Mon, cause: Effect | undefined): Phrase {
   const text = cause && TEAM_CURES[toID(cause.name)]?.()
   if (text !== undefined) return { text }
-  const by = cause === undefined ? '' : ` by ${cause.name}`
+  const by = cause === undefined ? '' : ` by ${effectWords(cause.name)}`
   return ownPhrase(`${ownerAtStart(who)} team was cured!`, `a team cured${by}`)
 }
 
@@ -161,5 +162,5 @@ export function cant(who: Mon, reason: Effect, move: string | undefined): Phrase
   if (text !== undefined) return { text }
   const own = `${nameAtStart(who)} couldn't move!`
   if (id === PARTIALLY_TRAPPED) return ownPhrase(own, PARTIAL_TRAP_SCENE)
-  return ownPhrase(own, `a Pokémon held back by ${reason.name}`)
+  return ownPhrase(own, `a Pokémon held back by ${effectWords(reason.name)}`)
 }

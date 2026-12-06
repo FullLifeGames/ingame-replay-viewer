@@ -76,7 +76,7 @@ function built(): Built {
   const commit = sh(paths.tree, 'rev-parse', 'HEAD').trim()
   const config: BuildConfig = {
     upstream: { repository: 'https://example.invalid/expansion', tag: 'v1', commit },
-    baseRom: { sha1: '0'.repeat(40) },
+    baseRom: { sha1: '0'.repeat(40), size: 1024 },
     make: { jobs: 1 },
   }
   return { paths, config, outside }

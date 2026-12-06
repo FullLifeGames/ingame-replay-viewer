@@ -19,6 +19,21 @@ export function teamIndexOf(pokemon: Pokemon): number {
   return index
 }
 
+/** The species each entry first showed, which a later `|detailschange|` does not overwrite. */
+const shown = new WeakMap<Pokemon, string>()
+
+/**
+ * The species a team member first showed: its first switch line's, or Team Preview's if it never
+ * came in. The client's `baseSpeciesForme` takes the forme of a later `|detailschange|`, such as a
+ * Mega's or Palafin-Hero's; the game's party table holds the first species, and an op such as
+ * MEGA_EVOLVE plays the change.
+ */
+export function shownSpeciesOf(pokemon: Pokemon): string {
+  const species = shown.get(pokemon)
+  if (species === undefined) throw new Error('a Pokémon outside the teams has shown no species')
+  return species
+}
+
 /** Name and details of an entry without the Tera Type, which a disguise can carry too. */
 const identityOf = ({ searchid }: Pick<Details, 'searchid'>): string =>
   searchid.replace(/, tera:\w+/, '')
@@ -33,9 +48,12 @@ class SteadySide extends Side {
   override addPokemon(details: Details, replaceSlot = -1): Pokemon {
     const index = replaceSlot >= 0 ? replaceSlot : this.entryOf(details)
     const size = this.team.length + (index >= 0 ? 0 : 1)
+    const replaced = this.team[index]
     const pokemon = super.addPokemon(details, index)
     if (this.team.length !== size) throw new Error('the client dropped another team member')
     indices.set(pokemon, this.team.indexOf(pokemon))
+    // An entry a switch line named has shown its species; Team Preview's may hide a forme.
+    shown.set(pokemon, replaced?.searchid ? shownSpeciesOf(replaced) : details.speciesForme)
     return pokemon
   }
 

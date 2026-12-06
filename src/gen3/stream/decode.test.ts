@@ -248,7 +248,7 @@ describe('decodeStream', () => {
   it('refuses a MOVE before any SEND_OUT, as the ROM does (#18)', () => {
     const move: Instruction = { op: 'move', user: 'near', target: 'far', move: 1, animTurn: 0 }
     expect(() => decodeStream(rawBytes(streamOf([{ op: 'intro' }, move, END])))).toThrow(
-      'move at 1 names near, which has no battler out',
+      "the stream's instruction 2, MOVE, names the near left position, where no Pokémon is out",
     )
     expect(decodeStream(rawBytes(streamWithLeads([move, END])))).toEqual(
       streamWithLeads([move, END]),
@@ -273,7 +273,7 @@ describe('decodeStream', () => {
     for (const [before, instruction] of cases) {
       const slot = STREAM.tablesEnd + before.flatMap(encodeInstruction).length + 3
       expect(patched([...before, instruction, END], slot, [2]), instruction.op).toThrow(
-        new RegExp(`${instruction.op} names near slot 2, which holds no mon`),
+        /names slot 3 of the near left position's party, which holds no Pokémon/,
       )
     }
     const operands = STREAM.tablesEnd + 2

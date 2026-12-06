@@ -21,6 +21,7 @@ import {
   DISPCNT_WIN0,
   dispcntBg,
   drawFrame,
+  HARNESS_CASE_MS,
   LAYER_BACKDROP,
   LAYER_OBJ,
   pixel,
@@ -76,7 +77,7 @@ const blend = (video: Video, control: number, eva: number, evb: number) =>
   video.io16(REG.BLDCNT, control).io16(REG.BLDALPHA, eva | (evb << 8))
 const first = (video: Video) => pixel(drawFrame(host, video), 0, 0)
 
-describe('alpha blending', () => {
+describe('alpha blending', { timeout: HARNESS_CASE_MS }, () => {
   it('mixes the 1st target with the 2nd behind it: 8/16 of A and 8/16 of B, rounded down', () => {
     const video = blend(layers([0, 1]), bldcnt(BG0, BLEND_ALPHA, BG1), 8, 8)
     expect(first(video)).toBe(rgb(12, 20, 15))
@@ -134,7 +135,7 @@ describe('alpha blending', () => {
   })
 })
 
-describe('brightness', () => {
+describe('brightness', { timeout: HARNESS_CASE_MS }, () => {
   // A is rgb(20, 10, 0).
   it('increases toward white: I + (31 - I) * EVY / 16, rounded down', () => {
     const video = layers([0])
@@ -166,7 +167,7 @@ describe('brightness', () => {
   })
 })
 
-describe('a semi-transparent sprite', () => {
+describe('a semi-transparent sprite', { timeout: HARNESS_CASE_MS }, () => {
   const semi = { x: 0, y: 0, priority: 3, mode: 'semi-transparent' } as const
 
   it('mixes with a 2nd target behind it under BLDCNT mode 0, without BLDCNT bit 4', () => {

@@ -17,6 +17,7 @@ import {
   DISPCNT_WIN1,
   dispcntBg,
   drawFrame,
+  HARNESS_CASE_MS,
   LAYER_OBJ,
   pixel,
   REG,
@@ -81,7 +82,7 @@ const xsOf = (drawn: DrawnFrame, y: number, colour: number) =>
   row(drawn, y).flatMap((c, x) => (c === colour ? [x] : []))
 const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
-describe('window 0', () => {
+describe('window 0', { timeout: HARNESS_CASE_MS }, () => {
   it('covers the whole screen with the battle setting 0-240 x 0-161, BG1 only inside', () => {
     const drawn = drawFrame(host, win0(windowH(0, 240), windowV(0, 161), BG1))
     for (const y of [0, 80, 159]) expect(xsOf(drawn, y, GREEN)).toEqual(span(0, 239))
@@ -143,7 +144,7 @@ describe('window 0', () => {
   })
 })
 
-describe('window 1', () => {
+describe('window 1', { timeout: HARNESS_CASE_MS }, () => {
   it('takes WININ bits 8-13, and window 0 has priority where both cover a pixel', () => {
     const video = twoBgs(DISPCNT_WIN0 | DISPCNT_WIN1)
       .io16(REG.WIN0H, windowH(0, 20))
@@ -159,7 +160,7 @@ describe('window 1', () => {
   })
 })
 
-describe('the OBJ window', () => {
+describe('the OBJ window', { timeout: HARNESS_CASE_MS }, () => {
   /** An OBJ-window sprite at (40, 40) whose left four columns are opaque; outside BG0 only. */
   function objWindow(dispcnt: number): Video {
     return twoBgs(dispcnt | DISPCNT_OBJ_WINDOW | DISPCNT_OBJ)

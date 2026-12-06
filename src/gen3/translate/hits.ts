@@ -15,7 +15,7 @@ import type { ScriptEvent } from '../../script/events'
 import type { PlacedRef, PokemonRef } from '../../script/types'
 import type { Instruction } from '../stream/instructions'
 import type { Mon } from '../text/names'
-import { critical, effective, hitCount as countLine } from '../text/phrases'
+import { critical, effective, hitCount as countLine, type Said } from '../text/phrases'
 import { type Context, type EventOf, type HitStage, type Placed, sameMon } from './context'
 
 type Struck = EventOf<'damage' | 'effectEnd' | 'effectActivate'>
@@ -64,11 +64,18 @@ function nextHit(line: number, move: Instruction | undefined, ctx: Context): voi
 export function hitLines(event: Struck, ctx: Context): void {
   if (event.crit) ctx.print(event.line, critical(hitBySpread(event, ctx)))
   sayHeld(event.who, 'result', ctx)
-  if (event.effectiveness !== undefined) {
-    if (ctx.multiHit === undefined) sayEffective(event, event.effectiveness, ctx)
-    else ctx.multiHit.effectiveness = event.effectiveness
+  const said = saidOf(event)
+  if (said !== undefined) {
+    if (ctx.multiHit === undefined) sayEffective(event, said, ctx)
+    else ctx.multiHit.effectiveness = said
   }
   sayHeld(event.who, 'moveEnd', ctx)
+}
+
+/** The effectiveness line a hit took in, with Champions' tier, if it took one. */
+function saidOf({ effectiveness, tier }: Struck): Said | undefined {
+  if (effectiveness === undefined) return undefined
+  return tier === undefined ? { effectiveness } : { effectiveness, tier }
 }
 
 /** The Pokémon of `event` as the lines of a spread move name it; undefined for any other move. */
@@ -78,22 +85,27 @@ const hitBySpread = (event: Struck, ctx: Context): Mon | undefined =>
     : undefined
 
 /** The effectiveness of a hit, unless the line for two foes says it. */
-function sayEffective(event: Struck, effectiveness: 'super' | 'resisted', ctx: Context): void {
+function sayEffective(event: Struck, said: Said, ctx: Context): void {
   const mon = hitBySpread(event, ctx)
   const ally = mon && allyHitAlike(event, ctx)
   // `ShouldPrintTwoFoesMessage` (src/battle_script_commands.c): the foe opposite the user says it.
   if (ally !== undefined && event.who?.position !== ctx.spread?.user.position) return
-  ctx.print(event.line, effective(effectiveness, mon, ally && ctx.mon(ally)))
+  ctx.print(event.line, effective(said, mon, ally && ctx.mon(ally)))
 }
 
-/** The other foe, if the spread move hit both alike. */
-function allyHitAlike({ who, effectiveness }: Struck, { spread }: Context): PlacedRef | undefined {
+/**
+ * The other foe, if the spread move hit both alike: the same effectiveness and the same tier, since
+ * the game holds a tier 2 result as a result of its own.
+ */
+function allyHitAlike(hit: Struck, { spread }: Context): PlacedRef | undefined {
+  const { who } = hit
   if (who === undefined || spread === undefined || who.side === spread.user.side) return undefined
   const alike = spread.hits.find(
     (one) =>
       one.who.side === who.side &&
       one.who.position !== who.position &&
-      one.effectiveness === effectiveness,
+      one.effectiveness === hit.effectiveness &&
+      one.tier === hit.tier,
   )
   return alike?.who
 }

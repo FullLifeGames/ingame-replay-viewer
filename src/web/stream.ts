@@ -1,14 +1,14 @@
 // A replay on its way into the game: its battle script and instruction stream, and the list of
 // what the game does not show (plan "No silent drops"): the battle script's dropped lines and the
 // backend's fallbacks, by log line. The names of the two players and the teams of Team Preview
-// come from the battle script too.
+// come from the battle script too, and the sets of open team sheets (#168).
 import { buildGen3Stream, type Gen3Stream } from '../gen3/backend'
 import { showsInPlace } from '../gen3/fallbacks'
 import { buildBattleScript } from '../script/build'
 import type { ScriptEvent } from '../script/events'
 import { readLines } from '../script/lines'
 import { readReplay, type Replay } from '../script/replay'
-import type { Preview, Side } from '../script/types'
+import type { Preview, Sheets, Side } from '../script/types'
 import { droppedRow, fallbackRow, inLineOrder, type NotShownRow } from './not-shown-list'
 
 export interface ReplayStream {
@@ -18,6 +18,8 @@ export interface ReplayStream {
   readonly players: Readonly<Record<Side, string>>
   /** Both teams of Team Preview, for a log that holds it (#87). */
   readonly preview?: Preview
+  /** The sets of each side that showed an open team sheet (#168). */
+  readonly sheets?: Sheets
 }
 
 /**
@@ -26,12 +28,13 @@ export interface ReplayStream {
  */
 export function streamOfLoaded(replay: Replay): ReplayStream {
   const script = buildBattleScript(replay.log)
-  const { preview } = script
+  const { preview, sheets } = script
   return {
     replay,
     stream: buildGen3Stream(script),
     players: playersOf(script.events),
     ...(preview === undefined ? {} : { preview }),
+    ...(sheets === undefined ? {} : { sheets }),
   }
 }
 

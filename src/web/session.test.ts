@@ -6,9 +6,9 @@ import type { TestReplay } from './replays'
 import { ROM_FILES } from './rom-files'
 import { SessionError } from './replay-choice'
 import {
-  BASE,
+  BASE_FILE,
   DESCRIPTION,
-  OTHER_DUMP,
+  OTHER_FILE,
   ready,
   REPLAY_994052,
   REPLAY_994086,
@@ -32,7 +32,7 @@ describe('a session on a fresh page', () => {
 
   it('asks for a replay when the dump is all it has', async () => {
     const { session } = world()
-    await session.pickDump(BASE)
+    await session.pickDump(BASE_FILE)
     await expect(session.start()).rejects.toThrow(
       new SessionError('Pick a replay first, then press Start.'),
     )
@@ -50,7 +50,7 @@ describe('a session on a fresh page', () => {
 describe('the full flow', () => {
   it('runs the patched ROM with 994052 in its slot', async () => {
     const { session, runs } = world()
-    expect(await session.pickDump(BASE)).toEqual({ romSha1: DESCRIPTION.romSha1 })
+    expect(await session.pickDump(BASE_FILE)).toEqual({ romSha1: DESCRIPTION.romSha1 })
     await session.pickTestReplay(REPLAY_994052)
     expect(await session.start()).toEqual({
       id: 'smogtours-gen3ou-994052',
@@ -85,8 +85,8 @@ describe('the full flow', () => {
 
   it('fetches the patch and replay-slot.json once for every dump', async () => {
     const { session, fetched } = world()
-    await session.pickDump(BASE)
-    await session.pickDump(BASE)
+    await session.pickDump(BASE_FILE)
+    await session.pickDump(BASE_FILE)
     expect(fetched.toSorted()).toEqual([ROM_FILES.patch, ROM_FILES.slot])
   })
 
@@ -127,7 +127,7 @@ describe('a new pick after Start', () => {
     const { session, runs, log } = world()
     await ready(session)
     await session.start()
-    await expect(session.pickDump(OTHER_DUMP)).rejects.toThrow(SessionError)
+    await expect(session.pickDump(OTHER_FILE)).rejects.toThrow(SessionError)
     await expect(session.start()).rejects.toThrow(
       /^Could not patch your dump: This file is not the US Emerald dump/,
     )
@@ -138,8 +138,8 @@ describe('a new pick after Start', () => {
   it('takes the newest dump when two picks overlap', async () => {
     const { session, runs } = world()
     await session.pickTestReplay(REPLAY_994052)
-    const first = session.pickDump(BASE)
-    const second = session.pickDump(OTHER_DUMP).catch((error: unknown) => error)
+    const first = session.pickDump(BASE_FILE)
+    const second = session.pickDump(OTHER_FILE).catch((error: unknown) => error)
     expect(await first).toBeUndefined()
     expect(await second).toBeInstanceOf(SessionError)
     await expect(session.start()).rejects.toThrow(/^Could not patch your dump: /)
@@ -148,7 +148,7 @@ describe('a new pick after Start', () => {
 
   it('takes the newest replay when two picks overlap', async () => {
     const { session } = world()
-    await session.pickDump(BASE)
+    await session.pickDump(BASE_FILE)
     const first = session.loadReplay('smogtours-gen3ou-994176')
     const second = session.pickTestReplay(REPLAY_994052)
     expect(await first).toBeUndefined()
@@ -158,8 +158,8 @@ describe('a new pick after Start', () => {
 
   it('drops a refusal of a pick that a newer pick replaced', async () => {
     const { session } = world()
-    const first = session.pickDump(OTHER_DUMP)
-    const second = session.pickDump(BASE)
+    const first = session.pickDump(OTHER_FILE)
+    const second = session.pickDump(BASE_FILE)
     expect(await first).toBeUndefined()
     expect(await second).toEqual({ romSha1: DESCRIPTION.romSha1 })
   })
@@ -168,7 +168,7 @@ describe('a new pick after Start', () => {
 describe('a replay pick that fails', () => {
   it('leaves the earlier pick for the next Start', async () => {
     const { session, runs } = world()
-    await session.pickDump(BASE)
+    await session.pickDump(BASE_FILE)
     await session.pickTestReplay(REPLAY_994086)
     await expect(session.loadReplay('xz abc')).rejects.toThrow(/^Could not read the replay link: /)
     expect((await session.start()).id).toBe('smogtours-gen3ou-994086')
@@ -192,7 +192,7 @@ describe('a replay pick that fails', () => {
 
   it('counts for nothing when it fails after a newer pick', async () => {
     const { session } = world()
-    await session.pickDump(BASE)
+    await session.pickDump(BASE_FILE)
     let fail: (error: Error) => void = () => undefined
     const broken: TestReplay = {
       id: 'broken',
@@ -207,7 +207,7 @@ describe('a replay pick that fails', () => {
 
   it('asks for a replay when no earlier pick is left', async () => {
     const { session } = world()
-    await session.pickDump(BASE)
+    await session.pickDump(BASE_FILE)
     await expect(session.loadReplay('xz abc')).rejects.toThrow(SessionError)
     await expect(session.start()).rejects.toThrow(
       new SessionError('Pick a replay first, then press Start.'),
