@@ -67,11 +67,13 @@ export function pickStep(plan: RunPlan): number | undefined {
 }
 
 /** The run once the entry ended: the hold at once, then the wait for the pick at the battle's
- * first menu. */
-export function holdRun(numbers: Bw2Numbers, adapter: number): RunPlan {
+ * first menu, or that menu's close by keys when the battle `movedOn` while the entry ran: the
+ * Showdown tab answered, or the battle ended. */
+export function holdRun(numbers: Bw2Numbers, adapter: number, movedOn = false): RunPlan {
   const setup = setupOf(numbers, adapter)
   const hold: MacroStep = { kind: 'write', name: 'hold', writes: holdWrites(numbers, adapter) }
-  return planOf([hold, ...pickSteps(setup)])
+  const then = movedOn ? firstCloseRun(numbers, adapter).steps : pickSteps(setup)
+  return planOf([hold, ...then])
 }
 
 /** The steps of a line of ours in the game's text box. Its fallbacks go unreported: the page's

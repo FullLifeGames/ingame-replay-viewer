@@ -72,6 +72,11 @@ export function livePage(numbers: Bw2Numbers, room: string, addresses: LiveAddre
     ram.set(adapter + 0x10, actions)
     ram.set(actions + 4, word)
   }
+  /** The client answered with `word`, and the run in hand ended. */
+  const pick = (word: number) => {
+    answer(word)
+    end()
+  }
   const turn = (p1: string, p2 = 'move 1') => {
     game.battle.choose('p1', p1)
     game.battle.choose('p2', p2)
@@ -83,5 +88,5 @@ export function livePage(numbers: Bw2Numbers, room: string, addresses: LiveAddre
     game.battle.sendUpdates()
     feed()
   }
-  return { live, plans, said, chosen, game, feed, end, atPick, answer, turn, preview, ram }
+  return { live, plans, said, chosen, game, feed, end, atPick, answer, pick, turn, preview, ram }
 }

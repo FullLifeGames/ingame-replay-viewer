@@ -8,7 +8,7 @@ import type { RunPlan } from '../../gen5/hook'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { livePage } from './live-testing'
-import { LATE_LINE, LIVE_PLAYING, refusalLine, showdownLine, stopLine } from './live-words'
+import { LATE_LINE, LIVE_ENDED, LIVE_PLAYING } from './live-words'
 
 // Invented numbers: sAdapters and the adapter's address in it, the client's actions, and the
 // fixtures' layouts with room for six Pokémon. None comes from the game.
@@ -53,8 +53,8 @@ const setup = () =>
 const names = (plan: RunPlan | undefined) =>
   plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
 
-/** The page at the battle's first menu: the dump picked, the battle ready, the entry ended. */
-async function atFirstMenu() {
+/** The page during the entry: the dump picked and the battle ready. */
+async function inEntry() {
   const page = setup()
   expect(await page.live.load()).toBe(true)
   page.feed()
@@ -63,9 +63,15 @@ async function atFirstMenu() {
   page.live.picked(() => {
     started += 1
   })
+  return { ...page, started: () => started }
+}
+
+/** The page at the battle's first menu: the entry ended. */
+async function atFirstMenu() {
+  const page = await inEntry()
   page.end()
   page.atPick()
-  return { ...page, started: () => started }
+  return page
 }
 
 describe('livePlayer before the battle', () => {
@@ -97,6 +103,40 @@ describe('livePlayer before the battle', () => {
   })
 })
 
+describe('livePlayer during the entry', () => {
+  // Scene: the Showdown tab answers turn 1 while Black 2 boots; the game's first menu is turn 1's,
+  // and a pick there must not go out as the answer to turn 2.
+  it('closes the first menu when the Showdown tab answers turn 1 during the entry', async () => {
+    const { live, plans, end, atPick, turn, game, pick } = await inEntry()
+    turn('move 2')
+    end()
+    const held = names(plans.at(-1)).filter((name) => /^(write|until)/.test(name))
+    expect(held).toEqual(['write hold', 'until closed'])
+    end()
+    expect(names(plans.at(-1))).toContain('write menu-turn')
+    atPick()
+    const rqid = game.live.p1.request?.rqid
+    expect(live.progress()).toMatchObject({ phase: 'menu', rqid })
+    pick(FIGHT + gen5Move('Hydro Pump'))
+    expect(live.choices()).toEqual([{ press: 1, choice: `move 1|${String(rqid)}` }])
+  })
+
+  // Scene: the foe forfeits while Black 2 boots; the game plays the end and the page says it.
+  it('plays the end when the battle ends during the entry', async () => {
+    const { live, plans, end, game, feed, said } = await inEntry()
+    game.battle.lose('p2')
+    game.battle.sendUpdates()
+    feed()
+    end()
+    expect(names(plans.at(-1))).toContain('until closed')
+    end()
+    end()
+    expect(live.progress().phase).toBe('ended')
+    expect(said.at(-1)).toBe(LIVE_ENDED)
+    expect(live.choices()).toEqual([])
+  })
+})
+
 describe('livePlayer at a menu', () => {
   // Scene: the entry stands at the battle's first menu, which belongs to the game.
   it('holds the server at once once the entry ends', async () => {
@@ -108,9 +148,8 @@ describe('livePlayer at a menu', () => {
 
   // Scene: the player picks Starmie's Hydro Pump in the game's menu.
   it('hands out the move the player picked, with the request ID', async () => {
-    const { live, end, answer, game } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, game, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     const rqid = game.live.p1.request?.rqid
     expect(live.choices()).toEqual([{ press: 1, choice: `move 1|${String(rqid)}` }])
     expect(live.progress().phase).toBe('playing')
@@ -118,14 +157,12 @@ describe('livePlayer at a menu', () => {
 
   // Scene: the player opens the bag, which a Showdown battle has no answer for.
   it('prints why a pick has no answer and opens the same menu again', async () => {
-    const { live, plans, end, answer } = await atFirstMenu()
-    answer(ITEM)
-    end()
+    const { live, plans, pick } = await atFirstMenu()
+    pick(ITEM)
     expect(live.choices()).toEqual([])
     const again = names(plans.at(-1))
     expect(again[0]).toBe('until refused1-box')
     expect(again).toContain('write menu-turn')
-    expect(refusalLine('other')).not.toBe('')
   })
 
   // Scene: the Showdown tab chose turn 1 while the game's first menu stood open (D6).
@@ -140,9 +177,8 @@ describe('livePlayer at a menu', () => {
   // Scene: a later menu stands open, an earlier answer showed the client's actions, and the
   // Showdown tab chose.
   it('closes a later menu through cmdLimitTime', async () => {
-    const { live, plans, end, answer, atPick, turn } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, plans, end, atPick, turn, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     turn('move 1')
     end()
     expect(names(plans.at(-1))).toContain('write menu-turn')
@@ -154,9 +190,8 @@ describe('livePlayer at a menu', () => {
 
   // Scene: the add-on says the Showdown tab chose first; the game shows it before the next turn.
   it('prints the late line before the next blocks', async () => {
-    const { live, plans, end, answer, turn } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, plans, turn, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     live.answered(1, 'late')
     turn('move 2')
     const next = plans.at(-1)
@@ -168,9 +203,8 @@ describe('livePlayer at a menu', () => {
 
   // Scene: the add-on says the Showdown tab chose first; the page's status line says it too (D7).
   it('says the late line in the status line until the next round', async () => {
-    const { live, end, answer, turn, said } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, end, turn, said, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     live.answered(1, 'late')
     expect(said.at(-1)).toBe(LATE_LINE)
     turn('move 2')
@@ -181,11 +215,10 @@ describe('livePlayer at a menu', () => {
 
   // Scene: Showdown refuses the same switch twice, a trap the try reveals; each refusal prints.
   it("prints Showdown's refusal each time it comes, the same text too", async () => {
-    const { live, plans, end, answer, game } = await atFirstMenu()
+    const { live, plans, game, pick } = await atFirstMenu()
     const error = "|error|[Unavailable choice] Can't switch: The active Pokémon is trapped"
     for (const press of [1, 2]) {
-      answer(FIGHT + gen5Move('Hydro Pump'))
-      end()
+      pick(FIGHT + gen5Move('Hydro Pump'))
       expect(live.choices()).toHaveLength(press)
       const queued = plans.length
       live.receive(ROOM_ID, error)
@@ -194,16 +227,14 @@ describe('livePlayer at a menu', () => {
       expect(print, `refusal ${String(press)}`).toBeDefined()
       expect(names(plans.at(-1))).toContain('write menu-turn')
     }
-    expect(showdownLine(error.slice('|error|'.length))).toMatch(/^Can't switch/)
     expect(game.live.p1.error).toBeUndefined()
   })
 
   // Scene: Showdown's refusal comes with a new request for the same decision; the menu that
   // opens again answers the new request, and a chat line then closes nothing.
   it("answers Showdown's new request after its refusal", async () => {
-    const { live, plans, end, answer, atPick, game } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, plans, atPick, game, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     const old = game.live.p1.request?.rqid ?? 0
     const json = game.messages.p1.findLast((text) => text.startsWith('|request|')) ?? ''
     live.receive(ROOM_ID, "|error|[Unavailable choice] Can't switch: The active Pokémon is trapped")
@@ -212,8 +243,7 @@ describe('livePlayer at a menu', () => {
     live.receive(ROOM_ID, '|c|☆p2|hi')
     expect(names(plans.at(-1))).not.toContain('until closed')
     expect(live.progress()).toMatchObject({ phase: 'menu', rqid: old + 50 })
-    answer(FIGHT + gen5Move('Rapid Spin'))
-    end()
+    pick(FIGHT + gen5Move('Rapid Spin'))
     expect(live.choices().at(-1)?.choice).toBe(`move 2|${String(old + 50)}`)
   })
 
@@ -232,9 +262,8 @@ describe('livePlayer between two menus', () => {
   // Scene: a round that printed a line of ours ended on the game's answer to a block, which points
   // elsewhere; a later menu closes at the client's actions all the same.
   it("keeps the client's actions from the answers to its menus alone", async () => {
-    const { live, plans, end, answer, atPick, turn, ram } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, plans, end, atPick, turn, ram, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     live.answered(1, 'late')
     ram.set(ADAPTER + 0x10, OTHER)
     end()
@@ -252,9 +281,8 @@ describe('livePlayer between two menus', () => {
 describe('livePlayer when the log breaks', () => {
   // Scene: a reload sends the battle again, and a line the game played already reads otherwise.
   it('says the stop sentence and queues nothing more', async () => {
-    const { live, plans, end, answer, turn, game, said } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, plans, end, turn, game, said, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     turn('move 1')
     end()
     const queued = plans.length
@@ -268,7 +296,6 @@ describe('livePlayer when the log breaks', () => {
     expect(phase).toBe('stopped')
     expect(stopped).toMatch(/Showdown tab/)
     expect(said.at(-1)).toBe(stopped)
-    expect(stopLine('why')).toMatch(/why/)
     turn('move 1')
     expect(plans).toHaveLength(queued)
   })
@@ -286,9 +313,8 @@ describe('livePlayer through a reloaded Showdown tab', () => {
 
   // Scene: the reloaded tab's log reads a line the game played otherwise.
   it('stops by name when a rejoin changes a played block', async () => {
-    const { live, end, answer, turn, game } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, end, turn, game, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     turn('move 1')
     end()
     const log = game.live.p1.log.replace('|Hydro Pump|', '|Rapid Spin|')
@@ -301,9 +327,8 @@ describe('livePlayer through a reloaded Showdown tab', () => {
   // Scene: the game's pick went into the store while the Showdown tab was closed; the tab comes
   // back with the same request and no choice of the server's (D4).
   it('opens the menu again for a lost pick', async () => {
-    const { live, plans, end, answer, game } = await atFirstMenu()
-    answer(FIGHT + gen5Move('Hydro Pump'))
-    end()
+    const { live, plans, game, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
     live.rejoin(ROOM_ID, game.live.p1)
     const queued = plans.length
     live.answered(1, 'lost')

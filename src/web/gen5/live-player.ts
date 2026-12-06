@@ -57,7 +57,8 @@ export interface LiveDeps {
   chose?: (choice: LiveChoice) => void
 }
 
-/** The run in hand: the entry, a round, or a close; a menu's request and the log it stood on. */
+/** The run in hand: the entry, a round, or a close; a menu's request and the log it stood on,
+ * for the entry the battle's as the entry began. */
 interface Running {
   kind: 'entry' | 'round' | 'close'
   plan: RunPlan
@@ -185,7 +186,8 @@ class LivePlayer {
     const { replay } = this.battle
     if (replay === undefined || launch === undefined) return
     const { plan } = entryRun(replay, numbers, routine, 'shown')
-    this.queue({ kind: 'entry', plan, log: this.battle.battle.log })
+    const { request, log } = this.battle.battle
+    this.queue({ kind: 'entry', plan, request, log })
     this.begun = true
     this.deps.say(LIVE_STARTING)
     launch()
@@ -250,9 +252,7 @@ class LivePlayer {
 
   private ran(running: Running, { numbers }: Files): void {
     if (running.kind === 'entry') {
-      this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
-      const { request, log } = this.battle.battle
-      this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter), request, log })
+      this.held(running, numbers)
       return
     }
     // The client's actions come from the answers to the page's menus alone: a block's answer
@@ -263,6 +263,19 @@ class LivePlayer {
     if (running.kind === 'round' && running.request !== undefined) {
       this.answer(numbers, running.request)
     }
+  }
+
+  /** The hold once the entry ended, at the first menu of the request and log the entry began
+   * with; when the battle moved on meanwhile, the hold closes that menu by keys at once. */
+  private held(entry: Running, numbers: Bw2Numbers): void {
+    this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
+    if (this.outrun(entry)) {
+      const plan = holdRun(numbers, this.adapter, true)
+      this.queue({ kind: 'close', plan, log: this.battle.battle.log })
+      return
+    }
+    const { request, log } = entry
+    this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter), request, log })
   }
 
   /** Reads the player's pick and hands out its answer, or prints why it has none and opens the
