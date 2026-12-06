@@ -46,6 +46,7 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 import { isLocalRequest, RequestLog } from './gen5-requests.ts'
 import { CHROMIUM_ARGS, PAGE_HOST, RUN_VIEWPORT, serve } from './gen5-shot-browser.ts'
 import { addonHeader, bundleAddon } from './live-addon.ts'
+import { refusedHost, unexpectedRefusals } from './live-refused.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from './live-serve.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
@@ -54,8 +55,6 @@ const PORTS = { page: 5186, standIn: 5187, showdown: 5191 }
 const STAND_IN = `http://127.0.0.1:${String(PORTS.standIn)}`
 const SOCKET = `ws://127.0.0.1:${String(PORTS.standIn)}/showdown/websocket`
 const CHECKOUT_CONFIG = join(REPO_DIR, '.cache', 'showdown', 'server', 'config', 'config.js')
-/** What the pinned server asks for off the machine, refused (R30). */
-const REFUSED_HOSTS = new Set(['check.torproject.org', 'pokemonshowdown.com'])
 /** The page's frames of the battle's last blocks: one every END_EVERY, END_SHOTS at most. */
 const END_EVERY = 90
 const END_SHOTS = 40
@@ -70,9 +69,6 @@ const WATCHDOG_MS = 5 * 60_000
 const EXIT_MS = 10_000
 
 const configHash = () => createHash('sha256').update(readFileSync(CHECKOUT_CONFIG)).digest('hex')
-
-const hostOf = (line: string): string =>
-  /^live-guard: refused (.+?)(?::\d+| \(lookup\))$/.exec(line)?.[1] ?? line
 
 /** Plays the last blocks with a frame every END_EVERY until the page says the battle is over;
  * then the line names the result and the store empties. */
@@ -221,11 +217,11 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
     } catch (error) {
       await fault(ctx, error)
     }
-    const hosts = run.live.showdown.refused().map(hostOf)
+    const hosts = run.live.showdown.refused().map(refusedHost)
     log(
       `the guard refused ${JSON.stringify(hosts)}; the browser aborted ${JSON.stringify(tabs.aborted)}`,
     )
-    if (hosts.some((host) => !REFUSED_HOSTS.has(host)))
+    if (unexpectedRefusals(run.live.showdown.refused()).length > 0)
       miss(ctx, 'the server asked for another host')
     if (tabs.aborted.length > 0 || tabs.errors.length > 0)
       miss(ctx, `tabs: ${tabs.errors.join('; ')}`)

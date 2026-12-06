@@ -16,6 +16,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import type { LiveRoutes } from '../scripts/gen5-built.ts'
 import { seededRandom } from '../scripts/live-opponent.ts'
+import { refusedHost, unexpectedRefusals } from '../scripts/live-refused.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from '../scripts/live-serve.ts'
 import { type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
 import { messageOf } from '../src/live/message.ts'
@@ -38,8 +39,6 @@ const CHECKOUT = join(import.meta.dirname, '..', '.cache', 'showdown', 'server')
 const SERVER_BUILD = join(CHECKOUT, 'dist')
 const CHECKOUT_CONFIG = join(CHECKOUT, 'config', 'config.js')
 
-/** What the pinned server asks for off the machine, refused: the Tor exit list and the ladder. */
-const REFUSED_HOSTS = new Set(['check.torproject.org', 'pokemonshowdown.com'])
 const ENABLED = '#picks button:not([disabled])'
 const ENDED = /won\.$|tie\.$/
 const REASONS = new Set(Object.values(SAID.reasons).filter((said) => said !== SAID.reasons.wait))
@@ -301,9 +300,6 @@ function checkChat(frames: Frames): number {
   return chatted.length
 }
 
-const hostOf = (line: string): string =>
-  /^live-guard: refused (.+?)(?::\d+| \(lookup\))$/.exec(line)?.[1] ?? line
-
 test('plays a practice battle to its end through the add-on', async ({ browser }) => {
   test.setTimeout(420_000)
   const tabs = await openTabs(browser, script, [PAGE, STAND_IN], { sockets: [SOCKET] })
@@ -324,8 +320,7 @@ test('plays a practice battle to its end through the add-on', async ({ browser }
     await expect.poll(left).toEqual([])
   })
   await test.step('connects to nothing off the machine', () => {
-    const hosts = live.showdown.refused().map(hostOf)
-    expect(hosts.filter((host) => !REFUSED_HOSTS.has(host))).toEqual([])
+    expect(unexpectedRefusals(live.showdown.refused())).toEqual([])
     expect(tabs.aborted).toEqual([])
     expect(tabs.errors).toEqual([])
   })
@@ -334,7 +329,7 @@ test('plays a practice battle to its end through the add-on', async ({ browser }
       [...f.matchAll(/^\|turn\|(\d+)$/gm)].map((m) => Number(m[1])),
     ),
   )
-  const refused = live.showdown.refused().map(hostOf)
+  const refused = live.showdown.refused().map(refusedHost)
   const { challengedAt = NaN, initAt = NaN } = frames
   const toInit = ((initAt - challengedAt) / 1000).toFixed(1)
   process.stdout.write(
