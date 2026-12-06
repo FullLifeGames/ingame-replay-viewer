@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { CLIENT_SCRIPTS } from '../src/web/addon/showdown.ts'
 import { CLIENT_FILES, rawOnly, runCheck } from './live-client-check.ts'
 import type { Fetch } from './live-client-check.ts'
 
@@ -59,6 +60,15 @@ describe('the check of Showdown’s client', () => {
     ])
   })
 
+  // The add-on tells Showdown's client from the site's other pages by the script that loads it.
+  it('watches each script by which the add-on knows a page of the client', () => {
+    const page = (name: string) =>
+      CLIENT_FILES.find(({ path }) => path === `play.pokemonshowdown.com/${name}`)?.anchors ?? []
+    const [oldScript, newScript] = CLIENT_SCRIPTS
+    expect(page('index-old.html').some(({ text }) => text.includes(oldScript))).toBe(true)
+    expect(page('index-new.html').some(({ text }) => text.includes(newScript))).toBe(true)
+  })
+
   it('names the anchor and the file when `receive` is renamed', async () => {
     const OLD = 'play.pokemonshowdown.com/src/oldclient/client.js'
     const renamed = standIn((path, text) =>
@@ -80,13 +90,14 @@ describe('the check of Showdown’s client', () => {
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-main.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/src/client-connection.ts`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/.htaccess`,
+      `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-old.html`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/play.pokemonshowdown.com/index-new.html`,
       `https://raw.githubusercontent.com/smogon/pokemon-showdown-client/${REF}/.babelrc`,
     ])
     await expect(rawOnly(fetch)('https://play.pokemonshowdown.com/.htaccess')).rejects.toThrow(
       /raw\.githubusercontent\.com/,
     )
-    expect(asked).toHaveLength(6)
+    expect(asked).toHaveLength(7)
   })
 
   it('counts every anchor of a file it cannot read as missing, with the answer', async () => {

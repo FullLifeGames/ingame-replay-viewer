@@ -59,6 +59,16 @@ describe('the add-on’s start', () => {
     expect(writtenWithNoClient(new FakeWindow({ path: '/' }))).toEqual([RELAY_KEYS.battle])
   })
 
+  // Scene: the player opens a folder of Showdown's site, such as `/sprites/`, or an address the
+  // site does not have. The server answers its directory listing or its 404 page: a web page that
+  // loads no client, so it cannot say that Showdown changed its client.
+  it('says nothing of the client on a page of Showdown that loads none', () => {
+    for (const path of ['/sprites/', '/sprites/missing.png']) {
+      const win = new FakeWindow({ path, clientPage: false })
+      expect(writtenWithNoClient(win)).toEqual([])
+    }
+  })
+
   // Scene: the player opens a sprite of Showdown's site in a tab of its own.
   it('starts nothing on a document that is no web page', () => {
     const image = () => new FakeWindow({ path: '/sprites/x.png', contentType: 'image/png' })

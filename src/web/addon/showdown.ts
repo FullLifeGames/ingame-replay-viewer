@@ -34,11 +34,24 @@ export interface Client {
 export interface ShowdownWindow {
   readonly app?: unknown
   readonly PS?: unknown
+  readonly document: { querySelector(selectors: string): unknown }
   addEventListener(
     type: 'pagehide' | 'pageshow',
     listener: (event: { readonly persisted: boolean }) => void,
   ): void
 }
+
+/**
+ * The scripts that load Showdown's client on its own pages: the old client's in `index-old.html`,
+ * the new one's in `index-new.html`. The change check watches both.
+ */
+export const CLIENT_SCRIPTS = ['/js/oldclient/client.js', '/js/client-main.js'] as const
+
+/**
+ * A page that loads one of them is Showdown's client. The site's other web pages, such as a
+ * directory listing or the 404 page, load none, so they never say that the client changed.
+ */
+export const CLIENT_PAGE = CLIENT_SCRIPTS.map((path) => `script[src*="${path}"]`).join(', ')
 
 /** The client's object appears after the add-on starts: it looks this often, and this long. */
 const LOOK_EVERY = 20
@@ -146,7 +159,10 @@ function hook(half: Half, win: ShowdownWindow): boolean {
   return true
 }
 
-/** Looks for the client every 20 ms, the add-on's one timer, and gives up after 10 s. */
+/**
+ * Looks for the client every 20 ms, the add-on's one timer, and gives up after 10 s: on a page of
+ * the client it then says that it found none.
+ */
 function look(half: Half, win: ShowdownWindow): void {
   if (hook(half, win)) return
   const start = half.clock.now()
@@ -155,6 +171,7 @@ function look(half: Half, win: ShowdownWindow): void {
       stop()
     } else if (half.clock.now() - start >= LOOK_FOR) {
       stop()
+      if (win.document.querySelector(CLIENT_PAGE) === null) return
       change(half, { ...half.relay, state: 'unknown-client' })
     }
   })

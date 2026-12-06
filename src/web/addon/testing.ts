@@ -5,7 +5,7 @@ import { requestLine } from '../../live/testing'
 import type { Store } from './gm'
 import { LIVE_PAGE_MARK, startPageHalf } from './page'
 import type { Addon, ReadyState } from './page'
-import { startShowdownHalf } from './showdown'
+import { CLIENT_PAGE, startShowdownHalf } from './showdown'
 import type { Client, Clock } from './showdown'
 
 export const ROOM = 'battle-gen5ou-1000000001'
@@ -127,11 +127,21 @@ export class FakeWindow {
     readyState = 'complete',
     path = '/',
     contentType = 'text/html',
-  }: { mark?: boolean; readyState?: ReadyState; path?: string; contentType?: string } = {}) {
+    clientPage = !mark,
+  }: {
+    mark?: boolean
+    readyState?: ReadyState
+    path?: string
+    contentType?: string
+    /** Whether the page loads Showdown's client, as its own pages do; else a page with our mark. */
+    clientPage?: boolean
+  } = {}) {
+    const found = (selectors: string) =>
+      (mark && selectors === LIVE_PAGE_MARK) || (clientPage && selectors === CLIENT_PAGE)
     this.document = {
       readyState,
       contentType,
-      querySelector: (selectors) => (mark && selectors === LIVE_PAGE_MARK ? {} : null),
+      querySelector: (selectors) => (found(selectors) ? {} : null),
     }
     this.location = { pathname: path }
   }
