@@ -116,8 +116,10 @@ describe('decodeStream', () => {
     expect(patched([turn, END], at, [1])).toThrow(Gen3Error)
   })
 
-  it('refuses an unknown op, the one after the last op of version 10', () => {
+  // 0x1f waits for an op on the field (#146, D6); PRINT_WAIT is the last op of version 10.
+  it('refuses an unknown op: 0x1f, and the one after the last op of version 10', () => {
     expect(patched([END], STREAM.tablesEnd, [0x1f])).toThrow(/op 31/)
+    expect(patched([END], STREAM.tablesEnd, [0x21])).toThrow(/op 33/)
   })
 
   it('holds one instruction of each op in EACH_OP', () => {

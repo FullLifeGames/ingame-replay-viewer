@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { mechanicGap } from '../fallbacks'
-import { gen8SceneOf } from '../testing'
+import { gen8SceneOf, printWait } from '../testing'
 
 type Scene = ReturnType<typeof gen8SceneOf>
 
@@ -31,7 +31,8 @@ const endsOn = (side: 'near' | 'far') => [
 ]
 
 describe('a Dynamax that starts (#135, #136)', () => {
-  // `BattleScript_DynamaxBegins`: flushtextbox, STRINGID_TIMETODYNAMAX, then the growth.
+  // `BattleScript_DynamaxBegins`: flushtextbox, STRINGID_TIMETODYNAMAX, `waitmessage
+  // B_WAIT_TIME_MED` (#146), then the growth.
   it('empties the text box, says "Time to Dynamax!" and grows the Pokémon', () => {
     const scene = gen8SceneOf(
       CRADILY,
@@ -41,6 +42,7 @@ describe('a Dynamax that starts (#135, #136)', () => {
     )
     expect(stepsAt(scene, NEXT + 2)).toEqual([
       { op: 'flushTextBox' },
+      printWait('med'),
       'Time to Dynamax!',
       { op: 'dynamax', side: 'near' },
     ])
@@ -53,6 +55,7 @@ describe('a Dynamax that starts (#135, #136)', () => {
     const scene = gen8SceneOf(APPLETUN, '|turn|3', '|-start|p2a: Appletun|Dynamax|')
     expect(stepsAt(scene, NEXT + 2)).toEqual([
       { op: 'flushTextBox' },
+      printWait('med'),
       'Time to Dynamax!',
       { op: 'dynamax', side: 'far' },
     ])
@@ -65,6 +68,7 @@ describe('a Dynamax that starts (#135, #136)', () => {
     const scene = gen8SceneOf(APPLETUN, '|turn|3', '|-start|p2a: Appletun|Dynamax|Gmax')
     expect(stepsAt(scene, NEXT + 2)).toEqual([
       { op: 'flushTextBox' },
+      printWait('med'),
       'Time to Gigantamax!',
       { op: 'dynamax', side: 'far' },
     ])

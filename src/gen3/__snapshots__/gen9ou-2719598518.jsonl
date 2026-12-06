@@ -1,4 +1,4 @@
-{"length":7645,"crc32":"df09579e","trainers":{"near":{"name":"hat_fm","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Snurke","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":889,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":491,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Darkrai"},{"species":594,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Alomomola"},{"species":815,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cinderace"},{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":1294,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skeledirge"}],"far":[{"species":1376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Great Tusk"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Luka Magic"},{"species":1412,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Sinistcha"},{"species":730,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Primarina"},{"species":1371,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Clodsire"},{"species":663,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Talonflame"}]}}
+{"length":7654,"crc32":"0ca9967e","trainers":{"near":{"name":"hat_fm","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Snurke","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":889,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":491,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Darkrai"},{"species":594,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Alomomola"},{"species":815,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cinderace"},{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":1294,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skeledirge"}],"far":[{"species":1376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Great Tusk"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Luka Magic"},{"species":1412,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Sinistcha"},{"species":730,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Primarina"},{"species":1371,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Clodsire"},{"species":663,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Talonflame"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by Snurke!"}
 {"line":41,"op":"print","text":"Snurke sent out Talonflame!"}
@@ -27,6 +27,7 @@
 {"line":60,"op":"pause","wait":"short","lead":1}
 {"line":60,"op":"ability","side":"near","ability":117,"show":true}
 {"line":60,"op":"weather","weather":"snow"}
+{"line":60,"op":"printWait","wait":"none"}
 {"line":60,"op":"print","text":"It started to snow!"}
 {"line":60,"op":"anim","side":"near","anim":"snowContinues"}
 {"line":60,"op":"ability","side":"near","ability":117,"show":false}
@@ -102,6 +103,7 @@
 {"line":113,"op":"hp","side":"near","hp":49}
 {"line":115,"op":"turn","number":7}
 {"line":118,"op":"flushTextBox"}
+{"line":118,"op":"printWait","wait":"none"}
 {"line":118,"op":"print","text":"Darkrai is storing energy!"}
 {"line":118,"op":"tera","side":"near","teraType":4}
 {"line":118,"op":"print","text":"Darkrai terastallized into the Poison type!"}
@@ -256,6 +258,7 @@
 {"line":251,"op":"switchIn","side":"near","slot":3,"hp":84,"status":"none"}
 {"line":252,"op":"turn","number":18}
 {"line":255,"op":"flushTextBox"}
+{"line":255,"op":"printWait","wait":"none"}
 {"line":255,"op":"print","text":"The opposing Sinistcha is storing energy!"}
 {"line":255,"op":"tera","side":"far","teraType":19}
 {"line":255,"op":"print","text":"The opposing Sinistcha terastallized into the Fairy type!"}

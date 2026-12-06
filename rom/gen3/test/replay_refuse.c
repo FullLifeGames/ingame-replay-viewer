@@ -80,6 +80,15 @@ TEST("Replay: instructions that lie outside the stream are refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
+// 0x1F lies between TOGETHER and PRINT_WAIT and has no op (#146, D6).
+TEST("Replay: op 0x1F, which no op takes, is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Op(0x1F, 0, NULL);
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_OP);
+}
+
 TEST("Replay: op 0x7F is refused")
 {
     ReplayStream_Begin();

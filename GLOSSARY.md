@@ -110,6 +110,10 @@ _Avoid_: bytecode, opcodes
 One step of an instruction stream: a line of text, a move animation, an HP bar moving to a new value, a switch.
 _Avoid_: command, opcode
 
+**Line wait**:
+The frames a line stays up after its text has printed, before the next instruction plays. The game's battle script sets it with `waitmessage`, mostly `B_WAIT_TIME_LONG`, and a script that plays its next thing with no `waitmessage` waits none. PRINT waits `B_WAIT_TIME_LONG`; the instruction PRINT_WAIT before a PRINT sets another line wait for that line alone. A spec reads each one from the pinned script.
+_Avoid_: delay, hold time
+
 **Pop-up lead**:
 The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset

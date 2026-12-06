@@ -61,6 +61,12 @@ export const popUp = (side: BattlerPosition, name: string, show: boolean) => ({
  */
 export const pause = (wait: Wait, lead: number) => ({ op: 'pause', wait, lead })
 
+/**
+ * The PRINT_WAIT before a line whose battle script waits other than B_WAIT_TIME_LONG after it
+ * (#146, `translate/line-wait.ts`).
+ */
+export const printWait = (wait: Wait) => ({ op: 'printWait', wait })
+
 /** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
 function sceneAfterLeads(script: BattleScript) {
   const translation = translate(script)

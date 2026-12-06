@@ -11,6 +11,7 @@ import { splitForPrint } from '../text/charset'
 import { type Mon, type NamedMon, nameMon } from '../text/names'
 import type { Said } from '../text/phrases'
 import { Active, namedPosition } from './active'
+import { type LineWait, printWaitOf } from './line-wait'
 import type { SpreadHit, Spreads } from './spread-order'
 
 /** The event of one kind, also where one event type carries two kinds (`sideStart | sideEnd`). */
@@ -172,11 +173,19 @@ export class Context {
     }
   }
 
-  /** One PRINT, or several where the text is too long for one. */
-  print(line: number, text: PrintText): void {
+  /**
+   * One PRINT, or several where the text is too long for one. `after` is the line's row of
+   * LINE_WAITS, whose PRINT_WAIT goes before the last PRINT.
+   */
+  print(line: number, text: PrintText, after?: LineWait): void {
     const { text: shown, fallback } = typeof text === 'string' ? { text } : text
     this.note(line, fallback)
-    for (const part of splitForPrint(shown)) this.emit(line, { op: 'print', text: part })
+    const parts = splitForPrint(shown)
+    const wait = printWaitOf(after)
+    parts.forEach((part, at) => {
+      if (wait !== undefined && at === parts.length - 1) this.emit(line, wait)
+      this.emit(line, { op: 'print', text: part })
+    })
   }
 
   note(line: number, fallback: Noted | undefined): void {

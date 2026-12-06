@@ -4,7 +4,7 @@ import { NEXT } from '../../script/testing'
 import { formByCauseDetail } from '../../script/details'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf } from '../tables/lookup'
-import { pause, plain, popUp, streamOfLog } from '../testing'
+import { pause, plain, popUp, printWait, streamOfLog } from '../testing'
 
 const CASTFORM_IN = '|switch|p2a: Castform|Castform|100/100'
 const formChange = (name: string) => ({
@@ -115,11 +115,13 @@ describe('a form change by anything but Forecast', () => {
 
 describe('a Terastallization (#88, #89)', () => {
   // `BattleScript_Terastallization`: flushtextbox, STRINGID_PKMNSTORINGENERGY, the charge and the
-  // activate animations, then STRINGID_PKMNTERASTALLIZEDINTO. TERA plays both animations.
-  it('empties the text box, says the far Pokémon stores energy, Terastallizes it, then says so', () => {
+  // activate animations, then STRINGID_PKMNTERASTALLIZEDINTO. TERA plays both animations. The
+  // charge plays right after the first line, with no `waitmessage` (#146).
+  it('empties the text box, says the far Pokémon stores energy, Terastallizes it at once, then says so', () => {
     const line = '|-terastallize|p2a: Tyranitar|Fairy'
     expect(sceneFrom(NEXT, line)).toEqual([
       { op: 'flushTextBox' },
+      printWait('none'),
       'The opposing Tyranitar is storing energy!',
       { op: 'tera', side: 'far', teraType: 19 },
       'The opposing Tyranitar terastallized into the Fairy type!',
@@ -131,6 +133,7 @@ describe('a Terastallization (#88, #89)', () => {
     const line = '|-terastallize|p1a: Dugtrio|Stellar'
     expect(sceneFrom(NEXT, line)).toEqual([
       { op: 'flushTextBox' },
+      printWait('none'),
       'Dugtrio is storing energy!',
       { op: 'tera', side: 'near', teraType: 20 },
       'Dugtrio terastallized into the Stellar type!',
@@ -138,6 +141,7 @@ describe('a Terastallization (#88, #89)', () => {
     expect(fallbacksOf(line)).toEqual([])
   })
 
+  // No animation follows the first line, so it keeps PRINT's own wait.
   it('says both lines of a Tera type the game lacks and names it, with no TERA', () => {
     const line = '|-terastallize|p2a: Tyranitar|???'
     expect(sceneFrom(NEXT, line)).toEqual([

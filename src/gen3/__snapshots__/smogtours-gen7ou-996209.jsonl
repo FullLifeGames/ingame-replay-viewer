@@ -1,4 +1,4 @@
-{"length":7159,"crc32":"963815d0","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"length":7171,"crc32":"f16e94f4","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by deutzias!"}
 {"line":41,"op":"print","text":"deutzias sent out deception!"}
@@ -162,6 +162,7 @@
 {"line":164,"op":"pause","wait":"short","lead":1}
 {"line":164,"op":"ability","side":"far","ability":70,"show":true}
 {"line":164,"op":"weather","weather":"sun"}
+{"line":164,"op":"printWait","wait":"none"}
 {"line":164,"op":"print","text":"The sunlight turned harsh!"}
 {"line":164,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":164,"op":"ability","side":"far","ability":70,"show":false}
@@ -277,6 +278,7 @@
 {"line":254,"op":"pause","wait":"short","lead":1}
 {"line":254,"op":"ability","side":"far","ability":70,"show":true}
 {"line":254,"op":"weather","weather":"sun"}
+{"line":254,"op":"printWait","wait":"none"}
 {"line":254,"op":"print","text":"The sunlight turned harsh!"}
 {"line":254,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":254,"op":"ability","side":"far","ability":70,"show":false}
@@ -330,6 +332,7 @@
 {"line":304,"op":"move","user":"far","target":"near","move":73,"animTurn":0}
 {"line":305,"op":"print","text":"Kyurem was seeded!"}
 {"line":306,"op":"flushTextBox"}
+{"line":306,"op":"printWait","wait":"none"}
 {"line":306,"op":"print","text":"Kyurem surrounded itself with its Z-Power!"}
 {"line":306,"op":"zPower","side":"near"}
 {"line":306,"op":"print","text":"Kyurem unleashes its full-force Z-Move!"}
@@ -348,6 +351,7 @@
 {"line":317,"op":"print","text":"Pointed stones dug into the opposing release!"}
 {"line":318,"op":"turn","number":19}
 {"line":321,"op":"flushTextBox"}
+{"line":321,"op":"printWait","wait":"none"}
 {"line":321,"op":"print","text":"The opposing release surrounded itself with its Z-Power!"}
 {"line":321,"op":"zPower","side":"far"}
 {"line":323,"op":"print","text":"The opposing release boosted its stats using its Z-Power!"}

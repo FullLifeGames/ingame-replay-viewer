@@ -14,6 +14,7 @@ const SAND_STREAM: readonly Instruction[] = [
   { op: 'sendOut', side: 'far', slot: 0, hp: 100, status: 'none' },
   { op: 'ability', side: 'far', ability: 45, show: true },
   { op: 'weather', weather: 'sand' },
+  { op: 'printWait', wait: 'none' },
   { op: 'print', text: 'A sandstorm kicked up!' },
   { op: 'anim', side: 'near', anim: 'sandstormContinues' },
   { op: 'ability', side: 'far', ability: 45, show: false },
@@ -30,8 +31,8 @@ describe('the weather an ability or a Max Move starts, on the screen (#22, #135)
     const scene = sceneOf(SAND_STREAM)
     expect(scene?.name).toBe('weather-start')
     expect(scene?.shots).toEqual([
-      { name: 'weather-start-before', done: 5, frames: 0 },
-      { name: 'weather-start', done: 5, frames: 60 },
+      { name: 'weather-start-before', done: 6, frames: 0 },
+      { name: 'weather-start', done: 6, frames: 60 },
     ])
     expect(scene?.check).toEqual({
       probe: 'differs',
@@ -56,7 +57,7 @@ describe('the weather an ability or a Max Move starts, on the screen (#22, #135)
   })
 
   it('has no scene when another op than a PRINT stands between the weather and the animation', () => {
-    const apart = SAND_STREAM.toSpliced(5, 0, { op: 'turn', number: 1 })
+    const apart = SAND_STREAM.toSpliced(6, 0, { op: 'turn', number: 1 })
     expect(sceneOf(apart)).toBe(undefined)
   })
 
@@ -102,17 +103,19 @@ describe('the weather an ability or a Max Move starts, on the screen (#22, #135)
     ])
   })
 
+  // The PRINT_WAIT before the line (#146) moved the animation from op 10 to op 11.
   it('finds the Sand Stream of 994052 after both send-outs, inside its pop-up', () => {
     const stream = decodeStream(replayBytes(fixture('smogtours-gen3ou-994052.json')))
     expect(weatherScene(stream)?.shots[1]).toEqual({
       name: 'weather-start',
-      done: 10,
+      done: 11,
       frames: 60,
     })
-    expect(stream.instructions.slice(6, 12).map((instruction) => instruction.op)).toEqual([
+    expect(stream.instructions.slice(6, 13).map((instruction) => instruction.op)).toEqual([
       'pause',
       'ability',
       'weather',
+      'printWait',
       'print',
       'anim',
       'ability',

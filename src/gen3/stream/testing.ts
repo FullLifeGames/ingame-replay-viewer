@@ -90,6 +90,7 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'sendOut', side: 'far', slot: 5, hp: 100, status: 'tox' },
   { op: 'sendOut', side: 'near', slot: 0, hp: 100, status: 'none' },
   { op: 'turn', number: 300 },
+  { op: 'printWait', wait: 'none' },
   { op: 'print', text: 'Go! Dugtrio!' },
   { op: 'withdraw', side: 'near' },
   { op: 'switchIn', side: 'near', slot: 1, hp: 71, status: 'par' },

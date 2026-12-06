@@ -1,4 +1,4 @@
-{"length":7087,"crc32":"19079c45","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
+{"length":7096,"crc32":"29436bdb","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by smlt3yex epic!"}
 {"line":39,"op":"print","text":"smlt3yex epic sent out SLOTH.!"}
@@ -26,6 +26,7 @@
 {"line":52,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
 {"line":55,"op":"turn","number":2}
 {"line":58,"op":"flushTextBox"}
+{"line":58,"op":"printWait","wait":"none"}
 {"line":58,"op":"print","text":"Garchomp surrounded itself with its Z-Power!"}
 {"line":58,"op":"zPower","side":"near"}
 {"line":58,"op":"print","text":"Garchomp unleashes its full-force Z-Move!"}
@@ -208,6 +209,7 @@
 {"line":212,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":213,"op":"print","text":"Celesteela protected itself!"}
 {"line":214,"op":"flushTextBox"}
+{"line":214,"op":"printWait","wait":"none"}
 {"line":214,"op":"print","text":"The opposing WRATH. surrounded itself with its Z-Power!"}
 {"line":214,"op":"zPower","side":"far"}
 {"line":214,"op":"print","text":"The opposing WRATH. unleashes its full-force Z-Move!"}
@@ -312,6 +314,7 @@
 {"line":292,"op":"pause","wait":"short","lead":1}
 {"line":292,"op":"ability","side":"near","ability":45,"show":true}
 {"line":292,"op":"weather","weather":"sand"}
+{"line":292,"op":"printWait","wait":"none"}
 {"line":292,"op":"print","text":"A sandstorm kicked up!"}
 {"line":292,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":292,"op":"ability","side":"near","ability":45,"show":false}

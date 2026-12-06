@@ -249,10 +249,33 @@ TEST("Replay: a TOGETHER of another size is refused")
 
 TEST("Replay: a PAUSE with a wait outside REPLAY_WAIT_* is refused")
 {
-    EXPECT_EQ(CHECK_OP(REPLAY_OP_PAUSE, REPLAY_WAIT_FIVE + 1, 0), REPLAY_ERROR_OPERAND);
+    EXPECT_EQ(CHECK_OP(REPLAY_OP_PAUSE, REPLAY_WAIT_NONE + 1, 0), REPLAY_ERROR_OPERAND);
     EXPECT_EQ(CHECK_OP(REPLAY_OP_PAUSE, REPLAY_WAIT_SHORTEST, 0), REPLAY_ERROR_NONE);
     EXPECT_EQ(CHECK_OP(REPLAY_OP_PAUSE, REPLAY_WAIT_LONG, 0), REPLAY_ERROR_NONE);
     EXPECT_EQ(CHECK_OP(REPLAY_OP_PAUSE, REPLAY_WAIT_FIVE, 0), REPLAY_ERROR_NONE);
+}
+
+// A PRINT_WAIT stands before its PRINT (order rule 7).
+static enum ReplayError ValidatePrintWait(u32 size, const u8 *operands)
+{
+    ReplayStream_Begin();
+    ReplayStream_Op(REPLAY_OP_PRINT_WAIT, size, operands);
+    ReplayStream_Print(COMPOUND_STRING("Hi"));
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    return Replay_Validate(ReplayStream_Data(), ReplayStream_Length());
+}
+
+TEST("Replay: a PRINT_WAIT with a wait outside REPLAY_WAIT_* is refused")
+{
+    EXPECT_EQ(ValidatePrintWait(1, (const u8[]) { REPLAY_WAIT_NONE + 1 }), REPLAY_ERROR_OPERAND);
+    EXPECT_EQ(ValidatePrintWait(1, (const u8[]) { REPLAY_WAIT_NONE }), REPLAY_ERROR_NONE);
+    EXPECT_EQ(ValidatePrintWait(1, (const u8[]) { REPLAY_WAIT_SHORTEST }), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a PRINT_WAIT of another size is refused")
+{
+    EXPECT_EQ(ValidatePrintWait(0, NULL), REPLAY_ERROR_SIZE);
+    EXPECT_EQ(ValidatePrintWait(2, (const u8[]) { REPLAY_WAIT_NONE, 0 }), REPLAY_ERROR_SIZE);
 }
 
 TEST("Replay: a PAUSE with a lead above REPLAY_PAUSE_LEAD_MAX is refused")

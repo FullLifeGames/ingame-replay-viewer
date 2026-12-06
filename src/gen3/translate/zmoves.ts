@@ -2,7 +2,8 @@
 // (src/battle_move_resolution.c) runs before `CancelerAttackstring` and calls
 // `BattleScript_ZMoveActivateStatus` for a status move, else `BattleScript_ZMoveActivateDamaging`
 // (data/battle_scripts_1.s). Both empty the text box, say STRINGID_ZPOWERSURROUNDS and play
-// B_ANIM_ZMOVE_ACTIVATE, which Z_POWER plays (#132). The damaging one then says
+// B_ANIM_ZMOVE_ACTIVATE with no `waitmessage` between them, which Z_POWER plays (#132) right after
+// the line (PRINT_WAIT none, #146). The damaging one then says
 // STRINGID_ZMOVEUNLEASHED, and the attack string names the Z-Move, which `battle_util.c` put in
 // place of the base move. The status one runs `setzeffect` first: `SetZEffect`
 // (src/battle_z_move.c) says STRINGID_ZMOVEALLSTATSUP for Z_EFFECT_ALL_STATS_UP_1 and raises the
@@ -27,6 +28,7 @@ import {
 } from '../text/phrases-z'
 import { type Context, type EventOf, sameMon } from './context'
 import { sayAtHit } from './hits'
+import { LINE_WAITS } from './line-wait'
 import { playStatRun } from './stats'
 
 /** The Z-Move that the Z-Power in hand leads to: the next event, a Z-Move of the same Pokémon. */
@@ -72,10 +74,11 @@ export function zPower(event: EventOf<'zPower'>, ctx: Context): void {
   const { who, line } = event
   const move = zMoveAfter(event, ctx)
   const mon = ctx.mon(who)
+  const status = Dex.moves.get(move.move).category === 'Status'
   ctx.emit(line, { op: 'flushTextBox' })
-  ctx.print(line, zPowerSurrounds(mon))
+  ctx.print(line, zPowerSurrounds(mon), status ? LINE_WAITS.zPowerStatus : LINE_WAITS.zPower)
   ctx.emit(line, { op: 'zPower', side: ctx.positionOf(who) })
-  if (Dex.moves.get(move.move).category !== 'Status') {
+  if (!status) {
     ctx.print(line, zUnleashed(mon))
     return
   }

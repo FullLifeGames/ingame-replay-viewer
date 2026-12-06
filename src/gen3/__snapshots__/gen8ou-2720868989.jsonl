@@ -1,4 +1,4 @@
-{"length":6852,"crc32":"1cee0a43","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
+{"length":6861,"crc32":"cd6b1654","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by Diegoobrando!"}
 {"line":39,"op":"print","text":"Diegoobrando sent out Kartana!"}
@@ -8,6 +8,7 @@
 {"line":40,"op":"pause","wait":"short","lead":1}
 {"line":40,"op":"ability","side":"near","ability":117,"show":true}
 {"line":40,"op":"weather","weather":"hail"}
+{"line":40,"op":"printWait","wait":"none"}
 {"line":40,"op":"print","text":"It started to hail!"}
 {"line":40,"op":"anim","side":"near","anim":"hailContinues"}
 {"line":40,"op":"ability","side":"near","ability":117,"show":false}
@@ -220,6 +221,7 @@
 {"line":183,"op":"pause","wait":"short","lead":1}
 {"line":183,"op":"ability","side":"near","ability":117,"show":true}
 {"line":183,"op":"weather","weather":"hail"}
+{"line":183,"op":"printWait","wait":"none"}
 {"line":183,"op":"print","text":"It started to hail!"}
 {"line":183,"op":"anim","side":"near","anim":"hailContinues"}
 {"line":183,"op":"ability","side":"near","ability":117,"show":false}
@@ -374,6 +376,7 @@
 {"line":293,"op":"pause","wait":"short","lead":1}
 {"line":293,"op":"ability","side":"near","ability":117,"show":true}
 {"line":293,"op":"weather","weather":"hail"}
+{"line":293,"op":"printWait","wait":"none"}
 {"line":293,"op":"print","text":"It started to hail!"}
 {"line":293,"op":"anim","side":"near","anim":"hailContinues"}
 {"line":293,"op":"ability","side":"near","ability":117,"show":false}

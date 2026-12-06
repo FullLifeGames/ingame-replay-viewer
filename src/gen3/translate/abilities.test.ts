@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { gen9SceneOf, pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
+import { gen9SceneOf, pause, plain, popUp, printWait, sceneOf, streamOfLog } from '../testing'
 
 describe('ability pop-ups', () => {
   it('sends the leads out, then raises and plays Sand Stream inside its pop-up (X10)', () => {
@@ -16,6 +16,7 @@ describe('ability pop-ups', () => {
       pause('short', 1),
       popUp('far', 'Sand Stream', true),
       { op: 'weather', weather: 'sand' },
+      printWait('none'),
       'A sandstorm kicked up!',
       { op: 'anim', side: 'near', anim: 'sandstormContinues' },
       popUp('far', 'Sand Stream', false),

@@ -14,8 +14,10 @@
 //    battler out, after a double KO.
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
-// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
-//    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
+// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
+//    PRINT_WAIT, and STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
+//    An op from 0x20 on is free by rule (#146): ORDER's masks hold a bit for ops below 32 alone.
+// 7. PRINT_WAIT stands right before a PRINT (#146).
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Side } from '../../script/types'
@@ -110,6 +112,7 @@ export const OP = {
   dynamax: 0x1c,
   dynamaxEnd: 0x1d,
   together: 0x1e,
+  printWait: 0x20,
 } as const
 
 export type Op = keyof typeof OP
@@ -146,6 +149,7 @@ export const OP_SIZE = {
   dynamax: 1,
   dynamaxEnd: 1,
   together: 1,
+  printWait: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -235,10 +239,11 @@ export const ANIM = {
 } as const
 
 /**
- * The pauses of the battle scripts; the ROM's table maps each to a `B_WAIT_TIME_*`, and `five` to
- * the 5 frames of the scripts that write `pause 5` (#172).
+ * The pauses of the battle scripts; the ROM's table maps each to a `B_WAIT_TIME_*`, `five` to the
+ * 5 frames of the scripts that write `pause 5` (#172), and `none` to no frame: the wait after a
+ * line whose script shows its next thing with no `waitmessage` (#146).
  */
-export const WAIT = { shortest: 0, short: 1, med: 2, long: 3, five: 4 } as const
+export const WAIT = { shortest: 0, short: 1, med: 2, long: 3, five: 4, none: 5 } as const
 
 /**
  * PAUSE's lead: the frames the ROM waits past the wait, one less than the commands the game's
@@ -253,6 +258,7 @@ export const PAUSE = { leadMax: 3 } as const
  * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX,
  * DYNAMAX_END), and the five weather anims that need none. order.test.ts holds each mask equal to
  * the OR of those names. Op 0x1f is the last that fits the 32 bits; its bit makes the number
- * negative in TypeScript, where `1 << 31` is below zero.
+ * negative in TypeScript, where `1 << 31` is below zero. An op from 0x20 on is free by rule, and
+ * both sides read a bit below 32 alone (#146, D6).
  */
 export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x400f0 } as const

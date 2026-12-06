@@ -48,6 +48,8 @@ enum ReplayOperand
 
 // The size of an op whose size byte gives its length: PRINT.
 #define SIZE_VARIABLE 0x100
+// The size of a number that no op takes: 0x1F, between TOGETHER and PRINT_WAIT (#146, D6).
+#define SIZE_NO_OP 0x101
 
 struct ReplayOpFormat
 {
@@ -62,7 +64,8 @@ struct ReplayOperandRange
     u8 width;
 };
 
-// Every op of the format; replay_stream.h numbers them without gaps.
+// Every op of the format; replay_stream.h numbers them without gaps but 0x1F, which waits for an op
+// on the field.
 static const struct ReplayOpFormat sOpFormats[] =
 {
     [REPLAY_OP_END]            = { REPLAY_OP_END_SIZE,            { OPERAND_OUTCOME } },
@@ -96,9 +99,12 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_DYNAMAX]        = { REPLAY_OP_DYNAMAX_SIZE,        { OPERAND_POSITION } },
     [REPLAY_OP_DYNAMAX_END]    = { REPLAY_OP_DYNAMAX_END_SIZE,    { OPERAND_POSITION } },
     [REPLAY_OP_TOGETHER]       = { REPLAY_OP_TOGETHER_SIZE,       { OPERAND_U8 } },
+    [REPLAY_OP_TOGETHER + 1]   = { SIZE_NO_OP },
+    [REPLAY_OP_PRINT_WAIT]     = { REPLAY_OP_PRINT_WAIT_SIZE,     { OPERAND_WAIT } },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_TOGETHER + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_PRINT_WAIT + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(REPLAY_OP_TOGETHER + 2 == REPLAY_OP_PRINT_WAIT, ReplayOpFormatsHaveOneGap);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -123,7 +129,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_ITEM]          = { ITEM_NONE, ITEMS_COUNT - 1, 2 },
     [OPERAND_SPECIES]       = { SPECIES_NONE + 1, NUM_SPECIES - 1, 2 },
     [OPERAND_TYPE]          = { TYPE_NORMAL, NUMBER_OF_MON_TYPES - 1, 1 },
-    [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_FIVE, 1 },
+    [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_NONE, 1 },
     [OPERAND_LEAD]          = { 0, REPLAY_PAUSE_LEAD_MAX, 1 },
 };
 
@@ -280,7 +286,7 @@ static enum ReplayError ValidateInstruction(const volatile u8 *stream, const vol
     size = instructions[at + 1];
     if (size > length - at - REPLAY_INSTRUCTION_HEADER_SIZE)
         return REPLAY_ERROR_OVERRUN;
-    if (op >= ARRAY_COUNT(sOpFormats))
+    if (op >= ARRAY_COUNT(sOpFormats) || sOpFormats[op].size == SIZE_NO_OP)
         return REPLAY_ERROR_OP;
     format = &sOpFormats[op];
     if (format->size == SIZE_VARIABLE)
@@ -324,15 +330,18 @@ enum ReplayPresence
     PRESENCE_LACKING, // a right position of a single
 };
 
-// The masks hold a bit per op and per animation, and each names its ops as format.ts does.
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) <= 32, ReplayOrderOpsFitTheMask);
+// The masks hold a bit per op and per animation, and each names its ops as format.ts does. An op
+// from 0x20 on is free by rule (#146, D6): IsInMask reads no bit past 31, and every op on the field
+// stands below 32.
+STATIC_ASSERT(REPLAY_OP_WITHDRAW < 32 && REPLAY_OP_MOVE < 32 && REPLAY_OP_HIT < 32 && REPLAY_OP_HP < 32 && REPLAY_OP_FAINT < 32 && REPLAY_OP_STAT < 32 && REPLAY_OP_ANIM < 32 && REPLAY_OP_VOLATILE < 32 && REPLAY_OP_ABILITY < 32 && REPLAY_OP_ITEM_POP_UP < 32 && REPLAY_OP_TRAP_TURN < 32 && REPLAY_OP_FORM_CHANGE < 32 && REPLAY_OP_SHOW_MON < 32 && REPLAY_OP_TERA < 32 && REPLAY_OP_MEGA_EVOLVE < 32 && REPLAY_OP_Z_POWER < 32 && REPLAY_OP_DYNAMAX < 32 && REPLAY_OP_DYNAMAX_END < 32, ReplayOrderOpsOnTheFieldFitTheMask);
 STATIC_ASSERT(REPLAY_ANIM_HANGED_ON < 32, ReplayOrderAnimsFitTheMask);
 STATIC_ASSERT(REPLAY_ORDER_ON_FIELD_OPS == ((1u << REPLAY_OP_WITHDRAW) | (1u << REPLAY_OP_MOVE) | (1u << REPLAY_OP_HIT) | (1u << REPLAY_OP_HP) | (1u << REPLAY_OP_FAINT) | (1u << REPLAY_OP_STAT) | (1u << REPLAY_OP_ANIM) | (1u << REPLAY_OP_VOLATILE) | (1u << REPLAY_OP_ABILITY) | (1u << REPLAY_OP_ITEM_POP_UP) | (1u << REPLAY_OP_TRAP_TURN) | (1u << REPLAY_OP_FORM_CHANGE) | (1u << REPLAY_OP_SHOW_MON) | (1u << REPLAY_OP_TERA) | (1u << REPLAY_OP_MEGA_EVOLVE) | (1u << REPLAY_OP_Z_POWER) | (1u << REPLAY_OP_DYNAMAX) | (1u << REPLAY_OP_DYNAMAX_END)), ReplayOrderOnFieldOps);
 STATIC_ASSERT(REPLAY_ORDER_FREE_ANIMS == ((1u << REPLAY_ANIM_RAIN_CONTINUES) | (1u << REPLAY_ANIM_SUN_CONTINUES) | (1u << REPLAY_ANIM_SANDSTORM_CONTINUES) | (1u << REPLAY_ANIM_HAIL_CONTINUES) | (1u << REPLAY_ANIM_SNOW_CONTINUES)), ReplayOrderFreeAnims);
 
+// A bit from 32 on is in no mask: a shift by 32 or more is undefined in C.
 static bool32 IsInMask(u32 mask, u32 bit)
 {
-    return (mask >> bit) & 1;
+    return bit < 32 && ((mask >> bit) & 1);
 }
 
 // In a double the left SEND_OUT of a side throws for both battlers, so the right one comes first.
@@ -426,6 +435,9 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
         return REPLAY_ERROR_ORDER;
     if (op == REPLAY_OP_TOGETHER)
         return ValidateTogether(instruction);
+    // Rule 7. END comes last, so an instruction follows every PRINT_WAIT.
+    if (op == REPLAY_OP_PRINT_WAIT)
+        return (operands[REPLAY_OP_PRINT_WAIT_SIZE] == REPLAY_OP_PRINT) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
     // The position is the first operand of SEND_OUT and SWITCH_IN.
     if (op == REPLAY_OP_SEND_OUT || op == REPLAY_OP_SWITCH_IN)
         return ValidateEntry(presence, op, operands[0]);

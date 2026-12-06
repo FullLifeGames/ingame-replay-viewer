@@ -6,7 +6,7 @@ import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
 import { gen9ScriptOf } from '../../script/testing'
-import { gen7SceneOf, gen9SceneOf, pause, plain, popUp, sceneOf } from '../testing'
+import { gen7SceneOf, gen9SceneOf, pause, plain, popUp, printWait, sceneOf } from '../testing'
 import { pauseBefore, POP_UP_WAITS } from './pop-up-wait'
 
 // The first case loads the translator's tables, which took over 1.5 s under load (type-change.test.ts).
@@ -32,6 +32,7 @@ describe('the pause before an ability pop-up (#134)', { timeout: TRANSLATE_LIMIT
       SHORT,
       popUp('far', 'Drizzle', true),
       { op: 'weather', weather: 'rain' },
+      printWait('none'),
       'It started to rain!',
       { op: 'anim', side: 'near', anim: 'rainContinues' },
       popUp('far', 'Drizzle', false),

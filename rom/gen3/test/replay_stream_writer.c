@@ -290,6 +290,12 @@ void ReplayStream_Pause(u32 wait, u32 lead)
     ReplayStream_Op(REPLAY_OP_PAUSE, REPLAY_OP_PAUSE_SIZE, operands);
 }
 
+void ReplayStream_PrintWait(u32 wait)
+{
+    const u8 operands[REPLAY_OP_PRINT_WAIT_SIZE] = { wait };
+    ReplayStream_Op(REPLAY_OP_PRINT_WAIT, REPLAY_OP_PRINT_WAIT_SIZE, operands);
+}
+
 void ReplayStream_ShowMon(u32 side)
 {
     const u8 operands[REPLAY_OP_SHOW_MON_SIZE] = { side };

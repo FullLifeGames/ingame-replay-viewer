@@ -256,6 +256,11 @@ describe('encodeInstruction', () => {
     expect(encodeInstruction({ op: 'pause', wait: 'five', lead: 3 })).toEqual([0x1b, 2, 4, 3])
   })
 
+  it('encodes PRINT_WAIT as op 0x20 and the wait, none as 5 (#146)', () => {
+    expect(encodeInstruction({ op: 'printWait', wait: 'none' })).toEqual([0x20, 1, 5])
+    expect(encodeInstruction({ op: 'printWait', wait: 'med' })).toEqual([0x20, 1, 2])
+  })
+
   it('encodes DYNAMAX and DYNAMAX_END as the side alone, as Z_POWER', () => {
     expect(encodeInstruction({ op: 'dynamax', side: 'near' })).toEqual([0x1c, 1, 0])
     expect(encodeInstruction({ op: 'dynamaxEnd', side: 'far' })).toEqual([0x1d, 1, 1])

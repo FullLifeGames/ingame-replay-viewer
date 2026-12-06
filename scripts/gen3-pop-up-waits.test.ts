@@ -64,13 +64,17 @@ const AT_ONCE = [
   'BattleScript_ZenMode',
 ]
 
-/** Each wait as the battle scripts write it: `pause 5` has no B_WAIT_TIME_* of its own. */
+/**
+ * Each wait as the battle scripts write it: `pause 5` has no B_WAIT_TIME_* of its own, and none
+ * (#146) would be `pause 0`, which no script writes.
+ */
 const PAUSE_TEXT: Readonly<Record<Wait, string>> = {
   shortest: 'pause B_WAIT_TIME_SHORTEST',
   short: 'pause B_WAIT_TIME_SHORT',
   med: 'pause B_WAIT_TIME_MED',
   long: 'pause B_WAIT_TIME_LONG',
   five: 'pause 5',
+  none: 'pause 0',
 }
 
 /** The wait of a script's `pause` line, if the stream has a name for it. */

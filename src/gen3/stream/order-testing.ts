@@ -1,65 +1,28 @@
 // The cases of the order rules that order.test.ts and replay_refuse_order.c both hold.
-import type { ANIM, BattlerPosition } from './format'
+import {
+  anim,
+  intro,
+  sendOut,
+  switchIn,
+  move,
+  faint,
+  hit,
+  hp,
+  together,
+  formChange,
+  showMon,
+  tera,
+  megaEvolve,
+  zPower,
+  dynamax,
+  dynamaxEnd,
+  printWait,
+  refusal,
+  named,
+  noneOut,
+} from './order-builders'
 import type { Instruction } from './instructions'
 import { DOUBLE_LEADS, LEADS } from './testing'
-
-export function anim(side: BattlerPosition, name: keyof typeof ANIM): Instruction {
-  return { op: 'anim', side, anim: name }
-}
-
-/** The END that closes an order case. */
-export const END: Instruction = { op: 'end', outcome: 'tie' }
-const intro: Instruction = { op: 'intro' }
-const sendOut = (side: BattlerPosition, slot = 0): Instruction => ({
-  op: 'sendOut',
-  side,
-  slot,
-  hp: 100,
-  status: 'none',
-})
-const switchIn = (side: BattlerPosition): Instruction => ({
-  op: 'switchIn',
-  side,
-  slot: 1,
-  hp: 100,
-  status: 'none',
-})
-const move = (user: BattlerPosition, target: BattlerPosition): Instruction => ({
-  op: 'move',
-  user,
-  target,
-  move: 1,
-  animTurn: 0,
-})
-const faint = (side: BattlerPosition): Instruction => ({ op: 'faint', side })
-const hit = (side: BattlerPosition): Instruction => ({ op: 'hit', side, effectiveness: 'normal' })
-const hp = (side: BattlerPosition): Instruction => ({ op: 'hp', side, hp: 50 })
-const together = (count: number): Instruction => ({ op: 'together', count })
-const formChange = (side: BattlerPosition): Instruction => ({
-  op: 'formChange',
-  side,
-  species: 1051,
-})
-const showMon = (side: BattlerPosition): Instruction => ({ op: 'showMon', side })
-const tera = (side: BattlerPosition): Instruction => ({ op: 'tera', side, teraType: 19 })
-const megaEvolve = (side: BattlerPosition): Instruction => ({
-  op: 'megaEvolve',
-  side,
-  species: 906,
-})
-const zPower = (side: BattlerPosition): Instruction => ({ op: 'zPower', side })
-const dynamax = (side: BattlerPosition): Instruction => ({ op: 'dynamax', side })
-const dynamaxEnd = (side: BattlerPosition): Instruction => ({ op: 'dynamaxEnd', side })
-
-/** The refusal of the stream's instruction `at`, counted from 1, by its op's name in C. */
-const refusal = (at: number, op: string, why: string) =>
-  new RegExp(`^the stream's instruction ${String(at)}, ${op}, ${why}$`)
-
-/** The refusal of an op for the position it names, in words such as "near left". */
-const named = (at: number, op: string, position: string, why: string) =>
-  refusal(at, op, `names the ${position} position, ${why}`)
-const noneOut = (at: number, op: string, position: string) =>
-  named(at, op, position, 'where no Pokémon is out')
 
 export interface OrderCase {
   /** The name of its TEST in replay_refuse_order.c, after "Replay: order: ". */
@@ -301,5 +264,19 @@ export const ORDER_CASES: readonly OrderCase[] = [
       { op: 'turn', number: 1 },
       { op: 'print', text: 'Hi' },
     ],
+  },
+  {
+    name: 'a PRINT_WAIT before its PRINT passes with no INTRO',
+    instructions: [printWait, { op: 'print', text: 'Hi' }],
+  },
+  {
+    name: 'a PRINT_WAIT before a MOVE is refused',
+    instructions: [...LEADS, printWait, move('near', 'far')],
+    refused: refusal(4, 'PRINT_WAIT', 'stands before MOVE, not before a PRINT'),
+  },
+  {
+    name: 'a PRINT_WAIT before END is refused',
+    instructions: [printWait],
+    refused: refusal(1, 'PRINT_WAIT', 'stands before END, not before a PRINT'),
   },
 ]

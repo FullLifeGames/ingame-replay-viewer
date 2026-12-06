@@ -1,4 +1,4 @@
-{"length":3120,"crc32":"27bb99b4","battleType":"double","trainers":{"near":{"name":"normalizer1111","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"SecretOrg09","trainerPic":142,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Calyrex"},{"species":36,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Clefable"},{"species":547,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":591,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Amoonguss"},{"species":1228,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":131,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Lapras"}],"far":[{"species":730,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Primarina"},{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"YEEEHAWWW"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Kyogre"},{"species":1411,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Sinistcha"},{"species":1425,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Archaludon"},{"species":454,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Toxicroak"}]}}
+{"length":3129,"crc32":"7fb28e03","battleType":"double","trainers":{"near":{"name":"normalizer1111","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"SecretOrg09","trainerPic":142,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Calyrex"},{"species":36,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Clefable"},{"species":547,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":591,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Amoonguss"},{"species":1228,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":131,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Lapras"}],"far":[{"species":730,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Primarina"},{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"YEEEHAWWW"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Kyogre"},{"species":1411,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Sinistcha"},{"species":1425,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Archaludon"},{"species":454,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Toxicroak"}]}}
 {"line":40,"op":"intro"}
 {"line":40,"op":"print","text":"You are challenged by SecretOrg09!"}
 {"line":43,"op":"print","text":"SecretOrg09 sent out YEEEHAWWW and Toxicroak!"}
@@ -31,6 +31,7 @@
 {"line":65,"op":"pause","wait":"short","lead":1}
 {"line":65,"op":"ability","side":"farRight","ability":2,"show":true}
 {"line":65,"op":"weather","weather":"rain"}
+{"line":65,"op":"printWait","wait":"none"}
 {"line":65,"op":"print","text":"It started to rain!"}
 {"line":65,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":65,"op":"ability","side":"farRight","ability":2,"show":false}
@@ -79,6 +80,7 @@
 {"line":91,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":93,"op":"turn","number":4}
 {"line":96,"op":"flushTextBox"}
+{"line":96,"op":"printWait","wait":"none"}
 {"line":96,"op":"print","text":"Zamazenta is storing energy!"}
 {"line":96,"op":"tera","side":"nearRight","teraType":2}
 {"line":96,"op":"print","text":"Zamazenta terastallized into the Fighting type!"}
@@ -148,6 +150,7 @@
 {"line":140,"op":"anim","side":"farRight","anim":"heldItemEffect"}
 {"line":140,"op":"print","text":"The opposing Kyogre can act faster than normal, thanks to its Quick Claw!"}
 {"line":143,"op":"flushTextBox"}
+{"line":143,"op":"printWait","wait":"none"}
 {"line":143,"op":"print","text":"The opposing YEEEHAWWW is storing energy!"}
 {"line":143,"op":"tera","side":"far","teraType":7}
 {"line":143,"op":"print","text":"The opposing YEEEHAWWW terastallized into the Bug type!"}

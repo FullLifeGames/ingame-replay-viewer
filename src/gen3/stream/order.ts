@@ -1,4 +1,4 @@
-// The order rules of the instruction stream (#18), as format.ts states them and the ROM's
+// The order rules of the instruction stream (#18, #146), as format.ts states them and the ROM's
 // validator holds them (ValidateOrder, replay_stream_check.c), and the positions a single has. The
 // encoder and the decoder both check them here. ORDER's masks say which ops and anims the rules
 // cover; LAYOUT says which of an op's operands name a position.
@@ -33,9 +33,16 @@ const opName = (op: Op): string => op.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toU
 export const instructionAt = (at: number, op: Op): string =>
   `the stream's instruction ${String(at + 1)}, ${opName(op)},`
 
-/** The names whose bit is set in `mask`, by their number. */
-function namesIn<K extends string>(numbers: Readonly<Record<K, number>>, mask: number): Set<K> {
-  return new Set((Object.keys(numbers) as K[]).filter((name) => (mask >>> numbers[name]) & 1))
+/**
+ * The names whose bit is set in `mask`, by their number. A number from 32 on has no bit: JavaScript
+ * would shift by it modulo 32 and read another's (#146, D6).
+ */
+export function namesIn<K extends string>(
+  numbers: Readonly<Record<K, number>>,
+  mask: number,
+): Set<K> {
+  const set = (name: K) => numbers[name] < 32 && ((mask >>> numbers[name]) & 1) === 1
+  return new Set((Object.keys(numbers) as K[]).filter(set))
 }
 
 const ON_FIELD_OPS: ReadonlySet<Op> = namesIn(OP, ORDER.onFieldOps)
@@ -77,6 +84,7 @@ export function checkOrder({ battleType, instructions }: Checked): void {
     if (instruction.op === 'together') {
       checkTogether(instructions.slice(at + 1, at + 1 + instruction.count), where)
     }
+    if (instruction.op === 'printWait') checkPrintWait(instructions[at + 1], where)
     checkPresence(instruction, where, presences)
   })
 }
@@ -95,6 +103,13 @@ function checkTogether(group: readonly Instruction[], where: string): void {
   const positions = group.flatMap(positionsOf)
   const again = positions.find((position, at) => positions.indexOf(position) !== at)
   if (again !== undefined) refuse(where, again, 'which it has named before')
+}
+
+// Rule 7: PRINT_WAIT sets the wait of the PRINT right after it.
+function checkPrintWait(next: Instruction | undefined, where: string): void {
+  const op = next?.op ?? 'end'
+  if (op !== 'print')
+    throw new Gen3Error(`${where} stands before ${opName(op)}, not before a PRINT`)
 }
 
 // A single's battlers stand at the left positions, which share their sides' names.

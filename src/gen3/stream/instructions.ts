@@ -121,6 +121,11 @@ interface Operands {
   dynamaxEnd: OnSide
   /** The next `count` ops, all HIT or all HP, at the same time: a spread move's targets. */
   together: { readonly count: number }
+  /**
+   * The wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG: what the
+   * line's battle script waits after it (#146).
+   */
+  printWait: { readonly wait: Wait }
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -265,6 +270,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   dynamax: [['side', side]],
   dynamaxEnd: [['side', side]],
   together: [['count', 'u8']],
+  printWait: [['wait', { enum: WAIT }]],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

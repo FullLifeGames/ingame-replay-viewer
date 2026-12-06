@@ -6,7 +6,7 @@
 #include "constants/pokemon.h"
 #include "constants/species.h"
 
-// The interpreter refuses a stream that breaks the order rules (replay_stream.h, #18) before a
+// The interpreter refuses a stream that breaks the order rules (replay_stream.h, #18, #146) before a
 // battle starts. src/gen3/stream/order.test.ts holds the same cases by name, with the same ops and
 // the same verdict, and fails when the two lists differ.
 
@@ -491,4 +491,33 @@ TEST("Replay: order: TURN and PRINT with no INTRO pass")
     ReplayStream_Print(COMPOUND_STRING("Hi"));
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a PRINT_WAIT before its PRINT passes with no INTRO")
+{
+    ReplayStream_Begin();
+    ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+    ReplayStream_Print(COMPOUND_STRING("Hi"));
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a PRINT_WAIT before a MOVE is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_POUND);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a PRINT_WAIT before END is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }

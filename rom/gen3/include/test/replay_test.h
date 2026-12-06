@@ -93,6 +93,11 @@ bool32 ReplayTest_ShowsIndicator(u32 battler, u32 paletteTag);
 // timer stops, so it stays until it is hidden.
 bool32 ReplayTest_PopUpHeldAtOpStart(u32 op);
 
+// The frames the PRINT at op number op waited after its text: B_WAIT_TIME_LONG, or what the
+// PRINT_WAIT before it set. Recorded as the KO animation counter is, and 0 for an op that is no
+// PRINT. Headless tests print no text and wait none, so this is the wait a PRINT takes on screen.
+u32 ReplayTest_PrintWait(u32 op);
+
 // The type the first move animation of the stream reads (GetBattleMoveType(gCurrentMove)), taken
 // on the first frame it is active, before its script runs. TYPE_NONE if no move animation played.
 // Headless tests skip move animations, so a test that reads it calls FORCE_MOVE_ANIM(TRUE) in
@@ -167,6 +172,8 @@ void ReplayStream_DynamaxEnd(u32 side);
 void ReplayStream_Together(u32 count);
 // A battle script's pause of wait (REPLAY_WAIT_*) and lead frames more before the next op.
 void ReplayStream_Pause(u32 wait, u32 lead);
+// The wait (REPLAY_WAIT_*) after the text of the next PRINT, in place of B_WAIT_TIME_LONG.
+void ReplayStream_PrintWait(u32 wait);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.
 void ReplayStream_ShowMon(u32 side);
 // The side's mon Terastallizes into teraType (TYPE_*).

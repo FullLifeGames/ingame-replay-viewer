@@ -13,6 +13,8 @@
 //   playanimation_var BS_BATTLER_0, sB_ANIM_ARG1
 //
 // `sB_ANIM_ARG1` is the weather's own animation, the one its upkeep plays (`src/battle_util.c`).
+// No `waitmessage` stands between the line and the animation, so the line takes PRINT_WAIT none
+// where the stream plays the animation (#146, `line-wait.ts`).
 // A weather the stream lacks (Gen 6's and 7's Strong Winds, Harsh Sunshine and Heavy Rain) clears
 // the stream's weather as it starts, so the game forgets the rain it replaced (D12); its start and
 // its turns list the look the stream lacks. Snow is the stream's own since version 4 (#89).
@@ -24,6 +26,7 @@
 // until it ends (`B_TERRAIN_BG_CHANGE` in `include/config/battle.h`): a state the stream lacks,
 // so a terrain's start lists it (#131, plan D2).
 import type { WeatherName } from '@pkmn/client'
+import { toID } from '@pkmn/dex'
 
 import type { NoStatePhase } from '../../script/details'
 import { mechanicGap } from '../fallbacks'
@@ -37,6 +40,7 @@ import {
 } from '../text/phrases-field'
 import { terrainByAbility } from '../text/phrases-items'
 import type { Context, EventOf } from './context'
+import { LINE_WAITS, type LineWait } from './line-wait'
 import { byMaxMove } from './max-moves'
 
 interface Shown {
@@ -67,8 +71,21 @@ export function weather(event: EventOf<'weather'>, ctx: Context): void {
       ctx.emit(event.line, { op: 'anim', side: ctx.active.fieldPosition(), anim: shown.anim })
   }
   if (byMaxMove(event, ctx)) play()
-  ctx.print(event.line, weatherText(event.weather, event.phase))
+  const after = shown && playsAfterText(event) ? lineWaitOf(event) : undefined
+  ctx.print(event.line, weatherText(event.weather, event.phase), after)
   if (playsAfterText(event)) play()
+}
+
+/** The scripts of a weather an ability starts whose line is not the weather script's own. */
+const ABILITY_LINES: Readonly<Record<string, LineWait>> = {
+  sandspit: LINE_WAITS.sandSpit,
+  orichalcumpulse: LINE_WAITS.orichalcumPulse,
+}
+
+/** The wait after the line of a weather an ability starts, which its animation follows. */
+function lineWaitOf({ phase, cause }: EventOf<'weather'>): LineWait | undefined {
+  if (phase !== 'start' || cause?.kind !== 'ability') return undefined
+  return ABILITY_LINES[toID(cause.name)] ?? LINE_WAITS.weatherByAbility
 }
 
 /**
