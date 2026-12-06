@@ -111,7 +111,7 @@ One step of an instruction stream: a line of text, a move animation, an HP bar m
 _Avoid_: command, opcode
 
 **Line wait**:
-The frames a line stays up after its text has printed, before the next instruction plays. The game's battle script sets it with `waitmessage`, mostly `B_WAIT_TIME_LONG`, and a script that plays its next thing with no `waitmessage` waits none. PRINT waits `B_WAIT_TIME_LONG`; the instruction PRINT_WAIT before a PRINT sets another line wait for that line alone. A spec reads each one from the pinned script.
+The frames a line stays up after its text has printed, before the next instruction plays. The game's battle script sets it with `waitmessage`, in most scripts `B_WAIT_TIME_LONG`, and a script that plays its next thing with no `waitmessage` waits none. PRINT waits `B_WAIT_TIME_LONG`; the instruction PRINT_WAIT before a PRINT sets another line wait for that line alone. A spec reads each one from the pinned script.
 _Avoid_: delay, hold time
 
 **Pop-up lead**:
