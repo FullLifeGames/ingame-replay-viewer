@@ -23,7 +23,7 @@ describe('a terrain an ability starts (#131)', () => {
   it('says the terrain inside the pop-up and lists its background as a mechanic gap', () => {
     const scene = gen7SceneOf(KOKO_IN, electricSurge)
     expect(scene.steps).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('near', 'Electric Surge', true),
       'An electric current ran across the battlefield!',
       popUp('near', 'Electric Surge', false),
@@ -43,7 +43,7 @@ describe('a terrain an ability starts (#131)', () => {
       `|-fieldstart|move: ${terrain} Terrain|[from] ability: ${terrain} Surge|[of] p1a: Tapu Koko`,
     )
     expect(scene.steps).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('near', `${terrain} Surge`, true),
       text,
       popUp('near', `${terrain} Surge`, false),
@@ -58,7 +58,7 @@ describe('a terrain an ability starts (#131)', () => {
       '|-fieldstart|move: Misty Terrain|[from] ability: Misty Surge|[of] p2a: Tapu Fini',
     )
     expect(stepsAt(scene, NEXT + 3)).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('far', 'Misty Surge', true),
       'Mist swirled around the battlefield!',
       popUp('far', 'Misty Surge', false),
@@ -116,7 +116,10 @@ describe('a terrain Hadron Engine starts (#131)', () => {
     expect(scene.steps.filter((step) => typeof step === 'string').join(' ')).toBe(
       'Miraidon turned the ground into Electric Terrain, energizing its futuristic engine!',
     )
-    expect(scene.steps.slice(0, 2)).toEqual([pause('short'), popUp('near', 'Hadron Engine', true)])
+    expect(scene.steps.slice(0, 2)).toEqual([
+      pause('short', 1),
+      popUp('near', 'Hadron Engine', true),
+    ])
     expect(scene.steps.at(-1)).toEqual(popUp('near', 'Hadron Engine', false))
     expect(scene.fallbacks).toEqual([
       { line: NEXT + 1, ...mechanicGap('Electric Terrain', 'start') },

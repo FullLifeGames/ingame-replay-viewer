@@ -7,14 +7,16 @@ import { describe, expect, it } from 'vitest'
 
 import { gen9ScriptOf } from '../../script/testing'
 import { gen7SceneOf, gen9SceneOf, pause, plain, popUp, sceneOf } from '../testing'
-import { POP_UP_WAITS, waitBefore } from './pop-up-wait'
+import { pauseBefore, POP_UP_WAITS } from './pop-up-wait'
 
 // The first case loads the translator's tables, which took over 1.5 s under load (type-change.test.ts).
 const TRANSLATE_LIMIT = 30_000
 
-const SHORT = pause('short')
-const SHORTEST = pause('shortest')
-const FIVE = pause('five')
+// Each PAUSE leads its pop-up by the commands its script runs between them, less one (#172): two
+// for a plain `call BattleScript_AbilityPopUp`, four through `BattleScript_AbilityPopUpScripting`.
+const SHORT = pause('short', 1)
+const SHORTEST = pause('shortest', 1)
+const FIVE = pause('five', 3)
 
 /** The steps of a Gen 9 log up to its first ABILITY show, with that show. */
 function untilPopUp(...lines: string[]) {
@@ -49,12 +51,12 @@ describe('the pause before an ability pop-up (#134)', { timeout: TRANSLATE_LIMIT
     ])
   })
 
-  it("pauses short before Trace's pop-up", () => {
+  it("pauses short before Trace's pop-up, which BattleScript_AbilityPopUpScripting opens", () => {
     const scene = sceneOf(
       '|-ability|p2a: Tyranitar|Torrent|Trace|[from] ability: Trace|[of] p1a: Dugtrio',
     )
     expect(scene.map(plain)).toEqual([
-      SHORT,
+      pause('short', 3),
       popUp('far', 'Trace', true),
       "It traced Dugtrio's Torrent!",
       popUp('far', 'Trace', false),
@@ -118,10 +120,13 @@ describe('the pause before the pop-ups #172 names', { timeout: TRANSLATE_LIMIT }
     expect(untilPopUp(MIRAIDON, line)).toEqual([SHORT, popUp('near', 'Hadron Engine', true)])
   })
 
-  it("pauses short before Orichalcum Pulse's pop-up", () => {
+  it("pauses short before Orichalcum Pulse's pop-up, with a command more before the call", () => {
     const koraidon = '|switch|p1a: Koraidon|Koraidon|100/100'
     const line = '|-weather|SunnyDay|[from] ability: Orichalcum Pulse|[of] p1a: Koraidon'
-    expect(untilPopUp(koraidon, line)).toEqual([SHORT, popUp('near', 'Orichalcum Pulse', true)])
+    expect(untilPopUp(koraidon, line)).toEqual([
+      pause('short', 2),
+      popUp('near', 'Orichalcum Pulse', true),
+    ])
   })
 
   it("pauses short before Seed Sower's pop-up", () => {
@@ -200,19 +205,19 @@ describe('the pause before the pop-ups #172 names', { timeout: TRANSLATE_LIMIT }
 
   // The stream opens no pop-up for these lines yet (#171); the row waits for the step that does.
   it.each([
-    ['|-activate|p1a: Dugtrio|ability: Sturdy', 'Sturdy', 'shortest'],
-    ['|-activate|p1a: Dugtrio|ability: Hadron Engine', 'Hadron Engine', 'short'],
-    ['|-activate|p1a: Dugtrio|ability: Orichalcum Pulse', 'Orichalcum Pulse', 'short'],
-    ['|-start|p1a: Dugtrio|ability: Flash Fire', 'Flash Fire', 'short'],
-    ['|-activate|p1a: Dugtrio|ability: Emergency Exit', 'Emergency Exit', 'five'],
+    ['|-activate|p1a: Dugtrio|ability: Sturdy', 'Sturdy', pause('shortest', 2)],
+    ['|-activate|p1a: Dugtrio|ability: Hadron Engine', 'Hadron Engine', SHORT],
+    ['|-activate|p1a: Dugtrio|ability: Orichalcum Pulse', 'Orichalcum Pulse', SHORT],
+    ['|-start|p1a: Dugtrio|ability: Flash Fire', 'Flash Fire', SHORT],
+    ['|-activate|p1a: Dugtrio|ability: Emergency Exit', 'Emergency Exit', FIVE],
     [
       '|move|p1a: Dugtrio|Stealth Rock|p2a: Tyranitar|[from] ability: Magic Bounce',
       'Magic Bounce',
-      'short',
+      SHORT,
     ],
-  ])('gives the event of %s the wait of its script', (line, ability, wait) => {
+  ])('gives the event of %s the pause of its script', (line, ability, { wait, lead }) => {
     const event = gen9ScriptOf(line).events.at(-1)
-    expect(event === undefined ? undefined : waitBefore(event, ability)).toBe(wait)
+    expect(event === undefined ? undefined : pauseBefore(event, ability)).toEqual({ wait, lead })
   })
 })
 

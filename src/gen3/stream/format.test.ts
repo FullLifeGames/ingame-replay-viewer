@@ -33,6 +33,7 @@ const GROUPS: readonly (readonly [Numbers, string, string])[] = [
   [format.VOLATILE, 'REPLAY_VOLATILE_', ''],
   [format.ANIM, 'REPLAY_ANIM_', ''],
   [format.WAIT, 'REPLAY_WAIT_', ''],
+  [format.PAUSE, 'REPLAY_PAUSE_', ''],
   [format.ORDER, 'REPLAY_ORDER_', ''],
 ]
 

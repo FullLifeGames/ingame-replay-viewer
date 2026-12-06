@@ -13,7 +13,7 @@ describe('ability pop-ups', () => {
     expect(ops.slice(0, 6)).toEqual(['intro', 'print', 'print', 'sendOut', 'print', 'sendOut'])
     const scene = result.instructions.filter(({ line }) => line >= NEXT)
     expect(scene.map(({ instruction }) => plain(instruction))).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('far', 'Sand Stream', true),
       { op: 'weather', weather: 'sand' },
       'A sandstorm kicked up!',
@@ -41,7 +41,7 @@ describe('ability pop-ups', () => {
       'Bob sent out Metagross!',
       { op: 'switchIn', side: 'far', slot: 1, hp: 100, status: 'none' },
       popUp('near', 'Intimidate', true),
-      pause('short'),
+      pause('short', 1),
       popUp('far', 'Clear Body', true),
       "The opposing Metagross's stats were not lowered!",
       popUp('far', 'Clear Body', false),
@@ -88,7 +88,7 @@ describe('ability pop-ups', () => {
       "Dugtrio was hurt by the opposing Tyranitar's Rough Skin!",
       popUp('far', 'Rough Skin', false),
       // BattleScript_MoveHPDrain pauses before its pop-up (#172); Levitate's block does not yet.
-      pause('short'),
+      pause('short', 1),
       popUp('far', 'Volt Absorb', true),
       { op: 'hp', side: 'far', hp: 100 },
       'The opposing Tyranitar had its HP restored.',
@@ -127,7 +127,7 @@ describe('ability pop-ups', () => {
     },
   ])("names Trace in its pop-up and says the game's line on the $side side", (scene) => {
     expect(sceneOf(scene.line).map(plain)).toEqual([
-      pause('short'),
+      pause('short', 3),
       popUp(scene.side, 'Trace', true),
       scene.text,
       popUp(scene.side, 'Trace', false),

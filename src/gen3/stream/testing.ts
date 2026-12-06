@@ -115,7 +115,7 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'megaEvolve', side: 'far', species: 906 },
   { op: 'zPower', side: 'far' },
   { op: 'anim', side: 'far', anim: 'hangedOn' },
-  { op: 'pause', wait: 'short' },
+  { op: 'pause', wait: 'short', lead: 1 },
   { op: 'dynamax', side: 'near' },
   { op: 'dynamaxEnd', side: 'near' },
   { op: 'faint', side: 'near' },

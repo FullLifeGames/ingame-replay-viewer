@@ -14,6 +14,7 @@ import {
   GENDER,
   MON,
   OUTCOME,
+  PAUSE,
   POSITION,
   STAT,
   STATUS,
@@ -106,8 +107,11 @@ interface Operands {
    * MOVE ends the gimmick, or TURN when no MOVE played.
    */
   zPower: OnSide
-  /** A battle script's pause (`pause B_WAIT_TIME_*`) before the next op. */
-  pause: { readonly wait: Wait }
+  /**
+   * A battle script's pause (`pause B_WAIT_TIME_*`) before the next op, and `lead` frames more:
+   * the commands the script runs between its pause and its pop-up, less one (#172).
+   */
+  pause: { readonly wait: Wait; readonly lead: number }
   /**
    * The side's mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in, the
    * mark and the growth.
@@ -254,7 +258,10 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
     ['species', species],
   ],
   zPower: [['side', side]],
-  pause: [['wait', { enum: WAIT }]],
+  pause: [
+    ['wait', { enum: WAIT }],
+    ['lead', { bytes: 1, min: 0, max: PAUSE.leadMax }],
+  ],
   dynamax: [['side', side]],
   dynamaxEnd: [['side', side]],
   together: [['count', 'u8']],

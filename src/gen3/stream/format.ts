@@ -142,7 +142,7 @@ export const OP_SIZE = {
   moveType: 1,
   megaEvolve: 3,
   zPower: 1,
-  pause: 1,
+  pause: 2,
   dynamax: 1,
   dynamaxEnd: 1,
   together: 1,
@@ -239,6 +239,13 @@ export const ANIM = {
  * the 5 frames of the scripts that write `pause 5` (#172).
  */
 export const WAIT = { shortest: 0, short: 1, med: 2, long: 3, five: 4 } as const
+
+/**
+ * PAUSE's lead: the frames the ROM waits past the wait, one less than the commands the game's
+ * script runs between its pause and its pop-up, one a frame (#172). Trace's and the form changes'
+ * scripts run four.
+ */
+export const PAUSE = { leadMax: 3 } as const
 
 /**
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose operands name

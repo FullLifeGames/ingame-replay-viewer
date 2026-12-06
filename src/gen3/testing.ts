@@ -55,8 +55,11 @@ export const popUp = (side: BattlerPosition, name: string, show: boolean) => ({
   show,
 })
 
-/** The PAUSE a battle script makes before a pop-up (#134, `translate/pop-up-wait.ts`). */
-export const pause = (wait: Wait) => ({ op: 'pause', wait })
+/**
+ * The PAUSE a battle script makes before a pop-up (#134, `translate/pop-up-wait.ts`), with the
+ * commands it runs between them less one as its lead (#172).
+ */
+export const pause = (wait: Wait, lead: number) => ({ op: 'pause', wait, lead })
 
 /** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
 function sceneAfterLeads(script: BattleScript) {

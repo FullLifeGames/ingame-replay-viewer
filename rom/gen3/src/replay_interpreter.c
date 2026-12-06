@@ -408,10 +408,11 @@ static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step)
 // PAUSE: a battle script's pause before what follows, as Cmd_pause waits its frames before the
 // next command. BattleScript_WeatherAbilityActivates and the terrain surges pause
 // B_WAIT_TIME_SHORT before their pop-up, BattleScript_ProteanActivates B_WAIT_TIME_SHORTEST and
-// the form changes 5 frames. The next op starts once the wait has run, on the frame after.
+// the form changes 5 frames. The game then runs one command a frame up to showabilitypopup, so
+// the lead adds those frames less one. The next op starts once both have run, on the frame after.
 static bool32 Op_Pause(const volatile u8 *operands, u32 step)
 {
-    Replay_Wait(sWaits[operands[0]]);
+    Replay_Wait(sWaits[operands[0]] + operands[1]);
     return TRUE;
 }
 

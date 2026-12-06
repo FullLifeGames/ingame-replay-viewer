@@ -110,6 +110,10 @@ _Avoid_: bytecode, opcodes
 One step of an instruction stream: a line of text, a move animation, an HP bar moving to a new value, a switch.
 _Avoid_: command, opcode
 
+**Pop-up lead**:
+The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens the pause's frames and then one frame per command between the pause and `showabilitypopup` after the pause starts. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
+_Avoid_: delay, offset
+
 **Team table**:
 The start of an instruction stream that names both trainers and their teams, so the renderer can set up the battle before the first instruction.
 _Avoid_: header, roster
@@ -191,7 +195,7 @@ The sets both players agreed to show before a VGC battle: each Pokémon's item, 
 _Avoid_: OTS
 
 **Pause**:
-The viewer's Pause and Play button. It holds the running replay at its frame and suspends its sound until Play.
+The viewer's Pause and Play button. It holds the running replay at its frame and suspends its sound until Play. The instruction PAUSE is another thing: it waits as a battle script's `pause` does.
 _Avoid_: stop, freeze
 
 **Visitor line**:

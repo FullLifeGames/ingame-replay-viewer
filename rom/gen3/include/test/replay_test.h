@@ -165,8 +165,8 @@ void ReplayStream_Dynamax(u32 side);
 void ReplayStream_DynamaxEnd(u32 side);
 // The next count ops, all HIT or all HP, play at the same time.
 void ReplayStream_Together(u32 count);
-// A battle script's pause of wait (REPLAY_WAIT_*) before the next op.
-void ReplayStream_Pause(u32 wait);
+// A battle script's pause of wait (REPLAY_WAIT_*) and lead frames more before the next op.
+void ReplayStream_Pause(u32 wait, u32 lead);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.
 void ReplayStream_ShowMon(u32 side);
 // The side's mon Terastallizes into teraType (TYPE_*).

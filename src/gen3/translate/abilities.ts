@@ -4,8 +4,8 @@
 // over the stat changes it causes right after it (`BattleScript_IntimidateActivates`). An ability
 // that takes the place of another says so inside its pop-up where the game does (Mummy). Trace
 // shows its own pop-up and says what it took (`BattleScript_TraceActivates`). A pop-up
-// whose script pauses before it in the expansion gets a PAUSE of that wait first (#134,
-// `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
+// whose script pauses before it in the expansion gets a PAUSE of that wait and lead first (#134,
+// #172, `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
@@ -19,7 +19,7 @@ import {
   isFrisk,
 } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
-import { waitBefore } from './pop-up-wait'
+import { pauseBefore } from './pop-up-wait'
 
 /** Trace's id: its `-ability` line names the ability taken and the Pokémon traced by `[of]`. */
 const TRACE = 'trace'
@@ -38,8 +38,8 @@ function showPopUp(
   const found = abilityOf(name)
   ctx.note(line, found.fallback)
   if (found.fallback !== undefined) return undefined
-  const wait = waitBefore(event, name)
-  if (wait !== undefined) ctx.emit(line, { op: 'pause', wait })
+  const pause = pauseBefore(event, name)
+  if (pause !== undefined) ctx.emit(line, { op: 'pause', ...pause })
   const up = { line, side: ctx.positionOf(holder), ability: found.number }
   ctx.emit(line, { op: 'ability', side: up.side, ability: up.ability, show: true })
   return up

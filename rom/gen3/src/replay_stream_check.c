@@ -41,6 +41,7 @@ enum ReplayOperand
     OPERAND_SPECIES,
     OPERAND_TYPE,
     OPERAND_WAIT,
+    OPERAND_LEAD,
 };
 
 #define MAX_OPERANDS 4
@@ -91,7 +92,7 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_MOVE_TYPE]      = { REPLAY_OP_MOVE_TYPE_SIZE,      { OPERAND_TYPE } },
     [REPLAY_OP_MEGA_EVOLVE]    = { REPLAY_OP_MEGA_EVOLVE_SIZE,    { OPERAND_POSITION, OPERAND_SPECIES } },
     [REPLAY_OP_Z_POWER]        = { REPLAY_OP_Z_POWER_SIZE,        { OPERAND_POSITION } },
-    [REPLAY_OP_PAUSE]          = { REPLAY_OP_PAUSE_SIZE,          { OPERAND_WAIT } },
+    [REPLAY_OP_PAUSE]          = { REPLAY_OP_PAUSE_SIZE,          { OPERAND_WAIT, OPERAND_LEAD } },
     [REPLAY_OP_DYNAMAX]        = { REPLAY_OP_DYNAMAX_SIZE,        { OPERAND_POSITION } },
     [REPLAY_OP_DYNAMAX_END]    = { REPLAY_OP_DYNAMAX_END_SIZE,    { OPERAND_POSITION } },
     [REPLAY_OP_TOGETHER]       = { REPLAY_OP_TOGETHER_SIZE,       { OPERAND_U8 } },
@@ -123,6 +124,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_SPECIES]       = { SPECIES_NONE + 1, NUM_SPECIES - 1, 2 },
     [OPERAND_TYPE]          = { TYPE_NORMAL, NUMBER_OF_MON_TYPES - 1, 1 },
     [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_FIVE, 1 },
+    [OPERAND_LEAD]          = { 0, REPLAY_PAUSE_LEAD_MAX, 1 },
 };
 
 // A glyph the text printer draws. The bytes from CHAR_DYNAMIC up are control codes, which could

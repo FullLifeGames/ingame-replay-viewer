@@ -27,7 +27,7 @@ const TOXAPEX = '|switch|p2a: Toxapex|Toxapex, L78, F|206/206'
 const endsOn = (side: 'near' | 'far') => [
   { op: 'flushTextBox' },
   { op: 'dynamaxEnd', side },
-  { op: 'pause', wait: 'short' },
+  { op: 'pause', wait: 'short', lead: 0 },
 ]
 
 describe('a Dynamax that starts (#135, #136)', () => {

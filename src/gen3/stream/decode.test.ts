@@ -10,6 +10,7 @@ import {
   MON_OFFSET,
   monOffset,
   OP,
+  PAUSE,
   SIDE,
   STREAM,
   STREAM_OFFSET,
@@ -192,6 +193,15 @@ describe('decodeStream', () => {
     expect(patched([status, END], operands + 2, [7])).toThrow(/enum/)
     expect(patched([status, END], operands + 1, [6])).toThrow(/slot/)
     expect(patched([...LEADS, ability, END], AFTER_LEADS + 2 + 3, [2])).toThrow(/flag/)
+  })
+
+  it('refuses a PAUSE lead above PAUSE.leadMax, as the ROM does (#172)', () => {
+    const pause: Instruction = { op: 'pause', wait: 'five', lead: PAUSE.leadMax }
+    const read = patched([...LEADS, pause, END], AFTER_LEADS + 3, [PAUSE.leadMax])()
+    expect(read.instructions[LEADS.length]).toEqual(pause)
+    expect(patched([...LEADS, pause, END], AFTER_LEADS + 3, [PAUSE.leadMax + 1])).toThrow(
+      /pause lead/,
+    )
   })
 
   it('refuses a max HP the game bar cannot drop to, as the ROM does (0x7FFF and up)', () => {

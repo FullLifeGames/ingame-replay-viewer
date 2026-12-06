@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import type { Wait } from '../src/gen3/stream/instructions.ts'
 import abilityTable from '../src/gen3/tables/abilities.json'
 import { POP_UP_WAITS } from '../src/gen3/translate/pop-up-wait.ts'
+import { commandsToPopUp } from './gen3-pop-up-lead.ts'
 import { armsHolding, SENDER_FILES, SENDERS, type Sources } from './gen3-pop-up-senders.ts'
 import { readerTree } from './rom-paths.ts'
 
@@ -148,6 +149,21 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))(
         return rule === undefined ? [] : [`${label}: ${rule}`]
       })
       expect(broken).toEqual([])
+    })
+
+    // The game runs one battle script command a frame (RunBattleScriptCommands), so its pop-up
+    // opens the pause's frames and then one frame per command in between after the pause starts.
+    // The stream's opens the wait and one frame after PAUSE starts, and the lead makes up the rest.
+    it('leads each pop-up by the commands between its pause and its pop-up, less one', () => {
+      const source = readFileSync(SCRIPTS_FILE, 'utf8')
+      const drift = Object.entries(POP_UP_WAITS).flatMap(([label, { lead }]) => {
+        const commands = commandsToPopUp(source, label)
+        if (typeof commands === 'string') return [`${label}: ${commands}`]
+        return commands - 1 === lead
+          ? []
+          : [`${label}: ${String(commands)} commands to its pop-up, lead ${String(lead)}`]
+      })
+      expect(drift).toEqual([])
     })
 
     it('reads `pause 5` as five and every B_WAIT_TIME_* by its name', () => {

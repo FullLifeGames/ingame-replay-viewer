@@ -38,7 +38,7 @@ describe("Castform's Forecast", () => {
       '|-formechange|p2a: Castform|Castform-Sunny|[msg]|[from] ability: Forecast',
     ]
     expect(sceneFrom(NEXT + 2, ...lines)).toEqual([
-      pause('five'),
+      pause('five', 3),
       popUp('far', 'Forecast', true),
       { op: 'flushTextBox' },
       formChange('Castform-Sunny'),
@@ -58,7 +58,7 @@ describe("Castform's Forecast", () => {
       '|-formechange|p2a: Castform|Castform|[msg]|[from] ability: Forecast',
     )
     expect(scene).toEqual([
-      pause('five'),
+      pause('five', 3),
       popUp('far', 'Forecast', true),
       { op: 'flushTextBox' },
       formChange('Castform'),

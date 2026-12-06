@@ -100,7 +100,7 @@
 #define REPLAY_OP_MOVE_TYPE      0x18 // type u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the type the next MOVE's animation reads
 #define REPLAY_OP_MEGA_EVOLVE    0x19 // side u8, species u16 (SPECIES_*, not SPECIES_NONE): the mon Mega Evolves; the form and the mark stay with its party slot
 #define REPLAY_OP_Z_POWER        0x1A // side u8: the mon's Z-Power: Z-Move as its gimmick and the activation; the Z-Move's MOVE ends the gimmick, or TURN
-#define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*): a battle script's pause before what follows
+#define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*), lead u8 (0 to REPLAY_PAUSE_LEAD_MAX): a battle script's pause before what follows, and lead frames more
 #define REPLAY_OP_DYNAMAX        0x1C // side u8: the mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in of BattleScript_DynamaxBegins, the mark and B_ANIM_DYNAMAX_GROWTH
 #define REPLAY_OP_DYNAMAX_END    0x1D // side u8: the mon's Dynamax ends: no gimmick, "Lv" back and B_ANIM_FORM_CHANGE
 #define REPLAY_OP_TOGETHER       0x1E // count u8: the next count ops, all HIT or all HP, play at the same time
@@ -132,7 +132,7 @@
 #define REPLAY_OP_MOVE_TYPE_SIZE      1
 #define REPLAY_OP_MEGA_EVOLVE_SIZE    3
 #define REPLAY_OP_Z_POWER_SIZE        1
-#define REPLAY_OP_PAUSE_SIZE          1
+#define REPLAY_OP_PAUSE_SIZE          2
 #define REPLAY_OP_DYNAMAX_SIZE        1
 #define REPLAY_OP_DYNAMAX_END_SIZE    1
 #define REPLAY_OP_TOGETHER_SIZE       1
@@ -230,6 +230,11 @@
 #define REPLAY_WAIT_MED      2
 #define REPLAY_WAIT_LONG     3
 #define REPLAY_WAIT_FIVE     4
+
+// PAUSE's lead: the frames the interpreter waits past the wait, one less than the commands the
+// game's script runs between its pause and its pop-up, one a frame (#172). Trace's and the form
+// changes' scripts run four.
+#define REPLAY_PAUSE_LEAD_MAX 3
 
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,

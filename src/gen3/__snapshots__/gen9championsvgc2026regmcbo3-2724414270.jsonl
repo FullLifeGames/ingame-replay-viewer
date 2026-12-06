@@ -1,4 +1,4 @@
-{"length":2961,"crc32":"5b2fed80","battleType":"double","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
+{"length":2963,"crc32":"1a32fd4b","battleType":"double","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
 {"line":32,"op":"intro"}
 {"line":32,"op":"print","text":"You are challenged by greazypancakes!"}
 {"line":35,"op":"print","text":"greazypancakes sent out Golurk and Delphox!"}
@@ -36,7 +36,7 @@
 {"line":59,"op":"withdraw","side":"nearRight"}
 {"line":59,"op":"print","text":"Go! Monke!"}
 {"line":59,"op":"switchIn","side":"nearRight","slot":1,"hp":100,"status":"none"}
-{"line":60,"op":"pause","wait":"short"}
+{"line":60,"op":"pause","wait":"short","lead":1}
 {"line":60,"op":"ability","side":"nearRight","ability":229,"show":true}
 {"line":60,"op":"print","text":"Grass grew to cover the battlefield!"}
 {"line":60,"op":"ability","side":"nearRight","ability":229,"show":false}
@@ -60,7 +60,7 @@
 {"line":74,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
 {"line":75,"op":"print","text":"greazypancakes sent out Indeedee!"}
 {"line":75,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
-{"line":76,"op":"pause","wait":"short"}
+{"line":76,"op":"pause","wait":"short","lead":1}
 {"line":76,"op":"ability","side":"far","ability":227,"show":true}
 {"line":76,"op":"print","text":"The battlefield got weird!"}
 {"line":76,"op":"ability","side":"far","ability":227,"show":false}

@@ -26,7 +26,7 @@ describe('weather', () => {
   it('plays the rain Drizzle starts after its line, inside the pop-up', () => {
     const scene = sceneOf('|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('Drizzle', true),
       { op: 'weather', weather: 'rain' },
       'It started to rain!',
@@ -38,7 +38,7 @@ describe('weather', () => {
   it('plays the sunlight Drought starts after its line, inside the pop-up', () => {
     const scene = sceneOf('|-weather|SunnyDay|[from] ability: Drought|[of] p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('Drought', true),
       { op: 'weather', weather: 'sun' },
       'The sunlight turned harsh!',
@@ -132,7 +132,7 @@ describe('snow (#89)', () => {
 
   it('sets the snow Snow Warning starts, says it and plays it inside the pop-up', () => {
     expect(sceneOf(snowWarning).map(plain)).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('Snow Warning', true),
       { op: 'weather', weather: 'snow' },
       'It started to snow!',
@@ -183,7 +183,7 @@ describe('a weather the stream lacks', () => {
   it('clears the rain that it replaces and lists its look', () => {
     const scene = sceneOf('|-weather|RainDance', strongWinds)
     expect(scene.slice(2).map(plain).slice(0, 3)).toEqual([
-      pause('short'),
+      pause('short', 1),
       { op: 'ability', side: 'far', ability: abilityOf('Delta Stream').number, show: true },
       { op: 'weather', weather: 'none' },
     ])

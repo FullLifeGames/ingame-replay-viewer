@@ -1,0 +1,72 @@
+// The commands a battle script of the pinned expansion runs between its pause and its pop-up
+// (#172, plan D4). The game runs one command a frame (`RunBattleScriptCommands`, battle_main.c):
+// `Cmd_pause` moves on in the pause's last frame, each command after it takes a frame, and
+// `showabilitypopup` opens the pop-up in its own. `scripts/gen3-pop-up-waits.test.ts` holds each
+// row's lead of `src/gen3/translate/pop-up-wait.ts` to this count less one. Nothing here reads a
+// ROM.
+
+const LABEL = /^(\w+)::?$/
+const JUMP = /^(?:call|goto) (\w+)$/
+const BRANCH = /^jump\w*\b/
+const ENDS = /^(?:return|end\d?)$/
+
+/** The script lines of `source`, trimmed, without comments and blank lines. */
+const linesOf = (source: string) =>
+  source
+    .split('\n')
+    .map((line) => line.replace(/@.*$/, '').trim())
+    .filter((line) => line !== '')
+
+/** Each label of `lines` by the index of the line after it. */
+function labelsOf(lines: readonly string[]): ReadonlyMap<string, number> {
+  return new Map(
+    lines.flatMap((line, at) => {
+      const label = LABEL.exec(line)?.[1]
+      return label === undefined ? [] : [[label, at + 1] as const]
+    }),
+  )
+}
+
+/**
+ * What ends the walk at `line`: the pop-up with the count so far, or what keeps the script from a
+ * count. `commands` is undefined until the pause.
+ */
+function stopAt(line: string, commands: number | undefined): number | string | undefined {
+  if (line === 'showabilitypopup') return commands ?? 'opens its pop-up before any pause'
+  const counting = commands !== undefined
+  if (!counting && JUMP.test(line)) return `leaves for ${line.split(' ')[1] ?? ''} before any pause`
+  if (counting && BRANCH.test(line)) {
+    return `a branch stands between its pause and its pop-up: ${line}`
+  }
+  return ENDS.test(line) ? `ends at ${line} before its pop-up` : undefined
+}
+
+/** The count after `line`: a label runs no command, and the count starts at the pause. */
+function countAfter(line: string, commands: number | undefined): number | undefined {
+  if (LABEL.test(line)) return commands
+  if (commands !== undefined) return commands + 1
+  return line.startsWith('pause ') ? 0 : undefined
+}
+
+/**
+ * The commands between the first `pause` of `label` and its first `showabilitypopup`, following
+ * `call` and `goto` and counting each of them, or what keeps the script from a count: a branch, an
+ * end or a label the file lacks.
+ */
+export function commandsToPopUp(source: string, label: string): number | string {
+  const lines = linesOf(source)
+  const labels = labelsOf(lines)
+  let at = labels.get(label)
+  if (at === undefined) return `battle_scripts_1.s does not define ${label}`
+  let commands: number | undefined
+  for (let budget = lines.length; budget > 0; budget -= 1) {
+    const line: string = lines[at] ?? 'end'
+    const stop = stopAt(line, commands)
+    if (stop !== undefined) return stop
+    commands = countAfter(line, commands)
+    const target: string | undefined = JUMP.exec(line)?.[1]
+    at = target === undefined ? at + 1 : labels.get(target)
+    if (at === undefined) return `battle_scripts_1.s does not define ${target ?? label}`
+  }
+  return 'loops before its pop-up'
+}

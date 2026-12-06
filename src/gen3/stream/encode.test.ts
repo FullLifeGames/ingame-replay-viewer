@@ -250,10 +250,10 @@ describe('encodeInstruction', () => {
     expect(encodeInstruction({ op: 'zPower', side: 'far' })).toEqual([0x1a, 1, 1])
   })
 
-  it('encodes PAUSE as the wait alone, by its REPLAY_WAIT_* number', () => {
-    expect(encodeInstruction({ op: 'pause', wait: 'short' })).toEqual([0x1b, 1, 1])
-    expect(encodeInstruction({ op: 'pause', wait: 'shortest' })).toEqual([0x1b, 1, 0])
-    expect(encodeInstruction({ op: 'pause', wait: 'five' })).toEqual([0x1b, 1, 4])
+  it('encodes PAUSE as the wait, by its REPLAY_WAIT_* number, and the lead', () => {
+    expect(encodeInstruction({ op: 'pause', wait: 'short', lead: 1 })).toEqual([0x1b, 2, 1, 1])
+    expect(encodeInstruction({ op: 'pause', wait: 'shortest', lead: 0 })).toEqual([0x1b, 2, 0, 0])
+    expect(encodeInstruction({ op: 'pause', wait: 'five', lead: 3 })).toEqual([0x1b, 2, 4, 3])
   })
 
   it('encodes DYNAMAX and DYNAMAX_END as the side alone, as Z_POWER', () => {

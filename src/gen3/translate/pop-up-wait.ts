@@ -5,7 +5,8 @@
 // expansion sends to each, by @pkmn's id. The rows live here in TypeScript since the translate
 // reads no C at run time, and plan D4 turned down a generator that reads the C's control flow.
 // `scripts/gen3-pop-up-waits.test.ts` holds each row to the pinned tree: its pause, and its
-// abilities against the C that sends a Pokémon down the script. Every other pop-up opens at once.
+// abilities against the C that sends a Pokémon down the script, and its lead against the commands
+// the script runs between its pause and its pop-up. Every other pop-up opens at once.
 // A row whose event opens no pop-up yet (Sturdy's endure, Magic Bounce, Emergency Exit) waits for
 // the step that opens one.
 import { toID } from '@pkmn/dex'
@@ -13,26 +14,40 @@ import { toID } from '@pkmn/dex'
 import type { ScriptEvent } from '../../script/events'
 import type { Wait } from '../stream/instructions'
 
-interface PopUpWait {
+/** PAUSE's operands: the script's wait, and the commands between it and the pop-up less one. */
+interface Pause {
+  readonly wait: Wait
+  readonly lead: number
+}
+
+interface PopUpWait extends Pause {
   /** The kinds of the events the script plays: Flash Fire's boost starts, and its block is immune. */
   readonly kinds: readonly ScriptEvent['kind'][]
   /** The abilities the expansion sends to the script, by @pkmn's id. */
   readonly abilities: readonly string[]
-  readonly wait: Wait
 }
+
+/** `pause B_WAIT_TIME_SHORT`, then `call BattleScript_AbilityPopUp`, which runs one command more. */
+const SHORT: Pause = { wait: 'short', lead: 1 }
+
+/**
+ * `pause 5`, then `call BattleScript_AbilityPopUpScripting`, which runs a command and goes to
+ * `BattleScript_AbilityPopUp`.
+ */
+const FIVE: Pause = { wait: 'five', lead: 3 }
 
 /** A Surge's terrain: one script per Surge, after `TryChangeBattleTerrain` (battle_util.c). */
 const surge = (ability: string): PopUpWait => ({
   kinds: ['fieldStart'],
   abilities: [ability],
-  wait: 'short',
+  ...SHORT,
 })
 
-/** A script for one ability that waits `wait` before its pop-up. */
-const one = (ability: string, kinds: PopUpWait['kinds'], wait: Wait = 'short'): PopUpWait => ({
+/** A script for one ability that makes `pause` before its pop-up. */
+const one = (ability: string, kinds: PopUpWait['kinds'], pause = SHORT): PopUpWait => ({
   kinds,
   abilities: [ability],
-  wait,
+  ...pause,
 })
 
 /** The abilities whose drain heals them (`AbsorbedByDrainHpAbility`, battle_util.c). */
@@ -52,7 +67,7 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
       'primordialsea',
       'deltastream',
     ],
-    wait: 'short',
+    ...SHORT,
   },
   BattleScript_ElectricSurgeActivates: surge('electricsurge'),
   BattleScript_GrassySurgeActivates: surge('grassysurge'),
@@ -61,15 +76,17 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
   BattleScript_HadronEngineActivates: surge('hadronengine'),
   // A terrain already electric: the line #171 prints.
   BattleScript_HadronEngineActivatesInTerrain: one('hadronengine', ['effectActivate']),
-  BattleScript_OrichalcumPulseActivates: one('orichalcumpulse', ['weather']),
+  // `copybyte` before the call.
+  BattleScript_OrichalcumPulseActivates: one('orichalcumpulse', ['weather'], { ...SHORT, lead: 2 }),
   BattleScript_OrichalcumPulseActivatesInSun: one('orichalcumpulse', ['effectActivate']),
   BattleScript_SeedSowerActivates: surge('seedsower'),
-  BattleScript_TraceActivates: one('trace', ['ability']),
+  // Through BattleScript_AbilityPopUpScripting, as the form changes.
+  BattleScript_TraceActivates: one('trace', ['ability'], { ...SHORT, lead: 3 }),
   // CanAbilityPreventStatLoss (battle_stat_change.c).
   BattleScript_AbilityNoStatLoss: {
     kinds: ['fail'],
     abilities: ['clearbody', 'fullmetalbody', 'whitesmoke'],
-    wait: 'short',
+    ...SHORT,
   },
   // AbilityPreventsSpecificStatDrop and, against Intimidate, IsIntimidateBlocked.
   BattleScript_AbilityNoSpecificStatLoss: {
@@ -85,21 +102,22 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
       'owntempo',
       'oblivious',
     ],
-    wait: 'short',
+    ...SHORT,
   },
   // CanSetNonVolatileStatus (battle_util.c), for sleep.
   BattleScript_PrintAbilityMadeIneffective: {
     kinds: ['immune'],
     abilities: ['insomnia', 'vitalspirit'],
-    wait: 'short',
+    ...SHORT,
   },
   BattleScript_ProteanActivates: {
     kinds: ['effectStart'],
     abilities: ['protean', 'libero'],
     wait: 'shortest',
+    lead: 1,
   },
   // CanAbilityAbsorbMove (battle_util.c): the drain below full HP, the boost or the block.
-  BattleScript_MoveHPDrain: { kinds: ['heal'], abilities: DRAIN_HP, wait: 'short' },
+  BattleScript_MoveHPDrain: { kinds: ['heal'], abilities: DRAIN_HP, ...SHORT },
   BattleScript_FlashFireBoost: one('flashfire', ['effectStart', 'immune']),
   BattleScript_AbilityProtectedTarget: {
     kinds: ['immune'],
@@ -115,39 +133,40 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
       'bulletproof',
       'goodasgold',
     ],
-    wait: 'short',
+    ...SHORT,
   },
-  BattleScript_SturdiedMsg: one('sturdy', ['effectActivate'], 'shortest'),
+  // Through BattleScript_AbilityPopUpTarget, which runs a command before BattleScript_AbilityPopUp.
+  BattleScript_SturdiedMsg: one('sturdy', ['effectActivate'], { wait: 'shortest', lead: 2 }),
   BattleScript_SturdyPreventsOHKO: one('sturdy', ['immune']),
   BattleScript_MagicBounce: one('magicbounce', ['move']),
   BattleScript_EmergencyExit: {
     kinds: ['effectActivate'],
     abilities: ['emergencyexit', 'wimpout'],
-    wait: 'five',
+    ...FIVE,
   },
   // The form changes of the form change table that take no script of their own.
   BattleScript_BattlerFormChange: {
     kinds: ['formChange'],
     abilities: ['schooling', 'shieldsdown', 'stancechange'],
-    wait: 'five',
+    ...FIVE,
   },
   BattleScript_BattlerFormChangeWithString: {
     kinds: ['formChange'],
     abilities: ['forecast', 'flowergift', 'iceface', 'terashift'],
-    wait: 'five',
+    ...FIVE,
   },
 }
 
 const ROWS = Object.values(POP_UP_WAITS)
 
 /**
- * The wait before the pop-up of `ability` that `event` opens, if its script pauses. Each pop-up
+ * The PAUSE before the pop-up of `ability` that `event` opens, if its script pauses. Each pop-up
  * names the ability whose script runs, Trace's too (#164).
  */
-export function waitBefore(event: ScriptEvent, ability: string): Wait | undefined {
+export function pauseBefore(event: ScriptEvent, ability: string): Pause | undefined {
   const id = toID(ability)
   const row = ROWS.find(
     ({ kinds, abilities }) => kinds.includes(event.kind) && abilities.includes(id),
   )
-  return row?.wait
+  return row === undefined ? undefined : { wait: row.wait, lead: row.lead }
 }

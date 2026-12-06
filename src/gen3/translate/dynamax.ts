@@ -50,11 +50,14 @@ function pastHeal(offset: -1 | 1, who: PokemonRef, ctx: Context): ScriptEvent | 
   return healOf(next, who) ? ctx.near(2 * offset) : next
 }
 
-/** `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`. */
+/**
+ * `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`. The
+ * pause holds back no pop-up, so it leads by none.
+ */
 function endWithPause(who: PokemonRef, line: number, ctx: Context): void {
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.emit(line, { op: 'dynamaxEnd', side: ctx.positionOf(who) })
-  ctx.emit(line, { op: 'pause', wait: 'short' })
+  ctx.emit(line, { op: 'pause', wait: 'short', lead: 0 })
 }
 
 /** A Dynamax's start: the empty text box, the line and the growth; false for any other. */

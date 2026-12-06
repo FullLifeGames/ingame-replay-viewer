@@ -284,9 +284,9 @@ void ReplayStream_Together(u32 count)
     ReplayStream_Op(REPLAY_OP_TOGETHER, REPLAY_OP_TOGETHER_SIZE, operands);
 }
 
-void ReplayStream_Pause(u32 wait)
+void ReplayStream_Pause(u32 wait, u32 lead)
 {
-    const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait };
+    const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait, lead };
     ReplayStream_Op(REPLAY_OP_PAUSE, REPLAY_OP_PAUSE_SIZE, operands);
 }
 

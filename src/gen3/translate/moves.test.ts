@@ -99,7 +99,7 @@ describe('moves', () => {
     )
     expect(scene.map(plain)).toEqual([
       `Dugtrio used ${name}!`,
-      pause('short'),
+      pause('short', 1),
       popUp('far', ability, true),
       { op: 'hp', side: 'far', hp: 60 },
       'The opposing Tyranitar had its HP restored.',
@@ -118,7 +118,7 @@ describe('moves', () => {
     )
     expect(scene.map(plain)).toEqual([
       `Dugtrio used ${name}!`,
-      pause('short'),
+      pause('short', 1),
       popUp('far', ability, true),
       "It doesn't affect the opposing Tyranitar…",
       popUp('far', ability, false),

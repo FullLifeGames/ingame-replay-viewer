@@ -16,6 +16,14 @@
 // some ability pop-ups wait before showabilitypopup, B_WAIT_TIME_SHORT in
 // BattleScript_WeatherAbilityActivates, B_WAIT_TIME_SHORTEST in BattleScript_ProteanActivates and
 // 5 frames (`pause 5`) in BattleScript_BattlerFormChange (#172).
+//
+// The game runs one battle script command a frame (RunBattleScriptCommands), so its pop-up opens
+// the pause's frames and one frame per command in between after the pause starts: two commands
+// for a plain `call BattleScript_AbilityPopUp`, four through BattleScript_AbilityPopUpScripting
+// (scripts/gen3-pop-up-waits.test.ts counts them). The headless test runner cuts every Cmd_pause
+// to one frame, so these tests time the stream alone: the ABILITY show after a PAUSE starts the
+// wait's frames and the lead's after it, and one frame more, since each op starts on a frame of its
+// own. Wait plus lead plus one is the game's wait plus its commands.
 
 // nearSpecies near and farSpecies far, both on the field. StartBattleOf writes ops 0 to 2.
 static void StartBattleOf(u32 nearSpecies, u32 farSpecies)
@@ -82,14 +90,13 @@ REPLAY_TEST("Quick Claw: the item pop-up and the held item animation before its 
     }
 }
 
-// The PAUSE at op 3: the next op starts the wait's frames after it, and one frame more, since each
-// op starts on a frame of its own.
-REPLAY_TEST("PAUSE waits B_WAIT_TIME_SHORT before a weather ability's pop-up")
+// The PAUSE at op 3, the ABILITY show at op 4.
+REPLAY_TEST("The pop-up opens B_WAIT_TIME_SHORT + 2 frames after a weather ability's PAUSE")
 {
     STREAM
     {
         StartBattle(SPECIES_EXCADRILL);
-        ReplayStream_Pause(REPLAY_WAIT_SHORT);
+        ReplayStream_Pause(REPLAY_WAIT_SHORT, 1);
         ReplayStream_Ability(REPLAY_SIDE_FAR, ABILITY_SAND_STREAM, TRUE);
         ReplayStream_Weather(REPLAY_WEATHER_SAND);
         ReplayStream_Print(COMPOUND_STRING("A sandstorm kicked up!"));
@@ -103,16 +110,16 @@ REPLAY_TEST("PAUSE waits B_WAIT_TIME_SHORT before a weather ability's pop-up")
     }
     THEN
     {
-        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_SHORT + 1);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_SHORT + 2);
     }
 }
 
-REPLAY_TEST("PAUSE waits B_WAIT_TIME_SHORTEST before Libero's pop-up")
+REPLAY_TEST("The pop-up opens B_WAIT_TIME_SHORTEST + 2 frames after Libero's PAUSE")
 {
     STREAM
     {
         StartBattle(SPECIES_CINDERACE);
-        ReplayStream_Pause(REPLAY_WAIT_SHORTEST);
+        ReplayStream_Pause(REPLAY_WAIT_SHORTEST, 1);
         ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_LIBERO, TRUE);
         ReplayStream_Print(COMPOUND_STRING("Cinderace transformed into the Fire type!"));
         ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_LIBERO, FALSE);
@@ -125,17 +132,40 @@ REPLAY_TEST("PAUSE waits B_WAIT_TIME_SHORTEST before Libero's pop-up")
     }
     THEN
     {
-        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_SHORTEST + 1);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_SHORTEST + 2);
+    }
+}
+
+// BattleScript_TraceActivates calls BattleScript_AbilityPopUpScripting, as the form changes do.
+REPLAY_TEST("The pop-up opens B_WAIT_TIME_SHORT + 4 frames after Trace's PAUSE")
+{
+    STREAM
+    {
+        StartBattleOf(SPECIES_EXCADRILL, SPECIES_PORYGON2);
+        ReplayStream_Pause(REPLAY_WAIT_SHORT, 3);
+        ReplayStream_Ability(REPLAY_SIDE_FAR, ABILITY_TRACE, TRUE);
+        ReplayStream_Print(COMPOUND_STRING("It traced Excadrill's Mold Breaker!"));
+        ReplayStream_Ability(REPLAY_SIDE_FAR, ABILITY_TRACE, FALSE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ABILITY_POPUP(farMon, ABILITY_TRACE);
+        MESSAGE("It traced Excadrill's Mold Breaker!");
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_SHORT + 4);
     }
 }
 
 // REPLAY_WAIT_FIVE has no B_WAIT_TIME_* of its own: the form change scripts write `pause 5`.
-REPLAY_TEST("PAUSE waits 5 frames before a form change's pop-up")
+REPLAY_TEST("The pop-up opens 5 + 4 frames after a form change's PAUSE")
 {
     STREAM
     {
         StartBattle(SPECIES_AEGISLASH_SHIELD);
-        ReplayStream_Pause(REPLAY_WAIT_FIVE);
+        ReplayStream_Pause(REPLAY_WAIT_FIVE, 3);
         ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_STANCE_CHANGE, TRUE);
         ReplayStream_FormChange(REPLAY_SIDE_NEAR, SPECIES_AEGISLASH_BLADE);
         ReplayStream_Print(COMPOUND_STRING("Aegislash transformed!"));
@@ -149,7 +179,7 @@ REPLAY_TEST("PAUSE waits 5 frames before a form change's pop-up")
     }
     THEN
     {
-        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), 5 + 1);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), 5 + 4);
         EXPECT_EQ(nearMon->species, SPECIES_AEGISLASH_BLADE);
     }
 }
@@ -194,7 +224,7 @@ REPLAY_TEST("An ability pop-up leaves by its own timer over another side's pop-u
     {
         StartBattleOf(SPECIES_GYARADOS, SPECIES_METAGROSS);
         ReplayStream_Ability(REPLAY_SIDE_NEAR, ABILITY_INTIMIDATE, TRUE);
-        ReplayStream_Pause(REPLAY_WAIT_SHORT);
+        ReplayStream_Pause(REPLAY_WAIT_SHORT, 1);
         ReplayStream_Ability(REPLAY_SIDE_FAR, ABILITY_CLEAR_BODY, TRUE);
         ReplayStream_Print(COMPOUND_STRING("The opposing Metagross's stats were not lowered!"));
         ReplayStream_Ability(REPLAY_SIDE_FAR, ABILITY_CLEAR_BODY, FALSE);
