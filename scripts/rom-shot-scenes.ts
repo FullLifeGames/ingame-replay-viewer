@@ -18,7 +18,7 @@ import { SCREEN } from './rom-shot-probes.ts'
 import type { Check, Region } from './rom-shot-probes.ts'
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
 import { teraScene } from './rom-shot-tera.ts'
-import { terrainScene } from './rom-shot-terrain.ts'
+import { terrainScene, terrainShownAtEnd } from './rom-shot-terrain.ts'
 import { weatherScene } from './rom-shot-weather.ts'
 import { zPowerScene } from './rom-shot-zpower.ts'
 
@@ -223,7 +223,9 @@ function winScene(input: Input): Scene | undefined {
 // until the fade, so a frame with the box changed is fading or black. A tie has no winner: the
 // outro holds the tie line in the text box as the win frame shows it. An unknown end, a log cut
 // short, empties the box as its outro starts (Replay_StartOutro, #91): the box shows its empty
-// colour alone, which a line, a fading frame and a black one fail.
+// colour alone, which a line, a fading frame and a black one fail. A terrain still up at END keeps
+// its background behind the trainer (#146), so that field is not the intro's: the outro then checks
+// as without an intro.
 const OUTRO_FRAMES = 150
 const TRAINER_REGIONS: Readonly<Record<Side, Region>> = {
   near: { x: 48, y: 48, width: 64, height: 64 },
@@ -248,7 +250,8 @@ function outroCheck(input: Input, outcome: Outcome): Check {
     return { probe: 'blank', shot: after, region: SCREEN.message, colour: SCREEN.messageBackground }
   }
   if (winner === undefined) return { probe: 'same', before: 'win', after, region: SCREEN.message }
-  if (introScene(input) !== undefined) return trainerCheck(winner)
+  const sameField = !terrainShownAtEnd(input.stream.instructions)
+  if (introScene(input) !== undefined && sameField) return trainerCheck(winner)
   const region = TRAINER_REGIONS[winner]
   return { probe: 'differs', before: 'win', after, region, kept: SCREEN.message }
 }

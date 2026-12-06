@@ -7,9 +7,9 @@ import { streamOf } from '../src/gen3/stream/testing.ts'
 
 import { missingThatFails } from './rom-shot.ts'
 import { SCREEN } from './rom-shot-probes.ts'
-import { missingScenes } from './rom-shot-scenes.ts'
+import { missingScenes, scenesOf } from './rom-shot-scenes.ts'
 import { decodeStream, replayBytes } from './rom-shot-stream.ts'
-import { terrainFadeAt, terrainScene } from './rom-shot-terrain.ts'
+import { terrainFadeAt, terrainScene, terrainShownAtEnd } from './rom-shot-terrain.ts'
 
 const PSYCHIC_SURGE: readonly Instruction[] = [
   { op: 'intro' },
@@ -78,6 +78,33 @@ describe('the terrain a move or an ability starts, on the screen (#146)', () => 
       done: at,
       frames: 0,
     })
+  })
+
+  // A terrain still up at END keeps its background through the outro, so the field behind the
+  // trainer is not the intro's: the outro checks as without an intro (996209, 2720868989,
+  // 2724414270 end with one up).
+  it("checks the outro as without an intro when a terrain's background is up at END", () => {
+    const won = (instructions: readonly Instruction[]) => [
+      ...instructions.slice(0, -1),
+      { op: 'print', text: 'Alice won the battle!' } as const,
+      { op: 'end', outcome: 'nearWon' } as const,
+    ]
+    const outro = (instructions: readonly Instruction[]) =>
+      scenesOf(streamOf(won(instructions))).find(({ name }) => name === 'outro')?.check
+    const ended = [
+      ...PSYCHIC_SURGE.slice(0, -1),
+      { op: 'terrain', terrain: 'none' } as const,
+      { op: 'anim', side: 'far', anim: 'restoreBg' } as const,
+      { op: 'end', outcome: 'tie' } as const,
+    ]
+    expect(terrainShownAtEnd(PSYCHIC_SURGE)).toBe(true)
+    expect(terrainShownAtEnd(ended)).toBe(false)
+    expect(outro(PSYCHIC_SURGE)).toMatchObject({
+      probe: 'differs',
+      before: 'win',
+      kept: SCREEN.message,
+    })
+    expect(outro(ended)).toMatchObject({ probe: 'same', before: 'intro', after: 'outro' })
   })
 
   it('fails no default run that lacks a terrain', () => {

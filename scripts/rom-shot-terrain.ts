@@ -22,6 +22,20 @@ export function terrainFadeAt(instructions: readonly Instruction[], terrain?: Te
   return -1
 }
 
+/**
+ * Whether the battle background is a terrain's when the stream ends: the last ANIM `restoreBg`
+ * faded to a terrain the TERRAIN before it set, not back to the battle's after a TERRAIN none.
+ */
+export function terrainShownAtEnd(instructions: readonly Instruction[]): boolean {
+  let set: Terrain = 'none'
+  let shown = false
+  for (const instruction of instructions) {
+    if (instruction.op === 'terrain') set = instruction.terrain
+    if (instruction.op === 'anim' && instruction.anim === 'restoreBg') shown = set !== 'none'
+  }
+  return shown
+}
+
 /** The sky on the frame before the first terrain's fade and on the frame after it. */
 export function terrainScene(stream: Stream): Scene | undefined {
   const at = terrainFadeAt(stream.instructions)
