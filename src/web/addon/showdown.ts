@@ -4,6 +4,7 @@
 
 import { mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
+import { relayed } from '../../live/follow'
 import {
   battleValue,
   closing,
@@ -11,7 +12,6 @@ import {
   isWanted,
   NO_RELAY,
   pressOf,
-  relayed,
   RELAY_KEYS,
   reopened,
 } from '../../live/relay'
