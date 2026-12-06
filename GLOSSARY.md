@@ -241,7 +241,7 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-The later goal: using a target game's own menus to play a battle on Showdown in real time.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178.
 _Avoid_: online mode, reverse mode
 
 **Part**:
@@ -251,6 +251,26 @@ _Avoid_: chunk, update
 **Request**:
 Showdown's question to one player after a part: a move or a switch, the replacement of a fainted Pokémon, or the lead at Team Preview. Its ID goes back with the answer. While the other player alone decides, the request says to wait.
 _Avoid_: prompt, decision
+
+**Showdown tab**:
+The browser tab in which the player logs in and plays on Showdown as always, beside the live page. It holds the battle's one connection to Showdown; the live page opens none.
+_Avoid_: Showdown window, client tab
+
+**Add-on**:
+Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hooks the client's own `receive` and `send`; on the live page it hands the page the battle and takes the game's picks. It sends no choice without a press in the game.
+_Avoid_: extension, plugin
+
+**Relay**:
+The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it.
+_Avoid_: bridge, channel
+
+**Join**:
+The live page's press "Join my battle". Until it the Showdown tab lets nothing out; from then on the add-on writes the battle for the page.
+_Avoid_: connect, attach
+
+**Practice battle**:
+A Gen 5 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. A stand-in page for Showdown's client plays the Showdown tab's part, with one of two sample teams.
+_Avoid_: test battle, local match
 
 ## Gen 5
 

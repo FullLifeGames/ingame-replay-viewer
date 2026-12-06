@@ -11,7 +11,8 @@ Rules for agents working on the Ingame Replay Viewer. Claude Code reads this fil
 The viewer plays Pokémon Showdown replays back inside real Pokémon games. A game backend turns each replay into an instruction stream that the target game plays: pokeemerald-expansion first, then Black 2/White 2.
 
 - `src/script/`: battle log to battle script (game-neutral), plain TypeScript.
-- `src/live/`: a running battle, kept from the messages Showdown's server sends to one player, and the answers to its requests (#176), plain TypeScript for both games. Its specs run battles in `@pkmn/sim`, which no other code imports.
+- `src/live/`: a running battle, kept from the messages Showdown's server sends to one player, and the answers to its requests (#176), plain TypeScript for both games. Its specs, the specs' helpers and the live runs play battles in `@pkmn/sim`, which no page imports.
+- Live play's other parts (#178, ADR 0010): `src/web/addon/`, the add-on, a user script for Violentmonkey that `scripts/live-addon.ts` builds; `src/web/practice/`, the bare live page, the stand-in for Showdown's client and the words of live play; `scripts/live-*`, the local Showdown server at its pin with its guard, the random player, the sample teams, the live pages' servers and the change check; `scripts/gen5-live-*`, the runs in Black 2; `e2e/live-*`, the browser tests. The server's checkouts (`.cache/showdown/`) and the built live pages (`build/live*/`) stay out of the tracked tree.
 - `src/gen3/`: the Gen 3 game backend (battle script to instruction stream), plain TypeScript.
 - `src/web/`: the pages and the emulator.
 - `rom/gen3/`: our C files and the list of changes against the pinned pokeemerald-expansion. The build scripts are `scripts/rom-*`. The upstream checkout (`.cache/rom/`) and the build outputs (`build/rom/`) stay out of the tracked tree.

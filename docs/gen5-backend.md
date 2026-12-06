@@ -1,6 +1,6 @@
-# The Gen 5 game backend (#106 to #111, #118, #139 to #144, #159, #175, #177)
+# The Gen 5 game backend (#106 to #111, #118, #139 to #144, #159, #175, #177, #178)
 
-The Gen 5 backend turns a battle script into a Gen 5 replay, and the run script plays that replay in Black 2 (USA) from power-on to the last scene. Since #110 both Gen 5 OU test replays play start to finish, since #111 the Gen 5 page plays a test replay by itself, since #118 a forfeit and the winner print in the game's text box, since #139 a replay of Gen 1 to 4 plays too, one test replay of each generation from power-on to its last scene, since #140 each forme shows in its own form, since #141 a census counts what Gen 5 OU logs hold that Black 2 does not play yet, since #142 the switches, the absorbing abilities, a hit on a doll and a turn's opening follow the server's own sequences, since #143 the far trainer shows the class its avatar names, since #144 each replay plays on a battle background its ID picks, since #175 a player can pick in the game's own battle menus, and since #177 Black 2 plays a battle as it arrives, the player's picks made in those menus. The emulator, the direct entry and the way into a battle are the spike's record in `docs/gen5-spike.md`; this document covers the path from the battle script to the run.
+The Gen 5 backend turns a battle script into a Gen 5 replay, and the run script plays that replay in Black 2 (USA) from power-on to the last scene. Since #110 both Gen 5 OU test replays play start to finish, since #111 the Gen 5 page plays a test replay by itself, since #118 a forfeit and the winner print in the game's text box, since #139 a replay of Gen 1 to 4 plays too, one test replay of each generation from power-on to its last scene, since #140 each forme shows in its own form, since #141 a census counts what Gen 5 OU logs hold that Black 2 does not play yet, since #142 the switches, the absorbing abilities, a hit on a doll and a turn's opening follow the server's own sequences, since #143 the far trainer shows the class its avatar names, since #144 each replay plays on a battle background its ID picks, since #175 a player can pick in the game's own battle menus, since #177 Black 2 plays a battle as it arrives, the player's picks made in those menus, and since #178 the player's own battle on Showdown reaches the page through the add-on. The emulator, the direct entry and the way into a battle are the spike's record in `docs/gen5-spike.md`; this document covers the path from the battle script to the run.
 
 The game runs unmodified (ADR 0007). The page writes into the emulator's memory; nothing patches the dump, and no state leaves the build machine (ADR 0002).
 
@@ -225,7 +225,7 @@ The 60 replays by upload day:
 
 ## Live play in Black 2
 
-Since #177 the Gen 5 page plays a running Showdown battle as it arrives. The page opens at `?live=1`, and the add-on hands it each message of the battle's server through `window.gen5.live` (`receive`, `progress`, `choices`, `answered`; #178 wires the add-on). The player picks in Black 2's own battle menus, and the page hands the pick to the add-on as Showdown's choice with the request's ID.
+Since #177 the Gen 5 page plays a running Showdown battle as it arrives, and since #178 it plays the player's own battle through the add-on (ADR 0010). The page plays live at `/live/` on the page server, or with `?live=1` on the dev server. Each message of the battle's server goes to the live player (`src/web/gen5/live-player.ts`: `receive`, `progress`, `choices` and `answered`, which the runs reach through `window.gen5.live`). The player picks in Black 2's own battle menus, and the page hands the pick to the add-on as Showdown's choice with the request's ID.
 
 ### What works
 
@@ -239,21 +239,81 @@ Since #177 the Gen 5 page plays a running Showdown battle as it arrives. The pag
 
 ### What stops
 
-The page refuses a battle before the game starts, with a sentence in the status line and a pointer to the Showdown tab: a battle of another generation, one without Team Preview, a double, a member of the player's below level 100 (its experience needs a growth rate that @pkmn lacks), and a player's Zoroark or Zorua, whose Illusion hides it in the log.
+The page refuses a battle before the game starts, with a sentence in the status line and a pointer to the Showdown tab: a battle of another generation, one without Team Preview, a double, a member of the player's below level 100 (its experience needs a growth rate that @pkmn lacks), a player's Zoroark or Zorua, whose Illusion hides it in the log, and since #178 a battle the page first meets past turn 1: "Black 2 joins a battle at its first turn only, and this one is at turn <n>. Play it in your Showdown tab."
 
 Once the game plays, the blocks it played never change. Every build after a message must start with the blocks already played, by name, commands and printed page (`newBlocks`). When a message changes an earlier line, or a build fails, the page stops: "Black 2 stopped following this battle: <why>. Finish it in your Showdown tab." So does a run of the page's that fails.
 
-### The run
+### The simulated run
 
 `GEN5_DUMP=<path> node scripts/gen5-live.ts --frames <dir>` plays a whole simulated battle in headless Chromium. `scripts/gen5-live-battle.ts` plays a Gen 5 battle with Team Preview in @pkmn/sim inside the process, and the script passes the player's messages to the page as the add-on would. At each of the player's decisions (`scripts/gen5-live-acts.ts`) it picks in the game's menus by keys or by touch (`scripts/gen5-live-keys.ts`), the party lists always by touch and a turn's menu one time in three, and the page's choice goes back to the simulator. The far player picks by the seed. At every menu the run reads both parties from main RAM and compares the player's with the request and both with the backend's order. After the end one doctored message changes an earlier line, and the page must stop with its sentence. `--seed <n>` plays another battle, and `--minutes <n>` sets the deadline (90). The frames go to the folder `--frames` names, outside the tracked tree. The run exits 1 on any miss: a menu that does not come, a choice other than the pick, a party in another order, a scene the battle lacks, a page that does not stop, a request the page must not make, or storage left behind.
 
 The battle's seed holds every scene the run checks, and the dry mode's spec (`scripts/gen5-live-battle.test.ts`) plays the same battle without the emulator to hold it so: the first menu closed by keys, a later one through `cmdLimitTime`, a refused pick, a late answer, Showdown's refusal, a move, a switch, Hidden Power, both party lists, a foe's member that moves with no move written, and a winner.
 
-On 6 December 2026 the run played its battle whole on devbox, alone, in 55 minutes: 24 turns, 31 menus, 125 keys and 26 taps. Both parties matched the request and the backend at all 29 checks, every scene came, and after the doctored message the page stopped with its sentence. Three earlier runs found faults that the page and the run now handle:
+On 6 December 2026 the run played its battle whole on the build machine, alone, in 55 minutes: 24 turns, 31 menus, 125 keys and 26 taps. Both parties matched the request and the backend at all 29 checks, every scene came, and after the doctored message the page stopped with its sentence. Three earlier runs found faults that the page and the run now handle:
 
 - The far player's forced switch never reached the page, so the next menu never came. The run now passes every message on before it waits for a menu.
 - The close through `cmdLimitTime` wrote at the wrong place after a round of blocks alone. A block's answer points at another word of the client than a menu's answer, so the page now reads the client's actions only from the answers to its menus.
 - Without Showdown's HP percentage rule the foe's HP comes in 48ths, so the doctored line now takes any scale.
+
+### Through the add-on
+
+The player logs in and plays on Showdown in a tab of their own, the Showdown tab. The add-on, a user script of ours for Violentmonkey (`src/web/addon/`), runs on Showdown's battle pages and on the live page. In the Showdown tab it hooks the client's own `receive` and `send`: the old client's `app` or the new client's `PS`. The two tabs talk through the relay, four values in the script manager's storage (`src/live/relay.ts`). The page server answers `/live/addon.user.js` with a header for the address it was asked under, and the header asks the manager for its storage and the page's window alone.
+
+- **The steps.** Once on each device the player installs Violentmonkey, then the add-on. For each battle the player opens it in the Showdown tab and reloads that tab once, so that the hook sees the battle's join. On the live page the player picks the dump and presses Join my battle. Until that press the Showdown tab lets nothing out.
+- **The link** (`src/web/gen5/live-link.ts`, `live-join.ts`). Each new value of the battle feeds the game the messages it has not seen, one by one, so each of Showdown's refusals prints. Each pick of the game goes to the Showdown tab as the choice with the request's ID, and the tab's answer comes back to the game: a late one prints "Your Showdown tab chose first.", and any other refusal opens the menu again.
+- **Two lines.** `#status` belongs to Black 2, as in #177. `#link` belongs to the Showdown tab and says: no add-on, with the link to install it; no battle; reload the tab; the tab is closed; the add-on found no client it knows; the battle is over on Showdown; the tabs disagree on the battle; a refused pick; no answer after 10 s; and the result at the end. Its words live in `src/web/practice/live-said.ts`.
+- **A reload of the Showdown tab.** The reloaded tab writes the battle anew from its join on. When the new log goes on from the one the game played, the game takes what the new log adds and nothing else. A reload that adds nothing changes no log, and an open menu stays open. A log that does not go on stops the game with the sentence above.
+- **A lost pick.** A pick made while the Showdown tab was closed never left the page. When the reopened tab gets the same request again and the server holds no choice for it, `#link` says "Your Showdown tab missed that pick. Pick again in the game.", and the game opens the menu again.
+- **The end.** At the win or the tie `#link` names the result ("Practice Foe won."), the game plays its last blocks with the winner's line, and the page lets the battle go: the relay's values are deleted.
+
+### The practice battle
+
+The practice battle lets the player try live play with no account and no host off the build machine. `node scripts/live-server.ts --fetch` fetches Showdown's server at its pinned commit, then installs and builds it into `.cache/showdown/server/`, out of the tracked tree. `node scripts/gen5-serve.ts --built --live` then builds the Gen 5 page and serves:
+
+| Port | What answers                                                                                                              |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- |
+| 5184 | The page server: the Gen 5 page at `/live/`, the bare live page at `/live/text.html`, the add-on at `/live/addon.user.js` |
+| 5185 | The stand-in for Showdown's client, at `/` and `/battle-*`                                                                |
+| 5190 | The local Showdown server, on loopback alone, with its random player Practice Foe                                         |
+
+`--host` lets the first two answer on the network too, for a phone. Ctrl-C ends them all.
+
+- **The format.** Gen 5 OU, the format of the user's own check. Black 2 needs Team Preview and level 100, and random battles have neither. Two sample teams of six pass the pinned server's validator (`scripts/live-teams.ts`): the player picks one on the stand-in, and Practice Foe takes the other.
+- **The stand-in.** It plays the Showdown tab's part: pick a team, press Find a battle, pick the lead, reload the tab. It puts either client's object on the window, `app` or `PS`, so both hooks of the add-on get tried.
+- **The guard.** The server lets guests in with no login server. It and every process it starts load `scripts/live-guard.ts`, which refuses any host off the machine and logs each refusal. The pinned server asks two hosts by itself, the list of Tor exit nodes and the ladder tops of Showdown's site; the guard refuses both, and the e2e and the practice run fail on any other refusal.
+- **Folders of their own.** Each user of the live pages builds them into a folder of its own: `build/live/` for `gen5-serve.ts`, `build/live-e2e/` for the e2e, `build/live-run/` for the practice run. A server on any port but 5190 runs from a copy of the checkout, `.cache/showdown/server-<port>/`, since every start writes its port into the config. So no run rewrites the config of the server the player uses.
+- **The e2e.** `e2e/live-practice.spec.ts` plays a whole practice battle on the bare live page, without the emulator, in about 40 s.
+
+### The practice run
+
+`GEN5_DUMP=<path> node scripts/gen5-live-practice.ts --frames <dir>` plays a whole practice battle in Black 2 in headless Chromium, through the built add-on. One browser context holds the Showdown tab at the stand-in and the Gen 5 page at `?live=1` on its dev server, and a stand-in for the script manager runs the add-on in both. Showdown runs on port 5191 from its own copy and the pages build into `build/live-run/`, so the run leaves the player's servers alone. The Showdown tab picks the first sample team, finds the battle, picks the lead and reloads. The Gen 5 page joins, and the game plays every turn, the player's picks made in its menus by keys or taps from a seed. `--seed <n>` plays another battle (7 by default), and `--minutes <n>` sets the deadline (120).
+
+The Showdown tab acts four times, each at the first turn menu from turn 2, 4, 6 and 8 on:
+
+1. It reloads while the game's menu stands open: the menu stays open, and the battle goes on.
+2. It closes while the menu stands open, and the run picks in the game: `#link` says the tab is closed. The run opens the battle's address in a new tab: the pick counts as lost, the menu opens again, and a new pick goes through.
+3. It ends with no warning, as Android may end a background tab, and the run picks: after 10 s `#link` asks the player to open the tab once. Opened again, the battle goes on with a second lost pick.
+4. It answers first with its own `send` while the game's menu stands open: the menu closes, and the game plays on.
+
+At every menu the run reads both parties from main RAM and compares the player's with the request and both with the backend's order. At the end it checks the winner's line in the game and in `#link`, and that the relay's values are gone. It also checks that the guard refused the two hosts above and no other, that the browser aborted nothing, that every request of the Gen 5 page went to its own origin, that no storage was left, and that the fetched checkout's config kept its hash. Each menu's pick gets 10 minutes, the wait for a menu 16 and the end 10, and a watchdog stops live play 5 minutes past the deadline. The run exits 1 on any miss and takes about an hour.
+
+On 6 December 2026 the run played its battle whole on the build machine in 52 minutes: 26 menus, 127 keys and 25 taps, and 21 turns in the last log it read. Both parties matched the request and the backend at all 26 menus, every scene came, and Practice Foe won: "Practice Foe won the battle!" in the game and "Practice Foe won." in `#link`. The Gen 5 page made 175 requests, all to its own origin. Earlier runs found three faults that the page and the run now handle:
+
+- A reload of the Showdown tab closed the game's open menu and opened it again. The server sends the join and the request as two messages, and the page rejoined on the join alone. A reload that adds nothing now leaves the game's battle as it is.
+- Chromium's call that ends a tab never answered, and the run hung. The run now waits for the tab's crash event.
+- The page let the battle go before the run read the winner's line from the storage. The run now ends at the page's own word as well.
+
+### The change check
+
+The add-on relies on names in Showdown's client. In the Showdown tab it gives up when neither `app` nor `PS` shows within 10 s, and `#link` says "Showdown changed its page. Play on in the Showdown tab." To catch such a change before a battle, `node scripts/live-client-check.ts [--ref <ref>]` reads the client's public source (smogon/pokemon-showdown-client, `master` by default) and looks for ten anchors, names and signatures the add-on relies on:
+
+- in the old client (`play.pokemonshowdown.com/src/oldclient/client.js`): the object it puts on the window, its `receive`, its `send`, and its socket that hands each message to `receive`;
+- in the new client (`play.pokemonshowdown.com/src/client-main.ts` and `client-connection.ts`): its object, its `receive`, its `send`, and its socket that hands each message to `receive`;
+- in the site's rewrite rules (`play.pokemonshowdown.com/.htaccess`): the old client's page and the rule for `battle-` addresses.
+
+It prints each anchor as found or missing, with its file and its role, and exits 1 on a missing anchor or on a file it cannot read. It reads from GitHub's raw host alone: it refuses any other address before it asks and follows no redirect, so it never asks Showdown's own servers. CI does not run it, since a change in another project would turn our check red; it runs by hand, before a battle or once `#link` reports a changed page.
+
+On 6 December 2026 it found 10 of 10 anchors on `master`, and master's rewrite rules matched those of the commit the add-on was written against byte for byte. The anchor for `battle-` addresses tells only that such a rule exists: a new rule that sends today's battle addresses elsewhere would pass it.
 
 ## The record
 
