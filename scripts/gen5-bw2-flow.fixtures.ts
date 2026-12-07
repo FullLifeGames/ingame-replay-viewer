@@ -19,7 +19,7 @@ enum {
 
 void ServerDisplay_CriticalHitMessage(BtlServerFlow *flow, BOOL multipleTargets) {
     if (multipleTargets) {
-        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 4, monId, SC_MSG_ARG_END);
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 108, monId, SC_MSG_ARG_END);
     } else {
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 1, SC_MSG_ARG_END);
     }
@@ -82,7 +82,30 @@ void ServerDisplay_MoveFailed(BtlServerFlow *flow, BattleMon *mon, u16 move) {
 
 void ServerDisplay_EffectivenessMessageMulti(BtlServerFlow *flow, BOOL multipleTargets) {
     if (multipleTargets) {
-        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 1, monIds[0], SC_MSG_ARG_END);
+        switch (superEffective) {
+        case BTL_EFFECTIVENESS_MON_COUNT_1:
+            BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 103, monIds[0], SC_MSG_ARG_END);
+            break;
+        case BTL_EFFECTIVENESS_MON_COUNT_2:
+            BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 109, monIds[0], monIds[1], SC_MSG_ARG_END);
+            break;
+        case BTL_EFFECTIVENESS_MON_COUNT_3:
+            BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 106, monIds[0], monIds[1], monIds[2],
+                                     SC_MSG_ARG_END);
+            break;
+        }
+        switch (notVeryEffective) {
+        case BTL_EFFECTIVENESS_MON_COUNT_1:
+            BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 110, monIds[0], SC_MSG_ARG_END);
+            break;
+        case BTL_EFFECTIVENESS_MON_COUNT_2:
+            BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 101, monIds[0], monIds[1], SC_MSG_ARG_END);
+            break;
+        case BTL_EFFECTIVENESS_MON_COUNT_3:
+            BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 105, monIds[0], monIds[1], monIds[2],
+                                     SC_MSG_ARG_END);
+            break;
+        }
     } else if (superEffective) {
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 6, SC_MSG_ARG_END);
     } else if (notVeryEffective) {

@@ -102,7 +102,7 @@ export type ReplayNumbers = Pick<
   | 'forms'
 > &
   ServerCmdTable & {
-    readonly battle: Pick<BattleNumbers, 'single' | 'double' | 'monIds' | 'constants'>
+    readonly battle: Pick<BattleNumbers, 'single' | 'double' | 'posNone' | 'monIds' | 'constants'>
   }
 
 /** The name of the player on `side`, fitted to the font, and the line of its first `player`

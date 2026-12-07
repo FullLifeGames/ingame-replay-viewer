@@ -16,6 +16,7 @@ import { ADAPTER_LAYOUT, ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures.ts
 import { CHECK_NUMBERS } from '../src/gen5/battle-check.fixtures.ts'
 import { BATTLE, ONE_CLIENT_TWICE, SWAPPED_SINGLE } from '../src/gen5/battle-mons.fixtures.ts'
 import { REPLAY_EFFECTS } from '../src/gen5/backend/replay-effects.fixtures.ts'
+import { REPLAY_TEXT } from '../src/gen5/backend/replay-text.fixtures.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
@@ -239,6 +240,12 @@ const COMPARED = [
     name: 'REPLAY_EFFECTS',
     value: REPLAY_EFFECTS,
     path: ['effects'],
+  },
+  {
+    module: 'src/gen5/backend/replay-text.fixtures.ts',
+    name: 'REPLAY_TEXT',
+    value: REPLAY_TEXT,
+    path: ['text'],
   },
   ...rowsOf('scripts/gen5-bw2-effects.fixtures.ts', {
     EFFECTS_INPUT: [effectNumbers(EFFECTS_INPUT, EFFECTS_CONSTANTS), ['effects']],

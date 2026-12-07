@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { logLine } from '../../script/lines.ts'
 import { DOUBLES_NEXT, doublesScriptOf, replayScript } from '../../script/testing.ts'
+import { notShown } from './not-shown.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
@@ -32,5 +33,15 @@ describe('a Gen 5 replay of a double', () => {
     expect(() => buildGen5Replay(script, NUMBERS, 'gen5doublesou-1')).toThrow(
       new Error(`${logLine(DOUBLES_NEXT + 2)}: Black 2 does not play Ally Switch yet`),
     )
+  })
+})
+
+// Scene: the run of the doubles test replay logs what does not show (#167). Its spread moves,
+// Helping Hand and the removals before a spread's hit play; Bullet Seed's two hits wait as
+// several hits, as in a single.
+describe('the not-shown list of the doubles test replay', () => {
+  it('lists the several hits alone among the unplayed events', () => {
+    const { fallbacks } = buildGen5Replay(DOUBLE, NUMBERS, VGC)
+    expect(notShown(fallbacks).unplayed).toEqual({ move: 1, damage: 2, hitCount: 1 })
   })
 })

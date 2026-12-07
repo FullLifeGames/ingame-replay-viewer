@@ -12,13 +12,16 @@ import type { BattleState, InPlace } from './battle-state.ts'
 import { type Gen5Line, GEN5_LINES, lineId } from './lines.ts'
 import { causeId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
+import type { SpreadPlay } from './spread.ts'
 
-/** A move that plays: its user and its target in place, and its number. */
+/** A move that plays: its user and its target in place, its number, and for a spread move its
+ * hits (spread.ts). */
 export interface PlayedMove {
   readonly user: InPlace
   readonly target: InPlace
   readonly targetRef: PokemonRef
   readonly move: number
+  readonly spread?: SpreadPlay
 }
 
 /** What the sequences take: the battle state, the lines and the flow's numbers, and the move of
@@ -46,7 +49,7 @@ const set = (scene: HitScene, line: Gen5Line, args: number[]): ServerCommand => 
 })
 
 /** The game's HP change of `who` to `hp`, if it changes. */
-function hpOp(scene: HitScene, who: PokemonRef, hp: HpFraction): ServerCommand[] {
+export function hpOp(scene: HitScene, who: PokemonRef, hp: HpFraction): ServerCommand[] {
   const op = scene.state.hpTo(who, hp)
   return op === undefined ? [] : [op]
 }

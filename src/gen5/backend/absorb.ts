@@ -29,6 +29,7 @@ import { type EffectScene, inPopup, message, recoverHp, type Sequences } from '.
 import { sameRef } from './hits.ts'
 import { constantMatches, effectId, gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
+import { aimsAt } from './spread.ts'
 import { STAT_SEQUENCES } from './stats.ts'
 
 const abilityOf = (effect: Effect | undefined) =>
@@ -59,7 +60,8 @@ const atNoEffect = (abilities: readonly string[], ability: string | undefined) =
   ability !== undefined && abilities.some((constant) => constantMatches(constant, ability))
 
 /** The Pokémon whose ability `next`, the event right after `move`, names as one that takes the
- * move in, when it is the move's target: ServerControl_RemoveNoEffectTargets took it out. */
+ * move in, when the move aims at it (spread.ts): ServerControl_RemoveNoEffectTargets took it
+ * out. */
 function takenBy(
   move: EventOf<'move'>,
   next: ScriptEvent | undefined,
@@ -67,7 +69,7 @@ function takenBy(
 ): PokemonRef | undefined {
   const event = taking(next)
   if (event === undefined || !atNoEffect(abilities, event.ability)) return undefined
-  return sameRef(event.who, move.target) && !sameRef(event.who, move.user) ? event.who : undefined
+  return aimsAt(move, event.who) ? event.who : undefined
 }
 
 /** Whether `next`, the event right after `move`, shows an ability of the move's target that
@@ -79,9 +81,11 @@ export const absorbs = (
 ): boolean => takenBy(move, next, abilities) !== undefined
 
 /** The holder in place of the ability that `event` names, when it takes in the move at the
- * action's index `moveAt`. */
+ * action's index `moveAt`, or the spread move that opens the action: its removals follow one
+ * another before its hits (#167). */
 function holderOf(scene: EffectScene, event: ScriptEvent, moveAt: number): InPlace | undefined {
-  const move = scene.action[moveAt]
+  const [first] = scene.action
+  const move = first?.kind === 'move' && first.spread !== undefined ? first : scene.action[moveAt]
   const who =
     move?.kind === 'move'
       ? takenBy(move, event, scene.numbers.effects.noEffectAbilities)

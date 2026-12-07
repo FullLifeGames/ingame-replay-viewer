@@ -121,6 +121,13 @@ static void HandlerHealBell(BattleEventItem *item, BtlServerFlow *flow, u8 monId
     CommonCureAllyMonStatus(16, item, flow, monId, work);
 }
 
+static void HandlerHelpingHandReady(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    msg = BattleHandler_PushWork(flow, BTL_HANDLER_MESSAGE, monId);
+    BattleHandler_StrSetup(&msg->string, 6, 104);
+    BattleHandler_AddArg(&msg->string, monId);
+    BattleHandler_AddArg(&msg->string, targetId);
+}
+
 static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&msgParam->string, 6, 47);
 }

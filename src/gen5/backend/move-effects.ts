@@ -6,6 +6,7 @@
 // client's view never reads them, so the sequences leave them out. Pure: every number of the game
 // comes in from build/gen5/bw2.json.
 import type { ServerCommand } from '../server-cmd.ts'
+import { GEN5_DOUBLES_LINES } from './doubles-lines.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
@@ -16,6 +17,8 @@ import { clientOf } from './slots.ts'
 
 /** The effect that lasts the turn:
  * - Protect (HandlerProtect through BattleHandler_Message): its line;
+ * - Helping Hand (HandlerHelpingHandReady through BattleHandler_Message, #167): the line that
+ *   names its user (`[of]`) and the ally it readies;
  * - Focus Punch (HandlerFocuspunch): BattleHandler_EffectAtPos hides the message window and plays
  *   the focus effect at the user's position, then the handler's line. The window's argument is
  *   the literal ServerControl_TurnCheck puts too, and the handler names no second position. */
@@ -24,6 +27,10 @@ function singleTurn(scene: EffectScene, event: EventOf<'singleTurn'>) {
   if (who === undefined) return undefined
   const id = effectId('move', event.effect.name)
   if (id === 'protect') return [message(scene, LINES.protected, [who.monId])]
+  if (id === 'helpinghand') {
+    const user = event.source && scene.state.inPlace(event.source)
+    return user && [message(scene, GEN5_DOUBLES_LINES.readyHelp, [user.monId, who.monId])]
+  }
   if (id !== 'focuspunch') return undefined
   const { hideWindow, focusEffect } = scene.numbers.effects
   return [

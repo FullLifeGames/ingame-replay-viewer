@@ -31,13 +31,14 @@ import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { isSafeguard } from './field.ts'
 import { type Gen5Fallback, type HeldCause, unplayedFallback } from './fallbacks.ts'
-import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
+import { type PlayedMove, silentBar } from './hits.ts'
 import { gen5, gen5Move, isCalledMove } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import type { PartyStart } from './slots.ts'
 import { substituteShows } from './substitute.ts'
+import { hitsDoll, spreadCommands, spreadOf, spreadShows } from './spread.ts'
 import { steals } from './swap.ts'
 import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
@@ -48,7 +49,7 @@ export interface WriteNumbers extends PrintNumbers {
   readonly text: TextNumbers
   readonly flow: FlowNumbers
   readonly effects: EffectNumbers
-  readonly battle: Pick<BattleNumbers, 'single' | 'double' | 'monIds' | 'constants'>
+  readonly battle: Pick<BattleNumbers, 'single' | 'double' | 'posNone' | 'monIds' | 'constants'>
   readonly pkm: Pick<PkmNumbers, 'items'>
 }
 
@@ -104,6 +105,7 @@ function heldCause(action: Action, charge: ChargeSkip | undefined): HeldCause | 
   const kinds = new Set(action.map((event) => event.kind))
   const [first] = action
   if (kinds.has('hitCount')) return 'several hits'
+  if (hitsDoll(action)) return 'a doll among the targets'
   if (first?.kind === 'move' && isCalledMove(first)) return 'a called move'
   if (charge !== undefined) return undefined
   if (kinds.has('prepare')) return 'a charge turn'
@@ -119,8 +121,9 @@ interface Played {
 }
 
 /** `action` with the move that opens it, when that plays: no wait of the whole action. Its user
- * and target must stand in place; a charge skip's target is the one its release names. */
-function playedOf(action: Action, state: BattleState): Played {
+ * and target must stand in place; a charge skip's target is the one its release names, and a
+ * spread move carries its hits (spread.ts). */
+function playedOf(action: Action, state: BattleState, numbers: WriteNumbers): Played {
   const [first] = action
   const charge = chargeSkipOf(action)
   const held = heldCause(action, charge)
@@ -129,7 +132,10 @@ function playedOf(action: Action, state: BattleState): Played {
   const targetRef = state.targetOf(first.target ?? charge?.target ?? first.user)
   const user = state.placed(first.user, first.line)
   const target = state.placed(targetRef, first.line)
-  return { action, move: { user, target, targetRef, move: gen5Move(first.move) }, charge }
+  const anim = { look: lookOf(action, numbers), posNone: numbers.battle.posNone }
+  const spread = spreadOf(action, anim)
+  const move = { user, target, targetRef, move: gen5Move(first.move), ...(spread && { spread }) }
+  return { action, move, charge }
 }
 
 /** The kinds of event after a move that mean the server took its target out. */
@@ -168,6 +174,8 @@ function lookOf(action: Action, { effects, flow }: WriteNumbers): number {
 function moveCommands(action: Action, move: PlayedMove, numbers: WriteNumbers): ServerCommand[] {
   const [first, next] = action
   const message = { command: 'SC_MOVE_MSG', args: [move.user.monId, move.move] }
+  // A spread move's animation comes with its first hit (spread.ts).
+  if (move.spread !== undefined) return [message]
   const quiet =
     (first?.kind === 'move' &&
       (first.still === true ||
@@ -200,7 +208,7 @@ function playedCommands(scene: Scene, { played, index, at }: Place, event: Scrip
   const effect = { ...scene, events: scene.script.events, action, index, at }
   return (
     effectCommands(effect, event) ??
-    hitCommands({ state: scene.state, numbers: scene.numbers, move }, event)
+    spreadCommands({ state: scene.state, numbers: scene.numbers, move }, event)
   )
 }
 
@@ -250,7 +258,11 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   }
   const commands = eventCommands(scene, place, event)
   const { events } = scene.script
-  const shows = [...substituteShows(events, place.at), ...switchOutShows(events, place.at)]
+  const shows = [
+    ...substituteShows(events, place.at),
+    ...switchOutShows(events, place.at),
+    ...spreadShows(place.played.move?.spread, event),
+  ]
   const all = withHides(scene, line, commands)
   return shows.length > 0 && commands.length > 0
     ? { line, commands: all, shows }
@@ -297,7 +309,7 @@ export function writeScript(
   // from log order: each event's place is its own in the script.
   const places = new Map(script.events.map((event, at) => [event, at]))
   const actions = actionsOf(script).map((action) => {
-    const played = playedOf(action, state)
+    const played = playedOf(action, state, numbers)
     const all = action.map((event, index) => {
       const written = writtenOf(scene, { played, index, at: places.get(event) ?? -1 }, event)
       follow(scene, event)

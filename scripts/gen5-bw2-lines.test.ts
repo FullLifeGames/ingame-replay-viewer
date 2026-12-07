@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TextNumbers } from '../src/gen5/bw2-numbers'
+import { GEN5_DOUBLES_LINES } from '../src/gen5/backend/doubles-lines'
 import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines'
 import { GEN5_LINES } from '../src/gen5/backend/lines'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures'
@@ -21,7 +22,7 @@ describe('putIds', () => {
     ).toEqual([6, 3])
     expect(
       putIds(FLOW_INPUT, { file: FLOW, function: effectiveness, put: 'PutMsg SC_MSG_SET' }),
-    ).toEqual([1])
+    ).toEqual([103, 109, 106, 110, 101, 105])
   })
 
   it('gives the IDs of the set strings a handler sets up, by the string kind', () => {
@@ -315,13 +316,17 @@ describe('checkLineSources on the lines of #162', () => {
   })
 })
 
-// Scene: the generator holds both of the backend's tables to the C, the lines of hits, faints and
-// drags and the lines of the effects.
+// Scene: the generator holds the backend's tables to the C: the lines of hits, faints and drags,
+// the lines of the effects and the lines of a double (#167).
 describe('checkBackendLines', () => {
   const text = textNumbers(TEXT_INPUT)
 
-  it('holds the lines and the effect lines', () => {
-    expect(LINE_TABLES).toEqual({ lines: GEN5_LINES, 'effect lines': GEN5_EFFECT_LINES })
+  it('holds the lines, the effect lines and the doubles lines', () => {
+    expect(LINE_TABLES).toEqual({
+      lines: GEN5_LINES,
+      'effect lines': GEN5_EFFECT_LINES,
+      'doubles lines': GEN5_DOUBLES_LINES,
+    })
     expect(() => {
       checkBackendLines(FLOW_INPUT, text)
     }).not.toThrow()

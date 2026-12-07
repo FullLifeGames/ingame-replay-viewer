@@ -73,12 +73,13 @@ describe('the cause of an event that no module writes', () => {
 // The census keys each event of an action that waits whole by the action's opening move
 // (scripts/gen5-census-effect.ts), and reads which causes those are from fallbacks.ts.
 describe('the causes of an action that waits whole', () => {
-  it('are the four that hold an action, and no cause of a lone event', () => {
+  it('are the five that hold an action, and no cause of a lone event', () => {
     expect(UNPLAYED_CAUSES.filter(isHeldCause)).toEqual([
       'several hits',
       'a called move',
       'a charge turn',
       'a look alone',
+      'a doll among the targets',
     ])
   })
 })

@@ -49,7 +49,7 @@ describe('textNumbers', () => {
     expect(text.standard.Bank0019_Text_ButFailed).toBe(4)
     expect(text.set.Bank0018_Text_RestoredLittleHpUsing).toBe(2)
     expect(Object.keys(text.standard)).toHaveLength(24)
-    expect(Object.keys(text.set)).toHaveLength(101)
+    expect(Object.keys(text.set)).toHaveLength(111)
   })
 })
 

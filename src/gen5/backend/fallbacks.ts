@@ -50,8 +50,15 @@ interface UnplayedFallback {
 export type Gen5Fallback = TeamFallback | EventFallback | UnplayedFallback
 
 /** Why a whole action waits (moves.ts): several hits, a called move, a charge turn the move
- * spends or a look of its own. Each event of the action names its cause. */
-const HELD_CAUSES = ['several hits', 'a called move', 'a charge turn', 'a look alone'] as const
+ * spends, a look of its own, or a spread move that hits a doll (spread.ts, #167). Each event of
+ * the action names its cause. */
+const HELD_CAUSES = [
+  'several hits',
+  'a called move',
+  'a charge turn',
+  'a look alone',
+  'a doll among the targets',
+] as const
 
 export type HeldCause = (typeof HELD_CAUSES)[number]
 
@@ -73,6 +80,8 @@ const WHY = {
   'a called move': 'called',
   'a charge turn': 'charge',
   'a look alone': 'look',
+  // The shared table has no words of its own for it yet (src/script/details.ts).
+  'a doll among the targets': 'noWay',
   'no sequence': 'noWay',
 } as const satisfies Record<UnplayedCause, UnplayedWhy>
 
