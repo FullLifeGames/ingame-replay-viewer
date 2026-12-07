@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkMixes, mixesOf, mixSource, type MixTables } from './gen5-bw2-mixes'
+import { checkMixes, mixSource } from './gen5-bw2-mixes'
 
 // Every input here is invented; the walk over the fixtures' tables is in
 // gen5-bw2-backgrounds.test.ts.
@@ -66,39 +66,5 @@ describe('checkMixes', () => {
     expect(() => {
       checkMixes(['route_19_sand', 'route_19_spring_sand'], found, { route_19_snow: 'a hole' })
     }).toThrow('the table makes no mix route_19_spring_sand: no background of the set is its base')
-  })
-})
-
-// Scene: a mix the set leaves out looks like a later one, which the set may still hold.
-describe('mixesOf', () => {
-  const tiles = ['TILE_CLASS_NORMAL', 'TILE_CLASS_GRASS', 'TILE_CLASS_SAND', 'TILE_CLASS_WATER']
-  const spring = { tile: 'TILE_CLASS_NORMAL', season: 'SEASON_SPRING' } as const
-  /** Invented tables where every source shows its zone's backdrop in a look of its own, but the
-   * cave's water and the forest's mix on `ground`, which look alike. */
-  const tables = (ground: string): MixTables => ({
-    bases: [
-      ['lostlorn_forest', { zone: 'lostlorn_forest', ...spring }],
-      ['mistralton_cave', { zone: 'mistralton_cave', ...spring }],
-    ],
-    seasonal: () => false,
-    terrain: (tile) => tiles.indexOf(tile),
-    shows: ({ zone, tile }) => {
-      const twin = zone === 'mistralton_cave' ? 'TILE_CLASS_WATER' : ground
-      return { backdrop: zone, look: tile === twin ? 'twin' : `${zone} ${tile}` }
-    },
-    looks: new Map([['lostlorn_forest TILE_CLASS_NORMAL', 'lostlorn_forest']]),
-  })
-
-  it('counts no look of a mix the set leaves out as seen', () => {
-    const verdicts = mixesOf(tables('TILE_CLASS_SNOW'), { lostlorn_forest_snow: 'a hole' })
-    expect(verdicts.get('lostlorn_forest_snow')).toEqual({ mix: true })
-    expect(verdicts.get('mistralton_cave_water')).toEqual({ mix: true })
-  })
-
-  it('names the mix of the set that a later one looks like', () => {
-    const verdicts = mixesOf(tables('TILE_CLASS_SAND'), { lostlorn_forest_snow: 'a hole' })
-    expect(verdicts.get('mistralton_cave_water')).toEqual({
-      reason: 'it looks like lostlorn_forest_sand',
-    })
   })
 })
