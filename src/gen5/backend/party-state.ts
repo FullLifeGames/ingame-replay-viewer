@@ -15,6 +15,7 @@
 // follow fails by its log line and species.
 import type { BattleScript } from '../../script/events.ts'
 import { logLine } from '../../script/lines.ts'
+import { placeOf } from '../../script/places.ts'
 import type { PlacedRef, PokemonRef, Side } from '../../script/types.ts'
 import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
@@ -109,11 +110,6 @@ function placedOf(party: Party, ref: PokemonRef): number | undefined {
   const slot = party.orders[ref.side].indexOf(gameRefOf(party, ref).index)
   return slot !== -1 && slot < party.fronts ? slot : undefined
 }
-
-/** The position index in its client of the place the log names for `ref`: 0 for a double's
- * left and a single's one place, 1 for a double's right. The run scripts load this module with
- * plain Node, which cannot load src/script/refs.ts' `placeOf` (its imports lack extensions). */
-const placeOf = ({ position }: PlacedRef): number => (position === 'right' ? 1 : 0)
 
 /** The position index the log gives `ref` where the game does not hold it in place. */
 const placeOfLog = (party: Party, ref: PlacedRef): number => placedOf(party, ref) ?? placeOf(ref)

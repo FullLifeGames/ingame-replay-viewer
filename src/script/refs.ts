@@ -7,7 +7,8 @@ import { Protocol } from '@pkmn/protocol'
 
 import { teamIndexOf } from './client'
 import { ScriptError } from './errors'
-import type { Effect, HpFraction, PlacedRef, Player, Position, Side } from './types'
+import { placeOf, POSITIONS } from './places'
+import type { Effect, HpFraction, PlacedRef, Player, Side } from './types'
 
 /** The player each side shows, by the player who is near. */
 const PLAYERS: Readonly<Record<Player, Readonly<Record<Side, Player>>>> = {
@@ -45,16 +46,11 @@ export function bySide<T>(battle: Battle, read: (side: ClientSide) => T): Record
   return { near: read(battle[near]), far: read(battle[far]) }
 }
 
-/** A double's positions by their place among the client's active Pokémon of a side. */
-const POSITIONS: readonly Position[] = ['left', 'right']
+/** The rules read a Pokémon's place from here; the rule lives in places.ts. */
+export { placeOf }
 
 /** The letters a log ident names the same places by (`p2b: Zapdos`). */
 const SLOTS: readonly string[] = ['a', 'b']
-
-/** The place of `ref` among the client's active Pokémon of its side; a single has one place. */
-export function placeOf({ position }: PlacedRef): number {
-  return position === undefined ? 0 : POSITIONS.indexOf(position)
-}
 
 /** A Pokémon the client tracks, with the position of `place`, which only a double names. */
 function refInPlace(pokemon: Pokemon, place: number, at: number): PlacedRef {
