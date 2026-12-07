@@ -103,3 +103,32 @@ REPLAY_TEST("B held from the first frame keeps the battle on screen to END")
         EXPECT(gReplayProgress.finished);
     }
 }
+
+// A line waits as its battle script waits after it (#146): PRINT waits B_WAIT_TIME_LONG after its
+// text, unless the PRINT_WAIT right before it sets another wait for it alone.
+REPLAY_TEST("PRINT after PRINT_WAIT none takes no wait, and the PRINT after it B_WAIT_TIME_LONG")
+{
+    STREAM
+    {
+        ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+        ReplayStream_Print(COMPOUND_STRING("A sandstorm kicked up!"));
+        ReplayStream_Print(COMPOUND_STRING("The sandstorm is raging."));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_PrintWait(1), 0);
+        EXPECT_EQ(ReplayTest_PrintWait(2), B_WAIT_TIME_LONG);
+    }
+}
+
+REPLAY_TEST("PRINT after PRINT_WAIT med waits B_WAIT_TIME_MED, as after Time to Dynamax!")
+{
+    STREAM
+    {
+        ReplayStream_PrintWait(REPLAY_WAIT_MED);
+        ReplayStream_Print(COMPOUND_STRING("Time to Dynamax!"));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN { EXPECT_EQ(ReplayTest_PrintWait(1), B_WAIT_TIME_MED); }
+}

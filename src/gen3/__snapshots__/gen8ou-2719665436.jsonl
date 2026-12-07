@@ -1,4 +1,4 @@
-{"length":7017,"crc32":"456293d6","trainers":{"near":{"name":"lxxznn","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Quamtam2099","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Urshifu"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Excadrill"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":598,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ferrothorn"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}],"far":[{"species":721,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Volcanion"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":598,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ferrothorn"},{"species":625,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Bisharp"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}]}}
+{"length":7044,"crc32":"4089308e","trainers":{"near":{"name":"lxxznn","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Quamtam2099","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Urshifu"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Excadrill"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":598,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ferrothorn"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}],"far":[{"species":721,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Volcanion"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":598,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ferrothorn"},{"species":625,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Bisharp"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by Quamtam2099!"}
 {"line":39,"op":"print","text":"Quamtam2099 sent out Dragapult!"}
@@ -27,9 +27,11 @@
 {"line":55,"op":"withdraw","side":"near"}
 {"line":55,"op":"print","text":"Go! Tapu Lele!"}
 {"line":55,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
-{"line":56,"op":"pause","wait":"short"}
+{"line":56,"op":"terrain","terrain":"psychic"}
+{"line":56,"op":"pause","wait":"short","lead":1}
 {"line":56,"op":"ability","side":"near","ability":227,"show":true}
 {"line":56,"op":"print","text":"The battlefield got weird!"}
+{"line":56,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":56,"op":"ability","side":"near","ability":227,"show":false}
 {"line":59,"op":"turn","number":3}
 {"line":62,"op":"print","text":"Tapu Lele used Moonblast!"}
@@ -67,9 +69,10 @@
 {"line":82,"op":"print","text":"The Pokémon was hit 3 times!"}
 {"line":87,"op":"print","text":"Go! Tyranitar!"}
 {"line":87,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
-{"line":88,"op":"pause","wait":"short"}
+{"line":88,"op":"pause","wait":"short","lead":1}
 {"line":88,"op":"ability","side":"near","ability":45,"show":true}
 {"line":88,"op":"weather","weather":"sand"}
+{"line":88,"op":"printWait","wait":"none"}
 {"line":88,"op":"print","text":"A sandstorm kicked up!"}
 {"line":88,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":88,"op":"ability","side":"near","ability":45,"show":false}
@@ -114,7 +117,9 @@
 {"line":111,"op":"print","text":"Urshifu was hurt by its poisoning!"}
 {"line":111,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":111,"op":"hp","side":"near","hp":88}
+{"line":112,"op":"terrain","terrain":"none"}
 {"line":112,"op":"print","text":"The weirdness disappeared from the battlefield!"}
+{"line":112,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":114,"op":"turn","number":7}
 {"line":117,"op":"print","text":"Urshifu used U-turn!"}
 {"line":117,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
@@ -235,9 +240,10 @@
 {"line":196,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
 {"line":197,"op":"hp","side":"near","hp":88}
 {"line":197,"op":"print","text":"Pointed stones dug into Tyranitar!"}
-{"line":198,"op":"pause","wait":"short"}
+{"line":198,"op":"pause","wait":"short","lead":1}
 {"line":198,"op":"ability","side":"near","ability":45,"show":true}
 {"line":198,"op":"weather","weather":"sand"}
+{"line":198,"op":"printWait","wait":"none"}
 {"line":198,"op":"print","text":"A sandstorm kicked up!"}
 {"line":198,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":198,"op":"ability","side":"near","ability":45,"show":false}
@@ -430,9 +436,10 @@
 {"line":343,"op":"switchIn","side":"near","slot":1,"hp":76,"status":"none"}
 {"line":344,"op":"hp","side":"near","hp":64}
 {"line":344,"op":"print","text":"Pointed stones dug into Tyranitar!"}
-{"line":345,"op":"pause","wait":"short"}
+{"line":345,"op":"pause","wait":"short","lead":1}
 {"line":345,"op":"ability","side":"near","ability":45,"show":true}
 {"line":345,"op":"weather","weather":"sand"}
+{"line":345,"op":"printWait","wait":"none"}
 {"line":345,"op":"print","text":"A sandstorm kicked up!"}
 {"line":345,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":345,"op":"ability","side":"near","ability":45,"show":false}
@@ -470,4 +477,3 @@
 {"line":371,"op":"end","outcome":"nearWon"}
 {"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"zinzolin\""}
 {"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"maid\""}
-{"line":56,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}

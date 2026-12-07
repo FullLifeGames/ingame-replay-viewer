@@ -12,8 +12,8 @@
 #include "constants/species.h"
 
 // A mon's state (#6): STATUS sets the party's status and the icon of a mon on the field, STAT
-// changes the stages and plays the stat arrows, ANIM plays a general or a status animation, ITEM
-// sets the held item.
+// changes the stages and plays the stat arrows, ANIM plays a general, a status or a volatile
+// animation, ITEM sets the held item.
 
 // Gyarados near and Skarmory far on the field, Blissey behind Skarmory.
 static void StartGyaradosVsSkarmory(void)
@@ -175,6 +175,45 @@ REPLAY_TEST("ANIM HELD_ITEM_EFFECT plays the held item animation")
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, nearMon);
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_SANDSTORM_CONTINUES, farMon);
         ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_SLP, nearMon);
+    }
+}
+
+// BattleScript_MoveUsedIsInLove (#146): the line, then volatileanimation BS_ATTACKER,
+// VOLATILE_INFATUATION, the hearts of B_ANIM_STATUS_INFATUATION on the one in love. The move
+// Attract's own "fell in love!" plays none.
+SINGLE_BATTLE_TEST("Replay: engine: Attract's line each turn comes before the hearts")
+{
+    GIVEN
+    {
+        PLAYER(SPECIES_NIDOQUEEN) { Speed(2); Moves(MOVE_ATTRACT); }
+        OPPONENT(SPECIES_NIDOKING) { Speed(1); Moves(MOVE_CELEBRATE); }
+    }
+    WHEN
+    {
+        TURN { MOVE(player, MOVE_ATTRACT); MOVE(opponent, MOVE_CELEBRATE); }
+    }
+    SCENE
+    {
+        MESSAGE("The opposing Nidoking fell in love!");
+        NONE_OF { ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_INFATUATION, opponent); }
+        MESSAGE("The opposing Nidoking is in love with Nidoqueen!");
+        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_INFATUATION, opponent);
+    }
+}
+
+REPLAY_TEST("ANIM infatuation plays the hearts, the volatile status animation")
+{
+    STREAM
+    {
+        StartGyaradosVsSkarmory();
+        ReplayStream_Print(COMPOUND_STRING("The opposing Skarmory is in love with Gyarados!"));
+        ReplayStream_Anim(REPLAY_SIDE_FAR, REPLAY_ANIM_INFATUATION);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        MESSAGE("The opposing Skarmory is in love with Gyarados!");
+        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_INFATUATION, farMon);
     }
 }
 

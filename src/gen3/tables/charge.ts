@@ -10,6 +10,8 @@ interface ChargeTurn {
   readonly animationFirst: boolean
   /** Whether the charge hides its user until the hit (Fly, Dig, Dive, Bounce). */
   readonly semiInvulnerable: boolean
+  /** Whether the charge lifts its target too, which stays hidden until the hit (Sky Drop). */
+  readonly liftsTarget: boolean
 }
 
 const TURNS: Readonly<Partial<Record<string, ChargeTurn>>> = turns

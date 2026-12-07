@@ -1,4 +1,4 @@
-{"length":1344,"crc32":"6c1f57ad","trainers":{"near":{"name":"yourmomisaduck","trainerPic":1,"teamSize":6,"revealed":3},"far":{"name":"mmesmerizer","trainerPic":2,"teamSize":6,"revealed":1}},"parties":{"near":[{"species":1356,"maxHp":100,"level":84,"gender":"female","shiny":false,"nickname":"Cyclizar"},{"species":643,"maxHp":100,"level":76,"gender":"none","shiny":false,"nickname":"Reshiram"},{"species":1003,"maxHp":100,"level":80,"gender":"male","shiny":false,"nickname":"Zoroark"},null,null,null],"far":[{"species":424,"maxHp":100,"level":84,"gender":"female","shiny":false,"nickname":"Ambipom"},null,null,null,null,null]}}
+{"length":1338,"crc32":"44a8dd58","trainers":{"near":{"name":"yourmomisaduck","trainerPic":1,"teamSize":6,"revealed":3},"far":{"name":"mmesmerizer","trainerPic":2,"teamSize":6,"revealed":1}},"parties":{"near":[{"species":1356,"maxHp":100,"level":84,"gender":"female","shiny":false,"nickname":"Cyclizar"},{"species":643,"maxHp":100,"level":76,"gender":"none","shiny":false,"nickname":"Reshiram"},{"species":1003,"maxHp":100,"level":80,"gender":"male","shiny":false,"nickname":"Zoroark"},null,null,null],"far":[{"species":424,"maxHp":100,"level":84,"gender":"female","shiny":false,"nickname":"Ambipom"},null,null,null,null,null]}}
 {"line":17,"op":"intro"}
 {"line":17,"op":"print","text":"You are challenged by mmesmerizer!"}
 {"line":19,"op":"print","text":"mmesmerizer sent out Ambipom!"}
@@ -42,8 +42,7 @@
 {"line":61,"op":"move","user":"far","target":"near","move":741,"animTurn":0}
 {"line":61,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":61,"op":"hp","side":"near","hp":79}
-{"line":62,"op":"withdraw","side":"near"}
-{"line":62,"op":"switchIn","side":"near","slot":2,"hp":79,"status":"none"}
+{"line":62,"op":"illusionOff","side":"near","slot":2}
 {"line":63,"op":"print","text":"Zoroark's illusion wore off!"}
 {"line":65,"op":"flushTextBox"}
 {"line":65,"op":"move","user":"far","target":"near","move":741,"animTurn":0}
@@ -61,4 +60,3 @@
 {"line":81,"op":"end","outcome":"nearWon"}
 {"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"dawn\""}
 {"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"colress\""}
-{"line":62,"fallback":"mechanic","detail":"Illusion's end plays as a switch; the game's own scene changes the Pokémon in place"}

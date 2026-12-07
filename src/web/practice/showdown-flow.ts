@@ -1,9 +1,9 @@
 // What our stand-in for Showdown's client sends in the practice battle, after each message of the
 // server and each press. At `/` it names the player, challenges the random player with the team the
-// player chose and moves to the battle's address; at Team Preview it offers the lead, sends the
-// player's pick, and asks for a reload, as a player does on Showdown before joining with the
-// add-on. At `/battle-…` it names the player again and joins the battle. Pure: the page
-// (showdown.ts) runs the socket and the timer.
+// player chose and moves to the battle's address; at Team Preview it offers the lead and sends the
+// player's pick. The add-on follows the battle from its start, so nothing asks for a reload (ADR
+// 0011). After a reload at `/battle-…` it names the player again and joins the battle. Pure: the
+// page (showdown.ts) runs the socket and the timer.
 
 import { toID } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
@@ -20,15 +20,7 @@ export interface Command {
 
 /** What the stand-in tells the player after a step; showdown.ts holds the sentences. */
 export type FlowNote =
-  | 'ready'
-  | 'challenged'
-  | 'lead'
-  | 'reload'
-  | 'joining'
-  | 'joined'
-  | 'retrying'
-  | 'name-kept'
-  | 'gone'
+  'ready' | 'challenged' | 'lead' | 'joining' | 'joined' | 'retrying' | 'name-kept' | 'gone'
 
 type TeamRequest = Extract<Protocol.Request, { requestType: 'team' }>
 
@@ -71,7 +63,7 @@ export const keptName = (stored: string | null | undefined, random: () => number
     ? stored
     : `Practice ${String(1000 + Math.floor(random() * 9000))}`
 
-/** The flow at the address `path`: `/`, or `/battle-…` after the reload. */
+/** The flow at the address `path`: `/`, or `/battle-…` after a reload. */
 export function startFlow(path: string, name: string): Flow {
   const room = path.slice(1)
   const flow = { name, named: false, joining: false, taken: 0 }
@@ -175,7 +167,7 @@ export function findBattle(flow: Flow, team: string): Step {
   }
 }
 
-/** The lead the player picked at Team Preview, by its place from 0; then the reload at `/`. */
+/** The lead the player picked at Team Preview, by its place from 0. */
 export function pickLead(flow: Flow, slot: number): Step {
   const { lead, room } = flow
   const none: Step = { flow, commands: [] }
@@ -185,7 +177,7 @@ export function pickLead(flow: Flow, slot: number): Step {
   return {
     flow: { ...flow, lead: undefined },
     commands: [{ room, text: `/choose ${answer.choice}` }],
-    note: flow.joining ? 'joined' : 'reload',
+    note: 'joined',
   }
 }
 

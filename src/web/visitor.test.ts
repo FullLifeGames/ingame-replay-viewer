@@ -5,7 +5,7 @@ import { PLAYED_GENS_TEXT } from '../gen3/backend'
 import { Gen3Error, GenerationRefusal } from '../gen3/errors'
 import { SlotError } from '../patch/slot'
 import { buildBattleScript } from '../script/build'
-import { GameTypeRefusal, ScriptError } from '../script/errors'
+import { AlikeRefusal, GameTypeRefusal, ScriptError } from '../script/errors'
 import { readReplay } from '../script/replay'
 import { downloadedFile, jsonFile, rawLog, replayPage } from '../script/saved-replay-testing'
 import { fetchBytes, fetchJson } from './fetch'
@@ -86,6 +86,18 @@ describe('visitorLine for the replay', () => {
     const refusal = caught(() => buildBattleScript('|gametype|triples\n'))
     expect(visitorLine(refusal)).toEqual({
       line: TRIPLES_LINE,
+      detail: messageOf(refusal),
+      report: false,
+    })
+  })
+
+  // Scene: line 42 brings in a second Pokémon that the log names as one of its team mates (#171).
+  it('gives two alike in one team the alike line, with no report link', () => {
+    const refusal = new AlikeRefusal(41)
+    expect(visitorLine(refusal)).toEqual({
+      line:
+        "At line 42, this replay's battle log names two Pokémon of one team the same way, by name " +
+        'and details. The viewer cannot tell them apart.',
       detail: messageOf(refusal),
       report: false,
     })

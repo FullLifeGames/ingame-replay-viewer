@@ -110,6 +110,18 @@ _Avoid_: bytecode, opcodes
 One step of an instruction stream: a line of text, a move animation, an HP bar moving to a new value, a switch.
 _Avoid_: command, opcode
 
+**Line wait**:
+The frames a line stays up after its text has printed, before the next instruction plays. The game's battle script sets it with `waitmessage`, in most scripts `B_WAIT_TIME_LONG`, and a script that plays its next thing with no `waitmessage` waits none. PRINT waits `B_WAIT_TIME_LONG`; the instruction PRINT_WAIT before a PRINT sets another line wait for that line alone. A spec reads each one from the pinned script.
+_Avoid_: delay, hold time
+
+**Pop-up lead**:
+The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
+_Avoid_: delay, offset
+
+**Lasting form change**:
+A form change that stays with the Pokémon's party slot after it leaves the field: Ash-Greninja, a busted Mimikyu, Palafin's Hero form. Showdown logs it as `detailschange`. FORM_CHANGE carries it with its lasting mark, and SWITCH_IN brings the Pokémon back in that form. A form change without the mark, such as Castform's Forecast, ends when the Pokémon leaves.
+_Avoid_: permanent forme change
+
 **Team table**:
 The start of an instruction stream that names both trainers and their teams, so the renderer can set up the battle before the first instruction.
 _Avoid_: header, roster
@@ -191,7 +203,7 @@ The sets both players agreed to show before a VGC battle: each Pokémon's item, 
 _Avoid_: OTS
 
 **Pause**:
-The viewer's Pause and Play button. It holds the running replay at its frame and suspends its sound until Play.
+The viewer's Pause and Play button. It holds the running replay at its frame and suspends its sound until Play. The instruction PAUSE is another thing: it waits as a battle script's `pause` does.
 _Avoid_: stop, freeze
 
 **Visitor line**:
@@ -269,7 +281,7 @@ Our user script for Violentmonkey (`src/web/addon/`). In the Showdown tab it hoo
 _Avoid_: extension, plugin
 
 **Relay**:
-The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it. Of two Showdown tabs of one battle, only the tab that received the last join writes the battle and answers the choices.
+The four values the add-on keeps in the script manager's storage, through which the Showdown tab and the live page talk (`src/live/relay.ts`): the page's join, the battle's messages from the tab's last join on with the tab's state, the page's choice, and the tab's answer to it. Of two Showdown tabs of one battle, only the tab that received the last join writes the battle and answers the choices. When that tab closes or leaves the battle, a tab still in it takes over.
 _Avoid_: bridge, channel
 
 **Join**:

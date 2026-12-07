@@ -238,8 +238,9 @@ describe('a Z-Move right after a spread move in a Gen 7 double', () => {
     const steps = buildGen3Stream(buildBattleScript(log))
       .instructions.filter(({ instruction }) => instruction.op !== 'end')
       .map(({ instruction }) => plain(instruction))
-    expect(steps.slice(-6)).toEqual([
+    expect(steps.slice(-7)).toEqual([
       { op: 'flushTextBox' },
+      { op: 'printWait', wait: 'none' },
       'The opposing Tyranitar surrounded itself with its Z-Power!',
       { op: 'zPower', side: 'far' },
       'The opposing Tyranitar unleashes its full-force Z-Move!',

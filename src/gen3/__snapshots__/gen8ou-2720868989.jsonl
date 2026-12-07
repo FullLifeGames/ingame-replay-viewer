@@ -1,13 +1,14 @@
-{"length":6846,"crc32":"9c87d13f","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
+{"length":6896,"crc32":"e8548871","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by Diegoobrando!"}
 {"line":39,"op":"print","text":"Diegoobrando sent out Kartana!"}
 {"line":39,"op":"sendOut","side":"far","slot":2,"hp":100,"status":"none"}
 {"line":38,"op":"print","text":"Go! Ninetales!"}
 {"line":38,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
-{"line":40,"op":"pause","wait":"short"}
+{"line":40,"op":"pause","wait":"short","lead":1}
 {"line":40,"op":"ability","side":"near","ability":117,"show":true}
 {"line":40,"op":"weather","weather":"hail"}
+{"line":40,"op":"printWait","wait":"none"}
 {"line":40,"op":"print","text":"It started to hail!"}
 {"line":40,"op":"anim","side":"near","anim":"hailContinues"}
 {"line":40,"op":"ability","side":"near","ability":117,"show":false}
@@ -68,9 +69,11 @@
 {"line":76,"op":"withdraw","side":"far"}
 {"line":76,"op":"print","text":"Diegoobrando sent out Rillaboom!"}
 {"line":76,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
-{"line":77,"op":"pause","wait":"short"}
+{"line":77,"op":"terrain","terrain":"grassy"}
+{"line":77,"op":"pause","wait":"short","lead":1}
 {"line":77,"op":"ability","side":"far","ability":229,"show":true}
 {"line":77,"op":"print","text":"Grass grew to cover the battlefield!"}
+{"line":77,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":77,"op":"ability","side":"far","ability":229,"show":false}
 {"line":78,"op":"itemPopUp","side":"far","item":454}
 {"line":78,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -171,12 +174,16 @@
 {"line":147,"op":"print","text":"The opposing Melmetal fainted!"}
 {"line":149,"op":"print","text":"The hail is crashing down."}
 {"line":149,"op":"anim","side":"near","anim":"hailContinues"}
+{"line":150,"op":"terrain","terrain":"none"}
 {"line":150,"op":"print","text":"The grass disappeared from the battlefield."}
+{"line":150,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":154,"op":"print","text":"Diegoobrando sent out Tapu Lele!"}
 {"line":154,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
-{"line":155,"op":"pause","wait":"short"}
+{"line":155,"op":"terrain","terrain":"psychic"}
+{"line":155,"op":"pause","wait":"short","lead":1}
 {"line":155,"op":"ability","side":"far","ability":227,"show":true}
 {"line":155,"op":"print","text":"The battlefield got weird!"}
+{"line":155,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":155,"op":"ability","side":"far","ability":227,"show":false}
 {"line":156,"op":"turn","number":8}
 {"line":159,"op":"print","text":"Arctozolt, come back!"}
@@ -217,9 +224,10 @@
 {"line":182,"op":"withdraw","side":"near"}
 {"line":182,"op":"print","text":"Go! Ninetales!"}
 {"line":182,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
-{"line":183,"op":"pause","wait":"short"}
+{"line":183,"op":"pause","wait":"short","lead":1}
 {"line":183,"op":"ability","side":"near","ability":117,"show":true}
 {"line":183,"op":"weather","weather":"hail"}
+{"line":183,"op":"printWait","wait":"none"}
 {"line":183,"op":"print","text":"It started to hail!"}
 {"line":183,"op":"anim","side":"near","anim":"hailContinues"}
 {"line":183,"op":"ability","side":"near","ability":117,"show":false}
@@ -281,7 +289,9 @@
 {"line":222,"op":"print","text":"Corviknight is buffeted by the hail!"}
 {"line":222,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":222,"op":"hp","side":"near","hp":58}
+{"line":223,"op":"terrain","terrain":"none"}
 {"line":223,"op":"print","text":"The weirdness disappeared from the battlefield!"}
+{"line":223,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":225,"op":"turn","number":13}
 {"line":228,"op":"print","text":"Diegoobrando withdrew Tapu Lele!"}
 {"line":228,"op":"withdraw","side":"far"}
@@ -362,18 +372,21 @@
 {"line":283,"op":"print","text":"The hail stopped."}
 {"line":287,"op":"print","text":"Diegoobrando sent out Tapu Lele!"}
 {"line":287,"op":"switchIn","side":"far","slot":5,"hp":60,"status":"none"}
-{"line":288,"op":"pause","wait":"short"}
+{"line":288,"op":"terrain","terrain":"psychic"}
+{"line":288,"op":"pause","wait":"short","lead":1}
 {"line":288,"op":"ability","side":"far","ability":227,"show":true}
 {"line":288,"op":"print","text":"The battlefield got weird!"}
+{"line":288,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":288,"op":"ability","side":"far","ability":227,"show":false}
 {"line":289,"op":"turn","number":17}
 {"line":292,"op":"print","text":"Arctozolt, come back!"}
 {"line":292,"op":"withdraw","side":"near"}
 {"line":292,"op":"print","text":"Go! Ninetales!"}
 {"line":292,"op":"switchIn","side":"near","slot":0,"hp":64,"status":"none"}
-{"line":293,"op":"pause","wait":"short"}
+{"line":293,"op":"pause","wait":"short","lead":1}
 {"line":293,"op":"ability","side":"near","ability":117,"show":true}
 {"line":293,"op":"weather","weather":"hail"}
+{"line":293,"op":"printWait","wait":"none"}
 {"line":293,"op":"print","text":"It started to hail!"}
 {"line":293,"op":"anim","side":"near","anim":"hailContinues"}
 {"line":293,"op":"ability","side":"near","ability":117,"show":false}
@@ -425,6 +438,3 @@
 {"line":331,"op":"print","text":"nfyhsueryfgius won the battle!"}
 {"line":331,"op":"end","outcome":"nearWon"}
 {"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"ghetsis\""}
-{"line":77,"fallback":"mechanic","detail":"Grassy Terrain, as it starts"}
-{"line":155,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}
-{"line":288,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}

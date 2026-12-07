@@ -93,6 +93,11 @@ bool32 ReplayTest_ShowsIndicator(u32 battler, u32 paletteTag);
 // timer stops, so it stays until it is hidden.
 bool32 ReplayTest_PopUpHeldAtOpStart(u32 op);
 
+// The frames the PRINT at op number op waited after its text: B_WAIT_TIME_LONG, or what the
+// PRINT_WAIT before it set. Recorded as the KO animation counter is, and 0 for an op that is no
+// PRINT. Headless tests print no text and wait none, so this is the wait a PRINT takes on screen.
+u32 ReplayTest_PrintWait(u32 op);
+
 // The type the first move animation of the stream reads (GetBattleMoveType(gCurrentMove)), taken
 // on the first frame it is active, before its script runs. TYPE_NONE if no move animation played.
 // Headless tests skip move animations, so a test that reads it calls FORCE_MOVE_ANIM(TRUE) in
@@ -154,8 +159,11 @@ void ReplayStream_ItemPopUp(u32 side, u32 item);
 // move is the move that traps the side's mon.
 void ReplayStream_TrapTurn(u32 side, u32 move);
 void ReplayStream_FlushTextBox(void);
-// species is the form the side's mon takes, such as SPECIES_CASTFORM_SUNNY.
+// species is the form the side's mon takes, such as SPECIES_CASTFORM_SUNNY, with the form change
+// animation and until the mon leaves the field.
 void ReplayStream_FormChange(u32 side, u32 species);
+// The same with the look (REPLAY_FORM_LOOK_*) and whether the form stays with the party slot.
+void ReplayStream_FormChangeAs(u32 side, u32 species, u32 look, bool32 lasting);
 // The side's mon Mega Evolves into species, such as SPECIES_VENUSAUR_MEGA.
 void ReplayStream_MegaEvolve(u32 side, u32 species);
 // The side's mon gathers its Z-Power, as before a Z-Move.
@@ -165,8 +173,12 @@ void ReplayStream_Dynamax(u32 side);
 void ReplayStream_DynamaxEnd(u32 side);
 // The next count ops, all HIT or all HP, play at the same time.
 void ReplayStream_Together(u32 count);
-// A battle script's pause of wait (REPLAY_WAIT_*) before the next op.
-void ReplayStream_Pause(u32 wait);
+// The disguise at the side ends: the real mon from its party slot takes the position in place.
+void ReplayStream_IllusionOff(u32 side, u32 slot);
+// A battle script's pause of wait (REPLAY_WAIT_*) and lead frames more before the next op.
+void ReplayStream_Pause(u32 wait, u32 lead);
+// The wait (REPLAY_WAIT_*) after the text of the next PRINT, in place of B_WAIT_TIME_LONG.
+void ReplayStream_PrintWait(u32 wait);
 // Shows the side's mon again, as the game shows a hidden Fly user whose hit turn plays no move.
 void ReplayStream_ShowMon(u32 side);
 // The side's mon Terastallizes into teraType (TYPE_*).
@@ -174,6 +186,8 @@ void ReplayStream_Tera(u32 side, u32 teraType);
 // The next MOVE's animation plays as a move of type (TYPE_*), as Ivy Cudgel's and Tera Blast's do.
 void ReplayStream_MoveType(u32 type);
 void ReplayStream_Weather(u32 weather);
+// The terrain (REPLAY_TERRAIN_*) whose background the game keeps.
+void ReplayStream_Terrain(u32 terrain);
 void ReplayStream_Volatile(u32 side, u32 volatileId, bool32 on);
 // show: TRUE shows the ability pop-up, FALSE hides it.
 void ReplayStream_Ability(u32 side, u32 ability, bool32 show);

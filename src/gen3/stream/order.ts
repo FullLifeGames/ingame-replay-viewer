@@ -1,11 +1,11 @@
-// The order rules of the instruction stream (#18), as format.ts states them and the ROM's
+// The order rules of the instruction stream (#18, #146), as format.ts states them and the ROM's
 // validator holds them (ValidateOrder, replay_stream_check.c), and the positions a single has. The
 // encoder and the decoder both check them here. ORDER's masks say which ops and anims the rules
 // cover; LAYOUT says which of an op's operands name a position.
 import { Gen3Error } from '../errors'
 import type { Kind } from './fields'
 import { ANIM, type BattlerPosition, OP, type Op, ORDER, POSITION, sideOf } from './format'
-import { type FixedOp, type Instruction, LAYOUT, type Stream } from './instructions'
+import { type FixedOp, type Instruction, LAYOUT, type Stream, TARGET } from './instructions'
 
 /**
  * Where a position's battler is: none sent out yet, one in its ball until its partner's SEND_OUT
@@ -33,9 +33,16 @@ const opName = (op: Op): string => op.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toU
 export const instructionAt = (at: number, op: Op): string =>
   `the stream's instruction ${String(at + 1)}, ${opName(op)},`
 
-/** The names whose bit is set in `mask`, by their number. */
-function namesIn<K extends string>(numbers: Readonly<Record<K, number>>, mask: number): Set<K> {
-  return new Set((Object.keys(numbers) as K[]).filter((name) => (mask >>> numbers[name]) & 1))
+/**
+ * The names whose bit is set in `mask`, by their number. A number from 32 on has no bit: JavaScript
+ * would shift by it modulo 32 and read another's (#146, D6).
+ */
+export function namesIn<K extends string>(
+  numbers: Readonly<Record<K, number>>,
+  mask: number,
+): Set<K> {
+  const set = (name: K) => numbers[name] < 32 && ((mask >>> numbers[name]) & 1) === 1
+  return new Set((Object.keys(numbers) as K[]).filter(set))
 }
 
 const ON_FIELD_OPS: ReadonlySet<Op> = namesIn(OP, ORDER.onFieldOps)
@@ -44,20 +51,31 @@ const FREE_ANIMS: ReadonlySet<keyof typeof ANIM> = namesIn(ANIM, ORDER.freeAnims
 const namesPosition = (kind: Kind) =>
   typeof kind === 'object' && 'enum' in kind && kind.enum === POSITION
 
+/** An operand that names a position, and whether it is MOVE's target (rule 4). */
+interface PositionOperand {
+  readonly name: string
+  readonly target: boolean
+}
+
 /** The operands of each op that name a position, in byte order. */
-const POSITION_OPERANDS: ReadonlyMap<Op, readonly string[]> = new Map(
+const POSITION_OPERANDS: ReadonlyMap<Op, readonly PositionOperand[]> = new Map(
   (Object.keys(LAYOUT) as FixedOp[]).map((op) => {
     const fields: readonly (readonly [string, Kind])[] = LAYOUT[op]
-    return [op, fields.filter(([, kind]) => namesPosition(kind)).map(([name]) => name)] as const
+    const named = fields.filter(([, kind]) => namesPosition(kind))
+    return [op, named.map(([name, kind]) => ({ name, target: kind === TARGET }))] as const
   }),
 )
 
-/** The positions that `instruction` names, in byte order. */
-function positionsOf(instruction: Instruction): BattlerPosition[] {
+/** The positions that `instruction` names, in byte order, each with whether it is a target. */
+function placesOf(instruction: Instruction): { at: BattlerPosition; target: boolean }[] {
   const operands = instruction as unknown as Readonly<Record<string, BattlerPosition>>
-  const names = POSITION_OPERANDS.get(instruction.op) ?? []
-  return names.map((name) => operands[name] as BattlerPosition)
+  const named = POSITION_OPERANDS.get(instruction.op) ?? []
+  return named.map(({ name, target }) => ({ at: operands[name] as BattlerPosition, target }))
 }
+
+/** The positions that `instruction` names, in byte order. */
+const positionsOf = (instruction: Instruction): BattlerPosition[] =>
+  placesOf(instruction).map(({ at }) => at)
 
 type Checked = Pick<Stream, 'battleType' | 'instructions'>
 
@@ -77,6 +95,7 @@ export function checkOrder({ battleType, instructions }: Checked): void {
     if (instruction.op === 'together') {
       checkTogether(instructions.slice(at + 1, at + 1 + instruction.count), where)
     }
+    if (instruction.op === 'printWait') checkPrintWait(instructions[at + 1], where)
     checkPresence(instruction, where, presences)
   })
 }
@@ -97,6 +116,13 @@ function checkTogether(group: readonly Instruction[], where: string): void {
   if (again !== undefined) refuse(where, again, 'which it has named before')
 }
 
+// Rule 7: PRINT_WAIT sets the wait of the PRINT right after it.
+function checkPrintWait(next: Instruction | undefined, where: string): void {
+  const op = next?.op ?? 'end'
+  if (op !== 'print')
+    throw new Gen3Error(`${where} stands before ${opName(op)}, not before a PRINT`)
+}
+
 // A single's battlers stand at the left positions, which share their sides' names.
 function refuseRight(instruction: Instruction, where: string): void {
   for (const position of positionsOf(instruction)) {
@@ -113,10 +139,13 @@ function checkPresence(instruction: Instruction, where: string, presences: Prese
   }
 }
 
-// Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off.
+// Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off. MOVE's
+// target may also name a position whose battler left and that has had none since (#146).
 function checkOnField(instruction: Instruction, where: string, presences: Presences): void {
-  for (const position of positionsOf(instruction)) {
-    if (presences[position] !== 'out') refuse(where, position, 'where no Pokémon is out')
+  for (const { at, target } of placesOf(instruction)) {
+    const presence = presences[at]
+    if (presence === 'out' || (target && presence === 'left')) continue
+    refuse(where, at, target ? 'where no Pokémon has been out yet' : 'where no Pokémon is out')
   }
   if (instruction.op === 'withdraw' || instruction.op === 'faint') {
     presences[instruction.side] = 'left'

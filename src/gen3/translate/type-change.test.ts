@@ -23,7 +23,7 @@ describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () =
     expect(sceneOf(...lines).map(plain)).toEqual([
       'The opposing Tyranitar used Bug Bite!',
       { op: 'move', user: 'far', target: 'near', move: moveOf('Bug Bite').number, animTurn: 0 },
-      pause('shortest'),
+      pause('shortest', 1),
       popUp('far', ability, true),
       'The opposing Tyranitar transformed into the Bug type!',
       popUp('far', ability, false),

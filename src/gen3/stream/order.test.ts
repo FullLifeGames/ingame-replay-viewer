@@ -10,8 +10,9 @@ import { decodeStream } from './decode'
 import { encodeStream } from './encode'
 import { ANIM, type Op, OP, ORDER, POSITION } from './format'
 import type { Instruction } from './instructions'
-import { checkOrder } from './order'
-import { anim, END, ORDER_CASES } from './order-testing'
+import { checkOrder, namesIn } from './order'
+import { anim, END } from './order-builders'
+import { ORDER_CASES } from './order-testing'
 import { doubleOf, rawBytes, streamOf, streamWithLeads } from './testing'
 
 describe('checkOrder, the encoder and the decoder', () => {
@@ -92,7 +93,8 @@ describe("a single's positions (#160)", () => {
 })
 
 describe('ORDER', () => {
-  const bits = (numbers: readonly number[]) => numbers.reduce((mask, n) => mask | (1 << n), 0)
+  // Unsigned, as the C masks are: op 0x1f's bit would make the OR negative.
+  const bits = (numbers: readonly number[]) => numbers.reduce((mask, n) => mask | (1 << n), 0) >>> 0
 
   it('names the ops whose side operands need a battler out', () => {
     const ops: readonly Op[] = [
@@ -114,23 +116,32 @@ describe('ORDER', () => {
       'zPower',
       'dynamax',
       'dynamaxEnd',
+      'illusionOff',
     ]
     expect(ORDER.onFieldOps).toBe(bits(ops.map((op) => OP[op])))
   })
 
-  it('frees the five weather anims', () => {
+  it("frees the five weather anims and the terrain's background fade (#146)", () => {
     const anims = [
       'rainContinues',
       'sunContinues',
       'sandstormContinues',
       'hailContinues',
       'snowContinues',
+      'restoreBg',
     ] as const
     expect(ORDER.freeAnims).toBe(bits(anims.map((name) => ANIM[name])))
   })
 
-  it('fits each mask in 32 bits', () => {
-    expect(Math.max(...Object.values(OP), ...Object.values(ANIM))).toBeLessThan(32)
+  // D6 of #146: an op from 0x20 on is free by rule, and both sides read a bit below 32 alone.
+  it('keeps every op on the field and every anim below 32', () => {
+    const onField = [...namesIn(OP, ORDER.onFieldOps)].map((op) => OP[op])
+    expect(Math.max(...onField, ...Object.values(ANIM))).toBeLessThan(32)
+  })
+
+  it('reads no number past 31 as a bit of the mask', () => {
+    const numbers = { withdraw: 5, past: 0x25 }
+    expect(namesIn(numbers, 1 << 5)).toEqual(new Set(['withdraw']))
   })
 })
 

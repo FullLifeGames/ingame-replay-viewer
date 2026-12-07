@@ -4,7 +4,7 @@ import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import { DUGTRIO, streamOf } from '../src/gen3/stream/testing.ts'
 
 import { SCREEN } from './rom-shot-probes.ts'
-import { GIMMICK_SCENES, missingScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
+import { missingScenes, OPTIONAL_SCENES, scenesOf, shotArgs } from './rom-shot-scenes.ts'
 import { handMadeStream } from './rom-shot-stream.ts'
 
 const scenesFor = (instructions: readonly Instruction[]) => scenesOf(streamOf(instructions))
@@ -28,7 +28,7 @@ describe('the scene points of a decoded instruction list (S6)', () => {
       'win',
       'outro',
     ])
-    expect(missingScenes(handMadeStream())).toEqual(GIMMICK_SCENES)
+    expect(missingScenes(handMadeStream())).toEqual(OPTIONAL_SCENES)
   })
 
   it('names each scene a stream lacks', () => {
@@ -38,7 +38,7 @@ describe('the scene points of a decoded instruction list (S6)', () => {
       'send-outs',
       'level',
       'weather-start',
-      ...GIMMICK_SCENES,
+      ...OPTIONAL_SCENES,
       'first-move',
       'first-hp',
       'first-status',

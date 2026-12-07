@@ -257,6 +257,8 @@ interface HealEvent extends HpChange {
   readonly kind: 'heal'
   /** Whose Wish came true. */
   readonly wisher?: PlacedRef
+  /** A status Z-Move's heal (`[zeffect]`), or with its move the heal it leaves for the next one. */
+  readonly zEffect?: true
 }
 
 /** HP set outright, neither a hit nor a heal (Pain Split). */

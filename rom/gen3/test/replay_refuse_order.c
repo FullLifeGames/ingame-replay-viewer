@@ -6,7 +6,7 @@
 #include "constants/pokemon.h"
 #include "constants/species.h"
 
-// The interpreter refuses a stream that breaks the order rules (replay_stream.h, #18) before a
+// The interpreter refuses a stream that breaks the order rules (replay_stream.h, #18, #146) before a
 // battle starts. src/gen3/stream/order.test.ts holds the same cases by name, with the same ops and
 // the same verdict, and fails when the two lists differ.
 
@@ -109,13 +109,39 @@ TEST("Replay: order: a FAINT twice is refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
-TEST("Replay: order: a MOVE at a fainted target is refused")
+// MOVE's target may be a position whose battler fainted (#146): the game plays Spikes there.
+TEST("Replay: order: a MOVE at a fainted target passes")
 {
     ReplayStream_Begin();
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_POUND);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+// The same holds for a position whose battler left by WITHDRAW and has had no SWITCH_IN since.
+TEST("Replay: order: a MOVE at a target withdrawn and not yet replaced passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_SIDE_FAR);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_POUND);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a MOVE by a fainted user is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_NEAR);
     ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_POUND);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
@@ -153,6 +179,18 @@ TEST("Replay: order: a SHOW_MON after a WITHDRAW is refused")
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
     ReplayStream_ShowMon(REPLAY_SIDE_NEAR);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: an ILLUSION_OFF after a WITHDRAW is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Withdraw(REPLAY_SIDE_NEAR);
+    ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 0);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
@@ -262,6 +300,28 @@ TEST("Replay: order: a double KO in sand, the sand upkeep and both switch-ins pa
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
+// Explosion in Grassy Terrain: both battlers faint, and the terrain ends at the end of the turn with
+// its background fade, before both sides send in their next mon (#146).
+TEST("Replay: order: a double KO in a terrain, the terrain's end and both switch-ins pass")
+{
+    ReplayStream_Begin();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Terrain(REPLAY_TERRAIN_GRASSY);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_EXPLOSION);
+    ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_Faint(REPLAY_SIDE_NEAR);
+    ReplayStream_Terrain(REPLAY_TERRAIN_NONE);
+    ReplayStream_Anim(REPLAY_SIDE_NEAR, REPLAY_ANIM_RESTORE_BG);
+    ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
 TEST("Replay: order: a WITHDRAW, then a SWITCH_IN and a MOVE pass")
 {
     ReplayStream_Begin();
@@ -300,6 +360,18 @@ TEST("Replay: order: a SHOW_MON of a battler on the field passes")
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
+TEST("Replay: order: an ILLUSION_OFF of a battler on the field passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 0);
+    ReplayStream_IllusionOff(REPLAY_SIDE_FAR, 0);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
 // STATUS and ITEM name a party slot, so they reach a benched mon too (Heal Bell).
 TEST("Replay: order: a STATUS and an ITEM of a benched slot pass")
 {
@@ -333,6 +405,19 @@ TEST("Replay: order: a MOVE by a right mon whose partner has not been sent out i
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
     ReplayStream_Move(REPLAY_POSITION_NEAR_RIGHT, REPLAY_POSITION_NEAR_RIGHT, MOVE_POUND);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a MOVE at a target never sent out is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_POSITION_FAR_RIGHT, MOVE_POUND);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
@@ -491,4 +576,33 @@ TEST("Replay: order: TURN and PRINT with no INTRO pass")
     ReplayStream_Print(COMPOUND_STRING("Hi"));
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a PRINT_WAIT before its PRINT passes with no INTRO")
+{
+    ReplayStream_Begin();
+    ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+    ReplayStream_Print(COMPOUND_STRING("Hi"));
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a PRINT_WAIT before a MOVE is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_POUND);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a PRINT_WAIT before END is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_PrintWait(REPLAY_WAIT_NONE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }

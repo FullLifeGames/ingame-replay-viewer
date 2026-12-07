@@ -43,7 +43,7 @@ static void StartDouble(void)
     ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 80, REPLAY_STATUS_NONE);
     ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 70, REPLAY_STATUS_NONE);
-    ReplayStream_Pause(REPLAY_WAIT_LONG);
+    ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
 }
 
 static bool32 IsShown(u32 battler)
@@ -87,7 +87,7 @@ REPLAY_TEST("Double: a replacement comes in beside a mon that stays")
         ReplayStream_SwitchIn(REPLAY_POSITION_FAR_RIGHT, 2, 60, REPLAY_STATUS_NONE);
         ReplayStream_Withdraw(REPLAY_POSITION_NEAR);
         ReplayStream_SwitchIn(REPLAY_POSITION_NEAR, 2, 50, REPLAY_STATUS_NONE);
-        ReplayStream_Pause(REPLAY_WAIT_LONG);
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
         ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     THEN
@@ -126,7 +126,7 @@ REPLAY_TEST("Double: a spread move's hits play together, then its bars, and both
         ReplayStream_Print(COMPOUND_STRING("The opposing Magneton fainted!"));
         ReplayStream_SwitchIn(REPLAY_POSITION_FAR, 2, 60, REPLAY_STATUS_NONE);
         ReplayStream_SwitchIn(REPLAY_POSITION_FAR_RIGHT, 3, 50, REPLAY_STATUS_NONE);
-        ReplayStream_Pause(REPLAY_WAIT_LONG);
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
         ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     SCENE
@@ -183,7 +183,7 @@ REPLAY_TEST("Double: Ally Switch swaps the two allies, and the next ops reach th
         ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 40);
         ReplayStream_Withdraw(REPLAY_POSITION_NEAR);
         ReplayStream_SwitchIn(REPLAY_POSITION_NEAR, 2, 50, REPLAY_STATUS_NONE);
-        ReplayStream_Pause(REPLAY_WAIT_LONG);
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
         ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     SCENE
@@ -212,7 +212,7 @@ REPLAY_TEST("Double: each bar of two mons with one party slot starts from its ow
         ReplayStream_SwitchIn(REPLAY_POSITION_NEAR_RIGHT, 0, 30, REPLAY_STATUS_NONE);
         ReplayStream_Hp(REPLAY_POSITION_NEAR, 60);
         ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 25);
-        ReplayStream_Pause(REPLAY_WAIT_LONG);
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
         ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     SCENE

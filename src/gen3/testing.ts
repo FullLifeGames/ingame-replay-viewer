@@ -12,7 +12,7 @@ import {
 import { buildGen3Stream, type Gen3Stream } from './backend'
 import { encodeStream } from './stream/encode'
 import type { BattlerPosition } from './stream/format'
-import type { Instruction } from './stream/instructions'
+import type { Instruction, Terrain, Wait } from './stream/instructions'
 import { abilityOf } from './tables/lookup'
 import { translate } from './translate/index'
 
@@ -55,8 +55,23 @@ export const popUp = (side: BattlerPosition, name: string, show: boolean) => ({
   show,
 })
 
-/** The PAUSE a battle script makes before a pop-up (#134, `translate/pop-up-wait.ts`). */
-export const pause = (wait: 'short' | 'shortest') => ({ op: 'pause', wait })
+/**
+ * The PAUSE a battle script makes before a pop-up (#134, `translate/pop-up-wait.ts`), with the
+ * commands it runs between them less one as its lead (#172).
+ */
+export const pause = (wait: Wait, lead: number) => ({ op: 'pause', wait, lead })
+
+/**
+ * The PRINT_WAIT before a line whose battle script waits other than B_WAIT_TIME_LONG after it
+ * (#146, `translate/line-wait.ts`).
+ */
+export const printWait = (wait: Wait) => ({ op: 'printWait', wait })
+
+/** The TERRAIN op that sets the terrain whose background the game keeps (#146). */
+export const terrain = (to: Terrain) => ({ op: 'terrain', terrain: to })
+
+/** The ANIM that fades the battle background to the terrain's, or back (#146). */
+export const restoreBg = (side: BattlerPosition) => ({ op: 'anim', side, anim: 'restoreBg' })
 
 /** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
 function sceneAfterLeads(script: BattleScript) {

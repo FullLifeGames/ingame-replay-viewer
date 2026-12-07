@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from './build'
 import { shownSpeciesOf, teamIndexOf } from './client'
+import { AlikeRefusal } from './errors'
 import type { BattleScript, ScriptEvent } from './events'
 
 const PLAYERS = ['|player|p1|Alice|1|', '|player|p2|Bob|2|']
@@ -155,6 +156,37 @@ describe('a disguise beside the Pokémon it copies in a double', () => {
       { kind: 'replace', who: { index: 2 }, replaces: { index: 1, position: 'right' } },
       { kind: 'faint', who: { index: 1, position: 'left' } },
     ])
+  })
+})
+
+describe('two alike in Team Preview', () => {
+  const team = preview('Blissey, F', 'Blissey, F', 'Skarmory, M')
+
+  // Scene: Bob's two Blissey carry no nickname; the second comes in after the first fainted.
+  it('refuses the second by name from Gen 5 on, since the log names both the same way', () => {
+    const log = [
+      ...['|gen|7', ...team, '|start', FOE],
+      '|switch|p2a: Blissey|Blissey, F|100/100',
+      '|faint|p2a: Blissey',
+      '|switch|p2a: Blissey|Blissey, F|100/100',
+    ]
+
+    expect(() => build(...log)).toThrow(AlikeRefusal)
+    expect(() => build(...log)).toThrow(
+      /^line 14: two Pokémon of one team show the same name and details/,
+    )
+  })
+
+  // Scene: the same, but each Blissey has a nickname of its own.
+  it('tells them apart by their nicknames', () => {
+    const script = build(
+      ...['|gen|7', ...team, '|start', FOE],
+      '|switch|p2a: Joy|Blissey, F|100/100',
+      '|faint|p2a: Joy',
+      '|switch|p2a: Luck|Blissey, F|100/100',
+    )
+
+    expect(script.events.at(-1)).toMatchObject({ kind: 'switchIn', who: { side: 'far', index: 1 } })
   })
 })
 

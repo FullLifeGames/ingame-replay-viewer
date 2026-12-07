@@ -229,15 +229,15 @@ describe('Showdown tabs of two battles', () => {
   // another tab and presses Join on our page.
   it('hands the next Join the battle that plays, not one that ended', () => {
     const tabs = liveTabs()
-    tabs.receive(inRoom(JOIN), inRoom('|\n|win|Alice'))
+    tabs.receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
     const second = anotherTab(tabs, 'second')
-    second.receive(inRoom(JOIN, OTHER))
+    second.receive(inRoom(JOIN, OTHER), inRoom(MOVE, OTHER))
     tabs.addon.join()
     expect(tabs.addon.battle()?.room).toBe(OTHER)
     tabs.clock.advance(1_000)
     tabs.receive(inRoom(JOIN), inRoom('|\n|win|Alice'))
     second.receive(inRoom(TURN, OTHER))
-    expect(tabs.addon.battle()).toMatchObject({ room: OTHER, messages: [JOIN, TURN] })
+    expect(tabs.addon.battle()).toMatchObject({ room: OTHER, messages: [JOIN, MOVE, TURN] })
   })
 
   // Scene: the battle ended or its tabs closed before our page read the end; an hour later the
@@ -248,11 +248,11 @@ describe('Showdown tabs of two battles', () => {
   ])('lets no later battle out under the press of one that %s', (_, last) => {
     const tabs = liveTabs()
     tabs.addon.join()
-    tabs.receive(inRoom(JOIN), ...(last === undefined ? [] : [last]))
+    tabs.receive(inRoom(JOIN), inRoom(MOVE), ...(last === undefined ? [] : [last]))
     tabs.showdown.fire('pagehide')
     tabs.showdownStore.close()
     tabs.clock.advance(60 * 60 * 1000)
-    anotherTab(tabs, 'second').receive(inRoom(JOIN, OTHER))
+    anotherTab(tabs, 'second').receive(inRoom(JOIN, OTHER), inRoom(MOVE, OTHER))
     expect(tabs.addon.battle()?.room).toBe(ROOM)
   })
 })
@@ -260,7 +260,7 @@ describe('Showdown tabs of two battles', () => {
 describe('the Showdown tab', () => {
   it('says when the tab closed', () => {
     const tabs = liveTabs()
-    tabs.receive(inRoom(JOIN))
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
     tabs.addon.join()
     tabs.showdown.fire('pagehide')
     expect(tabs.addon.battle()?.state).toBe('closed')

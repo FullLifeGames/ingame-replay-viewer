@@ -3,6 +3,7 @@
 
 import type { Pokemon } from '@pkmn/client'
 import type { BoostID } from '@pkmn/data'
+import { Dex } from '@pkmn/dex'
 
 import { ScriptError } from '../errors'
 import type { ScriptEvent } from '../events'
@@ -17,6 +18,7 @@ import {
   refInSlot,
   refOf,
   refOfPokemon,
+  zEffectOf,
 } from '../refs'
 import type { PlacedRef } from '../types'
 import type { RuleInput, Rules } from './index'
@@ -84,7 +86,8 @@ function wisherOf(pokemon: Pokemon, name: string, at: number): PlacedRef {
 function heal(input: RuleInput<'|-heal|'>): ScriptEvent[] {
   const { line, args, kwArgs, battle } = input
   const wisher = kwArgs.wisher && wisherOf(pokemonOf(battle, args[1], line), kwArgs.wisher, line)
-  return [{ kind: 'heal', ...hpChange(input), ...(wisher ? { wisher } : {}) }]
+  const zEffect = zEffectOf(kwArgs)
+  return [{ kind: 'heal', ...hpChange(input), ...(wisher ? { wisher } : {}), ...zEffect }]
 }
 
 /**
@@ -117,7 +120,7 @@ function statChange({ line, args, kwArgs, battle }: RuleInput<StatKey>): ScriptE
     return [{ kind: 'statLimit', line, who, stat, direction, ...cause }]
   }
   const sign = kind === '-unboost' ? -1 : 1
-  const zEffect = 'zeffect' in kwArgs && kwArgs.zeffect ? { zEffect: true as const } : {}
+  const zEffect = zEffectOf(kwArgs)
   return [{ kind: 'statChange', line, who, stat, stages: sign * stages, ...cause, ...zEffect }]
 }
 
@@ -146,7 +149,8 @@ function negativeStatReset(input: RuleInput<'|-clearnegativeboost|'>): ScriptEve
   for (const [stat, stages] of Object.entries(boosts) as [BoostID, number][]) {
     if (stages < 0) restored[stat] = -stages
   }
-  return [{ kind: 'negativeStatReset', line, who, restored, ...flagsOf(kwArgs, ['silent']) }]
+  const flags = { ...flagsOf(kwArgs, ['silent']), ...zEffectOf(kwArgs) }
+  return [{ kind: 'negativeStatReset', line, who, restored, ...flags }]
 }
 
 /** A form until the Pokémon leaves the field: Castform's Forecast in Gen 3. */
@@ -160,6 +164,43 @@ function formChange({ line, args, kwArgs, battle }: RuleInput<'|-formechange|'>)
       species,
       ...causeOf(kwArgs, battle, line),
       ...flagsOf(kwArgs, ['msg']),
+    },
+  ]
+}
+
+/**
+ * The ability that makes a forme change for good, as @pkmn/dex names it: the new forme's, or that
+ * of the battle-only forme the Pokémon turns back from (Eiscue in snow). Showdown's line names none.
+ */
+function lastingCauseOf(species: string): string | undefined {
+  const forme = Dex.species.get(species)
+  if (forme.requiredAbility) return forme.requiredAbility
+  const leaves = (forme.otherFormes ?? []).map((name) => Dex.species.get(name))
+  return leaves.find((other) => [other.battleOnly].flat().includes(forme.name))?.requiredAbility
+}
+
+type DetailsInput = RuleInput<'|detailschange|'>
+
+const speciesAfter = ({ line, args: [, ident], battle }: DetailsInput) =>
+  pokemonOf(battle, ident, line).speciesForme
+
+/**
+ * A forme change for good (#171), other than a Mega's, which drops as state: Ash-Greninja,
+ * Mimikyu-Busted, Eiscue-Noice and Palafin-Hero. The client holds the new forme after the line.
+ */
+function lastingFormChange(input: DetailsInput): ScriptEvent[] {
+  const { line, args, battle } = input
+  const species = speciesAfter(input)
+  const name = lastingCauseOf(species)
+  const cause = name === undefined ? {} : { cause: { name, kind: 'ability' } as const }
+  return [
+    {
+      kind: 'formChange',
+      line,
+      who: refOf(battle, args[1], line),
+      species,
+      ...cause,
+      lasting: true,
     },
   ]
 }
@@ -195,7 +236,7 @@ export const POKEMON_RULES = {
     reads: ['from', 'of', 'silent', 'partiallytrapped'],
     build: (input) => [{ kind: 'damage', ...hpChange(input) }],
   },
-  '|-heal|': { arity: 2, reads: ['from', 'of', 'silent', 'wisher'], build: heal },
+  '|-heal|': { arity: 2, reads: ['from', 'of', 'silent', 'wisher', 'zeffect'], build: heal },
   '|-sethp|': { arity: 4, reads: ['from', 'silent'], build: setHp },
   '|-status|': {
     arity: 2,
@@ -239,7 +280,7 @@ export const POKEMON_RULES = {
   '|-boost|': { arity: 3, reads: ['from', 'zeffect'], build: statChange },
   '|-unboost|': { arity: 3, reads: ['from'], build: statChange },
   '|-setboost|': { arity: 3, reads: ['from'], build: statSet },
-  '|-clearnegativeboost|': { arity: 1, reads: ['silent'], build: negativeStatReset },
+  '|-clearnegativeboost|': { arity: 1, reads: ['silent', 'zeffect'], build: negativeStatReset },
   // The third argument, when present, is empty.
   '|-formechange|': { arity: 2, reads: ['from', 'of', 'msg'], build: formChange },
   // The type is the log's, as @pkmn/protocol reads it.
@@ -251,6 +292,15 @@ export const POKEMON_RULES = {
     ],
   },
   '|-mega|': { arity: 3, reads: [], build: megaEvolve },
+  '|detailschange|': {
+    arity: 2,
+    reads: [],
+    unsupported: (input) =>
+      lastingCauseOf(speciesAfter(input)) === undefined
+        ? 'a forme change for good that no ability makes: no rule shows it yet'
+        : undefined,
+    build: lastingFormChange,
+  },
   // Haze: the line names no Pokémon; the client resets the stages of every active one.
   '|-clearallboost|': { arity: 0, reads: [], build: ({ line }) => [{ kind: 'statReset', line }] },
 } satisfies Rules

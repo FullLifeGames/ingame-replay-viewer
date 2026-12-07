@@ -15,6 +15,7 @@ import {
   teamAtStart,
   teamInside,
 } from './names'
+import { GMAX_SIDE_ENDS, GMAX_SIDE_STARTS } from './phrases-gmax'
 import { ownPhrase, type Phrase, tagged } from './template'
 
 type Phase = 'start' | 'upkeep' | 'end'
@@ -148,6 +149,22 @@ export const FIELD_TEMPLATES = {
   psychicTerrainEnd: tagged('STRINGID_PSYCHICTERRAINENDS', () => {
     return 'The weirdness disappeared from the battlefield!'
   }),
+  // `gTerrainPreventsStringIds` and the scripts of each terrain's block (#171), with the Pokémon
+  // the terrain keeps the move off as B_DEF or B_SCR.
+  mistyTerrainBlock: tagged(
+    'STRINGID_MISTYTERRAINPREVENTS',
+    (who: Mon) => `${nameAtStart(who)} surrounds itself with a protective mist!`,
+  ),
+  electricTerrainBlock: tagged(
+    'STRINGID_ELECTRICTERRAINPREVENTS',
+    (who: Mon) => `${nameAtStart(who)} surrounds itself with electrified terrain!`,
+  ),
+  psychicTerrainBlock: tagged(
+    'STRINGID_PSYCHICTERRAINPREVENTS',
+    (who: Mon) => `${nameAtStart(who)} is protected by the Psychic Terrain!`,
+  ),
+  // `BattleScript_EffectIonDeluge`, and Plasma Fists's `BattleScript_MoveEffectIonDeluge` (#171).
+  ionDeluge: tagged('STRINGID_IONDELUGEON', () => 'A deluge of ions showers the battlefield!'),
 }
 
 const T = FIELD_TEMPLATES
@@ -205,6 +222,7 @@ const SIDE_STARTS: Readonly<Record<string, (side: Side) => string>> = {
   auroraveil: (side) => T.auroraVeil.render(teamInside(side)),
   safeguard: (side) => T.safeguard.render(teamAtStart(side)),
   tailwind: (side) => T.tailwind.render(teamInside(side)),
+  ...GMAX_SIDE_STARTS,
 }
 
 /**
@@ -240,6 +258,7 @@ const SIDE_ENDS: Readonly<Record<string, (side: Side, condition: Effect) => stri
   auroraveil: (side, veil) => T.woreOff.render(teamAtStart(side), moveName(veil.name)),
   safeguard: (side) => T.safeguardGone.render(teamAtStart(side)),
   tailwind: (side) => T.tailwindEnds.render(teamAtStart(side)),
+  ...GMAX_SIDE_ENDS,
 }
 
 /** The hazards whose end names the Pokémon that blew them away, by the condition's id. */
@@ -281,8 +300,15 @@ export function sideEnded(
   return ownPhrase(own, `${effectWords(condition.name)} ending on a side`)
 }
 
+/** The lines of a condition that acts on the whole field, by its id. */
+const FIELD_ACTS: Readonly<Record<string, () => string>> = {
+  perishsong: T.perishSong.render,
+  iondeluge: T.ionDeluge.render,
+}
+
 export function fieldActivated(effect: Effect): Phrase {
-  if (toID(effect.name) === 'perishsong') return { text: T.perishSong.render() }
+  const text = FIELD_ACTS[toID(effect.name)]?.()
+  if (text !== undefined) return { text }
   return ownPhrase(
     `${heldEffectName(effect.name)} took effect!`,
     `${effectWords(effect.name)} on the field`,
@@ -298,6 +324,17 @@ const TERRAINS: Readonly<Record<string, Readonly<Record<TerrainPhase, () => stri
   mistyterrain: { start: T.mistyTerrain.render, end: T.mistyTerrainEnd.render },
   psychicterrain: { start: T.psychicTerrain.render, end: T.psychicTerrainEnd.render },
 }
+
+/** The terrains' blocks by the terrain's id; Grassy Terrain blocks no move. */
+const TERRAIN_BLOCKS: Readonly<Record<string, (who: Mon) => string>> = {
+  electricterrain: T.electricTerrainBlock.render,
+  mistyterrain: T.mistyTerrainBlock.render,
+  psychicterrain: T.psychicTerrainBlock.render,
+}
+
+/** The line of a terrain that keeps a move off `who`, if `terrain` is one. */
+export const terrainBlocked = (who: Mon, terrain: Effect): string | undefined =>
+  TERRAIN_BLOCKS[toID(terrain.name)]?.(who)
 
 /** A terrain's start, by its move or an ability alike, and its end. */
 export function terrainText(terrain: Effect, phase: TerrainPhase): Phrase {

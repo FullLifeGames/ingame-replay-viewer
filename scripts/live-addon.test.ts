@@ -9,7 +9,7 @@ import {
   type AddonBundle,
   bundleAddon,
   plainHost,
-  SHOWDOWN_BATTLES,
+  SHOWDOWN_CLIENT,
 } from './live-addon.ts'
 
 const GRANTS = [
@@ -54,13 +54,24 @@ interface FakeClient {
   send(text: string, room: string): void
 }
 
-/** Runs the built script as a classic script in a tab of its own, with `parts` on its window. */
-function runTab(code: string, manager: ReturnType<typeof managerOf>, parts: object) {
+/**
+ * Runs the built script as a classic script in a tab of its own at `path`, with `parts` on its
+ * window; a tab with `mark` is our live page.
+ */
+function runTab(
+  code: string,
+  manager: ReturnType<typeof managerOf>,
+  { path, mark = false }: { path: string; mark?: boolean },
+  parts: object = {},
+) {
   const window: Record<string, unknown> = {
     document: {
       readyState: 'complete',
-      querySelector: (selectors: string) => (selectors.includes('irv-live-page') ? {} : null),
+      contentType: 'text/html',
+      querySelector: (selectors: string) =>
+        mark && selectors.includes('irv-live-page') ? {} : null,
     },
+    location: { pathname: path },
     setInterval,
     clearInterval,
     addEventListener: () => undefined,
@@ -101,10 +112,8 @@ describe('the add-on’s script', () => {
     )
   })
 
-  // Scene: the player's Showdown tab gets its battle, our page presses "Join my battle" and then a
-  // move: the battle reaches our page through the store, and the move reaches the client.
-  it('runs as one classic script', () => {
-    expect(bundle.code).not.toMatch(/^\s*(import|export)\b/m)
+  /** A Showdown tab at `path` with the old client, and our live page, on one manager. */
+  function tabsAt(path: string) {
     const manager = managerOf()
     const received: string[] = []
     const sent: string[][] = []
@@ -112,9 +121,16 @@ describe('the add-on’s script', () => {
       receive: (text) => received.push(text),
       send: (text, room) => sent.push([text, room]),
     }
-    runTab(bundle.code, manager, { location: { pathname: `/${ROOM}` }, app })
-    const page = runTab(bundle.code, manager, { location: { pathname: '/live/' } })
-    const addon = page.irvAddon as PageApi
+    runTab(bundle.code, manager, { path }, { app })
+    const page = runTab(bundle.code, manager, { path: '/live/', mark: true })
+    return { manager, received, sent, app, addon: page.irvAddon as PageApi }
+  }
+
+  // Scene: the player's Showdown tab gets its battle, our page presses "Join my battle" and then a
+  // move: the battle reaches our page through the store, and the move reaches the client.
+  it('runs as one classic script', () => {
+    expect(bundle.code).not.toMatch(/^\s*(import|export)\b/m)
+    const { manager, received, sent, app, addon } = tabsAt(`/${ROOM}`)
     app.receive(inRoom(JOIN))
     app.receive(inRoom(MOVE))
     expect(manager.values.has(RELAY_KEYS.battle)).toBe(false)
@@ -124,6 +140,19 @@ describe('the add-on’s script', () => {
     expect(addon.battle()).toMatchObject({ messages: [JOIN, MOVE], state: 'playing' })
     addon.choose('move 1|7')
     expect(sent).toEqual([['/choose move 1|7', ROOM]])
+  })
+
+  // Scene: the player sits on Showdown's home page when their battle opens.
+  it('follows the battle in a Showdown tab at the home page', () => {
+    const { manager, app, addon } = tabsAt('/')
+    addon.join()
+    app.receive('>lobby\n|c| Carol|hi')
+    app.receive(inRoom(JOIN))
+    app.receive(inRoom(MOVE))
+    expect(manager.values.get(RELAY_KEYS.battle)).toMatchObject({
+      room: ROOM,
+      messages: [JOIN, MOVE],
+    })
   })
 })
 
@@ -147,7 +176,7 @@ describe('the add-on’s header', () => {
     expect(text.trimEnd().split('\n').at(-1)).toBe('// ==/UserScript==')
     expect(lines(text, 'match')).toEqual([
       'http://192.0.2.10:5184/live/*',
-      'http://192.0.2.10:5185/battle-*',
+      'http://192.0.2.10:5185/*',
     ])
     expect(lines(text, 'grant')).toEqual(GRANTS)
     expect(lines(text, 'namespace')).toEqual(['ingame-replay-viewer'])
@@ -158,10 +187,10 @@ describe('the add-on’s header', () => {
     expect(text).not.toMatch(/@connect|@require|@downloadURL|@updateURL|GM_xmlhttpRequest/)
     expect(lines(header(true), 'match')).toEqual([
       'http://192.0.2.10:5184/live/*',
-      'http://192.0.2.10:5185/battle-*',
-      SHOWDOWN_BATTLES,
+      'http://192.0.2.10:5185/*',
+      SHOWDOWN_CLIENT,
     ])
-    expect(SHOWDOWN_BATTLES).toMatch(/^https:\/\/[a-z.]+\/battle-\*$/)
+    expect(SHOWDOWN_CLIENT).toMatch(/^https:\/\/[a-z.]+\/\*$/)
   })
 
   it('takes only an origin of a plain host', () => {

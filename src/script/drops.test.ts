@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { noRuleReason } from './census'
 import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
 import { readLines } from './lines'
 import type { LogLine } from './lines'
@@ -87,14 +86,19 @@ describe('dropReasonOf', () => {
     expect(dropReasonOf(lineOf(text), true)).toBe('state')
   })
 
-  it('keeps a permanent forme change other than Mega Evolution unsupported, by its reason', () => {
+  // A forme change for good has a rule (#171), which keeps the changes no ability makes unsupported.
+  it("leaves a forme change other than a Mega's to its rule", () => {
     const text = '|detailschange|p2a: Tyranitar|Kyogre-Primal'
     expect(dropReasonOf(lineOf(text), true)).toBeUndefined()
     expect(dropReasonOf(lineOf('|detailschange|p2a: Tyranitar|Meganium'), true)).toBeUndefined()
     expect(scriptOf(text).dropped.filter(({ line }) => line >= NEXT)).toEqual([
-      { line: NEXT, text, reason: 'unsupported', detail: noRuleReason('|detailschange|') },
+      {
+        line: NEXT,
+        text,
+        reason: 'unsupported',
+        detail: 'a forme change for good that no ability makes: no rule shows it yet',
+      },
     ])
-    expect(noRuleReason('|detailschange|')).toMatch(/^a permanent forme change other than Mega/)
   })
 
   it.each([

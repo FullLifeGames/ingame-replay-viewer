@@ -172,7 +172,7 @@ describe.skipIf(!existsSync(buildPaths().tree))(
       const plans = await planStreams(['send-outs'], layout)
       const names = plans.map((plan) => plan.name)
       expect(names.slice(0, 2)).toEqual(['send-outs-1', 'send-outs-2'])
-      expect(names.slice(-2)).toEqual(['empty-slot', 'version-10'])
+      expect(names.slice(-2)).toEqual(['empty-slot', 'version-11'])
       expect(names.length).toBeGreaterThan(12)
       for (const plan of plans.slice(0, -2)) {
         expect(plan.expect).toBe('finished')
@@ -207,7 +207,7 @@ describe('the plan of a lane’s stream (#128)', { timeout: PLAN_LIMIT }, () => 
       ),
     )
     expect(lane.name).toBe('lane-886489')
-    expect(refusals).toEqual(['empty-slot', 'version-10'])
+    expect(refusals).toEqual(['empty-slot', 'version-11'])
     const at = firstTera(named)?.shots[0]?.done ?? -1
     expect(firstTera(lane)).toEqual(firstTera(named))
     expect([named.ops[at], lane.ops[at]]).toEqual(['tera', 'moveType'])

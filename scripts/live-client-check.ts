@@ -1,6 +1,6 @@
 // The change check of live play (#178, D7). The add-on hooks the `receive` of Showdown's own client
 // and calls its `send`: the old one's `app` and the new one's `PS`, both read from the window. This
-// script reads six files of the client's public source at a ref from GitHub's raw host alone and
+// script reads seven files of the client's public source at a ref from GitHub's raw host alone and
 // looks for the names, signatures and build settings the add-on relies on. It prints each anchor
 // found or missing and exits 1 on a missing one. The anchors are names, no copied code. It never
 // asks Showdown's own servers.
@@ -55,7 +55,19 @@ export const CLIENT_FILES: readonly ClientFile[] = [
     path: 'play.pokemonshowdown.com/.htaccess',
     anchors: [
       { text: 'index-old.html', role: 'the old client’s page' },
-      { text: 'RewriteRule ^battle-', role: 'the rule for battle- addresses' },
+      {
+        text: 'RewriteRule ^battle-',
+        role: 'a reload at a battle- address loads the client again',
+      },
+    ],
+  },
+  {
+    path: 'play.pokemonshowdown.com/index-old.html',
+    anchors: [
+      {
+        text: '/js/oldclient/client.js',
+        role: 'the old client’s page loads its script, by which the add-on knows the page',
+      },
     ],
   },
   {
@@ -63,7 +75,7 @@ export const CLIENT_FILES: readonly ClientFile[] = [
     anchors: [
       {
         text: '<script defer src="/js/client-main.js',
-        role: 'the new client’s page loads its object as a classic script',
+        role: 'the new client’s page loads its object as a classic script, by which the add-on knows the page',
       },
     ],
   },

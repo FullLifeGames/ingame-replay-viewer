@@ -1,4 +1,4 @@
-{"length":4037,"crc32":"f47ea408","trainers":{"near":{"name":"Flippy1200","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Guest 817722","trainerPic":2,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":801,"maxHp":100,"level":72,"gender":"none","shiny":false,"nickname":"Magearna"},{"species":31,"maxHp":100,"level":81,"gender":"female","shiny":false,"nickname":"Nidoqueen"},{"species":225,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Delibird"},{"species":579,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Reuniclus"},{"species":346,"maxHp":100,"level":87,"gender":"male","shiny":false,"nickname":"Cradily"},{"species":756,"maxHp":100,"level":89,"gender":"female","shiny":false,"nickname":"Shiinotic"}],"far":[{"species":573,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Cinccino"},{"species":244,"maxHp":100,"level":77,"gender":"none","shiny":false,"nickname":"Entei"},{"species":703,"maxHp":100,"level":89,"gender":"none","shiny":false,"nickname":"Carbink"},{"species":481,"maxHp":100,"level":83,"gender":"none","shiny":false,"nickname":"Mesprit"},{"species":806,"maxHp":100,"level":77,"gender":"none","shiny":false,"nickname":"Blacephalon"},null]}}
+{"length":4043,"crc32":"cbd85637","trainers":{"near":{"name":"Flippy1200","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Guest 817722","trainerPic":2,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":801,"maxHp":100,"level":72,"gender":"none","shiny":false,"nickname":"Magearna"},{"species":31,"maxHp":100,"level":81,"gender":"female","shiny":false,"nickname":"Nidoqueen"},{"species":225,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Delibird"},{"species":579,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Reuniclus"},{"species":346,"maxHp":100,"level":87,"gender":"male","shiny":false,"nickname":"Cradily"},{"species":756,"maxHp":100,"level":89,"gender":"female","shiny":false,"nickname":"Shiinotic"}],"far":[{"species":573,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Cinccino"},{"species":244,"maxHp":100,"level":77,"gender":"none","shiny":false,"nickname":"Entei"},{"species":703,"maxHp":100,"level":89,"gender":"none","shiny":false,"nickname":"Carbink"},{"species":481,"maxHp":100,"level":83,"gender":"none","shiny":false,"nickname":"Mesprit"},{"species":806,"maxHp":100,"level":77,"gender":"none","shiny":false,"nickname":"Blacephalon"},null]}}
 {"line":17,"op":"intro"}
 {"line":17,"op":"print","text":"You are challenged by Guest 817722!"}
 {"line":19,"op":"print","text":"Guest 817722 sent out Cinccino!"}
@@ -85,6 +85,7 @@
 {"line":97,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
 {"line":98,"op":"turn","number":8}
 {"line":101,"op":"flushTextBox"}
+{"line":101,"op":"printWait","wait":"med"}
 {"line":101,"op":"print","text":"Time to Dynamax!"}
 {"line":101,"op":"dynamax","side":"near"}
 {"line":102,"op":"hp","side":"near","hp":100}
@@ -227,6 +228,7 @@
 {"line":194,"op":"hp","side":"near","hp":100}
 {"line":196,"op":"turn","number":15}
 {"line":199,"op":"flushTextBox"}
+{"line":199,"op":"printWait","wait":"med"}
 {"line":199,"op":"print","text":"Time to Dynamax!"}
 {"line":199,"op":"dynamax","side":"far"}
 {"line":200,"op":"hp","side":"far","hp":100}

@@ -3,14 +3,16 @@
 // holder's pop-up; an `-ability` line shows the pop-up with its line, if it has one, and keeps it up
 // over the stat changes it causes right after it (`BattleScript_IntimidateActivates`). An ability
 // that takes the place of another says so inside its pop-up where the game does (Mummy). Trace
-// shows its own pop-up and says what it took (`BattleScript_TraceActivates`). A pop-up
-// whose script pauses before it in the expansion gets a PAUSE of that wait first (#134,
-// `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
+// shows its own pop-up and says what it took (`BattleScript_TraceActivates`). An ability that acts
+// with a line of its own as its terrain or weather is up already says it in its pop-up (#171). A
+// pop-up whose script pauses before it in the expansion gets a PAUSE of that wait and lead first
+// (#134, #172, `pop-up-wait.ts`). An ability the expansion lacks is text without a pop-up (plan §4).
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
 import type { Effect, PokemonRef } from '../../script/types'
 import { abilityOf } from '../tables/lookup'
+import { abilityActed } from '../text/phrases-abilities'
 import {
   abilityAcquired,
   abilityAsText,
@@ -19,7 +21,8 @@ import {
   isFrisk,
 } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
-import { waitBefore } from './pop-up-wait'
+import { changesAsItLeaves } from './lasting-forms'
+import { pauseBefore } from './pop-up-wait'
 
 /** Trace's id: its `-ability` line names the ability taken and the Pokémon traced by `[of]`. */
 const TRACE = 'trace'
@@ -38,8 +41,8 @@ function showPopUp(
   const found = abilityOf(name)
   ctx.note(line, found.fallback)
   if (found.fallback !== undefined) return undefined
-  const wait = waitBefore(event, name)
-  if (wait !== undefined) ctx.emit(line, { op: 'pause', wait })
+  const pause = pauseBefore(event, name)
+  if (pause !== undefined) ctx.emit(line, { op: 'pause', ...pause })
   const up = { line, side: ctx.positionOf(holder), ability: found.number }
   ctx.emit(line, { op: 'ability', side: up.side, ability: up.ability, show: true })
   return up
@@ -78,6 +81,21 @@ function traced(event: EventOf<'ability'>, name: string, source: PokemonRef, ctx
   if (up !== undefined) hidePopUp(ctx, up)
 }
 
+/**
+ * An activation of an ability with a line of its own (Hadron Engine in its terrain, Orichalcum
+ * Pulse in its sun): the pop-up after its script's pause, and the line; false for any other.
+ */
+export function abilityActivate(event: EventOf<'effectActivate'>, ctx: Context): boolean {
+  const { who, effect, line } = event
+  if (effect.kind !== 'ability' || who === undefined) return false
+  const text = abilityActed(ctx.mon(who), effect.name)
+  if (text === undefined) return false
+  const up = showPopUp(ctx, event, who, effect.name)
+  ctx.print(line, text)
+  if (up !== undefined) hidePopUp(ctx, up)
+  return true
+}
+
 /** Takes an `-ability` line's pop-up down before an event it does not stay up over. */
 export function closePopUp(event: ScriptEvent | undefined, ctx: Context): void {
   const up = ctx.popUp
@@ -114,10 +132,13 @@ function causeOf(event: ScriptEvent): Cause {
   return { effect: event.cause, holder: holderOf(event) }
 }
 
-/** Runs `handle` inside the pop-up of the ability that caused `event`, if one did. */
+/**
+ * Runs `handle` inside the pop-up of the ability that caused `event`, if one did. A lasting form
+ * change as its Pokémon leaves shows none: the game changes it at the switch-out with no script.
+ */
 export function inCausePopUp(event: ScriptEvent, ctx: Context, handle: () => void): void {
   const { effect, holder } = causeOf(event)
-  const shows = effect?.kind === 'ability' && holder !== undefined
+  const shows = effect?.kind === 'ability' && holder !== undefined && !changesAsItLeaves(event, ctx)
   const up = shows ? showPopUp(ctx, event, holder, effect.name) : undefined
   handle()
   if (up !== undefined) hidePopUp(ctx, up)

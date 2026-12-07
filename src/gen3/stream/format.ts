@@ -1,4 +1,4 @@
-// The instruction stream, version 9 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 10 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -10,19 +10,24 @@
 //    battlers out. Until then the right position has no battler out.
 // 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
 // 4. Each position that an op in ORDER.onFieldOps names has a battler out; WITHDRAW and FAINT take
-//    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations with no
-//    battler out, after a double KO.
+//    it off. An ANIM of ORDER.freeAnims is free: the game plays the weather animations and a
+//    terrain's background fade with no battler out, after a double KO. MOVE's target may also name
+//    a position whose battler left and that has had none since: the game plays Spikes after the
+//    foe's Explosion at the empty place (#146).
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
-// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
-//    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
+// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
+//    PRINT_WAIT, TERRAIN, and STATUS and ITEM, which name a party slot (Heal Bell reaches the
+//    whole party).
+//    An op from 0x20 on is free by rule (#146): ORDER's masks hold a bit for ops below 32 alone.
+// 7. PRINT_WAIT stands right before a PRINT (#146).
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 9,
+  version: 10,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -110,6 +115,9 @@ export const OP = {
   dynamax: 0x1c,
   dynamaxEnd: 0x1d,
   together: 0x1e,
+  illusionOff: 0x1f,
+  printWait: 0x20,
+  terrain: 0x21,
 } as const
 
 export type Op = keyof typeof OP
@@ -136,16 +144,19 @@ export const OP_SIZE = {
   itemPopUp: 3,
   trapTurn: 3,
   flushTextBox: 0,
-  formChange: 3,
+  formChange: 5,
   showMon: 1,
   tera: 2,
   moveType: 1,
   megaEvolve: 3,
   zPower: 1,
-  pause: 1,
+  pause: 2,
   dynamax: 1,
   dynamaxEnd: 1,
   together: 1,
+  illusionOff: 2,
+  printWait: 1,
+  terrain: 1,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -193,6 +204,12 @@ export const STATUS = {
 
 export const WEATHER = { none: 0, rain: 1, sun: 2, sand: 3, hail: 4, snow: 5 } as const
 
+/**
+ * The terrain whose background the game keeps while it lasts (#146); the ROM's table maps each to
+ * the expansion's `enum BattleTerrain`.
+ */
+export const TERRAIN = { none: 0, electric: 1, grassy: 2, misty: 3, psychic: 4 } as const
+
 /** The order of the expansion's `enum Stat`, which starts with STAT_HP = 0. */
 export const STAT = {
   atk: 1,
@@ -211,7 +228,7 @@ export const EFFECTIVENESS = { normal: 0, super: 1, resisted: 2 } as const
 
 export const VOLATILE = { substitute: 1 } as const
 
-/** Our animation ids; #6's C table maps each to a B_ANIM_* or a status animation. */
+/** Our animation ids; #6's C table maps each to a B_ANIM_*, a status or a volatile animation. */
 export const ANIM = {
   substituteFade: 1,
   heldItemEffect: 2,
@@ -232,17 +249,37 @@ export const ANIM = {
   simpleHeal: 17,
   snowContinues: 18,
   hangedOn: 19,
+  restoreBg: 20,
+  infatuation: 21,
 } as const
 
-/** The pauses of the battle scripts; the ROM's table maps each to a `B_WAIT_TIME_*`. */
-export const WAIT = { shortest: 0, short: 1, med: 2, long: 3 } as const
+/**
+ * The pauses of the battle scripts; the ROM's table maps each to a `B_WAIT_TIME_*`, `five` to the
+ * 5 frames of the scripts that write `pause 5` (#172), and `none` to no frame: the wait after a
+ * line whose script shows its next thing with no `waitmessage` (#146).
+ */
+export const WAIT = { shortest: 0, short: 1, med: 2, long: 3, five: 4, none: 5 } as const
+
+/**
+ * What a FORM_CHANGE shows (#171): the form change animation, the disguise's breaking
+ * (Mimikyu), or nothing, as the game changes a form at a switch-out (Palafin's Zero to Hero).
+ */
+export const FORM_LOOK = { change: 0, disguise: 1, none: 2 } as const
+
+/**
+ * PAUSE's lead: the frames the ROM waits past the wait, one less than the commands the game's
+ * script runs between its pause and its pop-up, one a frame (#172). Trace's and the form changes'
+ * scripts run four.
+ */
+export const PAUSE = { leadMax: 3 } as const
 
 /**
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose operands name
  * positions with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
- * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX,
- * DYNAMAX_END), and the five weather anims that need none. order.test.ts holds each mask equal to
- * the OR of those names. Op 0x1f is the last that fits the 32 bits; its bit makes the number
- * negative in TypeScript, where `1 << 31` is below zero.
+ * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX, DYNAMAX_END,
+ * ILLUSION_OFF), and the anims that need none: the five weathers' and the background fade.
+ * order.test.ts holds each mask equal to the OR of those names, read unsigned as the C masks are.
+ * ILLUSION_OFF, op 0x1f, takes the last of the 32 bits. An op from 0x20 on is free by rule, and
+ * both sides read a bit below 32 alone (#146, D6).
  */
-export const ORDER = { onFieldOps: 0x36edb7a0, freeAnims: 0x400f0 } as const
+export const ORDER = { onFieldOps: 0xb6edb7a0, freeAnims: 0x1400f0 } as const

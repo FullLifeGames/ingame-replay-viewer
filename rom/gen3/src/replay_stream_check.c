@@ -26,6 +26,7 @@ enum ReplayOperand
     OPERAND_S8,
     OPERAND_FLAG,
     OPERAND_POSITION,
+    OPERAND_TARGET, // MOVE's target: a position, which may also be one whose battler left (rule 4)
     OPERAND_SLOT, // a party slot of the last position's side, which holds a mon
     OPERAND_OUTCOME,
     OPERAND_STATUS,
@@ -34,6 +35,7 @@ enum ReplayOperand
     OPERAND_ARROWS,
     OPERAND_ANIM,
     OPERAND_WEATHER,
+    OPERAND_TERRAIN,
     OPERAND_VOLATILE,
     OPERAND_MOVE,
     OPERAND_ABILITY,
@@ -41,6 +43,8 @@ enum ReplayOperand
     OPERAND_SPECIES,
     OPERAND_TYPE,
     OPERAND_WAIT,
+    OPERAND_LEAD,
+    OPERAND_FORM_LOOK,
 };
 
 #define MAX_OPERANDS 4
@@ -71,7 +75,7 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_SEND_OUT]       = { REPLAY_OP_SEND_OUT_SIZE,       { OPERAND_POSITION, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
     [REPLAY_OP_WITHDRAW]       = { REPLAY_OP_WITHDRAW_SIZE,       { OPERAND_POSITION } },
     [REPLAY_OP_SWITCH_IN]      = { REPLAY_OP_SWITCH_IN_SIZE,      { OPERAND_POSITION, OPERAND_SLOT, OPERAND_U16, OPERAND_STATUS } },
-    [REPLAY_OP_MOVE]           = { REPLAY_OP_MOVE_SIZE,           { OPERAND_POSITION, OPERAND_POSITION, OPERAND_MOVE, OPERAND_U8 } },
+    [REPLAY_OP_MOVE]           = { REPLAY_OP_MOVE_SIZE,           { OPERAND_POSITION, OPERAND_TARGET, OPERAND_MOVE, OPERAND_U8 } },
     [REPLAY_OP_HIT]            = { REPLAY_OP_HIT_SIZE,            { OPERAND_POSITION, OPERAND_EFFECTIVENESS } },
     [REPLAY_OP_HP]             = { REPLAY_OP_HP_SIZE,             { OPERAND_POSITION, OPERAND_U16 } },
     [REPLAY_OP_FAINT]          = { REPLAY_OP_FAINT_SIZE,          { OPERAND_POSITION } },
@@ -85,19 +89,22 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_ITEM_POP_UP]    = { REPLAY_OP_ITEM_POP_UP_SIZE,    { OPERAND_POSITION, OPERAND_ITEM } },
     [REPLAY_OP_TRAP_TURN]      = { REPLAY_OP_TRAP_TURN_SIZE,      { OPERAND_POSITION, OPERAND_MOVE } },
     [REPLAY_OP_FLUSH_TEXT_BOX] = { REPLAY_OP_FLUSH_TEXT_BOX_SIZE },
-    [REPLAY_OP_FORM_CHANGE]    = { REPLAY_OP_FORM_CHANGE_SIZE,    { OPERAND_POSITION, OPERAND_SPECIES } },
+    [REPLAY_OP_FORM_CHANGE]    = { REPLAY_OP_FORM_CHANGE_SIZE,    { OPERAND_POSITION, OPERAND_SPECIES, OPERAND_FORM_LOOK, OPERAND_FLAG } },
     [REPLAY_OP_SHOW_MON]       = { REPLAY_OP_SHOW_MON_SIZE,       { OPERAND_POSITION } },
     [REPLAY_OP_TERA]           = { REPLAY_OP_TERA_SIZE,           { OPERAND_POSITION, OPERAND_TYPE } },
     [REPLAY_OP_MOVE_TYPE]      = { REPLAY_OP_MOVE_TYPE_SIZE,      { OPERAND_TYPE } },
     [REPLAY_OP_MEGA_EVOLVE]    = { REPLAY_OP_MEGA_EVOLVE_SIZE,    { OPERAND_POSITION, OPERAND_SPECIES } },
     [REPLAY_OP_Z_POWER]        = { REPLAY_OP_Z_POWER_SIZE,        { OPERAND_POSITION } },
-    [REPLAY_OP_PAUSE]          = { REPLAY_OP_PAUSE_SIZE,          { OPERAND_WAIT } },
+    [REPLAY_OP_PAUSE]          = { REPLAY_OP_PAUSE_SIZE,          { OPERAND_WAIT, OPERAND_LEAD } },
     [REPLAY_OP_DYNAMAX]        = { REPLAY_OP_DYNAMAX_SIZE,        { OPERAND_POSITION } },
     [REPLAY_OP_DYNAMAX_END]    = { REPLAY_OP_DYNAMAX_END_SIZE,    { OPERAND_POSITION } },
     [REPLAY_OP_TOGETHER]       = { REPLAY_OP_TOGETHER_SIZE,       { OPERAND_U8 } },
+    [REPLAY_OP_ILLUSION_OFF]   = { REPLAY_OP_ILLUSION_OFF_SIZE,   { OPERAND_POSITION, OPERAND_SLOT } },
+    [REPLAY_OP_PRINT_WAIT]     = { REPLAY_OP_PRINT_WAIT_SIZE,     { OPERAND_WAIT } },
+    [REPLAY_OP_TERRAIN]        = { REPLAY_OP_TERRAIN_SIZE,        { OPERAND_TERRAIN } },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_TOGETHER + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_TERRAIN + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -108,21 +115,25 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_S8]            = { 0, 0xFF, 1 },
     [OPERAND_FLAG]          = { FALSE, TRUE, 1 },
     [OPERAND_POSITION]      = { REPLAY_POSITION_NEAR, REPLAY_POSITION_FAR_RIGHT, 1 },
+    [OPERAND_TARGET]        = { REPLAY_POSITION_NEAR, REPLAY_POSITION_FAR_RIGHT, 1 },
     [OPERAND_SLOT]          = { 0, REPLAY_STREAM_PARTY_SIZE - 1, 1 },
     [OPERAND_OUTCOME]       = { REPLAY_OUTCOME_NEAR_WON, REPLAY_OUTCOME_UNKNOWN, 1 },
     [OPERAND_STATUS]        = { REPLAY_STATUS_NONE, REPLAY_STATUS_TOX, 1 },
     [OPERAND_EFFECTIVENESS] = { REPLAY_EFFECTIVENESS_NORMAL, REPLAY_EFFECTIVENESS_RESISTED, 1 },
     [OPERAND_STAT]          = { REPLAY_STAT_ATK, REPLAY_STAT_EVASION, 1 },
     [OPERAND_ARROWS]        = { REPLAY_ARROWS_NONE, REPLAY_ARROWS_SEVERAL, 1 },
-    [OPERAND_ANIM]          = { REPLAY_ANIM_SUBSTITUTE_FADE, REPLAY_ANIM_HANGED_ON, 1 },
+    [OPERAND_ANIM]          = { REPLAY_ANIM_SUBSTITUTE_FADE, REPLAY_ANIM_INFATUATION, 1 },
     [OPERAND_WEATHER]       = { REPLAY_WEATHER_NONE, REPLAY_WEATHER_SNOW, 1 },
+    [OPERAND_TERRAIN]       = { REPLAY_TERRAIN_NONE, REPLAY_TERRAIN_PSYCHIC, 1 },
     [OPERAND_VOLATILE]      = { REPLAY_VOLATILE_SUBSTITUTE, REPLAY_VOLATILE_SUBSTITUTE, 1 },
     [OPERAND_MOVE]          = { MOVE_NONE, MOVES_COUNT_ALL - 1, 2 },
     [OPERAND_ABILITY]       = { ABILITY_NONE, ABILITIES_COUNT - 1, 2 },
     [OPERAND_ITEM]          = { ITEM_NONE, ITEMS_COUNT - 1, 2 },
     [OPERAND_SPECIES]       = { SPECIES_NONE + 1, NUM_SPECIES - 1, 2 },
     [OPERAND_TYPE]          = { TYPE_NORMAL, NUMBER_OF_MON_TYPES - 1, 1 },
-    [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_LONG, 1 },
+    [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_NONE, 1 },
+    [OPERAND_LEAD]          = { 0, REPLAY_PAUSE_LEAD_MAX, 1 },
+    [OPERAND_FORM_LOOK]     = { REPLAY_FORM_LOOK_CHANGE, REPLAY_FORM_LOOK_NONE, 1 },
 };
 
 // A glyph the text printer draws. The bytes from CHAR_DYNAMIC up are control codes, which could
@@ -227,6 +238,11 @@ static bool32 HasPosition(const volatile u8 *stream, u32 position)
     return position <= REPLAY_POSITION_FAR || Replay_IsDouble(stream);
 }
 
+static bool32 NamesPosition(u32 kind)
+{
+    return kind == OPERAND_POSITION || kind == OPERAND_TARGET;
+}
+
 static enum ReplayError ValidateOperands(const volatile u8 *stream, const volatile u8 *operands, const u8 *kinds)
 {
     u32 i, value, side = REPLAY_SIDE_NEAR;
@@ -238,9 +254,9 @@ static enum ReplayError ValidateOperands(const volatile u8 *stream, const volati
         value = (range->width == 2) ? Replay_ReadU16(operands) : operands[0];
         if (value < range->min || value > range->max)
             return REPLAY_ERROR_OPERAND;
-        if (kinds[i] == OPERAND_POSITION && !HasPosition(stream, value))
+        if (NamesPosition(kinds[i]) && !HasPosition(stream, value))
             return REPLAY_ERROR_OPERAND;
-        if (kinds[i] == OPERAND_POSITION)
+        if (NamesPosition(kinds[i]))
             side = value & BIT_SIDE;
         if (kinds[i] == OPERAND_SLOT && !Replay_HoldsMon(stream, side, value))
             return REPLAY_ERROR_OPERAND;
@@ -322,15 +338,18 @@ enum ReplayPresence
     PRESENCE_LACKING, // a right position of a single
 };
 
-// The masks hold a bit per op and per animation, and each names its ops as format.ts does.
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) <= 32, ReplayOrderOpsFitTheMask);
-STATIC_ASSERT(REPLAY_ANIM_HANGED_ON < 32, ReplayOrderAnimsFitTheMask);
-STATIC_ASSERT(REPLAY_ORDER_ON_FIELD_OPS == ((1u << REPLAY_OP_WITHDRAW) | (1u << REPLAY_OP_MOVE) | (1u << REPLAY_OP_HIT) | (1u << REPLAY_OP_HP) | (1u << REPLAY_OP_FAINT) | (1u << REPLAY_OP_STAT) | (1u << REPLAY_OP_ANIM) | (1u << REPLAY_OP_VOLATILE) | (1u << REPLAY_OP_ABILITY) | (1u << REPLAY_OP_ITEM_POP_UP) | (1u << REPLAY_OP_TRAP_TURN) | (1u << REPLAY_OP_FORM_CHANGE) | (1u << REPLAY_OP_SHOW_MON) | (1u << REPLAY_OP_TERA) | (1u << REPLAY_OP_MEGA_EVOLVE) | (1u << REPLAY_OP_Z_POWER) | (1u << REPLAY_OP_DYNAMAX) | (1u << REPLAY_OP_DYNAMAX_END)), ReplayOrderOnFieldOps);
-STATIC_ASSERT(REPLAY_ORDER_FREE_ANIMS == ((1u << REPLAY_ANIM_RAIN_CONTINUES) | (1u << REPLAY_ANIM_SUN_CONTINUES) | (1u << REPLAY_ANIM_SANDSTORM_CONTINUES) | (1u << REPLAY_ANIM_HAIL_CONTINUES) | (1u << REPLAY_ANIM_SNOW_CONTINUES)), ReplayOrderFreeAnims);
+// The masks hold a bit per op and per animation, and each names its ops as format.ts does. An op
+// from 0x20 on is free by rule (#146, D6): IsInMask reads no bit past 31, and every op on the field
+// stands below 32.
+STATIC_ASSERT(REPLAY_OP_WITHDRAW < 32 && REPLAY_OP_MOVE < 32 && REPLAY_OP_HIT < 32 && REPLAY_OP_HP < 32 && REPLAY_OP_FAINT < 32 && REPLAY_OP_STAT < 32 && REPLAY_OP_ANIM < 32 && REPLAY_OP_VOLATILE < 32 && REPLAY_OP_ABILITY < 32 && REPLAY_OP_ITEM_POP_UP < 32 && REPLAY_OP_TRAP_TURN < 32 && REPLAY_OP_FORM_CHANGE < 32 && REPLAY_OP_SHOW_MON < 32 && REPLAY_OP_TERA < 32 && REPLAY_OP_MEGA_EVOLVE < 32 && REPLAY_OP_Z_POWER < 32 && REPLAY_OP_DYNAMAX < 32 && REPLAY_OP_DYNAMAX_END < 32 && REPLAY_OP_ILLUSION_OFF < 32, ReplayOrderOpsOnTheFieldFitTheMask);
+STATIC_ASSERT(REPLAY_ANIM_INFATUATION < 32, ReplayOrderAnimsFitTheMask);
+STATIC_ASSERT(REPLAY_ORDER_ON_FIELD_OPS == ((1u << REPLAY_OP_WITHDRAW) | (1u << REPLAY_OP_MOVE) | (1u << REPLAY_OP_HIT) | (1u << REPLAY_OP_HP) | (1u << REPLAY_OP_FAINT) | (1u << REPLAY_OP_STAT) | (1u << REPLAY_OP_ANIM) | (1u << REPLAY_OP_VOLATILE) | (1u << REPLAY_OP_ABILITY) | (1u << REPLAY_OP_ITEM_POP_UP) | (1u << REPLAY_OP_TRAP_TURN) | (1u << REPLAY_OP_FORM_CHANGE) | (1u << REPLAY_OP_SHOW_MON) | (1u << REPLAY_OP_TERA) | (1u << REPLAY_OP_MEGA_EVOLVE) | (1u << REPLAY_OP_Z_POWER) | (1u << REPLAY_OP_DYNAMAX) | (1u << REPLAY_OP_DYNAMAX_END) | (1u << REPLAY_OP_ILLUSION_OFF)), ReplayOrderOnFieldOps);
+STATIC_ASSERT(REPLAY_ORDER_FREE_ANIMS == ((1u << REPLAY_ANIM_RAIN_CONTINUES) | (1u << REPLAY_ANIM_SUN_CONTINUES) | (1u << REPLAY_ANIM_SANDSTORM_CONTINUES) | (1u << REPLAY_ANIM_HAIL_CONTINUES) | (1u << REPLAY_ANIM_SNOW_CONTINUES) | (1u << REPLAY_ANIM_RESTORE_BG)), ReplayOrderFreeAnims);
 
+// A bit from 32 on is in no mask: a shift by 32 or more is undefined in C.
 static bool32 IsInMask(u32 mask, u32 bit)
 {
-    return (mask >> bit) & 1;
+    return bit < 32 && ((mask >> bit) & 1);
 }
 
 // In a double the left SEND_OUT of a side throws for both battlers, so the right one comes first.
@@ -365,7 +384,9 @@ static enum ReplayError ValidateEntry(u8 *presence, u32 op, u32 position)
 }
 
 // Every position the op names has its battler out, unless the op is an ANIM of
-// REPLAY_ORDER_FREE_ANIMS. WITHDRAW and FAINT then take the battler off.
+// REPLAY_ORDER_FREE_ANIMS. MOVE's target may also name a position whose battler left and that has
+// had none since: the game plays Spikes there after the foe's Explosion (#146). WITHDRAW and FAINT
+// then take the battler off.
 static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 *operands)
 {
     const u8 *kinds = sOpFormats[op].operands;
@@ -376,6 +397,8 @@ static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 
     for (i = 0; i < MAX_OPERANDS && kinds[i] != OPERAND_NONE; i++)
     {
         if (kinds[i] == OPERAND_POSITION && presence[*operand] != PRESENCE_OUT)
+            battlersOut = FALSE;
+        if (kinds[i] == OPERAND_TARGET && presence[*operand] != PRESENCE_OUT && presence[*operand] != PRESENCE_LEFT)
             battlersOut = FALSE;
         if (kinds[i] == OPERAND_ANIM && IsInMask(REPLAY_ORDER_FREE_ANIMS, *operand))
             return REPLAY_ERROR_NONE;
@@ -424,6 +447,9 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
         return REPLAY_ERROR_ORDER;
     if (op == REPLAY_OP_TOGETHER)
         return ValidateTogether(instruction);
+    // Rule 7. END comes last, so an instruction follows every PRINT_WAIT.
+    if (op == REPLAY_OP_PRINT_WAIT)
+        return (operands[REPLAY_OP_PRINT_WAIT_SIZE] == REPLAY_OP_PRINT) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
     // The position is the first operand of SEND_OUT and SWITCH_IN.
     if (op == REPLAY_OP_SEND_OUT || op == REPLAY_OP_SWITCH_IN)
         return ValidateEntry(presence, op, operands[0]);

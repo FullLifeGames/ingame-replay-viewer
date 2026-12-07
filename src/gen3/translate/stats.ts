@@ -15,7 +15,6 @@
 import type { BoostID } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events'
-import { Gen3Error, logLineOf } from '../errors'
 import { statChanged, statChangesGone, statWontChange } from '../text/phrases'
 import { rageBuilding } from '../text/phrases-effects'
 import { loweredStatsReset } from '../text/phrases-items'
@@ -41,13 +40,8 @@ function playStat(event: StatChangeEvent, first: boolean, more: boolean, ctx: Co
   ctx.print(line, statChanged(ctx.mon(who), stat, stages, event.cause))
 }
 
-/** A status Z-Move's raise plays from its Z-Power (`playStatRun`), and none plays without it. */
+/** A status Z-Move's raise plays from its Z-Power (`zEffectAhead`). */
 export function statChange(event: StatChangeEvent, ctx: Context): void {
-  if (event.zEffect) {
-    if (ctx.playedAhead.has(event)) return
-    const at = logLineOf(event.line, event.who, ctx.revealed(event.who))
-    throw new Gen3Error(`the Z effect's raise on ${at} follows no Z-Power`)
-  }
   playStat(event, !continues(ctx.near(-1), event), continues(ctx.near(1), event), ctx)
   if (buildsRage(event, ctx)) ctx.print(event.line, rageBuilding(ctx.mon(event.who)))
 }
@@ -82,12 +76,17 @@ export function statReset({ line }: EventOf<'statReset'>, ctx: Context): void {
   ctx.print(line, statChangesGone())
 }
 
-export function negativeStatReset(event: EventOf<'negativeStatReset'>, ctx: Context): void {
-  const { who, line } = event
+/** The lowered stats of a reset back to 0, with no arrows. */
+export function restoreStats({ who, line, restored }: EventOf<'negativeStatReset'>, ctx: Context) {
   const side = ctx.positionOf(who)
-  for (const [stat, stages] of Object.entries(event.restored) as [BoostID, number][]) {
+  for (const [stat, stages] of Object.entries(restored) as [BoostID, number][]) {
     ctx.emit(line, { op: 'stat', side, stat, stages, arrows: 'none' })
   }
+}
+
+export function negativeStatReset(event: EventOf<'negativeStatReset'>, ctx: Context): void {
+  const { who, line } = event
+  restoreStats(event, ctx)
   const item = usedUpBefore(who, ctx)
   if (item !== undefined || event.silent !== true) {
     ctx.print(line, loweredStatsReset(ctx.mon(who), item))

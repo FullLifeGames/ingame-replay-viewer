@@ -37,7 +37,6 @@ const NOTES: Record<FlowNote, (name: string) => string> = {
   challenged: () =>
     `You challenged ${PRACTICE_FOE}. Showdown checks both teams first, which can take half a minute.`,
   lead: () => 'Pick your lead.',
-  reload: () => 'Reload this tab now, as you would on Showdown.',
   joining: () => 'Joining your battle.',
   joined: () => 'You are in your battle. Play your turns on the live page.',
   retrying: () => 'Your old connection still holds your name. Trying again.',

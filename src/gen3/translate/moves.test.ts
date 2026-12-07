@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { plain, popUp, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
 
 const EARTHQUAKE = moveOf('Earthquake').number
 const earthquake = '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar'
@@ -99,6 +99,7 @@ describe('moves', () => {
     )
     expect(scene.map(plain)).toEqual([
       `Dugtrio used ${name}!`,
+      pause('short', 1),
       popUp('far', ability, true),
       { op: 'hp', side: 'far', hp: 60 },
       'The opposing Tyranitar had its HP restored.',
@@ -117,6 +118,7 @@ describe('moves', () => {
     )
     expect(scene.map(plain)).toEqual([
       `Dugtrio used ${name}!`,
+      pause('short', 1),
       popUp('far', ability, true),
       "It doesn't affect the opposing Tyranitar…",
       popUp('far', ability, false),

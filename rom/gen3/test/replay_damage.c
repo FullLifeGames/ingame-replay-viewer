@@ -382,3 +382,58 @@ REPLAY_TEST("A faint behind a substitute: the PRINT after the faint text starts 
         EXPECT_EQ(KOAnimsRunning(), 0);
     }
 }
+
+// A move at the empty place (#146): Spikes after the foe's Explosion, before its replacement comes
+// in. The game plays the move's animation at the position whose battler fainted, and the stream's
+// MOVE may name that position as its target (rule 4, replay_stream.h). Headless tests skip move
+// animations, so these force them. The engine test's Gengar is a Ghost, so the Explosion plays no
+// animation and leaves it unhurt; its user faints all the same.
+SINGLE_BATTLE_TEST("Replay: engine: Spikes after the foe's Explosion plays at the empty place")
+{
+    FORCE_MOVE_ANIM(TRUE);
+    GIVEN
+    {
+        PLAYER(SPECIES_GENGAR) { Speed(1); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(2); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(2); }
+    }
+    WHEN
+    {
+        TURN { MOVE(opponent, MOVE_EXPLOSION); MOVE(player, MOVE_SPIKES); SEND_OUT(opponent, 1); }
+    }
+    SCENE
+    {
+        MESSAGE("The opposing Wobbuffet fainted!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SPIKES, player);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+    }
+}
+
+// The far mon faints, then the near mon uses Spikes at its empty place.
+REPLAY_TEST("MOVE at a position whose battler fainted plays its animation there and ends")
+{
+    u32 farBattler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartDugtrioVsMagneton(100, 100);
+        ReplayStream_Faint(REPLAY_SIDE_FAR);
+        ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_SPIKES);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SPIKES, nearMon);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT_EQ(gBattlerTarget, farBattler);
+        EXPECT(!gSprites[gBattlerSpriteIds[farBattler]].inUse);
+        EXPECT(gSprites[gHealthboxSpriteIds[farBattler]].invisible);
+    }
+}

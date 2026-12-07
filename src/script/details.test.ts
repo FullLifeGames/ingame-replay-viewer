@@ -8,7 +8,6 @@ import {
   effectWords,
   formByCauseDetail,
   formDetail,
-  illusionDetail,
   itemDetail,
   keywordDetail,
   moveDetail,
@@ -132,10 +131,7 @@ describe('the details of a fallback', () => {
     )
   })
 
-  it("say Illusion's end and the place two Pokémon share", () => {
-    expect(illusionDetail()).toBe(
-      "Illusion's end plays as a switch; the game's own scene changes the Pokémon in place",
-    )
+  it('say the place two Pokémon share', () => {
     expect(sharedSlotDetail('Zapdos')).toBe(
       "Zapdos and the ally disguised as it share one place in the game's team",
     )

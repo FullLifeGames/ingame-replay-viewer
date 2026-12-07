@@ -82,7 +82,7 @@ async function pageServer(): Promise<number> {
 }
 
 describe('the live routes of the page server', () => {
-  it('serves the script for our live page, the stand-in and Showdown’s battle pages alone', async () => {
+  it('serves the script for our live page, the stand-in and Showdown’s client alone', async () => {
     const port = await pageServer()
     const script = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
     expect(script.status).toBe(200)
@@ -91,8 +91,8 @@ describe('the live routes of the page server', () => {
     const matches = header.split('\n').filter((line) => line.startsWith('// @match'))
     expect(matches).toEqual([
       '// @match       http://192.0.2.10:5184/live/*',
-      '// @match       http://192.0.2.10:5185/battle-*',
-      '// @match       https://play.pokemonshowdown.com/battle-*',
+      '// @match       http://192.0.2.10:5185/*',
+      '// @match       https://play.pokemonshowdown.com/*',
     ])
     expect(header.split('\n').filter((line) => line.startsWith('// @grant'))).toHaveLength(5)
     expect(script.body.endsWith('/* the add-on */')).toBe(true)

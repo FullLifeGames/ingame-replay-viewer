@@ -1,9 +1,10 @@
 // Rules for the lines about the whole field or one side of it: weather, entry hazards, the
-// terrains and field-wide effects such as Perish Song. The field conditions other than a terrain,
-// such as Trick Room, Gravity and Magic Room, have no rule that shows them yet (#131, plan D2).
+// terrains, the rooms and Gravity, and field-wide effects such as Perish Song. Mud Sport and Water
+// Sport, which Gen 6 and later log as field conditions, have no rule that shows them yet (#131,
+// #171).
 
 import type { WeatherName } from '@pkmn/client'
-import { Dex } from '@pkmn/dex'
+import { Dex, toID } from '@pkmn/dex'
 
 import { ScriptError } from '../errors'
 import { causeOf, effectOf, sideOfArg } from '../refs'
@@ -30,13 +31,17 @@ function phaseOf(name: string, upkeep: boolean): Phase {
 /** A terrain, by @pkmn's `terrain` field of the move that sets it. */
 const isTerrain = (name: string) => Dex.moves.get(name).terrain !== undefined
 
+/** The rooms and Gravity, by @pkmn's ID of the move that sets each (#171). */
+const ROOMS: ReadonlySet<string> = new Set(['trickroom', 'gravity', 'magicroom', 'wonderroom'])
+
 type FieldLine = RuleInput<'|-fieldstart|'> | RuleInput<'|-fieldend|'>
 
-/** Why a field condition's line cannot show: only a terrain has a rule yet. */
-const unlessTerrain = ({ args: [, condition] }: FieldLine) =>
-  isTerrain(effectOf(condition).name)
-    ? undefined
-    : 'a field condition other than a terrain: no rule shows it yet'
+/** Why a field condition's line cannot show: a terrain, a room and Gravity have a rule. */
+function unlessShown({ args: [, condition] }: FieldLine): string | undefined {
+  const { name } = effectOf(condition)
+  if (isTerrain(name) || ROOMS.has(toID(name))) return undefined
+  return 'a field condition other than a terrain, a room or Gravity: no rule shows it yet'
+}
 
 export const FIELD_RULES = {
   '|-weather|': {
@@ -83,7 +88,7 @@ export const FIELD_RULES = {
   '|-fieldstart|': {
     arity: 1,
     reads: ['from', 'of'],
-    unsupported: unlessTerrain,
+    unsupported: unlessShown,
     build: ({ line, args: [, condition], kwArgs, battle }) => [
       {
         kind: 'fieldStart',
@@ -93,12 +98,13 @@ export const FIELD_RULES = {
       },
     ],
   },
+  // Magic Room's end names the room's user (`[of]`).
   '|-fieldend|': {
     arity: 1,
-    reads: [],
-    unsupported: unlessTerrain,
-    build: ({ line, args: [, condition] }) => [
-      { kind: 'fieldEnd', line, condition: effectOf(condition) },
+    reads: ['of'],
+    unsupported: unlessShown,
+    build: ({ line, args: [, condition], kwArgs, battle }) => [
+      { kind: 'fieldEnd', line, condition: effectOf(condition), ...causeOf(kwArgs, battle, line) },
     ],
   },
 } satisfies Rules

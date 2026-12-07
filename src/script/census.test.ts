@@ -11,9 +11,8 @@ type Named = typeof NAMED_KINDS
 
 const KINDS = Object.keys(Protocol.ARGS) as Protocol.ArgName[]
 
-// `dropReasonOf` decides `||` by its text. `|player|` and `|-singleturn|` (Roost's) have a rule
-// and drop by their line too; the rule is their place. `|detailschange|` drops a Mega's lines by
-// their line too; the named list is its place.
+// `dropReasonOf` decides `||` by its text. `|player|`, `|-singleturn|` (Roost's) and
+// `|detailschange|` (a Mega's) have a rule and drop by their line too; the rule is their place.
 const BY_LINE: readonly Protocol.ArgName[] = ['||']
 
 function placesOf(kind: Protocol.ArgName, named: Named = NAMED_KINDS): string[] {
@@ -76,10 +75,10 @@ describe('the kind census', () => {
     expect(NAMED_KINDS['|-terastallize|']).toBeUndefined()
   })
 
-  it('gives Mega Evolution a rule and keeps the other forme changes on the named list (#125)', () => {
+  it('gives Mega Evolution and the forme changes for good a rule (#125, #171)', () => {
     expect(ruleFor('|-mega|')).toBeDefined()
     expect(NAMED_KINDS['|-mega|']).toBeUndefined()
-    expect(NAMED_KINDS['|detailschange|']?.reason).toMatch(/other than Mega Evolution/)
+    expect(placesOf('|detailschange|')).toEqual(['a rule'])
   })
 
   it('gives the Z-Move lines a rule and takes them off the named list (#131)', () => {

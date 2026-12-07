@@ -32,9 +32,9 @@ const u16 = (bytes: Uint8Array, at: number) => (bytes[at] ?? 0) | ((bytes[at + 1
 const u32 = (bytes: Uint8Array, at: number) => u16(bytes, at) + u16(bytes, at + 2) * 0x10000
 
 describe('encodeStream', () => {
-  it('starts a stream of END alone with version 9 and header size 16 (F1)', () => {
+  it('starts a stream of END alone with version 10 and header size 16 (F1)', () => {
     const bytes = encodeStream(streamOf([END]))
-    expect([...bytes.subarray(0, 4)]).toEqual([0x09, 0x00, 0x10, 0x00])
+    expect([...bytes.subarray(0, 4)]).toEqual([0x0a, 0x00, 0x10, 0x00])
     expect([bytes[4], bytes[5], u16(bytes, 6)]).toEqual([24, 24, 0])
     expect([u32(bytes, 8), u32(bytes, 12)]).toEqual([STREAM.tablesEnd, 3])
     expect([...bytes.subarray(STREAM.tablesEnd)]).toEqual([0x00, 0x01, 0x00])
@@ -232,11 +232,6 @@ describe('encodeInstruction', () => {
     expect(encodeInstruction(snow)).toEqual([0x0d, 2, 0, 18])
   })
 
-  it('encodes FORM_CHANGE as the side and a two-byte species, as ITEM_POP_UP orders them', () => {
-    const change: Instruction = { op: 'formChange', side: 'far', species: 0x041b }
-    expect(encodeInstruction(change)).toEqual([0x15, 3, 1, 0x1b, 0x04])
-  })
-
   it('encodes MEGA_EVOLVE as the side and a two-byte species, as FORM_CHANGE orders them', () => {
     const mega: Instruction = { op: 'megaEvolve', side: 'far', species: 906 }
     expect(encodeInstruction(mega)).toEqual([0x19, 3, 1, 0x8a, 0x03])
@@ -250,9 +245,10 @@ describe('encodeInstruction', () => {
     expect(encodeInstruction({ op: 'zPower', side: 'far' })).toEqual([0x1a, 1, 1])
   })
 
-  it('encodes PAUSE as the wait alone, by its REPLAY_WAIT_* number', () => {
-    expect(encodeInstruction({ op: 'pause', wait: 'short' })).toEqual([0x1b, 1, 1])
-    expect(encodeInstruction({ op: 'pause', wait: 'shortest' })).toEqual([0x1b, 1, 0])
+  it('encodes PAUSE as the wait, by its REPLAY_WAIT_* number, and the lead', () => {
+    expect(encodeInstruction({ op: 'pause', wait: 'short', lead: 1 })).toEqual([0x1b, 2, 1, 1])
+    expect(encodeInstruction({ op: 'pause', wait: 'shortest', lead: 0 })).toEqual([0x1b, 2, 0, 0])
+    expect(encodeInstruction({ op: 'pause', wait: 'five', lead: 3 })).toEqual([0x1b, 2, 4, 3])
   })
 
   it('encodes DYNAMAX and DYNAMAX_END as the side alone, as Z_POWER', () => {
@@ -287,17 +283,6 @@ describe('encodeInstruction', () => {
       expect(encodeInstruction(make(last))).toHaveLength(size)
       expect(() => encodeInstruction(make(0))).toThrow(Gen3Error)
       expect(() => encodeInstruction(make(last + 1))).toThrow(Gen3Error)
-    }
-  })
-
-  it('takes the species 1 to NUM_SPECIES - 1 of FORM_CHANGE and MEGA_EVOLVE and refuses 0 and NUM_SPECIES', () => {
-    const change = (species: number): Instruction => ({ op: 'formChange', side: 'near', species })
-    const mega = (species: number): Instruction => ({ op: 'megaEvolve', side: 'near', species })
-    for (const make of [change, mega]) {
-      expect(encodeInstruction(make(1))).toHaveLength(5)
-      expect(encodeInstruction(make(counts.NUM_SPECIES - 1))).toHaveLength(5)
-      expect(() => encodeInstruction(make(0))).toThrow(Gen3Error)
-      expect(() => encodeInstruction(make(counts.NUM_SPECIES))).toThrow(Gen3Error)
     }
   })
 
