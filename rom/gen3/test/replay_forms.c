@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "battle_anim.h"
 #include "pokemon.h"
+#include "sprite.h"
 #include "test/replay_test.h"
 #include "constants/battle_anim.h"
 #include "constants/species.h"
@@ -158,5 +159,34 @@ REPLAY_TEST("A FORM_CHANGE that is not lasting goes back to the team table's spe
     {
         EXPECT_EQ(farMon->species, SPECIES_CASTFORM);
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_CASTFORM);
+    }
+}
+
+// D10 of #146: UpdateNickInHealthbox clears the name row and prints it into the box's tiles, so a
+// redraw on a frame that shows the box can show half a name, as it did on Ash-Greninja's near box.
+// In the ROM, FORM_CHANGE hides the box for one frame and redraws it then, on either side; the
+// module redraws in place (IRV_WASM) and plays no test. StartBattle writes ops 0 to 2, so the two
+// FORM_CHANGEs are ops 3 and 4.
+REPLAY_TEST("FORM_CHANGE redraws the healthbox on a frame that hides it")
+{
+    STREAM
+    {
+        ReplayTest_WatchHealthboxes();
+        ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, SPECIES_GRENINJA, 100);
+        StartBattle(SPECIES_AEGISLASH_SHIELD);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_NEAR, SPECIES_GRENINJA_ASH, REPLAY_FORM_LOOK_CHANGE, TRUE);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_AEGISLASH_BLADE, REPLAY_FORM_LOOK_CHANGE, FALSE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(3, REPLAY_SIDE_NEAR));
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(4, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(3, REPLAY_SIDE_NEAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(4, REPLAY_SIDE_FAR));
+        EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)]].invisible);
+        EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)]].invisible);
+        EXPECT_EQ(nearMon->species, SPECIES_GRENINJA_ASH);
+        EXPECT_EQ(farMon->species, SPECIES_AEGISLASH_BLADE);
     }
 }

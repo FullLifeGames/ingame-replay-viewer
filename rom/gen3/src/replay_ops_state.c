@@ -10,6 +10,7 @@
 #include "replay_interpreter.h"
 #include "replay_ops.h"
 #include "replay_stream.h"
+#include "sprite.h"
 #include "constants/battle.h"
 #include "constants/battle_anim.h"
 #include "constants/pokemon.h"
@@ -141,15 +142,47 @@ static void SetFormSpecies(u32 battler, u32 species)
     gBattleMons[battler].species = species;
 }
 
-// The second half, after the animation: the healthbox and the far mon's shadow follow the species,
-// as BS_HandleFormChange's second case does. transformSpecies is set as
-// HandleSpeciesGfxDataChange leaves it, also where a headless test skips the animation.
-static void ShowFormSpecies(u32 battler, u32 species)
+// The second half, after the animation: the far mon's shadow follows the species, as
+// BS_HandleFormChange's second case does. transformSpecies is set as HandleSpeciesGfxDataChange
+// leaves it, also where a headless test skips the animation.
+static void ShowFormSprite(u32 battler, u32 species)
 {
     gBattleSpritesDataPtr->battlerData[battler].transformSpecies = species;
-    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
     if (!IsOnPlayerSide(battler))
         SetBattlerShadowSpriteCallback(battler, species);
+}
+
+// The same with the healthbox redrawn in place, as MEGA_EVOLVE does it (#146 leaves it).
+static void ShowFormSpecies(u32 battler, u32 species)
+{
+    ShowFormSprite(battler, species);
+    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
+}
+
+// A form change's healthbox redraw (#146). The redraw clears the name row and prints it into the
+// box's tiles (UpdateNickInHealthbox). On a GBA the main loop runs while the screen is drawn, so a
+// box on the screen can show half a name for a frame, as Ash-Greninja's near box did in mGBA. In
+// the ROM, step 0 hides the box and the OAM of the next frame leaves it out; on step 1 the redraw
+// runs and the box shows again: one frame shows no box where the game's redraw in place may show
+// half a name. A box hidden already is redrawn at once and stays hidden. The module (IRV_WASM)
+// runs the main loop between two frames and draws each frame whole (IrvLayer_RunFrame in
+// irv_frame.c), so a redraw there never meets the screen halfway: it redraws in place in one step,
+// as the game does.
+static bool32 RedrawFormHealthbox(u32 battler, u32 step)
+{
+    u32 healthboxSpriteId = gHealthboxSpriteIds[battler];
+
+#ifndef IRV_WASM
+    if (step == 0 && !gSprites[healthboxSpriteId].invisible)
+    {
+        SetHealthboxSpriteInvisible(healthboxSpriteId);
+        return FALSE;
+    }
+#endif
+    UpdateHealthboxAttribute(healthboxSpriteId, GetBattlerMon(battler), HEALTHBOX_ALL);
+    if (step != 0)
+        SetHealthboxSpriteVisible(healthboxSpriteId);
+    return TRUE;
 }
 
 // The animation of each FORM_CHANGE look but REPLAY_FORM_LOOK_NONE.
@@ -165,7 +198,8 @@ static const u16 sFormChangeAnims[] =
 // B_ANIM_FORM_CHANGE_DISGUISE as BattleScript_BattlerFormChangeDisguise plays it. A change with no
 // look sets the species alone and draws nothing, as TryBattleFormChange does at a switch-out
 // (Palafin's Zero to Hero). A switch brings the form of the team table back
-// (Replay_PutMonOnField), unless the change is lasting (#171): then the party slot keeps it.
+// (Replay_PutMonOnField), unless the change is lasting (#171): then the party slot keeps it. The
+// healthbox follows the animation, in the ROM a frame later and redrawn while it is hidden.
 bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -183,8 +217,9 @@ bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
         MarkBattlerForControllerExec(battler);
         return FALSE;
     }
-    ShowFormSpecies(battler, species);
-    return TRUE;
+    if (step == 1)
+        ShowFormSprite(battler, species);
+    return RedrawFormHealthbox(battler, step - 1);
 }
 
 // TERA: the side's mon Terastallizes, as BattleScript_Terastallization plays it between
