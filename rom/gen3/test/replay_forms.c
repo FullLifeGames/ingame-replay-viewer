@@ -164,8 +164,9 @@ REPLAY_TEST("A FORM_CHANGE that is not lasting goes back to the team table's spe
 
 // D10 of #146: UpdateNickInHealthbox clears the name row and prints it into the box's tiles, so a
 // redraw on a frame that shows the box can show half a name, as it did on Ash-Greninja's near box.
-// FORM_CHANGE hides the box for one frame and redraws it then, on either side. StartBattle writes
-// ops 0 to 2, so the two FORM_CHANGEs are ops 3 and 4.
+// In the ROM, FORM_CHANGE hides the box for one frame and redraws it then, on either side; the
+// module redraws in place (IRV_WASM) and plays no test. StartBattle writes ops 0 to 2, so the two
+// FORM_CHANGEs are ops 3 and 4.
 REPLAY_TEST("FORM_CHANGE redraws the healthbox on a frame that hides it")
 {
     STREAM
@@ -181,6 +182,8 @@ REPLAY_TEST("FORM_CHANGE redraws the healthbox on a frame that hides it")
     {
         EXPECT(!ReplayTest_HealthboxDrawnWhileShown(3, REPLAY_SIDE_NEAR));
         EXPECT(!ReplayTest_HealthboxDrawnWhileShown(4, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(3, REPLAY_SIDE_NEAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(4, REPLAY_SIDE_FAR));
         EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)]].invisible);
         EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)]].invisible);
         EXPECT_EQ(nearMon->species, SPECIES_GRENINJA_ASH);

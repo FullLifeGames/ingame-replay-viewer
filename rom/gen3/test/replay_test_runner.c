@@ -50,7 +50,9 @@ static EWRAM_DATA bool8 sVisibleAtOutroReturn[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA bool8 sAloneAtOutroReturn[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA bool8 sWatchHealthboxes = FALSE;
 static EWRAM_DATA s16 sHealthboxMarkOps[REPLAY_STREAM_SIDE_COUNT] = {0}; // the op that ran when the mark was set, or -1
+static EWRAM_DATA bool8 sHealthboxMarksShown[REPLAY_STREAM_SIDE_COUNT] = {0}; // whether the OAM showed the box then
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileShown[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA bool8 sHealthboxesDrawnWhileHidden[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 
 static void CB2_ReplayTest_Done(void);
 
@@ -84,6 +86,7 @@ static void ReplayTest_SetUp(void *data)
     memset(sAloneAtOutroReturn, 0, sizeof(sAloneAtOutroReturn));
     sWatchHealthboxes = FALSE;
     memset(sHealthboxesDrawnWhileShown, 0, sizeof(sHealthboxesDrawnWhileShown));
+    memset(sHealthboxesDrawnWhileHidden, 0, sizeof(sHealthboxesDrawnWhileHidden));
     Replay_Unload();
 }
 
@@ -217,8 +220,9 @@ static bool32 IsInOam(u32 tileNum)
 }
 
 // The game writes a healthbox's tiles from the battle's main function and the controllers, which
-// run after the VBlank, while the screen draws with the OAM that VBlank copied. A mark set on a
-// frame that showed the box and gone on the next was written over while the box showed.
+// run after the VBlank, while the screen draws with the OAM that VBlank copied. A mark set on one
+// frame and gone on the next was written over while the box showed, or while it was hidden, as
+// that OAM had it. Replay_GetBattler names the battler at the side's left position.
 static void WatchHealthboxes(void)
 {
     u32 side;
@@ -229,14 +233,18 @@ static void WatchHealthboxes(void)
     {
         u32 healthboxSpriteId = gHealthboxSpriteIds[Replay_GetBattler(side)];
         vu32 *mark = GetHealthboxMark(healthboxSpriteId);
+        s32 op = sHealthboxMarkOps[side];
 
-        if (sHealthboxMarkOps[side] >= 0 && *mark != HEALTHBOX_MARK)
-            sHealthboxesDrawnWhileShown[sHealthboxMarkOps[side]][side] = TRUE;
+        if (op >= 0 && *mark != HEALTHBOX_MARK && sHealthboxMarksShown[side])
+            sHealthboxesDrawnWhileShown[op][side] = TRUE;
+        else if (op >= 0 && *mark != HEALTHBOX_MARK)
+            sHealthboxesDrawnWhileHidden[op][side] = TRUE;
         sHealthboxMarkOps[side] = -1;
-        if (gReplayProgress.done < REPLAY_TEST_RECORDED_OPS && IsInOam(gSprites[healthboxSpriteId].oam.tileNum))
+        if (gReplayProgress.done < REPLAY_TEST_RECORDED_OPS && gSprites[healthboxSpriteId].inUse)
         {
             *mark = HEALTHBOX_MARK;
             sHealthboxMarkOps[side] = gReplayProgress.done;
+            sHealthboxMarksShown[side] = IsInOam(gSprites[healthboxSpriteId].oam.tileNum);
         }
     }
 }
@@ -353,6 +361,12 @@ bool32 ReplayTest_HealthboxDrawnWhileShown(u32 op, u32 side)
 {
     CheckRecordedOp(op);
     return sHealthboxesDrawnWhileShown[op][side];
+}
+
+bool32 ReplayTest_HealthboxDrawnWhileHidden(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sHealthboxesDrawnWhileHidden[op][side];
 }
 
 // gReplayProgress.done is the number of the op that runs: it counts the ops that ended.
