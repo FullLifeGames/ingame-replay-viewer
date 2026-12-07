@@ -20,7 +20,7 @@ Setup:
 What to try:
 
 1. The changed behaviour first: each scene the plan or the issues name, with the test replays in `test/fixtures/replays/` so the scene is the one the plan means.
-2. The paths around it: play, pause, speed, restart, a second replay after the first, reload in the middle, a phone width (390 px) and a wide screen.
+2. The paths around it: play, pause, speed, restart, a second replay after the first, reload in the middle, and a wide screen. Phones are out of scope for now (user, 07.12.2026), so stay at desktop widths.
 3. What a viewer does wrong: a broken replay link, a wrong ROM, clicking twice.
 
 Judge three things, in this order:

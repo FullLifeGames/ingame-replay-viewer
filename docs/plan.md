@@ -17,7 +17,7 @@ Decisions from the design session on 2026-11-20 that are not ADRs, plus the road
   - trainer battle music
   - an outro with the winner
 - **HP display**: both sides show only the HP bar, no numbers, because replays carry percentages.
-- **Devices**: desktop browsers first; phones are best effort.
+- **Devices**: desktop browsers. Phones are out of scope for now (user, 07.12.2026); they come back later as a priority of their own.
 - **No silent drops**: every battle log line is either shown or listed as a dropped line. Tests fail on an unknown line, and the page lists what wasn't shown.
 - **Fallbacks for content gaps on Gen 3**:
   - a move without its own animation gets a generic one for its type and category
@@ -102,7 +102,7 @@ Order after milestone 2 (user, 22.11.2026): milestone 3 starts first, and Gen 5 
 6. **Gen 5.** Black 2/White 2 driven from outside: first Gen 1–5 formats, then newer ones.
    - Starts with a time-boxed spike in wave 5 (#72; user, 24.11.2026), on Black 2 (USA) from the user's dump.
    - Trainer's hint line (#76, user, 24.11.2026): once a Gen 5 backend holds the server, it never writes the adapter's action-selection command, so the client starts no action selection during a replay and shows none of the trainer's hint lines (`CheckTrainerHintMsg` in pokebw2's `src/battle/btl_client.c`).
-   - Open: the emulator (EmulatorJS's melonDS, desmume-wasm, DS Anywhere) and speed on phones.
+   - Open: the emulator (EmulatorJS's melonDS, desmume-wasm, DS Anywhere). Speed on phones waits until phones come back into scope.
    - Way into a battle (#78; user, 24.11.2026): a save file before a trainer, and a short macro into the battle. The long route from New Game stays a development tool. A save we made from New Game, before Youngster Terrell on Route 20, ships in `src/web/gen5/saves/` (`docs/gen5-save.md`). The page loads it into the core before the game starts, and the macro reaches the battle's action menu 1,642 frames after the title.
    - Direct start (#97; user, 25.11.2026): the page starts a trainer battle from power-on through a routine of ours in the emulator's memory, with no title, no save and no walk, and reaches the action menu at frame 977 (`docs/gen5-spike.md`, "Into a battle"). The save and the walk stay until their removal.
    - Licences (#79; user, 24.11.2026): the page and EmulatorJS's melonDS count as one program under GPL-3.0. The page shows a GPL notice before the file input and links a licences page built from the pinned sources, and it serves each source's archive beside it (`docs/gen5-licences.md`). The repository stays MIT.
