@@ -210,6 +210,8 @@ export const OUR_PARTS: OurParts = {
     'direct-takeover.ts takeoverWrites name',
     'game-string.ts nameUnits field',
     'game-string.ts stringWrites field',
+    'hp-numbers.ts hideWrites suffix',
+    'hp-numbers.ts nearStates suffix',
     'pkm-fields.ts fullIv IV_MEMBERS[key]',
     'pkm-fields.ts get member',
     'pkm-fields.ts plainPkm member',

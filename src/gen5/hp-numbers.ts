@@ -1,13 +1,15 @@
-// The hide of the near box's HP numbers (#137, way G of #119): the numbers are one sprite actor
-// of the battle's gauge, `hpNumActor` of the near BtlvGaugeEntry, which the page finds from the
+// The hide of the near boxes' HP numbers (#137, way G of #119): the numbers are one sprite actor
+// of the battle's gauge, `hpNumActor` of a near BtlvGaugeEntry, which the page finds from the
 // effect work's root sBtlvEffect through BtlvEffect.gauge and BtlvGauge.entries. Once the gauges
 // exist after the mark `battle-start` and before the near send-in, two bit writes put that actor
 // into OBJ window mode, where it draws nothing: `objMode` set to GX_OAM_MODE_OBJWND, and the
 // OBJMODE bit of its `overwrite`. The until before them waits for what ClActor_Reset always
-// leaves, so a layout read wrong fails by name and writes nothing. A double's near boxes keep
-// their numbers. Pure: the numbers come in from build/gen5/bw2.json's `gauge`.
+// leaves, so a layout read wrong fails by name and writes nothing. A single has one near entry,
+// at BTLV_MCSS_POS_SINGLE_PLAYER; a double has two, at the view positions BTLV_MCSS_POS_PLAYER_1
+// and _2 that pokebw2's btlv_mcss.h names (#167). Pure: the numbers come in from
+// build/gen5/bw2.json's `gauge`.
 import { bitsWrite } from './bits-write.ts'
-import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
+import type { GaugeConstant, GaugeNumbers } from './bw2-gauge-numbers.ts'
 import type { FieldLayout } from './bw2-numbers.ts'
 import type { MacroStep } from './macro.ts'
 import type { RamCheck } from './ram-check.ts'
@@ -30,10 +32,31 @@ export interface HpNumbersSteps {
 
 /** The line of a plan that leaves the numbers as the game draws them. */
 export const SHOWN_LINE = 'HP numbers: shown'
-const HIDDEN_LINE = 'HP numbers: hidden in the near box'
-const DOUBLE_LINE = "HP numbers: shown; a double's near boxes keep them (#137 hides a single's)"
 
-const NEAR = 'BTLV_MCSS_POS_SINGLE_PLAYER'
+const SINGLE_NEAR: GaugeConstant = 'BTLV_MCSS_POS_SINGLE_PLAYER'
+
+/** A battle's style: one near box or two. */
+type Style = 'single' | 'double'
+
+/** A near box: the view position that indexes its gauge entry, and the suffix of its checks' and
+ * writes' names. A single's names carry no suffix, as before #167. */
+interface Near {
+  position: GaugeConstant
+  suffix: string
+}
+
+const NEARS: Record<Style, readonly Near[]> = {
+  single: [{ position: SINGLE_NEAR, suffix: '' }],
+  double: [
+    { position: 'BTLV_MCSS_POS_PLAYER_1', suffix: '1' },
+    { position: 'BTLV_MCSS_POS_PLAYER_2', suffix: '2' },
+  ],
+}
+
+const HIDDEN_LINES: Record<Style, string> = {
+  single: 'HP numbers: hidden in the near box',
+  double: 'HP numbers: hidden in the near boxes',
+}
 
 function member(gauge: GaugeNumbers, struct: keyof GaugeNumbers['layouts'], name: string) {
   const field = gauge.layouts[struct].fields[name]
@@ -47,22 +70,23 @@ export function entryInside(layouts: GaugeNumbers['layouts'], position: number):
   return position >= 0 && (position + 1) * layouts.BtlvGaugeEntry.size <= entries
 }
 
-/** True when the near position indexes one of BtlvGauge's entries. */
+/** True when a single's near position indexes one of BtlvGauge's entries. */
 export const nearInside = (gauge: GaugeNumbers): boolean =>
-  entryInside(gauge.layouts, gauge.constants[NEAR])
+  entryInside(gauge.layouts, gauge.constants[SINGLE_NEAR])
 
-/** The hops from sBtlvEffect to the near entry's hpNumActor pointer. */
-function toActor(gauge: GaugeNumbers): number[] {
-  if (!nearInside(gauge)) throw new Error(`the gauge has no entry at ${NEAR}`)
+/** The hops from sBtlvEffect to the hpNumActor pointer of the entry at `position`. */
+function toActor(gauge: GaugeNumbers, position: GaugeConstant): number[] {
+  const at = gauge.constants[position]
+  if (!entryInside(gauge.layouts, at)) throw new Error(`the gauge has no entry at ${position}`)
   const entries = member(gauge, 'BtlvGauge', 'entries').offset
-  const near = gauge.constants[NEAR] * gauge.layouts.BtlvGaugeEntry.size
+  const near = at * gauge.layouts.BtlvGaugeEntry.size
   const slot = entries + near + member(gauge, 'BtlvGaugeEntry', 'hpNumActor').offset
   return [member(gauge, 'BtlvEffect', 'gauge').offset, slot]
 }
 
-/** The chain from sBtlvEffect to `fieldOffset` inside the near hpNumActor. */
-function gaugeChain(gauge: GaugeNumbers, fieldOffset: number) {
-  return { address: gauge.effect.address, hops: [...toActor(gauge), fieldOffset] }
+/** The chain from sBtlvEffect to `fieldOffset` inside the hpNumActor at `position`. */
+function gaugeChain(gauge: GaugeNumbers, position: GaugeConstant, fieldOffset: number) {
+  return { address: gauge.effect.address, hops: [...toActor(gauge, position), fieldOffset] }
 }
 
 /** A one-bit field at the bit of `flag` inside `overwrite`'s bits. */
@@ -90,35 +114,37 @@ function bitsCheck(
   }
 }
 
-/** The checks of `until gauges`: the chain's pointers into main RAM, the gauges loaded, and the
- * near actor as ClActor_Reset leaves it: in its unit, at one animation step a frame, with its
- * PRIORITY overwrite and its OBJ mode normal. */
-export function gaugeChecks(gauge: GaugeNumbers): RamCheck[] {
+const POINTER = { width: 4, mainRamPointer: true } as const
+
+/** The pointer checks of one near entry: its hpNumActor and the actor's unit in main RAM. */
+function nearPointers(gauge: GaugeNumbers, { position, suffix }: Near): RamCheck[] {
   const { address } = gauge.effect
-  const toSlot = toActor(gauge)
-  const toGauge = toSlot.slice(0, 1)
-  const actor = (name: string) => gaugeChain(gauge, member(gauge, 'ClActor', name).offset)
-  const speed = member(gauge, 'ClActor', 'autoAnimSpeed')
-  const pointer = { width: 4, mainRamPointer: true } as const
+  const unit = gaugeChain(gauge, position, member(gauge, 'ClActor', 'unit').offset)
+  return [
+    { name: `near${suffix}.hpNumActor`, address, hops: toActor(gauge, position), ...POINTER },
+    { name: `actor${suffix}.unit`, ...unit, ...POINTER },
+  ]
+}
+
+/** The state checks of one near actor as ClActor_Reset leaves it: one animation step a frame,
+ * its PRIORITY overwrite, and its OBJ mode normal. */
+function nearStates(gauge: GaugeNumbers, { position, suffix }: Near): RamCheck[] {
+  const actor = (name: string) => gaugeChain(gauge, position, member(gauge, 'ClActor', name).offset)
   const { constants } = gauge
+  const speed = member(gauge, 'ClActor', 'autoAnimSpeed')
   const overwrite = member(gauge, 'ClActor', 'overwrite')
   const priority = flagBit(overwrite, constants.NNS_G2D_RND_OVERWRITE_PRIORITY)
-  const loaded = member(gauge, 'BtlvGauge', 'loaded')
+  const named = `actor${suffix}`
   return [
-    { name: 'sBtlvEffect', address, ...pointer },
-    { name: 'effect.gauge', address, hops: toGauge, ...pointer },
-    { name: 'near.hpNumActor', address, hops: toSlot, ...pointer },
-    { name: 'actor.unit', ...actor('unit'), ...pointer },
-    bitsCheck('gauge.loaded', { address, hops: [...toGauge, loaded.offset] }, loaded, 1),
     {
-      name: 'actor.autoAnimSpeed',
+      name: `${named}.autoAnimSpeed`,
       ...actor('autoAnimSpeed'),
-      width: width(speed, 'actor.autoAnimSpeed'),
+      width: width(speed, `${named}.autoAnimSpeed`),
       oneOf: [2 ** constants.FX32_SHIFT],
     },
-    bitsCheck('actor.overwrite.priority', actor('overwrite'), priority, 1),
+    bitsCheck(`${named}.overwrite.priority`, actor('overwrite'), priority, 1),
     bitsCheck(
-      'actor.objMode',
+      `${named}.objMode`,
       actor('objMode'),
       member(gauge, 'ClActor', 'objMode'),
       constants.GX_OAM_MODE_NORMAL,
@@ -126,40 +152,58 @@ export function gaugeChecks(gauge: GaugeNumbers): RamCheck[] {
   ]
 }
 
-/** The two writes that hide the near numbers: objMode to OBJ window, and its overwrite flag. */
-export function hideWrites(gauge: GaugeNumbers): MemoryWrite[] {
+/** The checks of `until gauges`: the chain's pointers into main RAM, the gauges loaded, and each
+ * near actor (one in a single, two in a double) as ClActor_Reset leaves it. */
+export function gaugeChecks(gauge: GaugeNumbers, style: Style = 'single'): RamCheck[] {
+  const { address } = gauge.effect
+  const nears = NEARS[style]
+  const toGauge = [member(gauge, 'BtlvEffect', 'gauge').offset]
+  const loaded = member(gauge, 'BtlvGauge', 'loaded')
+  return [
+    { name: 'sBtlvEffect', address, ...POINTER },
+    { name: 'effect.gauge', address, hops: toGauge, ...POINTER },
+    ...nears.flatMap((near) => nearPointers(gauge, near)),
+    bitsCheck('gauge.loaded', { address, hops: [...toGauge, loaded.offset] }, loaded, 1),
+    ...nears.flatMap((near) => nearStates(gauge, near)),
+  ]
+}
+
+/** The writes that hide the near numbers, two per near box: objMode to OBJ window, and its
+ * overwrite flag. */
+export function hideWrites(gauge: GaugeNumbers, style: Style = 'single'): MemoryWrite[] {
   const { constants } = gauge
   const mode = member(gauge, 'ClActor', 'objMode')
   const overwrite = member(gauge, 'ClActor', 'overwrite')
   const flag = flagBit(overwrite, constants.NNS_G2D_RND_OVERWRITE_OBJMODE)
-  return [
+  return NEARS[style].flatMap(({ position, suffix }) => [
     bitsWrite(
-      'hpNumActor.objMode',
-      gaugeChain(gauge, mode.offset),
+      `hpNumActor${suffix}.objMode`,
+      gaugeChain(gauge, position, mode.offset),
       mode,
       constants.GX_OAM_MODE_OBJWND,
     ),
-    bitsWrite('hpNumActor.overwrite', gaugeChain(gauge, overwrite.offset), flag, 1),
-  ]
+    bitsWrite(
+      `hpNumActor${suffix}.overwrite`,
+      gaugeChain(gauge, position, overwrite.offset),
+      flag,
+      1,
+    ),
+  ])
 }
 
-/** For a single: `until gauges` with `mash`, then `write hide-numbers`. A double gets no step. */
-export function numbersSteps(
-  gauge: GaugeNumbers,
-  style: 'single' | 'double',
-  mash: Mash,
-): HpNumbersSteps {
-  if (style === 'double') return { steps: [], line: DOUBLE_LINE }
-  const writes = hideWrites(gauge)
+/** `until gauges` with `mash`, then `write hide-numbers`, over the near boxes of `style`. */
+export function numbersSteps(gauge: GaugeNumbers, style: Style, mash: Mash): HpNumbersSteps {
+  const writes = hideWrites(gauge, style)
   const until: MacroStep = {
     kind: 'until',
     name: 'gauges',
-    checks: gaugeChecks(gauge),
+    checks: gaugeChecks(gauge, style),
     holdFor: 1,
     limit: GAUGES_LIMIT,
     ...(mash === undefined ? {} : { mash }),
   }
-  return { steps: [until, { kind: 'write', name: 'hide-numbers', writes }], line: HIDDEN_LINE }
+  const steps: MacroStep[] = [until, { kind: 'write', name: 'hide-numbers', writes }]
+  return { steps, line: HIDDEN_LINES[style] }
 }
 
 /** `steps` with the steps of `hide` right after the mark battle-start, and the rest of what

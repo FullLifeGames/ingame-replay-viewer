@@ -160,17 +160,22 @@ describe.skipIf(!existsSync(FILE))(
       expect(gaugeRelations(real().gauge, sources)).toEqual([])
     })
 
-    // Scene: the plan writes the hide through these numbers, so it must build on them; the error
-    // stays out of the log, as it may name a place.
+    // Scene: the plan writes the hide through these numbers, for one near box or two (#167), so it
+    // must build on them; the error stays out of the log, as it may name a place.
     it('build the hide of the near HP numbers on the real numbers', () => {
       const builds = () => {
         try {
-          return numbersSteps(real().gauge, 'single', undefined).steps.length === 2
+          const styles = ['single', 'double'] as const
+          return styles.every(
+            (style) => numbersSteps(real().gauge, style, undefined).steps.length === 2,
+          )
         } catch {
           return false
         }
       }
-      expect(builds(), 'until gauges and write hide-numbers build').toBe(true)
+      expect(builds(), 'until gauges and write hide-numbers build for a single and a double').toBe(
+        true,
+      )
     })
 
     // Scene: the hide of a film set's disc (#182) follows sBtlvEffect to each ground's scale, so
