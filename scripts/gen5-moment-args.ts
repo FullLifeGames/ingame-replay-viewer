@@ -5,7 +5,8 @@
 // did: from --save <name> the page fetches the save from /saves/, and the continue route
 // (src/gen5/continue-route.ts) plays to the trainer's action menu, where the moment starts; with
 // no save it starts as the spike's did, from the state s5-battle under build/gen5/states/. With
-// --replay <id> the direct entry writes a test replay's teams and trainer names (#106), and with
+// --replay <id> the direct entry writes a test replay's teams, trainer names and style (#106,
+// #167), a --battle beside it naming the style the replay must have, and with
 // --scene hits, switches, effects, census, sequences or disguise beside it the run plays hand turns
 // after the replay's start as blocks (#107, #108, #109, #141, #142, #159). The direct entry hides the near
 // box's HP numbers (#137) unless --hp-numbers shown asks to show them. --fine names a hand
@@ -61,10 +62,10 @@ type HandScene = keyof typeof HAND_TURNS
 
 /** What the direct entry writes: the hand team of gen5-moment-team.ts with the names given, or
  * the teams and trainer names of the test replay `id` (test/fixtures/replays/), with a hand
- * scene's `turns` in place of the replay's turns. */
+ * scene's `turns` in place of the replay's turns, and the style a --battle beside it names. */
 export type MomentTeam =
   | { from: 'hand'; names: ParkNames }
-  | { from: 'replay'; id: string; turns: readonly string[] | undefined }
+  | { from: 'replay'; id: string; turns: readonly string[] | undefined; battle?: MomentBattle }
 
 /** A scene of the moment's blocks, or a hand scene: the blocks of a replay's hand turns. */
 export type MomentScene = SceneName | HandScene
@@ -165,13 +166,14 @@ function handTeam(scene: MomentScene, player?: string, opponent?: string): Momen
 }
 
 /** The hand team with the names given or their defaults, or the replay, which brings its own
- * names and plays a single of the direct entry; a hand scene needs the replay. */
+ * names and style to the direct entry; a hand scene needs the replay. */
 function teamOf(
   values: {
     scene: MomentScene
     replay?: string | undefined
     player?: string | undefined
     opponent?: string | undefined
+    battle?: string | undefined
   },
   entry: MomentEntry,
   battle: MomentBattle,
@@ -181,7 +183,6 @@ function teamOf(
   if (entry !== 'direct') {
     throw new Error("--replay is for --entry direct alone: the walk meets the save's trainer.")
   }
-  if (battle === 'double') throw new Error('--replay plays a single.')
   if (player !== undefined || opponent !== undefined) {
     throw new Error(
       '--player and --opponent are refused with --replay: the names come from the replay.',
@@ -191,7 +192,8 @@ function teamOf(
     const rule = 'lower-case letters and digits with single hyphens between them'
     throw new Error(`--replay takes a test replay's id, ${rule}, not "${id}".`)
   }
-  return { from: 'replay', id, turns: isHandScene(scene) ? HAND_TURNS[scene] : undefined }
+  const turns = isHandScene(scene) ? HAND_TURNS[scene] : undefined
+  return { from: 'replay', id, turns, ...(values.battle !== undefined && { battle }) }
 }
 
 /** The prefix of the run's frames: the save or nosave, or s6 from the state, then the entry, and

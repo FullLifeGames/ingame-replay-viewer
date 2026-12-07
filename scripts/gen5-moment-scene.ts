@@ -2,12 +2,14 @@
 // In both the game decides nothing: the first block takes the far Pokémon to an HP that no damage
 // roll of the move gives, and the second answers from the far side with no button between. The
 // "unknown" scene uses moves the near Pokémon does not know. Moves come from @pkmn/dex by name;
-// in Gen 5 the game's move numbers are the dex numbers.
+// in Gen 5 the game's move numbers are the dex numbers. A double's moment (#167, J7) runs between
+// the near side's left and the far side's right, which a single's position would miss.
 import { Dex } from '@pkmn/dex'
 
 import { clientOf } from '../src/gen5/backend/slots.ts'
-import { type BattleMonReading, singleBattlePos } from '../src/gen5/battle-mons.ts'
-import type { SingleBattle, TextNumbers } from '../src/gen5/bw2-numbers.ts'
+import { type BattleMonReading, battlePos } from '../src/gen5/battle-mons.ts'
+import type { BattleSetup, TextNumbers } from '../src/gen5/bw2-numbers.ts'
+import type { ParkSides } from '../src/gen5/direct-park.ts'
 import type { Moment } from '../src/gen5/moment.ts'
 import { moveLabel } from './gen5-move-lines.ts'
 
@@ -58,16 +60,44 @@ export function sceneLineLabel(
   return label
 }
 
+type Style = ParkSides['style']
+
+/** Each side's place in front that a moment takes, by style: the near side's left, and the far
+ * side's one Pokémon in a single or its right in a double. */
+const PLACES: Record<Style, Record<Side, number>> = {
+  single: { near: 0, far: 0 },
+  double: { near: 0, far: 1 },
+}
+
+/** The near and far Pokémon of a scene. */
+type SceneMons = Record<Side, BattleMonReading>
+
+/** The Pokémon of a scene from the battle read at the action menu: the near one in front, and the
+ * far one at its place of PLACES. A double's front Pokémon hold party slots 0 and 1, so the far
+ * side's right is the far party's slot 1. */
+export function sceneMons(
+  battle: SceneMons & { parties: Record<Side, { mons: readonly BattleMonReading[] }> },
+  style: Style,
+): SceneMons {
+  if (style === 'single') return { near: battle.near, far: battle.far }
+  const far = battle.parties.far.mons[PLACES.double.far]
+  if (far === undefined) throw new Error("the far party holds no Pokémon at the far side's right")
+  return { near: battle.near, far }
+}
+
+/** The scene's two blocks, each Pokémon at its place of PLACES in the setup of `battle`'s
+ * style. */
 export function sceneBlocks(
   scene: SceneName,
-  mons: { near: BattleMonReading; far: BattleMonReading },
-  single: SingleBattle,
+  mons: SceneMons,
+  battle: { style: Style; setup: BattleSetup },
   stdMessage: number,
 ): { name: string; moment: Moment }[] {
   const plan = SCENES[scene]
+  const { style, setup } = battle
   const side = (mon: BattleMonReading, of: Side) => ({
     monId: mon.monId,
-    pos: singleBattlePos(single, clientOf(single, of)),
+    pos: battlePos(setup, clientOf(setup, of), PLACES[style][of]),
   })
   const near = side(mons.near, 'near')
   const far = side(mons.far, 'far')

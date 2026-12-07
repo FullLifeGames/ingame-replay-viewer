@@ -154,13 +154,19 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
 
   it("hand each scene's moments to the adapter, which takes each block", () => {
     const numbers = real()
-    const fails = SCENES.flatMap((scene) =>
-      sceneBlocks(scene, MONS, numbers.battle.single, STD_MESSAGE)
-        .filter(({ moment }) => {
-          const block = () => packCommands(numbers, momentCommands(moment))
-          return !passes(() => adapterWrites(numbers, MAIN_RAM_START, block()))
-        })
-        .map(({ name }) => `${scene} ${name}`),
+    const battles = [
+      { style: 'single', setup: numbers.battle.single },
+      { style: 'double', setup: numbers.battle.double },
+    ] as const
+    const fails = battles.flatMap((battle) =>
+      SCENES.flatMap((scene) =>
+        sceneBlocks(scene, MONS, battle, STD_MESSAGE)
+          .filter(({ moment }) => {
+            const block = () => packCommands(numbers, momentCommands(moment))
+            return !passes(() => adapterWrites(numbers, MAIN_RAM_START, block()))
+          })
+          .map(({ name }) => `${battle.style} ${scene} ${name}`),
+      ),
     )
     expect(fails).toEqual([])
   })

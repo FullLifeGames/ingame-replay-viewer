@@ -270,13 +270,21 @@ describe('readMomentOptions', () => {
     )
   })
 
-  it('refuses --replay for the walk, in a double, beside a name and with an id that climbs', () => {
+  // Scene: a doubles test replay (#167) brings its style; a --battle beside it names the style
+  // the session holds the replay to (gen5-moment-direct.ts).
+  it('takes a doubles replay, and keeps a --battle beside --replay for the session', () => {
+    const id = 'gen5vgc2013-2715845058'
+    const alone = readMomentOptions(['--replay', id], NOW)
+    expect(alone.team).toStrictEqual({ from: 'replay', id, turns: undefined })
+    const double = readMomentOptions(['--replay', id, '--battle', 'double'], NOW)
+    expect(double.team).toStrictEqual({ from: 'replay', id, turns: undefined, battle: 'double' })
+    expect(double.label).toBe(`${alone.label}-double`)
+  })
+
+  it('refuses --replay for the walk, beside a name and with an id that climbs', () => {
     const replay = ['--replay', 'gen5ou-2718717830']
     expect(() => readMomentOptions([...replay, '--entry', 'walk'], NOW)).toThrow(
       "--replay is for --entry direct alone: the walk meets the save's trainer.",
-    )
-    expect(() => readMomentOptions([...replay, '--battle', 'double'], NOW)).toThrow(
-      '--replay plays a single.',
     )
     const names =
       '--player and --opponent are refused with --replay: the names come from the replay.'
