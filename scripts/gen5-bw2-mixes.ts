@@ -42,8 +42,22 @@ export interface ZoneSource {
 /** The mixes of the set. */
 export type MixName = Extract<BackgroundName, `${string}_${Ground}`>
 
+/** Why a snow mix outside winter leaves: what its frames showed on 7 December 2026. */
+const NO_SNOW = 'its ground shows a ring of grass around bare earth, no snow'
+
 /** The mixes the table makes that the set leaves out, each with its reason in words. */
-export const MIX_LEFT_OUT: Readonly<Record<string, string>> = {}
+export const MIX_LEFT_OUT: Readonly<Record<string, string>> = {
+  route_19_snow: NO_SNOW,
+  route_19_summer_snow: NO_SNOW,
+  route_19_autumn_snow: NO_SNOW,
+  castelia_city_snow: NO_SNOW,
+  aspertia_city_summer_snow: NO_SNOW,
+  aspertia_city_autumn_snow: NO_SNOW,
+  lostlorn_forest_snow: NO_SNOW,
+  giant_chasm_snow: NO_SNOW,
+  giant_chasm_summer_snow: NO_SNOW,
+  giant_chasm_autumn_snow: NO_SNOW,
+}
 
 /** The ground a name ends in. */
 const groundOf = (name: string): Ground | undefined =>

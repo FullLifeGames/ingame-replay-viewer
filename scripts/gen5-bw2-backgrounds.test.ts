@@ -218,9 +218,9 @@ describe('backgroundNumbers on the mixes', () => {
     expect(numbers.route_19_sand).toEqual({ ...numbers.route_19, terrain: sand })
     const winter = numbers.aspertia_city_winter
     expect(numbers.aspertia_city_winter_snow).toEqual({ ...winter, terrain: snow })
-    const summer = enumAround(INPUT.seasons, 'SEASON_SUMMER').SEASON_SUMMER
-    const chasm = { ...numbers.giant_chasm, terrain: snow, season: summer }
-    expect(numbers.giant_chasm_summer_snow).toEqual(chasm)
+    const winterOf = enumAround(INPUT.seasons, 'SEASON_WINTER').SEASON_WINTER
+    const chasm = { ...numbers.giant_chasm, terrain: snow, season: winterOf }
+    expect(numbers.giant_chasm_winter_snow).toEqual(chasm)
   })
 })
 
