@@ -1,3 +1,4 @@
+import { Dex } from '@pkmn/dex'
 import { describe, expect, it } from 'vitest'
 
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
@@ -47,6 +48,22 @@ function unbuilt(played: readonly { id: string; script: BattleScript }[]): strin
       return [`${id}: ${(error as Error).message}`]
     }
   })
+}
+
+/** The protocol's IDs of the conditions the dex gives no name, such as `par` and `trapped`. */
+const UNNAMED_IDS = new Set(
+  Object.keys(Dex.data.Conditions).filter((id) => Dex.conditions.get(id).name === id),
+)
+
+/** What a detail never holds (#170): a cause in the code's words, the row kind's "does not play
+ * yet" again, a constant of a game, or an ID of the protocol such as `perish3`. */
+const DEVELOPER_WORDS =
+  /no sequence|a kind it does not play|a look alone|does not play|\byet\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[a-z]+\d+\b/
+
+/** Whether `detail` holds developer's words or an unnamed ID outside the names it quotes. */
+function developerWords(detail: string): boolean {
+  const unquoted = detail.replace(/"[^"]*"/g, '""')
+  return DEVELOPER_WORDS.test(unquoted) || unquoted.split(/\W+/).some((w) => UNNAMED_IDS.has(w))
 }
 
 /** What shows an event without a block: the park (#106) or a turn; the game shows every event
@@ -103,6 +120,21 @@ describe('the test replays of Gen 1 to 5', () => {
     ])
     expect(unbuilt(PLAYED)).toEqual([])
   })
+
+  // Scene: a visitor reads the "Not shown" rows of a Gen 2 battle with Perish Song and Sleep Talk
+  // (#170). Each detail says in plain words why the game does not show the line, once.
+  it(
+    'list no detail in a developer’s words, with a constant or an ID',
+    { timeout: ALL_LIMIT },
+    () => {
+      const found = PLAYED.flatMap(({ id, script }) =>
+        buildGen5Replay(script, NUMBERS, id).fallbacks.flatMap(({ line, detail }) =>
+          developerWords(detail) ? [`${id} ${String(line)}: ${detail}`] : [],
+        ),
+      )
+      expect(found).toEqual([])
+    },
+  )
 
   // Scene: the Gen 2 replay that misses most logs its misses with no target, as Gen 1 does
   // (#139, D7); each plays as the miss of its move's target. A miss of a move that Sleep Talk

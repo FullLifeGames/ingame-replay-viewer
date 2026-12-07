@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest'
 
+import { unplayedDetail } from '../../script/details.ts'
 import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
-import { isHeldCause, UNPLAYED_CAUSES } from './fallbacks.ts'
+import { causeOf, isHeldCause, UNPLAYED_CAUSES, unplayedFallback } from './fallbacks.ts'
 import { writeScript } from './moves.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
-// The cause each unplayed fallback names (#141): the census counts the fallbacks by it, so a
+// The cause each unplayed fallback carries (#141): the census counts the fallbacks by it, so a
 // held action's events read why the action waits whole, and an event no module writes reads
-// `no sequence`. The battle of REPLAY_NUMBERS: Alice's Dugtrio meets Bob's Tyranitar; line NEXT
+// `no sequence`. The detail says it in the visitor's words (#170, D1). The battle of REPLAY_NUMBERS: Alice's Dugtrio meets Bob's Tyranitar; line NEXT
 // is `|turn|1`.
 
 /** The writer's unplayed fallbacks of the short log `|turn|1` and `lines`, by event, line after
- * NEXT and detail. */
+ * NEXT and cause. */
 const details = (...lines: string[]) =>
   writeScript(gen5ScriptOf('|turn|1', ...lines), NUMBERS).fallbacks.flatMap((one) =>
-    one.kind === 'unplayed' ? [`${one.event} ${String(one.line - NEXT)} ${one.detail}`] : [],
+    one.kind === 'unplayed'
+      ? [`${one.event} ${String(one.line - NEXT)}: ${String(causeOf(one))}`]
+      : [],
   )
-
-const WAITS = 'Black 2 does not play this yet'
 
 describe('the cause of an action that waits whole', () => {
   it('names several hits for a Pokémon’s Bullet Seed that hits three times', () => {
@@ -29,7 +30,7 @@ describe('the cause of an action that waits whole', () => {
       '|-hitcount|p2a: Tyranitar|3',
     ]
     expect(details(...lines)).toEqual(
-      ['move 1', 'damage 2', 'damage 3', 'damage 4'].map((at) => `${at} ${WAITS}: several hits`),
+      ['move 1', 'damage 2', 'damage 3', 'damage 4'].map((at) => `${at}: several hits`),
     )
   })
 
@@ -39,10 +40,7 @@ describe('the cause of an action that waits whole', () => {
       '|move|p1a: Dugtrio|Recover|p1a: Dugtrio|[from]move: Copycat',
       '|-heal|p1a: Dugtrio|100/100',
     ]
-    expect(details(...lines)).toEqual([
-      `move 2 ${WAITS}: a called move`,
-      `heal 3 ${WAITS}: a called move`,
-    ])
+    expect(details(...lines)).toEqual(['move 2: a called move', 'heal 3: a called move'])
   })
 
   it('names a charge turn for a Solar Beam that charges with no sun and fires next turn', () => {
@@ -50,10 +48,7 @@ describe('the cause of an action that waits whole', () => {
       '|move|p2a: Tyranitar|Solar Beam||[still]',
       '|-prepare|p2a: Tyranitar|Solar Beam',
     ]
-    expect(details(...lines)).toEqual([
-      `move 1 ${WAITS}: a charge turn`,
-      `prepare 2 ${WAITS}: a charge turn`,
-    ])
+    expect(details(...lines)).toEqual(['move 1: a charge turn', 'prepare 2: a charge turn'])
   })
 
   it('names a look alone for an -anim line with no charge before it', () => {
@@ -61,10 +56,7 @@ describe('the cause of an action that waits whole', () => {
       '|move|p2a: Tyranitar|Solar Beam||[still]',
       '|-anim|p2a: Tyranitar|Solar Beam|p1a: Dugtrio',
     ]
-    expect(details(...lines)).toEqual([
-      `move 1 ${WAITS}: a look alone`,
-      `anim 2 ${WAITS}: a look alone`,
-    ])
+    expect(details(...lines)).toEqual(['move 1: a look alone', 'anim 2: a look alone'])
   })
 })
 
@@ -74,7 +66,7 @@ describe('the cause of an event that no module writes', () => {
       '|switch|p1a: Gengar|Gengar, M|100/100',
       '|-item|p2a: Tyranitar|Leftovers|[from] ability: Frisk|[of] p1a: Gengar',
     ]
-    expect(details(...lines)).toEqual([`item 2 ${WAITS}: no sequence`])
+    expect(details(...lines)).toEqual(['item 2: no sequence'])
   })
 })
 
@@ -87,6 +79,51 @@ describe('the causes of an action that waits whole', () => {
       'a called move',
       'a charge turn',
       'a look alone',
+    ])
+  })
+})
+
+// Scene: the census counts a Perish Song count by its cause while the page shows the visitor
+// words (#170, D1): the fallback carries its cause beside the detail, and no detail names one.
+describe('causeOf', () => {
+  const [perish] = gen5ScriptOf('|turn|1', '|-start|p1a: Dugtrio|perish3').events.slice(-1)
+
+  it.each(UNPLAYED_CAUSES)('reads %s from the fallback, not from its detail', (cause) => {
+    if (perish === undefined) throw new Error('no event')
+    const fallback = unplayedFallback(perish, cause)
+    expect(causeOf(fallback)).toBe(cause)
+    expect(UNPLAYED_CAUSES.filter((each) => fallback.detail.includes(each))).toEqual([])
+  })
+
+  it('reads no cause from a fallback of another kind', () => {
+    expect(causeOf({ line: 1, kind: 'team', detail: 'x' })).toBeUndefined()
+  })
+})
+
+// Scene: Snorlax's Sleep Talk calls Double-Edge, which Gengar is immune to; a Gen 1 Clamp goes on
+// a second turn. Each line of the action says why in words that read right on it (#170).
+describe('the detail of a called move', () => {
+  const events = gen5ScriptOf(
+    '|turn|1',
+    '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[from] move: Sleep Talk',
+    '|-immune|p2a: Tyranitar',
+    '|move|p1a: Dugtrio|Clamp|p2a: Tyranitar|[from] move: Clamp',
+    '|-damage|p2a: Tyranitar|90/100',
+  ).events.slice(-4)
+
+  it('names the move that called it on each line of the action', () => {
+    const action = events.slice(0, 2)
+    expect(action.map((event) => unplayedFallback(event, 'a called move', action).detail)).toEqual([
+      unplayedDetail('called', 'Sleep Talk'),
+      unplayedDetail('called', 'Sleep Talk'),
+    ])
+  })
+
+  it('says a move that names itself repeats by itself', () => {
+    const action = events.slice(2)
+    expect(action.map((event) => unplayedFallback(event, 'a called move', action).detail)).toEqual([
+      unplayedDetail('repeat', undefined),
+      unplayedDetail('repeat', undefined),
     ])
   })
 })

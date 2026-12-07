@@ -2,7 +2,11 @@
 // it lacks or cannot hold, and each event that does not play yet or plays only in part. The backend
 // lists each one with its log line beside the battle script's dropped lines, as the Gen 3 backend
 // does (src/gen3/fallbacks.ts).
+import { toID } from '@pkmn/dex'
+
+import { dragLookDetail, unplayedDetail, type UnplayedWhy } from '../../script/details.ts'
 import type { ScriptEvent } from '../../script/events.ts'
+import type { Effect } from '../../script/types.ts'
 
 /**
  * `character`: a character of a name or a printed line that the battle's font lacks, which
@@ -21,20 +25,29 @@ interface TeamFallback {
   readonly detail: string
 }
 
-/** `unplayed`: an event that Black 2 does not play yet (#110, lane plan D8). `line`: a line that
- * Black 2 has no message for and that neither prints nor plays, so nothing shows for it; a
- * message of the simulator, a winner and a tie print in the text box instead (#118), and an
- * empty message is a `line`. `plain`: a drag with no move or Red Card that forces it, which
- * plays with Roar's look (#142, plan D6), and `detail` names the drag with the move before it.
- * `event` is the battle script's kind of the event. */
+/** `line`: a line that Black 2 has no message for and that neither prints nor plays, so nothing
+ * shows for it; a message of the simulator, a winner and a tie print in the text box instead
+ * (#118), and an empty message is a `line`. `plain`: a drag with no move or Red Card that forces
+ * it, which plays with Roar's look (#142, plan D6), and `detail` names the drag with the move
+ * before it. `event` is the battle script's kind of the event. */
 interface EventFallback {
   readonly line: number
-  readonly kind: 'unplayed' | 'line' | 'plain'
+  readonly kind: 'line' | 'plain'
   readonly event: ScriptEvent['kind']
   readonly detail: string
 }
 
-export type Gen5Fallback = TeamFallback | EventFallback
+/** An event that Black 2 does not play yet (#110, lane plan D8), with its `cause`, the census's
+ * key, beside the detail in the visitor's words (#170, D1). */
+interface UnplayedFallback {
+  readonly line: number
+  readonly kind: 'unplayed'
+  readonly event: ScriptEvent['kind']
+  readonly cause: UnplayedCause
+  readonly detail: string
+}
+
+export type Gen5Fallback = TeamFallback | EventFallback | UnplayedFallback
 
 /** Why a whole action waits (moves.ts): several hits, a called move, a charge turn the move
  * spends or a look of its own. Each event of the action names its cause. */
@@ -53,22 +66,85 @@ const HELD: ReadonlySet<UnplayedCause> = new Set(HELD_CAUSES)
 /** Whether `cause` holds a whole action, so that each of its events belongs to its move. */
 export const isHeldCause = (cause: UnplayedCause): cause is HeldCause => HELD.has(cause)
 
-const UNPLAYED = 'Black 2 does not play this yet: '
+/** The words of each cause in the shared table of details. */
+const WHY = {
+  'a kind it does not play': 'kind',
+  'several hits': 'hits',
+  'a called move': 'called',
+  'a charge turn': 'charge',
+  'a look alone': 'look',
+  'no sequence': 'noWay',
+} as const satisfies Record<UnplayedCause, UnplayedWhy>
 
-/** The fallback of an event that Black 2 does not play yet, with its cause. */
-export const unplayedFallback = (event: ScriptEvent, cause: UnplayedCause): Gen5Fallback => ({
+/** The fields that name an event's effect, the first one present counting; `kind` keeps every
+ * event assignable. */
+interface Named {
+  readonly kind: string
+  readonly effect?: Effect
+  readonly condition?: Effect
+  readonly reason?: Effect
+  readonly item?: string
+  readonly ability?: string
+  readonly cause?: Effect
+  readonly status?: string
+}
+
+const EFFECT_FIELDS = [
+  'effect',
+  'condition',
+  'reason',
+  'item',
+  'ability',
+  'cause',
+  'status',
+] as const
+
+/** The log's name of the effect `event` names, if any (#170, D7). */
+function effectOf(event: ScriptEvent): string | undefined {
+  const named: Named = event
+  const found = EFFECT_FIELDS.map((field) => named[field]).find((one) => one !== undefined)
+  return typeof found === 'string' ? found : found?.name
+}
+
+/** The effect that called the move opening `action`, if any; `repeat` where the move names
+ * itself, as Gen 1 logs the turns a partial trap goes on (`[from] move: Clamp`). */
+function callerOf(action: readonly ScriptEvent[]): Effect | 'repeat' | undefined {
+  const [first] = action
+  if (first?.kind !== 'move') return undefined
+  const by = first.calledBy
+  return by !== undefined && toID(by.name) === toID(first.move) ? 'repeat' : by
+}
+
+/** The detail of `event` for `cause`: the event's effect where the event itself waits, the
+ * caller of the move that opens `action` for a called move, and nothing more for a move of
+ * another kind that waits whole (D7). */
+function detailOf(event: ScriptEvent, cause: UnplayedCause, action: readonly ScriptEvent[]) {
+  if (cause !== 'a called move') {
+    return unplayedDetail(WHY[cause], isHeldCause(cause) ? undefined : effectOf(event))
+  }
+  const caller = callerOf(action)
+  return caller === 'repeat'
+    ? unplayedDetail(caller, undefined)
+    : unplayedDetail('called', caller?.name)
+}
+
+/** The fallback of an event that Black 2 does not play yet, with its cause; `action` holds the
+ * events of the move the event belongs to, where its cause holds the whole action. */
+export const unplayedFallback = (
+  event: ScriptEvent,
+  cause: UnplayedCause,
+  action: readonly ScriptEvent[] = [],
+): Gen5Fallback => ({
   line: event.line,
   kind: 'unplayed',
   event: event.kind,
-  detail: `${UNPLAYED}${cause}`,
+  cause,
+  detail: detailOf(event, cause, action),
 })
 
 /** The cause an unplayed fallback names, or undefined for any other fallback. */
-export function causeOf(fallback: Gen5Fallback): UnplayedCause | undefined {
-  if (fallback.kind !== 'unplayed') return undefined
-  const named = fallback.detail.slice(UNPLAYED.length)
-  return UNPLAYED_CAUSES.find((cause) => cause === named)
-}
+export const causeOf = (fallback: Gen5Fallback): UnplayedCause | undefined =>
+  fallback.kind === 'unplayed' ? fallback.cause : undefined
 
 /** The fallback of an event whose line Black 2 lacks. */
 export const lineFallback = (event: ScriptEvent, detail: string): Gen5Fallback => ({
@@ -84,7 +160,7 @@ export const plainFallback = (event: ScriptEvent, move: string | undefined): Gen
   line: event.line,
   kind: 'plain',
   event: event.kind,
-  detail: `a drag${move === undefined ? '' : ` after ${move}`} shows Roar's look in place of its own`,
+  detail: dragLookDetail(move),
 })
 
 /** The fallbacks in line order; fallbacks of one line keep their order. */

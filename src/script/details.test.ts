@@ -3,19 +3,27 @@ import { describe, expect, it } from 'vitest'
 import {
   abilityDetail,
   characterDetail,
+  disguiseDetail,
+  dragLookDetail,
   effectivenessTierDetail,
   effectName,
   effectWords,
+  emptyMessageDetail,
   formByCauseDetail,
   formDetail,
   itemDetail,
   keywordDetail,
   moveDetail,
   noStateDetail,
+  PARTIAL_TRAP_SCENE,
   phraseDetail,
+  plainEffectWords,
   sheetDetail,
   sharedSlotDetail,
+  silentDetail,
   teraTypeDetail,
+  unnamedWinnerDetail,
+  unplayedDetail,
 } from './details'
 
 describe('effectWords', () => {
@@ -166,5 +174,81 @@ describe('phraseDetail', () => {
     expect(phraseDetail('Sticky Web acting')).toBe(
       'the game has no line for Sticky Web acting; our words show',
     )
+  })
+})
+
+describe('plainEffectWords', () => {
+  it.each([
+    ['perish3', "Perish Song's count of 3"],
+    ['Leech Seed', 'Leech Seed'],
+    ['move: Wrap', 'Wrap'],
+    ['chopleberry', 'Chople Berry'],
+  ])('names %s as %s', (name, words) => {
+    expect(plainEffectWords(name)).toBe(words)
+  })
+
+  it.each(['par', 'slp', 'recharge', 'trapped'])(
+    'gives no words for %s, which the dex never names',
+    (id) => {
+      expect(plainEffectWords(id)).toBeUndefined()
+    },
+  )
+})
+
+// Scene: a row of the Black 2 page's list reads "an event the game does not play yet: <log
+// line>; <detail>" (#170). The detail says why in plain words and never says "yet" again.
+describe('unplayedDetail', () => {
+  it('names the effect before the cause where the dex gives it words', () => {
+    expect(unplayedDetail('noWay', 'perish3')).toBe(
+      "Perish Song's count of 3: the viewer passes events of this kind to the game, but not this one",
+    )
+    expect(unplayedDetail('kind', 'Pain Split')).toBe(
+      'Pain Split: the viewer passes no event of this kind to the game',
+    )
+  })
+
+  it('says the cause alone for an effect with no words or none', () => {
+    expect(unplayedDetail('noWay', 'trapped')).toBe(
+      'the viewer passes events of this kind to the game, but not this one',
+    )
+    expect(unplayedDetail('kind', undefined)).toBe(
+      'the viewer passes no event of this kind to the game',
+    )
+  })
+
+  it('reads right on every line of a move that waits whole', () => {
+    expect(unplayedDetail('called', 'Sleep Talk')).toBe('part of a move used through Sleep Talk')
+    expect(unplayedDetail('called', undefined)).toBe('part of a move used through another move')
+    expect(unplayedDetail('repeat', undefined)).toBe('part of a move that repeats by itself')
+    expect(unplayedDetail('hits', undefined)).toBe('part of a move that hits more than once')
+    expect(unplayedDetail('charge', undefined)).toBe('part of a move that spends a turn charging')
+    expect(unplayedDetail('look', undefined)).toBe(
+      'part of a move whose look comes on a line of its own',
+    )
+  })
+})
+
+// Scene: a row reads "a line the game neither prints nor plays: <log line>; <detail>" (#170).
+describe('the details of a line the game lacks', () => {
+  it('name the scene the game has no line for', () => {
+    expect(silentDetail('a turn of sand')).toBe('the game has no line for a turn of sand')
+    expect(silentDetail(PARTIAL_TRAP_SCENE)).toBe(
+      'the game has no line for a Pokémon a partial trap keeps from moving',
+    )
+  })
+
+  it('say an empty message, a disguise and a winner the game does not name', () => {
+    expect(emptyMessageDetail()).toBe('the message is empty')
+    expect(disguiseDetail()).toBe('the game shows the disguise to the end')
+    expect(unnamedWinnerDetail('Carol')).toBe(
+      'the game holds the last scene; the page names the winner, Carol',
+    )
+  })
+
+  it("say a drag shows Roar's look, after the move before it", () => {
+    expect(dragLookDetail('Dragon Tail')).toBe(
+      "a drag after Dragon Tail shows Roar's look in place of its own",
+    )
+    expect(dragLookDetail(undefined)).toBe("a drag shows Roar's look in place of its own")
   })
 })

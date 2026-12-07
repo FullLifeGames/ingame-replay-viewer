@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import {
+  emptyMessageDetail,
+  silentDetail,
+  unnamedWinnerDetail,
+  unplayedDetail,
+} from '../../script/details.ts'
 import type { ScriptEvent } from '../../script/events.ts'
 import { doublesScriptOf, eventsFrom, NEXT, scriptOf } from '../../script/testing.ts'
 import { type Outcome, outcomesOf, ruleFallbacks, ruleOf } from './rules.ts'
@@ -151,7 +157,7 @@ describe('outcomesOf the kinds that play and those that do not', () => {
         line: NEXT + 2,
         kind: 'line',
         event: 'weather',
-        detail: 'Black 2 shows nothing for a turn of sand',
+        detail: silentDetail('a turn of sand'),
       },
     ])
   })
@@ -204,7 +210,7 @@ describe('outcomesOf the kinds that play and those that do not', () => {
     expect(last('|tie')).toEqual({ as: 'print', text: 'The battle ended in a tie!' })
     expect(last('|win|Carol')).toEqual({
       as: 'line',
-      detail: 'Black 2 holds the last scene; the page names the winner, Carol',
+      detail: unnamedWinnerDetail('Carol'),
     })
   })
 
@@ -253,13 +259,14 @@ describe('ruleFallbacks', () => {
         line: NEXT + 1,
         kind: 'unplayed',
         event: 'hitCount',
-        detail: 'Black 2 does not play this yet: a kind it does not play',
+        cause: 'a kind it does not play',
+        detail: unplayedDetail('kind', undefined),
       },
       {
         line: NEXT + 3,
         kind: 'line',
         event: 'win',
-        detail: 'Black 2 holds the last scene; the page names the winner, Carol',
+        detail: unnamedWinnerDetail('Carol'),
       },
     ])
   })
@@ -272,7 +279,8 @@ describe('ruleFallbacks', () => {
         line: NEXT + 1,
         kind: 'unplayed',
         event: 'ohko',
-        detail: 'Black 2 does not play this yet: a kind it does not play',
+        cause: 'a kind it does not play',
+        detail: unplayedDetail('kind', undefined),
       },
     ])
   })
@@ -286,7 +294,7 @@ describe('ruleFallbacks', () => {
         line: NEXT + at,
         kind: 'line',
         event: 'message',
-        detail: 'the message is empty, so Black 2 prints nothing',
+        detail: emptyMessageDetail(),
       })),
     )
   })

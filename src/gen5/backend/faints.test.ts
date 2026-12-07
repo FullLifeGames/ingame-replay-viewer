@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
+import { disguiseDetail } from '../../script/details.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
@@ -194,7 +195,7 @@ describe('a Pokémon under Illusion’s disguise', () => {
         line: NEXT + 4,
         kind: 'line',
         event: 'replace',
-        detail: 'Black 2 shows the disguise throughout',
+        detail: disguiseDetail(),
       },
     ])
   })

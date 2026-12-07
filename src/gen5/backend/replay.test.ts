@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
+import { unplayedDetail } from '../../script/details.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
 import { backgroundOf } from '../background.ts'
@@ -207,7 +208,8 @@ describe('a Gen 5 replay from a battle script', () => {
         line: 9,
         kind: 'unplayed',
         event: 'itemEnd',
-        detail: 'Black 2 does not play this yet: no sequence',
+        cause: 'no sequence',
+        detail: unplayedDetail('noWay', 'Miracle Berry'),
       },
     ])
     // The cure it brings plays as any cure of the status.
