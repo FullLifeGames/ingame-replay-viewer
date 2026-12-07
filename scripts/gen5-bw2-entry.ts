@@ -135,7 +135,7 @@ const LAYOUTS: Readonly<
   StrBuf: { from: ['strbufC'], members: ['size', 'length', 'chars'] },
   PokeParty: { from: ['partyH', 'mailH', 'pmsH'], members: ['capacity', 'count', 'pkms'] },
   PlayerInfo: { from: ['playerInfoH'], members: ['name', 'gender'] },
-  Config: { from: ['configH'], members: ['textSpeed'] },
+  Config: { from: ['configH'], members: ['textSpeed', 'battleStyle'] },
   BtlFieldStatus: { from: ['fieldEventH'], members: [] },
   PartyPkm: { from: ['partyH', 'mailH', 'pmsH'], members: [] },
 }
@@ -223,6 +223,10 @@ function entryConstants(input: EntryInput): Record<string, number> {
     CONFIG_TEXT_SPEED_FAST: named(
       enumAround(input.configH, 'CONFIG_TEXT_SPEED_FAST'),
       'CONFIG_TEXT_SPEED_FAST',
+    ),
+    CONFIG_BATTLE_STYLE_SET: named(
+      enumAround(input.configH, 'CONFIG_BATTLE_STYLE_SET'),
+      'CONFIG_BATTLE_STYLE_SET',
     ),
     CHAR_EOM: defineValue(input.printsysC, 'CHAR_EOM'),
     BTL_STYLE_SINGLE: defineValue(input.battleH, 'BTL_STYLE_SINGLE'),

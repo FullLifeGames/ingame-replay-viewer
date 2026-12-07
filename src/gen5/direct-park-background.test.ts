@@ -108,6 +108,7 @@ describe('the park on a background', () => {
       'battleStyle',
       'fieldSituation.bgm',
       ...ENV,
+      'config.battleStyle',
       VARIANT,
       'player.party.count',
       'opponent.party.count',

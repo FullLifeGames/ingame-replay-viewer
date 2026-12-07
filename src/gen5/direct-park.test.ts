@@ -70,6 +70,7 @@ describe('park', () => {
       'opponent.trainerClass',
       'player.name',
       'config.textSpeed',
+      'config.battleStyle',
       'battleStyle',
       'fieldSituation.bgm',
       'fieldSituation.env.bgType',
@@ -241,14 +242,15 @@ describe('park', () => {
     )
   })
 
-  // The background's checks are in direct-park-background.test.ts.
+  // The background's checks are in direct-park-background.test.ts, the options' in
+  // direct-park-config.test.ts.
   it('reads back the class, the style, the music and both counts after the write', () => {
     const at = steps.findIndex((step) => step.kind === 'write' && step.name === 'park')
     expect(steps[at + 1]).toMatchObject({ kind: 'until', name: 'park-written', limit: 0 })
     expect(steps[at + 2]).toMatchObject({ kind: 'until', name: 'go-region' })
     const step = steps[at + 1]
     const checks = step?.kind === 'until' ? step.checks : []
-    const background = /^(fieldSituation\.env\.|alternateFieldVariant$)/
+    const background = /^(fieldSituation\.env\.|alternateFieldVariant$|config\.)/
     expect(checks.filter((check) => !background.test(check.name))).toEqual([
       {
         name: 'opponent.trainerClass',

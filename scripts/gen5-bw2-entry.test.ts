@@ -51,6 +51,7 @@ describe('entryNumbers', () => {
       OVERLAY_NONE: -3,
       SND_CHANNEL_MASK_ALL: 0xff,
       CONFIG_TEXT_SPEED_FAST: 3,
+      CONFIG_BATTLE_STYLE_SET: 2,
       CHAR_EOM: 0xfffe,
       BTL_STYLE_SINGLE: 4,
       BTL_STYLE_DOUBLE: 9,
@@ -145,7 +146,12 @@ describe('entryNumbers', () => {
     expect(layouts.BtlSetupTrainer?.size).toBe(0x0c)
     expect(layouts.PokeParty?.fields.pkms).toEqual({ offset: 12, size: 0x40 })
     expect(layouts.PartyPkm?.size).toBe(0x10)
-    expect(layouts.Config?.fields.textSpeed).toEqual({ offset: 0, size: 1, bit: 3, bits: 2 })
+  })
+
+  it("lays out the options' text speed and battle style as bit-fields", () => {
+    const fields = entryNumbers(INPUT).layouts.Config?.fields
+    expect(fields?.textSpeed).toEqual({ offset: 0, size: 1, bit: 3, bits: 2 })
+    expect(fields?.battleStyle).toEqual({ offset: 1, size: 1, bit: 1, bits: 2 })
   })
 
   // Scene: the park sets a flag of the setup, a member of a width of its own in a padding byte.
