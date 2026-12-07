@@ -7,14 +7,12 @@
 // module finds the table's, says where each one's numbers come from, and stops by name on a mix
 // that the set neither holds nor leaves out, and on one of the set that the table does not make.
 // The errors show no number.
-import { type BackgroundName, MIX_GROUNDS } from '../src/gen5/background.ts'
+import { MIX_GROUNDS, type MixGround, mixGround } from '../src/gen5/background.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
-
-type Ground = (typeof MIX_GROUNDS)[number]
 
 /** The tile class of each mix's ground. Water is the surf's; the puddles, the ripples, the splashes
  * and the ice give terrains of their own, which no mix takes. */
-export const MIX_TILES: Readonly<Record<Ground, string>> = {
+export const MIX_TILES: Readonly<Record<MixGround, string>> = {
   grass: 'TILE_CLASS_GRASS',
   sand: 'TILE_CLASS_SAND',
   water: 'TILE_CLASS_WATER',
@@ -39,9 +37,6 @@ export interface ZoneSource {
   season: Season
 }
 
-/** The mixes of the set. */
-export type MixName = Extract<BackgroundName, `${string}_${Ground}`>
-
 /** Why a snow mix outside winter leaves: what its frames showed on 7 December 2026. */
 const NO_SNOW = 'its ground shows a ring of grass around bare earth, no snow'
 
@@ -59,13 +54,6 @@ export const MIX_LEFT_OUT: Readonly<Record<string, string>> = {
   giant_chasm_autumn_snow: NO_SNOW,
 }
 
-/** The ground a name ends in. */
-const groundOf = (name: string): Ground | undefined =>
-  MIX_GROUNDS.find((ground) => name.endsWith(`_${ground}`))
-
-/** True for a mix of the set. */
-export const isMix = (name: BackgroundName): name is MixName => groundOf(name) !== undefined
-
 /** The source of a base in spring, in the season that `rest` ends in. */
 function inSeason(rest: string, zoneSource: (name: string) => ZoneSource | undefined) {
   const [, stem = '', word = ''] = /^(.*)_(summer|autumn|winter)$/.exec(rest) ?? []
@@ -81,7 +69,7 @@ export function mixSource(
   name: string,
   zoneSource: (name: string) => ZoneSource | undefined,
 ): ZoneSource {
-  const ground = groundOf(name)
+  const ground = mixGround(name)
   const rest = ground === undefined ? name : name.slice(0, -ground.length - 1)
   const source = zoneSource(rest) ?? inSeason(rest, zoneSource)
   if (ground === undefined || source === undefined) {

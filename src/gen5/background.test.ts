@@ -6,7 +6,8 @@ import {
   backgroundOf,
   backgroundValues,
   isFilmSet,
-  MIX_GROUNDS,
+  isMix,
+  mixGround,
   PLACES,
 } from './background'
 import { ENTRY } from './direct-entry.fixtures'
@@ -84,8 +85,6 @@ describe('BACKGROUNDS', () => {
 // Scene: a place on another of the game's grounds under the Pokémon, which the user chose on
 // 04.12.2026 (#179).
 describe('the mixes', () => {
-  /** The ground a mix's name ends in, if it is a mix. */
-  const groundOf = (name: string) => MIX_GROUNDS.find((ground) => name.endsWith(`_${ground}`))
   /** The background a mix stands on: its name without the ground, and without a season after a
    * base in spring. */
   const baseOf = (name: string, ground: string) => {
@@ -94,16 +93,28 @@ describe('the mixes', () => {
   }
 
   it("each stand in their base's place, after the place's own looks", () => {
-    const mixes = BACKGROUNDS.filter((name) => groundOf(name) !== undefined)
+    const mixes = BACKGROUNDS.filter((name) => mixGround(name) !== undefined)
     expect(mixes).toHaveLength(40)
     for (const looks of PLACES as readonly (readonly string[])[]) {
-      const first = looks.findIndex((name) => groundOf(name) !== undefined)
+      const first = looks.findIndex((name) => mixGround(name) !== undefined)
       const own = first < 0 ? looks : looks.slice(0, first)
       for (const mix of looks.slice(own.length)) {
-        expect(groundOf(mix), mix).toBeDefined()
-        expect(own, mix).toContain(baseOf(mix, groundOf(mix) ?? ''))
+        expect(mixGround(mix), mix).toBeDefined()
+        expect(own, mix).toContain(baseOf(mix, mixGround(mix) ?? ''))
       }
     }
+  })
+
+  it('go by the ground their name ends in', () => {
+    expect(mixGround('giant_chasm_winter_snow')).toBe('snow')
+    expect(mixGround('route_19_summer_water')).toBe('water')
+    expect(mixGround('castelia_city_gym_sand')).toBe('sand')
+    expect(mixGround('undella_bay_grass')).toBe('grass')
+    expect(mixGround('route_19_winter')).toBeUndefined()
+    expect(mixGround('studio_5_1')).toBeUndefined()
+    expect(mixGround('grassland')).toBeUndefined()
+    expect(isMix('lostlorn_forest_water')).toBe(true)
+    expect(isMix('lostlorn_forest')).toBe(false)
   })
 
   it('leave the film sets as they were', () => {

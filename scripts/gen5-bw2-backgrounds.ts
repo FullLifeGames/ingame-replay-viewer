@@ -10,7 +10,13 @@
 // season on the tile class of its ground (gen5-bw2-mixes.ts). Part of build/gen5/bw2.json under
 // `entry.backgrounds`; the errors name backgrounds, zones, files and tables and show no number of
 // pokebw2.
-import { type BackgroundName, BACKGROUNDS, isFilmSet } from '../src/gen5/background.ts'
+import {
+  type BackgroundName,
+  BACKGROUNDS,
+  isFilmSet,
+  isMix,
+  type MixName,
+} from '../src/gen5/background.ts'
 import type { BackgroundNumbers } from '../src/gen5/bw2-numbers.ts'
 import {
   type BackgroundRow,
@@ -25,8 +31,6 @@ import { bw2Error } from './gen5-bw2-error.ts'
 import { parsed } from './gen5-bw2-json.ts'
 import {
   checkMixes,
-  isMix,
-  type MixName,
   mixesOf,
   mixSource,
   type MixTables,

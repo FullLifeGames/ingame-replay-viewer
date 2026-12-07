@@ -132,6 +132,19 @@ export type BackgroundName = (typeof BACKGROUNDS)[number]
 /** The grounds a mix puts under the Pokémon, by the word its name ends in. */
 export const MIX_GROUNDS = ['grass', 'sand', 'water', 'snow'] as const
 
+/** A ground that a mix puts under the Pokémon. */
+export type MixGround = (typeof MIX_GROUNDS)[number]
+
+/** The mixes of the set. */
+export type MixName = Extract<BackgroundName, `${string}_${MixGround}`>
+
+/** The ground that the name of a mix ends in, or undefined for a name that is no mix. */
+export const mixGround = (name: string): MixGround | undefined =>
+  MIX_GROUNDS.find((ground) => name.endsWith(`_${ground}`))
+
+/** True for a mix of the set. */
+export const isMix = (name: BackgroundName): name is MixName => mixGround(name) !== undefined
+
 /** True for a film set of Pokéstar Studios. */
 export const isFilmSet = (name: string): boolean => name.startsWith('studio_')
 

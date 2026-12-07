@@ -5,7 +5,7 @@
 // here equals the one that build/gen5/bw2.json generates under the same name, and
 // scripts/gen5-derived-real.test.ts holds the same of what the plan derives from them, such as a
 // side's slot in the setup's arrays. The routine's build is ours, not pokebw2's.
-import { BACKGROUNDS, MIX_GROUNDS } from './background.ts'
+import { BACKGROUNDS, MIX_GROUNDS, mixGround } from './background.ts'
 import type { Bw2Symbol, EntryNumbers, StructLayout } from './bw2-numbers.ts'
 import type { RoutineBuild } from './routine-order.ts'
 import { ORDER_MEMBERS } from './routine-order.ts'
@@ -32,8 +32,8 @@ const background = (bgType: number, zoneId: number, season = SPRING) => ({
 /** A background of the set at its invented terrain: a mix's goes by its ground, the rest's is the
  * path's. */
 const terrainOf = (name: string) => {
-  const ground = MIX_GROUNDS.findIndex((word) => name.endsWith(`_${word}`))
-  return ground < 0 ? 6 : 0x0e + ground
+  const ground = mixGround(name)
+  return ground === undefined ? 6 : 0x0e + MIX_GROUNDS.indexOf(ground)
 }
 const layout = (size: number, fields: StructLayout['fields']): StructLayout => ({
   size,
