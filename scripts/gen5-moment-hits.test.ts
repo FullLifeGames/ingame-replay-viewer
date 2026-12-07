@@ -27,6 +27,13 @@ describe('handLog', () => {
     expect(HITS_TURN.at(-1)).toBe('|upkeep')
   })
 
+  // Scene: a hand scene that brings its own teams (#162) writes its start before its first turn;
+  // the test replay then gives the background alone.
+  it('takes turns that bring their own start as the whole log', () => {
+    const own = ['|player|p1|Mira||', '|start', '|switch|p1a: Muk|Muk, M|100/100', ...HITS_TURN]
+    expect(handLog(LOG, own)).toBe(`${own.join('\n')}\n`)
+  })
+
   it('refuses a log with no turn', () => {
     expect(() => handLog('|start\n', HITS_TURN)).toThrow('the log has no |turn| line')
   })
