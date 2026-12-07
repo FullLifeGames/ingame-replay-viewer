@@ -346,6 +346,14 @@ _Avoid_: leak test
 A backdrop of Pokéstar Studios, which Black 2 shows in a film alone and our set of battle backgrounds plays a replay on.
 _Avoid_: movie background, studio field
 
+**Disc**:
+The ground that Black 2's battle view draws under each Pokémon. In a film set it is the gym's pale floor, and the Gen 5 page has an option to hide it.
+_Avoid_: platform, shadow
+
+**Mix**:
+A zone's background of our set on another of Black 2's grounds under the Pokémon: grass, sand, water or snow, where the game's background table shows the zone's own backdrop on that ground. A mix is one more look of its place.
+_Avoid_: blend, terrain variant
+
 **Gen 5 replay**:
 What the Gen 5 game backend makes of a battle script: the pokebw2 pin its numbers come from, both trainers' names, the far trainer's class, the battle background by its name in our set (a place and one of its looks), both parties as written, the blocks of the game's server commands, the Gen 5 fallbacks and the dropped lines. It starts with its format's version.
 _Avoid_: Gen 5 stream, Gen 5 script

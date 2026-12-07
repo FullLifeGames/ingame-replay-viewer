@@ -137,6 +137,15 @@ describe('backgroundNumbers on tables that lack a constant or a season', () => {
   })
 })
 
+/** Gives the cave's row the tunnel's backdrop on a path, wherever it showed its own: on the path and
+ * under its mixes. */
+function tunnelBackdrop(tunnel: Row, cave: Row, path: number) {
+  const own = cave.fields[path]
+  cave.fields = cave.fields.map((backdrop) =>
+    backdrop === own ? (tunnel.fields[path] ?? 0) : backdrop,
+  )
+}
+
 // Scenes: two backgrounds of the set that look the same, and two that share the backdrop alone.
 describe('backgroundNumbers on two backgrounds with one backdrop', () => {
   const caveAsTunnel = (change: (tunnel: Row, cave: Row, path: number) => void) =>
@@ -144,7 +153,7 @@ describe('backgroundNumbers on two backgrounds with one backdrop', () => {
       const [tunnel, cave] = [rows[battleBg('clay_tunnel')], rows[battleBg('mistralton_cave')]]
       if (tunnel === undefined || cave === undefined) throw new Error('the fixture lacks a row')
       const path = terrainOf('TILE_CLASS_NORMAL')
-      cave.fields[path] = tunnel.fields[path] ?? 0
+      tunnelBackdrop(tunnel, cave, path)
       change(tunnel, cave, path)
     })
 
@@ -157,8 +166,93 @@ describe('backgroundNumbers on two backgrounds with one backdrop', () => {
 
   it('takes both on different grounds', () => {
     const apart = caveAsTunnel((tunnel, cave, path) => {
-      cave.stages[path] = ((tunnel.stages[path] ?? 0) + 1) % 10
+      cave.stages[path] = ((tunnel.stages[path] ?? 0) + 3) % 10
     })
     expect(backgroundNumbers(apart)).toEqual(backgroundNumbers(INPUT))
+  })
+})
+
+// Scene: two backgrounds of the set show the same models under other numbers (#179).
+describe('backgroundNumbers on two backgrounds that show the same models', () => {
+  /** The input whose grounds end with a twin: `change` points rows at the twin's number and
+   * gives the number of the ground the twin copies. */
+  function withTwin(change: (rows: Row[], twin: number) => number) {
+    const { stages } = JSON.parse(INPUT.stages) as { stages: unknown[] }
+    const types = withRows((rows) => {
+      stages.push(stages[change(rows, stages.length)])
+    }).types
+    return { ...INPUT, types, stages: JSON.stringify({ stages }) }
+  }
+  const path = terrainOf('TILE_CLASS_NORMAL')
+
+  it("throws by both names when the cave shows the tunnel's ground through another number", () => {
+    const same = withTwin((rows, twin) => {
+      const [tunnel, cave] = [rows[battleBg('clay_tunnel')], rows[battleBg('mistralton_cave')]]
+      if (tunnel === undefined || cave === undefined) throw new Error('the fixture lacks a row')
+      tunnelBackdrop(tunnel, cave, path)
+      cave.stages[path] = twin
+      return tunnel.stages[path] ?? 0
+    })
+    expect(() => backgroundNumbers(same)).toThrow('clay_tunnel and mistralton_cave look the same')
+  })
+
+  // Scene: the bay on water shows the bay itself, on a ground of another number.
+  it('finds no mix where the ground shows the same models as the place', () => {
+    const water = withTwin((rows, twin) => {
+      const bay = rows[battleBg('undella_bay')]
+      if (bay === undefined) throw new Error('the fixture lacks a row')
+      bay.fields[terrainOf('TILE_CLASS_WATER')] = bay.fields[path] ?? 0
+      bay.stages[terrainOf('TILE_CLASS_WATER')] = twin
+      return bay.stages[path] ?? 0
+    })
+    expect(backgroundNumbers(water)).toEqual(backgroundNumbers(INPUT))
+  })
+})
+
+// Scene: the user chose the game's own mixes of a place with grass, sand, water and snow
+// (04.12.2026).
+describe('backgroundNumbers on the mixes', () => {
+  it("gives a mix the zone, season and variant of its base on its ground's terrain", () => {
+    const numbers = backgroundNumbers(INPUT)
+    const [sand, snow] = [terrainOf('TILE_CLASS_SAND'), terrainOf('TILE_CLASS_SNOW')]
+    expect(numbers.route_19_sand).toEqual({ ...numbers.route_19, terrain: sand })
+    const winter = numbers.aspertia_city_winter
+    expect(numbers.aspertia_city_winter_snow).toEqual({ ...winter, terrain: snow })
+    const winterOf = enumAround(INPUT.seasons, 'SEASON_WINTER').SEASON_WINTER
+    const chasm = { ...numbers.giant_chasm, terrain: snow, season: winterOf }
+    expect(numbers.giant_chasm_winter_snow).toEqual(chasm)
+  })
+})
+
+// Scene: the pin moves, and the table makes one mix more or one less than the set holds.
+describe('backgroundNumbers on a table whose mixes differ from the set', () => {
+  /** The input with the tunnel's row changed at the terrain of `tile`. */
+  const tunnelAt = (tile: string, change: (row: Row, at: number, path: number) => void) =>
+    withRows((rows) => {
+      const tunnel = rows[battleBg('clay_tunnel')]
+      if (tunnel === undefined) throw new Error('the fixture lacks a row')
+      change(tunnel, terrainOf(tile), terrainOf('TILE_CLASS_NORMAL'))
+    })
+
+  it('throws by name on a mix that the set neither holds nor leaves out', () => {
+    const snowy = tunnelAt('TILE_CLASS_SNOW', (row, at, path) => {
+      row.fields[at] = row.fields[path] ?? 0
+    })
+    expect(() => backgroundNumbers(snowy)).toThrow(
+      'the table makes the mix clay_tunnel_snow, which the set neither holds nor leaves out',
+    )
+  })
+
+  it('throws by name and reason on a mix of the set that the table does not make', () => {
+    const other = tunnelAt('TILE_CLASS_SAND', (row, at) => {
+      row.fields[at] = (row.fields[at] ?? 0) + 1
+    })
+    expect(() => backgroundNumbers(other)).toThrow(
+      'the table makes no mix clay_tunnel_sand: it shows another backdrop',
+    )
+    const own = tunnelAt('TILE_CLASS_SAND', (row, at, path) => {
+      row.stages[at] = row.stages[path] ?? 0
+    })
+    expect(() => backgroundNumbers(own)).toThrow('clay_tunnel and clay_tunnel_sand look the same')
   })
 })

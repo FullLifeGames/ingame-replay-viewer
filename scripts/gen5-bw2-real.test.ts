@@ -297,6 +297,7 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
       'OVERLAY_NONE',
       'SND_CHANNEL_MASK_ALL',
       'CONFIG_TEXT_SPEED_FAST',
+      'CONFIG_BATTLE_STYLE_SET',
       'CHAR_EOM',
       'BTL_STYLE_SINGLE',
       'BTL_STYLE_DOUBLE',

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { directEntry } from './direct-entry'
 import { ENTRY, ROUTINE } from './direct-entry.fixtures'
+import { discSteps, DRAWN_LINE } from './disc'
+import { STAGE } from './disc.fixtures'
 import { takeover } from './direct-takeover'
 import { numbersSteps } from './hp-numbers'
 import { GAUGE } from './hp-numbers.fixtures'
@@ -125,6 +127,56 @@ describe('directEntry', () => {
     expect(hidden.steps[mark + 1]).toMatchObject({ kind: 'write', name: 'hide-numbers' })
     expect(hidden.watch).toEqual(watch)
     expect(hidden.hpNumbers).toBe('HP numbers: hidden in the near box')
+  })
+
+  // Scene: in a film set with the option on, the disc's hide waits for the stage once the gauges
+  // stand and writes before the screen fades in; every other step stays as it was.
+  it("with the disc hidden in a film set puts until stage and write hide-disc after the HP numbers' steps", () => {
+    const film = { ...SIDES, background: 'studio_11_1', hpNumbers: GAUGE } as const
+    const numbers = directEntry(ENTRY, ROUTINE, film, BATTLE)
+    const hidden = directEntry(ENTRY, ROUTINE, { ...film, disc: STAGE }, BATTLE)
+    const after = at('mark battle-start') + 3
+    const mash = untilOf('battle-start')?.mash
+    expect(hidden.steps).toEqual([
+      ...numbers.steps.slice(0, after),
+      ...discSteps(STAGE, film, mash).steps,
+      ...numbers.steps.slice(after),
+    ])
+    expect(hidden.steps.slice(after - 2, after + 2).map((step) => step.kind)).toEqual([
+      'until',
+      'write',
+      'until',
+      'write',
+    ])
+    expect(hidden.disc).toBe('disc: hidden in a film set')
+    expect(numbers.disc).toBe(DRAWN_LINE)
+    expect(hidden.hpNumbers).toBe(numbers.hpNumbers)
+  })
+
+  it('with the disc hidden and the HP numbers shown puts the hide right after mark battle-start', () => {
+    const film = { ...SIDES, background: 'studio_11_1' } as const
+    const drawn = directEntry(ENTRY, ROUTINE, film, BATTLE).steps
+    const hidden = directEntry(ENTRY, ROUTINE, { ...film, disc: STAGE }, BATTLE)
+    const mark = at('mark battle-start') + 1
+    const mash = untilOf('battle-start')?.mash
+    expect(hidden.steps).toEqual([
+      ...drawn.slice(0, mark),
+      ...discSteps(STAGE, film, mash).steps,
+      ...drawn.slice(mark),
+    ])
+    expect(hidden.hpNumbers).toBe('HP numbers: shown')
+  })
+
+  // Scene: the default keeps every frame of #161.
+  it('keeps every step outside the film sets, in a double and with the option off', () => {
+    const film = { ...SIDES, background: 'studio_11_1' } as const
+    const outside = directEntry(ENTRY, ROUTINE, { ...SIDES, disc: STAGE }, BATTLE)
+    expect(outside.steps).toEqual(steps)
+    expect(outside.disc).toBe(DRAWN_LINE)
+    const double = { ...film, style: 'double' } as const
+    const asked = directEntry(ENTRY, ROUTINE, { ...double, disc: STAGE }, BATTLE)
+    expect(asked.steps).toEqual(directEntry(ENTRY, ROUTINE, double, BATTLE).steps)
+    expect(directEntry(ENTRY, ROUTINE, film, BATTLE).disc).toBe(DRAWN_LINE)
   })
 
   it("keeps a double's steps and says its near boxes keep the numbers", () => {

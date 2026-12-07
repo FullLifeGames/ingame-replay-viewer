@@ -6,6 +6,8 @@ import { REPLAY_NUMBERS } from './backend/replay.fixtures.ts'
 import { battleRefs } from './battle-check.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
 import { ENTRY, ROUTINE } from './direct-entry.fixtures.ts'
+import { DRAWN_LINE, stageChecks } from './disc.ts'
+import { STAGE } from './disc.fixtures.ts'
 import { GAUGE } from './hp-numbers.fixtures.ts'
 import { SHOWN_LINE } from './hp-numbers.ts'
 import { type MacroStep, macroPlayer } from './macro.ts'
@@ -30,6 +32,7 @@ const NUMBERS = {
   },
   adapterCommands: { BTL_ACMD_SELECT_ACTION: 0x2e, BTL_ACMD_SERVER_CMD: 0x31 },
   adapterStates: { BTL_ADAPTER_STATE_IDLE: 0x07 },
+  stage: STAGE,
 } as unknown as Bw2Numbers
 
 const mon = (species: string, ability: string) =>
@@ -120,7 +123,23 @@ describe('entryRun', () => {
 describe('entryRun for live play', () => {
   it("leaves the near box's HP numbers shown", () => {
     expect(entryRun(REPLAY, NUMBERS, ROUTINE).hpNumbers).not.toBe(SHOWN_LINE)
-    expect(entryRun(REPLAY, NUMBERS, ROUTINE, 'shown').hpNumbers).toBe(SHOWN_LINE)
+    expect(entryRun(REPLAY, NUMBERS, ROUTINE, { hpNumbers: 'shown' }).hpNumbers).toBe(SHOWN_LINE)
+  })
+})
+
+// Scene: the option hides the pale disc in a film set from the next start (#182, J3 a); off, the
+// entry draws it as the game does.
+describe('entryRun with the disc', () => {
+  it('hides the disc in a film set when asked and says so in its line', () => {
+    const film = { ...REPLAY, background: 'studio_11_1' }
+    const drawn = entryRun(film, NUMBERS, ROUTINE)
+    const hidden = entryRun(film, NUMBERS, ROUTINE, { disc: 'hidden' })
+    expect(drawn.disc).toBe(DRAWN_LINE)
+    expect(hidden.disc).toBe('disc: hidden in a film set')
+    expect(untilOf(hidden.plan.steps, 'stage')).toMatchObject({ checks: stageChecks(STAGE) })
+    expect(hidden.plan.steps).toHaveLength(drawn.plan.steps.length + 2)
+    expect(hidden.hpNumbers).toBe(drawn.hpNumbers)
+    expect(entryRun(film, NUMBERS, ROUTINE, { disc: 'shown' }).plan).toEqual(drawn.plan)
   })
 })
 

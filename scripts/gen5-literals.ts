@@ -23,6 +23,7 @@ const NUMBERS_FILES = [
   'bw2-gauge-numbers.ts',
   'bw2-flow-numbers.ts',
   'bw2-action-numbers.ts',
+  'bw2-stage-numbers.ts',
 ].map((file) => join(REPO, 'src/gen5', file))
 
 /** The folders whose specs the check reads. */

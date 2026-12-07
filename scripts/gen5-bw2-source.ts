@@ -111,6 +111,9 @@ export const POKEBW2_FILES: readonly string[] = [
   'lib/nnsys/include/nnsys/g2d.h',
   'lib/nitro/include/nitro/gx.h',
   'lib/nitro/include/nitro/fx.h',
+  // The battle view's stage (#182): its grounds and their SRT matrices.
+  'src/battle/graphic/btlv_stage.c',
+  'include/gfl/g3d.h',
   // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
   // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
   ...Object.values(FORM_FILES),

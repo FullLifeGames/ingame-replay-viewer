@@ -11,6 +11,7 @@ import type { Gen5Hook, ReplayProgress, RunPlan, RunReport } from '../../gen5/ho
 import { entryRun, playerAdapter, playRun } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
+import type { DiscChoice } from './disc-option.ts'
 import { type LoadedReplay, loadReplay } from './replay-load.ts'
 import {
   endLine,
@@ -37,6 +38,8 @@ export interface PlayerDeps {
   repeat: (tick: () => void) => () => void
   /** Hears the end line once, at the play's end, for the list beside the game. */
   ended?: (line: string) => void
+  /** The page's option for the disc of a film set, read at each start (#182). */
+  disc: () => DiscChoice
 }
 
 /** A test replay as the picker offers it. */
@@ -109,7 +112,8 @@ class ReplayPlayer {
     if ('problem' in files) return this.stop(files.problem)
     try {
       const replay = loadReplay(await choice.load(), files.numbers)
-      const entry = entryRun(replay.replay, files.numbers, files.routine)
+      const disc = this.deps.disc()
+      const entry = entryRun(replay.replay, files.numbers, files.routine, { disc })
       this.deps.hook.queueRun(entry.plan)
       this.loaded = { ...replay, choice, numbers: files.numbers, every }
     } catch (error) {

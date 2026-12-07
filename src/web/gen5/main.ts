@@ -23,6 +23,7 @@ import { emulatorPaths } from '../../gen5/unpacker.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { fetchBuildFiles } from './build-load.ts'
 import { wireControls } from './controls.ts'
+import { discOption } from './disc-option.ts'
 import { fromBase64, sha256, toBase64 } from './codec.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
@@ -102,6 +103,7 @@ const frames = frameHook(manager, ram.ram)
 wrapRuntime(frames.preMainLoop)
 wrapGameManager(window, () => save)
 fixClock(frames.frame)
+const disc = discOption(() => localStorage)
 
 const player = replayPlayer({
   hook: { ...frames.calls, onRunEnd: frames.onRunEnd },
@@ -115,6 +117,7 @@ const player = replayPlayer({
     }
   },
   ended: showEnd,
+  disc: disc.read,
 })
 for (const { value, text } of replayOptions()) replayPicker?.add(new Option(text, value))
 
@@ -130,6 +133,7 @@ const live =
     say,
     buildFiles: () => fetchBuildFiles((url) => fetch(url)),
     chose: panel.chose,
+    disc: disc.read,
   })
 
 async function saveReport(game: GameManager): Promise<SaveReport> {
@@ -270,7 +274,7 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
 }
 
 input?.addEventListener('change', () => void guardPick(() => onPick(input), say))
-wireControls(settings, window.gen5)
+wireControls(settings, window.gen5, disc)
 
 if (live !== undefined && panel !== undefined) {
   if (replayPicker?.parentElement) replayPicker.parentElement.hidden = true

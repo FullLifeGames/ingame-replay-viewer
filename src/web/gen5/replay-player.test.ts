@@ -4,6 +4,7 @@ import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers'
 import { ENTRY, ROUTINE } from '../../gen5/direct-entry.fixtures'
+import { STAGE } from '../../gen5/disc.fixtures'
 import type { RunPlan, RunReport } from '../../gen5/hook'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { entryRun, MOMENT_GAP, playRun } from '../../gen5/replay-run'
@@ -49,6 +50,7 @@ const NUMBERS = {
   },
   adapterCommands: { BTL_ACMD_SELECT_ACTION: 0x2e, BTL_ACMD_SERVER_CMD: 0x31 },
   adapterStates: { BTL_ADAPTER_STATE_IDLE: 0x07 },
+  stage: STAGE,
 } as unknown as Bw2Numbers
 
 const ID = 'gen5ou-2718717830'
@@ -84,6 +86,7 @@ function setup(more: Partial<PlayerDeps> = {}) {
       said.push(text)
     },
     buildFiles: () => Promise.resolve({ numbers: NUMBERS, routine: ROUTINE }),
+    disc: () => 'shown',
     repeat: (tick) => {
       ticks.tick = tick
       return () => {
@@ -125,6 +128,16 @@ describe('replayPlayer.start', () => {
     expect(plans).toEqual([entryRun(LOADED.replay, NUMBERS, ROUTINE).plan])
     expect(said).toEqual([loadingLine(LABEL)])
     expect(player.progress()).toEqual({ phase: 'entry', replay: ID, block: 0, blocks: BLOCKS })
+  })
+
+  // Scene: the visitor ticked "Hide the pale disc"; the replay plays on a film set (#182, J3 a).
+  it('asks the entry for the disc as the option stands at the start', async () => {
+    let disc: 'hidden' | 'shown' = 'hidden'
+    const { player, plans } = setup({ disc: () => disc })
+    await player.start(CHOICE, '')
+    disc = 'shown'
+    expect(plans).toEqual([entryRun(LOADED.replay, NUMBERS, ROUTINE, { disc: 'hidden' }).plan])
+    expect(plans[0]).not.toEqual(entryRun(LOADED.replay, NUMBERS, ROUTINE).plan)
   })
 
   // Scene: the list beside the game shows the loaded replay's rows before the emulator starts.

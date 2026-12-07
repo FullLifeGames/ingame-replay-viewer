@@ -12,6 +12,7 @@ import { adapterWrites, holdWrites } from './adapter.ts'
 import { sealParties } from './backend/party-mon.ts'
 import { type Gen5Block, GEN5_REPLAY_VERSION, type Gen5Replay } from './backend/replay.ts'
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
+import type { StageNumbers } from './bw2-stage-numbers.ts'
 import type { AdapterNumbers, EntryNumbers, ServerCmdTable, TextBoxNumbers } from './bw2-numbers.ts'
 import { type DirectEntry, directEntry } from './direct-entry.ts'
 import { mark, type MacroStep, wait } from './macro.ts'
@@ -181,8 +182,8 @@ export function replayPlan(replay: Gen5Replay, setup: ReplaySetup): MacroStep[] 
 }
 
 /** What the direct entry is built from: the entry's numbers, the routine's build, the Pokémon
- * format, the battle's checks, the pokebw2 commit of the numbers and, to hide the near box's HP
- * numbers, the gauge's numbers. */
+ * format, the battle's checks, the pokebw2 commit of the numbers, to hide the near box's HP
+ * numbers the gauge's numbers, and to hide the disc of a film set the stage's. */
 interface EntryInput {
   entry: EntryNumbers
   routine: RoutineBuild
@@ -190,22 +191,25 @@ interface EntryInput {
   checks: readonly RamCheck[]
   pin: string
   gauge?: GaugeNumbers | undefined
+  stage?: StageNumbers | undefined
 }
 
 /** The direct entry from power-on to the action menu with the replay's parties sealed, its
- * trainer names, the far trainer's class and the background, and the near box's HP numbers
- * hidden when the gauge comes in (a replay is a single), once the replay is checked; its notes
- * start with the names cut in a Pokémon. */
+ * trainer names, the far trainer's class and the background, the near box's HP numbers hidden
+ * when the gauge comes in (a replay is a single) and a film set's disc when the stage does, once
+ * the replay is checked; its notes start with the names cut in a Pokémon. */
 export function replayEntry(replay: Gen5Replay, input: EntryInput): DirectEntry {
   checkReplay(replay, input.pin)
   const { parties, notes } = sealParties(replay.parties, input.format)
   const hpNumbers = input.gauge && { hpNumbers: input.gauge }
+  const disc = input.stage && { disc: input.stage }
   const { trainers: names, opponentClass, background } = replay
   const sides = {
     names,
     parties,
     style: 'single',
     ...hpNumbers,
+    ...disc,
     opponentClass,
     background,
   } as const

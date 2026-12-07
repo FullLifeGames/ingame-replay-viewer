@@ -26,6 +26,7 @@ import type { ReadRam } from '../../gen5/ram-check.ts'
 import { entryRun, playerAdapter } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { LiveBattle } from '../../live/battle.ts'
+import type { DiscChoice } from './disc-option.ts'
 import { LiveFollow } from './live-follow.ts'
 import {
   errorLine,
@@ -57,6 +58,8 @@ export interface LiveDeps {
   buildFiles: () => Promise<Files | { problem: string }>
   /** Each choice as the page hands it out, for the add-on. */
   chose?: (choice: LiveChoice) => void
+  /** The page's option for the disc of a film set, read at each start (#182). */
+  disc: () => DiscChoice
 }
 
 /** The run in hand: the entry, a round, or a close; a menu's request and the log it stood on,
@@ -186,7 +189,8 @@ class LivePlayer {
     const { launch } = this
     const { replay } = this.battle
     if (replay === undefined || launch === undefined) return
-    const { plan } = entryRun(replay, numbers, routine, 'shown')
+    const disc = this.deps.disc()
+    const { plan } = entryRun(replay, numbers, routine, { hpNumbers: 'shown', disc })
     const { request, log } = this.battle.battle
     this.queue({ kind: 'entry', plan, request, log })
     this.begun = true

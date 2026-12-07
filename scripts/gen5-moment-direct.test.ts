@@ -68,6 +68,7 @@ describe('sessionPlan', () => {
       'opponent.party.pkms[0]',
     ])
     expect(fields).toContain('battleStyle')
+    expect(fields).toContain('config.battleStyle')
     expect(plan.watch.map((ref) => ref.name)).toEqual([
       'manager.queued',
       'manager.nextFunctions',

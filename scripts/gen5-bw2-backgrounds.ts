@@ -6,10 +6,17 @@
 // TILE_CLASS_BATTLE_TERRAINS (map_attr.c): a path's, where a trainer spots the player, or the
 // grass's, which turns with the season. The backgrounds that no zone names come from the game's own
 // setups of special battles (gen5-bw2-battle-rooms.ts), and the film sets of Pokéstar Studios from
-// places past the end of the rows' lists (gen5-bw2-studio.ts). Part of build/gen5/bw2.json under
+// places past the end of the rows' lists (gen5-bw2-studio.ts). A mix takes its base's zone and
+// season on the tile class of its ground (gen5-bw2-mixes.ts). Part of build/gen5/bw2.json under
 // `entry.backgrounds`; the errors name backgrounds, zones, files and tables and show no number of
 // pokebw2.
-import { type BackgroundName, BACKGROUNDS } from '../src/gen5/background.ts'
+import {
+  type BackgroundName,
+  BACKGROUNDS,
+  isFilmSet,
+  isMix,
+  type MixName,
+} from '../src/gen5/background.ts'
 import type { BackgroundNumbers } from '../src/gen5/bw2-numbers.ts'
 import {
   type BackgroundRow,
@@ -22,7 +29,21 @@ import {
 import { closingBrace, enumAround, literal } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { parsed } from './gen5-bw2-json.ts'
-import { type Resources, type StudioName, studioPlaces } from './gen5-bw2-studio.ts'
+import {
+  checkMixes,
+  mixesOf,
+  mixSource,
+  type MixTables,
+  type ZoneSource,
+} from './gen5-bw2-mixes.ts'
+import {
+  backdropReader,
+  groundReader,
+  type Resources,
+  type StudioName,
+  studioPlaces,
+  type StudioTables,
+} from './gen5-bw2-studio.ts'
 import { listConstants } from './gen5-bw2-trainer.ts'
 
 /** The files the reader takes, by role, besides the zones' own files. */
@@ -34,13 +55,6 @@ export const BACKGROUND_SOURCES = {
   seasons: 'include/system/season.h',
   zoneList: 'generated/zones.txt',
   ...ROOM_SOURCES,
-}
-
-/** Where a background's numbers come from: its zone, the tile class of its ground and its season. */
-interface ZoneSource {
-  zone: string
-  tile: 'TILE_CLASS_NORMAL' | 'TILE_CLASS_GRASS'
-  season: 'SEASON_SPRING' | 'SEASON_SUMMER' | 'SEASON_AUTUMN' | 'SEASON_WINTER'
 }
 
 /** A trainer battle on a path of `zone`, in spring. */
@@ -56,8 +70,11 @@ const grass = (zone: string, season: ZoneSource['season']): ZoneSource => ({
   season,
 })
 
-/** The source of each background whose row its zone names. */
-const ZONE_BACKGROUNDS: Record<Exclude<BackgroundName, RoomName | StudioName>, ZoneSource> = {
+/** The source of each background whose row its zone names, but the mixes. */
+const ZONE_BACKGROUNDS: Record<
+  Exclude<BackgroundName, RoomName | StudioName | MixName>,
+  ZoneSource
+> = {
   route_19: path('route_19'),
   castelia_city: path('castelia_city'),
   lostlorn_forest: path('lostlorn_forest'),
@@ -102,10 +119,18 @@ const ROOM_ZONES: Record<RoomName, ZoneSource> = {
 
 /** The zone of every film set: the gym, whose floor on a path lies under the Pokémon there. */
 const FILM_ZONE = path('castelia_city_gym')
-const isFilm = (name: BackgroundName): name is StudioName => name.startsWith('studio_')
+const isFilm = (name: BackgroundName): name is StudioName => isFilmSet(name)
 
-const sourceOf = (name: BackgroundName): ZoneSource =>
-  isFilm(name) ? FILM_ZONE : { ...ZONE_BACKGROUNDS, ...ROOM_ZONES }[name]
+/** The source of a zone's background of the set that is no mix, by name. */
+const zoneSource = (name: string): ZoneSource | undefined =>
+  Object.hasOwn(ZONE_BACKGROUNDS, name)
+    ? ZONE_BACKGROUNDS[name as keyof typeof ZONE_BACKGROUNDS]
+    : undefined
+
+function sourceOf(name: BackgroundName): ZoneSource {
+  if (isFilm(name)) return FILM_ZONE
+  return isMix(name) ? mixSource(name, zoneSource) : { ...ZONE_BACKGROUNDS, ...ROOM_ZONES }[name]
+}
 
 /** The file of each zone that names a row of the set, by the zone's name. */
 export const ZONE_FILES: Readonly<Record<string, string>> = Object.fromEntries(
@@ -151,28 +176,30 @@ function tileTerrainsOf(source: string): Record<string, number> {
 }
 
 /** The film sets' places, on the gym's floor. */
-function filmsOf(input: BackgroundInput, rows: BackgroundRow[], terrains: Record<string, number>) {
-  const row = rows[battleBg(input, FILM_ZONE.zone)]
+function filmsOf(input: BackgroundInput, tables: StudioTables, terrains: Record<string, number>) {
+  const row = tables.rows[battleBg(input, FILM_ZONE.zone)]
   const floor = row?.stages[valueIn(terrains, FILM_ZONE.tile, TERRAIN_TABLE)]
-  const resources = (key: 'fields' | 'stages') => listOf(input, key) as Resources[]
-  const tables = { rows, fields: resources('fields'), stages: resources('stages') }
   return studioPlaces(BACKGROUNDS.filter(isFilm), tables, Number(floor))
 }
 
-/** The tables that every background reads. */
+/** The tables that every background reads, and what a backdrop and a ground show in a variant. */
 function tablesOf(input: BackgroundInput) {
   const rows = rowsOf(input)
-  const backdrops = listOf(input, 'fields').length
+  const fields = listOf(input, 'fields') as Resources[]
+  const stages = listOf(input, 'stages') as Resources[]
   const tileTerrains = tileTerrainsOf(input.tileTerrains)
-  const rooms = battleRooms(input, { rows, backdrops, tileTerrains })
+  const rooms = battleRooms(input, { rows, backdrops: fields.length, tileTerrains })
+  const films = filmsOf(input, { rows, fields, stages }, tileTerrains)
   return {
     rows,
-    backdrops,
-    grounds: listOf(input, 'stages').length,
+    backdrops: fields.length,
+    grounds: stages.length,
     tileTerrains,
     seasons: enumAround(input.seasons, 'SEASON_SPRING'),
     zones: listConstants(input.zoneList),
-    rooms: { ...rooms, ...filmsOf(input, rows, tileTerrains) } as Record<string, Room>,
+    rooms: { ...rooms, ...films } as Record<string, Room>,
+    backdropModel: backdropReader(fields).model,
+    groundModels: groundReader(stages, true),
   }
 }
 
@@ -194,11 +221,9 @@ function valueIn(values: Readonly<Record<string, number>>, name: string, table: 
   return value
 }
 
-/** The numbers of the background `name`: what the game's own setup gives, and the rest from its
- * zone. */
-function numbersOf(input: BackgroundInput, tables: Tables, name: BackgroundName) {
-  const { zone, tile, season } = sourceOf(name)
-  const room = tables.rooms[name] ?? {}
+/** The numbers of a background from `source`, but what the game's own setup gives (`room`). */
+function numbersFrom(input: BackgroundInput, tables: Tables, source: ZoneSource, room: Room = {}) {
+  const { zone, tile, season } = source
   return {
     bgType: room.bgType ?? battleBg(input, zone),
     terrain: room.terrain ?? valueIn(tables.tileTerrains, tile, TERRAIN_TABLE),
@@ -208,36 +233,70 @@ function numbersOf(input: BackgroundInput, tables: Tables, name: BackgroundName)
   }
 }
 
-/** What the background `name` shows, as one text: its backdrop, ground, season and variant, checked
- * to be there. A film set's place was found by what it shows. */
+/** What `numbers` show: the backdrop's model in the variant that the row's seasons pick, and the
+ * whole look with the ground's models, the row's light and the setup's variant flag. Animations
+ * stay out: a season whose variant lacks one shows the same place without it. Where the table
+ * lacks a part, what it lacks, in words. */
+function sceneAt(tables: Tables, numbers: BackgroundNumbers) {
+  const { bgType, terrain, season, alternateFieldVariant } = numbers
+  const row = tables.rows[bgType]
+  if (row === undefined) return 'has no row in the background table'
+  const [backdrop, ground] = [row.fields[terrain], row.stages[terrain]]
+  if (!inside(backdrop, tables.backdrops)) return 'shows no backdrop'
+  if (!inside(ground, tables.grounds)) return 'shows no ground'
+  const variant = row.seasonal === true ? season : 0
+  const shown = String(tables.backdropModel(Number(backdrop), variant))
+  const parts = [shown, 'on', tables.groundModels(Number(ground), variant), row.light === true]
+  return { backdrop: shown, look: [...parts, alternateFieldVariant].join(' ') }
+}
+
+/** What `numbers` show, checked to be there; `name` labels the errors. */
+function sceneOf(tables: Tables, name: string, numbers: BackgroundNumbers) {
+  const scene = sceneAt(tables, numbers)
+  if (typeof scene === 'string') throw bw2Error(`${name} ${scene}`)
+  return scene
+}
+
+/** What the background `name` shows, as one text, checked: a season needs a row with seasons. A
+ * film set's place was found by what it shows. */
 function lookOf(tables: Tables, name: BackgroundName, numbers: BackgroundNumbers): string {
   const { shown } = tables.rooms[name] ?? {}
   if (shown !== undefined) return shown
-  const { bgType, terrain, season, alternateFieldVariant } = numbers
-  const row = tables.rows[bgType]
-  if (row === undefined) throw bw2Error(`${name} has no row in the background table`)
-  const [backdrop, ground] = [row.fields[terrain], row.stages[terrain]]
-  if (!inside(backdrop, tables.backdrops)) throw bw2Error(`${name} shows no backdrop`)
-  if (!inside(ground, tables.grounds)) throw bw2Error(`${name} shows no ground`)
-  if (sourceOf(name).season !== 'SEASON_SPRING' && row.seasonal !== true) {
+  const { look } = sceneOf(tables, name, numbers)
+  if (sourceOf(name).season !== 'SEASON_SPRING' && tables.rows[numbers.bgType]?.seasonal !== true) {
     throw bw2Error(`${name} has no seasons`)
   }
-  return [backdrop, ground, season, alternateFieldVariant].join(' ')
+  return look
+}
+
+/** The walk over the mixes' places, from the set's zones and the looks of its backgrounds. */
+function walkOf(input: BackgroundInput, tables: Tables, looks: Map<string, string>): MixTables {
+  return {
+    bases: Object.entries(ZONE_BACKGROUNDS),
+    seasonal: (zone) => tables.rows[battleBg(input, zone)]?.seasonal === true,
+    terrain: (tile) => valueIn(tables.tileTerrains, tile, TERRAIN_TABLE),
+    shows: (source) => {
+      const scene = sceneAt(tables, numbersFrom(input, tables, source))
+      return typeof scene === 'string' ? undefined : scene
+    },
+    looks: new Map([...looks].filter(([, name]) => !isMix(name as BackgroundName))),
+  }
 }
 
 /** Each background of BACKGROUNDS by name with its numbers, checked: each shows a backdrop and a
- * ground, a season changes its look, and no two look the same. */
+ * ground, a season changes its look, no two show the same, and the set holds every mix that the
+ * table makes but those it leaves out, and no other. */
 export function backgroundNumbers(input: BackgroundInput): Record<string, BackgroundNumbers> {
   const tables = tablesOf(input)
   const looks = new Map<string, string>()
-  return Object.fromEntries(
-    BACKGROUNDS.map((name) => {
-      const numbers = numbersOf(input, tables, name)
-      const look = lookOf(tables, name, numbers)
-      const other = looks.get(look)
-      if (other !== undefined) throw bw2Error(`${other} and ${name} look the same`)
-      looks.set(look, name)
-      return [name, numbers]
-    }),
-  )
+  const numbers = BACKGROUNDS.map((name) => {
+    const values = numbersFrom(input, tables, sourceOf(name), tables.rooms[name])
+    const look = lookOf(tables, name, values)
+    const other = looks.get(look)
+    if (other !== undefined) throw bw2Error(`${other} and ${name} look the same`)
+    looks.set(look, name)
+    return [name, values] as const
+  })
+  checkMixes(BACKGROUNDS.filter(isMix), mixesOf(walkOf(input, tables, looks)))
+  return Object.fromEntries(numbers)
 }
