@@ -44,9 +44,6 @@ export interface PartyState {
   /** Follows the end of a disguise: the real Pokémon becomes the alias of the one in place until
    * it leaves; throws by name when the disguise does not stand in place. */
   alias(event: EventOf<'replace'>): void
-  /** Whether `side` can have shown a disguise: a Pokémon that can have Illusion, or a Pokémon sent
-   * in for itself. */
-  disguises(side: Side): boolean
   /** The Pokémon that a move at `ref` aims at: the one in place where that fainted. The log names
    * the real Pokémon there when a disguised one fainted with no end of its disguise. */
   targetOf(ref: PokemonRef): PokemonRef
@@ -140,7 +137,6 @@ export function partyState(
   const fainted = new Set<string>()
   const down = new Set<Side>()
   const aliases = new Map<Side, number>()
-  const posed = new Set<Side>()
   const party: Party = { script, orders, fainted, down, aliases }
   return {
     order: (side) => orders[side],
@@ -158,7 +154,6 @@ export function partyState(
       const slot = orders[side].indexOf(index)
       orders[side] = sendInSwap(orders[side], FRONT_SLOT, slot)
       aliases.delete(side)
-      if (slot === FRONT_SLOT) posed.add(side)
       return down.delete(side) ? { slot } : { slot, out }
     },
     faint(ref) {
@@ -175,8 +170,6 @@ export function partyState(
       }
       aliases.set(side, event.who.index)
     },
-    disguises: (side) =>
-      posed.has(side) || script.teams[side].some(({ species }) => canPose(species)),
     targetOf: (ref) =>
       down.has(ref.side) && aliases.get(ref.side) !== ref.index ? frontOf(party, ref.side) : ref,
     gameRef: (ref) => gameRefOf(party, ref),

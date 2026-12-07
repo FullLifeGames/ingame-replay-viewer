@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { replayScript, scriptOf } from '../../script/testing.ts'
+import { NEXT, replayScript, scriptOf } from '../../script/testing.ts'
+import { writeScript } from './moves.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
+import { setConditionOp } from './status.ts'
 import { cmd, FAR, known, sendIn, SWITCH_OUT, writtenAt } from './switch-testing.ts'
 
 // The invented battle of switch-testing.ts: Tyranitar, mon ID 10, leads for Bob at position 1,
@@ -74,5 +76,26 @@ describe('Natural Cure as its Pokémon leaves', () => {
       'SC_OP_CURE_CONDITION',
       'SC_SET_GAUGE_STATUS',
     ])
+  })
+})
+
+// Scene: Tyranitar, badly poisoned in a Gen 2 battle, goes back to Bob and comes in again (the
+// shape of census replay gen2ou-2717954053). Gen 1 and 2 turn bad poison into poison on a switch,
+// and the log names `psn` at the send-in; Black 2 keeps bad poison. The game's Pokémon then holds
+// another status than the log's, so the send-in sets the log's, with no disguise on the field
+// (#162, G3).
+describe('a status that the log changes at a send-in', () => {
+  it('sets the poison of a Gen 2 Pokémon that left badly poisoned', () => {
+    const lines = [
+      ...TOXIC,
+      SKARMORY_IN,
+      '|turn|3',
+      '|switch|p2a: Tyranitar|Tyranitar, M|100/100 psn',
+    ]
+    const script = { ...scriptOf('|turn|1', ...lines), gen: 2 }
+    const { actions } = writeScript(script, NUMBERS)
+    const commands = actions.flat().flatMap((one) => (one.line === NEXT + 6 ? one.commands : []))
+    const poison = setConditionOp({ numbers: NUMBERS }, 10, 'psn')
+    expect(commands.slice(-4)).toEqual([poison, ...sendIn(FAR, 1, 3)])
   })
 })
