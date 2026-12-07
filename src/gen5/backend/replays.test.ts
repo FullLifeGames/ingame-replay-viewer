@@ -56,9 +56,10 @@ const UNNAMED_IDS = new Set(
 )
 
 /** What a detail never holds (#170): a cause in the code's words, the row kind's "does not play
- * yet" again, a constant of a game, or an ID of the protocol such as `perish3`. */
+ * yet" again, a side where the log line shows whose Pokémon it is, a constant of a game, or an ID
+ * of the protocol such as `perish3`. */
 const DEVELOPER_WORDS =
-  /no sequence|a kind it does not play|a look alone|does not play|\byet\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[a-z]+\d+\b/
+  /no sequence|a kind it does not play|a look alone|does not play|\byet\b|\b(?:near|far) side\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[a-z]+\d+\b/
 
 /** Whether `detail` holds developer's words or an unnamed ID outside the names it quotes. */
 function developerWords(detail: string): boolean {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
+import { heldItemDetail, monNameWords, nameCutDetail } from '../../script/details-team.ts'
 import { unplayedDetail } from '../../script/details.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
@@ -201,8 +202,7 @@ describe('a Gen 5 replay from a battle script', () => {
       {
         line: 4,
         kind: 'item',
-        detail:
-          'the near side’s Snorlax holds Miracle Berry, which Black 2 lacks: it holds no item',
+        detail: heldItemDetail('Snorlax', 'Miracle Berry'),
       },
       {
         line: 9,
@@ -298,8 +298,16 @@ describe('a name past the room the game keeps for it', () => {
       {
         line: 191,
         kind: 'name',
-        detail: 'the name of the far side’s Heracross "Come on and Slam" shows as "Come on and S"',
+        detail: nameCutDetail(monNameWords('Heracross'), 'Come on and Slam', 'Come on and S'),
       },
+    ])
+  })
+
+  // Scene: the room ends right after a space, so the game shows "Come on and " and the space
+  // shows as nothing; the row names the name as a viewer reads it (#170).
+  it('a name cut after a space shows without the space', () => {
+    expect(cutsOf(NICKNAMED, { nickname: 13 }).map((one) => one.detail)).toEqual([
+      `Heracross's name "Come on and Slam" shows as "Come on and"`,
     ])
   })
 

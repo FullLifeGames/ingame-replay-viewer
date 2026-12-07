@@ -5,11 +5,11 @@
 // as it comes in is listed with what the game shows (#109, lane plan D4), and a side whose team
 // size exceeds the members the log shows is listed once (#139, D5). Pure: the font's
 // characters and the switch-in abilities come in from build/gen5/bw2.json.
+import { leadAbilityDetail, monNameWords, teamSizeDetail } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { PreviewMember, Side, TeamMember } from '../../script/types.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
-import { monNameWhat } from './name-cuts.ts'
 import { baseSpecie, constantMatches } from './names.ts'
 import type { PartyMon } from './party-mon.ts'
 import { type RevealedSet, revealedSets } from './revealed.ts'
@@ -45,7 +45,7 @@ export function partyMon(
   const base = baseSpecie(species).name
   const ruled = ruledSet({ set, species, side, line }, gen, rule)
   const name = member.name ?? base
-  const fit = fitName(name, chars, { line, what: monNameWhat(side, species) })
+  const fit = fitName(name, chars, { line, what: monNameWords(species) })
   const mon: PartyMon = {
     species,
     name: fit.text,
@@ -125,9 +125,7 @@ function teamFallbacks(script: BattleScript, parties: Record<Side, PartyMon[]>):
     if (event.kind !== 'teamSize') return []
     const shown = parties[event.side].length
     if (event.size <= shown) return []
-    const held = shown === 1 ? 'that one' : `those ${String(shown)}`
-    const detail = `the log shows ${String(shown)} of the ${event.side} side’s ${String(event.size)} Pokémon: Black 2’s party holds ${held}`
-    return [{ line: event.line, kind: 'team', detail }]
+    return [{ line: event.line, kind: 'team', detail: teamSizeDetail(shown, event.size) }]
   })
 }
 
@@ -171,7 +169,6 @@ export function leadAbilityFallbacks(
     const ability = ruledAbility(set, species, script.gen)
     if (set.ability !== undefined || ability === undefined) return []
     if (!memberIn.some((one) => constantMatches(one, ability))) return []
-    const detail = `Black 2 shows the ${ability} of the ${event.who.side} side’s ${species} as it comes in`
-    return [{ line: event.line, kind: 'game', detail }]
+    return [{ line: event.line, kind: 'game', detail: leadAbilityDetail(ability, species) }]
   })
 }

@@ -1,0 +1,61 @@
+// The words of the details about the teams (#170), beside the event words of details.ts: one
+// table, split by the file ceiling. Black 2's backend calls them for a Pokémon's set, item, name
+// and moves, a team's size, a lead's ability and an avatar. A row's log line already shows whose
+// Pokémon or team it is, so a detail names a Pokémon by its species and no side.
+import type { Side } from './types.ts'
+
+/** How a detail names a trainer's name; the two trainers have no species to tell them apart. */
+export const trainerNameWords = (side: Side): string => `the ${side} trainer’s name`
+
+/** How a detail names a Pokémon's name. */
+export const monNameWords = (species: string): string => `${species}'s name`
+
+/** A name past the room the game keeps for it, which shows as `shown`; a space where the room
+ * ends shows as nothing, so the detail leaves it out. */
+export const nameCutDetail = (what: string, name: string, shown: string): string =>
+  `${what} "${name}" shows as "${shown.trimEnd()}"`
+
+/** A character of a name or a printed line that the game's font lacks, which shows as
+ * `replacement`. */
+export const fontCharacterDetail = (
+  what: string,
+  text: string,
+  char: string,
+  replacement: string,
+): string => `${what} "${text}" shows "${replacement}" for "${char}"`
+
+/** The ability the game gives a Pokémon the log reveals nothing of: its first in the battle's
+ * generation, or none where that generation knows no ability. */
+export interface GivenAbility {
+  readonly ability: string
+  readonly gen: number
+}
+
+/** A Pokémon the log reveals no move, item or ability of, and what the game gives it. */
+export function unrevealedSetDetail(species: string, given: GivenAbility | undefined): string {
+  if (given === undefined) return `the game gives ${species} no moves, item or ability`
+  const { ability, gen } = given
+  return `the game gives ${species} ${ability}, its first ability in Gen ${String(gen)}, and no moves or item`
+}
+
+/** An item the log reveals and the game lacks, so the Pokémon holds none. */
+export const heldItemDetail = (species: string, item: string): string =>
+  `${species} holds ${item} in the log and no item in the game`
+
+/** A team of `size` of which the log shows `shown`, the members the game's team holds. */
+export function teamSizeDetail(shown: number, size: number): string {
+  const held = shown === 1 ? 'that one' : `those ${String(shown)}`
+  return `the team has ${String(size)} Pokémon and the log shows ${String(shown)}, so the game's team holds ${held}`
+}
+
+/** A lead's ability that the log leaves out and the game shows as the lead comes in. */
+export const leadAbilityDetail = (ability: string, species: string): string =>
+  `the game shows the ${ability} of ${species} as it comes in`
+
+/** A move the log reveals after four others; the game holds the first four. */
+export const extraMoveDetail = (species: string, move: string): string =>
+  `${species} uses ${move} after its first four moves, which the game holds`
+
+/** An avatar that spells no trainer class of the game, which shows `standIn`, a class's words. */
+export const avatarClassDetail = (standIn: string): string =>
+  `the game shows ${/^[AEIOU]/.test(standIn) ? 'an' : 'a'} ${standIn}`

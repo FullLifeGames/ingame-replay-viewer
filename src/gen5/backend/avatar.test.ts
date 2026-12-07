@@ -2,6 +2,7 @@
 // trainer class of the game is listed.
 import { describe, expect, it } from 'vitest'
 
+import { avatarClassDetail } from '../../script/details-team.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
 import { buildGen5Replay } from './replay.ts'
@@ -57,9 +58,7 @@ describe('an avatar with no trainer class in the game', () => {
       playerLine('far', 2, '266'),
     )
     expect(opponentClass).toBe('TRAINER_CLASS_YOUNGSTER')
-    expect(rows).toEqual([
-      { line: 2, kind: 'avatar', detail: 'no trainer class in the game matches "266"' },
-    ])
+    expect(rows).toEqual([{ line: 2, kind: 'avatar', detail: avatarClassDetail('Youngster') }])
   })
 
   it('lists none for a side with no avatar, nor for a youngster', () => {

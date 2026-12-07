@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { teamSizeDetail, unrevealedSetDetail } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
 import type { Side } from '../../script/types.ts'
@@ -120,26 +121,19 @@ describe('a member the log reveals nothing of', () => {
       {
         line: firstIn(GEN4, 'far', 'Latias'),
         kind: 'set',
-        detail:
-          'the log shows no move, item or ability of the far side’s Latias: Black 2 holds it ' +
-          'with no move, no item and Levitate, its species’ first ability in Gen 4',
+        detail: unrevealedSetDetail('Latias', { ability: 'Levitate', gen: 4 }),
       },
       {
         line: firstIn(GEN4, 'near', 'Aerodactyl'),
         kind: 'set',
-        detail:
-          'the log shows no move, item or ability of the near side’s Aerodactyl: Black 2 holds ' +
-          'it with no move, no item and Rock Head, its species’ first ability in Gen 4',
+        detail: unrevealedSetDetail('Aerodactyl', { ability: 'Rock Head', gen: 4 }),
       },
     ])
   })
 
   it('holds no ability where its generation knows none', () => {
     const rows = partyTeams(GEN2, ASCII).fallbacks.filter((one) => one.kind === 'set')
-    expect(rows.map((one) => one.detail)).toEqual([
-      'the log shows no move, item or ability of the near side’s Gengar: Black 2 holds it ' +
-        'with no move, no item and no ability',
-    ])
+    expect(rows.map((one) => one.detail)).toEqual([unrevealedSetDetail('Gengar', undefined)])
   })
 })
 
@@ -152,7 +146,7 @@ describe('a team larger than the members the log shows', () => {
       {
         line: teamSizeLine(GEN3, 'far'),
         kind: 'team',
-        detail: 'the log shows 3 of the far side’s 6 Pokémon: Black 2’s party holds those 3',
+        detail: teamSizeDetail(3, 6),
       },
     ])
     expect(partyTeams(GEN3, ASCII).parties.far).toHaveLength(3)
