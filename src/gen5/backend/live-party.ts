@@ -7,12 +7,12 @@
 import type { StatsTable, TypeName } from '@pkmn/data'
 import type { Protocol } from '@pkmn/protocol'
 
+import { monNameWords } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { Side } from '../../script/types.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
 import { solveSpread } from './live-spread.ts'
-import { monNameWhat } from './name-cuts.ts'
 import { baseSpecie, gen5, moveEntry } from './names.ts'
 import { maxPp, type PartyMon } from './party-mon.ts'
 import { revealedSets } from './revealed.ts'
@@ -133,7 +133,7 @@ function nearParty(script: BattleScript, request: Protocol.MoveRequest, chars: s
   const mons = request.side.pokemon.map((mon, i) => {
     const own = ownMon(mon, request.active[i])
     const line = lineOf(script, 'near', own.species)
-    const fit = fitName(own.name, chars, { line, what: monNameWhat('near', own.species) })
+    const fit = fitName(own.name, chars, { line, what: monNameWords(own.species) })
     fallbacks.push(...fit.fallbacks)
     lines.push(line)
     return { ...own, name: fit.text }

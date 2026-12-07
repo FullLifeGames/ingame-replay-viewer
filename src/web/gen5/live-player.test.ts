@@ -250,7 +250,7 @@ describe('livePlayer through a reloaded Showdown tab', () => {
     live.rejoin(ROOM_ID, { ...game.live.p1, log })
     const { phase, stopped } = live.progress()
     expect(phase).toBe('stopped')
-    expect(stopped).toMatch(/block b\d+ \(lines/)
+    expect(stopped).toMatch(/block b\d+ \(log lines? \d/)
   })
 
   // Scene: the game's pick went into the store while the Showdown tab was closed; the tab comes

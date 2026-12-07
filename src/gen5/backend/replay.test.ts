@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
+import { heldItemDetail, monNameWords, nameCutDetail } from '../../script/details-team.ts'
+import { unplayedDetail } from '../../script/details.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
 import { backgroundOf } from '../background.ts'
@@ -130,7 +132,7 @@ describe('a Gen 5 replay from a battle script', () => {
     expect(replay.trainers).toEqual({ player: 'tizio potente ao', opponent: 'Mona?' })
     expect(replay.parties.opponent[0]?.ot.name).toBe('Mona?')
     expect(replay.fallbacks.filter((one) => one.kind === 'character')).toEqual([
-      { line: 4, kind: 'character', detail: 'the far trainer’s name "Monaï" shows "?" for "ï"' },
+      { line: 4, kind: 'character', detail: `the trainer's name "Monaï" shows "?" for "ï"` },
     ])
   })
 
@@ -200,14 +202,14 @@ describe('a Gen 5 replay from a battle script', () => {
       {
         line: 4,
         kind: 'item',
-        detail:
-          'the near side’s Snorlax holds Miracle Berry, which Black 2 lacks: it holds no item',
+        detail: heldItemDetail('Snorlax', 'Miracle Berry'),
       },
       {
         line: 9,
         kind: 'unplayed',
         event: 'itemEnd',
-        detail: 'Black 2 does not play this yet: no sequence',
+        cause: 'no sequence',
+        detail: unplayedDetail('noWay', 'Miracle Berry'),
       },
     ])
     // The cure it brings plays as any cure of the status.
@@ -284,10 +286,10 @@ const cutsOf = (script: BattleScript, rooms: Partial<Rooms>) =>
 describe('a name past the room the game keeps for it', () => {
   it('a trainer’s name past the game’s room lists a name fallback that names the shown name', () => {
     expect(cutsOf(SUN_RAIN, { opponent: 4 })).toEqual([
-      { line: 5, kind: 'name', detail: 'the far trainer’s name "abc2158" shows as "abc"' },
+      { line: 5, kind: 'name', detail: `the trainer's name "abc2158" shows as "abc"` },
     ])
     expect(cutsOf(SUN_RAIN, { player: 6 })).toEqual([
-      { line: 4, kind: 'name', detail: 'the near trainer’s name "isolatedstar" shows as "isola"' },
+      { line: 4, kind: 'name', detail: `the trainer's name "isolatedstar" shows as "isola"` },
     ])
   })
 
@@ -296,8 +298,16 @@ describe('a name past the room the game keeps for it', () => {
       {
         line: 191,
         kind: 'name',
-        detail: 'the name of the far side’s Heracross "Come on and Slam" shows as "Come on and S"',
+        detail: nameCutDetail(monNameWords('Heracross'), 'Come on and Slam', 'Come on and S'),
       },
+    ])
+  })
+
+  // Scene: the room ends right after a space, so the game shows "Come on and " and the space
+  // shows as nothing; the row names the name as a viewer reads it (#170).
+  it('a name cut after a space shows without the space', () => {
+    expect(cutsOf(NICKNAMED, { nickname: 13 }).map((one) => one.detail)).toEqual([
+      `Heracross's name "Come on and Slam" shows as "Come on and"`,
     ])
   })
 

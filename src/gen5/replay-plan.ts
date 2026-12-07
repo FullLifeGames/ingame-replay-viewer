@@ -7,6 +7,7 @@
 // built on another pokebw2 pin than the numbers they write with, before any step. The moment
 // script (scripts/gen5-moment-plan.ts) and its hand scenes (scripts/gen5-moment-blocks.ts) write
 // through the same steps, and the page plays them frame by frame. Pure: no Node, no DOM.
+import { logLines } from '../script/lines.ts'
 import { adapterWrites, holdWrites } from './adapter.ts'
 import { sealParties } from './backend/party-mon.ts'
 import { type Gen5Block, GEN5_REPLAY_VERSION, type Gen5Replay } from './backend/replay.ts'
@@ -64,7 +65,7 @@ type PlanBlock = Pick<Gen5Block, 'name' | 'commands'> & {
 
 /** The block's name, with its log lines when it has any. */
 const labelOf = ({ name, lines }: PlanBlock) =>
-  lines === undefined ? name : `${name} (lines ${lines.join(', ')})`
+  lines === undefined ? name : `${name} (${logLines(lines)})`
 
 /** `writes()`, or its RangeError named by the block, with the error as the cause. */
 function named<T>(block: PlanBlock, writes: () => T): T {

@@ -8,6 +8,7 @@
 // commands. Each page of a printed event is a block of its own that sends the carrier alone (lane
 // plan D4).
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
+import { logLine } from '../../script/lines.ts'
 import type { DroppedLine } from '../../script/types.ts'
 import type { ServerCmdTable } from '../bw2-numbers.ts'
 import { packCommands, type ServerCommand } from '../server-cmd.ts'
@@ -103,7 +104,7 @@ interface Part {
 function bytesOf({ table, room }: Packing, command: ServerCommand, line: number): number {
   const bytes = packCommands(table, [command]).length
   if (bytes > room) {
-    const at = `${command.command} (line ${String(line)})`
+    const at = `${command.command} (${logLine(line)})`
     throw new RangeError(`${at} packs to more bytes than a block holds`)
   }
   return bytes

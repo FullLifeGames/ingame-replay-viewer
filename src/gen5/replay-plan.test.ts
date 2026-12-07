@@ -113,7 +113,7 @@ describe('a block wider than the queue', () => {
   const wide: Gen5Replay = { ...REPLAY, blocks: [{ name: 'b2', lines: [12, 13], commands }] }
 
   it('fails by its name and lines, with the room check as the cause', () => {
-    const named = "b2 (lines 12, 13): The block has more bytes than the client's queue holds."
+    const named = "b2 (log lines 13, 14): The block has more bytes than the client's queue holds."
     expect(() => replaySteps(wide, narrow)).toThrow(named)
     expect(() => replaySteps(wide, narrow)).toThrow(
       expect.objectContaining({ cause: expect.any(RangeError) as unknown }),

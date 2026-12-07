@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { unplayedDetail } from '../../script/details.ts'
 import { NEXT, scriptOf } from '../../script/testing.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_LINES, lineId } from './lines.ts'
@@ -193,7 +194,7 @@ describe('an HP change that does not play yet', () => {
       { command: 'SC_UPDATE_HP_GAUGE', args: [TYRANITAR.monId] },
     ])
     expect(eventFallbacks(...lines)).toEqual([
-      'damage 1 Black 2 does not play this yet: no sequence',
+      `damage 1 ${unplayedDetail('noWay', 'Black Sludge')}`,
     ])
   })
 })

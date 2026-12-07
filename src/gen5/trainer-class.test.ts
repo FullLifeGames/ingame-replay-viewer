@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ENTRY } from './direct-entry.fixtures'
-import { FALLBACK_CLASS, trainerClassOf, trainerClassValue } from './trainer-class'
+import { classTitle, FALLBACK_CLASS, trainerClassOf, trainerClassValue } from './trainer-class'
 
 // The avatars are Showdown's; the classes are the fixture's, whose numbers are invented.
 const CLASSES = ENTRY.trainerClasses
@@ -46,5 +46,17 @@ describe('trainerClassValue (#143)', () => {
     expect(() => trainerClassValue(CLASSES, 'TRAINER_CLASS_ZORBLE')).toThrow(
       'the numbers list no trainer class TRAINER_CLASS_ZORBLE',
     )
+  })
+})
+
+// Scene: a row of the list names the class the far trainer keeps, in a visitor's words.
+describe('classTitle (#170)', () => {
+  it('gives a class name in words, with no prefix and no word of digits', () => {
+    expect(classTitle(FALLBACK_CLASS)).toBe('Youngster')
+    expect(classTitle('TRAINER_CLASS_CLERK_M_7')).toBe('Clerk M')
+  })
+
+  it('spells PKMN as Pokémon', () => {
+    expect(classTitle('TRAINER_CLASS_PKMN_BREEDER_M')).toBe('Pokémon Breeder M')
   })
 })

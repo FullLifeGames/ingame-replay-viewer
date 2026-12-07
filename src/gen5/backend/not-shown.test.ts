@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { unplayedDetail } from '../../script/details.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { notShown, showsInPlace } from './not-shown.ts'
 import { printedPages } from './printed.ts'
@@ -16,19 +17,22 @@ describe('notShown', () => {
         line: 10,
         kind: 'unplayed',
         event: 'hitCount',
-        detail: 'Black 2 does not play this yet: a kind it does not play',
+        cause: 'a kind it does not play',
+        detail: unplayedDetail('kind', undefined),
       },
       {
         line: 11,
         kind: 'unplayed',
         event: 'hitCount',
-        detail: 'Black 2 does not play this yet: a kind it does not play',
+        cause: 'a kind it does not play',
+        detail: unplayedDetail('kind', undefined),
       },
       {
         line: 12,
         kind: 'unplayed',
         event: 'ohko',
-        detail: 'Black 2 does not play this yet: a kind it does not play',
+        cause: 'a kind it does not play',
+        detail: unplayedDetail('kind', undefined),
       },
       { line: 13, kind: 'line', event: 'message', detail: 'Black 2 has no such line' },
       {
@@ -80,7 +84,7 @@ const OF_EVENT: ReadonlySet<Gen5Fallback['kind']> = new Set(['unplayed', 'line',
 /** One invented fallback of `kind`. */
 const fallbackOf = (kind: Gen5Fallback['kind']): Gen5Fallback =>
   OF_EVENT.has(kind)
-    ? { line: 5, kind, event: 'switchIn', detail: 'x' }
+    ? { line: 5, kind, event: 'switchIn', cause: 'no sequence', detail: 'x' }
     : ({ line: 5, kind, detail: 'x' } as Gen5Fallback)
 
 // Scene: on the Gen 5 page a name shows "?" for "☆", a name past its room shows cut short (#142),

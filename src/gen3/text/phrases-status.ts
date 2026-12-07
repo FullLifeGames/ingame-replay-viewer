@@ -1,6 +1,6 @@
 // Phrases for status conditions (plan §5): a status given or cured, a whole team cured, and a
 // Pokémon that cannot move.
-import { effectWords } from '../../script/details'
+import { effectWords, PARTIAL_TRAP_SCENE } from '../../script/details'
 import type { StatusName } from '@pkmn/data'
 import { toID } from '@pkmn/dex'
 
@@ -157,8 +157,9 @@ const CANT_MOVE: Readonly<Record<string, (who: Mon, move: string) => string>> = 
  */
 const PARTIALLY_TRAPPED = 'partiallytrapped'
 
-/** The scene of `cant|…|partiallytrapped`, which the test replays' spec names. */
-export const PARTIAL_TRAP_SCENE = 'a Pokémon a partial trap keeps from moving'
+/** The scene of `cant|…|partiallytrapped`, which the test replays' spec names; its words live
+ * in the shared table, since Black 2's list names the same scene. */
+export { PARTIAL_TRAP_SCENE }
 
 /** A Pokémon that cannot move, for the reason the log gives and the move it could not use. */
 export function cant(who: Mon, reason: Effect, move: string | undefined): Phrase {

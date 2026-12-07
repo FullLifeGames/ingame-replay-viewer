@@ -5,6 +5,7 @@
 // out.
 import { describe, expect, it } from 'vitest'
 
+import { unplayedDetail } from '../../script/details.ts'
 import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
@@ -49,8 +50,8 @@ describe('the writer', () => {
   // Scene: both lines come in turn 1; their rules play them, and no module writes them yet.
   it('lists both lines in a turn as unplayed', () => {
     expect(eventFallbacks('|turn|1', FRISK, MUMMY)).toEqual([
-      'item 1 Black 2 does not play this yet: no sequence',
-      'ability 2 Black 2 does not play this yet: no sequence',
+      `item 1 ${unplayedDetail('noWay', 'Leftovers')}`,
+      `ability 2 ${unplayedDetail('noWay', 'Mummy')}`,
     ])
   })
 })

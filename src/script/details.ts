@@ -102,6 +102,15 @@ export function effectName(name: string): string {
   return words ?? id
 }
 
+/**
+ * An effect's name in the visitor's words, or undefined where `effectWords` finds none and an ID
+ * of the protocol would show (`par`, `recharge`, `trapped`).
+ */
+export function plainEffectWords(name: string): string | undefined {
+  const words = effectWords(name)
+  return words === toID(words) ? undefined : words
+}
+
 /** When an effect does something the stream holds no state for. */
 const PHASES = {
   start: 'as it starts',
@@ -185,6 +194,66 @@ export function characterDetail(
 /** A scene the game has no line for, such as "Sticky Web acting": a line of ours shows instead. */
 export const phraseDetail = (scene: string): string =>
   `the game has no line for ${scene}; our words show`
+
+/** A scene the game has no line for and that shows nothing; the row's kind says nothing shows. */
+export const silentDetail = (scene: string): string => `the game has no line for ${scene}`
+
+/** Gen 1's partial trap keeps its target from moving (`cant|…|partiallytrapped`), which no line
+ * of Emerald or Black 2 says: Emerald shows our words, Black 2 nothing. */
+export const PARTIAL_TRAP_SCENE = 'a Pokémon a partial trap keeps from moving'
+
+/** A simulator's message with no words, which prints nothing. */
+export const emptyMessageDetail = (): string => 'the message is empty'
+
+/** A disguise that ends in the log while the game keeps it. */
+export const disguiseDetail = (): string => 'the game shows the disguise to the end'
+
+/** A winner the game cannot name: it holds its last scene and the page names `name`. */
+export const unnamedWinnerDetail = (name: string): string =>
+  `the game holds the last scene; the page names the winner, ${name}`
+
+const ROAR = 'roar'
+
+/** A drag with no move or Red Card that forces it, after `move`, the log's last move if any. */
+export function dragLookDetail(move: string | undefined): string {
+  const roar = Dex.moves.get(ROAR).name
+  return `a drag${move === undefined ? '' : ` after ${move}`} shows ${roar}'s look in place of its own`
+}
+
+/** Why the game does not play an event yet: `kind`, it plays no event of its kind; `noWay`, it
+ * plays its kind but not this event; `calledMove`, the move line of a move another move called;
+ * the rest, the move it belongs to waits whole. */
+export type UnplayedWhy =
+  'kind' | 'noWay' | 'called' | 'calledMove' | 'repeat' | 'hits' | 'charge' | 'look'
+
+/** The words before the caller's name: the move itself, or a line that belongs to it. */
+const CALLED_WORDS = {
+  called: 'part of a move used through',
+  calledMove: 'a move used through',
+} as const
+
+const UNPLAYED_WORDS = {
+  kind: 'the game plays no event of this kind',
+  noWay: 'the game plays other events of this kind, but not this one',
+  repeat: 'part of a move that repeats by itself',
+  hits: 'part of a move that hits more than once',
+  charge: 'part of a move that spends a turn charging',
+  look: 'part of a move whose look comes on a line of its own',
+} as const satisfies Record<Exclude<UnplayedWhy, keyof typeof CALLED_WORDS>, string>
+
+/**
+ * The detail of an event the game does not play yet, whose row's kind already says so: why, in
+ * words that read right on the move's line and on each line of its action. `effect` is the log's
+ * name of the event's effect, which comes first where it has words; for `called`, the effect that
+ * called the move.
+ */
+export function unplayedDetail(why: UnplayedWhy, effect: string | undefined): string {
+  const words = effect === undefined ? undefined : plainEffectWords(effect)
+  if (why === 'called' || why === 'calledMove') {
+    return `${CALLED_WORDS[why]} ${words ?? 'another move'}`
+  }
+  return words === undefined ? UNPLAYED_WORDS[why] : `${words}: ${UNPLAYED_WORDS[why]}`
+}
 
 /**
  * An effectiveness line whose tier is neither 1 nor 2, the two that Showdown's Champions rules

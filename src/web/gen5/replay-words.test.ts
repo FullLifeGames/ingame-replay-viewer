@@ -45,10 +45,10 @@ describe('the replay’s status lines', () => {
   it('names a stuck block with its lines counted from 1', () => {
     const failed = 'step 40 "b12" did not hold within 3000 frames; last: returned read 0x0'
     expect(stoppedLine({ name: 'b12', lines: [46, 47] }, failed)).toBe(
-      `The replay stopped at b12 (lines 47, 48): ${failed}`,
+      `The replay stopped at b12 (log lines 47, 48): ${failed}`,
     )
     expect(stoppedLine({ name: 'b3', lines: [9] }, failed)).toBe(
-      `The replay stopped at b3 (line 10): ${failed}`,
+      `The replay stopped at b3 (log line 10): ${failed}`,
     )
     expect(stoppedLine(undefined, failed)).toBe(`The replay stopped: ${failed}`)
   })

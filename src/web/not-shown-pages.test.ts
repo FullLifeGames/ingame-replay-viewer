@@ -238,7 +238,7 @@ describe('the "Not shown" row of a cut name on the Gen 5 page', () => {
       {
         head: `Line ${String(line)}, ${NOT_SHOWN_WORDS.fallback.name}${STAND_IN}: `,
         kind: '|player',
-        rest: `${lines[line - 1]?.slice('|player'.length) ?? ''}; the near trainer’s name "isolatedstar" shows as "isola"`,
+        rest: `${lines[line - 1]?.slice('|player'.length) ?? ''}; the trainer's name "isolatedstar" shows as "isola"`,
       },
     ])
   })

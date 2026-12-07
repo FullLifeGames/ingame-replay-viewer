@@ -2,6 +2,7 @@
 // trainers, its parties, the blocks of server commands, and a fallback for each event that does
 // not play yet, a name that a room of the game cuts short among them (#142).
 // Pure: every number of the game comes in from build/gen5/bw2.json.
+import { TRAINER_NAME_WORDS } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { DroppedLine, Side } from '../../script/types.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
@@ -20,7 +21,7 @@ import { fitName } from './font.ts'
 import { withShownAbilities } from './live-abilities.ts'
 import { trainerOt, type WrittenSides, writtenMon } from './party-mon.ts'
 import { writeScript } from './moves.ts'
-import { nameFallbacks, trainerNameWhat } from './name-cuts.ts'
+import { nameFallbacks } from './name-cuts.ts'
 import { ruleFallbacks } from './rules.ts'
 import { byParkSide, PARK_SIDES, type PartyStart } from './slots.ts'
 import { leadAbilityFallbacks, partyTeams, type Teams } from './teams.ts'
@@ -99,7 +100,7 @@ function trainerOf(script: BattleScript, side: Side, chars: string) {
   const player = script.events.find((event) => event.kind === 'player' && event.side === side)
   if (player?.kind !== 'player') throw new Error(`the log names no player on the ${side} side`)
   const { line } = player
-  return { ...fitName(player.name, chars, { line, what: trainerNameWhat(side) }), line }
+  return { ...fitName(player.name, chars, { line, what: TRAINER_NAME_WORDS }), line }
 }
 
 /** Throws by name when a side's party holds more Pokémon than the game's PARTY_SIZE. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { teamSizeDetail, unrevealedSetDetail } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { replayScript } from '../../script/testing.ts'
 import type { Side } from '../../script/types.ts'
@@ -34,6 +35,13 @@ function teamSizeLine(script: BattleScript, side: Side): number {
   const found = script.events.find((event) => event.kind === 'teamSize' && event.side === side)
   if (found === undefined) throw new Error(`no teamsize line of the ${side} side`)
   return found.line
+}
+
+/** The name the log gives the player on `side`; throws on a log that names none. */
+function playerName(script: BattleScript, side: Side): string {
+  const found = script.events.find((event) => event.kind === 'player' && event.side === side)
+  if (found?.kind !== 'player') throw new Error(`no player line of the ${side} side`)
+  return found.name
 }
 
 const both = (teams: ReturnType<typeof partyTeams>) => [...teams.parties.near, ...teams.parties.far]
@@ -120,31 +128,25 @@ describe('a member the log reveals nothing of', () => {
       {
         line: firstIn(GEN4, 'far', 'Latias'),
         kind: 'set',
-        detail:
-          'the log shows no move, item or ability of the far side’s Latias: Black 2 holds it ' +
-          'with no move, no item and Levitate, its species’ first ability in Gen 4',
+        detail: unrevealedSetDetail('Latias', { ability: 'Levitate', gen: 4 }),
       },
       {
         line: firstIn(GEN4, 'near', 'Aerodactyl'),
         kind: 'set',
-        detail:
-          'the log shows no move, item or ability of the near side’s Aerodactyl: Black 2 holds ' +
-          'it with no move, no item and Rock Head, its species’ first ability in Gen 4',
+        detail: unrevealedSetDetail('Aerodactyl', { ability: 'Rock Head', gen: 4 }),
       },
     ])
   })
 
   it('holds no ability where its generation knows none', () => {
     const rows = partyTeams(GEN2, ASCII).fallbacks.filter((one) => one.kind === 'set')
-    expect(rows.map((one) => one.detail)).toEqual([
-      'the log shows no move, item or ability of the near side’s Gengar: Black 2 holds it ' +
-        'with no move, no item and no ability',
-    ])
+    expect(rows.map((one) => one.detail)).toEqual([unrevealedSetDetail('Gengar', undefined)])
   })
 })
 
 // Scene: the Gen 3 replay's far side brings 6 Pokémon, and the log shows 3. Black 2's party holds
-// the 3 alone, and the list says so at the far side's team size (#139, D5).
+// the 3 alone, and the list says so at the far side's team size (#139, D5), naming the team by its
+// trainer's name in the log (#170).
 describe('a team larger than the members the log shows', () => {
   it('is listed once at its team size, and a whole team not at all', () => {
     const rows = partyTeams(GEN3, ASCII).fallbacks.filter((one) => one.kind === 'team')
@@ -152,7 +154,7 @@ describe('a team larger than the members the log shows', () => {
       {
         line: teamSizeLine(GEN3, 'far'),
         kind: 'team',
-        detail: 'the log shows 3 of the far side’s 6 Pokémon: Black 2’s party holds those 3',
+        detail: teamSizeDetail(3, 6, playerName(GEN3, 'far')),
       },
     ])
     expect(partyTeams(GEN3, ASCII).parties.far).toHaveLength(3)

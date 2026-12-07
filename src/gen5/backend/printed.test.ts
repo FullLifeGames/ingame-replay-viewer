@@ -58,7 +58,7 @@ describe('printedPages', () => {
     )
     const box = { ...NUMBERS, textBox: { ...NUMBERS.textBox, advances } }
     expect(() => printedPages('Zekrom forfeited.', 7, box)).toThrow(
-      'font 0 has no advance for "Z" (line 7)',
+      'font 0 has no advance for "Z" (log line 8)',
     )
   })
 })

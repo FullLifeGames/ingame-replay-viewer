@@ -9,7 +9,7 @@
 // src/battle/handler/ability_handlers.c), so a Pokémon of no ability never acts by one. An item Gen
 // 5 lacks is listed (D6), and so is a member the log reveals no move, item or ability of, with what
 // the rule gave it (D4). Pure.
-import type { Side } from '../../script/types.ts'
+import { heldItemDetail, unrevealedSetDetail } from '../../script/details-team.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { effectId, generation } from './names.ts'
 import type { RevealedSet } from './revealed.ts'
@@ -26,12 +26,11 @@ export interface RuledSet {
   readonly moves: readonly string[]
 }
 
-/** A member as the rule reads it: what the log reveals, its species, and its side and the line
- * where the log first shows it, where the list names what the rule gave it. */
+/** A member as the rule reads it: what the log reveals, its species, and the line where the log
+ * first shows it, where the list names what the rule gave it. */
 export interface RuledMember {
   readonly set: RevealedSet
   readonly species: string
-  readonly side: Side
   readonly line: number
 }
 
@@ -70,21 +69,14 @@ const unrevealed = (set: RevealedSet) =>
 
 /** The `set` fallback of a member the log reveals nothing of: what the rule gave it. */
 function setFallback(member: RuledMember, ability: string | undefined, gen: number): Gen5Fallback {
-  const { species, side, line } = member
-  const given =
-    ability === undefined
-      ? 'no ability'
-      : `${ability}, its species’ first ability in Gen ${String(gen)}`
-  const detail =
-    `the log shows no move, item or ability of the ${side} side’s ${species}: ` +
-    `Black 2 holds it with no move, no item and ${given}`
-  return { line, kind: 'set', detail }
+  const { species, line } = member
+  const given = ability === undefined ? undefined : { ability, gen }
+  return { line, kind: 'set', detail: unrevealedSetDetail(species, given) }
 }
 
 /** The `item` fallback of a member whose revealed `item` Gen 5 lacks (D6). */
-function itemFallback({ species, side, line }: RuledMember, item: string): Gen5Fallback {
-  const detail = `the ${side} side’s ${species} holds ${item}, which Black 2 lacks: it holds no item`
-  return { line, kind: 'item', detail }
+function itemFallback({ species, line }: RuledMember, item: string): Gen5Fallback {
+  return { line, kind: 'item', detail: heldItemDetail(species, item) }
 }
 
 /** The set the party writes of `member` in a battle of generation `gen`, and its fallbacks. */

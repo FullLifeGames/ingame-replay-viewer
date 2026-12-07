@@ -2,6 +2,7 @@
 // the backend writes "?" in its place and lists it. A character above U+FFFF counts as missing:
 // the game's text holds one unit per character (src/gen5/game-string.ts), so `nameUnits` never
 // meets one. Pure: the font's characters come from build/gen5/bw2.json's `font.chars`.
+import { fontCharacterDetail } from '../../script/details-team.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 
 /** What the game draws in place of a character its font lacks. */
@@ -35,7 +36,7 @@ export function fitName(
   const fallbacks = missing.map((char) => ({
     line: at.line,
     kind: 'character' as const,
-    detail: `${at.what} "${name}" shows "?" for "${char}"`,
+    detail: fontCharacterDetail(at.what, name, char, MISSING),
   }))
   return { text, fallbacks }
 }

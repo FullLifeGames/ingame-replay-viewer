@@ -6,8 +6,15 @@
 // turn that would play is the game's own: BtlServerFlow_StartBattle runs the leads' switch-in
 // effects before the server holds (#109, lane plan D3). A line Black 2 lacks that has words of
 // its own prints in the game's text box (#118).
+import {
+  disguiseDetail,
+  emptyMessageDetail,
+  silentDetail,
+  unnamedWinnerDetail,
+} from '../../script/details.ts'
 import { tie, won } from '../../script/end-words.ts'
 import type { ScriptEvent } from '../../script/events.ts'
+import { logLine } from '../../script/lines.ts'
 import { type Gen5Fallback, lineFallback, unplayedFallback } from './fallbacks.ts'
 import { olderCantDetail, olderStartDetail } from './older.ts'
 
@@ -43,9 +50,6 @@ const print = (text: string): Outcome => ({ as: 'print', text })
 /** A line Black 2 lacks where `detail` names one, else the event plays. */
 const lineOr = (detail: string | undefined): Outcome => (detail === undefined ? PLAY : line(detail))
 
-/** Lane plan D5: no command follows the last block, and the page names how the battle ended. */
-const LAST_SCENE = 'Black 2 holds the last scene; the page names'
-
 const RULES = {
   player: park,
   teamSize: park,
@@ -54,17 +58,13 @@ const RULES = {
   switchIn: play,
   faint: play,
   // Lane plan D14: the game keeps the disguise's Pokémon in place (party-state.ts).
-  replace: () => line('Black 2 shows the disguise throughout'),
+  replace: () => line(disguiseDetail()),
   // A message with no words would print no page (#118).
-  message: (event) =>
-    event.text.trim() === ''
-      ? line('the message is empty, so Black 2 prints nothing')
-      : print(event.text),
-  // A winner neither player of the intro is has no name to print (#118, gen5-print-win).
+  message: (event) => (event.text.trim() === '' ? line(emptyMessageDetail()) : print(event.text)),
+  // A winner neither player of the intro is has no name to print (#118, gen5-print-win); no
+  // command follows the last block, and the page names how the battle ended (lane plan D5).
   win: (event) =>
-    event.side === undefined
-      ? line(`${LAST_SCENE} the winner, ${event.name}`)
-      : print(won(event.name)),
+    event.side === undefined ? line(unnamedWinnerDetail(event.name)) : print(won(event.name)),
   tie: () => print(tie()),
   move: play,
   prepare: play,
@@ -104,7 +104,7 @@ const RULES = {
   // Lane plan D2: ServerControl_TurnCheckWeather puts no line for a weather's turn.
   weather: (event) =>
     event.phase === 'upkeep'
-      ? line(`Black 2 shows nothing for a turn of ${event.weather.toLowerCase()}`)
+      ? line(silentDetail(`a turn of ${event.weather.toLowerCase()}`))
       : PLAY,
   sideStart: play,
   sideEnd: play,
@@ -129,7 +129,7 @@ export function ruleOf(event: ScriptEvent): Rule<ScriptEvent['kind']> {
   const rules = RULES as unknown as Partial<Record<string, Rule<ScriptEvent['kind']>>>
   const rule = rules[event.kind]
   if (rule === undefined) {
-    throw new Error(`no Gen 5 rule for the event kind ${event.kind} (line ${String(event.line)})`)
+    throw new Error(`no Gen 5 rule for the event kind ${event.kind} (${logLine(event.line)})`)
   }
   return rule
 }

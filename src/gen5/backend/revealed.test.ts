@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { extraMoveDetail } from '../../script/details-team.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import { scriptOf } from '../../script/testing.ts'
 import type { TeamMember } from '../../script/types.ts'
@@ -318,12 +319,12 @@ describe('the moves the log reveals', () => {
       {
         line: 5,
         kind: 'moves',
-        detail: 'the near side’s Ferrothorn uses Protect, a move past the four the game holds',
+        detail: extraMoveDetail('Ferrothorn', 'Protect'),
       },
       {
         line: 6,
         kind: 'moves',
-        detail: 'the near side’s Ferrothorn uses Curse, a move past the four the game holds',
+        detail: extraMoveDetail('Ferrothorn', 'Curse'),
       },
     ])
   })

@@ -5,6 +5,7 @@ import GEN4_JSON from '../../../test/fixtures/replays/gen4ou-2719079523.json'
 import { plainFallback } from '../../gen5/backend/fallbacks'
 import { showsInPlace } from '../../gen5/backend/not-shown'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
+import { unrevealedSetDetail } from '../../script/details-team'
 import {
   countText,
   NOT_SHOWN_WORDS,
@@ -57,8 +58,7 @@ describe('notShownRows', () => {
       what: 'a Pokémon whose moves, item and ability the log never shows',
       text: '|switch|p1a: Tentacruel|Tentacruel, F|100/100',
       detail:
-        'the log shows no move, item or ability of the near side’s Tentacruel: Black 2 holds ' +
-        'it with no move, no item and Clear Body, its species’ first ability in Gen 5',
+        'the game gives Tentacruel Clear Body, its first ability in Gen 5, and no moves or item',
       standIn: false,
     })
     // Thundurus-Therian shows in its own form since #140, so its switch-in has no row but its
@@ -145,9 +145,7 @@ describe('a member whose moves, item and ability the log never shows', () => {
         line: 226,
         what: 'a Pokémon whose moves, item and ability the log never shows',
         text: '|switch|p1a: Aerodactyl|Aerodactyl, M|100/100',
-        detail:
-          'the log shows no move, item or ability of the near side’s Aerodactyl: Black 2 holds ' +
-          'it with no move, no item and Rock Head, its species’ first ability in Gen 4',
+        detail: unrevealedSetDetail('Aerodactyl', { ability: 'Rock Head', gen: 4 }),
         standIn: false,
       },
     ])
@@ -155,5 +153,19 @@ describe('a member whose moves, item and ability the log never shows', () => {
     expect(notShownList(GEN4_ROWS).counts).toContain(
       'a Pokémon whose moves, item and ability the log never shows (2)',
     )
+  })
+})
+
+// Scene: the visitor reads the heading, the counts and each row's detail of both replays. The
+// list's own words write one apostrophe, the straight one of the kind words and the counts (#170,
+// the tester's point 8); a name a detail quotes keeps its own.
+describe("the list's apostrophe", () => {
+  it('is the straight one in every word of the list', () => {
+    const rows = [...ROWS, ...GEN4_ROWS]
+    const { heading, counts } = notShownList(rows)
+    const details = rows.flatMap(({ detail }) => (detail === undefined ? [] : [detail]))
+    const words = [heading, ...counts, ...details].map((text) => text.replace(/"[^"]*"/g, '""'))
+    expect(words.filter((text) => text.includes('\u2019'))).toEqual([])
+    expect(words.some((text) => text.includes("'"))).toBe(true)
   })
 })

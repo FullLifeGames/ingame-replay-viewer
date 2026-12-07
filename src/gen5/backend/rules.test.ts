@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { logLine } from '../../script/lines.ts'
 
+import {
+  emptyMessageDetail,
+  silentDetail,
+  unnamedWinnerDetail,
+  unplayedDetail,
+} from '../../script/details.ts'
 import type { ScriptEvent } from '../../script/events.ts'
 import { doublesScriptOf, eventsFrom, NEXT, scriptOf } from '../../script/testing.ts'
 import { type Outcome, outcomesOf, ruleFallbacks, ruleOf } from './rules.ts'
@@ -28,7 +35,7 @@ describe('ruleOf', () => {
   it('fails by name on an event kind with no Gen 5 rule', { timeout: FIRST_LOG_LIMIT }, () => {
     const unknown = { kind: 'notAKind', line: NEXT } as unknown as ScriptEvent
     expect(() => ruleOf(unknown)).toThrow(
-      `no Gen 5 rule for the event kind notAKind (line ${String(NEXT)})`,
+      `no Gen 5 rule for the event kind notAKind (${logLine(NEXT)})`,
     )
     const { events } = scriptOf('|turn|1')
     expect(() => outcomesOf([...events, unknown])).toThrow(
@@ -151,7 +158,7 @@ describe('outcomesOf the kinds that play and those that do not', () => {
         line: NEXT + 2,
         kind: 'line',
         event: 'weather',
-        detail: 'Black 2 shows nothing for a turn of sand',
+        detail: silentDetail('a turn of sand'),
       },
     ])
   })
@@ -204,7 +211,7 @@ describe('outcomesOf the kinds that play and those that do not', () => {
     expect(last('|tie')).toEqual({ as: 'print', text: 'The battle ended in a tie!' })
     expect(last('|win|Carol')).toEqual({
       as: 'line',
-      detail: 'Black 2 holds the last scene; the page names the winner, Carol',
+      detail: unnamedWinnerDetail('Carol'),
     })
   })
 
@@ -253,13 +260,14 @@ describe('ruleFallbacks', () => {
         line: NEXT + 1,
         kind: 'unplayed',
         event: 'hitCount',
-        detail: 'Black 2 does not play this yet: a kind it does not play',
+        cause: 'a kind it does not play',
+        detail: unplayedDetail('hits', undefined),
       },
       {
         line: NEXT + 3,
         kind: 'line',
         event: 'win',
-        detail: 'Black 2 holds the last scene; the page names the winner, Carol',
+        detail: unnamedWinnerDetail('Carol'),
       },
     ])
   })
@@ -272,7 +280,8 @@ describe('ruleFallbacks', () => {
         line: NEXT + 1,
         kind: 'unplayed',
         event: 'ohko',
-        detail: 'Black 2 does not play this yet: a kind it does not play',
+        cause: 'a kind it does not play',
+        detail: unplayedDetail('kind', undefined),
       },
     ])
   })
@@ -286,7 +295,7 @@ describe('ruleFallbacks', () => {
         line: NEXT + at,
         kind: 'line',
         event: 'message',
-        detail: 'the message is empty, so Black 2 prints nothing',
+        detail: emptyMessageDetail(),
       })),
     )
   })
