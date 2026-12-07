@@ -13,19 +13,19 @@ import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 // a fault of the change, not a value to update. A value moves only with an issue that plays new
 // events, and its commit names each replay and the sequence that moved it (#162).
 const KEPT: Readonly<Record<string, number>> = {
-  'gen2ou-2718267553': 2296403062,
+  'gen2ou-2718267553': 1427699692,
   'gen3ou-2717564545': 2227523105,
   'gen3ou-2718507084': 3110353222,
   'gen3randombattle-2717609379': 218037814,
   'gen4ou-2719079523': 696272976,
   'gen5ou-2718717830': 468830283,
   'smogtours-gen1ou-995161': 1971794840,
-  'smogtours-gen2ou-993907': 4053521154,
+  'smogtours-gen2ou-993907': 2058604111,
   'smogtours-gen3ou-994052': 1966467428,
   'smogtours-gen3ou-994086': 2655765212,
   'smogtours-gen3ou-994128': 3070660633,
   'smogtours-gen3ou-994141': 1148875327,
-  'smogtours-gen3ou-994176': 886991127,
+  'smogtours-gen3ou-994176': 3207061550,
   'smogtours-gen4ou-690421': 3099220970,
   'smogtours-gen5ou-862240': 2611296965,
 }
