@@ -48,6 +48,9 @@ static EWRAM_DATA struct ReplayProgress sProgressAtOutroStart = {0};
 static EWRAM_DATA bool8 sLowHpBeepAtOutroStart = FALSE;
 static EWRAM_DATA bool8 sVisibleAtOutroReturn[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA bool8 sAloneAtOutroReturn[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA bool8 sWatchHealthboxes = FALSE;
+static EWRAM_DATA s16 sHealthboxMarkOps[REPLAY_STREAM_SIDE_COUNT] = {0}; // the op that ran when the mark was set, or -1
+static EWRAM_DATA bool8 sHealthboxesDrawnWhileShown[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 
 static void CB2_ReplayTest_Done(void);
 
@@ -79,6 +82,8 @@ static void ReplayTest_SetUp(void *data)
     sLowHpBeepAtOutroStart = FALSE;
     memset(sVisibleAtOutroReturn, 0, sizeof(sVisibleAtOutroReturn));
     memset(sAloneAtOutroReturn, 0, sizeof(sAloneAtOutroReturn));
+    sWatchHealthboxes = FALSE;
+    memset(sHealthboxesDrawnWhileShown, 0, sizeof(sHealthboxesDrawnWhileShown));
     Replay_Unload();
 }
 
@@ -170,6 +175,72 @@ void ReplayTest_HoldB(void)
     sHoldB = TRUE;
 }
 
+void ReplayTest_WatchHealthboxes(void)
+{
+    u32 side;
+
+    sWatchHealthboxes = TRUE;
+    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+        sHealthboxMarkOps[side] = -1;
+}
+
+// Eight pixels of eight colors in a row, which neither a fill nor a glyph of the small font draws.
+#define HEALTHBOX_MARK 0x76543210
+// Pixels 24 to 31 of the box's line 8 lie inside the name row that UpdateNickInHealthbox clears
+// on either side: x 16 to 70 on the near side, 8 to 62 on the far side, lines 5 to 15.
+#define HEALTHBOX_MARK_X 24
+#define HEALTHBOX_MARK_Y 8
+
+// The four bytes of the mark in the box sprite's tiles, which the battle maps in one dimension.
+static vu32 *GetHealthboxMark(u32 healthboxSpriteId)
+{
+    const struct Sprite *sprite = &gSprites[healthboxSpriteId];
+    u32 tilesWide = gOamDimensions[sprite->oam.shape][sprite->oam.size].width / 8;
+    u32 tile = sprite->oam.tileNum + (HEALTHBOX_MARK_Y / 8) * tilesWide + HEALTHBOX_MARK_X / 8;
+
+    return (vu32 *)(OBJ_VRAM0 + tile * TILE_SIZE_4BPP + (HEALTHBOX_MARK_Y % 8) * sizeof(u32));
+}
+
+// Whether the OAM that the screen draws now, which the last VBlank copied from gMain.oamBuffer,
+// shows a sprite with these tiles. BuildOamBuffer leaves an invisible sprite out.
+static bool32 IsInOam(u32 tileNum)
+{
+    const struct OamData *oam = (const struct OamData *)OAM;
+    u32 i;
+
+    for (i = 0; i < OAM_SIZE / sizeof(struct OamData); i++)
+    {
+        if (oam[i].tileNum == tileNum && oam[i].affineMode != ST_OAM_AFFINE_ERASE)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// The game writes a healthbox's tiles from the battle's main function and the controllers, which
+// run after the VBlank, while the screen draws with the OAM that VBlank copied. A mark set on a
+// frame that showed the box and gone on the next was written over while the box showed.
+static void WatchHealthboxes(void)
+{
+    u32 side;
+
+    if (!sWatchHealthboxes)
+        return;
+    for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+    {
+        u32 healthboxSpriteId = gHealthboxSpriteIds[Replay_GetBattler(side)];
+        vu32 *mark = GetHealthboxMark(healthboxSpriteId);
+
+        if (sHealthboxMarkOps[side] >= 0 && *mark != HEALTHBOX_MARK)
+            sHealthboxesDrawnWhileShown[sHealthboxMarkOps[side]][side] = TRUE;
+        sHealthboxMarkOps[side] = -1;
+        if (gReplayProgress.done < REPLAY_TEST_RECORDED_OPS && IsInOam(gSprites[healthboxSpriteId].oam.tileNum))
+        {
+            *mark = HEALTHBOX_MARK;
+            sHealthboxMarkOps[side] = gReplayProgress.done;
+        }
+    }
+}
+
 // The interpreter calls ReplayTest_AtFrame from the battle's main function, which runs before the
 // controllers (BattleMainCB1). Controller_DoMoveAnimation launches the animation on one frame and
 // runs its script from the next, so the first frame that sees it active comes before its first
@@ -190,6 +261,7 @@ void ReplayTest_AtFrame(void)
 {
     sFrame++;
     RecordMoveTypeAtMoveAnim();
+    WatchHealthboxes();
     if (gMain.callback2 == CB2_QuitRecordedBattle)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the battle left before END, at op %d of %d", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done, gReplayProgress.total);
     if (sHoldB)
@@ -275,6 +347,12 @@ bool32 ReplayTest_PopUpHeldAtOpStart(u32 op)
 {
     CheckRecordedOp(op);
     return sPopUpsHeldAtOpStart[op];
+}
+
+bool32 ReplayTest_HealthboxDrawnWhileShown(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sHealthboxesDrawnWhileShown[op][side];
 }
 
 // gReplayProgress.done is the number of the op that runs: it counts the ops that ended.

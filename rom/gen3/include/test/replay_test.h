@@ -125,6 +125,18 @@ bool32 ReplayTest_AloneAtReturn(u32 position);
 // takes over the battle to END, as a player who holds B through the whole replay.
 void ReplayTest_HoldB(void);
 
+// Called in STREAM: the runner watches each side's healthbox on every frame the interpreter runs.
+// On a frame whose OAM shows the box it marks a few pixels of the box's name row, which
+// UpdateNickInHealthbox clears and prints into the sprite's tiles. A mark gone by the next frame
+// means the game wrote the name row while the screen showed the box, so that frame could show
+// half a name (#146).
+void ReplayTest_WatchHealthboxes(void);
+
+// Whether the healthbox of a side (REPLAY_SIDE_*) had its name row written on a frame that showed
+// it while the interpreter ran op number op. FALSE for every op of a test that does not call
+// ReplayTest_WatchHealthboxes; an op past REPLAY_TEST_RECORDED_OPS fails the test.
+bool32 ReplayTest_HealthboxDrawnWhileShown(u32 op, u32 side);
+
 // The stream writer (replay_stream_writer.c), a second encoder for the tests only.
 // ReplayStream_Begin starts a stream with a trainer (BRENDAN near, MAY far) and one level 100
 // Wobbuffet with 100 HP on each side; each op call appends one instruction and keeps the header's
