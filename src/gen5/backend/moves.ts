@@ -33,7 +33,7 @@ import { isSafeguard } from './field.ts'
 import { type Gen5Fallback, type HeldCause, unplayedFallback } from './fallbacks.ts'
 import { hitCommands, type PlayedMove, silentBar } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
-import { gen5, gen5Move, isCalledMove } from './names.ts'
+import { gen5, gen5Move, isHeldCall } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
@@ -100,13 +100,13 @@ function refsOf(event: ScriptEvent, state: BattleState): PokemonRef[] {
 
 /** Why an action waits whole, or undefined when it does not: several hits that multi-hit.ts does
  * not play (D11, #162), a move another effect called (names.ts; Pursuit on a switch and the turn a
- * move locked play, #141), or a charge turn or a look of its own that is no charge skip (#141 names
- * each). */
+ * move locked play, #141, and Sleep Talk's call, #162), or a charge turn or a look of its own that
+ * is no charge skip (#141 names each). */
 function heldCause(action: Action, charge: ChargeSkip | undefined): HeldCause | undefined {
   const kinds = new Set(action.map((event) => event.kind))
   const [first] = action
   if (kinds.has('hitCount') && multiHitOf(action) === undefined) return 'several hits'
-  if (first?.kind === 'move' && isCalledMove(first)) return 'a called move'
+  if (first?.kind === 'move' && isHeldCall(first)) return 'a called move'
   if (charge !== undefined) return undefined
   if (kinds.has('prepare')) return 'a charge turn'
   return kinds.has('anim') ? 'a look alone' : undefined

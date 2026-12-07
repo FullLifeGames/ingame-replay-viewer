@@ -99,7 +99,7 @@ describe('an action that waits whole', () => {
   it('lists a called move and its hit as unplayed, and moves the bar silently', () => {
     expect(
       written(
-        '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[from]move: Sleep Talk',
+        '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[from]move: Copycat',
         '|-damage|p2a: Tyranitar|60/100',
       ),
     ).toEqual({

@@ -103,13 +103,13 @@ describe('causeOf', () => {
   })
 })
 
-// Scene: Snorlax's Sleep Talk calls Double-Edge, which Gengar is immune to; a Gen 1 Clamp goes on
+// Scene: Dugtrio's Copycat calls Earthquake, which Tyranitar is immune to; a Gen 1 Clamp goes on
 // a second turn. Each line of the action says why in words that read right on it (#170): the
 // move line is the called move, the lines after it part of it.
 describe('the detail of a called move', () => {
   const events = gen5ScriptOf(
     '|turn|1',
-    '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[from] move: Sleep Talk',
+    '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[from] move: Copycat',
     '|-immune|p2a: Tyranitar',
     '|move|p1a: Dugtrio|Clamp|p2a: Tyranitar|[from] move: Clamp',
     '|-damage|p2a: Tyranitar|90/100',
@@ -118,8 +118,8 @@ describe('the detail of a called move', () => {
   it('names the move that called it on the move line and on each line after it', () => {
     const action = events.slice(0, 2)
     expect(action.map((event) => unplayedFallback(event, 'a called move', action).detail)).toEqual([
-      unplayedDetail('calledMove', 'Sleep Talk'),
-      unplayedDetail('called', 'Sleep Talk'),
+      unplayedDetail('calledMove', 'Copycat'),
+      unplayedDetail('called', 'Copycat'),
     ])
   })
 

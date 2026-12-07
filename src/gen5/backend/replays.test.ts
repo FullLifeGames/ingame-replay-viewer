@@ -138,24 +138,14 @@ describe('the test replays of Gen 1 to 5', () => {
   )
 
   // Scene: the Gen 2 replay that misses most logs its misses with no target, as Gen 1 does
-  // (#139, D7); each plays as the miss of its move's target. A miss of a move that Sleep Talk
-  // calls waits with its whole action, as in a Gen 5 log.
-  it('play each miss with no target of smogtours-gen2ou-993907 but a called move’s', () => {
-    const { events } = replayScript('smogtours-gen2ou-993907')
-    const misses = events.filter((event) => event.kind === 'miss' && event.target === undefined)
+  // (#139, D7); each plays as the miss of its move's target, a miss of a move that Sleep Talk
+  // calls too (#162).
+  it('play each miss with no target of smogtours-gen2ou-993907', () => {
+    const script = replayScript('smogtours-gen2ou-993907')
+    const misses = script.events.filter((one) => one.kind === 'miss' && one.target === undefined)
     expect(misses).toHaveLength(8)
-    const called = misses.filter((miss) => {
-      const move = events[events.indexOf(miss) - 1]
-      return move?.kind === 'move' && move.calledBy !== undefined
-    })
-    expect(called).toHaveLength(2)
-    const { fallbacks } = buildGen5Replay(
-      replayScript('smogtours-gen2ou-993907'),
-      NUMBERS,
-      'smogtours-gen2ou-993907',
-    )
-    const listed = fallbacks.filter((one) => 'event' in one && one.event === 'miss')
-    expect(listed.map((one) => one.line)).toEqual(called.map((miss) => miss.line))
+    const { fallbacks } = buildGen5Replay(script, NUMBERS, 'smogtours-gen2ou-993907')
+    expect(fallbacks.filter((one) => 'event' in one && one.event === 'miss')).toEqual([])
   })
 })
 

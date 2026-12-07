@@ -14,7 +14,7 @@ import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { type EffectScene, message, type Sequences } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
 import { GEN5_LINES } from './lines.ts'
-import { gen5Move, isCalledMove } from './names.ts'
+import { gen5Move, isHeldCall } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** A multi-hit that plays: its move, its hits in order, and its hit count. */
@@ -30,7 +30,8 @@ const isHitOn = (event: ScriptEvent | undefined, count: EventOf<'hitCount'>) =>
 
 /**
  * The multi-hit whose hit count stands at `at` in `events`, when only its hits stand between its
- * move and the count and the move is its user's own (names.ts); undefined otherwise.
+ * move and the count and the move waits as no called move (names.ts' `isHeldCall`: its user's own
+ * or Sleep Talk's call); undefined otherwise.
  */
 export function multiHitAt(events: readonly ScriptEvent[], at: number): MultiHit | undefined {
   const count = events[at]
@@ -38,7 +39,7 @@ export function multiHitAt(events: readonly ScriptEvent[], at: number): MultiHit
   let start = at - 1
   while (isHitOn(events[start], count)) start -= 1
   const move = events[start]
-  if (move?.kind !== 'move' || isCalledMove(move) || start === at - 1) return undefined
+  if (move?.kind !== 'move' || isHeldCall(move) || start === at - 1) return undefined
   const hits = events.slice(start + 1, at).filter((event) => event.kind === 'damage')
   return { move, hits, count }
 }
