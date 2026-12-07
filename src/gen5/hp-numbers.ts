@@ -41,12 +41,15 @@ function member(gauge: GaugeNumbers, struct: keyof GaugeNumbers['layouts'], name
   return field
 }
 
-/** True when the near position indexes one of BtlvGauge's entries. */
-export function nearInside(gauge: GaugeNumbers): boolean {
-  const entries = gauge.layouts.BtlvGauge.fields.entries?.size ?? 0
-  const near = gauge.constants[NEAR]
-  return near >= 0 && (near + 1) * gauge.layouts.BtlvGaugeEntry.size <= entries
+/** True when the view position `position` indexes one of BtlvGauge's entries. */
+export function entryInside(layouts: GaugeNumbers['layouts'], position: number): boolean {
+  const entries = layouts.BtlvGauge.fields.entries?.size ?? 0
+  return position >= 0 && (position + 1) * layouts.BtlvGaugeEntry.size <= entries
 }
+
+/** True when the near position indexes one of BtlvGauge's entries. */
+export const nearInside = (gauge: GaugeNumbers): boolean =>
+  entryInside(gauge.layouts, gauge.constants[NEAR])
 
 /** The hops from sBtlvEffect to the near entry's hpNumActor pointer. */
 function toActor(gauge: GaugeNumbers): number[] {

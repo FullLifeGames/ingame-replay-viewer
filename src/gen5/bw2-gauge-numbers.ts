@@ -14,6 +14,8 @@ export type GaugeConstant =
   | 'NNS_G2D_RND_OVERWRITE_PRIORITY'
   | 'FX32_SHIFT'
   | 'BTLV_MCSS_POS_SINGLE_PLAYER'
+  | 'BTLV_MCSS_POS_PLAYER_1'
+  | 'BTLV_MCSS_POS_PLAYER_2'
 
 /** The gauge's places: the effect work's root symbol, the layouts along the chain (BtlvEffect up
  * to `gauge`, BtlvGauge up to `loaded`, a whole BtlvGaugeEntry, ClActor up to `cellOnly`), and the

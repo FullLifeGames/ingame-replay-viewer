@@ -213,9 +213,9 @@ describe('the typed-literal check on invented specs', () => {
 
   it('reads a literal typed by its context, by `satisfies` and by a parameter', () => {
     expect(found('context')).toEqual([
-      '3 SingleBattle.clientCount',
-      '6 SingleBattle.posClientIds.0',
-      '9 SingleBattle.clients.player',
+      '3 BattleSetup.clientCount',
+      '6 BattleSetup.posClientIds.0',
+      '9 BattleSetup.clients.player',
     ])
   })
 
@@ -240,11 +240,11 @@ describe('the typed-literal check on invented specs', () => {
   // on must not pass by it.
   it('reads a const of the same file typed where a parameter, a cast or a mapped type takes it', () => {
     expect(found('identifier')).toEqual([
-      '3 SingleBattle.clientCount',
+      '3 BattleSetup.clientCount',
       '5 Bw2Numbers.battle.single.clients.player',
-      '7 SingleBattle.posClientIds.0',
-      '9 SingleBattle.clientCount',
-      '10 SingleBattle.clients.player',
+      '7 BattleSetup.posClientIds.0',
+      '9 BattleSetup.clientCount',
+      '10 BattleSetup.clients.player',
     ])
   })
 

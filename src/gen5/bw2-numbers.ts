@@ -83,15 +83,18 @@ export interface Sides {
   opponent: number
 }
 
-/** A single battle's clients and the client at each battle position, as its setup assigns them
- * (BtlMain_SetupAloneSingle). */
-export interface SingleBattle {
+/** A battle style's clients and the client at each battle position, as its setup assigns them.
+ * A client's n-th position is the n-th position that names it (GetClientBattlePos). */
+export interface BattleSetup {
   clientCount: number
   /** The client ID at each position, by position. */
   posClientIds: number[]
   /** The player's client and the opponent's: the setup creates the opponent's as the AI. */
   clients: Sides
 }
+
+/** The single battle's setup (BtlMain_SetupAloneSingle): one position a client. */
+export type SingleBattle = BattleSetup
 
 /** The rule from a client and a party slot to a mon ID (btl_main.c): the Pokémon in party slot n
  * at the battle's start has the mon ID `firstByClient[client] + n`, and `GetClientIDFromMonID`
@@ -120,6 +123,12 @@ export interface BattleNumbers {
   waitSelectSeq: number
   /** The single battle's setup. */
   single: SingleBattle
+  /** The double battle's setup (BtlMain_SetupAloneDouble): two positions a client, the left
+   * first. */
+  double: BattleSetup
+  /** BTL_POS_NONE, the position of no Pokémon: a spread move's animation names it as its
+   * target. */
+  posNone: number
   /** The battle's constants by name (include/constants/battle.h): the weathers (`BTL_WEATHER_`),
    * a battle Pokémon's conditions (`CONDITION_`) and its stats and stat stages (`BATTLEMON_`). */
   constants: Record<string, number>
@@ -310,8 +319,10 @@ export type FormNumbers = Readonly<Record<string, number>>
  * since a background holds its season and variant (#161), 9 since the effects hold the values of
  * Rest's sleep and of confusion and Thief's look (#162), 10 since the player's action joined
  * (#175), 11 since the action holds the client's cmdLimitTime (#175), 12 since the stage did
- * (#182), 13 since the options' battle style did (#178); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 13
+ * (#182), 13 since the options' battle style did (#178), 14 since the battle holds the double's
+ * setup and BTL_POS_NONE and the gauge both near view positions of a double (#167); the files
+ * before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 14
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkPlayerClient, setupIndices, singleClients } from './gen5-bw2-clients'
+import { checkPlayerClient, setupClients, setupIndices } from './gen5-bw2-clients'
 
 // Invented sources for the spec: pokebw2's function and parameter names, with parameters, clients,
 // indices and orders of their own. The prototype puts `isAI` before `clientId`, so a reader that
@@ -10,7 +10,11 @@ BtlClient *BattleClient_Create(BtlMainModule *mainModule, u8 isAI, BtlPokeCon *p
                                u16 clientId, u32 extra, HeapID heapId);
 void BattleClient_Delete(BtlClient *client);`
 
-// The opponent's client comes first; the double battle's setup after it is a decoy.
+const SINGLE = 'BtlMain_SetupAloneSingle'
+const DOUBLE = 'BtlMain_SetupAloneDouble'
+
+// The opponent's client comes first; the double battle's setup after it is a decoy for the
+// single's and holds clients of its own.
 const MAIN_C = `BOOL BtlMain_SetupAloneSingle(u32 *state, BtlMainModule *mainModule) {
     mainModule->clientCount = 3;
     // mainModule->clients[1] = BattleClient_Create(mainModule, 0, con, 1, 0, heap);
@@ -21,6 +25,7 @@ const MAIN_C = `BOOL BtlMain_SetupAloneSingle(u32 *state, BtlMainModule *mainMod
 }
 BOOL BtlMain_SetupAloneDouble(u32 *state, BtlMainModule *mainModule) {
     mainModule->clients[1] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[0], 1, 4, heap);
+    mainModule->clients[3] = BattleClient_Create(mainModule, 2, &mainModule->pokeCons[0], 3, 4, heap);
 }`
 
 // The trainer's loader takes `party` before `client`; the setup puts the player at 2 and the
@@ -56,13 +61,22 @@ const swap = (source: string, from: string, to: string) => {
 }
 
 // Scene: the moment hands the player's Pokémon to the player's client and the foe's to the AI's.
-describe('singleClients', () => {
+describe('setupClients', () => {
   it("reads the player's client and the opponent's from the single battle's setup, by name", () => {
-    expect(singleClients(MAIN_C, CLIENT_H)).toEqual({ player: 2, opponent: 0 })
+    expect(setupClients(MAIN_C, CLIENT_H, SINGLE)).toEqual({ player: 2, opponent: 0 })
+  })
+
+  // Scene: a double's moment hands each side's Pokémon to the client its own setup creates.
+  it("reads the double battle's clients from its own setup, by name", () => {
+    expect(setupClients(MAIN_C, CLIENT_H, DOUBLE)).toEqual({ player: 1, opponent: 3 })
+    expect(() =>
+      setupClients(swap(MAIN_C, 'AloneDouble', 'AloneTriple'), CLIENT_H, DOUBLE),
+    ).toThrow(/BtlMain_SetupAloneDouble/)
   })
 
   it('refuses a setup with no client or two of a side, or an argument that is no number', () => {
-    const main = (from: string, to: string) => () => singleClients(swap(MAIN_C, from, to), CLIENT_H)
+    const main = (from: string, to: string) => () =>
+      setupClients(swap(MAIN_C, from, to), CLIENT_H, SINGLE)
     expect(main('BattleClient_Create(mainModule, 5', 'Other(mainModule, 5')).toThrow(
       /creates no client as the opponent's/,
     )
@@ -76,7 +90,8 @@ describe('singleClients', () => {
 
   // Scene: a setup whose clients the reader cannot tell apart must stop the generator.
   it('refuses a third live create, a create without its isAI, and an isAI written as a name', () => {
-    const main = (from: string, to: string) => () => singleClients(swap(MAIN_C, from, to), CLIENT_H)
+    const main = (from: string, to: string) => () =>
+      setupClients(swap(MAIN_C, from, to), CLIENT_H, SINGLE)
     const third =
       'mainModule->clients[1] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[1], 1, 0, h);'
     expect(main('    return TRUE;', `    ${third}\n    return TRUE;`)).toThrow(
@@ -90,12 +105,12 @@ describe('singleClients', () => {
       'HeapID heapId);',
       'HeapID heapId, u8 isAI);',
     )
-    expect(() => singleClients(MAIN_C, lastAI)).toThrow(/isAI is no plain number/)
+    expect(() => setupClients(MAIN_C, lastAI, SINGLE)).toThrow(/isAI is no plain number/)
   })
 
   it('refuses a prototype without the parameters it reads', () => {
     const client = (from: string, to: string) => () =>
-      singleClients(MAIN_C, swap(CLIENT_H, from, to))
+      setupClients(MAIN_C, swap(CLIENT_H, from, to), SINGLE)
     expect(client('u8 isAI', 'u8 ai')).toThrow(/no parameter isAI/)
     expect(client('u16 clientId', 'u16 id')).toThrow(/no parameter clientId/)
     expect(client('BtlClient *BattleClient_Create', 'BtlClient *BattleClient_Make')).toThrow(

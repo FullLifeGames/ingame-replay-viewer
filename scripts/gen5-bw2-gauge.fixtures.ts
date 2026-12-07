@@ -70,6 +70,33 @@ const MCSS_H = `typedef enum {
     BTLV_MCSS_POS_SINGLE_PLAYER = 2,
     BTLV_MCSS_POS_COUNT,
 } BtlvMcssPos;
+
+// The double's view positions
+enum {
+    BTLV_MCSS_POS_ENEMY_1 = 4,
+    BTLV_MCSS_POS_PLAYER_2 = 0,
+    BTLV_MCSS_POS_PLAYER_1 = 1,
+    BTLV_MCSS_POS_ENEMY_2 = 5,
+};
+`
+
+// The view position of a battle position: the double's table, whose near row holds the near view
+// positions in the battle positions' order, and the triple's after it as a decoy with the near
+// row the other way round.
+const MAIN_C = `u8 BattlePosToViewPos(BtlMainModule *mainModule, u8 pos) {
+    static const u8 sDoubleViewPositions[2][3] = {
+        { 4, 5, 0 },
+        { 1, 0, 0 },
+    };
+    static const u8 sTripleViewPositions[2][3] = {
+        { 4, 5, 7 },
+        { 0, 1, 6 },
+    };
+    u8 side;
+
+    side = sameSide;
+    return sDoubleViewPositions[side][(u8)(pos >> 1)];
+}
 `
 
 const FX_H = `typedef s32 fx32;
@@ -140,6 +167,7 @@ export const GAUGE_INPUT: GaugeInput = {
   effectC: EFFECT_C,
   gaugeC: GAUGE_C,
   mcssH: MCSS_H,
+  mainC: MAIN_C,
   clactH: CLACT_H,
   g2dH: G2D_H,
   gxH: GX_H,

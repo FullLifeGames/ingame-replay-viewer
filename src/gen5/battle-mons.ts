@@ -5,7 +5,13 @@
 // is checked before it is followed. From the container come a client's front Pokémon and, for the
 // direct start's readings (#97), its whole party as the battle copied it. The layouts come from
 // build/gen5/bw2.json.
-import type { BattleNumbers, FieldLayout, SingleBattle, StructLayout } from './bw2-numbers.ts'
+import type {
+  BattleNumbers,
+  BattleSetup,
+  FieldLayout,
+  SingleBattle,
+  StructLayout,
+} from './bw2-numbers.ts'
 import { inMainRam } from './main-ram.ts'
 import type { ReadRam } from './ram-check.ts'
 
@@ -163,11 +169,19 @@ export function partyMons(
   })
 }
 
-/** A single battle's position of a client's Pokémon, from the battle's setup. */
-export function singleBattlePos(single: SingleBattle, clientId: number): number {
-  const pos = single.posClientIds.indexOf(clientId)
-  if (!Number.isInteger(clientId) || clientId < 0 || clientId >= single.clientCount || pos < 0) {
-    throw new RangeError('A single battle has no such client.')
-  }
+/** The battle position of a client's `index`-th Pokémon in front: the setup's `index`-th
+ * position that names the client, as GetClientBattlePos walks them. */
+export function battlePos(setup: BattleSetup, clientId: number, index: number): number {
+  const whole = [clientId, index].every((n) => Number.isInteger(n) && n >= 0)
+  const known = whole && clientId < setup.clientCount
+  const pos = known
+    ? setup.posClientIds.flatMap((id, at) => (id === clientId ? [at] : []))[index]
+    : undefined
+  if (pos === undefined)
+    throw new RangeError('The battle has no such client or no such position of it.')
   return pos
 }
+
+/** A single battle's position of a client's Pokémon, from the battle's setup. */
+export const singleBattlePos = (single: SingleBattle, clientId: number): number =>
+  battlePos(single, clientId, 0)

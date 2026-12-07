@@ -13,7 +13,8 @@ struct BtlServer { u8 open; u16 round; Turn turn; void *pokeCon; Mystery tail[CO
 struct BtlPokeCon { BOOL forServer; u16 round; BattleParty parties[2]; void *mainModule; };
 struct BtlMainModule { u16 id; void *server; Mystery rest[COUNT]; };`,
   // The setup puts the clients out of order, so a reader that assumed client = position fails, and
-  // gives the battle a third client that no create call makes. The multi battle's setup before it,
+  // gives the battle a third client that no create call makes. The double's setup after it puts
+  // each client at two positions, out of order too. The multi battle's setup before it,
   // with an invented count, is a decoy for the reader. The first mon IDs of the three clients do
   // not start at 0 and are out of order, and each client holds eight mon IDs.
   mainC: `static const u8 sClientFirstMonIds[3] = { 14, 2, 26 };
@@ -30,6 +31,18 @@ BOOL BtlMain_SetupAloneSingle(u32 *state, BtlMainModule *mainModule) {
         break;
     }
     return FALSE;
+}
+BOOL BtlMain_SetupAloneDouble(u32 *state, BtlMainModule *mainModule) {
+    mainModule->clientCount = 3;
+    mainModule->posClientIds[0] = 1;
+    mainModule->posClientIds[1] = 2;
+    mainModule->posClientIds[2] = 1;
+    mainModule->posClientIds[3] = 0;
+    mainModule->posClientIds[4] = 2;
+    mainModule->posClientIds[5] = 0;
+    mainModule->clients[0] = BattleClient_Create(mainModule, 6, 0);
+    mainModule->clients[1] = BattleClient_Create(mainModule, 0, 1);
+    return TRUE;
 }
 u8 MonIDToClientID(u8 id) {
     u8 k;
@@ -65,6 +78,10 @@ u8 GetClientIDFromMonID(u8 id) {
 #define BATTLEMON_SPEED_STAGE 30
 #define BATTLEMON_HP 26
 #define BATTLEMON_ATTACK 27u`,
+  // The position of no Pokémon, beside a define the reader leaves alone.
+  posH: `#define BTL_POSPOKE_NUM_POS 9
+#define BTL_POS_NONE 11
+`,
   pokeparamH: `typedef struct { u16 hp; u32 seen; u16 species; u8 monId; Mystery more[COUNT]; } BattleMonCore;
 struct BattleMon { BattleMonCore core; s8 boost; };`,
 }

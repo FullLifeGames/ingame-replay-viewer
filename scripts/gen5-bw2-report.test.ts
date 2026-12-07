@@ -30,7 +30,7 @@ describe('quietLines', () => {
   const TEXT_BOX_LINE =
     'text box places found: 11, sWork in main RAM, an advance for each character, carrier Bank0019_Text_ButNothingHappened'
   const GAUGE_LINE =
-    'gauge places found: 4 layouts, 6 constants, sBtlvEffect in main RAM, objMode in one byte'
+    'gauge places found: 4 layouts, 8 constants, sBtlvEffect in main RAM, objMode in one byte'
   const FORMS_LINE =
     "forms checked: each species' count and each record's contents against @pkmn's Gen 5 formes"
 
@@ -82,7 +82,7 @@ describe('quietLines', () => {
       layouts: { ...gauge.layouts, ClActor },
     }
     expect(quietLines({ ...REPORT_NUMBERS, gauge: odd })).toContain(
-      'gauge places found: 4 layouts, 6 constants, sBtlvEffect outside main RAM, objMode across bytes',
+      'gauge places found: 4 layouts, 8 constants, sBtlvEffect outside main RAM, objMode across bytes',
     )
   })
 
