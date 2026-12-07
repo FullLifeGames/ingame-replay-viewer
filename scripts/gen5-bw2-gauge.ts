@@ -39,7 +39,8 @@ const OBJMODE = 'NNS_G2D_RND_OVERWRITE_OBJMODE'
 const OAM_OBJWND = 'GX_OAM_MODE_OBJWND'
 const NEAR = 'BTLV_MCSS_POS_SINGLE_PLAYER'
 
-function effectSymbol(symbols: string): Bw2Symbol {
+/** The effect work's root, sBtlvEffect, a bss symbol of the effects' overlay. */
+export function effectSymbol(symbols: string): Bw2Symbol {
   const { sBtlvEffect } = pickSymbols(parseSymbols(symbols, EFFECT_OVERLAY), ['sBtlvEffect'])
   if (sBtlvEffect?.kind !== 'bss') {
     throw bw2Error(`sBtlvEffect is no bss symbol of ${EFFECT_OVERLAY}`)
@@ -103,7 +104,7 @@ export function gaugeNumbers(input: GaugeInput): GaugeNumbers {
 }
 
 /** The `// 0x…` comment on the one line that declares `member`, an array of any length too. */
-function commentOffset(source: string, member: string): number | undefined {
+export function commentOffset(source: string, member: string): number | undefined {
   const line = new RegExp(
     `^\\s*\\w+\\s*\\**\\s*${member}(?:\\[\\w+\\])?\\s*;\\s*//\\s*(0x[0-9a-f]+)`,
     'gim',

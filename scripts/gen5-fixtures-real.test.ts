@@ -19,6 +19,7 @@ import { REPLAY_EFFECTS } from '../src/gen5/backend/replay-effects.fixtures.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
+import { STAGE } from '../src/gen5/disc.fixtures.ts'
 import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { PKM, TEAM_PKM, TERMINATOR } from '../src/gen5/pkm.fixtures.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
@@ -47,6 +48,8 @@ import { actionNumbers } from './gen5-bw2-action.ts'
 import { ACTION_INPUT } from './gen5-bw2-action.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT, ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures.ts'
+import { stageNumbers } from './gen5-bw2-stage.ts'
+import { STAGE_INPUT } from './gen5-bw2-stage.fixtures.ts'
 import { pkmNumbers } from './gen5-bw2-pkm.ts'
 import { PKM_INPUT } from './gen5-bw2-pkm.fixtures.ts'
 import { REPORT_NUMBERS, REPORT_OUTSIDE } from './gen5-bw2-report.fixtures.ts'
@@ -128,13 +131,11 @@ const COMPARED = [
     value: TRAINER,
     path: ['saveTrainer'],
   },
-  { module: 'src/gen5/hp-numbers.fixtures.ts', name: 'GAUGE', value: GAUGE, path: ['gauge'] },
-  {
-    module: 'src/gen5/hp-numbers.fixtures.ts',
-    name: 'ODD_GAUGE',
-    value: ODD_GAUGE,
-    path: ['gauge'],
-  },
+  ...rowsOf('src/gen5/hp-numbers.fixtures.ts', {
+    GAUGE: [GAUGE, ['gauge']],
+    ODD_GAUGE: [ODD_GAUGE, ['gauge']],
+  }),
+  ...rowsOf('src/gen5/disc.fixtures.ts', { STAGE: [STAGE, ['stage']] }),
   ...rowsOf('src/gen5/adapter.fixtures.ts', {
     ADAPTER_LAYOUT: [ADAPTER_LAYOUT, ['adapter']],
     ADAPTER_NUMBERS: [ADAPTER_NUMBERS, []],
@@ -195,18 +196,13 @@ const COMPARED = [
     value,
     path: [],
   })),
-  {
-    module: 'scripts/gen5-bw2-gauge.fixtures.ts',
-    name: 'GAUGE_INPUT',
-    value: gaugeNumbers(GAUGE_INPUT),
-    path: ['gauge'],
-  },
-  {
-    module: 'scripts/gen5-bw2-gauge.fixtures.ts',
-    name: 'ODD_READ_GAUGE',
-    value: ODD_READ_GAUGE,
-    path: ['gauge'],
-  },
+  ...rowsOf('scripts/gen5-bw2-gauge.fixtures.ts', {
+    GAUGE_INPUT: [gaugeNumbers(GAUGE_INPUT), ['gauge']],
+    ODD_READ_GAUGE: [ODD_READ_GAUGE, ['gauge']],
+  }),
+  ...rowsOf('scripts/gen5-bw2-stage.fixtures.ts', {
+    STAGE_INPUT: [stageNumbers(STAGE_INPUT), ['stage']],
+  }),
   {
     module: 'scripts/gen5-bw2-flow.fixtures.ts',
     name: 'FLOW_INPUT',

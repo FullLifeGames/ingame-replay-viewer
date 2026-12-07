@@ -159,17 +159,18 @@ export function numbersSteps(
   return { steps: [until, { kind: 'write', name: 'hide-numbers', writes }], line: HIDDEN_LINE }
 }
 
-/** `steps` with the steps of `hide` right after the mark battle-start. `hide` gets the mash of
- * the until battle-start, so A keeps its beat through the opening. */
-export function afterBattleStart(
+/** `steps` with the steps of `hide` right after the mark battle-start, and the rest of what
+ * `hide` gives. `hide` gets the mash of the until battle-start, so A keeps its beat through the
+ * opening; the HP numbers' hide and the disc's (disc.ts) come in one. */
+export function afterBattleStart<Hides extends { steps: MacroStep[] }>(
   steps: readonly MacroStep[],
-  hide: (mash: Mash) => HpNumbersSteps,
-): HpNumbersSteps {
+  hide: (mash: Mash) => Hides,
+): Hides {
   const at = steps.findIndex((step) => step.kind === 'mark' && step.name === 'battle-start')
   const start = steps[at - 1]
   if (at < 0 || start?.kind !== 'until' || start.name !== 'battle-start') {
     throw new Error('the plan has no mark battle-start after its until battle-start')
   }
-  const { steps: added, line } = hide(start.mash)
-  return { steps: [...steps.slice(0, at + 1), ...added, ...steps.slice(at + 1)], line }
+  const hides = hide(start.mash)
+  return { ...hides, steps: [...steps.slice(0, at + 1), ...hides.steps, ...steps.slice(at + 1)] }
 }

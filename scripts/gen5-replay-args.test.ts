@@ -18,6 +18,7 @@ describe('readReplayOptions', () => {
       every: 30,
       blocks: undefined,
       against: undefined,
+      disc: 'shown',
     })
   })
 
@@ -32,6 +33,7 @@ describe('readReplayOptions', () => {
       every: 10,
       blocks: 30,
       against,
+      disc: 'shown',
     })
   })
 
@@ -102,5 +104,13 @@ describe('the forced background', () => {
     expect(backgroundLine('giant_chasm', true)).toBe(
       'background: giant_chasm (forced by --background)',
     )
+  })
+})
+
+// Scene: a run shows the film sets with the pale disc hidden, as the page's option does (#182).
+describe('the disc', () => {
+  it('draws it as the game does unless --hide-disc asks for the hide', () => {
+    expect(readReplayOptions(['--replay', ID], NOW).disc).toBe('shown')
+    expect(readReplayOptions(['--replay', ID, '--hide-disc'], NOW).disc).toBe('hidden')
   })
 })

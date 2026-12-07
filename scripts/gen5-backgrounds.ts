@@ -4,7 +4,7 @@
 // (gitignored, ADR 0002). Exit 1 when a battle does not reach its menu, beside the page's own
 // rules (gen5-moment-session.ts' withGen5Page).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-backgrounds.ts [--replay <id>] [--background <name>]...
-// [--minutes 90].
+// [--hide-disc] [--minutes 90].
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -30,13 +30,15 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 
 const BOOT = 'backgrounds'
 
-/** The direct entry of the test replay on a background. */
-async function entriesOf(options: BackgroundsOptions): Promise<(background: string) => RunPlan> {
+type Entry = ReturnType<typeof entryRun>
+
+/** The direct entry of the test replay on a background, with its line on the disc. */
+async function entriesOf(options: BackgroundsOptions): Promise<(background: string) => Entry> {
   const numbers = readNumbers()
   const { replay } = await momentTeam(options.team, numbers)
   if (replay === undefined) throw new Error(`the test replay ${options.team.id} gave no blocks`)
   const routine = readRoutine()
-  return (background) => entryRun({ ...replay, background }, numbers, routine).plan
+  return (background) => entryRun({ ...replay, background }, numbers, routine, options)
 }
 
 /** Boots the game to the park and gives the state there; undefined when the run failed. */
@@ -51,24 +53,32 @@ async function parked(page: Page, dump: string, plan: RunPlan, deadlineMs: numbe
 }
 
 /** Plays a background's battle from the park to the action menu; false when it did not get there. */
-async function shown(page: Page, background: string, plan: RunPlan, deadlineMs: number) {
+async function shown(page: Page, background: string, run: Entry, deadlineMs: number) {
+  const { plan, disc } = run
   const known = (await hook(page).runReport()).marks.length
   await hook(page).queueRun(plan)
   const report = await follow(page, frameLabel(background), deadlineMs, known)
   const failed = report.status === 'done' ? '' : `: ${report.failed ?? 'past the deadline'}`
-  log(`background ${background}: ${report.status}${failed}; ${report.loadCheck ?? 'no load check'}`)
+  const load = report.loadCheck ?? 'no load check'
+  log(`background ${background}: ${report.status}${failed}; ${load}; ${disc}`)
   return report.status === 'done'
 }
 
 async function play(page: Page, dump: string, options: BackgroundsOptions): Promise<number> {
   const { backgrounds, deadlineMs } = options
   const entryOn = await entriesOf(options)
-  const park: ParkState | undefined = await parked(page, dump, entryOn(PLACES[0][0]), deadlineMs)
+  const park: ParkState | undefined = await parked(
+    page,
+    dump,
+    entryOn(PLACES[0][0]).plan,
+    deadlineMs,
+  )
   if (park === undefined) return 1
   const missing: string[] = []
   for (const background of backgrounds) {
-    const plan = backgroundRun(entryOn(background), park)
-    if (!(await shown(page, background, plan, deadlineMs))) missing.push(background)
+    const entry = entryOn(background)
+    const run = { ...entry, plan: backgroundRun(entry.plan, park) }
+    if (!(await shown(page, background, run, deadlineMs))) missing.push(background)
   }
   log(
     `backgrounds: ${String(backgrounds.length - missing.length)} of ${String(backgrounds.length)}`,

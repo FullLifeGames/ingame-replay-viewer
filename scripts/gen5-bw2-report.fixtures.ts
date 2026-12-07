@@ -1,6 +1,6 @@
 // The invented numbers of the generator's report (scripts/gen5-bw2-report.ts): pokebw2's names
 // with symbols, codes, clients and list entries of their own; the parts of the text box, the
-// gauge, the effects and the forms come from their own fixtures.
+// gauge, the stage, the effects and the forms come from their own fixtures.
 // scripts/gen5-fixtures-real.test.ts holds that no number here equals the generated one under the
 // same name.
 import {
@@ -15,6 +15,8 @@ import { formNumbers } from './gen5-bw2-forms.ts'
 import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT } from './gen5-bw2-gauge.fixtures.ts'
+import { stageNumbers } from './gen5-bw2-stage.ts'
+import { STAGE_INPUT } from './gen5-bw2-stage.fixtures.ts'
 import { textBoxNumbers } from './gen5-bw2-textbox.ts'
 import { TEXT_BOX_INPUT } from './gen5-bw2-textbox.fixtures.ts'
 
@@ -124,6 +126,7 @@ export const REPORT_NUMBERS: Bw2Numbers = {
   effects: REPLAY_NUMBERS.effects,
   textBox: textBoxNumbers(TEXT_BOX_INPUT),
   gauge: gaugeNumbers(GAUGE_INPUT),
+  stage: stageNumbers(STAGE_INPUT),
   forms: formNumbers(FORM_INPUT, FORM_ORDER),
   action: MENU_NUMBERS.action,
 }

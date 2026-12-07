@@ -4,6 +4,7 @@
 import type { ActionNumbers } from './bw2-action-numbers.ts'
 import type { EffectNumbers, FlowNumbers } from './bw2-flow-numbers.ts'
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
+import type { StageNumbers } from './bw2-stage-numbers.ts'
 
 /** One symbol of the ds-decomp config: a function, data, bss or a label, at its retail address. */
 export interface Bw2Symbol {
@@ -308,9 +309,9 @@ export type FormNumbers = Readonly<Record<string, number>>
  * rule did (#142), 6 since the trainer classes did (#143), 7 since the backgrounds did (#144), 8
  * since a background holds its season and variant (#161), 9 since the effects hold the values of
  * Rest's sleep and of confusion and Thief's look (#162), 10 since the player's action joined
- * (#175), 11 since the action holds the client's cmdLimitTime (#175); the files before the text
- * box carry none. */
-export const BW2_NUMBERS_VERSION = 11
+ * (#175), 11 since the action holds the client's cmdLimitTime (#175), 12 since the stage did
+ * (#182); the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 12
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {
@@ -344,6 +345,7 @@ export interface Bw2Numbers extends ServerCmdTable, AdapterNumbers {
   effects: EffectNumbers
   textBox: TextBoxNumbers
   gauge: GaugeNumbers
+  stage: StageNumbers
   forms: FormNumbers
   action: ActionNumbers
 }

@@ -15,6 +15,9 @@ export const OUR_PARTS: OurParts = {
     'backend/printed.ts widthOf String(line)',
     'backend/rules.ts ruleOf String(event.line)',
   ],
+  "a ground's index, 0 or 1, our count of the grounds BtlvStage_Draw draws": [
+    'disc.ts stageChecks String(ground)',
+  ],
   "a block's name with its log lines": [
     "backend/live-replay.ts newBlocks block.lines.join(', ')",
     'backend/live-replay.ts newBlocks block.name',
