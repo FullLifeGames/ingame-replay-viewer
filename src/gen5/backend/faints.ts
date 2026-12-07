@@ -9,6 +9,7 @@ import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState } from './battle-state.ts'
 import { sameRef } from './hits.ts'
 import { GEN5_LINES, lineId } from './lines.ts'
+import { multiHitAt } from './multi-hit.ts'
 import { causeId } from './names.ts'
 import type { EventOf } from './rules.ts'
 
@@ -33,9 +34,16 @@ const zeroHp = (numbers: FaintNumbers, monId: number): ServerCommand[] => [
   { command: 'SC_FAINT_HP_GAUGE', args: [monId, numbers.flow.faintGaugeFlag] },
 ]
 
+/** The fainted line of ServerControl_CheckFainted and of ServerControl_DamageMultiHit. */
+const faintedLine = (numbers: FaintNumbers, monId: number): ServerCommand => ({
+  command: 'SC_MSG_SET',
+  message: lineId(numbers.text, GEN5_LINES.fainted),
+  args: [monId],
+})
+
 /** ServerControl_CheckFainted's fainted line and SC_FAINT. */
 const checkFainted = (numbers: FaintNumbers, monId: number): ServerCommand[] => [
-  { command: 'SC_MSG_SET', message: lineId(numbers.text, GEN5_LINES.fainted), args: [monId] },
+  faintedLine(numbers, monId),
   { command: 'SC_FAINT', args: [monId] },
 ]
 
@@ -65,13 +73,18 @@ export const isDestinyBondTaking = (
  * the client's choice of a switch reads, so it leaves both out.
  * After a hit to 0 the hit's HP op took the HP already, so the faint starts at the line. The faint
  * of Destiny Bond's user follows its activation, which wrote it (conditions.ts), so it writes none.
+ * The faint of a multi-hit's target after its hit count says the line alone: the hit that took its
+ * HP put SC_FAINT, and ServerControl_DamageMultiHit puts the line after the count (multi-hit.ts).
  * Throws by name when the game does not hold the Pokémon in place (lane plan D1).
  */
 export function faintCommands(scene: FaintScene, event: EventOf<'faint'>): ServerCommand[] {
   const { state, numbers, script } = scene
-  const before = script.events[script.events.indexOf(event) - 1]
+  const at = script.events.indexOf(event)
+  const before = script.events[at - 1]
   if (isDestinyBondTaking(before) && before.who && sameRef(before.who, event.who)) return []
   const { monId } = state.placed(event.who, event.line)
+  const multi = multiHitAt(script.events, at - 1)
+  if (multi && sameRef(multi.count.who, event.who)) return [faintedLine(numbers, monId)]
   const zero = state.hpOf(event.who) === 0 ? [] : zeroHp(numbers, monId)
   return [...zero, ...checkFainted(numbers, monId)]
 }

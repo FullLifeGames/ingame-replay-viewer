@@ -92,8 +92,9 @@ describe('a move that plays', () => {
   })
 })
 
-// Scene: a move called by another and a multi-hit move wait whole as unplayed; the bars of the
-// hits still move. A charge turn and a look of its own wait the same way (charge.test.ts).
+// Scene: a move called by another and a multi-hit move with an item's event between its hits
+// wait whole as unplayed; the bars of the hits still move, and the item's event plays by its
+// module. A charge turn and a look of its own wait the same way (charge.test.ts).
 describe('an action that waits whole', () => {
   it('lists a called move and its hit as unplayed, and moves the bar silently', () => {
     expect(
@@ -111,6 +112,7 @@ describe('an action that waits whole', () => {
     const lines = [
       '|move|p2a: Tyranitar|Rock Blast|p1a: Dugtrio',
       '|-damage|p1a: Dugtrio|80/100',
+      '|-enditem|p1a: Dugtrio|Air Balloon',
       '|-damage|p1a: Dugtrio|60/100',
       '|-hitcount|p1a: Dugtrio|2',
     ]
@@ -119,10 +121,12 @@ describe('an action that waits whole', () => {
         HIDE,
         'SC_OP_SUBTRACT_HP 40',
         'SC_UPDATE_HP_GAUGE 40',
+        'SC_MSG_SET 40',
+        'SC_OP_SET_ITEM 40',
         'SC_OP_SUBTRACT_HP 40',
         'SC_UPDATE_HP_GAUGE 40',
       ],
-      fallbacks: ['move 1 unplayed', 'damage 2 unplayed', 'damage 3 unplayed'],
+      fallbacks: ['move 1', 'damage 2', 'damage 4', 'hitCount 5'].map((at) => `${at} unplayed`),
     })
   })
 })

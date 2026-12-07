@@ -177,6 +177,7 @@ export const OUR_PARTS: OurParts = {
     'backend/live-spread.ts noSpread gen5.stats.display(stat)',
     'backend/live-spread.ts pairsOf want.species',
     'backend/moves.ts playedOf first.move',
+    'backend/multi-hit.ts hit multi.move.move',
     'backend/names.ts baseSpecie baseSpecies',
     'backend/names.ts gameName name',
     'backend/names.ts gen5Form specie.name',

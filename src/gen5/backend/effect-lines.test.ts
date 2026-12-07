@@ -118,6 +118,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
     PICKED,
   ],
   absorbedLight: ['Bank0018_Text_AbsorbedLight', MOVES, 'HandlerSolarBeamCharge', STRING],
+  hitCount: ['Bank0019_Text_HitTimeS', FLOW, 'ServerControl_DamageMultiHit', 'PutMsg SC_MSG_STD'],
   restSlept: ['Bank0018_Text_SleptBecameHealthy', MOVES, 'HandlerRest', STRING],
   becameConfused: ['Bank0018_Text_BecameConfused', CONDITIONS, 'GetConditionAddMessage', PICKED],
   confused: ['Bank0018_Text_Confused', FLOW, 'ServerDisplay_Confused', SET],
@@ -181,8 +182,8 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
 // Scene: a status, a stat stage, a weather's damage, a hazard, an item, an ability and a move's
 // effect each print the game's own line, put or picked by the server function or the handler the
 // backend copies (#109), and so does Solar Beam's charge in sun (#110) and an ability that takes a
-// move in (#142), and the conditions of Gen 2's test replays (#162). The generator holds each label
-// to that C.
+// move in (#142), and the conditions of Gen 2's test replays and a multi-hit's count (#162). The
+// generator holds each label to that C.
 describe('GEN5_EFFECT_LINES', () => {
   it('names each line by its label, its bank and the C that puts or picks it', () => {
     const bankOf = (label: string) => (label.startsWith('Bank0019_') ? 'standard' : 'set')

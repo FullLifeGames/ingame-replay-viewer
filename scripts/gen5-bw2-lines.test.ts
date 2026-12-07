@@ -310,6 +310,7 @@ describe('checkLineSources on the lines of #162', () => {
     ['trapped', 'CanNoLongerEscape', 'HandlerSpiderWeb'],
     ['destinyBond', 'TryingTakeItsFoe', 'HandlerDestinyBondReady'],
     ['destinyBondTook', 'TookItsAttackerDown', 'HandlerDestinyBondDamage'],
+    ['hitCount', 'HitTimeS', 'ServerControl_DamageMultiHit'],
   ] as const)('names %s (%s) when %s holds another line', (name, end, fn) => {
     const line = GEN5_EFFECT_LINES[name]
     expect(line.label.endsWith(`_Text_${end}`)).toBe(true)

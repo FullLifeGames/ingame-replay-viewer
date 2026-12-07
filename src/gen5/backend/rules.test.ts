@@ -215,8 +215,9 @@ describe('outcomesOf the kinds that play and those that do not', () => {
     })
   })
 
-  // Lane plan D8: the kinds no fixture holds wait as unplayed, each a rest for the gate.
-  it('lists a hit count and the kinds no fixture holds as unplayed', () => {
+  // Lane plan D8: the kinds no fixture holds wait as unplayed, each a rest for the gate. A hit
+  // count plays after its multi-hit (multi-hit.ts, #162).
+  it('plays a hit count and lists the kinds no fixture holds as unplayed', () => {
     expect(
       outcomesFrom(
         '|turn|1',
@@ -231,7 +232,7 @@ describe('outcomesOf the kinds that play and those that do not', () => {
       'turn boundary',
       'move play',
       'damage play',
-      'hitCount unplayed',
+      'hitCount play',
       'ohko unplayed',
       'setHp unplayed',
       'transform unplayed',
@@ -251,7 +252,7 @@ describe('ruleFallbacks', () => {
   it('names each unplayed event and each missing line, and none for a printed one', () => {
     const script = scriptOf(
       '|turn|1',
-      '|-hitcount|p2a: Tyranitar|2',
+      '|-sethp|p2a: Tyranitar|50/100',
       '|message|Bob forfeited.',
       '|win|Carol',
     )
@@ -259,9 +260,9 @@ describe('ruleFallbacks', () => {
       {
         line: NEXT + 1,
         kind: 'unplayed',
-        event: 'hitCount',
+        event: 'setHp',
         cause: 'a kind it does not play',
-        detail: unplayedDetail('hits', undefined),
+        detail: unplayedDetail('kind', undefined),
       },
       {
         line: NEXT + 3,

@@ -23,6 +23,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0019_Text_TeamBecameCloakedMystical: 0x4ca7,
     Bank0019_Text_HurtItselfItsConfusion: 0x4ca9,
     Bank0019_Text_AllPokemonHearingSong: 0x4cc7,
+    Bank0019_Text_HitTimeS: 0x4ccb,
   },
   set: {
     Bank0018_Text_RestoredLittleHpUsing: 0x4bad,

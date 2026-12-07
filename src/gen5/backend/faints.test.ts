@@ -85,20 +85,22 @@ describe('a faint after a hit to 0', () => {
   })
 })
 
-// Scene: Rock Blast hits Dugtrio twice, to 0. A multi-hit move waits as unplayed and its bars
-// move silently, while the faint still plays its line and SC_FAINT, so Dugtrio falls on screen
-// (review-108 U2, lane plan D9). The line leaves once multi-hit moves play.
+// Scene: Rock Blast hits Dugtrio twice, to 0, and its Air Balloon pops between the hits. A
+// multi-hit move with another event between its hits waits as unplayed and its bars move silently,
+// while the faint still plays its line and SC_FAINT, so Dugtrio falls on screen (review-108 U2,
+// lane plan D9). A multi-hit that plays faints its target as multi-hit.test.ts shows (#162).
 describe('a faint after a multi-hit move that waits', () => {
   const ROCK_BLAST = [
     '|move|p2a: Tyranitar|Rock Blast|p1a: Dugtrio',
     '|-damage|p1a: Dugtrio|40/100',
+    '|-enditem|p1a: Dugtrio|Air Balloon',
     '|-damage|p1a: Dugtrio|0 fnt',
     '|-hitcount|p1a: Dugtrio|2',
     '|faint|p1a: Dugtrio',
   ]
 
   it('sends the fainted line and SC_FAINT after the silent bars', () => {
-    expect(writtenAt(5, ...ROCK_BLAST)).toEqual(fainted(40))
+    expect(writtenAt(6, ...ROCK_BLAST)).toEqual(fainted(40))
     expect(listedOf('faint', ...ROCK_BLAST)).toEqual([])
     expect(listedOf('hitCount', ...ROCK_BLAST).map((one) => one.kind)).toEqual(['unplayed'])
   })

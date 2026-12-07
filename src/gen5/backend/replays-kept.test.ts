@@ -14,7 +14,7 @@ import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 // events, and its commit names each replay and the sequence that moved it (#162).
 const KEPT: Readonly<Record<string, number>> = {
   'gen2ou-2718267553': 1427699692,
-  'gen3ou-2717564545': 2227523105,
+  'gen3ou-2717564545': 2136207972,
   'gen3ou-2718507084': 3110353222,
   'gen3randombattle-2717609379': 218037814,
   'gen4ou-2719079523': 696272976,

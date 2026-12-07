@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of twenty-six labels and a set bank of a hundred and six, each with filler labels
+/** A standard bank of twenty-eight labels and a set bank of a hundred and six, each with filler labels
  * between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
@@ -37,6 +37,8 @@ export const TEXT_INPUT: TextInput = {
     'Bank0019_Text_TeamNoLongerProtected = The invented line of a veil that lifts.',
     'Bank0019_Text_FillerNu = A tenth invented line.',
     'Bank0019_Text_AllPokemonHearingSong = The invented line of a song all hear.',
+    'Bank0019_Text_FillerXi = An eleventh invented line.',
+    'Bank0019_Text_HitTimeS = The invented line of a count of hits.',
     '\\pad{9}',
   ]),
   setBank: bank([
