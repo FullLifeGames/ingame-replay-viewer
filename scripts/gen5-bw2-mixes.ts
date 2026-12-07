@@ -126,8 +126,12 @@ function candidatesOf(tables: MixTables) {
 }
 
 /** The verdict at each place the walk looks at, by the mix's name: a mix shows its base's backdrop
- * in that season and looks like no background of the set and no mix found before it. */
-export function mixesOf(tables: MixTables): Map<string, Verdict> {
+ * in that season and looks like no background of the set and no mix found before it that the set
+ * keeps. */
+export function mixesOf(
+  tables: MixTables,
+  leftOut: Readonly<Record<string, string>> = MIX_LEFT_OUT,
+): Map<string, Verdict> {
   const verdicts = new Map<string, Verdict>()
   const seen = new Map(tables.looks)
   for (const { name, home, source } of candidatesOf(tables)) {
@@ -137,7 +141,7 @@ export function mixesOf(tables: MixTables): Map<string, Verdict> {
     if (here === undefined || here.backdrop !== tables.shows(home)?.backdrop) {
       verdict = { reason: 'it shows another backdrop' }
     } else if (other !== undefined) verdict = { reason: `it looks like ${other}` }
-    else seen.set(here.look, name)
+    else if (!(name in leftOut)) seen.set(here.look, name)
     if (!verdicts.has(name)) verdicts.set(name, verdict)
   }
   return verdicts
