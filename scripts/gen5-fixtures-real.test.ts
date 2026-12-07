@@ -37,6 +37,8 @@ import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
 import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures.ts'
 import { stickyHoldMoves, typedInBattle } from './gen5-bw2-handler-moves.ts'
 import { HANDLER_MOVES_INPUT } from './gen5-bw2-handler-moves.fixtures.ts'
+import { moveConditions } from './gen5-bw2-move-conditions.ts'
+import { MOVE_CONDITIONS_INPUT } from './gen5-bw2-move-conditions.fixtures.ts'
 import { BATTLE_SOURCES } from './gen5-bw2-battle.fixtures.ts'
 import { entryNumbers } from './gen5-bw2-entry.ts'
 import { ENTRY_INPUT } from './gen5-bw2-entry.fixtures.ts'
@@ -230,6 +232,9 @@ const COMPARED = [
     },
     path: ['effects'],
   },
+  ...rowsOf('scripts/gen5-bw2-move-conditions.fixtures.ts', {
+    MOVE_CONDITIONS_INPUT: [moveConditions(MOVE_CONDITIONS_INPUT), ['effects', 'moveConditions']],
+  }),
   ...rowsOf('scripts/gen5-bw2-action.fixtures.ts', {
     ACTION_INPUT: [actionNumbers(ACTION_INPUT), ['action']],
   }),
@@ -277,7 +282,7 @@ const COMPARED = [
       'forms',
     ] as const
   ).map((key) => ({
-    module: 'src/gen5/backend/replay.fixtures.ts',
+    module: `src/gen5/backend/replay${key === 'text' ? '-text' : ''}.fixtures.ts`,
     name: `REPLAY_NUMBERS.${key}`,
     value: REPLAY_NUMBERS[key],
     path: [key],

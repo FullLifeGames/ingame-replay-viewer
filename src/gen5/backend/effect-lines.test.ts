@@ -162,6 +162,11 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   stolen: ['Bank0018_Text_StoleS_2', MOVES, 'HandlerThief', STRING],
   traced: ['Bank0018_Text_TracedS', ABILITIES, 'HandlerTrace', STRING],
   statsKept: ['Bank0018_Text_SStatsWereNot', ABILITIES, 'HandlerClearBodyGuard', PICKED],
+  perishSong: ['Bank0019_Text_AllPokemonHearingSong', MOVES, 'HandlerPerishSongStart', PICKED],
+  perishCount: ['Bank0018_Text_SPerishCountFell', CONDITIONS, 'PerishSongMessage', STRING],
+  trapped: ['Bank0018_Text_CanNoLongerEscape', MOVES, 'HandlerSpiderWeb', STRING],
+  destinyBond: ['Bank0018_Text_TryingTakeItsFoe', MOVES, 'HandlerDestinyBondReady', STRING],
+  destinyBondTook: ['Bank0018_Text_TookItsAttackerDown', MOVES, 'HandlerDestinyBondDamage', STRING],
   absorbHeal: ['Bank0018_Text_SHpRestored', ABILITIES, 'CommonTypeRecoverHP', STRING],
   noEffect: ['Bank0018_Text_DoesntAffect', ABILITIES, 'CommonTypeRecoverHP', STRING],
   flashFire: ['Bank0018_Text_PowerSFireType', ABILITIES, 'HandlerFlashFireCheckNoEffect', STRING],
@@ -176,7 +181,8 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
 // Scene: a status, a stat stage, a weather's damage, a hazard, an item, an ability and a move's
 // effect each print the game's own line, put or picked by the server function or the handler the
 // backend copies (#109), and so does Solar Beam's charge in sun (#110) and an ability that takes a
-// move in (#142). The generator holds each label to that C.
+// move in (#142), and the conditions of Gen 2's test replays (#162). The generator holds each label
+// to that C.
 describe('GEN5_EFFECT_LINES', () => {
   it('names each line by its label, its bank and the C that puts or picks it', () => {
     const bankOf = (label: string) => (label.startsWith('Bank0019_') ? 'standard' : 'set')

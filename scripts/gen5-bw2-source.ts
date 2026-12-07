@@ -54,6 +54,8 @@ export const POKEBW2_FILES: readonly string[] = [
   // The C that puts the effects' lines (#109): Stealth Rock's hit and the conditions' pickers.
   'src/battle/handler/side_handlers.c',
   'src/battle/handler/condition_effects.c',
+  // Perish Song's move data, for the turns of its condition (#162).
+  'res/moves/perish_song/data.json',
   // The direct entry's (#97): symbols, link files, the boot, the structs and the constants.
   'config/b2_us/arm9/symbols.txt',
   'config/b2_us/arm9/overlays/ov162/symbols.txt',

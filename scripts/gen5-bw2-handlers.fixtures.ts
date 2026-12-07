@@ -59,6 +59,22 @@ static void HandlerBlackSludge(BattleEventItem *item, BtlServerFlow *flow, u8 mo
 }
 `,
   movesC: `// Invented
+static void HandlerDestinyBondDamage(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 105);
+}
+
+static void HandlerPerishSongStart(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&message->string, BTL_HANDLER_STRING_STANDARD, 25);
+}
+
+static void HandlerSpiderWeb(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 103);
+}
+
+static void HandlerDestinyBondReady(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 104);
+}
+
 static void HandlerBellyDrum(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&msgParam->string, 6, 90);
 }
@@ -266,6 +282,10 @@ static void HandlerSideSpikes(u8 side, BattleEventItem *item, BtlServerFlow *flo
 }
 `,
   conditionsC: `// Invented
+static void PerishSongMessage(BtlServerFlow *flow, BattleMon *mon, u8 turns) {
+    BattleHandler_StrSetup(&message->string, 6, 102);
+}
+
 static s32 GetConditionAddMessage(s32 condition, BattleCondition value);
 
 static s32 GetConditionDamageMessage(u32 condition) {

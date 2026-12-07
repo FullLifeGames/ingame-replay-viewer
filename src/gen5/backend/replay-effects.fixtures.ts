@@ -21,6 +21,7 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     rest: 0x2c70,
     confusion: 0x2cb0,
   },
+  moveConditions: { perishSong: 0x2cd0, trapper: { base: 0x1e60, perMon: 0x40 } },
   badlyPoisonedGauge: 0x2d,
   weatherTurns: 0x5a,
   sideMask: 0x5,

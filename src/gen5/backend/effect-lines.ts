@@ -30,6 +30,7 @@ const abilityPicked = putIn(ABILITIES, 'message literal')
 const conditionPicked = putIn(`${HANDLERS}/condition_effects.c`, 'message literal')
 const conditionRow = putIn(`${HANDLERS}/condition_effects.c`, 'message row')
 const conditionItemRow = putIn(`${HANDLERS}/condition_effects.c`, 'item row')
+const conditionString = putIn(`${HANDLERS}/condition_effects.c`, 'StrSetup set')
 const flowStandard = putIn(FLOW, 'PutMsg SC_MSG_STD')
 
 /** A status starts: the line GetConditionAddMessage picks by condition, bad poison apart. */
@@ -80,6 +81,17 @@ const REST_AND_CONFUSION_LINES = {
   itemCuredParalysis: curedByItem('SCuredItsParalysis'),
   itemWokeUp: curedByItem('SWokeUp'),
   itemThawed: curedByItem('SDefrosted'),
+} as const satisfies Record<string, Gen5Line>
+
+/** Perish Song's line as all hear it (HandlerPerishSongStart) and each count at a turn's end
+ * (PerishSongMessage), Mean Look's (HandlerSpiderWeb), and Destiny Bond's as its user readies it
+ * (HandlerDestinyBondReady) and as it takes the attacker down (HandlerDestinyBondDamage, #162). */
+const CONDITION_LINES = {
+  perishSong: standardLine('AllPokemonHearingSong', movePicked('HandlerPerishSongStart')),
+  perishCount: setLine('SPerishCountFell', conditionString('PerishSongMessage')),
+  trapped: setLine('CanNoLongerEscape', moveString('HandlerSpiderWeb')),
+  destinyBond: setLine('TryingTakeItsFoe', moveString('HandlerDestinyBondReady')),
+  destinyBondTook: setLine('TookItsAttackerDown', moveString('HandlerDestinyBondDamage')),
 } as const satisfies Record<string, Gen5Line>
 
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row
@@ -179,6 +191,7 @@ const MOVE_LINES = {
 export const GEN5_EFFECT_LINES = {
   ...STATUS_LINES,
   ...REST_AND_CONFUSION_LINES,
+  ...CONDITION_LINES,
   ...STAT_LINES,
   ...FIELD_LINES,
   ...ITEM_AND_ABILITY_LINES,

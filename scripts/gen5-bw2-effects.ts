@@ -72,7 +72,7 @@ function commonBody(pokeparamH: string): string {
 
 /** The maker of a BattleCondition of a type and turns, as `common` lays them out; it names the
  * role of a value that does not fit. */
-function conditionOf(pokeparamH: string) {
+export function conditionOf(pokeparamH: string) {
   const { fields } = memberLayout(pokeparamH, commonBody(pokeparamH))
   const shift = (name: string, value: number, role: string) => {
     const field = fields[name]
@@ -88,16 +88,21 @@ function conditionOf(pokeparamH: string) {
     shift('type', type, role) + shift('turns', turns, role)
 }
 
-/** The values SC_OP_SET_CONDITION carries for a status for good, for bad poison
- * (MakeConditionBadlyPoisoned), for sleep at the most turns BtlCalc_MakeStatusCondition draws,
- * for Rest's sleep, and for confusion at the most turns BtlCalc_MakeDefaultCondition draws. */
-export function conditionValues(input: EffectInput): EffectNumbers['conditionValues'] {
-  const types = enumAround(input.pokeparamH, 'BTL_CONDITION_TYPE_NONE')
-  const type = (name: string) => {
+/** The value of the condition type BTL_CONDITION_TYPE_<name>; throws by name where there is none. */
+export function conditionType(pokeparamH: string): (name: string) => number {
+  const types = enumAround(pokeparamH, 'BTL_CONDITION_TYPE_NONE')
+  return (name) => {
     const value = types[`BTL_CONDITION_TYPE_${name}`]
     if (value === undefined) throw bw2Error(`no condition type BTL_CONDITION_TYPE_${name}`)
     return value
   }
+}
+
+/** The values SC_OP_SET_CONDITION carries for a status for good, for bad poison
+ * (MakeConditionBadlyPoisoned), for sleep at the most turns BtlCalc_MakeStatusCondition draws,
+ * for Rest's sleep, and for confusion at the most turns BtlCalc_MakeDefaultCondition draws. */
+export function conditionValues(input: EffectInput): EffectNumbers['conditionValues'] {
+  const type = conditionType(input.pokeparamH)
   const bad = defineValue(input.pokeparamH, 'BTL_CONDITION_BADLY_POISONED_TURNS')
   const mostTurns = (fn: string) => passedLiteral(input.calcC, fn, 'BtlCalc_RandomRange', 'max')
   const rest = oneLiteral(
@@ -230,11 +235,12 @@ function handlersOf(code: string, adder: string): string[] {
   return [...entries.matchAll(/\{\s*(\w+)\s*,/g)].map(([, event = '']) => event)
 }
 
-/** Every effect number, the gauge of bad poison from the battle's constants. */
+/** Every effect number, the gauge of bad poison from the battle's constants; the moves' conditions
+ * come from gen5-bw2-move-conditions.ts. */
 export const effectNumbers = (
   input: EffectInput,
   constants: Readonly<Record<string, number>>,
-): EffectNumbers => ({
+): Omit<EffectNumbers, 'moveConditions'> => ({
   addEffects: cases(input.flowC, 'ServerControl_AddCondition', STARTING),
   damageEffects: cases(input.flowC, 'ServerControl_ConditionDamage', HURTING),
   conditionValues: conditionValues(input),

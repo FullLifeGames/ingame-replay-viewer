@@ -45,6 +45,10 @@ export interface EffectNumbers {
     rest: number
     confusion: number
   }
+  /** SC_OP_SET_CONDITION's values of the conditions moves add (scripts/gen5-bw2-move-conditions.ts,
+   * #162): Perish Song's at its most turns, and Mean Look's, `base + perMon × the trapper's mon
+   * ID` (BtlCalc_MakePokeCondition in HandlerSpiderWeb). */
+  moveConditions: { perishSong: number; trapper: { base: number; perMon: number } }
   /** The icon SC_SET_GAUGE_STATUS shows for bad poison (ServerDisplay_AddCondition). */
   badlyPoisonedGauge: number
   /** SC_WEATHER_START's turns for a weather that lasts (BtlServerFlow_StartBattle). */

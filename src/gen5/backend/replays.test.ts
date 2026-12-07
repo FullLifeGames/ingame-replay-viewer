@@ -255,11 +255,6 @@ describe('the test replays that run', () => {
       'gen2ou-2718267553': {
         name: { party: 5 },
         avatar: { party: 1 },
-        unplayed: {
-          singleMove: 1,
-          effectStart: 5,
-          fieldActivate: 1,
-        },
         set: { party: 1 },
         team: { party: 1 },
       },
