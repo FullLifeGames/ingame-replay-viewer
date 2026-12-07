@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { noStateDetail, sharedSlotDetail } from '../../script/details'
 import { doublesScriptOf, scriptOf } from '../../script/testing'
 import { itemOf, speciesOf } from '../tables/lookup'
-import { doublesSceneOf, plain, popUp, translatedDouble } from '../testing'
+import { doublesSceneOf, plain, popUp, textOf, translatedDouble } from '../testing'
 import { translate } from './index'
 
 const FULL_HP = { hp: 100, status: 'none' }
@@ -71,10 +71,29 @@ describe('a switch in a double', () => {
   })
 
   it("ends a disguise on the right at the right one's position", () => {
-    expect(doublesSceneOf('|replace|p2b: Zoroark|Zoroark, M').slice(0, 2)).toEqual([
-      { op: 'withdraw', side: 'farRight' },
-      { op: 'switchIn', side: 'farRight', slot: 2, ...FULL_HP },
+    expect(doublesSceneOf('|replace|p2b: Zoroark|Zoroark, M')).toEqual([
+      { op: 'illusionOff', side: 'farRight', slot: 2 },
     ])
+  })
+
+  // Scene: Bob's Zoroark came in on the left as the Zapdos on the right, so both positions hold
+  // Zapdos's team slot until the disguise ends (#146).
+  it("moves a disguise of the Pokémon beside it to its own slot, and leaves the copy's alone", () => {
+    const scene = doublesSceneOf(
+      '|switch|p2a: Zapdos|Zapdos|100/100',
+      '|-damage|p2a: Zapdos|50/100|[from] Recoil',
+      '|replace|p2a: Zoroark|Zoroark, M',
+      '|-end|p2a: Zoroark|Illusion',
+      '|-damage|p2b: Zapdos|70/100|[from] Recoil',
+    )
+
+    const ops = scene.filter((step) => typeof step !== 'string')
+    expect(ops.slice(-3)).toEqual([
+      { op: 'hp', side: 'far', hp: 50 },
+      { op: 'illusionOff', side: 'far', slot: 2 },
+      { op: 'hp', side: 'farRight', hp: 70 },
+    ])
+    expect(textOf(scene)).toContain("The opposing Zoroark's illusion wore off!")
   })
 
   // Scene: Bob's Zoroark comes in on the left as the Zapdos that stands on the right (D7).

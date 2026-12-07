@@ -82,7 +82,6 @@ export const NAMED_KINDS: Readonly<Partial<Record<Protocol.ArgName, NamedKind>>>
   '|tournament|autodq|': OUTSIDE,
 
   // Newer generations.
-  '|detailschange|': newer('a permanent forme change other than Mega Evolution'),
   '|-swapboost|': newer('stat stages swapped between two Pokémon'),
   '|-invertboost|': newer('stat stages inverted'),
   '|-clearboost|': newer("one Pokémon's stat stages cleared by a move"),

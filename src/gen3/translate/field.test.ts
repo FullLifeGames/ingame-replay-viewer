@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { NEXT } from '../../script/testing'
 import { mechanicGap } from '../fallbacks'
 import { abilityOf, moveOf } from '../tables/lookup'
-import { pause, plain, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, printWait, sceneOf, streamOfLog } from '../testing'
 
 const popUp = (name: string, show: boolean) => ({
   op: 'ability',
@@ -23,27 +23,44 @@ describe('weather', () => {
     ])
   })
 
-  it('plays the rain Drizzle starts after its line, inside the pop-up', () => {
+  it('plays the rain Drizzle starts at once after its line, inside the pop-up (PRINT_WAIT none)', () => {
     const scene = sceneOf('|-weather|RainDance|[from] ability: Drizzle|[of] p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('Drizzle', true),
       { op: 'weather', weather: 'rain' },
+      printWait('none'),
       'It started to rain!',
       { op: 'anim', side: 'near', anim: 'rainContinues' },
       popUp('Drizzle', false),
     ])
   })
 
-  it('plays the sunlight Drought starts after its line, inside the pop-up', () => {
+  it('plays the sunlight Drought starts at once after its line, inside the pop-up', () => {
     const scene = sceneOf('|-weather|SunnyDay|[from] ability: Drought|[of] p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('Drought', true),
       { op: 'weather', weather: 'sun' },
+      printWait('none'),
       'The sunlight turned harsh!',
       { op: 'anim', side: 'near', anim: 'sunContinues' },
       popUp('Drought', false),
+    ])
+  })
+
+  // BattleScript_SandSpitActivates says its own line, then joins the weather script's animation;
+  // BattleScript_OrichalcumPulseActivates says the sun's line and plays it as the weather script.
+  it.each([
+    ['Sand Spit', 'Sandstorm', 'sandstormContinues'],
+    ['Orichalcum Pulse', 'SunnyDay', 'sunContinues'],
+  ])('plays the weather %s starts at once after its line', (name, weather, anim) => {
+    const scene = sceneOf(`|-weather|${weather}|[from] ability: ${name}|[of] p2a: Tyranitar`)
+    const line = scene.findIndex((instruction) => instruction.op === 'print')
+    expect(scene.slice(line - 1, line + 2).map(plain)).toMatchObject([
+      printWait('none'),
+      expect.any(String),
+      { op: 'anim', side: 'near', anim },
     ])
   })
 
@@ -130,11 +147,12 @@ describe('snow (#89)', () => {
       .fallbacks.filter(({ line }) => line >= NEXT)
       .map(({ kind, detail }) => ({ kind, detail }))
 
-  it('sets the snow Snow Warning starts, says it and plays it inside the pop-up', () => {
+  it('sets the snow Snow Warning starts, says it and plays it at once inside the pop-up', () => {
     expect(sceneOf(snowWarning).map(plain)).toEqual([
-      pause('short'),
+      pause('short', 1),
       popUp('Snow Warning', true),
       { op: 'weather', weather: 'snow' },
+      printWait('none'),
       'It started to snow!',
       { op: 'anim', side: 'near', anim: 'snowContinues' },
       popUp('Snow Warning', false),
@@ -157,7 +175,7 @@ describe('snow (#89)', () => {
     const lines = [snowWarning, '|-weather|Snowscape|[upkeep]']
     expect(
       sceneOf(...lines)
-        .slice(6)
+        .slice(7)
         .map(plain),
     ).toEqual(['Snow continues to fall.', { op: 'anim', side: 'near', anim: 'snowContinues' }])
     expect(gapsOf(...lines)).toEqual([])
@@ -167,7 +185,7 @@ describe('snow (#89)', () => {
     const lines = [snowWarning, '|-weather|none']
     expect(
       sceneOf(...lines)
-        .slice(6)
+        .slice(7)
         .map(plain),
     ).toEqual([{ op: 'weather', weather: 'none' }, 'The snow stopped.'])
     expect(gapsOf(...lines)).toEqual([])
@@ -180,12 +198,14 @@ describe('snow (#89)', () => {
 describe('a weather the stream lacks', () => {
   const strongWinds = '|-weather|DeltaStream|[from] ability: Delta Stream|[of] p2a: Tyranitar'
 
-  it('clears the rain that it replaces and lists its look', () => {
+  // No animation follows the line, so it keeps PRINT's own wait.
+  it('clears the rain that it replaces, keeps the wait of its line and lists its look', () => {
     const scene = sceneOf('|-weather|RainDance', strongWinds)
-    expect(scene.slice(2).map(plain).slice(0, 3)).toEqual([
-      pause('short'),
+    expect(scene.slice(2).map(plain).slice(0, 4)).toEqual([
+      pause('short', 1),
       { op: 'ability', side: 'far', ability: abilityOf('Delta Stream').number, show: true },
       { op: 'weather', weather: 'none' },
+      'The weather changed to Strong Winds!',
     ])
     const gaps = streamOfLog('|-weather|RainDance', strongWinds).fallbacks
     expect(gaps.filter(({ kind }) => kind === 'mechanic').map(({ detail }) => detail)).toEqual([

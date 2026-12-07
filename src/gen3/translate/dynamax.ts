@@ -1,7 +1,8 @@
 // A Dynamax's start and end as the pinned game plays them (#135, plan D3 to D5; #136, D4 and D8).
 // The start: `ActivateDynamax` (src/battle_dynamax.c) runs `BattleScript_DynamaxBegins`, which
 // empties the text box (`flushtextbox`) and says STRINGID_TIMETODYNAMAX, or
-// STRINGID_TIMETOGIGANTAMAX where `jumpifcangigantamax` takes it, before the return to the ball,
+// STRINGID_TIMETOGIGANTAMAX where `jumpifcangigantamax` takes it and waits B_WAIT_TIME_MED after
+// it (PRINT_WAIT med, #146), before the return to the ball,
 // the switch-in and `B_ANIM_DYNAMAX_GROWTH`; DYNAMAX plays those three. Its line that names the
 // Pokémon waits on B_SHOW_DYNAMAX_MESSAGE, which `include/config/battle.h` sets FALSE, so the start
 // names no Pokémon. A Gigantamax grows the usual sprite, and its form stays a mechanic gap. The
@@ -19,6 +20,7 @@ import type { Effect, PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import { timeToDynamax } from '../text/phrases-dynamax'
 import { type Context, type EventOf, sameMon } from './context'
+import { LINE_WAITS } from './line-wait'
 
 const DYNAMAX = Dex.conditions.get('Dynamax').id
 
@@ -50,11 +52,14 @@ function pastHeal(offset: -1 | 1, who: PokemonRef, ctx: Context): ScriptEvent | 
   return healOf(next, who) ? ctx.near(2 * offset) : next
 }
 
-/** `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`. */
+/**
+ * `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`. The
+ * pause holds back no pop-up, so it leads by none.
+ */
 function endWithPause(who: PokemonRef, line: number, ctx: Context): void {
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.emit(line, { op: 'dynamaxEnd', side: ctx.positionOf(who) })
-  ctx.emit(line, { op: 'pause', wait: 'short' })
+  ctx.emit(line, { op: 'pause', wait: 'short', lead: 0 })
 }
 
 /** A Dynamax's start: the empty text box, the line and the growth; false for any other. */
@@ -62,7 +67,8 @@ export function dynamaxStart(event: EventOf<'effectStart'>, ctx: Context): boole
   if (!isDynamax(event.effect)) return false
   const gigantamax = event.detail === GIGANTAMAX_DETAIL
   ctx.emit(event.line, { op: 'flushTextBox' })
-  ctx.print(event.line, timeToDynamax(gigantamax))
+  const after = gigantamax ? LINE_WAITS.timeToGigantamax : LINE_WAITS.timeToDynamax
+  ctx.print(event.line, timeToDynamax(gigantamax), after)
   ctx.emit(event.line, { op: 'dynamax', side: ctx.positionOf(event.who) })
   if (gigantamax) ctx.note(event.line, mechanicGap('Gigantamax', 'start'))
   return true

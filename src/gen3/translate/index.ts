@@ -14,7 +14,6 @@ import {
   effectStart,
   singleMove,
   singleTurn,
-  transform,
 } from './effects'
 import { closeStream, message, tie, win } from './end'
 import { fieldActivate, fieldEnd, fieldStart, sideEnd, sideStart, weather } from './field'
@@ -39,10 +38,12 @@ import {
 import { negativeStatReset, statChange, statLimit, statReset } from './stats'
 import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
-import { zBroken, zPower } from './zmoves'
+import { zBroken, zEffectAhead, zPower } from './zmoves'
 import { playWaiting } from './spread'
+import { setTerrainFirst } from './terrain'
 import { orderSpreads } from './spread-order'
 import { tablesOf } from './tables'
+import { transform } from './transform'
 
 type Handler<K extends ScriptEvent['kind']> = (event: EventOf<K>, ctx: Context) => void
 
@@ -120,9 +121,10 @@ export function translate(battle: BattleScript): Translation {
     if (event.kind !== 'switchIn') endIntro(ctx)
     closePopUp(event, ctx)
     playWaiting(event, ctx)
+    setTerrainFirst(event, ctx)
     const handle = HANDLERS[event.kind] as (event: ScriptEvent, ctx: Context) => void
     inCausePopUp(event, ctx, () => {
-      handle(event, ctx)
+      if (!zEffectAhead(event, ctx)) handle(event, ctx)
     })
     showHidden(event, ctx)
   }

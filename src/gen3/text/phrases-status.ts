@@ -48,6 +48,9 @@ export const STATUS_TEMPLATES = {
     'STRINGID_PKMNSITEMSNAPPEDOUT',
     withItem('snapped it out of its confusion!'),
   ),
+  // `BattleScript_ConfusionAfterRampage` and `BattleScript_ThrashConfuses`, as a rampage ends,
+  // with its user as B_SCR (#171).
+  fatigue: tagged('STRINGID_PKMNFATIGUECONFUSION', start('became confused due to fatigue!')),
   aroma: tagged('STRINGID_SOOTHINGAROMA', () => 'A soothing aroma wafted through the area!'),
   bell: tagged('STRINGID_BELLCHIMED', () => 'A bell chimed!'),
 }
@@ -111,6 +114,9 @@ export const statusCured = (who: Mon, status: StatusName) => CURED[status](who)
 export function itemCured(who: Mon, item: string, status: StatusName): string {
   return ITEM_CURED[status](who, itemName(item))
 }
+
+/** Confusion that a rampage's end, such as Outrage's, brought on `who` (`[fatigue]`). */
+export const fatigueConfused = (who: Mon) => STATUS_TEMPLATES.fatigue.render(who)
 
 /** Confusion that a held item, such as Persim Berry, ended. */
 export function itemEndedConfusion(who: Mon, item: string): string {

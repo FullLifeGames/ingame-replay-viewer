@@ -4,12 +4,13 @@
 // "X transformed!". The weather's end turns Castform back with the same scene and its base
 // species. Showdown logs no change back when Castform leaves the field; the ROM's switch-in takes
 // the species of the team table again. A change by another cause plays the same scene and names
-// the fallback.
+// the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`).
 //
 // A Terastallization (#88, #89) plays `BattleScript_Terastallization`: flushtextbox, "X is
 // storing energy!", TERA with the game's number of the type, which plays the two animations and
-// leaves the tint and the type's mark, then "X terastallized into the T type!". A type the game
-// lacks keeps both lines and names a mechanic fallback.
+// leaves the tint and the type's mark, then "X terastallized into the T type!". The charge plays
+// right after the first line (PRINT_WAIT none, #146). A type the game lacks keeps both lines at
+// PRINT's own wait and names a mechanic fallback.
 //
 // A Mega Evolution (#125, #126) plays `BattleScript_MegaEvolution`: flushtextbox, "X's stone is
 // reacting to P's Mega Ring!", MEGA_EVOLVE, then "X has Mega Evolved into Mega S!". Rayquaza takes
@@ -25,6 +26,8 @@ import { teraTypeGap } from '../fallbacks'
 import { speciesOf, typeOf } from '../tables/lookup'
 import { formChanged, megaEvolving, terastallizing } from '../text/phrases-effects'
 import type { Context, EventOf } from './context'
+import { lastingFormChange } from './lasting-forms'
+import { LINE_WAITS } from './line-wait'
 
 const FORECAST = 'forecast'
 
@@ -37,13 +40,17 @@ function notByForecast(species: string, cause: Effect | undefined) {
 }
 
 export function formChange(event: EventOf<'formChange'>, ctx: Context): void {
+  if (event.lasting === true) {
+    lastingFormChange(event, ctx)
+    return
+  }
   const { who, line, species, cause } = event
   const side = ctx.positionOf(who)
   const found = speciesOf(species)
   ctx.note(line, found.fallback)
   if (!isForecast(cause)) ctx.note(line, notByForecast(species, cause))
   ctx.emit(line, { op: 'flushTextBox' })
-  ctx.emit(line, { op: 'formChange', side, species: found.number })
+  ctx.emit(line, { op: 'formChange', side, species: found.number, look: 'change', lasting: false })
   ctx.print(line, formChanged(ctx.mon(who)))
 }
 
@@ -52,7 +59,7 @@ export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void
   const [storing, into] = terastallizing(ctx.mon(who), type)
   const teraType = typeOf(type)
   ctx.emit(line, { op: 'flushTextBox' })
-  ctx.print(line, storing)
+  ctx.print(line, storing, teraType === undefined ? undefined : LINE_WAITS.teraStoring)
   if (teraType === undefined) ctx.note(line, teraTypeGap(type))
   else ctx.emit(line, { op: 'tera', side: ctx.positionOf(who), teraType })
   ctx.print(line, into)

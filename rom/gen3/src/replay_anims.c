@@ -10,18 +10,20 @@
 // ANIM (#6): the stream's own animation numbers (REPLAY_ANIM_*) mapped to the game's. A general
 // animation is a B_ANIM_* of the battle animation table, played as a battle script's
 // playanimation plays it; a status animation is chosen by a STATUS1_* mask, as
-// InitAndLaunchChosenStatusAnimation chooses it, so the table holds the mask.
+// InitAndLaunchChosenStatusAnimation chooses it, so the table holds the mask; a volatile animation
+// is chosen there by a VOLATILE_* id, as the battle script's volatileanimation sends it.
 
 enum ReplayAnimKind
 {
     REPLAY_ANIM_KIND_GENERAL,
     REPLAY_ANIM_KIND_STATUS,
+    REPLAY_ANIM_KIND_VOLATILE,
 };
 
 struct ReplayAnim
 {
     u8 kind; // enum ReplayAnimKind
-    u32 id;  // B_ANIM_* or STATUS1_*
+    u32 id;  // B_ANIM_*, STATUS1_* or VOLATILE_*
 };
 
 static const struct ReplayAnim sAnims[] =
@@ -45,9 +47,14 @@ static const struct ReplayAnim sAnims[] =
     [REPLAY_ANIM_SIMPLE_HEAL]         = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_SIMPLE_HEAL },
     [REPLAY_ANIM_SNOW_CONTINUES]      = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_SNOW_CONTINUES },
     [REPLAY_ANIM_HANGED_ON]           = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_HANGED_ON },
+    // The fade to the terrain's background, or back to the battle's, after a terrain's line (#146).
+    [REPLAY_ANIM_RESTORE_BG]          = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_RESTORE_BG },
+    // Attract's hearts, B_ANIM_STATUS_INFATUATION, as BattleScript_MoveUsedIsInLove and
+    // BattleScript_CuteCharmActivates play them (#146).
+    [REPLAY_ANIM_INFATUATION]         = { REPLAY_ANIM_KIND_VOLATILE, VOLATILE_INFATUATION },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_HANGED_ON + 1, ReplayAnimsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_INFATUATION + 1, ReplayAnimsCoverTheFormat);
 
 // ANIM: the animation on the side's mon; the op ends when the controller has played it.
 bool32 Replay_OpAnim(const volatile u8 *operands, u32 step)
@@ -59,6 +66,8 @@ bool32 Replay_OpAnim(const volatile u8 *operands, u32 step)
         return TRUE;
     if (anim->kind == REPLAY_ANIM_KIND_STATUS)
         BtlController_EmitStatusAnimation(battler, B_COMM_TO_CONTROLLER, FALSE, anim->id);
+    else if (anim->kind == REPLAY_ANIM_KIND_VOLATILE)
+        BtlController_EmitStatusAnimation(battler, B_COMM_TO_CONTROLLER, TRUE, anim->id);
     else
         BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, anim->id, 0);
     MarkBattlerForControllerExec(battler);

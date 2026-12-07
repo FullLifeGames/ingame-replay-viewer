@@ -1,4 +1,4 @@
-{"length":6205,"crc32":"641f0968","trainers":{"near":{"name":"Johnald714","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"primary trout","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":655,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Delphox"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Charizard"},{"species":59,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Arcanine"},{"species":157,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Typhlosion"},{"species":392,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Infernape"},{"species":500,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Emboar"}],"far":[{"species":308,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Medicham"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Landorus"},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Rotom"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":212,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"}]}}
+{"length":6229,"crc32":"b6706428","trainers":{"near":{"name":"Johnald714","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"primary trout","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":655,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Delphox"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Charizard"},{"species":59,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Arcanine"},{"species":157,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Typhlosion"},{"species":392,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Infernape"},{"species":500,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Emboar"}],"far":[{"species":308,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Medicham"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Landorus"},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Rotom"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":212,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"}]}}
 {"line":36,"op":"intro"}
 {"line":36,"op":"print","text":"You are challenged by primary trout!"}
 {"line":38,"op":"print","text":"primary trout sent out Medicham!"}
@@ -89,9 +89,10 @@
 {"line":118,"op":"withdraw","side":"far"}
 {"line":118,"op":"print","text":"primary trout sent out Tyranitar!"}
 {"line":118,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
-{"line":119,"op":"pause","wait":"short"}
+{"line":119,"op":"pause","wait":"short","lead":1}
 {"line":119,"op":"ability","side":"far","ability":45,"show":true}
 {"line":119,"op":"weather","weather":"sand"}
+{"line":119,"op":"printWait","wait":"none"}
 {"line":119,"op":"print","text":"A sandstorm kicked up!"}
 {"line":119,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":119,"op":"ability","side":"far","ability":45,"show":false}
@@ -152,9 +153,10 @@
 {"line":163,"op":"print","text":"Charizard's Charizardite Y is reacting to Johnald714's Mega Ring!"}
 {"line":163,"op":"megaEvolve","side":"near","species":908}
 {"line":163,"op":"print","text":"Charizard has Mega Evolved into Mega Charizard!"}
-{"line":164,"op":"pause","wait":"short"}
+{"line":164,"op":"pause","wait":"short","lead":1}
 {"line":164,"op":"ability","side":"near","ability":70,"show":true}
 {"line":164,"op":"weather","weather":"sun"}
+{"line":164,"op":"printWait","wait":"none"}
 {"line":164,"op":"print","text":"The sunlight turned harsh!"}
 {"line":164,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":164,"op":"ability","side":"near","ability":70,"show":false}
@@ -172,9 +174,10 @@
 {"line":173,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":177,"op":"print","text":"primary trout sent out Tyranitar!"}
 {"line":177,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
-{"line":178,"op":"pause","wait":"short"}
+{"line":178,"op":"pause","wait":"short","lead":1}
 {"line":178,"op":"ability","side":"far","ability":45,"show":true}
 {"line":178,"op":"weather","weather":"sand"}
+{"line":178,"op":"printWait","wait":"none"}
 {"line":178,"op":"print","text":"A sandstorm kicked up!"}
 {"line":178,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":178,"op":"ability","side":"far","ability":45,"show":false}
@@ -197,9 +200,10 @@
 {"line":192,"op":"withdraw","side":"near"}
 {"line":192,"op":"print","text":"Go! Charizard!"}
 {"line":192,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
-{"line":193,"op":"pause","wait":"short"}
+{"line":193,"op":"pause","wait":"short","lead":1}
 {"line":193,"op":"ability","side":"near","ability":70,"show":true}
 {"line":193,"op":"weather","weather":"sun"}
+{"line":193,"op":"printWait","wait":"none"}
 {"line":193,"op":"print","text":"The sunlight turned harsh!"}
 {"line":193,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":193,"op":"ability","side":"near","ability":70,"show":false}
@@ -244,9 +248,10 @@
 {"line":226,"op":"withdraw","side":"far"}
 {"line":226,"op":"print","text":"primary trout sent out Tyranitar!"}
 {"line":226,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
-{"line":227,"op":"pause","wait":"short"}
+{"line":227,"op":"pause","wait":"short","lead":1}
 {"line":227,"op":"ability","side":"far","ability":45,"show":true}
 {"line":227,"op":"weather","weather":"sand"}
+{"line":227,"op":"printWait","wait":"none"}
 {"line":227,"op":"print","text":"A sandstorm kicked up!"}
 {"line":227,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":227,"op":"ability","side":"far","ability":45,"show":false}
@@ -328,9 +333,10 @@
 {"line":290,"op":"print","text":"The sandstorm subsided."}
 {"line":294,"op":"print","text":"primary trout sent out Tyranitar!"}
 {"line":294,"op":"switchIn","side":"far","slot":1,"hp":49,"status":"none"}
-{"line":295,"op":"pause","wait":"short"}
+{"line":295,"op":"pause","wait":"short","lead":1}
 {"line":295,"op":"ability","side":"far","ability":45,"show":true}
 {"line":295,"op":"weather","weather":"sand"}
+{"line":295,"op":"printWait","wait":"none"}
 {"line":295,"op":"print","text":"A sandstorm kicked up!"}
 {"line":295,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":295,"op":"ability","side":"far","ability":45,"show":false}

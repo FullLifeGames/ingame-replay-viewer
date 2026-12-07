@@ -119,14 +119,15 @@ describe('the first Dynamax and its end, on the screen (#136)', () => {
     ])
   })
 
-  it("finds 2720945002's near Cradily's Dynamax at op 87 and its end at op 152", () => {
+  // The PRINT_WAIT before "Time to Dynamax!" (#146) moved both by one.
+  it("finds 2720945002's near Cradily's Dynamax at op 88 and its end at op 153", () => {
     const stream = fixtureStream('gen8randombattle-2720945002')
-    expect(stream.instructions[87]).toEqual({ op: 'dynamax', side: 'near' })
-    expect(stream.instructions[152]).toEqual({ op: 'dynamaxEnd', side: 'near' })
-    expect(dynamaxScene(stream)?.shots[0]?.done).toBe(87)
+    expect(stream.instructions[88]).toEqual({ op: 'dynamax', side: 'near' })
+    expect(stream.instructions[153]).toEqual({ op: 'dynamaxEnd', side: 'near' })
+    expect(dynamaxScene(stream)?.shots[0]?.done).toBe(88)
     expect(dynamaxScene(stream)?.check).toMatchObject({ region: SCREEN.healthbox.near })
     expect(dynamaxSpriteScene(stream)?.check).toMatchObject({ region: SCREEN.mon.near })
-    expect(dynamaxEndScene(stream)?.shots[0]?.done).toBe(152)
+    expect(dynamaxEndScene(stream)?.shots[0]?.done).toBe(153)
     expect(dynamaxEndScene(stream)?.check).toMatchObject({ region: SCREEN.mon.near })
   })
 

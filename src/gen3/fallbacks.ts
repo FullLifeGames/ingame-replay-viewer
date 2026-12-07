@@ -2,8 +2,6 @@
 // lists each one with its log line beside the battle script's dropped lines.
 import {
   avatarDetail,
-  emptySideDetail,
-  illusionDetail,
   lookDetail,
   type NoStatePhase,
   noStateDetail,
@@ -48,27 +46,11 @@ export function teraTypeGap(type: string): MechanicFallback {
 }
 
 /**
- * Illusion's end, which the game plays as a morph of the sprite in place (`B_ANIM_ILLUSION_OFF`)
- * and the stream as a switch: the disguise goes back and the real Pokémon comes in (#98).
- */
-export function illusionGap(): MechanicFallback {
-  return { kind: 'mechanic', detail: illusionDetail() }
-}
-
-/**
  * A Pokémon disguised as the ally beside it (Illusion): the log names the copied team member twice,
  * so the game keeps one HP and status in the team for both (#160).
  */
 export function sharedSlotGap(name: string): MechanicFallback {
   return { kind: 'mechanic', detail: sharedSlotDetail(name) }
-}
-
-/**
- * A move at a side whose Pokémon fainted earlier in the turn, such as Spikes (#163): the game plays
- * its animation at the empty place, and MOVE names battlers that are out, so the lines show alone.
- */
-export function emptySideGap(move: string): MechanicFallback {
-  return { kind: 'mechanic', detail: emptySideDetail(move) }
 }
 
 /**

@@ -22,12 +22,25 @@
 // - Gen 1 keeps a Fly or Dig user out of reach after a full paralysis or Disable stopped its hit;
 //   the Gen 3 game has no such state, so the stream shows it at the `cant` and notes the gap.
 //
+// Sky Drop (#146), whose table entry has `liftsTarget`, hides its target with its user
+// (SkyDropSetup):
+// - The hit lands: the hit's animation shows both (SkyDropUnleash shows the target, and its
+//   landing sprite, Bounce's `AnimBounceBallLand` in src/battle_anim_flying.c, the user). No op.
+// - The hit turn hits nothing: move end shows the user, then the target (`MoveEndTargetVisible`).
+// - The user faints in the sky: the target shows after the faint's line
+//   (`tryconfusionafterskydrop` in BattleScript_FaintBattler).
+// - The target's own turn (`cant` with Sky Drop) keeps it hidden (CancelerSkyDrop).
+// Two cases differ from the game. A full paralysis on the hit turn leaves the game's target in the
+// sky for good, since `CancelMultiTurnMoves` keeps STATE_SKY_DROP_TARGET; the stream shows it after
+// its user, as the log goes on with it. A user that leaves the field another way drops its target
+// in the stream as a faint does.
+//
 // The game cannot let a hidden Pokémon play any MOVE but its hit. Should a log do so, this module
 // shows it first: a missing show would leave it hidden for the rest of the battle.
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
-import type { PlacedRef } from '../../script/types'
+import type { PlacedRef, PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Instruction } from '../stream/instructions'
 import { chargeTurnOf } from '../tables/charge'
@@ -49,32 +62,61 @@ function forget(one: Hidden, ctx: Context): void {
   ctx.hidden = ctx.hidden.filter((hidden) => hidden !== one)
 }
 
+/** The Pokémon that the Sky Drop of `lifter` holds in the sky. */
+const liftedBy = (lifter: PokemonRef, ctx: Context): readonly Hidden[] =>
+  ctx.hidden.filter(({ liftedBy: by }) => by !== undefined && sameMon(by, lifter))
+
+/** Shows `hidden`, then the Pokémon it lifted, as move end does. */
 function show(hidden: Hidden, line: number, ctx: Context): void {
   ctx.emit(line, { op: 'showMon', side: ctx.positionOf(hidden.who) })
   forget(hidden, ctx)
+  for (const lifted of liftedBy(hidden.who, ctx)) show(lifted, line, ctx)
+}
+
+/** Takes off `hidden`, which left the field, and drops the Pokémon it lifted. */
+function leave(hidden: Hidden, line: number, ctx: Context): void {
+  forget(hidden, ctx)
+  for (const lifted of liftedBy(hidden.who, ctx)) show(lifted, line, ctx)
 }
 
 /** The hidden Pokémon that `user` is, if it is one. */
 const hiddenAs = (user: PlacedRef, ctx: Context): Hidden | undefined =>
   ctx.hidden.find(({ who }) => sameMon(who, user))
 
-/** After a charge turn: a charge that hides its user keeps it hidden until its hit turn. */
-export function hide({ user, move }: EventOf<'prepare'>, ctx: Context): void {
-  if (chargeTurnOf(move)?.semiInvulnerable !== true) return
-  ctx.hidden = [...ctx.hidden.filter(({ who }) => !sameMon(who, user)), { who: user, move }]
+/**
+ * After a charge turn: a charge that hides its user keeps it hidden until its hit turn, and one
+ * that lifts its target keeps the target hidden with it.
+ */
+export function hide({ user, move, target }: EventOf<'prepare'>, ctx: Context): void {
+  const charge = chargeTurnOf(move)
+  if (charge?.semiInvulnerable !== true) return
+  const lifted = charge.liftsTarget && target !== undefined ? [target] : []
+  const hiding = [user, ...lifted]
+  ctx.hidden = [
+    ...ctx.hidden.filter(({ who }) => !hiding.some((one) => sameMon(who, one))),
+    { who: user, move },
+    ...lifted.map((who) => ({ who, move, liftedBy: user })),
+  ]
 }
 
 /** Before a MOVE by `user`: a hidden user shows first, unless the MOVE is its hit. */
 export function showBeforeMove({ line, user, move }: ByUser, animTurn: number, ctx: Context): void {
   const hidden = hiddenAs(user, ctx)
   if (hidden === undefined) return
-  if (toID(hidden.move) !== toID(move) || animTurn !== HIT_TURN) show(hidden, line, ctx)
+  const hit = hidden.liftedBy === undefined && toID(hidden.move) === toID(move)
+  if (!hit || animTurn !== HIT_TURN) show(hidden, line, ctx)
+}
+
+/** A played hit: its animation shows its user and the Pokémon the user lifted. */
+function land(hidden: Hidden, ctx: Context): void {
+  for (const lifted of liftedBy(hidden.who, ctx)) forget(lifted, ctx)
+  forget(hidden, ctx)
 }
 
 /**
- * After a move line of a hidden user: a played hit has shown it; a hit turn without a MOVE shows
- * it after the move's result line, its first event (`events`), or after the move line when the
- * move has none.
+ * After a move line of a hidden user: a played hit has shown it and its lifted target; a hit turn
+ * without a MOVE shows it after the move's result line, its first event (`events`), or after the
+ * move line when the move has none.
  */
 export function afterHitTurn(
   { user }: EventOf<'move'>,
@@ -85,7 +127,7 @@ export function afterHitTurn(
   const hidden = hiddenAs(user, ctx)
   if (hidden === undefined) return
   if (played === undefined) hidden.pendingAt = events.length > 0 ? ctx.at + 1 : ctx.at
-  else forget(hidden, ctx)
+  else land(hidden, ctx)
 }
 
 /**
@@ -93,6 +135,7 @@ export function afterHitTurn(
  * user out is not: the game's faint slide plays on the hidden sprite.
  */
 function endsHitTurn(event: ScriptEvent, hidden: Hidden, ctx: Context): boolean {
+  if (hidden.liftedBy !== undefined) return false
   if (hidden.pendingAt === ctx.at) return true
   if (event.kind === 'cant') return sameMon(event.who, hidden.who)
   return (
@@ -111,12 +154,17 @@ function noteGen1(event: ScriptEvent, { move }: Hidden, ctx: Context): void {
   ctx.note(event.line, mechanicGap(move, 'outOfReach'))
 }
 
-/** After each event's handler: shows a hidden Pokémon whose hit turn ended without a hit. */
+/**
+ * After each event's handler: shows a hidden Pokémon whose hit turn ended without a hit, and drops
+ * the target of a lift whose user left.
+ */
 export function showHidden(event: ScriptEvent, ctx: Context): void {
   for (const hidden of ctx.hidden) {
+    // Shown or dropped already, with the Pokémon that lifted it.
+    if (!ctx.hidden.includes(hidden)) continue
     // A faint or a switch took it off the field, which needs no show.
     if (ctx.active.find(hidden.who) === undefined) {
-      forget(hidden, ctx)
+      leave(hidden, event.line, ctx)
     } else if (endsHitTurn(event, hidden, ctx)) {
       noteGen1(event, hidden, ctx)
       show(hidden, event.line, ctx)

@@ -3,7 +3,8 @@
 // cause follows the cause's script (`battle_scripts_1.s`): weather and confusion say it, hit and
 // move the bar; poison and burn say it, play the status animation and move the bar; Leech Seed
 // drains first; a partial trap plays its turn's animation with the trapping move, says it and moves
-// the bar (`BattleScript_WrapTurnDmg`); hazards, recoil, items and abilities move the bar before
+// the bar (`BattleScript_WrapTurnDmg`); High Jump Kick's crash says it and moves the bar
+// (`BattleScript_RecoilIfMiss`, #171); hazards, recoil, items and abilities move the bar before
 // the line. A held item's heal shows its pop-up and says nothing (`BattleScript_ItemHealHP_Ret`).
 // A heal whose HP shows no status while the Pokémon had one clears the icon after the bar, as
 // Healing Wish and Lunar Dance do (`clearstatus` in `BattleScript_EffectHealingWishRestore`).
@@ -19,6 +20,7 @@ import { hit, hitLines } from './hits'
 import { itemPopUp, shownBefore } from './items'
 import { scaleHp } from '../../script/hp-scale'
 import { clearStatus, STATUS_ANIM, statusOf } from './status'
+import { zHpTrap } from '../text/phrases-z'
 
 /** `cure` clears the status icon. */
 type Step = 'say' | 'hit' | 'bar' | 'cure' | Anim
@@ -41,6 +43,13 @@ const CAUSED: Readonly<Record<string, readonly Step[]>> = {
   leechseed: ['leechSeedDrain', 'bar', 'say'],
   curse: SAY_BAR,
   nightmare: SAY_BAR,
+  highjumpkick: SAY_BAR,
+  jumpkick: SAY_BAR,
+  // `BattleScript_DamageNonTypesContinues` (#171); G-Max Steelsurge hurts as a hazard does.
+  gmaxvinelash: SAY_HIT_BAR,
+  gmaxcannonade: SAY_HIT_BAR,
+  gmaxwildfire: SAY_HIT_BAR,
+  gmaxvolcalith: SAY_HIT_BAR,
 }
 
 type DamageEvent = EventOf<'damage'>
@@ -63,11 +72,21 @@ export function isSubstituteCost(start: ScriptEvent | undefined, cost: DamageEve
   )
 }
 
+/** The kind Showdown puts before a form's name as a cause, which @pkmn/protocol keeps in it. */
+const FROM_FORM = 'pokemon: '
+
+/**
+ * HP a move's user pays itself (Substitute, Belly Drum) moves the bar with no hit. So does HP a
+ * form takes, which Showdown logs from the form (`[from] pokemon: Mimikyu-Busted`): Disguise's loss
+ * from Gen 8 on, which `BattleScript_ApplyDisguiseFormChangeHPLoss` plays with no line (#171).
+ */
+const barAlone = ({ who, cause }: DamageEvent, ctx: Context) =>
+  cause === undefined ? sameMon(ctx.mover, who) : cause.name.startsWith(FROM_FORM)
+
 export function damage(event: DamageEvent, ctx: Context): void {
   const { who, cause } = event
   if (isSubstituteCost(ctx.near(-1), event)) return
-  // HP a move's user pays itself (Substitute, Belly Drum) moves the bar with no hit.
-  if (event.silent || (cause === undefined && sameMon(ctx.mover, who))) {
+  if (event.silent || barAlone(event, ctx)) {
     bar(event, ctx)
   } else if (cause === undefined) {
     moveHit(event, ctx)
@@ -101,6 +120,9 @@ export function heal(event: HealEvent, ctx: Context): void {
   } else if (wisher !== undefined) {
     play(['wishHeal', 'say', 'bar'], event, ctx, wishCameTrue(ctx.mon(wisher)))
     ctx.print(event.line, text)
+  } else if (event.zEffect) {
+    // The heal Z-Memento leaves (`BattleScript_HealReplacementZMove`); `zEffectAhead` takes the rest.
+    play(['wishHeal', 'say', 'bar'], event, ctx, zHpTrap(ctx.mon(who)))
   } else {
     const steps = cause?.kind === 'item' ? itemHeal(event, cause.name, ctx) : BAR_SAY
     play(curesStatus(event, ctx) ? cureAfterBar(steps) : steps, event, ctx, text)

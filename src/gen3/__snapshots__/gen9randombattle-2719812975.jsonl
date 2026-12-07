@@ -1,4 +1,4 @@
-{"length":1679,"crc32":"79c86590","trainers":{"near":{"name":"yiurfhasa+","trainerPic":1,"teamSize":6,"revealed":4},"far":{"name":"aroki 5.0","trainerPic":2,"teamSize":6,"revealed":3}},"parties":{"near":[{"species":497,"maxHp":100,"level":79,"gender":"male","shiny":false,"nickname":"Serperior"},{"species":324,"maxHp":100,"level":88,"gender":"female","shiny":false,"nickname":"Torkoal"},{"species":571,"maxHp":100,"level":83,"gender":"male","shiny":false,"nickname":"Zoroark"},{"species":354,"maxHp":100,"level":93,"gender":"male","shiny":false,"nickname":"Banette"},null,null],"far":[{"species":330,"maxHp":100,"level":82,"gender":"male","shiny":false,"nickname":"Flygon"},{"species":123,"maxHp":100,"level":82,"gender":"female","shiny":false,"nickname":"Scyther"},{"species":448,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Lucario"},null,null,null]}}
+{"length":1677,"crc32":"1a403ab8","trainers":{"near":{"name":"yiurfhasa+","trainerPic":1,"teamSize":6,"revealed":4},"far":{"name":"aroki 5.0","trainerPic":2,"teamSize":6,"revealed":3}},"parties":{"near":[{"species":497,"maxHp":100,"level":79,"gender":"male","shiny":false,"nickname":"Serperior"},{"species":324,"maxHp":100,"level":88,"gender":"female","shiny":false,"nickname":"Torkoal"},{"species":571,"maxHp":100,"level":83,"gender":"male","shiny":false,"nickname":"Zoroark"},{"species":354,"maxHp":100,"level":93,"gender":"male","shiny":false,"nickname":"Banette"},null,null],"far":[{"species":330,"maxHp":100,"level":82,"gender":"male","shiny":false,"nickname":"Flygon"},{"species":123,"maxHp":100,"level":82,"gender":"female","shiny":false,"nickname":"Scyther"},{"species":448,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Lucario"},null,null,null]}}
 {"line":17,"op":"intro"}
 {"line":17,"op":"print","text":"You are challenged by aroki 5.0!"}
 {"line":19,"op":"print","text":"aroki 5.0 sent out Flygon!"}
@@ -29,9 +29,10 @@
 {"line":41,"op":"withdraw","side":"near"}
 {"line":41,"op":"print","text":"Go! Torkoal!"}
 {"line":41,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
-{"line":42,"op":"pause","wait":"short"}
+{"line":42,"op":"pause","wait":"short","lead":1}
 {"line":42,"op":"ability","side":"near","ability":70,"show":true}
 {"line":42,"op":"weather","weather":"sun"}
+{"line":42,"op":"printWait","wait":"none"}
 {"line":42,"op":"print","text":"The sunlight turned harsh!"}
 {"line":42,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":42,"op":"ability","side":"near","ability":70,"show":false}
@@ -60,8 +61,7 @@
 {"line":68,"op":"hit","side":"near","effectiveness":"super"}
 {"line":68,"op":"hp","side":"near","hp":0}
 {"line":68,"op":"print","text":"It's super effective!"}
-{"line":69,"op":"withdraw","side":"near"}
-{"line":69,"op":"switchIn","side":"near","slot":2,"hp":0,"status":"none"}
+{"line":69,"op":"illusionOff","side":"near","slot":2}
 {"line":70,"op":"print","text":"Zoroark's illusion wore off!"}
 {"line":72,"op":"faint","side":"near"}
 {"line":72,"op":"print","text":"Zoroark fainted!"}
@@ -90,4 +90,3 @@
 {"line":93,"op":"end","outcome":"farWon"}
 {"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"lucas\""}
 {"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"roxie\""}
-{"line":69,"fallback":"mechanic","detail":"Illusion's end plays as a switch; the game's own scene changes the Pokémon in place"}

@@ -29,3 +29,19 @@ export class GameTypeRefusal extends ScriptError {
     this.gameType = gameType
   }
 }
+
+/**
+ * A team with two Pokémon alike in Team Preview that the log names the same way, by name and
+ * details, so the battle script cannot tell which of the two a line means.
+ */
+export class AlikeRefusal extends ScriptError {
+  override name = 'AlikeRefusal'
+
+  constructor(line: number, options?: ErrorOptions) {
+    super(
+      line,
+      'two Pokémon of one team show the same name and details, so the viewer cannot tell them apart',
+      options,
+    )
+  }
+}

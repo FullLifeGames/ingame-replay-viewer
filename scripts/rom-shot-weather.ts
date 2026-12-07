@@ -16,16 +16,25 @@ import type { Scene } from './rom-shot-scenes.ts'
 const WEATHER_FRAMES = 60
 
 // The start's own shapes: a WEATHER op that starts a weather, then its ANIM, or its PRINT and then
-// its ANIM, in a row. A weather a move starts ends after its PRINT, and the next ANIM can be the
-// upkeep's (994052's Rain Dance: "It started to rain!", then "Rain continues to fall." and its
-// `rainContinues`), so a gap of any length would take an upkeep animation for a start's.
+// its ANIM, in a row; the PRINT may come with the PRINT_WAIT before it (#146). A weather a move
+// starts ends after its PRINT, and the next ANIM can be the upkeep's (994052's Rain Dance: "It
+// started to rain!", then "Rain continues to fall." and its `rainContinues`), so a gap of any
+// length would take an upkeep animation for a start's.
 function weatherAnimAt(instructions: readonly Instruction[]): number {
   for (const [at, instruction] of instructions.entries()) {
     if (instruction.op !== 'weather' || instruction.weather === 'none') continue
-    if (instructions[at + 1]?.op === 'anim') return at + 1
-    if (instructions[at + 1]?.op === 'print' && instructions[at + 2]?.op === 'anim') return at + 2
+    const anim = animAfter(instructions, at)
+    if (anim !== undefined) return anim
   }
   return -1
+}
+
+/** Where the start's ANIM stands after the WEATHER at `at`, in one of the start's shapes. */
+function animAfter(instructions: readonly Instruction[], at: number): number | undefined {
+  if (instructions[at + 1]?.op === 'anim') return at + 1
+  const line = instructions[at + 1]?.op === 'printWait' ? at + 2 : at + 1
+  if (instructions[line]?.op === 'print' && instructions[line + 1]?.op === 'anim') return line + 1
+  return undefined
 }
 
 /** The weather's animation against the frame before it, on the sky of the battle background. */

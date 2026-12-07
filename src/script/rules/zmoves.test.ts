@@ -88,13 +88,62 @@ describe('the Z-Move rules', () => {
     expect(droppedFrom(script, NEXT + 2)).toEqual([])
     expect(eventsAt(script, NEXT + 2)).toEqual([{ kind: 'zBroken', line: NEXT + 2, who: KYUREM }])
   })
+})
 
-  // Plan D8: the Z effects other than raises have no rule yet.
-  it('keeps a Z effect other than a raise unsupported by its keyword', () => {
+// #171: Showdown's `runZPower` marks each Z effect of a status Z-Move by `[zeffect]`, and the heal
+// a Z-Memento or a Z-Parting Shot leaves for the next Pokémon by its move as well.
+describe('the Z effects other than raises (#171)', () => {
+  it("marks a Z effect's heal", () => {
     const script = zScriptOf('|-heal|p1a: Kyurem|100/100|[zeffect]')
 
-    expect(droppedFrom(script, NEXT + 2)).toMatchObject([
-      { line: NEXT + 2, reason: 'unsupported', detail: 'keyword argument [zeffect]' },
+    expect(droppedFrom(script, NEXT + 2)).toEqual([])
+    expect(eventsAt(script, NEXT + 2)).toEqual([
+      { kind: 'heal', line: NEXT + 2, who: KYUREM, hp: { hp: 100, max: 100 }, zEffect: true },
+    ])
+  })
+
+  it('marks the heal a Z-Memento leaves for the next Pokémon, with its move', () => {
+    const script = zScriptOf('|-heal|p2a: Victini|100/100|[from] move: Memento|[zeffect]')
+
+    expect(droppedFrom(script, NEXT + 2)).toEqual([])
+    expect(eventsAt(script, NEXT + 2)).toMatchObject([
+      { kind: 'heal', who: VICTINI, cause: { kind: 'move', name: 'Memento' }, zEffect: true },
+    ])
+  })
+
+  it("marks a Z effect's Focus Energy", () => {
+    const script = zScriptOf('|-start|p2a: Victini|move: Focus Energy|[zeffect]')
+
+    expect(droppedFrom(script, NEXT + 2)).toEqual([])
+    expect(eventsAt(script, NEXT + 2)).toMatchObject([
+      { kind: 'effectStart', who: VICTINI, effect: { name: 'Focus Energy' }, zEffect: true },
+    ])
+  })
+
+  it("marks a Z effect's reset of the lowered stats", () => {
+    const script = zScriptOf(
+      '|-unboost|p2a: Victini|spe|1',
+      '|-clearnegativeboost|p2a: Victini|[zeffect]',
+    )
+
+    expect(droppedFrom(script, NEXT + 2)).toEqual([])
+    expect(eventsAt(script, NEXT + 3)).toEqual([
+      {
+        kind: 'negativeStatReset',
+        line: NEXT + 3,
+        who: VICTINI,
+        restored: { spe: 1 },
+        zEffect: true,
+      },
+    ])
+  })
+
+  it("marks a Z effect's Follow Me", () => {
+    const script = zScriptOf('|-singleturn|p2a: Victini|move: Follow Me|[zeffect]')
+
+    expect(droppedFrom(script, NEXT + 2)).toEqual([])
+    expect(eventsAt(script, NEXT + 2)).toMatchObject([
+      { kind: 'singleTurn', who: VICTINI, effect: { name: 'Follow Me' }, zEffect: true },
     ])
   })
 })

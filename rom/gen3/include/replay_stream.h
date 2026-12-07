@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 9: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 10: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -19,13 +19,18 @@
 // 3. SWITCH_IN needs a position whose battler left by WITHDRAW or FAINT.
 // 4. Each position that an op in REPLAY_ORDER_ON_FIELD_OPS names has a battler out;
 //    WITHDRAW and FAINT take it off. An ANIM of REPLAY_ORDER_FREE_ANIMS is free: the game plays
-//    the weather animations with no battler out, after a double KO.
+//    the weather animations and a terrain's background fade with no battler out, after a double KO.
+//    MOVE's target may also name a position whose battler left and that has had none since: the
+//    game plays Spikes after the foe's Explosion at the empty place (#146).
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
-// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE, and
-//    STATUS and ITEM, which name a party slot (Heal Bell reaches the whole party).
+// 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
+//    PRINT_WAIT, TERRAIN, and STATUS and ITEM, which name a party slot (Heal Bell reaches the
+//    whole party).
+//    An op from 0x20 on is free by rule (#146): the masks hold a bit for ops below 32 alone.
+// 7. PRINT_WAIT stands right before a PRINT (#146).
 
-#define REPLAY_STREAM_VERSION        9
+#define REPLAY_STREAM_VERSION        10
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -94,16 +99,19 @@
 #define REPLAY_OP_ITEM_POP_UP    0x12 // side u8, item u16 (ITEM_*): the pop-up of a held item that takes effect
 #define REPLAY_OP_TRAP_TURN      0x13 // side u8, move u16 (MOVE_*): the trapping move
 #define REPLAY_OP_FLUSH_TEXT_BOX 0x14 // no operands: empties the text box, as flushtextbox does
-#define REPLAY_OP_FORM_CHANGE    0x15 // side u8, species u16 (SPECIES_*, not SPECIES_NONE): the mon's form until it leaves the field
+#define REPLAY_OP_FORM_CHANGE    0x15 // side u8, species u16 (SPECIES_*, not SPECIES_NONE), look u8 (REPLAY_FORM_LOOK_*), lasting u8: the mon's form until it leaves the field, or with its party slot when lasting
 #define REPLAY_OP_SHOW_MON       0x16 // side u8: shows the mon's sprite again, with no animation
 #define REPLAY_OP_TERA           0x17 // side u8, teraType u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the mon Terastallizes
 #define REPLAY_OP_MOVE_TYPE      0x18 // type u8 (TYPE_*, TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1): the type the next MOVE's animation reads
 #define REPLAY_OP_MEGA_EVOLVE    0x19 // side u8, species u16 (SPECIES_*, not SPECIES_NONE): the mon Mega Evolves; the form and the mark stay with its party slot
 #define REPLAY_OP_Z_POWER        0x1A // side u8: the mon's Z-Power: Z-Move as its gimmick and the activation; the Z-Move's MOVE ends the gimmick, or TURN
-#define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*): a battle script's pause before what follows
+#define REPLAY_OP_PAUSE          0x1B // wait u8 (REPLAY_WAIT_*), lead u8 (0 to REPLAY_PAUSE_LEAD_MAX): a battle script's pause before what follows, and lead frames more
 #define REPLAY_OP_DYNAMAX        0x1C // side u8: the mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in of BattleScript_DynamaxBegins, the mark and B_ANIM_DYNAMAX_GROWTH
 #define REPLAY_OP_DYNAMAX_END    0x1D // side u8: the mon's Dynamax ends: no gimmick, "Lv" back and B_ANIM_FORM_CHANGE
 #define REPLAY_OP_TOGETHER       0x1E // count u8: the next count ops, all HIT or all HP, play at the same time
+#define REPLAY_OP_ILLUSION_OFF   0x1F // side u8, slot u8: the real mon behind a disguise takes the position from its party slot, with B_ANIM_ILLUSION_OFF in place of a switch
+#define REPLAY_OP_PRINT_WAIT     0x20 // wait u8 (REPLAY_WAIT_*): the wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG
+#define REPLAY_OP_TERRAIN        0x21 // terrain u8 (REPLAY_TERRAIN_*): the terrain whose background the game keeps and fades to
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -126,16 +134,19 @@
 #define REPLAY_OP_ITEM_POP_UP_SIZE    3
 #define REPLAY_OP_TRAP_TURN_SIZE      3
 #define REPLAY_OP_FLUSH_TEXT_BOX_SIZE 0
-#define REPLAY_OP_FORM_CHANGE_SIZE    3
+#define REPLAY_OP_FORM_CHANGE_SIZE    5
 #define REPLAY_OP_SHOW_MON_SIZE       1
 #define REPLAY_OP_TERA_SIZE           2
 #define REPLAY_OP_MOVE_TYPE_SIZE      1
 #define REPLAY_OP_MEGA_EVOLVE_SIZE    3
 #define REPLAY_OP_Z_POWER_SIZE        1
-#define REPLAY_OP_PAUSE_SIZE          1
+#define REPLAY_OP_PAUSE_SIZE          2
 #define REPLAY_OP_DYNAMAX_SIZE        1
 #define REPLAY_OP_DYNAMAX_END_SIZE    1
 #define REPLAY_OP_TOGETHER_SIZE       1
+#define REPLAY_OP_ILLUSION_OFF_SIZE   2
+#define REPLAY_OP_PRINT_WAIT_SIZE     1
+#define REPLAY_OP_TERRAIN_SIZE        1
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2
@@ -181,6 +192,14 @@
 #define REPLAY_WEATHER_HAIL 4
 #define REPLAY_WEATHER_SNOW 5
 
+// The terrain whose background the game keeps while it lasts (#146); the interpreter's table maps
+// each to an enum BattleTerrain.
+#define REPLAY_TERRAIN_NONE     0
+#define REPLAY_TERRAIN_ELECTRIC 1
+#define REPLAY_TERRAIN_GRASSY   2
+#define REPLAY_TERRAIN_MISTY    3
+#define REPLAY_TERRAIN_PSYCHIC  4
+
 // The order of enum Stat.
 #define REPLAY_STAT_ATK      1
 #define REPLAY_STAT_DEF      2
@@ -201,8 +220,8 @@
 
 #define REPLAY_VOLATILE_SUBSTITUTE 1
 
-// General and status animations; the interpreter's table maps each to a B_ANIM_* or a status
-// animation id.
+// General, status and volatile animations; the interpreter's table maps each to a B_ANIM_*, a
+// status animation or a volatile animation id.
 #define REPLAY_ANIM_SUBSTITUTE_FADE     1
 #define REPLAY_ANIM_HELD_ITEM_EFFECT    2
 #define REPLAY_ANIM_HELD_ITEM_BERRY     3
@@ -222,20 +241,41 @@
 #define REPLAY_ANIM_SIMPLE_HEAL         17
 #define REPLAY_ANIM_SNOW_CONTINUES      18
 #define REPLAY_ANIM_HANGED_ON           19
+#define REPLAY_ANIM_RESTORE_BG          20
+#define REPLAY_ANIM_INFATUATION         21
 
-// The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*.
+// The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*,
+// REPLAY_WAIT_FIVE to the 5 frames of the scripts that write `pause 5` (#172), and
+// REPLAY_WAIT_NONE to no frame: the wait after a line whose script shows its next thing with no
+// waitmessage (#146).
 #define REPLAY_WAIT_SHORTEST 0
 #define REPLAY_WAIT_SHORT    1
 #define REPLAY_WAIT_MED      2
 #define REPLAY_WAIT_LONG     3
+#define REPLAY_WAIT_FIVE     4
+#define REPLAY_WAIT_NONE     5
+
+// What a FORM_CHANGE shows (#171): B_ANIM_FORM_CHANGE, B_ANIM_FORM_CHANGE_DISGUISE (Mimikyu's
+// disguise breaking), or nothing, as the game changes a form at a switch-out (Palafin's Zero to Hero).
+#define REPLAY_FORM_LOOK_CHANGE   0
+#define REPLAY_FORM_LOOK_DISGUISE 1
+#define REPLAY_FORM_LOOK_NONE     2
+
+// PAUSE's lead: the frames the interpreter waits past the wait, one less than the commands the
+// game's script runs between its pause and its pop-up, one a frame (#172). Trace's and the form
+// changes' scripts run four.
+#define REPLAY_PAUSE_LEAD_MAX 3
 
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,
-// FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX and DYNAMAX_END, whose operands
-// name positions with a battler out, and the five weather animations, which need none.
-// replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit.
-#define REPLAY_ORDER_ON_FIELD_OPS 0x36EDB7A0
-#define REPLAY_ORDER_FREE_ANIMS   0x400F0
+// FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX, DYNAMAX_END and ILLUSION_OFF, whose
+// operands name positions with a battler out, and the five weather animations and the background
+// fade, which need none.
+// replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit, and
+// ILLUSION_OFF takes the last bit. An op from 0x20 on is free by rule, and the validator reads a
+// bit below 32 alone (#146).
+#define REPLAY_ORDER_ON_FIELD_OPS 0xB6EDB7A0
+#define REPLAY_ORDER_FREE_ANIMS   0x1400F0
 
 struct ReplayStreamHeader
 {

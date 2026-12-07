@@ -16,8 +16,12 @@ void Replay_Wait(u32 frames);
 
 // A party mon takes the field: its party slot gets the species of the stream's team table, the
 // HP, at most its max HP, and the status (REPLAY_STATUS_*), and the battler's battle mon is made
-// from it.
+// from it. A Mega keeps its species, and a slot with a lasting form gets that form.
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status);
+
+// The battler's party slot keeps species as its lasting form (FORM_CHANGE's lasting mark, #171)
+// until the replay ends: Replay_PutMonOnField brings the mon back in it.
+void Replay_KeepForm(u32 battler, u32 species);
 
 // The status1 of a REPLAY_STATUS_*.
 u32 Replay_GetStatus1(u32 status);
@@ -46,6 +50,7 @@ void Replay_ReturnMonToBall(u32 position);
 bool32 Replay_OpSwitchIn(const volatile u8 *operands, u32 step);
 // The game's own Illusion stays off for a mon that SEND_OUT or SWITCH_IN puts on the field.
 void Replay_KeepIllusionOff(u32 battler);
+bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step);
 
 // replay_ops_state.c
 bool32 Replay_OpStatus(const volatile u8 *operands, u32 step);
@@ -69,6 +74,7 @@ bool32 Replay_OpTrapTurn(const volatile u8 *operands, u32 step);
 
 // replay_ops_field.c
 bool32 Replay_OpWeather(const volatile u8 *operands, u32 step);
+bool32 Replay_OpTerrain(const volatile u8 *operands, u32 step);
 bool32 Replay_OpVolatile(const volatile u8 *operands, u32 step);
 bool32 Replay_OpAbility(const volatile u8 *operands, u32 step);
 

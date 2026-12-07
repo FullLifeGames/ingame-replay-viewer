@@ -37,6 +37,8 @@ struct ReplayState
     u32 at;
     void (*upstreamIntro)(void);
     u16 wait;
+    u16 printWait; // the frames the next PRINT waits after its text: B_WAIT_TIME_LONG or a PRINT_WAIT's
+    u16 lastingForms[NUM_BATTLE_SIDES][PARTY_SIZE]; // the lasting form of each party slot, or SPECIES_NONE
     u8 step;
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
     u8 end; // enum ReplayEnd
@@ -49,6 +51,7 @@ static bool32 Op_Turn(const volatile u8 *operands, u32 step);
 static bool32 Op_Print(const volatile u8 *operands, u32 step);
 static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step);
 static bool32 Op_Pause(const volatile u8 *operands, u32 step);
+static bool32 Op_PrintWait(const volatile u8 *operands, u32 step);
 static bool32 Op_Intro(const volatile u8 *operands, u32 step);
 static bool32 Op_SendOut(const volatile u8 *operands, u32 step);
 static bool32 Op_Together(const volatile u8 *operands, u32 step);
@@ -93,9 +96,12 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_DYNAMAX]        = Replay_OpDynamax,
     [REPLAY_OP_DYNAMAX_END]    = Replay_OpDynamaxEnd,
     [REPLAY_OP_TOGETHER]       = Op_Together,
+    [REPLAY_OP_ILLUSION_OFF]   = Replay_OpIllusionOff,
+    [REPLAY_OP_PRINT_WAIT]     = Op_PrintWait,
+    [REPLAY_OP_TERRAIN]        = Replay_OpTerrain,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_TOGETHER + 1, ReplayOpsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_TERRAIN + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.
 static const u8 sOutcomes[] =
@@ -107,16 +113,20 @@ static const u8 sOutcomes[] =
 };
 
 // The frames of each REPLAY_WAIT_*: the battle scripts' B_WAIT_TIME_*, so the expansion's
-// B_WAIT_TIME_MULTIPLIER sets them.
+// B_WAIT_TIME_MULTIPLIER sets them. BattleScript_BattlerFormChange, its WithString twin and
+// BattleScript_EmergencyExit write `pause 5`, a count of frames with no name of its own. A line
+// whose script shows its next thing with no waitmessage waits none.
 static const u16 sWaits[] =
 {
     [REPLAY_WAIT_SHORTEST] = B_WAIT_TIME_SHORTEST,
     [REPLAY_WAIT_SHORT]    = B_WAIT_TIME_SHORT,
     [REPLAY_WAIT_MED]      = B_WAIT_TIME_MED,
     [REPLAY_WAIT_LONG]     = B_WAIT_TIME_LONG,
+    [REPLAY_WAIT_FIVE]     = 5,
+    [REPLAY_WAIT_NONE]     = 0,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sWaits) == REPLAY_WAIT_LONG + 1, ReplayWaitsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sWaits) == REPLAY_WAIT_NONE + 1, ReplayWaitsCoverTheFormat);
 
 // The stream numbers the positions as the game does, and a side as its left position.
 STATIC_ASSERT(REPLAY_POSITION_NEAR == B_POSITION_PLAYER_LEFT, ReplayPositionNear);
@@ -155,6 +165,7 @@ enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayE
     sReplay.instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
     sReplay.length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
     sReplay.end = end;
+    sReplay.printWait = B_WAIT_TIME_LONG;
     sReplay.loaded = TRUE;
     return REPLAY_ERROR_NONE;
 }
@@ -330,9 +341,12 @@ u32 Replay_GetStatus1(u32 status)
 void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
 {
     struct Pokemon *mon = &GetBattlerParty(battler)[slot];
-    u32 species = Replay_ReadU16(Replay_GetMon(sReplay.stream, GetBattlerSide(battler), slot) + REPLAY_MON_OFFSET_SPECIES);
+    u32 side = GetBattlerSide(battler);
+    u32 species = sReplay.lastingForms[side][slot];
     u32 status1 = sStatus1[status];
 
+    if (species == SPECIES_NONE)
+        species = Replay_ReadU16(Replay_GetMon(sReplay.stream, side, slot) + REPLAY_MON_OFFSET_SPECIES);
     gBattlerPartyIndexes[battler] = slot;
     if (GetActiveGimmick(battler) != GIMMICK_MEGA)
         SetMonData(mon, MON_DATA_SPECIES, &species);
@@ -340,6 +354,11 @@ void Replay_PutMonOnField(u32 battler, u32 slot, u32 hp, u32 status)
     SetMonData(mon, MON_DATA_HP, &hp);
     SetMonData(mon, MON_DATA_STATUS, &status1);
     PokemonToBattleMon(mon, &gBattleMons[battler]);
+}
+
+void Replay_KeepForm(u32 battler, u32 species)
+{
+    sReplay.lastingForms[GetBattlerSide(battler)][gBattlerPartyIndexes[battler]] = species;
 }
 
 // The text is broken into the text box's lines with scroll prompts as
@@ -376,17 +395,32 @@ static const volatile u8 *GetNextInstruction(void)
 }
 
 // PRINT: the backend's finished text. The op ends once the printer is done and B_WAIT_TIME_LONG
-// frames have passed, as after a battle script's waitmessage. The PRINT right before END, the end
-// line, may start the victory music first.
+// frames have passed, as after a battle script's waitmessage, or the frames a PRINT_WAIT right
+// before it set. The PRINT right before END, the end line, may start the victory music first.
 static bool32 Op_Print(const volatile u8 *operands, u32 step)
 {
     const volatile u8 *next = GetNextInstruction();
+    u32 frames = sReplay.printWait;
 
     if (step != 0)
         return TRUE;
     if (next[0] == REPLAY_OP_END)
         Replay_StartVictoryMusic(next[REPLAY_INSTRUCTION_HEADER_SIZE]);
-    return !Replay_PrintText(operands, B_WAIT_TIME_LONG);
+    sReplay.printWait = B_WAIT_TIME_LONG;
+#if TESTING
+    ReplayTest_AtPrint(frames);
+#endif
+    return !Replay_PrintText(operands, frames);
+}
+
+// PRINT_WAIT: the wait after the text of the PRINT right after it, which the order rules put there,
+// as the line's battle script waits (#146): B_WAIT_TIME_MED after "Time to Dynamax!", and none
+// where the script shows its next thing with no waitmessage, such as the animation of a weather an
+// ability starts. The PRINT takes it once.
+static bool32 Op_PrintWait(const volatile u8 *operands, u32 step)
+{
+    sReplay.printWait = sWaits[operands[0]];
+    return TRUE;
 }
 
 bool32 Replay_FlushTextBox(void)
@@ -405,11 +439,12 @@ static bool32 Op_FlushTextBox(const volatile u8 *operands, u32 step)
 
 // PAUSE: a battle script's pause before what follows, as Cmd_pause waits its frames before the
 // next command. BattleScript_WeatherAbilityActivates and the terrain surges pause
-// B_WAIT_TIME_SHORT before their pop-up, BattleScript_ProteanActivates B_WAIT_TIME_SHORTEST. The
-// next op starts once the wait has run, on the frame after.
+// B_WAIT_TIME_SHORT before their pop-up, BattleScript_ProteanActivates B_WAIT_TIME_SHORTEST and
+// the form changes 5 frames. The game then runs one command a frame up to showabilitypopup, so
+// the lead adds those frames less one. The next op starts once both have run, on the frame after.
 static bool32 Op_Pause(const volatile u8 *operands, u32 step)
 {
-    Replay_Wait(sWaits[operands[0]]);
+    Replay_Wait(sWaits[operands[0]] + operands[1]);
     return TRUE;
 }
 

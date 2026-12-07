@@ -10,6 +10,7 @@ import {
   MON_OFFSET,
   monOffset,
   OP,
+  PAUSE,
   SIDE,
   STREAM,
   STREAM_OFFSET,
@@ -58,10 +59,10 @@ describe('decodeStream', () => {
     expect(decodeStream(slot.subarray(8, 8 + bytes.length))).toEqual(streamOf([END]))
   })
 
-  it('refuses versions 1 to 8 and 10 (F7)', () => {
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 10]) {
+  it('refuses versions 1 to 9 and 11 (F7)', () => {
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]) {
       expect(patched([END], 0, [version])).toThrow(
-        `stream version ${String(version)} is unknown; this reads version 9`,
+        `stream version ${String(version)} is unknown; this reads version 10`,
       )
     }
   })
@@ -115,8 +116,9 @@ describe('decodeStream', () => {
     expect(patched([turn, END], at, [1])).toThrow(Gen3Error)
   })
 
-  it('refuses an unknown op, the one after the last op of version 9', () => {
-    expect(patched([END], STREAM.tablesEnd, [0x1f])).toThrow(/op 31/)
+  // TERRAIN is the last op of version 10; ILLUSION_OFF fills 0x1f (#146, D9).
+  it('refuses an unknown op: the one after the last op of version 10', () => {
+    expect(patched([END], STREAM.tablesEnd, [0x22])).toThrow(/op 34/)
   })
 
   it('holds one instruction of each op in EACH_OP', () => {
@@ -143,7 +145,7 @@ describe('decodeStream', () => {
     }
   })
 
-  it('refuses a header whose sizes or offsets are not those of version 9', () => {
+  it('refuses a header whose sizes or offsets are not those of version 10', () => {
     const cases: [number, number][] = [
       [STREAM_OFFSET.headerSize, 0x20],
       [STREAM_OFFSET.trainerSize, 25],
@@ -192,6 +194,15 @@ describe('decodeStream', () => {
     expect(patched([status, END], operands + 2, [7])).toThrow(/enum/)
     expect(patched([status, END], operands + 1, [6])).toThrow(/slot/)
     expect(patched([...LEADS, ability, END], AFTER_LEADS + 2 + 3, [2])).toThrow(/flag/)
+  })
+
+  it('refuses a PAUSE lead above PAUSE.leadMax, as the ROM does (#172)', () => {
+    const pause: Instruction = { op: 'pause', wait: 'five', lead: PAUSE.leadMax }
+    const read = patched([...LEADS, pause, END], AFTER_LEADS + 3, [PAUSE.leadMax])()
+    expect(read.instructions[LEADS.length]).toEqual(pause)
+    expect(patched([...LEADS, pause, END], AFTER_LEADS + 3, [PAUSE.leadMax + 1])).toThrow(
+      /pause lead/,
+    )
   })
 
   it('refuses a max HP the game bar cannot drop to, as the ROM does (0x7FFF and up)', () => {
@@ -287,7 +298,13 @@ describe('decodeStream', () => {
     const move: Instruction = { op: 'move', user: 'far', target: 'near', move: 1, animTurn: 0 }
     const ability: Instruction = { op: 'ability', side: 'near', ability: 1, show: true }
     const item: Instruction = { op: 'item', side: 'far', slot: 0, item: 1 }
-    const change: Instruction = { op: 'formChange', side: 'near', species: 1 }
+    const change: Instruction = {
+      op: 'formChange',
+      side: 'near',
+      species: 1,
+      look: 'none',
+      lasting: true,
+    }
     const mega: Instruction = { op: 'megaEvolve', side: 'far', species: 1 }
     const cases: [Instruction, number, number, RegExp][] = [
       [move, 2, counts.MOVES_COUNT_ALL, /move move 935/],

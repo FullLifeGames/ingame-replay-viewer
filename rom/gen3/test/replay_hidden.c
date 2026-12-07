@@ -251,3 +251,191 @@ REPLAY_TEST("SHOW_MON leaves a visible mon visible")
         EXPECT(!IsSpriteHidden(Replay_GetBattler(REPLAY_SIDE_FAR)));
     }
 }
+
+// Sky Drop (#146) lifts its target with its user. The charge's animation hides both
+// (SkyDropSetup). The hit's animation shows both: SkyDropUnleash shows the target, and its
+// landing sprite, Bounce's (AnimBounceBallLand), shows the user. A user that faints in the sky
+// drops its target after the faint's line (`tryconfusionafterskydrop` in
+// BattleScript_FaintBattler).
+#define OPPONENT_BATTLER GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)
+
+SINGLE_BATTLE_TEST("Replay: engine: Sky Drop's charge hides its user and its target")
+{
+    FORCE_MOVE_ANIM(TRUE);
+    GIVEN
+    {
+        ASSUME(GetMoveEffect(MOVE_SKY_DROP) == EFFECT_SKY_DROP);
+        PLAYER(SPECIES_WOBBUFFET) { Speed(2); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    }
+    WHEN
+    {
+        TURN { MOVE(player, MOVE_SKY_DROP); }
+    }
+    SCENE
+    {
+        MESSAGE("Wobbuffet took the opposing Wobbuffet into the sky!");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKY_DROP, player);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(IsSpriteHidden(PLAYER_BATTLER));
+        EXPECT(IsSpriteHidden(OPPONENT_BATTLER));
+    }
+}
+
+SINGLE_BATTLE_TEST("Replay: engine: Sky Drop's hit shows its user and its target")
+{
+    FORCE_MOVE_ANIM(TRUE);
+    GIVEN
+    {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(2); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    }
+    WHEN
+    {
+        TURN { MOVE(player, MOVE_SKY_DROP); }
+        TURN { SKIP_TURN(player); }
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKY_DROP, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKY_DROP, player);
+        HP_BAR(opponent);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(!IsSpriteHidden(PLAYER_BATTLER));
+        EXPECT(!IsSpriteHidden(OPPONENT_BATTLER));
+    }
+}
+
+// The user's burn knocks it out at the end of the charge turn, while it holds its target.
+DOUBLE_BATTLE_TEST("Replay: engine: a Sky Drop user that faints in the sky shows its target")
+{
+    FORCE_MOVE_ANIM(TRUE);
+    GIVEN
+    {
+        PLAYER(SPECIES_WOBBUFFET) { HP(1); MaxHP(2); Status1(STATUS1_BURN); Speed(4); }
+        PLAYER(SPECIES_WYNAUT) { Speed(3); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(2); }
+        OPPONENT(SPECIES_WYNAUT) { Speed(1); }
+    }
+    WHEN
+    {
+        TURN { MOVE(playerLeft, MOVE_SKY_DROP, target: opponentLeft); }
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SKY_DROP, playerLeft);
+        MESSAGE("Wobbuffet fainted!");
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(!IsSpriteHidden(OPPONENT_BATTLER));
+    }
+}
+
+static void PlaySkyDropsCharge(void)
+{
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_SKY_DROP);
+}
+
+REPLAY_TEST("MOVE plays Sky Drop's charge, which hides its user and its target")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        PlaySkyDropsCharge();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_MOVE, MOVE_SKY_DROP, nearMon); }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(IsSpriteHidden(Replay_GetBattler(REPLAY_SIDE_NEAR)));
+        EXPECT(IsSpriteHidden(Replay_GetBattler(REPLAY_SIDE_FAR)));
+    }
+}
+
+REPLAY_TEST("MOVE plays Sky Drop's hit, which shows its user and its target")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        PlaySkyDropsCharge();
+        ReplayStream_MoveOnAnimTurn(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_SKY_DROP, 1);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(!IsSpriteHidden(Replay_GetBattler(REPLAY_SIDE_NEAR)));
+        EXPECT(!IsSpriteHidden(Replay_GetBattler(REPLAY_SIDE_FAR)));
+    }
+}
+
+// A double, as every public log with a Sky Drop is: Dugtrio at the near right lifts Magneton at the
+// far right, and the left mons stand by.
+static void PlaySkyDropInADouble(void)
+{
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 0, SPECIES_WYNAUT, 100);
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_DUGTRIO, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_MAGNETON, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Move(REPLAY_POSITION_NEAR_RIGHT, REPLAY_POSITION_FAR_RIGHT, MOVE_SKY_DROP);
+}
+
+REPLAY_TEST("Double: Sky Drop's hit at the far right shows its user and its target")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        PlaySkyDropInADouble();
+        ReplayStream_MoveOnAnimTurn(REPLAY_POSITION_NEAR_RIGHT, REPLAY_POSITION_FAR_RIGHT,
+                                    MOVE_SKY_DROP, 1);
+        ReplayStream_Hit(REPLAY_POSITION_FAR_RIGHT, REPLAY_EFFECTIVENESS_NORMAL);
+        ReplayStream_Hp(REPLAY_POSITION_FAR_RIGHT, 60);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_NEAR_RIGHT));
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_FAR_RIGHT));
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_NEAR));
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_FAR));
+    }
+}
+
+REPLAY_TEST("Double: SHOW_MON after the faint of a Sky Drop user shows its target")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        PlaySkyDropInADouble();
+        ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 0);
+        ReplayStream_Faint(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_Print(COMPOUND_STRING("Dugtrio fainted!"));
+        ReplayStream_ShowMon(REPLAY_POSITION_FAR_RIGHT);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_FAR_RIGHT));
+        EXPECT(!IsSpriteHidden(REPLAY_POSITION_FAR));
+    }
+}

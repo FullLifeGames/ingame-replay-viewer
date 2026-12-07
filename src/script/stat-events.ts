@@ -40,4 +40,6 @@ export interface NegativeStatResetEvent {
   /** By stat, the stages each lowered stat climbs to reach 0; always positive. */
   readonly restored: Readonly<Partial<Record<BoostID, number>>>
   readonly silent?: true
+  /** A status Z-Move's reset (`[zeffect]`), which the game plays before the move. */
+  readonly zEffect?: true
 }

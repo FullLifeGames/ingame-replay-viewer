@@ -1,4 +1,4 @@
-{"length":2961,"crc32":"4d8f42d5","battleType":"double","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
+{"length":2977,"crc32":"f71ca48e","battleType":"double","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
 {"line":32,"op":"intro"}
 {"line":32,"op":"print","text":"You are challenged by greazypancakes!"}
 {"line":35,"op":"print","text":"greazypancakes sent out Golurk and Delphox!"}
@@ -36,9 +36,11 @@
 {"line":59,"op":"withdraw","side":"nearRight"}
 {"line":59,"op":"print","text":"Go! Monke!"}
 {"line":59,"op":"switchIn","side":"nearRight","slot":1,"hp":100,"status":"none"}
-{"line":60,"op":"pause","wait":"short"}
+{"line":60,"op":"terrain","terrain":"grassy"}
+{"line":60,"op":"pause","wait":"short","lead":1}
 {"line":60,"op":"ability","side":"nearRight","ability":229,"show":true}
 {"line":60,"op":"print","text":"Grass grew to cover the battlefield!"}
+{"line":60,"op":"anim","side":"nearRight","anim":"restoreBg"}
 {"line":60,"op":"ability","side":"nearRight","ability":229,"show":false}
 {"line":61,"op":"print","text":"Master Roshi used Sucker Punch!"}
 {"line":61,"op":"move","user":"near","target":"far","move":389,"animTurn":0}
@@ -60,9 +62,11 @@
 {"line":74,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
 {"line":75,"op":"print","text":"greazypancakes sent out Indeedee!"}
 {"line":75,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
-{"line":76,"op":"pause","wait":"short"}
+{"line":76,"op":"terrain","terrain":"psychic"}
+{"line":76,"op":"pause","wait":"short","lead":1}
 {"line":76,"op":"ability","side":"far","ability":227,"show":true}
 {"line":76,"op":"print","text":"The battlefield got weird!"}
+{"line":76,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":76,"op":"ability","side":"far","ability":227,"show":false}
 {"line":77,"op":"turn","number":3}
 {"line":80,"op":"print","text":"greazypancakes withdrew Ampharos!"}
@@ -146,5 +150,3 @@
 {"line":130,"op":"end","outcome":"farWon"}
 {"line":6,"fallback":"avatar","detail":"no back picture in the game matches \"102\""}
 {"line":7,"fallback":"avatar","detail":"no front picture in the game matches \"170\""}
-{"line":60,"fallback":"mechanic","detail":"Grassy Terrain, as it starts"}
-{"line":76,"fallback":"mechanic","detail":"Psychic Terrain, as it starts"}

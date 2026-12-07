@@ -93,6 +93,8 @@ bool32 Replay_HidesHpNumbers(void);
 void ReplayTest_AtEnd(void);
 // Called when op number op (counted from 0) starts, after every wait before it.
 void ReplayTest_AtOpStart(u32 op);
+// Called when a PRINT puts its text up, with the frames it waits after it.
+void ReplayTest_AtPrint(u32 frames);
 // Called once, when the outro runs its first step: on the frame after END, as END leaves no
 // controller busy and no wait, or later when END showed a hidden mon.
 void ReplayTest_AtOutroStart(void);

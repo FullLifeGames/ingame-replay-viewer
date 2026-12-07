@@ -13,17 +13,20 @@
 //   playanimation_var BS_BATTLER_0, sB_ANIM_ARG1
 //
 // `sB_ANIM_ARG1` is the weather's own animation, the one its upkeep plays (`src/battle_util.c`).
+// No `waitmessage` stands between the line and the animation, so the line takes PRINT_WAIT none
+// where the stream plays the animation (#146, `line-wait.ts`).
 // A weather the stream lacks (Gen 6's and 7's Strong Winds, Harsh Sunshine and Heavy Rain) clears
 // the stream's weather as it starts, so the game forgets the rain it replaced (D12); its start and
 // its turns list the look the stream lacks. Snow is the stream's own since version 4 (#89).
-// Side and field conditions are a line each; the stream holds no state for them, since the game
-// shows none. A terrain is a line inside its Surge ability's pop-up
-// (`BattleScript_ElectricSurgeActivates` and the other Surges) or after its move's animation, and
-// a line at its end (`BattleScript_TerrainEnds`). Hadron Engine says its own line in place of
-// the terrain's (`BattleScript_HadronEngineActivates`). The game keeps the terrain's background
-// until it ends (`B_TERRAIN_BG_CHANGE` in `include/config/battle.h`): a state the stream lacks,
-// so a terrain's start lists it (#131, plan D2).
+// Side conditions are a line each; the stream holds no state for them, since the game shows none.
+// A terrain is a line inside its Surge ability's pop-up (`BattleScript_ElectricSurgeActivates`
+// and the other Surges) or after its move's animation, and a line at its end
+// (`BattleScript_TerrainEnds`). Hadron Engine says its own line in place of the terrain's
+// (`BattleScript_HadronEngineActivates`). Around each line TERRAIN and the background's fade play
+// as `terrain.ts` places them (#146). A room and Gravity are a line as each starts and ends, after
+// its move's animation; the game shows no state for them (#171, `phrases-rooms.ts`).
 import type { WeatherName } from '@pkmn/client'
+import { toID } from '@pkmn/dex'
 
 import type { NoStatePhase } from '../../script/details'
 import { mechanicGap } from '../fallbacks'
@@ -36,8 +39,11 @@ import {
   weatherText,
 } from '../text/phrases-field'
 import { terrainByAbility } from '../text/phrases-items'
+import { roomText } from '../text/phrases-rooms'
 import type { Context, EventOf } from './context'
+import { LINE_WAITS, type LineWait } from './line-wait'
 import { byMaxMove } from './max-moves'
+import { clearTerrain, fadeBackground } from './terrain'
 
 interface Shown {
   readonly weather: Weather
@@ -67,8 +73,21 @@ export function weather(event: EventOf<'weather'>, ctx: Context): void {
       ctx.emit(event.line, { op: 'anim', side: ctx.active.fieldPosition(), anim: shown.anim })
   }
   if (byMaxMove(event, ctx)) play()
-  ctx.print(event.line, weatherText(event.weather, event.phase))
+  const after = shown && playsAfterText(event) ? lineWaitOf(event) : undefined
+  ctx.print(event.line, weatherText(event.weather, event.phase), after)
   if (playsAfterText(event)) play()
+}
+
+/** The scripts of a weather an ability starts whose line is not the weather script's own. */
+const ABILITY_LINES: Readonly<Record<string, LineWait>> = {
+  sandspit: LINE_WAITS.sandSpit,
+  orichalcumpulse: LINE_WAITS.orichalcumPulse,
+}
+
+/** The wait after the line of a weather an ability starts, which its animation follows. */
+function lineWaitOf({ phase, cause }: EventOf<'weather'>): LineWait | undefined {
+  if (phase !== 'start' || cause?.kind !== 'ability') return undefined
+  return ABILITY_LINES[toID(cause.name)] ?? LINE_WAITS.weatherByAbility
 }
 
 /**
@@ -103,19 +122,25 @@ export function fieldActivate({ effect, line }: EventOf<'fieldActivate'>, ctx: C
 }
 
 /**
- * A terrain's start: its line, with its background listed as a look the stream lacks. An ability
- * with a line of its own says that one in place of the terrain's (Hadron Engine).
+ * A terrain's start, which TERRAIN set before (`terrain.ts`): its line and the fade to its
+ * background. An ability with a line of its own says that one in place of the terrain's (Hadron
+ * Engine). A room's start and Gravity's are their line alone.
  */
 export function fieldStart(event: EventOf<'fieldStart'>, ctx: Context): void {
   const { condition, cause, source, line } = event
+  const setter = source && ctx.mon(source)
   const own =
-    cause?.kind === 'ability' && source !== undefined
-      ? terrainByAbility(ctx.mon(source), cause.name)
+    cause?.kind === 'ability' && setter !== undefined
+      ? terrainByAbility(setter, cause.name)
       : undefined
-  ctx.print(line, own ?? terrainText(condition, 'start'))
-  ctx.note(line, mechanicGap(condition.name, 'start'))
+  ctx.print(line, own ?? roomText(condition, 'start', setter) ?? terrainText(condition, 'start'))
+  fadeBackground(event, ctx)
 }
 
-export function fieldEnd({ condition, line }: EventOf<'fieldEnd'>, ctx: Context): void {
-  ctx.print(line, terrainText(condition, 'end'))
+/** A terrain's end: TERRAIN none, its line and the fade back. A room's end is its line alone. */
+export function fieldEnd(event: EventOf<'fieldEnd'>, ctx: Context): void {
+  const { condition, line } = event
+  clearTerrain(event, ctx)
+  ctx.print(line, roomText(condition, 'end') ?? terrainText(condition, 'end'))
+  fadeBackground(event, ctx)
 }

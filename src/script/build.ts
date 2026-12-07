@@ -5,10 +5,10 @@ import type { Battle, Pokemon } from '@pkmn/client'
 import type { Protocol } from '@pkmn/protocol'
 
 import { noRuleReason } from './census'
-import { newBattle, shownSpeciesOf } from './client'
+import { AlikeInTeam, newBattle, shownSpeciesOf } from './client'
 import { sheetDetail } from './details'
 import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
-import { GameTypeRefusal, ScriptError } from './errors'
+import { AlikeRefusal, GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
 import { readLines } from './lines'
 import { genderOf, previewOf } from './preview'
@@ -67,6 +67,7 @@ function addToClient(battle: Battle, line: LogLine): void {
   try {
     battle.add(line.args, line.kwArgs)
   } catch (error) {
+    if (error instanceof AlikeInTeam) throw new AlikeRefusal(line.index, { cause: error })
     throw new ScriptError(line.index, `the client cannot follow "${line.text}"`, { cause: error })
   }
 }

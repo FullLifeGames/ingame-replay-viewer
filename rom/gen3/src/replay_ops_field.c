@@ -7,9 +7,9 @@
 #include "replay_stream.h"
 #include "constants/battle.h"
 
-// The ops of the field and the ability pop-ups (#6): WEATHER, VOLATILE and ABILITY. They change
-// the battle's state and send no controller command; the animations and texts around them come
-// as ops of their own.
+// The ops of the field and the ability pop-ups (#6): WEATHER, TERRAIN (#146), VOLATILE and
+// ABILITY. They change the battle's state and send no controller command; the animations and texts
+// around them come as ops of their own.
 
 // The gBattleWeather of each REPLAY_WEATHER_*: the weather a move or an ability starts. The
 // stream says when it ends, so it gets no duration.
@@ -29,6 +29,28 @@ STATIC_ASSERT(ARRAY_COUNT(sWeathers) == REPLAY_WEATHER_SNOW + 1, ReplayWeathersC
 bool32 Replay_OpWeather(const volatile u8 *operands, u32 step)
 {
     gBattleWeather = sWeathers[operands[0]];
+    return TRUE;
+}
+
+// The enum BattleTerrain of each REPLAY_TERRAIN_*. The stream says when a terrain ends, so it gets
+// no timer.
+static const u8 sTerrains[] =
+{
+    [REPLAY_TERRAIN_NONE]     = B_TERRAIN_NONE,
+    [REPLAY_TERRAIN_ELECTRIC] = B_TERRAIN_ELECTRIC,
+    [REPLAY_TERRAIN_GRASSY]   = B_TERRAIN_GRASSY,
+    [REPLAY_TERRAIN_MISTY]    = B_TERRAIN_MISTY,
+    [REPLAY_TERRAIN_PSYCHIC]  = B_TERRAIN_PSYCHIC,
+};
+
+STATIC_ASSERT(ARRAY_COUNT(sTerrains) == REPLAY_TERRAIN_PSYCHIC + 1, ReplayTerrainsCoverTheFormat);
+
+// TERRAIN: the battle's terrain, set where the game sets it, before what plays of it
+// (TryChangeBattleTerrain, setterrain). With B_TERRAIN_BG_CHANGE, LoadDefaultBg draws the terrain's
+// background after every animation, and B_ANIM_RESTORE_BG fades to it.
+bool32 Replay_OpTerrain(const volatile u8 *operands, u32 step)
+{
+    gFieldTimers.terrain = sTerrains[operands[0]];
     return TRUE;
 }
 

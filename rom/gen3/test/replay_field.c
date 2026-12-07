@@ -9,9 +9,9 @@
 #include "constants/species.h"
 
 // The field, the ability pop-ups and the HP numbers (#6): WEATHER sets the battle's weather (snow
-// since version 4, #89), VOLATILE puts a mon behind its substitute and takes it away again,
-// ABILITY sets a mon's ability and shows or hides its pop-up, and a replay hides the near side's HP
-// numbers.
+// since version 4, #89), TERRAIN the terrain (#146), VOLATILE puts a mon behind its substitute and
+// takes it away again, ABILITY sets a mon's ability and shows or hides its pop-up, and a replay
+// hides the near side's HP numbers.
 
 // Skarmory near and Tyranitar far, both on the field.
 static void StartSkarmoryVsTyranitar(void)
@@ -118,6 +118,67 @@ REPLAY_TEST("Hail sets hail")
     THEN
     {
         EXPECT_EQ(gBattleWeather, B_WEATHER_HAIL);
+    }
+}
+
+// A terrain (#146): TERRAIN sets it where the game does, before the terrain move's animation, and
+// the game keeps its background after every animation while it lasts (LoadDefaultBg).
+REPLAY_TEST("TERRAIN sets gFieldTimers.terrain and keeps it past a move")
+{
+    STREAM
+    {
+        StartSkarmoryVsTyranitar();
+        ReplayStream_Terrain(REPLAY_TERRAIN_PSYCHIC);
+        ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_NEAR, MOVE_PSYCHIC_TERRAIN);
+        ReplayStream_Move(REPLAY_SIDE_FAR, REPLAY_SIDE_NEAR, MOVE_TACKLE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_PSYCHIC_TERRAIN, nearMon);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, farMon, target: nearMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(gFieldTimers.terrain, B_TERRAIN_PSYCHIC);
+    }
+}
+
+REPLAY_TEST("TERRAIN none clears the terrain at its end")
+{
+    STREAM
+    {
+        StartSkarmoryVsTyranitar();
+        ReplayStream_Terrain(REPLAY_TERRAIN_GRASSY);
+        ReplayStream_Terrain(REPLAY_TERRAIN_NONE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(gFieldTimers.terrain, B_TERRAIN_NONE);
+    }
+}
+
+// BattleScript_ElectricSurgeActivates: the line, then playanimation B_ANIM_RESTORE_BG, which fades
+// the background to the terrain's.
+REPLAY_TEST("ANIM restoreBg plays B_ANIM_RESTORE_BG")
+{
+    STREAM
+    {
+        StartSkarmoryVsTyranitar();
+        ReplayStream_Terrain(REPLAY_TERRAIN_ELECTRIC);
+        ReplayStream_Print(COMPOUND_STRING("An electric current ran across the battlefield!"));
+        ReplayStream_Anim(REPLAY_SIDE_FAR, REPLAY_ANIM_RESTORE_BG);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        MESSAGE("An electric current ran across the battlefield!");
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_RESTORE_BG, farMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(gFieldTimers.terrain, B_TERRAIN_ELECTRIC);
     }
 }
 

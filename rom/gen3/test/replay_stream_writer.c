@@ -213,6 +213,12 @@ void ReplayStream_Weather(u32 weather)
     ReplayStream_Op(REPLAY_OP_WEATHER, REPLAY_OP_WEATHER_SIZE, operands);
 }
 
+void ReplayStream_Terrain(u32 terrain)
+{
+    const u8 operands[REPLAY_OP_TERRAIN_SIZE] = { terrain };
+    ReplayStream_Op(REPLAY_OP_TERRAIN, REPLAY_OP_TERRAIN_SIZE, operands);
+}
+
 void ReplayStream_Volatile(u32 side, u32 volatileId, bool32 on)
 {
     const u8 operands[REPLAY_OP_VOLATILE_SIZE] = { side, volatileId, on };
@@ -250,7 +256,12 @@ void ReplayStream_FlushTextBox(void)
 
 void ReplayStream_FormChange(u32 side, u32 species)
 {
-    const u8 operands[REPLAY_OP_FORM_CHANGE_SIZE] = { side, species, species >> 8 };
+    ReplayStream_FormChangeAs(side, species, REPLAY_FORM_LOOK_CHANGE, FALSE);
+}
+
+void ReplayStream_FormChangeAs(u32 side, u32 species, u32 look, bool32 lasting)
+{
+    const u8 operands[REPLAY_OP_FORM_CHANGE_SIZE] = { side, species, species >> 8, look, lasting };
     ReplayStream_Op(REPLAY_OP_FORM_CHANGE, REPLAY_OP_FORM_CHANGE_SIZE, operands);
 }
 
@@ -284,10 +295,22 @@ void ReplayStream_Together(u32 count)
     ReplayStream_Op(REPLAY_OP_TOGETHER, REPLAY_OP_TOGETHER_SIZE, operands);
 }
 
-void ReplayStream_Pause(u32 wait)
+void ReplayStream_IllusionOff(u32 side, u32 slot)
 {
-    const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait };
+    const u8 operands[REPLAY_OP_ILLUSION_OFF_SIZE] = { side, slot };
+    ReplayStream_Op(REPLAY_OP_ILLUSION_OFF, REPLAY_OP_ILLUSION_OFF_SIZE, operands);
+}
+
+void ReplayStream_Pause(u32 wait, u32 lead)
+{
+    const u8 operands[REPLAY_OP_PAUSE_SIZE] = { wait, lead };
     ReplayStream_Op(REPLAY_OP_PAUSE, REPLAY_OP_PAUSE_SIZE, operands);
+}
+
+void ReplayStream_PrintWait(u32 wait)
+{
+    const u8 operands[REPLAY_OP_PRINT_WAIT_SIZE] = { wait };
+    ReplayStream_Op(REPLAY_OP_PRINT_WAIT, REPLAY_OP_PRINT_WAIT_SIZE, operands);
 }
 
 void ReplayStream_ShowMon(u32 side)

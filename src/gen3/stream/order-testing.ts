@@ -1,76 +1,26 @@
 // The cases of the order rules that order.test.ts and replay_refuse_order.c both hold.
-import type { ANIM, BattlerPosition } from './format'
-import type { Instruction } from './instructions'
+import {
+  anim,
+  intro,
+  sendOut,
+  switchIn,
+  move,
+  faint,
+  formChange,
+  showMon,
+  illusionOff,
+  tera,
+  megaEvolve,
+  zPower,
+  dynamax,
+  dynamaxEnd,
+  refusal,
+  named,
+  noneOut,
+  type OrderCase,
+} from './order-builders'
+import { TOGETHER_AND_FREE_CASES } from './order-free-testing'
 import { DOUBLE_LEADS, LEADS } from './testing'
-
-export function anim(side: BattlerPosition, name: keyof typeof ANIM): Instruction {
-  return { op: 'anim', side, anim: name }
-}
-
-/** The END that closes an order case. */
-export const END: Instruction = { op: 'end', outcome: 'tie' }
-const intro: Instruction = { op: 'intro' }
-const sendOut = (side: BattlerPosition, slot = 0): Instruction => ({
-  op: 'sendOut',
-  side,
-  slot,
-  hp: 100,
-  status: 'none',
-})
-const switchIn = (side: BattlerPosition): Instruction => ({
-  op: 'switchIn',
-  side,
-  slot: 1,
-  hp: 100,
-  status: 'none',
-})
-const move = (user: BattlerPosition, target: BattlerPosition): Instruction => ({
-  op: 'move',
-  user,
-  target,
-  move: 1,
-  animTurn: 0,
-})
-const faint = (side: BattlerPosition): Instruction => ({ op: 'faint', side })
-const hit = (side: BattlerPosition): Instruction => ({ op: 'hit', side, effectiveness: 'normal' })
-const hp = (side: BattlerPosition): Instruction => ({ op: 'hp', side, hp: 50 })
-const together = (count: number): Instruction => ({ op: 'together', count })
-const formChange = (side: BattlerPosition): Instruction => ({
-  op: 'formChange',
-  side,
-  species: 1051,
-})
-const showMon = (side: BattlerPosition): Instruction => ({ op: 'showMon', side })
-const tera = (side: BattlerPosition): Instruction => ({ op: 'tera', side, teraType: 19 })
-const megaEvolve = (side: BattlerPosition): Instruction => ({
-  op: 'megaEvolve',
-  side,
-  species: 906,
-})
-const zPower = (side: BattlerPosition): Instruction => ({ op: 'zPower', side })
-const dynamax = (side: BattlerPosition): Instruction => ({ op: 'dynamax', side })
-const dynamaxEnd = (side: BattlerPosition): Instruction => ({ op: 'dynamaxEnd', side })
-
-/** The refusal of the stream's instruction `at`, counted from 1, by its op's name in C. */
-const refusal = (at: number, op: string, why: string) =>
-  new RegExp(`^the stream's instruction ${String(at)}, ${op}, ${why}$`)
-
-/** The refusal of an op for the position it names, in words such as "near left". */
-const named = (at: number, op: string, position: string, why: string) =>
-  refusal(at, op, `names the ${position} position, ${why}`)
-const noneOut = (at: number, op: string, position: string) =>
-  named(at, op, position, 'where no Pokémon is out')
-
-export interface OrderCase {
-  /** The name of its TEST in replay_refuse_order.c, after "Replay: order: ". */
-  readonly name: string
-  /** The instructions before END. */
-  readonly instructions: readonly Instruction[]
-  /** Whether the stream is a double's, as `ReplayStream_Double` makes the TEST's. */
-  readonly double?: true
-  /** The message of the refusal; a case without one passes. */
-  readonly refused?: RegExp
-}
 
 // The order cases both sides hold: each one a TEST in replay_refuse_order.c with the same ops.
 export const ORDER_CASES: readonly OrderCase[] = [
@@ -120,9 +70,17 @@ export const ORDER_CASES: readonly OrderCase[] = [
     refused: noneOut(5, 'FAINT', 'far left'),
   },
   {
-    name: 'a MOVE at a fainted target is refused',
+    name: 'a MOVE at a fainted target passes',
     instructions: [...LEADS, faint('far'), move('near', 'far')],
-    refused: noneOut(5, 'MOVE', 'far left'),
+  },
+  {
+    name: 'a MOVE at a target withdrawn and not yet replaced passes',
+    instructions: [...LEADS, { op: 'withdraw', side: 'far' }, move('near', 'far')],
+  },
+  {
+    name: 'a MOVE by a fainted user is refused',
+    instructions: [...LEADS, faint('near'), move('near', 'far')],
+    refused: noneOut(5, 'MOVE', 'near left'),
   },
   {
     name: 'a status ANIM after a WITHDRAW is refused',
@@ -138,6 +96,11 @@ export const ORDER_CASES: readonly OrderCase[] = [
     name: 'a SHOW_MON after a WITHDRAW is refused',
     instructions: [...LEADS, { op: 'withdraw', side: 'near' }, showMon('near')],
     refused: noneOut(5, 'SHOW_MON', 'near left'),
+  },
+  {
+    name: 'an ILLUSION_OFF after a WITHDRAW is refused',
+    instructions: [...LEADS, { op: 'withdraw', side: 'near' }, illusionOff('near')],
+    refused: noneOut(5, 'ILLUSION_OFF', 'near left'),
   },
   {
     name: 'a TERA before any SEND_OUT is refused',
@@ -193,6 +156,20 @@ export const ORDER_CASES: readonly OrderCase[] = [
     ],
   },
   {
+    name: "a double KO in a terrain, the terrain's end and both switch-ins pass",
+    instructions: [
+      ...LEADS,
+      { op: 'terrain', terrain: 'grassy' },
+      move('near', 'far'),
+      faint('far'),
+      faint('near'),
+      { op: 'terrain', terrain: 'none' },
+      anim('near', 'restoreBg'),
+      switchIn('near'),
+      switchIn('far'),
+    ],
+  },
+  {
     name: 'a WITHDRAW, then a SWITCH_IN and a MOVE pass',
     instructions: [
       ...LEADS,
@@ -208,6 +185,10 @@ export const ORDER_CASES: readonly OrderCase[] = [
   {
     name: 'a SHOW_MON of a battler on the field passes',
     instructions: [...LEADS, showMon('near'), showMon('far')],
+  },
+  {
+    name: 'an ILLUSION_OFF of a battler on the field passes',
+    instructions: [...LEADS, illusionOff('near'), illusionOff('far')],
   },
   {
     name: 'a STATUS and an ITEM of a benched slot pass',
@@ -228,6 +209,12 @@ export const ORDER_CASES: readonly OrderCase[] = [
     double: true,
     instructions: [intro, sendOut('nearRight', 1), move('nearRight', 'nearRight')],
     refused: noneOut(3, 'MOVE', 'near right'),
+  },
+  {
+    name: 'a MOVE at a target never sent out is refused',
+    double: true,
+    instructions: [intro, sendOut('nearRight', 1), sendOut('near'), move('near', 'farRight')],
+    refused: named(4, 'MOVE', 'far right', 'where no Pokémon has been out yet'),
   },
   {
     name: 'HP of a right mon that fainted beside its partner is refused',
@@ -252,54 +239,5 @@ export const ORDER_CASES: readonly OrderCase[] = [
       switchIn('farRight'),
     ],
   },
-  {
-    name: 'a TOGETHER of one HIT is refused',
-    instructions: [...LEADS, together(1), hit('far')],
-    refused: refusal(4, 'TOGETHER', 'groups 1 instruction, not two or more'),
-  },
-  {
-    name: 'a TOGETHER of MOVEs is refused',
-    instructions: [...LEADS, together(2), move('near', 'far'), move('far', 'near')],
-    refused: refusal(4, 'TOGETHER', 'holds MOVE, not HITs alone or HPs alone'),
-  },
-  {
-    name: 'a TOGETHER of a HIT and an HP is refused',
-    instructions: [...LEADS, together(2), hit('near'), hp('far')],
-    refused: refusal(4, 'TOGETHER', 'holds HIT and HP, not HITs alone or HPs alone'),
-  },
-  {
-    name: 'a TOGETHER past the end is refused',
-    instructions: [...LEADS, together(3), hit('near'), hit('far')],
-    refused: refusal(4, 'TOGETHER', 'holds HIT and END, not HITs alone or HPs alone'),
-  },
-  {
-    name: 'a TOGETHER of one position twice is refused',
-    instructions: [...LEADS, together(2), hp('far'), hp('far')],
-    refused: named(4, 'TOGETHER', 'far left', 'which it has named before'),
-  },
-  {
-    name: 'a TOGETHER of HITs and one of HPs pass',
-    double: true,
-    instructions: [
-      ...DOUBLE_LEADS,
-      together(2),
-      hit('farRight'),
-      hit('far'),
-      together(3),
-      hp('far'),
-      hp('nearRight'),
-      hp('farRight'),
-    ],
-  },
-  {
-    name: 'a WEATHER with no INTRO passes',
-    instructions: [{ op: 'weather', weather: 'rain' }],
-  },
-  {
-    name: 'TURN and PRINT with no INTRO pass',
-    instructions: [
-      { op: 'turn', number: 1 },
-      { op: 'print', text: 'Hi' },
-    ],
-  },
+  ...TOGETHER_AND_FREE_CASES,
 ]

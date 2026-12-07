@@ -9,14 +9,17 @@ import {
   ANIM,
   ARROWS,
   EFFECTIVENESS,
+  FORM_LOOK,
   type BattlerPosition,
   type BattleType,
   GENDER,
   MON,
   OUTCOME,
+  PAUSE,
   POSITION,
   STAT,
   STATUS,
+  TERRAIN,
   TRAINER,
   VOLATILE,
   WAIT,
@@ -28,12 +31,14 @@ type Gender = keyof typeof GENDER
 type Outcome = keyof typeof OUTCOME
 export type Status = keyof typeof STATUS
 export type Weather = keyof typeof WEATHER
+export type Terrain = keyof typeof TERRAIN
 type Stat = keyof typeof STAT
 type Arrows = keyof typeof ARROWS
 type Effectiveness = keyof typeof EFFECTIVENESS
 export type Volatile = keyof typeof VOLATILE
 export type Anim = keyof typeof ANIM
 export type Wait = keyof typeof WAIT
+type FormLook = keyof typeof FORM_LOOK
 
 interface OnSide {
   /** The battler's position; in a single, its side. */
@@ -86,8 +91,16 @@ interface Operands {
   trapTurn: OnSide & { readonly move: number }
   /** The text box emptied, as a battle script's `flushtextbox`; no operands. */
   flushTextBox: unknown
-  /** The side's mon takes the form of `species` (Castform's Forecast) until it leaves the field. */
-  formChange: OnSide & { readonly species: number }
+  /**
+   * The side's mon takes the form of `species` with the `look` the game shows. A form that is not
+   * `lasting` (Castform's Forecast) goes when the mon leaves the field; a lasting one (Mimikyu's
+   * busted disguise, Ash-Greninja, Palafin's Hero form) stays with its party slot (#171).
+   */
+  formChange: OnSide & {
+    readonly species: number
+    readonly look: FormLook
+    readonly lasting: boolean
+  }
   /**
    * The side's mon shown again with no animation, as the game shows a Fly, Dig, Dive or Bounce
    * user whose hit turn plays no move animation (the controller's sprite invisibility command).
@@ -106,8 +119,11 @@ interface Operands {
    * MOVE ends the gimmick, or TURN when no MOVE played.
    */
   zPower: OnSide
-  /** A battle script's pause (`pause B_WAIT_TIME_*`) before the next op. */
-  pause: { readonly wait: Wait }
+  /**
+   * A battle script's pause (`pause B_WAIT_TIME_*`) before the next op, and `lead` frames more:
+   * the commands the script runs between its pause and its pop-up, less one (#172).
+   */
+  pause: { readonly wait: Wait; readonly lead: number }
   /**
    * The side's mon Dynamaxes: Dynamax as its party slot's gimmick, the return and switch-in, the
    * mark and the growth.
@@ -117,6 +133,15 @@ interface Operands {
   dynamaxEnd: OnSide
   /** The next `count` ops, all HIT or all HP, at the same time: a spread move's targets. */
   together: { readonly count: number }
+  /** The real mon behind a disguise takes the position from its party slot, in place (#146). */
+  illusionOff: InParty
+  /**
+   * The wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG: what the
+   * line's battle script waits after it (#146).
+   */
+  printWait: { readonly wait: Wait }
+  /** The terrain whose background the game keeps and fades to (#146). */
+  terrain: { readonly terrain: Terrain }
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -155,6 +180,12 @@ export type Fields<T> = readonly (readonly [name: keyof T & string, kind: Kind])
 
 /** A battler's position; `order.ts` refuses a right one in a single. */
 const side = { enum: POSITION } as const
+
+/**
+ * MOVE's target: a position as `side` is, which may also be one whose battler fainted or left and
+ * that has had no battler since (rule 4, #146). `order.ts` tells it from `side` by identity.
+ */
+export const TARGET = { enum: POSITION } as const
 const status = { enum: STATUS } as const
 
 /** A number of the expansion below its count; the ROM's validator refuses any other. */
@@ -186,7 +217,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   ],
   move: [
     ['user', side],
-    ['target', side],
+    ['target', TARGET],
     ['move', below(counts.MOVES_COUNT_ALL)],
     ['animTurn', 'u8'],
   ],
@@ -242,6 +273,8 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   formChange: [
     ['side', side],
     ['species', species],
+    ['look', { enum: FORM_LOOK }],
+    ['lasting', 'bool'],
   ],
   showMon: [['side', side]],
   tera: [
@@ -254,10 +287,19 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
     ['species', species],
   ],
   zPower: [['side', side]],
-  pause: [['wait', { enum: WAIT }]],
+  pause: [
+    ['wait', { enum: WAIT }],
+    ['lead', { bytes: 1, min: 0, max: PAUSE.leadMax }],
+  ],
   dynamax: [['side', side]],
   dynamaxEnd: [['side', side]],
   together: [['count', 'u8']],
+  illusionOff: [
+    ['side', side],
+    ['slot', 'slot'],
+  ],
+  printWait: [['wait', { enum: WAIT }]],
+  terrain: [['terrain', { enum: TERRAIN }]],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */

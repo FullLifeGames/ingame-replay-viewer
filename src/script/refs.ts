@@ -230,3 +230,10 @@ export function flagsOf<K extends string>(
   }
   return flags
 }
+
+/**
+ * The mark of a status Z-Move's Z effect (`[zeffect]`, Showdown's `runZPower`), which the game
+ * plays before the move: a raise, a heal, Focus Energy, Follow Me, a reset of the lowered stats.
+ */
+export const zEffectOf = (kwArgs: { readonly zeffect?: unknown }): { zEffect?: true } =>
+  kwArgs.zeffect ? { zEffect: true } : {}

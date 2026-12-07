@@ -14,6 +14,10 @@ export interface EffectStartEvent extends Caused {
   /** What the effect names beside it, such as the move Disable disabled. */
   readonly detail?: string
   readonly silent?: true
+  /** Confusion that a rampage's end brings (`[fatigue]`: Outrage, Thrash, Petal Dance). */
+  readonly fatigue?: true
+  /** A status Z-Move's Focus Energy (`[zeffect]`), which the game plays before the move. */
+  readonly zEffect?: true
 }
 
 /** A Substitute that breaks is a hit. */
@@ -29,7 +33,8 @@ export interface EffectEndEvent extends Caused, Hit {
  * A Substitute that takes a hit is one (`[damage]`). Splash's `|-nothing` is one on no Pokémon:
  * the parser reads it as `-activate||move: Splash`, and the game says "But nothing happened!".
  * An item that acts as it is used up carries `[consumed]` (Custap Berry, after its `[eat]`).
- * `source` is the Pokémon of `[of]`, such as the target of Trick.
+ * `source` is the Pokémon of `[of]`, such as the target of Trick. `item` is the item the effect
+ * names, such as the one Poltergeist attacks with.
  */
 export interface EffectActivateEvent extends Hit {
   readonly kind: 'effectActivate'
@@ -37,12 +42,13 @@ export interface EffectActivateEvent extends Hit {
   readonly who?: PlacedRef
   readonly effect: Effect
   readonly source?: PlacedRef
+  readonly item?: string
   readonly damage?: true
   readonly consumed?: true
 }
 
-/** `who` turns into a copy of `into` (Transform). */
-export interface TransformEvent {
+/** `who` turns into a copy of `into`: by the move Transform, or by its cause (Imposter). */
+export interface TransformEvent extends Caused {
   readonly kind: 'transform'
   readonly line: number
   readonly who: PlacedRef
@@ -51,7 +57,8 @@ export interface TransformEvent {
 
 /**
  * `who` takes the form `species` until it leaves the field (Castform's Forecast); `msg` marks a
- * line the client shows with its message.
+ * line the client shows with its message. A `lasting` change keeps the form for good (#171): it
+ * stays when the Pokémon leaves and comes back, as Ash-Greninja's and Palafin-Hero's do.
  */
 export interface FormChangeEvent extends Caused {
   readonly kind: 'formChange'
@@ -59,6 +66,7 @@ export interface FormChangeEvent extends Caused {
   readonly who: PlacedRef
   readonly species: string
   readonly msg?: true
+  readonly lasting?: true
 }
 
 /**
@@ -112,6 +120,8 @@ export interface SingleTurnEvent {
   readonly effect: Effect
   /** Whose Helping Hand it is. */
   readonly source?: PlacedRef
+  /** A status Z-Move's Follow Me (`[zeffect]`), which the game plays before the move. */
+  readonly zEffect?: true
 }
 
 /** An effect that lasts until its user's next move: Destiny Bond, Grudge, Rage. */

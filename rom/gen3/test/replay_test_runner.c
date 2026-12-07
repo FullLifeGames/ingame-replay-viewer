@@ -38,6 +38,7 @@ static EWRAM_DATA u8 sAnimMoveTurnsAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA u8 sMoveTypesAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sIndicatorsShownAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA bool8 sPopUpsHeldAtOpStart[REPLAY_TEST_RECORDED_OPS] = {0};
+static EWRAM_DATA u16 sPrintWaits[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sMoveAnimRecorded = FALSE;
 static EWRAM_DATA u8 sMoveTypeAtMoveAnim = TYPE_NONE;
 static EWRAM_DATA struct ReplayTestTrainerSprite sTrainerSpritesAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
@@ -68,6 +69,7 @@ static void ReplayTest_SetUp(void *data)
     memset(sMoveTypesAtOpStart, 0, sizeof(sMoveTypesAtOpStart));
     memset(sIndicatorsShownAtOpStart, 0, sizeof(sIndicatorsShownAtOpStart));
     memset(sPopUpsHeldAtOpStart, 0, sizeof(sPopUpsHeldAtOpStart));
+    memset(sPrintWaits, 0, sizeof(sPrintWaits));
     sMoveAnimRecorded = FALSE;
     sMoveTypeAtMoveAnim = TYPE_NONE;
     memset(sTrainerSpritesAtOpStart, 0, sizeof(sTrainerSpritesAtOpStart));
@@ -273,6 +275,19 @@ bool32 ReplayTest_PopUpHeldAtOpStart(u32 op)
 {
     CheckRecordedOp(op);
     return sPopUpsHeldAtOpStart[op];
+}
+
+// gReplayProgress.done is the number of the op that runs: it counts the ops that ended.
+void ReplayTest_AtPrint(u32 frames)
+{
+    if (gReplayProgress.done < REPLAY_TEST_RECORDED_OPS)
+        sPrintWaits[gReplayProgress.done] = frames;
+}
+
+u32 ReplayTest_PrintWait(u32 op)
+{
+    CheckRecordedOp(op);
+    return sPrintWaits[op];
 }
 
 u32 ReplayTest_MoveTypeAtMoveAnim(void)

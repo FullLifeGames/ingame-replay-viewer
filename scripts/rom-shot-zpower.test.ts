@@ -61,14 +61,16 @@ describe('the first Z-Power activation, on the screen (#132)', () => {
   })
 
   // 996209's Z-Power follows eight PAUSEs before pop-ups since #134: op 323 became 331.
-  // Teravolt's line before it moved it to 332 in #164.
-  it("finds 996209's near Kyurem at op 332 and 2720097353's near Garchomp at op 28", () => {
+  // Teravolt's line before it moved it to 332 in #164. The PRINT_WAITs of #146, before two weather
+  // lines and its own Z-Power line, moved it to 335, and Garchomp's from 28 to 29.
+  // The TERRAIN and fade ops of its terrains (#146) moved Kyurem's from op 335 to op 351.
+  it("finds 996209's near Kyurem at op 351 and 2720097353's near Garchomp at op 29", () => {
     const kyurem = fixtureStream('smogtours-gen7ou-996209')
-    expect(kyurem.instructions[332]).toEqual({ op: 'zPower', side: 'near' })
-    expect(zPowerScene(kyurem)?.shots[0]?.done).toBe(332)
+    expect(kyurem.instructions[351]).toEqual({ op: 'zPower', side: 'near' })
+    expect(zPowerScene(kyurem)?.shots[0]?.done).toBe(351)
     const garchomp = fixtureStream('gen7ou-2720097353')
-    expect(garchomp.instructions[28]).toEqual({ op: 'zPower', side: 'near' })
-    expect(zPowerScene(garchomp)?.shots[0]?.done).toBe(28)
+    expect(garchomp.instructions[29]).toEqual({ op: 'zPower', side: 'near' })
+    expect(zPowerScene(garchomp)?.shots[0]?.done).toBe(29)
   })
 
   it('places the scene after the Mega scenes and before the first move', () => {
