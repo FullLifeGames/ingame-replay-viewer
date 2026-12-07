@@ -53,7 +53,8 @@ function withHides(plan: MacroStep[], sides: EntrySides): Hides {
 
 /** The one plan from power-on: the takeover and the park, then the park's writes, the go and
  * the battle's entry, with the hide of the near HP numbers right after the mark battle-start
- * when `sides` gives the gauge, and the disc's when it gives the stage. Each watched value once, in the order the plan first reads it. */
+ * when `sides` gives the gauge, and the disc's when it gives the stage. Each watched value once,
+ * in the order the plan first reads it. */
 export function directEntry(
   entry: EntryNumbers,
   routine: RoutineBuild,
