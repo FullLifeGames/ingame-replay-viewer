@@ -34,10 +34,13 @@ describe('the details of a party row', () => {
 
   it('count the team, with one member and with several', () => {
     expect(teamSizeDetail(3, 6, 'Kestrel')).toBe(
-      "Kestrel's team has 6 Pokémon and the log shows 3, so the game's team holds those 3",
+      `the team of "Kestrel" has 6 Pokémon and the log shows 3, so the game's team holds those 3`,
     )
     expect(teamSizeDetail(1, 6, 'Kestrel')).toBe(
-      "Kestrel's team has 6 Pokémon and the log shows 1, so the game's team holds that one",
+      `the team of "Kestrel" has 6 Pokémon and the log shows 1, so the game's team holds that one`,
+    )
+    expect(teamSizeDetail(3, 6, 'Kestrel 42')).toBe(
+      `the team of "Kestrel 42" has 6 Pokémon and the log shows 3, so the game's team holds those 3`,
     )
   })
 

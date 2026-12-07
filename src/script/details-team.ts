@@ -43,9 +43,9 @@ export const heldItemDetail = (species: string, item: string): string =>
   `${species} holds ${item} in the log and no item in the game`
 
 /** A team of `size` of which the log shows `shown`, the members the game's team holds, named by
- * its trainer's name in the log where there is one. */
+ * its trainer's name in the log where there is one, quoted as the trainer-name row quotes it. */
 export function teamSizeDetail(shown: number, size: number, trainer: string | undefined): string {
-  const team = trainer === undefined ? 'the team' : `${trainer}'s team`
+  const team = trainer === undefined ? 'the team' : `the team of "${trainer}"`
   const held = shown === 1 ? 'that one' : `those ${String(shown)}`
   return `${team} has ${String(size)} Pokémon and the log shows ${String(shown)}, so the game's team holds ${held}`
 }
