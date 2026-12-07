@@ -9,6 +9,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { BattleScript } from '../../script/events.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
+import { logLines } from '../../script/lines.ts'
 import type { Side } from '../../script/types.ts'
 import { shownAbilities } from './live-abilities.ts'
 import { liveTeams } from './live-party.ts'
@@ -110,9 +111,8 @@ export function newBlocks(
     const now = built[at]
     if (now !== undefined && playedOf(now) === playedOf(block)) return
     const how = now === undefined ? 'no longer holds' : 'changed'
-    const lines = block.lines.join(', ')
     throw new Error(
-      `the log ${how} block ${block.name} (lines ${lines}), which Black 2 played already`,
+      `the log ${how} block ${block.name} (${logLines(block.lines)}), which Black 2 played already`,
     )
   })
   return built.slice(played.length)

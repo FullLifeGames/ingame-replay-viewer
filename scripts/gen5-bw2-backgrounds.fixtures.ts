@@ -9,15 +9,41 @@ import { type BackgroundInput, ZONE_FILES } from './gen5-bw2-backgrounds.ts'
 /** The rows of the invented background table, and the terrains each row lists. */
 const ROWS = 48
 const TERRAINS = 13
-/** The invented terrains: a path's, the grass, the tournament's, the two towers' and the two that
- * nothing names. */
+/** The invented terrains: a path's, the grass, sand, water and snow, the tournament's, the two
+ * towers' and the two that nothing names. */
 const PATH = 9
 const GRASS = 11
+const SAND = 4
+const WATER = 10
+const SNOW = 8
 const TOURNAMENT = 2
 const TOWERS = [3, 7]
 const UNNAMED = [5, 12]
+/** The tile classes of the mixes' grounds by their terrain; the other terrains' are kites. */
+const MIX_TILES: Readonly<Record<number, string>> = {
+  [SAND]: 'TILE_CLASS_SAND',
+  [WATER]: 'TILE_CLASS_WATER',
+  [SNOW]: 'TILE_CLASS_SNOW',
+}
 /** The row of the zone at `at` in the set's order: one of its own, spread over the table. */
 const bgOf = (at: number) => (at * 11 + 13) % ROWS
+
+/** The invented mixes by zone: the terrain of the zone's own backdrop, the terrains that show it on
+ * their own ground, and those whose ground turns with the season. The set's mixes are these. */
+const ALL = [GRASS, SAND, WATER, SNOW]
+const NO_SNOW = [GRASS, SAND, WATER]
+const MIXES: Readonly<Record<string, { home: number; on: number[]; turning?: number[] }>> = {
+  route_19: { home: PATH, on: ALL, turning: ALL },
+  castelia_city: { home: PATH, on: ALL },
+  aspertia_city: { home: GRASS, on: [SAND, WATER, SNOW], turning: ALL },
+  lostlorn_forest: { home: PATH, on: ALL },
+  clay_tunnel: { home: PATH, on: NO_SNOW },
+  giant_chasm: { home: PATH, on: ALL, turning: [SNOW] },
+  undella_bay: { home: PATH, on: [GRASS] },
+  desert_resort: { home: PATH, on: NO_SNOW },
+  castelia_city_gym: { home: PATH, on: NO_SNOW },
+  mistralton_cave: { home: PATH, on: NO_SNOW },
+}
 /** The backdrops that the rows name, the film sets behind them, and the grounds. */
 const NAMED = ROWS * TERRAINS
 const FILMS = 13
@@ -40,13 +66,33 @@ const backdrop = (r: number, t: number) => {
 const GYM = Object.keys(ZONE_FILES).indexOf('castelia_city_gym')
 const FLOOR = (bgOf(GYM) + PATH) % GROUNDS
 
-/** Row r of the background table: its grounds repeat. Behind them it holds more bytes, which a
- * terrain past the lists reads: the film sets as backdrops, and the gym's floor as their ground. */
+/** The mixes by their zone's row. */
+const MIX_ROWS = new Map(
+  Object.entries(MIXES).map(([zone, mix]) => [bgOf(Object.keys(ZONE_FILES).indexOf(zone)), mix]),
+)
+/** The grounds that turn with the season, as row and terrain: each one of its own, behind the
+ * others. */
+const TURNING = [...MIX_ROWS].flatMap(([r, { turning = [] }]) =>
+  turning.map((t) => `${String(r)} ${String(t)}`),
+)
+/** Row r's backdrop at terrain t, which a mix takes from its zone's own terrain. */
+const fieldAt = (r: number, t: number) => {
+  const mix = MIX_ROWS.get(r)
+  return backdrop(r, mix?.on.includes(t) === true ? mix.home : t)
+}
+/** Row r's ground at terrain t: one that repeats, or one that turns with the season. */
+const stageAt = (r: number, t: number) => {
+  const turns = TURNING.indexOf(`${String(r)} ${String(t)}`)
+  return turns < 0 ? (r + t) % GROUNDS : GROUNDS + turns
+}
+
+/** Row r of the background table. Behind its lists it holds more bytes, which a terrain past the
+ * lists reads: the film sets as backdrops, and the gym's floor as their ground. */
 const row = (r: number) => ({
   light: r % 3 !== 0,
   seasonal: r % 4 === 1,
-  fields: Array.from({ length: TERRAINS }, (_, t) => backdrop(r, t)),
-  stages: Array.from({ length: TERRAINS }, (_, t) => (r + t) % GROUNDS),
+  fields: Array.from({ length: TERRAINS }, (_, t) => fieldAt(r, t)),
+  stages: Array.from({ length: TERRAINS }, (_, t) => stageAt(r, t)),
   kite: Array.from({ length: 2 * FILMS }, (_, k) => (k < FILMS ? NAMED + k : FLOOR)),
 })
 
@@ -60,10 +106,11 @@ const resources = (id: number, has: readonly number[]) => {
 const backdrops = Array.from({ length: BACKDROPS }, (_, id) =>
   resources(id, id < NAMED ? [0] : LOOKS),
 )
-/** A ground holds two models to a variant, one to a side. */
-const grounds = Array.from({ length: GROUNDS }, (_, id) => ({
+/** A ground holds two models to a variant, one to a side; one that turns has them in each. */
+const EVERY = Array.from({ length: VARIANTS }, (_, v) => v)
+const grounds = Array.from({ length: GROUNDS + TURNING.length }, (_, id) => ({
   edge_color: { red: id, green: 3, blue: 5 },
-  ...resources(id, [0, 1]),
+  ...resources(id, id < GROUNDS ? [0, 1] : EVERY),
 }))
 
 /** The zones the set reads a file of, and those it names for their light alone. */
@@ -92,7 +139,7 @@ const ZONE_LIST = [
 /** A tile class for each terrain that a tile gives; the path's stands not first. */
 const TILES = Array.from({ length: TERRAINS }, (_, t) => t)
   .filter((t) => ![PATH, GRASS, ...TOWERS, ...UNNAMED].includes(t))
-  .map((t) => `    { TILE_CLASS_KITE_${String(t)}, ${String(t)} },`)
+  .map((t) => `    { ${MIX_TILES[t] ?? `TILE_CLASS_KITE_${String(t)}`}, ${String(t)} },`)
 
 /** The whole input: the tables, the terrain table, the seasons, the rooms' functions, the zone
  * list, and a file per zone with keys around its battle_bg. */
@@ -105,7 +152,8 @@ ${TILES.join('\n')}
     { TILE_CLASS_GRASS, ${String(GRASS)} },
     { TILE_CLASS_NORMAL, ${String(PATH)} },
 };`,
-  seasons: 'enum { SEASON_WINTER = 21, SEASON_SPRING, SEASON_AUTUMN = 31, SEASON_SUMMER };',
+  // Small enough to pick a variant of the lists, as the game's seasons do.
+  seasons: 'enum { SEASON_SUMMER, SEASON_AUTUMN, SEASON_SPRING = 4, SEASON_WINTER };',
   tournament: `BtlSetup *WbtBattle_SetupBattle(WbtSystem *sys) {
     // The competition's own stage
     if (WbtSystem_GetKite(sys) == 4 && sys->rules.isWcs == TRUE) {

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
+import { buildGen5Replay } from '../src/gen5/backend/replay.ts'
+import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
+import { buildBattleScript } from '../src/script/build.ts'
+import type { ScriptEvent } from '../src/script/events.ts'
+import { readReplay } from '../src/script/replay.ts'
+import { notShownRows } from '../src/web/gen5/not-shown.ts'
+import { loadReplay } from '../src/web/gen5/replay-load.ts'
+import { loadFailedLine } from '../src/web/gen5/replay-words.ts'
+import GEN3_JSON from '../test/fixtures/replays/gen3ou-2717564545.json'
 import { blockReport, endLines, notShownLines, runSummary, teamLines } from './gen5-replay-log.ts'
 
 // Every frame and line number here is invented. A block, an end and a fallback hold a line's
@@ -141,5 +150,36 @@ describe('runSummary', () => {
     expect(runSummary(BLOCKS, [mark('hp-before', 4111)], 60_000)).toBe(
       'run: 0 of 3 blocks answered; no block answered; no frames from hp-before to last-scene; wall 1.0 min',
     )
+  })
+})
+
+// Scene: the visitor reads "Line 25" beside a row of gen3ou-2717564545 on the Gen 5 page, and the
+// run's log names that fallback by the same number, the log line the row quotes (#170). A build
+// that fails names its log line the same way on the page's stop line and in the run's output,
+// which prints the error's message as it is.
+describe('the run log beside the page', () => {
+  const ID = 'gen3ou-2717564545'
+  const { replay, lines } = loadReplay(GEN3_JSON, REPLAY_NUMBERS)
+
+  it('numbers each fallback as the "Not shown" list does, at the line the row quotes', () => {
+    const logged = teamLines(replay.fallbacks).map((text) => {
+      const [, number = '', detail = ''] = /^team: line (\d+), \w+: (.*)$/.exec(text) ?? []
+      return [Number(number), detail, lines[Number(number) - 1]].join(' | ')
+    })
+    const rows = notShownRows({ dropped: [], fallbacks: replay.fallbacks }, lines)
+    const listed = rows.map(({ line, detail = '', text }) => [line, detail, text].join(' | '))
+    expect(logged.length).toBeGreaterThan(0)
+    expect(logged.toSorted()).toEqual(listed.toSorted())
+  })
+
+  it("names a failed build's log line from 1, on the page as in the run", () => {
+    const script = buildBattleScript(readReplay(GEN3_JSON).log)
+    const at = script.events.findIndex(({ line }) => line >= 41)
+    const unknown = { kind: 'notAKind', line: 41 } as unknown as ScriptEvent
+    const events = [...script.events.slice(0, at), unknown, ...script.events.slice(at)]
+    const build = () => buildGen5Replay({ ...script, events }, REPLAY_NUMBERS, ID)
+    const message = 'no Gen 5 rule for the event kind notAKind (log line 42)'
+    expect(build).toThrow(new Error(message))
+    expect(loadFailedLine(ID, message)).toBe(`The page could not build ${ID}: ${message}`)
   })
 })

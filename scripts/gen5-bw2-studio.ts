@@ -1,11 +1,13 @@
-// The film sets of Pokéstar Studios as battle backgrounds (#161), from pokebw2's tables at its pin.
-// The game shows them in a film alone: no row of the background table names one. But the battle's
-// view (BtlvEffect_Init) takes the row and the terrain with no bound, and BtlvField_Create and
-// BtlvStage_Create take the season so. So a terrain past the end of a row's lists reads a later byte
-// of the same table as the backdrop, and the byte one list further as the ground. This module looks
-// for the place whose two bytes show a given set on a given ground. Every width comes from the
-// lists' lengths in the JSON, whose order is the one that pokebw2's tools/data/battle_bg_data.py
-// packs. A place past the end of a table counts as none, and the errors show no number.
+// The film sets of Pokéstar Studios as battle backgrounds (#161), from pokebw2's tables at its
+// pin. The game shows them in a film alone: no row of the background table names one. But the
+// battle's view (BtlvEffect_Init) takes the row and the terrain with no bound, and
+// BtlvField_Create and BtlvStage_Create take the season so. So a terrain past the end of a row's
+// lists reads a later byte of the same table as the backdrop, and the byte one list further as the
+// ground. This module looks for the place whose two bytes show a given set on a given ground; its
+// readers of a backdrop and a ground also give the models by which gen5-bw2-backgrounds.ts
+// compares the set's looks. Every width comes from the lists' lengths in the JSON, whose order is
+// the one that pokebw2's tools/data/battle_bg_data.py packs. A place past the end of a table
+// counts as none, and the errors show no number.
 import type { BackgroundName } from '../src/gen5/background.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 
@@ -71,7 +73,7 @@ function reader(entries: readonly Resources[]) {
 
 /** What BtlvField_Create shows of a backdrop in a variant: the model, or the first variant's for
  * none, and the variant's animations. */
-function backdropReader(fields: readonly Resources[]) {
+export function backdropReader(fields: readonly Resources[]) {
   const { read, animations } = reader(fields)
   const model = (id: number, variant: number) => {
     const own = read(id, 0, variant)
@@ -83,12 +85,13 @@ function backdropReader(fields: readonly Resources[]) {
 }
 
 /** What BtlvStage_Create shows of a ground in a variant, or in the first one for none: a model and
- * its animations for each side. */
-function groundReader(stages: readonly Resources[]) {
+ * its animations for each side, or with `still` the models alone. */
+export function groundReader(stages: readonly Resources[], still = false) {
   const { read, animations } = reader(stages)
+  const lists = still ? [0] : [0, ...animations]
   return (id: number, variant: number) => {
     const at = read(id, 0, 2 * variant) === null ? 0 : 2 * variant
-    return [0, ...animations]
+    return lists
       .flatMap((list) => [read(id, list, at), read(id, list, at + 1)])
       .map(String)
       .join(' ')

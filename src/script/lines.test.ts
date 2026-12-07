@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { lineNumber, readLines } from './lines'
+import { lineNumber, logLine, logLines, readLines } from './lines'
 
 describe('readLines', () => {
   it('keeps the index of each line', () => {
@@ -51,5 +51,19 @@ describe('lineNumber', () => {
   it('numbers each line of a log as a person counts it', () => {
     const numbers = readLines('|start\n|\n|turn|1\n').map(({ index }) => lineNumber(index))
     expect(numbers).toEqual([1, 2, 3])
+  })
+})
+
+// Scene: a visitor's Black 2 replay fails at the 42nd line of its log. The message names "log line
+// 42", the number the "Not shown" list and an editor show, never the index 41 (#170).
+describe('logLine and logLines', () => {
+  it('name a log line as a person counts it', () => {
+    expect(logLine(41)).toBe('log line 42')
+    expect(logLine(0)).toBe('log line 1')
+  })
+
+  it("name a block's log lines from 1, and one line alone as logLine does", () => {
+    expect(logLines([12, 13])).toBe('log lines 13, 14')
+    expect(logLines([5])).toBe(logLine(5))
   })
 })

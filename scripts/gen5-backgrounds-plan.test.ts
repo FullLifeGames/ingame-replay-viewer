@@ -25,6 +25,7 @@ describe('readBackgroundsOptions', () => {
       team: { from: 'replay', id: 'gen5ou-2718717830', turns: undefined },
       backgrounds: [...BACKGROUNDS],
       deadlineMs: 1000 + 90 * 60_000,
+      disc: 'shown',
     })
   })
 
@@ -35,6 +36,16 @@ describe('readBackgroundsOptions', () => {
       team: { from: 'replay', id: 'gen4ou-2719079523', turns: undefined },
       backgrounds: ['tournament_final', 'brush'],
       deadlineMs: 10 * 60_000,
+      disc: 'shown',
+    })
+  })
+
+  // Scene: the film sets once with the pale disc and once without it (#182).
+  it('hides the disc in the film sets with --hide-disc', () => {
+    const args = ['--hide-disc', '--background', 'studio_11_1']
+    expect(readBackgroundsOptions(args, 0)).toMatchObject({
+      backgrounds: ['studio_11_1'],
+      disc: 'hidden',
     })
   })
 

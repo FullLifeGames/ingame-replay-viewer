@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
+import { fontCharacterDetail, leadAbilityDetail, monNameWords } from '../../script/details-team.ts'
 import { replayScript } from '../../script/testing.ts'
 import { leadAbilityFallbacks, partyTeams } from './teams.ts'
 
@@ -141,7 +142,7 @@ describe('Team Preview’s members that never switch in', () => {
       {
         line: 15,
         kind: 'character',
-        detail: 'the name of the near side’s Ferrothorn "Fé" shows "?" for "é"',
+        detail: fontCharacterDetail(monNameWords('Ferrothorn'), 'Fé', 'é', '?'),
       },
     ])
     expect(partyTeams(script, ASCII).parties.near[0]).toMatchObject({ name: 'F?', nicknamed: true })
@@ -151,21 +152,18 @@ describe('Team Preview’s members that never switch in', () => {
   // (#139, D4).
   it('list each member the log reveals nothing of at its switch-in, else at Team Preview', () => {
     const sets = partyTeams(script, ASCII).fallbacks.filter((one) => one.kind === 'set')
-    const named = (line: number, side: string, species: string) => ({
-      line,
-      species: `the ${side} side’s ${species}:`,
-    })
+    const named = (line: number, species: string) => ({ line, species })
     expect(
       sets.map((one) => ({
         line: one.line,
-        species: /the \w+ side’s [^:]+:/.exec(one.detail)?.[0],
+        species: /^the game gives (\S+) /.exec(one.detail)?.[1],
       })),
     ).toEqual([
-      named(TEAMPREVIEW_LINE, 'near', 'Landorus-Therian'),
-      named(TEAMPREVIEW_LINE, 'near', 'Keldeo'),
-      named(TEAMPREVIEW_LINE, 'far', 'Ninetales'),
-      named(15, 'near', 'Ferrothorn'),
-      named(16, 'far', 'Starmie'),
+      named(TEAMPREVIEW_LINE, 'Landorus-Therian'),
+      named(TEAMPREVIEW_LINE, 'Keldeo'),
+      named(TEAMPREVIEW_LINE, 'Ninetales'),
+      named(15, 'Ferrothorn'),
+      named(16, 'Starmie'),
     ])
   })
 
@@ -240,7 +238,7 @@ describe('a lead whose written ability acts as it comes in', () => {
       {
         line: 6,
         kind: 'game',
-        detail: 'Black 2 shows the Intimidate of the near side’s Gyarados as it comes in',
+        detail: leadAbilityDetail('Intimidate', 'Gyarados'),
       },
     ])
   })

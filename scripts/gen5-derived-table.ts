@@ -1,7 +1,7 @@
 // The derivation table of the check (scripts/gen5-derived.ts says why): one row per derive
 // function or group of them, by its name, the exported functions it runs, the function on one
 // input and the same function on build/gen5/bw2.json. A row's input comes from named fixtures
-// modules (ADAPTER_NUMBERS, GAUGE, ENTRY, CHECK_NUMBERS, REPLAY_NUMBERS, PKM, PARTY_NUMBERS,
+// modules (ADAPTER_NUMBERS, GAUGE, STAGE, ENTRY, CHECK_NUMBERS, REPLAY_NUMBERS, PKM, PARTY_NUMBERS,
 // PLACES, TRAINER), so the table runs one input per function (two for gaugeChecks), not every
 // input that a spec hands the function. The input that a spec builds in its own file, the NUMBERS
 // of src/gen5/replay-run.test.ts, stands outside the table. The inputs of ours (the routine's
@@ -29,6 +29,8 @@ import { ENTRY, ROUTINE } from '../src/gen5/direct-entry.fixtures.ts'
 import { park } from '../src/gen5/direct-park.ts'
 import { partyChecks, partyWrites } from '../src/gen5/direct-party.ts'
 import { takeover } from '../src/gen5/direct-takeover.ts'
+import { discSteps, discWrites, stageChecks } from '../src/gen5/disc.ts'
+import { STAGE } from '../src/gen5/disc.fixtures.ts'
 import { gaugeChecks, hideWrites } from '../src/gen5/hp-numbers.ts'
 import { GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
 import { closeMenu, type Menu, type MenuNumbers, openMenu, reopenable } from '../src/gen5/menu.ts'
@@ -69,6 +71,9 @@ const opponentClass = FALLBACK_CLASS
 /** The background the park writes for the table's entries: the one that sets the variant's flag, so
  * the flag's value shows its bit (#161). */
 const background = 'tournament_final'
+
+/** A film set of a single, where the disc's hide writes. */
+const FILM = { background: 'studio_11_1', style: 'single' } as const
 
 /** The direct entry of `entry` with the gauge's hide of the HP numbers, after no battle check. */
 const entryOf = (entry: EntryNumbers, hpNumbers: GaugeNumbers) =>
@@ -137,6 +142,14 @@ export const DERIVED: readonly Derivation[] = [
     functions: [file(`${GEN5}hp-numbers.ts`, 'hideWrites')],
     ours: () => hideWrites(GAUGE),
     real: (numbers) => hideWrites(numbers.gauge),
+  },
+  {
+    name: 'discSteps(STAGE)',
+    functions: ['discSteps', 'stageChecks', 'discWrites'].map((name) =>
+      file(`${GEN5}disc.ts`, name),
+    ),
+    ours: () => [stageChecks(STAGE), discWrites(STAGE), discSteps(STAGE, FILM, undefined)],
+    real: ({ stage }) => [stageChecks(stage), discWrites(stage), discSteps(stage, FILM, undefined)],
   },
   {
     name: 'textBox(REPLAY_NUMBERS.textBox)',

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { gen5Move } from '../../gen5/backend/names'
+import type { Bw2Numbers } from '../../gen5/bw2-numbers'
+import { STAGE } from '../../gen5/disc.fixtures'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { enteringPage, liveNumbers, livePage, planNames } from './live-testing'
 import { LATE_LINE, LIVE_PLAYING } from './live-words'
@@ -64,6 +66,16 @@ describe('livePlayer before the battle', () => {
     expect(names(plans[0])).toContain('mark battle')
     expect(live.progress().phase).toBe('entry')
   })
+})
+
+// Scene: the visitor ticked "Hide the pale disc"; the battle's room lands on a film set (#182).
+it('asks the entry for the disc as the option stands at the start', async () => {
+  const numbers: Bw2Numbers = { ...NUMBERS, stage: STAGE }
+  const film = 'battle-gen5customgame-3'
+  const entryOf = async (disc: 'hidden' | 'shown') =>
+    names((await enteringPage(numbers, film, ADDRESSES, { disc: () => disc })).plans[0])
+  expect(await entryOf('hidden')).toContain('until stage')
+  expect(await entryOf('shown')).not.toContain('until stage')
 })
 
 describe('livePlayer at a menu', () => {
@@ -250,7 +262,7 @@ describe('livePlayer through a reloaded Showdown tab', () => {
     live.rejoin(ROOM_ID, { ...game.live.p1, log })
     const { phase, stopped } = live.progress()
     expect(phase).toBe('stopped')
-    expect(stopped).toMatch(/block b\d+ \(lines/)
+    expect(stopped).toMatch(/block b\d+ \(log lines? \d/)
   })
 
   // Scene: the game's pick went into the store while the Showdown tab was closed; the tab comes

@@ -82,8 +82,13 @@ export const planNames = (plan: RunPlan | undefined) =>
   plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
 
 /** A page with a fake hook and main RAM, and a battle of @pkmn/sim that feeds it p1's messages in
- * `room`. `chosen` holds each choice the page handed to `chose`. */
-export function livePage(numbers: Bw2Numbers, room: string, addresses: LiveAddresses) {
+ * `room`. `chosen` holds each choice the page handed to `chose`; `more` adds the page's option. */
+export function livePage(
+  numbers: Bw2Numbers,
+  room: string,
+  addresses: LiveAddresses,
+  more: Pick<LiveDeps, 'disc'> = { disc: () => 'shown' },
+) {
   const { adapters, adapter, actions } = addresses
   const { hook, plans, end, atPick } = fakeHook()
   const said: string[] = []
@@ -99,6 +104,7 @@ export function livePage(numbers: Bw2Numbers, room: string, addresses: LiveAddre
     chose: (choice) => {
       chosen.push(choice)
     },
+    ...more,
   })
   const game = new LiveGame(LIVE_TEAMS)
   let fed = 0
@@ -132,8 +138,13 @@ export function livePage(numbers: Bw2Numbers, room: string, addresses: LiveAddre
 }
 
 /** A page during the entry: the build files loaded, the dump picked and the battle ready. */
-export async function enteringPage(numbers: Bw2Numbers, room: string, addresses: LiveAddresses) {
-  const page = livePage(numbers, room, addresses)
+export async function enteringPage(
+  numbers: Bw2Numbers,
+  room: string,
+  addresses: LiveAddresses,
+  more: Pick<LiveDeps, 'disc'> = { disc: () => 'shown' },
+) {
+  const page = livePage(numbers, room, addresses, more)
   if (!(await page.live.load())) throw new Error('the build files did not load')
   page.feed()
   page.preview()

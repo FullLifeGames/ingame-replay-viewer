@@ -6,17 +6,20 @@ import type { OurParts } from './gen5-errors.ts'
  * part's text, or with `*` for all its parts. */
 export const OUR_PARTS: OurParts = {
   "the log's own line": [
-    'backend/battle-state.ts placed String(line)',
-    'backend/blocks.ts bytesOf String(line)',
-    'backend/effect-names.ts gen5Weather String(line)',
+    'backend/battle-state.ts placed logLine(line)',
+    'backend/blocks.ts bytesOf logLine(line)',
+    'backend/effect-names.ts gen5Weather logLine(line)',
     'backend/effect-testing.ts writtenAt String(at)',
-    'backend/party-state.ts alias String(event.line)',
-    'backend/party-state.ts sendIn String(event.line)',
-    'backend/printed.ts widthOf String(line)',
-    'backend/rules.ts ruleOf String(event.line)',
+    'backend/party-state.ts alias logLine(event.line)',
+    'backend/party-state.ts sendIn logLine(event.line)',
+    'backend/printed.ts widthOf logLine(line)',
+    'backend/rules.ts ruleOf logLine(event.line)',
+  ],
+  "a ground's index, 0 or 1, our count of the grounds BtlvStage_Draw draws": [
+    'disc.ts stageChecks String(ground)',
   ],
   "a block's name with its log lines": [
-    "backend/live-replay.ts newBlocks block.lines.join(', ')",
+    'backend/live-replay.ts newBlocks logLines(block.lines)',
     'backend/live-replay.ts newBlocks block.name',
     'replay-plan.ts blockSteps labelOf(block)',
     'replay-plan.ts named labelOf(block)',

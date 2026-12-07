@@ -1,8 +1,10 @@
 // The spike page's controls for the user's own speed check (#72): the speed cap, the switches
-// for the core and vsync (each reloads the page with the other address), and "Copy figures".
+// for the core and vsync (each reloads the page with the other address), and "Copy figures";
+// beside them the option that hides the disc in a film set (disc-option.ts, #182).
 // src/gen5/pacing.ts reads the address; src/gen5/figures.ts builds the copied line.
 import type { Gen5Hook } from '../../gen5/hook.ts'
 import { type PageSettings, type PageSwitch, switchedQuery } from '../../gen5/pacing.ts'
+import { type DiscOption, wireDiscBox } from './disc-option.ts'
 
 type ControlHook = Pick<Gen5Hook, 'uncapped' | 'figures'>
 
@@ -30,7 +32,7 @@ async function copyFigures(hook: ControlHook): Promise<void> {
   }
 }
 
-export function wireControls(settings: PageSettings, hook: ControlHook): void {
+export function wireControls(settings: PageSettings, hook: ControlHook, disc: DiscOption): void {
   setText('#core-line', `You run the ${settings.threads ? 'thread' : 'plain'} core.`)
   wireSwitch(
     '#core-switch',
@@ -49,4 +51,5 @@ export function wireControls(settings: PageSettings, hook: ControlHook): void {
     hook.uncapped(uncapped.checked)
   })
   document.querySelector('#copy')?.addEventListener('click', () => void copyFigures(hook))
+  wireDiscBox(document.querySelector<HTMLInputElement>('#hide-disc'), disc)
 }

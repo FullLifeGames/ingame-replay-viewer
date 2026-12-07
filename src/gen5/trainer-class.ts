@@ -22,6 +22,14 @@ function classWords(name: string): string[] {
     .map((word) => (word === 'PKMN' ? 'POKEMON' : word))
 }
 
+/** A class name in a visitor's words: `TRAINER_CLASS_PKMN_BREEDER_M` as "Pokémon Breeder M". */
+export const classTitle = (name: string): string =>
+  classWords(name)
+    .map((word) =>
+      word === 'POKEMON' ? 'Pokémon' : `${word.charAt(0)}${word.slice(1).toLowerCase()}`,
+    )
+    .join(' ')
+
 const INDICES = new WeakMap<Classes, (key: string) => string | undefined>()
 
 /** The class each key finds in one list, built once per list. */

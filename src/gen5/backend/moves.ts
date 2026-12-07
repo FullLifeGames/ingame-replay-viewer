@@ -217,7 +217,9 @@ function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCo
   for (const ref of refsOf(event, scene.state)) scene.state.placed(ref, event.line)
   const commands = playedCommands(scene, place, event)
   if (commands !== undefined) return commands
-  scene.fallbacks.push(unplayedFallback(event, place.played.held ?? 'no sequence'))
+  scene.fallbacks.push(
+    unplayedFallback(event, place.played.held ?? 'no sequence', place.played.action),
+  )
   return silentBar(hits, event)
 }
 

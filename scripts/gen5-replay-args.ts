@@ -1,10 +1,10 @@
 // The command line of scripts/gen5-replay.ts (#110): the test replay to play whole from power-on,
 // the run's number, a frame every so many frames while a block waits, the first blocks alone for
-// a smoke run, the marks file of an earlier run to compare with, and a background that replaces
-// the one the replay's ID gives (#144). The replay's id, the label and the deadline come from the
-// moment script's rules (gen5-moment-args.ts).
+// a smoke run, the marks file of an earlier run to compare with, a background that replaces the
+// one the replay's ID gives (#144), and the hide of a film set's disc (#182). The replay's id, the
+// label and the deadline come from the moment script's rules (gen5-moment-args.ts).
 // Usage: --replay <id>, --run <n>, --every <frames>, --blocks <n>, --against <marks file>,
-// --background <name>, --minutes <n>.
+// --background <name>, --hide-disc, --minutes <n>.
 import { parseArgs } from 'node:util'
 
 import { BACKGROUNDS } from '../src/gen5/background.ts'
@@ -28,6 +28,8 @@ export interface ReplayOptions {
   /** A background of BACKGROUNDS that replaces the one the replay's ID gives: the run alone shows
    * a background no played test replay reaches (#144, plan D7). The page has no such choice. */
   background: string | undefined
+  /** Whether the entry hides the pale disc in a film set (#182), as the page's option does. */
+  disc: 'hidden' | 'shown'
 }
 
 /** The log's line of the background the replay plays on. */
@@ -62,6 +64,7 @@ export function readReplayOptions(args: string[], now: number): ReplayOptions {
       blocks: { type: 'string' },
       against: { type: 'string' },
       background: { type: 'string' },
+      'hide-disc': { type: 'boolean', default: false },
     },
   })
   const { replay, minutes } = values
@@ -80,5 +83,6 @@ export function readReplayOptions(args: string[], now: number): ReplayOptions {
     blocks: values.blocks === undefined ? undefined : wholeOf('blocks', values.blocks),
     against: values.against,
     background: values.background === undefined ? undefined : backgroundNamed(values.background),
+    disc: values['hide-disc'] ? 'hidden' : 'shown',
   }
 }

@@ -8,6 +8,7 @@ import type { WeatherName } from '@pkmn/client'
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Hit } from '../../script/events.ts'
+import { logLine } from '../../script/lines.ts'
 
 /** A battle Pokémon's status as the game holds it: its condition, and for bad poison the mark the
  * game sets in the condition's value (MakeConditionBadlyPoisoned). */
@@ -84,7 +85,7 @@ type Constants = Readonly<Record<string, number>>
 export function gen5Weather(constants: Constants, weather: WeatherName, line: number): number {
   const constant = GEN5_WEATHER[weather]
   if (constant === undefined) {
-    throw new Error(`Black 2 has no weather ${weather} (line ${String(line)})`)
+    throw new Error(`Black 2 has no weather ${weather} (${logLine(line)})`)
   }
   const value = constants[constant]
   if (value === undefined) throw new Error(`bw2.json has no ${constant}`)

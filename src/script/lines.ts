@@ -17,6 +17,15 @@ export interface LogLine {
  */
 export const lineNumber = (index: number): number => index + 1
 
+/** "log line 42" for the line at 0-based index 41: how an error names a log line. */
+export const logLine = (index: number): string => `log line ${String(lineNumber(index))}`
+
+/** "log lines 13, 14" for the lines at 0-based indices 12 and 13, or logLine of a single one. */
+export const logLines = (indices: readonly number[]): string =>
+  indices.length === 1
+    ? logLine(indices[0] ?? 0)
+    : `log lines ${indices.map((index) => String(lineNumber(index))).join(', ')}`
+
 /**
  * Splits a battle log into its lines. `Protocol.parse` skips empty lines and so loses the
  * indices; this keeps every line. The empty string after a final newline is not a line.

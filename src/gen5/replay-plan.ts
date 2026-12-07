@@ -7,10 +7,12 @@
 // built on another pokebw2 pin than the numbers they write with, before any step. The moment
 // script (scripts/gen5-moment-plan.ts) and its hand scenes (scripts/gen5-moment-blocks.ts) write
 // through the same steps, and the page plays them frame by frame. Pure: no Node, no DOM.
+import { logLines } from '../script/lines.ts'
 import { adapterWrites, holdWrites } from './adapter.ts'
 import { sealParties } from './backend/party-mon.ts'
 import { type Gen5Block, GEN5_REPLAY_VERSION, type Gen5Replay } from './backend/replay.ts'
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
+import type { StageNumbers } from './bw2-stage-numbers.ts'
 import type { AdapterNumbers, EntryNumbers, ServerCmdTable, TextBoxNumbers } from './bw2-numbers.ts'
 import { type DirectEntry, directEntry } from './direct-entry.ts'
 import { mark, type MacroStep, wait } from './macro.ts'
@@ -64,7 +66,7 @@ type PlanBlock = Pick<Gen5Block, 'name' | 'commands'> & {
 
 /** The block's name, with its log lines when it has any. */
 const labelOf = ({ name, lines }: PlanBlock) =>
-  lines === undefined ? name : `${name} (lines ${lines.join(', ')})`
+  lines === undefined ? name : `${name} (${logLines(lines)})`
 
 /** `writes()`, or its RangeError named by the block, with the error as the cause. */
 function named<T>(block: PlanBlock, writes: () => T): T {
@@ -180,8 +182,8 @@ export function replayPlan(replay: Gen5Replay, setup: ReplaySetup): MacroStep[] 
 }
 
 /** What the direct entry is built from: the entry's numbers, the routine's build, the Pokémon
- * format, the battle's checks, the pokebw2 commit of the numbers and, to hide the near box's HP
- * numbers, the gauge's numbers. */
+ * format, the battle's checks, the pokebw2 commit of the numbers, to hide the near box's HP
+ * numbers the gauge's numbers, and to hide the disc of a film set the stage's. */
 interface EntryInput {
   entry: EntryNumbers
   routine: RoutineBuild
@@ -189,22 +191,25 @@ interface EntryInput {
   checks: readonly RamCheck[]
   pin: string
   gauge?: GaugeNumbers | undefined
+  stage?: StageNumbers | undefined
 }
 
 /** The direct entry from power-on to the action menu with the replay's parties sealed, its
- * trainer names, the far trainer's class and the background, and the near box's HP numbers
- * hidden when the gauge comes in (a replay is a single), once the replay is checked; its notes
- * start with the names cut in a Pokémon. */
+ * trainer names, the far trainer's class and the background, the near box's HP numbers hidden
+ * when the gauge comes in (a replay is a single) and a film set's disc when the stage does, once
+ * the replay is checked; its notes start with the names cut in a Pokémon. */
 export function replayEntry(replay: Gen5Replay, input: EntryInput): DirectEntry {
   checkReplay(replay, input.pin)
   const { parties, notes } = sealParties(replay.parties, input.format)
   const hpNumbers = input.gauge && { hpNumbers: input.gauge }
+  const disc = input.stage && { disc: input.stage }
   const { trainers: names, opponentClass, background } = replay
   const sides = {
     names,
     parties,
     style: 'single',
     ...hpNumbers,
+    ...disc,
     opponentClass,
     background,
   } as const

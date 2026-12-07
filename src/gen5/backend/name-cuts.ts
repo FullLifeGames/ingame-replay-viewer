@@ -4,6 +4,7 @@
 // rule (`trainerNameRooms`, `nameRoom`, `nameUnits`). The OT name repeats the trainer's name, so a
 // trainer gets one row; the run's log notes each cut write as before (`name cut:`). Pure: the
 // rooms and the terminator come in from build/gen5/bw2.json.
+import { monNameWords, nameCutDetail, TRAINER_NAME_WORDS } from '../../script/details-team.ts'
 import type { Side } from '../../script/types.ts'
 import type { EntryNumbers, PkmNumbers } from '../bw2-numbers.ts'
 import { trainerNameRooms } from '../direct-park.ts'
@@ -14,9 +15,8 @@ import type { Gen5Fallback } from './fallbacks.ts'
 import type { PartyMon } from './party-mon.ts'
 import { PARK_SIDES } from './slots.ts'
 
-/** How a row names a trainer's name, and a Pokémon's: one rule for the font's and the room's. */
-export const trainerNameWhat = (side: Side): string => `the ${side} trainer’s name`
-export const monNameWhat = (side: Side, species: string): string =>
+/** How an error names a Pokémon's name, by its side: an error has no log line beside it. */
+const monNameWhat = (side: Side, species: string): string =>
   `the name of the ${side} side’s ${species}`
 
 /** What the list needs of a battle: each trainer's name as written with the line of its `player`
@@ -40,7 +40,7 @@ function cutOf(
   const fallback: Gen5Fallback = {
     line: at.line,
     kind: 'name',
-    detail: `${at.what} "${name}" shows as "${shown}"`,
+    detail: nameCutDetail(at.what, name, shown),
   }
   return [fallback]
 }
@@ -58,13 +58,13 @@ export function nameFallbacks(
     const { text, line } = shown.trainers[side]
     const trainer = cutOf(text, rooms[PARK_SIDES[side]], terminator, {
       line,
-      what: trainerNameWhat(side),
+      what: TRAINER_NAME_WORDS,
     })
     const party = shown.parties[side].flatMap((mon, i) => {
       const at = shown.lines[side][i]
       const what = monNameWhat(side, mon.species)
       if (at === undefined) throw new Error(`no line of the log shows ${what}`)
-      return cutOf(mon.name, nickname, terminator, { line: at, what })
+      return cutOf(mon.name, nickname, terminator, { line: at, what: monNameWords(mon.species) })
     })
     return [...trainer, ...party]
   })

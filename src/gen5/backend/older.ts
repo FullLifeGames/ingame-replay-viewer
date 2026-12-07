@@ -5,26 +5,23 @@
 // the move's target. Two list as a line Black 2 lacks: Gen 1's Reflect, Light Screen and Mist on
 // one Pokémon, which Gen 5 holds as a side's condition, and the move that Gen 1's partial trapping
 // stops. Rest gives no status in @pkmn's data, so its sleep keeps its cause and status.ts plays it.
+import { PARTIAL_TRAP_SCENE, silentDetail } from '../../script/details.ts'
 import type { ScriptEvent } from '../../script/events.ts'
 import { sameRef } from './hits.ts'
 import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
-
-const NO_LINE = 'and Black 2 has no line for that'
 
 /** The detail of a line only Gen 1 logs and Black 2 lacks: a Reflect, Light Screen or Mist that
  * guards one Pokémon. */
 export function olderStartDetail(event: EventOf<'effectStart'>): string | undefined {
   const { name, kind } = event.effect
   const sided = (kind ?? 'move') === 'move' && gen5.moves.get(name)?.sideCondition !== undefined
-  return sided ? `Gen 1’s ${name} guards one Pokémon, ${NO_LINE}` : undefined
+  return sided ? silentDetail(`Gen 1's ${name} on one Pokémon`) : undefined
 }
 
-/** The detail of a move that Gen 1's partial trapping stops. */
+/** The detail of a move that Gen 1's partial trapping stops, the scene Emerald names alike. */
 export const olderCantDetail = (event: EventOf<'cant'>): string | undefined =>
-  event.reason.name === 'partiallytrapped'
-    ? `Gen 1’s partial trapping stops the move, ${NO_LINE}`
-    : undefined
+  event.reason.name === 'partiallytrapped' ? silentDetail(PARTIAL_TRAP_SCENE) : undefined
 
 /** A miss with no target by `move`'s user, with `move`'s target. */
 function missOf(event: EventOf<'miss'>, move: EventOf<'move'>): ScriptEvent {

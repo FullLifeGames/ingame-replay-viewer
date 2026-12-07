@@ -55,7 +55,8 @@ struct PokeParty { u16 count; u8 slotExists; s32 capacity; u32 stamp;
   mailH: 'struct MailData { u32 trainerId; u16 words[3]; };',
   playerInfoH: 'struct PlayerInfo { u8 gender; u16 name[6]; };',
   configH: `enum { CONFIG_TEXT_SPEED_SLOW = 0, CONFIG_TEXT_SPEED_FAST = 3 };
-struct Config { u8 frame : 3; u8 textSpeed : 2; u8 : 3; };`,
+enum { CONFIG_BATTLE_STYLE_SHIFT = 0, CONFIG_BATTLE_STYLE_SET = 2 };
+struct Config { u8 frame : 3; u8 textSpeed : 2; u8 : 3; u8 tone : 1; u8 battleStyle : 2; };`,
   battleProcH: '#define OVERLAY_BATTLE_MAIN OVERLAY_ID(101)',
   trainerClasses: 'TRAINER_CLASS_HIKER = 0\nTRAINER_CLASS_YOUNGSTER\n',
   printsysC: '#define CHAR_NEWLINE 0xe000\n#define CHAR_EOM 0xfffe',

@@ -46,6 +46,8 @@ The dev server serves two files from `build/wasm/`: `/wasm/irv-emerald.js` (the 
 
 ## Phones
 
+Phones are out of scope for now (user, 07.12.2026). #49 waits as parked, and the table at the end of this section stays empty until phones come back. The page still checks the five things below in every browser.
+
 Issue #49 asks the viewer to play a replay to its end on Android in Firefox and in Chrome, and on iOS in Safari. Each browser needs the same five things, and the page names what it lacks:
 
 - A secure context: HTTPS, which `tailscale serve` gives the page (see "Reaching the page over the tailnet"). Plain `http://<tailscale ip>` gets the secure-context line.

@@ -102,7 +102,7 @@ describe('a printed block', () => {
   })
 
   it('throws by its name before any step when the replay carries no text box', () => {
-    const why = 'b2 (lines 12) prints a page, but the replay carries no text box'
+    const why = 'b2 (log line 13) prints a page, but the replay carries no text box'
     expect(() => replaySteps(BARE, SETUP)).toThrow(why)
     expect(() => replayPlan(BARE, SETUP)).toThrow(why)
   })
@@ -110,7 +110,7 @@ describe('a printed block', () => {
   it('throws by its name on a page past the buffer’s room', () => {
     const long = { ...PRINTED, print: 'x'.repeat(BOX.room) }
     expect(() => blockSteps(SETUP, long, BOX)).toThrow(
-      /^b2 \(lines 12\): core\.strbuf cannot hold the page "x+"$/,
+      /^b2 \(log line 13\): core\.strbuf cannot hold the page "x+"$/,
     )
   })
 })

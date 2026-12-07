@@ -3,6 +3,7 @@
 // the event kinds named here count; every other kind leaves the sets alone. Pure.
 import { toID } from '@pkmn/data'
 
+import { extraMoveDetail } from '../../script/details-team.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
@@ -59,8 +60,7 @@ function addMove(reading: Reading, ref: PokemonRef, move: string, line: number):
   moves.push(move)
   if (moves.length <= MOVE_ROOM) return
   const species = reading.script.teams[ref.side][ref.index]?.species ?? String(ref.index)
-  const detail = `the ${ref.side} side’s ${species} uses ${move}, a move past the four the game holds`
-  reading.fallbacks.push({ line, kind: 'moves', detail })
+  reading.fallbacks.push({ line, kind: 'moves', detail: extraMoveDetail(species, move) })
 }
 
 /**

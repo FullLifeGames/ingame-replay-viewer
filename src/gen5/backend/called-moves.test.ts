@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { unplayedDetail } from '../../script/details.ts'
 import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
 import { gen5Move } from './names.ts'
@@ -181,7 +182,8 @@ describe("a two-turn move's release", () => {
       line: NEXT + 1,
       kind: 'unplayed',
       event: 'move',
-      detail: 'Black 2 does not play this yet: a called move',
+      cause: 'a called move',
+      detail: unplayedDetail('calledMove', 'Metronome'),
     })
     expect(opening(3)).toEqual([...released('Dig'), SHOWN])
   })

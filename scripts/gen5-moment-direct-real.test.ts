@@ -164,6 +164,18 @@ describe.skipIf(!FILES.every((file) => existsSync(file)))(
       expect(style?.oneOf?.length === 1 && style.oneOf[0] === wanted, 'BTL_STYLE_DOUBLE').toBe(true)
     })
 
+    // Scene: #178, the options in Set style, so the game asks no switch after a foe faints.
+    it('read the Set style of the options back before the go', () => {
+      const { numbers } = real()
+      const { plan } = sessionPlan(readMomentOptions(['--entry', 'direct'], 0), input())
+      const written = plan.steps.find((one) => one.kind === 'until' && one.name === 'park-written')
+      const checks = written?.kind === 'until' ? written.checks : []
+      const { mask = 0, oneOf = [] } = checks.find((c) => c.name === 'config.battleStyle') ?? {}
+      const values = oneOf.map((value) => value / (mask & -mask))
+      const wanted = [numbers.entry.constants.CONFIG_BATTLE_STYLE_SET]
+      expect(String(values) === String(wanted), 'CONFIG_BATTLE_STYLE_SET').toBe(true)
+    })
+
     it("lay the routine apart from every value the battle's checks read", () => {
       const { numbers, routine } = real()
       const refs = battleRefs(numbers)

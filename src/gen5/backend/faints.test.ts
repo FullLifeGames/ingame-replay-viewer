@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { logLine } from '../../script/lines.ts'
 
 import { buildBattleScript } from '../../script/build.ts'
+import { disguiseDetail } from '../../script/details.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
@@ -133,7 +135,7 @@ describe('a faint with HP left', () => {
       event.kind === 'switchIn' && event.line === NEXT + 8 ? { ...event, who: dugtrio } : event,
     )
     expect(() => writeScript({ ...script, events }, NUMBERS)).toThrow(
-      new Error(`line ${String(NEXT + 8)}: the log sends in Dugtrio, which fainted`),
+      new Error(`${logLine(NEXT + 8)}: the log sends in Dugtrio, which fainted`),
     )
   })
 })
@@ -153,7 +155,7 @@ describe('a faint off the front', () => {
     )
     expect(() => writeScript({ ...script, events }, NUMBERS)).toThrow(
       new Error(
-        `line ${String(NEXT + 3)}: the log names Dugtrio, which the game does not hold in place`,
+        `${logLine(NEXT + 3)}: the log names Dugtrio, which the game does not hold in place`,
       ),
     )
   })
@@ -194,7 +196,7 @@ describe('a Pokémon under Illusion’s disguise', () => {
         line: NEXT + 4,
         kind: 'line',
         event: 'replace',
-        detail: 'Black 2 shows the disguise throughout',
+        detail: disguiseDetail(),
       },
     ])
   })
@@ -218,7 +220,7 @@ describe('a Pokémon under Illusion’s disguise', () => {
     )
     expect(() => writeScript({ ...script, events }, NUMBERS)).toThrow(
       new Error(
-        `line ${String(NEXT + 4)}: the log ends the disguise of Zoroark; the game holds Dugtrio in place`,
+        `${logLine(NEXT + 4)}: the log ends the disguise of Zoroark; the game holds Dugtrio in place`,
       ),
     )
   })
@@ -258,7 +260,7 @@ describe('a Pokémon under Illusion’s disguise', () => {
         : event,
     )
     expect(() => writeScript({ ...script, events }, NUMBERS)).toThrow(
-      new Error(`line ${String(NEXT + lines.length)}: the log sends in Zoroark, which fainted`),
+      new Error(`${logLine(NEXT + lines.length)}: the log sends in Zoroark, which fainted`),
     )
   })
 })

@@ -3,10 +3,15 @@
 // (src/script/avatar-names.ts), as in the Gen 3 backend. The near trainer's class does not show in
 // a battle.
 import { lastAvatar } from '../../script/avatar-names.ts'
+import { avatarClassDetail } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { Bw2Numbers } from '../bw2-numbers.ts'
-import { spelledClass } from '../trainer-class.ts'
+import { classTitle, FALLBACK_CLASS, spelledClass } from '../trainer-class.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
+
+/** The class the far trainer keeps, in words: `TRAINER_CLASS_YOUNGSTER` as "Youngster". A row
+ * names it, never the avatar's ID, which a visitor does not know. */
+const STAND_IN = avatarClassDetail(classTitle(FALLBACK_CLASS))
 
 export interface FarAvatar {
   readonly avatar: string | undefined
@@ -23,6 +28,5 @@ export function farAvatar(
   if (named === undefined) return { avatar: undefined, fallbacks: [] }
   const { line, avatar } = named
   if (spelledClass(classes, avatar) !== undefined) return { avatar, fallbacks: [] }
-  const detail = `no trainer class in the game matches "${avatar}"`
-  return { avatar, fallbacks: [{ line, kind: 'avatar', detail }] }
+  return { avatar, fallbacks: [{ line, kind: 'avatar', detail: STAND_IN }] }
 }

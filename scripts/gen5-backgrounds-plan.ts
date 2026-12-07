@@ -1,7 +1,7 @@
 // The pure part of scripts/gen5-backgrounds.ts (#161): its command line, and the direct entry's
 // plan cut in two at the mark park. The first part boots the game once and keeps the state there;
 // the second plays one battle from that state, so a background costs its battle's opening alone.
-// Usage: [--replay <id>] [--background <name>]... [--minutes <n>].
+// Usage: [--replay <id>] [--background <name>]... [--hide-disc] [--minutes <n>].
 import { parseArgs } from 'node:util'
 
 import { BACKGROUNDS } from '../src/gen5/background.ts'
@@ -17,7 +17,7 @@ export const PARK = 'park'
 /** The state at the park: its bytes in base64, main RAM's hash and the emulated frame. */
 export type ParkState = Required<Pick<RunPlan, 'state' | 'startFrame'>> & Pick<RunPlan, 'stateSha'>
 
-export interface BackgroundsOptions extends Pick<ReplayOptions, 'team' | 'deadlineMs'> {
+export interface BackgroundsOptions extends Pick<ReplayOptions, 'team' | 'deadlineMs' | 'disc'> {
   /** The backgrounds to play, in their order. */
   backgrounds: string[]
 }
@@ -29,12 +29,14 @@ export function readBackgroundsOptions(args: string[], now: number): Backgrounds
       replay: { type: 'string', default: REPLAY },
       minutes: { type: 'string', default: '90' },
       background: { type: 'string', multiple: true, default: [...BACKGROUNDS] },
+      'hide-disc': { type: 'boolean', default: false },
     },
   })
   const { replay, minutes, background } = values
   const run = readReplayOptions(['--replay', replay, '--minutes', minutes], now)
   const backgrounds = background.map(backgroundNamed)
-  return { team: run.team, backgrounds, deadlineMs: run.deadlineMs }
+  const disc = values['hide-disc'] ? 'hidden' : 'shown'
+  return { team: run.team, backgrounds, deadlineMs: run.deadlineMs, disc }
 }
 
 /** The number of steps up to the mark park, the mark included. */

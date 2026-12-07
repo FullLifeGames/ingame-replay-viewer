@@ -5,7 +5,7 @@
 // here equals the one that build/gen5/bw2.json generates under the same name, and
 // scripts/gen5-derived-real.test.ts holds the same of what the plan derives from them, such as a
 // side's slot in the setup's arrays. The routine's build is ours, not pokebw2's.
-import { BACKGROUNDS } from './background.ts'
+import { BACKGROUNDS, MIX_GROUNDS, mixGround } from './background.ts'
 import type { Bw2Symbol, EntryNumbers, StructLayout } from './bw2-numbers.ts'
 import type { RoutineBuild } from './routine-order.ts'
 import { ORDER_MEMBERS } from './routine-order.ts'
@@ -29,6 +29,12 @@ const background = (bgType: number, zoneId: number, season = SPRING) => ({
   season,
   alternateFieldVariant: false,
 })
+/** A background of the set at its invented terrain: a mix's goes by its ground, the rest's is the
+ * path's. */
+const terrainOf = (name: string) => {
+  const ground = mixGround(name)
+  return ground === undefined ? 6 : 0x0e + MIX_GROUNDS.indexOf(ground)
+}
 const layout = (size: number, fields: StructLayout['fields']): StructLayout => ({
   size,
   align: 8,
@@ -59,6 +65,7 @@ export const ENTRY: EntryNumbers = {
     OVERLAY_NONE: -3,
     SND_CHANNEL_MASK_ALL: 0x7fff,
     CONFIG_TEXT_SPEED_FAST: 3,
+    CONFIG_BATTLE_STYLE_SET: 2,
     CHAR_EOM: 0xfffe,
     BTL_STYLE_SINGLE: 4,
     BTL_STYLE_DOUBLE: 6,
@@ -100,7 +107,10 @@ export const ENTRY: EntryNumbers = {
       slotExists: { offset: 0x250, size: 1 },
     }),
     PlayerInfo: layout(0x24, { name: { offset: 0, size: 12 }, gender: { offset: 0x1a, size: 1 } }),
-    Config: layout(6, { textSpeed: { offset: 0, size: 2, bit: 2, bits: 3 } }),
+    Config: layout(6, {
+      textSpeed: { offset: 0, size: 2, bit: 2, bits: 3 },
+      battleStyle: { offset: 1, size: 1, bit: 3, bits: 2 },
+    }),
     BtlFieldStatus: layout(0x0e, {}),
     PartyPkm: layout(0x60, {}),
   },
@@ -116,11 +126,14 @@ export const ENTRY: EntryNumbers = {
     TRAINER_CLASS_CLERK_M_9: 0x13,
     TRAINER_CLASS_SWIMMER_M: 0x04,
   },
-  // Every background of the set, since the specs build replays whose IDs reach any of them; the
-  // ten below have numbers of their own.
+  // Every background of the set, since the specs build replays whose IDs reach any of them; each
+  // mix on an invented terrain of its ground, and the ten below with numbers of their own.
   backgrounds: {
     ...Object.fromEntries(
-      BACKGROUNDS.map((name, at) => [name, background(0x35 + at, 0x2f2 + at * 5)]),
+      BACKGROUNDS.map((name, at) => [
+        name,
+        { ...background(0x35 + at, 0x2f2 + at * 5), terrain: terrainOf(name) },
+      ]),
     ),
     route_19: background(0x2e, 0x1c3),
     castelia_city: background(0x07, 0x0b5),

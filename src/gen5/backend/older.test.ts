@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { PARTIAL_TRAP_SCENE, silentDetail } from '../../script/details.ts'
 import { NEXT, scriptOf } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
 import { inGen5Shape } from './older.ts'
@@ -115,11 +116,11 @@ describe('the effects only Gen 1 has', () => {
       lastOutcome('|move|p1a: Dugtrio|Reflect|p1a: Dugtrio', '|-start|p1a: Dugtrio|Reflect'),
     ).toEqual({
       as: 'line',
-      detail: 'Gen 1’s Reflect guards one Pokémon, and Black 2 has no line for that',
+      detail: silentDetail("Gen 1's Reflect on one Pokémon"),
     })
     expect(lastOutcome('|-start|p1a: Dugtrio|Light Screen')).toEqual({
       as: 'line',
-      detail: 'Gen 1’s Light Screen guards one Pokémon, and Black 2 has no line for that',
+      detail: silentDetail("Gen 1's Light Screen on one Pokémon"),
     })
     expect(lastOutcome('|-start|p1a: Dugtrio|Substitute')).toEqual({ as: 'play' })
   })
@@ -127,14 +128,14 @@ describe('the effects only Gen 1 has', () => {
   it('list Mist on one Pokémon as a line, by name', () => {
     expect(lastOutcome('|-start|p1a: Dugtrio|Mist')).toEqual({
       as: 'line',
-      detail: 'Gen 1’s Mist guards one Pokémon, and Black 2 has no line for that',
+      detail: silentDetail("Gen 1's Mist on one Pokémon"),
     })
   })
 
   it('list a move that partial trapping stops as a line', () => {
     expect(lastOutcome('|cant|p2a: Tyranitar|partiallytrapped')).toEqual({
       as: 'line',
-      detail: 'Gen 1’s partial trapping stops the move, and Black 2 has no line for that',
+      detail: silentDetail(PARTIAL_TRAP_SCENE),
     })
     expect(lastOutcome('|cant|p2a: Tyranitar|slp')).toEqual({ as: 'play' })
   })

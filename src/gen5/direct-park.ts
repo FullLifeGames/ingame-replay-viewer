@@ -154,6 +154,21 @@ function opponentClass(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSi
   return { chain, width: width(field, 'trainerClass'), value }
 }
 
+/** A bit-field of the player's options, the Config the setup points at, set to the value of the
+ * constant `name`. */
+function configWrite(entry: EntryNumbers, layout: RoutineLayout, member: string, name: string) {
+  const field = entryField(entry, 'Config', member)
+  const chain = behindSetup(layout, [entryField(entry, 'BtlSetup', 'config').offset, field.offset])
+  return bitsWrite(`config.${member}`, chain, field, entryConstant(entry, name))
+}
+
+/** The options' battle style set to Set (#178): in Shift style the game asks the player to switch
+ * after a foe faints, a choice Showdown does not offer. A replay never reaches that question, so
+ * every run writes it. */
+function setStyle(entry: EntryNumbers, layout: RoutineLayout) {
+  return configWrite(entry, layout, 'battleStyle', 'CONFIG_BATTLE_STYLE_SET')
+}
+
 /** Every write of the park, the go apart; and the log lines of the names it cut. */
 function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides) {
   const { names } = sides
@@ -161,8 +176,6 @@ function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides
   const opponent = stringWrites(names.opponent, opponentName(entry, layout), terminator)
   const player = stringWrites(names.player, playerName(entry, layout), terminator)
   const trainerClass = opponentClass(entry, layout, sides)
-  const speed = entryField(entry, 'Config', 'textSpeed')
-  const config = behindSetup(layout, [entryField(entry, 'BtlSetup', 'config').offset, speed.offset])
   const writes: MemoryWrite[] = [
     ...opponent.writes,
     {
@@ -172,7 +185,8 @@ function parkWrites(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides
       bytes: littleEndian(trainerClass.value, trainerClass.width, 'trainerClass'),
     },
     ...player.writes,
-    bitsWrite('config.textSpeed', config, speed, entryConstant(entry, 'CONFIG_TEXT_SPEED_FAST')),
+    configWrite(entry, layout, 'textSpeed', 'CONFIG_TEXT_SPEED_FAST'),
+    setStyle(entry, layout),
     ...setupWords(entry, layout, sides).map(
       ({ member, chain, width: size, value }): MemoryWrite => ({
         kind: 'bytes',
@@ -221,7 +235,7 @@ function parkChecks(entry: EntryNumbers, layout: RoutineLayout): RamCheck[] {
 }
 
 /** What the park wrote, read back in the frame after the write: the far trainer's class, the
- * style, the music, the background and both counts. */
+ * style, the music, the background, the options' Set style and both counts. */
 function writtenChecks(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSides): RamCheck[] {
   const trainerClass = opponentClass(entry, layout, sides)
   const classCheck: RamCheck = {
@@ -236,9 +250,17 @@ function writtenChecks(entry: EntryNumbers, layout: RoutineLayout, sides: ParkSi
     width: size,
     oneOf: [value],
   }))
-  const { field: name, address, hops, mask, value } = variantFlag(entry, layout, sides)
-  const variant: RamCheck = { name, address, hops, width: 1, mask, oneOf: [value] }
-  return [classCheck, ...words, variant, ...partyCounts(entry, layout, sides.parties)]
+  const bits = [setStyle(entry, layout), variantFlag(entry, layout, sides)].map(
+    ({ field: name, address, hops, mask, value }): RamCheck => ({
+      name,
+      address,
+      hops,
+      width: 1,
+      mask,
+      oneOf: [value],
+    }),
+  )
+  return [classCheck, ...words, ...bits, ...partyCounts(entry, layout, sides.parties)]
 }
 
 /** Part 2 from the park: the checks, the park's writes and their read-back, the routine's region
