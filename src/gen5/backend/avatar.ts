@@ -6,17 +6,12 @@ import { lastAvatar } from '../../script/avatar-names.ts'
 import { avatarClassDetail } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { Bw2Numbers } from '../bw2-numbers.ts'
-import { FALLBACK_CLASS, spelledClass } from '../trainer-class.ts'
+import { classTitle, FALLBACK_CLASS, spelledClass } from '../trainer-class.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 
 /** The class the far trainer keeps, in words: `TRAINER_CLASS_YOUNGSTER` as "Youngster". A row
  * names it, never the avatar's ID, which a visitor does not know. */
-const STAND_IN = avatarClassDetail(
-  FALLBACK_CLASS.replace(/^TRAINER_CLASS_/, '')
-    .split('_')
-    .map((word) => `${word.charAt(0)}${word.slice(1).toLowerCase()}`)
-    .join(' '),
-)
+const STAND_IN = avatarClassDetail(classTitle(FALLBACK_CLASS))
 
 export interface FarAvatar {
   readonly avatar: string | undefined

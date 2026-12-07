@@ -183,7 +183,7 @@ describe("a two-turn move's release", () => {
       kind: 'unplayed',
       event: 'move',
       cause: 'a called move',
-      detail: unplayedDetail('called', 'Metronome'),
+      detail: unplayedDetail('calledMove', 'Metronome'),
     })
     expect(opening(3)).toEqual([...released('Dig'), SHOWN])
   })

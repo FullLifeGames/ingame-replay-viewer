@@ -3,10 +3,9 @@
 // and moves, a team's size, a lead's ability and an avatar. A row's log line already shows whose
 // Pokémon or team it is, so a detail names a Pokémon by its species and no side. Every word of the
 // table writes the straight apostrophe, as the list's kind words and counts do.
-import type { Side } from './types.ts'
-
-/** How a detail names a trainer's name; the two trainers have no species to tell them apart. */
-export const trainerNameWords = (side: Side): string => `the ${side} trainer's name`
+/** How a detail names a trainer's name: the quoted name and the row's `|player|` line tell the
+ * two trainers apart. */
+export const TRAINER_NAME_WORDS = "the trainer's name"
 
 /** How a detail names a Pokémon's name. */
 export const monNameWords = (species: string): string => `${species}'s name`
@@ -43,19 +42,21 @@ export function unrevealedSetDetail(species: string, given: GivenAbility | undef
 export const heldItemDetail = (species: string, item: string): string =>
   `${species} holds ${item} in the log and no item in the game`
 
-/** A team of `size` of which the log shows `shown`, the members the game's team holds. */
-export function teamSizeDetail(shown: number, size: number): string {
+/** A team of `size` of which the log shows `shown`, the members the game's team holds, named by
+ * its trainer's name in the log where there is one. */
+export function teamSizeDetail(shown: number, size: number, trainer: string | undefined): string {
+  const team = trainer === undefined ? 'the team' : `${trainer}'s team`
   const held = shown === 1 ? 'that one' : `those ${String(shown)}`
-  return `the team has ${String(size)} Pokémon and the log shows ${String(shown)}, so the game's team holds ${held}`
+  return `${team} has ${String(size)} Pokémon and the log shows ${String(shown)}, so the game's team holds ${held}`
 }
 
 /** A lead's ability that the log leaves out and the game shows as the lead comes in. */
 export const leadAbilityDetail = (ability: string, species: string): string =>
-  `the game shows the ${ability} of ${species} as it comes in`
+  `the game shows ${species}'s ${ability} as it comes in`
 
 /** A move the log reveals after four others; the game holds the first four. */
 export const extraMoveDetail = (species: string, move: string): string =>
-  `${species} uses ${move} after its first four moves, which the game holds`
+  `the log shows ${move} after ${species}'s first four moves; the game holds those four`
 
 /** An avatar that spells no trainer class of the game, which shows `standIn`, a class's words. */
 export const avatarClassDetail = (standIn: string): string =>

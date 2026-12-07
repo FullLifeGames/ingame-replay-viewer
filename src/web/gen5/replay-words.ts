@@ -4,7 +4,7 @@
 // whole in replay-words.test.ts.
 import type { ReplayEnd } from '../../gen5/backend/end.ts'
 import type { Gen5Block } from '../../gen5/backend/replay.ts'
-import { lineNumber } from '../../script/lines.ts'
+import { logLines } from '../../script/lines.ts'
 
 /** The picker's first option, which plays no replay (lane plan D5). */
 export const NO_REPLAY = 'None: start the game only'
@@ -40,9 +40,7 @@ export function stoppedLine(
   failed: string,
 ): string {
   if (block === undefined) return `The replay stopped: ${failed}`
-  const numbers = block.lines.map((line) => String(lineNumber(line)))
-  const lines = `${numbers.length === 1 ? 'line' : 'lines'} ${numbers.join(', ')}`
-  return `The replay stopped at ${block.name} (${lines}): ${failed}`
+  return `The replay stopped at ${block.name} (${logLines(block.lines)}): ${failed}`
 }
 
 export const entryFailedLine = (failed: string) => `Black 2 did not reach the battle: ${failed}`

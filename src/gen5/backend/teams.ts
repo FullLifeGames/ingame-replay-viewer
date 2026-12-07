@@ -118,14 +118,22 @@ function shownOf(script: BattleScript, side: Side, sets: readonly RevealedSet[])
   return [...team, ...extra]
 }
 
+/** The name the log gives the player on `side` in its first `player` event, if any. */
+function playerName(script: BattleScript, side: Side): string | undefined {
+  const player = script.events.find((event) => event.kind === 'player' && event.side === side)
+  return player?.kind === 'player' ? player.name : undefined
+}
+
 /** A `team` fallback for each side whose `|teamsize|` exceeds the members its party holds: the
- * party holds the members the log shows alone, and no member of our invention (#139, D5). */
+ * party holds the members the log shows alone, and no member of our invention (#139, D5). The
+ * row names the team by its trainer's name in the log (#170). */
 function teamFallbacks(script: BattleScript, parties: Record<Side, PartyMon[]>): Gen5Fallback[] {
   return script.events.flatMap((event): Gen5Fallback[] => {
     if (event.kind !== 'teamSize') return []
     const shown = parties[event.side].length
     if (event.size <= shown) return []
-    return [{ line: event.line, kind: 'team', detail: teamSizeDetail(shown, event.size) }]
+    const detail = teamSizeDetail(shown, event.size, playerName(script, event.side))
+    return [{ line: event.line, kind: 'team', detail }]
   })
 }
 

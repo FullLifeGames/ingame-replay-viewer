@@ -56,10 +56,10 @@ const UNNAMED_IDS = new Set(
 )
 
 /** What a detail never holds (#170): a cause in the code's words, the row kind's "does not play
- * yet" again, a side where the log line shows whose Pokémon it is, a constant of a game, or an ID
- * of the protocol such as `perish3`. */
+ * yet" again, a side where the log line shows whose Pokémon or name it is, "the viewer" beside the
+ * kind's "the game", a constant of a game, or an ID of the protocol such as `perish3`. */
 const DEVELOPER_WORDS =
-  /no sequence|a kind it does not play|a look alone|does not play|\byet\b|\b(?:near|far) side\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[a-z]+\d+\b/
+  /no sequence|a kind it does not play|a look alone|does not play|\byet\b|\b(?:near|far) (?:side|trainer)\b|\bthe viewer\b|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\b[a-z]+\d+\b/
 
 /** Whether `detail` holds developer's words or an unnamed ID outside the names it quotes. */
 function developerWords(detail: string): boolean {
@@ -168,7 +168,7 @@ describe('the names of gen5ou-2718717830', () => {
       (one) => one.kind === 'name' && one.detail.includes('trainer'),
     )
     expect(trainers).toEqual([
-      { line: 4, kind: 'name', detail: `the near trainer's name "isolatedstar" shows as "isola"` },
+      { line: 4, kind: 'name', detail: `the trainer's name "isolatedstar" shows as "isola"` },
     ])
   })
 })

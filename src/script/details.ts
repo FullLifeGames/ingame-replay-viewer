@@ -220,18 +220,26 @@ export function dragLookDetail(move: string | undefined): string {
   return `a drag${move === undefined ? '' : ` after ${move}`} shows ${roar}'s look in place of its own`
 }
 
-/** Why the game does not play an event yet: `kind`, no event of its kind passes; `noWay`, its kind
- * passes but not this event; the rest, the move it belongs to waits whole. */
-export type UnplayedWhy = 'kind' | 'noWay' | 'called' | 'repeat' | 'hits' | 'charge' | 'look'
+/** Why the game does not play an event yet: `kind`, it plays no event of its kind; `noWay`, it
+ * plays its kind but not this event; `calledMove`, the move line of a move another move called;
+ * the rest, the move it belongs to waits whole. */
+export type UnplayedWhy =
+  'kind' | 'noWay' | 'called' | 'calledMove' | 'repeat' | 'hits' | 'charge' | 'look'
+
+/** The words before the caller's name: the move itself, or a line that belongs to it. */
+const CALLED_WORDS = {
+  called: 'part of a move used through',
+  calledMove: 'a move used through',
+} as const
 
 const UNPLAYED_WORDS = {
-  kind: 'the viewer passes no event of this kind to the game',
-  noWay: 'the viewer passes events of this kind to the game, but not this one',
+  kind: 'the game plays no event of this kind',
+  noWay: 'the game plays other events of this kind, but not this one',
   repeat: 'part of a move that repeats by itself',
   hits: 'part of a move that hits more than once',
   charge: 'part of a move that spends a turn charging',
   look: 'part of a move whose look comes on a line of its own',
-} as const satisfies Record<Exclude<UnplayedWhy, 'called'>, string>
+} as const satisfies Record<Exclude<UnplayedWhy, keyof typeof CALLED_WORDS>, string>
 
 /**
  * The detail of an event the game does not play yet, whose row's kind already says so: why, in
@@ -241,7 +249,9 @@ const UNPLAYED_WORDS = {
  */
 export function unplayedDetail(why: UnplayedWhy, effect: string | undefined): string {
   const words = effect === undefined ? undefined : plainEffectWords(effect)
-  if (why === 'called') return `part of a move used through ${words ?? 'another move'}`
+  if (why === 'called' || why === 'calledMove') {
+    return `${CALLED_WORDS[why]} ${words ?? 'another move'}`
+  }
   return words === undefined ? UNPLAYED_WORDS[why] : `${words}: ${UNPLAYED_WORDS[why]}`
 }
 

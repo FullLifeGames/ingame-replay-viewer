@@ -261,7 +261,7 @@ describe('ruleFallbacks', () => {
         kind: 'unplayed',
         event: 'hitCount',
         cause: 'a kind it does not play',
-        detail: unplayedDetail('kind', undefined),
+        detail: unplayedDetail('hits', undefined),
       },
       {
         line: NEXT + 3,

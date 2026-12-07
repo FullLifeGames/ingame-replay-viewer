@@ -101,7 +101,8 @@ describe('causeOf', () => {
 })
 
 // Scene: Snorlax's Sleep Talk calls Double-Edge, which Gengar is immune to; a Gen 1 Clamp goes on
-// a second turn. Each line of the action says why in words that read right on it (#170).
+// a second turn. Each line of the action says why in words that read right on it (#170): the
+// move line is the called move, the lines after it part of it.
 describe('the detail of a called move', () => {
   const events = gen5ScriptOf(
     '|turn|1',
@@ -111,10 +112,10 @@ describe('the detail of a called move', () => {
     '|-damage|p2a: Tyranitar|90/100',
   ).events.slice(-4)
 
-  it('names the move that called it on each line of the action', () => {
+  it('names the move that called it on the move line and on each line after it', () => {
     const action = events.slice(0, 2)
     expect(action.map((event) => unplayedFallback(event, 'a called move', action).detail)).toEqual([
-      unplayedDetail('called', 'Sleep Talk'),
+      unplayedDetail('calledMove', 'Sleep Talk'),
       unplayedDetail('called', 'Sleep Talk'),
     ])
   })

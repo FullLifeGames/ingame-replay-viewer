@@ -9,7 +9,7 @@ import {
   monNameWords,
   nameCutDetail,
   teamSizeDetail,
-  trainerNameWords,
+  TRAINER_NAME_WORDS,
   unrevealedSetDetail,
 } from './details-team'
 
@@ -33,20 +33,26 @@ describe('the details of a party row', () => {
   })
 
   it('count the team, with one member and with several', () => {
-    expect(teamSizeDetail(3, 6)).toBe(
-      "the team has 6 Pokémon and the log shows 3, so the game's team holds those 3",
+    expect(teamSizeDetail(3, 6, 'Kestrel')).toBe(
+      "Kestrel's team has 6 Pokémon and the log shows 3, so the game's team holds those 3",
     )
-    expect(teamSizeDetail(1, 6)).toBe(
-      "the team has 6 Pokémon and the log shows 1, so the game's team holds that one",
+    expect(teamSizeDetail(1, 6, 'Kestrel')).toBe(
+      "Kestrel's team has 6 Pokémon and the log shows 1, so the game's team holds that one",
+    )
+  })
+
+  it('count a team whose trainer the log does not name', () => {
+    expect(teamSizeDetail(3, 6, undefined)).toBe(
+      "the team has 6 Pokémon and the log shows 3, so the game's team holds those 3",
     )
   })
 
   it('name a lead’s ability and a move past four', () => {
     expect(leadAbilityDetail('Pressure', 'Dusclops')).toBe(
-      'the game shows the Pressure of Dusclops as it comes in',
+      "the game shows Dusclops's Pressure as it comes in",
     )
     expect(extraMoveDetail('Ferrothorn', 'Protect')).toBe(
-      'Ferrothorn uses Protect after its first four moves, which the game holds',
+      "the log shows Protect after Ferrothorn's first four moves; the game holds those four",
     )
   })
 
@@ -59,7 +65,9 @@ describe('the details of a party row', () => {
     const details = [
       unrevealedSetDetail('Magneton', { ability: 'Magnet Pull', gen: 3 }),
       heldItemDetail('Snorlax', 'Miracle Berry'),
-      teamSizeDetail(3, 6),
+      teamSizeDetail(3, 6, 'Kestrel'),
+      teamSizeDetail(3, 6, undefined),
+      TRAINER_NAME_WORDS,
       leadAbilityDetail('Pressure', 'Dusclops'),
       extraMoveDetail('Ferrothorn', 'Protect'),
       monNameWords('Charizard'),
@@ -71,8 +79,8 @@ describe('the details of a party row', () => {
 // Scene: a name past the game's room shows cut short, and a name with a character the font lacks
 // shows "?" in its place (#142, #170).
 describe('the details of a name', () => {
-  it('name a trainer by side and a Pokémon by species', () => {
-    expect(trainerNameWords('near')).toBe("the near trainer's name")
+  it('name a trainer by no side and a Pokémon by species', () => {
+    expect(TRAINER_NAME_WORDS).toBe("the trainer's name")
     expect(monNameWords('Charizard')).toBe("Charizard's name")
   })
 
@@ -80,14 +88,14 @@ describe('the details of a name', () => {
     expect(nameCutDetail(monNameWords('Charizard'), 'battle beast', 'battle bea')).toBe(
       `Charizard's name "battle beast" shows as "battle bea"`,
     )
-    expect(nameCutDetail(trainerNameWords('near'), 'isolatedstar', 'isola')).toBe(
-      `the near trainer's name "isolatedstar" shows as "isola"`,
+    expect(nameCutDetail(TRAINER_NAME_WORDS, 'isolatedstar', 'isola')).toBe(
+      `the trainer's name "isolatedstar" shows as "isola"`,
     )
   })
 
   it('show a cut that ends in spaces without them', () => {
-    expect(nameCutDetail(trainerNameWords('near'), 'second children', 'second ')).toBe(
-      `the near trainer's name "second children" shows as "second"`,
+    expect(nameCutDetail(TRAINER_NAME_WORDS, 'second children', 'second ')).toBe(
+      `the trainer's name "second children" shows as "second"`,
     )
   })
 

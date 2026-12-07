@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fontCharacterDetail, trainerNameWords } from '../../script/details-team.ts'
+import { fontCharacterDetail, TRAINER_NAME_WORDS } from '../../script/details-team.ts'
 import { fitFont, fitName } from './font.ts'
 
 // An invented font: the letters a to z, the digits and "?".
@@ -17,7 +17,7 @@ describe('a name in the battle’s font', () => {
     expect(fitFont('zoé😀z', CHARS)).toEqual({ text: 'zo??z', missing: ['é', '😀'] })
   })
   it('lists each "?" of a name as a fallback at its line', () => {
-    const what = trainerNameWords('near')
+    const what = TRAINER_NAME_WORDS
     expect(fitName('zoé😀', CHARS, { line: 4, what })).toEqual({
       text: 'zo??',
       fallbacks: [

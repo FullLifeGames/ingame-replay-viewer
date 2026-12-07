@@ -196,29 +196,30 @@ describe('plainEffectWords', () => {
 })
 
 // Scene: a row of the Black 2 page's list reads "an event the game does not play yet: <log
-// line>; <detail>" (#170). The detail says why in plain words and never says "yet" again.
+// line>; <detail>" (#170). The detail says why in plain words, with the game as its subject as
+// the kind has, and never says "yet" again.
 describe('unplayedDetail', () => {
   it('names the effect before the cause where the dex gives it words', () => {
     expect(unplayedDetail('noWay', 'perish3')).toBe(
-      "Perish Song's count of 3: the viewer passes events of this kind to the game, but not this one",
+      "Perish Song's count of 3: the game plays other events of this kind, but not this one",
     )
     expect(unplayedDetail('kind', 'Pain Split')).toBe(
-      'Pain Split: the viewer passes no event of this kind to the game',
+      'Pain Split: the game plays no event of this kind',
     )
   })
 
   it('says the cause alone for an effect with no words or none', () => {
     expect(unplayedDetail('noWay', 'trapped')).toBe(
-      'the viewer passes events of this kind to the game, but not this one',
+      'the game plays other events of this kind, but not this one',
     )
-    expect(unplayedDetail('kind', undefined)).toBe(
-      'the viewer passes no event of this kind to the game',
-    )
+    expect(unplayedDetail('kind', undefined)).toBe('the game plays no event of this kind')
   })
 
   it('reads right on every line of a move that waits whole', () => {
     expect(unplayedDetail('called', 'Sleep Talk')).toBe('part of a move used through Sleep Talk')
     expect(unplayedDetail('called', undefined)).toBe('part of a move used through another move')
+    expect(unplayedDetail('calledMove', 'Sleep Talk')).toBe('a move used through Sleep Talk')
+    expect(unplayedDetail('calledMove', undefined)).toBe('a move used through another move')
     expect(unplayedDetail('repeat', undefined)).toBe('part of a move that repeats by itself')
     expect(unplayedDetail('hits', undefined)).toBe('part of a move that hits more than once')
     expect(unplayedDetail('charge', undefined)).toBe('part of a move that spends a turn charging')

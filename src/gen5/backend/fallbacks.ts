@@ -115,17 +115,21 @@ function callerOf(action: readonly ScriptEvent[]): Effect | 'repeat' | undefined
   return by !== undefined && toID(by.name) === toID(first.move) ? 'repeat' : by
 }
 
+/** Why `event` waits for `cause` in the table's words: a hit count belongs to its multi-hit move,
+ * whose lines before it wait as several hits. */
+const whyOf = (event: ScriptEvent, cause: UnplayedCause): UnplayedWhy =>
+  event.kind === 'hitCount' ? 'hits' : WHY[cause]
+
 /** The detail of `event` for `cause`: the event's effect where the event itself waits, the
- * caller of the move that opens `action` for a called move, and nothing more for a move of
- * another kind that waits whole (D7). */
+ * caller of the move that opens `action` for a called move, on its move line as the move itself,
+ * and nothing more for a move of another kind that waits whole (D7). */
 function detailOf(event: ScriptEvent, cause: UnplayedCause, action: readonly ScriptEvent[]) {
   if (cause !== 'a called move') {
-    return unplayedDetail(WHY[cause], isHeldCause(cause) ? undefined : effectOf(event))
+    return unplayedDetail(whyOf(event, cause), isHeldCause(cause) ? undefined : effectOf(event))
   }
   const caller = callerOf(action)
-  return caller === 'repeat'
-    ? unplayedDetail(caller, undefined)
-    : unplayedDetail('called', caller?.name)
+  if (caller === 'repeat') return unplayedDetail(caller, undefined)
+  return unplayedDetail(event === action[0] ? 'calledMove' : 'called', caller?.name)
 }
 
 /** The fallback of an event that Black 2 does not play yet, with its cause; `action` holds the

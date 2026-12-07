@@ -37,6 +37,13 @@ function teamSizeLine(script: BattleScript, side: Side): number {
   return found.line
 }
 
+/** The name the log gives the player on `side`; throws on a log that names none. */
+function playerName(script: BattleScript, side: Side): string {
+  const found = script.events.find((event) => event.kind === 'player' && event.side === side)
+  if (found?.kind !== 'player') throw new Error(`no player line of the ${side} side`)
+  return found.name
+}
+
 const both = (teams: ReturnType<typeof partyTeams>) => [...teams.parties.near, ...teams.parties.far]
 
 // Scene: Zapdos leads Gen 1's replay, and Black 2 would show its Pressure, which no Gen 1 Pokémon
@@ -138,7 +145,8 @@ describe('a member the log reveals nothing of', () => {
 })
 
 // Scene: the Gen 3 replay's far side brings 6 Pokémon, and the log shows 3. Black 2's party holds
-// the 3 alone, and the list says so at the far side's team size (#139, D5).
+// the 3 alone, and the list says so at the far side's team size (#139, D5), naming the team by its
+// trainer's name in the log (#170).
 describe('a team larger than the members the log shows', () => {
   it('is listed once at its team size, and a whole team not at all', () => {
     const rows = partyTeams(GEN3, ASCII).fallbacks.filter((one) => one.kind === 'team')
@@ -146,7 +154,7 @@ describe('a team larger than the members the log shows', () => {
       {
         line: teamSizeLine(GEN3, 'far'),
         kind: 'team',
-        detail: teamSizeDetail(3, 6),
+        detail: teamSizeDetail(3, 6, playerName(GEN3, 'far')),
       },
     ])
     expect(partyTeams(GEN3, ASCII).parties.far).toHaveLength(3)

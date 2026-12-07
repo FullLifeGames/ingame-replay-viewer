@@ -130,7 +130,7 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     const replay = realReplay('gen5ou-2718717830')
     const { room } = trainerNameRooms(real().entry).player
     const shown = 'isolatedstar'.slice(0, room - 1)
-    const detail = `the near trainer's name "isolatedstar" shows as "${shown}"`
+    const detail = `the trainer's name "isolatedstar" shows as "${shown}"`
     const names = (replay?.fallbacks ?? []).filter((one) => one.kind === 'name')
     const alone = isDeepStrictEqual(names, [{ line: PLAYER_LINE, kind: 'name', detail }])
     expect(alone, 'isolatedstar’s row alone, cut by the real room').toBe(true)
