@@ -1,30 +1,89 @@
 // The battle background of a replay in Black 2 (#144, #161). The set is a list of backgrounds by
 // name: a zone's background goes by pokebw2's file name of the zone (res/field/zones/), with the
 // season behind it where the season is not spring, and a background that no zone names goes by
-// words of ours. A film set of Pokéstar Studios goes by studio_<set>_<look>, both our own count in
-// the order of pokebw2's list of backdrops, which names no film. scripts/gen5-bw2-backgrounds.ts
-// holds the source of each one and reads its numbers into build/gen5/bw2.json. A replay's ID picks
-// its place and then one of the place's looks, so the page and the run script give one replay the
-// same background every time, with no state.
+// words of ours. A mix (#179) is a zone's background on another of the game's grounds under the
+// Pokémon: grass, sand, water or snow, where the game's table shows the zone's own backdrop on that
+// ground. It goes by its base's name and the ground, with the season after a base in spring that
+// the mix is not in (giant_chasm_summer_snow). A film set of Pokéstar Studios goes by
+// studio_<set>_<look>, both our own count in the order of pokebw2's list of backdrops, which names
+// no film. scripts/gen5-bw2-backgrounds.ts holds the source of each one and reads its numbers into
+// build/gen5/bw2.json. A replay's ID picks its place and then one of the place's looks, so the page
+// and the run script give one replay the same background every time, with no state.
 import { crc32 } from '../patch/crc32.ts'
 import type { BackgroundNumbers } from './bw2-numbers.ts'
 
-/** The set by place, each with its looks: its seasons, the colours of a tower's lights, a film set's
- * weather or lights. It holds every battle background of the game that plays whole and looks like no
- * other of the set (docs/gen5-backend.md names the ones left out). A change of the order, of the
- * number of places or of a place's looks moves replays to other backgrounds. The names stand here by
- * hand: the @pkmn libraries hold no battle backgrounds, and the generator checks each one against
- * pokebw2. */
+/** The set by place, each with its looks: its seasons, the colours of a tower's lights, a film
+ * set's weather or lights, and after them its mixes, ground by ground and season by season. It
+ * holds every battle background of the game that plays whole and looks like no other of the set
+ * (docs/gen5-backend.md names the ones left out). A change of the order, of the number of places
+ * or of a place's looks moves replays to other backgrounds. The names stand here by hand: the
+ * @pkmn libraries hold no battle backgrounds, and the generator checks each one against pokebw2. */
 export const PLACES = [
-  ['route_19', 'route_19_summer', 'route_19_autumn', 'route_19_winter'],
-  ['castelia_city', 'aspertia_city_summer', 'aspertia_city_autumn', 'aspertia_city_winter'],
-  ['lostlorn_forest'],
-  ['clay_tunnel'],
-  ['giant_chasm'],
-  ['undella_bay'],
-  ['desert_resort'],
-  ['castelia_city_gym'],
-  ['mistralton_cave'],
+  [
+    'route_19',
+    'route_19_summer',
+    'route_19_autumn',
+    'route_19_winter',
+    'route_19_grass',
+    'route_19_sand',
+    'route_19_water',
+    'route_19_snow',
+    'route_19_summer_sand',
+    'route_19_summer_water',
+    'route_19_summer_snow',
+    'route_19_autumn_sand',
+    'route_19_autumn_water',
+    'route_19_autumn_snow',
+    'route_19_winter_sand',
+    'route_19_winter_water',
+    'route_19_winter_snow',
+  ],
+  [
+    'castelia_city',
+    'aspertia_city_summer',
+    'aspertia_city_autumn',
+    'aspertia_city_winter',
+    'castelia_city_grass',
+    'castelia_city_sand',
+    'castelia_city_water',
+    'castelia_city_snow',
+    'aspertia_city_summer_sand',
+    'aspertia_city_summer_water',
+    'aspertia_city_summer_snow',
+    'aspertia_city_autumn_sand',
+    'aspertia_city_autumn_water',
+    'aspertia_city_autumn_snow',
+    'aspertia_city_winter_sand',
+    'aspertia_city_winter_water',
+    'aspertia_city_winter_snow',
+  ],
+  [
+    'lostlorn_forest',
+    'lostlorn_forest_grass',
+    'lostlorn_forest_sand',
+    'lostlorn_forest_water',
+    'lostlorn_forest_snow',
+  ],
+  ['clay_tunnel', 'clay_tunnel_grass', 'clay_tunnel_sand', 'clay_tunnel_water'],
+  [
+    'giant_chasm',
+    'giant_chasm_grass',
+    'giant_chasm_sand',
+    'giant_chasm_water',
+    'giant_chasm_snow',
+    'giant_chasm_summer_snow',
+    'giant_chasm_autumn_snow',
+    'giant_chasm_winter_snow',
+  ],
+  ['undella_bay', 'undella_bay_grass'],
+  ['desert_resort', 'desert_resort_grass', 'desert_resort_sand', 'desert_resort_water'],
+  [
+    'castelia_city_gym',
+    'castelia_city_gym_grass',
+    'castelia_city_gym_sand',
+    'castelia_city_gym_water',
+  ],
+  ['mistralton_cave', 'mistralton_cave_grass', 'mistralton_cave_sand', 'mistralton_cave_water'],
   ['pokemon_league_5'],
   ['pokemon_league_6'],
   ['pokemon_league_7'],
@@ -84,6 +143,12 @@ export const BACKGROUNDS = PLACES.flat()
 
 /** A background of the set, by name. */
 export type BackgroundName = (typeof BACKGROUNDS)[number]
+
+/** The grounds a mix puts under the Pokémon, by the word its name ends in. */
+export const MIX_GROUNDS = ['grass', 'sand', 'water', 'snow'] as const
+
+/** True for a film set of Pokéstar Studios. */
+export const isFilmSet = (name: string): boolean => name.startsWith('studio_')
 
 /** The hour a lit background takes its zone's light at: noon, ours (#144, plan D2). */
 export const BACKGROUND_HOUR = 12

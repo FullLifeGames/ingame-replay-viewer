@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { crc32 } from '../patch/crc32'
-import { BACKGROUNDS, backgroundOf, backgroundValues, PLACES } from './background'
+import {
+  BACKGROUNDS,
+  backgroundOf,
+  backgroundValues,
+  isFilmSet,
+  MIX_GROUNDS,
+  PLACES,
+} from './background'
 import { ENTRY } from './direct-entry.fixtures'
 
 const utf8 = (text: string) => new TextEncoder().encode(text)
@@ -27,9 +34,15 @@ describe('backgroundOf', () => {
     expect(backgroundOf('gen2ou-2718267553')).toBe('ghetsis')
   })
 
+  // Scene: one replay lands on a mix, on the page and in the run script alike (#179).
+  it('gives a replay the mix its ID picks', () => {
+    expect(backgroundOf('gen5ou-10')).toBe('undella_bay_grass')
+    expect(backgroundOf('gen5ou-19')).toBe('aspertia_city_winter_snow')
+  })
+
   // Scene: a walk over invented IDs reaches every background of the set.
-  it('reaches every background of the set over three thousand invented IDs', () => {
-    expect(new Set(played(3000))).toEqual(new Set(BACKGROUNDS))
+  it('reaches every background of the set over six thousand invented IDs', () => {
+    expect(new Set(played(6000))).toEqual(new Set(BACKGROUNDS))
   })
 
   // Scene: ten replays in a row. The film sets hold more than half of all looks; a flat list would
@@ -52,7 +65,7 @@ describe('BACKGROUNDS', () => {
     expect(BACKGROUNDS).toEqual(PLACES.flat())
     expect(new Set(BACKGROUNDS).size).toBe(BACKGROUNDS.length)
     expect(PLACES).toHaveLength(32)
-    expect(BACKGROUNDS).toHaveLength(81)
+    expect(BACKGROUNDS).toHaveLength(131)
     expect(BACKGROUNDS).toEqual(
       expect.arrayContaining([
         'route_19',
@@ -65,6 +78,38 @@ describe('BACKGROUNDS', () => {
         'pokemon_league_9',
       ]),
     )
+  })
+})
+
+// Scene: a place on another of the game's grounds under the Pokémon, which the user chose on
+// 04.12.2026 (#179).
+describe('the mixes', () => {
+  /** The ground a mix's name ends in, if it is a mix. */
+  const groundOf = (name: string) => MIX_GROUNDS.find((ground) => name.endsWith(`_${ground}`))
+  /** The background a mix stands on: its name without the ground, and without a season after a
+   * base in spring. */
+  const baseOf = (name: string, ground: string) => {
+    const base = name.slice(0, -ground.length - 1)
+    return BACKGROUNDS.includes(base as never) ? base : base.replace(/_(summer|autumn|winter)$/, '')
+  }
+
+  it("each stand in their base's place, after the place's own looks", () => {
+    const mixes = BACKGROUNDS.filter((name) => groundOf(name) !== undefined)
+    expect(mixes).toHaveLength(50)
+    for (const looks of PLACES as readonly (readonly string[])[]) {
+      const first = looks.findIndex((name) => groundOf(name) !== undefined)
+      const own = first < 0 ? looks : looks.slice(0, first)
+      for (const mix of looks.slice(own.length)) {
+        expect(groundOf(mix), mix).toBeDefined()
+        expect(own, mix).toContain(baseOf(mix, groundOf(mix) ?? ''))
+      }
+    }
+  })
+
+  it('leave the film sets as they were', () => {
+    expect(BACKGROUNDS.filter(isFilmSet)).toHaveLength(46)
+    expect(isFilmSet('studio_11_1')).toBe(true)
+    expect(isFilmSet('castelia_city_gym_sand')).toBe(false)
   })
 })
 
