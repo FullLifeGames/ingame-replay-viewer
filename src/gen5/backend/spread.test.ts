@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { unplayedDetail } from '../../script/details.ts'
 import { DOUBLES_NEXT, doublesScriptOf } from '../../script/testing.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_DOUBLES_LINES as DOUBLES } from './doubles-lines.ts'
@@ -257,20 +258,30 @@ describe('a spread move with no target left', () => {
 // ServerControl_DamageListCore hits the doll first through ServerControl_DamageSubstitute, a
 // sequence the spread does not play yet: the action waits whole.
 describe('a spread move on a doll', () => {
+  const lines = [
+    '|move|p1b: Skarmory|Substitute|p1b: Skarmory',
+    '|-start|p1b: Skarmory|Substitute',
+    '|-damage|p1b: Skarmory|75/100',
+    '|move|p2a: Tyranitar|Rock Slide|p1a: Dugtrio|[spread] p1a,p1b',
+    '|-activate|p1b: Skarmory|Substitute|[damage]',
+    '|-damage|p1a: Dugtrio|50/100',
+  ]
+
   it('waits whole with its cause', () => {
-    expect(
-      unplayed(
-        '|move|p1b: Skarmory|Substitute|p1b: Skarmory',
-        '|-start|p1b: Skarmory|Substitute',
-        '|-damage|p1b: Skarmory|75/100',
-        '|move|p2a: Tyranitar|Rock Slide|p1a: Dugtrio|[spread] p1a,p1b',
-        '|-activate|p1b: Skarmory|Substitute|[damage]',
-        '|-damage|p1a: Dugtrio|50/100',
-      ),
-    ).toEqual([
+    expect(unplayed(...lines)).toEqual([
       'move 4 a doll among the targets',
       'effectActivate 5 a doll among the targets',
       'damage 6 a doll among the targets',
     ])
+  })
+
+  // The visitor reads the cause on each line of the action in "Not shown in the game".
+  it('says the cause in words of its own on each line of the action', () => {
+    const details = buildGen5Replay(
+      doublesScriptOf('|turn|1', ...lines),
+      NUMBERS,
+      'gen5doublesou-1',
+    ).fallbacks.flatMap((one) => (one.kind === 'unplayed' ? [one.detail] : []))
+    expect(details).toEqual(Array(3).fill(unplayedDetail('doll', undefined)))
   })
 })

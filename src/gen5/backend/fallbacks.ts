@@ -80,8 +80,7 @@ const WHY = {
   'a called move': 'called',
   'a charge turn': 'charge',
   'a look alone': 'look',
-  // The shared table has no words of its own for it yet (src/script/details.ts).
-  'a doll among the targets': 'noWay',
+  'a doll among the targets': 'doll',
   'no sequence': 'noWay',
 } as const satisfies Record<UnplayedCause, UnplayedWhy>
 
