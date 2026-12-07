@@ -230,5 +230,6 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     'Rotom-Heat': 21,
     'Rotom-Wash': 6,
     'Keldeo-Resolute': 27,
+    'Kyurem-Black': 17,
   },
 }

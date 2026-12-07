@@ -11,6 +11,7 @@ import { olderCantDetail, olderStartDetail } from './older.ts'
 import { printedCommand } from './printed.ts'
 import { buildGen5Replay, type Gen5Replay, PLAYED_GENS } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
+import census from '../../../test/fixtures/replays/smogtours-gen5ou-996006.json'
 
 /** The test replays that play whole in Black 2: one per generation of Gen 1 to 4 (#139, D1),
  * and both Gen 5 OU ones. */
@@ -21,7 +22,12 @@ const RUN_IDS = [
   'gen4ou-2719079523',
   'gen5ou-2718717830',
   'smogtours-gen5ou-862240',
+  'smogtours-gen5ou-996006',
 ]
+
+/** The winner of the census replay of #162, its first player, by the name its JSON holds: the
+ * players' names of a replay that joined after #170 stay out of the specs. */
+const CENSUS_WINNER = String(census.players[0])
 
 // Built once, outside the specs' time limit.
 const REPLAYS = RUN_IDS.map((id) => {
@@ -34,7 +40,7 @@ const PLAYED = TEST_REPLAYS.map(({ id }) => ({ id, script: replayScript(id) })).
   ({ script }) => PLAYED_GENS.includes(script.gen),
 )
 
-/** Building the fifteen test replays of Gen 1 to 5 takes 0.7 s alone; the limit stands far above
+/** Building the sixteen test replays of Gen 1 to 5 takes 0.7 s alone; the limit stands far above
  * it for a full check under load. */
 const ALL_LIMIT = 30_000
 
@@ -117,7 +123,7 @@ function placesOf(script: BattleScript, replay: Gen5Replay) {
 describe('the test replays of Gen 1 to 5', () => {
   it('build each one', { timeout: ALL_LIMIT }, () => {
     expect(PLAYED.map(({ script }) => script.gen).toSorted()).toEqual([
-      1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5,
+      1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5, 5,
     ])
     expect(unbuilt(PLAYED)).toEqual([])
   })
@@ -221,6 +227,7 @@ describe('the test replays that run', () => {
       'gen4ou-2719079523': ['Model Magneton won the battle!'],
       'gen5ou-2718717830': ['isolatedstar forfeited.', 'abc2158 won the battle!'],
       'smogtours-gen5ou-862240': ['Monai forfeited.', 'tizio potente ao won the battle!'],
+      'smogtours-gen5ou-996006': [`${CENSUS_WINNER} won the battle!`],
     })
   })
 
@@ -270,6 +277,11 @@ describe('the test replays that run', () => {
         avatar: { party: 1 },
         line: { weather: 15 },
         set: { party: 1 },
+      },
+      'smogtours-gen5ou-996006': {
+        name: { party: 7 },
+        avatar: { party: 1 },
+        line: { weather: 6 },
       },
     })
   })

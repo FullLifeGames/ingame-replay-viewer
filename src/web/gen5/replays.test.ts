@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { GEN5_REPLAYS, replayOptions } from './replays'
 
+/** The label of the census replay of #162, whose players' names stay out of the specs: the label
+ * spec of the Gen 3 page reads them from its JSON. */
+const CENSUS_LABEL: unknown = expect.stringMatching(/^Gen 5 OU: .+ vs .+ \(996006\)$/)
+
 /** The test replays of Gen 1 to 5 in the list's order (#139, D9), each with the label the Gen 3
  * page gives it: the replay the Gen 3 page picks first, then the rest by id. */
 const PLAYED = [
@@ -26,12 +30,13 @@ const PLAYED = [
   { id: 'smogtours-gen3ou-994176', label: 'Gen 3 OU: Mindnight vs KeshBa45 (994176)' },
   { id: 'smogtours-gen4ou-690421', label: "Gen 4 OU: UnMecQuiS'enBranle vs Malekith (690421)" },
   { id: 'smogtours-gen5ou-862240', label: 'Gen 5 OU: tizio potente ao vs Monai (862240)' },
+  { id: 'smogtours-gen5ou-996006', label: CENSUS_LABEL },
 ]
 
 // Scene: the Gen 5 page offers the test replays of Gen 1 to 5 alone, each with the label the
 // Gen 3 page gives it, from the one list of test replays.
 describe('GEN5_REPLAYS', () => {
-  it('lists the fifteen test replays of Gen 1 to 5 with their labels', () => {
+  it('lists the sixteen test replays of Gen 1 to 5 with their labels', () => {
     expect(GEN5_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual(PLAYED)
   })
 
