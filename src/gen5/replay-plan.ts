@@ -194,20 +194,20 @@ interface EntryInput {
   stage?: StageNumbers | undefined
 }
 
-/** The direct entry from power-on to the action menu with the replay's parties sealed, its
- * trainer names, the far trainer's class and the background, the near box's HP numbers hidden
- * when the gauge comes in (a replay is a single) and a film set's disc when the stage does, once
- * the replay is checked; its notes start with the names cut in a Pokémon. */
+/** The direct entry from power-on to the action menu with the replay's style, its parties
+ * sealed, its trainer names, the far trainer's class and the background, the near boxes' HP
+ * numbers as the style hides them when the gauge comes in and a film set's disc when the stage
+ * does, once the replay is checked; its notes start with the names cut in a Pokémon. */
 export function replayEntry(replay: Gen5Replay, input: EntryInput): DirectEntry {
   checkReplay(replay, input.pin)
   const { parties, notes } = sealParties(replay.parties, input.format)
   const hpNumbers = input.gauge && { hpNumbers: input.gauge }
   const disc = input.stage && { disc: input.stage }
-  const { trainers: names, opponentClass, background } = replay
+  const { trainers: names, opponentClass, background, style } = replay
   const sides = {
     names,
     parties,
-    style: 'single',
+    style,
     ...hpNumbers,
     ...disc,
     opponentClass,

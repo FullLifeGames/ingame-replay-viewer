@@ -289,6 +289,7 @@ function textParts(box: Bw2Numbers['textBox']) {
 const replayOf = (numbers: PrintTable): Gen5Replay => ({
   version: GEN5_REPLAY_VERSION,
   pin: PIN,
+  style: 'single',
   trainers: NAMES,
   opponentClass,
   background,

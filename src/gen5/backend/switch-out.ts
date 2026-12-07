@@ -11,7 +11,6 @@ import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, SendIn } from './battle-state.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { causeId, constantMatches } from './names.ts'
-import { FRONT_SLOT } from './party-state.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
 import { cureOp, cureOps, setConditionOp } from './status.ts'
@@ -96,7 +95,8 @@ function statusOps(scene: SwitchScene, { who, status }: SwitchIn): ServerCommand
 }
 
 /** ServerControl_SwitchInFillSlot: ServerControl_SwitchInCore's SC_OP_SETUP_ILLUSION and
- * SC_OP_SEND_IN with the log's turn (D7), then SC_SEND_OUT with the line shown or not. Before
+ * SC_OP_SEND_IN with the log's turn (D7), then SC_SEND_OUT with the line shown or not, both at
+ * the position index in the client that the Pokémon comes into (#167). Before
  * them the game's HP and status of the incoming Pokémon follow the log's when they differ (D6); the
  * box draws at the send-out, so no gauge follows the op. */
 export function sendInCommands(
@@ -106,12 +106,12 @@ export function sendInCommands(
   show: number,
 ): ServerCommand[] {
   const op = scene.state.hpTo(event.who, event.hp)
-  const { client, slot } = sent
+  const { client, slot, index } = sent
   return [
     ...(op === undefined ? [] : [op]),
     ...statusOps(scene, event),
     { command: 'SC_OP_SETUP_ILLUSION', args: [client] },
-    { command: 'SC_OP_SEND_IN', args: [client, FRONT_SLOT, slot, scene.turn] },
-    { command: 'SC_SEND_OUT', args: [client, FRONT_SLOT, slot, show] },
+    { command: 'SC_OP_SEND_IN', args: [client, index, slot, scene.turn] },
+    { command: 'SC_SEND_OUT', args: [client, index, slot, show] },
   ]
 }

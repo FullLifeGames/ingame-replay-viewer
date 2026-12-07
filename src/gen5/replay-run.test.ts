@@ -54,6 +54,7 @@ const mon = (species: string, ability: string) =>
 const REPLAY: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
   pin: NUMBERS.pokebw2.commit,
+  style: 'single',
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
   background: 'castelia_city',

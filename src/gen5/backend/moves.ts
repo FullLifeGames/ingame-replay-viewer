@@ -48,7 +48,7 @@ export interface WriteNumbers extends PrintNumbers {
   readonly text: TextNumbers
   readonly flow: FlowNumbers
   readonly effects: EffectNumbers
-  readonly battle: Pick<BattleNumbers, 'single' | 'monIds' | 'constants'>
+  readonly battle: Pick<BattleNumbers, 'single' | 'double' | 'monIds' | 'constants'>
   readonly pkm: Pick<PkmNumbers, 'items'>
 }
 
@@ -272,7 +272,7 @@ function follow(scene: Scene, event: ScriptEvent): void {
 /** The commands of each action of `logged`, in replay order, from the battle's start, its parties
  * as `parties` start (a replay's by `partyOrder`, #177). */
 export function writeScript(
-  logged: Pick<BattleScript, 'teams' | 'events' | 'dropped'>,
+  logged: Pick<BattleScript, 'teams' | 'events' | 'dropped' | 'preview' | 'doubles'>,
   numbers: WriteNumbers,
   parties?: PartyStart,
 ): ScriptWrite {

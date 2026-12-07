@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { NEXT, scriptOf } from '../../script/testing.ts'
+import { DOUBLES_NEXT, doublesScriptOf, NEXT, scriptOf } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
-import { NO_LINE } from './switch-out.ts'
+import { NO_LINE, SHOW_LINE } from './switch-out.ts'
 import {
   cmd,
   DRAG,
@@ -15,6 +15,7 @@ import {
   said,
   sendIn,
   SKARMORY_IN,
+  SWITCH_OUT,
   writtenAt,
 } from './switch-testing.ts'
 
@@ -198,6 +199,40 @@ describe('a switch past the room of a block', () => {
     expect(blocks.map((block) => block.commands)).toEqual([
       [...recall(NEAR, 40), ...sendIn(NEAR, 1, 1).slice(0, 2)],
       sendIn(NEAR, 1, 1).slice(2),
+    ])
+  })
+})
+
+// The invented double of replay.fixtures.ts: Alice's client 3 holds Dugtrio, mon ID 40, at
+// position 1 (her left) and Skarmory, 41, at position 2 (her right); Gengar, 42, waits in slot 2.
+// ServerControl_SwitchInCore and ServerControl_SwitchInFillSlot name the position index in the
+// client, not the battle position (#167).
+describe('a send-in of a double', () => {
+  /** The commands of the event at `DOUBLES_NEXT + at` of a short double after `|turn|1`. */
+  const doubleAt = (at: number, ...lines: string[]) =>
+    writeScript(doublesScriptOf('|turn|1', ...lines), NUMBERS)
+      .actions.flat()
+      .flatMap((event) => (event.line === DOUBLES_NEXT + at ? event.commands : []))
+
+  // Scene: as Jellicent comes into the left beside Abomasnow (gen5vgc2013-2715845058).
+  it('recalls the left one at its position and names position index 0', () => {
+    expect(doubleAt(1, '|switch|p1a: Gengar|Gengar, M|100/100')).toEqual([
+      cmd('SC_RECALL_MSG', 3, 40),
+      cmd('SC_RECALL', 1, SWITCH_OUT),
+      cmd('SC_OP_CLEAR_FOR_SWITCH', 40),
+      cmd('SC_OP_SETUP_ILLUSION', 3),
+      cmd('SC_OP_SEND_IN', 3, 0, 2, 1),
+      cmd('SC_SEND_OUT', 3, 0, 2, SHOW_LINE),
+    ])
+  })
+
+  // Scene: as Articuno comes into the right after Abomasnow's faint there.
+  it('sends a Pokémon into the right after a faint with position index 1', () => {
+    const lines = ['|faint|p1b: Skarmory', '|upkeep', '|switch|p1b: Gengar|Gengar, M|100/100']
+    expect(doubleAt(3, ...lines)).toEqual([
+      cmd('SC_OP_SETUP_ILLUSION', 3),
+      cmd('SC_OP_SEND_IN', 3, 1, 2, 1),
+      cmd('SC_SEND_OUT', 3, 1, 2, SHOW_LINE),
     ])
   })
 })

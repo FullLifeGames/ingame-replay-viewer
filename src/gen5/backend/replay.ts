@@ -1,11 +1,13 @@
 // A battle script as a Gen 5 replay (#106, #107): what the page and the run take into Black 2: its
-// trainers, its parties, the blocks of server commands, and a fallback for each event that does
-// not play yet, a name that a room of the game cuts short among them (#142).
+// style, single or double (#167), its trainers, its parties, the blocks of server commands, and a
+// fallback for each event that does not play yet, a name that a room of the game cuts short
+// among them (#142).
 // Pure: every number of the game comes in from build/gen5/bw2.json.
 import { TRAINER_NAME_WORDS } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { DroppedLine, Side } from '../../script/types.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
+import { logLine } from '../../script/lines.ts'
 import { blockRoom } from '../adapter.ts'
 import { backgroundOf, backgroundValues } from '../background.ts'
 import type { BattleNumbers, Bw2Numbers, ServerCmdTable, TextBoxNumbers } from '../bw2-numbers.ts'
@@ -28,8 +30,9 @@ import { leadAbilityFallbacks, partyTeams, type Teams } from './teams.ts'
 
 /** The version of the replay's format; a reader refuses one it does not know. Version 2 brought
  * the blocks and the fallbacks of the events, version 3 the printed pages, version 4 the far
- * trainer's class, version 5 the background, version 6 its season and variant. */
-export const GEN5_REPLAY_VERSION = 6
+ * trainer's class, version 5 the background, version 6 its season and variant, version 7 the
+ * battle's style. */
+export const GEN5_REPLAY_VERSION = 7
 
 /** The generations whose battles Black 2 plays (#139, D11), oldest first: the backend refuses a
  * battle of any other, and the Gen 5 page offers the test replays of these alone. */
@@ -42,9 +45,13 @@ function checkGen({ gen }: BattleScript) {
   throw new Error(`Black 2 plays ${span} battles; this one is Gen ${String(gen)}`)
 }
 
-/** Throws by name on a double, which Black 2 does not play yet (#157). */
-function checkSingle({ doubles }: BattleScript) {
-  if (doubles !== undefined) throw new Error('Black 2 plays singles; this battle is a double')
+/** Throws by name, at its log line, on Ally Switch's swap of two allies: the game's places would
+ * part from the log's (#167, lane plan D9). */
+function checkPlaces({ events }: BattleScript) {
+  const swap = events.find((event) => event.kind === 'swap')
+  if (swap !== undefined) {
+    throw new Error(`${logLine(swap.line)}: Black 2 does not play Ally Switch yet`)
+  }
 }
 
 /** The server commands of one action, one residual line or one printed page, named `b1`, `b2`…
@@ -61,6 +68,8 @@ export interface Gen5Replay {
   readonly version: number
   /** The pokebw2 commit whose numbers the replay holds. */
   readonly pin: string
+  /** The battle's style, which the park writes (#167). */
+  readonly style: 'single' | 'double'
   readonly trainers: ParkNames
   /** The far trainer's class by name, from its avatar (#143). */
   readonly opponentClass: string
@@ -92,7 +101,9 @@ export type ReplayNumbers = Pick<
   | 'textBox'
   | 'forms'
 > &
-  ServerCmdTable & { readonly battle: Pick<BattleNumbers, 'single' | 'monIds' | 'constants'> }
+  ServerCmdTable & {
+    readonly battle: Pick<BattleNumbers, 'single' | 'double' | 'monIds' | 'constants'>
+  }
 
 /** The name of the player on `side`, fitted to the font, and the line of its first `player`
  * event. */
@@ -135,9 +146,9 @@ interface ReplayParts {
   readonly abilities?: ReadonlyMap<number, number>
 }
 
-/** The Gen 5 replay of `script` with `parts`, a single of a generation in PLAYED_GENS. Throws by
- * name on a party longer than the game's, on an event kind with no rule, on a command past a
- * block's room and on a background the numbers lack. */
+/** The Gen 5 replay of `script` with `parts`, a battle of a generation in PLAYED_GENS. Throws by
+ * name on Ally Switch, on a party longer than the game's, on an event kind with no rule, on a
+ * command past a block's room and on a background the numbers lack. */
 export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
@@ -146,6 +157,7 @@ export function replayOf(
   const { chars } = numbers.font
   const room = blockRoom(numbers)
   const format = pkmFormat(numbers)
+  checkPlaces(script)
   checkPartySize(teams.parties, numbers)
   const names = { near: trainerOf(script, 'near', chars), far: trainerOf(script, 'far', chars) }
   const trainers: ParkNames = byParkSide((side) => names[side].text)
@@ -164,6 +176,7 @@ export function replayOf(
   return {
     version: GEN5_REPLAY_VERSION,
     pin: numbers.pokebw2.commit,
+    style: script.doubles === undefined ? 'single' : 'double',
     trainers,
     opponentClass: trainerClassOf(numbers.entry.trainerClasses, far.avatar),
     background: backgroundOfReplay(numbers, id),
@@ -184,16 +197,15 @@ export function replayOf(
   }
 }
 
-/** The Gen 5 replay of the battle script of the replay `id`: its trainers, the far trainer's
- * class, the background its ID gives, both parties at HP_SCALE, the blocks, and the fallbacks.
- * Throws by name as `replayOf` does, on a double, on a generation outside PLAYED_GENS and on a
+/** The Gen 5 replay of the battle script of the replay `id`: its style, its trainers, the far
+ * trainer's class, the background its ID gives, both parties at HP_SCALE, the blocks, and the
+ * fallbacks. Throws by name as `replayOf` does, on a generation outside PLAYED_GENS and on a
  * species, move, item or ability Gen 5 lacks. */
 export function buildGen5Replay(
   script: BattleScript,
   numbers: ReplayNumbers,
   id: string,
 ): Gen5Replay {
-  checkSingle(script)
   checkGen(script)
   const teams = partyTeams(script, numbers.font.chars)
   const leads = leadAbilityFallbacks(script, numbers.effects.memberInAbilities)

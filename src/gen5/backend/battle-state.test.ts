@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { logLine } from '../../script/lines.ts'
 
 import type { BattleScript } from '../../script/events.ts'
-import { NEXT, refIn, scriptOf } from '../../script/testing.ts'
+import { DOUBLES_NEXT, doublesScriptOf, NEXT, refIn, scriptOf } from '../../script/testing.ts'
 import { battleState } from './battle-state.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 import type { EventOf } from './rules.ts'
@@ -77,6 +77,7 @@ describe('three send-ins on one side', () => {
     expect(skarmory && state.sendIn(skarmory)).toEqual({
       client: 3,
       slot: 1,
+      index: 0,
       out: { monId: 40, pos: 0, ref: DUGTRIO },
     })
     expect(state.partyMonIds('near')).toEqual([41, 40, 42])
@@ -103,7 +104,7 @@ describe('a faint', () => {
     expect(state.hpOf(SKARMORY)).toBe(0)
     expect(state.hpOf(DUGTRIO)).toBe(100)
     expect(state.inPlace(SKARMORY)).toEqual({ monId: 41, pos: 0 })
-    expect(dugtrio && state.sendIn(dugtrio)).toEqual({ client: 3, slot: 1 })
+    expect(dugtrio && state.sendIn(dugtrio)).toEqual({ client: 3, slot: 1, index: 0 })
     expect(state.inPlace(DUGTRIO)).toEqual({ monId: 40, pos: 0 })
   })
 })
@@ -178,5 +179,61 @@ describe('hpTo', () => {
       command: 'SC_OP_SUBTRACT_HP',
       args: [41, 99],
     })
+  })
+})
+
+// The invented double: the player's client 3 stands at positions 1 and 2, the opponent's client 2
+// at positions 0 and 3 (BtlMain_SetupAloneDouble's own order in the fixture). Alice's Dugtrio and
+// Skarmory lead from party slots 0 and 1, mon IDs 40 and 41; Gengar waits in slot 2, mon ID 42.
+describe('the Pokémon in place in a double', () => {
+  const doubleOf = (...lines: string[]) => doublesScriptOf('|turn|1', ...lines)
+  const LEFT_IN = doubleOf('|switch|p1a: Gengar|Gengar, M|100/100')
+  const dugtrio = refIn(LEFT_IN, 'near', 'Dugtrio')
+  const skarmory = refIn(LEFT_IN, 'near', 'Skarmory')
+  const gengar = refIn(LEFT_IN, 'near', 'Gengar')
+  const sendInAt = (script: BattleScript, line: number) =>
+    script.events.find(
+      (event): event is EventOf<'switchIn'> => event.kind === 'switchIn' && event.line === line,
+    )
+
+  // GetClientBattlePos: a client's n-th position in front is its n-th position of the setup.
+  it('gives both front Pokémon of each side their positions from the double’s setup', () => {
+    const state = battleState(LEFT_IN, REPLAY_NUMBERS.battle)
+    expect(state.inPlace(dugtrio)).toEqual({ monId: 40, pos: 1 })
+    expect(state.inPlace(skarmory)).toEqual({ monId: 41, pos: 2 })
+    expect(state.inPlace(refIn(LEFT_IN, 'far', 'Tyranitar'))).toEqual({ monId: 10, pos: 0 })
+    expect(state.inPlace(refIn(LEFT_IN, 'far', 'Zapdos'))).toEqual({ monId: 11, pos: 3 })
+    expect(state.inPlace(gengar)).toBeUndefined()
+  })
+
+  // ServerControl_SwitchInCore: BattleParty_Swap(party, position index, slot).
+  it('swaps a switch into the left with slot 0 and leaves the right one in slot 1', () => {
+    const state = battleState(LEFT_IN, REPLAY_NUMBERS.battle)
+    const event = sendInAt(LEFT_IN, DOUBLES_NEXT + 1)
+    expect(event && state.sendIn(event)).toEqual({
+      client: 3,
+      slot: 2,
+      index: 0,
+      out: { monId: 40, pos: 1, ref: dugtrio },
+    })
+    expect(state.partyMonIds('near')).toEqual([42, 41, 40])
+    expect(state.inPlace(gengar)).toEqual({ monId: 42, pos: 1 })
+    expect(state.inPlace(skarmory)).toEqual({ monId: 41, pos: 2 })
+    expect(state.inPlace(dugtrio)).toBeUndefined()
+  })
+
+  it('sends a Pokémon into the right after a faint there, with none sent back, into slot 1', () => {
+    const script = doubleOf(
+      '|faint|p1b: Skarmory',
+      '|upkeep',
+      '|switch|p1b: Gengar|Gengar, M|100/100',
+    )
+    const state = battleState(script, REPLAY_NUMBERS.battle)
+    state.follow({ kind: 'faint', line: 0, who: { ...skarmory, position: 'right' as const } })
+    const event = sendInAt(script, DOUBLES_NEXT + 3)
+    expect(event && state.sendIn(event)).toEqual({ client: 3, slot: 2, index: 1 })
+    expect(state.partyMonIds('near')).toEqual([40, 42, 41])
+    expect(state.inPlace(gengar)).toEqual({ monId: 42, pos: 2 })
+    expect(state.inPlace(dugtrio)).toEqual({ monId: 40, pos: 1 })
   })
 })

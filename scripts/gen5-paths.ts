@@ -33,6 +33,9 @@ export const GEN5_PATHS = {
   routineJson: `${REPO}/build/gen5/routine.json`,
   /** The test replays, as Showdown's replay JSON, that the moment script can play (#106). */
   replays: `${REPO}/test/fixtures/replays`,
+  /** The doubles test replays, apart so that the runs over every test replay leave them out
+   * (#157); the run scripts play them by ID (#167). */
+  doublesReplays: `${REPO}/test/fixtures/replays/doubles`,
   /** The census replays the run scripts can play too: no spec or page reads them as a set (#159). */
   censusReplays: `${REPO}/test/fixtures/gen5-census`,
 }
