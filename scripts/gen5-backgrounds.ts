@@ -38,7 +38,8 @@ async function entriesOf(options: BackgroundsOptions): Promise<(background: stri
   const { replay } = await momentTeam(options.team, numbers)
   if (replay === undefined) throw new Error(`the test replay ${options.team.id} gave no blocks`)
   const routine = readRoutine()
-  return (background) => entryRun({ ...replay, background }, numbers, routine, options)
+  return (background) =>
+    entryRun({ ...replay, background }, numbers, routine, { disc: options.disc })
 }
 
 /** Boots the game to the park and gives the state there; undefined when the run failed. */
