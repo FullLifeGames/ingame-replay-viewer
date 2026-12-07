@@ -32,6 +32,7 @@ const conditionRow = putIn(`${HANDLERS}/condition_effects.c`, 'message row')
 const conditionItemRow = putIn(`${HANDLERS}/condition_effects.c`, 'item row')
 const conditionString = putIn(`${HANDLERS}/condition_effects.c`, 'StrSetup set')
 const flowStandard = putIn(FLOW, 'PutMsg SC_MSG_STD')
+const posString = putIn(`${HANDLERS}/pos_handlers.c`, 'StrSetup set')
 
 /** A status starts: the line GetConditionAddMessage picks by condition, bad poison apart. */
 const added = (label: string) => setLine(label, conditionPicked('GetConditionAddMessage'))
@@ -92,6 +93,23 @@ const CONDITION_LINES = {
   trapped: setLine('CanNoLongerEscape', moveString('HandlerSpiderWeb')),
   destinyBond: setLine('TryingTakeItsFoe', moveString('HandlerDestinyBondReady')),
   destinyBondTook: setLine('TookItsAttackerDown', moveString('HandlerDestinyBondDamage')),
+} as const satisfies Record<string, Gen5Line>
+
+/** The conditions that last across turns (#162): Leech Seed as it is sown and as it saps
+ * (ConditionEndTurnLeechSeed), Wish as it comes true (HandlerPosWish), Wrap as it binds
+ * (HandlerBindTextSet), hurts (ConditionEndTurnBind) and lets go, Encore as it starts
+ * (HandlerEncore) and ends, and Taunt as it starts and wears off. */
+const LASTING_LINES = {
+  seeded: added('Seeded'),
+  sapped: setLine('SHealthSappedBy', conditionPicked('ConditionEndTurnLeechSeed')),
+  wishCameTrue: setLine('SWishCameTrue', posString('HandlerPosWish')),
+  wrapped: setLine('WrappedBy', movePicked('HandlerBindTextSet')),
+  hurtByBind: setLine('HurtBy', conditionString('ConditionEndTurnBind')),
+  freedFromBind: cured('FreedFrom'),
+  encored: setLine('ReceivedEncore', moveString('HandlerEncore')),
+  encoreEnded: cured('SEncoreEnded'),
+  taunted: added('FellTaunt'),
+  tauntWoreOff: cured('STauntWoreOff'),
 } as const satisfies Record<string, Gen5Line>
 
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row
@@ -194,6 +212,7 @@ export const GEN5_EFFECT_LINES = {
   ...STATUS_LINES,
   ...REST_AND_CONFUSION_LINES,
   ...CONDITION_LINES,
+  ...LASTING_LINES,
   ...STAT_LINES,
   ...FIELD_LINES,
   ...ITEM_AND_ABILITY_LINES,

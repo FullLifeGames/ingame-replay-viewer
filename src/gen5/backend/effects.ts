@@ -1,6 +1,6 @@
 // The one dispatch from an effect's kind and cause to the module that copies its server function
 // (#109, lane plan 109-5): multi-hit.ts (#162), absorb.ts, status.ts, abilities.ts, stats.ts,
-// field.ts, items.ts, swap.ts, substitute.ts, move-effects.ts and conditions.ts (#162) each give
+// field.ts, items.ts, swap.ts, substitute.ts, move-effects.ts, conditions.ts and residual.ts (#162) each give
 // their commands or undefined for a cause not their own. A multi-hit's hits come first, as no other
 // module may write them. The absorbing abilities (#142) and the abilities come before the stats:
 // each writes a raise or a drop with no cause, and only theirs add the pop-up's end. An event that
@@ -16,6 +16,7 @@ import { FIELD_SEQUENCES } from './field.ts'
 import { ITEM_SEQUENCES } from './items.ts'
 import { MOVE_EFFECT_SEQUENCES } from './move-effects.ts'
 import { MULTI_HIT_SEQUENCES } from './multi-hit.ts'
+import { RESIDUAL_SEQUENCES } from './residual.ts'
 import { STAT_SEQUENCES } from './stats.ts'
 import { STATUS_SEQUENCES } from './status.ts'
 import { SUBSTITUTE_SEQUENCES } from './substitute.ts'
@@ -34,6 +35,7 @@ const EFFECT_SEQUENCES: readonly Sequences[] = [
   SUBSTITUTE_SEQUENCES,
   MOVE_EFFECT_SEQUENCES,
   CONDITION_SEQUENCES,
+  RESIDUAL_SEQUENCES,
 ]
 
 /** The commands of the first record that writes `event`, or undefined where none does. */

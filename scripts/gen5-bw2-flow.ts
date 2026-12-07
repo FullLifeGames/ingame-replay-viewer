@@ -22,6 +22,7 @@ export const FLOW_SOURCES = {
   abilitiesC: 'src/battle/handler/ability_handlers.c',
   sideC: 'src/battle/handler/side_handlers.c',
   conditionsC: 'src/battle/handler/condition_effects.c',
+  posC: 'src/battle/handler/pos_handlers.c',
 }
 
 /** The texts of FLOW_SOURCES by role. */

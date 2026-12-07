@@ -54,6 +54,8 @@ export const POKEBW2_FILES: readonly string[] = [
   // The C that puts the effects' lines (#109): Stealth Rock's hit and the conditions' pickers.
   'src/battle/handler/side_handlers.c',
   'src/battle/handler/condition_effects.c',
+  // The position handlers, for the line of a Wish that comes true (#162).
+  'src/battle/handler/pos_handlers.c',
   // Perish Song's move data, for the turns of its condition (#162).
   'res/moves/perish_song/data.json',
   // Wrap's move data and the conditions' makers, for the values of the conditions that last

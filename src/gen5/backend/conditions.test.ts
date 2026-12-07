@@ -6,6 +6,7 @@ import { CONDITION_SEQUENCES } from './conditions.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { cmd, constant, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
 import { GEN5_LINES, lineId } from './lines.ts'
+import { gen5Move } from './names.ts'
 import { writeScript } from './moves.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
@@ -16,7 +17,7 @@ const DUGTRIO = NEAR.firstMonId
 const TYRANITAR = FAR.firstMonId
 const PERISH = constant('CONDITION_PERISH_SONG')
 const MEAN_LOOK = constant('CONDITION_MEAN_LOOK')
-const { perishSong, trapper } = NUMBERS.effects.moveConditions
+const { perishSong, trapper, encore, taunt } = NUMBERS.effects.moveConditions
 
 const line = (name: keyof typeof GEN5_EFFECT_LINES, ...args: number[]): ServerCommand => {
   const which = GEN5_EFFECT_LINES[name]
@@ -157,5 +158,78 @@ describe('Destiny Bond', () => {
     ])
     expect(written(3, ...lines)).toEqual([])
     expect(written(4, ...lines)).toEqual(faintPokemon(DUGTRIO))
+  })
+})
+
+// Scene: Shuckle's Encore holds Vileplume to Sleep Powder, which it used earlier in the turn, and
+// later ends (gen3randombattle-2717609379, lines 928 to 932 and 960). HandlerEncore adds the
+// condition with the move it holds and a turn more for a target that used its move this turn
+// (AddTurnCondition), with its own line; the condition's end says so (Condition_SetCureMessage).
+describe('Encore', () => {
+  const ENCORE = constant('CONDITION_ENCORE')
+  const CRUNCH = gen5Move('Crunch')
+
+  it('sets the condition by the move it holds, a turn longer for a target that acted', () => {
+    const all = writes(
+      '|move|p2a: Tyranitar|Crunch|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|60/100',
+      '|move|p1a: Dugtrio|Encore|p2a: Tyranitar',
+      '|-start|p2a: Tyranitar|Encore',
+    )
+    const value = encore.base + encore.acted + encore.perMove * CRUNCH
+    expect(writtenAt(all, 3)).toEqual([
+      cmd('SC_OP_SET_CONDITION', TYRANITAR, ENCORE, value),
+      line('encored', TYRANITAR),
+    ])
+  })
+
+  it("sets the handler's turns for a target that has not acted this turn", () => {
+    const all = writes(
+      '|move|p2a: Tyranitar|Crunch|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|60/100',
+      '|',
+      '|upkeep',
+      '|turn|2',
+      '|move|p1a: Dugtrio|Encore|p2a: Tyranitar',
+      '|-start|p2a: Tyranitar|Encore',
+    )
+    const value = encore.base + encore.perMove * CRUNCH
+    expect(writtenAt(all, 6)).toEqual([
+      cmd('SC_OP_SET_CONDITION', TYRANITAR, ENCORE, value),
+      line('encored', TYRANITAR),
+    ])
+  })
+
+  it('has no sequence for an Encore on a Pokémon that used no move', () => {
+    const all = writes('|move|p1a: Dugtrio|Encore|p2a: Tyranitar', '|-start|p2a: Tyranitar|Encore')
+    expect(writtenAt(all, 1)).toBeUndefined()
+  })
+
+  it('says the Encore ended', () => {
+    expect(writtenAt(writes('|-end|p2a: Tyranitar|Encore'), 0)).toEqual([
+      line('encoreEnded', TYRANITAR),
+    ])
+  })
+})
+
+// Scene: Taunt takes hold of Malekith (smogtours-gen4ou-690421, line 29) and wears off (the census
+// shape). HandlerTaunt adds the condition with its turns (BtlCalc_MakeTurnCondition) and no line
+// of its own, so GetConditionAddMessage's follows; its end says so (Condition_SetCureMessage).
+describe('Taunt', () => {
+  it("sets the condition with the handler's turns, then says the target fell for it", () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Taunt|p2a: Tyranitar',
+      '|-start|p2a: Tyranitar|move: Taunt',
+    )
+    expect(writtenAt(all, 1)).toEqual([
+      cmd('SC_OP_SET_CONDITION', TYRANITAR, constant('CONDITION_TAUNT'), taunt.base),
+      line('taunted', TYRANITAR),
+    ])
+  })
+
+  it('says the Taunt wore off', () => {
+    expect(writtenAt(writes('|-end|p2a: Tyranitar|move: Taunt'), 0)).toEqual([
+      line('tauntWoreOff', TYRANITAR),
+    ])
   })
 })

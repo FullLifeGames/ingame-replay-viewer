@@ -38,6 +38,7 @@ export const HAND_LISTS_INPUT: FlowInput = {
   }),
   itemsC: eventC('sItemEventAddTable', 'numHandlers', { HandlerOrb: ['ITEM_LIFE_ORB'] }),
   sideC: '',
+  posC: '',
   flowC: `void WeatherHurts(BtlServerFlow *flow, u32 weather) {
     switch (weather) {
     case BTL_WEATHER_HAIL:

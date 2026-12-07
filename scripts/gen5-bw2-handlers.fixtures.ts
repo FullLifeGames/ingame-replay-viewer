@@ -67,6 +67,14 @@ static void HandlerPerishSongStart(BattleEventItem *item, BtlServerFlow *flow, u
     BattleHandler_StrSetup(&message->string, BTL_HANDLER_STRING_STANDARD, 25);
 }
 
+static void HandlerBindTextSet(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    case MOVE_WRAP: message = 109; break;
+}
+
+static void HandlerEncore(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 112);
+}
+
 static void HandlerSpiderWeb(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 103);
 }
@@ -281,7 +289,20 @@ static void HandlerSideSpikes(u8 side, BattleEventItem *item, BtlServerFlow *flo
     BattleHandler_StrSetup(&damage->string, 6, 66);
 }
 `,
+  posC: `// Invented
+static void HandlerPosWish(BattleEventItem *item, BtlServerFlow *flow, u8 pos, s32 *work) {
+    BattleHandler_StrSetup(&recover->string, 6, 108);
+}
+`,
   conditionsC: `// Invented
+static void ConditionEndTurnBind(BtlServerFlow *flow, BattleMon *mon, u8 monId) {
+    BattleHandler_StrSetup(&damage->string, 6, 110);
+}
+
+static void ConditionEndTurnLeechSeed(BtlServerFlow *flow, BattleMon *mon, u8 monId) {
+    message = 107;
+}
+
 static void PerishSongMessage(BtlServerFlow *flow, BattleMon *mon, u8 turns) {
     BattleHandler_StrSetup(&message->string, 6, 102);
 }
@@ -304,7 +325,8 @@ static s32 GetConditionDamageMessage(u32 condition) {
 static const ConditionCureMessage sConditionCureMessages[] = {
     { CONDITION_PARALYSIS, 78, 100 }, { CONDITION_SLEEP, 36, 84 }, { CONDITION_TORMENT, 13, -1 },
     { CONDITION_POISON, 82, 92 },
-    { CONDITION_FREEZE, 22, 98 }, { CONDITION_BURN, 80, 88 },
+    { CONDITION_FREEZE, 22, 98 }, { CONDITION_BURN, 80, 88 }, { CONDITION_TAUNT, 115, -1 },
+    { CONDITION_ENCORE, 113, -1 }, { CONDITION_BIND, 111, 111 },
 };
 
 static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
@@ -321,6 +343,12 @@ static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
         break;
     case CONDITION_CONFUSION:
         message = 85;
+        break;
+    case CONDITION_TAUNT:
+        message = 114;
+        break;
+    case CONDITION_LEECH_SEED:
+        message = 106;
         break;
     case CONDITION_BURN:
         message = 11;

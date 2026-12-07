@@ -93,12 +93,12 @@ describe('putIds of a message table', () => {
   } as const
 
   it("gives each row's message, the second of its columns", () => {
-    expect(putIds(FLOW_INPUT, source)).toEqual([78, 36, 13, 82, 22, 80])
+    expect(putIds(FLOW_INPUT, source)).toEqual([78, 36, 13, 82, 22, 80, 115, 113, 111])
   })
 
   it("gives each row's line of a cure by an item, the third of its columns, and no -1", () => {
     const byItem = { ...source, put: 'item row' } as const
-    expect(putIds(FLOW_INPUT, byItem)).toEqual([100, 84, 92, 98, 88])
+    expect(putIds(FLOW_INPUT, byItem)).toEqual([100, 84, 92, 98, 88, 111])
   })
 
   it('refuses a file without the table, and a message that is no literal', () => {
@@ -311,6 +311,16 @@ describe('checkLineSources on the lines of #162', () => {
     ['destinyBond', 'TryingTakeItsFoe', 'HandlerDestinyBondReady'],
     ['destinyBondTook', 'TookItsAttackerDown', 'HandlerDestinyBondDamage'],
     ['hitCount', 'HitTimeS', 'ServerControl_DamageMultiHit'],
+    ['seeded', 'Seeded', 'GetConditionAddMessage'],
+    ['sapped', 'SHealthSappedBy', 'ConditionEndTurnLeechSeed'],
+    ['wishCameTrue', 'SWishCameTrue', 'HandlerPosWish'],
+    ['wrapped', 'WrappedBy', 'HandlerBindTextSet'],
+    ['hurtByBind', 'HurtBy', 'ConditionEndTurnBind'],
+    ['freedFromBind', 'FreedFrom', 'sConditionCureMessages'],
+    ['encored', 'ReceivedEncore', 'HandlerEncore'],
+    ['encoreEnded', 'SEncoreEnded', 'sConditionCureMessages'],
+    ['taunted', 'FellTaunt', 'GetConditionAddMessage'],
+    ['tauntWoreOff', 'STauntWoreOff', 'sConditionCureMessages'],
   ] as const)('names %s (%s) when %s holds another line', (name, end, fn) => {
     const line = GEN5_EFFECT_LINES[name]
     expect(line.label.endsWith(`_Text_${end}`)).toBe(true)

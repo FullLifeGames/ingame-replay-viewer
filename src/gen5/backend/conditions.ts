@@ -1,13 +1,15 @@
 // The server's sequences of the conditions that Gen 2's test replays hold (#162): Perish Song as it
 // is sung, its count at each turn's end and its count of 0, Mean Look's trap, and Destiny Bond as
-// its user readies it and as it takes the attacker down. Each stands in the order pokebw2's
+// its user readies it and as it takes the attacker down; and Encore and Taunt as they start and
+// end. Each stands in the order pokebw2's
 // src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c and
 // src/battle/handler/condition_effects.c put it into the queue; a count of 0 faints its Pokémon at
 // the log's faint (faints.ts). Pure: every number of the game comes in from build/gen5/bw2.json.
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { battleConstant, type EffectScene, message, type Sequences } from './effect-scene.ts'
 import { faintPokemon, isDestinyBondTaking } from './faints.ts'
-import { causeId, conditionCauseId, effectId } from './names.ts'
+import { sameRef } from './hits.ts'
+import { causeId, conditionCauseId, effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** The moves whose handler is HandlerSpiderWeb, by @pkmn's Gen 5 move ID. */
@@ -90,9 +92,66 @@ function destinyBondTaking(scene: EffectScene, event: EventOf<'effectActivate'>)
   ]
 }
 
+/** Whether `who` used its move this turn before the event (the turn flag the server sets after a
+ * fight action), and the last move it used before the event. */
+function movesOf({ events, at }: EffectScene, who: EventOf<'effectStart'>['who']) {
+  let acted = false
+  let thisTurn = true
+  for (const event of events.slice(0, at).reverse()) {
+    if (event.kind === 'turn') thisTurn = false
+    const actor = event.kind === 'move' ? event.user : event.kind === 'cant' ? event.who : undefined
+    const own = actor !== undefined && sameRef(actor, who)
+    if (own && thisTurn) acted = true
+    if (own && event.kind === 'move') return { acted, last: event.move }
+  }
+  return { acted, last: undefined }
+}
+
+/** HandlerEncore through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the move it holds
+ * at the handler's turns, a turn more for a target that acted (AddTurnCondition), then its line.
+ * HandlerTaunt the same with BtlCalc_MakeTurnCondition and GetConditionAddMessage's line. */
+function encoreOrTaunt(scene: EffectScene, event: EventOf<'effectStart'>) {
+  const id = effectId('move', event.effect.name)
+  const who = scene.state.inPlace(event.who)
+  const { acted, last } = movesOf(scene, event.who)
+  const { encore, taunt } = scene.numbers.effects.moveConditions
+  const turn = (base: number, step: number) => base + (acted ? step : 0)
+  if (who === undefined || event.cause !== undefined) return undefined
+  if (id === 'encore' && last !== undefined) {
+    const value = turn(encore.base, encore.acted) + encore.perMove * gen5Move(last)
+    return [
+      setCondition(scene, who.monId, 'CONDITION_ENCORE', value),
+      message(scene, LINES.encored, [who.monId]),
+    ]
+  }
+  if (id !== 'taunt' || event.effect.kind !== 'move') return undefined
+  const value = turn(taunt.base, taunt.acted)
+  return [
+    setCondition(scene, who.monId, 'CONDITION_TAUNT', value),
+    message(scene, LINES.taunted, [who.monId]),
+  ]
+}
+
+/** The end of Encore or Taunt with its turns (ConditionCured): Condition_SetCureMessage's line. */
+function encoreOrTauntEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
+  const id = effectId('move', event.effect.name)
+  const who = scene.state.inPlace(event.who)
+  const line = id === 'encore' ? LINES.encoreEnded : id === 'taunt' ? LINES.tauntWoreOff : undefined
+  if (line === undefined || who === undefined || event.silent === true) return undefined
+  return [message(scene, line, [who.monId])]
+}
+
+/** SC_OP_SET_CONDITION of the condition `name` on the Pokémon `monId` with `value`. */
+const setCondition = (scene: EffectScene, monId: number, name: string, value: number) => ({
+  command: 'SC_OP_SET_CONDITION',
+  args: [monId, battleConstant(scene, name), value],
+})
+
 /** The conditions' sequences by the kind of event they write. */
 export const CONDITION_SEQUENCES = {
-  effectStart: (scene, event) => perishStart(scene, event) ?? trapped(scene, event),
+  effectStart: (scene, event) =>
+    perishStart(scene, event) ?? trapped(scene, event) ?? encoreOrTaunt(scene, event),
+  effectEnd: encoreOrTauntEnd,
   fieldActivate: perishSong,
   singleMove: destinyBondReady,
   effectActivate: destinyBondTaking,

@@ -10,6 +10,7 @@ const MOVES = 'src/battle/handler/move_handlers.c'
 const ABILITIES = 'src/battle/handler/ability_handlers.c'
 const SIDE = 'src/battle/handler/side_handlers.c'
 const CONDITIONS = 'src/battle/handler/condition_effects.c'
+const POS = 'src/battle/handler/pos_handlers.c'
 
 const SET = 'PutMsg SC_MSG_SET'
 const STRING = 'StrSetup set'
@@ -168,6 +169,16 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   trapped: ['Bank0018_Text_CanNoLongerEscape', MOVES, 'HandlerSpiderWeb', STRING],
   destinyBond: ['Bank0018_Text_TryingTakeItsFoe', MOVES, 'HandlerDestinyBondReady', STRING],
   destinyBondTook: ['Bank0018_Text_TookItsAttackerDown', MOVES, 'HandlerDestinyBondDamage', STRING],
+  seeded: ['Bank0018_Text_Seeded', CONDITIONS, 'GetConditionAddMessage', PICKED],
+  sapped: ['Bank0018_Text_SHealthSappedBy', CONDITIONS, 'ConditionEndTurnLeechSeed', PICKED],
+  wishCameTrue: ['Bank0018_Text_SWishCameTrue', POS, 'HandlerPosWish', STRING],
+  wrapped: ['Bank0018_Text_WrappedBy', MOVES, 'HandlerBindTextSet', PICKED],
+  hurtByBind: ['Bank0018_Text_HurtBy', CONDITIONS, 'ConditionEndTurnBind', STRING],
+  freedFromBind: ['Bank0018_Text_FreedFrom', CONDITIONS, 'sConditionCureMessages', ROW],
+  encored: ['Bank0018_Text_ReceivedEncore', MOVES, 'HandlerEncore', STRING],
+  encoreEnded: ['Bank0018_Text_SEncoreEnded', CONDITIONS, 'sConditionCureMessages', ROW],
+  taunted: ['Bank0018_Text_FellTaunt', CONDITIONS, 'GetConditionAddMessage', PICKED],
+  tauntWoreOff: ['Bank0018_Text_STauntWoreOff', CONDITIONS, 'sConditionCureMessages', ROW],
   absorbHeal: ['Bank0018_Text_SHpRestored', ABILITIES, 'CommonTypeRecoverHP', STRING],
   noEffect: ['Bank0018_Text_DoesntAffect', ABILITIES, 'CommonTypeRecoverHP', STRING],
   flashFire: ['Bank0018_Text_PowerSFireType', ABILITIES, 'HandlerFlashFireCheckNoEffect', STRING],
@@ -182,7 +193,8 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
 // Scene: a status, a stat stage, a weather's damage, a hazard, an item, an ability and a move's
 // effect each print the game's own line, put or picked by the server function or the handler the
 // backend copies (#109), and so does Solar Beam's charge in sun (#110) and an ability that takes a
-// move in (#142), and the conditions of Gen 2's test replays and a multi-hit's count (#162). The
+// move in (#142), and the conditions of Gen 2's test replays, a multi-hit's count and the conditions that last across
+// turns (#162). The
 // generator holds each label to that C.
 describe('GEN5_EFFECT_LINES', () => {
   it('names each line by its label, its bank and the C that puts or picks it', () => {
