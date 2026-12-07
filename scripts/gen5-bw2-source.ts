@@ -56,6 +56,10 @@ export const POKEBW2_FILES: readonly string[] = [
   'src/battle/handler/condition_effects.c',
   // Perish Song's move data, for the turns of its condition (#162).
   'res/moves/perish_song/data.json',
+  // Wrap's move data and the conditions' makers, for the values of the conditions that last
+  // across turns (#162).
+  'res/moves/wrap/data.json',
+  'src/battle/battle_condition.c',
   // The direct entry's (#97): symbols, link files, the boot, the structs and the constants.
   'config/b2_us/arm9/symbols.txt',
   'config/b2_us/arm9/overlays/ov162/symbols.txt',
