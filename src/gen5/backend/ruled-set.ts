@@ -10,7 +10,6 @@
 // 5 lacks is listed (D6), and so is a member the log reveals no move, item or ability of, with what
 // the rule gave it (D4). Pure.
 import { heldItemDetail, unrevealedSetDetail } from '../../script/details-team.ts'
-import type { Side } from '../../script/types.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { effectId, generation } from './names.ts'
 import type { RevealedSet } from './revealed.ts'
@@ -27,12 +26,11 @@ export interface RuledSet {
   readonly moves: readonly string[]
 }
 
-/** A member as the rule reads it: what the log reveals, its species, and its side and the line
- * where the log first shows it, where the list names what the rule gave it. */
+/** A member as the rule reads it: what the log reveals, its species, and the line where the log
+ * first shows it, where the list names what the rule gave it. */
 export interface RuledMember {
   readonly set: RevealedSet
   readonly species: string
-  readonly side: Side
   readonly line: number
 }
 

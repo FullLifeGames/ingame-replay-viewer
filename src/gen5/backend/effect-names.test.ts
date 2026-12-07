@@ -16,7 +16,7 @@ const CONSTANTS = {
 describe('gen5Weather', () => {
   it('names the weather Black 2 lacks with its line', () => {
     expect(() => gen5Weather(CONSTANTS, 'Snow', 12)).toThrow(
-      new Error('Black 2 has no weather Snow (line 12)'),
+      new Error('Black 2 has no weather Snow (log line 13)'),
     )
   })
 

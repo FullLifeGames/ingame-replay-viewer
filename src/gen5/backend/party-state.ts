@@ -12,6 +12,7 @@
 // front's slot to the front's slot. A send-in that the game's party cannot follow fails by its log
 // line and species.
 import type { BattleScript } from '../../script/events.ts'
+import { logLine } from '../../script/lines.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
 import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
@@ -146,7 +147,7 @@ export function partyState(
     front: (side) => frontOf(party, side),
     sendIn(event) {
       const why = inRefusal(party, event.who) ?? backRefusal(party, event)
-      if (why !== undefined) throw new Error(`line ${String(event.line)}: ${why}`)
+      if (why !== undefined) throw new Error(`${logLine(event.line)}: ${why}`)
       const { side, index } = event.who
       const poser = fainted.has(refKey(event.who)) ? disguisedFaint(party, event.who) : undefined
       if (poser !== undefined) {
@@ -170,7 +171,7 @@ export function partyState(
       if (gameRefOf(party, event.replaces).index !== held.index) {
         const ends = speciesOf(script, event.replaces)
         const why = `the log ends the disguise of ${ends}; the game holds ${speciesOf(script, held)}`
-        throw new Error(`line ${String(event.line)}: ${why} in place`)
+        throw new Error(`${logLine(event.line)}: ${why} in place`)
       }
       aliases.set(side, event.who.index)
     },

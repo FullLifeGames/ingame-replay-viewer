@@ -155,3 +155,17 @@ describe('a member whose moves, item and ability the log never shows', () => {
     )
   })
 })
+
+// Scene: the visitor reads the heading, the counts and each row's detail of both replays. The
+// list's own words write one apostrophe, the straight one of the kind words and the counts (#170,
+// the tester's point 8); a name a detail quotes keeps its own.
+describe("the list's apostrophe", () => {
+  it('is the straight one in every word of the list', () => {
+    const rows = [...ROWS, ...GEN4_ROWS]
+    const { heading, counts } = notShownList(rows)
+    const details = rows.flatMap(({ detail }) => (detail === undefined ? [] : [detail]))
+    const words = [heading, ...counts, ...details].map((text) => text.replace(/"[^"]*"/g, '""'))
+    expect(words.filter((text) => text.includes('\u2019'))).toEqual([])
+    expect(words.some((text) => text.includes("'"))).toBe(true)
+  })
+})

@@ -14,6 +14,7 @@ import type { StatusName } from '@pkmn/data'
 
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import { HP_SCALE, scaleHp } from '../../script/hp-scale.ts'
+import { logLine } from '../../script/lines.ts'
 import type { HpFraction, PokemonRef, Side } from '../../script/types.ts'
 import { singleBattlePos } from '../battle-mons.ts'
 import type { BattleNumbers } from '../bw2-numbers.ts'
@@ -157,7 +158,7 @@ export function battleState(
       if (place !== undefined) return place
       const name = speciesOf(script, ref)
       throw new Error(
-        `line ${String(line)}: the log names ${name}, which the game does not hold in place`,
+        `${logLine(line)}: the log names ${name}, which the game does not hold in place`,
       )
     },
     targetOf: (ref) => party.targetOf(ref),

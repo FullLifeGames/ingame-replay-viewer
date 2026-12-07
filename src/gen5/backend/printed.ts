@@ -4,6 +4,7 @@
 // in a block of its own (lane plan D4). A printed block sends the carrier line, and the page
 // writes the text over it before the window streams it (src/gen5/text-box.ts). Pure: every number
 // of the game comes in from build/gen5/bw2.json.
+import { logLine } from '../../script/lines.ts'
 import type { FontNumbers, TextBoxNumbers, TextNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
@@ -37,7 +38,7 @@ function widthOf(text: string, { advances, line }: Measure): number {
   for (const char of text) {
     const advance = advances[char]
     if (advance === undefined) {
-      throw new Error(`font 0 has no advance for "${char}" (line ${String(line)})`)
+      throw new Error(`font 0 has no advance for "${char}" (${logLine(line)})`)
     }
     sum += advance
   }

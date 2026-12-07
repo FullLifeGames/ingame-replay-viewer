@@ -233,13 +233,15 @@ describe('newBlocks', () => {
   })
 
   it('stops by name when an earlier block changes', () => {
-    expect(() => newBlocks(blocksOf(1, 2), blocksOf(1, 5, 3))).toThrow(/block b2 \(lines 12, 13\)/)
+    expect(() => newBlocks(blocksOf(1, 2), blocksOf(1, 5, 3))).toThrow(
+      /block b2 \(log lines 13, 14\)/,
+    )
     const printed = blocksOf(1, 2).map((block) => ({ ...block, print: 'Bob forfeited.' }))
-    expect(() => newBlocks(printed, blocksOf(1, 2))).toThrow(/block b1 \(lines 10, 11\)/)
+    expect(() => newBlocks(printed, blocksOf(1, 2))).toThrow(/block b1 \(log lines 11, 12\)/)
   })
 
   it('stops by name when the build holds fewer blocks than were played', () => {
-    expect(() => newBlocks(blocksOf(1, 2), blocksOf(1))).toThrow(/block b2 \(lines 12, 13\)/)
+    expect(() => newBlocks(blocksOf(1, 2), blocksOf(1))).toThrow(/block b2 \(log lines 13, 14\)/)
   })
 })
 

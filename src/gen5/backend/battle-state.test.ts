@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { logLine } from '../../script/lines.ts'
 
 import type { BattleScript } from '../../script/events.ts'
 import { NEXT, refIn, scriptOf } from '../../script/testing.ts'
@@ -58,10 +59,10 @@ describe('the Pokémon in place', () => {
     const state = battleState(SCRIPT, REPLAY_NUMBERS.battle)
     expect(state.placed(DUGTRIO, 12)).toEqual({ monId: 40, pos: 0 })
     expect(() => state.placed(SKARMORY, 12)).toThrow(
-      new Error('line 12: the log names Skarmory, which the game does not hold in place'),
+      new Error('log line 13: the log names Skarmory, which the game does not hold in place'),
     )
     expect(() => state.placed({ side: 'far', index: 9 }, 12)).toThrow(
-      new Error('line 12: the log names Pokémon 9, which the game does not hold in place'),
+      new Error('log line 13: the log names Pokémon 9, which the game does not hold in place'),
     )
   })
 })
@@ -111,7 +112,7 @@ describe('a faint', () => {
 // plan D1).
 describe('a send-in the game cannot follow', () => {
   const [skarmoryIn, afterFaint, again] = sendInsOf(FAINT)
-  const at = (event: { line: number } | undefined) => `line ${String(event?.line)}`
+  const at = (event: { line: number } | undefined) => logLine(Number(event?.line))
 
   it('refuses a Pokémon the side’s party does not hold', () => {
     const state = battleState(SCRIPT, REPLAY_NUMBERS.battle)

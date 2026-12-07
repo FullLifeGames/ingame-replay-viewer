@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { logLine } from '../../script/lines.ts'
 
 import type { ScriptEvent } from '../../script/events.ts'
 import { NEXT, scriptOf } from '../../script/testing.ts'
@@ -209,7 +210,7 @@ describe('blocksOf', () => {
 
   it('fails by name on a command that alone passes the room', () => {
     expect(() => blocksOf(writtenOf(actionsOf(TURN)), { ...ROOM, room: 5 })).toThrow(
-      `SC_MOVE_MSG (line ${String(NEXT + 2)}) packs to more bytes than a block holds`,
+      `SC_MOVE_MSG (${logLine(NEXT + 2)}) packs to more bytes than a block holds`,
     )
   })
 })

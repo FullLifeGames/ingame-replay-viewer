@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { logLine } from '../../script/lines.ts'
 
 import {
   emptyMessageDetail,
@@ -34,7 +35,7 @@ describe('ruleOf', () => {
   it('fails by name on an event kind with no Gen 5 rule', { timeout: FIRST_LOG_LIMIT }, () => {
     const unknown = { kind: 'notAKind', line: NEXT } as unknown as ScriptEvent
     expect(() => ruleOf(unknown)).toThrow(
-      `no Gen 5 rule for the event kind notAKind (line ${String(NEXT)})`,
+      `no Gen 5 rule for the event kind notAKind (${logLine(NEXT)})`,
     )
     const { events } = scriptOf('|turn|1')
     expect(() => outcomesOf([...events, unknown])).toThrow(

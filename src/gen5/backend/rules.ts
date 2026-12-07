@@ -14,6 +14,7 @@ import {
 } from '../../script/details.ts'
 import { tie, won } from '../../script/end-words.ts'
 import type { ScriptEvent } from '../../script/events.ts'
+import { logLine } from '../../script/lines.ts'
 import { type Gen5Fallback, lineFallback, unplayedFallback } from './fallbacks.ts'
 import { olderCantDetail, olderStartDetail } from './older.ts'
 
@@ -128,7 +129,7 @@ export function ruleOf(event: ScriptEvent): Rule<ScriptEvent['kind']> {
   const rules = RULES as unknown as Partial<Record<string, Rule<ScriptEvent['kind']>>>
   const rule = rules[event.kind]
   if (rule === undefined) {
-    throw new Error(`no Gen 5 rule for the event kind ${event.kind} (line ${String(event.line)})`)
+    throw new Error(`no Gen 5 rule for the event kind ${event.kind} (${logLine(event.line)})`)
   }
   return rule
 }

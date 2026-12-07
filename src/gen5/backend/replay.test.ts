@@ -132,7 +132,7 @@ describe('a Gen 5 replay from a battle script', () => {
     expect(replay.trainers).toEqual({ player: 'tizio potente ao', opponent: 'Mona?' })
     expect(replay.parties.opponent[0]?.ot.name).toBe('Mona?')
     expect(replay.fallbacks.filter((one) => one.kind === 'character')).toEqual([
-      { line: 4, kind: 'character', detail: 'the far trainer’s name "Monaï" shows "?" for "ï"' },
+      { line: 4, kind: 'character', detail: `the far trainer's name "Monaï" shows "?" for "ï"` },
     ])
   })
 
@@ -286,10 +286,10 @@ const cutsOf = (script: BattleScript, rooms: Partial<Rooms>) =>
 describe('a name past the room the game keeps for it', () => {
   it('a trainer’s name past the game’s room lists a name fallback that names the shown name', () => {
     expect(cutsOf(SUN_RAIN, { opponent: 4 })).toEqual([
-      { line: 5, kind: 'name', detail: 'the far trainer’s name "abc2158" shows as "abc"' },
+      { line: 5, kind: 'name', detail: `the far trainer's name "abc2158" shows as "abc"` },
     ])
     expect(cutsOf(SUN_RAIN, { player: 6 })).toEqual([
-      { line: 4, kind: 'name', detail: 'the near trainer’s name "isolatedstar" shows as "isola"' },
+      { line: 4, kind: 'name', detail: `the near trainer's name "isolatedstar" shows as "isola"` },
     ])
   })
 

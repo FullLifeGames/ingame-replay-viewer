@@ -1,11 +1,12 @@
 // The words of the details about the teams (#170), beside the event words of details.ts: one
 // table, split by the file ceiling. Black 2's backend calls them for a Pokémon's set, item, name
 // and moves, a team's size, a lead's ability and an avatar. A row's log line already shows whose
-// Pokémon or team it is, so a detail names a Pokémon by its species and no side.
+// Pokémon or team it is, so a detail names a Pokémon by its species and no side. Every word of the
+// table writes the straight apostrophe, as the list's kind words and counts do.
 import type { Side } from './types.ts'
 
 /** How a detail names a trainer's name; the two trainers have no species to tell them apart. */
-export const trainerNameWords = (side: Side): string => `the ${side} trainer’s name`
+export const trainerNameWords = (side: Side): string => `the ${side} trainer's name`
 
 /** How a detail names a Pokémon's name. */
 export const monNameWords = (species: string): string => `${species}'s name`

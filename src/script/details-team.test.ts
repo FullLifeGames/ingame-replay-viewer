@@ -72,7 +72,7 @@ describe('the details of a party row', () => {
 // shows "?" in its place (#142, #170).
 describe('the details of a name', () => {
   it('name a trainer by side and a Pokémon by species', () => {
-    expect(trainerNameWords('near')).toBe('the near trainer’s name')
+    expect(trainerNameWords('near')).toBe("the near trainer's name")
     expect(monNameWords('Charizard')).toBe("Charizard's name")
   })
 
@@ -81,13 +81,13 @@ describe('the details of a name', () => {
       `Charizard's name "battle beast" shows as "battle bea"`,
     )
     expect(nameCutDetail(trainerNameWords('near'), 'isolatedstar', 'isola')).toBe(
-      'the near trainer’s name "isolatedstar" shows as "isola"',
+      `the near trainer's name "isolatedstar" shows as "isola"`,
     )
   })
 
   it('show a cut that ends in spaces without them', () => {
     expect(nameCutDetail(trainerNameWords('near'), 'second children', 'second ')).toBe(
-      'the near trainer’s name "second children" shows as "second"',
+      `the near trainer's name "second children" shows as "second"`,
     )
   })
 

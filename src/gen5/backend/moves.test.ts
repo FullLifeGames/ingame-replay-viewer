@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { logLine } from '../../script/lines.ts'
 
 import type { ScriptEvent } from '../../script/events.ts'
 import { NEXT, scriptOf } from '../../script/testing.ts'
@@ -224,7 +225,7 @@ describe('the Pokémon a switch-in sends in', () => {
     )
     expect(() => writeScript(script, NUMBERS)).toThrow(
       new Error(
-        `line ${String(NEXT + 4)}: the log names Skarmory, which the game does not hold in place`,
+        `${logLine(NEXT + 4)}: the log names Skarmory, which the game does not hold in place`,
       ),
     )
   })
@@ -238,7 +239,7 @@ describe('the Pokémon a switch-in sends in', () => {
     )
     expect(() => writeScript(script, NUMBERS)).toThrow(
       new Error(
-        `line ${String(NEXT + 4)}: the log names Skarmory, which the game does not hold in place`,
+        `${logLine(NEXT + 4)}: the log names Skarmory, which the game does not hold in place`,
       ),
     )
   })
@@ -270,7 +271,7 @@ describe('the Pokémon a switch-in sends in', () => {
       '|switch|p2a: Gengar|Gengar, M|100/100',
     )
     expect(() => writeScript(script, NUMBERS)).toThrow(
-      new Error(`line ${String(NEXT + 6)}: the log sends in Skarmory, which fainted`),
+      new Error(`${logLine(NEXT + 6)}: the log sends in Skarmory, which fainted`),
     )
   })
 })

@@ -36,14 +36,14 @@ export interface Shown {
 /** One Pokémon of the party in a battle of generation `gen`, with its fallbacks: each character
  * the font lacks, and the ruled set's under `rule`. */
 export function partyMon(
-  { member, set, side, line }: Shown,
+  { member, set, line }: Shown,
   chars: string,
   gen: number,
   rule: AbilityRule = 'first',
 ) {
   const { species, gender, level, shiny } = member
   const base = baseSpecie(species).name
-  const ruled = ruledSet({ set, species, side, line }, gen, rule)
+  const ruled = ruledSet({ set, species, line }, gen, rule)
   const name = member.name ?? base
   const fit = fitName(name, chars, { line, what: monNameWords(species) })
   const mon: PartyMon = {
