@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { GEN5_REPLAYS, replayOptions } from './replays'
 
 /** The test replays of Gen 1 to 5 in the list's order (#139, D9), each with the label the Gen 3
- * page gives it: the replay the Gen 3 page picks first, then the rest by id. */
+ * page gives it: the replay the Gen 3 page picks first, then the rest of the singles by id, then
+ * the doubles (#167). */
 const PLAYED = [
   { id: 'smogtours-gen3ou-994052', label: 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)' },
   { id: 'gen2ou-2718267553', label: 'Gen 2 OU: GSCKING vs denyro (2718267553)' },
@@ -26,12 +27,16 @@ const PLAYED = [
   { id: 'smogtours-gen3ou-994176', label: 'Gen 3 OU: Mindnight vs KeshBa45 (994176)' },
   { id: 'smogtours-gen4ou-690421', label: "Gen 4 OU: UnMecQuiS'enBranle vs Malekith (690421)" },
   { id: 'smogtours-gen5ou-862240', label: 'Gen 5 OU: tizio potente ao vs Monai (862240)' },
+  {
+    id: 'gen5vgc2013-2715845058',
+    label: 'Gen 5 VGC 2013: defiantvgc vs 12lonbiatiger (2715845058)',
+  },
 ]
 
-// Scene: the Gen 5 page offers the test replays of Gen 1 to 5 alone, each with the label the
-// Gen 3 page gives it, from the one list of test replays.
+// Scene: the Gen 5 page offers the test replays of Gen 1 to 5 alone, singles and doubles, each
+// with the label the Gen 3 page gives it, from the one list of example replays.
 describe('GEN5_REPLAYS', () => {
-  it('lists the fifteen test replays of Gen 1 to 5 with their labels', () => {
+  it('lists the sixteen test replays of Gen 1 to 5 with their labels, the double last', () => {
     expect(GEN5_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual(PLAYED)
   })
 
