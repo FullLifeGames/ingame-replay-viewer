@@ -21,10 +21,14 @@ export const HITS_TURN: readonly string[] = [
   '|upkeep',
 ]
 
-/** `log`'s lines before its first `|turn|` line, then the hand turns; turns that bring their own
- * start (a `|start` line) are the whole log, and the test replay gives the background alone. */
+/** Whether hand turns bring their own start (a `|start` line): then they are the whole log, and
+ * the test replay gives the background alone. */
+export const ownStart = (turns: readonly string[]): boolean => turns.includes('|start')
+
+/** `log`'s lines before its first `|turn|` line, then the hand turns; turns of their own start
+ * (`ownStart`) are the whole log. */
 export function handLog(log: string, turns: readonly string[]): string {
-  if (turns.includes('|start')) return `${turns.join('\n')}\n`
+  if (ownStart(turns)) return `${turns.join('\n')}\n`
   const lines = log.split('\n')
   const turn = lines.findIndex((line) => line.startsWith('|turn|'))
   if (turn < 0) throw new Error('the log has no |turn| line')

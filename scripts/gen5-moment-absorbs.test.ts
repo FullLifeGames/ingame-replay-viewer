@@ -75,5 +75,7 @@ it('plays beside --replay alone', () => {
     team: { from: 'replay', id: 'gen5ou-2718717830', turns: ABSORBS_TURNS },
     label: 'nosave-direct-gen5ou-2718717830-absorbs',
   })
-  expect(() => readMomentOptions(['--scene', 'absorbs'], 0)).toThrow('give it --replay <id>.')
+  expect(() => readMomentOptions(['--scene', 'absorbs'], 0)).toThrow(
+    '--scene absorbs brings its own start and takes its background from a test replay: give it --replay <id>.',
+  )
 })

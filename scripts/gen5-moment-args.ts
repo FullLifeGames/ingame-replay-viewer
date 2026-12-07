@@ -22,7 +22,7 @@ import type { RunPlan } from '../src/gen5/hook.ts'
 import type { ParkNames, ParkSides } from '../src/gen5/direct-park.ts'
 import type { RamCheck, RamRef } from '../src/gen5/ram-check.ts'
 import { isSaveName, SAVE_NAME_RULE } from '../src/gen5/save-file.ts'
-import { HITS_TURN } from './gen5-moment-hits.ts'
+import { HITS_TURN, ownStart } from './gen5-moment-hits.ts'
 import { ABSORBS_TURNS } from './gen5-moment-absorbs.ts'
 import { CENSUS_TURNS } from './gen5-moment-census.ts'
 import { CONDITIONS_TURNS } from './gen5-moment-conditions.ts'
@@ -160,11 +160,14 @@ function fineOf(given: string | undefined, scene: MomentScene): string[] | undef
 /** A test replay's id: lower-case letters and digits with single hyphens between them. */
 const REPLAY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** The hand team with the names given or their defaults; a hand scene needs a replay. */
+/** The hand team with the names given or their defaults; a hand scene needs a replay, for its
+ * start or for its background alone. */
 function handTeam(scene: MomentScene, player?: string, opponent?: string): MomentTeam {
   if (isHandScene(scene)) {
-    const needs = "plays hand turns after a test replay's start: give it --replay <id>."
-    throw new Error(`--scene ${scene} ${needs}`)
+    const needs = ownStart(HAND_TURNS[scene])
+      ? 'brings its own start and takes its background from a test replay'
+      : "plays hand turns after a test replay's start"
+    throw new Error(`--scene ${scene} ${needs}: give it --replay <id>.`)
   }
   return { from: 'hand', names: { player: player ?? 'Viewer', opponent: opponent ?? 'Showdown' } }
 }

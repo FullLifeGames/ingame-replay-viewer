@@ -89,5 +89,7 @@ it('plays beside --replay alone', () => {
     team: { from: 'replay', id: 'gen5ou-2718717830', turns: CONDITIONS_TURNS },
     label: 'nosave-direct-gen5ou-2718717830-conditions',
   })
-  expect(() => readMomentOptions(['--scene', 'conditions'], 0)).toThrow('give it --replay <id>.')
+  expect(() => readMomentOptions(['--scene', 'conditions'], 0)).toThrow(
+    '--scene conditions brings its own start and takes its background from a test replay: give it --replay <id>.',
+  )
 })
