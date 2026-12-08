@@ -5,17 +5,31 @@
 // local Showdown server on loopback through the pipe (scripts/live-pipe.ts): the socket upgrades at
 // Showdown's own socket paths, and SockJS's other requests through the proxy. A file answers only
 // when its real path lies in the client's checkout, outside the server's copy, the packages and
-// git, and its request path names no dot segment, no page of the caches and no PHP page. Nothing
-// is isolated: the client needs it no more than Showdown sends it.
+// git, and its request path names no dot segment, no page of the caches and no PHP page. The
+// licences page (scripts/live-client-licences.ts) is built once when the server starts, with the
+// viewer's commit read then, and answers at /licences.html; /source/ answers the two archives it
+// offers and no other name. Nothing is isolated: the client needs it no more than Showdown sends
+// it.
 import type { KeyObject } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { isAbsolute, join, relative, sep } from 'node:path'
 
-import { CLIENT_FILES, decodedPath, inFolder, sendFile } from './gen5-files.ts'
+import {
+  CLIENT_FILES,
+  decodedPath,
+  inFolder,
+  LICENCES_PAGE,
+  sendFile,
+  SOURCE_PREFIX,
+} from './gen5-files.ts'
+import type { RepoGit } from './gen5-licences-read.ts'
+import { archiveName } from './gen5-manifest.ts'
 import { CLIENT_SERVER_ID } from './live-client-config.ts'
 import { PLAY } from './live-client-edits.ts'
+import { clientLicencesHtml } from './live-client-licences.ts'
+import { CLIENT_ARCHIVES, readClientLicences } from './live-client-licences-read.ts'
 import { serveLogin } from './live-login.ts'
 import { pipeUpgrade, proxyRequest } from './live-pipe.ts'
 
@@ -72,6 +86,16 @@ function clientFileFor(path: string, checkout: string): string | undefined {
   }
 }
 
+/** The archive in `sources` for `/source/<archive>` with the name of one of CLIENT_ARCHIVES;
+ * undefined for any other path. */
+function archiveFor(path: string, sources: string): string | undefined {
+  if (!path.startsWith(SOURCE_PREFIX)) return undefined
+  const name = path.slice(SOURCE_PREFIX.length)
+  return CLIENT_ARCHIVES.some((source) => archiveName(source) === name)
+    ? join(sources, name)
+    : undefined
+}
+
 export interface ClientServerOptions {
   /** Listen on every interface, for the user's devices; else loopback only. */
   host: boolean
@@ -80,34 +104,67 @@ export interface ClientServerOptions {
   showdownPort: number
   /** The client's checkout (CLIENT_PATHS.client in scripts/live-client.ts). */
   checkout: string
+  /** The server's checkout, for its LICENSE (CLIENT_PATHS.server). */
+  serverCheckout: string
+  /** The two source archives (CLIENT_PATHS.sources). */
+  sources: string
   /** The local server's key for a signed name (ShowdownServer.signInKey). */
   signInKey: KeyObject
+  /** Reads the viewer's commit for the licences page; git in the viewer's repository by default. */
+  git?: RepoGit
+}
+
+/** What the client server answers from: the checkout's real path, the archives and the licences
+ * page. */
+interface Served {
+  checkout: string
+  sources: string
+  licences: string
 }
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void
 
-/** The client's page or file for a GET or a HEAD. */
-function sendClient(req: IncomingMessage, res: ServerResponse, checkout: string): void {
+/** Sends the licences page, uncached. */
+function sendLicences(res: ServerResponse, html: string): void {
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': String(Buffer.byteLength(html)),
+    'Cache-Control': 'no-store',
+  })
+  res.end(html)
+}
+
+/** The file for a decoded path: an archive under /source/, else an index page by Showdown's rule,
+ * else a built file of the site. */
+function fileFor(path: string, cookie: string | undefined, served: Served): string | undefined {
+  if (path.startsWith(SOURCE_PREFIX)) return archiveFor(path, served.sources)
+  const page = indexPageOf(path, cookie)
+  return page === undefined
+    ? clientFileFor(path, served.checkout)
+    : join(served.checkout, PLAY, 'caches', page)
+}
+
+/** The client's page or file, the licences page or an archive for a GET or a HEAD. */
+function sendClient(req: IncomingMessage, res: ServerResponse, served: Served): void {
   const path = decodedPath(req.url ?? '/')
   if (path === undefined) {
     sendFile(res, undefined, req.url ?? '', CLIENT_FILES)
-    return
+  } else if (path === `/${LICENCES_PAGE}`) {
+    sendLicences(res, served.licences)
+  } else {
+    sendFile(res, fileFor(path, req.headers.cookie, served), path, CLIENT_FILES)
   }
-  const page = indexPageOf(path, req.headers.cookie)
-  const file =
-    page === undefined ? clientFileFor(path, checkout) : join(checkout, PLAY, 'caches', page)
-  sendFile(res, file, path, CLIENT_FILES)
 }
 
 /** The client server's answer to one request. */
-function clientAnswer(checkout: string, login: Handler, proxy: Handler): Handler {
+function clientAnswer(served: Served, login: Handler, proxy: Handler): Handler {
   return (req, res) => {
     if ((req.url ?? '').startsWith(SHOWDOWN_PREFIX)) {
       proxy(req, res)
     } else if (decodedPath(req.url ?? '/') === LOGIN_PATH) {
       login(req, res)
     } else if (req.method === 'GET' || req.method === 'HEAD') {
-      sendClient(req, res, checkout)
+      sendClient(req, res, served)
     } else {
       req.resume()
       res.writeHead(405, { Allow: 'GET, HEAD' }).end()
@@ -116,11 +173,15 @@ function clientAnswer(checkout: string, login: Handler, proxy: Handler): Handler
 }
 
 /** Starts the client's server; resolves once it listens: on every interface with `host`, else on
- * loopback. Showdown stays on loopback. */
+ * loopback. Showdown stays on loopback. Builds the licences page first and throws when one of its
+ * inputs is missing. */
 export function startClientServer(options: ClientServerOptions): Promise<Server> {
   const checkout = realpathSync(options.checkout)
+  const { sources, serverCheckout } = options
+  const input = readClientLicences({ checkout, serverCheckout, sources }, options.git)
+  const served = { checkout, sources, licences: clientLicencesHtml(input) }
   const answer = clientAnswer(
-    checkout,
+    served,
     serveLogin(options.signInKey),
     proxyRequest(options.showdownPort),
   )

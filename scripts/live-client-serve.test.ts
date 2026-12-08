@@ -9,6 +9,8 @@ import { dirname, join } from 'node:path'
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
+import { archiveName } from './gen5-manifest.ts'
+import { CLIENT_SOURCE, SERVER_SOURCE } from './live-client.ts'
 import { PLAY } from './live-client-edits.ts'
 import { startClientServer } from './live-client-serve.ts'
 
@@ -32,6 +34,11 @@ put('client/config/config.js', 'CONFIG')
 put('client/node_modules/x/index.js', 'MODULE')
 put('client/caches/pokemon-showdown/server.js', 'SERVER')
 put('outside/secret.txt', 'SECRET')
+put('client/LICENSE', 'AGPL TEXT')
+put('server/LICENSE', 'MIT TEXT')
+put(`sources/${archiveName(CLIENT_SOURCE)}`, 'CLIENT TAR')
+put(`sources/${archiveName(SERVER_SOURCE)}`, 'SERVER TAR')
+put('sources/other.tar.gz', 'OTHER')
 mkdirSync(join(site, 'config'))
 symlinkSync('../../config/config.js', join(site, 'config', 'config.js'))
 symlinkSync('../../outside/secret.txt', join(site, 'leak.txt'))
@@ -77,7 +84,10 @@ beforeAll(async () => {
     port: 0,
     showdownPort: showdown.port,
     checkout,
+    serverCheckout: join(folder, 'server'),
+    sources: join(folder, 'sources'),
     signInKey,
+    git: (...args) => (args[0] === 'status' ? '' : 'c0ffee'.padEnd(40, '0')),
   })
   port = portOf(server)
   return () => {
@@ -199,8 +209,6 @@ describe('the built files', () => {
       '/leak.txt',
       '/module.js',
       '/server.js',
-      '/licences.html',
-      '/source/x.tar',
       '/js/',
       '/%zz',
     ]) {
@@ -217,6 +225,40 @@ describe('the built files', () => {
       const answer = await ask('/js/client-main.js', method)
       expect([method, answer.status, answer.headers.allow]).toEqual([method, 405, 'GET, HEAD'])
     }
+  })
+})
+
+describe('the licences page and the archives', () => {
+  it('answers the page, built at start, and each archive', async () => {
+    const page = await ask('/licences.html')
+    expect([page.status, page.headers['content-type'], page.headers['cache-control']]).toEqual([
+      200,
+      'text/html; charset=utf-8',
+      'no-store',
+    ])
+    expect(page.body).toContain('c0ffee'.padEnd(40, '0'))
+    expect(page.body).toContain('AGPL TEXT')
+    for (const [source, body] of [
+      [CLIENT_SOURCE, 'CLIENT TAR'],
+      [SERVER_SOURCE, 'SERVER TAR'],
+    ] as const) {
+      expect(page.body).toContain(`href="/source/${archiveName(source)}"`)
+      const archive = await ask(`/source/${archiveName(source)}`)
+      expect([archive.status, archive.body]).toEqual([200, body])
+      expect(archive.headers['content-type']).toBe('application/gzip')
+    }
+  })
+
+  it('answers no other name under /source/ and only GET and HEAD for the page', async () => {
+    const client = archiveName(CLIENT_SOURCE)
+    for (const path of ['/source/other.tar.gz', '/source/', '/source/%2e%2e/client/LICENSE']) {
+      const answer = await ask(path)
+      expect([path, answer.status]).toEqual([path, 404])
+      expect(answer.body).toMatch(/^live-client: no \/source\//)
+    }
+    expect((await ask(`/source/${client}/x`)).status).toBe(404)
+    expect((await ask('/licences.html', 'HEAD')).status).toBe(200)
+    expect((await ask('/licences.html', 'POST')).status).toBe(405)
   })
 })
 
