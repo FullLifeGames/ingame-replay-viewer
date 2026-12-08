@@ -70,10 +70,12 @@ const text = (body: string, cookie?: string): LoginAnswer => ({
 const json = (value: object, cookie?: string): LoginAnswer =>
   text(`]${JSON.stringify(value)}`, cookie)
 
-/** The challenge of a `challstr`, the part after its last `|`. */
+/** The challenge of a `challstr`: the field after the key's ID (`<key id>|<challenge>`), or the
+ * whole text without one. The old client's jQuery (js/lib/jquery-2.2.4.min.js at the pin) adds a
+ * `|` and fields of its own after the challenge, which the challenge never holds. */
 function challengeOf(params: URLSearchParams): string {
-  const challstr = params.get('challstr') ?? ''
-  return challstr.slice(challstr.lastIndexOf('|') + 1)
+  const fields = (params.get('challstr') ?? '').split('|')
+  return (fields.length > 1 ? fields[1] : fields[0]) ?? ''
 }
 
 /** Why an ID cannot be signed, or none. */

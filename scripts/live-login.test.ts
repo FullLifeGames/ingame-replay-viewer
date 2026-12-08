@@ -101,6 +101,21 @@ describe('the login stand-in’s acts', () => {
     expect(age).toBeLessThan(1)
   })
 
+  it('signs the challenge alone when the old client adds fields of its own after it', () => {
+    const challstr = '4|0a1b2c3d|7201x9003x1x24'
+    const given = answerLogin(
+      posted({ act: 'getassertion', userid: 'ash', challstr }),
+      run.privateKey,
+    )
+    expect(opened(given.body).challenge).toBe('0a1b2c3d')
+    const kept = answerLogin(
+      posted({ act: 'upkeep', challstr }, 'irv-showdown-name=ash'),
+      run.privateKey,
+    )
+    const { assertion } = JSON.parse(kept.body.slice(1)) as { assertion: string }
+    expect(opened(assertion).challenge).toBe('0a1b2c3d')
+  })
+
   it('refuses an empty ID, Practice Foe’s and a missing challenge as an invalid name', () => {
     const refusals = [
       { act: 'getassertion', userid: '', challstr: '4|0a1b2c3d' },
