@@ -122,6 +122,13 @@ function openTab(tabs: Tabs, url: string, line: string): Promise<Page> {
     tab.on('pageerror', (error) => {
       log(`the client's tab: pageerror ${error.message}`)
     })
+    // A missing sprite or sound answers 404 by design (no sprites in the client's source); any
+    // other error the client logs goes to the run's log.
+    tab.on('console', (message) => {
+      const text = message.text()
+      if (message.type() === 'error' && !text.startsWith('Failed to load resource'))
+        log(`the client's tab: console error ${text}`)
+    })
   })
 }
 
@@ -148,10 +155,7 @@ export function clientTab(kind: RealClient, origin: string, team: PackedTeam): S
     await s.locator(flow.controls).first().waitFor({ timeout: BATTLE_MS })
     await frame(s, name)
   }
-  const findBattle = async (tabs: Tabs, folder: string): Promise<BattleFound> => {
-    frames = folder
-    await tabs.context.addCookies(flow.cookies.map((cookie) => ({ ...cookie, url: origin })))
-    const s = await openTab(tabs, `${origin}/`, line)
+  const battleIn = async (s: Page): Promise<BattleFound> => {
     await takeName(s)
     await frame(s, 'client-named')
     await flow.challenge(s, (name) => frame(s, name))
@@ -161,6 +165,18 @@ export function clientTab(kind: RealClient, origin: string, team: PackedTeam): S
     await s.locator(flow.lead).first().click()
     await inBattle(s, 'client-joined')
     return { s, room: new URL(s.url()).pathname.slice(1) }
+  }
+  const findBattle = async (tabs: Tabs, folder: string): Promise<BattleFound> => {
+    frames = folder
+    await tabs.context.addCookies(flow.cookies.map((cookie) => ({ ...cookie, url: origin })))
+    const s = await openTab(tabs, `${origin}/`, line)
+    try {
+      return await battleIn(s)
+    } catch (error) {
+      await frame(s, 'client-fault').catch(() => undefined)
+      log(`the client's tab at the fault: ${s.url()}; aborted ${JSON.stringify(tabs.aborted)}`)
+      throw error
+    }
   }
   return {
     kind,
