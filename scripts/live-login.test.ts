@@ -1,0 +1,214 @@
+import { createVerify, generateKeyPairSync } from 'node:crypto'
+import type { KeyObject } from 'node:crypto'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+
+import { afterAll, describe, expect, it } from 'vitest'
+
+import { answerLogin, LOGIN_BODY_LIMIT, serveLogin, signedAssertion } from './live-login.ts'
+import type { LoginRequest } from './live-login.ts'
+import { SIGN_IN_ALGORITHM } from './live-server.ts'
+
+const run = generateKeyPairSync('rsa', { modulusLength: 2048 })
+const other = generateKeyPairSync('rsa', { modulusLength: 2048 })
+
+const SET_COOKIE = 'irv-showdown-name=ash; Path=/; HttpOnly; SameSite=Strict'
+const CLEAR_COOKIE = 'irv-showdown-name=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'
+const TEXT = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }
+
+/** A login request as both clients post it: a form body, the cookie header if any. */
+const posted = (form: Record<string, string>, cookie?: string): LoginRequest => ({
+  method: 'POST',
+  query: '',
+  body: new URLSearchParams(form).toString(),
+  cookie,
+})
+
+/** The fields of a signed assertion, and whether it verifies with `key`'s public half. */
+function opened(assertion: string, key: KeyObject = run.publicKey) {
+  const [data = '', signature = ''] = assertion.split(';')
+  const [challenge, id, userType, date, host, ...rest] = data.split(',')
+  const pem = key.export({ type: 'spki', format: 'pem' })
+  const verifies = createVerify(SIGN_IN_ALGORITHM).update(data).verify(pem, signature, 'hex')
+  return {
+    challenge,
+    id,
+    userType,
+    host,
+    rest,
+    verifies,
+    age: Math.abs(Number(date) - Date.now() / 1000),
+  }
+}
+
+const forAsh = (challenge: string) => ({
+  challenge,
+  id: 'ash',
+  userType: '2',
+  host: 'localhost',
+  rest: [],
+  verifies: true,
+})
+
+describe('the signed assertion', () => {
+  it('verifies with the public half and names the challenge, the ID, type 2, now and the host', () => {
+    const assertion = signedAssertion('0a1b2c3d', 'Ash', run.privateKey)
+    const { age, ...fields } = opened(assertion)
+    expect(fields).toEqual(forAsh('0a1b2c3d'))
+    expect(age).toBeLessThan(1)
+    expect(opened(assertion, other.publicKey).verifies).toBe(false)
+  })
+})
+
+describe('the login stand-in’s acts', () => {
+  it('names nobody at upkeep without the cookie', () => {
+    const answer = answerLogin(posted({ act: 'upkeep', challstr: '4|0a1b2c3d' }), run.privateKey)
+    expect(answer).toEqual({
+      status: 200,
+      headers: TEXT,
+      body: ']{"loggedin":false,"username":""}',
+    })
+  })
+
+  it('signs the cookie’s name for each new challenge at upkeep', () => {
+    for (const challenge of ['0a1b2c3d', 'ffee0011']) {
+      const request = posted(
+        { act: 'upkeep', challstr: `4|${challenge}` },
+        'a=1; irv-showdown-name=ash',
+      )
+      const answer = answerLogin(request, run.privateKey)
+      expect(answer.status).toBe(200)
+      expect(answer.headers).toEqual(TEXT)
+      expect(answer.body.startsWith(']')).toBe(true)
+      const json = JSON.parse(answer.body.slice(1)) as Record<string, string>
+      expect({ loggedin: json.loggedin, username: json.username }).toEqual({
+        loggedin: false,
+        username: 'ash',
+      })
+      const { age, ...fields } = opened(json.assertion ?? '')
+      expect(fields).toEqual(forAsh(challenge))
+      expect(age).toBeLessThan(1)
+    }
+  })
+
+  it('answers getassertion with the bare assertion and keeps the ID in a cookie', () => {
+    const request = posted({ act: 'getassertion', userid: 'ash', challstr: '4|0a1b2c3d' })
+    const answer = answerLogin(request, run.privateKey)
+    expect(answer.status).toBe(200)
+    expect(answer.headers).toEqual({ ...TEXT, 'set-cookie': SET_COOKIE })
+    const { age, ...fields } = opened(answer.body)
+    expect(fields).toEqual(forAsh('0a1b2c3d'))
+    expect(age).toBeLessThan(1)
+  })
+
+  it('refuses an empty ID, Practice Foe’s and a missing challenge as an invalid name', () => {
+    const refusals = [
+      { act: 'getassertion', userid: '', challstr: '4|0a1b2c3d' },
+      { act: 'getassertion', userid: '-', challstr: '4|0a1b2c3d' },
+      { act: 'getassertion', userid: 'practicefoe', challstr: '4|0a1b2c3d' },
+      { act: 'getassertion', userid: 'ash' },
+    ].map((form) => answerLogin(posted(form), run.privateKey))
+    for (const answer of refusals) {
+      expect(answer.status).toBe(200)
+      expect(answer.headers).toEqual(TEXT)
+      expect(answer.body).toMatch(/^;;[A-Z].+\.$/)
+    }
+  })
+
+  it('takes Practice Foe’s ID or an empty one from the cookie as no name', () => {
+    for (const cookie of ['irv-showdown-name=practicefoe', 'irv-showdown-name=']) {
+      const answer = answerLogin(
+        posted({ act: 'upkeep', challstr: '4|0a1b2c3d' }, cookie),
+        run.privateKey,
+      )
+      expect(answer.body).toBe(']{"loggedin":false,"username":""}')
+    }
+  })
+
+  it('clears the cookie at logout', () => {
+    const answer = answerLogin(
+      posted({ act: 'logout', userid: 'ash' }, 'irv-showdown-name=ash'),
+      run.privateKey,
+    )
+    expect(answer).toEqual({
+      status: 200,
+      headers: { ...TEXT, 'set-cookie': CLEAR_COOKIE },
+      body: ']{}',
+    })
+  })
+
+  it('lists no uploaded teams, posted or asked in the query', () => {
+    const query: LoginRequest = {
+      method: 'GET',
+      query: '?act=getteams',
+      body: '',
+      cookie: undefined,
+    }
+    for (const request of [posted({ act: 'getteams' }), query]) {
+      expect(answerLogin(request, run.privateKey)).toEqual({
+        status: 200,
+        headers: TEXT,
+        body: ']{"teams":[]}',
+      })
+    }
+  })
+
+  it('answers any other act with an error', () => {
+    for (const form of [{ act: 'login', name: 'ash', pass: 'x' }, { act: 'register' }, {}]) {
+      expect(answerLogin(posted(form), run.privateKey)).toEqual({
+        status: 200,
+        headers: TEXT,
+        body: ']{"error":"This build machine has no accounts."}',
+      })
+    }
+  })
+
+  it('refuses a body over 4 KB and a method other than GET and POST', () => {
+    const long = posted({ act: 'upkeep', challstr: `4|${'a'.repeat(LOGIN_BODY_LIMIT)}` })
+    expect(LOGIN_BODY_LIMIT).toBe(4096)
+    expect(answerLogin(long, run.privateKey).status).toBe(413)
+    const put = { ...posted({ act: 'upkeep' }), method: 'PUT' }
+    expect(answerLogin(put, run.privateKey)).toMatchObject({
+      status: 405,
+      headers: { allow: 'GET, POST' },
+    })
+  })
+})
+
+describe('the login stand-in on a server', () => {
+  const server = createServer(serveLogin(run.privateKey))
+  const listening = new Promise<string>((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve(
+        `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/~~local/action.php`,
+      )
+    })
+  })
+  afterAll(() => {
+    server.close()
+  })
+
+  const post = async (body: string, headers: Record<string, string> = {}) =>
+    fetch(await listening, {
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers },
+    })
+
+  it('reads the form and the cookie of a request', async () => {
+    const answer = await post('act=getassertion&userid=ash&challstr=4%7C0a1b2c3d')
+    expect(answer.status).toBe(200)
+    expect(answer.headers.get('set-cookie')).toBe(SET_COOKIE)
+    expect(opened(await answer.text()).challenge).toBe('0a1b2c3d')
+    const kept = await post('act=upkeep&challstr=4%7Cffee0011', { cookie: 'irv-showdown-name=ash' })
+    expect(JSON.parse((await kept.text()).slice(1))).toMatchObject({ username: 'ash' })
+    const teams = await fetch(`${await listening}?act=getteams`)
+    expect(await teams.text()).toBe(']{"teams":[]}')
+  })
+
+  it('refuses a body over 4 KB as it arrives', async () => {
+    const answer = await post(`act=upkeep&challstr=${'a'.repeat(LOGIN_BODY_LIMIT)}`)
+    expect(answer.status).toBe(413)
+    expect((await post('act=upkeep')).status).toBe(200)
+  })
+})

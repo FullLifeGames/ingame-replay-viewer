@@ -7,7 +7,6 @@
 // src/live/ and src/script/ import without file extensions, as the page's bundler resolves them, so
 // a script run with plain Node loads this module through Vite's module runner (`runnerImport`), as
 // scripts/gen5-census.ts does.
-import { createSign } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 
 import { toID } from '@pkmn/dex'
@@ -18,7 +17,7 @@ import type { PlayerPick } from '../src/live/answer.ts'
 import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import type { LiveBattle } from '../src/live/battle.ts'
 import { PRACTICE_FOE } from '../src/web/practice/live-names.ts'
-import { SIGN_IN_ALGORITHM } from './live-server.ts'
+import { signedAssertion } from './live-login.ts'
 
 /** Random picks tried before the player leaves the pick to the server (`default`). */
 const TRIES = 50
@@ -122,21 +121,13 @@ function answerOf(room: Room, body: string, random: () => number): string | unde
   return choice === undefined ? undefined : `/choose ${choice}`
 }
 
-/** The host a signed name is for; the server checks it only against a list it does not have. */
-const SIGNED_HOST = 'localhost'
-/** The user type of a registered name (server/users.ts at the pin). */
-const REGISTERED = '2'
-
 /**
- * The command that names the player for the connection's `challenge`: signed with `key` as the
- * server checks it (server/users.ts, validateToken, at the pin), or a guest's without one.
+ * The command that names the player for the connection's `challenge`: signed with `key`
+ * (scripts/live-login.ts), or a guest's without one.
  */
 function nameCommand(name: string, challenge: string, key: KeyObject | undefined): string {
   if (key === undefined) return `/trn ${name},0,`
-  const seconds = String(Math.floor(Date.now() / 1000))
-  const data = [challenge, toID(name), REGISTERED, seconds, SIGNED_HOST].join(',')
-  const signature = createSign(SIGN_IN_ALGORITHM).update(data).sign(key, 'hex')
-  return `/trn ${name},1,${data};${signature}`
+  return `/trn ${name},1,${signedAssertion(challenge, name, key)}`
 }
 
 /** How the player names itself and what it takes into a challenge. */
