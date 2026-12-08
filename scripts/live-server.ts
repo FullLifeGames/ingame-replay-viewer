@@ -33,7 +33,7 @@ import { REPO_DIR } from './rom-paths.ts'
 
 /** pokemon-showdown at 03.12.2026, the commit the design of #178 read. */
 export const SHOWDOWN_COMMIT = '992df22beea6b6338e2a3f939b4e1f00c7625109'
-const SHOWDOWN_SOURCE = 'https://github.com/smogon/pokemon-showdown'
+export const SHOWDOWN_SOURCE = 'https://github.com/smogon/pokemon-showdown'
 
 const SHOWDOWN_PATHS = { server: join(REPO_DIR, '.cache', 'showdown', 'server') }
 export const GUARD_FILE = join(import.meta.dirname, 'live-guard.ts')
@@ -99,7 +99,7 @@ export interface Step {
 }
 
 /** `env` with the guard added to NODE_OPTIONS, so each Node process started from it loads the guard. */
-function guarded(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function guarded(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const options = [env.NODE_OPTIONS, `--import "${GUARD_FILE}"`].filter(Boolean).join(' ')
   return { ...env, NODE_OPTIONS: options }
 }
