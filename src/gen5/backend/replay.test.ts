@@ -18,9 +18,9 @@ const NICKNAMED = replayScript('gen3ou-2717564545')
 
 // Scene: the run takes a test replay's trainers and teams into Black 2's battle at its start.
 describe('a Gen 5 replay from a battle script', () => {
-  it('carries version 6, the pin, the trainers and the dropped lines', () => {
+  it('carries version 7, the pin, the trainers and the dropped lines', () => {
     const replay = buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830')
-    expect(GEN5_REPLAY_VERSION).toBe(6)
+    expect(GEN5_REPLAY_VERSION).toBe(7)
     expect(replay.version).toBe(GEN5_REPLAY_VERSION)
     expect(replay.pin).toBe('c0ffee')
     expect(replay.trainers).toEqual({ player: 'isolatedstar', opponent: 'abc2158' })
@@ -171,12 +171,12 @@ describe('a Gen 5 replay from a battle script', () => {
     )
   })
 
-  // Scene: a run script is handed a doubles replay; its game type is named before its generation
-  // (#157).
-  it.each([5, 9])('refuses a Gen %i double by name', (gen) => {
-    const double = buildBattleScript(`|gen|${String(gen)}\n|gametype|doubles\n`)
-    expect(() => buildGen5Replay(double, NUMBERS, 'gen5doublesou-1')).toThrow(
-      'Black 2 plays singles; this battle is a double',
+  // Scene: a run script is handed a Gen 9 double; Black 2 plays doubles, so its generation is
+  // what it refuses (#167).
+  it('refuses a Gen 9 double by its generation', () => {
+    const double = buildBattleScript('|gen|9\n|gametype|doubles\n')
+    expect(() => buildGen5Replay(double, NUMBERS, 'gen9doublesou-1')).toThrow(
+      'Black 2 plays Gen 1 to 5 battles; this one is Gen 9',
     )
   })
 

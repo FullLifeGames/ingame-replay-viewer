@@ -3,14 +3,15 @@
 // says, as one plan: by default through our routine from boot, with a save or none, the park
 // writing the team of gen5-moment-team.ts or with --replay a test replay's (gen5-moment-direct.ts);
 // with --entry walk from boot with a save the page fetches from /saves/ and the continue route to
-// the trainer's action menu, or from the spike's battle state. A double's run and a replay's end
-// after the readings at the action menu: the moment is a single's with leads that know Tackle.
-// Then it reads the player's adapter, the server and both Pokémon from main RAM and plays the
-// steps of gen5-moment-plan.ts from a fixed frame after the mark battle: hold the server, answer
-// the action menu and write one block per moment. With --replay and --scene hits, switches,
-// effects, census, sequences, disguise, absorbs or conditions it writes the blocks of hand turns
-// instead (gen5-moment-blocks.ts, #107 to #109, #141, #142, #159, #162), each logged with its
-// commands and lines, and at each block's answer it checks both parties' order in RAM against the backend's
+// the trainer's action menu, or from the spike's battle state. A replay's run ends after the
+// readings at the action menu, unless a hand scene goes on. Then it reads the player's adapter,
+// the server and both Pokémon from main RAM and plays the steps of gen5-moment-plan.ts from a
+// fixed frame after the mark battle: hold the server, answer the action menu and write one block
+// per moment, in a double between the near side's left and the far side's right (#167, J7,
+// gen5-moment-scene.ts). With --replay and --scene hits, switches, effects, census, sequences,
+// disguise, absorbs or conditions it writes the blocks of hand turns instead
+// (gen5-moment-blocks.ts, #107 to #109, #141, #142, #159, #162), each logged with its commands and
+// lines, and at each block's answer it checks both parties' order in RAM against the backend's
 // (gen5-moment-party.ts). It writes a frame per mark under build/gen5/frames/ and the last mark's
 // state under build/gen5/states/ (gitignored, ADR 0002).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-moment.ts
@@ -29,6 +30,7 @@ import type { PartyOrders } from '../src/gen5/backend/moves.ts'
 import type { Gen5Replay } from '../src/gen5/backend/replay.ts'
 import type { RunPlan, RunReport } from '../src/gen5/hook.ts'
 import type { MacroStep } from '../src/gen5/macro.ts'
+import { setupOf } from '../src/gen5/backend/slots.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START } from '../src/gen5/main-ram.ts'
 import {
   isHandScene,
@@ -48,6 +50,7 @@ import { MOMENT_GAP, momentStart, momentSteps } from './gen5-moment-plan.ts'
 import {
   sceneBlocks,
   sceneLineLabel,
+  sceneMons,
   type SceneName,
   textId,
   textLine,
@@ -68,6 +71,7 @@ import { teamLines } from './gen5-replay-log.ts'
 const hex = (value: number) => `0x${value.toString(16)}`
 
 type Team = Awaited<ReturnType<typeof momentTeam>>
+type Style = MomentOptions['battle']
 
 /** The session's options and the direct entry's team. */
 interface Session {
@@ -118,11 +122,12 @@ async function sessionTeam(numbers: Bw2Numbers, options: MomentOptions) {
   return team
 }
 
-/** The scene's blocks for the battle read, each logged with the move line it shows. */
-function sceneMoments(scene: SceneName, battle: Battle, numbers: Bw2Numbers) {
+/** The scene's blocks for the battle read in `style`, each logged with the move line it shows. */
+function sceneMoments(scene: SceneName, style: Style, battle: Battle, numbers: Bw2Numbers) {
   const banks = textBanks()
   const std = textId(banks.standard, 'Bank0019_Text_ItsSuperEffective')
-  const blocks = sceneBlocks(scene, battle, numbers.battle.single, std)
+  const setup = setupOf(numbers.battle, style === 'double')
+  const blocks = sceneBlocks(scene, sceneMons(battle, style), { style, setup }, std)
   for (const { name, moment } of blocks) {
     const side = moment.attacker.monId === battle.near.monId ? 'near' : 'far'
     const line = sceneLineLabel(scene, side, banks.move, numbers.text.moveMessage)
@@ -142,23 +147,27 @@ function handSteps(options: MomentOptions, battle: Battle, numbers: Bw2Numbers, 
   return steps
 }
 
-/** The second run's steps: a hand scene's blocks or the moment's; none for a double or a
- * replay with no scene, whose run ends at the action menu. */
+/** The second run's steps: a hand scene's blocks or the moment's; none for a replay with no
+ * scene, whose run ends at the action menu. */
 function secondSteps(options: MomentOptions, battle: Battle, numbers: Bw2Numbers, team?: Team) {
   const { scene } = options
   if (isHandScene(scene)) return handSteps(options, battle, numbers, team)
-  const atMenu = options.team.from === 'replay' ? 'replay' : options.battle
-  if (atMenu !== 'single') {
-    log(`${atMenu}: the run ends at the action menu`)
+  if (options.team.from === 'replay') {
+    log('replay: the run ends at the action menu')
     return undefined
   }
   return momentSteps({
     adapterNumbers: numbers,
     table: numbers,
     adapter: battle.adapter,
-    blocks: sceneMoments(scene, battle, numbers),
+    blocks: sceneMoments(scene, options.battle, battle, numbers),
   })
 }
+
+/** The battle whose front Pokémon's HP the second run watches: the moment's Pokémon, in a double
+ * the far side's right, or the front Pokémon for a hand scene. */
+const watchedOf = (options: MomentOptions, battle: Battle): Battle =>
+  isHandScene(options.scene) ? battle : { ...battle, ...sceneMons(battle, options.battle) }
 
 /** The second run: its steps, logged, from MOMENT_GAP frames after the first run's mark battle,
  * with the values it watches and those it reads at each mark. */
@@ -228,7 +237,8 @@ async function play(page: Page, dump: string, numbers: Bw2Numbers, options: Mome
   if (steps === undefined) return 0
   const hand = handScene(options, team)
   const markRefs = hand === undefined ? [] : partyRefs(battle, numbers)
-  const second = secondPlan(steps, first, { watch: watchOf(numbers, battle), markRefs })
+  const watch = watchOf(numbers, watchedOf(options, battle))
+  const second = secondPlan(steps, first, { watch, markRefs })
   await hook(page).queueRun(second)
   const report = await follow(page, label, deadlineMs, first.marks.length)
   logReport(report)

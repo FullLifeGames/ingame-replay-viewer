@@ -16,7 +16,6 @@ import { type EffectScene, message, type Sequences, simpleHp } from './effect-sc
 import type { Gen5Line } from './lines.ts'
 import { causeId, gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
-import { clientOf } from './slots.ts'
 
 /** The line ServerControl_WeatherDamage sets up by the field's weather; the other weathers hurt
  * no one. */
@@ -55,7 +54,7 @@ const isWeather = (name: string) => gen5.conditions.get(name)?.effectType === 'W
 
 /** GetClientSide: the side argument of a side's lines, from the side's client. */
 const sideOf = (scene: EffectScene, side: Side) =>
-  clientOf(scene.numbers.battle.single, side) & scene.numbers.effects.sideMask
+  scene.state.clientOf(side) & scene.numbers.effects.sideMask
 
 /** The weather the field holds at the event: the last weather line before it, none after an
  * end. */

@@ -1,6 +1,6 @@
 // Which battle client and which setup index is the player's and which the opponent's (#93), from
-// pokebw2 at its pin. The single battle's setup (BtlMain_SetupAloneSingle) creates each client
-// with BattleClient_Create, whose `clientId` names the client and whose `isAI` tells the
+// pokebw2 at its pin. A battle style's setup (BtlMain_SetupAloneSingle, and the double's
+// BtlMain_SetupAloneDouble, #167) creates each client with BattleClient_Create, whose `clientId` names the client and whose `isAI` tells the
 // opponent's from the player's. The trainer battle's setup (BtlSetup_SetTrainer1v1Single) loads
 // the trainer at its `client` in the setup's per-client arrays, and BtlSetup_LoadPlayerParty and
 // BtlSetup_LoadGameData put the player's party and info at the player's. Part of
@@ -9,7 +9,12 @@ import type { Sides } from '../src/gen5/bw2-numbers.ts'
 import { bodyOf, literal, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 
-const SINGLE_SETUP = 'BtlMain_SetupAloneSingle'
+/** The setups of the battle styles the backend plays, by style. */
+export const SETUPS = {
+  single: 'BtlMain_SetupAloneSingle',
+  double: 'BtlMain_SetupAloneDouble',
+} as const
+
 const CREATE = 'BattleClient_Create'
 const TRAINER_SETUP = 'BtlSetup_SetTrainer1v1Single'
 const LOAD_TRAINER = 'BtlSetup_LoadTrainer'
@@ -66,36 +71,40 @@ function paramIndex(names: readonly string[], fn: string, name: string): number 
   return at
 }
 
-/** The one side whose `isAI` is `ai`; throws when the setup creates none or more than one. */
-function oneClient(created: readonly { client: number; ai: boolean }[], ai: boolean): number {
+/** The one side whose `isAI` is `ai`; throws when `setup` creates none or more than one. */
+function oneClient(
+  created: readonly { client: number; ai: boolean }[],
+  ai: boolean,
+  setup: string,
+): number {
   const found = created.filter((entry) => entry.ai === ai)
   const [first] = found
   if (found.length !== 1 || first === undefined) {
     const role = ai ? "the opponent's" : "the player's"
     const clients = found.length === 0 ? 'no client' : 'more than one client'
-    throw bw2Error(`${SINGLE_SETUP} creates ${clients} as ${role}`)
+    throw bw2Error(`${setup} creates ${clients} as ${role}`)
   }
   return first.client
 }
 
 const CLIENT_SLOT = new RegExp(`\\bclients\\[([^\\]]+)\\]\\s*=\\s*${CREATE}\\s*\\(`, 'g')
 
-/** The player's client and the opponent's, as the single battle's setup creates them: each at
- * its own slot of the main module's clients, the player's not the AI. */
-export function singleClients(mainC: string, clientH: string): Sides {
+/** The player's client and the opponent's, as the battle style's setup function `setup` creates
+ * them: each at its own slot of the main module's clients, the player's not the AI. */
+export function setupClients(mainC: string, clientH: string, setup: string): Sides {
   const names = paramNames(stripComments(clientH), CREATE)
   const id = paramIndex(names, CREATE, 'clientId')
   const ai = paramIndex(names, CREATE, 'isAI')
-  const body = stripComments(bodyOf(mainC, `${SINGLE_SETUP}(`))
+  const body = stripComments(bodyOf(mainC, `${setup}(`))
   const created = [...body.matchAll(CLIENT_SLOT)].map((match) => {
     const args = argsAt(body, match.index + match[0].length - 1)
     const client = number(args[id], `${CREATE}'s clientId`)
     if (number(match[1], 'a client slot') !== client) {
-      throw bw2Error(`${SINGLE_SETUP} puts a client at another client's slot`)
+      throw bw2Error(`${setup} puts a client at another client's slot`)
     }
     return { client, ai: number(args[ai], `${CREATE}'s isAI`) !== 0 }
   })
-  return { player: oneClient(created, false), opponent: oneClient(created, true) }
+  return { player: oneClient(created, false, setup), opponent: oneClient(created, true, setup) }
 }
 
 /** The index of the one assignment `pattern` matches in `fn`'s body. */
@@ -148,7 +157,7 @@ export function checkPlayerClient(clients: Sides, setupC: string): void {
   const id = onlyIndex(stripComments(setupC), LOAD_GAME_DATA, named, 'playerClientId')
   if (id !== clients.player) {
     throw bw2Error(
-      `the setup's playerClientId is not the client ${SINGLE_SETUP} creates as the player's`,
+      `the setup's playerClientId is not the client ${SETUPS.single} creates as the player's`,
     )
   }
 }

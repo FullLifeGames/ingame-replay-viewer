@@ -1,6 +1,7 @@
 // The invented gauge of the HP numbers' hide (#137): pokebw2's names with an address, offsets,
 // sizes, bits and values of their own, the members of each struct in an order and widths of their
-// own, and three entries with the near one in the middle. scripts/gen5-fixtures-real.test.ts
+// own, and three entries with the near one in the middle and a double's near left and right on
+// either side of it. scripts/gen5-fixtures-real.test.ts
 // holds that no number here equals the generated one under the same name.
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
 import type { FieldLayout } from './bw2-numbers.ts'
@@ -48,6 +49,8 @@ export const GAUGE: GaugeNumbers = {
     NNS_G2D_RND_OVERWRITE_PRIORITY: 16,
     FX32_SHIFT: 7,
     BTLV_MCSS_POS_SINGLE_PLAYER: 1,
+    BTLV_MCSS_POS_PLAYER_1: 0,
+    BTLV_MCSS_POS_PLAYER_2: 2,
   },
 }
 

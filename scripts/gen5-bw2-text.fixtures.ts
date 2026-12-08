@@ -7,8 +7,9 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of twenty-eight labels and a set bank of a hundred and sixteen, each with filler
- * labels between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
+/** A standard bank of twenty-eight labels and a set bank of a hundred and twenty-six, each with
+ * filler labels between the backend's own, a move bank of four rows, and btl_string.c's move line
+ * rule (#142). */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
     'Bank0019_Text_FillerAlpha = An invented line.',
@@ -158,6 +159,16 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_SEncoreEnded = The invented line of a repeat that stops.',
     'Bank0018_Text_FellTaunt = The invented line of a Pokémon that takes the bait.',
     'Bank0018_Text_STauntWoreOff = The invented line of bait forgotten.',
+    'Bank0018_Text_ItsNotVeryEffective_4 = The invented line of two Pokémon that shrug a hit off.',
+    'Bank0018_Text_FillerGimel = A twenty-sixth invented line in between.',
+    'Bank0018_Text_ItsSuperEffective = The invented line of one Pokémon hit hard.',
+    'Bank0018_Text_ReadyHelp = The invented line of a Pokémon that lends its ally a hand.',
+    'Bank0018_Text_ItsNotVeryEffective_7 = The invented line of three Pokémon that shrug a hit off.',
+    'Bank0018_Text_ItsSuperEffective_3 = The invented line of three Pokémon hit hard.',
+    'Bank0018_Text_FillerDalet = A twenty-seventh invented line in between.',
+    'Bank0018_Text_CriticalHit = The invented line of a lucky blow on one Pokémon.',
+    'Bank0018_Text_ItsSuperEffective_2 = The invented line of two Pokémon hit hard.',
+    'Bank0018_Text_ItsNotVeryEffective = The invented line of one Pokémon that shrugs a hit off.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

@@ -1,7 +1,8 @@
 // The invented lines of REPLAY_NUMBERS (replay.fixtures.ts), its key `text`: the labels the
 // backend names, each with a message ID of our own, and a move bank's rows. Moved out of
-// replay.fixtures.ts to keep it under the file ceiling (#162); scripts/gen5-fixtures-real.test.ts
-// holds that no number here equals the generated one under the same label.
+// replay.fixtures.ts to keep it under the file ceiling (#162, #167);
+// scripts/gen5-fixtures-real.test.ts holds that no number here equals the generated one under the
+// same label.
 import type { TextNumbers } from '../bw2-numbers.ts'
 
 export const REPLAY_TEXT: TextNumbers = {
@@ -113,6 +114,14 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_SEncoreEnded: 0x4cdf,
     Bank0018_Text_FellTaunt: 0x4ce1,
     Bank0018_Text_STauntWoreOff: 0x4ce3,
+    Bank0018_Text_ItsSuperEffective: 0x4d01,
+    Bank0018_Text_ItsSuperEffective_2: 0x4d03,
+    Bank0018_Text_ItsSuperEffective_3: 0x4d05,
+    Bank0018_Text_ItsNotVeryEffective: 0x4d07,
+    Bank0018_Text_ItsNotVeryEffective_4: 0x4d09,
+    Bank0018_Text_ItsNotVeryEffective_7: 0x4d0b,
+    Bank0018_Text_CriticalHit: 0x4d0d,
+    Bank0018_Text_ReadyHelp: 0x4d0f,
   },
   moveMessage: { stride: 6, own: 2, foe: 5 },
 }

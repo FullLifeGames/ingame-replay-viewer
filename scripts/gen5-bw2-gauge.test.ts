@@ -31,7 +31,7 @@ describe('gaugeNumbers', () => {
         overwrite: { offset: 0x18, size: 4, bit: 16, bits: 3 },
         objMode: { offset: 0x18, size: 4, bit: 19, bits: 3 },
         priority: { offset: 0x18, size: 4, bit: 22, bits: 6 },
-        cellOnly: { offset: 0x18, size: 4, bit: 28, bits: 1 },
+        cellOnly: { offset: 0x18, size: 4, bit: 28, bits: 2 },
       },
     })
   })
@@ -57,7 +57,35 @@ describe('gaugeNumbers', () => {
       NNS_G2D_RND_OVERWRITE_PRIORITY: 4,
       FX32_SHIFT: 10,
       BTLV_MCSS_POS_SINGLE_PLAYER: 2,
+      BTLV_MCSS_POS_PLAYER_1: 1,
+      BTLV_MCSS_POS_PLAYER_2: 0,
     })
+  })
+
+  // Scene: a double's near boxes are the gauges of both near view positions, which an anonymous
+  // enum names and BattlePosToViewPos gives the near left and right Pokémon.
+  it("throws by name on a double's near view position that is missing or past the entries", () => {
+    const left = swap('mcssH', 'BTLV_MCSS_POS_PLAYER_1 =', 'BTLV_MCSS_POS_NEAR_1 =')
+    expect(() => gaugeNumbers(left)).toThrow('no enum names BTLV_MCSS_POS_PLAYER_1')
+    const right = swap('mcssH', 'BTLV_MCSS_POS_PLAYER_2 =', 'BTLV_MCSS_POS_NEAR_2 =')
+    expect(() => gaugeNumbers(right)).toThrow(
+      'the enum of BTLV_MCSS_POS_PLAYER_1 has no BTLV_MCSS_POS_PLAYER_2',
+    )
+    const past = swap('mcssH', 'PLAYER_2 = 0', 'PLAYER_2 = 3')
+    expect(() => gaugeNumbers(past)).toThrow('the gauge has no entry at BTLV_MCSS_POS_PLAYER_2')
+  })
+
+  it("throws by name when the double's near row of BattlePosToViewPos holds other positions", () => {
+    const message =
+      "sDoubleViewPositions' near row holds other than BTLV_MCSS_POS_PLAYER_1 and BTLV_MCSS_POS_PLAYER_2"
+    expect(() => gaugeNumbers(swap('mainC', '{ 1, 0, 0 }', '{ 0, 1, 0 }'))).toThrow(message)
+    expect(() => gaugeNumbers(swap('mainC', 'side = sameSide;', 'side = !sameSide;'))).toThrow(
+      'BattlePosToViewPos picks its row of sDoubleViewPositions by other than sameSide',
+    )
+    const gone = swap('mainC', 'sDoubleViewPositions[2][3] =', 'sDoublePositions[2][3] =')
+    expect(() => gaugeNumbers(gone)).toThrow(
+      'BattlePosToViewPos holds no table sDoubleViewPositions',
+    )
   })
 
   it('throws by name on a gauge source without hpNumActor', () => {

@@ -1,8 +1,8 @@
 // The test replays (#2) the pages offer, each loaded only when picked. Vite bundles each JSON as
 // its own chunk; the dev server serves them from test/fixtures/replays/. The labels come from
 // example-replays.json, which scripts/web-examples.ts writes from the same files (#69). The
-// doubles replays have a list of their own: the Gen 3 pages offer them, the Gen 5 page does not
-// (#160).
+// doubles replays have a list of their own, which the Gen 3 pages (#160) and the Gen 5 page (#167)
+// offer after the singles.
 import examples from './example-replays.json'
 import { type LabelFields, replayLabel } from './label'
 

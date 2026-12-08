@@ -133,12 +133,109 @@ describe('the hide of the near HP numbers', () => {
     }
     expect(() => hideWrites(bare)).toThrow('the gauge has no BtlvGaugeEntry.hpNumActor')
   })
+})
 
-  it('gives a double no steps and the line', () => {
+// Scene: a double draws HP numbers in both near boxes, at BTLV_MCSS_POS_PLAYER_1 and _2 (entries 0
+// and 2 of the fixture, so 0x1c and 0x54 from sBtlvEffect's gauge); the far boxes draw none.
+describe("the hide of a double's near HP numbers", () => {
+  const near = (hop: number, n: '1' | '2') => {
+    const to = [0x14, hop]
+    return {
+      pointers: [
+        { name: `near${n}.hpNumActor`, address: EFFECT, hops: to, width: 4, mainRamPointer: true },
+        {
+          name: `actor${n}.unit`,
+          address: EFFECT,
+          hops: [...to, 0x24],
+          width: 4,
+          mainRamPointer: true,
+        },
+      ],
+      states: [
+        {
+          name: `actor${n}.autoAnimSpeed`,
+          address: EFFECT,
+          hops: [...to, 0x08],
+          width: 4,
+          oneOf: [0x80],
+        },
+        {
+          name: `actor${n}.overwrite.priority`,
+          address: EFFECT,
+          hops: [...to, 0x28],
+          width: 1,
+          mask: 0x40,
+          oneOf: [0x40],
+        },
+        {
+          name: `actor${n}.objMode`,
+          address: EFFECT,
+          hops: [...to, 0x29],
+          width: 1,
+          mask: 0x60,
+          oneOf: [0x60],
+        },
+      ],
+      writes: [
+        {
+          kind: 'bits',
+          field: `hpNumActor${n}.objMode`,
+          address: EFFECT,
+          hops: [...to, 0x29],
+          mask: 0x60,
+          value: 0x20,
+        },
+        {
+          kind: 'bits',
+          field: `hpNumActor${n}.overwrite`,
+          address: EFFECT,
+          hops: [...to, 0x28],
+          mask: 0x10,
+          value: 0x10,
+        },
+      ],
+    }
+  }
+  const [left, right] = [near(0x1c, '1'), near(0x54, '2')]
+
+  it('checks and writes both near entries, the pointers first and the gauge loaded between', () => {
+    const [root, gauge, , , loaded] = gaugeChecks(GAUGE)
+    expect(gaugeChecks(GAUGE, 'double')).toEqual([
+      root,
+      gauge,
+      ...left.pointers,
+      ...right.pointers,
+      loaded,
+      ...left.states,
+      ...right.states,
+    ])
+    expect(hideWrites(GAUGE, 'double')).toEqual([...left.writes, ...right.writes])
+  })
+
+  it('waits for both near gauges, then writes the four bits, with the line', () => {
     expect(numbersSteps(GAUGE, 'double', MASH)).toEqual({
-      steps: [],
-      line: "HP numbers: shown; a double's near boxes keep them (#137 hides a single's)",
+      steps: [
+        {
+          kind: 'until',
+          name: 'gauges',
+          checks: gaugeChecks(GAUGE, 'double'),
+          holdFor: 1,
+          limit: GAUGES_LIMIT,
+          mash: MASH,
+        },
+        { kind: 'write', name: 'hide-numbers', writes: hideWrites(GAUGE, 'double') },
+      ],
+      line: 'HP numbers: hidden in the near boxes',
     })
+  })
+
+  it('throws by name on a near position past the entries', () => {
+    const past = ODD_GAUGE.constants.BTLV_MCSS_POS_SINGLE_PLAYER
+    const far = { ...GAUGE, constants: { ...GAUGE.constants, BTLV_MCSS_POS_PLAYER_2: past } }
+    expect(() => numbersSteps(far, 'double', MASH)).toThrow(
+      'the gauge has no entry at BTLV_MCSS_POS_PLAYER_2',
+    )
+    expect(() => numbersSteps(far, 'single', MASH)).not.toThrow()
   })
 })
 

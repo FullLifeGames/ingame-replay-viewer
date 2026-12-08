@@ -179,13 +179,20 @@ describe('directEntry', () => {
     expect(directEntry(ENTRY, ROUTINE, film, BATTLE).disc).toBe(DRAWN_LINE)
   })
 
-  it("keeps a double's steps and says its near boxes keep the numbers", () => {
+  // Scene: a double's two near boxes draw numbers too; one until and one write hide both.
+  it("with hidden numbers in a double puts the double's steps right after mark battle-start", () => {
     const double = { ...SIDES, style: 'double' } as const
     const shown = directEntry(ENTRY, ROUTINE, double, BATTLE)
     const asked = directEntry(ENTRY, ROUTINE, { ...double, hpNumbers: GAUGE }, BATTLE)
-    expect(asked.steps).toEqual(shown.steps)
-    expect(asked.hpNumbers).toBe(
-      "HP numbers: shown; a double's near boxes keep them (#137 hides a single's)",
-    )
+    const mark =
+      shown.steps.findIndex((step) => step.kind === 'mark' && step.name === 'battle-start') + 1
+    const start = shown.steps[mark - 2]
+    const mash = start?.kind === 'until' ? start.mash : undefined
+    expect(asked.steps).toEqual([
+      ...shown.steps.slice(0, mark),
+      ...numbersSteps(GAUGE, 'double', mash).steps,
+      ...shown.steps.slice(mark),
+    ])
+    expect(asked.hpNumbers).toBe('HP numbers: hidden in the near boxes')
   })
 })

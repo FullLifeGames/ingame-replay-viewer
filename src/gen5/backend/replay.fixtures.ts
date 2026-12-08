@@ -163,6 +163,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
   effects: REPLAY_EFFECTS,
   battle: {
     single: { clientCount: 4, posClientIds: [3, 2], clients: { player: 3, opponent: 2 } },
+    double: { clientCount: 4, posClientIds: [2, 3, 3, 2], clients: { player: 3, opponent: 2 } },
+    posNone: 9,
     monIds: { firstByClient: [30, 20, 10, 40], perClient: 9 },
     constants: {
       BATTLEMON_SPEED_STAGE: 0x55,

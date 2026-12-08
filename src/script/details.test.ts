@@ -226,6 +226,9 @@ describe('unplayedDetail', () => {
     expect(unplayedDetail('look', undefined)).toBe(
       'part of a move whose look comes on a line of its own',
     )
+    expect(unplayedDetail('doll', undefined)).toBe(
+      'part of a move that can hit several Pokémon, one of them behind a Substitute',
+    )
   })
 })
 

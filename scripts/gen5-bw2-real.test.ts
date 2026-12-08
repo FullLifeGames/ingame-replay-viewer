@@ -18,7 +18,7 @@ import { newGameRoute } from '../src/gen5/route.ts'
 import { packCommands } from '../src/gen5/server-cmd.ts'
 import { trainerRoute } from '../src/gen5/trainer-route.ts'
 import { checkAdapterLayout, readSources, SYMBOL_NAMES } from './gen5-bw2.ts'
-import { checkPlayerClient, setupIndices, singleClients } from './gen5-bw2-clients.ts'
+import { checkPlayerClient, SETUPS, setupClients, setupIndices } from './gen5-bw2-clients.ts'
 import { BOOT_LINKS, ENTRY_FUNCTIONS } from './gen5-bw2-entry.ts'
 import { checkApart } from './gen5-bw2-span.ts'
 import { placeMatches, reaches, ROUTE_MAP, scriptLabel } from './gen5-bw2-field.ts'
@@ -126,7 +126,7 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
   it("hold the player's and the opponent's client to the single battle's setup, apart", () => {
     const { clients, clientCount } = real().battle.single
     const sources = readSources(listedReader(GEN5_PATHS.pokebw2))
-    const atPin = singleClients(sources.mainC, sources.clientH)
+    const atPin = setupClients(sources.mainC, sources.clientH, SETUPS.single)
     const same = atPin.player === clients.player && atPin.opponent === clients.opponent
     expect(same, "each side's client is the one BtlMain_SetupAloneSingle creates for it").toBe(true)
     expect(clients.player !== clients.opponent, 'the two clients differ').toBe(true)
@@ -154,13 +154,19 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
 
   it("hand each scene's moments to the adapter, which takes each block", () => {
     const numbers = real()
-    const fails = SCENES.flatMap((scene) =>
-      sceneBlocks(scene, MONS, numbers.battle.single, STD_MESSAGE)
-        .filter(({ moment }) => {
-          const block = () => packCommands(numbers, momentCommands(moment))
-          return !passes(() => adapterWrites(numbers, MAIN_RAM_START, block()))
-        })
-        .map(({ name }) => `${scene} ${name}`),
+    const battles = [
+      { style: 'single', setup: numbers.battle.single },
+      { style: 'double', setup: numbers.battle.double },
+    ] as const
+    const fails = battles.flatMap((battle) =>
+      SCENES.flatMap((scene) =>
+        sceneBlocks(scene, MONS, battle, STD_MESSAGE)
+          .filter(({ moment }) => {
+            const block = () => packCommands(numbers, momentCommands(moment))
+            return !passes(() => adapterWrites(numbers, MAIN_RAM_START, block()))
+          })
+          .map(({ name }) => `${battle.style} ${scene} ${name}`),
+      ),
     )
     expect(fails).toEqual([])
   })

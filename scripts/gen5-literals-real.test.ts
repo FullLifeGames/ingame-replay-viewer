@@ -70,6 +70,7 @@ const GENERATED = {
     },
     monCore: { size: 0x40, align: 4, fields: { monId: { offset: 0x31, size: 1 } } },
     single: { clientCount: 9, posClientIds: [5, 6], clients: { player: 7, opponent: 1 } },
+    double: { clientCount: 8, posClientIds: [5, 6, 5, 6], clients: { player: 7, opponent: 1 } },
   },
   entry: { setupIndices: { player: 2, opponent: 3 } },
   adapterCommands: { BTL_ACMD_SERVER_CMD: 12 },
@@ -145,6 +146,14 @@ const SCENES = {
     `const monCore = { size: 0x48, align: 4, fields: { monId: { offset: 7 * 7, size: 1 } } }`,
     `export const SHORT = { monCore } as unknown as BattleNumbers`,
   ],
+  setup: [
+    `export const SINGLE: SingleBattle = {`,
+    `  clientCount: 4, posClientIds: [4, 4], clients: { player: 4, opponent: 1 },`,
+    `}`,
+    `export const EITHER: BattleSetup = {`,
+    `  clientCount: 4, posClientIds: [4, 4], clients: { player: 4, opponent: 1 },`,
+    `}`,
+  ],
   adapter: [
     `export const ADAPTER: AdapterNumbers = {`,
     `  adapterCommands: { BTL_ACMD_SERVER_CMD: 13 }, adapterStates: {}, queueSize: 600,`,
@@ -167,7 +176,7 @@ const DERIVING = [
   '',
 ]
 
-const IMPORT = `import type { AdapterNumbers, ArgPut, BattleNumbers, Bw2Numbers, Bw2Symbol, EntryNumbers, ServerCmdTable, Sides, SingleBattle } from '${NUMBERS_TYPES}'`
+const IMPORT = `import type { AdapterNumbers, ArgPut, BattleNumbers, BattleSetup, Bw2Numbers, Bw2Symbol, EntryNumbers, ServerCmdTable, Sides, SingleBattle } from '${NUMBERS_TYPES}'`
 
 describe('the typed-literal check on invented specs', () => {
   const folder = mkdtempSync(join(tmpdir(), 'gen5-literals-'))
@@ -254,6 +263,12 @@ describe('the typed-literal check on invented specs', () => {
       '7 BattleNumbers.monCore.fields.monId',
       '9 BattleNumbers.monCore.fields.monId',
     ])
+  })
+
+  // Scene: a single's literal stands at the single's place alone, so a small value there counts;
+  // a setup that may be either battle's stands at two places and skips it.
+  it("counts a small value of a single's setup, and skips it in a setup of either battle", () => {
+    expect(found('setup')).toEqual(['2 SingleBattle.clients.opponent'])
   })
 
   // Scene: #158, the adapter's numbers under names of our own passed the check unread.

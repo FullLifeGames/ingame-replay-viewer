@@ -54,6 +54,8 @@ export const BATTLE: BattleNumbers = {
   },
   waitSelectSeq: 7,
   single: { clientCount: 3, posClientIds: [2, 0, 1], clients: { player: 2, opponent: 0 } },
+  double: { clientCount: 3, posClientIds: [2, 0, 1, 0, 2, 1], clients: { player: 2, opponent: 0 } },
+  posNone: 9,
   constants: {},
   monIds: { firstByClient: [9, 21, 33], perClient: 7 },
 }

@@ -26,6 +26,7 @@ const SETUP = {
 const REPLAY: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
   pin: 'c0ffee',
+  style: 'single',
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
   background: 'castelia_city',
@@ -52,10 +53,10 @@ describe('checkReplay', () => {
   it('refuses a replay of version 5 or 1 by name', () => {
     expect(() => {
       checkReplay({ ...REPLAY, version: 5 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 5; this plan reads version 6')
+    }).toThrow('a Gen 5 replay of version 5; this plan reads version 7')
     expect(() => {
       checkReplay({ ...REPLAY, version: 1 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 1; this plan reads version 6')
+    }).toThrow('a Gen 5 replay of version 1; this plan reads version 7')
   })
 
   it('refuses a replay built on another pin by name', () => {
@@ -232,6 +233,28 @@ describe('replayEntry', () => {
     expect(planned.watch).toEqual(direct.watch)
     expect(planned.notes).toEqual([...sealed.notes, ...direct.notes])
     expect(planned.hpNumbers).toBe('HP numbers: hidden in the near box')
+  })
+
+  // Scene: the replay is a double (#167); the park writes BTL_STYLE_DOUBLE and the entry plans
+  // the near boxes as the direct entry plans a double's.
+  it("parks a double for a double's replay", () => {
+    const double = { ...replay, style: 'double' } as const
+    const sides = {
+      names: replay.trainers,
+      parties: sealed.parties,
+      style: 'double',
+      hpNumbers: GAUGE,
+      opponentClass: replay.opponentClass,
+      background: replay.background,
+    } as const
+    const direct = directEntry(entry, ROUTINE, sides, checks)
+    const planned = replayEntry(double, input)
+    expect(planned.steps).toEqual(direct.steps)
+    expect(planned.hpNumbers).toBe(direct.hpNumbers)
+    const park = planned.steps.find((step) => step.kind === 'write' && step.name === 'park')
+    const writes = park?.kind === 'write' ? park.writes : []
+    const style = writes.find((one) => one.field === 'battleStyle')
+    expect(style).toMatchObject({ bytes: [ENTRY.constants.BTL_STYLE_DOUBLE, 0, 0, 0] })
   })
 
   // Scene: the replay's far avatar named Wattson's class (#143); the park writes its number.

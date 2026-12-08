@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TextNumbers } from '../src/gen5/bw2-numbers'
+import { GEN5_DOUBLES_LINES } from '../src/gen5/backend/doubles-lines'
 import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines'
 import { GEN5_LINES } from '../src/gen5/backend/lines'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures'
@@ -21,7 +22,7 @@ describe('putIds', () => {
     ).toEqual([6, 3])
     expect(
       putIds(FLOW_INPUT, { file: FLOW, function: effectiveness, put: 'PutMsg SC_MSG_SET' }),
-    ).toEqual([1])
+    ).toEqual([118, 124, 121, 125, 116, 120])
   })
 
   it('gives the IDs of the set strings a handler sets up, by the string kind', () => {
@@ -280,64 +281,17 @@ describe('checkLineSources on the lines of #159', () => {
   })
 })
 
-// Scene: the lines that the Gen 1 to 4 test replays need each stand where their function or table
-// holds them (#162); a pin that moves one fails the generator by its label.
-describe('checkLineSources on the lines of #162', () => {
-  const text = textNumbers(TEXT_INPUT)
-
-  it.each([
-    ['restSlept', 'SleptBecameHealthy', 'HandlerRest'],
-    ['becameConfused', 'BecameConfused', 'GetConditionAddMessage'],
-    ['confused', 'Confused', 'ServerDisplay_Confused'],
-    ['hurtItself', 'HurtItselfItsConfusion', 'ServerDisplay_ConfusionDamage'],
-    ['itemCuredPoison', 'SCuredItsPoison', 'sConditionCureMessages'],
-    ['itemCuredBurn', 'SHealedItsBurn', 'sConditionCureMessages'],
-    ['itemCuredParalysis', 'SCuredItsParalysis', 'sConditionCureMessages'],
-    ['itemWokeUp', 'SWokeUp', 'sConditionCureMessages'],
-    ['itemThawed', 'SDefrosted', 'sConditionCureMessages'],
-    ['bellyDrum', 'CutItsOwnHp', 'HandlerBellyDrum'],
-    ['itemRaisedStat', 'RaisedSAttack', 'ServerDisplay_StatChange'],
-    ['reflectSet', 'ReflectRaisedTeamsDefense', 'HandlerReflect'],
-    ['reflectEnd', 'TeamsReflectWoreOff', 'ServerDisplay_SideEffectEnd'],
-    ['safeguardSet', 'TeamBecameCloakedMystical', 'HandlerSafeguard'],
-    ['safeguardEnd', 'TeamNoLongerProtected', 'ServerDisplay_SideEffectEnd'],
-    ['safeguardBlocked', 'ProtectedBySafeguard', 'HandlerSideSafeguardFixFail'],
-    ['stolen', 'StoleS_2', 'HandlerThief'],
-    ['traced', 'TracedS', 'HandlerTrace'],
-    ['statsKept', 'SStatsWereNot', 'HandlerClearBodyGuard'],
-    ['perishSong', 'AllPokemonHearingSong', 'HandlerPerishSongStart'],
-    ['perishCount', 'SPerishCountFell', 'PerishSongMessage'],
-    ['trapped', 'CanNoLongerEscape', 'HandlerSpiderWeb'],
-    ['destinyBond', 'TryingTakeItsFoe', 'HandlerDestinyBondReady'],
-    ['destinyBondTook', 'TookItsAttackerDown', 'HandlerDestinyBondDamage'],
-    ['hitCount', 'HitTimeS', 'ServerControl_DamageMultiHit'],
-    ['seeded', 'Seeded', 'GetConditionAddMessage'],
-    ['sapped', 'SHealthSappedBy', 'ConditionEndTurnLeechSeed'],
-    ['wishCameTrue', 'SWishCameTrue', 'HandlerPosWish'],
-    ['wrapped', 'WrappedBy', 'HandlerBindTextSet'],
-    ['hurtByBind', 'HurtBy', 'ConditionEndTurnBind'],
-    ['freedFromBind', 'FreedFrom', 'sConditionCureMessages'],
-    ['encored', 'ReceivedEncore', 'HandlerEncore'],
-    ['encoreEnded', 'SEncoreEnded', 'sConditionCureMessages'],
-    ['taunted', 'FellTaunt', 'GetConditionAddMessage'],
-    ['tauntWoreOff', 'STauntWoreOff', 'sConditionCureMessages'],
-  ] as const)('names %s (%s) when %s holds another line', (name, end, fn) => {
-    const line = GEN5_EFFECT_LINES[name]
-    expect(line.label.endsWith(`_Text_${end}`)).toBe(true)
-    const moved = { ...text, [line.bank]: { ...text[line.bank], [line.label]: 5 } }
-    expect(() => {
-      checkLineSources(FLOW_INPUT, moved, { [name]: line })
-    }).toThrow(new Error(`${line.label} is not what ${fn} puts`))
-  })
-})
-
-// Scene: the generator holds both of the backend's tables to the C, the lines of hits, faints and
-// drags and the lines of the effects.
+// Scene: the generator holds the backend's tables to the C: the lines of hits, faints and drags,
+// the lines of the effects and the lines of a double (#167).
 describe('checkBackendLines', () => {
   const text = textNumbers(TEXT_INPUT)
 
-  it('holds the lines and the effect lines', () => {
-    expect(LINE_TABLES).toEqual({ lines: GEN5_LINES, 'effect lines': GEN5_EFFECT_LINES })
+  it('holds the lines, the effect lines and the doubles lines', () => {
+    expect(LINE_TABLES).toEqual({
+      lines: GEN5_LINES,
+      'effect lines': GEN5_EFFECT_LINES,
+      'doubles lines': GEN5_DOUBLES_LINES,
+    })
     expect(() => {
       checkBackendLines(FLOW_INPUT, text)
     }).not.toThrow()

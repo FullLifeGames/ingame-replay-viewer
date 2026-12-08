@@ -77,9 +77,16 @@ describe('replayTeam', () => {
     expect(team.names).toEqual({ player: 'Monai', opponent: 'crying' })
   })
 
+  // Scene: the run plays the doubles test replay, which lies in its own folder so that the runs
+  // over every test replay leave it out (#167).
+  it('plays a doubles test replay from its own folder', () => {
+    const team = replayTeam({ id: 'gen5vgc2013-2715845058', turns: undefined }, NUMBERS)
+    expect(team.replay?.style).toBe('double')
+  })
+
   it('fails by name on an id with no replay', () => {
     expect(() => replayTeam({ id: 'gen5ou-1', turns: undefined }, NUMBERS)).toThrow(
-      'no replay gen5ou-1 in test/fixtures/replays/ or test/fixtures/gen5-census/',
+      'no replay gen5ou-1 in test/fixtures/replays/, test/fixtures/replays/doubles/ or test/fixtures/gen5-census/',
     )
   })
 })

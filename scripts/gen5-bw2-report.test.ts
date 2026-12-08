@@ -30,7 +30,7 @@ describe('quietLines', () => {
   const TEXT_BOX_LINE =
     'text box places found: 11, sWork in main RAM, an advance for each character, carrier Bank0019_Text_ButNothingHappened'
   const GAUGE_LINE =
-    'gauge places found: 4 layouts, 6 constants, sBtlvEffect in main RAM, objMode in one byte'
+    'gauge places found: 4 layouts, 8 constants, sBtlvEffect in main RAM, objMode in one byte'
   const FORMS_LINE =
     "forms checked: each species' count and each record's contents against @pkmn's Gen 5 formes"
 
@@ -47,6 +47,7 @@ describe('quietLines', () => {
       'pkm layouts PartyPkm, PkmBlockA, PkmBlockB; block table, cipher and shiny bound read',
       "text labels of the backend's lines found: standard 1 of 4, set 0 of 6",
       "text labels of the backend's effect lines found: standard 0 of 13, set 1 of 85",
+      "text labels of the backend's doubles lines found: set 0 of 8",
       "line sources checked: each of the backend's lines is what its function puts",
       "move lines checked: each move's row of the move bank holds its own and its foe's line",
       TEXT_BOX_LINE,
@@ -82,7 +83,7 @@ describe('quietLines', () => {
       layouts: { ...gauge.layouts, ClActor },
     }
     expect(quietLines({ ...REPORT_NUMBERS, gauge: odd })).toContain(
-      'gauge places found: 4 layouts, 6 constants, sBtlvEffect outside main RAM, objMode across bytes',
+      'gauge places found: 4 layouts, 8 constants, sBtlvEffect outside main RAM, objMode across bytes',
     )
   })
 
@@ -125,6 +126,7 @@ describe('quietLines', () => {
     const ours = [
       "text labels of the backend's lines found: standard 0 of 4, set 0 of 6",
       "text labels of the backend's effect lines found: standard 0 of 13, set 0 of 85",
+      "text labels of the backend's doubles lines found: set 0 of 8",
     ]
     const [pin, ...rest] = quietLines(sized)
     expect(pin).toBe('pokebw2 c0ffee')

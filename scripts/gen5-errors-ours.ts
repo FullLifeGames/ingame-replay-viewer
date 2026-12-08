@@ -13,6 +13,7 @@ export const OUR_PARTS: OurParts = {
     'backend/party-state.ts alias logLine(event.line)',
     'backend/party-state.ts sendIn logLine(event.line)',
     'backend/printed.ts widthOf logLine(line)',
+    'backend/replay.ts checkPlaces logLine(swap.line)',
     'backend/rules.ts ruleOf logLine(event.line)',
   ],
   "a ground's index, 0 or 1, our count of the grounds BtlvStage_Draw draws": [
@@ -73,8 +74,8 @@ export const OUR_PARTS: OurParts = {
     'backend/name-cuts.ts nameFallbacks monNameWhat(side, mon.species)',
     'backend/party-state.ts alias speciesOf(script, event.replaces)',
     'backend/party-state.ts alias speciesOf(script, held)',
-    'backend/party-state.ts sendIn backRefusal(party, event)',
-    'backend/party-state.ts sendIn inRefusal(party, event.who)',
+    'backend/party-state.ts sendIn backRefusal(party, event, index)',
+    'backend/party-state.ts sendIn inRefusal(party, event.who, index)',
   ],
   'a place in the arguments or bytes that our code hands in': [
     'ram-write.ts ownChanges String(i)',
@@ -215,6 +216,8 @@ export const OUR_PARTS: OurParts = {
     'direct-takeover.ts takeoverWrites name',
     'game-string.ts nameUnits field',
     'game-string.ts stringWrites field',
+    'hp-numbers.ts hideWrites suffix',
+    'hp-numbers.ts nearStates suffix',
     'pkm-fields.ts fullIv IV_MEMBERS[key]',
     'pkm-fields.ts get member',
     'pkm-fields.ts plainPkm member',
