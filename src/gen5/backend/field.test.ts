@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
+import { DOUBLES_NEXT, doublesScriptOf } from '../../script/testing.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
-import { cmd, constant, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
+import {
+  cmd,
+  constant,
+  effectWrites,
+  FAR,
+  NEAR,
+  SWAPPED_DOUBLE,
+  writtenAt,
+} from './effect-testing.ts'
 import { FIELD_SEQUENCES } from './field.ts'
 import { lineId } from './lines.ts'
+import { writeScript } from './moves.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
 // The invented battle of REPLAY_NUMBERS: Alice's client 3 holds Dugtrio, mon ID 40, at position
@@ -239,6 +249,21 @@ describe('Reflect and Safeguard', () => {
     expect([1, 3].map((at) => writtenAt(all, at))).toEqual([
       [line(start, NEAR_SIDE)],
       [line(end, NEAR_SIDE)],
+    ])
+  })
+
+  // Scene: in a double the side's number comes from the client of the double's setup.
+  it("says Reflect starts in a double by the side of the double's client", () => {
+    const script = doublesScriptOf(
+      '|turn|1',
+      '|move|p1a: Dugtrio|Reflect|p1a: Dugtrio',
+      '|-sidestart|p1: Alice|Reflect',
+    )
+    const written = writeScript(script, SWAPPED_DOUBLE).actions.flat()
+    const near = SWAPPED_DOUBLE.battle.double.clients.player & sideMask
+    expect(near).not.toBe(NEAR_SIDE)
+    expect(written.find((one) => one.line === DOUBLES_NEXT + 2)?.commands).toEqual([
+      line('reflectSet', near),
     ])
   })
 

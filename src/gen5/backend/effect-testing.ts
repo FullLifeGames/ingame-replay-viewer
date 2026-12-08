@@ -23,6 +23,15 @@ const INTRO = [
   '|turn|1',
 ]
 
+/** REPLAY_NUMBERS with the double's clients the other way round, so that a double's client of a
+ * side differs from the single's. */
+export const SWAPPED_DOUBLE = (() => {
+  const { battle } = REPLAY_NUMBERS
+  const { player, opponent } = battle.double.clients
+  const double = { ...battle.double, clients: { player: opponent, opponent: player } }
+  return { ...REPLAY_NUMBERS, battle: { ...battle, double } }
+})()
+
 /** The index of the first line after `|turn|1`. */
 const FIRST = INTRO.length
 

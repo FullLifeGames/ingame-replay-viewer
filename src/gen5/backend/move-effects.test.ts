@@ -4,7 +4,7 @@ import { DOUBLES_NEXT, doublesScriptOf } from '../../script/testing.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_DOUBLES_LINES } from './doubles-lines.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
-import { cmd, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
+import { cmd, effectWrites, FAR, NEAR, SWAPPED_DOUBLE, writtenAt } from './effect-testing.ts'
 import { lineId } from './lines.ts'
 import { MOVE_EFFECT_SEQUENCES } from './move-effects.ts'
 import { writeScript } from './moves.ts'
@@ -199,6 +199,23 @@ describe('Pursuit on a switch', () => {
       '|-damage|p2a: Tyranitar|60/100',
     )
     expect(writtenAt(all, 0)).toEqual([cmd('SC_RECALL_MSG', FAR.client, FAR.firstMonId)])
+  })
+
+  // Scene: in a double the recall line names the client of the double's setup. With the clients
+  // the other way round, Bob's Tyranitar is client 3's first Pokémon, mon ID 40.
+  it("names the client of the double's setup in a double", () => {
+    const script = doublesScriptOf(
+      '|turn|1',
+      '|-activate|p2a: Tyranitar|move: Pursuit',
+      '|move|p1a: Dugtrio|Pursuit|p2a: Tyranitar|[from] Pursuit',
+      '|-damage|p2a: Tyranitar|60/100',
+    )
+    const written = writeScript(script, SWAPPED_DOUBLE).actions.flat()
+    const far = SWAPPED_DOUBLE.battle.double.clients.opponent
+    expect(far).not.toBe(FAR.client)
+    expect(written.find((one) => one.line === DOUBLES_NEXT + 1)?.commands).toEqual([
+      cmd('SC_RECALL_MSG', far, NEAR.firstMonId),
+    ])
   })
 })
 

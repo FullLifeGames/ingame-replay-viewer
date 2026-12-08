@@ -13,7 +13,6 @@ import { sameRef } from './hits.ts'
 import { conditionCauseId, effectId, gen5, isCalledMove } from './names.ts'
 import { isPursuit, recalledUnderPursuit, recallLine } from './pursuit.ts'
 import type { EventOf } from './rules.ts'
-import { clientOf } from './slots.ts'
 
 /** The effect that lasts the turn:
  * - Protect (HandlerProtect through BattleHandler_Message): its line;
@@ -99,10 +98,10 @@ function selfRecover(scene: EffectScene, event: EventOf<'heal'>) {
  * ServerControl_ChangePokemon puts before ServerControl_SwitchOut runs the Pursuit. */
 function pursuit(scene: EffectScene, event: EventOf<'effectActivate'>) {
   if (!isPursuit(event)) return undefined
-  const { events, at, state, numbers } = scene
+  const { events, at, state } = scene
   const leaves = recalledUnderPursuit(events, at + 1).find((who) => sameRef(who, event.who))
   if (leaves === undefined) return []
-  const client = clientOf(numbers.battle.single, leaves.side)
+  const client = state.clientOf(leaves.side)
   return [recallLine(client, state.placed(leaves, event.line).monId)]
 }
 

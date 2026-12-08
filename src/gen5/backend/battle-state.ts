@@ -78,6 +78,8 @@ export interface BattleState {
   hpOf(ref: PokemonRef): number
   /** The logged HP `after` on `ref`'s scale. */
   hpOn(ref: PokemonRef, after: HpFraction): number
+  /** The battle client of `side`, as the setup of the battle's style creates it. */
+  clientOf(side: Side): number
   /** The side's party in the game's order, by mon ID. */
   partyMonIds(side: Side): number[]
   /** The side's Pokémon with a status, in the game's party order. */
@@ -192,6 +194,7 @@ export function battleState(
     },
     speciesOf: (ref) => speciesOf(script, ref),
     hpOf: hps.of,
+    clientOf: (side) => clientOf(setup, side),
     partyMonIds: (side) => party.order(side).map((index) => monIdAt({ side, index })),
     ailing: (side) => statuses.ailing(side, monIdAt),
     hpOn: hps.on,

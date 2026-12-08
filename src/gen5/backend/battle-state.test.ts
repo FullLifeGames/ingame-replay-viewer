@@ -4,6 +4,7 @@ import { logLine } from '../../script/lines.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { DOUBLES_NEXT, doublesScriptOf, NEXT, refIn, scriptOf } from '../../script/testing.ts'
 import { battleState } from './battle-state.ts'
+import { SWAPPED_DOUBLE } from './effect-testing.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 import type { EventOf } from './rules.ts'
 
@@ -220,6 +221,17 @@ describe('the Pokémon in place in a double', () => {
     expect(state.inPlace(gengar)).toEqual({ monId: 42, pos: 1 })
     expect(state.inPlace(skarmory)).toEqual({ monId: 41, pos: 2 })
     expect(state.inPlace(dugtrio)).toBeUndefined()
+  })
+
+  // Scene: a side's lines and a recall in a double name the client that the double's setup creates.
+  it("gives each side's client from the double's setup", () => {
+    const state = battleState(LEFT_IN, SWAPPED_DOUBLE.battle)
+    const { clients } = SWAPPED_DOUBLE.battle.double
+    expect([state.clientOf('near'), state.clientOf('far')]).toEqual([
+      clients.player,
+      clients.opponent,
+    ])
+    expect(clients.player).not.toBe(REPLAY_NUMBERS.battle.single.clients.player)
   })
 
   it('sends a Pokémon into the right after a faint there, with none sent back, into slot 1', () => {
