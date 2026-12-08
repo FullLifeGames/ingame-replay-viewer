@@ -52,8 +52,8 @@ describe('TEST_REPLAYS', () => {
   })
 })
 
-// Scene: the Gen 3 pages offer the doubles after the singles; the Gen 5 page reads TEST_REPLAYS,
-// and Black 2 plays no double yet (#160).
+// Scene: the Gen 3 pages offer the doubles after the singles (#160), and the Gen 5 page offers
+// those of Gen 1 to 5 after its singles (#167, src/web/gen5/replays.ts).
 describe('EXAMPLE_REPLAYS', () => {
   it('lists the four doubles replays after the test replays', () => {
     expect(DOUBLES_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual([
