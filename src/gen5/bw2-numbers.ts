@@ -310,8 +310,11 @@ export type FormNumbers = Readonly<Record<string, number>>
  * since a background holds its season and variant (#161), 9 since the effects hold the values of
  * Rest's sleep and of confusion and Thief's look (#162), 10 since the player's action joined
  * (#175), 11 since the action holds the client's cmdLimitTime (#175), 12 since the stage did
- * (#182), 13 since the options' battle style did (#178); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 13
+ * (#182), 13 since the options' battle style did (#178), 14 since the values of Perish Song's and
+ * Mean Look's conditions did (#162), 15 since those of Leech Seed's, Wrap's, Encore's and Taunt's
+ * conditions and the effects of Leech Seed's and Wrap's damage did (#162); the files before the
+ * text box carry none. */
+export const BW2_NUMBERS_VERSION = 15
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

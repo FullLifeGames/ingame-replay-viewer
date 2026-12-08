@@ -7,8 +7,9 @@
 // (lane plan D8). Every Pokémon starts at HP_SCALE, and each HP change runs from the game's HP to
 // the logged one on that scale; in a live battle the player's own play on their real maximum HP
 // (#177). A status stays with the game's Pokémon through a switch, so the
-// state keeps the one that the log's events gave it. A send-in takes it to the log's where a
-// disguise can have left another (#159).
+// state keeps the one that the log's events gave it. A send-in takes it to the log's where that
+// differs: a disguise can have left another (#159), and Gen 1 and 2 turn bad poison into poison
+// on a switch (#162).
 // Pure: the clients and mon IDs come from build/gen5/bw2.json's `battle`.
 import type { StatusName } from '@pkmn/data'
 
@@ -74,8 +75,8 @@ export interface BattleState {
    * SC_OP_ADD_HP, as ServerDisplay_DecreaseHP and ServerDisplay_SimpleHP send them), and the
    * game's HP with it; undefined when the HP stays. */
   hpTo(ref: PokemonRef, after: HpFraction): ServerCommand | undefined
-  /** Takes the status the game holds for `ref` to `after`, and says whether a disguise left it
-   * another. */
+  /** Takes the status the game holds for `ref` to `after`, and says whether it held another: a
+   * disguise left it one, or Gen 1 and 2 turned bad poison into poison on a switch (#162). */
   statusTo(ref: PokemonRef, after: StatusName | undefined): boolean
 }
 
@@ -102,7 +103,7 @@ function gameStatuses(party: PartyState) {
     to: (ref: PokemonRef, after: StatusName | undefined) => {
       const before = held.get(keyOf(ref))
       held.set(keyOf(ref), after)
-      return party.disguises(ref.side) && before !== after
+      return before !== after
     },
   }
 }

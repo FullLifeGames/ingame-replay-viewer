@@ -21,16 +21,19 @@ const details = (...lines: string[]) =>
   )
 
 describe('the cause of an action that waits whole', () => {
-  it('names several hits for a Pokémon’s Bullet Seed that hits three times', () => {
+  it('names several hits for a Bullet Seed that pops an Air Balloon between its hits', () => {
     const lines = [
       '|move|p1a: Dugtrio|Bullet Seed|p2a: Tyranitar',
       '|-damage|p2a: Tyranitar|90/100',
+      '|-enditem|p2a: Tyranitar|Air Balloon',
       '|-damage|p2a: Tyranitar|80/100',
       '|-damage|p2a: Tyranitar|70/100',
       '|-hitcount|p2a: Tyranitar|3',
     ]
     expect(details(...lines)).toEqual(
-      ['move 1', 'damage 2', 'damage 3', 'damage 4'].map((at) => `${at}: several hits`),
+      ['move 1', 'damage 2', 'damage 4', 'damage 5', 'hitCount 6'].map(
+        (at) => `${at}: several hits`,
+      ),
     )
   })
 
@@ -100,13 +103,13 @@ describe('causeOf', () => {
   })
 })
 
-// Scene: Snorlax's Sleep Talk calls Double-Edge, which Gengar is immune to; a Gen 1 Clamp goes on
+// Scene: Dugtrio's Copycat calls Earthquake, which Tyranitar is immune to; a Gen 1 Clamp goes on
 // a second turn. Each line of the action says why in words that read right on it (#170): the
 // move line is the called move, the lines after it part of it.
 describe('the detail of a called move', () => {
   const events = gen5ScriptOf(
     '|turn|1',
-    '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[from] move: Sleep Talk',
+    '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar|[from] move: Copycat',
     '|-immune|p2a: Tyranitar',
     '|move|p1a: Dugtrio|Clamp|p2a: Tyranitar|[from] move: Clamp',
     '|-damage|p2a: Tyranitar|90/100',
@@ -115,8 +118,8 @@ describe('the detail of a called move', () => {
   it('names the move that called it on the move line and on each line after it', () => {
     const action = events.slice(0, 2)
     expect(action.map((event) => unplayedFallback(event, 'a called move', action).detail)).toEqual([
-      unplayedDetail('calledMove', 'Sleep Talk'),
-      unplayedDetail('called', 'Sleep Talk'),
+      unplayedDetail('calledMove', 'Copycat'),
+      unplayedDetail('called', 'Copycat'),
     ])
   })
 

@@ -10,23 +10,25 @@ import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 // replay as JSON on the invented numbers, taken before #177's live build joined the body. A
 // fallback counts by its line, kind, event and cause; its detail's words are the details specs'
 // (#170 put them in plain words, and these values held on the tree before it). A changed value is
-// a fault of the change, not a value to update.
+// a fault of the change, not a value to update. A value moves only with an issue that plays new
+// events, and its commit names each replay and the sequence that moved it (#162).
 const KEPT: Readonly<Record<string, number>> = {
-  'gen2ou-2718267553': 1552806641,
-  'gen3ou-2717564545': 2227523105,
-  'gen3ou-2718507084': 3110353222,
-  'gen3randombattle-2717609379': 218037814,
+  'gen2ou-2718267553': 1427699692,
+  'gen3ou-2717564545': 2136207972,
+  'gen3ou-2718507084': 3280313666,
+  'gen3randombattle-2717609379': 1679278021,
   'gen4ou-2719079523': 696272976,
   'gen5ou-2718717830': 468830283,
   'smogtours-gen1ou-995161': 1971794840,
-  'smogtours-gen2ou-993907': 1461335019,
+  'smogtours-gen2ou-993907': 1553471107,
   'smogtours-gen3ou-994052': 1966467428,
-  'smogtours-gen3ou-994086': 2655765212,
+  'smogtours-gen3ou-994086': 2127142959,
   'smogtours-gen3ou-994128': 3070660633,
-  'smogtours-gen3ou-994141': 1148875327,
-  'smogtours-gen3ou-994176': 1114295825,
-  'smogtours-gen4ou-690421': 3099220970,
+  'smogtours-gen3ou-994141': 646577813,
+  'smogtours-gen3ou-994176': 852860974,
+  'smogtours-gen4ou-690421': 518718261,
   'smogtours-gen5ou-862240': 2611296965,
+  'smogtours-gen5ou-996006': 66429361,
 }
 
 /** The CRC-32 of what the replay of `id` plays and where it lists what. */
@@ -37,7 +39,7 @@ function crcOf(id: string): number {
 }
 
 describe('the test replays of Gen 1 to 5', () => {
-  // Building the fifteen takes about a second alone; the limit stands far above it under load.
+  // Building the sixteen takes about a second alone; the limit stands far above it under load.
   it(
     'play the blocks, the parties and the fallbacks they played before live play',
     { timeout: 30_000 },

@@ -92,20 +92,22 @@ describe('the test replays', () => {
   // Focus Sash, Mold Breaker and Intimidate (#134), and two Gen 8 OU replays from the ladder, one a
   // tournament battle there with Grassy Surge and Eject Button and one with Urshifu's Surging
   // Strikes and Dragon Darts, and a Gen 8 random battle from the ladder in which two Pokémon
-  // Dynamax, one with a sandstorm from Max Rockfall and one with sun from Max Flare (#135).
-  it('are twelve tournament replays and fifteen from the ladder', () => {
-    expect(replays.filter(({ file }) => file.startsWith('smogtours-'))).toHaveLength(12)
-    expect(replays).toHaveLength(27)
+  // Dynamax, one with a sandstorm from Max Rockfall and one with sun from Max Flare (#135), and a
+  // third Gen 5 OU replay from a Smogon tournament in which Kyurem-Black's Teravolt shows as it
+  // comes in (#162).
+  it('are thirteen tournament replays and fifteen from the ladder', () => {
+    expect(replays.filter(({ file }) => file.startsWith('smogtours-'))).toHaveLength(13)
+    expect(replays).toHaveLength(28)
   })
 
-  it('hold seven Gen 3 OU, three Gen 7 OU, one Gen 1, two each of Gen 2, 4, 5, 6, 8 and 9 OU, and four random battles', () => {
+  it('hold seven Gen 3 OU, three each of Gen 5 and 7 OU, one Gen 1, two each of Gen 2, 4, 6, 8 and 9 OU, and four random battles', () => {
     const formats = replays.map(({ file }) => formatOf(file))
     expect(formats.filter((format) => format === 'gen3ou')).toHaveLength(7)
     expect(formats.filter((format) => format === 'gen3randombattle')).toHaveLength(1)
     expect(formats.filter((format) => format === 'gen1ou')).toHaveLength(1)
     expect(formats.filter((format) => format === 'gen2ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen4ou')).toHaveLength(2)
-    expect(formats.filter((format) => format === 'gen5ou')).toHaveLength(2)
+    expect(formats.filter((format) => format === 'gen5ou')).toHaveLength(3)
     expect(formats.filter((format) => format === 'gen6ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen7ou')).toHaveLength(3)
     expect(formats.filter((format) => format === 'gen8ou')).toHaveLength(2)

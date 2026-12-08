@@ -7,8 +7,8 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of twenty-four labels and a set bank of a hundred and one, each with filler labels
- * between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
+/** A standard bank of twenty-eight labels and a set bank of a hundred and sixteen, each with filler
+ * labels between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
     'Bank0019_Text_FillerAlpha = An invented line.',
@@ -35,6 +35,10 @@ export const TEXT_INPUT: TextInput = {
     'Bank0019_Text_FillerMu = A ninth invented line.',
     'Bank0019_Text_TeamBecameCloakedMystical = The invented line of a veil drawn over a side.',
     'Bank0019_Text_TeamNoLongerProtected = The invented line of a veil that lifts.',
+    'Bank0019_Text_FillerNu = A tenth invented line.',
+    'Bank0019_Text_AllPokemonHearingSong = The invented line of a song all hear.',
+    'Bank0019_Text_FillerXi = An eleventh invented line.',
+    'Bank0019_Text_HitTimeS = The invented line of a count of hits.',
     '\\pad{9}',
   ]),
   setBank: bank([
@@ -139,6 +143,21 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_SDefrosted = The invented line of an item that thaws its holder.',
     'Bank0018_Text_ProtectedBySafeguard = The invented line of a veil that keeps a status off.',
     'Bank0018_Text_SCuredItsParalysis = The invented line of an item that loosens its holder.',
+    'Bank0018_Text_FillerChet = A twenty-fifth invented line in between.',
+    'Bank0018_Text_SPerishCountFell = The invented line of a count that falls.',
+    'Bank0018_Text_CanNoLongerEscape = The invented line of a Pokémon held in place.',
+    'Bank0018_Text_TryingTakeItsFoe = The invented line of a Pokémon that waits for its foe.',
+    'Bank0018_Text_TookItsAttackerDown = The invented line of a foe taken along.',
+    'Bank0018_Text_Seeded = The invented line of a seed sown.',
+    'Bank0018_Text_SHealthSappedBy = The invented line of a seed that saps.',
+    'Bank0018_Text_SWishCameTrue = The invented line of a wish that comes true.',
+    'Bank0018_Text_WrappedBy = The invented line of a Pokémon squeezed tight.',
+    'Bank0018_Text_HurtBy = The invented line of a hold that hurts.',
+    'Bank0018_Text_FreedFrom = The invented line of a hold let go.',
+    'Bank0018_Text_ReceivedEncore = The invented line of a Pokémon made to repeat itself.',
+    'Bank0018_Text_SEncoreEnded = The invented line of a repeat that stops.',
+    'Bank0018_Text_FellTaunt = The invented line of a Pokémon that takes the bait.',
+    'Bank0018_Text_STauntWoreOff = The invented line of bait forgotten.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

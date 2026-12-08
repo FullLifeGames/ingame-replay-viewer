@@ -89,7 +89,7 @@ const RULES = {
   negativeStatReset: play,
   crit: play,
   effectiveness: play,
-  hitCount: unplayed,
+  hitCount: play,
   // #139, D7: Gen 1's Reflect and Light Screen guard one Pokémon (older.ts).
   effectStart: (event) => lineOr(olderStartDetail(event)),
   effectEnd: play,

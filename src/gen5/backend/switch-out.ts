@@ -87,8 +87,9 @@ export function moveNumber(record: Record<string, number>, move: Move, what: str
 }
 
 /** The op that gives `who` the status the log sends it in with, where the game's Pokémon holds
- * another (#159): its disguised double got that one, or `who` got its own under a disguise. Both
- * ops write data alone, and the box draws the icon at the send-out. */
+ * another (#159): its disguised double got that one, `who` got its own under a disguise, or Gen 1
+ * and 2 turned bad poison into poison on the switch (#162). Both ops write data alone, and the box
+ * draws the icon at the send-out. */
 function statusOps(scene: SwitchScene, { who, status }: SwitchIn): ServerCommand[] {
   if (!scene.state.statusTo(who, status)) return []
   const monId = scene.state.monIdOf(who)

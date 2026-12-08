@@ -50,6 +50,25 @@ describe('a Sitrus Berry', () => {
       cmd('SC_OP_CONSUME_ITEM', DUGTRIO, sitrus),
     ])
   })
+
+  // Scene: Dugtrio's Pluck eats Tyranitar's Sitrus Berry and heals Dugtrio (booking note W8-37).
+  // Dugtrio keeps the item it holds, as after a raise by a berry it took.
+  it('keeps the item of a Pokémon whose Pluck ate the berry of another', () => {
+    const plucked = writes(
+      '|move|p2a: Tyranitar|Pursuit|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|49/100',
+      '|move|p1a: Dugtrio|Pluck|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|60/100',
+      '|-enditem|p2a: Tyranitar|Sitrus Berry|[from] stealeat|[move] Pluck|[of] p1a: Dugtrio',
+      '|-heal|p1a: Dugtrio|74/100|[from] item: Sitrus Berry',
+    )
+    expect(writtenAt(plucked, 5)).toEqual([
+      cmd('SC_EFFECT_BY_POS', NEAR.pos, RECOVER),
+      cmd('SC_OP_ADD_HP', DUGTRIO, 25),
+      cmd('SC_UPDATE_HP_GAUGE', DUGTRIO),
+      set('sitrusBerry', DUGTRIO, sitrus),
+    ])
+  })
 })
 
 // Scene: Tyranitar eats its Custap Berry at the turn's start and moves first (turn 20).

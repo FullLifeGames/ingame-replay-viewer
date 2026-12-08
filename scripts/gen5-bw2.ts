@@ -45,6 +45,7 @@ import { battleNumbers } from './gen5-bw2-battle.ts'
 import { checkEffectLiterals } from './gen5-bw2-effect-literals.ts'
 import { EFFECT_SOURCES, effectNumbers } from './gen5-bw2-effects.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
+import { MOVE_CONDITION_SOURCES, moveConditions } from './gen5-bw2-move-conditions.ts'
 import { checkPartyRoom } from './gen5-bw2-mon-ids.ts'
 import { checkPlayerClient } from './gen5-bw2-clients.ts'
 import { BATTLE_OVERLAY, BOOT_LINKS, ENTRY_SOURCES, entryNumbers } from './gen5-bw2-entry.ts'
@@ -192,6 +193,7 @@ const SOURCES = {
   ...TEXT_SOURCES,
   ...FLOW_SOURCES,
   ...EFFECT_SOURCES,
+  ...MOVE_CONDITION_SOURCES,
   ...TEXT_BOX_SOURCES,
   ...GAUGE_SOURCES,
   ...STAGE_SOURCES,
@@ -271,7 +273,7 @@ function parse(sources: Sources): Bw2Numbers {
     font,
     text,
     flow: { ...flowNumbers(sources), ...switchNumbers(sources) },
-    effects,
+    effects: { ...effects, moveConditions: moveConditions(sources) },
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
     stage: stageNumbers(sources),

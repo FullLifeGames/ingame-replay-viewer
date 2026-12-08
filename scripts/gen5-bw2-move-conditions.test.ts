@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+
+import { moveConditions } from './gen5-bw2-move-conditions'
+import {
+  MOVE_CONDITIONS_INPUT as INPUT,
+  perishSongData,
+  wrapData,
+} from './gen5-bw2-move-conditions.fixtures'
+
+// Scene: Misdreavus sings Perish Song and traps Skarmory with Mean Look (#162). Each Pokémon that
+// hears the song takes the condition with the turns of the move's data, and the trapped one a
+// value that names its trapper.
+describe('moveConditions', () => {
+  it("reads Perish Song's turns and Mean Look's value by the trapper from the invented sources", () => {
+    expect(moveConditions(INPUT)).toMatchObject({
+      perishSong: (4 << 10) | (7 << 2),
+      trapper: { base: 2 << 10, perMon: 1 << 2 },
+    })
+  })
+
+  it("refuses Perish Song's data with a condition that lasts no number of turns", () => {
+    expect(() => moveConditions({ ...INPUT, perishSongData: perishSongData(3) })).toThrow(
+      new Error("Perish Song's data: its condition lasts no number of turns"),
+    )
+  })
+
+  it("refuses Perish Song's data for another condition", () => {
+    const data = perishSongData(4, 'CONDITION_YAWN')
+    expect(() => moveConditions({ ...INPUT, perishSongData: data })).toThrow(
+      new Error("Perish Song's data: no CONDITION_PERISH_SONG"),
+    )
+  })
+
+  it('refuses a HandlerSpiderWeb that builds its value another way', () => {
+    const movesC = INPUT.movesC.replace('BtlCalc_MakePokeCondition(monId)', 'MakeOther(monId)')
+    expect(() => moveConditions({ ...INPUT, movesC })).toThrow(
+      new Error('HandlerSpiderWeb: no value BtlCalc_MakePokeCondition(monId)'),
+    )
+  })
+
+  it('refuses a BtlCalc_MakePokeCondition that keeps the mon ID elsewhere', () => {
+    const calcC = INPUT.calcC.replace('common.turns = monId', 'common.turns = 0')
+    expect(() => moveConditions({ ...INPUT, calcC })).toThrow(
+      new Error('BtlCalc_MakePokeCondition: no type and mon ID in common'),
+    )
+  })
+})
+
+// Scene: Celebi seeds Suicune, Shuckle wraps Murkrow, and Encore and Taunt hold their targets
+// (#162). Each value is the one its handler or the move's data builds, by its maker's fields.
+describe('the conditions that last across turns', () => {
+  const read = moveConditions(INPUT)
+
+  it("reads Leech Seed's value by the seeder's position (MakeConditionParamPermanent)", () => {
+    expect(read.seeder).toEqual({ base: 3 << 10, perPos: 1 << 14 })
+  })
+
+  it("reads Wrap's value at its most turns by the binder and the move (Condition_SetParam)", () => {
+    expect(read.binder).toEqual({ base: (5 << 10) | (9 << 2), perMon: 1 << 20, perMove: 1 << 18 })
+  })
+
+  it("reads Encore's and Taunt's turns, a turn more for a target that acted", () => {
+    expect(read.encore).toEqual({ base: (4 << 10) | (6 << 2), acted: 1 << 2, perMove: 1 << 14 })
+    expect(read.taunt).toEqual({ base: (4 << 10) | (5 << 2), acted: 1 << 2 })
+  })
+
+  it("reads the effects of Leech Seed's and a binding move's damage", () => {
+    expect(read.leechSeedEffect).toBe(0x51a + 0x2c)
+    expect(read.bindEffects).toEqual({ MOVE_WRAP: 0x3d1, MOVE_BIND: 0x3d4 })
+  })
+
+  it("refuses Wrap's data with a condition that names no binder", () => {
+    expect(() => moveConditions({ ...INPUT, wrapData: wrapData(4) })).toThrow(
+      new Error("Wrap's data: its condition lasts no turns that name its binder"),
+    )
+  })
+
+  it("refuses Wrap's data for another condition", () => {
+    expect(() => moveConditions({ ...INPUT, wrapData: wrapData(5, 'CONDITION_YAWN') })).toThrow(
+      new Error("Wrap's data: no CONDITION_BIND"),
+    )
+  })
+
+  it('refuses a Condition_SetParam that puts the param of a binder another way', () => {
+    const conditionC = INPUT.conditionC.replace('(((u32)value << 20) >> 2)', 'value')
+    expect(() => moveConditions({ ...INPUT, conditionC })).toThrow(
+      new Error('Condition_SetParam: no shifted param for BTL_CONDITION_TYPE_DEPEND_MON_TURNS'),
+    )
+  })
+
+  it('refuses a HandlerTaunt with no turns of its own', () => {
+    const movesC = INPUT.movesC.replace('u8 turns = 5;', 'u8 turns = count;')
+    expect(() => moveConditions({ ...INPUT, movesC })).toThrow(
+      new Error('HandlerTaunt: the turns is no number literal'),
+    )
+  })
+
+  it('refuses a HandlerEncore that adds no turn for a target that acted', () => {
+    const movesC = INPUT.movesC.replace(
+      /if \(GetTurnFlag\(target, 2\)\) \{\s*turns\+\+;\s*\}\n/,
+      '',
+    )
+    expect(() => moveConditions({ ...INPUT, movesC })).toThrow(
+      new Error('HandlerEncore: no turn more for a target that acted'),
+    )
+  })
+
+  it("refuses a binding move's effect that goes out between two positions", () => {
+    const conditionsC = INPUT.conditionsC.replace('effectArg2 = 11;', 'effectArg2 = pos;')
+    expect(() => moveConditions({ ...INPUT, conditionsC })).toThrow(
+      new Error('ConditionEndTurnBind: its effect goes out at more than the held Pokémon'),
+    )
+  })
+
+  it("refuses a Leech Seed's damage whose effect is no sum of two literals", () => {
+    const conditionsC = INPUT.conditionsC.replace('message += 0x2c;', 'message += step;')
+    expect(() => moveConditions({ ...INPUT, conditionsC })).toThrow(
+      new Error('ConditionEndTurnLeechSeed: the step to its effect is no number literal'),
+    )
+  })
+})

@@ -1,18 +1,22 @@
 // The one dispatch from an effect's kind and cause to the module that copies its server function
-// (#109, lane plan 109-5): absorb.ts, status.ts, abilities.ts, stats.ts, field.ts, items.ts,
-// swap.ts, substitute.ts and move-effects.ts each give their commands or undefined for a cause not
-// their own. The absorbing abilities (#142) and the abilities come before the stats: each writes a
-// raise or a drop with no cause, and only theirs add the pop-up's end. An event that no module
-// writes has no sequence, and the writer lists it as unplayed (D13, #110). Pure: every number of
-// the game comes in from build/gen5/bw2.json.
+// (#109, lane plan 109-5): multi-hit.ts (#162), absorb.ts, status.ts, abilities.ts, stats.ts,
+// field.ts, items.ts, swap.ts, substitute.ts, move-effects.ts, conditions.ts and residual.ts (#162) each give
+// their commands or undefined for a cause not their own. A multi-hit's hits come first, as no other
+// module may write them. The absorbing abilities (#142) and the abilities come before the stats:
+// each writes a raise or a drop with no cause, and only theirs add the pop-up's end. An event that
+// no module writes has no sequence, and the writer lists it as unplayed (D13, #110). Pure: every
+// number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { ABSORB_SEQUENCES } from './absorb.ts'
 import { ABILITY_SEQUENCES } from './abilities.ts'
+import { CONDITION_SEQUENCES } from './conditions.ts'
 import { type EffectScene, sequenceCommands, type Sequences } from './effect-scene.ts'
 import { FIELD_SEQUENCES } from './field.ts'
 import { ITEM_SEQUENCES } from './items.ts'
 import { MOVE_EFFECT_SEQUENCES } from './move-effects.ts'
+import { MULTI_HIT_SEQUENCES } from './multi-hit.ts'
+import { RESIDUAL_SEQUENCES } from './residual.ts'
 import { STAT_SEQUENCES } from './stats.ts'
 import { STATUS_SEQUENCES } from './status.ts'
 import { SUBSTITUTE_SEQUENCES } from './substitute.ts'
@@ -20,6 +24,7 @@ import { SWAP_SEQUENCES } from './swap.ts'
 
 /** The effects' sequence records in the order the writer asks them. */
 const EFFECT_SEQUENCES: readonly Sequences[] = [
+  MULTI_HIT_SEQUENCES,
   ABSORB_SEQUENCES,
   STATUS_SEQUENCES,
   ABILITY_SEQUENCES,
@@ -29,6 +34,8 @@ const EFFECT_SEQUENCES: readonly Sequences[] = [
   SWAP_SEQUENCES,
   SUBSTITUTE_SEQUENCES,
   MOVE_EFFECT_SEQUENCES,
+  CONDITION_SEQUENCES,
+  RESIDUAL_SEQUENCES,
 ]
 
 /** The commands of the first record that writes `event`, or undefined where none does. */

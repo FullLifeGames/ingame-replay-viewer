@@ -135,6 +135,16 @@ export function isCalledMove(move: Extract<ScriptEvent, { kind: 'move' }>): bool
   return !isLockedTurn(move)
 }
 
+/** The caller whose call plays (#162, J2): HandlerSleepTalk sets no message of its own, so
+ * ServerControl_Fight's delegate branch puts the called move's line through
+ * ServerDisplay_MoveMessage and runs ServerControl_ExecuteMove as for any move. */
+const PLAYED_CALLER = 'sleeptalk'
+
+/** Whether `move` waits whole as a called move (`isCalledMove`): every caller's call but Sleep
+ * Talk's, which plays as the move's first use. The other callers wait as #162's rests name them. */
+export const isHeldCall = (move: Extract<ScriptEvent, { kind: 'move' }>): boolean =>
+  isCalledMove(move) && causeId('move', move.calledBy) !== PLAYED_CALLER
+
 /** The one normalising rule: accents dropped, letters and digits alone, upper case. */
 const squashed = (text: string): string =>
   text

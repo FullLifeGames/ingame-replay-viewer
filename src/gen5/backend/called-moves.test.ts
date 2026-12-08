@@ -9,8 +9,8 @@ import { cmd, FAR, recall, sendIn } from './switch-testing.ts'
 
 // A move whose line carries `[from]` but that no other move called (#141, #159): Pursuit on a
 // switch names itself, and a locked move's next turn and a two-turn move's release name
-// `lockedmove`. Each plays as a first use, the release with its own look; a move another move
-// calls still waits whole (unplayed-causes.test.ts). The battle of
+// `lockedmove`. Each plays as a first use, the release with its own look, and so does a move
+// that Sleep Talk calls (#162); a move another caller calls still waits whole. The battle of
 // REPLAY_NUMBERS: Alice's Dugtrio, mon ID 40 at position 0, meets Bob's Tyranitar, mon ID 10 at
 // position 1.
 
@@ -186,5 +186,90 @@ describe("a two-turn move's release", () => {
       detail: unplayedDetail('calledMove', 'Metronome'),
     })
     expect(opening(3)).toEqual([...released('Dig'), SHOWN])
+  })
+})
+
+// Scene: Dugtrio, asleep, uses Sleep Talk, and it calls one of Dugtrio's moves (census replay
+// smogtours-gen2ou-993907, lines 72 to 76, 220 to 224, 358 to 360, 381 to 382 and 565 to 566,
+// rewritten for Dugtrio and Tyranitar). Sleep Talk's own action puts its line and look;
+// ServerControl_Fight's delegate branch then puts the called move's line through
+// ServerDisplay_MoveMessage (HandlerSleepTalk sets no message of its own) and runs
+// ServerControl_ExecuteMove as for any move. So the called move writes what its first use writes.
+describe('a move that Sleep Talk calls', () => {
+  const SLEEP_TALK = '|move|p1a: Dugtrio|Sleep Talk|p1a: Dugtrio'
+  const ASLEEP = ['|-status|p1a: Dugtrio|slp', '|turn|2', '|cant|p1a: Dugtrio|slp']
+  /** The commands of `move` and `after` as Dugtrio's own use, and as Sleep Talk's call. */
+  const both = (move: string, after: string[], by = 'Sleep Talk') => {
+    const own = written(...ASLEEP, move, ...after)
+    const called = written(...ASLEEP, SLEEP_TALK, `${move}|[from] move: ${by}`, ...after)
+    return { own: own.opening(3), called: called.opening(4), fallbacks: called.fallbacks }
+  }
+
+  it('plays the called move as a first use, with its line, look and hit', () => {
+    const { own, called, fallbacks } = both('|move|p1a: Dugtrio|Hidden Power|p2a: Tyranitar', [
+      '|-supereffective|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|28/100',
+    ])
+    expect(fallbacks).toEqual([])
+    expect(called?.slice(0, 2)).toEqual([
+      cmd('SC_MOVE_MSG', DUGTRIO, gen5Move('Hidden Power')),
+      cmd('SC_MOVE_ANIM', 0, 1, gen5Move('Hidden Power'), 0),
+    ])
+    expect(called).toEqual(own)
+  })
+
+  it('plays a called Rest with its sleep and its silent heal', () => {
+    const { own, called, fallbacks } = both('|move|p1a: Dugtrio|Rest|p1a: Dugtrio', [
+      '|-status|p1a: Dugtrio|slp|[from] move: Rest',
+      '|-heal|p1a: Dugtrio|100/100 slp|[silent]',
+    ])
+    expect(fallbacks).toEqual([])
+    expect(called?.[0]).toEqual(cmd('SC_MOVE_MSG', DUGTRIO, gen5Move('Rest')))
+    expect(called).toEqual(own)
+  })
+
+  it.each([
+    [
+      'a miss',
+      '|move|p1a: Dugtrio|Thunder|p2a: Tyranitar|[miss]',
+      '|-miss|p1a: Dugtrio|p2a: Tyranitar',
+    ],
+    ['an immunity', '|move|p1a: Dugtrio|Double-Edge|p2a: Tyranitar', '|-immune|p2a: Tyranitar'],
+    ['a failure', '|move|p1a: Dugtrio|Rest|p1a: Dugtrio', '|-fail|p1a: Dugtrio'],
+  ])('plays %s as a first use plays it', (_, move, after) => {
+    const { own, called, fallbacks } = both(move, [after])
+    expect(fallbacks).toEqual([])
+    expect(called).toEqual(own)
+  })
+
+  // Scene: Sleep Talk calls Rock Blast, which hits twice (invented). DamageMultiHit runs in
+  // ServerControl_ExecuteMove whatever put the move there, so the hits play as a first use's.
+  it('plays a called multi-hit move as a first use', () => {
+    const { own, called, fallbacks } = both('|move|p1a: Dugtrio|Rock Blast|p2a: Tyranitar', [
+      '|-damage|p2a: Tyranitar|80/100',
+      '|-damage|p2a: Tyranitar|60/100',
+      '|-hitcount|p2a: Tyranitar|2',
+    ])
+    expect(fallbacks).toEqual([])
+    expect(called).toEqual(own)
+  })
+
+  // Scene: Copycat calls Hidden Power (invented). Only Sleep Talk's call plays (#162, J2).
+  it('holds a move that another caller calls, with the words of today', () => {
+    const lines = [
+      '|move|p1a: Dugtrio|Copycat|p1a: Dugtrio',
+      '|move|p1a: Dugtrio|Hidden Power|p2a: Tyranitar|[from] move: Copycat',
+    ]
+    const { fallbacks } = written(...lines, '|-damage|p2a: Tyranitar|28/100')
+    const unplayed = { kind: 'unplayed', cause: 'a called move' }
+    expect(fallbacks).toEqual([
+      {
+        ...unplayed,
+        line: NEXT + 2,
+        event: 'move',
+        detail: unplayedDetail('calledMove', 'Copycat'),
+      },
+      { ...unplayed, line: NEXT + 3, event: 'damage', detail: unplayedDetail('called', 'Copycat') },
+    ])
   })
 })

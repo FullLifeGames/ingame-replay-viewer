@@ -114,13 +114,14 @@ function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[]
 }
 
 /** HandlerSitrusBerryUse through BattleHandler_RecoverHP: ServerControl_RecoverHPCore's effect,
- * HP and gauge, the handler's line, then the berry used up. */
+ * HP and gauge, the handler's line, then the Pokémon's own berry used up; a berry that Pluck or
+ * Bug Bite took leaves the eater's item as it is (#162). */
 function sitrusBerry(scene: EffectScene, event: EventOf<'heal'>, who: InPlace, name: string) {
   const berry = gen5Item(name)
   return [
     ...recoverHp(scene, event.who, event.hp, who),
     message(scene, LINES.sitrusBerry, [who.monId, berry]),
-    ...itemGone(scene, who.monId, berry),
+    ...(eatenBefore(scene, event.who) ? itemGone(scene, who.monId, berry) : []),
   ]
 }
 
