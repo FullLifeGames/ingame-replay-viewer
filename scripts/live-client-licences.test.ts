@@ -46,7 +46,11 @@ put(
 )
 put(
   `${SITE}/caches/index-new.html`,
-  '<script src="/js/lib/lines.js"></script>\n<script src="/js/lib/noted.js"></script>',
+  [
+    '<script src="/js/lib/lines.js"></script>',
+    '<script>linkStyle("/style/icons.css");</script>',
+    '<script src="/js/lib/noted.js"></script>',
+  ].join('\n'),
 )
 put(`${SITE}/js/lib/noted.js`, `/*! Noted 1.0 ${PLANTED} */\nvar a = 1 /* not this */`)
 put(`${SITE}/js/lib/bare.min.js`, '!function(){var b=2}()\n/* late */')
@@ -114,7 +118,7 @@ describe('the files of js/lib/ and style/fonts/ the pages load', () => {
       { path: 'style/fonts/icons.woff2', by: ['style/icons.css'], notice: undefined },
       {
         path: 'style/icons.css',
-        by: ['caches/index-old.html'],
+        by: ['caches/index-old.html', 'caches/index-new.html'],
         notice: '/*!\n *  Icons 4.7.0\n */',
       },
     ])

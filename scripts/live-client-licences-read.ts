@@ -83,7 +83,8 @@ export function repositoryCommit(git: RepoGit): ViewerCommit {
 /** The index pages of the client's site, as the client server answers them. */
 const PAGES = ['caches/index-old.html', 'caches/index-new.html']
 const LIB_SCRIPT = /<script\b[^>]*\bsrc="\/?(js\/lib\/[^"?#]+)/g
-const STYLE_SHEET = /<link\b[^>]*\bhref="\/?(style\/[^"?#/]+\.css)/g
+/** A style sheet a page links, by a tag or by the new page's own linkStyle call. */
+const STYLE_SHEET = /(?:<link\b[^>]*\bhref=|\blinkStyle\()["']\/?(style\/[^"'?#/]+\.css)/g
 const FONT = /url\(\s*['"]?(fonts\/[^'")?#]+)/g
 
 /** The first group of every match of `pattern` in `text`. */
