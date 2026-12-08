@@ -31,7 +31,7 @@ describe('gaugeNumbers', () => {
         overwrite: { offset: 0x18, size: 4, bit: 16, bits: 3 },
         objMode: { offset: 0x18, size: 4, bit: 19, bits: 3 },
         priority: { offset: 0x18, size: 4, bit: 22, bits: 6 },
-        cellOnly: { offset: 0x18, size: 4, bit: 28, bits: 1 },
+        cellOnly: { offset: 0x18, size: 4, bit: 28, bits: 2 },
       },
     })
   })

@@ -23,9 +23,9 @@ describe('battleNumbers', () => {
   // Scene: a single battle's positions come from its setup, not from the client IDs.
   it("reads the single battle's clients and the client at each position as its setup writes them", () => {
     expect(battleNumbers(SOURCES).single).toEqual({
-      clientCount: 3,
-      posClientIds: [1, 2, 0],
-      clients: { player: 1, opponent: 0 },
+      clientCount: 4,
+      posClientIds: [1, 2, 0, 3],
+      clients: { player: 2, opponent: 3 },
     })
   })
 
@@ -33,9 +33,9 @@ describe('battleNumbers', () => {
   // double's setup gives, not the single's.
   it("reads the double battle's clients and its two positions per client from its own setup", () => {
     expect(battleNumbers(SOURCES).double).toEqual({
-      clientCount: 3,
-      posClientIds: [1, 2, 1, 0, 2, 0],
-      clients: { player: 1, opponent: 0 },
+      clientCount: 4,
+      posClientIds: [1, 2, 3, 0, 2, 0, 1, 3],
+      clients: { player: 3, opponent: 2 },
     })
   })
 
@@ -64,8 +64,10 @@ describe('battleNumbers', () => {
   })
 
   it("refuses a player's or an opponent's client outside the count", () => {
-    const mainC = SOURCES.mainC.replace('Create(mainModule, 6, 0)', 'Create(mainModule, 6, 3)')
-    const outside = mainC.replace('clients[0] =', 'clients[3] =')
+    const outside = SOURCES.mainC.replace(
+      'clients[3] = BattleClient_Create(mainModule, 6, 3)',
+      'clients[5] = BattleClient_Create(mainModule, 6, 5)',
+    )
     expect(() => battleNumbers({ ...SOURCES, mainC: outside })).toThrow(/outside the count/)
   })
 
@@ -77,17 +79,17 @@ describe('battleNumbers', () => {
     expect(() => battleNumbers(mainC('AloneSingle', 'AloneDouble'))).toThrow(
       /BtlMain_SetupAloneSingle/,
     )
-    expect(() => battleNumbers(mainC('mainModule->clientCount = 3;', ''))).toThrow(
+    expect(() => battleNumbers(mainC('mainModule->clientCount = 4;', ''))).toThrow(
       /sets clientCount not exactly once/,
     )
-    expect(() => battleNumbers(mainC('clientCount = 3', 'clientCount = 4'))).toThrow(
+    expect(() => battleNumbers(mainC('clientCount = 4', 'clientCount = 5'))).toThrow(
       /puts a client of the count at too few or too many positions/,
     )
     expect(() => battleNumbers(mainC('posClientIds[2] = 0', 'posClientIds[2] = 1'))).toThrow(
       /puts a client of the count at too few or too many positions/,
     )
     expect(() => battleNumbers(mainC('posClientIds[1]', 'posClientIds[3]'))).toThrow(/skips/)
-    expect(() => battleNumbers(mainC('clientCount = 3', 'clientCount = THREE'))).toThrow(
+    expect(() => battleNumbers(mainC('clientCount = 4', 'clientCount = FOUR'))).toThrow(
       /sets clientCount to no plain number/,
     )
   })

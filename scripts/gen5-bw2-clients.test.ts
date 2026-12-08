@@ -17,14 +17,14 @@ const DOUBLE = 'BtlMain_SetupAloneDouble'
 // single's and holds clients of its own.
 const MAIN_C = `BOOL BtlMain_SetupAloneSingle(u32 *state, BtlMainModule *mainModule) {
     mainModule->clientCount = 3;
-    // mainModule->clients[1] = BattleClient_Create(mainModule, 0, con, 1, 0, heap);
-    mainModule->clients[0] =
-        BattleClient_Create(mainModule, 5, &mainModule->pokeCons[2], 0, Mix(1, 2), mainModule->heapId);
+    // mainModule->clients[6] = BattleClient_Create(mainModule, 0, con, 6, 0, heap);
+    mainModule->clients[4] =
+        BattleClient_Create(mainModule, 5, &mainModule->pokeCons[2], 4, Mix(1, 2), mainModule->heapId);
     mainModule->clients[2] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[2], 2, 9, mainModule->heapId);
     return TRUE;
 }
 BOOL BtlMain_SetupAloneDouble(u32 *state, BtlMainModule *mainModule) {
-    mainModule->clients[1] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[0], 1, 4, heap);
+    mainModule->clients[2] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[0], 2, 4, heap);
     mainModule->clients[3] = BattleClient_Create(mainModule, 2, &mainModule->pokeCons[0], 3, 4, heap);
 }`
 
@@ -63,12 +63,12 @@ const swap = (source: string, from: string, to: string) => {
 // Scene: the moment hands the player's Pokémon to the player's client and the foe's to the AI's.
 describe('setupClients', () => {
   it("reads the player's client and the opponent's from the single battle's setup, by name", () => {
-    expect(setupClients(MAIN_C, CLIENT_H, SINGLE)).toEqual({ player: 2, opponent: 0 })
+    expect(setupClients(MAIN_C, CLIENT_H, SINGLE)).toEqual({ player: 2, opponent: 4 })
   })
 
   // Scene: a double's moment hands each side's Pokémon to the client its own setup creates.
   it("reads the double battle's clients from its own setup, by name", () => {
-    expect(setupClients(MAIN_C, CLIENT_H, DOUBLE)).toEqual({ player: 1, opponent: 3 })
+    expect(setupClients(MAIN_C, CLIENT_H, DOUBLE)).toEqual({ player: 2, opponent: 3 })
     expect(() =>
       setupClients(swap(MAIN_C, 'AloneDouble', 'AloneTriple'), CLIENT_H, DOUBLE),
     ).toThrow(/BtlMain_SetupAloneDouble/)
@@ -83,7 +83,7 @@ describe('setupClients', () => {
     expect(main('BattleClient_Create(mainModule, 5', 'BattleClient_Create(mainModule, 0')).toThrow(
       /creates more than one client as the player's/,
     )
-    expect(main('clients[0]', 'clients[1]')).toThrow(/another client's slot/)
+    expect(main('clients[4]', 'clients[1]')).toThrow(/another client's slot/)
     expect(main('pokeCons[2], 2,', 'pokeCons[2], TWO,')).toThrow(/clientId is no plain number/)
     expect(main('AloneSingle', 'AloneTriple')).toThrow(/BtlMain_SetupAloneSingle/)
   })
@@ -93,7 +93,7 @@ describe('setupClients', () => {
     const main = (from: string, to: string) => () =>
       setupClients(swap(MAIN_C, from, to), CLIENT_H, SINGLE)
     const third =
-      'mainModule->clients[1] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[1], 1, 0, h);'
+      'mainModule->clients[5] = BattleClient_Create(mainModule, 0, &mainModule->pokeCons[1], 5, 0, h);'
     expect(main('    return TRUE;', `    ${third}\n    return TRUE;`)).toThrow(
       /creates more than one client as the player's/,
     )
