@@ -8,7 +8,7 @@ import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import {
-  battleConstant,
+  conditionOp,
   type EffectScene,
   message,
   recoverHp,
@@ -22,12 +22,6 @@ import type { EventOf } from './rules.ts'
 /** The binding moves whose start has a line of ours, by @pkmn's Gen 5 move ID, with
  * HandlerBindTextSet's line for each. */
 const BINDING_MOVES: Readonly<Record<string, typeof LINES.wrapped>> = { wrap: LINES.wrapped }
-
-/** SC_OP_SET_CONDITION of the condition `name` on `who` with `value`. */
-const setCondition = (scene: EffectScene, who: InPlace, name: string, value: number) => ({
-  command: 'SC_OP_SET_CONDITION',
-  args: [who.monId, battleConstant(scene, name), value],
-})
 
 /** The user of the move that opens the event's action, in place. */
 function moveUser({ action, state }: EffectScene): InPlace | undefined {
@@ -45,7 +39,7 @@ function seeded(scene: EffectScene, event: EventOf<'effectStart'>) {
   }
   const { base, perPos } = scene.numbers.effects.moveConditions.seeder
   return [
-    setCondition(scene, who, 'CONDITION_LEECH_SEED', base + perPos * seeder.pos),
+    conditionOp(scene, who.monId, 'CONDITION_LEECH_SEED', base + perPos * seeder.pos),
     message(scene, LINES.seeded, [who.monId]),
   ]
 }
@@ -113,7 +107,7 @@ function bound(scene: EffectScene, event: EventOf<'effectStart'>) {
   const { base, perMon, perMove } = scene.numbers.effects.moveConditions.binder
   const value = base + perMon * binder.monId + perMove * move.num
   return [
-    setCondition(scene, who, 'CONDITION_BIND', value),
+    conditionOp(scene, who.monId, 'CONDITION_BIND', value),
     message(scene, move.start, [who.monId, binder.monId]),
   ]
 }

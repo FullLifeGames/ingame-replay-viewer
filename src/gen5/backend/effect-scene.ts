@@ -67,6 +67,17 @@ export function battleConstant(
   return value
 }
 
+/** SC_OP_SET_CONDITION of the battle's condition `name` on the Pokémon `monId` with `value`. */
+export const conditionOp = (
+  scene: Parameters<typeof battleConstant>[0],
+  monId: number,
+  name: string,
+  value: number,
+): ServerCommand => ({
+  command: 'SC_OP_SET_CONDITION',
+  args: [monId, battleConstant(scene, name), value],
+})
+
 /** The number `key` of the effects' table `table`; throws by name where bw2.json lacks it. */
 export function effectNumber(
   scene: EffectScene,

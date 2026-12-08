@@ -16,6 +16,7 @@ import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { GEN5_STATUS } from './effect-names.ts'
 import {
   battleConstant,
+  conditionOp,
   effectNumber,
   type EffectScene,
   message,
@@ -82,10 +83,7 @@ export const setConditionOp = (
   monId: number,
   status: StatusName,
   value = conditionValue(scene, status),
-): ServerCommand => ({
-  command: 'SC_OP_SET_CONDITION',
-  args: [monId, battleConstant(scene, GEN5_STATUS[status].condition), value],
-})
+): ServerCommand => conditionOp(scene, monId, GEN5_STATUS[status].condition, value)
 
 /** SC_OP_CURE_CONDITION: the Pokémon has no status, with no line and no icon changed. */
 export const cureOp = (monId: number): ServerCommand => ({
@@ -280,10 +278,9 @@ const isConfusion = (effect: Effect | undefined) => conditionCauseId(effect) ===
 function confusionStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   const who = scene.state.inPlace(event.who)
   if (who === undefined || event.cause !== undefined || !isConfusion(event.effect)) return undefined
-  const condition = battleConstant(scene, CONFUSION)
   const value = scene.numbers.effects.conditionValues.confusion
   return [
-    { command: 'SC_OP_SET_CONDITION', args: [who.monId, condition, value] },
+    conditionOp(scene, who.monId, CONFUSION, value),
     startEffect(scene, who, CONFUSION),
     message(scene, LINES.becameConfused, [who.monId]),
   ]

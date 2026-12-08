@@ -6,7 +6,7 @@
 // src/battle/handler/condition_effects.c put it into the queue; a count of 0 faints its Pokémon at
 // the log's faint (faints.ts). Pure: every number of the game comes in from build/gen5/bw2.json.
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
-import { battleConstant, type EffectScene, message, type Sequences } from './effect-scene.ts'
+import { conditionOp, type EffectScene, message, type Sequences } from './effect-scene.ts'
 import { faintPokemon, isDestinyBondTaking } from './faints.ts'
 import { sameRef } from './hits.ts'
 import { causeId, conditionCauseId, effectId, gen5Move } from './names.ts'
@@ -42,9 +42,8 @@ function perishStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   if (count === undefined || who === undefined || event.cause !== undefined) return undefined
   if (event.silent !== true) return [message(scene, LINES.perishCount, [who.monId, count])]
   if (moveUser(scene, PERISH_SONG) === undefined) return undefined
-  const condition = battleConstant(scene, 'CONDITION_PERISH_SONG')
   const value = scene.numbers.effects.moveConditions.perishSong
-  return [{ command: 'SC_OP_SET_CONDITION', args: [who.monId, condition, value] }]
+  return [conditionOp(scene, who.monId, 'CONDITION_PERISH_SONG', value)]
 }
 
 /** HandlerSpiderWeb through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the trapper's mon
@@ -59,10 +58,7 @@ function trapped(scene: EffectScene, event: EventOf<'effectStart'>) {
   const { base, perMon } = scene.numbers.effects.moveConditions.trapper
   const value = base + perMon * trapper.monId
   return [
-    {
-      command: 'SC_OP_SET_CONDITION',
-      args: [who.monId, battleConstant(scene, 'CONDITION_MEAN_LOOK'), value],
-    },
+    conditionOp(scene, who.monId, 'CONDITION_MEAN_LOOK', value),
     message(scene, LINES.trapped, [who.monId]),
   ]
 }
@@ -120,14 +116,14 @@ function encoreOrTaunt(scene: EffectScene, event: EventOf<'effectStart'>) {
   if (id === 'encore' && last !== undefined) {
     const value = turn(encore.base, encore.acted) + encore.perMove * gen5Move(last)
     return [
-      setCondition(scene, who.monId, 'CONDITION_ENCORE', value),
+      conditionOp(scene, who.monId, 'CONDITION_ENCORE', value),
       message(scene, LINES.encored, [who.monId]),
     ]
   }
   if (id !== 'taunt' || event.effect.kind !== 'move') return undefined
   const value = turn(taunt.base, taunt.acted)
   return [
-    setCondition(scene, who.monId, 'CONDITION_TAUNT', value),
+    conditionOp(scene, who.monId, 'CONDITION_TAUNT', value),
     message(scene, LINES.taunted, [who.monId]),
   ]
 }
@@ -140,12 +136,6 @@ function encoreOrTauntEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
   if (line === undefined || who === undefined || event.silent === true) return undefined
   return [message(scene, line, [who.monId])]
 }
-
-/** SC_OP_SET_CONDITION of the condition `name` on the Pokémon `monId` with `value`. */
-const setCondition = (scene: EffectScene, monId: number, name: string, value: number) => ({
-  command: 'SC_OP_SET_CONDITION',
-  args: [monId, battleConstant(scene, name), value],
-})
 
 /** The conditions' sequences by the kind of event they write. */
 export const CONDITION_SEQUENCES = {
