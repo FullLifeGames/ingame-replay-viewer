@@ -223,6 +223,22 @@ describe('the Pokémon in place in a double', () => {
     expect(state.inPlace(dugtrio)).toBeUndefined()
   })
 
+  it('swaps a switch into the right with slot 1 and sends the right one back from position 2', () => {
+    const script = doubleOf('|switch|p1b: Gengar|Gengar, M|100/100')
+    const state = battleState(script, REPLAY_NUMBERS.battle)
+    const event = sendInAt(script, DOUBLES_NEXT + 1)
+    expect(event && state.sendIn(event)).toEqual({
+      client: 3,
+      slot: 2,
+      index: 1,
+      out: { monId: 41, pos: 2, ref: skarmory },
+    })
+    expect(state.partyMonIds('near')).toEqual([40, 42, 41])
+    expect(state.inPlace(gengar)).toEqual({ monId: 42, pos: 2 })
+    expect(state.inPlace(dugtrio)).toEqual({ monId: 40, pos: 1 })
+    expect(state.inPlace(skarmory)).toBeUndefined()
+  })
+
   // Scene: a side's lines and a recall in a double name the client that the double's setup creates.
   it("gives each side's client from the double's setup", () => {
     const state = battleState(LEFT_IN, SWAPPED_DOUBLE.battle)

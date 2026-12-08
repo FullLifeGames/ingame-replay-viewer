@@ -226,6 +226,18 @@ describe('a send-in of a double', () => {
     ])
   })
 
+  // Scene: a switch by choice into the right beside a Pokémon that stays in the left.
+  it('recalls the right one at its position and names position index 1', () => {
+    expect(doubleAt(1, '|switch|p1b: Gengar|Gengar, M|100/100')).toEqual([
+      cmd('SC_RECALL_MSG', 3, 41),
+      cmd('SC_RECALL', 2, SWITCH_OUT),
+      cmd('SC_OP_CLEAR_FOR_SWITCH', 41),
+      cmd('SC_OP_SETUP_ILLUSION', 3),
+      cmd('SC_OP_SEND_IN', 3, 1, 2, 1),
+      cmd('SC_SEND_OUT', 3, 1, 2, SHOW_LINE),
+    ])
+  })
+
   // Scene: as Articuno comes into the right after Abomasnow's faint there.
   it('sends a Pokémon into the right after a faint with position index 1', () => {
     const lines = ['|faint|p1b: Skarmory', '|upkeep', '|switch|p1b: Gengar|Gengar, M|100/100']

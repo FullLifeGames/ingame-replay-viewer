@@ -10,6 +10,7 @@ import { MOVE_EFFECT_SEQUENCES } from './move-effects.ts'
 import { writeScript } from './moves.ts'
 import { gen5Move } from './names.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
+import { buildGen5Replay } from './replay.ts'
 
 // The invented battle of REPLAY_NUMBERS: Dugtrio, mon ID 40 at position 0, against Tyranitar, mon
 // ID 10 at position 1. Line 0 is the first line after `|turn|1`. The scenes take their lines
@@ -240,6 +241,24 @@ describe('Helping Hand', () => {
       cmd('SC_MOVE_MSG', 10, gen5Move('Helping Hand')),
       cmd('SC_MOVE_ANIM', 0, 3, gen5Move('Helping Hand'), 0),
     ])
+  })
+
+  // Scene: a log whose Helping Hand names no user (`[of]`) leaves the game's line without its
+  // first Pokémon: the event goes on the unplayed list.
+  it('lists a Helping Hand without its user as unplayed', () => {
+    const script = doublesScriptOf(
+      '|turn|1',
+      '|move|p2a: Tyranitar|Helping Hand|p2b: Zapdos',
+      '|-singleturn|p2b: Zapdos|Helping Hand',
+    )
+    const { fallbacks } = buildGen5Replay(script, NUMBERS, 'gen5doublesou-1')
+    expect(
+      fallbacks.flatMap((one) =>
+        one.kind === 'unplayed'
+          ? [`${one.event} ${String(one.line - DOUBLES_NEXT)} ${one.cause}`]
+          : [],
+      ),
+    ).toEqual(['singleTurn 2 no sequence'])
   })
 
   it('names the user and the ally in its line', () => {
