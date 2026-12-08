@@ -35,7 +35,9 @@ function siteOf(rule: string, file: string, site = 0): [string, string] {
             's(`${location.protocol}//${location.host}` === PSStorage.origin);',
           ]
     case 'E6':
-      return ['<small>Privacy</a></small>', `<small>Privacy</a>${LINK}</small>`]
+      return file.endsWith('.tsx')
+        ? ['<small><a>{TL`Privacy`}</a></small>', `<small><a>{TL\`Privacy\`}</a>${LINK}</small>`]
+        : ['<small>Privacy</a></small>', `<small>Privacy</a>${LINK}</small>`]
     default:
       if (file.endsWith('.css'))
         return [
@@ -132,6 +134,14 @@ describe('the edit list', () => {
     const { before } = invented()
     before.delete(`${PLAY}/index-new.html`)
     expect(() => applyEdits(before)).toThrow(`live-client: E5 has no file ${PLAY}/index-new.html`)
+  })
+
+  it("adds the link to the old page's footer, the new page's and the new client's", () => {
+    expect(EDITS.at(-1)?.files).toEqual({
+      [`${PLAY}/index-old.html`]: 1,
+      [`${PLAY}/index-new.html`]: 1,
+      [`${PLAY}/src/panel-mainmenu.tsx`]: 1,
+    })
   })
 
   it('adds the licences link once, and a second run throws', () => {

@@ -87,6 +87,13 @@ describe('the output check', () => {
     ])
   })
 
+  it('passes a double-quoted joined text, which no rule touches', () => {
+    const root = builtClient()
+    const line = '// url = "https://" + Config.routes.client + "/action.php";'
+    write(root, `${PLAY}/js/oldclient/client-teambuilder.js`, `${line}\n`)
+    expect(outputFaults(root)).toEqual([])
+  })
+
   it("fails on a page's script or style from Showdown's site, and on a style's picture", () => {
     const root = builtClient()
     write(

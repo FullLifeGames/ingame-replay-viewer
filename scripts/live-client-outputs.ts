@@ -28,9 +28,11 @@ export const CLIENT_OUTPUTS: readonly string[] = [
 
 const CONFIG = 'config/config.js'
 
-/** https:// before the client's route, as a template, a joined text or a compiled template. */
+/** https:// before the client's route in the forms rules E1 and E1b turn: a template, its compiled
+ * form, and a single-quoted joined text. The double-quoted joins of the cross-origin branches and
+ * a comment stay, as no rule touches them. */
 const HTTPS_ROUTE =
-  /https:\/\/\$\{Config\.routes\.client\}|['"`]https:\/\/['"`]\s*(?:\+|\.concat\()\s*Config\.routes\.client/
+  /https:\/\/\$\{Config\.routes\.client\}|"https:\/\/"\.concat\(\s*Config\.routes\.client|'https:\/\/'\s*\+\s*Config\.routes\.client/
 
 /** A script's or style's address in a page, or a picture's in a style, on Showdown's site. */
 const PAGE_LOAD =

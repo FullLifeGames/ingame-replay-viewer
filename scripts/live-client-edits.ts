@@ -34,8 +34,8 @@ const SHOWDOWN_SITE = /(?:https:)?\/\/play\.pokemonshowdown\.com\//g
 const LICENCES_LINK = ` | <a href="/${LICENCES_PAGE}" target="_blank">Licences and source</a>`
 
 /**
- * The rules in the order they run, with their counts at the pin. The counts come from the plan's
- * reading of the source; the fetch confirms them against the extracted checkout (#185, 185-2).
+ * The rules in the order they run, with their counts at the pin, confirmed against the extracted
+ * checkout by the first fetch (#185, 185-2).
  */
 export const EDITS: readonly EditRule[] = [
   {
@@ -100,10 +100,16 @@ export const EDITS: readonly EditRule[] = [
   },
   {
     id: 'E6',
-    words: 'Both footers link the licences page with the source',
-    files: { [`${PLAY}/index-old.html`]: 1, [`${SRC}/panel-mainmenu.tsx`]: 1 },
-    find: new RegExp(`Privacy</a>(?!${literal(LICENCES_LINK).source})`, 'g'),
-    put: `Privacy</a>${LICENCES_LINK}`,
+    words: "The footers of both pages and of the new client's menu link the licences page",
+    files: {
+      [`${PLAY}/index-old.html`]: 1,
+      [`${PLAY}/index-new.html`]: 1,
+      [`${SRC}/panel-mainmenu.tsx`]: 1,
+    },
+    // The place after the footer's last link, as a page writes it or as the new client's menu
+    // writes it through its translation tag, unless the licences link already follows.
+    find: new RegExp(`(?<=Privacy(?:\`\\})?</a>)(?!${literal(LICENCES_LINK).source})`, 'g'),
+    put: LICENCES_LINK,
   },
 ]
 
