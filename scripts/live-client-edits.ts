@@ -21,7 +21,8 @@ export interface EditRule {
   readonly put: string
 }
 
-const PLAY = 'play.pokemonshowdown.com'
+/** The folder of the client's checkout that its server serves. */
+export const PLAY = 'play.pokemonshowdown.com'
 const SRC = `${PLAY}/src`
 
 /** A global pattern that finds `text` as it is. */

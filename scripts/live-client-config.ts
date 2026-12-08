@@ -1,0 +1,33 @@
+// The config of Showdown's own client on the build machine (#185): the client's example verbatim,
+// the block the client's build fills, then our lines, which point the client at the server that
+// serves it. The fetch (scripts/live-client.ts) writes it before the build and checks it after.
+
+/** The markers between which the client's build writes its own configuration, in place. */
+export const AUTOCONFIG_MARKERS = [
+  '/*** Begin automatically generated configuration ***/',
+  '/*** End automatically generated configuration ***/',
+] as const
+
+/** Our lines: the same file serves every address, so the client talks to the server it came from.
+ * No `httpport`, so the new client keeps to plain HTTP; not registered, so the old client joins
+ * none of Showdown's rooms. */
+const OUR_CONFIG = [
+  '// Written by scripts/live-client.ts: the client talks to the server that serves it.',
+  'Config.routes.client = location.host;',
+  "Config.defaultserver = { id: 'local', host: location.hostname, port: Number(location.port) || 80, registered: false };",
+] as const
+
+/** The client's config: its example verbatim, the empty autoconfig block, then our lines, which
+ * come after the block so that they win over what the build writes into it. */
+export function clientConfig(example: string): string {
+  const head = example.endsWith('\n') ? example : `${example}\n`
+  return `${head}${[...AUTOCONFIG_MARKERS, ...OUR_CONFIG].join('\n')}\n`
+}
+
+/** Whether a built config holds our lines after a block the build filled. */
+export function configHolds(text: string): boolean {
+  const [begin, end] = AUTOCONFIG_MARKERS.map((marker) => text.indexOf(marker))
+  if (begin === undefined || end === undefined || begin < 0 || end < begin) return false
+  const block = text.slice(begin + AUTOCONFIG_MARKERS[0].length, end)
+  return block.trim() !== '' && text.indexOf(OUR_CONFIG[1], end) > end
+}
