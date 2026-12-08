@@ -1,9 +1,18 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterAll, describe, expect, it } from 'vitest'
 
 import {
   buildFileFor,
+  CLIENT_FILES,
   fileFor,
+  type FileAnswers,
   savesFileFor,
+  sendFile,
   siteFileFor,
   sitePathOf,
   sourceFileFor,
@@ -198,5 +207,53 @@ describe('buildFileFor', () => {
       '/gen5-build/%E0%A4%A',
     ])
       expect(buildFileFor(url, folders), url).toBeUndefined()
+  })
+})
+
+describe('sendFile', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'gen5-files-'))
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true })
+  })
+  writeFileSync(join(folder, 'font.woff2'), 'FONT')
+
+  /** The status and headers sendFile gives `name` in `folder`, with `answers` or without. */
+  async function answerOf(name: string, answers?: FileAnswers) {
+    const server = createServer((_req, res) => {
+      sendFile(res, join(folder, name), `/${name}`, answers)
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const { port } = server.address() as AddressInfo
+      const response = await fetch(`http://127.0.0.1:${String(port)}/`)
+      return { status: response.status, headers: response.headers, body: await response.text() }
+    } finally {
+      server.close()
+    }
+  }
+
+  it("keeps the Gen 5 page's isolation and types", async () => {
+    const font = await answerOf('font.woff2')
+    expect(font.status).toBe(200)
+    expect(font.headers.get('cross-origin-embedder-policy')).toBe('require-corp')
+    expect(font.headers.get('cross-origin-opener-policy')).toBe('same-origin')
+    expect(font.headers.get('content-type')).toBe('application/octet-stream')
+    const missing = await answerOf('none.js')
+    expect(missing.status).toBe(404)
+    expect(missing.headers.get('cross-origin-embedder-policy')).toBe('require-corp')
+    expect(missing.body).toBe('gen5: no /none.js')
+  })
+
+  it("answers the client's files with their types and without isolation", async () => {
+    const font = await answerOf('font.woff2', CLIENT_FILES)
+    expect(font.status).toBe(200)
+    expect(font.body).toBe('FONT')
+    expect(font.headers.get('content-type')).toBe('font/woff2')
+    expect(font.headers.get('cache-control')).toBe('no-store')
+    expect(font.headers.has('cross-origin-embedder-policy')).toBe(false)
+    const missing = await answerOf('none.js', CLIENT_FILES)
+    expect(missing.status).toBe(404)
+    expect(missing.headers.has('cross-origin-opener-policy')).toBe(false)
+    expect(missing.body).toBe('live-client: no /none.js')
   })
 })

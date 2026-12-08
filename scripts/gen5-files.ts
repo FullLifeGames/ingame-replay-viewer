@@ -5,7 +5,8 @@
 // the archives it names (scripts/gen5-sources.ts places them), and /gen5-build/ the two files of
 // build/gen5/ that the page reads (src/gen5/build-files.ts, #111).
 // scripts/gen5-serve.ts (Vite, for the shot script) and scripts/gen5-built.ts (the built page,
-// for the user's own check) import it.
+// for the user's own check) import it. Showdown's client's server (scripts/live-client-serve.ts,
+// #185) sends its files through sendFile with answers of its own.
 import { createReadStream, statSync } from 'node:fs'
 import type { ServerResponse } from 'node:http'
 import { extname, isAbsolute, join, normalize } from 'node:path'
@@ -32,6 +33,42 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.gz': 'application/gzip',
+}
+
+/** How sendFile answers: the headers beside the type and the size, the types by extension, and
+ * the word its 404 starts with. */
+export interface FileAnswers {
+  readonly headers: Readonly<Record<string, string>>
+  readonly types: Readonly<Record<string, string>>
+  readonly name: string
+}
+
+/** The Gen 5 servers' answers: isolated, with the nine types above. */
+const GEN5_FILES: FileAnswers = { headers: ISOLATION, types: TYPES, name: 'gen5' }
+
+/** The answers of Showdown's client's server (scripts/live-client-serve.ts, #185): no isolation,
+ * which the client needs no more than Showdown sends it, and the types of its pictures, fonts,
+ * sounds, videos and source maps beside the nine. */
+export const CLIENT_FILES: FileAnswers = {
+  headers: {},
+  types: {
+    ...TYPES,
+    '.jpg': 'image/jpeg',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf',
+    '.otf': 'font/otf',
+    '.eot': 'application/vnd.ms-fontobject',
+    '.mp3': 'audio/mpeg',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.map': 'application/json',
+    '.txt': 'text/plain',
+  },
+  name: 'live-client',
 }
 
 /** The request path without its query, decoded; undefined for a malformed escape or a NUL. */
@@ -137,18 +174,27 @@ export function fileFor(url: string, folders: ServedFolders): string | undefined
   return inFolder(folders.built, path.replace(/^\/+/, ''))
 }
 
-/** Sends `file` when it exists, uncached and isolated, with its size; a 404 that names the path
- * otherwise. */
-export function sendFile(res: ServerResponse, file: string | undefined, path: string): void {
+/** Sends `file` when it exists, uncached, with its size and the headers of `answers` (isolated by
+ * default); a 404 that names the path otherwise. */
+export function sendFile(
+  res: ServerResponse,
+  file: string | undefined,
+  path: string,
+  answers: FileAnswers = GEN5_FILES,
+): void {
   const stat = file === undefined ? undefined : statSync(file, { throwIfNoEntry: false })
   if (file === undefined || stat?.isFile() !== true) {
-    res.writeHead(404, { ...ISOLATION, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' })
-    res.end(`gen5: no ${path}`)
+    res.writeHead(404, {
+      ...answers.headers,
+      'Content-Type': 'text/plain',
+      'Cache-Control': 'no-store',
+    })
+    res.end(`${answers.name}: no ${path}`)
     return
   }
-  const type = TYPES[extname(file)] ?? 'application/octet-stream'
+  const type = answers.types[extname(file)] ?? 'application/octet-stream'
   res.writeHead(200, {
-    ...ISOLATION,
+    ...answers.headers,
     'Content-Type': type,
     'Content-Length': String(stat.size),
     'Cache-Control': 'no-store',
