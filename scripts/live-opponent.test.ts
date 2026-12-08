@@ -1,7 +1,7 @@
-import { createVerify, generateKeyPairSync } from 'node:crypto'
+import { createSign, createVerify, generateKeyPairSync } from 'node:crypto'
 
 import type { Protocol } from '@pkmn/protocol'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import { KNOWN, member, requestLine, TEAM } from '../src/live/testing.ts'
@@ -144,6 +144,22 @@ describe('the random player on the server', () => {
     expect(verifies(other.publicKey)).toBe(false)
     frame('|updateuser| Practice Foe|1|1|{}')
     await opponent.named
+  })
+
+  // The line as the player built it before the signing moved to scripts/live-login.ts (#185): the
+  // signature of PKCS #1 v1.5 is the same for the same key and data, so the line is too.
+  it('keeps its signed name line byte for byte for a fixed key and date', () => {
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 8, 12, 0, 0, 750) })
+    try {
+      const { sent, frame } = opponentOnFrames({ signInKey: privateKey })
+      frame('|challstr|4|0a1b2c3d')
+      const data = '0a1b2c3d,practicefoe,2,1796731200,localhost'
+      const signature = createSign('RSA-SHA256').update(data).sign(privateKey, 'hex')
+      expect(sent).toEqual([`|/trn Practice Foe,1,${data};${signature}`])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('answers each request in its room once, and the server’s refusal with its own pick', () => {
