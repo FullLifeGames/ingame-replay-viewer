@@ -89,6 +89,8 @@ export interface HeaderOptions {
   pageOrigin: string
   /** The origin of our stand-in for Showdown, for the practice battle. */
   practiceOrigin?: string
+  /** The origin of Showdown's own client on the build machine (scripts/live-client-serve.ts). */
+  clientOrigin?: string
   /** Whether the script also runs on every page of Showdown's own client. */
   showdown: boolean
   /** When the script was built, in ms: its version, so the manager takes a new build. */
@@ -104,15 +106,18 @@ function checkedOrigin(origin: string): string {
   return origin
 }
 
-/** The script's header: two addresses of ours and Showdown's client at most, five grants. */
+/** The script's header: three addresses of ours and Showdown's client at most, five grants. */
 export function addonHeader({
   pageOrigin,
   practiceOrigin,
+  clientOrigin,
   showdown,
   builtAt,
 }: HeaderOptions): string {
   const matches = [`${checkedOrigin(pageOrigin)}/live/*`]
-  if (practiceOrigin !== undefined) matches.push(`${checkedOrigin(practiceOrigin)}/*`)
+  for (const origin of [practiceOrigin, clientOrigin]) {
+    if (origin !== undefined) matches.push(`${checkedOrigin(origin)}/*`)
+  }
   if (showdown) matches.push(SHOWDOWN_CLIENT)
   const tags = [
     ['name', 'Ingame Replay Viewer: live play'],

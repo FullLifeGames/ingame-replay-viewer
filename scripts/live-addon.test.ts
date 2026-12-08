@@ -215,6 +215,47 @@ describe('the add-on’s header', () => {
     ).toEqual(['https://viewer:443/live/*'])
   })
 
+  it('lists Showdown’s client on the build machine after the stand-in when it serves one', () => {
+    const options = {
+      pageOrigin: 'http://192.0.2.10:5184',
+      practiceOrigin: 'http://192.0.2.10:5185',
+      showdown: true,
+      builtAt: 0,
+    }
+    expect(
+      lines(addonHeader({ ...options, clientOrigin: 'http://192.0.2.10:5189' }), 'match'),
+    ).toEqual([
+      'http://192.0.2.10:5184/live/*',
+      'http://192.0.2.10:5185/*',
+      'http://192.0.2.10:5189/*',
+      SHOWDOWN_CLIENT,
+    ])
+    for (const clientOrigin of ['http://192.0.2.10:5189/x', 'http://user@192.0.2.10:5189', 'x']) {
+      expect(() => addonHeader({ ...options, clientOrigin })).toThrow(/origin/)
+    }
+  })
+
+  it('keeps the header of a page server without the client byte for byte', () => {
+    expect(header(true)).toBe(
+      [
+        '// ==UserScript==',
+        '// @name        Ingame Replay Viewer: live play',
+        '// @namespace   ingame-replay-viewer',
+        '// @version     1.1800000000',
+        '// @description Carries your Showdown battle to the viewer and your picks back to Showdown.',
+        '// @match       http://192.0.2.10:5184/live/*',
+        '// @match       http://192.0.2.10:5185/*',
+        `// @match       ${SHOWDOWN_CLIENT}`,
+        ...GRANTS.map((grant) => `// @grant       ${grant}`),
+        '// @run-at      document-start',
+        '// @inject-into page',
+        '// @noframes',
+        '// ==/UserScript==',
+        '',
+      ].join('\n'),
+    )
+  })
+
   it('takes a plain host and port only', () => {
     for (const host of [
       '192.0.2.10:5184',
