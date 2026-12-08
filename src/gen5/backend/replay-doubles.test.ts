@@ -38,7 +38,7 @@ describe('a Gen 5 replay of a double', () => {
 
 // Scene: the run of the doubles test replay logs what does not show (#167). Its spread moves,
 // Helping Hand and the removals before a spread's hit play; Bullet Seed's two hits wait as
-// several hits, as in a single.
+// several hits, since its knock-out puts the faint before the count (multi-hit.ts, #162).
 describe('the not-shown list of the doubles test replay', () => {
   it('lists the several hits alone among the unplayed events', () => {
     const { fallbacks } = buildGen5Replay(DOUBLE, NUMBERS, VGC)
