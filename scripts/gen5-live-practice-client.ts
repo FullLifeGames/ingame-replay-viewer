@@ -107,11 +107,40 @@ const FLOWS: Record<RealClient, ClientFlow> = {
   },
 }
 
+/** Logs the tab's sockets and its requests to Showdown with their answers and times: the old
+ * client tries its socket without Showdown's prefix once the first try closed before it opened. */
+function watchShowdown(tab: Page): void {
+  tab.on('websocket', (socket) => {
+    const started = Date.now()
+    const after = () => `${String(Date.now() - started)} ms`
+    log(`the client's tab: socket ${socket.url()}`)
+    socket.on('close', () => {
+      log(`the client's tab: socket closed after ${after()}: ${socket.url()}`)
+    })
+    socket.on('socketerror', (error) => {
+      log(`the client's tab: socket error after ${after()}: ${error}`)
+    })
+  })
+  const showdown = (url: string) => new URL(url).pathname.startsWith('/showdown/')
+  tab.on('requestfinished', (request) => {
+    if (!showdown(request.url())) return
+    void request.response().then((answer) => {
+      const ms = Math.round(request.timing().responseEnd)
+      log(`the client's tab: ${request.url()} ${String(answer?.status())} in ${String(ms)} ms`)
+    })
+  })
+  tab.on('requestfailed', (request) => {
+    if (showdown(request.url()))
+      log(`the client's tab: ${request.url()} failed: ${request.failure()?.errorText ?? ''}`)
+  })
+}
+
 /** A tab of the client at `url` at a desktop's size, with `line` in its teams unless it holds
  * teams already; its page errors go to the log. */
 function openTab(tabs: Tabs, url: string, line: string): Promise<Page> {
   return tabs.open(url, (tab) => {
     void tab.setViewportSize(DESKTOP)
+    watchShowdown(tab)
     void tab.addInitScript(
       ([key, value]) => {
         const storage = (globalThis as unknown as ClientScope).localStorage
