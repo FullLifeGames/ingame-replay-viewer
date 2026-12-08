@@ -114,15 +114,36 @@ function checkOutputs(client: string): void {
   if (faults.length > 0) throw new Error(`live-client: the build lacks\n${faults.join('\n')}`)
 }
 
-/**
- * The fetch in order: the server's checkout checked before anything is fetched, the client fetched
- * by commit, both archives placed by their pinned hashes, the client's archive extracted afresh,
- * edited and configured, the server copied in for the build, the install and the build, the output
- * check, and the copy removed again. The build's refusals by the guard go to `refused`.
- */
-export function fetchPhases(paths: FetchPaths, tools: FetchTools, refused: string[]): Phase[] {
-  const copy = join(paths.client, 'caches', 'pokemon-showdown')
-  const config = join(paths.client, 'config')
+/** Places both archives by their pinned hashes: the client's from its bare repository, the
+ * server's from its checkout. */
+async function placeArchives(paths: FetchPaths, tools: FetchTools): Promise<void> {
+  mkdirSync(paths.sources, { recursive: true })
+  await tools.archive(paths.git, CLIENT_SOURCE, paths.sources)
+  await tools.archive(paths.server, SERVER_SOURCE, paths.sources)
+}
+
+/** Extracts the client's verified archive into a fresh folder, without the archive's prefix. */
+async function extractClient(paths: FetchPaths, tools: FetchTools): Promise<void> {
+  rmSync(paths.client, { recursive: true, force: true })
+  mkdirSync(paths.client, { recursive: true })
+  const archive = join(paths.sources, archiveName(CLIENT_SOURCE))
+  const args = ['-xzf', archive, '-C', paths.client, '--strip-components=1']
+  await tools.run({ command: 'tar', args }, paths.root)
+}
+
+/** Writes the client's config from its example. */
+function writeConfig(client: string): void {
+  const config = join(client, 'config')
+  const example = readFileSync(join(config, 'config-example.js'), 'utf8')
+  writeFileSync(join(config, 'config.js'), clientConfig(example))
+}
+
+/** The server's checkout copied into the client for the build, and removed after it. */
+const serverCopy = (paths: FetchPaths) => join(paths.client, 'caches', 'pokemon-showdown')
+
+/** The phases up to an edited, configured client with the server copied in. */
+function sourcePhases(paths: FetchPaths, tools: FetchTools): Phase[] {
+  const fresh = () => !existsSync(join(paths.git, 'HEAD'))
   return [
     {
       name: 'server',
@@ -133,27 +154,11 @@ export function fetchPhases(paths: FetchPaths, tools: FetchTools, refused: strin
     {
       name: 'fetch',
       run: () => {
-        fetchInto(paths.git, CLIENT_SOURCE, !existsSync(join(paths.git, 'HEAD')), tools.git)
+        fetchInto(paths.git, CLIENT_SOURCE, fresh(), tools.git)
       },
     },
-    {
-      name: 'archives',
-      run: async () => {
-        mkdirSync(paths.sources, { recursive: true })
-        await tools.archive(paths.git, CLIENT_SOURCE, paths.sources)
-        await tools.archive(paths.server, SERVER_SOURCE, paths.sources)
-      },
-    },
-    {
-      name: 'extract',
-      run: async () => {
-        rmSync(paths.client, { recursive: true, force: true })
-        mkdirSync(paths.client, { recursive: true })
-        const archive = join(paths.sources, archiveName(CLIENT_SOURCE))
-        const args = ['-xzf', archive, '-C', paths.client, '--strip-components=1']
-        await tools.run({ command: 'tar', args }, paths.root)
-      },
-    },
+    { name: 'archives', run: () => placeArchives(paths, tools) },
+    { name: 'extract', run: () => extractClient(paths, tools) },
     {
       name: 'edit',
       run: () => {
@@ -163,22 +168,29 @@ export function fetchPhases(paths: FetchPaths, tools: FetchTools, refused: strin
     {
       name: 'config',
       run: () => {
-        const example = readFileSync(join(config, 'config-example.js'), 'utf8')
-        writeFileSync(join(config, 'config.js'), clientConfig(example))
+        writeConfig(paths.client)
       },
     },
     {
       name: 'copy',
       run: () => {
-        copyCheckout(paths.server, copy)
+        copyCheckout(paths.server, serverCopy(paths))
       },
     },
-    ...buildSteps().map((step, index) => ({
-      name: index === 0 ? 'install' : 'build',
-      run: async () => {
-        refused.push(...(await tools.run(step, paths.client)))
-      },
-    })),
+  ]
+}
+
+/** The install and the build, whose refusals by the guard go to `refused`, the output check, and
+ * the copy of the server removed. */
+function buildPhases(paths: FetchPaths, tools: FetchTools, refused: string[]): Phase[] {
+  const steps = buildSteps().map((step, index) => ({
+    name: index === 0 ? 'install' : 'build',
+    run: async () => {
+      refused.push(...(await tools.run(step, paths.client)))
+    },
+  }))
+  return [
+    ...steps,
     {
       name: 'check',
       run: () => {
@@ -188,10 +200,20 @@ export function fetchPhases(paths: FetchPaths, tools: FetchTools, refused: strin
     {
       name: 'clean',
       run: () => {
-        rmSync(copy, { recursive: true, force: true })
+        rmSync(serverCopy(paths), { recursive: true, force: true })
       },
     },
   ]
+}
+
+/**
+ * The fetch in order: the server's checkout checked before anything is fetched, the client fetched
+ * by commit, both archives placed by their pinned hashes, the client's archive extracted afresh,
+ * edited and configured, the server copied in for the build, the install and the build, the output
+ * check, and the copy removed again. The build's refusals by the guard go to `refused`.
+ */
+export function fetchPhases(paths: FetchPaths, tools: FetchTools, refused: string[]): Phase[] {
+  return [...sourcePhases(paths, tools), ...buildPhases(paths, tools, refused)]
 }
 
 const say = (line: string) => process.stdout.write(`live-client: ${line}\n`)
