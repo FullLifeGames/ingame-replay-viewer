@@ -11,6 +11,7 @@ import type { Tabs } from '../e2e/live-tabs.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { LiveChoice } from '../src/gen5/hook.ts'
 import type { Menu } from '../src/gen5/menu.ts'
+import type { ShowdownTab } from './gen5-live-practice-driver.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import { livePage, partyCheck, pressKeys, shot, tapAll, waitFrames } from './gen5-live-page.ts'
@@ -37,7 +38,8 @@ export interface PracticeCtx {
   s: Page
   /** The Gen 5 page in live play. */
   readonly p: Page
-  readonly standIn: string
+  /** The driver of the Showdown tab: the stand-in or Showdown's own client. */
+  readonly showdown: ShowdownTab
   readonly room: string
   readonly module: typeof Picks
   readonly prng: PRNG

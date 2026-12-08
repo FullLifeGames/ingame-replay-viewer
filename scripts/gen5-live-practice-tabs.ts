@@ -1,13 +1,16 @@
 // The Showdown tab of the practice run (#178): our stand-in for Showdown's client, played as a
 // player plays Showdown. It picks a sample team, finds a battle and picks the lead at Team Preview,
 // with no reload (ADR 0011); later it reloads at a menu, closes, ends with no warning as Android
-// may, opens the battle's address again, and answers a request itself.
+// may, opens the battle's address again, and answers a request itself. It is the Showdown tab's
+// driver for `--client stand-in` (gen5-live-practice-driver.ts); the real client reuses its close and
+// its crash.
 // scripts/gen5-live-practice.ts drives it.
 import { join } from 'node:path'
 
 import type { Page } from '@playwright/test'
 
 import type { Tabs } from '../e2e/live-tabs.ts'
+import type { ShowdownTab } from './gen5-live-practice-driver.ts'
 
 /** The stand-in keeps the player's name in the tab's session; the browser hands it back to a tab
  * it opens again. */
@@ -36,7 +39,7 @@ const joined = (tab: Page) =>
 
 /** The first sample team, Find a battle and the lead at Team Preview; gives the tab and its
  * battle's room once the tab is in its battle. */
-export async function findBattle(
+async function findBattle(
   tabs: Tabs,
   standIn: string,
   frames: string,
@@ -57,13 +60,13 @@ export async function findBattle(
 }
 
 /** Reloads the tab, as the player may at any time; resolves once it is in its battle again. */
-export async function reloadTab(tabs: Tabs, s: Page): Promise<void> {
+async function reloadTab(tabs: Tabs, s: Page): Promise<void> {
   await tabs.reload(s)
   await joined(s)
 }
 
 /** The player's name the tab keeps. */
-export const nameOf = (s: Page): Promise<string> =>
+const nameOf = (s: Page): Promise<string> =>
   s.evaluate(
     (key) => (globalThis as unknown as StandInScope).sessionStorage.getItem(key) ?? '',
     NAME_KEY,
@@ -95,7 +98,7 @@ export async function crashTab(s: Page): Promise<boolean> {
 
 /** Opens the battle's address in a new tab, which the browser gives the player's name back, as
  * it does for a tab it opens again; resolves once the tab is in its battle. */
-export async function reopenTab(tabs: Tabs, standIn: string, room: string, name: string) {
+async function reopenTab(tabs: Tabs, standIn: string, room: string, name: string) {
   const s = await tabs.open(`${standIn}/${room}`, (tab) => {
     void tab.addInitScript(
       ([key, value]) => {
@@ -109,7 +112,7 @@ export async function reopenTab(tabs: Tabs, standIn: string, room: string, name:
 }
 
 /** The tab's own client sends `choice` for the open request, as the player may in that tab. */
-export async function ownChoice(s: Page, room: string, choice: string): Promise<void> {
+async function ownChoice(s: Page, room: string, choice: string): Promise<void> {
   await s.evaluate(
     ([text, at]) => {
       ;(globalThis as unknown as StandInScope).app.send(`/choose ${text}`, at)
@@ -117,3 +120,21 @@ export async function ownChoice(s: Page, room: string, choice: string): Promise<
     [choice, room] as const,
   )
 }
+
+/** A frame of the tab at the size it has. */
+export async function tabShot(s: Page, frames: string, name: string): Promise<void> {
+  await s.screenshot({ path: join(frames, `${name}.png`) })
+}
+
+/** The stand-in at `origin` as the Showdown tab's driver. */
+export const standInTab = (origin: string): ShowdownTab => ({
+  kind: 'stand-in',
+  findBattle: (tabs, frames) => findBattle(tabs, origin, frames),
+  reload: reloadTab,
+  close: closeTab,
+  crash: crashTab,
+  reopen: (tabs, room, name) => reopenTab(tabs, origin, room, name),
+  ownChoice,
+  name: nameOf,
+  frame: tabShot,
+})

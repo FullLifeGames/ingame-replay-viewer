@@ -1,17 +1,10 @@
 // The Showdown tab's scenes of the practice run (#178), each at a turn's menu of the game: a reload
 // of the tab that keeps the menu open; a close, then a pick the tab misses, which the game asks
 // again once the battle's address is open in a new tab; the same after an end with no warning, as
-// Android may end a tab; and the tab's own answer, which closes the game's menu.
+// Android may end a tab; and the tab's own answer, which closes the game's menu. Each act on the
+// Showdown tab goes through its driver (gen5-live-practice-driver.ts), whichever client it is.
 import { SAID } from '../src/web/practice/live-said.ts'
 import { livePage, shot, waitFrames } from './gen5-live-page.ts'
-import {
-  closeTab,
-  crashTab,
-  nameOf,
-  ownChoice,
-  reloadTab,
-  reopenTab,
-} from './gen5-live-practice-tabs.ts'
 import type { PracticeScene } from './gen5-live-practice-picks.ts'
 import {
   leftMenu,
@@ -59,7 +52,7 @@ const pick = (ctx: PracticeCtx, open: OpenMenu) => ctx.module.practicePick(open.
 /** A reload of the Showdown tab at a menu: the menu stays open, and the pick goes through. */
 async function reloadScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
   const [before] = ctx.module.storedMessages(ctx.tabs.store)
-  await reloadTab(ctx.tabs, ctx.s)
+  await ctx.showdown.reload(ctx.tabs, ctx.s)
   const until = Date.now() + LINE_MS
   while (ctx.module.storedMessages(ctx.tabs.store)[0] === before && Date.now() < until)
     await pause(LOOK_MS)
@@ -78,7 +71,7 @@ async function reloadScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
 /** The battle's address in a new tab after a pick the closed tab missed: the line says so, the
  * game opens the same menu again, and a new pick goes through. */
 async function lostPick(ctx: PracticeCtx, open: OpenMenu, name: string, scene: string) {
-  ctx.s = await reopenTab(ctx.tabs, ctx.standIn, ctx.room, name)
+  ctx.s = await ctx.showdown.reopen(ctx.tabs, ctx.room, name)
   const said = await lineSays(ctx, SAID.lost, LINE_MS)
   const again = await menuAgain(ctx, open.rqid)
   await waitFrames(ctx.p, 120)
@@ -95,8 +88,8 @@ async function lostPick(ctx: PracticeCtx, open: OpenMenu, name: string, scene: s
 /** The Showdown tab closes at a menu: the line says so, also after the page's wait for an
  * answer, since the tab's state comes first (R104). */
 async function closedScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
-  const name = await nameOf(ctx.s)
-  await closeTab(ctx.s)
+  const name = await ctx.showdown.name(ctx.s)
+  await ctx.showdown.close(ctx.s)
   const closed = await lineSays(ctx, SAID.closed, LINE_MS)
   await pageShot(ctx, 'link-closed')
   await pickIn(ctx, open, pick(ctx, open))
@@ -113,8 +106,8 @@ async function closedScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
 /** The Showdown tab ends with no warning at a menu: the page's line asks for it once the pick
  * waited 10 s. */
 async function crashedScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
-  const name = await nameOf(ctx.s)
-  const crashed = await crashTab(ctx.s)
+  const name = await ctx.showdown.name(ctx.s)
+  const crashed = await ctx.showdown.crash(ctx.s)
   log(`${open.name}: the Showdown tab ${crashed ? 'crashed' : 'did not crash'} and is gone`)
   if (!crashed) miss(ctx, `${open.name}: the Showdown tab did not crash`)
   await pickIn(ctx, open, pick(ctx, open))
@@ -132,7 +125,7 @@ async function showdownFirstScene(ctx: PracticeCtx, open: OpenMenu): Promise<voi
   const live = livePage(ctx.p)
   const count = (await live.choices()).length
   const option = pick(ctx, open)
-  await ownChoice(ctx.s, ctx.room, `${option.choice}|${String(open.rqid)}`)
+  await ctx.showdown.ownChoice(ctx.s, ctx.room, `${option.choice}|${String(open.rqid)}`)
   if (!(await leftMenu(ctx, open.rqid))) {
     miss(ctx, `${open.name}: the menu did not close after the Showdown tab chose`)
     return
