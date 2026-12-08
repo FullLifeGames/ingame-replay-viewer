@@ -8,13 +8,17 @@ export const AUTOCONFIG_MARKERS = [
   '/*** End automatically generated configuration ***/',
 ] as const
 
+/** The local server's ID in the client's config; the client posts its login acts to
+ * `/~~<ID>/action.php`. */
+export const CLIENT_SERVER_ID = 'local'
+
 /** Our lines: the same file serves every address, so the client talks to the server it came from.
  * No `httpport`, so the new client keeps to plain HTTP; not registered, so the old client joins
  * none of Showdown's rooms. */
 const OUR_CONFIG = [
   '// Written by scripts/live-client.ts: the client talks to the server that serves it.',
   'Config.routes.client = location.host;',
-  "Config.defaultserver = { id: 'local', host: location.hostname, port: Number(location.port) || 80, registered: false };",
+  `Config.defaultserver = { id: '${CLIENT_SERVER_ID}', host: location.hostname, port: Number(location.port) || 80, registered: false };`,
 ] as const
 
 /** The client's config: its example verbatim, the empty autoconfig block, then our lines, which
