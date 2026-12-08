@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest'
 
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
-import { cmd, constant, effectWrites, FAR, NEAR, numberOf, writtenAt } from './effect-testing.ts'
+import { sequenceCommands } from './effect-scene.ts'
+import {
+  cmd,
+  constant,
+  effectWrites,
+  effectWritesBy,
+  FAR,
+  NEAR,
+  numberOf,
+  writtenAt,
+} from './effect-testing.ts'
 import { lineId } from './lines.ts'
 import { gen5Move } from './names.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
@@ -137,6 +147,22 @@ describe('Wrap', () => {
 
   it('says the Pokémon is free of the move', () => {
     expect(writtenAt(all, 8)).toEqual([line('freedFromBind', TYRANITAR.monId, WRAP)])
+  })
+
+  it('has no sequence for a silent end', () => {
+    const silent = writes('|-end|p2a: Tyranitar|Wrap|[partiallytrapped]|[silent]')
+    expect(writtenAt(silent, 0)).toBeUndefined()
+  })
+
+  it("throws by name where bw2.json has no effect of the move's damage", () => {
+    const moveConditions = { ...NUMBERS.effects.moveConditions, bindEffects: {} }
+    const numbers = { ...NUMBERS, effects: { ...NUMBERS.effects, moveConditions } }
+    const squeeze = () =>
+      effectWritesBy(
+        (scene, event) => sequenceCommands(RESIDUAL_SEQUENCES, { ...scene, numbers }, event),
+        '|-damage|p2a: Tyranitar|84/100|[from] move: Wrap|[partiallytrapped]',
+      )
+    expect(squeeze).toThrow("bw2.json has no effect of Wrap's damage")
   })
 
   it('has no sequence for a binding move whose start has no line of ours', () => {

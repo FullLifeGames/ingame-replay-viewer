@@ -76,6 +76,13 @@ describe('Perish Song as it is sung', () => {
     expect(writtenAt(all, 3)).toEqual([line('perishSong')])
   })
 
+  it('has no sequence for a silent count that follows no Perish Song', () => {
+    const silent = '|-start|p2a: Tyranitar|perish3|[silent]'
+    const all = writes('|move|p1a: Dugtrio|Haze|p1a: Dugtrio', silent)
+    expect(writtenAt(all, 1)).toBeUndefined()
+    expect(writtenAt(writes(silent), 0)).toBeUndefined()
+  })
+
   it('has no sequence for the field activation of another move', () => {
     expect(writtenAt(writes('|-fieldactivate|move: Haze'), 0)).toBeUndefined()
   })
@@ -210,6 +217,10 @@ describe('Encore', () => {
       line('encoreEnded', TYRANITAR),
     ])
   })
+
+  it('has no sequence for a silent end', () => {
+    expect(writtenAt(writes('|-end|p2a: Tyranitar|Encore|[silent]'), 0)).toBeUndefined()
+  })
 })
 
 // Scene: Taunt takes hold of Malekith (smogtours-gen4ou-690421, line 29) and wears off (the census
@@ -227,9 +238,17 @@ describe('Taunt', () => {
     ])
   })
 
+  it('has no sequence for a Taunt start that names no move', () => {
+    expect(writtenAt(writes('|-start|p2a: Tyranitar|Taunt'), 0)).toBeUndefined()
+  })
+
   it('says the Taunt wore off', () => {
     expect(writtenAt(writes('|-end|p2a: Tyranitar|move: Taunt'), 0)).toEqual([
       line('tauntWoreOff', TYRANITAR),
     ])
+  })
+
+  it('has no sequence for a silent end', () => {
+    expect(writtenAt(writes('|-end|p2a: Tyranitar|move: Taunt|[silent]'), 0)).toBeUndefined()
   })
 })
