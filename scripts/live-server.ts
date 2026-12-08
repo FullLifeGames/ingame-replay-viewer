@@ -35,7 +35,7 @@ import { REPO_DIR } from './rom-paths.ts'
 export const SHOWDOWN_COMMIT = '992df22beea6b6338e2a3f939b4e1f00c7625109'
 export const SHOWDOWN_SOURCE = 'https://github.com/smogon/pokemon-showdown'
 
-const SHOWDOWN_PATHS = { server: join(REPO_DIR, '.cache', 'showdown', 'server') }
+export const SHOWDOWN_PATHS = { server: join(REPO_DIR, '.cache', 'showdown', 'server') }
 export const GUARD_FILE = join(import.meta.dirname, 'live-guard.ts')
 const DEFAULT_PORT = 5190
 
@@ -122,31 +122,56 @@ export function fetchSteps(): Step[] {
   ]
 }
 
-function runStep({ command, args, env }: Step, cwd: string): void {
-  process.stdout.write(`live-server: ${[command, ...args].join(' ')}\n`)
-  execFileSync(command, args, { cwd, env: env ?? process.env, stdio: 'inherit' })
+/** Runs `step` in `cwd` with its output passed through; resolves to the guard's refusals among
+ * its error lines, and rejects, naming `name`, when it exits with a fault. */
+export async function runStep(
+  { command, args, env }: Step,
+  cwd: string,
+  name = 'live-server',
+): Promise<string[]> {
+  process.stdout.write(`${name}: ${[command, ...args].join(' ')}\n`)
+  const child = spawn(command, args, {
+    cwd,
+    env: env ?? process.env,
+    stdio: ['ignore', 'inherit', 'pipe'],
+  })
+  const refused: string[] = []
+  eachLine(child.stderr, (line) => {
+    process.stderr.write(`${line}\n`)
+    if (line.startsWith('live-guard: refused ')) refused.push(line)
+  })
+  const code = await new Promise<number | string | null>((resolve, reject) => {
+    child.once('error', reject)
+    child.once('close', (exit, signal) => {
+      resolve(exit ?? signal)
+    })
+  })
+  if (code !== 0) throw new Error(`${name}: ${command} exited with ${String(code)}`)
+  return refused
 }
 
 /** Fetches, checks, installs and builds the pinned server afresh. */
-function fetchShowdown(dir: string = SHOWDOWN_PATHS.server): void {
+async function fetchShowdown(dir: string = SHOWDOWN_PATHS.server): Promise<void> {
   const started = Date.now()
+  const refused: string[] = []
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(join(dir, 'config'), { recursive: true })
   const steps = fetchSteps()
-  for (const step of steps.slice(0, 3)) runStep(step, dir)
+  for (const step of steps.slice(0, 3)) await runStep(step, dir)
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim()
   if (head !== SHOWDOWN_COMMIT)
     throw new Error(`the checkout is at ${head}, not ${SHOWDOWN_COMMIT}`)
-  for (const step of steps.slice(3, -1)) runStep(step, dir)
+  for (const step of steps.slice(3, -1)) await runStep(step, dir)
   // The build copies config-example.js where no config is; ours goes there first.
   writeFileSync(join(dir, 'config', 'config.js'), showdownConfig(DEFAULT_PORT))
-  for (const step of steps.slice(-1)) runStep(step, dir)
+  for (const step of steps.slice(-1)) refused.push(...(await runStep(step, dir)))
   const seconds = ((Date.now() - started) / 1000).toFixed(1)
   process.stdout.write(`live-server: ${SHOWDOWN_COMMIT} built in ${dir} in ${seconds} s\n`)
+  process.stdout.write(`live-server: the guard refused ${String(refused.length)}\n`)
 }
 
 /** The commit a checkout's detached HEAD names, or none. */
-function headOf(dir: string): string | undefined {
+export function headOf(dir: string): string | undefined {
   try {
     return readFileSync(join(dir, '.git', 'HEAD'), 'utf8').trim()
   } catch {
@@ -158,6 +183,12 @@ function headOf(dir: string): string | undefined {
 function isLogFile(source: string, path: string): boolean {
   const inside = relative(source, path)
   return inside.startsWith(`logs${sep}`) && !lstatSync(path).isDirectory()
+}
+
+/** Copies the checkout `source` to `target`: its log folders, not its logs. */
+export function copyCheckout(source: string, target: string): void {
+  const filter = (path: string) => !isLogFile(source, path)
+  cpSync(source, target, { recursive: true, verbatimSymlinks: true, filter })
 }
 
 /**
@@ -176,8 +207,7 @@ function checkoutFor(source: string, port: number): string {
   }
   const part = `${copy}.part`
   for (const dir of [part, copy]) rmSync(dir, { recursive: true, force: true })
-  const filter = (path: string) => !isLogFile(source, path)
-  cpSync(source, part, { recursive: true, verbatimSymlinks: true, filter })
+  copyCheckout(source, part)
   renameSync(part, copy)
   return copy
 }
@@ -330,7 +360,7 @@ async function main(): Promise<void> {
   if (!Number.isInteger(port) || port < 1024 || port > 65535) {
     throw new RangeError(`--port takes a port from 1024 to 65535, not ${String(values.port)}`)
   }
-  if (values.fetch) fetchShowdown()
+  if (values.fetch) await fetchShowdown()
   if (values.start) await serve(port)
   if (values.fetch !== true && values.start !== true) {
     process.stderr.write('usage: node scripts/live-server.ts --fetch | --start [--port N]\n')

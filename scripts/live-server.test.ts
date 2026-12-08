@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   fetchSteps,
   GUARD_FILE,
+  runStep,
   SHOWDOWN_COMMIT,
   showdownConfig,
   showdownSpawn,
@@ -217,6 +218,15 @@ describe('the local Showdown server', () => {
     const dir = standInCheckout()
     writeFileSync(join(dir, 'pokemon-showdown'), 'process.exit(4)')
     await expect(startShowdown({ port: 5190, dir }).ready).rejects.toThrow(/ended with 4/)
+  })
+
+  it("runs a step, passing its output through, and keeps the guard's refusals", async () => {
+    const line = 'live-guard: refused 192.0.2.1:80'
+    const script = `process.stderr.write('a line\\n${line}\\n')`
+    const step = { command: process.execPath, args: ['-e', script] }
+    expect(await runStep(step, tmpdir())).toEqual([line])
+    const failing = { command: process.execPath, args: ['-e', 'process.exit(3)'] }
+    await expect(runStep(failing, tmpdir())).rejects.toThrow(/exited with 3/)
   })
 
   it('asks for the fetch when the checkout is missing', () => {
