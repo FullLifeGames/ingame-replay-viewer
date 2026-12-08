@@ -93,8 +93,10 @@ export interface BattleSetup {
   clients: Sides
 }
 
-/** The single battle's setup (BtlMain_SetupAloneSingle): one position a client. */
-export type SingleBattle = BattleSetup
+/** The single battle's setup (BtlMain_SetupAloneSingle): one position a client. A type of its
+ * own, so the typed-literal check finds a single's literal at the single's place alone. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- a type of its own, see above
+export interface SingleBattle extends BattleSetup {}
 
 /** The rule from a client and a party slot to a mon ID (btl_main.c): the Pokémon in party slot n
  * at the battle's start has the mon ID `firstByClient[client] + n`, and `GetClientIDFromMonID`
