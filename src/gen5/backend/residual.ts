@@ -5,7 +5,7 @@
 // queue. A condition that ends with its turns says its line alone: the client counts its own turns
 // down. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ServerCommand } from '../server-cmd.ts'
-import type { InPlace } from './battle-state.ts'
+import { moveUser } from './conditions.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import {
   conditionOp,
@@ -22,12 +22,6 @@ import type { EventOf } from './rules.ts'
 /** The binding moves whose start has a line of ours, by @pkmn's Gen 5 move ID, with
  * HandlerBindTextSet's line for each. */
 const BINDING_MOVES: Readonly<Record<string, typeof LINES.wrapped>> = { wrap: LINES.wrapped }
-
-/** The user of the move that opens the event's action, in place. */
-function moveUser({ action, state }: EffectScene): InPlace | undefined {
-  const [first] = action
-  return first?.kind === 'move' ? state.inPlace(first.user) : undefined
-}
 
 /** Leech Seed sown (ServerControl_MoveConditionCore): SC_OP_SET_CONDITION with the seeder's
  * position (HandlerLeechSeed), then GetConditionAddMessage's line. */

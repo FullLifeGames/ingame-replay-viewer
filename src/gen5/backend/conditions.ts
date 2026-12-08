@@ -5,6 +5,7 @@
 // src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c and
 // src/battle/handler/condition_effects.c put it into the queue; a count of 0 faints its Pokémon at
 // the log's faint (faints.ts). Pure: every number of the game comes in from build/gen5/bw2.json.
+import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { conditionOp, type EffectScene, message, type Sequences } from './effect-scene.ts'
 import { faintPokemon, isDestinyBondTaking } from './faints.ts'
@@ -24,12 +25,16 @@ function perishCount(name: string): number | undefined {
   return count === undefined ? undefined : Number(count)
 }
 
-/** The user of the move that opens the event's action when that move is one of `moves`. */
-function moveUser({ action }: EffectScene, moves: ReadonlySet<string>) {
+/** The user, in place, of the move that opens the event's action; with `moves`, only when that
+ * move is one of them. */
+export function moveUser(
+  { action, state }: EffectScene,
+  moves?: ReadonlySet<string>,
+): InPlace | undefined {
   const [first] = action
-  return first?.kind === 'move' && moves.has(effectId('move', first.move) ?? '')
-    ? first.user
-    : undefined
+  if (first?.kind !== 'move') return undefined
+  const named = moves === undefined || moves.has(effectId('move', first.move) ?? '')
+  return named ? state.inPlace(first.user) : undefined
 }
 
 /** Perish Song's condition on one hearer (ServerControl_SimpleCondition through
@@ -49,9 +54,8 @@ function perishStart(scene: EffectScene, event: EventOf<'effectStart'>) {
 /** HandlerSpiderWeb through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the trapper's mon
  * ID (BtlCalc_MakePokeCondition) and no effect, then the handler's line. */
 function trapped(scene: EffectScene, event: EventOf<'effectStart'>) {
-  const user = moveUser(scene, TRAPPING_MOVES)
+  const trapper = moveUser(scene, TRAPPING_MOVES)
   const who = scene.state.inPlace(event.who)
-  const trapper = user && scene.state.inPlace(user)
   if (conditionCauseId(event.effect) !== 'trapped' || who === undefined || !trapper) {
     return undefined
   }
