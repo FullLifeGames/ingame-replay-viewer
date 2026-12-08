@@ -4,8 +4,12 @@ import { readReplay } from '../script/replay'
 import { replayLabel } from './label'
 import { DOUBLES_REPLAYS, EXAMPLE_REPLAYS, FIRST_REPLAY, TEST_REPLAYS } from './replays'
 
+/** The label of the census replay of #162: its players' names stay out of the specs, and the
+ * last spec here reads them from its JSON. */
+const CENSUS_LABEL: unknown = expect.stringMatching(/^Gen 5 OU: .+ vs .+ \(996006\)$/)
+
 describe('TEST_REPLAYS', () => {
-  it('lists the twenty-seven singles, 994052 first', () => {
+  it('lists the twenty-eight singles, 994052 first', () => {
     expect(FIRST_REPLAY).toBe('smogtours-gen3ou-994052')
     expect(TEST_REPLAYS.map(({ id }) => id)).toEqual([
       'smogtours-gen3ou-994052',
@@ -32,6 +36,7 @@ describe('TEST_REPLAYS', () => {
       'smogtours-gen3ou-994176',
       'smogtours-gen4ou-690421',
       'smogtours-gen5ou-862240',
+      'smogtours-gen5ou-996006',
       'smogtours-gen6ou-995596',
       'smogtours-gen7ou-996209',
       'smogtours-gen9ou-886489',
@@ -47,8 +52,8 @@ describe('TEST_REPLAYS', () => {
   })
 })
 
-// Scene: the Gen 3 pages offer the doubles after the singles; the Gen 5 page reads TEST_REPLAYS,
-// and Black 2 plays no double yet (#160).
+// Scene: the Gen 3 pages offer the doubles after the singles (#160), and the Gen 5 page offers
+// those of Gen 1 to 5 after its singles (#167, src/web/gen5/replays.ts).
 describe('EXAMPLE_REPLAYS', () => {
   it('lists the four doubles replays after the test replays', () => {
     expect(DOUBLES_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual([
@@ -100,6 +105,7 @@ describe('the labels of the example replays', () => {
       'Gen 3 OU: Mindnight vs KeshBa45 (994176)',
       "Gen 4 OU: UnMecQuiS'enBranle vs Malekith (690421)",
       'Gen 5 OU: tizio potente ao vs Monai (862240)',
+      CENSUS_LABEL,
       'Gen 6 OU: White Atoq vs ManOfMany (995596)',
       'Gen 7 OU: he who is i vs deutzias (996209)',
       'Gen 9 OU: Setsu vs badcluelesswashed (886489)',

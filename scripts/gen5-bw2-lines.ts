@@ -1,8 +1,9 @@
-// The cross-check of the backend's lines (src/gen5/backend/lines.ts, #107, D9): each line's label
-// is held against the message IDs its function puts in pokebw2 at its pin, so a pin that moves a
-// line stops the generator by the line's label. The C files a line can live in are the roles of
+// The cross-check of the backend's lines (src/gen5/backend/lines.ts, #107, D9, and the tables
+// beside it): each line's label is held against the message IDs its function puts in pokebw2 at
+// its pin, so a pin that moves a line stops the generator by the line's label. The C files a line can live in are the roles of
 // FLOW_SOURCES. The errors name the label, the function and the put, never the C they met, so they
 // show no number of pokebw2.
+import { GEN5_DOUBLES_LINES } from '../src/gen5/backend/doubles-lines.ts'
 import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines.ts'
 import { type Gen5Line, GEN5_LINES } from '../src/gen5/backend/lines.ts'
 import type { TextNumbers } from '../src/gen5/bw2-numbers.ts'
@@ -88,8 +89,12 @@ export function checkLineSources(
 }
 
 /** The backend's tables of lines, by what the report calls them: the lines of hits, faints and
- * drags (#107, #108), and the lines of the effects (#109). */
-export const LINE_TABLES = { lines: GEN5_LINES, 'effect lines': GEN5_EFFECT_LINES }
+ * drags (#107, #108), the lines of the effects (#109) and the lines of a double (#167). */
+export const LINE_TABLES = {
+  lines: GEN5_LINES,
+  'effect lines': GEN5_EFFECT_LINES,
+  'doubles lines': GEN5_DOUBLES_LINES,
+}
 
 /** Holds every line of every table to its C, or throws by label (D9). */
 export function checkBackendLines(input: FlowInput, text: TextNumbers): void {

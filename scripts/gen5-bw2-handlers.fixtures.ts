@@ -7,7 +7,9 @@
 // the line check reads from them with the generated ones. The move handlers also hold what the
 // switch reader (gen5-bw2-switch.ts) reads: the move table, the adders and their handler tables of
 // U-turn, Circle Throw and Baton Pass, in an order of their own beside a decoy, Protect's; the
-// guard compares what it reads from them as well.
+// guard compares what it reads from them as well. The conditions' C lives in
+// gen5-bw2-condition-effects.fixtures.ts.
+import { CONDITION_EFFECTS_C } from './gen5-bw2-condition-effects.fixtures.ts'
 import type { FlowInput } from './gen5-bw2-flow.ts'
 
 export const HANDLER_INPUT: Omit<FlowInput, 'flowC'> = {
@@ -59,6 +61,30 @@ static void HandlerBlackSludge(BattleEventItem *item, BtlServerFlow *flow, u8 mo
 }
 `,
   movesC: `// Invented
+static void HandlerDestinyBondDamage(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 105);
+}
+
+static void HandlerPerishSongStart(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&message->string, BTL_HANDLER_STRING_STANDARD, 25);
+}
+
+static void HandlerBindTextSet(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    case MOVE_WRAP: message = 109; break;
+}
+
+static void HandlerEncore(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 112);
+}
+
+static void HandlerSpiderWeb(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 103);
+}
+
+static void HandlerDestinyBondReady(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 104);
+}
+
 static void HandlerBellyDrum(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&msgParam->string, 6, 90);
 }
@@ -119,6 +145,13 @@ static void HandlerTrick(BattleEventItem *item, u8 monId, BtlServerFlow *flow, s
 
 static void HandlerHealBell(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     CommonCureAllyMonStatus(16, item, flow, monId, work);
+}
+
+static void HandlerHelpingHandReady(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    msg = BattleHandler_PushWork(flow, BTL_HANDLER_MESSAGE, monId);
+    BattleHandler_StrSetup(&msg->string, 6, 119);
+    BattleHandler_AddArg(&msg->string, monId);
+    BattleHandler_AddArg(&msg->string, targetId);
 }
 
 static void HandlerProtect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
@@ -265,51 +298,10 @@ static void HandlerSideSpikes(u8 side, BattleEventItem *item, BtlServerFlow *flo
     BattleHandler_StrSetup(&damage->string, 6, 66);
 }
 `,
-  conditionsC: `// Invented
-static s32 GetConditionAddMessage(s32 condition, BattleCondition value);
-
-static s32 GetConditionDamageMessage(u32 condition) {
-    switch (condition) {
-    case CONDITION_BURN:
-        return 10;
-    case CONDITION_CURSE:
-        return 2;
-    case CONDITION_POISON:
-        return 49;
-    }
-    return -1;
-}
-
-// Invented
-static const ConditionCureMessage sConditionCureMessages[] = {
-    { CONDITION_PARALYSIS, 78, 100 }, { CONDITION_SLEEP, 36, 84 }, { CONDITION_TORMENT, 13, -1 },
-    { CONDITION_POISON, 82, 92 },
-    { CONDITION_FREEZE, 22, 98 }, { CONDITION_BURN, 80, 88 },
-};
-
-static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
-    s32 message = -1;
-    switch (condition) {
-    case CONDITION_SLEEP:
-        message = 19;
-        break;
-    case CONDITION_POISON:
-        message = Condition_IsBadlyPoisoned(value) ? 46 : 31;
-        break;
-    case CONDITION_PARALYSIS:
-        message = 39;
-        break;
-    case CONDITION_CONFUSION:
-        message = 85;
-        break;
-    case CONDITION_BURN:
-        message = 11;
-        break;
-    case CONDITION_FREEZE:
-        message = 27;
-        break;
-    }
-    return message;
+  posC: `// Invented
+static void HandlerPosWish(BattleEventItem *item, BtlServerFlow *flow, u8 pos, s32 *work) {
+    BattleHandler_StrSetup(&recover->string, 6, 108);
 }
 `,
+  conditionsC: CONDITION_EFFECTS_C,
 }

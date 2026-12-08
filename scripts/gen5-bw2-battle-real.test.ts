@@ -1,5 +1,6 @@
-// The battle's constants and rules that the Gen 5 backend names (#106), the gauge's places that
-// hide the near box's HP numbers (#137) and the stage's that hide a film set's disc (#182), on
+// The battle's constants and rules that the Gen 5 backend names (#106), the double's setup
+// (#167), the gauge's places that hide the near box's HP numbers (#137, a double's #167) and the
+// stage's that hide a film set's disc (#182), on
 // pokebw2's real numbers: build/gen5/bw2.json, which scripts/gen5-bw2.ts generates from the pinned
 // checkout. CI fetches the pin and generates the file before the check, so there a missing file
 // fails the guard; on a machine without it the relations skip. CI's log is public, so every
@@ -8,11 +9,13 @@ import { existsSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
+import { battlePos } from '../src/gen5/battle-mons.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { discSteps } from '../src/gen5/disc.ts'
-import { numbersSteps } from '../src/gen5/hp-numbers.ts'
+import { entryInside, numbersSteps } from '../src/gen5/hp-numbers.ts'
 import { readSources } from './gen5-bw2.ts'
 import { CONSTANT_PREFIXES } from './gen5-bw2-battle.ts'
+import { SETUPS, setupClients } from './gen5-bw2-clients.ts'
 import { gaugeRelations } from './gen5-bw2-gauge.ts'
 import { stageRelations } from './gen5-bw2-stage.ts'
 import { monIdRule } from './gen5-bw2-mon-ids.ts'
@@ -105,6 +108,51 @@ describe.skipIf(!existsSync(FILE))(
       expect(ascii.filter((char) => !chars.includes(char))).toEqual([])
     })
 
+    // Scene: a double's near right Pokémon stands at its client's second position, and a spread
+    // move's animation names BTL_POS_NONE as its target.
+    it("give each client of the double battle two positions of its own, past them no Pokémon's", () => {
+      const { double, posNone } = real().battle
+      const clients = Array.from({ length: double.clientCount }, (_, client) => client)
+      const positions = clients.flatMap((client) =>
+        [0, 1].map((at) => battlePos(double, client, at)),
+      )
+      expect(new Set(positions).size === clients.length * 2, 'the positions differ').toBe(true)
+      const third = clients.filter((client) => {
+        try {
+          battlePos(double, client, 2)
+          return true
+        } catch {
+          return false
+        }
+      })
+      expect(third.length === 0, 'no client at a third position').toBe(true)
+      expect(positions.includes(posNone), "BTL_POS_NONE is no Pokémon's position").toBe(false)
+    })
+
+    it("hold the double battle's clients to its setup, the same as the single's", () => {
+      const { single, double } = real().battle
+      const sources = readSources(listedReader(GEN5_PATHS.pokebw2))
+      const atPin = setupClients(sources.mainC, sources.clientH, SETUPS.double)
+      const same =
+        atPin.player === double.clients.player && atPin.opponent === double.clients.opponent
+      expect(same, "each side's client is the one BtlMain_SetupAloneDouble creates for it").toBe(
+        true,
+      )
+      const asSingle =
+        double.clients.player === single.clients.player &&
+        double.clients.opponent === single.clients.opponent
+      expect(asSingle, "the double's clients are the single's").toBe(true)
+    })
+
+    // Scene: a double's near boxes are the gauge entries of both near view positions.
+    it("name both near view positions of a double, apart and each inside the gauge's entries", () => {
+      const { gauge } = real()
+      const near = [gauge.constants.BTLV_MCSS_POS_PLAYER_1, gauge.constants.BTLV_MCSS_POS_PLAYER_2]
+      expect(near[0] !== near[1], 'the two near view positions differ').toBe(true)
+      const inside = near.every((position) => entryInside(gauge.layouts, position))
+      expect(inside, 'both inside BtlvGauge.entries').toBe(true)
+    })
+
     // Scene: the hide of the near box's HP numbers (#137) follows sBtlvEffect to one actor of the
     // gauge, so each layout on the way must agree with the source's own comments.
     it("hold the gauge's chain, layouts and flags to their relations", () => {
@@ -112,17 +160,22 @@ describe.skipIf(!existsSync(FILE))(
       expect(gaugeRelations(real().gauge, sources)).toEqual([])
     })
 
-    // Scene: the plan writes the hide through these numbers, so it must build on them; the error
-    // stays out of the log, as it may name a place.
+    // Scene: the plan writes the hide through these numbers, for one near box or two (#167), so it
+    // must build on them; the error stays out of the log, as it may name a place.
     it('build the hide of the near HP numbers on the real numbers', () => {
       const builds = () => {
         try {
-          return numbersSteps(real().gauge, 'single', undefined).steps.length === 2
+          const styles = ['single', 'double'] as const
+          return styles.every(
+            (style) => numbersSteps(real().gauge, style, undefined).steps.length === 2,
+          )
         } catch {
           return false
         }
       }
-      expect(builds(), 'until gauges and write hide-numbers build').toBe(true)
+      expect(builds(), 'until gauges and write hide-numbers build for a single and a double').toBe(
+        true,
+      )
     })
 
     // Scene: the hide of a film set's disc (#182) follows sBtlvEffect to each ground's scale, so

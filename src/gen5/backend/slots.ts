@@ -1,10 +1,10 @@
 // Where a battle script's Pokémon sits in Black 2's battle (#106): its party slot, the park's side
-// of its side, its side's client, and the mon ID by which the battle's commands name it. Pure: the
-// clients and mon IDs come from build/gen5/bw2.json's `battle`, the mon IDs by the rule of
-// GetClientIDFromMonID.
+// of its side, its side's client, the setup of its battle's style (#167), and the mon ID by which
+// the battle's commands name it. Pure: the setups, clients and mon IDs come from
+// build/gen5/bw2.json's `battle`, the mon IDs by the rule of GetClientIDFromMonID.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
-import type { MonIds, SingleBattle } from '../bw2-numbers.ts'
+import type { BattleNumbers, BattleSetup, MonIds } from '../bw2-numbers.ts'
 import type { PartySides } from '../direct-party.ts'
 
 /** The team index of the member of `side` that `event` sends in: a switch-in, or the end of
@@ -15,19 +15,30 @@ export function sentIn(event: ScriptEvent, side: Side): number | undefined {
   return sends && event.who.side === side ? event.who.index : undefined
 }
 
-/** Each side's team indices in party order. The game sends out slot 0 first, so the members
- * that switch in come first, in the order they are first sent in (`sentIn`), the lead in slot 0;
- * the rest follow in team order. A log with Team Preview orders the team as the preview does
- * (@pkmn/client keeps it so), so a team index is no party slot. */
+/** Whether `side` brings fewer members than Team Preview shows, as a VGC side brings four of
+ * six: its `|teamsize|` is below the preview's count (#167, lane plan D8). */
+export function bringsFewer(script: Pick<BattleScript, 'events' | 'preview'>, side: Side): boolean {
+  const shown = script.preview?.[side].length ?? 0
+  return script.events.some(
+    (event) => event.kind === 'teamSize' && event.side === side && event.size < shown,
+  )
+}
+
+/** Each side's team indices in party order. The game sends out slot 0 first, and in a double
+ * slot 1 beside it, so the members that switch in come first, in the order they are first sent
+ * in (`sentIn`), the leads in front; the rest follow in team order, but for a side that brings
+ * fewer than Team Preview shows (`bringsFewer`), whose party holds the members sent in alone. A
+ * log with Team Preview orders the team as the preview does (@pkmn/client keeps it so), so a team
+ * index is no party slot. */
 export function partyOrder(
-  script: Pick<BattleScript, 'teams' | 'events'>,
+  script: Pick<BattleScript, 'teams' | 'events' | 'preview'>,
 ): Readonly<Record<Side, readonly number[]>> {
   const order = (side: Side) => {
     const sent = script.events.flatMap((event) => {
       const index = sentIn(event, side)
       return index === undefined ? [] : [index]
     })
-    const rest = script.teams[side].map((_, index) => index)
+    const rest = bringsFewer(script, side) ? [] : script.teams[side].map((_, index) => index)
     return [...new Set([...sent, ...rest])]
   }
   return { near: order('near'), far: order('far') }
@@ -66,10 +77,25 @@ export function byParkSide<T>(of: (side: Side) => T): Record<keyof PartySides, T
   return sides as Record<keyof PartySides, T>
 }
 
+/** The setup of a battle's style: the double's (BtlMain_SetupAloneDouble) for a double, else the
+ * single's (#167). */
+export function setupOf(
+  battle: Pick<BattleNumbers, 'single' | 'double'>,
+  doubles: boolean,
+): BattleSetup {
+  return doubles ? battle.double : battle.single
+}
+
 /** The battle client of `side`: the near side is the player's client and the far side the
- * opponent's, as the single battle's setup creates them (build/gen5/bw2.json). */
-export function clientOf(single: SingleBattle, side: Side): number {
-  return side === 'near' ? single.clients.player : single.clients.opponent
+ * opponent's, as the setup creates them; a double's are the single's (build/gen5/bw2.json). */
+export function clientOf(setup: BattleSetup, side: Side): number {
+  return side === 'near' ? setup.clients.player : setup.clients.opponent
+}
+
+/** The count of Pokémon each side holds in place in `setup`: the positions of the player's
+ * client, one in a single and two in a double. */
+export function frontCount(setup: BattleSetup): number {
+  return setup.posClientIds.filter((id) => id === setup.clients.player).length
 }
 
 /** The mon ID of `slot` in `client`'s party at the battle's start: the client's first mon ID

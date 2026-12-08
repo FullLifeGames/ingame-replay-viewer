@@ -58,46 +58,57 @@ const MAJOR = ['SLEEP', 'POISON', 'BURN', 'PARALYSIS', 'FREEZE'].map((name) => `
 const STARTING = [...MAJOR, 'CONDITION_CONFUSION']
 const HURTING = ['CONDITION_POISON', 'CONDITION_BURN']
 
-/** The members of the struct `common` in the union of struct BattleCondition. */
-function commonBody(pokeparamH: string): string {
+/** The members of the struct `member` in the union of struct BattleCondition. */
+function unionBody(pokeparamH: string, member: string): string {
   const code = stripComments(pokeparamH)
   const head = /\bstruct\s+BattleCondition\s*\{/.exec(code)
   if (head === null) throw bw2Error('no struct BattleCondition in the source')
   const open = head.index + head[0].length - 1
   const body = code.slice(open + 1, closingBrace(code, open) - 1)
-  const common = /\bstruct\s*\{([^{}]*)\}\s*common\s*;/.exec(body)
-  if (common === null) throw bw2Error('struct BattleCondition has no struct member common')
-  return common[1] ?? ''
+  const found = new RegExp(`\\bstruct\\s*\\{([^{}]*)\\}\\s*${member}\\s*;`).exec(body)
+  if (found === null) throw bw2Error(`struct BattleCondition has no struct member ${member}`)
+  return found[1] ?? ''
+}
+
+/** The shifter of the bit-field `member.name` of BattleCondition's union: a value at its place,
+ * or a throw that names the field and the role of a value that does not fit. */
+export function conditionField(pokeparamH: string, member: string, name: string) {
+  const field = memberLayout(pokeparamH, unionBody(pokeparamH, member)).fields[name]
+  if (field?.bit === undefined || field.bits === undefined) {
+    throw bw2Error(`BattleCondition: ${member}.${name} is no bit-field`)
+  }
+  const { bit, bits, offset } = field
+  return (value: number, role: string) => {
+    if (value >= 2 ** bits) {
+      throw bw2Error(`BattleCondition: ${member}.${name} is too narrow for ${role}`)
+    }
+    return value * 2 ** (offset * 8 + bit)
+  }
 }
 
 /** The maker of a BattleCondition of a type and turns, as `common` lays them out; it names the
  * role of a value that does not fit. */
-function conditionOf(pokeparamH: string) {
-  const { fields } = memberLayout(pokeparamH, commonBody(pokeparamH))
-  const shift = (name: string, value: number, role: string) => {
-    const field = fields[name]
-    if (field?.bit === undefined || field.bits === undefined) {
-      throw bw2Error(`BattleCondition: common.${name} is no bit-field`)
-    }
-    if (value >= 2 ** field.bits) {
-      throw bw2Error(`BattleCondition: common.${name} is too narrow for ${role}`)
-    }
-    return value * 2 ** (field.offset * 8 + field.bit)
+export function conditionOf(pokeparamH: string) {
+  const type = conditionField(pokeparamH, 'common', 'type')
+  const turns = conditionField(pokeparamH, 'common', 'turns')
+  return (value: number, count: number, role: string) => type(value, role) + turns(count, role)
+}
+
+/** The value of the condition type BTL_CONDITION_TYPE_<name>; throws by name where there is none. */
+export function conditionType(pokeparamH: string): (name: string) => number {
+  const types = enumAround(pokeparamH, 'BTL_CONDITION_TYPE_NONE')
+  return (name) => {
+    const value = types[`BTL_CONDITION_TYPE_${name}`]
+    if (value === undefined) throw bw2Error(`no condition type BTL_CONDITION_TYPE_${name}`)
+    return value
   }
-  return (type: number, turns: number, role: string) =>
-    shift('type', type, role) + shift('turns', turns, role)
 }
 
 /** The values SC_OP_SET_CONDITION carries for a status for good, for bad poison
  * (MakeConditionBadlyPoisoned), for sleep at the most turns BtlCalc_MakeStatusCondition draws,
  * for Rest's sleep, and for confusion at the most turns BtlCalc_MakeDefaultCondition draws. */
 export function conditionValues(input: EffectInput): EffectNumbers['conditionValues'] {
-  const types = enumAround(input.pokeparamH, 'BTL_CONDITION_TYPE_NONE')
-  const type = (name: string) => {
-    const value = types[`BTL_CONDITION_TYPE_${name}`]
-    if (value === undefined) throw bw2Error(`no condition type BTL_CONDITION_TYPE_${name}`)
-    return value
-  }
+  const type = conditionType(input.pokeparamH)
   const bad = defineValue(input.pokeparamH, 'BTL_CONDITION_BADLY_POISONED_TURNS')
   const mostTurns = (fn: string) => passedLiteral(input.calcC, fn, 'BtlCalc_RandomRange', 'max')
   const rest = oneLiteral(
@@ -230,11 +241,12 @@ function handlersOf(code: string, adder: string): string[] {
   return [...entries.matchAll(/\{\s*(\w+)\s*,/g)].map(([, event = '']) => event)
 }
 
-/** Every effect number, the gauge of bad poison from the battle's constants. */
+/** Every effect number, the gauge of bad poison from the battle's constants; the moves' conditions
+ * come from gen5-bw2-move-conditions.ts. */
 export const effectNumbers = (
   input: EffectInput,
   constants: Readonly<Record<string, number>>,
-): EffectNumbers => ({
+): Omit<EffectNumbers, 'moveConditions'> => ({
   addEffects: cases(input.flowC, 'ServerControl_AddCondition', STARTING),
   damageEffects: cases(input.flowC, 'ServerControl_ConditionDamage', HURTING),
   conditionValues: conditionValues(input),

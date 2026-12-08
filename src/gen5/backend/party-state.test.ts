@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
+import { logLine } from '../../script/lines.ts'
+import { DOUBLES_NEXT, doublesScriptOf, refIn } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
-import { FRONT_SLOT, sendInSwap } from './party-state.ts'
+import { FRONT_SLOT, partyState, sendInSwap } from './party-state.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
+import { partyOrder } from './slots.ts'
+
+/** The line of the send-in after `|turn|1` in a short double. */
+const NEXT_D = DOUBLES_NEXT + 1
 
 // Scene: BattleParty_Swap swaps two pointers of the party, the front's and the incoming
 // Pokémon's, and leaves every other slot as it was.
@@ -105,5 +111,38 @@ describe('a faint under a disguise that the log never ends', () => {
   ])('refuses it by name where %s of the side can have Illusion', (_, bench) => {
     const lines = [...FAINT, TYRANITAR, '|turn|2', TERRAKION]
     expect(() => writtenWith(bench, ...lines)).toThrow(fails('Terrakion'))
+  })
+})
+
+// Scene: in a double the log sends Gengar into Alice's right and names Dugtrio, the left one, as
+// the Pokémon sent back; the game holds Skarmory at the right (#167).
+describe('a send-in of a double that names the other position’s Pokémon', () => {
+  it('refuses it by line and species', () => {
+    const script = doublesScriptOf('|turn|1', '|switch|p1b: Gengar|Gengar, M|100/100')
+    const right = script.events.find((event) => event.kind === 'switchIn' && event.line === NEXT_D)
+    if (right?.kind !== 'switchIn') throw new Error('no send-in')
+    const dugtrio = { ...refIn(script, 'near', 'Dugtrio'), position: 'left' } as const
+    const party = partyState(script, partyOrder(script), 2)
+    expect(() => party.sendIn({ ...right, replaces: dugtrio })).toThrow(
+      new Error(`${logLine(NEXT_D)}: the log sends back Dugtrio; the game holds Skarmory in place`),
+    )
+  })
+})
+
+// Scene: Zoroark stands at Alice's right disguised as Pelipper, and the log sends the real
+// Pelipper into her left (a Gen 5 Doubles OU log); the game would take Pelipper from the right
+// (#167).
+describe('a send-in of a double whose Pokémon the game holds at the other place', () => {
+  it('refuses it by line and species', () => {
+    const script = doublesScriptOf('|turn|1', '|switch|p1b: Gengar|Gengar, M|100/100')
+    const right = script.events.find((event) => event.kind === 'switchIn' && event.line === NEXT_D)
+    if (right?.kind !== 'switchIn') throw new Error('no send-in')
+    const dugtrio = { ...refIn(script, 'near', 'Dugtrio'), position: 'right' } as const
+    const party = partyState(script, partyOrder(script), 2)
+    expect(() => party.sendIn({ ...right, who: dugtrio })).toThrow(
+      new Error(
+        `${logLine(NEXT_D)}: the log sends in Dugtrio, which the game holds in place beside it`,
+      ),
+    )
   })
 })

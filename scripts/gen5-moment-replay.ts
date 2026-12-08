@@ -1,5 +1,6 @@
 // A test replay's teams and trainer names for the moment script's direct start (#106): the replay
-// from test/fixtures/replays/ or a census replay from test/fixtures/gen5-census/, its battle
+// from test/fixtures/replays/, its doubles/ folder (#167) or a census replay from
+// test/fixtures/gen5-census/, its battle
 // script, the Gen 5 replay of src/gen5/backend/ and both parties sealed as the park writes them.
 // With a hand scene's `turns` the log keeps the replay's lines before its first turn and plays
 // those turns (gen5-moment-hits.ts' `handLog`, #107, #108), and the run writes the replay's blocks
@@ -55,12 +56,14 @@ export interface ReplayTeam {
 
 type ReplayChoice = Omit<Extract<MomentTeam, { from: 'replay' }>, 'from'>
 
-/** The file of the replay `id`: a test replay's or a census replay's. */
+/** The file of the replay `id`: a test replay's, single or double, or a census replay's. */
 function replayFile(id: string): string {
-  const folders = [GEN5_PATHS.replays, GEN5_PATHS.censusReplays]
+  const folders = [GEN5_PATHS.replays, GEN5_PATHS.doublesReplays, GEN5_PATHS.censusReplays]
   const found = folders.map((folder) => join(folder, `${id}.json`)).find((path) => existsSync(path))
   if (found === undefined) {
-    throw new Error(`no replay ${id} in test/fixtures/replays/ or test/fixtures/gen5-census/`)
+    const where =
+      'test/fixtures/replays/, test/fixtures/replays/doubles/ or test/fixtures/gen5-census/'
+    throw new Error(`no replay ${id} in ${where}`)
   }
   return found
 }

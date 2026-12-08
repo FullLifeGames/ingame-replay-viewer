@@ -4,7 +4,8 @@
 // misses, and Politoed's Leftovers heal it at the turn's end. `handLog` is the one rule of every
 // hand scene: the log keeps the test replay's lines before its first turn, so the parties, the
 // names and their fallbacks stay the replay's, and the hand turns follow (here they reveal
-// Politoed's Leftovers; gen5-moment-switches.ts holds the switches scene's).
+// Politoed's Leftovers; gen5-moment-switches.ts holds the switches scene's). A scene with teams of
+// its own (#162) writes its start in its turns, and the test replay then gives the background.
 
 /** The hand turn, in the order Showdown writes its lines. */
 export const HITS_TURN: readonly string[] = [
@@ -20,10 +21,53 @@ export const HITS_TURN: readonly string[] = [
   '|upkeep',
 ]
 
-/** `log`'s lines before its first `|turn|` line, then the hand turns. */
+/** Whether hand turns bring their own start (a `|start` line): then they are the whole log, and
+ * the test replay gives the background alone. */
+export const ownStart = (turns: readonly string[]): boolean => turns.includes('|start')
+
+/** `log`'s lines before its first `|turn|` line, then the hand turns; turns of their own start
+ * (`ownStart`) are the whole log. */
 export function handLog(log: string, turns: readonly string[]): string {
+  if (ownStart(turns)) return `${turns.join('\n')}\n`
   const lines = log.split('\n')
   const turn = lines.findIndex((line) => line.startsWith('|turn|'))
   if (turn < 0) throw new Error('the log has no |turn| line')
   return `${[...lines.slice(0, turn), ...turns].join('\n')}\n`
+}
+
+/** One side of a hand scene's own start: the trainer's name, the avatar that gives the far
+ * trainer's class, and the team as Showdown's details, such as `Muk, F`, the lead first. */
+interface HandSide {
+  readonly name: string
+  readonly avatar: string
+  readonly team: readonly string[]
+}
+
+/** A Pokémon's name in a hand scene: its species, the details' first field. */
+const handName = (details: string): string => details.split(',')[0] ?? details
+
+/** The start of a Gen 5 single for two hand sides, as Showdown writes it: the players, the format,
+ * Team Preview, the team sizes and both leads at full HP. */
+export function handStart(near: HandSide, far: HandSide): string[] {
+  const sides = [
+    ['p1', near],
+    ['p2', far],
+  ] as const
+  const lead = (id: string, side: HandSide) => {
+    const details = side.team[0] ?? ''
+    return `|switch|${id}a: ${handName(details)}|${details}|100/100`
+  }
+  return [
+    '|gametype|singles',
+    ...sides.map(([id, side]) => `|player|${id}|${side.name}|${side.avatar}|`),
+    '|gen|5',
+    '|tier|[Gen 5] OU',
+    '|rule|HP Percentage Mod: HP is shown in percentages',
+    '|clearpoke',
+    ...sides.flatMap(([id, side]) => side.team.map((details) => `|poke|${id}|${details}|`)),
+    '|teampreview',
+    ...sides.map(([id, side]) => `|teamsize|${id}|${String(side.team.length)}`),
+    '|start',
+    ...sides.map(([id, side]) => lead(id, side)),
+  ]
 }

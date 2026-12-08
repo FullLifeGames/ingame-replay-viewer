@@ -3,7 +3,8 @@
 // A forme goes in by its name, and the party writes its form (#140); a name goes through the
 // battle's font (D8). A lead whose written ability the log never shows and which acts
 // as it comes in is listed with what the game shows (#109, lane plan D4), and a side whose team
-// size exceeds the members the log shows is listed once (#139, D5). Pure: the font's
+// size exceeds the members the log shows is listed once (#139, D5). A side that brings fewer
+// than Team Preview shows holds the members it sends in (#167). Pure: the font's
 // characters and the switch-in abilities come in from build/gen5/bw2.json.
 import { leadAbilityDetail, monNameWords, teamSizeDetail } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
@@ -15,7 +16,7 @@ import type { PartyMon } from './party-mon.ts'
 import { type RevealedSet, revealedSets } from './revealed.ts'
 import { type AbilityRule, ruledAbility, ruledSet } from './ruled-set.ts'
 import { afterLeads } from './rules.ts'
-import { partyOrder, sentIn } from './slots.ts'
+import { bringsFewer, partyOrder, sentIn } from './slots.ts'
 
 /** Each side's party by Showdown's names, the line where the log first shows each member, in
  * party order, and what the game shows in place of what it lacks. */
@@ -102,7 +103,8 @@ export function unshown(
   }
 }
 
-/** Each member of `side` with where it first shows, in party order. */
+/** Each member of `side` with where it first shows, in party order: for a side that brings fewer
+ * than Team Preview shows, the members it sends in alone (#167, lane plan D8). */
 function shownOf(script: BattleScript, side: Side, sets: readonly RevealedSet[]): Shown[] {
   const firstIn = firstSwitchIns(script, side)
   const team = partyOrder(script)[side].map((index): Shown => {
@@ -112,6 +114,7 @@ function shownOf(script: BattleScript, side: Side, sets: readonly RevealedSet[])
     const line = firstIn.get(index)
     return line === undefined ? unshown(script, side, member, set) : { member, set, side, line }
   })
+  if (bringsFewer(script, side)) return team
   const extra = previewOnly(script, side).map((member) =>
     unshown(script, side, member, { moves: [] }),
   )

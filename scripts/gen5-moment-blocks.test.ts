@@ -25,6 +25,7 @@ const FAR_MON = 7
 const REPLAY: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
   pin: 'c0ffee',
+  style: 'single',
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
   background: 'castelia_city',

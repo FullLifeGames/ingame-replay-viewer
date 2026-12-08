@@ -90,11 +90,14 @@ function entryChecks(entry: EntryNumbers): string[] {
 const pkmCheck = (pkm: PkmNumbers) =>
   `pkm layouts ${Object.keys(pkm.layouts).join(', ')}; block table, cipher and shiny bound read`
 
-/** How many of a table's lines each bank holds by label, of how many it names: counts of our own
- * list, as a bank's own size would give away its last line's index. */
+/** How many of a table's lines each bank it names holds by label, of how many it names: counts of
+ * our own list, as a bank's own size would give away its last line's index. */
 function textCheck(text: TextNumbers, name: string, table: Readonly<Record<string, Gen5Line>>) {
   const lines = Object.values(table)
-  const banks = (['standard', 'set'] as const).map((bank) => {
+  const used = (['standard', 'set'] as const).filter((bank) =>
+    lines.some((line) => line.bank === bank),
+  )
+  const banks = used.map((bank) => {
     const named = lines.filter((line) => line.bank === bank)
     const found = named.filter((line) => Object.hasOwn(text[bank], line.label))
     return `${bank} ${String(found.length)} of ${String(named.length)}`

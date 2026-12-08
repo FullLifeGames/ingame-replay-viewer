@@ -19,7 +19,7 @@ interface EffectSceneNumbers {
   readonly text: TextNumbers
   readonly flow: FlowNumbers
   readonly effects: EffectNumbers
-  readonly battle: Pick<BattleNumbers, 'constants' | 'single'>
+  readonly battle: Pick<BattleNumbers, 'constants'>
   readonly pkm: Pick<PkmNumbers, 'items'>
 }
 
@@ -28,7 +28,15 @@ interface EffectSceneNumbers {
 export interface EffectScene {
   readonly state: Pick<
     BattleState,
-    'inPlace' | 'monIdOf' | 'placed' | 'speciesOf' | 'hpOf' | 'hpOn' | 'hpTo' | 'ailing'
+    | 'inPlace'
+    | 'monIdOf'
+    | 'placed'
+    | 'speciesOf'
+    | 'hpOf'
+    | 'hpOn'
+    | 'hpTo'
+    | 'ailing'
+    | 'clientOf'
   >
   readonly numbers: EffectSceneNumbers
   readonly action: Action
@@ -66,6 +74,17 @@ export function battleConstant(
   if (value === undefined) throw new Error(`bw2.json has no ${name}`)
   return value
 }
+
+/** SC_OP_SET_CONDITION of the battle's condition `name` on the Pokémon `monId` with `value`. */
+export const conditionOp = (
+  scene: Parameters<typeof battleConstant>[0],
+  monId: number,
+  name: string,
+  value: number,
+): ServerCommand => ({
+  command: 'SC_OP_SET_CONDITION',
+  args: [monId, battleConstant(scene, name), value],
+})
 
 /** The number `key` of the effects' table `table`; throws by name where bw2.json lacks it. */
 export function effectNumber(

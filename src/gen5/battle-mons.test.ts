@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  battlePos,
   frontMon,
   findServers,
   partyMons,
@@ -182,5 +183,28 @@ describe('singleBattlePos', () => {
     expect(() => singleBattlePos(SWAPPED_SINGLE, -1)).toThrow(/no such client/)
     expect(() => singleBattlePos(SWAPPED_SINGLE, 0.5)).toThrow(/no such client/)
     expect(() => singleBattlePos(ONE_CLIENT_TWICE, 0)).toThrow(/no such client/)
+  })
+})
+
+// Scene: a double's near right Pokémon stands at its client's second position. In the invented
+// double of three clients, client 2 stands at positions 0 and 4, client 0 at 1 and 3, client 1 at
+// 2 and 5.
+describe('battlePos', () => {
+  it("walks the setup's positions to a client's first and second one", () => {
+    expect([0, 1].map((index) => battlePos(BATTLE.double, 2, index))).toEqual([0, 4])
+    expect([0, 1].map((index) => battlePos(BATTLE.double, 0, index))).toEqual([1, 3])
+    expect([0, 1].map((index) => battlePos(BATTLE.double, 1, index))).toEqual([2, 5])
+  })
+
+  it("gives a single's one position as singleBattlePos does", () => {
+    expect([0, 1, 2].map((client) => battlePos(BATTLE.single, client, 0))).toEqual([1, 2, 0])
+  })
+
+  it('refuses a third position, a client outside the count and an index that is no whole number', () => {
+    expect(() => battlePos(BATTLE.double, 2, 2)).toThrow(/no such position/)
+    expect(() => battlePos(BATTLE.single, 2, 1)).toThrow(/no such position/)
+    expect(() => battlePos(BATTLE.double, 3, 0)).toThrow(/no such position/)
+    expect(() => battlePos(BATTLE.double, 0, -1)).toThrow(/no such position/)
+    expect(() => battlePos(BATTLE.double, 0, 0.5)).toThrow(/no such position/)
   })
 })

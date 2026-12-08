@@ -1,0 +1,218 @@
+{"length":3589,"crc32":"78d8ff06","trainers":{"near":{"name":"3 blades","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"VertXXX","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Alakazam"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":381,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Latios"},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Rotom"}],"far":[{"species":381,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Latios"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Victini"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":478,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":212,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"}]}}
+{"line":34,"op":"intro"}
+{"line":34,"op":"print","text":"You are challenged by VertXXX!"}
+{"line":36,"op":"print","text":"VertXXX sent out Victini!"}
+{"line":36,"op":"sendOut","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":35,"op":"print","text":"Go! Landorus!"}
+{"line":35,"op":"sendOut","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":37,"op":"ability","side":"near","ability":22,"show":true}
+{"line":38,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
+{"line":38,"op":"print","text":"The opposing Victini's Attack fell!"}
+{"line":37,"op":"ability","side":"near","ability":22,"show":false}
+{"line":39,"op":"turn","number":1}
+{"line":42,"op":"print","text":"The opposing Victini used Final Gambit!"}
+{"line":42,"op":"move","user":"far","target":"near","move":515,"animTurn":0}
+{"line":43,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":43,"op":"hp","side":"near","hp":0}
+{"line":44,"op":"faint","side":"far"}
+{"line":44,"op":"print","text":"The opposing Victini fainted!"}
+{"line":45,"op":"faint","side":"near"}
+{"line":45,"op":"print","text":"Landorus fainted!"}
+{"line":51,"op":"print","text":"VertXXX sent out Landorus!"}
+{"line":51,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
+{"line":52,"op":"print","text":"Go! Alakazam!"}
+{"line":52,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":53,"op":"ability","side":"far","ability":22,"show":true}
+{"line":54,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
+{"line":54,"op":"print","text":"Alakazam's Attack fell!"}
+{"line":53,"op":"ability","side":"far","ability":22,"show":false}
+{"line":55,"op":"turn","number":2}
+{"line":59,"op":"print","text":"Alakazam used Hidden Power!"}
+{"line":59,"op":"move","user":"near","target":"far","move":237,"animTurn":0}
+{"line":61,"op":"hit","side":"far","effectiveness":"super"}
+{"line":61,"op":"hp","side":"far","hp":0}
+{"line":61,"op":"print","text":"It's super effective!"}
+{"line":62,"op":"faint","side":"far"}
+{"line":62,"op":"print","text":"The opposing Landorus fainted!"}
+{"line":67,"op":"print","text":"VertXXX sent out Froslass!"}
+{"line":67,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
+{"line":68,"op":"turn","number":3}
+{"line":71,"op":"print","text":"Alakazam used Psyshock!"}
+{"line":71,"op":"move","user":"near","target":"far","move":473,"animTurn":0}
+{"line":72,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":72,"op":"hp","side":"far","hp":14}
+{"line":73,"op":"print","text":"The opposing Froslass used Thunder Wave!"}
+{"line":73,"op":"move","user":"far","target":"near","move":86,"animTurn":0}
+{"line":74,"op":"anim","side":"near","anim":"statusPrz"}
+{"line":74,"op":"print","text":"Alakazam is paralyzed, so it may be unable to move!"}
+{"line":74,"op":"status","side":"near","slot":1,"status":"par"}
+{"line":77,"op":"turn","number":4}
+{"line":80,"op":"print","text":"The opposing Froslass used Spikes!"}
+{"line":80,"op":"move","user":"far","target":"near","move":191,"animTurn":0}
+{"line":81,"op":"print","text":"Spikes were scattered on the ground all around your side!"}
+{"line":82,"op":"print","text":"Alakazam used Psyshock!"}
+{"line":82,"op":"move","user":"near","target":"far","move":473,"animTurn":0}
+{"line":83,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":83,"op":"hp","side":"far","hp":0}
+{"line":84,"op":"faint","side":"far"}
+{"line":84,"op":"print","text":"The opposing Froslass fainted!"}
+{"line":89,"op":"print","text":"VertXXX sent out Scizor!"}
+{"line":89,"op":"switchIn","side":"far","slot":5,"hp":100,"status":"none"}
+{"line":90,"op":"turn","number":5}
+{"line":93,"op":"print","text":"Alakazam, come back!"}
+{"line":93,"op":"withdraw","side":"near"}
+{"line":93,"op":"print","text":"Go! Skarmory!"}
+{"line":93,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
+{"line":94,"op":"print","text":"The opposing Scizor used Swords Dance!"}
+{"line":94,"op":"move","user":"far","target":"far","move":14,"animTurn":0}
+{"line":95,"op":"stat","side":"far","stat":"atk","stages":2,"arrows":"one"}
+{"line":95,"op":"print","text":"The opposing Scizor's Attack rose sharply!"}
+{"line":98,"op":"turn","number":6}
+{"line":101,"op":"print","text":"The opposing Scizor used Superpower!"}
+{"line":101,"op":"move","user":"far","target":"near","move":276,"animTurn":0}
+{"line":102,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":102,"op":"hp","side":"near","hp":27}
+{"line":103,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"several"}
+{"line":103,"op":"print","text":"The opposing Scizor's Attack fell!"}
+{"line":104,"op":"stat","side":"far","stat":"def","stages":-1,"arrows":"none"}
+{"line":104,"op":"print","text":"The opposing Scizor's Defense fell!"}
+{"line":105,"op":"hp","side":"far","hp":84}
+{"line":105,"op":"print","text":"The opposing Scizor was hurt by the Rocky Helmet!"}
+{"line":106,"op":"print","text":"Skarmory used Whirlwind!"}
+{"line":106,"op":"move","user":"near","target":"far","move":18,"animTurn":0}
+{"line":107,"op":"withdraw","side":"far"}
+{"line":107,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
+{"line":107,"op":"print","text":"The opposing Latios was dragged out!"}
+{"line":110,"op":"turn","number":7}
+{"line":113,"op":"print","text":"The opposing Latios used Surf!"}
+{"line":113,"op":"move","user":"far","target":"near","move":57,"animTurn":0}
+{"line":114,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":114,"op":"hp","side":"near","hp":0}
+{"line":115,"op":"faint","side":"near"}
+{"line":115,"op":"print","text":"Skarmory fainted!"}
+{"line":120,"op":"print","text":"Go! Tyranitar!"}
+{"line":120,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
+{"line":121,"op":"hp","side":"near","hp":88}
+{"line":121,"op":"print","text":"Tyranitar was hurt by the spikes!"}
+{"line":122,"op":"pause","wait":"short","lead":1}
+{"line":122,"op":"ability","side":"near","ability":45,"show":true}
+{"line":122,"op":"weather","weather":"sand"}
+{"line":122,"op":"printWait","wait":"none"}
+{"line":122,"op":"print","text":"A sandstorm kicked up!"}
+{"line":122,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":122,"op":"ability","side":"near","ability":45,"show":false}
+{"line":123,"op":"turn","number":8}
+{"line":126,"op":"print","text":"The opposing Latios used Surf!"}
+{"line":126,"op":"move","user":"far","target":"near","move":57,"animTurn":0}
+{"line":128,"op":"hit","side":"near","effectiveness":"super"}
+{"line":128,"op":"hp","side":"near","hp":61}
+{"line":128,"op":"print","text":"It's super effective!"}
+{"line":129,"op":"print","text":"Tyranitar used Pursuit!"}
+{"line":129,"op":"move","user":"near","target":"far","move":228,"animTurn":0}
+{"line":131,"op":"hit","side":"far","effectiveness":"super"}
+{"line":131,"op":"hp","side":"far","hp":49}
+{"line":131,"op":"print","text":"It's super effective!"}
+{"line":133,"op":"print","text":"The sandstorm is raging."}
+{"line":133,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":134,"op":"print","text":"The opposing Latios is buffeted by the sandstorm!"}
+{"line":134,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":134,"op":"hp","side":"far","hp":43}
+{"line":136,"op":"turn","number":9}
+{"line":139,"op":"print","text":"The opposing Latios used Surf!"}
+{"line":139,"op":"move","user":"far","target":"near","move":57,"animTurn":0}
+{"line":141,"op":"hit","side":"near","effectiveness":"super"}
+{"line":141,"op":"hp","side":"near","hp":32}
+{"line":141,"op":"print","text":"It's super effective!"}
+{"line":142,"op":"print","text":"Tyranitar used Pursuit!"}
+{"line":142,"op":"move","user":"near","target":"far","move":228,"animTurn":0}
+{"line":144,"op":"hit","side":"far","effectiveness":"super"}
+{"line":144,"op":"hp","side":"far","hp":0}
+{"line":144,"op":"print","text":"It's super effective!"}
+{"line":145,"op":"faint","side":"far"}
+{"line":145,"op":"print","text":"The opposing Latios fainted!"}
+{"line":147,"op":"print","text":"The sandstorm is raging."}
+{"line":147,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":151,"op":"print","text":"VertXXX sent out Kyurem!"}
+{"line":151,"op":"switchIn","side":"far","slot":2,"hp":100,"status":"none"}
+{"line":152,"op":"ability","side":"far","ability":164,"show":true}
+{"line":152,"op":"print","text":"The opposing Kyurem is radiating a bursting aura!"}
+{"line":152,"op":"ability","side":"far","ability":164,"show":false}
+{"line":153,"op":"turn","number":10}
+{"line":156,"op":"print","text":"The opposing Kyurem used Substitute!"}
+{"line":156,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
+{"line":157,"op":"volatile","side":"far","volatile":"substitute","on":true}
+{"line":158,"op":"hp","side":"far","hp":76}
+{"line":157,"op":"print","text":"The opposing Kyurem put in a substitute!"}
+{"line":159,"op":"print","text":"Tyranitar used Crunch!"}
+{"line":159,"op":"move","user":"near","target":"far","move":242,"animTurn":0}
+{"line":160,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":160,"op":"print","text":"The substitute took damage for the opposing Kyurem!"}
+{"line":160,"op":"anim","side":"far","anim":"substituteFade"}
+{"line":160,"op":"print","text":"The opposing Kyurem's substitute faded!"}
+{"line":160,"op":"volatile","side":"far","volatile":"substitute","on":false}
+{"line":162,"op":"print","text":"The sandstorm is raging."}
+{"line":162,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":163,"op":"print","text":"The opposing Kyurem is buffeted by the sandstorm!"}
+{"line":163,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":163,"op":"hp","side":"far","hp":69}
+{"line":165,"op":"turn","number":11}
+{"line":168,"op":"print","text":"The opposing Kyurem used Fusion Bolt!"}
+{"line":168,"op":"move","user":"far","target":"near","move":559,"animTurn":0}
+{"line":169,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":169,"op":"hp","side":"near","hp":0}
+{"line":170,"op":"faint","side":"near"}
+{"line":170,"op":"print","text":"Tyranitar fainted!"}
+{"line":172,"op":"print","text":"The sandstorm is raging."}
+{"line":172,"op":"anim","side":"far","anim":"sandstormContinues"}
+{"line":173,"op":"print","text":"The opposing Kyurem is buffeted by the sandstorm!"}
+{"line":173,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":173,"op":"hp","side":"far","hp":63}
+{"line":177,"op":"print","text":"Go! Latios!"}
+{"line":177,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
+{"line":178,"op":"turn","number":12}
+{"line":181,"op":"print","text":"Latios used Draco Meteor!"}
+{"line":181,"op":"move","user":"near","target":"far","move":434,"animTurn":0}
+{"line":183,"op":"hit","side":"far","effectiveness":"super"}
+{"line":183,"op":"hp","side":"far","hp":0}
+{"line":183,"op":"print","text":"It's super effective!"}
+{"line":184,"op":"stat","side":"near","stat":"spa","stages":-2,"arrows":"one"}
+{"line":184,"op":"print","text":"Latios's Sp. Atk harshly fell!"}
+{"line":185,"op":"faint","side":"far"}
+{"line":185,"op":"print","text":"The opposing Kyurem fainted!"}
+{"line":187,"op":"print","text":"The sandstorm is raging."}
+{"line":187,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":188,"op":"print","text":"Latios is buffeted by the sandstorm!"}
+{"line":188,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":188,"op":"hp","side":"near","hp":95}
+{"line":192,"op":"print","text":"VertXXX sent out Scizor!"}
+{"line":192,"op":"switchIn","side":"far","slot":5,"hp":84,"status":"none"}
+{"line":193,"op":"turn","number":13}
+{"line":196,"op":"print","text":"Latios, come back!"}
+{"line":196,"op":"withdraw","side":"near"}
+{"line":196,"op":"print","text":"Go! Rotom!"}
+{"line":196,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
+{"line":197,"op":"print","text":"The opposing Scizor used Swords Dance!"}
+{"line":197,"op":"move","user":"far","target":"far","move":14,"animTurn":0}
+{"line":198,"op":"stat","side":"far","stat":"atk","stages":2,"arrows":"one"}
+{"line":198,"op":"print","text":"The opposing Scizor's Attack rose sharply!"}
+{"line":200,"op":"print","text":"The sandstorm is raging."}
+{"line":200,"op":"anim","side":"near","anim":"sandstormContinues"}
+{"line":201,"op":"print","text":"Rotom is buffeted by the sandstorm!"}
+{"line":201,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":201,"op":"hp","side":"near","hp":94}
+{"line":202,"op":"itemPopUp","side":"near","item":472}
+{"line":202,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":202,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":202,"op":"hp","side":"near","hp":100}
+{"line":204,"op":"turn","number":14}
+{"line":207,"op":"print","text":"Rotom used Hidden Power!"}
+{"line":207,"op":"move","user":"near","target":"far","move":237,"animTurn":0}
+{"line":209,"op":"hit","side":"far","effectiveness":"super"}
+{"line":209,"op":"hp","side":"far","hp":0}
+{"line":209,"op":"print","text":"It's super effective!"}
+{"line":210,"op":"faint","side":"far"}
+{"line":210,"op":"print","text":"The opposing Scizor fainted!"}
+{"line":212,"op":"print","text":"3 blades won the battle!"}
+{"line":212,"op":"end","outcome":"nearWon"}
+{"line":3,"fallback":"avatar","detail":"no back picture in the game matches \"#advplvi\""}
+{"line":4,"fallback":"avatar","detail":"no front picture in the game matches \"lucas\""}

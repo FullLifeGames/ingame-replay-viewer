@@ -30,7 +30,9 @@ const abilityPicked = putIn(ABILITIES, 'message literal')
 const conditionPicked = putIn(`${HANDLERS}/condition_effects.c`, 'message literal')
 const conditionRow = putIn(`${HANDLERS}/condition_effects.c`, 'message row')
 const conditionItemRow = putIn(`${HANDLERS}/condition_effects.c`, 'item row')
+const conditionString = putIn(`${HANDLERS}/condition_effects.c`, 'StrSetup set')
 const flowStandard = putIn(FLOW, 'PutMsg SC_MSG_STD')
+const posString = putIn(`${HANDLERS}/pos_handlers.c`, 'StrSetup set')
 
 /** A status starts: the line GetConditionAddMessage picks by condition, bad poison apart. */
 const added = (label: string) => setLine(label, conditionPicked('GetConditionAddMessage'))
@@ -80,6 +82,34 @@ const REST_AND_CONFUSION_LINES = {
   itemCuredParalysis: curedByItem('SCuredItsParalysis'),
   itemWokeUp: curedByItem('SWokeUp'),
   itemThawed: curedByItem('SDefrosted'),
+} as const satisfies Record<string, Gen5Line>
+
+/** Perish Song's line as all hear it (HandlerPerishSongStart) and each count at a turn's end
+ * (PerishSongMessage), Mean Look's (HandlerSpiderWeb), and Destiny Bond's as its user readies it
+ * (HandlerDestinyBondReady) and as it takes the attacker down (HandlerDestinyBondDamage, #162). */
+const CONDITION_LINES = {
+  perishSong: standardLine('AllPokemonHearingSong', movePicked('HandlerPerishSongStart')),
+  perishCount: setLine('SPerishCountFell', conditionString('PerishSongMessage')),
+  trapped: setLine('CanNoLongerEscape', moveString('HandlerSpiderWeb')),
+  destinyBond: setLine('TryingTakeItsFoe', moveString('HandlerDestinyBondReady')),
+  destinyBondTook: setLine('TookItsAttackerDown', moveString('HandlerDestinyBondDamage')),
+} as const satisfies Record<string, Gen5Line>
+
+/** The conditions that last across turns (#162): Leech Seed as it is sown and as it saps
+ * (ConditionEndTurnLeechSeed), Wish as it comes true (HandlerPosWish), Wrap as it binds
+ * (HandlerBindTextSet), hurts (ConditionEndTurnBind) and lets go, Encore as it starts
+ * (HandlerEncore) and ends, and Taunt as it starts and wears off. */
+const LASTING_LINES = {
+  seeded: added('Seeded'),
+  sapped: setLine('SHealthSappedBy', conditionPicked('ConditionEndTurnLeechSeed')),
+  wishCameTrue: setLine('SWishCameTrue', posString('HandlerPosWish')),
+  wrapped: setLine('WrappedBy', movePicked('HandlerBindTextSet')),
+  hurtByBind: setLine('HurtBy', conditionString('ConditionEndTurnBind')),
+  freedFromBind: cured('FreedFrom'),
+  encored: setLine('ReceivedEncore', moveString('HandlerEncore')),
+  encoreEnded: cured('SEncoreEnded'),
+  taunted: added('FellTaunt'),
+  tauntWoreOff: cured('STauntWoreOff'),
 } as const satisfies Record<string, Gen5Line>
 
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row
@@ -161,7 +191,8 @@ const ITEM_AND_ABILITY_LINES = {
 /** The moves' own effects: Protect and its block, Focus Punch, a drain, a recoil, a status move's
  * heal of its user (ServerControl_SimpleRecover), Substitute's
  * start, hit and end (the hit and the end pass their line to ServerDisplay_SkyDropTargetAppear),
- * and Solar Beam's charge, which its handler puts as the charge starts (#110). */
+ * Solar Beam's charge, which its handler puts as the charge starts (#110), and a multi-hit's count
+ * (ServerControl_DamageMultiHit, #162). */
 const MOVE_LINES = {
   protected: setLine('ProtectedItself', moveString('HandlerProtect')),
   protectBlocked: setLine('ProtectedItself_2', flowSet('ServerControl_RemoveNoEffectTargets')),
@@ -173,12 +204,15 @@ const MOVE_LINES = {
   substituteHit: setLine('SubstituteTookDamage', flowPicked('ServerControl_DamageSubstitute')),
   substituteFaded: setLine('SSubstituteFaded', flowPicked('ServerControl_BreakSubstitute')),
   absorbedLight: setLine('AbsorbedLight', moveString('HandlerSolarBeamCharge')),
+  hitCount: standardLine('HitTimeS', flowStandard('ServerControl_DamageMultiHit')),
 } as const satisfies Record<string, Gen5Line>
 
 /** Every line of the effects, by our name. */
 export const GEN5_EFFECT_LINES = {
   ...STATUS_LINES,
   ...REST_AND_CONFUSION_LINES,
+  ...CONDITION_LINES,
+  ...LASTING_LINES,
   ...STAT_LINES,
   ...FIELD_LINES,
   ...ITEM_AND_ABILITY_LINES,

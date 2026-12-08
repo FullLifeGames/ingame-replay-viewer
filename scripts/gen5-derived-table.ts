@@ -2,7 +2,7 @@
 // function or group of them, by its name, the exported functions it runs, the function on one
 // input and the same function on build/gen5/bw2.json. A row's input comes from named fixtures
 // modules (ADAPTER_NUMBERS, GAUGE, STAGE, ENTRY, CHECK_NUMBERS, REPLAY_NUMBERS, PKM, PARTY_NUMBERS,
-// PLACES, TRAINER), so the table runs one input per function (two for gaugeChecks), not every
+// PLACES, TRAINER), so the table runs one input per function (three for gaugeChecks), not every
 // input that a spec hands the function. The input that a spec builds in its own file, the NUMBERS
 // of src/gen5/replay-run.test.ts, stands outside the table. The inputs of ours (the routine's
 // build, the parties' bytes, a PID, an adapter's address) are the same on both sides. The numbers
@@ -142,6 +142,12 @@ export const DERIVED: readonly Derivation[] = [
     functions: [file(`${GEN5}hp-numbers.ts`, 'hideWrites')],
     ours: () => hideWrites(GAUGE),
     real: (numbers) => hideWrites(numbers.gauge),
+  },
+  {
+    name: 'gaugeChecks and hideWrites(GAUGE, double)',
+    functions: ['gaugeChecks', 'hideWrites'].map((name) => file(`${GEN5}hp-numbers.ts`, name)),
+    ours: () => [gaugeChecks(GAUGE, 'double'), hideWrites(GAUGE, 'double')],
+    real: ({ gauge }) => [gaugeChecks(gauge, 'double'), hideWrites(gauge, 'double')],
   },
   {
     name: 'discSteps(STAGE)',
@@ -289,6 +295,7 @@ function textParts(box: Bw2Numbers['textBox']) {
 const replayOf = (numbers: PrintTable): Gen5Replay => ({
   version: GEN5_REPLAY_VERSION,
   pin: PIN,
+  style: 'single',
   trainers: NAMES,
   opponentClass,
   background,

@@ -1,17 +1,25 @@
 // The battle structs of the pinned pokebw2 checkout that lead from the server to the Pokémon
 // (#72): laid out by gen5-bw2-struct.ts, the long ones only up to the member the spike reads,
 // whose offset does not depend on the members after it. Also the single battle's clients, the
-// client at each position (#77) and the player's client and the opponent's (#93), from its setup;
-// the battle's constants and the mon-ID rule (#106). Part of build/gen5/bw2.json.
-import type { BattleNumbers, SingleBattle } from '../src/gen5/bw2-numbers.ts'
-import { bodyOf, definesByPrefix, enumAround, literal, stripComments } from './gen5-bw2-c.ts'
-import { singleClients } from './gen5-bw2-clients.ts'
+// client at each position (#77) and the player's client and the opponent's (#93), from its setup,
+// and the same of the double battle with BTL_POS_NONE (#167); the battle's constants and the
+// mon-ID rule (#106). Part of build/gen5/bw2.json.
+import type { BattleNumbers, BattleSetup } from '../src/gen5/bw2-numbers.ts'
+import {
+  bodyOf,
+  defineValue,
+  definesByPrefix,
+  enumAround,
+  literal,
+  stripComments,
+} from './gen5-bw2-c.ts'
+import { SETUPS, setupClients } from './gen5-bw2-clients.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { monIdRule } from './gen5-bw2-mon-ids.ts'
 import { firstMember, structLayout } from './gen5-bw2-struct.ts'
 
-/** The sources read: btl_server.c and .h, btl_main.c and .h, btl_client.h, btl_pokeparam.h and
- * the battle's constants. */
+/** The sources read: btl_server.c and .h, btl_main.c and .h, btl_client.h, btl_pokeparam.h,
+ * btl_pospoke.h and the battle's constants. */
 export interface BattleSources {
   serverC: string
   serverH: string
@@ -19,6 +27,7 @@ export interface BattleSources {
   mainH: string
   clientH: string
   pokeparamH: string
+  posH: string
   battleH: string
 }
 
@@ -29,11 +38,10 @@ export const CONSTANT_PREFIXES = ['BTL_WEATHER_', 'CONDITION_', 'BATTLEMON_', 'T
 
 const WAIT_SELECT = 'BTL_SERVER_ACTION_SEQ_WAIT_SELECT'
 const MON_CORE = 'BattleMonCore core'
-const SINGLE_SETUP = 'BtlMain_SetupAloneSingle'
 
-function value(text: string, what: string): number {
+function value(text: string, setup: string, what: string): number {
   const found = literal(text)
-  if (found === undefined) throw bw2Error(`${SINGLE_SETUP} sets ${what} to no plain number`)
+  if (found === undefined) throw bw2Error(`${setup} sets ${what} to no plain number`)
   return found
 }
 
@@ -41,44 +49,43 @@ const COUNT = /\bclientCount\s*=\s*([^;]+);/g
 const POSITION = /\bposClientIds\[([^\]]+)\]\s*=\s*([^;]+);/g
 
 /** The client at each position, by position; throws on a position the setup skips. */
-function positions(body: string): number[] {
+function positions(body: string, setup: string): number[] {
   const posClientIds: number[] = []
   for (const [, pos = '', client = ''] of body.matchAll(POSITION)) {
-    posClientIds[value(pos, 'a position')] = value(client, 'posClientIds')
+    posClientIds[value(pos, setup, 'a position')] = value(client, setup, 'posClientIds')
   }
   const skipped = [...posClientIds.keys()].filter((pos) => posClientIds[pos] === undefined)
-  if (skipped.length > 0) throw bw2Error(`${SINGLE_SETUP} skips a position`)
+  if (skipped.length > 0) throw bw2Error(`${setup} skips a position`)
   return posClientIds
 }
 
 /** The client count, the client at each position, and the player's client and the opponent's,
- * as the single battle's setup assigns them. */
-function singleBattle(mainC: string, clientH: string): SingleBattle {
-  const body = stripComments(bodyOf(mainC, `${SINGLE_SETUP}(`))
+ * as the setup function `setup` assigns them, each client of the count at `perClient`
+ * positions. */
+function battleSetup(sources: BattleSources, setup: string, perClient: number): BattleSetup {
+  const body = stripComments(bodyOf(sources.mainC, `${setup}(`))
   const counts = [...body.matchAll(COUNT)].map((match) => match[1] ?? '')
   const [count] = counts
   if (counts.length !== 1 || count === undefined) {
-    throw bw2Error(`${SINGLE_SETUP} sets clientCount not exactly once`)
+    throw bw2Error(`${setup} sets clientCount not exactly once`)
   }
-  const clientCount = value(count, 'clientCount')
-  const posClientIds = positions(body)
+  const clientCount = value(count, setup, 'clientCount')
+  const posClientIds = positions(body, setup)
   for (let client = 0; client < clientCount; client += 1) {
     const at = posClientIds.filter((id) => id === client).length
-    if (at !== 1) {
-      throw bw2Error(`${SINGLE_SETUP} puts a client of the count at no position or at several`)
+    if (at !== perClient) {
+      throw bw2Error(`${setup} puts a client of the count at too few or too many positions`)
     }
   }
-  const clients = singleClients(mainC, clientH)
+  const clients = setupClients(sources.mainC, sources.clientH, setup)
   if ([clients.player, clients.opponent].some((client) => client >= clientCount)) {
-    throw bw2Error(
-      `${SINGLE_SETUP} creates the player's or the opponent's client outside the count`,
-    )
+    throw bw2Error(`${setup} creates the player's or the opponent's client outside the count`)
   }
   return { clientCount, posClientIds, clients }
 }
 
 export function battleNumbers(sources: BattleSources): BattleNumbers {
-  const { serverC, serverH, mainC, mainH, clientH, pokeparamH, battleH } = sources
+  const { serverC, serverH, mainC, mainH, pokeparamH, battleH } = sources
   const first = firstMember(pokeparamH, 'BattleMon')
   if (first !== MON_CORE) throw bw2Error(`BattleMon starts with a member other than ${MON_CORE}`)
   const waitSelectSeq = enumAround(serverC, WAIT_SELECT)[WAIT_SELECT]
@@ -90,7 +97,9 @@ export function battleNumbers(sources: BattleSources): BattleNumbers {
     party: structLayout(mainH, 'BattleParty'),
     monCore: structLayout(pokeparamH, 'BattleMonCore', 'monId'),
     waitSelectSeq,
-    single: singleBattle(mainC, clientH),
+    single: battleSetup(sources, SETUPS.single, 1),
+    double: battleSetup(sources, SETUPS.double, 2),
+    posNone: defineValue(sources.posH, 'BTL_POS_NONE'),
     monIds: monIdRule(mainC),
     constants: Object.fromEntries(
       CONSTANT_PREFIXES.flatMap((prefix) => Object.entries(definesByPrefix(battleH, prefix))),

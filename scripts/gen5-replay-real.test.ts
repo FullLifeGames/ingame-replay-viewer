@@ -42,6 +42,8 @@ const IDS = [
   'gen2ou-2718267553',
   'gen3ou-2717564545',
   'gen4ou-2719079523',
+  'smogtours-gen5ou-996006',
+  'gen5vgc2013-2715845058',
 ]
 
 /** The page's list of test replays, src/web/gen5/replays.ts. Its type stays out of the scripts'
@@ -162,6 +164,8 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
       'gen2ou-2718267553': 'ghetsis',
       'gen3ou-2717564545': 'dragonspiral_tower_9',
       'gen4ou-2719079523': 'studio_13_1',
+      'smogtours-gen5ou-996006': 'studio_8_4',
+      'gen5vgc2013-2715845058': 'white_treehollow_3',
     }
     expect(realReplay(id)?.background).toBe(backgrounds[id])
   })

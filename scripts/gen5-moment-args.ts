@@ -5,14 +5,16 @@
 // did: from --save <name> the page fetches the save from /saves/, and the continue route
 // (src/gen5/continue-route.ts) plays to the trainer's action menu, where the moment starts; with
 // no save it starts as the spike's did, from the state s5-battle under build/gen5/states/. With
-// --replay <id> the direct entry writes a test replay's teams and trainer names (#106), and with
+// --replay <id> the direct entry writes a test replay's teams, trainer names and style (#106,
+// #167), a --battle beside it naming the style the replay must have, and with
 // --scene hits, switches, effects, census, sequences or disguise beside it the run plays hand turns
-// after the replay's start as blocks (#107, #108, #109, #141, #142, #159). The direct entry hides the near
-// box's HP numbers (#137) unless --hp-numbers shown asks to show them. --fine names a hand
-// scene's blocks that the run marks more finely (#142).
-// Usage: --scene known|unknown|hits|switches|effects|census|sequences|disguise, --save <name>,
-// --entry direct|walk, --battle single|double, --player <name>, --opponent <name>,
-// --replay <id>, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
+// after the replay's start as blocks (#107, #108, #109, #141, #142, #159); absorbs and conditions
+// bring a start and teams of their own, and the replay gives the background alone (#162). The
+// direct entry hides the near box's HP numbers (#137) unless --hp-numbers shown asks to show
+// them. --fine names a hand scene's blocks that the run marks more finely (#142).
+// Usage: --scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions,
+// --save <name>, --entry direct|walk, --battle single|double, --player <name>,
+// --opponent <name>, --replay <id>, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
 import { parseArgs } from 'node:util'
 
 import type { ActorPlace } from '../src/gen5/bw2-numbers.ts'
@@ -21,8 +23,10 @@ import type { RunPlan } from '../src/gen5/hook.ts'
 import type { ParkNames, ParkSides } from '../src/gen5/direct-park.ts'
 import type { RamCheck, RamRef } from '../src/gen5/ram-check.ts'
 import { isSaveName, SAVE_NAME_RULE } from '../src/gen5/save-file.ts'
-import { HITS_TURN } from './gen5-moment-hits.ts'
+import { HITS_TURN, ownStart } from './gen5-moment-hits.ts'
+import { ABSORBS_TURNS } from './gen5-moment-absorbs.ts'
 import { CENSUS_TURNS } from './gen5-moment-census.ts'
+import { CONDITIONS_TURNS } from './gen5-moment-conditions.ts'
 import { DISGUISE_TURNS } from './gen5-moment-disguise.ts'
 import { EFFECTS_TURNS } from './gen5-moment-effects.ts'
 import type { SceneName } from './gen5-moment-scene.ts'
@@ -54,6 +58,8 @@ const HAND_TURNS = {
   census: CENSUS_TURNS,
   sequences: SEQUENCES_TURNS,
   disguise: DISGUISE_TURNS,
+  absorbs: ABSORBS_TURNS,
+  conditions: CONDITIONS_TURNS,
 } as const
 
 /** A scene of hand turns after a test replay's start. */
@@ -61,10 +67,10 @@ type HandScene = keyof typeof HAND_TURNS
 
 /** What the direct entry writes: the hand team of gen5-moment-team.ts with the names given, or
  * the teams and trainer names of the test replay `id` (test/fixtures/replays/), with a hand
- * scene's `turns` in place of the replay's turns. */
+ * scene's `turns` in place of the replay's turns, and the style a --battle beside it names. */
 export type MomentTeam =
   | { from: 'hand'; names: ParkNames }
-  | { from: 'replay'; id: string; turns: readonly string[] | undefined }
+  | { from: 'replay'; id: string; turns: readonly string[] | undefined; battle?: MomentBattle }
 
 /** A scene of the moment's blocks, or a hand scene: the blocks of a replay's hand turns. */
 export type MomentScene = SceneName | HandScene
@@ -155,23 +161,27 @@ function fineOf(given: string | undefined, scene: MomentScene): string[] | undef
 /** A test replay's id: lower-case letters and digits with single hyphens between them. */
 const REPLAY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-/** The hand team with the names given or their defaults; a hand scene needs a replay. */
+/** The hand team with the names given or their defaults; a hand scene needs a replay, for its
+ * start or for its background alone. */
 function handTeam(scene: MomentScene, player?: string, opponent?: string): MomentTeam {
   if (isHandScene(scene)) {
-    const needs = "plays hand turns after a test replay's start: give it --replay <id>."
-    throw new Error(`--scene ${scene} ${needs}`)
+    const needs = ownStart(HAND_TURNS[scene])
+      ? 'brings its own start and takes its background from a test replay'
+      : "plays hand turns after a test replay's start"
+    throw new Error(`--scene ${scene} ${needs}: give it --replay <id>.`)
   }
   return { from: 'hand', names: { player: player ?? 'Viewer', opponent: opponent ?? 'Showdown' } }
 }
 
 /** The hand team with the names given or their defaults, or the replay, which brings its own
- * names and plays a single of the direct entry; a hand scene needs the replay. */
+ * names and style to the direct entry; a hand scene needs the replay. */
 function teamOf(
   values: {
     scene: MomentScene
     replay?: string | undefined
     player?: string | undefined
     opponent?: string | undefined
+    battle?: string | undefined
   },
   entry: MomentEntry,
   battle: MomentBattle,
@@ -181,7 +191,6 @@ function teamOf(
   if (entry !== 'direct') {
     throw new Error("--replay is for --entry direct alone: the walk meets the save's trainer.")
   }
-  if (battle === 'double') throw new Error('--replay plays a single.')
   if (player !== undefined || opponent !== undefined) {
     throw new Error(
       '--player and --opponent are refused with --replay: the names come from the replay.',
@@ -191,7 +200,8 @@ function teamOf(
     const rule = 'lower-case letters and digits with single hyphens between them'
     throw new Error(`--replay takes a test replay's id, ${rule}, not "${id}".`)
   }
-  return { from: 'replay', id, turns: isHandScene(scene) ? HAND_TURNS[scene] : undefined }
+  const turns = isHandScene(scene) ? HAND_TURNS[scene] : undefined
+  return { from: 'replay', id, turns, ...(values.battle !== undefined && { battle }) }
 }
 
 /** The prefix of the run's frames: the save or nosave, or s6 from the state, then the entry, and
@@ -226,7 +236,7 @@ export function readMomentOptions(args: string[], now: number): MomentOptions {
   const { scene } = values
   if (!isScene(scene))
     throw new Error(
-      `--scene takes known, unknown, hits, switches, effects, census, sequences or disguise, not "${scene}".`,
+      `--scene takes known, unknown, hits, switches, effects, census, sequences, disguise, absorbs or conditions, not "${scene}".`,
     )
   const minutes = Number(values.minutes)
   if (!(minutes > 0)) throw new Error(`--minutes takes a positive number, not "${values.minutes}".`)

@@ -18,7 +18,12 @@ describe('the lint', () => {
     expect(await eslint.isPathIgnored('.claude/worktrees/copy/src/script/events.ts')).toBe(true)
   })
 
-  it('still lints the tree itself', async () => {
-    expect(await eslint.isPathIgnored('src/script/events.ts')).toBe(false)
-  })
+  // A linted file loads the whole lint config for its path, which under load also passes 5 s.
+  it(
+    'still lints the tree itself',
+    async () => {
+      expect(await eslint.isPathIgnored('src/script/events.ts')).toBe(false)
+    },
+    CONFIG_LOAD_MS,
+  )
 })

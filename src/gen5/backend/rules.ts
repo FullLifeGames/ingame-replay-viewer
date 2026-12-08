@@ -89,7 +89,7 @@ const RULES = {
   negativeStatReset: play,
   crit: play,
   effectiveness: play,
-  hitCount: unplayed,
+  hitCount: play,
   // #139, D7: Gen 1's Reflect and Light Screen guard one Pokémon (older.ts).
   effectStart: (event) => lineOr(olderStartDetail(event)),
   effectEnd: play,
@@ -118,7 +118,8 @@ const RULES = {
   // Only Gen 6 and later log the terrains (#131).
   fieldStart: unplayed,
   fieldEnd: unplayed,
-  // Only a double logs these (#157), and the backend refuses a double (replay.ts).
+  // Only a double logs these (#157). The replay refuses Ally Switch's swap by name before any
+  // block (replay.ts, #167); a Pledge move's wait and combination move no Pokémon.
   swap: unplayed,
   waiting: unplayed,
   combine: unplayed,

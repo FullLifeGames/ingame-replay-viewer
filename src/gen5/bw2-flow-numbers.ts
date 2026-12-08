@@ -29,6 +29,28 @@ export interface FlowNumbers extends SwitchNumbers {
   chargeRelease: number
 }
 
+/** The conditions moves add (#162), each value as `base` plus a step per number it names:
+ * - Perish Song's at its most turns;
+ * - Mean Look's by the trapper's mon ID (BtlCalc_MakePokeCondition in HandlerSpiderWeb);
+ * - Leech Seed's by the seeder's position (MakeConditionParamPermanent in HandlerLeechSeed);
+ * - Wrap's at its most turns by the binder's mon ID and the move (MakeConditionDependPokeTurns,
+ *   HandlerBind's Condition_SetParam);
+ * - Encore's by the move it holds (AddTurnCondition) and Taunt's (BtlCalc_MakeTurnCondition), each
+ *   a turn longer, `acted`, for a target that used its move this turn.
+ * `leechSeedEffect` goes out between the seeder's and the seeded Pokémon's positions
+ * (ConditionEndTurnLeechSeed), and `bindEffects`, by the binding move's constant, at the held
+ * Pokémon (ConditionEndTurnBind). */
+export interface MoveConditionNumbers {
+  perishSong: number
+  trapper: { base: number; perMon: number }
+  seeder: { base: number; perPos: number }
+  binder: { base: number; perMon: number; perMove: number }
+  encore: { base: number; acted: number; perMove: number }
+  taunt: { base: number; acted: number }
+  leechSeedEffect: number
+  bindEffects: Record<string, number>
+}
+
 /** The numbers of the effects' sequences (scripts/gen5-bw2-effects.ts, #109), conditions,
  * abilities and moves by pokebw2's names. */
 export interface EffectNumbers {
@@ -45,6 +67,9 @@ export interface EffectNumbers {
     rest: number
     confusion: number
   }
+  /** SC_OP_SET_CONDITION's values of the conditions moves add (scripts/gen5-bw2-move-conditions.ts,
+   * #162), and the effects of the damage some of them deal at a turn's end. */
+  moveConditions: MoveConditionNumbers
   /** The icon SC_SET_GAUGE_STATUS shows for bad poison (ServerDisplay_AddCondition). */
   badlyPoisonedGauge: number
   /** SC_WEATHER_START's turns for a weather that lasts (BtlServerFlow_StartBattle). */

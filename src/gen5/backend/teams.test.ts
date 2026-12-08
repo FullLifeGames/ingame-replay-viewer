@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
-import { fontCharacterDetail, leadAbilityDetail, monNameWords } from '../../script/details-team.ts'
+import {
+  fontCharacterDetail,
+  leadAbilityDetail,
+  monNameWords,
+  teamSizeDetail,
+} from '../../script/details-team.ts'
 import { replayScript } from '../../script/testing.ts'
 import { leadAbilityFallbacks, partyTeams } from './teams.ts'
 
@@ -167,11 +172,15 @@ describe('Team Preview’s members that never switch in', () => {
     ])
   })
 
-  // Scene: Team Preview shows a member the client's team lacks; the party still takes it.
+  // Scene: Team Preview shows a member the client's team lacks, and the side's team size counts
+  // it; the party still takes it.
   it('come from Team Preview where the team lacks them', () => {
     const preview = script.preview ?? { near: [], far: [] }
     const scizor = { species: 'Scizor', gender: 'F', level: 100 } as const
-    const more = { ...script, preview: { ...preview, near: [...preview.near, scizor] } }
+    const events = script.events.map((event) =>
+      event.kind === 'teamSize' && event.side === 'near' ? { ...event, size: 4 } : event,
+    )
+    const more = { ...script, events, preview: { ...preview, near: [...preview.near, scizor] } }
     expect(speciesOf(partyTeams(more, ASCII).parties.near)).toEqual([
       'Ferrothorn',
       'Landorus-Therian',
@@ -240,6 +249,23 @@ describe('a lead whose written ability acts as it comes in', () => {
         kind: 'game',
         detail: leadAbilityDetail('Intimidate', 'Gyarados'),
       },
+    ])
+  })
+})
+
+// Scene: both sides of the VGC 2013 test replay bring four of the six that Team Preview shows;
+// Alice's side sends in three of them (#167, lane plan D8).
+describe('the teams of a battle that brings fewer than Team Preview shows', () => {
+  const { parties, fallbacks } = partyTeams(replayScript('gen5vgc2013-2715845058'), ASCII)
+
+  it('holds the members each side sends in, in the order they first come in', () => {
+    expect(speciesOf(parties.near)).toEqual(['Articuno', 'Abomasnow', 'Jellicent'])
+    expect(speciesOf(parties.far)).toEqual(['Breloom', 'Hydreigon', 'Politoed', 'Kingdra'])
+  })
+
+  it('names the side whose team size the members sent in fall short of', () => {
+    expect(fallbacks.filter((one) => one.kind === 'team')).toEqual([
+      { line: 40, kind: 'team', detail: teamSizeDetail(3, 4, 'defiantvgc') },
     ])
   })
 })

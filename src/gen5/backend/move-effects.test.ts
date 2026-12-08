@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
+import { DOUBLES_NEXT, doublesScriptOf } from '../../script/testing.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { GEN5_DOUBLES_LINES } from './doubles-lines.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
-import { cmd, effectWrites, FAR, NEAR, writtenAt } from './effect-testing.ts'
+import { cmd, effectWrites, FAR, NEAR, SWAPPED_DOUBLE, writtenAt } from './effect-testing.ts'
 import { lineId } from './lines.ts'
 import { MOVE_EFFECT_SEQUENCES } from './move-effects.ts'
+import { writeScript } from './moves.ts'
+import { gen5Move } from './names.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
+import { buildGen5Replay } from './replay.ts'
 
 // The invented battle of REPLAY_NUMBERS: Dugtrio, mon ID 40 at position 0, against Tyranitar, mon
 // ID 10 at position 1. Line 0 is the first line after `|turn|1`. The scenes take their lines
@@ -195,6 +200,72 @@ describe('Pursuit on a switch', () => {
       '|-damage|p2a: Tyranitar|60/100',
     )
     expect(writtenAt(all, 0)).toEqual([cmd('SC_RECALL_MSG', FAR.client, FAR.firstMonId)])
+  })
+
+  // Scene: in a double the recall line names the client of the double's setup. With the clients
+  // the other way round, Bob's Tyranitar is client 3's first Pokémon, mon ID 40.
+  it("names the client of the double's setup in a double", () => {
+    const script = doublesScriptOf(
+      '|turn|1',
+      '|-activate|p2a: Tyranitar|move: Pursuit',
+      '|move|p1a: Dugtrio|Pursuit|p2a: Tyranitar|[from] Pursuit',
+      '|-damage|p2a: Tyranitar|60/100',
+    )
+    const written = writeScript(script, SWAPPED_DOUBLE).actions.flat()
+    const far = SWAPPED_DOUBLE.battle.double.clients.opponent
+    expect(far).not.toBe(FAR.client)
+    expect(written.find((one) => one.line === DOUBLES_NEXT + 1)?.commands).toEqual([
+      cmd('SC_RECALL_MSG', far, NEAR.firstMonId),
+    ])
+  })
+})
+
+// Scene: Politoed's Helping Hand readies its ally Kingdra (gen5vgc2013-2715845058, log lines
+// 96-97), here Tyranitar's for Zapdos in the invented double (positions 0 and 3, mon IDs 10 and
+// 11). The move animates from the user's position to the ally's, and HandlerHelpingHandReady puts
+// a message that names both.
+describe('Helping Hand', () => {
+  const written = writeScript(
+    doublesScriptOf(
+      '|turn|1',
+      '|move|p2a: Tyranitar|Helping Hand|p2b: Zapdos',
+      '|-singleturn|p2b: Zapdos|Helping Hand|[of] p2a: Tyranitar',
+    ),
+    NUMBERS,
+  ).actions.flat()
+  const commandsAt = (line: number) =>
+    written.find((one) => one.line === DOUBLES_NEXT + line)?.commands
+
+  it("animates at the ally's position", () => {
+    expect(commandsAt(1)).toEqual([
+      cmd('SC_MOVE_MSG', 10, gen5Move('Helping Hand')),
+      cmd('SC_MOVE_ANIM', 0, 3, gen5Move('Helping Hand'), 0),
+    ])
+  })
+
+  // Scene: a log whose Helping Hand names no user (`[of]`) leaves the game's line without its
+  // first Pokémon: the event goes on the unplayed list.
+  it('lists a Helping Hand without its user as unplayed', () => {
+    const script = doublesScriptOf(
+      '|turn|1',
+      '|move|p2a: Tyranitar|Helping Hand|p2b: Zapdos',
+      '|-singleturn|p2b: Zapdos|Helping Hand',
+    )
+    const { fallbacks } = buildGen5Replay(script, NUMBERS, 'gen5doublesou-1')
+    expect(
+      fallbacks.flatMap((one) =>
+        one.kind === 'unplayed'
+          ? [`${one.event} ${String(one.line - DOUBLES_NEXT)} ${one.cause}`]
+          : [],
+      ),
+    ).toEqual(['singleTurn 2 no sequence'])
+  })
+
+  it('names the user and the ally in its line', () => {
+    const readyHelp = GEN5_DOUBLES_LINES.readyHelp
+    expect(commandsAt(2)).toEqual([
+      { command: 'SC_MSG_SET', message: lineId(NUMBERS.text, readyHelp), args: [10, 11] },
+    ])
   })
 })
 

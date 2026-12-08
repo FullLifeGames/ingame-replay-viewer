@@ -70,6 +70,33 @@ const MCSS_H = `typedef enum {
     BTLV_MCSS_POS_SINGLE_PLAYER = 2,
     BTLV_MCSS_POS_COUNT,
 } BtlvMcssPos;
+
+// The double's view positions
+enum {
+    BTLV_MCSS_POS_ENEMY_1 = 6,
+    BTLV_MCSS_POS_PLAYER_2 = 0,
+    BTLV_MCSS_POS_PLAYER_1 = 1,
+    BTLV_MCSS_POS_ENEMY_2 = 7,
+};
+`
+
+// The view position of a battle position: the double's table, whose near row holds the near view
+// positions in the battle positions' order, and the triple's after it as a decoy with the near
+// row the other way round.
+const MAIN_C = `u8 BattlePosToViewPos(BtlMainModule *mainModule, u8 pos) {
+    static const u8 sDoubleViewPositions[2][3] = {
+        { 6, 7, 0 },
+        { 1, 0, 0 },
+    };
+    static const u8 sTripleViewPositions[2][3] = {
+        { 6, 7, 8 },
+        { 0, 1, 2 },
+    };
+    u8 side;
+
+    side = sameSide;
+    return sDoubleViewPositions[side][(u8)(pos >> 1)];
+}
 `
 
 const FX_H = `typedef s32 fx32;
@@ -86,8 +113,8 @@ const GX_H = `typedef enum {
 } GXOamMode;
 
 typedef enum {
-    GX_TEXFMT_NONE,
     GX_TEXFMT_PLTT4,
+    GX_TEXFMT_NONE,
 } GXTexFmt;
 `
 
@@ -107,7 +134,6 @@ typedef struct {
 } NNSG2dImageProxy;
 
 typedef enum NNSG2dRendererOverwriteParam {
-    NNS_G2D_RND_OVERWRITE_NONE = 0,
     NNS_G2D_RND_OVERWRITE_OBJMODE = 1 << 1,
     NNS_G2D_RND_OVERWRITE_MOSAIC = 1 << 3,
     NNS_G2D_RND_OVERWRITE_PRIORITY = 1 << 2,
@@ -128,8 +154,8 @@ struct ClActor {
     u32 overwrite : 3;
     u32 objMode : 3;
     u32 priority : 6;
-    u32 cellOnly : 1;
-    u32 visible : 1;
+    u32 cellOnly : 2;
+    u32 visible : 2;
     ClActAnim anim;
 };
 `
@@ -140,6 +166,7 @@ export const GAUGE_INPUT: GaugeInput = {
   effectC: EFFECT_C,
   gaugeC: GAUGE_C,
   mcssH: MCSS_H,
+  mainC: MAIN_C,
   clactH: CLACT_H,
   g2dH: G2D_H,
   gxH: GX_H,

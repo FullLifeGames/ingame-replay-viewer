@@ -7,7 +7,7 @@ import type { MacroStep } from '../src/gen5/macro'
 import type { RamCheck, RamRef } from '../src/gen5/ram-check'
 import { FALLBACK_CLASS } from '../src/gen5/trainer-class'
 import { firstRun, readMomentOptions } from './gen5-moment-args'
-import { sessionPlan } from './gen5-moment-direct'
+import { entryStyle, sessionPlan } from './gen5-moment-direct'
 
 // Every address, offset, size and constant here is invented (src/gen5/direct-entry.fixtures.ts).
 
@@ -92,6 +92,43 @@ describe('sessionPlan', () => {
     const check =
       written?.kind === 'until' ? written.checks.find((c) => c.name === 'battleStyle') : undefined
     expect(check?.oneOf).toEqual([ENTRY.constants.BTL_STYLE_DOUBLE])
+  })
+
+  // Scene: a doubles test replay (#167) plays a double with no --battle beside it.
+  it("writes a replay's style at the park", () => {
+    const options = readMomentOptions(['--replay', 'gen5vgc2013-2715845058'], NOW)
+    const replayTeam = { ...team, replay: { style: 'double' as const } }
+    const { plan } = sessionPlan(options, {
+      ...input,
+      team: replayTeam,
+      readRoutine: () => ROUTINE,
+    })
+    const written = plan.steps.find((step) => step.kind === 'until' && step.name === 'park-written')
+    const check =
+      written?.kind === 'until' ? written.checks.find((c) => c.name === 'battleStyle') : undefined
+    expect(check?.oneOf).toEqual([ENTRY.constants.BTL_STYLE_DOUBLE])
+  })
+
+  // Scene: the moment script reads a replay's style only once it built the replay.
+  describe('entryStyle', () => {
+    const vgc = ['--replay', 'gen5vgc2013-2715845058']
+    const style = (args: string[], replay?: 'single' | 'double') =>
+      entryStyle(readMomentOptions(args, NOW), replay)
+
+    it("follows a replay's style, and --battle for the hand team", () => {
+      expect(style(vgc, 'double')).toBe('double')
+      expect(style([...vgc, '--battle', 'double'], 'double')).toBe('double')
+      expect(style(['--replay', 'gen5ou-2718717830'], 'single')).toBe('single')
+      expect(style(['--battle', 'double'])).toBe('double')
+      expect(style([])).toBe('single')
+    })
+
+    it('refuses a --battle the replay does not play, and a replay with no style', () => {
+      expect(() => style([...vgc, '--battle', 'single'], 'double')).toThrow(
+        '--battle single does not fit the replay gen5vgc2013-2715845058, a double.',
+      )
+      expect(() => style(vgc)).toThrow("a replay's session needs the replay's style")
+    })
   })
 
   // Scene: a --scene run with --replay writes the replay's far class (#143); the hand team the

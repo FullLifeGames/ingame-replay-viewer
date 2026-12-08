@@ -1,27 +1,38 @@
 // What the game holds of a battle script's Pokémon while a Gen 5 replay plays (#107, #108, lane
 // plan D1, D5, D6, D13): which of them stand in the battle's places, by which mon ID and position
 // the commands name them, and the HP the game shows for each. The places follow the party state
-// (party-state.ts): each side's front, fainted or not. Every Pokémon keeps the mon ID of its start
+// (party-state.ts): each side's Pokémon in place, fainted or not, one in a single and two in a
+// double, at the positions the battle style's setup gives (#167). Every Pokémon keeps the mon ID of its start
 // slot through every swap, as PokeCon_CreateClientParty gives it once. The real Pokémon behind
 // Illusion's disguise answers for the disguise's Pokémon, by its mon ID and its HP, until it leaves
 // (lane plan D8). Every Pokémon starts at HP_SCALE, and each HP change runs from the game's HP to
 // the logged one on that scale; in a live battle the player's own play on their real maximum HP
 // (#177). A status stays with the game's Pokémon through a switch, so the
-// state keeps the one that the log's events gave it. A send-in takes it to the log's where a
-// disguise can have left another (#159).
+// state keeps the one that the log's events gave it. A send-in takes it to the log's where that
+// differs: a disguise can have left another (#159), and Gen 1 and 2 turn bad poison into poison
+// on a switch (#162).
 // Pure: the clients and mon IDs come from build/gen5/bw2.json's `battle`.
 import type { StatusName } from '@pkmn/data'
 
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import { HP_SCALE, scaleHp } from '../../script/hp-scale.ts'
 import { logLine } from '../../script/lines.ts'
-import type { HpFraction, PokemonRef, Side } from '../../script/types.ts'
-import { singleBattlePos } from '../battle-mons.ts'
+import type { HpFraction, PlacedRef, PokemonRef, Side } from '../../script/types.ts'
+import { battlePos } from '../battle-mons.ts'
 import type { BattleNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { type PartyState, partyState, speciesOf } from './party-state.ts'
 import type { EventOf } from './rules.ts'
-import { clientOf, monIdOf, partyOrder, type PartyStart, partySlot, refKey } from './slots.ts'
+import {
+  clientOf,
+  frontCount,
+  monIdOf,
+  partyOrder,
+  type PartyStart,
+  partySlot,
+  refKey,
+  setupOf,
+} from './slots.ts'
 
 /** A Pokémon in one of the battle's places: the mon ID and the position the commands name. */
 export interface InPlace {
@@ -30,10 +41,12 @@ export interface InPlace {
 }
 
 /** What a send-in names: the side's client, the incoming Pokémon's party slot before the swap,
- * and the Pokémon it sends back, in place until then; none after a faint. */
+ * the position index in the client it comes into, and the Pokémon it sends back, in place until
+ * then; none after a faint. */
 export interface SendIn {
   readonly client: number
   readonly slot: number
+  readonly index: number
   readonly out?: InPlace & { readonly ref: PokemonRef }
 }
 
@@ -53,7 +66,7 @@ export interface BattleState {
    * not hold `ref` in place (lane plan D1). */
   placed(ref: PokemonRef, line: number): InPlace
   /** The Pokémon that a move at `ref` aims at (party-state.ts). */
-  targetOf(ref: PokemonRef): PokemonRef
+  targetOf(ref: PlacedRef): PokemonRef
   /** Follows a switch-in after the leads; throws by name where the game's party cannot. */
   sendIn(event: EventOf<'switchIn'>): SendIn
   /** Follows an event that names a Pokémon. After a faint its HP is 0, and it stays in place until
@@ -66,6 +79,8 @@ export interface BattleState {
   hpOf(ref: PokemonRef): number
   /** The logged HP `after` on `ref`'s scale. */
   hpOn(ref: PokemonRef, after: HpFraction): number
+  /** The battle client of `side`, as the setup of the battle's style creates it. */
+  clientOf(side: Side): number
   /** The side's party in the game's order, by mon ID. */
   partyMonIds(side: Side): number[]
   /** The side's Pokémon with a status, in the game's party order. */
@@ -74,14 +89,14 @@ export interface BattleState {
    * SC_OP_ADD_HP, as ServerDisplay_DecreaseHP and ServerDisplay_SimpleHP send them), and the
    * game's HP with it; undefined when the HP stays. */
   hpTo(ref: PokemonRef, after: HpFraction): ServerCommand | undefined
-  /** Takes the status the game holds for `ref` to `after`, and says whether a disguise left it
-   * another. */
+  /** Takes the status the game holds for `ref` to `after`, and says whether it held another: a
+   * disguise left it one, or Gen 1 and 2 turned bad poison into poison on a switch (#162). */
   statusTo(ref: PokemonRef, after: StatusName | undefined): boolean
 }
 
-/** The status the game holds for each Pokémon of `party`; a faint clears it (Clear_ForFainted), and
- * so does a cure of its team. */
-function gameStatuses(party: PartyState) {
+/** The status the game holds for each Pokémon of `party`, whose sides hold `fronts` Pokémon in
+ * place; a faint clears it (Clear_ForFainted), and so does a cure of its team. */
+function gameStatuses(party: PartyState, fronts: number) {
   const held = new Map<string, StatusName | undefined>()
   const keyOf = (ref: PokemonRef) => refKey(party.gameRef(ref))
   return {
@@ -93,16 +108,16 @@ function gameStatuses(party: PartyState) {
       for (const index of party.order(side)) held.delete(refKey({ side, index }))
     },
     ailing: (side: Side, monIdAt: (ref: PokemonRef) => number) =>
-      party.order(side).flatMap((index): Ailing[] => {
+      party.order(side).flatMap((index, slot): Ailing[] => {
         const ref = { side, index }
         const status = held.get(refKey(ref))
-        const benched = party.front(side).index !== index
+        const benched = slot >= fronts
         return status === undefined ? [] : [{ monId: monIdAt(ref), status, benched }]
       }),
     to: (ref: PokemonRef, after: StatusName | undefined) => {
       const before = held.get(keyOf(ref))
       held.set(keyOf(ref), after)
-      return party.disguises(ref.side) && before !== after
+      return before !== after
     },
   }
 }
@@ -131,25 +146,27 @@ function gameHps(party: PartyState, parties: PartyStart) {
   }
 }
 
-/** The state of `script`'s Pokémon at the battle's start, its parties as `parties` start. */
+/** The state of `script`'s Pokémon at the battle's start, its parties as `parties` start, at the
+ * positions of the setup of its style (a double's where the script is one). */
 export function battleState(
-  script: Pick<BattleScript, 'teams' | 'events'>,
-  battle: Pick<BattleNumbers, 'single' | 'monIds'>,
+  script: Pick<BattleScript, 'teams' | 'events' | 'preview' | 'doubles'>,
+  battle: Pick<BattleNumbers, 'single' | 'double' | 'monIds'>,
   parties: PartyStart = { order: partyOrder(script) },
 ): BattleState {
   const start = parties.order
-  const party = partyState(script, start)
+  const setup = setupOf(battle, script.doubles !== undefined)
+  const party = partyState(script, start, frontCount(setup))
   const hps = gameHps(party, parties)
-  const statuses = gameStatuses(party)
+  const statuses = gameStatuses(party, frontCount(setup))
   const monIdAt = (ref: PokemonRef) =>
-    monIdOf(battle.monIds, clientOf(battle.single, ref.side), partySlot(start, ref))
+    monIdOf(battle.monIds, clientOf(setup, ref.side), partySlot(start, ref))
   const monIdOfRef = (ref: PokemonRef) => monIdAt(party.gameRef(ref))
-  const placeOf = (ref: PokemonRef): InPlace => ({
+  const placeOf = (ref: PokemonRef, index: number): InPlace => ({
     monId: monIdOfRef(ref),
-    pos: singleBattlePos(battle.single, clientOf(battle.single, ref.side)),
+    pos: battlePos(setup, clientOf(setup, ref.side), index),
   })
-  const inPlace = (ref: PokemonRef) =>
-    party.front(ref.side).index === party.gameRef(ref).index ? placeOf(ref) : undefined
+  const inPlace = (ref: PokemonRef, index = party.placed(ref)) =>
+    index === undefined ? undefined : placeOf(ref, index)
   return {
     inPlace,
     monIdOf: monIdOfRef,
@@ -163,11 +180,11 @@ export function battleState(
     },
     targetOf: (ref) => party.targetOf(ref),
     sendIn(event) {
-      const { slot, out } = party.sendIn(event)
-      const client = clientOf(battle.single, event.who.side)
+      const { slot, index, out } = party.sendIn(event)
+      const client = clientOf(setup, event.who.side)
       return out === undefined
-        ? { client, slot }
-        : { client, slot, out: { ...placeOf(out), ref: out } }
+        ? { client, slot, index }
+        : { client, slot, index, out: { ...placeOf(out, index), ref: out } }
     },
     follow(event) {
       statuses.follow(event)
@@ -178,6 +195,7 @@ export function battleState(
     },
     speciesOf: (ref) => speciesOf(script, ref),
     hpOf: hps.of,
+    clientOf: (side) => clientOf(setup, side),
     partyMonIds: (side) => party.order(side).map((index) => monIdAt({ side, index })),
     ailing: (side) => statuses.ailing(side, monIdAt),
     hpOn: hps.on,

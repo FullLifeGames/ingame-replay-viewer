@@ -4,14 +4,25 @@
 // BtlvGauge.entries, all by name. Two bit writes put that actor into OBJ window mode, so it draws
 // nothing: `objMode` set to GX_OAM_MODE_OBJWND, with NNS_G2D_RND_OVERWRITE_OBJMODE in its
 // `overwrite`. ClActor's layout runs through NitroSystem's image proxies, whose SDK enums lay out
-// as words. Part of build/gen5/bw2.json; the errors name places and show no number of pokebw2.
+// as words. A double's near boxes are the entries of both near view positions (#167), which an
+// anonymous enum of btlv_mcss.h names and BattlePosToViewPos (btl_main.c) gives the near left and
+// right Pokémon. Part of build/gen5/bw2.json; the errors name places and show no number of
+// pokebw2.
 import type { GaugeConstant, GaugeNumbers } from '../src/gen5/bw2-gauge-numbers.ts'
 import { inOneByte } from '../src/gen5/bits-write.ts'
-import type { Bw2Symbol, FieldLayout, StructLayout } from '../src/gen5/bw2-numbers.ts'
-import { nearInside } from '../src/gen5/hp-numbers.ts'
+import type { Bw2Symbol, FieldLayout } from '../src/gen5/bw2-numbers.ts'
+import { entryInside, nearInside } from '../src/gen5/hp-numbers.ts'
 import { inMainRam } from '../src/gen5/main-ram.ts'
 import { WORD } from '../src/gen5/setup-chain.ts'
-import { defineValue, enumAround, parseSymbols, pickSymbols } from './gen5-bw2-c.ts'
+import {
+  bodyOf,
+  defineValue,
+  enumAround,
+  literal,
+  parseSymbols,
+  pickSymbols,
+  stripComments,
+} from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { checkedLayout } from './gen5-bw2-struct.ts'
 
@@ -30,14 +41,19 @@ export const GAUGE_SOURCES = {
   fxH: 'lib/nitro/include/nitro/fx.h',
 }
 
-/** The texts of GAUGE_SOURCES by role. */
-export type GaugeInput = Record<keyof typeof GAUGE_SOURCES, string>
+/** The texts of GAUGE_SOURCES by role, and btl_main.c (`mainC`), which the battle's numbers read
+ * as well. */
+export type GaugeInput = Record<keyof typeof GAUGE_SOURCES | 'mainC', string>
 
 /** The members of ClActor that the hide checks or writes. */
 const ACTOR_MEMBERS = ['unit', 'autoAnimSpeed', 'priority', 'overwrite', 'objMode']
 const OBJMODE = 'NNS_G2D_RND_OVERWRITE_OBJMODE'
 const OAM_OBJWND = 'GX_OAM_MODE_OBJWND'
 const NEAR = 'BTLV_MCSS_POS_SINGLE_PLAYER'
+const NEAR_LEFT = 'BTLV_MCSS_POS_PLAYER_1'
+const NEAR_RIGHT = 'BTLV_MCSS_POS_PLAYER_2'
+const TO_VIEW = 'BattlePosToViewPos'
+const DOUBLE_VIEWS = 'sDoubleViewPositions'
 
 /** The effect work's root, sBtlvEffect, a bss symbol of the effects' overlay. */
 export function effectSymbol(symbols: string): Bw2Symbol {
@@ -77,8 +93,48 @@ function overwriteFlag(g2dH: string, name: string, overwrite: FieldLayout | unde
   return value
 }
 
-function gaugeConstants(input: GaugeInput, actor: StructLayout): Record<GaugeConstant, number> {
-  const { overwrite } = actor.fields
+/** The rows of the double's view position table in BattlePosToViewPos, each a list of values.
+ * The function picks a row by `sameSide`, so row 1 (TRUE) is the near one. */
+function doubleViewRows(mainC: string): number[][] {
+  const body = stripComments(bodyOf(mainC, `${TO_VIEW}(`))
+  const table = new RegExp(
+    `\\b${DOUBLE_VIEWS}\\s*\\[[^\\]]*\\]\\s*\\[[^\\]]*\\]\\s*=\\s*\\{([^;]*)\\}\\s*;`,
+  )
+  const rows = table.exec(body)?.[1]
+  if (rows === undefined) throw bw2Error(`${TO_VIEW} holds no table ${DOUBLE_VIEWS}`)
+  if (!/\bside\s*=\s*sameSide\s*;/.test(body)) {
+    throw bw2Error(`${TO_VIEW} picks its row of ${DOUBLE_VIEWS} by other than sameSide`)
+  }
+  return [...rows.matchAll(/\{([^}]*)\}/g)].map(([, row = '']) =>
+    row.split(',').map((cell) => literal(cell.trim()) ?? Number.NaN),
+  )
+}
+
+/** Both near view positions of a double: each inside the gauge's entries, and the near row of
+ * BattlePosToViewPos's table holding them for the left and the right position. */
+function doubleNear(input: GaugeInput, layouts: GaugeNumbers['layouts']) {
+  const left = enumMember(input.mcssH, NEAR_LEFT, NEAR_LEFT)
+  const right = enumMember(input.mcssH, NEAR_LEFT, NEAR_RIGHT)
+  for (const [name, position] of [
+    [NEAR_LEFT, left],
+    [NEAR_RIGHT, right],
+  ] as const) {
+    if (!entryInside(layouts, position)) {
+      throw bw2Error(`the gauge has no entry at ${name}`)
+    }
+  }
+  const near = doubleViewRows(input.mainC)[1] ?? []
+  if (near[0] !== left || near[1] !== right) {
+    throw bw2Error(`${DOUBLE_VIEWS}' near row holds other than ${NEAR_LEFT} and ${NEAR_RIGHT}`)
+  }
+  return { [NEAR_LEFT]: left, [NEAR_RIGHT]: right }
+}
+
+function gaugeConstants(
+  input: GaugeInput,
+  layouts: GaugeNumbers['layouts'],
+): Record<GaugeConstant, number> {
+  const { overwrite } = layouts.ClActor.fields
   return {
     GX_OAM_MODE_NORMAL: enumMember(input.gxH, OAM_OBJWND, 'GX_OAM_MODE_NORMAL'),
     GX_OAM_MODE_OBJWND: enumMember(input.gxH, OAM_OBJWND, OAM_OBJWND),
@@ -90,6 +146,7 @@ function gaugeConstants(input: GaugeInput, actor: StructLayout): Record<GaugeCon
     ),
     FX32_SHIFT: defineValue(input.fxH, 'FX32_SHIFT'),
     BTLV_MCSS_POS_SINGLE_PLAYER: enumMember(input.mcssH, NEAR, NEAR),
+    ...doubleNear(input, layouts),
   }
 }
 
@@ -99,7 +156,7 @@ export function gaugeNumbers(input: GaugeInput): GaugeNumbers {
   return {
     effect: effectSymbol(input.effectSymbols),
     layouts,
-    constants: gaugeConstants(input, layouts.ClActor),
+    constants: gaugeConstants(input, layouts),
   }
 }
 
