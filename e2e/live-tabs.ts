@@ -3,7 +3,7 @@
 // gives both tabs the five functions the add-on asks for, over one store in the test process, and
 // runs the built script at the document's start, as Violentmonkey does. Every request off the two
 // origins is aborted and listed, and every websocket but the ones a spec names: the add-on opens no
-// connection, and the practice battle's stand-in opens its own socket to Showdown alone.
+// connection, and the practice battle's Showdown tab opens its own socket to Showdown alone.
 import { createServer, type Server, type ServerResponse } from 'node:http'
 
 import type {
@@ -147,14 +147,43 @@ function installManager(seed: Record<string, unknown>): void {
   }
 }
 
-/** Aborts and lists every request off `origins`, and lists and closes every websocket off `sockets`,
- * which name a socket's address without its query. */
+/** A websocket the tabs may open: its address without the query, or a pattern for that address
+ * (a socket whose path holds a server and session of its own, as SockJS's). */
+export type SocketEntry = string | RegExp
+
+/** Whether `sockets` allow the websocket at `url`. */
+export function socketAllowed(sockets: readonly SocketEntry[], url: string): boolean {
+  const address = url.split('?')[0] ?? ''
+  return sockets.some((entry) =>
+    typeof entry === 'string' ? entry === address : entry.test(address),
+  )
+}
+
+/** Hands `refuse` every websocket a page of `context` opens off `sockets`: a socket a worker opens
+ * escapes `routeWebSocket`, but its page still reports it. */
+export function watchPageSockets(
+  context: BrowserContext,
+  sockets: readonly SocketEntry[],
+  refuse: (url: string) => void,
+): void {
+  context.on('page', (tab) => {
+    tab.on('websocket', (socket) => {
+      if (!socketAllowed(sockets, socket.url())) refuse(socket.url())
+    })
+  })
+}
+
+/** Aborts and lists every request off `origins`, and lists and closes every websocket off `sockets`;
+ * a socket the routing does not see is listed once its page reports it. */
 async function guard(
   context: BrowserContext,
   origins: readonly string[],
-  sockets: readonly string[],
+  sockets: readonly SocketEntry[],
 ): Promise<string[]> {
   const aborted: string[] = []
+  const refuse = (url: string) => {
+    if (!aborted.includes(url)) aborted.push(url)
+  }
   await context.route(
     (url) => !origins.includes(url.origin),
     (route) => {
@@ -163,12 +192,13 @@ async function guard(
     },
   )
   await context.routeWebSocket(
-    (url) => !sockets.includes(url.href.split('?')[0] ?? ''),
+    (url) => !socketAllowed(sockets, url.href),
     (socket) => {
-      aborted.push(socket.url())
+      refuse(socket.url())
       void socket.close()
     },
   )
+  watchPageSockets(context, sockets, refuse)
   return aborted
 }
 
@@ -181,8 +211,8 @@ export interface Write {
 
 /** What a context's tabs may open beyond the origins, and the context's own options. */
 export interface TabOptions {
-  /** The websockets the tabs may open, by address without the query. */
-  readonly sockets?: readonly string[]
+  /** The websockets the tabs may open, by address without the query or by pattern. */
+  readonly sockets?: readonly SocketEntry[]
   /** The context's options, such as the viewport a Gen 5 run sets. */
   readonly context?: BrowserContextOptions
 }
