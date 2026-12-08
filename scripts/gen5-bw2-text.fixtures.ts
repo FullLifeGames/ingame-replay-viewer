@@ -7,8 +7,8 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of twenty-eight labels and a set bank of a hundred and six, each with filler labels
- * between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
+/** A standard bank of twenty-eight labels and a set bank of a hundred and sixteen, each with filler
+ * labels between the backend's own, a move bank of four rows, and btl_string.c's move line rule (#142). */
 export const TEXT_INPUT: TextInput = {
   standardBank: bank([
     'Bank0019_Text_FillerAlpha = An invented line.',
