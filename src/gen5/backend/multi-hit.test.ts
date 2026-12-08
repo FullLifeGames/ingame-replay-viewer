@@ -160,6 +160,24 @@ describe('a multi-hit that knocks its target out', () => {
   })
 })
 
+// Scene: the last hit knocks the target out and the log puts the faint before the count (the
+// census's common order, `-damage … 0 fnt`, `faint`, `-hitcount`). The writer plays the count
+// before the faint alone, so the whole move waits as several hits, listed and none dropped.
+describe('a multi-hit whose faint comes before its count', () => {
+  it('waits whole, each of its events listed as several hits', () => {
+    const { listed } = written(
+      ROCK_BLAST_LINE,
+      '|-damage|p1a: Dugtrio|30/100',
+      '|-damage|p1a: Dugtrio|0 fnt',
+      '|faint|p1a: Dugtrio',
+      '|-hitcount|p1a: Dugtrio|2',
+    )
+    expect(listed).toEqual(
+      ['move 1', 'damage 2', 'damage 3', 'hitCount 5'].map((at) => `${at}: several hits`),
+    )
+  })
+})
+
 // Scene: an item reacts between the hits (the census's `-enditem` amid the hits, 1 of 32), or a hit
 // lands on a doll. The writer copies no such loop yet, so the whole action still waits; the item's
 // own event plays by its module, as before.
