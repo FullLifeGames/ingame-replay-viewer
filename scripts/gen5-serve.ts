@@ -9,8 +9,9 @@
 // the core's thread build needs. Both bind to 127.0.0.1 unless the command line says --host.
 // --built --live adds live play (#178, scripts/live-serve.ts): the built page again as the live
 // page at /live/, the bare live page and the add-on beside it, the stand-in for Showdown's client
-// on its own port, and the local Showdown server with its random player on 127.0.0.1 alone (node
-// scripts/live-server.ts --fetch first). Ctrl-C ends them all.
+// on its own port, the local Showdown server with its random player on 127.0.0.1 alone (node
+// scripts/live-server.ts --fetch first), and Showdown's own client on a port of its own once node
+// scripts/live-client.ts --fetch has built it. Ctrl-C ends them all.
 // Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live]
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
@@ -195,6 +196,10 @@ async function serveBuilt(argv: readonly string[]): Promise<void> {
   process.stdout.write(
     `gen5-serve: live play at /live/, the stand-in on ${where}, port ${String(LIVE_PORTS.standIn)}, ` +
       `Showdown on 127.0.0.1, port ${String(LIVE_PORTS.showdown)}\n`,
+  )
+  if (live.client === undefined) return
+  process.stdout.write(
+    `gen5-serve: Showdown's client on ${where}, port ${String(LIVE_PORTS.client)}\n`,
   )
 }
 

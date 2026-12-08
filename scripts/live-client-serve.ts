@@ -9,9 +9,9 @@
 // licences page (scripts/live-client-licences.ts) is built once when the server starts, with the
 // viewer's commit read then, and answers at /licences.html; /source/ answers the two archives it
 // offers and no other name. Nothing is isolated: the client needs it no more than Showdown sends
-// it.
+// it. Live play starts it only when the checkout holds the whole build.
 import type { KeyObject } from 'node:crypto'
-import { realpathSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { isAbsolute, join, relative, sep } from 'node:path'
@@ -30,8 +30,9 @@ import { CLIENT_SERVER_ID } from './live-client-config.ts'
 import { PLAY } from './live-client-edits.ts'
 import { clientLicencesHtml } from './live-client-licences.ts'
 import { CLIENT_ARCHIVES, readClientLicences } from './live-client-licences-read.ts'
+import { CLIENT_OUTPUTS } from './live-client-outputs.ts'
 import { serveLogin } from './live-login.ts'
-import { pipeUpgrade, proxyRequest } from './live-pipe.ts'
+import { listen, pipeUpgrade, proxyRequest } from './live-pipe.ts'
 
 /** Where the client posts its login acts for the local server (scripts/live-client-config.ts). */
 const LOGIN_PATH = `/~~${CLIENT_SERVER_ID}/action.php`
@@ -187,10 +188,22 @@ export function startClientServer(options: ClientServerOptions): Promise<Server>
   )
   const server = createServer(answer)
   server.on('upgrade', pipeUpgrade(options.showdownPort))
-  return new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(options.port, options.host ? undefined : '127.0.0.1', () => {
-      resolve(server)
-    })
-  })
+  return listen(server, options.port, options.host)
+}
+
+/** What live play says when the client's checkout lacks an output of the build. */
+const NOT_BUILT =
+  "live-client: Showdown's client is not built: run node scripts/live-client.ts --fetch"
+
+/** Starts the client's server when its checkout holds every output of the build
+ * (scripts/live-client-outputs.ts); else says how to build it and resolves to undefined. */
+export async function startBuiltClient(
+  options: ClientServerOptions,
+  say: (line: string) => void,
+): Promise<Server | undefined> {
+  if (CLIENT_OUTPUTS.every((file) => existsSync(join(options.checkout, file)))) {
+    return startClientServer(options)
+  }
+  say(NOT_BUILT)
+  return undefined
 }

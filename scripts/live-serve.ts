@@ -6,9 +6,11 @@
 // (scripts/live-teams.ts), and its battle socket goes through the pipe (scripts/live-pipe.ts) to the
 // local Showdown server, which listens on loopback alone. startLive starts Showdown, the random
 // player and the stand-in, and loads the guard (scripts/live-guard.ts) into its own process first,
-// so the process that serves them reaches no host off the machine either. The pages build into a
-// folder of each user's own (LIVE_FOLDERS): the servers of gen5-serve.ts, the e2e and the run never
-// share one.
+// so the process that serves them reaches no host off the machine either. With the client's port
+// it starts Showdown's own client too (scripts/live-client-serve.ts), once it is built. The pages
+// build into a folder of each user's own (LIVE_FOLDERS): the servers of gen5-serve.ts, the e2e and
+// the run never share one.
+import type { KeyObject } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { join } from 'node:path'
@@ -25,15 +27,26 @@ import { BUILT_PORT, type LiveRoutes } from './gen5-built.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 import { addonHeader, bundleAddon, plainHost } from './live-addon.ts'
+import { CLIENT_PATHS } from './live-client.ts'
+import { startBuiltClient } from './live-client-serve.ts'
 import type * as LiveOpponent from './live-opponent.ts'
-import { pipeUpgrade } from './live-pipe.ts'
+import { listen, pipeUpgrade } from './live-pipe.ts'
 import { startShowdown, type ShowdownServer } from './live-server.ts'
 import type * as LiveTeams from './live-teams.ts'
 import type { PackedTeam } from './live-teams.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
-/** The page server, the stand-in for Showdown's client, and the local Showdown server. */
-export const LIVE_PORTS = { page: BUILT_PORT, standIn: 5185, showdown: 5190 }
+/** The ports of live play; without `client` it starts no server of Showdown's own client. */
+interface LivePorts {
+  page: number
+  standIn: number
+  showdown: number
+  client?: number
+}
+
+/** The page server, the stand-in for Showdown's client, the local Showdown server and Showdown's
+ * own client (scripts/live-client-serve.ts). */
+export const LIVE_PORTS = { page: BUILT_PORT, standIn: 5185, showdown: 5190, client: 5189 }
 
 const LIVE_PATHS = {
   pages: join(REPO_DIR, 'src', 'web', 'practice'),
@@ -85,6 +98,8 @@ interface LiveRoutesOptions {
   /** When the add-on was bundled, in ms: its version in the header. */
   builtAt: number
   standInPort: number
+  /** The port of Showdown's own client, when it runs. */
+  clientPort?: number
   /** The built pages (LIVE_FOLDERS). */
   folder: string
   /** The built Gen 5 page; build/gen5/page/ by default. */
@@ -97,8 +112,8 @@ function sendText(res: ServerResponse, status: number, text: string): void {
   res.end(text)
 }
 
-/** The add-on for the address the request names: our page there, the stand-in beside it, and
- * Showdown's battle pages. */
+/** The add-on for the address the request names: our page there, the stand-in beside it, Showdown's
+ * own client beside them when it runs, and Showdown's battle pages. */
 function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoutesOptions): void {
   const host = plainHost(req.headers.host)
   if (host === undefined) {
@@ -106,9 +121,11 @@ function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoute
     return
   }
   const name = host.replace(/:\d+$/, '')
+  const { clientPort } = options
   const header = addonHeader({
     pageOrigin: `http://${host}`,
     practiceOrigin: `http://${name}:${String(options.standInPort)}`,
+    ...(clientPort === undefined ? {} : { clientOrigin: `http://${name}:${String(clientPort)}` }),
     showdown: true,
     builtAt: options.builtAt,
   })
@@ -153,16 +170,6 @@ function standInFile(path: string | undefined, folder: string): string | undefin
   if (path === '/' || /^\/battle-[a-z0-9-]+$/.test(path)) return join(folder, 'showdown.html')
   if (!path.startsWith(`/${ASSETS}`)) return undefined
   return inFolder(join(folder, ASSETS), path.slice(ASSETS.length + 1))
-}
-
-/** Resolves once `server` listens on `port`: on every interface with `host`, else on loopback. */
-function listen(server: Server, port: number, host: boolean): Promise<Server> {
-  return new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(port, host ? undefined : '127.0.0.1', () => {
-      resolve(server)
-    })
-  })
 }
 
 interface StandInOptions {
@@ -226,7 +233,7 @@ export function startStandIn(options: StandInOptions): Promise<Server> {
 interface LiveOptions {
   /** Let the stand-in listen on every interface; Showdown stays on loopback. */
   host: boolean
-  ports?: typeof LIVE_PORTS
+  ports?: LivePorts
   /** The random player's seed. */
   seed?: number
   /** Gets each line the Showdown server writes. */
@@ -243,7 +250,9 @@ export interface Live {
   showdown: ShowdownServer
   opponent: LiveOpponent.Opponent
   standIn: Server
-  /** Ends the player, the stand-in and Showdown with every process it started. */
+  /** Showdown's own client, when the ports name it and it is built. */
+  client: Server | undefined
+  /** Ends the player, the stand-in, Showdown's client and Showdown with every process it started. */
   stop(): Promise<void>
 }
 
@@ -291,22 +300,57 @@ async function startPlayer(
   return opponent
 }
 
-/** Starts live play beside the page server: Showdown, its random player and the stand-in. */
+/** Ends a server and every connection it holds. */
+function closeServer(server: Server | undefined): void {
+  server?.closeAllConnections()
+  server?.close()
+}
+
+/** Starts Showdown's own client when `ports` names its port (the e2e's ports do not) and its build
+ * is there; else resolves to undefined, and `say` hears how to build it. */
+export async function startLiveClient(
+  ports: LivePorts,
+  host: boolean,
+  signInKey: KeyObject,
+  say: (line: string) => void,
+): Promise<Server | undefined> {
+  if (ports.client === undefined) return undefined
+  return startBuiltClient(
+    {
+      host,
+      port: ports.client,
+      showdownPort: ports.showdown,
+      checkout: CLIENT_PATHS.client,
+      serverCheckout: CLIENT_PATHS.server,
+      sources: CLIENT_PATHS.sources,
+      signInKey,
+    },
+    say,
+  )
+}
+
+/** Starts live play beside the page server: Showdown, its random player, the stand-in and
+ * Showdown's own client. */
 export async function startLive(options: LiveOptions): Promise<Live> {
   await import('./live-guard.ts')
   const ports = options.ports ?? LIVE_PORTS
   const log = options.log === undefined ? {} : { log: options.log }
+  const say = options.log ?? ((line: string) => process.stdout.write(`${line}\n`))
   const showdown = startShowdown({ port: ports.showdown, ...log })
   let opponent: LiveOpponent.Opponent | undefined
+  let client: Server | undefined
   try {
     await showdown.ready
+    client = await startLiveClient(ports, options.host, showdown.signInKey, say)
     const { teams, foe, picked } = await practiceTeams()
     opponent = await startPlayer(showdown, options, ports.showdown, foe)
     const { code } = await bundleAddon()
     const { folder } = options
     const gen5 = options.gen5Folder === undefined ? {} : { gen5Folder: options.gen5Folder }
+    const clientPort =
+      client === undefined || ports.client === undefined ? {} : { clientPort: ports.client }
     const built = { addonCode: code, builtAt: Date.now(), standInPort: ports.standIn }
-    const routes = liveRoutes({ ...built, folder, ...gen5 })
+    const routes = liveRoutes({ ...built, ...clientPort, folder, ...gen5 })
     const standIn = await startStandIn({
       host: options.host,
       port: ports.standIn,
@@ -316,15 +360,17 @@ export async function startLive(options: LiveOptions): Promise<Live> {
       picked,
     })
     const player = opponent
+    const served = client
     const stop = async () => {
       player.stop()
-      standIn.closeAllConnections()
-      standIn.close()
+      closeServer(standIn)
+      closeServer(served)
       await showdown.stop()
     }
-    return { routes, showdown, opponent, standIn, stop }
+    return { routes, showdown, opponent, standIn, client, stop }
   } catch (error) {
     opponent?.stop()
+    closeServer(client)
     await showdown.stop()
     throw error
   }

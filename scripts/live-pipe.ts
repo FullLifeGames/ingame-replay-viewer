@@ -4,9 +4,10 @@
 // socket paths goes on, to 127.0.0.1 and nowhere else; any other upgrade is closed. The client's
 // other requests to Showdown (SockJS's info and its fallbacks) go the same way through the proxy.
 // Showdown sees each request as one from loopback: the Host names its own address, and no header
-// says where the request came from before.
+// says where the request came from before. Both servers listen by one rule: on every interface for
+// the user's devices when asked, else on loopback alone.
 import { request } from 'node:http'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { connect } from 'node:net'
 import type { Duplex } from 'node:stream'
 
@@ -88,4 +89,14 @@ export function proxyRequest(port: number): (req: IncomingMessage, res: ServerRe
     })
     req.pipe(upstream)
   }
+}
+
+/** Resolves once `server` listens on `port`: on every interface with `host`, else on loopback. */
+export function listen(server: Server, port: number, host: boolean): Promise<Server> {
+  return new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(port, host ? undefined : '127.0.0.1', () => {
+      resolve(server)
+    })
+  })
 }
