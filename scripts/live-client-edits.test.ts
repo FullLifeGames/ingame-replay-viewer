@@ -11,19 +11,27 @@ import type { EditRule } from './live-client-edits.ts'
 const PLAY = 'play.pokemonshowdown.com'
 const LINK = ' | <a href="/licences.html" target="_blank">Licences and source</a>'
 
+/** The invented site of each rule whose site looks the same in every file. */
+const PLAIN_SITES: Readonly<Record<string, [string, string]>> = {
+  E1: [
+    'a(`https://${Config.routes.client}/x`);',
+    'a(`${location.protocol}//${Config.routes.client}/x`);',
+  ],
+  E1b: [
+    "a('https://' + Config.routes.client);",
+    "a(location.protocol + '//' + Config.routes.client);",
+  ],
+  E7: [
+    'if (!res) {\n\tPS.user.initializing = false;\n\treturn;\n}',
+    'if (!res) {\n\tPS.user.initializing = false; PS.user.update(null);\n\treturn;\n}',
+  ],
+}
+
 /** An invented site of each rule in each of its files, and what the rule makes of it. */
 function siteOf(rule: string, file: string, site = 0): [string, string] {
+  const plain = PLAIN_SITES[rule]
+  if (plain !== undefined) return plain
   switch (rule) {
-    case 'E1':
-      return [
-        'a(`https://${Config.routes.client}/x`);',
-        'a(`${location.protocol}//${Config.routes.client}/x`);',
-      ]
-    case 'E1b':
-      return [
-        "a('https://' + Config.routes.client);",
-        "a(location.protocol + '//' + Config.routes.client);",
-      ]
     case 'E2':
       return file.endsWith('.js')
         ? [
@@ -71,8 +79,8 @@ function invented(rules: readonly EditRule[] = EDITS) {
 }
 
 describe('the edit list', () => {
-  it('runs E1 to E6 in order, each on files of the client', () => {
-    expect(EDITS.map(({ id }) => id)).toEqual(['E1', 'E1b', 'E2', 'E3', 'E4', 'E5', 'E6'])
+  it('runs E1 to E7 in order, each on files of the client', () => {
+    expect(EDITS.map(({ id }) => id)).toEqual(['E1', 'E1b', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7'])
     for (const rule of EDITS) {
       expect(Object.keys(rule.files).length).toBeGreaterThan(0)
       for (const [file, count] of Object.entries(rule.files)) {
@@ -113,6 +121,34 @@ describe('the edit list', () => {
     }
   })
 
+  it("lets the new client's top bar offer a name once the login knows nobody", () => {
+    const upkeep = [
+      'PSLoginServer.query(',
+      "\t'upkeep', { challstr }",
+      ').then(res => {',
+      '\tif (!res?.username) {',
+      '\t\tPS.user.initializing = false;',
+      '\t\treturn;',
+      '\t}',
+      '\tPS.user.initializing = false;',
+      '});',
+    ].join('\n')
+    const run = (code: string) =>
+      runInNewContext(
+        `var updated = 0, challstr = '4|c';
+        var PS = { user: { initializing: true, update: function () { updated += 1 } } };
+        var PSLoginServer = { query: function () { return { then: function (next) { next({ username: '' }) } } } };
+        ${code}
+        [PS.user.initializing, updated]`,
+      ) as [boolean, number]
+    expect(run(upkeep)).toEqual([false, 0])
+    const rule = EDITS.find(({ id }) => id === 'E7')
+    expect(rule).toBeDefined()
+    if (rule === undefined) return
+    expect(replaceSites(rule, upkeep).sites).toBe(1)
+    expect(run(replaceSites(rule, upkeep).text)).toEqual([false, 1])
+  })
+
   it('throws naming the rule and the file on a count off by one', () => {
     const { before } = invented()
     const file = `${PLAY}/src/battle-animations-moves.ts`
@@ -137,7 +173,7 @@ describe('the edit list', () => {
   })
 
   it("adds the link to the old page's footer, the new page's and the new client's", () => {
-    expect(EDITS.at(-1)?.files).toEqual({
+    expect(EDITS.find(({ id }) => id === 'E6')?.files).toEqual({
       [`${PLAY}/index-old.html`]: 1,
       [`${PLAY}/index-new.html`]: 1,
       [`${PLAY}/src/panel-mainmenu.tsx`]: 1,
@@ -146,7 +182,7 @@ describe('the edit list', () => {
 
   it('adds the licences link once, and a second run throws', () => {
     const edited = applyEdits(invented().before)
-    const footer = EDITS.at(-1)
+    const footer = EDITS.find(({ id }) => id === 'E6')
     for (const file of Object.keys(footer?.files ?? {})) {
       expect(edited.get(file)?.split(LINK)).toHaveLength(2)
       if (footer) expect(replaceSites(footer, edited.get(file) ?? '').sites).toBe(0)

@@ -2,9 +2,10 @@
 // extracted source before its build (scripts/live-client.ts). Served over plain HTTP on a port,
 // the pinned client would take its own origin for https://<host>, never load its options and
 // teams, and load its pictures, styles and scripts from Showdown's site; the rules point all of it
-// at the server that serves the client, and add a link to the licences page to both footers. Each
-// rule counts its sites per file at the pin and throws on another count, so a change upstream
-// stops the fetch by name. The rules quote short names and signatures of the client, no more.
+// at the server that serves the client, add a link to the licences page to both footers, and let
+// the new client's top bar offer a name when the login knows nobody. Each rule counts its sites
+// per file at the pin and throws on another count, so a change upstream stops the fetch by name.
+// The rules quote short names and signatures of the client, no more.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -110,6 +111,14 @@ export const EDITS: readonly EditRule[] = [
     // writes it through its translation tag, unless the licences link already follows.
     find: new RegExp(`(?<=Privacy(?:\`\\})?</a>)(?!${literal(LICENCES_LINK).source})`, 'g'),
     put: LICENCES_LINK,
+  },
+  {
+    id: 'E7',
+    words:
+      "The new client's top bar offers a name once the login answers with nobody, as no later message redraws it here",
+    files: { [`${SRC}/panel-mainmenu.tsx`]: 1 },
+    find: /(?<=PS\.user\.initializing = false;)(?=\s*return;)/g,
+    put: ' PS.user.update(null);',
   },
 ]
 
