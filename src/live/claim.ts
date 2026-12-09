@@ -65,3 +65,14 @@ export function mayWrite(stored: unknown, relay: Relay, claim: Claim): boolean {
   if (LET_GO.has(value.state) && !isOver(relay)) return true
   return !isClaim(value.claim) || outranks(claim, value.claim)
 }
+
+/**
+ * Whether a tab may have the client leave its battle and join it again under `press`: the press
+ * took no other battle. A reloaded or reopened tab of the battle the press took asks too, since its
+ * claim outranks the old tab's only once that join comes back.
+ */
+export function mayRejoin(stored: unknown, relay: Relay, press: number): boolean {
+  const value = storedUnder(stored, press)
+  if (value === 'newer') return false
+  return value === undefined || value.room === relay.room || !tookPress(value)
+}

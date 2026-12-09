@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { mayWrite } from './claim'
+import { mayRejoin, mayWrite } from './claim'
 import type { Claim } from './claim'
 import { NO_RELAY, RELAY_VERSION } from './relay'
 import type { Relay, RelayState } from './relay'
@@ -96,5 +96,18 @@ describe('the claim on the battle', () => {
       expect(may(stored(OTHER, state, later), tab(ROOM, first)), state).toBe(false)
     }
     expect(may(stored(ROOM, 'reload', later), tab(ROOM, first))).toBe(false)
+  })
+
+  // Scene: a tab must leave its battle and join it again. A press that took another battle lets
+  // nothing out; a reload of the battle the press took asks again, though its claim is not yet the
+  // latest.
+  it('lets a tab join again under a press that took no other battle', () => {
+    const { relay } = tab(ROOM, { ...first, joined: 0 }, { state: 'reload', rejoin: 'due' })
+    expect(mayRejoin(undefined, relay, PRESS)).toBe(true)
+    expect(mayRejoin(stored(ROOM, 'playing', later), relay, PRESS)).toBe(true)
+    expect(mayRejoin(stored(OTHER, 'playing', first), relay, PRESS)).toBe(false)
+    expect(mayRejoin(stored(OTHER, 'gone', first, []), relay, PRESS)).toBe(true)
+    expect(mayRejoin(stored(OTHER, 'playing', first), relay, PRESS + 1)).toBe(true)
+    expect(mayRejoin(stored(ROOM, 'playing', later), relay, PRESS - 1)).toBe(false)
   })
 })

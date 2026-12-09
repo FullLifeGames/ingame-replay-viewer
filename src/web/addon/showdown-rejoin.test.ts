@@ -113,6 +113,23 @@ describe.each(['app', 'PS'] as const)('the Showdown tab with %s', (object) => {
     expect(tabs.sent()).toEqual([])
   })
 
+  // Scene: the player's first battle took the press and ended. A second battle of theirs shows in
+  // the tab without its join. The press counts for one battle, so the tab sends nothing until the
+  // player presses Join my battle again.
+  it('sends no leave or join for a second battle under the press the first battle took', () => {
+    const tabs = tabsWith(object)
+    tabs.addon.join()
+    tabs.receive(NAMED, inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
+    tabs.receive(inRoom(MOVE, OTHER))
+    expect(tabs.sent()).toEqual([])
+    tabs.tabs.clock.advance(1_000)
+    tabs.addon.join()
+    expect(tabs.sent()).toEqual([
+      [`/leave ${OTHER}`, ''],
+      [`/join ${OTHER}`, ''],
+    ])
+  })
+
   // Scene: the tab joined as a guest while live play waits for its press; the press lets it out.
   it('sends the leave and the join only once a press of Join my battle counts', () => {
     const tabs = tabsWith(object)

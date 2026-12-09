@@ -4,7 +4,7 @@
 // as it does the leave and the join that bring the player's own battle after a guest's join.
 // Past its start it runs on no timer.
 
-import { mayWrite } from '../../live/claim'
+import { mayRejoin, mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
 import { missedJoin, rejoinOf, relayed } from '../../live/follow'
 import {
@@ -121,11 +121,13 @@ function write(half: Half): void {
 
 /**
  * Has the client leave its battle and join it again, once, when it joined as a guest and got the
- * watcher's battle (`src/live/follow.ts`); only while a press of "Join my battle" counts, as with
- * every command the add-on sends.
+ * watcher's battle or missed its join (`src/live/follow.ts`). Only under a press of "Join my
+ * battle" that counts and took no other battle, as with every command the add-on sends.
  */
 function rejoin(half: Half): void {
-  if (wantedAt(half) === undefined) return
+  const press = wantedAt(half)
+  if (press === undefined) return
+  if (!mayRejoin(half.store.get(RELAY_KEYS.battle), half.relay, press)) return
   const { relay, commands } = rejoinOf(half.relay)
   half.relay = relay
   for (const command of commands) half.client?.send(command.text, command.room)
