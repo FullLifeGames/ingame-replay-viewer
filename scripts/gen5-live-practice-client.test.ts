@@ -99,13 +99,21 @@ describe('the new client’s battle controls', () => {
 })
 
 // Scene: the Showdown tab chooses by itself, and the run reads the player's name from the client.
-describe('the new client’s send and name', () => {
+describe('the clients’ send and name', () => {
   it('sends a choice through PS.send for the battle room', async () => {
     const send = vi.fn()
     vi.stubGlobal('PS', { send, user: { name: 'Practice Player' } })
     const { tab } = recordingTab()
     await clientFlow('new').send(tab, '/choose move 1|3', 'battle-gen5ou-1')
     expect(send).toHaveBeenCalledWith('/choose move 1|3', 'battle-gen5ou-1')
+  })
+
+  it('leaves the old client’s choice to app.send', async () => {
+    const send = vi.fn()
+    vi.stubGlobal('app', { send })
+    const { tab } = recordingTab()
+    await clientFlow('old').send(tab, '/choose move 2|4', 'battle-gen5ou-2')
+    expect(send).toHaveBeenCalledWith('/choose move 2|4', 'battle-gen5ou-2')
   })
 
   it('reads the name from PS.user', async () => {
