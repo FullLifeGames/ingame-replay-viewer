@@ -1,0 +1,269 @@
+// Showdown's own client as the Showdown tab of the practice run (#185, plan 2.9), served on the
+// build machine (scripts/live-client-serve.ts). The tab opens the client with the first sample team
+// in its storage, takes its name through "Choose name" (the login stand-in signs it), challenges
+// Practice Foe in Gen 5 OU through the client's own forms and picks the lead at Team Preview. The
+// scenes reload it, close it, crash it, open the battle's address in a new tab, where the login's
+// cookie gives the name back, and send a choice through the client's own `send`. The selectors were
+// read in the client's source at its pin and live in this module alone.
+import type { Page } from '@playwright/test'
+
+import { toID } from '@pkmn/dex'
+
+import type { Tabs } from '../e2e/live-tabs.ts'
+import { PRACTICE_FOE, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
+import type { BattleFound, RealClient, ShowdownTab } from './gen5-live-practice-driver.ts'
+import { NEW_CLIENT_COOKIE } from './live-client-config.ts'
+import { closeTab, crashTab, tabShot } from './gen5-live-practice-tabs.ts'
+import { log } from './gen5-page.ts'
+import type { PackedTeam } from './live-teams.ts'
+
+/** The player's name in the run; the login stand-in refuses only Practice Foe's. */
+const PLAYER_NAME = 'Practice Player'
+/** Both clients keep their teams under this key, one team per line. */
+const TEAMS_KEY = 'showdown_teams'
+/** The client tab's size: a desktop's, since phones are out of scope. */
+const DESKTOP = { width: 1280, height: 800 }
+const BATTLE_ROOM = new RegExp(`/battle-${PRACTICE_FORMAT}-\\d+$`)
+const STEP_MS = 60_000
+const BATTLE_MS = 90_000
+
+/**
+ * The team as a line of the clients' storage: `<format>]<name>|<packed team>`, as the old client's
+ * `Storage.unpackLine` (src/oldclient/storage.js) and the new one's `unpackLine`
+ * (src/client-main.ts) read it at the pin. A `/` before the `|` would start a folder.
+ */
+export function teamLine(team: PackedTeam): string {
+  if (/[/|\n]/.test(team.name)) {
+    throw new RangeError(
+      `gen5-live-practice: the storage line cannot hold the team name "${team.name}"`,
+    )
+  }
+  return `${PRACTICE_FORMAT}]${team.name}|${team.team}`
+}
+
+/** The longest key the new client gives a team. */
+const KEY_LENGTH = 40
+
+/** The key the new client gives the first team of its storage, the value its team dropdown takes
+ * (`PSTeams.getKey` in src/client-main.ts at the pin). */
+export const teamKey = (team: PackedTeam): string => toID(team.name).slice(0, KEY_LENGTH) || '0'
+
+/** What the client's window offers to `evaluate`; the scripts compile without the DOM types. */
+interface ClientScope {
+  app: { send(text: string, room: string): void; user: { get(key: 'name'): string } }
+  PS: { send(text: string, room: string): void; user: { name: string } }
+  BattleFormats: Partial<Record<string, { name: string }>>
+  localStorage: { getItem(key: string): string | null; setItem(key: string, v: string): void }
+}
+
+/** A frame of the tab by its name. */
+type Frame = (name: string) => Promise<void>
+
+/** What differs between the two clients. */
+export interface ClientFlow {
+  /** Cookies the client's origin gets before the tab opens. */
+  readonly cookies: readonly { name: string; value: string }[]
+  /** From the named player to the challenge sent with `team`. */
+  readonly challenge: (s: Page, frame: Frame, team: PackedTeam) => Promise<void>
+  /** Team Preview's lead buttons. */
+  readonly lead: string
+  /** The battle's controls at an open request: the tab is in its battle. */
+  readonly controls: string
+  readonly send: (s: Page, text: string, room: string) => Promise<void>
+  readonly name: (s: Page) => Promise<string>
+}
+
+/** The old client: Find a user, the user's Challenge, the format by its search, the team the
+ * client picks for the format, and Challenge (src/oldclient/client-mainmenu.js). */
+async function oldChallenge(s: Page, frame: Frame): Promise<void> {
+  await s.locator('button[name="finduser"]:not(.disabled)').click({ timeout: STEP_MS })
+  await s.locator('.ps-popup input[name="data"]').fill(PRACTICE_FOE)
+  await s.locator('.ps-popup button[type="submit"]').click()
+  await s.locator('.ps-popup button[name="challenge"]').click({ timeout: STEP_MS })
+  const pm = s.locator(`.pm-window-${toID(PRACTICE_FOE)}`)
+  await pm.locator('button[name="format"]:not([disabled])').click({ timeout: STEP_MS })
+  await s.locator('.ps-popup input[name="search"]').pressSequentially(PRACTICE_FORMAT)
+  await s.locator(`button[name="selectFormat"][value="${PRACTICE_FORMAT}"]`).click()
+  await pm.locator('button[name="team"][value="0"]').waitFor({ timeout: STEP_MS })
+  await frame('client-challenge')
+  await pm.locator('button[name="makeChallenge"]').click()
+}
+
+/** The new client: Find a user, the user's Challenge, the format by its search in the challenge
+ * form of the direct messages, the team the form picks for the format, and Challenge
+ * (src/panel-mainmenu.tsx, src/panel-popups.tsx, src/panel-chat.tsx and src/panel-teamdropdown.tsx).
+ * The format's button carries its name, which the client's own formats give. */
+async function newChallenge(s: Page, frame: Frame, team: PackedTeam): Promise<void> {
+  const foe = toID(PRACTICE_FOE)
+  await s.locator('a.mainmenu[href="users"]:not(.disabled)').click({ timeout: STEP_MS })
+  const users = s.locator('#room-users')
+  await users.locator('input[name="username"]').fill(PRACTICE_FOE, { timeout: STEP_MS })
+  await users.locator('button[type="submit"]').click()
+  await users.locator(`button[data-href="challenge-${foe}"]`).click({ timeout: STEP_MS })
+  const form = s.locator(`#room-dm-${foe} .challenge`)
+  await form.locator('button[name="format"]').click({ timeout: STEP_MS })
+  const formats = s.locator('#room-formatdropdown')
+  await formats.locator('input[name="search"]').pressSequentially(PRACTICE_FORMAT)
+  const name = await s.evaluate(
+    (id) => (globalThis as unknown as ClientScope).BattleFormats[id]?.name ?? id,
+    PRACTICE_FORMAT,
+  )
+  await formats.locator(`button.option[value="${name}"]`).click({ timeout: STEP_MS })
+  await form.locator(`button[name="team"][value="${teamKey(team)}"]`).waitFor({ timeout: STEP_MS })
+  await frame('client-challenge')
+  await form.locator('button[type="submit"]').click()
+}
+
+/** The client's own `send` on its object `client`: `app` in the old one, `PS` in the new one. */
+const sendThrough =
+  (client: 'app' | 'PS') =>
+  (s: Page, text: string, room: string): Promise<void> =>
+    s.evaluate(
+      ([c, t, r]) => {
+        ;(globalThis as unknown as ClientScope)[c].send(t, r)
+      },
+      [client, text, room] as const,
+    )
+
+const FLOWS: Record<RealClient, ClientFlow> = {
+  old: {
+    cookies: [],
+    challenge: oldChallenge,
+    lead: '.battle-controls button[name="chooseTeamPreview"]',
+    controls: '.battle-controls :is(button[name="chooseMove"], button[name="chooseSwitch"])',
+    send: sendThrough('app'),
+    name: (s) => s.evaluate(() => (globalThis as unknown as ClientScope).app.user.get('name')),
+  },
+  new: {
+    cookies: [NEW_CLIENT_COOKIE],
+    challenge: newChallenge,
+    lead: '.battle-controls .switchmenu button[data-cmd="/switch 1"]',
+    // The scenes come at a turn's request, where the move buttons stand (src/panel-battle.tsx).
+    controls: '.battle-controls button.movebutton[data-cmd^="/move "]',
+    send: sendThrough('PS'),
+    name: (s) => s.evaluate(() => (globalThis as unknown as ClientScope).PS.user.name),
+  },
+}
+
+/** The flows of the client `kind`. */
+export const clientFlow = (kind: RealClient): ClientFlow => FLOWS[kind]
+
+/** Logs the tab's sockets and its requests to Showdown with their answers and times: the old
+ * client tries its socket without Showdown's prefix once the first try closed before it opened. */
+function watchShowdown(tab: Page): void {
+  tab.on('websocket', (socket) => {
+    const started = Date.now()
+    const after = () => `${String(Date.now() - started)} ms`
+    log(`the client's tab: socket ${socket.url()}`)
+    socket.on('close', () => {
+      log(`the client's tab: socket closed after ${after()}: ${socket.url()}`)
+    })
+    socket.on('socketerror', (error) => {
+      log(`the client's tab: socket error after ${after()}: ${error}`)
+    })
+  })
+  const showdown = (url: string) => new URL(url).pathname.startsWith('/showdown/')
+  tab.on('requestfinished', (request) => {
+    if (!showdown(request.url())) return
+    void request.response().then((answer) => {
+      const ms = Math.round(request.timing().responseEnd)
+      log(`the client's tab: ${request.url()} ${String(answer?.status())} in ${String(ms)} ms`)
+    })
+  })
+  tab.on('requestfailed', (request) => {
+    if (showdown(request.url()))
+      log(`the client's tab: ${request.url()} failed: ${request.failure()?.errorText ?? ''}`)
+  })
+}
+
+/** A tab of the client at `url` at a desktop's size, with `line` in its teams unless it holds
+ * teams already; its page errors go to the log. */
+function openTab(tabs: Tabs, url: string, line: string): Promise<Page> {
+  return tabs.open(url, (tab) => {
+    void tab.setViewportSize(DESKTOP)
+    watchShowdown(tab)
+    void tab.addInitScript(
+      ([key, value]) => {
+        const storage = (globalThis as unknown as ClientScope).localStorage
+        if (storage.getItem(key) === null) storage.setItem(key, value)
+      },
+      [TEAMS_KEY, line] as const,
+    )
+    tab.on('pageerror', (error) => {
+      log(`the client's tab: pageerror ${error.message}`)
+    })
+    // A missing sprite or sound answers 404 by design (no sprites in the client's source); any
+    // other error the client logs goes to the run's log.
+    tab.on('console', (message) => {
+      const text = message.text()
+      if (message.type() === 'error' && !text.startsWith('Failed to load resource'))
+        log(`the client's tab: console error ${text}`)
+    })
+  })
+}
+
+/** "Choose name" with PLAYER_NAME: the same button, field and top bar in both clients. */
+async function takeName(s: Page): Promise<void> {
+  const choose = s.locator('button[name="login"], a.button[href="login"]')
+  await choose.filter({ hasText: 'Choose name' }).first().click({ timeout: STEP_MS })
+  await s.locator('input[name="username"]').fill(PLAYER_NAME, { timeout: STEP_MS })
+  await s.locator('button[type="submit"]').filter({ hasText: 'Choose name' }).click()
+  await s.locator('.usernametext').filter({ hasText: PLAYER_NAME }).waitFor({ timeout: STEP_MS })
+}
+
+/** The driver of the client `kind` at `origin`, with `team` in its storage. */
+export function clientTab(kind: RealClient, origin: string, team: PackedTeam): ShowdownTab {
+  const flow = FLOWS[kind]
+  const line = teamLine(team)
+  let frames = ''
+  let shots = 0
+  const frame = async (s: Page, name: string) => {
+    shots += 1
+    if (frames !== '') await tabShot(s, frames, `${String(shots).padStart(2, '0')}-${name}`)
+  }
+  const inBattle = async (s: Page, name: string) => {
+    await s.locator(flow.controls).first().waitFor({ timeout: BATTLE_MS })
+    await frame(s, name)
+  }
+  const battleIn = async (s: Page): Promise<BattleFound> => {
+    await takeName(s)
+    await frame(s, 'client-named')
+    await flow.challenge(s, (name) => frame(s, name), team)
+    await s.waitForURL(BATTLE_ROOM, { timeout: BATTLE_MS })
+    await s.locator(flow.lead).first().waitFor({ timeout: BATTLE_MS })
+    await frame(s, 'client-lead')
+    await s.locator(flow.lead).first().click()
+    await inBattle(s, 'client-joined')
+    return { s, room: new URL(s.url()).pathname.slice(1) }
+  }
+  const findBattle = async (tabs: Tabs, folder: string): Promise<BattleFound> => {
+    frames = folder
+    await tabs.context.addCookies(flow.cookies.map((cookie) => ({ ...cookie, url: origin })))
+    const s = await openTab(tabs, `${origin}/`, line)
+    try {
+      return await battleIn(s)
+    } catch (error) {
+      await frame(s, 'client-fault').catch(() => undefined)
+      log(`the client's tab at the fault: ${s.url()}; aborted ${JSON.stringify(tabs.aborted)}`)
+      throw error
+    }
+  }
+  return {
+    kind,
+    findBattle,
+    reload: async (tabs, s) => {
+      await tabs.reload(s)
+      await inBattle(s, 'client-reloaded')
+    },
+    close: closeTab,
+    crash: crashTab,
+    reopen: async (tabs, room) => {
+      const s = await openTab(tabs, `${origin}/${room}`, line)
+      await inBattle(s, 'client-reopened')
+      return s
+    },
+    ownChoice: (s, room, choice) => flow.send(s, `/choose ${choice}`, room),
+    name: flow.name,
+    frame: (s, folder, name) => tabShot(s, folder, name),
+  }
+}

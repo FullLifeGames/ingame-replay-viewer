@@ -5,7 +5,8 @@ import type { AddressInfo, Server, Socket } from 'node:net'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { pipeUpgrade } from './live-pipe.ts'
+import { SHOWDOWN_SOCKET } from '../src/web/practice/live-names.ts'
+import { isShowdownSocket, pipeUpgrade, proxyRequest } from './live-pipe.ts'
 
 const servers: (Server | HttpServer)[] = []
 const open: Socket[] = []
@@ -82,6 +83,36 @@ const upgradeHead = (path: string) =>
     'PING',
   ].join('\r\n')
 
+describe('isShowdownSocket', () => {
+  it("takes the server's own socket paths, with a query or a closing slash", () => {
+    for (const url of [
+      SHOWDOWN_SOCKET,
+      '/showdown/websocket/',
+      '/showdown/websocket?x=1',
+      '/showdown/123/abcdefgh/websocket',
+      '/showdown/123/abcdefgh/websocket/',
+    ]) {
+      expect(isShowdownSocket(url), url).toBe(true)
+    }
+  })
+
+  it('refuses any other path', () => {
+    for (const url of [
+      '/other/websocket',
+      '/showdown/x/websocket.js',
+      '/showdown/1.2/abc/websocket',
+      '/showdown/1/2/3/websocket',
+      '/showdown/1/websocket',
+      '/showdown//abc/websocket',
+      '/showdown',
+      '/x/showdown/websocket',
+      '',
+    ]) {
+      expect(isShowdownSocket(url), url).toBe(false)
+    }
+  })
+})
+
 describe('the pipe to the local Showdown server', () => {
   it('passes the socket to Showdown on loopback and nothing else', async () => {
     const showdown = await fakeShowdown()
@@ -102,6 +133,18 @@ describe('the pipe to the local Showdown server', () => {
     expect(rest).toBe('PINGMORE')
   })
 
+  it('passes a socket at a server-chosen path, as SockJS opens it', async () => {
+    const showdown = await fakeShowdown()
+    const client = connect(await front(showdown.port), '127.0.0.1')
+    open.push(client)
+    const answer = received(client, (text) => text.endsWith('PONG'))
+    client.write(upgradeHead('/showdown/123/abcdefgh/websocket'))
+    expect(await answer).toMatch(/\r\n\r\nPONG$/)
+    client.write('MORE')
+    const text = (await showdown.got[0]) ?? ''
+    expect(text.split('\r\n')[0]).toBe('GET /showdown/123/abcdefgh/websocket HTTP/1.1')
+  })
+
   it('closes an upgrade for any other path, and Showdown sees nothing', async () => {
     const showdown = await fakeShowdown()
     const client = connect(await front(showdown.port), '127.0.0.1')
@@ -120,5 +163,17 @@ describe('the pipe to the local Showdown server', () => {
     const answer = received(client, () => false)
     client.write(upgradeHead('/showdown/websocket'))
     expect(await answer).toBe('')
+  })
+})
+
+describe('the proxy to the local Showdown server', () => {
+  it('answers 502 when Showdown does not answer', async () => {
+    const closed = createServer()
+    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
+    const port = portOf(closed)
+    await new Promise((resolve) => closed.close(resolve))
+    const server = await listening(createHttpServer(proxyRequest(port)))
+    const answer = await fetch(`http://127.0.0.1:${String(portOf(server))}/showdown/info`)
+    expect([answer.status, await answer.text()]).toEqual([502, 'live: Showdown did not answer'])
   })
 })

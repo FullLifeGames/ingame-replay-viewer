@@ -1,22 +1,25 @@
 // The add-on's half in the player's Showdown tab. It hooks the client's own `receive`, keeps the
 // messages of the battle it follows (`src/live/follow.ts`), writes them for our page once the
-// player pressed "Join my battle", and hands each choice of our page to the client's own `send`.
+// player pressed "Join my battle", and hands each choice of our page to the client's own `send`,
+// as it does the leave and the join that bring the player's own battle after a guest's join.
 // Past its start it runs on no timer.
 
-import { mayWrite } from '../../live/claim'
+import { mayRejoin, mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
-import { relayed } from '../../live/follow'
+import { missedJoin, rejoinOf, relayed } from '../../live/follow'
 import {
+  BATTLE_ROOM,
   battleValue,
   closing,
   commandFor,
+  isRecord,
   isWanted,
   NO_RELAY,
   pressOf,
   RELAY_KEYS,
   reopened,
 } from '../../live/relay'
-import type { Relay } from '../../live/relay'
+import type { Relay, TabUser } from '../../live/relay'
 import type { Store } from './gm'
 
 export interface Clock {
@@ -116,11 +119,26 @@ function write(half: Half): void {
   if (claim !== undefined) half.store.set(RELAY_KEYS.battle, { ...value, claim })
 }
 
+/**
+ * Has the client leave its battle and join it again, once, when it joined as a guest and got the
+ * watcher's battle or missed its join (`src/live/follow.ts`). Only under a press of "Join my
+ * battle" that counts and took no other battle, as with every command the add-on sends.
+ */
+function rejoin(half: Half): void {
+  const press = wantedAt(half)
+  if (press === undefined) return
+  if (!mayRejoin(half.store.get(RELAY_KEYS.battle), half.relay, press)) return
+  const { relay, commands } = rejoinOf(half.relay)
+  half.relay = relay
+  for (const command of commands) half.client?.send(command.text, command.room)
+}
+
 function change(half: Half, relay: Relay): void {
   if (relay === half.relay) return
   if (relay.joins !== half.relay.joins) half.joined = half.clock.now()
   half.relay = relay
   write(half)
+  rejoin(half)
 }
 
 /**
@@ -131,6 +149,7 @@ function onWanted(half: Half, value: unknown): void {
   if (value !== undefined) {
     half.relay = { ...half.relay, press: 0 }
     write(half)
+    rejoin(half)
     return
   }
   for (const key of [RELAY_KEYS.battle, RELAY_KEYS.choice, RELAY_KEYS.sent]) half.store.remove(key)
@@ -149,13 +168,50 @@ function onChoice(half: Half, value: unknown): void {
   half.store.set(RELAY_KEYS.sent, sent)
 }
 
+/**
+ * What the client says of its user when the add-on finds it: the old client's `app.user` (a
+ * Backbone model, `get('named')`), the new one's `PS.user.named`. The server's `|updateuser|` may
+ * have come before the add-on hooked `receive`; any other object says nothing.
+ */
+function userOfClient(client: unknown): TabUser {
+  const user = isRecord(client) ? client.user : undefined
+  if (!isRecord(user)) return 'unknown'
+  const { get } = user
+  const named: unknown =
+    typeof get === 'function' ? (get as (key: string) => unknown).call(user, 'named') : user.named
+  if (typeof named !== 'boolean') return 'unknown'
+  return named ? 'named' : 'guest'
+}
+
+/**
+ * The battle room in which the client holds an open request when the add-on finds it: both clients
+ * keep their rooms by ID in `rooms` (`app.rooms`, `PS.rooms`) and a battle room's open request in
+ * its `request`. The new client may join a battle and get its request before the add-on starts.
+ */
+function battleOfClient(client: unknown): string | undefined {
+  const rooms = isRecord(client) ? client.rooms : undefined
+  if (!isRecord(rooms)) return undefined
+  return Object.keys(rooms).find((id) => {
+    const room = rooms[id]
+    return BATTLE_ROOM.test(id) && isRecord(room) && isRecord(room.request)
+  })
+}
+
+/**
+ * Hooks the client. A battle whose request the client holds already came before the hook, its
+ * join unheard: the tab asks to join it again.
+ */
 function hook(half: Half, win: ShowdownWindow): boolean {
   const client = clientOf(win)
   if (client === undefined) return false
   half.client = client
+  if (half.relay.user === 'unknown') half.relay = { ...half.relay, user: userOfClient(client) }
+  const missed = battleOfClient(client)
+  if (missed !== undefined) half.relay = missedJoin(half.relay, missed)
   wrapReceive(client, (text) => {
     change(half, relayed(half.relay, text))
   })
+  rejoin(half)
   return true
 }
 

@@ -1,17 +1,19 @@
-// The practice run (#178): a whole Gen 5 OU battle in Black 2 against the random player on the
-// local Showdown server, through the add-on, in headless Chromium. One context holds two tabs with
-// the script manager's stand-in (e2e/live-tabs.ts): the Showdown tab at the stand-in, and the Gen 5
-// page at `?live=1` on its dev server. The Showdown tab picks the first sample team, finds the
-// battle, picks the lead and reloads; the Gen 5 page joins, and the game plays every turn, the
+// The practice run (#178, #185): a whole Gen 5 OU battle in Black 2 against the random player on
+// the local Showdown server, through the add-on, in headless Chromium. One context holds two tabs
+// with the script manager's stand-in (e2e/live-tabs.ts): the Showdown tab, and the Gen 5 page at
+// `?live=1` on its dev server. The Showdown tab is our stand-in, or with `--client old|new`
+// Showdown's own client served on the build machine, each through its driver
+// (gen5-live-practice-driver.ts). It takes the first sample team, starts the battle against the
+// random player and picks the lead; the Gen 5 page joins, and the game plays every turn, the
 // near player's picks made in its menus by a seed (gen5-live-practice-steps.ts). The Showdown tab
 // reloads, closes, ends with no warning and answers first, each at its turn
 // (gen5-live-practice-scenes.ts). At every menu both parties are read from main RAM and compared.
 // Showdown runs from its own copy of the checkout on its port, so the fetched checkout's config
 // stays as it was (checked by its hash). The guard sits in this process; the browser reaches the
-// two origins and the stand-in's socket alone. Frames go to the folder `--frames` names, never into
+// two origins and the Showdown tab's socket alone. Frames go to the folder `--frames` names, never into
 // the tracked tree (ADR 0002). Exit 1 on any miss, a request off the machine or storage left.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live-practice.ts [--frames <dir>] [--seed <n>]
-//        [--minutes 120]
+//        [--minutes 120] [--client stand-in|old|new]
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,6 +24,13 @@ import { runnerImport } from 'vite'
 
 import { openTabs } from '../e2e/live-tabs.ts'
 import { livePage, shot, waitFrames } from './gen5-live-page.ts'
+import {
+  type ClientChoice,
+  parseClient,
+  portsFor,
+  showdownSetup,
+  showdownTab,
+} from './gen5-live-practice-driver.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
 import { playMenu } from './gen5-live-practice-scenes.ts'
 import {
@@ -38,7 +47,6 @@ import {
   waitMenu,
   within,
 } from './gen5-live-practice-steps.ts'
-import { findBattle } from './gen5-live-practice-tabs.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pickDump, readNumbers } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
@@ -48,12 +56,9 @@ import { CHROMIUM_ARGS, PAGE_HOST, RUN_VIEWPORT, serve } from './gen5-shot-brows
 import { addonHeader, bundleAddon } from './live-addon.ts'
 import { refusedHost, unexpectedRefusals } from './live-refused.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from './live-serve.ts'
+import type * as LiveTeams from './live-teams.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
-/** The builders' ports (plan section 0): the Gen 5 dev server takes 5183 by itself. */
-const PORTS = { page: 5186, standIn: 5187, showdown: 5191 }
-const STAND_IN = `http://127.0.0.1:${String(PORTS.standIn)}`
-const SOCKET = `ws://127.0.0.1:${String(PORTS.standIn)}/showdown/websocket`
 const CHECKOUT_CONFIG = join(REPO_DIR, '.cache', 'showdown', 'server', 'config', 'config.js')
 /** The page's frames of the battle's last blocks: one every END_EVERY, END_SHOTS at most. */
 const END_EVERY = 90
@@ -88,6 +93,9 @@ async function ending(ctx: PracticeCtx): Promise<void> {
   if (left.length === 0) ctx.seen.add('storeEmpty')
   else miss(ctx, `the store still holds ${left.join(', ')}`)
   await pageShot(ctx, 'end')
+  await ctx.showdown.frame(ctx.s, ctx.frames, 'showdown-end').catch((error: unknown) => {
+    log(`no frame of the Showdown tab at the end: ${String(error)}`)
+  })
 }
 
 /** Join my battle, the dump, then every menu to the battle's end. */
@@ -175,20 +183,24 @@ interface Run {
   readonly seed: number
   readonly frames: string
   readonly deadline: number
+  readonly client: ClientChoice
+  readonly team: LiveTeams.PackedTeam
 }
 
 /** The browser's part: the two tabs, the battle, and the checks on what left the tabs. */
 async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
   const { code } = await bundleAddon()
-  const header = { pageOrigin: run.origin, practiceOrigin: STAND_IN, showdown: true }
+  const pageSocket = `ws://${PAGE_HOST}:${new URL(run.origin).port}/`
+  const setup = showdownSetup(run.client, run.origin, pageSocket)
+  const header = { pageOrigin: run.origin, ...setup.header, showdown: true }
   const script = addonHeader({ ...header, builtAt: Date.now() }) + code
   const browser = await chromium.launch({ args: CHROMIUM_ARGS })
   try {
-    const sockets = [SOCKET, `ws://${PAGE_HOST}:${new URL(run.origin).port}/`]
-    const options = { sockets, context: { viewport: RUN_VIEWPORT } }
-    const tabs = await openTabs(browser, script, [run.origin, STAND_IN], options)
-    const found = await findBattle(tabs, STAND_IN, run.frames)
-    log(`the Showdown tab is in its battle`)
+    const options = { sockets: setup.sockets, context: { viewport: RUN_VIEWPORT } }
+    const tabs = await openTabs(browser, script, setup.origins, options)
+    const showdown = showdownTab(run.client, setup.origin, run.team)
+    const found = await showdown.findBattle(tabs, run.frames)
+    log(`the Showdown tab (${run.client}) is in its battle ${found.room}`)
     let requests: RequestLog | undefined
     const p = await tabs.open(`${run.origin}/?live=1`, (tab) => {
       requests = watchPage(tab, run.origin)
@@ -197,7 +209,7 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
       ...found,
       tabs,
       p,
-      standIn: STAND_IN,
+      showdown,
       module,
       prng: module.practicePrng(run.seed),
       numbers: readNumbers(),
@@ -261,25 +273,37 @@ async function main(): Promise<void> {
       frames: { type: 'string', default: join(GEN5_PATHS.frames, 'live-practice') },
       seed: { type: 'string', default: '7' },
       minutes: { type: 'string', default: '120' },
+      client: { type: 'string', default: 'stand-in' },
     },
   })
+  const client = parseClient(values.client)
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
   const path = join(GEN5_PATHS.repo, 'scripts', 'gen5-live-practice-picks.ts')
   const runner = { configFile: false, logLevel: 'silent' } as const
   const { module } = await runnerImport<typeof Picks>(path, runner)
+  const teamsPath = join(GEN5_PATHS.repo, 'scripts', 'live-teams.ts')
+  const [team] = (await runnerImport<typeof LiveTeams>(teamsPath, runner)).module.packedTeams()
+  if (team === undefined) throw new Error('gen5-live-practice: no sample team')
   const seed = Number(values.seed)
   mkdirSync(values.frames, { recursive: true })
   const before = configHash()
-  log(`gen5-live-practice: seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`)
+  log(
+    `gen5-live-practice: client ${client}, seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`,
+  )
   const deadline = Date.now() + Number(values.minutes) * 60_000
   await buildLivePages(LIVE_FOLDERS.run)
-  const live = await startLive({ host: false, ports: PORTS, seed, folder: LIVE_FOLDERS.run })
+  const ports = portsFor(client)
+  const live = await startLive({ host: false, ports, seed, folder: LIVE_FOLDERS.run })
   watchdog(live, deadline)
+  if (client !== 'stand-in' && live.client === undefined) {
+    await stopLive(live)
+    throw new Error("gen5-live-practice: Showdown's client did not start; see the line above")
+  }
   const served = await serve(false)
   const origin = `http://${PAGE_HOST}:${String(served.port)}`
   try {
-    const run = { live, origin, dump, seed, frames: values.frames, deadline }
+    const run = { live, origin, dump, seed, frames: values.frames, deadline, client, team }
     process.exitCode = await inBrowser(run, module)
   } finally {
     await served.close()

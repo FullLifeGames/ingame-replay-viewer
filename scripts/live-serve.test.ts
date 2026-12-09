@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import type { Server } from 'node:http'
@@ -9,7 +10,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { PICKED_TEAM_PATH, PRACTICE_TEAMS_PATH } from '../src/web/practice/live-names.ts'
-import { LIVE_PORTS, liveRoutes, startStandIn } from './live-serve.ts'
+import { LIVE_PORTS, liveRoutes, startLiveClient, startStandIn } from './live-serve.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'live-serve-'))
 const servers: Server[] = []
@@ -62,12 +63,14 @@ function get(
   })
 }
 
-/** The page server's live routes alone; every other path answers 418. */
-async function pageServer(): Promise<number> {
+/** The page server's live routes alone, with Showdown's client on `clientPort` if given; every
+ * other path answers 418. */
+async function pageServer(clientPort?: number): Promise<number> {
   const routes = liveRoutes({
     addonCode: '/* the add-on */',
     builtAt: 0,
     standInPort: 5185,
+    ...(clientPort === undefined ? {} : { clientPort }),
     folder,
     gen5Folder: join(folder, 'gen5'),
   })
@@ -98,6 +101,17 @@ describe('the live routes of the page server', () => {
     expect(script.body.endsWith('/* the add-on */')).toBe(true)
     expect((await get(port, '/live/addon.user.js', 'evil/x')).status).toBe(400)
     expect((await get(port, '/live/addon.user.js', 'user@192.0.2.10')).status).toBe(400)
+  })
+
+  it('lists Showdown’s client on the build machine when it runs', async () => {
+    const script = await get(await pageServer(5189), '/live/addon.user.js', '192.0.2.10:5184')
+    const header = script.body.split('// ==/UserScript==')[0] ?? ''
+    expect(header.split('\n').filter((line) => line.startsWith('// @match'))).toEqual([
+      '// @match       http://192.0.2.10:5184/live/*',
+      '// @match       http://192.0.2.10:5185/*',
+      '// @match       http://192.0.2.10:5189/*',
+      '// @match       https://play.pokemonshowdown.com/*',
+    ])
   })
 
   it('answers the Gen 5 page at /live/ and the bare page beside it, and no other file', async () => {
@@ -152,8 +166,16 @@ async function standIn(picked: (index: number) => void = () => undefined) {
 }
 
 describe('the stand-in server', () => {
-  it('uses the three ports of the plan', () => {
-    expect(LIVE_PORTS).toEqual({ page: 5184, standIn: 5185, showdown: 5190 })
+  it('uses the four ports of the plan', () => {
+    expect(LIVE_PORTS).toEqual({ page: 5184, standIn: 5185, showdown: 5190, client: 5189 })
+  })
+
+  it('starts no server of Showdown’s client without its port, as the e2e runs', async () => {
+    const said: string[] = []
+    const ports = { page: 5186, standIn: 5187, showdown: 5191 }
+    const key = generateKeyPairSync('rsa', { modulusLength: 1024 }).privateKey
+    expect(await startLiveClient(ports, false, key, (line) => said.push(line))).toBeUndefined()
+    expect(said).toEqual([])
   })
 
   it('answers the stand-in under any battle address', async () => {
