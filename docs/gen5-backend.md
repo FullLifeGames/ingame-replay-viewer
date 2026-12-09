@@ -329,8 +329,8 @@ The practice battle lets the player try live play with no account and no host of
 | ---- | ------------------------------------------------------------------------------------------------------------------------- |
 | 5184 | The page server: the Gen 5 page at `/live/`, the bare live page at `/live/text.html`, the add-on at `/live/addon.user.js` |
 | 5185 | The stand-in for Showdown's client, at `/` and `/battle-*`                                                                |
-| 5190 | The local Showdown server, on loopback alone, with its random player Practice Foe                                         |
 | 5189 | Showdown's own client, once fetched and built (see "Showdown's own client" below)                                         |
+| 5190 | The local Showdown server, on loopback alone, with its random player Practice Foe                                         |
 
 `--host` lets the page server, the stand-in and Showdown's client answer on the network too. Ctrl-C ends them all.
 
@@ -354,7 +354,7 @@ Since #185 the build machine serves Showdown's own client beside the stand-in, s
   2. Build or import a Gen 5 OU team in the client's teambuilder. The two sample teams of `scripts/live-teams.ts` pass the server's validator. The client keeps its teams in the browser's storage.
   3. Challenge Practice Foe to Gen 5 OU with that team. Practice Foe accepts every challenge and brings a sample team of its own. Or a second player challenges from a private window or another browser.
   4. On the live page, pick the dump and press Join my battle, then pick the lead in the client.
-- **What it lacks.** Pokémon sprites, trainer avatars and sounds live on Showdown's site and not in the client's source, so the client shows none and plays none. The news panel says "[failed to retrieve news]", and "Upload and share replay" fails: the build machine has no replay server.
+- **What it lacks.** Pokémon sprites, trainer avatars and sounds live on Showdown's site and not in the client's source, so the client shows none and plays none. The news panel says "[failed to retrieve news]". "Upload and share replay" sends `/savereplay`, and the local server, which has no replay database, posts the replay to its login server, a closed port on loopback. The post fails, and the pinned server goes on as if it had worked: both clients show "Your replay has been uploaded!" with the address `https://replay.pokemonshowdown.com/undefined`. Showdown's replay site never got the replay.
 - **The licences page.** Both footers link `/licences.html`. It offers the archives of the client and the server at their pins and lists the edit list rule by rule (`docs/gen5-licences.md`, "Showdown's own client").
 - **A join before the name.** After a reload, or in a tab opened at the battle's address, the client joins its battle as soon as its socket opens, while it is a guest. A battle open to spectators sends the guest the spectators' log, and once the name comes back the server sends the player's request and no new log. The add-on reads in the Showdown tab whether the client has its name. When the player's request comes in a battle the tab joined as a guest, the add-on drops the spectators' messages and sends `/leave` and `/join` for that battle, once. The server answers the second join with the player's own log (`src/live/follow.ts`, `src/web/addon/showdown.ts`). The new client opens its socket before the page has loaded, and the add-on starts only once it has, so after a reload the add-on may miss the battle's join, and the request too. When it hears the request without the join, or finds the client holding a request in a battle's room when it starts, it sends the same two commands for that battle. The add-on sends the two commands only while a press of Join my battle counts. Showdown's own site runs the same client code, so the rejoin covers a reload on that site; no run has tried it against the site.
 
@@ -383,7 +383,7 @@ On 6 December 2026 the run played its battle whole on the build machine in 52 mi
 
 On 9 December 2026 the run with `--client old` played its battle whole on the build machine in 73 minutes: 32 turns, 38 menus, 191 keys and 33 taps. Both parties matched the request and the backend at all 38 menus, every scene came, and Practice Foe won. The browser aborted nothing, and the guard refused the two hosts above and no other. Earlier runs with the old client met the join before the name (see "Showdown's own client"), first after the reload and then in the reopened tab. In the reopened tab the guest's line reached the client before the add-on hooked it, so the add-on now asks the client for its name when it hooks.
 
-<!-- 185-9b: the new client's run -->
+On 9 December 2026 the run with `--client new` played its battle whole on the build machine in 89 minutes: 32 turns, 38 menus, 191 keys and 33 taps, as many as with the old client. Both parties matched the request and the backend at all 38 menus, every scene came, and Practice Foe won. The browser aborted nothing, and the guard refused the two hosts above and no other. An earlier run with the new client stalled after the reload, since the add-on missed the battle's join and sent no command for the pick; the add-on now joins the battle again when it misses the join (see "Showdown's own client", "A join before the name").
 
 ### The change check
 
