@@ -18,7 +18,7 @@ const pressed = (press: number, ...texts: string[]): Relay =>
 
 describe('the battle the relay follows', () => {
   // Scene: the add-on runs on every page of Showdown's client and hears chat rooms, private
-  // messages and the global room; none of it reaches a relay.
+  // messages and the global room; none of it reaches a relay but the user's name.
   it('passes nothing of a chat room, a private message or the global room', () => {
     const outside = [
       '|pm|~|Alice|hi',
@@ -28,9 +28,9 @@ describe('the battle the relay follows', () => {
       '>battle-Gen5OU-1000000001\n|c|Alice|hi',
       `>${ROOM}`,
     ]
-    expect(after(...outside)).toBe(NO_RELAY)
+    expect(after(...outside)).toEqual({ ...NO_RELAY, user: 'named' })
     const others = [...outside, at(OTHER)(JOIN), at(OTHER)(MOVE)]
-    expect(others.reduce(relayed, OPEN)).toBe(OPEN)
+    expect(others.reduce(relayed, OPEN)).toEqual({ ...OPEN, user: 'named' })
     expect(after(at(`${ROOM}-pw1234`)(JOIN)).room).toBe(`${ROOM}-pw1234`)
   })
 

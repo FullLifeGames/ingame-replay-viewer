@@ -1,11 +1,12 @@
 // The add-on's half in the player's Showdown tab. It hooks the client's own `receive`, keeps the
 // messages of the battle it follows (`src/live/follow.ts`), writes them for our page once the
-// player pressed "Join my battle", and hands each choice of our page to the client's own `send`.
+// player pressed "Join my battle", and hands each choice of our page to the client's own `send`,
+// as it does the leave and the join that bring the player's own battle after a guest's join.
 // Past its start it runs on no timer.
 
 import { mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
-import { relayed } from '../../live/follow'
+import { rejoinOf, relayed } from '../../live/follow'
 import {
   battleValue,
   closing,
@@ -116,11 +117,24 @@ function write(half: Half): void {
   if (claim !== undefined) half.store.set(RELAY_KEYS.battle, { ...value, claim })
 }
 
+/**
+ * Has the client leave its battle and join it again, once, when it joined as a guest and got the
+ * watcher's battle (`src/live/follow.ts`); only while a press of "Join my battle" counts, as with
+ * every command the add-on sends.
+ */
+function rejoin(half: Half): void {
+  if (wantedAt(half) === undefined) return
+  const { relay, commands } = rejoinOf(half.relay)
+  half.relay = relay
+  for (const command of commands) half.client?.send(command.text, command.room)
+}
+
 function change(half: Half, relay: Relay): void {
   if (relay === half.relay) return
   if (relay.joins !== half.relay.joins) half.joined = half.clock.now()
   half.relay = relay
   write(half)
+  rejoin(half)
 }
 
 /**
@@ -131,6 +145,7 @@ function onWanted(half: Half, value: unknown): void {
   if (value !== undefined) {
     half.relay = { ...half.relay, press: 0 }
     write(half)
+    rejoin(half)
     return
   }
   for (const key of [RELAY_KEYS.battle, RELAY_KEYS.choice, RELAY_KEYS.sent]) half.store.remove(key)

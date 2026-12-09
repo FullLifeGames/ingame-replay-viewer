@@ -61,6 +61,9 @@ export interface SentValue {
   readonly refused?: Refusal
 }
 
+/** What the server last said of the tab's user: a guest, a name, or nothing yet. */
+export type TabUser = 'unknown' | 'guest' | 'named'
+
 /** What a Showdown tab holds of its battle. */
 export interface Relay {
   readonly room?: string | undefined
@@ -76,10 +79,18 @@ export interface Relay {
   readonly ended: boolean
   /** The server asked the player for a choice in this room: the player plays the battle. */
   readonly mine: boolean
+  readonly user: TabUser
+  /** The battle's last join came while the tab's user was a guest: a watcher's battle. */
+  readonly watched: boolean
+  /**
+   * The tab must leave its battle and join it again to get the player's own (`src/live/follow.ts`):
+   * `due` until the add-on sent the two commands, `sent` after; it writes nothing meanwhile.
+   */
+  readonly rejoin?: 'due' | 'sent' | undefined
 }
 
-/** A command for Showdown's client, with the room it goes to. */
-interface Command {
+/** A command for Showdown's client, with the room it goes to; `''` is the global room. */
+export interface Command {
   readonly room: string
   readonly text: string
 }
@@ -99,6 +110,8 @@ export const NO_RELAY: Relay = {
   joins: 0,
   ended: false,
   mine: false,
+  user: 'unknown',
+  watched: false,
 }
 
 /** How long a press of "Join my battle" lets the battle out. */
@@ -114,7 +127,14 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
 /** The value for `irv-battle`, or none while the tab follows no battle of the player's. */
-export function battleValue({ room, messages, state, mine }: Relay): BattleValue | undefined {
+export function battleValue({
+  room,
+  messages,
+  state,
+  mine,
+  rejoin,
+}: Relay): BattleValue | undefined {
+  if (rejoin !== undefined) return undefined
   if (room === undefined ? state !== 'unknown-client' : !mine) return undefined
   return { version: RELAY_VERSION, ...(room === undefined ? {} : { room }), messages, state }
 }
