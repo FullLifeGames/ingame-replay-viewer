@@ -1,0 +1,116 @@
+import type { Page } from '@playwright/test'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { PRACTICE_FOE } from '../src/web/practice/live-names'
+import { clientFlow, teamKey } from './gen5-live-practice-client'
+import { packedTeams } from './live-teams'
+
+vi.mock('./gen5-page.ts', () => ({ log: () => undefined }))
+
+/** A tab that records each act on a locator by its selector path; `evaluate` runs in this
+ * process, against the globals the spec stubs. */
+function recordingTab() {
+  const acts: string[] = []
+  const act = (what: string) => {
+    acts.push(what)
+    return Promise.resolve()
+  }
+  const at = (path: string): unknown => ({
+    locator: (selector: string) => at(`${path} ${selector}`),
+    first: () => at(path),
+    filter: ({ hasText }: { hasText: string }) => at(`${path}:text(${hasText})`),
+    click: () => act(`click ${path}`),
+    fill: (value: string) => act(`fill ${path} = ${value}`),
+    pressSequentially: (value: string) => act(`type ${path} = ${value}`),
+    waitFor: () => act(`wait ${path}`),
+  })
+  const tab = {
+    locator: (selector: string) => at(selector),
+    evaluate: <A, R>(run: (arg: A) => R, arg: A) => Promise.resolve(run(arg)),
+  }
+  return { tab: tab as unknown as Page, acts }
+}
+
+const [first] = packedTeams()
+if (first === undefined) throw new Error('no sample team')
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+// Scene: the run plays in the new client; the client's origin gets the cookie that serves it.
+describe('the new client’s cookie', () => {
+  it('asks for the new client by preactalpha=1', () => {
+    expect(clientFlow('new').cookies).toEqual([{ name: 'preactalpha', value: '1' }])
+    expect(clientFlow('old').cookies).toEqual([])
+  })
+})
+
+// Scene: the new client's team dropdown picks the first sample team, the only team in its storage
+// for Gen 5 OU, by the key the client gives it.
+describe('teamKey', () => {
+  it('gives the first sample team the client’s key: its name as an ID', () => {
+    expect(teamKey(first)).toMatch(/^[a-z0-9]+$/)
+    expect(teamKey({ name: 'Starmie & Co.', team: 'x' })).toBe('starmieco')
+    expect(teamKey({ name: '!!', team: 'x' })).toBe('0')
+    expect(teamKey({ name: 'a'.repeat(50), team: 'x' })).toHaveLength(40)
+  })
+})
+
+// Scene: the player challenges Practice Foe in the new client as a player does: Find a user, the
+// user's Challenge, the format by its search in the challenge form, the sample team, Challenge.
+describe('the new client’s challenge', () => {
+  it('goes through Find a user, the challenge form and its format search', async () => {
+    vi.stubGlobal('BattleFormats', { gen5ou: { name: '[Gen 5] OU' } })
+    const { tab, acts } = recordingTab()
+    const frames: string[] = []
+    await clientFlow('new').challenge(
+      tab,
+      (name) => {
+        frames.push(name)
+        return Promise.resolve()
+      },
+      first,
+    )
+    const form = '#room-dm-practicefoe .challenge'
+    expect(acts).toEqual([
+      'click a.mainmenu[href="users"]:not(.disabled)',
+      `fill #room-users input[name="username"] = ${PRACTICE_FOE}`,
+      'click #room-users button[type="submit"]',
+      'click #room-users button[data-href="challenge-practicefoe"]',
+      `click ${form} button[name="format"]`,
+      'type #room-formatdropdown input[name="search"] = gen5ou',
+      'click #room-formatdropdown button.option[value="[Gen 5] OU"]',
+      `wait ${form} button[name="team"][value="${teamKey(first)}"]`,
+      `click ${form} button[type="submit"]`,
+    ])
+    expect(frames).toEqual(['client-challenge'])
+  })
+})
+
+// Scene: at Team Preview the player picks the first Pokémon as the lead; in the battle the move
+// buttons stand open at each turn's request.
+describe('the new client’s battle controls', () => {
+  it('names the lead and the move buttons of the battle room', () => {
+    const flow = clientFlow('new')
+    expect(flow.lead).toBe('.battle-controls .switchmenu button[data-cmd="/switch 1"]')
+    expect(flow.controls).toBe('.battle-controls button.movebutton[data-cmd^="/move "]')
+  })
+})
+
+// Scene: the Showdown tab chooses by itself, and the run reads the player's name from the client.
+describe('the new client’s send and name', () => {
+  it('sends a choice through PS.send for the battle room', async () => {
+    const send = vi.fn()
+    vi.stubGlobal('PS', { send, user: { name: 'Practice Player' } })
+    const { tab } = recordingTab()
+    await clientFlow('new').send(tab, '/choose move 1|3', 'battle-gen5ou-1')
+    expect(send).toHaveBeenCalledWith('/choose move 1|3', 'battle-gen5ou-1')
+  })
+
+  it('reads the name from PS.user', async () => {
+    vi.stubGlobal('PS', { send: vi.fn(), user: { name: 'Practice Player' } })
+    const { tab } = recordingTab()
+    await expect(clientFlow('new').name(tab)).resolves.toBe('Practice Player')
+  })
+})
