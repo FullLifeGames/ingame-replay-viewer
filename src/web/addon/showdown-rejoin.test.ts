@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { RELAY_VERSION } from '../../live/relay'
 import { startShowdownHalf } from './showdown'
-import { fakeClient, FakeWindow, inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from './testing'
+import { fakeClient, FakeWindow, inRoom, JOIN, liveTabs, MOVE, OTHER, ROOM, TURN } from './testing'
 
 const GUEST = '|updateuser| Guest 3|0|101|{"blockChallenges":false}'
 const NAMED = '|updateuser| Bob|1|101|{"blockChallenges":false}'
@@ -29,12 +29,14 @@ const GUEST_USER = {
 }
 
 /** Our page and a Showdown tab whose client is `app` (old) or `PS` (new), on one store; with
- * `guest`, the client says its user is a guest already when the add-on finds it. */
-function tabsWith(object: 'app' | 'PS', guest = false) {
+ * `guest`, the client says its user is a guest already when the add-on finds it, and `rooms` are
+ * the client's rooms then. */
+function tabsWith(object: 'app' | 'PS', guest = false, rooms?: Record<string, object>) {
   const tabs = liveTabs()
   const window = new FakeWindow()
   const fake = fakeClient()
   if (guest) Object.assign(fake.client, { user: GUEST_USER[object] })
+  if (rooms !== undefined) Object.assign(fake.client, { rooms })
   window[object] = fake.client
   startShowdownHalf(window, tabs.shared.tab(), tabs.clock, 'reloaded')
   const receive = (...texts: string[]) => {
@@ -86,6 +88,29 @@ describe.each(['app', 'PS'] as const)('the Showdown tab with %s', (object) => {
     const press = tabs.addon.choose('move 1|7')
     expect(tabs.sent()).toEqual([...AGAIN, ['/choose move 1|7', ROOM]])
     expect(tabs.addon.sent()).toEqual({ version: RELAY_VERSION, press })
+  })
+
+  // Scene: the reloaded client heard its battle's join and the player's request before the add-on
+  // hooked it (the new client loads its scripts long after its socket opened). The add-on hears
+  // nothing of the battle, but the client holds the open request in the battle's room.
+  it('joins again when the client holds a request before the add-on finds it', () => {
+    const rooms = { '': {}, lobby: { request: { rqid: 3 } }, [ROOM]: { request: { rqid: 7 } } }
+    const tabs = tabsWith(object, false, rooms)
+    expect(tabs.sent()).toEqual([])
+    tabs.addon.join()
+    expect(tabs.sent()).toEqual(AGAIN)
+    tabs.receive(NAMED, inRoom('|deinit'), inRoom('|request|null'), inRoom(JOIN), inRoom(MOVE))
+    expect(tabs.addon.battle()?.claim?.tab).toBe('reloaded')
+    const press = tabs.addon.choose('move 1|7')
+    expect(tabs.sent()).toEqual([...AGAIN, ['/choose move 1|7', ROOM]])
+    expect(tabs.addon.sent()).toEqual({ version: RELAY_VERSION, press })
+  })
+
+  // Scene: the player only watches a battle in the reloaded tab: its room holds no request.
+  it('asks for nothing when the client’s battle holds no request', () => {
+    const tabs = tabsWith(object, false, { [ROOM]: { request: null }, [OTHER]: {} })
+    tabs.addon.join()
+    expect(tabs.sent()).toEqual([])
   })
 
   // Scene: the tab joined as a guest while live play waits for its press; the press lets it out.

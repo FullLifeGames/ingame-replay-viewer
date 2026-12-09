@@ -6,8 +6,9 @@
 
 import { mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
-import { rejoinOf, relayed } from '../../live/follow'
+import { missedJoin, rejoinOf, relayed } from '../../live/follow'
 import {
+  BATTLE_ROOM,
   battleValue,
   closing,
   commandFor,
@@ -180,14 +181,35 @@ function userOfClient(client: unknown): TabUser {
   return named ? 'named' : 'guest'
 }
 
+/**
+ * The battle room in which the client holds an open request when the add-on finds it: both clients
+ * keep their rooms by ID in `rooms` (`app.rooms`, `PS.rooms`) and a battle room's open request in
+ * its `request`. The new client may join a battle and get its request before the add-on starts.
+ */
+function battleOfClient(client: unknown): string | undefined {
+  const rooms = isRecord(client) ? client.rooms : undefined
+  if (!isRecord(rooms)) return undefined
+  return Object.keys(rooms).find((id) => {
+    const room = rooms[id]
+    return BATTLE_ROOM.test(id) && isRecord(room) && isRecord(room.request)
+  })
+}
+
+/**
+ * Hooks the client. A battle whose request the client holds already came before the hook, its
+ * join unheard: the tab asks to join it again.
+ */
 function hook(half: Half, win: ShowdownWindow): boolean {
   const client = clientOf(win)
   if (client === undefined) return false
   half.client = client
   if (half.relay.user === 'unknown') half.relay = { ...half.relay, user: userOfClient(client) }
+  const missed = battleOfClient(client)
+  if (missed !== undefined) half.relay = missedJoin(half.relay, missed)
   wrapReceive(client, (text) => {
     change(half, relayed(half.relay, text))
   })
+  rejoin(half)
   return true
 }
 

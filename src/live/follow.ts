@@ -118,16 +118,23 @@ const holds = ({ mine, ended, state }: Relay): boolean =>
   mine && !ended && (state === 'playing' || state === 'reload')
 
 /**
+ * The relay of the player's battle in `room` whose join the tab never heard: it asks to join that
+ * battle again. The tab keeps its count of presses and joins and what it knows of its user.
+ */
+export function missedJoin({ press, joins, user }: Relay, room: string): Relay {
+  return { ...NO_RELAY, press, joins, user, room, state: 'reload', mine: true, rejoin: 'due' }
+}
+
+/**
  * The relay after a message of another battle room: its join starts a candidate in its place, and
- * a request to the player without the join asks to join that battle again. The tab keeps its count
- * of presses and joins and what it knows of its user; any other text of that room is ignored.
+ * a request to the player without the join asks to join that battle again (`missedJoin`); any
+ * other text of that room is ignored.
  */
 function elsewhere(relay: Relay, room: string, body: string): Relay {
   const { press, joins, user } = relay
   const message = messageOf(body)
   if (message.joins) return messaged({ ...NO_RELAY, press, joins, user }, room, body)
-  if (!asksPlayer(message)) return relay
-  return { ...NO_RELAY, press, joins, user, room, state: 'reload', mine: true, rejoin: 'due' }
+  return asksPlayer(message) ? missedJoin(relay, room) : relay
 }
 
 /** The relay after one text the Showdown client receives, with its room line. Once the tab asked
