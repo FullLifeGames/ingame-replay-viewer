@@ -85,30 +85,26 @@ describe('the battle the relay follows', () => {
 
   // Scene: the player's battle opened before the add-on hooked the client, or a second battle of
   // theirs shows after the first ended without its join.
-  it('asks for a reload only for the player’s battle that came without its join', () => {
+  it('asks to join again only for the player’s battle that came without its join', () => {
     expect(after(inRoom(TURN))).toBe(NO_RELAY)
     const part = after(inRoom(TURN), inRoom(MOVE))
-    expect(battleValue(part)).toEqual({
-      version: RELAY_VERSION,
-      room: ROOM,
-      messages: [],
-      state: 'reload',
-    })
-    expect(part.mine).toBe(true)
+    expect(battleValue(part)).toBeUndefined()
+    expect(part).toMatchObject({ room: ROOM, state: 'reload', mine: true, rejoin: 'due' })
     expect(relayed(part, inRoom(JOIN))).toMatchObject({ messages: [JOIN], state: 'playing' })
     const late = pressed(2, inRoom(JOIN), inRoom(MOVE), inRoom(WIN), at(OTHER)(MOVE))
     expect(late).toMatchObject({ room: OTHER, messages: [], state: 'reload', press: 2 })
+    expect(late.rejoin).toBe('due')
   })
 
-  // Scene: the player's second battle showed without its join, and the tab asks for a reload. The
-  // player plays that battle to its end in Showdown without the reload. The tab holds it and goes on
-  // asking: the next battle's join waits for the reload or for the room to go.
-  it('holds a battle that asks for a reload past its end', () => {
+  // Scene: the player's second battle showed without its join, and the tab waits to join it again.
+  // The player plays that battle to its end in Showdown first. The tab holds it: the next battle's
+  // join waits for that battle's own join or for the room to go.
+  it('holds a battle that waits for its join past its end', () => {
     const third = at('battle-gen5ou-1000000003')
     const late = pressed(2, inRoom(JOIN), inRoom(MOVE), inRoom(WIN), at(OTHER)(MOVE))
     const over = relayed(late, at(OTHER)(WIN))
     expect(over).toBe(late)
-    expect(battleValue(over)).toMatchObject({ room: OTHER, state: 'reload' })
+    expect(battleValue(over)).toBeUndefined()
     expect(relayed(over, third(JOIN))).toBe(over)
     const reloaded = relayed(over, at(OTHER)(JOIN))
     expect(reloaded).toMatchObject({ room: OTHER, messages: [JOIN], state: 'playing' })

@@ -63,6 +63,45 @@ describe('a battle joined before the tab’s name', () => {
   })
 })
 
+// Scene: the player reloads their Showdown tab during a battle, and the client joins the battle of
+// its address before the add-on hooks it (the new client connects before DOMContentLoaded). The tab
+// hears the name and the player's request, but never the join: it asks to join again.
+describe('a battle whose join the tab missed', () => {
+  const MISSED = [NAMED, inRoom('|j|☆Bob'), inRoom(MOVE)]
+
+  it('hands the page nothing and asks to join again once', () => {
+    const missed = after(...MISSED)
+    expect(battleValue(missed)).toBeUndefined()
+    expect(commandsOf(missed)).toEqual([
+      { room: '', text: `/leave ${ROOM}` },
+      { room: '', text: `/join ${ROOM}` },
+    ])
+    expect(commandsOf(rejoinOf(missed).relay)).toEqual([])
+  })
+
+  it('follows the battle from the join that comes back', () => {
+    const sent = rejoinOf(after(...MISSED)).relay
+    const back = [inRoom('|deinit'), inRoom('|request|null'), inRoom(JOIN), inRoom(MOVE)].reduce(
+      relayed,
+      sent,
+    )
+    expect(battleValue(back)).toMatchObject({
+      room: ROOM,
+      messages: [JOIN, MOVE],
+      state: 'playing',
+    })
+    expect(back.requestId).toBe(7)
+  })
+
+  // Scene: the tab waits for a press of Join my battle, and the battle closes meanwhile.
+  it('lets a battle go that closes before it asked to join again', () => {
+    const gone = relayed(after(...MISSED), inRoom('|deinit'))
+    expect(gone.state).toBe('gone')
+    expect(gone.rejoin).toBeUndefined()
+    expect(commandsOf(gone)).toEqual([])
+  })
+})
+
 describe('a battle joined after the tab’s name', () => {
   // Scene: the player challenges from Showdown's home page, named; their battle opens.
   it('asks for no new join', () => {

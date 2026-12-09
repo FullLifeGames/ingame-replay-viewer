@@ -22,9 +22,10 @@ export const RELAY_KEYS = {
 
 /**
  * `reload`: the server asked the player for a choice in a battle whose join the tab never received,
- * so the tab must load the battle anew; it holds that battle, past its end too, until a join or the
- * room goes (`src/live/follow.ts`). `gone`: the server has no such battle or the tab left it. `closed`: the tab was closed. `unknown-client`: the
- * add-on found no Showdown client to hook.
+ * so the tab must load the battle anew: it joins it again (`rejoin`) and holds that battle, past its
+ * end too, until a join or the room goes (`src/live/follow.ts`). The page still reads the state, as
+ * an earlier add-on wrote it. `gone`: the server has no such battle or the tab left it. `closed`:
+ * the tab was closed. `unknown-client`: the add-on found no Showdown client to hook.
  */
 export type RelayState = 'playing' | 'reload' | 'gone' | 'closed' | 'unknown-client'
 
@@ -83,8 +84,9 @@ export interface Relay {
   /** The battle's last join came while the tab's user was a guest: a watcher's battle. */
   readonly watched: boolean
   /**
-   * The tab must leave its battle and join it again to get the player's own (`src/live/follow.ts`):
-   * `due` until the add-on sent the two commands, `sent` after; it writes nothing meanwhile.
+   * The tab must leave its battle and join it again to get the player's own, after a watcher's join
+   * or none it heard (`src/live/follow.ts`): `due` until the add-on sent the two commands, `sent`
+   * after; it writes nothing meanwhile.
    */
   readonly rejoin?: 'due' | 'sent' | undefined
 }

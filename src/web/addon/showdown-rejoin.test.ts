@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { RELAY_VERSION } from '../../live/relay'
 import { startShowdownHalf } from './showdown'
 import { fakeClient, FakeWindow, inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from './testing'
 
@@ -40,7 +41,7 @@ function tabsWith(object: 'app' | 'PS', guest = false) {
     for (const text of texts) fake.client.receive(text)
   }
   const sent = () => fake.sent.map(({ args }) => args)
-  return { addon: tabs.addon, receive, sent }
+  return { addon: tabs.addon, receive, sent, tabs }
 }
 
 // Scene: the player reloads their Showdown tab during live play. The client joins the battle
@@ -67,6 +68,24 @@ describe.each(['app', 'PS'] as const)('the Showdown tab with %s', (object) => {
     tabs.receive(GUEST, NAMED, inRoom(JOIN), inRoom(MOVE))
     expect(tabs.sent()).toEqual([])
     expect(tabs.addon.battle()).toMatchObject({ messages: [JOIN, MOVE] })
+  })
+
+  // Scene: the player reloads the Showdown tab at a menu of the game. The client joins the battle
+  // before the add-on hooks it, so the reloaded tab hears the request without its join, while the
+  // battle in the store carries the old tab's claim. The page's next pick must still go out.
+  it('joins again when it missed the join, and sends the page’s pick', () => {
+    const tabs = tabsWith(object)
+    tabs.addon.join()
+    tabs.tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.tabs.showdownStore.close()
+    tabs.tabs.clock.advance(1_000)
+    tabs.receive(NAMED, inRoom('|j|☆Bob'), inRoom(MOVE))
+    expect(tabs.sent()).toEqual(AGAIN)
+    tabs.receive(inRoom('|deinit'), inRoom('|request|null'), inRoom(JOIN), inRoom(MOVE))
+    expect(tabs.addon.battle()?.claim?.tab).toBe('reloaded')
+    const press = tabs.addon.choose('move 1|7')
+    expect(tabs.sent()).toEqual([...AGAIN, ['/choose move 1|7', ROOM]])
+    expect(tabs.addon.sent()).toEqual({ version: RELAY_VERSION, press })
   })
 
   // Scene: the tab joined as a guest while live play waits for its press; the press lets it out.
