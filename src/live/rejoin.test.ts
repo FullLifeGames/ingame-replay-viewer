@@ -62,6 +62,18 @@ describe('a battle joined before the tab’s name', () => {
     expect(elsewhere.room).toBe(ROOM)
   })
 
+  // Scene: the add-on sent the leave and the join, and the server refuses the join. The tab lets
+  // the battle go, so the next battle of the player's can reach the page.
+  it.each([
+    ['refused', '|noinit|joinfailed|You are banned from this room.'],
+    ['gone', `|noinit|nonexistent|The room "${ROOM}" does not exist.`],
+  ])('lets the battle go when its join again is %s', (_, line) => {
+    const failed = relayed(rejoinOf(after(...RACED)).relay, inRoom(line))
+    expect(failed).toMatchObject({ room: ROOM, state: 'gone', rejoin: undefined })
+    const other = 'battle-gen5ou-1000000002'
+    expect(relayed(failed, `>${other}\n${JOIN}`).room).toBe(other)
+  })
+
   // Scene: the tab waits for a press of Join my battle, and the battle ends in Showdown meanwhile.
   it('lets a battle go that ends before it asked to join again', () => {
     const over = relayed(after(...RACED), inRoom('|\n|win|Alice'))

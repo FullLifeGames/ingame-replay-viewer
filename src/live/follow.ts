@@ -28,11 +28,14 @@ function battleOf(text: string): { room: string; body: string } | undefined {
     : undefined
 }
 
-/** What a message that begins with `|noinit|` or `|deinit` means: the battle is gone, or nothing. */
-function noticeOf(body: string): 'gone' | 'nothing' | undefined {
+/**
+ * What a message that begins with `|deinit` or `|noinit|` says: the tab left the room (`left`), the
+ * room does not exist (`gone`), or the server refused the tab's join (`refused`).
+ */
+function noticeOf(body: string): 'left' | 'gone' | 'refused' | undefined {
   const [, kind, reason] = (body.split('\n', 1)[0] ?? '').split('|')
-  if (kind === 'deinit') return 'gone'
-  if (kind === 'noinit') return reason === 'nonexistent' ? 'gone' : 'nothing'
+  if (kind === 'deinit') return 'left'
+  if (kind === 'noinit') return reason === 'nonexistent' ? 'gone' : 'refused'
   return undefined
 }
 
@@ -139,15 +142,32 @@ function elsewhere(relay: Relay, room: string, body: string): Relay {
   return asksPlayer(message) ? missedJoin(relay, room) : relay
 }
 
-/** The relay after a message of its own room. Once the tab asked to join its battle again, only
- * the join counts: the leave's `|deinit|` and `|request|null` do not. Before it asked, a `|deinit|`
+/** The relay of a battle that is gone for the tab: it writes that state and asks no join. */
+const letGo = (relay: Relay): Relay => ({
+  ...relay,
+  state: 'gone',
+  requestId: undefined,
+  rejoin: undefined,
+})
+
+/** The relay after a message of its own room once the tab asked to join it again: the join counts,
+ * and a `|noinit|` says the join failed and lets the battle go. The leave's `|deinit|` and
+ * `|request|null` do not count. */
+function rejoining(relay: Relay, room: string, body: string): Relay {
+  const notice = noticeOf(body)
+  if (notice === 'left') return relay
+  if (notice !== undefined) return letGo(relay)
+  return messageOf(body).joins ? messaged(relay, room, body) : relay
+}
+
+/** The relay after a message of its own room. Before the tab asked to join it again, a `|deinit|`
  * lets the battle go, and so does the battle's end: the server sends no request for an ended
  * battle, so a join then would bring nothing to play. */
 function ownRoom(relay: Relay, room: string, body: string): Relay {
+  if (relay.rejoin === 'sent') return rejoining(relay, room, body)
   const notice = noticeOf(body)
-  if (relay.rejoin === 'sent' && !messageOf(body).joins) return relay
-  if (relay.state === 'gone' || notice === 'nothing') return relay
-  if (notice === 'gone') return { ...relay, state: 'gone', requestId: undefined, rejoin: undefined }
+  if (relay.state === 'gone' || notice === 'refused') return relay
+  if (notice !== undefined) return letGo(relay)
   if (relay.rejoin === 'due' && endsIn(messageOf(body))) return followsNone(relay)
   return messaged(relay, room, body)
 }
