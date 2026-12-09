@@ -61,6 +61,13 @@ describe('a battle joined before the tab’s name', () => {
     const elsewhere = relayed(sent, `>${other}\n${JOIN}`)
     expect(elsewhere.room).toBe(ROOM)
   })
+
+  // Scene: the tab waits for a press of Join my battle, and the battle ends in Showdown meanwhile.
+  it('lets a battle go that ends before it asked to join again', () => {
+    const over = relayed(after(...RACED), inRoom('|\n|win|Alice'))
+    expect(over).toEqual({ ...NO_RELAY, user: 'named', joins: 1 })
+    expect(commandsOf(over)).toEqual([])
+  })
 })
 
 // Scene: the player reloads their Showdown tab during a battle, and the client joins the battle of

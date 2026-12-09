@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { relayed } from './follow'
+import { rejoinOf, relayed } from './follow'
 import { battleValue, NO_RELAY, RELAY_VERSION } from './relay'
 import type { Relay } from './relay'
 import { after, at, inRoom, JOIN, MOVE, OTHER, ROOM, TURN } from './testing'
@@ -97,19 +97,22 @@ describe('the battle the relay follows', () => {
   })
 
   // Scene: the player's second battle showed without its join, and the tab waits to join it again.
-  // The player plays that battle to its end in Showdown first. The tab holds it: the next battle's
-  // join waits for that battle's own join or for the room to go.
-  it('holds a battle that waits for its join past its end', () => {
-    const third = at('battle-gen5ou-1000000003')
+  // The player plays that battle to its end in Showdown first. The tab lets it go at its win or
+  // tie, so no later press joins an ended battle, and the next battle's join starts a candidate.
+  it.each([
+    ['win', WIN],
+    ['tie', '|\n|tie'],
+  ])('lets a battle that waits for its join go at its %s', (_, end) => {
+    const third = 'battle-gen5ou-1000000003'
     const late = pressed(2, inRoom(JOIN), inRoom(MOVE), inRoom(WIN), at(OTHER)(MOVE))
-    const over = relayed(late, at(OTHER)(WIN))
-    expect(over).toBe(late)
+    expect(relayed(late, at(OTHER)(TURN))).toBe(late)
+    expect(relayed(late, at(third)(JOIN))).toBe(late)
+    const over = relayed(late, at(OTHER)(end))
+    expect(over).toEqual({ ...NO_RELAY, press: 2, joins: 1 })
     expect(battleValue(over)).toBeUndefined()
-    expect(relayed(over, third(JOIN))).toBe(over)
-    const reloaded = relayed(over, at(OTHER)(JOIN))
-    expect(reloaded).toMatchObject({ room: OTHER, messages: [JOIN], state: 'playing' })
-    const gone = relayed(over, at(OTHER)('|deinit'))
-    expect(relayed(gone, third(JOIN))).toMatchObject({ messages: [JOIN], state: 'playing' })
+    expect(rejoinOf(over).commands).toEqual([])
+    const next = relayed(over, at(third)(JOIN))
+    expect(next).toMatchObject({ room: third, messages: [JOIN], state: 'playing', joins: 2 })
   })
 
   it('starts the list anew at a join', () => {

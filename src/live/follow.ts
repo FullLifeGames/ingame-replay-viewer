@@ -6,7 +6,7 @@
 // came while the tab's user was a guest brought the watcher's battle, and a request whose join the
 // tab never heard (the client joined before the add-on hooked it) brought none: at the player's
 // request the tab asks to leave and join again, and writes nothing until the player's own join
-// (W8-135). Pure: the add-on bundles this module, so it reads messages without the dex.
+// (W8-135) or until the battle ends before the add-on asked. Pure: the add-on bundles this module, so it reads messages without the dex.
 
 import { messageOf } from './message'
 import type { Message } from './message'
@@ -117,12 +117,15 @@ function messaged(relay: Relay, room: string, body: string): Relay {
 const holds = ({ mine, ended, state }: Relay): boolean =>
   mine && !ended && (state === 'playing' || state === 'reload')
 
+/** A tab that follows no battle, with its count of presses and joins and what it knows of its user. */
+const followsNone = ({ press, joins, user }: Relay): Relay => ({ ...NO_RELAY, press, joins, user })
+
 /**
  * The relay of the player's battle in `room` whose join the tab never heard: it asks to join that
  * battle again. The tab keeps its count of presses and joins and what it knows of its user.
  */
-export function missedJoin({ press, joins, user }: Relay, room: string): Relay {
-  return { ...NO_RELAY, press, joins, user, room, state: 'reload', mine: true, rejoin: 'due' }
+export function missedJoin(relay: Relay, room: string): Relay {
+  return { ...followsNone(relay), room, state: 'reload', mine: true, rejoin: 'due' }
 }
 
 /**
@@ -131,27 +134,31 @@ export function missedJoin({ press, joins, user }: Relay, room: string): Relay {
  * other text of that room is ignored.
  */
 function elsewhere(relay: Relay, room: string, body: string): Relay {
-  const { press, joins, user } = relay
   const message = messageOf(body)
-  if (message.joins) return messaged({ ...NO_RELAY, press, joins, user }, room, body)
+  if (message.joins) return messaged(followsNone(relay), room, body)
   return asksPlayer(message) ? missedJoin(relay, room) : relay
 }
 
-/** The relay after one text the Showdown client receives, with its room line. Once the tab asked
- * to join its battle again, only the join counts: the leave's `|deinit|` and `|request|null` do not.
- * Before it asked, a `|deinit|` lets the battle go. */
+/** The relay after a message of its own room. Once the tab asked to join its battle again, only
+ * the join counts: the leave's `|deinit|` and `|request|null` do not. Before it asked, a `|deinit|`
+ * lets the battle go, and so does the battle's end: the server sends no request for an ended
+ * battle, so a join then would bring nothing to play. */
+function ownRoom(relay: Relay, room: string, body: string): Relay {
+  const notice = noticeOf(body)
+  if (relay.rejoin === 'sent' && !messageOf(body).joins) return relay
+  if (relay.state === 'gone' || notice === 'nothing') return relay
+  if (notice === 'gone') return { ...relay, state: 'gone', requestId: undefined, rejoin: undefined }
+  if (relay.rejoin === 'due' && endsIn(messageOf(body))) return followsNone(relay)
+  return messaged(relay, room, body)
+}
+
+/** The relay after one text the Showdown client receives, with its room line. */
 export function relayed(relay: Relay, text: string): Relay {
   const battle = battleOf(text)
   if (!battle) return withUser(relay, text)
   const { room, body } = battle
-  const notice = noticeOf(body)
-  if (battle.room !== relay.room) {
-    return holds(relay) || notice !== undefined ? relay : elsewhere(relay, room, body)
-  }
-  if (relay.rejoin === 'sent' && !messageOf(body).joins) return relay
-  if (relay.state === 'gone' || notice === 'nothing') return relay
-  if (notice === 'gone') return { ...relay, state: 'gone', requestId: undefined, rejoin: undefined }
-  return messaged(relay, room, body)
+  if (room === relay.room) return ownRoom(relay, room, body)
+  return holds(relay) || noticeOf(body) !== undefined ? relay : elsewhere(relay, room, body)
 }
 
 /** The commands that make the client leave its battle and join it again, once, and the relay after
