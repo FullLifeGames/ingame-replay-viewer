@@ -289,7 +289,7 @@ The live page's press "Join my battle". Until it the Showdown tab lets nothing o
 _Avoid_: connect, attach
 
 **Practice battle**:
-A Gen 5 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. A stand-in page for Showdown's client plays the Showdown tab's part, with one of two sample teams.
+A Gen 5 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers one of two sample teams.
 _Avoid_: test battle, local match
 
 ## Gen 5

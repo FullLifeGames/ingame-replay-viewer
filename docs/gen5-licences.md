@@ -116,3 +116,31 @@ We wrote the decoder from these texts:
 - The section "LZMA2 format" of the English Wikipedia article "Lempel-Ziv-Markov chain algorithm": LZMA2's chunk layout. We took the layout's facts from it, and no code or text.
 
 The builders of the decoder did not open `extract7z.js`, the LZMA SDK's code, any npm package of a 7z or LZMA decoder, or the planner's probe script, which they only ran. They checked the decoder against that probe: for all four fetched cores, every unpacked file had the same SHA-256. A spec unpacks the four cores with our decoder and finds the commits of melonDS and RetroArch in them; CI runs it on the fetched packages.
+
+## Showdown's own client
+
+Since #185 the build machine serves Showdown's own client for live play, on a server and a port of its own (`scripts/live-client-serve.ts`; `docs/gen5-backend.md`, "Showdown's own client"). It is another program than the Gen 5 page, so it has a licences page of its own instead of rows in the Gen 5 page's manifest.
+
+The client is under the GNU Affero General Public License, version 3 (AGPL-3.0): its `LICENSE`, its `package.json` and its README say so. Its build compiles two modules of Showdown's server and builds its data files from the server's data, and the server is under the MIT licence. We read the licences this way:
+
+- We send the client's built code to each browser, so the client server offers the Corresponding Source itself (AGPL-3.0, section 6).
+- We change the client before its build, so the changed client offers its source to everyone who uses it over the network (section 13).
+- The server's parts in the build ask for the server's MIT notice.
+
+The client server answers `/licences.html`, and edit rule E6 links it from the footers of both clients. The page holds, in this order:
+
+1. what the server sends, under which licences, and the offer of the source;
+2. the viewer's commit that builds and changes the client, with a link to the repository at that commit, or the reason it names none: a tree with changes, or no git;
+3. the edit list: each rule's id, its words, what it finds and what it puts, and each file with its count of places;
+4. one line per source archive, the client's and the server's: its commit and how we know that commit, a link to the archive under `/source/`, its size, the SHA-256 of its tar and a link to the upstream repository at that commit;
+5. the leading comment of each file of `js/lib/` and `style/fonts/` the two pages load, and of each style sheet that loads a font, or a sentence for a file that opens with none;
+6. the licence texts: the AGPL from the client's `LICENSE` and the MIT text from the server's.
+
+Where it lives:
+
+- `scripts/live-client.ts` pins both sources by commit and tar hash. Its fetch places both archives in `.cache/showdown/sources/` through `placeArchive` of `scripts/gen5-sources.ts`, which checks each tar's SHA-256 against the pin.
+- `scripts/live-client-edits.ts` holds the edit list, which the fetch applies and the page prints.
+- `scripts/live-client-licences-read.ts` reads the inputs, and `scripts/live-client-licences.ts` builds the page and escapes every string it got from a file.
+- The client server builds the page once at its start and does not start when an archive or a licence text is missing. It answers `/source/<archive>` for the two archives alone.
+
+Nothing fetched is committed: not the archives, not the client's checkout, not its build.
