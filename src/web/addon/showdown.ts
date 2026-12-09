@@ -11,13 +11,14 @@ import {
   battleValue,
   closing,
   commandFor,
+  isRecord,
   isWanted,
   NO_RELAY,
   pressOf,
   RELAY_KEYS,
   reopened,
 } from '../../live/relay'
-import type { Relay } from '../../live/relay'
+import type { Relay, TabUser } from '../../live/relay'
 import type { Store } from './gm'
 
 export interface Clock {
@@ -164,10 +165,26 @@ function onChoice(half: Half, value: unknown): void {
   half.store.set(RELAY_KEYS.sent, sent)
 }
 
+/**
+ * What the client says of its user when the add-on finds it: the old client's `app.user` (a
+ * Backbone model, `get('named')`), the new one's `PS.user.named`. The server's `|updateuser|` may
+ * have come before the add-on hooked `receive`; any other object says nothing.
+ */
+function userOfClient(client: unknown): TabUser {
+  const user = isRecord(client) ? client.user : undefined
+  if (!isRecord(user)) return 'unknown'
+  const { get } = user
+  const named: unknown =
+    typeof get === 'function' ? (get as (key: string) => unknown).call(user, 'named') : user.named
+  if (typeof named !== 'boolean') return 'unknown'
+  return named ? 'named' : 'guest'
+}
+
 function hook(half: Half, win: ShowdownWindow): boolean {
   const client = clientOf(win)
   if (client === undefined) return false
   half.client = client
+  if (half.relay.user === 'unknown') half.relay = { ...half.relay, user: userOfClient(client) }
   wrapReceive(client, (text) => {
     change(half, relayed(half.relay, text))
   })

@@ -21,11 +21,19 @@ const AGAIN = [
   [`/join ${ROOM}`, ''],
 ]
 
-/** Our page and a Showdown tab whose client is `app` (old) or `PS` (new), on one store. */
-function tabsWith(object: 'app' | 'PS') {
+/** Each client's own word on its user, as the add-on finds it: a guest's. */
+const GUEST_USER = {
+  app: { get: (key: string) => (key === 'named' ? false : undefined) },
+  PS: { named: false },
+}
+
+/** Our page and a Showdown tab whose client is `app` (old) or `PS` (new), on one store; with
+ * `guest`, the client says its user is a guest already when the add-on finds it. */
+function tabsWith(object: 'app' | 'PS', guest = false) {
   const tabs = liveTabs()
   const window = new FakeWindow()
   const fake = fakeClient()
+  if (guest) Object.assign(fake.client, { user: GUEST_USER[object] })
   window[object] = fake.client
   startShowdownHalf(window, tabs.shared.tab(), tabs.clock, 'reloaded')
   const receive = (...texts: string[]) => {
@@ -69,5 +77,22 @@ describe.each(['app', 'PS'] as const)('the Showdown tab with %s', (object) => {
     tabs.addon.join()
     expect(tabs.sent()).toEqual(AGAIN)
     expect(tabs.addon.battle()).toBeUndefined()
+  })
+
+  // Scene: under load the client's first message, the guest's |updateuser|, comes before the
+  // add-on finds the client; the client's own user still says guest.
+  it('takes the guest from the client when it missed the server’s word', () => {
+    const tabs = tabsWith(object, true)
+    tabs.addon.join()
+    tabs.receive(...RACED.slice(1))
+    expect(tabs.addon.battle()).toBeUndefined()
+    expect(tabs.sent()).toEqual(AGAIN)
+  })
+
+  it('asks for nothing when the client says nothing of its user and no name line came', () => {
+    const tabs = tabsWith(object)
+    tabs.addon.join()
+    tabs.receive(...RACED.slice(1))
+    expect(tabs.sent()).toEqual([])
   })
 })
