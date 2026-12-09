@@ -12,6 +12,10 @@ export const AUTOCONFIG_MARKERS = [
  * `/~~<ID>/action.php`. */
 export const CLIENT_SERVER_ID = 'local'
 
+/** The cookie by which Showdown's site serves the new client at any room's address; both clients
+ * set it from their options, and the practice run sets it for a run in the new client. */
+export const NEW_CLIENT_COOKIE = { name: 'preactalpha', value: '1' } as const
+
 /** Our lines: the same file serves every address, so the client talks to the server it came from.
  * No `httpport`, so the new client keeps to plain HTTP; not registered, so the old client joins
  * none of Showdown's rooms. */

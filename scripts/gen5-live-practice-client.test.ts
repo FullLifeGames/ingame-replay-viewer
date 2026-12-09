@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PRACTICE_FOE } from '../src/web/practice/live-names'
 import { clientFlow, teamKey } from './gen5-live-practice-client'
+import { NEW_CLIENT_COOKIE } from './live-client-config'
 import { packedTeams } from './live-teams'
 
 vi.mock('./gen5-page.ts', () => ({ log: () => undefined }))
@@ -42,6 +43,7 @@ afterEach(() => {
 describe('the new client’s cookie', () => {
   it('asks for the new client by preactalpha=1', () => {
     expect(clientFlow('new').cookies).toEqual([{ name: 'preactalpha', value: '1' }])
+    expect(clientFlow('new').cookies).toEqual([NEW_CLIENT_COOKIE])
     expect(clientFlow('old').cookies).toEqual([])
   })
 })

@@ -12,6 +12,7 @@ import { toID } from '@pkmn/dex'
 import type { Tabs } from '../e2e/live-tabs.ts'
 import { PRACTICE_FOE, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
 import type { BattleFound, RealClient, ShowdownTab } from './gen5-live-practice-driver.ts'
+import { NEW_CLIENT_COOKIE } from './live-client-config.ts'
 import { closeTab, crashTab, tabShot } from './gen5-live-practice-tabs.ts'
 import { log } from './gen5-page.ts'
 import type { PackedTeam } from './live-teams.ts'
@@ -134,7 +135,7 @@ const FLOWS: Record<RealClient, ClientFlow> = {
     name: (s) => s.evaluate(() => (globalThis as unknown as ClientScope).app.user.get('name')),
   },
   new: {
-    cookies: [{ name: 'preactalpha', value: '1' }],
+    cookies: [NEW_CLIENT_COOKIE],
     challenge: newChallenge,
     lead: '.battle-controls .switchmenu button[data-cmd="/switch 1"]',
     // The scenes come at a turn's request, where the move buttons stand (src/panel-battle.tsx).

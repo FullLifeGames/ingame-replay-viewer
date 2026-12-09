@@ -26,7 +26,7 @@ import {
 } from './gen5-files.ts'
 import type { RepoGit } from './gen5-licences-read.ts'
 import { archiveName } from './gen5-manifest.ts'
-import { CLIENT_SERVER_ID } from './live-client-config.ts'
+import { CLIENT_SERVER_ID, NEW_CLIENT_COOKIE } from './live-client-config.ts'
 import { PLAY } from './live-client-edits.ts'
 import { clientLicencesHtml } from './live-client-licences.ts'
 import { CLIENT_ARCHIVES, readClientLicences } from './live-client-licences-read.ts'
@@ -43,7 +43,7 @@ const PAGES = { old: 'index-old.html', new: 'index-new.html' } as const
 /** Showdown's rule for its index pages (.htaccess at the pin): /oldclient opens the old client,
  * the cookie the new one at any room, these addresses the new one always, any room the old one. */
 const OLD_ALWAYS = /^\/oldclient$/
-const NEW_COOKIE = 'preactalpha=1'
+const NEW_COOKIE = `${NEW_CLIENT_COOKIE.name}=${NEW_CLIENT_COOKIE.value}`
 const NEW_ALWAYS =
   /^\/(?:newclient|preactalpha|preactbeta|beta|dev|development|login|users|(?:dm|challenge|user|viewuser|ladder)-[a-z0-9-]*)$/
 const ROOM = /^\/(?:|[A-Za-z0-9][A-Za-z0-9-]*)$/
