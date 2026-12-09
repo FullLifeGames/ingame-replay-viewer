@@ -153,6 +153,26 @@ describe('the licences page', () => {
     }
   })
 
+  it('shows what a rule finds as its text when plain, else as its pattern, both escaped', () => {
+    const itemOf = (page: string, id: string) =>
+      page.slice(page.indexOf(`id="edit-${id}"`)).split('<ul>')[0]
+    const client = ['https://$', '{Config.routes.client}'].join('')
+    expect(itemOf(html, 'E1')).toContain(`finds the text <code>${client}</code>`)
+    expect(itemOf(html, 'E1b')).toContain(
+      'finds the text <code>&#39;https://&#39; + Config.routes.client</code>',
+    )
+    expect(itemOf(html, 'E3')).toContain(
+      'finds the pattern <code>(?:https:)?\\/\\/play\\.pokemonshowdown\\.com\\/</code>',
+    )
+    const rule = { id: 'X', words: 'Invented', files: { a: 1 }, put: '<i>' }
+    const input = readClientLicences(paths, clean)
+    const plain = clientLicencesHtml({ ...input, edits: [{ ...rule, find: /<b> & \./g }] })
+    expect(itemOf(plain, 'X')).toContain('finds the text <code>&lt;b&gt; &amp; .</code>')
+    const pattern = clientLicencesHtml({ ...input, edits: [{ ...rule, find: /<b>+/g }] })
+    expect(itemOf(pattern, 'X')).toContain('finds the pattern <code>&lt;b&gt;+</code>')
+    expect(itemOf(pattern, 'X')).toContain('puts <code>&lt;i&gt;</code>')
+  })
+
   it('offers both archives with commit, basis, tar hash, size and upstream link', () => {
     expect(CLIENT_ARCHIVES).toEqual([CLIENT_SOURCE, SERVER_SOURCE])
     for (const [source, size] of [

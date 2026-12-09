@@ -8,7 +8,7 @@ import { archiveName, type Source, VIEWER_REPOSITORY } from './gen5-manifest.ts'
 import { archiveHref } from './gen5-files.ts'
 import { escapeHtml, link, pre, short } from './gen5-html.ts'
 import { CLIENT_SOURCE, SERVER_SOURCE } from './live-client.ts'
-import type { EditRule } from './live-client-edits.ts'
+import { type EditRule, literalText } from './live-client-edits.ts'
 import type { ClientLicencesInput, LoadedFile, ViewerCommit } from './live-client-licences-read.ts'
 
 const treeOf = (repository: string, commit: string) => `${repository}/tree/${commit}`
@@ -40,11 +40,19 @@ ${viewerLine(input.viewer)}
 
 const places = (count: number) => `${String(count)} ${count === 1 ? 'place' : 'places'}`
 
+/** What a rule finds: the text itself when it finds one string as it is, else its pattern. */
+function findsWhat(find: RegExp): string {
+  const text = literalText(find)
+  return text === undefined
+    ? `the pattern <code>${escapeHtml(find.source)}</code>`
+    : `the text <code>${escapeHtml(text)}</code>`
+}
+
 function editItem(rule: EditRule): string {
   const files = Object.entries(rule.files).map(
     ([file, count]) => `<li><code>${escapeHtml(file)}</code>: ${places(count)}</li>`,
   )
-  return `<li id="edit-${escapeHtml(rule.id)}"><b>${escapeHtml(rule.id)}</b>: ${escapeHtml(rule.words)}. It finds <code>${escapeHtml(rule.find.source)}</code> and puts <code>${escapeHtml(rule.put)}</code> in:
+  return `<li id="edit-${escapeHtml(rule.id)}"><b>${escapeHtml(rule.id)}</b>: ${escapeHtml(rule.words)}. It finds ${findsWhat(rule.find)} and puts <code>${escapeHtml(rule.put)}</code> in:
 <ul>
 ${files.join('\n')}
 </ul></li>`

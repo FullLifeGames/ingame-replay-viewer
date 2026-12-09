@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { applyEdits, EDITS, editClient, replaceSites } from './live-client-edits.ts'
+import { applyEdits, EDITS, editClient, literalText, replaceSites } from './live-client-edits.ts'
 import type { EditRule } from './live-client-edits.ts'
 
 const PLAY = 'play.pokemonshowdown.com'
@@ -93,6 +93,14 @@ describe('the edit list', () => {
   it('replaces each counted site', () => {
     const { before, after } = invented()
     expect(applyEdits(before)).toEqual(after)
+  })
+
+  it('reads the text a pattern finds when it finds one string as it is', () => {
+    expect(literalText(/a\.b\/\(c\)/g)).toBe('a.b/(c)')
+    expect(literalText(new RegExp('https://x', 'g'))).toBe('https://x')
+    for (const pattern of [/a.b/g, /(?:a)?b/g, /\/\//gi, /a\.b/]) {
+      expect(literalText(pattern)).toBeUndefined()
+    }
   })
 
   it('makes the origin checks hold on a port over plain HTTP', () => {

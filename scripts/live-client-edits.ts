@@ -29,6 +29,13 @@ const SRC = `${PLAY}/src`
 /** A global pattern that finds `text` as it is. */
 const literal = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
 
+/** The text `pattern` finds when it finds that one string as it is, as `literal` builds it. */
+export function literalText(pattern: RegExp): string | undefined {
+  const text = pattern.source.replace(/\\(.)/g, '$1')
+  const built = literal(text)
+  return built.source === pattern.source && built.flags === pattern.flags ? text : undefined
+}
+
 /** Showdown's site with or without a scheme, which the client's pages and styles load from. */
 const SHOWDOWN_SITE = /(?:https:)?\/\/play\.pokemonshowdown\.com\//g
 
