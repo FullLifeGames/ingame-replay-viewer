@@ -141,6 +141,6 @@ Where it lives:
 - `scripts/live-client.ts` pins both sources by commit and tar hash. Its fetch places both archives in `.cache/showdown/sources/` through `placeArchive` of `scripts/gen5-sources.ts`, which checks each tar's SHA-256 against the pin.
 - `scripts/live-client-edits.ts` holds the edit list, which the fetch applies and the page prints.
 - `scripts/live-client-licences-read.ts` reads the inputs, and `scripts/live-client-licences.ts` builds the page and escapes every string it got from a file.
-- The client server builds the page once at its start and does not start when an archive or a licence text is missing. It answers `/source/<archive>` for the two archives alone.
+- The client server builds the page once at its start and does not start when an archive or a licence text is missing. That stops live play with an error that names the missing file, the stand-in included, so the client never runs without its source. It answers `/source/<archive>` for the two archives alone.
 
 Nothing fetched is committed: not the archives, not the client's checkout, not its build.
