@@ -22,28 +22,21 @@ import { entryConstant } from '../src/gen5/entry-field.ts'
 import { nameUnits } from '../src/gen5/game-string.ts'
 import { NICKNAME, nameRoom } from '../src/gen5/pkm-members.ts'
 import { MECHANICS, type Mechanic, NAME_KINDS } from './gen5-newer-kinds.ts'
+import { masked, type ReplayMetadata, replayMetadata } from './replay-metadata.ts'
 
 /** The numbers the count reads: the nickname member and the terminator. */
 export type NewerNumbers = Pick<Bw2Numbers, 'pkm' | 'entry'>
 
-interface NewerEntry {
-  readonly id: string
-  /** Showdown's format id, such as `gen9ou`, or `unknown`. */
-  readonly format: string
-  /** The upload day, `YYYY-MM-DD` in UTC, or `unknown`. */
-  readonly date: string
-}
-
 /** One replay's newer content by kind, or why it does not build. */
 export type NewerReplay =
-  | (NewerEntry & {
+  | (ReplayMetadata & {
       readonly covered: boolean
       readonly newer: Readonly<Record<NameKind, readonly string[]>>
       readonly mechanics: readonly Mechanic[]
       /** The newer species, by @pkmn's name, whose shown name a party nickname cuts. */
       readonly pastRoom: readonly string[]
     })
-  | (NewerEntry & { readonly refused: string })
+  | (ReplayMetadata & { readonly refused: string })
 
 interface Tally {
   readonly names: Record<NameKind, Set<string>>
@@ -199,24 +192,10 @@ function tallyOf(script: BattleScript): Tally {
   return tally
 }
 
-/** The entry's fields of a replay JSON as far as it holds them. */
-function entryOf(json: unknown): NewerEntry {
-  const fields = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
-  const text = (value: unknown) => (typeof value === 'string' ? value : 'unknown')
-  const time = fields.uploadtime
-  const date =
-    typeof time === 'number' ? new Date(time * 1000).toISOString().slice(0, 10) : 'unknown'
-  return { id: text(fields.id), format: text(fields.formatid), date }
-}
-
-/** `text` with each of `names` masked as `<player>`. */
-const masked = (text: string, names: readonly string[]) =>
-  names.reduce((done, name) => (name === '' ? done : done.split(name).join('<player>')), text)
-
 /** One replay JSON's newer content on `numbers`; a replay that does not build is refused with
  * the reason, its players' names masked. */
 export function newerOf(json: unknown, numbers: NewerNumbers): NewerReplay {
-  const entry = entryOf(json)
+  const entry = replayMetadata(json)
   let players: readonly string[] = []
   try {
     const replay = readReplay(json)
