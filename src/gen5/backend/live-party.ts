@@ -157,7 +157,7 @@ function farShown(script: BattleScript): Shown[] {
   const rest = preview.filter((_, i) => i !== at)
   return [
     { member, set, side: 'far', line: lead[1] },
-    ...rest.map((one) => unshown(script, 'far', one, { moves: [] })),
+    ...rest.map((one) => unshown(script, 'far', { member: one, set: { moves: [] } })),
   ]
 }
 

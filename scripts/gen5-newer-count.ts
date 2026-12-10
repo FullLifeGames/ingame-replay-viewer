@@ -1,8 +1,8 @@
 // The newer content of one replay of Gen 6 to 9 (#169, borrowed slots): every species, move,
 // ability and item the log names that @pkmn's Gen 5 data lacks, the mechanics Black 2 has no
 // look for (Mega Evolution, Z-Moves, Dynamax, Terastallization), and the newer species whose
-// shown name a party nickname cuts. The shown name is the log's for a member sent in, else its
-// base species', as the backend's party writes it. A replay holding none of these is covered by
+// shown name a party nickname cuts. The shown name comes from the backend's party
+// (`shownMembers` in src/gen5/backend/teams.ts). A replay holding none of these is covered by
 // Gen 5 content. Names come from the battle script: both teams, Team Preview, open team sheets
 // and every event's move, item, ability and effect, so a called move, Struggle or a fifth move
 // counts too. A move @pkmn flags as a Max Move or a Z-Move counts under its mechanic, not as a
@@ -16,7 +16,7 @@ import type { BattleScript, ScriptEvent } from '../src/script/events.ts'
 import { readReplay } from '../src/script/replay.ts'
 import type { Effect, SheetMember } from '../src/script/types.ts'
 import { gen5, type NameKind } from '../src/gen5/backend/names.ts'
-import { firstSwitchIns } from '../src/gen5/backend/teams.ts'
+import { shownMembers } from '../src/gen5/backend/teams.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { entryConstant } from '../src/gen5/entry-field.ts'
 import { nameUnits } from '../src/gen5/game-string.ts'
@@ -139,38 +139,21 @@ function addTeams(tally: Tally, script: BattleScript): void {
 
 const sorted = (names: Set<string>) => [...names].sort((a, b) => a.localeCompare(b))
 
-/** A member's species and the name the game shows for it. */
-interface ShownName {
-  readonly species: string
-  readonly name: string
-}
-
+/** A species' base form's name in any generation, as @pkmn's dex gives it. */
 const baseOf = (species: string) => Dex.species.get(species).baseSpecies
 
-/** Each member's shown name as the backend's party writes it (teams.ts): the log's for a member
- * sent in, else its base species', also for a member that Team Preview alone shows. */
-function shownNames(script: BattleScript): ShownName[] {
-  return (['near', 'far'] as const).flatMap((side) => {
-    const team = script.teams[side]
-    const sent = firstSwitchIns(script, side)
-    const bases = new Set(team.map((member) => baseOf(member.species)))
-    const shown = team.map(({ species, name }, i) => ({
-      species,
-      name: sent.has(i) ? name : baseOf(species),
-    }))
-    const rest = (script.preview?.[side] ?? []).filter(
-      (member) => !bases.has(baseOf(member.species)),
-    )
-    return [...shown, ...rest.map(({ species }) => ({ species, name: baseOf(species) }))]
-  })
-}
+/** Each party member, with the name the game shows, by the backend's rule (`shownMembers`). */
+const shownOf = (script: BattleScript) =>
+  (['near', 'far'] as const).flatMap((side) =>
+    shownMembers(script, side, [], baseOf).map(({ member }) => member),
+  )
 
 /** The newer species whose shown name passes the nickname room on `numbers`. */
 function pastRoomOf(script: BattleScript, numbers: NewerNumbers): string[] {
   const room = nameRoom(numbers.pkm, NICKNAME)
   const terminator = entryConstant(numbers.entry, 'CHAR_EOM')
   const past = new Set<string>()
-  for (const { species, name } of shownNames(script)) {
+  for (const { species, name } of shownOf(script)) {
     if (GEN5_TABLES.species.get(species) !== undefined) continue
     if (nameUnits(name, room, terminator).cut) past.add(Dex.species.get(species).name)
   }
