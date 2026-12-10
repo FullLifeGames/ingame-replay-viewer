@@ -144,6 +144,15 @@ const EFFECTS = replayJson(
   ]),
 )
 
+// Urshifu-Rapid-Strike under its default name, Ting-Lu under a long nickname, and
+// Ogerpon-Wellspring in the back, never sent in.
+const SHOWN = replayJson('gen9ou-9', 9, [
+  ...preview(['Urshifu-Rapid-Strike, M', 'Ogerpon-Wellspring, F'], ['Ting-Lu']),
+  '|switch|p1a: Urshifu|Urshifu-Rapid-Strike, M|100/100',
+  '|switch|p2a: Vessel of Ruin|Ting-Lu|100/100',
+  '|turn|1',
+])
+
 const NONE = { species: [], move: [], ability: [], item: [] }
 
 describe('the newer content of one replay', () => {
@@ -171,6 +180,20 @@ describe('the newer content of one replay', () => {
     expect(newerOf(GEN9, NUMBERS)).toMatchObject({
       newer: { species: ['Kingambit', 'Ting-Lu'] },
       pastRoom: ['Kingambit'],
+    })
+  })
+
+  it('measures the room on the name the game shows, and names the species', () => {
+    const room = nameRoom(NUMBERS.pkm, NICKNAME).room - 1
+    expect('Urshifu-Rapid-Strike'.length).toBeGreaterThan(room)
+    expect('Urshifu'.length).toBeLessThanOrEqual(room)
+    expect('Ogerpon-Wellspring'.length).toBeGreaterThan(room)
+    expect('Ogerpon'.length).toBeLessThanOrEqual(room)
+    expect('Ting-Lu'.length).toBeLessThanOrEqual(room)
+    expect('Vessel of Ruin'.length).toBeGreaterThan(room)
+    expect(newerOf(SHOWN, NUMBERS)).toMatchObject({
+      newer: { species: ['Ogerpon-Wellspring', 'Ting-Lu', 'Urshifu-Rapid-Strike'] },
+      pastRoom: ['Ting-Lu'],
     })
   })
 

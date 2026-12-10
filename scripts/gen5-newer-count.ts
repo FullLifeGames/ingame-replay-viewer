@@ -1,11 +1,13 @@
 // The newer content of one replay of Gen 6 to 9 (#169, borrowed slots): every species, move,
 // ability and item the log names that @pkmn's Gen 5 data lacks, the mechanics Black 2 has no
-// look for (Mega Evolution, Z-Moves, Dynamax, Terastallization), and the newer species whose name
-// a party nickname cuts. A replay holding none of these is covered by Gen 5 content. Names come
-// from the battle script: both teams, Team Preview, open team sheets and every event's move,
-// item, ability and effect, so a called move, Struggle or a fifth move counts too. A move @pkmn
-// flags as a Max Move or a Z-Move counts under its mechanic, not as a move. Pure: the replay JSON
-// and the numbers come in, @pkmn's names go out, and nothing of the numbers.
+// look for (Mega Evolution, Z-Moves, Dynamax, Terastallization), and the newer species whose
+// shown name a party nickname cuts. The shown name is the log's for a member sent in, else its
+// base species', as the backend's party writes it. A replay holding none of these is covered by
+// Gen 5 content. Names come from the battle script: both teams, Team Preview, open team sheets
+// and every event's move, item, ability and effect, so a called move, Struggle or a fifth move
+// counts too. A move @pkmn flags as a Max Move or a Z-Move counts under its mechanic, not as a
+// move. Pure: the replay JSON and the numbers come in, @pkmn's names go out, and nothing of the
+// numbers.
 import { toID } from '@pkmn/data'
 import { Dex } from '@pkmn/dex'
 
@@ -14,6 +16,7 @@ import type { BattleScript, ScriptEvent } from '../src/script/events.ts'
 import { readReplay } from '../src/script/replay.ts'
 import type { Effect, SheetMember } from '../src/script/types.ts'
 import { gen5, type NameKind } from '../src/gen5/backend/names.ts'
+import { firstSwitchIns } from '../src/gen5/backend/teams.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { entryConstant } from '../src/gen5/entry-field.ts'
 import { nameUnits } from '../src/gen5/game-string.ts'
@@ -37,7 +40,7 @@ export type NewerReplay =
       readonly covered: boolean
       readonly newer: Readonly<Record<NameKind, readonly string[]>>
       readonly mechanics: readonly Mechanic[]
-      /** The newer species, by @pkmn's name, that a party nickname cuts. */
+      /** The newer species, by @pkmn's name, whose shown name a party nickname cuts. */
       readonly pastRoom: readonly string[]
     })
   | (NewerEntry & { readonly refused: string })
@@ -141,6 +144,46 @@ function addTeams(tally: Tally, script: BattleScript): void {
   }
 }
 
+const sorted = (names: Set<string>) => [...names].sort((a, b) => a.localeCompare(b))
+
+/** A member's species and the name the game shows for it. */
+interface ShownName {
+  readonly species: string
+  readonly name: string
+}
+
+const baseOf = (species: string) => Dex.species.get(species).baseSpecies
+
+/** Each member's shown name as the backend's party writes it (teams.ts): the log's for a member
+ * sent in, else its base species', also for a member that Team Preview alone shows. */
+function shownNames(script: BattleScript): ShownName[] {
+  return (['near', 'far'] as const).flatMap((side) => {
+    const team = script.teams[side]
+    const sent = firstSwitchIns(script, side)
+    const bases = new Set(team.map((member) => baseOf(member.species)))
+    const shown = team.map(({ species, name }, i) => ({
+      species,
+      name: sent.has(i) ? name : baseOf(species),
+    }))
+    const rest = (script.preview?.[side] ?? []).filter(
+      (member) => !bases.has(baseOf(member.species)),
+    )
+    return [...shown, ...rest.map(({ species }) => ({ species, name: baseOf(species) }))]
+  })
+}
+
+/** The newer species whose shown name passes the nickname room on `numbers`. */
+function pastRoomOf(script: BattleScript, numbers: NewerNumbers): string[] {
+  const room = nameRoom(numbers.pkm, NICKNAME)
+  const terminator = entryConstant(numbers.entry, 'CHAR_EOM')
+  const past = new Set<string>()
+  for (const { species, name } of shownNames(script)) {
+    if (GEN5_TABLES.species.get(species) !== undefined) continue
+    if (nameUnits(name, room, terminator).cut) past.add(Dex.species.get(species).name)
+  }
+  return sorted(past)
+}
+
 function tallyOf(script: BattleScript): Tally {
   const tally: Tally = {
     names: { species: new Set(), move: new Set(), ability: new Set(), item: new Set() },
@@ -170,8 +213,6 @@ function entryOf(json: unknown): NewerEntry {
 const masked = (text: string, names: readonly string[]) =>
   names.reduce((done, name) => (name === '' ? done : done.split(name).join('<player>')), text)
 
-const sorted = (names: Set<string>) => [...names].sort((a, b) => a.localeCompare(b))
-
 /** One replay JSON's newer content on `numbers`; a replay that does not build is refused with
  * the reason, its players' names masked. */
 export function newerOf(json: unknown, numbers: NewerNumbers): NewerReplay {
@@ -180,13 +221,12 @@ export function newerOf(json: unknown, numbers: NewerNumbers): NewerReplay {
   try {
     const replay = readReplay(json)
     players = replay.players
-    const tally = tallyOf(buildBattleScript(replay.log))
-    const room = nameRoom(numbers.pkm, NICKNAME)
-    const terminator = entryConstant(numbers.entry, 'CHAR_EOM')
+    const script = buildBattleScript(replay.log)
+    const tally = tallyOf(script)
     const newer = Object.fromEntries(
       NAME_KINDS.map((kind) => [kind, sorted(tally.names[kind])]),
     ) as Record<NameKind, string[]>
-    const pastRoom = newer.species.filter((name) => nameUnits(name, room, terminator).cut)
+    const pastRoom = pastRoomOf(script, numbers)
     const mechanics = MECHANICS.filter((mechanic) => tally.mechanics.has(mechanic))
     const covered = mechanics.length === 0 && NAME_KINDS.every((kind) => newer[kind].length === 0)
     return { ...entry, covered, newer, mechanics, pastRoom }
