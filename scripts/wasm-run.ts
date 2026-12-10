@@ -35,15 +35,9 @@ import {
 } from './rom-shot-run.ts'
 import type { ProgressLayout, ToolOutput } from './rom-shot-run.ts'
 import type { Scene } from './rom-shot-scenes.ts'
-import {
-  parseShotArgs,
-  planStreams,
-  readFrames,
-  reportRun,
-  withEveryTestReplay,
-  withHeldB,
-} from './rom-shot.ts'
+import { parseShotArgs, planStreams, readFrames, reportRun, withHeldB } from './rom-shot.ts'
 import type { ShotPlan } from './rom-shot.ts'
+import { withEveryTestReplay } from './rom-shot-replays.ts'
 import { describeSlot, GBA_ROM_BASE, loadSlotLayout, SLOT_SYMBOL } from './rom-slot.ts'
 import { sanitizedDir, wasmPaths, wasmRoots } from './wasm-compile.ts'
 import type { Sanitizer } from './wasm-compile.ts'
