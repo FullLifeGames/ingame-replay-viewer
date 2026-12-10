@@ -1,18 +1,18 @@
 # Newer formats in Black 2: the spike on borrowed slots (#169)
 
-Black 2 plays replays of Gen 1 to 5 and refuses a newer one. The backend stops on a battle outside `PLAYED_GENS` (`src/gen5/backend/replay.ts`) and on any species, move, ability or item that @pkmn's Gen 5 data lacks (`src/gen5/backend/names.ts`). A borrowed slot would show a newer Pokémon, move, ability or item in the place of one the replay does not use (`GLOSSARY.md`, "Borrowed slot"). #169 tried that in wave 8, lane a of stage 9, on 9 and 10 December 2026, in two steps: a probe in Black 2 (USA) from the user's dump, and a count over 20 public Gen 6 to 9 OU replays. This document gives the next gate the results and its options.
+Black 2 plays replays of Gen 1 to 5 and refuses a newer one. The backend stops on a battle outside `PLAYED_GENS` (`src/gen5/backend/replay.ts`), on any species, move or ability that @pkmn's Gen 5 data lacks (`src/gen5/backend/names.ts`), and on an item event that names an item Gen 5 lacks. A held item that Gen 5 lacks leaves its Pokémon holding none, with an `item` fallback (`src/gen5/backend/ruled-set.ts`). A borrowed slot would show a newer Pokémon, move, ability or item in the place of one the replay does not use (`GLOSSARY.md`, "Borrowed slot"). #169 tried that in wave 8, lane a of stage 9, on 9 and 10 December 2026, in two steps: a probe in Black 2 (USA) from the user's dump, and a count over 20 public Gen 6 to 9 OU replays. This document gives the next gate the results and its options.
 
 ## Verdict
 
 Each of the four kinds shows on one route at least. The probe tried two routes. Route R writes the emulator's copy of the cartridge in memory, and route M writes main RAM alone, as the backend does today.
 
-| Kind              | Route R, the cartridge copy                                                                                    | Route M, main RAM alone                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Pokémon (picture) | Shows: our test pattern stands in the borrowed Pokémon's place, in our colours, moving with its idle animation | Shape only: the pattern shows in the borrowed species' colours |
-| Pokémon (name)    | Shows: the party nickname, in the box and in every line                                                        | Shows, the same way                                            |
-| Ability           | Shows, from the renamed ability names                                                                          | Shows, drawn into the pop-up's bitmap                          |
-| Move              | Does not show: the "used" line comes from a file the probe left as it was                                      | Shows, through #118's overwrite of the text box line           |
-| Item              | Shows, from the renamed item names                                                                             | Shows, through the same overwrite, after a wait of 900 frames  |
+| Kind              | Route R, the cartridge copy                                                                                    | Route M, main RAM alone                                              |
+| ----------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Pokémon (picture) | Shows: our test pattern stands in the borrowed Pokémon's place, in our colours, moving with its idle animation | Shows the shape: the pattern stands in the borrowed species' colours |
+| Pokémon (name)    | Shows: the party nickname, in the box and in every line                                                        | Shows, the same way                                                  |
+| Ability           | Shows, from the renamed ability names                                                                          | Shows, drawn into the pop-up's bitmap                                |
+| Move              | Does not show: the "used" line comes from a file the probe left as it was                                      | Shows, through #118's overwrite of the text box line                 |
+| Item              | Shows, from the renamed item names                                                                             | Shows, through the same overwrite, with a wait of up to 900 frames   |
 
 Gen 5 content covers 0 of the 20 replays. 14 of them hold a Mega Evolution, a Z-Move or a Terastallization, and Black 2 has no look for any of the three. No borrowed slot gives them one.
 
@@ -29,7 +29,7 @@ Names:
 The picture:
 
 - `LoadMCSSGraphicsData` in `mcss.c` reads a Pokémon's picture from the cartridge, packed with LZ, and unpacks its characters and palette into main RAM. It queues `MCSS_LoadTask` as a V-blank task, which copies the characters to texture memory in the V-blank's first lines and frees them. The battle's sprite system runs no task manager of its own (`btlv_mcss.c`).
-- The probe watched that load. Once per send-in a frame boundary falls between the unpack and the copy, and at that boundary the characters sit in main RAM. The page reaches main RAM and no video memory (`docs/gen5-spike.md`, "The HP numbers (#119)").
+- The probe watched that load. At each of the two opening send-ins it watched, a frame boundary fell between the unpack and the copy, and at that boundary the characters sat in main RAM. A third sprite, most likely a trainer's picture, loaded twice, and its second load showed no such boundary; no run named that sprite. The page reaches main RAM and no video memory (`docs/gen5-spike.md`, "The HP numbers (#119)").
 - The cells, their animation and the sprite's bin file stay the borrowed species'. A picture of ours shows inside the borrowed species' cells alone, at the screen place of each cell's quad, and sways with that species' idle animation.
 - The emulator's heap holds the cartridge image beside main RAM. The page's scan meets it and leaves it out (`src/gen5/main-ram.ts`). melonDS reads the cartridge from such a copy when the game asks for a file: the game showed what the probe wrote there after the boot.
 
@@ -56,9 +56,9 @@ The probe ran four times, two runs a route with one retry each. The first run of
 
 ## The count
 
-`node scripts/gen5-newer.ts <folder>` reads every replay JSON in a folder and prints Markdown: for each replay the newer species, moves, abilities and items, the mechanics, and the newer species whose name passes the nickname room. It takes the names from @pkmn's Gen 5 data, needs `build/gen5/bw2.json` for the nickname room, fetches nothing and prints no number of pokebw2.
+`node scripts/gen5-newer.ts <folder>` reads every replay JSON in a folder and prints Markdown. For each replay it counts the newer species, moves, abilities and items and the newer species whose shown name passes the nickname room, and names the mechanics. Below that it lists each name by kind with the replays that hold it. The shown name is the one the log gives a Pokémon: its nickname, or its base species where the player gave none, so a forme such as Urshifu-Rapid-Strike shows as Urshifu. A Pokémon never sent in goes by its base species, as the backend's party writes it. It takes the names from @pkmn's Gen 5 data, needs `build/gen5/bw2.json` for the nickname room, fetches nothing and prints no number of pokebw2.
 
-- **The pick.** The 5 newest public replays of each of `gen6ou`, `gen7ou`, `gen8ou` and `gen9ou` on the first page of Showdown's replay search, fetched on 9 December 2026 at one request a second, private and password replays skipped. Each of the 20 was uploaded on 9 December 2026, and each builds a battle script.
+- **The pick.** The 5 newest public replays of each of `gen6ou`, `gen7ou`, `gen8ou` and `gen9ou` on the first page of Showdown's replay search, fetched on 9 December 2026 at one request a second, private and password replays and the repository's test replays skipped. Showdown dates each of the 20 to 9 December 2026, and each builds a battle script.
   - Gen 6 OU: `gen6ou-2726700031`, `gen6ou-2726708751`, `gen6ou-2726712036`, `gen6ou-2726714817`, `gen6ou-2726718183`.
   - Gen 7 OU: `gen7ou-2726740866`, `gen7ou-2726748234`, `gen7ou-2726750575`, `gen7ou-2726751766`, `gen7ou-2726756542`.
   - Gen 8 OU: `gen8ou-2726499883`, `gen8ou-2726644959`, `gen8ou-2726650976`, `gen8ou-2726750859`, `gen8ou-2726751115`.
@@ -81,7 +81,7 @@ What the replays need most often:
 - **Abilities.** Beast Boost and Grassy Surge in 4 replays each, Supreme Overlord in 3; 9 newer abilities in all.
 - **Items.** Heavy-Duty Boots and Metagrossite in 4 replays each, Booster Energy and Latiasite in 3. Mega Stones make 11 of the 15 newer items.
 - **Mechanics.** Mega Evolution in 10 replays, Terastallization in 4, a Z-Move in 1.
-- **Past the nickname room.** 12 newer species in 8 replays, Corviknight in 4 of them and Raging Bolt, Slowking-Galar and Urshifu-Rapid-Strike in 3 each. The game would show each name cut short.
+- **Past the nickname room.** 7 newer species in 8 replays, Corviknight in 4 of them and Raging Bolt in 3. Two of the seven pass it under a nickname alone. The game shows each name cut short. A forme such as Slowking-Galar or Urshifu-Rapid-Strike shows under its base name, which fits.
 - **Beyond the count.** The counter leaves out types (the Fairy type and Tera types), field effects (5 replays start a terrain and 2 a snow), Primal Reversion and Ultra Burst. Black 2 has neither field effect.
 
 One replay, `gen8ou-2726644959`, holds nothing but newer names that fit their rooms.
@@ -95,7 +95,7 @@ One replay, `gen8ou-2726644959`, holds nothing but newer names that fit their ro
 - **Route R's work.** Code in the page that walks the cartridge's file table, unpacks and packs LZ and recodes name and message files at run time. The move message file's lines for each borrowed move. The copy melonDS reads.
 - **Route M's work.** One write at one frame boundary per send-in of a borrowed Pokémon, a palette write that takes, the small font's glyphs for the pop-up, and the longer wait for an item's line.
 - **The ADR question.** ADR 0007 says "Black 2/White 2 runs unmodified" and has the tool write into the game's memory. Route R writes the emulator's copy of the game image in memory. The dump on disk stays as it was, and the game reads changed files. Whether that counts as unmodified is the user's call at the gate; this spike changes no ADR.
-- **Licences.** Smogon's terms for its sprites. ADR 0002 keeps every sprite and everything from the dump out of the tree, so the page would fetch the pictures or build them at run time.
+- **Licences.** Smogon's terms govern its sprites. ADR 0002 keeps everything from the dump out of the tree. No sprite enters the tree either, so the page would fetch the pictures or build them at run time.
 
 ## Options for the gate
 
@@ -111,5 +111,6 @@ Recommendation: **c**. No borrowed slot gives the Mega, Z-Move or Tera that 14 o
 - Route M's colours: the palette's place, `pltt` or the blended copy. Not found.
 - Which of the two cartridge copies in the heap melonDS reads; the probe wrote both.
 - The pop-up's stripe did not show, while the name drawn with the font did.
-- The counter's upload day and its masking of players repeat `scripts/gen5-census-count.ts`'s, which exports neither.
 - The count leaves out types, terrains and snow as field effects, Primal Reversion, Ultra Burst and VGC formats.
+- The counter reads species from the teams, Team Preview and the sheets alone. A forme change into a newer forme and a name in a dropped line stay out, and its output does not list what it leaves out.
+- The command line's branches have no spec: a JSON that holds a list, and a folder with no replay.
