@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 
 import { REPO_DIR } from '../scripts/rom-paths.ts'
-import { replayFile } from '../scripts/rom-shot.ts'
+import { replayFile } from '../scripts/rom-shot-replays.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { replayLabel } from '../src/web/label.ts'
 

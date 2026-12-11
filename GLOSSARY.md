@@ -389,3 +389,7 @@ _Avoid_: warning
 **Printed line**:
 A line of the battle log that Black 2 has no message for and that the viewer prints in the game's own text box, in the game's font and at its pace: a forfeit or another note of the simulator, the winner, a tie. It shows in the game and so is no Gen 5 fallback.
 _Avoid_: injected line, fake message
+
+**Borrowed slot**:
+A Pokémon, move, ability or item that Black 2 holds and a replay does not use, which shows a newer one in its place: the newer one's name, and for a Pokémon a picture of its own. Its cry and stats stay the borrowed species'. #169 tried it in a spike, and no replay plays with one (`docs/gen5-newer.md`).
+_Avoid_: hijacked slot, replaced species, stand-in

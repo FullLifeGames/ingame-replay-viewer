@@ -24,6 +24,7 @@ The viewer plays Pokémon Showdown replays back inside real Pokémon games. A ga
 - `rom/gen5/`: the direct entry's routine (#97), a C file of ours that holds no number of the game and takes each one from its order block at run time. `scripts/gen5-routine.ts` builds it with the ARM compiler into `build/gen5/routine.json`, out of the tracked tree; CI builds nothing.
 - The direct entry's other parts: `src/gen5/direct-*.ts` plan it from power-on to the action menu, `src/gen5/pkm-*.ts` seal and open a party Pokémon, `scripts/gen5-bw2-pkm.ts` reads that format from pokebw2 by name, and `scripts/gen5-moment-team.ts` holds the moment script's team of twelve.
 - `scripts/gen5-replay.ts`: a test replay played whole in Black 2 from power-on, with its block report, its marks file and the comparison of two runs (#110, `docs/gen5-backend.md`).
+- `scripts/gen5-newer*.ts`: the count of what a Gen 6 to 9 replay holds that Gen 5 lacks (#169). `docs/gen5-newer.md` records it with the spike on borrowed slots.
 - `src/web/gen5/saves/`: the saves we made from New Game, the one kind of game file the tree may hold (ADR 0002, #78). `docs/gen5-save.md` records each one.
 - `test/fixtures/replays/`: the test replays as Showdown's replay JSON. Unit specs sit next to their source as `*.test.ts`.
 - `docs/waves/`: one booking per wave.

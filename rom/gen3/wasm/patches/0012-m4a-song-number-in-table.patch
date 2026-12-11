@@ -1,0 +1,55 @@
+The battle animation scripts of Phantom Force's and Shadow Force's hits run
+`playsewithpan SOUND_PAN_ATTACKER, SOUND_PAN_ATTACKER`: the pan stands where the song belongs,
+so m4aSongNumStart gets 0xFFC0, far past gSongTable's last entry, LAST_PHONEME_SONG. It reads a
+music player pointer from the bytes there. On the GBA that pointer lies in unmapped space,
+MPlayStart reads no ID_NUMBER through it and returns, and no sound plays. In the WebAssembly
+build the same pointer lies past the module's memory, and the read traps (#189). Under IRV_WASM
+m4aSongNumStart, m4aSongNumStartOrChange and m4aSongNumStop return for a song number past the
+table, so the module plays nothing there, as the GBA does.
+
+diff --git a/src/m4a.c b/src/m4a.c
+--- a/src/m4a.c
++++ b/src/m4a.c
+@@ -1,6 +1,9 @@
+ #include "global.h"
+ #include "gba/m4a_internal.h"
+ #include "global.h"
++#ifdef IRV_WASM
++#include "constants/songs.h"
++#endif
+ 
+ extern const u8 gCgb3Vol[];
+ 
+@@ -107,6 +110,10 @@ void m4aSoundMain(void)
+ 
+ void m4aSongNumStart(u16 n)
+ {
++#ifdef IRV_WASM
++    if (n > LAST_PHONEME_SONG)
++        return;
++#endif
+     const struct MusicPlayer *mplayTable = gMPlayTable;
+     const struct Song *songTable = gSongTable;
+     const struct Song *song = &songTable[n];
+@@ -117,6 +124,10 @@ void m4aSongNumStart(u16 n)
+ 
+ void m4aSongNumStartOrChange(u16 n)
+ {
++#ifdef IRV_WASM
++    if (n > LAST_PHONEME_SONG)
++        return;
++#endif
+     const struct MusicPlayer *mplayTable = gMPlayTable;
+     const struct Song *songTable = gSongTable;
+     const struct Song *song = &songTable[n];
+@@ -153,6 +164,10 @@ static void UNUSED m4aSongNumStartOrContinue(u16 n)
+ 
+ void m4aSongNumStop(u16 n)
+ {
++#ifdef IRV_WASM
++    if (n > LAST_PHONEME_SONG)
++        return;
++#endif
+     const struct MusicPlayer *mplayTable = gMPlayTable;
+     const struct Song *songTable = gSongTable;
+     const struct Song *song = &songTable[n];
