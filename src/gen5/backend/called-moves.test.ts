@@ -91,7 +91,7 @@ describe('Pursuit on a switch', () => {
   })
 
   // Scene: Tyranitar's U-turn hits first and Dugtrio's Pursuit catches it as it leaves. The
-  // server's order is not read yet (#159 D11): the activation says nothing.
+  // went-back line comes first instead of the recall line (#195, self-switch.test.ts).
   it('says no recall line for a Pokémon that its own move takes out', () => {
     const { opening } = written(
       '|move|p2a: Tyranitar|U-turn|p1a: Dugtrio',

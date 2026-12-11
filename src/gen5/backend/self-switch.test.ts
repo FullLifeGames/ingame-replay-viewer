@@ -47,6 +47,40 @@ describe('a switch that U-turn or Volt Switch makes', () => {
   )
 })
 
+// Scene: Dugtrio's U-turn hits Tyranitar, and Tyranitar's Pursuit catches Dugtrio as it leaves. The
+// went-back line is HandlerUturn's BattleHandler_Switch line, which ServerControl_SwitchOut puts
+// before it runs the Pursuit: the log's activation (line 3) writes it, and the switch writes
+// none (#195).
+describe("a U-turn under a foe's Pursuit", () => {
+  const OPEN = [
+    '|move|p1a: Dugtrio|U-turn|p2a: Tyranitar',
+    '|-damage|p2a: Tyranitar|80/100',
+    '|-activate|p1a: Dugtrio|move: Pursuit',
+    '|move|p2a: Tyranitar|Pursuit|p1a: Dugtrio|[from] Pursuit',
+  ]
+  const BACK = said('wentBack', 40, NEAR.client)
+
+  it('says the went-back line at the activation and leaves it out of the switch', () => {
+    const lines = [...OPEN, '|-damage|p1a: Dugtrio|60/100', `${SKARMORY_IN}|[from] U-turn`]
+    expect(writtenAt(3, ...lines).commands).toEqual([BACK])
+    expect(writtenAt(6, ...lines)).toEqual({
+      commands: [
+        ...switchOut,
+        cmd('SC_EFFECT_BY_POS', NEAR.pos, known(selfSwitchEffects.MOVE_U_TURN, 'MOVE_U_TURN')),
+        ...sendIn(NEAR, 1, 1),
+      ],
+      fallbacks: [],
+    })
+  })
+
+  it('says the line at the activation for a Pokémon that the Pursuit faints, with no recall', () => {
+    const lines = [...OPEN, '|-damage|p1a: Dugtrio|0 fnt', '|faint|p1a: Dugtrio']
+    const written = writtenAt(3, ...lines)
+    expect(written.commands).toEqual([BACK])
+    expect(writtenAt(7, ...lines).commands.map((one) => one.command)).not.toContain('SC_RECALL')
+  })
+})
+
 // Scene: Dugtrio passes to Skarmory. HandlerBatonPass sets the Baton Pass flag on Dugtrio
 // (scPut_SetContFlag) and pushes BattleHandler_Switch with no line; as Skarmory comes in,
 // HandlerPosBatonPass's BattleHandler_BatonPass copies Dugtrio's stages and conditions to it.
