@@ -1,0 +1,89 @@
+// The page server's live routes (#178): they answer every path under /live/ and pass the rest.
+// /live/addon.user.js is the add-on with a header for the address it was asked under; /live/ is the
+// built Gen 5 page, /live/text.html the bare live page, and /live/assets/ the assets of both.
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { join } from 'node:path'
+
+import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
+import type { LiveRoutes } from './gen5-built.ts'
+import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
+import { GEN5_PATHS } from './gen5-paths.ts'
+import { addonHeader, plainHost } from './live-addon.ts'
+
+const LIVE_PREFIX = LIVE_PAGE_PATH
+/** The bare live page beside the Gen 5 page, for the practice battle's e2e (D10). */
+const BARE_PAGE = 'text.html'
+const ASSETS = 'assets/'
+const ADDON_PATH = `${LIVE_PREFIX}${ADDON_SCRIPT}`
+
+export interface LiveRoutesOptions {
+  /** The add-on's bundle (scripts/live-addon.ts), without its header. */
+  addonCode: string
+  /** When the add-on was bundled, in ms: its version in the header. */
+  builtAt: number
+  standInPort: number
+  /** The port of Showdown's own client, when it runs. */
+  clientPort?: number
+  /** The built pages (LIVE_FOLDERS). */
+  folder: string
+  /** The built Gen 5 page; build/gen5/page/ by default. */
+  gen5Folder?: string
+}
+
+/** A plain-text answer, uncached. */
+function sendText(res: ServerResponse, status: number, text: string): void {
+  res.writeHead(status, { ...ISOLATION, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' })
+  res.end(text)
+}
+
+/** The add-on for the address the request names: our page there, the stand-in beside it, Showdown's
+ * own client beside them when it runs, and Showdown's battle pages. */
+function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoutesOptions): void {
+  const host = plainHost(req.headers.host)
+  if (host === undefined) {
+    sendText(res, 400, 'live: open the add-on under the address of the page server')
+    return
+  }
+  const name = host.replace(/:\d+$/, '')
+  const { clientPort } = options
+  const header = addonHeader({
+    pageOrigin: `http://${host}`,
+    practiceOrigin: `http://${name}:${String(options.standInPort)}`,
+    ...(clientPort === undefined ? {} : { clientOrigin: `http://${name}:${String(clientPort)}` }),
+    showdown: true,
+    builtAt: options.builtAt,
+  })
+  res.writeHead(200, {
+    ...ISOLATION,
+    'Content-Type': 'text/javascript; charset=utf-8',
+    'Cache-Control': 'no-store',
+  })
+  res.end(`${header}${options.addonCode}`)
+}
+
+/** The file for a path under LIVE_PREFIX: the Gen 5 page, the bare page, or one of its assets. */
+function livePageFile(path: string, folder: string, gen5Folder: string): string | undefined {
+  const inside = path.slice(LIVE_PREFIX.length)
+  if (inside === '') return join(gen5Folder, 'index.html')
+  if (inside === BARE_PAGE) return join(folder, 'live.html')
+  if (!inside.startsWith(ASSETS)) return undefined
+  return inFolder(join(folder, ASSETS), inside.slice(ASSETS.length))
+}
+
+/** The page server's live routes: they answer every path under /live/ and pass the rest. */
+export function liveRoutes(options: LiveRoutesOptions): LiveRoutes {
+  const { folder } = options
+  const gen5Folder = options.gen5Folder ?? GEN5_PATHS.built
+  return (req, res) => {
+    const path = decodedPath(req.url ?? '/')
+    if (path === LIVE_PREFIX.slice(0, -1)) {
+      res.writeHead(301, { ...ISOLATION, Location: LIVE_PREFIX, 'Cache-Control': 'no-store' })
+      res.end()
+      return true
+    }
+    if (path?.startsWith(LIVE_PREFIX) !== true) return false
+    if (path === ADDON_PATH) sendAddon(req, res, options)
+    else sendFile(res, livePageFile(path, folder, gen5Folder), path)
+    return true
+  }
+}
