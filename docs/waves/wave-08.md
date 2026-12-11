@@ -123,7 +123,7 @@ On 04.12.2026 the user asked to play a real battle on Showdown in Black 2 (W8-19
 - The count: `node scripts/gen5-newer.ts <folder>` counts what a Gen 6 to 9 replay holds that Gen 5 lacks: species, moves, abilities, items, mechanics, and newer species whose shown name passes the game's nickname room. Over the five newest public replays of each of gen6ou to gen9ou, fetched on 09.12.2026 with their IDs kept, 0 of 20 hold Gen 5 content alone, and 14 hold a Mega Evolution, a Z-Move or a Terastallization. Megas lead the mechanics (10 replays), Tera follows (4); 7 newer species in 8 replays pass the nickname room (W8-151).
 - One rule for the shown name: `shownMembers` in `src/gen5/backend/teams.ts` gives a party member the name the game shows, and both the party and the count call it. `scripts/replay-metadata.ts` holds a replay's upload day and the players' mask for the newer count and both censuses (W8-151, W8-154).
 - The probe, outside the tree: it borrowed the far lead's slot in one battle for Kingambit, Kowtow Cleave, Supreme Overlord and Heavy-Duty Boots. Route R writes the emulator's copy of the cartridge in memory: our test pattern in our colours stands where Darmanitan stood, and the ability and the item show their borrowed names; the move keeps its old name, since its line comes from a per-move message file the probe left alone. Route M writes main RAM alone: the pattern's shape in Darmanitan's colours, the ability drawn in the game's own small font, the move and the item through #118's text box (W8-147).
-- The write-up, `docs/gen5-newer.md`: a verdict per kind and route, what a newer format needs, the options a to c and the recommendation c. Newer formats stay with Emerald, which plays their Megas, Z-Moves, Dynamax and Tera in the game's own looks, and a Gen 5 expansion (milestone 8) comes later. `GLOSSARY.md` gains "Borrowed slot", `docs/plan.md` milestone 6's line gives the result, and `AGENTS.md` lists the counter (W8-149). #169 closed with #190; its options and ADR 0007's question go to the gate as `borrowed-slots`.
+- The write-up, `docs/gen5-newer.md`: a verdict per kind and route, what a newer format needs, the options a to c and the recommendation c. Newer formats stay with Emerald, which plays their Megas, Z-Moves, Dynamax and Tera in the game's own looks, and a Gen 5 expansion (milestone 8) comes later. `GLOSSARY.md` gains "Borrowed slot", `docs/plan.md` milestone 6's line gives the result, and `AGENTS.md` lists the counter (W8-149). #169 closed with #190; its options and ADR 0007's question went to the gate as `borrowed-slots`, which took c.
 
 ### S9, lane b: the Emerald viewer plays through Phantom Force and Shadow Force (#189)
 
@@ -316,12 +316,27 @@ The integrator settled four detail questions on 11.12.2026; each keeps its word 
 - `machine-lock` Heavy runs of this project and another one met on the build machine (W8-131, W8-154). W8-131 named a machine-wide lock the user's call, and the draft of the gate recommended asking the machine's admin for one. (a) each project keeps its own heavy locks, and our run scripts take the other project's newest probe lock as they do today, (b) ask the machine's admin for a machine-wide lock now. Chosen (a); the integrator put the choice on the review page under "Decided without you", where one line in the free field reverses it (W8-156). Reversal: that line, then a lock file and three scripts.
 - `baselines-w8` The merged lanes' module runs and baselines, about 2 GB in `-wb`'s `build/wasm/run` and `build/wasm/baseline`, and 1.6 GB of frames in `-wa`'s `build/gen5`. The user's rule of 07.12.2026 removes a merged lane's outputs with the user's okay. (a) keep them until the disk needs the room, then delete with the user's okay, (b) delete now. Chosen (a), a deferral of that rule: the disk stands at 79 % with 21 GB free, so the integrator defers the ask and asks before it deletes (W8-156). Reversal: one okay and a delete.
 
+### Planning wave 9
+
+The plan of wave 9 and its review set these on 11.12.2026 (W8-161, W8-162); the issues' texts carry the plan's other decisions.
+
+- W8-161 The worktrees. The ROM's pinned tree and its build, 740 MB, sit in `-wb` alone, and the local Showdown server's cache in `-wa`. (a) each role keeps one worktree, and `-wa` clones the tree, a first build of about 20 minutes, (b) the worktree follows the work, so live play moves from lane b to lane a at stage 3. Chosen (b). At stage 2's end the integrator copies the ROM patch, the slot file and the module's build outputs from `-wb` to `-wa`, since #193's page and browser test and #194's module run need them (W8-162 U2). Reversal: one clone.
+- W8-162 U1 The party menu's return. Reading the code cannot tell whether the game's party menu returns into our battle main inside a recorded link battle. (a) #191's probe opens each menu once in the module and shows the return with a frame, a criterion of #191, and a menu the probe finds unusable comes from our own C code, (b) settle it by reading alone. Chosen (a). Reversal: the probe's finding becomes an issue of its own.
+- W8-162 W3 The relay's rule. The add-on passes a move or a switch alone, so it refuses both a Tera pick and a Black 2 double's choice. (a) #193 widens the rule for both, so the player reinstalls the add-on once, and #199 builds on it, (b) each issue widens its own part, two reinstalls in one wave. Chosen (a); both issues name the widening of #178's criterion "The add-on sends a move or a switch and nothing else". Reversal: #199 takes the relay's files back.
+- W8-162 W2 The party order. Showdown's request moves the incoming Pokémon to the front of the party, so after the first switch the request's slots and the game's party order part; Black 2 ties them with a rule in `src/gen5/live-round.ts`. (a) #192 lifts that rule into `src/live/party.ts`, and both games import it, (b) Emerald writes its own copy. Chosen (a), one rule in one module; (b) only if the probe finds that Emerald orders its party another way, with a comment that names the difference. Reversal: a copy back.
+- W8-162 W4 R13's class. R13 is a larger bug, and AGENTS.md asks for a written diagnosis first. (a) #203 carries both `feature` and `larger bug`, and its first criterion is the diagnosis, whose findings set the fix's criteria before the fix starts, (b) R13 as an issue of its own, which gives the Emerald bundle four issues, over the gate's one to three. Chosen (a). Reversal: an issue of its own.
+- W8-162 U5 R21 and R24's sound half. Neither cause is known. (a) small fixes whose criteria accept a named cause as their diagnosis, (b) larger bugs with a written diagnosis first. Chosen (a). Reversal: a relabel and a diagnosis step.
+- W8-162 U3 R40. #145's text holds R40, but #145 waits parked for the deploy (#62), so R40 would not be built, while the user chose to file all. (a) R40 stays in #145, (b) #204 takes R40's criterion with a frame, and #145 keeps its broader criterion for the visitor's page. Chosen (b). Reversal: drop the criterion.
+- W8-162 U4 Quark Drive. #197 takes Quark Drive's own lines (R11), and parked #147 holds a bullet on Quark Drive's end under "Not shown". (a) #197 takes that bullet too, (b) #197 names #147 and leaves the bullet there. Chosen (b). Reversal: a text edit.
+- W8-162 U6 The upstream report. #201 reports the two expansion script lines from the trap's diagnosis on the expansion's tracker, public text outside the repository. (a) the report goes out only with the user's okay of its text, (b) the lane sends it. Chosen (a). Reversal: none needed.
+- W8-162 U7 The stage pairing. AGENTS.md says "a stage that the rest depends on holds one", and stages 1 to 3 pair a live stage that later stages depend on with a fix lane. (a) pair them, since those fix lanes depend on nothing in the live lane, as wave 8's stage 3 did, (b) live stages alone. Chosen (a), AGENTS.md's rule read as the live lane's dependants waiting on the live lane alone. Reversal: three more stages.
+
 ### Records with no choice
 
-- W8-9, W8-13 to W8-16, W8-23, W8-30, W8-37, W8-40, W8-47, W8-48, W8-77, W8-83, W8-92, W8-108, W8-116, W8-118, W8-120, W8-124, W8-126 to W8-128, W8-145, W8-154, W8-155: steps, runs and merges carried out.
+- W8-9, W8-13 to W8-16, W8-23, W8-30, W8-37, W8-40, W8-47, W8-48, W8-77, W8-83, W8-92, W8-108, W8-116, W8-118, W8-120, W8-124, W8-126 to W8-128, W8-145, W8-154, W8-155, W8-157, W8-159, W8-163: steps, runs, merges, this booking's commits and the filing of #191 to #204 carried out.
 - W8-31 (stage 2's pace failure is the machine's, four interleaved runs), W8-102 (CI red on 21260e9, the review point that caused it refused), W8-103 (the module trap found), W8-112 (a misread number scan corrected), W8-129 and W8-130 (the late-dump sound check fails alike on base and merge), W8-149 (the number scan's hits in the write-up are values of ours), W8-155 (the tester's one question, sound counters that climb after END, predates the fix): rulings on evidence.
-- W8-32 (lane b takes #176), W8-38 (review of #176), W8-46 (review of #163 and #164), W8-54 (165-4 with a rest), W8-106 (lane a's tester), W8-75, W8-96 and W8-71 (questions put to the user).
-- The user's answers: W8-1, W8-19, W8-24, W8-29, W8-53, W8-66, W8-67, W8-73, W8-97, W8-98, W8-99, W8-100, W8-148.
+- W8-32 (lane b takes #176), W8-38 (review of #176), W8-46 (review of #163 and #164), W8-54 (165-4 with a rest), W8-106 (lane a's tester), W8-158 (review of this booking), W8-75, W8-96 and W8-71 (questions put to the user).
+- The user's answers: W8-1, W8-19, W8-24, W8-29, W8-53, W8-66, W8-67, W8-73, W8-97, W8-98, W8-99, W8-100, W8-148, W8-160.
 
 ## Gate
 
@@ -344,7 +359,7 @@ State on 11.12.2026:
 | S7    | a    | #162                    | #187         | merged, 9604e29                                           |
 | S7    | b    | #167                    | #187         | merged, 9604e29                                           |
 | S8    | a    | #185 (part)             | #188         | merged, ff214f6; #185 at Gate until `check-185`           |
-| S9    | a    | #169                    | #190         | merged, bf037f0; the options go to `borrowed-slots`       |
+| S9    | a    | #169                    | #190         | merged, bf037f0; `borrowed-slots` took c                  |
 | S9    | b    | #189                    | #190         | merged, bf037f0; criterion 4 by a tester in the page      |
 
 The user's answers during the wave:
@@ -368,7 +383,7 @@ Criteria that stand other than as written:
 - #146: the far side pays a hidden frame where no tear was seen, the price of the user's rule (W8-101).
 - #178: the practice criterion on a phone falls with phones out of scope (`close-178`).
 
-Open on the review page, in its order (W8-156):
+On the review page at the gate, in its order (W8-156):
 
 1. `borrowed-slots`: #169's options from `docs/gen5-newer.md`. (a) borrowed slots through the emulator's copy of the cartridge in memory, with Smogon's Gen 5-style sprites after Smogon's permission, which asks whether that still counts as ADR 0007's "Black 2/White 2 runs unmodified", (b) borrowed slots in main RAM alone, (c) newer formats stay with Emerald, and a Gen 5 expansion (milestone 8) comes later. Recommended: c.
 2. `wave9-cut`: what wave 9 takes. (a) live play in Emerald, Gen 9 OU in the game's own menus, with the fixes in the second lane, (b) Viewer v2, milestone 5, (c) a wave of fixes alone. Recommended: a.
@@ -376,17 +391,40 @@ Open on the review page, in its order (W8-156):
 4. `check-185`: your own battle in the served client, old and new, played to its end in Black 2. It is #185's last criterion, and #185 stays open at Gate until it passes (W8-144).
 5. `tryout-public`: your Gen 5 OU battle against a friend on Showdown's public server through the add-on, reinstalled first. It is #178's last criterion; #178 closes once it passes (`close-178`).
 
-The gate's answers follow here once the user gives them.
+The user's answers of 11.12.2026 to the first three, each the recommendation, with no notes (W8-160):
+
+- `borrowed-slots` c: newer formats stay with Emerald, and Black 2 refuses them until a Gen 5 expansion (milestone 8) holds newer content. `docs/gen5-newer.md` and the spike's seven points stay as notes, and the ADR 0007 question of the cartridge copy falls away.
+- `wave9-cut` a: wave 9 builds live play in Emerald, Gen 9 OU singles through the same add-on, with the approved fixes in the second lane. Milestone 7 took #191 to #194 (W8-163).
+- `w9-fixes` a: all four bundles filed, as ten issues (W8-163). Emerald and the battle script: #197, #198 and #203. The pages and the checks: #200 and #201. Black 2: #195, #202 and #204. Live play: #196 and #199. "Rests" names each issue's rests.
+
+`check-185` and `tryout-public` stay open on the review page, and #185 and #178 with them.
 
 ## The next wave
 
-TODO after the gate's answers.
+Wave 9 builds live play in Emerald: Gen 9 OU singles against a friend on Showdown, picked in Emerald's own battle menus and carried through the same add-on as Black 2's (`wave9-cut` a). Live play starts in lane b and the fixes in lane a. The worktree follows the work: `-wb` holds the ROM's pinned tree and its build, so live play stays there while it changes C, in stages 1 and 2, and moves to `-wa` for the page and the practice battle, in stages 3 and 4, while the Emerald fixes take `-wb`.
+
+| Stage | Lane a (`-wa`)                                                        | Lane b (`-wb`)                                                           |
+| ----- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| S1    | #195, Black 2 plays more of what the server sends                     | #191, Emerald's own battle menus give a choice                           |
+| S2    | #196, live play's practice tools and loose ends                       | #192, the stream grows while Emerald plays                               |
+| S3    | #193, the Emerald viewer plays a Showdown battle live                 | #197, Gen 3 lines and battle script cases                                |
+| S4    | #194, a Gen 9 OU practice battle in Emerald                           | #198, Gen 3 pauses and animations                                        |
+| S5    | #199, live play in Black 2 beyond level 100 singles                   | #200, the Gen 3 page after a stop; #201, checks under load               |
+| S6    | #202, Black 2's condition counts, multi-hit faints and doubles        | #203, Gen 3 doubles' last lines, a spread move's order, Primal Reversion |
+| S7    | #204, more grounds, avatar names and a cleaner list on the Gen 5 page |                                                                          |
+
+- Stage 1: lane b runs #191 with its time-boxed probe first, which opens each menu once in the module, and ends with a ROM build and the ROM tests; lane a runs #195, the guards that read by name first, since they protect the public log.
+- #193 widens the add-on's relay once, for a Tera pick and a double's choice, so the player reinstalls the add-on once in the wave, and #199 builds on the same rule.
+- #194 closes on the user's check: one Gen 9 OU battle against a friend on Showdown, played in Emerald.
+- Out of wave 9: Emerald doubles live, formats other than Gen 9 OU singles, Mega Evolution, Z-Moves and Dynamax as choices, the emulator page, phones, the public site, and joining after turn 1.
+
+No scout looked at milestone 8's candidate while wave 9 was planned, so a scout looks again, read only, at its source and licence before wave 10 (`m8-candidate`).
 
 ## Rests
 
-Each rest names its class, its area, its scene and its source. The question `w9-fixes` bundles the open ones into issue proposals with the same numbers. R16 keeps its number under live play. R22 and R44 were settled in stage 9 and left the list; the other numbers stay as the review page shows them, and R53 to R55 are new.
+Each rest names its class, its area, its scene and its source. The question `w9-fixes` bundles the open ones into issue proposals with the same numbers. R16 keeps its number under live play. R22 and R44 were settled in stage 9 and left the list; the other numbers stay as the review page shows them, and R53 to R55 are new. After `w9-fixes` a the integrator filed all four bundles, and each bundle's heading names the issues that took its rests (W8-163).
 
-Gen 3 and the battle script:
+Gen 3 and the battle script, filed as #197 (R1, R4, R5, R6, R11, R14, R15, R18, R19, R20), #198 (R2, R3, R7 to R10) and #203 (R12, R13 with its written diagnosis first, R17). #197 names #147 and leaves #147's bullet on Quark Drive's end there (W8-162 U4):
 
 - R1, small fix, `area: gen3`: Gravity grounding a Sky Drop lift or a Fly shows nobody, a gap since #65 (s5b R61, R69).
 - R2, small fix, `area: gen3`, `area: rom`: the game's short pause before a block line (the terrains' blocks, the crash) has no op (s5b R64).
@@ -408,7 +446,7 @@ Gen 3 and the battle script:
 - R19, small fix, `area: script`: a closing `|player|` line lists as "a message to the battle room" (W8-88).
 - R20, small fix, `area: docs`: `docs/plan.md`'s #134 bullet could name Focus Band, and no milestone bullet names the new lines of Mold Breaker, Teravolt, Turboblaze and Trace (review of #163 and #164).
 
-The pages and the checks:
+The pages and the checks, filed as #201 (R21, R23, R54) and #200 (R24, R53, R55):
 
 - R21, small fix, `area: web`, `area: tooling`: checks under load, third round: the pace gate's 5 % edge (W8-57 W3), `wasm-play.spec.ts:161` at 2x under shared load (W8-80), and the late-dump sound check, which loses sound frames on a back-to-back run (W8-130).
 - R23, small fix, `area: tooling`: `wasm:run` takes no `--stream`, the trap's stack does not reach `outcome.json`, and the two expansion script lines go upstream as a report (W8-104's diagnosis).
@@ -417,7 +455,7 @@ The pages and the checks:
 - R54, small fix, `area: tooling`: `two-turn` plays only when named, and the lane-end run in `docs/wasm-spike.md` leaves it out; name it there, or let `--all` play our own streams. `e2e/page-text.ts` builds its own path where `REPLAY_DIR` serves (review of #189).
 - R55, small fix, `area: tooling`, `area: gen3`: the `two-turn` spec "shows each hit on its target" counts ops; it should assert each hit's side (review of #189).
 
-Black 2:
+Black 2, filed as #195 (R25 to R29, R32 to R34, R38), #202 (R30, R31, R37) and #204 (R35, R36, R39 to R43). R40 went into #204 with its own criterion, and #145 keeps its broader criterion for the visitor's page (W8-162 U3):
 
 - R25, small fix, `area: gen5`: Solar Power's damage in sun stays unplayed (W8-7).
 - R26, small fix, `area: gen5`: a charge turn itself, U-turn under Pursuit, Transform's types at a doll and Sky Drop's end line (W8-10, D10 and D11 of plan p9-p7).
@@ -439,7 +477,7 @@ Black 2:
 - R42, small fix, `area: gen5`: "Wattson Model" as a trainer class from #143; check it against the game's class words (W8-106).
 - R43, small fix, `area: web`: the picker's singles are not sorted by generation (W8-131).
 
-Live play:
+Live play, filed as #199 (R16, R45, R46) and #196 (R47 to R52):
 
 - R16, feature, `area: script`, `area: gen5`: two alike Pokémon without the Species Clause are refused by name in replays and stop live play, though the near side's requests could tell them apart (W8-61 D14, W8-68).
 - R45, feature, `area: gen5`: live play beyond Gen 5 OU singles at level 100: a team below level 100 (the growth rate from the generator), a Zoroark in the player's own team, and doubles now that #167 plays them (W8-56 D4, D5, D12).
@@ -451,7 +489,7 @@ Live play:
 - R51, small fix, `area: web`: the page's line "Reload your Showdown tab." for an add-on older than 185-8c can go once players have reinstalled (W8-140).
 - R52, small fix, `area: tooling`, `area: gen5`: no emulator frame shows a foe's ability pop-up after turn 1, and no browser run held two real Showdown tabs of one battle (S4's review rounds).
 
-The spike's notes (#169), in "Rests" of `docs/gen5-newer.md`. They stay notes of the spike and become issues only if `borrowed-slots` takes option a or b:
+The spike's notes (#169), in "Rests" of `docs/gen5-newer.md`. `borrowed-slots` took c, so they stay notes of the spike:
 
 - Route R's move line: each line of the move message file that names the borrowed move, renamed. Not tried.
 - Route M's colours: the palette's place. Not found.
