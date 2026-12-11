@@ -37,6 +37,7 @@ export interface EffectScene {
     | 'hpTo'
     | 'ailing'
     | 'clientOf'
+    | 'standing'
   >
   readonly numbers: EffectSceneNumbers
   readonly action: Action

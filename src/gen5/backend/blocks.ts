@@ -52,8 +52,15 @@ export function residualOf(dropped: readonly DroppedLine[]): (line: number) => b
   return (line) => spans.some(({ from, to }) => from < line && line < to)
 }
 
+/** The kinds of event that open an action; a send-in opens one only after the leads. */
+export const ACTION_OPENERS: ReadonlySet<ScriptEvent['kind']> = new Set([
+  'move',
+  'cant',
+  'switchIn',
+])
+
 const isOpener = (event: ScriptEvent, afterTheLeads: boolean) =>
-  event.kind === 'move' || event.kind === 'cant' || (event.kind === 'switchIn' && afterTheLeads)
+  ACTION_OPENERS.has(event.kind) && (event.kind !== 'switchIn' || afterTheLeads)
 
 /** How an event cuts the actions: alone in an action of its own, opening one, or printing. */
 interface Cut {

@@ -275,13 +275,14 @@ describe('a spread move on a doll', () => {
     ])
   })
 
-  // The visitor reads the cause on each line of the action in "Not shown in the game".
+  // The visitor reads the cause on each line of the action in "Not shown in the game", with the
+  // move that waits (#195, plan D5).
   it('says the cause in words of its own on each line of the action', () => {
     const details = buildGen5Replay(
       doublesScriptOf('|turn|1', ...lines),
       NUMBERS,
       'gen5doublesou-1',
     ).fallbacks.flatMap((one) => (one.kind === 'unplayed' ? [one.detail] : []))
-    expect(details).toEqual(Array(3).fill(unplayedDetail('doll', undefined)))
+    expect(details).toEqual(Array(3).fill(unplayedDetail('doll', 'Rock Slide')))
   })
 })

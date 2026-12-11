@@ -21,7 +21,7 @@ import {
 } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, callsOf, literalOf, passedLiteral } from './gen5-bw2-flow.ts'
-import { stickyHoldMoves, typedInBattle } from './gen5-bw2-handler-moves.ts'
+import { handlerMoves } from './gen5-bw2-handler-moves.ts'
 import { memberLayout } from './gen5-bw2-struct.ts'
 
 /** The files the reader parses beside five the generator reads already, by role. */
@@ -280,8 +280,7 @@ export const effectNumbers = (
     /\beffectParam->index = ([^;]+);/g,
     'index of its look',
   ),
-  typedInBattle: typedInBattle(input.movesC),
-  stickyHoldMoves: stickyHoldMoves(input.abilitiesC),
+  ...handlerMoves(input),
 })
 
 function constantOf(constants: Readonly<Record<string, number>>, name: string): number {

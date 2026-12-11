@@ -113,3 +113,18 @@ describe('a charge skip', () => {
     ).toEqual(['move 1 unplayed', 'anim 2 unplayed'])
   })
 })
+
+// Scene: Dugtrio digs on turn 1 and comes up a turn later (#195, R26). The game's charge turn is
+// not played yet, so its move line and its charge line wait whole; each row names Dig, the move it
+// waits for (plan D5).
+describe('a charge turn the move spends', () => {
+  it('names the move on each of its rows', () => {
+    const { fallbacks } = writeScript(
+      scriptOf('|turn|1', '|move|p1a: Dugtrio|Dig||[still]', '|-prepare|p1a: Dugtrio|Dig'),
+      NUMBERS,
+    )
+    expect(fallbacks.map((one) => `${String(one.line - NEXT)} ${one.detail}`)).toEqual(
+      [1, 2].map((line) => `${String(line)} Dig: part of a move that spends a turn charging`),
+    )
+  })
+})

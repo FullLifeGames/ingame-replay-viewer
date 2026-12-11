@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { unplayedDetail } from '../../script/details.ts'
 import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
-import { causeOf, isHeldCause, UNPLAYED_CAUSES, unplayedFallback } from './fallbacks.ts'
+import { causeOf, isHeldCause, UNPLAYED_CAUSES, unplayedFallbacks } from './fallbacks.ts'
 import { writeScript } from './moves.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
@@ -94,7 +94,8 @@ describe('causeOf', () => {
 
   it.each(UNPLAYED_CAUSES)('reads %s from the fallback, not from its detail', (cause) => {
     if (perish === undefined) throw new Error('no event')
-    const fallback = unplayedFallback(perish, cause)
+    const [fallback] = unplayedFallbacks(perish, cause)
+    if (fallback === undefined) throw new Error('no fallback')
     expect(causeOf(fallback)).toBe(cause)
     expect(UNPLAYED_CAUSES.filter((each) => fallback.detail.includes(each))).toEqual([])
   })
@@ -118,17 +119,32 @@ describe('the detail of a called move', () => {
 
   it('names the move that called it on the move line and on each line after it', () => {
     const action = events.slice(0, 2)
-    expect(action.map((event) => unplayedFallback(event, 'a called move', action).detail)).toEqual([
-      unplayedDetail('calledMove', 'Copycat'),
-      unplayedDetail('called', 'Copycat'),
-    ])
+    expect(
+      action.map((event) => unplayedFallbacks(event, 'a called move', action)[0]?.detail),
+    ).toEqual([unplayedDetail('calledMove', 'Copycat'), unplayedDetail('called', 'Copycat')])
   })
 
   it('says a move that names itself repeats by itself', () => {
     const action = events.slice(2)
-    expect(action.map((event) => unplayedFallback(event, 'a called move', action).detail)).toEqual([
-      unplayedDetail('repeat', undefined),
-      unplayedDetail('repeat', undefined),
+    expect(
+      action.map((event) => unplayedFallbacks(event, 'a called move', action)[0]?.detail),
+    ).toEqual([unplayedDetail('repeat', undefined), unplayedDetail('repeat', undefined)])
+  })
+})
+
+// Scene: Tyranitar's Sky Drop lets Dugtrio fall a turn after the catch (#195, R26). The game has
+// no release of its own for a catch it did not play, so the `-end` line is listed, and its row
+// names Sky Drop (plan D6: a pin of today's row).
+describe('the end of a Sky Drop', () => {
+  it('names Sky Drop on its row', () => {
+    const lines = [
+      '|move|p2a: Tyranitar|Sky Drop|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|80/100',
+      '|-end|p1a: Dugtrio|Sky Drop',
+    ]
+    const rows = writeScript(gen5ScriptOf('|turn|1', ...lines), NUMBERS).fallbacks
+    expect(rows.filter((one) => one.line === NEXT + 3).map((one) => one.detail)).toEqual([
+      'Sky Drop: the game plays other events of this kind, but not this one',
     ])
   })
 })

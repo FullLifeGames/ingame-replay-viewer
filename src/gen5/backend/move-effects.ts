@@ -5,14 +5,16 @@
 // HandlerProtect also sets a turn flag and its counter, and HandlerFocuspunch a turn flag; the
 // client's view never reads them, so the sequences leave them out. Pure: every number of the game
 // comes in from build/gen5/bw2.json.
+import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_DOUBLES_LINES } from './doubles-lines.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
-import { conditionCauseId, effectId, gen5, isCalledMove } from './names.ts'
-import { isPursuit, recalledUnderPursuit, recallLine } from './pursuit.ts'
+import { conditionCauseId, effectId, gen5, isHeldCall } from './names.ts'
+import { isPursuit, recalledUnderPursuit, recallLine, wentBackUnderPursuit } from './pursuit.ts'
 import type { EventOf } from './rules.ts'
+import { wentBackLine } from './self-switch.ts'
 
 /** The effect that lasts the turn:
  * - Protect (HandlerProtect through BattleHandler_Message): its line;
@@ -85,7 +87,7 @@ function healsItsUser(move: string): boolean {
 function selfRecover(scene: EffectScene, event: EventOf<'heal'>) {
   const who = scene.state.inPlace(event.who)
   const move = scene.action[0]
-  if (who === undefined || move?.kind !== 'move' || isCalledMove(move)) return undefined
+  if (who === undefined || move?.kind !== 'move' || isHeldCall(move)) return undefined
   const plain = event.cause === undefined && event.silent !== true
   if (!plain || !sameRef(move.user, event.who) || !healsItsUser(move.move)) return undefined
   return [
@@ -94,15 +96,20 @@ function selfRecover(scene: EffectScene, event: EventOf<'heal'>) {
   ]
 }
 
-/** Pursuit on a switch (pursuit.ts): the recall line of the Pokémon that leaves by choice, which
- * ServerControl_ChangePokemon puts before ServerControl_SwitchOut runs the Pursuit. */
+/** Pursuit on a switch (pursuit.ts): the line of the Pokémon that leaves, which
+ * ServerControl_ChangePokemon puts before ServerControl_SwitchOut runs the Pursuit: the recall line
+ * of a switch by choice, the went-back line of its own self-switch move. */
 function pursuit(scene: EffectScene, event: EventOf<'effectActivate'>) {
   if (!isPursuit(event)) return undefined
-  const { events, at, state } = scene
-  const leaves = recalledUnderPursuit(events, at + 1).find((who) => sameRef(who, event.who))
+  const { events, at, state, numbers } = scene
+  const named = (who: PokemonRef) => sameRef(who, event.who)
+  const recalled = recalledUnderPursuit(events, at + 1).find(named)
+  const back = wentBackUnderPursuit(events, at + 1).find(named)
+  const leaves = recalled ?? back
   if (leaves === undefined) return []
   const client = state.clientOf(leaves.side)
-  return [recallLine(client, state.placed(leaves, event.line).monId)]
+  const { monId } = state.placed(leaves, event.line)
+  return [recalled ? recallLine(client, monId) : wentBackLine(numbers.text, monId, client)]
 }
 
 /** The moves' own effects by the kind of event they write. */

@@ -9,13 +9,13 @@
 // fixed frame after the mark battle: hold the server, answer the action menu and write one block
 // per moment, in a double between the near side's left and the far side's right (#167, J7,
 // gen5-moment-scene.ts). With --replay and --scene hits, switches, effects, census, sequences,
-// disguise, absorbs or conditions it writes the blocks of hand turns instead
+// disguise, absorbs, conditions or plays it writes the blocks of hand turns instead
 // (gen5-moment-blocks.ts, #107 to #109, #141, #142, #159, #162), each logged with its commands and
 // lines, and at each block's answer it checks both parties' order in RAM against the backend's
 // (gen5-moment-party.ts). It writes a frame per mark under build/gen5/frames/ and the last mark's
 // state under build/gen5/states/ (gitignored, ADR 0002).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-moment.ts
-// [--scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions]
+// [--scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays]
 // [--save <name>]
 // [--entry direct|walk] [--battle single|double] [--player <name>] [--opponent <name>]
 // [--replay <id>] [--minutes 15].

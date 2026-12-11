@@ -64,4 +64,5 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     'MOVE_JUDGMENT',
   ],
   stickyHoldMoves: ['MOVE_SWITCHEROO', 'MOVE_TRICK'],
+  trappingMoves: ['MOVE_SPIDER_WEB', 'MOVE_BLOCK', 'MOVE_MEAN_LOOK'],
 }

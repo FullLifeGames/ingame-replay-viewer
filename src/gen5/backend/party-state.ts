@@ -17,7 +17,7 @@ import type { BattleScript } from '../../script/events.ts'
 import { logLine } from '../../script/lines.ts'
 import { placeOf } from '../../script/places.ts'
 import type { PlacedRef, PokemonRef, Side } from '../../script/types.ts'
-import { gen5 } from './names.ts'
+import { gen5, generation } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { ILLUSION } from './ruled-set.ts'
 import { partyOrder, type PartyStart, refKey } from './slots.ts'
@@ -74,11 +74,11 @@ export function speciesOf(script: Pick<BattleScript, 'teams'>, ref: PokemonRef):
   return script.teams[ref.side][ref.index]?.species ?? `Pokémon ${String(ref.index)}`
 }
 
-/** What the refusals read: the script's teams, each side's order, the count of Pokémon a side
+/** What the refusals read: the script's teams and events, each side's order, the count of Pokémon a side
  * holds in place, the Pokémon that fainted, the places (`placeKey`) whose Pokémon in place did,
  * and each place's alias by the real Pokémon's team index. */
 interface Party {
-  readonly script: Pick<BattleScript, 'teams'>
+  readonly script: Pick<BattleScript, 'teams' | 'events' | 'gen'>
   readonly orders: Readonly<Record<Side, readonly number[]>>
   readonly fronts: number
   readonly fainted: ReadonlySet<string>
@@ -128,6 +128,29 @@ function disguisedFaint({ script, fainted }: Party, who: PokemonRef): PokemonRef
   return posers.length === 1 ? posers[0] : undefined
 }
 
+/** The team size the log's last `|teamsize|` gives `side`, or undefined. */
+function teamSizeOf({ script }: Party, side: Side): number | undefined {
+  const sizes = script.events.flatMap((event) =>
+    event.kind === 'teamSize' && event.side === side ? [event.size] : [],
+  )
+  return sizes.at(-1)
+}
+
+/** Why the game cannot send in `who`, which fainted with no poser among the members the log
+ * shows. Where the side's team holds more than those in a generation with Illusion, a Zoroark the
+ * log never shows may have fainted as `who` (#195, lane plan D8), and the words say so. */
+function faintedRefusal(party: Party, who: PokemonRef): string {
+  const { script } = party
+  const name = speciesOf(script, who)
+  const refusal = `the log sends in ${name}, which fainted`
+  const shown = script.teams[who.side].length
+  const size = teamSizeOf(party, who.side) ?? shown
+  const illusion = generation(script.gen).abilities.get(ILLUSION)?.exists === true
+  if (size <= shown || !illusion || canPose(name)) return refusal
+  const of = `the log shows ${String(shown)} of the team’s ${String(size)} Pokémon`
+  return `${refusal}; ${of}, so a Zoroark it never shows may have fainted as ${name}`
+}
+
 /** Why the game cannot send in `who` at position index `index`: no such Pokémon, one in place
  * at the other position of a double, as where a disguise of it stood beside it, or fainted. */
 function inRefusal(party: Party, who: PokemonRef, index: number): string | undefined {
@@ -138,7 +161,7 @@ function inRefusal(party: Party, who: PokemonRef, index: number): string | undef
     return `the log sends in ${speciesOf(party.script, who)}, which the game holds in place beside it`
   }
   const stays = party.fainted.has(refKey(who)) && disguisedFaint(party, who) === undefined
-  return stays ? `the log sends in ${speciesOf(party.script, who)}, which fainted` : undefined
+  return stays ? faintedRefusal(party, who) : undefined
 }
 
 /** Why the game cannot send back `replaces` from position index `index`: the log's Pokémon sent
@@ -160,7 +183,7 @@ function backRefusal(party: Party, event: EventOf<'switchIn'>, index: number): s
 /** The party state of `script`'s sides at the battle's start, each holding `fronts` Pokémon in
  * place. */
 export function partyState(
-  script: Pick<BattleScript, 'teams' | 'events' | 'preview'>,
+  script: Pick<BattleScript, 'teams' | 'events' | 'preview' | 'gen'>,
   start: PartyStart['order'] = partyOrder(script),
   fronts = 1,
 ): PartyState {

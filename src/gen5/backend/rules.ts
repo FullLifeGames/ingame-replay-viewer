@@ -15,7 +15,7 @@ import {
 import { tie, won } from '../../script/end-words.ts'
 import type { ScriptEvent } from '../../script/events.ts'
 import { logLine } from '../../script/lines.ts'
-import { type Gen5Fallback, lineFallback, unplayedFallback } from './fallbacks.ts'
+import { type Gen5Fallback, lineFallback, unplayedFallbacks } from './fallbacks.ts'
 import { olderCantDetail, olderStartDetail } from './older.ts'
 
 /** What becomes of an event. `park`: the park shows it (#106). `game`: the game shows it itself.
@@ -125,6 +125,11 @@ const RULES = {
   combine: unplayed,
 } satisfies { readonly [K in ScriptEvent['kind']]: Rule<K> }
 
+/** Every kind of battle script event, by the table that holds each one. Some share a move's ID,
+ * as `block` and `transform` do, so the scan for move IDs (scripts/gen5-bw2-move-ids.ts) leaves
+ * them out. */
+export const EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(RULES))
+
 /** The rule of `event`'s kind; throws by name for a kind with none. */
 export function ruleOf(event: ScriptEvent): Rule<ScriptEvent['kind']> {
   const rules = RULES as unknown as Partial<Record<string, Rule<ScriptEvent['kind']>>>
@@ -157,7 +162,7 @@ export function ruleFallbacks(events: readonly ScriptEvent[]): Gen5Fallback[] {
   const outcomes = outcomesOf(events)
   return events.flatMap((event, i) => {
     const outcome = outcomes[i]
-    if (outcome?.as === 'unplayed') return [unplayedFallback(event, 'a kind it does not play')]
+    if (outcome?.as === 'unplayed') return unplayedFallbacks(event, 'a kind it does not play')
     if (outcome?.as === 'line') return [lineFallback(event, outcome.detail)]
     return []
   })

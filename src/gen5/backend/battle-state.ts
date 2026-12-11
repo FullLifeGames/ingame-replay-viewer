@@ -19,7 +19,7 @@ import { HP_SCALE, scaleHp } from '../../script/hp-scale.ts'
 import { logLine } from '../../script/lines.ts'
 import type { HpFraction, PlacedRef, PokemonRef, Side } from '../../script/types.ts'
 import { battlePos } from '../battle-mons.ts'
-import type { BattleNumbers } from '../bw2-numbers.ts'
+import type { BattleNumbers, BattleSetup } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { type PartyState, partyState, speciesOf } from './party-state.ts'
 import type { EventOf } from './rules.ts'
@@ -49,6 +49,9 @@ export interface SendIn {
   readonly index: number
   readonly out?: InPlace & { readonly ref: PokemonRef }
 }
+
+/** A Pokémon in place with HP left (`standing`). */
+export type Standing = InPlace & { readonly ref: PokemonRef }
 
 /** A Pokémon with a status, and whether it stands on the bench. */
 interface Ailing {
@@ -85,6 +88,9 @@ export interface BattleState {
   partyMonIds(side: Side): number[]
   /** The side's Pokémon with a status, in the game's party order. */
   ailing(side: Side): Ailing[]
+  /** The Pokémon in place with HP left, in the order pokebw2's BtlFlowMonIter walks them: by
+   * client, then by position index in the client. */
+  standing(): Standing[]
   /** The command that takes `ref`'s HP in the game to `after` on the scale (SC_OP_SUBTRACT_HP or
    * SC_OP_ADD_HP, as ServerDisplay_DecreaseHP and ServerDisplay_SimpleHP send them), and the
    * game's HP with it; undefined when the HP stays. */
@@ -146,10 +152,32 @@ function gameHps(party: PartyState, parties: PartyStart) {
   }
 }
 
+/** The Pokémon in place with HP left, in the order BtlFlowMonIter walks them: by client, then by
+ * position index in the client. */
+function standingOf(
+  party: PartyState,
+  setup: BattleSetup,
+  placeOf: (ref: PokemonRef, index: number) => InPlace,
+  hpOf: (ref: PokemonRef) => number,
+): Standing[] {
+  const sides = (['near', 'far'] as const).toSorted(
+    (a, b) => clientOf(setup, a) - clientOf(setup, b),
+  )
+  return sides.flatMap((side) =>
+    party
+      .order(side)
+      .slice(0, frontCount(setup))
+      .flatMap((index, at) => {
+        const ref = { side, index }
+        return hpOf(ref) > 0 ? [{ ...placeOf(ref, at), ref }] : []
+      }),
+  )
+}
+
 /** The state of `script`'s Pokémon at the battle's start, its parties as `parties` start, at the
  * positions of the setup of its style (a double's where the script is one). */
 export function battleState(
-  script: Pick<BattleScript, 'teams' | 'events' | 'preview' | 'doubles'>,
+  script: Pick<BattleScript, 'teams' | 'events' | 'preview' | 'doubles' | 'gen'>,
   battle: Pick<BattleNumbers, 'single' | 'double' | 'monIds'>,
   parties: PartyStart = { order: partyOrder(script) },
 ): BattleState {
@@ -173,9 +201,8 @@ export function battleState(
     placed(ref, line) {
       const place = inPlace(ref)
       if (place !== undefined) return place
-      const name = speciesOf(script, ref)
       throw new Error(
-        `${logLine(line)}: the log names ${name}, which the game does not hold in place`,
+        `${logLine(line)}: the log names ${speciesOf(script, ref)}, which the game does not hold in place`,
       )
     },
     targetOf: (ref) => party.targetOf(ref),
@@ -198,6 +225,7 @@ export function battleState(
     clientOf: (side) => clientOf(setup, side),
     partyMonIds: (side) => party.order(side).map((index) => monIdAt({ side, index })),
     ailing: (side) => statuses.ailing(side, monIdAt),
+    standing: () => standingOf(party, setup, placeOf, hps.of),
     hpOn: hps.on,
     hpTo(ref, after) {
       const { from, to } = hps.to(ref, after)

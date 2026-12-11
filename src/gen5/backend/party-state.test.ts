@@ -146,3 +146,45 @@ describe('a send-in of a double whose Pokémon the game holds at the other place
     )
   })
 })
+
+// Scene: a log with no Team Preview, of whose six Pokémon Alice's team shows two. Stealth Rock
+// faints Dugtrio, Skarmory comes in, and the log sends Dugtrio in again: a Zoroark the log never
+// shows may have fainted as Dugtrio, and no member that the log shows can have posed as it
+// (#195, D8). The script reads a fainted Pokémon sent in again as a new member, so the line is
+// hand-cast.
+describe('a fainted Pokémon sent in again where the log shows part of the team', () => {
+  it('refuses it in words that name the members the log never shows', () => {
+    const lines = [
+      '|gen|5',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|teamsize|p1|6',
+      '|teamsize|p2|6',
+      '|start',
+      '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
+      '|switch|p2a: Tyranitar|Tyranitar, M|100/100',
+      '|turn|1',
+      '|-damage|p1a: Dugtrio|0 fnt|[from] Stealth Rock',
+      '|faint|p1a: Dugtrio',
+      '|switch|p1a: Skarmory|Skarmory, M|100/100',
+      '|turn|2',
+      '|switch|p1a: Gengar|Gengar, M|100/100',
+    ]
+    const script = buildBattleScript(`${lines.join('\n')}\n`)
+    const back = lines.length - 1
+    const dugtrio = refIn(script, 'near', 'Dugtrio')
+    const events = script.events.map((event) =>
+      event.kind === 'switchIn' && event.line === back ? { ...event, who: dugtrio } : event,
+    )
+    const shown = {
+      ...script,
+      events,
+      teams: { ...script.teams, near: script.teams.near.slice(0, 2) },
+    }
+    expect(() => writeScript(shown, REPLAY_NUMBERS)).toThrow(
+      new Error(
+        `${logLine(back)}: the log sends in Dugtrio, which fainted; the log shows 2 of the team’s 6 Pokémon, so a Zoroark it never shows may have fainted as Dugtrio`,
+      ),
+    )
+  })
+})

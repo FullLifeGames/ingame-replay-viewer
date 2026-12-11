@@ -75,6 +75,7 @@ const STATUS_LINES = {
 const REST_AND_CONFUSION_LINES = {
   restSlept: setLine('SleptBecameHealthy', moveString('HandlerRest')),
   becameConfused: added('BecameConfused'),
+  fatigueConfused: setLine('BecameConfusedDueFatigue', moveString('HandlerThrashEnd')),
   confused: setLine('Confused', flowSet('ServerDisplay_Confused')),
   hurtItself: standardLine('HurtItselfItsConfusion', flowStandard('ServerDisplay_ConfusionDamage')),
   itemCuredPoison: curedByItem('SCuredItsPoison'),

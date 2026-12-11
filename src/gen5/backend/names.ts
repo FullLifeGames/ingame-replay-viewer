@@ -140,6 +140,14 @@ export function isCalledMove(move: Extract<ScriptEvent, { kind: 'move' }>): bool
  * ServerDisplay_MoveMessage and runs ServerControl_ExecuteMove as for any move. */
 const PLAYED_CALLER = 'sleeptalk'
 
+/** The caller whose call Showdown's client counts among the known moves (@pkmn/client's useMove):
+ * Sleep Talk's alone, and no other caller's. A rule of its own, not `PLAYED_CALLER`'s (#195). */
+const REMEMBERED_CALLER = 'sleeptalk'
+
+/** Whether `move` is a call that the client remembers as the Pokémon's own move. */
+export const isRememberedCall = (move: Extract<ScriptEvent, { kind: 'move' }>): boolean =>
+  causeId('move', move.calledBy) === REMEMBERED_CALLER
+
 /** Whether `move` waits whole as a called move (`isCalledMove`): every caller's call but Sleep
  * Talk's, which plays as the move's first use. The other callers wait as #162's rests name them. */
 export const isHeldCall = (move: Extract<ScriptEvent, { kind: 'move' }>): boolean =>
