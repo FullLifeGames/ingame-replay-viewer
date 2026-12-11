@@ -105,6 +105,8 @@ One replay, `gen8ou-2726644959`, holds nothing but newer names that fit their ro
 
 Recommendation: **c**. No borrowed slot gives the Mega, Z-Move or Tera that 14 of the 20 replays hold, while Emerald shows all three in the game's own looks today. Both routes leave a failure open, and on either a newer Pokémon's picture waits on Smogon's permission.
 
+The gate of 11.12.2026 chose c (`borrowed-slots`). The ADR question needs no answer, and the rests below stay notes of the spike.
+
 ## Rests
 
 - Route R's move line: rename each line of the move message file that names the borrowed move. Not tried.
