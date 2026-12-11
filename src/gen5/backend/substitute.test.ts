@@ -124,6 +124,50 @@ describe('a hit on the Substitute', () => {
     ])
   })
 
+  // Scene: Dugtrio (Ground) transforms into Tyranitar (Rock and Dark) and makes a doll; a Fighting
+  // move hits it. Transform copies the types (#195), so the factor is four, not Ground's one.
+  it("reads a Transform's types for the doll's degree", () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Transform|p2a: Tyranitar',
+      '|-transform|p1a: Dugtrio|p2a: Tyranitar',
+      ...START,
+      '|move|p2a: Tyranitar|Close Combat|p1a: Dugtrio',
+      '|-supereffective|p1a: Dugtrio',
+      '|-activate|p1a: Dugtrio|move: Substitute|[damage]',
+    )
+    expect(writtenAt(all, 7)?.[0]).toEqual(
+      cmd(
+        'SC_DAMAGE_EFFECT',
+        DUGTRIO,
+        constant('TYPE_EFFECTIVENESS_QUADRUPLE'),
+        gen5Move('Close Combat'),
+      ),
+    )
+  })
+
+  // Scene: Dugtrio transforms into Tyranitar (Rock and Dark), makes a doll, and transforms into
+  // Skarmory (Steel and Flying); Fighting is neutral on the last types, not four times.
+  it('reads the types of the last Transform', () => {
+    const all = writes(
+      '|move|p1a: Dugtrio|Transform|p2a: Tyranitar',
+      '|-transform|p1a: Dugtrio|p2a: Tyranitar',
+      '|switch|p2a: Skarmory|Skarmory, M|100/100',
+      '|move|p1a: Dugtrio|Transform|p2a: Skarmory',
+      '|-transform|p1a: Dugtrio|p2a: Skarmory',
+      ...START,
+      '|move|p2a: Skarmory|Close Combat|p1a: Dugtrio',
+      '|-activate|p1a: Dugtrio|move: Substitute|[damage]',
+    )
+    expect(writtenAt(all, 9)?.[0]).toEqual(
+      cmd(
+        'SC_DAMAGE_EFFECT',
+        DUGTRIO,
+        constant('TYPE_EFFECTIVENESS_NORMAL'),
+        gen5Move('Close Combat'),
+      ),
+    )
+  })
+
   // Scene: the log says super effective or resisted, not by how much; @pkmn's Gen 5 type chart
   // over the move's type and the holder's written forme gives the factor (plan D8). Ferrothorn,
   // Steel and Grass, comes in as mon ID 41.

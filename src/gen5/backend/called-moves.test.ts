@@ -91,7 +91,7 @@ describe('Pursuit on a switch', () => {
   })
 
   // Scene: Tyranitar's U-turn hits first and Dugtrio's Pursuit catches it as it leaves. The
-  // server's order is not read yet (#159 D11): the activation says nothing.
+  // went-back line comes first instead of the recall line (#195, self-switch.test.ts).
   it('says no recall line for a Pokémon that its own move takes out', () => {
     const { opening } = written(
       '|move|p2a: Tyranitar|U-turn|p1a: Dugtrio',
@@ -226,6 +226,22 @@ describe('a move that Sleep Talk calls', () => {
     expect(fallbacks).toEqual([])
     expect(called?.[0]).toEqual(cmd('SC_MOVE_MSG', DUGTRIO, gen5Move('Rest')))
     expect(called).toEqual(own)
+  })
+
+  // Scene: Dugtrio, hurt and asleep, has Sleep Talk call Recover (#195, R29). The heal has no
+  // `[from]` of its own, and ServerControl_SimpleRecover plays it as a first use's, with its line.
+  it('plays a called Recover with its heal and its line', () => {
+    const hurt = '|-damage|p1a: Dugtrio|50/100'
+    const recover = '|move|p1a: Dugtrio|Recover|p1a: Dugtrio'
+    const heal = '|-heal|p1a: Dugtrio|100/100'
+    const own = written(hurt, ...ASLEEP, recover, heal)
+    const called = written(hurt, ...ASLEEP, SLEEP_TALK, `${recover}|[from] move: Sleep Talk`, heal)
+    // The hurt line stands alone and is no row of the call's own: one row, the first line.
+    expect(called.fallbacks.map(({ line }) => line)).toEqual([NEXT + 1])
+    expect(own.fallbacks.map(({ line }) => line)).toEqual([NEXT + 1])
+    const healed = called.opening(5)
+    expect(healed?.map(({ command }) => command)).toContain('SC_OP_ADD_HP')
+    expect(healed).toEqual(own.opening(4))
   })
 
   it.each([

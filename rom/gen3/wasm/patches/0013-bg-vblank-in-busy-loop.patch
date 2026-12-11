@@ -1,0 +1,64 @@
+The party list and the summary screen build their screens inside one callback2 call:
+CB2_InitPartyMenu and CB2_InitSummaryScreen loop over their load steps until the last is done.
+One step of each (AllocPartyMenuBgGfx, DecompressGraphics) waits until IsDma3ManagerBusyWithBgCopy
+answers FALSE, and the DMA3 queue runs only in the VBlank handler (ProcessDma3Requests). On the
+GBA the VBlank interrupt fires inside the loop. In the WebAssembly build the interrupts run only
+inside VBlankIntrWait, so the loop never ends and the module hands over no frame once a battle
+opens the party list (#191). Under IRV_WASM the check counts its busy answers since the last
+VBlank; at the 1000th it runs VBlankIntrWait, the frame and its VBlank handler, as the GBA's
+interrupt would inside the loop. A caller that asks once per frame never comes near that count.
+
+diff --git a/src/bg.c b/src/bg.c
+index e8c5423..58070aa 100644
+--- a/src/bg.c
++++ b/src/bg.c
+@@ -6,6 +6,9 @@
+ #include "malloc.h"
+ #include "menu.h"
+ #include "decompress.h"
++#ifdef IRV_WASM
++#include "main.h"
++#endif
+ 
+ #define DISPCNT_ALL_BG_AND_MODE_BITS    (DISPCNT_BG_ALL_ON | 0x7)
+ 
+@@ -478,6 +481,29 @@ u16 LoadBgTilemap(u32 bg, const void *src, u16 size, u16 destOffset)
+     return cursor;
+ }
+ 
++#ifdef IRV_WASM
++// The party list and the summary screen load inside one callback2 call and loop on this check
++// until the DMA3 queue has copied their tiles; the queue runs only in the VBlank handler. On the
++// GBA the VBlank interrupt fires inside such a loop; in the WebAssembly build it runs only inside
++// VBlankIntrWait. A caller that polls once per frame asks a few times per frame, so a busy answer
++// asked for the SPINS_BEFORE_VBLANK-th time before the next VBlank comes from a loop that waits
++// for the VBlank, and the build runs it there.
++#define SPINS_BEFORE_VBLANK 1000
++
++static void WaitForVBlankWhenSpinning(void)
++{
++    static u32 sFrame, sSpins;
++
++    if (sFrame != gMain.vblankCounter2)
++    {
++        sFrame = gMain.vblankCounter2;
++        sSpins = 0;
++    }
++    if (++sSpins >= SPINS_BEFORE_VBLANK)
++        VBlankIntrWait();
++}
++#endif
++
+ bool32 IsDma3ManagerBusyWithBgCopy(void)
+ {
+     int i;
+@@ -492,6 +518,9 @@ bool32 IsDma3ManagerBusyWithBgCopy(void)
+             s8 reqSpace = CheckForSpaceForDma3Request(i);
+             if (reqSpace == -1)
+             {
++#ifdef IRV_WASM
++                WaitForVBlankWhenSpinning();
++#endif
+                 return TRUE;
+             }
+ 

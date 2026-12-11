@@ -7,9 +7,11 @@ import type { Move } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
 import type { Effect, PokemonRef } from '../../script/types.ts'
+import type { TextNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_LINES, lineId } from './lines.ts'
 import { gen5 } from './names.ts'
+import { wentBackUnderPursuit } from './pursuit.ts'
 import { refKey } from './slots.ts'
 import { isSubstitute } from './substitute.ts'
 import {
@@ -54,6 +56,18 @@ function holdsSubstitute(events: readonly ScriptEvent[], at: number, ref: Pokemo
   )
 }
 
+/** HandlerUturn's went-back line of the Pokémon `monId` of the side's client `client`. One line
+ * for both places that write it: the switch, and Pursuit's activation that comes first. */
+export const wentBackLine = (text: TextNumbers, monId: number, client: number): ServerCommand => ({
+  command: 'SC_MSG_SET',
+  message: lineId(text, GEN5_LINES.wentBack),
+  args: [monId, client],
+})
+
+/** Whether Pursuit's activation put the went-back line of the Pokémon `monId` already. */
+const saidUnderPursuit = ({ events, at, state }: SwitchScene, monId: number): boolean =>
+  wentBackUnderPursuit(events, at).some((who) => state.monIdOf(who) === monId)
+
 /** HandlerUturn for U-turn and Volt Switch: BattleHandler_Switch with the went-back line (its
  * user's mon ID and client) and ServerControl_SwitchOut, then BattleHandler_EffectAtPos with the
  * move's own effect at the user's place and no window hide; ServerControl_MidTurnSwitchIn's
@@ -63,11 +77,7 @@ function wentBack(scene: SwitchScene, event: SwitchIn, sent: Leaving, move: Move
   const { text, flow } = scene.numbers
   const effect = moveNumber(flow.selfSwitchEffects, move, 'the switch effect')
   return [
-    {
-      command: 'SC_MSG_SET',
-      message: lineId(text, GEN5_LINES.wentBack),
-      args: [out.monId, sent.client],
-    },
+    ...(saidUnderPursuit(scene, out.monId) ? [] : [wentBackLine(text, out.monId, sent.client)]),
     ...switchOutCore(scene, out, flow.switchEffects.switchOut),
     { command: 'SC_EFFECT_BY_POS', args: [out.pos, effect] },
     ...sendInCommands(scene, event, sent, SHOW_LINE),

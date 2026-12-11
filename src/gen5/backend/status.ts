@@ -282,7 +282,9 @@ function confusionStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   return [
     conditionOp(scene, who.monId, CONFUSION, value),
     startEffect(scene, who, CONFUSION),
-    message(scene, LINES.becameConfused, [who.monId]),
+    message(scene, event.fatigue === true ? LINES.fatigueConfused : LINES.becameConfused, [
+      who.monId,
+    ]),
   ]
 }
 

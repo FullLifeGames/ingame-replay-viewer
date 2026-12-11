@@ -331,6 +331,27 @@ void ReplayStream_MoveType(u32 type)
     ReplayStream_Op(REPLAY_OP_MOVE_TYPE, REPLAY_OP_MOVE_TYPE_SIZE, operands);
 }
 
+void ReplayStream_Choose(const struct ReplayStreamChoose *choose)
+{
+    u8 operands[REPLAY_OP_CHOOSE_SIZE];
+    u8 *place;
+    u32 i;
+
+    operands[REPLAY_CHOOSE_OFFSET_MENU] = choose->menu;
+    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
+    {
+        place = &operands[REPLAY_CHOOSE_OFFSET_MOVES + i * REPLAY_CHOOSE_MOVE_SIZE];
+        place[REPLAY_CHOOSE_MOVE_OFFSET_MOVE] = choose->moves[i].move;
+        place[REPLAY_CHOOSE_MOVE_OFFSET_MOVE + 1] = choose->moves[i].move >> 8;
+        place[REPLAY_CHOOSE_MOVE_OFFSET_PP] = choose->moves[i].pp;
+        place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP] = choose->moves[i].maxPp;
+    }
+    operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE] = choose->teraType;
+    operands[REPLAY_CHOOSE_OFFSET_TRAPPED] = choose->trapped;
+    memcpy(&operands[REPLAY_CHOOSE_OFFSET_ORDER], choose->order, REPLAY_STREAM_PARTY_SIZE);
+    ReplayStream_Op(REPLAY_OP_CHOOSE, REPLAY_OP_CHOOSE_SIZE, operands);
+}
+
 const u8 *ReplayStream_Data(void)
 {
     return sStream;

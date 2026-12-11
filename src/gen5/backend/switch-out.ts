@@ -14,6 +14,7 @@ import { causeId, constantMatches } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
 import { cureOp, cureOps, setConditionOp } from './status.ts'
+import { switchOutClear } from './traps.ts'
 
 /** C's TRUE as ServerControl_SwitchInFillSlot's flag: SC_SEND_OUT shows the send-out line. */
 export const SHOW_LINE = 1
@@ -28,7 +29,7 @@ export interface SwitchScene {
   readonly numbers: {
     readonly text: TextNumbers
     readonly flow: FlowNumbers
-    readonly effects: Pick<EffectNumbers, 'conditionValues'>
+    readonly effects: Pick<EffectNumbers, 'conditionValues' | 'trappingMoves'>
     readonly battle: Pick<BattleNumbers, 'constants'>
   }
   readonly turn: number
@@ -67,12 +68,14 @@ export function switchOutShows(events: readonly ScriptEvent[], at: number): numb
 }
 
 /** ServerControl_SwitchOutCore: SC_RECALL at the Pokémon's position with the caller's effect,
- * Natural Cure's two ops when the log cures it as it leaves, then SC_OP_CLEAR_FOR_SWITCH. */
+ * Natural Cure's two ops when the log cures it as it leaves, ServerControl_ClearMonDependentEffects'
+ * two ops where it holds a trap of ours (traps.ts, #195), then SC_OP_CLEAR_FOR_SWITCH. */
 export function switchOutCore(scene: SwitchScene, out: Out, effect: number): ServerCommand[] {
   const cured = switchOutCure(scene.events, scene.at) !== undefined
   return [
     { command: 'SC_RECALL', args: [out.pos, effect] },
     ...(cured ? cureOps(scene, out.monId) : []),
+    ...switchOutClear(scene, out),
     { command: 'SC_OP_CLEAR_FOR_SWITCH', args: [out.monId] },
   ]
 }

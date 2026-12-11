@@ -178,6 +178,47 @@ describe('a multi-hit whose faint comes before its count', () => {
   })
 })
 
+// Scene: the census's multi-hit whose faint comes before its count, with an effectiveness line
+// before each hit and a critical hit on the last (#195, R34). The script folds those lines into
+// the hits, so each folded line gets a row of its own beside its hit's, and every row names the
+// move that waits whole (plan D5, D9).
+describe('a multi-hit that waits whole with lines folded into its hits', () => {
+  const { fallbacks } = writeScript(
+    gen5ScriptOf(
+      '|turn|1',
+      ROCK_BLAST_LINE,
+      '|-supereffective|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|50/100',
+      '|-supereffective|p1a: Dugtrio',
+      '|-crit|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|0 fnt',
+      '|faint|p1a: Dugtrio',
+      '|-hitcount|p1a: Dugtrio|2',
+    ),
+    NUMBERS,
+  )
+  const rows = fallbacks.flatMap((one) => (one.kind === 'unplayed' ? [one] : []))
+
+  it('lists each folded line beside the move, the hits and the count', () => {
+    expect(rows.map((one) => `${one.event} ${String(one.line - NEXT)}`)).toEqual([
+      'move 1',
+      'damage 2',
+      'damage 3',
+      'damage 4',
+      'damage 5',
+      'damage 6',
+      'hitCount 8',
+    ])
+    expect(new Set(rows.map(causeOf))).toEqual(new Set(['several hits']))
+  })
+
+  it('names Rock Blast on every row', () => {
+    expect(new Set(rows.map((one) => one.detail))).toEqual(
+      new Set(['Rock Blast: part of a move that hits more than once']),
+    )
+  })
+})
+
 // Scene: an item reacts between the hits (the census's `-enditem` amid the hits, 1 of 32), or a hit
 // lands on a doll. The writer copies no such loop yet, so the whole action still waits; the item's
 // own event plays by its module, as before.

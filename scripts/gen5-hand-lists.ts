@@ -2,7 +2,13 @@
 // SWAP_MOVES names what the backend plays by one sequence, since one handler of the game serves
 // them all. Each list stands here with that handler, and the check names what a list lacks and what
 // it holds beside the handler, by @pkmn's IDs, so it shows no number of pokebw2.
-import { POPUP_HEALS, ROUGH_SKIN, SHOWN, STAT_GUARDS } from '../src/gen5/backend/abilities.ts'
+import {
+  POPUP_HEALS,
+  ROUGH_SKIN,
+  SHOWN,
+  STAT_GUARDS,
+  SUN_DAMAGE,
+} from '../src/gen5/backend/abilities.ts'
 import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
@@ -91,6 +97,11 @@ export const HAND_LISTS: readonly HandList[] = [
       'HandlerRainDish',
       'HandlerIceBody',
     ),
+  },
+  {
+    list: 'SUN_DAMAGE in abilities.ts',
+    held: SUN_DAMAGE,
+    game: servedIds('ability', 'HandlerDrySkinWeather', 'HandlerSolarPowerWeather'),
   },
   {
     list: 'DAMAGE_LINES in items.ts',

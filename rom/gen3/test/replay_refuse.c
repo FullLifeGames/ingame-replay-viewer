@@ -30,9 +30,9 @@ static void ExpectVersionRefused(u32 version)
 // animation turn, version 3 the one before snow, TERA and MOVE_TYPE, version 4 the one before
 // MEGA_EVOLVE, version 5 the one before Z_POWER, version 6 the one before PAUSE and the hang-on
 // animation, version 7 the one before DYNAMAX and DYNAMAX_END, version 8 the one
-// before the four positions, version 9 the one before PAUSE's 5 frames, as an older backend
-// writes them.
-TEST("Replay: a stream of version 1 to 9 or 11 is refused before a battle starts")
+// before the four positions, version 9 the one before PAUSE's 5 frames, version 10 the one before
+// CHOOSE, as an older backend writes them.
+TEST("Replay: a stream of version 1 to 10 or 12 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -43,7 +43,8 @@ TEST("Replay: a stream of version 1 to 9 or 11 is refused before a battle starts
     ExpectVersionRefused(7);
     ExpectVersionRefused(8);
     ExpectVersionRefused(9);
-    ExpectVersionRefused(11);
+    ExpectVersionRefused(10);
+    ExpectVersionRefused(12);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -80,11 +81,11 @@ TEST("Replay: instructions that lie outside the stream are refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
-// TERRAIN is the last op of version 10 (#146).
-TEST("Replay: op 0x22, the one after the last op, is refused")
+// CHOOSE is the last op of version 11 (#191).
+TEST("Replay: op 0x23, the one after the last op, is refused")
 {
     ReplayStream_Begin();
-    ReplayStream_Op(REPLAY_OP_TERRAIN + 1, 0, NULL);
+    ReplayStream_Op(REPLAY_OP_CHOOSE + 1, 0, NULL);
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     EXPECT_EQ(Validate(), REPLAY_ERROR_OP);
 }

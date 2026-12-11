@@ -2,6 +2,7 @@
 // replay_progress.h): its layout read from the header's defines, and one reading of it from
 // memory. DOM-free: the page's worker reads the header through the bundler (?raw), the shot
 // tooling and the Node harness through the file system (scripts/rom-shot-run.ts).
+import { readNumberDefine } from './defines.ts'
 import { widenChannel } from './frame.ts'
 
 /** The byte offsets of the fields of struct ReplayProgress. */
@@ -32,17 +33,11 @@ export interface Progress {
   playing: boolean
 }
 
-function readNumberDefine(headerText: string, name: string): number {
-  const text = new RegExp(`^#define\\s+${name}\\s+(.+?)\\s*(?://.*)?$`, 'm').exec(headerText)?.[1]
-  if (text === undefined) throw new Error(`replay_progress.h: ${name} missing`)
-  if (!/^(?:0x[0-9a-f]+|\d+)$/i.test(text)) {
-    throw new Error(`replay_progress.h: ${name} is "${text}", not a plain number`)
-  }
-  return Number(text)
-}
+const define = (headerText: string, name: string) =>
+  readNumberDefine(headerText, 'replay_progress.h', name)
 
 const offset = (headerText: string, field: string) =>
-  readNumberDefine(headerText, `REPLAY_PROGRESS_OFFSET_${field}`)
+  define(headerText, `REPLAY_PROGRESS_OFFSET_${field}`)
 
 export function readProgressLayout(headerText: string): ProgressLayout {
   const offsets: ProgressOffsets = {
@@ -53,8 +48,8 @@ export function readProgressLayout(headerText: string): ProgressLayout {
     finished: offset(headerText, 'FINISHED'),
     playing: offset(headerText, 'PLAYING'),
   }
-  const size = readNumberDefine(headerText, 'REPLAY_PROGRESS_SIZE')
-  const red = readNumberDefine(headerText, 'REPLAY_REFUSED_RED')
+  const size = define(headerText, 'REPLAY_PROGRESS_SIZE')
+  const red = define(headerText, 'REPLAY_REFUSED_RED')
   return { size, offsets, refusedColour: widenChannel(red) << 16 }
 }
 

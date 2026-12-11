@@ -239,6 +239,20 @@ describe('the Pokémon in place in a double', () => {
     expect(state.inPlace(skarmory)).toBeUndefined()
   })
 
+  // BtlFlowMonIter: by client, then by position index in the client. Client 2 is the far side's.
+  it('walks the Pokémon standing by client, then by position index', () => {
+    const state = battleState(LEFT_IN, REPLAY_NUMBERS.battle)
+    expect(state.standing().map(({ monId, pos }) => [monId, pos])).toEqual([
+      [10, 0],
+      [11, 3],
+      [40, 1],
+      [41, 2],
+    ])
+    const swapped = battleState(LEFT_IN, SWAPPED_DOUBLE.battle)
+    // The sides' clients swap, so the near side walks first, with the mon IDs of client 2.
+    expect(swapped.standing().map(({ ref }) => ref.side)).toEqual(['near', 'near', 'far', 'far'])
+  })
+
   // Scene: a side's lines and a recall in a double name the client that the double's setup creates.
   it("gives each side's client from the double's setup", () => {
     const state = battleState(LEFT_IN, SWAPPED_DOUBLE.battle)

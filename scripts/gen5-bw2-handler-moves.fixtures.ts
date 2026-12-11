@@ -1,8 +1,8 @@
 // The invented C of pokebw2's handlers that name moves (#142), which the readers of
 // gen5-bw2-handler-moves.ts take by shape: in the move handlers, a move table and a set of
 // handlers at BTL_EVENT_GET_MOVE_PARAM, three that rewrite the move's type and a decoy that
-// rewrites another value, beside a decoy that rewrites the type at another event; in the ability
-// handlers, HandlerStickyHoldNoEffect. Each in an order of its own. EFFECTS_INPUT
+// rewrites another value, beside a decoy that rewrites the type at another event, and the moves
+// of HandlerSpiderWeb's adder; in the ability handlers, HandlerStickyHoldNoEffect. Each in an order of its own. EFFECTS_INPUT
 // (gen5-bw2-effects.fixtures.ts) joins them to its own C, and scripts/gen5-fixtures-real.test.ts
 // compares what the readers compute from them with the generated file.
 import type { EffectInput } from './gen5-bw2-effects.ts'
@@ -12,11 +12,19 @@ export const HANDLER_MOVES_INPUT: Pick<EffectInput, 'movesC' | 'abilitiesC'> = {
 
 static const MoveEventAddEntry sMoveEventAddTable[] = {
     { MOVE_WATER_PLEDGE, EventAddWaterPledge },
+    { MOVE_BLOCK, EventAddTrapping },
     { MOVE_JUDGMENT, EventAddJudgement },
     { MOVE_CURSE, EventAddCurse },
+    { MOVE_SPIDER_WEB, EventAddTrapping },
     { MOVE_HIDDEN_POWER, EventAddHiddenPower },
     { MOVE_WEATHER_BALL, EventAddWeatherBall },
+    { MOVE_MEAN_LOOK, EventAddTrapping },
 };
+
+static const BattleEventHandlerEntry *EventAddTrapping(u32 *count) {
+    *count = NELEMS(sHandlersTrapping);
+    return sHandlersTrapping;
+}
 
 static const BattleEventHandlerEntry sHandlersHiddenPower[] = {
     { BTL_EVENT_MOVE_BASE_POWER, HandlerHiddenPowerPower },
@@ -90,6 +98,10 @@ static const BattleEventHandlerEntry *EventAddWaterPledge(u32 *priority) {
 
 static const BattleEventHandlerEntry sHandlersJudgement[] = {
     { BTL_EVENT_GET_MOVE_PARAM, HandlerJudgement },
+};
+
+static const BattleEventHandlerEntry sHandlersTrapping[] = {
+    { BTL_EVENT_INVENTED_TRAP, HandlerSpiderWeb },
 };
 `,
   abilitiesC: `void HandlerStickyHoldNoEffect(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {

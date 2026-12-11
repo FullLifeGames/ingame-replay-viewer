@@ -8,6 +8,7 @@
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { decodeText, EOS } from '../text/charset'
+import { readChoose } from './choose'
 import { fieldSize, readField } from './fields'
 import {
   BATTLE_TYPE,
@@ -155,14 +156,18 @@ function readOperands(body: Uint8Array, at: number): { instruction: Instruction;
   }
   const op = OPS.get(code)
   if (op === undefined) throw new Gen3Error(`op ${String(code)} at ${String(at)} is unknown`)
-  const operands = body.subarray(start, end)
-  return { instruction: op === 'print' ? readPrint(operands) : readFixed(op, operands), end }
+  return { instruction: readInstruction(op, body.subarray(start, end)), end }
 }
 
-function readFixed(op: FixedOp, operands: Uint8Array): Instruction {
+function readInstruction(op: Op, operands: Uint8Array): Instruction {
+  if (op === 'print') return readPrint(operands)
   if (operands.length !== OP_SIZE[op]) {
     throw new Gen3Error(`${op} has size ${String(operands.length)}, not ${String(OP_SIZE[op])}`)
   }
+  return op === 'choose' ? { op, ...readChoose(operands) } : readFixed(op, operands)
+}
+
+function readFixed(op: FixedOp, operands: Uint8Array): Instruction {
   const fields: Fields<Readonly<Record<string, unknown>>> = LAYOUT[op]
   const instruction: Record<string, unknown> = { op }
   let at = 0

@@ -125,6 +125,15 @@ describe.skipIf(!existsSync(FILE))("the effects' names and numbers on the genera
     expect([...effects.stickyHoldMoves].sort()).toEqual(['MOVE_SWITCHEROO', 'MOVE_TRICK'])
   })
 
+  // Scene: Umbreon's Mean Look traps Jirachi. HandlerSpiderWeb traps for Mean Look, Block and
+  // Spider Web alone (#195).
+  it('name Mean Look, Block and Spider Web as the moves that trap by HandlerSpiderWeb', () => {
+    const { effects } = real()
+    expect(Object.hasOwn(effects, 'trappingMoves'), 'the trapping moves in effects').toBe(true)
+    const wanted = ['MOVE_BLOCK', 'MOVE_MEAN_LOOK', 'MOVE_SPIDER_WEB']
+    expect([...effects.trappingMoves].sort()).toEqual(wanted)
+  })
+
   // Scene: Fire Blast into Flash Fire sets the holder's condition flag inside the pop-up
   // (HandlerFlashFireCheckNoEffect, #142); the flag differs from Baton Pass's.
   it("read Flash Fire's condition flag, apart from Baton Pass's", () => {

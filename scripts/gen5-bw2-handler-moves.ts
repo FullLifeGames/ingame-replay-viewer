@@ -1,9 +1,11 @@
 // What pokebw2's handlers name at its pin (#142), by the constants: the moves, abilities and items
 // that an event table, such as sMoveEventAddTable, gives a handler (#158), the moves whose type a
-// handler sets in battle, and the moves HandlerStickyHoldNoEffect takes out. Each reader takes its
+// handler sets in battle, the moves HandlerStickyHoldNoEffect takes out, and the moves that trap by
+// HandlerSpiderWeb (#195). Each reader takes its
 // moves by shape and throws on a source that holds none. The errors name the function and the shape
 // the reader expected, never the C they met; the readers return names alone, so they show no number
 // of pokebw2.
+import type { EffectNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { bodyOf, rowsOf, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText } from './gen5-bw2-flow.ts'
@@ -74,3 +76,23 @@ export function stickyHoldMoves(abilitiesC: string): string[] {
   }
   return moves
 }
+
+const TRAPPING = 'HandlerSpiderWeb'
+
+/** The moves whose adder gives them HandlerSpiderWeb, the trap of Mean Look, in
+ * sMoveEventAddTable's order. */
+export function trappingMoves(movesC: string): string[] {
+  const moves = servedBy(stripComments(movesC), MOVE_TABLE, TRAPPING)
+  if (moves.length === 0) throw bw2Error(`${TRAPPING} serves no move of ${MOVE_TABLE}`)
+  return moves
+}
+
+/** The moves the handlers name, under their keys of effects. */
+export const handlerMoves = (input: {
+  readonly movesC: string
+  readonly abilitiesC: string
+}): Pick<EffectNumbers, 'typedInBattle' | 'stickyHoldMoves' | 'trappingMoves'> => ({
+  typedInBattle: typedInBattle(input.movesC),
+  stickyHoldMoves: stickyHoldMoves(input.abilitiesC),
+  trappingMoves: trappingMoves(input.movesC),
+})

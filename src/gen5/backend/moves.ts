@@ -30,7 +30,7 @@ import {
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { isSafeguard } from './field.ts'
-import { type Gen5Fallback, type HeldCause, unplayedFallback } from './fallbacks.ts'
+import { type Gen5Fallback, type HeldCause, unplayedFallbacks } from './fallbacks.ts'
 import { type PlayedMove, silentBar } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
 import { gen5, gen5Move, isHeldCall } from './names.ts'
@@ -229,7 +229,7 @@ function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCo
   const commands = playedCommands(scene, place, event)
   if (commands !== undefined) return commands
   scene.fallbacks.push(
-    unplayedFallback(event, place.played.held ?? 'no sequence', place.played.action),
+    ...unplayedFallbacks(event, place.played.held ?? 'no sequence', place.played.action),
   )
   return silentBar(hits, event)
 }
@@ -287,7 +287,7 @@ function follow(scene: Scene, event: ScriptEvent): void {
 /** The commands of each action of `logged`, in replay order, from the battle's start, its parties
  * as `parties` start (a replay's by `partyOrder`, #177). */
 export function writeScript(
-  logged: Pick<BattleScript, 'teams' | 'events' | 'dropped' | 'preview' | 'doubles'>,
+  logged: Pick<BattleScript, 'teams' | 'events' | 'dropped' | 'preview' | 'doubles' | 'gen'>,
   numbers: WriteNumbers,
   parties?: PartyStart,
 ): ScriptWrite {

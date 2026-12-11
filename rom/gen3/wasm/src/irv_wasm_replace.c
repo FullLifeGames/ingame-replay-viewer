@@ -30,7 +30,8 @@ char __iwram_end[1];
 u8 __rom_end[1];
 
 // The host writes the stream into the slot before it calls AgbMain, and reads the progress while
-// the replay plays. Both are plain data in linear memory; their addresses come from here, not from
+// the replay plays, and reads the live block (replay_live.h) and writes its close word. All three
+// are plain data in linear memory; their addresses come from here, not from
 // a link map.
 const struct ReplaySlot *IrvWasm_Slot(void)
 {
@@ -40,4 +41,9 @@ const struct ReplaySlot *IrvWasm_Slot(void)
 const struct ReplayProgress *IrvWasm_Progress(void)
 {
     return &gReplayProgress;
+}
+
+struct ReplayLive *IrvWasm_Live(void)
+{
+    return &gReplayLive;
 }

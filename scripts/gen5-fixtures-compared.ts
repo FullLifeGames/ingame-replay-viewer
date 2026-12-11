@@ -27,11 +27,13 @@ import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
 import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures.ts'
-import { stickyHoldMoves, typedInBattle } from './gen5-bw2-handler-moves.ts'
+import { handlerMoves } from './gen5-bw2-handler-moves.ts'
 import { HANDLER_MOVES_INPUT } from './gen5-bw2-handler-moves.fixtures.ts'
 import { moveConditions } from './gen5-bw2-move-conditions.ts'
 import { MOVE_CONDITIONS_INPUT } from './gen5-bw2-move-conditions.fixtures.ts'
 import { BATTLE_SOURCES } from './gen5-bw2-battle.fixtures.ts'
+import { setupClients, setupIndices, SETUPS } from './gen5-bw2-clients.ts'
+import { CLIENT_H, MAIN_C, SETUP_C } from './gen5-bw2-clients.fixtures.ts'
 import { entryNumbers } from './gen5-bw2-entry.ts'
 import { ENTRY_INPUT } from './gen5-bw2-entry.fixtures.ts'
 import { fontNumbers } from './gen5-bw2-font.ts'
@@ -137,6 +139,14 @@ export const COMPARED = [
     value: entryNumbers(ENTRY_INPUT),
     path: ['entry'],
   },
+  ...rowsOf('scripts/gen5-bw2-clients.fixtures.ts', {
+    MAIN_C: [setupClients(MAIN_C, CLIENT_H, SETUPS.single), ['battle', 'single', 'clients']],
+    'MAIN_C.double': [
+      setupClients(MAIN_C, CLIENT_H, SETUPS.double),
+      ['battle', 'double', 'clients'],
+    ],
+    SETUP_C: [setupIndices(SETUP_C), ['entry', 'setupIndices']],
+  }),
   ...rowsOf('scripts/gen5-bw2-backgrounds.fixtures.ts', {
     BACKGROUND_INPUT: [backgroundNumbers(BACKGROUND_INPUT), ['entry', 'backgrounds']],
   }),
@@ -218,15 +228,9 @@ export const COMPARED = [
     value: handlerIds(k, true),
     path: ['text'],
   })),
-  {
-    module: 'scripts/gen5-bw2-handler-moves.fixtures.ts',
-    name: 'HANDLER_MOVES_INPUT',
-    value: {
-      typedInBattle: typedInBattle(HANDLER_MOVES_INPUT.movesC),
-      stickyHoldMoves: stickyHoldMoves(HANDLER_MOVES_INPUT.abilitiesC),
-    },
-    path: ['effects'],
-  },
+  ...rowsOf('scripts/gen5-bw2-handler-moves.fixtures.ts', {
+    HANDLER_MOVES_INPUT: [handlerMoves(HANDLER_MOVES_INPUT), ['effects']],
+  }),
   ...rowsOf('scripts/gen5-bw2-move-conditions.fixtures.ts', {
     MOVE_CONDITIONS_INPUT: [moveConditions(MOVE_CONDITIONS_INPUT), ['effects', 'moveConditions']],
   }),

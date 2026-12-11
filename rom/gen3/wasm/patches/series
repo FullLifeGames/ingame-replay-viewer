@@ -9,3 +9,4 @@
 0009-random-no-naked-asm.patch
 0010-battle-anim-shake-pointer-sign.patch
 0012-m4a-song-number-in-table.patch
+0013-bg-vblank-in-busy-loop.patch

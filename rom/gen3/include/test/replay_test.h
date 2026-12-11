@@ -2,6 +2,7 @@
 #define GUARD_REPLAY_TEST_H
 
 #include "test/battle.h"
+#include "battle_controllers.h"
 #include "replay_interpreter.h"
 #include "replay_stream.h"
 
@@ -141,6 +142,36 @@ bool32 ReplayTest_HealthboxDrawnWhileShown(u32 op, u32 side);
 // The same for a frame whose OAM left the box out.
 bool32 ReplayTest_HealthboxDrawnWhileHidden(u32 op, u32 side);
 
+// The key script of live play's tests (#191). Called in STREAM: the runner takes the next key of
+// keys, one for each REPLAY_TEST_KEY_GAP frames in which a CHOOSE menu is open and nothing changes
+// on the screen (no palette fade, no new callback, the player's controller waiting), and presses
+// it for one frame. A token is not a key:
+//   REPLAY_TEST_KEY_CLOSE(menu): the page's close word, gReplayLive.close = menu.
+//   REPLAY_TEST_KEY_WAIT: no key, one gap of waiting, for a text that prints and returns by itself.
+//   REPLAY_TEST_KEY_LOOK(n): records what the open menu shows in ReplayTest_Look(n).
+// The gap is the one at which the party list kept every key in the probe of #191: with 2 frames
+// it lost some.
+#define REPLAY_TEST_KEY_GAP 16
+#define REPLAY_TEST_KEY_CLOSE(menu) (0x4000 | (menu))
+#define REPLAY_TEST_KEY_WAIT 0x1000
+#define REPLAY_TEST_KEY_LOOK(n) (0x2000 | (n))
+#define REPLAY_TEST_LOOKS 2
+void ReplayTest_PressKeys(const u16 *keys, u32 count);
+
+// What the move menu showed at a REPLAY_TEST_KEY_LOOK: the command's ChooseMoveStruct as the menu
+// read it, the count of moves it offers, the near mon's own moves, and Tera's trigger sprite
+// (0xFF for none) with whether it was visible.
+struct ReplayTestLook
+{
+    bool8 taken;
+    u8 movesToChoose;
+    struct ChooseMoveStruct info;
+    u16 ownMoves[MAX_MON_MOVES];
+    u8 triggerSpriteId;
+    bool8 triggerVisible;
+};
+const struct ReplayTestLook *ReplayTest_Look(u32 n);
+
 // The stream writer (replay_stream_writer.c), a second encoder for the tests only.
 // ReplayStream_Begin starts a stream with a trainer (BRENDAN near, MAY far) and one level 100
 // Wobbuffet with 100 HP on each side; each op call appends one instruction and keeps the header's
@@ -207,6 +238,24 @@ void ReplayStream_Terrain(u32 terrain);
 void ReplayStream_Volatile(u32 side, u32 volatileId, bool32 on);
 // show: TRUE shows the ability pop-up, FALSE hides it.
 void ReplayStream_Ability(u32 side, u32 ability, bool32 show);
+// CHOOSE's operands (#191): the near left battler's menu, as replay_stream.h describes them.
+struct ReplayStreamChooseMove
+{
+    u16 move; // MOVE_*, MOVE_NONE for an empty place
+    u8 pp;
+    u8 maxPp;
+};
+
+struct ReplayStreamChoose
+{
+    u8 menu; // REPLAY_CHOOSE_MENU_*
+    struct ReplayStreamChooseMove moves[REPLAY_CHOOSE_MOVE_COUNT];
+    u8 teraType; // TYPE_*, TYPE_NONE for no Tera
+    bool8 trapped;
+    u8 order[REPLAY_STREAM_PARTY_SIZE]; // the party slot of each row of the list
+};
+
+void ReplayStream_Choose(const struct ReplayStreamChoose *choose);
 // Any op with any size byte, for streams the interpreter must refuse.
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands);
 // Overwrites stream bytes, for streams the interpreter must refuse.

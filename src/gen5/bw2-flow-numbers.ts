@@ -97,4 +97,6 @@ export interface EffectNumbers {
   typedInBattle: string[]
   /** The moves HandlerStickyHoldNoEffect takes out at the no-effect check (#142). */
   stickyHoldMoves: string[]
+  /** The moves whose adder gives them HandlerSpiderWeb, the trap of Mean Look (#195). */
+  trappingMoves: string[]
 }

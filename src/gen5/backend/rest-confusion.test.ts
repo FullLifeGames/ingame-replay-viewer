@@ -103,6 +103,23 @@ describe('confusion', () => {
     ])
   })
 
+  // Scene: Dugtrio's Outrage ends and it grows confused (#195, R38). HandlerThrashEnd adds the
+  // condition with noMessage and a string of its own; BattleHandler_AddCondition still runs the
+  // condition, its effect and the handler's line.
+  it('starts from fatigue with the condition, its effect and the rampage line', () => {
+    const tired = writes('|-start|p1a: Dugtrio|confusion|[fatigue]')
+    expect(writtenAt(tired, 0)).toEqual([
+      cmd(
+        'SC_OP_SET_CONDITION',
+        DUGTRIO,
+        constant('CONDITION_CONFUSION'),
+        conditionValues.confusion,
+      ),
+      cmd('SC_EFFECT_BY_POS', NEAR.pos, numberOf(addEffects, 'CONDITION_CONFUSION')),
+      said('fatigueConfused', DUGTRIO),
+    ])
+  })
+
   it('shows its effect and its line before the move', () => {
     expect(writtenAt(all, 2)).toEqual([effect, said('confused', TYRANITAR)])
   })
