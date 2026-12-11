@@ -13,6 +13,7 @@ import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers } from '../bw2-flow-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, Standing } from './battle-state.ts'
+import { ACTION_OPENERS } from './blocks.ts'
 import { sameRef } from './hits.ts'
 import { conditionCauseId, constantMatches } from './names.ts'
 import type { EventOf } from './rules.ts'
@@ -28,7 +29,7 @@ export interface TrapScene {
 }
 
 /** The kinds of event that open an action (blocks.ts) or stand alone in one, as a turn does. */
-const OPENERS: ReadonlySet<ScriptEvent['kind']> = new Set(['move', 'cant', 'switchIn', 'turn'])
+const isOpening = (kind: ScriptEvent['kind']) => ACTION_OPENERS.has(kind) || kind === 'turn'
 
 /** The move that sets the trap at `at`: the event is a trap, and the move that opens its action is
  * one the generator finds served HandlerSpiderWeb (effects.trappingMoves). Else undefined. */
@@ -40,7 +41,7 @@ export function trapMove(
   if (event?.kind !== 'effectStart' || conditionCauseId(event.effect) !== 'trapped') {
     return undefined
   }
-  const opener = events.slice(0, at).findLast((one) => OPENERS.has(one.kind))
+  const opener = events.slice(0, at).findLast((one) => isOpening(one.kind))
   if (opener?.kind !== 'move') return undefined
   const traps = numbers.effects.trappingMoves.some((one) => constantMatches(one, opener.move))
   return traps ? opener : undefined

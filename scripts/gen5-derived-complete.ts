@@ -168,7 +168,7 @@ const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
  * the generator can read from pokebw2's handlers goes there, as the trapping moves did. */
 export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/absorb.ts block':
-    "Knock Off at Sticky Hold's reaction: no handler of pokebw2 names MOVE_KNOCK_OFF",
+    "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
   'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,
   'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
@@ -185,7 +185,7 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/names.ts PLAYED_CALLER':
     'the one caller whose call plays: HandlerSleepTalk sets no message of its own (#162)',
   'src/gen5/backend/names.ts REMEMBERED_CALLER':
-    "the one caller whose call Showdown's client remembers in the known moves (#195): no handler of pokebw2 names it",
+    "the one caller whose call Showdown's client remembers in the known moves (#195): no handler decides what the known moves hold",
   'src/gen5/backend/names.ts HIDDEN_POWER':
     "the lookup of one move's entry, which every typed Hidden Power of the log names",
   'src/gen5/backend/pursuit.ts isPursuit': ONE_MOVE,
