@@ -73,6 +73,24 @@ describe("a U-turn under a foe's Pursuit", () => {
     })
   })
 
+  it('does the same for Volt Switch', () => {
+    const lines = [
+      ...OPEN.map((line) => line.replace('U-turn', 'Volt Switch')),
+      '|-damage|p1a: Dugtrio|60/100',
+      `${SKARMORY_IN}|[from] Volt Switch`,
+    ]
+    expect(writtenAt(3, ...lines).commands).toEqual([BACK])
+    expect(writtenAt(6, ...lines).commands).toEqual([
+      ...switchOut,
+      cmd(
+        'SC_EFFECT_BY_POS',
+        NEAR.pos,
+        known(selfSwitchEffects.MOVE_VOLT_SWITCH, 'MOVE_VOLT_SWITCH'),
+      ),
+      ...sendIn(NEAR, 1, 1),
+    ])
+  })
+
   it('says the line at the activation for a Pokémon that the Pursuit faints, with no recall', () => {
     const lines = [...OPEN, '|-damage|p1a: Dugtrio|0 fnt', '|faint|p1a: Dugtrio']
     const written = writtenAt(3, ...lines)
