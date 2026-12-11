@@ -8,6 +8,7 @@ import { join } from 'node:path'
 
 import { configHolds } from './live-client-config.ts'
 import { PLAY } from './live-client-edits.ts'
+import { RECORD_FILE } from './live-client-record.ts'
 
 /** The files the client server serves or the fetch writes, relative to the client's checkout. */
 export const CLIENT_OUTPUTS: readonly string[] = [
@@ -24,6 +25,7 @@ export const CLIENT_OUTPUTS: readonly string[] = [
   `${PLAY}/data/graphics.js`,
   `${PLAY}/data/commands.js`,
   'config/config.js',
+  RECORD_FILE,
 ]
 
 const CONFIG = 'config/config.js'

@@ -9,7 +9,9 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { archiveName } from './gen5-manifest.ts'
 import { CLIENT_SOURCE, SERVER_SOURCE } from './live-client.ts'
+import { EDITS } from './live-client-edits.ts'
 import { CLIENT_OUTPUTS } from './live-client-outputs.ts'
+import { buildRecord, RECORD_FILE } from './live-client-record.ts'
 import { startBuiltClient } from './live-client-serve.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'live-client-start-'))
@@ -47,11 +49,14 @@ const optionsFor = (client: string) => ({
 put('server/LICENSE', 'MIT TEXT')
 put(`sources/${archiveName(CLIENT_SOURCE)}`, 'CLIENT TAR')
 put(`sources/${archiveName(SERVER_SOURCE)}`, 'SERVER TAR')
-for (const client of ['built', 'half']) {
+const RECORD = JSON.stringify(buildRecord(EDITS, { commit: 'c0ffee'.padEnd(40, '0') }))
+for (const client of ['built', 'half', 'unrecorded']) {
   put(`${client}/LICENSE`, 'AGPL TEXT')
   for (const file of CLIENT_OUTPUTS) put(`${client}/${file}`, file)
+  put(`${client}/${RECORD_FILE}`, RECORD)
 }
 rmSync(join(folder, 'half', CLIENT_OUTPUTS.at(-2) ?? ''))
+rmSync(join(folder, 'unrecorded', RECORD_FILE))
 
 describe('the start of Showdown’s client in live play', () => {
   it('says how to build the client and starts nothing when there is no checkout', async () => {
@@ -63,6 +68,13 @@ describe('the start of Showdown’s client in live play', () => {
   it('takes a build that lacks an output for none', async () => {
     const said: string[] = []
     expect(await startBuiltClient(optionsFor('half'), (line) => said.push(line))).toBeUndefined()
+    expect(said).toEqual([NOT_BUILT])
+  })
+
+  it('takes a build without the record of its edits for none', async () => {
+    const said: string[] = []
+    const options = optionsFor('unrecorded')
+    expect(await startBuiltClient(options, (line) => said.push(line))).toBeUndefined()
     expect(said).toEqual([NOT_BUILT])
   })
 

@@ -8,13 +8,13 @@ import { archiveHref } from './gen5-files.ts'
 import { archiveName, VIEWER_REPOSITORY } from './gen5-manifest.ts'
 import { CLIENT_SOURCE, SERVER_SOURCE } from './live-client.ts'
 import { EDITS, PLAY } from './live-client-edits.ts'
+import { buildRecord, RECORD_FILE } from './live-client-record.ts'
 import { clientLicencesHtml } from './live-client-licences.ts'
 import {
   CLIENT_ARCHIVES,
   leadingComment,
   loadedFiles,
   readClientLicences,
-  repositoryCommit,
 } from './live-client-licences-read.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'live-client-licences-'))
@@ -66,6 +66,10 @@ put(`${SITE}/style/fonts/icons.woff2`, 'wOF2\u0000')
 put(`${SITE}/style/fonts/unused.ttf`, 'TTF')
 
 const COMMIT = 'c0ffee'.padEnd(40, '0')
+const BUILD = 'b01d'.padEnd(40, '0')
+/** The record of a build whose list lacked the last rule of today's table. */
+const RECORDED = EDITS.slice(0, -1)
+put(`client/${RECORD_FILE}`, JSON.stringify(buildRecord(RECORDED, { commit: BUILD })))
 const clean = (...args: string[]) => (args[0] === 'status' ? '' : `${COMMIT}\n`)
 const paths = {
   checkout: join(folder, 'client'),
@@ -80,23 +84,6 @@ describe('the leading comment', () => {
     expect(leadingComment('var c /* C */')).toBeUndefined()
     expect(leadingComment('/* never closed')).toBeUndefined()
     expect(leadingComment('wOF2\u0000')).toBeUndefined()
-  })
-})
-
-describe("the viewer's commit", () => {
-  it('names the commit of a clean tree', () => {
-    expect(repositoryCommit(clean)).toEqual({ commit: COMMIT })
-  })
-
-  it('names no commit for a tree with changes, without git or for an odd answer', () => {
-    const changed = (...args: string[]) => (args[0] === 'status' ? ' M scripts/x.ts\n' : COMMIT)
-    const none = () => {
-      throw new Error('spawn git ENOENT')
-    }
-    const odd = (...args: string[]) => (args[0] === 'status' ? '' : 'HEAD\n')
-    expect(repositoryCommit(changed)).toEqual({ unknown: 'changes' })
-    expect(repositoryCommit(none)).toEqual({ unknown: 'no git' })
-    expect(repositoryCommit(odd)).toEqual({ unknown: 'no git' })
   })
 })
 
@@ -143,7 +130,9 @@ describe('the licences page', () => {
   })
 
   it('lists each edit rule with its words, files and counts from the table', () => {
-    for (const rule of EDITS) {
+    const last = EDITS.at(-1)
+    expect(html).not.toContain(`id="edit-${last?.id ?? ''}"`)
+    for (const rule of RECORDED) {
       expect(html).toContain(`id="edit-${rule.id}"`)
       const item = html.slice(html.indexOf(`id="edit-${rule.id}"`)).split('</ul>')[0]
       expect(item).toContain(rule.words.replaceAll("'", '&#39;'))
@@ -200,9 +189,16 @@ describe('the licences page', () => {
     expect(html).toContain('The MIT License (MIT)\nCopyright &lt;someone&gt;')
   })
 
+  it("names the build's commit beside the server's, from the record", () => {
+    expect(html).toContain(`The build applied the rules below at commit ${BUILD}`)
+    expect(html).toContain(`${VIEWER_REPOSITORY}/tree/${BUILD}`)
+    const unknown = { ...readClientLicences(paths, clean), build: { unknown: 'changes' as const } }
+    expect(clientLicencesHtml(unknown)).toContain('The build ran from a tree with changes')
+  })
+
   it('names no commit and says why for a tree with changes or without git', () => {
     const changed = readClientLicences(paths, (...args) => (args[0] === 'status' ? ' M x' : ''))
-    const page = clientLicencesHtml(changed)
+    const page = clientLicencesHtml({ ...changed, build: { unknown: 'no git' } })
     expect(page).not.toContain(`${VIEWER_REPOSITORY}/tree/`)
     expect(page).toContain('changes that no commit holds')
     const none = clientLicencesHtml({ ...changed, viewer: { unknown: 'no git' } })

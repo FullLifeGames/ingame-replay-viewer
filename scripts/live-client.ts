@@ -16,6 +16,13 @@ import { clientConfig } from './live-client-config.ts'
 import { editClient } from './live-client-edits.ts'
 import { outputFaults } from './live-client-outputs.ts'
 import {
+  buildRecord,
+  readRecord,
+  RECORD_FILE,
+  repositoryCommit,
+  writeRecord,
+} from './live-client-record.ts'
+import {
   copyCheckout,
   GUARD_FILE,
   guarded,
@@ -162,7 +169,8 @@ function sourcePhases(paths: FetchPaths, tools: FetchTools): Phase[] {
     {
       name: 'edit',
       run: () => {
-        editClient(paths.client)
+        const viewer = repositoryCommit((...args) => tools.git(['-C', REPO_DIR, ...args]))
+        writeRecord(paths.client, buildRecord(editClient(paths.client), viewer))
       },
     },
     {
@@ -238,6 +246,12 @@ async function fetchClient(): Promise<void> {
     await phase.run()
     say(`${phase.name} in ${((performance.now() - started) / 1000).toFixed(1)} s`)
   }
+  const record = readRecord(CLIENT_PATHS.client)
+  for (const rule of record.rules) {
+    const counts = Object.values(rule.files).join('+')
+    say(`edit ${rule.id}: ${counts} places in ${String(Object.keys(rule.files).length)} files`)
+  }
+  say(`record ${RECORD_FILE} written for ${JSON.stringify(record.viewer)}`)
   say(`the guard refused ${String(refused.length)}`)
   for (const line of refused) say(line)
   const folders = [CLIENT_PATHS.client, join(CLIENT_PATHS.client, 'node_modules')]

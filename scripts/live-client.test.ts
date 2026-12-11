@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -16,6 +16,9 @@ import {
   SERVER_SOURCE,
 } from './live-client.ts'
 import { AUTOCONFIG_MARKERS, clientConfig } from './live-client-config.ts'
+import { EDITS } from './live-client-edits.ts'
+import { invented } from './live-client-edits-sample.ts'
+import { readRecord, RECORD_FILE, recordedRules } from './live-client-record.ts'
 import { GUARD_FILE, SHOWDOWN_COMMIT, type Step } from './live-server.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
@@ -230,6 +233,19 @@ describe('the fetch', () => {
     expect(steps.map(({ command, args }) => [command, ...args])).toEqual([
       ['tar', '-xzf', archive, '-C', paths.client, '--strip-components=1'],
     ])
+  })
+
+  it('writes the record of the edits and the viewer commit after the edited files', async () => {
+    const paths = fixturePaths('built')
+    for (const [file, text] of invented().before) {
+      mkdirSync(dirname(join(paths.client, file)), { recursive: true })
+      writeFileSync(join(paths.client, file), text)
+    }
+    await runPhases(fetchPhases(paths, fakeTools().tools, []), 'edit')
+    expect(existsSync(join(paths.client, RECORD_FILE))).toBe(true)
+    const record = readRecord(paths.client)
+    expect(record.viewer).toEqual({ commit: CLIENT_SOURCE.commit })
+    expect(recordedRules(record)).toEqual(EDITS)
   })
 
   it('writes the config from the example and copies the server without its logs', async () => {

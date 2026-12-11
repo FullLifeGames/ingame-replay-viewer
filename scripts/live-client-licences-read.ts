@@ -11,11 +11,15 @@ import { archiveName, type Source } from './gen5-manifest.ts'
 import type { Archive } from './gen5-licences.ts'
 import type { RepoGit } from './gen5-licences-read.ts'
 import { CLIENT_SOURCE, SERVER_SOURCE } from './live-client.ts'
-import { EDITS, type EditRule, PLAY } from './live-client-edits.ts'
+import type { EditRule } from './live-client-edits.ts'
+import { PLAY } from './live-client-edits.ts'
+import {
+  readRecord,
+  recordedRules,
+  repositoryCommit,
+  type ViewerCommit,
+} from './live-client-record.ts'
 import { REPO_DIR } from './rom-paths.ts'
-
-/** The viewer's commit the client server runs from, or why the page names none. */
-export type ViewerCommit = { commit: string } | { unknown: 'changes' | 'no git' }
 
 /** A file of js/lib/ or style/fonts/ that a page loads, or a style sheet that loads a font: what
  * loads it, and its leading comment when it has one. */
@@ -27,7 +31,11 @@ export interface LoadedFile {
 }
 
 export interface ClientLicencesInput {
+  /** The commit the client server runs from. */
   viewer: ViewerCommit
+  /** The commit the build's fetch ran from, from the record. */
+  build: ViewerCommit
+  /** The rules the build applied, from the record. */
   edits: readonly EditRule[]
   archives: readonly Archive[]
   loaded: readonly LoadedFile[]
@@ -67,18 +75,6 @@ const viewerGit: RepoGit = (...args) =>
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-
-/** The commit of a clean tree, never a guess: a tree with changes, no git, or an answer that is
- * no full commit gives none. */
-export function repositoryCommit(git: RepoGit): ViewerCommit {
-  try {
-    if (git('status', '--porcelain').trim() !== '') return { unknown: 'changes' }
-    const commit = git('rev-parse', 'HEAD').trim()
-    return /^[0-9a-f]{40}$/.test(commit) ? { commit } : { unknown: 'no git' }
-  } catch {
-    return { unknown: 'no git' }
-  }
-}
 
 /** The index pages of the client's site, as the client server answers them. */
 const PAGES = ['caches/index-old.html', 'caches/index-new.html']
@@ -152,15 +148,17 @@ function archivesIn(sources: string): Archive[] {
   })
 }
 
-/** The page's inputs, read once; the viewer's commit through `git`, git in the viewer's repository
- * by default. */
+/** The page's inputs, read once; the server's commit through `git`, git in the viewer's repository
+ * by default, and the build's rules and commit from its record. */
 export function readClientLicences(
   paths: ClientLicencesPaths,
   git: RepoGit = viewerGit,
 ): ClientLicencesInput {
+  const record = readRecord(paths.checkout)
   return {
     viewer: repositoryCommit(git),
-    edits: EDITS,
+    build: record.viewer,
+    edits: recordedRules(record),
     archives: archivesIn(paths.sources),
     loaded: loadedFiles(join(paths.checkout, PLAY)),
     agpl: readFileSync(join(paths.checkout, 'LICENSE'), 'utf8'),

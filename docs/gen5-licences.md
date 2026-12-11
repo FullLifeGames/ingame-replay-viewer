@@ -130,8 +130,8 @@ The client is under the GNU Affero General Public License, version 3 (AGPL-3.0):
 The client server answers `/licences.html`, and edit rule E6 links it from the footers of both clients. The page holds, in this order:
 
 1. what the server sends, under which licences, and the offer of the source;
-2. the viewer's commit that builds and changes the client, with a link to the repository at that commit, or the reason it names none: a tree with changes, or no git;
-3. the edit list: each rule's id, its words, what it finds and what it puts, and each file with its count of places;
+2. the viewer's commit the server runs from, and the viewer's commit the build ran from (the record's), each with a link to the repository at that commit or the reason it names none: a tree with changes, or no git;
+3. the edit list as the build applied it, from the record: each rule's id, its words, what it finds and what it puts, and each file with its count of places;
 4. one line per source archive, the client's and the server's: its commit and how we know that commit, a link to the archive under `/source/`, its size, the SHA-256 of its tar and a link to the upstream repository at that commit;
 5. the leading comment of each file of `js/lib/` and `style/fonts/` the two pages load, and of each style sheet that loads a font, or a sentence for a file that opens with none;
 6. the licence texts: the AGPL from the client's `LICENSE` and the MIT text from the server's.
@@ -139,8 +139,8 @@ The client server answers `/licences.html`, and edit rule E6 links it from the f
 Where it lives:
 
 - `scripts/live-client.ts` pins both sources by commit and tar hash. Its fetch places both archives in `.cache/showdown/sources/` through `placeArchive` of `scripts/gen5-sources.ts`, which checks each tar's SHA-256 against the pin.
-- `scripts/live-client-edits.ts` holds the edit list, which the fetch applies and the page prints.
+- `scripts/live-client-edits.ts` holds the edit list, which the fetch applies. `scripts/live-client-record.ts` writes what it applied, with the viewer's commit, into `irv-edit-record.json` in the client's checkout, and reads it back; the page prints that record.
 - `scripts/live-client-licences-read.ts` reads the inputs, and `scripts/live-client-licences.ts` builds the page and escapes every string it got from a file.
-- The client server builds the page once at its start and does not start when an archive or a licence text is missing. That stops live play with an error that names the missing file, the stand-in included, so the client never runs without its source. It answers `/source/<archive>` for the two archives alone.
+- The client server builds the page once at its start. A build without the record counts as not built: live play says to fetch again and goes on with the stand-in. The server does not start when an archive or a licence text is missing or the record has another version or shape. That stops live play with an error that names the missing file, the stand-in included, so the client never runs without its source. It answers `/source/<archive>` for the two archives alone.
 
 Nothing fetched is committed: not the archives, not the client's checkout, not its build.

@@ -13,7 +13,6 @@ const REINSTALL = 'This page and your add-on differ. Install the add-on again.'
 export const SAID = {
   noAddon: 'Install the add-on, then reload this page.',
   noBattle: 'Start or open your battle in your Showdown tab.',
-  reload: 'Reload your Showdown tab.',
   unknownClient: 'Showdown changed its page. Play on in the Showdown tab.',
   closed: 'You closed your Showdown tab. Open your battle there again.',
   gone: 'This battle is over on Showdown.',
@@ -47,7 +46,9 @@ export const SAID = {
 
 /** The sentence for each state of the Showdown tab but `playing`. */
 export const STATE_SAID: Record<Exclude<BattleValue['state'], 'playing'>, string> = {
-  reload: SAID.reload,
+  // Only an add-on from before the stall's fix writes `reload`, and a reload of the tab does not
+  // fix it: it needs the new add-on.
+  reload: REINSTALL,
   'unknown-client': SAID.unknownClient,
   closed: SAID.closed,
   gone: SAID.gone,

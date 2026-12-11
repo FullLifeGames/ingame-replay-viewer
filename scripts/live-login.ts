@@ -2,7 +2,8 @@
 // login acts to `/~~<server id>/action.php` on their own origin; Showdown's login server is not
 // there, so this module answers them: it signs the chosen name with the local server's key
 // (scripts/live-server.ts), as the server checks it (server/users.ts, validateToken, at the pin),
-// and a cookie keeps the name's ID for a reload. Practice Foe (scripts/live-opponent.ts) signs its
+// and a cookie keeps the name for a reload: the typed name when both clients post it (edit rules
+// E8 and E8b) and it fits its ID, else the ID. Practice Foe (scripts/live-opponent.ts) signs its
 // name here too. There are no accounts and no passwords: any other act answers with an error.
 import { createSign } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
@@ -22,7 +23,7 @@ const REGISTERED = '2'
 /** The largest body of a login request; a larger one is refused before it is read whole. */
 export const LOGIN_BODY_LIMIT = 4096
 
-/** The cookie that keeps the signed name's ID, so a reloaded tab takes its name back. */
+/** The cookie that keeps the signed name, so a reloaded tab takes its name back. */
 const NAME_COOKIE = 'irv-showdown-name'
 const COOKIE_RULES = 'Path=/; HttpOnly; SameSite=Strict'
 const CLEARED_COOKIE = `${NAME_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`
@@ -85,23 +86,40 @@ function refusalOf(id: string): string | undefined {
   return undefined
 }
 
-/** The ID the cookie keeps, '' for none or one that cannot be signed. */
+/** Showdown's longest name. */
+const NAME_LIMIT = 18
+
+/** Whether `name` can stand for `id` at the server: its ID is `id`, it holds no character the
+ * server splits a message on, and it is no longer than the server allows. */
+const fitsId = (name: string, id: string) =>
+  toID(name) === id && !/[|,;]/.test(name) && name.length <= NAME_LIMIT
+
+/** The name the cookie keeps, '' for none or one that cannot be signed: the typed name when it
+ * fits its ID, else the ID. A bare ID from an older cookie is a name too. */
 function keptName(cookie: string): string {
   const prefix = `${NAME_COOKIE}=`
   const kept = cookie
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(prefix))
-  const id = toID(kept?.slice(prefix.length) ?? '')
-  return refusalOf(id) === undefined ? id : ''
+  let name: string
+  try {
+    name = decodeURIComponent(kept?.slice(prefix.length) ?? '')
+  } catch {
+    return ''
+  }
+  const id = toID(name)
+  if (refusalOf(id) !== undefined) return ''
+  return fitsId(name, id) ? name : id
 }
 
 /** At each new challenge: the kept name signed for it, or nobody. */
 function upkeep(params: URLSearchParams, cookie: string, key: KeyObject): LoginAnswer {
-  const id = keptName(cookie)
+  const name = keptName(cookie)
   const challenge = challengeOf(params)
-  if (id === '' || challenge === '') return json({ loggedin: false, username: '' })
-  return json({ loggedin: false, username: id, assertion: signedAssertion(challenge, id, key) })
+  if (name === '' || challenge === '') return json({ loggedin: false, username: '' })
+  const assertion = signedAssertion(challenge, name, key)
+  return json({ loggedin: false, username: name, assertion })
 }
 
 /** At "Choose name": the bare assertion and the cookie, or `;;` and the reason. */
@@ -110,7 +128,9 @@ function getAssertion(params: URLSearchParams, _cookie: string, key: KeyObject):
   const challenge = challengeOf(params)
   const refusal = refusalOf(id) ?? (challenge === '' ? NO_CHALLENGE : undefined)
   if (refusal !== undefined) return text(`;;${refusal}`)
-  return text(signedAssertion(challenge, id, key), `${NAME_COOKIE}=${id}; ${COOKIE_RULES}`)
+  const typed = params.get('name') ?? ''
+  const kept = encodeURIComponent(fitsId(typed, id) ? typed : id)
+  return text(signedAssertion(challenge, id, key), `${NAME_COOKIE}=${kept}; ${COOKIE_RULES}`)
 }
 
 type Act = (params: URLSearchParams, cookie: string, key: KeyObject) => LoginAnswer
