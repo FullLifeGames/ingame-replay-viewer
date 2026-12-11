@@ -56,7 +56,8 @@ The viewer plays Pokémon Showdown replays back inside real Pokémon games. A ga
 
 ## Checks before commit and push
 
-- `npm run check` runs lint, `tsc -b`, the Prettier check, knip and the unit specs with coverage. Run it before every push; CI runs the same.
+- `npm run check` runs lint, `tsc -b`, the Prettier check, knip and the unit specs with coverage. CI runs it on every push to a `wave/**` branch and on every pull request. Run it on devbox before the push of a lane's last step and before a stage's pull request.
+- A lane step runs on devbox only its touched specs, `npx tsc -b` and ESLint on its files, and what CI cannot run: the specs that skip without the pinned expansion tree (`.cache/rom/`) or the fetched Gen 5 sources, cores and site, and the module, ROM and emulator runs the step names. The integrator pushes the lane branch after each step, and a red CI run goes back to the step's builder.
 - Coverage of `src/script/`, `src/live/`, `src/gen3/`, `src/gen5/` and `src/patch/` stays at 90 % of lines and branches or more.
 - CI fetches pokebw2 at its pin (depth 1, partial and sparse: the files in `POKEBW2_FILES` alone), generates `build/gen5/bw2.json` with `node scripts/gen5-bw2.ts --quiet` and runs the Gen 5 code on it in `scripts/gen5-bw2-real.test.ts`. Without the file that spec skips on your machine and fails under CI. `scripts/gen5-bw2-battle-real.test.ts`, `scripts/gen5-bw2-text-real.test.ts`, `scripts/gen5-bw2-effects-real.test.ts`, `scripts/gen5-names-real.test.ts`, `scripts/gen5-pkm-real.test.ts`, `scripts/gen5-replay-real.test.ts`, `scripts/gen5-fixtures-real.test.ts`, `scripts/gen5-literals-real.test.ts`, `scripts/gen5-derived-real.test.ts` and `scripts/gen5-hand-lists-real.test.ts` run there too, and each fails under CI without the file. CI's log is public, so the quiet report and the specs' assertions show no number of pokebw2. The fallback, a committed table, goes to a gate when CI cannot fetch the pin on two runs at least a day apart, or when the fetch and the generator add more than 30 s to the check job (the median of five runs against the five before).
 - A fixture under pokebw2's names holds invented numbers, its members in an order and widths of its own: in pokebw2's order with natural widths it ends up with the real offsets, sizes and bit places. `scripts/gen5-fixtures-real.test.ts` fails by name on a field at its real offset and bit whatever its size, on a first member at offset 0 in its real width, and on any other number equal to the generated one but a struct's alignment. Every `*.fixtures.ts` in `src/gen5/` and `scripts/` goes under it, and the C texts that specs hand to the generator's readers live in such modules, compared by what the readers compute from them. A spec's literal of a `src/gen5/bw2-numbers.ts` type passes `scripts/gen5-literals-real.test.ts`, which compares it with the generated file by the same rules. `scripts/gen5-derived-real.test.ts` runs each function that derives a hop, mask or value from the numbers on its fixture and on the generated file, and fails on an equal result; a new derive function joins its table or `scripts/gen5-derived-complete.ts` with its reason.
@@ -89,15 +90,18 @@ Every change gets a class before work starts: the integrator proposes it, and th
 - A wave ends with one gate: a table over its stages and lanes, the decisions taken without the user, and, once there is a page, a preview link on devbox over Tailscale (`tailscale ip -4`).
 - Booking: `docs/waves/wave-NN.md` (goal, delivered, evidence, decided without the user, gate, rests). Documentation moves with the change in the same pull request.
 - Rests become issue proposals at the gate; only approved ones become issues.
+- A wave runs on the plan's weekly allowance, which every project of the account shares (user, 11.12.2026). Each gate's review page asks for the plan's usage meter. Past three quarters of the week's allowance with more than two days to the reset, one builder lane runs, planners and testers wait, and the gate says so.
 
 ## Agents
 
 - Roles in `.claude/agents/`:
   - `wave-planner`: plans a step that needs judgment; no commit.
   - `wave-builder`: builds one step, test first.
+  - `wave-builder-opus`: builds a hard step on Opus: one a `wave-builder` ended STUCK, or one the planner marks hard.
   - `wave-reviewer`: checks claims against the code.
   - `wave-scout`: finds and counts.
   - `wave-tester`: tries a page in a real browser.
-- One fresh agent per step. It starts from the wave's brief, the lane's plan and ledger, and `git log`, and writes its step into the ledger before it stops.
+- Trial (user, 11.12.2026, as in ps-dashboard-2): `wave-builder` runs at effort medium, hard steps go to `wave-builder-opus`, and the builders and the tester keep their prompt cache for an hour (`experimental.cacheTtl`). The booking of wave 10 compares them with the baseline in `docs/agent-costs.md`, and its gate keeps or reverts them.
+- One fresh agent per step. It starts from the wave's brief, the lane's plan and ledger, and `git log`, and writes its step into the ledger before it stops. A follow-up of the same step within 50 minutes (a red CI run, a reviewer's finding) goes to the same agent with SendMessage, whose cache still holds its context.
 - Briefs, plans and ledgers live in `.waves/NN/`, which is gitignored; the booking in `docs/waves/` keeps what lasts.
 - Never sleep or poll for a result; a background task or a monitor reports the end.

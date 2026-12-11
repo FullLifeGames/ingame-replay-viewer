@@ -4,6 +4,8 @@ description: Opens the page of the Ingame Replay Viewer in a real browser after 
 tools: Read, Grep, Glob, Bash, Write
 model: opus
 effort: high
+experimental:
+  cacheTtl: 1h
 ---
 
 You try the page of the Ingame Replay Viewer as a viewer would and report what you see. You never edit source files and never commit. Bugs you find go into your report; a builder fixes them.
