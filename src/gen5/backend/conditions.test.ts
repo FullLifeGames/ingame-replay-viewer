@@ -97,13 +97,21 @@ describe("Perish Song's count at a turn's end", () => {
     expect(writtenAt(all, 1)).toEqual([line('perishCount', TYRANITAR, 2)])
   })
 
-  // Scene: Snorlax's count reaches 0 and it faints (smogtours-gen2ou-993907, line 633).
-  // ConditionCuredPerishSong says the count of 0, then faints the Pokémon through
-  // ServerControl_FaintPokemon, which faints.ts writes at the log's faint, once.
-  it('says the count of 0, then faints the Pokémon at the faint', () => {
-    const lines = ['|-start|p2a: Tyranitar|perish0', '|faint|p2a: Tyranitar']
-    expect(written(0, ...lines)).toEqual([line('perishCount', TYRANITAR, 0)])
-    expect(written(1, ...lines)).toEqual(faintPokemon(TYRANITAR))
+  // Scene: Snorlax's count reaches 0, a foe's Leftovers heal it, and then the log faints Snorlax
+  // (smogtours-gen2ou-993907, line 633). ConditionCuredPerishSong says the count of 0 and faints
+  // the Pokémon at once through BTL_HANDLER_FAINT and ServerControl_FaintPokemon, so the log's
+  // faint writes nothing.
+  it('says the count of 0 and faints the Pokémon at once, before the heal between', () => {
+    const lines = [
+      '|-start|p2a: Tyranitar|perish0',
+      '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
+      '|faint|p2a: Tyranitar',
+    ]
+    expect(written(0, ...lines)).toEqual([
+      line('perishCount', TYRANITAR, 0),
+      ...faintPokemon(TYRANITAR),
+    ])
+    expect(written(2, ...lines)).toEqual([])
   })
 })
 

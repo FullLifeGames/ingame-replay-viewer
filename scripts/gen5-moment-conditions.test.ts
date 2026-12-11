@@ -61,7 +61,9 @@ describe('the conditions turns', () => {
     ['|move|p1a: Snorlax|Earthquake|p2a: Tentacruel|[from] move: Sleep Talk', 'SC_MOVE_ANIM'],
     ['|-hitcount|p1a: Ferrothorn|3', 'SC_DAMAGE_PLURAL'],
     ['|-hitcount|p1a: Jirachi|2', 'SC_DAMAGE_PLURAL'],
-    ['|faint|p2a: Politoed', 'SC_FAINT'],
+    ['|-start|p2a: Politoed|perish0', 'SC_FAINT'],
+    ['|switch|p2a: Politoed|Politoed, M|100/100', 'SC_OP_CURE_MON_DEPENDENT_CONDITIONS'],
+    ['|switch|p2a: Politoed|Politoed, M|100/100', 'SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON'],
     ['|-activate|p1a: Gengar|move: Destiny Bond', 'SC_FAINT'],
     ['|faint|p2a: Cloyster', 'SC_FAINT'],
   ])('play %s with %s', (text, command) => {

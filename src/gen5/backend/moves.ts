@@ -287,7 +287,7 @@ function follow(scene: Scene, event: ScriptEvent): void {
 /** The commands of each action of `logged`, in replay order, from the battle's start, its parties
  * as `parties` start (a replay's by `partyOrder`, #177). */
 export function writeScript(
-  logged: Pick<BattleScript, 'teams' | 'events' | 'dropped' | 'preview' | 'doubles'>,
+  logged: Pick<BattleScript, 'teams' | 'events' | 'dropped' | 'preview' | 'doubles' | 'gen'>,
   numbers: WriteNumbers,
   parties?: PartyStart,
 ): ScriptWrite {
