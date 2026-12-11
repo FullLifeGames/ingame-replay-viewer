@@ -2,7 +2,8 @@
 // plays streams in the built ROM from boot to END in headless mGBA and checks named scenes in its
 // frames. A name is a test replay id (its stream comes from the Gen 3 game backend; 994052 when no
 // name and no --stream is given, S2a D5), hand-made (a short battle written with the stream
-// encoder) or send-outs (the battles of scripts/wasm-sendouts.ts, one stream each, #66). When
+// encoder), send-outs (the battles of scripts/wasm-sendouts.ts, one stream each, #66) or two-turn
+// (the charge and hit of Phantom Force and Shadow Force, scripts/rom-shot-two-turn.ts, #189). When
 // hand-made is named, hand-made-b follows it: the same stream with B held from the first frame,
 // which must show every scene (#30, #68). --stream plays a stream a lane wrote under build/ as the
 // run lane-<file's base name>, with the scenes of the stream --scenes names
@@ -41,6 +42,7 @@ import {
 } from './rom-shot-run.ts'
 import type { ProgressLayout } from './rom-shot-run.ts'
 import type { Expected, SceneVerdict, ToolOutput } from './rom-shot-run.ts'
+import { REPLAY_DIR, replayFile } from './rom-shot-replays.ts'
 import { missingScenes, refusalScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
 import { OPTIONAL_SCENES } from './rom-shot-scenes.ts'
 import type { Scene } from './rom-shot-scenes.ts'
@@ -50,16 +52,17 @@ import type * as ShotStream from './rom-shot-stream.ts'
 import { SEND_OUTS } from './wasm-sendouts-name.ts'
 
 const HAND_MADE = 'hand-made'
+const TWO_TURN = 'two-turn'
+const OWN_STREAMS: readonly string[] = [HAND_MADE, SEND_OUTS, TWO_TURN]
 const DEFAULT_REPLAY = '994052'
-const REPLAY_DIR = join(REPO_DIR, 'test', 'fixtures', 'replays')
 
-/** The streams to play, by name: test replay ids and hand-made. */
+/** The streams to play, by name: test replay ids, hand-made, send-outs and two-turn. */
 export function parseShotArgs(argv: string[]): string[] {
   const { positionals } = parseArgs({ args: argv, options: {}, allowPositionals: true })
   positionals.forEach((name, i) => {
-    if (name !== HAND_MADE && name !== SEND_OUTS && !/^\d+$/.test(name)) {
+    if (!OWN_STREAMS.includes(name) && !/^\d+$/.test(name)) {
       throw new Error(
-        `"${name}" is neither a test replay id (its digits, such as ${DEFAULT_REPLAY}), ${HAND_MADE} nor ${SEND_OUTS}`,
+        `"${name}" is neither a test replay id (its digits, such as ${DEFAULT_REPLAY}), ${HAND_MADE}, ${SEND_OUTS} nor ${TWO_TURN}`,
       )
     }
     if (positionals.indexOf(name) !== i) {
@@ -84,35 +87,6 @@ export function requiresEveryScene(name: string): boolean {
 export function missingThatFails(name: string, missing: readonly string[]): string[] {
   if (!requiresEveryScene(name)) return []
   return missing.filter((scene) => !OPTIONAL_SCENES.includes(scene))
-}
-
-// The files of test/fixtures/replays/ and then those of its doubles/, named from the former.
-const replayNames = (): string[] =>
-  ['', 'doubles'].flatMap((dir) =>
-    readdirSync(join(REPLAY_DIR, dir)).map((name) => join(dir, name)),
-  )
-
-/** The ids of the test replays among the files of test/fixtures/replays/, in their order. */
-function testReplayIds(files: readonly string[]): string[] {
-  return files.flatMap((name) => /-(\d+)\.json$/.exec(name)?.[1] ?? [])
-}
-
-/** The file in test/fixtures/replays/ of the test replay with this id, a double's in its doubles/. */
-export function replayFile(id: string, files: readonly string[] = replayNames()): string {
-  const file = files.find((name) => name.endsWith(`-${id}.json`))
-  if (file === undefined) {
-    const ids = testReplayIds(files)
-    throw new Error(`no test replay ${id} in test/fixtures/replays/; there are ${ids.join(', ')}`)
-  }
-  return file
-}
-
-/** The named streams, then every test replay not named among them (wasm:run --all, #66). */
-export function withEveryTestReplay(
-  names: readonly string[],
-  files: readonly string[] = replayNames(),
-): string[] {
-  return [...names, ...testReplayIds(files).filter((id) => !names.includes(id))]
 }
 
 /** A stream to play and what its run must show; the WebAssembly harness plays the same list. */
@@ -190,6 +164,7 @@ function readBuiltRom(paths: BuildPaths): { rom: Uint8Array; description: SlotDe
 function namedStreams(shot: typeof ShotStream, name: string): [string, Uint8Array][] {
   if (name === SEND_OUTS) return shot.sendOutBytes()
   if (name === HAND_MADE) return [[name, shot.handMadeBytes()]]
+  if (name === TWO_TURN) return [[name, shot.twoTurnBytes()]]
   const file = join(REPLAY_DIR, replayFile(name))
   return [[name, shot.replayBytes(JSON.parse(readFileSync(file, 'utf8')))]]
 }

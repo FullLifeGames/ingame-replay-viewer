@@ -9,15 +9,15 @@ import {
   parseRunArgs,
   parseShotArgs,
   planStreams,
-  replayFile,
   requiresEveryScene,
-  withEveryTestReplay,
 } from './rom-shot.ts'
 import type { StreamPlan } from './rom-shot.ts'
+import { replayFile, withEveryTestReplay } from './rom-shot-replays.ts'
 import { readLaneStream } from './rom-shot-lane.ts'
 import { PROGRESS_HEADER_PATH, readProgressLayout } from './rom-shot-run.ts'
 import { GIMMICK_SCENES, missingScenes } from './rom-shot-scenes.ts'
 import { handMadeStream } from './rom-shot-stream.ts'
+import { twoTurnStream } from './rom-shot-two-turn.ts'
 
 describe('the arguments of rom:shots', () => {
   it('plays test replay 994052 when it gets no name', () => {
@@ -36,9 +36,13 @@ describe('the arguments of rom:shots', () => {
     expect(parseShotArgs(['send-outs', 'hand-made'])).toEqual(['send-outs', 'hand-made'])
   })
 
-  it('refuses a name that is neither a replay id, hand-made nor send-outs', () => {
+  it('takes the two-turn stream by its name (#189)', () => {
+    expect(parseShotArgs(['two-turn', 'hand-made'])).toEqual(['two-turn', 'hand-made'])
+  })
+
+  it('refuses a name that is neither a replay id, hand-made, send-outs nor two-turn', () => {
     expect(() => parseShotArgs(['gen3ou-994052'])).toThrow(
-      '"gen3ou-994052" is neither a test replay id (its digits, such as 994052), hand-made nor send-outs',
+      '"gen3ou-994052" is neither a test replay id (its digits, such as 994052), hand-made, send-outs nor two-turn',
     )
   })
 
@@ -160,6 +164,13 @@ describe('the ops of a plan (#71)', { timeout: PLAN_LIMIT }, () => {
     expect(handMade?.ops[0]).toBe('intro')
     expect(handMade?.ops.at(-1)).toBe('end')
     expect(version?.ops).toEqual(handMade?.ops)
+  })
+
+  it('are the two-turn stream’s ops for its plan, which must reach END (#189)', async () => {
+    const layout = readProgressLayout(readFileSync(PROGRESS_HEADER_PATH, 'utf8'))
+    const [twoTurn] = await planStreams(['two-turn'], layout)
+    expect(twoTurn).toMatchObject({ name: 'two-turn', expect: 'finished' })
+    expect(twoTurn?.ops).toEqual(twoTurnStream().instructions.map(({ op }) => op))
   })
 })
 

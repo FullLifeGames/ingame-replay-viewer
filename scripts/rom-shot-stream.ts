@@ -1,5 +1,6 @@
 // The streams of the screenshot run: a test replay's stream from the Gen 3 game backend, a
-// hand-made battle written with the stream encoder, the same stream with an unknown version, and
+// hand-made battle written with the stream encoder, the two-turn battle of
+// scripts/rom-shot-two-turn.ts (#189), the hand-made stream with an unknown version, and
 // the decoder that turns the bytes back into instructions for the scene points, and the send-out
 // streams of scripts/wasm-sendouts.ts from the pinned tree. src/gen3/ imports
 // without file extensions and imports JSON, as the page's bundler resolves them, so
@@ -11,26 +12,23 @@ import { buildGen3Stream } from '../src/gen3/backend.ts'
 import { decodeStream } from '../src/gen3/stream/decode.ts'
 import { encodeStream } from '../src/gen3/stream/encode.ts'
 import { OP, STREAM, STREAM_OFFSET } from '../src/gen3/stream/format.ts'
-import type { Instruction, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
-import { moveOf, speciesOf } from '../src/gen3/tables/lookup.ts'
+import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
+import { moveOf } from '../src/gen3/tables/lookup.ts'
 import { challenged } from '../src/gen3/text/phrases-field.ts'
 import speciesTable from '../src/gen3/tables/species.json'
 import trainerPics from '../src/gen3/tables/trainer-pics.json'
 import { buildBattleScript } from '../src/script/build.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { buildPaths } from './rom-paths.ts'
+import { monOf } from './rom-shot-mon.ts'
 import { readSendOutAnimations, sendOutStreams } from './wasm-sendouts.ts'
 
 export { decodeStream }
+export { twoTurnBytes } from './rom-shot-two-turn.ts'
 
 /** The stream of a replay as Showdown saves it, through the battle script and the game backend. */
 export function replayBytes(json: unknown): Uint8Array {
   return buildGen3Stream(buildBattleScript(readReplay(json).log)).bytes
-}
-
-function monOf(name: string, gender: StreamMon['gender']): StreamMon {
-  const species = speciesOf(name)
-  return { species: species.number, maxHp: 100, level: 100, gender, shiny: false, nickname: name }
 }
 
 const move = (name: string) => moveOf(name).number
