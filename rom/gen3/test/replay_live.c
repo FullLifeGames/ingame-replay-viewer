@@ -1,0 +1,389 @@
+#include "global.h"
+#include "battle.h"
+#include "battle_controllers.h"
+#include "pokemon.h"
+#include "replay_ops.h"
+#include "test/replay_test.h"
+#include "constants/moves.h"
+#include "constants/pokemon.h"
+#include "constants/species.h"
+
+// Live play's menus (#191): CHOOSE opens the near left battler's own menus, and the game's own
+// controller takes the keys of the test's key script (ReplayTest_PressKeys). The block gReplayLive
+// reports the pick. Each test plays the stream to END and reads the block there.
+
+#define LIVE gReplayLive
+
+static const u16 sSpecies[4] = { SPECIES_SKARMORY, SPECIES_STARMIE, SPECIES_GENGAR, SPECIES_BLISSEY };
+
+static void StartBattle(void)
+{
+    u32 slot;
+
+    for (slot = 0; slot < ARRAY_COUNT(sSpecies); slot++)
+        ReplayStream_Mon(REPLAY_SIDE_NEAR, slot, sSpecies[slot], 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Turn(1);
+}
+
+static void EndBattle(void)
+{
+    ReplayStream_Print(COMPOUND_STRING("The menus are done."));
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+}
+
+// Tackle 35/35, Ember 3/25, Surf 15/15, Tera Blast 8/10: moves the party mons do not know.
+static void FillMoves(struct ReplayStreamChoose *choose, u32 count)
+{
+    static const u16 moves[REPLAY_CHOOSE_MOVE_COUNT] = { MOVE_TACKLE, MOVE_EMBER, MOVE_SURF, MOVE_TERA_BLAST };
+    static const u8 pp[REPLAY_CHOOSE_MOVE_COUNT] = { 35, 3, 15, 8 };
+    static const u8 maxPp[REPLAY_CHOOSE_MOVE_COUNT] = { 35, 25, 15, 10 };
+    u32 i;
+
+    for (i = 0; i < count; i++)
+    {
+        choose->moves[i].move = moves[i];
+        choose->moves[i].pp = pp[i];
+        choose->moves[i].maxPp = maxPp[i];
+    }
+}
+
+static void Choose(u32 menu, u32 moveCount, u32 teraType, bool32 trapped, const u8 *order)
+{
+    struct ReplayStreamChoose choose = {0};
+
+    choose.menu = menu;
+    FillMoves(&choose, moveCount);
+    choose.teraType = teraType;
+    choose.trapped = trapped;
+    memcpy(choose.order, order, REPLAY_STREAM_PARTY_SIZE);
+    ReplayStream_Choose(&choose);
+}
+
+static const u8 sIdentity[REPLAY_STREAM_PARTY_SIZE] = { 0, 1, 2, 3, 4, 5 };
+// Row 1 shows party slot 2, row 2 slot 1.
+static const u8 sSwapped[REPLAY_STREAM_PARTY_SIZE] = { 0, 2, 1, 3, 4, 5 };
+static const u8 sRotated[REPLAY_STREAM_PARTY_SIZE] = { 0, 3, 2, 1, 4, 5 };
+
+#define FIGHT A_BUTTON
+#define W REPLAY_TEST_KEY_WAIT
+#define POKEMON_THEN DPAD_DOWN, A_BUTTON
+
+static void ExpectPartyKept(void)
+{
+    u32 slot;
+
+    for (slot = 0; slot < ARRAY_COUNT(sSpecies); slot++)
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_SPECIES), sSpecies[slot]);
+}
+
+static void ExpectRecordedController(void)
+{
+    EXPECT_EQ(gBattlerBattleController[Replay_GetBattler(REPLAY_SIDE_NEAR)], BATTLE_CONTROLLER_RECORDED_PLAYER);
+}
+
+static void ExpectEnded(u32 end, u32 slot, u32 tera, u32 menu)
+{
+    EXPECT_EQ(LIVE.state, REPLAY_LIVE_STATE_ENDED);
+    EXPECT_EQ(LIVE.end, end);
+    EXPECT_EQ(LIVE.slot, slot);
+    EXPECT_EQ(LIVE.tera, tera);
+    EXPECT_EQ(LIVE.menu, menu);
+    ExpectRecordedController();
+}
+
+REPLAY_TEST("Live: FIGHT, RIGHT, DOWN, A picks the move at place 3")
+{
+    static const u16 keys[] = { FIGHT, DPAD_RIGHT, DPAD_DOWN, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_MOVE, 3, 0, 1); }
+}
+
+REPLAY_TEST("Live: POKéMON, the second row, SHIFT picks the party slot the order shows there")
+{
+    static const u16 keys[] = { POKEMON_THEN, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sSwapped);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_SWITCH, 2, 0, 1);
+        ExpectPartyKept();
+    }
+}
+
+REPLAY_TEST("Live: another order gives its own party slot for the second row")
+{
+    static const u16 keys[] = { POKEMON_THEN, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sRotated);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_SWITCH, 3, 0, 1);
+        ExpectPartyKept();
+    }
+}
+
+REPLAY_TEST("Live: a switch after a faint opens the list at once, refuses B, and picks")
+{
+    static const u16 keys[] = { B_BUTTON, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_SWITCH, 1, 0, 1);
+        ExpectPartyKept();
+    }
+}
+
+REPLAY_TEST("Live: START before the move selects Tera")
+{
+    static const u16 keys[] = { FIGHT, START_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_FIRE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_MOVE, 0, 1, 1); }
+}
+
+REPLAY_TEST("Live: the move menu shows the command's moves and PP, and offers no more places than it has")
+{
+    static const u16 keys[] = { FIGHT, REPLAY_TEST_KEY_LOOK(0), DPAD_RIGHT, DPAD_DOWN, A_BUTTON };
+    const struct ReplayTestLook *look;
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 2, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        look = ReplayTest_Look(0);
+        EXPECT(look->taken);
+        EXPECT_EQ(look->movesToChoose, 2);
+        EXPECT_EQ(look->info.moves[0], MOVE_TACKLE);
+        EXPECT_EQ(look->info.currentPP[0], 35);
+        EXPECT_EQ(look->info.maxPP[0], 35);
+        EXPECT_EQ(look->info.moves[1], MOVE_EMBER);
+        EXPECT_EQ(look->info.currentPP[1], 3);
+        EXPECT_EQ(look->info.maxPP[1], 25);
+        EXPECT_EQ(look->info.moves[2], MOVE_NONE);
+        EXPECT_NE(look->ownMoves[0], MOVE_TACKLE);
+        ExpectEnded(REPLAY_LIVE_END_MOVE, 1, 0, 1);
+    }
+}
+
+REPLAY_TEST("Live: Tera's trigger shows while the move menu waits for a mon that can Terastallize")
+{
+    static const u16 keys[] = { FIGHT, REPLAY_TEST_KEY_LOOK(0), A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_WATER, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT(ReplayTest_Look(0)->taken);
+        EXPECT_NE(ReplayTest_Look(0)->triggerSpriteId, 0xFF);
+        EXPECT(ReplayTest_Look(0)->triggerVisible);
+        ExpectEnded(REPLAY_LIVE_END_MOVE, 0, 0, 1);
+    }
+}
+
+REPLAY_TEST("Live: without a Tera type there is no trigger, and START then the move picks no Tera")
+{
+    static const u16 keys[] = { FIGHT, REPLAY_TEST_KEY_LOOK(0), START_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT(ReplayTest_Look(0)->taken);
+        EXPECT_EQ(ReplayTest_Look(0)->triggerSpriteId, 0xFF);
+        EXPECT(!ReplayTest_Look(0)->triggerVisible);
+        ExpectEnded(REPLAY_LIVE_END_MOVE, 0, 0, 1);
+    }
+}
+
+REPLAY_TEST("Live: Bag ends the menu with BAG and picks nothing")
+{
+    static const u16 keys[] = { DPAD_RIGHT, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_BAG, 0, 0, 1); }
+}
+
+REPLAY_TEST("Live: Run ends the menu with RUN and picks nothing")
+{
+    static const u16 keys[] = { DPAD_RIGHT, DPAD_DOWN, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_RUN, 0, 0, 1); }
+}
+
+REPLAY_TEST("Live: the close word ends an open action menu")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_CLOSE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1); }
+}
+
+REPLAY_TEST("Live: the close word ends an open move menu")
+{
+    static const u16 keys[] = { FIGHT, REPLAY_TEST_KEY_CLOSE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_FIRE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1); }
+}
+
+REPLAY_TEST("Live: the close word ends the open party list, and the party keeps its slots")
+{
+    static const u16 keys[] = { POKEMON_THEN, REPLAY_TEST_KEY_CLOSE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sSwapped);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        ExpectPartyKept();
+    }
+}
+
+REPLAY_TEST("Live: the close word ends a list that refuses B")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_CLOSE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        ExpectPartyKept();
+    }
+}
+
+REPLAY_TEST("Live: the close word of a menu that ended leaves the next menu open")
+{
+    static const u16 keys[] = { FIGHT, A_BUTTON, REPLAY_TEST_KEY_CLOSE(1), FIGHT, DPAD_RIGHT, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_MOVE, 1, 0, 2); }
+}
+
+REPLAY_TEST("Live: B in the move menu goes back to the action menu, which picks again")
+{
+    static const u16 keys[] = { FIGHT, B_BUTTON, FIGHT, DPAD_DOWN, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_MOVE, 2, 0, 1); }
+}
+
+// The game prints its refusal in the list, and the list takes no key while the text prints (the
+// text takes B and A, the keys the test would press), so the test leaves by the close word.
+REPLAY_TEST("Live: a trapped mon's SHIFT picks nothing, and the close word leaves the list")
+{
+    static const u16 keys[] = { POKEMON_THEN, DPAD_DOWN, A_BUTTON, A_BUTTON, W, W, REPLAY_TEST_KEY_CLOSE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, TRUE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        ExpectPartyKept();
+    }
+}

@@ -84,12 +84,46 @@ export function rawBytes(stream: Stream): Uint8Array {
   return bytes
 }
 
+/**
+ * A turn's CHOOSE (#191): four moves, one with few PP left, Tera as Water (the pinned tree's
+ * TYPE_WATER) and the list's rows in the order 0, 2, 1, 3, 4, 5.
+ */
+export const CHOOSE_TURN: Instruction = {
+  op: 'choose',
+  menu: 'turn',
+  moves: [
+    { move: 33, pp: 35, maxPp: 35 },
+    { move: 52, pp: 3, maxPp: 25 },
+    { move: 57, pp: 15, maxPp: 15 },
+    { move: 85, pp: 0, maxPp: 15 },
+  ],
+  teraType: 12,
+  trapped: false,
+  order: [0, 2, 1, 3, 4, 5],
+}
+
+/** A switch's CHOOSE: the list at once, no moves, no Tera. */
+export const CHOOSE_SWITCH: Instruction = {
+  op: 'choose',
+  menu: 'switch',
+  moves: [
+    { move: 0, pp: 0, maxPp: 0 },
+    { move: 0, pp: 0, maxPp: 0 },
+    { move: 0, pp: 0, maxPp: 0 },
+    { move: 0, pp: 0, maxPp: 0 },
+  ],
+  teraType: 0,
+  trapped: false,
+  order: [1, 0, 2, 3, 4, 5],
+}
+
 /** Each op at least once, in an order the order rules allow. */
 export const EACH_OP: readonly Instruction[] = [
   { op: 'intro' },
   { op: 'sendOut', side: 'far', slot: 5, hp: 100, status: 'tox' },
   { op: 'sendOut', side: 'near', slot: 0, hp: 100, status: 'none' },
   { op: 'turn', number: 300 },
+  CHOOSE_TURN,
   { op: 'printWait', wait: 'none' },
   { op: 'print', text: 'Go! Dugtrio!' },
   { op: 'withdraw', side: 'near' },
@@ -125,6 +159,7 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'dynamax', side: 'near' },
   { op: 'dynamaxEnd', side: 'near' },
   { op: 'faint', side: 'near' },
+  CHOOSE_SWITCH,
   { op: 'flushTextBox' },
   { op: 'end', outcome: 'farWon' },
 ]

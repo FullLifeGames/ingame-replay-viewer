@@ -4,6 +4,7 @@
 // come from counts.json, which the generator reads from the pinned tree.
 import type { Side } from '../../script/types'
 import counts from '../tables/counts.json'
+import type { ChooseOperands } from './choose'
 import type { Kind } from './fields'
 import {
   ANIM,
@@ -142,6 +143,8 @@ interface Operands {
   printWait: { readonly wait: Wait }
   /** The terrain whose background the game keeps and fades to (#146). */
   terrain: { readonly terrain: Terrain }
+  /** The near left battler's menu opens for the player (#191); `choose.ts` holds its codec. */
+  choose: ChooseOperands
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -174,7 +177,8 @@ export interface Stream {
   readonly instructions: readonly Instruction[]
 }
 
-export type FixedOp = Exclude<Op, 'print'>
+/** The ops whose operands LAYOUT gives; PRINT and CHOOSE have codecs of their own. */
+export type FixedOp = Exclude<Op, 'print' | 'choose'>
 
 export type Fields<T> = readonly (readonly [name: keyof T & string, kind: Kind])[]
 
@@ -189,13 +193,13 @@ export const TARGET = { enum: POSITION } as const
 const status = { enum: STATUS } as const
 
 /** A number of the expansion below its count; the ROM's validator refuses any other. */
-const below = (count: number, min = 0) => ({ bytes: 2, min, max: count - 1 }) as const
+export const below = (count: number, min = 0) => ({ bytes: 2, min, max: count - 1 }) as const
 
 /** A species of the expansion; 0 is SPECIES_NONE, no mon. */
 const species = below(counts.NUM_SPECIES, 1)
 
 /** A type of the game; 0 is TYPE_NONE, no type. */
-const type = { bytes: 1, min: 1, max: counts.NUMBER_OF_MON_TYPES - 1 } as const
+export const TYPE_KIND = { bytes: 1, min: 1, max: counts.NUMBER_OF_MON_TYPES - 1 } as const
 
 /** The operands of each op but PRINT, in byte order. */
 export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
@@ -279,9 +283,9 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   showMon: [['side', side]],
   tera: [
     ['side', side],
-    ['teraType', type],
+    ['teraType', TYPE_KIND],
   ],
-  moveType: [['type', type]],
+  moveType: [['type', TYPE_KIND]],
   megaEvolve: [
     ['side', side],
     ['species', species],

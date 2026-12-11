@@ -2,6 +2,7 @@
 #define GUARD_REPLAY_INTERPRETER_H
 
 #include "main.h"
+#include "replay_live.h"
 #include "replay_progress.h"
 
 // The ROM interpreter (#6): our stand-in for the battle engine. It plays an instruction stream
@@ -57,6 +58,28 @@ STATIC_ASSERT(offsetof(struct ReplayProgress, playing) == REPLAY_PROGRESS_OFFSET
 STATIC_ASSERT(sizeof(struct ReplayProgress) == REPLAY_PROGRESS_SIZE, ReplayProgressSize);
 
 extern struct ReplayProgress gReplayProgress;
+
+// What live play reports (#191): CHOOSE's menu and its pick. replay_live.h says how the page reads
+// and closes it.
+struct ReplayLive
+{
+    u16 menu;  // the number of the last CHOOSE that opened a menu, from 1
+    u16 close; // written by the page: the number of the menu to close
+    u8 state;  // REPLAY_LIVE_STATE_*
+    u8 end;    // REPLAY_LIVE_END_*
+    u8 slot;   // a move's place 0 to 3, or the party slot 0 to 5
+    u8 tera;   // the move was picked with Tera
+};
+
+STATIC_ASSERT(offsetof(struct ReplayLive, menu) == REPLAY_LIVE_OFFSET_MENU, ReplayLiveMenuOffset);
+STATIC_ASSERT(offsetof(struct ReplayLive, close) == REPLAY_LIVE_OFFSET_CLOSE, ReplayLiveCloseOffset);
+STATIC_ASSERT(offsetof(struct ReplayLive, state) == REPLAY_LIVE_OFFSET_STATE, ReplayLiveStateOffset);
+STATIC_ASSERT(offsetof(struct ReplayLive, end) == REPLAY_LIVE_OFFSET_END, ReplayLiveEndOffset);
+STATIC_ASSERT(offsetof(struct ReplayLive, slot) == REPLAY_LIVE_OFFSET_SLOT, ReplayLiveSlotOffset);
+STATIC_ASSERT(offsetof(struct ReplayLive, tera) == REPLAY_LIVE_OFFSET_TERA, ReplayLiveTeraOffset);
+STATIC_ASSERT(sizeof(struct ReplayLive) == REPLAY_LIVE_SIZE, ReplayLiveSize);
+
+extern struct ReplayLive gReplayLive;
 
 // The ROM's first callback (replay_boot.c, patch 0003): plays the stream in the replay slot.
 void CB2_ReplayBoot(void);

@@ -4,6 +4,7 @@
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { encodeText, EOS } from '../text/charset'
+import { chooseBytes } from './choose'
 import { fieldBytes } from './fields'
 import {
   BATTLE_TYPE,
@@ -53,9 +54,14 @@ export function encodeStream(stream: Stream): Uint8Array {
 
 /** One instruction: its op, its size and its operands. */
 export function encodeInstruction(instruction: Instruction): number[] {
-  const operands =
-    instruction.op === 'print' ? printBytes(instruction.text) : operandBytes(instruction)
-  return [OP[instruction.op], operands.length, ...operands]
+  return [OP[instruction.op], ...sized(operandsOf(instruction))]
+}
+
+const sized = (operands: readonly number[]) => [operands.length, ...operands]
+
+function operandsOf(instruction: Instruction): number[] {
+  if (instruction.op === 'print') return printBytes(instruction.text)
+  return instruction.op === 'choose' ? chooseBytes(instruction) : operandBytes(instruction)
 }
 
 function checkEnd(instructions: readonly Instruction[]): void {

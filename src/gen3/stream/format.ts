@@ -1,4 +1,4 @@
-// The instruction stream, version 10 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 11 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -21,13 +21,16 @@
 //    whole party).
 //    An op from 0x20 on is free by rule (#146): ORDER's masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
+// 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
+//    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
+//    or gone by WITHDRAW or FAINT.
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 10,
+  version: 11,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -118,6 +121,7 @@ export const OP = {
   illusionOff: 0x1f,
   printWait: 0x20,
   terrain: 0x21,
+  choose: 0x22,
 } as const
 
 export type Op = keyof typeof OP
@@ -157,10 +161,23 @@ export const OP_SIZE = {
   illusionOff: 2,
   printWait: 1,
   terrain: 1,
+  choose: 25,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
 export const PRINT_SIZE = { min: 2, max: 255 } as const
+
+/**
+ * CHOOSE's menus and move places (#191): the action menu first, or the party list at once with no
+ * way back; four move places of four bytes each.
+ */
+export const CHOOSE = { menuTurn: 0, menuSwitch: 1, moveCount: 4, moveSize: 4 } as const
+
+/** Where a move place's fields sit inside the place. */
+export const CHOOSE_MOVE_OFFSET = { move: 0, pp: 2, maxPp: 3 } as const
+
+/** Byte offsets of CHOOSE's operands. */
+export const CHOOSE_OFFSET = { menu: 0, moves: 1, teraType: 17, trapped: 18, order: 19 } as const
 
 export const SIDE = { near: 0, far: 1 } as const satisfies Record<Side, number>
 

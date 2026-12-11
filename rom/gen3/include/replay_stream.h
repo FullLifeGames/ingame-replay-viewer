@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 10: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 11: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -29,8 +29,11 @@
 //    whole party).
 //    An op from 0x20 on is free by rule (#146): the masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
+// 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
+//    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
+//    or gone by WITHDRAW or FAINT.
 
-#define REPLAY_STREAM_VERSION        10
+#define REPLAY_STREAM_VERSION        11
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -112,6 +115,7 @@
 #define REPLAY_OP_ILLUSION_OFF   0x1F // side u8, slot u8: the real mon behind a disguise takes the position from its party slot, with B_ANIM_ILLUSION_OFF in place of a switch
 #define REPLAY_OP_PRINT_WAIT     0x20 // wait u8 (REPLAY_WAIT_*): the wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG
 #define REPLAY_OP_TERRAIN        0x21 // terrain u8 (REPLAY_TERRAIN_*): the terrain whose background the game keeps and fades to
+#define REPLAY_OP_CHOOSE         0x22 // menu u8 (REPLAY_CHOOSE_MENU_*), four moves, teraType u8, trapped u8, order of six u8: the near left battler's menu opens for the player (REPLAY_CHOOSE_OFFSET_*)
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -147,10 +151,33 @@
 #define REPLAY_OP_ILLUSION_OFF_SIZE   2
 #define REPLAY_OP_PRINT_WAIT_SIZE     1
 #define REPLAY_OP_TERRAIN_SIZE        1
+#define REPLAY_OP_CHOOSE_SIZE         25
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2
 #define REPLAY_PRINT_MAX_SIZE 255
+
+// CHOOSE's operands (#191), byte-packed as every op's.
+// menu: REPLAY_CHOOSE_MENU_TURN opens the action menu first; REPLAY_CHOOSE_MENU_SWITCH opens the
+// party list at once, with no way back (after a faint, after U-turn).
+// moves: REPLAY_CHOOSE_MOVE_COUNT places of REPLAY_CHOOSE_MOVE_SIZE bytes, each move u16 (MOVE_*),
+// pp u8 and maxPp u8 at its REPLAY_CHOOSE_MOVE_OFFSET_*, pp at most maxPp. An empty place is
+// MOVE_NONE with pp and maxPp 0, and no move follows it. A turn's CHOOSE holds a move.
+// teraType: TYPE_NONE for no Tera, else TYPE_NORMAL to NUMBER_OF_MON_TYPES - 1.
+// trapped: a flag; the list then refuses a switch, as the game's own trapped list does.
+// order: the party slot each row of the list shows, row 0 first, an order of the six slots.
+#define REPLAY_CHOOSE_MENU_TURN      0
+#define REPLAY_CHOOSE_MENU_SWITCH    1
+#define REPLAY_CHOOSE_MOVE_COUNT     4
+#define REPLAY_CHOOSE_MOVE_SIZE      4
+#define REPLAY_CHOOSE_MOVE_OFFSET_MOVE   0
+#define REPLAY_CHOOSE_MOVE_OFFSET_PP     2
+#define REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP 3
+#define REPLAY_CHOOSE_OFFSET_MENU      0
+#define REPLAY_CHOOSE_OFFSET_MOVES     1
+#define REPLAY_CHOOSE_OFFSET_TERA_TYPE 17
+#define REPLAY_CHOOSE_OFFSET_TRAPPED   18
+#define REPLAY_CHOOSE_OFFSET_ORDER     19
 
 // The stream's own enums. Species, moves, abilities, items and trainer pics are the expansion's
 // numbers; the interpreter maps these to the game's own.
@@ -346,5 +373,18 @@ STATIC_ASSERT(offsetof(struct ReplayStreamTables, trainers) == REPLAY_STREAM_TRA
 STATIC_ASSERT(offsetof(struct ReplayStreamTables, mons) == REPLAY_STREAM_MONS_OFFSET, ReplayStreamMonsOffset);
 STATIC_ASSERT(sizeof(struct ReplayStreamTables) == REPLAY_STREAM_TABLES_END, ReplayStreamTablesEnd);
 STATIC_ASSERT(REPLAY_STREAM_PARTY_SIZE == PARTY_SIZE, ReplayStreamPartySize);
+
+// CHOOSE's operands follow one another with no gap.
+STATIC_ASSERT(0 == REPLAY_CHOOSE_MOVE_OFFSET_MOVE, ReplayChooseMoveOffsetMove);
+STATIC_ASSERT(REPLAY_CHOOSE_MOVE_OFFSET_MOVE + 2 == REPLAY_CHOOSE_MOVE_OFFSET_PP, ReplayChooseMoveOffsetPp);
+STATIC_ASSERT(REPLAY_CHOOSE_MOVE_OFFSET_PP + 1 == REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP, ReplayChooseMoveOffsetMaxPp);
+STATIC_ASSERT(REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP + 1 == REPLAY_CHOOSE_MOVE_SIZE, ReplayChooseMoveSize);
+STATIC_ASSERT(0 == REPLAY_CHOOSE_OFFSET_MENU, ReplayChooseOffsetMenu);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_MENU + 1 == REPLAY_CHOOSE_OFFSET_MOVES, ReplayChooseOffsetMoves);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_MOVES + REPLAY_CHOOSE_MOVE_COUNT * REPLAY_CHOOSE_MOVE_SIZE == REPLAY_CHOOSE_OFFSET_TERA_TYPE, ReplayChooseOffsetTeraType);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_TERA_TYPE + 1 == REPLAY_CHOOSE_OFFSET_TRAPPED, ReplayChooseOffsetTrapped);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_TRAPPED + 1 == REPLAY_CHOOSE_OFFSET_ORDER, ReplayChooseOffsetOrder);
+STATIC_ASSERT(REPLAY_CHOOSE_OFFSET_ORDER + REPLAY_STREAM_PARTY_SIZE == REPLAY_OP_CHOOSE_SIZE, ReplayOpChooseSize);
+STATIC_ASSERT(REPLAY_CHOOSE_MOVE_COUNT == MAX_MON_MOVES, ReplayChooseMoveCount);
 
 #endif // GUARD_REPLAY_STREAM_H

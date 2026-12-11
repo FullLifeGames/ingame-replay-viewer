@@ -3,6 +3,7 @@
 #include "battle_anim.h"
 #include "battle_controllers.h"
 #include "battle_gfx_sfx_util.h"
+#include "battle_gimmick.h"
 #include "battle_main.h"
 #include "battle_util.h"
 #include "battle_util2.h"
@@ -42,6 +43,12 @@ static EWRAM_DATA u16 sPrintWaits[REPLAY_TEST_RECORDED_OPS] = {0};
 static EWRAM_DATA bool8 sMoveAnimRecorded = FALSE;
 static EWRAM_DATA u8 sMoveTypeAtMoveAnim = TYPE_NONE;
 static EWRAM_DATA struct ReplayTestTrainerSprite sTrainerSpritesAtOpStart[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA const u16 *sKeys = NULL;
+static EWRAM_DATA u32 sKeyCount = 0;
+static EWRAM_DATA u32 sKeyAt = 0;
+static EWRAM_DATA u32 sKeyQuiet = 0;
+static EWRAM_DATA MainCallback sKeyCallback2 = NULL;
+static EWRAM_DATA struct ReplayTestLook sLooks[REPLAY_TEST_LOOKS] = {0};
 static EWRAM_DATA bool8 sPlayOutro = FALSE;
 static EWRAM_DATA bool8 sHoldB = FALSE;
 static EWRAM_DATA struct ReplayProgress sProgressAtOutroStart = {0};
@@ -78,6 +85,12 @@ static void ReplayTest_SetUp(void *data)
     sMoveAnimRecorded = FALSE;
     sMoveTypeAtMoveAnim = TYPE_NONE;
     memset(sTrainerSpritesAtOpStart, 0, sizeof(sTrainerSpritesAtOpStart));
+    sKeys = NULL;
+    sKeyCount = 0;
+    sKeyAt = 0;
+    sKeyQuiet = 0;
+    sKeyCallback2 = NULL;
+    memset(sLooks, 0, sizeof(sLooks));
     sPlayOutro = FALSE;
     sHoldB = FALSE;
     memset(&sProgressAtOutroStart, 0, sizeof(sProgressAtOutroStart));
@@ -261,6 +274,75 @@ static void RecordMoveTypeAtMoveAnim(void)
     sMoveTypeAtMoveAnim = GetBattleMoveType(gCurrentMove);
 }
 
+void ReplayTest_PressKeys(const u16 *keys, u32 count)
+{
+    sKeys = keys;
+    sKeyCount = count;
+    sKeyAt = 0;
+}
+
+const struct ReplayTestLook *ReplayTest_Look(u32 n)
+{
+    return &sLooks[n];
+}
+
+static void TakeLook(u32 n)
+{
+    u32 battler = Replay_GetBattler(REPLAY_SIDE_NEAR);
+    u8 sprite = gBattleStruct->gimmick.triggerSpriteId;
+    struct ReplayTestLook *look = &sLooks[n];
+    u32 i;
+
+    look->taken = TRUE;
+    look->movesToChoose = gNumberOfMovesToChoose;
+    memcpy(&look->info, &gBattleResources->bufferA[battler][4], sizeof(look->info));
+    for (i = 0; i < MAX_MON_MOVES; i++)
+        look->ownMoves[i] = gBattleMons[battler].moves[i];
+    look->triggerSpriteId = sprite;
+    look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
+}
+
+static void PressKey(u16 key)
+{
+    gMain.newKeys |= key;
+    gMain.newAndRepeatedKeys |= key;
+    gMain.heldKeys |= key;
+}
+
+// A key goes in on a frame that follows REPLAY_TEST_KEY_GAP quiet ones, so a menu has drawn what
+// the last key did before the next arrives. Only a menu that CHOOSE opened takes keys.
+static void PressNextKey(void)
+{
+    u32 battler = Replay_GetBattler(REPLAY_SIDE_NEAR);
+    u16 key;
+
+    if (sKeyAt >= sKeyCount || gReplayLive.state != REPLAY_LIVE_STATE_OPEN)
+        return;
+    if (gMain.callback2 != sKeyCallback2)
+    {
+        sKeyCallback2 = gMain.callback2;
+        sKeyQuiet = 0;
+        return;
+    }
+    if (gPaletteFade.active || !IsBattleControllerActiveOnLocal(battler))
+    {
+        sKeyQuiet = 0;
+        return;
+    }
+    if (++sKeyQuiet < REPLAY_TEST_KEY_GAP)
+        return;
+    sKeyQuiet = 0;
+    key = sKeys[sKeyAt++];
+    if ((key & 0xFF00) == 0x1000)
+        return; // a pause of one gap, for a text that prints and returns by itself
+    if ((key & 0xFF00) == 0x4000)
+        gReplayLive.close = key & 0xFF;
+    else if ((key & 0xFF00) == 0x2000)
+        TakeLook(key & 0xFF);
+    else
+        PressKey(key);
+}
+
 // ReadKeys sets gMain.heldKeys from KEYINPUT at the start of each frame, before callback1 runs
 // the battle's main function, so a key added here is held when BattleMainCB2 reads it. A battle
 // left before END (BattleMainCB2 on a held B) has CB2_QuitRecordedBattle as its callback2 while
@@ -274,6 +356,7 @@ void ReplayTest_AtFrame(void)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the battle left before END, at op %d of %d", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done, gReplayProgress.total);
     if (sHoldB)
         gMain.heldKeys |= B_BUTTON;
+    PressNextKey();
 }
 
 void ReplayTest_AtOutroStart(void)
