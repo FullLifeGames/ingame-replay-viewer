@@ -125,6 +125,11 @@ const RULES = {
   combine: unplayed,
 } satisfies { readonly [K in ScriptEvent['kind']]: Rule<K> }
 
+/** Every kind of battle script event, by the table that holds each one. Some share a move's ID,
+ * as `block` and `transform` do, so the scan for move IDs (scripts/gen5-bw2-move-ids.ts) leaves
+ * them out. */
+export const EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(RULES))
+
 /** The rule of `event`'s kind; throws by name for a kind with none. */
 export function ruleOf(event: ScriptEvent): Rule<ScriptEvent['kind']> {
   const rules = RULES as unknown as Partial<Record<string, Rule<ScriptEvent['kind']>>>

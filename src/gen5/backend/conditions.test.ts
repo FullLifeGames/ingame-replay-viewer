@@ -131,6 +131,29 @@ describe('Mean Look', () => {
     expect(writtenAt(all, 1)).toBeUndefined()
     expect(writtenAt(writes('|-activate|p2a: Tyranitar|trapped'), 0)).toBeUndefined()
   })
+
+  // Scene: a pin whose HandlerSpiderWeb serves Mean Look alone. The trap follows the moves the
+  // generated file names, so Block's trap has no sequence and Mean Look's plays (#195).
+  it('traps by the moves the numbers name for HandlerSpiderWeb', () => {
+    const numbers = {
+      ...NUMBERS,
+      effects: { ...NUMBERS.effects, trappingMoves: ['MOVE_MEAN_LOOK'] },
+    }
+    const trap = (move: string) => {
+      const lines = [
+        `|move|p1a: Dugtrio|${move}|p2a: Tyranitar`,
+        '|-activate|p2a: Tyranitar|trapped',
+      ]
+      const script = buildBattleScript(`${[...INTRO, ...lines].join('\n')}\n`)
+      const events = writeScript(script, numbers).actions.flat()
+      return events.flatMap((event) => (event.line === INTRO.length + 1 ? event.commands : []))
+    }
+    expect(trap('Block')).toEqual([])
+    expect(trap('Mean Look')).toEqual([
+      cmd('SC_OP_SET_CONDITION', TYRANITAR, MEAN_LOOK, trapper.base + trapper.perMon * DUGTRIO),
+      line('trapped', TYRANITAR),
+    ])
+  })
 })
 
 // Scene: Gengar readies Destiny Bond (gen2ou-2718267553, lines 123 and 124), and a foe knocks it

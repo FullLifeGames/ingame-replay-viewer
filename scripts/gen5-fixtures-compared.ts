@@ -27,7 +27,7 @@ import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
 import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures.ts'
-import { stickyHoldMoves, typedInBattle } from './gen5-bw2-handler-moves.ts'
+import { handlerMoves } from './gen5-bw2-handler-moves.ts'
 import { HANDLER_MOVES_INPUT } from './gen5-bw2-handler-moves.fixtures.ts'
 import { moveConditions } from './gen5-bw2-move-conditions.ts'
 import { MOVE_CONDITIONS_INPUT } from './gen5-bw2-move-conditions.fixtures.ts'
@@ -228,15 +228,9 @@ export const COMPARED = [
     value: handlerIds(k, true),
     path: ['text'],
   })),
-  {
-    module: 'scripts/gen5-bw2-handler-moves.fixtures.ts',
-    name: 'HANDLER_MOVES_INPUT',
-    value: {
-      typedInBattle: typedInBattle(HANDLER_MOVES_INPUT.movesC),
-      stickyHoldMoves: stickyHoldMoves(HANDLER_MOVES_INPUT.abilitiesC),
-    },
-    path: ['effects'],
-  },
+  ...rowsOf('scripts/gen5-bw2-handler-moves.fixtures.ts', {
+    HANDLER_MOVES_INPUT: [handlerMoves(HANDLER_MOVES_INPUT), ['effects']],
+  }),
   ...rowsOf('scripts/gen5-bw2-move-conditions.fixtures.ts', {
     MOVE_CONDITIONS_INPUT: [moveConditions(MOVE_CONDITIONS_INPUT), ['effects', 'moveConditions']],
   }),

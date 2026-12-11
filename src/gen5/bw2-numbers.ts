@@ -324,9 +324,10 @@ export type FormNumbers = Readonly<Record<string, number>>
  * (#182), 13 since the options' battle style did (#178), 14 since the values of Perish Song's and
  * Mean Look's conditions did (#162), 15 since those of Leech Seed's, Wrap's, Encore's and Taunt's
  * conditions and the effects of Leech Seed's and Wrap's damage did (#162), 16 since the battle holds
- * the double's setup and BTL_POS_NONE and the gauge both near view positions of a double (#167); the
- * files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 16
+ * the double's setup and BTL_POS_NONE and the gauge both near view positions of a double (#167), 17
+ * since the effects hold the moves that trap by HandlerSpiderWeb (#195); the files before the text
+ * box carry none. */
+export const BW2_NUMBERS_VERSION = 17
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

@@ -48,6 +48,7 @@ describe('effectNumbers', () => {
       stealLook: 0x15,
       typedInBattle: ['MOVE_JUDGMENT', 'MOVE_HIDDEN_POWER', 'MOVE_WEATHER_BALL'],
       stickyHoldMoves: ['MOVE_SWITCHEROO', 'MOVE_TRICK'],
+      trappingMoves: ['MOVE_BLOCK', 'MOVE_SPIDER_WEB', 'MOVE_MEAN_LOOK'],
     })
   })
 })

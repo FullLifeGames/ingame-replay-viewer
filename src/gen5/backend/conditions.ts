@@ -10,11 +10,8 @@ import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { conditionOp, type EffectScene, message, type Sequences } from './effect-scene.ts'
 import { faintPokemon, isDestinyBondTaking } from './faints.ts'
 import { sameRef } from './hits.ts'
-import { causeId, conditionCauseId, effectId, gen5Move } from './names.ts'
+import { causeId, conditionCauseId, constantMatches, effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
-
-/** The moves whose handler is HandlerSpiderWeb, by @pkmn's Gen 5 move ID. */
-const TRAPPING_MOVES: ReadonlySet<string> = new Set(['meanlook', 'block', 'spiderweb'])
 
 /** Perish Song, by @pkmn's Gen 5 move ID. */
 const PERISH_SONG: ReadonlySet<string> = new Set(['perishsong'])
@@ -25,17 +22,19 @@ function perishCount(name: string): number | undefined {
   return count === undefined ? undefined : Number(count)
 }
 
-/** The user, in place, of the move that opens the event's action; with `moves`, only when that
- * move is one of them. */
+/** The user, in place, of the move that opens the event's action; with `named`, only when that
+ * move's name passes it. */
 export function moveUser(
   { action, state }: EffectScene,
-  moves?: ReadonlySet<string>,
+  named: (move: string) => boolean = () => true,
 ): InPlace | undefined {
   const [first] = action
   if (first?.kind !== 'move') return undefined
-  const named = moves === undefined || moves.has(effectId('move', first.move) ?? '')
-  return named ? state.inPlace(first.user) : undefined
+  return named(first.move) ? state.inPlace(first.user) : undefined
 }
+
+/** Whether the move `name` is Perish Song. */
+const isPerishSong = (name: string): boolean => PERISH_SONG.has(effectId('move', name) ?? '')
 
 /** Perish Song's condition on one hearer (ServerControl_SimpleCondition through
  * ServerControl_AddCondition): SC_OP_SET_CONDITION with the turns of the move's data, and no line
@@ -46,15 +45,17 @@ function perishStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   const who = scene.state.inPlace(event.who)
   if (count === undefined || who === undefined || event.cause !== undefined) return undefined
   if (event.silent !== true) return [message(scene, LINES.perishCount, [who.monId, count])]
-  if (moveUser(scene, PERISH_SONG) === undefined) return undefined
+  if (moveUser(scene, isPerishSong) === undefined) return undefined
   const value = scene.numbers.effects.moveConditions.perishSong
   return [conditionOp(scene, who.monId, 'CONDITION_PERISH_SONG', value)]
 }
 
 /** HandlerSpiderWeb through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the trapper's mon
- * ID (BtlCalc_MakePokeCondition) and no effect, then the handler's line. */
+ * ID (BtlCalc_MakePokeCondition) and no effect, then the handler's line. The trapping moves are
+ * those the generator finds served that handler (effects.trappingMoves). */
 function trapped(scene: EffectScene, event: EventOf<'effectStart'>) {
-  const trapper = moveUser(scene, TRAPPING_MOVES)
+  const { trappingMoves } = scene.numbers.effects
+  const trapper = moveUser(scene, (move) => trappingMoves.some((one) => constantMatches(one, move)))
   const who = scene.state.inPlace(event.who)
   if (conditionCauseId(event.effect) !== 'trapped' || who === undefined || !trapper) {
     return undefined

@@ -3,7 +3,8 @@
 // plan must stand in the table (scripts/gen5-derived-table.ts) or below with its reason, as every
 // fixtures module must stand in the fixtures' guard. A new derive function cannot slip past the
 // derivations' check this way, and a row or a reason that names a function gone fails as well.
-// The compiler's program is the typed-literal check's.
+// The compiler's program is the typed-literal check's. Beside it, HAND_MOVE_IDS names each hand
+// list of move IDs in the backend that stands generated nowhere, with its reason (#195).
 import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
@@ -154,4 +155,52 @@ export function completeness(
     ...Object.keys(reasons).filter((name) => !code.deriving.includes(name)),
   ]
   return { unlisted: code.deriving.filter((name) => !listed.has(name)), stale }
+}
+
+/** A declaration that plays one move's own sequence: the handler its comment names serves that
+ * move, so a list would hold one name. */
+const ONE_MOVE = "one move's own sequence, by the handler its comment names"
+/** A declaration whose string a move's ID shares by chance. */
+const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
+
+/** The backend's top-level declarations that hold a Gen 5 move ID (scripts/gen5-bw2-move-ids.ts)
+ * and stand in no hand list of scripts/gen5-hand-lists.ts, each with its reason (#195). A list
+ * the generator can read from pokebw2's handlers goes there, as the trapping moves did. */
+export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
+  'src/gen5/backend/absorb.ts block':
+    "Knock Off at Sticky Hold's reaction: no handler of pokebw2 names MOVE_KNOCK_OFF",
+  'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
+  'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,
+  'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
+  'src/gen5/backend/conditions.ts encoreOrTaunt': ONE_MOVE,
+  'src/gen5/backend/conditions.ts encoreOrTauntEnd': ONE_MOVE,
+  'src/gen5/backend/effect-lines.ts MOVE_LINES': NOT_A_MOVE,
+  'src/gen5/backend/faints.ts isDestinyBondTaking': ONE_MOVE,
+  'src/gen5/backend/fallbacks.ts WHY': NOT_A_MOVE,
+  'src/gen5/backend/field.ts isSafeguard': ONE_MOVE,
+  'src/gen5/backend/items.ts knockedOff': ONE_MOVE,
+  'src/gen5/backend/move-effects.ts singleTurn': ONE_MOVE,
+  'src/gen5/backend/move-effects.ts block': ONE_MOVE,
+  'src/gen5/backend/moves.ts playedOf': NOT_A_MOVE,
+  'src/gen5/backend/names.ts PLAYED_CALLER':
+    'the one caller whose call plays: HandlerSleepTalk sets no message of its own (#162)',
+  'src/gen5/backend/names.ts HIDDEN_POWER':
+    "the lookup of one move's entry, which every typed Hidden Power of the log names",
+  'src/gen5/backend/pursuit.ts isPursuit': ONE_MOVE,
+  'src/gen5/backend/residual.ts BINDING_MOVES':
+    'the binding moves with a line of ours, Wrap alone; #202 takes the others',
+  'src/gen5/backend/residual.ts seeded': ONE_MOVE,
+  'src/gen5/backend/residual.ts sapped': ONE_MOVE,
+  'src/gen5/backend/residual.ts drained': ONE_MOVE,
+  'src/gen5/backend/residual.ts wish': ONE_MOVE,
+  'src/gen5/backend/revealed.ts STRUGGLE':
+    'the move a Pokémon uses with none left, never one of its known moves',
+  'src/gen5/backend/revealed.ts SKILL_SWAP':
+    "the move whose line shows both Pokémon's abilities, a dropped line",
+  'src/gen5/backend/stats.ts bellyDrumCost': ONE_MOVE,
+  'src/gen5/backend/stats.ts statChange': ONE_MOVE,
+  'src/gen5/backend/status.ts isRest': ONE_MOVE,
+  'src/gen5/backend/status.ts isConfusion': NOT_A_MOVE,
+  'src/gen5/backend/substitute.ts isSubstitute': ONE_MOVE,
+  'src/gen5/backend/types-now.ts roosts': ONE_MOVE,
 }
