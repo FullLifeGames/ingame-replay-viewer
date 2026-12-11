@@ -51,9 +51,6 @@ import type { Lane, LanePlay, ShotArgs } from './rom-shot-lane.ts'
 import type * as ShotStream from './rom-shot-stream.ts'
 import { SEND_OUTS } from './wasm-sendouts-name.ts'
 
-// e2e/page-text.ts finds a test replay's file through this module.
-export { replayFile }
-
 const HAND_MADE = 'hand-made'
 const TWO_TURN = 'two-turn'
 const OWN_STREAMS: readonly string[] = [HAND_MADE, SEND_OUTS, TWO_TURN]
