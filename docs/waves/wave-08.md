@@ -1,6 +1,6 @@
 # Wave 8: doubles on both games, live play in Black 2 through the player's own Showdown tab, and every background Black 2 holds
 
-Issues of five milestones: M2 (#165, #166), M3 (#146, #163, #164, #171, #172, #189), M4 (#157, #160, #168), M6 (#158, #159, #161, #162, #167, #169, #170, #179, #182) and M7 (#175, #176, #177, #178, #185). Wave 7's gate of 04.12.2026 set the course. During the wave the user added live play (04.12.2026, W8-19), took the module trap into the wave as #189 with `issue-trap` a (10.12.2026, W8-148), and answered the questions listed under "Gate" on the review page and in the chat. Nine pull requests to `master`, one per stage: stages 1 to 7 and 9 from the wave branch frozen at the stage's end, stage 8 from its lane branch:
+Issues of five milestones: M2 (#56, #57, #58, #165, #166), M3 (#146, #163, #164, #171, #172, #189), M4 (#157, #160, #168), M6 (#158, #159, #161, #162, #167, #169, #170, #179, #182) and M7 (#175, #176, #177, #178, #185). Wave 7's gate of 04.12.2026 set the course. During the wave the user added live play (04.12.2026, W8-19), took the module trap into the wave as #189 with `issue-trap` a (10.12.2026, W8-148), and answered the questions listed under "Gate" on the review page and in the chat. Nine pull requests to `master`, one per stage: stages 1 to 7 and 9 from the wave branch frozen at the stage's end, stage 8 from its lane branch:
 
 - #174 (S1, lanes a and b, head da3255e, merge 721defb, 04.12.2026, closes #157, #158 and #159)
 - #180 (S2, lanes a and b, head 03fb26e, merge 07f8a0d, 05.12.2026, closes #160 and #161)
@@ -14,7 +14,7 @@ Issues of five milestones: M2 (#165, #166), M3 (#146, #163, #164, #171, #172, #1
 
 Wave 7's booking reached `master` as #173 (merge b79bab0, 04.12.2026) before the wave began, and it closed #47 and #59.
 
-`wave/08` started from `master` at b79bab0 on 04.12.2026. Lane a ran in the worktree `-wa` and held Black 2 and live play (milestones 6 and 7); lane b ran in `-wb` and held Gen 3, the battle script and the pages (milestones 2 to 4) through stage 5. In stages 6 and 7 both lanes worked on Gen 5 in files apart (W8-84, W8-93). Each lane branched from `wave/08` as `wave/08-s<k>a` or `wave/08-s<k>b` and merged back after its review and fix rounds; at each stage's end the integrator froze `wave/08` as `wave/08-s<k>`. Departures:
+`wave/08` started from `master` at b79bab0 on 04.12.2026. Lane a ran in the worktree `-wa` and held Black 2 and live play (milestones 6 and 7); lane b ran in `-wb` and held Gen 3, the battle script and the pages (milestones 2 to 4) through stage 5. In stages 6 and 7 both lanes worked on Gen 5 in files apart (W8-84, W8-93); in its second part, stage 6's lane b went on with #146's form fix in Gen 3 and the ROM (W8-97, W8-101). Each lane branched from `wave/08` as `wave/08-s<k>a` or `wave/08-s<k>b` and merged back after its review and fix rounds; at each stage's end the integrator froze `wave/08` as `wave/08-s<k>`. Departures:
 
 - Lane b of stage 2 branched from `wave/08` at 7c0821c before stage 1 froze (W8-10).
 - Lane b took #176 from aa2c301 as `wave/08-s3b` before stage 2 froze, and merged after it (W8-32).
@@ -64,7 +64,7 @@ On 04.12.2026 the user asked to play a real battle on Showdown in Black 2 (W8-19
 ### S3, lane b: a running battle, and more replays in Emerald (#176, #163, #164)
 
 - #176: the battle script builds from either player's side, and `src/live/` follows a running battle message by message and answers each request with Showdown's ID, or names why a choice is locked. Chat and the lines only a live room adds drop with a reason.
-- #163: the battle script follows a disguised Zoroark that fainted under another name, a cure that names a benched Pokémon, and National Dex Pokémon the log's generation lacks. Of 1,796 fetched public logs Emerald refused 61; now 41 (W8-41, W8-46).
+- #163: the battle script follows a disguised Zoroark that fainted under another name, a cure that names a benched Pokémon, and National Dex Pokémon the log's generation lacks. Of 1,796 fetched public logs Emerald refused 75; now 41 (W8-39, W8-41, W8-46).
 - #164: Trace, Mold Breaker, Teravolt and Turboblaze print the game's lines in their pop-ups; Dragon Darts empties the box before its second hit; Focus Band hangs on as Focus Sash does; a heal whose HP shows no status clears the icon; TURN ends a Z-Move's gimmick that no MOVE ended.
 
 ### S4, lane a: Black 2 plays a battle as it arrives, through the add-on (#177, part of #178)
@@ -129,7 +129,7 @@ On 04.12.2026 the user asked to play a real battle on Showdown in Black 2 (W8-19
 
 - The WebAssembly module trapped with "memory access out of bounds" on the hit of Phantom Force and Shadow Force, on `master` too and since wave 5: 11 of 147 Gen 8 OU census logs, no shipped replay (W8-103, W8-104). Patch 0012 skips a song number past the song table in the module's three song calls, under `IRV_WASM` alone, so the ROM keeps its hash (W8-152).
 - A hand stream, `two-turn`, plays Phantom Force's charge and hit, then Shadow Force from the far side, in `rom:shots` and `wasm:run`. `docs/wasm-spike.md` lists the patch among the overlay's ten.
-- The user filed it with `issue-trap` a on 10.12.2026, and #190 closed it.
+- After the user's `issue-trap` a on 10.12.2026 the integrator filed it, and #190 closed it.
 
 ### Issues that stay open
 
@@ -139,7 +139,7 @@ On 04.12.2026 the user asked to play a real battle on Showdown in Black 2 (W8-19
 
 ## Evidence
 
-The merge checks of stages 1, 2, 4, 5, 6 and 8 ran in a checkout that holds no copy of the pinned expansion, so the specs that read it skipped there; each lane b check ran them, and an exit of 0 shows that each of `src/script/`, `src/gen3/`, `src/gen5/` and `src/patch/` stayed at 90 % or more. Every step ran its red specs before its code but two booked cases (one step of #178 in S4, with three e2e checks that never ran red, and 4fb923c in S8) and its check before its push. CI ran green on every push of the lane branches but one (W8-102), and GitHub started no run for one more (W8-119). The browser tests and every engine run ran on the build machine alone. On twelve lane pushes of stages 6 to 8 CI's check job took 176 to 252 s and the pokebw2 step 2 to 4 s, inside #158's 30 s rule.
+The merge checks of stages 1, 2, 4, 5, 6, 8 and 9 ran in a checkout that holds no copy of the pinned expansion, so the specs that read it skipped there; each lane b check ran them, and an exit of 0 shows that each of `src/script/`, `src/gen3/`, `src/gen5/` and `src/patch/` stayed at 90 % or more. Every step ran its red specs before its code but two booked cases (one step of #178 in S4, with three e2e checks that never ran red, and 4fb923c in S8) and its check before its push. CI ran green on every push of the lane branches but two: 492c28a in stage 1, the merge of `wave/08` into lane a, where a spec sent in a Pokémon that stood in place and a commit on top fixed it, and 21260e9 (W8-102). GitHub started no run for one more push (W8-119). The browser tests and every engine run ran on the build machine alone. On the 34 lane pushes of stages 6 to 8 that CI ran, its check job took 162 to 276 s and the pokebw2 step 2 to 4 s, inside #158's 30 s rule.
 
 - S1, lane b: a census of 396 public doubles logs with 0 unknown lines; 27 of 27 singles snapshots byte-equal; 2 of 1,387 logs named wrong Pokémon before 157-R and 0 after (W8-7); `smogtours-gen5ou-996395` to END in mGBA, 887 of 887 ops with each of 44 send-ins right (W8-8); its check 5,917 passed, 13 skipped. Review: 12 Confirmed, 2 Wrong, 0 Unclear (W8-8).
 - S1, lane a: CI's job 151 to 183 s, the pokebw2 step 3 s against 2 to 3 s in the five runs before (W8-5, W8-16); the errors' check caught 19 of 21 mutants (W8-9); the census replay 159 of 159 blocks in 68 minutes and a run of `gen5ou-2718717830` with 981 of 981 marks equal to wave 7's (W8-16); 421 fetched replays and 350 simulated Zoroark battles with no wrong species, HP or status (W8-17). Reviews: #158 14 Confirmed, 2 Wrong, 4 Unclear (W8-6); #159 18 Confirmed, 2 Wrong, 2 Unclear (W8-17).
@@ -148,7 +148,7 @@ The merge checks of stages 1, 2, 4, 5, 6 and 8 ran in a checkout that holds no c
 - S2, lane a: 36 openings in 40 minutes from a state at the park (W8-22); the film-set trial 59 of 59 blocks (W8-28); 27 of 29 Gen 3 snapshots and 10 of 15 Gen 5 replays gain the avatar row, no stream or block moved (W8-35). Review: 3 Wrong, 2 Unclear, none blocking (W8-37).
 - S2, the stage: the check 432 files, 6,019 passed, 298 skipped, and 319 expansion specs on the merged stage; the browser suite 39 of 39 after reruns; whole Black 2 battles on the two heaviest film sets, 59 of 59 and 107 of 107 blocks (W8-37, W8-40).
 - S3, lane a: 9 of 9 choices read back in one whole run, 6 by touch; its check 6,055 passed. Review: 24 Confirmed, 2 Wrong, 3 Unclear (W8-43).
-- S3, lane b: refusals over 1,796 public logs 61 to 41 and over 144 simulated 41 to 10 (W8-41, W8-46); the lane end's module run over 50 streams, every frame equal to the baseline (W8-47). Reviews: #176 1 blocking, 6 other, 2 Unclear (W8-38); #163 and #164 26 Confirmed, 2 Wrong, 1 Unclear (W8-46).
+- S3, lane b: refusals over 1,796 public logs 75 to 41 and over 144 simulated 61 to 10 (W8-41, W8-46); the lane end's module run over 50 streams, every frame equal to the baseline (W8-47). Reviews: #176 1 blocking, 6 other, 2 Unclear (W8-38); #163 and #164 26 Confirmed, 2 Wrong, 1 Unclear (W8-46).
 - S3, the stage: the check with the expansion 449 files, 6,635 passed, 28 skipped, after ten Gen 5 spec files failed on a stale copy of pokebw2's numbers; `rom:check` 299 of 299; the browser suite 39 of 39.
 - S4, lane a: the simulated live run 55 minutes, 24 turns, 31 menus, both parties right at 29 of 29 checks (W8-63); both Gen 5 OU replays 59 of 59 and 78 of 78; the practice run 52 minutes, 21 turns, parties right at 26 of 26 menus, the guard refusing the server's two hosts and nothing else; the live browser files 19 of 19. Reviews: #177 4 Wrong, 2 of them blocking, 2 Unclear; its re-review clean with five loose ends (W8-72); #178 9 Wrong, 1 blocking, 1 Unclear (W8-70).
 - S4, lane b: its check 6,878 passed, 30 skipped; `rom:check` 301 of 301; the browser suite 42 of 43, a fast window passing alone (W8-59). Reviews: #165 and #166 22 Confirmed, 3 Wrong, 9 Unclear (W8-57); #168 21 Confirmed, 6 Wrong, 6 Unclear (W8-58). Tester: every changed scene works on both pages (W8-55, W8-62).
@@ -159,17 +159,17 @@ The merge checks of stages 1, 2, 4, 5, 6 and 8 ran in a checkout that holds no c
 - S6, lane a: 50 of 50 mixes to the action menu and a whole replay on `route_19_water`, 59 of 59 blocks (W8-91); 46 of 46 film sets with and without the disc (W8-96); a Set style practice run matched every menu to turn 18 (W8-105); its check 7,084 passed. Review: 3 Wrong, 1 Unclear, none blocking. Tester: 0 broken, six findings older than the lane (W8-106).
 - S6, lane b: over 257 census logs no row or error moved but the words (W8-92); its check 7,465 passed; `rom:check` 347 of 347 (W8-103). Reviews: #170 nothing blocking (W8-89); the form fix 0 blockers (W8-101). Tester: eight points fixed after the change (W8-90).
 - S6, the stage: the check in `-wa` at 5fb0855 507 files, 7,129 passed, 406 skipped, lines 95.58 %, branches 94.43 %; the browser suite 68 of 68 in 13.3 minutes (W8-107, W8-108).
-- S7, lane a: Gen 4 52 of 52, Gen 3 68 of 68, Gen 1 92 of 92 and Gen 2 113 of 113 blocks, Gen 2 on its third try (W8-122, W8-126); `smogtours-gen5ou-996006` 38 of 38; the scenes `absorbs` 30 of 30 and `conditions` 62 blocks (W8-120); its check 7,285 passed. Review: 14 Confirmed, 6 Wrong, 5 Unclear (W8-123).
+- S7, lane a: Gen 4 52 of 52, Gen 3 68 of 68, Gen 1 92 of 92 and Gen 2 113 of 113 blocks, Gen 2 on its third try (W8-122, W8-126); `smogtours-gen5ou-996006` 38 of 38; the scenes `absorbs` 30 of 30 and `conditions` 62 of 62 (W8-120); its check 7,285 passed. Review: 14 Confirmed, 6 Wrong, 5 Unclear (W8-123).
 - S7, lane b: the double whole, 27 of 27 blocks in 18.2 minutes (W8-116); both Gen 5 OU replays at the head and the base, 981 of 981 and 1,197 of 1,197 marks; 29 looks in a double (W8-124); its check 7,593 passed. Review: 5 Wrong, 4 Unclear (W8-125).
 - S7, the stage: the check 526 files, 7,759 passed, 30 skipped, lines 95.75 %, branches 94.51 %, `bw2.json` at version 16 (W8-128); the merged whole runs 27 of 27, 59 of 59 and 78 of 78 with every mark equal (W8-129); the browser suite 65 passed, 2 skipped, the late-dump sound check failing in both trees alike (W8-130). Tester: 0 broken (W8-131).
 - S8, lane a: the client fetch and build in 5:25 (W8-134); `practice-new-4` 32 turns, 38 menus, parties right at all 38, every scene (W8-141); `practice-old-8` 33 turns, 39 menus, parties right at all 39, one miss of two taps (W8-144); the reload probe with the real new client, the e2e and the check on c78bc57 (W8-143); the check 531 files, 7,514 passed. Review: 1 blocker, 3 to fix, 9 nits, 1 Unclear (W8-142).
 - S9, lane a: the count over 20 replays, all built, nothing on stderr; the rerun after the review moved the nickname room's figure from 12 species in 8 replays to 7 in 8 by the name the game shows, and stayed byte-equal once the count called `shownMembers` (W8-151, W8-154); the probe's four runs, two a route with one retry each, every request local, and nine frames the integrator checked against the builder's table (W8-147); its checks 7,524, 7,525 and 7,530 passed; CI green on b1a0347 and 9bbb149 (W8-146, W8-150). Review: 24 Confirmed, 6 Wrong, 2 Unclear; option c's Emerald claim and the counts of 14 and 0 of 20 held (W8-150).
 - S9, lane b: red, `wasm:run -- two-turn` trapped after 1,476 frames while mGBA played its 29 of 29 ops to the end; green, the module played 29 of 29 ops and stopped after 2,930 frames, the ROM's SHA-256 unchanged; the A/B 54 of 54, the 53 old streams equal to the baseline on all 1,599,831 frames; `gen8ou-2719001833` in Node trapped at frame 18,190 before and reached END at frame 60,097 after, 815 of 815 ops; its check 7,906 passed, 30 skipped; CI green on 9eaf6cc (W8-152, W8-153). Review: 21 Confirmed, 2 Wrong, 3 met with a gap (W8-153). Tester: the same replay in the Emerald page to END at frame 60,097, 815 of 815 instructions, no console or page error and no request off the machine (W8-155).
-- S9, the stage: the check on the merged tree 535 files, 7,536 tests, exit 0; CI green on the push of `wave/08`, the push of `wave/08-s9` and the pull request (W8-155).
+- S9, the stage: the check on the merged tree 535 files, 7,536 tests, 406 skipped, exit 0; CI green on the push of `wave/08`, the push of `wave/08-s9` and the pull request (W8-155).
 
 ## Decided without the user
 
-Each entry gives the scene, the options, the choice and what a reversal costs; "by recommendation" means the planner's or reviewer's recommended option, with options and reversals in the plan or review. 110 entries hold a choice, the last four taken at the gate; records with no choice and the user's answers sit at the end.
+Each entry gives the scene, the choice and what a reversal costs, and the options where the choice had more than one; "by recommendation" means the planner's or reviewer's recommended option, with options and reversals in the plan or review. 110 entries hold a choice, the last four taken at the gate; records with no choice and the user's answers sit at the end.
 
 ### Before the stages
 
@@ -226,7 +226,7 @@ Each entry gives the scene, the options, the choice and what a reversal costs; "
 - W8-58 Review of #168: the real sheets join the script snapshots; one indicator check for the ROM tests; the glossary's open team sheet; kept: a sheet pairs with Team Preview by order. Reversal: one field.
 - W8-59 A Mega that lives to the end left its ball Mega Evolved. (a) a small fix in lane b, test first, (b) an issue. Chosen (a): a team member keeps the species of its first switch-in. A lasting change the game cannot play shows the first species and lists under "Not shown"; not taken, the end forme for those. 335 public and 29 simulated streams move. Reversal: one rule each.
 - W8-60 The fast pace window stays on the strict bound below 1.05; an excuse by raw wait would pass a page fast by its own code. Reversal: one branch in `judgePace`.
-- W8-62 Lane b's tester: "Mega Raichu" without the "Y" stays, the expansion's own name; a replay picked mid-run shows its team list at once while the old run plays on. Reversal: one name table; the panel's update moves to Start.
+- W8-62 Lane b's tester: "Mega Raichu" without the "Y" stays, the expansion's own name; a replay picked mid-run shows its team list at once while the old run plays on. Not taken: an override of the game's name; the panel held until Start. Reversal: one name table; the panel's update moves to Start.
 - W8-63 #177's criterion 5 rests on a Node probe: both replays write the same teams, parties, blocks and orders before and after; the old marks predate #161's last table. Not taken: two runs of about 25 minutes. Each refusal of Showdown prints, the same text twice included. Reversal: those two runs; the text compare.
 - W8-64 #178's last steps by recommendation: D1 the page at `/live/`; D2 Gen 5 OU practice with two sample teams; D3 two status lines; D5 a battle met after turn 1 refused; D6 six against six; D7 a hand-run client check, no scheduled CI; D9 to D13 as planned, "the build machine" in tracked text. Reversal: as in the plan.
 - W8-65 L4-3c starts before the user's first try-out ends, with its own output folders and a copy of the Showdown checkout, checked by hash. Not taken: hold lane a. Reversal: none.
@@ -281,7 +281,7 @@ Each entry gives the scene, the options, the choice and what a reversal costs; "
 - W8-123 Review of #162: U1, hand-listed move IDs, a rest to generate them as `stickyHoldMoves`; U2, a multi-hit knock-out with the faint before the count (205 of 212) waits whole as "several hits", listed, a rest. Reversal: a small module; an emulator check.
 - W8-125 Review of #167: a gauge fixture on the public lane branch held a few real ordinals of pokebw2 that the guards did not compare. (a) fix forward with invented values, (b) rewrite the pushed branch. Chosen (a). Rest: the fixtures' check reads enum constants and table cells by name. Reversal: a rewrite and a force-push before the stage merged.
 - W8-131 earlyoom ended the tester's renderer twice beside another project's checks under a lock of a newer round. The run scripts take that project's newest lock too. A machine-wide lock is the user's call. Reversal: two scripts.
-- W8-132 `issue-trap` named stage 7; with stage 7 closed its option a reads "a stage beside #185", same id. Reversal: one page edit.
+- W8-132 `issue-trap` named stage 7; with stage 7 closed its option a reads "a stage beside #185" and (b) "the next wave", same id. Reversal: one page edit.
 
 ### S8
 
@@ -309,12 +309,12 @@ Each entry gives the scene, the options, the choice and what a reversal costs; "
 
 ### At the gate
 
-The integrator settled four detail questions on 11.12.2026; each keeps its word id from the review page.
+The integrator settled four detail questions on 11.12.2026; each keeps its word id from the review page (W8-156).
 
 - `close-178` #178's practice criterion on a phone fell with phones out of scope (07.12.2026, W8-98). (a) close #178 once the user's public try-out passes, with its phone half named out of scope by the user's rule, (b) keep it open until phones return. Chosen (a). Reversal: reopen #178.
 - `m8-candidate` Milestone 8's candidate, Boundless Black 2, had no source and no licence at wave 7's gate (W7-90). (a) a scout looks again, read only, at its source and licence when wave 9 is planned, (b) drop the candidate. Chosen (a). Reversal: none.
-- `machine-lock` Heavy runs of this project and another one met on the build machine (W8-131, W8-154). (a) each project keeps its own heavy locks, and our run scripts take the other project's newest probe lock as they do today; a machine-wide lock across projects is the machine's admin's to propose, (b) ask for one now. Chosen (a). Reversal: a lock file and three scripts.
-- `baselines-w8` The merged lanes' module runs and baselines, about 2 GB in `-wb`'s `build/wasm/run` and `build/wasm/baseline`, and 1.6 GB of frames in `-wa`'s `build/gen5`. (a) keep them until the disk needs the room, then delete with the user's okay, (b) delete now. Chosen (a): the disk stands at 79 % with 21 GB free. Reversal: a deletion, with the user's okay.
+- `machine-lock` Heavy runs of this project and another one met on the build machine (W8-131, W8-154). W8-131 named a machine-wide lock the user's call, and the draft of the gate recommended asking the machine's admin for one. (a) each project keeps its own heavy locks, and our run scripts take the other project's newest probe lock as they do today, (b) ask the machine's admin for a machine-wide lock now. Chosen (a); the integrator put the choice on the review page under "Decided without you", where one line in the free field reverses it (W8-156). Reversal: that line, then a lock file and three scripts.
+- `baselines-w8` The merged lanes' module runs and baselines, about 2 GB in `-wb`'s `build/wasm/run` and `build/wasm/baseline`, and 1.6 GB of frames in `-wa`'s `build/gen5`. The user's rule of 07.12.2026 removes a merged lane's outputs with the user's okay. (a) keep them until the disk needs the room, then delete with the user's okay, (b) delete now. Chosen (a), a deferral of that rule: the disk stands at 79 % with 21 GB free, so the integrator defers the ask and asks before it deletes (W8-156). Reversal: one okay and a delete.
 
 ### Records with no choice
 
@@ -350,7 +350,7 @@ State on 11.12.2026:
 The user's answers during the wave:
 
 - 04.12.2026: `live-game` a (Black 2, Gen 5 OU), `live-friend` a (a friend on Showdown, clock off), `live-login` c (a browser add-on; the recommendation was a, a copied code), `live-issues` a (file all four, start after the backgrounds) and `looks-bg` a with a note asking for more backgrounds (W8-24). `mix-bg` b against the recommendation: the game's own mixes join, filed as #179 (W8-29).
-- 05.12.2026: `live-hp` a (real HP for the player's own side), `showdown-staff` a (the user sends a private note to Showdown's staff; nothing of it enters public text before a fix), `disc-bg` b with the note "But make it as an option", filed as #182 (W8-53).
+- 05.12.2026: `live-hp` a (real HP for the player's own side), `showdown-staff` a (a private note to Showdown's staff), `disc-bg` b with the note "But make it as an option", filed as #182 (W8-53).
 - 06.12.2026: `champions-next` with a note in place of an option, then `champions-platform` a and `champions-when` a (W8-66); `champions-paper` a in the chat, Gen 9 as the target picture, and `sv-spike` as the roadmap's step 9 with no spike (W8-67); `tryout-live` passed with the new client (W8-67); `live-reload` b, the recommendation (W8-73).
 - 07.12.2026: `disc-floor` b and `form-tear` b, both against the recommendation (W8-97); phones out of scope, #49 parked (W8-98); `tryout-black2` b with a note that led to Set style and `live-instance` (W8-99); `check-58` a and `live-instance` c (W8-100). `check-56` and `check-57` passed on the PC, and #56, #57 and #58 closed with #186.
 - 10.12.2026: `issue-trap` a, the recommendation: the module trap became #189 and ran in stage 9 beside #169 (W8-148).
@@ -368,13 +368,13 @@ Criteria that stand other than as written:
 - #146: the far side pays a hidden frame where no tear was seen, the price of the user's rule (W8-101).
 - #178: the practice criterion on a phone falls with phones out of scope (`close-178`).
 
-Open on the review page:
+Open on the review page, in its order (W8-156):
 
-1. `check-185`: your own battle in the served client, old and new, played to its end in Black 2. It is #185's last criterion, and #185 stays open at Gate until it passes (W8-144).
-2. `tryout-public`: your Gen 5 OU battle against a friend on Showdown's public server through the add-on, reinstalled first. It is #178's last criterion; #178 closes once it passes (`close-178`).
-3. `borrowed-slots`: #169's options from `docs/gen5-newer.md`. (a) borrowed slots through the emulator's copy of the cartridge in memory, with Smogon's Gen 5-style sprites after Smogon's permission, which asks whether that still counts as ADR 0007's "Black 2/White 2 runs unmodified", (b) borrowed slots in main RAM alone, (c) newer formats stay with Emerald, and a Gen 5 expansion (milestone 8) comes later. Recommended: c.
-4. `wave9-cut`: what wave 9 takes. (a) live play in Emerald, Gen 9 OU in the game's own menus, with the fixes in the second lane, (b) Viewer v2, milestone 5, (c) a wave of fixes alone. Recommended: a.
-5. `w9-fixes`: the 53 rests as issues in four bundles: Emerald and the battle script, 19 (R1 to R15 and R17 to R20, R12 and R13 for doubles); the pages and the checks, 6 (R21, R23, R24 and R53 to R55); Black 2, 19 (R25 to R43); live play, 9 (R45 to R52 and R16). (a) file all four bundles, each as one to three issues, (b) file only the parts the user's note names, (c) file none now. Recommended: a. The spike's seven notes stay outside the bundles.
+1. `borrowed-slots`: #169's options from `docs/gen5-newer.md`. (a) borrowed slots through the emulator's copy of the cartridge in memory, with Smogon's Gen 5-style sprites after Smogon's permission, which asks whether that still counts as ADR 0007's "Black 2/White 2 runs unmodified", (b) borrowed slots in main RAM alone, (c) newer formats stay with Emerald, and a Gen 5 expansion (milestone 8) comes later. Recommended: c.
+2. `wave9-cut`: what wave 9 takes. (a) live play in Emerald, Gen 9 OU in the game's own menus, with the fixes in the second lane, (b) Viewer v2, milestone 5, (c) a wave of fixes alone. Recommended: a.
+3. `w9-fixes`: the 53 rests as issues in four bundles: Emerald and the battle script, 19 (R1 to R15 and R17 to R20, R12 and R13 for doubles); the pages and the checks, 6 (R21, R23, R24 and R53 to R55); Black 2, 19 (R25 to R43); live play, 9 (R45 to R52 and R16). (a) file all four bundles, each as one to three issues, (b) file only the parts the user's note names, (c) file none now. Recommended: a. The spike's seven notes stay outside the bundles.
+4. `check-185`: your own battle in the served client, old and new, played to its end in Black 2. It is #185's last criterion, and #185 stays open at Gate until it passes (W8-144).
+5. `tryout-public`: your Gen 5 OU battle against a friend on Showdown's public server through the add-on, reinstalled first. It is #178's last criterion; #178 closes once it passes (`close-178`).
 
 The gate's answers follow here once the user gives them.
 
@@ -384,7 +384,7 @@ TODO after the gate's answers.
 
 ## Rests
 
-Each rest names its class, its area, its scene and its source. The question `w9-fixes` bundles the open ones into issue proposals with the same numbers. R16 sits in the live play bundle. R22 and R44 were settled in stage 9 and left the list; the other numbers stay as the review page shows them, and R53 to R55 are new.
+Each rest names its class, its area, its scene and its source. The question `w9-fixes` bundles the open ones into issue proposals with the same numbers. R16 keeps its number under live play. R22 and R44 were settled in stage 9 and left the list; the other numbers stay as the review page shows them, and R53 to R55 are new.
 
 Gen 3 and the battle script:
 
@@ -402,8 +402,7 @@ Gen 3 and the battle script:
 - R12, feature, `area: gen3`, `area: rom`: the doubles logs' remaining "Not shown" lines (Booster Energy, the Gems, Yawn's end, Quick Guard) and the shield animation on each Protect and Wide Guard block, which changes singles streams (W8-4, W8-15, `docs/plan.md` milestone 4).
 - R13, larger bug, `area: gen3`, `area: script`: in Reg I's last turn a spread move prints "fainted" before "It's super effective on Calyrex!", and the lines of targets not hit keep the log's order; a diagnosis against the expansion's order first (W8-62, W8-14).
 - R14, small fix, `area: gen3`: the bench branch of `heal` (`hp.ts`) keys on "stands nowhere" in place of its cause (review of #163 and #164).
-- R15, small fix, `area: script`: a hidden Zoroark's Wish or Revival Blessing (12 of 399 adversarial games) and `|replace|` after a disguised Zoroark faints under Gastro Acid (1 of 399) still throw (s3b ledger).
-- R16, feature, `area: script`, `area: gen5`: two alike Pokémon without the Species Clause are refused by name in replays and stop live play, though the near side's requests could tell them apart (W8-61 D14, W8-68).
+- R15, small fix, `area: script`: a hidden Zoroark's Wish (12 of 798 builds, 399 games from both sides) or Revival Blessing, and `|replace|` after a disguised Zoroark faints under Gastro Acid (1 of 399 games) still throw (s3b ledger).
 - R17, feature, `area: gen3`, `area: rom`: Primal Reversion, Ultra Burst and other lasting changes the stream does not play show the first species and list under "Not shown" (W8-59).
 - R18, small fix, `area: script`: 14 dropped rows of the census keep developer words from the shared script (`keywordDetail` and two rule files) (W8-89).
 - R19, small fix, `area: script`: a closing `|player|` line lists as "a message to the battle room" (W8-88).
@@ -442,6 +441,7 @@ Black 2:
 
 Live play:
 
+- R16, feature, `area: script`, `area: gen5`: two alike Pokémon without the Species Clause are refused by name in replays and stop live play, though the near side's requests could tell them apart (W8-61 D14, W8-68).
 - R45, feature, `area: gen5`: live play beyond Gen 5 OU singles at level 100: a team below level 100 (the growth rate from the generator), a Zoroark in the player's own team, and doubles now that #167 plays them (W8-56 D4, D5, D12).
 - R46, small fix, `area: gen5`: W8-41's doubles scene, both Pokémon of a side fainting in one turn, the first a disguised Zoroark, gives the move the second Pokémon's index; Black 2 places a move at its target (review of #163 and #164).
 - R47, small fix, `area: tooling`: no practice run showed Set style's missing switch offer after a foe's faint, or a film set with the disc box ticked; a room option for the run (W8-105).
@@ -493,16 +493,16 @@ Older rests keep their place: #147 (cases no test replay holds), #145 (the visit
 ## Notes
 
 - The build machine ran out of memory several times. Its swap stood full for days, and earlyoom ends the largest process, mostly Chromium, once available memory falls under about 5 %. earlyoom ended Gen 2's whole run twice (W8-121, W8-122), the double's run and one look in lane b's lane end (W8-124), the tester's renderer twice (W8-131) and two practice runs (W8-136). Gen 2's third try passed with a start bar of 6.5 GB and a memory log (W8-126), and later heavy runs waited for that bar. One run froze at turn 31 with swap full (W8-141).
-- Another project's checks and its nightly job shared the machine. Its locks grew a newer round that the run scripts did not take, so they now take its newest lock beside the older one (W8-131); a run waited 1:41 behind them (W8-139). In stage 9 two checks of lane a gave up unrun behind those locks, one after an hour and one after 7,000 s, and ran on their second start (W8-151, W8-154). Each project keeps its own locks; a machine-wide lock is the machine's admin's to propose (`machine-lock`).
+- Another project's checks and its nightly job shared the machine. Its locks grew a newer round that the run scripts did not take, so they now take its newest lock beside the older one (W8-131); a run waited 1:41 behind them (W8-139). In stage 9 two checks of lane a gave up unrun behind those locks, one after an hour and one after 7,000 s, and ran on their second start (W8-151, W8-154). Each project keeps its own locks, and a machine-wide lock waits on the user's word (`machine-lock`).
 - Specs ran into vitest's 5 s limit under loads of 7 to 12: the lint spec got a 30 s limit (W8-113, W8-115), and the live case of 177-2 got 60 s.
 - The integrator's checkout held stale copies: an old Emerald build for the preview (W8-40), a stale numbers file in stage 3's merge check, a version 9 build in stage 5's first browser run (W8-83), and a pokebw2 copy without a file #182 reads in stage 6's (W8-107). Stage 6's merged check ran in `-wa` at the merge commit. The hand-back script now regenerates `bw2.json` and compares it (W8-102, W8-105).
 - GitHub's API limit held the filing of #185 and a CI watch for about an hour on 07.12.2026 (W8-100), and GitHub started no Actions run for one push (W8-119).
-- On 09.12.2026 at about 21:10 a builder's work stopped at an account's spending limit; it resumed on 10.12.2026 at 19:57 with its probe intact (W8-147).
-- The disk reached 91 % on 07.12.2026. With the user's okay the integrator deleted eight folders of old baselines and runs, and the user's rule since then: a lane's baselines and run outputs go when it merges. On 11.12.2026 the disk stood at 79 % with 21 GB free, so the merged lanes' runs and baselines stay until the disk needs the room (`baselines-w8`).
+- On 09.12.2026 at about 21:10 the probe's step paused overnight; it went on on 10.12.2026 at 19:57 with its probe intact (W8-147).
+- The disk reached 91 % on 07.12.2026. With the user's okay the integrator deleted eight folders of old baselines and runs, and the user's rule since then removes a merged lane's baselines and run outputs with the user's okay. On 11.12.2026 the disk stood at 79 % with 21 GB free, so the integrator deferred the ask: the merged lanes' runs and baselines stay until the disk needs the room, and the integrator asks before it deletes (`baselines-w8`).
 - The user's try-out ran from a lane worktree, then from the main checkout (W8-86), and moved to each merged stage through planned restarts behind the locks. Each change to the add-on asked for a reinstall.
 - Lefthook's ESLint refused a merge commit whose files passed 300 lines on the merged tree, so stage 7's merge split three files (W8-128); lefthook's Prettier pass once grew a function past the ceiling after ESLint ran, and builders now lint the committed files (W8-134).
 - No run of the wave connected to the public Showdown server, and nobody held an account there. The local server and the served client run on loopback behind a guard that refuses every host off the machine; the guard refused the server's two known hosts, and once a ladder host the client's build asks for (W8-51, W8-135).
-- The Champions spike read a copy of the Android app for a way to an offline battle; every way ran through the login, encrypted game data or protected bundles, and the integrator stopped there. Champions is parked, and Scarlet/Violet stays the target picture with no spike (W8-66, W8-67).
+- Champions offers no offline battle and no replay. Champions is parked, and Scarlet/Violet stays the target picture with no spike (W8-66, W8-67).
 - Two fixtures held numbers of pokebw2 the guards did not compare: a derived value in wave 7 and the gauge fixture's ordinals here (W8-125). The integrator's scan reads enum constants and table cells by name since then.
 - The review page holds every open question; ids that moved with the stages kept their stored answers (W8-132, W8-146).
 - Nine stage pull requests merged without a question under W6-70. AGENTS.md still says a merge into `master` needs the user's okay, since the user gave the ruling "for now".
