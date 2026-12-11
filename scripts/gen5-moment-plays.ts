@@ -1,0 +1,105 @@
+// The plays scene of the moment script (#195, D11 a): what the step plays beyond the other scenes,
+// in a Gen 5 single with teams of its own and invented trainer names, whose start the turns write
+// (gen5-moment-hits.ts' `handLog`); --replay gives the background alone.
+// Turn 1: Weavile's Night Slash hurts Starmie, which rests. Turn 2: the asleep Starmie's Sleep
+// Talk calls Recover. Turn 3: Scizor comes in, and Weavile charges Dig, a turn the game lists by
+// name. Turn 4: Dig hits Scizor, and Scizor's X-Scissor hits Weavile. Turn 5: Scizor's U-turn
+// hits Weavile, Weavile's Pursuit hits Scizor as it leaves, and Charizard comes in. Turn 6:
+// Ninetales comes in for Weavile and Drought brings the sun, and Solar Power hurts Charizard at
+// the turn's end. Turn 7: Dragonite comes in for Charizard. Turns 8 and 9: Dragonite's Outrage
+// ends in confusion from fatigue.
+import { handStart } from './gen5-moment-hits.ts'
+
+/** A turn's close in the sun, which shows the weather's upkeep. */
+const SUN = ['|', '|-weather|SunnyDay|[upkeep]'] as const
+
+/** The scene's start and hand turns, in the order Showdown writes their lines. */
+export const PLAYS_TURNS: readonly string[] = [
+  ...handStart(
+    {
+      name: 'Mara',
+      avatar: 'lass',
+      team: ['Starmie', 'Scizor, M', 'Charizard, M', 'Dragonite, M'],
+    },
+    {
+      name: 'Viktor',
+      avatar: 'veteran',
+      team: ['Weavile, F', 'Ninetales, M'],
+    },
+  ),
+  '|turn|1',
+  '|move|p2a: Weavile|Night Slash|p1a: Starmie',
+  '|-damage|p1a: Starmie|55/100',
+  '|move|p1a: Starmie|Rest|p1a: Starmie',
+  '|-status|p1a: Starmie|slp|[from] move: Rest',
+  '|-heal|p1a: Starmie|100/100 slp|[silent]',
+  '|',
+  '|upkeep',
+  '|turn|2',
+  '|move|p2a: Weavile|Night Slash|p1a: Starmie',
+  '|-damage|p1a: Starmie|45/100 slp',
+  '|cant|p1a: Starmie|slp',
+  '|move|p1a: Starmie|Sleep Talk|p1a: Starmie',
+  '|move|p1a: Starmie|Recover|p1a: Starmie|[from] move: Sleep Talk',
+  '|-heal|p1a: Starmie|95/100 slp',
+  '|',
+  '|upkeep',
+  '|turn|3',
+  '|switch|p1a: Scizor|Scizor, M|100/100',
+  '|move|p2a: Weavile|Dig||[still]',
+  '|-prepare|p2a: Weavile|Dig',
+  '|',
+  '|upkeep',
+  '|turn|4',
+  '|move|p2a: Weavile|Dig|p1a: Scizor|[from] lockedmove',
+  '|-damage|p1a: Scizor|84/100',
+  '|move|p1a: Scizor|X-Scissor|p2a: Weavile',
+  '|-supereffective|p2a: Weavile',
+  '|-damage|p2a: Weavile|36/100',
+  '|',
+  '|upkeep',
+  '|turn|5',
+  '|move|p1a: Scizor|U-turn|p2a: Weavile',
+  '|-supereffective|p2a: Weavile',
+  '|-damage|p2a: Weavile|12/100',
+  '|-activate|p1a: Scizor|move: Pursuit',
+  '|move|p2a: Weavile|Pursuit|p1a: Scizor|[from] Pursuit',
+  '|-resisted|p1a: Scizor',
+  '|-damage|p1a: Scizor|72/100',
+  '|switch|p1a: Charizard|Charizard, M|100/100|[from] U-turn',
+  '|',
+  '|upkeep',
+  '|turn|6',
+  '|switch|p2a: Ninetales|Ninetales, M|100/100',
+  '|-weather|SunnyDay|[from] ability: Drought|[of] p2a: Ninetales',
+  '|move|p1a: Charizard|Dragon Pulse|p2a: Ninetales',
+  '|-damage|p2a: Ninetales|70/100',
+  '|',
+  '|-weather|SunnyDay|[upkeep]',
+  '|-damage|p1a: Charizard|88/100|[from] ability: Solar Power',
+  '|upkeep',
+  '|turn|7',
+  '|switch|p1a: Dragonite|Dragonite, M|100/100',
+  '|move|p2a: Ninetales|Flamethrower|p1a: Dragonite',
+  '|-resisted|p1a: Dragonite',
+  '|-damage|p1a: Dragonite|80/100',
+  ...SUN,
+  '|upkeep',
+  '|turn|8',
+  '|move|p1a: Dragonite|Outrage|p2a: Ninetales',
+  '|-damage|p2a: Ninetales|40/100',
+  '|move|p2a: Ninetales|Flamethrower|p1a: Dragonite',
+  '|-resisted|p1a: Dragonite',
+  '|-damage|p1a: Dragonite|60/100',
+  ...SUN,
+  '|upkeep',
+  '|turn|9',
+  '|move|p1a: Dragonite|Outrage|p2a: Ninetales|[from]lockedmove',
+  '|-damage|p2a: Ninetales|12/100',
+  '|-start|p1a: Dragonite|confusion|[fatigue]',
+  '|move|p2a: Ninetales|Flamethrower|p1a: Dragonite',
+  '|-resisted|p1a: Dragonite',
+  '|-damage|p1a: Dragonite|40/100',
+  ...SUN,
+  '|upkeep',
+]
