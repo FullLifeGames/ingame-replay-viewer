@@ -658,6 +658,26 @@ TEST("Replay: order: a switch CHOOSE after the near battler fainted passes")
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
+TEST("Replay: order: a switch CHOOSE before any SEND_OUT is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_Choose(&sChooseSwitch);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a switch CHOOSE with the near battler still out passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Choose(&sChooseSwitch);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
 TEST("Replay: order: a CHOOSE in a double is refused")
 {
     ReplayStream_Begin();

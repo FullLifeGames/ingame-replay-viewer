@@ -255,6 +255,15 @@ export const ORDER_CASES: readonly OrderCase[] = [
     instructions: [...LEADS, faint('near'), CHOOSE_SWITCH],
   },
   {
+    name: 'a switch CHOOSE before any SEND_OUT is refused',
+    instructions: [intro, CHOOSE_SWITCH],
+    refused: refusal(2, 'CHOOSE', 'opens the party list where no Pokémon is out at the near left'),
+  },
+  {
+    name: 'a switch CHOOSE with the near battler still out passes',
+    instructions: [...LEADS, CHOOSE_SWITCH],
+  },
+  {
     name: 'a CHOOSE in a double is refused',
     double: true,
     instructions: [...DOUBLE_LEADS, CHOOSE_TURN],
