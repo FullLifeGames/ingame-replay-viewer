@@ -92,8 +92,9 @@ function perishedThisTurn(events: readonly ScriptEvent[], at: number, who: Pokem
  * of Destiny Bond's user follows its activation, which wrote it (conditions.ts), so it writes none,
  * and so does the faint after a count of 0 of Perish Song since the turn began, as
  * ConditionCuredPerishSong faints the Pokémon with the count.
- * The faint of a multi-hit's target after its hit count says the line alone: the hit that took its
- * HP put SC_FAINT, and ServerControl_DamageMultiHit puts the line after the count (multi-hit.ts).
+ * The faint of a multi-hit's target after its hit count says the line and the clear of a
+ * trapper: the hit that took its HP put SC_FAINT, and ServerControl_DamageMultiHit puts the line
+ * after the count (multi-hit.ts).
  * Throws by name when the game does not hold the Pokémon in place (lane plan D1).
  */
 export function faintCommands(scene: FaintScene, event: EventOf<'faint'>): ServerCommand[] {
@@ -105,11 +106,11 @@ export function faintCommands(scene: FaintScene, event: EventOf<'faint'>): Serve
   const place = state.placed(event.who, event.line)
   const { monId } = place
   const multi = multiHitAt(script.events, at - 1)
-  if (multi && sameRef(multi.count.who, event.who)) return [faintedLine(numbers, monId)]
-  const zero = state.hpOf(event.who) === 0 ? [] : zeroHp(numbers, monId)
   const clear = faintClear(
     { state, numbers, events: script.events, at },
     { ...place, ref: event.who },
   )
+  if (multi && sameRef(multi.count.who, event.who)) return [faintedLine(numbers, monId), ...clear]
+  const zero = state.hpOf(event.who) === 0 ? [] : zeroHp(numbers, monId)
   return [...zero, ...checkFainted(numbers, monId), ...clear]
 }

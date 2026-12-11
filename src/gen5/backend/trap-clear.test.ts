@@ -94,6 +94,18 @@ describe('the clear when a trapper faints', () => {
     expect(writtenAt(5, ...lines).commands).toEqual([])
   })
 
+  it('clears after the fainted line of a trapper that a multi-hit knocked out', () => {
+    const lines = [
+      ...MEAN_LOOK,
+      '|move|p2a: Tyranitar|Rock Blast|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|30/100',
+      '|-damage|p1a: Dugtrio|0 fnt',
+      '|-hitcount|p1a: Dugtrio|2',
+      '|faint|p1a: Dugtrio',
+    ]
+    expect(writtenAt(7, ...lines).commands).toEqual([said('fainted', 40), ...cleared(40, 10)])
+  })
+
   it('leaves the pair out of the faint of a Pokémon that set no trap', () => {
     const lines = [...EARTHQUAKE, '|faint|p1a: Dugtrio']
     expect(writtenAt(3, ...lines).commands).toEqual([said('fainted', 40), cmd('SC_FAINT', 40)])
