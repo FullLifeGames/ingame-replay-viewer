@@ -151,11 +151,15 @@ function roughSkin(scene: EffectScene, event: EventOf<'damage'>) {
   ])
 }
 
-/** Dry Skin in sun (HandlerDrySkinWeather): the pop-up's start, BattleHandler_Damage's HP and
- * gauge with no line, and the pop-up's end. */
-function drySkinSun(scene: EffectScene, event: EventOf<'damage'>) {
+/** The abilities that hurt their holder in sun through the pop-up and no line: Dry Skin
+ * (HandlerDrySkinWeather) and Solar Power (HandlerSolarPowerWeather). */
+export const SUN_DAMAGE: ReadonlySet<string> = new Set(['dryskin', 'solarpower'])
+
+/** Dry Skin and Solar Power in sun: the pop-up's start, BattleHandler_Damage's HP and gauge with no
+ * line, and the pop-up's end. */
+function sunDamage(scene: EffectScene, event: EventOf<'damage'>) {
   const who = scene.state.inPlace(event.who)
-  if (who === undefined || causeId('ability', event.cause) !== 'dryskin') return undefined
+  if (who === undefined || !SUN_DAMAGE.has(causeId('ability', event.cause) ?? '')) return undefined
   return inPopup(who.monId, simpleHp(scene, event.who, event.hp, who.monId))
 }
 
@@ -183,6 +187,6 @@ export const ABILITY_SEQUENCES = {
   ability,
   statChange,
   fail: statsKept,
-  damage: (scene, event) => roughSkin(scene, event) ?? drySkinSun(scene, event),
+  damage: (scene, event) => roughSkin(scene, event) ?? sunDamage(scene, event),
   heal: popupHeal,
 } as const satisfies Sequences

@@ -269,6 +269,17 @@ describe('the moves the log reveals', () => {
     expect(sets.near[1]).toEqual({ moves: ['Metronome', 'Calm Mind'] })
   })
 
+  // Scene: Sleep Talk calls Recover, and Showdown's client keeps a move that Sleep Talk calls among
+  // the known moves (@pkmn/client's useMove) where it keeps no other caller's (#195, R29).
+  it("counts a move that Sleep Talk calls and not Metronome's", () => {
+    const { sets } = revealed(
+      { kind: 'move', line: 1, user: GARDEVOIR, move: 'Sleep Talk' },
+      { kind: 'move', line: 2, user: GARDEVOIR, move: 'Recover', calledBy: move('Sleep Talk') },
+      { kind: 'move', line: 3, user: GARDEVOIR, move: 'Surf', calledBy: move('Metronome') },
+    )
+    expect(sets.near[1]).toEqual({ moves: ['Sleep Talk', 'Recover'] })
+  })
+
   // Scene: Scizor's Pursuit hits Starmie as it switches out (census replay gen5ou-2718717830's
   // team), and Scizor uses no move of its own: the line names Pursuit itself, and the move is
   // Scizor's own (isCalledMove).

@@ -10,7 +10,7 @@ import { GEN5_DOUBLES_LINES } from './doubles-lines.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
-import { conditionCauseId, effectId, gen5, isCalledMove } from './names.ts'
+import { conditionCauseId, effectId, gen5, isHeldCall } from './names.ts'
 import { isPursuit, recalledUnderPursuit, recallLine } from './pursuit.ts'
 import type { EventOf } from './rules.ts'
 
@@ -85,7 +85,7 @@ function healsItsUser(move: string): boolean {
 function selfRecover(scene: EffectScene, event: EventOf<'heal'>) {
   const who = scene.state.inPlace(event.who)
   const move = scene.action[0]
-  if (who === undefined || move?.kind !== 'move' || isCalledMove(move)) return undefined
+  if (who === undefined || move?.kind !== 'move' || isHeldCall(move)) return undefined
   const plain = event.cause === undefined && event.silent !== true
   if (!plain || !sameRef(move.user, event.who) || !healsItsUser(move.move)) return undefined
   return [

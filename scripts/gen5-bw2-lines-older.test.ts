@@ -17,6 +17,7 @@ describe('checkLineSources on the lines of #162', () => {
   it.each([
     ['restSlept', 'SleptBecameHealthy', 'HandlerRest'],
     ['becameConfused', 'BecameConfused', 'GetConditionAddMessage'],
+    ['fatigueConfused', 'BecameConfusedDueFatigue', 'HandlerThrashEnd'],
     ['confused', 'Confused', 'ServerDisplay_Confused'],
     ['hurtItself', 'HurtItselfItsConfusion', 'ServerDisplay_ConfusionDamage'],
     ['itemCuredPoison', 'SCuredItsPoison', 'sConditionCureMessages'],

@@ -89,6 +89,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_SleptBecameHealthy: 0x4cab,
     Bank0018_Text_Confused: 0x4cad,
     Bank0018_Text_BecameConfused: 0x4caf,
+    Bank0018_Text_BecameConfusedDueFatigue: 0x4ce7,
     Bank0018_Text_SWokeUp: 0x4cb1,
     Bank0018_Text_SCuredItsPoison: 0x4cb3,
     Bank0018_Text_SHealedItsBurn: 0x4cb5,

@@ -228,6 +228,22 @@ describe('a move that Sleep Talk calls', () => {
     expect(called).toEqual(own)
   })
 
+  // Scene: Dugtrio, hurt and asleep, has Sleep Talk call Recover (#195, R29). The heal has no
+  // `[from]` of its own, and ServerControl_SimpleRecover plays it as a first use's, with its line.
+  it('plays a called Recover with its heal and its line', () => {
+    const hurt = '|-damage|p1a: Dugtrio|50/100'
+    const recover = '|move|p1a: Dugtrio|Recover|p1a: Dugtrio'
+    const heal = '|-heal|p1a: Dugtrio|100/100'
+    const own = written(hurt, ...ASLEEP, recover, heal)
+    const called = written(hurt, ...ASLEEP, SLEEP_TALK, `${recover}|[from] move: Sleep Talk`, heal)
+    // The hurt line stands alone and is no row of the call's own: one row, the first line.
+    expect(called.fallbacks.map(({ line }) => line)).toEqual([NEXT + 1])
+    expect(own.fallbacks.map(({ line }) => line)).toEqual([NEXT + 1])
+    const healed = called.opening(5)
+    expect(healed?.map(({ command }) => command)).toContain('SC_OP_ADD_HP')
+    expect(healed).toEqual(own.opening(4))
+  })
+
   it.each([
     [
       'a miss',

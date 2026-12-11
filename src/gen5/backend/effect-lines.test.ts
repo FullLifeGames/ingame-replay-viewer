@@ -122,6 +122,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   hitCount: ['Bank0019_Text_HitTimeS', FLOW, 'ServerControl_DamageMultiHit', 'PutMsg SC_MSG_STD'],
   restSlept: ['Bank0018_Text_SleptBecameHealthy', MOVES, 'HandlerRest', STRING],
   becameConfused: ['Bank0018_Text_BecameConfused', CONDITIONS, 'GetConditionAddMessage', PICKED],
+  fatigueConfused: ['Bank0018_Text_BecameConfusedDueFatigue', MOVES, 'HandlerThrashEnd', STRING],
   confused: ['Bank0018_Text_Confused', FLOW, 'ServerDisplay_Confused', SET],
   hurtItself: [
     'Bank0019_Text_HurtItselfItsConfusion',

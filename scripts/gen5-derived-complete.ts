@@ -184,6 +184,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/moves.ts playedOf': NOT_A_MOVE,
   'src/gen5/backend/names.ts PLAYED_CALLER':
     'the one caller whose call plays: HandlerSleepTalk sets no message of its own (#162)',
+  'src/gen5/backend/names.ts REMEMBERED_CALLER':
+    "the one caller whose call Showdown's client remembers in the known moves (#195): no handler of pokebw2 names it",
   'src/gen5/backend/names.ts HIDDEN_POWER':
     "the lookup of one move's entry, which every typed Hidden Power of the log names",
   'src/gen5/backend/pursuit.ts isPursuit': ONE_MOVE,
