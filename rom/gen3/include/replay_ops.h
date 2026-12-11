@@ -80,6 +80,8 @@ bool32 Replay_OpAbility(const volatile u8 *operands, u32 step);
 
 // replay_live.c, live play (#191): CHOOSE, the near left battler's own menus for the player.
 bool32 Replay_OpChoose(const volatile u8 *operands, u32 step);
+// Called on each frame the interpreter runs the battle: closes the open menu when the page asked.
+void Replay_LiveAtFrame(void);
 
 // replay_outro.c, the end of a replay (#20).
 // Called by the PRINT right before END with END's outcome (REPLAY_OUTCOME_*): a win of either side

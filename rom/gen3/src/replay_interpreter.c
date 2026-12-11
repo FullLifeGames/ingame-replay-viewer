@@ -156,6 +156,7 @@ enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayE
     enum ReplayError error = Replay_ValidateStream(stream, length, &facts);
 
     memset(&gReplayProgress, 0, sizeof(gReplayProgress));
+    memset(&gReplayLive, 0, sizeof(gReplayLive));
     memset(&sReplay, 0, sizeof(sReplay));
     gReplayProgress.error = error;
     if (error != REPLAY_ERROR_NONE)
@@ -239,6 +240,7 @@ static void Replay_RunBattle(void)
 #if TESTING
     ReplayTest_AtFrame();
 #endif
+    Replay_LiveAtFrame();
     if (gBattleControllerExecFlags || IsTextPrinterActiveOnWindow(B_WIN_MSG))
         return;
     if (sReplay.wait != 0)
