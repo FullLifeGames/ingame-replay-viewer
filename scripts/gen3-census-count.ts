@@ -11,6 +11,7 @@ import { buildGen3Stream } from '../src/gen3/backend.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import type { BattleScript } from '../src/script/events.ts'
 import { readReplay } from '../src/script/replay.ts'
+import { uploadDay } from './replay-metadata.ts'
 
 /** What a census line counts: a dropped line no rule shows, or a fallback of the stream. */
 export type CensusGroup = 'unsupported' | 'phrase' | 'mechanic'
@@ -94,10 +95,7 @@ function entryOf(json: unknown): CensusEntry {
   const log = typeof fields.log === 'string' ? fields.log : ''
   const gen = Number(/^\|gen\|(\d+)$/m.exec(log)?.[1] ?? 0)
   const format = typeof fields.format === 'string' ? fields.format : 'unknown'
-  const time = fields.uploadtime
-  const date =
-    typeof time === 'number' ? new Date(time * 1000).toISOString().slice(0, 10) : 'unknown'
-  return { gen, format, date }
+  return { gen, format, date: uploadDay(fields.uploadtime) }
 }
 
 /** The names a detail can hold: the players' and every nickname other than its species. */

@@ -26,9 +26,10 @@ export interface Teams {
   fallbacks: Gen5Fallback[]
 }
 
-/** A member and where the log first shows it: its first switch-in, else Team Preview. */
+/** A member and where the log first shows it: its first switch-in, else Team Preview. Its name is
+ * the one the game shows (`shownMembers`). */
 export interface Shown {
-  readonly member: Omit<TeamMember, 'name'> & { name?: string }
+  readonly member: TeamMember
   readonly set: RevealedSet
   readonly side: Side
   readonly line: number
@@ -45,7 +46,7 @@ export function partyMon(
   const { species, gender, level, shiny } = member
   const base = baseSpecie(species).name
   const ruled = ruledSet({ set, species, line }, gen, rule)
-  const name = member.name ?? base
+  const { name } = member
   const fit = fitName(name, chars, { line, what: monNameWords(species) })
   const mon: PartyMon = {
     species,
@@ -66,11 +67,14 @@ export function previewLine(script: BattleScript, side: Side, species: string): 
   return found.line
 }
 
-/** Team Preview's members that no team member matches by base species, in preview order. */
-function previewOnly(script: BattleScript, side: Side): PreviewMember[] {
-  const left = script.teams[side].map((member) => baseSpecie(member.species).name)
+/** A species' base form's name in Gen 5: the party's base for `shownMembers`. */
+const gen5Base = (species: string): string => baseSpecie(species).name
+
+/** Team Preview's members that no team member matches by `base`, in preview order. */
+function previewOnly(script: BattleScript, side: Side, base: BaseName): PreviewMember[] {
+  const left = script.teams[side].map((member) => base(member.species))
   return (script.preview?.[side] ?? []).filter((member) => {
-    const at = left.indexOf(baseSpecie(member.species).name)
+    const at = left.indexOf(base(member.species))
     if (at !== -1) left.splice(at, 1)
     return at === -1
   })
@@ -86,37 +90,51 @@ export function firstSwitchIns(script: BattleScript, side: Side): Map<number, nu
   return found
 }
 
-/** A member that never switches in, as Team Preview shows it: no nickname, not shiny. */
+/** A member that never switches in, as Team Preview shows it: named by its base species' name,
+ * `base` of its species, and not shiny. */
 export function unshown(
   script: BattleScript,
   side: Side,
-  member: PreviewMember,
-  set: RevealedSet,
+  { member, set }: { member: PreviewMember; set: RevealedSet },
+  base: BaseName = gen5Base,
 ): Shown {
   const { species, gender, level } = member
   const line = previewLine(script, side, species)
   return {
-    member: { species, ...(gender ? { gender } : {}), level, shiny: false },
+    member: { species, name: base(species), ...(gender ? { gender } : {}), level, shiny: false },
     set,
     side,
     line,
   }
 }
 
-/** Each member of `side` with where it first shows, in party order: for a side that brings fewer
- * than Team Preview shows, the members it sends in alone (#167, lane plan D8). */
-function shownOf(script: BattleScript, side: Side, sets: readonly RevealedSet[]): Shown[] {
+/** A species' base form's name. */
+export type BaseName = (species: string) => string
+
+/** Each member of `side` with where it first shows and the name the game shows, in party order:
+ * a member sent in goes by the log's name; a member never sent in, and a Team Preview member no
+ * team member shares its base species with, by its base species' name, `base` of its species,
+ * as Team Preview shows it. A side that brings fewer than Team Preview shows holds the members
+ * it sends in alone (#167, lane plan D8). The party's `base` is Gen 5's; the count of newer
+ * content (#169) passes one that knows the species Gen 5 lacks. */
+export function shownMembers(
+  script: BattleScript,
+  side: Side,
+  sets: readonly RevealedSet[],
+  base: BaseName = gen5Base,
+): Shown[] {
   const firstIn = firstSwitchIns(script, side)
   const team = partyOrder(script)[side].map((index): Shown => {
     const member = script.teams[side][index]
     if (member === undefined) throw new Error(`no ${side} team member ${String(index)}`)
     const set = sets[index] ?? { moves: [] }
     const line = firstIn.get(index)
-    return line === undefined ? unshown(script, side, member, set) : { member, set, side, line }
+    if (line === undefined) return unshown(script, side, { member, set }, base)
+    return { member, set, side, line }
   })
   if (bringsFewer(script, side)) return team
-  const extra = previewOnly(script, side).map((member) =>
-    unshown(script, side, member, { moves: [] }),
+  const extra = previewOnly(script, side, base).map((member) =>
+    unshown(script, side, { member, set: { moves: [] } }, base),
   )
   return [...team, ...extra]
 }
@@ -145,8 +163,8 @@ export function partyTeams(script: BattleScript, chars: string): Teams {
   const revealed = revealedSets(script)
   const fallbacks: Gen5Fallback[] = [...revealed.fallbacks]
   const shown = {
-    near: shownOf(script, 'near', revealed.sets.near),
-    far: shownOf(script, 'far', revealed.sets.far),
+    near: shownMembers(script, 'near', revealed.sets.near),
+    far: shownMembers(script, 'far', revealed.sets.far),
   }
   const side = (of: Side) =>
     shown[of].map((one) => {

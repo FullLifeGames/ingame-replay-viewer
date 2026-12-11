@@ -11,6 +11,7 @@ import { inGen5Shape } from '../src/gen5/backend/older.ts'
 import { buildGen5Replay, type ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { type Outcome, outcomesOf } from '../src/gen5/backend/rules.ts'
 import { effectsOf } from './gen5-census-effect.ts'
+import { masked, replayMetadata } from './replay-metadata.ts'
 
 /** One unplayed fallback: why it waits, its event's kind and the effect it belongs to. */
 export interface CensusUnplayed {
@@ -41,17 +42,9 @@ export type CensusReplay =
     })
   | (CensusEntry & { readonly refused: string })
 
-/** `text` with each of `names` masked as `<player>`. */
-const masked = (text: string, names: readonly string[]) =>
-  names.reduce((done, name) => (name === '' ? done : done.split(name).join('<player>')), text)
-
-/** The entry's fields of a replay JSON as far as it holds them. */
+/** The replay ID and the upload day of a replay JSON, and whether a tournament played it. */
 function entryOf(json: unknown): CensusEntry {
-  const fields = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
-  const id = typeof fields.id === 'string' ? fields.id : 'unknown'
-  const time = fields.uploadtime
-  const date =
-    typeof time === 'number' ? new Date(time * 1000).toISOString().slice(0, 10) : 'unknown'
+  const { id, date } = replayMetadata(json)
   return { id, date, tournament: id.startsWith('smogtours-') }
 }
 
