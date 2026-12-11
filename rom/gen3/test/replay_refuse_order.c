@@ -606,3 +606,70 @@ TEST("Replay: order: a PRINT_WAIT before END is refused")
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
+
+// Rule 8 (#191): a CHOOSE opens its menu for the near left battler, in a single alone.
+static const struct ReplayStreamChoose sChooseTurn =
+{
+    .menu = REPLAY_CHOOSE_MENU_TURN,
+    .moves = { { MOVE_TACKLE, 35, 35 }, { MOVE_EMBER, 3, 25 }, { MOVE_SURF, 15, 15 }, { MOVE_THUNDERBOLT, 0, 15 } },
+    .teraType = TYPE_WATER,
+    .trapped = FALSE,
+    .order = { 0, 2, 1, 3, 4, 5 },
+};
+
+static const struct ReplayStreamChoose sChooseSwitch =
+{
+    .menu = REPLAY_CHOOSE_MENU_SWITCH,
+    .teraType = TYPE_NONE,
+    .trapped = FALSE,
+    .order = { 1, 0, 2, 3, 4, 5 },
+};
+
+TEST("Replay: order: a CHOOSE before any SEND_OUT is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_Choose(&sChooseTurn);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a turn CHOOSE after the near battler fainted is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_NEAR);
+    ReplayStream_Choose(&sChooseTurn);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a switch CHOOSE after the near battler fainted passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_NEAR);
+    ReplayStream_Choose(&sChooseSwitch);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a CHOOSE in a double is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Double();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Choose(&sChooseTurn);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}

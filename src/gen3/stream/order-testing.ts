@@ -20,7 +20,7 @@ import {
   type OrderCase,
 } from './order-builders'
 import { TOGETHER_AND_FREE_CASES } from './order-free-testing'
-import { DOUBLE_LEADS, LEADS } from './testing'
+import { CHOOSE_SWITCH, CHOOSE_TURN, DOUBLE_LEADS, LEADS } from './testing'
 
 // The order cases both sides hold: each one a TEST in replay_refuse_order.c with the same ops.
 export const ORDER_CASES: readonly OrderCase[] = [
@@ -238,6 +238,27 @@ export const ORDER_CASES: readonly OrderCase[] = [
       move('nearRight', 'far'),
       switchIn('farRight'),
     ],
+  },
+  // Rule 8 (#191): a menu for the near left battler, in a single alone.
+  {
+    name: 'a CHOOSE before any SEND_OUT is refused',
+    instructions: [intro, CHOOSE_TURN],
+    refused: refusal(2, 'CHOOSE', 'opens the action menu where no Pokémon is out at the near left'),
+  },
+  {
+    name: 'a turn CHOOSE after the near battler fainted is refused',
+    instructions: [...LEADS, faint('near'), CHOOSE_TURN],
+    refused: refusal(5, 'CHOOSE', 'opens the action menu where no Pokémon is out at the near left'),
+  },
+  {
+    name: 'a switch CHOOSE after the near battler fainted passes',
+    instructions: [...LEADS, faint('near'), CHOOSE_SWITCH],
+  },
+  {
+    name: 'a CHOOSE in a double is refused',
+    double: true,
+    instructions: [...DOUBLE_LEADS, CHOOSE_TURN],
+    refused: refusal(6, 'CHOOSE', 'stands in a double, and a menu opens in a single alone'),
   },
   ...TOGETHER_AND_FREE_CASES,
 ]

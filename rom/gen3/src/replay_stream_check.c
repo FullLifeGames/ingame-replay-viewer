@@ -102,9 +102,10 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_ILLUSION_OFF]   = { REPLAY_OP_ILLUSION_OFF_SIZE,   { OPERAND_POSITION, OPERAND_SLOT } },
     [REPLAY_OP_PRINT_WAIT]     = { REPLAY_OP_PRINT_WAIT_SIZE,     { OPERAND_WAIT } },
     [REPLAY_OP_TERRAIN]        = { REPLAY_OP_TERRAIN_SIZE,        { OPERAND_TERRAIN } },
+    [REPLAY_OP_CHOOSE]         = { REPLAY_OP_CHOOSE_SIZE }, // ValidateChoose checks its operands
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_TERRAIN + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_CHOOSE + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -280,6 +281,45 @@ static enum ReplayError ValidatePrint(const volatile u8 *text, u32 size)
     return text[size - 1] == EOS ? REPLAY_ERROR_NONE : REPLAY_ERROR_OPERAND;
 }
 
+// CHOOSE's operands (#191), which hold more than MAX_OPERANDS fields: a menu kind, four move
+// places, a Tera type or TYPE_NONE, the trapped flag and an order of the six party slots. A place
+// holds a move with pp at most maxPp, or MOVE_NONE with no PP; no move follows an empty place, and a
+// turn's menu holds a move.
+static enum ReplayError ValidateChoose(const volatile u8 *operands)
+{
+    const struct ReplayOperandRange *types = &sOperandRanges[OPERAND_TYPE];
+    const volatile u8 *place;
+    u32 i, move, slot, slots = 0;
+    u32 menu = operands[REPLAY_CHOOSE_OFFSET_MENU];
+    u32 teraType = operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE];
+    bool32 empty = FALSE;
+
+    if (menu > REPLAY_CHOOSE_MENU_SWITCH || operands[REPLAY_CHOOSE_OFFSET_TRAPPED] > TRUE)
+        return REPLAY_ERROR_OPERAND;
+    if (teraType != TYPE_NONE && (teraType < types->min || teraType > types->max))
+        return REPLAY_ERROR_OPERAND;
+    for (i = 0; i < REPLAY_CHOOSE_MOVE_COUNT; i++)
+    {
+        place = operands + REPLAY_CHOOSE_OFFSET_MOVES + i * REPLAY_CHOOSE_MOVE_SIZE;
+        move = Replay_ReadU16(place + REPLAY_CHOOSE_MOVE_OFFSET_MOVE);
+        if (move > sOperandRanges[OPERAND_MOVE].max || place[REPLAY_CHOOSE_MOVE_OFFSET_PP] > place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP])
+            return REPLAY_ERROR_OPERAND;
+        if ((move == MOVE_NONE && place[REPLAY_CHOOSE_MOVE_OFFSET_MAX_PP] != 0) || (move != MOVE_NONE && empty))
+            return REPLAY_ERROR_OPERAND;
+        empty = (move == MOVE_NONE);
+    }
+    if (menu == REPLAY_CHOOSE_MENU_TURN && Replay_ReadU16(operands + REPLAY_CHOOSE_OFFSET_MOVES) == MOVE_NONE)
+        return REPLAY_ERROR_OPERAND;
+    for (i = 0; i < REPLAY_STREAM_PARTY_SIZE; i++)
+    {
+        slot = operands[REPLAY_CHOOSE_OFFSET_ORDER + i];
+        if (slot >= REPLAY_STREAM_PARTY_SIZE || (slots & (1u << slot)))
+            return REPLAY_ERROR_OPERAND;
+        slots |= 1u << slot;
+    }
+    return REPLAY_ERROR_NONE;
+}
+
 // One instruction at instructions[at]: an op of the format, its size byte, its operands, and its
 // end inside the span.
 static enum ReplayError ValidateInstruction(const volatile u8 *stream, const volatile u8 *instructions, u32 length, u32 at)
@@ -301,6 +341,8 @@ static enum ReplayError ValidateInstruction(const volatile u8 *stream, const vol
         error = ValidatePrint(instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE, size);
     else if (size != format->size)
         error = REPLAY_ERROR_SIZE;
+    else if (op == REPLAY_OP_CHOOSE)
+        error = ValidateChoose(instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE);
     else
         error = ValidateOperands(stream, instructions + at + REPLAY_INSTRUCTION_HEADER_SIZE, format->operands);
     return error;
@@ -435,6 +477,20 @@ static enum ReplayError ValidateTogether(const volatile u8 *together)
     return REPLAY_ERROR_NONE;
 }
 
+// Rule 8 (#191): CHOOSE stands in a single, whose right positions are PRESENCE_LACKING, and opens
+// its menu for the near left battler. A turn's menu needs that battler out; a switch's list comes for
+// one out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
+static enum ReplayError ValidateChooseOrder(const u8 *presence, u32 menu)
+{
+    u32 near = presence[REPLAY_POSITION_NEAR];
+
+    if (presence[REPLAY_POSITION_NEAR_RIGHT] != PRESENCE_LACKING)
+        return REPLAY_ERROR_ORDER;
+    if (near == PRESENCE_OUT || (menu == REPLAY_CHOOSE_MENU_SWITCH && near == PRESENCE_LEFT))
+        return REPLAY_ERROR_NONE;
+    return REPLAY_ERROR_ORDER;
+}
+
 // One instruction at byte at of the instructions, under the order rules.
 static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruction, u32 at, bool32 introduced)
 {
@@ -447,6 +503,8 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
         return REPLAY_ERROR_ORDER;
     if (op == REPLAY_OP_TOGETHER)
         return ValidateTogether(instruction);
+    if (op == REPLAY_OP_CHOOSE)
+        return ValidateChooseOrder(presence, operands[REPLAY_CHOOSE_OFFSET_MENU]);
     // Rule 7. END comes last, so an instruction follows every PRINT_WAIT.
     if (op == REPLAY_OP_PRINT_WAIT)
         return (operands[REPLAY_OP_PRINT_WAIT_SIZE] == REPLAY_OP_PRINT) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;

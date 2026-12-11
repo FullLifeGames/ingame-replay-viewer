@@ -207,6 +207,24 @@ void ReplayStream_Terrain(u32 terrain);
 void ReplayStream_Volatile(u32 side, u32 volatileId, bool32 on);
 // show: TRUE shows the ability pop-up, FALSE hides it.
 void ReplayStream_Ability(u32 side, u32 ability, bool32 show);
+// CHOOSE's operands (#191): the near left battler's menu, as replay_stream.h describes them.
+struct ReplayStreamChooseMove
+{
+    u16 move; // MOVE_*, MOVE_NONE for an empty place
+    u8 pp;
+    u8 maxPp;
+};
+
+struct ReplayStreamChoose
+{
+    u8 menu; // REPLAY_CHOOSE_MENU_*
+    struct ReplayStreamChooseMove moves[REPLAY_CHOOSE_MOVE_COUNT];
+    u8 teraType; // TYPE_*, TYPE_NONE for no Tera
+    bool8 trapped;
+    u8 order[REPLAY_STREAM_PARTY_SIZE]; // the party slot of each row of the list
+};
+
+void ReplayStream_Choose(const struct ReplayStreamChoose *choose);
 // Any op with any size byte, for streams the interpreter must refuse.
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands);
 // Overwrites stream bytes, for streams the interpreter must refuse.
