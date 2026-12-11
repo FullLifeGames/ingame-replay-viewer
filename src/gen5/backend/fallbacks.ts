@@ -128,31 +128,44 @@ function callerOf(action: readonly ScriptEvent[]): Effect | 'repeat' | undefined
 const whyOf = (event: ScriptEvent, cause: UnplayedCause): UnplayedWhy =>
   event.kind === 'hitCount' ? 'hits' : WHY[cause]
 
+/** The move that opens `action`, if any. */
+function moveOf(action: readonly ScriptEvent[]): string | undefined {
+  const [first] = action
+  return first?.kind === 'move' ? first.move : undefined
+}
+
 /** The detail of `event` for `cause`: the event's effect where the event itself waits, the
  * caller of the move that opens `action` for a called move, on its move line as the move itself,
- * and nothing more for a move of another kind that waits whole (D7). */
+ * and that move for a move of another kind that waits whole (D7; #195, plan D5). */
 function detailOf(event: ScriptEvent, cause: UnplayedCause, action: readonly ScriptEvent[]) {
   if (cause !== 'a called move') {
-    return unplayedDetail(whyOf(event, cause), isHeldCause(cause) ? undefined : effectOf(event))
+    return unplayedDetail(
+      whyOf(event, cause),
+      isHeldCause(cause) ? moveOf(action) : effectOf(event),
+    )
   }
   const caller = callerOf(action)
   if (caller === 'repeat') return unplayedDetail(caller, undefined)
   return unplayedDetail(event === action[0] ? 'calledMove' : 'called', caller?.name)
 }
 
-/** The fallback of an event that Black 2 does not play yet, with its cause; `action` holds the
- * events of the move the event belongs to, where its cause holds the whole action. */
-export const unplayedFallback = (
+/** The lines a hit took into itself (src/script/hits.ts), if `event` is one. */
+const foldedOf = (event: ScriptEvent): readonly number[] =>
+  ('folded' in event ? event.folded : undefined) ?? []
+
+/** The fallbacks of an event that Black 2 does not play yet, with its cause: a row at its line,
+ * and one at each line it took into itself, with the same kind, cause and detail (#195, plan D9),
+ * in line order. `action` holds the events of the move the event belongs to, where its cause
+ * holds the whole action. */
+export function unplayedFallbacks(
   event: ScriptEvent,
   cause: UnplayedCause,
   action: readonly ScriptEvent[] = [],
-): Gen5Fallback => ({
-  line: event.line,
-  kind: 'unplayed',
-  event: event.kind,
-  cause,
-  detail: detailOf(event, cause, action),
-})
+): Gen5Fallback[] {
+  const detail = detailOf(event, cause, action)
+  const lines = [...foldedOf(event), event.line].sort((a, b) => a - b)
+  return lines.map((line) => ({ line, kind: 'unplayed', event: event.kind, cause, detail }))
+}
 
 /** The cause an unplayed fallback names, or undefined for any other fallback. */
 export const causeOf = (fallback: Gen5Fallback): UnplayedCause | undefined =>
