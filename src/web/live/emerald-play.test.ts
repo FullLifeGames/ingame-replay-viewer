@@ -176,6 +176,25 @@ describe('a pick with no answer (#193)', () => {
     expect(page.rqid()).not.toBe(first?.choice.split('|')[1])
   })
 
+  // Scene: the same refusal, and the page draws frames between Showdown's two messages, as the relay
+  // brings them one by one.
+  it('opens no menu between the refusal and its new request', () => {
+    const tag = { ...setOf('Gothitelle', ['Splash']), ability: 'Shadow Tag' }
+    const page = atFirstMenu(new Gen9Game({ ...teams(), p2: [tag] }))
+    page.picks('switch', 1)
+    const before = page.battle.messages.p1.length
+    page.battle.offer('p1', 'switch 2')
+    for (const text of page.battle.messages.p1.slice(before)) {
+      page.live.receive(ROOM, text)
+      page.live.tick()
+    }
+    expect(page.game.asked).toEqual(['start', 'append'])
+    expect(page.game.parts.at(-1)).toEqual([
+      { op: 'print', text: expect.stringContaining('trapped') as string },
+      expect.objectContaining({ op: 'choose', trapped: true }),
+    ])
+  })
+
   // Scene: the add-on is older than the page and knows no Tera pick.
   it('prints why the add-on refused and opens the menu again, once', () => {
     const { live, game, picks } = atFirstMenu()

@@ -70,7 +70,13 @@ interface Menu {
 interface Reopening {
   readonly line?: string | undefined
   readonly log: string
+  /** Showdown's next message brings the request the menu opens for. */
+  readonly awaited: boolean
 }
+
+/** A refusal after which Showdown sends its request anew, such as a switch out of a trap that the
+ * first request only hinted at. */
+const ASKS_ANEW = '[Unavailable choice]'
 
 /** Whether `part` adds nothing but a CHOOSE equal to the last one. */
 const asksTheSame = ({ whole }: LiveStream, next: LivePart): boolean =>
@@ -108,7 +114,7 @@ class EmeraldPlayer {
     this.battle = receive({ ...this.battle, error: undefined }, text)
     const { error } = this.battle
     if (error === undefined) this.follow()
-    else this.refused(showdownLine(error))
+    else this.refused(showdownLine(error), error.startsWith(ASKS_ANEW))
   }
 
   rejoin(battle: LiveBattle): void {
@@ -127,12 +133,12 @@ class EmeraldPlayer {
   }
 
   /** Takes the player's pick or closes a menu the battle left behind, then opens a menu again
-   * where one is due. A refusal waits for this, since Showdown may send a new request after it. */
+   * where one is due. A refusal waits for this, or for the new request that Showdown sends. */
   tick(): void {
     this.guarded(() => {
       this.watch()
     })
-    if (this.reopening !== undefined) this.follow()
+    if (this.reopening !== undefined && !this.reopening.awaited) this.follow()
   }
 
   answered(press: number, refusal?: string): void {
@@ -327,14 +333,14 @@ class EmeraldPlayer {
   }
 
   /** The choice that went out was refused: its request needs a menu again, if it is still open. */
-  private refused(line: string): void {
+  private refused(line: string, awaited = false): void {
     if (this.handed === undefined || this.handed !== this.battle.request?.rqid) return
     this.handed = undefined
-    this.reopen(line)
+    this.reopen(line, awaited)
   }
 
-  private reopen(line?: string): void {
-    this.reopening = { line, log: this.battle.log }
+  private reopen(line?: string, awaited = false): void {
+    this.reopening = { line, log: this.battle.log, awaited }
   }
 }
 
