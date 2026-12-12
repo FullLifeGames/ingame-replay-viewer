@@ -116,6 +116,11 @@ export const STAT_TEMPLATES = {
   fell: tagged('STRINGID_STATFELL', (who: Mon, stat: string, how: string) => {
     return `${ownerAtStart(who)} ${stat} ${how}fell!`
   }),
+  // `BattleScript_QuarkDriveActivates`, `ProtosynthesisActivates` and `BoosterEnergy` (#197), with
+  // the holder as B_SCR and the stat as B_BUFF1.
+  heightened: tagged('STRINGID_STATWASHEIGHTENED', (who: Mon, stat: string) => {
+    return `${ownerAtStart(who)} ${stat} was heightened!`
+  }),
   wontRise: tagged('STRINGID_STATSWONTINCREASE', (who: Mon, stat: string) => {
     return `${ownerAtStart(who)} ${stat} won't go any higher!`
   }),
@@ -241,6 +246,10 @@ export function statChanged(who: Mon, stat: BoostID, stages: number, cause?: Eff
   const template = stages > 0 ? STAT_TEMPLATES.rose : STAT_TEMPLATES.fell
   return template.render(who, statName(stat), how)
 }
+
+/** The line of a stat that Quark Drive, Protosynthesis or Booster Energy heightened. */
+export const statHeightened = (who: Mon, stat: BoostID) =>
+  STAT_TEMPLATES.heightened.render(who, statName(stat))
 
 /** Haze's line: every stat stage back to 0. */
 export const statChangesGone = () => STAT_TEMPLATES.changesGone.render()

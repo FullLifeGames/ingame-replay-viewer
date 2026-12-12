@@ -32,3 +32,7 @@ export function eventsOfMove(
   const late = result !== undefined && RESULTS.has(result.kind) && count?.kind === 'hitCount'
   return late ? [...own, count] : own
 }
+
+/** The move event in hand: the last one before the index `at`, whose lines the event at `at` is among. */
+export const moveInHand = ({ events }: BattleScript, at: number) =>
+  events.slice(0, at).findLast((event) => event.kind === 'move')

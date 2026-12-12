@@ -72,6 +72,37 @@ export const LINE_WAITS = {
     print: 'printstring STRINGID_PKMNDISGUISEWASBUSTED',
     wait: 'short',
   },
+  // The lines of Quark Drive, Protosynthesis and Booster Energy, each waiting a medium wait (#197).
+  quarkDrive: {
+    script: 'BattleScript_QuarkDriveActivates',
+    print: 'printstring STRINGID_ELECTRICTERRAINACTIVATEDABILITY',
+    wait: 'med',
+  },
+  quarkDriveHeightened: {
+    script: 'BattleScript_QuarkDriveActivates',
+    print: 'printstring STRINGID_STATWASHEIGHTENED',
+    wait: 'med',
+  },
+  protosynthesis: {
+    script: 'BattleScript_ProtosynthesisActivates',
+    print: 'printstring STRINGID_SUNLIGHTACTIVATEDABILITY',
+    wait: 'med',
+  },
+  protosynthesisHeightened: {
+    script: 'BattleScript_ProtosynthesisActivates',
+    print: 'printstring STRINGID_STATWASHEIGHTENED',
+    wait: 'med',
+  },
+  boosterEnergy: {
+    script: 'BattleScript_BoosterEnergy',
+    print: 'printstring STRINGID_BOOSTERENERGYACTIVATES',
+    wait: 'med',
+  },
+  boosterEnergyHeightened: {
+    script: 'BattleScript_BoosterEnergy',
+    print: 'printstring STRINGID_STATWASHEIGHTENED',
+    wait: 'med',
+  },
 } as const satisfies Readonly<Record<string, LineWait>>
 
 /** The PRINT_WAIT before the line of `row`; none where PRINT's own wait holds. */

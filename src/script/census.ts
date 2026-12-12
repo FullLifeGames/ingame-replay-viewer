@@ -5,6 +5,8 @@
 
 import type { Protocol } from '@pkmn/protocol'
 
+import { newerKindDetail, UNKNOWN_KIND_DETAIL } from './details'
+
 /**
  * Why a kind is on the named list: a server never writes it into a battle room's log, only
  * formats the viewer refuses log it, or only Gen 4 and later log it and no rule shows it yet.
@@ -24,7 +26,7 @@ const OUTSIDE: NamedKind = {
 /** A kind that only Gen 4 and later log; no rule shows it yet (#86). */
 const newer = (what: string): NamedKind => ({
   group: 'newer generation',
-  reason: `${what}: only Gen 4 and later log it, and no rule shows it yet`,
+  reason: newerKindDetail(what),
 })
 
 /** A kind that only triples log; the viewer refuses those battles. */
@@ -97,8 +99,8 @@ export const NAMED_KINDS: Readonly<Partial<Record<Protocol.ArgName, NamedKind>>>
 }
 
 /**
- * Why the build drops a line of `kind`, which has no rule: the named list's reason, or "no rule
- * for" the kind when the list lacks it, as for a kind newer than the census.
+ * Why the build drops a line of `kind`, which has no rule: the named list's reason, or the words
+ * for a kind newer than the census when the list lacks it.
  */
 export const noRuleReason = (kind: Protocol.ArgName): string =>
-  NAMED_KINDS[kind]?.reason ?? `no rule for ${kind}`
+  NAMED_KINDS[kind]?.reason ?? UNKNOWN_KIND_DETAIL

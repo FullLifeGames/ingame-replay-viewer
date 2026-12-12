@@ -32,6 +32,14 @@ export const start =
 
 export const EFFECT_TEMPLATES = {
   substitute: tagged('STRINGID_PKMNMADESUBSTITUTE', start('put in a substitute!')),
+  // `battle_move_resolution.c`'s Stockpile line, with the count as B_BUFF1, and the line of its end
+  // (`BattleScript_MoveEffectStockpileWoreOff`, #197).
+  stockpiled: tagged('STRINGID_PKMNSTOCKPILED', (who: Mon, count: string) => {
+    return `${nameAtStart(who)} stockpiled ${count}!`
+  }),
+  stockpileWoreOff: tagged('STRINGID_STOCKPILEDEFFECTWOREOFF', (who: Mon) => {
+    return `${ownerAtStart(who)} stockpiled effect wore off!`
+  }),
   seeded: tagged('STRINGID_PKMNSEEDED', start('was seeded!')),
   perish: tagged('STRINGID_PKMNPERISHCOUNTFELL', (who: Mon, count: string) => {
     return `${ownerAtStart(who)} perish count fell to ${count}!`
@@ -216,9 +224,20 @@ const TRAPPED_BY: Readonly<Record<string, (who: Mon, trapper: Mon) => string>> =
   clamp: E.clamped.render,
 }
 
+/** The start lines of the effects the protocol counts in their ID (`perish3`, `stockpile2`). */
+const COUNTED_STARTS: Readonly<Partial<Record<string, (who: Mon, count: string) => string>>> = {
+  perish: E.perish.render,
+  stockpile: E.stockpiled.render,
+}
+
+function countedStart(who: Mon, id: string): string | undefined {
+  const [, stem = '', count = ''] = /^(perish|stockpile)(\d)$/.exec(id) ?? []
+  return COUNTED_STARTS[stem]?.(who, count)
+}
+
 function startText(who: Mon, id: string, source: Mon | undefined): string | undefined {
-  const perish = /^perish(\d)$/.exec(id)?.[1]
-  if (perish !== undefined) return E.perish.render(who, perish)
+  const counted = countedStart(who, id)
+  if (counted !== undefined) return counted
   if (id === 'curse') return source && E.cursed.render(source, who)
   const trapped = TRAPPED_BY[id]
   if (trapped !== undefined) return source && trapped(who, source)
@@ -322,6 +341,7 @@ const ENDS: Readonly<Record<string, Line>> = {
   bide: E.unleashedEnergy.render,
   neutralizinggas: E.neutralizingGasOver.render,
   illusion: E.illusionWoreOff.render,
+  stockpile: E.stockpileWoreOff.render,
 }
 
 /** The end lines that name the effect's move, by the effect's id. */

@@ -20,13 +20,17 @@ export interface EffectStartEvent extends Caused {
   readonly zEffect?: true
 }
 
-/** A Substitute that breaks is a hit. */
+/**
+ * A Substitute that breaks is a hit. `interrupt` marks a Sky Drop that ends before its hit
+ * (`[interrupt]`): Gravity grounded it, its hit turn failed or its user fainted.
+ */
 export interface EffectEndEvent extends Caused, Hit {
   readonly kind: 'effectEnd'
   readonly line: number
   readonly who: PlacedRef
   readonly effect: Effect
   readonly silent?: true
+  readonly interrupt?: true
 }
 
 /**
@@ -34,7 +38,8 @@ export interface EffectEndEvent extends Caused, Hit {
  * the parser reads it as `-activate||move: Splash`, and the game says "But nothing happened!".
  * An item that acts as it is used up carries `[consumed]` (Custap Berry, after its `[eat]`).
  * `source` is the Pokémon of `[of]`, such as the target of Trick. `item` is the item the effect
- * names, such as the one Poltergeist attacks with.
+ * names, such as the one Poltergeist attacks with. `fromItem` marks an ability that Booster Energy
+ * started.
  */
 export interface EffectActivateEvent extends Hit {
   readonly kind: 'effectActivate'
@@ -45,6 +50,8 @@ export interface EffectActivateEvent extends Hit {
   readonly item?: string
   readonly damage?: true
   readonly consumed?: true
+  /** Booster Energy started the ability (`[fromitem]`, Quark Drive and Protosynthesis). */
+  readonly fromItem?: true
 }
 
 /** `who` turns into a copy of `into`: by the move Transform, or by its cause (Imposter). */

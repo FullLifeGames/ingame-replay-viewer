@@ -13,7 +13,8 @@ const fieldScriptOf = (...lines: string[]) =>
 const droppedFrom = (script: ReturnType<typeof gen7ScriptOf>, line: number) =>
   script.dropped.filter((drop) => drop.line >= line)
 
-const NO_RULE = 'a field condition other than a terrain, a room or Gravity: no rule shows it yet'
+const NO_RULE =
+  'a field condition other than a terrain, a room or Gravity, which the viewer does not show yet'
 
 describe('the terrain rules', () => {
   it('reads a terrain an ability starts, with the ability and its holder', () => {

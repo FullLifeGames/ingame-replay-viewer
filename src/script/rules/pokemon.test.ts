@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { lineNumber } from '../lines'
 import { eventsAt, eventsFrom, NEXT, refIn, replayScript, scriptOf } from '../testing'
 
 // Built once, outside the specs' time limit.
@@ -48,10 +47,18 @@ describe('the HP rules', () => {
     ])
   })
 
-  it('refuses a wisher who never appeared', () => {
-    expect(() => scriptOf('|-heal|p1a: Dugtrio|100/100|[from] move: Wish|[wisher] Mew')).toThrow(
-      new RegExp(`^line ${String(lineNumber(NEXT))}: .*Mew`),
-    )
+  it('names no wisher for a name nobody showed when no Pokémon used Wish', () => {
+    const script = scriptOf('|-heal|p1a: Dugtrio|100/100|[from] move: Wish|[wisher] Mew')
+
+    expect(eventsAt(script, NEXT)).toEqual([
+      {
+        kind: 'heal',
+        line: NEXT,
+        who: DUGTRIO,
+        hp: { hp: 100, max: 100 },
+        cause: { kind: 'move', name: 'Wish' },
+      },
+    ])
   })
 
   it('keeps the status a hit leaves on the HP bar', () => {
