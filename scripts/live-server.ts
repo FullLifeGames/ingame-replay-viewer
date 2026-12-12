@@ -212,6 +212,19 @@ function checkoutFor(source: string, port: number): string {
   return copy
 }
 
+/**
+ * Makes the server on `port` number its first battle room `firstBattle`: the server counts on from
+ * the number in logs/lastbattle.txt of the checkout `dir`, which it reads once at its start. The
+ * default port's server is the user's and keeps its own count.
+ */
+export function setFirstBattle(dir: string, port: number, firstBattle: number): void {
+  if (port === DEFAULT_PORT) {
+    throw new Error(`live-server: --room sets a copy's first battle, not on ${String(port)}`)
+  }
+  mkdirSync(join(dir, 'logs'), { recursive: true })
+  writeFileSync(join(dir, 'logs', 'lastbattle.txt'), String(firstBattle - 1))
+}
+
 /** The server's start: Node with the guard, also in NODE_OPTIONS for the processes it forks. */
 export function showdownSpawn(port: number, env: NodeJS.ProcessEnv = process.env): Required<Step> {
   return {
@@ -227,6 +240,8 @@ export interface ShowdownOptions {
   dir?: string
   /** Gets each line the server writes. */
   log?: (line: string) => void
+  /** The number of the first battle room; on a port other than 5190 alone. */
+  firstBattle?: number
 }
 
 export interface ShowdownServer {
@@ -287,11 +302,13 @@ export function startShowdown({
   port,
   dir: source = SHOWDOWN_PATHS.server,
   log,
+  firstBattle,
 }: ShowdownOptions): ShowdownServer {
   if (!existsSync(join(source, 'dist'))) {
     throw new Error(`no Showdown build in ${source}: run node scripts/live-server.ts --fetch first`)
   }
   const dir = checkoutFor(source, port)
+  if (firstBattle !== undefined) setFirstBattle(dir, port, firstBattle)
   mkdirSync(join(dir, 'config'), { recursive: true })
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
   const publicHalf = publicKey.export({ type: 'spki', format: 'pem' })

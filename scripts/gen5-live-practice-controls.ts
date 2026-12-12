@@ -1,0 +1,164 @@
+// EmulatorJS's own controls in the practice run (#196, H4 of step 4). On a player narrower than
+// 576 px, EmulatorJS shows its control bar as a box over the lower screen's middle: a mouse move
+// near the window's bottom or a click on the player shows it for 3 s, and it stays while the
+// emulator is paused. A press that meets the box's play button pauses the game, and every wait
+// on the game's frames then waits for ever. So each tap here closes the bar after its move,
+// presses only when the game's canvas lies under the point, and each wait on frames notices a
+// still emulator: it closes EmulatorJS's controls and plays on once, with the reason in the log,
+// and stops with the reason when the frames stay still.
+import type { Page } from '@playwright/test'
+
+import { pointOf, type Tap } from './gen5-live-keys.ts'
+import { KEY_FRAMES, livePage, LOOK_MS, SCREEN_FRAMES, TOUCH_FRAMES } from './gen5-live-page.ts'
+import { log } from './gen5-page.ts'
+
+/** How long the frames may stand still before the run looks at EmulatorJS's controls. */
+const STALL_MS = 60_000
+
+/** What of EmulatorJS's own stood in the game's way. */
+type Found = 'paused' | 'bar' | 'popup' | 'context'
+
+const FOUND: Record<Found, { said: string; done: string }> = {
+  paused: { said: 'the emulator was paused', done: 'played on' },
+  bar: { said: 'its control bar shown', done: 'closed the bar' },
+  popup: { said: 'a popup of its own open', done: 'closed the popup' },
+  context: { said: 'its context menu open', done: 'closed the context menu' },
+}
+
+/** EmulatorJS's player as the page holds it; the scripts compile without the DOM types. */
+interface PlayerScope {
+  EJS_emulator?: {
+    started?: boolean
+    paused?: boolean
+    play?: () => void
+    isPopupOpen?: () => boolean
+    closePopup?: () => void
+    menu?: { close?: () => void }
+    elements?: {
+      menu?: { classList: { contains(name: string): boolean } }
+      contextmenu?: { style: { display: string } }
+    }
+  }
+}
+
+/** In the page: what of EmulatorJS's controls stands open, each closed and the game played on. */
+function closeInPage(): Found[] {
+  const player = (globalThis as unknown as PlayerScope).EJS_emulator
+  if (player?.started !== true) return []
+  const found: Found[] = []
+  const open = (name: Found, is: boolean, close: () => void) => {
+    if (!is) return
+    found.push(name)
+    close()
+  }
+  const { menu, contextmenu } = player.elements ?? {}
+  open('paused', player.paused === true, () => player.play?.())
+  open('bar', menu?.classList.contains('ejs_menu_bar_hidden') === false, () =>
+    player.menu?.close?.(),
+  )
+  open('popup', player.isPopupOpen?.() === true, () => player.closePopup?.())
+  open('context', contextmenu?.style.display === 'block', () => {
+    if (contextmenu) contextmenu.style.display = 'none'
+  })
+  return found
+}
+
+/** Closes EmulatorJS's open controls and plays on; gives what stood open. */
+export const clearControls = (p: Page): Promise<Found[]> => p.evaluate(closeInPage)
+
+const said = (found: readonly Found[]) => found.map((one) => FOUND[one].said).join(', ')
+const done = (found: readonly Found[]) => found.map((one) => FOUND[one].done).join(' and ')
+
+/** Closes EmulatorJS's controls and logs why, when any stood open. */
+export async function recoverControls(p: Page, why: string): Promise<void> {
+  const found = await clearControls(p)
+  if (found.length > 0) log(`EmulatorJS: ${said(found)}; ${done(found)} (${why})`)
+}
+
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
+
+/** A watch over the game's frames: once they stood still STALL_MS, it plays on and logs why;
+ * when they stand still again, or nothing of EmulatorJS's stood open, it throws the reason. */
+export function stallWatch(p: Page, stallMs = STALL_MS) {
+  let last = -1
+  let since = Date.now()
+  let played = false
+  return {
+    async look(frame: number): Promise<void> {
+      if (frame !== last) {
+        last = frame
+        since = Date.now()
+        return
+      }
+      const still = Date.now() - since
+      if (still < stallMs) return
+      const found = await clearControls(p)
+      const after = played ? ' after it was played on' : ''
+      if (played || found.length === 0) {
+        const why = found.length === 0 ? ' with its controls closed' : `: ${said(found)}`
+        throw new Error(`the emulator played no frame for ${seconds(still)}${after}${why}`)
+      }
+      log(`EmulatorJS: ${said(found)}; ${done(found)} (no frame for ${seconds(still)})`)
+      played = true
+      since = Date.now()
+    },
+  }
+}
+
+/** Waits until the game played `n` frames more; throws when they stand still (stallWatch). */
+export async function playFrames(p: Page, n: number, stallMs = STALL_MS): Promise<void> {
+  const live = livePage(p)
+  const watch = stallWatch(p, stallMs)
+  const end = (await live.frames()) + n
+  for (let frame = await live.frames(); frame < end; frame = await live.frames()) {
+    await watch.look(frame)
+    await new Promise((resolve) => setTimeout(resolve, LOOK_MS))
+  }
+}
+
+/** What lies under a point: the game's canvas or another element, as `tag.class`. */
+interface Under {
+  readonly game: boolean
+  readonly name: string
+}
+interface PointScope {
+  document: {
+    elementFromPoint(
+      x: number,
+      y: number,
+    ): { tagName: string; className: string; closest(selector: string): unknown } | null
+  }
+}
+
+/** In the page: the element at the point, and whether it is the game's canvas. */
+function underInPage([x, y]: readonly [number, number]): Under {
+  const found = (globalThis as unknown as PointScope).document.elementFromPoint(x, y)
+  if (found === null) return { game: false, name: 'nothing' }
+  const game = found.tagName === 'CANVAS' && found.closest('#game') !== null
+  return { game, name: `${found.tagName.toLowerCase()}.${found.className}` }
+}
+
+/** Taps each button alone: the move, EmulatorJS's controls closed, then a press held for
+ * TOUCH_FRAMES when the game's canvas lies under the point. Gives one line per tap; a tap whose
+ * point another element covers is not pressed, and the taps end there. */
+export async function tapPick(p: Page, taps: readonly Tap[]): Promise<string[]> {
+  const hits: string[] = []
+  for (const [i, tap] of taps.entries()) {
+    const at = await pointOf(p, tap)
+    await p.mouse.move(at.x, at.y)
+    const found = await clearControls(p)
+    if (found.some((one) => one !== 'bar')) log(`EmulatorJS: ${said(found)}; ${done(found)}`)
+    const under = await p.evaluate(underInPage, [at.x, at.y] as const)
+    if (!under.game) {
+      hits.push(`${tap.name} not pressed: ${under.name} lies over the canvas`)
+      return hits
+    }
+    const closed = found.includes('bar') ? " after closing EmulatorJS's control bar" : ''
+    hits.push(`${tap.name} on ${under.name}${closed}`)
+    await p.mouse.down()
+    await playFrames(p, TOUCH_FRAMES)
+    await p.mouse.up()
+    await playFrames(p, i < taps.length - 1 ? SCREEN_FRAMES : KEY_FRAMES)
+  }
+  return hits
+}

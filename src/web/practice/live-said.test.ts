@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import GEN5_PAGE from '../gen5/index.html?raw'
-import { SAID } from './live-said'
+import { SAID, STATE_SAID } from './live-said'
 
 /** The Gen 5 page's steps for live play, as plain text. */
 function liveSteps(): string {
@@ -17,5 +17,14 @@ describe('the words of live play', () => {
     const steps = liveSteps()
     expect(steps).toMatch(/Join my battle/)
     expect(steps).not.toMatch(/reload that tab/i)
+  })
+
+  // Scene: an add-on from before the stall's fix writes the state `reload`; the page asks for the
+  // new add-on, as a reload of the Showdown tab changes nothing for it.
+  it('asks an old add-on for a reinstall, not a reload', () => {
+    expect(STATE_SAID.reload).toBe(SAID.refusals.version)
+    expect(STATE_SAID.reload).toMatch(/Install the add-on again/)
+    expect(STATE_SAID.reload).not.toMatch(/Reload your Showdown tab/)
+    expect('reload' in SAID).toBe(false)
   })
 })

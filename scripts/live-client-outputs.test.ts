@@ -55,6 +55,12 @@ describe('the output check', () => {
     ])
   })
 
+  it('lists a build without the edit record as missing it', () => {
+    const root = builtClient()
+    rmSync(join(root, 'irv-edit-record.json'))
+    expect(outputFaults(root)).toEqual(['missing irv-edit-record.json'])
+  })
+
   it('names the outputs of the plan', () => {
     expect(CLIENT_OUTPUTS).toEqual([
       `${PLAY}/caches/index-old.html`,
@@ -70,6 +76,7 @@ describe('the output check', () => {
       `${PLAY}/data/graphics.js`,
       `${PLAY}/data/commands.js`,
       'config/config.js',
+      'irv-edit-record.json',
     ])
   })
 

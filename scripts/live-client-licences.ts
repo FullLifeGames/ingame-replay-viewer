@@ -9,7 +9,8 @@ import { archiveHref } from './gen5-files.ts'
 import { escapeHtml, link, pre, short } from './gen5-html.ts'
 import { CLIENT_SOURCE, SERVER_SOURCE } from './live-client.ts'
 import { type EditRule, literalText } from './live-client-edits.ts'
-import type { ClientLicencesInput, LoadedFile, ViewerCommit } from './live-client-licences-read.ts'
+import type { ClientLicencesInput, LoadedFile } from './live-client-licences-read.ts'
+import type { ViewerCommit } from './live-client-record.ts'
 
 const treeOf = (repository: string, commit: string) => `${repository}/tree/${commit}`
 
@@ -31,10 +32,27 @@ function viewerLine(viewer: ViewerCommit): string {
   return `<p>${why} ${where} ${link(VIEWER_REPOSITORY, "The viewer's repository")}.</p>`
 }
 
+/** The commit the build's fetch ran from, or why the record names none. */
+function buildLine(build: ViewerCommit): string {
+  if ('commit' in build) {
+    const at = link(
+      treeOf(VIEWER_REPOSITORY, build.commit),
+      "The viewer's repository at that commit",
+    )
+    return `<p>The build applied the rules below at commit ${escapeHtml(build.commit)} of the viewer's repository. ${at}.</p>`
+  }
+  const why =
+    build.unknown === 'changes'
+      ? 'The build ran from a tree with changes that no commit holds, so this page names no commit for it.'
+      : "The build could not read the viewer's commit with git, so this page names no commit for it."
+  return `<p>${why}</p>`
+}
+
 function intro(input: ClientLicencesInput): string {
   return `<h1>Licences and source code</h1>
 <p>This server sends Pokémon Showdown's client, changed by the edit list below, for live play on the build machine. The client is under the GNU Affero General Public License, version 3 (AGPL-3.0). Its build compiles two modules of Pokémon Showdown's server and builds its data files from the server's data; the server is under the MIT licence. Anyone who uses this changed client may download its source here: the two archives below hold the client and the server at the commits the build used, and the edit list says what the build changed.</p>
 ${viewerLine(input.viewer)}
+${buildLine(input.build)}
 <p>${link('/', 'Back to the client')}</p>`
 }
 

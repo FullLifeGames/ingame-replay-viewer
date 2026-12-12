@@ -21,8 +21,10 @@ vi.mock('./gen5-live-practice-steps.ts', () => ({
     vi.setSystemTime(Date.now() + ms)
     return Promise.resolve()
   },
-  pickIn: () => {
-    state.calls.push('pickIn')
+  // The real pick reads and clears the context's flag for touch, as this one does.
+  pickIn: (ctx: { touch?: boolean }) => {
+    state.calls.push(ctx.touch === true ? 'pickIn touch' : 'pickIn')
+    ctx.touch = false
     return Promise.resolve()
   },
   stored: () => undefined,
@@ -36,6 +38,12 @@ vi.mock('./gen5-live-page.ts', () => ({
   waitFrames: () => Promise.resolve(),
 }))
 vi.mock('./gen5-page.ts', () => ({ log: () => undefined }))
+vi.mock('./gen5-live-practice-touch.ts', () => ({
+  readyForTouch: () => {
+    state.calls.push('ready')
+    return Promise.resolve()
+  },
+}))
 // The stand-in's own functions: a scene that still calls one shows up in the calls.
 vi.mock('./gen5-live-practice-tabs.ts', () => {
   const called = (name: string) => () => {
@@ -142,6 +150,7 @@ describe('playMenu with a driver', () => {
       'close',
       'pickIn',
       'reopen battle-gen5ou-1 practiceplayer',
+      'name',
       'pickIn',
     ])
     expect([...ctx.seen]).toEqual(['closed', 'lost-closed'])
@@ -149,18 +158,31 @@ describe('playMenu with a driver', () => {
     expect(ctx.misses).toEqual([])
   })
 
-  it('crashes the tab and opens the battle’s address again through the driver', async () => {
+  // R48: the crash's first pick goes by touch, after the wait for the page to take it.
+  it('crashes the tab, waits for the page, picks by touch and opens the address again', async () => {
     const ctx = ctxFor('crashed')
     await playMenu(ctx, OPEN)
     expect(state.calls).toEqual([
       'name',
       'crash',
-      'pickIn',
+      'ready',
+      'pickIn touch',
       'reopen battle-gen5ou-1 practiceplayer',
+      'name',
       'pickIn',
     ])
     expect([...ctx.seen]).toEqual(['crashed', 'lost-crashed'])
     expect(ctx.misses).toEqual([])
+  })
+
+  it('misses when the new tab has another name than the closed one', async () => {
+    let names = 0
+    const name = () => Promise.resolve((names += 1) === 1 ? 'Practice Player' : 'practiceplayer')
+    const ctx: PracticeCtx = { ...ctxFor('closed'), showdown: { ...driver, name } }
+    await playMenu(ctx, OPEN)
+    expect(ctx.misses).toEqual([
+      't3-turn-r7: the new tab is named "practiceplayer", not "Practice Player"',
+    ])
   })
 
   it('answers first in the tab through the driver', async () => {

@@ -12,25 +12,23 @@
 // stays as it was (checked by its hash). The guard sits in this process; the browser reaches the
 // two origins and the Showdown tab's socket alone. Frames go to the folder `--frames` names, never into
 // the tracked tree (ADR 0002). Exit 1 on any miss, a request off the machine or storage left.
+// `--room` asks the server for that battle room, `film` for the first one on a film set
+// (gen5-live-practice-options.ts); `--hide-disc` ticks the page's box for the film sets' disc. The
+// chance scenes (gen5-live-practice-watch.ts) are listed, not required.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live-practice.ts [--frames <dir>] [--seed <n>]
-//        [--minutes 120] [--client stand-in|old|new]
+//        [--minutes 120] [--client stand-in|old|new] [--room <n>|film] [--hide-disc]
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseArgs } from 'node:util'
 
 import { chromium, type Page } from '@playwright/test'
 import { runnerImport } from 'vite'
 
 import { openTabs } from '../e2e/live-tabs.ts'
+import { backgroundOf } from '../src/gen5/background.ts'
 import { livePage, shot, waitFrames } from './gen5-live-page.ts'
-import {
-  type ClientChoice,
-  parseClient,
-  portsFor,
-  showdownSetup,
-  showdownTab,
-} from './gen5-live-practice-driver.ts'
+import { portsFor, showdownSetup, showdownTab } from './gen5-live-practice-driver.ts'
+import { type PracticeOptions, practiceOptions } from './gen5-live-practice-options.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
 import { playMenu } from './gen5-live-practice-scenes.ts'
 import {
@@ -47,6 +45,8 @@ import {
   waitMenu,
   within,
 } from './gen5-live-practice-steps.ts'
+import { countCanvasPresses } from './gen5-live-practice-touch.ts'
+import { chanceLine, chanceWatch } from './gen5-live-practice-watch.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pickDump, readNumbers } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
@@ -98,9 +98,13 @@ async function ending(ctx: PracticeCtx): Promise<void> {
   })
 }
 
-/** Join my battle, the dump, then every menu to the battle's end. */
-async function battle(ctx: PracticeCtx, dump: string): Promise<void> {
+/** The disc box when the run asks for it, Join my battle, the dump, then every menu to the end. */
+async function battle(ctx: PracticeCtx, { dump, hideDisc }: Run): Promise<void> {
   await ctx.p.locator('#join:not([disabled])').waitFor({ timeout: 120_000 })
+  if (hideDisc) {
+    await ctx.p.locator('#hide-disc').check()
+    log(`the disc box is ${(await ctx.p.locator('#hide-disc').isChecked()) ? '' : 'not '}ticked`)
+  }
   await pageShot(ctx, 'before-join')
   await ctx.p.locator('#join').click()
   for (let i = 0; i < 240 && stored(ctx) === undefined; i += 1) await pause(250)
@@ -153,6 +157,7 @@ function summary(ctx: PracticeCtx): number {
     `parties as the request and the backend at ${String(parties.same)} of ${String(parties.checked)} menus`,
   )
   log(`scenes met: ${[...ctx.seen].join(', ')}; lacking: ${lacking.join(', ') || 'none'}`)
+  log(chanceLine(ctx.seen))
   log(`misses: ${String(ctx.misses.length)}`)
   return lacking.length === 0 && ctx.misses.length === 0 ? 0 : 1
 }
@@ -176,15 +181,39 @@ function watchPage(p: Page, origin: string): RequestLog {
   return requests
 }
 
-interface Run {
+interface Run extends PracticeOptions {
   readonly live: Live
   readonly origin: string
   readonly dump: string
-  readonly seed: number
-  readonly frames: string
   readonly deadline: number
-  readonly client: ClientChoice
   readonly team: LiveTeams.PackedTeam
+}
+
+/** The run's context at the battle's start, with the chance scenes' watch; a miss when the
+ * battle is not in the room the run asked for. */
+function practiceCtx(
+  run: Run,
+  start: Pick<PracticeCtx, 's' | 'room' | 'tabs' | 'p' | 'showdown' | 'module'>,
+): PracticeCtx {
+  const ctx: PracticeCtx = {
+    ...start,
+    prng: start.module.practicePrng(run.seed),
+    numbers: readNumbers(),
+    frames: run.frames,
+    deadline: run.deadline,
+    seen: new Set(),
+    played: new Set(),
+    misses: [],
+    at: {},
+    menus: 0,
+    keys: 0,
+    taps: 0,
+    parties: { checked: 0, same: 0 },
+  }
+  ctx.watch = chanceWatch(ctx)
+  if (run.room !== undefined && start.room !== run.room.id)
+    miss(ctx, `the battle is in ${start.room}, not in ${run.room.id}`)
+  return ctx
 }
 
 /** The browser's part: the two tabs, the battle, and the checks on what left the tabs. */
@@ -200,32 +229,15 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
     const tabs = await openTabs(browser, script, setup.origins, options)
     const showdown = showdownTab(run.client, setup.origin, run.team)
     const found = await showdown.findBattle(tabs, run.frames)
-    log(`the Showdown tab (${run.client}) is in its battle ${found.room}`)
+    log(`the Showdown tab (${run.client}) is in ${found.room} on ${backgroundOf(found.room)}`)
     let requests: RequestLog | undefined
     const p = await tabs.open(`${run.origin}/?live=1`, (tab) => {
       requests = watchPage(tab, run.origin)
+      void tab.addInitScript(countCanvasPresses)
     })
-    const ctx: PracticeCtx = {
-      ...found,
-      tabs,
-      p,
-      showdown,
-      module,
-      prng: module.practicePrng(run.seed),
-      numbers: readNumbers(),
-      frames: run.frames,
-      deadline: run.deadline,
-      seen: new Set(),
-      played: new Set(),
-      misses: [],
-      at: {},
-      menus: 0,
-      keys: 0,
-      taps: 0,
-      parties: { checked: 0, same: 0 },
-    }
+    const ctx = practiceCtx(run, { ...found, tabs, p, showdown, module })
     try {
-      await battle(ctx, run.dump)
+      await battle(ctx, run)
     } catch (error) {
       await fault(ctx, error)
     }
@@ -268,15 +280,8 @@ function watchdog(live: Live, deadline: number): void {
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({
-    options: {
-      frames: { type: 'string', default: join(GEN5_PATHS.frames, 'live-practice') },
-      seed: { type: 'string', default: '7' },
-      minutes: { type: 'string', default: '120' },
-      client: { type: 'string', default: 'stand-in' },
-    },
-  })
-  const client = parseClient(values.client)
+  const options = practiceOptions(process.argv.slice(2))
+  const { client, seed, room } = options
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
   const path = join(GEN5_PATHS.repo, 'scripts', 'gen5-live-practice-picks.ts')
@@ -285,16 +290,17 @@ async function main(): Promise<void> {
   const teamsPath = join(GEN5_PATHS.repo, 'scripts', 'live-teams.ts')
   const [team] = (await runnerImport<typeof LiveTeams>(teamsPath, runner)).module.packedTeams()
   if (team === undefined) throw new Error('gen5-live-practice: no sample team')
-  const seed = Number(values.seed)
-  mkdirSync(values.frames, { recursive: true })
+  mkdirSync(options.frames, { recursive: true })
   const before = configHash()
   log(
-    `gen5-live-practice: client ${client}, seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`,
+    `gen5-live-practice: client ${client}, seed ${String(seed)}, ${String(options.minutes)} minutes; ${sampleLine()}`,
   )
-  const deadline = Date.now() + Number(values.minutes) * 60_000
+  if (room !== undefined) log(`the run asks for the room ${room.id} on ${room.background}`)
+  const deadline = Date.now() + options.minutes * 60_000
   await buildLivePages(LIVE_FOLDERS.run)
+  const first = room === undefined ? {} : { firstBattle: room.n }
   const ports = portsFor(client)
-  const live = await startLive({ host: false, ports, seed, folder: LIVE_FOLDERS.run })
+  const live = await startLive({ host: false, ports, seed, folder: LIVE_FOLDERS.run, ...first })
   watchdog(live, deadline)
   if (client !== 'stand-in' && live.client === undefined) {
     await stopLive(live)
@@ -303,7 +309,7 @@ async function main(): Promise<void> {
   const served = await serve(false)
   const origin = `http://${PAGE_HOST}:${String(served.port)}`
   try {
-    const run = { live, origin, dump, seed, frames: values.frames, deadline, client, team }
+    const run = { ...options, live, origin, dump, deadline, team }
     process.exitCode = await inBrowser(run, module)
   } finally {
     await served.close()
