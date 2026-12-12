@@ -437,3 +437,21 @@ REPLAY_TEST("Live: the list draws the order's rows, and its pick returns to the 
         EXPECT(ReplayTest_Callback2AtEnded() == BattleMainCB2);
     }
 }
+
+// The action menu sets the near mon bouncing, and a FAINT after the turn's menu waits for its
+// slide, which the bounce would hold forever.
+REPLAY_TEST("Live: a faint after a turn's menu plays, and the next menu picks")
+{
+    static const u16 keys[] = { FIGHT, A_BUTTON, B_BUTTON, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_SWITCH, 1, 0, 2); }
+}

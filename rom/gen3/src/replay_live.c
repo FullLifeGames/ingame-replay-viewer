@@ -148,13 +148,17 @@ static void Start(u32 battler, const volatile u8 *operands)
         EmitAction(battler);
 }
 
-// The pick first, then the state, so a reader that sees ENDED sees the pick. The controller goes
-// back to the recorded one, and the text box the menus left up is emptied (D10).
+// The pick first, then the state, so a reader that sees ENDED sees the pick. The mon and its
+// healthbox stop the bounce the action menu started, as the engine's CONTROLLER_ENDBOUNCE stops it
+// once every battler chose: a mon that still bounced would never finish its faint slide (#192). The
+// controller goes back to the recorded one, and the text box the menus left up is emptied (D10).
 static bool32 End(u32 battler, u32 end, u32 slot, u32 tera)
 {
     gReplayLive.end = end;
     gReplayLive.slot = slot;
     gReplayLive.tera = tera;
+    EndBounceEffect(battler, BOUNCE_HEALTHBOX);
+    EndBounceEffect(battler, BOUNCE_MON);
     gBattleStruct->gimmick.usableGimmick[battler] = GIMMICK_NONE;
     gBattleStruct->gimmick.playerSelect = FALSE;
     SetControllerToRecordedPlayer(battler);
