@@ -12,6 +12,7 @@ import { AudioOpener, type Sound } from '../wasm/audio-opener'
 import { type Built, buildModule, hookStatus, openAudioContext } from '../wasm/run'
 import { drawLoop } from './emerald-loop'
 import { wireKeys } from './emerald-keys'
+import { runChannel } from './run-channel'
 import { newSession, type Session } from './emerald-session'
 import { type EmeraldView, findEmeraldView } from './emerald-view'
 import { EMERALD } from './emerald-words'
@@ -44,7 +45,7 @@ function begin(view: EmeraldView, state: Held): Session {
   return newSession({
     say: view.status,
     chose: (choice) => state.joined?.chose(choice),
-    sound: () => state.sound,
+    open: (built, failed) => runChannel({ built, sound: () => state.sound, failed }),
     failed: view.failure,
   })
 }
@@ -59,6 +60,8 @@ function wireDump(view: EmeraldView, state: State): void {
     dumps.pick(file).then((done) => {
       if (done === undefined) return
       state.built = done
+      // The pick leaves the field's focus to the game's keys.
+      view.dump.blur()
       // A battle in play keeps its own line.
       if (!state.session.active()) view.status(EMERALD.built)
       state.session.attach(done)

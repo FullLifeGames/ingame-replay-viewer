@@ -84,4 +84,11 @@ describe('the keys of the Emerald page (#193)', () => {
       expect(holder.bits(0) & KEY[row.key]).toBe(KEY[row.key])
     }
   })
+
+  it('knows the keys it reads without pressing one', () => {
+    const holder = keyHolder()
+    expect(holder.knows('KeyX')).toBe(true)
+    expect(holder.knows('Tab')).toBe(false)
+    expect(holder.bits(0)).toBe(0)
+  })
 })

@@ -9,6 +9,7 @@ import { addonHeader, bundleAddon } from '../scripts/live-addon.ts'
 import { Gen9Game, setOf } from '../src/gen3/live-sim-testing.ts'
 import { inRoom } from '../src/web/addon/testing.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
+import { DUMP, missingForModule } from './wasm-hook.ts'
 import { CLIENT_OBJECT, openTabs, startTabServers, type Tabs } from './live-tabs.ts'
 
 const PAGE = '/live/emerald/'
@@ -79,7 +80,11 @@ async function feed(tab: Page, game: Gen9Game): Promise<void> {
 }
 
 /** The Emerald page in a tab with the add-on, and the Showdown tab that holds `game`'s battle. */
-async function joined(browser: Parameters<typeof openTabs>[0], game: Gen9Game): Promise<Page> {
+async function joined(
+  browser: Parameters<typeof openTabs>[0],
+  game: Gen9Game,
+  press: 'click' | 'enter' = 'click',
+): Promise<Page> {
   tabs = await openTabs(browser, script, [servers.showdown, ORIGIN], {
     // The dev server's hot reload socket.
     sockets: [`ws://localhost:5178/`],
@@ -89,7 +94,11 @@ async function joined(browser: Parameters<typeof openTabs>[0], game: Gen9Game): 
   const page = await tabs.open(`${ORIGIN}${PAGE}`)
   await page.waitForFunction(() => (globalThis as unknown as AddonScope).irvAddon !== undefined)
   await expect(page.locator('#join')).toBeEnabled()
-  await page.locator('#join').click()
+  if (press === 'click') await page.locator('#join').click()
+  else {
+    await page.locator('#join').focus()
+    await page.keyboard.press('Enter')
+  }
   return page
 }
 
@@ -174,4 +183,23 @@ test('asks for the dump when a battle at turn 1 starts before it', async ({ brow
     'Your battle is at turn 1. Pick your Emerald dump to play it here.',
     { timeout: 20_000 },
   )
+})
+
+// Scene: no game runs, so Enter on the focused Join button is the browser's and presses it.
+test('lets Enter press the Join button while no game runs', async ({ browser }) => {
+  const page = await joined(browser, battle('gen8ou'), 'enter')
+  await expect(page.locator('#status')).toContainText('Gen 8', { timeout: 20_000 })
+})
+
+// Scene: the battle came before the dump, and the dump's field kept the focus after the pick.
+test('gives the focus back once the dump is taken', async ({ browser }) => {
+  test.skip(missingForModule().length > 0, 'no dump or build outputs')
+  test.setTimeout(120_000)
+  const page = await joined(browser, battle('gen9ou'))
+  await page.locator('#dump').focus()
+  await page.locator('#dump').setInputFiles(DUMP)
+  await expect(page.locator('#status')).toHaveText('Your battle is ready. Starting Emerald.', {
+    timeout: 60_000,
+  })
+  await expect(page.locator('#dump')).not.toBeFocused()
 })

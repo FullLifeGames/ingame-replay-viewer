@@ -25,6 +25,12 @@ export function wireKeys(holder: KeyHolder, current: () => Run | undefined): () 
     const run = current()
     return run === undefined ? 0 : readStatus(run.control).frame
   }
+  // A game takes keys while it runs: not before it starts, after it failed or once it finished,
+  // when the keys stay the browser's.
+  const taking = (): boolean => {
+    const run = current()
+    return run !== undefined && run.failure === undefined && !readStatus(run.control).finished
+  }
   const write = (bits: number | undefined): void => {
     const run = current()
     if (run !== undefined && bits !== undefined) holdKeys(run.control, bits)
@@ -34,7 +40,7 @@ export function wireKeys(holder: KeyHolder, current: () => Run | undefined): () 
     write(0)
   }
   window.addEventListener('keydown', (event) => {
-    write(keyDown(holder, keyEvent(event), frame()))
+    write(keyDown(holder, keyEvent(event), frame(), taking()))
   })
   window.addEventListener('keyup', (event) => {
     write(keyUp(holder, keyEvent(event), frame()))

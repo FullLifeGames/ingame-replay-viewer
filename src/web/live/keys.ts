@@ -81,6 +81,8 @@ export function keyHolder() {
       until.set(key, frame + HOLD_FRAMES)
       return true
     },
+    /** Whether the page reads this key at all; presses nothing. */
+    knows: (code: string): boolean => BY_CODE.has(code),
     /** A key went up; false when it was not down. */
     lift: (code: string): boolean => {
       const key = BY_CODE.get(code)
