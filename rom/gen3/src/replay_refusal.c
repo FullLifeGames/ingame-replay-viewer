@@ -1,6 +1,7 @@
 #include "global.h"
 #include "bg.h"
 #include "gpu_regs.h"
+#include "main.h"
 #include "menu.h"
 #include "palette.h"
 #include "replay_progress.h"
@@ -118,4 +119,21 @@ void Replay_ShowRefusal(enum ReplayError error)
     TransferPlttBuffer();
     *(vu16 *)PLTT = RGB(REPLAY_REFUSED_RED, 0, 0);
     ShowBg(0);
+}
+
+// Nothing runs; the screen keeps the refusal until the emulator is reset.
+static void CB2_RefusalShown(void)
+{
+}
+
+// The page checks a stream with the same rules before it boots.
+void CB2_ReplayRefused(void)
+{
+    SetVBlankCallback(NULL);
+    Replay_ShowRefusal(gReplayProgress.error);
+    DebugPrintf("replay refused: error %d", gReplayProgress.error);
+    SetMainCallback2(CB2_RefusalShown);
+#if TESTING
+    ReplayTest_AtRefusal();
+#endif
 }

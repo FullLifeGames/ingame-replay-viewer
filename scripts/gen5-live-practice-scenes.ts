@@ -17,6 +17,7 @@ import {
   type PracticeCtx,
   stored,
 } from './gen5-live-practice-steps.ts'
+import { readyForTouch } from './gen5-live-practice-touch.ts'
 import { log } from './gen5-page.ts'
 
 /** Frames after the page left a menu the Showdown tab answered: its close fails within 600. */
@@ -68,10 +69,14 @@ async function reloadScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
   await pickIn(ctx, open, pick(ctx, open))
 }
 
-/** The battle's address in a new tab after a pick the closed tab missed: the line says so, the
- * game opens the same menu again, and a new pick goes through. */
+/** The battle's address in a new tab after a pick the closed tab missed: the tab keeps the
+ * player's name, the line says so, the game opens the same menu again, and a new pick goes
+ * through. */
 async function lostPick(ctx: PracticeCtx, open: OpenMenu, name: string, scene: string) {
   ctx.s = await ctx.showdown.reopen(ctx.tabs, ctx.room, name)
+  const named = await ctx.showdown.name(ctx.s)
+  log(`${open.name}: the new tab is named "${named}"`)
+  if (named !== name) miss(ctx, `${open.name}: the new tab is named "${named}", not "${name}"`)
   const said = await lineSays(ctx, SAID.lost, LINE_MS)
   const again = await menuAgain(ctx, open.rqid)
   await waitFrames(ctx.p, 120)
@@ -104,12 +109,14 @@ async function closedScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
 }
 
 /** The Showdown tab ends with no warning at a menu: the page's line asks for it once the pick
- * waited 10 s. */
+ * waited 10 s. The pick goes by touch once the page can take it (R48). */
 async function crashedScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
   const name = await ctx.showdown.name(ctx.s)
   const crashed = await ctx.showdown.crash(ctx.s)
   log(`${open.name}: the Showdown tab ${crashed ? 'crashed' : 'did not crash'} and is gone`)
   if (!crashed) miss(ctx, `${open.name}: the Showdown tab did not crash`)
+  await readyForTouch(ctx)
+  ctx.touch = true
   await pickIn(ctx, open, pick(ctx, open))
   const silent = await lineSays(ctx, SAID.noAnswer, SILENT_MS)
   await pageShot(ctx, 'link-no-answer')

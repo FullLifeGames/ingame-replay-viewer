@@ -27,12 +27,16 @@ export function tie({ line }: EventOf<'tie'>, ctx: Context): void {
   }
 }
 
-/** The result and its END, or for a log without a result an END of unknown outcome on its last line. */
+/**
+ * The result and its END, or for a log without a result an END of unknown outcome on its last line.
+ * A live battle's log with no result goes on, so it gets no END (#192, D8).
+ */
 export function closeStream(ctx: Context): void {
   if (ctx.result !== undefined) {
     ctx.result()
     return
   }
+  if (ctx.options.live === true) return
   const lines = [...ctx.script.events, ...ctx.script.dropped].map(({ line }) => line)
   ctx.emit(Math.max(0, ...lines), { op: 'end', outcome: 'unknown' })
 }

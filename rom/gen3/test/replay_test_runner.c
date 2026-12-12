@@ -49,6 +49,9 @@ static EWRAM_DATA u32 sKeyAt = 0;
 static EWRAM_DATA u32 sKeyQuiet = 0;
 static EWRAM_DATA MainCallback sKeyCallback2 = NULL;
 static EWRAM_DATA struct ReplayTestLook sLooks[REPLAY_TEST_LOOKS] = {0};
+static EWRAM_DATA u32 sKeyFrames[REPLAY_TEST_KEYS] = {0};
+static EWRAM_DATA u32 sEndedFrame = 0;
+static EWRAM_DATA MainCallback sCallback2AtEnded = NULL;
 static EWRAM_DATA bool8 sPlayOutro = FALSE;
 static EWRAM_DATA bool8 sHoldB = FALSE;
 static EWRAM_DATA struct ReplayProgress sProgressAtOutroStart = {0};
@@ -60,6 +63,13 @@ static EWRAM_DATA s16 sHealthboxMarkOps[REPLAY_STREAM_SIDE_COUNT] = {0}; // the 
 static EWRAM_DATA bool8 sHealthboxMarksShown[REPLAY_STREAM_SIDE_COUNT] = {0}; // whether the OAM showed the box then
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileShown[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileHidden[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA u32 sNextPart = 0;
+static EWRAM_DATA u32 sHeldEnds = 0;
+static EWRAM_DATA u32 sPartDelay = 0;
+static EWRAM_DATA u32 sWaited = 0;
+static EWRAM_DATA u32 sHeldFrames = 0;
+static EWRAM_DATA u16 sDoneAtWait = 0;
+static EWRAM_DATA bool8 sHeldMoved = FALSE;
 
 static void CB2_ReplayTest_Done(void);
 
@@ -91,6 +101,9 @@ static void ReplayTest_SetUp(void *data)
     sKeyQuiet = 0;
     sKeyCallback2 = NULL;
     memset(sLooks, 0, sizeof(sLooks));
+    memset(sKeyFrames, 0, sizeof(sKeyFrames));
+    sEndedFrame = 0;
+    sCallback2AtEnded = NULL;
     sPlayOutro = FALSE;
     sHoldB = FALSE;
     memset(&sProgressAtOutroStart, 0, sizeof(sProgressAtOutroStart));
@@ -100,7 +113,26 @@ static void ReplayTest_SetUp(void *data)
     sWatchHealthboxes = FALSE;
     memset(sHealthboxesDrawnWhileShown, 0, sizeof(sHealthboxesDrawnWhileShown));
     memset(sHealthboxesDrawnWhileHidden, 0, sizeof(sHealthboxesDrawnWhileHidden));
+    sNextPart = 0;
+    sHeldEnds = 0;
+    sPartDelay = 0;
+    sWaited = 0;
+    sHeldFrames = 0;
+    sDoneAtWait = 0;
+    sHeldMoved = FALSE;
     Replay_Unload();
+}
+
+// A live stream starts with its first part held, in the room of the writer's whole buffer
+// (replay_test.h); a replay plays the bytes written.
+static u32 HoldFirstPart(void)
+{
+    if (!Replay_IsLive(ReplayStream_Data()))
+        return ReplayStream_Length();
+    if (ReplayStream_PartCount() != 0)
+        ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(0));
+    sNextPart = 1;
+    return ReplayStream_Room();
 }
 
 static void ReplayTest_Run(void *data)
@@ -113,7 +145,7 @@ static void ReplayTest_Run(void *data)
     InvokeReplayTest(data);
     gReplayTestRunStream = FALSE;
     STATE->runScene = FALSE;
-    error = Replay_Start(ReplayStream_Data(), ReplayStream_Length(), sPlayOutro ? REPLAY_OUTRO_THEN_EXIT : REPLAY_EXIT_AT_END, CB2_ReplayTest_Done);
+    error = Replay_Start(ReplayStream_Data(), HoldFirstPart(), sPlayOutro ? REPLAY_OUTRO_THEN_EXIT : REPLAY_EXIT_AT_END, CB2_ReplayTest_Done);
     if (error != REPLAY_ERROR_NONE)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the interpreter refused the stream with error %d", gTestRunnerState.test->filename, SourceLine(0), error);
 }
@@ -143,6 +175,53 @@ void ReplayTest_AtEnd(void)
     STATE->runThen = TRUE;
     InvokeReplayTest(gTestRunnerState.test->data);
     STATE->runThen = FALSE;
+}
+
+// The page writes a part's bytes first and the length after them; the bytes are in the buffer
+// already. With ReplayTest_DelayParts the length goes up only after that many frames of waiting,
+// and each of them is checked to have played nothing.
+void ReplayTest_AtHeldEnd(void)
+{
+    if (sNextPart >= ReplayStream_PartCount())
+        Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the live stream waits after op %d with no part left", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done);
+    sHeldFrames++;
+    if (sWaited == 0)
+        sDoneAtWait = gReplayProgress.done;
+    else if (gReplayProgress.done != sDoneAtWait)
+        sHeldMoved = TRUE;
+    if (sWaited++ < sPartDelay)
+        return;
+    sWaited = 0;
+    ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(sNextPart++));
+    sHeldEnds++;
+}
+
+void ReplayTest_DelayParts(u32 frames)
+{
+    sPartDelay = frames;
+}
+
+u32 ReplayTest_HeldFrames(void)
+{
+    return sHeldFrames;
+}
+
+bool32 ReplayTest_HeldStill(void)
+{
+    return !sHeldMoved;
+}
+
+u32 ReplayTest_HeldEnds(void)
+{
+    return sHeldEnds;
+}
+
+// A refused part: THEN runs on the refusal screen, and the test leaves the battle at once, as a
+// test that failed in the battle does; the tear-down frees what the battle holds.
+void ReplayTest_AtRefusal(void)
+{
+    ReplayTest_AtEnd();
+    SetMainCallback2(CB2_ReplayTest_Done);
 }
 
 static void RecordTrainerSprites(struct ReplayTestTrainerSprite *recorded)
@@ -281,6 +360,21 @@ void ReplayTest_PressKeys(const u16 *keys, u32 count)
     sKeyAt = 0;
 }
 
+u32 ReplayTest_KeyFrame(u32 n)
+{
+    return sKeyFrames[n];
+}
+
+u32 ReplayTest_EndedFrame(void)
+{
+    return sEndedFrame;
+}
+
+MainCallback ReplayTest_Callback2AtEnded(void)
+{
+    return sCallback2AtEnded;
+}
+
 const struct ReplayTestLook *ReplayTest_Look(u32 n)
 {
     return &sLooks[n];
@@ -298,6 +392,8 @@ static void TakeLook(u32 n)
     memcpy(&look->info, &gBattleResources->bufferA[battler][4], sizeof(look->info));
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->ownMoves[i] = gBattleMons[battler].moves[i];
+    for (i = 0; i < PARTY_SIZE; i++)
+        look->partySpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
     look->triggerSpriteId = sprite;
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
 }
@@ -329,13 +425,15 @@ static void PressNextKey(void)
         sKeyQuiet = 0;
         return;
     }
-    if (++sKeyQuiet < REPLAY_TEST_KEY_GAP)
+    if (++sKeyQuiet < ((sKeys[sKeyAt] & 0xFF00) == 0x8000 ? 1 : REPLAY_TEST_KEY_GAP))
         return;
     sKeyQuiet = 0;
+    if (sKeyAt < REPLAY_TEST_KEYS)
+        sKeyFrames[sKeyAt] = sFrame;
     key = sKeys[sKeyAt++];
     if ((key & 0xFF00) == 0x1000)
         return; // a pause of one gap, for a text that prints and returns by itself
-    if ((key & 0xFF00) == 0x4000)
+    if ((key & 0xFF00) == 0x4000 || (key & 0xFF00) == 0x8000)
         gReplayLive.close = key & 0xFF;
     else if ((key & 0xFF00) == 0x2000)
         TakeLook(key & 0xFF);
@@ -356,6 +454,11 @@ void ReplayTest_AtFrame(void)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the battle left before END, at op %d of %d", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done, gReplayProgress.total);
     if (sHoldB)
         gMain.heldKeys |= B_BUTTON;
+    if (sEndedFrame == 0 && gReplayLive.state == REPLAY_LIVE_STATE_ENDED)
+    {
+        sEndedFrame = sFrame;
+        sCallback2AtEnded = gMain.callback2;
+    }
     PressNextKey();
 }
 

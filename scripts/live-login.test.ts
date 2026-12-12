@@ -101,6 +101,59 @@ describe('the login stand-in’s acts', () => {
     expect(age).toBeLessThan(1)
   })
 
+  it('keeps the typed name in the cookie when its ID is the posted one', () => {
+    const request = posted({
+      act: 'getassertion',
+      userid: 'practiceplayer',
+      name: 'Practice Player',
+      challstr: '4|0a1b2c3d',
+    })
+    const answer = answerLogin(request, run.privateKey)
+    expect(answer.headers['set-cookie']).toBe(
+      'irv-showdown-name=Practice%20Player; Path=/; HttpOnly; SameSite=Strict',
+    )
+    expect(opened(answer.body).id).toBe('practiceplayer')
+  })
+
+  it('keeps the ID when the name does not fit the ID or Showdown’s rules', () => {
+    const names = ['Someone Else', 'Pra|ctice Player', 'Practice,Player', 'Practice;Player']
+    names.push('Practice Player Number One')
+    for (const name of names) {
+      const form = { act: 'getassertion', userid: 'practiceplayer', name, challstr: '4|0a1b2c3d' }
+      const cookie = answerLogin(posted(form), run.privateKey).headers['set-cookie']
+      expect(cookie).toBe('irv-showdown-name=practiceplayer; Path=/; HttpOnly; SameSite=Strict')
+    }
+  })
+
+  it('answers upkeep with the typed name and signs its ID', () => {
+    const request = posted(
+      { act: 'upkeep', challstr: '4|0a1b2c3d' },
+      'irv-showdown-name=Practice%20Player',
+    )
+    const json = JSON.parse(answerLogin(request, run.privateKey).body.slice(1)) as {
+      username: string
+      assertion: string
+    }
+    expect(json.username).toBe('Practice Player')
+    expect(opened(json.assertion).id).toBe('practiceplayer')
+  })
+
+  it('takes a broken, foe or too long cookie for nobody or the ID, and a bare ID as before', () => {
+    const upkeep = (cookie: string) =>
+      JSON.parse(
+        answerLogin(
+          posted({ act: 'upkeep', challstr: '4|0a1b2c3d' }, cookie),
+          run.privateKey,
+        ).body.slice(1),
+      ) as { username: string }
+    expect(upkeep('irv-showdown-name=%E0%A4%A').username).toBe('')
+    expect(upkeep('irv-showdown-name=Practice%20Foe').username).toBe('')
+    expect(upkeep('irv-showdown-name=Practice%20Player%20Number%20One').username).toBe(
+      'practiceplayernumberone',
+    )
+    expect(upkeep('irv-showdown-name=ash').username).toBe('ash')
+  })
+
   it('signs the challenge alone when the old client adds fields of its own after it', () => {
     const challstr = '4|0a1b2c3d|7201x9003x1x24'
     const given = answerLogin(

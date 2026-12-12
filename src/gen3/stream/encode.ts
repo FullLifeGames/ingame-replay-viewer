@@ -8,7 +8,6 @@ import { chooseBytes } from './choose'
 import { fieldBytes } from './fields'
 import {
   BATTLE_TYPE,
-  type BattleType,
   MON,
   MON_OFFSET,
   OP,
@@ -16,6 +15,7 @@ import {
   monOffset,
   SIDE,
   STREAM,
+  STREAM_FLAG,
   STREAM_OFFSET,
   TRAINER,
   TRAINER_OFFSET,
@@ -31,18 +31,20 @@ import {
   type Party,
   type Stream,
 } from './instructions'
+import { checkEnding, checkLiveBattleType } from './live'
 import { checkOrder } from './order'
 import { checkTeams } from './teams'
 
 const SIDES = Object.keys(SIDE) as Side[]
 
 export function encodeStream(stream: Stream): Uint8Array {
-  checkEnd(stream.instructions)
+  checkLiveBattleType(stream)
+  checkEnding(stream)
   checkTeams(stream)
   checkOrder(stream)
   const body = stream.instructions.flatMap(encodeInstruction)
   const bytes = new Uint8Array(STREAM.tablesEnd + body.length)
-  bytes.set(headerBytes(stream.battleType, body.length), 0)
+  bytes.set(headerBytes(stream, body.length), 0)
   for (const side of SIDES) {
     const trainer = recordBytes(TRAINER_FIELDS, TRAINER_OFFSET, TRAINER.size, stream.trainers[side])
     bytes.set(trainer, trainerOffset(side))
@@ -64,21 +66,15 @@ function operandsOf(instruction: Instruction): number[] {
   return instruction.op === 'choose' ? chooseBytes(instruction) : operandBytes(instruction)
 }
 
-function checkEnd(instructions: readonly Instruction[]): void {
-  const ends = instructions.filter((instruction) => instruction.op === 'end').length
-  if (ends !== 1 || instructions.at(-1)?.op !== 'end') {
-    throw new Gen3Error(`a stream ends with its one END, this one has ${String(ends)}`)
-  }
-}
-
-function headerBytes(battleType: BattleType, instructionsLength: number): Uint8Array {
+function headerBytes(stream: Stream, instructionsLength: number): Uint8Array {
   const header = new Uint8Array(STREAM.headerSize)
   const view = new DataView(header.buffer)
   view.setUint16(STREAM_OFFSET.version, STREAM.version, true)
   view.setUint16(STREAM_OFFSET.headerSize, STREAM.headerSize, true)
   view.setUint8(STREAM_OFFSET.trainerSize, TRAINER.size)
   view.setUint8(STREAM_OFFSET.monSize, MON.size)
-  view.setUint16(STREAM_OFFSET.battleType, BATTLE_TYPE[battleType], true)
+  view.setUint8(STREAM_OFFSET.battleType, BATTLE_TYPE[stream.battleType])
+  view.setUint8(STREAM_OFFSET.flags, stream.live === true ? STREAM_FLAG.live : 0)
   view.setUint32(STREAM_OFFSET.instructionsOffset, STREAM.tablesEnd, true)
   view.setUint32(STREAM_OFFSET.instructionsLength, instructionsLength, true)
   return header

@@ -207,7 +207,7 @@ function trapTurn({ who, line }: DamageEvent, move: string, ctx: Context): void 
 }
 
 export function bar({ who, line, hp }: HpEvent, ctx: Context): void {
-  ctx.emit(line, { op: 'hp', side: ctx.positionOf(who), hp: scaleHp(hp) })
+  ctx.emit(line, { op: 'hp', side: ctx.positionOf(who), hp: scaleHp(hp, ctx.hpScale(who)) })
 }
 
 /**

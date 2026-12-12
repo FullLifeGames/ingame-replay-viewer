@@ -77,7 +77,8 @@ function fakeAddon(value: BattleValue | undefined) {
 describe('what our live page says', () => {
   it.each([
     [undefined, SAID.noBattle],
-    [valueOf([], 'reload'), SAID.reload],
+    // Scene: only an add-on from before the stall's fix writes `reload`, and a reload cannot fix it.
+    [valueOf([], 'reload'), SAID.refusals.version],
     [valueOf([JOIN, INTRO], 'unknown-client'), SAID.unknownClient],
     [valueOf([JOIN, INTRO], 'closed'), SAID.closed],
     [valueOf([JOIN, INTRO], 'gone'), SAID.gone],

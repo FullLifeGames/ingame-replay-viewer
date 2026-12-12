@@ -6,81 +6,22 @@ import { runInNewContext } from 'node:vm'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { applyEdits, EDITS, editClient, literalText, replaceSites } from './live-client-edits.ts'
-import type { EditRule } from './live-client-edits.ts'
-
-const PLAY = 'play.pokemonshowdown.com'
-const LINK = ' | <a href="/licences.html" target="_blank">Licences and source</a>'
-
-/** The invented site of each rule whose site looks the same in every file. */
-const PLAIN_SITES: Readonly<Record<string, [string, string]>> = {
-  E1: [
-    'a(`https://${Config.routes.client}/x`);',
-    'a(`${location.protocol}//${Config.routes.client}/x`);',
-  ],
-  E1b: [
-    "a('https://' + Config.routes.client);",
-    "a(location.protocol + '//' + Config.routes.client);",
-  ],
-  E7: [
-    'if (!res) {\n\tPS.user.initializing = false;\n\treturn;\n}',
-    'if (!res) {\n\tPS.user.initializing = false; PS.user.update(null);\n\treturn;\n}',
-  ],
-}
-
-/** An invented site of each rule in each of its files, and what the rule makes of it. */
-function siteOf(rule: string, file: string, site = 0): [string, string] {
-  const plain = PLAIN_SITES[rule]
-  if (plain !== undefined) return plain
-  switch (rule) {
-    case 'E2':
-      return file.endsWith('.js')
-        ? [
-            "s(location.protocol + '//' + location.hostname === Storage.origin);",
-            "s(location.protocol + '//' + location.host === Storage.origin);",
-          ]
-        : [
-            's(`${location.protocol}//${location.hostname}` === PSStorage.origin);',
-            's(`${location.protocol}//${location.host}` === PSStorage.origin);',
-          ]
-    case 'E6':
-      return file.endsWith('.tsx')
-        ? ['<small><a>{TL`Privacy`}</a></small>', `<small><a>{TL\`Privacy\`}</a>${LINK}</small>`]
-        : ['<small>Privacy</a></small>', `<small>Privacy</a>${LINK}</small>`]
-    default:
-      if (file.endsWith('.css'))
-        return [
-          'b { background: url(https://play.pokemonshowdown.com/fx/x.png) }',
-          'b { background: url(/fx/x.png) }',
-        ]
-      return site % 2 === 0
-        ? ['<img src="//play.pokemonshowdown.com/x.png" />', '<img src="/x.png" />']
-        : ['<a href="https://play.pokemonshowdown.com/y">', '<a href="/y">']
-  }
-}
-
-/** Invented files that hold each rule's sites as often as the table counts them, between lines of
- * their own, and the same files as the rules should leave them. */
-function invented(rules: readonly EditRule[] = EDITS) {
-  const before = new Map<string, string>()
-  const after = new Map<string, string>()
-  const add = (map: Map<string, string>, file: string, line: string) => {
-    map.set(file, `${map.get(file) ?? '// invented line\n'}${line}\n// invented line\n`)
-  }
-  for (const rule of rules) {
-    for (const [file, count] of Object.entries(rule.files)) {
-      for (let site = 0; site < count; site += 1) {
-        const [from, to] = siteOf(rule.id, file, site)
-        add(before, file, from)
-        add(after, file, to)
-      }
-    }
-  }
-  return { before, after }
-}
+import { invented, LINK, PLAY, siteOf } from './live-client-edits-sample.ts'
 
 describe('the edit list', () => {
-  it('runs E1 to E7 in order, each on files of the client', () => {
-    expect(EDITS.map(({ id }) => id)).toEqual(['E1', 'E1b', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7'])
+  it('runs E1 to E8b in order, each on files of the client', () => {
+    expect(EDITS.map(({ id }) => id)).toEqual([
+      'E1',
+      'E1b',
+      'E2',
+      'E3',
+      'E4',
+      'E5',
+      'E6',
+      'E7',
+      'E8',
+      'E8b',
+    ])
     for (const rule of EDITS) {
       expect(Object.keys(rule.files).length).toBeGreaterThan(0)
       for (const [file, count] of Object.entries(rule.files)) {
@@ -155,6 +96,20 @@ describe('the edit list', () => {
     if (rule === undefined) return
     expect(replaceSites(rule, upkeep).sites).toBe(1)
     expect(run(replaceSites(rule, upkeep).text)).toEqual([false, 1])
+  })
+
+  it('has both clients post the typed name with their getassertion', () => {
+    const oldClient = `$.post(url, {\n\tact: 'getassertion',\n\tuserid: userid,\n\tchallstr: c\n});`
+    const newClient =
+      "PSLoginServer.rawQuery(\n\t'getassertion', { userid, challstr: this.challstr }\n)"
+    const [e8, e8b] = ['E8', 'E8b'].map((id) => EDITS.find((rule) => rule.id === id))
+    expect(e8?.files).toEqual({ [`${PLAY}/src/oldclient/client.js`]: 1 })
+    expect(e8b?.files).toEqual({ [`${PLAY}/src/client-main.ts`]: 1 })
+    if (e8 === undefined || e8b === undefined) return
+    expect(replaceSites(e8, oldClient).text).toContain("act: 'getassertion', name: name,")
+    expect(replaceSites(e8b, newClient).text).toContain(
+      "'getassertion', { userid, name, challstr: this.challstr }",
+    )
   })
 
   it('throws naming the rule and the file on a count off by one', () => {

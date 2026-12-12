@@ -138,6 +138,22 @@ _Avoid_: engine, VM
 What the game shows for an instruction stream it refuses: the reason in words and the error's number.
 _Avoid_: error screen, red screen
 
+**Live stream**:
+An instruction stream whose header carries the live flag, for live play in Emerald. It grows while the battle plays: it ends with CHOOSE or END, and after each request the page appends the instructions of the next part, which again end with CHOOSE or END. The ROM interpreter waits at the end of what it holds and checks each appended part before it plays it; a part it refuses stops the battle on the refusal screen (#192).
+_Avoid_: growing replay, open stream
+
+**CHOOSE**:
+The instruction that opens the near side's own menus for the player: a turn's action menu with its move menu and party list, or the party list alone after a faint. It carries the moves with their PP, the Tera type and the list's row order from the request (#191).
+_Avoid_: prompt op, menu op
+
+**Live block**:
+The eight bytes in the game's memory (`gReplayLive`) where CHOOSE keeps the state of the last menu and the player's pick: a move's place with or without Tera, a party slot, Bag, Run or a closed menu. The page reads the pick there.
+_Avoid_: result buffer, mailbox
+
+**Close word**:
+The menu number the page writes into the live block to take an open menu down, as when the player answered in the Showdown tab. The menu ends as closed; a menu that already answered keeps its pick.
+_Avoid_: cancel flag, abort
+
 ## The WebAssembly build
 
 **WebAssembly build**:
@@ -171,6 +187,14 @@ _Avoid_: wasm patch (that name fits the module patch too)
 **Shadow header**:
 Our header that the WebAssembly build finds before the upstream header of the same name. It includes upstream's and adds to it, mostly defines.
 _Avoid_: override, stub header
+
+**Key word**:
+The control word in which the page holds the GBA keys the player presses, one bit per key. After each frame's wait the worker writes it into `REG_KEYINPUT`, so the next frame reads those keys; at 0 every key is up, as in a replay (#192).
+_Avoid_: input buffer, joypad state
+
+**Live channel**:
+The shared memory a live battle's page and its worker use beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
+_Avoid_: relay (the add-on's storage), pipe
 
 ## The pages
 
@@ -265,7 +289,7 @@ Using a target game's own menus to play a battle on Showdown as it runs. The bat
 _Avoid_: online mode, reverse mode
 
 **Part**:
-The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices.
+The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END.
 _Avoid_: chunk, update
 
 **Request**:

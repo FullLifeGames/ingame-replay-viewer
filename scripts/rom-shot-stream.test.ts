@@ -61,8 +61,8 @@ describe('the hand-made stream of the screenshot run', () => {
   it('gives a copy with the first unknown version, which the decoder refuses', () => {
     const bytes = handMadeBytes()
     const unknown = withVersion(bytes, UNKNOWN_VERSION)
-    expect([UNKNOWN_VERSION, unknown[0], bytes[0]]).toEqual([12, 12, 11])
-    expect(() => decodeStream(unknown)).toThrow('stream version 12 is unknown')
+    expect([UNKNOWN_VERSION, unknown[0], bytes[0]]).toEqual([13, 13, 12])
+    expect(() => decodeStream(unknown)).toThrow('stream version 13 is unknown')
   })
 })
 

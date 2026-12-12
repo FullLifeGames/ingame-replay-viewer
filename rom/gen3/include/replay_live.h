@@ -19,6 +19,10 @@
 #define REPLAY_LIVE_OFFSET_TERA  7 // u8: the move was picked with Tera
 #define REPLAY_LIVE_SIZE         8
 
+// Frames a menu has been open before a close word acts: the controller sets its cursors up a few
+// frames after the command. Each phase of CHOOSE counts from its own command.
+#define REPLAY_LIVE_CLOSE_MIN_AGE 8
+
 #define REPLAY_LIVE_STATE_IDLE  0
 #define REPLAY_LIVE_STATE_OPEN  1
 #define REPLAY_LIVE_STATE_ENDED 2

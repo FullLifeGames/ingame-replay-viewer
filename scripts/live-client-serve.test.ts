@@ -11,7 +11,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { archiveName } from './gen5-manifest.ts'
 import { CLIENT_SOURCE, SERVER_SOURCE } from './live-client.ts'
-import { PLAY } from './live-client-edits.ts'
+import { EDITS, PLAY } from './live-client-edits.ts'
+import { buildRecord, RECORD_FILE } from './live-client-record.ts'
 import { startClientServer } from './live-client-serve.ts'
 
 const folder = mkdtempSync(join(tmpdir(), 'live-client-serve-'))
@@ -35,6 +36,7 @@ put('client/node_modules/x/index.js', 'MODULE')
 put('client/caches/pokemon-showdown/server.js', 'SERVER')
 put('outside/secret.txt', 'SECRET')
 put('client/LICENSE', 'AGPL TEXT')
+put(`client/${RECORD_FILE}`, JSON.stringify(buildRecord(EDITS, { commit: 'b01d'.padEnd(40, '0') })))
 put('server/LICENSE', 'MIT TEXT')
 put(`sources/${archiveName(CLIENT_SOURCE)}`, 'CLIENT TAR')
 put(`sources/${archiveName(SERVER_SOURCE)}`, 'SERVER TAR')
@@ -247,6 +249,10 @@ describe('the licences page and the archives', () => {
       expect([archive.status, archive.body]).toEqual([200, body])
       expect(archive.headers['content-type']).toBe('application/gzip')
     }
+  })
+
+  it('serves no record of the edits, which lies outside the client folder', async () => {
+    expect((await ask(`/${RECORD_FILE}`)).status).toBe(404)
   })
 
   it('answers no other name under /source/ and only GET and HEAD for the page', async () => {

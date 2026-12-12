@@ -2,6 +2,7 @@
 // the progress and the colour of each frame.
 import { readFileSync } from 'node:fs'
 
+import { KEYINPUT, KEYS_MASK } from '../src/web/wasm/keys.ts'
 import { MIXER_RATE } from '../src/web/wasm/protocol.ts'
 import { PROGRESS_HEADER_PATH, readProgressLayout } from './rom-shot-run.ts'
 import type { ProgressLayout } from './rom-shot-run.ts'
@@ -12,6 +13,7 @@ export const LAYOUT = readProgressLayout(readFileSync(PROGRESS_HEADER_PATH, 'utf
 export const SLOT_LAYOUT = loadSlotLayout()
 const SLOT = GBA_ROM_BASE + 0x1000
 const PROGRESS = GBA_ROM_BASE + 0x22000
+const LIVE = GBA_ROM_BASE + 0x23000
 const PIXELS = GBA_ROM_BASE + 0x24000
 const PIXEL_COUNT = 240 * 160
 // One frame of the fake's sound: two left and right pairs at half volume.
@@ -37,9 +39,8 @@ export interface Fake {
   keys: number[]
 }
 
-// KEYINPUT (include/gba/io_reg.h): all keys up, as the module's constructor sets it.
-const KEYINPUT = 0x04000130
-export const KEYS_UP = 0x03ff
+/** KEYINPUT with all keys up, as the module's constructor sets it. */
+export const KEYS_UP = KEYS_MASK
 
 // The slot as the C initializer leaves it in the module's data: magic, version, sizes, no stream.
 function emptySlot(memory: Uint8Array): void {
@@ -76,6 +77,7 @@ export function fakeModule(script: Script, layout = LAYOUT, limit = 20000): Fake
       HEAPU16: words,
       _IrvWasm_Slot: () => SLOT,
       _IrvWasm_Progress: () => PROGRESS,
+      _IrvWasm_Live: () => LIVE,
       _AgbMain: () => {
         slotAtStart = memory.slice(SLOT, SLOT + SLOT_LAYOUT.size)
         for (let frame = 1; frame <= limit; frame++) {

@@ -387,3 +387,131 @@ REPLAY_TEST("Live: a trapped mon's SHIFT picks nothing, and the close word leave
         ExpectPartyKept();
     }
 }
+
+// The age of the move menu starts when its command goes out, not when the action menu's did: a close
+// word in the first frames after FIGHT waits CLOSE_MIN_AGE frames (#191's review).
+REPLAY_TEST("Live: a close word right after FIGHT waits for the move menu to open")
+{
+    static const u16 keys[] = { FIGHT, REPLAY_TEST_KEY_AT_ONCE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        EXPECT(ReplayTest_KeyFrame(0) != 0);
+        EXPECT(ReplayTest_EndedFrame() >= ReplayTest_KeyFrame(0) + REPLAY_LIVE_CLOSE_MIN_AGE);
+    }
+}
+
+// The list draws gPlayerParty in row order, and a pick returns to the battle's main function.
+REPLAY_TEST("Live: the list draws the order's rows, and its pick returns to the battle")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_LOOK(0), DPAD_DOWN, A_BUTTON, A_BUTTON };
+    const struct ReplayTestLook *look;
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sSwapped);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        look = ReplayTest_Look(0);
+        EXPECT(look->taken);
+        EXPECT_EQ(look->partySpecies[0], SPECIES_SKARMORY);
+        EXPECT_EQ(look->partySpecies[1], SPECIES_GENGAR);
+        EXPECT_EQ(look->partySpecies[2], SPECIES_STARMIE);
+        EXPECT_EQ(look->partySpecies[3], SPECIES_BLISSEY);
+        EXPECT_EQ(look->partySpecies[4], SPECIES_NONE);
+        EXPECT_EQ(look->partySpecies[5], SPECIES_NONE);
+        ExpectEnded(REPLAY_LIVE_END_SWITCH, 2, 0, 1);
+        EXPECT(ReplayTest_Callback2AtEnded() == BattleMainCB2);
+    }
+}
+
+// The action menu sets the near mon bouncing, and a FAINT after the turn's menu waits for its
+// slide, which the bounce would hold forever.
+REPLAY_TEST("Live: a faint after a turn's menu plays, and the next menu picks")
+{
+    static const u16 keys[] = { FIGHT, A_BUTTON, B_BUTTON, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_SWITCH, 1, 0, 2); }
+}
+
+// The action menu's age starts again when B leaves the move menu for it: a close word in the first
+// frames after B waits CLOSE_MIN_AGE frames from B (#192's review).
+REPLAY_TEST("Live: a close word right after B out of the move menu waits for the action menu")
+{
+    static const u16 keys[] = { FIGHT, B_BUTTON, REPLAY_TEST_KEY_AT_ONCE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        EXPECT(ReplayTest_KeyFrame(2) != 0);
+        EXPECT(ReplayTest_EndedFrame() >= ReplayTest_KeyFrame(1) + REPLAY_LIVE_CLOSE_MIN_AGE);
+    }
+}
+
+// The list's age starts when POKéMON sends its command out (#192's review).
+REPLAY_TEST("Live: a close word right after POKéMON waits for the list")
+{
+    static const u16 keys[] = { POKEMON_THEN, REPLAY_TEST_KEY_AT_ONCE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        ExpectPartyKept();
+        EXPECT(ReplayTest_KeyFrame(2) != 0);
+        EXPECT(ReplayTest_EndedFrame() >= ReplayTest_KeyFrame(1) + REPLAY_LIVE_CLOSE_MIN_AGE);
+    }
+}
+
+// The bounce ends with every end of a menu, not only a move's: a turn's menu that the close word
+// took down, then the near mon's faint and its forced list.
+REPLAY_TEST("Live: a faint after a turn's menu that the close word ended plays, and the next menu picks")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_CLOSE(1), B_BUTTON, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_SWITCH, 1, 0, 2); }
+}

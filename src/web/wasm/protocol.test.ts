@@ -48,6 +48,14 @@ describe('the shared buffers', () => {
     expect(new AudioRing(shared.audio).capacity).toBe(1024)
   })
 
+  // The key word holds the keys the page holds down as GBA key bits (keys.ts); 0 holds none, so a
+  // replay's frames read KEYINPUT as the module sets it.
+  it('start with the key word at 0, no key held', () => {
+    const control = new Int32Array(createShared(16).control)
+    expect(CONTROL.keys).toBe(13)
+    expect(control[CONTROL.keys]).toBe(0)
+  })
+
   it('carry the frame count, the progress and the first finished frame to the page', () => {
     const control = new Int32Array(createShared(16).control)
     writeStatus(control, 10, progress)

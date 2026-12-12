@@ -1,0 +1,75 @@
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { folder, get, portOf, servers } from './live-serve-helpers.ts'
+import { liveRoutes } from './live-serve-routes.ts'
+
+/** The page server's live routes alone, with Showdown's client on `clientPort` if given; every
+ * other path answers 418. */
+async function pageServer(clientPort?: number): Promise<number> {
+  const routes = liveRoutes({
+    addonCode: '/* the add-on */',
+    builtAt: 0,
+    standInPort: 5185,
+    ...(clientPort === undefined ? {} : { clientPort }),
+    folder,
+    gen5Folder: join(folder, 'gen5'),
+  })
+  const server = createServer((req, res) => {
+    if (routes(req, res)) return
+    res.writeHead(418)
+    res.end()
+  })
+  servers.push(server)
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  return portOf(server)
+}
+
+describe('the live routes of the page server', () => {
+  it('serves the script for our live page, the stand-in and Showdown’s client alone', async () => {
+    const port = await pageServer()
+    const script = await get(port, '/live/addon.user.js', '192.0.2.10:5184')
+    expect(script.status).toBe(200)
+    expect(script.type).toBe('text/javascript; charset=utf-8')
+    const header = script.body.split('// ==/UserScript==')[0] ?? ''
+    const matches = header.split('\n').filter((line) => line.startsWith('// @match'))
+    expect(matches).toEqual([
+      '// @match       http://192.0.2.10:5184/live/*',
+      '// @match       http://192.0.2.10:5185/*',
+      '// @match       https://play.pokemonshowdown.com/*',
+    ])
+    expect(header.split('\n').filter((line) => line.startsWith('// @grant'))).toHaveLength(5)
+    expect(script.body.endsWith('/* the add-on */')).toBe(true)
+    expect((await get(port, '/live/addon.user.js', 'evil/x')).status).toBe(400)
+    expect((await get(port, '/live/addon.user.js', 'user@192.0.2.10')).status).toBe(400)
+  })
+
+  it('lists Showdown’s client on the build machine when it runs', async () => {
+    const script = await get(await pageServer(5189), '/live/addon.user.js', '192.0.2.10:5184')
+    const header = script.body.split('// ==/UserScript==')[0] ?? ''
+    expect(header.split('\n').filter((line) => line.startsWith('// @match'))).toEqual([
+      '// @match       http://192.0.2.10:5184/live/*',
+      '// @match       http://192.0.2.10:5185/*',
+      '// @match       http://192.0.2.10:5189/*',
+      '// @match       https://play.pokemonshowdown.com/*',
+    ])
+  })
+
+  it('answers the Gen 5 page at /live/ and the bare page beside it, and no other file', async () => {
+    const port = await pageServer()
+    const page = await get(port, '/live/')
+    expect([page.status, page.type, page.body]).toEqual([200, 'text/html', '<p>Gen 5 page</p>'])
+    const bare = await get(port, '/live/text.html')
+    expect([bare.status, bare.type, bare.body]).toEqual([200, 'text/html', '<p>live page</p>'])
+    expect((await get(port, '/live/assets/page.js')).type).toBe('text/javascript')
+    expect((await get(port, '/live')).location).toBe('/live/')
+    expect((await get(port, '/live/live.html')).status).toBe(404)
+    expect((await get(port, '/live/index.html')).status).toBe(404)
+    expect((await get(port, '/live/showdown.html')).status).toBe(404)
+    expect((await get(port, '/live/assets/../showdown.html')).status).toBe(404)
+    expect((await get(port, '/')).status).toBe(418)
+    expect((await get(port, '/lively')).status).toBe(418)
+  })
+})

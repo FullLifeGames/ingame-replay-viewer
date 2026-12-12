@@ -1,0 +1,110 @@
+// The live stream of Emerald (#192, D8): the stream grows by parts while the battle plays. Each
+// request that opens a menu, and a log with a result, gives the next part: the new instructions of
+// the translation, then a CHOOSE or the END. The game holds the earlier translation already, so
+// the new one must open with it unchanged, or the battle stops by name. The tables stay as the
+// start fixed them. The page writes `part` after the held bytes, then the new length (D3).
+import type { Protocol } from '@pkmn/protocol'
+
+import { followOrder } from '../live/party'
+import type { BattleScript } from '../script/events'
+import type { Fallback } from './fallbacks'
+import { chooseOf } from './live-choose'
+import { liveStart, type LiveStart } from './live-start'
+import { LiveChangedError } from './live-stop'
+import { encodeStream } from './stream/encode'
+import { STREAM } from './stream/format'
+import type { Instruction } from './stream/instructions'
+import { translate } from './translate'
+
+/** What the game holds of a live battle. */
+export interface LiveStream {
+  readonly start: LiveStart
+  /** The translation's instructions that the game holds, without the page's own CHOOSEs. */
+  readonly held: readonly Instruction[]
+  /** Every instruction of the stream: the held ones and the page's. */
+  readonly whole: readonly Instruction[]
+  /** The whole stream's bytes, header and tables first; empty before the first part. */
+  readonly bytes: Uint8Array
+  /** The stream holds its END. */
+  readonly ended: boolean
+}
+
+/** A part and the stream with it. */
+export interface LivePart {
+  readonly stream: LiveStream
+  /** The instruction bytes past the ones the game held: the page writes them first. */
+  readonly part: Uint8Array
+  /** The instructions' length now, which the page writes into the header last. */
+  readonly length: number
+  /** The start's fallbacks and the translation's, in line order. */
+  readonly fallbacks: readonly Fallback[]
+}
+
+const same = (a: Instruction, b: Instruction | undefined): boolean =>
+  b !== undefined && JSON.stringify(a) === JSON.stringify(b)
+
+/** Throws by name when `next` does not open with `held`. */
+function checkHeld(held: readonly Instruction[], next: readonly Instruction[]): void {
+  held.forEach((instruction, at) => {
+    if (same(instruction, next[at])) return
+    throw new LiveChangedError({
+      number: at + 1,
+      op: instruction.op,
+      gone: next[at] === undefined,
+    })
+  })
+}
+
+function grow(
+  stream: LiveStream,
+  script: BattleScript,
+  request: Protocol.Request,
+): LivePart | undefined {
+  if (stream.ended) return undefined
+  const { start } = stream
+  const translation = translate(script, { nearMaxHp: start.nearMaxHp, live: true })
+  const next = translation.instructions.map(({ instruction }) => instruction)
+  checkHeld(stream.held, next)
+  const ended = next.at(-1)?.op === 'end'
+  const choose = ended
+    ? undefined
+    : chooseOf(request, followOrder(start.order, script.events, 'near'))
+  if (!ended && choose === undefined) return undefined
+  const added = next.slice(stream.held.length)
+  const whole = [
+    ...stream.whole,
+    ...added,
+    ...(choose === undefined ? [] : [{ op: 'choose', ...choose } as const]),
+  ]
+  const bytes = encodeStream({ ...start.tables, instructions: whole })
+  const before = stream.bytes.length === 0 ? STREAM.tablesEnd : stream.bytes.length
+  return {
+    stream: { start, held: next, whole, bytes, ended },
+    part: bytes.slice(before),
+    length: bytes.length - STREAM.tablesEnd,
+    fallbacks: [...start.fallbacks, ...translation.fallbacks],
+  }
+}
+
+/** The first part, at the player's first request for a move at turn 1. Throws by name as
+ * `liveStart` does. */
+export function beginLive(script: BattleScript, request: Protocol.MoveRequest): LivePart {
+  const start = liveStart(script, request)
+  const empty = { start, held: [], whole: [], bytes: new Uint8Array(), ended: false }
+  const first = grow(empty, script, request)
+  if (first === undefined) throw new Error('the first request opens no menu')
+  return first
+}
+
+/**
+ * The next part for the log `script` and the player's open `request`: a CHOOSE when the request
+ * opens a menu, the END when the log holds a result, and nothing otherwise, when the foe decides
+ * or the stream ended. Throws a `LiveChangedError` when the log changed what the game played.
+ */
+export function nextPart(
+  stream: LiveStream,
+  script: BattleScript,
+  request: Protocol.Request,
+): LivePart | undefined {
+  return grow(stream, script, request)
+}

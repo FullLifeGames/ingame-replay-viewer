@@ -12,8 +12,9 @@ interface LiveOffsets {
   tera: number
 }
 
-const STATE_NAMES = ['idle', 'open', 'ended'] as const
-const END_NAMES = ['none', 'move', 'switch', 'bag', 'run', 'closed'] as const
+/** The live block's states and ends, by the names of replay_live.h's defines. */
+export const STATE_NAMES = ['idle', 'open', 'ended'] as const
+export const END_NAMES = ['none', 'move', 'switch', 'bag', 'run', 'closed'] as const
 
 type LiveState = (typeof STATE_NAMES)[number]
 type LiveEnd = (typeof END_NAMES)[number]

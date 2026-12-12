@@ -11,6 +11,7 @@ import {
   fetchSteps,
   GUARD_FILE,
   runStep,
+  setFirstBattle,
   SHOWDOWN_COMMIT,
   showdownConfig,
   showdownSpawn,
@@ -227,6 +228,22 @@ describe('the local Showdown server', () => {
     expect(await runStep(step, tmpdir())).toEqual([line])
     const failing = { command: process.execPath, args: ['-e', 'process.exit(3)'] }
     await expect(runStep(failing, tmpdir())).rejects.toThrow(/exited with 3/)
+  })
+
+  // Scene: the practice run asks for its battle room by number; the server numbers rooms from the
+  // count in its copy's logs/lastbattle.txt, and the user's server on 5190 keeps its own count.
+  it("sets the first battle in a copy's logs, and refuses it on the default port", () => {
+    const dir = standInCheckout()
+    setFirstBattle(dir, 5191, 7)
+    expect(readFileSync(join(dir, 'logs', 'lastbattle.txt'), 'utf8')).toBe('6')
+    setFirstBattle(dir, 5191, 1)
+    expect(readFileSync(join(dir, 'logs', 'lastbattle.txt'), 'utf8')).toBe('0')
+    const refusal = /--room .*not on 5190/
+    expect(() => {
+      setFirstBattle(dir, 5190, 7)
+    }).toThrow(refusal)
+    expect(() => startShowdown({ port: 5190, dir, firstBattle: 7 })).toThrow(refusal)
+    expect(readFileSync(join(dir, 'logs', 'lastbattle.txt'), 'utf8')).toBe('0')
   })
 
   it('asks for the fetch when the checkout is missing', () => {

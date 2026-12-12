@@ -1,0 +1,128 @@
+import type { Protocol } from '@pkmn/protocol'
+import { Dex } from '@pkmn/dex'
+import { describe, expect, it } from 'vitest'
+
+import { followOrder } from '../live/party'
+import { buildBattleScript } from '../script/build'
+import { livePick, startOrder } from './live-pick'
+import { Gen9Game, setOf } from './live-sim-testing'
+import { LiveStopError } from './live-stop'
+
+const NAMES = ['Blissey', 'Scizor', 'Snorlax', 'Gengar', 'Garchomp', 'Lucario']
+const MOVES = ['Splash', 'U-turn', 'Psystrike']
+const base = (name: string) => Dex.species.get(name).baseSpecies
+
+/** The player's team in Team Preview's order, Gengar at level 1 so that one hit faints it. */
+const mine = () => NAMES.map((name) => setOf(name, MOVES, name === 'Gengar' ? 1 : 100))
+
+const requestOf = (game: Gen9Game): Protocol.Request => {
+  const { request } = game.live.p1
+  if (request === undefined) throw new Error('no request is open')
+  return request
+}
+
+/** The request's slot of a Pokémon, by its species. */
+const slotOf = (game: Gen9Game, name: string): number =>
+  requestOf(game).side?.pokemon.findIndex(({ speciesForme }) => speciesForme === name) ?? -1
+
+// Scene: Team Preview puts Scizor in front of Blissey. Two switches by choice (Snorlax, then
+// Garchomp), a switch back to Scizor, a U-turn that brings Gengar in at level 1, and a hit that
+// faints it, so that the player picks its replacement from the list. Showdown's request moves the
+// incoming Pokémon to the front each time; the follower must agree with each request.
+describe('the party follower against the requests of a Gen 9 battle', () => {
+  const game = new Gen9Game({ p1: mine(), p2: [setOf('Mewtwo', MOVES)] })
+  game.choose('team 213456', 'team 1')
+  const first = startOrder(buildBattleScript(game.live.p1.log, 'p1').teams.near, requestOf(game))
+
+  /** Each team index as a pick of the list, then of the request, checked against the species. */
+  function checkRequest(label: string): void {
+    const script = buildBattleScript(game.live.p1.log, 'p1')
+    const order = followOrder(first, script.events, 'near')
+    const request = requestOf(game)
+    const party = { species: script.teams.near.map(({ species }) => base(species)), order }
+    request.side?.pokemon.forEach(({ speciesForme }, row) => {
+      expect(base(speciesForme), `${label}: row ${String(row)}`).toBe(
+        party.species[order[row] ?? -1],
+      )
+    })
+    for (const team of order.keys()) {
+      const pick = livePick(request, { kind: 'switch', slot: team }, party)
+      if (pick.kind !== 'switch') throw new Error('a switch picked another kind')
+      const member = request.side?.pokemon[pick.slot]
+      expect(base(member?.speciesForme ?? ''), `${label}: team ${String(team)}`).toBe(
+        party.species[team],
+      )
+    }
+  }
+
+  it('starts with the request, whose members are the team indexes in preview order', () => {
+    expect(first).toEqual([1, 0, 2, 3, 4, 5])
+    checkRequest('start')
+  })
+
+  it('follows two switches by choice, a switch back and a U-turn', () => {
+    game.choose(`switch ${String(slotOf(game, 'Snorlax') + 1)}`, 'move 1')
+    checkRequest('Snorlax in')
+    game.choose(`switch ${String(slotOf(game, 'Garchomp') + 1)}`, 'move 1')
+    checkRequest('Garchomp in')
+    game.choose(`switch ${String(slotOf(game, 'Scizor') + 1)}`, 'move 1')
+    checkRequest('Scizor back')
+    game.choose('move 2', 'move 1')
+    expect(requestOf(game).requestType).toBe('switch')
+    checkRequest('after the U-turn')
+    game.choose(`switch ${String(slotOf(game, 'Gengar') + 1)}`)
+    checkRequest('Gengar in')
+  })
+
+  it('follows a forced switch after a faint', () => {
+    game.choose('move 1', 'move psystrike')
+    const request = requestOf(game)
+    expect(request.requestType).toBe('switch')
+    expect(request.side?.pokemon[0]?.fainted).toBe(true)
+    checkRequest('after the faint')
+    game.choose(`switch ${String(slotOf(game, 'Lucario') + 1)}`)
+    checkRequest('Lucario in')
+  })
+
+  it('maps a move place to itself', () => {
+    const request = requestOf(game)
+    const party = { species: [], order: [] }
+    for (const slot of [0, 1, 2]) {
+      expect(livePick(request, { kind: 'move', place: slot }, party)).toEqual({
+        kind: 'move',
+        slot,
+      })
+    }
+  })
+
+  it('stops with a sentence that names both Pokémon when the order differs', () => {
+    const request = requestOf(game)
+    const script = buildBattleScript(game.live.p1.log, 'p1')
+    const order = followOrder(first, script.events, 'near')
+    const wrong = [order[1] ?? 0, order[0] ?? 0, ...order.slice(2)]
+    const party = { species: script.teams.near.map(({ species }) => base(species)), order: wrong }
+    const asked = order[0] ?? 0
+    const failure = (() => {
+      try {
+        return livePick(request, { kind: 'switch', slot: asked }, party)
+      } catch (error) {
+        return error
+      }
+    })()
+    expect(failure).toBeInstanceOf(LiveStopError)
+    const name = party.species[asked]
+    const there = request.side?.pokemon[wrong.indexOf(asked)]?.speciesForme
+    expect((failure as LiveStopError).message).toBe(
+      `The game picked ${name ?? ''}, but Showdown holds ${there ?? ''} at that place.`,
+    )
+  })
+
+  it('stops by name on a slot the order lacks, and on a team that lacks a member', () => {
+    const request = requestOf(game)
+    const party = { species: NAMES.map(base), order: [0] }
+    expect(() => livePick(request, { kind: 'switch', slot: 5 }, party)).toThrow(
+      'The game picked Lucario, but Showdown holds nobody at that place.',
+    )
+    expect(() => startOrder([{ species: 'Blissey' }], request)).toThrow('the team holds no')
+  })
+})

@@ -1,0 +1,67 @@
+// CHOOSE from Showdown's request (#192, D11): the menu the player's request opens in Emerald, with
+// the moves in the order of the request's active list, so a move place is the request's move
+// index, their PP, the Tera type on offer, whether the mon is trapped, and the list's rows.
+import type { Protocol } from '@pkmn/protocol'
+
+import { Gen3Error } from './errors'
+import type { ChooseOperands, ChooseMove } from './stream/choose'
+import { CHOOSE, STREAM } from './stream/format'
+import { moveOf, typeOf } from './tables/lookup'
+
+const EMPTY: ChooseMove = { move: 0, pp: 0, maxPp: 0 }
+
+/** The game's TYPE_NONE: no Terastallization on offer. */
+const NO_TYPE = 0
+
+/** A move with no PP in the request (Struggle, a locked move) holds one, as the game's list shows
+ * a PP for every place. */
+const NO_PP = 1
+
+type Shown = Protocol.Request.ActivePokemon['moves'][number]
+
+/** A move place as the list shows it. Recharge is the one entry that names no move: the front's
+ * first move stands in, since the player's pick answers `move 1` either way. */
+function placeOf(shown: Shown, request: Protocol.MoveRequest): ChooseMove {
+  const name = shown.id === 'recharge' ? request.side.pokemon[0]?.moves[0] : shown.name
+  if (name === undefined) throw new Gen3Error('the request holds a move with no name')
+  const [pp, maxPp] = 'maxpp' in shown ? [shown.pp, shown.maxpp] : [NO_PP, NO_PP]
+  return { move: moveOf(name).number, pp, maxPp }
+}
+
+/** The six party slots in the follower's order, then the ones it left out. */
+const rowsOf = (order: readonly number[]): number[] => {
+  const rest = Array.from({ length: STREAM.partySize }, (_, slot) => slot)
+  return [...order, ...rest.filter((slot) => !order.includes(slot))]
+}
+
+function turnOf(request: Protocol.MoveRequest, order: readonly number[]): ChooseOperands {
+  const [front] = request.active
+  const places = (front?.moves ?? []).slice(0, CHOOSE.moveCount)
+  const moves = places.map((shown) => placeOf(shown, request))
+  const tera = front?.canTerastallize
+  const teraType = tera === undefined ? NO_TYPE : typeOf(tera)
+  if (teraType === undefined) throw new Gen3Error(`the game has no type ${String(tera)}`)
+  return {
+    menu: 'turn',
+    moves: [...moves, ...Array.from({ length: CHOOSE.moveCount - moves.length }, () => EMPTY)],
+    teraType,
+    trapped: front?.trapped === true,
+    order: rowsOf(order),
+  }
+}
+
+/**
+ * The CHOOSE that `request` opens, or undefined when it opens no menu: a wait, Team Preview, a
+ * switch request that asks no switch. `order` is the team index at each row of the list now
+ * (`followOrder`). A request's `maybeTrapped` leaves the list open: Showdown's refusal of the
+ * switch comes back through the page.
+ */
+export function chooseOf(
+  request: Protocol.Request,
+  order: readonly number[],
+): ChooseOperands | undefined {
+  if (request.requestType === 'move') return turnOf(request, order)
+  if (request.requestType !== 'switch' || request.forceSwitch[0] !== true) return undefined
+  const moves = Array.from({ length: CHOOSE.moveCount }, () => EMPTY)
+  return { menu: 'switch', moves, teraType: NO_TYPE, trapped: false, order: rowsOf(order) }
+}

@@ -10,10 +10,7 @@ import type { BattleScript } from '../script/events'
 import { DOUBLES_REPLAYS, REPLAYS } from '../script/testing'
 import { NO_BATTLE, receive } from './battle'
 import type { LiveBattle } from './battle'
-import { isStart, textsOf } from './testing'
-
-/** The server writes a spacer and the time, then one part. A chat line ends its message. */
-const partsOf = (log: string): string[] => log.split(/\n(?=\|\n\|t:\|)|(?<=\n\|c:?\|.*)\n/)
+import { isStart, partsOf, textsOf } from './testing'
 
 /** The battle after each message. */
 function battlesOf(messages: readonly string[]): LiveBattle[] {

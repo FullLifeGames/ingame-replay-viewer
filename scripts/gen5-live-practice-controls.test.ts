@@ -1,0 +1,160 @@
+import type { Page } from '@playwright/test'
+import type * as LivePage from './gen5-live-page.ts'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { clearControls, playFrames, tapPick } from './gen5-live-practice-controls'
+
+/** The fake page's state: the emulator's frame, its controls, the run's lines and the presses. */
+const state = vi.hoisted(() => ({
+  frame: 0,
+  lines: [] as string[],
+  downs: [] as string[],
+}))
+
+vi.mock('./gen5-page.ts', () => ({ log: (line: string) => state.lines.push(line) }))
+vi.mock('./gen5-live-keys.ts', () => ({
+  pointOf: (_page: unknown, tap: { x: number; y: number }) =>
+    Promise.resolve({ x: tap.x * 100, y: tap.y * 100 }),
+}))
+
+/** EmulatorJS's player as the run meets it: the bar over the lower screen's middle, shown by a
+ * move near the bottom of the window or a click, and the play button that pauses the game. */
+interface FakeEmulator {
+  started: boolean
+  paused: boolean
+  barShown: boolean
+  /** The bar does not close (a close that fails). */
+  barStays?: boolean
+  /** The play does nothing (an emulator that stays still). */
+  stuck?: boolean
+}
+let emulator: FakeEmulator
+
+const canvas = { tagName: 'CANVAS', className: 'ejs_canvas', closest: () => ({}) }
+const button = { tagName: 'BUTTON', className: 'ejs_menu_button', closest: () => null }
+/** The bar covers the points below y 50. */
+const underBar = (y: number) => emulator.barShown && y >= 50
+
+function stubPage(): void {
+  vi.stubGlobal('EJS_emulator', {
+    get started() {
+      return emulator.started
+    },
+    get paused() {
+      return emulator.paused
+    },
+    play: () => {
+      if (emulator.stuck !== true) emulator.paused = false
+    },
+    isPopupOpen: () => false,
+    menu: {
+      close: () => {
+        if (emulator.barStays !== true) emulator.barShown = false
+      },
+    },
+    elements: {
+      menu: { classList: { contains: () => !emulator.barShown } },
+      contextmenu: { style: { display: 'none' } },
+    },
+  })
+  vi.stubGlobal('document', {
+    elementFromPoint: (_x: number, y: number) => (underBar(y) ? button : canvas),
+  })
+}
+
+/** A page whose frames run unless the emulator is paused; its mouse shows the bar on a move to
+ * the lower part, as EmulatorJS's own listener does, and records what each press met. */
+function fakePage(): Page {
+  let at = { x: 0, y: 0 }
+  return {
+    evaluate: (fn: (arg: unknown) => unknown, arg: unknown) => {
+      if (String(fn).includes('gen5')) {
+        if (!emulator.paused) state.frame += 5
+        return Promise.resolve(state.frame)
+      }
+      return Promise.resolve(fn(arg))
+    },
+    mouse: {
+      move: (x: number, y: number) => {
+        at = { x, y }
+        if (y >= 50) emulator.barShown = true
+        return Promise.resolve()
+      },
+      down: () => {
+        state.downs.push(underBar(at.y) ? 'bar' : 'canvas')
+        // The bar's play button pauses the game, as the stray press of H4 did.
+        if (underBar(at.y)) emulator.paused = true
+        return Promise.resolve()
+      },
+      up: () => Promise.resolve(),
+    },
+  } as unknown as Page
+}
+
+vi.mock('./gen5-live-page.ts', async (original) => ({
+  ...(await original<typeof LivePage>()),
+  livePage: (page: Page) => ({
+    frames: () => page.evaluate(() => (globalThis as unknown as { gen5: unknown }).gen5),
+  }),
+}))
+
+beforeEach(() => {
+  state.frame = 0
+  state.lines = []
+  state.downs = []
+  emulator = { started: true, paused: false, barShown: false }
+  stubPage()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+const SLOT6 = { name: 'slot6', x: 0.74, y: 0.61 }
+const SHIFT = { name: 'SHIFT', x: 0.5, y: 0.5 }
+
+// Scene (H4 of #196): the move to a tap in the lower screen shows EmulatorJS's control bar, which
+// lies over the canvas; a press that meets the bar's play button pauses the game.
+describe('a tap with the control bar in the way', () => {
+  it('closes the bar after the move, so the press meets the canvas', async () => {
+    const hits = await tapPick(fakePage(), [SLOT6, SHIFT])
+    expect(state.downs).toEqual(['canvas', 'canvas'])
+    expect(emulator.paused).toBe(false)
+    expect(hits).toEqual([
+      "slot6 on canvas.ejs_canvas after closing EmulatorJS's control bar",
+      "SHIFT on canvas.ejs_canvas after closing EmulatorJS's control bar",
+    ])
+  })
+
+  it('presses nothing while the bar still covers the point, and says so', async () => {
+    emulator.barStays = true
+    const hits = await tapPick(fakePage(), [SLOT6, SHIFT])
+    expect(state.downs).toEqual([])
+    expect(hits).toEqual(['slot6 not pressed: button.ejs_menu_button lies over the canvas'])
+  })
+})
+
+// Scene: the emulator stands paused with its menu open; the run's frame waits notice it.
+describe('a paused emulator', () => {
+  it('plays on, and logs the reason', async () => {
+    emulator.paused = true
+    emulator.barShown = true
+    await playFrames(fakePage(), 10, 50)
+    expect(state.lines).toHaveLength(1)
+    expect(state.lines[0]).toMatch(
+      /^EmulatorJS: the emulator was paused, its control bar shown; played on and closed the bar \(no frame for 0\.\d s\)$/,
+    )
+  })
+
+  it('stops the wait at once with the reason when it stays still', async () => {
+    emulator.paused = true
+    emulator.stuck = true
+    await expect(playFrames(fakePage(), 10, 50)).rejects.toThrow(
+      /^the emulator played no frame for 0\.\d s after it was played on: the emulator was paused$/,
+    )
+  })
+
+  it('names nothing when the emulator runs with its controls closed', async () => {
+    expect(await clearControls(fakePage())).toEqual([])
+  })
+})

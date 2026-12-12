@@ -51,6 +51,8 @@ export const CONTROL = {
   front: 11,
   /** The frame buffer the page copies, or NOT_READING. */
   reading: 12,
+  /** The keys the page holds down, as GBA key bits (keys.ts); 0 holds none. */
+  keys: 13,
 } as const
 
 /** The reading word while the page copies no frame buffer. */
@@ -76,6 +78,8 @@ export interface SharedBuffers {
   readonly frames: SharedArrayBuffer
   /** The audio ring (ring.ts): the game's sound, left and right interleaved. */
   readonly audio: SharedArrayBuffer
+  /** A live battle's channel (live-channel.ts); a replay has none. */
+  readonly live?: SharedArrayBuffer
 }
 
 /** Fresh buffers for one run, with an audio ring of `audioCapacity` samples. */
@@ -92,6 +96,14 @@ export function createShared(audioCapacity: number): SharedBuffers {
 // At fast the allowed word takes the largest Int32, so a worker that read it before the switch
 // finds it changed when it waits.
 const EVERY_FRAME = 2 ** 31 - 1
+
+/** The page's side: holds down the keys whose bits `held` sets (keys.ts's KEY), 0 for none. */
+export function holdKeys(control: Int32Array, held: number): void {
+  Atomics.store(control, CONTROL.keys, held)
+}
+
+/** The worker's side: the keys the page holds down. */
+export const heldKeys = (control: Int32Array): number => Atomics.load(control, CONTROL.keys)
 
 /** The page's side: allows the game `allowed` frames, or every frame when undefined. */
 export function grant(control: Int32Array, allowed: number | undefined): void {

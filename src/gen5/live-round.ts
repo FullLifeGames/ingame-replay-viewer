@@ -7,11 +7,12 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { answerTo, type PlayerPick } from '../live/answer.ts'
 import type { LiveBattle } from '../live/battle.ts'
+import { followOrder } from '../live/party.ts'
 import type { BattleScript } from '../script/events.ts'
 import { LiveStopError } from './backend/live-refusal.ts'
 import type { LiveStart } from './backend/live-replay.ts'
 import { baseSpecie, gen5, nameOfNumber } from './backend/names.ts'
-import { FRONT_SLOT, sendInSwap } from './backend/party-state.ts'
+import { FRONT_SLOT } from './backend/party-state.ts'
 import { type Menu, type MenuPick, setPp } from './menu.ts'
 import type { ServerCommand } from './server-cmd.ts'
 
@@ -41,11 +42,7 @@ export function nearParty(
   start: Pick<LiveStart, 'parties'>,
 ): { species: string[]; slots: number[] } {
   const first = start.parties.order.near
-  let order: readonly number[] = first
-  for (const event of script.events) {
-    if (event.kind !== 'switchIn' || event.who.side !== 'near') continue
-    order = sendInSwap(order, FRONT_SLOT, order.indexOf(event.who.index))
-  }
+  const order = followOrder(first, script.events, 'near')
   const species = order.map((index) => baseSpecie(script.teams.near[index]?.species ?? '').name)
   return { species, slots: order.map((index) => first.indexOf(index)) }
 }

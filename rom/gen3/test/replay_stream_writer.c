@@ -11,9 +11,12 @@
 // keeps the numbers equal on both sides.
 
 #define STREAM_CAPACITY 0x1000
+#define STREAM_PARTS    8
 
 static EWRAM_DATA u8 sStream[STREAM_CAPACITY] = {0};
 static EWRAM_DATA u32 sStreamLength = 0;
+static EWRAM_DATA u32 sPartLengths[STREAM_PARTS] = {0};
+static EWRAM_DATA u32 sPartCount = 0;
 
 static u8 *Reserve(u32 size)
 {
@@ -88,6 +91,7 @@ void ReplayStream_Begin(void)
 {
     memset(sStream, 0, sizeof(sStream));
     sStreamLength = REPLAY_STREAM_TABLES_END;
+    sPartCount = 0;
     ReplayStream_SetU16(REPLAY_STREAM_OFFSET_VERSION, REPLAY_STREAM_VERSION);
     ReplayStream_SetU16(REPLAY_STREAM_OFFSET_HEADER_SIZE, REPLAY_STREAM_HEADER_SIZE);
     sStream[REPLAY_STREAM_OFFSET_TRAINER_SIZE] = REPLAY_TRAINER_SIZE;
@@ -102,7 +106,51 @@ void ReplayStream_Begin(void)
 
 void ReplayStream_Double(void)
 {
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+}
+
+void ReplayStream_Live(void)
+{
+    sStream[REPLAY_STREAM_OFFSET_FLAGS] |= REPLAY_STREAM_FLAG_LIVE;
+}
+
+// The held instructions' length after each part of a live stream, in the order the runner raises
+// the header's length to them.
+static void MarkPart(u32 length)
+{
+    if (sPartCount >= STREAM_PARTS)
+        Test_ExitWithResult(TEST_RESULT_INVALID, SourceLine(0), "%s:%d: the test stream has more than %d parts", gTestRunnerState.test->filename, SourceLine(0), STREAM_PARTS);
+    sPartLengths[sPartCount++] = length;
+}
+
+void ReplayStream_Part(void)
+{
+    MarkPart(sStreamLength - REPLAY_STREAM_TABLES_END);
+}
+
+void ReplayStream_PartOfLength(u32 length)
+{
+    MarkPart(length);
+}
+
+void ReplayStream_PartPastRoom(void)
+{
+    MarkPart(STREAM_CAPACITY - REPLAY_STREAM_TABLES_END + 1);
+}
+
+u32 ReplayStream_PartCount(void)
+{
+    return sPartCount;
+}
+
+u32 ReplayStream_PartLength(u32 n)
+{
+    return sPartLengths[n];
+}
+
+u32 ReplayStream_Room(void)
+{
+    return STREAM_CAPACITY;
 }
 
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands)

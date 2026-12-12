@@ -9,7 +9,8 @@
 // (replay_stream.h) in a recorded link battle: BeginBattleIntro hands the battle main loop to it
 // (patch 0001), and each frame it runs one step of the current instruction.
 
-// Why the interpreter refuses a stream. It checks the whole stream before a battle starts.
+// Why the interpreter refuses a stream. It checks the whole stream before a battle starts, and each
+// part of a live stream before it plays it (#192).
 // REPLAY_ERROR_ORDER stays last: the refusal texts (replay_refusal.c), their STATIC_ASSERT and
 // their test count the codes up to it.
 enum ReplayError
@@ -21,7 +22,7 @@ enum ReplayError
     REPLAY_ERROR_OP,      // an op outside the format
     REPLAY_ERROR_SIZE,    // a size byte other than the op's own
     REPLAY_ERROR_OVERRUN, // an instruction running past the end of the instructions
-    REPLAY_ERROR_NO_END,  // the instructions do not end with their only END
+    REPLAY_ERROR_NO_END,  // the instructions do not end with their only END, or a live stream's or its part's with CHOOSE
     REPLAY_ERROR_OPERAND, // an operand outside its range, a party slot without a mon, or a PRINT text that is not glyphs and one EOS
     REPLAY_ERROR_TEAM,    // a trainer or team table entry outside its range, a trainer pic its side cannot draw, or a side without a mon
     REPLAY_ERROR_ORDER,   // an instruction that breaks the order rules (replay_stream.h)
@@ -107,7 +108,8 @@ bool32 Replay_IsLoaded(void);
 u32 Replay_GetTrainerPic(u32 battler, u32 fallback);
 
 // Called by UpdateHpTextInHealthbox (patch 0002): TRUE while a replay is loaded, so the near
-// side's healthbox shows its HP bar without numbers, as the far side's does.
+// side's healthbox shows its HP bar without numbers, as the far side's does. A live battle (#192)
+// shows the player's numbers, as the game does.
 bool32 Replay_HidesHpNumbers(void);
 
 #if TESTING
@@ -127,6 +129,12 @@ void ReplayTest_AtFrame(void);
 // Called when the outro sends the mon at a position (REPLAY_POSITION_*) back into its ball, before
 // the controller command.
 void ReplayTest_AtOutroReturn(u32 position);
+// Called on each frame the interpreter waits at the held end of a live stream (#192), before it
+// returns; a raise of the header's length there reaches the interpreter on the next frame.
+void ReplayTest_AtHeldEnd(void);
+// Called when the refusal screen of a refused part is up: the test checks the battle there and
+// leaves it.
+void ReplayTest_AtRefusal(void);
 #endif
 
 // Forgets the loaded replay; gReplayProgress stays readable.
@@ -135,20 +143,31 @@ void Replay_Unload(void);
 // For replay_setup.c: checks the stream and loads it into the interpreter.
 enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayEnd end);
 
-// What Replay_ValidateStream finds in a stream it lets through.
+// What the checks find in the instructions they let through, and what the next part of a live
+// stream starts from (#192).
 struct ReplayStreamFacts
 {
     u16 count;            // the instructions
-    u8 positionsOutAtEnd; // a bit for each REPLAY_POSITION_* whose battler is out at END, for the outro
+    u8 positionsOutAtEnd; // a bit for each REPLAY_POSITION_* whose battler is out after the last instruction, for the outro
+    u8 presence[4];       // where the battler of each REPLAY_POSITION_* is, for the order rules
+    bool8 introduced;     // the first instruction is INTRO
+    bool8 ended;          // the last instruction is END
 };
 
 // For the interpreter: Replay_Validate, which also gives the stream's facts (replay_stream_check.c).
+// It checks the header, the teams and the instructions the header's length holds.
 enum ReplayError Replay_ValidateStream(const volatile u8 *stream, u32 length, struct ReplayStreamFacts *facts);
+
+// Checks the instructions from byte from to byte to of a stream that Replay_ValidateStream let
+// through, a part the page appended to a live stream, with the facts of the instructions before
+// it, and adds the part's facts.
+enum ReplayError Replay_ValidatePart(const volatile u8 *stream, u32 from, u32 to, struct ReplayStreamFacts *facts);
 
 // Reads from a stream, which may lie in ROM (replay_stream.c). Numbers are little-endian.
 u32 Replay_ReadU16(const volatile u8 *bytes);
 u32 Replay_ReadU32(const volatile u8 *bytes);
 bool32 Replay_IsDouble(const volatile u8 *stream);
+bool32 Replay_IsLive(const volatile u8 *stream);
 const volatile u8 *Replay_GetTrainer(const volatile u8 *stream, u32 side);
 const volatile u8 *Replay_GetMon(const volatile u8 *stream, u32 side, u32 slot);
 bool32 Replay_HoldsMon(const volatile u8 *stream, u32 side, u32 slot);

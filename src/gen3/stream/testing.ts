@@ -1,6 +1,6 @@
 // Spec helpers: a stream model with full team tables around the instructions under test.
 import { encodeInstruction, encodeStream } from './encode'
-import { STREAM, STREAM_OFFSET } from './format'
+import { STREAM, STREAM_FLAG, STREAM_OFFSET } from './format'
 import type { Instruction, Party, Stream, StreamMon } from './instructions'
 
 export const DUGTRIO: StreamMon = {
@@ -75,12 +75,17 @@ export const streamWithLeads = (instructions: readonly Instruction[]): Stream =>
  * order rules: a stream the decoder must refuse.
  */
 export function rawBytes(stream: Stream): Uint8Array {
-  const tables = encodeStream({ ...stream, instructions: [{ op: 'end', outcome: 'tie' }] })
+  const tables = encodeStream({
+    ...stream,
+    live: false,
+    instructions: [{ op: 'end', outcome: 'tie' }],
+  })
   const body = stream.instructions.flatMap(encodeInstruction)
   const bytes = new Uint8Array(STREAM.tablesEnd + body.length)
   bytes.set(tables.subarray(0, STREAM.tablesEnd))
   bytes.set(body, STREAM.tablesEnd)
   new DataView(bytes.buffer).setUint32(STREAM_OFFSET.instructionsLength, body.length, true)
+  bytes[STREAM_OFFSET.flags] = stream.live === true ? STREAM_FLAG.live : 0
   return bytes
 }
 

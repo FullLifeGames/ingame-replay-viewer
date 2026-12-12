@@ -100,7 +100,8 @@ export function checkOrder({ battleType, instructions }: Checked): void {
   })
 }
 
-// Rule 5: the ops a TOGETHER plays. END is neither HIT nor HP, so none lies past the end.
+// Rule 5: the ops a TOGETHER plays. END and CHOOSE, which end what a stream holds (rule 9), are
+// neither HIT nor HP, so none lies past the end.
 function checkTogether(group: readonly Instruction[], where: string): void {
   if (group.length < 2) {
     const instructions = group.length === 1 ? 'instruction' : 'instructions'
@@ -116,7 +117,7 @@ function checkTogether(group: readonly Instruction[], where: string): void {
   if (again !== undefined) refuse(where, again, 'which it has named before')
 }
 
-// Rule 7: PRINT_WAIT sets the wait of the PRINT right after it.
+// Rule 7: PRINT_WAIT sets the wait of the PRINT right after it. Rule 9 puts an op after it.
 function checkPrintWait(next: Instruction | undefined, where: string): void {
   const op = next?.op ?? 'end'
   if (op !== 'print')

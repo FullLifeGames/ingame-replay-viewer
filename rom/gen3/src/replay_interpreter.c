@@ -6,14 +6,19 @@
 #include "battle_message.h"
 #include "battle_util.h"
 #include "line_break.h"
+#include "m4a.h"
+#include "main.h"
 #include "palette.h"
 #include "pokemon.h"
 #include "recorded_battle.h"
 #include "replay_interpreter.h"
 #include "replay_ops.h"
+#include "replay_refusal.h"
 #include "replay_stream.h"
+#include "scanline_effect.h"
 #include "test_runner.h"
 #include "text.h"
+#include "window.h"
 #include "constants/battle.h"
 #include "constants/characters.h"
 #include "constants/moves.h"
@@ -28,12 +33,18 @@
 // controller is busy, no text prints and no wait runs, it runs one step of the current op. An op that needs two
 // controller commands for one battler emits one, returns FALSE, and emits the other on its next
 // step. When an op returns TRUE, the next op starts on the next frame.
+//
+// A live stream (#192) grows while the battle plays. The instructions it holds end with CHOOSE
+// until its END (order rule 9), and the page appends the next part after the player's pick: its
+// bytes first, then the header's instructions length. At the end of what it holds the interpreter
+// reads that length on each frame and takes a part once the length grows (Replay_TakePart).
 
 struct ReplayState
 {
     const volatile u8 *stream;
     const volatile u8 *instructions;
-    u32 length;
+    u32 length; // the instructions the stream holds: the header's length when it was read last
+    u32 room;   // the instructions the stream has room for: the rest of the slot for a live stream
     u32 at;
     void (*upstreamIntro)(void);
     u16 wait;
@@ -42,8 +53,9 @@ struct ReplayState
     u8 step;
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
     u8 end; // enum ReplayEnd
-    u8 positionsOutAtEnd; // a bit for each REPLAY_POSITION_* whose battler is out at END
     bool8 loaded;
+    bool8 live;
+    struct ReplayStreamFacts facts; // of the instructions the stream holds, for its next part and the outro
 };
 
 static bool32 Op_End(const volatile u8 *operands, u32 step);
@@ -150,10 +162,13 @@ static const u32 sStatus1[] =
     [REPLAY_STATUS_TOX]  = STATUS1_TOXIC_POISON,
 };
 
+// length is the stream's room: the bytes written for a replay, the slot's whole stream for a live
+// stream, which grows into it.
 enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayEnd end)
 {
     struct ReplayStreamFacts facts;
     enum ReplayError error = Replay_ValidateStream(stream, length, &facts);
+    u32 offset;
 
     memset(&gReplayProgress, 0, sizeof(gReplayProgress));
     memset(&gReplayLive, 0, sizeof(gReplayLive));
@@ -162,10 +177,13 @@ enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayE
     if (error != REPLAY_ERROR_NONE)
         return error;
     gReplayProgress.total = facts.count;
-    sReplay.positionsOutAtEnd = facts.positionsOutAtEnd;
+    sReplay.facts = facts;
     sReplay.stream = stream;
-    sReplay.instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
+    offset = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
+    sReplay.instructions = stream + offset;
     sReplay.length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
+    sReplay.room = length - offset;
+    sReplay.live = Replay_IsLive(stream);
     sReplay.end = end;
     sReplay.printWait = B_WAIT_TIME_LONG;
     sReplay.loaded = TRUE;
@@ -178,10 +196,10 @@ bool32 Replay_IsLoaded(void)
 }
 
 // A replay carries HP as percentages, not as the mon's numbers, so it shows the HP bar alone on
-// both sides (docs/plan.md, "HP display").
+// both sides (docs/plan.md, "HP display"). A live stream carries the player's own numbers (#192).
 bool32 Replay_HidesHpNumbers(void)
 {
-    return sReplay.loaded;
+    return sReplay.loaded && !sReplay.live;
 }
 
 void Replay_Unload(void)
@@ -233,6 +251,51 @@ static bool32 Replay_WaitsForKOAnimation(u32 op, u32 step)
     return op != REPLAY_OP_PRINT || sReplay.lastOp != REPLAY_OP_FAINT;
 }
 
+// A refused part stops the battle: nothing of it runs from here on, and the refusal screen of the
+// boot (replay_refusal.c) names the reason. The battle's window buffers go first, so the screen's
+// window finds room in the heap.
+static void Replay_RefusePart(enum ReplayError error)
+{
+    gReplayProgress.error = error;
+    gBattleMainFunc = Replay_Hold;
+    gMain.callback1 = NULL;
+    SetHBlankCallback(NULL);
+    ScanlineEffect_Stop();
+    m4aMPlayAllStop();
+    FreeAllWindowBuffers();
+    SetMainCallback2(CB2_ReplayRefused);
+}
+
+// At the end of the instructions it holds: the same length in the header waits for the page's
+// next part, a longer one within the room is checked and taken, and a shorter one or one past the
+// room is refused as HEADER. A replay ends with END, which leaves this loop, so only a live stream
+// gets here.
+static bool32 Replay_TakePart(void)
+{
+    u32 length = Replay_ReadU32(sReplay.stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
+    enum ReplayError error;
+
+    if (length == sReplay.length)
+    {
+#if TESTING
+        ReplayTest_AtHeldEnd();
+#endif
+        return FALSE;
+    }
+    if (length < sReplay.length || length > sReplay.room)
+        error = REPLAY_ERROR_HEADER;
+    else
+        error = Replay_ValidatePart(sReplay.stream, sReplay.length, length, &sReplay.facts);
+    if (error != REPLAY_ERROR_NONE)
+    {
+        Replay_RefusePart(error);
+        return FALSE;
+    }
+    sReplay.length = length;
+    gReplayProgress.total = sReplay.facts.count;
+    return TRUE;
+}
+
 static void Replay_RunBattle(void)
 {
     const volatile u8 *instruction;
@@ -248,6 +311,8 @@ static void Replay_RunBattle(void)
         sReplay.wait--;
         return;
     }
+    if (sReplay.at == sReplay.length && !Replay_TakePart())
+        return;
     instruction = sReplay.instructions + sReplay.at;
     if (Replay_WaitsForKOAnimation(instruction[0], sReplay.step))
         return;
@@ -296,7 +361,7 @@ static bool32 Op_End(const volatile u8 *operands, u32 step)
     if (sReplay.end == REPLAY_EXIT_AT_END)
         gBattleMainFunc = Replay_Exit;
     else
-        Replay_StartOutro(operands[0], sReplay.positionsOutAtEnd);
+        Replay_StartOutro(operands[0], sReplay.facts.positionsOutAtEnd);
     return TRUE;
 }
 
@@ -389,7 +454,8 @@ bool32 Replay_PrintText(const volatile u8 *text, u32 frames)
     return TRUE;
 }
 
-// The instruction after the current one. The stream ends with END, so every other op has one.
+// The instruction after the current one. What the stream holds ends with END or, live, with CHOOSE
+// (order rule 9), so every other op has one.
 static const volatile u8 *GetNextInstruction(void)
 {
     const volatile u8 *instruction = sReplay.instructions + sReplay.at;

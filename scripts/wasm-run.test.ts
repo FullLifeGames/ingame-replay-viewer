@@ -1,5 +1,11 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
+import { readNumberDefine } from '../src/web/wasm/defines.ts'
+import { KEY, KEYINPUT, KEYS_MASK } from '../src/web/wasm/keys.ts'
+import { readerTree } from './rom-paths.ts'
 import { checkShots, SCREEN } from './rom-shot-probes.ts'
 import type { ProgressLayout } from './rom-shot-run.ts'
 import type { Scene } from './rom-shot-scenes.ts'
@@ -160,7 +166,7 @@ describe('playing a stream in the module', { timeout: PLAY_LIMIT }, () => {
   it('holds B from frame N on, by writing KEYINPUT before each frame, for a run that asks (#68)', async () => {
     const end = { ...playing(34), finished: true }
     const script = (frame: number) => ({ progress: frame < 6 ? playing(1) : end, colour: 0 })
-    const heldB = KEYS_UP & ~0x0002
+    const heldB = KEYS_UP & ~KEY.B
     const fromThree = fakeModule(script)
     const request = { stream: undefined, scenes: [], layout: LAYOUT }
     await playModule(fromThree.factory, { ...request, holdBFrom: 3 })
@@ -217,5 +223,33 @@ describe('the module a run plays', () => {
       module: '/repo/build/wasm/sanitize/irv-emerald.js',
       runDir: '/repo/build/wasm/sanitize/run',
     })
+  })
+})
+
+// keys.ts holds the numbers of include/gba/io_reg.h that the hosts write; the spec holds them
+// against the pinned tree, and skips without it.
+const IO_REG = join(readerTree(), 'include', 'gba', 'io_reg.h')
+
+describe.skipIf(!existsSync(IO_REG))('the keys against io_reg.h', () => {
+  const define = (name: string) => readNumberDefine(readFileSync(IO_REG, 'utf8'), 'io_reg.h', name)
+  const HEADER_NAMES: Record<keyof typeof KEY, string> = {
+    A: 'A_BUTTON',
+    B: 'B_BUTTON',
+    SELECT: 'SELECT_BUTTON',
+    START: 'START_BUTTON',
+    RIGHT: 'DPAD_RIGHT',
+    LEFT: 'DPAD_LEFT',
+    UP: 'DPAD_UP',
+    DOWN: 'DPAD_DOWN',
+    R: 'R_BUTTON',
+    L: 'L_BUTTON',
+  }
+
+  it('give KEYINPUT, KEYS_MASK and each key bit as the header does', () => {
+    expect(KEYINPUT).toBe(define('REG_BASE') + define('REG_OFFSET_KEYINPUT'))
+    expect(KEYS_MASK).toBe(define('KEYS_MASK'))
+    for (const [key, name] of Object.entries(HEADER_NAMES)) {
+      expect([key, KEY[key as keyof typeof KEY]]).toEqual([key, define(name)])
+    }
   })
 })

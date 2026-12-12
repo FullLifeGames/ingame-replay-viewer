@@ -2,8 +2,9 @@
 // extracted source before its build (scripts/live-client.ts). Served over plain HTTP on a port,
 // the pinned client would take its own origin for https://<host>, never load its options and
 // teams, and load its pictures, styles and scripts from Showdown's site; the rules point all of it
-// at the server that serves the client, add a link to the licences page to both footers, and let
-// the new client's top bar offer a name when the login knows nobody. Each rule counts its sites
+// at the server that serves the client, add a link to the licences page to both footers, let the
+// new client's top bar offer a name when the login knows nobody, and post the typed name with
+// the login (E8, E8b). Each rule counts its sites
 // per file at the pin and throws on another count, so a change upstream stops the fetch by name.
 // The rules quote short names and signatures of the client, no more.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -127,6 +128,21 @@ export const EDITS: readonly EditRule[] = [
     find: /(?<=PS\.user\.initializing = false;)(?=\s*return;)/g,
     put: ' PS.user.update(null);',
   },
+  {
+    id: 'E8',
+    words:
+      'The old client posts the typed name with its getassertion, so a reload takes the name back as typed',
+    files: { [`${SRC}/oldclient/client.js`]: 1 },
+    find: literal("act: 'getassertion',"),
+    put: "act: 'getassertion', name: name,",
+  },
+  {
+    id: 'E8b',
+    words: 'The new client posts the typed name with its getassertion, for the same reason',
+    files: { [`${SRC}/client-main.ts`]: 1 },
+    find: literal("'getassertion', { userid, challstr"),
+    put: "'getassertion', { userid, name, challstr",
+  },
 ]
 
 /** `text` with every site of `rule` replaced, and the number of sites. */
@@ -155,10 +171,12 @@ export function applyEdits(texts: ReadonlyMap<string, string>): Map<string, stri
 }
 
 /** Applies the edit list to the checkout at `root`, writing no file unless every rule holds; a
- * missing file fails by name in applyEdits. */
-export function editClient(root: string): void {
+ * missing file fails by name in applyEdits. Returns the rules it applied: each one found exactly
+ * the counts of its table, or applyEdits threw. */
+export function editClient(root: string): readonly EditRule[] {
   const files = new Set(EDITS.flatMap((rule) => Object.keys(rule.files)))
   const present = [...files].filter((file) => existsSync(join(root, file)))
   const texts = new Map(present.map((file) => [file, readFileSync(join(root, file), 'utf8')]))
   for (const [file, text] of applyEdits(texts)) writeFileSync(join(root, file), text)
+  return EDITS
 }
