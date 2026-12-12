@@ -8,9 +8,8 @@ import { join } from 'node:path'
 import { PICKED_TEAM_PATH, PRACTICE_TEAMS_PATH } from '../src/web/practice/live-names.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
 import { listen, pipeUpgrade } from './live-pipe.ts'
+import { ASSETS } from './live-serve-routes.ts'
 import type { PackedTeam } from './live-teams.ts'
-
-const ASSETS = 'assets/'
 
 /** The stand-in's file for a path: its page at / and at each battle's address, or an asset. */
 function standInFile(path: string | undefined, folder: string): string | undefined {

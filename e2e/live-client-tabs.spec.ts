@@ -180,19 +180,22 @@ for (const client of ['old', 'new'] as const) {
 
   // Finding of 12.12.2026: the claim holder closes while a menu is open, the page says "You closed
   // your Showdown tab." and disables its buttons, and the first tab, which could take over, writes
-  // only on a message of its own client, so no press reaches it. test.fail turns this red once
-  // src/web/addon/ lets a tab take over from a closed one with no new message.
-  test(`the first tab takes over when the second closes in the ${client} client`, async ({
+  // only on a message of its own client, so no press reaches it. The run pins that state with
+  // passing checks. #193 flips it when the take-over lands: the sentence then leaves SAID.closed
+  // and a button opens, and `pressFrom(p, room, s1)` is the check to put back.
+  test(`the first tab does not yet take over when the second closes in the ${client} client`, async ({
     browser,
   }) => {
-    test.fail(true, 'the page waits for a take-over that no press can trigger (#196 finding)')
     test.setTimeout(240_000)
     const { tabs, showdown, s1, room, p } = await begin(browser, client)
     try {
       const second = await showdown.reopen(tabs, room, NAME)
       await showdown.close(second)
-      await p.locator(ENABLED).first().waitFor({ timeout: 20_000 })
-      await pressFrom(p, room, s1)
+      await expect(p.locator('#sentence')).toHaveText(SAID.closed, { timeout: 20_000 })
+      await expect(p.locator(ENABLED)).toHaveCount(0, { timeout: 20_000 })
+      await p.waitForTimeout(20_000)
+      await expect(p.locator('#sentence')).toHaveText(SAID.closed)
+      await expect(p.locator(ENABLED)).toHaveCount(0)
     } finally {
       // The server joins the player's name to a battle it left, so the next test starts clean.
       await forfeit(s1, client, room)

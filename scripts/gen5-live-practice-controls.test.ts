@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import type * as LivePage from './gen5-live-page.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearControls, playFrames, tapPick } from './gen5-live-practice-controls'
@@ -90,7 +91,8 @@ function fakePage(): Page {
   } as unknown as Page
 }
 
-vi.mock('./gen5-live-page.ts', () => ({
+vi.mock('./gen5-live-page.ts', async (original) => ({
+  ...(await original<typeof LivePage>()),
   livePage: (page: Page) => ({
     frames: () => page.evaluate(() => (globalThis as unknown as { gen5: unknown }).gen5),
   }),

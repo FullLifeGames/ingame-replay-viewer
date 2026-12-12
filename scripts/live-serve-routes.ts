@@ -13,7 +13,7 @@ import { addonHeader, plainHost } from './live-addon.ts'
 const LIVE_PREFIX = LIVE_PAGE_PATH
 /** The bare live page beside the Gen 5 page, for the practice battle's e2e (D10). */
 const BARE_PAGE = 'text.html'
-const ASSETS = 'assets/'
+export const ASSETS = 'assets/'
 const ADDON_PATH = `${LIVE_PREFIX}${ADDON_SCRIPT}`
 
 export interface LiveRoutesOptions {

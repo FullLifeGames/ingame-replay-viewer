@@ -4,16 +4,13 @@
 // choice, the pick's line names what the page had: the waits, the presses and the page's state.
 import type { Page } from '@playwright/test'
 
-import { waitFrames } from './gen5-live-page.ts'
+import { LOOK_MS, TOUCH_FRAMES, waitFrames } from './gen5-live-page.ts'
 import { log } from './gen5-page.ts'
 
 /** The longest wait for the crashed tab's close and for the page to show with focus. */
 const READY_MS = 30_000
 /** Frames the game plays before the first tap. */
 const READY_FRAMES = 120
-const LOOK_MS = 100
-/** Frames a tap is held (scripts/gen5-live-page.ts, TOUCH_FRAMES). */
-export const HELD_FRAMES = 10
 
 /** The page as a tap meets it: shown, focused, and the presses its canvas and others got. */
 export interface PageTouch {
@@ -118,7 +115,7 @@ export function pressLine(
   const down = after.down - before.down
   const up = after.up - before.up
   const parts = [
-    `the canvas got ${String(down)} of ${String(taps)} presses and ${String(up)} releases, ${String(HELD_FRAMES)} frames held`,
+    `the canvas got ${String(down)} of ${String(taps)} presses and ${String(up)} releases, ${String(TOUCH_FRAMES)} frames held`,
   ]
   const elsewhere = after.elsewhere - before.elsewhere
   if (elsewhere > 0) parts.push(`${String(elsewhere)} went elsewhere`)

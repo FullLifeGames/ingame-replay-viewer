@@ -194,6 +194,10 @@ describe('the licences page', () => {
     expect(html).toContain(`${VIEWER_REPOSITORY}/tree/${BUILD}`)
     const unknown = { ...readClientLicences(paths, clean), build: { unknown: 'changes' as const } }
     expect(clientLicencesHtml(unknown)).toContain('The build ran from a tree with changes')
+    const noGit = { ...readClientLicences(paths, clean), build: { unknown: 'no git' as const } }
+    expect(clientLicencesHtml(noGit)).toContain(
+      "The build could not read the viewer's commit with git, so this page names no commit for it.",
+    )
   })
 
   it('names no commit and says why for a tree with changes or without git', () => {

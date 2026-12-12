@@ -9,16 +9,11 @@
 import type { Page } from '@playwright/test'
 
 import { pointOf, type Tap } from './gen5-live-keys.ts'
-import { livePage } from './gen5-live-page.ts'
-import { HELD_FRAMES } from './gen5-live-practice-touch.ts'
+import { KEY_FRAMES, livePage, LOOK_MS, SCREEN_FRAMES, TOUCH_FRAMES } from './gen5-live-page.ts'
 import { log } from './gen5-page.ts'
 
-/** Frames after a tap that opens the next screen, and after the last (gen5-live-page.ts, tapAll). */
-const SCREEN_FRAMES = 150
-const LAST_FRAMES = 30
 /** How long the frames may stand still before the run looks at EmulatorJS's controls. */
 const STALL_MS = 60_000
-const LOOK_MS = 100
 
 /** What of EmulatorJS's own stood in the game's way. */
 type Found = 'paused' | 'bar' | 'popup' | 'context'
@@ -144,7 +139,7 @@ function underInPage([x, y]: readonly [number, number]): Under {
 }
 
 /** Taps each button alone: the move, EmulatorJS's controls closed, then a press held for
- * HELD_FRAMES when the game's canvas lies under the point. Gives one line per tap; a tap whose
+ * TOUCH_FRAMES when the game's canvas lies under the point. Gives one line per tap; a tap whose
  * point another element covers is not pressed, and the taps end there. */
 export async function tapPick(p: Page, taps: readonly Tap[]): Promise<string[]> {
   const hits: string[] = []
@@ -161,9 +156,9 @@ export async function tapPick(p: Page, taps: readonly Tap[]): Promise<string[]> 
     const closed = found.includes('bar') ? " after closing EmulatorJS's control bar" : ''
     hits.push(`${tap.name} on ${under.name}${closed}`)
     await p.mouse.down()
-    await playFrames(p, HELD_FRAMES)
+    await playFrames(p, TOUCH_FRAMES)
     await p.mouse.up()
-    await playFrames(p, i < taps.length - 1 ? SCREEN_FRAMES : LAST_FRAMES)
+    await playFrames(p, i < taps.length - 1 ? SCREEN_FRAMES : KEY_FRAMES)
   }
   return hits
 }

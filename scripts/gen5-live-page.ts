@@ -23,11 +23,11 @@ import { hook } from './gen5-moment-follow.ts'
 const PRESS_MS = 120
 /** Frames after a key, after an A or a tap that may open the next screen, and the frames a touch
  * is held (the spike's, #175). */
-const KEY_FRAMES = 30
-const SCREEN_FRAMES = 150
-const TOUCH_FRAMES = 10
+export const KEY_FRAMES = 30
+export const SCREEN_FRAMES = 150
+export const TOUCH_FRAMES = 10
 /** Wall time between two looks at the page. */
-const LOOK_MS = 100
+export const LOOK_MS = 100
 
 /** The page's live hook and the emulator's frames, from the run. */
 export const livePage = (page: Page) => ({
