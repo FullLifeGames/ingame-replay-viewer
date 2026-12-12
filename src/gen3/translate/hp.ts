@@ -11,10 +11,11 @@
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
-import type { PokemonRef } from '../../script/types'
+import type { Effect, PokemonRef } from '../../script/types'
 import type { Anim } from '../stream/instructions'
+import { Gen3Error, logLineOf } from '../errors'
 import { moveOf } from '../tables/lookup'
-import { healed, hpSet, hurt, isTrapping, wishCameTrue } from '../text/phrases-hp'
+import { healed, hpSet, hurt, isGrassyHeal, isTrapping, wishCameTrue } from '../text/phrases-hp'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { hit, hitLines } from './hits'
 import { itemPopUp, shownBefore } from './items'
@@ -28,6 +29,8 @@ type Step = 'say' | 'hit' | 'bar' | 'cure' | Anim
 const SAY_HIT_BAR: readonly Step[] = ['say', 'hit', 'bar']
 const SAY_BAR: readonly Step[] = ['say', 'bar']
 const BAR_SAY: readonly Step[] = ['bar', 'say']
+/** `BattleScript_GrassyTerrainHeals`: the animation, the line, then the bar (#197). */
+const GRASSY_HEAL: readonly Step[] = ['simpleHeal', 'say', 'bar']
 
 /**
  * By the cause's id; a trapping move plays its turn's animation (`trapTurn`), then says it; every
@@ -105,8 +108,8 @@ function moveHit(event: DamageEvent, ctx: Context): void {
 }
 
 /**
- * A held item heals as `itemHeal` says; Wish plays and names its wisher. A heal of a Pokémon that
- * stands nowhere, as Revival Blessing's on the bench, prints its line alone (#163).
+ * A held item heals as `itemHeal` says; Wish plays and names its wisher; Grassy Terrain's heal
+ * plays its animation first. A heal of a Pokémon off the field prints its line alone (`benchHeal`).
  */
 export function heal(event: HealEvent, ctx: Context): void {
   const { who, cause, wisher } = event
@@ -116,7 +119,7 @@ export function heal(event: HealEvent, ctx: Context): void {
   }
   const text = healed(ctx.mon(who), cause, event.source && ctx.mon(event.source))
   if (ctx.active.find(who) === undefined) {
-    ctx.print(event.line, text)
+    benchHeal(event, text, ctx)
   } else if (wisher !== undefined) {
     play(['wishHeal', 'say', 'bar'], event, ctx, wishCameTrue(ctx.mon(wisher)))
     ctx.print(event.line, text)
@@ -124,9 +127,48 @@ export function heal(event: HealEvent, ctx: Context): void {
     // The heal Z-Memento leaves (`BattleScript_HealReplacementZMove`); `zEffectAhead` takes the rest.
     play(['wishHeal', 'say', 'bar'], event, ctx, zHpTrap(ctx.mon(who)))
   } else {
-    const steps = cause?.kind === 'item' ? itemHeal(event, cause.name, ctx) : BAR_SAY
+    const steps = healSteps(event, ctx)
     play(curesStatus(event, ctx) ? cureAfterBar(steps) : steps, event, ctx, text)
   }
+}
+
+/** The steps of a plain heal, by its cause. */
+function healSteps(event: HealEvent, ctx: Context): readonly Step[] {
+  const { cause } = event
+  if (cause?.kind === 'item') return itemHeal(event, cause.name, ctx)
+  return isGrassyHeal(cause) ? GRASSY_HEAL : BAR_SAY
+}
+
+/**
+ * Whether the last line of `who` before the event in hand is its faint: no switch-in or heal of it
+ * came after. Revival Blessing, and any heal of a fainted Pokémon, lands there.
+ */
+function faintedBefore(who: PokemonRef, ctx: Context): boolean {
+  const last = ctx.script.events
+    .slice(0, ctx.at)
+    .findLast(
+      (event) =>
+        (event.kind === 'faint' || event.kind === 'switchIn' || event.kind === 'heal') &&
+        sameMon(event.who, who),
+    )
+  return last?.kind === 'faint'
+}
+
+/** Revival Blessing's heal, whose Pokémon can have fainted under a disguise's name. */
+const isRevival = (cause: Effect | undefined) => toID(cause?.name ?? '') === 'revivalblessing'
+
+/**
+ * The heal of a Pokémon that stands nowhere prints its line alone (#163): Revival Blessing's, on a
+ * Pokémon that fainted. Any other heal of one off the field is a state the backend does not know
+ * and fails by its log line (#197).
+ */
+function benchHeal(event: HealEvent, text: PrintText, ctx: Context): void {
+  const { who, line } = event
+  if (!isRevival(event.cause) && !faintedBefore(who, ctx)) {
+    const at = logLineOf(line, who, ctx.revealed(who))
+    throw new Gen3Error(`the heal on ${at} names a Pokémon that is off the field and did not faint`)
+  }
+  ctx.print(line, text)
 }
 
 /** Whether the heal's HP shows no status while its Pokémon had one; no move is named. */

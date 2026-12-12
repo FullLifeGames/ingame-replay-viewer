@@ -3,7 +3,7 @@
 // dropped. Both game backends call them, so a detail reads alike in Emerald and Black 2, and the
 // pages show it as it is. A detail names things as the visitor knows them: by the dex's names,
 // never by a constant of the game or an ID of Showdown's protocol.
-import { Dex, toID } from '@pkmn/dex'
+import { Dex, type StatID, toID } from '@pkmn/dex'
 
 /**
  * The IDs that Showdown's protocol writes for an effect and that the dex does not name: a Mimicry
@@ -59,12 +59,19 @@ function countWords({ name, count, fallen }: Counted): string {
   return fallen ? fallenWords(name, count) : `${name}'s count of ${count}`
 }
 
-/** An ability that raises one stat (`quarkdrivespe`, `protosynthesisatk`), or undefined. */
-function raised(id: string): { readonly ability: string; readonly stat: string } | undefined {
-  const stat = Dex.stats.ids().find((each) => id.endsWith(each))
-  if (stat === undefined) return undefined
-  const ability = Dex.abilities.get(id.slice(0, -stat.length))
-  return ability.exists ? { ability: ability.name, stat: Dex.stats.names[stat] } : undefined
+/**
+ * An ability that raises one stat (`quarkdrivespe`, `protosynthesisatk`), or undefined: the ability,
+ * the stat's name in words, and the stat's id.
+ */
+export function raised(
+  id: string,
+): { readonly ability: string; readonly stat: string; readonly statId: StatID } | undefined {
+  const statId = Dex.stats.ids().find((each) => id.endsWith(each))
+  if (statId === undefined) return undefined
+  const ability = Dex.abilities.get(id.slice(0, -statId.length))
+  return ability.exists
+    ? { ability: ability.name, stat: Dex.stats.names[statId], statId }
+    : undefined
 }
 
 /** `name` without a kind before a colon: `pokemon: Mimikyu-Busted` as `Mimikyu-Busted`. */

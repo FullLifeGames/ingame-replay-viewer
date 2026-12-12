@@ -84,7 +84,7 @@ const SINGLE_TURN_ANIM: Partial<Readonly<Record<string, Anim>>> = {
 }
 
 export function effectStart(event: EventOf<'effectStart'>, ctx: Context): void {
-  if (dynamaxStart(event, ctx)) return
+  if (ctx.playedAhead.has(event) || dynamaxStart(event, ctx)) return
   const { who, effect, line } = event
   const volatile = VOLATILES[toID(effect.name)]
   if (volatile !== undefined) {

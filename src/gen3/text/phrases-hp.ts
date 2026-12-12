@@ -72,6 +72,10 @@ export const HP_TEMPLATES = {
   abilityHeal: tagged('STRINGID_PKMNRESTOREDHPUSING', (who: Mon) => {
     return `${nameAtStart(who)} had its HP restored.`
   }),
+  // `BattleScript_GrassyTerrainHeals` (#197), with the healed Pokémon as B_ATK.
+  grassyHeal: tagged('STRINGID_GRASSYTERRAINHEALS', (who: Mon) => {
+    return `${nameAtStart(who)} is healed by the grassy terrain!`
+  }),
   wish: tagged(
     'STRINGID_PKMNWISHCAMETRUE',
     (wisher: Mon) => `${ownerAtStart(wisher)} wish came true!`,
@@ -123,11 +127,16 @@ export function hurt(who: Mon, cause: Effect, source: Mon | undefined): Phrase {
   return ownPhrase(own, `damage from ${effectWords(cause.name)}`)
 }
 
+/** Whether the heal's cause is Grassy Terrain's heal each turn. */
+export const isGrassyHeal = (cause: Effect | undefined) =>
+  toID(cause?.name ?? '') === 'grassyterrain'
+
 /**
  * A heal: by an item, by draining `source`, by an ability, or else plain. Wish prints
  * `wishCameTrue` first and then this line, as the game does.
  */
 export function healed(who: Mon, cause: Effect | undefined, source: Mon | undefined): string {
+  if (isGrassyHeal(cause)) return HP_TEMPLATES.grassyHeal.render(who)
   if (cause?.kind === 'item') return HP_TEMPLATES.leftovers.render(who, itemName(cause.name))
   if (cause?.kind === 'ability') return HP_TEMPLATES.abilityHeal.render(who)
   if (cause?.name === 'drain' && source !== undefined) return HP_TEMPLATES.drained.render(source)

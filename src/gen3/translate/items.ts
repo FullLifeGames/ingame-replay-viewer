@@ -44,6 +44,7 @@ import {
 } from '../text/phrases-items'
 import { type Context, type EventOf, type HitStage, sameMon } from './context'
 import { sayAtHit } from './hits'
+import { startedByItem } from './paradox'
 
 /** The expansion's number of the item, or undefined for an item it lacks. */
 function numberOf(name: string): number | undefined {
@@ -198,14 +199,20 @@ const healsBy = (next: ScriptEvent | undefined, who: PokemonRef, name: string) =
 
 /**
  * An item used up for what the next line does: the stat changes @pkmn gives it (`boosts`), the
- * reset of the lowered stages that names it (White Herb), or the heal that names it (Berry Juice,
- * `BattleScript_ItemHealHP_RemoveItem`).
+ * reset of the lowered stages that names it (White Herb), the heal that names it (Berry Juice,
+ * `BattleScript_ItemHealHP_RemoveItem`), or the activation of an ability it starts (Booster Energy,
+ * `BattleScript_BoosterEnergy`, #197).
  */
 function usedForNext(event: EventOf<'itemEnd'>, ctx: Context): boolean {
   if (!usedUp(event)) return false
   const next = ctx.near(1)
   const resets = next?.kind === 'negativeStatReset' && sameMon(next.who, event.who)
-  return resets || healsBy(next, event.who, event.item) || Boolean(Dex.items.get(event.item).boosts)
+  return (
+    resets ||
+    startedByItem(next, event.who) ||
+    healsBy(next, event.who, event.item) ||
+    Boolean(Dex.items.get(event.item).boosts)
+  )
 }
 
 /**

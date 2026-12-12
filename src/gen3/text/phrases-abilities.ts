@@ -6,10 +6,11 @@
 // lasting form changes say theirs around the change (#171): Battle Bond's two lines
 // (`BattleScript_BattleBondActivatesOnMoveEndAttacker`), Disguise's busted line
 // (`BattleScript_BattlerFormChangeDisguise`), and Zero to Hero's at the next switch-in
-// (`BattleScript_ZeroToHeroActivates`).
+// (`BattleScript_ZeroToHeroActivates`). Quark Drive and Protosynthesis say the terrain's or the
+// sun's line, and Booster Energy its own (#197).
 import { toID } from '@pkmn/dex'
 
-import { type Mon, nameAtStart, nameInside, ownerAtStart } from './names'
+import { abilityName, itemName, type Mon, nameAtStart, nameInside, ownerAtStart } from './names'
 import { tagged } from './template'
 
 export const ABILITY_TEMPLATES = {
@@ -35,6 +36,19 @@ export const ABILITY_TEMPLATES = {
   disguiseBusted: tagged('STRINGID_PKMNDISGUISEWASBUSTED', (who: Mon) => {
     return `${ownerAtStart(who)} disguise was busted!`
   }),
+  // The holder as B_SCR, named inside the line; the lines come after its pop-up (#197).
+  quarkDrive: tagged('STRINGID_ELECTRICTERRAINACTIVATEDABILITY', (who: Mon) => {
+    return `The Electric Terrain activated ${nameInside(who)}'s Quark Drive!`
+  }),
+  protosynthesis: tagged('STRINGID_SUNLIGHTACTIVATEDABILITY', (who: Mon) => {
+    return `The harsh sunlight activated ${nameInside(who)}'s Protosynthesis!`
+  }),
+  boosterEnergy: tagged(
+    'STRINGID_BOOSTERENERGYACTIVATES',
+    (who: Mon, item: string, ability: string) => {
+      return `${nameAtStart(who)} used its ${item} to activate ${ability}!`
+    },
+  ),
   zeroToHero: tagged('STRINGID_ZEROTOHEROTRANSFORMATION', (who: Mon) => {
     return `${nameAtStart(who)} underwent a heroic transformation!`
   }),
@@ -53,6 +67,14 @@ const ACTED: Readonly<Record<string, (who: Mon) => string>> = {
 export function abilityActed(who: Mon, ability: string): string | undefined {
   return ACTED[toID(ability)]?.(who)
 }
+
+/** The line of the terrain or the sun that woke `who`'s Quark Drive or Protosynthesis. */
+export const paradoxActivated = (who: Mon, ability: string) =>
+  toID(ability) === 'quarkdrive' ? A.quarkDrive.render(who) : A.protosynthesis.render(who)
+
+/** `who` used its `item` to activate `ability`. */
+export const boosterActivated = (who: Mon, item: string, ability: string) =>
+  A.boosterEnergy.render(who, itemName(item), abilityName(ability))
 
 /** `who` turned into a copy of `into` by Imposter. */
 export const imposterTransformed = (who: Mon, into: Mon) => A.imposter.render(who, into)

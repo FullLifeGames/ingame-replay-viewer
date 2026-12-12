@@ -140,6 +140,22 @@ describe('the effect rules of a Pokémon', () => {
     ])
   })
 
+  // Showdown's Protosynthesis and Quark Drive, as Booster Energy starts them (#197).
+  it('reads an activation from Booster Energy as an event with its mark', () => {
+    const script = scriptOf('|-activate|p1a: Dugtrio|ability: Quark Drive|[fromitem]')
+
+    expect(script.dropped.filter(({ line }) => line >= NEXT)).toEqual([])
+    expect(eventsAt(script, NEXT)).toEqual([
+      {
+        kind: 'effectActivate',
+        line: NEXT,
+        who: DUGTRIO,
+        effect: { name: 'Quark Drive', kind: 'ability' },
+        fromItem: true,
+      },
+    ])
+  })
+
   it("drops Skill Swap's activation, whose abilities no event holds yet", () => {
     const line = '|-activate|p1a: Dugtrio|Skill Swap|Arena Trap|Sand Stream|[of] p2a: Tyranitar'
 

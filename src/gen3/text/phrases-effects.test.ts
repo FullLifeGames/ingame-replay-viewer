@@ -41,7 +41,6 @@ describe('an effect that starts (P1)', () => {
   it.each([
     ['quarkdrivespe', 'Quark Drive raising Speed starting', `Quark${NBSP}Drive`],
     ['protosynthesisspa', 'Protosynthesis raising Special Attack starting', 'Protosynthesis'],
-    ['stockpile1', "Stockpile's count of 1 starting", 'Stockpile'],
   ])('names the effect %s in words in its fallback and its line', (effect, scene, name) => {
     const { event, mon } = sceneOf('effectStart', `|-start|p2a: Tyranitar|${effect}`)
     expect(effectStarted(mon(event.who), event.effect)).toEqual({

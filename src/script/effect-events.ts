@@ -34,7 +34,8 @@ export interface EffectEndEvent extends Caused, Hit {
  * the parser reads it as `-activate||move: Splash`, and the game says "But nothing happened!".
  * An item that acts as it is used up carries `[consumed]` (Custap Berry, after its `[eat]`).
  * `source` is the Pokémon of `[of]`, such as the target of Trick. `item` is the item the effect
- * names, such as the one Poltergeist attacks with.
+ * names, such as the one Poltergeist attacks with. `fromItem` marks an ability that Booster Energy
+ * started.
  */
 export interface EffectActivateEvent extends Hit {
   readonly kind: 'effectActivate'
@@ -45,6 +46,8 @@ export interface EffectActivateEvent extends Hit {
   readonly item?: string
   readonly damage?: true
   readonly consumed?: true
+  /** Booster Energy started the ability (`[fromitem]`, Quark Drive and Protosynthesis). */
+  readonly fromItem?: true
 }
 
 /** `who` turns into a copy of `into`: by the move Transform, or by its cause (Imposter). */

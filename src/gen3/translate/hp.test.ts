@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { phraseDetail } from '../../script/details'
+import { Gen3Error } from '../errors'
 import { NEXT } from '../../script/testing'
 import { itemOf, moveOf } from '../tables/lookup'
 import { gen9SceneOf, plain, sceneOf, streamOfLog } from '../testing'
@@ -155,6 +156,83 @@ describe('heals', () => {
     )
     const heal = scene.steps.filter((_, index) => scene.lines[index] === NEXT + 4)
     expect(heal).toEqual(["The opposing Tyranitar's HP was restored."])
+  })
+})
+
+// `BattleScript_GrassyTerrainHeals`: the heal animation, the line, then the bar (#197).
+describe('the heal of Grassy Terrain', () => {
+  it('plays the animation and says the terrain healed it before the bar', () => {
+    const scene = gen9SceneOf('|turn|2', '|-heal|p1a: Dugtrio|60/100|[from] Grassy Terrain')
+    expect(scene.steps).toEqual([
+      { op: 'anim', side: 'near', anim: 'simpleHeal' },
+      'Dugtrio is healed by the grassy terrain!',
+      hp('near', 60),
+    ])
+    expect(scene.fallbacks).toEqual([])
+  })
+
+  it('keeps the status icon after the bar', () => {
+    const scene = gen9SceneOf(
+      '|turn|2',
+      '|-status|p1a: Dugtrio|brn',
+      '|-heal|p1a: Dugtrio|60/100|[from] Grassy Terrain',
+    )
+    const heal = scene.steps.filter((_, index) => scene.lines[index] === NEXT + 2)
+    expect(heal.slice(-2)).toEqual([
+      hp('near', 60),
+      { op: 'status', side: 'near', slot: 0, status: 'none' },
+    ])
+  })
+})
+
+// A heal of a Pokémon off the field is Revival Blessing's, on a Pokémon that fainted (#163); any
+// other bench heal names a state the script does not know, so it fails by its log line (#197).
+describe('a heal of a Pokémon off the field', () => {
+  const FAINT = [
+    '|-damage|p2a: Tyranitar|0 fnt',
+    '|faint|p2a: Tyranitar',
+    '|switch|p2a: Metagross|Metagross|100/100',
+  ]
+
+  it('prints the line alone for a fainted Pokémon, whatever the cause', () => {
+    const scene = gen9SceneOf(
+      '|turn|2',
+      ...FAINT,
+      '|-heal|p2: Tyranitar|50/100|[from] move: Healing Wish',
+    )
+    const heal = scene.steps.filter((_, index) => scene.lines[index] === NEXT + 4)
+    expect(heal).toEqual(["The opposing Tyranitar's HP was restored."])
+  })
+
+  // gen9challengecup6v6--48: the Zorua fainted in its disguise's name, so no faint names it.
+  it("prints Revival Blessing's line alone for a Pokémon whose faint the log hides", () => {
+    const scene = gen9SceneOf(
+      '|turn|2',
+      '|switch|p2a: Metagross|Metagross|100/100',
+      '|-heal|p2: Tyranitar|50/100|[from] move: Revival Blessing',
+    )
+    expect(scene.steps.filter((_, index) => scene.lines[index] === NEXT + 2)).toEqual([
+      "The opposing Tyranitar's HP was restored.",
+    ])
+  })
+
+  it('refuses a heal of a benched Pokémon that never fainted, by its log line', () => {
+    const lines = [
+      '|turn|2',
+      '|switch|p2a: Metagross|Metagross|100/100',
+      '|-heal|p2: Tyranitar|50/100|[from] move: Healing Wish',
+    ]
+    expect(() => gen9SceneOf(...lines)).toThrow(/log line \d+ \(the far side's Tyranitar\)/)
+  })
+
+  it('refuses a second heal of a Pokémon the first one revived', () => {
+    const lines = [
+      '|turn|2',
+      ...FAINT,
+      '|-heal|p2: Tyranitar|50/100|[from] move: Revival Blessing',
+      '|-heal|p2: Tyranitar|90/100|[from] move: Healing Wish',
+    ]
+    expect(() => gen9SceneOf(...lines)).toThrow(Gen3Error)
   })
 })
 

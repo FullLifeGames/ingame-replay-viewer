@@ -109,6 +109,7 @@ function activation(input: ActivateInput): EffectActivateEvent {
     ...(source ? { source } : {}),
     ...(kwArgs.item ? { item: kwArgs.item } : {}),
     ...flagsOf(kwArgs, ['damage', 'consumed']),
+    ...(kwArgs.fromitem ? { fromItem: true as const } : {}),
   }
 }
 
@@ -159,7 +160,7 @@ export const EFFECT_RULES = {
   // and Symbiosis into `[item]`.
   '|-activate|': {
     arity: 3,
-    reads: ['of', 'damage', 'consumed', 'ability', 'ability2', 'item'],
+    reads: ['of', 'damage', 'consumed', 'ability', 'ability2', 'item', 'fromitem'],
     // Tested by the key, as `unreadPart` tests: Skill Swap's bare line sets it with no value.
     unsupported: activationUnsupported,
     build: (input) => {

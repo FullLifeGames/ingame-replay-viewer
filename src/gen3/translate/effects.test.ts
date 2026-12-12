@@ -296,3 +296,24 @@ describe('Doom Desire', () => {
     expect(fallbacksOf(...lines)).toEqual([])
   })
 })
+
+// `STRINGID_PKMNSTOCKPILED` names the count at the start; `STRINGID_STOCKPILEDEFFECTWOREOFF` ends
+// it, said where the log puts the end (#197).
+describe('Stockpile', () => {
+  it('says the count it stockpiled, and its end', () => {
+    const lines = [
+      '|-start|p1a: Dugtrio|stockpile2',
+      '|-end|p1a: Dugtrio|Stockpile',
+      '|-start|p2a: Tyranitar|stockpile1',
+    ]
+    const texts = sceneOf(...lines)
+      .map(plain)
+      .filter((step) => typeof step === 'string')
+    expect(texts).toEqual([
+      'Dugtrio stockpiled 2!',
+      "Dugtrio's stockpiled effect wore off!",
+      'The opposing Tyranitar stockpiled 1!',
+    ])
+    expect(fallbacksOf(...lines)).toEqual([])
+  })
+})
