@@ -2,6 +2,7 @@
 // of the team members, the active Pokémon, and the output with its fallbacks. Handlers read and
 // write it; the rules of each scene live in their own modules.
 import type { BattleScript, ScriptEvent } from '../../script/events'
+import { HP_SCALE } from '../../script/hp-scale'
 import type { PlacedRef, PokemonRef, Side, TeamMember } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { type Fallback, type Noted, sharedSlotGap } from '../fallbacks'
@@ -105,6 +106,17 @@ export interface Player {
   readonly avatar: string | undefined
 }
 
+/** How a translation differs for a live battle (#192). */
+export interface TranslateOptions {
+  /**
+   * The real maximum HP of each near team member by team index: the near side's HP then plays on
+   * it and the foe's on `HP_SCALE`, as in Black 2 (#177).
+   */
+  readonly nearMaxHp?: readonly number[]
+  /** The battle goes on: a log with no result ends the translation where it is, with no END. */
+  readonly live?: boolean
+}
+
 export class Context {
   readonly instructions: Placed[] = []
   private sink: Placed[] = this.instructions
@@ -149,9 +161,12 @@ export class Context {
   /** The spread moves of `script`, whose events stand in the game's order (`spread-order.ts`). */
   readonly spreads: Spreads
 
-  constructor(script: BattleScript, spreads: Spreads = new Map()) {
+  readonly options: TranslateOptions
+
+  constructor(script: BattleScript, spreads: Spreads = new Map(), options: TranslateOptions = {}) {
     this.script = script
     this.spreads = spreads
+    this.options = options
     const nameTeam = (side: Side) =>
       script.teams[side].map((member, index) => {
         const named = nameMon(side, member)
@@ -192,6 +207,11 @@ export class Context {
 
   note(line: number, fallback: Noted | undefined): void {
     if (fallback !== undefined) this.fallbacks.push({ line, ...fallback })
+  }
+
+  /** The HP a team member plays on: its real maximum HP for a near one a live battle gave. */
+  hpScale(ref: PokemonRef): number {
+    return (ref.side === 'near' ? this.options.nearMaxHp?.[ref.index] : undefined) ?? HP_SCALE
   }
 
   /** The team member as names and the party table show it. */

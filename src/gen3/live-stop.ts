@@ -20,3 +20,30 @@ export class LiveStopError extends Gen3Error {
     this.stop = stop
   }
 }
+
+/** Why a battle cannot start live in Emerald: a double, or a log not at turn 1. */
+export class LiveStartError extends Gen3Error {
+  override name = 'LiveStartError'
+}
+
+/** Where the new translation parted from the one the game plays. */
+export interface ChangeStop {
+  /** The instruction's number in the translation, from 1. */
+  readonly number: number
+  readonly op: string
+  readonly gone: boolean
+}
+
+/** The stop of a live battle whose log changed an instruction the game played already. */
+export class LiveChangedError extends Gen3Error {
+  override name = 'LiveChangedError'
+  readonly stop: ChangeStop
+
+  constructor(stop: ChangeStop) {
+    const how = stop.gone ? 'dropped' : 'changed'
+    super(
+      `The log ${how} instruction ${String(stop.number)} (${stop.op}) after the game played it.`,
+    )
+    this.stop = stop
+  }
+}

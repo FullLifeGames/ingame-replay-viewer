@@ -77,3 +77,6 @@ export const TURN =
   '|\n|t:|1700000010\n|move|p2a: Dragonite|Splash|p2a: Dragonite\n|-nothing\n|\n|turn|2'
 /** The request to player 2 whose ID is 7. */
 export const MOVE = requestLine({ active: [{ moves: [{ move: 'Splash', id: 'splash' }] }] })
+
+/** The server writes a spacer and the time, then one part. A chat line ends its message. */
+export const partsOf = (log: string): string[] => log.split(/\n(?=\|\n\|t:\|)|(?<=\n\|c:?\|.*)\n/)
