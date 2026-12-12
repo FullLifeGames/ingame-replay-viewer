@@ -2,6 +2,7 @@
 #include "test/test.h"
 #include "test/replay_test.h"
 #include "constants/characters.h"
+#include "constants/moves.h"
 #include "constants/pokemon.h"
 #include "constants/species.h"
 #include "constants/trainers.h"
@@ -157,6 +158,37 @@ TEST("Replay: a stream without END is refused")
     ReplayStream_Begin();
     ReplayStream_Turn(1);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NO_END);
+}
+
+// Up to a turn's CHOOSE, which order rule 9 lets end a live stream alone.
+static void StreamToChoose(void)
+{
+    struct ReplayStreamChoose choose = {0};
+    u32 i;
+
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Turn(1);
+    choose.menu = REPLAY_CHOOSE_MENU_TURN;
+    choose.moves[0].move = MOVE_TACKLE;
+    choose.moves[0].pp = 35;
+    choose.moves[0].maxPp = 35;
+    choose.teraType = TYPE_NONE;
+    for (i = 0; i < REPLAY_STREAM_PARTY_SIZE; i++)
+        choose.order[i] = i;
+    ReplayStream_Choose(&choose);
+}
+
+TEST("Replay: a replay that ends with CHOOSE is refused, and a live stream passes")
+{
+    ReplayStream_Begin();
+    StreamToChoose();
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NO_END);
+    ReplayStream_Begin();
+    ReplayStream_Live();
+    StreamToChoose();
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
 TEST("Replay: an op after END is refused")

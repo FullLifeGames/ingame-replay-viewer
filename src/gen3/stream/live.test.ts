@@ -45,4 +45,11 @@ describe('a live stream (#192)', () => {
     const twice = rawBytes({ ...streamWithLeads([END, END]), live: true })
     expect(() => decodeStream(twice)).toThrow(/bytes after END/)
   })
+
+  it('refuses a live stream that ends with neither CHOOSE nor END, encoded or decoded (#192)', () => {
+    const turn: Instruction = { op: 'turn', number: 2 }
+    const live = { ...streamWithLeads([turn]), live: true }
+    expect(() => encodeStream(live)).toThrow(/ends with its one END/)
+    expect(() => decodeStream(rawBytes(live))).toThrow(/does not end with END/)
+  })
 })

@@ -65,6 +65,11 @@ static EWRAM_DATA bool8 sHealthboxesDrawnWhileShown[REPLAY_TEST_RECORDED_OPS][RE
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileHidden[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA u32 sNextPart = 0;
 static EWRAM_DATA u32 sHeldEnds = 0;
+static EWRAM_DATA u32 sPartDelay = 0;
+static EWRAM_DATA u32 sWaited = 0;
+static EWRAM_DATA u32 sHeldFrames = 0;
+static EWRAM_DATA u16 sDoneAtWait = 0;
+static EWRAM_DATA bool8 sHeldMoved = FALSE;
 
 static void CB2_ReplayTest_Done(void);
 
@@ -110,6 +115,11 @@ static void ReplayTest_SetUp(void *data)
     memset(sHealthboxesDrawnWhileHidden, 0, sizeof(sHealthboxesDrawnWhileHidden));
     sNextPart = 0;
     sHeldEnds = 0;
+    sPartDelay = 0;
+    sWaited = 0;
+    sHeldFrames = 0;
+    sDoneAtWait = 0;
+    sHeldMoved = FALSE;
     Replay_Unload();
 }
 
@@ -168,13 +178,37 @@ void ReplayTest_AtEnd(void)
 }
 
 // The page writes a part's bytes first and the length after them; the bytes are in the buffer
-// already.
+// already. With ReplayTest_DelayParts the length goes up only after that many frames of waiting,
+// and each of them is checked to have played nothing.
 void ReplayTest_AtHeldEnd(void)
 {
     if (sNextPart >= ReplayStream_PartCount())
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the live stream waits after op %d with no part left", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done);
+    sHeldFrames++;
+    if (sWaited == 0)
+        sDoneAtWait = gReplayProgress.done;
+    else if (gReplayProgress.done != sDoneAtWait)
+        sHeldMoved = TRUE;
+    if (sWaited++ < sPartDelay)
+        return;
+    sWaited = 0;
     ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(sNextPart++));
     sHeldEnds++;
+}
+
+void ReplayTest_DelayParts(u32 frames)
+{
+    sPartDelay = frames;
+}
+
+u32 ReplayTest_HeldFrames(void)
+{
+    return sHeldFrames;
+}
+
+bool32 ReplayTest_HeldStill(void)
+{
+    return !sHeldMoved;
 }
 
 u32 ReplayTest_HeldEnds(void)

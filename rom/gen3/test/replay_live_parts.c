@@ -213,3 +213,33 @@ REPLAY_TEST("Live parts: a mon sent in after a faint in an earlier part goes bac
         EXPECT(ReplayTest_VisibleAtReturn(REPLAY_SIDE_FAR));
     }
 }
+
+// A page whose next part comes late: the battle waits at the held end for many frames, plays
+// nothing there, and takes each part once its length goes up.
+REPLAY_TEST("Live parts: a part that comes many frames late is taken after the wait")
+{
+    static const u16 keys[] = { FIGHT, A_BUTTON, FIGHT, A_BUTTON };
+
+    STREAM
+    {
+        FirstPart();
+        ReplayStream_Turn(2);
+        Choose(REPLAY_CHOOSE_MENU_TURN);
+        ReplayStream_Part();
+        ReplayStream_Print(COMPOUND_STRING("The late parts came."));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+        ReplayStream_Part();
+        ReplayTest_DelayParts(30);
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_HeldEnds(), 2);
+        EXPECT(ReplayTest_HeldFrames() >= 2 * 31);
+        EXPECT(ReplayTest_HeldStill());
+        EXPECT_EQ(gReplayProgress.done, gReplayProgress.total);
+        EXPECT_EQ(gReplayProgress.error, REPLAY_ERROR_NONE);
+        EXPECT_EQ(LIVE.menu, 2);
+        EXPECT_EQ(gBattleOutcome, B_OUTCOME_WON);
+    }
+}

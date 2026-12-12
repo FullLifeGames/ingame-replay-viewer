@@ -287,6 +287,12 @@ u32 ReplayStream_PartLength(u32 n);
 u32 ReplayStream_Room(void);
 // How often the interpreter waited at a held end and took a raise.
 u32 ReplayTest_HeldEnds(void);
+// Raises the length only after the interpreter waited `frames` frames at a held end, as a page
+// whose next part comes late; called in STREAM. ReplayTest_HeldFrames counts every frame the
+// interpreter spent at a held end, and ReplayTest_HeldStill says no op played while it waited.
+void ReplayTest_DelayParts(u32 frames);
+u32 ReplayTest_HeldFrames(void);
+bool32 ReplayTest_HeldStill(void);
 // Any op with any size byte, for streams the interpreter must refuse.
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands);
 // Overwrites stream bytes, for streams the interpreter must refuse.

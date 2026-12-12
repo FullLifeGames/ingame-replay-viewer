@@ -455,3 +455,63 @@ REPLAY_TEST("Live: a faint after a turn's menu plays, and the next menu picks")
     }
     THEN { ExpectEnded(REPLAY_LIVE_END_SWITCH, 1, 0, 2); }
 }
+
+// The action menu's age starts again when B leaves the move menu for it: a close word in the first
+// frames after B waits CLOSE_MIN_AGE frames from B (#192's review).
+REPLAY_TEST("Live: a close word right after B out of the move menu waits for the action menu")
+{
+    static const u16 keys[] = { FIGHT, B_BUTTON, REPLAY_TEST_KEY_AT_ONCE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        EXPECT(ReplayTest_KeyFrame(2) != 0);
+        EXPECT(ReplayTest_EndedFrame() >= ReplayTest_KeyFrame(1) + REPLAY_LIVE_CLOSE_MIN_AGE);
+    }
+}
+
+// The list's age starts when POKéMON sends its command out (#192's review).
+REPLAY_TEST("Live: a close word right after POKéMON waits for the list")
+{
+    static const u16 keys[] = { POKEMON_THEN, REPLAY_TEST_KEY_AT_ONCE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        ExpectPartyKept();
+        EXPECT(ReplayTest_KeyFrame(2) != 0);
+        EXPECT(ReplayTest_EndedFrame() >= ReplayTest_KeyFrame(1) + REPLAY_LIVE_CLOSE_MIN_AGE);
+    }
+}
+
+// The bounce ends with every end of a menu, not only a move's: a turn's menu that the close word
+// took down, then the near mon's faint and its forced list.
+REPLAY_TEST("Live: a faint after a turn's menu that the close word ended plays, and the next menu picks")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_CLOSE(1), B_BUTTON, DPAD_DOWN, A_BUTTON, A_BUTTON };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN { ExpectEnded(REPLAY_LIVE_END_SWITCH, 1, 0, 2); }
+}

@@ -27,9 +27,9 @@ const newGame = () => {
   return game
 }
 
-// Scene: Mewtwo and Snorlax face Snorlax and a level-1 Gengar. Turn 1 both use Splash; turn 2
-// Mewtwo's Psystrike brings Snorlax down; the foe's Gengar comes in; turn 3 the Psystrike ends the
-// battle.
+// Scene: Mewtwo and Snorlax face Snorlax and a level-1 Gengar after Team Preview. Each turn both
+// leads use Splash, so the battle grows by a turn's part at each request. The last case plays a
+// battle of its own: Mewtwo's Psystrike ends it against a level-1 Gengar.
 describe('the live stream of a battle (#192)', () => {
   const game = newGame()
   const first = beginLive(scriptOf(game), moveRequest(game))
@@ -53,6 +53,9 @@ describe('the live stream of a battle (#192)', () => {
       Array.from(second.stream.bytes.slice(STREAM.tablesEnd, STREAM.tablesEnd + first.length)),
     ).toEqual(Array.from(first.stream.bytes.slice(STREAM.tablesEnd)))
     expect(second.part.length).toBe(second.length - first.length)
+    expect(Array.from(second.part)).toEqual(
+      Array.from(second.stream.bytes.slice(first.stream.bytes.length)),
+    )
     expect(decodeStream(second.stream.bytes).instructions.at(-1)?.op).toBe('choose')
   })
 
@@ -64,7 +67,7 @@ describe('the live stream of a battle (#192)', () => {
     game.choose('move 1', 'move 1')
     const run = () => nextPart(changed, scriptOf(game), moveRequest(game))
     expect(run).toThrow(LiveChangedError)
-    expect(run).toThrow(/instruction 1 \(.+\)/)
+    expect(run).toThrow('The log changed instruction 1 (turn) after the game played it.')
   })
 
   it('stops by name when the log no longer holds an instruction', () => {
