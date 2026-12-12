@@ -12,6 +12,7 @@ export const EMERALD = {
   starting: 'Your battle is ready. Starting Emerald.',
   playing: 'Emerald plays your battle.',
   late: LATE_LINE,
+  revive: 'Pick the Pokémon to revive in your Showdown tab.',
   ended: LIVE_ENDED,
 } as const
 

@@ -9,9 +9,13 @@
 // the close word as soon as it opens, and its pick goes nowhere. A pick with no answer, and one the
 // add-on or Showdown refused, prints why and opens a menu for the open request again. An error of
 // the build or of the channel stops the play with its sentence.
+// A part has to end with CHOOSE or END, so the lines before a request that opens no menu wait for the
+// next part: while the foe decides, and while the player picks whom Revival Blessing revives in the
+// Showdown tab, which the status line asks for.
 import type { Protocol } from '@pkmn/protocol'
 import { Dex } from '@pkmn/dex'
 
+import { asksRevival } from '../../gen3/live-choose'
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
 import { type GamePick, livePick } from '../../gen3/live-pick'
 import type { Instruction } from '../../gen3/stream/instructions'
@@ -140,7 +144,7 @@ class EmeraldPlayer {
     if (this.stopped !== undefined) return
     // The Showdown tab holds a newer request, which its next message brings.
     this.handed = undefined
-    this.say(EMERALD.late)
+    this.say(this.revives() ? EMERALD.revive : EMERALD.late)
   }
 
   progress(): EmeraldProgress {
@@ -180,6 +184,7 @@ class EmeraldPlayer {
         const part = this.due(reopening)
         if (part !== undefined) this.take(part)
         if (!this.started) this.launch()
+        else if (part === undefined && this.revives()) this.say(EMERALD.revive)
       })
     }
     this.guarded(() => {
@@ -234,7 +239,13 @@ class EmeraldPlayer {
   /** Writes the waiting parts into the running game. */
   private hand(line: string): void {
     for (const part of this.waiting.splice(0)) this.game?.append(part)
-    this.say(line)
+    this.say(this.revives() ? EMERALD.revive : line)
+  }
+
+  /** Whether Showdown waits for a Pokémon to revive, which the player picks in the Showdown tab. */
+  private revives(): boolean {
+    const { request } = this.battle
+    return request !== undefined && asksRevival(request)
   }
 
   /** Starts the game once the first part and the dump's module are there, and says what is missing
