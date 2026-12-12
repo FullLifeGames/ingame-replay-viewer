@@ -223,6 +223,21 @@ describe('the effect rules of a Pokémon', () => {
     expect(script.dropped.filter((drop) => drop.line >= NEXT)).toEqual([])
   })
 
+  it("reads an interrupted Sky Drop's end", () => {
+    const script = scriptOf('|-end|p1a: Dugtrio|Sky Drop|[interrupt]')
+
+    expect(eventsFrom(script, NEXT)).toEqual([
+      {
+        kind: 'effectEnd',
+        line: NEXT,
+        who: DUGTRIO,
+        effect: { name: 'Sky Drop' },
+        interrupt: true,
+      },
+    ])
+    expect(script.dropped.filter((drop) => drop.line >= NEXT)).toEqual([])
+  })
+
   it('tightens Focus Punch for the turn', () => {
     const script = REPLAY_994086
 

@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { Instruction } from '../stream/instructions'
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf } from '../testing'
+import { DOUBLES_NEXT } from '../../script/testing'
+import { doublesSceneOf, translatedDouble } from '../testing'
 
 const CHARGE = [
   '|move|p2b: Zapdos|Sky Drop|p1a: Dugtrio|[still]',
@@ -102,6 +103,93 @@ describe('a hit turn of Sky Drop that a full paralysis stops', () => {
     const scene = doublesSceneOf(...CHARGE, '|cant|p2b: Zapdos|par')
     expect(scene.slice(-2)).toEqual([SHOW_ZAPDOS, SHOW_DUGTRIO])
     expect(shows(scene)).toHaveLength(2)
+  })
+})
+
+// The simulator ends a Sky Drop with `[interrupt]` when its user faints in the sky or its hit turn
+// fails; the faint and the move end have shown the target by then, so the end shows nothing more.
+describe("an interrupted Sky Drop's end after its user's faint or a failed hit", () => {
+  it('shows the target once, after the faint', () => {
+    const scene = doublesSceneOf(
+      ...CHARGE,
+      '|-damage|p2b: Zapdos|0 fnt|[from] brn',
+      '|faint|p2b: Zapdos',
+      '|-end|p1a: Dugtrio|Sky Drop|[interrupt]',
+    )
+    expect(scene.slice(-2)).toEqual(['The opposing Zapdos fainted!', SHOW_DUGTRIO])
+    expect(shows(scene)).toHaveLength(1)
+  })
+
+  it('shows the user and then its target once, after the result line', () => {
+    const scene = doublesSceneOf(
+      ...CHARGE,
+      '|move|p2b: Zapdos|Sky Drop|p1a: Dugtrio|[miss]',
+      '|-miss|p2b: Zapdos|p1a: Dugtrio',
+      '|-end|p1a: Dugtrio|Sky Drop|[interrupt]',
+    )
+    expect(scene.slice(-3)).toEqual(['Dugtrio avoided the attack!', SHOW_ZAPDOS, SHOW_DUGTRIO])
+    expect(shows(scene)).toHaveLength(2)
+  })
+})
+
+// Gravity grounds every Pokémon in the air (BattleScript_MoveEffectGravity): each gets
+// STRINGID_GRAVITYGROUNDING, then move end shows it (`MoveEndTargetVisible`). The simulator ends
+// the lift of a Sky Drop's target with `[interrupt]` and then names its user; the stream keeps the
+// log's order.
+const GRAVITY = ['|move|p1b: Skarmory|Gravity|p1b: Skarmory', '|-fieldstart|move: Gravity']
+
+/** The scene of `lines` in the double, with the fallbacks of its lines after the leads. */
+const withFallbacks = (...lines: string[]) => ({
+  steps: doublesSceneOf(...lines),
+  fallbacks: translatedDouble(...lines).fallbacks.filter(({ line }) => line >= DOUBLES_NEXT),
+})
+
+describe('Gravity', () => {
+  it('grounds a Sky Drop lift: the target, then the user, each with its line and its show', () => {
+    const { steps, fallbacks } = withFallbacks(
+      ...CHARGE,
+      ...GRAVITY,
+      '|-end|p1a: Dugtrio|Sky Drop|[interrupt]',
+      '|-activate|p2b: Zapdos|move: Gravity',
+    )
+    expect(steps.slice(-5)).toEqual([
+      'Gravity intensified!',
+      'Dugtrio fell from the sky due to the gravity!',
+      SHOW_DUGTRIO,
+      'The opposing Zapdos fell from the sky due to the gravity!',
+      SHOW_ZAPDOS,
+    ])
+    expect(shows(steps)).toHaveLength(2)
+    expect(fallbacks).toEqual([])
+  })
+
+  it.each(['Fly', 'Bounce'])('grounds a %s user with its line and its show', (move) => {
+    const { steps, fallbacks } = withFallbacks(
+      `|move|p2b: Zapdos|${move}||[still]`,
+      `|-prepare|p2b: Zapdos|${move}`,
+      ...GRAVITY,
+      '|-activate|p2b: Zapdos|move: Gravity',
+    )
+    expect(steps.slice(-3)).toEqual([
+      'Gravity intensified!',
+      'The opposing Zapdos fell from the sky due to the gravity!',
+      SHOW_ZAPDOS,
+    ])
+    expect(shows(steps)).toHaveLength(1)
+    expect(fallbacks).toEqual([])
+  })
+
+  it('grounds a Pokémon that Magnet Rise holds up with its line alone', () => {
+    const { steps, fallbacks } = withFallbacks(
+      '|move|p2b: Zapdos|Magnet Rise|p2b: Zapdos',
+      '|-start|p2b: Zapdos|Magnet Rise',
+      ...GRAVITY,
+      '|-activate|p2b: Zapdos|move: Gravity',
+    )
+    expect(steps.at(-1)).toBe('The opposing Zapdos fell from the sky due to the gravity!')
+    expect(shows(steps)).toEqual([])
+    // Magnet Rise's own start says our words; Gravity's lines, from the third on, say the game's.
+    expect(fallbacks.filter(({ line }) => line >= DOUBLES_NEXT + 2)).toEqual([])
   })
 })
 

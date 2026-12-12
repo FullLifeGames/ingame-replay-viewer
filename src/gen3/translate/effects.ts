@@ -37,6 +37,7 @@ import { isFutureMove } from './anim-turn'
 import { dynamaxEnd, dynamaxStart } from './dynamax'
 import { futureHit } from './future'
 import { gasWaits } from './gas'
+import { gravityGrounds, skyDropInterrupted } from './gravity'
 import { hit, hitLines } from './hits'
 import { hearts, infatuated, isAttract } from './infatuation'
 import { bar, drain, isSubstituteCost } from './hp'
@@ -121,9 +122,11 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
     substituteBreaks(event, ctx)
     return
   }
-  if (gasWaits(event, ctx) || dynamaxEnd(event, ctx)) return
-  if (!event.silent) ctx.print(line, endLine(event, ctx))
-  if (!event.silent && isFutureMove(effect.name)) futureHit(event, ctx)
+  if (gasWaits(event, ctx) || dynamaxEnd(event, ctx) || skyDropInterrupted(event, ctx)) return
+  if (!event.silent) {
+    ctx.print(line, endLine(event, ctx))
+    if (isFutureMove(effect.name)) futureHit(event, ctx)
+  }
   if (volatile !== undefined) {
     ctx.emit(line, { op: 'volatile', side: ctx.positionOf(who), volatile, on: false })
   } else if (event.silent) {
@@ -177,7 +180,7 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
 
 /**
  * Whether the activation said its own line, or none: one said ahead, one a lasting form change
- * says (#171), an item's, Mimicry's end, Pursuit's "come back", Celebrate's and an ability's own.
+ * says (#171), an item's, Mimicry's end, Pursuit's, Celebrate's, Gravity's and an ability's own.
  */
 const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
   ctx.playedAhead.has(event) ||
@@ -186,6 +189,7 @@ const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
   SILENT_ACTS.has(toID(event.effect.name)) ||
   pursuitCallsBack(event, ctx) ||
   celebrates(event, ctx) ||
+  gravityGrounds(event, ctx) ||
   abilityActivate(event, ctx)
 
 /**

@@ -141,9 +141,10 @@ export const EFFECT_RULES = {
     ],
   },
   // A partial trap's `[partiallytrapped]` maps to nothing: the effect names the trapping move.
+  // `[interrupt]` ends a Sky Drop before its hit: Gravity, a failed hit turn or its user's faint.
   '|-end|': {
     arity: 2,
-    reads: ['from', 'of', 'silent', 'partiallytrapped'],
+    reads: ['from', 'of', 'silent', 'partiallytrapped', 'interrupt'],
     build: ({ line, args: [, who, effect], kwArgs, battle }) => [
       {
         kind: 'effectEnd',
@@ -151,7 +152,7 @@ export const EFFECT_RULES = {
         who: refOf(battle, who, line),
         effect: effectOf(effect),
         ...causeOf(kwArgs, battle, line),
-        ...flagsOf(kwArgs, ['silent']),
+        ...flagsOf(kwArgs, ['silent', 'interrupt']),
       },
     ],
   },

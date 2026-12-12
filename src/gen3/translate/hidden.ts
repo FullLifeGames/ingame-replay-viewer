@@ -35,6 +35,11 @@
 // its user, as the log goes on with it. A user that leaves the field another way drops its target
 // in the stream as a faint does.
 //
+// Gravity grounds a Fly or Bounce user and both Pokémon of a Sky Drop, and move end shows each
+// after its line (BattleScript_MoveEffectGravity, `gravity.ts`). A Sky Drop that ends before its
+// hit another way (`[interrupt]` after a failed hit turn or its user's faint) has shown its target
+// by then.
+//
 // The game cannot let a hidden Pokémon play any MOVE but its hit. Should a log do so, this module
 // shows it first: a missing show would leave it hidden for the rest of the battle.
 import { toID } from '@pkmn/dex'
@@ -82,6 +87,12 @@ function leave(hidden: Hidden, line: number, ctx: Context): void {
 /** The hidden Pokémon that `user` is, if it is one. */
 const hiddenAs = (user: PlacedRef, ctx: Context): Hidden | undefined =>
   ctx.hidden.find(({ who }) => sameMon(who, user))
+
+/** Shows `who` if a charge hid it, then the Pokémon it lifted, as move end does. */
+export function showIfHidden(who: PlacedRef, line: number, ctx: Context): void {
+  const hidden = hiddenAs(who, ctx)
+  if (hidden !== undefined) show(hidden, line, ctx)
+}
 
 /**
  * After a charge turn: a charge that hides its user keeps it hidden until its hit turn, and one

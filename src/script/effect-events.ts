@@ -20,13 +20,17 @@ export interface EffectStartEvent extends Caused {
   readonly zEffect?: true
 }
 
-/** A Substitute that breaks is a hit. */
+/**
+ * A Substitute that breaks is a hit. `interrupt` marks a Sky Drop that ends before its hit
+ * (`[interrupt]`): Gravity grounded it, its hit turn failed or its user fainted.
+ */
 export interface EffectEndEvent extends Caused, Hit {
   readonly kind: 'effectEnd'
   readonly line: number
   readonly who: PlacedRef
   readonly effect: Effect
   readonly silent?: true
+  readonly interrupt?: true
 }
 
 /**
