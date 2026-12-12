@@ -139,7 +139,7 @@ What the game shows for an instruction stream it refuses: the reason in words an
 _Avoid_: error screen, red screen
 
 **Live stream**:
-An instruction stream whose header carries the live flag, for live play in Emerald. It grows while the battle plays: it ends with CHOOSE or END, and after each request the page appends the instructions of the next part, which again end with CHOOSE or END. The ROM interpreter waits at the end of what it holds and checks each appended piece before it plays it; a piece it refuses stops the battle on the refusal screen (#192).
+An instruction stream whose header carries the live flag, for live play in Emerald. It grows while the battle plays: it ends with CHOOSE or END, and after each request the page appends the instructions of the next part, which again end with CHOOSE or END. The ROM interpreter waits at the end of what it holds and checks each appended part before it plays it; a part it refuses stops the battle on the refusal screen (#192).
 _Avoid_: growing replay, open stream
 
 **CHOOSE**:
@@ -193,7 +193,7 @@ The control word in which the page holds the GBA keys the player presses, one bi
 _Avoid_: input buffer, joypad state
 
 **Live channel**:
-The shared memory a live battle's page and its worker use beside the frames and the sound: the bytes of each appended piece, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
+The shared memory a live battle's page and its worker use beside the frames and the sound: the bytes of each appended part, the close word, and a copy of the live block after each frame (`src/web/wasm/live-channel.ts`, #192). The worker reads no message after the start, so everything a live battle sends the game goes through it.
 _Avoid_: relay (the add-on's storage), pipe
 
 ## The pages
@@ -289,7 +289,7 @@ Using a target game's own menus to play a battle on Showdown as it runs. The bat
 _Avoid_: online mode, reverse mode
 
 **Part**:
-The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices.
+The lines of a running battle's log that Showdown's server sends at once: the players and teams, the first send-outs, or what followed the players' last choices. In a live stream, a part is also the instructions the page appends for those lines, ending with CHOOSE or END.
 _Avoid_: chunk, update
 
 **Request**:
