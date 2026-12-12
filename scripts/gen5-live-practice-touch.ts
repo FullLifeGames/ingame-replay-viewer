@@ -13,7 +13,7 @@ const READY_MS = 30_000
 const READY_FRAMES = 120
 const LOOK_MS = 100
 /** Frames a tap is held (scripts/gen5-live-page.ts, TOUCH_FRAMES). */
-const HELD_FRAMES = 10
+export const HELD_FRAMES = 10
 
 /** The page as a tap meets it: shown, focused, and the presses its canvas and others got. */
 export interface PageTouch {
