@@ -1,5 +1,6 @@
 // Every sentence of live play about the Showdown tab and the add-on: the bare live page shows them
-// (live.ts), and the Gen 5 page shows them in its line for the Showdown tab (#178, D3).
+// (live.ts), and the Gen 5 page shows them in its line for the Showdown tab (#178, D3). Below them,
+// the lines that the live pages of Black 2 and Emerald share (#193).
 
 import type { answerTo } from '../../live/answer'
 import type { BattleValue, SentValue } from '../../live/relay'
@@ -55,3 +56,13 @@ export const STATE_SAID: Record<Exclude<BattleValue['state'], 'playing'>, string
   closed: SAID.closed,
   gone: SAID.gone,
 }
+
+/** The status line of a game's live page before the battle's first menu, and after its end. */
+export const LIVE_WAITING = 'Waiting for your battle to reach turn 1.'
+export const LIVE_ENDED = 'The battle is over.'
+
+/** The line when the Showdown tab chose before the game's pick reached it (#177, D7). */
+export const LATE_LINE = 'Your Showdown tab chose first.'
+
+/** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. */
+export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')
