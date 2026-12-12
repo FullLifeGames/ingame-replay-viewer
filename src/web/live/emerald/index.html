@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The page sits two folders down; its files and the build's outputs are found from the root. -->
+    <base href="../../" />
+    <!-- The add-on's page half starts on a page with this mark alone (src/web/addon/page.ts, #178). -->
+    <meta name="irv-live-page" content="1" />
+    <title>Ingame Replay Viewer: your battle, live in Emerald</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+      }
+      #screen {
+        display: block;
+        width: min(720px, 100%);
+        aspect-ratio: 3 / 2;
+        image-rendering: pixelated;
+        background: #000;
+      }
+      #status,
+      #status-detail,
+      #link {
+        overflow-wrap: anywhere;
+      }
+      #link {
+        font-weight: 600;
+      }
+      #join {
+        font: inherit;
+        min-height: 2.75rem;
+        padding: 0.25rem 0.9rem;
+      }
+      #live-steps {
+        padding-left: 1.5rem;
+      }
+      #keys {
+        border-collapse: collapse;
+        max-width: 720px;
+      }
+      #keys th,
+      #keys td {
+        text-align: left;
+        padding: 0.15em 0.75em 0.15em 0;
+        vertical-align: top;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Your battle, live in Emerald</h1>
+    <p>
+      Play a Pokémon Showdown battle inside Pokémon Emerald while it runs. You pick your moves and
+      Pokémon in the game, and your Showdown tab sends each pick to the server. The page builds the
+      game from your own US Emerald dump.
+    </p>
+    <p>Your dump stays in this tab. The page uploads nothing.</p>
+    <p>
+      <a href="./index.html">The replay viewer</a> · <a href="./licences.html">Licences</a> ·
+      <a href="https://github.com/FullLifeGames/ingame-replay-viewer">Source code</a>
+    </p>
+    <div id="environment" hidden>
+      <p id="environment-line"></p>
+      <p>
+        <a id="environment-report" target="_blank" rel="noopener" hidden>Report this problem</a>
+      </p>
+      <details>
+        <summary>Details</summary>
+        <p id="environment-detail"></p>
+      </details>
+    </div>
+    <div id="app">
+      <ol id="live-steps">
+        <li>
+          Once on each device: install Violentmonkey in your browser, then the add-on. Reload any
+          Showdown tab you had open.
+        </li>
+        <li>
+          Start your battle in your Showdown tab. Pick your lead there too: Emerald starts at turn
+          1. It plays Gen 9 single battles with Team Preview.
+        </li>
+        <li>Here: pick your dump, press Join my battle, and play with the keys below.</li>
+      </ol>
+      <p id="live-install" hidden></p>
+      <p>
+        <label for="dump">Your US Emerald (stays in this tab)</label>
+        <input id="dump" type="file" />
+      </p>
+      <p>
+        <button id="join" type="button" disabled>Join my battle</button>
+      </p>
+      <p id="link" role="status"></p>
+      <p id="status" role="status"></p>
+      <p><a id="report" target="_blank" rel="noopener" hidden>Report this problem</a></p>
+      <details id="details" hidden>
+        <summary>Details</summary>
+        <p id="status-detail"></p>
+      </details>
+      <canvas id="screen" width="240" height="160"></canvas>
+      <h2>Keys</h2>
+      <table id="keys">
+        <thead>
+          <tr>
+            <th scope="col">Your key</th>
+            <th scope="col">Game button</th>
+            <th scope="col">What it does</th>
+          </tr>
+        </thead>
+        <tbody id="keys-body"></tbody>
+      </table>
+    </div>
+    <script type="module" src="/live/main.ts"></script>
+  </body>
+</html>

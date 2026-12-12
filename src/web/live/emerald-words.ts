@@ -7,6 +7,10 @@ import { type EmeraldRefusal, EmeraldRefusalError, LIVE_GEN } from './emerald-st
 
 /** The status line while live play goes on. */
 export const EMERALD = {
+  ready: 'Pick your US Emerald dump, then press Join my battle.',
+  built:
+    'Your dump is US Emerald, and the page built the game from it. ' +
+    'Press Join my battle once your battle is under way in your Showdown tab.',
   waiting: LIVE_WAITING,
   noDump: 'Your battle is at turn 1. Pick your Emerald dump to play it here.',
   starting: 'Your battle is ready. Starting Emerald.',
