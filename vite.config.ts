@@ -24,8 +24,6 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'src/web/index.html'),
         emulator: resolve(import.meta.dirname, 'src/web/emulator.html'),
-        // The live page of Emerald (#193), where the add-on hands in a Showdown battle.
-        liveEmerald: resolve(import.meta.dirname, 'src/web/live/emerald/index.html'),
       },
     },
   },

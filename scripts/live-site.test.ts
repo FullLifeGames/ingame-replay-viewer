@@ -1,6 +1,7 @@
-// The public site holds no part of the live add-on (#178): the add-on and its practice pages are
-// served only by the page server with --live, for the player's own devices. The site's build takes
-// the pages that vite.config.ts names and the files they reach, and copies src/web/public/.
+// The public site holds no part of the live add-on (#178): the add-on, its practice pages and the
+// Emerald live page (#193) are served only by the page server with --live or the dev server, for the
+// player's own devices. The site's build takes the pages that vite.config.ts names and the files
+// they reach, and copies src/web/public/.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 
@@ -9,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import config from '../vite.config.ts'
 import { REPO_DIR } from './rom-paths.ts'
 
-const KEPT_OUT = ['src/web/addon/', 'src/web/practice/']
+const KEPT_OUT = ['src/web/addon/', 'src/web/practice/', 'src/web/live/']
 
 /** The relative addresses a page or a module names: script sources, imports and worker URLs. */
 function namedFiles(file: string): string[] {
