@@ -165,7 +165,7 @@ describe('the details of a fallback', () => {
   })
 
   it('say a keyword argument by its name', () => {
-    expect(keywordDetail('still')).toBe('keyword argument [still]')
+    expect(keywordDetail('still')).toBe('its mark [still], which the viewer does not read yet')
   })
 })
 

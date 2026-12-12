@@ -146,7 +146,7 @@ describe('the effect rules of a Pokémon', () => {
     expect(scriptOf(line).dropped.at(-1)).toMatchObject({
       line: NEXT,
       reason: 'unsupported',
-      detail: 'keyword argument [ability]',
+      detail: 'its mark [ability], which the viewer does not read yet',
     })
   })
 

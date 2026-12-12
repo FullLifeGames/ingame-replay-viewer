@@ -7,7 +7,12 @@ import type { Protocol } from '@pkmn/protocol'
 import { noRuleReason } from './census'
 import { AlikeInTeam, newBattle, shownSpeciesOf } from './client'
 import { sheetDetail } from './details'
-import { dropReasonOf, dropReasonOutsideProtocol } from './drops'
+import {
+  dropReasonAfterClient,
+  dropReasonBeforeClient,
+  dropReasonOf,
+  dropReasonOutsideProtocol,
+} from './drops'
 import { AlikeRefusal, GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
 import { readLines } from './lines'
@@ -94,14 +99,22 @@ function readLine(build: Build, line: LogLine): void {
     return
   }
   readGameType(build, line)
+  const unseen = dropReasonBeforeClient(build.battle, line)
+  if (unseen === undefined) readKnownLine(build, line, line.key)
+  else drop(build, line, unseen)
+}
+
+/** A line of a kind @pkmn/protocol knows: the client reads it, then a rule or a reason takes it. */
+function readKnownLine(build: Build, line: LogLine, key: Protocol.ArgName): void {
   const before = beforeOf(build)
   addToClient(build.battle, line)
-  if (line.key === '|teampreview|') build.preview = previewOf(build.battle)
-  const reason = dropReasonOf(line, build.started)
-  build.started ||= line.key === '|start|'
-  const rule = ruleFor(line.key)
+  if (key === '|teampreview|') build.preview = previewOf(build.battle)
+  const reason =
+    dropReasonOf(line, build.started) ?? dropReasonAfterClient(build.battle, before, line)
+  build.started ||= key === '|start|'
+  const rule = ruleFor(key)
   if (reason !== undefined || rule === undefined) {
-    drop(build, line, reason ?? 'unsupported', reason ? undefined : noRuleReason(line.key))
+    drop(build, line, reason ?? 'unsupported', reason ? undefined : noRuleReason(key))
     return
   }
   const unread = unreadPart(rule, line) ?? unsupportedOf(rule, line, build.battle, before)

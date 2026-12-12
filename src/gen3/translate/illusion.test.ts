@@ -104,3 +104,50 @@ describe("Illusion's end (#98, #146)", () => {
     ])
   })
 })
+
+// Scenes of #197 (R15): a Zoroark the log never showed, which stood as Bronzong.
+describe('a Zoroark the log never showed (#197)', () => {
+  const HIDDEN = [
+    '|gen|9',
+    '|player|p1|Alice|1|',
+    '|player|p2|Bob|2|',
+    '|teamsize|p1|2',
+    '|teamsize|p2|3',
+    '|start',
+    '|switch|p1a: Regice|Regice|100/100',
+    '|switch|p2a: Bronzong|Bronzong|100/100',
+  ]
+  const streamFor = (...lines: string[]) =>
+    buildGen3Stream(buildBattleScript(`${[...HIDDEN, ...lines].join('\n')}\n`))
+  const textsOf = (stream: Gen3Stream) =>
+    stream.instructions.flatMap(({ instruction }) => {
+      const text = plain(instruction)
+      return typeof text === 'string' ? [text] : []
+    })
+
+  it('says the Wish of the disguise that used it came true', () => {
+    const stream = streamFor(
+      '|move|p2a: Bronzong|Wish|p2a: Bronzong',
+      '|switch|p2a: Sharpedo|Sharpedo, M|50/100',
+      '|-heal|p2a: Sharpedo|100/100|[from] move: Wish|[wisher] Zoroark',
+    )
+
+    expect(textsOf(stream)).toContain("The opposing Bronzong's wish came true!")
+  })
+
+  it('plays on after a Revival Blessing it dropped', () => {
+    const stream = streamFor(
+      '|faint|p2a: Bronzong',
+      '|-heal|p2: Zoroark|50/100|[from] move: Revival Blessing',
+      '|switch|p2a: Zoroark|Zoroark, M|50/100',
+    )
+
+    expect(stream.instructions.at(-1)?.instruction.op).toBe('end')
+  })
+
+  it('plays on after a replace it dropped', () => {
+    const stream = streamFor('|faint|p2a: Bronzong', '|replace|p2a: Zoroark|Zoroark, F')
+
+    expect(stream.instructions.at(-1)?.instruction.op).toBe('end')
+  })
+})

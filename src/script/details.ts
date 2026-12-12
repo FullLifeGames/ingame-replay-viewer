@@ -268,7 +268,25 @@ export const effectivenessTierDetail = (tier: string): string =>
 /** An open team sheet (`|showteam|`) that @pkmn/sets cannot unpack (#168). */
 export const sheetDetail = (): string => 'an open team sheet the viewer cannot read'
 
-/** The detail of a line dropped for a keyword argument that no rule shows. */
-export function keywordDetail(name: string): string {
-  return `keyword argument [${name}]`
-}
+/** The detail of a line whose mark `name` (a keyword of the log) no rule reads. */
+export const keywordDetail = (name: string): string =>
+  `its mark [${name}], which the viewer does not read yet`
+
+/** The detail of a line whose extra part `arg` no rule reads. */
+export const positionalDetail = (arg: unknown): string =>
+  `its extra part ${JSON.stringify(arg)}, which the viewer does not read yet`
+
+/** A kind of line that only Gen 4 and later write, which the viewer does not show yet (#86). */
+export const newerKindDetail = (what: string): string =>
+  `${what}: only Gen 4 and later write this line, and the viewer does not show it yet`
+
+/** A kind of line the viewer's census does not know at all. */
+export const UNKNOWN_KIND_DETAIL = 'a kind of line newer than the viewer'
+
+/** A field condition the viewer shows no look for. */
+export const FIELD_CONDITION_DETAIL =
+  'a field condition other than a terrain, a room or Gravity, which the viewer does not show yet'
+
+/** A forme change for good that no ability makes. */
+export const LASTING_FORME_DETAIL =
+  'a forme change for good that no ability makes, which the viewer does not show yet'

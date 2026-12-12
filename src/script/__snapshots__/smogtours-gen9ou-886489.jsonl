@@ -577,5 +577,5 @@
 {"kind":"effectEnd","line":587,"who":{"side":"far","index":4},"effect":{"name":"Protosynthesis"},"silent":true}
 {"line":588,"text":"|","reason":"spacer"}
 {"kind":"win","line":589,"side":"near","name":"Setsu"}
-{"line":590,"text":"|player|p2|","reason":"room"}
+{"line":590,"text":"|player|p2|","reason":"chat"}
 {"line":591,"text":"|c|☆Setsu|gg","reason":"chat"}

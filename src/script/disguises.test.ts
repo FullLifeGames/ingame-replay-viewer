@@ -90,3 +90,65 @@ describe.each(SEEN_BY)('Heal Bell for a Pokémon whose disguise stands, seen by 
     expect(() => cured('Blissy')).toThrow(/no Pokémon "p2: Blissy" has appeared/)
   })
 })
+
+// Scenes of #197 (R15): Bob's Zoroark stands as Bronzong and goes, and the log names what the
+// disguise hid.
+const HIDDEN = [
+  '|gen|9',
+  '|player|p1|Alice|1|',
+  '|player|p2|Bob|2|',
+  '|teamsize|p1|2',
+  '|teamsize|p2|3',
+  '|start',
+  '|switch|p1a: Regice|Regice|100/100',
+  '|switch|p2a: Bronzong|Bronzong|100/100',
+]
+
+describe('a Zoroark the log never showed', () => {
+  it('has its Wish come true as the disguise that used it', () => {
+    const lines = [
+      ...HIDDEN,
+      '|move|p2a: Bronzong|Wish|p2a: Bronzong',
+      '|switch|p2a: Sharpedo|Sharpedo, M|50/100',
+      '|-heal|p2a: Sharpedo|100/100|[from] move: Wish|[wisher] Zoroark',
+    ]
+    const script = buildBattleScript(lines.join('\n'))
+
+    expect(eventsAt(script, lines.length - 1)).toMatchObject([
+      { kind: 'heal', cause: { name: 'Wish' }, wisher: { side: 'far', index: 0 } },
+    ])
+  })
+
+  it('has no wisher where the log showed no Wish', () => {
+    const lines = [
+      ...HIDDEN,
+      '|switch|p2a: Sharpedo|Sharpedo, M|50/100',
+      '|-heal|p2a: Sharpedo|100/100|[from] move: Wish|[wisher] Zoroark',
+    ]
+    const [heal] = eventsAt(buildBattleScript(lines.join('\n')), lines.length - 1)
+
+    expect(heal).toMatchObject({ kind: 'heal' })
+    expect(heal).not.toHaveProperty('wisher')
+  })
+
+  it('drops a Revival Blessing of a Pokémon it never showed as a state', () => {
+    const lines = [
+      ...HIDDEN,
+      '|faint|p2a: Bronzong',
+      '|-heal|p2: Zoroark|50/100|[from] move: Revival Blessing',
+      '|switch|p2a: Zoroark|Zoroark, M|50/100',
+    ]
+    const script = buildBattleScript(lines.join('\n'))
+
+    expect(script.dropped.at(-1)).toMatchObject({ line: lines.length - 2, reason: 'state' })
+    expect(eventsAt(script, lines.length - 2)).toEqual([])
+  })
+
+  it('drops its replace after the disguise fainted under Gastro Acid as a state', () => {
+    const lines = [...HIDDEN, '|faint|p2a: Bronzong', '|replace|p2a: Zoroark|Zoroark, F']
+    const script = buildBattleScript(lines.join('\n'))
+
+    expect(script.dropped.at(-1)).toMatchObject({ line: lines.length - 1, reason: 'state' })
+    expect(eventsAt(script, lines.length - 1)).toEqual([])
+  })
+})

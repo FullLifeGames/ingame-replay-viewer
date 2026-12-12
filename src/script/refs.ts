@@ -81,6 +81,13 @@ const sideOffField = (battle: Battle, ident: string): ClientSide | undefined =>
 const memberOffField = (battle: Battle, ident: string): Pokemon | undefined =>
   sideOffField(battle, ident)?.team.find(({ originalIdent }) => originalIdent === ident)
 
+/** The Pokémon a log ident names, or undefined when the log never showed one by that name. */
+export function appearedPokemon(battle: Battle, ident: string): Pokemon | undefined {
+  const pokemon = battle.getPokemon(ident as Protocol.PokemonIdent) ?? memberOffField(battle, ident)
+  const { name } = Protocol.parsePokemonIdent(ident as Protocol.PokemonIdent)
+  return pokemon?.name === name ? pokemon : undefined
+}
+
 /**
  * The client's Pokémon for a log ident (`p2a: Fantasy Meadow`). The client hands back whoever
  * is active in the named slot, so the name is checked as well.
@@ -93,10 +100,8 @@ const memberOffField = (battle: Battle, ident: string): Pokemon | undefined =>
  * named can stand there, which is the same team member.
  */
 export function pokemonOf(battle: Battle, ident: string, at: number): Pokemon {
-  const pokemon = battle.getPokemon(ident as Protocol.PokemonIdent) ?? memberOffField(battle, ident)
-  if (pokemon?.name !== Protocol.parsePokemonIdent(ident as Protocol.PokemonIdent).name) {
-    throw new ScriptError(at, `no Pokémon "${ident}" has appeared`)
-  }
+  const pokemon = appearedPokemon(battle, ident)
+  if (pokemon === undefined) throw new ScriptError(at, `no Pokémon "${ident}" has appeared`)
   const place = pokemon.side.active.indexOf(pokemon)
   if (place !== -1) pokemon.slot = place
   return pokemon

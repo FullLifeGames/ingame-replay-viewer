@@ -124,3 +124,9 @@ export function refIn(script: BattleScript, side: Side, name: string): PokemonRe
   }
   return { side, index }
 }
+
+/**
+ * What no detail of a dropped line may hold: a word of the code (a keyword or positional
+ * argument, a rule) or a kind of Showdown's protocol between bars (#197).
+ */
+export const DEVELOPER_WORDS = /keyword argument|positional argument|\bno rule\b|\|[-a-z]+\|/

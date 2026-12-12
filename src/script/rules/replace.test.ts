@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../build'
-import { lineNumber } from '../lines'
 import { eventsAt } from '../testing'
 
 const INTRO = [
@@ -78,10 +77,10 @@ describe('Illusion ending (|replace|)', () => {
     expect(script.dropped.filter(({ reason }) => reason === 'unsupported')).toEqual([])
   })
 
-  it('refuses a replace where no Pokémon stands', () => {
+  it('drops a replace where no Pokémon stands as a state (#197)', () => {
     const log = ['|gen|5', '|player|p1|Alice|1|', '|start', '|replace|p1a: Zoroark|Zoroark, M']
-    expect(() => buildBattleScript(log.join('\n'))).toThrow(
-      new RegExp(`^line ${String(lineNumber(3))}: no disguise stands`),
-    )
+    const script = buildBattleScript(log.join('\n'))
+
+    expect(script.dropped.at(-1)).toMatchObject({ line: 3, reason: 'state' })
   })
 })

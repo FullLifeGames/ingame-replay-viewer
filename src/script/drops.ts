@@ -1,8 +1,10 @@
+import type { Battle } from '@pkmn/client'
 import { Dex, toID } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import type { LogLine } from './lines'
-import { effectOf } from './refs'
+import { appearedPokemon, effectOf, placeOf, refInSlot } from './refs'
+import type { Before } from './rules/index'
 import { isSheetLine } from './sheets'
 import type { DropReason } from './types'
 
@@ -104,12 +106,44 @@ export function dropReasonOf(line: LogLine, started: boolean): DropReason | unde
     return line.text === '' ? 'spacer' : 'room'
   }
   if (line.key === '|player|') {
-    return started || !isNamedPlayer(line.args) ? 'room' : undefined
+    if (started) return 'chat'
+    return isNamedPlayer(line.args) ? undefined : 'room'
   }
   if (isStateSingleTurn(line) || isStateDetailsChange(line)) {
     return 'state'
   }
   return line.key && dropReasonOfKind(line.key)
+}
+
+/**
+ * Whether `line` heals by Revival Blessing a Pokémon the log never showed: a hidden Zoroark, or a
+ * team member the log names by a name it never showed. The client cannot follow it, and the game
+ * shows the revival later, when the Pokémon comes in.
+ */
+function isUnseenRevival(battle: Battle, { key, args: [, ident], kwArgs }: LogLine): boolean {
+  const cause = 'from' in kwArgs ? kwArgs.from : undefined
+  if (key !== '|-heal|' || typeof ident !== 'string' || typeof cause !== 'string') return false
+  return toID(effectOf(cause).name) === 'revivalblessing' && !appearedPokemon(battle, ident)
+}
+
+/** The reason `line` is a state the game shows later or not at all, before the client reads it. */
+export const dropReasonBeforeClient = (battle: Battle, line: LogLine): DropReason | undefined =>
+  isUnseenRevival(battle, line) ? 'state' : undefined
+
+/**
+ * The reason `line` is a state after the client read it: Illusion's end where no disguise stands,
+ * because the disguise fainted under Gastro Acid and the log wrote no end for it.
+ */
+export function dropReasonAfterClient(
+  battle: Battle,
+  before: Before,
+  { key, args: [, ident], index }: LogLine,
+): DropReason | undefined {
+  if (key !== '|replace|' || typeof ident !== 'string') return undefined
+  const pokemon = appearedPokemon(battle, ident)
+  if (!pokemon) return undefined
+  const who = refInSlot(pokemon, ident, index)
+  return before.active[who.side][placeOf(who)] ? undefined : 'state'
 }
 
 /**

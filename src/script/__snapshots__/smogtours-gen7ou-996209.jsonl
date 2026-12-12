@@ -62,9 +62,9 @@
 {"line":61,"text":"|upkeep","reason":"upkeep"}
 {"kind":"turn","line":62,"number":2}
 {"line":63,"text":"|inactive|he who is i disconnected and has 300 seconds to reconnect!","reason":"timer"}
-{"line":64,"text":"|player|p1|","reason":"room"}
+{"line":64,"text":"|player|p1|","reason":"chat"}
 {"line":65,"text":"|inactive|he who is i reconnected and has 295 seconds left.","reason":"timer"}
-{"line":66,"text":"|player|p1|he who is i|102|","reason":"room"}
+{"line":66,"text":"|player|p1|he who is i|102|","reason":"chat"}
 {"line":67,"text":"|","reason":"spacer"}
 {"line":68,"text":"|t:|1795889495","reason":"timestamp"}
 {"kind":"switchIn","line":69,"who":{"side":"far","index":3},"replaces":{"side":"far","index":1},"dragged":false,"hp":{"hp":100,"max":100}}
@@ -405,4 +405,4 @@
 {"kind":"win","line":418,"side":"near","name":"he who is i"}
 {"line":419,"text":"|c|☆deutzias|gg","reason":"chat"}
 {"line":420,"text":"|c|☆he who is i|Gg","reason":"chat"}
-{"line":421,"text":"|player|p1|","reason":"room"}
+{"line":421,"text":"|player|p1|","reason":"chat"}

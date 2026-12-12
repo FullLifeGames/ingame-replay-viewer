@@ -4,7 +4,7 @@ import { buildBattleScript } from './build'
 import { NAMED_KINDS } from './census'
 import type { BattleScript } from './events'
 import { readLines } from './lines'
-import { DOUBLES_REPLAYS, REPLAYS } from './testing'
+import { DEVELOPER_WORDS, DOUBLES_REPLAYS, REPLAYS } from './testing'
 import type { DroppedLine } from './types'
 
 const replays = [...REPLAYS, ...DOUBLES_REPLAYS].map(({ id, log }) => ({
@@ -71,6 +71,12 @@ describe.each(replays)('the battle script of $id', ({ id, log, script }) => {
     expect(failing, `lines it cannot show:\n${failing.map(({ text }) => text).join('\n')}`).toEqual(
       [],
     )
+  })
+
+  it("names every dropped line's detail in words", () => {
+    const details = script.dropped.flatMap(({ detail }) => (detail === undefined ? [] : [detail]))
+
+    expect(details.filter((detail) => DEVELOPER_WORDS.test(detail))).toEqual([])
   })
 
   it('matches its snapshot', async () => {

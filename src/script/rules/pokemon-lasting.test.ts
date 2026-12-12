@@ -83,7 +83,7 @@ describe('the lasting form change rule', () => {
         line: NEXT + 1,
         text,
         reason: 'unsupported',
-        detail: 'a forme change for good that no ability makes: no rule shows it yet',
+        detail: 'a forme change for good that no ability makes, which the viewer does not show yet',
       },
     ])
   })

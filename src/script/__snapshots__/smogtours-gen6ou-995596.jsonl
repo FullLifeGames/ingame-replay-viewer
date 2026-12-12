@@ -372,5 +372,5 @@
 {"kind":"win","line":379,"side":"far","name":"ManOfMany"}
 {"line":380,"text":"|c|☆White Atoq|gg ","reason":"chat"}
 {"line":381,"text":"|c|☆ManOfMany|gg","reason":"chat"}
-{"line":382,"text":"|player|p1|","reason":"room"}
-{"line":383,"text":"|player|p2|","reason":"room"}
+{"line":382,"text":"|player|p1|","reason":"chat"}
+{"line":383,"text":"|player|p2|","reason":"chat"}

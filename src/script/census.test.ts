@@ -1,5 +1,5 @@
 // The kind census: every line kind @pkmn/protocol knows has exactly one place. A kind on no place
-// would leave its lines to "no rule for", unexplained; a kind on two places says two things.
+// would leave its lines to the words for a newer kind, unexplained; a kind on two places says two things.
 import { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
@@ -48,9 +48,9 @@ describe('the kind census', () => {
     expect(placesOf('|init|', {})).toEqual([])
   })
 
-  it('gives a kind its reason from the list, and "no rule for" a kind off it', () => {
+  it('gives a kind its reason from the list, and the newer-kind words for a kind off it', () => {
     expect(noRuleReason('|-swapboost|')).toMatch(/^stat stages swapped between two Pokémon: /)
-    expect(noRuleReason('|move|')).toBe('no rule for |move|')
+    expect(noRuleReason('|move|')).toBe('a kind of line newer than the viewer')
   })
 
   it('groups a kind that only Gen 4 and later log apart from the refused formats (#86)', () => {
