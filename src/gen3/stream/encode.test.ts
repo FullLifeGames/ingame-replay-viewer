@@ -32,16 +32,16 @@ const u16 = (bytes: Uint8Array, at: number) => (bytes[at] ?? 0) | ((bytes[at + 1
 const u32 = (bytes: Uint8Array, at: number) => u16(bytes, at) + u16(bytes, at + 2) * 0x10000
 
 describe('encodeStream', () => {
-  it('starts a stream of END alone with version 11 and header size 16 (F1)', () => {
+  it('starts a stream of END alone with version 12 and header size 16 (F1)', () => {
     const bytes = encodeStream(streamOf([END]))
-    expect([...bytes.subarray(0, 4)]).toEqual([0x0b, 0x00, 0x10, 0x00])
-    expect([bytes[4], bytes[5], u16(bytes, 6)]).toEqual([24, 24, 0])
+    expect([...bytes.subarray(0, 4)]).toEqual([0x0c, 0x00, 0x10, 0x00])
+    expect([bytes[4], bytes[5], bytes[6], bytes[7]]).toEqual([24, 24, 0, 0])
     expect([u32(bytes, 8), u32(bytes, 12)]).toEqual([STREAM.tablesEnd, 3])
     expect([...bytes.subarray(STREAM.tablesEnd)]).toEqual([0x00, 0x01, 0x00])
   })
 
   it("writes a single's battle type as 0 and a double's as 1 (#160)", () => {
-    const type = (stream: Stream) => u16(encodeStream(stream), STREAM_OFFSET.battleType)
+    const type = (stream: Stream) => encodeStream(stream)[STREAM_OFFSET.battleType]
     expect(type(streamOf([END]))).toBe(0)
     expect(type(doubleOf([END]))).toBe(1)
   })

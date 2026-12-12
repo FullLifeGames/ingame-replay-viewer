@@ -31,8 +31,8 @@ static void ExpectVersionRefused(u32 version)
 // MEGA_EVOLVE, version 5 the one before Z_POWER, version 6 the one before PAUSE and the hang-on
 // animation, version 7 the one before DYNAMAX and DYNAMAX_END, version 8 the one
 // before the four positions, version 9 the one before PAUSE's 5 frames, version 10 the one before
-// CHOOSE, as an older backend writes them.
-TEST("Replay: a stream of version 1 to 10 or 12 is refused before a battle starts")
+// CHOOSE, version 11 the one before the flags byte, as an older backend writes them.
+TEST("Replay: a stream of version 1 to 11 or 13 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -44,7 +44,8 @@ TEST("Replay: a stream of version 1 to 10 or 12 is refused before a battle start
     ExpectVersionRefused(8);
     ExpectVersionRefused(9);
     ExpectVersionRefused(10);
-    ExpectVersionRefused(12);
+    ExpectVersionRefused(11);
+    ExpectVersionRefused(13);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -65,12 +66,31 @@ TEST("Replay: a battle type other than single and double is refused")
 {
     ReplayStream_Begin();
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE + 1);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE + 1);
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, 0x100);
-    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a flags byte with a bit the format lacks is refused (#192)")
+{
+    ReplayStream_Begin();
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, 2);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, 0x80 | REPLAY_STREAM_FLAG_LIVE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, REPLAY_STREAM_FLAG_LIVE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a live double is refused (#192)")
+{
+    ReplayStream_Begin();
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, REPLAY_STREAM_FLAG_LIVE);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
 TEST("Replay: instructions that lie outside the stream are refused")

@@ -102,7 +102,7 @@ void ReplayStream_Begin(void)
 
 void ReplayStream_Double(void)
 {
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
 }
 
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands)

@@ -49,6 +49,9 @@ static EWRAM_DATA u32 sKeyAt = 0;
 static EWRAM_DATA u32 sKeyQuiet = 0;
 static EWRAM_DATA MainCallback sKeyCallback2 = NULL;
 static EWRAM_DATA struct ReplayTestLook sLooks[REPLAY_TEST_LOOKS] = {0};
+static EWRAM_DATA u32 sKeyFrames[REPLAY_TEST_KEYS] = {0};
+static EWRAM_DATA u32 sEndedFrame = 0;
+static EWRAM_DATA MainCallback sCallback2AtEnded = NULL;
 static EWRAM_DATA bool8 sPlayOutro = FALSE;
 static EWRAM_DATA bool8 sHoldB = FALSE;
 static EWRAM_DATA struct ReplayProgress sProgressAtOutroStart = {0};
@@ -91,6 +94,9 @@ static void ReplayTest_SetUp(void *data)
     sKeyQuiet = 0;
     sKeyCallback2 = NULL;
     memset(sLooks, 0, sizeof(sLooks));
+    memset(sKeyFrames, 0, sizeof(sKeyFrames));
+    sEndedFrame = 0;
+    sCallback2AtEnded = NULL;
     sPlayOutro = FALSE;
     sHoldB = FALSE;
     memset(&sProgressAtOutroStart, 0, sizeof(sProgressAtOutroStart));
@@ -281,6 +287,21 @@ void ReplayTest_PressKeys(const u16 *keys, u32 count)
     sKeyAt = 0;
 }
 
+u32 ReplayTest_KeyFrame(u32 n)
+{
+    return sKeyFrames[n];
+}
+
+u32 ReplayTest_EndedFrame(void)
+{
+    return sEndedFrame;
+}
+
+MainCallback ReplayTest_Callback2AtEnded(void)
+{
+    return sCallback2AtEnded;
+}
+
 const struct ReplayTestLook *ReplayTest_Look(u32 n)
 {
     return &sLooks[n];
@@ -298,6 +319,8 @@ static void TakeLook(u32 n)
     memcpy(&look->info, &gBattleResources->bufferA[battler][4], sizeof(look->info));
     for (i = 0; i < MAX_MON_MOVES; i++)
         look->ownMoves[i] = gBattleMons[battler].moves[i];
+    for (i = 0; i < PARTY_SIZE; i++)
+        look->partySpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
     look->triggerSpriteId = sprite;
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
 }
@@ -329,13 +352,15 @@ static void PressNextKey(void)
         sKeyQuiet = 0;
         return;
     }
-    if (++sKeyQuiet < REPLAY_TEST_KEY_GAP)
+    if (++sKeyQuiet < ((sKeys[sKeyAt] & 0xFF00) == 0x8000 ? 1 : REPLAY_TEST_KEY_GAP))
         return;
     sKeyQuiet = 0;
+    if (sKeyAt < REPLAY_TEST_KEYS)
+        sKeyFrames[sKeyAt] = sFrame;
     key = sKeys[sKeyAt++];
     if ((key & 0xFF00) == 0x1000)
         return; // a pause of one gap, for a text that prints and returns by itself
-    if ((key & 0xFF00) == 0x4000)
+    if ((key & 0xFF00) == 0x4000 || (key & 0xFF00) == 0x8000)
         gReplayLive.close = key & 0xFF;
     else if ((key & 0xFF00) == 0x2000)
         TakeLook(key & 0xFF);
@@ -356,6 +381,11 @@ void ReplayTest_AtFrame(void)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the battle left before END, at op %d of %d", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done, gReplayProgress.total);
     if (sHoldB)
         gMain.heldKeys |= B_BUTTON;
+    if (sEndedFrame == 0 && gReplayLive.state == REPLAY_LIVE_STATE_ENDED)
+    {
+        sEndedFrame = sFrame;
+        sCallback2AtEnded = gMain.callback2;
+    }
     PressNextKey();
 }
 

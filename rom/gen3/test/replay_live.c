@@ -387,3 +387,53 @@ REPLAY_TEST("Live: a trapped mon's SHIFT picks nothing, and the close word leave
         ExpectPartyKept();
     }
 }
+
+// The age of the move menu starts when its command goes out, not when the action menu's did: a close
+// word in the first frames after FIGHT waits CLOSE_MIN_AGE frames (#191's review).
+REPLAY_TEST("Live: a close word right after FIGHT waits for the move menu to open")
+{
+    static const u16 keys[] = { FIGHT, REPLAY_TEST_KEY_AT_ONCE(1) };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        ExpectEnded(REPLAY_LIVE_END_CLOSED, 0, 0, 1);
+        EXPECT(ReplayTest_KeyFrame(0) != 0);
+        EXPECT(ReplayTest_EndedFrame() >= ReplayTest_KeyFrame(0) + REPLAY_LIVE_CLOSE_MIN_AGE);
+    }
+}
+
+// The list draws gPlayerParty in row order, and a pick returns to the battle's main function.
+REPLAY_TEST("Live: the list draws the order's rows, and its pick returns to the battle")
+{
+    static const u16 keys[] = { REPLAY_TEST_KEY_LOOK(0), DPAD_DOWN, A_BUTTON, A_BUTTON };
+    const struct ReplayTestLook *look;
+
+    STREAM
+    {
+        StartBattle();
+        ReplayStream_Faint(REPLAY_SIDE_NEAR);
+        Choose(REPLAY_CHOOSE_MENU_SWITCH, 0, TYPE_NONE, FALSE, sSwapped);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        look = ReplayTest_Look(0);
+        EXPECT(look->taken);
+        EXPECT_EQ(look->partySpecies[0], SPECIES_SKARMORY);
+        EXPECT_EQ(look->partySpecies[1], SPECIES_GENGAR);
+        EXPECT_EQ(look->partySpecies[2], SPECIES_STARMIE);
+        EXPECT_EQ(look->partySpecies[3], SPECIES_BLISSEY);
+        EXPECT_EQ(look->partySpecies[4], SPECIES_NONE);
+        EXPECT_EQ(look->partySpecies[5], SPECIES_NONE);
+        ExpectEnded(REPLAY_LIVE_END_SWITCH, 2, 0, 1);
+        EXPECT(ReplayTest_Callback2AtEnded() == BattleMainCB2);
+    }
+}

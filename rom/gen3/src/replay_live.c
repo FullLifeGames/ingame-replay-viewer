@@ -9,6 +9,7 @@
 #include "party_menu.h"
 #include "pokemon.h"
 #include "replay_interpreter.h"
+#include "replay_live.h"
 #include "replay_ops.h"
 #include "replay_stream.h"
 #include "constants/abilities.h"
@@ -29,9 +30,7 @@
 // Frames between two presses of B that leave the party list, quiet frames as the key script of
 // the tests counts them (REPLAY_TEST_KEY_GAP): with fewer the list lost keys.
 #define CLOSE_KEY_GAP 16
-// Frames a menu has been open before a close word acts: the controller sets its cursors up a few
-// frames after the command.
-#define CLOSE_MIN_AGE 8
+#define CLOSE_MIN_AGE REPLAY_LIVE_CLOSE_MIN_AGE
 
 enum LivePhase
 {
@@ -63,6 +62,7 @@ static u32 GetNearBattler(void)
 static void EmitAction(u32 battler)
 {
     sLive.phase = PHASE_ACTION;
+    sLive.age = 0;
     BtlController_EmitChooseAction(battler, B_COMM_TO_CONTROLLER, 0, 0);
     MarkBattlerForControllerExec(battler);
 }
@@ -70,6 +70,7 @@ static void EmitAction(u32 battler)
 static void EmitMove(u32 battler)
 {
     sLive.phase = PHASE_MOVE;
+    sLive.age = 0;
     BtlController_EmitChooseMove(battler, B_COMM_TO_CONTROLLER, FALSE, FALSE, &sLive.moves);
     MarkBattlerForControllerExec(battler);
 }
@@ -77,6 +78,7 @@ static void EmitMove(u32 battler)
 static void EmitList(u32 battler, u32 action)
 {
     sLive.phase = PHASE_LIST;
+    sLive.age = 0;
     BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, action, PARTY_SIZE, ABILITY_NONE, 0, sLive.order);
     MarkBattlerForControllerExec(battler);
 }

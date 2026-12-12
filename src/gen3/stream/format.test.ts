@@ -26,6 +26,7 @@ const GROUPS: readonly (readonly [Numbers, string, string])[] = [
   [format.SIDE, 'REPLAY_SIDE_', ''],
   [format.POSITION, 'REPLAY_POSITION_', ''],
   [format.BATTLE_TYPE, 'REPLAY_BATTLE_TYPE_', ''],
+  [format.STREAM_FLAG, 'REPLAY_STREAM_FLAG_', ''],
   [format.GENDER, 'REPLAY_GENDER_', ''],
   [format.OUTCOME, 'REPLAY_OUTCOME_', ''],
   [format.STATUS, 'REPLAY_STATUS_', ''],
