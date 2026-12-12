@@ -86,6 +86,7 @@ const REFUSALS: Readonly<Record<LiveReason, string>> = {
   fainted: 'That Pokemon has fainted. Pick another.',
   locked: 'Your Pokemon must use its move again.',
   other: 'Pick a move or a Pokemon.',
+  tera: 'Black 2 has no Terastallization.',
   trapped: 'Your Pokemon cannot switch out now.',
   wait: 'Wait for your foe to choose.',
   none: 'Pick a Pokemon to send in.',

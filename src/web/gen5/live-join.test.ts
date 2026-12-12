@@ -123,6 +123,7 @@ describe('the Gen 5 page joined through the add-on', () => {
     tabs.page.chose({ press: 1, choice: 'team 1|7' })
     expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'kind' })
     expect(tabs.line()).toBe(SAID.refusals.kind)
+    expect(tabs.line()).toMatch(/Install the add-on again/)
     tabs.page.chose({ press: 2, choice: 'move 1|7' })
     expect(tabs.line()).toBe('')
   })

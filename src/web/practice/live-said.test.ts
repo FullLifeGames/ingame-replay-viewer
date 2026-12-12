@@ -26,5 +26,7 @@ describe('the words of live play', () => {
     expect(STATE_SAID.reload).toMatch(/Install the add-on again/)
     expect(STATE_SAID.reload).not.toMatch(/Reload your Showdown tab/)
     expect('reload' in SAID).toBe(false)
+    expect(SAID.refusals.kind).toBe(SAID.refusals.version)
+    expect(SAID.refusals.kind).toMatch(/Install the add-on again/)
   })
 })

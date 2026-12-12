@@ -63,7 +63,15 @@ describe('what leaves the Showdown tab', () => {
 })
 
 describe('the choice the relay sends', () => {
-  it.each(['move 1|7', 'switch 3|7'])('sends a move or a switch: %s', (text) => {
+  it.each([
+    'move 1|7',
+    'switch 3|7',
+    'move 1 terastallize|7',
+    'move 1 1, move 2 2|7',
+    'move 1 -1, switch 3|7',
+    'pass, switch 4|7',
+    'move 2 2 terastallize, pass|7',
+  ])('sends a move or a switch: %s', (text) => {
     const { command, sent } = commandFor(OPEN, choice({ choice: text }))
     expect({ command, sent }).toEqual({
       command: { room: ROOM, text: `/choose ${text}` },
@@ -79,6 +87,11 @@ describe('the choice the relay sends', () => {
     'move 5|7',
     'switch 7|7',
     'move 1',
+    'move 1 terastallize\n/forfeit|7',
+    'move 1, /forfeit|7',
+    'move 1, move 2, move 3|7',
+    'move 1 3|7',
+    'pass|7',
   ])('sends a move or a switch and nothing else: %j', (text) => {
     const { command, sent } = commandFor(OPEN, choice({ choice: text }))
     expect({ command, sent }).toEqual({

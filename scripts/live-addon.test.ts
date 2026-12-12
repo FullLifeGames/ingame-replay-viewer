@@ -215,6 +215,16 @@ describe('the add-on’s header', () => {
     ).toEqual(['https://viewer:443/live/*'])
   })
 
+  it('lists the viewer’s pages beside the page origin', () => {
+    const options = { pageOrigin: 'http://192.0.2.10:5184', showdown: false, builtAt: 0 }
+    expect(
+      lines(addonHeader({ ...options, viewerOrigin: 'http://192.0.2.10:5173' }), 'match'),
+    ).toEqual(['http://192.0.2.10:5184/live/*', 'http://192.0.2.10:5173/live/*'])
+    for (const viewerOrigin of ['http://192.0.2.10:5173/x', 'file://x', 'x']) {
+      expect(() => addonHeader({ ...options, viewerOrigin })).toThrow(/origin/)
+    }
+  })
+
   it('lists Showdown’s client on the build machine after the stand-in when it serves one', () => {
     const options = {
       pageOrigin: 'http://192.0.2.10:5184',

@@ -91,6 +91,8 @@ export interface HeaderOptions {
   practiceOrigin?: string
   /** The origin of Showdown's own client on the build machine (scripts/live-client-serve.ts). */
   clientOrigin?: string
+  /** The origin of the viewer's own pages, where the Emerald live page runs (#193). */
+  viewerOrigin?: string
   /** Whether the script also runs on every page of Showdown's own client. */
   showdown: boolean
   /** When the script was built, in ms: its version, so the manager takes a new build. */
@@ -111,10 +113,12 @@ export function addonHeader({
   pageOrigin,
   practiceOrigin,
   clientOrigin,
+  viewerOrigin,
   showdown,
   builtAt,
 }: HeaderOptions): string {
   const matches = [`${checkedOrigin(pageOrigin)}/live/*`]
+  if (viewerOrigin !== undefined) matches.push(`${checkedOrigin(viewerOrigin)}/live/*`)
   for (const origin of [practiceOrigin, clientOrigin]) {
     if (origin !== undefined) matches.push(`${checkedOrigin(origin)}/*`)
   }

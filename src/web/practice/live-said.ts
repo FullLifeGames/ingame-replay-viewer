@@ -30,13 +30,15 @@ export const SAID = {
     fainted: 'That Pokémon has fainted.',
     locked: 'Your Pokémon has to use its move again.',
     other: 'Showdown asks for another kind of pick.',
+    tera: 'Your Pokémon cannot terastallize now.',
     trapped: "Your Pokémon can't switch out.",
     wait: 'Wait for the other player.',
   } satisfies Record<Reason, string>,
   refusals: {
     late: 'That turn has passed. Pick again.',
     repeat: 'Your Showdown tab sent that pick already.',
-    kind: 'Your Showdown tab sends moves and switches only.',
+    // The page sends only what the relay's rule passes, so a `kind` means an older add-on.
+    kind: REINSTALL,
     room: 'Your Showdown tab follows another battle.',
     'no-battle': 'Your Showdown tab has no battle open.',
     version: REINSTALL,
