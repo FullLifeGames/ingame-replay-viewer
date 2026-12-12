@@ -13,7 +13,7 @@ import type { GameModule } from './game.ts'
 import { closeMenu, END_NAMES, type Live, type LiveLayout, readLive, STATE_NAMES } from './live.ts'
 
 /** The channel's words: what the page wrote and asked, what the worker took and saw. */
-const WORD = {
+export const WORD = {
   /** The bytes of parts the page wrote into the area. */
   written: 0,
   /** The bytes of parts the worker copied into the stream. */
