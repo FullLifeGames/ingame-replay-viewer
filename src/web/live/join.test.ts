@@ -16,7 +16,7 @@ import {
 } from '../addon/testing'
 import { startShowdownHalf } from '../addon/showdown'
 import { SAID } from '../practice/live-said'
-import { joinGame } from './live-join'
+import { joinGame } from './join'
 
 // Invented names and rooms. The Showdown half and the page half of the add-on run over one fake
 // store (src/web/addon/testing.ts); the game is a fake that records what the page hands it.

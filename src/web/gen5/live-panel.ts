@@ -1,12 +1,12 @@
 // The live panel on the Gen 5 page (#178): the steps, Join my battle, and the line for the Showdown
 // tab (`#link`, D3). It waits for the add-on (addon-link.ts) and for the build files, then joins
-// the game to the add-on (live-join.ts). Without the add-on it offers the script to install.
+// the game to the add-on (src/web/live/join.ts). Without the add-on it offers the script to install.
 import type { LiveChoice } from '../../gen5/hook.ts'
 import { whenAddon } from '../practice/addon-link.ts'
 import { element } from '../practice/elements.ts'
 import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { SAID } from '../practice/live-said.ts'
-import { type JoinDeps, type JoinedGame, joinGame } from './live-join.ts'
+import { type JoinDeps, type JoinedGame, joinGame } from '../live/join.ts'
 
 export interface LivePanel {
   /** Hands the game's pick to the add-on once the panel has joined them. */

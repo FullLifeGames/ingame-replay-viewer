@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { RELAY_VERSION } from '../../live/relay'
-import { linkOn, NO_LINK } from '../gen5/live-link'
+import { linkOn, NO_LINK } from './link'
 import { SAID } from '../practice/live-said'
 import { atFirstMenu, emeraldPage, reopened, ROOM, teams } from './emerald-testing'
 import { EMERALD } from './emerald-words'

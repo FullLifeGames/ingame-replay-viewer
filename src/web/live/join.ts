@@ -1,5 +1,5 @@
 // The Gen 5 page's side of the add-on (#178). Once the player presses Join my battle, each value of
-// `irv-battle` goes through the link (live-link.ts) to the game: the new messages, or the battle
+// `irv-battle` goes through the link (link.ts) to the game: the new messages, or the battle
 // to rejoin after a reload of the Showdown tab. Each pick of the game goes to the Showdown tab, and
 // each answer back to the game. The line for the Showdown tab (D3) says the tab's state, a refused
 // or lost pick, and a pick with no answer after 10 s. At the battle's end it names the result, and
@@ -10,7 +10,7 @@ import { type BattleValue, storedBattle } from '../../live/relay.ts'
 import type { Addon } from '../addon/page.ts'
 import { SAID, STATE_SAID } from '../practice/live-said.ts'
 import { ANSWER_WAIT_MS, endedIn } from '../practice/live-state.ts'
-import { answerFor, chosen, type Linked, linkOn, NO_LINK, unanswered } from './live-link.ts'
+import { answerFor, chosen, type Linked, linkOn, NO_LINK, unanswered } from './link.ts'
 
 export interface JoinDeps {
   readonly addon: Addon
