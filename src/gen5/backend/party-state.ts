@@ -13,6 +13,7 @@
 // disguised Pokémon leaves alive for the one it posed as, the game recalls that one and sends it
 // in again, from its position's slot to the same slot. A send-in that the game's party cannot
 // follow fails by its log line and species.
+import { FRONT_PLACE, sendInSwap } from '../../live/party.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { logLine } from '../../script/lines.ts'
 import { placeOf } from '../../script/places.ts'
@@ -24,7 +25,7 @@ import { partyOrder, type PartyStart, refKey } from './slots.ts'
 
 /** The party slot of the Pokémon in place in a single battle, and its position index in its
  * client: live play, which plays singles alone, reads its front there (#177). */
-export const FRONT_SLOT = 0
+export const FRONT_SLOT = FRONT_PLACE
 
 /** What a send-in did to the party: the incoming Pokémon's slot before the swap, the position
  * index it comes into, and the Pokémon it sent back; none after a faint. The slot is its
@@ -54,19 +55,6 @@ export interface PartyState {
   targetOf(ref: PlacedRef): PokemonRef
   /** The Pokémon the game holds for `ref`: the one in place for its alias, else `ref`. */
   gameRef(ref: PokemonRef): PokemonRef
-}
-
-/** BattleParty_Swap: a copy of `order` with the entries at `pos` and `slot` swapped. */
-export function sendInSwap(order: readonly number[], pos: number, slot: number): number[] {
-  const [atPos, atSlot] = [order[pos], order[slot]]
-  if (atPos === undefined || atSlot === undefined) {
-    const missing = atPos === undefined ? pos : slot
-    throw new Error(`the party of ${String(order.length)} has no slot ${String(missing)}`)
-  }
-  const swapped = [...order]
-  swapped[pos] = atSlot
-  swapped[slot] = atPos
-  return swapped
 }
 
 /** The species of a battle script's Pokémon, by which an error names it. */

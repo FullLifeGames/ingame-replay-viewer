@@ -22,6 +22,7 @@ import {
   OP_SIZE,
   PRINT_SIZE,
   STREAM,
+  STREAM_FLAG,
   STREAM_OFFSET,
   TRAINER,
   TRAINER_OFFSET,
@@ -39,6 +40,7 @@ import {
   type StreamTrainer,
   TRAINER_FIELDS,
 } from './instructions'
+import { checkDecodedEnding, checkLiveBattleType } from './live'
 import { checkOrder } from './order'
 import { checkTeams } from './teams'
 
@@ -47,17 +49,19 @@ const OPS: ReadonlyMap<number, Op> = new Map(
 )
 
 export function decodeStream(bytes: Uint8Array): Stream {
-  const { battleType, offset, length } = readHeader(bytes)
+  const { battleType, live, offset, length } = readHeader(bytes)
   const trainer = (side: Side) =>
     readRecord<StreamTrainer>(TRAINER_FIELDS, TRAINER_OFFSET, bytes.subarray(trainerOffset(side)), {
       label: `${side} trainer`,
     })
   const stream: Stream = {
     battleType,
+    ...(live ? { live } : {}),
     trainers: { near: trainer('near'), far: trainer('far') },
     parties: { near: readParty(bytes, 'near'), far: readParty(bytes, 'far') },
-    instructions: readInstructions(bytes.subarray(offset, offset + length)),
+    instructions: readInstructions(bytes.subarray(offset, offset + length), live),
   }
+  checkLiveBattleType(stream)
   checkTeams(stream)
   checkOrder(stream)
   return stream
@@ -65,6 +69,7 @@ export function decodeStream(bytes: Uint8Array): Stream {
 
 interface Header {
   readonly battleType: BattleType
+  readonly live: boolean
   /** Where the instructions start in the stream, and their bytes. */
   readonly offset: number
   readonly length: number
@@ -90,15 +95,22 @@ function readHeader(bytes: Uint8Array): Header {
     const span = `${String(offset)}+${String(length)}`
     throw new Gen3Error(`instructions at ${span} lie outside the ${String(bytes.length)} bytes`)
   }
-  return { battleType: readBattleType(view), offset, length }
+  return { battleType: readBattleType(view), live: readLive(view), offset, length }
 }
 
 function readBattleType(view: DataView): BattleType {
-  const value = view.getUint16(STREAM_OFFSET.battleType, true)
+  const value = view.getUint8(STREAM_OFFSET.battleType)
   const types = Object.keys(BATTLE_TYPE) as BattleType[]
   const type = types.find((name) => BATTLE_TYPE[name] === value)
   if (type === undefined) throw new Gen3Error(`battle type ${String(value)} is no single or double`)
   return type
+}
+
+function readLive(view: DataView): boolean {
+  const flags = view.getUint8(STREAM_OFFSET.flags)
+  if ((flags & ~STREAM_FLAG.live) !== 0)
+    throw new Gen3Error(`stream flags ${String(flags)} are unknown`)
+  return (flags & STREAM_FLAG.live) !== 0
 }
 
 function expectValue(name: string, value: number, expected: number): void {
@@ -134,7 +146,7 @@ function readRecord<T extends object>(
   return values as T
 }
 
-function readInstructions(body: Uint8Array): Instruction[] {
+function readInstructions(body: Uint8Array, live: boolean): Instruction[] {
   const instructions: Instruction[] = []
   let at = 0
   while (at < body.length) {
@@ -143,7 +155,7 @@ function readInstructions(body: Uint8Array): Instruction[] {
     instructions.push(operands.instruction)
     at = operands.end
   }
-  if (instructions.at(-1)?.op !== 'end') throw new Gen3Error('the stream does not end with END')
+  checkDecodedEnding(live, instructions)
   return instructions
 }
 

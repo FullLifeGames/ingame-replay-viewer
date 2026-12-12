@@ -339,7 +339,7 @@ export function missingScenes(stream: Stream): string[] {
 
 /**
  * A refused stream: the tool's last frame shows the refusal screen, its reason in text on the
- * refusal colour (CB2_ReplayRefused in rom/gen3/src/replay_boot.c, #30; the colour comes from
+ * refusal colour (CB2_ReplayRefused in rom/gen3/src/replay_refusal.c, #30; the colour comes from
  * replay_progress.h through readProgressLayout). The probe needs no place for the text: the colour
  * must cover most of the screen, and the text's pixels stand on it.
  */

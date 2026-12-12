@@ -1,0 +1,102 @@
+// The start of a live battle in Emerald (#192, D9, D10): fixed at the player's first request for a
+// move, at turn 1, as Black 2's is (#177). The near party comes from the request, slot s being team
+// member s, with the real maximum HP; the far party comes from Team Preview at HP_SCALE. The
+// tables stay as they are for the whole battle, since the game holds them from the first part on.
+import type { Protocol } from '@pkmn/protocol'
+
+import type { BattleScript } from '../script/events'
+import { HP_SCALE } from '../script/hp-scale'
+import { GenerationRefusal } from './errors'
+import { PLAYED_GENS, PLAYED_GENS_TEXT } from './backend'
+import type { Fallback } from './fallbacks'
+import { startOrder } from './live-pick'
+import { LiveStartError } from './live-stop'
+import { STREAM } from './stream/format'
+import type { Party, Stream, StreamMon } from './stream/instructions'
+import { speciesOf } from './tables/lookup'
+import { nameMon } from './text/names'
+import { translate } from './translate'
+
+/** What a live battle fixes at its first menu. */
+export interface LiveStart {
+  /** The header and tables of the stream, flagged live. */
+  readonly tables: Omit<Stream, 'instructions'>
+  /** The team index at each row of the request's list: the follower's first order. */
+  readonly order: readonly number[]
+  /** The real maximum HP of each near team member, by team index. */
+  readonly nearMaxHp: readonly number[]
+  /** What the request's own members need that the game lacks, at line 0. */
+  readonly fallbacks: readonly Fallback[]
+}
+
+const GENDERS = { M: 'male', F: 'female' } as const
+
+/** The turn a battle script stands at: its last turn line's number, 0 before turn 1. */
+const turnOf = ({ events }: BattleScript): number =>
+  events.findLast((event) => event.kind === 'turn')?.number ?? 0
+
+function checkStart(script: BattleScript): void {
+  if (script.doubles !== undefined) {
+    throw new LiveStartError('Live play in Emerald holds singles, and this battle is a double.')
+  }
+  if (!PLAYED_GENS.includes(script.gen)) throw new GenerationRefusal(script.gen, PLAYED_GENS_TEXT)
+  const turn = turnOf(script)
+  if (turn === 1) return
+  const where = turn === 0 ? 'before turn 1' : `at turn ${String(turn)}`
+  throw new LiveStartError(`Live play in Emerald starts at turn 1, and this battle is ${where}.`)
+}
+
+/** The near party from the request's members, each in the slot of its team index. */
+function nearParty(
+  request: Protocol.MoveRequest,
+  order: readonly number[],
+  fallbacks: Fallback[],
+): { party: Party; maxHp: number[] } {
+  const maxHp: number[] = []
+  const party = Array.from({ length: STREAM.partySize }, (_, index): StreamMon | null => {
+    const member = request.side.pokemon[order.indexOf(index)]
+    if (member === undefined) return null
+    const species = speciesOf(member.speciesForme)
+    const { gender } = member
+    const named = nameMon('near', {
+      species: member.speciesForme,
+      name: member.name,
+      level: member.level,
+      shiny: member.shiny,
+      ...(gender === 'M' || gender === 'F' ? { gender } : {}),
+    })
+    for (const noted of [species.fallback, named.fallback]) {
+      if (noted !== undefined) fallbacks.push({ line: 0, ...noted })
+    }
+    maxHp[index] = member.maxhp
+    return {
+      species: species.number,
+      maxHp: member.maxhp,
+      level: member.level,
+      gender: gender === 'M' || gender === 'F' ? GENDERS[gender] : 'none',
+      shiny: member.shiny,
+      nickname: named.nickname,
+    }
+  })
+  return { party, maxHp }
+}
+
+/**
+ * The start of the battle of `script` at the player's open request for a move. Throws by name on a
+ * double, on a log that is not at turn 1, on a generation the backend does not play, and on a
+ * request member that the log's team lacks.
+ */
+export function liveStart(script: BattleScript, request: Protocol.MoveRequest): LiveStart {
+  checkStart(script)
+  const order = startOrder(script.teams.near, request)
+  const fallbacks: Fallback[] = []
+  const { party, maxHp } = nearParty(request, order, fallbacks)
+  const nearMaxHp = Array.from(script.teams.near, (_, at) => maxHp.at(at) ?? HP_SCALE)
+  const { battleType, trainers, parties } = translate(script, { nearMaxHp, live: true })
+  return {
+    tables: { battleType, live: true, trainers, parties: { near: party, far: parties.far } },
+    order,
+    nearMaxHp,
+    fallbacks,
+  }
+}

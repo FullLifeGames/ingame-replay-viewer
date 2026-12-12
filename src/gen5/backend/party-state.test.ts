@@ -4,31 +4,12 @@ import { buildBattleScript } from '../../script/build.ts'
 import { logLine } from '../../script/lines.ts'
 import { DOUBLES_NEXT, doublesScriptOf, refIn } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
-import { FRONT_SLOT, partyState, sendInSwap } from './party-state.ts'
+import { FRONT_SLOT, partyState } from './party-state.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 import { partyOrder } from './slots.ts'
 
 /** The line of the send-in after `|turn|1` in a short double. */
 const NEXT_D = DOUBLES_NEXT + 1
-
-// Scene: BattleParty_Swap swaps two pointers of the party, the front's and the incoming
-// Pokémon's, and leaves every other slot as it was.
-describe('sendInSwap', () => {
-  it('swaps the entries at the two slots and leaves the rest', () => {
-    const order = [4, 0, 2, 5]
-    expect(sendInSwap(order, 0, 2)).toEqual([2, 0, 4, 5])
-    expect(order).toEqual([4, 0, 2, 5])
-  })
-
-  it('changes nothing when the two slots are one', () => {
-    expect(sendInSwap([4, 0, 2], 1, 1)).toEqual([4, 0, 2])
-  })
-
-  it('refuses a slot the party does not have', () => {
-    expect(() => sendInSwap([4, 0], 0, 2)).toThrow('the party of 2 has no slot 2')
-    expect(() => sendInSwap([4, 0], 3, 0)).toThrow('the party of 2 has no slot 3')
-  })
-})
 
 // Scene: Bob's Zoroark comes in as Terrakion at 1/100 and Stealth Rock faints it, so no
 // `|replace|` line ends the disguise; the real Terrakion comes in later at full HP

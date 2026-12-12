@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 11: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 12: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -32,8 +32,11 @@
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
 //    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
 //    or gone by WITHDRAW or FAINT.
+// 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
+//    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
+//    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
-#define REPLAY_STREAM_VERSION        11
+#define REPLAY_STREAM_VERSION        12
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -41,12 +44,17 @@
 #define REPLAY_STREAM_MONS_OFFSET    0x40
 #define REPLAY_STREAM_TABLES_END     0x160
 
+// The header's flags byte (#192). A live stream grows while the battle plays: it may end with
+// CHOOSE, and a single alone can be live. A bit not named here is refused.
+#define REPLAY_STREAM_FLAG_LIVE 0x01
+
 // Byte offsets of the stream header's fields.
 #define REPLAY_STREAM_OFFSET_VERSION             0x00
 #define REPLAY_STREAM_OFFSET_HEADER_SIZE         0x02
 #define REPLAY_STREAM_OFFSET_TRAINER_SIZE        0x04
 #define REPLAY_STREAM_OFFSET_MON_SIZE            0x05
 #define REPLAY_STREAM_OFFSET_BATTLE_TYPE         0x06
+#define REPLAY_STREAM_OFFSET_FLAGS               0x07
 #define REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET 0x08
 #define REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH 0x0C
 
@@ -81,7 +89,7 @@
 // the party of that position's side, and HP is on the battle log's scale (maxHp of its mon).
 #define REPLAY_INSTRUCTION_HEADER_SIZE 2
 
-#define REPLAY_OP_END            0x00 // outcome u8 (REPLAY_OUTCOME_*); the last instruction
+#define REPLAY_OP_END            0x00 // outcome u8 (REPLAY_OUTCOME_*); the last instruction (rule 9)
 #define REPLAY_OP_TURN           0x01 // number u16; ends a MOVE_TYPE and a Z-Move's gimmick that no MOVE took
 #define REPLAY_OP_PRINT          0x02 // text in the game's charset, ends with EOS; no line breaks
 #define REPLAY_OP_INTRO          0x03 // no operands
@@ -310,7 +318,8 @@ struct ReplayStreamHeader
     u16 headerSize;
     u8 trainerSize;
     u8 monSize;
-    u16 battleType; // REPLAY_BATTLE_TYPE_*
+    u8 battleType; // REPLAY_BATTLE_TYPE_*
+    u8 flags; // REPLAY_STREAM_FLAG_*
     u32 instructionsOffset; // from the start of the stream
     u32 instructionsLength;
 };
@@ -348,6 +357,7 @@ STATIC_ASSERT(offsetof(struct ReplayStreamHeader, headerSize) == REPLAY_STREAM_O
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, trainerSize) == REPLAY_STREAM_OFFSET_TRAINER_SIZE, ReplayStreamTrainerSizeOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, monSize) == REPLAY_STREAM_OFFSET_MON_SIZE, ReplayStreamMonSizeOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, battleType) == REPLAY_STREAM_OFFSET_BATTLE_TYPE, ReplayStreamBattleTypeOffset);
+STATIC_ASSERT(offsetof(struct ReplayStreamHeader, flags) == REPLAY_STREAM_OFFSET_FLAGS, ReplayStreamFlagsOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, instructionsOffset) == REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET, ReplayStreamInstructionsOffsetOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, instructionsLength) == REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStreamInstructionsLengthOffset);
 STATIC_ASSERT(sizeof(struct ReplayStreamHeader) == REPLAY_STREAM_HEADER_SIZE, ReplayStreamHeaderSize);

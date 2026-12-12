@@ -149,14 +149,25 @@ bool32 ReplayTest_HealthboxDrawnWhileHidden(u32 op, u32 side);
 //   REPLAY_TEST_KEY_CLOSE(menu): the page's close word, gReplayLive.close = menu.
 //   REPLAY_TEST_KEY_WAIT: no key, one gap of waiting, for a text that prints and returns by itself.
 //   REPLAY_TEST_KEY_LOOK(n): records what the open menu shows in ReplayTest_Look(n).
+//   REPLAY_TEST_KEY_AT_ONCE(menu): the close word as above, after one quiet frame in place of a
+//     whole gap, for a test of the first frames of a menu.
 // The gap is the one at which the party list kept every key in the probe of #191: with 2 frames
 // it lost some.
 #define REPLAY_TEST_KEY_GAP 16
 #define REPLAY_TEST_KEY_CLOSE(menu) (0x4000 | (menu))
 #define REPLAY_TEST_KEY_WAIT 0x1000
+#define REPLAY_TEST_KEY_AT_ONCE(menu) (0x8000 | (menu))
 #define REPLAY_TEST_KEY_LOOK(n) (0x2000 | (n))
 #define REPLAY_TEST_LOOKS 2
 void ReplayTest_PressKeys(const u16 *keys, u32 count);
+
+// The frame (counted from the first the interpreter ran) on which the key script took its key n,
+// or 0 before that; the frame on which a CHOOSE's state was first seen ENDED, or 0; and the
+// callback2 of that frame.
+#define REPLAY_TEST_KEYS 8
+u32 ReplayTest_KeyFrame(u32 n);
+u32 ReplayTest_EndedFrame(void);
+MainCallback ReplayTest_Callback2AtEnded(void);
 
 // What the move menu showed at a REPLAY_TEST_KEY_LOOK: the command's ChooseMoveStruct as the menu
 // read it, the count of moves it offers, the near mon's own moves, and Tera's trigger sprite
@@ -167,6 +178,7 @@ struct ReplayTestLook
     u8 movesToChoose;
     struct ChooseMoveStruct info;
     u16 ownMoves[MAX_MON_MOVES];
+    u16 partySpecies[PARTY_SIZE]; // gPlayerParty in row order: what the party list draws
     u8 triggerSpriteId;
     bool8 triggerVisible;
 };
@@ -256,6 +268,31 @@ struct ReplayStreamChoose
 };
 
 void ReplayStream_Choose(const struct ReplayStreamChoose *choose);
+// A live stream (#192) grows while the battle plays. ReplayStream_Live sets the header's live flag;
+// ReplayStream_Part ends a part, which ends with CHOOSE or the stream's END (order rule 9). The
+// runner starts the battle with the first part held: the header's instructions length is the
+// first part's end, and the room is the writer's whole buffer (ReplayStream_Room), as the boot
+// gives a live stream the whole slot. Each time the interpreter waits at the held end, the runner
+// raises the header's length to the next part's end, as the page writes the length after the
+// part's bytes; a wait with no part left fails the test. ReplayStream_PartOfLength marks a part
+// whose length the runner writes as given, and ReplayStream_PartPastRoom one past the room, for
+// the lengths the interpreter must refuse. A refused part brings up the refusal screen; THEN runs
+// there, and the test leaves the battle.
+void ReplayStream_Live(void);
+void ReplayStream_Part(void);
+void ReplayStream_PartOfLength(u32 length);
+void ReplayStream_PartPastRoom(void);
+u32 ReplayStream_PartCount(void);
+u32 ReplayStream_PartLength(u32 n);
+u32 ReplayStream_Room(void);
+// How often the interpreter waited at a held end and took a raise.
+u32 ReplayTest_HeldEnds(void);
+// Raises the length only after the interpreter waited `frames` frames at a held end, as a page
+// whose next part comes late; called in STREAM. ReplayTest_HeldFrames counts every frame the
+// interpreter spent at a held end, and ReplayTest_HeldStill says no op played while it waited.
+void ReplayTest_DelayParts(u32 frames);
+u32 ReplayTest_HeldFrames(void);
+bool32 ReplayTest_HeldStill(void);
 // Any op with any size byte, for streams the interpreter must refuse.
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands);
 // Overwrites stream bytes, for streams the interpreter must refuse.

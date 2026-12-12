@@ -46,7 +46,7 @@ function enter(event: SwitchInEvent, ctx: Context): Instruction {
   const status = event.status ?? 'none'
   ctx.enter(who, line)
   const side = ctx.positionOf(who)
-  return { op: 'switchIn', side, slot: who.index, hp: scaleHp(event.hp), status }
+  return { op: 'switchIn', side, slot: who.index, hp: scaleHp(event.hp, ctx.hpScale(who)), status }
 }
 
 /**

@@ -4,7 +4,7 @@ import type { BattleScript, ScriptEvent } from '../../script/events'
 import type { Fallback } from '../fallbacks'
 import type { Stream } from '../stream/instructions'
 import { ability, closePopUp, inCausePopUp } from './abilities'
-import { Context, type EventOf, type Placed } from './context'
+import { Context, type EventOf, type Placed, type TranslateOptions } from './context'
 import { combine, swap, waiting } from './doubles'
 import {
   block,
@@ -113,9 +113,9 @@ export interface Translation extends Omit<Stream, 'instructions'> {
   readonly fallbacks: readonly Fallback[]
 }
 
-export function translate(battle: BattleScript): Translation {
+export function translate(battle: BattleScript, options?: TranslateOptions): Translation {
   const { script, spreads } = orderSpreads(battle)
-  const ctx = new Context(script, spreads)
+  const ctx = new Context(script, spreads, options)
   for (const [index, event] of script.events.entries()) {
     ctx.at = index
     if (event.kind !== 'switchIn') endIntro(ctx)

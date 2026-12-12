@@ -2,6 +2,7 @@
 #include "test/test.h"
 #include "test/replay_test.h"
 #include "constants/characters.h"
+#include "constants/moves.h"
 #include "constants/pokemon.h"
 #include "constants/species.h"
 #include "constants/trainers.h"
@@ -31,8 +32,8 @@ static void ExpectVersionRefused(u32 version)
 // MEGA_EVOLVE, version 5 the one before Z_POWER, version 6 the one before PAUSE and the hang-on
 // animation, version 7 the one before DYNAMAX and DYNAMAX_END, version 8 the one
 // before the four positions, version 9 the one before PAUSE's 5 frames, version 10 the one before
-// CHOOSE, as an older backend writes them.
-TEST("Replay: a stream of version 1 to 10 or 12 is refused before a battle starts")
+// CHOOSE, version 11 the one before the flags byte, as an older backend writes them.
+TEST("Replay: a stream of version 1 to 11 or 13 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -44,7 +45,8 @@ TEST("Replay: a stream of version 1 to 10 or 12 is refused before a battle start
     ExpectVersionRefused(8);
     ExpectVersionRefused(9);
     ExpectVersionRefused(10);
-    ExpectVersionRefused(12);
+    ExpectVersionRefused(11);
+    ExpectVersionRefused(13);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -65,12 +67,31 @@ TEST("Replay: a battle type other than single and double is refused")
 {
     ReplayStream_Begin();
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE + 1);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE + 1);
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, 0x100);
-    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
-    ReplayStream_SetU16(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a flags byte with a bit the format lacks is refused (#192)")
+{
+    ReplayStream_Begin();
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, 2);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, 0x80 | REPLAY_STREAM_FLAG_LIVE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, REPLAY_STREAM_FLAG_LIVE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a live double is refused (#192)")
+{
+    ReplayStream_Begin();
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, REPLAY_STREAM_FLAG_LIVE);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BATTLE_TYPE, REPLAY_BATTLE_TYPE_DOUBLE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
 TEST("Replay: instructions that lie outside the stream are refused")
@@ -137,6 +158,37 @@ TEST("Replay: a stream without END is refused")
     ReplayStream_Begin();
     ReplayStream_Turn(1);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NO_END);
+}
+
+// Up to a turn's CHOOSE, which order rule 9 lets end a live stream alone.
+static void StreamToChoose(void)
+{
+    struct ReplayStreamChoose choose = {0};
+    u32 i;
+
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Turn(1);
+    choose.menu = REPLAY_CHOOSE_MENU_TURN;
+    choose.moves[0].move = MOVE_TACKLE;
+    choose.moves[0].pp = 35;
+    choose.moves[0].maxPp = 35;
+    choose.teraType = TYPE_NONE;
+    for (i = 0; i < REPLAY_STREAM_PARTY_SIZE; i++)
+        choose.order[i] = i;
+    ReplayStream_Choose(&choose);
+}
+
+TEST("Replay: a replay that ends with CHOOSE is refused, and a live stream passes")
+{
+    ReplayStream_Begin();
+    StreamToChoose();
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NO_END);
+    ReplayStream_Begin();
+    ReplayStream_Live();
+    StreamToChoose();
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
 TEST("Replay: an op after END is refused")

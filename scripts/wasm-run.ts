@@ -17,10 +17,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { writeReplaySlot } from '../src/patch/slot.ts'
+import { type SlotDescription, writeReplaySlot } from '../src/patch/slot.ts'
 import { AudioMeter } from '../src/web/wasm/audio.ts'
 import { FRAME_HEIGHT, FRAME_WIDTH, widenFrame } from '../src/web/wasm/frame.ts'
 import type { GameModule, ModuleHooks } from '../src/web/wasm/game.ts'
+import { KEY, writeKeyInput } from '../src/web/wasm/keys.ts'
 import { readProgress } from '../src/web/wasm/progress.ts'
 import { opFrameLog, writeOpFrames } from './op-frames.ts'
 import { runCliAsync } from './rom-cli.ts'
@@ -82,14 +83,17 @@ type ModuleFactory = (hooks: ModuleHooks) => Promise<GameModule>
 type Status = ToolOutput['status']
 
 /** The module's 240x160 BGR555 frame as the shot tool's frames show it, each channel widened. */
-function readFrame(words: Uint16Array, pixels: number): Frame {
+export function readFrame(words: Uint16Array, pixels: number): Frame {
   const rgb = new Uint8Array(FRAME_WIDTH * FRAME_HEIGHT * 3)
   widenFrame(words, pixels >> 1, rgb, 3)
   return { width: FRAME_WIDTH, height: FRAME_HEIGHT, rgb }
 }
 
-/** The stream goes into the slot through the same rule as into a ROM (src/patch/slot.ts). */
-function writeStream(game: GameModule, stream: Uint8Array): void {
+/**
+ * The stream goes into the slot through the same rule as into a ROM (src/patch/slot.ts). Returns
+ * the slot's description, whose offsets are from the module's ROM base.
+ */
+export function writeStream(game: GameModule, stream: Uint8Array): SlotDescription {
   const layout = loadSlotLayout()
   const slot = game._IrvWasm_Slot()
   const memory = game.HEAPU8
@@ -98,18 +102,12 @@ function writeStream(game: GameModule, stream: Uint8Array): void {
   const description = describeSlot(image, symbol, layout)
   const written = writeReplaySlot(image, description, stream)
   memory.set(written.subarray(description.offset, description.offset + layout.size), slot)
+  return description
 }
-
-// KEYINPUT and two of its bits (include/gba/io_reg.h); a held key's bit is low. The module maps the
-// GBA's addresses one to one into its memory (irv_wasm_layout.c), so the game's ReadKeys reads
-// what the runner writes there before a frame.
-const KEYINPUT = 0x04000130
-const KEYS_MASK = 0x03ff
-const B_BUTTON = 0x0002
 
 /** Holds B for frame `next` and on when the run holds it from frame `from` (#68). */
 function holdB(game: GameModule, next: number, from: number | undefined): void {
-  if (from !== undefined && next >= from) game.HEAPU16[KEYINPUT >> 1] = KEYS_MASK & ~B_BUTTON
+  if (from !== undefined && next >= from) writeKeyInput(game.HEAPU16, KEY.B)
 }
 
 // Thrown from the frame import to end AgbMain. An object: Emscripten's invoke_* reads a thrown

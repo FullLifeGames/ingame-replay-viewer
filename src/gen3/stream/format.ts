@@ -1,4 +1,4 @@
-// The instruction stream, version 11 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 12 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -24,13 +24,16 @@
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
 //    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
 //    or gone by WITHDRAW or FAINT.
+// 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
+//    holds end with CHOOSE or with its one END, as each part the page appends does (live.ts). So
+//    every op but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 11,
+  version: 12,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -46,6 +49,7 @@ export const STREAM_OFFSET = {
   trainerSize: 0x04,
   monSize: 0x05,
   battleType: 0x06,
+  flags: 0x07,
   instructionsOffset: 0x08,
   instructionsLength: 0x0c,
 } as const
@@ -185,6 +189,13 @@ export const SIDE = { near: 0, far: 1 } as const satisfies Record<Side, number>
 export const BATTLE_TYPE = { single: 0, double: 1 } as const
 
 export type BattleType = keyof typeof BATTLE_TYPE
+
+/**
+ * The stream header's flags byte (#192). A live stream grows while the battle plays: it may end
+ * with CHOOSE, the page appends the next part, and a single alone can be live. Any other bit is
+ * unknown and refused.
+ */
+export const STREAM_FLAG = { live: 0x01 } as const
 
 /**
  * Where a battler stands (#160), numbered as the expansion's `B_POSITION_*`. `near` and `far` are

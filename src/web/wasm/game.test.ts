@@ -7,13 +7,15 @@ import { FRAME_BYTES } from './frame'
 import { claimFrame, frameBuffer, readFrame } from './frame-swap'
 import { frameHandler, writeStream } from './game'
 import type { GameModule } from './game'
+import { KEY, KEYINPUT, KEYS_MASK } from './keys'
 import { readProgressLayout } from './progress'
-import { CONTROL, createShared, grant, readStatus } from './protocol'
+import { CONTROL, createShared, grant, holdKeys, readStatus } from './protocol'
 
 const LAYOUT = readProgressLayout(header)
 const SLOT_LAYOUT = readSlotHeaderLayout(slotHeader)
 const SLOT = 0x1000
 const PROGRESS = 0x3000
+const LIVE = 0x3800
 const PIXELS = 0x4000
 const MAGIC = 'IRV_SLOT'
 
@@ -32,8 +34,13 @@ const ROM_SLOT: SlotDescription = {
 }
 
 // The module's slot with the header its build wrote (rom/gen3/src/replay_slot.c).
-function fakeGame(slot: { version?: number; size?: number } = {}): GameModule {
-  const memory = new Uint8Array(PIXELS + FRAME_BYTES)
+// `memorySize` reaches KEYINPUT for the spec of the key word alone: untouched pages cost nothing,
+// but 64 MB in every case would.
+function fakeGame(
+  slot: { version?: number; size?: number } = {},
+  memorySize = PIXELS + FRAME_BYTES,
+): GameModule {
+  const memory = new Uint8Array(memorySize)
   memory.set(new TextEncoder().encode(MAGIC), SLOT)
   const view = new DataView(memory.buffer, SLOT)
   view.setUint16(0x08, slot.version ?? 1, true)
@@ -46,6 +53,7 @@ function fakeGame(slot: { version?: number; size?: number } = {}): GameModule {
     _AgbMain: () => undefined,
     _IrvWasm_Slot: () => SLOT,
     _IrvWasm_Progress: () => PROGRESS,
+    _IrvWasm_Live: () => LIVE,
   }
 }
 
@@ -147,5 +155,43 @@ describe('the frame hook', () => {
     expect(control[CONTROL.front]).toBe(0)
     expect([...frameBuffer(shared.frames, 1).subarray(0, 4)]).toEqual([0xff, 0, 0, 0xff])
     expect([...frameBuffer(shared.frames, 0).subarray(0, 4)]).toEqual([0, 0xff, 0, 0xff])
+  })
+})
+
+describe('the key word', () => {
+  // KEYINPUT as the module's constructor leaves it: no key held.
+  function keyGame(): GameModule {
+    const game = fakeGame({}, KEYINPUT + 0x10)
+    game.HEAPU16[KEYINPUT >> 1] = KEYS_MASK
+    return game
+  }
+
+  it('reaches KEYINPUT as low bits before the next frame, and 0 leaves every key up', () => {
+    const game = keyGame()
+    const shared = createShared(16)
+    const control = new Int32Array(shared.control)
+    grant(control, undefined)
+    const onFrame = frameHandler(() => game, shared, LAYOUT)
+    onFrame(PIXELS)
+    expect(game.HEAPU16[KEYINPUT >> 1]).toBe(0x3ff)
+    holdKeys(control, KEY.A)
+    onFrame(PIXELS)
+    expect(game.HEAPU16[KEYINPUT >> 1]).toBe(0x3fe)
+    holdKeys(control, KEY.A | KEY.DOWN)
+    onFrame(PIXELS)
+    expect(game.HEAPU16[KEYINPUT >> 1]).toBe(0x37e)
+    holdKeys(control, 0)
+    onFrame(PIXELS)
+    expect(game.HEAPU16[KEYINPUT >> 1]).toBe(0x3ff)
+  })
+
+  it('reaches KEYINPUT while the page allows one frame at a time', () => {
+    const game = keyGame()
+    const shared = createShared(16)
+    const control = new Int32Array(shared.control)
+    grant(control, 1)
+    holdKeys(control, KEY.START)
+    frameHandler(() => game, shared, LAYOUT)(PIXELS)
+    expect(game.HEAPU16[KEYINPUT >> 1]).toBe(KEYS_MASK & ~KEY.START)
   })
 })

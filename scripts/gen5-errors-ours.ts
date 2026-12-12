@@ -33,8 +33,6 @@ export const OUR_PARTS: OurParts = {
     'backend/ruled-set.ts firstAbility String(gen)',
   ],
   "a count of the log's team, or a Pokémon's place in it": [
-    'backend/party-state.ts sendInSwap String(missing)',
-    'backend/party-state.ts sendInSwap String(order.length)',
     'backend/replay.ts checkPartySize String(held)',
     'backend/slots.ts monIdOf String(slot)',
     'backend/slots.ts partySlot String(ref.index)',

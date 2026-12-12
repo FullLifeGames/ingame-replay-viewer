@@ -172,6 +172,8 @@ export type Party = readonly (StreamMon | null)[]
 
 export interface Stream {
   readonly battleType: BattleType
+  /** A live stream (`STREAM_FLAG.live`): it may end with CHOOSE and wait for its next part. */
+  readonly live?: boolean
   readonly trainers: Readonly<Record<Side, StreamTrainer>>
   readonly parties: Readonly<Record<Side, Party>>
   readonly instructions: readonly Instruction[]

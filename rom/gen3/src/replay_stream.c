@@ -19,7 +19,12 @@ u32 Replay_ReadU32(const volatile u8 *bytes)
 
 bool32 Replay_IsDouble(const volatile u8 *stream)
 {
-    return Replay_ReadU16(stream + REPLAY_STREAM_OFFSET_BATTLE_TYPE) == REPLAY_BATTLE_TYPE_DOUBLE;
+    return stream[REPLAY_STREAM_OFFSET_BATTLE_TYPE] == REPLAY_BATTLE_TYPE_DOUBLE;
+}
+
+bool32 Replay_IsLive(const volatile u8 *stream)
+{
+    return (stream[REPLAY_STREAM_OFFSET_FLAGS] & REPLAY_STREAM_FLAG_LIVE) != 0;
 }
 
 const volatile u8 *Replay_GetTrainer(const volatile u8 *stream, u32 side)

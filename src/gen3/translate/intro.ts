@@ -84,7 +84,7 @@ function sendOut({ who, hp, status, line }: SwitchInEvent, ctx: Context): void {
     op: 'sendOut',
     side,
     slot: who.index,
-    hp: scaleHp(hp),
+    hp: scaleHp(hp, ctx.hpScale(who)),
     status: status ?? 'none',
   })
 }

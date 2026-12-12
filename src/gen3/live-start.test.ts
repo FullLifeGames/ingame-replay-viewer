@@ -1,0 +1,107 @@
+import type { Protocol } from '@pkmn/protocol'
+import { describe, expect, it } from 'vitest'
+
+import { buildBattleScript } from '../script/build'
+import { HP_SCALE } from '../script/hp-scale'
+import { doublesScriptOf } from '../script/testing'
+import { Gen3Error } from './errors'
+import { liveStart } from './live-start'
+import { Gen9Game, setOf } from './live-sim-testing'
+import { LiveStartError } from './live-stop'
+import { speciesOf } from './tables/lookup'
+
+const MOVES = ['Splash', 'U-turn']
+
+/** Scizor has a nickname, is shiny, female and level 50: what Team Preview does not show. */
+const mine = () => [
+  setOf('Blissey', MOVES),
+  { ...setOf('Scizor', MOVES, 50), name: 'Shears', shiny: true, gender: 'F' },
+  setOf('Snorlax', MOVES),
+]
+
+const moveRequest = (game: Gen9Game): Protocol.MoveRequest => {
+  const { request } = game.live.p1
+  if (request?.requestType !== 'move') throw new Error('no move request is open')
+  return request
+}
+
+// Scene: Team Preview lists Blissey, Scizor and Snorlax of the near side and Mewtwo and Gengar of
+// the foe; Scizor leads. Before turn 1 the log shows neither Shears' nickname, shininess and level
+// nor any real HP. The request holds them all.
+describe('the start of a live battle in Emerald (#192)', () => {
+  const game = new Gen9Game({ p1: mine(), p2: [setOf('Mewtwo', MOVES), setOf('Gengar', MOVES)] })
+  game.choose('team 213', 'team 12')
+  const request = moveRequest(game)
+  const script = buildBattleScript(game.live.p1.log, 'p1')
+  const start = liveStart(script, request)
+  const realHp = (name: string) =>
+    request.side.pokemon.find(({ speciesForme }) => speciesForme === name)?.maxhp ?? 0
+
+  it('fills near slot s with team member s from the request, by base species', () => {
+    const { near } = start.tables.parties
+    expect(near.map((mon) => mon?.species)).toEqual([
+      speciesOf('Blissey').number,
+      speciesOf('Scizor').number,
+      speciesOf('Snorlax').number,
+      undefined,
+      undefined,
+      undefined,
+    ])
+    expect(near[1]).toMatchObject({ level: 50, gender: 'female', shiny: true, nickname: 'Shears' })
+    expect(near[0]).toMatchObject({ level: 100, shiny: false, nickname: 'Blissey' })
+    expect(start.order).toEqual([1, 0, 2])
+  })
+
+  it('gives the near side its real maximum HP by team index, the far side 100', () => {
+    const { near, far } = start.tables.parties
+    expect(near.map((mon) => mon?.maxHp)).toEqual([
+      realHp('Blissey'),
+      realHp('Scizor'),
+      realHp('Snorlax'),
+      undefined,
+      undefined,
+      undefined,
+    ])
+    expect(start.nearMaxHp).toEqual([realHp('Blissey'), realHp('Scizor'), realHp('Snorlax')])
+    expect(realHp('Scizor')).toBeGreaterThan(HP_SCALE)
+    expect(far.flatMap((mon) => (mon === null ? [] : [mon.maxHp]))).toEqual([HP_SCALE, HP_SCALE])
+  })
+
+  it('takes the far party as Team Preview gives it, and makes the stream live', () => {
+    const { far } = start.tables.parties
+    expect(far.map((mon) => mon?.species)).toEqual([
+      speciesOf('Mewtwo').number,
+      speciesOf('Gengar').number,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
+    expect(far[0]).toMatchObject({ shiny: false, nickname: 'Mewtwo' })
+    expect(start.tables.live).toBe(true)
+    expect(start.tables.battleType).toBe('single')
+  })
+
+  it('refuses a request before turn 1 and a battle past it, each by name', () => {
+    const before = buildBattleScript(game.live.p1.log.split('|turn|1')[0] ?? '', 'p1')
+    expect(() => liveStart(before, request)).toThrow(LiveStartError)
+    expect(() => liveStart(before, request)).toThrow(/before turn 1/)
+    const past = new Gen9Game({ p1: mine(), p2: [setOf('Mewtwo', MOVES), setOf('Gengar', MOVES)] })
+    past.choose('team 213', 'team 12')
+    past.choose('move 1', 'move 1')
+    expect(() => liveStart(buildBattleScript(past.live.p1.log, 'p1'), moveRequest(past))).toThrow(
+      /turn 2/,
+    )
+  })
+
+  it('refuses a double by name', () => {
+    expect(() => liveStart(doublesScriptOf('|turn|1'), request)).toThrow(/double/)
+    expect(() => liveStart(doublesScriptOf('|turn|1'), request)).toThrow(LiveStartError)
+  })
+
+  it('stops by name on a request member the log’s team lacks', () => {
+    const other = { ...request.side.pokemon[0], speciesForme: 'Pikachu' }
+    const strange = { ...request, side: { ...request.side, pokemon: [other] } }
+    expect(() => liveStart(script, strange as Protocol.MoveRequest)).toThrow(Gen3Error)
+  })
+})
