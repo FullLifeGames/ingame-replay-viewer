@@ -13,6 +13,7 @@ export const LAYOUT = readProgressLayout(readFileSync(PROGRESS_HEADER_PATH, 'utf
 export const SLOT_LAYOUT = loadSlotLayout()
 const SLOT = GBA_ROM_BASE + 0x1000
 const PROGRESS = GBA_ROM_BASE + 0x22000
+const LIVE = GBA_ROM_BASE + 0x23000
 const PIXELS = GBA_ROM_BASE + 0x24000
 const PIXEL_COUNT = 240 * 160
 // One frame of the fake's sound: two left and right pairs at half volume.
@@ -76,6 +77,7 @@ export function fakeModule(script: Script, layout = LAYOUT, limit = 20000): Fake
       HEAPU16: words,
       _IrvWasm_Slot: () => SLOT,
       _IrvWasm_Progress: () => PROGRESS,
+      _IrvWasm_Live: () => LIVE,
       _AgbMain: () => {
         slotAtStart = memory.slice(SLOT, SLOT + SLOT_LAYOUT.size)
         for (let frame = 1; frame <= limit; frame++) {

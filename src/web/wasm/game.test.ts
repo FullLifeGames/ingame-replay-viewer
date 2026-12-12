@@ -15,6 +15,7 @@ const LAYOUT = readProgressLayout(header)
 const SLOT_LAYOUT = readSlotHeaderLayout(slotHeader)
 const SLOT = 0x1000
 const PROGRESS = 0x3000
+const LIVE = 0x3800
 const PIXELS = 0x4000
 const MAGIC = 'IRV_SLOT'
 
@@ -52,6 +53,7 @@ function fakeGame(
     _AgbMain: () => undefined,
     _IrvWasm_Slot: () => SLOT,
     _IrvWasm_Progress: () => PROGRESS,
+    _IrvWasm_Live: () => LIVE,
   }
 }
 

@@ -78,6 +78,8 @@ export interface SharedBuffers {
   readonly frames: SharedArrayBuffer
   /** The audio ring (ring.ts): the game's sound, left and right interleaved. */
   readonly audio: SharedArrayBuffer
+  /** A live battle's channel (live-channel.ts); a replay has none. */
+  readonly live?: SharedArrayBuffer
 }
 
 /** Fresh buffers for one run, with an audio ring of `audioCapacity` samples. */

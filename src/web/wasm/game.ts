@@ -12,6 +12,7 @@ import { MODULE_BUILD_STEPS } from './files.ts'
 import { widenFrame } from './frame.ts'
 import { backBuffer, frameBuffer, publishFrame, waitUntilUnread } from './frame-swap.ts'
 import { writeKeyInput } from './keys.ts'
+import type { LiveSide } from './live-channel.ts'
 import { readProgress, type ProgressLayout } from './progress.ts'
 import { heldKeys, type SharedBuffers, waitForTick, writeStatus } from './protocol.ts'
 
@@ -22,6 +23,8 @@ export interface GameModule {
   _AgbMain(): void
   _IrvWasm_Slot(): number
   _IrvWasm_Progress(): number
+  /** gReplayLive, the live block (live.ts). */
+  _IrvWasm_Live(): number
 }
 
 /**
@@ -78,12 +81,15 @@ export function writeStream(
  * The worker's irvFrame: the frame widened into the frame buffer the page does not copy and put in
  * front (frame-swap.ts), the frame count and the progress into the control words, then the wait
  * until the page allows the frame. After the wait the key word goes into KEYINPUT (keys.ts), so the
- * next frame reads the keys the page holds; at 0 that is the value the module starts with.
+ * next frame reads the keys the page holds; at 0 that is the value the module starts with. A live
+ * battle's channel (live-channel.ts) mirrors the live block before the wait and hands on the new
+ * parts and the close word after it.
  */
 export function frameHandler(
   game: () => GameModule,
   buffers: SharedBuffers,
   layout: ProgressLayout,
+  live?: LiveSide,
 ): (pixels: number) => void {
   const control = new Int32Array(buffers.control)
   let frame = 0
@@ -95,7 +101,9 @@ export function frameHandler(
     widenFrame(module.HEAPU16, pixels >> 1, frameBuffer(buffers.frames, back), 4)
     publishFrame(control, back)
     writeStatus(control, frame, readProgress(module.HEAPU8, module._IrvWasm_Progress(), layout))
+    live?.beforeTick(module)
     waitForTick(control, frame)
     writeKeyInput(module.HEAPU16, heldKeys(control))
+    live?.afterTick(module)
   }
 }
