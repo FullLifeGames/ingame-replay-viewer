@@ -1,0 +1,60 @@
+// A Gen 9 battle of @pkmn/sim with Team Preview, for the specs of live play in Emerald (#192): the
+// player's connection as `LiveBattle` and a way to answer each request. No server, no connection.
+import { Battle, extractChannelMessages } from '@pkmn/sim'
+import type { ID, PokemonSet } from '@pkmn/sim'
+
+import { NO_BATTLE, receive } from '../live/battle'
+import type { LiveBattle } from '../live/battle'
+import type { Player } from '../script/types'
+
+/** A member without an item, the Pokémon's own first ability, and the moves given. */
+export function setOf(name: string, moves: readonly string[], level = 100): PokemonSet {
+  const stats = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
+  const ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 }
+  const set = { name, species: name, ability: 'No Ability', moves: [...moves], item: '' }
+  return { ...set, nature: 'Hardy', gender: '', evs: stats, ivs, level }
+}
+
+/** A battle with the connections of both players. */
+export class Gen9Game {
+  readonly live: Record<Player, LiveBattle> = { p1: NO_BATTLE, p2: NO_BATTLE }
+  private readonly battle: Battle
+
+  constructor(teams: Readonly<Record<Player, PokemonSet[]>>) {
+    const send = (type: string, data: string | string[]) => {
+      this.send(type, [data].flat().join('\n'))
+    }
+    this.battle = new Battle({ formatid: 'gen9customgame' as ID, send })
+    this.battle.setPlayer('p1', { name: 'Alice', team: teams.p1 })
+    this.battle.setPlayer('p2', { name: 'Bob', team: teams.p2 })
+    this.battle.sendUpdates()
+  }
+
+  private send(type: string, text: string) {
+    if (type === 'update') {
+      const messages = extractChannelMessages(text, [1, 2])
+      this.live.p1 = receive(this.live.p1, messages[1].join('\n'))
+      this.live.p2 = receive(this.live.p2, messages[2].join('\n'))
+    }
+    if (type === 'sideupdate') {
+      const player = text.startsWith('p1') ? 'p1' : 'p2'
+      this.live[player] = receive(this.live[player], text.slice('p1\n'.length))
+    }
+  }
+
+  /** The choices for the open requests, which the simulator must take. A player whose request
+   * is a wait chooses nothing: a choice sent anyway stays for the turn after. */
+  choose(p1: string, p2?: string): void {
+    for (const [player, choice] of [
+      ['p1', p1],
+      ['p2', p2],
+    ] as const) {
+      if (choice === undefined) continue
+      if (!this.battle.choose(player, choice)) {
+        throw new Error(`${player}'s choice "${choice}" refused: ${this.live[player].error ?? ''}`)
+      }
+    }
+    // The start of the battle, after Team Preview, is written but not sent by the choice itself.
+    this.battle.sendUpdates()
+  }
+}
