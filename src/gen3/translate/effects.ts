@@ -14,7 +14,7 @@
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
-import type { Effect, PokemonRef } from '../../script/types'
+import type { PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Anim, Volatile } from '../stream/instructions'
 import {
@@ -38,9 +38,11 @@ import { dynamaxEnd, dynamaxStart } from './dynamax'
 import { futureHit } from './future'
 import { gasWaits } from './gas'
 import { hit, hitLines } from './hits'
+import { hearts, infatuated, isAttract } from './infatuation'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
+import { moveInHand } from './move-events'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
 
@@ -58,7 +60,6 @@ const SILENT_STARTS: ReadonlySet<string> = new Set(['bide'])
 const SILENT_ACTS: ReadonlySet<string> = new Set(['mimicry'])
 
 const DESTINY_BOND = 'destinybond'
-const ATTRACT = 'attract'
 const PERISH_ZERO = 'perish0'
 
 /**
@@ -97,25 +98,14 @@ export function effectStart(event: EventOf<'effectStart'>, ctx: Context): void {
   else if (volatile === undefined) ctx.note(line, mechanicGap(effect.name, 'start'))
 }
 
-const isAttract = ({ effect }: { readonly effect: Effect }) => toID(effect.name) === ATTRACT
-
 /**
- * Attract's hearts on the one in love (`volatileanimation BS_ATTACKER, VOLATILE_INFATUATION`, #146):
- * after its line each turn (`BattleScript_MoveUsedIsInLove`), and inside Cute Charm's pop-up before
- * its line (`BattleScript_CuteCharmActivates`). The move Attract's animation shows hearts of its
- * own, and its script plays no more.
- */
-function hearts(who: PokemonRef, line: number, ctx: Context): void {
-  ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'infatuation' })
-}
-
-/**
- * The line of an effect that starts, after the hearts of an Attract an ability started; a perish
- * count at 0 then drains the bar.
+ * The line of an effect that starts, after the hearts of an Attract that an ability or G-Max Cuddle
+ * started (`infatuated`, which says a Destiny Knot's whole scene); a perish count at 0 then drains
+ * the bar.
  */
 function startLine(event: EventOf<'effectStart'>, ctx: Context): void {
   const { who, effect, line } = event
-  if (isAttract(event) && event.cause?.kind === 'ability') hearts(who, line, ctx)
+  if (infatuated(event, ctx)) return
   const source = event.source && ctx.mon(event.source)
   const { cause, detail } = event
   const mon = ctx.mon(who)
@@ -235,7 +225,7 @@ function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
   )
   const start = told[at]
   if (start?.kind !== 'effectStart') return undefined
-  return start.source ?? told.slice(0, at).findLast((event) => event.kind === 'move')?.user
+  return start.source ?? moveInHand(ctx.script, at)?.user
 }
 
 /**

@@ -29,6 +29,11 @@ export const ITEM_TEMPLATES = {
   redCard: tagged('STRINGID_REDCARDACTIVATE', (who: Mon, attacker: Mon) => {
     return `${nameAtStart(who)} held up its Red Card against ${nameInside(attacker)}!`
   }),
+  // `BattleScript_TryDestinyKnotAttacker` and `BattleScript_TryDestinyKnotTarget`, with the one in
+  // love as B_DEF.
+  destinyKnot: tagged('STRINGID_DESTINYKNOTACTIVATES', (who: Mon, item: string) => {
+    return `${nameAtStart(who)} fell in love because of the ${item}!`
+  }),
   airBalloon: tagged('STRINGID_AIRBALLOONFLOAT', (who: Mon) => {
     return `${nameAtStart(who)} floats in the air with its Air Balloon!`
   }),
@@ -166,6 +171,11 @@ export function itemRemoved(
 /** The berry `who` ate lessened the damage of the hit on it. */
 export const berryWeakened = (who: Mon, item: string): Phrase => ({
   text: ITEM_TEMPLATES.berryWeakened.render(who, itemName(item)),
+})
+
+/** The line of a Pokémon that fell in love because of the item `item` its foe held. */
+export const destinyKnotActivated = (who: Mon, item: string): Phrase => ({
+  text: ITEM_TEMPLATES.destinyKnot.render(who, itemName(item)),
 })
 
 /**

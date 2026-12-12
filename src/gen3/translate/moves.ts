@@ -49,7 +49,8 @@ import { startMove } from './hits'
 import { sayFlung } from './items'
 import { sayAhead } from './effects'
 import { leadsIntoForm } from './lasting-forms'
-import { eventsOfMove } from './move-events'
+import { eventsOfMove, moveInHand } from './move-events'
+import { proteanBeforeMove } from './protean'
 import { playInOrder } from './spread'
 import { setTerrainOfMove } from './terrain'
 
@@ -151,6 +152,7 @@ export function move(event: EventOf<'move'>, ctx: Context): void {
   ctx.note(line, moveOf(event.move).fallback)
   ctx.print(line, usedMove(ctx.mon(user), event.move))
   ctx.mover = user
+  proteanBeforeMove(event, afterPlayedAhead(ctx), ctx)
   const events = eventsOfMove(ctx.script, event, ctx.at + afterPlayedAhead(ctx))
   setTerrainOfMove(event, events, ctx)
   const unplayed = event.miss ?? event.still ?? event.notarget ?? didNothing(event, events, ctx)
@@ -308,7 +310,7 @@ export function prepare(event: EventOf<'prepare'>, ctx: Context): void {
  * it; Solar Beam's line in sun is `[still]`, and its `-anim` plays the move's one animation.
  */
 function laterHit(event: EventOf<'anim'>, ctx: Context): boolean {
-  const own = ctx.script.events.slice(0, ctx.at).findLast((one) => one.kind === 'move')
+  const own = moveInHand(ctx.script, ctx.at)
   return own?.move === event.move && own.still !== true
 }
 

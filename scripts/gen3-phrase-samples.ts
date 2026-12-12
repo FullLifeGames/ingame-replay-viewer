@@ -214,6 +214,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'items.berryWeakened': withValue('B_LAST_ITEM', nb('Chople Berry'), FAR),
   'items.ejected': withValue('B_LAST_ITEM', nb('Eject Button'), FAR),
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),
+  'items.destinyKnot': withValue('B_LAST_ITEM', nb('Destiny Knot'), FAR),
   'items.actsFaster': withValue('B_BUFF1', nb('Custap Berry'), FAR),
   'items.acquired': withValue('B_ATK_ABILITY', 'Mummy', FAR),
   'items.traced': {

@@ -1,4 +1,4 @@
-{"length":7654,"crc32":"a543d5d4","trainers":{"near":{"name":"hat_fm","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Snurke","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":889,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":491,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Darkrai"},{"species":594,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Alomomola"},{"species":815,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cinderace"},{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":1294,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skeledirge"}],"far":[{"species":1376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Great Tusk"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Luka Magic"},{"species":1412,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Sinistcha"},{"species":730,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Primarina"},{"species":1371,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Clodsire"},{"species":663,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Talonflame"}]}}
+{"length":7654,"crc32":"c656d813","trainers":{"near":{"name":"hat_fm","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Snurke","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":889,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":491,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Darkrai"},{"species":594,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Alomomola"},{"species":815,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cinderace"},{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":1294,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skeledirge"}],"far":[{"species":1376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Great Tusk"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Luka Magic"},{"species":1412,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Sinistcha"},{"species":730,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Primarina"},{"species":1371,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Clodsire"},{"species":663,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Talonflame"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by Snurke!"}
 {"line":41,"op":"print","text":"Snurke sent out Talonflame!"}
@@ -212,11 +212,11 @@
 {"line":209,"op":"print","text":"It's super effective!"}
 {"line":212,"op":"turn","number":15}
 {"line":216,"op":"print","text":"Cinderace used U-turn!"}
-{"line":216,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":217,"op":"pause","wait":"shortest","lead":1}
 {"line":217,"op":"ability","side":"near","ability":236,"show":true}
 {"line":217,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":217,"op":"ability","side":"near","ability":236,"show":false}
+{"line":216,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":218,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":218,"op":"hp","side":"far","hp":39}
 {"line":219,"op":"hp","side":"near","hp":84}
@@ -277,11 +277,11 @@
 {"line":262,"op":"hp","side":"far","hp":98}
 {"line":264,"op":"turn","number":19}
 {"line":268,"op":"print","text":"Cinderace used U-turn!"}
-{"line":268,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":269,"op":"pause","wait":"shortest","lead":1}
 {"line":269,"op":"ability","side":"near","ability":236,"show":true}
 {"line":269,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":269,"op":"ability","side":"near","ability":236,"show":false}
+{"line":268,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":271,"op":"hit","side":"far","effectiveness":"resisted"}
 {"line":271,"op":"hp","side":"far","hp":89}
 {"line":271,"op":"print","text":"It's not very effective…"}
@@ -358,11 +358,11 @@
 {"line":332,"op":"print","text":"Snurke sent out Sinistcha!"}
 {"line":332,"op":"switchIn","side":"far","slot":2,"hp":98,"status":"brn"}
 {"line":333,"op":"print","text":"Cinderace used U-turn!"}
-{"line":333,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":334,"op":"pause","wait":"shortest","lead":1}
 {"line":334,"op":"ability","side":"near","ability":236,"show":true}
 {"line":334,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":334,"op":"ability","side":"near","ability":236,"show":false}
+{"line":333,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":336,"op":"hit","side":"far","effectiveness":"resisted"}
 {"line":336,"op":"hp","side":"far","hp":86}
 {"line":336,"op":"print","text":"It's not very effective…"}
@@ -411,11 +411,11 @@
 {"line":382,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
 {"line":383,"op":"turn","number":28}
 {"line":386,"op":"print","text":"Cinderace used U-turn!"}
-{"line":386,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":387,"op":"pause","wait":"shortest","lead":1}
 {"line":387,"op":"ability","side":"near","ability":236,"show":true}
 {"line":387,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":387,"op":"ability","side":"near","ability":236,"show":false}
+{"line":386,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
 {"line":389,"op":"hit","side":"far","effectiveness":"resisted"}
 {"line":389,"op":"hp","side":"far","hp":88}
 {"line":389,"op":"print","text":"It's not very effective…"}
@@ -500,11 +500,11 @@
 {"line":451,"op":"switchIn","side":"near","slot":3,"hp":15,"status":"none"}
 {"line":452,"op":"turn","number":33}
 {"line":455,"op":"print","text":"Cinderace used Sucker Punch!"}
-{"line":455,"op":"move","user":"near","target":"far","move":389,"animTurn":0}
 {"line":456,"op":"pause","wait":"shortest","lead":1}
 {"line":456,"op":"ability","side":"near","ability":236,"show":true}
 {"line":456,"op":"print","text":"Cinderace transformed into the Dark type!"}
 {"line":456,"op":"ability","side":"near","ability":236,"show":false}
+{"line":455,"op":"move","user":"near","target":"far","move":389,"animTurn":0}
 {"line":458,"op":"hit","side":"far","effectiveness":"resisted"}
 {"line":458,"op":"hp","side":"far","hp":8}
 {"line":458,"op":"print","text":"It's not very effective…"}

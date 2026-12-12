@@ -123,9 +123,11 @@ export function translate(battle: BattleScript, options?: TranslateOptions): Tra
     playWaiting(event, ctx)
     setTerrainFirst(event, ctx)
     const handle = HANDLERS[event.kind] as (event: ScriptEvent, ctx: Context) => void
-    inCausePopUp(event, ctx, () => {
-      if (!zEffectAhead(event, ctx)) handle(event, ctx)
-    })
+    if (!ctx.playedWhole.has(event)) {
+      inCausePopUp(event, ctx, () => {
+        if (!zEffectAhead(event, ctx)) handle(event, ctx)
+      })
+    }
     showHidden(event, ctx)
   }
   endIntro(ctx)
