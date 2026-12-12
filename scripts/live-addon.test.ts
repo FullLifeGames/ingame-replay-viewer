@@ -22,30 +22,36 @@ const GRANTS = [
 
 type Listener = (key: string, old: unknown, value: unknown, remote: boolean) => void
 
-/** The script manager's storage as Violentmonkey offers it: five globals for each tab. */
+/**
+ * The script manager's storage as Violentmonkey offers it: five globals for each tab. A tab's own
+ * write wakes its listeners too, with `remote` false.
+ */
 function managerOf() {
   const values = new Map<string, unknown>()
-  const listeners: { key: string; listener: Listener }[] = []
-  const notify = (key: string, old: unknown, value: unknown) => {
+  const listeners: { tab: object; key: string; listener: Listener }[] = []
+  const notify = (tab: object, key: string, old: unknown, value: unknown) => {
     for (const each of listeners.filter((entry) => entry.key === key)) {
-      each.listener(key, old, value, true)
+      each.listener(key, old, value, each.tab !== tab)
     }
   }
-  const globals = () => ({
-    GM_getValue: (key: string) => values.get(key),
-    GM_setValue: (key: string, value: unknown) => {
-      const old = values.get(key)
-      values.set(key, structuredClone(value))
-      notify(key, old, value)
-    },
-    GM_deleteValue: (key: string) => {
-      const old = values.get(key)
-      values.delete(key)
-      notify(key, old, undefined)
-    },
-    GM_addValueChangeListener: (key: string, listener: Listener) =>
-      listeners.push({ key, listener }),
-  })
+  const globals = () => {
+    const tab = {}
+    return {
+      GM_getValue: (key: string) => values.get(key),
+      GM_setValue: (key: string, value: unknown) => {
+        const old = values.get(key)
+        values.set(key, structuredClone(value))
+        notify(tab, key, old, value)
+      },
+      GM_deleteValue: (key: string) => {
+        const old = values.get(key)
+        values.delete(key)
+        notify(tab, key, old, undefined)
+      },
+      GM_addValueChangeListener: (key: string, listener: Listener) =>
+        listeners.push({ tab, key, listener }),
+    }
+  }
   return { values, globals }
 }
 

@@ -169,6 +169,16 @@ function onChoice(half: Half, value: unknown): void {
 }
 
 /**
+ * Another tab wrote the battle. A tab still in the battle takes it over when that tab closed or
+ * left (`mayWrite`), with no press and no message of its own client. The tab's own write is no
+ * remote change, so this cannot loop; of two live tabs the one that outranks writes once.
+ */
+function onBattle(half: Half, value: unknown, remote: boolean): void {
+  if (!remote || value === undefined || half.relay.state === 'closed') return
+  write(half)
+}
+
+/**
  * What the client says of its user when the add-on finds it: the old client's `app.user` (a
  * Backbone model, `get('named')`), the new one's `PS.user.named`. The server's `|updateuser|` may
  * have come before the add-on hooked `receive`; any other object says nothing.
@@ -253,6 +263,9 @@ export function startShowdownHalf(
   })
   store.listen(RELAY_KEYS.choice, (value) => {
     onChoice(half, value)
+  })
+  store.listen(RELAY_KEYS.battle, (value, remote) => {
+    onBattle(half, value, remote)
   })
   win.addEventListener('pagehide', () => {
     change(half, closing(half.relay))
