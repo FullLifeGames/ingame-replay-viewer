@@ -85,6 +85,8 @@ interface LiveOptions {
   folder: string
   /** The built Gen 5 page; build/gen5/page/ by default. */
   gen5Folder?: string
+  /** The number of the first battle room (scripts/live-server.ts, not on the default port). */
+  firstBattle?: number
 }
 
 export interface Live {
@@ -179,7 +181,8 @@ export async function startLive(options: LiveOptions): Promise<Live> {
   const ports = options.ports ?? LIVE_PORTS
   const log = options.log === undefined ? {} : { log: options.log }
   const say = options.log ?? ((line: string) => process.stdout.write(`${line}\n`))
-  const showdown = startShowdown({ port: ports.showdown, ...log })
+  const first = options.firstBattle === undefined ? {} : { firstBattle: options.firstBattle }
+  const showdown = startShowdown({ port: ports.showdown, ...log, ...first })
   let opponent: LiveOpponent.Opponent | undefined
   let client: Server | undefined
   try {

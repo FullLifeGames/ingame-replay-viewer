@@ -16,6 +16,7 @@ import type * as Picks from './gen5-live-practice-picks.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import { livePage, partyCheck, pressKeys, shot, tapAll, waitFrames } from './gen5-live-page.ts'
 import { hook } from './gen5-moment-follow.ts'
+import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 import { log, logSave } from './gen5-page.ts'
 import { logStorage } from './gen5-requests.ts'
 
@@ -55,6 +56,10 @@ export interface PracticeCtx {
   keys: number
   taps: number
   parties: { checked: number; same: number }
+  /** The next pick goes by touch, whatever the menu (the crash scene, R48). */
+  touch?: boolean
+  /** Called at each look for the next menu and at each menu it opens (the chance scenes). */
+  watch?: { round(): Promise<void>; menu(open: OpenMenu): void }
 }
 
 /** An open menu of the game: the request it answers and its kind. */
@@ -135,17 +140,23 @@ async function menuNow(ctx: PracticeCtx): Promise<OpenMenu | 'stopped' | 'ended'
   return openOf(ctx, request, request.rqid)
 }
 
+/** The chance scenes' watch at a look, and at a menu that opened. */
+const looked = (ctx: PracticeCtx) => ctx.watch?.round()
+const opened = (ctx: PracticeCtx, open: OpenMenu) => ctx.watch?.menu(open)
+
 /** Waits for the game's next menu, then the frames it takes to draw; `end` once the battle ended.
  * Throws when the page stopped, or the menu took MENU_WAIT_MS or past the deadline. */
 export async function waitMenu(ctx: PracticeCtx): Promise<OpenMenu | 'end'> {
   const until = Math.min(ctx.deadline, Date.now() + MENU_WAIT_MS)
   for (;;) {
+    await looked(ctx)
     const open = await menuNow(ctx)
     // The page lets the battle go at its end, and the store empties: the page's word counts too.
     if (open === 'ended' || ctx.battle?.ended() === true) return 'end'
     if (open !== undefined && open !== 'stopped') {
       await waitFrames(ctx.p, MENU_FRAMES)
       ctx.menus += 1
+      opened(ctx, open)
       return open
     }
     if (open === 'stopped' || Date.now() > until) {
@@ -174,8 +185,20 @@ interface ScrollsIntoView {
   scrollIntoView(options: { block: 'end' }): void
 }
 
-/** Whether a pick goes by touch: the party lists always, a turn's menu one time in three. */
-const byTouch = (ctx: PracticeCtx, menu: Menu) => menu !== 'turn' || ctx.menus % 3 === 0
+/** Whether a pick goes by touch: the party lists always, a turn's menu one time in three, and
+ * the pick the context asks touch for. */
+const byTouch = (ctx: PracticeCtx, menu: Menu) =>
+  ctx.touch === true || menu !== 'turn' || ctx.menus % 3 === 0
+
+/** Taps `pick` in `menu`; gives the taps' targets and what the canvas got of them. */
+async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<string> {
+  ctx.touch = false
+  const taps = tapsOf(menu, pick)
+  ctx.taps += taps.length
+  const before = await pageTouch(ctx.p)
+  const hits = await tapAll(ctx.p, taps)
+  return `taps ${hits.join(', ')}; ${pressLine(before, await pageTouch(ctx.p), taps.length)}`
+}
 
 /** Picks `pick` in `menu` by keys or taps, with the game's lower screen in view. */
 async function input(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<string> {
@@ -185,11 +208,7 @@ async function input(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<stri
     .evaluate((canvas) => {
       ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
     })
-  if (byTouch(ctx, menu)) {
-    const taps = tapsOf(menu, pick)
-    ctx.taps += taps.length
-    return `taps ${(await tapAll(ctx.p, taps)).join(', ')}`
-  }
+  if (byTouch(ctx, menu)) return tapIn(ctx, menu, pick)
   const keys = keysOf(menu, pick)
   ctx.keys += keys.length
   await pressKeys(ctx.p, keys)
@@ -217,7 +236,7 @@ export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Opt
   log(`${open.name}: ${option.choice} by ${by} (${String(left)} min left)`)
   let got = await choiceAfter(ctx, count)
   if (got === undefined) {
-    miss(ctx, `${open.name}: no choice after the input; keys once more`)
+    miss(ctx, `${open.name}: no choice after the ${by}; keys once more`)
     await pressKeys(ctx.p, open.menu === 'turn' ? BACK_KEYS : ['B'])
     await pressKeys(ctx.p, keysOf(open.menu, option.game))
     got = await choiceAfter(ctx, count)
