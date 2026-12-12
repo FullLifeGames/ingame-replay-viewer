@@ -16,7 +16,6 @@
 // at once, with no title screen, no save file and no button press (ADR 0003). The ROM never loads
 // a save and never writes flash.
 
-static void CB2_ReplayRefused(void);
 static void CB2_ReplayLeft(void);
 static void CB2_ReplayStopped(void);
 
@@ -64,24 +63,15 @@ void CB2_ReplayBoot(void)
         SetMainCallback2(CB2_ReplayRefused);
         return;
     }
-    error = Replay_Start(slot->stream, slot->header.streamLength, REPLAY_OUTRO_THEN_HOLD, CB2_ReplayLeft);
+    // A live stream (#192) grows into the rest of the slot while it plays: its room is the whole
+    // stream area. A replay's is the length the page wrote.
+    error = Replay_Start(slot->stream, Replay_IsLive(slot->stream) ? sizeof(slot->stream) : slot->header.streamLength, REPLAY_OUTRO_THEN_HOLD, CB2_ReplayLeft);
     if (error != REPLAY_ERROR_NONE)
     {
         SetMainCallback2(CB2_ReplayRefused);
         return;
     }
     PlayBGM(MUS_VS_TRAINER);
-}
-
-// A refused slot or stream: the refusal screen (replay_refusal.c, #30) names the reason of
-// gReplayProgress.error in text on the backdrop of replay_progress.h. The page checks a stream
-// with the same rules before it boots.
-static void CB2_ReplayRefused(void)
-{
-    SetVBlankCallback(NULL);
-    Replay_ShowRefusal(gReplayProgress.error);
-    DebugPrintf("replay refused: error %d", gReplayProgress.error);
-    SetMainCallback2(CB2_ReplayStopped);
 }
 
 // Replay_Start's way out of the battle, which the ROM's replay does not take: after the outro it

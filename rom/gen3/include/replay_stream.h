@@ -32,6 +32,9 @@
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
 //    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
 //    or gone by WITHDRAW or FAINT.
+// 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
+//    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
+//    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
 #define REPLAY_STREAM_VERSION        12
 #define REPLAY_STREAM_HEADER_SIZE    0x10
@@ -86,7 +89,7 @@
 // the party of that position's side, and HP is on the battle log's scale (maxHp of its mon).
 #define REPLAY_INSTRUCTION_HEADER_SIZE 2
 
-#define REPLAY_OP_END            0x00 // outcome u8 (REPLAY_OUTCOME_*); the last instruction
+#define REPLAY_OP_END            0x00 // outcome u8 (REPLAY_OUTCOME_*); the last instruction (rule 9)
 #define REPLAY_OP_TURN           0x01 // number u16; ends a MOVE_TYPE and a Z-Move's gimmick that no MOVE took
 #define REPLAY_OP_PRINT          0x02 // text in the game's charset, ends with EOS; no line breaks
 #define REPLAY_OP_INTRO          0x03 // no operands

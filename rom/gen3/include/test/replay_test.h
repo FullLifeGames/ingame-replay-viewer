@@ -268,6 +268,25 @@ struct ReplayStreamChoose
 };
 
 void ReplayStream_Choose(const struct ReplayStreamChoose *choose);
+// A live stream (#192) grows while the battle plays. ReplayStream_Live sets the header's live flag;
+// ReplayStream_Part ends a part, which ends with CHOOSE or the stream's END (order rule 9). The
+// runner starts the battle with the first part held: the header's instructions length is the
+// first part's end, and the room is the writer's whole buffer (ReplayStream_Room), as the boot
+// gives a live stream the whole slot. Each time the interpreter waits at the held end, the runner
+// raises the header's length to the next part's end, as the page writes the length after the
+// part's bytes; a wait with no part left fails the test. ReplayStream_PartOfLength marks a part
+// whose length the runner writes as given, and ReplayStream_PartPastRoom one past the room, for
+// the lengths the interpreter must refuse. A refused part brings up the refusal screen; THEN runs
+// there, and the test leaves the battle.
+void ReplayStream_Live(void);
+void ReplayStream_Part(void);
+void ReplayStream_PartOfLength(u32 length);
+void ReplayStream_PartPastRoom(void);
+u32 ReplayStream_PartCount(void);
+u32 ReplayStream_PartLength(u32 n);
+u32 ReplayStream_Room(void);
+// How often the interpreter waited at a held end and took a raise.
+u32 ReplayTest_HeldEnds(void);
 // Any op with any size byte, for streams the interpreter must refuse.
 void ReplayStream_Op(u32 op, u32 size, const u8 *operands);
 // Overwrites stream bytes, for streams the interpreter must refuse.

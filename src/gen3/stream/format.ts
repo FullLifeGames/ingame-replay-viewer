@@ -24,6 +24,9 @@
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
 //    CHOOSE needs that battler out, a switch's CHOOSE needs it out (U-turn, before its WITHDRAW)
 //    or gone by WITHDRAW or FAINT.
+// 9. A replay holds one END, last. A live stream (#192) grows by parts, and the instructions it
+//    holds end with CHOOSE or with its one END, as each part the page appends does (live.ts). So
+//    every op but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 import type { BoostID, StatusName } from '@pkmn/data'
 
 import type { Side } from '../../script/types'

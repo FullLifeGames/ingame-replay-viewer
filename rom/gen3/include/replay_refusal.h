@@ -3,8 +3,9 @@
 
 #include "replay_interpreter.h"
 
-// The refusal screen (#30): when the ROM refuses its replay slot or the stream in it, the screen
-// names the reason in text on the refusal backdrop (replay_progress.h) and keeps it.
+// The refusal screen (#30): when the ROM refuses its replay slot, the stream in it or a part of a
+// live stream (#192), the screen names the reason in text on the refusal backdrop
+// (replay_progress.h) and keeps it.
 
 // The text window in tiles. The text of every refused code fits it (test/replay_refusal.c).
 #define REPLAY_REFUSAL_WINDOW_WIDTH  26
@@ -20,5 +21,10 @@ void Replay_FormatRefusal(enum ReplayError error, u8 *dest);
 // Draws the refusal screen of error on a plain screen, with the calls of the expansion's
 // CB2_FlashNotDetectedScreen. Called once, with no VBlank callback set.
 void Replay_ShowRefusal(enum ReplayError error);
+
+// The callback of a refused slot or stream at boot (replay_boot.c), and of a refused part of a
+// live stream in the battle (replay_interpreter.c, #192): shows the refusal screen of
+// gReplayProgress.error and keeps it.
+void CB2_ReplayRefused(void);
 
 #endif // GUARD_REPLAY_REFUSAL_H

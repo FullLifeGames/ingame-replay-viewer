@@ -63,6 +63,8 @@ static EWRAM_DATA s16 sHealthboxMarkOps[REPLAY_STREAM_SIDE_COUNT] = {0}; // the 
 static EWRAM_DATA bool8 sHealthboxMarksShown[REPLAY_STREAM_SIDE_COUNT] = {0}; // whether the OAM showed the box then
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileShown[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileHidden[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA u32 sNextPart = 0;
+static EWRAM_DATA u32 sHeldEnds = 0;
 
 static void CB2_ReplayTest_Done(void);
 
@@ -106,7 +108,21 @@ static void ReplayTest_SetUp(void *data)
     sWatchHealthboxes = FALSE;
     memset(sHealthboxesDrawnWhileShown, 0, sizeof(sHealthboxesDrawnWhileShown));
     memset(sHealthboxesDrawnWhileHidden, 0, sizeof(sHealthboxesDrawnWhileHidden));
+    sNextPart = 0;
+    sHeldEnds = 0;
     Replay_Unload();
+}
+
+// A live stream starts with its first part held, in the room of the writer's whole buffer
+// (replay_test.h); a replay plays the bytes written.
+static u32 HoldFirstPart(void)
+{
+    if (!Replay_IsLive(ReplayStream_Data()))
+        return ReplayStream_Length();
+    if (ReplayStream_PartCount() != 0)
+        ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(0));
+    sNextPart = 1;
+    return ReplayStream_Room();
 }
 
 static void ReplayTest_Run(void *data)
@@ -119,7 +135,7 @@ static void ReplayTest_Run(void *data)
     InvokeReplayTest(data);
     gReplayTestRunStream = FALSE;
     STATE->runScene = FALSE;
-    error = Replay_Start(ReplayStream_Data(), ReplayStream_Length(), sPlayOutro ? REPLAY_OUTRO_THEN_EXIT : REPLAY_EXIT_AT_END, CB2_ReplayTest_Done);
+    error = Replay_Start(ReplayStream_Data(), HoldFirstPart(), sPlayOutro ? REPLAY_OUTRO_THEN_EXIT : REPLAY_EXIT_AT_END, CB2_ReplayTest_Done);
     if (error != REPLAY_ERROR_NONE)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the interpreter refused the stream with error %d", gTestRunnerState.test->filename, SourceLine(0), error);
 }
@@ -149,6 +165,29 @@ void ReplayTest_AtEnd(void)
     STATE->runThen = TRUE;
     InvokeReplayTest(gTestRunnerState.test->data);
     STATE->runThen = FALSE;
+}
+
+// The page writes a part's bytes first and the length after them; the bytes are in the buffer
+// already.
+void ReplayTest_AtHeldEnd(void)
+{
+    if (sNextPart >= ReplayStream_PartCount())
+        Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the live stream waits after op %d with no part left", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done);
+    ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStream_PartLength(sNextPart++));
+    sHeldEnds++;
+}
+
+u32 ReplayTest_HeldEnds(void)
+{
+    return sHeldEnds;
+}
+
+// A refused part: THEN runs on the refusal screen, and the test leaves the battle at once, as a
+// test that failed in the battle does; the tear-down frees what the battle holds.
+void ReplayTest_AtRefusal(void)
+{
+    ReplayTest_AtEnd();
+    SetMainCallback2(CB2_ReplayTest_Done);
 }
 
 static void RecordTrainerSprites(struct ReplayTestTrainerSprite *recorded)

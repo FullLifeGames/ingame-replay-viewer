@@ -14,8 +14,10 @@
 
 // Checking an instruction stream (replay_stream.h) for the interpreter (#6).
 // Replay_ValidateStream checks the whole stream before a battle starts: the header, the team
-// tables, each instruction's size and operands, and then the order rules (ValidateOrder). What it
-// lets through, the interpreter can play without checks. It reads the stream through replay_stream.c.
+// tables, each instruction's size and operands, and then the order rules (ValidateOrder). A live
+// stream (#192) holds its first part then, and Replay_ValidatePart checks each part the page
+// appends in the same two passes, from the facts the parts before it left. What they let through,
+// the interpreter can play without checks. It reads the stream through replay_stream.c.
 
 // The kinds of operand, in the byte order of each op.
 enum ReplayOperand
@@ -350,26 +352,33 @@ static enum ReplayError ValidateInstruction(const volatile u8 *stream, const vol
     return error;
 }
 
-static enum ReplayError ValidateInstructions(const volatile u8 *stream, u16 *count)
+static const volatile u8 *GetInstructions(const volatile u8 *stream)
 {
-    const volatile u8 *instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
-    u32 length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
-    enum ReplayError error;
-    bool32 ended = FALSE;
-    u32 at = 0;
+    return stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
+}
 
-    while (at < length)
+// The first pass over the instructions from byte from to byte to. Rule 9: a replay's instructions
+// end with their one END, and a live stream's, and each part of it, with CHOOSE or that END.
+static enum ReplayError ValidateInstructions(const volatile u8 *stream, u32 from, u32 to, struct ReplayStreamFacts *facts)
+{
+    const volatile u8 *instructions = GetInstructions(stream);
+    enum ReplayError error;
+    u32 at, last = ARRAY_COUNT(sOpFormats); // no op yet
+
+    for (at = from; at < to; at += REPLAY_INSTRUCTION_HEADER_SIZE + instructions[at + 1])
     {
-        if (ended)
+        if (facts->ended)
             return REPLAY_ERROR_NO_END;
-        error = ValidateInstruction(stream, instructions, length, at);
+        error = ValidateInstruction(stream, instructions, to, at);
         if (error != REPLAY_ERROR_NONE)
             return error;
-        ended = (instructions[at] == REPLAY_OP_END);
-        at += REPLAY_INSTRUCTION_HEADER_SIZE + instructions[at + 1];
-        (*count)++;
+        last = instructions[at];
+        facts->ended = (last == REPLAY_OP_END);
+        facts->count++;
     }
-    return ended ? REPLAY_ERROR_NONE : REPLAY_ERROR_NO_END;
+    if (facts->ended || (last == REPLAY_OP_CHOOSE && Replay_IsLive(stream)))
+        return REPLAY_ERROR_NONE;
+    return REPLAY_ERROR_NO_END;
 }
 
 // Where a position's battler is, for the order rules (replay_stream.h).
@@ -456,8 +465,8 @@ static enum ReplayError ValidateOnField(u8 *presence, u32 op, const volatile u8 
     return REPLAY_ERROR_NONE;
 }
 
-// The ops a TOGETHER plays: two or more, all HIT or all HP, each at a position of its own. END is
-// neither, so the walk stops before the stream's end.
+// The ops a TOGETHER plays: two or more, all HIT or all HP, each at a position of its own. END and
+// CHOOSE, which end what the stream holds (rule 9), are neither, so the walk stops before its end.
 static enum ReplayError ValidateTogether(const volatile u8 *together)
 {
     const volatile u8 *instruction = together + REPLAY_INSTRUCTION_HEADER_SIZE + REPLAY_OP_TOGETHER_SIZE;
@@ -507,7 +516,7 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
         return ValidateTogether(instruction);
     if (op == REPLAY_OP_CHOOSE)
         return ValidateChooseOrder(presence, operands[REPLAY_CHOOSE_OFFSET_MENU]);
-    // Rule 7. END comes last, so an instruction follows every PRINT_WAIT.
+    // Rule 7. Rule 9 puts an instruction after every PRINT_WAIT.
     if (op == REPLAY_OP_PRINT_WAIT)
         return (operands[REPLAY_OP_PRINT_WAIT_SIZE] == REPLAY_OP_PRINT) ? REPLAY_ERROR_NONE : REPLAY_ERROR_ORDER;
     // The position is the first operand of SEND_OUT and SWITCH_IN.
@@ -518,30 +527,36 @@ static enum ReplayError ValidateOrderOf(u8 *presence, const volatile u8 *instruc
     return REPLAY_ERROR_NONE;
 }
 
+STATIC_ASSERT(sizeof(((struct ReplayStreamFacts *)NULL)->presence) == MAX_BATTLERS_COUNT, ReplayStreamFactsHoldEachPosition);
+
 // The second pass, over instructions the first pass let through: each one keeps the order rules
-// of replay_stream.h. END comes last, so the presence after the pass gives the positions whose
-// battler is out at END.
-static enum ReplayError ValidateOrder(const volatile u8 *stream, u8 *positionsOut)
+// of replay_stream.h, from the presence the instructions before them left. The presence after the
+// pass gives the positions whose battler is out after the last instruction, at END once it came.
+static enum ReplayError ValidateOrder(const volatile u8 *stream, u32 from, u32 to, struct ReplayStreamFacts *facts)
 {
-    const volatile u8 *instructions = stream + Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
-    u32 length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
-    u32 right = Replay_IsDouble(stream) ? PRESENCE_NONE : PRESENCE_LACKING;
-    u8 presence[MAX_BATTLERS_COUNT] =
-    {
-        [REPLAY_POSITION_NEAR_RIGHT] = right,
-        [REPLAY_POSITION_FAR_RIGHT]  = right,
-    };
-    bool32 introduced = (instructions[0] == REPLAY_OP_INTRO);
+    const volatile u8 *instructions = GetInstructions(stream);
     enum ReplayError error = REPLAY_ERROR_NONE;
     u32 at, position;
 
-    for (at = 0; at < length && error == REPLAY_ERROR_NONE; at += REPLAY_INSTRUCTION_HEADER_SIZE + instructions[at + 1])
-        error = ValidateOrderOf(presence, instructions + at, at, introduced);
-    for (position = 0; position < ARRAY_COUNT(presence); position++)
+    if (from == 0)
+        facts->introduced = (instructions[0] == REPLAY_OP_INTRO);
+    for (at = from; at < to && error == REPLAY_ERROR_NONE; at += REPLAY_INSTRUCTION_HEADER_SIZE + instructions[at + 1])
+        error = ValidateOrderOf(facts->presence, instructions + at, at, facts->introduced);
+    facts->positionsOutAtEnd = 0;
+    for (position = 0; position < ARRAY_COUNT(facts->presence); position++)
     {
-        if (presence[position] == PRESENCE_OUT)
-            *positionsOut |= 1u << position;
+        if (facts->presence[position] == PRESENCE_OUT)
+            facts->positionsOutAtEnd |= 1u << position;
     }
+    return error;
+}
+
+enum ReplayError Replay_ValidatePart(const volatile u8 *stream, u32 from, u32 to, struct ReplayStreamFacts *facts)
+{
+    enum ReplayError error = ValidateInstructions(stream, from, to, facts);
+
+    if (error == REPLAY_ERROR_NONE)
+        error = ValidateOrder(stream, from, to, facts);
     return error;
 }
 
@@ -552,11 +567,15 @@ enum ReplayError Replay_ValidateStream(const volatile u8 *stream, u32 length, st
     memset(facts, 0, sizeof(*facts));
     if (error == REPLAY_ERROR_NONE)
         error = ValidateTeams(stream);
-    if (error == REPLAY_ERROR_NONE)
-        error = ValidateInstructions(stream, &facts->count);
-    if (error == REPLAY_ERROR_NONE)
-        error = ValidateOrder(stream, &facts->positionsOutAtEnd);
-    return error;
+    if (error != REPLAY_ERROR_NONE)
+        return error;
+    // A single lacks its right positions; a double's have had no battler out yet.
+    if (!Replay_IsDouble(stream))
+    {
+        facts->presence[REPLAY_POSITION_NEAR_RIGHT] = PRESENCE_LACKING;
+        facts->presence[REPLAY_POSITION_FAR_RIGHT] = PRESENCE_LACKING;
+    }
+    return Replay_ValidatePart(stream, 0, Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH), facts);
 }
 
 enum ReplayError Replay_Validate(const volatile u8 *stream, u32 length)
