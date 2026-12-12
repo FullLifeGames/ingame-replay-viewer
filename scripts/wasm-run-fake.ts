@@ -2,6 +2,7 @@
 // the progress and the colour of each frame.
 import { readFileSync } from 'node:fs'
 
+import { KEYINPUT, KEYS_MASK } from '../src/web/wasm/keys.ts'
 import { MIXER_RATE } from '../src/web/wasm/protocol.ts'
 import { PROGRESS_HEADER_PATH, readProgressLayout } from './rom-shot-run.ts'
 import type { ProgressLayout } from './rom-shot-run.ts'
@@ -37,9 +38,8 @@ export interface Fake {
   keys: number[]
 }
 
-// KEYINPUT (include/gba/io_reg.h): all keys up, as the module's constructor sets it.
-const KEYINPUT = 0x04000130
-export const KEYS_UP = 0x03ff
+/** KEYINPUT with all keys up, as the module's constructor sets it. */
+export const KEYS_UP = KEYS_MASK
 
 // The slot as the C initializer leaves it in the module's data: magic, version, sizes, no stream.
 function emptySlot(memory: Uint8Array): void {

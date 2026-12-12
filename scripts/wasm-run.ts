@@ -21,6 +21,7 @@ import { writeReplaySlot } from '../src/patch/slot.ts'
 import { AudioMeter } from '../src/web/wasm/audio.ts'
 import { FRAME_HEIGHT, FRAME_WIDTH, widenFrame } from '../src/web/wasm/frame.ts'
 import type { GameModule, ModuleHooks } from '../src/web/wasm/game.ts'
+import { KEY, writeKeyInput } from '../src/web/wasm/keys.ts'
 import { readProgress } from '../src/web/wasm/progress.ts'
 import { opFrameLog, writeOpFrames } from './op-frames.ts'
 import { runCliAsync } from './rom-cli.ts'
@@ -100,16 +101,9 @@ function writeStream(game: GameModule, stream: Uint8Array): void {
   memory.set(written.subarray(description.offset, description.offset + layout.size), slot)
 }
 
-// KEYINPUT and two of its bits (include/gba/io_reg.h); a held key's bit is low. The module maps the
-// GBA's addresses one to one into its memory (irv_wasm_layout.c), so the game's ReadKeys reads
-// what the runner writes there before a frame.
-const KEYINPUT = 0x04000130
-const KEYS_MASK = 0x03ff
-const B_BUTTON = 0x0002
-
 /** Holds B for frame `next` and on when the run holds it from frame `from` (#68). */
 function holdB(game: GameModule, next: number, from: number | undefined): void {
-  if (from !== undefined && next >= from) game.HEAPU16[KEYINPUT >> 1] = KEYS_MASK & ~B_BUTTON
+  if (from !== undefined && next >= from) writeKeyInput(game.HEAPU16, KEY.B)
 }
 
 // Thrown from the frame import to end AgbMain. An object: Emscripten's invoke_* reads a thrown
