@@ -64,8 +64,12 @@ describe('dropReasonOf', () => {
     expect(dropReasonOf(lineOf(text), false)).toBe(reason)
   })
 
-  it('drops a player line after the start as room', () => {
-    expect(dropReasonOf(lineOf('|player|p2|xXEricXx|red|'), true)).toBe('room')
+  // Scene: a player leaves the room after the start; the page says "chat, or someone joining or
+  // leaving" (#197).
+  it('drops a closing player line as someone leaving, in the chat reason', () => {
+    expect(dropReasonOf(lineOf('|player|p2|xXEricXx|red|'), true)).toBe('chat')
+    expect(dropReasonOf(lineOf('|player|p1|'), true)).toBe('chat')
+    expect(scriptOf('|player|p1|').dropped.at(-1)).toMatchObject({ line: NEXT, reason: 'chat' })
   })
 
   it("drops Roost's turn as state: the client keeps the volatile and the game says nothing", () => {
@@ -96,7 +100,7 @@ describe('dropReasonOf', () => {
         line: NEXT,
         text,
         reason: 'unsupported',
-        detail: 'a forme change for good that no ability makes: no rule shows it yet',
+        detail: 'a forme change for good that no ability makes, which the viewer does not show yet',
       },
     ])
   })

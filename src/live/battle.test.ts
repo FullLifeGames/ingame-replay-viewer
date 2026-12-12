@@ -120,8 +120,8 @@ describe('the room’s lines', () => {
     const back = '|player|p1|Alice|1|'
     const { dropped } = after(`${INTRO}\n${back}`, back)
     expect(dropped).toEqual([
-      { text: back, reason: 'room' },
-      { text: back, reason: 'room' },
+      { text: back, reason: 'chat' },
+      { text: back, reason: 'chat' },
     ])
   })
 

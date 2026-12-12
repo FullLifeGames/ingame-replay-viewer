@@ -6,6 +6,7 @@
 import type { WeatherName } from '@pkmn/client'
 import { Dex, toID } from '@pkmn/dex'
 
+import { FIELD_CONDITION_DETAIL } from '../details'
 import { ScriptError } from '../errors'
 import { causeOf, effectOf, sideOfArg } from '../refs'
 import type { Before, RuleInput, Rules } from './index'
@@ -40,7 +41,7 @@ type FieldLine = RuleInput<'|-fieldstart|'> | RuleInput<'|-fieldend|'>
 function unlessShown({ args: [, condition] }: FieldLine): string | undefined {
   const { name } = effectOf(condition)
   if (isTerrain(name) || ROOMS.has(toID(name))) return undefined
-  return 'a field condition other than a terrain, a room or Gravity: no rule shows it yet'
+  return FIELD_CONDITION_DETAIL
 }
 
 export const FIELD_RULES = {

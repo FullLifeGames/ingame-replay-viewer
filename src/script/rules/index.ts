@@ -6,7 +6,7 @@ import type { Battle, Pokemon, WeatherName } from '@pkmn/client'
 import type { BoostID } from '@pkmn/data'
 import type { Protocol } from '@pkmn/protocol'
 
-import { keywordDetail } from '../details'
+import { keywordDetail, positionalDetail } from '../details'
 import type { LogLine } from '../lines'
 import type { ScriptEvent } from '../events'
 import type { Side } from '../types'
@@ -83,7 +83,7 @@ export function unreadPart(rule: AnyRule, line: LogLine): string | undefined {
   const args: readonly unknown[] = line.args
   const arg = args.slice(1 + rule.arity).find((value) => value !== '')
   if (arg !== undefined) {
-    return `positional argument ${JSON.stringify(arg)}`
+    return positionalDetail(arg)
   }
   const name = Object.keys(line.kwArgs).find((key) => !rule.reads.includes(key))
   return name === undefined ? undefined : keywordDetail(name)

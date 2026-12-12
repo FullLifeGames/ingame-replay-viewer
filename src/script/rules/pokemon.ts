@@ -5,6 +5,7 @@ import type { Pokemon } from '@pkmn/client'
 import type { BoostID } from '@pkmn/data'
 import { Dex } from '@pkmn/dex'
 
+import { LASTING_FORME_DETAIL } from '../details'
 import { ScriptError } from '../errors'
 import type { ScriptEvent } from '../events'
 import {
@@ -74,13 +75,15 @@ function hpChange({ line, args: [, ident, hpStatus], kwArgs, battle }: RuleInput
   }
 }
 
-/** The team member whose Wish came true; the log names it by its nickname. */
-function wisherOf(pokemon: Pokemon, name: string, at: number): PlacedRef {
-  const wisher = pokemon.side.team.find((member) => member.name === name)
-  if (wisher === undefined) {
-    throw new ScriptError(at, `no wisher "${name}" has appeared`)
-  }
-  return refOfPokemon(wisher, at)
+/**
+ * The team member whose Wish came true; the log names it by its nickname. A Zoroark the log never
+ * showed has its own name there while the disguise that used Wish stands in the team: that one is
+ * the client's `wisher`. With neither, the heal names no wisher.
+ */
+function wisherOf(pokemon: Pokemon, name: string, at: number): PlacedRef | undefined {
+  const { side } = pokemon
+  const wisher = side.team.find((member) => member.name === name) ?? side.wisher
+  return wisher ? refOfPokemon(wisher, at) : undefined
 }
 
 function heal(input: RuleInput<'|-heal|'>): ScriptEvent[] {
@@ -296,9 +299,7 @@ export const POKEMON_RULES = {
     arity: 2,
     reads: [],
     unsupported: (input) =>
-      lastingCauseOf(speciesAfter(input)) === undefined
-        ? 'a forme change for good that no ability makes: no rule shows it yet'
-        : undefined,
+      lastingCauseOf(speciesAfter(input)) === undefined ? LASTING_FORME_DETAIL : undefined,
     build: lastingFormChange,
   },
   // Haze: the line names no Pokémon; the client resets the stages of every active one.

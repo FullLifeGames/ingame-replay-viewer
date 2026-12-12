@@ -171,20 +171,23 @@ describe('buildBattleScript: lines it cannot show', () => {
       text: line,
       reason: 'unsupported',
       detail:
-        'side conditions swapped between the sides: only Gen 4 and later log it, and no rule shows it yet',
+        'side conditions swapped between the sides: only Gen 4 and later write this line, and the viewer does not show it yet',
     })
   })
 
   it('names a keyword argument its rule does not read', () => {
     const { dropped } = scriptOf('|switch|p1a: Zapdos|Zapdos|100/100|[of] p2a: Tyranitar')
 
-    expect(dropped.at(-1)).toMatchObject({ reason: 'unsupported', detail: 'keyword argument [of]' })
+    expect(dropped.at(-1)).toMatchObject({
+      reason: 'unsupported',
+      detail: 'its mark [of], which the viewer does not read yet',
+    })
   })
 
   it('names a positional argument its rule does not read', () => {
     expect(scriptOf('|turn|1|extra').dropped.at(-1)).toMatchObject({
       reason: 'unsupported',
-      detail: 'positional argument "extra"',
+      detail: 'its extra part "extra", which the viewer does not read yet',
     })
   })
 

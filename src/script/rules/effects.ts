@@ -109,6 +109,7 @@ function activation(input: ActivateInput): EffectActivateEvent {
     ...(source ? { source } : {}),
     ...(kwArgs.item ? { item: kwArgs.item } : {}),
     ...flagsOf(kwArgs, ['damage', 'consumed']),
+    ...(kwArgs.fromitem ? { fromItem: true as const } : {}),
   }
 }
 
@@ -140,9 +141,10 @@ export const EFFECT_RULES = {
     ],
   },
   // A partial trap's `[partiallytrapped]` maps to nothing: the effect names the trapping move.
+  // `[interrupt]` ends a Sky Drop before its hit: Gravity, a failed hit turn or its user's faint.
   '|-end|': {
     arity: 2,
-    reads: ['from', 'of', 'silent', 'partiallytrapped'],
+    reads: ['from', 'of', 'silent', 'partiallytrapped', 'interrupt'],
     build: ({ line, args: [, who, effect], kwArgs, battle }) => [
       {
         kind: 'effectEnd',
@@ -150,7 +152,7 @@ export const EFFECT_RULES = {
         who: refOf(battle, who, line),
         effect: effectOf(effect),
         ...causeOf(kwArgs, battle, line),
-        ...flagsOf(kwArgs, ['silent']),
+        ...flagsOf(kwArgs, ['silent', 'interrupt']),
       },
     ],
   },
@@ -159,7 +161,7 @@ export const EFFECT_RULES = {
   // and Symbiosis into `[item]`.
   '|-activate|': {
     arity: 3,
-    reads: ['of', 'damage', 'consumed', 'ability', 'ability2', 'item'],
+    reads: ['of', 'damage', 'consumed', 'ability', 'ability2', 'item', 'fromitem'],
     // Tested by the key, as `unreadPart` tests: Skill Swap's bare line sets it with no value.
     unsupported: activationUnsupported,
     build: (input) => {
