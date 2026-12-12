@@ -3,12 +3,17 @@
 
 import type { Battle, Side as ClientSide, Pokemon } from '@pkmn/client'
 import type { StatusName } from '@pkmn/data'
+import { toID } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
 import { teamIndexOf } from './client'
 import { ScriptError } from './errors'
 import { placeOf, POSITIONS } from './places'
 import type { Effect, HpFraction, PlacedRef, Player, Side } from './types'
+
+/** Whether `name` is Revival Blessing, in whatever spelling the log gave it. */
+export const isRevivalBlessing = (name: string | undefined): boolean =>
+  name !== undefined && toID(name) === 'revivalblessing'
 
 /** The player each side shows, by the player who is near. */
 const PLAYERS: Readonly<Record<Player, Readonly<Record<Side, Player>>>> = {

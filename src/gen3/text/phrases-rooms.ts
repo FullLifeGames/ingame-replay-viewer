@@ -2,7 +2,8 @@
 // move prints from `gRoomsStringIds` after its animation (BattleScript_EffectTrickRoom,
 // BattleScript_EffectMagicRoom, which Wonder Room shares): the start, or the end when the room was
 // up already. Gravity's move prints its start (BattleScript_MoveEffectGravity), then grounds each
-// Pokémon in the air with a line of its own. At the end of a turn each prints its end (BattleScript_TrickRoomEnds, BattleScript_GravityEnds and the others).
+// Pokémon in the air with a line of its own. At the end of a turn each prints its end (BattleScript_TrickRoomEnds,
+// BattleScript_GravityEnds and the others).
 import { toID } from '@pkmn/dex'
 
 import type { Effect } from '../../script/types'

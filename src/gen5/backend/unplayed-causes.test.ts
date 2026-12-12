@@ -147,4 +147,16 @@ describe('the end of a Sky Drop', () => {
       'Sky Drop: the game plays other events of this kind, but not this one',
     ])
   })
+
+  it('names Sky Drop on its row also when the lift was interrupted', () => {
+    const lines = [
+      '|move|p2a: Tyranitar|Sky Drop|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|80/100',
+      '|-end|p1a: Dugtrio|Sky Drop|[interrupt]',
+    ]
+    const rows = writeScript(gen5ScriptOf('|turn|1', ...lines), NUMBERS).fallbacks
+    expect(rows.filter((one) => one.line === NEXT + 3).map((one) => one.detail)).toEqual([
+      'Sky Drop: the game plays other events of this kind, but not this one',
+    ])
+  })
 })

@@ -11,6 +11,7 @@
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
+import { isRevivalBlessing } from '../../script/refs'
 import type { Effect, PokemonRef } from '../../script/types'
 import type { Anim } from '../stream/instructions'
 import { Gen3Error, logLineOf } from '../errors'
@@ -155,7 +156,7 @@ function faintedBefore(who: PokemonRef, ctx: Context): boolean {
 }
 
 /** Revival Blessing's heal, whose Pokémon can have fainted under a disguise's name. */
-const isRevival = (cause: Effect | undefined) => toID(cause?.name ?? '') === 'revivalblessing'
+const isRevival = (cause: Effect | undefined) => isRevivalBlessing(cause?.name)
 
 /**
  * The heal of a Pokémon that stands nowhere prints its line alone (#163): Revival Blessing's, on a

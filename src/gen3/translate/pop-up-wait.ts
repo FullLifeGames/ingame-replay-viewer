@@ -32,6 +32,9 @@ interface PopUpWait extends Pause {
   readonly into?: readonly string[]
 }
 
+/** The abilities that change the type before the move (`protean.ts` reads the pair too). */
+export const PROTEAN_ABILITIES = ['protean', 'libero'] as const
+
 /** `pause B_WAIT_TIME_SHORT`, then `call BattleScript_AbilityPopUp`, which runs one command more. */
 const SHORT: Pause = { wait: 'short', lead: 1 }
 
@@ -117,7 +120,7 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
   },
   BattleScript_ProteanActivates: {
     kinds: ['effectStart'],
-    abilities: ['protean', 'libero'],
+    abilities: PROTEAN_ABILITIES,
     wait: 'shortest',
     lead: 1,
   },

@@ -3,7 +3,7 @@ import { Dex, toID } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import type { LogLine } from './lines'
-import { appearedPokemon, effectOf, placeOf, refInSlot } from './refs'
+import { appearedPokemon, effectOf, isRevivalBlessing, placeOf, refInSlot } from './refs'
 import type { Before } from './rules/index'
 import { isSheetLine } from './sheets'
 import type { DropReason } from './types'
@@ -123,7 +123,7 @@ export function dropReasonOf(line: LogLine, started: boolean): DropReason | unde
 function isUnseenRevival(battle: Battle, { key, args: [, ident], kwArgs }: LogLine): boolean {
   const cause = 'from' in kwArgs ? kwArgs.from : undefined
   if (key !== '|-heal|' || typeof ident !== 'string' || typeof cause !== 'string') return false
-  return toID(effectOf(cause).name) === 'revivalblessing' && !appearedPokemon(battle, ident)
+  return isRevivalBlessing(effectOf(cause).name) && !appearedPokemon(battle, ident)
 }
 
 /** The reason `line` is a state the game shows later or not at all, before the client reads it. */

@@ -9,9 +9,10 @@ import type { ScriptEvent } from '../../script/events'
 import { inCausePopUp } from './abilities'
 import { type Context, type EventOf, sameMon } from './context'
 import { effectStart } from './effects'
+import { PROTEAN_ABILITIES } from './pop-up-wait'
 
 const TYPE_CHANGE = 'typechange'
-const ABILITIES: ReadonlySet<string> = new Set(['protean', 'libero'])
+const ABILITIES: ReadonlySet<string> = new Set(PROTEAN_ABILITIES)
 
 /** Whether `event` is the type change that Protean or Libero make on `user`. */
 const isChange = (
