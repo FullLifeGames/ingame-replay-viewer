@@ -1,0 +1,128 @@
+// Helpers for the specs of the Emerald live player (#193): a game that holds the stream the page
+// writes and shows the live block the spec sets, and a Gen 9 battle of @pkmn/sim that feeds the
+// player Alice's messages, as the add-on does. No module, no page.
+import { expect } from 'vitest'
+
+import type { LiveChoice } from '../../gen5/hook'
+import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
+import { decodeStream } from '../../gen3/stream/decode'
+import { STREAM_OFFSET } from '../../gen3/stream/format'
+import type { Instruction } from '../../gen3/stream/instructions'
+import { decodeText, encodeText } from '../../gen3/text/charset'
+import type { LiveMirror } from '../wasm/live-channel'
+import { emeraldPlayer, type GameChannel } from './emerald-play'
+
+const IDLE: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
+
+/** A game that keeps what the page asks of it. */
+function fakeGame() {
+  let bytes = new Uint8Array()
+  let mirror = IDLE
+  let held = 0
+  /** The instructions of each part, the stream's start first. */
+  const parts: Instruction[][] = []
+  /** What the page asked, in order: `start`, `append`, `close 3`. */
+  const asked: string[] = []
+  const take = (more: Uint8Array) => {
+    bytes = new Uint8Array([...bytes, ...more])
+    const header = new DataView(bytes.buffer)
+    const offset = header.getUint32(STREAM_OFFSET.instructionsOffset, true)
+    header.setUint32(STREAM_OFFSET.instructionsLength, bytes.length - offset, true)
+    const { instructions } = decodeStream(bytes)
+    parts.push(instructions.slice(held))
+    held = instructions.length
+  }
+  const channel: GameChannel = {
+    start: (stream) => {
+      asked.push('start')
+      take(stream)
+    },
+    append: (part) => {
+      asked.push('append')
+      take(part)
+    },
+    close: (menu) => {
+      asked.push(`close ${String(menu)}`)
+    },
+    mirror: () => mirror,
+  }
+  return {
+    channel,
+    parts,
+    asked,
+    /** The op names of the last part. */
+    lastOps: () => parts.at(-1)?.map(({ op }) => op) ?? [],
+    opens: (menu: number) => {
+      mirror = { ...IDLE, menu, state: 'open' }
+    },
+    ends: (end: LiveMirror['end'], slot = 0, tera = false) => {
+      mirror = { menu: mirror.menu, state: 'ended', end, slot, tera }
+    },
+  }
+}
+
+const ALICE = ['Psystrike', 'Splash', 'Gigaton Hammer', 'U-turn']
+
+/** Alice's three Pokémon, Mewtwo in front, and Bob's two. */
+export const teams = () => ({
+  p1: [setOf('Mewtwo', ALICE), setOf('Snorlax', ALICE), setOf('Blissey', ALICE)],
+  p2: [setOf('Snorlax', ['Splash']), setOf('Gengar', ['Splash'], 1)],
+})
+
+export const ROOM = 'battle-gen9ou-1'
+
+/** The live player with the battle that feeds it and a game that is not ready yet. */
+export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou')) {
+  const said: string[] = []
+  const chosen: LiveChoice[] = []
+  const live = emeraldPlayer({
+    say: (line) => {
+      said.push(line)
+    },
+    chose: (choice) => {
+      chosen.push(choice)
+    },
+  })
+  const game = fakeGame()
+  let fed = 0
+  /** Passes on the messages that came since the last feed. */
+  const feed = () => {
+    for (const text of battle.messages.p1.slice(fed)) live.receive(ROOM, text)
+    fed = battle.messages.p1.length
+  }
+  const play = (p1: string, p2?: string) => {
+    battle.choose(p1, p2)
+    feed()
+  }
+  /** The game opens menu `menu`, and the page looks. */
+  const opens = (menu: number) => {
+    game.opens(menu)
+    live.tick()
+  }
+  /** The player's pick ends the open menu, and the page looks. */
+  const picks = (...pick: Parameters<typeof game.ends>) => {
+    game.ends(...pick)
+    live.tick()
+  }
+  const rqid = () => {
+    const id = battle.live.p1.request?.rqid
+    if (id === undefined) throw new Error('no request is open')
+    return String(id)
+  }
+  return { live, battle, game, said, chosen, feed, play, opens, picks, rqid }
+}
+
+/** The page at its first menu: both leads sent in, the game ready and playing. */
+export function atFirstMenu(battle?: Gen9Game) {
+  const page = emeraldPage(battle)
+  page.live.picked(page.game.channel)
+  page.play('team 123', 'team 1')
+  page.opens(1)
+  return page
+}
+
+/** The part that prints `line` as the game's charset reads it and opens a menu again. */
+export const reopened = (line: string) => [
+  { op: 'print', text: decodeText(encodeText(line)) },
+  expect.objectContaining({ op: 'choose' }) as unknown,
+]
