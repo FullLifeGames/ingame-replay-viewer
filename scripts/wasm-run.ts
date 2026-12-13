@@ -62,15 +62,8 @@ import {
   writeOutcome,
 } from './wasm-run-report.ts'
 import type { StreamReport } from './wasm-run-report.ts'
-import {
-  ceilingMessage,
-  CEILING_SECONDS,
-  FRAME_LINE_EVERY,
-  frameLine,
-  KILL_AFTER_SECONDS,
-  runWatched,
-} from './wasm-run-progress.ts'
-import type { Parent } from './wasm-run-progress.ts'
+import { type ChildWatch, playChild } from './wasm-run-child.ts'
+import { FRAME_LINE_EVERY, frameLine } from './wasm-run-progress.ts'
 import { SoundLog } from './wasm-run-sound.ts'
 import { Watch } from './wasm-run-watch.ts'
 
@@ -202,12 +195,6 @@ export function runPlace(out: string, sanitize?: Sanitizer): { module: string; r
 const RUN_FILE = 'play.json'
 const STREAM_FILE = 'stream.bin'
 
-/** One stream's process: killed at the ceiling, and 10 s later if it ignores that. */
-export function playCommand(dir: string, seconds = CEILING_SECONDS): string[] {
-  const kill = `--kill-after=${String(KILL_AFTER_SECONDS)}`
-  return ['timeout', kill, String(seconds), process.execPath, SCRIPT, '--play', dir]
-}
-
 function ppm(frame: Frame): Buffer {
   const head = Buffer.from(`P6\n${String(frame.width)} ${String(frame.height)}\n255\n`, 'ascii')
   return Buffer.concat([head, frame.rgb])
@@ -247,17 +234,11 @@ async function playDir(dir: string): Promise<void> {
   process.stdout.write(lines.map((line) => `${JSON.stringify(line)}\n`).join(''))
 }
 
-export interface StreamRun {
+export interface StreamRun extends ChildWatch {
   runDir: string
   module: string
   errors: readonly string[]
   baseline: { mode: RunArgs['mode']; out: string }
-  /** The silence that counts as a hang, SILENCE_SECONDS unless a spec passes a short one. */
-  silenceSeconds?: number
-  /** timeout's limit, CEILING_SECONDS unless a spec passes a short one. */
-  ceilingSeconds?: number
-  /** The process whose end ends the stream's, this one unless a spec passes its own. */
-  parent?: Parent
 }
 
 /** Plays one stream in its own watched process and reports it; a trap or a hang is thrown. */
@@ -271,17 +252,10 @@ export async function runStream(
   writeFileSync(join(dir, RUN_FILE), JSON.stringify({ scenes, module, holdBFrom }))
   if (plan.stream !== undefined) writeFileSync(join(dir, STREAM_FILE), plan.stream)
   const start = performance.now()
-  const { silenceSeconds, ceilingSeconds = CEILING_SECONDS, parent } = watched
-  const command = playCommand(dir, ceilingSeconds)
-  const result = await runWatched(command, { name: plan.name, silenceSeconds, parent })
+  const stdout = await playChild(plan.name, SCRIPT, ['--play', dir], watched)
   const seconds = secondsSince(start)
-  // timeout's exits when its own limit ended the child: SIGTERM, then SIGKILL.
-  if (result.code === 124 || result.code === 137)
-    throw new Error(ceilingMessage(plan.name, ceilingSeconds))
-  if (result.code !== 0)
-    throw new Error(`${plan.name}: the run failed (exit ${String(result.code)})`)
   const end = readEnd(dir)
-  const output = readToolOutput(result.stdout)
+  const output = readToolOutput(stdout)
   writeOpFrames(dir, opFrameLog({ engine: 'module', stream: plan.name }, output.ops, plan.ops))
   const report = reportRun({ plan, output, frames: readFrames(dir), errors, seconds })
   const settled = settleBaseline(baseline, plan.name, join(dir, RUN_HASHES))

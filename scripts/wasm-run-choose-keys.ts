@@ -30,11 +30,11 @@ export interface MenuKeys {
 }
 
 /**
- * Frames: a key is held for `hold`, the next comes `gap` after it, `screen` after a key that opens
+ * Frames: a key is held for HOLD_FRAMES (src/web/live/keys.ts), the next comes `gap` after it, `screen` after a key that opens
  * a screen (the move menu, the list's small menu), and `list` after the key that opens the list,
  * which fades in. #191's module check kept each key with these gaps.
  */
-export const KEY_TIMING = { hold: 4, gap: 30, screen: 60, list: 180 } as const
+export const KEY_TIMING = { gap: 30, screen: 60, list: 180 } as const
 
 const press = (key: KeyName, gap: number = KEY_TIMING.gap, shot?: string): Press =>
   shot === undefined ? { key, gap } : { key, gap, shot }

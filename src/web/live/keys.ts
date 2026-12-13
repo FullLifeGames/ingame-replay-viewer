@@ -3,7 +3,7 @@
 // key table from the same list that the code reads, so the two never differ. A press holds its bit
 // for HOLD_FRAMES game frames at least, so a tap that begins and ends between two frames still
 // reaches the game. DOM-free: key-events.ts and main.ts wire it to the window.
-import { KEY } from '../wasm/keys'
+import { KEY } from '../wasm/keys.ts'
 
 /** The game frames a press holds its bit at least: the key script's hold of #191's module check. */
 export const HOLD_FRAMES = 4
