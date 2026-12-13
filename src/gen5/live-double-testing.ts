@@ -4,7 +4,8 @@ import type { Protocol } from '@pkmn/protocol'
 import { Dex } from '@pkmn/sim'
 import type { PokemonSet, PRNG } from '@pkmn/sim'
 
-import { aimsAt, answerAll, type PlacePick } from '../live/answer.ts'
+import type { PlacePick } from '../live/answer.ts'
+import { type DoublePick, drawPick } from '../live/draw.ts'
 import { setOf } from './backend/live-testing.ts'
 import type { BattleSetup } from './bw2-numbers.ts'
 import { foreignMove, moveNum } from './live-round.ts'
@@ -45,50 +46,11 @@ export function doublesTeam(prng: PRNG): PokemonSet[] {
   })
 }
 
-const SLOTS = [0, 1, 2, 3, 4, 5]
-const PASS: PlacePick = { kind: 'pass' }
-
-/** Every pick that may answer for `place`. */
-function picksAt(request: Protocol.Request, place: number): PlacePick[] {
-  const switches = SLOTS.map((slot): PlacePick => ({ kind: 'switch', slot }))
-  if (request.requestType === 'switch') return [...switches, PASS]
-  if (request.requestType !== 'move') return []
-  const moves = SLOTS.slice(0, 4).flatMap((slot): PlacePick[] => {
-    const aims = aimsAt(request, place, slot)
-    if (aims.length === 0) return [{ kind: 'move', slot }]
-    return aims.map((target) => ({ kind: 'move', slot, target }))
-  })
-  return [...moves, ...switches, PASS]
-}
-
-/** A pair of picks with its choice, the request's ID left out. */
-export interface DoublePick {
-  readonly picks: readonly PlacePick[]
-  readonly choice: string
-}
-
-/** Every answer that a double's `request` takes. */
-const doublePicks = (request: Protocol.Request): DoublePick[] =>
-  picksAt(request, 0).flatMap((left) =>
-    picksAt(request, 1).flatMap((right) => {
-      const picks = [left, right]
-      const answer = answerAll(request, picks)
-      return 'choice' in answer ? [{ picks, choice: answer.choice.split('|')[0] ?? '' }] : []
-    }),
-  )
-
-/** How often a draw tries one pair of picks before it lists every answer. */
-const TRIES = 60
-
 /** An answer of a double's `request`, drawn by `prng`. Throws on a request with none. */
 export function drawnPick(request: Protocol.Request, prng: PRNG): DoublePick {
-  const [left, right] = [picksAt(request, 0), picksAt(request, 1)]
-  for (let i = 0; i < TRIES; i += 1) {
-    const picks = [prng.sample(left), prng.sample(right)]
-    const answer = answerAll(request, picks)
-    if ('choice' in answer) return { picks, choice: answer.choice.split('|')[0] ?? '' }
-  }
-  return prng.sample(doublePicks(request))
+  const drawn = drawPick(request, (list) => prng.sample(list))
+  if (drawn === undefined) throw new Error(`request ${String(request.rqid)} takes no answer`)
+  return drawn
 }
 
 /** The ID of the move that the player presses in Black 2's menu for the move in `slot` of the
