@@ -54,6 +54,9 @@ const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'su
  */
 const SILENT_STARTS: ReadonlySet<string> = new Set(['bide'])
 
+/** Effects whose end the game does not show: Yawn's sleep comes from the next line (#203). */
+const SILENT_ENDS: ReadonlySet<string> = new Set(['yawn'])
+
 /**
  * Activations the game shows nothing for: Mimicry's as its terrain ends, since
  * `TryToRevertMimicryAndFlags` gives the holder its types back with no message
@@ -131,8 +134,13 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
   if (volatile !== undefined) {
     ctx.emit(line, { op: 'volatile', side: ctx.positionOf(who), volatile, on: false })
   } else if (event.silent) {
-    ctx.note(line, mechanicGap(effect.name, 'end'))
+    noteSilentEnd(event, ctx)
   }
+}
+
+/** Lists the silent end of an effect the stream holds no state for, unless the game shows none. */
+function noteSilentEnd({ effect, line }: EventOf<'effectEnd'>, ctx: Context): void {
+  if (!SILENT_ENDS.has(toID(effect.name))) ctx.note(line, mechanicGap(effect.name, 'end'))
 }
 
 /**

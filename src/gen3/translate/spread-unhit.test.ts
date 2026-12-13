@@ -31,6 +31,16 @@ describe('the targets a spread move does not hit', () => {
     ])
   })
 
+  // Records, green from the start: the side protections count to the Protect family (`GetProtectType`).
+  it.each(['Wide Guard', 'Quick Guard', 'Mat Block', 'Crafty Shield'])(
+    'tell of a block by %s before a type immunity',
+    (guard) => {
+      const block = `|-activate|p2b: Zapdos|move: ${guard}`
+
+      expect(linesOf('|-immune|p2a: Tyranitar', block)).toEqual([PROTECTED_RIGHT, NO_EFFECT_LEFT])
+    },
+  )
+
   it('tell of Protect before a miss, whoever missed first', () => {
     expect(linesOf('|-miss|p1a: Dugtrio|p2a: Tyranitar', PROTECTED('p2b: Zapdos'))).toEqual([
       PROTECTED_RIGHT,

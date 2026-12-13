@@ -211,6 +211,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'items.flung': withValue('B_LAST_ITEM', 'Leftovers', FAR),
   'items.redCard': { args: [FAR, NEAR], fill: { B_ATK_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'items.hungOn': withValue('B_LAST_ITEM', nb('Focus Sash'), FAR),
+  'items.gemActivated': withValue('B_LAST_ITEM', nb('Fire Gem'), FAR),
   'items.berryWeakened': withValue('B_LAST_ITEM', nb('Chople Berry'), FAR),
   'items.ejected': withValue('B_LAST_ITEM', nb('Eject Button'), FAR),
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),

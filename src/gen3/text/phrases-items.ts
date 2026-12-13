@@ -50,6 +50,10 @@ export const ITEM_TEMPLATES = {
   berryWeakened: tagged('STRINGID_BERRYDMGREDUCES', (who: Mon, item: string) => {
     return `${nameAtStart(who)}'s ${item} lessened the damage it took!`
   }),
+  // `BattleScript_GemActivates`, after the item's pop-up and animation, with the user as B_ATK.
+  gemActivated: tagged('STRINGID_GEMACTIVATES', (who: Mon, item: string) => {
+    return `The ${item} strengthened ${nameInside(who)}'s power!`
+  }),
   // `BattleScript_EjectItemActivates`, for Eject Button and Eject Pack alike.
   ejected: tagged('STRINGID_EJECTBUTTONACTIVATE', (who: Mon, item: string) => {
     return `${nameAtStart(who)} is switched out with the ${item}!`
@@ -167,6 +171,15 @@ export function itemRemoved(
   if (cause === undefined && hangsOn(item)) return hungOn(who, item)
   return ownPhrase(`${ownerAtStart(who)} ${name} was used up!`, `${effectWords(item)} used up`)
 }
+
+/** Whether an item ended by `cause` was a Gem that strengthened its holder's move. */
+export const isGem = (cause: Effect | undefined) =>
+  cause !== undefined && cause.kind === undefined && toID(cause.name) === 'gem'
+
+/** The line of the Gem `item` that strengthened the move of `who`. */
+export const gemActivated = (who: Mon, item: string): Phrase => ({
+  text: ITEM_TEMPLATES.gemActivated.render(who, itemName(item)),
+})
 
 /** The berry `who` ate lessened the damage of the hit on it. */
 export const berryWeakened = (who: Mon, item: string): Phrase => ({

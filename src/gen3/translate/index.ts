@@ -19,7 +19,8 @@ import { closeStream, message, tie, win } from './end'
 import { fieldActivate, fieldEnd, fieldStart, sideEnd, sideStart, weather } from './field'
 import { formChange, megaEvolve, terastallize } from './forms'
 import { showHidden } from './hidden'
-import { item, itemEnd } from './items'
+import { itemEndOrGem } from './gems'
+import { item } from './items'
 import { battleStart, endIntro, player, teamSize, turn } from './intro'
 import { hitCount } from './hits'
 import { damage, heal, setHp } from './hp'
@@ -97,7 +98,7 @@ const HANDLERS = {
   fieldStart,
   fieldEnd,
   item,
-  itemEnd,
+  itemEnd: itemEndOrGem,
   ability,
   hitCount,
   zPower,

@@ -1,7 +1,7 @@
 // Phrases for effects that last one turn or until their holder's next move, and for the moves
 // they keep off (plan §5): Protect, with Max Guard on its lines, Endure, Focus Punch's focus,
 // Snatch, Destiny Bond, Grudge, Safeguard, and what helps an ally (#160): Follow Me, Rage Powder,
-// Helping Hand, Wide Guard.
+// Helping Hand, and the side protections Wide Guard, Quick Guard, Mat Block and Crafty Shield.
 import { effectWords } from '../../script/details'
 import { toID } from '@pkmn/dex'
 
@@ -65,6 +65,12 @@ const idOf = (effect: Effect) => (isMaxGuard(effect.name) ? PROTECT : toID(effec
 /** The line of an effect on `who`; `source` is the ally it comes from, if the log names one. */
 type TurnLine = (who: Mon, effect: Effect, source?: Mon) => string | undefined
 
+/** The protections of a side, which say `B_MSG_PROTECTED_TEAM` as they are set (`GetProtectType`). */
+const SIDE_PROTECTIONS = ['wideguard', 'quickguard', 'matblock', 'craftyshield']
+
+const protectsSide: TurnLine = ({ side }, { name }) =>
+  E.protectsTeam.render(moveName(name), teamInside(side))
+
 const SINGLE_TURN: Readonly<Record<string, TurnLine>> = {
   protect: E.protecting.render,
   endure: E.braced.render,
@@ -73,7 +79,7 @@ const SINGLE_TURN: Readonly<Record<string, TurnLine>> = {
   followme: E.centerOfAttention.render,
   ragepowder: E.centerOfAttention.render,
   helpinghand: (who, _, source) => source && E.readyToHelp.render(source, who),
-  wideguard: ({ side }, { name }) => E.protectsTeam.render(moveName(name), teamInside(side)),
+  ...Object.fromEntries(SIDE_PROTECTIONS.map((id) => [id, protectsSide])),
 }
 
 /** An effect that lasts the turn, such as Protect, or `source`'s Helping Hand. */
@@ -102,8 +108,11 @@ export function singleMove(who: Mon, effect: Effect): Phrase | undefined {
   return ownPhrase(own, `${effectWords(effect.name)} until the next move`)
 }
 
-/** The moves whose block says Protect's line (`BattleScript_TargetProtected`). */
-const PROTECTING: ReadonlySet<string> = new Set([PROTECT, 'wideguard'])
+/**
+ * The moves whose block says Protect's line (`BattleScript_TargetProtected`): Protect itself and
+ * the protections of a side, which `GetProtectType` counts to the same family.
+ */
+const PROTECTING: ReadonlySet<string> = new Set([PROTECT, ...SIDE_PROTECTIONS])
 
 /** A move `who` kept off, such as by Protect, Safeguard or a terrain. */
 export function blocked(who: Mon, effect: Effect): Phrase {

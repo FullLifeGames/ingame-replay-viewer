@@ -81,4 +81,19 @@ describe('the item rules', () => {
     ])
     expect(script.dropped.filter(({ line }) => line >= NEXT)).toEqual([])
   })
+
+  it("reads a Gem's `[move]` mark and drops nothing (#203)", () => {
+    const script = scriptOf('|-enditem|p1a: Dugtrio|Fire Gem|[from] gem|[move] Ember')
+
+    expect(eventsAt(script, NEXT)).toEqual([
+      {
+        kind: 'itemEnd',
+        line: NEXT,
+        who: { side: 'near', index: 0 },
+        item: 'Fire Gem',
+        cause: { name: 'gem' },
+      },
+    ])
+    expect(script.dropped.filter(({ line }) => line >= NEXT)).toEqual([])
+  })
 })
