@@ -52,7 +52,8 @@ export interface ChoiceValue {
   readonly room: string
   /** Counts the player's presses: each press sends one choice at most. */
   readonly press: number
-  /** A move or a switch with the request's ID, as `answerTo` gives it. */
+  /** The choice with the request's ID, as `answerTo` gives it: a move, with or without Tera, a
+   * switch, or a double's two choices. */
   readonly choice: string
 }
 
@@ -216,8 +217,8 @@ function refusalOf(relay: Relay, choice: unknown): Refusal | undefined {
 }
 
 /**
- * The command for a value of `irv-choice`: `/choose` with a move or a switch for the open request
- * of the followed room, once per press. A press the relay judged by its choice counts as taken.
+ * The command for a value of `irv-choice`: `/choose` with a choice `MOVE_OR_SWITCH` takes for the open
+ * request of the followed room, once per press. A press the relay judged by its choice counts as taken.
  */
 export function commandFor(relay: Relay, value: unknown): Judged {
   const press = pressOf(value)

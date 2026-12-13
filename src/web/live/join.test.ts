@@ -57,7 +57,7 @@ function joined({ join = true } = {}) {
 const fed = (calls: ReturnType<typeof fakeGame>['calls']) =>
   calls.flatMap((call) => ('receive' in call ? [call.receive] : []))
 
-describe('the Gen 5 page joined through the add-on', () => {
+describe('the game page joined through the add-on', () => {
   // Scene: the Showdown tab holds the battle; the player presses Join my battle on our page.
   it('hands the game every message once the player joins', () => {
     const tabs = joined({ join: false })

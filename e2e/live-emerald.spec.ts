@@ -3,7 +3,7 @@
 // table. The last ones play with the dump: Alice wins a Gen 9 OU battle by the keys of the page
 // (live-emerald-battle.ts), and a run that fails gives the page back. The add-on runs in a Showdown stand-in tab and on the page, through the script manager's
 // stand-in (live-tabs.ts), and the Showdown messages come from @pkmn/sim. The page's own server is
-// the dev server on the lane's e2e port; no request leaves the two origins.
+// the dev server on the e2e port; no request leaves the two origins.
 import { expect, type Page, test } from '@playwright/test'
 
 import { addonHeader, bundleAddon } from '../scripts/live-addon.ts'

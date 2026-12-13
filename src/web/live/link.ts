@@ -1,4 +1,4 @@
-// The link between the add-on's relay and Black 2 on the Gen 5 page (#178). The Showdown tab
+// The link between the add-on's relay and the game, Black 2 (#178) or Emerald (#193). The Showdown tab
 // writes the battle's messages from its last join on into `irv-battle`; the link keeps what it
 // handed the game and gives, for each new value, the messages to feed one by one, or the battle to
 // rejoin after a reload of the Showdown tab. A rejoin carries the log the game played plus what
