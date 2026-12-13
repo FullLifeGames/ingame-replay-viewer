@@ -101,6 +101,47 @@ REPLAY_TEST("The disguise look plays B_ANIM_FORM_CHANGE_DISGUISE")
     }
 }
 
+// BattleScript_BattlerFormChangeDisguise (#198): `pause B_WAIT_TIME_LONG`, then one command, then
+// the animation. The stream's PAUSE long with lead 0 puts the change B_WAIT_TIME_LONG + 1 frames
+// after the pause starts, the wait and the frame of the op's own; a lead of 1 would add a frame.
+REPLAY_TEST("The disguise change starts B_WAIT_TIME_LONG + 1 frames after its PAUSE")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_MIMIKYU_DISGUISED);
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 0);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_MIMIKYU_BUSTED, REPLAY_FORM_LOOK_DISGUISE, TRUE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FORM_CHANGE_DISGUISE, farMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_LONG + 1);
+    }
+}
+
+REPLAY_TEST("A lead of 1 on the disguise's PAUSE puts the change one frame later")
+{
+    STREAM
+    {
+        StartBattle(SPECIES_MIMIKYU_DISGUISED);
+        ReplayStream_Pause(REPLAY_WAIT_LONG, 1);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_MIMIKYU_BUSTED, REPLAY_FORM_LOOK_DISGUISE, TRUE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FORM_CHANGE_DISGUISE, farMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), B_WAIT_TIME_LONG + 2);
+    }
+}
+
 // Zero to Hero: the game changes Palafin's form as it switches out (TryBattleFormChange with
 // FORM_CHANGE_BATTLE_SWITCH_OUT), which sets the species and draws nothing.
 REPLAY_TEST("No look plays no animation and leaves the sprite and the healthbox alone")

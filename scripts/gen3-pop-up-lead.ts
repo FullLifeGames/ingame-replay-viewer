@@ -70,3 +70,26 @@ export function commandsToPopUp(source: string, label: string): number | string 
   }
   return 'loops before its pop-up'
 }
+
+/**
+ * The commands between the first `pause` of `label` and its first `playanimation`, counted as
+ * `commandsToPopUp` counts them (the animation and the pause do not count), or what
+ * keeps the script from a count: a branch, a call or an end before the animation (#198, the
+ * Disguise change). The script's own commands before its pause run in an earlier frame and are
+ * not counted.
+ */
+export function commandsToAnimation(source: string, label: string): number | string {
+  const lines = linesOf(source)
+  const start = labelsOf(lines).get(label)
+  if (start === undefined) return `battle_scripts_1.s does not define ${label}`
+  let commands: number | undefined
+  for (const line of lines.slice(start)) {
+    if (commands !== undefined && line.startsWith('playanimation')) return commands
+    if (commands !== undefined && (BRANCH.test(line) || JUMP.test(line))) {
+      return `"${line}" stands between its pause and its animation`
+    }
+    if (ENDS.test(line)) return `ends at ${line} before its animation`
+    commands = countAfter(line, commands)
+  }
+  return 'ends before its animation'
+}

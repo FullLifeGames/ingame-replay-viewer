@@ -80,8 +80,16 @@ function battleBond(event: FormChange, ctx: Context): void {
   ctx.print(event.line, changed)
 }
 
+/**
+ * Disguise's pause and its lead (#198): one command, `handleformchange`, stands between the
+ * script's `pause B_WAIT_TIME_LONG` and its animation, so the change starts 65 frames after the
+ * pause as the game's animation does. `scripts/gen3-disguise-lead.test.ts` holds both to the tree.
+ */
+export const DISGUISE_WAIT = 'long'
+export const DISGUISE_LEAD = 0
+
 function disguise(event: FormChange, ctx: Context): void {
-  ctx.emit(event.line, { op: 'pause', wait: 'long', lead: 0 })
+  ctx.emit(event.line, { op: 'pause', wait: DISGUISE_WAIT, lead: DISGUISE_LEAD })
   changeTo(event, 'disguise', ctx)
   ctx.print(event.line, disguiseBusted(ctx.mon(event.who)), LINE_WAITS.disguiseBusted)
 }

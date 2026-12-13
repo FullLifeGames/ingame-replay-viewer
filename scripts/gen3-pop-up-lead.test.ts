@@ -2,7 +2,7 @@
 // scripts written here in the shape of battle_scripts_1.s, so it runs without the tree.
 import { describe, expect, it } from 'vitest'
 
-import { commandsToPopUp } from './gen3-pop-up-lead.ts'
+import { commandsToAnimation, commandsToPopUp } from './gen3-pop-up-lead.ts'
 
 const SOURCE = `
 BattleScript_Plain::
@@ -40,6 +40,23 @@ BattleScript_Lost::
 	pause B_WAIT_TIME_SHORT
 	goto BattleScript_Nowhere
 
+BattleScript_Change::
+	call BattleScript_AbilityPopUpScripting
+	pause B_WAIT_TIME_LONG
+	handleformchange BS_SCRIPTING, 0
+	playanimation BS_SCRIPTING, B_ANIM_FORM_CHANGE_DISGUISE
+	end3
+
+BattleScript_ChangeCalls::
+	pause B_WAIT_TIME_LONG
+	call BattleScript_Plain
+	playanimation BS_SCRIPTING, B_ANIM_FORM_CHANGE_DISGUISE
+	end3
+
+BattleScript_ChangeNone::
+	pause B_WAIT_TIME_LONG
+	end3
+
 BattleScript_AbilityPopUpScripting:
 	copybyte gBattlerAbility, sBATTLER
 	goto BattleScript_AbilityPopUp
@@ -76,6 +93,24 @@ describe('commandsToPopUp', () => {
       'battle_scripts_1.s does not define BattleScript_Nowhere',
     )
     expect(commandsToPopUp(SOURCE, 'BattleScript_Missing')).toBe(
+      'battle_scripts_1.s does not define BattleScript_Missing',
+    )
+  })
+})
+
+describe('commandsToAnimation', () => {
+  it('counts the commands between the pause and the animation', () => {
+    expect(commandsToAnimation(SOURCE, 'BattleScript_Change')).toBe(1)
+  })
+
+  it('says what keeps a script from a count', () => {
+    expect(commandsToAnimation(SOURCE, 'BattleScript_ChangeCalls')).toBe(
+      '"call BattleScript_Plain" stands between its pause and its animation',
+    )
+    expect(commandsToAnimation(SOURCE, 'BattleScript_ChangeNone')).toBe(
+      'ends at end3 before its animation',
+    )
+    expect(commandsToAnimation(SOURCE, 'BattleScript_Missing')).toBe(
       'battle_scripts_1.s does not define BattleScript_Missing',
     )
   })
