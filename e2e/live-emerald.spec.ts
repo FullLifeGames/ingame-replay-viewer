@@ -6,84 +6,18 @@
 // the dev server on the e2e port; no request leaves the two origins.
 import { expect, type Page, test } from '@playwright/test'
 
-import { addonHeader, bundleAddon } from '../scripts/live-addon.ts'
 import { ISOLATION } from '../scripts/gen5-files.ts'
 import { Gen9Game, setOf } from '../src/gen3/live-sim-testing.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
 import { WASM_FILES } from '../src/web/wasm/files.ts'
 import { bagKeys, moveKeys, switchKeys } from '../scripts/wasm-run-choose-keys.ts'
-import {
-  EmeraldBattle,
-  emeraldWords,
-  feed,
-  showdownTab,
-  watchStart,
-} from './live-emerald-battle.ts'
-import { openTabs, startTabServers, type Tabs } from './live-tabs.ts'
+import { type EmeraldBattle, emeraldWords } from './live-emerald-battle.ts'
+import { emeraldTabs, PAGE } from './live-emerald-page.ts'
 import { DUMP, missingForModule } from './wasm-hook.ts'
 
-const PAGE = '/live/emerald/'
-const ORIGIN = 'http://localhost:5178'
 const REFUSAL_PLAY_THERE = 'Play it in your Showdown tab.'
 
-interface AddonScope {
-  irvAddon?: unknown
-}
-
-let servers: Awaited<ReturnType<typeof startTabServers>>
-let script = ''
-
-test.beforeAll(async () => {
-  servers = await startTabServers()
-  const { code } = await bundleAddon()
-  script =
-    addonHeader({
-      pageOrigin: servers.page,
-      practiceOrigin: servers.showdown,
-      viewerOrigin: ORIGIN,
-      showdown: false,
-      builtAt: Date.now(),
-    }) + code
-})
-
-test.afterAll(async () => {
-  await servers.close()
-})
-
-let tabs: Tabs | undefined
-
-test.afterEach(async () => {
-  if (tabs === undefined) return
-  expect(tabs.aborted).toEqual([])
-  expect(tabs.errors).toEqual([])
-  await tabs.context.close()
-  tabs = undefined
-})
-
-/** Alice's battle in two tabs: the Emerald page with the add-on, which joined it, and the Showdown
- * tab that holds it. */
-async function opened(
-  browser: Parameters<typeof openTabs>[0],
-  game: Gen9Game,
-  press: 'click' | 'enter' = 'click',
-) {
-  tabs = await openTabs(browser, script, [servers.showdown, ORIGIN], {
-    // The dev server's hot reload socket.
-    sockets: [`ws://localhost:5178/`],
-  })
-  await watchStart(tabs)
-  const showdown = await showdownTab(tabs, servers.showdown)
-  const more = await feed(showdown, game)
-  const page = await tabs.open(`${ORIGIN}${PAGE}`)
-  await page.waitForFunction(() => (globalThis as unknown as AddonScope).irvAddon !== undefined)
-  await expect(page.locator('#join')).toBeEnabled()
-  if (press === 'click') await page.locator('#join').click()
-  else {
-    await page.locator('#join').focus()
-    await page.keyboard.press('Enter')
-  }
-  return { page, battle: new EmeraldBattle(showdown, page, game, more) }
-}
+const opened = emeraldTabs()
 
 /** The Emerald page alone, for a battle that the test does not go on with. */
 const joined = async (...args: Parameters<typeof opened>): Promise<Page> =>
@@ -119,9 +53,9 @@ test('offers the add-on when it is missing', async ({ page }) => {
 test('draws its key table from the keys it reads', async ({ page }) => {
   await page.goto(PAGE)
   const rows = page.locator('#keys-body tr')
-  await expect(rows).toHaveCount(8)
+  await expect(rows).toHaveCount(9)
   const texts = await page.locator('#keys-body td').allTextContents()
-  const cells = [0, 3, 6, 9, 12, 15, 18, 21].map((at) => texts.slice(at, at + 2))
+  const cells = [0, 3, 6, 9, 12, 15, 18, 21, 24].map((at) => texts.slice(at, at + 2))
   expect(cells).toEqual([
     ['Arrow up', 'Up'],
     ['Arrow down', 'Down'],
@@ -130,6 +64,7 @@ test('draws its key table from the keys it reads', async ({ page }) => {
     ['X', 'A'],
     ['Z', 'B'],
     ['Enter', 'Start'],
+    ['C', 'L'],
     ['Backspace', 'Select'],
   ])
 })
@@ -272,13 +207,15 @@ async function win(battle: EmeraldBattle, page: Page): Promise<void> {
   await battle.press(moveKeys(0, false), '6-last')
   expect(await battle.serve('p1', await battle.sent())).toBe(true)
   await battle.serve('p2', 'move 1')
-  await expect(page.locator('#link')).toHaveText(SAID.won('Alice'))
+  // The log holds the result, and the page keeps it back while the game plays the last turn.
+  await expect(page.locator('#link')).not.toHaveText(SAID.won('Alice'))
   await battle.play(400)
   await battle.shot('7-win-1')
   await expect
     .poll(async () => (await battle.look()).status?.finished, { timeout: 180_000 })
     .toBe(true)
   await battle.shot('7-win-2')
+  await expect(page.locator('#link')).toHaveText(SAID.won('Alice'))
   expect((await battle.look()).progress).toEqual({ phase: 'ended' })
   expect((await battle.given()).at(-1)?.op).toBe('end')
   await expect(page.locator('#join')).toBeEnabled()

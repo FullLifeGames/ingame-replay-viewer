@@ -10,8 +10,12 @@ import { startStandIn } from './live-serve-stand-in.ts'
 
 /** The teams the stand-in offers in the specs. */
 const TEAMS = [
-  { name: 'Starmie, Ferrothorn and 4 more', team: 'Starmie|||-|hydropump|||||||' },
-  { name: 'Tyranitar, Jirachi and 4 more', team: 'Tyranitar|||-|pursuit|||||||' },
+  {
+    name: 'Starmie, Ferrothorn and 4 more',
+    format: 'gen5ou',
+    team: 'Starmie|||-|hydropump|||||||',
+  },
+  { name: 'Tyranitar, Jirachi and 4 more', format: 'gen5ou', team: 'Tyranitar|||-|pursuit|||||||' },
 ]
 
 /** Starts the stand-in; Showdown's port is a server of the spec that keeps what it got. */

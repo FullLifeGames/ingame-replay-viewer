@@ -1,0 +1,108 @@
+// The run through the add-on (#194): a whole Gen 9 OU practice battle in Emerald, as a player plays
+// it, in headless Chromium. Showdown's own client, served on the build machine, takes the first
+// Gen 9 OU sample team, challenges Practice Foe and picks the lead. The built Emerald page takes the
+// dump and joins through the add-on as the page server writes it, and the near side's picks go in by
+// the page's keys (live-emerald-practice-picks.ts). The local Showdown server, the client, the page
+// and the foe all run on this machine on ports of their own (PRACTICE_PORTS), and the guard sits in
+// this process.
+// Exit 1, each fault by name, on a winner that Showdown's log, the page's line and the module's
+// outcome do not agree on, on a request or a socket off the two pages' origins, a host the Showdown
+// server asked for, a page error, a game that hangs or stops, and a choice other than the keys
+// picked. A scene that did not come up is printed by name. `--turns` ends the run after that many
+// turns, to try the setup. The pictures go to --frames, out of the tracked tree (ADR 0002).
+// Usage: npm run live:emerald -- --frames <dir> [--client old|new] [--seed <n>] [--turns <n>]
+//        [--minutes 70]
+import type { Server } from 'node:http'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { chromium } from '@playwright/test'
+import { runnerImport } from 'vite'
+
+import { missingForModule } from '../e2e/wasm-hook.ts'
+import { startBuiltServer } from './gen5-built.ts'
+import { portsFor, PRACTICE_PORTS } from './gen5-live-practice-driver.ts'
+import { log } from './gen5-page.ts'
+import { GEN5_PATHS } from './gen5-paths.ts'
+import { prepareEmerald } from './live-emerald-build.ts'
+import { emeraldFolders } from './live-emerald-files.ts'
+import { type RunOptions, runOptions } from './live-emerald-practice-options.ts'
+import type * as Picks from './live-emerald-practice-picks.ts'
+import { verdictLine } from './live-emerald-practice-verdict.ts'
+import { inBrowser } from './live-emerald-practice-steps.ts'
+import { configHash, stopLive, watchdog } from './live-run-end.ts'
+import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from './live-serve.ts'
+
+const NAME = 'live-emerald-practice'
+const ORIGIN = `http://127.0.0.1:${String(PRACTICE_PORTS.page)}`
+
+/** Live play with Emerald's built page, on the practice run's ports. */
+async function startServers({ client, seed }: RunOptions): Promise<Live> {
+  const folder = LIVE_FOLDERS.emeraldRun
+  const emerald = emeraldFolders(folder)
+  if (!(await prepareEmerald(emerald, log))) throw new Error('Emerald’s page is not served')
+  await buildLivePages(folder)
+  const live = await startLive({ host: false, ports: portsFor(client), seed, folder, emerald })
+  if (live.client !== undefined) return live
+  await stopLive(live)
+  throw new Error('Showdown’s client did not start; see the line above')
+}
+
+const closed = (server: Server) =>
+  new Promise<void>((resolve) => {
+    server.close(() => {
+      resolve()
+    })
+    server.closeAllConnections()
+  })
+
+/** The picks load through Vite's module runner: src/live/ imports without extensions. */
+async function loadPicks(): Promise<typeof Picks> {
+  const path = join(import.meta.dirname, 'live-emerald-practice-picks.ts')
+  const runner = { configFile: false, logLevel: 'silent' } as const
+  return (await runnerImport<typeof Picks>(path, runner)).module
+}
+
+/** Plays the battle beside the servers; its faults by name. */
+async function played(options: RunOptions, live: Live, deadline: number): Promise<string[]> {
+  const picks = await loadPicks()
+  const page = { host: false, port: PRACTICE_PORTS.page }
+  const server = await startBuiltServer(page, GEN5_PATHS, live.routes)
+  const browser = await chromium.launch()
+  try {
+    return await inBrowser(browser, { ...options, live, origin: ORIGIN, deadline, picks })
+  } finally {
+    await browser.close()
+    await closed(server)
+  }
+}
+
+async function main(): Promise<void> {
+  const options = runOptions(process.argv.slice(2))
+  const missing = missingForModule().length
+  if (missing > 0)
+    throw new Error(`${String(missing)} of the dump and Emerald's outputs are missing`)
+  mkdirSync(options.frames, { recursive: true })
+  const { client, seed, minutes } = options
+  log(`${NAME}: client ${client}, seed ${String(seed)}, ${String(minutes)} minutes`)
+  const before = configHash()
+  const begin = Date.now()
+  const deadline = begin + minutes * 60_000
+  const live = await startServers(options)
+  watchdog(NAME, live, deadline)
+  let faults: string[]
+  try {
+    faults = await played(options, live, deadline)
+  } catch (error) {
+    faults = [(error as Error).message]
+  } finally {
+    await stopLive(live)
+  }
+  if (configHash() !== before) faults.push('the fetched checkout’s config changed')
+  for (const fault of faults) log(`FAULT ${fault}`)
+  const took = ((Date.now() - begin) / 60_000).toFixed(1)
+  log(`${NAME}: ${verdictLine(faults, options.turns, took)}`)
+  process.exit(faults.length === 0 ? 0 : 1)
+}
+
+if (import.meta.main) await main()

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   parseCharmap,
+  parseBits,
   parseDefine,
   parseDisplayNames,
   parseEntryFields,
@@ -220,6 +221,20 @@ describe('parseDefine (T3b)', () => {
   it('refuses a define it cannot read as one number, and a missing one', () => {
     expect(() => parseDefine(text, 'TWICE')).toThrow(/TWICE is "\(MAX_LEVEL \* 2\)", not a number/)
     expect(() => parseDefine(text, 'MAX')).toThrow(/no #define MAX/)
+  })
+})
+
+describe('parseBits (#194)', () => {
+  const text =
+    '#define SLEEP (1 << 0 | 1 << 2) // turns\n#define BURN (1 << 4)\n#define ANY (SLEEP | BURN)'
+
+  it('reads a #define of shifted bits as one number', () => {
+    expect(parseBits(text, 'SLEEP')).toBe(5)
+    expect(parseBits(text, 'BURN')).toBe(16)
+  })
+
+  it('refuses a define of anything but shifted bits', () => {
+    expect(() => parseBits(text, 'ANY')).toThrow(/ANY is "\(SLEEP \| BURN\)", not bits/)
   })
 })
 

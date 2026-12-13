@@ -54,6 +54,8 @@ function fakeGame(
     _IrvWasm_Slot: () => SLOT,
     _IrvWasm_Progress: () => PROGRESS,
     _IrvWasm_Live: () => LIVE,
+    _IrvWasm_PartyValue: () => 0,
+    _IrvWasm_Outcome: () => 0,
   }
 }
 

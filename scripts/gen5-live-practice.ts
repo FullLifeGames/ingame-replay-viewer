@@ -17,8 +17,7 @@
 // chance scenes (gen5-live-practice-watch.ts) are listed, not required.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live-practice.ts [--frames <dir>] [--seed <n>]
 //        [--minutes 120] [--client stand-in|old|new] [--room <n>|film] [--hide-disc]
-import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { chromium, type Page } from '@playwright/test'
@@ -54,26 +53,18 @@ import { GEN5_PATHS } from './gen5-paths.ts'
 import { isLocalRequest, RequestLog } from './gen5-requests.ts'
 import { CHROMIUM_ARGS, PAGE_HOST, RUN_VIEWPORT, serve } from './gen5-shot-browser.ts'
 import { addonHeader, bundleAddon } from './live-addon.ts'
+import { configHash, stopLive, watchdog } from './live-run-end.ts'
 import { refusedHost, unexpectedRefusals } from './live-refused.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from './live-serve.ts'
 import type * as LiveTeams from './live-teams.ts'
-import { REPO_DIR } from './rom-paths.ts'
 
-const CHECKOUT_CONFIG = join(REPO_DIR, '.cache', 'showdown', 'server', 'config', 'config.js')
 /** The page's frames of the battle's last blocks: one every END_EVERY, END_SHOTS at most. */
 const END_EVERY = 90
 const END_SHOTS = 40
 const ENDED = /won\.$|tie\.$/
-const STOP_MS = 60_000
 /** The longest wait for a menu (waitMenu's own 15 min and a margin), and for one menu's act. */
 const MENU_LIMIT_MS = 16 * 60_000
 const ACT_MS = 10 * 60_000
-/** How long past the deadline the run may take before it exits by itself. */
-const WATCHDOG_MS = 5 * 60_000
-/** How long the watchdog gives the server's group to end before it exits. */
-const EXIT_MS = 10_000
-
-const configHash = () => createHash('sha256').update(readFileSync(CHECKOUT_CONFIG)).digest('hex')
 
 /** Plays the last blocks with a frame every END_EVERY until the page says the battle is over;
  * then the line names the result and the store empties. */
@@ -258,27 +249,6 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
   }
 }
 
-/** Ends `live` within STOP_MS; its stop once hung with no process left (plan risk). */
-async function stopLive(live: Live): Promise<void> {
-  const late = new Promise((resolve) => setTimeout(resolve, STOP_MS, 'late'))
-  const end = await Promise.race([live.stop().then(() => 'stopped'), late])
-  log(`live play ${String(end)}`)
-}
-
-/** A call into the browser that never answers must not hold the heavy slot past the deadline:
- * five minutes after it the run ends Showdown's process group and exits 1. */
-function watchdog(live: Live, deadline: number): void {
-  setTimeout(
-    () => {
-      log('gen5-live-practice: the deadline passed by five minutes; exit 1')
-      // The stop sends its first signal to the server's group at once.
-      void live.stop()
-      setTimeout(() => process.exit(1), EXIT_MS)
-    },
-    deadline + WATCHDOG_MS - Date.now(),
-  ).unref()
-}
-
 async function main(): Promise<void> {
   const options = practiceOptions(process.argv.slice(2))
   const { client, seed, room } = options
@@ -301,7 +271,7 @@ async function main(): Promise<void> {
   const first = room === undefined ? {} : { firstBattle: room.n }
   const ports = portsFor(client)
   const live = await startLive({ host: false, ports, seed, folder: LIVE_FOLDERS.run, ...first })
-  watchdog(live, deadline)
+  watchdog('gen5-live-practice', live, deadline)
   if (client !== 'stand-in' && live.client === undefined) {
     await stopLive(live)
     throw new Error("gen5-live-practice: Showdown's client did not start; see the line above")

@@ -1,8 +1,8 @@
 // A battle on the Emerald live page by keys (#193): the Showdown stand-in's tab fed from a battle of
-// @pkmn/sim, the choices that tab sends, the page's keyboard at the game's pace (the key scripts of
-// the module run, scripts/wasm-run-choose-keys.ts) and the instructions the page gave the game. With
-// LIVE_EMERALD_FRAMES set to a folder, `shot` writes the page there; the folder stays out of the
-// tracked tree, since the page shows frames of the game (ADR 0002).
+// @pkmn/sim, the choices that tab sends, the page's keyboard (live-emerald-keys.ts) and the
+// instructions the page gave the game. With LIVE_EMERALD_FRAMES set to a folder, `shot` writes the
+// page there; the folder stays out of the tracked tree, since the page shows frames of the game
+// (ADR 0002).
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -18,8 +18,8 @@ import type { Instruction } from '../src/gen3/stream/instructions.ts'
 import type { Player } from '../src/script/types.ts'
 import { inRoom } from '../src/web/addon/testing.ts'
 import type * as Words from '../src/web/live/emerald-words.ts'
-import { KEY_TABLE } from '../src/web/live/keys.ts'
 import { partsWritten } from '../src/web/wasm/live-channel.ts'
+import { look, playFrames, pressMenu } from './live-emerald-keys.ts'
 import { CLIENT_OBJECT, type Tabs } from './live-tabs.ts'
 
 const ROOM = 'battle-gen9ou-1'
@@ -33,13 +33,7 @@ type StandInScope = Record<string, Client | undefined> & {
   standIn: { own: unknown; sent: [string, string][] }
 }
 
-interface LiveHook {
-  progress(): { phase: string; menu?: number; rqid?: number; stopped?: string }
-  choices(): { press: number; choice: string }[]
-  status(): { frame: number; finished: boolean; paused: boolean; failure?: string } | undefined
-}
 interface PageScope {
-  irvEmeraldLive: LiveHook
   /** The stream and the live channel of the last start message (`watchStart`). */
   irvStart?: { stream: Uint8Array; live: SharedArrayBuffer }
 }
@@ -98,19 +92,6 @@ const load = async <T>(path: string): Promise<T> =>
 /** The page's own sentences. */
 export const emeraldWords = () => load<typeof Words>('src/web/live/emerald-words.ts')
 
-const codeOf = (key: string): string => {
-  const row = KEY_TABLE.find((each) => each.key === key)
-  if (row === undefined) throw new Error(`the page has no key for ${key}`)
-  return row.code
-}
-
-/** The page's live play as its test hook shows it. */
-const look = (page: Page) =>
-  page.evaluate(() => {
-    const { irvEmeraldLive: live } = globalThis as unknown as PageScope
-    return { progress: live.progress(), choices: live.choices(), status: live.status() }
-  })
-
 /** Alice's side of a battle in two tabs: her keys on the Emerald page, and the Showdown stand-in's
  * tab that feeds the page and sends its choices. */
 export class EmeraldBattle {
@@ -131,24 +112,18 @@ export class EmeraldBattle {
     return look(this.page)
   }
 
-  async frame(): Promise<number> {
-    const { status } = await this.look()
-    expect(status?.failure).toBeUndefined()
-    return status?.frame ?? 0
+  /** The next battle of the same two tabs: the Showdown tab holds `game` in the room once more. */
+  async next(game: Gen9Game): Promise<EmeraldBattle> {
+    const more = await feed(this.showdown, game)
+    const next = new EmeraldBattle(this.showdown, this.page, game, more)
+    // The stand-in holds the choices of both battles.
+    next.heard = this.heard
+    return next
   }
 
   /** Waits until the game has played `frames` more frames, or failed. */
-  async play(frames: number): Promise<void> {
-    const until = (await this.frame()) + frames
-    await this.page.waitForFunction(
-      (end) => {
-        const status = (globalThis as unknown as PageScope).irvEmeraldLive.status()
-        return status !== undefined && (status.failure !== undefined || status.frame >= end)
-      },
-      until,
-      { polling: 'raf', timeout: 60_000 },
-    )
-    await this.frame()
+  play(frames: number): Promise<void> {
+    return playFrames(this.page, frames)
   }
 
   /** Waits until the game stands at menu `menu` with the player's pick open; its request's ID. */
@@ -163,15 +138,10 @@ export class EmeraldBattle {
   }
 
   /** Presses a menu's keys on the page, at the pace of the module run. */
-  async press({ keys }: MenuKeys, name?: string): Promise<void> {
-    for (const entry of keys) {
-      if (!('key' in entry)) throw new Error('the page closes a menu by itself')
-      if (entry.shot !== undefined && name !== undefined) await this.shot(`${name}-${entry.shot}`)
-      // A tap: the page holds its bit for the frames the game needs. A key held from here would last
-      // as long as the test's own calls, and the game repeats a direction held for 40 frames.
-      await this.page.keyboard.press(codeOf(entry.key))
-      await this.play(entry.gap)
-    }
+  press(keys: MenuKeys, name?: string): Promise<void> {
+    return pressMenu(this.page, keys, async (label) => {
+      if (name !== undefined) await this.shot(`${name}-${label}`)
+    })
   }
 
   /** The next choice the Showdown tab sends, as `move 1|3`. */

@@ -16,7 +16,11 @@ export function setOf(name: string, moves: readonly string[], level = 100): Poke
   return { ...set, nature: 'Hardy', gender: '', evs: stats, ivs, level }
 }
 
-/** A battle of `format` with the connections of both players. */
+/** The seed of the simulator's rolls, as Showdown writes it. */
+type Seed = `${number},${number},${number},${number}`
+
+/** A battle of `format` with the connections of both players. The same teams, choices and `seed`
+ * give the same battle, so no scene of a spec hangs on a roll. */
 export class Gen9Game {
   readonly live: Record<Player, LiveBattle> = { p1: NO_BATTLE, p2: NO_BATTLE }
   /** Each message as the player's connection received it, oldest first. */
@@ -24,11 +28,15 @@ export class Gen9Game {
   private readonly battle: Battle
   private requests = 0
 
-  constructor(teams: Readonly<Record<Player, PokemonSet[]>>, format = 'gen9customgame') {
+  constructor(
+    teams: Readonly<Record<Player, PokemonSet[]>>,
+    format = 'gen9customgame',
+    seed: Seed = '1,2,3,4',
+  ) {
     const send = (type: string, data: string | string[]) => {
       this.send(type, [data].flat().join('\n'))
     }
-    this.battle = new Battle({ formatid: format as ID, send })
+    this.battle = new Battle({ formatid: format as ID, seed, send })
     this.battle.setPlayer('p1', { name: 'Alice', team: teams.p1 })
     this.battle.setPlayer('p2', { name: 'Bob', team: teams.p2 })
     this.battle.sendUpdates()
@@ -56,6 +64,20 @@ export class Gen9Game {
       const player = text.startsWith('p1') ? 'p1' : 'p2'
       this.receive(player, this.numbered(text.slice('p1\n'.length)))
     }
+  }
+
+  /** The player who won, `tie`, or undefined while the battle runs. */
+  get winner(): Player | 'tie' | undefined {
+    const { ended, winner, sides } = this.battle
+    if (!ended) return undefined
+    return (sides.find(({ name }) => name === winner)?.id as Player | undefined) ?? 'tie'
+  }
+
+  /** Whether the simulator waits for `player`'s choice. */
+  waitsFor(player: Player): boolean {
+    const side = this.battle.sides.find(({ id }) => id === player)
+    const asked = this.live[player].request
+    return asked !== undefined && asked.requestType !== 'wait' && side?.isChoiceDone() === false
   }
 
   /** Hands one player's choice to the simulator, and says whether it took it. A refusal reaches

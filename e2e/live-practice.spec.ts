@@ -147,14 +147,19 @@ async function pickClient(s: Page, client: Client): Promise<void> {
 
 /** Tab S at `/` with `client`: the first sample team, "Find a battle", the battle's address and
  * the lead at Team Preview, with no reload. */
-async function findBattle(tabs: Tabs, frames: Frames, client: Client): Promise<Omit<Run, 'p'>> {
+async function findBattle(
+  tabs: Tabs,
+  frames: Frames,
+  client: Client,
+  team: string,
+): Promise<Omit<Run, 'p'>> {
   const chat = chatter()
   const s = await tabs.open(`${STAND_IN}/`, (tab) => {
     watch(tab, frames, chat)
   })
   await pickClient(s, client)
   const status = s.locator('#status')
-  await s.locator('#team').selectOption('0')
+  await s.locator('#team').selectOption(team)
   await s.locator('#find').click()
   await expect(status).toContainText('Showdown checks both teams')
   await s.waitForURL(/\/battle-/, { timeout: 60_000 })
@@ -276,18 +281,28 @@ function checkFrames(run: Run): void {
   expect(others[1]).toBe(`|/join ${run.room}`)
 }
 
-for (const client of ['old', 'new'] as const) {
-  test(`plays a practice battle to its end through the add-on (${client} client)`, async ({
+/** The stand-in's sample teams by their place: two of Gen 5 OU, two of Gen 9 OU (#194). */
+const TEAM_AT = { gen5ou: '0', gen9ou: '2' } as const
+
+const BATTLES = [
+  ...(['old', 'new'] as const).map((client) => ({ client, format: 'gen5ou' as const })),
+  { client: 'old' as const, format: 'gen9ou' as const },
+]
+
+for (const { client, format } of BATTLES) {
+  const named = format === PRACTICE_FORMAT ? '' : `, ${format}`
+  test(`plays a practice battle to its end through the add-on (${client} client${named})`, async ({
     browser,
   }) => {
     test.setTimeout(420_000)
     const tabs = await openTabs(browser, script, [PAGE, STAND_IN], { sockets: [SOCKET] })
     const frames: Frames = { sent: [], received: [] }
-    const found = await findBattle(tabs, frames, client)
+    const found = await findBattle(tabs, frames, client, TEAM_AT[format])
     const run: Run = { ...found, p: await joinBattle(tabs) }
     const presses = await test.step('plays a practice battle to its end', () =>
       playToEnd(run, seededRandom(11)))
     await expect(run.p.locator('#sentence')).toHaveText(ENDED)
+    expect(run.room).toMatch(new RegExp(`^battle-${format}-\\d+$`))
     await test.step('sends each choice as one /choose and nothing else', () => {
       checkFrames(run)
     })
@@ -312,7 +327,7 @@ for (const client of ['old', 'new'] as const) {
     const { challengedAt = NaN, initAt = NaN } = frames
     const toInit = ((initAt - challengedAt) / 1000).toFixed(1)
     process.stdout.write(
-      `live-practice: ${client} client, ${PRACTICE_FORMAT}, ${toInit} s from the challenge to |init|, ${String(turns)} turns, ${String(presses)} presses, ${String(chatLines)} chat lines; refused ${JSON.stringify(refused)}\n`,
+      `live-practice: ${client} client, ${format}, ${toInit} s from the challenge to |init|, ${String(turns)} turns, ${String(presses)} presses, ${String(chatLines)} chat lines; refused ${JSON.stringify(refused)}\n`,
     )
     await tabs.context.close()
   })

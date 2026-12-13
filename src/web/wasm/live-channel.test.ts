@@ -4,6 +4,7 @@ import { STREAM_OFFSET } from '../../gen3/stream/format'
 import type { SlotDescription } from '../../patch/slot'
 import progressHeader from '../../../rom/gen3/include/replay_progress.h?raw'
 import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
+import readsHeader from '../../../rom/gen3/wasm/include/irv_wasm_read.h?raw'
 import { frameHandler, type GameModule } from './game'
 import { readLive, readLiveLayout } from './live'
 import {
@@ -15,12 +16,15 @@ import {
   LiveRoomError,
   partsWritten,
   readLiveMirror,
+  readLiveOutcome,
 } from './live-channel'
 import { readProgressLayout } from './progress'
 import { createShared, grant } from './protocol'
+import { readReadIds } from './reads'
 
 const LAYOUT = readProgressLayout(progressHeader)
 const LIVE_LAYOUT = readLiveLayout(liveHeader)
+const READ_IDS = readReadIds(readsHeader)
 const SLOT = 0x1000
 const LIVE = 0x2800
 const PROGRESS = 0x3000
@@ -57,6 +61,8 @@ function liveGame(held: number[]): GameModule {
     _IrvWasm_Slot: () => SLOT,
     _IrvWasm_Progress: () => PROGRESS,
     _IrvWasm_Live: () => LIVE,
+    _IrvWasm_PartyValue: () => 0,
+    _IrvWasm_Outcome: () => 0,
   }
 }
 
@@ -65,7 +71,7 @@ function liveRun(game: GameModule, room: number) {
   const shared = createShared(16)
   const live = createLiveShared(room)
   grant(new Int32Array(shared.control), undefined)
-  const side = liveSide(live, LIVE_LAYOUT, ROM_SLOT)
+  const side = liveSide(live, LIVE_LAYOUT, ROM_SLOT, READ_IDS)
   return { live, onFrame: frameHandler(() => game, shared, LAYOUT, side) }
 }
 
@@ -156,6 +162,21 @@ describe('the close word and the mirror', () => {
       slot: 4,
       tera: true,
     })
+  })
+})
+
+describe('the battle’s outcome (#194)', () => {
+  it('shows as none until the module’s END set it, and by its name after that frame', () => {
+    const game = liveGame([1])
+    let outcome = READ_IDS.outcomes.none
+    game._IrvWasm_Outcome = () => outcome
+    const { live, onFrame } = liveRun(game, 4)
+    expect(readLiveOutcome(live)).toBe('none')
+    onFrame(PIXELS)
+    expect(readLiveOutcome(live)).toBe('none')
+    outcome = READ_IDS.outcomes.farWon
+    onFrame(PIXELS)
+    expect(readLiveOutcome(live)).toBe('farWon')
   })
 })
 

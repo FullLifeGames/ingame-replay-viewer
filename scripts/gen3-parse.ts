@@ -76,14 +76,28 @@ export function parseEnum(text: string, name: string): Map<string, number> {
   return state.values
 }
 
-/** The number of a plain `#define NAME number`; a define with any other value is an error. */
-export function parseDefine(text: string, name: string): number {
+/** The text of the one `#define name`, comments left out. */
+function defineText(text: string, name: string): string {
   const pattern = new RegExp(String.raw`^\s*#\s*define\s+${name}\s+(.*)$`, 'gm')
   const values = [...stripComments(text).matchAll(pattern)].map((match) => (match[1] ?? '').trim())
   if (values.length !== 1) throw new Error(`no #define ${name}, or more than one`)
-  const value = values[0] ?? ''
+  return values[0] ?? ''
+}
+
+/** The number of a plain `#define NAME number`; a define with any other value is an error. */
+export function parseDefine(text: string, name: string): number {
+  const value = defineText(text, name)
   if (!NUMBER.test(value)) throw new Error(`${name} is "${value}", not a number`)
   return Number(value)
+}
+
+const BITS = /^\(1 << \d+(?: \| 1 << \d+)*\)$/
+
+/** The number of a `#define NAME (1 << 0 | 1 << 1)`; a define with any other value is an error. */
+export function parseBits(text: string, name: string): number {
+  const value = defineText(text, name)
+  if (!BITS.test(value)) throw new Error(`${name} is "${value}", not bits`)
+  return [...value.matchAll(/<< (\d+)/g)].reduce((sum, [, at]) => sum | (1 << Number(at)), 0)
 }
 
 /** The files a C file includes from one folder, in order. */

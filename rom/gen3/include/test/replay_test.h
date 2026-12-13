@@ -170,8 +170,9 @@ u32 ReplayTest_EndedFrame(void);
 MainCallback ReplayTest_Callback2AtEnded(void);
 
 // What the move menu showed at a REPLAY_TEST_KEY_LOOK: the command's ChooseMoveStruct as the menu
-// read it, the count of moves it offers, the near mon's own moves, and Tera's trigger sprite
-// (0xFF for none) with whether it was visible.
+// read it, the count of moves it offers, the near mon's own moves, Tera's trigger sprite (0xFF for
+// none) with whether it was visible, and the move description that L opens (#194): the menu's own
+// mark for it, and its category icon (0xFF for none).
 struct ReplayTestLook
 {
     bool8 taken;
@@ -181,6 +182,8 @@ struct ReplayTestLook
     u16 partySpecies[PARTY_SIZE]; // gPlayerParty in row order: what the party list draws
     u8 triggerSpriteId;
     bool8 triggerVisible;
+    bool8 descriptionOpen;
+    u8 categoryIconSpriteId;
 };
 const struct ReplayTestLook *ReplayTest_Look(u32 n);
 

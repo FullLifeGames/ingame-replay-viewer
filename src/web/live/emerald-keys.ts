@@ -3,6 +3,7 @@
 // the keyboard, so none sticks.
 import { holdKeys, readStatus } from '../wasm/protocol'
 import type { Run } from '../wasm/run'
+import { gameOver } from './game-over'
 import { keyDown, type KeyEventLike, keyUp } from './key-events'
 import type { KeyHolder } from './keys'
 
@@ -29,7 +30,7 @@ export function wireKeys(holder: KeyHolder, current: () => Run | undefined): () 
   // when the keys stay the browser's.
   const taking = (): boolean => {
     const run = current()
-    return run !== undefined && run.failure === undefined && !readStatus(run.control).finished
+    return run !== undefined && !gameOver(run)
   }
   const write = (bits: number | undefined): void => {
     const run = current()

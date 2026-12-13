@@ -13,8 +13,18 @@ export const SHOWDOWN_SOCKET = '/showdown/websocket'
 /** The random player of the practice battle (scripts/live-opponent.ts). */
 export const PRACTICE_FOE = 'Practice Foe'
 
-/** The practice battle's format: Gen 5 OU at level 100 with Team Preview, which Black 2 plays (D2). */
+/** The practice battle's format for Black 2: Gen 5 OU at level 100 with Team Preview (D2). */
 export const PRACTICE_FORMAT = 'gen5ou'
+
+/** The formats the practice battle offers: Black 2's Gen 5 OU, and Gen 9 OU for Emerald (#194).
+ * Each sample team names its own. */
+export const PRACTICE_FORMATS = ['gen5ou', 'gen9ou'] as const
+
+/** What the stand-in's team list says of each format. */
+export const FORMAT_LABELS: Readonly<Record<(typeof PRACTICE_FORMATS)[number], string>> = {
+  gen5ou: 'Gen 5 OU',
+  gen9ou: 'Gen 9 OU',
+}
 
 /** Where the stand-in serves the practice teams: each one's name and its packed sets. */
 export const PRACTICE_TEAMS_PATH = '/teams.json'

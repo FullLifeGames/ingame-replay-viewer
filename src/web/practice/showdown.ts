@@ -6,7 +6,13 @@
 // lines and the lead buttons at Team Preview; the player picks every later turn on the live page.
 
 import { element } from './elements'
-import { PICKED_TEAM_PATH, PRACTICE_FOE, PRACTICE_TEAMS_PATH, SHOWDOWN_SOCKET } from './live-names'
+import {
+  FORMAT_LABELS,
+  PICKED_TEAM_PATH,
+  PRACTICE_FOE,
+  PRACTICE_TEAMS_PATH,
+  SHOWDOWN_SOCKET,
+} from './live-names'
 import { findBattle, flowOn, keptName, nameAgain, pickLead, startFlow } from './showdown-flow'
 import type { Flow, FlowNote, Step } from './showdown-flow'
 
@@ -20,6 +26,7 @@ type ClientName = 'app' | 'PS'
 /** A sample team as the stand-in server gives it: its name and its sets, packed. */
 interface Team {
   readonly name: string
+  readonly format: string
   readonly team: string
 }
 type ClientWindow = Window & { app?: StandIn; PS?: StandIn }
@@ -86,11 +93,19 @@ function say(step: Step, name: string): void {
   if (step.address !== undefined) history.replaceState(null, '', step.address)
 }
 
+/** A format's words for the team select: its label, or its ID for a format the page does not know. */
+const labelOf = (format: string): string =>
+  (FORMAT_LABELS as Readonly<Record<string, string | undefined>>)[format] ?? format
+
 /** The sample teams in the team select; none when the stand-in server gives none. */
 async function loadTeams(): Promise<Team[]> {
   const answer = await fetch(PRACTICE_TEAMS_PATH)
   const teams = answer.ok ? ((await answer.json()) as Team[]) : []
-  view.team.replaceChildren(...teams.map(({ name }, index) => new Option(name, String(index))))
+  view.team.replaceChildren(
+    ...teams.map(
+      ({ name, format }, index) => new Option(`${labelOf(format)}: ${name}`, String(index)),
+    ),
+  )
   view.team.disabled = teams.length === 0
   return teams
 }
@@ -169,7 +184,8 @@ function standIn(win: ClientWindow, which: ClientName): void {
     const index = Number(view.team.value)
     view.find.disabled = true
     void fetch(`${PICKED_TEAM_PATH}${String(index)}`, { method: 'POST' }).then(() => {
-      apply(findBattle(flow, teams[index]?.team ?? 'null'))
+      const picked = teams[index]
+      apply(findBattle(flow, picked?.team ?? 'null', picked?.format))
     })
   })
   void loadTeams().then((loaded) => {

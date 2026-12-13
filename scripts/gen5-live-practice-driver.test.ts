@@ -53,6 +53,11 @@ describe('showdownSetup', () => {
     expect(setup.header).toEqual({ practiceOrigin: STAND_IN })
   })
 
+  it('opens no socket of the page’s own for a built page (#194)', () => {
+    const { sockets } = showdownSetup('new', PAGE)
+    expect(sockets).toEqual(['ws://127.0.0.1:5192/showdown/websocket'])
+  })
+
   it('lets the old client reach its origin and its SockJS socket alone', () => {
     const setup = showdownSetup('old', PAGE, PAGE_SOCKET)
     expect(setup.origin).toBe(CLIENT)
@@ -125,9 +130,17 @@ describe('teamLine', () => {
     expect(teamLine(first).split('\n')).toHaveLength(1)
   })
 
+  it('writes a Gen 9 team under its own format', () => {
+    const gen9 = packedTeams().find(({ format }) => format === 'gen9ou')
+    if (gen9 === undefined) throw new Error('no Gen 9 sample team')
+    expect(teamLine(gen9)).toBe(`gen9ou]${gen9.name}|${gen9.team}`)
+  })
+
   it('refuses a name the line cannot hold', () => {
     for (const name of ['a/b', 'a|b', 'a\nb']) {
-      expect(() => teamLine({ name, team: 'x' })).toThrow(/cannot hold the team name/)
+      expect(() => teamLine({ name, format: 'gen5ou', team: 'x' })).toThrow(
+        /cannot hold the team name/,
+      )
     }
   })
 })

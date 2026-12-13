@@ -40,6 +40,8 @@ export interface GameChannel {
   close(menu: number): void
   /** The live block after the last frame. */
   mirror(): LiveMirror
+  /** Whether the game played the END: the stream's last instruction. */
+  finished(): boolean
 }
 
 export interface EmeraldDeps {
@@ -160,12 +162,15 @@ class EmeraldPlayer {
   progress(): EmeraldProgress {
     if (this.stopped !== undefined) return { phase: 'stopped', stopped: this.stopped }
     if (!this.started) return { phase: 'waiting' }
+    // The game is over when it played the END, or stopped on a part it refused: the END comes
+    // long after its part is appended, and a refused part may come before it.
+    if (this.game?.finished() === true) return { phase: 'ended' }
     const mirror = this.game?.mirror()
     const menu = mirror?.state === 'open' ? this.standing(mirror.menu) : undefined
     if (menu !== undefined) {
       return { phase: 'menu', menu: this.menus.length, rqid: menu.request.rqid }
     }
-    return { phase: this.stream?.ended === true ? 'ended' : 'playing' }
+    return { phase: 'playing' }
   }
 
   /** Writes a new status line once, so a line the page wrote since stays until the next one. */

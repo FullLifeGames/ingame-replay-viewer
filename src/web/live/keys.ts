@@ -1,9 +1,10 @@
 // The keys of the Emerald page (#193): which keyboard key presses which button of the game, and
-// how long a press holds its bit. The table is mGBA's default layout (O7), and the page draws its
-// key table from the same list that the code reads, so the two never differ. A press holds its bit
+// how long a press holds its bit. The table is mGBA's default layout (O7) except for L, which is
+// the C key here (#194), since mGBA's L sits on A. The page draws its key table from the same list
+// that the code reads, so the two never differ. A press holds its bit
 // for HOLD_FRAMES game frames at least, so a tap that begins and ends between two frames still
 // reaches the game. DOM-free: key-events.ts and main.ts wire it to the window.
-import { KEY } from '../wasm/keys'
+import { KEY } from '../wasm/keys.ts'
 
 /** The game frames a press holds its bit at least: the key script's hold of #191's module check. */
 export const HOLD_FRAMES = 4
@@ -54,6 +55,13 @@ export const KEY_TABLE: readonly KeyRow[] = [
     shown: 'Enter',
     button: 'Start',
     does: 'In the move menu, switches Terastallization on or off.',
+  },
+  {
+    code: 'KeyC',
+    key: 'L',
+    shown: 'C',
+    button: 'L',
+    does: 'In the move menu, shows what a move does.',
   },
   {
     code: 'Backspace',

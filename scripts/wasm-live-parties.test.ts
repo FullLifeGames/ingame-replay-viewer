@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest'
+
+import { Gen9Game } from '../src/gen3/live-sim-testing'
+import { speciesOf } from '../src/gen3/tables/lookup'
+import statuses from '../src/gen3/tables/statuses.json'
+import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
+import { compareParty, farHp, type Member, type MonRead, partyOf } from './wasm-live-parties.ts'
+
+const TEAM = ['Great Tusk', 'Gholdengo', 'Dragonite']
+
+type Health = Partial<Pick<Member, 'hp' | 'maxhp' | 'status' | 'fainted'>>
+
+const member = (species: string, health: Health = {}): Member => ({
+  speciesForme: species,
+  hp: 300,
+  maxhp: 300,
+  fainted: false,
+  ...health,
+})
+
+const read = (species: string, values: Partial<MonRead> = {}): MonRead => ({
+  species: speciesOf(species).number,
+  hp: 300,
+  maxHp: 300,
+  status: 0,
+  level: 100,
+  ...values,
+})
+
+const EMPTY: MonRead = { species: 0, hp: 0, maxHp: 0, status: 0, level: 0 }
+const GAME = [...TEAM.map((name) => read(name)), EMPTY, EMPTY, EMPTY]
+/** The request moves the Pokémon on the field to the front. */
+const MEMBERS = [member('Dragonite'), member('Gholdengo'), member('Great Tusk')]
+
+const differences = (game: readonly MonRead[], members = MEMBERS) =>
+  compareParty('near', game, { team: TEAM, members }).differences
+
+describe('the check of a party against Showdown’s request (#194)', () => {
+  it('finds each Pokémon of the team whatever its place in the request', () => {
+    expect(compareParty('near', GAME, { team: TEAM, members: MEMBERS })).toEqual({
+      differences: [],
+      compared: 3,
+      faintedStatuses: 0,
+    })
+  })
+
+  it('names a wrong HP, a wrong maximum and a wrong status', () => {
+    expect(differences([read('Great Tusk', { hp: 299 }), ...GAME.slice(1)])).toEqual([
+      'near slot 1 (Great Tusk): HP 299 in the game, 300 in Showdown’s request',
+    ])
+    expect(differences([read('Great Tusk', { maxHp: 100 }), ...GAME.slice(1)])).toEqual([
+      'near slot 1 (Great Tusk): max HP 100 in the game, 300 in Showdown’s request',
+    ])
+    const burnt = [member('Great Tusk', { status: 'brn' }), ...MEMBERS.slice(0, 2)]
+    expect(differences(GAME, burnt)).toEqual([
+      'near slot 1 (Great Tusk): status none in the game, brn in Showdown’s request',
+    ])
+    const paralysed = [read('Great Tusk', { status: statuses.STATUS1_PARALYSIS }), ...GAME.slice(1)]
+    expect(differences(paralysed, burnt)).toEqual([
+      'near slot 1 (Great Tusk): status par in the game, brn in Showdown’s request',
+    ])
+  })
+
+  it('names a Pokémon at another slot than the team’s order gives it', () => {
+    const [first = EMPTY, second = EMPTY, ...rest] = GAME
+    expect(differences([second, first, ...rest])).toEqual([
+      'near slot 1 (Great Tusk): another species in the game',
+      'near slot 2 (Gholdengo): another species in the game',
+    ])
+  })
+
+  it('names a Pokémon the request lacks, and one the game holds beyond the team', () => {
+    expect(differences(GAME, MEMBERS.slice(1))).toEqual([
+      'near slot 3 (Dragonite): not in Showdown’s request',
+    ])
+    expect(differences([...GAME.slice(0, 3), read('Corviknight'), EMPTY, EMPTY])).toEqual([
+      'near slot 4: a Pokémon in the game, none in the team',
+    ])
+  })
+
+  it('names a status word that stands for no status, and reads sleep at any turn count', () => {
+    const both = statuses.STATUS1_BURN + statuses.STATUS1_PARALYSIS
+    expect(differences([read('Great Tusk', { status: both }), ...GAME.slice(1)])).toEqual([
+      'near slot 1 (Great Tusk): a status word of no status in the game, none in Showdown’s request',
+    ])
+    const asleep = [member('Great Tusk', { status: 'slp' }), ...MEMBERS.slice(0, 2)]
+    for (const status of [1, 3, statuses.STATUS1_SLEEP]) {
+      expect(differences([read('Great Tusk', { status }), ...GAME.slice(1)], asleep)).toEqual([])
+    }
+  })
+
+  it('leaves the status of a fainted Pokémon out and counts it', () => {
+    const fallen = [member('Great Tusk', { hp: 0, fainted: true }), ...MEMBERS.slice(0, 2)]
+    const game = [read('Great Tusk', { hp: 0, status: statuses.STATUS1_BURN }), ...GAME.slice(1)]
+    expect(compareParty('near', game, { team: TEAM, members: fallen })).toEqual({
+      differences: [],
+      compared: 3,
+      faintedStatuses: 1,
+    })
+  })
+
+  it('compares the far side on the log’s scale: rounded up, 99 at most below full HP', () => {
+    expect([300, 299, 297, 150, 1, 0].map((hp) => farHp({ hp, maxhp: 300 }))).toEqual([
+      100, 99, 99, 50, 1, 0,
+    ])
+    const hurt = [member('Great Tusk', { hp: 299 }), ...MEMBERS.slice(0, 2)]
+    const far = (hp: number) => [
+      read('Great Tusk', { hp, maxHp: 100 }),
+      ...TEAM.slice(1).map((name) => read(name, { hp: 100, maxHp: 100 })),
+      ...[EMPTY, EMPTY, EMPTY],
+    ]
+    const compared = (hp: number) =>
+      compareParty('far', far(hp), { team: TEAM, members: hurt }).differences
+    expect(compared(99)).toEqual([])
+    expect(compared(100)).toEqual([
+      'far slot 1 (Great Tusk): HP 100 in the game, 99 in Showdown’s request',
+    ])
+  })
+
+  it('reads both teams of the practice battle from the simulator’s requests', () => {
+    const game = new Gen9Game({ p1: [...GEN9_TEAM_A], p2: [...GEN9_TEAM_B] }, 'gen9ou')
+    for (const [player, sets] of [
+      ['p1', GEN9_TEAM_A],
+      ['p2', GEN9_TEAM_B],
+    ] as const) {
+      const { team, members } = partyOf(sets, game.live[player].request)
+      expect(team).toEqual(sets.map(({ species }) => species))
+      expect(members.map(({ hp, maxhp }) => hp === maxhp && hp > 200)).toEqual(team.map(() => true))
+    }
+  })
+})
