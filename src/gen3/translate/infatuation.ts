@@ -12,7 +12,7 @@ import { toID } from '@pkmn/dex'
 
 import type { PokemonRef } from '../../script/types'
 import { destinyKnotActivated } from '../text/phrases-items'
-import type { Context, EventOf } from './context'
+import { type Context, type EventOf, sameMon } from './context'
 import { itemPopUp } from './items'
 import { moveInHand } from './move-events'
 
@@ -61,4 +61,25 @@ export function infatuated(event: EventOf<'effectStart'>, ctx: Context): boolean
   }
   if (heartsFirst(event, ctx)) hearts(event.who, event.line, ctx)
   return false
+}
+
+/** The Pokémon that `who` fell in love with: its start names it, or the move before that does. */
+function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
+  const told = ctx.script.events.slice(0, ctx.at)
+  const at = told.findLastIndex(
+    (event) => event.kind === 'effectStart' && isAttract(event) && sameMon(event.who, who),
+  )
+  const start = told[at]
+  if (start?.kind !== 'effectStart') return undefined
+  return start.source ?? moveInHand(ctx.script, at)?.user
+}
+
+/**
+ * The Pokémon of `[of]`. Attract's line each turn names the one its holder loves; with no `[of]`
+ * that is the one it fell in love with, or the Pokémon out across.
+ */
+export function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
+  const { who, source } = event
+  if (source !== undefined || who === undefined || !isAttract(event)) return source
+  return loveOf(who, ctx) ?? ctx.active.across(who)
 }

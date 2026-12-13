@@ -39,11 +39,11 @@ import { futureHit } from './future'
 import { gasWaits } from './gas'
 import { gravityGrounds, skyDropInterrupted } from './gravity'
 import { hit, hitLines } from './hits'
-import { infatuated, isAttract } from './infatuation'
+import { infatuated, sourceOf } from './infatuation'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
-import { moveInHand } from './move-events'
+import { pauseBefore } from './line-pause'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
 
@@ -221,27 +221,6 @@ function celebrates({ effect, line }: EventOf<'effectActivate'>, ctx: Context): 
   return true
 }
 
-/** The Pokémon that `who` fell in love with: its start names it, or the move before that does. */
-function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
-  const told = ctx.script.events.slice(0, ctx.at)
-  const at = told.findLastIndex(
-    (event) => event.kind === 'effectStart' && isAttract(event) && sameMon(event.who, who),
-  )
-  const start = told[at]
-  if (start?.kind !== 'effectStart') return undefined
-  return start.source ?? moveInHand(ctx.script, at)?.user
-}
-
-/**
- * The Pokémon of `[of]`. Attract's line each turn names the one its holder loves; with no `[of]`
- * that is the one it fell in love with, or the Pokémon out across.
- */
-function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
-  const { who, source } = event
-  if (source !== undefined || who === undefined || !isAttract(event)) return source
-  return loveOf(who, ctx) ?? ctx.active.across(who)
-}
-
 /** Whether a Pursuit's activation in this turn called `who` back before its switch. */
 export function pursuedBefore(who: PokemonRef, ctx: Context): boolean {
   for (const event of ctx.script.events.slice(0, ctx.at).toReversed()) {
@@ -296,5 +275,6 @@ export function copyBoost({ who, from, line }: EventOf<'copyBoost'>, ctx: Contex
 /** A block by an ability that leads into its holder's lasting form change says nothing (#171). */
 export function block({ who, effect, line }: EventOf<'block'>, ctx: Context): void {
   if (leadsIntoForm(ctx)) return
+  pauseBefore(effect, line, ctx)
   ctx.print(line, blocked(ctx.mon(who), effect))
 }

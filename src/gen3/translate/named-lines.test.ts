@@ -65,6 +65,23 @@ describe("High Jump Kick's crash", () => {
   })
 })
 
+describe("High Jump Kick's crash after a block", () => {
+  it('says the crash with no pause, as the script does, after Protect too', () => {
+    const scene = gen7SceneOf(
+      TURN,
+      '|move|p1a: Dugtrio|High Jump Kick|p2a: Tyranitar',
+      '|-activate|p2a: Tyranitar|move: Protect',
+      '|-damage|p1a: Dugtrio|50/100|[from] highjumpkick',
+    )
+    const crash = stepsFrom(scene, scene.lines.at(-1) ?? 0)
+    expect(crash).toEqual([
+      'Dugtrio kept going and crashed!',
+      expect.objectContaining({ op: 'hp' }),
+    ])
+    expect(scene.steps).not.toContainEqual(expect.objectContaining({ op: 'pause' }))
+  })
+})
+
 describe('Ion Deluge', () => {
   it("says the deluge after Plasma Fists's hit", () => {
     const scene = gen8SceneOf(
@@ -91,10 +108,23 @@ describe("the terrains' blocks", () => {
     ['Psychic', 'The opposing Tyranitar is protected by the Psychic Terrain!'],
     ['Misty', 'The opposing Tyranitar surrounds itself with a protective mist!'],
     ['Electric', 'The opposing Tyranitar surrounds itself with electrified terrain!'],
-  ])('says the block by %s Terrain in the game words', (terrain, text) => {
+  ])('says the block by %s Terrain in the game words after PAUSE short', (terrain, text) => {
     const scene = gen7SceneOf(TURN, `|-activate|p2a: Tyranitar|move: ${terrain} Terrain`)
-    expect(scene.steps).toEqual([text])
+    expect(scene.steps).toEqual([pause('short', 0), text])
     expect(scene.fallbacks).toEqual([])
+  })
+
+  it('keeps the pause before the line when a move of the other side is blocked', () => {
+    const scene = gen7SceneOf(
+      TURN,
+      '|move|p1a: Dugtrio|Quick Attack|p2a: Tyranitar',
+      '|-activate|p2a: Tyranitar|move: Psychic Terrain',
+    )
+    const block = stepsFrom(scene, scene.lines.at(-1) ?? 0)
+    expect(block).toEqual([
+      pause('short', 0),
+      'The opposing Tyranitar is protected by the Psychic Terrain!',
+    ])
   })
 })
 
