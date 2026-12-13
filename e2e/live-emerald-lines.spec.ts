@@ -26,6 +26,15 @@ function battle(foes: string[]): Gen9Game {
   return game
 }
 
+/** The canvas where the move description's window opens, as a picture. */
+async function openWindow(page: Page): Promise<Buffer> {
+  const box = await page.locator('#screen').boundingBox()
+  if (box === null) throw new Error('the canvas is not on the page')
+  return page.screenshot({
+    clip: { x: box.x + 10, y: box.y + 140, width: 470, height: 180 },
+  })
+}
+
 const top = async (screen: Locator): Promise<number> => (await screen.boundingBox())?.y ?? -1
 
 /** The last move of a battle: the page names the winner only once the game played it out. */
@@ -78,11 +87,14 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   await two.menu(2)
   const toMoves = moveKeys(0, false).keys.slice(0, 3)
   await two.press({ keys: toMoves, want: moveKeys(0, false).want })
+  const without = await openWindow(page)
   await two.press(
     { keys: [{ key: 'L', gap: 60, shot: 'l2-description' }], want: moveKeys(0, false).want },
     'l2',
   )
   await two.shot('l2-description-open')
+  // The description's window covers the battle scene at the top left of the screen.
+  expect((await openWindow(page)).equals(without)).toBe(false)
   const before = (await two.look()).choices
   expect(await two.serve('p1', await two.chooseThere('move 2'))).toBe(true)
   await two.serve('p2', 'move 1')
