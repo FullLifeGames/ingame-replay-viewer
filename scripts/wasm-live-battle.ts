@@ -107,8 +107,8 @@ export class LiveDuel {
       append: (part) => this.parts.push(part),
       close: (menu) => (this.closing = menu),
       mirror: () => this.mirror,
-      // No game plays here: the battle is over when its stream ends.
-      finished: () => true,
+      // No game plays here: the battle is over when the simulator's is.
+      finished: () => this.sim.winner !== undefined,
     })
     const [stream] = started
     if (stream === undefined) throw new Error('the first part never came')

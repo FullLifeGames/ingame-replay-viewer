@@ -1,6 +1,7 @@
 // The keys of the Emerald page (#193): which keyboard key presses which button of the game, and
-// how long a press holds its bit. The table is mGBA's default layout (O7), and the page draws its
-// key table from the same list that the code reads, so the two never differ. A press holds its bit
+// how long a press holds its bit. The table is mGBA's default layout (O7) except for L, which is
+// the C key here (#194), since mGBA's L sits on A. The page draws its key table from the same list
+// that the code reads, so the two never differ. A press holds its bit
 // for HOLD_FRAMES game frames at least, so a tap that begins and ends between two frames still
 // reaches the game. DOM-free: key-events.ts and main.ts wire it to the window.
 import { KEY } from '../wasm/keys.ts'
