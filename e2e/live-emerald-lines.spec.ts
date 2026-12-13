@@ -26,16 +26,49 @@ function battle(foes: string[]): Gen9Game {
   return game
 }
 
-/** The canvas where the move description's window opens, as a picture. */
-async function openWindow(page: Page): Promise<Buffer> {
-  const box = await page.locator('#screen').boundingBox()
-  if (box === null) throw new Error('the canvas is not on the page')
-  return page.screenshot({
-    clip: { x: box.x + 10, y: box.y + 140, width: 470, height: 180 },
+/** The game pixels where the move description's window has its text, as RGBA bytes. The window
+ * covers x 4 to 161 and y 48 to 108 of the screen; the part left of the health box is read. */
+const interior = (page: Page): Promise<number[]> =>
+  page.evaluate(() => {
+    const { document } = globalThis as unknown as {
+      document: {
+        getElementById(id: string): {
+          getContext(kind: '2d'): { getImageData(...area: number[]): { data: number[] } } | null
+        }
+      }
+    }
+    const context = document.getElementById('screen').getContext('2d')
+    return [...(context?.getImageData(8, 52, 112, 52).data ?? [])]
   })
+
+/** The share of pixels that differ between two readings. */
+function changed(before: number[], after: number[]): number {
+  let pixels = 0
+  for (let at = 0; at < before.length; at += 4) {
+    if ([0, 1, 2].some((channel) => before[at + channel] !== after[at + channel])) pixels += 1
+  }
+  return pixels / (before.length / 4)
 }
 
 const top = async (screen: Locator): Promise<number> => (await screen.boundingBox())?.y ?? -1
+
+/** L at the move menu opens the description's window. The share of changed pixels, in the window's
+ * interior, is large with the window and small while the game idles (the player's Pokémon and its
+ * health box move as it waits for a pick); both shares go to the output. */
+async function described(two: EmeraldBattle, page: Page): Promise<void> {
+  const want = moveKeys(0, false).want
+  const without = await interior(page)
+  await two.play(40)
+  const idle = changed(without, await interior(page))
+  await two.press({ keys: [{ key: 'L', gap: 60, shot: 'l2-description' }], want }, 'l2')
+  await two.shot('l2-description-open')
+  const withWindow = changed(without, await interior(page))
+  process.stdout.write(
+    `description window: ${withWindow.toFixed(3)} of the pixels changed; idle: ${idle.toFixed(3)}\n`,
+  )
+  expect(withWindow).toBeGreaterThan(0.5)
+  expect(idle).toBeLessThan(0.2)
+}
 
 /** The last move of a battle: the page names the winner only once the game played it out. */
 async function winBy(game: EmeraldBattle, page: Page, menu: number): Promise<void> {
@@ -87,14 +120,7 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   await two.menu(2)
   const toMoves = moveKeys(0, false).keys.slice(0, 3)
   await two.press({ keys: toMoves, want: moveKeys(0, false).want })
-  const without = await openWindow(page)
-  await two.press(
-    { keys: [{ key: 'L', gap: 60, shot: 'l2-description' }], want: moveKeys(0, false).want },
-    'l2',
-  )
-  await two.shot('l2-description-open')
-  // The description's window covers the battle scene at the top left of the screen.
-  expect((await openWindow(page)).equals(without)).toBe(false)
+  await described(two, page)
   const before = (await two.look()).choices
   expect(await two.serve('p1', await two.chooseThere('move 2'))).toBe(true)
   await two.serve('p2', 'move 1')

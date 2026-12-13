@@ -15,7 +15,8 @@ import { RunFailure } from '../wasm/failures'
 import { readStatus } from '../wasm/protocol'
 import { type Built, type Run, startRun, stopRun, watchRun } from '../wasm/run'
 import type { GameChannel } from './emerald-play'
-import { gameOver, REFUSED_LINE } from './game-over'
+import { EMERALD } from './emerald-words'
+import { gameOver } from './game-over'
 
 /** The live block before the worker's first frame. */
 const IDLE_MIRROR: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
@@ -52,8 +53,8 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
       // A refused part leaves the game on its refusal screen: that is a failed run, told once.
       if (!refused && readStatus(run.control).error !== 0) {
         refused = true
-        run.failure = REFUSED_LINE
-        failed(new RunFailure({ kind: 'stopped', line: REFUSED_LINE }))
+        run.failure = EMERALD.refused
+        failed(new RunFailure({ kind: 'stopped', line: EMERALD.refused }))
       }
       return true
     },

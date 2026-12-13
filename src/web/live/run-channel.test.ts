@@ -5,7 +5,7 @@ import { RunFailure } from '../wasm/failures'
 import { createShared, writeStatus } from '../wasm/protocol'
 import { partsWritten } from '../wasm/live-channel'
 import { type Built, type Picked, type Run, startRun, stopRun, watchRun } from '../wasm/run'
-import { REFUSED_LINE } from './game-over'
+import { EMERALD } from './emerald-words'
 import { runChannel } from './run-channel'
 
 // The run is a fake: run.ts starts a worker, which no spec has.
@@ -89,8 +89,8 @@ describe('the channel of an Emerald run', () => {
     expect(failed).toHaveBeenCalledTimes(1)
     const [failure] = failed.mock.calls[0] as [RunFailure]
     expect(failure).toBeInstanceOf(RunFailure)
-    expect(failure.message).toBe(REFUSED_LINE)
-    expect(RUN.failure).toBe(REFUSED_LINE)
+    expect(failure.message).toBe(EMERALD.refused)
+    expect(RUN.failure).toBe(EMERALD.refused)
   })
 
   // Scene: the player pressed Join my battle again; the new run has its own status.

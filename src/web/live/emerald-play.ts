@@ -162,17 +162,15 @@ class EmeraldPlayer {
   progress(): EmeraldProgress {
     if (this.stopped !== undefined) return { phase: 'stopped', stopped: this.stopped }
     if (!this.started) return { phase: 'waiting' }
+    // The game is over when it played the END, or stopped on a part it refused: the END comes
+    // long after its part is appended, and a refused part may come before it.
+    if (this.game?.finished() === true) return { phase: 'ended' }
     const mirror = this.game?.mirror()
     const menu = mirror?.state === 'open' ? this.standing(mirror.menu) : undefined
     if (menu !== undefined) {
       return { phase: 'menu', menu: this.menus.length, rqid: menu.request.rqid }
     }
-    return { phase: this.over() ? 'ended' : 'playing' }
-  }
-
-  /** Whether the game played the END: it is appended long before the game reaches it. */
-  private over(): boolean {
-    return this.stream?.ended === true && this.game?.finished() === true
+    return { phase: 'playing' }
   }
 
   /** Writes a new status line once, so a line the page wrote since stays until the next one. */

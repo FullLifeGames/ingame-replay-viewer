@@ -4,10 +4,6 @@
 import { readStatus } from '../wasm/protocol'
 import type { Run } from '../wasm/run'
 
-/** The status line when the interpreter refused a part of the battle. */
-export const REFUSED_LINE =
-  'The game stopped: it refused part of your battle. Press Join my battle to start again.'
-
 /** Whether the run ended: finished, failed, or stopped by the interpreter's refusal. */
 export function gameOver(run: Run): boolean {
   const { finished, error } = readStatus(run.control)

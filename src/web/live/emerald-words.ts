@@ -18,6 +18,7 @@ export const EMERALD = {
   late: LATE_LINE,
   revive: 'Pick the Pokémon to revive in your Showdown tab.',
   ended: LIVE_ENDED,
+  refused: 'Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab.',
 } as const
 
 const PLAY_THERE = 'Play it in your Showdown tab.'
