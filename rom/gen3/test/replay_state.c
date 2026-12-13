@@ -217,6 +217,65 @@ REPLAY_TEST("ANIM infatuation plays the hearts, the volatile status animation")
     }
 }
 
+// BattleScript_MoveUsedIsConfused (#198): the line, then volatileanimation BS_ATTACKER,
+// VOLATILE_CONFUSION, B_ANIM_STATUS_CONFUSION on the confused mon.
+SINGLE_BATTLE_TEST("Replay: engine: the confusion's line each turn comes before its animation")
+{
+    GIVEN
+    {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(2); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(1); }
+    }
+    WHEN
+    {
+        TURN { MOVE(player, MOVE_TEETER_DANCE); MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    }
+    SCENE
+    {
+        MESSAGE("The opposing Wobbuffet became confused!");
+        MESSAGE("The opposing Wobbuffet is confused!");
+        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, opponent);
+    }
+}
+
+// BattleScript_ConfusionAfterRampage (#198): volatileanimation first, then the fatigue line.
+SINGLE_BATTLE_TEST("Replay: engine: a rampage's fatigue animation comes before its line")
+{
+    GIVEN
+    {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    }
+    WHEN
+    {
+        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
+        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
+        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, opponent);
+        MESSAGE("The opposing Wobbuffet became confused due to fatigue!");
+    }
+}
+
+REPLAY_TEST("ANIM confusion plays the confusion animation, the volatile status animation")
+{
+    STREAM
+    {
+        StartGyaradosVsSkarmory();
+        ReplayStream_Print(COMPOUND_STRING("The opposing Skarmory is confused!"));
+        ReplayStream_Anim(REPLAY_SIDE_FAR, REPLAY_ANIM_CONFUSION);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        MESSAGE("The opposing Skarmory is confused!");
+        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, farMon);
+    }
+}
+
 REPLAY_TEST("ITEM sets the held item of the party mon and of the mon on the field")
 {
     STREAM
