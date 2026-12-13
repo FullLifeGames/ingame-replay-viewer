@@ -100,7 +100,7 @@ describe('doubleKeys', () => {
   })
 })
 
-// Scene: the target screen's cursor, as the emulator showed it (12 December 2026): with one plate on
+// Scene: the target screen's cursor, as the emulator showed it (13 December 2026): with one plate on
 // offer HOME and A press it wherever it stands; Down from the upper left plate led nowhere when
 // the lower left was the user's own and empty.
 describe('targetKeys', () => {
@@ -175,7 +175,7 @@ describe('gameOfDouble', () => {
   })
 
   // Scene: both Pokémon pick Protect; the target screen offers each its own plate alone (seen in
-  // the emulator, 12 December 2026).
+  // the emulator, 13 December 2026).
   it('offers the user’s own plate for a move on itself', () => {
     const picks = [
       { kind: 'move', slot: 3 },

@@ -19,7 +19,7 @@ export interface GamePick {
 /** The keys that lead to `pick` in a turn's menu, one at a time: X wakes the cursor and does
  * nothing else, Up and Left lead to a screen's first button, and a party Pokémon's own page stands
  * on the switch. The party lists after a faint and in the middle of a turn have no keys: after a
- * touch input their cursor is hidden and the first arrow is lost (the run of 12 December 2026,
+ * touch input their cursor is hidden and the first arrow is lost (the run of 13 December 2026,
  * where X did not wake it), so those lists go by taps. */
 export function keysOf({ kind, place }: GamePick): Button[] {
   if (kind === 'move') return ['X', 'Up', 'A', 'X', 'Up', 'Left', ...gridKeys(place), 'A']

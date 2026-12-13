@@ -52,7 +52,7 @@ export const TOUCH_EVERY = 3
 export const DOUBLE_BACK: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)
 
 /** The keys back from a party Pokémon's own page to its list: three B's, since one B from the
- * summary page led to the Pokémon's own page again (the run of 12 December 2026). */
+ * summary page led to the Pokémon's own page again (the run of 13 December 2026). */
 export const LIST_BACK: readonly Button[] = ['B', 'B', 'B']
 
 /** A screen's first button, as the cursor's memory leaves it: X wakes the cursor. */
@@ -120,7 +120,7 @@ export function targetKeys(plate: number, offered: readonly number[]): Button[] 
 
 /** The presses of a forced pair: each pick's slot and the switch, and after the first the place it
  * fills, when both places are open. All go by taps: a party list's cursor is hidden after a touch
- * input, and the first arrow is lost (the run of 12 December 2026: X did not wake it either). */
+ * input, and the first arrow is lost (the run of 13 December 2026: X did not wake it either). */
 function forcedScreens({ places, asks }: DoubleGame): Screen[] {
   return places.flatMap((pick, i): Screen[] => {
     if (pick.kind !== 'switch') return []
