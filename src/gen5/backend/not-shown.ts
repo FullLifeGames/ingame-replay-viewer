@@ -1,5 +1,5 @@
 // The not-shown list of a Gen 5 replay (#110, lane plan D12): every fallback counted by its kind
-// (`unplayed`, `line`, `plain`, and the party's `character`, `moves`, `game`, `item`, `set`,
+// (`unplayed`, `line`, `plain`, `disguise`, and the party's `character`, `moves`, `game`, `item`, `set`,
 // `team`, `name` and `avatar`), then by the event's kind, or `party` for the party's lines. A printed line
 // (#118) is no `line`, and a character of it that the font lacks counts under `character` and
 // `printed` (#133). The run's log and the replay spec read the same list. Here too lives the rule
@@ -12,12 +12,14 @@ export type NotShown = Record<string, Record<string, number>>
 
 /** The kinds where Black 2 shows something in place of what the log holds: "?" for a character
  * its font lacks, a cut name for a name past its room, Roar's look for a drag whose own look it
- * cannot play, and the Youngster for an avatar that spells no class. */
+ * cannot play, the Youngster for an avatar that spells no class, and the player's Zoroark under
+ * another name than the log's. */
 const STAND_INS: ReadonlySet<Gen5Fallback['kind']> = new Set([
   'character',
   'name',
   'plain',
   'avatar',
+  'disguise',
 ])
 
 /** Whether the game shows a stand-in for `fallback`'s content, so the row says so. */

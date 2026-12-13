@@ -4,7 +4,8 @@
 // choice, the pick's line names what the page had: the waits, the presses and the page's state.
 import type { Page } from '@playwright/test'
 
-import { LOOK_MS, TOUCH_FRAMES, waitFrames } from './gen5-live-page.ts'
+import { waitFrames } from './gen5-live-controls.ts'
+import { LOOK_MS, TOUCH_FRAMES } from './gen5-live-page.ts'
 import { log } from './gen5-page.ts'
 
 /** The longest wait for the crashed tab's close and for the page to show with focus. */

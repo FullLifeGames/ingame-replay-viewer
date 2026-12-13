@@ -6,6 +6,7 @@ import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef, Side } from '../../script/types.ts'
 import type { BattleNumbers, BattleSetup, MonIds } from '../bw2-numbers.ts'
 import type { PartySides } from '../direct-party.ts'
+import type { Outcomes } from './rules.ts'
 
 /** The team index of the member of `side` that `event` sends in: a switch-in, or the end of
  * Illusion's disguise, where a member that came in under it first shows (as Gen 3's `firstLine`
@@ -44,12 +45,14 @@ export function partyOrder(
   return { near: order('near'), far: order('far') }
 }
 
-/** How a battle's parties start: each side's team indices in party order, and, where a party's
- * HP is not on HP_SCALE, each party slot's maximum HP. A replay's parties start in `partyOrder`;
+/** How a battle's parties start: each side's team indices in party order, where a party's HP is
+ * not on HP_SCALE each party slot's maximum HP, and the outcomes of the lines that end a disguise
+ * of the player's own Zoroark (own-illusion.ts, #199). A replay's parties start in `partyOrder`;
  * a live battle's as Showdown's request and Team Preview give them (#177). */
 export interface PartyStart {
   readonly order: Readonly<Record<Side, readonly number[]>>
   readonly maxHp?: Readonly<Record<Side, readonly number[]>>
+  readonly illusions?: Outcomes
 }
 
 /** The key of a battle script's Pokémon, the same for each ref to it: its side and team index. */

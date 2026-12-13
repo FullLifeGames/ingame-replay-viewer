@@ -11,125 +11,132 @@ import { POKEBW2 } from '../src/gen5/pokebw2-pin.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { BACKGROUND_SOURCES, ZONE_FILES } from './gen5-bw2-backgrounds.ts'
 import { FORM_FILES, FORM_RECORD_FILES } from './gen5-bw2-forms.ts'
+import { GROWTH_FILES } from './gen5-bw2-growth.ts'
 
 /** The pin lives in src/gen5/, where the page reads it too (#111). */
 export { POKEBW2 }
 
 /** Every file of pokebw2 that the generator (gen5-bw2.ts) and the moment script read, and no
- * other; a spec holds it equal to their reads. */
+ * other; a spec holds it equal to their reads. A species' data.json that the forms and the growth
+ * both read stands once. */
 export const POKEBW2_FILES: readonly string[] = [
-  'config/b2_us/arm9/overlays/ov167/symbols.txt',
-  'src/battle/btl_adapter.c',
-  'src/battle/btl_server_cmd.c',
-  'src/battle/btl_server.c',
-  'src/battle/btl_main.c',
-  // The client, for how far its cmdLimitTime lies before its actions (#175).
-  'src/battle/btl_client.c',
-  'include/battle/btl_action.h',
-  'include/battle/btl_adapter.h',
-  'include/battle/btl_server_cmd.h',
-  'include/battle/btl_server.h',
-  'include/battle/btl_main.h',
-  'include/battle/btl_client.h',
-  'include/battle/btl_pokeparam.h',
-  'res/field/events/aspertia_city.json',
-  'res/field/scripts/aspertia_city.s',
-  'res/field/events/route_20.json',
-  'generated/trainers.txt',
-  'src/field/script/trainer_script.c',
-  'res/text/system/0016.txt',
-  'res/text/system/0019.txt',
-  // The battle's set text bank, beside the standard one above (#107).
-  'res/text/system/0018.txt',
-  // The server's flow and the item handlers, for the damage kinds, the heal effect and the C that
-  // puts each of the backend's lines (#107).
-  'src/battle/btl_server_flow.c',
-  'src/battle/handler/item_handlers.c',
-  // The effects' numbers (#109): sleep's turns, the position of none, the abilities that act as
-  // their Pokémon comes in, and Focus Punch's effect.
-  'src/battle/btl_calc.c',
-  'include/battle/select/btl_pospoke.h',
-  'src/battle/handler/ability_handlers.c',
-  'src/battle/handler/move_handlers.c',
-  // The C that puts the effects' lines (#109): Stealth Rock's hit and the conditions' pickers.
-  'src/battle/handler/side_handlers.c',
-  'src/battle/handler/condition_effects.c',
-  // The position handlers, for the line of a Wish that comes true (#162).
-  'src/battle/handler/pos_handlers.c',
-  // Perish Song's move data, for the turns of its condition (#162).
-  'res/moves/perish_song/data.json',
-  // Wrap's move data and the conditions' makers, for the values of the conditions that last
-  // across turns (#162).
-  'res/moves/wrap/data.json',
-  'src/battle/battle_condition.c',
-  // The direct entry's (#97): symbols, link files, the boot, the structs and the constants.
-  'config/b2_us/arm9/symbols.txt',
-  'config/b2_us/arm9/overlays/ov162/symbols.txt',
-  'config/b2_us/arm9/overlays/ov167/delinks.txt',
-  'config/b2_us/arm9/overlays/ov012/delinks.txt',
-  'config/b2_us/arm9/overlays/ov027/delinks.txt',
-  'src/system/main.c',
-  'src/gfl/procsys.c',
-  'include/gfl/heap.h',
-  'include/gfl/overlay.h',
-  'include/gfl/sound.h',
-  'src/gfl/strbuf.c',
-  'include/system/btl_setup.h',
-  'include/system/regulation.h',
-  'include/system/pms_data.h',
-  'include/system/field_event.h',
-  'lib/nitro/include/nitro/math.h',
-  'include/pml/poke_party.h',
-  'include/pml/mail.h',
-  'include/save/player_info.h',
-  'include/save/config.h',
-  'include/battle/battle_proc.h',
-  'generated/trainer_classes.txt',
-  'src/system/printsys.c',
-  'src/system/btl_setup.c',
-  'include/constants/battle.h',
-  'generated/sound.txt',
-  // A Pokémon's data format (#97): the cipher and the block table, the constants and the lists.
-  'src/system/poke_tool.c',
-  'include/constants/pokemon.h',
-  'include/constants/language.h',
-  'include/constants/version.h',
-  'generated/species.txt',
-  'generated/moves.txt',
-  'generated/items.txt',
-  'generated/abilities.txt',
-  'generated/natures.txt',
-  // The characters the battle view's two fonts draw (#106).
-  'res/fonts/font/00/font.json',
-  'res/fonts/font/02/font.json',
-  // The battle view's text box (#118): the text work's root, the view's core and its string buffer,
-  // and the message window.
-  'src/battle/btl_string.c',
-  'src/battle/btlv_core.c',
-  'include/battle/btlv.h',
-  'src/battle/btlv_scu.c',
-  'include/gfl/bmpwin.h',
-  // The battle's gauge (#137): the effects' symbols and work, the gauges, the sprite positions,
-  // the cell actor and NitroSystem's renderer, OAM modes and fixed point.
-  'config/b2_us/arm9/overlays/ov168/symbols.txt',
-  'src/moveeffect/btlv_effect.c',
-  'src/battle/graphic/btlv_gauge.c',
-  'include/battle/graphic/btlv_mcss.h',
-  'include/gfl/clact.h',
-  'lib/nnsys/include/nnsys/g2d.h',
-  'lib/nitro/include/nitro/gx.h',
-  'lib/nitro/include/nitro/fx.h',
-  // The battle view's stage (#182): its grounds and their SRT matrices.
-  'src/battle/graphic/btlv_stage.c',
-  'include/gfl/g3d.h',
-  // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
-  // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
-  ...Object.values(FORM_FILES),
-  // The battle backgrounds (#144, #161): the background table, its backdrops and grounds, the terrain
-  // of each tile class, the seasons, the zone list, the setups of special battles, and the file of
-  // each zone that names a background of the set, computed from the set.
-  ...Object.values(BACKGROUND_SOURCES),
-  ...Object.values(ZONE_FILES),
+  ...new Set([
+    'config/b2_us/arm9/overlays/ov167/symbols.txt',
+    'src/battle/btl_adapter.c',
+    'src/battle/btl_server_cmd.c',
+    'src/battle/btl_server.c',
+    'src/battle/btl_main.c',
+    // The client, for how far its cmdLimitTime lies before its actions (#175).
+    'src/battle/btl_client.c',
+    'include/battle/btl_action.h',
+    'include/battle/btl_adapter.h',
+    'include/battle/btl_server_cmd.h',
+    'include/battle/btl_server.h',
+    'include/battle/btl_main.h',
+    'include/battle/btl_client.h',
+    'include/battle/btl_pokeparam.h',
+    'res/field/events/aspertia_city.json',
+    'res/field/scripts/aspertia_city.s',
+    'res/field/events/route_20.json',
+    'generated/trainers.txt',
+    'src/field/script/trainer_script.c',
+    'res/text/system/0016.txt',
+    'res/text/system/0019.txt',
+    // The battle's set text bank, beside the standard one above (#107).
+    'res/text/system/0018.txt',
+    // The server's flow and the item handlers, for the damage kinds, the heal effect and the C that
+    // puts each of the backend's lines (#107).
+    'src/battle/btl_server_flow.c',
+    'src/battle/handler/item_handlers.c',
+    // The effects' numbers (#109): sleep's turns, the position of none, the abilities that act as
+    // their Pokémon comes in, and Focus Punch's effect.
+    'src/battle/btl_calc.c',
+    'include/battle/select/btl_pospoke.h',
+    'src/battle/handler/ability_handlers.c',
+    'src/battle/handler/move_handlers.c',
+    // The C that puts the effects' lines (#109): Stealth Rock's hit and the conditions' pickers.
+    'src/battle/handler/side_handlers.c',
+    'src/battle/handler/condition_effects.c',
+    // The position handlers, for the line of a Wish that comes true (#162).
+    'src/battle/handler/pos_handlers.c',
+    // Perish Song's move data, for the turns of its condition (#162).
+    'res/moves/perish_song/data.json',
+    // Wrap's move data and the conditions' makers, for the values of the conditions that last
+    // across turns (#162).
+    'res/moves/wrap/data.json',
+    'src/battle/battle_condition.c',
+    // The direct entry's (#97): symbols, link files, the boot, the structs and the constants.
+    'config/b2_us/arm9/symbols.txt',
+    'config/b2_us/arm9/overlays/ov162/symbols.txt',
+    'config/b2_us/arm9/overlays/ov167/delinks.txt',
+    'config/b2_us/arm9/overlays/ov012/delinks.txt',
+    'config/b2_us/arm9/overlays/ov027/delinks.txt',
+    'src/system/main.c',
+    'src/gfl/procsys.c',
+    'include/gfl/heap.h',
+    'include/gfl/overlay.h',
+    'include/gfl/sound.h',
+    'src/gfl/strbuf.c',
+    'include/system/btl_setup.h',
+    'include/system/regulation.h',
+    'include/system/pms_data.h',
+    'include/system/field_event.h',
+    'lib/nitro/include/nitro/math.h',
+    'include/pml/poke_party.h',
+    'include/pml/mail.h',
+    'include/save/player_info.h',
+    'include/save/config.h',
+    'include/battle/battle_proc.h',
+    'generated/trainer_classes.txt',
+    'src/system/printsys.c',
+    'src/system/btl_setup.c',
+    'include/constants/battle.h',
+    'generated/sound.txt',
+    // A Pokémon's data format (#97): the cipher and the block table, the constants and the lists.
+    'src/system/poke_tool.c',
+    'include/constants/pokemon.h',
+    'include/constants/language.h',
+    'include/constants/version.h',
+    'generated/species.txt',
+    'generated/moves.txt',
+    'generated/items.txt',
+    'generated/abilities.txt',
+    'generated/natures.txt',
+    // The characters the battle view's two fonts draw (#106).
+    'res/fonts/font/00/font.json',
+    'res/fonts/font/02/font.json',
+    // The battle view's text box (#118): the text work's root, the view's core and its string buffer,
+    // and the message window.
+    'src/battle/btl_string.c',
+    'src/battle/btlv_core.c',
+    'include/battle/btlv.h',
+    'src/battle/btlv_scu.c',
+    'include/gfl/bmpwin.h',
+    // The battle's gauge (#137): the effects' symbols and work, the gauges, the sprite positions,
+    // the cell actor and NitroSystem's renderer, OAM modes and fixed point.
+    'config/b2_us/arm9/overlays/ov168/symbols.txt',
+    'src/moveeffect/btlv_effect.c',
+    'src/battle/graphic/btlv_gauge.c',
+    'include/battle/graphic/btlv_mcss.h',
+    'include/gfl/clact.h',
+    'lib/nnsys/include/nnsys/g2d.h',
+    'lib/nitro/include/nitro/gx.h',
+    'lib/nitro/include/nitro/fx.h',
+    // The battle view's stage (#182): its grounds and their SRT matrices.
+    'src/battle/graphic/btlv_stage.c',
+    'include/gfl/g3d.h',
+    // The forms (#140): forms.json, the data.json of each species with formes in @pkmn's Gen 5 data
+    // and the record of each forme (#158), computed from @pkmn, so no species name stands here.
+    ...Object.values(FORM_FILES),
+    // The growth rates (#199): the table of experience and the data.json of each base species of
+    // @pkmn's Gen 5 data, by the folder its constant gives.
+    ...Object.values(GROWTH_FILES),
+    // The battle backgrounds (#144, #161): the background table, its backdrops and grounds, the terrain
+    // of each tile class, the seasons, the zone list, the setups of special battles, and the file of
+    // each zone that names a background of the set, computed from the set.
+    ...Object.values(BACKGROUND_SOURCES),
+    ...Object.values(ZONE_FILES),
+  ]),
 ]
 
 /** Reads one file of pokebw2 by its path inside the checkout. */

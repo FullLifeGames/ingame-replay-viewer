@@ -11,7 +11,8 @@
 // places of the battle's gauge that hide the near box's HP numbers (#137), the form of each
 // forme (#140), a move's switch, the abilities at a move's no-effect check, the moves whose type the
 // server sets in battle, the moves Sticky Hold takes out and the move line's rule (#142), the
-// player's answer to a menu (#175), and the places of the stage that hide a film set's disc (#182).
+// player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), and
+// each species' growth rate with the experience of each rate by level (#199).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
 // fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
 // and under textBox for the lines the text box prints, both read from the same source;
@@ -54,6 +55,7 @@ import { GAUGE_SOURCES, gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { checkBackendLines } from './gen5-bw2-lines.ts'
 import { FONT_SOURCES, fontNumbers } from './gen5-bw2-font.ts'
 import { FORM_FILES, formNumbers } from './gen5-bw2-forms.ts'
+import { GROWTH_FILES, growthOfSources } from './gen5-bw2-growth.ts'
 import { ROUTE_MAP, routePlaces } from './gen5-bw2-field.ts'
 import { PKM_SOURCES, pkmNumbers } from './gen5-bw2-pkm.ts'
 import { parseArgFormats, parseMessageRules } from './gen5-bw2-put.ts'
@@ -203,6 +205,7 @@ const SOURCES = {
 type Sources = Record<keyof typeof SOURCES, string> & {
   bootLinks: Record<string, string>
   formFiles: Record<string, string>
+  growthFiles: Record<string, string>
   backgrounds: BackgroundInput
 }
 
@@ -217,9 +220,16 @@ export function readSources(read: Pokebw2Read): Sources {
     ...readAll(read, SOURCES),
     bootLinks: readAll(read, BOOT_LINKS),
     formFiles: readAll(read, FORM_FILES),
+    growthFiles: readAll(read, GROWTH_FILES),
     backgrounds: { ...readAll(read, BACKGROUND_SOURCES), zones: readAll(read, ZONE_FILES) },
   } as Sources
 }
+
+/** What @pkmn's species and pokebw2's folders give: each forme's form and each species' growth. */
+const speciesNumbers = (sources: Sources) => ({
+  forms: formNumbers(sources.formFiles),
+  growth: growthOfSources(sources),
+})
 
 function parse(sources: Sources): Bw2Numbers {
   const { adapterC, queueC, queueH } = sources
@@ -277,7 +287,7 @@ function parse(sources: Sources): Bw2Numbers {
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
     stage: stageNumbers(sources),
-    forms: formNumbers(sources.formFiles),
+    ...speciesNumbers(sources),
     action: actionNumbers(sources),
   }
 }

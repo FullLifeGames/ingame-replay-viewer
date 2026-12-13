@@ -53,6 +53,16 @@ describe('followOrder', () => {
     expect(followOrder([1, 0], script(sentIn('far', 0)), 'far')).toEqual([0, 1])
   })
 
+  // Scene: a double. Both leads come in, then one Pokémon comes in on the right and one on the left.
+  it('swaps the place that each send-in of a double names', () => {
+    const at = (position: string, index: number) => ({
+      kind: 'switchIn',
+      who: { side: 'near', index, position },
+    })
+    const events = script(at('left', 2), at('right', 0), at('right', 3), at('left', 0))
+    expect(followOrder(first, events, 'near')).toEqual([0, 3, 1, 2])
+  })
+
   it('refuses a send-in of a Pokémon the order lacks', () => {
     expect(() => followOrder(first, script(sentIn('near', 7)), 'near')).toThrow('no slot')
   })

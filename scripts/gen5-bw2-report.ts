@@ -142,6 +142,10 @@ function gaugeCheck(gauge: GaugeNumbers): string {
 const FORMS_CHECKED =
   "forms checked: each species' count and each record's contents against @pkmn's Gen 5 formes"
 
+/** The generator has held each base species' folder to its constant and each rate's list to a rise
+ * with the level (#199), or thrown. */
+const GROWTH_CHECKED = 'growth checked: each base species has a rate, each rate a rising list'
+
 /** The report for a public log: the pin, the count of the symbols it looked up by our own names,
  * and the two checks, and no number of pokebw2: no address, offset, value or size. Each of
  * pokebw2's lists runs from 0, so a list's size would give away its last entry's number. */
@@ -160,6 +164,7 @@ export function quietLines(numbers: Bw2Numbers): string[] {
     textBoxCheck(numbers.textBox, numbers.font.chars),
     gaugeCheck(numbers.gauge),
     FORMS_CHECKED,
+    GROWTH_CHECKED,
   ]
 }
 

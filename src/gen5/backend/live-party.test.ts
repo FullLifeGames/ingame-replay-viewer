@@ -18,6 +18,8 @@ import { refusalOf } from './live-refusal'
 
 const FORMAT = pkmFormat(REPLAY_NUMBERS)
 const { chars } = REPLAY_NUMBERS.font
+const EXP = REPLAY_NUMBERS.growth.exp
+const RATES = REPLAY_NUMBERS.growth.rates
 const FULL = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 }
 const NONE = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
 
@@ -65,7 +67,7 @@ const writtenOf = (mons: readonly PartyMon[]): WrittenPkm[] =>
 /** The near party of a battle of `near` against FOES, as written. */
 function nearOf(near: PokemonSet[]) {
   const { script, request } = startedBattle({ p1: near, p2: FOES })
-  const teams = liveTeams(script, request, chars)
+  const teams = liveTeams(script, request, REPLAY_NUMBERS)
   return { request, mons: teams.parties.near, written: writtenOf(teams.parties.near) }
 }
 
@@ -137,31 +139,35 @@ describe('the near party from the request', () => {
     expect(mons.map(({ nature }) => nature)).toEqual(['Bold', 'Timid', 'Modest', 'Hardy'])
   })
 
-  it('reaches level 100 by experience, whatever the growth rate', () => {
-    const { written } = nearOf([ROTOM, SHEDINJA])
-    // Each growth rate's experience at level n, from the games' formulas, at level 100.
-    const n = 100
-    const thresholds = [
-      (n ** 3 * (160 - n)) / 100,
-      (4 * n ** 3) / 5,
-      n ** 3,
-      (6 / 5) * n ** 3 - 15 * n ** 2 + 100 * n - 140,
-      (5 * n ** 3) / 4,
-      (n ** 3 * (n / 2 + 32)) / 50,
-    ]
-    for (const one of written) {
-      for (const threshold of thresholds) expect(one.exp).toBeGreaterThanOrEqual(threshold)
-    }
-  })
-
-  it('refuses a near member below level 100 by name', () => {
-    const low = setOf('Blissey', ['Soft-Boiled'], { name: 'Egg', level: 50 })
-    const { script, request } = startedBattle({ p1: [ROTOM, low], p2: FOES })
-    expect(refusalOf(() => liveTeams(script, request, chars))).toEqual({
-      kind: 'level',
+  // Scene: the near team brings a Blissey at level 50; the game computes the level from the
+  // experience of the species' growth rate.
+  it('writes the experience of a member’s level by its species’ rate', () => {
+    const low = setOf('Blissey', ['Soft-Boiled'], {
       name: 'Egg',
       level: 50,
+      ability: 'Natural Cure',
     })
+    const { mons, written } = nearOf([ROTOM, low, SHEDINJA])
+    expect(mons.map(({ level }) => level)).toEqual([100, 50, 100])
+    const lists = ['rotom', 'blissey', 'shedinja'].map((id) => EXP[RATES[id] ?? ''])
+    expect(written.map(({ exp }) => exp)).toEqual([
+      lists[0]?.[100],
+      lists[1]?.[50],
+      lists[2]?.[100],
+    ])
+    expect(written[1]?.level).toBe(50)
+  })
+
+  // Scene: a forme has no rate of its own; Rotom-Wash takes Rotom's.
+  it('gives a forme its base species’ rate', () => {
+    const { written } = nearOf([ROTOM])
+    expect(written[0]?.exp).toBe(EXP[RATES.rotom ?? '']?.[100])
+  })
+
+  it('throws by species on a species the growth numbers lack', () => {
+    const { script, request } = startedBattle({ p1: [ROTOM], p2: FOES })
+    const numbers = { ...REPLAY_NUMBERS, growth: { ...REPLAY_NUMBERS.growth, rates: {} } }
+    expect(() => liveTeams(script, request, numbers)).toThrow(/Rotom/)
   })
 
   // Scene: the request names a move that Gen 5 lacks, which a custom rule could let in.
@@ -170,19 +176,19 @@ describe('the near party from the request', () => {
     const [rotom] = request.side.pokemon
     const odd = rotom && { ...rotom, moves: ['moonblast' as ID, ...rotom.moves.slice(1)] }
     const doctored = { ...request, side: { ...request.side, pokemon: odd ? [odd] : [] } }
-    expect(refusalOf(() => liveTeams(script, doctored, chars))).toEqual({
+    expect(refusalOf(() => liveTeams(script, doctored, REPLAY_NUMBERS))).toEqual({
       kind: 'move',
       id: 'moonblast',
     })
   })
 
-  it('refuses a near member whose ability is Illusion by name', () => {
+  // Scene: the game disguises the player's Zoroark itself, from the ability the party holds (#199).
+  it('writes Illusion for a near Zoroark', () => {
     const fox = setOf('Zoroark', ['Night Daze'], { name: 'Fox', ability: 'Illusion' })
     const { script, request } = startedBattle({ p1: [ROTOM, fox], p2: FOES })
-    expect(refusalOf(() => liveTeams(script, request, chars))).toEqual({
-      kind: 'illusion',
-      name: 'Fox',
-    })
+    const { near } = liveTeams(script, request, REPLAY_NUMBERS).parties
+    expect(near.map(({ ability }) => ability)).toEqual(['Levitate', 'Illusion'])
+    expect(writtenOf(near)[1]?.ability).toBe(gen5Ability('Illusion'))
   })
 })
 
@@ -191,7 +197,7 @@ describe('the near party from the request', () => {
 describe('the far party from Team Preview', () => {
   it('holds no ability for a foe’s Pokémon until the log shows one', () => {
     const { script, request } = startedBattle({ p1: [ROTOM], p2: FOES })
-    const far = liveTeams(script, request, chars).parties.far
+    const far = liveTeams(script, request, REPLAY_NUMBERS).parties.far
     expect(far.map(({ species, ability }) => [species, ability])).toEqual([
       ['Politoed', 'Drizzle'],
       ['Ferrothorn', undefined],
@@ -207,14 +213,16 @@ describe('the far party from Team Preview', () => {
     const { script, request } = startedBattle({ p1: [ROTOM], p2: FOES })
     const unpreviewed: { -readonly [K in keyof BattleScript]: BattleScript[K] } = { ...script }
     delete unpreviewed.preview
-    expect(refusalOf(() => liveTeams(unpreviewed, request, chars))).toEqual({ kind: 'preview' })
+    expect(refusalOf(() => liveTeams(unpreviewed, request, REPLAY_NUMBERS))).toEqual({
+      kind: 'preview',
+    })
   })
 
   it('writes the foe lead first with its nickname, the rest in preview order by species', () => {
     const arceus = setOf('Arceus-Fire', ['Judgment'], { item: 'Flame Plate', ability: 'Multitype' })
     const p2 = [FERROTHORN, arceus, POLITOED, setOf('Blissey', ['Soft-Boiled'])]
     const { script, request } = startedBattle({ p1: [ROTOM], p2 }, { leads: { p1: 1, p2: 3 } })
-    const far = liveTeams(script, request, chars).parties.far
+    const far = liveTeams(script, request, REPLAY_NUMBERS).parties.far
     expect(far.map(({ species, name, nicknamed }) => [species, name, nicknamed])).toEqual([
       ['Politoed', 'Toad', true],
       ['Ferrothorn', 'Ferrothorn', false],

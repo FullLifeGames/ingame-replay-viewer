@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Gen9Game } from '../src/gen3/live-sim-testing.ts'
 import { RELAY_KEYS, RELAY_VERSION } from '../src/live/relay.ts'
-import { practiceActor, RUN_TEAM, storedIn } from './live-emerald-practice-picks.ts'
+import { hasEnded, practiceActor, RUN_TEAM, storedIn } from './live-emerald-practice-picks.ts'
 import { DEFAULT_SEED } from './live-emerald-practice-options.ts'
 import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
@@ -11,6 +11,18 @@ import { packedTeams } from './live-teams.ts'
 
 /** Twelve whole battles take about 5 s on a free machine, and more beside other specs. */
 const BATTLES_MS = 60_000
+
+// Scene: the Emerald run's end lines come from the battle's one end rule (src/live/battle.ts).
+describe('hasEnded', () => {
+  it('says a win and a tie, with or without the second pipe, and nothing else', () => {
+    expect(['|win|Bob', '|tie', '|tie|'].map(hasEnded)).toEqual([true, true, true])
+    expect(['|turn|3', '|-damage|p1a: A|0 fnt', '|move|p1a: A|Tie|p2a: B'].map(hasEnded)).toEqual([
+      false,
+      false,
+      false,
+    ])
+  })
+})
 
 const bare = (choice: string) => choice.replace(/\|.*$/, '')
 

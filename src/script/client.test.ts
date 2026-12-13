@@ -160,21 +160,71 @@ describe('a disguise beside the Pokémon it copies in a double', () => {
 })
 
 describe('two alike in Team Preview', () => {
-  const team = preview('Blissey, F', 'Blissey, F', 'Skarmory, M')
+  const team = [...preview('Blissey, F', 'Blissey, F', 'Skarmory, M'), '|teamsize|p2|3']
 
-  // Scene: Bob's two Blissey carry no nickname; the second comes in after the first fainted.
-  it('refuses the second by name from Gen 5 on, since the log names both the same way', () => {
+  const second = [
+    '|switch|p2a: Blissey|Blissey, F|100/100',
+    '|faint|p2a: Blissey',
+    '|switch|p2a: Blissey|Blissey, F|100/100',
+  ]
+
+  // Scene: Bob's two Blissey carry no nickname; the second comes in after the first fainted. Team
+  // Preview shows the whole team and no member can have Illusion, so the log shows no third.
+  it('plays the second as its own team member where no member can have Illusion (#199)', () => {
+    const script = build(...['|gen|7', ...team, '|start', FOE], ...second)
+
+    expect(bobs(script)).toEqual(['Blissey', 'Blissey', 'Skarmory'])
+    expect(script.events.at(-1)).toMatchObject({ kind: 'switchIn', who: { side: 'far', index: 1 } })
+  })
+
+  // Scene: Bob's team holds a Zoroark, whose disguise could show the fainted Blissey again.
+  it('refuses the second by name where a member can have Illusion', () => {
     const log = [
-      ...['|gen|7', ...team, '|start', FOE],
-      '|switch|p2a: Blissey|Blissey, F|100/100',
-      '|faint|p2a: Blissey',
-      '|switch|p2a: Blissey|Blissey, F|100/100',
+      ...[
+        '|gen|7',
+        ...preview('Blissey, F', 'Blissey, F', 'Zoroark, M'),
+        '|teamsize|p2|3',
+        '|start',
+        FOE,
+      ],
+      ...second,
     ]
 
     expect(() => build(...log)).toThrow(AlikeRefusal)
     expect(() => build(...log)).toThrow(
-      /^line 14: two Pokémon of one team show the same name and details/,
+      /^line 15: two Pokémon of one team show the same name and details/,
     )
+  })
+
+  // Scene: the log shows two of a team of six; Team Preview does not show the whole team.
+  it('refuses the second by name where Team Preview is off', () => {
+    const log = [
+      ...['|gen|7', ...preview('Blissey, F', 'Blissey, F', 'Skarmory, M'), '|teamsize|p2|6'],
+      ...['|start', FOE, ...second],
+    ]
+
+    expect(() => build(...log)).toThrow(AlikeRefusal)
+  })
+
+  // Scene: the format has the Species Clause, which the client enforces by dropping one of two.
+  it('refuses the second by name under the Species Clause', () => {
+    const log = [...['|gen|7', CLAUSE, ...team, '|start', FOE], ...second]
+
+    expect(() => build(...log)).toThrow(AlikeRefusal)
+  })
+
+  // Scene: both Blissey stand side by side in a double.
+  it('plays the second beside the first in a double', () => {
+    const script = build(
+      ...['|gen|7', '|gametype|doubles', ...team, '|start', FOE],
+      '|switch|p2a: Blissey|Blissey, F|100/100',
+      '|switch|p2b: Blissey|Blissey, F|100/100',
+    )
+
+    expect(script.events.at(-1)).toMatchObject({
+      kind: 'switchIn',
+      who: { side: 'far', index: 1, position: 'right' },
+    })
   })
 
   // Scene: the same, but each Blissey has a nickname of its own.

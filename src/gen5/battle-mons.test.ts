@@ -6,7 +6,6 @@ import {
   findServers,
   partyMons,
   partySlotsAt,
-  singleBattlePos,
   slotAddress,
 } from './battle-mons'
 import { BATTLE, ONE_CLIENT_TWICE, SWAPPED_SINGLE } from './battle-mons.fixtures'
@@ -172,17 +171,17 @@ describe('partySlotsAt', () => {
 // Scene: the moment's positions follow the single battle's setup, not the client ID. Both setups
 // are invented: in the three clients' one, client 0 stands at position 1, client 1 at 2 and
 // client 2 at 0; the other holds three clients with the first two swapped.
-describe('singleBattlePos', () => {
+describe('battlePos in a single', () => {
   it("puts each client's Pokémon at the position its setup gives it", () => {
-    expect([0, 1, 2].map((client) => singleBattlePos(BATTLE.single, client))).toEqual([1, 2, 0])
-    expect([0, 1, 2].map((client) => singleBattlePos(SWAPPED_SINGLE, client))).toEqual([1, 0, 2])
+    expect([0, 1, 2].map((client) => battlePos(BATTLE.single, client, 0))).toEqual([1, 2, 0])
+    expect([0, 1, 2].map((client) => battlePos(SWAPPED_SINGLE, client, 0))).toEqual([1, 0, 2])
   })
 
   it('refuses a client outside the count', () => {
-    expect(() => singleBattlePos(SWAPPED_SINGLE, 3)).toThrow(/no such client/)
-    expect(() => singleBattlePos(SWAPPED_SINGLE, -1)).toThrow(/no such client/)
-    expect(() => singleBattlePos(SWAPPED_SINGLE, 0.5)).toThrow(/no such client/)
-    expect(() => singleBattlePos(ONE_CLIENT_TWICE, 0)).toThrow(/no such client/)
+    expect(() => battlePos(SWAPPED_SINGLE, 3, 0)).toThrow(/no such client/)
+    expect(() => battlePos(SWAPPED_SINGLE, -1, 0)).toThrow(/no such client/)
+    expect(() => battlePos(SWAPPED_SINGLE, 0.5, 0)).toThrow(/no such client/)
+    expect(() => battlePos(ONE_CLIENT_TWICE, 0, 0)).toThrow(/no such client/)
   })
 })
 
@@ -194,10 +193,6 @@ describe('battlePos', () => {
     expect([0, 1].map((index) => battlePos(BATTLE.double, 2, index))).toEqual([0, 4])
     expect([0, 1].map((index) => battlePos(BATTLE.double, 0, index))).toEqual([1, 3])
     expect([0, 1].map((index) => battlePos(BATTLE.double, 1, index))).toEqual([2, 5])
-  })
-
-  it("gives a single's one position as singleBattlePos does", () => {
-    expect([0, 1, 2].map((client) => battlePos(BATTLE.single, client, 0))).toEqual([1, 2, 0])
   })
 
   it('refuses a third position, a client outside the count and an index that is no whole number', () => {

@@ -1,7 +1,7 @@
 // Helpers for the specs of live play on the Gen 5 page: a fake hook and main RAM, and a battle of
 // @pkmn/sim that feeds the page the first player's messages. The numbers come in from the spec,
 // which keeps its invented numbers under the typed-literal check.
-import { LIVE_TEAMS, LiveGame } from '../../gen5/backend/live-testing'
+import { LIVE_TEAMS, LiveGame, type setOf } from '../../gen5/backend/live-testing'
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
 import type { Bw2Numbers, Bw2Symbol } from '../../gen5/bw2-numbers'
 import { ENTRY, ROUTINE } from '../../gen5/direct-entry.fixtures'
@@ -81,13 +81,20 @@ function fakeHook() {
 export const planNames = (plan: RunPlan | undefined) =>
   plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
 
+/** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams and
+ * format. */
+interface PageOptions extends Partial<Pick<LiveDeps, 'disc'>> {
+  readonly teams?: Readonly<Record<'p1' | 'p2', ReturnType<typeof setOf>[]>>
+  readonly format?: string
+}
+
 /** A page with a fake hook and main RAM, and a battle of @pkmn/sim that feeds it p1's messages in
- * `room`. `chosen` holds each choice the page handed to `chose`; `more` adds the page's option. */
+ * `room`. `chosen` holds each choice the page handed to `chose`; `more` sets the rest. */
 export function livePage(
   numbers: Bw2Numbers,
   room: string,
   addresses: LiveAddresses,
-  more: Pick<LiveDeps, 'disc'> = { disc: () => 'shown' },
+  { disc = () => 'shown', teams = LIVE_TEAMS, format }: PageOptions = {},
 ) {
   const { adapters, adapter, actions } = addresses
   const { hook, plans, end, atPick } = fakeHook()
@@ -104,23 +111,23 @@ export function livePage(
     chose: (choice) => {
       chosen.push(choice)
     },
-    ...more,
+    disc,
   })
-  const game = new LiveGame(LIVE_TEAMS)
+  const game = new LiveGame(teams, format)
   let fed = 0
   const feed = () => {
     for (const text of game.messages.p1.slice(fed)) live.receive(room, text)
     fed = game.messages.p1.length
   }
-  /** The client answered with the action word `word` at the actions' address. */
-  const answer = (word: number) => {
-    ram.set(adapter + 0x0c, 8)
+  /** The client answered with the action words `words` from the actions' address on. */
+  const answer = (...words: number[]) => {
+    ram.set(adapter + 0x0c, 8 * words.length)
     ram.set(adapter + 0x10, actions)
-    ram.set(actions + 4, word)
+    for (const [at, word] of words.entries()) ram.set(actions + 8 * at + 4, word)
   }
-  /** The client answered with `word`, and the run in hand ended. */
-  const pick = (word: number) => {
-    answer(word)
+  /** The client answered with `words`, and the run in hand ended. */
+  const pick = (...words: number[]) => {
+    answer(...words)
     end()
   }
   const turn = (p1: string, p2 = 'move 1') => {
@@ -142,7 +149,7 @@ export async function enteringPage(
   numbers: Bw2Numbers,
   room: string,
   addresses: LiveAddresses,
-  more: Pick<LiveDeps, 'disc'> = { disc: () => 'shown' },
+  more: PageOptions = {},
 ) {
   const page = livePage(numbers, room, addresses, more)
   if (!(await page.live.load())) throw new Error('the build files did not load')

@@ -1,17 +1,23 @@
 // The runs of live play in Black 2 (#177), each queued from the next frame: the hold of the server
 // once the direct entry stands at the battle's first menu, which belongs to the game; a round of
-// new blocks, the front's PP and the menu the request asks for; and the close of a menu the
+// new blocks, the PP of the Pokémon in place and the menu the request asks for; and the close of a menu the
 // Showdown tab answered first. A person decides at the menu, so its wait has no limit (D8). The
 // first menu's client is unknown until an answer points at it, so the page closes that menu by
 // keys (D6) and later ones through cmdLimitTime (menu.ts). Pure: no Node, no DOM; every number
 // comes from build/gen5/bw2.json.
 import { holdWrites } from './adapter.ts'
+import type { Gen5Replay } from './backend/replay.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
 import type { RunPlan } from './hook.ts'
 import { type Button, mark, type MacroStep, press, wait } from './macro.ts'
+import { firstPresses } from './live-first.ts'
+import { gridKeys } from './live-grid.ts'
 import { closeMenu, type Menu, openMenu, refusalBlocks, reopenable } from './menu.ts'
 import { answered, type BlockSetup, blockSteps } from './replay-plan.ts'
 import type { ServerCommand } from './server-cmd.ts'
+
+/** Whether each side has one Pokémon in place or two. */
+type BattleStyle = Gen5Replay['style']
 
 /** The name of the wait for the player's pick. */
 export const PICK = 'pick'
@@ -20,17 +26,42 @@ const CLOSE_LIMIT = 600
 /** Frames after a key, and after an A that opens the next screen (the spike's, #175). */
 const KEY_FRAMES = 30
 const SCREEN_FRAMES = 150
-/** The keys that close the battle's first menu (D6): B twice back to its first screen, then X to
- * wake the cursor, FIGHT, and the first move. */
-const FIRST_CLOSE_KEYS: readonly Button[] = ['B', 'B', 'X', 'Up', 'A', 'X', 'Up', 'Left', 'A']
+/** X to wake the cursor, then FIGHT. */
+const FIGHT_KEYS: readonly Button[] = ['X', 'Up', 'A']
+/** The keys to a screen's first button, as the cursor's memory leaves it: X wakes the cursor, Up
+ * and Left lead to the first button (a double's moves or targets: it may stand on the lower row or
+ * on the way back). */
+const HOME_KEYS: readonly Button[] = ['X', 'Up', 'Up', 'Left']
+/** The keys for one Pokémon of a double: FIGHT, its move, and a target, which the game asks for at
+ * every move. */
+const eachKeys = (slot: number): Button[] => [
+  ...FIGHT_KEYS,
+  ...HOME_KEYS,
+  ...gridKeys(slot),
+  'A',
+  ...HOME_KEYS,
+  'A',
+]
+/** B back to the battle's first screen: in a double the player may stand as deep as a move's page
+ * of the second Pokémon, eight B's from the first one's first screen, where a further B does
+ * nothing (#199). */
+const BACK_KEYS: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)
+/** The keys that close the battle's first menu (D6) of `style`: B back to its first screen, then
+ * the first move. A double's presses come from its request (`firstPresses`). */
+const firstCloseKeys = (style: BattleStyle, first: readonly number[]): Button[] =>
+  style === 'single'
+    ? ['B', 'B', ...FIGHT_KEYS, 'X', 'Up', 'Left', 'A']
+    : [...BACK_KEYS, ...first.flatMap(eachKeys)]
 
-/** What a round plays: a line of ours first, the new blocks, then for a menu the front's PP, a
- * block per move, and the menu itself. */
+/** What a round plays: a line of ours first, the new blocks, then for a menu the PP of the
+ * Pokémon in place, a block per move, and the menu itself, a party list with the battle positions it
+ * fills (`fillPositions`). */
 export interface Round {
   readonly print?: string | undefined
   readonly blocks: readonly Parameters<typeof blockSteps>[1][]
   readonly pp?: readonly (readonly ServerCommand[])[] | undefined
   readonly menu?: Menu | undefined
+  readonly fill?: readonly number[] | undefined
 }
 
 /** A run from the next frame that logs no values: the page reads what it needs at the run's
@@ -67,12 +98,17 @@ export function pickStep(plan: RunPlan): number | undefined {
 }
 
 /** The run once the entry ended: the hold at once, then the wait for the pick at the battle's
- * first menu, or that menu's close by keys when the battle `movedOn` while the entry ran: the
- * Showdown tab answered, or the battle ended. */
-export function holdRun(numbers: Bw2Numbers, adapter: number, movedOn = false): RunPlan {
+ * first menu, or that menu's close by keys in a battle of style `movedOn` that moved on while the
+ * entry ran: the Showdown tab answered, or the battle ended. */
+export function holdRun(
+  numbers: Bw2Numbers,
+  adapter: number,
+  movedOn?: BattleStyle,
+  first?: readonly number[],
+): RunPlan {
   const setup = setupOf(numbers, adapter)
   const hold: MacroStep = { kind: 'write', name: 'hold', writes: holdWrites(numbers, adapter) }
-  const then = movedOn ? firstCloseRun(numbers, adapter).steps : pickSteps(setup)
+  const then = movedOn ? firstCloseRun(numbers, adapter, movedOn, first).steps : pickSteps(setup)
   return planOf([hold, ...then])
 }
 
@@ -83,11 +119,11 @@ function printSteps(numbers: Bw2Numbers, setup: BlockSetup, print: string): Macr
   return blocks.flatMap((block) => blockSteps(setup, block, numbers.textBox))
 }
 
-/** A round: the line of ours, the blocks, and for a menu the front's PP and the menu's command,
+/** A round: the line of ours, the blocks, and for a menu the PP and the menu's command,
  * then the wait for the pick. */
 export function roundRun(numbers: Bw2Numbers, adapter: number, round: Round): RunPlan {
   const setup = setupOf(numbers, adapter)
-  const { print, blocks, pp, menu } = round
+  const { print, blocks, pp, menu, fill } = round
   const steps = [
     ...(print === undefined ? [] : printSteps(numbers, setup, print)),
     ...blocks.flatMap((block) => blockSteps(setup, block, numbers.textBox)),
@@ -96,7 +132,7 @@ export function roundRun(numbers: Bw2Numbers, adapter: number, round: Round): Ru
     for (const [i, commands] of (pp ?? []).entries()) {
       steps.push(...blockSteps(setup, { name: `pp${String(i + 1)}`, commands }))
     }
-    const open = openMenu(numbers, adapter, menu)
+    const open = openMenu(numbers, adapter, { menu, fill })
     steps.push({ kind: 'write', name: `menu-${menu}`, writes: open }, ...pickSteps(setup))
   }
   return planOf(steps)
@@ -124,11 +160,18 @@ export function closeRun(numbers: Bw2Numbers, adapter: number, actions: number):
   ])
 }
 
-/** The close of the battle's first menu by keys, each alone, then the wait for the answer. */
-export function firstCloseRun(numbers: Bw2Numbers, adapter: number): RunPlan {
-  const keys = FIRST_CLOSE_KEYS.flatMap((key, i) => [
+/** The close of the first menu of a battle of `style` by keys, each alone, then the wait for the
+ * answer. `first` is a double's press for each Pokémon whose menu the game shows. */
+export function firstCloseRun(
+  numbers: Bw2Numbers,
+  adapter: number,
+  style: BattleStyle = 'single',
+  first: readonly number[] = firstPresses(undefined),
+): RunPlan {
+  const all = firstCloseKeys(style, first)
+  const keys = all.flatMap((key, i) => [
     press(key),
-    wait(key === 'A' && i < FIRST_CLOSE_KEYS.length - 1 ? SCREEN_FRAMES : KEY_FRAMES),
+    wait(key === 'A' && i < all.length - 1 ? SCREEN_FRAMES : KEY_FRAMES),
   ])
   return planOf([...keys, closedStep(setupOf(numbers, adapter)), mark('first-closed')])
 }

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import { adapterWrites } from '../src/gen5/adapter.ts'
 import { battleRefs } from '../src/gen5/battle-check.ts'
-import { singleBattlePos } from '../src/gen5/battle-mons.ts'
+import { battlePos } from '../src/gen5/battle-mons.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { continueRoute } from '../src/gen5/continue-route.ts'
 import { inMainRam, MAIN_RAM_START } from '../src/gen5/main-ram.ts'
@@ -119,7 +119,7 @@ describe.skipIf(!existsSync(FILE))('the Gen 5 code on the generated numbers', ()
       (client) => single.posClientIds.filter((id) => id === client).length === 1,
     )
     expect(once.length === clients.length, 'each client at exactly one position').toBe(true)
-    const positions = clients.map((client) => singleBattlePos(single, client))
+    const positions = clients.map((client) => battlePos(single, client, 0))
     expect(new Set(positions).size === clients.length, 'the positions differ').toBe(true)
   })
 

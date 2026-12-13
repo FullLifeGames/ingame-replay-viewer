@@ -6,7 +6,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import type { PRNG } from '@pkmn/sim'
 
-import { gen5 } from '../src/gen5/backend/names.ts'
+import { foreignMove, moveNum } from '../src/gen5/live-round.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import { answerTo, type PlayerPick } from '../src/live/answer.ts'
 import type { GamePick } from './gen5-live-keys.ts'
@@ -27,7 +27,11 @@ export const SCENES = [
   'winner',
 ] as const
 
-export type Scene = (typeof SCENES)[number]
+/** The scenes of the run with two alike and a Zoroark on the player's team (#199): the scenes
+ * above, two members of one species sent in, the disguise and its end. */
+export const ALIKE_SCENES = [...SCENES, 'alike', 'disguise', 'disguiseEnd'] as const
+
+export type Scene = (typeof ALIKE_SCENES)[number]
 
 /** One answer a request takes: the choice without its request ID, and the game's pick. */
 export interface Option {
@@ -60,6 +64,8 @@ export interface ActState {
   readonly planned: Set<Scene>
   readonly turn: number
   readonly prng: PRNG
+  /** The player's team holds two alike and a Zoroark: the picks lead to the scenes of that. */
+  readonly alike?: boolean
 }
 
 /** Every pick a player can make in a single: the four moves and the six party slots. */
@@ -72,18 +78,22 @@ const PICKS: readonly PlayerPick[] = [0, 1, 2, 3, 4, 5].flatMap((slot): PlayerPi
     : [{ kind: 'switch', slot }],
 )
 
-/** A move's number from a request's ID, which may carry Hidden Power's type or Return's power. */
-const moveNum = (id: string) => (gen5.moves.get(id) ?? gen5.moves.get(id.replace(/\d+$/, '')))?.num
+/** The own moves of the Pokémon at `at` by number, in the order the game holds them. */
+const knownOf = (request: Protocol.Request, at = 0) =>
+  (request.side?.pokemon[at]?.moves ?? []).map((id) => moveNum(id))
 
-/** The front's own moves by number, in the order the game holds them. */
-const knownOf = (request: Protocol.Request) =>
-  (request.side?.pokemon[0]?.moves ?? []).map((id) => moveNum(id))
+/** Whether the Pokémon at `at` must use a move it does not know, such as the recharge after Hyper
+ * Beam. */
+const mustUseForeign = (request: Protocol.Request, at = 0) =>
+  request.requestType === 'move' && foreignMove(request, at)
 
-/** The game's pick that leads to `pick`: a move by its place in the front's own list. */
-function gameOf(request: Protocol.Request, pick: PlayerPick): GamePick {
+/** The game's pick that leads to `pick` of the Pokémon at `at` (the front of a single): a move by
+ * its place in its own list, the first one for a move it does not know, which any move answers. */
+export function gameOf(request: Protocol.Request, pick: PlayerPick, at = 0): GamePick {
   if (pick.kind === 'switch') return { kind: 'switch', place: pick.slot }
-  const id = request.requestType === 'move' ? request.active[0]?.moves[pick.slot]?.id : undefined
-  const place = id === undefined ? -1 : knownOf(request).indexOf(moveNum(id))
+  if (mustUseForeign(request, at)) return { kind: 'move', place: 0 }
+  const id = request.requestType === 'move' ? request.active[at]?.moves[pick.slot]?.id : undefined
+  const place = id === undefined ? -1 : knownOf(request, at).indexOf(moveNum(id))
   if (place === -1) throw new Error(`the front's own list lacks move ${String(pick.slot + 1)}`)
   return { kind: 'move', place }
 }
@@ -106,7 +116,8 @@ export function optionsOf(request: Protocol.Request): Option[] {
 const lockedOf = (request: Protocol.Request) =>
   request.requestType === 'move' &&
   request.active[0]?.moves.length === 1 &&
-  knownOf(request).length > 1
+  knownOf(request).length > 1 &&
+  !mustUseForeign(request)
 
 /** The scene a pick from a menu shows. */
 export function sceneOf(menu: Menu, option: Option): Scene {
@@ -122,6 +133,37 @@ const WANTED: readonly { readonly id: string; readonly scene: Scene }[] = [
   { id: 'uturn', scene: 'uturn' },
   { id: 'outrage', scene: 'refused' },
 ]
+
+/** The species a party member of `request` is, by its details. */
+const speciesAt = (request: Protocol.Request, slot: number) =>
+  request.side?.pokemon[slot]?.details.split(',')[0] ?? ''
+
+/** The scene a switch to the party member at `slot` shows in the run with two alike and a Zoroark:
+ * Zoroark's disguise, or the second of two alike, one of which stood in the field or fainted. */
+function alikeScene(request: Protocol.Request, slot: number): Scene | undefined {
+  const party = request.side?.pokemon ?? []
+  if (speciesAt(request, slot) === 'Zoroark') return 'disguise'
+  const twin = party.some(
+    (mon, other) =>
+      other !== slot &&
+      (mon.active === true || mon.fainted === true) &&
+      speciesAt(request, other) === speciesAt(request, slot),
+  )
+  return twin && party[slot]?.active !== true ? 'alike' : undefined
+}
+
+/** A switch the run with two alike and a Zoroark steers to, while a foe does not trap the front. */
+function alikeSwitch(request: Protocol.Request, options: readonly Option[], state: ActState) {
+  const trapped = request.requestType === 'move' && request.active[0]?.maybeTrapped === true
+  if (state.alike !== true || trapped) return undefined
+  for (const option of options) {
+    const scene = option.game.kind === 'switch' ? alikeScene(request, option.game.place) : undefined
+    if (scene === undefined || state.planned.has(scene)) continue
+    state.planned.add(scene)
+    return option
+  }
+  return undefined
+}
 
 /** A pick by the seed: a wanted move first, else a move four times in five, else a switch;
  * no switch while a foe may trap the front, which only the showdown act tries. */
@@ -162,7 +204,7 @@ function lateAct(options: readonly Option[], option: Option): Act | undefined {
 /** The act at a turn's menu: the scenes in their order, then a seeded pick. */
 function turnAct(request: Protocol.MoveRequest, options: Option[], state: ActState): Act {
   const { planned, turn } = state
-  const option = seeded(request, options, state)
+  const option = alikeSwitch(request, options, state) ?? seeded(request, options, state)
   const tries: readonly [boolean, () => Act | undefined][] = [
     [!planned.has('firstClose'), () => ({ kind: 'close', option })],
     [!planned.has('refused'), () => lockedAct(request, option)],

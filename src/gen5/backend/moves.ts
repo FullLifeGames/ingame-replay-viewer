@@ -35,6 +35,7 @@ import { type PlayedMove, silentBar } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
 import { gen5, gen5Move, isHeldCall } from './names.ts'
 import { inGen5Shape } from './older.ts'
+import { illusionOver } from './own-illusion.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import type { PartyStart } from './slots.ts'
@@ -219,7 +220,9 @@ function playedCommands(scene: Scene, { played, index, at }: Place, event: Scrip
  * does not (lane plan D13, #110 D8). */
 function eventCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
   const hits = { state: scene.state, numbers: scene.numbers, move: place.played.move }
-  if (scene.outcomes.get(event)?.as !== 'play') return silentBar(hits, event)
+  const as = scene.outcomes.get(event)?.as
+  if (as === 'illusion') return illusionOver(scene, event)
+  if (as !== 'play') return silentBar(hits, event)
   if (event.kind === 'switchIn') {
     return switchCommands({ ...scene, events: scene.script.events, at: place.at }, event)
   }
@@ -293,7 +296,7 @@ export function writeScript(
 ): ScriptWrite {
   // The lines only an older generation logs take Gen 5's shape first (older.ts, #139).
   const script = { ...logged, events: inGen5Shape(logged.events) }
-  const outcomes = outcomesOf(script.events)
+  const outcomes = outcomesOf(script.events, parties?.illusions)
   const scene: Scene = {
     state: battleState(script, numbers.battle, parties),
     numbers,

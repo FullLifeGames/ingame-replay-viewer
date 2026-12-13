@@ -166,7 +166,8 @@ const NO_EFFECT_LINES = {
  * lines of the abilities that announce themselves as their Pokémon comes in: Mold Breaker's,
  * Teravolt's and Turboblaze's, which HandlerMoldBreakerMemberIn picks by the ability, and
  * Pressure's (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. Thief's item,
- * Trace's ability and the stats that Clear Body keeps have a line each (#162). */
+ * Trace's ability and the stats that Clear Body keeps have a line each (#162), and so has the end of
+ * Illusion's disguise (#199). */
 const ITEM_AND_ABILITY_LINES = {
   sitrusBerry: setLine('RestoredItsHealthUsing', itemString('HandlerSitrusBerryUse')),
   custapBerry: setLine('SLetMoveFirst', itemString('HandlerCustapBerryUse')),
@@ -186,6 +187,7 @@ const ITEM_AND_ABILITY_LINES = {
   turboblaze: setLine('RadiatingBlazingAura', abilityPicked('HandlerMoldBreakerMemberIn')),
   pressure: setLine('ExertingItsPressure', abilityString('HandlerPressureMemberIn')),
   traced: setLine('TracedS', abilityString('HandlerTrace')),
+  illusionOver: setLine('SIllusionWoreOff', abilityString('CommonIllusionBreak')),
   statsKept: setLine('SStatsWereNot', abilityPicked('HandlerClearBodyGuard')),
 } as const satisfies Record<string, Gen5Line>
 
