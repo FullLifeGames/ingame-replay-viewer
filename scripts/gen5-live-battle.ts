@@ -6,6 +6,7 @@
 import { PRNG } from '@pkmn/sim'
 
 import { LIVE_TEAMS, setOf } from '../src/gen5/backend/live-testing.ts'
+import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { menuOf } from '../src/gen5/live-round.ts'
 import type { Player } from '../src/script/types.ts'
 import {
@@ -59,8 +60,8 @@ const TEAMS: Readonly<Record<Player, ReturnType<typeof setOf>[]>> = {
 }
 
 /** The near team of the run with two alike and a Zoroark (#199): a second Garchomp in the fourth
- * place, which the game's Species Clause would refuse, and Zoroark last. The custom game keeps no
- * clause. */
+ * place, which the game's Species Clause would refuse, and Zoroark in the fifth with a member
+ * behind it, as the game disguises it as the last able one. The custom game keeps no clause. */
 const ALIKE_P1 = TEAMS.p1.map((set, at) => {
   if (at === 3) {
     return setOf('Garchomp', ['Earthquake', 'Dragon Claw', 'Stone Edge', 'Swords Dance'], {
@@ -70,7 +71,8 @@ const ALIKE_P1 = TEAMS.p1.map((set, at) => {
       evs: { ...NONE, hp: 4, atk: 252, spe: 252 },
     })
   }
-  if (at === 5) {
+  if (at === 5) return TEAMS.p1[4] ?? set
+  if (at === 4) {
     return setOf('Zoroark', ['Night Daze', 'Flamethrower', 'Nasty Plot', 'Sucker Punch'], {
       item: 'Life Orb',
       ability: 'Illusion',
@@ -113,7 +115,6 @@ export class LiveRun extends RunBase<Scene> {
     const taken = this.game.battle.choose('p1', choice)
     if (!taken && this.last?.kind === 'showdown') this.scenes.add('showdown')
     this.game.battle.sendUpdates()
-    if (this.hidden()) this.scenes.add('disguise')
     return taken
   }
 
@@ -139,14 +140,19 @@ export class LiveRun extends RunBase<Scene> {
   }
 
   /** The scenes the whole log shows: the winner, and a far member that moves with no move
-   * written, as every one but the far lead holds. */
-  endScenes(): void {
+   * written, as every one but the far lead holds. The disguise and its end count by what the
+   * backend returns for the battle (`disguises`), not by the plan that steered to them. */
+  endScenes(numbers: ReplayNumbers): void {
     const { log } = this.game.live.p1
     if (log.includes('\n|win|')) this.scenes.add('winner')
     const lead = /\n\|switch\|p2a: ([^|]*)\|/.exec(log)?.[1]
     const movers = [...log.matchAll(/\n\|move\|p2a: ([^|]*)\|/g)].map((match) => match[1])
     if (movers.some((name) => name !== lead)) this.scenes.add('farNoMove')
-    if (log.includes('\n|-end|p1a: Zoroark|Illusion')) this.scenes.add('disguiseEnd')
+    const { shown, ended } = this.disguises(numbers)
+    this.scenes.delete('disguise')
+    this.scenes.delete('disguiseEnd')
+    if (shown) this.scenes.add('disguise')
+    if (ended) this.scenes.add('disguiseEnd')
     const sent = this.game.battle.sides[0].pokemon.filter((mon) => mon.isStarted)
     const names = sent.map((mon) => mon.species.name)
     if (new Set(names).size < names.length) this.scenes.add('alike')
@@ -166,28 +172,28 @@ const ACT_LIMIT = 200
 
 /** The battle of `seed` played without the emulator: every pick of the game's menu is the one the
  * act holds, a late answer sends the other choice, and a close lets the Showdown tab choose. */
-export function dryRun(seed: number, alike = false): DryRun {
+export function dryRun(numbers: ReplayNumbers, seed: number, alike = false): DryRun {
   const run = new LiveRun(seed, alike)
   let acts = 0
   for (let act = run.next(); act !== undefined && acts < ACT_LIMIT; act = run.next()) {
     acts += 1
     run.send(act.kind === 'late' ? act.instead.choice : act.option.choice)
   }
-  run.endScenes()
+  run.endScenes(numbers)
   return { scenes: run.scenes, turns: run.turn(), log: run.game.live.p1.log, acts }
 }
 
 /** The first seed from `from` whose battle holds every scene within `turns`; with `alike`, the
  * battle of the team with two alike and a Zoroark and its longer list of scenes. */
 export function seedWithEveryScene(
+  numbers: ReplayNumbers,
   from: number,
   turns: number,
-  tries = 500,
-  alike = false,
+  { tries = 500, alike = false } = {},
 ): number | undefined {
   const wanted = alike ? ALIKE_SCENES : SCENES
   for (let seed = from; seed < from + tries; seed += 1) {
-    const run = dryRun(seed, alike)
+    const run = dryRun(numbers, seed, alike)
     if (run.turns <= turns && wanted.every((scene) => run.scenes.has(scene))) return seed
   }
   return undefined

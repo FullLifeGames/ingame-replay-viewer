@@ -15,7 +15,7 @@ import {
 // Scene: the live run plays a simulated battle in Black 2, the player's picks made in the game's
 // menus (#177). The dry mode plays the same battle without the emulator.
 describe('dryRun', () => {
-  const run = dryRun(LIVE_SEED)
+  const run = dryRun(REPLAY_NUMBERS, LIVE_SEED)
 
   it('holds every scene the live run must show', () => {
     expect(SCENES.filter((scene) => !run.scenes.has(scene))).toEqual([])
@@ -29,11 +29,11 @@ describe('dryRun', () => {
 
   it('plays the same battle each time', () => {
     const untimed = (log: string) => log.replace(/\|t:\|\d+\n/g, '')
-    expect(untimed(dryRun(LIVE_SEED).log)).toBe(untimed(run.log))
+    expect(untimed(dryRun(REPLAY_NUMBERS, LIVE_SEED).log)).toBe(untimed(run.log))
   })
 
   it('names the scenes a seed lacks', () => {
-    const other = dryRun(LIVE_SEED + 1)
+    const other = dryRun(REPLAY_NUMBERS, LIVE_SEED + 1)
     expect(other.scenes.size).toBeGreaterThan(0)
     expect(other.acts).toBeGreaterThan(0)
   })
@@ -42,7 +42,7 @@ describe('dryRun', () => {
 // Scene: the player's team holds two Garchomps, which the game's Species Clause would refuse, and a
 // Zoroark; Black 2 plays both and shows Zoroark's disguise and its end (#199, `--alike`).
 describe('dryRun with two alike and a Zoroark', () => {
-  const run = dryRun(ALIKE_SEED, true)
+  const run = dryRun(REPLAY_NUMBERS, ALIKE_SEED, true)
 
   it('holds every scene of the single and the three more', () => {
     expect(ALIKE_SCENES.filter((scene) => !run.scenes.has(scene))).toEqual([])
@@ -61,8 +61,10 @@ describe('dryRun with two alike and a Zoroark', () => {
   })
 
   it('finds its seed, and the single’s seed stays the single’s', () => {
-    expect(seedWithEveryScene(ALIKE_SEED, 30, 1, true)).toBe(ALIKE_SEED)
-    expect(seedWithEveryScene(LIVE_SEED, 35, 1)).toBe(LIVE_SEED)
+    expect(seedWithEveryScene(REPLAY_NUMBERS, ALIKE_SEED, 30, { tries: 1, alike: true })).toBe(
+      ALIKE_SEED,
+    )
+    expect(seedWithEveryScene(REPLAY_NUMBERS, LIVE_SEED, 35, { tries: 1 })).toBe(LIVE_SEED)
   })
 })
 

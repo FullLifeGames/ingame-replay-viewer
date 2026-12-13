@@ -41,7 +41,7 @@ export interface RunLike<Act = unknown> {
   next(): Act | undefined
   send(choice: string): boolean
   orders(numbers: ReplayNumbers): Orders
-  endScenes(): void
+  endScenes(numbers: ReplayNumbers): void
   /** The scenes the whole log shows, which the plays cannot see one by one. */
   shown(): readonly string[]
   doctored(): string
@@ -163,7 +163,9 @@ async function picked(ctx: Ctx, menu: Menu, pick: GamePick, name: string) {
   if (first) return first
   miss(ctx, `${name}: no choice after the input; keys once more`)
   await pressKeys(ctx.page, menu === 'turn' ? BACK_KEYS : ['B'])
-  await pressKeys(ctx.page, keysOf(menu, pick))
+  // A party list asks again by taps: a key chain from an open page starts from an unknown place.
+  if (menu === 'turn') await pressKeys(ctx.page, keysOf(menu, pick))
+  else await input(ctx, menu, pick, `${name}-again`)
   return choiceAfter(ctx, count)
 }
 

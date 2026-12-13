@@ -36,6 +36,10 @@ export interface DoubleOption {
   readonly game: DoubleGame
 }
 
+/** One menu in this many goes by touch in the live run, counted from the first menu; the dry mode
+ * counts the same. */
+export const TOUCH_EVERY = 3
+
 /** The keys back to the first Pokémon's first screen from the deepest page. */
 export const DOUBLE_BACK: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)
 
@@ -91,11 +95,15 @@ function turnScreens(game: PlaceGame): Screen[] {
  * fills, when both places are open; the cursor stands on the slot picked, then on the place. */
 function forcedScreens({ places, asks }: DoubleGame): Screen[] {
   let cursor = 0
+  let woke = false
   return places.flatMap((pick, i): Screen[] => {
     if (pick.kind !== 'switch') return []
+    // The first page starts with X: after a touch input the cursor is hidden and a key only wakes it.
+    const wake: Button[] = woke ? [] : ['X']
+    woke = true
     const page: Screen = {
       opens: 'page',
-      keys: [...walk(cursor, pick.slot), 'A'],
+      keys: [...wake, ...walk(cursor, pick.slot), 'A'],
       taps: [gridTap('slot', pick.slot)],
     }
     const shift: Screen = { opens: asks && i === 0 ? 'place' : 'done', keys: ['A'], taps: [SHIFT] }

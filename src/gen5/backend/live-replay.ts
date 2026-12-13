@@ -142,9 +142,12 @@ export function buildLiveReplay(
   start: LiveStart,
   poses: ReadonlyMap<number, string> = NO_POSES,
 ): Gen5Replay {
-  const { teams, members } = start
+  const { teams } = start
   const parties = partiesAt(script, start)
-  const { illusions, rows } = ownIllusion(script, parties.order.near, { members, poses })
+  const { illusions, rows } = ownIllusion(script, parties.order.near, {
+    members: start.members,
+    poses,
+  })
   return replayOf(script, numbers, {
     id: start.id,
     teams,
@@ -152,6 +155,19 @@ export function buildLiveReplay(
     start: { ...parties, illusions },
     abilities: shownAbilities(script, teams.parties.far, parties, numbers.battle),
   })
+}
+
+/** The lines of `script` where the game disguises the player's own Zoroark as the log shows it
+ * (`shown`, a send-in) and where it plays the end of that disguise (`ended`), the way
+ * `buildLiveReplay` builds them: a line the game shows another way has a row and is in neither. */
+export function ownDisguises(
+  script: BattleScript,
+  start: LiveStart,
+  poses: ReadonlyMap<number, string> = NO_POSES,
+): { shown: readonly number[]; ended: readonly number[] } {
+  const near = partiesAt(script, start).order.near
+  const { shown, ended } = ownIllusion(script, near, { members: start.members, poses })
+  return { shown, ended }
 }
 
 /** What the game plays of a block: its name, its commands and its page. */

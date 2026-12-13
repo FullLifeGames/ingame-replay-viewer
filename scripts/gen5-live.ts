@@ -88,7 +88,7 @@ async function battle(ctx: BaseCtx, dump: string, drive: () => Promise<void>): P
   await hook(ctx.page).uncapped()
   await drive()
   await feed(ctx)
-  ctx.run.endScenes()
+  ctx.run.endScenes(ctx.numbers)
   await ending(ctx)
   for (const scene of ctx.run.shown()) ctx.seen.add(scene)
   if (await doctored(ctx)) ctx.seen.add('stop')

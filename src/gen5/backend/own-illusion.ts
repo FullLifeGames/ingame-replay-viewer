@@ -28,11 +28,14 @@ export interface OwnSide {
   readonly poses: ReadonlyMap<number, string>
 }
 
-/** The outcomes of the lines that end a disguise, and the rows of what the game shows another
- * way. */
+/** The outcomes of the lines that end a disguise, the rows of what the game shows another way,
+ * and the lines the game shows as the log has them: the send-ins it disguises (`shown`) and the
+ * ends of a disguise it holds (`ended`). */
 interface OwnIllusion {
   readonly illusions: Map<number, Outcome>
   readonly rows: Gen5Fallback[]
+  readonly shown: number[]
+  readonly ended: number[]
 }
 
 /** The near party while the events go by: the team indexes in the game's order, the ones that
@@ -80,8 +83,16 @@ function breakOff(walk: Walk, found: OwnIllusion, lines: readonly ScriptEvent[],
   const name = walk.memberOf(walk.order[place])?.name ?? ''
   for (const event of lines) {
     found.illusions.set(event.line, { as: held ? 'illusion' : 'listed' })
-    if (!held) found.rows.push(disguiseFallback(event, disguiseOverDetail(name)))
+    if (held) found.ended.push(event.line)
+    else found.rows.push(disguiseFallback(event, disguiseOverDetail(name)))
   }
+}
+
+/** `sendIn`'s rows into `found`, and the line itself where the game disguises as the log says. */
+function sendInOf(walk: Walk, found: OwnIllusion, event: EventOf<'switchIn'>, own: OwnSide) {
+  const rows = sendIn(walk, event, own)
+  found.rows.push(...rows)
+  if (rows.length === 0 && walk.disguised.has(placeOf(event.who))) found.shown.push(event.line)
 }
 
 /** What becomes of the player's own Zoroark in `script`, whose near party starts in `order`. */
@@ -90,12 +101,12 @@ export function ownIllusion(
   order: readonly number[],
   own: OwnSide,
 ): OwnIllusion {
-  const found: OwnIllusion = { illusions: new Map(), rows: [] }
+  const found: OwnIllusion = { illusions: new Map(), rows: [], shown: [], ended: [] }
   const memberOf = (index = -1) => own.members[order.indexOf(index)]
   const walk: Walk = { order, down: new Set(), disguised: new Set(), memberOf }
   events.forEach((event, at) => {
     if (!('who' in event) || event.who.side !== 'near') return
-    if (event.kind === 'switchIn') found.rows.push(...sendIn(walk, event, own))
+    if (event.kind === 'switchIn') sendInOf(walk, found, event, own)
     if (event.kind === 'faint') walk.down.add(event.who.index)
     // In a log by the real names the one whose disguise ends stands there already.
     if (event.kind !== 'replace' || event.replaces.index !== event.who.index) return

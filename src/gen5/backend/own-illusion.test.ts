@@ -8,7 +8,7 @@ import { disguiseDetail, disguiseOverDetail, ownDisguiseDetail } from '../../scr
 import type { Player, Side } from '../../script/types'
 import { GEN5_EFFECT_LINES } from './effect-lines'
 import { lineId } from './lines'
-import { buildLiveReplay, liveStart } from './live-replay'
+import { buildLiveReplay, liveStart, ownDisguises } from './live-replay'
 import { setOf, startedBattle } from './live-testing'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures'
 import { clientOf, monIdOf } from './slots'
@@ -44,7 +44,8 @@ function played(near: PokemonSet[], far: PokemonSet[], ...turns: readonly [strin
     .map(({ line, kind, detail }) => ({ text: lines[line], kind, detail }))
     .filter(({ text }) => /^\|(?:switch|replace|-end)\|/.test(text ?? ''))
   const commands = replay.blocks.flatMap((block) => block.commands)
-  return { lines, rows, commands, replay }
+  const disguises = ownDisguises(scriptOf(log), start, trueLog(truth, log).poses)
+  return { lines, rows, commands, replay, disguises }
 }
 
 /** The mon ID of the Pokémon in start slot `slot` of `side`. */
@@ -72,6 +73,16 @@ describe('the end of the disguise of the player’s Zoroark', () => {
     expect(breaks(battle)).toEqual([`SC_ILLUSION_BREAK ${zoroark}`, `SC_MSG_SET ${zoroark}`])
     const names = battle.commands.map(({ command }) => command)
     expect(names.indexOf('SC_ILLUSION_BREAK')).toBeGreaterThan(names.indexOf('SC_OP_SUBTRACT_HP'))
+  })
+
+  // Scene: the run counts the disguise scenes by what the game shows, so the backend names them.
+  it('names the lead’s send-in and both lines of the end as shown by the game', () => {
+    const at = (text: RegExp) => battle.lines.findIndex((line) => text.test(line))
+    expect(battle.disguises.shown).toEqual([at(/^\|switch\|p1a: Dragonite\|/)])
+    expect(battle.disguises.ended).toEqual([
+      at(/^\|replace\|p1a: Zoroark/),
+      at(/^\|-end\|p1a: Zoroark/),
+    ])
   })
 
   it('leaves nothing for the list of what the game does not show', () => {
@@ -105,6 +116,10 @@ describe('a Zoroark of the player’s that Black 2 shows undisguised', () => {
 
   it('breaks no disguise the game does not hold', () => {
     expect(breaks(battle)).toEqual([])
+  })
+
+  it('counts no disguise of the game’s, at the send-in or at the end', () => {
+    expect(battle.disguises).toEqual({ shown: [], ended: [] })
   })
 
   // Scene: the members behind it have fainted, so the last able one is Zoroark again.

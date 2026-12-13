@@ -7,7 +7,12 @@
 import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 
-import { liveStart, type LiveStart, partiesAt } from '../src/gen5/backend/live-replay.ts'
+import {
+  liveStart,
+  type LiveStart,
+  ownDisguises,
+  partiesAt,
+} from '../src/gen5/backend/live-replay.ts'
 import { LiveGame } from '../src/gen5/backend/live-testing.ts'
 import { writeScript } from '../src/gen5/backend/moves.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
@@ -55,11 +60,6 @@ export class RunBase<Scene extends string> {
     this.heard = this.game.seen.p1.length
   }
 
-  /** Whether a Pokémon of the near side stands in a disguise in the simulator now. */
-  protected hidden(): boolean {
-    return this.game.battle.sides[0].active.some((mon) => mon.illusion)
-  }
-
   /** The turn the log stands at. */
   turn(): number {
     const turns = [...this.game.live.p1.log.matchAll(/\n\|turn\|(\d+)\n/g)]
@@ -76,10 +76,29 @@ export class RunBase<Scene extends string> {
     return request && menuOf(request) && !this.over() ? request : undefined
   }
 
-  /** The battle script of `log` as the page builds it, by the real names of the near side. */
-  private scriptOf(log: string): BattleScript {
+  /** The true log of `log` as the page builds it: the real names of the near side. */
+  private trued(log: string): ReturnType<typeof trueLog> {
     const truth = truthOver(truthOf(this.first), this.game.seen.p1.slice(this.heard))
-    return buildBattleScript(trueLog(truth, log).log, 'p1')
+    return trueLog(truth, log)
+  }
+
+  /** The battle script of `log` as the page builds it. */
+  private scriptOf(log: string): BattleScript {
+    return buildBattleScript(this.trued(log).log, 'p1')
+  }
+
+  /** What the backend says of the near Zoroark's disguise in the battle so far: whether the game
+   * disguises a send-in as the log shows it (`shown`) and plays the end of a disguise it holds
+   * (`ended`). A send-in or an end the game shows another way has a row, and counts for neither
+   * (`ownDisguises`), so the rule stands in the backend alone. */
+  disguises(numbers: ReplayNumbers): { shown: boolean; ended: boolean } {
+    const { log } = this.game.live.p1
+    const { shown, ended } = ownDisguises(
+      this.scriptOf(log),
+      this.startOf(numbers),
+      this.trued(log).poses,
+    )
+    return { shown: shown.length > 0, ended: ended.length > 0 }
   }
 
   /** The battle's start as the page fixes it. */

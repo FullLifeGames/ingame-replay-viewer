@@ -15,8 +15,8 @@ describe('keysOf', () => {
     expect(keysOf('turn', { kind: 'switch', place: 3 }).join(' ')).toBe(
       'X Up Right A Down Right A A',
     )
-    expect(keysOf('fainted', { kind: 'switch', place: 1 }).join(' ')).toBe('Right A A')
-    expect(keysOf('midTurn', { kind: 'switch', place: 4 }).join(' ')).toBe('Down Down A A')
+    expect(keysOf('fainted', { kind: 'switch', place: 1 }).join(' ')).toBe('X Right A A')
+    expect(keysOf('midTurn', { kind: 'switch', place: 4 }).join(' ')).toBe('X Down Down A A')
   })
 })
 

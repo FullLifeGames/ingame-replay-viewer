@@ -10,6 +10,7 @@ import {
   doubleScreens,
   eachScreen,
   type Screen,
+  TOUCH_EVERY,
 } from './gen5-live-double.ts'
 import {
   pressKeys,
@@ -36,12 +37,14 @@ type PickAct = Extract<DoubleAct, { kind: 'pick' }>
 
 /** Frames the game takes to draw the screen a last key or tap opened, beyond the key's own wait. */
 const OPENED_FRAMES = SCREEN_FRAMES - KEY_FRAMES
-/** Frames of a turn that shows the disguise or its end: this many, this far apart. */
-const SCENE_SHOTS = 6
-const SCENE_EVERY = 240
+/** Frames of a turn that shows the disguise or its end: one this often, until the next menu opens,
+ * at most this many, so the send-in, the gauge with the disguise's name and the break are on
+ * frames. */
+const SCENE_SHOTS = 24
+const SCENE_EVERY = 120
 
-/** Whether a pick goes by touch: one time in three. */
-const byTouch = (ctx: BaseCtx) => ctx.menus % 3 === 0
+/** Whether a pick goes by touch: one time in three (`TOUCH_EVERY`, which the dry mode counts). */
+const byTouch = (ctx: BaseCtx) => ctx.menus % TOUCH_EVERY === 0
 
 /** Presses one screen by keys or by touch; its frame follows unless it is the pick's last. */
 async function press(ctx: BaseCtx, screen: Screen, touch: boolean): Promise<void> {
@@ -55,8 +58,12 @@ async function press(ctx: BaseCtx, screen: Screen, touch: boolean): Promise<void
 }
 
 /** Presses the pick's screens one after the other, with a frame of each screen that opened. */
-async function input(ctx: BaseCtx, act: PickAct, name: string): Promise<string> {
-  const touch = byTouch(ctx)
+async function input(
+  ctx: BaseCtx,
+  act: PickAct,
+  name: string,
+  touch = byTouch(ctx),
+): Promise<string> {
   const screens = doubleScreens(act.menu, act.option.game)
   const opened = async ({ opens }: Screen, at: number) => {
     await waitFrames(ctx.page, OPENED_FRAMES)
@@ -78,7 +85,9 @@ async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> 
     ctx.misses.push(`${name}: no choice after the input; keys once more`)
     log(`MISS ${name}: no choice after the input; keys once more`)
     await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : ['B'])
-    await pressKeys(ctx.page, doubleKeys(act.menu, act.option.game))
+    // A party list asks again by taps: a key chain from an open page starts from an unknown place.
+    if (act.menu === 'turn') await pressKeys(ctx.page, doubleKeys(act.menu, act.option.game))
+    else await input(ctx, act, `${name}-again`, true)
     got = await choiceAfter(ctx, count)
   }
   if (compared(ctx, name, got, act.option.choice)) {
@@ -87,11 +96,21 @@ async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> 
   ctx.run.send(act.option.choice)
 }
 
-/** Frames while the turn's blocks play, when the near Zoroark's disguise or its end is in them. */
+/** Whether the page's menu for request `rqid` stands open, or the page has stopped or ended. */
+async function turnOver(ctx: BaseCtx, rqid: number | undefined): Promise<boolean> {
+  const now = await livePage(ctx.page).progress()
+  if (now?.phase === 'stopped' || now?.phase === 'ended') return true
+  return now?.phase === 'menu' && now.rqid === rqid
+}
+
+/** Frames while the turn's blocks play, when the near Zoroark's disguise or its end is in them:
+ * from the act on until the next menu opens. */
 async function sceneShots(ctx: BaseCtx, name: string, scene: string): Promise<void> {
+  const next = ctx.run.game.live.p1.request?.rqid
   for (let i = 1; i <= SCENE_SHOTS; i += 1) {
     await waitFrames(ctx.page, SCENE_EVERY)
     await shot(ctx.page, ctx.frames, `${scene}-${name}-${String(i)}`)
+    if (await turnOver(ctx, next)) break
   }
 }
 
@@ -109,7 +128,7 @@ export async function playDouble(ctx: BaseCtx, act: DoubleAct): Promise<void> {
   if (act.kind === 'close') await closeAct(ctx, act, name)
   else await pickAct(ctx, act, name)
   await feed(ctx)
-  ctx.run.endScenes()
+  ctx.run.endScenes(ctx.numbers)
   for (const scene of ctx.run.shown()) {
     if (!before.has(scene)) await sceneShots(ctx, name, scene)
   }

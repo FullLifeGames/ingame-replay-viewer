@@ -6,6 +6,7 @@
 import { PRNG } from '@pkmn/sim'
 
 import { setOf } from '../src/gen5/backend/live-testing.ts'
+import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { menuOf } from '../src/gen5/live-round.ts'
 import { drawPick } from '../src/live/draw.ts'
 import {
@@ -14,6 +15,7 @@ import {
   DOUBLE_SCENES,
   type DoubleScene,
 } from './gen5-live-double-acts.ts'
+import { type DoubleGame, TOUCH_EVERY } from './gen5-live-double.ts'
 import { RunBase, seedOf } from './gen5-live-run.ts'
 
 export { type DoubleAct, DOUBLE_SCENES, type DoubleScene }
@@ -22,7 +24,7 @@ export { type DoubleAct, DOUBLE_SCENES, type DoubleScene }
 export const LIVE_ROOM = 'battle-gen5doublescustomgame-1'
 
 /** The seed of the live double run, which the dry mode's spec checks for every scene. */
-export const DOUBLE_SEED = 8
+export const DOUBLE_SEED = 4
 
 /** The scenes the run must show, under the name the shared plays read. */
 export const SCENES = DOUBLE_SCENES
@@ -32,18 +34,20 @@ const EVS = { ...NONE, hp: 252 }
 const rest = (ability: string, level = 100) => ({ ability, item: 'Leftovers', evs: EVS, level })
 
 /** The near team: four that faint with their own move, two of them at level 50, which the party
- * list prints, a Blissey, and Zoroark last, which comes in as a disguise. The game has no say on legality: the custom game takes any set. */
+ * list prints, Zoroark in the fifth place and a Blissey behind it: the game disguises Zoroark as the last able
+ * member, so with Blissey there it shows Blissey, and the run counts the disguise by what the backend
+ * returns. The game has no say on legality: the custom game takes any set. */
 const NEAR = [
   setOf('Electrode', ['Explosion', 'Thunderbolt', 'Protect', 'Volt Switch'], rest('Static')),
   setOf('Golem', ['Explosion', 'Earthquake', 'Rock Slide', 'Protect'], rest('Sturdy')),
   setOf('Weezing', ['Explosion', 'Sludge Bomb', 'Helping Hand', 'Protect'], rest('Levitate', 50)),
   setOf('Forretress', ['Explosion', 'Gyro Ball', 'Helping Hand', 'Protect'], rest('Sturdy', 50)),
+  setOf('Zoroark', ['Night Daze', 'Flamethrower', 'Nasty Plot', 'Protect'], rest('Illusion')),
   setOf(
     'Blissey',
     ['Seismic Toss', 'Soft-Boiled', 'Protect', 'Helping Hand'],
     rest('Natural Cure'),
   ),
-  setOf('Zoroark', ['Night Daze', 'Flamethrower', 'Nasty Plot', 'Protect'], rest('Illusion')),
 ]
 
 /** The far team: bulky members with spread moves and Protect, which a seeded draw plays. */
@@ -90,7 +94,6 @@ export class DoubleRun extends RunBase<DoubleScene> {
   send(choice: string): boolean {
     const taken = this.game.battle.choose('p1', choice)
     this.game.battle.sendUpdates()
-    if (this.hidden()) this.scenes.add('disguise')
     return taken
   }
 
@@ -112,24 +115,32 @@ export class DoubleRun extends RunBase<DoubleScene> {
     return (['disguise', 'disguiseEnd'] as const).filter((scene) => this.scenes.has(scene))
   }
 
-  /** The scenes the whole log shows: the end of the near Zoroark's disguise, which also gives the
-   * disguise, and the winner. */
-  endScenes(): void {
-    const { log } = this.game.live.p1
-    if (/\n\|-end\|p1[ab]: Zoroark\|Illusion/.test(log)) {
-      this.scenes.add('disguise')
-      this.scenes.add('disguiseEnd')
-    }
-    if (log.includes('\n|win|')) this.scenes.add('winner')
+  /** The scenes the whole log shows: the winner, and the disguise and its end by what the
+   * backend returns for the battle (`disguises`), as the game shows them. */
+  endScenes(numbers: ReplayNumbers): void {
+    const { shown, ended } = this.disguises(numbers)
+    this.scenes.delete('disguise')
+    this.scenes.delete('disguiseEnd')
+    if (shown) this.scenes.add('disguise')
+    if (ended) this.scenes.add('disguiseEnd')
+    if (this.game.live.p1.log.includes('\n|win|')) this.scenes.add('winner')
   }
 }
 
 /** What the dry mode met: the scenes, the turns, the log and how many acts it took. */
 export interface DryDouble {
+  /** The target plates (0 upper left, 1 upper right, 2 lower left, 3 lower right) that picks
+   * pressed by keys and by taps, as the live run takes one menu in three by touch. */
+  readonly plates: { readonly keys: readonly number[]; readonly taps: readonly number[] }
   readonly scenes: ReadonlySet<DoubleScene>
   readonly turns: number
   readonly log: string
   readonly acts: number
+}
+
+/** Adds the target plates that `game` presses to `into`. */
+function addPlates({ places }: DoubleGame, into: Set<number>): void {
+  for (const place of places) if (place.kind === 'move') into.add(place.plate)
 }
 
 /** Acts after which a battle counts as stuck. */
@@ -137,22 +148,40 @@ const ACT_LIMIT = 200
 
 /** The battle of `seed` played without the emulator: every act's answer goes to the simulator at
  * once, a close lets the Showdown tab choose. */
-export function dryDouble(seed: number): DryDouble {
+export function dryDouble(numbers: ReplayNumbers, seed: number): DryDouble {
   const run = new DoubleRun(seed)
   let acts = 0
+  const plates = { keys: new Set<number>(), taps: new Set<number>() }
   for (let act = run.next(); act !== undefined && acts < ACT_LIMIT; act = run.next()) {
     acts += 1
+    if (act.kind === 'pick')
+      addPlates(act.option.game, acts % TOUCH_EVERY === 0 ? plates.taps : plates.keys)
     run.send(act.option.choice)
+    run.endScenes(numbers)
   }
-  run.endScenes()
-  return { scenes: run.scenes, turns: run.turn(), log: run.game.live.p1.log, acts }
+  run.endScenes(numbers)
+  const sorted = (set: Set<number>) => [...set].sort()
+  return {
+    plates: { keys: sorted(plates.keys), taps: sorted(plates.taps) },
+    scenes: run.scenes,
+    turns: run.turn(),
+    log: run.game.live.p1.log,
+    acts,
+  }
 }
 
-/** The first seed from `from` whose battle holds every scene within `turns`. */
-export function doubleSeed(from: number, turns: number, tries = 300): number | undefined {
+/** The first seed from `from` whose battle holds every scene within `turns` and presses all four
+ * target plates by keys. */
+export function doubleSeed(
+  numbers: ReplayNumbers,
+  from: number,
+  turns: number,
+  tries = 300,
+): number | undefined {
   for (let seed = from; seed < from + tries; seed += 1) {
-    const run = dryDouble(seed)
-    if (run.turns <= turns && DOUBLE_SCENES.every((scene) => run.scenes.has(scene))) return seed
+    const run = dryDouble(numbers, seed)
+    const every = DOUBLE_SCENES.every((scene) => run.scenes.has(scene))
+    if (run.turns <= turns && every && run.plates.keys.length === 4) return seed
   }
   return undefined
 }

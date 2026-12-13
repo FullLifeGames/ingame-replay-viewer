@@ -18,10 +18,24 @@ const TURNS = 16
 // Scene: the live double run plays a simulated double in Black 2, both Pokémon's picks made in the
 // game's menus (#199). The dry mode plays the same battle without the emulator.
 describe('dryDouble', () => {
-  const run = dryDouble(DOUBLE_SEED)
+  const run = dryDouble(REPLAY_NUMBERS, DOUBLE_SEED)
 
   it('holds every scene the live double run must show', () => {
     expect(DOUBLE_SCENES.filter((scene) => !run.scenes.has(scene))).toEqual([])
+  })
+
+  // Scene: one menu in three goes by touch; the keys have to meet each target plate, as the
+  // run's keys have met only the upper left so far.
+  it('presses each of the four target plates by keys, and some by taps', () => {
+    expect(run.plates.keys).toEqual([0, 1, 2, 3])
+    expect(run.plates.taps.length).toBeGreaterThan(0)
+  })
+
+  // Scene: Zoroark stands fifth with Blissey behind it, so the game disguises it as Blissey and
+  // plays the end of the disguise; the backend says so, with no row for either line.
+  it('counts the disguise and its end by what the backend returns', () => {
+    expect(run.scenes.has('disguise')).toBe(true)
+    expect(run.scenes.has('disguiseEnd')).toBe(true)
   })
 
   it('ends with a winner within the turns the run has time for', () => {
@@ -32,12 +46,12 @@ describe('dryDouble', () => {
 
   it('plays the same battle each time', () => {
     const untimed = (log: string) => log.replace(/\|t:\|\d+\n/g, '')
-    expect(untimed(dryDouble(DOUBLE_SEED).log)).toBe(untimed(run.log))
+    expect(untimed(dryDouble(REPLAY_NUMBERS, DOUBLE_SEED).log)).toBe(untimed(run.log))
   })
 
   it('finds the seed again, and names the scenes another seed lacks', () => {
-    expect(doubleSeed(DOUBLE_SEED, TURNS, 1)).toBe(DOUBLE_SEED)
-    expect(doubleSeed(DOUBLE_SEED, 1, 3)).toBeUndefined()
+    expect(doubleSeed(REPLAY_NUMBERS, DOUBLE_SEED, TURNS, 1)).toBe(DOUBLE_SEED)
+    expect(doubleSeed(REPLAY_NUMBERS, DOUBLE_SEED, 1, 3)).toBeUndefined()
   })
 })
 
@@ -46,7 +60,7 @@ describe('DoubleRun', () => {
   it('gives both parties in the order the game holds at the first menu', () => {
     const live = new DoubleRun(DOUBLE_SEED)
     const { request, near, far } = live.orders(REPLAY_NUMBERS)
-    expect(request).toEqual(['Electrode', 'Golem', 'Weezing', 'Forretress', 'Blissey', 'Zoroark'])
+    expect(request).toEqual(['Electrode', 'Golem', 'Weezing', 'Forretress', 'Zoroark', 'Blissey'])
     expect(near).toHaveLength(6)
     expect(far).toHaveLength(6)
   })

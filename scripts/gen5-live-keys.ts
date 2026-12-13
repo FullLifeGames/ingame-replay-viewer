@@ -18,11 +18,12 @@ export interface GamePick {
 
 /** The keys that lead to `pick` in `menu`, one at a time: X wakes the cursor and does nothing
  * else, Up and Left lead to a screen's first button, and a party Pokémon's own page stands on
- * the switch. The party lists after a faint and in the middle of a turn open on the party. */
+ * the switch. The lists after a faint start with X as well: after a touch input the cursor is
+ * hidden, and the first key only wakes it. The party lists after a faint and in the middle of a turn open on the party. */
 export function keysOf(menu: Menu, { kind, place }: GamePick): Button[] {
   if (kind === 'move') return ['X', 'Up', 'A', 'X', 'Up', 'Left', ...gridKeys(place), 'A']
   const list: Button[] = [...gridKeys(place), 'A', 'A']
-  return menu === 'turn' ? ['X', 'Up', 'Right', 'A', ...list] : list
+  return menu === 'turn' ? ['X', 'Up', 'Right', 'A', ...list] : ['X', ...list]
 }
 
 /** The keys back to a turn's first screen before the keys once more, when an input led

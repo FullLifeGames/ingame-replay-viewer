@@ -224,6 +224,13 @@ async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Pr
   return `keys ${keys.join(' ')}`
 }
 
+/** Picks `option` by taps once more: a double's presses go by touch, and a single's party list
+ * always does. */
+async function inputByTouch(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option) {
+  ctx.touch = true
+  return input(ctx, open, option)
+}
+
 /** The page's next choice after `count`, within ANSWER_FRAMES; throws when the frames stand
  * still (stallWatch). */
 async function choiceAfter(ctx: PracticeCtx, count: number): Promise<LiveChoice | undefined> {
@@ -265,7 +272,9 @@ export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Opt
     await recoverControls(ctx.p, `${open.name}, keys once more`)
     const retry = retryOf(open, option)
     await pressKeys(ctx.p, retry.back)
-    await pressKeys(ctx.p, retry.keys)
+    // A party list asks again by taps: a key chain from an open page starts from an unknown place.
+    if (open.menu === 'turn') await pressKeys(ctx.p, retry.keys)
+    else await inputByTouch(ctx, open, option)
     got = await choiceAfter(ctx, count)
   }
   if (got === undefined)

@@ -88,8 +88,9 @@ beforeEach(() => {
   state.still = false
 })
 
-// Scene (H4 of #196): a tap went astray, and neither the taps nor the keys once more gave the
-// game's choice. The run stops at once with the reason instead of asking the same menu again
+// Scene (H4 of #196): a tap went astray, and neither the taps nor the second input gave the
+// game's choice; a party list asks again by taps after a B, as a key chain from an open page
+// starts from an unknown place (#199). The run stops at once with the reason instead of asking the same menu again
 // until its ten minutes ran out.
 describe('pickIn with no choice', () => {
   it('looks at the emulator before the input and before the keys once more, then stops', async () => {
@@ -102,7 +103,7 @@ describe('pickIn with no choice', () => {
       'taps slot6 SHIFT',
       'controls at t11-fainted-r30, keys once more',
       'keys B',
-      'keys Down Down Right A A',
+      'taps slot6 SHIFT',
     ])
     expect(ctx.misses).toEqual([
       't11-fainted-r30: no choice after the taps slot6 on canvas.ejs_canvas, SHIFT on canvas.ejs_canvas; the page holds no canvas count; keys once more',

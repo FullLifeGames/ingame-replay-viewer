@@ -66,7 +66,7 @@ describe('doubleKeys', () => {
 
   it('presses one forced list as a single’s', () => {
     const game: DoubleGame = { asks: false, places: [{ kind: 'switch', slot: 4, at: 1 }] }
-    expect(text(doubleKeys('fainted', game))).toBe('Down Down A A')
+    expect(text(doubleKeys('fainted', game))).toBe('X Down Down A A')
   })
 
   it('presses a forced pair: the first pick and its place, then the second pick', () => {
@@ -78,11 +78,11 @@ describe('doubleKeys', () => {
       ],
     }
     // From slot 2 the left place is Up; the cursor stands on the filled place, and slot 3 is Down Right.
-    expect(text(doubleKeys('fainted', game))).toBe('Down A A Up A Down Right A A')
+    expect(text(doubleKeys('fainted', game))).toBe('X Down A A Up A Down Right A A')
     const right: DoubleGame = { asks: true, places: [{ kind: 'switch', slot: 3, at: 1 }] }
-    expect(text(doubleKeys('midTurn', right))).toBe('Down Right A A Up A')
+    expect(text(doubleKeys('midTurn', right))).toBe('X Down Right A A Up A')
     const left: DoubleGame = { asks: true, places: [{ kind: 'switch', slot: 3, at: 0 }] }
-    expect(text(doubleKeys('fainted', left))).toBe('Down Right A A Up Left A')
+    expect(text(doubleKeys('fainted', left))).toBe('X Down Right A A Up Left A')
   })
 
   it('goes back far enough from the deepest page', () => {
