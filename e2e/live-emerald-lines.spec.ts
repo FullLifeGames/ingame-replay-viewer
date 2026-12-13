@@ -71,6 +71,7 @@ test('plays two battles on one page and keeps the canvas in place', async ({ bro
   await two.menu(1)
   await two.press(moveKeys(0, false))
   expect(await two.serve('p1', await two.sent())).toBe(true)
+  await two.serve('p2', 'move 1')
   await two.serve('p2', 'switch 2')
 
   // Menu 2: the move menu, then L shows the description.
