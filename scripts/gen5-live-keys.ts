@@ -79,25 +79,3 @@ export async function pointOf(page: Page, { x, y }: Tap): Promise<{ x: number; y
   const top = box.y + (box.height - height) / 2 + height / 2
   return { x: left + x * width, y: top + (y * height) / 2 }
 }
-
-/** Moves the mouse to `tap` and gives the element there, as `tag.class`. */
-export async function hitAt(page: Page, tap: Tap): Promise<string> {
-  const at = await pointOf(page, tap)
-  await page.mouse.move(at.x, at.y)
-  return page.evaluate(
-    ([x, y]) => {
-      const found = (
-        globalThis as unknown as {
-          document: {
-            elementFromPoint: (
-              x: number,
-              y: number,
-            ) => { tagName: string; className: string } | null
-          }
-        }
-      ).document.elementFromPoint(x, y)
-      return found === null ? 'nothing' : `${found.tagName.toLowerCase()}.${found.className}`
-    },
-    [at.x, at.y] as const,
-  )
-}

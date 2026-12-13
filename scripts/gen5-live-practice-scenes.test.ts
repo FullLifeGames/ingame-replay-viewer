@@ -35,8 +35,8 @@ vi.mock('./gen5-live-page.ts', () => ({
     choices: () => Promise.resolve([]),
   }),
   shot: () => Promise.resolve(),
-  waitFrames: () => Promise.resolve(),
 }))
+vi.mock('./gen5-live-controls.ts', () => ({ waitFrames: () => Promise.resolve() }))
 vi.mock('./gen5-page.ts', () => ({ log: () => undefined }))
 vi.mock('./gen5-live-practice-touch.ts', () => ({
   readyForTouch: () => {

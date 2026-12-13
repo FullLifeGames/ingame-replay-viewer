@@ -13,8 +13,8 @@ import {
   keysLine,
   LIST_BACK,
 } from './gen5-live-double.ts'
-import { pressKeys, shot, waitFrames } from './gen5-live-page.ts'
-import { tapPick } from './gen5-live-practice-controls.ts'
+import { pressKeys, tapPick, waitFrames } from './gen5-live-controls.ts'
+import { shot } from './gen5-live-page.ts'
 import type { OpenMenu, PracticeCtx } from './gen5-live-practice-steps.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 

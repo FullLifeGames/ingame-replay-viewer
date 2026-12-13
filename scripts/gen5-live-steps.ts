@@ -10,15 +10,14 @@ import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type * as LiveBattle from './gen5-live-battle.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
+import { livePage, type Orders, partyCheck, shot } from './gen5-live-page.ts'
 import {
-  livePage,
-  type Orders,
-  partyCheck,
   pressKeys,
-  shot,
-  tapAll,
+  recoverControls,
+  stallWatch,
+  tapPick,
   waitFrames,
-} from './gen5-live-page.ts'
+} from './gen5-live-controls.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { log } from './gen5-page.ts'
 
@@ -97,6 +96,7 @@ const MENU_WAIT_MS = 15 * 60_000
  * draw it; false when the page stopped, the menu took MENU_WAIT_MS or the deadline passed. */
 export async function waitMenu(ctx: BaseCtx, rqid: number | undefined): Promise<boolean> {
   const live = livePage(ctx.page)
+  const watch = stallWatch(ctx.page)
   const until = Math.min(ctx.deadline, Date.now() + MENU_WAIT_MS)
   for (;;) {
     const now = await live.progress()
@@ -108,6 +108,7 @@ export async function waitMenu(ctx: BaseCtx, rqid: number | undefined): Promise<
       await shot(ctx.page, ctx.frames, `no-menu-${String(rqid)}`)
       return false
     }
+    await watch.look(await live.frames())
     await new Promise((r) => setTimeout(r, LOOK_MS))
   }
   await waitFrames(ctx.page, MENU_FRAMES)
@@ -134,7 +135,7 @@ async function input(ctx: Ctx, menu: Menu, pick: GamePick, name: string): Promis
   if (byTouch(ctx, menu)) {
     const taps = tapsOf(menu, pick)
     ctx.taps += taps.length
-    return `taps ${(await tapAll(ctx.page, taps, opened)).join(', ')}`
+    return `taps ${(await tapPick(ctx.page, taps, opened)).join(', ')}`
   }
   const keys = keysOf(pick)
   ctx.keys += keys.length
@@ -142,14 +143,18 @@ async function input(ctx: Ctx, menu: Menu, pick: GamePick, name: string): Promis
   return `keys ${keys.join(' ')}`
 }
 
-/** The page's next choice after `count`, within ANSWER_FRAMES. */
+/** The page's next choice after `count`, within ANSWER_FRAMES; throws when the frames stand still
+ * (stallWatch). */
 export async function choiceAfter(ctx: BaseCtx, count: number) {
   const live = livePage(ctx.page)
+  const watch = stallWatch(ctx.page)
   const start = await live.frames()
   for (;;) {
     const list = await live.choices()
     if (list.length > count) return list[count]
-    if ((await live.frames()) > start + ANSWER_FRAMES) return undefined
+    const frame = await live.frames()
+    if (frame > start + ANSWER_FRAMES) return undefined
+    await watch.look(frame)
     await new Promise((r) => setTimeout(r, LOOK_MS))
   }
 }
@@ -162,6 +167,7 @@ async function picked(ctx: Ctx, menu: Menu, pick: GamePick, name: string) {
   const first = await choiceAfter(ctx, count)
   if (first) return first
   miss(ctx, `${name}: no choice after the input; keys once more`)
+  await recoverControls(ctx.page, `${name}, keys once more`)
   await pressKeys(ctx.page, BACK_KEYS)
   // A party list asks again by taps: a key chain from an open page starts from an unknown place.
   if (menu === 'turn') await pressKeys(ctx.page, keysOf(pick))
@@ -209,10 +215,12 @@ async function pickAct(ctx: Ctx, act: Extract<LiveBattle.Act, { kind: 'pick' }>,
  * passed. */
 async function leftMenu(ctx: BaseCtx, rqid: number | undefined): Promise<boolean> {
   const live = livePage(ctx.page)
+  const watch = stallWatch(ctx.page)
   for (;;) {
     const now = await live.progress()
     if (now?.phase === 'stopped' || Date.now() > ctx.deadline) return false
     if (now?.phase !== 'menu' || now.rqid !== rqid) return true
+    await watch.look(await live.frames())
     await new Promise((r) => setTimeout(r, LOOK_MS))
   }
 }

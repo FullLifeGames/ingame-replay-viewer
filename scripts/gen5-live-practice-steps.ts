@@ -14,8 +14,14 @@ import type { Menu } from '../src/gen5/menu.ts'
 import type { ShowdownTab } from './gen5-live-practice-driver.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
-import { livePage, partyCheck, pressKeys, shot, waitFrames } from './gen5-live-page.ts'
-import { recoverControls, stallWatch, tapPick } from './gen5-live-practice-controls.ts'
+import {
+  pressKeys,
+  recoverControls,
+  stallWatch,
+  tapPick,
+  waitFrames,
+} from './gen5-live-controls.ts'
+import { livePage, partyCheck, shot } from './gen5-live-page.ts'
 import { doubleIn, doubleRetry } from './gen5-live-practice-double.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'

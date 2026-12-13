@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test'
-import type * as LivePage from './gen5-live-page.ts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { pageTouch, pressLine, readyForTouch } from './gen5-live-practice-touch'
@@ -7,8 +6,7 @@ import { pageTouch, pressLine, readyForTouch } from './gen5-live-practice-touch'
 const state = vi.hoisted(() => ({ lines: [] as string[] }))
 
 vi.mock('./gen5-page.ts', () => ({ log: (line: string) => state.lines.push(line) }))
-vi.mock('./gen5-live-page.ts', async (original) => ({
-  ...(await original<typeof LivePage>()),
+vi.mock('./gen5-live-controls.ts', () => ({
   waitFrames: (_page: unknown, n: number) => {
     state.lines.push(`(${String(n)} frames)`)
     return Promise.resolve()

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type * as LivePage from './gen5-live-page.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { clearControls, playFrames, tapPick } from './gen5-live-practice-controls'
+import { clearControls, waitFrames, tapPick } from './gen5-live-controls'
 
 /** The fake page's state: the emulator's frame, its controls, the run's lines and the presses. */
 const state = vi.hoisted(() => ({
@@ -126,6 +126,22 @@ describe('a tap with the control bar in the way', () => {
     ])
   })
 
+  // Scene: the simulated single takes a frame of the move screen after the first tap's screen.
+  it('runs the opened hook once, after the first tap of several', async () => {
+    const seen: number[] = []
+    await tapPick(fakePage(), [SLOT6, SHIFT], () => {
+      seen.push(state.downs.length)
+      return Promise.resolve()
+    })
+    expect(seen).toEqual([1])
+    seen.length = 0
+    await tapPick(fakePage(), [SHIFT], () => {
+      seen.push(1)
+      return Promise.resolve()
+    })
+    expect(seen).toEqual([])
+  })
+
   it('presses nothing while the bar still covers the point, and says so', async () => {
     emulator.barStays = true
     const hits = await tapPick(fakePage(), [SLOT6, SHIFT])
@@ -139,7 +155,7 @@ describe('a paused emulator', () => {
   it('plays on, and logs the reason', async () => {
     emulator.paused = true
     emulator.barShown = true
-    await playFrames(fakePage(), 10, 50)
+    await waitFrames(fakePage(), 10, 50)
     expect(state.lines).toHaveLength(1)
     expect(state.lines[0]).toMatch(
       /^EmulatorJS: the emulator was paused, its control bar shown; played on and closed the bar \(no frame for 0\.\d s\)$/,
@@ -149,7 +165,7 @@ describe('a paused emulator', () => {
   it('stops the wait at once with the reason when it stays still', async () => {
     emulator.paused = true
     emulator.stuck = true
-    await expect(playFrames(fakePage(), 10, 50)).rejects.toThrow(
+    await expect(waitFrames(fakePage(), 10, 50)).rejects.toThrow(
       /^the emulator played no frame for 0\.\d s after it was played on: the emulator was paused$/,
     )
   })

@@ -28,18 +28,18 @@ vi.mock('./gen5-live-page.ts', () => ({
     frames: () => Promise.resolve((state.frame += 1000)),
   }),
   partyCheck: () => Promise.resolve({ line: '', ok: true }),
-  pressKeys: (_page: unknown, keys: string[]) => {
-    state.acts.push(`keys ${keys.join(' ')}`)
-    return Promise.resolve()
-  },
   shot: () => Promise.resolve(),
-  waitFrames: () => Promise.resolve(),
 }))
 vi.mock('./gen5-live-practice-touch.ts', () => ({
   pageTouch: () => Promise.resolve(undefined),
   pressLine: () => 'the page holds no canvas count',
 }))
-vi.mock('./gen5-live-practice-controls.ts', () => ({
+vi.mock('./gen5-live-controls.ts', () => ({
+  pressKeys: (_page: unknown, keys: string[]) => {
+    state.acts.push(`keys ${keys.join(' ')}`)
+    return Promise.resolve()
+  },
+  waitFrames: () => Promise.resolve(),
   recoverControls: (_page: unknown, why: string) => {
     state.acts.push(`controls at ${why}`)
     return Promise.resolve()

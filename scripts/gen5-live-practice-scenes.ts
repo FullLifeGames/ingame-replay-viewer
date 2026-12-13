@@ -4,7 +4,8 @@
 // Android may end a tab; and the tab's own answer, which closes the game's menu. Each act on the
 // Showdown tab goes through its driver (gen5-live-practice-driver.ts), whichever client it is.
 import { SAID } from '../src/web/practice/live-said.ts'
-import { livePage, shot, waitFrames } from './gen5-live-page.ts'
+import { waitFrames } from './gen5-live-controls.ts'
+import { livePage, shot } from './gen5-live-page.ts'
 import type { PracticeScene } from './gen5-live-practice-picks.ts'
 import {
   leftMenu,

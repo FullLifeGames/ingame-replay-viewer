@@ -13,15 +13,8 @@ import {
   type Screen,
   TOUCH_EVERY,
 } from './gen5-live-double.ts'
-import {
-  pressKeys,
-  shot,
-  tapAll,
-  waitFrames,
-  livePage,
-  SCREEN_FRAMES,
-  KEY_FRAMES,
-} from './gen5-live-page.ts'
+import { shot, livePage, SCREEN_FRAMES, KEY_FRAMES } from './gen5-live-page.ts'
+import { pressKeys, recoverControls, tapPick, waitFrames } from './gen5-live-controls.ts'
 import {
   type BaseCtx,
   checkParties,
@@ -47,11 +40,12 @@ const SCENE_EVERY = 120
 /** Whether a pick goes by touch: one time in three (`TOUCH_EVERY`, which the dry mode counts). */
 const byTouch = (ctx: BaseCtx) => ctx.menus % TOUCH_EVERY === 0
 
-/** Presses one screen by keys or by touch; its frame follows unless it is the pick's last. */
-async function press(ctx: BaseCtx, screen: Screen, touch: boolean): Promise<void> {
+/** Presses one screen by keys or by touch; its frame follows unless it is the pick's last. A tap
+ * adds its line to `hits`: what it met, and a bar it closed. */
+async function press(ctx: BaseCtx, screen: Screen, touch: boolean, hits: string[]): Promise<void> {
   if (touch || screen.by === 'taps') {
     ctx.taps += screen.taps.length
-    await tapAll(ctx.page, screen.taps)
+    hits.push(...(await tapPick(ctx.page, screen.taps)))
   } else {
     ctx.keys += screen.keys.length
     await pressKeys(ctx.page, screen.keys)
@@ -70,10 +64,10 @@ async function input(
     await waitFrames(ctx.page, OPENED_FRAMES)
     await shot(ctx.page, ctx.frames, `${name}-${opens}${String(at + 1)}`)
   }
-  await eachScreen(screens, (screen) => press(ctx, screen, touch), opened)
-  return touch
-    ? `taps ${screens.flatMap(({ taps }) => taps.map((tap) => tap.name)).join(' ')}`
-    : keysLine(act.menu, act.option.game)
+  const hits: string[] = []
+  await eachScreen(screens, (screen) => press(ctx, screen, touch, hits), opened)
+  if (touch) return `taps ${hits.join(', ')}`
+  return [keysLine(act.menu, act.option.game), ...hits].join('; ')
 }
 
 /** A pick for both Pokémon: its choice goes to the simulator. The keys once more after the way
@@ -85,6 +79,7 @@ async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> 
   if (got === undefined) {
     ctx.misses.push(`${name}: no choice after the input; keys once more`)
     log(`MISS ${name}: no choice after the input; keys once more`)
+    await recoverControls(ctx.page, `${name}, keys once more`)
     await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : LIST_BACK)
     // Again by the other input: a party list always by taps (a key chain from an open page starts
     // from an unknown place), a turn's menu by taps after keys and by keys after taps.
