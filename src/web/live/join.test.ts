@@ -16,7 +16,7 @@ import {
 } from '../addon/testing'
 import { startShowdownHalf } from '../addon/showdown'
 import { SAID } from '../practice/live-said'
-import { joinGame } from './live-join'
+import { joinGame } from './join'
 
 // Invented names and rooms. The Showdown half and the page half of the add-on run over one fake
 // store (src/web/addon/testing.ts); the game is a fake that records what the page hands it.
@@ -57,7 +57,7 @@ function joined({ join = true } = {}) {
 const fed = (calls: ReturnType<typeof fakeGame>['calls']) =>
   calls.flatMap((call) => ('receive' in call ? [call.receive] : []))
 
-describe('the Gen 5 page joined through the add-on', () => {
+describe('the game page joined through the add-on', () => {
   // Scene: the Showdown tab holds the battle; the player presses Join my battle on our page.
   it('hands the game every message once the player joins', () => {
     const tabs = joined({ join: false })
@@ -123,6 +123,7 @@ describe('the Gen 5 page joined through the add-on', () => {
     tabs.page.chose({ press: 1, choice: 'team 1|7' })
     expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'kind' })
     expect(tabs.line()).toBe(SAID.refusals.kind)
+    expect(tabs.line()).toMatch(/Install the add-on again/)
     tabs.page.chose({ press: 2, choice: 'move 1|7' })
     expect(tabs.line()).toBe('')
   })

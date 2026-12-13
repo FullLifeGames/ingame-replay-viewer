@@ -3,7 +3,7 @@
 // dropped. Both game backends call them, so a detail reads alike in Emerald and Black 2, and the
 // pages show it as it is. A detail names things as the visitor knows them: by the dex's names,
 // never by a constant of the game or an ID of Showdown's protocol.
-import { Dex, toID } from '@pkmn/dex'
+import { Dex, type StatID, toID } from '@pkmn/dex'
 
 /**
  * The IDs that Showdown's protocol writes for an effect and that the dex does not name: a Mimicry
@@ -59,12 +59,19 @@ function countWords({ name, count, fallen }: Counted): string {
   return fallen ? fallenWords(name, count) : `${name}'s count of ${count}`
 }
 
-/** An ability that raises one stat (`quarkdrivespe`, `protosynthesisatk`), or undefined. */
-function raised(id: string): { readonly ability: string; readonly stat: string } | undefined {
-  const stat = Dex.stats.ids().find((each) => id.endsWith(each))
-  if (stat === undefined) return undefined
-  const ability = Dex.abilities.get(id.slice(0, -stat.length))
-  return ability.exists ? { ability: ability.name, stat: Dex.stats.names[stat] } : undefined
+/**
+ * An ability that raises one stat (`quarkdrivespe`, `protosynthesisatk`), or undefined: the ability,
+ * the stat's name in words, and the stat's id.
+ */
+export function raised(
+  id: string,
+): { readonly ability: string; readonly stat: string; readonly statId: StatID } | undefined {
+  const statId = Dex.stats.ids().find((each) => id.endsWith(each))
+  if (statId === undefined) return undefined
+  const ability = Dex.abilities.get(id.slice(0, -statId.length))
+  return ability.exists
+    ? { ability: ability.name, stat: Dex.stats.names[statId], statId }
+    : undefined
 }
 
 /** `name` without a kind before a colon: `pokemon: Mimikyu-Busted` as `Mimikyu-Busted`. */
@@ -268,7 +275,25 @@ export const effectivenessTierDetail = (tier: string): string =>
 /** An open team sheet (`|showteam|`) that @pkmn/sets cannot unpack (#168). */
 export const sheetDetail = (): string => 'an open team sheet the viewer cannot read'
 
-/** The detail of a line dropped for a keyword argument that no rule shows. */
-export function keywordDetail(name: string): string {
-  return `keyword argument [${name}]`
-}
+/** The detail of a line whose mark `name` (a keyword of the log) no rule reads. */
+export const keywordDetail = (name: string): string =>
+  `its mark [${name}], which the viewer does not read yet`
+
+/** The detail of a line whose extra part `arg` no rule reads. */
+export const positionalDetail = (arg: unknown): string =>
+  `its extra part ${JSON.stringify(arg)}, which the viewer does not read yet`
+
+/** A kind of line that only Gen 4 and later write, which the viewer does not show yet (#86). */
+export const newerKindDetail = (what: string): string =>
+  `${what}: only Gen 4 and later write this line, and the viewer does not show it yet`
+
+/** A kind of line the viewer's census does not know at all. */
+export const UNKNOWN_KIND_DETAIL = 'a kind of line newer than the viewer'
+
+/** A field condition the viewer shows no look for. */
+export const FIELD_CONDITION_DETAIL =
+  'a field condition other than a terrain, a room or Gravity, which the viewer does not show yet'
+
+/** A forme change for good that no ability makes. */
+export const LASTING_FORME_DETAIL =
+  'a forme change for good that no ability makes, which the viewer does not show yet'

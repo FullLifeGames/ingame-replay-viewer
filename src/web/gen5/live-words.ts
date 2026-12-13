@@ -11,14 +11,12 @@ import {
 import { MAX_EVS } from '../../gen5/backend/live-spread.ts'
 import type { LiveReason } from '../../gen5/live-round.ts'
 
+// The lines both games' live pages say.
+export { LATE_LINE, LIVE_ENDED, LIVE_WAITING, showdownLine } from '../practice/live-said.ts'
+
 export const LIVE_LOADING = 'Loading the numbers for live play.'
-export const LIVE_WAITING = 'Waiting for your battle to reach turn 1.'
 export const LIVE_STARTING = 'Your battle is ready. Starting Black 2.'
 export const LIVE_PLAYING = 'Black 2 plays your battle.'
-export const LIVE_ENDED = 'The battle is over.'
-
-/** The line Black 2 prints when the Showdown tab chose before the game's pick reached it (D7). */
-export const LATE_LINE = 'Your Showdown tab chose first.'
 
 /** The status line when the page stops following the battle. */
 export const stopLine = (why: string) =>
@@ -86,12 +84,10 @@ const REFUSALS: Readonly<Record<LiveReason, string>> = {
   fainted: 'That Pokemon has fainted. Pick another.',
   locked: 'Your Pokemon must use its move again.',
   other: 'Pick a move or a Pokemon.',
+  tera: 'Black 2 has no Terastallization.',
   trapped: 'Your Pokemon cannot switch out now.',
   wait: 'Wait for your foe to choose.',
   none: 'Pick a Pokemon to send in.',
 }
 
 export const refusalLine = (reason: LiveReason): string => REFUSALS[reason]
-
-/** Showdown's own refusal of a choice, as Black 2 prints it: the text after the bracket. */
-export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')

@@ -34,7 +34,12 @@ describe("Poltergeist's activation", () => {
     const script = gen8ScriptOf(line)
     expect(eventsAt(script, NEXT)).toEqual([])
     expect(droppedAfterLeads(script)).toEqual([
-      { line: NEXT, text: line, reason: 'unsupported', detail: 'keyword argument [item]' },
+      {
+        line: NEXT,
+        text: line,
+        reason: 'unsupported',
+        detail: 'its mark [item], which the viewer does not read yet',
+      },
     ])
   })
 })

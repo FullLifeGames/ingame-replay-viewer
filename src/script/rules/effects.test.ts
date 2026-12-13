@@ -140,13 +140,29 @@ describe('the effect rules of a Pokémon', () => {
     ])
   })
 
+  // Showdown's Protosynthesis and Quark Drive, as Booster Energy starts them (#197).
+  it('reads an activation from Booster Energy as an event with its mark', () => {
+    const script = scriptOf('|-activate|p1a: Dugtrio|ability: Quark Drive|[fromitem]')
+
+    expect(script.dropped.filter(({ line }) => line >= NEXT)).toEqual([])
+    expect(eventsAt(script, NEXT)).toEqual([
+      {
+        kind: 'effectActivate',
+        line: NEXT,
+        who: DUGTRIO,
+        effect: { name: 'Quark Drive', kind: 'ability' },
+        fromItem: true,
+      },
+    ])
+  })
+
   it("drops Skill Swap's activation, whose abilities no event holds yet", () => {
     const line = '|-activate|p1a: Dugtrio|Skill Swap|Arena Trap|Sand Stream|[of] p2a: Tyranitar'
 
     expect(scriptOf(line).dropped.at(-1)).toMatchObject({
       line: NEXT,
       reason: 'unsupported',
-      detail: 'keyword argument [ability]',
+      detail: 'its mark [ability], which the viewer does not read yet',
     })
   })
 
@@ -202,6 +218,21 @@ describe('the effect rules of a Pokémon', () => {
         who: TYRANITAR,
         effect: { name: 'Wrap' },
         silent: true,
+      },
+    ])
+    expect(script.dropped.filter((drop) => drop.line >= NEXT)).toEqual([])
+  })
+
+  it("reads an interrupted Sky Drop's end", () => {
+    const script = scriptOf('|-end|p1a: Dugtrio|Sky Drop|[interrupt]')
+
+    expect(eventsFrom(script, NEXT)).toEqual([
+      {
+        kind: 'effectEnd',
+        line: NEXT,
+        who: DUGTRIO,
+        effect: { name: 'Sky Drop' },
+        interrupt: true,
       },
     ])
     expect(script.dropped.filter((drop) => drop.line >= NEXT)).toEqual([])

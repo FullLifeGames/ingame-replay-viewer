@@ -1,4 +1,4 @@
-{"length":6896,"crc32":"49d58cac","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
+{"length":6986,"crc32":"9c4603cd","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by Diegoobrando!"}
 {"line":39,"op":"print","text":"Diegoobrando sent out Kartana!"}
@@ -93,8 +93,9 @@
 {"line":86,"op":"print","text":"Landorus is buffeted by the hail!"}
 {"line":86,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":86,"op":"hp","side":"near","hp":94}
+{"line":87,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":87,"op":"print","text":"The opposing Rillaboom is healed by the grassy terrain!"}
 {"line":87,"op":"hp","side":"far","hp":92}
-{"line":87,"op":"print","text":"The opposing Rillaboom's HP was restored."}
 {"line":88,"op":"itemPopUp","side":"near","item":472}
 {"line":88,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":88,"op":"anim","side":"near","anim":"simpleHeal"}
@@ -122,10 +123,12 @@
 {"line":105,"op":"print","text":"The opposing Rillaboom is buffeted by the hail!"}
 {"line":105,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":105,"op":"hp","side":"far","hp":50}
+{"line":106,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":106,"op":"print","text":"Dragapult is healed by the grassy terrain!"}
 {"line":106,"op":"hp","side":"near","hp":100}
-{"line":106,"op":"print","text":"Dragapult's HP was restored."}
+{"line":107,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":107,"op":"print","text":"The opposing Rillaboom is healed by the grassy terrain!"}
 {"line":107,"op":"hp","side":"far","hp":57}
-{"line":107,"op":"print","text":"The opposing Rillaboom's HP was restored."}
 {"line":109,"op":"turn","number":5}
 {"line":112,"op":"print","text":"Dragapult used Flamethrower!"}
 {"line":112,"op":"move","user":"near","target":"far","move":53,"animTurn":0}
@@ -139,8 +142,9 @@
 {"line":118,"op":"print","text":"Dragapult is buffeted by the hail!"}
 {"line":118,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":118,"op":"hp","side":"near","hp":95}
+{"line":119,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":119,"op":"print","text":"Dragapult is healed by the grassy terrain!"}
 {"line":119,"op":"hp","side":"near","hp":100}
-{"line":119,"op":"print","text":"Dragapult's HP was restored."}
 {"line":123,"op":"print","text":"Diegoobrando sent out Melmetal!"}
 {"line":123,"op":"switchIn","side":"far","slot":0,"hp":90,"status":"none"}
 {"line":124,"op":"turn","number":6}
@@ -161,8 +165,9 @@
 {"line":136,"op":"print","text":"The opposing Melmetal is buffeted by the hail!"}
 {"line":136,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":136,"op":"hp","side":"far","hp":29}
+{"line":137,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":137,"op":"print","text":"The opposing Melmetal is healed by the grassy terrain!"}
 {"line":137,"op":"hp","side":"far","hp":35}
-{"line":137,"op":"print","text":"The opposing Melmetal's HP was restored."}
 {"line":141,"op":"print","text":"Go! Arctozolt!"}
 {"line":141,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
 {"line":142,"op":"turn","number":7}

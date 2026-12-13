@@ -118,7 +118,7 @@ describe("Mummy's line", () => {
     expect(gen5ScriptOf(line).dropped.at(-1)).toMatchObject({
       line: NEXT,
       reason: 'unsupported',
-      detail: 'keyword argument [ability]',
+      detail: 'its mark [ability], which the viewer does not read yet',
     })
   })
 })
@@ -133,7 +133,7 @@ describe("Skill Swap's line", () => {
     expect(script.dropped.at(-1)).toMatchObject({
       line: NEXT,
       reason: 'unsupported',
-      detail: 'keyword argument [ability]',
+      detail: 'its mark [ability], which the viewer does not read yet',
     })
   })
 
@@ -146,7 +146,7 @@ describe("Skill Swap's line", () => {
     expect(script.dropped.at(-1)).toMatchObject({
       line: NEXT,
       reason: 'unsupported',
-      detail: 'keyword argument [ability]',
+      detail: 'its mark [ability], which the viewer does not read yet',
     })
   })
 })

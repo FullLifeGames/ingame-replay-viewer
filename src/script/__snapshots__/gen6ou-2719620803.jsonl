@@ -82,10 +82,10 @@
 {"line":82,"text":"|upkeep","reason":"upkeep"}
 {"line":83,"text":"|l|☆Johnald714","reason":"chat"}
 {"line":84,"text":"|inactive|Johnald714 disconnected and has a minute to reconnect!","reason":"timer"}
-{"line":85,"text":"|player|p1|","reason":"room"}
+{"line":85,"text":"|player|p1|","reason":"chat"}
 {"line":86,"text":"|j|☆Johnald714","reason":"chat"}
 {"line":87,"text":"|inactive|Johnald714 reconnected and has 120 seconds left.","reason":"timer"}
-{"line":88,"text":"|player|p1|Johnald714|266|","reason":"room"}
+{"line":88,"text":"|player|p1|Johnald714|266|","reason":"chat"}
 {"line":89,"text":"|","reason":"spacer"}
 {"line":90,"text":"|t:|1795666590","reason":"timestamp"}
 {"kind":"switchIn","line":91,"who":{"side":"near","index":0},"dragged":false,"hp":{"hp":100,"max":100}}
@@ -335,4 +335,4 @@
 {"line":345,"text":"|raw|Johnald714's rating: 1297 &rarr; <strong>1336</strong><br />(+39 for winning)","reason":"room"}
 {"line":346,"text":"|raw|primary trout's rating: 1516 &rarr; <strong>1485</strong><br />(-31 for losing)","reason":"room"}
 {"line":347,"text":"|l|☆primary trout","reason":"chat"}
-{"line":348,"text":"|player|p2|","reason":"room"}
+{"line":348,"text":"|player|p2|","reason":"chat"}

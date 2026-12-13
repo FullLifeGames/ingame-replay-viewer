@@ -1,0 +1,65 @@
+// Every sentence of live play in Emerald (#193) that the shared words in
+// src/web/practice/live-said.ts lack: the page's status line, and the lines of ours that Emerald
+// prints in its text box before a menu opens again.
+import { GameTypeRefusal } from '../../script/errors'
+import { LATE_LINE, LIVE_ENDED, LIVE_WAITING, SAID } from '../practice/live-said'
+import { type EmeraldRefusal, EmeraldRefusalError, LIVE_GEN } from './emerald-start'
+
+/** The status line while live play goes on. */
+export const EMERALD = {
+  ready: 'Pick your US Emerald dump, then press Join my battle.',
+  built:
+    'Your dump is US Emerald, and the page built the game from it. ' +
+    'Press Join my battle once your battle is under way in your Showdown tab.',
+  waiting: LIVE_WAITING,
+  noDump: 'Your battle is at turn 1. Pick your Emerald dump to play it here.',
+  starting: 'Your battle is ready. Starting Emerald.',
+  playing: 'Emerald plays your battle.',
+  late: LATE_LINE,
+  revive: 'Pick the Pokémon to revive in your Showdown tab.',
+  ended: LIVE_ENDED,
+} as const
+
+const PLAY_THERE = 'Play it in your Showdown tab.'
+
+/** Why Emerald does not play a battle live, before the game starts. */
+function refusedLine(refusal: EmeraldRefusal): string {
+  switch (refusal.kind) {
+    case 'gen':
+      return `Emerald plays Gen ${String(LIVE_GEN)} battles live, and this one is Gen ${String(refusal.gen)}. ${PLAY_THERE}`
+    case 'double':
+      return `Emerald plays single battles live, and this one is a double. ${PLAY_THERE}`
+    case 'preview':
+      return `Emerald plays live battles with Team Preview only. ${PLAY_THERE}`
+    case 'illusion':
+      return `Emerald cannot follow ${refusal.name}: Illusion hides it in the log. ${PLAY_THERE}`
+  }
+}
+
+/** An error's message as a sentence. */
+const sentenceOf = (message: string): string =>
+  `${message.charAt(0).toUpperCase()}${message.slice(1)}${/[.!?]$/.test(message) ? '' : '.'}`
+
+/** The status line for an error of the build or the play. `started` says whether the game plays the
+ * battle already. */
+export function errorLine(error: unknown, started: boolean): string {
+  if (error instanceof EmeraldRefusalError) return refusedLine(error.refusal)
+  if (error instanceof GameTypeRefusal) {
+    return `Emerald plays single battles live, and this one is of the type ${error.gameType}. ${PLAY_THERE}`
+  }
+  const what = started ? 'stopped following' : 'cannot play'
+  const why = sentenceOf((error as Error).message)
+  return `Emerald ${what} this battle. ${why} Finish it in your Showdown tab.`
+}
+
+/** What Emerald prints for the two entries of its menu that a Showdown battle has no answer for. */
+export const BAG_LINE = 'A Showdown battle has no Bag. Pick a move or a Pokémon.'
+export const RUN_LINE = 'To give up, forfeit in your Showdown tab.'
+
+const UNKNOWN_REFUSAL = 'Your Showdown tab did not take that pick. Pick again.'
+
+/** What Emerald prints when the add-on refused a pick, or the Showdown tab lost it (`lost`). */
+export function addonLine(refusal: string): string {
+  if (refusal === 'lost') return SAID.lost
+  return (SAID.refusals as Partial<Record<string, string>>)[refusal] ?? UNKNOWN_REFUSAL
+}

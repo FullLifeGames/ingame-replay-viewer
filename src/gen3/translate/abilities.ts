@@ -22,6 +22,7 @@ import {
 } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
 import { changesAsItLeaves } from './lasting-forms'
+import { paradoxActivate } from './paradox'
 import { pauseBefore } from './pop-up-wait'
 
 /** Trace's id: its `-ability` line names the ability taken and the Pokémon traced by `[of]`. */
@@ -31,7 +32,7 @@ const TRACE = 'trace'
 const UNDER_POP_UP = new Set<ScriptEvent['kind']>(['statChange', 'statLimit', 'fail'])
 
 /** Opens the pop-up of `name` on `holder` for `event`, after the pause its script makes. */
-function showPopUp(
+export function showPopUp(
   ctx: Context,
   event: ScriptEvent,
   holder: PokemonRef,
@@ -48,7 +49,7 @@ function showPopUp(
   return up
 }
 
-function hidePopUp(ctx: Context, { line, side, ability }: PopUp): void {
+export function hidePopUp(ctx: Context, { line, side, ability }: PopUp): void {
   ctx.emit(line, { op: 'ability', side, ability, show: false })
 }
 
@@ -88,6 +89,7 @@ function traced(event: EventOf<'ability'>, name: string, source: PokemonRef, ctx
 export function abilityActivate(event: EventOf<'effectActivate'>, ctx: Context): boolean {
   const { who, effect, line } = event
   if (effect.kind !== 'ability' || who === undefined) return false
+  if (paradoxActivate(event, ctx)) return true
   const text = abilityActed(ctx.mon(who), effect.name)
   if (text === undefined) return false
   const up = showPopUp(ctx, event, who, effect.name)

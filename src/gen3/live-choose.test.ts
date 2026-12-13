@@ -1,7 +1,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
-import { chooseOf } from './live-choose'
+import { asksRevival, chooseOf } from './live-choose'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { moveOf, typeOf } from './tables/lookup'
 
@@ -91,4 +91,23 @@ describe('CHOOSE from a request (#192, D11)', () => {
     const team = { ...request, requestType: 'team' } as Protocol.Request
     expect(chooseOf(team, ORDER)).toBeUndefined()
   })
+})
+
+// Scene: Magikarp led at level 1 and fainted, and Pawmot, which came in for it, used Revival
+// Blessing. Showdown asks for the fainted Pokémon, and the game's list refuses it.
+it('opens no menu for the Pokémon that Revival Blessing revives (#193)', () => {
+  const game = new Gen9Game({
+    p1: [setOf('Magikarp', ['Splash'], 1), setOf('Pawmot', ['Splash', 'Revival Blessing'])],
+    p2: [setOf('Snorlax', ['Tackle'])],
+  })
+  game.choose('team 12', 'team 1')
+  game.choose('move 1', 'move 1')
+  expect(chooseOf(requestOf(game), [0, 1])?.menu).toBe('switch')
+  expect(asksRevival(requestOf(game))).toBe(false)
+  game.choose('switch 2')
+  expect(asksRevival(requestOf(game))).toBe(false)
+  game.choose('move 2', 'move 1')
+  expect(requestOf(game).requestType).toBe('switch')
+  expect(asksRevival(requestOf(game))).toBe(true)
+  expect(chooseOf(requestOf(game), [1, 0])).toBeUndefined()
 })

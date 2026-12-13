@@ -13,7 +13,8 @@ const TRANSLATE_LIMIT = 30_000
 
 // `BattleScript_ProteanActivates` of the expansion: the ability's pop-up, then
 // STRINGID_PKMNCHANGEDTYPE with the holder as B_ATK and the type as B_BUFF1. The expansion says it
-// before the move's line; the log puts it after, and the scene keeps the log's order (D18).
+// before the move's animation (`CANCELER_PROTEAN` runs before `CANCELER_MOVE_ANIMATION`), and the
+// scene says it there, after the move's "used" line (#197).
 describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () => {
   it.each(['Libero', 'Protean'])('says the change %s makes inside its pop-up', (ability) => {
     const lines = [
@@ -22,13 +23,47 @@ describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () =
     ]
     expect(sceneOf(...lines).map(plain)).toEqual([
       'The opposing Tyranitar used Bug Bite!',
-      { op: 'move', user: 'far', target: 'near', move: moveOf('Bug Bite').number, animTurn: 0 },
       pause('shortest', 1),
       popUp('far', ability, true),
       'The opposing Tyranitar transformed into the Bug type!',
       popUp('far', ability, false),
+      { op: 'move', user: 'far', target: 'near', move: moveOf('Bug Bite').number, animTurn: 0 },
     ])
     expect(streamOfLog(...lines).fallbacks.filter(({ line }) => line >= NEXT)).toEqual([])
+  })
+
+  // The canceler runs before the miss, the immunity and the still move, so each says the change
+  // and the move plays no animation it would not play anyway.
+  it('plays no animation for a move into an immunity', () => {
+    const scene = sceneOf(
+      '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar',
+      '|-start|p1a: Dugtrio|typechange|Ground|[from] ability: Protean',
+      '|-immune|p2a: Tyranitar',
+    ).map(plain)
+    expect(scene).toEqual([
+      'Dugtrio used Earthquake!',
+      pause('shortest', 1),
+      popUp('near', 'Protean', true),
+      'Dugtrio transformed into the Ground type!',
+      popUp('near', 'Protean', false),
+      "It doesn't affect the opposing Tyranitar…",
+    ])
+  })
+
+  it('says the change after a miss line with no animation', () => {
+    const scene = sceneOf(
+      '|move|p1a: Dugtrio|Stone Edge|p2a: Tyranitar|[miss]',
+      '|-start|p1a: Dugtrio|typechange|Rock|[from] ability: Libero',
+      '|-miss|p1a: Dugtrio|p2a: Tyranitar',
+    ).map(plain)
+    expect(scene.map((step) => (typeof step === 'string' ? step : step.op))).toEqual([
+      'Dugtrio used Stone Edge!',
+      'pause',
+      'ability',
+      'Dugtrio transformed into the Rock type!',
+      'ability',
+      'The opposing Tyranitar avoided the attack!',
+    ])
   })
 
   it('names the type of the line on the near side', () => {

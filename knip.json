@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/web/gen5/main.ts",
+    "src/web/live/main.ts",
     "src/web/gen5/extract7z.ts",
     "src/web/addon/main.ts",
     "src/web/practice/live.ts",

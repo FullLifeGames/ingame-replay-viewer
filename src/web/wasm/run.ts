@@ -12,7 +12,7 @@ import workletUrl from './audio-worklet.ts?worker&url'
 import { TickClock } from './clock'
 import { buildFailure, type FailedReport, RunFailure, workerFailure } from './failures'
 import { WASM_FILES } from './files'
-import type { StartMessage, WorkerReport } from './messages'
+import { startMessage, type WorkerReport } from './messages'
 import type { Speakers } from './pause'
 import {
   createShared,
@@ -44,6 +44,8 @@ export interface Built {
 export interface Picked {
   readonly id: string
   readonly stream: Uint8Array
+  /** A live battle's channel (live-channel.ts); a replay has none. */
+  readonly live?: SharedArrayBuffer
 }
 
 /** One run of the game: its worker, its shared buffers, its clock and its sound, if any. */
@@ -133,14 +135,12 @@ export function startRun(built: Built, picked: Picked, speed: Speed, sound: Soun
   writePace(new Int32Array(buffers.control), speed)
   const { output, silence } = connectRing(sound, buffers.audio)
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-  const message: StartMessage = {
-    type: 'start',
-    module: built.module,
-    glueUrl: new URL(WASM_FILES.glue, document.baseURI).href,
-    stream: picked.stream,
-    slot: built.slot,
+  const message = startMessage(
+    built,
+    picked,
     buffers,
-  }
+    new URL(WASM_FILES.glue, document.baseURI).href,
+  )
   worker.postMessage(message)
   const now = performance.now()
   return {

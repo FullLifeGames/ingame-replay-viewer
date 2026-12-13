@@ -52,7 +52,8 @@ export interface ChoiceValue {
   readonly room: string
   /** Counts the player's presses: each press sends one choice at most. */
   readonly press: number
-  /** A move or a switch with the request's ID, as `answerTo` gives it. */
+  /** The choice with the request's ID, as `answerTo` gives it: a move, with or without Tera, a
+   * switch, or a double's two choices. */
   readonly choice: string
 }
 
@@ -122,8 +123,15 @@ const WANTED_FOR = 2 * 60 * 60 * 1000
 /** A battle room's ID: `battle-<format>-<number>`, with a password part for a hidden battle. */
 export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
 
-/** The only choices that leave: a move or a switch, with the request's ID. */
-const MOVE_OR_SWITCH = /^(?:move [1-4]|switch [1-6])\|(\d+)$/
+/** One part of a choice: a move (with a target and Tera), a switch, or a pass. */
+const SLOT = 'move [1-4](?: -?[12])?(?: terastallize)?|switch [1-6]'
+const PART = `${SLOT}|pass`
+
+/**
+ * The only choices that leave, with the request's ID: a single's move or switch, and a double's
+ * two parts joined by a comma (a pass is a part there but never the whole of a choice).
+ */
+const MOVE_OR_SWITCH = new RegExp(`^(?:${SLOT}|(?:${PART}), (?:${PART}))\\|(\\d+)$`)
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
@@ -209,8 +217,8 @@ function refusalOf(relay: Relay, choice: unknown): Refusal | undefined {
 }
 
 /**
- * The command for a value of `irv-choice`: `/choose` with a move or a switch for the open request
- * of the followed room, once per press. A press the relay judged by its choice counts as taken.
+ * The command for a value of `irv-choice`: `/choose` with a choice `MOVE_OR_SWITCH` takes for the open
+ * request of the followed room, once per press. A press the relay judged by its choice counts as taken.
  */
 export function commandFor(relay: Relay, value: unknown): Judged {
   const press = pressOf(value)

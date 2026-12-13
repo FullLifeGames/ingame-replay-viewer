@@ -113,10 +113,18 @@ function heldClaim(half: Half): Claim | undefined {
   return mayWrite(half.store.get(RELAY_KEYS.battle), half.relay, claim) ? claim : undefined
 }
 
+/**
+ * Writes the battle under the tab's claim. An equal value stays as it is, so a script manager that
+ * reports a tab's own write back as another tab's starts no loop (`onBattle`).
+ */
 function write(half: Half): void {
-  const value = battleValue(half.relay)
-  const claim = value === undefined ? undefined : heldClaim(half)
-  if (claim !== undefined) half.store.set(RELAY_KEYS.battle, { ...value, claim })
+  const battle = battleValue(half.relay)
+  const claim = battle === undefined ? undefined : heldClaim(half)
+  if (claim === undefined) return
+  const value = { ...battle, claim }
+  // The manager keeps the values as JSON, which holds the keys in the order they were written.
+  if (JSON.stringify(half.store.get(RELAY_KEYS.battle)) === JSON.stringify(value)) return
+  half.store.set(RELAY_KEYS.battle, value)
 }
 
 /**
@@ -166,6 +174,16 @@ function onChoice(half: Half, value: unknown): void {
   half.relay = relay
   if (command !== undefined) half.client?.send(command.text, command.room)
   half.store.set(RELAY_KEYS.sent, sent)
+}
+
+/**
+ * Another tab wrote the battle. A tab still in the battle takes it over when that tab closed or
+ * left (`mayWrite`), with no press and no message of its own client. `write` sets no equal value
+ * twice, so this cannot loop; of two live tabs the one that outranks writes once.
+ */
+function onBattle(half: Half, value: unknown, remote: boolean): void {
+  if (!remote || value === undefined || half.relay.state === 'closed') return
+  write(half)
 }
 
 /**
@@ -253,6 +271,9 @@ export function startShowdownHalf(
   })
   store.listen(RELAY_KEYS.choice, (value) => {
     onChoice(half, value)
+  })
+  store.listen(RELAY_KEYS.battle, (value, remote) => {
+    onBattle(half, value, remote)
   })
   win.addEventListener('pagehide', () => {
     change(half, closing(half.relay))

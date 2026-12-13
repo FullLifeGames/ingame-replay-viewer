@@ -61,7 +61,7 @@ describe('the Showdown tab on every page of the client', () => {
   })
 
   // Scene: of two Showdown tabs in the battle, the one that held it closes; the other plays on.
-  it('the other tab of the battle sends once the tab that held it closes', () => {
+  it('the other tab of the battle takes over at once when the tab that held it closes', () => {
     const tabs = liveTabs()
     const second = anotherTab(tabs, 'second')
     tabs.receive(inRoom(JOIN), inRoom(MOVE))
@@ -70,7 +70,11 @@ describe('the Showdown tab on every page of the client', () => {
     tabs.addon.join()
     second.window.fire('pagehide')
     second.store.close()
-    expect(tabs.addon.battle()).toMatchObject({ state: 'closed', claim: { tab: 'second' } })
+    expect(tabs.addon.battle()).toMatchObject({
+      state: 'playing',
+      messages: [JOIN, MOVE],
+      claim: { tab: 'first' },
+    })
     tabs.receive(inRoom(TURN))
     expect(tabs.addon.battle()).toMatchObject({
       state: 'playing',
@@ -79,5 +83,40 @@ describe('the Showdown tab on every page of the client', () => {
     })
     tabs.addon.choose('move 1|7')
     expect([tabs.sent.length, second.sent.length]).toEqual([1, 0])
+  })
+
+  // Scene: the tab whose own battle ended, and a tab of another room, leave a closed battle alone.
+  it('a tab whose battle ended or that follows another room does not take over', () => {
+    const tabs = liveTabs()
+    const second = anotherTab(tabs, 'second')
+    const third = anotherTab(tabs, 'third')
+    tabs.receive(inRoom(JOIN), inRoom(MOVE), inRoom('|win|Bob'))
+    third.receive(inRoom(JOIN, OTHER), inRoom(MOVE, OTHER))
+    tabs.clock.advance(1_000)
+    second.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.addon.join()
+    second.window.fire('pagehide')
+    second.store.close()
+    expect(tabs.addon.battle()).toMatchObject({ state: 'closed', claim: { tab: 'second' } })
+  })
+
+  // Scene: the player reloads the tab that holds the battle: the other tab takes over while the
+  // page loads, and the reloaded tab takes the battle back with its join.
+  it('a reloaded tab takes the battle back from the tab that took over', () => {
+    const tabs = liveTabs()
+    const second = anotherTab(tabs, 'second')
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.clock.advance(1_000)
+    second.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.addon.join()
+    second.window.fire('pagehide')
+    second.store.close()
+    expect(tabs.addon.battle()?.claim?.tab).toBe('first')
+    tabs.clock.advance(1_000)
+    const reloaded = anotherTab(tabs, 'reloaded')
+    reloaded.receive(inRoom(JOIN), inRoom(MOVE))
+    expect(tabs.addon.battle()).toMatchObject({ state: 'playing', claim: { tab: 'reloaded' } })
+    tabs.addon.choose('move 1|7')
+    expect([tabs.sent.length, reloaded.sent.length]).toEqual([0, 1])
   })
 })

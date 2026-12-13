@@ -1,14 +1,14 @@
-// The link between the add-on's relay and Black 2 on the Gen 5 page (#178). The Showdown tab
-// writes the battle's messages from its last join on into `irv-battle`; the link keeps what it
+// The link between the add-on's relay and the game, Black 2 (#178) or Emerald (#193). The Showdown
+// tab writes the battle's messages from its last join on into `irv-battle`; the link keeps what it
 // handed the game and gives, for each new value, the messages to feed one by one, or the battle to
-// rejoin after a reload of the Showdown tab. A rejoin carries the log the game played plus what
-// the reloaded log adds, so a reload that adds nothing changes no log, and an open menu stays
-// open. When the reloaded tab asks the request the game answered again and the server holds no
-// choice, the game's pick never left: the link names that press as lost (D4). A value under another
-// tab's claim or a later join is a reload too, even when its list equals the one fed. A takeover,
-// another tab's claim with no later join (ADR 0011), brings no `|sentchoice|`, so after one only
-// a press the add-on never answered counts as lost. It also maps the add-on's answers back to the
-// game's presses. Pure: no DOM and no storage.
+// rejoin after a reload of the Showdown tab. A rejoin carries the log the game played plus what the
+// reloaded log adds, so a reload that adds nothing changes no log, and an open menu stays open.
+// When the reloaded tab asks the request the game answered again and the server holds no choice,
+// the game's pick never left: the link names that press as lost (D4). A value under another tab's
+// claim or a later join is a reload too, even when its list equals the one fed. A takeover, another
+// tab's claim with no later join (ADR 0011), brings no `|sentchoice|`, so after one only a press
+// the add-on never answered counts as lost. It also maps the add-on's answers back to the game's
+// presses. Pure: no DOM and no storage.
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { Claim } from '../../live/claim.ts'
 import { type BattleValue, goesOn, type SentValue, tailAfter } from '../../live/relay.ts'

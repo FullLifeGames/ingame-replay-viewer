@@ -91,6 +91,17 @@ interface Sender {
 const claimTab = (tabs: Tabs): string | undefined =>
   (tabs.store.get(RELAY_KEYS.battle) as BattleValue | undefined)?.claim?.tab
 
+/** The battle's writes from the last one of a closed tab on, as its state and its claim's tab. */
+function sinceClosed(tabs: Tabs): string[] {
+  const battles = tabs.writes
+    .filter(({ key, deleted }) => key === RELAY_KEYS.battle && !deleted)
+    .map(({ value }) => {
+      const { state, claim } = value as BattleValue
+      return `${state} ${String(claim?.tab)}`
+    })
+  return battles.slice(battles.findLastIndex((each) => each.startsWith('closed ')))
+}
+
 /** Our page: "Join my battle", then the first request's buttons. */
 async function joinBattle(tabs: Tabs): Promise<Page> {
   const p = await tabs.open(`${PAGE}/live/text.html`)
@@ -178,28 +189,38 @@ for (const client of ['old', 'new'] as const) {
     await tabs.context.close()
   })
 
-  // Finding of 12.12.2026: the claim holder closes while a menu is open, the page says "You closed
-  // your Showdown tab." and disables its buttons, and the first tab, which could take over, writes
-  // only on a message of its own client, so no press reaches it. The run pins that state with
-  // passing checks. #193 flips it when the take-over lands: the sentence then leaves SAID.closed
-  // and a button opens, and `pressFrom(p, room, s1)` is the check to put back.
-  test(`the first tab does not yet take over when the second closes in the ${client} client`, async ({
+  // The claim holder closes while a menu is open. The first tab is still in the battle and takes
+  // over with no message of its own client: the page leaves SAID.closed, a button opens, and the
+  // next press goes through the first tab (the finding of 12.12.2026, fixed by #193).
+  test(`the first tab takes over when the second closes in the ${client} client`, async ({
     browser,
   }) => {
     test.setTimeout(240_000)
     const { tabs, showdown, s1, room, p } = await begin(browser, client)
     try {
+      await expect.poll(() => claimTab(tabs)).toBeDefined()
+      const first = claimTab(tabs)
       const second = await showdown.reopen(tabs, room, NAME)
+      await expect.poll(() => claimTab(tabs)).not.toBe(first)
+      const held = claimTab(tabs)
       await showdown.close(second)
-      await expect(p.locator('#sentence')).toHaveText(SAID.closed, { timeout: 20_000 })
-      await expect(p.locator(ENABLED)).toHaveCount(0, { timeout: 20_000 })
-      await p.waitForTimeout(20_000)
-      await expect(p.locator('#sentence')).toHaveText(SAID.closed)
-      await expect(p.locator(ENABLED)).toHaveCount(0)
+      await expect.poll(() => claimTab(tabs), { timeout: 20_000 }).toBe(first)
+      expect(sinceClosed(tabs).slice(0, 2)).toEqual([
+        `closed ${String(held)}`,
+        `playing ${String(first)}`,
+      ])
+      await expect(p.locator(ENABLED).first()).toBeVisible({ timeout: 20_000 })
+      await expect(p.locator('#sentence')).not.toHaveText(SAID.closed)
+      await pressFrom(p, room, s1)
+      await expect(p.locator('#sentence')).not.toHaveText(SAID.closed)
+      expect(tabs.errors).toEqual([])
     } finally {
       // The server joins the player's name to a battle it left, so the next test starts clean.
       await forfeit(s1, client, room)
-      await expect(s1.getByText('Practice Foe won the battle!').first()).toBeVisible()
+      // The client says so once it has shown the turn's animations, which can take longer than 5 s.
+      await expect(s1.getByText('Practice Foe won the battle!').first()).toBeVisible({
+        timeout: 60_000,
+      })
       await tabs.context.close()
     }
   })

@@ -217,6 +217,32 @@ export interface TabOptions {
   readonly context?: BrowserContextOptions
 }
 
+/** Whether a write missed a tab that closed or went to its next page, which starts from the store. */
+const isGone = (tab: Page, error: unknown): boolean =>
+  tab.isClosed() || String(error).includes('Execution context was destroyed')
+
+/**
+ * Hands each write to the other tabs in the order the store took the writes, as Violentmonkey's
+ * background page does. A write that a change provokes, such as a tab's take-over once another tab
+ * closed, reaches a third tab after that change.
+ */
+function teller(errors: string[]) {
+  const queues = new Map<Page, Promise<void>>()
+  return (other: Page, change: readonly [string, unknown, boolean]): Promise<void> => {
+    const tell = () =>
+      other.evaluate(([key, value, deleted]) => {
+        // A page still loading has no `irvChanged` yet: it starts from the store `install` gave it.
+        const { irvChanged } = globalThis as unknown as Partial<ManagerScope>
+        if (typeof irvChanged === 'function') irvChanged(key, value, deleted)
+      }, change)
+    const told = (queues.get(other) ?? Promise.resolve()).then(tell).catch((error: unknown) => {
+      if (!isGone(other, error)) errors.push(String(error))
+    })
+    queues.set(other, told)
+    return told
+  }
+}
+
 /** The manager's stand-in for one browser context: its store, its tabs and the request guard. */
 export async function openTabs(
   browser: Browser,
@@ -230,6 +256,7 @@ export async function openTabs(
   const writes: Write[] = []
   const errors: string[] = []
   const installed = new Map<Page, Disposable[]>()
+  const tell = teller(errors)
   await context.exposeBinding(
     'irvSet',
     async ({ page: from }, key: string, value: unknown, deleted: boolean) => {
@@ -237,16 +264,7 @@ export async function openTabs(
       else store.set(key, value)
       writes.push({ key, value, deleted })
       const others = context.pages().filter((each) => each !== from && !each.isClosed())
-      for (const other of others) {
-        await other
-          .evaluate(
-            ([k, v, d]) => {
-              ;(globalThis as unknown as ManagerScope).irvChanged(k, v, d)
-            },
-            [key, value, deleted] as const,
-          )
-          .catch((error: unknown) => errors.push(String(error)))
-      }
+      await Promise.all(others.map((other) => tell(other, [key, value, deleted] as const)))
     },
   )
   const install = async (tab: Page) => {
