@@ -4,7 +4,7 @@ import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
 import { commandFor, NO_RELAY, RELAY_VERSION } from '../src/live/relay'
 import { doubleKeys, doubleTaps } from './gen5-live-double'
 import {
-  DOUBLE_ROOM,
+  LIVE_ROOM,
   DOUBLE_SCENES,
   DOUBLE_SEED,
   doubleSeed,
@@ -75,8 +75,8 @@ describe('DoubleRun', () => {
       const request = live.game.live.p1.request
       const rqid = request?.rqid ?? 0
       const choice = `${act.option.choice}|${String(rqid)}`
-      const open = { room: DOUBLE_ROOM, mine: true, requestId: rqid, press }
-      const value = { version: RELAY_VERSION, room: DOUBLE_ROOM, press: press + 1, choice }
+      const open = { room: LIVE_ROOM, mine: true, requestId: rqid, press }
+      const value = { version: RELAY_VERSION, room: LIVE_ROOM, press: press + 1, choice }
       expect(commandFor({ ...NO_RELAY, ...open }, value).command?.text).toBe(`/choose ${choice}`)
       press += 1
       if (act.kind === 'pick') {

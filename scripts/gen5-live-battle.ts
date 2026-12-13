@@ -92,6 +92,11 @@ export class LiveRun extends RunBase<Scene> {
     throw new Error(`the far player's request ${String(request.rqid)} took no answer`)
   }
 
+  /** The scenes the whole log shows, which the plays cannot see one by one. */
+  shown(): readonly Scene[] {
+    return this.scenes.has('farNoMove') ? ['farNoMove'] : []
+  }
+
   /** The scenes the whole log shows: the winner, and a far member that moves with no move
    * written, as every one but the far lead holds. */
   endScenes(): void {

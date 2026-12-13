@@ -78,36 +78,6 @@ function walk(from: number, to: number): Button[] {
   return [...down, to % 2 === 1 ? 'Right' : 'Left']
 }
 
-/** The keys of one Pokémon of a turn's menu: FIGHT, the move, its target; or POKÉMON, the slot and
- * the switch. */
-function turnKeys(game: PlaceGame): Button[] {
-  if (game.kind === 'switch') return ['X', 'Up', 'Right', 'A', ...gridKeys(game.slot), 'A', 'A']
-  const press = (grid: number): Button[] => [...HOME, ...gridKeys(grid), 'A']
-  return ['X', 'Up', 'A', ...press(game.place), ...press(game.plate)]
-}
-
-/** The keys of a forced pair: each pick's slot and the switch, and after the first the place it
- * fills, when both places are open; the cursor stands on the slot picked, then on the place. */
-function forcedKeys({ places, asks }: DoubleGame): Button[] {
-  let cursor = 0
-  return places.flatMap((pick, i): Button[] => {
-    if (pick.kind !== 'switch') return []
-    const keys: Button[] = [...walk(cursor, pick.slot), 'A', 'A']
-    cursor = pick.slot
-    if (!asks) return keys
-    if (i > 0) return keys
-    const place = [...walk(cursor, pick.at), 'A' as const]
-    cursor = pick.at
-    return [...keys, ...place]
-  })
-}
-
-/** The keys that lead to `game` in `menu`, one at a time. */
-export function doubleKeys(menu: Menu, game: DoubleGame): Button[] {
-  if (menu === 'turn') return game.places.flatMap(turnKeys)
-  return forcedKeys(game)
-}
-
 /** FIGHT in a double: the button is narrower than a single's and sits above the party's balls. */
 const FIGHT: Tap = { name: 'FIGHT', x: 0.5, y: 0.34 }
 
@@ -117,23 +87,67 @@ const plateTap = (plate: number): Tap => ({
   name: `plate${String(plate + 1)}`,
 })
 
-/** The taps of one Pokémon of a turn's menu. */
-function turnTaps(game: PlaceGame): Tap[] {
-  if (game.kind === 'switch') return [POKEMON, gridTap('slot', game.slot), SHIFT]
-  return [FIGHT, gridTap('move', game.place), plateTap(game.plate)]
+/** One screen's presses: its keys and its taps, and the name of the screen they open. */
+export interface Screen {
+  readonly opens: string
+  readonly keys: readonly Button[]
+  readonly taps: readonly Tap[]
 }
 
-/** The taps of a forced pair: each pick's slot and SHIFT, and the place after the first. */
-function forcedTaps({ places, asks }: DoubleGame): Tap[] {
-  return places.flatMap((pick, i): Tap[] => {
+/** The presses of one Pokémon of a turn's menu: FIGHT, the move, its target; or POKÉMON, the slot
+ * and the switch. */
+function turnScreens(game: PlaceGame): Screen[] {
+  if (game.kind === 'switch') {
+    return [
+      { opens: 'list', keys: ['X', 'Up', 'Right', 'A'], taps: [POKEMON] },
+      {
+        opens: 'done',
+        keys: [...gridKeys(game.slot), 'A', 'A'],
+        taps: [gridTap('slot', game.slot), SHIFT],
+      },
+    ]
+  }
+  const press = (grid: number): Button[] => [...HOME, ...gridKeys(grid), 'A']
+  return [
+    { opens: 'moves', keys: ['X', 'Up', 'A'], taps: [FIGHT] },
+    { opens: 'targets', keys: press(game.place), taps: [gridTap('move', game.place)] },
+    { opens: 'done', keys: press(game.plate), taps: [plateTap(game.plate)] },
+  ]
+}
+
+/** The presses of a forced pair: each pick's slot and the switch, and after the first the place it
+ * fills, when both places are open; the cursor stands on the slot picked, then on the place. */
+function forcedScreens({ places, asks }: DoubleGame): Screen[] {
+  let cursor = 0
+  return places.flatMap((pick, i): Screen[] => {
     if (pick.kind !== 'switch') return []
-    const taps = [gridTap('slot', pick.slot), SHIFT]
-    return asks && i === 0 ? [...taps, gridTap('slot', pick.at)] : taps
+    const page: Screen = {
+      opens: 'page',
+      keys: [...walk(cursor, pick.slot), 'A'],
+      taps: [gridTap('slot', pick.slot)],
+    }
+    const shift: Screen = { opens: asks && i === 0 ? 'place' : 'done', keys: ['A'], taps: [SHIFT] }
+    cursor = pick.slot
+    if (!asks || i > 0) return [page, shift]
+    const place: Screen = {
+      opens: 'done',
+      keys: [...walk(cursor, pick.at), 'A'],
+      taps: [gridTap('slot', pick.at)],
+    }
+    cursor = pick.at
+    return [page, shift, place]
   })
 }
 
-/** The taps that lead to `game` in `menu`. */
-export function doubleTaps(menu: Menu, game: DoubleGame): Tap[] {
-  if (menu === 'turn') return game.places.flatMap(turnTaps)
-  return forcedTaps(game)
+/** The screens that lead to `game` in `menu`, one after the other. */
+export function doubleScreens(menu: Menu, game: DoubleGame): Screen[] {
+  return menu === 'turn' ? game.places.flatMap(turnScreens) : forcedScreens(game)
 }
+
+/** The keys that lead to `game` in `menu`, one at a time. */
+export const doubleKeys = (menu: Menu, game: DoubleGame): Button[] =>
+  doubleScreens(menu, game).flatMap(({ keys }) => keys)
+
+/** The taps that lead to `game` in `menu`. */
+export const doubleTaps = (menu: Menu, game: DoubleGame): Tap[] =>
+  doubleScreens(menu, game).flatMap(({ taps }) => taps)

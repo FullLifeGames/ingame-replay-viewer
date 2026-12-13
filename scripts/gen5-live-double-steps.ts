@@ -1,0 +1,111 @@
+// One act of the live double run's player at a time (#199): the wait for the page's menu, the
+// parties read there, the pick for both Pokémon by keys or by touch with a frame at each screen
+// it opens, the choice the page hands out compared with the act's, and the frames of a turn that
+// brings Zoroark's disguise or its end. The Showdown tab's choice while the menu stands open is
+// the single run's (gen5-live-steps.ts). scripts/gen5-live.ts plays them.
+import type { DoubleAct } from './gen5-live-double-acts.ts'
+import { DOUBLE_BACK, doubleKeys, doubleScreens, type Screen } from './gen5-live-double.ts'
+import {
+  pressKeys,
+  shot,
+  tapAll,
+  waitFrames,
+  livePage,
+  SCREEN_FRAMES,
+  KEY_FRAMES,
+} from './gen5-live-page.ts'
+import {
+  type BaseCtx,
+  checkParties,
+  choiceAfter,
+  closeAct,
+  compared,
+  feed,
+  met,
+  waitMenu,
+} from './gen5-live-steps.ts'
+import { log } from './gen5-page.ts'
+
+type PickAct = Extract<DoubleAct, { kind: 'pick' }>
+
+/** Frames the game takes to draw the screen a last key or tap opened, beyond the key's own wait. */
+const OPENED_FRAMES = SCREEN_FRAMES - KEY_FRAMES
+/** Frames of a turn that shows the disguise or its end: this many, this far apart. */
+const SCENE_SHOTS = 6
+const SCENE_EVERY = 240
+
+/** Whether a pick goes by touch: one time in three. */
+const byTouch = (ctx: BaseCtx) => ctx.menus % 3 === 0
+
+/** Presses one screen by keys or by touch; its frame follows unless it is the pick's last. */
+async function press(ctx: BaseCtx, screen: Screen, touch: boolean): Promise<void> {
+  if (touch) {
+    ctx.taps += screen.taps.length
+    await tapAll(ctx.page, screen.taps)
+  } else {
+    ctx.keys += screen.keys.length
+    await pressKeys(ctx.page, screen.keys)
+  }
+}
+
+/** Presses the pick's screens one after the other, with a frame of each screen that opened. */
+async function input(ctx: BaseCtx, act: PickAct, name: string): Promise<string> {
+  const touch = byTouch(ctx)
+  const screens = doubleScreens(act.menu, act.option.game)
+  for (const [i, screen] of screens.entries()) {
+    await press(ctx, screen, touch)
+    if (i === screens.length - 1) break
+    await waitFrames(ctx.page, OPENED_FRAMES)
+    await shot(ctx.page, ctx.frames, `${name}-${screen.opens}${String(i + 1)}`)
+  }
+  return touch
+    ? `taps ${screens.flatMap(({ taps }) => taps.map(({ name: tap }) => tap)).join(' ')}`
+    : `keys ${doubleKeys(act.menu, act.option.game).join(' ')}`
+}
+
+/** A pick for both Pokémon: its choice goes to the simulator. The keys once more after the way
+ * back when the first input led nowhere, which counts as a miss. */
+async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> {
+  const count = (await livePage(ctx.page).choices()).length
+  log(`${name}: ${await input(ctx, act, name)}`)
+  let got = await choiceAfter(ctx, count)
+  if (got === undefined) {
+    ctx.misses.push(`${name}: no choice after the input; keys once more`)
+    log(`MISS ${name}: no choice after the input; keys once more`)
+    await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : ['B'])
+    await pressKeys(ctx.page, doubleKeys(act.menu, act.option.game))
+    got = await choiceAfter(ctx, count)
+  }
+  if (compared(ctx, name, got, act.option.choice)) {
+    for (const scene of act.scenes) met(ctx, scene)
+  }
+  ctx.run.send(act.option.choice)
+}
+
+/** Frames while the turn's blocks play, when the near Zoroark's disguise or its end is in them. */
+async function sceneShots(ctx: BaseCtx, name: string, scene: string): Promise<void> {
+  for (let i = 1; i <= SCENE_SHOTS; i += 1) {
+    await waitFrames(ctx.page, SCENE_EVERY)
+    await shot(ctx.page, ctx.frames, `${scene}-${name}-${String(i)}`)
+  }
+}
+
+/** The disguise scenes the log held before and after the act. */
+const shownOf = (ctx: BaseCtx) => new Set(ctx.run.shown())
+
+/** Plays `act`: the menu, the parties, its frames, then the act. */
+export async function playDouble(ctx: BaseCtx, act: DoubleAct): Promise<void> {
+  const name = `t${String(ctx.run.turn())}-${act.kind}${act.kind === 'pick' ? `-${act.menu}` : ''}`
+  await feed(ctx)
+  if (!(await waitMenu(ctx, ctx.run.game.live.p1.request?.rqid)))
+    throw new Error(`${name}: no menu`)
+  await checkParties(ctx, name)
+  const before = shownOf(ctx)
+  if (act.kind === 'close') await closeAct(ctx, act, name)
+  else await pickAct(ctx, act, name)
+  await feed(ctx)
+  ctx.run.endScenes()
+  for (const scene of ctx.run.shown()) {
+    if (!before.has(scene)) await sceneShots(ctx, name, scene)
+  }
+}

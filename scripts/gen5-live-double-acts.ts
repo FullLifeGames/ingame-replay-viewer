@@ -30,7 +30,13 @@ export const DOUBLE_SCENES = [
 export type DoubleScene = (typeof DOUBLE_SCENES)[number]
 
 export type DoubleAct =
-  | { readonly kind: 'pick'; readonly menu: Menu; readonly option: DoubleOption }
+  | {
+      readonly kind: 'pick'
+      readonly menu: Menu
+      readonly option: DoubleOption
+      /** The scenes the answer shows, which the run counts once the page hands it out. */
+      readonly scenes: readonly DoubleScene[]
+    }
   | { readonly kind: 'close'; readonly option: DoubleOption }
 
 /** What the acts read of the battle: the scenes planned so far, the turn and the chance. */
@@ -141,6 +147,7 @@ export function doubleActFor(request: Protocol.Request, menu: Menu, state: Doubl
     planned.add(planned.has('firstClose') ? 'close' : 'firstClose')
     return { kind: 'close', option }
   }
-  for (const scene of scenesOf(request, option)) planned.add(scene)
-  return { kind: 'pick', menu, option }
+  const scenes = scenesOf(request, option)
+  for (const scene of scenes) planned.add(scene)
+  return { kind: 'pick', menu, option, scenes }
 }

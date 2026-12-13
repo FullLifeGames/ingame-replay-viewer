@@ -19,10 +19,13 @@ import { RunBase, seedOf } from './gen5-live-run.ts'
 export { type DoubleAct, DOUBLE_SCENES, type DoubleScene }
 
 /** The room the live double run's battle plays in. */
-export const DOUBLE_ROOM = 'battle-gen5doublescustomgame-1'
+export const LIVE_ROOM = 'battle-gen5doublescustomgame-1'
 
 /** The seed of the live double run, which the dry mode's spec checks for every scene. */
 export const DOUBLE_SEED = 12
+
+/** The scenes the run must show, under the name the shared plays read. */
+export const SCENES = DOUBLE_SCENES
 
 const NONE = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
 const EVS = { ...NONE, hp: 252 }
@@ -67,7 +70,7 @@ export class DoubleRun extends RunBase<DoubleScene> {
   constructor(seed: number) {
     super(
       { teams: { p1: NEAR, p2: FAR }, format: 'gen5doublescustomgame', seed, lead: 'default' },
-      DOUBLE_ROOM,
+      LIVE_ROOM,
     )
     this.prng = new PRNG(seedOf(seed + 4))
   }
@@ -102,6 +105,11 @@ export class DoubleRun extends RunBase<DoubleScene> {
       if (drawn !== undefined && this.game.battle.choose('p2', drawn.choice)) return true
     }
     throw new Error(`the far player's request ${String(request.rqid)} took no answer`)
+  }
+
+  /** The scenes the whole log shows, which the plays cannot see one by one. */
+  shown(): readonly DoubleScene[] {
+    return (['disguise', 'disguiseEnd'] as const).filter((scene) => this.scenes.has(scene))
   }
 
   /** The scenes the whole log shows: the end of the near Zoroark's disguise, which also gives the
