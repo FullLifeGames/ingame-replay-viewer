@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type * as LivePage from './gen5-live-page.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { clearControls, waitFrames, tapPick } from './gen5-live-controls'
+import { clearControls, playedOnLine, waitFrames, tapPick } from './gen5-live-controls'
 
 /** The fake page's state: the emulator's frame, its controls, the run's lines and the presses. */
 const state = vi.hoisted(() => ({
@@ -29,6 +29,10 @@ interface FakeEmulator {
   stuck?: boolean
 }
 let emulator: FakeEmulator
+
+/** Frames the fake plays between two looks of a wait: a wait of 150 frames ends in one look, so a
+ * spec costs no seconds of the run's 100 ms look interval. */
+const FRAME_STEP = 200
 
 const canvas = { tagName: 'CANVAS', className: 'ejs_canvas', closest: () => ({}) }
 const button = { tagName: 'BUTTON', className: 'ejs_menu_button', closest: () => null }
@@ -69,7 +73,7 @@ function fakePage(): Page {
   return {
     evaluate: (fn: (arg: unknown) => unknown, arg: unknown) => {
       if (String(fn).includes('gen5')) {
-        if (!emulator.paused) state.frame += 5
+        if (!emulator.paused) state.frame += FRAME_STEP
         return Promise.resolve(state.frame)
       }
       return Promise.resolve(fn(arg))
@@ -117,7 +121,7 @@ const SHIFT = { name: 'SHIFT', x: 0.5, y: 0.5 }
 // lies over the canvas; a press that meets the bar's play button pauses the game.
 describe('a tap with the control bar in the way', () => {
   it('closes the bar after the move, so the press meets the canvas', async () => {
-    const hits = await tapPick(fakePage(), [SLOT6, SHIFT])
+    const { hits } = await tapPick(fakePage(), [SLOT6, SHIFT])
     expect(state.downs).toEqual(['canvas', 'canvas'])
     expect(emulator.paused).toBe(false)
     expect(hits).toEqual([
@@ -144,18 +148,22 @@ describe('a tap with the control bar in the way', () => {
 
   it('presses nothing while the bar still covers the point, and says so', async () => {
     emulator.barStays = true
-    const hits = await tapPick(fakePage(), [SLOT6, SHIFT])
+    const { hits, covered } = await tapPick(fakePage(), [SLOT6, SHIFT])
     expect(state.downs).toEqual([])
     expect(hits).toEqual(['slot6 not pressed: button.ejs_menu_button lies over the canvas'])
+    expect(covered).toBe('button.ejs_menu_button')
   })
 })
 
 // Scene: the emulator stands paused with its menu open; the run's frame waits notice it.
 describe('a paused emulator', () => {
   it('plays on, and logs the reason', async () => {
+    const before = playedOnLine()
     emulator.paused = true
     emulator.barShown = true
     await waitFrames(fakePage(), 10, 50)
+    expect(playedOnLine()).not.toBe(before)
+    expect(playedOnLine()).toMatch(/^played on after a still emulator: [1-9]\d*$/)
     expect(state.lines).toHaveLength(1)
     expect(state.lines[0]).toMatch(
       /^EmulatorJS: the emulator was paused, its control bar shown; played on and closed the bar \(no frame for 0\.\d s\)$/,

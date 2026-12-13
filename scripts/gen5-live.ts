@@ -26,7 +26,7 @@ import { runnerImport } from 'vite'
 import type * as LiveBattle from './gen5-live-battle.ts'
 import type * as DoubleBattle from './gen5-live-double-battle.ts'
 import { playDouble } from './gen5-live-double-steps.ts'
-import { waitFrames } from './gen5-live-controls.ts'
+import { playedOnLine, waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import { type BaseCtx, type Ctx, feed, play, type RunLike } from './gen5-live-steps.ts'
 import { hook } from './gen5-moment-follow.ts'
@@ -107,6 +107,7 @@ function summary(ctx: BaseCtx): number {
     `parties as the request and the backend at ${String(ctx.parties.same)} of ${String(ctx.parties.checked)} menus`,
   )
   log(`scenes met: ${[...ctx.seen].join(', ')}; lacking: ${lacking.join(', ') || 'none'}`)
+  log(playedOnLine())
   log(`misses: ${String(ctx.misses.length)}`)
   return lacking.length === 0 && ctx.misses.length === 0 ? 0 : 1
 }

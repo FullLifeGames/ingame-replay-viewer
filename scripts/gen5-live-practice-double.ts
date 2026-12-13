@@ -13,7 +13,7 @@ import {
   keysLine,
   LIST_BACK,
 } from './gen5-live-double.ts'
-import { pressKeys, tapPick, waitFrames } from './gen5-live-controls.ts'
+import { type Input, pressKeys, tapPick, waitFrames } from './gen5-live-controls.ts'
 import { shot } from './gen5-live-page.ts'
 import type { OpenMenu, PracticeCtx } from './gen5-live-practice-steps.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
@@ -33,30 +33,36 @@ export async function doubleIn(
   open: OpenMenu,
   game: DoubleGame,
   by: boolean = byTouch(ctx),
-) {
+): Promise<Input> {
   const touch = by
   ctx.touch = false
   const screens = doubleScreens(open.menu, game)
   const framed = ctx.menus <= FRAMED_MENUS || open.menu !== 'turn'
   const hits: string[] = []
   const before = await pageTouch(ctx.p)
+  let covered: string | undefined
+  let tapped = 0
   const press = async (screen: Screen) => {
     if (touch || screen.by === 'taps') {
       ctx.taps += screen.taps.length
-      hits.push(...(await tapPick(ctx.p, screen.taps)))
+      tapped += screen.taps.length
+      const got = await tapPick(ctx.p, screen.taps)
+      hits.push(...got.hits)
+      covered = got.covered
     } else {
       ctx.keys += screen.keys.length
       await pressKeys(ctx.p, screen.keys)
     }
+    return covered === undefined
   }
   const opened = async ({ opens }: Screen, at: number) => {
     await waitFrames(ctx.p, OPENED_FRAMES)
     if (framed) await shot(ctx.p, ctx.frames, `${open.name}-${opens}${String(at + 1)}`)
   }
   await eachScreen(screens, press, opened)
-  if (!touch) return keysLine(open.menu, game)
-  const taps = screens.reduce((count, { taps: some }) => count + some.length, 0)
-  return `taps ${hits.join(', ')}; ${pressLine(before, await pageTouch(ctx.p), taps)}`
+  const line = tapped > 0 ? [pressLine(before, await pageTouch(ctx.p), tapped)] : []
+  if (!touch) return { by: [keysLine(open.menu, game), ...hits, ...line].join('; '), covered }
+  return { by: [`taps ${hits.join(', ')}`, ...line].join('; '), covered }
 }
 
 /** The way back from the deepest page of `menu`, and the keys of the pick once more. */

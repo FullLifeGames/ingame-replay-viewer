@@ -5,8 +5,9 @@
 // first button is reached by Up Up Left; the party list asks for the place of the first pick when
 // both places are open, and takes the second pick with no place. The taps use the grids of
 // gen5-live-keys.ts, whose move buttons the target screen's plates repeat. No number of pokebw2.
-// Plain Node loads this module with the run scripts, so it imports no value from src/ (whose imports
-// lack extensions); the request's rules are in gen5-live-double-game.ts, which Vite's runner loads.
+// Plain Node loads this module with the run scripts, so it imports no value from src/ (whose
+// imports lack extensions); the request's rules are in gen5-live-double-game.ts, which Vite's
+// runner loads.
 
 import { gridKeys } from '../src/gen5/live-grid.ts'
 import type { Button } from '../src/gen5/macro.ts'
@@ -106,8 +107,9 @@ function turnScreens(game: PlaceGame): Screen[] {
 
 /** The keys to the target screen's `plate` from its first button, or undefined where they would
  * cross a plate that is not on offer, whose way the cursor takes is unknown. With one plate on
- * offer, HOME and A press it wherever it stands (seen: Protect's own plate, for the left and the right Pokémon;
- * an ally-only move's ally follows the same rule and is unseen). Otherwise the path from the upper left plate crosses plates on offer alone. */
+ * offer, HOME and A press it wherever it stands (seen: Protect's own plate, for the left and the
+ * right Pokémon; an ally-only move's ally follows the same rule and is unseen). Otherwise the path
+ * from the upper left plate crosses plates on offer alone. */
 export function targetKeys(plate: number, offered: readonly number[]): Button[] | undefined {
   const on = (at: number) => offered.includes(at)
   if (offered.length <= 1 || plate === 0) return [...HOME, 'A']
@@ -161,15 +163,16 @@ export function keysLine(menu: Menu, game: DoubleGame): string {
 export const doubleTaps = (menu: Menu, game: DoubleGame): Tap[] =>
   doubleScreens(menu, game).flatMap(({ taps }) => taps)
 
-/** Presses each screen with `press`; `opened` runs after each but the last, once the screen it
- * opened stands (the run's frame of it). */
+/** Presses each screen with `press`, which gives false when the pick cannot go on (a tap
+ * another element covers): no later screen is pressed then. `opened` runs after each but the
+ * last, once the screen it opened stands (the run's frame of it). */
 export async function eachScreen(
   screens: readonly Screen[],
-  press: (screen: Screen) => Promise<void>,
+  press: (screen: Screen) => Promise<boolean>,
   opened: (screen: Screen, at: number) => Promise<void>,
 ): Promise<void> {
   for (const [at, screen] of screens.entries()) {
-    await press(screen)
+    if (!(await press(screen))) return
     if (at < screens.length - 1) await opened(screen, at)
   }
 }

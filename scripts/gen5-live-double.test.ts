@@ -10,6 +10,7 @@ import {
   doubleKeys,
   doubleScreens,
   doubleTaps,
+  eachScreen,
   keysLine,
   tapNote,
   targetKeys,
@@ -92,6 +93,33 @@ describe('doubleKeys', () => {
     expect(screens.every(({ by, keys }) => by === 'taps' && keys.length === 0)).toBe(true)
     expect(tapNote(screens)).toContain('page, place, done, page, done')
     expect(keysLine('fainted', pair)).toBe('taps only (page, place, done, page, done)')
+  })
+
+  // Scene (#199): a tap another element covers ends the pick; no later screen is pressed.
+  it('presses no screen after one whose press gave false', async () => {
+    const pair: DoubleGame = {
+      asks: true,
+      places: [
+        { kind: 'switch', slot: 2, at: 0 },
+        { kind: 'switch', slot: 3, at: 1 },
+      ],
+    }
+    const screens = doubleScreens('fainted', pair)
+    const pressed: string[] = []
+    const opened: string[] = []
+    await eachScreen(
+      screens,
+      ({ opens }) => {
+        pressed.push(opens)
+        return Promise.resolve(opens !== 'place')
+      },
+      ({ opens }) => {
+        opened.push(opens)
+        return Promise.resolve()
+      },
+    )
+    expect(pressed).toEqual(['page', 'place'])
+    expect(opened).toEqual(['page'])
   })
 
   it('goes back far enough from the deepest page', () => {

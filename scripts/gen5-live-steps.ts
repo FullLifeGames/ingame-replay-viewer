@@ -12,6 +12,8 @@ import type * as LiveBattle from './gen5-live-battle.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import { livePage, type Orders, partyCheck, shot } from './gen5-live-page.ts'
 import {
+  coveredMiss,
+  type Input,
   pressKeys,
   recoverControls,
   stallWatch,
@@ -130,17 +132,18 @@ export async function checkParties(ctx: BaseCtx, name: string): Promise<void> {
 const byTouch = (ctx: Ctx, menu: Menu) => menu !== 'turn' || ctx.menus % 3 === 0
 
 /** Picks `pick` in `menu` by keys or taps; `name` names the move screen's frame. */
-async function input(ctx: Ctx, menu: Menu, pick: GamePick, name: string): Promise<string> {
+async function input(ctx: Ctx, menu: Menu, pick: GamePick, name: string): Promise<Input> {
   const opened = () => shot(ctx.page, ctx.frames, `moves-${name}`)
   if (byTouch(ctx, menu)) {
     const taps = tapsOf(menu, pick)
     ctx.taps += taps.length
-    return `taps ${(await tapPick(ctx.page, taps, opened)).join(', ')}`
+    const { hits, covered } = await tapPick(ctx.page, taps, opened)
+    return { by: `taps ${hits.join(', ')}`, covered }
   }
   const keys = keysOf(pick)
   ctx.keys += keys.length
   await pressKeys(ctx.page, keys, opened)
-  return `keys ${keys.join(' ')}`
+  return { by: `keys ${keys.join(' ')}` }
 }
 
 /** The page's next choice after `count`, within ANSWER_FRAMES; throws when the frames stand still
@@ -163,10 +166,16 @@ export async function choiceAfter(ctx: BaseCtx, count: number) {
  * input led nowhere, which counts as a miss. */
 async function picked(ctx: Ctx, menu: Menu, pick: GamePick, name: string) {
   const count = (await livePage(ctx.page).choices()).length
-  log(`${name}: ${await input(ctx, menu, pick, name)}`)
-  const first = await choiceAfter(ctx, count)
+  const by = await input(ctx, menu, pick, name)
+  log(`${name}: ${by.by}`)
+  const first = by.covered === undefined ? await choiceAfter(ctx, count) : undefined
   if (first) return first
-  miss(ctx, `${name}: no choice after the input; keys once more`)
+  miss(
+    ctx,
+    by.covered === undefined
+      ? `${name}: no choice after the input; keys once more`
+      : coveredMiss(name, by.covered),
+  )
   await recoverControls(ctx.page, `${name}, keys once more`)
   await pressKeys(ctx.page, BACK_KEYS)
   // A party list asks again by taps: a key chain from an open page starts from an unknown place.
@@ -259,7 +268,8 @@ async function refusedAct(
 ) {
   const live = livePage(ctx.page)
   const count = (await live.choices()).length
-  log(`${name}: refused first by ${await input(ctx, act.menu, act.first, `${name}-refused`)}`)
+  const first = await input(ctx, act.menu, act.first, `${name}-refused`)
+  log(`${name}: refused first by ${first.by}`)
   await printShots(ctx, 'refused-reason')
   const rqid = ctx.run.game.live.p1.request?.rqid
   const again = (await live.choices()).length === count && (await waitMenu(ctx, rqid))

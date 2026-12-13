@@ -14,7 +14,14 @@ import {
   TOUCH_EVERY,
 } from './gen5-live-double.ts'
 import { shot, livePage, SCREEN_FRAMES, KEY_FRAMES } from './gen5-live-page.ts'
-import { pressKeys, recoverControls, tapPick, waitFrames } from './gen5-live-controls.ts'
+import {
+  coveredMiss,
+  type Input,
+  pressKeys,
+  recoverControls,
+  tapPick,
+  waitFrames,
+} from './gen5-live-controls.ts'
 import {
   type BaseCtx,
   checkParties,
@@ -40,16 +47,23 @@ const SCENE_EVERY = 120
 /** Whether a pick goes by touch: one time in three (`TOUCH_EVERY`, which the dry mode counts). */
 const byTouch = (ctx: BaseCtx) => ctx.menus % TOUCH_EVERY === 0
 
-/** Presses one screen by keys or by touch; its frame follows unless it is the pick's last. A tap
- * adds its line to `hits`: what it met, and a bar it closed. */
-async function press(ctx: BaseCtx, screen: Screen, touch: boolean, hits: string[]): Promise<void> {
+/** Presses one screen by keys or by touch; false when a tap was covered, which ends the pick. A
+ * tap adds its line to `hits`: what it met, and a bar it closed. */
+async function press(
+  ctx: BaseCtx,
+  screen: Screen,
+  touch: boolean,
+  hits: string[],
+): Promise<string | undefined> {
   if (touch || screen.by === 'taps') {
     ctx.taps += screen.taps.length
-    hits.push(...(await tapPick(ctx.page, screen.taps)))
-  } else {
-    ctx.keys += screen.keys.length
-    await pressKeys(ctx.page, screen.keys)
+    const tapped = await tapPick(ctx.page, screen.taps)
+    hits.push(...tapped.hits)
+    return tapped.covered
   }
+  ctx.keys += screen.keys.length
+  await pressKeys(ctx.page, screen.keys)
+  return undefined
 }
 
 /** Presses the pick's screens one after the other, with a frame of each screen that opened. */
@@ -58,27 +72,37 @@ async function input(
   act: PickAct,
   name: string,
   touch = byTouch(ctx),
-): Promise<string> {
+): Promise<Input> {
   const screens = doubleScreens(act.menu, act.option.game)
   const opened = async ({ opens }: Screen, at: number) => {
     await waitFrames(ctx.page, OPENED_FRAMES)
     await shot(ctx.page, ctx.frames, `${name}-${opens}${String(at + 1)}`)
   }
   const hits: string[] = []
-  await eachScreen(screens, (screen) => press(ctx, screen, touch, hits), opened)
-  if (touch) return `taps ${hits.join(', ')}`
-  return [keysLine(act.menu, act.option.game), ...hits].join('; ')
+  let covered: string | undefined
+  const pressed = async (screen: Screen) => {
+    covered = await press(ctx, screen, touch, hits)
+    return covered === undefined
+  }
+  await eachScreen(screens, pressed, opened)
+  if (touch) return { by: `taps ${hits.join(', ')}`, covered }
+  return { by: [keysLine(act.menu, act.option.game), ...hits].join('; '), covered }
 }
 
 /** A pick for both Pokémon: its choice goes to the simulator. The keys once more after the way
  * back when the first input led nowhere, which counts as a miss. */
 async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> {
   const count = (await livePage(ctx.page).choices()).length
-  log(`${name}: ${await input(ctx, act, name)}`)
-  let got = await choiceAfter(ctx, count)
+  const first = await input(ctx, act, name)
+  log(`${name}: ${first.by}`)
+  let got = first.covered === undefined ? await choiceAfter(ctx, count) : undefined
   if (got === undefined) {
-    ctx.misses.push(`${name}: no choice after the input; keys once more`)
-    log(`MISS ${name}: no choice after the input; keys once more`)
+    const why =
+      first.covered === undefined
+        ? `${name}: no choice after the input; keys once more`
+        : coveredMiss(name, first.covered)
+    ctx.misses.push(why)
+    log(`MISS ${why}`)
     await recoverControls(ctx.page, `${name}, keys once more`)
     await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : LIST_BACK)
     // Again by the other input: a party list always by taps (a key chain from an open page starts

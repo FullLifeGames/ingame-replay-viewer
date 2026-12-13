@@ -26,7 +26,7 @@ import { runnerImport } from 'vite'
 import { openTabs } from '../e2e/live-tabs.ts'
 import { backgroundOf } from '../src/gen5/background.ts'
 import { DOUBLES_FORMAT } from '../src/web/practice/live-names.ts'
-import { waitFrames } from './gen5-live-controls.ts'
+import { playedOnLine, waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import { portsFor, showdownSetup, showdownTab } from './gen5-live-practice-driver.ts'
 import { type PracticeOptions, practiceOptions } from './gen5-live-practice-options.ts'
@@ -152,6 +152,7 @@ function summary(ctx: PracticeCtx, double: boolean): number {
   )
   log(`scenes met: ${[...ctx.seen].join(', ')}; lacking: ${lacking.join(', ') || 'none'}`)
   log(chanceLine(ctx.seen))
+  log(playedOnLine())
   log(`misses: ${String(ctx.misses.length)}`)
   return lacking.length === 0 && ctx.misses.length === 0 ? 0 : 1
 }

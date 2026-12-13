@@ -2,15 +2,35 @@ import type { Page } from '@playwright/test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Picks from './gen5-live-practice-picks'
-import { type OpenMenu, pickIn, type PracticeCtx, waitMenu } from './gen5-live-practice-steps'
+import type * as Controls from './gen5-live-controls'
+import { doubleIn } from './gen5-live-practice-double'
+import {
+  leftMenu,
+  type OpenMenu,
+  pickIn,
+  type PracticeCtx,
+  waitMenu,
+} from './gen5-live-practice-steps'
+
+interface Progress {
+  phase: string
+  rqid?: number
+}
 
 /** What the fakes record: the run's lines and each act on the Gen 5 page. */
-const state = vi.hoisted(() => ({
-  lines: [] as string[],
-  acts: [] as string[],
-  frame: 0,
-  still: false,
-}))
+const state = vi.hoisted(() => {
+  const progress: Progress = { phase: 'waiting' }
+  return {
+    lines: [] as string[],
+    acts: [] as string[],
+    frame: 0,
+    still: false,
+    /** What the page's progress says. */
+    progress,
+    /** The element over the next tap, once. */
+    covered: undefined as string | undefined,
+  }
+})
 
 vi.mock('./gen5-page.ts', () => ({
   log: (line: string) => state.lines.push(line),
@@ -23,7 +43,7 @@ vi.mock('./gen5-moment-follow.ts', () => ({
 // The game never hands out a choice: every look plays a whole answer's frames.
 vi.mock('./gen5-live-page.ts', () => ({
   livePage: () => ({
-    progress: () => Promise.resolve({ phase: 'waiting' }),
+    progress: () => Promise.resolve(state.progress),
     choices: () => Promise.resolve([]),
     frames: () => Promise.resolve((state.frame += 1000)),
   }),
@@ -34,7 +54,8 @@ vi.mock('./gen5-live-practice-touch.ts', () => ({
   pageTouch: () => Promise.resolve(undefined),
   pressLine: () => 'the page holds no canvas count',
 }))
-vi.mock('./gen5-live-controls.ts', () => ({
+vi.mock('./gen5-live-controls.ts', async (original) => ({
+  coveredMiss: (await original<typeof Controls>()).coveredMiss,
   pressKeys: (_page: unknown, keys: string[]) => {
     state.acts.push(`keys ${keys.join(' ')}`)
     return Promise.resolve()
@@ -54,7 +75,11 @@ vi.mock('./gen5-live-controls.ts', () => ({
   }),
   tapPick: (_page: unknown, taps: { name: string }[]) => {
     state.acts.push(`taps ${taps.map(({ name }) => name).join(' ')}`)
-    return Promise.resolve(taps.map(({ name }) => `${name} on canvas.ejs_canvas`))
+    const covered = state.covered
+    state.covered = undefined
+    if (covered !== undefined)
+      return Promise.resolve({ hits: [`${taps[0]?.name ?? ''} not pressed: ${covered}`], covered })
+    return Promise.resolve({ hits: taps.map(({ name }) => `${name} on canvas.ejs_canvas`) })
   },
 }))
 
@@ -86,6 +111,8 @@ beforeEach(() => {
   state.acts = []
   state.frame = 0
   state.still = false
+  state.progress = { phase: 'waiting' }
+  state.covered = undefined
 })
 
 // Scene (H4 of #196): a tap went astray, and neither the taps nor the second input gave the
@@ -126,5 +153,59 @@ describe('waitMenu with a still emulator', () => {
     } as unknown as PracticeCtx
     await expect(waitMenu(ctx)).rejects.toThrow('the emulator played no frame')
     expect(state.acts).toEqual(['look 1000'])
+  })
+})
+
+// Scene: the emulator stands paused while the page still shows the menu the run waits to leave.
+describe('leftMenu with a still emulator', () => {
+  it('stops with the reason of the stall watch', async () => {
+    state.still = true
+    state.progress = { phase: 'menu', rqid: 30 }
+    // Without the watch the wait would end at its deadline with false.
+    const ctx = { ...fakeCtx(), deadline: Date.now() + 400 } as PracticeCtx
+    await expect(leftMenu(ctx, 30)).rejects.toThrow('the emulator played no frame')
+  })
+})
+
+// Scene (#199): a bar covered the first tap. The pick stops there, no choice is waited for, and
+// the run goes to its retry, whose miss names the element.
+describe('a tap another element covers', () => {
+  it('ends a single’s pick at once and names the element in the miss', async () => {
+    state.covered = 'button.ejs_menu_button'
+    const ctx = fakeCtx()
+    await expect(pickIn(ctx, open, option)).rejects.toThrow(/took no choice/)
+    expect(ctx.misses).toEqual([
+      't11-fainted-r30: a tap was not pressed, button.ejs_menu_button lies over the canvas; keys once more',
+    ])
+  })
+
+  it('presses no later screen of a double’s pick, and keeps the lines', async () => {
+    state.covered = 'button.ejs_menu_button'
+    const pair = {
+      asks: true,
+      places: [
+        { kind: 'switch', slot: 2, at: 0 },
+        { kind: 'switch', slot: 3, at: 1 },
+      ],
+    }
+    const got = await doubleIn(fakeCtx(), open, pair as never, true)
+    expect(got.covered).toBe('button.ejs_menu_button')
+    expect(got.by).toMatch(/^taps slot3 not pressed: button\.ejs_menu_button/)
+    expect(state.acts.filter((act) => act.startsWith('taps'))).toHaveLength(1)
+  })
+
+  it('keeps the lines and the press count of a key pick’s tap-only screens', async () => {
+    const pair = {
+      asks: true,
+      places: [
+        { kind: 'switch', slot: 2, at: 0 },
+        { kind: 'switch', slot: 3, at: 1 },
+      ],
+    }
+    const got = await doubleIn(fakeCtx(), open, pair as never, false)
+    expect(got.covered).toBeUndefined()
+    expect(got.by).toMatch(
+      /^taps only \(.*\); .*on canvas\.ejs_canvas.*; the page holds no canvas count$/,
+    )
   })
 })

@@ -82,6 +82,12 @@ export async function recoverControls(p: Page, why: string): Promise<void> {
   if (found.length > 0) log(`EmulatorJS: ${said(found)}; ${done(found)} (${why})`)
 }
 
+/** How often a still emulator was played on in this run, in every wait together. */
+let playedOn = 0
+
+/** The summary's line for it: no miss, since the run went on. */
+export const playedOnLine = () => `played on after a still emulator: ${String(playedOn)}`
+
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 
 /** A watch over the game's frames: once they stood still STALL_MS, it plays on and logs why;
@@ -107,6 +113,7 @@ export function stallWatch(p: Page, stallMs = STALL_MS) {
       }
       log(`EmulatorJS: ${said(found)}; ${done(found)} (no frame for ${seconds(still)})`)
       played = true
+      playedOn += 1
       since = Date.now()
     },
   }
@@ -146,6 +153,24 @@ function underInPage([x, y]: readonly [number, number]): Under {
   return { game, name: `${found.tagName.toLowerCase()}.${found.className}` }
 }
 
+/** What a pick's taps did: a line per tap, and the element that covered the point of the tap that
+ * was not pressed (the taps ended there). */
+export interface Tapped {
+  readonly hits: string[]
+  readonly covered?: string | undefined
+}
+
+/** What a pick's input pressed, and the element in the way when a tap could not be pressed. */
+export interface Input {
+  readonly by: string
+  readonly covered?: string | undefined
+}
+
+/** The miss for a pick whose tap another element covered: the pick stops there and goes to its
+ * retry. */
+export const coveredMiss = (name: string, covered: string) =>
+  `${name}: a tap was not pressed, ${covered} lies over the canvas; keys once more`
+
 /** Taps each button alone: the move, EmulatorJS's controls closed, then a press held for
  * TOUCH_FRAMES when the game's canvas lies under the point. Gives one line per tap; a tap whose
  * point another element covers is not pressed, and the taps end there. `opened` runs after the
@@ -154,7 +179,7 @@ export async function tapPick(
   p: Page,
   taps: readonly Tap[],
   opened?: () => Promise<void>,
-): Promise<string[]> {
+): Promise<Tapped> {
   const hits: string[] = []
   for (const [i, tap] of taps.entries()) {
     const at = await pointOf(p, tap)
@@ -164,7 +189,7 @@ export async function tapPick(
     const under = await p.evaluate(underInPage, [at.x, at.y] as const)
     if (!under.game) {
       hits.push(`${tap.name} not pressed: ${under.name} lies over the canvas`)
-      return hits
+      return { hits, covered: under.name }
     }
     const closed = found.includes('bar') ? " after closing EmulatorJS's control bar" : ''
     hits.push(`${tap.name} on ${under.name}${closed}`)
@@ -174,7 +199,7 @@ export async function tapPick(
     await waitFrames(p, i < taps.length - 1 ? SCREEN_FRAMES : KEY_FRAMES)
     if (i === 0 && taps.length > 1 && opened) await opened()
   }
-  return hits
+  return { hits }
 }
 
 /** Presses `keys` one at a time; `opened` runs once the first A opened the next screen. */
