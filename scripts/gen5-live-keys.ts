@@ -16,7 +16,7 @@ export interface GamePick {
 }
 
 /** The keys from place 0 of a grid of two columns, as the moves and the party stand. */
-const gridKeys = (place: number): Button[] => [
+export const gridKeys = (place: number): Button[] => [
   ...Array.from({ length: Math.floor(place / 2) }, () => 'Down' as const),
   ...(place % 2 === 1 ? (['Right'] as const) : []),
 ]
@@ -43,9 +43,9 @@ export interface Tap {
 
 const FIGHT: Tap = { name: 'FIGHT', x: 0.5, y: 0.5 }
 /** POKéMON's upper part: the run's viewport ends above the button's middle. */
-const POKEMON: Tap = { name: 'POKEMON', x: 0.86, y: 0.8 }
+export const POKEMON: Tap = { name: 'POKEMON', x: 0.86, y: 0.8 }
 /** The big middle button of a party Pokémon's own page. */
-const SHIFT: Tap = { name: 'SHIFT', x: 0.5, y: 0.5 }
+export const SHIFT: Tap = { name: 'SHIFT', x: 0.5, y: 0.5 }
 
 /** The columns and rows of the moves' buttons and of the party list, two columns each. */
 const GRIDS = {
@@ -54,7 +54,7 @@ const GRIDS = {
 } as const
 
 /** The button at `place` of a grid, counted along each row first, named from 1. */
-function gridTap(grid: keyof typeof GRIDS, place: number): Tap {
+export function gridTap(grid: keyof typeof GRIDS, place: number): Tap {
   const { xs, ys } = GRIDS[grid]
   const x = xs[place % 2]
   const y = ys[Math.floor(place / 2)]

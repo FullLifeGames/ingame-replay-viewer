@@ -72,21 +72,22 @@ const PICKS: readonly PlayerPick[] = [0, 1, 2, 3, 4, 5].flatMap((slot): PlayerPi
     : [{ kind: 'switch', slot }],
 )
 
-/** The front's own moves by number, in the order the game holds them. */
-const knownOf = (request: Protocol.Request) =>
-  (request.side?.pokemon[0]?.moves ?? []).map((id) => moveNum(id))
+/** The own moves of the Pokémon at `at` by number, in the order the game holds them. */
+const knownOf = (request: Protocol.Request, at = 0) =>
+  (request.side?.pokemon[at]?.moves ?? []).map((id) => moveNum(id))
 
-/** Whether the front must use a move it does not know, such as the recharge after Hyper Beam. */
-const mustUseForeign = (request: Protocol.Request) =>
-  request.requestType === 'move' && foreignMove(request, 0)
+/** Whether the Pokémon at `at` must use a move it does not know, such as the recharge after Hyper
+ * Beam. */
+const mustUseForeign = (request: Protocol.Request, at = 0) =>
+  request.requestType === 'move' && foreignMove(request, at)
 
-/** The game's pick that leads to `pick`: a move by its place in the front's own list, the first one
- * for a move the front does not know, which any move answers. */
-function gameOf(request: Protocol.Request, pick: PlayerPick): GamePick {
+/** The game's pick that leads to `pick` of the Pokémon at `at` (the front of a single): a move by
+ * its place in its own list, the first one for a move it does not know, which any move answers. */
+export function gameOf(request: Protocol.Request, pick: PlayerPick, at = 0): GamePick {
   if (pick.kind === 'switch') return { kind: 'switch', place: pick.slot }
-  if (mustUseForeign(request)) return { kind: 'move', place: 0 }
-  const id = request.requestType === 'move' ? request.active[0]?.moves[pick.slot]?.id : undefined
-  const place = id === undefined ? -1 : knownOf(request).indexOf(moveNum(id))
+  if (mustUseForeign(request, at)) return { kind: 'move', place: 0 }
+  const id = request.requestType === 'move' ? request.active[at]?.moves[pick.slot]?.id : undefined
+  const place = id === undefined ? -1 : knownOf(request, at).indexOf(moveNum(id))
   if (place === -1) throw new Error(`the front's own list lacks move ${String(pick.slot + 1)}`)
   return { kind: 'move', place }
 }
