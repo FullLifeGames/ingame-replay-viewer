@@ -3,22 +3,13 @@
 // gen5-live-acts.ts, the far player picks by the seed. The dry mode plays the same battle without
 // the emulator and names the scenes it held, so a spec checks the seed of the live run. Pure: no
 // DOM; scripts/gen5-live.ts loads it through Vite's module runner, as src/script/ needs it.
-import type { Protocol } from '@pkmn/protocol'
 import { PRNG } from '@pkmn/sim'
 
-import { liveStart, type LiveStart, partiesAt } from '../src/gen5/backend/live-replay.ts'
-import { LIVE_TEAMS, LiveGame, setOf } from '../src/gen5/backend/live-testing.ts'
-import { writeScript } from '../src/gen5/backend/moves.ts'
-import { baseSpecie } from '../src/gen5/backend/names.ts'
-import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
+import { LIVE_TEAMS, setOf } from '../src/gen5/backend/live-testing.ts'
 import { menuOf } from '../src/gen5/live-round.ts'
-import { hasEnded, type LiveBattle } from '../src/live/battle.ts'
-import { trueLog } from '../src/live/true-log.ts'
-import { truthOf, truthOver } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
-import { buildBattleScript } from '../src/script/build.ts'
-import type { BattleScript } from '../src/script/events.ts'
 import { type Act, actFor, optionsOf, type Scene, SCENES, sceneOf } from './gen5-live-acts.ts'
+import { RunBase, seedOf } from './gen5-live-run.ts'
 
 export { type Act, SCENES, type Scene, sceneOf }
 
@@ -55,47 +46,14 @@ const TEAMS: Readonly<Record<Player, ReturnType<typeof setOf>[]>> = {
   ),
 }
 
-/** Four numbers of a seed in the simulator's form. */
-const seedOf = (n: number) =>
-  [n, n + 1, n + 2, n + 3].join(',') as `${number},${number},${number},${number}`
-
-export class LiveRun {
-  readonly game: LiveGame
-  /** The scenes the acts planned, and Showdown's refusal once the simulator refused. */
-  readonly scenes = new Set<Scene>()
+export class LiveRun extends RunBase<Scene> {
   private readonly prng: PRNG
-  private readonly first: LiveBattle & { request: Protocol.MoveRequest }
-  /** How many messages the near player had by the first request for a move. */
-  private readonly heard: number
-  private start: LiveStart | undefined
   private acted: number | undefined
   private last: Act | undefined
 
   constructor(seed: number) {
-    this.game = new LiveGame(TEAMS, undefined, seedOf(seed))
+    super({ teams: TEAMS, seed, lead: 'team 1' }, LIVE_ROOM)
     this.prng = new PRNG(seedOf(seed + 4))
-    for (const player of ['p1', 'p2'] as const) this.game.battle.choose(player, 'team 1')
-    this.game.battle.sendUpdates()
-    const { request } = this.game.live.p1
-    if (request?.requestType !== 'move') throw new Error('the battle asks p1 for no move')
-    this.first = { ...this.game.live.p1, request }
-    this.heard = this.game.seen.p1.length
-  }
-
-  /** The turn the log stands at. */
-  turn(): number {
-    const turns = [...this.game.live.p1.log.matchAll(/\n\|turn\|(\d+)\n/g)]
-    return Number(turns.at(-1)?.[1] ?? 0)
-  }
-
-  over(): boolean {
-    return hasEnded(this.game.live.p1.log)
-  }
-
-  /** The near player's open request, while one waits for an answer. */
-  request(): Protocol.Request | undefined {
-    const { request } = this.game.live.p1
-    return request && menuOf(request) && !this.over() ? request : undefined
   }
 
   /** The near player's next act, after the far player's picks; undefined at the end. */
@@ -142,44 +100,6 @@ export class LiveRun {
     const lead = /\n\|switch\|p2a: ([^|]*)\|/.exec(log)?.[1]
     const movers = [...log.matchAll(/\n\|move\|p2a: ([^|]*)\|/g)].map((match) => match[1])
     if (movers.some((name) => name !== lead)) this.scenes.add('farNoMove')
-  }
-
-  /** The battle script of `log` as the page builds it, by the real names of the near side. */
-  private scriptOf(log: string): BattleScript {
-    const truth = truthOver(truthOf(this.first), this.game.seen.p1.slice(this.heard))
-    return buildBattleScript(trueLog(truth, log).log, 'p1')
-  }
-
-  /** The battle's start as the page fixes it. */
-  private startOf(numbers: ReplayNumbers): LiveStart {
-    const { log, request } = this.first
-    this.start ??= liveStart(this.scriptOf(log), request, numbers, LIVE_ROOM)
-    return this.start
-  }
-
-  /** The near party's species in the request's order, and both parties' mon IDs in the order
-   * the backend's battle state holds after the log's last line. */
-  orders(numbers: ReplayNumbers): { request: string[]; near: number[]; far: number[] } {
-    const script = this.scriptOf(this.game.live.p1.log)
-    const { orders } = writeScript(script, numbers, partiesAt(script, this.startOf(numbers)))
-    const last = orders.at(-1)
-    const pokemon = this.game.live.p1.request?.side?.pokemon ?? []
-    const request = pokemon.map((mon) => baseSpecie(mon.speciesForme).name)
-    return { request, near: [...(last?.near ?? [])], far: [...(last?.far ?? [])] }
-  }
-
-  /** A whole battle once more, as a reload sends it, with an earlier line changed: the first
-   * damage to the far side shows one point more or less of its scale, which Showdown
-   * gives the foe in 48ths without its HP percentage rule. */
-  doctored(): string {
-    const { log } = this.game.live.p1
-    const changed = log.replace(
-      /\n(\|-damage\|p2a: [^|]*\|)(\d+)(\/\d+)/,
-      (_, head: string, hp: string, tail: string) =>
-        `\n${head}${String(Number(hp) > 1 ? Number(hp) - 1 : Number(hp) + 1)}${tail}`,
-    )
-    if (changed === log) throw new Error('the log holds no damage to the far side to change')
-    return `|init|battle\n${changed}`
   }
 }
 
