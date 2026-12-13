@@ -53,14 +53,26 @@ function randomPick(request: Protocol.Request, random: () => number): PlayerPick
   return { kind: 'switch', slot: below(team) }
 }
 
+/** A random pick that the request allows, or undefined when none passes. */
+export function allowedPick(
+  request: Protocol.Request,
+  random: () => number,
+): PlayerPick | undefined {
+  for (let tries = 0; tries < TRIES; tries += 1) {
+    const pick = randomPick(request, random)
+    if ('choice' in answerTo(request, pick)) return pick
+  }
+  return undefined
+}
+
 /** A random choice the request allows, the server's own pick when none passes, none for a wait. */
 export function pickChoice(request: Protocol.Request, random: () => number): string | undefined {
   if (request.requestType === 'wait') return undefined
-  for (let tries = 0; tries < TRIES; tries += 1) {
-    const answer = answerTo(request, randomPick(request, random))
-    if ('choice' in answer) return answer.choice
-  }
-  return `default|${String(request.rqid)}`
+  const pick = allowedPick(request, random)
+  const answer = pick === undefined ? undefined : answerTo(request, pick)
+  return answer !== undefined && 'choice' in answer
+    ? answer.choice
+    : `default|${String(request.rqid)}`
 }
 
 interface OpponentSocket {

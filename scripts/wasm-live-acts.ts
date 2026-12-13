@@ -1,0 +1,70 @@
+// What the near side does at each menu of the module's live battle (scripts/wasm-live.ts, #194):
+// seeded random picks that Showdown's request allows, as the random player of the practice battle
+// makes them, and two picks that have no answer, each once: the Bag at the second turn, and a move
+// the Choice Band locks, the first time the request shows one. A refusal opens the menu again, and
+// the next pick is an allowed one. The menu's keys name a member by its row in the request and its
+// slot in the team, the game's own two orders.
+import type { Protocol } from '@pkmn/protocol'
+
+import type { PlayerPick } from '../src/live/answer.ts'
+import { startOrder } from '../src/gen3/live-pick.ts'
+import { allowedPick } from './live-opponent.ts'
+import { bagKeys, type MenuKeys, moveKeys, switchKeys } from './wasm-run-choose-keys.ts'
+
+/** The turn whose menu opens the Bag first, by the turns' menus so far. */
+const BAG_AT = 2
+
+/** One menu's act: what it stands for in the run's report, and its keys. */
+export interface NearAct {
+  readonly kind: 'move' | 'switch' | 'forced' | 'bag' | 'locked'
+  readonly keys: MenuKeys
+}
+
+/** The first move place the request shows as disabled, or -1. */
+const lockedPlace = ({ active }: Protocol.MoveRequest): number =>
+  (active[0]?.moves ?? []).findIndex((move) => 'disabled' in move && move.disabled)
+
+export class NearActor {
+  private turns = 0
+  private lockTried = false
+  private readonly team: readonly { readonly species: string }[]
+  private readonly random: () => number
+
+  /** `team` is the species of each party slot. */
+  constructor(team: readonly string[], random: () => number) {
+    this.team = team.map((species) => ({ species }))
+    this.random = random
+  }
+
+  /** The act for the menu that `request` opened. */
+  act(request: Protocol.Request): NearAct {
+    return (
+      (request.requestType === 'move' ? this.unanswered(request) : undefined) ??
+      this.allowed(request)
+    )
+  }
+
+  private unanswered(request: Protocol.MoveRequest): NearAct | undefined {
+    this.turns += 1
+    if (this.turns === BAG_AT) return { kind: 'bag', keys: bagKeys() }
+    const locked = lockedPlace(request)
+    if (this.lockTried || locked < 0) return undefined
+    this.lockTried = true
+    return { kind: 'locked', keys: moveKeys(locked, false) }
+  }
+
+  private allowed(request: Protocol.Request): NearAct {
+    const pick = allowedPick(request, this.random)
+    if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
+    return pick.kind === 'move'
+      ? { kind: 'move', keys: moveKeys(pick.slot, pick.tera === true) }
+      : this.switchTo(request, pick)
+  }
+
+  private switchTo(request: Protocol.Request, { slot: row }: PlayerPick): NearAct {
+    const slot = startOrder(this.team, request)[row]
+    if (slot === undefined) throw new Error(`the request has no row ${String(row)}`)
+    const fromTurn = request.requestType === 'move'
+    return { kind: fromTurn ? 'switch' : 'forced', keys: switchKeys({ row, slot, fromTurn }) }
+  }
+}

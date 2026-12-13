@@ -66,6 +66,20 @@ export class Gen9Game {
     }
   }
 
+  /** The player who won, `tie`, or undefined while the battle runs. */
+  get winner(): Player | 'tie' | undefined {
+    const { ended, winner, sides } = this.battle
+    if (!ended) return undefined
+    return (sides.find(({ name }) => name === winner)?.id as Player | undefined) ?? 'tie'
+  }
+
+  /** Whether the simulator waits for `player`'s choice. */
+  waitsFor(player: Player): boolean {
+    const side = this.battle.sides.find(({ id }) => id === player)
+    const asked = this.live[player].request
+    return asked !== undefined && asked.requestType !== 'wait' && side?.isChoiceDone() === false
+  }
+
   /** Hands one player's choice to the simulator, and says whether it took it. A refusal reaches
    * the player as a message. The turn plays once both have chosen. */
   offer(player: Player, choice: string): boolean {
