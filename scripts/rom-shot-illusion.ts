@@ -8,8 +8,8 @@ import type { Stream } from '../src/gen3/stream/instructions.ts'
 import { monAt } from './rom-shot-places.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 
-// The first frame after the op may still show the healthbox redraw under way, as after a Mega
-// Evolution (rom-shot-mega.ts); the next frame shows what lasts.
+// The first frame after the op shows no healthbox: the ROM hides it for that frame and redraws it
+// then (#198, Replay_RedrawHealthbox). The next frame shows what lasts.
 const SETTLED = 1
 
 /** The sprite of the first disguise that ends: the real mon's in place of the disguise's. */
