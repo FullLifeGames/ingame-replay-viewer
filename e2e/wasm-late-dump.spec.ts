@@ -2,11 +2,12 @@
 // made here, never a dump. A wrong file of US Emerald's size, picked just before the user's US
 // Emerald, is refused only after the game began: its late answer leaves the running game's
 // status line alone. That test reads the user's US Emerald by the build's rule and skips without
-// it or without the module, as do the tests of Restart. Ten wrong files picked during the run leave
-// the game playing on, and its sound has no more dry spells with a pick than without one, pair by
-// pair (scripts/web-spell-pairs.ts, #201). Restart then plays the last dump that passed. Before any run, Restart after a wrong file refuses, as Start does. A file of
-// another size is refused before the page reads a byte of it, so a large file of another game
-// costs no read and no hash.
+// it or without the module, as do the tests of Restart. Ten wrong files picked during the run
+// leave the game playing on, and its sound has no more dry spells with a pick than without one,
+// pair by pair (scripts/web-spell-pairs.ts, #201). Restart then plays the last dump that passed.
+// Before any run, Restart after a wrong file refuses, as Start does. A file of another size is
+// refused before the page reads a byte of it, so a large file of another game costs no read and
+// no hash.
 import { truncateSync, writeFileSync } from 'node:fs'
 
 import { expect, type Page, test } from '@playwright/test'
