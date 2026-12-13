@@ -186,6 +186,16 @@ describe('gameOfDouble', () => {
     ])
   })
 
+  // Scene: the right Pokémon fainted; its plate stands empty, so the left one's move at one
+  // Pokémon offers the foes' plates alone.
+  it('leaves out the ally’s plate when the ally fainted', () => {
+    const { places } = gameOfDouble(requestOf(TURN, party('Zapdos')), [
+      { kind: 'move', slot: 0, target: 1 },
+      { kind: 'pass' },
+    ])
+    expect(places).toEqual([{ kind: 'move', place: 0, plate: 1, offered: [0, 1] }])
+  })
+
   // Scene: Gyro Ball at the ally by keys; the screen offers the foes' plates and the ally's.
   it('offers the foes and the ally for a move at one Pokémon, and the ally alone for Helping Hand', () => {
     const picks = [

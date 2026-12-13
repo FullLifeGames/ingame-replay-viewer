@@ -110,8 +110,8 @@ function turnScreens(game: PlaceGame): Screen[] {
 
 /** The keys to the target screen's `plate` from its first button, or undefined where they would
  * cross a plate that is not on offer, whose way the cursor takes is unknown. With one plate on
- * offer, HOME and A press it wherever it stands (seen: Protect's own plate, an ally-only move's
- * ally). Otherwise the path from the upper left plate crosses plates on offer alone. */
+ * offer, HOME and A press it wherever it stands (seen: Protect's own plate, for the left and the right Pokémon;
+ * an ally-only move's ally follows the same rule and is unseen). Otherwise the path from the upper left plate crosses plates on offer alone. */
 export function targetKeys(plate: number, offered: readonly number[]): Button[] | undefined {
   const on = (at: number) => offered.includes(at)
   if (offered.length <= 1 || plate === 0) return [...HOME, 'A']

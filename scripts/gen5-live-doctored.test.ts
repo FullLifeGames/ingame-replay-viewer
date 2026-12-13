@@ -50,7 +50,7 @@ describe('the doctored message', () => {
       follow.receive(ROOM, run.doctored())
       expect(() => {
         follow.follow(REPLAY_NUMBERS)
-      }).toThrow(/log changed block|changed/i)
+      }).toThrow(/the log changed block/)
     },
     120_000,
   )

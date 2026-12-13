@@ -103,21 +103,37 @@ describe('livePlayer in a double', () => {
     expect(live.choices()).toEqual([])
   })
 
-  // Scene: the left Pokémon's first move is Helping Hand, which refuses the upper left plate; the
-  // close presses its second move (#199, F1), and the right Pokémon its first.
-  it('closes the first menu with a move that the left Pokémon can aim', async () => {
-    const helper = bulky('Togekiss', 'Helping Hand', 'Air Slash')
-    const teams = { ...TEAMS, p1: [helper, ...TEAMS.p1.slice(0, 1), ...TEAMS.p1.slice(2)] }
-    const { plans, turn } = await atFirstMenu(teams)
-    turn('move 2 1, move 1 1')
-    const keys = plans
-      .at(-1)
-      ?.steps.flatMap((step) => (step.kind === 'press' ? step.buttons : []))
+  // Scene: the left Pokémon's first move is Helping Hand, which only its ally can take; the close
+  // presses its second move (#199, F1), and the right Pokémon its first.
+  const HELPER = {
+    ...TEAMS,
+    p1: [
+      bulky('Togekiss', 'Helping Hand', 'Air Slash'),
+      ...TEAMS.p1.slice(0, 1),
+      ...TEAMS.p1.slice(2),
+    ],
+  }
+  const keysOf = (plan: { steps: readonly { kind: string }[] } | undefined) =>
+    plan?.steps
+      .flatMap((step) => ('buttons' in step ? (step.buttons as readonly string[]) : []))
       .join(' ')
-    const home = 'X Up Up Left'
-    const left = `X Up A ${home} Right A ${home} A`
-    const right = `X Up A ${home} A ${home} A`
-    expect(keys).toBe(`${'B '.repeat(8)}${left} ${right}`)
+  const home = 'X Up Up Left'
+  const CHAIN = `${'B '.repeat(8)}X Up A ${home} Right A ${home} A X Up A ${home} A ${home} A`
+
+  it('closes the first menu with a move that the left Pokémon can aim', async () => {
+    const { plans, turn } = await atFirstMenu(HELPER)
+    turn('move 2 1, move 1 1')
+    expect(keysOf(plans.at(-1))).toBe(CHAIN)
+  })
+
+  // Scene: the same while Black 2 boots: the Showdown tab answers turn 1 during the entry, and the
+  // hold closes the first menu by keys (`held` in the page).
+  it('closes the first menu during the entry by the same moves', async () => {
+    const more = { teams: HELPER, format: 'gen5doublescustomgame' }
+    const { plans, turn, end } = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES, more)
+    turn('move 2 1, move 1 1', 'default')
+    end()
+    expect(keysOf(plans.at(-1))).toBe(CHAIN)
   })
 
   it('sets the PP of both before the next menu', async () => {
