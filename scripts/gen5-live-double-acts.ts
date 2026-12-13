@@ -9,7 +9,8 @@ import type { PRNG } from '@pkmn/sim'
 
 import type { PlacePick } from '../src/live/answer.ts'
 import type { Menu } from '../src/gen5/menu.ts'
-import { type DoubleOption, doubleOptions } from './gen5-live-double.ts'
+import type { DoubleOption } from './gen5-live-double.ts'
+import { doubleOptions } from './gen5-live-double-game.ts'
 
 /** Every scene the live double run must show. The disguise and the winner come from the log. */
 export const DOUBLE_SCENES = [

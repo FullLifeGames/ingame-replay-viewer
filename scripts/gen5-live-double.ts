@@ -5,14 +5,12 @@
 // first button is reached by Up Up Left; the party list asks for the place of the first pick when
 // both places are open, and takes the second pick with no place. The taps use the grids of
 // gen5-live-keys.ts, whose move buttons the target screen's plates repeat. No number of pokebw2.
-import type { Protocol } from '@pkmn/protocol'
+// Plain Node loads this module with the run scripts, so it imports no value from src/ (whose imports
+// lack extensions); the request's rules are in gen5-live-double-game.ts, which Vite's runner loads.
 
-import { forcedPlaces } from '../src/gen5/live-round.ts'
 import type { Button } from '../src/gen5/macro.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type { PlacePick } from '../src/live/answer.ts'
-import { allPicks } from '../src/live/draw.ts'
-import { gameOf } from './gen5-live-acts.ts'
 import { gridKeys, gridTap, POKEMON, SHIFT, type Tap } from './gen5-live-keys.ts'
 
 /** What the player presses for one Pokémon of a double. A move names its place in the Pokémon's
@@ -45,24 +43,6 @@ export function plateOf(target: number | undefined): number {
   if (target > 0) return target === 1 ? 1 : 0
   return target === -1 ? 2 : 3
 }
-
-/** The game's presses for `picks` of the Pokémon at each place of `request`. */
-export function gameOfDouble(request: Protocol.Request, picks: readonly PlacePick[]): DoubleGame {
-  const places = picks.flatMap((pick, at): PlaceGame[] => {
-    if (pick.kind === 'switch') return [{ kind: 'switch', slot: pick.slot, at }]
-    if (pick.kind !== 'move') return []
-    return [{ kind: 'move', place: gameOf(request, pick, at).place, plate: plateOf(pick.target) }]
-  })
-  return { places, asks: forcedPlaces(request).length === 2 }
-}
-
-/** Every answer `request` takes, each with the game's presses. */
-export const doubleOptions = (request: Protocol.Request): DoubleOption[] =>
-  allPicks(request).map(({ picks, choice }) => ({
-    choice,
-    picks,
-    game: gameOfDouble(request, picks),
-  }))
 
 /** The keys back to the first Pokémon's first screen from the deepest page. */
 export const DOUBLE_BACK: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)

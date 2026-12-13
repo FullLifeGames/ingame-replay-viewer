@@ -19,7 +19,8 @@ import { type Truth, truthAfter, truthOf } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { type Option as SingleOption, optionsOf } from './gen5-live-acts.ts'
-import { type DoubleGame, gameOfDouble } from './gen5-live-double.ts'
+import type { DoubleGame } from './gen5-live-double.ts'
+import { gameOfDouble } from './gen5-live-double-game.ts'
 
 export { menuOf }
 

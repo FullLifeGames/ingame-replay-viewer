@@ -7,11 +7,10 @@ import {
   DOUBLE_BACK,
   type DoubleGame,
   doubleKeys,
-  doubleOptions,
   doubleTaps,
-  gameOfDouble,
   plateOf,
 } from './gen5-live-double.ts'
+import { doubleOptions, gameOfDouble } from './gen5-live-double-game.ts'
 
 const shown = (id: string, target: string) => ({ move: id, id, pp: 8, maxpp: 8, target })
 const MOVES = [
