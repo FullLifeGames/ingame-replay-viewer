@@ -9,11 +9,13 @@
 // and the page must stop with its sentence. Frames go to the folder `--frames` names, never into
 // the tracked tree (ADR 0002). Exit 1 on any miss, a failed run or a request the page must not
 // make.
+// `--alike` plays the single with two alike and a Zoroark on the player's team (no Species Clause),
+// which adds the scenes of two alike sent in and Zoroark's disguise and its end (#199).
 // `--double` plays a simulated double instead (gen5-live-double-battle.ts, #199): the player picks
 // for both Pokémon through the target screens and the forced pairs, and the run meets the scenes
 // of a double (gen5-live-double-acts.ts).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
-//        [--double]
+//        [--double | --alike]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -108,6 +110,13 @@ function summary(ctx: BaseCtx): number {
   return lacking.length === 0 && ctx.misses.length === 0 ? 0 : 1
 }
 
+/** Which battle the run plays: the single, with `alike` its team of two alike and a Zoroark, or the
+ * double. */
+interface Kind {
+  readonly double: boolean
+  readonly alike: boolean
+}
+
 /** The context's fields that do not depend on the mode. */
 type Rest = Omit<BaseCtx, 'module' | 'run'>
 
@@ -120,7 +129,8 @@ interface Mode {
 
 /** The mode of the single's run, or of the double's with `double`; the seed from `--seed`, or the
  * mode's own. */
-async function modeOf(double: boolean, seed: string | undefined): Promise<Mode> {
+async function modeOf(kind: Kind, seed: string | undefined): Promise<Mode> {
+  const { double, alike } = kind
   const runner = { configFile: false, logLevel: 'silent' } as const
   const file = double ? 'gen5-live-double-battle.ts' : 'gen5-live-battle.ts'
   const path = join(GEN5_PATHS.repo, 'scripts', file)
@@ -137,12 +147,13 @@ async function modeOf(double: boolean, seed: string | undefined): Promise<Mode> 
     }
   }
   const { module } = await runnerImport<typeof LiveBattle>(path, runner)
-  const n = seed === undefined ? module.LIVE_SEED : Number(seed)
-  const run = new module.LiveRun(n)
+  const n = seed === undefined ? (alike ? module.ALIKE_SEED : module.LIVE_SEED) : Number(seed)
+  const run = new module.LiveRun(n, alike)
+  const scenes = alike ? module.ALIKE_SCENES : module.SCENES
   return {
     seed: n,
     start: (rest) => {
-      const ctx: Ctx = { ...rest, module, run }
+      const ctx: Ctx = { ...rest, module: { ...module, SCENES: scenes }, run }
       return { ctx, drive: () => playAll(run, (act) => play(ctx, act)) }
     },
   }
@@ -155,11 +166,14 @@ async function main(): Promise<void> {
       seed: { type: 'string' },
       minutes: { type: 'string', default: '90' },
       double: { type: 'boolean', default: false },
+      alike: { type: 'boolean', default: false },
     },
   })
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
-  const mode = await modeOf(values.double, values.seed)
+  if (values.double && values.alike)
+    throw new Error('gen5-live: --double and --alike do not go together')
+  const mode = await modeOf(values, values.seed)
   const { seed } = mode
   mkdirSync(values.frames, { recursive: true })
   log(

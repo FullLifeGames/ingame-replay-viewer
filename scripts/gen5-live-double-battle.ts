@@ -90,7 +90,7 @@ export class DoubleRun extends RunBase<DoubleScene> {
   send(choice: string): boolean {
     const taken = this.game.battle.choose('p1', choice)
     this.game.battle.sendUpdates()
-    this.noteDisguise()
+    if (this.hidden()) this.scenes.add('disguise')
     return taken
   }
 
@@ -121,12 +121,6 @@ export class DoubleRun extends RunBase<DoubleScene> {
       this.scenes.add('disguiseEnd')
     }
     if (log.includes('\n|win|')) this.scenes.add('winner')
-  }
-
-  /** Notes a disguise of the near side as it stands in the simulator after a turn. */
-  private noteDisguise(): void {
-    const hidden = this.game.battle.sides[0].active.some((mon) => mon.illusion)
-    if (hidden) this.scenes.add('disguise')
   }
 }
 

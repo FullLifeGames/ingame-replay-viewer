@@ -53,11 +53,11 @@ export interface ModuleLike {
   readonly SCENES: readonly string[]
 }
 
+/** What the single's plays read of its module: the room, the scenes and the scene of a pick. */
+export type SingleModule = ModuleLike & Pick<typeof LiveBattle, 'sceneOf'>
+
 /** What the run plays with and counts. */
-export interface Ctx<
-  R extends RunLike = LiveBattle.LiveRun,
-  M extends ModuleLike = typeof LiveBattle,
-> {
+export interface Ctx<R extends RunLike = LiveBattle.LiveRun, M extends ModuleLike = SingleModule> {
   readonly page: Page
   readonly module: M
   readonly run: R

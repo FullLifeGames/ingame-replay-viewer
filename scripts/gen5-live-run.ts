@@ -55,6 +55,11 @@ export class RunBase<Scene extends string> {
     this.heard = this.game.seen.p1.length
   }
 
+  /** Whether a Pokémon of the near side stands in a disguise in the simulator now. */
+  protected hidden(): boolean {
+    return this.game.battle.sides[0].active.some((mon) => mon.illusion)
+  }
+
   /** The turn the log stands at. */
   turn(): number {
     const turns = [...this.game.live.p1.log.matchAll(/\n\|turn\|(\d+)\n/g)]

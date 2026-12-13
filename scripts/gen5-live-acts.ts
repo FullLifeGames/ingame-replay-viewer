@@ -27,7 +27,11 @@ export const SCENES = [
   'winner',
 ] as const
 
-export type Scene = (typeof SCENES)[number]
+/** The scenes of the run with two alike and a Zoroark on the player's team (#199): the scenes
+ * above, two members of one species sent in, the disguise and its end. */
+export const ALIKE_SCENES = [...SCENES, 'alike', 'disguise', 'disguiseEnd'] as const
+
+export type Scene = (typeof ALIKE_SCENES)[number]
 
 /** One answer a request takes: the choice without its request ID, and the game's pick. */
 export interface Option {
@@ -60,6 +64,8 @@ export interface ActState {
   readonly planned: Set<Scene>
   readonly turn: number
   readonly prng: PRNG
+  /** The player's team holds two alike and a Zoroark: the picks lead to the scenes of that. */
+  readonly alike?: boolean
 }
 
 /** Every pick a player can make in a single: the four moves and the six party slots. */
@@ -128,6 +134,37 @@ const WANTED: readonly { readonly id: string; readonly scene: Scene }[] = [
   { id: 'outrage', scene: 'refused' },
 ]
 
+/** The species a party member of `request` is, by its details. */
+const speciesAt = (request: Protocol.Request, slot: number) =>
+  request.side?.pokemon[slot]?.details.split(',')[0] ?? ''
+
+/** The scene a switch to the party member at `slot` shows in the run with two alike and a Zoroark:
+ * Zoroark's disguise, or the second of two alike, one of which stood in the field or fainted. */
+function alikeScene(request: Protocol.Request, slot: number): Scene | undefined {
+  const party = request.side?.pokemon ?? []
+  if (speciesAt(request, slot) === 'Zoroark') return 'disguise'
+  const twin = party.some(
+    (mon, other) =>
+      other !== slot &&
+      (mon.active === true || mon.fainted === true) &&
+      speciesAt(request, other) === speciesAt(request, slot),
+  )
+  return twin && party[slot]?.active !== true ? 'alike' : undefined
+}
+
+/** A switch the run with two alike and a Zoroark steers to, while a foe does not trap the front. */
+function alikeSwitch(request: Protocol.Request, options: readonly Option[], state: ActState) {
+  const trapped = request.requestType === 'move' && request.active[0]?.maybeTrapped === true
+  if (state.alike !== true || trapped) return undefined
+  for (const option of options) {
+    const scene = option.game.kind === 'switch' ? alikeScene(request, option.game.place) : undefined
+    if (scene === undefined || state.planned.has(scene)) continue
+    state.planned.add(scene)
+    return option
+  }
+  return undefined
+}
+
 /** A pick by the seed: a wanted move first, else a move four times in five, else a switch;
  * no switch while a foe may trap the front, which only the showdown act tries. */
 function seeded(request: Protocol.Request, options: readonly Option[], state: ActState): Option {
@@ -167,7 +204,7 @@ function lateAct(options: readonly Option[], option: Option): Act | undefined {
 /** The act at a turn's menu: the scenes in their order, then a seeded pick. */
 function turnAct(request: Protocol.MoveRequest, options: Option[], state: ActState): Act {
   const { planned, turn } = state
-  const option = seeded(request, options, state)
+  const option = alikeSwitch(request, options, state) ?? seeded(request, options, state)
   const tries: readonly [boolean, () => Act | undefined][] = [
     [!planned.has('firstClose'), () => ({ kind: 'close', option })],
     [!planned.has('refused'), () => lockedAct(request, option)],
