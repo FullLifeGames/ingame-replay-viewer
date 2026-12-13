@@ -19,10 +19,10 @@ import type { Player } from '../src/script/types.ts'
 import { inRoom } from '../src/web/addon/testing.ts'
 import type * as Words from '../src/web/live/emerald-words.ts'
 import { KEY_TABLE } from '../src/web/live/keys.ts'
-import { createLiveShared, WORD } from '../src/web/wasm/live-channel.ts'
+import { partsWritten } from '../src/web/wasm/live-channel.ts'
 import { CLIENT_OBJECT, type Tabs } from './live-tabs.ts'
 
-export const ROOM = 'battle-gen9ou-1'
+const ROOM = 'battle-gen9ou-1'
 const FRAMES = process.env.LIVE_EMERALD_FRAMES
 
 interface Client {
@@ -208,17 +208,14 @@ export class EmeraldBattle {
 
   /** Every instruction the page gave the game: the stream it started with and the parts since. */
   async given(): Promise<readonly Instruction[]> {
-    const area = createLiveShared(0).byteLength
-    const [stream, parts] = await this.page.evaluate(
-      ([start, word]) => {
-        const { irvStart } = globalThis as unknown as PageScope
-        if (irvStart === undefined) throw new Error('no game started')
-        const written = new Int32Array(irvStart.live, 0, start / 4)[word] ?? 0
-        return [[...irvStart.stream], [...new Uint8Array(irvStart.live, start, written)]] as const
-      },
-      [area, WORD.written] as const,
-    )
-    const bytes = Uint8Array.from([...stream, ...parts])
+    const [stream, live] = await this.page.evaluate(() => {
+      const { irvStart } = globalThis as unknown as PageScope
+      if (irvStart === undefined) throw new Error('no game started')
+      return [[...irvStart.stream], [...new Uint8Array(irvStart.live)]] as const
+    })
+    const shared = new SharedArrayBuffer(live.length)
+    new Uint8Array(shared).set(live)
+    const bytes = Uint8Array.from([...stream, ...partsWritten(shared)])
     const header = new DataView(bytes.buffer)
     const offset = header.getUint32(STREAM_OFFSET.instructionsOffset, true)
     header.setUint32(STREAM_OFFSET.instructionsLength, bytes.length - offset, true)

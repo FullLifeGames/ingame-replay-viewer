@@ -13,7 +13,7 @@ import type { GameModule } from './game.ts'
 import { closeMenu, END_NAMES, type Live, type LiveLayout, readLive, STATE_NAMES } from './live.ts'
 
 /** The channel's words: what the page wrote and asked, what the worker took and saw. */
-export const WORD = {
+const WORD = {
   /** The bytes of parts the page wrote into the area. */
   written: 0,
   /** The bytes of parts the worker copied into the stream. */
@@ -64,6 +64,11 @@ export function appendPart(live: SharedArrayBuffer, part: Uint8Array): void {
   }
   new Uint8Array(live, AREA + written, part.length).set(part)
   Atomics.store(words, WORD.written, written + part.length)
+}
+
+/** The bytes of every part the page appended so far, for the checks of what the game received. */
+export function partsWritten(live: SharedArrayBuffer): Uint8Array {
+  return new Uint8Array(live, AREA, Atomics.load(wordsOf(live), WORD.written))
 }
 
 /** The page's side: asks the interpreter to close the menu with this number. */
