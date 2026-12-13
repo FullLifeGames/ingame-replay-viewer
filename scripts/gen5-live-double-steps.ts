@@ -47,8 +47,8 @@ const SCENE_EVERY = 120
 /** Whether a pick goes by touch: one time in three (`TOUCH_EVERY`, which the dry mode counts). */
 const byTouch = (ctx: BaseCtx) => ctx.menus % TOUCH_EVERY === 0
 
-/** Presses one screen by keys or by touch; false when a tap was covered, which ends the pick. A
- * tap adds its line to `hits`: what it met, and a bar it closed. */
+/** Presses one screen by keys or by touch; gives the element in the way when a tap was covered,
+ * which ends the pick. A tap adds its line to `hits`: what it met, and a bar it closed. */
 async function press(
   ctx: BaseCtx,
   screen: Screen,

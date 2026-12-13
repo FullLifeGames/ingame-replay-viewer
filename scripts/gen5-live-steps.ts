@@ -274,7 +274,8 @@ async function refusedAct(
   const rqid = ctx.run.game.live.p1.request?.rqid
   const again = (await live.choices()).length === count && (await waitMenu(ctx, rqid))
   await shot(ctx.page, ctx.frames, 'refused-menu-again')
-  if (again) met(ctx, 'refused')
+  if (first.covered !== undefined) miss(ctx, coveredMiss(name, first.covered))
+  else if (again) met(ctx, 'refused')
   else miss(ctx, `${name}: no refusal and no menu again`)
   await pickAct(ctx, { kind: 'pick', menu: act.menu, option: act.option }, name)
 }
