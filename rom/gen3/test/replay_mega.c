@@ -254,3 +254,82 @@ REPLAY_TEST("The mon that comes in after a Mega faints has its species and no ma
         EXPECT(GetIndicator(battler)->invisible);
     }
 }
+
+// #198: the redraw of the healthbox clears its name row and prints it again, so a redraw on a frame
+// that shows the box can show half a name (D10 of #146, replay_forms.c). MEGA_EVOLVE hides the box
+// for one frame and redraws it then, before its animation, which hides every box and shows them
+// again at its end. Headless tests skip the animation, so the one frame is all the op hides.
+static void StartBattleOfTwoMegas(void)
+{
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, SPECIES_VENUSAUR, 100);
+    StartBattle();
+    ReplayStream_MegaEvolve(REPLAY_SIDE_NEAR, SPECIES_VENUSAUR_MEGA);
+    ReplayStream_MegaEvolve(REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA);
+}
+
+REPLAY_TEST("MEGA_EVOLVE redraws the healthbox on a frame that hides it")
+{
+    STREAM
+    {
+        ReplayTest_WatchHealthboxes();
+        StartBattleOfTwoMegas();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(MEGA_OP, REPLAY_SIDE_NEAR));
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(MEGA_OP + 1, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(MEGA_OP, REPLAY_SIDE_NEAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(MEGA_OP + 1, REPLAY_SIDE_FAR));
+        EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(MEGA_OP, REPLAY_SIDE_NEAR), 1);
+        EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(MEGA_OP + 1, REPLAY_SIDE_FAR), 1);
+    }
+}
+
+// The played animation hides the boxes and shows them again: neither the box nor the mark stays
+// hidden, and the box shows the Mega.
+REPLAY_TEST("MEGA_EVOLVE's healthbox shows the Mega once its animation has played")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartBattleOfTwoMegas();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        u32 side;
+
+        FORCE_MOVE_ANIM(FALSE);
+        for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+        {
+            u32 battler = GetBattlerAtPosition(side);
+
+            EXPECT(!gSprites[gHealthboxSpriteIds[battler]].invisible);
+            EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL));
+            EXPECT(ReplayTest_IsHealthboxCurrent(side));
+        }
+    }
+}
+
+// Behind a substitute no animation plays, so nothing but the op shows the box again.
+REPLAY_TEST("MEGA_EVOLVE behind a substitute shows the healthbox again after one frame")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        ReplayTest_WatchHealthboxes();
+        StartBattle();
+        ReplayStream_Volatile(REPLAY_SIDE_FAR, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+        ReplayStream_MegaEvolve(REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(MEGA_OP + 1, REPLAY_SIDE_FAR));
+        EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(MEGA_OP + 1, REPLAY_SIDE_FAR), 1);
+        EXPECT(!gSprites[gHealthboxSpriteIds[battler]].invisible);
+        EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL));
+    }
+}

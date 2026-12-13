@@ -156,13 +156,6 @@ static void ShowFormSprite(u32 battler, u32 species)
         SetBattlerShadowSpriteCallback(battler, species);
 }
 
-// The same with the healthbox redrawn in place, as MEGA_EVOLVE does it (#146 leaves it).
-static void ShowFormSpecies(u32 battler, u32 species)
-{
-    ShowFormSprite(battler, species);
-    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
-}
-
 // The healthbox redraw of FORM_CHANGE (#146), ILLUSION_OFF, DYNAMAX_END and MEGA_EVOLVE (#198). The
 // redraw clears the name row and prints it into the box's tiles (UpdateNickInHealthbox). On a GBA
 // the main loop runs while the screen is drawn, so a box on the screen can show half a name for a
@@ -276,6 +269,11 @@ bool32 Replay_OpTera(const volatile u8 *operands, u32 step)
 // a form change, and the healthbox redraw, which shows the Mega mark in place of "Lv"
 // (UpdateLvlInHealthbox). Behind a substitute the animation plays nothing, as in the game
 // (TryHandleLaunchBattleTableAnimation).
+// The animation hides every healthbox and shows them at its end (LaunchBattleAnimation,
+// Cmd_end in battle_anim.c). So the ROM redraws the box before the animation (#198): the frame that
+// redraws it is the one that hides them all, and they come back with the Mega's box drawn. A redraw
+// that hides the box for a frame after the animation would show the old box first. The module
+// redraws in place after the animation, as the game does.
 bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -286,11 +284,21 @@ bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step)
         SetFormSpecies(battler, species);
         SetActiveGimmick(battler, GIMMICK_MEGA);
         LoadIndicatorSpritesGfx();
+    }
+    if (step < REPLAY_REDRAW_STEPS)
+    {
+#ifndef IRV_WASM
+        if (!Replay_RedrawHealthbox(battler, step))
+            return FALSE;
+#endif
         BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_MEGA_EVOLUTION, 0);
         MarkBattlerForControllerExec(battler);
         return FALSE;
     }
-    ShowFormSpecies(battler, species);
+    ShowFormSprite(battler, species);
+#ifdef IRV_WASM
+    Replay_RedrawHealthbox(battler, 0);
+#endif
     return TRUE;
 }
 
