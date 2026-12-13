@@ -192,4 +192,14 @@ describe('playMenu with a driver', () => {
     expect([...ctx.seen]).toEqual(['showdownFirst'])
     expect(ctx.misses).toEqual([])
   })
+
+  // Scene: a double's first menu, which the page closes by keys; the scene fails by name if the
+  // menu stays open or the page hands out a choice.
+  it('answers first at a double’s first menu and sees the first close', async () => {
+    const ctx = ctxFor('firstClose')
+    await playMenu(ctx, OPEN)
+    expect(state.calls).toEqual(['ownChoice battle-gen5ou-1 move 1|7'])
+    expect([...ctx.seen]).toEqual(['firstClose'])
+    expect(ctx.misses).toEqual([])
+  })
 })

@@ -137,6 +137,15 @@ describe('sceneDue', () => {
     ])
   })
 
+  // Scene: a double's first menu may close by keys (#199, F1); a single's close was never a scene.
+  it('adds the first close at turn 1 for a double’s request alone', () => {
+    const turn = { requestType: 'move', active: [{}, {}], side: { pokemon: [] }, rqid: 1 }
+    const double = turn as unknown as Parameters<typeof sceneDue>[3]
+    expect(sceneDue('turn', 1, new Set(), double)).toBe('firstClose')
+    expect(sceneDue('turn', 2, new Set(['firstClose']), double)).toBe('reload')
+    expect(sceneDue('turn', 1, new Set())).toBeUndefined()
+  })
+
   it('gives the first scene not played whose turn came, at a turn’s menu alone', () => {
     expect(sceneDue('turn', 1, new Set())).toBeUndefined()
     expect(sceneDue('turn', 2, new Set())).toBe('reload')

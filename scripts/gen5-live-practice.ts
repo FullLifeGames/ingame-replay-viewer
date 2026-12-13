@@ -25,6 +25,7 @@ import { runnerImport } from 'vite'
 
 import { openTabs } from '../e2e/live-tabs.ts'
 import { backgroundOf } from '../src/gen5/background.ts'
+import { DOUBLES_FORMAT } from '../src/web/practice/live-names.ts'
 import { livePage, shot, waitFrames } from './gen5-live-page.ts'
 import { portsFor, showdownSetup, showdownTab } from './gen5-live-practice-driver.ts'
 import { type PracticeOptions, practiceOptions } from './gen5-live-practice-options.ts'
@@ -138,8 +139,9 @@ const WANTED = [
 ]
 
 /** The run's summary; 0 when every scene came and nothing missed. */
-function summary(ctx: PracticeCtx): number {
-  const lacking = WANTED.filter((scene) => !ctx.seen.has(scene))
+function summary(ctx: PracticeCtx, double: boolean): number {
+  const wanted = double ? ['firstClose', ...WANTED] : WANTED
+  const lacking = wanted.filter((scene) => !ctx.seen.has(scene))
   const { menus, keys, taps, parties } = ctx
   log(
     `turns ${String(ctx.battle?.turn() ?? 0)}, menus ${String(menus)}, keys ${String(keys)}, taps ${String(taps)}`,
@@ -245,7 +247,7 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
     log(requests?.summary() ?? 'no requests seen')
     if (requests?.failed !== false) miss(ctx, 'the Gen 5 page made a request it must not')
     await saveAndStorage(ctx)
-    return summary(ctx)
+    return summary(ctx, run.format === DOUBLES_FORMAT)
   } finally {
     await browser.close()
   }

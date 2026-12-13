@@ -57,6 +57,14 @@ describe('the practice battle’s sample teams', () => {
       expect(set.moves).not.toContain('Ally Switch')
   })
 
+  // Scene: the page's first close in a double (#199, F1): the left lead's first move can go to the
+  // ally alone, so the practice run's first close needs another move of its own choosing.
+  it('gives the double’s left lead a first move that aims at the ally alone', () => {
+    const [near] = PRACTICE_TEAMS.filter(({ format }) => format === 'gen5doublesou')
+    const first = near?.sets[0]?.moves[0] ?? ''
+    expect(Dex.moves.get(first).target).toBe('adjacentAlly')
+  })
+
   it('keeps the Gen 5 teams as they were', () => {
     const species = (sets: readonly PokemonSet[]) => sets.map((set) => set.species)
     expect(PRACTICE_TEAMS.slice(0, 2).map(({ sets }) => species(sets))).toEqual([

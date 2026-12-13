@@ -50,17 +50,24 @@ export const PRACTICE_SCENES = [
   { scene: 'showdownFirst', turn: 8 },
 ] as const
 
-export type PracticeScene = (typeof PRACTICE_SCENES)[number]['scene']
+/** A double's first menu answered by the Showdown tab before the player: the page closes it by
+ * keys, which look for a first move that the ally can do without (#199). */
+const FIRST_CLOSE = { scene: 'firstClose', turn: 1 } as const
+
+export type PracticeScene = (typeof PRACTICE_SCENES)[number]['scene'] | 'firstClose'
 
 /** The scene due at a menu: the first one not played yet whose turn came, at a turn's menu
- * alone. */
+ * alone; a double's `request` adds the first close. */
 export function sceneDue(
   menu: Menu,
   turn: number,
   played: ReadonlySet<PracticeScene>,
+  request?: Request,
 ): PracticeScene | undefined {
   if (menu !== 'turn') return undefined
-  return PRACTICE_SCENES.find((each) => !played.has(each.scene) && turn >= each.turn)?.scene
+  const scenes =
+    request !== undefined && isDouble(request) ? [FIRST_CLOSE, ...PRACTICE_SCENES] : PRACTICE_SCENES
+  return scenes.find((each) => !played.has(each.scene) && turn >= each.turn)?.scene
 }
 
 /** The run's chance from its seed, in the simulator's form. */

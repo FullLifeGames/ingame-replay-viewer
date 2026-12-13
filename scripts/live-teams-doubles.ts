@@ -16,21 +16,22 @@ type Rest = Partial<PokemonSet>
 const member = (species: string, moves: readonly string[], rest: Rest): PokemonSet =>
   setOf(species, moves, rest)
 
-/** The near team: Metagross and Latios lead, Zoroark waits at the back to come in as a disguise;
- * Latios and Heatran stand at level 50. */
+/** The near team: Latios and Metagross lead, Zoroark waits at the back to come in as a disguise;
+ * Latios and Heatran stand at level 50. Latios's first move, Helping Hand, aims at the ally
+ * alone, so the page's first close must pick another move for it (#199). */
 export const DOUBLES_NEAR: readonly PokemonSet[] = [
-  member('Metagross', ['Meteor Mash', 'Earthquake', 'Rock Slide', 'Protect'], {
-    ability: 'Clear Body',
-    item: 'Leftovers',
-    nature: 'Adamant',
-    evs: evs({ hp: 252, atk: 252, spe: 4 }),
-  }),
-  member('Latios', ['Draco Meteor', 'Surf', 'Psyshock', 'Protect'], {
+  member('Latios', ['Helping Hand', 'Draco Meteor', 'Surf', 'Protect'], {
     ability: 'Levitate',
     item: 'Choice Scarf',
     nature: 'Timid',
     level: 50,
     evs: evs({ hp: 5, spa: 252, spe: 252 }),
+  }),
+  member('Metagross', ['Meteor Mash', 'Earthquake', 'Rock Slide', 'Protect'], {
+    ability: 'Clear Body',
+    item: 'Leftovers',
+    nature: 'Adamant',
+    evs: evs({ hp: 252, atk: 252, spe: 4 }),
   }),
   member('Ferrothorn', ['Gyro Ball', 'Leech Seed', 'Power Whip', 'Protect'], {
     ability: 'Iron Barbs',
