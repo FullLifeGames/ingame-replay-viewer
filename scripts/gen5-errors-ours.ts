@@ -138,7 +138,6 @@ export const OUR_PARTS: OurParts = {
       "backend/live-party.ts farShown { kind: 'preview' }",
       "backend/live-party.ts moveOf { kind: 'move', id }",
       'backend/live-refusal.ts module message',
-      "backend/live-replay.ts liveStart { kind: 'double' }",
       "backend/live-replay.ts liveStart { kind: 'gen', gen }",
       "backend/live-replay.ts liveStart { kind: 'turn', turn }",
       'backend/live-replay.ts liveStart String(turn)',
@@ -151,7 +150,7 @@ export const OUR_PARTS: OurParts = {
       "live-round.ts switchPick { kind: 'slot', slot: slot + 1, game: holds, showdown: asked }",
     ],
   'a name of @pkmn or of the log': [
-    "live-round.ts movePick nameOfNumber('move', move)",
+    "live-round.ts movePick nameOfNumber('move', pick.move)",
     'live-round.ts nearParty script.teams.near[index]?.species',
     'live-round.ts switchPick baseSpecie(member.speciesForme).name',
     'live-round.ts switchPick held[slot]',

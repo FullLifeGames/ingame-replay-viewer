@@ -7,7 +7,6 @@
 export type Refusal =
   | { kind: 'preview' }
   | { kind: 'gen'; gen: number }
-  | { kind: 'double' }
   | { kind: 'turn'; turn: number }
   | { kind: 'move'; id: string }
   | SpreadRefusal

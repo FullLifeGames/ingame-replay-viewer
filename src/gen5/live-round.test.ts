@@ -10,7 +10,9 @@ import { liveStart } from './backend/live-replay'
 import { LIVE_TEAMS, setOf, startedBattle } from './backend/live-testing'
 import { baseSpecie, gen5Move } from './backend/names'
 import { REPLAY_NUMBERS } from './backend/replay.fixtures'
-import { liveAnswer, liveReady, menuOf, nearParty, pickOf, ppCommands } from './live-round'
+import { liveAnswer, liveReady, menuOf, nearParty, ppCommands } from './live-round'
+import type { MenuPick } from './menu'
+import { MENU_NUMBERS } from './menu.fixtures'
 
 /** A player's member in a request, by species, with its moves' IDs. */
 const member = (species: string, moves: readonly string[], rest: object = {}) => ({
@@ -54,6 +56,12 @@ const MOVE = request({ active: [{ moves: ACTIVE }] })
 const HELD = ['Starmie', 'Ferrothorn', 'Dragonite']
 const move = (name: string) => ({ kind: 'move', move: gen5Move(name) }) as const
 
+/** The answer to a single's one pick, with the party `held` in the game's order. */
+const answer = (at: Protocol.Request, pick: MenuPick, held: readonly string[] = HELD) =>
+  liveAnswer(at, [pick], { held, setup: MENU_NUMBERS.battle.single })
+/** An answer that a place's pick has none for. */
+const refused = (reason: string) => ({ reason, place: 0 })
+
 describe('menuOf', () => {
   // Scene: the turn's lines played, and Showdown asks for the next action.
   it('opens the turn menu for a request for a move', () => {
@@ -78,16 +86,16 @@ describe('menuOf', () => {
   })
 })
 
-describe('pickOf', () => {
+describe('liveAnswer', () => {
   it('gives a move by its place in the active list', () => {
-    expect(pickOf(MOVE, move('Rapid Spin'), HELD)).toEqual({ kind: 'move', slot: 1 })
+    expect(answer(MOVE, move('Rapid Spin'))).toEqual({ choice: 'move 2|7' })
   })
 
   // Scene: the game names Hidden Power and Return by their base move; Showdown adds the type and
   // the power.
   it('finds Hidden Power and Return by their base move', () => {
-    expect(pickOf(MOVE, move('Hidden Power'), HELD)).toEqual({ kind: 'move', slot: 2 })
-    expect(pickOf(MOVE, move('Return'), HELD)).toEqual({ kind: 'move', slot: 3 })
+    expect(answer(MOVE, move('Hidden Power'))).toEqual({ choice: 'move 3|7' })
+    expect(answer(MOVE, move('Return'))).toEqual({ choice: 'move 4|7' })
   })
 
   // Scene: Dragonite is locked into Outrage, and the player picks Earthquake in the game's menu.
@@ -95,36 +103,31 @@ describe('pickOf', () => {
     const front = [{ ...DRAGO, active: true }, FERRO, { ...STAR, active: false }]
     const locked = request({ active: [{ moves: [{ move: 'Outrage', id: 'outrage' }] }] }, front)
     const held = ['Dragonite', 'Ferrothorn', 'Starmie']
-    expect(pickOf(locked, move('Earthquake'), held)).toEqual({ reason: 'locked' })
-    expect(pickOf(locked, move('Outrage'), held)).toEqual({ kind: 'move', slot: 0 })
-    expect(liveAnswer(locked, move('Earthquake'), held)).toEqual({ reason: 'locked' })
+    expect(answer(locked, move('Earthquake'), held)).toEqual(refused('locked'))
+    expect(answer(locked, move('Outrage'), held)).toEqual({ choice: 'move 1|7' })
   })
 
   it('throws by name on a move the front does not know', () => {
-    expect(() => pickOf(MOVE, move('Surf'), HELD)).toThrow(/Surf/)
-    expect(playStopOf(() => pickOf(MOVE, move('Surf'), HELD))).toEqual({
+    expect(() => answer(MOVE, move('Surf'))).toThrow(/Surf/)
+    expect(playStopOf(() => answer(MOVE, move('Surf')))).toEqual({
       kind: 'move',
       move: 'Surf',
     })
   })
 
   it('gives a switch by its slot in the party order of now', () => {
-    expect(pickOf(MOVE, { kind: 'switch', slot: 2, place: 0 }, HELD)).toEqual({
-      kind: 'switch',
-      slot: 2,
-    })
-    expect(liveAnswer(MOVE, { kind: 'switch', slot: 2, place: 0 }, HELD)).toEqual({
-      choice: 'switch 3|7',
-    })
+    expect(answer(MOVE, { kind: 'switch', slot: 2, place: 0 })).toEqual({ choice: 'switch 3|7' })
+    const forced = request({ forceSwitch: [true] })
+    expect(answer(forced, { kind: 'switch', slot: 2, place: 0 })).toEqual({ choice: 'switch 3|7' })
   })
 
   // Scene: the game's party and Showdown's request disagree on who stands in a slot.
   it('throws by name when the slot holds another base species than the request', () => {
     const held = ['Starmie', 'Dragonite', 'Ferrothorn']
-    expect(() => pickOf(MOVE, { kind: 'switch', slot: 1, place: 0 }, held)).toThrow(
+    expect(() => answer(MOVE, { kind: 'switch', slot: 1, place: 0 }, held)).toThrow(
       /Dragonite.*Ferrothorn/,
     )
-    expect(playStopOf(() => pickOf(MOVE, { kind: 'switch', slot: 1, place: 0 }, held))).toEqual({
+    expect(playStopOf(() => answer(MOVE, { kind: 'switch', slot: 1, place: 0 }, held))).toEqual({
       kind: 'slot',
       slot: 2,
       game: 'Dragonite',
@@ -134,21 +137,22 @@ describe('pickOf', () => {
 
   // Scene: the client answered with no Pokémon to send, or the player opened the bag or ran.
   it('refuses no pick and an action Showdown has no answer for', () => {
-    expect(pickOf(MOVE, { kind: 'none' }, HELD)).toEqual({ reason: 'none' })
-    expect(pickOf(MOVE, { kind: 'other', action: 'BATTLE_ACTION_ESCAPE' }, HELD)).toEqual({
-      reason: 'other',
-    })
+    expect(answer(MOVE, { kind: 'none' })).toEqual(refused('none'))
+    expect(answer(request({ forceSwitch: [true] }), { kind: 'none' })).toEqual(refused('none'))
+    expect(answer(MOVE, { kind: 'other', action: 'BATTLE_ACTION_ESCAPE' })).toEqual(
+      refused('other'),
+    )
   })
 
-  it('answers a move with its place and the request ID', () => {
-    expect(liveAnswer(MOVE, move('Hydro Pump'), HELD)).toEqual({ choice: 'move 1|7' })
+  it('answers nothing while the player waits', () => {
+    expect(answer(request({ wait: true }), move('Surf'))).toEqual(refused('wait'))
   })
 })
 
 describe('ppCommands', () => {
   // Scene: before each turn's menu but the first, the front's PP must show Showdown's numbers.
   it("sets each of the front's moves to the request's PP, by the move's place", () => {
-    const commands = ppCommands(MOVE, 9).flat()
+    const commands = ppCommands(MOVE, [9]).flat()
     expect(commands.map(({ command, args }) => `${command} ${args.join(',')}`)).toEqual([
       'SC_OP_SUBTRACT_PP 9,0,8',
       'SC_OP_ADD_PP 9,0,7',
@@ -162,8 +166,8 @@ describe('ppCommands', () => {
 
   it('sets nothing for a locked list with no PP, or a request for no move', () => {
     const locked = request({ active: [{ moves: [{ move: 'Outrage', id: 'outrage' }] }] })
-    expect(ppCommands(locked, 9)).toEqual([])
-    expect(ppCommands(request({ forceSwitch: [true] }), 9)).toEqual([])
+    expect(ppCommands(locked, [9])).toEqual([])
+    expect(ppCommands(request({ forceSwitch: [true] }), [9])).toEqual([])
   })
 })
 
@@ -179,10 +183,10 @@ describe('a Zoroark of the player’s in front', () => {
   it('answers its move and a switch to the Pokémon it poses as', () => {
     expect(live.log).toContain('|switch|p1a: Dragonite|')
     expect(held).toEqual(['Zoroark', 'Skarmory', 'Dragonite'])
-    expect(liveAnswer(first, move('U-turn'), held)).toEqual({
+    expect(answer(first, move('U-turn'), held)).toEqual({
       choice: `move 2|${String(first.rqid)}`,
     })
-    expect(liveAnswer(first, { kind: 'switch', slot: 2, place: 0 }, held)).toEqual({
+    expect(answer(first, { kind: 'switch', slot: 2, place: 0 }, held)).toEqual({
       choice: `switch 3|${String(first.rqid)}`,
     })
   })
@@ -204,12 +208,10 @@ describe('the turn after Hyper Beam', () => {
     if (next?.requestType !== 'move') throw new Error('p1 has no move to pick')
     expect(next.active[0]?.moves.map(({ id }) => id)).toEqual(['recharge'])
     for (const name of ['Roost', 'Hyper Beam', 'Outrage', 'Struggle']) {
-      const answer = liveAnswer(next, move(name), held)
-      expect(answer, name).toEqual({ choice: `move 1|${String(next.rqid)}` })
+      const given = answer(next, move(name), held)
+      expect(given, name).toEqual({ choice: `move 1|${String(next.rqid)}` })
     }
-    expect(liveAnswer(next, { kind: 'switch', slot: 1, place: 0 }, held)).toEqual({
-      reason: 'trapped',
-    })
+    expect(answer(next, { kind: 'switch', slot: 1, place: 0 }, held)).toEqual(refused('trapped'))
     expect(game.battle.choose('p1', 'move 1')).toBe(true)
   })
 })

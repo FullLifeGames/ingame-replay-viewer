@@ -260,9 +260,25 @@ describe('liveStart', () => {
     expect(refusalOf(() => liveStart(script, request, NUMBERS, ID))).toEqual({ kind: 'preview' })
   })
 
-  it('refuses a double', () => {
-    const { script, request } = pair('gen5doublescustomgame')
-    expect(refusalOf(() => liveStart(script, request, NUMBERS, ID))).toEqual({ kind: 'double' })
+  // Scene: the foe leads with its third and its first Pokémon.
+  it("starts a double with the foe's two leads first, the left one before the right", () => {
+    const splash = (species: string) => setOf(species, ['Splash'], { ability: 'Pressure' })
+    const teams = {
+      p1: ['Starmie', 'Jirachi', 'Mew'].map(splash),
+      p2: ['Tyranitar', 'Ferrothorn', 'Blissey', 'Snorlax'].map(splash),
+    }
+    const leads = { p1: 2, p2: 3 }
+    const { script, request } = startedBattle(teams, { format: 'gen5doublescustomgame', leads })
+    const start = liveStart(script, request, NUMBERS, ID)
+    const namesOf = (side: 'near' | 'far') => start.teams.parties[side].map(({ name }) => name)
+    expect(namesOf('near')).toEqual(['Jirachi', 'Starmie', 'Mew'])
+    expect(namesOf('far')).toEqual(['Blissey', 'Tyranitar', 'Ferrothorn', 'Snorlax'])
+    expect(start.parties.order.far.slice(0, 2)).toEqual(
+      ['Blissey', 'Tyranitar'].map((name) =>
+        script.teams.far.findIndex(({ species }) => species === name),
+      ),
+    )
+    expect(buildLiveReplay(script, NUMBERS, start).style).toBe('double')
   })
 
   it('refuses a battle of another generation', () => {

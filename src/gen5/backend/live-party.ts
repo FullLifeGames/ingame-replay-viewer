@@ -1,7 +1,7 @@
 // Both parties of a live battle, fixed at its first menu (#177). The player's own Pokémon come
 // from Showdown's request, in its order: species and forme, nickname, gender, shininess, item,
 // ability, the four moves with their PP Ups, and the IVs, EVs and nature that give the request's
-// stats (live-spread.ts). The foe's come from Team Preview: the lead first, then the preview's
+// stats (live-spread.ts). The foe's come from Team Preview: the leads first, then the preview's
 // order, matched by base species, each with what the log shows of it by then. A level below 100
 // takes its experience from the species' growth rate, and a Zoroark of the player's keeps Illusion,
 // by which the game disguises it itself (#199). Pure.
@@ -10,6 +10,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { monNameWords } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
+import { placeOf } from '../../script/places.ts'
 import type { Side } from '../../script/types.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
@@ -17,7 +18,7 @@ import { solveSpread } from './live-spread.ts'
 import { baseSpecie, gen5, moveEntry } from './names.ts'
 import { maxPp, type PartyMon } from './party-mon.ts'
 import { revealedSets } from './revealed.ts'
-import { firstSwitchIns, partyMon, previewLine, type Shown, type Teams, unshown } from './teams.ts'
+import { partyMon, previewLine, type Shown, type Teams, unshown } from './teams.ts'
 import { LiveRefusalError } from './live-refusal.ts'
 import type { ReplayNumbers } from './replay.ts'
 import type { GrowthNumbers } from '../bw2-numbers.ts'
@@ -146,22 +147,38 @@ function nearParty(script: BattleScript, request: Protocol.MoveRequest, numbers:
   return { mons, lines, fallbacks }
 }
 
-/** The foe's members in live order: the lead as it came in, then the rest in Team Preview's
- * order, as it shows them. The lead leaves the preview's list by its base species. */
+/** The foe's leads, one in a single and two in a double, the left one first: the team index of each
+ * place's first send-in, and its line. */
+function farLeads(script: BattleScript): { index: number; line: number }[] {
+  const leads = new Map<number, { index: number; line: number }>()
+  for (const event of script.events) {
+    if (event.kind !== 'switchIn' || event.who.side !== 'far') continue
+    const place = placeOf(event.who)
+    if (!leads.has(place)) leads.set(place, { index: event.who.index, line: event.line })
+  }
+  return [...leads].sort(([a], [b]) => a - b).map(([, lead]) => lead)
+}
+
+/** The foe's members in live order: the leads as they came in, then the rest in Team Preview's
+ * order, as it shows them. A lead leaves the preview's list by its base species. */
 function farShown(script: BattleScript): Shown[] {
   const preview = script.preview?.far
   if (preview === undefined) {
     throw new LiveRefusalError('a live battle with no Team Preview', { kind: 'preview' })
   }
-  const [lead] = [...firstSwitchIns(script, 'far')].sort(([, a], [, b]) => a - b)
-  const member = lead && script.teams.far[lead[0]]
-  if (lead === undefined || member === undefined) throw new Error('the log shows no far lead yet')
-  const set = revealedSets(script).sets.far[lead[0]] ?? { moves: [] }
-  const base = baseSpecie(member.species).name
-  const at = preview.findIndex((one) => baseSpecie(one.species).name === base)
-  const rest = preview.filter((_, i) => i !== at)
+  const rest = [...preview]
+  const { far: sets } = revealedSets(script).sets
+  const leads = farLeads(script).flatMap(({ index, line }): Shown[] => {
+    const member = script.teams.far[index]
+    if (member === undefined) return []
+    const base = baseSpecie(member.species).name
+    const at = rest.findIndex((one) => baseSpecie(one.species).name === base)
+    if (at !== -1) rest.splice(at, 1)
+    return [{ member, set: sets[index] ?? { moves: [] }, side: 'far', line }]
+  })
+  if (leads.length === 0) throw new Error('the log shows no far lead yet')
   return [
-    { member, set, side: 'far', line: lead[1] },
+    ...leads,
     ...rest.map((one) => unshown(script, 'far', { member: one, set: { moves: [] } })),
   ]
 }

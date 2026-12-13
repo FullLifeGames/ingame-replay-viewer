@@ -1,12 +1,10 @@
 // The order of a player's party in a game that follows Showdown's request: the incoming Pokémon
-// takes the front's place and the front takes its. Both Black 2 (#177) and Emerald (#192) follow
+// takes the place it comes into, the front's in a single, and the Pokémon there takes its. Both Black 2 (#177) and Emerald (#192) follow
 // it from the order at the start, and each backend checks its own picks against the request.
 
 import type { BattleScript } from '../script/events'
+import { placeOf } from '../script/places'
 import type { Side } from '../script/types'
-
-/** The front's place in a party. */
-export const FRONT_PLACE = 0
 
 /** BattleParty_Swap: a copy of `order` with the entries at `pos` and `slot` swapped. */
 export function sendInSwap(order: readonly number[], pos: number, slot: number): number[] {
@@ -31,7 +29,7 @@ export function followOrder(
   let order = [...first]
   for (const event of events) {
     if (event.kind !== 'switchIn' || event.who.side !== side) continue
-    order = sendInSwap(order, FRONT_PLACE, order.indexOf(event.who.index))
+    order = sendInSwap(order, placeOf(event.who), order.indexOf(event.who.index))
   }
   return order
 }

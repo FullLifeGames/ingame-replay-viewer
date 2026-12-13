@@ -1,10 +1,10 @@
 // A running battle as a Gen 5 replay (#177). Both parties are fixed at the battle's first menu
 // (live-party.ts), and so is their order: the player's as Showdown's request lists them, the foe's
-// lead first, then Team Preview's order. The player's Pokémon play on their real maximum HP, the
+// leads first, then Team Preview's order. The player's Pokémon play on their real maximum HP, the
 // foe's on HP_SCALE (live-hp a). The page builds the replay again after each new part of the log;
 // the blocks the game played already must stay as they were, so `newBlocks` gives the ones past
-// them and stops by name where one changed. Black 2 follows Gen 5 singles with Team Preview alone
-// (D12). Pure: every number of the game comes in from build/gen5/bw2.json.
+// them and stops by name where one changed. Black 2 follows Gen 5 singles and doubles (#199) with
+// Team Preview (D12). Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
 import { type Member, membersOf } from '../../live/truth.ts'
@@ -99,7 +99,7 @@ const turnOf = ({ events }: BattleScript): number =>
   events.findLast((event) => event.kind === 'turn')?.number ?? 0
 
 /** The start of a live battle from its battle script and the player's first request for a move.
- * Throws by name on a battle of another generation than Gen 5, on a double, on a battle past turn
+ * Throws by name on a battle of another generation than Gen 5, on a battle past turn
  * 1 (D5), on a battle with no Team Preview and on a player's member Black 2 cannot follow
  * (live-party.ts). */
 export function liveStart(
@@ -108,7 +108,6 @@ export function liveStart(
   numbers: LiveNumbers,
   id: string,
 ): LiveStart {
-  if (script.doubles !== undefined) throw new LiveRefusalError('a live double', { kind: 'double' })
   if (script.gen !== LIVE_GEN) {
     const { gen } = script
     throw new LiveRefusalError(`a live battle of Gen ${String(gen)}`, { kind: 'gen', gen })

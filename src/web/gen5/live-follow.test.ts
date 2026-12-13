@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { LIVE_TEAMS, LiveGame, setOf } from '../../gen5/backend/live-testing'
 import { gen5 } from '../../gen5/backend/names'
 import { REPLAY_NUMBERS as NUMBERS } from '../../gen5/backend/replay.fixtures'
+import { GameTypeRefusal } from '../../script/errors'
 import { LiveFollow } from './live-follow'
 
 // Every number of the game is invented (replay.fixtures.ts). The battles run in @pkmn/sim.
@@ -38,6 +39,18 @@ const choose = (game: LiveGame, p1: string, p2: string) => {
 }
 
 describe('LiveFollow', () => {
+  // Scene: a friend challenges the player to a triple battle.
+  it('refuses a triple battle by its kind', () => {
+    const six = ['Starmie', 'Mew', 'Jirachi', 'Blissey'].map((species) => splash(species))
+    const game = new LiveGame({ p1: six, p2: six }, 'gen5triplescustomgame')
+    for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'default')
+    game.battle.sendUpdates()
+    expect(game.live.p1.log).toContain('|turn|1')
+    expect(() => {
+      follower(game).feed()
+    }).toThrow(GameTypeRefusal)
+  })
+
   // Scene: both players agree on a tie; Showdown writes `|tie` with no second pipe.
   it('knows that a tied battle has ended', () => {
     const game = new LiveGame(LIVE_TEAMS)

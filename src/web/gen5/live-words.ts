@@ -9,7 +9,8 @@ import {
   type SpreadRefusal,
 } from '../../gen5/backend/live-refusal.ts'
 import { MAX_EVS } from '../../gen5/backend/live-spread.ts'
-import type { LiveReason } from '../../gen5/live-round.ts'
+import type { PlaceReason } from '../../live/answer.ts'
+import { GameTypeRefusal } from '../../script/errors.ts'
 
 // The lines both games' live pages say.
 export { LATE_LINE, LIVE_ENDED, LIVE_WAITING, showdownLine } from '../practice/live-said.ts'
@@ -34,16 +35,17 @@ function spreadWhy({ who, stat, hiddenPower }: SpreadRefusal): string {
   return `Black 2 cannot give ${who} its stats${power} within ${String(MAX_EVS)} EVs.`
 }
 
+/** What a player does with a battle Black 2 does not play. */
+const PLAY = 'Play it in your Showdown tab.'
+
 /** Why Black 2 does not play a battle at all, before the emulator starts. */
 export function refusedLine(refusal: Refusal): string {
-  const play = 'Play it in your Showdown tab.'
+  const play = PLAY
   switch (refusal.kind) {
     case 'preview':
       return `Black 2 plays battles with Team Preview only. ${play}`
     case 'gen':
       return `Black 2 plays Gen 5 battles only, and this one is Gen ${String(refusal.gen)}. ${play}`
-    case 'double':
-      return `Black 2 plays singles only, and this battle is a double. ${play}`
     case 'turn':
       return `Black 2 joins a battle at its first turn only, and this one is at turn ${String(refusal.turn)}. ${play}`
     case 'move':
@@ -63,20 +65,24 @@ function stopWhy(stop: PlayStop): string {
   }
 }
 
+/** Why Black 2 does not play a triple, a rotation battle and their like, by Showdown's word for it. */
+const gameTypeLine = (gameType: string) =>
+  `Black 2 plays singles and doubles only, and Showdown calls this battle "${gameType}". ${PLAY}`
+
 /** The status line for an error of the build or the play: a refusal or a stop by its words, else
  * the stop with the error's message. */
 export function errorLine(error: unknown): string {
+  if (error instanceof GameTypeRefusal) return gameTypeLine(error.gameType)
   if (error instanceof LiveRefusalError) return refusedLine(error.refusal)
   if (error instanceof LiveStopError) return stopLine(stopWhy(error.stop))
   return stopLine((error as Error).message)
 }
 
 /** The line Black 2 prints when the player's pick has no answer, before the menu opens again. */
-const REFUSALS: Readonly<Record<LiveReason, string>> = {
+const REFUSALS: Readonly<Record<PlaceReason, string>> = {
   absent: 'That slot is empty. Pick again.',
   active: 'That Pokemon is already in battle. Pick another.',
   disabled: 'That move is disabled. Pick another move.',
-  double: 'Black 2 plays singles only.',
   fainted: 'That Pokemon has fainted. Pick another.',
   locked: 'Your Pokemon must use its move again.',
   other: 'Pick a move or a Pokemon.',
@@ -84,6 +90,13 @@ const REFUSALS: Readonly<Record<LiveReason, string>> = {
   trapped: 'Your Pokemon cannot switch out now.',
   wait: 'Wait for your foe to choose.',
   none: 'Pick a Pokemon to send in.',
+  target: 'That move needs another target. Pick again.',
+  twice: 'You picked that Pokemon twice. Pick another.',
 }
 
-export const refusalLine = (reason: LiveReason): string => REFUSALS[reason]
+/** The player's places in a double, as the bottom screen shows them. */
+const PLACES = ['Left Pokemon: ', 'Right Pokemon: ']
+
+/** The line for a pick with no answer; in a double it names the Pokemon at `place`. */
+export const refusalLine = (reason: PlaceReason, place?: number): string =>
+  `${place === undefined ? '' : (PLACES[place] ?? '')}${REFUSALS[reason]}`

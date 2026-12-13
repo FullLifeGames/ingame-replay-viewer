@@ -12,9 +12,9 @@ import {
   newBlocks,
 } from '../../gen5/backend/live-replay.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
-import { clientOf, monIdOf } from '../../gen5/backend/slots.ts'
+import { clientOf, frontCount, monIdOf, setupOf } from '../../gen5/backend/slots.ts'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import { liveReady, nearParty } from '../../gen5/live-round.ts'
+import { liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import { trueLog } from '../../live/true-log.ts'
 import { type Truth, truthAfter, truthOf } from '../../live/truth.ts'
@@ -90,10 +90,21 @@ export class LiveFollow {
     return nearParty(script, start)
   }
 
-  /** The mon ID of the player's front Pokémon now. */
-  frontMonId({ battle }: Pick<Bw2Numbers, 'battle'>): number {
-    const slot = this.near().slots[0] ?? 0
-    return monIdOf(battle.monIds, clientOf(battle.single, 'near'), slot)
+  /** Whether the battle is a single or a double. */
+  style(): Gen5Replay['style'] {
+    return this.replay?.style ?? 'single'
+  }
+
+  /** The player's side as `liveAnswer` reads it. */
+  side({ battle }: Pick<Bw2Numbers, 'battle'>): NearSide {
+    return { held: this.near().species, setup: setupOf(battle, this.style() === 'double') }
+  }
+
+  /** The mon IDs of the player's Pokémon in place now, the left one first. */
+  frontMonIds(numbers: Pick<Bw2Numbers, 'battle'>): number[] {
+    const { setup } = this.side(numbers)
+    const fronts = this.near().slots.slice(0, frontCount(setup))
+    return fronts.map((slot) => monIdOf(numbers.battle.monIds, clientOf(setup, 'near'), slot))
   }
 
   /** Whether the log holds the battle's end and every block went into a round. */

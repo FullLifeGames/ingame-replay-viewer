@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from '../../gen5/backend/replay.fixtures'
-import type { LiveReason } from '../../gen5/live-round'
+import type { PlaceReason } from '../../live/answer'
+import { GameTypeRefusal } from '../../script/errors'
 import { LiveRefusalError, LiveStopError } from '../../gen5/backend/live-refusal'
 import {
   errorLine,
@@ -12,17 +13,18 @@ import {
   stopLine,
 } from './live-words'
 
-const REASONS: readonly LiveReason[] = [
+const REASONS: readonly PlaceReason[] = [
   'absent',
   'active',
   'disabled',
-  'double',
   'fainted',
   'locked',
   'other',
   'trapped',
   'wait',
   'none',
+  'target',
+  'twice',
 ]
 
 // Scene: Black 2 prints a line of ours in its text box; a character the font lacks would print as
@@ -30,10 +32,23 @@ const REASONS: readonly LiveReason[] = [
 describe('the lines Black 2 prints', () => {
   it('give every reason a line in the font', () => {
     const { chars } = REPLAY_NUMBERS.font
-    for (const line of [...REASONS.map(refusalLine), LATE_LINE]) {
+    const single = REASONS.map((reason) => refusalLine(reason))
+    const double = REASONS.flatMap((reason) => [0, 1].map((place) => refusalLine(reason, place)))
+    for (const line of [...single, ...double, LATE_LINE]) {
       expect(line).not.toBe('')
       expect(Array.from(line).filter((char) => !chars.includes(char))).toEqual([])
     }
+  })
+
+  // Scene: two Pokémon of the player's picked, and the right one's move is disabled.
+  it('name the Pokémon of a double by its place', () => {
+    expect(refusalLine('disabled')).toBe('That move is disabled. Pick another move.')
+    expect(refusalLine('disabled', 0)).toBe(
+      'Left Pokemon: That move is disabled. Pick another move.',
+    )
+    expect(refusalLine('disabled', 1)).toBe(
+      'Right Pokemon: That move is disabled. Pick another move.',
+    )
   })
 
   // Scene: the player picked a choice-locked Pokémon's other move, which Showdown refuses itself.
@@ -49,9 +64,15 @@ describe('the status line', () => {
   it('names the generation it refuses', () => {
     expect(refusedLine({ kind: 'gen', gen: 4 })).toMatch(/Gen 4/)
     expect(refusedLine({ kind: 'preview' })).toMatch(/Team Preview/)
-    expect(refusedLine({ kind: 'double' })).toMatch(/double/)
     expect(refusedLine({ kind: 'turn', turn: 3 })).toBe(
       'Black 2 joins a battle at its first turn only, and this one is at turn 3. Play it in your Showdown tab.',
+    )
+  })
+
+  // Scene: a friend challenges the player to a triple battle.
+  it.each(['triples', 'rotation', 'multi'])('refuses a battle of %s by its name', (gameType) => {
+    expect(errorLine(new GameTypeRefusal(3, gameType))).toBe(
+      `Black 2 plays singles and doubles only, and Showdown calls this battle "${gameType}". Play it in your Showdown tab.`,
     )
   })
 
