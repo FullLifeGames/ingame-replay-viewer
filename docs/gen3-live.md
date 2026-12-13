@@ -1,6 +1,6 @@
 # Live play in Emerald
 
-Live play in Emerald lets a player play their own Pokémon Showdown battle inside Pokémon Emerald while it runs. The battle stays in the player's Showdown tab. A page at `/live/emerald/` builds the game from the player's own US Emerald dump, shows each turn in the game, and opens the game's own menus for the player's picks. The add-on carries the battle's messages from the Showdown tab to the page and each pick back (ADR 0010). The page and the add-on are the same ones Black 2 uses; the Emerald page adds the game, the keys and the module. The module's own design is in `docs/wasm-spike.md`, and the C side of the menus in `rom/gen3/README.md`.
+Live play in Emerald lets a player play their own Pokémon Showdown battle inside Pokémon Emerald while it runs. The battle stays in the player's Showdown tab. A page at `/live/emerald/` builds the game from the player's own US Emerald dump, shows each turn in the game, and opens the game's own menus for the player's picks. The add-on carries the battle's messages from the Showdown tab to the page and each pick back (ADR 0010). The add-on, the link and the join are the ones Black 2 uses; the page is Emerald's own and adds the game, the keys and the module. The module's own design is in `docs/wasm-spike.md`, and the C side of the menus in `rom/gen3/README.md`.
 
 This document says how a player plays, what works, what stops and why, how to try it on one machine, and which runs show it.
 
@@ -48,6 +48,8 @@ Gen 9 singles with Team Preview:
 - A second battle on the same page, after the first one's result and with the same dump.
 - The result: the page holds its line until the game has played the last turn, so Join opens only then.
 
+The page appends each turn's part as the message comes, outside the frame loop. A hidden tab draws no frame, so the game waits there while the player looks at the Showdown tab, and no part is lost. No public build of the site holds the page; `scripts/live-site.test.ts` fails when a public page imports anything of live play.
+
 ## What stops, and why
 
 Emerald refuses these before the game starts, with a sentence that says to play the battle in the Showdown tab:
@@ -59,17 +61,18 @@ Emerald refuses these before the game starts, with a sentence that says to play 
 
 These stop or limit the battle later:
 
-- **Revival Blessing's pick.** The game's party list takes no fainted Pokémon, so the page asks for the pick in the Showdown tab ("Pick the Pokémon to revive in your Showdown tab."). The turn's lines play after the pick.
+- **Revival Blessing's pick.** The game's party list takes no fainted Pokémon, so the page asks for the pick in the Showdown tab ("Pick the Pokémon to revive in your Showdown tab."). The turn's lines play after the pick, because a part has to end with a menu or the battle's end.
+- **Any other failed run** (the module's memory, a build that does not match, the worker) shows the viewer's own sentence and opens Join my battle again.
 - **A part the game refuses.** If the game's own check refuses a part the page wrote, the game stops on its refusal screen. The page says: "Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab." Join opens again; a new Join starts a new game, which a battle allows at turn 1 only.
 - **One live page at a time.** Two open live pages both follow the add-on's battle.
 - **Benched Pokémon that heal with no log line** (Regenerator, Natural Cure) show their old HP in the party list. The sample teams hold neither.
 - **A pick in the Showdown tab** closes the open menu only once the turn plays.
-- **A battle whose Showdown tab closes** keeps the page waiting until the page reloads.
+- **A closed Showdown tab** stops the page's link: the page says "You closed your Showdown tab. Open your battle there again." The line clears when the tab comes back from the browser's cache (the relay's and the join's specs play this), and a tab opened at the battle's address takes the battle over with its join (`docs/gen5-backend.md`). A different battle needs a new press of Join my battle.
 - **Joining late.** A game starts only at turn 1. A battle past turn 1 is refused, so the player finishes it in the Showdown tab.
 
 ## The pace
 
-Emerald plays a live battle at 1x, about 1,200 game frames a turn. In the runs below a turn took about 30 seconds, the start included: 17.8 minutes for 35 turns, 33.9 minutes for 69. On Showdown's own server a battle timer runs, and this pace counts against it. A long turn eats into the player's time.
+Emerald plays a live battle at 1x, about 1,700 game frames a turn (1,400 to 1,500 a menu). In the runs below a turn took about 30 seconds, the start included: 17.8 minutes for 35 turns, 33.9 minutes for 69. On Showdown's own server a battle timer runs, and this pace counts against it. A long turn eats into the player's time.
 
 ## The practice battle
 
@@ -105,7 +108,7 @@ Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two samp
 | 86   | near   | 41    | 34    | 492              | 61,097       | 148 s |
 | 35   | far    | 33    | 24    | 396              | 40,602       | 94 s  |
 
-Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a locked move and Showdown's refusal. Both runs chose what their dry runs chose, and both parties matched at every menu. The module's memory stayed under 630 MB.
+Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a locked move and Showdown's refusal. Both runs chose what their dry runs chose, and both parties matched at every menu. The module's run used about 630 MB.
 
 It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, and a child that prints no line for 180 seconds.
 
@@ -120,11 +123,11 @@ Plays a whole battle through the add-on, as a player does, in headless Chromium.
 | 7    | old    | 35    | 43    | 17.8 min | 59,427       | Practice Foe, Practice Foe, far side          |
 | 5    | old    | 69    | 76    | 33.9 min | 115,595      | Practice Player, Practice Player, near side   |
 
-The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and a locked move. It made 762 requests from both tabs, none to a host off the two pages' origins; the guard ended no tab, no page error came, and the store was empty at the end.
+The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and a locked move. It made 762 requests from both tabs, none to a host off the two pages' origins; the guard ended no tab, no other page error came, and the store was empty at the end.
 
-It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, and on a choice other than the keys picked. A scene that did not come up is printed by name and does not fail the run: the first run had no refused pick, and Showdown's own refusal came only in `wasm:live`.
+It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, and on a choice other than the keys picked. A scene that did not come up is printed by name and does not fail the run: the first run had no locked move and no refused pick, the second no refused pick, and Showdown's own refusal came only in `wasm:live`. A short run (`--turns`) compares no winner: it prints "short run ended after N turns; no winner compared" and exits 0, so it is no verdict for criterion 3. The seed fixes the near side's and Practice Foe's picks; the server's dice are not seeded, so a seed does not replay a battle.
 
-One page error is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. The run exempts it only in the Showdown tab, with those words, after a sound answered 404, and prints it as known.
+A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. The run exempts it only in the Showdown tab, with those words, after a sound answered 404, and prints it as known.
 
 ### `node scripts/wasm-run-choose.ts <run> --out <dir>`
 
@@ -133,6 +136,7 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 ### What the runs do not compare or cover
 
 - The status and maximum HP of fainted Pokémon, and the parties after the last menu (`wasm:live`).
+- What Showdown received: the run checks the pick the page hands to the add-on against the keys, not Showdown's own copy of it. A pick lost on the way stalls the battle and fails the run, but a wrong one that still reached a winner would pass; `wasm:live` checks both parties at every menu, `live:emerald` does not.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.
 - Showdown's new client: `live:emerald` ran the old one. The new client's search for the Gen 9 OU format has a unit spec and no live run.
@@ -140,6 +144,8 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 - Violentmonkey in Firefox: the runs use a stand-in for the script manager in Chromium.
 
 ## The evidence
+
+The two whole runs of `live:emerald` were made before the stop on a refused part; the browser tests ran after it. A third run of seed 5 on the final code may follow, and its numbers replace nothing above: the table keeps the runs as they were made.
 
 | Criterion of #194                                                                 | Shown by                                                                                                                                                                                        |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

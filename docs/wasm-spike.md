@@ -59,7 +59,7 @@ A held B leaves the replay on screen in both builds. The replay plays as a recor
 
 ### The live page
 
-Emerald plays the player's own Showdown battle on a page at `/live/emerald/` (`src/web/live/`). Its steps, keys, limits, practice battle and runs are in `docs/gen3-live.md`. What belongs to the module stays here: the key word, the live channel and the choose run above, and the two reads of the host, `IrvWasm_PartyValue` and `IrvWasm_Outcome` (`rom/gen3/README.md`, `src/web/wasm/reads.ts`). The page reads the game's end from the run's `finished` word and the outcome through those reads.
+Emerald plays the player's own Showdown battle on a page at `/live/emerald/` (`src/web/live/`). Its steps, keys, limits, practice battle and runs are in `docs/gen3-live.md`. What belongs to the module stays here: the key word, the live channel and the choose run above, and the two reads of the host, `IrvWasm_PartyValue` and `IrvWasm_Outcome` (`rom/gen3/README.md`, `src/web/wasm/reads.ts`). The page takes the game's end from the run's `finished` word, or from the `error` byte when the interpreter refused a part and stopped on its refusal screen. The worker mirrors the module's outcome (`IrvWasm_Outcome`) into the live channel, where the test hook `irvEmeraldLive.outcome()` reads it.
 
 ## Frames to END
 
