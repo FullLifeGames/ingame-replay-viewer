@@ -184,7 +184,7 @@ describe('nearParty', () => {
   // request does.
   it("follows each send-in of the player's side from the start's order", () => {
     const { game, script, request: first } = startedBattle(LIVE_TEAMS)
-    const start = liveStart(script, first, REPLAY_NUMBERS.font.chars, 'battle-gen5-1')
+    const start = liveStart(script, first, REPLAY_NUMBERS, 'battle-gen5-1')
     const before = nearParty(script, start)
     expect(before.slots).toEqual([0, 1, 2, 3, 4, 5])
     game.battle.choose('p1', 'switch 2')

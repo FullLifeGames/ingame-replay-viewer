@@ -293,6 +293,7 @@ export const COMPARED = [
       'textBox',
       'gauge',
       'forms',
+      'growth',
     ] as const
   ).map((key) => ({
     module: `src/gen5/backend/replay${key === 'text' ? '-text' : ''}.fixtures.ts`,

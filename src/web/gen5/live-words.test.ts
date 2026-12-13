@@ -46,8 +46,7 @@ describe('the lines Black 2 prints', () => {
 
 // Scene: the page refuses a battle before the emulator starts, and says why on its status line.
 describe('the status line', () => {
-  it('names the member, the level and the generation it refuses', () => {
-    expect(refusedLine({ kind: 'level', name: 'Egg', level: 50 })).toMatch(/Egg is level 50/)
+  it('names the member and the generation it refuses', () => {
     expect(refusedLine({ kind: 'illusion', name: 'Fox' })).toMatch(/Fox/)
     expect(refusedLine({ kind: 'gen', gen: 4 })).toMatch(/Gen 4/)
     expect(refusedLine({ kind: 'preview' })).toMatch(/Team Preview/)

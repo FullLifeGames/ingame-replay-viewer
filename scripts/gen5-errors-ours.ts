@@ -50,7 +50,7 @@ export const OUR_PARTS: OurParts = {
   "what Showdown's request shows of a player's own Pokémon, and the EVs any Pokémon holds at most":
     [
       'backend/live-party.ts checkOwn mon.name',
-      'backend/live-party.ts checkOwn String(mon.level)',
+      'backend/live-party.ts expOf baseSpecie(species).name',
       'backend/live-party.ts hiddenPowerOf id',
       'backend/live-party.ts hiddenPowerOf moves[at]',
       'backend/live-party.ts ownMon id',
@@ -134,10 +134,9 @@ export const OUR_PARTS: OurParts = {
     'pkm-fields.ts memberValues GENDER_CONSTANTS[p.gender]',
     'routine-layout.ts checkLayout boot[0]',
   ],
-  "a live battle's refusal by its kind, with a name, a level, a stat and a move ID of the request, the log's generation or turn, or a member and Hidden Power's type that no spread gives, which the page words":
+  "a live battle's refusal by its kind, with a name, a stat and a move ID of the request, the log's generation or turn, or a member and Hidden Power's type that no spread gives, which the page words":
     [
       "backend/live-party.ts checkOwn { kind: 'illusion', name: mon.name }",
-      "backend/live-party.ts checkOwn { kind: 'level', name: mon.name, level: mon.level }",
       "backend/live-party.ts farShown { kind: 'preview' }",
       "backend/live-party.ts moveOf { kind: 'move', id }",
       'backend/live-refusal.ts module message',

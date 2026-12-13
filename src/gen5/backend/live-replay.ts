@@ -12,7 +12,7 @@ import { HP_SCALE } from '../../script/hp-scale.ts'
 import { logLines } from '../../script/lines.ts'
 import type { Side } from '../../script/types.ts'
 import { shownAbilities } from './live-abilities.ts'
-import { liveTeams } from './live-party.ts'
+import { type LiveNumbers, liveTeams } from './live-party.ts'
 import { LiveRefusalError } from './live-refusal.ts'
 import { baseSpecie } from './names.ts'
 import type { PartyMon } from './party-mon.ts'
@@ -56,7 +56,7 @@ const turnOf = ({ events }: BattleScript): number =>
 export function liveStart(
   script: BattleScript,
   request: Protocol.MoveRequest,
-  chars: string,
+  numbers: LiveNumbers,
   id: string,
 ): LiveStart {
   if (script.doubles !== undefined) throw new LiveRefusalError('a live double', { kind: 'double' })
@@ -67,7 +67,7 @@ export function liveStart(
   const turn = turnOf(script)
   if (turn > 1)
     throw new LiveRefusalError(`a live battle at turn ${String(turn)}`, { kind: 'turn', turn })
-  const teams = liveTeams(script, request, chars)
+  const teams = liveTeams(script, request, numbers)
   const { near, far } = teams.parties
   return {
     id,

@@ -58,7 +58,7 @@ export class LiveFollow {
     }
     if (!liveReady(battle) || battle.request?.requestType !== 'move') return
     const script = buildBattleScript(battle.log, battle.player)
-    this.start = liveStart(script, battle.request, numbers.font.chars, this.room)
+    this.start = liveStart(script, battle.request, numbers, this.room)
     this.build(numbers)
   }
 

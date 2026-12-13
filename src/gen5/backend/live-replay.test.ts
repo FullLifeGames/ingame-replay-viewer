@@ -25,7 +25,6 @@ import { refusalOf } from './live-refusal'
 // Every number of the game is invented (replay.fixtures.ts). The battles run in @pkmn/sim, each
 // seen by both players: the near side is the one whose connection the messages reach.
 
-const { chars } = NUMBERS.font
 /** The battle room's ID, which picks the background. */
 const ID = 'battle-gen5customgame-1'
 const PLAYERS: readonly Player[] = ['p1', 'p2']
@@ -35,7 +34,7 @@ const other = (player: Player): Player => (player === 'p1' ? 'p2' : 'p1')
 function startOf(game: LiveGame, player: Player): LiveStart {
   const { log, request } = game.live[player]
   if (request?.requestType !== 'move') throw new Error(`${player} has no move to pick`)
-  return liveStart(buildBattleScript(log, player), request, chars, ID)
+  return liveStart(buildBattleScript(log, player), request, NUMBERS, ID)
 }
 
 /** The mon ID of the Pokémon in party slot `slot` of `side`. */
@@ -204,7 +203,7 @@ describe('a far member that shows its ability after the start', () => {
         setOf('Landorus-Therian', ['Earthquake'], { ability: 'Intimidate' }),
       ],
     })
-    const start = liveStart(script, request, chars, ID)
+    const start = liveStart(script, request, NUMBERS, ID)
     expect(start.teams.parties.far.map(({ ability }) => ability)).toEqual([
       'Sand Stream',
       undefined,
@@ -258,18 +257,18 @@ describe('liveStart', () => {
 
   it('refuses a battle with no Team Preview', () => {
     const { script, request } = pair('gen5customgame@@@!Team Preview')
-    expect(refusalOf(() => liveStart(script, request, chars, ID))).toEqual({ kind: 'preview' })
+    expect(refusalOf(() => liveStart(script, request, NUMBERS, ID))).toEqual({ kind: 'preview' })
   })
 
   it('refuses a double', () => {
     const { script, request } = pair('gen5doublescustomgame')
-    expect(refusalOf(() => liveStart(script, request, chars, ID))).toEqual({ kind: 'double' })
+    expect(refusalOf(() => liveStart(script, request, NUMBERS, ID))).toEqual({ kind: 'double' })
   })
 
   it('refuses a battle of another generation', () => {
     const { script, request } = pair('gen5customgame')
     const gen4 = { ...script, gen: 4 }
-    expect(refusalOf(() => liveStart(gen4, request, chars, ID))).toEqual({ kind: 'gen', gen: 4 })
+    expect(refusalOf(() => liveStart(gen4, request, NUMBERS, ID))).toEqual({ kind: 'gen', gen: 4 })
   })
 
   // Scene: the player presses Join at turn 3; the page would fix the start on turn 3's HP and
@@ -286,7 +285,7 @@ describe('liveStart', () => {
     const { log, request } = game.live.p1
     if (request?.requestType !== 'move') throw new Error('p1 has no move to pick')
     const script = buildBattleScript(log, 'p1')
-    expect(refusalOf(() => liveStart(script, request, chars, ID))).toEqual({
+    expect(refusalOf(() => liveStart(script, request, NUMBERS, ID))).toEqual({
       kind: 'turn',
       turn: 3,
     })
@@ -295,6 +294,6 @@ describe('liveStart', () => {
   it('names the members whose order it cannot place', () => {
     const { script, request } = pair('gen5customgame')
     const teams = { ...script.teams, near: script.teams.near.slice(1) }
-    expect(() => liveStart({ ...script, teams }, request, chars, ID)).toThrow(/Starmie/)
+    expect(() => liveStart({ ...script, teams }, request, NUMBERS, ID)).toThrow(/Starmie/)
   })
 })

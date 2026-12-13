@@ -145,7 +145,7 @@ export class LiveRun {
     this.start ??= liveStart(
       buildBattleScript(this.first.log, 'p1'),
       this.first.request,
-      numbers.font.chars,
+      numbers,
       LIVE_ROOM,
     )
     return this.start

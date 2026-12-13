@@ -134,7 +134,7 @@ export class PracticeBattle {
     const { player } = this.first
     const firstRequest = this.first.request as Protocol.MoveRequest
     const script = (log: string) => buildBattleScript(log, player)
-    this.start ??= liveStart(script(this.first.log), firstRequest, numbers.font.chars, this.room)
+    this.start ??= liveStart(script(this.first.log), firstRequest, numbers, this.room)
     const { orders } = writeScript(script(this.log), numbers, this.start.parties)
     const last = orders.at(-1)
     const pokemon = (this.now.request ?? firstRequest).side?.pokemon ?? []
