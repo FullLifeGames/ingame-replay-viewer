@@ -19,6 +19,7 @@ import { UNPACKER_ENTRY, UNPACKER_SCRIPT } from '../src/gen5/unpacker.ts'
 import { fileFor, ISOLATION, sendFile, type ServedFolders } from './gen5-files.ts'
 import { readLicencesInput, writeLicencesPage } from './gen5-licences-read.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
+import { checkedOrigin } from './live-addon.ts'
 
 /** The built page's port; the dev server for the shot script keeps 5183. */
 export const BUILT_PORT = 5184
@@ -29,10 +30,23 @@ export interface BuiltServerOptions {
   port: number
   /** Live play beside the page (#178): the live routes, the stand-in, Showdown and its player. */
   live?: boolean
+  /** Other addresses of the live server for the add-on, as origins (`--also`, repeatable). */
+  also?: string[]
 }
 
 /** Answers a request it knows and says so; scripts/live-serve.ts makes them for live play. */
 export type LiveRoutes = (req: IncomingMessage, res: ServerResponse) => boolean
+
+/** `value` when it is an origin of a plain host (http or https, no path); else it throws. */
+function alsoOrigin(value: string): string {
+  try {
+    return checkedOrigin(value)
+  } catch {
+    throw new RangeError(
+      `gen5-built: --also takes an origin such as https://name.example, and "${value}" is none`,
+    )
+  }
+}
 
 export function builtServerOptions(argv: readonly string[]): BuiltServerOptions {
   const { values } = parseArgs({
@@ -41,6 +55,7 @@ export function builtServerOptions(argv: readonly string[]): BuiltServerOptions 
       built: { type: 'boolean', default: false },
       host: { type: 'boolean', default: false },
       live: { type: 'boolean', default: false },
+      also: { type: 'string', multiple: true, default: [] },
       port: { type: 'string', default: String(BUILT_PORT) },
     },
   })
@@ -48,7 +63,9 @@ export function builtServerOptions(argv: readonly string[]): BuiltServerOptions 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new RangeError(`gen5-built: "${values.port}" is no port`)
   }
-  return { host: values.host, port, live: values.live }
+  const also = values.also.map(alsoOrigin)
+  if (also.length > 0 && !values.live) throw new RangeError('gen5-built: --also needs --live')
+  return { host: values.host, port, live: values.live, ...(also.length > 0 ? { also } : {}) }
 }
 
 /** The page's unpacker worker (src/web/gen5/extract7z.ts) bundled into one classic script, an

@@ -214,6 +214,9 @@ describe('the end of live play (#193)', () => {
     expect(page.game.lastOps().at(-1)).toBe('end')
     expect(page.game.lastOps()).not.toContain('choose')
     expect(page.said.at(-1)).toBe(EMERALD.ended)
+    // The game plays the END out first.
+    expect(page.live.progress()).toEqual({ phase: 'playing' })
+    page.game.finishes()
     expect(page.live.progress()).toEqual({ phase: 'ended' })
   })
 })

@@ -4,6 +4,7 @@
   "files": {
     "charmap.txt": "8fb1f15ada8fe2b961d5bcbe17a0d0f75053770083ba9492dc24ce9cfba86ac2",
     "include/constants/abilities.h": "fd296941d87fc5f1acd4d1b96b25b5304ff41ed7808836287bee0ec6ca2fa6f2",
+    "include/constants/battle.h": "123829779023ddd1148784c2fb78d3815f2b1d70bed737b126754f9f64e5f332",
     "include/constants/items.h": "2d37d71fd294fbfc148cace384c08cecd23d81c21300d28862176bf9bf75cb56",
     "include/constants/moves.h": "d86e4d5d5b94b838625a9d1c5c5bbce2e57556a171d66028eab1993f4fa44200",
     "include/constants/pokemon.h": "40315054a7b79c6b1fbf33aa2e86242410c307fac68af35c0062cc83be92ffa3",

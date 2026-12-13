@@ -1,20 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
+import readsHeader from '../../../rom/gen3/wasm/include/irv_wasm_read.h?raw'
 import type { SlotDescription } from '../../patch/slot'
-import { partsWritten } from '../wasm/live-channel'
+import { RunFailure } from '../wasm/failures'
+import type { GameModule } from '../wasm/game'
+import { readLiveLayout } from '../wasm/live'
+import { createShared, writeStatus } from '../wasm/protocol'
+import { liveSide, partsWritten } from '../wasm/live-channel'
+import { readReadIds } from '../wasm/reads'
 import { type Built, type Picked, type Run, startRun, stopRun, watchRun } from '../wasm/run'
+import { EMERALD } from './emerald-words'
 import { runChannel } from './run-channel'
 
 // The run is a fake: run.ts starts a worker, which no spec has.
 vi.mock('../wasm/run', () => ({ startRun: vi.fn(), stopRun: vi.fn(), watchRun: vi.fn() }))
 
-const RUN = { failure: undefined } as Run
+const control = () => createShared(2).control
+const fresh = (): Run => ({ failure: undefined, control: new Int32Array(control()) }) as Run
+let RUN = fresh()
 const STREAM = new Uint8Array(10)
 const BUILT = { slot: { capacity: 30 } as SlotDescription } as Built
 const SOUND = { reason: 'silent for the spec', words: '' }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  RUN = fresh()
   vi.mocked(startRun).mockReturnValue(RUN)
 })
 
@@ -59,6 +70,75 @@ describe('the channel of an Emerald run', () => {
     channel.start(STREAM)
     expect([...partsWritten(picked().live)]).toEqual([])
     expect(stopRun).not.toHaveBeenCalled()
+  })
+
+  it('says that the game finished once the run reports it', () => {
+    const { channel } = opened()
+    expect(channel.finished()).toBe(false)
+    channel.start(STREAM)
+    expect(channel.finished()).toBe(false)
+    const done = { done: 1, total: 1, turn: 1, error: 0, finished: true, playing: false }
+    writeStatus(RUN.control, 5, done)
+    expect(channel.finished()).toBe(true)
+  })
+
+  it('shows the module’s outcome as the worker mirrors it, and none before a run', () => {
+    const { channel, outcome } = opened()
+    expect(outcome()).toBe('none')
+    channel.start(STREAM)
+    const layout = readLiveLayout(liveHeader)
+    const ids = readReadIds(readsHeader)
+    const module = {
+      HEAPU8: new Uint8Array(layout.size),
+      _IrvWasm_Live: () => 0,
+      _IrvWasm_Outcome: () => ids.outcomes.nearWon,
+    } as unknown as GameModule
+    liveSide(picked().live, layout, BUILT.slot, ids).beforeTick(module)
+    expect(outcome()).toBe('nearWon')
+  })
+
+  // Scene: the interpreter refused a part, stopped on its refusal screen and set `error`; it never
+  // reaches `finished`.
+  it('counts a refusal of the interpreter as a failed run, once', () => {
+    const { channel, failed } = opened()
+    channel.start(STREAM)
+    const refused = { done: 1, total: 2, turn: 1, error: 1, finished: false, playing: false }
+    writeStatus(RUN.control, 5, refused)
+    expect(channel.finished()).toBe(true)
+    expect(channel.finished()).toBe(true)
+    expect(failed).toHaveBeenCalledTimes(1)
+    const [failure] = failed.mock.calls[0] as [RunFailure]
+    expect(failure).toBeInstanceOf(RunFailure)
+    expect(failure.message).toBe(EMERALD.refused)
+    expect(RUN.failure).toBe(EMERALD.refused)
+  })
+
+  // Scene: the worker failed and the module's `error` word is set as well: one report, the first.
+  it('reports a worker failure and a set error word once', () => {
+    const { channel, failed } = opened()
+    channel.start(STREAM)
+    RUN.failure = 'the worker stopped'
+    writeStatus(RUN.control, 5, {
+      done: 1,
+      total: 2,
+      turn: 1,
+      error: 1,
+      finished: false,
+      playing: false,
+    })
+    expect(channel.finished()).toBe(true)
+    expect(failed).not.toHaveBeenCalled()
+    expect(RUN.failure).toBe('the worker stopped')
+  })
+
+  // Scene: the player pressed Join my battle again; the new run has its own status.
+  it('reports nothing for the next run', () => {
+    const { channel, failed } = opened()
+    channel.start(STREAM)
+    const quiet = { done: 0, total: 2, turn: 0, error: 0, finished: false, playing: true }
+    writeStatus(RUN.control, 6, quiet)
+    expect(channel.finished()).toBe(false)
+    expect(failed).not.toHaveBeenCalled()
   })
 
   it('passes on the run’s failure and stops the run', () => {

@@ -19,6 +19,7 @@ function fakeGame() {
   let bytes = new Uint8Array()
   let mirror = IDLE
   let held = 0
+  let over = false
   /** The instructions of each part, the stream's start first. */
   const parts: Instruction[][] = []
   /** What the page asked, in order: `start`, `append`, `close 3`. */
@@ -45,6 +46,7 @@ function fakeGame() {
       asked.push(`close ${String(menu)}`)
     },
     mirror: () => mirror,
+    finished: () => over,
   }
   return {
     channel,
@@ -52,6 +54,10 @@ function fakeGame() {
     asked,
     /** The op names of the last part. */
     lastOps: () => parts.at(-1)?.map(({ op }) => op) ?? [],
+    /** The game played the END. */
+    finishes: () => {
+      over = true
+    },
     opens: (menu: number) => {
       mirror = { ...IDLE, menu, state: 'open' }
     },

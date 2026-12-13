@@ -8,6 +8,7 @@ import { join } from 'node:path'
 
 import { chargeTurns, MOVES_INFO } from './gen3-charge.ts'
 import {
+  parseBits,
   parseCharmap,
   parseDefine,
   parseDisplayNames,
@@ -105,12 +106,26 @@ const PIC_INFO = { data: 'src/data/graphics/trainers.h', array: 'gTrainerPicInfo
 
 const LEVEL_CAP = { header: 'include/constants/pokemon.h', define: 'MAX_LEVEL' }
 
+/** The bits of each status in a Pokémon's status word, which the module's host reads (#194). */
+const STATUS_WORD = {
+  header: 'include/constants/battle.h',
+  defines: [
+    'STATUS1_SLEEP',
+    'STATUS1_POISON',
+    'STATUS1_BURN',
+    'STATUS1_FREEZE',
+    'STATUS1_PARALYSIS',
+    'STATUS1_TOXIC_POISON',
+  ],
+}
+
 export const TABLE_FILES = [
   ...CONTENT.map((content) => `${content.table}.json`),
   'trainer-pics.json',
   'trainer-back-pics.json',
   'trainer-front-pics.json',
   'counts.json',
+  'statuses.json',
   'charmap.json',
   'charge-turns.json',
   'meta.json',
@@ -220,6 +235,11 @@ function counts(read: ReadTree): Record<string, number> {
   return found
 }
 
+function statuses(read: ReadTree): Record<string, number> {
+  const text = read(STATUS_WORD.header)
+  return Object.fromEntries(STATUS_WORD.defines.map((name) => [name, parseBits(text, name)]))
+}
+
 export interface GeneratedTables {
   /** File name in src/gen3/tables/ to its text. */
   readonly files: Record<string, string>
@@ -243,6 +263,7 @@ export function generateTables(read: ReadTree, pin: UpstreamPin): GeneratedTable
   files['trainer-back-pics.json'] = jsonText(trainerPicsWith(recorded, 'backPic'))
   files['trainer-front-pics.json'] = jsonText(trainerPicsWith(recorded, 'frontPic'))
   files['counts.json'] = jsonText(counts(recorded))
+  files['statuses.json'] = jsonText(statuses(recorded))
   files['charmap.json'] = jsonText(parseCharmap(recorded('charmap.txt')))
   files['charge-turns.json'] = jsonText(chargeTurns(recorded(MOVES_INFO)))
   const sorted = [...hashes].sort(([a], [b]) => (a < b ? -1 : 1))

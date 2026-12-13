@@ -9,6 +9,7 @@
 import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
 import header from '../../../rom/gen3/include/replay_progress.h?raw'
 import slotHeader from '../../../rom/gen3/include/replay_slot.h?raw'
+import readsHeader from '../../../rom/gen3/wasm/include/irv_wasm_read.h?raw'
 import { readSlotHeaderLayout } from '../../patch/slot'
 import { audioHandler } from './audio'
 import { instantiateFailure, RETURNED, stopFailure, writeFailure } from './failures'
@@ -17,6 +18,7 @@ import { readLiveLayout } from './live'
 import { liveSide } from './live-channel'
 import type { StartMessage, WorkerReport } from './messages'
 import { readProgressLayout } from './progress'
+import { readReadIds } from './reads'
 
 /** Emscripten's hook for a module the host instantiates itself. */
 type Instantiate = (
@@ -42,7 +44,9 @@ async function run(start: StartMessage): Promise<void> {
   }
   const { live } = start.buffers
   const side =
-    live === undefined ? undefined : liveSide(live, readLiveLayout(liveHeader), start.slot)
+    live === undefined
+      ? undefined
+      : liveSide(live, readLiveLayout(liveHeader), start.slot, readReadIds(readsHeader))
   const game: GameModule = await factory({
     irvFrame: frameHandler(() => game, start.buffers, readProgressLayout(header), side),
     irvAudio: audioHandler(() => game, start.buffers),

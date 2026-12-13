@@ -17,6 +17,7 @@ import { bundleAddon } from './live-addon.ts'
 import { CLIENT_PATHS } from './live-client.ts'
 import { startBuiltClient } from './live-client-serve.ts'
 import type * as LiveOpponent from './live-opponent.ts'
+import type { EmeraldFolders } from './live-emerald-files.ts'
 import { liveRoutes } from './live-serve-routes.ts'
 import { startStandIn } from './live-serve-stand-in.ts'
 import { startShowdown, type ShowdownServer } from './live-server.ts'
@@ -41,11 +42,13 @@ const LIVE_PATHS = {
   teams: join(import.meta.dirname, 'live-teams.ts'),
 }
 
-/** The built live pages of each user: gen5-serve.ts --live, the practice e2e, and a run. */
+/** The built live pages of each user: gen5-serve.ts --live, the practice e2e, a run in Black 2 and
+ * one in Emerald. */
 export const LIVE_FOLDERS = {
   serve: join(REPO_DIR, 'build', 'live'),
   e2e: join(REPO_DIR, 'build', 'live-e2e'),
   run: join(REPO_DIR, 'build', 'live-run'),
+  emeraldRun: join(REPO_DIR, 'build', 'live-emerald-run'),
 }
 /** How long the random player may take to get its name once Showdown listens. */
 const NAMED_MS = 30_000
@@ -85,6 +88,10 @@ interface LiveOptions {
   folder: string
   /** The built Gen 5 page; build/gen5/page/ by default. */
   gen5Folder?: string
+  /** Emerald's built page and outputs, when the server serves Emerald (#194). */
+  emerald?: EmeraldFolders
+  /** The other addresses of this server, as origins (`--also`). */
+  also?: readonly string[]
   /** The number of the first battle room (scripts/live-server.ts, not on the default port). */
   firstBattle?: number
 }
@@ -118,13 +125,13 @@ async function within<T>(promise: Promise<T>, ms: number, what: string): Promise
 
 const RUNNER = { configFile: false as const, logLevel: 'silent' as const }
 
-/** The sample teams, and the one the random player takes: another than the player took, the
- * second until the player picks. */
+/** The sample teams, and the one the random player takes into a challenge of a format: another of
+ * the format than the player took, the format's second until the player picks. */
 async function practiceTeams() {
   const { module } = await runnerImport<typeof LiveTeams>(LIVE_PATHS.teams, RUNNER)
   const teams = module.packedTeams()
-  let taken = 0
-  const foe = () => teams.find((_team, at) => at !== taken)?.team ?? 'null'
+  let taken: number | undefined
+  const foe = (format: string) => module.foeTeam(teams, format, taken)?.team
   const picked = (index: number) => {
     taken = index
   }
@@ -136,7 +143,7 @@ async function startPlayer(
   showdown: ShowdownServer,
   options: LiveOptions,
   port: number,
-  team: () => string,
+  team: (format: string) => string | undefined,
 ) {
   const { module } = await runnerImport<typeof LiveOpponent>(LIVE_PATHS.opponent, RUNNER)
   const seed = options.seed === undefined ? {} : { seed: options.seed }
@@ -174,6 +181,11 @@ export async function startLiveClient(
   )
 }
 
+/** What the routes take of the options beside the folders: Emerald's page and the other addresses. */
+function addresses({ emerald, also }: LiveOptions) {
+  return { ...(emerald === undefined ? {} : { emerald }), ...(also === undefined ? {} : { also }) }
+}
+
 /** Starts live play beside the page server: Showdown, its random player, the stand-in and
  * Showdown's own client. */
 export async function startLive(options: LiveOptions): Promise<Live> {
@@ -196,7 +208,7 @@ export async function startLive(options: LiveOptions): Promise<Live> {
     const clientPort =
       client === undefined || ports.client === undefined ? {} : { clientPort: ports.client }
     const built = { addonCode: code, builtAt: Date.now(), standInPort: ports.standIn }
-    const routes = liveRoutes({ ...built, ...clientPort, folder, ...gen5 })
+    const routes = liveRoutes({ ...built, ...clientPort, folder, ...gen5, ...addresses(options) })
     const standIn = await startStandIn({
       host: options.host,
       port: ports.standIn,

@@ -285,7 +285,7 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Emerald since #193.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Emerald since #193, with Gen 9 singles and Team Preview.
 _Avoid_: online mode, reverse mode
 
 **Part**:
@@ -313,7 +313,7 @@ The live page's press "Join my battle". Until it the Showdown tab lets nothing o
 _Avoid_: connect, attach
 
 **Practice battle**:
-A Gen 5 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers one of two sample teams.
+A Gen 5 OU or Gen 9 OU battle against Practice Foe, a random player, on a local Showdown server at a pinned commit that reaches no host off the machine. The Showdown tab is Showdown's own client at a pinned commit, served on the build machine, or a stand-in page for it that offers one of four sample teams, two for each format.
 _Avoid_: test battle, local match
 
 ## Gen 5

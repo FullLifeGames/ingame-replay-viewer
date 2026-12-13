@@ -46,6 +46,27 @@ describe('the random player’s picks', () => {
     expect(pickChoice(request, seededRandom(5))).toBe('default|7')
   })
 
+  it('terastallizes at random only when the request offers it', () => {
+    const offered = requestOf({ active: [{ moves: MOVES, canTerastallize: 'Fire' }] })
+    const chosen = new Set(picks(offered, 3, 300))
+    expect([...chosen].some((choice) => choice?.includes(' terastallize|'))).toBe(true)
+    expect([...chosen].some((choice) => /^move \d\|/.test(choice ?? ''))).toBe(true)
+    const choices = [...picks(requestOf(TURN), 3, 300)].filter((c) => c?.includes('terastallize'))
+    expect(choices).toEqual([])
+  })
+
+  it('draws no number for a Tera a request does not offer: Gen 5’s picks stay as they were', () => {
+    const request = requestOf(TURN)
+    const random = seededRandom(12)
+    const mirror = seededRandom(12)
+    pickChoice(request, random)
+    const below = (count: number) => Math.floor(mirror() * count)
+    // A request of the Gen 5 kind draws one number for the kind and one for the slot.
+    if (mirror() < 0.8) below(4)
+    else below(request.side?.pokemon.length ?? 0)
+    expect(random()).toBe(mirror())
+  })
+
   it('gives the same picks for the same seed', () => {
     const request = requestOf(TURN)
     expect(picks(request, 9, 50)).toEqual(picks(request, 9, 50))
@@ -98,6 +119,25 @@ describe('the random player on the server', () => {
     expect(sent).toHaveLength(1)
     frame('|pm| Alice| Practice Foe|/challenge gen5randombattle|gen5randombattle|||')
     expect(sent.slice(1)).toEqual(['|/utm null', '|/accept Alice'])
+  })
+
+  it('asks for its team by the challenge’s format and declines a format with none', () => {
+    const asked: string[] = []
+    const { sent, frame } = opponentOnFrames({
+      team: (format) => {
+        asked.push(format)
+        return format === 'gen9ou' ? 'Kingambit|||-|kowtowcleave|||||||' : undefined
+      },
+    })
+    frame('|challstr|4|abc')
+    frame('|pm| Alice| Practice Foe|/challenge gen9ou|gen9ou|||')
+    frame('|pm| Carol| Practice Foe|/challenge gen7ou|gen7ou|||')
+    expect(asked).toEqual(['gen9ou', 'gen7ou'])
+    expect(sent.slice(1)).toEqual([
+      '|/utm Kingambit|||-|kowtowcleave|||||||',
+      '|/accept Alice',
+      '|/reject Carol',
+    ])
   })
 
   it('takes its team into a challenge of a format with teams', () => {

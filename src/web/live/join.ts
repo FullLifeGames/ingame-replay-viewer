@@ -20,6 +20,9 @@ export interface JoinDeps {
   }
   /** Writes the line for the Showdown tab. */
   readonly say: (line: string) => void
+  /** Writes the result line at the battle's end; `say` when absent. Emerald holds it until its game
+   * is over. */
+  readonly over?: (line: string) => void
   /** Calls `then` once, `ms` from now. */
   readonly wait: (ms: number, then: () => void) => void
 }
@@ -87,7 +90,7 @@ class Joining {
       return
     }
     this.ended = true
-    this.deps.say(end)
+    ;(this.deps.over ?? this.deps.say)(end)
     this.deps.addon.leave()
   }
 

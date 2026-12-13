@@ -51,6 +51,17 @@ describe('the keys of the Emerald page (#193)', () => {
     expect(holder.bits(0)).toBe(KEY.UP | KEY.DOWN | KEY.LEFT | KEY.RIGHT | KEY.START | KEY.SELECT)
   })
 
+  // Scene: the game's move menu says "L MOVE INFO"; KeyC sits beside X and Z on every layout's
+  // physical row, and no browser shortcut uses it without Ctrl.
+  it('maps C to L, which shows what a move does', () => {
+    const holder = keyHolder()
+    expect(holder.press('KeyC', 0)).toBe(true)
+    expect(holder.bits(0)).toBe(KEY.L)
+    expect(KEY_TABLE.find((row) => row.code === 'KeyC')?.does).toBe(
+      'In the move menu, shows what a move does.',
+    )
+  })
+
   it('does not map Space, so the page has no pause key', () => {
     const holder = keyHolder()
     expect(holder.press('Space', 0)).toBe(false)
@@ -74,6 +85,7 @@ describe('the keys of the Emerald page (#193)', () => {
         'ArrowUp',
         'Backspace',
         'Enter',
+        'KeyC',
         'KeyX',
         'KeyZ',
       ].sort(),

@@ -52,11 +52,12 @@ function socketOf(choice: ClientChoice, host: string): SocketEntry {
   return new RegExp(`^ws://${escaped}/showdown/[^/.]+/[^/.]+/websocket$`)
 }
 
-/** The origins, sockets and match of `choice`, beside the Gen 5 page at `page` and its socket. */
+/** The origins, sockets and match of `choice`, beside the game's page at `page` and the page's own
+ * socket: Vite's on a dev server, none on a built page. */
 export function showdownSetup(
   choice: ClientChoice,
   page: string,
-  pageSocket: string,
+  pageSocket?: string,
 ): ShowdownSetup {
   const port = choice === 'stand-in' ? PRACTICE_PORTS.standIn : PRACTICE_PORTS.client
   const host = `127.0.0.1:${String(port)}`
@@ -64,7 +65,7 @@ export function showdownSetup(
   return {
     origin,
     origins: [page, origin],
-    sockets: [socketOf(choice, host), pageSocket],
+    sockets: [socketOf(choice, host), ...(pageSocket === undefined ? [] : [pageSocket])],
     header: choice === 'stand-in' ? { practiceOrigin: origin } : { clientOrigin: origin },
   }
 }

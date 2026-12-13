@@ -396,6 +396,8 @@ static void TakeLook(u32 n)
         look->partySpecies[i] = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES);
     look->triggerSpriteId = sprite;
     look->triggerVisible = sprite != 0xFF && gSprites[sprite].inUse && !gSprites[sprite].invisible;
+    look->descriptionOpen = gBattleStruct->descriptionSubmenu;
+    look->categoryIconSpriteId = gCategoryIconSpriteId;
 }
 
 static void PressKey(u16 key)

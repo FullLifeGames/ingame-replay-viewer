@@ -38,7 +38,7 @@ function fakeGame() {
 }
 
 /** Both tabs, the game, and the page's link line; `timers` holds each wait the page asked for. */
-function joined({ join = true } = {}) {
+function joined({ join = true, over }: { join?: boolean; over?: (line: string) => void } = {}) {
   const tabs = liveTabs()
   const game = fakeGame()
   const lines: string[] = []
@@ -47,6 +47,7 @@ function joined({ join = true } = {}) {
     addon: tabs.addon,
     live: game.live,
     say: (line) => lines.push(line),
+    ...(over !== undefined && { over }),
     wait: (ms, then) => timers.push({ ms, then }),
   })
   if (join) page.join()
@@ -209,5 +210,14 @@ describe('the game page joined through the add-on', () => {
     const calls = tabs.calls.length
     tabs.receive(inRoom(TURN))
     expect(tabs.calls).toHaveLength(calls)
+  })
+
+  // Scene: Emerald plays the last turn for a while after the log holds the result.
+  it('gives the result to `over` when the page asks for it, and to `say` otherwise', () => {
+    const results: string[] = []
+    const tabs = joined({ over: (line) => results.push(line) })
+    tabs.receive(inRoom(JOIN), inRoom(MOVE), inRoom('|\n|win|Alice'))
+    expect(results).toEqual([SAID.won('Alice')])
+    expect(tabs.line()).not.toBe(SAID.won('Alice'))
   })
 })

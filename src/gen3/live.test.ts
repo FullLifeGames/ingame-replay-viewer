@@ -142,6 +142,19 @@ describe('the battle of the specs (#193)', () => {
     expect(new Gen9Game(teams, 'gen9ou').live.p1.log).toContain('|tier|[Gen 9] OU')
   })
 
+  it('rolls the same battle each time, and another one from another seed', () => {
+    const twelveTurns = (seed?: ConstructorParameters<typeof Gen9Game>[2]) => {
+      const bulky = () => [setOf('Blissey', ['Tackle'])]
+      const game = new Gen9Game({ p1: bulky(), p2: bulky() }, 'gen9customgame', seed)
+      game.choose('team 1', 'team 1')
+      for (let turn = 1; turn <= 12; turn += 1) game.choose('move 1', 'move 1')
+      return game.live.p1.log.replace(/^\|t:\|.*$/gm, '')
+    }
+    expect(twelveTurns()).toContain('|-damage|')
+    expect(twelveTurns()).toBe(twelveTurns())
+    expect(twelveTurns('2,2,3,4')).not.toBe(twelveTurns())
+  })
+
   it('keeps the messages that rebuild the battle, each request with an ID of its own', () => {
     const game = new Gen9Game(teams)
     const lead = game.live.p1.request?.rqid

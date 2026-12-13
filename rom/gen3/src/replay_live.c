@@ -240,6 +240,19 @@ static void PressB(void)
     gMain.heldKeys |= B_BUTTON;
 }
 
+// The move menu's description (L) is a submenu of the controller's input: its window, its category
+// icon and its mark go down in HandleInputChooseMove alone, on a new press of L, A or B. L is
+// pressed on the game's behalf, since it does nothing else there. The controller takes it later in
+// the same frame; a press of the player's on the cross comes first there, and then the next frame
+// presses again (#194).
+static bool32 CloseDescription(void)
+{
+    if (!gBattleStruct->descriptionSubmenu)
+        return FALSE;
+    gMain.newKeys |= B_MOVE_DESCRIPTION_BUTTON;
+    return TRUE;
+}
+
 // The party list answers no command of ours, so B leaves it as the player's would: it is pressed
 // on the game's behalf, each CLOSE_KEY_GAP quiet frames, until the list is gone. The list after a
 // faint refuses B, so its action turns to a plain choice first.
@@ -305,6 +318,8 @@ void Replay_LiveAtFrame(void)
     }
     if (!sLive.closing)
     {
+        if (sLive.phase == PHASE_MOVE && CloseDescription())
+            return;
         sLive.closing = TRUE;
         CloseMenu(battler);
     }

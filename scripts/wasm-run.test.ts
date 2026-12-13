@@ -18,7 +18,8 @@ import {
   playing,
   SLOT_LAYOUT,
 } from './wasm-run-fake.ts'
-import { playCommand, playModule, runPlace, STALL_FRAMES } from './wasm-run.ts'
+import { childCommand } from './wasm-run-child.ts'
+import { playModule, runPlace, STALL_FRAMES } from './wasm-run.ts'
 
 // The class of a WebAssembly trap, by its name.
 class RuntimeError extends Error {
@@ -199,7 +200,10 @@ describe('playing a stream in the module', { timeout: PLAY_LIMIT }, () => {
 
 describe('the run of one stream', () => {
   it('runs in its own process under timeout with the ceiling of 2 h behind the watch (#130)', () => {
-    const [command, ...args] = playCommand('/repo/build/wasm/run/hand-made')
+    const [command, ...args] = childCommand('/repo/scripts/wasm-run.ts', [
+      '--play',
+      '/repo/build/wasm/run/hand-made',
+    ])
     expect(command).toBe('timeout')
     expect(args.slice(0, 2)).toEqual(['--kill-after=10', '7200'])
     expect(args.slice(3)).toEqual([
