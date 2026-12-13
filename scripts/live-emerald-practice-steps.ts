@@ -146,7 +146,7 @@ async function endFaults({ run, ctx, s, room }: Ending): Promise<string[]> {
   }
   const { outcome, status } = await look(ctx.p)
   const lines = await clientFlow(run.client).log(s, room)
-  const end = lines.filter((each) => /^\|(?:win\||tie(?:\||$))/.test(each))
+  const end = lines.filter((each) => ctx.picks.hasEnded(each))
   log(`END at frame ${String(status?.finishedAt)}, after ${String(status?.done)} instructions`)
   log(`the winner: Showdown's log ${end.join(' ')}; the page "${line}"; the module ${outcome}`)
   const faults = winnerFaults(

@@ -1,6 +1,7 @@
 // The order of a player's party in a game that follows Showdown's request: the incoming Pokémon
-// takes the place it comes into, the front's in a single, and the Pokémon there takes its. Both Black 2 (#177) and Emerald (#192) follow
-// it from the order at the start, and each backend checks its own picks against the request.
+// takes the place it comes into, the front's in a single, and the Pokémon there takes its. Both
+// Black 2 (#177) and Emerald (#192) follow it from the order at the start, and each backend checks
+// its own picks against the request.
 
 import type { BattleScript } from '../script/events'
 import { placeOf } from '../script/places'
