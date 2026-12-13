@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import { REPLAY_NUMBERS } from './backend/replay.fixtures'
-import { answerAt, closeMenu, openMenu, readPick, refusalBlocks, reopenable, setPp } from './menu'
+import {
+  answerAt,
+  closeMenu,
+  fillPositions,
+  openMenu,
+  readPick,
+  refusalBlocks,
+  reopenable,
+  setPp,
+} from './menu'
 import { MENU_NUMBERS as NUMBERS } from './menu.fixtures'
 import type { MemoryWrite } from './ram-write'
 
@@ -29,7 +38,7 @@ function answer(size: number, word: number) {
 describe('openMenu', () => {
   // Scene: the turn has played, and the game's own menu opens for the next one.
   it('opens the menu of a turn by a command with no data, returned last', () => {
-    expect(shown(openMenu(NUMBERS, ADAPTER, 'turn'))).toEqual([
+    expect(shown(openMenu(NUMBERS, ADAPTER, { menu: 'turn' }))).toEqual([
       'sendCmd.size 0,0',
       'sendCmd.cmd 6,0',
       'cmd 6',
@@ -42,23 +51,41 @@ describe('openMenu', () => {
 
   // Scene: the lead fainted, or U-turn hit: the party list opens for the player's one place.
   it('opens the party list of a forced switch for the near position', () => {
-    const fainted = shown(openMenu(NUMBERS, ADAPTER, 'fainted'))
+    const fill = fillPositions(NUMBERS.battle.single, [0])
+    const fainted = shown(openMenu(NUMBERS, ADAPTER, { menu: 'fainted', fill }))
     expect(fainted.slice(0, 4)).toEqual([
       'sendCmd.data 1',
       'sendCmd.size 1,0',
       'sendCmd.cmd 9,0',
       'cmd 9',
     ])
-    const midTurn = shown(openMenu(NUMBERS, ADAPTER, 'midTurn'))
+    const midTurn = shown(openMenu(NUMBERS, ADAPTER, { menu: 'midTurn', fill }))
     expect(midTurn[0]).toBe('sendCmd.data 1')
     expect(midTurn[3]).toBe('cmd 13')
+  })
+
+  // Scene: both Pokémon of a double fainted in one turn, or the second one's U-turn hit (#199).
+  it('opens the party list of a double for each place to fill, a byte each', () => {
+    const open = (menu: 'fainted' | 'midTurn', places: readonly number[]) =>
+      shown(
+        openMenu(NUMBERS, ADAPTER, { menu, fill: fillPositions(NUMBERS.battle.double, places) }),
+      ).slice(0, 2)
+    expect(open('fainted', [0, 1])).toEqual(['sendCmd.data 2,4', 'sendCmd.size 2,0'])
+    expect(open('midTurn', [1])).toEqual(['sendCmd.data 4', 'sendCmd.size 1,0'])
+  })
+
+  // The client answers a list for no place with an empty action and shows no list.
+  it('throws by name on a party list with no place to fill', () => {
+    const open = () => openMenu(NUMBERS, ADAPTER, { menu: 'fainted', fill: [] })
+    expect(open).toThrow('the party list fainted has no place to fill')
   })
 
   it('throws by name on a command that bw2.json lacks', () => {
     const adapterCommands = Object.fromEntries(
       Object.entries(NUMBERS.adapterCommands).filter(([name]) => !name.endsWith('FAINTED')),
     )
-    const open = () => openMenu({ ...NUMBERS, adapterCommands }, ADAPTER, 'fainted')
+    const open = () =>
+      openMenu({ ...NUMBERS, adapterCommands }, ADAPTER, { menu: 'fainted', fill: [1] })
     expect(open).toThrow('bw2.json names no BTL_ACMD_SELECT_CHANGE_FAINTED')
   })
 })

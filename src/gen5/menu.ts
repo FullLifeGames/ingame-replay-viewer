@@ -9,9 +9,15 @@ import { commandWrites } from './adapter.ts'
 import type { Gen5Fallback } from './backend/fallbacks.ts'
 import { printedCommand, printedPages, type PrintNumbers } from './backend/printed.ts'
 import { clientOf } from './backend/slots.ts'
-import { singleBattlePos } from './battle-mons.ts'
+import { battlePos } from './battle-mons.ts'
 import type { ActionNumbers } from './bw2-action-numbers.ts'
-import type { AdapterNumbers, FieldLayout, SingleBattle, StructLayout } from './bw2-numbers.ts'
+import type {
+  AdapterNumbers,
+  BattleNumbers,
+  BattleSetup,
+  FieldLayout,
+  StructLayout,
+} from './bw2-numbers.ts'
 import type { ReadRam } from './ram-check.ts'
 import { littleEndian, type MemoryWrite } from './ram-write.ts'
 import type { ServerCommand } from './server-cmd.ts'
@@ -20,8 +26,8 @@ import type { ServerCommand } from './server-cmd.ts'
  * middle of a turn, as after U-turn. */
 export type Menu = 'turn' | 'fainted' | 'midTurn'
 
-/** The adapter command of each menu. The party list of a forced switch takes the positions to
- * fill, a byte each. */
+/** The adapter command of each menu. The party list of a forced switch takes the battle positions
+ * to fill, a byte each: one in a single, one or both of the player's in a double (#199). */
 const COMMANDS: Readonly<Record<Menu, { command: string; forced: boolean }>> = {
   turn: { command: 'BTL_ACMD_SELECT_ACTION', forced: false },
   fainted: { command: 'BTL_ACMD_SELECT_CHANGE_FAINTED', forced: true },
@@ -30,18 +36,34 @@ const COMMANDS: Readonly<Record<Menu, { command: string; forced: boolean }>> = {
 
 /** What a menu's command and its answer are read from. */
 export interface MenuNumbers extends AdapterNumbers {
-  battle: { single: SingleBattle }
+  battle: Pick<BattleNumbers, 'single' | 'double' | 'posNone'>
   action: ActionNumbers
 }
 
-/** The writes that open `menu` for the near side, through the adapter at `adapter`. */
-export function openMenu(numbers: MenuNumbers, adapter: number, menu: Menu): MemoryWrite[] {
+/** The battle positions of the player's `places`, counted from 0 on the player's left, in the
+ * battle of `setup`. */
+export const fillPositions = (setup: BattleSetup, places: readonly number[]): number[] =>
+  places.map((place) => battlePos(setup, clientOf(setup, 'near'), place))
+
+/** A menu to open, and for a party list the battle positions it fills (`fillPositions`). */
+export interface MenuOrder {
+  readonly menu: Menu
+  readonly fill?: readonly number[] | undefined
+}
+
+/** The writes that open a menu for the near side, through the adapter at `adapter`. One turn's
+ * menu asks for each of the player's Pokémon in turn; a party list asks for the positions of
+ * `fill` alone, and throws by name without one. */
+export function openMenu(
+  numbers: Pick<MenuNumbers, keyof AdapterNumbers>,
+  adapter: number,
+  { menu, fill = [] }: MenuOrder,
+): MemoryWrite[] {
   const { command, forced } = COMMANDS[menu]
   const value = numbers.adapterCommands[command]
   if (value === undefined) throw new Error(`bw2.json names no ${command}`)
-  const { single } = numbers.battle
-  const data = forced ? [singleBattlePos(single, clientOf(single, 'near'))] : []
-  return commandWrites(numbers, adapter, value, Uint8Array.from(data))
+  if (forced && fill.length === 0) throw new Error(`the party list ${menu} has no place to fill`)
+  return commandWrites(numbers, adapter, value, Uint8Array.from(forced ? fill : []))
 }
 
 /** What the player picked: a move by its number, the party slot of a switch in the party order of

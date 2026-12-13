@@ -33,7 +33,14 @@ import { discSteps, discWrites, stageChecks } from '../src/gen5/disc.ts'
 import { STAGE } from '../src/gen5/disc.fixtures.ts'
 import { gaugeChecks, hideWrites } from '../src/gen5/hp-numbers.ts'
 import { GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
-import { closeMenu, type Menu, type MenuNumbers, openMenu, reopenable } from '../src/gen5/menu.ts'
+import {
+  closeMenu,
+  fillPositions,
+  type Menu,
+  type MenuNumbers,
+  openMenu,
+  reopenable,
+} from '../src/gen5/menu.ts'
 import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { blockPlaces } from '../src/gen5/pkm-cipher.ts'
 import { PKM, ROW_0_PID, ROW_2_PID, rowPids } from '../src/gen5/pkm.fixtures.ts'
@@ -222,7 +229,9 @@ export const DERIVED: readonly Derivation[] = [
   },
   {
     name: 'openMenu(MENU_NUMBERS)',
-    functions: ['openMenu', 'closeMenu', 'reopenable'].map((name) => file(`${GEN5}menu.ts`, name)),
+    functions: ['openMenu', 'fillPositions', 'closeMenu', 'reopenable'].map((name) =>
+      file(`${GEN5}menu.ts`, name),
+    ),
     ours: () => menusOf(MENU_NUMBERS),
     real: (numbers) => menusOf(numbers),
   },
@@ -275,8 +284,12 @@ const moveLines = (rule: TextNumbers['moveMessage']) => ({
  * and clear its limit at the specs' actions. */
 const menusOf = (numbers: MenuNumbers) => ({
   open: (['turn', 'fainted', 'midTurn'] satisfies Menu[]).map((menu) =>
-    openMenu(numbers, ADAPTER_AT, menu),
+    openMenu(numbers, ADAPTER_AT, { menu, fill: fillPositions(numbers.battle.single, [0]) }),
   ),
+  pair: openMenu(numbers, ADAPTER_AT, {
+    menu: 'fainted',
+    fill: fillPositions(numbers.battle.double, [0, 1]),
+  }),
   close: closeMenu(numbers, ACTIONS_AT),
   reopen: reopenable(numbers, ACTIONS_AT),
 })

@@ -9,7 +9,7 @@ import { holdWrites } from './adapter.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
 import type { RunPlan } from './hook.ts'
 import { type Button, mark, type MacroStep, press, wait } from './macro.ts'
-import { closeMenu, type Menu, openMenu, refusalBlocks, reopenable } from './menu.ts'
+import { closeMenu, fillPositions, type Menu, openMenu, refusalBlocks, reopenable } from './menu.ts'
 import { answered, type BlockSetup, blockSteps } from './replay-plan.ts'
 import type { ServerCommand } from './server-cmd.ts'
 
@@ -96,7 +96,8 @@ export function roundRun(numbers: Bw2Numbers, adapter: number, round: Round): Ru
     for (const [i, commands] of (pp ?? []).entries()) {
       steps.push(...blockSteps(setup, { name: `pp${String(i + 1)}`, commands }))
     }
-    const open = openMenu(numbers, adapter, menu)
+    const fill = fillPositions(numbers.battle.single, [0])
+    const open = openMenu(numbers, adapter, { menu, fill })
     steps.push({ kind: 'write', name: `menu-${menu}`, writes: open }, ...pickSteps(setup))
   }
   return planOf(steps)
