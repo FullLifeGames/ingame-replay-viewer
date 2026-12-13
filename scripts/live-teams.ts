@@ -1,8 +1,9 @@
 // The practice battle's sample teams (#178, D2, #194): two of Gen 5 OU at level 100, so the battle
 // has Team Preview and Black 2 can play it, and two of Gen 9 OU for Emerald (live-teams-gen9.ts).
-// The player picks one on the stand-in, and the random player takes the other of its format. The sets are the live specs' (src/gen5/backend/live-testing.ts), with one move
-// changed so that each set passes the format. That module imports src/script/, which imports
-// without extensions, so plain Node loads this one through Vite's module runner.
+// The player picks one on the stand-in, and the random player takes the other of its format. The
+// sets are the live specs' (src/gen5/backend/live-testing.ts), with one move changed so that each
+// set passes the format. That module imports src/script/, which imports without extensions, so
+// plain Node loads this one through Vite's module runner.
 import { Teams } from '@pkmn/sim'
 import type { PokemonSet } from '@pkmn/sim'
 

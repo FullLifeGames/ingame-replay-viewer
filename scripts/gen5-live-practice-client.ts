@@ -1,10 +1,10 @@
 // Showdown's own client as the Showdown tab of the practice run (#185, plan 2.9), served on the
 // build machine (scripts/live-client-serve.ts). The tab opens the client with the first sample team
 // in its storage, takes its name through "Choose name" (the login stand-in signs it), challenges
-// Practice Foe in the team's format through the client's own forms and picks the lead at Team Preview. The
-// scenes reload it, close it, crash it, open the battle's address in a new tab, where the login's
-// cookie gives the name back, and send a choice through the client's own `send`. The selectors were
-// read in the client's source at its pin and live in this module alone.
+// Practice Foe in the team's format through the client's own forms and picks the lead at Team
+// Preview. The scenes reload it, close it, crash it, open the battle's address in a new tab, where
+// the login's cookie gives the name back, and send a choice through the client's own `send`. The
+// selectors were read in the client's source at its pin and live in this module alone.
 import type { Page } from '@playwright/test'
 
 import { toID } from '@pkmn/dex'
