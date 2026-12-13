@@ -21,15 +21,23 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     rest: 0x2c70,
     confusion: 0x2cb0,
   },
+  // A condition's value holds its turns in steps of 0x1000, thirteen values of them, and what
+  // else it names below: turns of our own for each condition.
   moveConditions: {
-    perishSong: 0x2ce4,
+    perishSong: 0x72e4,
     trapper: { base: 0x1e60, perMon: 0x4a8 },
     seeder: { base: 0x3a10, perPos: 0x5c0 },
-    binder: { base: 0x1f30, perMon: 0x44, perMove: 0x2d0 },
-    encore: { base: 0x1c48, acted: 0x1b4, perMove: 0x58 },
-    taunt: { base: 0x3e50, acted: 0x1c4 },
+    binder: { base: 0x9130, perMon: 3, perMove: 7 },
+    encore: { base: 0x5048, acted: 0x1000, perMove: 5 },
+    taunt: { base: 0x4e50, acted: 0x1000 },
     leechSeedEffect: 0x6fb,
     bindEffects: { MOVE_FIRE_SPIN: 0x6fd, MOVE_WRAP: 0x6ff },
+  },
+  turnCheck: {
+    walked: 9,
+    emptyMonIds: [77, 90, 81, 66],
+    monIdBits: 7,
+    turns: { step: 0x1000, values: 13 },
   },
   badlyPoisonedGauge: 0x2d,
   weatherTurns: 0x5a,

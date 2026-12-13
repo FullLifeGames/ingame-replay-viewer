@@ -335,9 +335,9 @@ export interface GrowthNumbers {
  * conditions and the effects of Leech Seed's and Wrap's damage did (#162), 16 since the battle holds
  * the double's setup and BTL_POS_NONE and the gauge both near view positions of a double (#167), 17
  * since the effects hold the moves that trap by HandlerSpiderWeb (#195), 18 since the growth
- * rates and experience tables did (#199); the files before the text
- * box carry none. */
-export const BW2_NUMBERS_VERSION = 18
+ * rates and experience tables did (#199), 19 since the effects hold what the turn check of the
+ * conditions carries (#202); the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 19
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

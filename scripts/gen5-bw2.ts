@@ -11,8 +11,9 @@
 // places of the battle's gauge that hide the near box's HP numbers (#137), the form of each
 // forme (#140), a move's switch, the abilities at a move's no-effect check, the moves whose type the
 // server sets in battle, the moves Sticky Hold takes out and the move line's rule (#142), the
-// player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), and
-// each species' growth rate with the experience of each rate by level (#199).
+// player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), each
+// species' growth rate with the experience of each rate by level (#199), and what the turn check of
+// the conditions carries (#202).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
 // fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
 // and under textBox for the lines the text box prints, both read from the same source;
@@ -66,6 +67,7 @@ import { switchNumbers } from './gen5-bw2-switch.ts'
 import { TEXT_SOURCES, textNumbers } from './gen5-bw2-text.ts'
 import { TEXT_BOX_SOURCES, textBoxNumbers } from './gen5-bw2-textbox.ts'
 import { STAGE_SOURCES, stageNumbers } from './gen5-bw2-stage.ts'
+import { TURN_CHECK_SOURCES, turnCheck } from './gen5-bw2-turn-check.ts'
 import { SAVE_TRAINER, saveTrainer } from './gen5-bw2-trainer.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -196,6 +198,7 @@ const SOURCES = {
   ...FLOW_SOURCES,
   ...EFFECT_SOURCES,
   ...MOVE_CONDITION_SOURCES,
+  ...TURN_CHECK_SOURCES,
   ...TEXT_BOX_SOURCES,
   ...GAUGE_SOURCES,
   ...STAGE_SOURCES,
@@ -283,7 +286,7 @@ function parse(sources: Sources): Bw2Numbers {
     font,
     text,
     flow: { ...flowNumbers(sources), ...switchNumbers(sources) },
-    effects: { ...effects, moveConditions: moveConditions(sources) },
+    effects: { ...effects, moveConditions: moveConditions(sources), turnCheck: turnCheck(sources) },
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
     stage: stageNumbers(sources),

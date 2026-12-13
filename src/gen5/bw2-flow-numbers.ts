@@ -51,6 +51,20 @@ export interface MoveConditionNumbers {
   bindEffects: Record<string, number>
 }
 
+/** What SC_OP_CONDITION_TURN_CHECK carries and counts (scripts/gen5-bw2-turn-check.ts, #202). */
+export interface TurnCheckNumbers {
+  /** The conditions the server walks, the zero after the last one among them
+   * (ServerControl_TurnCheckConditions). */
+  walked: number
+  /** The mon ID of each slot that no Pokémon in place fills, one for each slot of the array. */
+  emptyMonIds: number[]
+  /** The bits of a mon ID in the packed word, the first slot's lowest (BtlCalc_PackMonIDs). */
+  monIdBits: number
+  /** Where a condition's value holds its turns: `step` for one turn, and how many `values` the
+   * field has. */
+  turns: { step: number; values: number }
+}
+
 /** The numbers of the effects' sequences (scripts/gen5-bw2-effects.ts, #109), conditions,
  * abilities and moves by pokebw2's names. */
 export interface EffectNumbers {
@@ -70,6 +84,8 @@ export interface EffectNumbers {
   /** SC_OP_SET_CONDITION's values of the conditions moves add (scripts/gen5-bw2-move-conditions.ts,
    * #162), and the effects of the damage some of them deal at a turn's end. */
   moveConditions: MoveConditionNumbers
+  /** What the turn check of the conditions carries (#202). */
+  turnCheck: TurnCheckNumbers
   /** The icon SC_SET_GAUGE_STATUS shows for bad poison (ServerDisplay_AddCondition). */
   badlyPoisonedGauge: number
   /** SC_WEATHER_START's turns for a weather that lasts (BtlServerFlow_StartBattle). */
