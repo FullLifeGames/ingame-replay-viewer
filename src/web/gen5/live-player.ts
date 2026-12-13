@@ -11,14 +11,7 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import type {
-  Gen5Hook,
-  LiveChoice,
-  LiveHook,
-  LiveProgress,
-  RunPlan,
-  RunReport,
-} from '../../gen5/hook.ts'
+import type { Gen5Hook, LiveChoice, LiveHook, RunReport } from '../../gen5/hook.ts'
 import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5/live-plan.ts'
 import { liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
 import { answerAt, readPicks } from '../../gen5/menu.ts'
@@ -28,6 +21,7 @@ import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { DiscChoice } from './disc-option.ts'
 import { LiveFollow } from './live-follow.ts'
+import { progressOf, type Running } from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
@@ -60,15 +54,6 @@ export interface LiveDeps {
   chose?: (choice: LiveChoice) => void
   /** The page's option for the disc of a film set, read at each start (#182). */
   disc: () => DiscChoice
-}
-
-/** The run in hand: the entry, a round, or a close; a menu's request and the log it stood on,
- * for the entry the battle's as the entry began. */
-interface Running {
-  kind: 'entry' | 'round' | 'close'
-  plan: RunPlan
-  request?: Protocol.Request | undefined
-  log: string
 }
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
@@ -310,29 +295,6 @@ class LivePlayer {
     } else this.answeredRqid = undefined
     this.step()
   }
-}
-
-/** Where `player` stands once the entry ended: at a menu, or playing blocks. */
-function playing(player: LivePlayer, builds: number): LiveProgress {
-  const { running } = player
-  const request = running?.request
-  if (running === undefined || request === undefined || !player.atPick(running)) {
-    return { phase: 'playing', builds }
-  }
-  const menu = menuOf(request)
-  return { phase: 'menu', builds, rqid: request.rqid, ...(menu && { menu }) }
-}
-
-/** Where `player` stands. */
-function progressOf(player: LivePlayer): LiveProgress {
-  const { stopped, running } = player
-  const { builds } = player.battle
-  if (stopped !== undefined) return { phase: 'stopped', stopped, builds }
-  if (player.ended) return { phase: 'ended', builds }
-  if (player.files === undefined) return { phase: 'loading', builds }
-  if (!player.begun) return { phase: 'waiting', builds }
-  if (running?.kind === 'entry') return { phase: 'entry', builds }
-  return playing(player, builds)
 }
 
 /** The page's live play; `load` runs when live play opens, `picked` once the dump is picked. */
