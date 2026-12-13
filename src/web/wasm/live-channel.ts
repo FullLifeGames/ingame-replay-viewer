@@ -5,12 +5,13 @@
 // The page writes a part's bytes into the area, then raises the written word. Between two frames
 // the worker copies the new bytes after the stream's held instructions and raises the stream
 // header's instructions length, which the interpreter reads again at the held end
-// (rom/gen3/README.md); it writes the close word into gReplayLive and mirrors the live block into
-// the words. DOM-free.
+// (rom/gen3/README.md); it writes the close word into gReplayLive and mirrors the live block and the
+// battle's outcome into the words. DOM-free.
 import { STREAM_OFFSET } from '../../gen3/stream/format.ts'
 import type { SlotDescription } from '../../patch/slot.ts'
 import type { GameModule } from './game.ts'
 import { closeMenu, END_NAMES, type Live, type LiveLayout, readLive, STATE_NAMES } from './live.ts'
+import { type Outcome, OUTCOMES, type ReadIds, readOutcome } from './reads.ts'
 
 /** The channel's words: what the page wrote and asked, what the worker took and saw. */
 const WORD = {
@@ -25,6 +26,7 @@ const WORD = {
   end: 5,
   slot: 6,
   tera: 7,
+  outcome: 8,
 } as const
 
 const AREA = 4 * Object.keys(WORD).length
@@ -96,9 +98,15 @@ export function readLiveMirror(live: SharedArrayBuffer): LiveMirror {
   }
 }
 
+/** The page's side: the battle's outcome as the worker saw it after the last frame; `none` until
+ * the game played the END. */
+export function readLiveOutcome(live: SharedArrayBuffer): Outcome {
+  return nameAt(OUTCOMES, Atomics.load(wordsOf(live), WORD.outcome))
+}
+
 /** The worker's side, called by the frame hook (game.ts) around its wait for the page. */
 export interface LiveSide {
-  /** Before the wait: mirrors the live block for the page. */
+  /** Before the wait: mirrors the live block and the outcome for the page. */
   beforeTick(module: GameModule): void
   /** After the wait: the new parts and the close word, for the next frame. */
   afterTick(module: GameModule): void
@@ -106,12 +114,13 @@ export interface LiveSide {
 
 /**
  * The worker's side of `live` for a module whose slot `slot` (replay-slot.json) describes, with
- * the live block's layout from replay_live.h.
+ * the live block's layout from replay_live.h and the outcome's ids from irv_wasm_read.h.
  */
 export function liveSide(
   live: SharedArrayBuffer,
   layout: LiveLayout,
   slot: SlotDescription,
+  ids: ReadIds,
 ): LiveSide {
   const words = wordsOf(live)
   let sentClose = 0
@@ -123,6 +132,7 @@ export function liveSide(
       Atomics.store(words, WORD.end, END_NAMES.indexOf(seen.end))
       Atomics.store(words, WORD.slot, seen.slot)
       Atomics.store(words, WORD.tera, seen.tera ? 1 : 0)
+      Atomics.store(words, WORD.outcome, OUTCOMES.indexOf(readOutcome(module, ids)))
     },
     afterTick: (module) => {
       takeParts(module, live, slot)

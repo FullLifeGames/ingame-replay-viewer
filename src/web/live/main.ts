@@ -137,7 +137,8 @@ function start(view: EmeraldView): void {
   wireDump(view, state)
   wireJoin(view, state, release, result)
   view.status(EMERALD.ready)
-  // The e2e reads where the player stands, what it handed out and the run's status.
+  // The browser runs read where the player stands, what it handed out, the run's status and the
+  // game's own outcome.
   Object.assign(window, {
     irvEmeraldLive: {
       progress: () => state.session.player.progress(),
@@ -146,6 +147,7 @@ function start(view: EmeraldView): void {
         const run = state.session.run()
         return run === undefined ? undefined : hookStatus(run)
       },
+      outcome: () => state.session.outcome(),
     },
   })
 }

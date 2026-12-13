@@ -10,15 +10,13 @@
 // prints what it compared and what it left out. The menus' frames go to <dir> as PNG, outside the
 // tracked tree. The module plays in a child of its own (`--play`) under the watch of
 // wasm-run-child.ts.
-import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { runnerImport } from 'vite'
 
-import { readMon, readOutcome, readReadIds } from '../src/web/wasm/reads.ts'
+import { readMon, readOutcome } from '../src/web/wasm/reads.ts'
 import { runCliAsync } from './rom-cli.ts'
-import { ROM_DIR } from './rom-config.ts'
 import { REPO_DIR } from './rom-paths.ts'
 import { wasmPaths } from './wasm-compile.ts'
 import type * as Dry from './wasm-live-dry.ts'
@@ -29,7 +27,6 @@ import { type ModuleFactory, playHook, readLiveLayouts, writeFrames } from './wa
 import { runPlace } from './wasm-run.ts'
 
 const USAGE = 'usage: node scripts/wasm-live.ts near|far|<seed> --out <dir>'
-const READS_HEADER = join(ROM_DIR, 'wasm', 'include', 'irv_wasm_read.h')
 
 const say = (line: string) => process.stderr.write(`wasm-live: ${line}\n`)
 
@@ -74,7 +71,7 @@ async function playHere({ name, seed, out }: Args): Promise<void> {
   say(`${name}: the dry run of seed ${String(seed)} gives ${String(dry.result.menus)} menus`)
   const { module } = runPlace(wasmPaths(REPO_DIR).out)
   const factory = ((await import(pathToFileURL(module).href)) as { default: ModuleFactory }).default
-  const ids = readReadIds(readFileSync(READS_HEADER, 'utf8'))
+  const layouts = readLiveLayouts()
   const start = performance.now()
   const frames = await playHook(
     factory,
@@ -82,11 +79,11 @@ async function playHere({ name, seed, out }: Args): Promise<void> {
       stream: run.stream,
       step: (view, game) =>
         run.step(view, {
-          mon: (side, slot) => readMon(game, ids, side, slot),
-          outcome: () => readOutcome(game, ids),
+          mon: (side, slot) => readMon(game, layouts.reads, side, slot),
+          outcome: () => readOutcome(game, layouts.reads),
         }),
     },
-    readLiveLayouts(),
+    layouts,
   )
   writeFrames(out, frames)
   for (const line of report(run.result)) say(`${name}: ${line}`)

@@ -26,6 +26,7 @@ import {
   readProgress,
   readProgressLayout,
 } from '../src/web/wasm/progress.ts'
+import { type ReadIds, readReadIds } from '../src/web/wasm/reads.ts'
 import { ROM_DIR } from './rom-config.ts'
 import type { Frame } from './rom-shot-probes.ts'
 import { PROGRESS_HEADER_PATH } from './rom-shot-run.ts'
@@ -38,12 +39,15 @@ export type ModuleFactory = (hooks: ModuleHooks) => Promise<GameModule>
 export interface LiveLayouts {
   readonly progress: ProgressLayout
   readonly live: LiveLayout
+  /** The ids of what the module reads for the host (irv_wasm_read.h). */
+  readonly reads: ReadIds
 }
 
 export function readLiveLayouts(): LiveLayouts {
   return {
     progress: readProgressLayout(readFileSync(PROGRESS_HEADER_PATH, 'utf8')),
     live: readLiveLayout(readFileSync(join(ROM_DIR, 'include', 'replay_live.h'), 'utf8')),
+    reads: readReadIds(readFileSync(join(ROM_DIR, 'wasm', 'include', 'irv_wasm_read.h'), 'utf8')),
   }
 }
 
@@ -130,7 +134,7 @@ export async function playHook(
   })
   const slot = writeStream(game, hook.stream)
   const channel = createLiveShared(liveRoom(slot, hook.stream))
-  run.live = { channel, side: liveSide(channel, layouts.live, slot) }
+  run.live = { channel, side: liveSide(channel, layouts.live, slot, layouts.reads) }
   writeKeyInput(game.HEAPU16, 0)
   try {
     game._AgbMain()

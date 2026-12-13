@@ -10,9 +10,11 @@ import {
   liveRoom,
   type LiveMirror,
   readLiveMirror,
+  readLiveOutcome,
 } from '../wasm/live-channel'
 import type { Sound } from '../wasm/audio-opener'
 import { readStatus } from '../wasm/protocol'
+import type { Outcome } from '../wasm/reads'
 import { type Built, type Run, startRun, stopRun, watchRun } from '../wasm/run'
 import type { GameChannel } from './emerald-play'
 
@@ -50,6 +52,7 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
   return {
     channel,
     run: (): Run | undefined => run,
+    outcome: (): Outcome => (live === undefined ? 'none' : readLiveOutcome(live)),
     stop: (): void => {
       if (run !== undefined) stopRun(run)
     },

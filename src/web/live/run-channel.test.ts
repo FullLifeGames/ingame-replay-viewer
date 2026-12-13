@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import liveHeader from '../../../rom/gen3/include/replay_live.h?raw'
+import readsHeader from '../../../rom/gen3/wasm/include/irv_wasm_read.h?raw'
 import type { SlotDescription } from '../../patch/slot'
+import type { GameModule } from '../wasm/game'
+import { readLiveLayout } from '../wasm/live'
 import { createShared, writeStatus } from '../wasm/protocol'
-import { partsWritten } from '../wasm/live-channel'
+import { liveSide, partsWritten } from '../wasm/live-channel'
+import { readReadIds } from '../wasm/reads'
 import { type Built, type Picked, type Run, startRun, stopRun, watchRun } from '../wasm/run'
 import { runChannel } from './run-channel'
 
@@ -71,6 +76,21 @@ describe('the channel of an Emerald run', () => {
     const done = { done: 1, total: 1, turn: 1, error: 0, finished: true, playing: false }
     writeStatus(RUN.control, 5, done)
     expect(channel.finished()).toBe(true)
+  })
+
+  it('shows the module’s outcome as the worker mirrors it, and none before a run', () => {
+    const { channel, outcome } = opened()
+    expect(outcome()).toBe('none')
+    channel.start(STREAM)
+    const layout = readLiveLayout(liveHeader)
+    const ids = readReadIds(readsHeader)
+    const module = {
+      HEAPU8: new Uint8Array(layout.size),
+      _IrvWasm_Live: () => 0,
+      _IrvWasm_Outcome: () => ids.outcomes.nearWon,
+    } as unknown as GameModule
+    liveSide(picked().live, layout, BUILT.slot, ids).beforeTick(module)
+    expect(outcome()).toBe('nearWon')
   })
 
   it('passes on the run’s failure and stops the run', () => {

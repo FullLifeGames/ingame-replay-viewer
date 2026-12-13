@@ -32,6 +32,7 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
       return {
         channel,
         run: () => run,
+        outcome: () => (over ? 'farWon' : 'none'),
         stop: () => {
           stopped += 1
         },
@@ -55,6 +56,22 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
 }
 
 describe('a session of the Emerald page (#193)', () => {
+  it('hands on the outcome of its game, and none without a game (#194)', () => {
+    const { session, finish } = sessionAt()
+    expect(session.outcome()).toBe('none')
+    finish()
+    expect(session.outcome()).toBe('farWon')
+    const unopened = newSession({
+      say: () => undefined,
+      chose: () => undefined,
+      open: () => {
+        throw new Error('no dump was picked')
+      },
+      failed: () => undefined,
+    })
+    expect(unopened.outcome()).toBe('none')
+  })
+
   it('is active while its battle plays', () => {
     expect(sessionAt().session.active()).toBe(true)
   })

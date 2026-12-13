@@ -8,10 +8,11 @@ import type { GameModule } from './game.ts'
 
 const HEADER = 'irv_wasm_read.h'
 const MON_VALUES = ['species', 'hp', 'maxHp', 'status', 'level'] as const
-const OUTCOMES = ['none', 'nearWon', 'farWon', 'tie'] as const
+/** The outcomes, by the names of the header's defines. */
+export const OUTCOMES = ['none', 'nearWon', 'farWon', 'tie'] as const
 
 type MonValue = (typeof MON_VALUES)[number]
-type Outcome = (typeof OUTCOMES)[number]
+export type Outcome = (typeof OUTCOMES)[number]
 
 export interface ReadIds {
   what: Record<MonValue, number>
