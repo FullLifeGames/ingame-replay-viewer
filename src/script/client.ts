@@ -82,12 +82,28 @@ class SteadySide extends Side {
 
   /**
    * Refuses a Pokémon that takes `entry` of Team Preview while another entry that has appeared
-   * shows it by the same name and details: two alike, which no later line tells apart.
+   * shows it by the same name and details: two alike, which no later line tells apart. It plays as
+   * its own team member (#199) where the log allows: Team Preview shows the whole team, each one
+   * alike fainted or stands in place, no member can have Illusion in the log's generation to show
+   * a Pokémon a second time, and the client does not drop one of two alike under the Species Clause.
    */
   private refuseAlike(details: Details, entry: Pokemon): void {
-    const alike = (member: Pokemon) =>
-      member !== entry && Boolean(member.searchid) && identityOf(member) === identityOf(details)
-    if (details.searchid && this.team.some(alike)) throw new AlikeInTeam()
+    const alike = this.team.filter(
+      (member) =>
+        member !== entry && Boolean(member.searchid) && identityOf(member) === identityOf(details),
+    )
+    if (!details.searchid || alike.length === 0) return
+    const settled = alike.every((member) => member.fainted || this.active.includes(member))
+    const shown = this.team.length >= this.totalPokemon
+    if (!settled || !shown || this.battle.speciesClause || this.mayPose()) throw new AlikeInTeam()
+  }
+
+  /** Whether a member of the team can have Illusion in the log's generation. */
+  private mayPose(): boolean {
+    const { species } = this.battle.gen
+    return this.team.some((member) =>
+      Object.values(species.get(member.speciesForme)?.abilities ?? {}).includes('Illusion'),
+    )
   }
 
   /**
