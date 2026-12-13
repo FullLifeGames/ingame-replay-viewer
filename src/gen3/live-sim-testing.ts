@@ -16,7 +16,11 @@ export function setOf(name: string, moves: readonly string[], level = 100): Poke
   return { ...set, nature: 'Hardy', gender: '', evs: stats, ivs, level }
 }
 
-/** A battle of `format` with the connections of both players. */
+/** The seed of the simulator's rolls, as Showdown writes it. */
+type Seed = `${number},${number},${number},${number}`
+
+/** A battle of `format` with the connections of both players. The same teams, choices and `seed`
+ * give the same battle, so no scene of a spec hangs on a roll. */
 export class Gen9Game {
   readonly live: Record<Player, LiveBattle> = { p1: NO_BATTLE, p2: NO_BATTLE }
   /** Each message as the player's connection received it, oldest first. */
@@ -24,11 +28,15 @@ export class Gen9Game {
   private readonly battle: Battle
   private requests = 0
 
-  constructor(teams: Readonly<Record<Player, PokemonSet[]>>, format = 'gen9customgame') {
+  constructor(
+    teams: Readonly<Record<Player, PokemonSet[]>>,
+    format = 'gen9customgame',
+    seed: Seed = '1,2,3,4',
+  ) {
     const send = (type: string, data: string | string[]) => {
       this.send(type, [data].flat().join('\n'))
     }
-    this.battle = new Battle({ formatid: format as ID, send })
+    this.battle = new Battle({ formatid: format as ID, seed, send })
     this.battle.setPlayer('p1', { name: 'Alice', team: teams.p1 })
     this.battle.setPlayer('p2', { name: 'Bob', team: teams.p2 })
     this.battle.sendUpdates()
