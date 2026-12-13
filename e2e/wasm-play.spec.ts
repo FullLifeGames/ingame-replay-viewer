@@ -2,10 +2,10 @@
 // build's rule and skips without it or without the build outputs. It plays the hand-made battle
 // at 1x, switches it to 2x and back while it runs (#50), plays a short window of 994052 at 1x and
 // at 2x (#43), and plays 994052 at fast. It reads the run's status through the page's test hook
-// (wasm-hook.ts) and checks the tick rule's pace at 1x and 2x on both streams. A slower window
-// passes when its pace clears the floor once the time the game worker waited for a core is taken
-// out (the kernel's account, scripts/web-sched.ts), and its report line names the pace, the
-// corrected pace and the load (scripts/web-pace.ts, #130, #166). The game's sound plays at 1x
+// (wasm-hook.ts) and checks the pace at 1x and 2x on both streams: the page's own, from the log of
+// its asks (asks.ts), and the game's, which the time its worker waited for a core can excuse (the
+// kernel's account, scripts/web-sched.ts). Its report line names both paces and the load
+// (scripts/web-pace.ts, #130, #166, #201). The game's sound plays at 1x
 // and 2x and stays silent at fast; the test counts the samples that pass the audio ring and
 // measures their loudness. A second Start press during the build, which a route holds open until
 // the press, finds Start disabled, so one run starts, and at END the page leaves fast for 1x. A
@@ -21,6 +21,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { OUTPUT_NAMES } from '../scripts/rom-outputs.ts'
 import { buildPaths } from '../scripts/rom-paths.ts'
 import { WASM_BUILD_STEPS } from '../scripts/wasm-link.ts'
+import { watchAsks } from './asks.ts'
 import { frame } from './frames.ts'
 import { labelOf, startsWith } from './page-text.ts'
 import {
@@ -171,6 +172,7 @@ test('the viewer plays hand-made and 994052 at 1x and 2x, switches the speed whi
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   const handMade = await handMadeBytes()
+  await watchAsks(page)
 
   await page.goto('/')
   expect(await page.evaluate('[isSecureContext, crossOriginIsolated]')).toEqual([true, true])
