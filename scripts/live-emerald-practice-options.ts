@@ -5,8 +5,9 @@ import { parseArgs } from 'node:util'
 
 import { parseClient, type RealClient } from './gen5-live-practice-driver.ts'
 
-/** The seed of the near side's picks and of the foe's. */
-export const DEFAULT_SEED = 7
+/** The seed of the near side's picks and of the foe's: with it the foe lets the Choice Band's holder
+ * last its first turn, so the locked move comes (the spec counts it). */
+export const DEFAULT_SEED = 5
 /** A whole battle takes 10 to 35 minutes at the game's own pace. */
 const MINUTES = 70
 

@@ -18,14 +18,16 @@ function foeAnswers(game: Gen9Game, random: () => number): void {
   if (!game.offer('p2', bare(pickChoice(request, random) ?? ''))) game.offer('p2', 'default')
 }
 
-/** The kinds of the acts of a whole battle of the two sample teams, with `tera` for a Tera. */
+/** The kinds of the acts of a whole battle of the two sample teams, with `tera` for a Tera. Both
+ * sides pick by `seed`, as in the run; the server's rolls are the simulator's. */
 function scenesOf(seed: number, rolls: number): Set<string> {
   const teams = { p1: [...GEN9_TEAM_A], p2: [...GEN9_TEAM_B] }
   const game = new Gen9Game(teams, 'gen9ou', `${String(rolls) as `${number}`},2,3,4`)
-  const foe = seededRandom(rolls + 1_000)
+  const foe = seededRandom(seed)
   const actor = practiceActor(seed)
   const seen = new Set<string>()
-  game.choose('team 1', 'team 1')
+  game.offer('p1', 'team 1')
+  foeAnswers(game, foe)
   while (game.winner === undefined) {
     const { request } = game.live.p1
     if (game.waitsFor('p1') && request !== undefined) {
@@ -44,7 +46,7 @@ describe('the near side’s picks of the run through the add-on (#194)', () => {
     const want = ['move', 'tera', 'switch', 'forced', 'bag', 'locked']
     const whole = Array.from({ length: 12 }, (_, rolls) => scenesOf(DEFAULT_SEED, rolls + 1))
     const full = whole.filter((seen) => want.every((scene) => seen.has(scene)))
-    expect(full.length).toBeGreaterThanOrEqual(10)
+    expect(full.length).toBeGreaterThanOrEqual(11)
   })
 
   it('terastallize at the first menu, which opens the action and the move menu', () => {
