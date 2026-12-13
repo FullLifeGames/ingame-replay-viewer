@@ -65,6 +65,43 @@ describe.each(SEEN_BY)('a disguised Zoroark that fainted, seen by $near', ({ nea
   })
 })
 
+describe.each(SEEN_BY)('a double with two faints, seen by $near', ({ near, side }) => {
+  // Scene (R46): Bob's disguised Zoroark faints on the left as Dragonite, then Weezing on the
+  // right; Alice's move finds both places empty and the log names "p2: Zoroark". Showdown aims
+  // at the first empty place, which holds Dragonite's entry.
+  const faints = [
+    '|move|p2a: Dragonite|Memento|p1a: Regice',
+    '|faint|p2a: Dragonite',
+    '|move|p2b: Weezing|Memento|p1a: Regice',
+    '|faint|p2b: Weezing',
+  ]
+  const build = (fainted: readonly string[], move: string) =>
+    buildBattleScript(
+      [
+        ...START.slice(0, 1),
+        '|gametype|doubles',
+        ...START.slice(1),
+        '|start',
+        '|switch|p1a: Regice|Regice|100/100',
+        '|switch|p1b: Steelix|Steelix, M|100/100',
+        '|switch|p2a: Dragonite|Dragonite, M|100/100',
+        '|switch|p2b: Weezing|Weezing, M|100/100',
+        ...fainted,
+        move,
+      ].join('\n'),
+      near,
+    )
+
+  it.each([
+    { order: 'the right one last', fainted: faints },
+    { order: 'the left one last', fainted: [...faints.slice(2), ...faints.slice(0, 2)] },
+  ])('aims at the left place, with $order', ({ fainted }) => {
+    const script = build(fainted, '|move|p1b: Steelix|Ice Beam|p2: Zoroark|[notarget]')
+
+    expect(script.events.at(-1)).toMatchObject({ target: { side, index: 0, position: 'left' } })
+  })
+})
+
 describe.each(SEEN_BY)('Heal Bell for a Pokémon whose disguise stands, seen by $near', (seen) => {
   // Scene: Bob's Blissey is paralysed on the bench while his Zoroark stands as Blissey.
   const cured = (name: string) => {

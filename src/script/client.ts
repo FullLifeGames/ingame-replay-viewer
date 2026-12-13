@@ -19,6 +19,13 @@ export function teamIndexOf(pokemon: Pokemon): number {
   return index
 }
 
+/** The Pokémon that fainted last in each place of a side, by place; absent where none fainted. */
+const faintedIn = new WeakMap<Side, (Pokemon | undefined)[]>()
+
+/** The Pokémon that fainted last in each place of `side`, by place (#199). */
+export const faintedPlacesOf = (side: Side): readonly (Pokemon | undefined)[] =>
+  faintedIn.get(side) ?? []
+
 /** The species each entry first showed, which a later `|detailschange|` does not overwrite. */
 const shown = new WeakMap<Pokemon, string>()
 
@@ -53,6 +60,13 @@ export class AlikeInTeam extends Error {
  * the old one's place.
  */
 class SteadySide extends Side {
+  override faint(pokemon: Pokemon, slot = pokemon.slot): void {
+    const places = faintedIn.get(this) ?? []
+    places[slot] = pokemon
+    faintedIn.set(this, places)
+    super.faint(pokemon, slot)
+  }
+
   override addPokemon(details: Details, replaceSlot = -1): Pokemon {
     const index = replaceSlot >= 0 ? replaceSlot : this.entryOf(details)
     const size = this.team.length + (index >= 0 ? 0 : 1)

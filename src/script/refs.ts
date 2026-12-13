@@ -6,7 +6,7 @@ import type { StatusName } from '@pkmn/data'
 import { toID } from '@pkmn/dex'
 import { Protocol } from '@pkmn/protocol'
 
-import { teamIndexOf } from './client'
+import { faintedPlacesOf, teamIndexOf } from './client'
 import { ScriptError } from './errors'
 import { placeOf, POSITIONS } from './places'
 import type { Effect, HpFraction, PlacedRef, Player, Side } from './types'
@@ -149,18 +149,24 @@ export function refIfAny(
 
 /**
  * The team member a move aims at. A move at an empty slot names the Pokémon that fainted there, and
- * a disguised Zoroark by its own name. The battle script knows it by its disguise, as the side's
- * last one to faint.
+ * a disguised Zoroark by its own name. The battle script knows it by its disguise. Showdown aims at
+ * the side's first empty place, left before right, so the target is the Pokémon that fainted last
+ * in it (#199).
  */
 export function targetOf(
   battle: Battle,
   ident: string | undefined,
   at: number,
 ): PlacedRef | undefined {
-  const last = sideOffField(battle, ident ?? '')?.lastPokemon
-  return ident !== undefined && last?.fainted && !memberOffField(battle, ident)
-    ? refInSlot(last, ident, at)
-    : refIfAny(battle, ident, at)
+  const side = sideOffField(battle, ident ?? '')
+  if (ident === undefined || side === undefined || memberOffField(battle, ident)) {
+    return refIfAny(battle, ident, at)
+  }
+  const fainted = faintedPlacesOf(side)
+  const place = side.active.findIndex((standing, i) => !standing && fainted[i]?.fainted)
+  const pokemon = fainted[place] ?? side.lastPokemon
+  if (place !== -1 && pokemon) return refInPlace(pokemon, place, at)
+  return pokemon?.fainted ? refInSlot(pokemon, ident, at) : refIfAny(battle, ident, at)
 }
 
 /** The side a side ident names (`p1: A Welcome Guest`). */
