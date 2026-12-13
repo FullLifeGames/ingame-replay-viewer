@@ -4,15 +4,14 @@ import { join } from 'node:path'
 
 import type { Page } from '@playwright/test'
 
-import { REPO_DIR } from '../scripts/rom-paths.ts'
-import { replayFile } from '../scripts/rom-shot-replays.ts'
+import { REPLAY_DIR, replayFile } from '../scripts/rom-shot-replays.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { replayLabel } from '../src/web/label.ts'
 
 /** The replay label the status lines name the test replay `id` by, from its own JSON (#90). */
 export function labelOf(id: string): string {
   const file = replayFile(id.slice(id.lastIndexOf('-') + 1))
-  const path = join(REPO_DIR, 'test', 'fixtures', 'replays', file)
+  const path = join(REPLAY_DIR, file)
   const replay = readReplay(JSON.parse(readFileSync(path, 'utf8')))
   return replayLabel(replay.id, replay)
 }

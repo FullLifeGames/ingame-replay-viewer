@@ -190,3 +190,24 @@ What the figures show against #104's criteria:
 - **The underruns stay open.** Without a hold the fix counts no underrun in the 2 s after END at fast, where the base counts 1 in each run. The criterion asks for a quiet machine, and no run was quiet. The fix's second run counted 1 underrun later, in the phase "after".
 
 The quiet run for the underruns waited for the end of stage 8 of wave 6 (27.11.2026) and did not run: when it came up, the 1-minute load average stood at 4.43, above the bar of 2.0, so the criterion stays open.
+
+## After END the counters still climb (#200)
+
+A tester who read the progress line after END found skips and dry spells at 0 before END and in the thousands after it, and took the end for the cause.
+
+The likely cause is the run's speed. The tester's run probably played at fast, which writes no sound, so the counters had nothing to count. We did not see the tester's run: a probe of ours at fast showed the same counters. At END the page goes to 1x with sound, and from then on every hitch counts for the first time.
+
+A screenshot makes the hitches. It holds the page's animation frames for 400 to 650 ms. The game waits for its grant, and the ring holds 0.2 s at most, so each such gap counts one dry spell. The next ask pays the owed frames at once. That burst passes the latency cap, and the worklet skips 8,400 to 18,800 samples. The log pairs them: `[500 ms, 1 spell]`, then `[17 ms, 17812 skipped]`.
+
+A screenshot is not needed for it. On a loaded machine (1.6 to 3.5 load per core) the page counted these figures since END, in the headless shell and in full Chromium:
+
+| Since END               | Headless shell | Full Chromium |
+| ----------------------- | -------------- | ------------- |
+| 3 s after END           | 134,226 / 2    | 17,066 / 0    |
+| 8 s more, no screenshot | 262,104 / 4    | 174,596 / 7   |
+| after 4 full-page shots | 442,724 / 8    | 357,196 / 20  |
+| after 4 canvas shots    | 677,734 / 15   | 487,100 / 27  |
+
+Each cell reads skipped samples / dry spells. No log of ours holds the phase "after" on a quiet machine. The table above counts 0 skips in its "at" phase at each speed, and its "after" rows at 1x and 2x ran loaded.
+
+The counters are right, so the page does not stop counting after END: that would hide real gaps from a tester. A reading of them after END names the screenshots and the load first.

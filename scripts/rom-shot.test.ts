@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { buildPaths, REPO_DIR } from './rom-paths.ts'
 import {
   missingThatFails,
+  namesToPlay,
   parseRunArgs,
   parseShotArgs,
   planStreams,
@@ -72,6 +73,13 @@ describe('the arguments of rom:shots with a lane’s stream (#128)', () => {
     expect(parseRunArgs([])).toEqual({ names: ['994052'], lane: undefined })
   })
 
+  it('plays no default replay beside a lane alone, and the names beside a lane with names (#201)', () => {
+    const lane = { file, scenes: undefined }
+    expect(namesToPlay([], lane)).toEqual([])
+    expect(namesToPlay(['two-turn'], lane)).toEqual(['two-turn'])
+    expect(namesToPlay([], undefined)).toEqual(['994052'])
+  })
+
   it('refuse a name as the names alone do', () => {
     expect(() => parseRunArgs(['--stream', file, 'gen3ou-994052'])).toThrow(
       '"gen3ou-994052" is neither a test replay id',
@@ -114,11 +122,33 @@ describe('the doubles among the test replays (#160)', () => {
 describe('every test replay (wasm:run --all, #66)', () => {
   const files = ['gen2ou-2718267553.json', 'smogtours-gen3ou-994052.json', 'README.md']
 
-  it('follows the named streams, each test replay once, in the order of the files', () => {
+  it('follows the named streams, our own and then each test replay once, in the order of the files', () => {
     expect(withEveryTestReplay(['hand-made', '994052'], files)).toEqual([
       'hand-made',
       '994052',
+      'send-outs',
+      'two-turn',
       '2718267553',
+    ])
+  })
+
+  it('plays our own streams first, then each test replay, when none is named (#201)', () => {
+    expect(withEveryTestReplay([], files)).toEqual([
+      'hand-made',
+      'send-outs',
+      'two-turn',
+      '2718267553',
+      '994052',
+    ])
+  })
+
+  it('puts a named stream first and plays it once (#201)', () => {
+    expect(withEveryTestReplay(['two-turn'], files)).toEqual([
+      'two-turn',
+      'hand-made',
+      'send-outs',
+      '2718267553',
+      '994052',
     ])
   })
 

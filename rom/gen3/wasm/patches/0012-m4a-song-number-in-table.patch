@@ -20,18 +20,20 @@ diff --git a/src/m4a.c b/src/m4a.c
  
  extern const u8 gCgb3Vol[];
  
-@@ -107,6 +110,10 @@ void m4aSoundMain(void)
+@@ -107,6 +110,12 @@ void m4aSoundMain(void)
  
  void m4aSongNumStart(u16 n)
  {
 +#ifdef IRV_WASM
++    // The hits of Phantom Force and Shadow Force pass a pan as the song, 0xFFC0. The GBA reads the
++    // player from unmapped space there and plays nothing; past the module's memory the read traps.
 +    if (n > LAST_PHONEME_SONG)
 +        return;
 +#endif
      const struct MusicPlayer *mplayTable = gMPlayTable;
      const struct Song *songTable = gSongTable;
      const struct Song *song = &songTable[n];
-@@ -117,6 +124,10 @@ void m4aSongNumStart(u16 n)
+@@ -117,6 +126,10 @@ void m4aSongNumStart(u16 n)
  
  void m4aSongNumStartOrChange(u16 n)
  {
@@ -42,7 +44,7 @@ diff --git a/src/m4a.c b/src/m4a.c
      const struct MusicPlayer *mplayTable = gMPlayTable;
      const struct Song *songTable = gSongTable;
      const struct Song *song = &songTable[n];
-@@ -153,6 +164,10 @@ static void UNUSED m4aSongNumStartOrContinue(u16 n)
+@@ -153,6 +166,10 @@ static void UNUSED m4aSongNumStartOrContinue(u16 n)
  
  void m4aSongNumStop(u16 n)
  {

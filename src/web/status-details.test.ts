@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { countsShown, endedLine, replayDetail, replaySummaryLine, runningLine } from './status'
+import {
+  countsShown,
+  endedLine,
+  replayDetail,
+  replaySummaryLine,
+  runningLine,
+  progressHidden,
+} from './status'
 
 /** 994052's replay label (label.ts), which every status line names it by (#90). */
 const LABEL = 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)'
@@ -50,6 +57,42 @@ describe('the counts under "Details"', () => {
 
   it('gives none while nothing is picked and no run has counts', () => {
     expect(countsShown(undefined, { summary: undefined })).toBe('')
+  })
+})
+
+// #200: after a stop, the old run's counts and progress describe nothing a new pick plays.
+describe('the counts after a stop', () => {
+  const RUNNING = { instructions: 461, streamBytes: 8346 }
+  const PICKED = { instructions: 512, streamBytes: 9120 }
+  const stopped = { summary: RUNNING, failure: 'The game stopped' }
+
+  it("gives the new pick's counts", () => {
+    expect(countsShown(PICKED, stopped)).toBe('512 instructions, 9120 bytes of instruction stream.')
+  })
+
+  it("keeps the stopped run's counts while its own replay is shown", () => {
+    expect(countsShown(RUNNING, stopped)).toBe(
+      '461 instructions, 8346 bytes of instruction stream.',
+    )
+  })
+
+  it("keeps the pick's counts for a stopped run of the test hook", () => {
+    expect(countsShown(PICKED, { summary: undefined, failure: 'x' })).toBe(
+      '512 instructions, 9120 bytes of instruction stream.',
+    )
+  })
+
+  it("still keeps the run's counts after a pick during a run that did not stop", () => {
+    expect(countsShown(PICKED, { summary: RUNNING, failure: undefined })).toBe(
+      '461 instructions, 8346 bytes of instruction stream.',
+    )
+  })
+
+  it('empties the progress line for a stopped run while another pick shows', () => {
+    expect(progressHidden(stopped, PICKED)).toBe(true)
+    expect(progressHidden(stopped, RUNNING)).toBe(false)
+    expect(progressHidden(stopped, undefined)).toBe(false)
+    expect(progressHidden({ summary: RUNNING, failure: undefined }, PICKED)).toBe(false)
   })
 })
 

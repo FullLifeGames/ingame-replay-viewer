@@ -2,17 +2,19 @@
 // made here, never a dump. A wrong file of US Emerald's size, picked just before the user's US
 // Emerald, is refused only after the game began: its late answer leaves the running game's
 // status line alone. That test reads the user's US Emerald by the build's rule and skips without
-// it or without the module, as do the tests of Restart. A wrong file picked during the run leaves
-// the game playing on at its frames with no dry spell in its sound, and Restart then plays the last
-// dump that passed. Before any run, Restart after a wrong file refuses, as Start does. A file of
-// another size is refused before the page reads a byte of it, so a large file of another game
-// costs no read and no hash.
+// it or without the module, as do the tests of Restart. Ten wrong files picked during the run
+// leave the game playing on, and its sound has no more dry spells with a pick than without one,
+// pair by pair (scripts/web-spell-pairs.ts, #201). Restart then plays the last dump that passed.
+// Before any run, Restart after a wrong file refuses, as Start does. A file of another size is
+// refused before the page reads a byte of it, so a large file of another game costs no read and
+// no hash.
 import { truncateSync, writeFileSync } from 'node:fs'
 
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { loadBuildConfig } from '../scripts/rom-config.ts'
 import { WASM_BUILD_STEPS } from '../scripts/wasm-link.ts'
+import { judgeSpellPairs, type SpellPair } from '../scripts/web-spell-pairs.ts'
 import { labelOf } from './page-text.ts'
 import { guardRequests } from './requests.ts'
 import { DUMP, missingForModule, report, status as runStatus, waitFor } from './wasm-hook.ts'
@@ -111,10 +113,57 @@ test("a wrong file's late refusal leaves the running game's status line alone", 
   expect(requests).toEqual([])
 })
 
+/** The pairs of stretches with and without a pick, and the least length of a stretch. */
+const PAIRS = 10
+const STRETCH_MS = 2_000
+
+/** The dry spells of a stretch in which `act` runs, and how long it took. */
+async function spellsDuring(page: Page, length: number, act: () => Promise<void>) {
+  const before = await waitFor(page, () => true, 1_000)
+  const start = performance.now()
+  await act()
+  await page.waitForTimeout(Math.max(0, length - (performance.now() - start)))
+  const after = await waitFor(page, () => true, 1_000)
+  expect(after.frame).toBeGreaterThan(before.frame)
+  expect(after.audio.state).toBe('running')
+  return { spells: after.audio.underruns - before.audio.underruns, ms: performance.now() - start }
+}
+
+/**
+ * Picks each of `files` while the game plays and waits for its refusal, each beside a stretch as
+ * long without a pick. The two change places from pair to pair, so a load that grows or falls
+ * favours neither.
+ */
+async function pickInPairs(page: Page, files: readonly string[]): Promise<SpellPair[]> {
+  const pairs: SpellPair[] = []
+  let length = STRETCH_MS
+  const picked = async (file: string) => {
+    const { spells, ms } = await spellsDuring(page, length, async () => {
+      // The pick clears the refusal before it, so the line that follows is this file's own.
+      await page.getByLabel(DUMP_INPUT).setInputFiles(file)
+      await expect(page.getByRole('status')).toHaveText(REFUSAL, { timeout: 60_000 })
+    })
+    // A refusal that takes longer than a stretch on a loaded machine makes the next ones as long.
+    length = Math.max(length, ms)
+    return spells
+  }
+  const alone = async () => (await spellsDuring(page, length, () => Promise.resolve())).spells
+  for (const [index, file] of files.entries()) {
+    if (index % 2 === 0) {
+      const pick = await picked(file)
+      pairs.push({ pick, control: await alone() })
+    } else {
+      const control = await alone()
+      pairs.push({ pick: await picked(file), control })
+    }
+  }
+  return pairs
+}
+
 // The tester's finding 1 of #165: Restart after a refused pick showed the refusal again and
 // played nothing; it restarts the run with the dump that passed, as the mGBA page does. The
-// review's U3: the refusal of a file of US Emerald's size, read and hashed during the run, stalls
-// no frame and opens no gap in the sound.
+// review's U3: the refusal of a file of US Emerald's size, read and hashed during the run, opens no
+// gap in the sound. The machine's own gaps fall on a stretch without a pick as often (#201).
 test('a wrong file picked during the run leaves the game playing, and Restart plays the dump that passed', async ({
   page,
   baseURL,
@@ -139,21 +188,19 @@ test('a wrong file picked during the run leaves the game playing, and Restart pl
   // Three seconds in, past the start, whose sound fills the ring first.
   const before = await waitFor(page, (run) => run.frame >= 180, 60_000)
 
-  // A file on disk, as a visitor picks one: a buffer would travel to the page through the
-  // test's own channel and cost the page's main thread a copy that no pick costs.
-  const wrong = testInfo.outputPath('not-emerald.gba')
-  writeFileSync(wrong, '')
-  truncateSync(wrong, SIZE)
-  await page.getByLabel(DUMP_INPUT).setInputFiles(wrong)
-  await expect(status).toHaveText(REFUSAL, { timeout: 60_000 })
-  const refused = await waitFor(page, () => true, 1_000)
-  const played = await waitFor(page, (run) => run.frame > refused.frame + 60, 60_000)
-  const underruns = [before, refused, played].map((run) => run.audio.underruns).join(', ')
-  const frames = [before, refused, played].map((run) => run.frame).join(', ')
-  report({ stream: 'smogtours-gen3ou-994052', frames, underruns })
-  expect(refused.frame).toBeGreaterThan(before.frame)
-  expect(played.audio.state).toBe('running')
-  expect(played.audio.underruns).toBe(before.audio.underruns)
+  // Files on disk, as a visitor picks them: a buffer would travel to the page through the test's
+  // own channel and cost the page's main thread a copy that no pick costs. Each has a name of its
+  // own, since the browser fires no change for the file that is picked already.
+  const wrong = Array.from({ length: PAIRS }, (_, index) => {
+    const path = testInfo.outputPath(`not-emerald-${String(index)}.gba`)
+    writeFileSync(path, '')
+    truncateSync(path, SIZE)
+    return path
+  })
+  const pairs = await pickInPairs(page, wrong)
+  const spells = judgeSpellPairs(pairs)
+  report({ stream: 'smogtours-gen3ou-994052', spells: spells.line })
+  expect(spells.passes, spells.line).toBe(true)
   await page.getByRole('button', { name: 'Restart' }).click()
   await expect(status).toHaveText(`Running ${FIRST_LABEL}.`, { timeout: 60_000 })
   const after = await waitFor(page, (run) => run.runs.started > before.runs.started, 60_000)
