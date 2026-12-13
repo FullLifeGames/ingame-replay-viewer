@@ -8,10 +8,11 @@
 // Plain Node loads this module with the run scripts, so it imports no value from src/ (whose imports
 // lack extensions); the request's rules are in gen5-live-double-game.ts, which Vite's runner loads.
 
+import { gridKeys } from '../src/gen5/live-grid.ts'
 import type { Button } from '../src/gen5/macro.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type { PlacePick } from '../src/live/answer.ts'
-import { gridKeys, gridTap, POKEMON, SHIFT, type Tap } from './gen5-live-keys.ts'
+import { gridTap, POKEMON, SHIFT, type Tap } from './gen5-live-keys.ts'
 
 /** What the player presses for one Pokémon of a double. A move names its place in the Pokémon's
  * own list and the plate it aims at; a switch the party slot that comes in and the place it
@@ -33,15 +34,6 @@ export interface DoubleOption {
   readonly choice: string
   readonly picks: readonly PlacePick[]
   readonly game: DoubleGame
-}
-
-/** The target screen's plate for Showdown's `target`: above are the foe's places as the screen
- * shows them, its second one on the left, below the player's own places. A move that takes no
- * target confirms on the first plate. */
-export function plateOf(target: number | undefined): number {
-  if (target === undefined) return 0
-  if (target > 0) return target === 1 ? 1 : 0
-  return target === -1 ? 2 : 3
 }
 
 /** The keys back to the first Pokémon's first screen from the deepest page. */

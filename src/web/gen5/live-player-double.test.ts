@@ -103,6 +103,23 @@ describe('livePlayer in a double', () => {
     expect(live.choices()).toEqual([])
   })
 
+  // Scene: the left Pokémon's first move is Helping Hand, which refuses the upper left plate; the
+  // close presses its second move (#199, F1), and the right Pokémon its first.
+  it('closes the first menu with a move that the left Pokémon can aim', async () => {
+    const helper = bulky('Togekiss', 'Helping Hand', 'Air Slash')
+    const teams = { ...TEAMS, p1: [helper, ...TEAMS.p1.slice(0, 1), ...TEAMS.p1.slice(2)] }
+    const { plans, turn } = await atFirstMenu(teams)
+    turn('move 2 1, move 1 1')
+    const keys = plans
+      .at(-1)
+      ?.steps.flatMap((step) => (step.kind === 'press' ? step.buttons : []))
+      .join(' ')
+    const home = 'X Up Up Left'
+    const left = `X Up A ${home} Right A ${home} A`
+    const right = `X Up A ${home} A ${home} A`
+    expect(keys).toBe(`${'B '.repeat(8)}${left} ${right}`)
+  })
+
   it('sets the PP of both before the next menu', async () => {
     const { plans, turn, pick, end } = await atFirstMenu()
     pick(fight('Dragon Claw', FAR_0), fight('Air Slash', FAR_0))

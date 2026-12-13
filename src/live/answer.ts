@@ -86,7 +86,7 @@ function leadReason({ side }: RequestOf<'team'>, { kind, slot }: PlayerPick) {
 }
 
 /** How many places of the side `request` asks about. */
-function placesOf(request: Protocol.Request): number {
+export function placesOf(request: Protocol.Request): number {
   if (request.requestType === 'move') return request.active.length
   return request.requestType === 'switch' ? request.forceSwitch.length : 1
 }
@@ -155,6 +155,13 @@ export function aimsAt({ active }: RequestOf<'move'>, place: number, slot: numbe
   const move = active[place]?.moves[slot]
   const kind = move !== undefined && 'target' in move ? move.target : undefined
   return aimsOf(kind, place, active.length)
+}
+
+/** Whether the move in `slot` of the request's `place` aims at the ally alone: Helping Hand, the
+ * moves that cannot take the user's own place. */
+export function aimsAtAllyOnly(request: RequestOf<'move'>, place: number, slot: number): boolean {
+  const aims = aimsAt(request, place, slot)
+  return aims.length > 0 && aims.every((aim) => aim < 0 && aim !== -(place + 1))
 }
 
 /** `target` where the request takes no such one for the move that `pick` names. */

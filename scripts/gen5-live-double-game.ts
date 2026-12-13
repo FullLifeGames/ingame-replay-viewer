@@ -8,7 +8,8 @@ import { forcedPlaces } from '../src/gen5/live-round.ts'
 import type { PlacePick } from '../src/live/answer.ts'
 import { allPicks } from '../src/live/draw.ts'
 import { gameOf } from './gen5-live-acts.ts'
-import { type DoubleGame, type DoubleOption, type PlaceGame, plateOf } from './gen5-live-double.ts'
+import { plateOf } from '../src/gen5/live-grid.ts'
+import { type DoubleGame, type DoubleOption, type PlaceGame } from './gen5-live-double.ts'
 
 /** The game's presses for `picks` of the Pokémon at each place of `request`. */
 export function gameOfDouble(request: Protocol.Request, picks: readonly PlacePick[]): DoubleGame {

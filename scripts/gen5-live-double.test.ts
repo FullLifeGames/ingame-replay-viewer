@@ -3,13 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import { member, requestLine } from '../src/live/testing.ts'
-import {
-  DOUBLE_BACK,
-  type DoubleGame,
-  doubleKeys,
-  doubleTaps,
-  plateOf,
-} from './gen5-live-double.ts'
+import { DOUBLE_BACK, type DoubleGame, doubleKeys, doubleTaps } from './gen5-live-double.ts'
 import { doubleOptions, gameOfDouble } from './gen5-live-double-game.ts'
 
 const shown = (id: string, target: string) => ({ move: id, id, pp: 8, maxpp: 8, target })
@@ -40,13 +34,6 @@ const text = (keys: readonly string[]) => keys.join(' ')
 const names = (taps: readonly { name: string }[]) => taps.map(({ name }) => name).join(' ')
 
 // Scene: the live run's player presses Black 2's double menus, which ask for each Pokémon in turn.
-describe('the double’s plates', () => {
-  it('counts the target screen’s four plates, the foe’s row mirrored', () => {
-    expect([1, 2, -1, -2].map(plateOf)).toEqual([1, 0, 2, 3])
-    expect(plateOf(undefined)).toBe(0)
-  })
-})
-
 describe('doubleKeys', () => {
   it('presses a move, then its target, for each Pokémon in turn', () => {
     const game: DoubleGame = {

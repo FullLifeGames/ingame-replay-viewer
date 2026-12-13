@@ -5,6 +5,7 @@
 // screen is the lower half of the picture inside the canvas. scripts/gen5-live.ts presses them.
 import type { Page } from '@playwright/test'
 
+import { gridKeys } from '../src/gen5/live-grid.ts'
 import type { Button } from '../src/gen5/macro.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 
@@ -14,12 +15,6 @@ export interface GamePick {
   readonly kind: 'move' | 'switch'
   readonly place: number
 }
-
-/** The keys from place 0 of a grid of two columns, as the moves and the party stand. */
-export const gridKeys = (place: number): Button[] => [
-  ...Array.from({ length: Math.floor(place / 2) }, () => 'Down' as const),
-  ...(place % 2 === 1 ? (['Right'] as const) : []),
-]
 
 /** The keys that lead to `pick` in `menu`, one at a time: X wakes the cursor and does nothing
  * else, Up and Left lead to a screen's first button, and a party Pokémon's own page stands on

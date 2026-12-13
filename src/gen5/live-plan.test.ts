@@ -145,4 +145,27 @@ describe('firstCloseRun', () => {
     expect(presses).toEqual([...back, ...each, ...each].map((key) => `press ${key}`))
     expect(named(plan.steps).slice(-2)).toEqual(['until closed', 'mark first-closed'])
   })
+
+  // Scene: the left Pokémon's first move only the ally can take; it presses its second move and
+  // the ally's plate, the right one its first move and the upper left plate.
+  it('presses each Pokémon’s own move and plate when the request names them', () => {
+    const first = [
+      { slot: 3, plate: 3 },
+      { slot: 0, plate: 0 },
+    ]
+    const plan = firstCloseRun(NUMBERS, ADAPTER, 'double', first)
+    const presses = named(plan.steps).filter((step) => step.startsWith('press'))
+    const home = ['X', 'Up', 'Up', 'Left']
+    const left = ['X', 'Up', 'A', ...home, 'Down', 'Right', 'A', ...home, 'Down', 'Right', 'A']
+    const right = ['X', 'Up', 'A', ...home, 'A', ...home, 'A']
+    const back = Array.from({ length: 8 }, () => 'B')
+    expect(presses).toEqual([...back, ...left, ...right].map((key) => `press ${key}`))
+  })
+
+  // Scene: one Pokémon left, so the game asks for one menu only; the chain presses once.
+  it('presses for one Pokémon alone when the request names one', () => {
+    const plan = firstCloseRun(NUMBERS, ADAPTER, 'double', [{ slot: 0, plate: 0 }])
+    const presses = named(plan.steps).filter((step) => step.startsWith('press'))
+    expect(presses).toHaveLength(8 + 3 + 5 + 5)
+  })
 })

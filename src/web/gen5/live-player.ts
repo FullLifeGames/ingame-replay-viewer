@@ -13,6 +13,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { Gen5Hook, LiveChoice, LiveHook, RunReport } from '../../gen5/hook.ts'
+import { firstPresses } from '../../gen5/live-first.ts'
 import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5/live-plan.ts'
 import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
@@ -159,7 +160,7 @@ class LivePlayer {
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin(files)
     else if (running === undefined) this.round(files)
-    else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files)
+    else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files, running)
   }
 
   /** `running`, its menu's request replaced by a new one for the same decision: Showdown sends
@@ -198,11 +199,11 @@ class LivePlayer {
     return now.log !== log || now.request?.rqid !== request?.rqid
   }
 
-  private close({ numbers }: Files): void {
+  private close({ numbers }: Files, { request }: Running): void {
     const { adapter, actions } = this
     const plan =
       actions === undefined
-        ? firstCloseRun(numbers, adapter, this.battle.style())
+        ? firstCloseRun(numbers, adapter, this.battle.style(), firstPresses(request))
         : closeRun(numbers, adapter, actions)
     this.queue({ kind: 'close', plan, log: this.battle.battle.log })
   }
@@ -270,7 +271,7 @@ class LivePlayer {
   private held(entry: Running, numbers: Bw2Numbers): void {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
     if (this.outrun(entry)) {
-      const plan = holdRun(numbers, this.adapter, this.battle.style())
+      const plan = holdRun(numbers, this.adapter, this.battle.style(), firstPresses(entry.request))
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
       return
     }
@@ -292,7 +293,7 @@ class LivePlayer {
     }
     const place = this.battle.style() === 'double' ? answer.place : undefined
     const round = { blocks: [], menu: menuOf(request), fill: this.fill(numbers, request) }
-    const print = refusalLine(answer.reason, place)
+    const print = refusalLine(answer.reason, place, round.menu === 'turn')
     const plan = roundRun(numbers, this.adapter, { ...round, print })
     this.queue({ kind: 'round', plan, request, log: this.battle.battle.log })
   }
