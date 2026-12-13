@@ -196,6 +196,16 @@ describe('two alike in Team Preview', () => {
     )
   })
 
+  // Scene: the log shows two of a team of six; Team Preview does not show the whole team.
+  it('refuses the second by name where Team Preview is off', () => {
+    const log = [
+      ...['|gen|7', ...preview('Blissey, F', 'Blissey, F', 'Skarmory, M'), '|teamsize|p2|6'],
+      ...['|start', FOE, ...second],
+    ]
+
+    expect(() => build(...log)).toThrow(AlikeRefusal)
+  })
+
   // Scene: the format has the Species Clause, which the client enforces by dropping one of two.
   it('refuses the second by name under the Species Clause', () => {
     const log = [...['|gen|7', CLAUSE, ...team, '|start', FOE], ...second]

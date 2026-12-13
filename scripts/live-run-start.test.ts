@@ -46,6 +46,7 @@ describe('the modules the run scripts load through the runner', () => {
     ['gen5-live-double-battle.ts', ['DoubleRun', 'DOUBLE_SEED', 'SCENES', 'LIVE_ROOM']],
     ['gen5-live-practice-picks.ts', ['practicePick', 'practicePrng', 'PracticeBattle']],
     ['live-teams.ts', ['packedTeams', 'foeTeam']],
+    ['live-emerald-practice-picks.ts', ['hasEnded']],
   ])(
     '%s',
     async (file, names) => {

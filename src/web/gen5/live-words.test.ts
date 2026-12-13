@@ -51,6 +51,13 @@ describe('the lines Black 2 prints', () => {
     )
   })
 
+  // Scene: the right Pokémon of a double has no pick at a turn's menu; nobody is sent in there.
+  it('word a turn’s empty place as a move or a switch, a forced list’s as a send-in', () => {
+    expect(refusalLine('none', 1, true)).toBe('Right Pokemon: Pick a move or a Pokemon.')
+    expect(refusalLine('none', 1)).toBe('Right Pokemon: Pick a Pokemon to send in.')
+    expect(refusalLine('fainted', 0, true)).toBe(refusalLine('fainted', 0))
+  })
+
   // Scene: the player picked a choice-locked Pokémon's other move, which Showdown refuses itself.
   it("print Showdown's own refusal without its bracket", () => {
     expect(showdownLine("[Invalid choice] Can't move: Starmie's Hydro Pump is disabled")).toBe(

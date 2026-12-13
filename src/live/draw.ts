@@ -4,7 +4,7 @@
 // own. No game's rule: `aimsAt` and `answerAll` hold them.
 import type { Protocol } from '@pkmn/protocol'
 
-import { aimsAt, answerAll, type PlacePick } from './answer.ts'
+import { aimsAt, answerAll, type PlacePick, placesOf } from './answer.ts'
 
 const SLOTS = [0, 1, 2, 3, 4, 5]
 const PASS: PlacePick = { kind: 'pass' }
@@ -13,10 +13,7 @@ const PASS: PlacePick = { kind: 'pass' }
 export type Sample = <T>(list: readonly T[]) => T
 
 /** Whether `request` asks for more than one place of the player's side. */
-export function isDouble(request: Protocol.Request): boolean {
-  if (request.requestType === 'move') return request.active.length > 1
-  return request.requestType === 'switch' && request.forceSwitch.length > 1
-}
+export const isDouble = (request: Protocol.Request): boolean => placesOf(request) > 1
 
 /** Every pick that may answer for `place`. */
 export function placePicks(request: Protocol.Request, place: number): PlacePick[] {

@@ -195,34 +195,16 @@ function routesOf(truth: Truth, steps: readonly Step[]): { routes: Route[]; sure
   return { routes, sure }
 }
 
-/** What a request lists of a member that tells it from one of its name; a forme can change the
- * stats and Transform the moves, so they choose between ways and refuse none. */
-const traitsOf = ({ details, baseAbility, stats, maxhp, moves }: RequestMon): string[] =>
-  [details, baseAbility, stats, maxhp, moves].map((trait) => JSON.stringify(trait))
-
-/** How many traits of `party` are those of the members in `order`. */
-function likeness({ members }: Truth, order: readonly number[], party: readonly RequestMon[]) {
-  return order.reduce((sum, who, at) => {
-    const [own, listed] = [members[who], party[at]]
-    if (own === undefined || listed === undefined) return sum
-    const traits = traitsOf(own.mon)
-    return sum + traitsOf(listed).filter((trait, i) => trait === traits[i]).length
-  }, 0)
-}
-
-/** The route that fits the request's `party`: its names in their order, then the traits, then the
- * HP of the send-ins; the HP alone with no party. */
+/** The route that fits the request's `party`: its names in their order, then the HP of the
+ * send-ins; the HP alone with no party. */
 function bestOf(truth: Truth, routes: readonly Route[], party?: readonly RequestMon[]): Route {
   const named = ({ order }: Route) =>
     party === undefined || order.every((who, at) => truth.members[who]?.name === party[at]?.name)
-  const [best] = routes
-    .filter(named)
-    .map((route) => ({ route, like: party ? likeness(truth, route.order, party) : 0 }))
-    .sort((a, b) => b.like - a.like || b.route.fits - a.route.fits)
+  const [best] = routes.filter(named).sort((a, b) => b.fits - a.fits)
   if (best === undefined) {
     throw new Error('Showdown lists your party in an order the log does not give')
   }
-  return best.route
+  return best
 }
 
 /** The truth after `battle`'s log and request, from the truth before them; undefined while the log

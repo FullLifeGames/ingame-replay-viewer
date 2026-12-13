@@ -97,6 +97,12 @@ const REFUSALS: Readonly<Record<PlaceReason, string>> = {
 /** The player's places in a double, as the bottom screen shows them. */
 const PLACES = ['Left Pokemon: ', 'Right Pokemon: ']
 
-/** The line for a pick with no answer; in a double it names the Pokemon at `place`. */
-export const refusalLine = (reason: PlaceReason, place?: number): string =>
-  `${place === undefined ? '' : (PLACES[place] ?? '')}${REFUSALS[reason]}`
+/** The reasons whose words differ at a turn's menu, where no one is sent in. */
+const TURN_REFUSALS: Partial<Record<PlaceReason, string>> = {
+  none: 'Pick a move or a Pokemon.',
+}
+
+/** The line for a pick with no answer; in a double it names the Pokemon at `place`, and a turn's
+ * menu (`turn`) gives its own words where the pick is a move or a switch. */
+export const refusalLine = (reason: PlaceReason, place?: number, turn = false): string =>
+  `${place === undefined ? '' : (PLACES[place] ?? '')}${(turn ? TURN_REFUSALS[reason] : undefined) ?? REFUSALS[reason]}`
