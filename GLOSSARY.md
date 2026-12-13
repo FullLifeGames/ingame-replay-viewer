@@ -285,7 +285,7 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Emerald since #193, with Gen 9 singles and Team Preview.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview.
 _Avoid_: online mode, reverse mode
 
 **Part**:
@@ -397,6 +397,12 @@ _Avoid_: unknown Pokémon, hidden member
 **Party order**:
 The order of a side's Pokémon in a Gen 5 replay's party: the members by the line that first shows them, their first switch-in or the end of a disguise that reveals them, then the ones never shown, in team order. The game sends the first slot out first, so the replay's lead leads. A live battle fixes its parties at the first menu (#177): the player's in the order of Showdown's request, the foe's with its lead first, then in Team Preview's order. Both orders then swap each Pokémon sent in to the front, as the game does.
 _Avoid_: team order, preview order (Team Preview's order is another)
+
+**Near truth**:
+The player's real party order in a live battle, kept from the log and each request. The log can hide it: it names Illusion's disguise instead of the Zoroark, and gives two Pokémon alike one name. The request lists the real party, so the page waits for it where the log leaves two members open (#199).
+
+**Two alike**:
+Two Pokémon of one team with the same species and details, which the log calls by one name. A replay or a live battle plays them as two members where Team Preview shows the whole team, the format has no Species Clause and no member can have Illusion.
 
 **Mon ID**:
 The number Black 2's battle gives each Pokémon in it, by its side and its party slot. The game's server commands name a Pokémon by it.
