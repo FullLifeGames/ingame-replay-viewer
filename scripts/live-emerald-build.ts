@@ -53,10 +53,12 @@ async function buildEmeraldPage(outDir: string): Promise<void> {
 }
 
 /** Builds the page for the server when the game's outputs are there; else says what is missing and
- * how to build it, and returns false so the server goes on with Black 2 alone. */
+ * how to build it, and returns false so the server goes on with Black 2 alone; a build that fails
+ * does the same. */
 export async function prepareEmerald(
   folders: EmeraldFolders,
   say: (line: string) => void,
+  buildPage: (outDir: string) => Promise<void> = buildEmeraldPage,
 ): Promise<boolean> {
   const missing = missingEmerald(folders)
   if (missing.length > 0) {
@@ -66,6 +68,12 @@ export async function prepareEmerald(
     )
     return false
   }
-  await buildEmeraldPage(folders.page)
+  try {
+    await buildPage(folders.page)
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error)
+    say(`live: Emerald is not served: its page did not build (${why}). Black 2 plays as before.`)
+    return false
+  }
   return true
 }

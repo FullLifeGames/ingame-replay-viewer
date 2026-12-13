@@ -70,4 +70,30 @@ describe('preparing Emerald for the server', () => {
     expect(said[0]).toContain(MODULE_BUILD_STEPS)
     expect(said[0]).toContain('Black 2')
   })
+
+  it('says why the page did not build, and serves Black 2 alone', async () => {
+    const all = folders('built')
+    for (const dir of [all.rom, all.wasm]) mkdirSync(dir, { recursive: true })
+    for (const [dir, name] of [
+      [all.rom, 'irv-emerald.bps'],
+      [all.rom, 'replay-slot.json'],
+      [all.wasm, 'irv-emerald.js'],
+      [all.wasm, 'irv-emerald-wasm.bps'],
+    ] as const) {
+      writeFileSync(join(dir, name), 'x')
+    }
+    const said: string[] = []
+    const failing = () => Promise.reject(new Error('no such input'))
+    expect(await prepareEmerald(all, (line) => said.push(line), failing)).toBe(false)
+    expect(said).toEqual([
+      'live: Emerald is not served: its page did not build (no such input). Black 2 plays as before.',
+    ])
+    let built: string | undefined
+    const ok = (dir: string) => {
+      built = dir
+      return Promise.resolve()
+    }
+    expect(await prepareEmerald(all, () => undefined, ok)).toBe(true)
+    expect(built).toBe(all.page)
+  })
 })
