@@ -5,8 +5,9 @@
 // `CancelerPreAnimActivations`, `CancelerMoveAnimation`). Then it tells each Pokémon hit to its end,
 // its faint included, in the order of the battlers (`MoveEndNextTarget`), and the user's own lines
 // after the last. Those not hit tell so in the game's steps (spread-unhit.ts), and a disguised
-// target's end of Illusion and faint stay with its own lines (#203). The translation walks the events in that order. The engine tests of
-// rom/gen3/test/replay_spread.c ("Replay: engine: …") pin it.
+// target's end of Illusion and faint stay with its own lines (#203). The translation walks the
+// events in that order. The engine tests of rom/gen3/test/replay_spread.c ("Replay: engine: …")
+// pin it.
 import { toID } from '@pkmn/dex'
 
 import type { BattleScript, ScriptEvent } from '../../script/events'

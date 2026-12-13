@@ -87,11 +87,14 @@ describe('the targets a spread move does not hit', () => {
     ])
   })
 
-  it('keep the order of a line they cannot place', () => {
-    // A miss that names no target has no slot, so the groups beside it keep the log's order.
+  it('come before a miss that names no target', () => {
     const lines = ['|-immune|p2a: Tyranitar', PROTECTED('p2b: Zapdos')]
 
-    expect(linesOf('|-miss|p1a: Dugtrio', ...lines)).toHaveLength(3)
+    expect(linesOf('|-miss|p1a: Dugtrio', ...lines)).toEqual([
+      PROTECTED_RIGHT,
+      NO_EFFECT_LEFT,
+      "Dugtrio's attack missed!",
+    ])
   })
 })
 
