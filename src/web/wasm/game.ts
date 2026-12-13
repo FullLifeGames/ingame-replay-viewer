@@ -25,6 +25,10 @@ export interface GameModule {
   _IrvWasm_Progress(): number
   /** gReplayLive, the live block (live.ts). */
   _IrvWasm_Live(): number
+  /** One value of a party's Pokémon, by the ids of irv_wasm_read.h (reads.ts). */
+  _IrvWasm_PartyValue(side: number, slot: number, what: number): number
+  /** The battle's outcome once END has set it (reads.ts). */
+  _IrvWasm_Outcome(): number
 }
 
 /**

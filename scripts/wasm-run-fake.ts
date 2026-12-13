@@ -78,6 +78,8 @@ export function fakeModule(script: Script, layout = LAYOUT, limit = 20000): Fake
       _IrvWasm_Slot: () => SLOT,
       _IrvWasm_Progress: () => PROGRESS,
       _IrvWasm_Live: () => LIVE,
+      _IrvWasm_PartyValue: () => 0,
+      _IrvWasm_Outcome: () => 0,
       _AgbMain: () => {
         slotAtStart = memory.slice(SLOT, SLOT + SLOT_LAYOUT.size)
         for (let frame = 1; frame <= limit; frame++) {

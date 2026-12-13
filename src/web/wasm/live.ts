@@ -1,7 +1,7 @@
 // The live block that the interpreter keeps in gReplayLive (rom/gen3/include/replay_live.h): its
 // layout read from the header's defines, one reading of it from memory, and the page's one write,
 // the close word. DOM-free, as progress.ts.
-import { readNumberDefine } from './defines.ts'
+import { readNumberDefine, readNumberDefines } from './defines.ts'
 
 interface LiveOffsets {
   menu: number
@@ -40,22 +40,12 @@ export interface Live {
   tera: boolean
 }
 
-const define = (headerText: string, name: string) =>
-  readNumberDefine(headerText, 'replay_live.h', name)
-
-function readNames<K extends string>(
-  headerText: string,
-  group: string,
-  names: readonly K[],
-): Record<K, number> {
-  const entries = names.map((name) => [name, define(headerText, `${group}_${name.toUpperCase()}`)])
-  return Object.fromEntries(entries) as Record<K, number>
-}
+const HEADER = 'replay_live.h'
 
 export function readLiveLayout(headerText: string): LiveLayout {
   return {
-    size: define(headerText, 'REPLAY_LIVE_SIZE'),
-    offsets: readNames(headerText, 'REPLAY_LIVE_OFFSET', [
+    size: readNumberDefine(headerText, HEADER, 'REPLAY_LIVE_SIZE'),
+    offsets: readNumberDefines(headerText, HEADER, 'REPLAY_LIVE_OFFSET', [
       'menu',
       'close',
       'state',
@@ -63,8 +53,8 @@ export function readLiveLayout(headerText: string): LiveLayout {
       'slot',
       'tera',
     ] as const),
-    states: readNames(headerText, 'REPLAY_LIVE_STATE', STATE_NAMES),
-    ends: readNames(headerText, 'REPLAY_LIVE_END', END_NAMES),
+    states: readNumberDefines(headerText, HEADER, 'REPLAY_LIVE_STATE', STATE_NAMES),
+    ends: readNumberDefines(headerText, HEADER, 'REPLAY_LIVE_END', END_NAMES),
   }
 }
 
