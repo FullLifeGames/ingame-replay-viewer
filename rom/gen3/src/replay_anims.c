@@ -52,9 +52,12 @@ static const struct ReplayAnim sAnims[] =
     // Attract's hearts, B_ANIM_STATUS_INFATUATION, as BattleScript_MoveUsedIsInLove and
     // BattleScript_CuteCharmActivates play them (#146).
     [REPLAY_ANIM_INFATUATION]         = { REPLAY_ANIM_KIND_VOLATILE, VOLATILE_INFATUATION },
+    // The confusion's animation, B_ANIM_STATUS_CONFUSION, as BattleScript_MoveUsedIsConfused and
+    // BattleScript_ConfusionAfterRampage play it (#198).
+    [REPLAY_ANIM_CONFUSION]           = { REPLAY_ANIM_KIND_VOLATILE, VOLATILE_CONFUSION },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_INFATUATION + 1, ReplayAnimsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_CONFUSION + 1, ReplayAnimsCoverTheFormat);
 
 // ANIM: the animation on the side's mon; the op ends when the controller has played it.
 bool32 Replay_OpAnim(const volatile u8 *operands, u32 step)
