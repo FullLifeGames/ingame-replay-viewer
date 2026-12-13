@@ -2,7 +2,6 @@
 // the player's `GameChannel`. The run begins when the player hands it the stream's first part;
 // the player writes parts and the close word at any time, and reads the live block as the worker
 // mirrored it after the last frame (live-channel.ts).
-import type { RunFailure } from '../wasm/failures'
 import {
   appendPart,
   askClose,
@@ -12,9 +11,11 @@ import {
   readLiveMirror,
 } from '../wasm/live-channel'
 import type { Sound } from '../wasm/audio-opener'
+import { RunFailure } from '../wasm/failures'
 import { readStatus } from '../wasm/protocol'
 import { type Built, type Run, startRun, stopRun, watchRun } from '../wasm/run'
 import type { GameChannel } from './emerald-play'
+import { gameOver, REFUSED_LINE } from './game-over'
 
 /** The live block before the worker's first frame. */
 const IDLE_MIRROR: LiveMirror = { menu: 0, state: 'idle', end: 'none', slot: 0, tera: false }
@@ -31,6 +32,7 @@ export interface RunChannelDeps {
 export function runChannel({ built, sound, failed }: RunChannelDeps) {
   let live: SharedArrayBuffer | undefined
   let run: Run | undefined
+  let refused = false
   const channel: GameChannel = {
     start: (stream) => {
       // The buffer exists before the run does, since the player appends again at once.
@@ -45,7 +47,16 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
       if (live !== undefined) askClose(live, menu)
     },
     mirror: () => (live === undefined ? IDLE_MIRROR : readLiveMirror(live)),
-    finished: () => run !== undefined && readStatus(run.control).finished,
+    finished: () => {
+      if (run === undefined || !gameOver(run)) return false
+      // A refused part leaves the game on its refusal screen: that is a failed run, told once.
+      if (!refused && readStatus(run.control).error !== 0) {
+        refused = true
+        run.failure = REFUSED_LINE
+        failed(new RunFailure({ kind: 'stopped', line: REFUSED_LINE }))
+      }
+      return true
+    },
   }
   return {
     channel,

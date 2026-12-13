@@ -1,22 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SlotDescription } from '../../patch/slot'
+import { RunFailure } from '../wasm/failures'
 import { createShared, writeStatus } from '../wasm/protocol'
 import { partsWritten } from '../wasm/live-channel'
 import { type Built, type Picked, type Run, startRun, stopRun, watchRun } from '../wasm/run'
+import { REFUSED_LINE } from './game-over'
 import { runChannel } from './run-channel'
 
 // The run is a fake: run.ts starts a worker, which no spec has.
 vi.mock('../wasm/run', () => ({ startRun: vi.fn(), stopRun: vi.fn(), watchRun: vi.fn() }))
 
 const control = () => createShared(2).control
-const RUN = { failure: undefined, control: new Int32Array(control()) } as Run
+const fresh = (): Run => ({ failure: undefined, control: new Int32Array(control()) }) as Run
+let RUN = fresh()
 const STREAM = new Uint8Array(10)
 const BUILT = { slot: { capacity: 30 } as SlotDescription } as Built
 const SOUND = { reason: 'silent for the spec', words: '' }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  RUN = fresh()
   vi.mocked(startRun).mockReturnValue(RUN)
 })
 
@@ -71,6 +75,32 @@ describe('the channel of an Emerald run', () => {
     const done = { done: 1, total: 1, turn: 1, error: 0, finished: true, playing: false }
     writeStatus(RUN.control, 5, done)
     expect(channel.finished()).toBe(true)
+  })
+
+  // Scene: the interpreter refused a part, stopped on its refusal screen and set `error`; it never
+  // reaches `finished`.
+  it('counts a refusal of the interpreter as a failed run, once', () => {
+    const { channel, failed } = opened()
+    channel.start(STREAM)
+    const refused = { done: 1, total: 2, turn: 1, error: 1, finished: false, playing: false }
+    writeStatus(RUN.control, 5, refused)
+    expect(channel.finished()).toBe(true)
+    expect(channel.finished()).toBe(true)
+    expect(failed).toHaveBeenCalledTimes(1)
+    const [failure] = failed.mock.calls[0] as [RunFailure]
+    expect(failure).toBeInstanceOf(RunFailure)
+    expect(failure.message).toBe(REFUSED_LINE)
+    expect(RUN.failure).toBe(REFUSED_LINE)
+  })
+
+  // Scene: the player pressed Join my battle again; the new run has its own status.
+  it('reports nothing for the next run', () => {
+    const { channel, failed } = opened()
+    channel.start(STREAM)
+    const quiet = { done: 0, total: 2, turn: 0, error: 0, finished: false, playing: true }
+    writeStatus(RUN.control, 6, quiet)
+    expect(channel.finished()).toBe(false)
+    expect(failed).not.toHaveBeenCalled()
   })
 
   it('passes on the run’s failure and stops the run', () => {
