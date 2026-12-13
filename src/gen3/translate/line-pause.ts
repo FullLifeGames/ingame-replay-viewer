@@ -5,8 +5,9 @@
 // `BattleScript_TerrainPrevents`, which pauses the same). The stream writes PAUSE short with lead 0
 // before such a line, as the Disguise pop-up writes its long one: no pop-up stands inside. The
 // game prints 32 frames after the pause starts and the stream 33 by the interpreter's count
-// (`Replay_Wait`, then the next op's own frame), the one frame #198's record holds. High Jump Kick's crash has no pause before
-// its line in the pinned script (`BattleScript_RecoilIfMiss`), and the stream writes none.
+// (`Replay_Wait`, then the next op's own frame), the one frame #198's record holds. High Jump
+// Kick's crash has no pause before its line in the pinned script (`BattleScript_RecoilIfMiss`), and
+// the stream writes none.
 // `scripts/gen3-line-pauses.test.ts` holds each row to the pinned tree.
 import { toID } from '@pkmn/dex'
 
