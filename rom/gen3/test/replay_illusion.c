@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "battle_util.h"
 #include "pokemon.h"
+#include "sprite.h"
 #include "test/battle.h"
 #include "test/replay_test.h"
 #include "constants/battle.h"
@@ -217,5 +218,62 @@ REPLAY_TEST("A mon with Illusion that a SWITCH_IN puts on the field shows no dis
         EXPECT_EQ(farMon->species, SPECIES_ZOROARK);
         EXPECT_EQ(gBattleStruct->illusion[farBattler].state, ILLUSION_OFF);
         EXPECT(GetIllusionMonPtr(farBattler) == NULL);
+    }
+}
+
+// #198: the redraw of the healthbox clears its name row and prints it again, so a redraw on a frame
+// that shows the box can show half a name (D10 of #146, replay_forms.c). ILLUSION_OFF hides the box
+// for one frame after its last animation and redraws it then. Zoroark behind a Latios on either
+// side: ops 0 to 2 send out, then the near end is op 3, the far SUBSTITUTE op 4 and its end op 5.
+#define NEAR_OFF_OP 3
+#define FAR_OFF_OP  5
+
+static void PlayBothIllusionsOff(void)
+{
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 0, SPECIES_LATIOS, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_ZOROARK, 100);
+    StartZoroarkAsLatios();
+    ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
+    ReplayStream_Volatile(REPLAY_SIDE_FAR, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+    ReplayStream_IllusionOff(REPLAY_SIDE_FAR, 1);
+}
+
+REPLAY_TEST("ILLUSION_OFF redraws the healthbox on a frame that hides it")
+{
+    STREAM
+    {
+        ReplayTest_WatchHealthboxes();
+        PlayBothIllusionsOff();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(NEAR_OFF_OP, REPLAY_SIDE_NEAR));
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(FAR_OFF_OP, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(NEAR_OFF_OP, REPLAY_SIDE_NEAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(FAR_OFF_OP, REPLAY_SIDE_FAR));
+        EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(NEAR_OFF_OP, REPLAY_SIDE_NEAR), 1);
+        EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(FAR_OFF_OP, REPLAY_SIDE_FAR), 1);
+    }
+}
+
+REPLAY_TEST("The healthboxes show the real mons after ILLUSION_OFF")
+{
+    STREAM
+    {
+        PlayBothIllusionsOff();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        u32 side;
+
+        EXPECT_EQ(nearMon->species, SPECIES_ZOROARK);
+        EXPECT_EQ(farMon->species, SPECIES_ZOROARK);
+        for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+        {
+            EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(side)]].invisible);
+            EXPECT(ReplayTest_IsHealthboxCurrent(side));
+        }
     }
 }

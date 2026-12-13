@@ -142,6 +142,14 @@ bool32 ReplayTest_HealthboxDrawnWhileShown(u32 op, u32 side);
 // The same for a frame whose OAM left the box out.
 bool32 ReplayTest_HealthboxDrawnWhileHidden(u32 op, u32 side);
 
+// The frames of op number op whose OAM left the watched healthbox of a side out.
+u32 ReplayTest_HealthboxHiddenFrames(u32 op, u32 side);
+
+// Called in THEN, in a test that does not call ReplayTest_WatchHealthboxes: whether the healthbox at
+// a position (REPLAY_POSITION_*) shows its party mon as it is now. It redraws the whole box and
+// compares its tiles before and after, so a box that kept an old name or level answers FALSE.
+bool32 ReplayTest_IsHealthboxCurrent(u32 position);
+
 // The key script of live play's tests (#191). Called in STREAM: the runner takes the next key of
 // keys, one for each REPLAY_TEST_KEY_GAP frames in which a CHOOSE menu is open and nothing changes
 // on the screen (no palette fade, no new callback, the player's controller waiting), and presses
