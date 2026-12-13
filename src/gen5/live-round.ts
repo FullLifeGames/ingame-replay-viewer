@@ -50,12 +50,21 @@ export function nearParty(
 
 /** A move's number in Gen 5 from a request's ID: Showdown adds the type to Hidden Power's ID and
  * the power to Return's, Frustration's and the active list's Hidden Power. */
-function moveNum(id: string): number | undefined {
-  return (gen5.moves.get(id) ?? gen5.moves.get(id.replace(/\d+$/, '')))?.num
+export const moveNum = (id: string): number | undefined =>
+  (gen5.moves.get(id) ?? gen5.moves.get(id.replace(/\d+$/, '')))?.num
+
+/** Whether `request` lists one move alone at the player's `place` that the Pokémon there does not
+ * know: "recharge" after Hyper Beam and its like, Struggle, or a move another one called. Black 2's
+ * menu cannot show it, so any move picked there stands for it (#199). */
+export function foreignMove(request: Protocol.MoveRequest, place: number): boolean {
+  const shown = request.active[place]?.moves ?? []
+  const known = (request.side.pokemon[place]?.moves ?? []).map(moveNum)
+  return shown.length === 1 && !known.includes(moveNum(shown[0]?.id ?? ''))
 }
 
 function movePick(request: Protocol.Request, move: number): PlayerPick | { reason: LiveReason } {
   if (request.requestType !== 'move') return { reason: 'other' }
+  if (foreignMove(request, FRONT_SLOT)) return { kind: 'move', slot: 0 }
   const shown = request.active[0]?.moves ?? []
   const slot = shown.findIndex(({ id }) => moveNum(id) === move)
   if (slot !== -1) return { kind: 'move', slot }

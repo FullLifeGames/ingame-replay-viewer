@@ -188,6 +188,32 @@ describe('a Zoroark of the player’s in front', () => {
   })
 })
 
+// Scene: Dragonite hit with Hyper Beam and must recharge. Showdown lists the one move "recharge",
+// which no Pokémon knows, and Black 2's menu holds Dragonite's own four.
+describe('the turn after Hyper Beam', () => {
+  const beamer = setOf('Dragonite', ['Roost', 'Hyper Beam', 'Outrage'])
+  const foes = ['Steelix', 'Blissey'].map((species) => setOf(species, ['Splash']))
+  const { game } = startedBattle({ p1: [beamer, setOf('Skarmory', ['Roost'])], p2: foes })
+  game.battle.choose('p1', 'move 2')
+  game.battle.choose('p2', 'move 1')
+  game.battle.sendUpdates()
+  const { request: next } = game.live.p1
+  const held = ['Dragonite', 'Skarmory']
+
+  it('answers any move pick with the recharge', () => {
+    if (next?.requestType !== 'move') throw new Error('p1 has no move to pick')
+    expect(next.active[0]?.moves.map(({ id }) => id)).toEqual(['recharge'])
+    for (const name of ['Roost', 'Hyper Beam', 'Outrage', 'Struggle']) {
+      const answer = liveAnswer(next, move(name), held)
+      expect(answer, name).toEqual({ choice: `move 1|${String(next.rqid)}` })
+    }
+    expect(liveAnswer(next, { kind: 'switch', slot: 1, place: 0 }, held)).toEqual({
+      reason: 'trapped',
+    })
+    expect(game.battle.choose('p1', 'move 1')).toBe(true)
+  })
+})
+
 describe('liveReady', () => {
   const { game } = startedBattle(LIVE_TEAMS)
   const seen = game.seen.p1

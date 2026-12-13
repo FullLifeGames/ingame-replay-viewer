@@ -6,7 +6,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import type { PRNG } from '@pkmn/sim'
 
-import { gen5 } from '../src/gen5/backend/names.ts'
+import { foreignMove, moveNum } from '../src/gen5/live-round.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import { answerTo, type PlayerPick } from '../src/live/answer.ts'
 import type { GamePick } from './gen5-live-keys.ts'
@@ -72,16 +72,19 @@ const PICKS: readonly PlayerPick[] = [0, 1, 2, 3, 4, 5].flatMap((slot): PlayerPi
     : [{ kind: 'switch', slot }],
 )
 
-/** A move's number from a request's ID, which may carry Hidden Power's type or Return's power. */
-const moveNum = (id: string) => (gen5.moves.get(id) ?? gen5.moves.get(id.replace(/\d+$/, '')))?.num
-
 /** The front's own moves by number, in the order the game holds them. */
 const knownOf = (request: Protocol.Request) =>
   (request.side?.pokemon[0]?.moves ?? []).map((id) => moveNum(id))
 
-/** The game's pick that leads to `pick`: a move by its place in the front's own list. */
+/** Whether the front must use a move it does not know, such as the recharge after Hyper Beam. */
+const mustUseForeign = (request: Protocol.Request) =>
+  request.requestType === 'move' && foreignMove(request, 0)
+
+/** The game's pick that leads to `pick`: a move by its place in the front's own list, the first one
+ * for a move the front does not know, which any move answers. */
 function gameOf(request: Protocol.Request, pick: PlayerPick): GamePick {
   if (pick.kind === 'switch') return { kind: 'switch', place: pick.slot }
+  if (mustUseForeign(request)) return { kind: 'move', place: 0 }
   const id = request.requestType === 'move' ? request.active[0]?.moves[pick.slot]?.id : undefined
   const place = id === undefined ? -1 : knownOf(request).indexOf(moveNum(id))
   if (place === -1) throw new Error(`the front's own list lacks move ${String(pick.slot + 1)}`)
@@ -106,7 +109,8 @@ export function optionsOf(request: Protocol.Request): Option[] {
 const lockedOf = (request: Protocol.Request) =>
   request.requestType === 'move' &&
   request.active[0]?.moves.length === 1 &&
-  knownOf(request).length > 1
+  knownOf(request).length > 1 &&
+  !mustUseForeign(request)
 
 /** The scene a pick from a menu shows. */
 export function sceneOf(menu: Menu, option: Option): Scene {
