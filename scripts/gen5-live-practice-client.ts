@@ -18,7 +18,7 @@ import { log } from './gen5-page.ts'
 import type { PackedTeam } from './live-teams.ts'
 
 /** The player's name in the run; the login stand-in refuses only Practice Foe's. */
-const PLAYER_NAME = 'Practice Player'
+export const PLAYER_NAME = 'Practice Player'
 /** Both clients keep their teams under this key, one team per line. */
 const TEAMS_KEY = 'showdown_teams'
 /** The client tab's size: a desktop's, since phones are out of scope. */
@@ -49,10 +49,16 @@ const KEY_LENGTH = 40
  * (`PSTeams.getKey` in src/client-main.ts at the pin). */
 export const teamKey = (team: PackedTeam): string => toID(team.name).slice(0, KEY_LENGTH) || '0'
 
+/** What both clients' objects share: the sender, and each battle room's log as its lines. */
+interface ClientObject {
+  send(text: string, room: string): void
+  rooms: Partial<Record<string, { battle?: { stepQueue: readonly string[] } }>>
+}
+
 /** What the client's window offers to `evaluate`; the scripts compile without the DOM types. */
 interface ClientScope {
-  app: { send(text: string, room: string): void; user: { get(key: 'name'): string } }
-  PS: { send(text: string, room: string): void; user: { name: string } }
+  app: ClientObject & { user: { get(key: 'name'): string } }
+  PS: ClientObject & { user: { name: string } }
   BattleFormats: Partial<Record<string, { name: string }>>
   localStorage: { getItem(key: string): string | null; setItem(key: string, v: string): void }
 }
@@ -72,6 +78,8 @@ export interface ClientFlow {
   readonly controls: string
   readonly send: (s: Page, text: string, room: string) => Promise<void>
   readonly name: (s: Page) => Promise<string>
+  /** The lines of the room's battle log as the client holds them, none without the battle. */
+  readonly log: (s: Page, room: string) => Promise<string[]>
 }
 
 /** The old client: Find a user, the user's Challenge, the format by its search, the team the
@@ -126,6 +134,17 @@ const sendThrough =
       [client, text, room] as const,
     )
 
+/** The log of a battle room in the client's own object. */
+const logThrough =
+  (client: 'app' | 'PS') =>
+  (s: Page, room: string): Promise<string[]> =>
+    s.evaluate(
+      ([c, r]) => [
+        ...((globalThis as unknown as ClientScope)[c].rooms[r]?.battle?.stepQueue ?? []),
+      ],
+      [client, room] as const,
+    )
+
 const FLOWS: Record<RealClient, ClientFlow> = {
   old: {
     cookies: [],
@@ -134,6 +153,7 @@ const FLOWS: Record<RealClient, ClientFlow> = {
     controls: '.battle-controls :is(button[name="chooseMove"], button[name="chooseSwitch"])',
     send: sendThrough('app'),
     name: (s) => s.evaluate(() => (globalThis as unknown as ClientScope).app.user.get('name')),
+    log: logThrough('app'),
   },
   new: {
     cookies: [NEW_CLIENT_COOKIE],
@@ -143,6 +163,7 @@ const FLOWS: Record<RealClient, ClientFlow> = {
     controls: '.battle-controls button.movebutton[data-cmd^="/move "]',
     send: sendThrough('PS'),
     name: (s) => s.evaluate(() => (globalThis as unknown as ClientScope).PS.user.name),
+    log: logThrough('PS'),
   },
 }
 

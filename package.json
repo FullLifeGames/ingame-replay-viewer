@@ -30,6 +30,7 @@
     "wasm:convert": "node scripts/wasm-convert.ts",
     "wasm:run": "node scripts/wasm-run.ts",
     "wasm:live": "node scripts/wasm-live.ts",
+    "live:emerald": "node scripts/live-emerald-practice.ts",
     "wasm:oracle": "node scripts/wasm-oracle.ts",
     "wasm:diff": "node scripts/wasm-diff.ts",
     "wasm:op-frames": "node scripts/op-frames.ts",

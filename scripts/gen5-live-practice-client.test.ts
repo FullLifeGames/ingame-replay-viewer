@@ -125,6 +125,20 @@ describe('the clients’ send and name', () => {
   })
 })
 
+// Scene: the battle ended, and the run reads the winner from the client's own log.
+describe('the clients’ battle log (#194)', () => {
+  it.each([
+    ['old', 'app'],
+    ['new', 'PS'],
+  ] as const)('reads the room’s lines from the %s client', async (kind, name) => {
+    const lines = ['|turn|9', '|win|Practice Foe']
+    vi.stubGlobal(name, { rooms: { 'battle-gen9ou-1': { battle: { stepQueue: lines } } } })
+    const { tab } = recordingTab()
+    await expect(clientFlow(kind).log(tab, 'battle-gen9ou-1')).resolves.toEqual(lines)
+    await expect(clientFlow(kind).log(tab, 'battle-gen9ou-2')).resolves.toEqual([])
+  })
+})
+
 // Scene: the client's room and its format search follow the sample team's format.
 describe('the format of the team', () => {
   it('matches the battle room of the format alone', () => {

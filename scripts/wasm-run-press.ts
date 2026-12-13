@@ -3,6 +3,7 @@
 // the two limits of such a run: its frames by its menus, and a stall. Each fault is a ChooseError.
 import { HOLD_FRAMES } from '../src/web/live/keys.ts'
 import { KEY } from '../src/web/wasm/keys.ts'
+import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
 import { type MenuKeys, type Pick, samePick, sayPick } from './wasm-run-choose-keys.ts'
 import type { Act, FrameView } from './wasm-run-hook.ts'
 import { STALL_FRAMES } from './wasm-run-watch.ts'
@@ -26,6 +27,13 @@ const RUN_FRAMES = { fixed: 4_000, menu: 2_000 } as const
 /** The most frames a run of `menus` menus may take. */
 export const frameLimit = (menus: number): number => RUN_FRAMES.fixed + RUN_FRAMES.menu * menus
 
+/** What the stall watch reads of a frame. */
+interface StallView {
+  readonly frame: number
+  readonly mirror: { readonly menu: number; readonly state: LiveMirror['state'] }
+  readonly progress: { readonly done: number }
+}
+
 /** The frames since the game last played something: an op, a menu's state, or a menu open. */
 export class StallWatch {
   private seen = ''
@@ -37,7 +45,7 @@ export class StallWatch {
   }
 
   /** Throws once nothing new came for the limit while no menu stood open. */
-  note({ frame, mirror, progress }: FrameView): void {
+  note({ frame, mirror, progress }: StallView): void {
     const { menu, state } = mirror
     const now = `${String(progress.done)} ${String(menu)} ${state}`
     if (now !== this.seen || state === 'open') {

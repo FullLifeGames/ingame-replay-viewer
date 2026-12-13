@@ -42,11 +42,13 @@ const LIVE_PATHS = {
   teams: join(import.meta.dirname, 'live-teams.ts'),
 }
 
-/** The built live pages of each user: gen5-serve.ts --live, the practice e2e, and a run. */
+/** The built live pages of each user: gen5-serve.ts --live, the practice e2e, a run in Black 2 and
+ * one in Emerald. */
 export const LIVE_FOLDERS = {
   serve: join(REPO_DIR, 'build', 'live'),
   e2e: join(REPO_DIR, 'build', 'live-e2e'),
   run: join(REPO_DIR, 'build', 'live-run'),
+  emeraldRun: join(REPO_DIR, 'build', 'live-emerald-run'),
 }
 /** How long the random player may take to get its name once Showdown listens. */
 const NAMED_MS = 30_000

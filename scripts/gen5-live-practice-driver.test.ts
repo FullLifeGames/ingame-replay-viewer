@@ -53,6 +53,11 @@ describe('showdownSetup', () => {
     expect(setup.header).toEqual({ practiceOrigin: STAND_IN })
   })
 
+  it('opens no socket of the page’s own for a built page (#194)', () => {
+    const { sockets } = showdownSetup('new', PAGE)
+    expect(sockets).toEqual(['ws://127.0.0.1:5192/showdown/websocket'])
+  })
+
   it('lets the old client reach its origin and its SockJS socket alone', () => {
     const setup = showdownSetup('old', PAGE, PAGE_SOCKET)
     expect(setup.origin).toBe(CLIENT)

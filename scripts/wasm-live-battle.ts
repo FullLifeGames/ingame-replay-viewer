@@ -56,6 +56,10 @@ function joined(parts: readonly Uint8Array[]): Uint8Array {
 /** The choice without its request's ID, which the server takes off before the simulator. */
 const withoutId = (choice: string): string => choice.replace(/\|.*$/, '')
 
+/** The turn a battle's log stands at, 0 before the first. */
+export const turnOf = (log: string): number =>
+  Number([...log.matchAll(/^\|turn\|(\d+)$/gm)].at(-1)?.[1] ?? 0)
+
 export class LiveDuel {
   /** The stream's first part, which the game starts with. */
   readonly stream: Uint8Array
@@ -118,8 +122,7 @@ export class LiveDuel {
 
   /** The battle's turn now. */
   get turn(): number {
-    const turns = [...this.sim.live.p1.log.matchAll(/^\|turn\|(\d+)$/gm)]
-    return Number(turns.at(-1)?.[1] ?? 0)
+    return turnOf(this.sim.live.p1.log)
   }
 
   party(side: Side): PartyNow {

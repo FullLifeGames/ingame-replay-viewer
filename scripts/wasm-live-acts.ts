@@ -2,7 +2,8 @@
 // seeded random picks that Showdown's request allows, as the random player of the practice battle
 // makes them, and two picks that have no answer, each once: the Bag at the second turn, and a move
 // the Choice Band locks, the first time the request shows one. A refusal opens the menu again, and
-// the next pick is an allowed one. The menu's keys name a member by its row in the request and its
+// the next pick is an allowed one. A run may steer its allowed picks by a wish
+// (live-emerald-practice-picks.ts). The menu's keys name a member by its row in the request and its
 // slot in the team, the game's own two orders.
 import type { Protocol } from '@pkmn/protocol'
 
@@ -24,16 +25,21 @@ export interface NearAct {
 const lockedPlace = ({ active }: Protocol.MoveRequest): number =>
   (active[0]?.moves ?? []).findIndex((move) => 'disabled' in move && move.disabled)
 
+/** The pick a run wants at a request, or none to leave it to chance. */
+export type Wish = (request: Protocol.Request) => PlayerPick | undefined
+
 export class NearActor {
   private turns = 0
   private lockTried = false
   private readonly team: readonly { readonly species: string }[]
   private readonly random: () => number
+  private readonly wish: Wish
 
   /** `team` is the species of each party slot. */
-  constructor(team: readonly string[], random: () => number) {
+  constructor(team: readonly string[], random: () => number, wish: Wish = () => undefined) {
     this.team = team.map((species) => ({ species }))
     this.random = random
+    this.wish = wish
   }
 
   /** The act for the menu that `request` opened. */
@@ -54,7 +60,7 @@ export class NearActor {
   }
 
   private allowed(request: Protocol.Request): NearAct {
-    const pick = allowedPick(request, this.random)
+    const pick = this.wish(request) ?? allowedPick(request, this.random)
     if (pick === undefined) throw new Error(`no pick for the request ${JSON.stringify(request)}`)
     return pick.kind === 'move'
       ? { kind: 'move', keys: moveKeys(pick.slot, pick.tera === true) }
