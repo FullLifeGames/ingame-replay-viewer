@@ -4,15 +4,17 @@
 // each Pokémon that BtlFlowMonIter walks, those in place with HP left, then
 // SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON. ServerControl_CheckFainted runs it after SC_FAINT, and
 // ServerControl_SwitchOutCore before SC_OP_CLEAR_FOR_SWITCH, while the Pokémon that leaves still
-// stands in its place. The writer sends the two ops where the Pokémon that leaves or faints holds
-// a trap of ours on a Pokémon still in place (#195, lane plan D7): of the conditions that hang on
-// another Pokémon, the writer sets that one alone. Pure: the trapping moves come in from
+// stands in its place. A bind's value names its binder too (HandlerBind, residual.ts), and the same
+// pair cures it (#202). The writer sends the two ops where the Pokémon that leaves or faints holds a
+// trap or a bind of ours on a Pokémon still in place (#195, lane plan D7): of the conditions that
+// hang on another Pokémon, the writer sets those two alone. Pure: the trapping moves come in from
 // build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers } from '../bw2-flow-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, Standing } from './battle-state.ts'
+import { boundBy, freedOf } from './binding.ts'
 import { ACTION_OPENERS } from './blocks.ts'
 import { sameRef } from './hits.ts'
 import { conditionCauseId, constantMatches } from './names.ts'
@@ -47,26 +49,46 @@ export function trapMove(
   return traps ? opener : undefined
 }
 
-/** The Pokémon that a trap of `holder`'s holds, by `refKey`: a trap set since `holder`'s last
- * send-in, on a Pokémon with no send-in or faint since. */
-function heldBy(scene: TrapScene, holder: PokemonRef): Set<string> {
+/** The two holds of ours that hang on another Pokémon. */
+const HOLDS = ['trap', 'binding'] as const
+type Hold = (typeof HOLDS)[number]
+
+/** The hold of `holder`'s that the event at `at` sets, if any. */
+function holdSet(scene: TrapScene, at: number, holder: PokemonRef): Hold | undefined {
+  const event = scene.events[at]
+  const trap = trapMove(scene, at)
+  if (trap !== undefined) return sameRef(trap.user, holder) ? 'trap' : undefined
+  if (event?.kind !== 'effectStart' || event.source === undefined) return undefined
+  return boundBy(event) && sameRef(event.source, holder) ? 'binding' : undefined
+}
+
+/** The holds on a Pokémon that `event` ends: both as it comes in or faints, a bind at its end. */
+function holdsEnded(event: ScriptEvent): readonly Hold[] {
+  if (event.kind === 'switchIn' || event.kind === 'faint') return HOLDS
+  return freedOf(event) ? ['binding'] : []
+}
+
+/** Whether a trap or a bind of `holder`'s holds a Pokémon: one set since `holder`'s last send-in,
+ * with no end on that Pokémon since. */
+function heldBy(scene: TrapScene, holder: PokemonRef): (ref: PokemonRef) => boolean {
   const held = new Set<string>()
+  const keyOf = (hold: Hold, ref: PokemonRef) => `${hold} ${refKey(ref)}`
   for (const [at, event] of scene.events.slice(0, scene.at).entries()) {
-    if (event.kind === 'switchIn' && sameRef(event.who, holder)) held.clear()
-    if (event.kind === 'switchIn' || event.kind === 'faint') held.delete(refKey(event.who))
-    const move = trapMove(scene, at)
-    if (move !== undefined && event.kind === 'effectStart' && sameRef(move.user, holder)) {
-      held.add(refKey(event.who))
-    }
+    if (!('who' in event)) continue
+    const { who } = event
+    if (event.kind === 'switchIn' && sameRef(who, holder)) held.clear()
+    for (const hold of holdsEnded(event)) held.delete(keyOf(hold, who))
+    const set = holdSet(scene, at, holder)
+    if (set !== undefined) held.add(keyOf(set, who))
   }
-  return held
+  return (ref) => HOLDS.some((hold) => held.has(keyOf(hold, ref)))
 }
 
 /** ServerControl_ClearMonDependentEffects' ops for `leaving` with `standing` walked, where it
- * holds a trap of ours on one of them; none otherwise. */
+ * holds a trap or a bind of ours on one of them; none otherwise. */
 function clearOps(scene: TrapScene, leaving: Standing, standing: Standing[]): ServerCommand[] {
-  const held = heldBy(scene, leaving.ref)
-  if (!standing.some(({ ref }) => !sameRef(ref, leaving.ref) && held.has(refKey(ref)))) return []
+  const isHeld = heldBy(scene, leaving.ref)
+  if (!standing.some(({ ref }) => !sameRef(ref, leaving.ref) && isHeld(ref))) return []
   return [
     ...standing.map(({ monId }) => ({
       command: 'SC_OP_CURE_MON_DEPENDENT_CONDITIONS',

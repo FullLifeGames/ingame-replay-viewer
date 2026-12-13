@@ -111,3 +111,60 @@ describe('the clear when a trapper faints', () => {
     expect(writtenAt(3, ...lines).commands).toEqual([said('fainted', 40), cmd('SC_FAINT', 40)])
   })
 })
+
+// Scene: Dugtrio's Wrap holds Tyranitar, and the binder is called back or faints. Showdown lets the
+// hold go in silence at the turn's end; the game cures it with the pair, as Mean Look's, since the
+// bind's value names its binder (#202).
+describe('the clear when a binder leaves or faints', () => {
+  const WRAP = [
+    '|move|p1a: Dugtrio|Wrap|p2a: Tyranitar',
+    '|-damage|p2a: Tyranitar|90/100',
+    '|-activate|p2a: Tyranitar|move: Wrap|[of] p1a: Dugtrio',
+  ]
+  const LET_GO = '|-end|p2a: Tyranitar|Wrap|[partiallytrapped]|[silent]'
+  const pairs = (lines: string[]) =>
+    lines
+      .flatMap((_, at) => writtenAt(at + 1, ...lines).commands)
+      .filter(({ command }) => command.endsWith('_DEPEND_MON') || command.includes('DEPENDENT'))
+
+  it('cures the hold once as the binder is called back', () => {
+    const lines = [...WRAP, '|turn|2', SKARMORY_IN, '|', LET_GO, '|upkeep', '|turn|3']
+    expect(writtenAt(5, ...lines).commands).toEqual([
+      cmd('SC_RECALL_MSG', NEAR.client, 40),
+      cmd('SC_RECALL', NEAR.pos, SWITCH_OUT),
+      ...cleared(40, 10, 40),
+      cmd('SC_OP_CLEAR_FOR_SWITCH', 40),
+      ...sendIn(NEAR, 1, 2),
+    ])
+    expect(pairs(lines)).toEqual(cleared(40, 10, 40))
+  })
+
+  it('cures the hold once as the binder faints', () => {
+    const lines = [...WRAP, ...EARTHQUAKE, '|faint|p1a: Dugtrio', '|', LET_GO, '|upkeep']
+    expect(writtenAt(6, ...lines).commands).toEqual([
+      said('fainted', 40),
+      cmd('SC_FAINT', 40),
+      ...cleared(40, 10),
+    ])
+    expect(pairs(lines)).toEqual(cleared(40, 10))
+  })
+
+  it('lists no line for the silent end, which the pair played', () => {
+    const lines = [...WRAP, '|turn|2', SKARMORY_IN, '|', LET_GO, '|upkeep', '|turn|3']
+    const { commands, fallbacks } = writtenAt(7, ...lines)
+    expect(commands).toEqual([])
+    expect(fallbacks).toEqual([])
+  })
+
+  it('leaves the pair out once the hold ended', () => {
+    const end = '|-end|p2a: Tyranitar|Wrap|[partiallytrapped]'
+    const lines = [...WRAP, '|', end, '|upkeep', '|turn|2', SKARMORY_IN]
+    expect(pairs(lines)).toEqual([])
+  })
+
+  it('keeps the trap of a Pokémon whose Wrap ended', () => {
+    const end = '|-end|p2a: Tyranitar|Wrap|[partiallytrapped]'
+    const lines = [...MEAN_LOOK, '|turn|2', ...WRAP, '|', end, '|upkeep', '|turn|3', SKARMORY_IN]
+    expect(pairs(lines)).toEqual(cleared(40, 10, 40))
+  })
+})

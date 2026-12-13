@@ -149,9 +149,10 @@ describe('Wrap', () => {
     expect(writtenAt(all, 8)).toEqual([line('freedFromBind', TYRANITAR.monId, WRAP)])
   })
 
-  it('has no sequence for a silent end', () => {
+  // Scene: the binder left or fainted, and its own event let the hold go (trap-clear.test.ts).
+  it('writes nothing for a silent end of a hold that its binder let go', () => {
     const silent = writes('|-end|p2a: Tyranitar|Wrap|[partiallytrapped]|[silent]')
-    expect(writtenAt(silent, 0)).toBeUndefined()
+    expect(writtenAt(silent, 0)).toEqual([])
   })
 
   it("throws by name where bw2.json has no effect of the move's damage", () => {

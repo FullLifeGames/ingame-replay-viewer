@@ -13,6 +13,7 @@ import type { BattleState, InPlace } from './battle-state.ts'
 import type { Action } from './blocks.ts'
 import { type Gen5Line, lineId } from './lines.ts'
 import type { EventOf } from './rules.ts'
+import type { TurnCounts } from './turn-check.ts'
 
 /** The numbers the effects' sequences take. */
 interface EffectSceneNumbers {
@@ -24,7 +25,8 @@ interface EffectSceneNumbers {
 }
 
 /** The battle state, the numbers, the event's action and its index there, and the script's
- * events with the event's index among them. */
+ * events with the event's index among them, the client's counts (turn-check.ts) and whether a log
+ * line stands at a turn's end (blocks.ts). */
 export interface EffectScene {
   readonly state: Pick<
     BattleState,
@@ -44,6 +46,8 @@ export interface EffectScene {
   readonly index: number
   readonly events: readonly ScriptEvent[]
   readonly at: number
+  readonly counts: Pick<TurnCounts, 'left'>
+  readonly residual: (line: number) => boolean
 }
 
 /** The sequence of one kind of event: the commands, or undefined where it has none. */

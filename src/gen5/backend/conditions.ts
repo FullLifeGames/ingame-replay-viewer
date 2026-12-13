@@ -15,6 +15,7 @@ import { sameRef } from './hits.ts'
 import { causeId, effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { faintClear, trapMove } from './traps.ts'
+import { type Counted, cureBeforeEnd } from './turn-check.ts'
 
 /** Perish Song, by @pkmn's Gen 5 move ID. */
 const PERISH_SONG: ReadonlySet<string> = new Set(['perishsong'])
@@ -144,13 +145,20 @@ function encoreOrTaunt(scene: EffectScene, event: EventOf<'effectStart'>) {
   ]
 }
 
-/** The end of Encore or Taunt with its turns (ConditionCured): Condition_SetCureMessage's line. */
+/** The ends of Encore and Taunt by @pkmn's Gen 5 move ID: Condition_SetCureMessage's line and the
+ * condition. */
+const COUNT_ENDS = new Map<string | undefined, { line: typeof LINES.encored; condition: Counted }>([
+  ['encore', { line: LINES.encoreEnded, condition: 'CONDITION_ENCORE' }],
+  ['taunt', { line: LINES.tauntWoreOff, condition: 'CONDITION_TAUNT' }],
+])
+
+/** The end of Encore or Taunt (ConditionCured): its line, after the cure where the turn's check does
+ * not clear the count (turn-check.ts), as for an Encore whose move has no PP left. */
 function encoreOrTauntEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
-  const id = effectId('move', event.effect.name)
+  const end = COUNT_ENDS.get(effectId('move', event.effect.name))
   const who = scene.state.inPlace(event.who)
-  const line = id === 'encore' ? LINES.encoreEnded : id === 'taunt' ? LINES.tauntWoreOff : undefined
-  if (line === undefined || who === undefined || event.silent === true) return undefined
-  return [message(scene, line, [who.monId])]
+  if (end === undefined || who === undefined || event.silent === true) return undefined
+  return [...cureBeforeEnd(scene, who.monId, end.condition), message(scene, end.line, [who.monId])]
 }
 
 /** The conditions' sequences by the kind of event they write. */

@@ -6,11 +6,12 @@
 // disguise keeps the game's Pokémon in place (battle-state.ts). Each effect plays by the module
 // that copies its server function (effects.ts, #109); the turn's end opens with the hidden message
 // window, and so does a turn whose first commands hold no line (turn-open.ts). An event that plays
-// and names a Pokémon not in place fails by name. A charge skip plays its charge and release
-// (charge.ts, #110), and so does a release a turn after its charge turn (#159); an action with a
-// called move, several hits, a charge turn the move spends or a look of its own waits whole, listed
-// as unplayed. An event that prints gives its pages and the carrier (printed.ts, #118). Pure: every
-// number of the game comes in from build/gen5/bw2.json.
+// and names a Pokémon not in place fails by name. Each turn's end counts the client's conditions
+// on (turn-check.ts, #202). A charge skip plays its charge and release (charge.ts, #110), and so
+// does a release a turn after its charge turn (#159); an action with a called move, several hits, a
+// charge turn the move spends or a look of its own waits whole, listed as unplayed. An event that
+// prints gives its pages and the carrier (printed.ts, #118). Pure: every number of the game comes in
+// from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
@@ -44,6 +45,7 @@ import { hitsDoll, spreadCommands, spreadOf, spreadShows } from './spread.ts'
 import { steals } from './swap.ts'
 import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
+import { type TurnCounts, turnCounts, turnEnds } from './turn-check.ts'
 import { turnOpening } from './turn-open.ts'
 
 /** The numbers the writer takes. */
@@ -71,9 +73,10 @@ export interface ScriptWrite {
   readonly orders: PartyOrders[]
 }
 
-/** What the writer carries through the script: the turn the log began last, its last move,
- * whether the turn's end has hidden the message window and whether the turn's first commands
- * are written follow the events (`follow`). */
+/** What the writer carries through the script: the client's counts and the events that each turn's
+ * check stands before (turn-check.ts); the turn the log began last, its last move, whether the
+ * turn's end has hidden the message window and whether the turn's first commands are written follow
+ * the events (`follow`). */
 interface Scene {
   readonly state: BattleState
   readonly numbers: WriteNumbers
@@ -81,6 +84,8 @@ interface Scene {
   readonly outcomes: ReadonlyMap<ScriptEvent, Outcome | undefined>
   readonly residual: (line: number) => boolean
   readonly fallbacks: Gen5Fallback[]
+  readonly counts: TurnCounts
+  readonly turnEnds: ReadonlySet<ScriptEvent>
   turn: number
   lastMove: EventOf<'move'> | undefined
   hidden: boolean
@@ -251,8 +256,19 @@ function withHides(scene: Scene, line: number, commands: ServerCommand[]): Serve
   return turnOpening(all, hideWindow)
 }
 
-/** What one event writes: a printed event its pages and the carrier, the hides (`withHides`),
- * and a Substitute's start shows its HP drop's line (D10). */
+/** The commands of one event (`eventCommands`) with the hides (`withHides`), after the check of the
+ * turn that ended before it; the client's counts follow them. */
+function countedCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
+  const { counts, state, turnEnds } = scene
+  const check = turnEnds.has(event) ? counts.check(state.standing()) : []
+  const commands = withHides(scene, event.line, eventCommands(scene, place, event))
+  const by = 'source' in event ? state.monIdOf(event.source) : undefined
+  counts.follow(commands, by)
+  return [...check, ...commands]
+}
+
+/** What one event writes: a printed event its pages and the carrier, else its commands, and a
+ * Substitute's start shows its HP drop's line (D10). */
 function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   const { line } = event
   const outcome = scene.outcomes.get(event)
@@ -262,17 +278,14 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
     scene.opened = true
     return { line, commands: [printedCommand(scene.numbers)], pages }
   }
-  const commands = eventCommands(scene, place, event)
+  const commands = countedCommands(scene, place, event)
   const { events } = scene.script
   const shows = [
     ...substituteShows(events, place.at),
     ...switchOutShows(events, place.at),
     ...spreadShows(place.played.move?.spread, event),
   ]
-  const all = withHides(scene, line, commands)
-  return shows.length > 0 && commands.length > 0
-    ? { line, commands: all, shows }
-    : { line, commands: all }
+  return shows.length > 0 && commands.length > 0 ? { line, commands, shows } : { line, commands }
 }
 
 /** The scene after `event`: a turn's number with the window not yet hidden and its first
@@ -304,6 +317,8 @@ export function writeScript(
     outcomes: new Map(script.events.map((event, i) => [event, outcomes[i]])),
     residual: residualOf(script.dropped),
     fallbacks: [],
+    counts: turnCounts(numbers),
+    turnEnds: turnEnds(script),
     turn: 0,
     lastMove: undefined,
     hidden: false,

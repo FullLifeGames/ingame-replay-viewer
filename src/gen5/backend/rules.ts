@@ -19,7 +19,8 @@ import { type Gen5Fallback, lineFallback, unplayedFallbacks } from './fallbacks.
 import { olderCantDetail, olderStartDetail } from './older.ts'
 
 /** What becomes of an event. `park`: the park shows it (#106). `game`: the game shows it itself.
- * `boundary`: it parts the blocks. `play`: the writer plays it where its Pokémon stand in place
+ * `boundary`: it parts the blocks, and the check of the turn that ended goes out at it
+ * (turn-check.ts). `play`: the writer plays it where its Pokémon stand in place
  * (moves.ts), a switch-in as its switch, drag or send-in (switches.ts), a faint as the server's
  * faint (faints.ts), an effect by its module (effects.ts), and a charge skip (charge.ts).
  * `unplayed`: Black 2 does not play it yet. `print`: Black 2 has no line for it, and `text`

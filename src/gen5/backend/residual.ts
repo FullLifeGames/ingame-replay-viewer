@@ -2,9 +2,11 @@
 // it is sown and as it saps, Wish as it comes true, and Wrap as it binds, hurts and lets go. Each
 // stands in the order pokebw2's src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c,
 // src/battle/handler/pos_handlers.c and src/battle/handler/condition_effects.c put it into the
-// queue. A condition that ends with its turns says its line alone: the client counts its own turns
-// down. Pure: every number of the game comes in from build/gen5/bw2.json.
+// queue. An end takes the server's cure before its line unless the check of the same turn's end
+// clears the client's count (turn-check.ts, #202). Pure: every number of the game comes in from
+// build/gen5/bw2.json.
 import type { ServerCommand } from '../server-cmd.ts'
+import { bindingMove, boundBy, freedOf } from './binding.ts'
 import { moveUser } from './conditions.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import {
@@ -16,12 +18,9 @@ import {
   simpleHp,
 } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
-import { causeId, conditionCauseId, constantMatches, effectId, gen5Move } from './names.ts'
+import { causeId, conditionCauseId, constantMatches } from './names.ts'
 import type { EventOf } from './rules.ts'
-
-/** The binding moves whose start has a line of ours, by @pkmn's Gen 5 move ID, with
- * HandlerBindTextSet's line for each. */
-const BINDING_MOVES: Readonly<Record<string, typeof LINES.wrapped>> = { wrap: LINES.wrapped }
+import { cureBeforeEnd } from './turn-check.ts'
 
 /** Leech Seed sown (ServerControl_MoveConditionCore): SC_OP_SET_CONDITION with the seeder's
  * position (HandlerLeechSeed), then GetConditionAddMessage's line. */
@@ -81,20 +80,10 @@ function wish(scene: EffectScene, event: EventOf<'heal'>) {
   ]
 }
 
-/** The binding move a cause or an effect names, with its number, when its start has a line of
- * ours. */
-function bindingMove(name: string | undefined) {
-  const id = effectId('move', name)
-  const start = id === undefined ? undefined : BINDING_MOVES[id]
-  return name === undefined || start === undefined
-    ? undefined
-    : { name, num: gen5Move(name), start }
-}
-
 /** A binding move's hold (ServerControl_MoveConditionCore): SC_OP_SET_CONDITION with the binder's
  * mon ID and the move (HandlerBind), then HandlerBindTextSet's line with the held and the binder. */
 function bound(scene: EffectScene, event: EventOf<'effectStart'>) {
-  const move = event.effect.kind === 'move' ? bindingMove(event.effect.name) : undefined
+  const move = boundBy(event)
   const who = scene.state.inPlace(event.who)
   const binder = event.source && scene.state.inPlace(event.source)
   if (move === undefined || who === undefined || !binder) return undefined
@@ -122,13 +111,17 @@ function squeezed(scene: EffectScene, event: EventOf<'damage'>) {
   ]
 }
 
-/** The hold's end at a turn's end (ConditionCured): Condition_SetCureMessage's line with the
- * move. */
+/** The hold's end (ConditionCured): Condition_SetCureMessage's line with the move, after the cure
+ * where the turn's check does not clear the count. Showdown lets a hold go in silence once its
+ * binder left or fainted, which the clear at the binder's own event played (traps.ts); a hold that
+ * stands there still is cured. */
 function freed(scene: EffectScene, event: EventOf<'effectEnd'>): ServerCommand[] | undefined {
-  const move = event.effect.kind === undefined ? bindingMove(event.effect.name) : undefined
+  const move = freedOf(event)
   const who = scene.state.inPlace(event.who)
-  if (move === undefined || who === undefined || event.silent === true) return undefined
-  return [message(scene, LINES.freedFromBind, [who.monId, move.num])]
+  if (move === undefined || who === undefined) return undefined
+  const cure = cureBeforeEnd(scene, who.monId, 'CONDITION_BIND')
+  if (event.silent === true) return cure
+  return [...cure, message(scene, LINES.freedFromBind, [who.monId, move.num])]
 }
 
 /** The sequences of the conditions that act at a turn's end, by the kind of event they write. */

@@ -5,11 +5,12 @@ import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { battleState } from './battle-state.ts'
-import { actionsOf } from './blocks.ts'
+import { actionsOf, residualOf } from './blocks.ts'
 import { type EffectScene, sequenceCommands, type Sequences } from './effect-scene.ts'
 import { silentBar } from './hits.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 import { afterLeads } from './rules.ts'
+import { turnCounts } from './turn-check.ts'
 
 const INTRO = [
   '|gen|5',
@@ -63,6 +64,8 @@ export function effectWritesBy(write: Write, ...lines: string[]): EffectWrite[] 
   const state = battleState(script, REPLAY_NUMBERS.battle)
   const after = afterLeads(script.events)
   const writes: EffectWrite[] = []
+  const counts = turnCounts(REPLAY_NUMBERS)
+  const residual = residualOf(script.dropped)
   for (const action of actionsOf(script)) {
     for (const [index, event] of action.entries()) {
       const at = script.events.indexOf(event)
@@ -73,6 +76,8 @@ export function effectWritesBy(write: Write, ...lines: string[]): EffectWrite[] 
         index,
         events: script.events,
         at,
+        counts,
+        residual,
       }
       const commands = write(scene, event)
       if (commands === undefined)
