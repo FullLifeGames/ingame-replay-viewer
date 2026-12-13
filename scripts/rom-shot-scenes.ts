@@ -224,8 +224,10 @@ function winScene(input: Input): Scene | undefined {
 // outro holds the tie line in the text box as the win frame shows it. An unknown end, a log cut
 // short, empties the box as its outro starts (Replay_StartOutro, #91): the box shows its empty
 // colour alone, which a line, a fading frame and a black one fail. A terrain still up at END keeps
-// its background behind the trainer (#146), so that field is not the intro's: the outro then checks
-// as without an intro.
+// its background behind the trainer (#146), so that field is not the intro's, and the trainer's clear
+// pixels show another field than in the intro. The trainer probe (rom-shot-trainer.ts) then counts
+// the pixels equal to the intro's trainer instead, and the text box must stay as the win frame
+// shows it (#198).
 const OUTRO_FRAMES = 150
 const TRAINER_REGIONS: Readonly<Record<Side, Region>> = {
   near: { x: 48, y: 48, width: 64, height: 64 },
@@ -236,10 +238,22 @@ const FAR_REACH = 16
 type Outcome = Extract<Instruction, { op: 'end' }>['outcome']
 const WINNERS: Readonly<Partial<Record<Outcome, Side>>> = { nearWon: 'near', farWon: 'far' }
 
-function trainerCheck(winner: Side): Check {
+function trainerCheck(winner: Side, sameField: boolean): Check {
   const to = TRAINER_REGIONS[winner]
+  const from = winner === 'near' ? to : { ...to, x: to.x - FAR_SLIDE_END }
+  if (!sameField) {
+    const trainer = {
+      probe: 'trainer',
+      before: 'intro',
+      after: 'outro',
+      from,
+      to,
+      reach: FAR_REACH,
+    } as const
+    const box = { probe: 'same', before: 'win', after: 'outro', region: SCREEN.message } as const
+    return { probe: 'all', checks: [trainer, box] }
+  }
   if (winner === 'near') return { probe: 'same', before: 'intro', after: 'outro', region: to }
-  const from = { ...to, x: to.x - FAR_SLIDE_END }
   return { probe: 'placed', before: 'intro', after: 'outro', from, to, reach: FAR_REACH }
 }
 
@@ -251,7 +265,7 @@ function outroCheck(input: Input, outcome: Outcome): Check {
   }
   if (winner === undefined) return { probe: 'same', before: 'win', after, region: SCREEN.message }
   const sameField = !terrainShownAtEnd(input.stream.instructions)
-  if (introScene(input) !== undefined && sameField) return trainerCheck(winner)
+  if (introScene(input) !== undefined) return trainerCheck(winner, sameField)
   const region = TRAINER_REGIONS[winner]
   return { probe: 'differs', before: 'win', after, region, kept: SCREEN.message }
 }
