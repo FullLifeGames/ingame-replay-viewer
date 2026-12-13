@@ -12,8 +12,8 @@ import { ballScene } from './rom-shot-balls.ts'
 import { leadsCheck, outroFrames, singleChanges, spreadScene } from './rom-shot-doubles.ts'
 import { dynamaxEndScene, dynamaxScene, dynamaxSpriteScene } from './rom-shot-dynamax.ts'
 import { illusionScene } from './rom-shot-illusion.ts'
-import { barCheck, farRise, healthboxAt, isDouble } from './rom-shot-places.ts'
-import type { HpChange } from './rom-shot-places.ts'
+import { barCheck, farRise, healthboxAt, isDouble, WINNERS } from './rom-shot-places.ts'
+import type { HpChange, Outcome } from './rom-shot-places.ts'
 import { SCREEN } from './rom-shot-probes.ts'
 import type { Check, Region } from './rom-shot-probes.ts'
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
@@ -235,8 +235,6 @@ const TRAINER_REGIONS: Readonly<Record<Side, Region>> = {
 }
 const FAR_SLIDE_END = 32
 const FAR_REACH = 16
-type Outcome = Extract<Instruction, { op: 'end' }>['outcome']
-const WINNERS: Readonly<Partial<Record<Outcome, Side>>> = { nearWon: 'near', farWon: 'far' }
 
 function trainerCheck(winner: Side, sameField: boolean): Check {
   const to = TRAINER_REGIONS[winner]

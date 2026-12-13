@@ -14,7 +14,8 @@ export type TrainerCheck = Omit<PlacedCheck, 'probe'> & { probe: 'trainer' }
 
 // Measured on the outro frames of 996209, 2720868989 and 2724414270, all three with a terrain up:
 // the near trainer shares 1344 pixels in place and 759 a pixel off (0.56), the far one 811 and 231
-// (0.28), and the same win frames, which show the field with no trainer, share 0 and 7.
+// (0.28). The same win frames, which show the field with no trainer, share 0, 1 and 7 in place and
+// 19 at most at any offset.
 const FLOOR = 400
 const SHARP_SHARE = 0.75
 
