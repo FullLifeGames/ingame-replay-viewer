@@ -5,6 +5,20 @@ import { SAID } from '../practice/live-said'
 import { atFirstMenu, emeraldPage, reopened, ROOM, teams } from './emerald-testing'
 import { BAG_LINE, EMERALD, RUN_LINE } from './emerald-words'
 
+/** Alice's refused switch out of Shadow Tag: the page with her pick handed out, the battle it holds,
+ * and Showdown's two messages, the error and the request that says she is trapped. */
+function trappedSwitch() {
+  const tag = { ...setOf('Gothitelle', ['Splash']), ability: 'Shadow Tag' }
+  const page = atFirstMenu(new Gen9Game({ ...teams(), p2: [tag] }))
+  page.picks('switch', 1)
+  const held = page.battle.live.p1
+  const before = page.battle.messages.p1.length
+  page.battle.offer('p1', 'switch 2')
+  const [error, request] = page.battle.messages.p1.slice(before)
+  if (error === undefined || request === undefined) throw new Error('no refusal')
+  return { page, held, error, request }
+}
+
 describe('the Emerald live player before the first menu (#193)', () => {
   // Scene: the add-on passes the battle on while Team Preview is open.
   it('starts nothing before turn 1', () => {
@@ -176,15 +190,18 @@ describe('a pick with no answer (#193)', () => {
     expect(page.rqid()).not.toBe(first?.choice.split('|')[1])
   })
 
-  // Scene: the same refusal, and the page draws frames between Showdown's two messages, as the relay
-  // brings them one by one.
-  it('opens no menu between the refusal and its new request', () => {
-    const tag = { ...setOf('Gothitelle', ['Splash']), ability: 'Shadow Tag' }
-    const page = atFirstMenu(new Gen9Game({ ...teams(), p2: [tag] }))
-    page.picks('switch', 1)
-    const before = page.battle.messages.p1.length
-    page.battle.offer('p1', 'switch 2')
-    for (const text of page.battle.messages.p1.slice(before)) {
+  // Scenes: the same refusal, its error and its new request told in other ways: with frames drawn
+  // between the two, in one text, or with chat and the timer between them.
+  it.each<[string, (error: string, request: string) => string[]]>([
+    ['between two frames', (error, request) => [error, request]],
+    ['in one text', (error, request) => [`${error}\n${request}`]],
+    [
+      'around chat and the timer',
+      (error, request) => [error, '|c|☆Bob|gl', '|inactive|Bob has 60 seconds left.', request],
+    ],
+  ])('opens one menu with the reason when the new request comes %s', (_, told) => {
+    const { page, error, request } = trappedSwitch()
+    for (const text of told(error, request)) {
       page.live.receive(ROOM, text)
       page.live.tick()
     }
@@ -193,6 +210,33 @@ describe('a pick with no answer (#193)', () => {
       { op: 'print', text: expect.stringContaining('trapped') as string },
       expect.objectContaining({ op: 'choose', trapped: true }),
     ])
+    page.opens(2)
+    page.picks('move', 1)
+    expect(page.chosen[1]?.choice).toBe(`move 2|${page.rqid()}`)
+  })
+
+  // Scene: the Showdown tab reloads before the new request came, and its battle holds the refused
+  // request still. The player gets a menu, and the new request renews it.
+  it('opens the menu after a rejoin that brings the refused request again', () => {
+    const { page, held, error, request } = trappedSwitch()
+    page.live.receive(ROOM, error)
+    page.live.tick()
+    expect(page.game.asked).toEqual(['start'])
+    page.live.rejoin(ROOM, held)
+    expect(page.game.asked).toEqual(['start', 'append'])
+    expect(page.game.lastOps()).toEqual(['print', 'choose'])
+    page.live.receive(ROOM, request)
+    expect(page.game.parts.at(-1)).toEqual([
+      expect.objectContaining({ op: 'choose', trapped: true }),
+    ])
+  })
+
+  it('opens the menu after a rejoin that brings the new request', () => {
+    const { page, error } = trappedSwitch()
+    page.live.receive(ROOM, error)
+    page.live.rejoin(ROOM, { ...page.battle.live.p1, error: undefined })
+    expect(page.game.asked).toEqual(['start', 'append'])
+    expect(page.game.parts.at(-1)?.at(-1)).toMatchObject({ op: 'choose', trapped: true })
   })
 
   // Scene: the add-on is older than the page and knows no Tera pick.

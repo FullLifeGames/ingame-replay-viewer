@@ -70,8 +70,8 @@ interface Menu {
 interface Reopening {
   readonly line?: string | undefined
   readonly log: string
-  /** Showdown's next message brings the request the menu opens for. */
-  readonly awaited: boolean
+  /** The refused request that Showdown sends anew: the menu waits while it is the open one. */
+  readonly awaiting?: number | undefined
 }
 
 /** A refusal after which Showdown sends its request anew, such as a switch out of a trap that the
@@ -111,15 +111,19 @@ class EmeraldPlayer {
   receive(text: string): void {
     if (this.stopped !== undefined) return
     // The battle keeps an error for the page to show; a new one is this message's own.
+    const asked = this.battle.request?.rqid
     this.battle = receive({ ...this.battle, error: undefined }, text)
-    const { error } = this.battle
-    if (error === undefined) this.follow()
-    else this.refused(showdownLine(error), error.startsWith(ASKS_ANEW))
+    const { error, request } = this.battle
+    if (error !== undefined) this.refused(showdownLine(error), asked, error.startsWith(ASKS_ANEW))
+    // The text of a refusal may bring the next request as well.
+    if (error === undefined || request?.rqid !== asked) this.follow()
   }
 
   rejoin(battle: LiveBattle): void {
     if (this.stopped !== undefined) return
     this.battle = battle
+    // The refusal was the old tab's, and no new request may follow it here.
+    if (this.reopening !== undefined) this.reopening = { ...this.reopening, awaiting: undefined }
     this.follow()
   }
 
@@ -138,13 +142,13 @@ class EmeraldPlayer {
     this.guarded(() => {
       this.watch()
     })
-    if (this.reopening !== undefined && !this.reopening.awaited) this.follow()
+    if (this.reopening !== undefined) this.follow()
   }
 
   answered(press: number, refusal?: string): void {
     if (refusal === undefined || press !== this.choices.length) return
     if (refusal !== 'late') {
-      this.refused(addonLine(refusal))
+      this.refused(addonLine(refusal), this.battle.request?.rqid)
       return
     }
     if (this.stopped !== undefined) return
@@ -184,6 +188,8 @@ class EmeraldPlayer {
   /** Appends the part the battle asks for now, then looks at the game's menu. */
   private follow(): void {
     const { reopening } = this
+    if (reopening?.awaiting !== undefined && reopening.awaiting === this.battle.request?.rqid)
+      return
     this.reopening = undefined
     if (this.stopped === undefined) {
       this.guarded(() => {
@@ -332,15 +338,16 @@ class EmeraldPlayer {
     this.deps.chose(choice)
   }
 
-  /** The choice that went out was refused: its request needs a menu again, if it is still open. */
-  private refused(line: string, awaited = false): void {
-    if (this.handed === undefined || this.handed !== this.battle.request?.rqid) return
+  /** The choice that went out was refused: its request needs a menu again, if it was the open one,
+   * `asked`. With `anew` Showdown sends the request once more, and the menu waits for that. */
+  private refused(line: string, asked: number | undefined, anew = false): void {
+    if (this.handed === undefined || this.handed !== asked) return
     this.handed = undefined
-    this.reopen(line, awaited)
+    this.reopen(line, anew ? asked : undefined)
   }
 
-  private reopen(line?: string, awaited = false): void {
-    this.reopening = { line, log: this.battle.log, awaited }
+  private reopen(line?: string, awaiting?: number): void {
+    this.reopening = { line, log: this.battle.log, awaiting }
   }
 }
 
