@@ -1,8 +1,9 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
+import { NO_BATTLE, receive } from '../live/battle'
 import { buildBattleScript } from '../script/build'
-import { beginLive, nextPart } from './live'
+import { beginLive, type LivePart, type LiveStream, nextPart } from './live'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { LiveChangedError } from './live-stop'
 import { decodeStream } from './stream/decode'
@@ -76,9 +77,10 @@ describe('the live stream of a battle (#192)', () => {
     expect(() => nextPart(second.stream, earlier, moveRequest(game))).toThrow(/dropped/)
   })
 
-  it('appends nothing when the request opens no menu', () => {
+  it('appends nothing when the request opens no menu or none is open', () => {
     if (second === undefined) throw new Error('no second part')
     expect(nextPart(second.stream, scriptOf(game), WAIT)).toBeUndefined()
+    expect(nextPart(second.stream, scriptOf(game), undefined)).toBeUndefined()
   })
 
   it('ends with the result’s END and no CHOOSE once the log holds a result', () => {
@@ -93,5 +95,69 @@ describe('the live stream of a battle (#192)', () => {
     expect(ops.filter(({ op }) => op === 'choose')).toHaveLength(1)
     expect(last?.stream.ended).toBe(true)
     expect(nextPart(last?.stream ?? start.stream, scriptOf(end), WAIT)).toBeUndefined()
+  })
+})
+
+/** The instructions `next` appends after the ones of `before`. */
+const addedTo = (before: LiveStream, next: LivePart | undefined) =>
+  decodeStream(next?.stream.bytes ?? new Uint8Array()).instructions.slice(before.whole.length)
+
+// Scene: the player opened the Bag at turn 1. The page says why a Showdown battle has none, and the
+// same menu opens again; then the battle goes on.
+describe('a line of the page before the menu (#193)', () => {
+  const game = newGame()
+  const [script, request] = [scriptOf(game), moveRequest(game)]
+  const first = beginLive(script, request).stream
+  const again = (line: string) => nextPart(first, script, request, line)
+
+  it('puts PRINT before the CHOOSE and keeps it out of the held instructions', () => {
+    const part = again('No Bag here.')
+    const added = addedTo(first, part)
+    expect(added.map(({ op }) => op)).toEqual(['print', 'choose'])
+    expect(added[0]).toEqual({ op: 'print', text: 'No Bag here.' })
+    expect(part?.stream.held).toEqual(first.held)
+    game.choose('move 1', 'move 1')
+    const turn = nextPart(part?.stream ?? first, scriptOf(game), moveRequest(game))
+    expect(addedTo(part?.stream ?? first, turn).at(-1)?.op).toBe('choose')
+  })
+
+  it('fits the line to the charset and splits one too long for a PRINT', () => {
+    expect(addedTo(first, again('No Bag \u{1f392}'))[0]).toEqual({ op: 'print', text: 'No Bag ?' })
+    const long = addedTo(first, again('a bag '.repeat(60).trim()))
+    expect(long.map(({ op }) => op)).toEqual(['print', 'print', 'choose'])
+  })
+
+  it('opens the menu alone for an empty line', () => {
+    expect(addedTo(first, again('')).map(({ op }) => op)).toEqual(['choose'])
+  })
+})
+
+// Scene: the specs of the page play a format of their own and pass each message on, as the
+// Showdown tab does.
+describe('the battle of the specs (#193)', () => {
+  const teams = { p1: [setOf('Mewtwo', MOVES)], p2: [setOf('Snorlax', MOVES)] }
+
+  it('plays the format it is given', () => {
+    expect(new Gen9Game(teams).live.p1.log).toContain('|tier|[Gen 9] Custom Game')
+    expect(new Gen9Game(teams, 'gen9ou').live.p1.log).toContain('|tier|[Gen 9] OU')
+  })
+
+  it('keeps the messages that rebuild the battle, each request with an ID of its own', () => {
+    const game = new Gen9Game(teams)
+    const lead = game.live.p1.request?.rqid
+    game.choose('team 1', 'team 1')
+    expect(game.messages.p1.reduce(receive, NO_BATTLE)).toEqual(game.live.p1)
+    expect(lead).toBeGreaterThan(0)
+    expect(moveRequest(game).rqid).toBeGreaterThan(lead ?? 0)
+  })
+
+  it('passes a refused choice on to the player', () => {
+    const game = new Gen9Game(teams)
+    game.choose('team 1', 'team 1')
+    expect(game.offer('p1', 'move 4')).toBe(false)
+    expect(game.live.p1.error).toContain('[Invalid choice]')
+    expect(() => {
+      game.choose('move 4')
+    }).toThrow(/refused/)
   })
 })

@@ -1,7 +1,8 @@
 // The claim on the battle among the player's Showdown tabs (#178). Every Showdown tab of the battle
 // hears every press in the game. Only the tab that received the battle's last join writes the
 // battle and answers a choice, so one press sends one command; a reloaded or reopened tab takes the
-// claim with its join, and a tab still in the battle takes it from one that closed or left. A press
+// claim with its join, and a tab still in the battle takes it from one that closed or left, as soon
+// as it hears that (`src/web/addon/showdown.ts`), with no message of its own client. A press
 // of "Join my battle" counts for one battle and lapses with it. Pure: the add-on bundles this
 // module.
 

@@ -2,7 +2,8 @@
 // request that opens a menu, and a log with a result, gives the next part: the new instructions of
 // the translation, then a CHOOSE or the END. The game holds the earlier translation already, so
 // the new one must open with it unchanged, or the battle stops by name. The tables stay as the
-// start fixed them. The page writes `part` after the held bytes, then the new length (D3).
+// start fixed them. The page writes `part` after the held bytes, then the new length (D3). A part
+// may hold a line of the page before its CHOOSE, such as why a pick has no answer (#193).
 import type { Protocol } from '@pkmn/protocol'
 
 import { followOrder } from '../live/party'
@@ -14,6 +15,7 @@ import { LiveChangedError } from './live-stop'
 import { encodeStream } from './stream/encode'
 import { STREAM } from './stream/format'
 import type { Instruction } from './stream/instructions'
+import { fitCharset, splitForPrint } from './text/charset'
 import { translate } from './translate'
 
 /** What the game holds of a live battle. */
@@ -55,10 +57,29 @@ function checkHeld(held: readonly Instruction[], next: readonly Instruction[]): 
   })
 }
 
+/** A line of the page in as many PRINTs as it needs, its characters fitted to the charset. */
+const printsOf = (line: string): Instruction[] =>
+  line === ''
+    ? []
+    : splitForPrint(fitCharset(line).text).map((text) => ({ op: 'print', text }) as const)
+
+/** The page's own instructions at the end of a part: `line` and the menu `request` opens. */
+function asked(
+  { start }: LiveStream,
+  script: BattleScript,
+  request: Protocol.Request | undefined,
+  line: string,
+): Instruction[] | undefined {
+  if (request === undefined) return undefined
+  const choose = chooseOf(request, followOrder(start.order, script.events, 'near'))
+  return choose === undefined ? undefined : [...printsOf(line), { op: 'choose', ...choose }]
+}
+
 function grow(
   stream: LiveStream,
   script: BattleScript,
-  request: Protocol.Request,
+  request: Protocol.Request | undefined,
+  line = '',
 ): LivePart | undefined {
   if (stream.ended) return undefined
   const { start } = stream
@@ -66,16 +87,9 @@ function grow(
   const next = translation.instructions.map(({ instruction }) => instruction)
   checkHeld(stream.held, next)
   const ended = next.at(-1)?.op === 'end'
-  const choose = ended
-    ? undefined
-    : chooseOf(request, followOrder(start.order, script.events, 'near'))
-  if (!ended && choose === undefined) return undefined
-  const added = next.slice(stream.held.length)
-  const whole = [
-    ...stream.whole,
-    ...added,
-    ...(choose === undefined ? [] : [{ op: 'choose', ...choose } as const]),
-  ]
+  const own = ended ? [] : asked(stream, script, request, line)
+  if (own === undefined) return undefined
+  const whole = [...stream.whole, ...next.slice(stream.held.length), ...own]
   const bytes = encodeStream({ ...start.tables, instructions: whole })
   const before = stream.bytes.length === 0 ? STREAM.tablesEnd : stream.bytes.length
   return {
@@ -98,13 +112,16 @@ export function beginLive(script: BattleScript, request: Protocol.MoveRequest): 
 
 /**
  * The next part for the log `script` and the player's open `request`: a CHOOSE when the request
- * opens a menu, the END when the log holds a result, and nothing otherwise, when the foe decides
- * or the stream ended. Throws a `LiveChangedError` when the log changed what the game played.
+ * opens a menu, the END when the log holds a result, and nothing otherwise, when the foe decides,
+ * no request is open or the stream ended. `line` is a line of the page for the text box, which a
+ * CHOOSE's part prints before the menu opens (#193). Throws a `LiveChangedError` when the log
+ * changed what the game played.
  */
 export function nextPart(
   stream: LiveStream,
   script: BattleScript,
-  request: Protocol.Request,
+  request: Protocol.Request | undefined,
+  line?: string,
 ): LivePart | undefined {
-  return grow(stream, script, request)
+  return grow(stream, script, request, line)
 }

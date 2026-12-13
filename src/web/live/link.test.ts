@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { LiveGame, setOf } from '../../gen5/backend/live-testing'
 import { type BattleValue, goesOn, RELAY_VERSION } from '../../live/relay'
 import type { Player } from '../../script/types'
-import { answerFor, chosen, type LiveLink, linkOn, NO_LINK } from './live-link'
+import { answerFor, chosen, type LiveLink, linkOn, NO_LINK } from './link'
 
 // Invented rooms; the battles run in @pkmn/sim, and the first player's connection gets the
 // messages. Seismic Toss takes a fixed 100 HP, so no Pokémon faints within the specs' turns.

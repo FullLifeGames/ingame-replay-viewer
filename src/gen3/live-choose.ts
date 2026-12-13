@@ -51,8 +51,15 @@ function turnOf(request: Protocol.MoveRequest, order: readonly number[]): Choose
 }
 
 /**
+ * Whether `request` asks for the fainted Pokémon that Revival Blessing revives. Showdown writes it
+ * as a request for a switch, and the game's list takes no fainted Pokémon (#193).
+ */
+export const asksRevival = (request: Protocol.Request): boolean =>
+  request.requestType === 'switch' && request.side.pokemon.some(({ reviving }) => reviving === true)
+
+/**
  * The CHOOSE that `request` opens, or undefined when it opens no menu: a wait, Team Preview, a
- * switch request that asks no switch. `order` is the team index at each row of the list now
+ * switch request that asks no switch, a Pokémon to revive. `order` is the team index at each row of the list now
  * (`followOrder`). A request's `maybeTrapped` leaves the list open: Showdown's refusal of the
  * switch comes back through the page.
  */
@@ -62,6 +69,7 @@ export function chooseOf(
 ): ChooseOperands | undefined {
   if (request.requestType === 'move') return turnOf(request, order)
   if (request.requestType !== 'switch' || request.forceSwitch[0] !== true) return undefined
+  if (asksRevival(request)) return undefined
   const moves = Array.from({ length: CHOOSE.moveCount }, () => EMPTY)
   return { menu: 'switch', moves, teraType: NO_TYPE, trapped: false, order: rowsOf(order) }
 }

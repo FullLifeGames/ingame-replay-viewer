@@ -19,7 +19,7 @@ export interface Addon {
   battle(): BattleValue | undefined
   /** The Showdown tab's answer to the last choice. */
   sent(): SentValue | undefined
-  /** Sends a move or a switch with the request's ID, as `answerTo` gives it; returns its press. */
+  /** Sends a choice with the request's ID, as `answerTo` gives it (`src/live/relay.ts` lists what passes); returns its press. */
   choose(choice: string): number
   /** Calls `listener` when the battle or the answer changes. */
   onChange(listener: () => void): void

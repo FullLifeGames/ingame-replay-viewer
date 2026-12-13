@@ -6,6 +6,8 @@ import type { Protocol } from '@pkmn/protocol'
 export interface PlayerPick {
   readonly kind: 'move' | 'switch' | 'lead'
   readonly slot: number
+  /** A move pick that also terastallizes. */
+  readonly tera?: boolean
 }
 
 /** Why a pick has no answer. A word, since each game prints its own text. */
@@ -19,13 +21,19 @@ type Reason =
   | 'locked'
   /** The request asks for another kind of pick. */
   | 'other'
+  /** The pick terastallizes and the request offers no Tera. */
+  | 'tera'
   | 'trapped'
   /** The other player decides. */
   | 'wait'
 
 type RequestOf<T> = Extract<Protocol.Request, { requestType: T }>
 
-function moveReason({ active, side }: RequestOf<'move'>, slot: number): Reason | undefined {
+function moveReason(
+  { active, side }: RequestOf<'move'>,
+  { slot, tera }: PlayerPick,
+): Reason | undefined {
+  if (tera === true && active[0]?.canTerastallize === undefined) return 'tera'
   const move = active[0]?.moves[slot]
   if (move === undefined) {
     return side.pokemon[0]?.moves[slot] === undefined ? 'absent' : 'locked'
@@ -45,9 +53,10 @@ function switchReason(
   return trapped ? 'trapped' : undefined
 }
 
-function turnReason(request: RequestOf<'move'>, { kind, slot }: PlayerPick): Reason | undefined {
+function turnReason(request: RequestOf<'move'>, pick: PlayerPick): Reason | undefined {
+  const { kind, slot } = pick
   if (request.active.length > 1) return 'double'
-  if (kind === 'move') return moveReason(request, slot)
+  if (kind === 'move') return moveReason(request, pick)
   return kind === 'switch' ? switchReason(request, slot, request.active[0]?.trapped) : 'other'
 }
 
@@ -88,5 +97,6 @@ export function answerTo(
   const reason = reasonOf(request, pick)
   if (reason !== undefined) return { reason }
   const place = String(pick.slot + 1)
-  return { choice: `${WORDS[pick.kind]} ${place}|${String(request.rqid)}` }
+  const tera = pick.tera === true ? ' terastallize' : ''
+  return { choice: `${WORDS[pick.kind]} ${place}${tera}|${String(request.rqid)}` }
 }

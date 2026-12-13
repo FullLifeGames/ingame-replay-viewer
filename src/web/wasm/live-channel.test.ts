@@ -13,6 +13,7 @@ import {
   liveRoom,
   liveSide,
   LiveRoomError,
+  partsWritten,
   readLiveMirror,
 } from './live-channel'
 import { readProgressLayout } from './progress'
@@ -155,5 +156,15 @@ describe('the close word and the mirror', () => {
       slot: 4,
       tera: true,
     })
+  })
+})
+
+describe('partsWritten', () => {
+  it('holds each part in the order the page appended it, whether the worker took it or not', () => {
+    const live = createLiveShared(8)
+    expect([...partsWritten(live)]).toEqual([])
+    appendPart(live, new Uint8Array([1, 2]))
+    appendPart(live, new Uint8Array([3]))
+    expect([...partsWritten(live)]).toEqual([1, 2, 3])
   })
 })

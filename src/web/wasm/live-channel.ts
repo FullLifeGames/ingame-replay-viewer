@@ -66,6 +66,11 @@ export function appendPart(live: SharedArrayBuffer, part: Uint8Array): void {
   Atomics.store(words, WORD.written, written + part.length)
 }
 
+/** The bytes of every part the page appended so far, for the checks of what the game received. */
+export function partsWritten(live: SharedArrayBuffer): Uint8Array {
+  return new Uint8Array(live, AREA, Atomics.load(wordsOf(live), WORD.written))
+}
+
 /** The page's side: asks the interpreter to close the menu with this number. */
 export function askClose(live: SharedArrayBuffer, menu: number): void {
   Atomics.store(wordsOf(live), WORD.close, menu)
