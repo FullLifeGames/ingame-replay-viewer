@@ -1,7 +1,7 @@
 import type { PRNG } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
-import { LIVE_TEAMS, LiveGame } from '../src/gen5/backend/live-testing'
+import { LIVE_TEAMS, LiveGame, setOf } from '../src/gen5/backend/live-testing'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
 import { clientOf, monIdOf } from '../src/gen5/backend/slots'
 import { menuOf } from '../src/gen5/live-round'
@@ -134,5 +134,30 @@ describe('PracticeBattle', () => {
     expect(battle.played()).toBe(battleOf(messages).log)
     expect(battle.ended()).toBe(true)
     expect(battle.turn()).toBeGreaterThan(5)
+  })
+
+  // Scene: the player switches to Zoroark, which the log calls Scizor, and the tab reloads (#199).
+  it('follows the player’s Zoroark by the requests', () => {
+    const zoroark = setOf('Zoroark', ['Night Daze'], { ability: 'Illusion' })
+    const [starmie, , scizor] = LIVE_TEAMS.p1
+    const p1 = [starmie, zoroark, scizor].flatMap((set) => set ?? [])
+    const own = new LiveGame({ p1, p2: [setOf('Ferrothorn', ['Protect'])] })
+    const choose = (near: string) => {
+      for (const choice of [own.battle.choose('p1', near), own.battle.choose('p2', 'default')])
+        expect(choice).toBe(true)
+      own.battle.sendUpdates()
+    }
+    choose('team 1')
+    const { battle: followed } = readyFrom(joined(own))
+    choose('switch 2')
+    followed.update(joined(own))
+    const [zero = -1, one = -1, two = -1] = [0, 1, 2].map((slot) =>
+      monIdOf(REPLAY_NUMBERS.battle.monIds, clientOf(REPLAY_NUMBERS.battle.single, 'near'), slot),
+    )
+    const there = { request: ['Zoroark', 'Starmie', 'Scizor'], near: [one, zero, two] }
+    expect(own.live.p1.log).toContain('|switch|p1a: Scizor|')
+    expect(followed.orders(REPLAY_NUMBERS)).toMatchObject(there)
+    followed.update([`${HEAD}${own.live.p1.log}`])
+    expect(followed.orders(REPLAY_NUMBERS).near).toEqual(there.near)
   })
 })

@@ -6,15 +6,18 @@
 import type { Protocol } from '@pkmn/protocol'
 import { PRNG } from '@pkmn/sim'
 
-import { liveStart, type LiveStart } from '../src/gen5/backend/live-replay.ts'
+import { liveStart, type LiveStart, partiesAt } from '../src/gen5/backend/live-replay.ts'
 import { LIVE_TEAMS, LiveGame, setOf } from '../src/gen5/backend/live-testing.ts'
 import { writeScript } from '../src/gen5/backend/moves.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { menuOf } from '../src/gen5/live-round.ts'
-import { hasEnded } from '../src/live/battle.ts'
+import { hasEnded, type LiveBattle } from '../src/live/battle.ts'
+import { trueLog } from '../src/live/true-log.ts'
+import { truthOf, truthOver } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
+import type { BattleScript } from '../src/script/events.ts'
 import { type Act, actFor, optionsOf, type Scene, SCENES, sceneOf } from './gen5-live-acts.ts'
 
 export { type Act, SCENES, type Scene, sceneOf }
@@ -61,7 +64,9 @@ export class LiveRun {
   /** The scenes the acts planned, and Showdown's refusal once the simulator refused. */
   readonly scenes = new Set<Scene>()
   private readonly prng: PRNG
-  private readonly first: { log: string; request: Protocol.MoveRequest }
+  private readonly first: LiveBattle & { request: Protocol.MoveRequest }
+  /** How many messages the near player had by the first request for a move. */
+  private readonly heard: number
   private start: LiveStart | undefined
   private acted: number | undefined
   private last: Act | undefined
@@ -71,9 +76,10 @@ export class LiveRun {
     this.prng = new PRNG(seedOf(seed + 4))
     for (const player of ['p1', 'p2'] as const) this.game.battle.choose(player, 'team 1')
     this.game.battle.sendUpdates()
-    const { log, request } = this.game.live.p1
+    const { request } = this.game.live.p1
     if (request?.requestType !== 'move') throw new Error('the battle asks p1 for no move')
-    this.first = { log, request }
+    this.first = { ...this.game.live.p1, request }
+    this.heard = this.game.seen.p1.length
   }
 
   /** The turn the log stands at. */
@@ -138,22 +144,24 @@ export class LiveRun {
     if (movers.some((name) => name !== lead)) this.scenes.add('farNoMove')
   }
 
+  /** The battle script of `log` as the page builds it, by the real names of the near side. */
+  private scriptOf(log: string): BattleScript {
+    const truth = truthOver(truthOf(this.first), this.game.seen.p1.slice(this.heard))
+    return buildBattleScript(trueLog(truth, log).log, 'p1')
+  }
+
   /** The battle's start as the page fixes it. */
   private startOf(numbers: ReplayNumbers): LiveStart {
-    this.start ??= liveStart(
-      buildBattleScript(this.first.log, 'p1'),
-      this.first.request,
-      numbers,
-      LIVE_ROOM,
-    )
+    const { log, request } = this.first
+    this.start ??= liveStart(this.scriptOf(log), request, numbers, LIVE_ROOM)
     return this.start
   }
 
   /** The near party's species in the request's order, and both parties' mon IDs in the order
    * the backend's battle state holds after the log's last line. */
   orders(numbers: ReplayNumbers): { request: string[]; near: number[]; far: number[] } {
-    const script = buildBattleScript(this.game.live.p1.log, 'p1')
-    const { orders } = writeScript(script, numbers, this.startOf(numbers).parties)
+    const script = this.scriptOf(this.game.live.p1.log)
+    const { orders } = writeScript(script, numbers, partiesAt(script, this.startOf(numbers)))
     const last = orders.at(-1)
     const pokemon = this.game.live.p1.request?.side?.pokemon ?? []
     const request = pokemon.map((mon) => baseSpecie(mon.speciesForme).name)

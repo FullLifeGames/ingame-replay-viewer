@@ -5,7 +5,7 @@
 import type { Protocol } from '@pkmn/protocol'
 import { PRNG } from '@pkmn/sim'
 
-import { liveStart, type LiveStart } from '../src/gen5/backend/live-replay.ts'
+import { liveStart, type LiveStart, partiesAt } from '../src/gen5/backend/live-replay.ts'
 import { writeScript } from '../src/gen5/backend/moves.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
@@ -13,6 +13,8 @@ import { liveReady, menuOf } from '../src/gen5/live-round.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
 import { goesOn, RELAY_KEYS, storedBattle, tailAfter } from '../src/live/relay.ts'
+import { trueLog } from '../src/live/true-log.ts'
+import { type Truth, truthAfter, truthOf } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { type Option, optionsOf } from './gen5-live-acts.ts'
@@ -82,12 +84,14 @@ export class PracticeBattle {
   private readonly room: string
   private log: string
   private start: LiveStart | undefined
+  private truth: Truth
   private now: LiveBattle
 
   private constructor(first: LiveBattle & { readonly player: Player }, room: string) {
     this.first = first
     this.room = room
     this.log = first.log
+    this.truth = truthOf(first)
     this.now = first
   }
 
@@ -103,10 +107,17 @@ export class PracticeBattle {
     return undefined
   }
 
-  /** Follows the stored list of messages; gives the battle it makes. */
+  /** Follows the stored list of messages, one at a time as the page hears them; gives the battle
+   * it makes. */
   update(messages: readonly string[]): LiveBattle {
-    this.now = battleOf(messages)
-    if (goesOn(this.log, this.now.log)) this.log += tailAfter(this.log, this.now.log)
+    this.now = messages.reduce((before, text) => {
+      const battle = receive(before, text)
+      if (goesOn(this.log, battle.log)) {
+        this.log += tailAfter(this.log, battle.log)
+        this.truth = truthAfter(this.truth, { ...battle, log: this.log }) ?? this.truth
+      }
+      return battle
+    }, NO_BATTLE)
     return this.now
   }
 
@@ -130,9 +141,10 @@ export class PracticeBattle {
   orders(numbers: ReplayNumbers): { request: string[]; near: number[]; far: number[] } {
     const { player } = this.first
     const firstRequest = this.first.request as Protocol.MoveRequest
-    const script = (log: string) => buildBattleScript(log, player)
-    this.start ??= liveStart(script(this.first.log), firstRequest, numbers, this.room)
-    const { orders } = writeScript(script(this.log), numbers, this.start.parties)
+    const scriptOf = (log: string) => buildBattleScript(trueLog(this.truth, log).log, player)
+    this.start ??= liveStart(scriptOf(this.first.log), firstRequest, numbers, this.room)
+    const script = scriptOf(this.log)
+    const { orders } = writeScript(script, numbers, partiesAt(script, this.start))
     const last = orders.at(-1)
     const pokemon = (this.now.request ?? firstRequest).side?.pokemon ?? []
     const request = pokemon.map((mon) => baseSpecie(mon.speciesForme).name)
