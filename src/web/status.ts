@@ -126,17 +126,39 @@ export const replayDetail = ({
 type ReplayCounts = Pick<ReplaySummary, 'instructions' | 'streamBytes'>
 
 /**
+ * Whether the page shows another pick than the one `run` plays: a pick during a run or after its
+ * END shows its own summary, which stays until the next Start makes a run with its own (#90, #129).
+ * A run of the test hook has no summary and never differs.
+ */
+export const showsOtherPick = <P extends object>(
+  run: { readonly summary?: object | undefined },
+  shown: P | undefined,
+): shown is P => shown !== undefined && run.summary !== undefined && run.summary !== shown
+
+/** A run as the counts see it: its summary, and its failure line once it stopped. */
+interface CountedRun {
+  readonly summary: ReplayCounts | undefined
+  readonly failure?: string | undefined
+}
+
+/**
  * The viewer's counts under "Details" (#129): the current run's, beside its progress line, from
  * its Start until the next one, after its END too; the pick's before the first run, and for a run
- * of the test hook, whose own stream has no summary.
+ * of the test hook, whose own stream has no summary. A run that stopped keeps its counts only
+ * while its own replay is shown: a new pick gives its own (#200).
  */
 export const countsShown = (
   pick: ReplayCounts | undefined,
-  run: { readonly summary: ReplayCounts | undefined } | undefined,
+  run: CountedRun | undefined,
 ): string => {
-  const shown = run?.summary ?? pick
+  const own = run?.failure !== undefined && showsOtherPick(run, pick) ? undefined : run?.summary
+  const shown = own ?? pick
   return shown === undefined ? '' : replayDetail(shown)
 }
+
+/** Whether the progress line stays empty: the run stopped and the page shows another pick (#200). */
+export const progressHidden = (run: CountedRun, shown: object | undefined): boolean =>
+  run.failure !== undefined && showsOtherPick(run, shown)
 
 const SIDE_WORDS: Readonly<Record<Side, string>> = { far: 'Far side', near: 'Near side' }
 

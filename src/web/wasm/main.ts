@@ -24,6 +24,7 @@ import {
   BUILT_LINE,
   endedLine,
   panelText,
+  progressHidden,
   progressLine,
   READY_LINE,
   runningLine,
@@ -34,6 +35,7 @@ import { AudioOpener, type Sound } from './audio-opener'
 import { FRAME_HEIGHT, FRAME_WIDTH } from './frame'
 import { readFrame } from './frame-swap'
 import {
+  isOver,
   type KeyPress,
   pauseButton,
   soundForNewRun,
@@ -106,7 +108,7 @@ function drawLoop(view: WasmView, runs: Runs<NamedRun>, changeSpeed: (speed: Spe
     }
     readFrame(run.control, run.frames, image.data)
     context?.putImageData(image, 0, 0)
-    view.progress(progressLine(status, run))
+    view.progress(progressHidden(run, view.shownReplay()) ? '' : progressLine(status, run))
   }
   requestAnimationFrame(draw)
   // A hidden tab gets no animation frame, so the game pauses; back in view, it goes on from there.
@@ -117,9 +119,7 @@ function drawLoop(view: WasmView, runs: Runs<NamedRun>, changeSpeed: (speed: Spe
 
 /** The game of the current run while it plays: not once it failed or reached END, which it tells. */
 const playingGame = (run: NamedRun | undefined): PlayingGame | undefined =>
-  run === undefined || run.failure !== undefined || readStatus(run.control).finished
-    ? undefined
-    : { replay: run.label, tellsEnd: true }
+  run === undefined || isOver(run) ? undefined : { replay: run.label, tellsEnd: true }
 
 /**
  * Pauses or plays the current run. Resolves with the line for a refused resume while that run is
@@ -165,7 +165,10 @@ function beginRun(
     streamBytes: chosen.stream.length,
   })
   watchRun(run, (failure) => {
-    if (runs.current === run) view.failure(failure, place)
+    if (runs.current !== run) return
+    view.failure(failure, place)
+    // A pick during the run showed its own counts under the run's; the stop gives them up (#200).
+    view.showRun(run)
   })
   runs.replace(run)
   view.showRun(run)

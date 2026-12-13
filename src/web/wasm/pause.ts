@@ -1,7 +1,13 @@
 // The viewer's Pause and Play (#57): the button's state, the Space rule and the toggle. DOM-free,
 // so a Node spec holds it; main.ts wires the button, the key and the draw loop to it. The pause
 // itself lives in the clock (clock.ts), so the page asks the clock whether a run stands paused.
-import { pickedLine, pickedSilentLine, runningLine, type StatusLine } from '../status'
+import {
+  pickedLine,
+  pickedSilentLine,
+  runningLine,
+  showsOtherPick,
+  type StatusLine,
+} from '../status'
 import type { AudioOpener, Silence, Sound } from './audio-opener'
 import type { TickClock } from './clock'
 import { grant, readStatus } from './protocol'
@@ -20,14 +26,20 @@ export interface PauseButton {
 export interface PausedRun {
   readonly clock: TickClock
   readonly control: Int32Array
+  /** The line of the failure that stopped the run, once it did. */
+  readonly failure?: string | undefined
 }
 
-/** Whether the run's game reached END: a finished battle has nothing left to pause. */
-const reachedEnd = (run: PausedRun): boolean => readStatus(run.control).finished
+/**
+ * Whether the run is over: its game reached END, or it stopped on a failure. A finished battle and
+ * a stopped game have nothing left to pause (#57, #200); a trap leaves the finished word at 0.
+ */
+export const isOver = (run: PausedRun): boolean =>
+  run.failure !== undefined || readStatus(run.control).finished
 
-/** The button for the current run; disabled before the first run and once it reached END. */
+/** The button for the current run; disabled before the first run and once it is over. */
 export function pauseButton(run: PausedRun | undefined): PauseButton {
-  if (run === undefined || reachedEnd(run)) return { label: PAUSE_LABEL, disabled: true }
+  if (run === undefined || isOver(run)) return { label: PAUSE_LABEL, disabled: true }
   return { label: run.clock.paused ? PLAY_LABEL : PAUSE_LABEL, disabled: false }
 }
 
@@ -61,7 +73,7 @@ function ownsSpace(target: object | null): boolean {
  */
 export function spaceToggles(press: KeyPress, run: PausedRun | undefined): boolean {
   const plain = !press.repeat && !press.ctrlKey && !press.altKey && !press.metaKey
-  if (run === undefined || reachedEnd(run)) return false
+  if (run === undefined || isOver(run)) return false
   return press.key === ' ' && plain && !ownsSpace(press.target)
 }
 
@@ -82,13 +94,6 @@ const refused = new WeakSet<ToggledRun>()
 export interface ShownPick {
   readonly label: string
 }
-
-/**
- * Whether the page shows another pick than the one `run` plays: a pick during the pause wrote
- * "Picked …", which stays until the next Start makes a run with its own line (#90, D4).
- */
-const showsOtherPick = (run: ToggledRun, shown: ShownPick | undefined): shown is ShownPick =>
-  shown !== undefined && run.summary !== undefined && run.summary !== shown
 
 /**
  * The status line after a Play: the refusal's line, or a line again once a Play resumes the sound
@@ -126,7 +131,7 @@ export function togglePause(
   now: number,
   shown?: ShownPick,
 ): Promise<StatusLine | undefined> {
-  if (run === undefined || reachedEnd(run)) return Promise.resolve(undefined)
+  if (run === undefined || isOver(run)) return Promise.resolve(undefined)
   const { frame } = readStatus(run.control)
   if (!run.clock.paused) {
     grant(run.control, run.clock.pause(frame))
