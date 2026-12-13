@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { DISGUISE_LEAD, DISGUISE_WAIT } from '../src/gen3/translate/lasting-forms.ts'
-import { commandsToAnimation } from './gen3-pop-up-lead.ts'
+import { commandsOf, commandsToAnimation } from './gen3-pop-up-lead.ts'
 import { readerTree } from './rom-paths.ts'
 
 const SCRIPTS_FILE = join(readerTree(), 'data', 'battle_scripts_1.s')
@@ -24,7 +24,6 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))("Disguise's pause (pinned tree)", () 
   })
 
   it('pauses B_WAIT_TIME_LONG, the wait the stream writes', () => {
-    const body = source.slice(source.indexOf(`${SCRIPT}::`)).split('\n\n')[0] ?? ''
-    expect(body).toContain(`pause B_WAIT_TIME_${DISGUISE_WAIT.toUpperCase()}`)
+    expect(commandsOf(source, SCRIPT)).toContain(`pause B_WAIT_TIME_${DISGUISE_WAIT.toUpperCase()}`)
   })
 })

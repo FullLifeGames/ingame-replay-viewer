@@ -7,22 +7,15 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { commandsOf as commandsOrUndefined } from './gen3-pop-up-lead.ts'
 import { readerTree } from './rom-paths.ts'
+
+const commandsOf = (source: string, label: string) => commandsOrUndefined(source, label) ?? []
 
 const SCRIPTS_FILE = join(readerTree(), 'data', 'battle_scripts_1.s')
 
 const ANIMATION = 'volatileanimation BS_ATTACKER, VOLATILE_CONFUSION'
 const FATIGUE_ANIMATION = 'volatileanimation BS_SCRIPTING, VOLATILE_CONFUSION'
-
-/** The commands of the script `label`, trimmed, up to the next global label, without comments. */
-function commandsOf(source: string, label: string): string[] {
-  const lines = source.split('\n').map((line) => line.replace(/@.*$/, '').trim())
-  const start = lines.indexOf(`${label}::`)
-  if (start === -1) return []
-  const rest = lines.slice(start + 1)
-  const end = rest.findIndex((line) => /^\w+::$/.test(line))
-  return (end === -1 ? rest : rest.slice(0, end)).filter((line) => line !== '')
-}
 
 describe('the commands of a script, read from its text', () => {
   const source = 'A::\n\tx @ note\n\n\ty\nB::\n\tz\n'

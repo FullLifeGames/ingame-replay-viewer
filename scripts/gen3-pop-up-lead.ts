@@ -49,6 +49,19 @@ function countAfter(line: string, commands: number | undefined): number | undefi
 }
 
 /**
+ * The commands of the script `label`, trimmed, up to the next global label, without comments and
+ * blank lines; undefined for a label the file lacks.
+ */
+export function commandsOf(source: string, label: string): string[] | undefined {
+  const lines = source.split('\n').map((line) => line.replace(/@.*$/, '').trim())
+  const start = lines.indexOf(`${label}::`)
+  if (start === -1) return undefined
+  const rest = lines.slice(start + 1)
+  const end = rest.findIndex((line) => /^\w+::$/.test(line))
+  return (end === -1 ? rest : rest.slice(0, end)).filter((line) => line !== '')
+}
+
+/**
  * The commands between the first `pause` of `label` and its first `showabilitypopup`, following
  * `call` and `goto` and counting each of them, or what keeps the script from a count: a branch, an
  * end or a label the file lacks.

@@ -16,21 +16,12 @@ import {
   UNPAUSED_LINES,
   YAWN_END_BLOCK,
 } from '../src/gen3/translate/line-pause.ts'
+import { commandsOf } from './gen3-pop-up-lead.ts'
 import { readerTree } from './rom-paths.ts'
 
 const SCRIPTS_FILE = join(readerTree(), 'data', 'battle_scripts_1.s')
 
 const PAUSE = /^pause B_WAIT_TIME_(\w+)$/
-
-/** The commands of the script `label`, trimmed, up to the next global label, without comments. */
-function commandsOf(source: string, label: string): string[] | undefined {
-  const lines = source.split('\n').map((line) => line.replace(/@.*$/, '').trim())
-  const start = lines.indexOf(`${label}::`)
-  if (start === -1) return undefined
-  const rest = lines.slice(start + 1)
-  const end = rest.findIndex((line) => /^\w+::$/.test(line))
-  return (end === -1 ? rest : rest.slice(0, end)).filter((line) => line !== '')
-}
 
 /**
  * The wait of the pause right before `print` in `script`, `none` when another command stands
