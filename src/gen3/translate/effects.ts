@@ -7,9 +7,10 @@
 // the attacker's bar (`BattleScript_DestinyBondTakesLife`), so the line waits for that faint. A
 // perish count at 0 drains the bar after its line (`BattleScript_PerishSongTakesLife`). Pursuit's
 // activation calls its target back (`PURSUIT`). Poltergeist names its item before the attack's
-// animation (`BattleScript_PoltergeistMessage`, #171). An ability that acts shows its pop-up. A Dynamax's start and end take their own path
+// animation (`BattleScript_PoltergeistMessage`, #171). An ability that acts with a line of its own
+// shows its pop-up (`abilities.ts`). A Dynamax's start and end take their own path
 // (`dynamax.ts`), Transform its own (`transform.ts`). Attract's hearts (#146) and the confusion's
-// animation (#198) play on the Pokémon in hand (`confusion.ts`).
+// animation (#198) play on the Pokémon the line names (`confusion.ts`).
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'

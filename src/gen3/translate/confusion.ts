@@ -1,10 +1,10 @@
-// The confusion animation (#198): `volatileanimation BS_ATTACKER, VOLATILE_CONFUSION` plays
+// The confusion animation (#198): `volatileanimation` with VOLATILE_CONFUSION plays
 // B_ANIM_STATUS_CONFUSION on the confused Pokémon in two scripts that have a line of their own.
 // A rampage's end plays it before "became confused due to fatigue!"
 // (`BattleScript_ConfusionAfterRampage`), each turn of the confusion after "is confused!" and its
 // `waitmessage B_WAIT_TIME_LONG` (`BattleScript_MoveUsedIsConfused`), before the self-hit or the
 // move. "became confused!" plays it too in the game; that line stays without it (a rest of #198).
-// `scripts/gen3-move-anims.test.ts` holds both orders to the pinned tree.
+// `scripts/gen3-confusion-anim.test.ts` holds both orders to the pinned tree.
 import { toID } from '@pkmn/dex'
 
 import type { PokemonRef } from '../../script/types'
