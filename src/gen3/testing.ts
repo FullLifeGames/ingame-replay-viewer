@@ -73,6 +73,12 @@ export const terrain = (to: Terrain) => ({ op: 'terrain', terrain: to })
 /** The ANIM that fades the battle background to the terrain's, or back (#146). */
 export const restoreBg = (side: BattlerPosition) => ({ op: 'anim', side, anim: 'restoreBg' })
 
+/** What a block by Protect's family plays before its line (#203, `translate/line-pause.ts`). */
+export const shield = (side: BattlerPosition) => [
+  pause('short', 0),
+  { op: 'anim', side, anim: 'protectedItself' },
+]
+
 /** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
 function sceneAfterLeads(script: BattleScript) {
   const translation = translate(script)

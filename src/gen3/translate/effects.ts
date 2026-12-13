@@ -44,7 +44,7 @@ import { infatuated, sourceOf } from './infatuation'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
-import { pauseBefore } from './line-pause'
+import { leadBlock } from './line-pause'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
 
@@ -282,8 +282,8 @@ export function copyBoost({ who, from, line }: EventOf<'copyBoost'>, ctx: Contex
 }
 
 /** A block by an ability that leads into its holder's lasting form change says nothing (#171). */
-export function block({ who, effect, line }: EventOf<'block'>, ctx: Context): void {
+export function block(event: EventOf<'block'>, ctx: Context): void {
   if (leadsIntoForm(ctx)) return
-  pauseBefore(effect, line, ctx)
-  ctx.print(line, blocked(ctx.mon(who), effect))
+  leadBlock(event, ctx)
+  ctx.print(event.line, blocked(ctx.mon(event.who), event.effect))
 }

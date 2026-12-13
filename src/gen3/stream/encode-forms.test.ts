@@ -17,6 +17,10 @@ describe('encodeInstruction, the form ops', () => {
       lasting: true,
     }
     expect(encodeInstruction(change)).toEqual([0x15, 5, 1, 0x1b, 0x04, 1, 1])
+    const looks = (['primal', 'ultraBurst', 'powerConstruct'] as const).map((look) =>
+      encodeInstruction({ ...change, look }).at(5),
+    )
+    expect(looks).toEqual([3, 4, 5])
     const silent: Instruction = { ...change, look: 'none', lasting: false }
     expect(encodeInstruction(silent)).toEqual([0x15, 5, 1, 0x1b, 0x04, 2, 0])
   })

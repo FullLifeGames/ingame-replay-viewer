@@ -114,11 +114,13 @@ export function singleMove(who: Mon, effect: Effect): Phrase | undefined {
  */
 const PROTECTING: ReadonlySet<string> = new Set([PROTECT, ...SIDE_PROTECTIONS])
 
+/** Whether a block by `effect` plays `BattleScript_TargetProtected`: its shield (#203) and its line. */
+export const isProtecting = (effect: Effect): boolean => PROTECTING.has(idOf(effect))
+
 /** A move `who` kept off, such as by Protect, Safeguard or a terrain. */
 export function blocked(who: Mon, effect: Effect): Phrase {
-  const id = idOf(effect)
-  if (PROTECTING.has(id)) return { text: E.protected.render(who) }
-  if (id === 'safeguard') return { text: E.safeguarded.render(who) }
+  if (isProtecting(effect)) return { text: E.protected.render(who) }
+  if (idOf(effect) === 'safeguard') return { text: E.safeguarded.render(who) }
   const terrain = terrainBlocked(who, effect)
   if (terrain !== undefined) return { text: terrain }
   const own = `${nameAtStart(who)} was protected by ${heldEffectName(effect.name)}!`

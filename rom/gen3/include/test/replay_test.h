@@ -149,6 +149,21 @@ void ReplayTest_HideHealthboxAtOp(u32 op, u32 side);
 // The frames of op number op whose OAM left the watched healthbox of a side out.
 u32 ReplayTest_HealthboxHiddenFrames(u32 op, u32 side);
 
+// How often the watched healthbox of a side went from shown to hidden while op number op ran: a box
+// that comes back for a moment and goes again counts twice.
+u32 ReplayTest_HealthboxHides(u32 op, u32 side);
+
+// Called in STREAM: the runner watches on every frame whether the tiles of an animation's sprite
+// (ANIM_TAG_*) are loaded. An animation script loads them as it creates the sprite and frees them
+// at its end, so they tell which picture a script with a branch drew. A test watches
+// REPLAY_TEST_SPRITE_TAGS tags at most, each under its own number n.
+#define REPLAY_TEST_SPRITE_TAGS 3
+void ReplayTest_WatchSpriteTag(u32 n, u32 tag);
+
+// Whether the tiles of tag n were loaded on any frame. Headless tests skip the animations, so a
+// test that reads it calls FORCE_MOVE_ANIM(TRUE) in STREAM.
+bool32 ReplayTest_SpriteTagSeen(u32 n);
+
 // Called in THEN, in a test that does not call ReplayTest_WatchHealthboxes: whether the healthbox at
 // a position (REPLAY_POSITION_*) shows its party mon as it is now. It redraws the whole box and
 // compares its tiles before and after, so a box that kept an old name or level answers FALSE.

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf, textOf, translatedDouble } from '../testing'
+import { doublesSceneOf, shield, textOf, translatedDouble } from '../testing'
 
 /** The scene of `name` used on the near side's right, at `target`, with the line it logs. */
 const SUPPORT: readonly [string, { target: string; at: string; logs: string; says: string }][] = [
@@ -89,7 +89,7 @@ describe("Tailwind's end", () => {
 })
 
 describe('a block by Wide Guard', () => {
-  it('says the line of Protect for each Pokémon it guards, and the spread move does not play', () => {
+  it('shields each Pokémon it guards and says the line of Protect, and the spread move does not play', () => {
     const lines = [
       '|move|p1a: Dugtrio|Rock Slide|p2a: Tyranitar|[spread] ',
       '|-activate|p2a: Tyranitar|move: Wide Guard',
@@ -97,9 +97,10 @@ describe('a block by Wide Guard', () => {
     ]
 
     const scene = doublesSceneOf(...lines)
-    expect(scene).toEqual(textOf(scene))
     expect(scene.slice(1)).toEqual([
+      ...shield('far'),
       'The opposing Tyranitar protected itself!',
+      ...shield('farRight'),
       'The opposing Zapdos protected itself!',
     ])
     expect(translatedDouble(...lines).fallbacks).toEqual([])

@@ -1,4 +1,4 @@
-{"length":10280,"crc32":"db9d9873","trainers":{"near":{"name":"Setsu","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"badcluelesswashed","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1056,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Deoxys"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"},{"species":1417,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ogerpon"},{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":980,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Weezing"}],"far":[{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":1396,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Ting-Lu"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Gholdengo"},{"species":1380,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Slither Wing"},{"species":1406,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Walking Wake"},{"species":1434,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Pecharunt"}]}}
+{"length":10328,"crc32":"0f4eed7d","trainers":{"near":{"name":"Setsu","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"badcluelesswashed","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1056,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Deoxys"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"},{"species":1417,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ogerpon"},{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":980,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Weezing"}],"far":[{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":1396,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Ting-Lu"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Gholdengo"},{"species":1380,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Slither Wing"},{"species":1406,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Walking Wake"},{"species":1434,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Pecharunt"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by badcluelesswashed!"}
 {"line":41,"op":"print","text":"badcluelesswashed sent out Ting-Lu!"}
@@ -129,6 +129,8 @@
 {"line":145,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":146,"op":"print","text":"Gliscor protected itself!"}
 {"line":147,"op":"print","text":"The opposing Walking Wake used Surf!"}
+{"line":148,"op":"pause","wait":"short","lead":0}
+{"line":148,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":148,"op":"print","text":"Gliscor protected itself!"}
 {"line":150,"op":"ability","side":"near","ability":90,"show":true}
 {"line":150,"op":"hp","side":"near","hp":100}
@@ -352,6 +354,8 @@
 {"line":336,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":337,"op":"print","text":"Gliscor protected itself!"}
 {"line":338,"op":"print","text":"The opposing Gholdengo used Trick!"}
+{"line":339,"op":"pause","wait":"short","lead":0}
+{"line":339,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":339,"op":"print","text":"Gliscor protected itself!"}
 {"line":341,"op":"ability","side":"near","ability":90,"show":true}
 {"line":341,"op":"hp","side":"near","hp":100}
@@ -426,6 +430,8 @@
 {"line":401,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":402,"op":"print","text":"Gliscor protected itself!"}
 {"line":403,"op":"print","text":"The opposing Gholdengo used Trick!"}
+{"line":404,"op":"pause","wait":"short","lead":0}
+{"line":404,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":404,"op":"print","text":"Gliscor protected itself!"}
 {"line":406,"op":"ability","side":"near","ability":90,"show":true}
 {"line":406,"op":"hp","side":"near","hp":95}
@@ -536,6 +542,8 @@
 {"line":490,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":491,"op":"print","text":"The opposing Gliscor protected itself!"}
 {"line":492,"op":"print","text":"Deoxys used Focus Blast!"}
+{"line":493,"op":"pause","wait":"short","lead":0}
+{"line":493,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":493,"op":"print","text":"The opposing Gliscor protected itself!"}
 {"line":495,"op":"ability","side":"far","ability":90,"show":true}
 {"line":495,"op":"hp","side":"far","hp":76}
@@ -594,6 +602,8 @@
 {"line":546,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":547,"op":"print","text":"Gliscor protected itself!"}
 {"line":548,"op":"print","text":"The opposing Gholdengo used Make It Rain!"}
+{"line":549,"op":"pause","wait":"short","lead":0}
+{"line":549,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":549,"op":"print","text":"Gliscor protected itself!"}
 {"line":551,"op":"ability","side":"near","ability":90,"show":true}
 {"line":551,"op":"hp","side":"near","hp":42}
@@ -618,6 +628,8 @@
 {"line":570,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":571,"op":"print","text":"Gliscor protected itself!"}
 {"line":572,"op":"print","text":"The opposing Walking Wake used Draco Meteor!"}
+{"line":573,"op":"pause","wait":"short","lead":0}
+{"line":573,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":573,"op":"print","text":"Gliscor protected itself!"}
 {"line":575,"op":"ability","side":"near","ability":90,"show":true}
 {"line":575,"op":"hp","side":"near","hp":67}

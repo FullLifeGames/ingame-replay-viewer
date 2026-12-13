@@ -33,8 +33,9 @@ static void ExpectVersionRefused(u32 version)
 // animation, version 7 the one before DYNAMAX and DYNAMAX_END, version 8 the one
 // before the four positions, version 9 the one before PAUSE's 5 frames, version 10 the one before
 // CHOOSE, version 11 the one before the flags byte, version 12 the one before the confusion
-// animation (#198), as an older backend writes them.
-TEST("Replay: a stream of version 1 to 12 or 14 is refused before a battle starts")
+// animation (#198), version 13 the one before Protect's shield and the looks of the Primal
+// Reversion, Ultra Burst and Power Construct (#203), as an older backend writes them.
+TEST("Replay: a stream of version 1 to 13 or 15 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -48,7 +49,8 @@ TEST("Replay: a stream of version 1 to 12 or 14 is refused before a battle start
     ExpectVersionRefused(10);
     ExpectVersionRefused(11);
     ExpectVersionRefused(12);
-    ExpectVersionRefused(14);
+    ExpectVersionRefused(13);
+    ExpectVersionRefused(15);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
