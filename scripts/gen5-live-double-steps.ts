@@ -6,10 +6,10 @@
 import type { DoubleAct } from './gen5-live-double-acts.ts'
 import {
   DOUBLE_BACK,
-  doubleKeys,
   doubleScreens,
   eachScreen,
-  tapNote,
+  keysLine,
+  LIST_BACK,
   type Screen,
   TOUCH_EVERY,
 } from './gen5-live-double.ts'
@@ -73,7 +73,7 @@ async function input(
   await eachScreen(screens, (screen) => press(ctx, screen, touch), opened)
   return touch
     ? `taps ${screens.flatMap(({ taps }) => taps.map((tap) => tap.name)).join(' ')}`
-    : `keys ${doubleKeys(act.menu, act.option.game).join(' ')}${tapNote(screens)}`
+    : keysLine(act.menu, act.option.game)
 }
 
 /** A pick for both Pokémon: its choice goes to the simulator. The keys once more after the way
@@ -85,7 +85,7 @@ async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> 
   if (got === undefined) {
     ctx.misses.push(`${name}: no choice after the input; keys once more`)
     log(`MISS ${name}: no choice after the input; keys once more`)
-    await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : ['B'])
+    await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : LIST_BACK)
     // Again by the other input: a party list always by taps (a key chain from an open page starts
     // from an unknown place), a turn's menu by taps after keys and by keys after taps.
     await input(ctx, act, `${name}-again`, act.menu !== 'turn' || !byTouch(ctx))

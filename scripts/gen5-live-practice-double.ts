@@ -10,7 +10,8 @@ import {
   doubleScreens,
   eachScreen,
   type Screen,
-  tapNote,
+  keysLine,
+  LIST_BACK,
 } from './gen5-live-double.ts'
 import { pressKeys, shot, waitFrames } from './gen5-live-page.ts'
 import { tapPick } from './gen5-live-practice-controls.ts'
@@ -53,13 +54,13 @@ export async function doubleIn(
     if (framed) await shot(ctx.p, ctx.frames, `${open.name}-${opens}${String(at + 1)}`)
   }
   await eachScreen(screens, press, opened)
-  if (!touch) return `keys ${doubleKeys(open.menu, game).join(' ')}${tapNote(screens)}`
+  if (!touch) return keysLine(open.menu, game)
   const taps = screens.reduce((count, { taps: some }) => count + some.length, 0)
   return `taps ${hits.join(', ')}; ${pressLine(before, await pageTouch(ctx.p), taps)}`
 }
 
 /** The way back from the deepest page of `menu`, and the keys of the pick once more. */
 export const doubleRetry = (menu: Menu, game: DoubleGame) => ({
-  back: menu === 'turn' ? DOUBLE_BACK : ['B' as const],
+  back: menu === 'turn' ? DOUBLE_BACK : LIST_BACK,
   keys: doubleKeys(menu, game),
 })

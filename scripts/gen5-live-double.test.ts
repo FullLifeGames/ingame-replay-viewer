@@ -5,10 +5,12 @@ import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import { member, requestLine } from '../src/live/testing.ts'
 import {
   DOUBLE_BACK,
+  LIST_BACK,
   type DoubleGame,
   doubleKeys,
   doubleScreens,
   doubleTaps,
+  keysLine,
   tapNote,
   targetKeys,
 } from './gen5-live-double.ts'
@@ -72,29 +74,29 @@ describe('doubleKeys', () => {
     expect(text(doubleKeys('turn', one))).toBe('X Up Right A Down A A')
   })
 
-  it('presses one forced list as a single’s', () => {
-    const game: DoubleGame = { asks: false, places: [{ kind: 'switch', slot: 4, at: 1 }] }
-    expect(text(doubleKeys('fainted', game))).toBe('X Down Down A A')
-  })
-
-  it('presses a forced pair: the first pick and its place, then the second pick', () => {
-    const game: DoubleGame = {
+  // Scene: run 199-7-live-double-3 at t8: after a turn menu by taps the cursor of a party list was
+  // hidden, and the first arrow only woke it, so the pick opened another Pokémon's page. X did not
+  // wake it there. A forced list therefore goes by taps at every pick.
+  it('gives a forced list no keys, and marks each of its screens as taps', () => {
+    const one: DoubleGame = { asks: false, places: [{ kind: 'switch', slot: 4, at: 1 }] }
+    expect(text(doubleKeys('fainted', one))).toBe('')
+    const pair: DoubleGame = {
       asks: true,
       places: [
         { kind: 'switch', slot: 2, at: 0 },
         { kind: 'switch', slot: 3, at: 1 },
       ],
     }
-    // From slot 2 the left place is Up; the cursor stands on the filled place, and slot 3 is Down Right.
-    expect(text(doubleKeys('fainted', game))).toBe('X Down A A Up A Down Right A A')
-    const right: DoubleGame = { asks: true, places: [{ kind: 'switch', slot: 3, at: 1 }] }
-    expect(text(doubleKeys('midTurn', right))).toBe('X Down Right A A Up A')
-    const left: DoubleGame = { asks: true, places: [{ kind: 'switch', slot: 3, at: 0 }] }
-    expect(text(doubleKeys('fainted', left))).toBe('X Down Right A A Up Left A')
+    const screens = doubleScreens('fainted', pair)
+    expect(screens.map(({ opens }) => opens)).toEqual(['page', 'place', 'done', 'page', 'done'])
+    expect(screens.every(({ by, keys }) => by === 'taps' && keys.length === 0)).toBe(true)
+    expect(tapNote(screens)).toContain('page, place, done, page, done')
+    expect(keysLine('fainted', pair)).toBe('taps only (page, place, done, page, done)')
   })
 
   it('goes back far enough from the deepest page', () => {
     expect(DOUBLE_BACK).toHaveLength(8)
+    expect(LIST_BACK).toHaveLength(3)
   })
 })
 

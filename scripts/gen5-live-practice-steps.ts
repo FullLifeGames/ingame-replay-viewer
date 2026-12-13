@@ -218,7 +218,7 @@ async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Pr
     })
   if (option.double !== undefined) return doubleIn(ctx, open, option.double)
   if (byTouch(ctx, menu)) return tapIn(ctx, menu, pick)
-  const keys = keysOf(menu, pick)
+  const keys = keysOf(pick)
   ctx.keys += keys.length
   await pressKeys(ctx.p, keys)
   return `keys ${keys.join(' ')}`
@@ -250,9 +250,7 @@ async function choiceAfter(ctx: PracticeCtx, count: number): Promise<LiveChoice 
 /** The keys back to the first screen and the keys of the pick once more, after an input that
  * led nowhere. */
 const retryOf = ({ menu }: OpenMenu, { game, double }: Picks.Option) =>
-  double === undefined
-    ? { back: menu === 'turn' ? BACK_KEYS : ['B' as const], keys: keysOf(menu, game) }
-    : doubleRetry(menu, double)
+  double === undefined ? { back: BACK_KEYS, keys: keysOf(game) } : doubleRetry(menu, double)
 
 /** Picks `option` in the open menu and compares the page's choice with it; once more by keys
  * after BACK_KEYS when the first input led nowhere, which counts as a miss. When the keys give

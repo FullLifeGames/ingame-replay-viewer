@@ -101,7 +101,8 @@ describe('DoubleRun', () => {
       expect(commandFor({ ...NO_RELAY, ...open }, value).command?.text).toBe(`/choose ${choice}`)
       press += 1
       if (act.kind === 'pick') {
-        expect(doubleKeys(act.menu, act.option.game).length).toBeGreaterThan(0)
+        // A forced list goes by taps alone.
+        expect(doubleKeys(act.menu, act.option.game).length > 0).toBe(act.menu === 'turn')
         expect(doubleTaps(act.menu, act.option.game).length).toBeGreaterThan(0)
       }
       live.send(act.option.choice)

@@ -136,7 +136,7 @@ async function input(ctx: Ctx, menu: Menu, pick: GamePick, name: string): Promis
     ctx.taps += taps.length
     return `taps ${(await tapAll(ctx.page, taps, opened)).join(', ')}`
   }
-  const keys = keysOf(menu, pick)
+  const keys = keysOf(pick)
   ctx.keys += keys.length
   await pressKeys(ctx.page, keys, opened)
   return `keys ${keys.join(' ')}`
@@ -162,9 +162,9 @@ async function picked(ctx: Ctx, menu: Menu, pick: GamePick, name: string) {
   const first = await choiceAfter(ctx, count)
   if (first) return first
   miss(ctx, `${name}: no choice after the input; keys once more`)
-  await pressKeys(ctx.page, menu === 'turn' ? BACK_KEYS : ['B'])
+  await pressKeys(ctx.page, BACK_KEYS)
   // A party list asks again by taps: a key chain from an open page starts from an unknown place.
-  if (menu === 'turn') await pressKeys(ctx.page, keysOf(menu, pick))
+  if (menu === 'turn') await pressKeys(ctx.page, keysOf(pick))
   else await input(ctx, menu, pick, `${name}-again`)
   return choiceAfter(ctx, count)
 }

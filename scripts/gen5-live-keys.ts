@@ -16,18 +16,18 @@ export interface GamePick {
   readonly place: number
 }
 
-/** The keys that lead to `pick` in `menu`, one at a time: X wakes the cursor and does nothing
- * else, Up and Left lead to a screen's first button, and a party Pokémon's own page stands on
- * the switch. The lists after a faint start with X as well: after a touch input the cursor is
- * hidden, and the first key only wakes it. The party lists after a faint and in the middle of a turn open on the party. */
-export function keysOf(menu: Menu, { kind, place }: GamePick): Button[] {
+/** The keys that lead to `pick` in a turn's menu, one at a time: X wakes the cursor and does
+ * nothing else, Up and Left lead to a screen's first button, and a party Pokémon's own page stands
+ * on the switch. The party lists after a faint and in the middle of a turn have no keys: after a
+ * touch input their cursor is hidden and the first arrow is lost (the run of 12 December 2026,
+ * where X did not wake it), so those lists go by taps. */
+export function keysOf({ kind, place }: GamePick): Button[] {
   if (kind === 'move') return ['X', 'Up', 'A', 'X', 'Up', 'Left', ...gridKeys(place), 'A']
-  const list: Button[] = [...gridKeys(place), 'A', 'A']
-  return menu === 'turn' ? ['X', 'Up', 'Right', 'A', ...list] : ['X', ...list]
+  return ['X', 'Up', 'Right', 'A', ...gridKeys(place), 'A', 'A']
 }
 
-/** The keys back to a turn's first screen before the keys once more, when an input led
- * nowhere. */
+/** The keys back to a turn's first screen, or out of a party Pokémon's page to the list, before
+ * the pick once more, when an input led nowhere. */
 export const BACK_KEYS: readonly Button[] = ['B', 'B', 'B']
 
 /** A button by its name and its middle, in fractions of the lower screen's width and height. */

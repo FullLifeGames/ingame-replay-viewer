@@ -51,16 +51,12 @@ export const TOUCH_EVERY = 3
 /** The keys back to the first Pokémon's first screen from the deepest page. */
 export const DOUBLE_BACK: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)
 
+/** The keys back from a party Pokémon's own page to its list: three B's, since one B from the
+ * summary page led to the Pokémon's own page again (the run of 12 December 2026). */
+export const LIST_BACK: readonly Button[] = ['B', 'B', 'B']
+
 /** A screen's first button, as the cursor's memory leaves it: X wakes the cursor. */
 const HOME: readonly Button[] = ['X', 'Up', 'Up', 'Left']
-
-/** The keys from slot `from` to slot `to` of a list of two columns: rows first, then the column. */
-function walk(from: number, to: number): Button[] {
-  const rows = Math.floor(to / 2) - Math.floor(from / 2)
-  const down = Array.from({ length: Math.abs(rows) }, () => (rows > 0 ? 'Down' : 'Up') as Button)
-  if (from % 2 === to % 2) return down
-  return [...down, to % 2 === 1 ? 'Right' : 'Left']
-}
 
 /** FIGHT in a double: the button is narrower than a single's and sits above the party's balls. */
 const FIGHT: Tap = { name: 'FIGHT', x: 0.5, y: 0.34 }
@@ -123,30 +119,17 @@ export function targetKeys(plate: number, offered: readonly number[]): Button[] 
 }
 
 /** The presses of a forced pair: each pick's slot and the switch, and after the first the place it
- * fills, when both places are open; the cursor stands on the slot picked, then on the place. */
+ * fills, when both places are open. All go by taps: a party list's cursor is hidden after a touch
+ * input, and the first arrow is lost (the run of 12 December 2026: X did not wake it either). */
 function forcedScreens({ places, asks }: DoubleGame): Screen[] {
-  let cursor = 0
-  let woke = false
   return places.flatMap((pick, i): Screen[] => {
     if (pick.kind !== 'switch') return []
-    // The first page starts with X: after a touch input the cursor is hidden and a key only wakes it.
-    const wake: Button[] = woke ? [] : ['X']
-    woke = true
-    const page: Screen = {
-      opens: 'page',
-      keys: [...wake, ...walk(cursor, pick.slot), 'A'],
-      taps: [gridTap('slot', pick.slot)],
-    }
-    const shift: Screen = { opens: asks && i === 0 ? 'place' : 'done', keys: ['A'], taps: [SHIFT] }
-    cursor = pick.slot
+    const tap = (opens: string, taps: Tap[]): Screen => ({ opens, keys: [], taps, by: 'taps' })
+    const page = tap('page', [gridTap('slot', pick.slot)])
+    const last = asks && i === 0 ? 'place' : 'done'
+    const shift = tap(last, [SHIFT])
     if (!asks || i > 0) return [page, shift]
-    const place: Screen = {
-      opens: 'done',
-      keys: [...walk(cursor, pick.at), 'A'],
-      taps: [gridTap('slot', pick.at)],
-    }
-    cursor = pick.at
-    return [page, shift, place]
+    return [page, shift, tap('done', [gridTap('slot', pick.at)])]
   })
 }
 
@@ -155,15 +138,24 @@ export function doubleScreens(menu: Menu, game: DoubleGame): Screen[] {
   return menu === 'turn' ? game.places.flatMap(turnScreens) : forcedScreens(game)
 }
 
-/** The words that tell a log line that a screen of a key pick goes by taps. */
-export const tapNote = (screens: readonly Screen[]): string =>
-  screens.some(({ by }) => by === 'taps')
-    ? ' (the target by taps: its key path would cross a plate not on offer)'
-    : ''
+/** The words that tell a log line which screens of a key pick go by taps: a target whose key path
+ * would cross a plate not on offer, and every screen of a forced list. */
+export const tapNote = (screens: readonly Screen[]): string => {
+  const names = screens.filter(({ by }) => by === 'taps').map(({ opens }) => opens)
+  return names.length > 0 ? ` (by taps: ${names.join(', ')})` : ''
+}
 
 /** The keys that lead to `game` in `menu`, one at a time. */
 export const doubleKeys = (menu: Menu, game: DoubleGame): Button[] =>
   doubleScreens(menu, game).flatMap(({ keys }) => keys)
+
+/** The log's words for a pick pressed as keys: its keys and the screens that go by taps. */
+export function keysLine(menu: Menu, game: DoubleGame): string {
+  const screens = doubleScreens(menu, game)
+  const keys = screens.flatMap((screen) => screen.keys)
+  if (keys.length > 0) return `keys ${keys.join(' ')}${tapNote(screens)}`
+  return `taps only (${screens.map(({ opens }) => opens).join(', ')})`
+}
 
 /** The taps that lead to `game` in `menu`. */
 export const doubleTaps = (menu: Menu, game: DoubleGame): Tap[] =>

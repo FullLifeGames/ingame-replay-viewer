@@ -107,11 +107,9 @@ describe('practicePick in a double', () => {
   it('gives the presses of the answer: its keys, and the way back first', () => {
     for (const { double } of run.picks) {
       if (double === undefined) throw new Error('a double’s pick holds no presses')
-      expect(
-        doubleKeys('turn', double).length + doubleKeys('fainted', double).length,
-      ).toBeGreaterThan(0)
+      expect(doubleKeys('turn', double).length).toBeGreaterThan(0)
       expect(doubleRetry('turn', double).back).toEqual(Array<string>(8).fill('B'))
-      expect(doubleRetry('fainted', double).back).toEqual(['B'])
+      expect(doubleRetry('fainted', double).back).toEqual(['B', 'B', 'B'])
       expect(doubleRetry('turn', double).keys).toEqual(doubleKeys('turn', double))
     }
   })

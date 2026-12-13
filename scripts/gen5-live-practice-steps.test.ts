@@ -102,7 +102,7 @@ describe('pickIn with no choice', () => {
       'controls at t11-fainted-r30',
       'taps slot6 SHIFT',
       'controls at t11-fainted-r30, keys once more',
-      'keys B',
+      'keys B B B',
       'taps slot6 SHIFT',
     ])
     expect(ctx.misses).toEqual([
