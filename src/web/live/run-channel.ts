@@ -53,7 +53,7 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
     finished: () => {
       if (run === undefined || !gameOver(run)) return false
       // A refused part leaves the game on its refusal screen: that is a failed run, told once.
-      if (!refused && readStatus(run.control).error !== 0) {
+      if (!refused && run.failure === undefined && readStatus(run.control).error !== 0) {
         refused = true
         run.failure = EMERALD.refused
         failed(new RunFailure({ kind: 'stopped', line: EMERALD.refused }))

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   isSilentSound,
+  verdictLine,
   runFaults,
   type RunTraffic,
   sceneLines,
@@ -114,5 +115,16 @@ describe('the scenes (#194)', () => {
     ])
     for (const scene of ['tera', 'refused']) seen.set(scene, 1)
     expect(sceneLines(seen)).toHaveLength(1)
+  })
+})
+
+describe('the last line of a run', () => {
+  it('says passed, failed, or that a short run compared no winner', () => {
+    expect(verdictLine([], undefined, '3.0')).toBe('passed in 3.0 min')
+    expect(verdictLine(['x'], undefined, '3.0')).toBe('FAILED in 3.0 min')
+    expect(verdictLine([], 4, '1.2')).toBe(
+      'short run ended after 4 turns; no winner compared, in 1.2 min',
+    )
+    expect(verdictLine(['x'], 4, '1.2')).toBe('FAILED in 1.2 min')
   })
 })

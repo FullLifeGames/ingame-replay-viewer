@@ -113,6 +113,24 @@ describe('the channel of an Emerald run', () => {
     expect(RUN.failure).toBe(EMERALD.refused)
   })
 
+  // Scene: the worker failed and the module's `error` word is set as well: one report, the first.
+  it('reports a worker failure and a set error word once', () => {
+    const { channel, failed } = opened()
+    channel.start(STREAM)
+    RUN.failure = 'the worker stopped'
+    writeStatus(RUN.control, 5, {
+      done: 1,
+      total: 2,
+      turn: 1,
+      error: 1,
+      finished: false,
+      playing: false,
+    })
+    expect(channel.finished()).toBe(true)
+    expect(failed).not.toHaveBeenCalled()
+    expect(RUN.failure).toBe('the worker stopped')
+  })
+
   // Scene: the player pressed Join my battle again; the new run has its own status.
   it('reports nothing for the next run', () => {
     const { channel, failed } = opened()

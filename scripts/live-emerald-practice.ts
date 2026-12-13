@@ -3,7 +3,7 @@
 // Gen 9 OU sample team, challenges Practice Foe and picks the lead. The built Emerald page takes the
 // dump and joins through the add-on as the page server writes it, and the near side's picks go in by
 // the page's keys (live-emerald-practice-picks.ts). The local Showdown server, the client, the page
-// and the foe all run on this machine on the builders' ports, and the guard sits in this process.
+// and the foe all run on this machine on ports of their own (PRACTICE_PORTS), and the guard sits in this process.
 // Exit 1, each fault by name, on a winner that Showdown's log, the page's line and the module's
 // outcome do not agree on, on a request or a socket off the two pages' origins, a host the Showdown
 // server asked for, a page error, a game that hangs or stops, and a choice other than the keys
@@ -27,6 +27,7 @@ import { prepareEmerald } from './live-emerald-build.ts'
 import { emeraldFolders } from './live-emerald-files.ts'
 import { type RunOptions, runOptions } from './live-emerald-practice-options.ts'
 import type * as Picks from './live-emerald-practice-picks.ts'
+import { verdictLine } from './live-emerald-practice-verdict.ts'
 import { inBrowser } from './live-emerald-practice-steps.ts'
 import { configHash, stopLive, watchdog } from './live-run-end.ts'
 import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from './live-serve.ts'
@@ -34,7 +35,7 @@ import { buildLivePages, type Live, LIVE_FOLDERS, startLive } from './live-serve
 const NAME = 'live-emerald-practice'
 const ORIGIN = `http://127.0.0.1:${String(PRACTICE_PORTS.page)}`
 
-/** Live play with Emerald's built page, on the builders' ports. */
+/** Live play with Emerald's built page, on the practice run's ports. */
 async function startServers({ client, seed }: RunOptions): Promise<Live> {
   const folder = LIVE_FOLDERS.emeraldRun
   const emerald = emeraldFolders(folder)
@@ -99,7 +100,7 @@ async function main(): Promise<void> {
   if (configHash() !== before) faults.push('the fetched checkout’s config changed')
   for (const fault of faults) log(`FAULT ${fault}`)
   const took = ((Date.now() - begin) / 60_000).toFixed(1)
-  log(`${NAME}: ${faults.length === 0 ? 'passed' : 'FAILED'} in ${took} min`)
+  log(`${NAME}: ${verdictLine(faults, options.turns, took)}`)
   process.exit(faults.length === 0 ? 0 : 1)
 }
 

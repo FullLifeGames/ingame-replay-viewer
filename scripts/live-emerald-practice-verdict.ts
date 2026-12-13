@@ -132,3 +132,17 @@ export function sceneLines(seen: ReadonlyMap<string, number>): string[] {
     ...(missing.length === 0 ? [] : [`NOT IN THIS BATTLE: ${missing.join(', ')}`]),
   ]
 }
+
+/** The run's last line: a short run (`--turns`) that found no fault compared no winner, so it
+ * does not say "passed". */
+export function verdictLine(
+  faults: readonly string[],
+  turns: number | undefined,
+  took: string,
+): string {
+  if (faults.length > 0) return `FAILED in ${took} min`
+  if (turns !== undefined) {
+    return `short run ended after ${String(turns)} turns; no winner compared, in ${took} min`
+  }
+  return `passed in ${took} min`
+}
