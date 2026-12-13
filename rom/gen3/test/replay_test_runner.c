@@ -55,6 +55,9 @@ static EWRAM_DATA u32 sKeyFrames[REPLAY_TEST_KEYS] = {0};
 static EWRAM_DATA u32 sEndedFrame = 0;
 static EWRAM_DATA MainCallback sCallback2AtEnded = NULL;
 static EWRAM_DATA bool8 sPlayOutro = FALSE;
+static EWRAM_DATA bool8 sHideBox = FALSE; // whether op sHideBoxOp starts with sHideBoxSide's healthbox hidden
+static EWRAM_DATA u32 sHideBoxOp = 0;
+static EWRAM_DATA u8 sHideBoxSide = 0;
 static EWRAM_DATA bool8 sHoldB = FALSE;
 static EWRAM_DATA struct ReplayProgress sProgressAtOutroStart = {0};
 static EWRAM_DATA bool8 sLowHpBeepAtOutroStart = FALSE;
@@ -108,6 +111,7 @@ static void ReplayTest_SetUp(void *data)
     sEndedFrame = 0;
     sCallback2AtEnded = NULL;
     sPlayOutro = FALSE;
+    sHideBox = FALSE;
     sHoldB = FALSE;
     memset(&sProgressAtOutroStart, 0, sizeof(sProgressAtOutroStart));
     sLowHpBeepAtOutroStart = FALSE;
@@ -253,6 +257,8 @@ static void RecordIndicators(bool8 *shown)
 
 void ReplayTest_AtOpStart(u32 op)
 {
+    if (sHideBox && op == sHideBoxOp)
+        SetHealthboxSpriteInvisible(gHealthboxSpriteIds[Replay_GetBattler(sHideBoxSide)]);
     if (op >= REPLAY_TEST_RECORDED_OPS)
         return;
     sKOAnimsAtOpStart[op] = gBattleStruct->battlerKOAnimsRunning;
@@ -272,6 +278,13 @@ void ReplayTest_PlayOutro(void)
 void ReplayTest_HoldB(void)
 {
     sHoldB = TRUE;
+}
+
+void ReplayTest_HideHealthboxAtOp(u32 op, u32 side)
+{
+    sHideBox = TRUE;
+    sHideBoxOp = op;
+    sHideBoxSide = side;
 }
 
 void ReplayTest_WatchHealthboxes(void)

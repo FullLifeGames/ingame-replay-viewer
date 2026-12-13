@@ -333,3 +333,25 @@ REPLAY_TEST("MEGA_EVOLVE behind a substitute shows the healthbox again after one
         EXPECT(ReplayTest_ShowsIndicator(battler, TAG_MEGA_INDICATOR_PAL));
     }
 }
+
+// A box that is hidden already stays hidden through a redraw, and so does its Mega mark: the redraw
+// shows the mark (UpdateLvlInHealthbox), so Replay_RedrawHealthbox hides the box again. The test
+// hides the far box as the FORM_CHANGE after the Mega Evolution starts, op 4.
+REPLAY_TEST("A redraw of a healthbox that is hidden already hides its Mega mark again")
+{
+    u32 battler = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
+
+    STREAM
+    {
+        ReplayTest_HideHealthboxAtOp(MEGA_OP + 1, REPLAY_SIDE_FAR);
+        StartBattle();
+        ReplayStream_MegaEvolve(REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_FAR, SPECIES_VENUSAUR_MEGA, REPLAY_FORM_LOOK_CHANGE, FALSE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(gSprites[gHealthboxSpriteIds[battler]].invisible);
+        EXPECT(GetIndicator(battler)->invisible);
+    }
+}

@@ -231,3 +231,23 @@ REPLAY_TEST("FORM_CHANGE redraws the healthbox on a frame that hides it")
         EXPECT_EQ(farMon->species, SPECIES_AEGISLASH_BLADE);
     }
 }
+
+// A box that is hidden already stays hidden through FORM_CHANGE, redrawn with the new form
+// (Replay_RedrawHealthbox). The test hides the near box as op 3 starts.
+REPLAY_TEST("FORM_CHANGE redraws a healthbox that is hidden already and leaves it hidden")
+{
+    STREAM
+    {
+        ReplayTest_HideHealthboxAtOp(3, REPLAY_SIDE_NEAR);
+        ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, SPECIES_GRENINJA, 100);
+        StartBattle(SPECIES_AEGISLASH_SHIELD);
+        ReplayStream_FormChangeAs(REPLAY_SIDE_NEAR, SPECIES_GRENINJA_ASH, REPLAY_FORM_LOOK_CHANGE, TRUE);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(nearMon->species, SPECIES_GRENINJA_ASH);
+        EXPECT(gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)]].invisible);
+        EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_SIDE_NEAR));
+    }
+}

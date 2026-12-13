@@ -142,6 +142,10 @@ bool32 ReplayTest_HealthboxDrawnWhileShown(u32 op, u32 side);
 // The same for a frame whose OAM left the box out.
 bool32 ReplayTest_HealthboxDrawnWhileHidden(u32 op, u32 side);
 
+// Called in STREAM: hides the healthbox of a side (REPLAY_SIDE_*) as op number op starts, so the op
+// meets a box that is hidden already.
+void ReplayTest_HideHealthboxAtOp(u32 op, u32 side);
+
 // The frames of op number op whose OAM left the watched healthbox of a side out.
 u32 ReplayTest_HealthboxHiddenFrames(u32 op, u32 side);
 
