@@ -1,7 +1,7 @@
 // What a double's first close presses for each Pokémon (#199): the first move that does not aim at
 // the ally alone. The request is the one whose menu the game shows; a move that only the ally can
-// take offers that plate alone, so HOME and A should press it (seen for Protect's own plate, not yet
-// for an ally's), but the first move that is not ally-only goes first. Pure: no Node, no DOM.
+// take offers that plate alone, and HOME and A press it (seen for Protect's own plate and for an
+// ally's), but the first move that is not ally-only goes first. Pure: no Node, no DOM.
 import type { Protocol } from '@pkmn/protocol'
 
 import { aimsAtAllyOnly } from '../live/answer.ts'
