@@ -56,6 +56,23 @@ async function routeTrap(page: Page): Promise<() => Promise<void>> {
   return () => page.context().unroute(pattern)
 }
 
+/** Starts the first replay, picks the other while it runs, and waits for the stop (the callback's refresh). */
+async function pickDuringRun(page: Page, stoppedCounts: string): Promise<void> {
+  const status = page.getByRole('status')
+  await page.locator('#test-replay').selectOption(FIRST)
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(status).toHaveText(`Running ${labelOf(FIRST)}.`, { timeout: 60_000 })
+  await page.locator('#test-replay').selectOption(OTHER)
+  await expect(page.locator('#replay-summary')).toHaveText(labelOf(OTHER))
+  await expect(status).toHaveText(
+    'The game stopped during this replay. Report it with the link below.',
+    { timeout: 60_000 },
+  )
+  await expect(page.locator('#replay-detail')).not.toHaveText(stoppedCounts)
+  await expect(page.locator('#replay-detail')).toHaveText(COUNTS)
+  await expect(page.locator('#progress')).toHaveText('')
+}
+
 test('a stopped game leaves Pause off, and a new pick shows its own counts', async ({
   page,
   baseURL,
@@ -102,6 +119,10 @@ test('a stopped game leaves Pause off, and a new pick shows its own counts', asy
     await expect(page.locator('#replay-detail')).not.toHaveText(counts)
     await expect(page.locator('#replay-detail')).toHaveText(COUNTS)
     await expect(page.locator('#progress')).toHaveText('')
+  })
+
+  await test.step('a pick during the run gives its counts when the game stops', async () => {
+    await pickDuringRun(page, counts)
   })
 
   await test.step('with the glue back, Start plays the pick', async () => {

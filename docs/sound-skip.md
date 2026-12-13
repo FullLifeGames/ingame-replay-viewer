@@ -195,7 +195,7 @@ The quiet run for the underruns waited for the end of stage 8 of wave 6 (27.11.2
 
 A tester who read the progress line after END found skips and dry spells at 0 before END and in the thousands after it, and took the end for the cause.
 
-The cause is the run's speed. The tester's run played at fast, which writes no sound, so the counters had nothing to count. At END the page goes to 1x with sound, and from then on every hitch counts for the first time.
+The likely cause is the run's speed. The tester's run probably played at fast, which writes no sound, so the counters had nothing to count. We did not see the tester's run: a probe of ours at fast showed the same counters. At END the page goes to 1x with sound, and from then on every hitch counts for the first time.
 
 A screenshot makes the hitches. It holds the page's animation frames for 400 to 650 ms. The game waits for its grant, and the ring holds 0.2 s at most, so each such gap counts one dry spell. The next ask pays the owed frames at once. That burst passes the latency cap, and the worklet skips 8,400 to 18,800 samples. The log pairs them: `[500 ms, 1 spell]`, then `[17 ms, 17812 skipped]`.
 
@@ -208,6 +208,6 @@ A screenshot is not needed for it. On a loaded machine (1.6 to 3.5 load per core
 | after 4 full-page shots | 442,724 / 8    | 357,196 / 20  |
 | after 4 canvas shots    | 677,734 / 15   | 487,100 / 27  |
 
-Each cell reads skipped samples / dry spells. On a quiet machine the same phase counts 0 skips, as the table "after" above shows at 1x.
+Each cell reads skipped samples / dry spells. No log of ours holds the phase "after" on a quiet machine. The table above counts 0 skips in its "at" phase at each speed, and its "after" rows at 1x and 2x ran loaded.
 
 The counters are right, so the page does not stop counting after END: that would hide real gaps from a tester. A reading of them after END names the screenshots and the load first.
