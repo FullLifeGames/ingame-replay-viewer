@@ -74,6 +74,17 @@ const TREE: Record<string, string> = {
     '    NUMBER_OF_MON_TYPES',
     '};',
   ].join('\n'),
+  'include/constants/battle.h': [
+    '#define STATUS1_NONE             0',
+    '#define STATUS1_SLEEP            (1 << 0 | 1 << 1) // First bits (turns to sleep)',
+    '#define STATUS1_SLEEP_TURN(num)  ((num) << 0)',
+    '#define STATUS1_POISON           (1 << 2)',
+    '#define STATUS1_BURN             (1 << 3)',
+    '#define STATUS1_FREEZE           (1 << 4)',
+    '#define STATUS1_PARALYSIS        (1 << 5)',
+    '#define STATUS1_TOXIC_POISON     (1 << 6)',
+    '#define STATUS1_PSN_ANY          (STATUS1_POISON | STATUS1_TOXIC_POISON)',
+  ].join('\n'),
   'src/data/types_info.h': [
     'const struct TypeInfo gTypesInfo[NUMBER_OF_MON_TYPES] =',
     '{',
@@ -166,6 +177,17 @@ describe('generateTables on a small tree', () => {
       NUMBER_OF_MON_TYPES: 3,
       TRAINER_PIC_COUNT: 3,
       MAX_LEVEL: 100,
+    })
+  })
+
+  it('writes the bits of each status in the game’s status word', () => {
+    expect(parsed('statuses.json')).toEqual({
+      STATUS1_SLEEP: 3,
+      STATUS1_POISON: 4,
+      STATUS1_BURN: 8,
+      STATUS1_FREEZE: 16,
+      STATUS1_PARALYSIS: 32,
+      STATUS1_TOXIC_POISON: 64,
     })
   })
 
