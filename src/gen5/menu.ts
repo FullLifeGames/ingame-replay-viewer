@@ -1,10 +1,10 @@
 // The player's own menus in Black 2's battle (#175): a menu opens by an adapter command, the player
-// picks in the game, and the client answers with one BattleAction. The server stays held, as a
-// replay holds it (adapter.ts), so the page alone decides what plays after a pick. The client's
-// answer lies behind `returnData` until the next command's writes clear it, so the page reads the
-// pick first, and keeps where it pointed: the client's actions, by which the page finds the
-// client's cmdLimitTime and closes a menu from outside. Pure: no Node, no DOM; every number comes
-// from build/gen5/bw2.json.
+// picks in the game, and the client answers with a BattleAction for each of the player's Pokémon
+// the menu asks for (#199). The server stays held, as a replay holds it (adapter.ts), so the page
+// alone decides what plays after a pick. The client's answer lies behind `returnData` until the
+// next command's writes clear it, so the page reads the pick first, and keeps where it pointed: the
+// client's actions, by which the page finds the client's cmdLimitTime and closes a menu from
+// outside. Pure: no Node, no DOM; every number comes from build/gen5/bw2.json.
 import { commandWrites } from './adapter.ts'
 import type { Gen5Fallback } from './backend/fallbacks.ts'
 import { printedCommand, printedPages, type PrintNumbers } from './backend/printed.ts'
@@ -66,11 +66,13 @@ export function openMenu(
   return commandWrites(numbers, adapter, value, Uint8Array.from(forced ? fill : []))
 }
 
-/** What the player picked: a move by its number, the party slot of a switch in the party order of
- * now, nothing, or another action such as the bag or a run, by its name in bw2.json. */
+/** What the player picked for one Pokémon: a move by its number and the battle position it aims
+ * at, if the game had the player choose one; a switch by the party slot that comes in, in the party
+ * order of now, and the player's place it fills; nothing; or another action such as the bag or a
+ * run, by its name in bw2.json. */
 export type MenuPick =
-  | { kind: 'move'; move: number }
-  | { kind: 'switch'; slot: number }
+  | { kind: 'move'; move: number; target?: number }
+  | { kind: 'switch'; slot: number; place: number }
   | { kind: 'none' }
   | { kind: 'other'; action?: string }
 
@@ -100,27 +102,41 @@ export function answerAt(
   return valueAt(read, adapter, numbers.adapter, 'returnData')
 }
 
-/** The player's pick behind the answer of the adapter at `adapter`, once `returned` reads 1 and
- * before the next command. An answer of no size leaves old bytes behind the pointer and is no
- * pick, and so is a switch the client marks `deplete`, which found nobody to send. */
-export function readPick(
-  numbers: Pick<MenuNumbers, 'adapter' | 'action'>,
-  adapter: number,
-  read: ReadRam,
-): MenuPick {
-  const { layouts, kinds } = numbers.action
-  const action = answerAt(numbers, adapter, read)
-  if (action === undefined) return { kind: 'none' }
-  const kind = valueAt(read, action, layouts.bits, 'action')
+/** What the pick of an answer is read from. */
+type PickNumbers = Pick<MenuNumbers, 'adapter' | 'action'> & {
+  battle: Pick<BattleNumbers, 'posNone'>
+}
+
+/** The pick of one Pokémon in the action at `address`. An empty action, as a fainted Pokémon
+ * gives, is no pick, and so is a switch the client marks `deplete`, which found nobody to send. */
+function pickAt({ action, battle }: PickNumbers, address: number, read: ReadRam): MenuPick {
+  const { layouts, kinds } = action
+  const bits = (name: string) => valueAt(read, address, layouts.bits, name)
+  const change = (name: string) => valueAt(read, address, layouts.change, name)
+  const kind = bits('action')
+  if (kind === kinds.BATTLE_ACTION_NULL) return { kind: 'none' }
   if (kind === kinds.BATTLE_ACTION_FIGHT) {
-    return { kind: 'move', move: valueAt(read, action, layouts.bits, 'move') }
+    const target = bits('target')
+    return { kind: 'move', move: bits('move'), ...(target !== battle.posNone && { target }) }
   }
   if (kind === kinds.BATTLE_ACTION_CHANGE) {
-    if (valueAt(read, action, layouts.change, 'deplete') !== 0) return { kind: 'none' }
-    return { kind: 'switch', slot: valueAt(read, action, layouts.change, 'slot') }
+    if (change('deplete') !== 0) return { kind: 'none' }
+    return { kind: 'switch', slot: change('slot'), place: change('pos') }
   }
   const name = Object.keys(kinds).find((one) => kinds[one] === kind)
   return name === undefined ? { kind: 'other' } : { kind: 'other', action: name }
+}
+
+/** The player's picks behind the answer of the adapter at `adapter`, once `returned` reads 1 and
+ * before the next command. A turn's menu answers an action for each of the player's places, the
+ * left one first; a party list one for each place it filled, each with its place. An answer of no
+ * size leaves old bytes behind the pointer and holds no pick. */
+export function readPicks(numbers: PickNumbers, adapter: number, read: ReadRam): MenuPick[] {
+  const actions = answerAt(numbers, adapter, read)
+  if (actions === undefined) return []
+  const { size } = numbers.action.layouts.bits
+  const count = Math.floor(valueAt(read, adapter, numbers.adapter, 'returnSize') / size)
+  return Array.from({ length: count }, (_, i) => pickAt(numbers, actions + i * size, read))
 }
 
 /** A move's PP as Showdown's request gives them. */

@@ -6,7 +6,7 @@ import {
   closeMenu,
   fillPositions,
   openMenu,
-  readPick,
+  readPicks,
   refusalBlocks,
   reopenable,
   setPp,
@@ -25,12 +25,13 @@ const shown = (writes: readonly MemoryWrite[]) =>
     write.kind === 'bytes' ? `${write.field} ${write.bytes.join(',')}` : write.field,
   )
 
-/** Main RAM with the client's answer: `size` bytes at ACTIONS, whose second word is `word`. */
-function answer(size: number, word: number) {
+/** Main RAM with the client's answer: an action of eight bytes at ACTIONS for each of `actions`,
+ * its second word. */
+function answer(...actions: readonly number[]) {
   const words = new Map([
-    [ADAPTER + 0x0c, size],
+    [ADAPTER + 0x0c, 8 * actions.length],
     [ADAPTER + 0x10, ACTIONS],
-    [ACTIONS + 4, word],
+    ...actions.map((word, i): [number, number] => [ACTIONS + 8 * i + 4, word]),
   ])
   return (address: number) => words.get(address) ?? 0
 }
@@ -90,50 +91,83 @@ describe('openMenu', () => {
   })
 })
 
-describe('readPick', () => {
-  // Scene: the player picked Tackle.
-  it('reads a move by its number', () => {
-    const word = 33 + 11 * 2 ** 10 + 3 * 2 ** 15
-    expect(readPick(NUMBERS, ADAPTER, answer(8, word))).toEqual({ kind: 'move', move: 33 })
+/** The second word of a move's action: the move's number, its kind and its target. */
+const fight = (move: number, target: number) => move + 11 * 2 ** 10 + target * 2 ** 15
+/** The second word of a switch's action: the party slot, its kind and the place it fills. */
+const change = (slot: number, place: number) => slot + 5 * 2 ** 10 + place * 2 ** 15
+/** The word of an action of `kind` alone. */
+const action = (kind: number) => kind * 2 ** 10
+
+describe('readPicks', () => {
+  // Scene: the player picked Tackle in a single, where the game asks for no target.
+  it('reads a move by its number, with no target', () => {
+    expect(readPicks(NUMBERS, ADAPTER, answer(fight(33, 9)))).toEqual([{ kind: 'move', move: 33 }])
   })
 
   // Scene: the player picked the party list's third Pokémon.
-  it('reads a switch by the slot in the party order of now', () => {
-    const word = 2 + 5 * 2 ** 10
-    expect(readPick(NUMBERS, ADAPTER, answer(8, word))).toEqual({ kind: 'switch', slot: 2 })
+  it('reads a switch by the slot in the party order of now and the place it fills', () => {
+    const picks = readPicks(NUMBERS, ADAPTER, answer(change(2, 0)))
+    expect(picks).toEqual([{ kind: 'switch', slot: 2, place: 0 }])
+  })
+
+  // Scene: in a double the left Pokémon aims Tackle at a foe, and the right one leaves for the
+  // party's fourth (#199).
+  it('reads an action for each Pokémon of a double, the target by its battle position', () => {
+    expect(readPicks(NUMBERS, ADAPTER, answer(fight(33, 3), change(3, 1)))).toEqual([
+      { kind: 'move', move: 33, target: 3 },
+      { kind: 'switch', slot: 3, place: 1 },
+    ])
+  })
+
+  // Scene: Earthquake beside Protect. The game shows whom each one reaches and the player confirms,
+  // but neither names a target.
+  it('reads no target from a move that chooses none', () => {
+    expect(readPicks(NUMBERS, ADAPTER, answer(fight(89, 9), fight(182, 9)))).toEqual([
+      { kind: 'move', move: 89 },
+      { kind: 'move', move: 182 },
+    ])
+  })
+
+  // Scene: the double's left Pokémon lies fainted with nobody left to send; the game asks for the
+  // right one alone and leaves the left one's action empty.
+  it('reads no pick from the empty action of a fainted Pokémon', () => {
+    expect(readPicks(NUMBERS, ADAPTER, answer(action(6), fight(33, 1)))).toEqual([
+      { kind: 'none' },
+      { kind: 'move', move: 33, target: 1 },
+    ])
   })
 
   // Scene: BattleClient_SetAutoChangeActions or BattleClient_SetSelectedChangeActions found
   // nobody to send and answered with size 0 over old bytes. A forced list that finds nobody
   // answers one whole action instead.
-  it('reads no pick from an answer of no size', () => {
-    expect(readPick(NUMBERS, ADAPTER, answer(0, 2 + 5 * 2 ** 10))).toEqual({ kind: 'none' })
+  it('reads no action from an answer of no size', () => {
+    expect(readPicks(NUMBERS, ADAPTER, answer())).toEqual([])
   })
 
   // Scene: the party list found nobody to send and the client marked its switch deplete.
   it('reads no pick from a switch the client marks deplete', () => {
-    const word = 2 + 5 * 2 ** 10 + 1 * 2 ** 24
-    expect(readPick(NUMBERS, ADAPTER, answer(8, word))).toEqual({ kind: 'none' })
+    const word = change(2, 0) + 1 * 2 ** 24
+    expect(readPicks(NUMBERS, ADAPTER, answer(word))).toEqual([{ kind: 'none' }])
   })
 
   // Scene: the player opened the bag or ran, which Showdown's battle has no answer for (#177).
   it('gives an action that is neither a move nor a switch by its name', () => {
-    const read = (kind: number) => readPick(NUMBERS, ADAPTER, answer(8, kind * 2 ** 10))
-    expect(read(9)).toEqual({ kind: 'other', action: 'BATTLE_ACTION_ITEM' })
-    expect(read(12)).toEqual({ kind: 'other', action: 'BATTLE_ACTION_ESCAPE' })
-    expect(read(29)).toEqual({ kind: 'other' })
+    const read = (kind: number) => readPicks(NUMBERS, ADAPTER, answer(action(kind)))
+    expect(read(9)).toEqual([{ kind: 'other', action: 'BATTLE_ACTION_ITEM' }])
+    expect(read(12)).toEqual([{ kind: 'other', action: 'BATTLE_ACTION_ESCAPE' }])
+    expect(read(29)).toEqual([{ kind: 'other' }])
   })
 
   it('throws by name on a field the layout lacks', () => {
-    const { change } = NUMBERS.action.layouts
+    const { change: layout } = NUMBERS.action.layouts
     const fields = Object.fromEntries(
-      Object.entries(change.fields).filter(([name]) => name !== 'deplete'),
+      Object.entries(layout.fields).filter(([name]) => name !== 'deplete'),
     )
-    const action = {
+    const lacking = {
       ...NUMBERS.action,
-      layouts: { ...NUMBERS.action.layouts, change: { ...change, fields } },
+      layouts: { ...NUMBERS.action.layouts, change: { ...layout, fields } },
     }
-    const read = () => readPick({ ...NUMBERS, action }, ADAPTER, answer(8, 5 * 2 ** 10))
+    const read = () => readPicks({ ...NUMBERS, action: lacking }, ADAPTER, answer(change(2, 0)))
     expect(read).toThrow('bw2.json lays out no deplete')
   })
 })
@@ -156,8 +190,8 @@ describe('setPp', () => {
 // opponent leaves or the turn's time runs out.
 describe('closeMenu', () => {
   it('keeps the actions that an answer points at', () => {
-    expect(answerAt(NUMBERS, ADAPTER, answer(8, 0))).toBe(ACTIONS)
-    expect(answerAt(NUMBERS, ADAPTER, answer(0, 0))).toBeUndefined()
+    expect(answerAt(NUMBERS, ADAPTER, answer(0))).toBe(ACTIONS)
+    expect(answerAt(NUMBERS, ADAPTER, answer())).toBeUndefined()
   })
 
   it('closes the menu by a cmdLimitTime not 0 before the kept actions', () => {

@@ -107,15 +107,22 @@ describe('pickOf', () => {
   })
 
   it('gives a switch by its slot in the party order of now', () => {
-    expect(pickOf(MOVE, { kind: 'switch', slot: 2 }, HELD)).toEqual({ kind: 'switch', slot: 2 })
-    expect(liveAnswer(MOVE, { kind: 'switch', slot: 2 }, HELD)).toEqual({ choice: 'switch 3|7' })
+    expect(pickOf(MOVE, { kind: 'switch', slot: 2, place: 0 }, HELD)).toEqual({
+      kind: 'switch',
+      slot: 2,
+    })
+    expect(liveAnswer(MOVE, { kind: 'switch', slot: 2, place: 0 }, HELD)).toEqual({
+      choice: 'switch 3|7',
+    })
   })
 
   // Scene: the game's party and Showdown's request disagree on who stands in a slot.
   it('throws by name when the slot holds another base species than the request', () => {
     const held = ['Starmie', 'Dragonite', 'Ferrothorn']
-    expect(() => pickOf(MOVE, { kind: 'switch', slot: 1 }, held)).toThrow(/Dragonite.*Ferrothorn/)
-    expect(playStopOf(() => pickOf(MOVE, { kind: 'switch', slot: 1 }, held))).toEqual({
+    expect(() => pickOf(MOVE, { kind: 'switch', slot: 1, place: 0 }, held)).toThrow(
+      /Dragonite.*Ferrothorn/,
+    )
+    expect(playStopOf(() => pickOf(MOVE, { kind: 'switch', slot: 1, place: 0 }, held))).toEqual({
       kind: 'slot',
       slot: 2,
       game: 'Dragonite',

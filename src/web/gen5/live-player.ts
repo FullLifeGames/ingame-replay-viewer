@@ -21,7 +21,7 @@ import type {
 } from '../../gen5/hook.ts'
 import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5/live-plan.ts'
 import { liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
-import { answerAt, readPick } from '../../gen5/menu.ts'
+import { answerAt, readPicks } from '../../gen5/menu.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
 import { entryRun, playerAdapter } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
@@ -286,7 +286,8 @@ class LivePlayer {
   /** Reads the player's pick and hands out its answer, or prints why it has none and opens the
    * same menu again. */
   private answer(numbers: Bw2Numbers, request: Protocol.Request): void {
-    const pick = readPick(numbers, this.adapter, this.deps.read)
+    // A single asks for one Pokémon, and an answer that holds no action sent nobody.
+    const [pick = { kind: 'none' }] = readPicks(numbers, this.adapter, this.deps.read)
     const answer = liveAnswer(request, pick, this.battle.near().species)
     if ('choice' in answer) {
       const choice = { press: this.choices.length + 1, choice: answer.choice }
