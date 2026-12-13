@@ -19,7 +19,8 @@ const EXIT_MS = 10_000
 export const configHash = () =>
   createHash('sha256').update(readFileSync(CHECKOUT_CONFIG)).digest('hex')
 
-/** Ends `live` within STOP_MS; its stop once hung with no process left (a stop that hangs leaves the run's process to the watchdog). */
+/** Ends `live` within STOP_MS; its stop once hung with no process left. A stop that hangs leaves the
+ * run's process to the watchdog. */
 export async function stopLive(live: Live): Promise<void> {
   const late = new Promise((resolve) => setTimeout(resolve, STOP_MS, 'late'))
   const end = await Promise.race([live.stop().then(() => 'stopped'), late])

@@ -3,7 +3,8 @@
 // Gen 9 OU sample team, challenges Practice Foe and picks the lead. The built Emerald page takes the
 // dump and joins through the add-on as the page server writes it, and the near side's picks go in by
 // the page's keys (live-emerald-practice-picks.ts). The local Showdown server, the client, the page
-// and the foe all run on this machine on ports of their own (PRACTICE_PORTS), and the guard sits in this process.
+// and the foe all run on this machine on ports of their own (PRACTICE_PORTS), and the guard sits in
+// this process.
 // Exit 1, each fault by name, on a winner that Showdown's log, the page's line and the module's
 // outcome do not agree on, on a request or a socket off the two pages' origins, a host the Showdown
 // server asked for, a page error, a game that hangs or stops, and a choice other than the keys
