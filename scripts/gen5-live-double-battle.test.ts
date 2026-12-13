@@ -52,7 +52,7 @@ describe('dryDouble', () => {
 
   it('finds the seed again, and names the scenes another seed lacks', () => {
     expect(doubleSeed(REPLAY_NUMBERS, DOUBLE_SEED, TURNS, 1)).toBe(DOUBLE_SEED)
-    expect(doubleSeed(REPLAY_NUMBERS, DOUBLE_SEED, 1, 3)).toBeUndefined()
+    expect(doubleSeed(REPLAY_NUMBERS, DOUBLE_SEED, 1, 1)).toBeUndefined()
   })
 })
 

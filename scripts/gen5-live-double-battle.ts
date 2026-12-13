@@ -118,12 +118,25 @@ export class DoubleRun extends RunBase<DoubleScene> {
   /** The scenes the whole log shows: the winner, and the disguise and its end by what the
    * backend returns for the battle (`disguises`), as the game shows them. */
   endScenes(numbers: ReplayNumbers): void {
-    const { shown, ended } = this.disguises(numbers)
-    this.scenes.delete('disguise')
-    this.scenes.delete('disguiseEnd')
-    if (shown) this.scenes.add('disguise')
-    if (ended) this.scenes.add('disguiseEnd')
+    if (this.asksBackend()) {
+      const { shown, ended } = this.disguises(numbers)
+      this.scenes.delete('disguise')
+      this.scenes.delete('disguiseEnd')
+      if (shown) this.scenes.add('disguise')
+      if (ended) this.scenes.add('disguiseEnd')
+    }
     if (this.game.live.p1.log.includes('\n|win|')) this.scenes.add('winner')
+  }
+
+  /** Whether the backend's answer on the disguise can have changed: the build costs a whole
+   * script, so it waits until the near Zoroark has come in (before that nothing to count) and
+   * stops once both scenes are counted. The battle's end asks it in any case. */
+  private asksBackend(): boolean {
+    if (this.over()) return true
+    if (this.scenes.has('disguise') && this.scenes.has('disguiseEnd')) return false
+    return this.game.battle.sides[0].pokemon.some(
+      (mon) => mon.isStarted && mon.species.name === 'Zoroark',
+    )
   }
 }
 
