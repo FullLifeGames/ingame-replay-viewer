@@ -29,10 +29,11 @@ interface TeamFallback {
  * shows for it; a message of the simulator, a winner and a tie print in the text box instead
  * (#118), and an empty message is a `line`. `plain`: a drag with no move or Red Card that forces
  * it, which plays with Roar's look (#142, plan D6), and `detail` names the drag with the move
- * before it. `event` is the battle script's kind of the event. */
+ * before it. `disguise`: the player's own Zoroark, which the game shows under another name than
+ * Showdown's log, undisguised among them (#199). `event` is the battle script's kind of the event. */
 interface EventFallback {
   readonly line: number
-  readonly kind: 'line' | 'plain'
+  readonly kind: 'line' | 'plain' | 'disguise'
   readonly event: ScriptEvent['kind']
   readonly detail: string
 }
@@ -186,6 +187,15 @@ export const plainFallback = (event: ScriptEvent, move: string | undefined): Gen
   kind: 'plain',
   event: event.kind,
   detail: dragLookDetail(move),
+})
+
+/** The fallback of a send-in of the player's own Zoroark that the game shows under another name
+ * than the log, or of the end of a disguise the game does not hold (#199). */
+export const disguiseFallback = (event: ScriptEvent, detail: string): Gen5Fallback => ({
+  line: event.line,
+  kind: 'disguise',
+  event: event.kind,
+  detail,
 })
 
 /** The fallbacks in line order; fallbacks of one line keep their order. */

@@ -14,8 +14,9 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { answerTo } from '../src/live/answer.ts'
 import type { PlayerPick } from '../src/live/answer.ts'
-import { NO_BATTLE, receive } from '../src/live/battle.ts'
+import { hasEnded, NO_BATTLE, receive } from '../src/live/battle.ts'
 import type { LiveBattle } from '../src/live/battle.ts'
+import { drawPick, isDouble, type Sample } from '../src/live/draw.ts'
 import { PRACTICE_FOE } from '../src/web/practice/live-names.ts'
 import { signedAssertion } from './live-login.ts'
 
@@ -65,9 +66,18 @@ export function allowedPick(
   return undefined
 }
 
-/** A random choice the request allows, the server's own pick when none passes, none for a wait. */
+/** A random answer for each place of a double, which `answerAll` takes. */
+function doubleChoice(request: Protocol.Request, random: () => number): string | undefined {
+  const sample: Sample = (list) => list[Math.floor(random() * list.length)] as (typeof list)[number]
+  const drawn = drawPick(request, sample)
+  return drawn && `${drawn.choice}|${String(request.rqid)}`
+}
+
+/** A random choice the request allows, the server's own pick when none passes, none for a wait.
+ * A double draws for both places; a single's picks stay as its seed gave them. */
 export function pickChoice(request: Protocol.Request, random: () => number): string | undefined {
   if (request.requestType === 'wait') return undefined
+  if (isDouble(request)) return doubleChoice(request, random) ?? `default|${String(request.rqid)}`
   const pick = allowedPick(request, random)
   const answer = pick === undefined ? undefined : answerTo(request, pick)
   return answer !== undefined && 'choice' in answer
@@ -122,8 +132,6 @@ interface Room {
   answered?: number
   defaulted?: number
 }
-
-const hasEnded = (log: string): boolean => /^\|(?:win\||tie(?:\||$))/m.test(log)
 
 /** A choice refused in this message, which the player answers with the server's own pick. */
 const isRefused = (body: string, battle: LiveBattle): boolean =>

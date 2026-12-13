@@ -41,6 +41,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   fullyParalyzed: ['Bank0018_Text_ParalyzedCantMove', FLOW, 'ServerDisplay_MoveFailMessage', SET],
   frozenSolid: ['Bank0018_Text_FrozenSolid_2', FLOW, 'ServerDisplay_MoveFailMessage', SET],
   flinched: ['Bank0018_Text_FlinchedCouldntMove', FLOW, 'ServerDisplay_MoveFailMessage', SET],
+  illusionOver: ['Bank0018_Text_SIllusionWoreOff', ABILITIES, 'CommonIllusionBreak', STRING],
   statRose: ['Bank0018_Text_SAttackRose', FLOW, 'ServerDisplay_StatChange', SET],
   statFell: ['Bank0018_Text_SAttackFell', FLOW, 'ServerDisplay_StatChange', SET],
   statWontRise: ['Bank0018_Text_SAttackWontGo', FLOW, 'ServerDisplay_StatChangeLimit', SET],

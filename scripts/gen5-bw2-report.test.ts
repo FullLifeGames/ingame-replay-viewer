@@ -34,6 +34,8 @@ describe('quietLines', () => {
   const FORMS_LINE =
     "forms checked: each species' count and each record's contents against @pkmn's Gen 5 formes"
 
+  const GROWTH_LINE = 'growth checked: each base species has a rate, each rate a rising list'
+
   it('gives the pin, the count of symbols and the checks, and no address, offset or value', () => {
     expect(quietLines(REPORT_NUMBERS)).toEqual([
       'pokebw2 c0ffee',
@@ -46,13 +48,14 @@ describe('quietLines', () => {
       'entry layouts Kite, Lamp',
       'pkm layouts PartyPkm, PkmBlockA, PkmBlockB; block table, cipher and shiny bound read',
       "text labels of the backend's lines found: standard 1 of 4, set 0 of 6",
-      "text labels of the backend's effect lines found: standard 0 of 13, set 1 of 86",
+      "text labels of the backend's effect lines found: standard 0 of 13, set 1 of 87",
       "text labels of the backend's doubles lines found: set 0 of 8",
       "line sources checked: each of the backend's lines is what its function puts",
       "move lines checked: each move's row of the move bank holds its own and its foe's line",
       TEXT_BOX_LINE,
       GAUGE_LINE,
       FORMS_LINE,
+      GROWTH_LINE,
     ])
     expect(quietLines(REPORT_NUMBERS).join('\n')).not.toMatch(/TRAINER_CLASS|KITE_FLYER/)
   })
@@ -125,7 +128,7 @@ describe('quietLines', () => {
     }
     const ours = [
       "text labels of the backend's lines found: standard 0 of 4, set 0 of 6",
-      "text labels of the backend's effect lines found: standard 0 of 13, set 0 of 86",
+      "text labels of the backend's effect lines found: standard 0 of 13, set 0 of 87",
       "text labels of the backend's doubles lines found: set 0 of 8",
     ]
     const [pin, ...rest] = quietLines(sized)
@@ -134,8 +137,9 @@ describe('quietLines', () => {
     expect(
       rest.filter(
         (line) =>
-          ![...ours, 'symbols 2', TEXT_BOX_LINE, GAUGE_LINE, FORMS_LINE].includes(line) &&
-          /\d/.test(line),
+          ![...ours, 'symbols 2', TEXT_BOX_LINE, GAUGE_LINE, FORMS_LINE, GROWTH_LINE].includes(
+            line,
+          ) && /\d/.test(line),
       ),
     ).toEqual([])
   })

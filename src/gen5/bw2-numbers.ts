@@ -313,6 +313,15 @@ export interface TextBoxNumbers {
  * (scripts/gen5-bw2-forms.ts, #140). A base species has no entry: its form is 0. */
 export type FormNumbers = Readonly<Record<string, number>>
 
+/** Each species' growth rate and each rate's experience by level (scripts/gen5-bw2-growth.ts,
+ * #199). `rates` gives the `GROWTH_*` name of a base species by its ID (`garchomp`); a forme takes
+ * its base species' rate. `exp` lists, under each rate's name, the experience that a Pokémon of
+ * the rate holds at each level, from index 0. */
+export interface GrowthNumbers {
+  rates: Readonly<Record<string, string>>
+  exp: Readonly<Record<string, readonly number[]>>
+}
+
 /** The version of build/gen5/bw2.json's shape: scripts/gen5-bw2.ts writes it, and numbersOf
  * (src/gen5/build-files.ts) refuses a file of another version or of none. Raise it whenever a key
  * joins, leaves or changes. 2 since the text box joined (#118), 3 since the gauge did (#137), 4
@@ -325,9 +334,10 @@ export type FormNumbers = Readonly<Record<string, number>>
  * Mean Look's conditions did (#162), 15 since those of Leech Seed's, Wrap's, Encore's and Taunt's
  * conditions and the effects of Leech Seed's and Wrap's damage did (#162), 16 since the battle holds
  * the double's setup and BTL_POS_NONE and the gauge both near view positions of a double (#167), 17
- * since the effects hold the moves that trap by HandlerSpiderWeb (#195); the files before the text
+ * since the effects hold the moves that trap by HandlerSpiderWeb (#195), 18 since the growth
+ * rates and experience tables did (#199); the files before the text
  * box carry none. */
-export const BW2_NUMBERS_VERSION = 17
+export const BW2_NUMBERS_VERSION = 18
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {
@@ -363,5 +373,6 @@ export interface Bw2Numbers extends ServerCmdTable, AdapterNumbers {
   gauge: GaugeNumbers
   stage: StageNumbers
   forms: FormNumbers
+  growth: GrowthNumbers
   action: ActionNumbers
 }

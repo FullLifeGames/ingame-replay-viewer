@@ -19,6 +19,13 @@ export function teamIndexOf(pokemon: Pokemon): number {
   return index
 }
 
+/** The Pokémon that fainted last in each place of a side, by place; absent where none fainted. */
+const faintedIn = new WeakMap<Side, (Pokemon | undefined)[]>()
+
+/** The Pokémon that fainted last in each place of `side`, by place (#199). */
+export const faintedPlacesOf = (side: Side): readonly (Pokemon | undefined)[] =>
+  faintedIn.get(side) ?? []
+
 /** The species each entry first showed, which a later `|detailschange|` does not overwrite. */
 const shown = new WeakMap<Pokemon, string>()
 
@@ -53,6 +60,13 @@ export class AlikeInTeam extends Error {
  * the old one's place.
  */
 class SteadySide extends Side {
+  override faint(pokemon: Pokemon, slot = pokemon.slot): void {
+    const places = faintedIn.get(this) ?? []
+    places[slot] = pokemon
+    faintedIn.set(this, places)
+    super.faint(pokemon, slot)
+  }
+
   override addPokemon(details: Details, replaceSlot = -1): Pokemon {
     const index = replaceSlot >= 0 ? replaceSlot : this.entryOf(details)
     const size = this.team.length + (index >= 0 ? 0 : 1)
@@ -68,12 +82,28 @@ class SteadySide extends Side {
 
   /**
    * Refuses a Pokémon that takes `entry` of Team Preview while another entry that has appeared
-   * shows it by the same name and details: two alike, which no later line tells apart.
+   * shows it by the same name and details: two alike, which no later line tells apart. It plays as
+   * its own team member (#199) where the log allows: Team Preview shows the whole team, no member
+   * can have Illusion in the log's generation to show a Pokémon a second time, and the client does
+   * not drop one of two alike under the Species Clause. A living alike one on the bench is
+   * found first as the entry, so this check only ever meets one that fainted or stands in place.
    */
   private refuseAlike(details: Details, entry: Pokemon): void {
-    const alike = (member: Pokemon) =>
-      member !== entry && Boolean(member.searchid) && identityOf(member) === identityOf(details)
-    if (details.searchid && this.team.some(alike)) throw new AlikeInTeam()
+    const alike = this.team.filter(
+      (member) =>
+        member !== entry && Boolean(member.searchid) && identityOf(member) === identityOf(details),
+    )
+    if (!details.searchid || alike.length === 0) return
+    const shown = this.team.length >= this.totalPokemon
+    if (!shown || this.battle.speciesClause || this.mayPose()) throw new AlikeInTeam()
+  }
+
+  /** Whether a member of the team can have Illusion in the log's generation. */
+  private mayPose(): boolean {
+    const { species } = this.battle.gen
+    return this.team.some((member) =>
+      Object.values(species.get(member.speciesForme)?.abilities ?? {}).includes('Illusion'),
+    )
   }
 
   /**

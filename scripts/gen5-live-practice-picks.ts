@@ -5,19 +5,30 @@
 import type { Protocol } from '@pkmn/protocol'
 import { PRNG } from '@pkmn/sim'
 
-import { liveStart, type LiveStart } from '../src/gen5/backend/live-replay.ts'
+import { liveStart, type LiveStart, partiesAt } from '../src/gen5/backend/live-replay.ts'
 import { writeScript } from '../src/gen5/backend/moves.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { liveReady, menuOf } from '../src/gen5/live-round.ts'
 import type { Menu } from '../src/gen5/menu.ts'
-import { type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
+import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
+import { drawPick, isDouble } from '../src/live/draw.ts'
 import { goesOn, RELAY_KEYS, storedBattle, tailAfter } from '../src/live/relay.ts'
+import { trueLog } from '../src/live/true-log.ts'
+import { type Truth, truthAfter, truthOf } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
-import { type Option, optionsOf } from './gen5-live-acts.ts'
+import { type Option as SingleOption, optionsOf } from './gen5-live-acts.ts'
+import type { DoubleGame } from './gen5-live-double.ts'
+import { gameOfDouble } from './gen5-live-double-game.ts'
 
-export { menuOf, type Option }
+export { menuOf }
+
+/** One answer the run picks: the choice, and what the game's menus press to give it. A double's
+ * answer holds the presses of both Pokémon in `double`, and in `game` the first one's kind. */
+export interface Option extends SingleOption {
+  readonly double?: DoubleGame
+}
 
 export type Request = Protocol.Request
 
@@ -39,17 +50,24 @@ export const PRACTICE_SCENES = [
   { scene: 'showdownFirst', turn: 8 },
 ] as const
 
-export type PracticeScene = (typeof PRACTICE_SCENES)[number]['scene']
+/** A double's first menu answered by the Showdown tab before the player: the page closes it by
+ * keys, which look for a first move that the ally can do without (#199). */
+const FIRST_CLOSE = { scene: 'firstClose', turn: 1 } as const
+
+export type PracticeScene = (typeof PRACTICE_SCENES)[number]['scene'] | 'firstClose'
 
 /** The scene due at a menu: the first one not played yet whose turn came, at a turn's menu
- * alone. */
+ * alone; a double's `request` adds the first close. */
 export function sceneDue(
   menu: Menu,
   turn: number,
   played: ReadonlySet<PracticeScene>,
+  request?: Request,
 ): PracticeScene | undefined {
   if (menu !== 'turn') return undefined
-  return PRACTICE_SCENES.find((each) => !played.has(each.scene) && turn >= each.turn)?.scene
+  const scenes =
+    request !== undefined && isDouble(request) ? [FIRST_CLOSE, ...PRACTICE_SCENES] : PRACTICE_SCENES
+  return scenes.find((each) => !played.has(each.scene) && turn >= each.turn)?.scene
 }
 
 /** The run's chance from its seed, in the simulator's form. */
@@ -58,9 +76,32 @@ export const practicePrng = (seed: number) =>
     [seed, seed + 1, seed + 2, seed + 3].join(',') as `${number},${number},${number},${number}`,
   )
 
+/** How often a double's draw tries again where it sends in a Pokémon that a foe may trap. */
+const REDRAWS = 20
+
+/** A double's answer by the seed: a draw that `answerAll` takes, with no switch at a place whose
+ * Pokémon may be trapped, which Showdown would refuse. */
+function doublePick(request: Protocol.Request, prng: PRNG): Option {
+  const maybeTrapped = (place: number) =>
+    request.requestType === 'move' && request.active[place]?.maybeTrapped === true
+  for (let tries = 0; tries <= REDRAWS; tries += 1) {
+    const drawn = drawPick(request, (list) => prng.sample(list))
+    if (drawn === undefined) break
+    const trapped = drawn.picks.some((pick, at) => pick.kind === 'switch' && maybeTrapped(at))
+    if (trapped && tries < REDRAWS) continue
+    const double = gameOfDouble(request, drawn.picks)
+    const first = double.places[0]
+    const kind = first?.kind ?? 'move'
+    return { choice: drawn.choice, game: { kind, place: 0 }, double }
+  }
+  throw new Error(`request ${String(request.rqid)} takes no answer`)
+}
+
 /** A pick by the seed among the answers `request` takes: a move four times in five, else a
- * switch, and no switch while a foe may trap the front. */
+ * switch, and no switch while a foe may trap the front. A double's request gets an answer for
+ * both places. */
 export function practicePick(request: Protocol.Request, prng: PRNG): Option {
+  if (isDouble(request)) return doublePick(request, prng)
   const options = optionsOf(request)
   if (options.length === 0) throw new Error(`request ${String(request.rqid)} takes no answer`)
   const moves = options.filter(({ game }) => game.kind === 'move')
@@ -75,9 +116,6 @@ export function practicePick(request: Protocol.Request, prng: PRNG): Option {
 export const battleOf = (messages: readonly string[]): LiveBattle =>
   messages.reduce(receive, NO_BATTLE)
 
-/** A battle that ended holds a `win` or a `tie` line. */
-const ENDED = /(?:^|\n)\|(?:win|tie)\|/
-
 /** The battle as the game holds it: its start, fixed at the first menu as the page fixes it, and
  * the log played since, which a reloaded list only lengthens, as the page's link does. */
 export class PracticeBattle {
@@ -85,12 +123,14 @@ export class PracticeBattle {
   private readonly room: string
   private log: string
   private start: LiveStart | undefined
+  private truth: Truth
   private now: LiveBattle
 
   private constructor(first: LiveBattle & { readonly player: Player }, room: string) {
     this.first = first
     this.room = room
     this.log = first.log
+    this.truth = truthOf(first)
     this.now = first
   }
 
@@ -106,10 +146,17 @@ export class PracticeBattle {
     return undefined
   }
 
-  /** Follows the stored list of messages; gives the battle it makes. */
+  /** Follows the stored list of messages, one at a time as the page hears them; gives the battle
+   * it makes. */
   update(messages: readonly string[]): LiveBattle {
-    this.now = battleOf(messages)
-    if (goesOn(this.log, this.now.log)) this.log += tailAfter(this.log, this.now.log)
+    this.now = messages.reduce((before, text) => {
+      const battle = receive(before, text)
+      if (goesOn(this.log, battle.log)) {
+        this.log += tailAfter(this.log, battle.log)
+        this.truth = truthAfter(this.truth, { ...battle, log: this.log }) ?? this.truth
+      }
+      return battle
+    }, NO_BATTLE)
     return this.now
   }
 
@@ -125,7 +172,7 @@ export class PracticeBattle {
   }
 
   ended(): boolean {
-    return ENDED.test(this.log)
+    return hasEnded(this.log)
   }
 
   /** The near party's species in the open request's order, and both parties' mon IDs in the
@@ -133,9 +180,10 @@ export class PracticeBattle {
   orders(numbers: ReplayNumbers): { request: string[]; near: number[]; far: number[] } {
     const { player } = this.first
     const firstRequest = this.first.request as Protocol.MoveRequest
-    const script = (log: string) => buildBattleScript(log, player)
-    this.start ??= liveStart(script(this.first.log), firstRequest, numbers.font.chars, this.room)
-    const { orders } = writeScript(script(this.log), numbers, this.start.parties)
+    const scriptOf = (log: string) => buildBattleScript(trueLog(this.truth, log).log, player)
+    this.start ??= liveStart(scriptOf(this.first.log), firstRequest, numbers, this.room)
+    const script = scriptOf(this.log)
+    const { orders } = writeScript(script, numbers, partiesAt(script, this.start))
     const last = orders.at(-1)
     const pokemon = (this.now.request ?? firstRequest).side?.pokemon ?? []
     const request = pokemon.map((mon) => baseSpecie(mon.speciesForme).name)

@@ -4,7 +4,7 @@ import { buildBattleScript } from '../../script/build.ts'
 import { logLine } from '../../script/lines.ts'
 import { DOUBLES_NEXT, doublesScriptOf, refIn } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
-import { FRONT_SLOT, partyState } from './party-state.ts'
+import { partyState } from './party-state.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 import { partyOrder } from './slots.ts'
 
@@ -67,8 +67,8 @@ describe('a faint under a disguise that the log never ends', () => {
     expect(commands?.slice(-4)).toEqual([
       { command: 'SC_OP_ADD_HP', args: [11, 100] },
       { command: 'SC_OP_SETUP_ILLUSION', args: [2] },
-      { command: 'SC_OP_SEND_IN', args: [2, FRONT_SLOT, FRONT_SLOT, 1] },
-      { command: 'SC_SEND_OUT', args: [2, FRONT_SLOT, FRONT_SLOT, 1] },
+      { command: 'SC_OP_SEND_IN', args: [2, 0, 0, 1] },
+      { command: 'SC_SEND_OUT', args: [2, 0, 0, 1] },
     ])
   })
 

@@ -2,7 +2,8 @@
 // the page plays the battle in Black 2 as it arrives. Once the battle reaches turn 1 and the dump
 // is picked, the page fixes the start and queues the direct entry before the emulator starts; at
 // the battle's first menu it holds the server, and from then on each round plays the new blocks,
-// then the menu the request asks for. The player's pick there goes out through `choices` with the
+// then the menu the request asks for; in a double one menu asks for both Pokémon, and a party list
+// for each place to fill (#199). The player's pick there goes out through `choices` with the
 // request's ID; a pick with no answer prints why and opens the same menu again. When the Showdown
 // tab answers first, the page closes the open menu once the turn plays and hands out nothing; a
 // pick in the game before then replaces the tab's choice. The page builds only when the log
@@ -11,23 +12,18 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
-import type {
-  Gen5Hook,
-  LiveChoice,
-  LiveHook,
-  LiveProgress,
-  RunPlan,
-  RunReport,
-} from '../../gen5/hook.ts'
+import type { Gen5Hook, LiveChoice, LiveHook, RunReport } from '../../gen5/hook.ts'
+import { firstPresses } from '../../gen5/live-first.ts'
 import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5/live-plan.ts'
-import { liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
-import { answerAt, readPick } from '../../gen5/menu.ts'
+import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
+import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
 import { entryRun, playerAdapter } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { DiscChoice } from './disc-option.ts'
 import { LiveFollow } from './live-follow.ts'
+import { progressOf, type Running } from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
@@ -60,15 +56,6 @@ export interface LiveDeps {
   chose?: (choice: LiveChoice) => void
   /** The page's option for the disc of a film set, read at each start (#182). */
   disc: () => DiscChoice
-}
-
-/** The run in hand: the entry, a round, or a close; a menu's request and the log it stood on,
- * for the entry the battle's as the entry began. */
-interface Running {
-  kind: 'entry' | 'round' | 'close'
-  plan: RunPlan
-  request?: Protocol.Request | undefined
-  log: string
 }
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
@@ -108,7 +95,7 @@ class LivePlayer {
     this.files = files
     this.deps.say(LIVE_WAITING)
     this.guarded(() => {
-      this.battle.follow(this.battle.battle, files.numbers)
+      this.battle.follow(files.numbers)
     })
     return this.stopped === undefined
   }
@@ -120,28 +107,29 @@ class LivePlayer {
 
   receive(room: string, text: string): void {
     if (this.stopped !== undefined) return
-    const before = this.battle.receive(room, text)
+    this.battle.receive(room, text)
     const { error } = this.battle.battle
     if (error !== undefined && text.split('\n').includes(`|error|${error}`)) {
       this.print = showdownLine(error)
       this.answeredRqid = undefined
     }
-    this.follow(before)
+    this.follow()
   }
 
   /** The battle a reloaded Showdown tab sent again: a log that adds nothing leaves the open menu
    * open, and one that changes a played block stops the play by name. */
   rejoin(room: string, battle: LiveBattle): void {
     if (this.stopped !== undefined) return
-    this.follow(this.battle.rejoin(room, battle))
+    this.battle.rejoin(room, battle)
+    this.follow()
   }
 
-  /** Builds again from the battle `before` the last message, then takes the next step. */
-  private follow(before: LiveBattle): void {
+  /** Builds again where the last message changed the log or settled it, then takes the next step. */
+  private follow(): void {
     const { files } = this
     if (files !== undefined) {
       this.guarded(() => {
-        this.battle.follow(before, files.numbers)
+        this.battle.follow(files.numbers)
       })
     }
     this.step()
@@ -172,7 +160,7 @@ class LivePlayer {
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin(files)
     else if (running === undefined) this.round(files)
-    else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files)
+    else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files, running)
   }
 
   /** `running`, its menu's request replaced by a new one for the same decision: Showdown sends
@@ -211,10 +199,12 @@ class LivePlayer {
     return now.log !== log || now.request?.rqid !== request?.rqid
   }
 
-  private close({ numbers }: Files): void {
+  private close({ numbers }: Files, { request }: Running): void {
     const { adapter, actions } = this
     const plan =
-      actions === undefined ? firstCloseRun(numbers, adapter) : closeRun(numbers, adapter, actions)
+      actions === undefined
+        ? firstCloseRun(numbers, adapter, this.battle.style(), firstPresses(request))
+        : closeRun(numbers, adapter, actions)
     this.queue({ kind: 'close', plan, log: this.battle.battle.log })
   }
 
@@ -228,11 +218,17 @@ class LivePlayer {
       return
     }
     const pp =
-      menu === 'turn' && request ? ppCommands(request, this.battle.frontMonId(numbers)) : []
-    const plan = roundRun(numbers, this.adapter, { print: this.print, blocks, pp, menu })
+      menu === 'turn' && request ? ppCommands(request, this.battle.frontMonIds(numbers)) : []
+    const fill = this.fill(numbers, request)
+    const plan = roundRun(numbers, this.adapter, { print: this.print, blocks, pp, menu, fill })
     this.queue({ kind: 'round', plan, request: menu && request, log })
     this.deps.say(playingLine(this.print))
     this.print = undefined
+  }
+
+  /** The battle positions that a party list for `request` fills. */
+  private fill(numbers: Bw2Numbers, request: Protocol.Request | undefined): number[] {
+    return request ? fillPositions(this.battle.side(numbers).setup, forcedPlaces(request)) : []
   }
 
   private checkEnd(): void {
@@ -275,7 +271,7 @@ class LivePlayer {
   private held(entry: Running, numbers: Bw2Numbers): void {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
     if (this.outrun(entry)) {
-      const plan = holdRun(numbers, this.adapter, true)
+      const plan = holdRun(numbers, this.adapter, this.battle.style(), firstPresses(entry.request))
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
       return
     }
@@ -283,11 +279,11 @@ class LivePlayer {
     this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter), request, log })
   }
 
-  /** Reads the player's pick and hands out its answer, or prints why it has none and opens the
+  /** Reads the player's picks and hands out their answer, or prints why they have none and opens the
    * same menu again. */
   private answer(numbers: Bw2Numbers, request: Protocol.Request): void {
-    const pick = readPick(numbers, this.adapter, this.deps.read)
-    const answer = liveAnswer(request, pick, this.battle.near().species)
+    const picks = readPicks(numbers, this.adapter, this.deps.read)
+    const answer = liveAnswer(request, picks, this.battle.side(numbers))
     if ('choice' in answer) {
       const choice = { press: this.choices.length + 1, choice: answer.choice }
       this.choices.push(choice)
@@ -295,8 +291,10 @@ class LivePlayer {
       this.deps.chose?.(choice)
       return
     }
-    const print = refusalLine(answer.reason)
-    const plan = roundRun(numbers, this.adapter, { print, blocks: [], menu: menuOf(request) })
+    const place = this.battle.style() === 'double' ? answer.place : undefined
+    const round = { blocks: [], menu: menuOf(request), fill: this.fill(numbers, request) }
+    const print = refusalLine(answer.reason, place, round.menu === 'turn')
+    const plan = roundRun(numbers, this.adapter, { ...round, print })
     this.queue({ kind: 'round', plan, request, log: this.battle.battle.log })
   }
 
@@ -308,29 +306,6 @@ class LivePlayer {
     } else this.answeredRqid = undefined
     this.step()
   }
-}
-
-/** Where `player` stands once the entry ended: at a menu, or playing blocks. */
-function playing(player: LivePlayer, builds: number): LiveProgress {
-  const { running } = player
-  const request = running?.request
-  if (running === undefined || request === undefined || !player.atPick(running)) {
-    return { phase: 'playing', builds }
-  }
-  const menu = menuOf(request)
-  return { phase: 'menu', builds, rqid: request.rqid, ...(menu && { menu }) }
-}
-
-/** Where `player` stands. */
-function progressOf(player: LivePlayer): LiveProgress {
-  const { stopped, running } = player
-  const { builds } = player.battle
-  if (stopped !== undefined) return { phase: 'stopped', stopped, builds }
-  if (player.ended) return { phase: 'ended', builds }
-  if (player.files === undefined) return { phase: 'loading', builds }
-  if (!player.begun) return { phase: 'waiting', builds }
-  if (running?.kind === 'entry') return { phase: 'entry', builds }
-  return playing(player, builds)
 }
 
 /** The page's live play; `load` runs when live play opens, `picked` once the dump is picked. */

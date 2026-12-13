@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
 import { NAMED_KINDS } from '../script/census'
-import { NO_BATTLE, receive } from './battle'
+import { hasEnded, NO_BATTLE, receive } from './battle'
 import type { LiveBattle } from './battle'
 import { requestLine } from './testing'
 
@@ -218,5 +218,19 @@ describe('the player’s decision', () => {
   it('takes no other error of the room for a refused choice', () => {
     const { choice, error } = after(MOVE, '|sentchoice|move 1', '|error|No such command.')
     expect({ choice, error }).toEqual({ choice: 'move 1', error: undefined })
+  })
+})
+
+describe('hasEnded', () => {
+  it.each(['|win|Bob\n', '|-message|Alice forfeited.\n|\n|win|Bob\n', '|tie\n', '|tie', '|tie|\n'])(
+    'reads the end in %j',
+    (log) => {
+      expect(hasEnded(`|turn|3\n${log}`)).toBe(true)
+    },
+  )
+
+  it('reads none in a running battle', () => {
+    expect(hasEnded('|turn|3\n|move|p1a: Mew|Tie|p2a: Mew\n|tier|[Gen 5] OU\n')).toBe(false)
+    expect(hasEnded('')).toBe(false)
   })
 })

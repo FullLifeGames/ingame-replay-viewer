@@ -81,7 +81,7 @@ function previewOnly(script: BattleScript, side: Side, base: BaseName): PreviewM
 }
 
 /** The line where each member is first sent in (`sentIn`), by team index. */
-export function firstSwitchIns(script: BattleScript, side: Side): Map<number, number> {
+function firstSwitchIns(script: BattleScript, side: Side): Map<number, number> {
   const found = new Map<number, number>()
   for (const event of script.events) {
     const index = sentIn(event, side)

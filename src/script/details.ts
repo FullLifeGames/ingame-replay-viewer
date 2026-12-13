@@ -215,6 +215,15 @@ export const emptyMessageDetail = (): string => 'the message is empty'
 /** A disguise that ends in the log while the game keeps it. */
 export const disguiseDetail = (): string => 'the game shows the disguise to the end'
 
+/** The player's own Zoroark, `name`, as Black 2 shows it at a send-in where its rule for Illusion
+ * parts from Showdown's: as `shows`, or undisguised where the game finds nobody to pose as. */
+export const ownDisguiseDetail = (name: string, shows: string | undefined, log: string): string =>
+  `the game shows ${name} ${shows === undefined ? 'undisguised' : `as ${shows}`}, where Showdown shows ${log}`
+
+/** The end of a disguise of the player's own Zoroark that the game never put on. */
+export const disguiseOverDetail = (name: string): string =>
+  `the game already shows ${name} undisguised`
+
 /** A winner the game cannot name: it holds its last scene and the page names `name`. */
 export const unnamedWinnerDetail = (name: string): string =>
   `the game holds the last scene; the page names the winner, ${name}`

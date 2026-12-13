@@ -115,6 +115,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_SEncoreEnded: 0x4cdf,
     Bank0018_Text_FellTaunt: 0x4ce1,
     Bank0018_Text_STauntWoreOff: 0x4ce3,
+    Bank0018_Text_SIllusionWoreOff: 0x4cf1,
     Bank0018_Text_ItsSuperEffective: 0x4d01,
     Bank0018_Text_ItsSuperEffective_2: 0x4d03,
     Bank0018_Text_ItsSuperEffective_3: 0x4d05,

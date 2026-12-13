@@ -160,7 +160,7 @@ export function startedBattle(
  * shows on `scale`. */
 export function firstRound(numbers: ReplayNumbers) {
   const { game, script: first, request } = startedBattle(LIVE_TEAMS)
-  const start = liveStart(first, request, numbers.font.chars, 'battle-gen5customgame-1')
+  const start = liveStart(first, request, numbers, 'battle-gen5customgame-1')
   game.battle.choose('p1', 'move 3')
   game.battle.choose('p2', 'move 1')
   game.battle.sendUpdates()

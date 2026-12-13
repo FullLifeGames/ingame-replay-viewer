@@ -90,22 +90,26 @@ function meetsHiddenPower(ivs: StatsTable, want: SpreadWant): boolean {
   return type === want.hiddenPower.type && (want.hiddenPower.power ?? power) === power
 }
 
-/** The cheapest spread under `nature` that meets the request, if any. */
-function bestUnder(nature: Nature, want: SpreadWant): Scored | undefined {
+/** The sum of `part` over a row's pairs. */
+const sumOf = (row: readonly Pair[], part: (pair: Pair) => number): number =>
+  row.reduce((sum, pair) => sum + part(pair), 0)
+
+/** The cheapest spread that meets the request: `best`, or a cheaper one under `nature`. The cost
+ * comes first, since a row's tables and its Hidden Power take far longer. */
+function bestUnder(nature: Nature, want: SpreadWant, best: Scored | undefined): Scored | undefined {
   const lists = STATS.map((stat) => pairsOf(stat, want.stats[stat], want, nature))
-  let best: Scored | undefined
+  const rank = natureRank(nature)
+  let found = best
   for (const row of combinations(lists)) {
+    const total = sumOf(row, ({ ev }) => ev)
+    const cost = [total, sumOf(row, ({ iv }) => MAX_IV - iv), rank] as const
+    if (total > MAX_EVS || (found !== undefined && !cheaper(cost, found.cost))) continue
     const ivs = tableOf((_, at) => row[at]?.iv ?? 0)
+    if (!meetsHiddenPower(ivs, want)) continue
     const evs = tableOf((_, at) => row[at]?.ev ?? 0)
-    const total = STATS.reduce((sum, stat) => sum + evs[stat], 0)
-    const missing = STATS.reduce((sum, stat) => sum + MAX_IV - ivs[stat], 0)
-    const cost = [total, missing, natureRank(nature)] as const
-    if (total > MAX_EVS || !meetsHiddenPower(ivs, want)) continue
-    if (best === undefined || cheaper(cost, best.cost)) {
-      best = { spread: { nature: nature.name, ivs, evs }, cost }
-    }
+    found = { spread: { nature: nature.name, ivs, evs }, cost }
   }
-  return best
+  return found
 }
 
 const cheaper = (a: Scored['cost'], b: Scored['cost']): boolean => {
@@ -140,10 +144,7 @@ function noSpread(want: SpreadWant): LiveRefusalError {
  * stat when none does. */
 export function solveSpread(want: SpreadWant): Spread {
   let best: Scored | undefined
-  for (const nature of gen5.natures) {
-    const found = bestUnder(nature, want)
-    if (found !== undefined && (best === undefined || cheaper(found.cost, best.cost))) best = found
-  }
+  for (const nature of gen5.natures) best = bestUnder(nature, want, best)
   if (best === undefined) throw noSpread(want)
   return best.spread
 }

@@ -4,11 +4,18 @@
 // here equals the generated one under the same name.
 import { ADAPTER_NUMBERS } from './adapter.fixtures.ts'
 import type { ActionNumbers } from './bw2-action-numbers.ts'
-import type { SingleBattle } from './bw2-numbers.ts'
+import type { BattleSetup, SingleBattle } from './bw2-numbers.ts'
 
 const SINGLE: SingleBattle = {
   clientCount: 3,
   posClientIds: [1, 2, 0],
+  clients: { player: 2, opponent: 0 },
+}
+
+/** The double's setup (#199): the player's client stands at the third and the fifth position. */
+const DOUBLE: BattleSetup = {
+  clientCount: 3,
+  posClientIds: [1, 0, 2, 0, 2],
   clients: { player: 2, opponent: 0 },
 }
 
@@ -51,7 +58,7 @@ export const MENU_NUMBERS = {
     BTL_ACMD_SELECT_CHANGE_FAINTED: 9,
     BTL_ACMD_SELECT_CHANGE_MID_TURN: 13,
   },
-  battle: { single: SINGLE },
+  battle: { single: SINGLE, double: DOUBLE, posNone: 9 },
   action: ACTION,
   /** The two commands that set a move's PP, in a format of replay.fixtures.ts. */
   serverCommands: { SC_OP_SUBTRACT_PP: 0x6a90, SC_OP_ADD_PP: 0x6a91 },

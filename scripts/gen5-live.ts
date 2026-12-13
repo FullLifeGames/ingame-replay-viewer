@@ -9,7 +9,13 @@
 // and the page must stop with its sentence. Frames go to the folder `--frames` names, never into
 // the tracked tree (ADR 0002). Exit 1 on any miss, a failed run or a request the page must not
 // make.
+// `--alike` plays the single with two alike and a Zoroark on the player's team (no Species Clause),
+// which adds the scenes of two alike sent in and Zoroark's disguise and its end (#199).
+// `--double` plays a simulated double instead (gen5-live-double-battle.ts, #199): the player picks
+// for both Pokémon through the target screens and the forced pairs, and the run meets the scenes
+// of a double (gen5-live-double-acts.ts).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
+//        [--double | --alike]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -18,8 +24,11 @@ import type { Page } from '@playwright/test'
 import { runnerImport } from 'vite'
 
 import type * as LiveBattle from './gen5-live-battle.ts'
-import { livePage, shot, waitFrames } from './gen5-live-page.ts'
-import { type Ctx, feed, play } from './gen5-live-steps.ts'
+import type * as DoubleBattle from './gen5-live-double-battle.ts'
+import { playDouble } from './gen5-live-double-steps.ts'
+import { playedOnLine, waitFrames } from './gen5-live-controls.ts'
+import { livePage, shot } from './gen5-live-page.ts'
+import { type BaseCtx, type Ctx, feed, play, type RunLike } from './gen5-live-steps.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pickDump, readNumbers, withGen5Page } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
@@ -32,7 +41,7 @@ const END_SHOTS = 40
 const PHONE = { width: 390, height: 844 }
 
 /** Plays the last blocks with a frame every END_EVERY until the page says the battle is over. */
-async function ending(ctx: Ctx): Promise<void> {
+async function ending(ctx: BaseCtx): Promise<void> {
   const live = livePage(ctx.page)
   for (let i = 1; i <= END_SHOTS; i += 1) {
     const now = await live.progress()
@@ -49,7 +58,7 @@ async function ending(ctx: Ctx): Promise<void> {
 }
 
 /** One doctored message changes an earlier line; the page must stop with its sentence. */
-async function doctored(ctx: Ctx): Promise<boolean> {
+async function doctored(ctx: BaseCtx): Promise<boolean> {
   const live = livePage(ctx.page)
   await live.receive(ctx.module.LIVE_ROOM, ctx.run.doctored())
   const now = await live.progress()
@@ -63,8 +72,13 @@ async function doctored(ctx: Ctx): Promise<boolean> {
   return now?.phase === 'stopped' && status === now.stopped
 }
 
+/** Plays each act of the run's player. */
+async function playAll<Act>(run: RunLike<Act>, play: (act: Act) => Promise<void>): Promise<void> {
+  for (let act = run.next(); act !== undefined; act = run.next()) await play(act)
+}
+
 /** The battle from the dump's pick to the doctored message. */
-async function battle(ctx: Ctx, dump: string): Promise<void> {
+async function battle(ctx: BaseCtx, dump: string, drive: () => Promise<void>): Promise<void> {
   const live = livePage(ctx.page)
   await ctx.page.waitForFunction(
     () => (globalThis as { gen5?: { live?: unknown } }).gen5?.live !== undefined,
@@ -73,17 +87,17 @@ async function battle(ctx: Ctx, dump: string): Promise<void> {
   log(`fed ${String(ctx.fed)} messages; the page: ${JSON.stringify(await live.progress())}`)
   await pickDump(ctx.page, dump)
   await hook(ctx.page).uncapped()
-  for (let act = ctx.run.next(); act !== undefined; act = ctx.run.next()) await play(ctx, act)
+  await drive()
   await feed(ctx)
-  ctx.run.endScenes()
+  ctx.run.endScenes(ctx.numbers)
   await ending(ctx)
-  if (ctx.run.scenes.has('farNoMove')) ctx.seen.add('farNoMove')
+  for (const scene of ctx.run.shown()) ctx.seen.add(scene)
   if (await doctored(ctx)) ctx.seen.add('stop')
   else ctx.misses.push('the page did not stop after the doctored message')
 }
 
 /** The run's summary; 0 when every scene came and nothing missed. */
-function summary(ctx: Ctx): number {
+function summary(ctx: BaseCtx): number {
   const want = [...ctx.module.SCENES, 'stop']
   const lacking = want.filter((scene) => !ctx.seen.has(scene))
   log(
@@ -93,8 +107,58 @@ function summary(ctx: Ctx): number {
     `parties as the request and the backend at ${String(ctx.parties.same)} of ${String(ctx.parties.checked)} menus`,
   )
   log(`scenes met: ${[...ctx.seen].join(', ')}; lacking: ${lacking.join(', ') || 'none'}`)
+  log(playedOnLine())
   log(`misses: ${String(ctx.misses.length)}`)
   return lacking.length === 0 && ctx.misses.length === 0 ? 0 : 1
+}
+
+/** Which battle the run plays: the single, with `alike` its team of two alike and a Zoroark, or the
+ * double. */
+interface Kind {
+  readonly double: boolean
+  readonly alike: boolean
+}
+
+/** The context's fields that do not depend on the mode. */
+type Rest = Omit<BaseCtx, 'module' | 'run'>
+
+/** What differs between the single's run and the double's: the battle, its seed and its plays. */
+interface Mode {
+  readonly seed: number
+  /** The run's context and the loop over the player's acts, for the fields in `rest`. */
+  start(rest: Rest): { ctx: BaseCtx; drive: () => Promise<void> }
+}
+
+/** The mode of the single's run, or of the double's with `double`; the seed from `--seed`, or the
+ * mode's own. */
+async function modeOf(kind: Kind, seed: string | undefined): Promise<Mode> {
+  const { double, alike } = kind
+  const runner = { configFile: false, logLevel: 'silent' } as const
+  const file = double ? 'gen5-live-double-battle.ts' : 'gen5-live-battle.ts'
+  const path = join(GEN5_PATHS.repo, 'scripts', file)
+  if (double) {
+    const { module } = await runnerImport<typeof DoubleBattle>(path, runner)
+    const n = seed === undefined ? module.DOUBLE_SEED : Number(seed)
+    const run = new module.DoubleRun(n)
+    return {
+      seed: n,
+      start: (rest) => {
+        const ctx: Ctx<typeof run, typeof module> = { ...rest, module, run }
+        return { ctx, drive: () => playAll(run, (act) => playDouble(ctx, act)) }
+      },
+    }
+  }
+  const { module } = await runnerImport<typeof LiveBattle>(path, runner)
+  const n = seed === undefined ? (alike ? module.ALIKE_SEED : module.LIVE_SEED) : Number(seed)
+  const run = new module.LiveRun(n, alike)
+  const scenes = alike ? module.ALIKE_SCENES : module.SCENES
+  return {
+    seed: n,
+    start: (rest) => {
+      const ctx: Ctx = { ...rest, module: { ...module, SCENES: scenes }, run }
+      return { ctx, drive: () => playAll(run, (act) => play(ctx, act)) }
+    },
+  }
 }
 
 async function main(): Promise<void> {
@@ -103,22 +167,24 @@ async function main(): Promise<void> {
       frames: { type: 'string', default: join(GEN5_PATHS.frames, 'live') },
       seed: { type: 'string' },
       minutes: { type: 'string', default: '90' },
+      double: { type: 'boolean', default: false },
+      alike: { type: 'boolean', default: false },
     },
   })
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
-  const path = join(GEN5_PATHS.repo, 'scripts', 'gen5-live-battle.ts')
-  const runner = { configFile: false, logLevel: 'silent' } as const
-  const { module } = await runnerImport<typeof LiveBattle>(path, runner)
-  const seed = values.seed === undefined ? module.LIVE_SEED : Number(values.seed)
+  if (values.double && values.alike)
+    throw new Error('gen5-live: --double and --alike do not go together')
+  const mode = await modeOf(values, values.seed)
+  const { seed } = mode
   mkdirSync(values.frames, { recursive: true })
-  log(`gen5-live: seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`)
+  log(
+    `gen5-live${values.double ? ' (double)' : ''}: seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`,
+  )
   const deadline = Date.now() + Number(values.minutes) * 60_000
   await withGen5Page('?live=1', async (page: Page) => {
-    const ctx: Ctx = {
+    const { ctx, drive } = mode.start({
       page,
-      module,
-      run: new module.LiveRun(seed),
       numbers: readNumbers(),
       frames: values.frames,
       deadline,
@@ -130,9 +196,9 @@ async function main(): Promise<void> {
       keys: 0,
       taps: 0,
       parties: { checked: 0, same: 0 },
-    }
+    })
     try {
-      await battle(ctx, dump)
+      await battle(ctx, dump, drive)
     } catch (error) {
       ctx.misses.push((error as Error).message)
       log(`stopped: ${(error as Error).message}`)

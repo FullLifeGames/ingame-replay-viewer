@@ -100,6 +100,7 @@ export type ReplayNumbers = Pick<
   | 'queueSize'
   | 'textBox'
   | 'forms'
+  | 'growth'
 > &
   ServerCmdTable & {
     readonly battle: Pick<BattleNumbers, 'single' | 'double' | 'posNone' | 'monIds' | 'constants'>
@@ -135,13 +136,14 @@ function backgroundOfReplay(numbers: ReplayNumbers, id: string): string {
 }
 
 /** What a replay's body takes besides the script and the numbers: the battle's ID, which picks
- * the background, its parties with their fallbacks, the rows of the leads' abilities, how the
+ * the background, its parties with their fallbacks, the rows of the leads' abilities in a replay
+ * and of the player's own Zoroark in a live battle (own-illusion.ts), how the
  * parties start, and the abilities that Pokémon written with none take before their first pop-up,
  * by mon ID (#177, live-abilities.ts). A replay's parties start in `partyOrder` at HP_SCALE. */
 interface ReplayParts {
   readonly id: string
   readonly teams: Teams
-  readonly leads: readonly Gen5Fallback[]
+  readonly rows: readonly Gen5Fallback[]
   readonly start?: PartyStart
   readonly abilities?: ReadonlyMap<number, number>
 }
@@ -152,7 +154,7 @@ interface ReplayParts {
 export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
-  { id, teams, leads, start, abilities }: ReplayParts,
+  { id, teams, rows, start, abilities }: ReplayParts,
 ): Gen5Replay {
   const { chars } = numbers.font
   const room = blockRoom(numbers)
@@ -184,12 +186,12 @@ export function replayOf(
     blocks,
     fallbacks: inLineOrder([
       ...teams.fallbacks,
-      ...leads,
+      ...rows,
       ...names.near.fallbacks,
       ...names.far.fallbacks,
       ...far.fallbacks,
       ...nameFallbacks({ trainers: names, ...teams }, numbers),
-      ...ruleFallbacks(script.events),
+      ...ruleFallbacks(script.events, start?.illusions),
       ...writes.fallbacks,
     ]),
     dropped: script.dropped,
@@ -208,6 +210,6 @@ export function buildGen5Replay(
 ): Gen5Replay {
   checkGen(script)
   const teams = partyTeams(script, numbers.font.chars)
-  const leads = leadAbilityFallbacks(script, numbers.effects.memberInAbilities)
-  return replayOf(script, numbers, { id, teams, leads })
+  const rows = leadAbilityFallbacks(script, numbers.effects.memberInAbilities)
+  return replayOf(script, numbers, { id, teams, rows })
 }

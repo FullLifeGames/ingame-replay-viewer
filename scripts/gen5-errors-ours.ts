@@ -49,8 +49,7 @@ export const OUR_PARTS: OurParts = {
   "a page that the log's lines fill": ['replay-plan.ts blockSteps print'],
   "what Showdown's request shows of a player's own Pokémon, and the EVs any Pokémon holds at most":
     [
-      'backend/live-party.ts checkOwn mon.name',
-      'backend/live-party.ts checkOwn String(mon.level)',
+      'backend/live-party.ts expOf baseSpecie(species).name',
       'backend/live-party.ts hiddenPowerOf id',
       'backend/live-party.ts hiddenPowerOf moves[at]',
       'backend/live-party.ts ownMon id',
@@ -134,14 +133,11 @@ export const OUR_PARTS: OurParts = {
     'pkm-fields.ts memberValues GENDER_CONSTANTS[p.gender]',
     'routine-layout.ts checkLayout boot[0]',
   ],
-  "a live battle's refusal by its kind, with a name, a level, a stat and a move ID of the request, the log's generation or turn, or a member and Hidden Power's type that no spread gives, which the page words":
+  "a live battle's refusal by its kind, with a name, a stat and a move ID of the request, the log's generation or turn, or a member and Hidden Power's type that no spread gives, which the page words":
     [
-      "backend/live-party.ts checkOwn { kind: 'illusion', name: mon.name }",
-      "backend/live-party.ts checkOwn { kind: 'level', name: mon.name, level: mon.level }",
       "backend/live-party.ts farShown { kind: 'preview' }",
       "backend/live-party.ts moveOf { kind: 'move', id }",
       'backend/live-refusal.ts module message',
-      "backend/live-replay.ts liveStart { kind: 'double' }",
       "backend/live-replay.ts liveStart { kind: 'gen', gen }",
       "backend/live-replay.ts liveStart { kind: 'turn', turn }",
       'backend/live-replay.ts liveStart String(turn)',
@@ -154,7 +150,7 @@ export const OUR_PARTS: OurParts = {
       "live-round.ts switchPick { kind: 'slot', slot: slot + 1, game: holds, showdown: asked }",
     ],
   'a name of @pkmn or of the log': [
-    "live-round.ts movePick nameOfNumber('move', move)",
+    "live-round.ts movePick nameOfNumber('move', pick.move)",
     'live-round.ts nearParty script.teams.near[index]?.species',
     'live-round.ts switchPick baseSpecie(member.speciesForme).name',
     'live-round.ts switchPick held[slot]',
@@ -172,7 +168,12 @@ export const OUR_PARTS: OurParts = {
     'backend/live-party.ts nearParty own.species',
     'backend/live-party.ts ownMon mon.speciesForme',
     'backend/live-party.ts ownMon name',
-    'backend/live-replay.ts orderOf species',
+    'backend/live-replay.ts farOrder species',
+    'backend/live-replay.ts isSame mon.speciesForme',
+    'backend/live-replay.ts isSame species',
+    'backend/live-replay.ts module mon.speciesForme',
+    'backend/live-replay.ts module species',
+    'backend/live-replay.ts nearOrder own.mon.speciesForme',
     'backend/live-spread.ts noSpread gen5.stats.display(stat)',
     'backend/live-spread.ts pairsOf want.species',
     'backend/conditions.ts encoreOrTaunt last',
@@ -203,7 +204,7 @@ export const OUR_PARTS: OurParts = {
     'backend/teams.ts leadAbilityFallbacks script.teams[event.who.side][event.who.index]?.species',
     'backend/teams.ts partyMon species',
     'backend/teams.ts unshown species',
-    'scripts/gen5-live-battle.ts orders mon.speciesForme',
+    'scripts/gen5-live-run.ts orders mon.speciesForme',
     'scripts/gen5-live-practice-picks.ts orders mon.speciesForme',
     "scripts/gen5-live-page.ts speciesOf nameOfNumber('species', num)",
   ],
