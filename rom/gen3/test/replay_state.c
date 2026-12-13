@@ -244,20 +244,19 @@ SINGLE_BATTLE_TEST("Replay: engine: a rampage's fatigue animation comes before i
 {
     GIVEN
     {
-        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET) { MovesWithPP({MOVE_THRASH, 10}); }
         OPPONENT(SPECIES_WOBBUFFET);
     }
     WHEN
     {
-        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
-        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
-        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
-        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
+        TURN { MOVE(player, MOVE_THRASH); }
+        TURN { SKIP_TURN(player); }
+        TURN { SKIP_TURN(player); }
     }
     SCENE
     {
-        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, opponent);
-        MESSAGE("The opposing Wobbuffet became confused due to fatigue!");
+        ANIMATION(ANIM_TYPE_STATUS, B_ANIM_STATUS_CONFUSION, player);
+        MESSAGE("Wobbuffet became confused due to fatigue!");
     }
 }
 
