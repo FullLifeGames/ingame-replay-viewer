@@ -237,7 +237,8 @@ STATIC_ASSERT(ARRAY_COUNT(sFormChangeLooks) == REPLAY_FORM_LOOK_POWER_CONSTRUCT 
 // The Primal Reversion, Ultra Burst and Power Construct (#203) take the healthbox as MEGA_EVOLVE
 // does. A Primal's box shows Omega or Alpha in place of "Lv" for its species alone
 // (IsBattlerPrimalReverted), with a palette the game loads at the first turn's events, so the look
-// loads it as TERA does.
+// loads it as TERA does. Ultra Burst's orb starts at gBattlerAttacker and not at the animation's
+// battler (AnimSuperpowerOrb), so the look sets it as TryActivateGimmick does.
 bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -253,6 +254,8 @@ bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
             return TRUE;
         if (look == REPLAY_FORM_LOOK_PRIMAL)
             LoadIndicatorSpritesGfx();
+        if (look == REPLAY_FORM_LOOK_ULTRA_BURST)
+            gBattlerAttacker = battler;
     }
     if (sFormChangeLooks[look].hidesBoxes)
         return ChangeWithBoxesHidden(battler, species, sFormChangeLooks[look].anim, step);

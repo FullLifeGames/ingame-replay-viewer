@@ -9,6 +9,7 @@
 #include "constants/abilities.h"
 #include "constants/battle_anim.h"
 #include "constants/items.h"
+#include "constants/moves.h"
 #include "constants/species.h"
 
 // The lasting form changes with a scene of their own (#203): FORM_CHANGE's looks primal, ultra
@@ -268,6 +269,23 @@ REPLAY_TEST("Ultra Burst shows its symbol, and both healthboxes come back with t
             EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(side)]].invisible);
             EXPECT(ReplayTest_IsHealthboxCurrent(side));
         }
+    }
+}
+
+// The orb that gathers the light is drawn at gBattlerAttacker (AnimSuperpowerOrb), which the last MOVE
+// left at its user.
+REPLAY_TEST("Ultra Burst gathers its light on the mon that bursts, not on the last move's user")
+{
+    STREAM
+    {
+        StartSingle(SPECIES_WOBBUFFET, SPECIES_NECROZMA_DUSK_MANE);
+        ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_TACKLE);
+        ChangeForm(REPLAY_SIDE_FAR, NECROZMA);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_EQ(gBattlerAttacker, GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT));
     }
 }
 
