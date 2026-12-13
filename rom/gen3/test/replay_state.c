@@ -252,6 +252,7 @@ SINGLE_BATTLE_TEST("Replay: engine: a rampage's fatigue animation comes before i
         TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
         TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
         TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
+        TURN { MOVE(opponent, MOVE_PETAL_DANCE); }
     }
     SCENE
     {
