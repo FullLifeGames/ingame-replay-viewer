@@ -57,7 +57,7 @@ describe('a Gem', () => {
     ])
   })
 
-  // Scene: a Gen 4 Earthquake with a Gem; the right foe protects. The game tells the target not
+  // Scene: an Earthquake with a Gem; the right foe protects. The game tells the target not
   // hit first, then the Gem, then the berry that weakens the hit, then the animation.
   it('comes after a target that protects itself and before a berry that weakens the hit', () => {
     const texts = textOf(
