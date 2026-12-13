@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PRACTICE_FOE } from '../src/web/practice/live-names'
-import { clientFlow, teamKey } from './gen5-live-practice-client'
+import { battleRoom, clientFlow, teamKey } from './gen5-live-practice-client'
 import { NEW_CLIENT_COOKIE } from './live-client-config'
 import { packedTeams } from './live-teams'
 
@@ -53,9 +53,9 @@ describe('the new client’s cookie', () => {
 describe('teamKey', () => {
   it('gives the first sample team the client’s key: its name as an ID', () => {
     expect(teamKey(first)).toMatch(/^[a-z0-9]+$/)
-    expect(teamKey({ name: 'Starmie & Co.', team: 'x' })).toBe('starmieco')
-    expect(teamKey({ name: '!!', team: 'x' })).toBe('0')
-    expect(teamKey({ name: 'a'.repeat(50), team: 'x' })).toHaveLength(40)
+    expect(teamKey({ name: 'Starmie & Co.', format: 'gen5ou', team: 'x' })).toBe('starmieco')
+    expect(teamKey({ name: '!!', format: 'gen5ou', team: 'x' })).toBe('0')
+    expect(teamKey({ name: 'a'.repeat(50), format: 'gen5ou', team: 'x' })).toHaveLength(40)
   })
 })
 
@@ -122,5 +122,26 @@ describe('the clients’ send and name', () => {
     vi.stubGlobal('PS', { send: vi.fn(), user: { name: 'Practice Player' } })
     const { tab } = recordingTab()
     await expect(clientFlow('new').name(tab)).resolves.toBe('Practice Player')
+  })
+})
+
+// Scene: the client's room and its format search follow the sample team's format.
+describe('the format of the team', () => {
+  it('matches the battle room of the format alone', () => {
+    expect(battleRoom('gen9ou').test('/battle-gen9ou-12')).toBe(true)
+    expect(battleRoom('gen9ou').test('/battle-gen5ou-12')).toBe(false)
+    expect(battleRoom('gen5ou').test('/battle-gen5ou-3')).toBe(true)
+  })
+
+  it('searches the new client’s formats for the team’s own', async () => {
+    vi.stubGlobal('BattleFormats', { gen9ou: { name: '[Gen 9] OU' } })
+    const gen9 = packedTeams().find(({ format }) => format === 'gen9ou')
+    if (gen9 === undefined) throw new Error('no Gen 9 sample team')
+    const { tab, acts } = recordingTab()
+    await clientFlow('new').challenge(tab, () => Promise.resolve(), gen9)
+    const form = '#room-dm-practicefoe .challenge'
+    expect(acts).toContain('type #room-formatdropdown input[name="search"] = gen9ou')
+    expect(acts).toContain('click #room-formatdropdown button.option[value="[Gen 9] OU"]')
+    expect(acts).toContain(`wait ${form} button[name="team"][value="${teamKey(gen9)}"]`)
   })
 })

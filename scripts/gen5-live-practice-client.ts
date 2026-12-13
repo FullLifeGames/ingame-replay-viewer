@@ -1,7 +1,7 @@
 // Showdown's own client as the Showdown tab of the practice run (#185, plan 2.9), served on the
 // build machine (scripts/live-client-serve.ts). The tab opens the client with the first sample team
 // in its storage, takes its name through "Choose name" (the login stand-in signs it), challenges
-// Practice Foe in Gen 5 OU through the client's own forms and picks the lead at Team Preview. The
+// Practice Foe in the team's format through the client's own forms and picks the lead at Team Preview. The
 // scenes reload it, close it, crash it, open the battle's address in a new tab, where the login's
 // cookie gives the name back, and send a choice through the client's own `send`. The selectors were
 // read in the client's source at its pin and live in this module alone.
@@ -10,7 +10,7 @@ import type { Page } from '@playwright/test'
 import { toID } from '@pkmn/dex'
 
 import type { Tabs } from '../e2e/live-tabs.ts'
-import { PRACTICE_FOE, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
+import { PRACTICE_FOE } from '../src/web/practice/live-names.ts'
 import type { BattleFound, RealClient, ShowdownTab } from './gen5-live-practice-driver.ts'
 import { NEW_CLIENT_COOKIE } from './live-client-config.ts'
 import { closeTab, crashTab, tabShot } from './gen5-live-practice-tabs.ts'
@@ -23,7 +23,8 @@ const PLAYER_NAME = 'Practice Player'
 const TEAMS_KEY = 'showdown_teams'
 /** The client tab's size: a desktop's, since phones are out of scope. */
 const DESKTOP = { width: 1280, height: 800 }
-const BATTLE_ROOM = new RegExp(`/battle-${PRACTICE_FORMAT}-\\d+$`)
+/** The address of a battle in `format`. */
+export const battleRoom = (format: string): RegExp => new RegExp(`/battle-${format}-\\d+$`)
 const STEP_MS = 60_000
 const BATTLE_MS = 90_000
 
@@ -38,7 +39,7 @@ export function teamLine(team: PackedTeam): string {
       `gen5-live-practice: the storage line cannot hold the team name "${team.name}"`,
     )
   }
-  return `${PRACTICE_FORMAT}]${team.name}|${team.team}`
+  return `${team.format}]${team.name}|${team.team}`
 }
 
 /** The longest key the new client gives a team. */
@@ -75,15 +76,15 @@ export interface ClientFlow {
 
 /** The old client: Find a user, the user's Challenge, the format by its search, the team the
  * client picks for the format, and Challenge (src/oldclient/client-mainmenu.js). */
-async function oldChallenge(s: Page, frame: Frame): Promise<void> {
+async function oldChallenge(s: Page, frame: Frame, team: PackedTeam): Promise<void> {
   await s.locator('button[name="finduser"]:not(.disabled)').click({ timeout: STEP_MS })
   await s.locator('.ps-popup input[name="data"]').fill(PRACTICE_FOE)
   await s.locator('.ps-popup button[type="submit"]').click()
   await s.locator('.ps-popup button[name="challenge"]').click({ timeout: STEP_MS })
   const pm = s.locator(`.pm-window-${toID(PRACTICE_FOE)}`)
   await pm.locator('button[name="format"]:not([disabled])').click({ timeout: STEP_MS })
-  await s.locator('.ps-popup input[name="search"]').pressSequentially(PRACTICE_FORMAT)
-  await s.locator(`button[name="selectFormat"][value="${PRACTICE_FORMAT}"]`).click()
+  await s.locator('.ps-popup input[name="search"]').pressSequentially(team.format)
+  await s.locator(`button[name="selectFormat"][value="${team.format}"]`).click()
   await pm.locator('button[name="team"][value="0"]').waitFor({ timeout: STEP_MS })
   await frame('client-challenge')
   await pm.locator('button[name="makeChallenge"]').click()
@@ -103,10 +104,10 @@ async function newChallenge(s: Page, frame: Frame, team: PackedTeam): Promise<vo
   const form = s.locator(`#room-dm-${foe} .challenge`)
   await form.locator('button[name="format"]').click({ timeout: STEP_MS })
   const formats = s.locator('#room-formatdropdown')
-  await formats.locator('input[name="search"]').pressSequentially(PRACTICE_FORMAT)
+  await formats.locator('input[name="search"]').pressSequentially(team.format)
   const name = await s.evaluate(
     (id) => (globalThis as unknown as ClientScope).BattleFormats[id]?.name ?? id,
-    PRACTICE_FORMAT,
+    team.format,
   )
   await formats.locator(`button.option[value="${name}"]`).click({ timeout: STEP_MS })
   await form.locator(`button[name="team"][value="${teamKey(team)}"]`).waitFor({ timeout: STEP_MS })
@@ -229,7 +230,7 @@ export function clientTab(kind: RealClient, origin: string, team: PackedTeam): S
     await takeName(s)
     await frame(s, 'client-named')
     await flow.challenge(s, (name) => frame(s, name), team)
-    await s.waitForURL(BATTLE_ROOM, { timeout: BATTLE_MS })
+    await s.waitForURL(battleRoom(team.format), { timeout: BATTLE_MS })
     await s.locator(flow.lead).first().waitFor({ timeout: BATTLE_MS })
     await frame(s, 'client-lead')
     await s.locator(flow.lead).first().click()

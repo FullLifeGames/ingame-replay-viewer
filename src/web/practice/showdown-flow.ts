@@ -156,13 +156,13 @@ export function flowOn(flow: Flow, text: string): Step {
   return lines.reduce((step, line) => merged(step, globalStep(step.flow, line)), none)
 }
 
-/** "Find a battle": a challenge to the random player with `team`, packed, once the server knows
- * the name. */
-export function findBattle(flow: Flow, team: string): Step {
+/** "Find a battle": a challenge to the random player with `team`, packed, in `format` (the team's
+ * own), once the server knows the name. */
+export function findBattle(flow: Flow, team: string, format = PRACTICE_FORMAT): Step {
   if (!flow.named || flow.room !== undefined) return { flow, commands: [] }
   return {
     flow,
-    commands: [global(`/utm ${team}`), global(`/challenge ${PRACTICE_FOE}, ${PRACTICE_FORMAT}`)],
+    commands: [global(`/utm ${team}`), global(`/challenge ${PRACTICE_FOE}, ${format}`)],
     note: 'challenged',
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { PRACTICE_FOE, PRACTICE_FORMAT } from './live-names'
+import { PRACTICE_FOE, PRACTICE_FORMAT, PRACTICE_FORMATS } from './live-names'
 import { findBattle, flowOn, keptName, nameAgain, pickLead, startFlow } from './showdown-flow'
 import type { Flow, Step } from './showdown-flow'
 
@@ -68,6 +68,15 @@ describe('the stand-in’s practice battle', () => {
     expect(started.address).toBe(`/${ROOM}`)
     expect(started.note).toBeUndefined()
     expect(sent(started)).toEqual([])
+  })
+
+  it('challenges in the format of the team the player took', () => {
+    const [, ready] = run(startFlow('/', NAME), CHALLSTR, NAMED)
+    if (ready === undefined) throw new Error('no step')
+    expect(PRACTICE_FORMATS).toEqual(['gen5ou', 'gen9ou'])
+    const found = findBattle(ready.flow, PACKED, 'gen9ou')
+    expect(sent(found)).toEqual([`|/utm ${PACKED}`, `|/challenge ${PRACTICE_FOE}, gen9ou`])
+    expect(found.note).toBe('challenged')
   })
 
   it('offers the lead at Team Preview, sends it and says the tab is in its battle', () => {

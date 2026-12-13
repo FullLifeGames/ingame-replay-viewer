@@ -125,9 +125,17 @@ describe('teamLine', () => {
     expect(teamLine(first).split('\n')).toHaveLength(1)
   })
 
+  it('writes a Gen 9 team under its own format', () => {
+    const gen9 = packedTeams().find(({ format }) => format === 'gen9ou')
+    if (gen9 === undefined) throw new Error('no Gen 9 sample team')
+    expect(teamLine(gen9)).toBe(`gen9ou]${gen9.name}|${gen9.team}`)
+  })
+
   it('refuses a name the line cannot hold', () => {
     for (const name of ['a/b', 'a|b', 'a\nb']) {
-      expect(() => teamLine({ name, team: 'x' })).toThrow(/cannot hold the team name/)
+      expect(() => teamLine({ name, format: 'gen5ou', team: 'x' })).toThrow(
+        /cannot hold the team name/,
+      )
     }
   })
 })

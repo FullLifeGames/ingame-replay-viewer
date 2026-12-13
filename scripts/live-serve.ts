@@ -118,13 +118,13 @@ async function within<T>(promise: Promise<T>, ms: number, what: string): Promise
 
 const RUNNER = { configFile: false as const, logLevel: 'silent' as const }
 
-/** The sample teams, and the one the random player takes: another than the player took, the
- * second until the player picks. */
+/** The sample teams, and the one the random player takes into a challenge of a format: another of
+ * the format than the player took, the format's second until the player picks. */
 async function practiceTeams() {
   const { module } = await runnerImport<typeof LiveTeams>(LIVE_PATHS.teams, RUNNER)
   const teams = module.packedTeams()
-  let taken = 0
-  const foe = () => teams.find((_team, at) => at !== taken)?.team ?? 'null'
+  let taken: number | undefined
+  const foe = (format: string) => module.foeTeam(teams, format, taken)?.team
   const picked = (index: number) => {
     taken = index
   }
@@ -136,7 +136,7 @@ async function startPlayer(
   showdown: ShowdownServer,
   options: LiveOptions,
   port: number,
-  team: () => string,
+  team: (format: string) => string | undefined,
 ) {
   const { module } = await runnerImport<typeof LiveOpponent>(LIVE_PATHS.opponent, RUNNER)
   const seed = options.seed === undefined ? {} : { seed: options.seed }

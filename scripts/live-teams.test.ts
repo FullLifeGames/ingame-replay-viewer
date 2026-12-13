@@ -3,8 +3,9 @@ import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { ILLUSION } from '../src/gen5/backend/ruled-set.ts'
+import { LIVE_TEAMS } from '../src/gen5/backend/live-testing.ts'
 import { PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
-import { packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
+import { foeTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
 
 /** What a packed set must keep, as IDs: the pack writes IDs, and the unpack keeps them. */
 const idsOf = (set: PokemonSet) => ({
@@ -17,15 +18,43 @@ const idsOf = (set: PokemonSet) => ({
 })
 
 describe('the practice battle’s sample teams', () => {
-  it('each sample team passes Gen 5 OU at level 100, and Black 2 can play it', () => {
+  it('each sample team passes its own format at level 100, and the game can play it', () => {
     expect(PRACTICE_FORMAT).toBe('gen5ou')
-    const validator = new TeamValidator(PRACTICE_FORMAT)
-    expect(PRACTICE_TEAMS).toHaveLength(2)
-    for (const { name, sets } of PRACTICE_TEAMS) {
-      expect(validator.validateTeam([...sets]), name).toBeNull()
+    expect(PRACTICE_TEAMS.map(({ format }) => format)).toEqual([
+      'gen5ou',
+      'gen5ou',
+      'gen9ou',
+      'gen9ou',
+    ])
+    for (const { name, format, sets } of PRACTICE_TEAMS) {
+      expect(new TeamValidator(format).validateTeam([...sets]), name).toBeNull()
       expect(sets.map((set) => set.level)).toEqual(Array<number>(6).fill(100))
       expect(sets.filter((set) => set.ability === ILLUSION)).toEqual([])
     }
+  })
+
+  it('keeps the Gen 5 teams as they were', () => {
+    const species = (sets: readonly PokemonSet[]) => sets.map((set) => set.species)
+    expect(PRACTICE_TEAMS.slice(0, 2).map(({ sets }) => species(sets))).toEqual([
+      species(LIVE_TEAMS.p1),
+      species(LIVE_TEAMS.p2),
+    ])
+    expect(PRACTICE_TEAMS[0]?.name).toBe(
+      `${LIVE_TEAMS.p1[0]?.species ?? ''}, ${LIVE_TEAMS.p1[1]?.species ?? ''} and 4 more`,
+    )
+  })
+
+  it('gives each format its own foe team: another than the player took', () => {
+    const teams = packedTeams()
+    const foe = (format: string, taken?: number) => foeTeam(teams, format, taken)?.team
+    expect(foe('gen5ou')).toBe(teams[1]?.team)
+    expect(foe('gen5ou', 0)).toBe(teams[1]?.team)
+    expect(foe('gen5ou', 1)).toBe(teams[0]?.team)
+    expect(foe('gen9ou')).toBe(teams[3]?.team)
+    expect(foe('gen9ou', 2)).toBe(teams[3]?.team)
+    expect(foe('gen9ou', 3)).toBe(teams[2]?.team)
+    expect(foe('gen9ou', 0)).toBe(teams[3]?.team)
+    expect(foe('gen7ou', 0)).toBeUndefined()
   })
 
   it('names each team by its first two members', () => {
