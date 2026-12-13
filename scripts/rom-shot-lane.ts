@@ -26,6 +26,23 @@ export interface ShotArgs {
   readonly lane: LaneArgs | undefined
 }
 
+/**
+ * The lane of --stream and --scenes: undefined without a stream; --scenes alone is refused, and the
+ * file must be a .jsonl under build/.
+ */
+export function laneOf(
+  stream: string | undefined,
+  scenes: string | undefined,
+  buildDir: string = join(REPO_DIR, 'build'),
+  cwd: string = process.cwd(),
+): LaneArgs | undefined {
+  if (stream !== undefined) return { file: laneFile(resolve(cwd, stream), buildDir), scenes }
+  if (scenes === undefined) return undefined
+  throw new Error(
+    `--scenes ${scenes} gives a lane’s stream its scenes; name the stream with --stream <file${SUFFIX}>`,
+  )
+}
+
 /** Splits --stream and --scenes from the names of the streams. */
 export function parseLaneArgs(
   argv: string[],
@@ -37,16 +54,7 @@ export function parseLaneArgs(
     options: { stream: { type: 'string' }, scenes: { type: 'string' } },
     allowPositionals: true,
   })
-  const { stream, scenes } = values
-  if (stream === undefined) {
-    if (scenes !== undefined) {
-      throw new Error(
-        `--scenes ${scenes} gives a lane’s stream its scenes; name the stream with --stream <file${SUFFIX}>`,
-      )
-    }
-    return { names: positionals, lane: undefined }
-  }
-  return { names: positionals, lane: { file: laneFile(resolve(cwd, stream), buildDir), scenes } }
+  return { names: positionals, lane: laneOf(values.stream, values.scenes, buildDir, cwd) }
 }
 
 function laneFile(file: string, buildDir: string): string {

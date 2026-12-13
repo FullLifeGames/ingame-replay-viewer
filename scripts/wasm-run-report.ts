@@ -23,11 +23,16 @@ export class ModuleTrap extends Error {
 // before it.
 const OUTCOME_FILE = 'outcome.json'
 
-type Outcome = { end: number | undefined } | { trap: string; frame: number }
+type Outcome =
+  { end: number | undefined } | { trap: string; frame: number; stack?: string | undefined }
 
 export function writeOutcome(dir: string, outcome: Outcome): void {
   writeFileSync(join(dir, OUTCOME_FILE), JSON.stringify(outcome))
 }
+
+/** A trap's stack, for outcome.json alone; the report keeps the message (#201). */
+export const stackOf = (cause: unknown): string | undefined =>
+  cause instanceof Error ? cause.stack : undefined
 
 /** The END of a stream's run, or its trap thrown, so that the run reports it and goes on. */
 export function readEnd(dir: string): number | undefined {

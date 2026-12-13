@@ -42,18 +42,15 @@ import {
 } from './rom-shot-run.ts'
 import type { ProgressLayout } from './rom-shot-run.ts'
 import type { Expected, SceneVerdict, ToolOutput } from './rom-shot-run.ts'
-import { REPLAY_DIR, replayFile } from './rom-shot-replays.ts'
+import { HAND_MADE, OWN_STREAMS, REPLAY_DIR, replayFile, TWO_TURN } from './rom-shot-replays.ts'
 import { missingScenes, refusalScenes, scenesOf, shotArgs } from './rom-shot-scenes.ts'
 import { OPTIONAL_SCENES } from './rom-shot-scenes.ts'
 import type { Scene } from './rom-shot-scenes.ts'
 import { lanePlay, parseLaneArgs, readLane } from './rom-shot-lane.ts'
-import type { Lane, LanePlay, ShotArgs } from './rom-shot-lane.ts'
+import type { Lane, LanePlay, LaneArgs, ShotArgs } from './rom-shot-lane.ts'
 import type * as ShotStream from './rom-shot-stream.ts'
 import { SEND_OUTS } from './wasm-sendouts-name.ts'
 
-const HAND_MADE = 'hand-made'
-const TWO_TURN = 'two-turn'
-const OWN_STREAMS: readonly string[] = [HAND_MADE, SEND_OUTS, TWO_TURN]
 const DEFAULT_REPLAY = '994052'
 
 /** The streams to play, by name: test replay ids, hand-made, send-outs and two-turn. */
@@ -75,7 +72,12 @@ export function parseShotArgs(argv: string[]): string[] {
 /** The streams to play: the named ones and a lane's stream; with a lane alone no default. */
 export function parseRunArgs(argv: string[]): ShotArgs {
   const { names, lane } = parseLaneArgs(argv)
-  return { names: lane !== undefined && names.length === 0 ? [] : parseShotArgs(names), lane }
+  return { names: namesToPlay(names, lane), lane }
+}
+
+/** The names to play: with a lane's stream alone no default replay, else parseShotArgs' own. */
+export function namesToPlay(names: string[], lane: LaneArgs | undefined): string[] {
+  return lane !== undefined && names.length === 0 ? [] : parseShotArgs(names)
 }
 
 /** The default runs must show every scene; another test replay may lack some, and the report names them. */
