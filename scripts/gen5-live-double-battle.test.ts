@@ -51,6 +51,12 @@ describe('DoubleRun', () => {
     expect(far).toHaveLength(6)
   })
 
+  it('holds two members at level 50, which the party list prints', () => {
+    const { request } = new DoubleRun(DOUBLE_SEED).game.live.p1
+    const levels = (request?.side?.pokemon ?? []).map(({ details }) => details)
+    expect(levels.filter((details) => details.includes(', L50,')).length).toBe(2)
+  })
+
   it('lets the Showdown tab choose turn 1, and once more from turn 4', () => {
     const live = new DoubleRun(DOUBLE_SEED)
     const kinds: string[] = []

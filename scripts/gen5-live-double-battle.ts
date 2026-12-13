@@ -22,22 +22,22 @@ export { type DoubleAct, DOUBLE_SCENES, type DoubleScene }
 export const LIVE_ROOM = 'battle-gen5doublescustomgame-1'
 
 /** The seed of the live double run, which the dry mode's spec checks for every scene. */
-export const DOUBLE_SEED = 12
+export const DOUBLE_SEED = 8
 
 /** The scenes the run must show, under the name the shared plays read. */
 export const SCENES = DOUBLE_SCENES
 
 const NONE = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
 const EVS = { ...NONE, hp: 252 }
-const rest = (ability: string) => ({ ability, item: 'Leftovers', evs: EVS })
+const rest = (ability: string, level = 100) => ({ ability, item: 'Leftovers', evs: EVS, level })
 
-/** The near team: four that faint with their own move, a Blissey, and Zoroark last, which comes in
- * as a disguise. The game has no say on legality: the custom game takes any set. */
+/** The near team: four that faint with their own move, two of them at level 50, which the party
+ * list prints, a Blissey, and Zoroark last, which comes in as a disguise. The game has no say on legality: the custom game takes any set. */
 const NEAR = [
   setOf('Electrode', ['Explosion', 'Thunderbolt', 'Protect', 'Volt Switch'], rest('Static')),
   setOf('Golem', ['Explosion', 'Earthquake', 'Rock Slide', 'Protect'], rest('Sturdy')),
-  setOf('Weezing', ['Explosion', 'Sludge Bomb', 'Helping Hand', 'Protect'], rest('Levitate')),
-  setOf('Forretress', ['Explosion', 'Gyro Ball', 'Helping Hand', 'Protect'], rest('Sturdy')),
+  setOf('Weezing', ['Explosion', 'Sludge Bomb', 'Helping Hand', 'Protect'], rest('Levitate', 50)),
+  setOf('Forretress', ['Explosion', 'Gyro Ball', 'Helping Hand', 'Protect'], rest('Sturdy', 50)),
   setOf(
     'Blissey',
     ['Seismic Toss', 'Soft-Boiled', 'Protect', 'Helping Hand'],
