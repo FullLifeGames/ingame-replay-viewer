@@ -1,9 +1,10 @@
-// The game page's side of the add-on, for Black 2 (#178) and Emerald (#193). Once the player presses Join my battle, each value of
-// `irv-battle` goes through the link (link.ts) to the game: the new messages, or the battle
-// to rejoin after a reload of the Showdown tab. Each pick of the game goes to the Showdown tab, and
-// each answer back to the game. The line for the Showdown tab (D3) says the tab's state, a refused
-// or lost pick, and a pick with no answer after 10 s. At the battle's end it names the result, and
-// the page lets the battle go. No DOM: each page draws the line itself.
+// The game page's side of the add-on, for Black 2 (#178) and Emerald (#193). Once the player
+// presses Join my battle, each value of `irv-battle` goes through the link (link.ts) to the game:
+// the new messages, or the battle to rejoin after a reload of the Showdown tab. Each pick of the
+// game goes to the Showdown tab, and each answer back to the game. The line for the Showdown tab
+// (D3) says the tab's state, a refused or lost pick, and a pick with no answer after 10 s. At the
+// battle's end it names the result, and the page lets the battle go. No DOM: each page draws the
+// line itself.
 import type { LiveChoice, LiveHook } from '../../gen5/hook.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import { type BattleValue, storedBattle } from '../../live/relay.ts'
