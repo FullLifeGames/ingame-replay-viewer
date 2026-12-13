@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SlotDescription } from '../../patch/slot'
+import { createShared, writeStatus } from '../wasm/protocol'
 import { partsWritten } from '../wasm/live-channel'
 import { type Built, type Picked, type Run, startRun, stopRun, watchRun } from '../wasm/run'
 import { runChannel } from './run-channel'
@@ -8,7 +9,8 @@ import { runChannel } from './run-channel'
 // The run is a fake: run.ts starts a worker, which no spec has.
 vi.mock('../wasm/run', () => ({ startRun: vi.fn(), stopRun: vi.fn(), watchRun: vi.fn() }))
 
-const RUN = { failure: undefined } as Run
+const control = () => createShared(2).control
+const RUN = { failure: undefined, control: new Int32Array(control()) } as Run
 const STREAM = new Uint8Array(10)
 const BUILT = { slot: { capacity: 30 } as SlotDescription } as Built
 const SOUND = { reason: 'silent for the spec', words: '' }
@@ -59,6 +61,16 @@ describe('the channel of an Emerald run', () => {
     channel.start(STREAM)
     expect([...partsWritten(picked().live)]).toEqual([])
     expect(stopRun).not.toHaveBeenCalled()
+  })
+
+  it('says that the game finished once the run reports it', () => {
+    const { channel } = opened()
+    expect(channel.finished()).toBe(false)
+    channel.start(STREAM)
+    expect(channel.finished()).toBe(false)
+    const done = { done: 1, total: 1, turn: 1, error: 0, finished: true, playing: false }
+    writeStatus(RUN.control, 5, done)
+    expect(channel.finished()).toBe(true)
   })
 
   it('passes on the run’s failure and stops the run', () => {

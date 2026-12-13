@@ -131,6 +131,15 @@ export class EmeraldBattle {
     return look(this.page)
   }
 
+  /** The next battle of the same two tabs: the Showdown tab holds `game` in the room once more. */
+  async next(game: Gen9Game): Promise<EmeraldBattle> {
+    const more = await feed(this.showdown, game)
+    const next = new EmeraldBattle(this.showdown, this.page, game, more)
+    // The stand-in holds the choices of both battles.
+    next.heard = this.heard
+    return next
+  }
+
   async frame(): Promise<number> {
     const { status } = await this.look()
     expect(status?.failure).toBeUndefined()

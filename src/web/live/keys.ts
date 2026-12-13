@@ -56,6 +56,13 @@ export const KEY_TABLE: readonly KeyRow[] = [
     does: 'In the move menu, switches Terastallization on or off.',
   },
   {
+    code: 'KeyC',
+    key: 'L',
+    shown: 'C',
+    button: 'L',
+    does: 'In the move menu, shows what a move does.',
+  },
+  {
     code: 'Backspace',
     key: 'SELECT',
     shown: 'Backspace',

@@ -40,6 +40,8 @@ export interface GameChannel {
   close(menu: number): void
   /** The live block after the last frame. */
   mirror(): LiveMirror
+  /** Whether the game played the END: the stream's last instruction. */
+  finished(): boolean
 }
 
 export interface EmeraldDeps {
@@ -165,7 +167,12 @@ class EmeraldPlayer {
     if (menu !== undefined) {
       return { phase: 'menu', menu: this.menus.length, rqid: menu.request.rqid }
     }
-    return { phase: this.stream?.ended === true ? 'ended' : 'playing' }
+    return { phase: this.over() ? 'ended' : 'playing' }
+  }
+
+  /** Whether the game played the END: it is appended long before the game reaches it. */
+  private over(): boolean {
+    return this.stream?.ended === true && this.game?.finished() === true
   }
 
   /** Writes a new status line once, so a line the page wrote since stays until the next one. */

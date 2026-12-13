@@ -18,6 +18,7 @@ import { type EmeraldView, findEmeraldView } from './emerald-view'
 import { EMERALD } from './emerald-words'
 import { joinGame, type JoinedGame } from './join'
 import { keyHolder } from './keys'
+import { type OverLine, overLine } from './over-line'
 
 /** The sound before the player's first press: the page opens its audio inside that press. */
 const NO_SOUND: Sound = {
@@ -70,7 +71,7 @@ function wireDump(view: EmeraldView, state: State): void {
 }
 
 /** The add-on: Join my battle, and the line for the Showdown tab. */
-function wireJoin(view: EmeraldView, state: State, release: () => void): void {
+function wireJoin(view: EmeraldView, state: State, release: () => void, result: OverLine): void {
   const audio = new AudioOpener(openAudioContext)
   const live = {
     receive: (room: string, text: string) => {
@@ -90,6 +91,7 @@ function wireJoin(view: EmeraldView, state: State, release: () => void): void {
       if (state.session.active()) return
       // A player holds one battle: the press after an end or a stop takes a new one.
       state.session.stop()
+      result.drop()
       release()
       state.session = begin(view, state)
       if (state.built !== undefined) state.session.attach(state.built)
@@ -106,6 +108,9 @@ function wireJoin(view: EmeraldView, state: State, release: () => void): void {
       addon: found.addon,
       live,
       say: view.say,
+      over: (line) => {
+        result.over(line)
+      },
       wait: (ms, then) => window.setTimeout(then, ms),
     })
     view.join.disabled = false
@@ -116,18 +121,21 @@ function start(view: EmeraldView): void {
   const state = newState(view)
   const holder = keyHolder()
   const release = wireKeys(holder, () => state.session.run())
+  // The result waits for the game to play the last turn.
+  const result = overLine(view.say, () => state.session.active())
   drawLoop({
     canvas: view.canvas,
     current: () => state.session.run(),
     holder,
     tick: () => {
       state.session.player.tick()
+      result.tick()
       // A battle in play holds the button; the add-on's absence does too.
       if (state.joined !== undefined) view.join.disabled = state.session.active()
     },
   })
   wireDump(view, state)
-  wireJoin(view, state, release)
+  wireJoin(view, state, release, result)
   view.status(EMERALD.ready)
   // The e2e reads where the player stands, what it handed out and the run's status.
   Object.assign(window, {

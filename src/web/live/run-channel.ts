@@ -12,6 +12,7 @@ import {
   readLiveMirror,
 } from '../wasm/live-channel'
 import type { Sound } from '../wasm/audio-opener'
+import { readStatus } from '../wasm/protocol'
 import { type Built, type Run, startRun, stopRun, watchRun } from '../wasm/run'
 import type { GameChannel } from './emerald-play'
 
@@ -44,6 +45,7 @@ export function runChannel({ built, sound, failed }: RunChannelDeps) {
       if (live !== undefined) askClose(live, menu)
     },
     mirror: () => (live === undefined ? IDLE_MIRROR : readLiveMirror(live)),
+    finished: () => run !== undefined && readStatus(run.control).finished,
   }
   return {
     channel,
