@@ -9,6 +9,9 @@ import { pickChoice, seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
 import { packedTeams } from './live-teams.ts'
 
+/** Twelve whole battles take about 5 s on a free machine, and more beside other specs. */
+const BATTLES_MS = 60_000
+
 const bare = (choice: string) => choice.replace(/\|.*$/, '')
 
 /** The foe answers its open request at random, as Practice Foe does. */
@@ -42,12 +45,16 @@ function scenesOf(seed: number, rolls: number): Set<string> {
 }
 
 describe('the near side’s picks of the run through the add-on (#194)', () => {
-  it('bring every scene in most battles, since the server’s rolls have no fixed seed', () => {
-    const want = ['move', 'tera', 'switch', 'forced', 'bag', 'locked']
-    const whole = Array.from({ length: 12 }, (_, rolls) => scenesOf(DEFAULT_SEED, rolls + 1))
-    const full = whole.filter((seen) => want.every((scene) => seen.has(scene)))
-    expect(full.length).toBeGreaterThanOrEqual(11)
-  })
+  it(
+    'bring every scene in most battles, since the server’s rolls have no fixed seed',
+    () => {
+      const want = ['move', 'tera', 'switch', 'forced', 'bag', 'locked']
+      const whole = Array.from({ length: 12 }, (_, rolls) => scenesOf(DEFAULT_SEED, rolls + 1))
+      const full = whole.filter((seen) => want.every((scene) => seen.has(scene)))
+      expect(full.length).toBeGreaterThanOrEqual(11)
+    },
+    BATTLES_MS,
+  )
 
   it('terastallize at the first menu, which opens the action and the move menu', () => {
     const teams = { p1: [...GEN9_TEAM_A], p2: [...GEN9_TEAM_B] }
