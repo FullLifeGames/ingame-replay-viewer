@@ -13,7 +13,6 @@ import {
 } from '../../gen5/backend/live-replay.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { clientOf, frontCount, monIdOf, setupOf } from '../../gen5/backend/slots.ts'
-import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import { trueLog } from '../../live/true-log.ts'
@@ -96,12 +95,12 @@ export class LiveFollow {
   }
 
   /** The player's side as `liveAnswer` reads it. */
-  side({ battle }: Pick<Bw2Numbers, 'battle'>): NearSide {
+  side({ battle }: Pick<ReplayNumbers, 'battle'>): NearSide {
     return { held: this.near().species, setup: setupOf(battle, this.style() === 'double') }
   }
 
   /** The mon IDs of the player's Pokémon in place now, the left one first. */
-  frontMonIds(numbers: Pick<Bw2Numbers, 'battle'>): number[] {
+  frontMonIds(numbers: Pick<ReplayNumbers, 'battle'>): number[] {
     const { setup } = this.side(numbers)
     const fronts = this.near().slots.slice(0, frontCount(setup))
     return fronts.map((slot) => monIdOf(numbers.battle.monIds, clientOf(setup, 'near'), slot))
