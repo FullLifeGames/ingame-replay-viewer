@@ -11,7 +11,7 @@ import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { liveReady, menuOf } from '../src/gen5/live-round.ts'
 import type { Menu } from '../src/gen5/menu.ts'
-import { type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
+import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
 import { goesOn, RELAY_KEYS, storedBattle, tailAfter } from '../src/live/relay.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
@@ -75,9 +75,6 @@ export function practicePick(request: Protocol.Request, prng: PRNG): Option {
 export const battleOf = (messages: readonly string[]): LiveBattle =>
   messages.reduce(receive, NO_BATTLE)
 
-/** A battle that ended holds a `win` or a `tie` line. */
-const ENDED = /(?:^|\n)\|(?:win|tie)\|/
-
 /** The battle as the game holds it: its start, fixed at the first menu as the page fixes it, and
  * the log played since, which a reloaded list only lengthens, as the page's link does. */
 export class PracticeBattle {
@@ -125,7 +122,7 @@ export class PracticeBattle {
   }
 
   ended(): boolean {
-    return ENDED.test(this.log)
+    return hasEnded(this.log)
   }
 
   /** The near party's species in the open request's order, and both parties' mon IDs in the

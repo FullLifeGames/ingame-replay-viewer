@@ -12,12 +12,9 @@ import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/re
 import { clientOf, monIdOf } from '../../gen5/backend/slots.ts'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { liveReady, nearParty } from '../../gen5/live-round.ts'
-import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
+import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript } from '../../script/events.ts'
-
-/** A battle that ended holds a `win` or a `tie` line. */
-const ENDED = /(?:^|\n)\|(?:win|tie)\|/
 
 export class LiveFollow {
   battle: LiveBattle = NO_BATTLE
@@ -94,6 +91,6 @@ export class LiveFollow {
 
   /** Whether the log holds the battle's end and every block went into a round. */
   ended(): boolean {
-    return this.pending.length === 0 && ENDED.test(this.battle.log)
+    return this.pending.length === 0 && hasEnded(this.battle.log)
   }
 }

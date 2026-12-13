@@ -12,6 +12,7 @@ import { writeScript } from '../src/gen5/backend/moves.ts'
 import { baseSpecie } from '../src/gen5/backend/names.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { menuOf } from '../src/gen5/live-round.ts'
+import { hasEnded } from '../src/live/battle.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { type Act, actFor, optionsOf, type Scene, SCENES, sceneOf } from './gen5-live-acts.ts'
@@ -55,9 +56,6 @@ const TEAMS: Readonly<Record<Player, ReturnType<typeof setOf>[]>> = {
 const seedOf = (n: number) =>
   [n, n + 1, n + 2, n + 3].join(',') as `${number},${number},${number},${number}`
 
-/** A battle that ended holds a `win` or a `tie` line. */
-const ENDED = /(?:^|\n)\|(?:win|tie)\|/
-
 export class LiveRun {
   readonly game: LiveGame
   /** The scenes the acts planned, and Showdown's refusal once the simulator refused. */
@@ -85,7 +83,7 @@ export class LiveRun {
   }
 
   over(): boolean {
-    return ENDED.test(this.game.live.p1.log)
+    return hasEnded(this.game.live.p1.log)
   }
 
   /** The near player's open request, while one waits for an answer. */

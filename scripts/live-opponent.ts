@@ -14,7 +14,7 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { answerTo } from '../src/live/answer.ts'
 import type { PlayerPick } from '../src/live/answer.ts'
-import { NO_BATTLE, receive } from '../src/live/battle.ts'
+import { hasEnded, NO_BATTLE, receive } from '../src/live/battle.ts'
 import type { LiveBattle } from '../src/live/battle.ts'
 import { PRACTICE_FOE } from '../src/web/practice/live-names.ts'
 import { signedAssertion } from './live-login.ts'
@@ -122,8 +122,6 @@ interface Room {
   answered?: number
   defaulted?: number
 }
-
-const hasEnded = (log: string): boolean => /^\|(?:win\||tie(?:\||$))/m.test(log)
 
 /** A choice refused in this message, which the player answers with the server's own pick. */
 const isRefused = (body: string, battle: LiveBattle): boolean =>
