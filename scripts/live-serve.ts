@@ -17,6 +17,7 @@ import { bundleAddon } from './live-addon.ts'
 import { CLIENT_PATHS } from './live-client.ts'
 import { startBuiltClient } from './live-client-serve.ts'
 import type * as LiveOpponent from './live-opponent.ts'
+import type { EmeraldFolders } from './live-emerald-files.ts'
 import { liveRoutes } from './live-serve-routes.ts'
 import { startStandIn } from './live-serve-stand-in.ts'
 import { startShowdown, type ShowdownServer } from './live-server.ts'
@@ -85,6 +86,10 @@ interface LiveOptions {
   folder: string
   /** The built Gen 5 page; build/gen5/page/ by default. */
   gen5Folder?: string
+  /** Emerald's built page and outputs, when the server serves Emerald (#194). */
+  emerald?: EmeraldFolders
+  /** The other addresses of this server, as origins (`--also`). */
+  also?: readonly string[]
   /** The number of the first battle room (scripts/live-server.ts, not on the default port). */
   firstBattle?: number
 }
@@ -174,6 +179,11 @@ export async function startLiveClient(
   )
 }
 
+/** What the routes take of the options beside the folders: Emerald's page and the other addresses. */
+function addresses({ emerald, also }: LiveOptions) {
+  return { ...(emerald === undefined ? {} : { emerald }), ...(also === undefined ? {} : { also }) }
+}
+
 /** Starts live play beside the page server: Showdown, its random player, the stand-in and
  * Showdown's own client. */
 export async function startLive(options: LiveOptions): Promise<Live> {
@@ -196,7 +206,7 @@ export async function startLive(options: LiveOptions): Promise<Live> {
     const clientPort =
       client === undefined || ports.client === undefined ? {} : { clientPort: ports.client }
     const built = { addonCode: code, builtAt: Date.now(), standInPort: ports.standIn }
-    const routes = liveRoutes({ ...built, ...clientPort, folder, ...gen5 })
+    const routes = liveRoutes({ ...built, ...clientPort, folder, ...gen5, ...addresses(options) })
     const standIn = await startStandIn({
       host: options.host,
       port: ports.standIn,

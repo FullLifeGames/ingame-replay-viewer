@@ -8,7 +8,8 @@ import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
 import type { LiveRoutes } from './gen5-built.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
-import { addonHeader, plainHost } from './live-addon.ts'
+import { addonHeader, type AddonAddress, plainHost } from './live-addon.ts'
+import { EMERALD_PREFIX, type EmeraldFolders, emeraldFileFor } from './live-emerald-files.ts'
 
 const LIVE_PREFIX = LIVE_PAGE_PATH
 /** The bare live page beside the Gen 5 page, for the practice battle's e2e (D10). */
@@ -28,6 +29,10 @@ export interface LiveRoutesOptions {
   folder: string
   /** The built Gen 5 page; build/gen5/page/ by default. */
   gen5Folder?: string
+  /** Emerald's built page and the outputs it fetches, when the server serves them (#194). */
+  emerald?: EmeraldFolders
+  /** The other addresses of this server (`--also`), each an origin such as https://name.example. */
+  also?: readonly string[]
 }
 
 /** A plain-text answer, uncached. */
@@ -36,20 +41,35 @@ function sendText(res: ServerResponse, status: number, text: string): void {
   res.end(text)
 }
 
-/** The add-on for the address the request names: our page there, the stand-in beside it, Showdown's
- * own client beside them when it runs, and Showdown's battle pages. */
+/** The scheme a request came under: https when a proxy in front says so, else http. */
+function schemeOf(req: IncomingMessage): string {
+  const forwarded = req.headers['x-forwarded-proto']
+  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
+  return first === 'https' ? 'https' : 'http'
+}
+
+/** The stand-in and Showdown's client sit on ports of the same host as `origin`, in plain http. */
+function addressOf(origin: string, options: LiveRoutesOptions): AddonAddress {
+  const name = origin.replace(/^https?:\/\//, '').replace(/:\d+$/, '')
+  const { clientPort } = options
+  return {
+    pageOrigin: origin,
+    practiceOrigin: `http://${name}:${String(options.standInPort)}`,
+    ...(clientPort === undefined ? {} : { clientOrigin: `http://${name}:${String(clientPort)}` }),
+  }
+}
+
+/** The add-on for the address the request names, and each address of `--also`: our page there, the
+ * stand-in beside it, Showdown's own client beside them when it runs, and Showdown's battle pages. */
 function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoutesOptions): void {
   const host = plainHost(req.headers.host)
   if (host === undefined) {
     sendText(res, 400, 'live: open the add-on under the address of the page server')
     return
   }
-  const name = host.replace(/:\d+$/, '')
-  const { clientPort } = options
   const header = addonHeader({
-    pageOrigin: `http://${host}`,
-    practiceOrigin: `http://${name}:${String(options.standInPort)}`,
-    ...(clientPort === undefined ? {} : { clientOrigin: `http://${name}:${String(clientPort)}` }),
+    ...addressOf(`${schemeOf(req)}://${host}`, options),
+    also: (options.also ?? []).map((origin) => addressOf(origin, options)),
     showdown: true,
     builtAt: options.builtAt,
   })
@@ -81,8 +101,15 @@ export function liveRoutes(options: LiveRoutesOptions): LiveRoutes {
       res.end()
       return true
     }
+    if (path === EMERALD_PREFIX.slice(0, -1) && options.emerald !== undefined) {
+      res.writeHead(301, { ...ISOLATION, Location: EMERALD_PREFIX, 'Cache-Control': 'no-store' })
+      res.end()
+      return true
+    }
     if (path?.startsWith(LIVE_PREFIX) !== true) return false
-    if (path === ADDON_PATH) sendAddon(req, res, options)
+    if (options.emerald !== undefined && path.startsWith(EMERALD_PREFIX)) {
+      sendFile(res, emeraldFileFor(path, options.emerald), path)
+    } else if (path === ADDON_PATH) sendAddon(req, res, options)
     else sendFile(res, livePageFile(path, folder, gen5Folder), path)
     return true
   }

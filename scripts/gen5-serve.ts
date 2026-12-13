@@ -11,8 +11,12 @@
 // page at /live/, the bare live page and the add-on beside it, the stand-in for Showdown's client
 // on its own port, the local Showdown server with its random player on 127.0.0.1 alone (node
 // scripts/live-server.ts --fetch first), and Showdown's own client on a port of its own once node
-// scripts/live-client.ts --fetch has built it. Ctrl-C ends them all.
-// Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live]
+// scripts/live-client.ts --fetch has built it. With Emerald's outputs built (build/rom/ and build/wasm/)
+// it also serves Emerald's live page at /live/emerald/ (scripts/live-emerald-build.ts); without
+// them it says what is missing and goes on with Black 2. Each --also <origin> adds another address
+// of the server to the add-on's header, such as the https address of a proxy in front of it.
+// Ctrl-C ends them all.
+// Usage: node scripts/gen5-serve.ts [--host] | --built [--host] [--port N] [--live] [--also <origin>]
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 
@@ -43,6 +47,8 @@ import {
 import { licencesHtml } from './gen5-licences.ts'
 import { readLicencesInput } from './gen5-licences-read.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
+import { prepareEmerald } from './live-emerald-build.ts'
+import { emeraldFolders } from './live-emerald-files.ts'
 import { buildLivePages, LIVE_FOLDERS, LIVE_PORTS, startLive, type Live } from './live-serve.ts'
 
 /** Lane a's port (plan section 0); Vite moves to the next free one above it if it is taken. */
@@ -167,9 +173,12 @@ function sayRefused(live: Live): void {
  * Starts live play; Ctrl-C or SIGTERM ends it, Showdown's processes included, lists what the guard
  * refused them, then ends the process.
  */
-async function serveLive(host: boolean): Promise<Live> {
+async function serveLive(host: boolean, also: readonly string[]): Promise<Live> {
   await buildLivePages(LIVE_FOLDERS.serve)
-  const live = await startLive({ host, folder: LIVE_FOLDERS.serve })
+  const say = (line: string) => process.stdout.write(`${line}\n`)
+  const folders = emeraldFolders(LIVE_FOLDERS.serve)
+  const emerald = (await prepareEmerald(folders, say)) ? { emerald: folders } : {}
+  const live = await startLive({ host, folder: LIVE_FOLDERS.serve, also, ...emerald })
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {
       void live
@@ -186,7 +195,7 @@ async function serveLive(host: boolean): Promise<Live> {
 async function serveBuilt(argv: readonly string[]): Promise<void> {
   const options = builtServerOptions(argv)
   await buildGen5Page()
-  const live = options.live ? await serveLive(options.host) : undefined
+  const live = options.live ? await serveLive(options.host, options.also ?? []) : undefined
   await startBuiltServer(options, GEN5_PATHS, live?.routes)
   const where = options.host ? 'every interface' : '127.0.0.1'
   process.stdout.write(

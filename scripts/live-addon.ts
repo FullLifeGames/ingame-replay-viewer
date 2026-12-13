@@ -84,6 +84,13 @@ export function plainHost(value: string | undefined): string | undefined {
   return portFits && plainName(name) ? value : undefined
 }
 
+/** One address of our live server: its page, the stand-in and Showdown's client beside it. */
+export interface AddonAddress {
+  pageOrigin: string
+  practiceOrigin?: string
+  clientOrigin?: string
+}
+
 export interface HeaderOptions {
   /** The origin of our live page, such as `http://192.0.2.10:5184`. */
   pageOrigin: string
@@ -93,6 +100,8 @@ export interface HeaderOptions {
   clientOrigin?: string
   /** The origin of the viewer's own pages, where the Emerald live page runs (#193). */
   viewerOrigin?: string
+  /** Other addresses of the same server (`--also`): each adds its page, stand-in and client. */
+  also?: readonly AddonAddress[]
   /** Whether the script also runs on every page of Showdown's own client. */
   showdown: boolean
   /** When the script was built, in ms: its version, so the manager takes a new build. */
@@ -100,12 +109,21 @@ export interface HeaderOptions {
 }
 
 /** `origin` when it is http or https with a plain host and nothing after it; else it throws. */
-function checkedOrigin(origin: string): string {
+export function checkedOrigin(origin: string): string {
   const match = /^https?:\/\/(.*)$/.exec(origin)
   if (match?.[1] === undefined || plainHost(match[1]) === undefined) {
     throw new RangeError(`live-addon: "${origin}" is no origin of a plain host`)
   }
   return origin
+}
+
+/** The matches of one more address: its page, then its stand-in and client. */
+function alsoMatches({ pageOrigin, practiceOrigin, clientOrigin }: AddonAddress): string[] {
+  const matches = [`${checkedOrigin(pageOrigin)}/live/*`]
+  for (const origin of [practiceOrigin, clientOrigin]) {
+    if (origin !== undefined) matches.push(`${checkedOrigin(origin)}/*`)
+  }
+  return matches
 }
 
 /** The script's header: three addresses of ours and Showdown's client at most, five grants. */
@@ -114,6 +132,7 @@ export function addonHeader({
   practiceOrigin,
   clientOrigin,
   viewerOrigin,
+  also = [],
   showdown,
   builtAt,
 }: HeaderOptions): string {
@@ -122,13 +141,14 @@ export function addonHeader({
   for (const origin of [practiceOrigin, clientOrigin]) {
     if (origin !== undefined) matches.push(`${checkedOrigin(origin)}/*`)
   }
+  for (const address of also) matches.push(...alsoMatches(address))
   if (showdown) matches.push(SHOWDOWN_CLIENT)
   const tags = [
     ['name', 'Ingame Replay Viewer: live play'],
     ['namespace', 'ingame-replay-viewer'],
     ['version', `1.${String(Math.floor(builtAt / 1000))}`],
     ['description', 'Carries your Showdown battle to the viewer and your picks back to Showdown.'],
-    ...matches.map((match) => ['match', match]),
+    ...[...new Set(matches)].map((match) => ['match', match]),
     ...GRANTS.map((grant) => ['grant', grant]),
     ['run-at', 'document-start'],
     ['inject-into', 'page'],
