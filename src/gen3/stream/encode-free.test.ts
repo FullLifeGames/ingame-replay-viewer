@@ -27,4 +27,9 @@ describe('encodeInstruction, the free ops of #146', () => {
     const hearts: Instruction = { op: 'anim', side: 'far', anim: 'infatuation' }
     expect(encodeInstruction(hearts)).toEqual([0x0d, 2, 1, 21])
   })
+
+  it('encodes the confusion animation as ANIM 22', () => {
+    const duck: Instruction = { op: 'anim', side: 'near', anim: 'confusion' }
+    expect(encodeInstruction(duck)).toEqual([0x0d, 2, 0, 22])
+  })
 })

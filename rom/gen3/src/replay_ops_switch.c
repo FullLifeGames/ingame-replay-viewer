@@ -1,7 +1,6 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_controllers.h"
-#include "battle_interface.h"
 #include "battle_main.h"
 #include "move.h"
 #include "replay_interpreter.h"
@@ -104,7 +103,7 @@ static const u16 sIllusionOffAnims[] =
 // state, which stays off. A mon behind a substitute swaps it away first and back after. Then the
 // healthbox shows the real mon: the game's updatenick redraws the name alone, as its level and HP
 // were the real mon's all along, and the stream's were the disguise's, so the whole healthbox is
-// redrawn.
+// redrawn (Replay_RedrawHealthbox).
 bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -121,6 +120,5 @@ bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step)
         MarkBattlerForControllerExec(battler);
         return FALSE;
     }
-    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
-    return TRUE;
+    return Replay_RedrawHealthbox(battler, first + step - end);
 }

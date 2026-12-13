@@ -10,12 +10,16 @@ import type { Protocol } from '@pkmn/protocol'
 
 import { startOrder } from '../src/gen3/live-pick.ts'
 import { answerTo, type PlayerPick } from '../src/live/answer.ts'
+import { hasEnded } from '../src/live/battle.ts'
 import { battleOf, keysLeft, storedMessages } from './gen5-live-practice-picks.ts'
 import { seededRandom } from './live-opponent.ts'
 import { GEN9_TEAM_A } from './live-teams-gen9.ts'
 import { type PackedTeam, packedTeams } from './live-teams.ts'
 import { type NearAct, NearActor, type Wish } from './wasm-live-acts.ts'
 import { turnOf } from './wasm-live-battle.ts'
+
+/** The battle's end rule, for the steps that plain Node loads: they take it from this module. */
+export { hasEnded }
 
 /** The battle as the add-on's store holds it: its open request, its turn, and each message in which
  * Showdown refused a pick. */

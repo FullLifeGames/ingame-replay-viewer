@@ -114,6 +114,10 @@ _Avoid_: command, opcode
 The frames a line stays up after its text has printed, before the next instruction plays. The game's battle script sets it with `waitmessage`, in most scripts `B_WAIT_TIME_LONG`, and a script that plays its next thing with no `waitmessage` waits none. PRINT waits `B_WAIT_TIME_LONG`; the instruction PRINT_WAIT before a PRINT sets another line wait for that line alone. A spec reads each one from the pinned script.
 _Avoid_: delay, hold time
 
+**Line pause**:
+The frames a PAUSE waits before a line prints, when the game's script holds `pause` right before its `printstring` and no pop-up stands between. The three terrains' block lines (Electric, Misty and Psychic Terrain) have `B_WAIT_TIME_SHORT`, written as PAUSE short with lead 0. A line wait comes after a line; a line pause comes before one. A spec reads each from the pinned script.
+_Avoid_: pre-delay, line delay
+
 **Pop-up lead**:
 The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset
@@ -285,7 +289,7 @@ What the renderer shows in place of a content gap, such as a generic animation f
 _Avoid_: placeholder, substitute (a move)
 
 **Live play**:
-Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Emerald since #193, with Gen 9 singles and Team Preview.
+Using a target game's own menus to play a battle on Showdown as it runs. The battle stays in the player's own Showdown tab, and the add-on carries it to the game and the game's picks back (ADR 0010). Black 2 plays it since #178, Gen 5 singles and, since #199, doubles; Emerald since #193, with Gen 9 singles and Team Preview.
 _Avoid_: online mode, reverse mode
 
 **Part**:
@@ -398,6 +402,12 @@ _Avoid_: unknown Pokémon, hidden member
 The order of a side's Pokémon in a Gen 5 replay's party: the members by the line that first shows them, their first switch-in or the end of a disguise that reveals them, then the ones never shown, in team order. The game sends the first slot out first, so the replay's lead leads. A live battle fixes its parties at the first menu (#177): the player's in the order of Showdown's request, the foe's with its lead first, then in Team Preview's order. Both orders then swap each Pokémon sent in to the front, as the game does.
 _Avoid_: team order, preview order (Team Preview's order is another)
 
+**Near truth**:
+The player's real party order in a live battle, kept from the log and each request. The log can hide it: it names Illusion's disguise instead of the Zoroark, and gives two Pokémon alike one name. The request lists the real party, so the page waits for it where the log leaves two members open (#199).
+
+**Two alike**:
+Two Pokémon of one team with the same species and details, which the log calls by one name. A replay or a live battle plays them as two members where Team Preview shows the whole team, the format has no Species Clause and no member can have Illusion.
+
 **Mon ID**:
 The number Black 2's battle gives each Pokémon in it, by its side and its party slot. The game's server commands name a Pokémon by it.
 _Avoid_: battle index, position
@@ -407,7 +417,7 @@ The game's server commands for one action of a Gen 5 replay, for one line at a t
 _Avoid_: packet, batch, moment (a moment is the spike's block of one move)
 
 **Gen 5 fallback**:
-A Gen 5 replay's note of a content gap, with its log line: a character of a name or a printed line that the battle's font lacks and shows as "?", or a move past the four a Pokémon holds. An event that Black 2 does not play yet is one too (`unplayed`), until an issue plays it. So is a line Black 2 has no message for and the viewer does not print, which shows nothing, and a drag that plays as a plain one (`plain`): a drag by Red Card or with no move shows Roar's look in place of its own. Dragon Tail, Circle Throw and Baton Pass play as the server sends them since #142. So is what the game shows that the log does not (`game`): a lead's written ability that acts as it comes in while the log never shows it. Three name a party's gap: an unrevealed member (`set`), a side that shows fewer members than its team size and whose party holds those alone (`team`), and a revealed item that Gen 5 lacks, which the member does not hold (`item`). A trainer's or a Pokémon's name past the room the game keeps for it is one too (`name`): the game shows it cut short, and the row names it as the game shows it. The far trainer's avatar is one when it spells no trainer class of the game (`avatar`): the Youngster shows. The run lists each one.
+A Gen 5 replay's note of a content gap, with its log line: a character of a name or a printed line that the battle's font lacks and shows as "?", or a move past the four a Pokémon holds. An event that Black 2 does not play yet is one too (`unplayed`), until an issue plays it. So is a line Black 2 has no message for and the viewer does not print, which shows nothing, and a drag that plays as a plain one (`plain`): a drag by Red Card or with no move shows Roar's look in place of its own. Dragon Tail, Circle Throw and Baton Pass play as the server sends them since #142. So is what the game shows that the log does not (`game`): a lead's written ability that acts as it comes in while the log never shows it. Three name a party's gap: an unrevealed member (`set`), a side that shows fewer members than its team size and whose party holds those alone (`team`), and a revealed item that Gen 5 lacks, which the member does not hold (`item`). A trainer's or a Pokémon's name past the room the game keeps for it is one too (`name`): the game shows it cut short, and the row names it as the game shows it. The far trainer's avatar is one when it spells no trainer class of the game (`avatar`): the Youngster shows. In a live battle, so is a send-in of the player's own Zoroark that Showdown shows as another Pokémon and the game shows undisguised (`disguise`). The run lists each one.
 _Avoid_: warning
 
 **Printed line**:

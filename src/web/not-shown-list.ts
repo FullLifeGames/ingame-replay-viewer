@@ -54,6 +54,7 @@ export const NOT_SHOWN_WORDS = {
     line: 'a line the game neither prints nor plays',
     plain: "a drag's own look",
     avatar: 'an avatar with no match in the game',
+    disguise: 'a disguise the game does not show',
   } satisfies Record<FallbackKind, string>,
 } as const
 

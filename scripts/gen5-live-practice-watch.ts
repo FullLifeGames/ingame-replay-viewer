@@ -5,7 +5,8 @@
 //   foeAbility: a burst ran for a foe's ability line.
 //   foeFaintNoOffer: the next menu after a foe's faint is a turn's menu, and the run pressed nothing
 //   in between. Under the Shift style the game would ask whether to switch, and no menu would come.
-import { livePage, shot, waitFrames } from './gen5-live-page.ts'
+import { waitFrames } from './gen5-live-controls.ts'
+import { livePage, shot } from './gen5-live-page.ts'
 import { type OpenMenu, type PracticeCtx, stored } from './gen5-live-practice-steps.ts'
 import { log } from './gen5-page.ts'
 

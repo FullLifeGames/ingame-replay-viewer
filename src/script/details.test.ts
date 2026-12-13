@@ -4,6 +4,7 @@ import {
   abilityDetail,
   characterDetail,
   disguiseDetail,
+  disguiseOverDetail,
   dragLookDetail,
   effectivenessTierDetail,
   effectName,
@@ -15,6 +16,7 @@ import {
   keywordDetail,
   moveDetail,
   noStateDetail,
+  ownDisguiseDetail,
   PARTIAL_TRAP_SCENE,
   phraseDetail,
   plainEffectWords,
@@ -239,6 +241,16 @@ describe('the details of a line the game lacks', () => {
     expect(silentDetail(PARTIAL_TRAP_SCENE)).toBe(
       'the game has no line for a Pokémon a partial trap keeps from moving',
     )
+  })
+
+  it('say how the game shows a Zoroark of the player’s', () => {
+    expect(ownDisguiseDetail('Zoroark', undefined, 'Dragonite')).toBe(
+      'the game shows Zoroark undisguised, where Showdown shows Dragonite',
+    )
+    expect(ownDisguiseDetail('Zoroark', 'Skarmory', 'Dragonite')).toBe(
+      'the game shows Zoroark as Skarmory, where Showdown shows Dragonite',
+    )
+    expect(disguiseOverDetail('Zoroark')).toBe('the game already shows Zoroark undisguised')
   })
 
   it('say an empty message, a disguise and a winner the game does not name', () => {

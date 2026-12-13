@@ -135,16 +135,34 @@ describe('the probe of several places at once (#160)', () => {
 })
 
 describe('the outro of a double, on the screen (#160)', () => {
-  const framesOf = (...instructions: Instruction[]) =>
-    sceneOf('outro', ...instructions, { op: 'print', text: 'Alice won!' })?.shots[0]?.frames
+  type Outcome = Extract<Instruction, { op: 'end' }>['outcome']
+  const framesAfter = (outcome: Outcome, ...instructions: Instruction[]) => {
+    const stream = doubleOf([
+      ...DOUBLE_LEADS,
+      ...instructions,
+      { op: 'print', text: 'Alice won!' },
+      { op: 'end', outcome },
+    ])
+    return scenesOf(stream).find((scene) => scene.name === 'outro')?.shots[0]?.frames
+  }
+  const framesOf = (...instructions: Instruction[]) => framesAfter('nearWon', ...instructions)
+  const faints = (['far', 'farRight', 'near'] as const).map(
+    (side) => ({ op: 'faint', side }) as const,
+  )
 
   it('waits for each mon that goes back into its ball before the trainer comes in', () => {
-    const faints = (['far', 'farRight', 'near'] as const).map(
-      (side) => ({ op: 'faint', side }) as const,
-    )
     expect(framesOf()).toBe(270)
     expect(framesOf(...faints.slice(0, 2))).toBe(204)
     expect(framesOf(...faints)).toBe(171)
+    expect(framesAfter('farWon')).toBe(270)
+  })
+
+  // Without a winner Outro_SlideWinnerIn returns at once and the hold lasts 120 frames, so the fade
+  // starts after the returns and 120 more; the shot lies 90 frames into the hold, as with a winner.
+  it('leaves the trainer’s slide out when no winner comes in', () => {
+    expect(framesAfter('tie')).toBe(222)
+    expect(framesAfter('unknown')).toBe(222)
+    expect(framesAfter('tie', ...faints)).toBe(123)
   })
 
   it('counts a replacement and no mon that went back before END', () => {

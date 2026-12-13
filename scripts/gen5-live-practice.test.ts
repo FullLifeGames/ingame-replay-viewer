@@ -1,7 +1,7 @@
 import type { PRNG } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
-import { LIVE_TEAMS, LiveGame } from '../src/gen5/backend/live-testing'
+import { LIVE_TEAMS, LiveGame, setOf } from '../src/gen5/backend/live-testing'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
 import { clientOf, monIdOf } from '../src/gen5/backend/slots'
 import { menuOf } from '../src/gen5/live-round'
@@ -15,6 +15,9 @@ import {
   practicePrng,
   sceneDue,
 } from './gen5-live-practice-picks'
+import { DOUBLES_FAR, DOUBLES_NEAR } from './live-teams-doubles'
+import { doubleKeys } from './gen5-live-double'
+import { doubleRetry } from './gen5-live-practice-double'
 
 /** The pick of `player` at its open menu, made in the battle; none while it waits or chose. */
 function answered(game: LiveGame, player: Player, prng: PRNG) {
@@ -65,6 +68,62 @@ describe('practicePick', () => {
   })
 })
 
+// Scene: the practice battle in Gen 5 Doubles OU (#199): the near player's picks for both
+// Pokémon, made in the game's menus by a seed, and each one Showdown takes.
+describe('practicePick in a double', () => {
+  /** The sample doubles played to their end by the practice run's picks on both sides. */
+  function playedDouble(seed: number) {
+    const teams = { p1: [...DOUBLES_NEAR], p2: [...DOUBLES_FAR] }
+    const game = new LiveGame(teams, 'gen5doublescustomgame')
+    for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'default')
+    game.battle.sendUpdates()
+    const prngs = { p1: practicePrng(seed), p2: practicePrng(seed + 50) }
+    const picks: ReturnType<typeof practicePick>[] = []
+    for (let round = 0; round < 300 && !game.battle.ended; round += 1) {
+      for (const player of ['p1', 'p2'] as const) {
+        const { request } = game.live[player]
+        const side = game.battle.sides[player === 'p1' ? 0 : 1]
+        if (request === undefined || menuOf(request) === undefined || side.isChoiceDone()) continue
+        const option = practicePick(request, prngs[player])
+        expect(game.battle.choose(player, option.choice), `${player} ${option.choice}`).toBe(true)
+        if (player === 'p1') picks.push(option)
+      }
+      game.battle.sendUpdates()
+    }
+    return { game, picks }
+  }
+
+  const run = playedDouble(5)
+
+  it('answers each request for both places, to the battle’s end', () => {
+    expect(run.game.battle.ended).toBe(true)
+    expect(run.picks.length).toBeGreaterThan(5)
+    for (const { choice, double } of run.picks) {
+      expect(choice).toMatch(/^[a-z0-9 -]+, [a-z0-9 -]+$/)
+      expect(double).toBeDefined()
+    }
+  })
+
+  it('gives the presses of the answer: its keys, and the way back first', () => {
+    for (const { double } of run.picks) {
+      if (double === undefined) throw new Error('a double’s pick holds no presses')
+      expect(doubleKeys('turn', double).length).toBeGreaterThan(0)
+      expect(doubleRetry('turn', double).back).toEqual(Array<string>(8).fill('B'))
+      expect(doubleRetry('fainted', double).back).toEqual(['B', 'B', 'B'])
+      expect(doubleRetry('turn', double).keys).toEqual(doubleKeys('turn', double))
+    }
+  })
+
+  it('follows its seed', () => {
+    expect(playedDouble(5).picks.map(({ choice }) => choice)).toEqual(
+      run.picks.map(({ choice }) => choice),
+    )
+    expect(playedDouble(6).picks.map(({ choice }) => choice)).not.toEqual(
+      run.picks.map(({ choice }) => choice),
+    )
+  })
+})
+
 // Scene: the practice run plays the Showdown tab's scenes at a turn's menu, each from its turn on.
 describe('sceneDue', () => {
   it('names each scene’s turn, in order', () => {
@@ -74,6 +133,15 @@ describe('sceneDue', () => {
       'crashed 6',
       'showdownFirst 8',
     ])
+  })
+
+  // Scene: a double's first menu may close by keys (#199, F1); a single's close was never a scene.
+  it('adds the first close at turn 1 for a double’s request alone', () => {
+    const turn = { requestType: 'move', active: [{}, {}], side: { pokemon: [] }, rqid: 1 }
+    const double = turn as unknown as Parameters<typeof sceneDue>[3]
+    expect(sceneDue('turn', 1, new Set(), double)).toBe('firstClose')
+    expect(sceneDue('turn', 2, new Set(['firstClose']), double)).toBe('reload')
+    expect(sceneDue('turn', 1, new Set())).toBeUndefined()
   })
 
   it('gives the first scene not played whose turn came, at a turn’s menu alone', () => {
@@ -134,5 +202,30 @@ describe('PracticeBattle', () => {
     expect(battle.played()).toBe(battleOf(messages).log)
     expect(battle.ended()).toBe(true)
     expect(battle.turn()).toBeGreaterThan(5)
+  })
+
+  // Scene: the player switches to Zoroark, which the log calls Scizor, and the tab reloads (#199).
+  it('follows the player’s Zoroark by the requests', () => {
+    const zoroark = setOf('Zoroark', ['Night Daze'], { ability: 'Illusion' })
+    const [starmie, , scizor] = LIVE_TEAMS.p1
+    const p1 = [starmie, zoroark, scizor].flatMap((set) => set ?? [])
+    const own = new LiveGame({ p1, p2: [setOf('Ferrothorn', ['Protect'])] })
+    const choose = (near: string) => {
+      for (const choice of [own.battle.choose('p1', near), own.battle.choose('p2', 'default')])
+        expect(choice).toBe(true)
+      own.battle.sendUpdates()
+    }
+    choose('team 1')
+    const { battle: followed } = readyFrom(joined(own))
+    choose('switch 2')
+    followed.update(joined(own))
+    const [zero = -1, one = -1, two = -1] = [0, 1, 2].map((slot) =>
+      monIdOf(REPLAY_NUMBERS.battle.monIds, clientOf(REPLAY_NUMBERS.battle.single, 'near'), slot),
+    )
+    const there = { request: ['Zoroark', 'Starmie', 'Scizor'], near: [one, zero, two] }
+    expect(own.live.p1.log).toContain('|switch|p1a: Scizor|')
+    expect(followed.orders(REPLAY_NUMBERS)).toMatchObject(there)
+    followed.update([`${HEAD}${own.live.p1.log}`])
+    expect(followed.orders(REPLAY_NUMBERS).near).toEqual(there.near)
   })
 })

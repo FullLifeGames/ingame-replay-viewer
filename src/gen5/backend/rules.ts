@@ -23,9 +23,11 @@ import { olderCantDetail, olderStartDetail } from './older.ts'
  * (moves.ts), a switch-in as its switch, drag or send-in (switches.ts), a faint as the server's
  * faint (faints.ts), an effect by its module (effects.ts), and a charge skip (charge.ts).
  * `unplayed`: Black 2 does not play it yet. `print`: Black 2 has no line for it, and `text`
- * prints in its text box (printed.ts). `line`: Black 2 has no line for it, and nothing shows. */
+ * prints in its text box (printed.ts). `line`: Black 2 has no line for it, and nothing shows.
+ * `illusion`: the end of a disguise of the player's own Zoroark, which the game holds, and
+ * `listed`: one it does not hold, which own-illusion.ts lists (#199). */
 export type Outcome =
-  | { readonly as: 'park' | 'game' | 'boundary' | 'play' | 'unplayed' }
+  | { readonly as: 'park' | 'game' | 'boundary' | 'play' | 'unplayed' | 'illusion' | 'listed' }
   | { readonly as: 'print'; readonly text: string }
   | { readonly as: 'line'; readonly detail: string }
 
@@ -57,7 +59,8 @@ const RULES = {
   turn: () => ({ as: 'boundary' }),
   switchIn: play,
   faint: play,
-  // Lane plan D14: the game keeps the disguise's Pokémon in place (party-state.ts).
+  // Lane plan D14: the game keeps the disguise's Pokémon in place (party-state.ts). A live battle's
+  // near Zoroark stands under its own disguise (own-illusion.ts).
   replace: () => line(disguiseDetail()),
   // A message with no words would print no page (#118).
   message: (event) => (event.text.trim() === '' ? line(emptyMessageDetail()) : print(event.text)),
@@ -147,19 +150,24 @@ export function afterLeads(events: readonly ScriptEvent[]): boolean[] {
   return events.map((_, i) => first !== -1 && i > first)
 }
 
-/** What becomes of each event, by its rule; before the first turn the game plays it itself. */
-export function outcomesOf(events: readonly ScriptEvent[]): Outcome[] {
+/** Outcomes by log line that stand in place of the rules': the end of a disguise of the player's
+ * own Zoroark (own-illusion.ts). */
+export type Outcomes = ReadonlyMap<number, Outcome>
+
+/** What becomes of each event, by `own` or its rule; before the first turn the game plays it
+ * itself. */
+export function outcomesOf(events: readonly ScriptEvent[], own?: Outcomes): Outcome[] {
   const after = afterLeads(events)
   return events.map((event, i) => {
-    const outcome = ruleOf(event)(event)
+    const outcome = own?.get(event.line) ?? ruleOf(event)(event)
     return outcome.as === 'play' && after[i] !== true ? { as: 'game' } : outcome
   })
 }
 
 /** A fallback for each event that Black 2 does not play yet or whose line it lacks and does not
  * print, in event order. */
-export function ruleFallbacks(events: readonly ScriptEvent[]): Gen5Fallback[] {
-  const outcomes = outcomesOf(events)
+export function ruleFallbacks(events: readonly ScriptEvent[], own?: Outcomes): Gen5Fallback[] {
+  const outcomes = outcomesOf(events, own)
   return events.flatMap((event, i) => {
     const outcome = outcomes[i]
     if (outcome?.as === 'unplayed') return unplayedFallbacks(event, 'a kind it does not play')

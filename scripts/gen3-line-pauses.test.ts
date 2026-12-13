@@ -1,0 +1,110 @@
+// The pause before a block line holds against the pinned tree (#198): each row of LINE_PAUSES in
+// line-pause.ts names a battle script of battle_scripts_1.s and the instruction that prints its
+// line, and the command right before that instruction is `pause B_WAIT_TIME_<wait>`. Yawn's end
+// pauses the same way through `BattleScript_TerrainPrevents`. High Jump Kick's crash
+// (`BattleScript_RecoilIfMiss`) has no pause before its line, and the stream writes none. The file
+// is read in place and nothing of it is written anywhere; the tree's block skips without the tree.
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { WAIT } from '../src/gen3/stream/format.ts'
+import {
+  LINE_PAUSES,
+  type LinePause,
+  UNPAUSED_LINES,
+  YAWN_END_BLOCK,
+} from '../src/gen3/translate/line-pause.ts'
+import { commandsOf } from './gen3-pop-up-lead.ts'
+import { readerTree } from './rom-paths.ts'
+
+const SCRIPTS_FILE = join(readerTree(), 'data', 'battle_scripts_1.s')
+
+const PAUSE = /^pause B_WAIT_TIME_(\w+)$/
+
+/**
+ * The wait of the pause right before `print` in `script`, `none` when another command stands
+ * there, or what keeps the script from an answer.
+ */
+function pauseBeforePrint(source: string, script: string, print: string): string {
+  const commands = commandsOf(source, script)
+  if (commands === undefined) return `battle_scripts_1.s does not define ${script}`
+  const at = commands.indexOf(print)
+  if (at === -1) return `${script} has no "${print}"`
+  const name = PAUSE.exec(commands[at - 1] ?? '')?.[1]?.toLowerCase()
+  return name ?? 'none'
+}
+
+const script = (...lines: string[]) => ['Script::', ...lines, 'Other::', 'end'].join('\n')
+
+describe('the pause before a line, read from a script', () => {
+  it.each<[string, string, string]>([
+    ['a pause', script('pause B_WAIT_TIME_SHORT', 'printstring X'), 'short'],
+    ['a pause of 5 frames', script('pause 5', 'printstring X'), 'none'],
+    ['a longer pause', script('pause B_WAIT_TIME_LONG', 'printstring X'), 'long'],
+    ['a pause past a comment', script('pause B_WAIT_TIME_SHORT @ x', 'printstring X'), 'short'],
+    ['no pause', script('waitmessage B_WAIT_TIME_LONG', 'printstring X'), 'none'],
+    ['the first command', script('printstring X'), 'none'],
+    ['no such line', script('printstring Y'), 'Script has no "printstring X"'],
+  ])('reads %s', (_, source, wait) => {
+    expect(pauseBeforePrint(source, 'Script', 'printstring X')).toBe(wait)
+  })
+
+  it('names a script the file lacks', () => {
+    expect(pauseBeforePrint(script('printstring X'), 'Lost', 'printstring X')).toBe(
+      'battle_scripts_1.s does not define Lost',
+    )
+  })
+})
+
+/** The rows whose script the tree does not pause as the row says. */
+function drift(source: string, rows: readonly LinePause[]): string[] {
+  return rows.flatMap((row) => {
+    const read = pauseBeforePrint(source, row.script, row.print)
+    return read === row.wait ? [] : [`${row.effect}: ${read}, not ${row.wait}`]
+  })
+}
+
+describe('the pause before a line (the rows, mutated)', () => {
+  const source = script('pause B_WAIT_TIME_SHORT', 'printstring X')
+  const row: LinePause = { effect: 'e', script: 'Script', print: 'printstring X', wait: 'short' }
+
+  it('passes a row that matches and fails a row of another wait', () => {
+    expect(drift(source, [row])).toEqual([])
+    expect(drift(source, [{ ...row, wait: 'long' }])).toEqual(['e: short, not long'])
+  })
+
+  it('fails a row for a line the script prints with no pause before it', () => {
+    const crash = script('printstring X', 'waitmessage B_WAIT_TIME_LONG')
+    expect(drift(crash, [row])).toEqual(['e: none, not short'])
+  })
+
+  it('knows every wait of a row by its name in the stream', () => {
+    expect(Object.keys(WAIT)).toContain(row.wait)
+  })
+})
+
+describe.skipIf(!existsSync(SCRIPTS_FILE))('the pause before a line (pinned tree)', () => {
+  const source = existsSync(SCRIPTS_FILE) ? readFileSync(SCRIPTS_FILE, 'utf8') : ''
+
+  it('has each row pause before its print, as its wait says', () => {
+    expect(drift(source, LINE_PAUSES)).toEqual([])
+  })
+
+  it("pauses short before the line of Yawn's end through a terrain", () => {
+    expect(pauseBeforePrint(source, YAWN_END_BLOCK.script, YAWN_END_BLOCK.print)).toBe('short')
+  })
+
+  it('fails a row of a longer wait and a row for the crash, so a mutant of the table shows', () => {
+    const [first] = LINE_PAUSES
+    const [crash] = UNPAUSED_LINES
+    if (first === undefined) throw new Error('the table is empty')
+    expect(drift(source, [{ ...first, wait: 'long' }])).toHaveLength(1)
+    expect(drift(source, [{ ...first, ...crash, wait: 'short' }])).toHaveLength(1)
+  })
+
+  it.each(UNPAUSED_LINES)('has no pause before $script\'s "$print"', ({ script: label, print }) => {
+    expect(pauseBeforePrint(source, label, print)).toBe('none')
+  })
+})

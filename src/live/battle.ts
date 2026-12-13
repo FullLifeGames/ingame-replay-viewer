@@ -32,6 +32,10 @@ export const NO_BATTLE: LiveBattle = { log: '', dropped: [] }
 /** The reasons of the lines a room adds; they stay out of the log, the same after a reload. */
 const ROOM_REASONS: ReadonlySet<DropReason> = new Set(['chat', 'timer', 'room'])
 
+/** Whether a battle's log holds its end: a line names the winner, or says it was a tie, which
+ * Showdown writes with no second pipe. */
+export const hasEnded = (log: string): boolean => /^\|(?:win\||tie(?:\||$))/m.test(log)
+
 /** Whether the battle has started within `text`, one line or more. */
 const hasStarted = (text: string): boolean => `\n${text}\n`.includes('\n|start\n')
 

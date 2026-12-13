@@ -15,6 +15,7 @@ import { TEAM_PKM } from '../pkm.fixtures.ts'
 import { TEXT_BOX_CARRIER } from '../text-box.ts'
 import { REPLAY_EFFECTS } from './replay-effects.fixtures.ts'
 import { REPLAY_TEXT } from './replay-text.fixtures.ts'
+import { gen5 } from './names.ts'
 import type { ReplayNumbers } from './replay.ts'
 
 /** A format of `argCount` arguments, each written as a halfword. */
@@ -30,10 +31,26 @@ const halves = (code: number, argCount: number): ArgFormat => ({
 /** The printable ASCII characters, the invented font's. */
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i))
 
+/** The invented experience lists of two growth rates, a level's experience rising by a step of its
+ * own from a start of its own, at no value the game holds. */
+const growthList = (start: number, step: number) =>
+  Array.from({ length: 101 }, (_, level) => start + level * step)
+
+/** The invented growth numbers (#199): each base species of @pkmn's Gen 5 data takes the first or
+ * the second of two rates in turn, whatever the game gives it. */
+const GROWTH: Bw2Numbers['growth'] = {
+  rates: Object.fromEntries(
+    [...gen5.species]
+      .filter(({ name, baseSpecies }) => name === baseSpecies)
+      .map(({ id }, i) => [id, i % 2 === 0 ? 'GROWTH_FAST' : 'GROWTH_SLOW']),
+  ),
+  exp: { GROWTH_FAST: growthList(10_001, 17), GROWTH_SLOW: growthList(20_003, 23) },
+}
+
 /** The replay's numbers with the effects' and the battle's constants (#109), which the backend
  * picks once its sequences are wired, the text box (#118) and the gauge (#137). */
 export const REPLAY_NUMBERS: ReplayNumbers &
-  Pick<Bw2Numbers, 'effects' | 'textBox' | 'gauge'> & {
+  Pick<Bw2Numbers, 'effects' | 'textBox' | 'gauge' | 'growth'> & {
     readonly battle: Pick<BattleNumbers, 'constants'>
   } = {
   pkm: TEAM_PKM,
@@ -90,6 +107,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_EFFECT_BETWEEN_POS: 0x6a7e,
     SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON: 0x6a80,
     SC_OP_CURE_MON_DEPENDENT_CONDITIONS: 0x6a7f,
+    SC_ILLUSION_BREAK: 0x6a81,
   },
   argFormats: {
     HALF_ONE: halves(0x41, 1),
@@ -149,6 +167,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_EFFECT_BETWEEN_POS: 'HALF_THREE',
     SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON: 'HALF_ONE',
     SC_OP_CURE_MON_DEPENDENT_CONDITIONS: 'HALF_TWO',
+    SC_ILLUSION_BREAK: 'HALF_ONE',
   },
   messages: { formats: ['SAY', 'SAY_SE'], soundCommand: 'SC_MSG_STD_SE', argEnd: 0x7e5d0000 },
   adapter: ADAPTER_LAYOUT,
@@ -238,4 +257,5 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     'Keldeo-Resolute': 27,
     'Kyurem-Black': 17,
   },
+  growth: GROWTH,
 }

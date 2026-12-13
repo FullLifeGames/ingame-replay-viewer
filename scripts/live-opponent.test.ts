@@ -67,6 +67,42 @@ describe('the random player’s picks', () => {
     expect(random()).toBe(mirror())
   })
 
+  // Scene: the practice battle's double asks the random player for both of its places.
+  it('answers a double for both places with a choice the relay takes', () => {
+    const team = [
+      member('Dragonite', { active: true, moves: KNOWN }),
+      member('Skarmory', { active: true, moves: KNOWN }),
+      member('Zapdos'),
+      member('Heatran'),
+    ]
+    const move = (id: string, target: string) => ({ move: id, id, pp: 8, maxpp: 8, target })
+    const moves = [
+      move('outrage', 'randomNormal'),
+      move('surf', 'allAdjacent'),
+      move('thunder', 'any'),
+    ]
+    const turn = requestOf({ active: [{ moves }, { moves }] }, team)
+    const forced = requestOf(
+      { forceSwitch: [true, true] },
+      team.map((one) => ({
+        ...one,
+        active: false,
+        condition:
+          one.ident.includes('Zapdos') || one.ident.includes('Heatran') ? '300/300' : '0 fnt',
+      })),
+    )
+    const chosen = new Set(picks(turn, 21, 100))
+    expect(chosen.size).toBeGreaterThan(5)
+    for (const choice of chosen)
+      expect(choice).toMatch(
+        /^(move \d( -?\d)?|switch \d|pass), (move \d( -?\d)?|switch \d|pass)\|7$/,
+      )
+    expect(new Set(picks(forced, 22, 20))).toEqual(
+      new Set(['switch 3, switch 4|7', 'switch 4, switch 3|7']),
+    )
+    expect(picks(turn, 21, 40)).toEqual(picks(turn, 21, 40))
+  })
+
   it('gives the same picks for the same seed', () => {
     const request = requestOf(TURN)
     expect(picks(request, 9, 50)).toEqual(picks(request, 9, 50))

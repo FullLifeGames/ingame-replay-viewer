@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { logLine } from '../../script/lines.ts'
 
+import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { DOUBLES_NEXT, doublesScriptOf, NEXT, refIn, scriptOf } from '../../script/testing.ts'
 import { battleState } from './battle-state.ts'
@@ -277,5 +278,46 @@ describe('the Pokémon in place in a double', () => {
     expect(state.partyMonIds('near')).toEqual([40, 42, 41])
     expect(state.inPlace(gengar)).toEqual({ monId: 42, pos: 2 })
     expect(state.inPlace(dugtrio)).toEqual({ monId: 40, pos: 1 })
+  })
+})
+
+// Scene (#199): Bob's two Blissey stand in Team Preview; the first faints and the second comes in
+// at full HP, which the game holds for its own Pokémon: each keeps its own HP.
+describe('two alike where the first fainted', () => {
+  const script = buildBattleScript(
+    [
+      '|gen|5',
+      '|player|p1|Alice|1|',
+      '|player|p2|Bob|2|',
+      '|clearpoke',
+      '|poke|p1|Gliscor, M|item',
+      '|poke|p2|Blissey, F|item',
+      '|poke|p2|Blissey, F|item',
+      '|poke|p2|Skarmory, M|item',
+      '|teampreview',
+      '|teamsize|p1|1',
+      '|teamsize|p2|3',
+      '|start',
+      '|switch|p1a: Gliscor|Gliscor, M|100/100',
+      '|switch|p2a: Blissey|Blissey, F|100/100',
+      '|faint|p2a: Blissey',
+      '|switch|p2a: Blissey|Blissey, F|60/100',
+    ].join('\n'),
+  )
+
+  it('keeps each one’s HP and its own mon ID', () => {
+    const state = battleState(script, REPLAY_NUMBERS.battle)
+    const second = script.events.findLast((event) => event.kind === 'switchIn')
+    const [one, two] = [
+      { side: 'far' as const, index: 0 },
+      { side: 'far' as const, index: 1 },
+    ]
+    state.follow({ kind: 'faint', line: 0, who: one })
+    if (second?.kind === 'switchIn') state.sendIn(second)
+
+    expect(script.teams.far.map(({ name }) => name)).toEqual(['Blissey', 'Blissey', 'Skarmory'])
+    expect(state.hpOf(one)).toBe(0)
+    expect(state.hpOf(two)).toBeGreaterThan(0)
+    expect(state.monIdOf(one)).not.toBe(state.monIdOf(two))
   })
 })

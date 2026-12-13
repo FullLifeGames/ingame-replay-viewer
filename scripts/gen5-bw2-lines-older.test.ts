@@ -34,6 +34,7 @@ describe('checkLineSources on the lines of #162', () => {
     ['safeguardBlocked', 'ProtectedBySafeguard', 'HandlerSideSafeguardFixFail'],
     ['stolen', 'StoleS_2', 'HandlerThief'],
     ['traced', 'TracedS', 'HandlerTrace'],
+    ['illusionOver', 'SIllusionWoreOff', 'CommonIllusionBreak'],
     ['statsKept', 'SStatsWereNot', 'HandlerClearBodyGuard'],
     ['perishSong', 'AllPokemonHearingSong', 'HandlerPerishSongStart'],
     ['perishCount', 'SPerishCountFell', 'PerishSongMessage'],

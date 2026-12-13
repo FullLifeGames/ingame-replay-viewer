@@ -1,16 +1,23 @@
-// EmulatorJS's own controls in the practice run (#196, H4 of step 4). On a player narrower than
-// 576 px, EmulatorJS shows its control bar as a box over the lower screen's middle: a mouse move
-// near the window's bottom or a click on the player shows it for 3 s, and it stays while the
-// emulator is paused. A press that meets the box's play button pauses the game, and every wait
-// on the game's frames then waits for ever. So each tap here closes the bar after its move,
-// presses only when the game's canvas lies under the point, and each wait on frames notices a
-// still emulator: it closes EmulatorJS's controls and plays on once, with the reason in the log,
-// and stops with the reason when the frames stay still.
+// EmulatorJS's own controls in every live run (#196, H4 of step 4; #199: a simulated run stood
+// still on 13 December 2026 for the same reason). On a player narrower than 576 px, EmulatorJS
+// shows its control bar as a box over the lower screen's middle: a mouse move near the window's
+// bottom or a click on the player shows it for 3 s, and it stays while the emulator is paused. A
+// press that meets the box's play button pauses the game, and every wait on the game's frames then
+// waits for ever. So each tap here closes the bar after its move, presses only when the game's
+// canvas lies under the point, and each wait on frames notices a still emulator: it closes
+// EmulatorJS's controls and plays on once, with the reason in the log, and stops with the reason
+// when the frames stay still. The keys wait on frames the same way, so the simulated and the
+// practice runs, single and double, press and wait through this module alone.
 import type { Page } from '@playwright/test'
 
+import type { Gen5Global } from '../src/gen5/hook.ts'
+import { BUTTON, type Button } from '../src/gen5/macro.ts'
 import { pointOf, type Tap } from './gen5-live-keys.ts'
 import { KEY_FRAMES, livePage, LOOK_MS, SCREEN_FRAMES, TOUCH_FRAMES } from './gen5-live-page.ts'
 import { log } from './gen5-page.ts'
+
+/** How long a key is held, in wall time: a few frames at the machine's pace. */
+const PRESS_MS = 120
 
 /** How long the frames may stand still before the run looks at EmulatorJS's controls. */
 const STALL_MS = 60_000
@@ -75,6 +82,12 @@ export async function recoverControls(p: Page, why: string): Promise<void> {
   if (found.length > 0) log(`EmulatorJS: ${said(found)}; ${done(found)} (${why})`)
 }
 
+/** How often a still emulator was played on in this run, in every wait together. */
+let playedOn = 0
+
+/** The summary's line for it: no miss, since the run went on. */
+export const playedOnLine = () => `played on after a still emulator: ${String(playedOn)}`
+
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
 
 /** A watch over the game's frames: once they stood still STALL_MS, it plays on and logs why;
@@ -100,13 +113,15 @@ export function stallWatch(p: Page, stallMs = STALL_MS) {
       }
       log(`EmulatorJS: ${said(found)}; ${done(found)} (no frame for ${seconds(still)})`)
       played = true
+      playedOn += 1
       since = Date.now()
     },
   }
 }
 
-/** Waits until the game played `n` frames more; throws when they stand still (stallWatch). */
-export async function playFrames(p: Page, n: number, stallMs = STALL_MS): Promise<void> {
+/** Waits until the game played `n` frames more; throws when they stand still (stallWatch). Every
+ * wait of a live run on frames goes through here. */
+export async function waitFrames(p: Page, n: number, stallMs = STALL_MS): Promise<void> {
   const live = livePage(p)
   const watch = stallWatch(p, stallMs)
   const end = (await live.frames()) + n
@@ -138,10 +153,33 @@ function underInPage([x, y]: readonly [number, number]): Under {
   return { game, name: `${found.tagName.toLowerCase()}.${found.className}` }
 }
 
+/** What a pick's taps did: a line per tap, and the element that covered the point of the tap that
+ * was not pressed (the taps ended there). */
+export interface Tapped {
+  readonly hits: string[]
+  readonly covered?: string | undefined
+}
+
+/** What a pick's input pressed, and the element in the way when a tap could not be pressed. */
+export interface Input {
+  readonly by: string
+  readonly covered?: string | undefined
+}
+
+/** The miss for a pick whose tap another element covered: the pick stops there and goes to its
+ * retry. */
+export const coveredMiss = (name: string, covered: string) =>
+  `${name}: a tap was not pressed, ${covered} lies over the canvas; keys once more`
+
 /** Taps each button alone: the move, EmulatorJS's controls closed, then a press held for
  * TOUCH_FRAMES when the game's canvas lies under the point. Gives one line per tap; a tap whose
- * point another element covers is not pressed, and the taps end there. */
-export async function tapPick(p: Page, taps: readonly Tap[]): Promise<string[]> {
+ * point another element covers is not pressed, and the taps end there. `opened` runs after the
+ * first tap's screen. */
+export async function tapPick(
+  p: Page,
+  taps: readonly Tap[],
+  opened?: () => Promise<void>,
+): Promise<Tapped> {
   const hits: string[] = []
   for (const [i, tap] of taps.entries()) {
     const at = await pointOf(p, tap)
@@ -151,14 +189,36 @@ export async function tapPick(p: Page, taps: readonly Tap[]): Promise<string[]> 
     const under = await p.evaluate(underInPage, [at.x, at.y] as const)
     if (!under.game) {
       hits.push(`${tap.name} not pressed: ${under.name} lies over the canvas`)
-      return hits
+      return { hits, covered: under.name }
     }
     const closed = found.includes('bar') ? " after closing EmulatorJS's control bar" : ''
     hits.push(`${tap.name} on ${under.name}${closed}`)
     await p.mouse.down()
-    await playFrames(p, TOUCH_FRAMES)
+    await waitFrames(p, TOUCH_FRAMES)
     await p.mouse.up()
-    await playFrames(p, i < taps.length - 1 ? SCREEN_FRAMES : KEY_FRAMES)
+    await waitFrames(p, i < taps.length - 1 ? SCREEN_FRAMES : KEY_FRAMES)
+    if (i === 0 && taps.length > 1 && opened) await opened()
   }
-  return hits
+  return { hits }
+}
+
+/** Presses `keys` one at a time; `opened` runs once the first A opened the next screen. */
+export async function pressKeys(
+  p: Page,
+  keys: readonly Button[],
+  opened?: () => Promise<void>,
+): Promise<void> {
+  let first = true
+  for (const [i, key] of keys.entries()) {
+    await p.evaluate(
+      ([button, ms]) => {
+        ;(globalThis as unknown as Gen5Global).gen5.press(button, ms)
+      },
+      [BUTTON[key], PRESS_MS] as const,
+    )
+    const screen = key === 'A' && i < keys.length - 1
+    await waitFrames(p, screen ? SCREEN_FRAMES : KEY_FRAMES)
+    if (screen && first && opened) await opened()
+    if (screen) first = false
+  }
 }

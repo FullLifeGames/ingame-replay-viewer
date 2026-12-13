@@ -11,6 +11,15 @@ typedef bool32 (*ReplayOpFunc)(const volatile u8 *operands, u32 step);
 // The battler at a REPLAY_POSITION_*. A REPLAY_SIDE_* gives the battler at its side's left.
 u32 Replay_GetBattler(u32 position);
 
+// A battler's healthbox redrawn whole, over REPLAY_REDRAW_STEPS steps of the op that calls it: step
+// counts from 0 and the last one returns TRUE (#146, #198; replay_ops_state.c says why).
+#ifdef IRV_WASM
+#define REPLAY_REDRAW_STEPS 1
+#else
+#define REPLAY_REDRAW_STEPS 2
+#endif
+bool32 Replay_RedrawHealthbox(u32 battler, u32 step);
+
 // Waits this many frames before the op's next step.
 void Replay_Wait(u32 frames);
 

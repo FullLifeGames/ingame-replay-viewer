@@ -5,11 +5,8 @@
 
 /** A battle Black 2 does not follow live, with what the page needs to say why. */
 export type Refusal =
-  | { kind: 'level'; name: string; level: number }
-  | { kind: 'illusion'; name: string }
   | { kind: 'preview' }
   | { kind: 'gen'; gen: number }
-  | { kind: 'double' }
   | { kind: 'turn'; turn: number }
   | { kind: 'move'; id: string }
   | SpreadRefusal

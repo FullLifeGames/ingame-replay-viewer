@@ -250,3 +250,125 @@ REPLAY_TEST("The outro returns a Dynamaxed mon and hides its mark")
         EXPECT(GetIndicator(battler)->invisible);
     }
 }
+
+// #198: the redraw of the healthbox clears its name row and prints it again, so a redraw on a frame
+// that shows the box can show half a name (D10 of #146, replay_forms.c). DYNAMAX's switch-in draws
+// the whole box, mark included, before it slides in; DYNAMAX_END hides the box for one frame and
+// redraws it then.
+static void PlayDynamaxOnBothSides(void)
+{
+    ReplayStream_Dynamax(REPLAY_SIDE_NEAR);
+    ReplayStream_Dynamax(REPLAY_SIDE_FAR);
+}
+
+REPLAY_TEST("DYNAMAX redraws the healthbox only while it is hidden")
+{
+    STREAM
+    {
+        ReplayTest_WatchHealthboxes();
+        StartBattle();
+        PlayDynamaxOnBothSides();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(DYNAMAX_OP, REPLAY_SIDE_NEAR));
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(DYNAMAX_OP + 1, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(DYNAMAX_OP, REPLAY_SIDE_NEAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(DYNAMAX_OP + 1, REPLAY_SIDE_FAR));
+    }
+}
+
+REPLAY_TEST("DYNAMAX_END redraws the healthbox on a frame that hides it")
+{
+    STREAM
+    {
+        ReplayTest_WatchHealthboxes();
+        StartBattle();
+        PlayDynamaxOnBothSides();
+        ReplayStream_DynamaxEnd(REPLAY_SIDE_NEAR);
+        ReplayStream_DynamaxEnd(REPLAY_SIDE_FAR);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(DYNAMAX_OP + 2, REPLAY_SIDE_NEAR));
+        EXPECT(!ReplayTest_HealthboxDrawnWhileShown(DYNAMAX_OP + 3, REPLAY_SIDE_FAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(DYNAMAX_OP + 2, REPLAY_SIDE_NEAR));
+        EXPECT(ReplayTest_HealthboxDrawnWhileHidden(DYNAMAX_OP + 3, REPLAY_SIDE_FAR));
+        EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(DYNAMAX_OP + 2, REPLAY_SIDE_NEAR), 1);
+        EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(DYNAMAX_OP + 3, REPLAY_SIDE_FAR), 1);
+    }
+}
+
+REPLAY_TEST("The healthboxes show the Dynamax after DYNAMAX")
+{
+    STREAM
+    {
+        StartBattle();
+        PlayDynamaxOnBothSides();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        u32 side;
+
+        for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+        {
+            EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(side)]].invisible);
+            EXPECT(ReplayTest_ShowsIndicator(GetBattlerAtPosition(side), TAG_MISC_INDICATOR_PAL));
+            EXPECT(ReplayTest_IsHealthboxCurrent(side));
+        }
+    }
+}
+
+REPLAY_TEST("The healthboxes show Lv again after DYNAMAX_END")
+{
+    STREAM
+    {
+        StartBattle();
+        PlayDynamaxOnBothSides();
+        ReplayStream_DynamaxEnd(REPLAY_SIDE_NEAR);
+        ReplayStream_DynamaxEnd(REPLAY_SIDE_FAR);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        u32 side;
+
+        for (side = 0; side < REPLAY_STREAM_SIDE_COUNT; side++)
+        {
+            EXPECT(!gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(side)]].invisible);
+            EXPECT(GetIndicator(GetBattlerAtPosition(side))->invisible);
+            EXPECT(ReplayTest_IsHealthboxCurrent(side));
+        }
+    }
+}
+
+// The switch-in draws the box alone in these two as well: at a right position, and for a mon behind
+// a substitute.
+REPLAY_TEST("The healthboxes show the Dynamax in a double and behind a substitute")
+{
+    STREAM
+    {
+        ReplayStream_Double();
+        ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WYNAUT, 100);
+        ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WYNAUT, 100);
+        ReplayStream_Intro();
+        ReplayStream_SendOut(REPLAY_POSITION_FAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(REPLAY_POSITION_FAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(REPLAY_POSITION_NEAR_RIGHT, 1, 100, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(REPLAY_POSITION_NEAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_Volatile(REPLAY_POSITION_NEAR_RIGHT, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+        ReplayStream_Dynamax(REPLAY_POSITION_NEAR_RIGHT);
+        ReplayStream_Dynamax(REPLAY_POSITION_FAR_RIGHT);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT(ReplayTest_ShowsIndicator(GetBattlerAtPosition(REPLAY_POSITION_NEAR_RIGHT), TAG_MISC_INDICATOR_PAL));
+        EXPECT(ReplayTest_ShowsIndicator(GetBattlerAtPosition(REPLAY_POSITION_FAR_RIGHT), TAG_MISC_INDICATOR_PAL));
+        EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_POSITION_NEAR_RIGHT));
+        EXPECT(ReplayTest_IsHealthboxCurrent(REPLAY_POSITION_FAR_RIGHT));
+    }
+}

@@ -4,7 +4,8 @@
 // Android may end a tab; and the tab's own answer, which closes the game's menu. Each act on the
 // Showdown tab goes through its driver (gen5-live-practice-driver.ts), whichever client it is.
 import { SAID } from '../src/web/practice/live-said.ts'
-import { livePage, shot, waitFrames } from './gen5-live-page.ts'
+import { waitFrames } from './gen5-live-controls.ts'
+import { livePage, shot } from './gen5-live-page.ts'
 import type { PracticeScene } from './gen5-live-practice-picks.ts'
 import {
   leftMenu,
@@ -127,8 +128,13 @@ async function crashedScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
 }
 
 /** The Showdown tab answers first while the game's menu stands open: the page closes the menu and
- * hands out nothing. */
-async function showdownFirstScene(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
+ * hands out nothing. At a double's first menu that is the page's close by keys, as no message has
+ * told it the client's words yet. */
+async function answeredFirst(
+  ctx: PracticeCtx,
+  open: OpenMenu,
+  scene: 'firstClose' | 'showdownFirst',
+): Promise<void> {
   const live = livePage(ctx.p)
   const count = (await live.choices()).length
   const option = pick(ctx, open)
@@ -144,20 +150,25 @@ async function showdownFirstScene(ctx: PracticeCtx, open: OpenMenu): Promise<voi
   log(
     `${open.name}: the Showdown tab chose ${option.choice}; the page handed out ${String(handed)}`,
   )
-  if (handed === 0 && !stopped) ctx.seen.add('showdownFirst')
+  if (handed === 0 && !stopped) ctx.seen.add(scene)
   else miss(ctx, `${open.name}: the close ${stopped ? 'stopped the page' : 'handed out a choice'}`)
 }
+
+const showdownFirstScene = (ctx: PracticeCtx, open: OpenMenu) =>
+  answeredFirst(ctx, open, 'showdownFirst')
+const firstCloseScene = (ctx: PracticeCtx, open: OpenMenu) => answeredFirst(ctx, open, 'firstClose')
 
 const SCENES: Record<PracticeScene, (ctx: PracticeCtx, open: OpenMenu) => Promise<void>> = {
   reload: reloadScene,
   closed: closedScene,
   crashed: crashedScene,
   showdownFirst: showdownFirstScene,
+  firstClose: firstCloseScene,
 }
 
 /** Plays the scene due at the open menu, or the seeded pick when none is due. */
 export async function playMenu(ctx: PracticeCtx, open: OpenMenu): Promise<void> {
-  const scene = ctx.module.sceneDue(open.menu, ctx.battle?.turn() ?? 0, ctx.played)
+  const scene = ctx.module.sceneDue(open.menu, ctx.battle?.turn() ?? 0, ctx.played, open.request)
   if (scene === undefined) {
     await pickIn(ctx, open, pick(ctx, open))
     return

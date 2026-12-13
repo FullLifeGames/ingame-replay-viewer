@@ -175,9 +175,10 @@ describe('the words of the "Not shown" list', () => {
       ...Object.values(NOT_SHOWN_WORDS.dropped),
       ...Object.values(NOT_SHOWN_WORDS.fallback),
     ]
-    // W7-55 D1: the 15 reasons of DropReason and the 16 fallback kinds, 8 of Gen 3 and 11 of Gen 5
-    // with character, item and avatar in both; #142 brought Gen 5's `name`, #161 `avatar`.
-    expect(words).toHaveLength(31)
+    // W7-55 D1: the 15 reasons of DropReason and the 17 fallback kinds, 8 of Gen 3 and 12 of Gen 5
+    // with character, item and avatar in both; #142 brought Gen 5's `name`, #161 `avatar`, #199
+    // `disguise`.
+    expect(words).toHaveLength(32)
     expect(new Set(words).size).toBe(words.length)
     expect(words.filter((text) => /[\d:]/.test(text))).toEqual([])
     expect(words.filter((text) => !/^[a-z]/.test(text))).toEqual(['Team Preview'])

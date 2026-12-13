@@ -1,6 +1,6 @@
 // Battles of @pkmn/sim, Showdown's simulator, inside this process: no server and no connection.
 import { Battle, Dex, extractChannelMessages, PRNG } from '@pkmn/sim'
-import type { ID, PokemonSet } from '@pkmn/sim'
+import type { ID, Pokemon, PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../script/build'
@@ -10,11 +10,17 @@ import type { PlayerPick } from './answer'
 import { NO_BATTLE, receive } from './battle'
 import type { LiveBattle } from './battle'
 import { isStart, textsOf } from './testing'
+import { trueLog } from './true-log'
+import { truthAfter, truthOf } from './truth'
+import type { Truth } from './truth'
 
 const PLAYERS: readonly Player[] = ['p1', 'p2']
 const NAMES: Readonly<Record<Player, string>> = { p1: 'Alice', p2: 'Bob' }
 const FORMAT = 'gen5customgame'
 const NO_PREVIEW = `${FORMAT}@@@!Team Preview`
+
+/** How many battles each team of truth.ts's scenes plays whole. */
+const SEEDS = 20
 
 const SIX = Array.from({ length: 6 }, (_, slot) => slot)
 const MOVES = SIX.slice(0, 4).map((slot): PlayerPick => ({ kind: 'move', slot }))
@@ -37,8 +43,9 @@ function setOf(name: string, ability: string, moves: readonly string[]): Pokemon
 }
 
 /**
- * Six different species with moves each can learn, three of four of them doing damage. Two alike
- * that the log names the same way would be refused (AlikeRefusal, #171).
+ * Six different species with moves each can learn, three of four of them doing damage. Without the
+ * truth of truth.ts the battle script refuses two alike that the log names the same way
+ * (AlikeRefusal, #171).
  */
 function teamFrom(prng: PRNG): PokemonSet[] {
   const drawn = new Set<(typeof SPECIES)[number]>()
@@ -59,6 +66,8 @@ function teamFrom(prng: PRNG): PokemonSet[] {
 /** A simulated battle with what each player's connection receives. */
 class Simulated {
   readonly live: Record<Player, LiveBattle> = { p1: NO_BATTLE, p2: NO_BATTLE }
+  /** The first player's battle after each message, oldest first. */
+  readonly seen: LiveBattle[] = []
   readonly battle: Battle
   private requests = 0
 
@@ -77,8 +86,8 @@ class Simulated {
   private send(type: string, text: string) {
     if (type === 'update') {
       const messages = extractChannelMessages(text, [1, 2])
-      this.live.p1 = receive(this.live.p1, messages[1].join('\n'))
-      this.live.p2 = receive(this.live.p2, messages[2].join('\n'))
+      this.receive('p1', messages[1].join('\n'))
+      this.receive('p2', messages[2].join('\n'))
     }
     if (type === 'sideupdate') {
       const player = text.startsWith('p1') ? 'p1' : 'p2'
@@ -88,8 +97,13 @@ class Simulated {
           this.requests += 1
           return `${start},"rqid":${String(this.requests)}}`
         })
-      this.live[player] = receive(this.live[player], line)
+      this.receive(player, line)
     }
+  }
+
+  private receive(player: Player, text: string) {
+    this.live[player] = receive(this.live[player], text)
+    if (player === 'p1') this.seen.push(this.live.p1)
   }
 
   /** The player's answer to the open request: what `pick` gives, without sending it. */
@@ -155,6 +169,92 @@ describe.each([
       expect([...requests].sort()).toEqual(['move', 'switch', ...preview, 'wait'])
     },
   )
+})
+
+/** Which of its Pokémon the simulator sends in on the first player's side from now on, by their
+ * place in the party, the one in place first. */
+function sentIn({ battle }: Simulated): number[] {
+  const [side] = battle.sides
+  const party = [...side.pokemon]
+  const sent = side.active.map((pokemon) => party.indexOf(pokemon))
+  const add = battle.add.bind(battle)
+  battle.add = (...parts) => {
+    const [kind, pokemon, details] = parts
+    // The simulator adds the line whole first, its details a function, then once per player.
+    const whole = typeof details === 'function' && (kind === 'switch' || kind === 'drag')
+    const who = whole ? party.indexOf(pokemon as Pokemon) : -1
+    if (who !== -1) sent.push(who)
+    add(...parts)
+  }
+  return sent
+}
+
+/** The battle of `p1` against a drawn team, played whole by the seed `n`, with the truth after each
+ * message and the simulator's word on who came in. */
+function playedWhole(n: number, teamOf: (prng: PRNG) => PokemonSet[]) {
+  const prng = new PRNG(`${String(n)},1,1,1` as `${number},${number},${number},${number}`)
+  const game = new Simulated(FORMAT, { p1: teamOf(prng), p2: teamFrom(prng) })
+  for (const player of PLAYERS) game.battle.choose(player, 'team 1')
+  game.battle.sendUpdates()
+  let truth = truthOf(game.live.p1)
+  let heard = game.seen.length
+  let waits = 0
+  const sent = sentIn(game)
+  while (!game.battle.ended) {
+    for (const player of PLAYERS) decide(game, player, prng)
+    game.battle.sendUpdates()
+    for (const battle of game.seen.slice(heard)) {
+      const now = truthAfter(truth, battle)
+      if (now === undefined) waits += 1
+      truth = now ?? truth
+    }
+    heard = game.seen.length
+  }
+  return { log: game.live.p1.log, truth, sent, waits }
+}
+
+/** The idents of the near send-ins in the battle script of the true log. */
+function scripted(truth: Truth, log: string): (string | undefined)[] {
+  const { events, teams } = buildBattleScript(trueLog(truth, log).log, 'p1')
+  return events.flatMap((event) =>
+    event.kind === 'switchIn' && event.who.side === 'near'
+      ? [teams.near[event.who.index]?.name]
+      : [],
+  )
+}
+
+// Scene: the log names two alike by one name and a disguised Zoroark by another's. The simulator
+// knows which of its Pokémon stands in place.
+describe.each([
+  {
+    // The player's team without the Species Clause, as a custom game allows it.
+    team: 'two alike',
+    teamOf: (prng: PRNG) => {
+      const [first, second, third, fourth, ...rest] = teamFrom(prng)
+      if (!first || !second || !third || !fourth) throw new Error('the team is short')
+      const other = { ...first, moves: third.moves, evs: { ...first.evs, hp: 252 } }
+      return [second, first, other, fourth, ...rest]
+    },
+  },
+  {
+    team: 'a Zoroark',
+    teamOf: (prng: PRNG) => {
+      const zoroark = setOf('Zoroark', 'illusion', ['nightdaze', 'uturn', 'darkpulse', 'splash'])
+      const [lead, , ...rest] = teamFrom(prng).filter(({ species }) => species !== 'Zoroark')
+      return lead ? [lead, zoroark, ...rest] : []
+    },
+  },
+])('a whole battle of a team with $team', ({ teamOf }) => {
+  it('names each Pokémon the simulator sends in', { timeout: 60_000 }, () => {
+    let waited = 0
+    for (let n = 1; n <= SEEDS; n += 1) {
+      const { log, truth, sent, waits } = playedWhole(n, teamOf)
+      expect({ n, sendIns: truth.sendIns }).toEqual({ n, sendIns: sent })
+      expect(scripted(truth, log)).toEqual(sent.map((who) => truth.members[who]?.ident))
+      waited += waits
+    }
+    expect(waited).toBeGreaterThan(0)
+  })
 })
 
 describe.each(['icebeam', 'stealthrock'])('%s at a Zoroark that fainted in disguise', (move) => {

@@ -5,6 +5,8 @@ import type { Side } from '../src/script/types.ts'
 
 import { placedVerdict } from './rom-shot-placed.ts'
 import type { PlacedCheck } from './rom-shot-placed.ts'
+import { trainerVerdict } from './rom-shot-trainer.ts'
+import type { TrainerCheck } from './rom-shot-trainer.ts'
 
 export interface Frame {
   width: number
@@ -125,6 +127,7 @@ export type Check =
     }
   | { probe: 'balls'; shot: string; cells: readonly Region[]; colour: number; balls: number }
   | PlacedCheck
+  | TrainerCheck
   /** Every check must pass: a double shows one thing at several positions (#160). */
   | { probe: 'all'; checks: readonly Check[] }
 
@@ -299,6 +302,8 @@ function verdictOf(check: Check, frame: (name: string) => Frame): Verdict {
       return ballsVerdict(frame(check.shot), check)
     case 'placed':
       return placedVerdict(frame(check.before), frame(check.after), check)
+    case 'trainer':
+      return trainerVerdict(frame(check.before), frame(check.after), check)
     case 'all':
       return allVerdict(check.checks, frame)
   }

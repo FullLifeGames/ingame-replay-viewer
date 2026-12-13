@@ -1,14 +1,16 @@
 // Both parties of a live battle, fixed at its first menu (#177). The player's own Pokémon come
 // from Showdown's request, in its order: species and forme, nickname, gender, shininess, item,
 // ability, the four moves with their PP Ups, and the IVs, EVs and nature that give the request's
-// stats (live-spread.ts). The foe's come from Team Preview: the lead first, then the preview's
-// order, matched by base species, each with what the log shows of it by then. Black 2 refuses a
-// player's member below level 100 and one whose ability is Illusion, each by name (D4, D5). Pure.
-import type { StatsTable, TypeName } from '@pkmn/data'
+// stats (live-spread.ts). The foe's come from Team Preview: the leads first, then the preview's
+// order, matched by base species, each with what the log shows of it by then. A level below 100
+// takes its experience from the species' growth rate, and a Zoroark of the player's keeps Illusion,
+// by which the game disguises it itself (#199). Pure.
+import { type StatsTable, toID, type TypeName } from '@pkmn/data'
 import type { Protocol } from '@pkmn/protocol'
 
 import { monNameWords } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
+import { placeOf } from '../../script/places.ts'
 import type { Side } from '../../script/types.ts'
 import { type Gen5Fallback, inLineOrder } from './fallbacks.ts'
 import { fitName } from './font.ts'
@@ -16,16 +18,16 @@ import { solveSpread } from './live-spread.ts'
 import { baseSpecie, gen5, moveEntry } from './names.ts'
 import { maxPp, type PartyMon } from './party-mon.ts'
 import { revealedSets } from './revealed.ts'
-import { ILLUSION } from './ruled-set.ts'
-import { firstSwitchIns, partyMon, previewLine, type Shown, type Teams, unshown } from './teams.ts'
+import { partyMon, previewLine, type Shown, type Teams, unshown } from './teams.ts'
 import { LiveRefusalError } from './live-refusal.ts'
+import type { ReplayNumbers } from './replay.ts'
+import type { GrowthNumbers } from '../bw2-numbers.ts'
 
-/** More experience than any species needs for level 100. The game computes a party Pokémon's
- * level from it as the party list opens. */
-const FULL_EXP = 2_000_000
-
-/** The one level whose experience the backend writes (D4). */
-const LEVEL = 100
+/** The numbers a live battle's parties take: the font's characters and the growth tables. */
+export interface LiveNumbers {
+  font: ReplayNumbers['font']
+  growth: GrowthNumbers
+}
 /** The most PP Ups a move takes; Showdown gives each move as many. */
 const MOST_PP_UPS = 3
 
@@ -61,20 +63,16 @@ function hiddenPowerOf(moves: readonly string[], shown: readonly ActiveMove[]) {
   return power === undefined ? { type } : { type, power: Number(power) }
 }
 
-/** Throws by name on a member Black 2 cannot play live. */
-function checkOwn(mon: RequestMon, ability: string) {
-  if (mon.level < LEVEL) {
-    const refusal = { kind: 'level', name: mon.name, level: mon.level } as const
-    const level = String(mon.level)
-    throw new LiveRefusalError(
-      `a near member below level 100: ${mon.name} at level ${level}`,
-      refusal,
-    )
-  }
-  if (ability === ILLUSION) {
-    const refusal = { kind: 'illusion', name: mon.name } as const
-    throw new LiveRefusalError(`a near member with ${ILLUSION}: ${mon.name}`, refusal)
-  }
+/** The experience that gives `species` its level: the entry of its base species' rate at that
+ * level. The game computes a party Pokémon's level from it as the party list opens. Throws by name
+ * on a species or a rate the growth numbers lack. */
+function expOf(species: string, level: number, { rates, exp }: GrowthNumbers): number {
+  const base = baseSpecie(species).name
+  const rate = rates[toID(base)]
+  const found = rate === undefined ? undefined : exp[rate]?.[level]
+  if (found === undefined)
+    throw new Error(`the growth numbers give ${base} no experience at its level`)
+  return found
 }
 
 /** The item and the gender of `mon` as a party member takes them: none for no item, and none
@@ -88,9 +86,12 @@ function itemAndGender({ item, gender }: RequestMon): Pick<PartyMon, 'item' | 'g
 }
 
 /** The player's member `mon`, with its moves in place when it is `active`. */
-function ownMon(mon: RequestMon, active: Protocol.Request.ActivePokemon | null | undefined) {
+function ownMon(
+  mon: RequestMon,
+  active: Protocol.Request.ActivePokemon | null | undefined,
+  growth: GrowthNumbers,
+) {
   const ability = gen5.abilities.get(mon.baseAbility)?.name ?? mon.baseAbility
-  checkOwn(mon, ability)
   const species = mon.speciesForme
   const moves = mon.moves.map((id) => moveOf(id).name)
   const shown = active?.moves ?? []
@@ -108,7 +109,11 @@ function ownMon(mon: RequestMon, active: Protocol.Request.ActivePokemon | null |
     nature: spread.nature,
     ability,
     moves,
-    own: { ...spread, exp: FULL_EXP, ppUps: moves.map((name, i) => ppUpsOf(name, shown[i])) },
+    own: {
+      ...spread,
+      exp: expOf(species, mon.level, growth),
+      ppUps: moves.map((name, i) => ppUpsOf(name, shown[i])),
+    },
   }
   return own
 }
@@ -127,11 +132,12 @@ function lineOf(script: BattleScript, side: Side, species: string): number {
 }
 
 /** The player's party in the request's order, each name fitted to the font. */
-function nearParty(script: BattleScript, request: Protocol.MoveRequest, chars: string) {
+function nearParty(script: BattleScript, request: Protocol.MoveRequest, numbers: LiveNumbers) {
+  const { chars } = numbers.font
   const fallbacks: Gen5Fallback[] = []
   const lines: number[] = []
   const mons = request.side.pokemon.map((mon, i) => {
-    const own = ownMon(mon, request.active[i])
+    const own = ownMon(mon, request.active[i], numbers.growth)
     const line = lineOf(script, 'near', own.species)
     const fit = fitName(own.name, chars, { line, what: monNameWords(own.species) })
     fallbacks.push(...fit.fallbacks)
@@ -141,22 +147,38 @@ function nearParty(script: BattleScript, request: Protocol.MoveRequest, chars: s
   return { mons, lines, fallbacks }
 }
 
-/** The foe's members in live order: the lead as it came in, then the rest in Team Preview's
- * order, as it shows them. The lead leaves the preview's list by its base species. */
+/** The foe's leads, one in a single and two in a double, the left one first: the team index of each
+ * place's first send-in, and its line. */
+function farLeads(script: BattleScript): { index: number; line: number }[] {
+  const leads = new Map<number, { index: number; line: number }>()
+  for (const event of script.events) {
+    if (event.kind !== 'switchIn' || event.who.side !== 'far') continue
+    const place = placeOf(event.who)
+    if (!leads.has(place)) leads.set(place, { index: event.who.index, line: event.line })
+  }
+  return [...leads].sort(([a], [b]) => a - b).map(([, lead]) => lead)
+}
+
+/** The foe's members in live order: the leads as they came in, then the rest in Team Preview's
+ * order, as it shows them. A lead leaves the preview's list by its base species. */
 function farShown(script: BattleScript): Shown[] {
   const preview = script.preview?.far
   if (preview === undefined) {
     throw new LiveRefusalError('a live battle with no Team Preview', { kind: 'preview' })
   }
-  const [lead] = [...firstSwitchIns(script, 'far')].sort(([, a], [, b]) => a - b)
-  const member = lead && script.teams.far[lead[0]]
-  if (lead === undefined || member === undefined) throw new Error('the log shows no far lead yet')
-  const set = revealedSets(script).sets.far[lead[0]] ?? { moves: [] }
-  const base = baseSpecie(member.species).name
-  const at = preview.findIndex((one) => baseSpecie(one.species).name === base)
-  const rest = preview.filter((_, i) => i !== at)
+  const rest = [...preview]
+  const { far: sets } = revealedSets(script).sets
+  const leads = farLeads(script).flatMap(({ index, line }): Shown[] => {
+    const member = script.teams.far[index]
+    if (member === undefined) return []
+    const base = baseSpecie(member.species).name
+    const at = rest.findIndex((one) => baseSpecie(one.species).name === base)
+    if (at !== -1) rest.splice(at, 1)
+    return [{ member, set: sets[index] ?? { moves: [] }, side: 'far', line }]
+  })
+  if (leads.length === 0) throw new Error('the log shows no far lead yet')
   return [
-    { member, set, side: 'far', line: lead[1] },
+    ...leads,
     ...rest.map((one) => unshown(script, 'far', { member: one, set: { moves: [] } })),
   ]
 }
@@ -168,10 +190,11 @@ function farShown(script: BattleScript): Shown[] {
 export function liveTeams(
   script: BattleScript,
   request: Protocol.MoveRequest,
-  chars: string,
+  numbers: LiveNumbers,
 ): Teams {
+  const chars = numbers.font.chars
   const shown = farShown(script)
-  const near = nearParty(script, request, chars)
+  const near = nearParty(script, request, numbers)
   const fallbacks: Gen5Fallback[] = [...near.fallbacks]
   const far = shown.map((one) => {
     const made = partyMon(one, chars, script.gen, 'revealed')

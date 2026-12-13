@@ -1,4 +1,4 @@
-{"length":6244,"crc32":"a87e4900","trainers":{"near":{"name":"GSCKING","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"denyro","trainerPic":2,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":135,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Jolteon"},{"species":68,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Machamp"},{"species":200,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Misdreavus"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Charizard"}],"far":[{"species":243,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Raikou"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":227,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Skarmory"},{"species":91,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Cloyster"},null]}}
+{"length":6256,"crc32":"4b1aa4a4","trainers":{"near":{"name":"GSCKING","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"denyro","trainerPic":2,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":135,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Jolteon"},{"species":68,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Machamp"},{"species":200,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Misdreavus"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Charizard"}],"far":[{"species":243,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Raikou"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":227,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Skarmory"},{"species":91,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Cloyster"},null]}}
 {"line":22,"op":"intro"}
 {"line":22,"op":"print","text":"You are challenged by denyro!"}
 {"line":24,"op":"print","text":"denyro sent out Raikou!"}
@@ -178,6 +178,7 @@
 {"line":153,"op":"move","user":"near","target":"far","move":109,"animTurn":0}
 {"line":154,"op":"print","text":"The opposing Skarmory became confused!"}
 {"line":155,"op":"print","text":"The opposing Skarmory is confused!"}
+{"line":155,"op":"anim","side":"far","anim":"confusion"}
 {"line":156,"op":"print","text":"It hurt itself in its confusion!"}
 {"line":156,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":156,"op":"hp","side":"far","hp":93}
@@ -186,6 +187,7 @@
 {"line":162,"op":"move","user":"near","target":"near","move":195,"animTurn":0}
 {"line":165,"op":"print","text":"All Pokémon that heard the song will faint in three turns!"}
 {"line":166,"op":"print","text":"The opposing Skarmory is confused!"}
+{"line":166,"op":"anim","side":"far","anim":"confusion"}
 {"line":167,"op":"print","text":"The opposing Skarmory used Whirlwind!"}
 {"line":167,"op":"move","user":"far","target":"near","move":18,"animTurn":0}
 {"line":168,"op":"withdraw","side":"near"}
@@ -194,6 +196,7 @@
 {"line":170,"op":"print","text":"The opposing Skarmory's perish count fell to 3!"}
 {"line":172,"op":"turn","number":15}
 {"line":175,"op":"print","text":"The opposing Skarmory is confused!"}
+{"line":175,"op":"anim","side":"far","anim":"confusion"}
 {"line":176,"op":"print","text":"The opposing Skarmory used Thief!"}
 {"line":176,"op":"move","user":"far","target":"near","move":168,"animTurn":0}
 {"line":177,"op":"hit","side":"near","effectiveness":"normal"}

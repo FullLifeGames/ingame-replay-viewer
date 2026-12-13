@@ -14,8 +14,17 @@ import type { Menu } from '../src/gen5/menu.ts'
 import type { ShowdownTab } from './gen5-live-practice-driver.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
-import { livePage, partyCheck, pressKeys, shot, waitFrames } from './gen5-live-page.ts'
-import { recoverControls, stallWatch, tapPick } from './gen5-live-practice-controls.ts'
+import {
+  coveredMiss,
+  type Input,
+  pressKeys,
+  recoverControls,
+  stallWatch,
+  tapPick,
+  waitFrames,
+} from './gen5-live-controls.ts'
+import { livePage, partyCheck, shot } from './gen5-live-page.ts'
+import { doubleIn, doubleRetry } from './gen5-live-practice-double.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 import { log, logSave } from './gen5-page.ts'
@@ -195,28 +204,40 @@ const byTouch = (ctx: PracticeCtx, menu: Menu) =>
   ctx.touch === true || menu !== 'turn' || ctx.menus % 3 === 0
 
 /** Taps `pick` in `menu`; gives the taps' targets and what the canvas got of them. */
-async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<string> {
+async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<Input> {
   ctx.touch = false
   const taps = tapsOf(menu, pick)
   ctx.taps += taps.length
   const before = await pageTouch(ctx.p)
-  const hits = await tapPick(ctx.p, taps)
-  return `taps ${hits.join(', ')}; ${pressLine(before, await pageTouch(ctx.p), taps.length)}`
+  const { hits, covered } = await tapPick(ctx.p, taps)
+  const line = pressLine(before, await pageTouch(ctx.p), taps.length)
+  return { by: `taps ${hits.join(', ')}; ${line}`, covered }
 }
 
-/** Picks `pick` in `menu` by keys or taps, with the game's lower screen in view. */
-async function input(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<string> {
+/** Picks `option` in the open menu by keys or taps, with the game's lower screen in view: a
+ * double's presses for both Pokémon, or a single's pick. */
+async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Promise<Input> {
+  const { menu } = open
+  const pick = option.game
   await ctx.p
     .locator('#game canvas')
     .first()
     .evaluate((canvas) => {
       ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
     })
+  if (option.double !== undefined) return doubleIn(ctx, open, option.double)
   if (byTouch(ctx, menu)) return tapIn(ctx, menu, pick)
-  const keys = keysOf(menu, pick)
+  const keys = keysOf(pick)
   ctx.keys += keys.length
   await pressKeys(ctx.p, keys)
-  return `keys ${keys.join(' ')}`
+  return { by: `keys ${keys.join(' ')}` }
+}
+
+/** Picks `option` by taps once more: a double's presses go by touch, and a single's party list
+ * always does. */
+async function inputByTouch(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option) {
+  ctx.touch = true
+  return input(ctx, open, option)
 }
 
 /** The page's next choice after `count`, within ANSWER_FRAMES; throws when the frames stand
@@ -235,24 +256,41 @@ async function choiceAfter(ctx: PracticeCtx, count: number): Promise<LiveChoice 
   }
 }
 
+/** The keys back to the first screen and the keys of the pick once more, after an input that
+ * led nowhere. */
+const retryOf = ({ menu }: OpenMenu, { game, double }: Picks.Option) =>
+  double === undefined ? { back: BACK_KEYS, keys: keysOf(game) } : doubleRetry(menu, double)
+
 /** Picks `option` in the open menu and compares the page's choice with it; once more by keys
  * after BACK_KEYS when the first input led nowhere, which counts as a miss. When the keys give
  * no choice either, the game stands somewhere the run does not know: it stops with the reason,
  * since asking the same menu again would only repeat it. EmulatorJS's own controls are closed
- * before each input (gen5-live-practice-controls.ts). */
+ * before each input (gen5-live-controls.ts). */
 export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option) {
   const count = (await livePage(ctx.p).choices()).length
   const wanted = `${option.choice}|${String(open.rqid)}`
   await recoverControls(ctx.p, open.name)
-  const by = await input(ctx, open.menu, option.game)
+  const first = await input(ctx, open, option)
+  const by = first.by
   const left = Math.round((ctx.deadline - Date.now()) / 60_000)
   log(`${open.name}: ${option.choice} by ${by} (${String(left)} min left)`)
-  let got = await choiceAfter(ctx, count)
+  let got = first.covered === undefined ? await choiceAfter(ctx, count) : undefined
   if (got === undefined) {
-    miss(ctx, `${open.name}: no choice after the ${by}; keys once more`)
+    miss(
+      ctx,
+      first.covered === undefined
+        ? `${open.name}: no choice after the ${by}; keys once more`
+        : coveredMiss(open.name, first.covered),
+    )
     await recoverControls(ctx.p, `${open.name}, keys once more`)
-    await pressKeys(ctx.p, open.menu === 'turn' ? BACK_KEYS : ['B'])
-    await pressKeys(ctx.p, keysOf(open.menu, option.game))
+    const retry = retryOf(open, option)
+    await pressKeys(ctx.p, retry.back)
+    // Again by the other input: a party list always by taps (a key chain from an open page
+    // starts from an unknown place), a double's turn menu by the one it did not use.
+    if (option.double !== undefined) {
+      await doubleIn(ctx, open, option.double, open.menu !== 'turn' || by.startsWith('keys'))
+    } else if (open.menu === 'turn') await pressKeys(ctx.p, retry.keys)
+    else await inputByTouch(ctx, open, option)
     got = await choiceAfter(ctx, count)
   }
   if (got === undefined)
@@ -265,10 +303,12 @@ export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Opt
 /** Waits until the page left the menu of `rqid`; false when it stopped or the deadline passed. */
 export async function leftMenu(ctx: PracticeCtx, rqid: number): Promise<boolean> {
   const live = livePage(ctx.p)
+  const watch = stallWatch(ctx.p)
   for (;;) {
     const now = await live.progress()
     if (now?.phase === 'stopped' || Date.now() > ctx.deadline) return false
     if (now?.phase !== 'menu' || now.rqid !== rqid) return true
+    await watch.look(await live.frames())
     await pause(LOOK_MS)
   }
 }
