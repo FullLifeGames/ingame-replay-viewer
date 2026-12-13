@@ -73,10 +73,7 @@ describe('a team member whose forme changed for good', () => {
     )
 
     expect(speciesIn(script, 'far')).toEqual(['Groudon'])
-    expect(primalLines.map((line) => droppedAs(script, line))).toEqual([
-      'unsupported',
-      'unsupported',
-    ])
+    expect(primalLines.map((line) => droppedAs(script, line))).toEqual([undefined, 'state'])
   })
 
   it('keeps the species of a Palafin that comes back as Palafin-Hero', () => {
