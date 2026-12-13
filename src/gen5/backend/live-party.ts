@@ -2,9 +2,9 @@
 // from Showdown's request, in its order: species and forme, nickname, gender, shininess, item,
 // ability, the four moves with their PP Ups, and the IVs, EVs and nature that give the request's
 // stats (live-spread.ts). The foe's come from Team Preview: the lead first, then the preview's
-// order, matched by base species, each with what the log shows of it by then. Black 2 refuses a
-// player's member whose ability is Illusion by name (D5); a level below 100 takes its experience from
-// the species' growth rate (#199). Pure.
+// order, matched by base species, each with what the log shows of it by then. A level below 100
+// takes its experience from the species' growth rate, and a Zoroark of the player's keeps Illusion,
+// by which the game disguises it itself (#199). Pure.
 import { type StatsTable, toID, type TypeName } from '@pkmn/data'
 import type { Protocol } from '@pkmn/protocol'
 
@@ -17,7 +17,6 @@ import { solveSpread } from './live-spread.ts'
 import { baseSpecie, gen5, moveEntry } from './names.ts'
 import { maxPp, type PartyMon } from './party-mon.ts'
 import { revealedSets } from './revealed.ts'
-import { ILLUSION } from './ruled-set.ts'
 import { firstSwitchIns, partyMon, previewLine, type Shown, type Teams, unshown } from './teams.ts'
 import { LiveRefusalError } from './live-refusal.ts'
 import type { ReplayNumbers } from './replay.ts'
@@ -75,14 +74,6 @@ function expOf(species: string, level: number, { rates, exp }: GrowthNumbers): n
   return found
 }
 
-/** Throws by name on a member Black 2 cannot play live. */
-function checkOwn(mon: RequestMon, ability: string) {
-  if (ability === ILLUSION) {
-    const refusal = { kind: 'illusion', name: mon.name } as const
-    throw new LiveRefusalError(`a near member with ${ILLUSION}: ${mon.name}`, refusal)
-  }
-}
-
 /** The item and the gender of `mon` as a party member takes them: none for no item, and none
  * for a genderless Pokémon. */
 function itemAndGender({ item, gender }: RequestMon): Pick<PartyMon, 'item' | 'gender'> {
@@ -100,7 +91,6 @@ function ownMon(
   growth: GrowthNumbers,
 ) {
   const ability = gen5.abilities.get(mon.baseAbility)?.name ?? mon.baseAbility
-  checkOwn(mon, ability)
   const species = mon.speciesForme
   const moves = mon.moves.map((id) => moveOf(id).name)
   const shown = active?.moves ?? []

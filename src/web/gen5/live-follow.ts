@@ -1,7 +1,10 @@
 // The battle as live play on the Gen 5 page follows it (#177): the server's messages kept as a
 // running battle, the start fixed once the battle is ready, and the Gen 5 replay built again
-// whenever the log changed (W8-38). The blocks a build adds wait until a round takes them; a
-// played or waiting block that a later build changes throws by name (newBlocks).
+// whenever the log changed (W8-38). The log goes into each build by the real names of the player's
+// own side (../../live/truth.ts, #199): where it leaves more than one answer to who came in, the
+// build waits for the request that follows it, or for the battle's end. The blocks a build adds
+// wait until a round takes them; a played or waiting block that a later build changes throws by
+// name (newBlocks).
 import {
   buildLiveReplay,
   type LiveStart,
@@ -13,6 +16,8 @@ import { clientOf, monIdOf } from '../../gen5/backend/slots.ts'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { liveReady, nearParty } from '../../gen5/live-round.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
+import { trueLog } from '../../live/true-log.ts'
+import { type Truth, truthAfter, truthOf } from '../../live/truth.ts'
 import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript } from '../../script/events.ts'
 
@@ -25,45 +30,47 @@ export class LiveFollow {
   private room = ''
   private start: LiveStart | undefined
   private script: BattleScript | undefined
+  private truth: Truth | undefined
+  /** The log of the latest build. */
+  private built = ''
   private played: Gen5Block[] = []
   private pending: Gen5Block[] = []
 
-  /** Keeps one message of the server and gives the battle before it. */
-  receive(room: string, text: string): LiveBattle {
-    const before = this.battle
+  /** Keeps one message of the server. */
+  receive(room: string, text: string): void {
     this.room = room
-    this.battle = receive(before, text)
-    return before
+    this.battle = receive(this.battle, text)
   }
 
-  /** Takes the battle a reloaded Showdown tab sent again in place of the one kept, and gives the
-   * battle before it. */
-  rejoin(room: string, battle: LiveBattle): LiveBattle {
-    const before = this.battle
+  /** Takes the battle a reloaded Showdown tab sent again in place of the one kept. Who came in so
+   * far stays settled. */
+  rejoin(room: string, battle: LiveBattle): void {
     this.room = room
     this.battle = battle
-    return before
   }
 
-  /** Fixes the start once the battle is ready, then builds again whenever the log changed since
-   * `before`. Throws by name as the backend does. */
-  follow(before: LiveBattle, numbers: ReplayNumbers): void {
+  /** Fixes the start once the battle is ready, then builds again whenever the log changed and it
+   * or the request says who came in. Throws by name as the truth and the backend do. */
+  follow(numbers: ReplayNumbers): void {
     const { battle } = this
-    if (this.start !== undefined) {
-      if (battle.log !== before.log) this.build(numbers)
-      return
-    }
-    if (!liveReady(battle) || battle.request?.requestType !== 'move') return
-    const script = buildBattleScript(battle.log, battle.player)
-    this.start = liveStart(script, battle.request, numbers, this.room)
-    this.build(numbers)
+    if (this.truth === undefined && !liveReady(battle)) return
+    const truth = this.truth === undefined ? truthOf(battle) : truthAfter(this.truth, battle)
+    if (truth === undefined) return
+    this.truth = truth
+    if (battle.log !== this.built) this.build(truth, numbers)
   }
 
-  private build(numbers: ReplayNumbers): void {
+  private build(truth: Truth, numbers: ReplayNumbers): void {
+    const { log, player, request } = this.battle
+    const { log: named, poses } = trueLog(truth, log)
+    const script = buildBattleScript(named, player)
+    if (request?.requestType === 'move') {
+      this.start ??= liveStart(script, request, numbers, this.room)
+    }
     if (this.start === undefined) return
     this.builds += 1
-    const script = buildBattleScript(this.battle.log, this.battle.player)
-    this.replay = buildLiveReplay(script, numbers, this.start)
+    this.built = log
+    this.replay = buildLiveReplay(script, numbers, this.start, poses)
     this.script = script
     this.pending.push(...newBlocks([...this.played, ...this.pending], this.replay.blocks))
   }

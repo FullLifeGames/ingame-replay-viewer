@@ -49,7 +49,6 @@ export const OUR_PARTS: OurParts = {
   "a page that the log's lines fill": ['replay-plan.ts blockSteps print'],
   "what Showdown's request shows of a player's own Pokémon, and the EVs any Pokémon holds at most":
     [
-      'backend/live-party.ts checkOwn mon.name',
       'backend/live-party.ts expOf baseSpecie(species).name',
       'backend/live-party.ts hiddenPowerOf id',
       'backend/live-party.ts hiddenPowerOf moves[at]',
@@ -136,7 +135,6 @@ export const OUR_PARTS: OurParts = {
   ],
   "a live battle's refusal by its kind, with a name, a stat and a move ID of the request, the log's generation or turn, or a member and Hidden Power's type that no spread gives, which the page words":
     [
-      "backend/live-party.ts checkOwn { kind: 'illusion', name: mon.name }",
       "backend/live-party.ts farShown { kind: 'preview' }",
       "backend/live-party.ts moveOf { kind: 'move', id }",
       'backend/live-refusal.ts module message',
@@ -171,7 +169,12 @@ export const OUR_PARTS: OurParts = {
     'backend/live-party.ts nearParty own.species',
     'backend/live-party.ts ownMon mon.speciesForme',
     'backend/live-party.ts ownMon name',
-    'backend/live-replay.ts orderOf species',
+    'backend/live-replay.ts farOrder species',
+    'backend/live-replay.ts isSame mon.speciesForme',
+    'backend/live-replay.ts isSame species',
+    'backend/live-replay.ts module mon.speciesForme',
+    'backend/live-replay.ts module species',
+    'backend/live-replay.ts nearOrder own.mon.speciesForme',
     'backend/live-spread.ts noSpread gen5.stats.display(stat)',
     'backend/live-spread.ts pairsOf want.species',
     'backend/conditions.ts encoreOrTaunt last',

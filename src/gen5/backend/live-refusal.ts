@@ -5,7 +5,6 @@
 
 /** A battle Black 2 does not follow live, with what the page needs to say why. */
 export type Refusal =
-  | { kind: 'illusion'; name: string }
   | { kind: 'preview' }
   | { kind: 'gen'; gen: number }
   | { kind: 'double' }

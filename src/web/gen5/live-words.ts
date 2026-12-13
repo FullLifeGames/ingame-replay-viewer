@@ -38,8 +38,6 @@ function spreadWhy({ who, stat, hiddenPower }: SpreadRefusal): string {
 export function refusedLine(refusal: Refusal): string {
   const play = 'Play it in your Showdown tab.'
   switch (refusal.kind) {
-    case 'illusion':
-      return `Black 2 cannot follow ${refusal.name}: Illusion hides it in the log. ${play}`
     case 'preview':
       return `Black 2 plays battles with Team Preview only. ${play}`
     case 'gen':

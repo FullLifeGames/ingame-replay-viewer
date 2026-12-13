@@ -2,10 +2,12 @@ import { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
 import { NO_BATTLE } from '../live/battle'
+import { trueLog } from '../live/true-log'
+import { truthOf } from '../live/truth'
 import { buildBattleScript } from '../script/build'
 import { playStopOf } from './backend/live-refusal'
 import { liveStart } from './backend/live-replay'
-import { LIVE_TEAMS, startedBattle } from './backend/live-testing'
+import { LIVE_TEAMS, setOf, startedBattle } from './backend/live-testing'
 import { baseSpecie, gen5Move } from './backend/names'
 import { REPLAY_NUMBERS } from './backend/replay.fixtures'
 import { liveAnswer, liveReady, menuOf, nearParty, pickOf, ppCommands } from './live-round'
@@ -162,6 +164,27 @@ describe('ppCommands', () => {
     const locked = request({ active: [{ moves: [{ move: 'Outrage', id: 'outrage' }] }] })
     expect(ppCommands(locked, 9)).toEqual([])
     expect(ppCommands(request({ forceSwitch: [true] }), 9)).toEqual([])
+  })
+})
+
+// Scene: the player's Zoroark leads as Dragonite. Black 2's menus hold Zoroark's own moves and its
+// party list Zoroark itself, as the request does (#199).
+describe('a Zoroark of the player’s in front', () => {
+  const fox = setOf('Zoroark', ['Night Daze', 'U-turn'], { ability: 'Illusion' })
+  const p1 = [fox, setOf('Skarmory', ['Roost']), setOf('Dragonite', ['Roost'])]
+  const { live, request: first } = startedBattle({ p1, p2: LIVE_TEAMS.p2 })
+  const script = buildBattleScript(trueLog(truthOf(live), live.log).log, 'p1')
+  const held = nearParty(script, liveStart(script, first, REPLAY_NUMBERS, 'battle-gen5-1')).species
+
+  it('answers its move and a switch to the Pokémon it poses as', () => {
+    expect(live.log).toContain('|switch|p1a: Dragonite|')
+    expect(held).toEqual(['Zoroark', 'Skarmory', 'Dragonite'])
+    expect(liveAnswer(first, move('U-turn'), held)).toEqual({
+      choice: `move 2|${String(first.rqid)}`,
+    })
+    expect(liveAnswer(first, { kind: 'switch', slot: 2, place: 0 }, held)).toEqual({
+      choice: `switch 3|${String(first.rqid)}`,
+    })
   })
 })
 

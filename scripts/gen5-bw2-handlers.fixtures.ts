@@ -250,6 +250,10 @@ void HandlerTrace(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *wor
     BattleHandler_StrSetup(&param->string, 6, 86);
 }
 
+void CommonIllusionBreak(BattleEventItem *item, BtlServerFlow *flow, u8 monId) {
+    BattleHandler_StrSetup(&param->string, 6, 127);
+}
+
 void HandlerClearBodyGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     CommonStatDropGuardFixed(96, flow, monId, work);
 }

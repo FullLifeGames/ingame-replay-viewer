@@ -7,14 +7,16 @@
 // (D12). Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
+import { type Member, membersOf } from '../../live/truth.ts'
 import type { BattleScript } from '../../script/events.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
 import { logLines } from '../../script/lines.ts'
-import type { Side } from '../../script/types.ts'
+import type { TeamMember } from '../../script/types.ts'
 import { shownAbilities } from './live-abilities.ts'
 import { type LiveNumbers, liveTeams } from './live-party.ts'
 import { LiveRefusalError } from './live-refusal.ts'
 import { baseSpecie } from './names.ts'
+import { ownIllusion } from './own-illusion.ts'
 import type { PartyMon } from './party-mon.ts'
 import { type Gen5Block, type Gen5Replay, replayOf, type ReplayNumbers } from './replay.ts'
 import type { PartyStart } from './slots.ts'
@@ -24,26 +26,73 @@ import type { Teams } from './teams.ts'
 const LIVE_GEN = 5
 
 /** What a live battle fixes at its first menu: the battle room's ID, which picks the background,
- * both parties with their fallbacks, and how the parties start. */
+ * both parties with their fallbacks, the player's members as the request lists them, and how the
+ * parties start. The player's order there is the one the log shows by then (`partiesAt`). */
 export interface LiveStart {
   readonly id: string
   readonly teams: Teams
+  readonly members: readonly Member[]
   readonly parties: PartyStart
 }
 
-/** The team index of each member of `party` on `side`, matched by base species in team order;
+const baseOf = (species: string): string => baseSpecie(species).name
+
+/** The team index of each member of the far `party`, matched by base species in team order;
  * throws by name on a member the log's team lacks. */
-function orderOf(script: BattleScript, side: Side, party: readonly PartyMon[]): number[] {
-  const left: (string | undefined)[] = script.teams[side].map(
-    ({ species }) => baseSpecie(species).name,
-  )
+function farOrder(script: BattleScript, party: readonly PartyMon[]): number[] {
+  const left: (string | undefined)[] = script.teams.far.map(({ species }) => baseOf(species))
   return party.map(({ species }) => {
-    const index = left.indexOf(baseSpecie(species).name)
-    if (index === -1) throw new Error(`the log’s ${side} team holds no ${species}`)
+    const index = left.indexOf(baseOf(species))
+    if (index === -1) throw new Error(`the log’s far team holds no ${species}`)
     left[index] = undefined
     return index
   })
 }
+
+/** How a member of the log's near team matches one of the player's, the surest way first. A member
+ * the log has not sent in yet has only what Team Preview shows, its gender and its level among it;
+ * one that came in has the name the true log gives it (true-log.ts). */
+const isSame = ({ mon }: Member, { species, gender, level }: TeamMember): boolean =>
+  baseOf(mon.speciesForme) === baseOf(species) &&
+  (mon.gender === 'N' ? undefined : mon.gender) === gender &&
+  mon.level === level
+const MATCHES: readonly ((own: Member, shown: TeamMember) => boolean)[] = [
+  (own, shown) => own.ident === shown.name && isSame(own, shown),
+  isSame,
+  ({ mon }, { species }) => baseOf(mon.speciesForme) === baseOf(species),
+]
+
+/** The team index of each of the player's `members` in `script`. Two alike that the log has not
+ * sent in yet look the same there; the first one that comes in takes the first place, and no event
+ * names the other before. Throws by name on a member the log's team lacks. */
+function nearOrder(script: BattleScript, members: readonly Member[]): number[] {
+  const { near } = script.teams
+  const order = new Map<Member, number>()
+  const taken = new Set<number>()
+  for (const matches of MATCHES) {
+    for (const own of members.filter((one) => !order.has(one))) {
+      const index = near.findIndex((shown, at) => !taken.has(at) && matches(own, shown))
+      if (index === -1) continue
+      order.set(own, index)
+      taken.add(index)
+    }
+  }
+  return members.map((own) => {
+    const index = order.get(own)
+    if (index === undefined) throw new Error(`the log’s near team holds no ${own.mon.speciesForme}`)
+    return index
+  })
+}
+
+/** How the parties of a live battle's `start` stand in `script`'s teams: two alike take their
+ * places in the log's team as they come in, so the near order follows the script. */
+export const partiesAt = (
+  script: BattleScript,
+  { parties, members }: Pick<LiveStart, 'parties' | 'members'>,
+): PartyStart => ({
+  ...parties,
+  order: { near: nearOrder(script, members), far: parties.order.far },
+})
 
 /** The turn a battle script stands at: its last turn line's number, 0 before turn 1. */
 const turnOf = ({ events }: BattleScript): number =>
@@ -68,32 +117,41 @@ export function liveStart(
   if (turn > 1)
     throw new LiveRefusalError(`a live battle at turn ${String(turn)}`, { kind: 'turn', turn })
   const teams = liveTeams(script, request, numbers)
-  const { near, far } = teams.parties
+  const { far } = teams.parties
+  const members = membersOf(request.side.pokemon)
   return {
     id,
     teams,
+    members,
     parties: {
-      order: { near: orderOf(script, 'near', near), far: orderOf(script, 'far', far) },
+      order: { near: nearOrder(script, members), far: farOrder(script, far) },
       maxHp: { near: request.side.pokemon.map(({ maxhp }) => maxhp), far: far.map(() => HP_SCALE) },
     },
   }
 }
 
+/** No send-in under another's name. */
+const NO_POSES: ReadonlyMap<number, string> = new Map()
+
 /** The Gen 5 replay of a live battle's script so far, on the parties of its `start`; a foe's
  * Pokémon that holds no ability there takes the one the log shows before its first pop-up
- * (live-abilities.ts). Throws by name as the replay's body does (replay.ts). */
+ * (live-abilities.ts). `script` is the true log's, and `poses` the names Showdown shows the
+ * player's own Zoroark by (true-log.ts). Throws by name as the replay's body does (replay.ts). */
 export function buildLiveReplay(
   script: BattleScript,
   numbers: ReplayNumbers,
   start: LiveStart,
+  poses: ReadonlyMap<number, string> = NO_POSES,
 ): Gen5Replay {
-  const { far } = start.teams.parties
+  const { teams, members } = start
+  const parties = partiesAt(script, start)
+  const { illusions, rows } = ownIllusion(script, parties.order.near, { members, poses })
   return replayOf(script, numbers, {
     id: start.id,
-    teams: start.teams,
-    leads: [],
-    start: start.parties,
-    abilities: shownAbilities(script, far, start.parties, numbers.battle),
+    teams,
+    rows,
+    start: { ...parties, illusions },
+    abilities: shownAbilities(script, teams.parties.far, parties, numbers.battle),
   })
 }
 

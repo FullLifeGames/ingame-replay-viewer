@@ -108,7 +108,7 @@ class LivePlayer {
     this.files = files
     this.deps.say(LIVE_WAITING)
     this.guarded(() => {
-      this.battle.follow(this.battle.battle, files.numbers)
+      this.battle.follow(files.numbers)
     })
     return this.stopped === undefined
   }
@@ -120,28 +120,29 @@ class LivePlayer {
 
   receive(room: string, text: string): void {
     if (this.stopped !== undefined) return
-    const before = this.battle.receive(room, text)
+    this.battle.receive(room, text)
     const { error } = this.battle.battle
     if (error !== undefined && text.split('\n').includes(`|error|${error}`)) {
       this.print = showdownLine(error)
       this.answeredRqid = undefined
     }
-    this.follow(before)
+    this.follow()
   }
 
   /** The battle a reloaded Showdown tab sent again: a log that adds nothing leaves the open menu
    * open, and one that changes a played block stops the play by name. */
   rejoin(room: string, battle: LiveBattle): void {
     if (this.stopped !== undefined) return
-    this.follow(this.battle.rejoin(room, battle))
+    this.battle.rejoin(room, battle)
+    this.follow()
   }
 
-  /** Builds again from the battle `before` the last message, then takes the next step. */
-  private follow(before: LiveBattle): void {
+  /** Builds again where the last message changed the log or settled it, then takes the next step. */
+  private follow(): void {
     const { files } = this
     if (files !== undefined) {
       this.guarded(() => {
-        this.battle.follow(before, files.numbers)
+        this.battle.follow(files.numbers)
       })
     }
     this.step()

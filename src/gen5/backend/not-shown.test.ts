@@ -75,11 +75,17 @@ const STAND_IN: Record<Gen5Fallback['kind'], boolean> = {
   team: false,
   name: true,
   avatar: true,
+  disguise: true,
   unplayed: false,
   line: false,
 }
 
-const OF_EVENT: ReadonlySet<Gen5Fallback['kind']> = new Set(['unplayed', 'line', 'plain'])
+const OF_EVENT: ReadonlySet<Gen5Fallback['kind']> = new Set([
+  'unplayed',
+  'line',
+  'plain',
+  'disguise',
+])
 
 /** One invented fallback of `kind`. */
 const fallbackOf = (kind: Gen5Fallback['kind']): Gen5Fallback =>

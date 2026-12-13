@@ -182,13 +182,13 @@ describe('the near party from the request', () => {
     })
   })
 
-  it('refuses a near member whose ability is Illusion by name', () => {
+  // Scene: the game disguises the player's Zoroark itself, from the ability the party holds (#199).
+  it('writes Illusion for a near Zoroark', () => {
     const fox = setOf('Zoroark', ['Night Daze'], { name: 'Fox', ability: 'Illusion' })
     const { script, request } = startedBattle({ p1: [ROTOM, fox], p2: FOES })
-    expect(refusalOf(() => liveTeams(script, request, REPLAY_NUMBERS))).toEqual({
-      kind: 'illusion',
-      name: 'Fox',
-    })
+    const { near } = liveTeams(script, request, REPLAY_NUMBERS).parties
+    expect(near.map(({ ability }) => ability)).toEqual(['Levitate', 'Illusion'])
+    expect(writtenOf(near)[1]?.ability).toBe(gen5Ability('Illusion'))
   })
 })
 

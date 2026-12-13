@@ -107,6 +107,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_EFFECT_BETWEEN_POS: 0x6a7e,
     SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON: 0x6a80,
     SC_OP_CURE_MON_DEPENDENT_CONDITIONS: 0x6a7f,
+    SC_ILLUSION_BREAK: 0x6a81,
   },
   argFormats: {
     HALF_ONE: halves(0x41, 1),
@@ -166,6 +167,7 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_EFFECT_BETWEEN_POS: 'HALF_THREE',
     SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON: 'HALF_ONE',
     SC_OP_CURE_MON_DEPENDENT_CONDITIONS: 'HALF_TWO',
+    SC_ILLUSION_BREAK: 'HALF_ONE',
   },
   messages: { formats: ['SAY', 'SAY_SE'], soundCommand: 'SC_MSG_STD_SE', argEnd: 0x7e5d0000 },
   adapter: ADAPTER_LAYOUT,

@@ -10,7 +10,7 @@ import type { LiveBattle } from '../live/battle.ts'
 import { followOrder } from '../live/party.ts'
 import type { BattleScript } from '../script/events.ts'
 import { LiveStopError } from './backend/live-refusal.ts'
-import type { LiveStart } from './backend/live-replay.ts'
+import { type LiveStart, partiesAt } from './backend/live-replay.ts'
 import { baseSpecie, gen5, nameOfNumber } from './backend/names.ts'
 import { FRONT_SLOT } from './backend/party-state.ts'
 import { type Menu, type MenuPick, setPp } from './menu.ts'
@@ -36,12 +36,13 @@ export function menuOf(request: Protocol.Request): Menu | undefined {
 }
 
 /** The player's party in the game's order now: each member's base species and the slot it held
- * at the start, after every send-in of the player's side in `script`. */
+ * at the start, after every send-in of the player's side in `script`, the true log's
+ * (../live/true-log.ts). */
 export function nearParty(
-  script: Pick<BattleScript, 'teams' | 'events'>,
-  start: Pick<LiveStart, 'parties'>,
+  script: BattleScript,
+  start: Pick<LiveStart, 'parties' | 'members'>,
 ): { species: string[]; slots: number[] } {
-  const first = start.parties.order.near
+  const first = partiesAt(script, start).order.near
   const order = followOrder(first, script.events, 'near')
   const species = order.map((index) => baseSpecie(script.teams.near[index]?.species ?? '').name)
   return { species, slots: order.map((index) => first.indexOf(index)) }
