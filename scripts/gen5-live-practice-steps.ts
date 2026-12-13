@@ -16,6 +16,7 @@ import type * as Picks from './gen5-live-practice-picks.ts'
 import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import { livePage, partyCheck, pressKeys, shot, waitFrames } from './gen5-live-page.ts'
 import { recoverControls, stallWatch, tapPick } from './gen5-live-practice-controls.ts'
+import { doubleIn, doubleRetry } from './gen5-live-practice-double.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 import { log, logSave } from './gen5-page.ts'
@@ -204,14 +205,18 @@ async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<stri
   return `taps ${hits.join(', ')}; ${pressLine(before, await pageTouch(ctx.p), taps.length)}`
 }
 
-/** Picks `pick` in `menu` by keys or taps, with the game's lower screen in view. */
-async function input(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<string> {
+/** Picks `option` in the open menu by keys or taps, with the game's lower screen in view: a
+ * double's presses for both Pokémon, or a single's pick. */
+async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Promise<string> {
+  const { menu } = open
+  const pick = option.game
   await ctx.p
     .locator('#game canvas')
     .first()
     .evaluate((canvas) => {
       ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
     })
+  if (option.double !== undefined) return doubleIn(ctx, open, option.double)
   if (byTouch(ctx, menu)) return tapIn(ctx, menu, pick)
   const keys = keysOf(menu, pick)
   ctx.keys += keys.length
@@ -235,6 +240,13 @@ async function choiceAfter(ctx: PracticeCtx, count: number): Promise<LiveChoice 
   }
 }
 
+/** The keys back to the first screen and the keys of the pick once more, after an input that
+ * led nowhere. */
+const retryOf = ({ menu }: OpenMenu, { game, double }: Picks.Option) =>
+  double === undefined
+    ? { back: menu === 'turn' ? BACK_KEYS : ['B' as const], keys: keysOf(menu, game) }
+    : doubleRetry(menu, double)
+
 /** Picks `option` in the open menu and compares the page's choice with it; once more by keys
  * after BACK_KEYS when the first input led nowhere, which counts as a miss. When the keys give
  * no choice either, the game stands somewhere the run does not know: it stops with the reason,
@@ -244,15 +256,16 @@ export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Opt
   const count = (await livePage(ctx.p).choices()).length
   const wanted = `${option.choice}|${String(open.rqid)}`
   await recoverControls(ctx.p, open.name)
-  const by = await input(ctx, open.menu, option.game)
+  const by = await input(ctx, open, option)
   const left = Math.round((ctx.deadline - Date.now()) / 60_000)
   log(`${open.name}: ${option.choice} by ${by} (${String(left)} min left)`)
   let got = await choiceAfter(ctx, count)
   if (got === undefined) {
     miss(ctx, `${open.name}: no choice after the ${by}; keys once more`)
     await recoverControls(ctx.p, `${open.name}, keys once more`)
-    await pressKeys(ctx.p, open.menu === 'turn' ? BACK_KEYS : ['B'])
-    await pressKeys(ctx.p, keysOf(open.menu, option.game))
+    const retry = retryOf(open, option)
+    await pressKeys(ctx.p, retry.back)
+    await pressKeys(ctx.p, retry.keys)
     got = await choiceAfter(ctx, count)
   }
   if (got === undefined)

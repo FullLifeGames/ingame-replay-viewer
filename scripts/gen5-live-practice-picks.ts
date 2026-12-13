@@ -12,14 +12,22 @@ import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import { liveReady, menuOf } from '../src/gen5/live-round.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../src/live/battle.ts'
+import { drawPick, isDouble } from '../src/live/draw.ts'
 import { goesOn, RELAY_KEYS, storedBattle, tailAfter } from '../src/live/relay.ts'
 import { trueLog } from '../src/live/true-log.ts'
 import { type Truth, truthAfter, truthOf } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
-import { type Option, optionsOf } from './gen5-live-acts.ts'
+import { type Option as SingleOption, optionsOf } from './gen5-live-acts.ts'
+import { type DoubleGame, gameOfDouble } from './gen5-live-double.ts'
 
-export { menuOf, type Option }
+export { menuOf }
+
+/** One answer the run picks: the choice, and what the game's menus press to give it. A double's
+ * answer holds the presses of both Pokémon in `double`, and in `game` the first one's kind. */
+export interface Option extends SingleOption {
+  readonly double?: DoubleGame
+}
 
 export type Request = Protocol.Request
 
@@ -60,9 +68,32 @@ export const practicePrng = (seed: number) =>
     [seed, seed + 1, seed + 2, seed + 3].join(',') as `${number},${number},${number},${number}`,
   )
 
+/** How often a double's draw tries again where it sends in a Pokémon that a foe may trap. */
+const REDRAWS = 20
+
+/** A double's answer by the seed: a draw that `answerAll` takes, with no switch at a place whose
+ * Pokémon may be trapped, which Showdown would refuse. */
+function doublePick(request: Protocol.Request, prng: PRNG): Option {
+  const maybeTrapped = (place: number) =>
+    request.requestType === 'move' && request.active[place]?.maybeTrapped === true
+  for (let tries = 0; tries <= REDRAWS; tries += 1) {
+    const drawn = drawPick(request, (list) => prng.sample(list))
+    if (drawn === undefined) break
+    const trapped = drawn.picks.some((pick, at) => pick.kind === 'switch' && maybeTrapped(at))
+    if (trapped && tries < REDRAWS) continue
+    const double = gameOfDouble(request, drawn.picks)
+    const first = double.places[0]
+    const kind = first?.kind ?? 'move'
+    return { choice: drawn.choice, game: { kind, place: 0 }, double }
+  }
+  throw new Error(`request ${String(request.rqid)} takes no answer`)
+}
+
 /** A pick by the seed among the answers `request` takes: a move four times in five, else a
- * switch, and no switch while a foe may trap the front. */
+ * switch, and no switch while a foe may trap the front. A double's request gets an answer for
+ * both places. */
 export function practicePick(request: Protocol.Request, prng: PRNG): Option {
+  if (isDouble(request)) return doublePick(request, prng)
   const options = optionsOf(request)
   if (options.length === 0) throw new Error(`request ${String(request.rqid)} takes no answer`)
   const moves = options.filter(({ game }) => game.kind === 'move')

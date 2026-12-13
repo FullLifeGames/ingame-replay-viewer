@@ -1,0 +1,59 @@
+// The near player's pick in a double, in the practice run (#199): the presses of both Pokémon's
+// menus by keys or by touch, a frame at each screen they open in the first menus and at each party
+// list, and the keys that go back and press them once more when the first input led nowhere.
+// gen5-live-practice-steps.ts calls it where a single presses one pick.
+import type { Menu } from '../src/gen5/menu.ts'
+import {
+  DOUBLE_BACK,
+  type DoubleGame,
+  doubleKeys,
+  doubleScreens,
+  eachScreen,
+  type Screen,
+} from './gen5-live-double.ts'
+import { pressKeys, shot, waitFrames } from './gen5-live-page.ts'
+import { tapPick } from './gen5-live-practice-controls.ts'
+import type { OpenMenu, PracticeCtx } from './gen5-live-practice-steps.ts'
+import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
+
+/** Frames the game takes to draw the screen a last key or tap opened, beyond the key's own wait. */
+const OPENED_FRAMES = 120
+/** The menus whose screens get a frame each, besides every party list. */
+const FRAMED_MENUS = 3
+
+/** Whether a double's pick goes by touch: one time in three, and the pick the context asks touch
+ * for. */
+const byTouch = (ctx: PracticeCtx) => ctx.touch === true || ctx.menus % 3 === 0
+
+/** Presses `game` in the open menu; gives what was pressed, the taps with what the canvas got. */
+export async function doubleIn(ctx: PracticeCtx, open: OpenMenu, game: DoubleGame) {
+  const touch = byTouch(ctx)
+  ctx.touch = false
+  const screens = doubleScreens(open.menu, game)
+  const framed = ctx.menus <= FRAMED_MENUS || open.menu !== 'turn'
+  const hits: string[] = []
+  const before = await pageTouch(ctx.p)
+  const press = async (screen: Screen) => {
+    if (touch) {
+      ctx.taps += screen.taps.length
+      hits.push(...(await tapPick(ctx.p, screen.taps)))
+    } else {
+      ctx.keys += screen.keys.length
+      await pressKeys(ctx.p, screen.keys)
+    }
+  }
+  const opened = async ({ opens }: Screen, at: number) => {
+    await waitFrames(ctx.p, OPENED_FRAMES)
+    if (framed) await shot(ctx.p, ctx.frames, `${open.name}-${opens}${String(at + 1)}`)
+  }
+  await eachScreen(screens, press, opened)
+  if (!touch) return `keys ${doubleKeys(open.menu, game).join(' ')}`
+  const taps = screens.reduce((count, { taps: some }) => count + some.length, 0)
+  return `taps ${hits.join(', ')}; ${pressLine(before, await pageTouch(ctx.p), taps)}`
+}
+
+/** The way back from the deepest page of `menu`, and the keys of the pick once more. */
+export const doubleRetry = (menu: Menu, game: DoubleGame) => ({
+  back: menu === 'turn' ? DOUBLE_BACK : ['B' as const],
+  keys: doubleKeys(menu, game),
+})

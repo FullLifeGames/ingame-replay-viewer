@@ -4,7 +4,13 @@
 // brings Zoroark's disguise or its end. The Showdown tab's choice while the menu stands open is
 // the single run's (gen5-live-steps.ts). scripts/gen5-live.ts plays them.
 import type { DoubleAct } from './gen5-live-double-acts.ts'
-import { DOUBLE_BACK, doubleKeys, doubleScreens, type Screen } from './gen5-live-double.ts'
+import {
+  DOUBLE_BACK,
+  doubleKeys,
+  doubleScreens,
+  eachScreen,
+  type Screen,
+} from './gen5-live-double.ts'
 import {
   pressKeys,
   shot,
@@ -52,14 +58,13 @@ async function press(ctx: BaseCtx, screen: Screen, touch: boolean): Promise<void
 async function input(ctx: BaseCtx, act: PickAct, name: string): Promise<string> {
   const touch = byTouch(ctx)
   const screens = doubleScreens(act.menu, act.option.game)
-  for (const [i, screen] of screens.entries()) {
-    await press(ctx, screen, touch)
-    if (i === screens.length - 1) break
+  const opened = async ({ opens }: Screen, at: number) => {
     await waitFrames(ctx.page, OPENED_FRAMES)
-    await shot(ctx.page, ctx.frames, `${name}-${screen.opens}${String(i + 1)}`)
+    await shot(ctx.page, ctx.frames, `${name}-${opens}${String(at + 1)}`)
   }
+  await eachScreen(screens, (screen) => press(ctx, screen, touch), opened)
   return touch
-    ? `taps ${screens.flatMap(({ taps }) => taps.map(({ name: tap }) => tap)).join(' ')}`
+    ? `taps ${screens.flatMap(({ taps }) => taps.map((tap) => tap.name)).join(' ')}`
     : `keys ${doubleKeys(act.menu, act.option.game).join(' ')}`
 }
 

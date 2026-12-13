@@ -15,6 +15,9 @@ import {
   practicePrng,
   sceneDue,
 } from './gen5-live-practice-picks'
+import { DOUBLES_FAR, DOUBLES_NEAR } from './live-teams-doubles'
+import { doubleKeys } from './gen5-live-double'
+import { doubleRetry } from './gen5-live-practice-double'
 
 /** The pick of `player` at its open menu, made in the battle; none while it waits or chose. */
 function answered(game: LiveGame, player: Player, prng: PRNG) {
@@ -62,6 +65,64 @@ describe('practicePick', () => {
   it('follows its seed', () => {
     expect(playedBy(3).choices).toEqual(run.choices)
     expect(playedBy(4).choices).not.toEqual(run.choices)
+  })
+})
+
+// Scene: the practice battle in Gen 5 Doubles OU (#199): the near player's picks for both
+// Pokémon, made in the game's menus by a seed, and each one Showdown takes.
+describe('practicePick in a double', () => {
+  /** The sample doubles played to their end by the practice run's picks on both sides. */
+  function playedDouble(seed: number) {
+    const teams = { p1: [...DOUBLES_NEAR], p2: [...DOUBLES_FAR] }
+    const game = new LiveGame(teams, 'gen5doublescustomgame')
+    for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'default')
+    game.battle.sendUpdates()
+    const prngs = { p1: practicePrng(seed), p2: practicePrng(seed + 50) }
+    const picks: ReturnType<typeof practicePick>[] = []
+    for (let round = 0; round < 300 && !game.battle.ended; round += 1) {
+      for (const player of ['p1', 'p2'] as const) {
+        const { request } = game.live[player]
+        const side = game.battle.sides[player === 'p1' ? 0 : 1]
+        if (request === undefined || menuOf(request) === undefined || side.isChoiceDone()) continue
+        const option = practicePick(request, prngs[player])
+        expect(game.battle.choose(player, option.choice), `${player} ${option.choice}`).toBe(true)
+        if (player === 'p1') picks.push(option)
+      }
+      game.battle.sendUpdates()
+    }
+    return { game, picks }
+  }
+
+  const run = playedDouble(5)
+
+  it('answers each request for both places, to the battle’s end', () => {
+    expect(run.game.battle.ended).toBe(true)
+    expect(run.picks.length).toBeGreaterThan(5)
+    for (const { choice, double } of run.picks) {
+      expect(choice).toMatch(/^[a-z0-9 -]+, [a-z0-9 -]+$/)
+      expect(double).toBeDefined()
+    }
+  })
+
+  it('gives the presses of the answer: its keys, and the way back first', () => {
+    for (const { double } of run.picks) {
+      if (double === undefined) throw new Error('a double’s pick holds no presses')
+      expect(
+        doubleKeys('turn', double).length + doubleKeys('fainted', double).length,
+      ).toBeGreaterThan(0)
+      expect(doubleRetry('turn', double).back).toEqual(Array<string>(8).fill('B'))
+      expect(doubleRetry('fainted', double).back).toEqual(['B'])
+      expect(doubleRetry('turn', double).keys).toEqual(doubleKeys('turn', double))
+    }
+  })
+
+  it('follows its seed', () => {
+    expect(playedDouble(5).picks.map(({ choice }) => choice)).toEqual(
+      run.picks.map(({ choice }) => choice),
+    )
+    expect(playedDouble(6).picks.map(({ choice }) => choice)).not.toEqual(
+      run.picks.map(({ choice }) => choice),
+    )
   })
 })
 

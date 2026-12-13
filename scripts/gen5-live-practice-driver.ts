@@ -98,12 +98,20 @@ export interface ShowdownTab {
 }
 
 /** One driver per client. */
-const SHOWDOWN_TABS: Record<ClientChoice, (origin: string, team: PackedTeam) => ShowdownTab> = {
-  'stand-in': (origin) => standInTab(origin),
+const SHOWDOWN_TABS: Record<
+  ClientChoice,
+  (origin: string, team: PackedTeam, at: number) => ShowdownTab
+> = {
+  'stand-in': (origin, _team, at) => standInTab(origin, at),
   old: (origin, team) => clientTab('old', origin, team),
   new: (origin, team) => clientTab('new', origin, team),
 }
 
-/** The driver of `choice` for its tab at `origin`; a real client gets `team` in its storage. */
-export const showdownTab = (choice: ClientChoice, origin: string, team: PackedTeam): ShowdownTab =>
-  SHOWDOWN_TABS[choice](origin, team)
+/** The driver of `choice` for its tab at `origin`; a real client gets `team` in its storage, the
+ * stand-in picks the team at place `at` of its list (all the sample teams, in order). */
+export const showdownTab = (
+  choice: ClientChoice,
+  origin: string,
+  team: PackedTeam,
+  at = 0,
+): ShowdownTab => SHOWDOWN_TABS[choice](origin, team, at)

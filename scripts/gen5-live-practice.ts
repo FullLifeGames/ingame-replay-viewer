@@ -178,6 +178,8 @@ interface Run extends PracticeOptions {
   readonly dump: string
   readonly deadline: number
   readonly team: LiveTeams.PackedTeam
+  /** The team's place in the stand-in's list of all the sample teams. */
+  readonly teamAt: number
 }
 
 /** The run's context at the battle's start, with the chance scenes' watch; a miss when the
@@ -218,7 +220,7 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
   try {
     const options = { sockets: setup.sockets, context: { viewport: RUN_VIEWPORT } }
     const tabs = await openTabs(browser, script, setup.origins, options)
-    const showdown = showdownTab(run.client, setup.origin, run.team)
+    const showdown = showdownTab(run.client, setup.origin, run.team, run.teamAt)
     const found = await showdown.findBattle(tabs, run.frames)
     log(`the Showdown tab (${run.client}) is in ${found.room} on ${backgroundOf(found.room)}`)
     let requests: RequestLog | undefined
@@ -258,12 +260,14 @@ async function main(): Promise<void> {
   const runner = { configFile: false, logLevel: 'silent' } as const
   const { module } = await runnerImport<typeof Picks>(path, runner)
   const teamsPath = join(GEN5_PATHS.repo, 'scripts', 'live-teams.ts')
-  const [team] = (await runnerImport<typeof LiveTeams>(teamsPath, runner)).module.packedTeams()
-  if (team === undefined) throw new Error('gen5-live-practice: no sample team')
+  const teams = (await runnerImport<typeof LiveTeams>(teamsPath, runner)).module.packedTeams()
+  const teamAt = teams.findIndex((each) => each.format === options.format)
+  const team = teams[teamAt]
+  if (team === undefined) throw new Error(`gen5-live-practice: no sample team in ${options.format}`)
   mkdirSync(options.frames, { recursive: true })
   const before = configHash()
   log(
-    `gen5-live-practice: client ${client}, seed ${String(seed)}, ${String(options.minutes)} minutes; ${sampleLine()}`,
+    `gen5-live-practice: client ${client}, format ${options.format}, seed ${String(seed)}, ${String(options.minutes)} minutes; ${sampleLine()}`,
   )
   if (room !== undefined) log(`the run asks for the room ${room.id} on ${room.background}`)
   const deadline = Date.now() + options.minutes * 60_000
@@ -279,7 +283,7 @@ async function main(): Promise<void> {
   const served = await serve(false)
   const origin = `http://${PAGE_HOST}:${String(served.port)}`
   try {
-    const run = { ...options, live, origin, dump, deadline, team }
+    const run = { ...options, live, origin, dump, deadline, team, teamAt }
     process.exitCode = await inBrowser(run, module)
   } finally {
     await served.close()

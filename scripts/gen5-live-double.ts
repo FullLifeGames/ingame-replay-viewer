@@ -151,3 +151,16 @@ export const doubleKeys = (menu: Menu, game: DoubleGame): Button[] =>
 /** The taps that lead to `game` in `menu`. */
 export const doubleTaps = (menu: Menu, game: DoubleGame): Tap[] =>
   doubleScreens(menu, game).flatMap(({ taps }) => taps)
+
+/** Presses each screen with `press`; `opened` runs after each but the last, once the screen it
+ * opened stands (the run's frame of it). */
+export async function eachScreen(
+  screens: readonly Screen[],
+  press: (screen: Screen) => Promise<void>,
+  opened: (screen: Screen, at: number) => Promise<void>,
+): Promise<void> {
+  for (const [at, screen] of screens.entries()) {
+    await press(screen)
+    if (at < screens.length - 1) await opened(screen, at)
+  }
+}
