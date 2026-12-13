@@ -10,7 +10,7 @@ import type { Gen5Replay } from './backend/replay.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
 import type { RunPlan } from './hook.ts'
 import { type Button, mark, type MacroStep, press, wait } from './macro.ts'
-import { firstPresses, type FirstPress } from './live-first.ts'
+import { firstPresses } from './live-first.ts'
 import { gridKeys } from './live-grid.ts'
 import { closeMenu, type Menu, openMenu, refusalBlocks, reopenable } from './menu.ts'
 import { answered, type BlockSetup, blockSteps } from './replay-plan.ts'
@@ -34,13 +34,12 @@ const FIGHT_KEYS: readonly Button[] = ['X', 'Up', 'A']
 const HOME_KEYS: readonly Button[] = ['X', 'Up', 'Up', 'Left']
 /** The keys for one Pokémon of a double: FIGHT, its move, and a target, which the game asks for at
  * every move. */
-const eachKeys = ({ slot, plate }: FirstPress): Button[] => [
+const eachKeys = (slot: number): Button[] => [
   ...FIGHT_KEYS,
   ...HOME_KEYS,
   ...gridKeys(slot),
   'A',
   ...HOME_KEYS,
-  ...gridKeys(plate),
   'A',
 ]
 /** B back to the battle's first screen: in a double the player may stand as deep as a move's page
@@ -49,7 +48,7 @@ const eachKeys = ({ slot, plate }: FirstPress): Button[] => [
 const BACK_KEYS: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)
 /** The keys that close the battle's first menu (D6) of `style`: B back to its first screen, then
  * the first move. A double's presses come from its request (`firstPresses`). */
-const firstCloseKeys = (style: BattleStyle, first: readonly FirstPress[]): Button[] =>
+const firstCloseKeys = (style: BattleStyle, first: readonly number[]): Button[] =>
   style === 'single'
     ? ['B', 'B', ...FIGHT_KEYS, 'X', 'Up', 'Left', 'A']
     : [...BACK_KEYS, ...first.flatMap(eachKeys)]
@@ -105,7 +104,7 @@ export function holdRun(
   numbers: Bw2Numbers,
   adapter: number,
   movedOn?: BattleStyle,
-  first?: readonly FirstPress[],
+  first?: readonly number[],
 ): RunPlan {
   const setup = setupOf(numbers, adapter)
   const hold: MacroStep = { kind: 'write', name: 'hold', writes: holdWrites(numbers, adapter) }
@@ -167,7 +166,7 @@ export function firstCloseRun(
   numbers: Bw2Numbers,
   adapter: number,
   style: BattleStyle = 'single',
-  first: readonly FirstPress[] = firstPresses(undefined),
+  first: readonly number[] = firstPresses(undefined),
 ): RunPlan {
   const all = firstCloseKeys(style, first)
   const keys = all.flatMap((key, i) => [

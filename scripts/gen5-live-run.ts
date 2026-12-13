@@ -23,6 +23,7 @@ import { trueLog } from '../src/live/true-log.ts'
 import { truthOf, truthOver } from '../src/live/truth.ts'
 import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
+import { scaleHp } from '../src/script/hp-scale.ts'
 import type { BattleScript } from '../src/script/events.ts'
 
 /** Four numbers of a seed in the simulator's form. */
@@ -120,16 +121,27 @@ export class RunBase<Scene extends string> {
   }
 
   /** A whole battle once more, as a reload sends it, with an earlier line changed: the first
-   * damage to the far side shows one point more or less of its scale, which Showdown
-   * gives the foe in 48ths without its HP percentage rule. */
+   * damage to the far side shows another HP, one that the backend's whole percent
+   * (`scaleHp`) tells from the first, so a played block changes. */
   doctored(): string {
     const { log } = this.game.live.p1
     const changed = log.replace(
-      /\n(\|-damage\|p2a: [^|]*\|)(\d+)(\/\d+)/,
-      (_, head: string, hp: string, tail: string) =>
-        `\n${head}${String(Number(hp) > 1 ? Number(hp) - 1 : Number(hp) + 1)}${tail}`,
+      /\n(\|-damage\|p2[ab]: [^|]*\|)(\d+)\/(\d+)/,
+      (_, head: string, hp: string, max: string) =>
+        `\n${head}${String(otherHp(Number(hp), Number(max)))}/${max}`,
     )
     if (changed === log) throw new Error('the log holds no damage to the far side to change')
     return `|init|battle\n${changed}`
   }
+}
+
+/** The nearest HP of `max` whose whole percent differs from `hp`'s, by the backend's own rule. */
+function otherHp(hp: number, max: number): number {
+  const percent = scaleHp({ hp, max })
+  for (let step = 1; step <= max; step += 1) {
+    for (const other of [hp - step, hp + step]) {
+      if (other > 0 && other < max && scaleHp({ hp: other, max }) !== percent) return other
+    }
+  }
+  throw new Error('no other HP of the far Pokémon has another percent')
 }

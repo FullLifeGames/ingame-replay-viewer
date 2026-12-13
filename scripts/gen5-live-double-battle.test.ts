@@ -26,8 +26,9 @@ describe('dryDouble', () => {
 
   // Scene: one menu in three goes by touch; the keys have to meet each target plate, as the
   // run's keys have met only the upper left so far.
-  it('presses each of the four target plates by keys, and some by taps', () => {
+  it('presses each of the four target plates by keys, walks to three of them, and taps some', () => {
     expect(run.plates.keys).toEqual([0, 1, 2, 3])
+    expect(run.plates.walked).toEqual([1, 2, 3])
     expect(run.plates.taps.length).toBeGreaterThan(0)
   })
 

@@ -272,8 +272,11 @@ export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Opt
     await recoverControls(ctx.p, `${open.name}, keys once more`)
     const retry = retryOf(open, option)
     await pressKeys(ctx.p, retry.back)
-    // A party list asks again by taps: a key chain from an open page starts from an unknown place.
-    if (open.menu === 'turn') await pressKeys(ctx.p, retry.keys)
+    // Again by the other input: a party list always by taps (a key chain from an open page
+    // starts from an unknown place), a double's turn menu by the one it did not use.
+    if (option.double !== undefined) {
+      await doubleIn(ctx, open, option.double, open.menu !== 'turn' || by.startsWith('keys'))
+    } else if (open.menu === 'turn') await pressKeys(ctx.p, retry.keys)
     else await inputByTouch(ctx, open, option)
     got = await choiceAfter(ctx, count)
   }

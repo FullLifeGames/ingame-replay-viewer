@@ -9,6 +9,7 @@ import {
   doubleKeys,
   doubleScreens,
   eachScreen,
+  tapNote,
   type Screen,
   TOUCH_EVERY,
 } from './gen5-live-double.ts'
@@ -48,7 +49,7 @@ const byTouch = (ctx: BaseCtx) => ctx.menus % TOUCH_EVERY === 0
 
 /** Presses one screen by keys or by touch; its frame follows unless it is the pick's last. */
 async function press(ctx: BaseCtx, screen: Screen, touch: boolean): Promise<void> {
-  if (touch) {
+  if (touch || screen.by === 'taps') {
     ctx.taps += screen.taps.length
     await tapAll(ctx.page, screen.taps)
   } else {
@@ -72,7 +73,7 @@ async function input(
   await eachScreen(screens, (screen) => press(ctx, screen, touch), opened)
   return touch
     ? `taps ${screens.flatMap(({ taps }) => taps.map((tap) => tap.name)).join(' ')}`
-    : `keys ${doubleKeys(act.menu, act.option.game).join(' ')}`
+    : `keys ${doubleKeys(act.menu, act.option.game).join(' ')}${tapNote(screens)}`
 }
 
 /** A pick for both Pokémon: its choice goes to the simulator. The keys once more after the way
@@ -85,9 +86,9 @@ async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> 
     ctx.misses.push(`${name}: no choice after the input; keys once more`)
     log(`MISS ${name}: no choice after the input; keys once more`)
     await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : ['B'])
-    // A party list asks again by taps: a key chain from an open page starts from an unknown place.
-    if (act.menu === 'turn') await pressKeys(ctx.page, doubleKeys(act.menu, act.option.game))
-    else await input(ctx, act, `${name}-again`, true)
+    // Again by the other input: a party list always by taps (a key chain from an open page starts
+    // from an unknown place), a turn's menu by taps after keys and by keys after taps.
+    await input(ctx, act, `${name}-again`, act.menu !== 'turn' || !byTouch(ctx))
     got = await choiceAfter(ctx, count)
   }
   if (compared(ctx, name, got, act.option.choice)) {

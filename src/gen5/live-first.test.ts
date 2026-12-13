@@ -23,49 +23,36 @@ function turn(left: object[], right: object[], down: string[] = []) {
 }
 
 // Scene: the Showdown tab answered turn 1 first and the page closes the game's first menu by
-// keys. A move that only the ally can take refuses the upper left plate, so the key chain would
-// stand still there (#199, the review's F1).
+// keys. A move that only the ally can take offers that plate alone, which HOME and A press, but the
+// first move that is not ally-only goes first (#199, the review's F1).
 describe('the presses of a double’s first close', () => {
-  it('takes the first move and the upper left plate when no move is ally-only', () => {
-    expect(firstPresses(turn([ATTACK, HELP], [QUAKE, HELP]))).toEqual([
-      { slot: 0, plate: 0 },
-      { slot: 0, plate: 0 },
-    ])
+  it('takes the first move when no move is ally-only', () => {
+    expect(firstPresses(turn([ATTACK, HELP], [QUAKE, HELP]))).toEqual([0, 0])
   })
 
   it('takes the first move that does not aim at the ally alone', () => {
-    expect(firstPresses(turn([HELP, ATTACK], [HELP, HELP, QUAKE]))).toEqual([
-      { slot: 1, plate: 0 },
-      { slot: 2, plate: 0 },
-    ])
+    expect(firstPresses(turn([HELP, ATTACK], [HELP, HELP, QUAKE]))).toEqual([1, 2])
   })
 
   it('skips a disabled move as well', () => {
     expect(firstPresses(turn([shown('surf', 'allAdjacent', true), ATTACK], [QUAKE]))).toEqual([
-      { slot: 1, plate: 0 },
-      { slot: 0, plate: 0 },
+      1, 0,
     ])
   })
 
-  it('presses the ally’s own plate when all four moves aim at the ally alone', () => {
+  it('presses the first move when all four moves aim at the ally alone, whose plate is the only one on offer', () => {
     const four = [HELP, HELP, HELP, HELP]
-    expect(firstPresses(turn(four, four))).toEqual([
-      { slot: 0, plate: 3 },
-      { slot: 0, plate: 2 },
-    ])
+    expect(firstPresses(turn(four, four))).toEqual([0, 0])
   })
 
   // Scene: a fainted place gives no menu of its own, so the chain presses for the other alone.
   it('gives a fainted place no presses', () => {
-    expect(firstPresses(turn([ATTACK], [QUAKE], ['Garchomp']))).toEqual([{ slot: 0, plate: 0 }])
-    expect(firstPresses(turn([ATTACK], [QUAKE], ['Zapdos']))).toEqual([{ slot: 0, plate: 0 }])
+    expect(firstPresses(turn([ATTACK], [QUAKE], ['Garchomp']))).toEqual([0])
+    expect(firstPresses(turn([ATTACK], [QUAKE], ['Zapdos']))).toEqual([0])
   })
 
   it('keeps today’s two presses where no move request is known', () => {
-    const both = [
-      { slot: 0, plate: 0 },
-      { slot: 0, plate: 0 },
-    ]
+    const both = [0, 0]
     expect(firstPresses(undefined)).toEqual(both)
     const forced = receive(NO_BATTLE, requestLine({ forceSwitch: [true, true] }, team())).request
     expect(firstPresses(forced)).toEqual(both)

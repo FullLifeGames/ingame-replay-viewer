@@ -15,7 +15,7 @@ import {
   DOUBLE_SCENES,
   type DoubleScene,
 } from './gen5-live-double-acts.ts'
-import { type DoubleGame, TOUCH_EVERY } from './gen5-live-double.ts'
+import { type DoubleGame, TOUCH_EVERY, targetKeys } from './gen5-live-double.ts'
 import { RunBase, seedOf } from './gen5-live-run.ts'
 
 export { type DoubleAct, DOUBLE_SCENES, type DoubleScene }
@@ -131,7 +131,12 @@ export class DoubleRun extends RunBase<DoubleScene> {
 export interface DryDouble {
   /** The target plates (0 upper left, 1 upper right, 2 lower left, 3 lower right) that picks
    * pressed by keys and by taps, as the live run takes one menu in three by touch. */
-  readonly plates: { readonly keys: readonly number[]; readonly taps: readonly number[] }
+  readonly plates: {
+    readonly keys: readonly number[]
+    readonly taps: readonly number[]
+    /** The plates a key pick reached by walking from the first one, past HOME and A. */
+    readonly walked: readonly number[]
+  }
   readonly scenes: ReadonlySet<DoubleScene>
   readonly turns: number
   readonly log: string
@@ -139,9 +144,17 @@ export interface DryDouble {
 }
 
 /** Adds the target plates that `game` presses to `into`. */
-function addPlates({ places }: DoubleGame, into: Set<number>): void {
-  for (const place of places) if (place.kind === 'move') into.add(place.plate)
+function addPlates({ places }: DoubleGame, into: Set<number>, walked?: Set<number>): void {
+  for (const place of places) {
+    if (place.kind !== 'move') continue
+    into.add(place.plate)
+    const path = targetKeys(place.plate, place.offered)
+    if (path !== undefined && path.length > HOME_AND_A) walked?.add(place.plate)
+  }
 }
+
+/** The keys of a target pick that press the first plate: HOME's four and A. */
+const HOME_AND_A = 5
 
 /** Acts after which a battle counts as stuck. */
 const ACT_LIMIT = 200
@@ -151,18 +164,28 @@ const ACT_LIMIT = 200
 export function dryDouble(numbers: ReplayNumbers, seed: number): DryDouble {
   const run = new DoubleRun(seed)
   let acts = 0
-  const plates = { keys: new Set<number>(), taps: new Set<number>() }
+  const plates = { keys: new Set<number>(), taps: new Set<number>(), walked: new Set<number>() }
   for (let act = run.next(); act !== undefined && acts < ACT_LIMIT; act = run.next()) {
     acts += 1
-    if (act.kind === 'pick')
-      addPlates(act.option.game, acts % TOUCH_EVERY === 0 ? plates.taps : plates.keys)
+    if (act.kind === 'pick') {
+      const touch = acts % TOUCH_EVERY === 0
+      addPlates(
+        act.option.game,
+        touch ? plates.taps : plates.keys,
+        touch ? undefined : plates.walked,
+      )
+    }
     run.send(act.option.choice)
     run.endScenes(numbers)
   }
   run.endScenes(numbers)
   const sorted = (set: Set<number>) => [...set].sort()
   return {
-    plates: { keys: sorted(plates.keys), taps: sorted(plates.taps) },
+    plates: {
+      keys: sorted(plates.keys),
+      taps: sorted(plates.taps),
+      walked: sorted(plates.walked),
+    },
     scenes: run.scenes,
     turns: run.turn(),
     log: run.game.live.p1.log,
@@ -170,8 +193,8 @@ export function dryDouble(numbers: ReplayNumbers, seed: number): DryDouble {
   }
 }
 
-/** The first seed from `from` whose battle holds every scene within `turns` and presses all four
- * target plates by keys. */
+/** The first seed from `from` whose battle holds every scene within `turns` and walks to each
+ * of the three lower and right target plates by keys. */
 export function doubleSeed(
   numbers: ReplayNumbers,
   from: number,
@@ -181,7 +204,7 @@ export function doubleSeed(
   for (let seed = from; seed < from + tries; seed += 1) {
     const run = dryDouble(numbers, seed)
     const every = DOUBLE_SCENES.every((scene) => run.scenes.has(scene))
-    if (run.turns <= turns && every && run.plates.keys.length === 4) return seed
+    if (run.turns <= turns && every && run.plates.walked.length === 3) return seed
   }
   return undefined
 }

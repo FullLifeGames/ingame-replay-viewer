@@ -3,12 +3,20 @@ import { describe, expect, it } from 'vitest'
 
 import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import { member, requestLine } from '../src/live/testing.ts'
-import { DOUBLE_BACK, type DoubleGame, doubleKeys, doubleTaps } from './gen5-live-double.ts'
+import {
+  DOUBLE_BACK,
+  type DoubleGame,
+  doubleKeys,
+  doubleScreens,
+  doubleTaps,
+  tapNote,
+  targetKeys,
+} from './gen5-live-double.ts'
 import { doubleOptions, gameOfDouble } from './gen5-live-double-game.ts'
 
 const shown = (id: string, target: string) => ({ move: id, id, pp: 8, maxpp: 8, target })
 const MOVES = [
-  shown('outrage', 'randomNormal'),
+  shown('outrage', 'normal'),
   shown('earthquake', 'allAdjacent'),
   shown('helpinghand', 'adjacentAlly'),
   shown('protect', 'self'),
@@ -39,13 +47,13 @@ describe('doubleKeys', () => {
     const game: DoubleGame = {
       asks: false,
       places: [
-        { kind: 'move', place: 0, plate: 1 },
-        { kind: 'move', place: 3, plate: 3 },
+        { kind: 'move', place: 0, plate: 1, offered: [0, 1, 3] },
+        { kind: 'move', place: 3, plate: 3, offered: [0, 1, 3] },
       ],
     }
     expect(text(doubleKeys('turn', game))).toBe(
       'X Up A X Up Up Left A X Up Up Left Right A ' +
-        'X Up A X Up Up Left Down Right A X Up Up Left Down Right A',
+        'X Up A X Up Up Left Down Right A X Up Up Left Right Down A',
     )
   })
 
@@ -54,7 +62,7 @@ describe('doubleKeys', () => {
       asks: false,
       places: [
         { kind: 'switch', slot: 3, at: 0 },
-        { kind: 'move', place: 1, plate: 0 },
+        { kind: 'move', place: 1, plate: 0, offered: [] },
       ],
     }
     expect(text(doubleKeys('turn', game))).toBe(
@@ -90,12 +98,46 @@ describe('doubleKeys', () => {
   })
 })
 
+// Scene: the target screen's cursor, as the emulator showed it (12 December 2026): with one plate on
+// offer HOME and A press it wherever it stands; Down from the upper left plate led nowhere when
+// the lower left was the user's own and empty.
+describe('targetKeys', () => {
+  it('presses HOME and A where one plate is on offer, or the upper left one', () => {
+    expect(text(targetKeys(2, [2]) ?? [])).toBe('X Up Up Left A')
+    expect(text(targetKeys(3, [3]) ?? [])).toBe('X Up Up Left A')
+    expect(text(targetKeys(0, [0, 1, 3]) ?? [])).toBe('X Up Up Left A')
+  })
+
+  it('crosses plates on offer alone', () => {
+    expect(text(targetKeys(3, [0, 1, 3]) ?? [])).toBe('X Up Up Left Right Down A')
+    expect(text(targetKeys(2, [0, 1, 2]) ?? [])).toBe('X Up Up Left Down A')
+    expect(text(targetKeys(3, [0, 2, 3]) ?? [])).toBe('X Up Up Left Down Right A')
+    expect(text(targetKeys(1, [0, 1, 3]) ?? [])).toBe('X Up Up Left Right A')
+  })
+
+  it('gives no path where one would cross a plate not on offer', () => {
+    expect(targetKeys(3, [0, 3])).toBeUndefined()
+    expect(targetKeys(1, [1, 3])).toBeUndefined()
+  })
+
+  it('sends such a target by taps and says so', () => {
+    const game: DoubleGame = {
+      asks: false,
+      places: [{ kind: 'move', place: 0, plate: 3, offered: [0, 3] }],
+    }
+    const screens = doubleScreens('turn', game)
+    expect(screens.at(-1)).toMatchObject({ by: 'taps', keys: [] })
+    expect(tapNote(screens)).toContain('by taps')
+    expect(names(doubleTaps('turn', game))).toBe('FIGHT move1 plate4')
+  })
+})
+
 describe('doubleTaps', () => {
   it('taps FIGHT, the move and the plate, or POKÉMON, the slot and SHIFT', () => {
     const game: DoubleGame = {
       asks: false,
       places: [
-        { kind: 'move', place: 2, plate: 3 },
+        { kind: 'move', place: 2, plate: 3, offered: [0, 1, 3] },
         { kind: 'switch', slot: 4, at: 1 },
       ],
     }
@@ -124,10 +166,35 @@ describe('gameOfDouble', () => {
     expect(gameOfDouble(request, picks)).toEqual({
       asks: false,
       places: [
-        { kind: 'move', place: 1, plate: 0 },
-        { kind: 'move', place: 2, plate: 2 },
+        { kind: 'move', place: 1, plate: 0, offered: [] },
+        { kind: 'move', place: 2, plate: 2, offered: [2] },
       ],
     })
+  })
+
+  // Scene: both Pokémon pick Protect; the target screen offers each its own plate alone (seen in
+  // the emulator, 12 December 2026).
+  it('offers the user’s own plate for a move on itself', () => {
+    const picks = [
+      { kind: 'move', slot: 3 },
+      { kind: 'move', slot: 3 },
+    ] as const
+    const { places } = gameOfDouble(requestOf(TURN), picks)
+    expect(places).toEqual([
+      { kind: 'move', place: 3, plate: 2, offered: [2] },
+      { kind: 'move', place: 3, plate: 3, offered: [3] },
+    ])
+  })
+
+  // Scene: Gyro Ball at the ally by keys; the screen offers the foes' plates and the ally's.
+  it('offers the foes and the ally for a move at one Pokémon, and the ally alone for Helping Hand', () => {
+    const picks = [
+      { kind: 'move', slot: 0, target: -2 },
+      { kind: 'move', slot: 2, target: -1 },
+    ] as const
+    const { places } = gameOfDouble(requestOf(TURN), picks)
+    expect(places[0]).toEqual({ kind: 'move', place: 0, plate: 3, offered: [0, 1, 3] })
+    expect(places[1]).toEqual({ kind: 'move', place: 2, plate: 2, offered: [2] })
   })
 
   it('asks for a place at a forced pair alone', () => {

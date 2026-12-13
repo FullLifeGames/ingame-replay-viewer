@@ -10,6 +10,7 @@ import {
   doubleScreens,
   eachScreen,
   type Screen,
+  tapNote,
 } from './gen5-live-double.ts'
 import { pressKeys, shot, waitFrames } from './gen5-live-page.ts'
 import { tapPick } from './gen5-live-practice-controls.ts'
@@ -26,15 +27,20 @@ const FRAMED_MENUS = 3
 const byTouch = (ctx: PracticeCtx) => ctx.touch === true || ctx.menus % 3 === 0
 
 /** Presses `game` in the open menu; gives what was pressed, the taps with what the canvas got. */
-export async function doubleIn(ctx: PracticeCtx, open: OpenMenu, game: DoubleGame) {
-  const touch = byTouch(ctx)
+export async function doubleIn(
+  ctx: PracticeCtx,
+  open: OpenMenu,
+  game: DoubleGame,
+  by: boolean = byTouch(ctx),
+) {
+  const touch = by
   ctx.touch = false
   const screens = doubleScreens(open.menu, game)
   const framed = ctx.menus <= FRAMED_MENUS || open.menu !== 'turn'
   const hits: string[] = []
   const before = await pageTouch(ctx.p)
   const press = async (screen: Screen) => {
-    if (touch) {
+    if (touch || screen.by === 'taps') {
       ctx.taps += screen.taps.length
       hits.push(...(await tapPick(ctx.p, screen.taps)))
     } else {
@@ -47,7 +53,7 @@ export async function doubleIn(ctx: PracticeCtx, open: OpenMenu, game: DoubleGam
     if (framed) await shot(ctx.p, ctx.frames, `${open.name}-${opens}${String(at + 1)}`)
   }
   await eachScreen(screens, press, opened)
-  if (!touch) return `keys ${doubleKeys(open.menu, game).join(' ')}`
+  if (!touch) return `keys ${doubleKeys(open.menu, game).join(' ')}${tapNote(screens)}`
   const taps = screens.reduce((count, { taps: some }) => count + some.length, 0)
   return `taps ${hits.join(', ')}; ${pressLine(before, await pageTouch(ctx.p), taps)}`
 }

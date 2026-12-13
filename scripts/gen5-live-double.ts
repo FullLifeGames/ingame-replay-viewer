@@ -18,7 +18,15 @@ import { gridTap, POKEMON, SHIFT, type Tap } from './gen5-live-keys.ts'
  * own list and the plate it aims at; a switch the party slot that comes in and the place it
  * fills, 0 the left one. */
 export type PlaceGame =
-  | { readonly kind: 'move'; readonly place: number; readonly plate: number }
+  | {
+      readonly kind: 'move'
+      readonly place: number
+      /** The plate that a tap presses, as Showdown's target says. */
+      readonly plate: number
+      /** The plates the target screen offers, as far as the request tells; empty where it does
+       * not (a spread move). */
+      readonly offered: readonly number[]
+    }
   | { readonly kind: 'switch'; readonly slot: number; readonly at: number }
 
 /** The picks of a double's request: the Pokémon that act, left first, and whether a party list
@@ -65,6 +73,8 @@ const plateTap = (plate: number): Tap => ({
 
 /** One screen's presses: its keys and its taps, and the name of the screen they open. */
 export interface Screen {
+  /** Set where the screen goes by taps even when the pick goes by keys: no key path is known. */
+  readonly by?: 'taps'
   readonly opens: string
   readonly keys: readonly Button[]
   readonly taps: readonly Tap[]
@@ -84,11 +94,32 @@ function turnScreens(game: PlaceGame): Screen[] {
     ]
   }
   const press = (grid: number): Button[] => [...HOME, ...gridKeys(grid), 'A']
+  const path = targetKeys(game.plate, game.offered)
+  const target: Screen = {
+    opens: 'done',
+    keys: path ?? [],
+    taps: [plateTap(game.plate)],
+    ...(path === undefined && { by: 'taps' as const }),
+  }
   return [
     { opens: 'moves', keys: ['X', 'Up', 'A'], taps: [FIGHT] },
     { opens: 'targets', keys: press(game.place), taps: [gridTap('move', game.place)] },
-    { opens: 'done', keys: press(game.plate), taps: [plateTap(game.plate)] },
+    target,
   ]
+}
+
+/** The keys to the target screen's `plate` from its first button, or undefined where they would
+ * cross a plate that is not on offer, whose way the cursor takes is unknown. With one plate on
+ * offer, HOME and A press it wherever it stands (seen: Protect's own plate, an ally-only move's
+ * ally). Otherwise the path from the upper left plate crosses plates on offer alone. */
+export function targetKeys(plate: number, offered: readonly number[]): Button[] | undefined {
+  const on = (at: number) => offered.includes(at)
+  if (offered.length <= 1 || plate === 0) return [...HOME, 'A']
+  if (!on(0)) return undefined
+  if (plate === 1) return [...HOME, 'Right', 'A']
+  if (plate === 2) return [...HOME, 'Down', 'A']
+  if (on(1)) return [...HOME, 'Right', 'Down', 'A']
+  return on(2) ? [...HOME, 'Down', 'Right', 'A'] : undefined
 }
 
 /** The presses of a forced pair: each pick's slot and the switch, and after the first the place it
@@ -123,6 +154,12 @@ function forcedScreens({ places, asks }: DoubleGame): Screen[] {
 export function doubleScreens(menu: Menu, game: DoubleGame): Screen[] {
   return menu === 'turn' ? game.places.flatMap(turnScreens) : forcedScreens(game)
 }
+
+/** The words that tell a log line that a screen of a key pick goes by taps. */
+export const tapNote = (screens: readonly Screen[]): string =>
+  screens.some(({ by }) => by === 'taps')
+    ? ' (the target by taps: its key path would cross a plate not on offer)'
+    : ''
 
 /** The keys that lead to `game` in `menu`, one at a time. */
 export const doubleKeys = (menu: Menu, game: DoubleGame): Button[] =>
