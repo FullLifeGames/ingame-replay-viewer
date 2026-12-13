@@ -515,3 +515,31 @@ REPLAY_TEST("Live: a faint after a turn's menu that the close word ended plays, 
     }
     THEN { ExpectEnded(REPLAY_LIVE_END_SWITCH, 1, 0, 2); }
 }
+
+// L in the move menu opens the move's description, and while it is open A only closes it. The close
+// word takes the description down with the menu, so one A picks in the next move menu (#194). A
+// description left open would take the first A, and the last two keys would pick place 1.
+REPLAY_TEST("Live: the close word takes an open move description down, and the next menu picks with one A")
+{
+    static const u16 keys[] = {
+        FIGHT, L_BUTTON, REPLAY_TEST_KEY_LOOK(0), REPLAY_TEST_KEY_CLOSE(1),
+        FIGHT, REPLAY_TEST_KEY_LOOK(1), A_BUTTON, DPAD_RIGHT, A_BUTTON,
+    };
+
+    STREAM
+    {
+        StartBattle();
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        Choose(REPLAY_CHOOSE_MENU_TURN, 4, TYPE_NONE, FALSE, sIdentity);
+        EndBattle();
+        ReplayTest_PressKeys(keys, ARRAY_COUNT(keys));
+    }
+    THEN
+    {
+        EXPECT(ReplayTest_Look(0)->descriptionOpen);
+        EXPECT_NE(ReplayTest_Look(0)->categoryIconSpriteId, 0xFF);
+        ExpectEnded(REPLAY_LIVE_END_MOVE, 0, 0, 2);
+        EXPECT(!ReplayTest_Look(1)->descriptionOpen);
+        EXPECT_EQ(ReplayTest_Look(1)->categoryIconSpriteId, 0xFF);
+    }
+}
