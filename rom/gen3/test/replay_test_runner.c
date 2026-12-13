@@ -4,11 +4,13 @@
 #include "battle_controllers.h"
 #include "battle_gfx_sfx_util.h"
 #include "battle_gimmick.h"
+#include "battle_interface.h"
 #include "battle_main.h"
 #include "battle_util.h"
 #include "battle_util2.h"
 #include "m4a.h"
 #include "main.h"
+#include "malloc.h"
 #include "palette.h"
 #include "pokemon.h"
 #include "replay_ops.h"
@@ -53,6 +55,9 @@ static EWRAM_DATA u32 sKeyFrames[REPLAY_TEST_KEYS] = {0};
 static EWRAM_DATA u32 sEndedFrame = 0;
 static EWRAM_DATA MainCallback sCallback2AtEnded = NULL;
 static EWRAM_DATA bool8 sPlayOutro = FALSE;
+static EWRAM_DATA bool8 sHideBox = FALSE; // whether op sHideBoxOp starts with sHideBoxSide's healthbox hidden
+static EWRAM_DATA u32 sHideBoxOp = 0;
+static EWRAM_DATA u8 sHideBoxSide = 0;
 static EWRAM_DATA bool8 sHoldB = FALSE;
 static EWRAM_DATA struct ReplayProgress sProgressAtOutroStart = {0};
 static EWRAM_DATA bool8 sLowHpBeepAtOutroStart = FALSE;
@@ -63,6 +68,7 @@ static EWRAM_DATA s16 sHealthboxMarkOps[REPLAY_STREAM_SIDE_COUNT] = {0}; // the 
 static EWRAM_DATA bool8 sHealthboxMarksShown[REPLAY_STREAM_SIDE_COUNT] = {0}; // whether the OAM showed the box then
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileShown[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileHidden[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA u16 sHealthboxHiddenFrames[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA u32 sNextPart = 0;
 static EWRAM_DATA u32 sHeldEnds = 0;
 static EWRAM_DATA u32 sPartDelay = 0;
@@ -105,6 +111,7 @@ static void ReplayTest_SetUp(void *data)
     sEndedFrame = 0;
     sCallback2AtEnded = NULL;
     sPlayOutro = FALSE;
+    sHideBox = FALSE;
     sHoldB = FALSE;
     memset(&sProgressAtOutroStart, 0, sizeof(sProgressAtOutroStart));
     sLowHpBeepAtOutroStart = FALSE;
@@ -113,6 +120,7 @@ static void ReplayTest_SetUp(void *data)
     sWatchHealthboxes = FALSE;
     memset(sHealthboxesDrawnWhileShown, 0, sizeof(sHealthboxesDrawnWhileShown));
     memset(sHealthboxesDrawnWhileHidden, 0, sizeof(sHealthboxesDrawnWhileHidden));
+    memset(sHealthboxHiddenFrames, 0, sizeof(sHealthboxHiddenFrames));
     sNextPart = 0;
     sHeldEnds = 0;
     sPartDelay = 0;
@@ -249,6 +257,8 @@ static void RecordIndicators(bool8 *shown)
 
 void ReplayTest_AtOpStart(u32 op)
 {
+    if (sHideBox && op == sHideBoxOp)
+        SetHealthboxSpriteInvisible(gHealthboxSpriteIds[Replay_GetBattler(sHideBoxSide)]);
     if (op >= REPLAY_TEST_RECORDED_OPS)
         return;
     sKOAnimsAtOpStart[op] = gBattleStruct->battlerKOAnimsRunning;
@@ -268,6 +278,13 @@ void ReplayTest_PlayOutro(void)
 void ReplayTest_HoldB(void)
 {
     sHoldB = TRUE;
+}
+
+void ReplayTest_HideHealthboxAtOp(u32 op, u32 side)
+{
+    sHideBox = TRUE;
+    sHideBoxOp = op;
+    sHideBoxSide = side;
 }
 
 void ReplayTest_WatchHealthboxes(void)
@@ -337,8 +354,46 @@ static void WatchHealthboxes(void)
             *mark = HEALTHBOX_MARK;
             sHealthboxMarkOps[side] = gReplayProgress.done;
             sHealthboxMarksShown[side] = IsInOam(gSprites[healthboxSpriteId].oam.tileNum);
+            if (!sHealthboxMarksShown[side])
+                sHealthboxHiddenFrames[gReplayProgress.done][side]++;
         }
     }
+}
+
+// A healthbox sprite is 64x64 at most, two pixels to a byte.
+#define HEALTHBOX_TILES_SIZE (64 * 64 / 2)
+
+static const u8 *GetSpriteTiles(u32 spriteId)
+{
+    return (const u8 *)(OBJ_VRAM0 + gSprites[spriteId].oam.tileNum * TILE_SIZE_4BPP);
+}
+
+static u32 GetSpriteTilesSize(u32 spriteId)
+{
+    const struct OamData *oam = &gSprites[spriteId].oam;
+
+    return gOamDimensions[oam->shape][oam->size].width * gOamDimensions[oam->shape][oam->size].height / 2;
+}
+
+bool32 ReplayTest_IsHealthboxCurrent(u32 position)
+{
+    u32 battler = Replay_GetBattler(position);
+    // The box's left and right sprite.
+    const u8 sprites[] = { gHealthboxSpriteIds[battler], gSprites[gHealthboxSpriteIds[battler]].oam.affineParam };
+    u8 *shown = Alloc(ARRAY_COUNT(sprites) * HEALTHBOX_TILES_SIZE);
+    bool32 current = TRUE;
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sprites); i++)
+        memcpy(shown + i * HEALTHBOX_TILES_SIZE, GetSpriteTiles(sprites[i]), GetSpriteTilesSize(sprites[i]));
+    UpdateHealthboxAttribute(sprites[0], GetBattlerMon(battler), HEALTHBOX_ALL);
+    for (i = 0; i < ARRAY_COUNT(sprites); i++)
+    {
+        if (memcmp(shown + i * HEALTHBOX_TILES_SIZE, GetSpriteTiles(sprites[i]), GetSpriteTilesSize(sprites[i])) != 0)
+            current = FALSE;
+    }
+    Free(shown);
+    return current;
 }
 
 // The interpreter calls ReplayTest_AtFrame from the battle's main function, which runs before the
@@ -555,6 +610,12 @@ bool32 ReplayTest_HealthboxDrawnWhileHidden(u32 op, u32 side)
 {
     CheckRecordedOp(op);
     return sHealthboxesDrawnWhileHidden[op][side];
+}
+
+u32 ReplayTest_HealthboxHiddenFrames(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sHealthboxHiddenFrames[op][side];
 }
 
 // gReplayProgress.done is the number of the op that runs: it counts the ops that ended.

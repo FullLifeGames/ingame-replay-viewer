@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 12: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 13: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -36,7 +36,7 @@
 //    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
 //    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
-#define REPLAY_STREAM_VERSION        12
+#define REPLAY_STREAM_VERSION        13
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -278,6 +278,7 @@
 #define REPLAY_ANIM_HANGED_ON           19
 #define REPLAY_ANIM_RESTORE_BG          20
 #define REPLAY_ANIM_INFATUATION         21
+#define REPLAY_ANIM_CONFUSION           22
 
 // The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*,
 // REPLAY_WAIT_FIVE to the 5 frames of the scripts that write `pause 5` (#172), and

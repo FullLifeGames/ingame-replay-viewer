@@ -2,7 +2,6 @@
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_gimmick.h"
-#include "battle_interface.h"
 #include "replay_ops.h"
 #include "constants/battle.h"
 #include "constants/battle_anim.h"
@@ -31,7 +30,10 @@
 // (LoadIndicatorSpritesGfx). Then come returnatktoball, pause B_WAIT_TIME_SHORT, returntoball with
 // no animation, switchinanim of the mon on the field, whose sprite load draws the tint,
 // updatedynamax's healthbox redraw, which shows the mark, and B_ANIM_DYNAMAX_GROWTH. A battler has
-// one bufferA, so each step emits one controller command.
+// one bufferA, so each step emits one controller command. The ROM leaves updatedynamax's redraw out
+// (#198): the switch-in drew the same box while it was hidden (BtlController_HandleSwitchInShowHealthbox,
+// battle_controllers.c), with the mark, since the gimmick is set before it, and a second redraw of a
+// box on the screen can show half a name (Replay_RedrawHealthbox).
 bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -54,7 +56,9 @@ bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
         MarkBattlerForControllerExec(battler);
         return FALSE;
     case 3:
-        UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
+#ifdef IRV_WASM
+        Replay_RedrawHealthbox(battler, 0);
+#endif
         BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_DYNAMAX_GROWTH, 0);
         MarkBattlerForControllerExec(battler);
         return FALSE;
@@ -65,16 +69,18 @@ bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
 
 // DYNAMAX_END: the side's mon's Dynamax ends, as BattleScript_DynamaxEnds plays it after its
 // flushtextbox. Its party slot loses the gimmick, as UndoDynamax clears it; updatedynamax's
-// healthbox redraw puts "Lv" back, and B_ANIM_FORM_CHANGE reloads the sprite with no tint
-// (HandleSpeciesGfxDataChange).
+// healthbox redraw (Replay_RedrawHealthbox) puts "Lv" back, and B_ANIM_FORM_CHANGE, which starts
+// with the redraw's last step, reloads the sprite with no tint (HandleSpeciesGfxDataChange).
 bool32 Replay_OpDynamaxEnd(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
 
-    if (step != 0)
+    if (step == REPLAY_REDRAW_STEPS)
         return TRUE;
-    SetActiveGimmick(battler, GIMMICK_NONE);
-    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
+    if (step == 0)
+        SetActiveGimmick(battler, GIMMICK_NONE);
+    if (!Replay_RedrawHealthbox(battler, step))
+        return FALSE;
     BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_FORM_CHANGE, 0);
     MarkBattlerForControllerExec(battler);
     return FALSE;

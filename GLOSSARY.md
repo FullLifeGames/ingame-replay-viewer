@@ -114,6 +114,10 @@ _Avoid_: command, opcode
 The frames a line stays up after its text has printed, before the next instruction plays. The game's battle script sets it with `waitmessage`, in most scripts `B_WAIT_TIME_LONG`, and a script that plays its next thing with no `waitmessage` waits none. PRINT waits `B_WAIT_TIME_LONG`; the instruction PRINT_WAIT before a PRINT sets another line wait for that line alone. A spec reads each one from the pinned script.
 _Avoid_: delay, hold time
 
+**Line pause**:
+The frames a PAUSE waits before a line prints, when the game's script holds `pause` right before its `printstring` and no pop-up stands between. The three terrains' block lines (Electric, Misty and Psychic Terrain) have `B_WAIT_TIME_SHORT`, written as PAUSE short with lead 0. A line wait comes after a line; a line pause comes before one. A spec reads each from the pinned script.
+_Avoid_: pre-delay, line delay
+
 **Pop-up lead**:
 The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset

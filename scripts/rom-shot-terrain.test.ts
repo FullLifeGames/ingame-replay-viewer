@@ -81,30 +81,65 @@ describe('the terrain a move or an ability starts, on the screen (#146)', () => 
   })
 
   // A terrain still up at END keeps its background through the outro, so the field behind the
-  // trainer is not the intro's: the outro checks as without an intro (996209, 2720868989,
-  // 2724414270 end with one up).
-  it("checks the outro as without an intro when a terrain's background is up at END", () => {
-    const won = (instructions: readonly Instruction[]) => [
+  // trainer is not the intro's: the trainer probe counts the pixels it shares with the intro's
+  // trainer, and the text box must stay as the win frame shows it (996209, 2720868989 and
+  // 2724414270 end with one up, #198).
+  it("counts the trainer's own pixels when a terrain's background is up at END", () => {
+    const won = (instructions: readonly Instruction[], outcome: 'nearWon' | 'farWon') => [
       ...instructions.slice(0, -1),
       { op: 'print', text: 'Alice won the battle!' } as const,
-      { op: 'end', outcome: 'nearWon' } as const,
+      { op: 'end', outcome } as const,
     ]
-    const outro = (instructions: readonly Instruction[]) =>
-      scenesOf(streamOf(won(instructions))).find(({ name }) => name === 'outro')?.check
+    const outro = (instructions: readonly Instruction[], outcome: 'nearWon' | 'farWon') =>
+      scenesOf(streamOf(won(instructions, outcome))).find(({ name }) => name === 'outro')?.check
     const ended = [
       ...PSYCHIC_SURGE.slice(0, -1),
       { op: 'terrain', terrain: 'none' } as const,
       { op: 'anim', side: 'far', anim: 'restoreBg' } as const,
       { op: 'end', outcome: 'tie' } as const,
     ]
+    const box = { probe: 'same', before: 'win', after: 'outro', region: SCREEN.message }
+    const trainer = { probe: 'trainer', before: 'intro', after: 'outro', reach: 16 }
     expect(terrainShownAtEnd(PSYCHIC_SURGE)).toBe(true)
     expect(terrainShownAtEnd(ended)).toBe(false)
-    expect(outro(PSYCHIC_SURGE)).toMatchObject({
-      probe: 'differs',
-      before: 'win',
-      kept: SCREEN.message,
+    expect(outro(PSYCHIC_SURGE, 'nearWon')).toEqual({
+      probe: 'all',
+      checks: [
+        {
+          ...trainer,
+          from: { x: 48, y: 48, width: 64, height: 64 },
+          to: { x: 48, y: 48, width: 64, height: 64 },
+        },
+        box,
+      ],
     })
-    expect(outro(ended)).toMatchObject({ probe: 'same', before: 'intro', after: 'outro' })
+    expect(outro(PSYCHIC_SURGE, 'farWon')).toEqual({
+      probe: 'all',
+      checks: [
+        {
+          ...trainer,
+          from: { x: 144, y: 8, width: 64, height: 64 },
+          to: { x: 176, y: 8, width: 64, height: 64 },
+        },
+        box,
+      ],
+    })
+    expect(outro(ended, 'nearWon')).toMatchObject({
+      probe: 'same',
+      before: 'intro',
+      after: 'outro',
+    })
+  })
+
+  it('checks the outro as without an intro when a terrain is up and no intro was shot', () => {
+    const noIntro = PSYCHIC_SURGE.filter((instruction) => instruction.op !== 'intro')
+    const instructions = [
+      ...noIntro.slice(0, -1),
+      { op: 'print', text: 'Alice won the battle!' } as const,
+      { op: 'end', outcome: 'nearWon' } as const,
+    ]
+    const scene = scenesOf(streamOf(instructions)).find(({ name }) => name === 'outro')
+    expect(scene?.check).toMatchObject({ probe: 'differs', before: 'win', kept: SCREEN.message })
   })
 
   it('fails no default run that lacks a terrain', () => {

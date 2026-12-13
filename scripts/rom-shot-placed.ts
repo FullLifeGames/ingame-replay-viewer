@@ -28,7 +28,7 @@ export interface PlacedCheck {
 const SHARP_SHARE = 0.75
 
 // The pixel as 0xRRGGBB.
-function colourAt(frame: Frame, x: number, y: number): number {
+export function colourAt(frame: Frame, x: number, y: number): number {
   const at = (y * frame.width + x) * 3
   return ((frame.rgb[at] ?? 0) << 16) | ((frame.rgb[at + 1] ?? 0) << 8) | (frame.rgb[at + 2] ?? 0)
 }

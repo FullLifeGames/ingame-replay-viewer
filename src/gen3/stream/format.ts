@@ -1,4 +1,4 @@
-// The instruction stream, version 12 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 13 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -33,7 +33,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 12,
+  version: 13,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -279,6 +279,7 @@ export const ANIM = {
   hangedOn: 19,
   restoreBg: 20,
   infatuation: 21,
+  confusion: 22,
 } as const
 
 /**

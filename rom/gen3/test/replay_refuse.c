@@ -32,8 +32,9 @@ static void ExpectVersionRefused(u32 version)
 // MEGA_EVOLVE, version 5 the one before Z_POWER, version 6 the one before PAUSE and the hang-on
 // animation, version 7 the one before DYNAMAX and DYNAMAX_END, version 8 the one
 // before the four positions, version 9 the one before PAUSE's 5 frames, version 10 the one before
-// CHOOSE, version 11 the one before the flags byte, as an older backend writes them.
-TEST("Replay: a stream of version 1 to 11 or 13 is refused before a battle starts")
+// CHOOSE, version 11 the one before the flags byte, version 12 the one before the confusion
+// animation (#198), as an older backend writes them.
+TEST("Replay: a stream of version 1 to 12 or 14 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -46,7 +47,8 @@ TEST("Replay: a stream of version 1 to 11 or 13 is refused before a battle start
     ExpectVersionRefused(9);
     ExpectVersionRefused(10);
     ExpectVersionRefused(11);
-    ExpectVersionRefused(13);
+    ExpectVersionRefused(12);
+    ExpectVersionRefused(14);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")

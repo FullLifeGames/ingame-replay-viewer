@@ -18,9 +18,9 @@ function firstMega(stream: Stream): { at: number; position: BattlerPosition } | 
 
 // The frame before MEGA_EVOLVE and the second frame after it. A frame inside the op could show the
 // animation, which hides both healthboxes for its whole length (LaunchBattleAnimation,
-// U/src/battle_anim.c:387, shown again at :1080). On the first frame after the op the healthbox
-// redraw is still under way while the screen is drawn: mGBA's frame of both Gen 6 picks lacks
-// the name or the level's first digit. The next frame shows what lasts.
+// U/src/battle_anim.c:387, shown again at :1080). The ROM redraws the healthbox before the
+// animation (#198), so the box is whole from the animation's end on. The second frame leaves the op
+// a frame to settle.
 const SETTLED = 1
 
 function megaCheck(stream: Stream, name: string, regionAt: typeof healthboxAt) {

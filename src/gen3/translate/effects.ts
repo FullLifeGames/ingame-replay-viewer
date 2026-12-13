@@ -9,8 +9,8 @@
 // activation calls its target back (`PURSUIT`). Poltergeist names its item before the attack's
 // animation (`BattleScript_PoltergeistMessage`, #171). An ability that acts with a line of its own
 // shows its pop-up (`abilities.ts`). A Dynamax's start and end take their own path
-// (`dynamax.ts`), Transform its own (`transform.ts`). Attract's hearts play on the one in love
-// (#146).
+// (`dynamax.ts`), Transform its own (`transform.ts`). Attract's hearts (#146) and the confusion's
+// animation (#198) play on the Pokémon the line names (`confusion.ts`).
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
@@ -25,13 +25,14 @@ import {
   effectStarted,
 } from '../text/phrases-effects'
 import { withdrawn } from '../text/phrases-field'
-import { fatigueConfused, itemEndedConfusion } from '../text/phrases-status'
+import { itemEndedConfusion } from '../text/phrases-status'
 import {
   blocked,
   singleMove as untilNextMove,
   singleTurn as lastsTheTurn,
 } from '../text/phrases-turn'
 import { abilityActivate } from './abilities'
+import { afterLine, fatigued } from './confusion'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { isFutureMove } from './anim-turn'
 import { dynamaxEnd, dynamaxStart } from './dynamax'
@@ -39,11 +40,11 @@ import { futureHit } from './future'
 import { gasWaits } from './gas'
 import { gravityGrounds, skyDropInterrupted } from './gravity'
 import { hit, hitLines } from './hits'
-import { hearts, infatuated, isAttract } from './infatuation'
+import { infatuated, sourceOf } from './infatuation'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
-import { moveInHand } from './move-events'
+import { pauseBefore } from './line-pause'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
 
@@ -110,7 +111,7 @@ function startLine(event: EventOf<'effectStart'>, ctx: Context): void {
   const source = event.source && ctx.mon(event.source)
   const { cause, detail } = event
   const mon = ctx.mon(who)
-  const said = event.fatigue ? { text: fatigueConfused(mon) } : undefined
+  const said = event.fatigue ? fatigued(event, ctx) : undefined
   ctx.print(line, said ?? effectStarted(mon, effect, { source, cause, detail }))
   if (toID(effect.name) === PERISH_ZERO) drain(who, line, ctx)
 }
@@ -174,7 +175,7 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
   const source = sourceOf(event, ctx)
   const by = { source: source && ctx.mon(source), item: event.item }
   ctx.print(line, effectActivated(who && ctx.mon(who), effect, by))
-  if (who !== undefined && isAttract(event)) hearts(who, line, ctx)
+  if (who !== undefined) afterLine(event, who, ctx)
   hitLines(event, ctx)
 }
 
@@ -219,27 +220,6 @@ function celebrates({ effect, line }: EventOf<'effectActivate'>, ctx: Context): 
   if (toID(effect.name) !== CELEBRATE) return false
   ctx.print(line, celebrated(ctx.player('near').text))
   return true
-}
-
-/** The Pokémon that `who` fell in love with: its start names it, or the move before that does. */
-function loveOf(who: PokemonRef, ctx: Context): PokemonRef | undefined {
-  const told = ctx.script.events.slice(0, ctx.at)
-  const at = told.findLastIndex(
-    (event) => event.kind === 'effectStart' && isAttract(event) && sameMon(event.who, who),
-  )
-  const start = told[at]
-  if (start?.kind !== 'effectStart') return undefined
-  return start.source ?? moveInHand(ctx.script, at)?.user
-}
-
-/**
- * The Pokémon of `[of]`. Attract's line each turn names the one its holder loves; with no `[of]`
- * that is the one it fell in love with, or the Pokémon out across.
- */
-function sourceOf(event: EventOf<'effectActivate'>, ctx: Context): PokemonRef | undefined {
-  const { who, source } = event
-  if (source !== undefined || who === undefined || !isAttract(event)) return source
-  return loveOf(who, ctx) ?? ctx.active.across(who)
 }
 
 /** Whether a Pursuit's activation in this turn called `who` back before its switch. */
@@ -296,5 +276,6 @@ export function copyBoost({ who, from, line }: EventOf<'copyBoost'>, ctx: Contex
 /** A block by an ability that leads into its holder's lasting form change says nothing (#171). */
 export function block({ who, effect, line }: EventOf<'block'>, ctx: Context): void {
   if (leadsIntoForm(ctx)) return
+  pauseBefore(effect, line, ctx)
   ctx.print(line, blocked(ctx.mon(who), effect))
 }

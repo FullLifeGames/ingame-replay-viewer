@@ -3,7 +3,7 @@ import { POSITION } from '../src/gen3/stream/format.ts'
 import type { BattlerPosition } from '../src/gen3/stream/format.ts'
 import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 
-import { barCheck, hpBarAt } from './rom-shot-places.ts'
+import { barCheck, hpBarAt, WINNERS } from './rom-shot-places.ts'
 import type { HpChange } from './rom-shot-places.ts'
 import type { Check } from './rom-shot-probes.ts'
 import type { Scene } from './rom-shot-scenes.ts'
@@ -78,14 +78,20 @@ function outAtEnd(instructions: readonly Instruction[]): number {
 }
 
 // A double's outro sends up to four mons back, one after the other, about 33 frames each. The
-// trainer then slides in for 48 frames, and the scene holds for 120. Measured on mGBA's frames, the
-// trainer stood still from frame 120 at the latest with two mons out (2630713962), 170 with two and
-// a Substitute (2715845058) and 180 with four (a hand-written double). The shot lies 90 frames into
-// the hold, which leaves a Substitute its 50 frames.
+// trainer of a winner then slides in for 48 frames, and the scene holds for 120. Measured on mGBA's
+// frames, the trainer stood still from frame 120 at the latest with two mons out (2630713962), 170
+// with two and a Substitute (2715845058) and 180 with four (a hand-written double). The shot lies 90
+// frames into the hold, which leaves a Substitute its 50 frames. With no winner (a tie, an unknown
+// end) Outro_SlideWinnerIn returns at once (rom/gen3/src/replay_outro.c) and the slide's frames
+// drop out.
 const RETURN_FRAMES = 33
 const SLIDE_FRAMES = 48
 const INTO_HOLD = 90
 
 /** The frames from END into a double's outro at which the trainer stands at its place. */
-export const outroFrames = ({ instructions }: Stream): number =>
-  outAtEnd(instructions) * RETURN_FRAMES + SLIDE_FRAMES + INTO_HOLD
+export function outroFrames({ instructions }: Stream): number {
+  const end = instructions.at(-1)
+  const winner = end?.op === 'end' && WINNERS[end.outcome] !== undefined
+  const slide = winner ? SLIDE_FRAMES : 0
+  return outAtEnd(instructions) * RETURN_FRAMES + slide + INTO_HOLD
+}

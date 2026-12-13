@@ -3,7 +3,8 @@
 // own files (U = .cache/rom/expansion, 79dd436).
 import { sideOf } from '../src/gen3/stream/format.ts'
 import type { BattlerPosition } from '../src/gen3/stream/format.ts'
-import type { Stream } from '../src/gen3/stream/instructions.ts'
+import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
+import type { Side } from '../src/script/types.ts'
 
 import { SCREEN } from './rom-shot-probes.ts'
 import type { Check, HpBar, Region } from './rom-shot-probes.ts'
@@ -89,3 +90,8 @@ export function barCheck(stream: Stream, shot: string, change: HpChange): Check 
   const bar = hpBarAt(stream, change.position)
   return { probe: 'bar', shot, bar, filled: barPixels(change.hp, change.maxHp, bar.width) }
 }
+
+export type Outcome = Extract<Instruction, { op: 'end' }>['outcome']
+
+/** The side that won, by the outcome END names; a tie and an unknown end have no winner. */
+export const WINNERS: Readonly<Partial<Record<Outcome, Side>>> = { nearWon: 'near', farWon: 'far' }

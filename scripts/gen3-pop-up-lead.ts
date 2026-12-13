@@ -49,6 +49,19 @@ function countAfter(line: string, commands: number | undefined): number | undefi
 }
 
 /**
+ * The commands of the script `label`, trimmed, up to the next global label, without comments and
+ * blank lines; undefined for a label the file lacks.
+ */
+export function commandsOf(source: string, label: string): string[] | undefined {
+  const lines = source.split('\n').map((line) => line.replace(/@.*$/, '').trim())
+  const start = lines.indexOf(`${label}::`)
+  if (start === -1) return undefined
+  const rest = lines.slice(start + 1)
+  const end = rest.findIndex((line) => /^\w+::$/.test(line))
+  return (end === -1 ? rest : rest.slice(0, end)).filter((line) => line !== '')
+}
+
+/**
  * The commands between the first `pause` of `label` and its first `showabilitypopup`, following
  * `call` and `goto` and counting each of them, or what keeps the script from a count: a branch, an
  * end or a label the file lacks.
@@ -69,4 +82,27 @@ export function commandsToPopUp(source: string, label: string): number | string 
     if (at === undefined) return `battle_scripts_1.s does not define ${target ?? label}`
   }
   return 'loops before its pop-up'
+}
+
+/**
+ * The commands between the first `pause` of `label` and its first `playanimation`, counted as
+ * `commandsToPopUp` counts them (the animation and the pause do not count), or what
+ * keeps the script from a count: a branch, a call or an end before the animation (#198, the
+ * Disguise change). The script's own commands before its pause run in an earlier frame and are
+ * not counted.
+ */
+export function commandsToAnimation(source: string, label: string): number | string {
+  const lines = linesOf(source)
+  const start = labelsOf(lines).get(label)
+  if (start === undefined) return `battle_scripts_1.s does not define ${label}`
+  let commands: number | undefined
+  for (const line of lines.slice(start)) {
+    if (commands !== undefined && line.startsWith('playanimation')) return commands
+    if (commands !== undefined && (BRANCH.test(line) || JUMP.test(line))) {
+      return `"${line}" stands between its pause and its animation`
+    }
+    if (ENDS.test(line)) return `ends at ${line} before its animation`
+    commands = countAfter(line, commands)
+  }
+  return 'ends before its animation'
 }

@@ -90,6 +90,7 @@ describe('other effects on one Pokémon', () => {
       'The opposing Tyranitar was seeded!',
       "Dugtrio's perish count fell to 2!",
       'Dugtrio is confused!',
+      { op: 'anim', side: 'near', anim: 'confusion' },
       'But nothing happened!',
       'The opposing Tyranitar was freed from Leech Seed!',
     ])
