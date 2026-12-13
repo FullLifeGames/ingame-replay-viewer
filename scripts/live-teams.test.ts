@@ -1,10 +1,10 @@
-import { Teams, TeamValidator, toID } from '@pkmn/sim'
+import { Dex, Teams, TeamValidator, toID } from '@pkmn/sim'
 import type { PokemonSet } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { ILLUSION } from '../src/gen5/backend/ruled-set.ts'
 import { LIVE_TEAMS } from '../src/gen5/backend/live-testing.ts'
-import { PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
+import { FORMAT_LABELS, PRACTICE_FORMAT, PRACTICE_FORMATS } from '../src/web/practice/live-names.ts'
 import { foeTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
 
 /** What a packed set must keep, as IDs: the pack writes IDs, and the unpack keeps them. */
@@ -25,12 +25,36 @@ describe('the practice battle’s sample teams', () => {
       'gen5ou',
       'gen9ou',
       'gen9ou',
+      'gen5doublesou',
+      'gen5doublesou',
     ])
     for (const { name, format, sets } of PRACTICE_TEAMS) {
       expect(new TeamValidator(format).validateTeam([...sets]), name).toBeNull()
+      if (format === 'gen5doublesou') continue
       expect(sets.map((set) => set.level)).toEqual(Array<number>(6).fill(100))
       expect(sets.filter((set) => set.ability === ILLUSION)).toEqual([])
     }
+  })
+
+  it('offers Gen 5 Doubles OU with its words', () => {
+    expect(PRACTICE_FORMATS).toContain('gen5doublesou')
+    expect(FORMAT_LABELS.gen5doublesou).toBe('Gen 5 Doubles OU')
+  })
+
+  // Scene: the player's team shows a Zoroark and levels below 100 in a double; the foe's shows
+  // what the double's menus aim at, a spread move and a Protect.
+  it('holds a double’s near team with a Zoroark and two members below level 100', () => {
+    const [near, far] = PRACTICE_TEAMS.filter(({ format }) => format === 'gen5doublesou')
+    const sets = near?.sets ?? []
+    expect(sets.map(({ species }) => species)).toContain('Zoroark')
+    expect(sets.filter(({ level }) => level < 100).length).toBeGreaterThanOrEqual(2)
+    const moves = (far?.sets ?? []).flatMap((set) => set.moves.map((move) => Dex.moves.get(move)))
+    expect(
+      moves.some(({ target }) => target === 'allAdjacentFoes' || target === 'allAdjacent'),
+    ).toBe(true)
+    expect(moves.some(({ id }) => id === 'protect')).toBe(true)
+    for (const set of [...sets, ...(far?.sets ?? [])])
+      expect(set.moves).not.toContain('Ally Switch')
   })
 
   it('keeps the Gen 5 teams as they were', () => {
@@ -55,6 +79,14 @@ describe('the practice battle’s sample teams', () => {
     expect(foe('gen9ou', 3)).toBe(teams[2]?.team)
     expect(foe('gen9ou', 0)).toBe(teams[3]?.team)
     expect(foe('gen7ou', 0)).toBeUndefined()
+  })
+
+  it('gives the double its own foe team as well', () => {
+    const teams = packedTeams()
+    const foe = (taken?: number) => foeTeam(teams, 'gen5doublesou', taken)?.team
+    expect(foe()).toBe(teams[5]?.team)
+    expect(foe(4)).toBe(teams[5]?.team)
+    expect(foe(5)).toBe(teams[4]?.team)
   })
 
   it('names each team by its first two members', () => {

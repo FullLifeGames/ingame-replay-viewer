@@ -1,5 +1,6 @@
-// The practice battle's sample teams (#178, D2, #194): two of Gen 5 OU at level 100, so the battle
-// has Team Preview and Black 2 can play it, and two of Gen 9 OU for Emerald (live-teams-gen9.ts).
+// The practice battle's sample teams (#178, D2, #194, #199): two of Gen 5 OU at level 100, so the
+// battle has Team Preview and Black 2 can play it, two of Gen 9 OU for Emerald (live-teams-gen9.ts)
+// and two of Gen 5 Doubles OU (live-teams-doubles.ts).
 // The player picks one on the stand-in, and the random player takes the other of its format. The
 // sets are the live specs' (src/gen5/backend/live-testing.ts), with one move changed so that each
 // set passes the format. That module imports src/script/, which imports without extensions, so
@@ -8,7 +9,8 @@ import { Teams } from '@pkmn/sim'
 import type { PokemonSet } from '@pkmn/sim'
 
 import { LIVE_TEAMS } from '../src/gen5/backend/live-testing.ts'
-import { PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
+import { DOUBLES_FORMAT, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
+import { DOUBLES_FAR, DOUBLES_NEAR } from './live-teams-doubles.ts'
 import { GEN9_TEAM_A, GEN9_TEAM_B } from './live-teams-gen9.ts'
 
 export interface PracticeTeam {
@@ -41,6 +43,8 @@ export const PRACTICE_TEAMS: readonly PracticeTeam[] = [
   ...[LIVE_TEAMS.p1, LIVE_TEAMS.p2].map((team) => teamOf(PRACTICE_FORMAT, team.map(learnable))),
   teamOf('gen9ou', GEN9_TEAM_A),
   teamOf('gen9ou', GEN9_TEAM_B),
+  teamOf(DOUBLES_FORMAT, DOUBLES_NEAR),
+  teamOf(DOUBLES_FORMAT, DOUBLES_FAR),
 ]
 
 /** A team in Showdown's packed form, as `/utm` takes it, with its name. */
