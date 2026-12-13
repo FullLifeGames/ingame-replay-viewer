@@ -1,0 +1,257 @@
+// Who really stands on the player's side of a running battle (#199). Showdown's log names the
+// Pokémon that shows: Illusion's disguise to its owner too, and two alike by one name. The requests
+// list the real party, the ones in place first, so the order of the next request says who came in.
+// The truth follows the party's order from the first request for a move on. Where the log leaves
+// more than one answer it waits for the request, and true-log.ts then gives the log with the real
+// names, which `buildBattleScript` takes. Game-neutral: the far side stays as the log names it.
+
+import type { Protocol } from '@pkmn/protocol'
+
+import type { Player } from '../script/types'
+import { hasEnded } from './battle'
+import type { LiveBattle } from './battle'
+import { sendInSwap } from './party'
+
+type RequestMon = Protocol.Request.Pokemon
+
+/** The ability that poses as another member, by its ID in a request. */
+const ILLUSION = 'illusion'
+
+/** A member of the player's party, as the first request for a move lists it. */
+export interface Member {
+  /** A name no other member has: its name, or for the second of two alike "Skarmory (2)". It
+   * stands in the true log's idents alone, never in a text of a game. */
+  readonly ident: string
+  /** Its name in Showdown's log and requests. */
+  readonly name: string
+  /** Its details as a switch line writes them. */
+  readonly details: string
+  /** Whether Illusion can show it as another member. */
+  readonly poses: boolean
+  readonly mon: RequestMon
+}
+
+/** The members of a party in a request's order, each with a name of its own. */
+export function membersOf(party: readonly RequestMon[]): Member[] {
+  const taken = new Set<string>()
+  return party.map((mon) => {
+    const { name, details, baseAbility } = mon
+    let ident = name
+    for (let count = 2; taken.has(ident); count += 1) ident = `${name} (${String(count)})`
+    taken.add(ident)
+    return { ident, name, details, poses: baseAbility === ILLUSION, mon }
+  })
+}
+
+/** The player's side of a running battle, as far as its log and its requests settle it. */
+export interface Truth {
+  readonly player: Player
+  /** The members in the first request's order; every index below counts in it. */
+  readonly members: readonly Member[]
+  /** How many Pokémon the side has in place. */
+  readonly fronts: number
+  /** The member at each place of Showdown's party now, the ones in place first. */
+  readonly order: readonly number[]
+  /** The members that fainted. */
+  readonly down: ReadonlySet<number>
+  /** Who came in at each of the side's send-ins, in the log's order, the leads first. */
+  readonly sendIns: readonly number[]
+  /** How many steps of the log (`stepsOf`) the truth holds. */
+  readonly steps: number
+  /** Each member's HP in the last request, as a switch line writes it. */
+  readonly hp: readonly string[]
+}
+
+/** What a line of the log does to who stands in a place of the side: a switch or a drag brings a
+ * Pokémon in, with the name and the HP it shows, one faints, or two allies swap their places. */
+type Change =
+  | { readonly kind: 'in'; readonly name: string; readonly hp: string }
+  | { readonly kind: 'faint' }
+  | { readonly kind: 'swap'; readonly to: number }
+
+/** A change at a place of the side. */
+export type Step = Change & { readonly place: number }
+
+/** The letters by which an ident names the places of a side. */
+const PLACES = 'abc'
+
+/** The place an ident names (`p1b: Zapdos`), or -1. */
+export const placeIn = (ident: string): number => PLACES.indexOf(ident.charAt(2) || '-')
+
+/** The HP of a condition such as `120/262 par`, without the status. */
+const hpOf = (condition: string): string => condition.split(' ', 1)[0] ?? ''
+
+/** A send-in's line by its fields: the kind, the ident, the details, the condition. */
+const arrival = ([, , ident = '', , condition = '']: readonly string[]): Change => ({
+  kind: 'in',
+  name: ident.slice(ident.indexOf(': ') + 2),
+  hp: hpOf(condition),
+})
+
+/** The change each kind of line makes, from its fields. A swap names the other place by its number
+ * or by the ally in it. */
+const CHANGES: ReadonlyMap<string | undefined, (fields: readonly string[]) => Change> = new Map([
+  ['switch', arrival],
+  ['drag', arrival],
+  ['faint', (): Change => ({ kind: 'faint' })],
+  [
+    'swap',
+    ([, , , to = '']): Change => ({ kind: 'swap', to: /^\d/.test(to) ? Number(to) : placeIn(to) }),
+  ],
+])
+
+/** The step `line` makes on `player`'s side, if any. */
+export function stepOf(line: string, player: Player): Step | undefined {
+  const fields = line.split('|')
+  const [, kind, ident = ''] = fields
+  const change = CHANGES.get(kind)
+  const place = placeIn(ident)
+  if (change === undefined || place === -1 || !ident.startsWith(player)) return undefined
+  return { ...change(fields), place }
+}
+
+const stepsOf = (log: string, player: Player): Step[] =>
+  log.split('\n').flatMap((line) => stepOf(line, player) ?? [])
+
+/** Whether a send-in the log names `name` can be `member`'s. */
+export const canShowAs = (member: Member, name: string): boolean =>
+  member.name === name || member.poses
+
+/** The truth at the battle's first request for a move, whose order names the leads. */
+export function truthOf({ log, player, request }: LiveBattle): Truth {
+  if (player === undefined || request?.requestType !== 'move') {
+    throw new Error("the truth of the player's side begins at a request for a move")
+  }
+  const steps = stepsOf(log, player)
+  const members = membersOf(request.side.pokemon)
+  return {
+    player,
+    members,
+    fronts: request.active.length,
+    order: members.map((_, at) => at),
+    down: new Set(),
+    sendIns: steps.flatMap((step) => (step.kind === 'in' ? [step.place] : [])),
+    steps: steps.length,
+    hp: members.map(({ mon }) => hpOf(mon.condition)),
+  }
+}
+
+/** One way the steps can have gone: the party after them, who came in, and at how many send-ins
+ * the line's HP is the member's in the last request. */
+interface Route {
+  readonly order: readonly number[]
+  readonly down: ReadonlySet<number>
+  readonly sendIns: readonly number[]
+  readonly fits: number
+}
+
+/** The ways `route` can go on by `step`: each benched member that can show the step's name. */
+function goOn({ members, fronts, hp }: Truth, route: Route, step: Step): Route[] {
+  const { order, down, sendIns, fits } = route
+  const { place } = step
+  if (step.kind === 'swap') return [{ ...route, order: sendInSwap(order, place, step.to) }]
+  if (step.kind === 'faint') {
+    return [{ ...route, down: new Set([...down, ...order.slice(place, place + 1)]) }]
+  }
+  return order.flatMap((who, slot) => {
+    const member = members[who]
+    if (slot < fronts || down.has(who) || !member || !canShowAs(member, step.name)) return []
+    return [
+      {
+        order: sendInSwap(order, place, slot),
+        down,
+        sendIns: [...sendIns, who],
+        fits: fits + (hp[who] === step.hp ? 1 : 0),
+      },
+    ]
+  })
+}
+
+/** The routes that end in different parties, the one with the most fitting HP for each. */
+function distinct(routes: readonly Route[]): Route[] {
+  const best = new Map<string, Route>()
+  for (const route of routes) {
+    const key = JSON.stringify([route.order, [...route.down]])
+    const other = best.get(key)
+    if (other === undefined || route.fits > other.fits) best.set(key, route)
+  }
+  return [...best.values()]
+}
+
+/** The ways `steps` can have gone since `truth`; throws by the name of a Pokémon that no benched
+ * member can be. `sure` says whether the steps leave one way alone. */
+function routesOf(truth: Truth, steps: readonly Step[]): { routes: Route[]; sure: boolean } {
+  let routes: Route[] = [{ order: truth.order, down: truth.down, sendIns: [], fits: 0 }]
+  let sure = true
+  for (const step of steps) {
+    const next = routes.flatMap((route) => goOn(truth, route, step))
+    if (next.length === 0) {
+      const name = step.kind === 'in' ? step.name : 'a Pokémon'
+      throw new Error(`the log sends in ${name}, and no member on your bench can be it`)
+    }
+    sure &&= next.length === 1
+    routes = distinct(next)
+  }
+  return { routes, sure }
+}
+
+/** What a request lists of a member that tells it from one of its name; a forme can change the
+ * stats and Transform the moves, so they choose between ways and refuse none. */
+const traitsOf = ({ details, baseAbility, stats, maxhp, moves }: RequestMon): string[] =>
+  [details, baseAbility, stats, maxhp, moves].map((trait) => JSON.stringify(trait))
+
+/** How many traits of `party` are those of the members in `order`. */
+function likeness({ members }: Truth, order: readonly number[], party: readonly RequestMon[]) {
+  return order.reduce((sum, who, at) => {
+    const [own, listed] = [members[who], party[at]]
+    if (own === undefined || listed === undefined) return sum
+    const traits = traitsOf(own.mon)
+    return sum + traitsOf(listed).filter((trait, i) => trait === traits[i]).length
+  }, 0)
+}
+
+/** The route that fits the request's `party`: its names in their order, then the traits, then the
+ * HP of the send-ins; the HP alone with no party. */
+function bestOf(truth: Truth, routes: readonly Route[], party?: readonly RequestMon[]): Route {
+  const named = ({ order }: Route) =>
+    party === undefined || order.every((who, at) => truth.members[who]?.name === party[at]?.name)
+  const [best] = routes
+    .filter(named)
+    .map((route) => ({ route, like: party ? likeness(truth, route.order, party) : 0 }))
+    .sort((a, b) => b.like - a.like || b.route.fits - a.route.fits)
+  if (best === undefined) {
+    throw new Error('Showdown lists your party in an order the log does not give')
+  }
+  return best.route
+}
+
+/** The truth after `battle`'s log and request, from the truth before them; undefined while the log
+ * leaves more than one answer and the request has not come. The battle's end brings no request, so
+ * the HP settles it there. Throws by name where the log or the request does not fit the party. */
+export function truthAfter(truth: Truth, battle: LiveBattle): Truth | undefined {
+  const { log, request } = battle
+  const steps = stepsOf(log, truth.player).slice(truth.steps)
+  const party = request?.side?.pokemon
+  const { routes, sure } = routesOf(truth, steps)
+  if (!sure && party === undefined && !hasEnded(log)) return undefined
+  const { order, down, sendIns } = bestOf(truth, routes, party)
+  const now = {
+    ...truth,
+    order,
+    down,
+    sendIns: [...truth.sendIns, ...sendIns],
+    steps: truth.steps + steps.length,
+  }
+  if (party === undefined) return now
+  const listed = (who: number) => party[order.indexOf(who)]
+  return {
+    ...now,
+    down: new Set(order.filter((who) => listed(who)?.fainted === true)),
+    hp: truth.hp.map((before, who) => hpOf(listed(who)?.condition ?? before)),
+  }
+}
+
+/** `truth` after each of `battles`, the same battle message by message: one it must wait at leaves
+ * it as it was. */
+export const truthOver = (truth: Truth, battles: readonly LiveBattle[]): Truth =>
+  battles.reduce((now, battle) => truthAfter(now, battle) ?? now, truth)
