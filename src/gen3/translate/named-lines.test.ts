@@ -1,8 +1,9 @@
 // The lines the census's rests name (#171), each in the pinned expansion's words and at the place
 // its script prints it: Magma Storm's trap, Poltergeist's item before the attack
 // (`BattleScript_PoltergeistMessage`), High Jump Kick's crash before the bar
-// (`BattleScript_RecoilIfMiss`), Ion Deluge, Smack Down, the terrains' blocks, Imposter's pop-up with Transform's animation, and Hadron Engine's and
-// Orichalcum Pulse's pop-ups when their terrain or sun is up already.
+// (`BattleScript_RecoilIfMiss`), Ion Deluge, Smack Down, the terrains' blocks, Imposter's pop-up
+// with Transform's animation, and Hadron Engine's and Orichalcum Pulse's pop-ups when their
+// terrain or sun is up already.
 import { describe, expect, it } from 'vitest'
 
 import { moveOf } from '../tables/lookup'

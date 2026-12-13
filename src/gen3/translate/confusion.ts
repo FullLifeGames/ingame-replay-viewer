@@ -20,10 +20,16 @@ function duck(who: PokemonRef, line: number, ctx: Context): void {
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'confusion' })
 }
 
-/** Whether `who` faints later in the move in hand, as of a rampage's recoil. */
-function faintsInMove(who: PokemonRef, ctx: Context): boolean {
+/**
+ * Whether `who` faints later in the move in hand, as of a rampage's recoil. The move's turn part
+ * ends at the empty line `|` that Showdown writes before the residual damage, so a faint after it
+ * is the turn's end and the game's script ran while the Pokémon was alive.
+ */
+function faintsInMove(who: PokemonRef, line: number, ctx: Context): boolean {
+  const turnEnd = ctx.script.dropped.find((each) => each.line > line && each.text === '|')?.line
   for (const later of ctx.script.events.slice(ctx.at + 1)) {
     if (later.kind === 'move' || later.kind === 'turn') return false
+    if (turnEnd !== undefined && later.line > turnEnd) return false
     if (later.kind === 'faint' && sameMon(later.who, who)) return true
   }
   return false
@@ -35,7 +41,7 @@ function faintsInMove(who: PokemonRef, ctx: Context): boolean {
  */
 export function fatigued(event: EventOf<'effectStart'>, ctx: Context) {
   const { who, line } = event
-  if (!faintsInMove(who, ctx)) duck(who, line, ctx)
+  if (!faintsInMove(who, line, ctx)) duck(who, line, ctx)
   return { text: fatigueConfused(ctx.mon(who)) }
 }
 

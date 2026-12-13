@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { moveOf } from '../tables/lookup'
-import { gen7SceneOf } from '../testing'
+import { doublesSceneOf, gen7SceneOf, pause } from '../testing'
 
 const TURN = '|turn|1'
 
@@ -30,6 +30,22 @@ describe('the confusion of fatigue', () => {
     )
     expect(scene.steps).not.toContainEqual(duck('near'))
     expect(scene.steps).toContain('Dugtrio became confused due to fatigue!')
+  })
+})
+
+describe('the confusion of fatigue, with a faint of the turn’s residual damage', () => {
+  it('plays the animation for a Pokémon that is alive when the rampage ends', () => {
+    const scene = gen7SceneOf(
+      TURN,
+      '|move|p1a: Dugtrio|Outrage|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|50/100',
+      '|-start|p1a: Dugtrio|confusion|[fatigue]',
+      '|',
+      '|-damage|p1a: Dugtrio|0 fnt|[from] psn|[silent]',
+      '|faint|p1a: Dugtrio',
+    )
+    const at = scene.steps.indexOf('Dugtrio became confused due to fatigue!')
+    expect(scene.steps[at - 1]).toEqual(duck('near'))
   })
 })
 
@@ -64,5 +80,28 @@ describe('the confusion of each turn', () => {
     expect(scene.steps[3]).toEqual(
       expect.objectContaining({ op: 'move', move: moveOf('Crunch').number }),
     )
+  })
+})
+
+describe('the confusion and the terrain block at a right-hand position of a double', () => {
+  it('plays the animation on the near right and the far right mon', () => {
+    const fatigue = doublesSceneOf('|-start|p1b: Skarmory|confusion|[fatigue]')
+    expect(fatigue).toEqual([
+      { op: 'anim', side: 'nearRight', anim: 'confusion' },
+      'Skarmory became confused due to fatigue!',
+    ])
+    const turn = doublesSceneOf('|-activate|p2b: Zapdos|confusion')
+    expect(turn.slice(0, 2)).toEqual([
+      'The opposing Zapdos is confused!',
+      { op: 'anim', side: 'farRight', anim: 'confusion' },
+    ])
+  })
+
+  it('pauses before the block line of the far right mon', () => {
+    const scene = doublesSceneOf('|-activate|p2b: Zapdos|move: Psychic Terrain')
+    expect(scene).toEqual([
+      pause('short', 0),
+      'The opposing Zapdos is protected by the Psychic Terrain!',
+    ])
   })
 })
