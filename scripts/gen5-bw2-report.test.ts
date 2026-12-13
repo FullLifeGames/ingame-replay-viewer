@@ -34,6 +34,8 @@ describe('quietLines', () => {
   const FORMS_LINE =
     "forms checked: each species' count and each record's contents against @pkmn's Gen 5 formes"
 
+  const GROWTH_LINE = 'growth checked: each base species has a rate, each rate a rising list'
+
   it('gives the pin, the count of symbols and the checks, and no address, offset or value', () => {
     expect(quietLines(REPORT_NUMBERS)).toEqual([
       'pokebw2 c0ffee',
@@ -53,6 +55,7 @@ describe('quietLines', () => {
       TEXT_BOX_LINE,
       GAUGE_LINE,
       FORMS_LINE,
+      GROWTH_LINE,
     ])
     expect(quietLines(REPORT_NUMBERS).join('\n')).not.toMatch(/TRAINER_CLASS|KITE_FLYER/)
   })
@@ -134,8 +137,9 @@ describe('quietLines', () => {
     expect(
       rest.filter(
         (line) =>
-          ![...ours, 'symbols 2', TEXT_BOX_LINE, GAUGE_LINE, FORMS_LINE].includes(line) &&
-          /\d/.test(line),
+          ![...ours, 'symbols 2', TEXT_BOX_LINE, GAUGE_LINE, FORMS_LINE, GROWTH_LINE].includes(
+            line,
+          ) && /\d/.test(line),
       ),
     ).toEqual([])
   })

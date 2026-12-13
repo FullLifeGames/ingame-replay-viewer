@@ -13,6 +13,8 @@ import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { formNumbers } from './gen5-bw2-forms.ts'
 import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
+import { growthNumbers } from './gen5-bw2-growth.ts'
+import { GROWTH_INPUT, GROWTH_SPECIES } from './gen5-bw2-growth.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT } from './gen5-bw2-gauge.fixtures.ts'
 import { stageNumbers } from './gen5-bw2-stage.ts'
@@ -134,5 +136,6 @@ export const REPORT_NUMBERS: Bw2Numbers = {
   gauge: gaugeNumbers(GAUGE_INPUT),
   stage: stageNumbers(STAGE_INPUT),
   forms: formNumbers(FORM_INPUT, FORM_ORDER),
+  growth: growthNumbers(GROWTH_INPUT, GROWTH_SPECIES),
   action: MENU_NUMBERS.action,
 }

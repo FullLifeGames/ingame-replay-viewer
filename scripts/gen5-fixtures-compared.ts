@@ -40,6 +40,8 @@ import { fontNumbers } from './gen5-bw2-font.ts'
 import { FONT_INPUT } from './gen5-bw2-font.fixtures.ts'
 import { formNumbers } from './gen5-bw2-forms.ts'
 import { FORM_INPUT, FORM_ORDER } from './gen5-bw2-forms.fixtures.ts'
+import { growthNumbers } from './gen5-bw2-growth.ts'
+import { GROWTH_INPUT, GROWTH_SPECIES } from './gen5-bw2-growth.fixtures.ts'
 import { actionNumbers } from './gen5-bw2-action.ts'
 import { ACTION_INPUT } from './gen5-bw2-action.fixtures.ts'
 import { gaugeNumbers } from './gen5-bw2-gauge.ts'
@@ -260,6 +262,12 @@ export const COMPARED = [
     name: 'FORM_INPUT',
     value: formNumbers(FORM_INPUT, FORM_ORDER),
     path: ['forms'],
+  },
+  {
+    module: 'scripts/gen5-bw2-growth.fixtures.ts',
+    name: 'GROWTH_INPUT',
+    value: growthNumbers(GROWTH_INPUT, GROWTH_SPECIES),
+    path: ['growth'],
   },
   {
     module: 'scripts/gen5-moment-party.fixtures.ts',
