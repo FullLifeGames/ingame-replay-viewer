@@ -49,7 +49,7 @@ export function doublesTeam(prng: PRNG): PokemonSet[] {
 /** An answer of a double's `request`, drawn by `prng`. Throws on a request with none. */
 export function drawnPick(request: Protocol.Request, prng: PRNG): DoublePick {
   const drawn = drawPick(request, (list) => prng.sample(list))
-  if (drawn === undefined) throw new Error(`request ${String(request.rqid)} takes no answer`)
+  if (drawn === undefined) throw new Error("a double's request takes no answer")
   return drawn
 }
 

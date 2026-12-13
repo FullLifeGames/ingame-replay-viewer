@@ -204,7 +204,7 @@ export const OUR_PARTS: OurParts = {
     'backend/teams.ts leadAbilityFallbacks script.teams[event.who.side][event.who.index]?.species',
     'backend/teams.ts partyMon species',
     'backend/teams.ts unshown species',
-    'scripts/gen5-live-battle.ts orders mon.speciesForme',
+    'scripts/gen5-live-run.ts orders mon.speciesForme',
     'scripts/gen5-live-practice-picks.ts orders mon.speciesForme',
     "scripts/gen5-live-page.ts speciesOf nameOfNumber('species', num)",
   ],
