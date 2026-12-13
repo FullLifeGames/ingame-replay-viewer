@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+
+import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures'
+import { commandFor, NO_RELAY, RELAY_VERSION } from '../src/live/relay'
+import { doubleKeys, doubleTaps } from './gen5-live-double'
+import {
+  DOUBLE_ROOM,
+  DOUBLE_SCENES,
+  DOUBLE_SEED,
+  doubleSeed,
+  dryDouble,
+  DoubleRun,
+} from './gen5-live-double-battle'
+
+/** The turns the live double run's battle may take: a turn costs about three minutes. */
+const TURNS = 16
+
+// Scene: the live double run plays a simulated double in Black 2, both Pokémon's picks made in the
+// game's menus (#199). The dry mode plays the same battle without the emulator.
+describe('dryDouble', () => {
+  const run = dryDouble(DOUBLE_SEED)
+
+  it('holds every scene the live double run must show', () => {
+    expect(DOUBLE_SCENES.filter((scene) => !run.scenes.has(scene))).toEqual([])
+  })
+
+  it('ends with a winner within the turns the run has time for', () => {
+    expect(run.log).toMatch(/\n\|win\|p[12]\n/)
+    expect(run.turns).toBeGreaterThanOrEqual(6)
+    expect(run.turns).toBeLessThanOrEqual(TURNS)
+  })
+
+  it('plays the same battle each time', () => {
+    const untimed = (log: string) => log.replace(/\|t:\|\d+\n/g, '')
+    expect(untimed(dryDouble(DOUBLE_SEED).log)).toBe(untimed(run.log))
+  })
+
+  it('finds the seed again, and names the scenes another seed lacks', () => {
+    expect(doubleSeed(DOUBLE_SEED, TURNS, 1)).toBe(DOUBLE_SEED)
+    expect(doubleSeed(DOUBLE_SEED, 1, 3)).toBeUndefined()
+  })
+})
+
+describe('DoubleRun', () => {
+  // Scene: at the first menu, the run reads both parties and compares them.
+  it('gives both parties in the order the game holds at the first menu', () => {
+    const live = new DoubleRun(DOUBLE_SEED)
+    const { request, near, far } = live.orders(REPLAY_NUMBERS)
+    expect(request).toEqual(['Electrode', 'Golem', 'Weezing', 'Forretress', 'Blissey', 'Zoroark'])
+    expect(near).toHaveLength(6)
+    expect(far).toHaveLength(6)
+  })
+
+  it('lets the Showdown tab choose turn 1, and once more from turn 4', () => {
+    const live = new DoubleRun(DOUBLE_SEED)
+    const kinds: string[] = []
+    for (let act = live.next(); act !== undefined; act = live.next()) {
+      kinds.push(`${String(live.turn())}:${act.kind}`)
+      live.send(act.option.choice)
+    }
+    expect(kinds[0]).toBe('1:close')
+    const later = kinds
+      .filter((kind) => kind.endsWith('close'))
+      .map((kind) => Number(kind.split(':')[0]))
+    expect(later[1]).toBeGreaterThanOrEqual(4)
+    expect(kinds.filter((kind) => kind.endsWith('close'))).toHaveLength(2)
+  })
+
+  // Scene: each act's choice passes the relay as the page's answer, and the game's keys and taps
+  // exist for it.
+  it('answers every act with a choice the relay takes and keys the game can press', () => {
+    const live = new DoubleRun(DOUBLE_SEED)
+    let press = 0
+    for (let act = live.next(); act !== undefined; act = live.next()) {
+      const request = live.game.live.p1.request
+      const rqid = request?.rqid ?? 0
+      const choice = `${act.option.choice}|${String(rqid)}`
+      const open = { room: DOUBLE_ROOM, mine: true, requestId: rqid, press }
+      const value = { version: RELAY_VERSION, room: DOUBLE_ROOM, press: press + 1, choice }
+      expect(commandFor({ ...NO_RELAY, ...open }, value).command?.text).toBe(`/choose ${choice}`)
+      press += 1
+      if (act.kind === 'pick') {
+        expect(doubleKeys(act.menu, act.option.game).length).toBeGreaterThan(0)
+        expect(doubleTaps(act.menu, act.option.game).length).toBeGreaterThan(0)
+      }
+      live.send(act.option.choice)
+    }
+  })
+
+  // Scene: after the end, a reload sends the battle again with an earlier line changed.
+  it('doctors one line of an earlier turn', () => {
+    const live = new DoubleRun(DOUBLE_SEED)
+    for (let act = live.next(); act !== undefined; act = live.next()) live.send(act.option.choice)
+    const doctored = live.doctored()
+    const lines = (text: string) => text.split('\n').filter((line) => line.startsWith('|-damage|'))
+    const before = lines(live.game.live.p1.log)
+    expect(lines(doctored).filter((line, i) => line !== before[i])).toHaveLength(1)
+  })
+})
