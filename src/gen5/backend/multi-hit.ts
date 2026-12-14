@@ -9,8 +9,7 @@
 // count. The log's faint of the target writes nothing (faints.ts). Between two hits the target's
 // Sitrus Berry, Air Balloon and raising ability, Justified for one, play (items.ts,
 // ability-raises.ts), as the loop runs them; a multi-hit with any other event before its count
-// waits whole (moves.ts). Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// waits whole (moves.ts). Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import { PLAIN_TURN } from '../moment.ts'

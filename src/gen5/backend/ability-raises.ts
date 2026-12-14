@@ -70,8 +70,8 @@ export function popupRaise(scene: EffectScene, event: EventOf<'ability'>) {
   const raise = scene.events[scene.at + 1]
   const holder = scene.state.inPlace(event.who)
   if (!isRaiser(event) || !isRaiseOf(event, raise) || holder === undefined) return undefined
-  const drop = STAT_SEQUENCES.statChange(scene, raise)
-  return drop && inPopup(holder.monId, drop)
+  const commands = STAT_SEQUENCES.statChange(scene, raise)
+  return commands && inPopup(holder.monId, commands)
 }
 
 /** The raise that the ability's event wrote with its pop-up: no commands of its own, and none

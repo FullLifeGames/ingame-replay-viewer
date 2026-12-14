@@ -9,6 +9,7 @@
 // same drop without the pop-up. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { popupRaise, raised } from './ability-raises.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import {
   type EffectScene,
@@ -21,7 +22,6 @@ import {
 import type { Gen5Line } from './lines.ts'
 import { causeId, effectId, gen5Ability } from './names.ts'
 import type { EventOf } from './rules.ts'
-import { popupRaise, raised } from './ability-raises.ts'
 import { STAT_SEQUENCES } from './stats.ts'
 
 /** Intimidate as its holder comes in; one that Trace copied is Trace's line. */
