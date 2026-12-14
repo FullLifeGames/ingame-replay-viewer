@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of forty labels and a set bank of a hundred and thirty-eight, each with
+/** A standard bank of forty-one labels and a set bank of a hundred and forty-three, each with
  * filler labels between the backend's own, a move bank of four rows, and btl_string.c's move line
  * rule (#142). */
 export const TEXT_INPUT: TextInput = {
@@ -52,6 +52,7 @@ export const TEXT_INPUT: TextInput = {
     'Bank0019_Text_WonderRoomWoreOff = The invented line of a strange place undone.',
     'Bank0019_Text_CreatedBizarreAreaWhich_2 = The invented line of another place made.',
     'Bank0019_Text_MagicRoomWoreOff = The invented line of another place undone.',
+    'Bank0019_Text_StrengthenedSPower = The invented line of a jewel that feeds a move.',
     '\\pad{9}',
   ]),
   setBank: bank([
@@ -193,6 +194,11 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_SwitchedPlaces = The invented line of two allies that trade places.',
     'Bank0018_Text_BecameCenterAttention = The invented line of a Pokémon that draws every eye.',
     'Bank0018_Text_TwistedDimensions = The invented line of space that twists.',
+    'Bank0018_Text_BurnedBy = The invented line of an orb that burns.',
+    'Bank0018_Text_WeakenedDamage = The invented line of a berry that softens a blow.',
+    'Bank0018_Text_HungUsingIts = The invented line of a holder that clings on.',
+    'Bank0018_Text_EnduredHit = The invented line of a Pokémon that stays up.',
+    'Bank0018_Text_BracedItself = The invented line of a Pokémon that digs in.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

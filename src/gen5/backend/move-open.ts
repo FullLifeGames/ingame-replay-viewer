@@ -1,0 +1,127 @@
+// How a move opens in Black 2 (#107, #108, #202): its line, as ServerControl_Fight puts it, a Gem
+// its user spends on it (hit-items.ts), and its look, which ServerControl_ExecuteMove reserves.
+// Pure: every number of the game comes in from build/gen5/bw2.json.
+import type { ScriptEvent } from '../../script/events.ts'
+import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
+import { PLAIN_TURN } from '../moment.ts'
+import type { ServerCommand } from '../server-cmd.ts'
+import { absorbs } from './absorb.ts'
+import type { Action } from './blocks.ts'
+import { chargeCommands, type ChargeScene, type ChargeSkip, opensRelease } from './charge.ts'
+import { isSafeguard } from './field.ts'
+import { gemCommands, gemOf, type HitItemScene } from './hit-items.ts'
+import type { PlayedMove } from './hits.ts'
+import { multiHitOf } from './multi-hit.ts'
+import { gen5 } from './names.ts'
+import type { EventOf } from './rules.ts'
+import { steals } from './swap.ts'
+
+/** The numbers a move's opening takes. */
+interface OpenNumbers {
+  readonly effects: Pick<EffectNumbers, 'noEffectAbilities' | 'stealLook'>
+  readonly flow: Pick<FlowNumbers, 'chargeRelease'>
+}
+
+/** The kinds of event after a move that mean the server took its target out. */
+const NO_TARGET_LEFT: ReadonlySet<ScriptEvent['kind']> = new Set(['miss', 'immune', 'fail'])
+
+/** A block by Protect, Detect or another protection Gen 5 has: the moves @pkmn's Gen 5 data
+ * marks as stalling moves. The script reads Showdown's `-activate|…|move: Protect` as a block,
+ * and Detect's under Protect's name; Endure, the one other stalling move, blocks nothing. */
+function isProtection(event: ScriptEvent): boolean {
+  return (
+    event.kind === 'block' &&
+    event.effect.kind === 'move' &&
+    gen5.moves.get(event.effect.name)?.stallingMove === true
+  )
+}
+
+/** Whether `next`, the first event after a move, shows that the server took its one target out. */
+const takenOut = (next: ScriptEvent | undefined): boolean =>
+  next !== undefined && (NO_TARGET_LEFT.has(next.kind) || isProtection(next) || isSafeguard(next))
+
+/** The look of a move's animation: the release's where the move ends its charge (charge.ts),
+ * Thief's where it takes an item (swap.ts, #162), else the plain one. */
+export function lookOf(action: Action, { effects, flow }: OpenNumbers): number {
+  if (opensRelease(action)) return flow.chargeRelease
+  return steals(action) ? effects.stealLook : PLAIN_TURN
+}
+
+/** The SC_MOVE_ANIM that ServerControl_ExecuteMove reserves and ServerControl_PutMoveAnimation
+ * fills, with its look (`lookOf`). It stays empty for a move with no animation, a spread move,
+ * whose look comes with its first hit (spread.ts), a multi-hit whose hits put their own
+ * (multi-hit.ts, #162), a miss, and a move whose first event after it shows that the server took
+ * its one target out: a miss (ServerControl_RemoveHiddenTargets,
+ * ServerControl_RemoveMissedTargets), an immunity (ServerControl_CheckMoveEffectiveness), a
+ * protection's block or an ability that takes the move in at ServerControl_RemoveNoEffectTargets'
+ * BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts, #142), a status that Safeguard keeps off
+ * (ServerControl_SimpleCondition, #162), or a failure (no target left). */
+function moveAnim(action: Action, move: PlayedMove, numbers: OpenNumbers): ServerCommand[] {
+  const [first, next] = action
+  const quiet =
+    move.spread !== undefined ||
+    (first?.kind === 'move' &&
+      (first.still === true ||
+        multiHitOf(action) !== undefined ||
+        first.miss === true ||
+        absorbs(first, next, numbers.effects.noEffectAbilities))) ||
+    takenOut(next)
+  if (quiet) return []
+  const args = [move.user.pos, move.target.pos, move.move, lookOf(action, numbers)]
+  return [{ command: 'SC_MOVE_ANIM', args }]
+}
+
+/** ServerControl_Fight's SC_MOVE_MSG, then the move's look, which waits for the Gem's own event
+ * where the user spends one (`gemOpening`). */
+function moveCommands(action: Action, move: PlayedMove, numbers: OpenNumbers): ServerCommand[] {
+  const message = { command: 'SC_MOVE_MSG', args: [move.user.monId, move.move] }
+  return gemOf(action) === undefined ? [message, ...moveAnim(action, move, numbers)] : [message]
+}
+
+/** What a move's opening takes: the scene of its hit's items and of its charge. */
+type OpenScene = HitItemScene & ChargeScene & { readonly numbers: OpenNumbers }
+
+/** A move as it opens: its action, its places and its charge skip, if any. */
+interface OpenedMove {
+  readonly action: Action
+  readonly move: PlayedMove
+  readonly charge: ChargeSkip | undefined
+}
+
+/** A Gem's commands (hit-items.ts), then the look that waited for them: the release's of a charge
+ * skip (`-anim`), or the move's own. */
+function gemOpening(
+  scene: OpenScene,
+  { action, move, charge }: OpenedMove,
+  gem: EventOf<'itemEnd'>,
+): ServerCommand[] {
+  const [first] = action
+  const release = action.find((event) => event.kind === 'anim')
+  const look =
+    charge && release
+      ? (chargeCommands(scene, release, move, charge) ?? [])
+      : moveAnim(action, move, scene.numbers)
+  return [...(first?.kind === 'move' ? gemCommands(scene, gem, first.move) : []), ...look]
+}
+
+/** Whether `event` belongs to the opening of `action`'s move: its line, its charge's line and
+ * look, or the Gem its user spends on it. */
+export const isOpening = (action: Action, event: ScriptEvent): boolean =>
+  event.kind === 'move' ||
+  event.kind === 'prepare' ||
+  event.kind === 'anim' ||
+  event === gemOf(action)
+
+/** The commands of an event of a move's opening (`isOpening`), or undefined where it has none: a
+ * charge's line or look with no charge skip (charge.ts). */
+export function openingCommands(
+  scene: OpenScene,
+  opened: OpenedMove,
+  event: ScriptEvent,
+): ServerCommand[] | undefined {
+  const { action, move, charge } = opened
+  if (event.kind === 'move') return moveCommands(action, move, scene.numbers)
+  if (event.kind === 'itemEnd') return gemOpening(scene, opened, event)
+  const charges = event.kind === 'prepare' || event.kind === 'anim'
+  return charges && charge ? chargeCommands(scene, event, move, charge) : undefined
+}

@@ -1,4 +1,4 @@
-// The census table of Gen 5 OU replays (#141) as Markdown: the unplayed fallbacks by effect, each
+// The census table of Gen 5 replays (#141) as Markdown: the unplayed fallbacks by effect, each
 // with its causes, the replays that hold it and its lines, sorted by replays, with its share and a
 // mark above one replay in ten (the issue's cut); then the messages, the refusals and every
 // replay with its upload day. Pure: counts, ids, days, names and texts alone.
@@ -65,7 +65,7 @@ function opening(census: readonly CensusReplay[]): string[] {
   const ok = built(census)
   const holding = ok.filter((one) => one.unplayed.length > 0).length
   return [
-    '# The census of Gen 5 OU replays',
+    '# The census of Gen 5 replays',
     '',
     `${String(census.length)} replays: ${String(tours)} tournament, ${String(census.length - tours)} ladder, uploaded ${days[0] ?? 'unknown'} to ${days.at(-1) ?? 'unknown'}. One replay in ten is more than ${String(census.length / 10)} replays.`,
     '',

@@ -1,8 +1,7 @@
 // The practice battle's two Gen 5 Doubles OU sample teams (#199): invented sets of ours. The near
 // team, the player's, holds a Zoroark, whose disguise the game shows, and two members below level
 // 100, which the party list prints as "Lv. 50". The far team, the random player's, holds spread
-// moves and Protect, which the target screens show. Neither holds Ally Switch, which Black 2 does
-// not play yet (#199).
+// moves and Protect, which the target screens show.
 import type { PokemonSet } from '@pkmn/sim'
 
 import { setOf } from '../src/gen5/backend/live-testing.ts'

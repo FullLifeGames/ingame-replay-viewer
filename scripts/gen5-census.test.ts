@@ -129,6 +129,8 @@ describe('the table by effect', () => {
   it('prints the effects, the messages, the refusals and the replays as Markdown', () => {
     const census = [TOXIC_SPIKES, FORFEIT, GEN9].map((json) => censusOf(json, NUMBERS))
     const lines = censusMarkdown(census).split('\n')
+    // The folder may hold singles, doubles or VGC: the headline names no tier.
+    expect(lines[0]).toBe('# The census of Gen 5 replays')
     expect(lines).toContain(
       '3 replays: 1 tournament, 2 ladder, uploaded 2026-11-28 to 2026-11-28. One replay in ten is more than 0.3 replays.',
     )
