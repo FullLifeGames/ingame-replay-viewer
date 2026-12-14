@@ -5,8 +5,7 @@
 // src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c and
 // src/battle/handler/condition_effects.c put it into the queue. A faint by a handler goes through
 // faints.ts, which puts none twice: a count of 0 faints its Pokémon at once, and the log's faint
-// writes nothing. Pure: every number of the game comes in
-// from build/gen5/bw2.json.
+// writes nothing. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { conditionOp, type EffectScene, message, type Sequences } from './effect-scene.ts'

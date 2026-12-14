@@ -20,8 +20,9 @@ export type Action = readonly ScriptEvent[]
 
 /** The commands one event of an action writes, and the log lines it shows besides its own, as a
  * Substitute's start shows its HP drop (lane plan D10). An event that writes no command shows its
- * own line in the block of the commands before it, as a faint whose SC_FAINT went out (#202). An event that prints gives its pages,
- * and its commands are the carrier, which each page sends (printed.ts). */
+ * own line in the block of the commands before it, as a faint whose SC_FAINT went out (#202). An
+ * event that prints gives its pages, and its commands are the carrier, which each page sends
+ * (printed.ts). */
 export interface Written {
   readonly line: number
   readonly commands: readonly ServerCommand[]
