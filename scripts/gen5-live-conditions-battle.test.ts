@@ -75,6 +75,20 @@ describe('dryRun', () => {
 })
 
 describe('ConditionsRun', () => {
+  // Scene: at each menu the live run reads both parties from main RAM and compares them with the
+  // backend's: the backend must build the battle so far, with its Taunt, Encore and Wrap.
+  it('has the backend build the battle at each of its menus', () => {
+    const live = new ConditionsRun(CONDITIONS_SEED)
+    let menus = 0
+    for (let act = live.next(); act !== undefined; act = live.next()) {
+      const { request, near } = live.orders(REPLAY_NUMBERS)
+      expect(near).toHaveLength(request.length)
+      live.send(act.option.choice)
+      menus += 1
+    }
+    expect(menus).toBeGreaterThanOrEqual(12)
+  })
+
   it('gives the near party at the first menu in the order of its request', () => {
     const live = new ConditionsRun(CONDITIONS_SEED)
     const { request } = live.orders(REPLAY_NUMBERS)
