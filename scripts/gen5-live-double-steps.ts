@@ -123,8 +123,8 @@ async function turnOver(ctx: BaseCtx, rqid: number | undefined): Promise<boolean
   return now?.phase === 'menu' && now.rqid === rqid
 }
 
-/** Frames while the turn's blocks play, when the near Zoroark's disguise or its end is in them:
- * from the act on until the next menu opens. */
+/** Frames while the turn's blocks play, when a scene of the log is in them (the near Zoroark's
+ * disguise or its end, the swap): from the act on until the next menu opens. */
 async function sceneShots(ctx: BaseCtx, name: string, scene: string): Promise<void> {
   const next = ctx.run.game.live.p1.request?.rqid
   for (let i = 1; i <= SCENE_SHOTS; i += 1) {
@@ -134,7 +134,7 @@ async function sceneShots(ctx: BaseCtx, name: string, scene: string): Promise<vo
   }
 }
 
-/** The disguise scenes the log held before and after the act. */
+/** The scenes the log held before and after the act. */
 const shownOf = (ctx: BaseCtx) => new Set(ctx.run.shown())
 
 /** Plays `act`: the menu, the parties, its frames, then the act. */

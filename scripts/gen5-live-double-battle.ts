@@ -114,11 +114,12 @@ export class DoubleRun extends RunBase<DoubleScene> {
 
   /** The scenes the whole log shows, which the plays cannot see one by one. */
   shown(): readonly DoubleScene[] {
-    return (['disguise', 'disguiseEnd'] as const).filter((scene) => this.scenes.has(scene))
+    const logged = ['disguise', 'disguiseEnd', 'swap'] as const
+    return logged.filter((scene) => this.scenes.has(scene))
   }
 
-  /** The scenes the whole log shows: the winner, and the disguise and its end by what the
-   * backend returns for the battle (`disguises`), as the game shows them. */
+  /** The scenes the whole log shows: the winner, the swap, and the disguise and its end by what
+   * the backend returns for the battle (`disguises`), as the game shows them. */
   endScenes(numbers: ReplayNumbers): void {
     if (this.asksBackend()) {
       const { shown, ended } = this.disguises(numbers)
