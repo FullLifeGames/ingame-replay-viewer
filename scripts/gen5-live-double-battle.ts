@@ -24,7 +24,7 @@ export { type DoubleAct, DOUBLE_SCENES, type DoubleScene }
 export const LIVE_ROOM = 'battle-gen5doublescustomgame-1'
 
 /** The seed of the live double run, which the dry mode's spec checks for every scene. */
-export const DOUBLE_SEED = 4
+export const DOUBLE_SEED = 40
 
 /** The scenes the run must show, under the name the shared plays read. */
 export const SCENES = DOUBLE_SCENES
@@ -34,12 +34,13 @@ const EVS = { ...NONE, hp: 252 }
 const rest = (ability: string, level = 100) => ({ ability, item: 'Leftovers', evs: EVS, level })
 
 /** The near team: four that faint with their own move, two of them at level 50, which the party
- * list prints, Zoroark in the fifth place and a Blissey behind it: the game disguises Zoroark as the last able
- * member, so with Blissey there it shows Blissey, and the run counts the disguise by what the backend
- * returns. The game has no say on legality: the custom game takes any set. */
+ * list prints, Golem with Ally Switch beside its Explosion, Zoroark in the fifth place and a
+ * Blissey behind it: the game disguises Zoroark as the last able member, so with Blissey there it
+ * shows Blissey, and the run counts the disguise by what the backend returns. The game has no say
+ * on legality: the custom game takes any set. */
 const NEAR = [
   setOf('Electrode', ['Explosion', 'Thunderbolt', 'Protect', 'Volt Switch'], rest('Static')),
-  setOf('Golem', ['Explosion', 'Earthquake', 'Rock Slide', 'Protect'], rest('Sturdy')),
+  setOf('Golem', ['Explosion', 'Earthquake', 'Rock Slide', 'Ally Switch'], rest('Sturdy')),
   setOf('Weezing', ['Explosion', 'Sludge Bomb', 'Helping Hand', 'Protect'], rest('Levitate', 50)),
   setOf('Forretress', ['Explosion', 'Gyro Ball', 'Helping Hand', 'Protect'], rest('Sturdy', 50)),
   setOf('Zoroark', ['Night Daze', 'Flamethrower', 'Nasty Plot', 'Protect'], rest('Illusion')),
@@ -50,11 +51,12 @@ const NEAR = [
   ),
 ]
 
-/** The far team: bulky members with spread moves and Protect, which a seeded draw plays. */
+/** The far team: bulky members with spread moves and Protect, which a seeded draw plays, and a
+ * Skarmory that Taunts. */
 const FAR = [
   setOf('Snorlax', ['Body Slam', 'Earthquake', 'Protect', 'Rest'], rest('Thick Fat')),
   setOf('Tyranitar', ['Rock Slide', 'Crunch', 'Protect', 'Earthquake'], rest('Sand Stream')),
-  setOf('Skarmory', ['Brave Bird', 'Roost', 'Protect', 'Spikes'], rest('Sturdy')),
+  setOf('Skarmory', ['Brave Bird', 'Roost', 'Protect', 'Taunt'], rest('Sturdy')),
   setOf('Ferrothorn', ['Gyro Ball', 'Leech Seed', 'Protect', 'Power Whip'], rest('Iron Barbs')),
   setOf(
     'Chansey',
@@ -125,7 +127,9 @@ export class DoubleRun extends RunBase<DoubleScene> {
       if (shown) this.scenes.add('disguise')
       if (ended) this.scenes.add('disguiseEnd')
     }
-    if (this.game.live.p1.log.includes('\n|win|')) this.scenes.add('winner')
+    const { log } = this.game.live.p1
+    if (log.includes('\n|swap|')) this.scenes.add('swap')
+    if (log.includes('\n|win|')) this.scenes.add('winner')
   }
 
   /** Whether the backend's answer on the disguise can have changed: the build costs a whole
