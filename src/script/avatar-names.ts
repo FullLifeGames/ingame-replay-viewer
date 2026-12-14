@@ -68,13 +68,13 @@ export function nameIndex<T>(
 /**
  * The name Showdown's client gives an avatar that is a number: `266` is `nate`. The library builds
  * a picture's address and fetches nothing; the name is its last part. A number it does not know
- * comes back as itself, a custom picture (`1001` and its like) as the number too: neither is a
- * name. Anything but digits stays as it is: a word is a name already, `#…` is custom (#20).
+ * and a custom picture's (`1001` and its like) stand in the address themselves, so they come back
+ * as they are and find nothing. Anything but digits stays too: a word is a name already, `#…` is
+ * custom (#20).
  */
 export function avatarName(avatar: string): string {
   if (!/^\d+$/.test(avatar)) return avatar
   const address = Sprites.getAvatar(avatar)
-  if (address.includes('/trainers-custom/')) return avatar
   return address.slice(address.lastIndexOf('/') + 1).replace(/\.png$/, '')
 }
 

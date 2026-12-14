@@ -56,8 +56,9 @@ const EARTH_NO_SEASON = `its place's backdrop has no seasons, so only the ring's
 const EARTH_ONLY_SNOW = 'its ring is snow, and nothing else in the place shows winter'
 
 /** The mixes the table makes that the set leaves out, each with its reason in words: the snow mixes
- * by their frames of 7 December 2026, the earth mixes by their frames of 14 December 2026. A mix
- * left out claims no look. */
+ * by their frames of 7 December 2026, the earth mixes by their frames of 14 December 2026, and the
+ * forest's snow mixes outside spring by the table, which gives them spring's ground. A mix left out
+ * claims no look. */
 export const MIX_LEFT_OUT: Readonly<Record<string, string>> = {
   route_19_snow: NO_SNOW,
   route_19_summer_snow: NO_SNOW,

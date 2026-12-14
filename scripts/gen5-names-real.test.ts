@@ -24,7 +24,7 @@ import {
 } from '../src/gen5/backend/names.ts'
 import type { Bw2Numbers, FormNumbers, PkmNumbers } from '../src/gen5/bw2-numbers.ts'
 import { classTitle, spelledClass } from '../src/gen5/trainer-class.ts'
-import { keyOf } from '../src/script/avatar-names.ts'
+import { avatarName, keyOf } from '../src/script/avatar-names.ts'
 import { CLASS_WORDS, listedReader } from './gen5-bw2-source.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -159,8 +159,8 @@ describe.skipIf(!existsSync(FILE))("the maps on pokebw2's lists", () => {
 })
 
 // Scene (#204): an avatar that is a number finds a class by the name Showdown's client gives it,
-// and the class's word in a visitor's list ("Wattson", not the player's "Model Magneton") has to be
-// the game's own for that class. The game's words come from the fetched files at run time; no word
+// and the class's word in a visitor's list ("Wattson", beside the player's name) has to be the
+// game's own for that class. The game's words come from the fetched files at run time; no word
 // of the game stands in the tree, and a failure names a class constant, never a word.
 const WORDS = join(GEN5_PATHS.pokebw2, CLASS_WORDS)
 
@@ -174,10 +174,13 @@ function wordOf(constant: string): string {
   return (JSON.parse(read(file)) as { name: string }).name
 }
 
+/** The avatars that are a number of Showdown's client. */
+const NUMBERS = Array.from({ length: 400 }, (_, i) => String(i))
+
 /** The classes that a number of Showdown's client or Wattson's Gen 3 avatar finds. */
 function foundClasses(): string[] {
   const { trainerClasses } = file().entry
-  const avatars = [...Array.from({ length: 400 }, (_, i) => String(i)), 'wattson-gen3']
+  const avatars = [...NUMBERS, 'wattson-gen3']
   const found = avatars.flatMap((avatar) => spelledClass(trainerClasses, avatar) ?? [])
   return [...new Set(found)]
 }
@@ -193,6 +196,19 @@ describe.skipIf(!existsSync(FILE) || !existsSync(WORDS))("the class words on pok
       true,
     )
     const apart = classes.filter((name) => !plain(classTitle(name)).includes(plain(wordOf(name))))
+    expect(apart).toEqual([])
+  })
+
+  // Scene: a number finds a class of the game, but another trainer's. A name's end after its first
+  // "-" tells one trainer's pictures apart and is no part of a class.
+  it('belong to a class that spells the name of its number', () => {
+    const { trainerClasses } = file().entry
+    const apart = NUMBERS.map(avatarName).filter((name) => {
+      const found = spelledClass(trainerClasses, name)
+      return (
+        found !== undefined && !plain(classTitle(found)).includes(keyOf(name.replace(/-.*/, '')))
+      )
+    })
     expect(apart).toEqual([])
   })
 
