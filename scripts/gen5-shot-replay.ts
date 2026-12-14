@@ -86,6 +86,12 @@ function rowDifference(index: number, page?: string, node?: string): string | un
   return page === node ? undefined : `${row}: ${page} on the page, the Node replay's: ${node}`
 }
 
+/** `rows` in the order the page lists them (#204): those that hold nothing to show come after the
+ * others, each part in the order it came in. */
+export function inPageOrder<T>(rows: readonly T[], holdsNothing: (row: T) => boolean): T[] {
+  return [...rows.filter((row) => !holdsNothing(row)), ...rows.filter(holdsNothing)]
+}
+
 /** The page's rows against the Node replay's, in order: `agree` when they are the same; the lines
  * to log count the rows and name the first NAMED that differ. */
 export function rowsVerdict(
@@ -201,7 +207,8 @@ async function followReplay(page: Page, label: string, deadlineMs: number): Prom
   }
 }
 
-/** The page's end line, heading, counts and rows, logged; the rows as their texts. */
+/** The page's end line, heading, counts and rows, logged; the rows as their texts, those of the
+ * closed part after the others (#204). */
 async function pageList(page: Page): Promise<string[]> {
   log(`page end line: ${String(await page.locator('#replay-end').textContent())}`)
   log(`page heading: ${String(await page.locator('#not-shown').textContent())}`)
@@ -210,7 +217,10 @@ async function pageList(page: Page): Promise<string[]> {
   }
   const rows = await page.locator('#not-shown-rows li').allTextContents()
   for (const row of rows) log(`page row: ${row}`)
-  return rows
+  log(`page apart: ${String(await page.locator('#not-shown-apart-summary').textContent())}`)
+  const apart = await page.locator('#not-shown-apart-rows li').allTextContents()
+  for (const row of apart) log(`page apart row: ${row}`)
+  return [...rows, ...apart]
 }
 
 /** A module of the page, loaded through Vite's module runner, since it imports src/script/ as
@@ -225,7 +235,8 @@ async function nodeRows(team: ReplayTeam): Promise<string[]> {
   const list = await pageModule<typeof NotShownPage>('src', 'web', 'gen5', 'not-shown.ts')
   const words = await pageModule<typeof NotShownWords>('src', 'web', 'not-shown-list.ts')
   if (team.replay === undefined) throw new Error('the test replay gave no blocks')
-  return list.notShownRows(team.replay, team.lines).map((row) => words.rowText(row))
+  const rows = list.notShownRows(team.replay, team.lines)
+  return inPageOrder(rows, words.holdsNothing).map((row) => words.rowText(row))
 }
 
 /** Follows the page's replay to its end, logs it against the Node replay's, writes and compares

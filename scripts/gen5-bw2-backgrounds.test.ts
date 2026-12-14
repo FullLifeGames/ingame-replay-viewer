@@ -210,7 +210,7 @@ describe('backgroundNumbers on two backgrounds that show the same models', () =>
 })
 
 // Scene: the user chose the game's own mixes of a place with grass, sand, water and snow
-// (04.12.2026).
+// (04.12.2026); the game's other five grounds followed (#204).
 describe('backgroundNumbers on the mixes', () => {
   it("gives a mix the zone, season and variant of its base on its ground's terrain", () => {
     const numbers = backgroundNumbers(INPUT)
@@ -221,6 +221,19 @@ describe('backgroundNumbers on the mixes', () => {
     const winterOf = enumAround(INPUT.seasons, 'SEASON_WINTER').SEASON_WINTER
     const chasm = { ...numbers.giant_chasm, terrain: snow, season: winterOf }
     expect(numbers.giant_chasm_winter_snow).toEqual(chasm)
+  })
+
+  // Scene: the five grounds of #204, each under the game's own tile class.
+  it.each([
+    ['route_19_ripples', 'route_19', 'TILE_CLASS_RIPPLE_WATER'],
+    ['undella_bay_shore', 'undella_bay', 'TILE_CLASS_SPLASH_WATER'],
+    ['route_19_earth', 'route_19', 'TILE_CLASS_PUDDLE'],
+    ['route_19_ice', 'route_19', 'TILE_CLASS_ICE'],
+    ['aspertia_city_winter_leaves', 'aspertia_city_winter', 'TILE_CLASS_FALLEN_LEAVES'],
+  ])('gives %s the numbers of %s on its own terrain', (mix, base, tile) => {
+    const numbers = backgroundNumbers(INPUT)
+    expect(terrainOf(tile)).not.toBeNaN()
+    expect(numbers[mix]).toEqual({ ...numbers[base], terrain: terrainOf(tile) })
   })
 })
 
@@ -249,6 +262,12 @@ describe('backgroundNumbers on a table whose mixes differ from the set', () => {
     })
     expect(() => backgroundNumbers(other)).toThrow(
       'the table makes no mix clay_tunnel_sand: it shows another backdrop',
+    )
+    const bare = tunnelAt('TILE_CLASS_FALLEN_LEAVES', (row, at) => {
+      row.fields[at] = (row.fields[at] ?? 0) + 1
+    })
+    expect(() => backgroundNumbers(bare)).toThrow(
+      'the table makes no mix clay_tunnel_leaves: it shows another backdrop',
     )
     const own = tunnelAt('TILE_CLASS_SAND', (row, at, path) => {
       row.stages[at] = row.stages[path] ?? 0

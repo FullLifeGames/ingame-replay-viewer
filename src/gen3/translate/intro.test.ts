@@ -53,7 +53,7 @@ describe('an avatar with no picture in the game', () => {
     expect([near, far]).toEqual([pics.TRAINER_PIC_BRENDAN, pics.TRAINER_PIC_MAY])
     expect(rows).toEqual([
       { line: 1, kind: 'avatar', detail: 'no back picture in the game matches "norman"' },
-      { line: 2, kind: 'avatar', detail: 'no front picture in the game matches "266"' },
+      { line: 2, kind: 'avatar', detail: 'no front picture in the game matches "nate"' },
     ])
   })
 

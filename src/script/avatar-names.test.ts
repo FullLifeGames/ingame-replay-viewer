@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { avatarFinds, keyOf, lastAvatar, nameIndex, tailKeys } from './avatar-names'
+import { avatarFinds, avatarName, keyOf, lastAvatar, nameIndex, tailKeys } from './avatar-names'
 import type { ScriptEvent } from './events'
 
 // Invented words only: each backend's spec runs the rule over its own game's names.
@@ -65,6 +65,34 @@ describe('nameIndex (#143)', () => {
       [7, tailKeys(['BLIM'])],
     ])
     expect(find('blim')).toBe(7)
+  })
+})
+
+// Scene: a player's avatar is a number, which Showdown's client turns into a trainer's name.
+describe('avatarName (#204)', () => {
+  it('gives the library name of a number it knows', () => {
+    expect(avatarName('266')).toBe('nate')
+    expect(avatarName('282')).toBe('wattson')
+  })
+
+  // The library gives these back as the number itself or as a custom picture: no name.
+  it.each(['295', '0', '007', '1001'])('gives %s back, which has no name', (avatar) => {
+    expect(avatarName(avatar)).toBe(avatar)
+  })
+
+  it('leaves a word and a custom avatar as they are', () => {
+    expect(avatarName('nate')).toBe('nate')
+    expect(avatarName('#1')).toBe('#1')
+    expect(avatarName('breeder')).toBe('breeder')
+    expect(avatarName('')).toBe('')
+    expect(avatarName('Zorble_Gen3')).toBe('Zorble_Gen3')
+  })
+
+  it('finds a class by the number, in the same call as by the word', () => {
+    const find = nameIndex([['nate class', tailKeys(['NATE'])]])
+    expect(avatarFinds(find, '266')).toBe('nate class')
+    expect(avatarFinds(find, '295')).toBeUndefined()
+    expect(avatarFinds(find, '1001')).toBeUndefined()
   })
 })
 

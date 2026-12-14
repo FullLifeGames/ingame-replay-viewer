@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  FAST_FORWARD_NOTICE_OFF,
   fetchSave,
   lockSaveButtons,
   type SaveFs,
@@ -47,8 +48,14 @@ class FakeFs implements SaveFs {
 /** EmulatorJS's GameManager as far as the start uses it: it mounts IndexedDB, as 4.2.3 does. */
 class FakeManager {
   readonly FS: FakeFs
+  /** What the constructor writes to retroarch.cfg, as EmulatorJS's constructor does. */
+  readonly cfg: string
   constructor(module: { FS: FakeFs }) {
     this.FS = module.FS
+    this.cfg = this.getRetroArchCfg()
+  }
+  getRetroArchCfg(): string {
+    return 'fastforward_ratio = 3.0\nsavefile_directory = "/data/saves"\n'
   }
   mountFileSystems(): Promise<void> {
     this.FS.mount(this.FS.filesystems.IDBFS, { autoPersist: true }, '/data/saves')
@@ -127,6 +134,28 @@ describe('wrapGameManager', () => {
     delete fs.filesystems.MEMFS
     await expect(new Manager({ FS: fs }).mountFileSystems()).rejects.toThrow(/MEMFS/)
     expect(fs.log.join('\n')).not.toMatch(/IDBFS|syncfs/)
+  })
+})
+
+// Scene: the visitor turns the speed cap off. RetroArch draws "Fast-forward" into the game's
+// canvas, so no style hides it; the one setting that turns the notice off goes into the config
+// EmulatorJS writes at its start.
+describe('wrapGameManager, the config', () => {
+  it('ends the base config with the line that turns the fast-forward notice off, once', () => {
+    const target: Record<string, unknown> = {}
+    wrapGameManager(target, () => undefined)
+    target.EJS_GameManager = FakeManager
+    const Manager = target.EJS_GameManager as ManagerClass
+    const { cfg } = new Manager({ FS: new FakeFs() })
+    expect(cfg).toBe(
+      'fastforward_ratio = 3.0\nsavefile_directory = "/data/saves"\n' +
+        'notification_show_fast_forward = false\n',
+    )
+    expect(cfg.split('notification_show_fast_forward')).toHaveLength(2)
+  })
+
+  it('names the setting in a constant, with its value false', () => {
+    expect(FAST_FORWARD_NOTICE_OFF).toBe('notification_show_fast_forward = false\n')
   })
 })
 

@@ -168,7 +168,11 @@ describe('the names of gen5ou-2718717830', () => {
       (one) => one.kind === 'name' && one.detail.includes('trainer'),
     )
     expect(trainers).toEqual([
-      { line: 4, kind: 'name', detail: `the trainer's name "isolatedstar" shows as "isola"` },
+      {
+        line: 4,
+        kind: 'name',
+        detail: `the trainer's name "isolatedstar" shows as "isola" when a Pokémon goes back to the trainer`,
+      },
     ])
   })
 })

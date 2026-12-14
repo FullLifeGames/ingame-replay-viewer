@@ -4,7 +4,7 @@
 import { fitCharset } from '../text/charset'
 import { nameTrainer } from '../text/names'
 import { challenged, sentOut } from '../text/phrases-field'
-import { lastAvatar } from '../../script/avatar-names'
+import { avatarName, lastAvatar } from '../../script/avatar-names'
 import { scaleHp } from '../../script/hp-scale'
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
@@ -28,7 +28,7 @@ export function player(event: EventOf<'player'>, ctx: Context): void {
 
 function noteAvatar({ side, avatar, line }: EventOf<'player'>, ctx: Context): void {
   if (avatar === undefined || showsAvatar(side, avatar)) return
-  ctx.note(line, avatarGap(DRAWN_VIEW[side], avatar))
+  ctx.note(line, avatarGap(DRAWN_VIEW[side], avatarName(avatar)))
 }
 
 export function teamSize(event: EventOf<'teamSize'>, ctx: Context): void {

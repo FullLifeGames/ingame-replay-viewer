@@ -5,6 +5,7 @@ import {
   droppedRow,
   type FallbackKind,
   fallbackRow,
+  holdsNothing,
   NOT_SHOWN_WORDS,
   rowParts,
   rowText,
@@ -182,5 +183,32 @@ describe('the words of the "Not shown" list', () => {
     expect(new Set(words).size).toBe(words.length)
     expect(words.filter((text) => /[\d:]/.test(text))).toEqual([])
     expect(words.filter((text) => !/^[a-z]/.test(text))).toEqual(['Team Preview'])
+  })
+})
+
+// #204: three reasons hold nothing to show: empty lines, time stamps and the server's end-of-turn
+// marks. The Gen 5 page parts their rows from the rest; every other reason and kind keeps its row
+// in the list.
+describe('the rows that hold nothing to show', () => {
+  const dropped = (reason: DropReason) => droppedRow({ line: 0, text: '|x', reason })
+
+  it.each(['spacer', 'timestamp', 'upkeep'] as const)('holds the reason %s', (reason) => {
+    expect(holdsNothing(dropped(reason))).toBe(true)
+  })
+
+  it('holds no other dropped reason', () => {
+    const others = (Object.keys(NOT_SHOWN_WORDS.dropped) as DropReason[]).filter(
+      (reason) => !['spacer', 'timestamp', 'upkeep'].includes(reason),
+    )
+    expect(others).toHaveLength(12)
+    expect(others.filter((reason) => holdsNothing(dropped(reason)))).toEqual([])
+  })
+
+  it('holds no fallback of any kind', () => {
+    const kinds = Object.keys(NOT_SHOWN_WORDS.fallback) as FallbackKind[]
+    const held = kinds.filter((kind) =>
+      holdsNothing(fallbackRow({ line: 0, kind, detail: 'x' }, '|x', false)),
+    )
+    expect(held).toEqual([])
   })
 })

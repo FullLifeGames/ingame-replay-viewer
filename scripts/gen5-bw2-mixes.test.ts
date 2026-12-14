@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkMixes, mixSource } from './gen5-bw2-mixes'
+import { checkMixes, mixesOf, mixSource, type MixTables } from './gen5-bw2-mixes'
 
 // Every input here is invented; the walk over the fixtures' tables is in
 // gen5-bw2-backgrounds.test.ts.
@@ -31,6 +31,40 @@ describe('mixSource', () => {
     expect(() => mixSource('kite_hill_sand', sourceOf)).toThrow(
       'the set holds no base of the mix kite_hill_sand',
     )
+  })
+})
+
+// Scene: a hill on the snow's tile and on the puddle's shows one ground, a ring of grass around bare
+// earth (#204). The frames ruled the snow's word out; the earth's word is right.
+describe('mixesOf', () => {
+  const GROUNDS: Readonly<Record<string, string>> = {
+    TILE_CLASS_NORMAL: 'path',
+    TILE_CLASS_SNOW: 'ring',
+    TILE_CLASS_PUDDLE: 'ring',
+  }
+  const hill: MixTables = {
+    bases: [
+      ['kite_hill', { zone: 'kite_hill', tile: 'TILE_CLASS_NORMAL', season: 'SEASON_SPRING' }],
+    ],
+    seasonal: () => false,
+    terrain: (tile) => Object.keys(GROUNDS).indexOf(tile),
+    shows: ({ tile }) => {
+      const ground = GROUNDS[tile]
+      return ground === undefined ? undefined : { backdrop: 'hill', look: `hill on ${ground}` }
+    },
+    looks: new Map([['hill on path', 'kite_hill']]),
+  }
+
+  it('lets a later ground take the look of a mix that is left out', () => {
+    const verdicts = mixesOf(hill, { kite_hill_snow: 'no snow' })
+    expect(verdicts.get('kite_hill_snow')).toEqual({ mix: true })
+    expect(verdicts.get('kite_hill_earth')).toEqual({ mix: true })
+  })
+
+  it('gives the look to the first ground where no mix is left out', () => {
+    const verdicts = mixesOf(hill, {})
+    expect(verdicts.get('kite_hill_snow')).toEqual({ mix: true })
+    expect(verdicts.get('kite_hill_earth')).toEqual({ reason: 'it looks like kite_hill_snow' })
   })
 })
 

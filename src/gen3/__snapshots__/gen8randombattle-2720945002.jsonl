@@ -286,4 +286,4 @@
 {"line":239,"op":"print","text":"Guest 817722 won the battle!"}
 {"line":239,"op":"end","outcome":"farWon"}
 {"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"elesa\""}
-{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"2\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"dawn\""}

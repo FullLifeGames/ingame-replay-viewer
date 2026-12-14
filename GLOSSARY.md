@@ -379,7 +379,7 @@ The ground that Black 2's battle view draws under each Pokémon. In a film set i
 _Avoid_: platform, shadow
 
 **Mix**:
-A zone's background of our set on another of Black 2's grounds under the Pokémon: grass, sand, water or snow, where the game's background table shows the zone's own backdrop on that ground. A mix is one more look of its place.
+A zone's background of our set on another of Black 2's grounds under the Pokémon: grass, sand, water, snow, ripples, shore, earth, ice or leaves, where the game's background table shows the zone's own backdrop on that ground. A mix is one more look of its place.
 _Avoid_: blend, terrain variant
 
 **Gen 5 replay**:

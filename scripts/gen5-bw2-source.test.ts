@@ -7,6 +7,7 @@ import { readSources } from './gen5-bw2'
 import {
   checkout,
   type CheckoutTools,
+  CLASS_WORDS,
   checkoutSteps,
   listedReader,
   POKEBW2,
@@ -41,6 +42,18 @@ describe('listedReader', () => {
     const read = listedReader(DIR, ['a/listed.c'], readText)
     expect(() => read('a/unlisted.c')).toThrow('a/unlisted.c is not in POKEBW2_FILES')
     expect(asked).toEqual([])
+  })
+
+  // Scene (#204): the class words are a folder of the pin, whose list of classes the pin holds.
+  it('admits a path below the folder of class words and refuses one beside it', () => {
+    const { asked, readText } = fakeText()
+    const read = listedReader(DIR, ['a/listed.c'], readText)
+    expect(read(`${CLASS_WORDS}zorble.json`)).toContain('invented text')
+    expect(asked).toEqual([`${DIR}/${CLASS_WORDS}zorble.json`])
+    expect(() => read(`${CLASS_WORDS.slice(0, -1)}.json`)).toThrow('is not in POKEBW2_FILES')
+    expect(() => read(`${CLASS_WORDS.slice(0, -1)}x/zorble.json`)).toThrow('is not in')
+    expect(() => read(`${CLASS_WORDS}../zorble.json`)).toThrow('is not in POKEBW2_FILES')
+    expect(asked).toHaveLength(1)
   })
 
   // Scene: pokebw2 keeps a record for some formes alone, so git checks out no file for the others
@@ -94,7 +107,18 @@ describe('POKEBW2_FILES', () => {
 // Scene: CI fetches the pin with no history and no blob that no code reads.
 describe('checkoutSteps', () => {
   const git = (...args: string[]) => ['-C', DIR, ...args]
-  const sparse = git('sparse-checkout', 'set', '--no-cone', ...POKEBW2_FILES.map((p) => `/${p}`))
+  const sparse = git(
+    'sparse-checkout',
+    'set',
+    '--no-cone',
+    ...POKEBW2_FILES.map((p) => `/${p}`),
+    `/${CLASS_WORDS}`,
+  )
+
+  it('holds the folder of class words in its pattern', () => {
+    expect(CLASS_WORDS.endsWith('/')).toBe(true)
+    expect(checkoutSteps('sparse', DIR)[0]).toContain(`/${CLASS_WORDS}`)
+  })
 
   it('fetches the pinned commit at depth 1 without blobs, sparse before the checkout', () => {
     expect(checkoutSteps('none', DIR)).toEqual([
