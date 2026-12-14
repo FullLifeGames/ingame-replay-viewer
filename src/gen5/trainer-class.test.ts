@@ -28,7 +28,7 @@ describe('trainerClassOf (#143)', () => {
   })
 
   // Scene: a trainer with no class of the game, a tie of two classes told apart by a word of
-  // digits alone, a number, or no avatar: the Youngster stays.
+  // digits alone, a number whose name spells none, or no avatar: the Youngster stays.
   it.each(['hilbert', 'clerk', '7', '', undefined])('gives the fallback for %j', (avatar) => {
     expect(trainerClassOf(CLASSES, avatar)).toBe(FALLBACK_CLASS)
   })

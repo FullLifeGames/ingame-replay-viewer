@@ -54,7 +54,7 @@ describe('trainerPicOf (#20)', () => {
     expect(showsAvatar('far', '282')).toBe(true)
   })
 
-  it('falls back to Brendan near and May far for a number, a custom avatar, no match or none', () => {
+  it('falls back to Brendan near and May far for a number whose name has no pic, a custom avatar, no match or none', () => {
     for (const avatar of ['265', '#uwliiiskyminflyers', 'hoopster', 'maniac', 'm', undefined]) {
       expect(trainerPicOf('near', avatar), String(avatar)).toBe(PIC.TRAINER_PIC_BRENDAN)
       expect(trainerPicOf('far', avatar), String(avatar)).toBe(PIC.TRAINER_PIC_MAY)
