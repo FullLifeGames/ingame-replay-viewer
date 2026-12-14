@@ -22,11 +22,10 @@
 import { Dex, toID } from '@pkmn/dex'
 
 import { formByCauseDetail } from '../../script/details'
-import type { Effect } from '../../script/types'
+import type { Effect, PokemonRef } from '../../script/types'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf, typeOf } from '../tables/lookup'
 import { formChanged, megaEvolving, terastallizing } from '../text/phrases-effects'
-import type { PokemonRef } from '../../script/types'
 import { type Context, type EventOf, sameMon } from './context'
 import { changeLook } from './form-scenes'
 import { lastingFormChange } from './lasting-forms'
