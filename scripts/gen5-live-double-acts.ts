@@ -2,8 +2,8 @@
 // menus for both Pokémon, or the Showdown tab choosing while the menu stands open. The run needs
 // every scene of a double (DOUBLE_SCENES), so each pick takes the answer that meets most of those
 // still missing, the seeded chance deciding between equals: both fronts that faint with their own
-// move bring the pair of forced places, a switch to Zoroark its disguise. Pure: loaded with
-// gen5-live-double-battle.ts through Vite's module runner.
+// move bring the pair of forced places, a switch to Zoroark its disguise, Ally Switch its swap.
+// Pure: loaded with gen5-live-double-battle.ts through Vite's module runner.
 import type { Protocol } from '@pkmn/protocol'
 import type { PRNG } from '@pkmn/sim'
 
@@ -12,7 +12,8 @@ import type { Menu } from '../src/gen5/menu.ts'
 import type { DoubleOption } from './gen5-live-double.ts'
 import { doubleOptions } from './gen5-live-double-game.ts'
 
-/** Every scene the live double run must show. The disguise and the winner come from the log. */
+/** Every scene the live double run must show. The disguise, the swap and the winner come from the
+ * log. */
 export const DOUBLE_SCENES = [
   'firstClose',
   'close',
@@ -25,6 +26,7 @@ export const DOUBLE_SCENES = [
   'oneReserve',
   'disguise',
   'disguiseEnd',
+  'swap',
   'winner',
 ] as const
 
@@ -47,6 +49,8 @@ export interface DoubleState {
   readonly prng: PRNG
 }
 
+/** The move that swaps the user with its ally. */
+const SWAPS = new Set(['allyswitch'])
 /** Moves whose user faints. */
 const SELF_FAINT = new Set(['explosion', 'selfdestruct', 'memento', 'healingwish', 'lunardance'])
 /** The turn from which the Showdown tab chooses first once more. */
@@ -126,7 +130,11 @@ function score(request: Protocol.Request, option: DoubleOption, state: DoubleSta
   const missing = scenesOf(request, option).filter((scene) => !planned.has(scene))
   const slots = option.picks.flatMap((pick) => (pick.kind === 'switch' ? [pick.slot] : []))
   const zoroark = !planned.has('disguise') && slots.some((slot) => isZoroark(request, slot))
-  return 10 * missing.length + faintPoints(request, option, state) + (zoroark ? 20 : 0)
+  const swaps = option.picks.some((pick, at) => SWAPS.has(moveOf(request, pick, at)?.id ?? ''))
+  const swap = !planned.has('swap') && swaps
+  return (
+    10 * missing.length + faintPoints(request, option, state) + (zoroark ? 20 : 0) + (swap ? 10 : 0)
+  )
 }
 
 /** The answer of the best score; the seeded chance chooses among equals. */

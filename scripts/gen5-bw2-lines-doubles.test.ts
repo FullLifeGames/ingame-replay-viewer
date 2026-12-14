@@ -25,6 +25,7 @@ describe('checkLineSources on the doubles lines', () => {
     ['notVeryEffectiveOn1', 'ItsNotVeryEffective', 'ServerDisplay_EffectivenessMessageMulti'],
     ['criticalOn', 'CriticalHit', 'ServerDisplay_CriticalHitMessage'],
     ['readyHelp', 'ReadyHelp', 'HandlerHelpingHandReady'],
+    ['switchedPlaces', 'SwitchedPlaces', 'HandlerAllySwitch'],
   ] as const)('names %s (%s) when %s puts another line', (name, end, fn) => {
     const line = GEN5_DOUBLES_LINES[name]
     expect(line.label).toBe(`Bank0018_Text_${end}`)

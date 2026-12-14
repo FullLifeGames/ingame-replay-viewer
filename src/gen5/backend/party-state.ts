@@ -46,6 +46,9 @@ export interface PartyState {
   /** Follows the end of a disguise: the real Pokémon becomes the alias of the one in place until
    * it leaves; throws by name when the disguise does not stand in place. */
   alias(event: EventOf<'replace'>): void
+  /** Follows Ally Switch: the side's two Pokémon in place change places, with the disguises'
+   * aliases of their places. */
+  swap(side: Side): void
   /** The Pokémon that a move at `ref` aims at: the one in place where that fainted. The log names
    * the real Pokémon there when a disguised one fainted with no end of its disguise. */
   targetOf(ref: PlacedRef): PokemonRef
@@ -164,6 +167,26 @@ function backRefusal(party: Party, event: EventOf<'switchIn'>, index: number): s
   return `the log sends back ${sent}; the game holds ${holds}`
 }
 
+/** Ally Switch: the side's first two entries change places, and with them the disguises' aliases
+ * of their places. The faint marks stay: BattleHandler_SwapPoke leaves a fainted Pokémon where it
+ * stands, so both of the two are alive and neither place is marked. */
+function swapPlaces(
+  orders: Record<Side, readonly number[]>,
+  aliases: Map<string, number>,
+  side: Side,
+): void {
+  orders[side] = sendInSwap(orders[side], 0, 1)
+  const [left, right] = [placeKey(side, 0), placeKey(side, 1)]
+  const [leftAlias, rightAlias] = [aliases.get(left), aliases.get(right)]
+  for (const [key, alias] of [
+    [left, rightAlias],
+    [right, leftAlias],
+  ] as const) {
+    if (alias === undefined) aliases.delete(key)
+    else aliases.set(key, alias)
+  }
+}
+
 /** The party state of `script`'s sides at the battle's start, each holding `fronts` Pokémon in
  * place. */
 export function partyState(
@@ -209,6 +232,9 @@ export function partyState(
         throw new Error(`${logLine(event.line)}: ${why} in place`)
       }
       aliases.set(placeKey(side, index), event.who.index)
+    },
+    swap(side) {
+      swapPlaces(orders, aliases, side)
     },
     targetOf(ref) {
       const key = placeKey(ref.side, placeOfLog(party, ref))

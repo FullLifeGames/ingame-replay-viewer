@@ -9,6 +9,7 @@
 // same drop without the pop-up. Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { popupRaise, raised } from './ability-raises.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import {
   type EffectScene,
@@ -99,6 +100,8 @@ function trace(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] |
  * shows as its Pokémon comes in has its own sequence; every other ability's line has none here. */
 function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
   if (causeId('ability', event.cause) === 'trace') return trace(scene, event)
+  const raise = popupRaise(scene, event)
+  if (raise !== undefined) return raise
   if (!isIntimidate(event)) return shown(scene, event)
   const holder = scene.state.inPlace(event.who)
   if (holder === undefined) return undefined
@@ -121,8 +124,9 @@ function runEnd({ events, at, state }: EffectScene): ServerCommand[] | undefined
  * BattleHandler_StatChange, then after the run's last drop the holder's pop-up closes. */
 function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
   const end = runEnd(scene)
+  if (end === undefined) return raised(scene, event)
   const drop = STAT_SEQUENCES.statChange(scene, event)
-  return end && drop && [...drop, ...end]
+  return drop && [...drop, ...end]
 }
 
 /** HandlerClearBodyGuard: the pop-up of the Pokémon that keeps its stats, with the line; after

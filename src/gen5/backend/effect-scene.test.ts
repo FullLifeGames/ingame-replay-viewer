@@ -5,6 +5,7 @@ import { actionsOf } from './blocks.ts'
 import { battleConstant, type EffectScene, effectNumber, simpleHp } from './effect-scene.ts'
 import { constant, effectScript, effectWrites, NEAR, writtenAt } from './effect-testing.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
+import { turnCounts } from './turn-check.ts'
 
 const SCRIPT = effectScript()
 const [ACTION = []] = actionsOf(SCRIPT)
@@ -17,6 +18,8 @@ const sceneOn = (numbers: EffectScene['numbers']): EffectScene => ({
   index: 0,
   events: SCRIPT.events,
   at: 0,
+  counts: turnCounts(NUMBERS),
+  residual: () => false,
 })
 const BARE = sceneOn({
   ...NUMBERS,

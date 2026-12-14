@@ -46,12 +46,19 @@ describe('checkLineSources on the lines of #162', () => {
     ['sapped', 'SHealthSappedBy', 'ConditionEndTurnLeechSeed'],
     ['wishCameTrue', 'SWishCameTrue', 'HandlerPosWish'],
     ['wrapped', 'WrappedBy', 'HandlerBindTextSet'],
+    ['squeezed', 'SqueezedBy', 'HandlerBindTextSet'],
+    ['clamped', 'Clamped', 'HandlerBindTextSet'],
+    ['trappedInFire', 'BecameTrappedFieryVortex', 'HandlerBindTextSet'],
+    ['trappedBySand', 'BecameTrappedBySand', 'HandlerBindTextSet'],
+    ['trappedBySwirling', 'BecameTrappedBySwirling', 'HandlerBindTextSet'],
+    ['trappedInVortex', 'BecameTrappedVortex', 'HandlerBindTextSet'],
     ['hurtByBind', 'HurtBy', 'ConditionEndTurnBind'],
     ['freedFromBind', 'FreedFrom', 'sConditionCureMessages'],
     ['encored', 'ReceivedEncore', 'HandlerEncore'],
     ['encoreEnded', 'SEncoreEnded', 'sConditionCureMessages'],
     ['taunted', 'FellTaunt', 'GetConditionAddMessage'],
     ['tauntWoreOff', 'STauntWoreOff', 'sConditionCureMessages'],
+    ['tauntBlocked', 'CantUseAfterTaunt', 'ServerDisplay_MoveFailMessage'],
   ] as const)('names %s (%s) when %s holds another line', (name, end, fn) => {
     const line = GEN5_EFFECT_LINES[name]
     expect(line.label.endsWith(`_Text_${end}`)).toBe(true)

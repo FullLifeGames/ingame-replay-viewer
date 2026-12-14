@@ -46,28 +46,30 @@ interface HandSide {
 /** A Pokémon's name in a hand scene: its species, the details' first field. */
 const handName = (details: string): string => details.split(',')[0] ?? details
 
-/** The start of a Gen 5 single for two hand sides, as Showdown writes it: the players, the format,
- * Team Preview, the team sizes and both leads at full HP. */
-export function handStart(near: HandSide, far: HandSide): string[] {
+/** The start of a Gen 5 single, or with `leads` 2 of a double, for two hand sides, as Showdown
+ * writes it: the players, the format, Team Preview, the team sizes and each side's leads at full
+ * HP, the left one first. */
+export function handStart(near: HandSide, far: HandSide, leads: 1 | 2 = 1): string[] {
   const sides = [
     ['p1', near],
     ['p2', far],
   ] as const
-  const lead = (id: string, side: HandSide) => {
-    const details = side.team[0] ?? ''
-    return `|switch|${id}a: ${handName(details)}|${details}|100/100`
-  }
+  const lead = (id: string, side: HandSide) =>
+    side.team.slice(0, leads).map((details, at) => {
+      const place = at === 0 ? 'a' : 'b'
+      return `|switch|${id}${place}: ${handName(details)}|${details}|100/100`
+    })
   return [
-    '|gametype|singles',
+    `|gametype|${leads === 2 ? 'doubles' : 'singles'}`,
     ...sides.map(([id, side]) => `|player|${id}|${side.name}|${side.avatar}|`),
     '|gen|5',
-    '|tier|[Gen 5] OU',
+    leads === 2 ? '|tier|[Gen 5] Doubles OU' : '|tier|[Gen 5] OU',
     '|rule|HP Percentage Mod: HP is shown in percentages',
     '|clearpoke',
     ...sides.flatMap(([id, side]) => side.team.map((details) => `|poke|${id}|${details}|`)),
     '|teampreview',
     ...sides.map(([id, side]) => `|teamsize|${id}|${String(side.team.length)}`),
     '|start',
-    ...sides.map(([id, side]) => lead(id, side)),
+    ...sides.flatMap(([id, side]) => lead(id, side)),
   ]
 }

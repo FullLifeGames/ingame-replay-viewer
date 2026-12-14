@@ -271,9 +271,9 @@ describe('Helping Hand', () => {
 
 // Scene: an effect of a move that this module has no sequence for writes nothing.
 describe('the move effects it leaves', () => {
-  it('writes nothing for Endure, another block, another heal, a drain with no source or Trick', () => {
+  it('writes nothing for Magic Coat, another block, another heal, a drain with no source or Trick', () => {
     const all = writes(
-      '|-singleturn|p1a: Dugtrio|move: Endure',
+      '|-singleturn|p1a: Dugtrio|move: Magic Coat',
       '|-block|p1a: Dugtrio|move: Quick Guard',
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
       '|-heal|p1a: Dugtrio|100/100|[from] drain',

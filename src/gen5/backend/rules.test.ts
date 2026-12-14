@@ -239,11 +239,16 @@ describe('outcomesOf the kinds that play and those that do not', () => {
     ])
   })
 
-  it('lists the kinds that only a double logs as unplayed (#157)', () => {
-    const lines = ['|swap|p2b: Zapdos|0', '|-waiting|p1a: Dugtrio|p1b: Skarmory', '|-combine']
+  it('plays Ally Switch’s swap and lists the other kinds that only a double logs as unplayed (#157)', () => {
+    const lines = [
+      '|turn|1',
+      '|swap|p2b: Zapdos|0',
+      '|-waiting|p1a: Dugtrio|p1b: Skarmory',
+      '|-combine',
+    ]
     const { events } = doublesScriptOf(...lines)
     expect(events.slice(-3).map(({ kind }) => kind)).toEqual(['swap', 'waiting', 'combine'])
-    expect(outcomesOf(events).slice(-3).map(shown)).toEqual(['unplayed', 'unplayed', 'unplayed'])
+    expect(outcomesOf(events).slice(-3).map(shown)).toEqual(['play', 'unplayed', 'unplayed'])
   })
 })
 

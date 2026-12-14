@@ -65,6 +65,9 @@ export const POKEBW2_FILES: readonly string[] = [
     // across turns (#162).
     'res/moves/wrap/data.json',
     'src/battle/battle_condition.c',
+    // The list of every condition and the count of their turns, for the turn check (#202).
+    'src/battle/btl_tables.c',
+    'src/battle/btl_pokeparam.c',
     // The direct entry's (#97): symbols, link files, the boot, the structs and the constants.
     'config/b2_us/arm9/symbols.txt',
     'config/b2_us/arm9/overlays/ov162/symbols.txt',

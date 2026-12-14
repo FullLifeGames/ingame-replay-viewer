@@ -11,8 +11,9 @@
 // places of the battle's gauge that hide the near box's HP numbers (#137), the form of each
 // forme (#140), a move's switch, the abilities at a move's no-effect check, the moves whose type the
 // server sets in battle, the moves Sticky Hold takes out and the move line's rule (#142), the
-// player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), and
-// each species' growth rate with the experience of each rate by level (#199).
+// player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), each
+// species' growth rate with the experience of each rate by level (#199), and what the turn check of
+// the conditions carries (#202).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
 // fixture. So StrBuf and CHAR_EOM stand twice, under entry for the names the direct entry writes
 // and under textBox for the lines the text box prints, both read from the same source;
@@ -46,6 +47,7 @@ import { battleNumbers } from './gen5-bw2-battle.ts'
 import { checkEffectLiterals } from './gen5-bw2-effect-literals.ts'
 import { EFFECT_SOURCES, effectNumbers } from './gen5-bw2-effects.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
+import { fieldEffects } from './gen5-bw2-field-effects.ts'
 import { MOVE_CONDITION_SOURCES, moveConditions } from './gen5-bw2-move-conditions.ts'
 import { checkPartyRoom } from './gen5-bw2-mon-ids.ts'
 import { checkPlayerClient } from './gen5-bw2-clients.ts'
@@ -66,6 +68,7 @@ import { switchNumbers } from './gen5-bw2-switch.ts'
 import { TEXT_SOURCES, textNumbers } from './gen5-bw2-text.ts'
 import { TEXT_BOX_SOURCES, textBoxNumbers } from './gen5-bw2-textbox.ts'
 import { STAGE_SOURCES, stageNumbers } from './gen5-bw2-stage.ts'
+import { TURN_CHECK_SOURCES, turnCheck } from './gen5-bw2-turn-check.ts'
 import { SAVE_TRAINER, saveTrainer } from './gen5-bw2-trainer.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -196,6 +199,7 @@ const SOURCES = {
   ...FLOW_SOURCES,
   ...EFFECT_SOURCES,
   ...MOVE_CONDITION_SOURCES,
+  ...TURN_CHECK_SOURCES,
   ...TEXT_BOX_SOURCES,
   ...GAUGE_SOURCES,
   ...STAGE_SOURCES,
@@ -229,6 +233,14 @@ export function readSources(read: Pokebw2Read): Sources {
 const speciesNumbers = (sources: Sources) => ({
   forms: formNumbers(sources.formFiles),
   growth: growthOfSources(sources),
+})
+
+/** The effects' numbers with those that read more files of their own. */
+const effectsOf = (sources: Sources, effects: ReturnType<typeof effectNumbers>) => ({
+  ...effects,
+  moveConditions: moveConditions(sources),
+  turnCheck: turnCheck(sources),
+  fieldEffects: fieldEffects(sources),
 })
 
 function parse(sources: Sources): Bw2Numbers {
@@ -283,7 +295,7 @@ function parse(sources: Sources): Bw2Numbers {
     font,
     text,
     flow: { ...flowNumbers(sources), ...switchNumbers(sources) },
-    effects: { ...effects, moveConditions: moveConditions(sources) },
+    effects: effectsOf(sources, effects),
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
     stage: stageNumbers(sources),

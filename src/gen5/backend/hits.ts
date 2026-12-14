@@ -6,9 +6,10 @@
 import type { Hit, ScriptEvent } from '../../script/events.ts'
 import type { Effect, HpFraction, PokemonRef } from '../../script/types.ts'
 import type { FlowNumbers } from '../bw2-flow-numbers.ts'
-import type { TextNumbers } from '../bw2-numbers.ts'
+import type { PkmNumbers, TextNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, InPlace } from './battle-state.ts'
+import { besideHit, type HitItemScene } from './hit-items.ts'
 import { type Gen5Line, GEN5_LINES, lineId } from './lines.ts'
 import { causeId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
@@ -24,11 +25,20 @@ export interface PlayedMove {
   readonly spread?: SpreadPlay
 }
 
-/** What the sequences take: the battle state, the lines and the flow's numbers, and the move of
- * the action when it plays. */
-export interface HitScene {
+/** What an HP change takes: the battle state, and the lines', the flow's and the items' numbers. */
+interface HpScene {
   readonly state: BattleState
-  readonly numbers: { readonly text: TextNumbers; readonly flow: FlowNumbers }
+  readonly numbers: {
+    readonly text: TextNumbers
+    readonly flow: FlowNumbers
+    readonly pkm: Pick<PkmNumbers, 'items'>
+  }
+}
+
+/** What the sequences take: an HP change's scene, the event's action and its move when it plays. */
+export interface HitScene extends HpScene, HitItemScene {
+  readonly state: BattleState
+  readonly numbers: HpScene['numbers']
   readonly move: PlayedMove | undefined
 }
 
@@ -49,7 +59,7 @@ const set = (scene: HitScene, line: Gen5Line, args: number[]): ServerCommand => 
 })
 
 /** The game's HP change of `who` to `hp`, if it changes. */
-export function hpOp(scene: HitScene, who: PokemonRef, hp: HpFraction): ServerCommand[] {
+export function hpOp(scene: HpScene, who: PokemonRef, hp: HpFraction): ServerCommand[] {
   const op = scene.state.hpTo(who, hp)
   return op === undefined ? [] : [op]
 }
@@ -58,7 +68,8 @@ export function hpOp(scene: HitScene, who: PokemonRef, hp: HpFraction): ServerCo
  * (ServerDisplay_DecreaseHP), then SC_DAMAGE_PLURAL with the effectiveness kind, which picks the
  * hit sound, and the target's mon ID as a byte (BtlServerCmdQueue_PutByte); then the
  * effectiveness line (ServerDisplay_EffectivenessMessageMulti) and the critical hit's line
- * (ServerDisplay_CriticalHitMessage). */
+ * (ServerDisplay_CriticalHitMessage). What weakens the hit stands before it, and what the target
+ * endures it by after it (hit-items.ts). */
 function hit(scene: HitScene, event: EventOf<'damage'>, move: PlayedMove): ServerCommand[] {
   const { damageKinds } = scene.numbers.flow
   const kind = event.effectiveness ?? 'plain'
@@ -67,7 +78,9 @@ function hit(scene: HitScene, event: EventOf<'damage'>, move: PlayedMove): Serve
     args: [1, damageKinds[kind], move.move],
     bytes: [move.target.monId],
   }
-  return [...hpOp(scene, event.who, event.hp), flash, ...hitLines(scene.numbers.text, event)]
+  const { before, after } = besideHit(scene, event)
+  const lines = hitLines(scene.numbers.text, event)
+  return [...before, ...hpOp(scene, event.who, event.hp), flash, ...lines, ...after]
 }
 
 /** The lines after a hit on one target: the effectiveness line
@@ -142,7 +155,7 @@ export function hitCommands(scene: HitScene, event: ScriptEvent): ServerCommand[
 
 /** ServerDisplay_SimpleHP: the bar of an HP change of a Pokémon in place that does not play yet
  * moves with no line, so the game's HP follows the log's (D6). */
-export function silentBar(scene: HitScene, event: ScriptEvent): ServerCommand[] {
+export function silentBar(scene: HpScene, event: ScriptEvent): ServerCommand[] {
   if (event.kind !== 'damage' && event.kind !== 'heal' && event.kind !== 'setHp') return []
   const who = scene.state.inPlace(event.who)
   if (who === undefined) return []

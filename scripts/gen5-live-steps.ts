@@ -86,7 +86,7 @@ export async function feed(ctx: BaseCtx): Promise<void> {
   ctx.fed += texts.length
 }
 
-const miss = (ctx: BaseCtx, what: string) => {
+export const miss = (ctx: BaseCtx, what: string) => {
   ctx.misses.push(what)
   log(`MISS ${what}`)
 }
@@ -129,10 +129,15 @@ export async function checkParties(ctx: BaseCtx, name: string): Promise<void> {
 }
 
 /** Whether a pick goes by touch: the party lists always, a turn's menu one time in three. */
-const byTouch = (ctx: Ctx, menu: Menu) => menu !== 'turn' || ctx.menus % 3 === 0
+const byTouch = (ctx: BaseCtx, menu: Menu) => menu !== 'turn' || ctx.menus % 3 === 0
 
 /** Picks `pick` in `menu` by keys or taps; `name` names the move screen's frame. */
-async function input(ctx: Ctx, menu: Menu, pick: GamePick, name: string): Promise<Input> {
+export async function input(
+  ctx: BaseCtx,
+  menu: Menu,
+  pick: GamePick,
+  name: string,
+): Promise<Input> {
   const opened = () => shot(ctx.page, ctx.frames, `moves-${name}`)
   if (byTouch(ctx, menu)) {
     const taps = tapsOf(menu, pick)
@@ -164,7 +169,7 @@ export async function choiceAfter(ctx: BaseCtx, count: number) {
 
 /** Picks `pick` and gives the page's choice; once more by keys after BACK_KEYS when the first
  * input led nowhere, which counts as a miss. */
-async function picked(ctx: Ctx, menu: Menu, pick: GamePick, name: string) {
+export async function picked(ctx: BaseCtx, menu: Menu, pick: GamePick, name: string) {
   const count = (await livePage(ctx.page).choices()).length
   const by = await input(ctx, menu, pick, name)
   log(`${name}: ${by.by}`)

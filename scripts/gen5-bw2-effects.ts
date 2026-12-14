@@ -70,19 +70,25 @@ function unionBody(pokeparamH: string, member: string): string {
   return found[1] ?? ''
 }
 
-/** The shifter of the bit-field `member.name` of BattleCondition's union: a value at its place,
- * or a throw that names the field and the role of a value that does not fit. */
-export function conditionField(pokeparamH: string, member: string, name: string) {
+/** The lowest bit in the raw value and the width of the bit-field `member.name` of BattleCondition's
+ * union. */
+export function conditionBits(pokeparamH: string, member: string, name: string) {
   const field = memberLayout(pokeparamH, unionBody(pokeparamH, member)).fields[name]
   if (field?.bit === undefined || field.bits === undefined) {
     throw bw2Error(`BattleCondition: ${member}.${name} is no bit-field`)
   }
-  const { bit, bits, offset } = field
+  return { bit: field.offset * 8 + field.bit, bits: field.bits }
+}
+
+/** The shifter of the bit-field `member.name` of BattleCondition's union: a value at its place,
+ * or a throw that names the field and the role of a value that does not fit. */
+export function conditionField(pokeparamH: string, member: string, name: string) {
+  const { bit, bits } = conditionBits(pokeparamH, member, name)
   return (value: number, role: string) => {
     if (value >= 2 ** bits) {
       throw bw2Error(`BattleCondition: ${member}.${name} is too narrow for ${role}`)
     }
-    return value * 2 ** (offset * 8 + bit)
+    return value * 2 ** bit
   }
 }
 
@@ -242,11 +248,11 @@ function handlersOf(code: string, adder: string): string[] {
 }
 
 /** Every effect number, the gauge of bad poison from the battle's constants; the moves' conditions
- * come from gen5-bw2-move-conditions.ts. */
+ * come from gen5-bw2-move-conditions.ts, the turn check's from gen5-bw2-turn-check.ts. */
 export const effectNumbers = (
   input: EffectInput,
   constants: Readonly<Record<string, number>>,
-): Omit<EffectNumbers, 'moveConditions'> => ({
+): Omit<EffectNumbers, 'moveConditions' | 'turnCheck' | 'fieldEffects'> => ({
   addEffects: cases(input.flowC, 'ServerControl_AddCondition', STARTING),
   damageEffects: cases(input.flowC, 'ServerControl_ConditionDamage', HURTING),
   conditionValues: conditionValues(input),

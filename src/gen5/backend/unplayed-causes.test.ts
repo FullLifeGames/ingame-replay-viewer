@@ -21,11 +21,11 @@ const details = (...lines: string[]) =>
   )
 
 describe('the cause of an action that waits whole', () => {
-  it('names several hits for a Bullet Seed that pops an Air Balloon between its hits', () => {
+  it('names several hits for a Bullet Seed that a Rocky Helmet answers between its hits', () => {
     const lines = [
       '|move|p1a: Dugtrio|Bullet Seed|p2a: Tyranitar',
       '|-damage|p2a: Tyranitar|90/100',
-      '|-enditem|p2a: Tyranitar|Air Balloon',
+      '|-damage|p1a: Dugtrio|84/100|[from] item: Rocky Helmet|[of] p2a: Tyranitar',
       '|-damage|p2a: Tyranitar|80/100',
       '|-damage|p2a: Tyranitar|70/100',
       '|-hitcount|p2a: Tyranitar|3',

@@ -108,12 +108,35 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON: 0x6a80,
     SC_OP_CURE_MON_DEPENDENT_CONDITIONS: 0x6a7f,
     SC_ILLUSION_BREAK: 0x6a81,
+    SC_OP_CURE_MOVE_CONDITION: 0x6a83,
+    SC_OP_CONDITION_TURN_CHECK: 0x6a82,
+    SC_SWAP_POS: 0x6a84,
+    SC_OP_ADD_FIELD_EFFECT: 0x6a85,
+    SC_OP_REMOVE_FIELD_EFFECT: 0x6a86,
   },
   argFormats: {
     HALF_ONE: halves(0x41, 1),
     HALF_TWO: halves(0x42, 2),
     HALF_THREE: halves(0x43, 3),
     HALF_FOUR: halves(0x44, 4),
+    // Two halfwords and a word, for the packed mon IDs of the turn check (#202).
+    HALF_TWO_WORD: {
+      code: 0x45,
+      argCount: 3,
+      puts: [
+        ...halves(0x45, 2).puts,
+        { bytes: 4, fields: [{ arg: 2, mask: 0xffffffff, shift: 0 }] },
+      ],
+    },
+    // A halfword and a word, for a field effect's number and the raw value of its condition (#202).
+    HALF_ONE_WORD: {
+      code: 0x46,
+      argCount: 2,
+      puts: [
+        ...halves(0x46, 1).puts,
+        { bytes: 4, fields: [{ arg: 1, mask: 0xffffffff, shift: 0 }] },
+      ],
+    },
     SAY: halves(0x48, 0),
     SAY_SE: halves(0x49, 0),
   },
@@ -167,7 +190,12 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_EFFECT_BETWEEN_POS: 'HALF_THREE',
     SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON: 'HALF_ONE',
     SC_OP_CURE_MON_DEPENDENT_CONDITIONS: 'HALF_TWO',
+    SC_SWAP_POS: 'HALF_THREE',
+    SC_OP_ADD_FIELD_EFFECT: 'HALF_ONE_WORD',
+    SC_OP_REMOVE_FIELD_EFFECT: 'HALF_ONE',
     SC_ILLUSION_BREAK: 'HALF_ONE',
+    SC_OP_CURE_MOVE_CONDITION: 'HALF_TWO',
+    SC_OP_CONDITION_TURN_CHECK: 'HALF_TWO_WORD',
   },
   messages: { formats: ['SAY', 'SAY_SE'], soundCommand: 'SC_MSG_STD_SE', argEnd: 0x7e5d0000 },
   adapter: ADAPTER_LAYOUT,

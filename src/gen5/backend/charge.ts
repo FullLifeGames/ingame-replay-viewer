@@ -64,7 +64,7 @@ export function chargeSkipOf(action: Action): ChargeSkip | undefined {
 }
 
 /** What the charge's commands take: the lines and the flow's numbers. */
-interface ChargeScene {
+export interface ChargeScene {
   readonly numbers: { readonly text: TextNumbers; readonly flow: FlowNumbers }
 }
 

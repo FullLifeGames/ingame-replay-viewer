@@ -1,10 +1,10 @@
 // The lines of Black 2's text banks that the Gen 5 backend sends for a battle's effects (#109,
-// #110, #141, #142): statuses, stat stages, a weather's damage, the hazards, held items, abilities and
-// the moves' own effects, each by its label in pokebw2's bank and with the C that puts or picks it.
-// The generator holds each label to the message IDs its function puts
+// #110, #141, #142): statuses, stat stages, a weather's damage, the hazards, held items, abilities
+// and the moves' own effects, each by its label in pokebw2's bank and with the C that puts or picks
+// it. The generator holds each label to the message IDs its function puts
 // (scripts/gen5-bw2-lines.ts), as for GEN5_LINES, and the backend finds the line's ID in bw2.json
-// by its label (`lineId`). Each label is the player's row; the game picks the wild or the foe's
-// row itself.
+// by its label (`lineId`). Each label is the player's row; the game picks the wild or the foe's row
+// itself.
 import { FLOW, type Gen5Line, setLine, standardLine } from './lines.ts'
 
 const HANDLERS = 'src/battle/handler'
@@ -22,6 +22,7 @@ const flowSet = putIn(FLOW, 'PutMsg SC_MSG_SET')
 const flowString = putIn(FLOW, 'StrSetup set')
 const flowPicked = putIn(FLOW, 'message literal')
 const itemString = putIn(ITEMS, 'StrSetup set')
+const itemPicked = putIn(ITEMS, 'message literal')
 const moveString = putIn(MOVES, 'StrSetup set')
 const movePicked = putIn(MOVES, 'message literal')
 const sideString = putIn(SIDE, 'StrSetup set')
@@ -43,9 +44,9 @@ const cured = (label: string) => setLine(label, conditionRow('sConditionCureMess
 /** A status ends by an item: the line Condition_SetCureMessage takes from the table for one. */
 const curedByItem = (label: string) => setLine(label, conditionItemRow('sConditionCureMessages'))
 
-/** The lines of a status: its start, Toxic Orb's, its damage, its cure, and the turn it stops a
- * move (ServerDisplay_MoveFailMessage by cause). A team's cure opens with Heal Bell's or
- * Aromatherapy's line, and says a wake-up and a thaw as any cure does (#159). */
+/** The lines of a status: its start, Toxic Orb's and Flame Orb's, its damage, its cure, and the
+ * turn it stops a move (ServerDisplay_MoveFailMessage by cause). A team's cure opens with Heal
+ * Bell's or Aromatherapy's line, and says a wake-up and a thaw as any cure does (#159). */
 const STATUS_LINES = {
   burned: added('Burned'),
   paralyzed: added('ParalyzedMayUnableMove'),
@@ -54,6 +55,7 @@ const STATUS_LINES = {
   poisoned: added('Poisoned'),
   badlyPoisoned: added('BadlyPoisoned'),
   toxicOrb: setLine('BadlyPoisonedBy', itemString('HandlerToxicOrb')),
+  flameOrb: setLine('BurnedBy', itemString('HandlerFlameOrb')),
   hurtByPoison: setLine('HurtByPoison', conditionPicked('GetConditionDamageMessage')),
   hurtByBurn: setLine('HurtByItsBurn', conditionPicked('GetConditionDamageMessage')),
   wokeUp: setLine('WokeUp', flowSet('ServerControl_CureStatus')),
@@ -98,19 +100,27 @@ const CONDITION_LINES = {
 
 /** The conditions that last across turns (#162): Leech Seed as it is sown and as it saps
  * (ConditionEndTurnLeechSeed), Wish as it comes true (HandlerPosWish), Wrap as it binds
- * (HandlerBindTextSet), hurts (ConditionEndTurnBind) and lets go, Encore as it starts
- * (HandlerEncore) and ends, and Taunt as it starts and wears off. */
+ * (HandlerBindTextSet, a line for each of the seven binding moves), hurts (ConditionEndTurnBind)
+ * and lets go, Encore as it starts (HandlerEncore) and ends, and Taunt as it starts, wears off and
+ * stops a move (ServerDisplay_MoveFailMessage). */
 const LASTING_LINES = {
   seeded: added('Seeded'),
   sapped: setLine('SHealthSappedBy', conditionPicked('ConditionEndTurnLeechSeed')),
   wishCameTrue: setLine('SWishCameTrue', posString('HandlerPosWish')),
   wrapped: setLine('WrappedBy', movePicked('HandlerBindTextSet')),
+  squeezed: setLine('SqueezedBy', movePicked('HandlerBindTextSet')),
+  clamped: setLine('Clamped', movePicked('HandlerBindTextSet')),
+  trappedInFire: setLine('BecameTrappedFieryVortex', movePicked('HandlerBindTextSet')),
+  trappedBySand: setLine('BecameTrappedBySand', movePicked('HandlerBindTextSet')),
+  trappedBySwirling: setLine('BecameTrappedBySwirling', movePicked('HandlerBindTextSet')),
+  trappedInVortex: setLine('BecameTrappedVortex', movePicked('HandlerBindTextSet')),
   hurtByBind: setLine('HurtBy', conditionString('ConditionEndTurnBind')),
   freedFromBind: cured('FreedFrom'),
   encored: setLine('ReceivedEncore', moveString('HandlerEncore')),
   encoreEnded: cured('SEncoreEnded'),
   taunted: added('FellTaunt'),
   tauntWoreOff: cured('STauntWoreOff'),
+  tauntBlocked: setLine('CantUseAfterTaunt', flowSet('ServerDisplay_MoveFailMessage')),
 } as const satisfies Record<string, Gen5Line>
 
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row
@@ -130,7 +140,8 @@ const STAT_LINES = {
  * CommonCreateSideEffect, which sets it up again for each layer, and Rapid Spin's clearing shows
  * ServerDisplay_SideEffectEnd's line, through BattleHandler_RemoveSideEffectCore. Reflect and
  * Safeguard start and end the same way, and Safeguard has a line for a status it keeps off
- * (#162). */
+ * (#162). Light Screen, Tailwind and Wide Guard create their side effect alike (#202), and
+ * Follow Me's and Rage Powder's one line names the Pokémon. */
 const FIELD_LINES = {
   sandHurts: setLine('BuffetedBySandstorm', flowString('ServerControl_WeatherDamage')),
   hailHurts: setLine('BuffetedByHail', flowString('ServerControl_WeatherDamage')),
@@ -148,6 +159,29 @@ const FIELD_LINES = {
   safeguardSet: standardLine('TeamBecameCloakedMystical', movePicked('HandlerSafeguard')),
   safeguardEnd: standardLine('TeamNoLongerProtected', flowPicked('ServerDisplay_SideEffectEnd')),
   safeguardBlocked: setLine('ProtectedBySafeguard', sideString('HandlerSideSafeguardFixFail')),
+  lightScreenSet: standardLine('LightScreenRaisedTeams', movePicked('HandlerLightScreen')),
+  lightScreenEnd: standardLine('TeamsLightScreenWore', flowPicked('ServerDisplay_SideEffectEnd')),
+  tailwindSet: standardLine('TailwindBlewFromBehind', movePicked('HandlerTailwind')),
+  tailwindEnd: standardLine('TeamsTailwindPeteredOut', flowPicked('ServerDisplay_SideEffectEnd')),
+  wideGuardSet: standardLine('WideGuardProtectedTeam', movePicked('HandlerWideGuard')),
+  followMe: setLine('BecameCenterAttention', moveString('HandlerFollowMeTextSet')),
+} as const satisfies Record<string, Gen5Line>
+
+/** The field effects that last turns, each with the line of its start (the handler's) and of its
+ * end (ServerControl_FieldEffectEnd's): the rooms and Gravity (#202). Trick Room's start is a set
+ * line with its user; the others are standard lines. */
+const ROOM_LINES = {
+  trickRoomSet: setLine('TwistedDimensions', moveString('HandlerTrickRoom')),
+  trickRoomEnd: standardLine(
+    'TwistedDimensionsReturnedNormal',
+    flowPicked('ServerControl_FieldEffectEnd'),
+  ),
+  gravitySet: standardLine('GravityIntensified', movePicked('HandlerGravity')),
+  gravityEnd: standardLine('GravityReturnedNormal', flowPicked('ServerControl_FieldEffectEnd')),
+  wonderRoomSet: standardLine('CreatedBizarreAreaWhich', movePicked('HandlerWonderRoom')),
+  wonderRoomEnd: standardLine('WonderRoomWoreOff', flowPicked('ServerControl_FieldEffectEnd')),
+  magicRoomSet: standardLine('CreatedBizarreAreaWhich_2', movePicked('HandlerMagicRoom')),
+  magicRoomEnd: standardLine('MagicRoomWoreOff', flowPicked('ServerControl_FieldEffectEnd')),
 } as const satisfies Record<string, Gen5Line>
 
 /** The lines of an ability that takes a move in (#142): an absorbing ability's heal, and its line
@@ -161,15 +195,17 @@ const NO_EFFECT_LINES = {
   itemCannotBeStolen: setLine('SItemCannotStolen', abilityString('HandlerStickyHoldReaction')),
 } as const satisfies Record<string, Gen5Line>
 
-/** A held item's lines, Knock Off's, Trick's swap (HandlerTrick sets up the switch and one
- * obtained line for each item that moves), Iron Barbs' and Rough Skin's (HandlerRoughSkin), and the
- * lines of the abilities that announce themselves as their Pokémon comes in: Mold Breaker's,
- * Teravolt's and Turboblaze's, which HandlerMoldBreakerMemberIn picks by the ability, and
- * Pressure's (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. Thief's item,
- * Trace's ability and the stats that Clear Body keeps have a line each (#162), and so has the end of
+/** A held item's lines, Knock Off's, Trick's swap (HandlerTrick sets up the switch and one obtained
+ * line for each item that moves), Iron Barbs' and Rough Skin's (HandlerRoughSkin), and the lines of
+ * the abilities that announce themselves as their Pokémon comes in: Mold Breaker's, Teravolt's and
+ * Turboblaze's, which HandlerMoldBreakerMemberIn picks by the ability, and Pressure's
+ * (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. Thief's item, Trace's
+ * ability and the stats that Clear Body keeps have a line each (#162), and so has the end of
  * Illusion's disguise (#199). */
 const ITEM_AND_ABILITY_LINES = {
   sitrusBerry: setLine('RestoredItsHealthUsing', itemString('HandlerSitrusBerryUse')),
+  oranBerry: setLine('RestoredItsHealthUsing', itemString('HandlerOranBerryUse')),
+  pinchBerry: setLine('RestoredItsHealthUsing', itemString('CommonPinchBerry')),
   custapBerry: setLine('SLetMoveFirst', itemString('HandlerCustapBerryUse')),
   lifeOrb: setLine('LostSomeItsHp', itemString('HandlerLifeOrbReaction')),
   redCard: setLine('HeldUpItsRed', itemString('HandlerRedCard')),
@@ -189,6 +225,19 @@ const ITEM_AND_ABILITY_LINES = {
   traced: setLine('TracedS', abilityString('HandlerTrace')),
   illusionOver: setLine('SIllusionWoreOff', abilityString('CommonIllusionBreak')),
   statsKept: setLine('SStatsWereNot', abilityPicked('HandlerClearBodyGuard')),
+} as const satisfies Record<string, Gen5Line>
+
+/** The lines beside a move's hit (#202, hit-items.ts): a Gem's standard line with the item and the
+ * move, a weakening berry's, a Focus Sash's and a Focus Band's, which share one, and the line of a
+ * hit endured by Sturdy or Endure, with Endure's line as its user braces itself. */
+const HIT_ITEM_LINES = {
+  gemStrengthened: standardLine('StrengthenedSPower', itemPicked('CommonGemDecide')),
+  berryWeakened: setLine('WeakenedDamage', itemString('HandlerCommonResistBerryDamageAfter')),
+  focusSash: setLine('HungUsingIts', itemString('HandlerFocusSashUse')),
+  focusBand: setLine('HungUsingIts', itemString('HandlerFocusBandUse')),
+  sturdyEndured: setLine('EnduredHit', abilityString('HandlerSturdySurvive')),
+  enduredHit: setLine('EnduredHit', flowSet('ServerControl_Endure')),
+  braced: setLine('BracedItself', moveString('HandlerEndure')),
 } as const satisfies Record<string, Gen5Line>
 
 /** The moves' own effects: Protect and its block, Focus Punch, a drain, a recoil, a status move's
@@ -218,7 +267,9 @@ export const GEN5_EFFECT_LINES = {
   ...LASTING_LINES,
   ...STAT_LINES,
   ...FIELD_LINES,
+  ...ROOM_LINES,
   ...ITEM_AND_ABILITY_LINES,
+  ...HIT_ITEM_LINES,
   ...MOVE_LINES,
   ...NO_EFFECT_LINES,
 } as const satisfies Record<string, Gen5Line>

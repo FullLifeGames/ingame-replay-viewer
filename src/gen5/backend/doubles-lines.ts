@@ -10,7 +10,8 @@ const EFFECTIVENESS = 'ServerDisplay_EffectivenessMessageMulti'
 
 /** The lines a hit on several targets sends in place of the standard ones
  * (ServerDisplay_EffectivenessMessageMulti and ServerDisplay_CriticalHitMessage with
- * `multipleTargets`), and Helping Hand's line (HandlerHelpingHandReady). */
+ * `multipleTargets`), Helping Hand's line (HandlerHelpingHandReady) and Ally Switch's
+ * (HandlerAllySwitch). */
 export const GEN5_DOUBLES_LINES = {
   superEffectiveOn1: setLine('ItsSuperEffective', flowSet(EFFECTIVENESS)),
   superEffectiveOn2: setLine('ItsSuperEffective_2', flowSet(EFFECTIVENESS)),
@@ -22,6 +23,11 @@ export const GEN5_DOUBLES_LINES = {
   readyHelp: setLine('ReadyHelp', {
     file: 'src/battle/handler/move_handlers.c',
     function: 'HandlerHelpingHandReady',
+    put: 'StrSetup set',
+  }),
+  switchedPlaces: setLine('SwitchedPlaces', {
+    file: 'src/battle/handler/move_handlers.c',
+    function: 'HandlerAllySwitch',
     put: 'StrSetup set',
   }),
 } as const satisfies Record<string, Gen5Line>
