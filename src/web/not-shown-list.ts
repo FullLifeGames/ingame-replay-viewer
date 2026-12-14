@@ -182,3 +182,20 @@ export function rowText(row: NotShownRow): string {
   const { head, kind, rest } = rowParts(row)
   return `${head}${kind}${rest}`
 }
+
+/** The words of the three reasons whose lines hold nothing to show: empty lines, time stamps and
+ * the server's end-of-turn marks (#204). */
+const HOLDS_NOTHING: ReadonlySet<string> = new Set([
+  NOT_SHOWN_WORDS.dropped.spacer,
+  NOT_SHOWN_WORDS.dropped.timestamp,
+  NOT_SHOWN_WORDS.dropped.upkeep,
+])
+
+/** Whether `row` is one of the three reasons that hold nothing to show. The Gen 5 page keeps these
+ * rows apart from the rest, in a closed part under the list (#204); no row is dropped. */
+export const holdsNothing = ({ what }: NotShownRow): boolean => HOLDS_NOTHING.has(what)
+
+/** The summary of the closed part that holds those rows. */
+export const apartSummary = (rows: number): string =>
+  `${String(rows)} more log ${rows === 1 ? 'line holds' : 'lines hold'} nothing to show: ` +
+  "empty lines, time stamps and the server's end-of-turn marks"

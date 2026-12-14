@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkPicker, pageQuery, replayShotOf, rowsVerdict, shotExit } from './gen5-shot-replay.ts'
+import {
+  checkPicker,
+  inPageOrder,
+  pageQuery,
+  replayShotOf,
+  rowsVerdict,
+  shotExit,
+} from './gen5-shot-replay.ts'
 
 // The shot scene of the page's own replay (#111): its command line, the check of the page's
 // rows against the Node replay's, and the run's exit code. Every row here is invented.
@@ -64,6 +71,26 @@ describe('pageQuery', () => {
   it('keeps the other scenes’ addresses', () => {
     expect(pageQuery({ threads: false, replay: false })).toBe('')
     expect(pageQuery({ threads: true, replay: false })).toBe('?threads=1')
+  })
+})
+
+// #204: the page lists the rows that hold nothing to show in a closed part under the others, so
+// the Node replay's rows are compared in the page's order: the shown rows, then the apart ones.
+describe('inPageOrder', () => {
+  it('puts the rows that hold nothing last, each part in line order', () => {
+    const rows = ['1 gap', '2 shown', '3 gap', '4 shown']
+    expect(inPageOrder(rows, (row) => row.endsWith('gap'))).toEqual([
+      '2 shown',
+      '4 shown',
+      '1 gap',
+      '3 gap',
+    ])
+  })
+
+  it('keeps every row', () => {
+    expect(inPageOrder(['a', 'b'], () => true)).toEqual(['a', 'b'])
+    expect(inPageOrder(['a', 'b'], () => false)).toEqual(['a', 'b'])
+    expect(inPageOrder([], () => true)).toEqual([])
   })
 })
 

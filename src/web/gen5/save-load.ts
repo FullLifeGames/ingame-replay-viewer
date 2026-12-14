@@ -3,7 +3,8 @@
 // GameManager.js mounts the save folder on IndexedDB there and reads the origin's copy into the
 // tab. The page wraps the class as GameManager.js assigns it, as core-runtime.ts wraps the core's
 // factory, and mounts an in-memory folder instead: it writes the page's save there, if it has
-// one, and never touches IndexedDB. EmulatorJS's own save buttons are hidden and do nothing.
+// one, and never touches IndexedDB. EmulatorJS's own save buttons are hidden and do nothing. The
+// same wrapper adds one line to the RetroArch config EmulatorJS writes at its start (#204).
 import {
   CORE_SAVE_FOLDER,
   SAVE_FOLDER,
@@ -30,7 +31,19 @@ export interface SaveManager {
   getSaveFilePath(): string
 }
 
-type ManagerClass = new (...args: never[]) => { FS: SaveFs; mountFileSystems(): Promise<void> }
+type ManagerClass = new (...args: never[]) => {
+  FS: SaveFs
+  mountFileSystems(): Promise<void>
+  getRetroArchCfg(): string
+}
+
+/**
+ * The RetroArch setting that turns off the "Fast-forward" notice. With the speed cap off the core
+ * runs past real time, and RetroArch draws that notice into the game's own canvas, so no style or
+ * box of the page can hide it (#204). The base class's constructor calls `getRetroArchCfg`, so the
+ * line counts from the first start.
+ */
+export const FAST_FORWARD_NOTICE_OFF = 'notification_show_fast_forward = false\n'
 
 /** Makes each folder on the way to `path` that is not there yet. */
 function makeFolders(fs: SaveFs, path: string): void {
@@ -61,6 +74,9 @@ export function wrapGameManager(target: object, save: () => Uint8Array | undefin
     get: () => wrapped,
     set: (base: ManagerClass) => {
       wrapped = class extends base {
+        override getRetroArchCfg(): string {
+          return `${super.getRetroArchCfg()}${FAST_FORWARD_NOTICE_OFF}`
+        }
         override mountFileSystems(): Promise<void> {
           return new Promise((resolve) => {
             mountSaves(this.FS, save())
