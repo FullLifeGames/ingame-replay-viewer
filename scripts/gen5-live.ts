@@ -14,8 +14,15 @@
 // `--double` plays a simulated double instead (gen5-live-double-battle.ts, #199): the player picks
 // for both Pokémon through the target screens and the forced pairs, and the run meets the scenes
 // of a double (gen5-live-double-acts.ts).
+// `--conditions` plays a short single of the condition counts (#202, gen5-live-conditions-battle.ts):
+// a foe Taunts, Encores and Wraps the near Blissey, and the run picks a status move under Taunt,
+// the same move once it has run down, another move than the encored one and another move after
+// Encore's end, and a switch under Wrap and then once it has ended. The verdict of each scene
+// comes from the choices the page recorded and its menu, not from a look at the frames, and the
+// summary names each scene as met or missed. It plays no battle to its end: it has no scene for
+// the winner and the doctored message, and exits 1 on any scene missed.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
-//        [--double | --alike]
+//        [--double | --alike | --conditions]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -24,6 +31,8 @@ import type { Page } from '@playwright/test'
 import { runnerImport } from 'vite'
 
 import type * as LiveBattle from './gen5-live-battle.ts'
+import type * as ConditionsBattle from './gen5-live-conditions-battle.ts'
+import { type ConditionsCtx, playConditions } from './gen5-live-conditions-steps.ts'
 import type * as DoubleBattle from './gen5-live-double-battle.ts'
 import { playDouble } from './gen5-live-double-steps.ts'
 import { playedOnLine, waitFrames } from './gen5-live-controls.ts'
@@ -77,8 +86,13 @@ async function playAll<Act>(run: RunLike<Act>, play: (act: Act) => Promise<void>
   for (let act = run.next(); act !== undefined; act = run.next()) await play(act)
 }
 
-/** The battle from the dump's pick to the doctored message. */
-async function battle(ctx: BaseCtx, dump: string, drive: () => Promise<void>): Promise<void> {
+/** The battle from the dump's pick to the doctored message; with `whole` false, to the last act. */
+async function battle(
+  ctx: BaseCtx,
+  dump: string,
+  drive: () => Promise<void>,
+  whole: boolean,
+): Promise<void> {
   const live = livePage(ctx.page)
   await ctx.page.waitForFunction(
     () => (globalThis as { gen5?: { live?: unknown } }).gen5?.live !== undefined,
@@ -90,6 +104,7 @@ async function battle(ctx: BaseCtx, dump: string, drive: () => Promise<void>): P
   await drive()
   await feed(ctx)
   ctx.run.endScenes(ctx.numbers)
+  if (!whole) return
   await ending(ctx)
   for (const scene of ctx.run.shown()) ctx.seen.add(scene)
   if (await doctored(ctx)) ctx.seen.add('stop')
@@ -97,8 +112,8 @@ async function battle(ctx: BaseCtx, dump: string, drive: () => Promise<void>): P
 }
 
 /** The run's summary; 0 when every scene came and nothing missed. */
-function summary(ctx: BaseCtx): number {
-  const want = [...ctx.module.SCENES, 'stop']
+function summary(ctx: BaseCtx, whole: boolean): number {
+  const want = [...ctx.module.SCENES, ...(whole ? ['stop'] : [])]
   const lacking = want.filter((scene) => !ctx.seen.has(scene))
   log(
     `turns ${String(ctx.run.turn())}, menus ${String(ctx.menus)}, keys ${String(ctx.keys)}, taps ${String(ctx.taps)}`,
@@ -106,59 +121,88 @@ function summary(ctx: BaseCtx): number {
   log(
     `parties as the request and the backend at ${String(ctx.parties.same)} of ${String(ctx.parties.checked)} menus`,
   )
+  for (const scene of want) log(`scene ${scene}: ${ctx.seen.has(scene) ? 'met' : 'MISSED'}`)
   log(`scenes met: ${[...ctx.seen].join(', ')}; lacking: ${lacking.join(', ') || 'none'}`)
   log(playedOnLine())
   log(`misses: ${String(ctx.misses.length)}`)
   return lacking.length === 0 && ctx.misses.length === 0 ? 0 : 1
 }
 
-/** Which battle the run plays: the single, with `alike` its team of two alike and a Zoroark, or the
- * double. */
+/** Which battle the run plays: the single, with `alike` its team of two alike and a Zoroark, the
+ * double, or the single of the condition counts. */
 interface Kind {
   readonly double: boolean
   readonly alike: boolean
+  readonly conditions: boolean
 }
 
 /** The context's fields that do not depend on the mode. */
 type Rest = Omit<BaseCtx, 'module' | 'run'>
 
-/** What differs between the single's run and the double's: the battle, its seed and its plays. */
+/** What differs between the runs: the battle, its seed and its plays, and whether it plays the
+ * battle to its end and the doctored message. */
 interface Mode {
   readonly seed: number
+  readonly whole: boolean
   /** The run's context and the loop over the player's acts, for the fields in `rest`. */
   start(rest: Rest): { ctx: BaseCtx; drive: () => Promise<void> }
 }
 
-/** The mode of the single's run, or of the double's with `double`; the seed from `--seed`, or the
- * mode's own. */
-async function modeOf(kind: Kind, seed: string | undefined): Promise<Mode> {
-  const { double, alike } = kind
-  const runner = { configFile: false, logLevel: 'silent' } as const
-  const file = double ? 'gen5-live-double-battle.ts' : 'gen5-live-battle.ts'
-  const path = join(GEN5_PATHS.repo, 'scripts', file)
-  if (double) {
-    const { module } = await runnerImport<typeof DoubleBattle>(path, runner)
-    const n = seed === undefined ? module.DOUBLE_SEED : Number(seed)
-    const run = new module.DoubleRun(n)
-    return {
-      seed: n,
-      start: (rest) => {
-        const ctx: Ctx<typeof run, typeof module> = { ...rest, module, run }
-        return { ctx, drive: () => playAll(run, (act) => playDouble(ctx, act)) }
-      },
-    }
+const RUNNER = { configFile: false, logLevel: 'silent' } as const
+const scriptPath = (file: string) => join(GEN5_PATHS.repo, 'scripts', file)
+
+async function doubleMode(seed: string | undefined): Promise<Mode> {
+  const path = scriptPath('gen5-live-double-battle.ts')
+  const { module } = await runnerImport<typeof DoubleBattle>(path, RUNNER)
+  const n = seed === undefined ? module.DOUBLE_SEED : Number(seed)
+  const run = new module.DoubleRun(n)
+  return {
+    seed: n,
+    whole: true,
+    start: (rest) => {
+      const ctx: Ctx<typeof run, typeof module> = { ...rest, module, run }
+      return { ctx, drive: () => playAll(run, (act) => playDouble(ctx, act)) }
+    },
   }
-  const { module } = await runnerImport<typeof LiveBattle>(path, runner)
+}
+
+async function conditionsMode(seed: string | undefined): Promise<Mode> {
+  const path = scriptPath('gen5-live-conditions-battle.ts')
+  const { module } = await runnerImport<typeof ConditionsBattle>(path, RUNNER)
+  const n = seed === undefined ? module.CONDITIONS_SEED : Number(seed)
+  const run = new module.ConditionsRun(n)
+  return {
+    seed: n,
+    whole: false,
+    start: (rest) => {
+      const ctx: ConditionsCtx = { ...rest, module, run }
+      return { ctx, drive: () => playAll(run, (act) => playConditions(ctx, act)) }
+    },
+  }
+}
+
+async function singleMode(alike: boolean, seed: string | undefined): Promise<Mode> {
+  const { module } = await runnerImport<typeof LiveBattle>(
+    scriptPath('gen5-live-battle.ts'),
+    RUNNER,
+  )
   const n = seed === undefined ? (alike ? module.ALIKE_SEED : module.LIVE_SEED) : Number(seed)
   const run = new module.LiveRun(n, alike)
   const scenes = alike ? module.ALIKE_SCENES : module.SCENES
   return {
     seed: n,
+    whole: true,
     start: (rest) => {
       const ctx: Ctx = { ...rest, module: { ...module, SCENES: scenes }, run }
       return { ctx, drive: () => playAll(run, (act) => play(ctx, act)) }
     },
   }
+}
+
+/** The mode of the run `kind` names; the seed from `--seed`, or the mode's own. */
+function modeOf({ double, alike, conditions }: Kind, seed: string | undefined): Promise<Mode> {
+  if (double) return doubleMode(seed)
+  return conditions ? conditionsMode(seed) : singleMode(alike, seed)
 }
 
 async function main(): Promise<void> {
@@ -169,17 +213,18 @@ async function main(): Promise<void> {
       minutes: { type: 'string', default: '90' },
       double: { type: 'boolean', default: false },
       alike: { type: 'boolean', default: false },
+      conditions: { type: 'boolean', default: false },
     },
   })
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
-  if (values.double && values.alike)
-    throw new Error('gen5-live: --double and --alike do not go together')
+  if (Number(values.double) + Number(values.alike) + Number(values.conditions) > 1)
+    throw new Error('gen5-live: --double, --alike and --conditions do not go together')
   const mode = await modeOf(values, values.seed)
   const { seed } = mode
   mkdirSync(values.frames, { recursive: true })
   log(
-    `gen5-live${values.double ? ' (double)' : ''}: seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`,
+    `gen5-live${values.double ? ' (double)' : ''}${values.conditions ? ' (conditions)' : ''}: seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`,
   )
   const deadline = Date.now() + Number(values.minutes) * 60_000
   await withGen5Page('?live=1', async (page: Page) => {
@@ -198,12 +243,12 @@ async function main(): Promise<void> {
       parties: { checked: 0, same: 0 },
     })
     try {
-      await battle(ctx, dump, drive)
+      await battle(ctx, dump, drive, mode.whole)
     } catch (error) {
       ctx.misses.push((error as Error).message)
       log(`stopped: ${(error as Error).message}`)
     }
-    return summary(ctx)
+    return summary(ctx, mode.whole)
   })
 }
 
