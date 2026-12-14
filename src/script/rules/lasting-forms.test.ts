@@ -123,3 +123,39 @@ describe('the changes that stay unsupported', () => {
     ])
   })
 })
+
+describe('a Tera forme in either order', () => {
+  // Showdown writes `-terastallize` first. A log in the other order, or with no Terastallization,
+  // leaves Ogerpon's Tera forme with no scene and no ability: it stays unsupported, with its row.
+  const OGERPON = '|detailschange|p1a: Ogerpon|Ogerpon-Wellspring-Tera, F, tera:Water'
+
+  it('plays the scene when -terastallize comes first', () => {
+    const script = gen9ScriptOf(
+      '|switch|p1a: Ogerpon|Ogerpon, F|100/100',
+      '|-terastallize|p1a: Ogerpon|Water',
+      OGERPON,
+    )
+
+    expect(eventsAt(script, NEXT + 2)).toEqual([expect.objectContaining({ scene: 'tera' })])
+  })
+
+  it('leaves an Ogerpon forme that no Terastallization made unsupported, with no ability', () => {
+    const script = gen9ScriptOf('|switch|p1a: Ogerpon|Ogerpon, F|100/100', OGERPON)
+
+    expect(eventsAt(script, NEXT + 1)).toEqual([])
+    expect(droppedFrom(script)).toEqual([
+      expect.objectContaining({ line: NEXT + 1, reason: 'unsupported' }),
+    ])
+  })
+
+  it("still gives Terapagos's Terastal forme Tera Shift when no Terastallization made it", () => {
+    const script = gen9ScriptOf(
+      '|switch|p1a: Terapagos|Terapagos, M|100/100',
+      '|detailschange|p1a: Terapagos|Terapagos-Terastal, M',
+    )
+
+    expect(eventsAt(script, NEXT + 1)).toEqual([
+      expect.objectContaining({ cause: { name: 'Tera Shift', kind: 'ability' } }),
+    ])
+  })
+})
