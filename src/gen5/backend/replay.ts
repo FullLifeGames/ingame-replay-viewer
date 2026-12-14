@@ -7,7 +7,6 @@ import { TRAINER_NAME_WORDS } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { DroppedLine, Side } from '../../script/types.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
-import { logLine } from '../../script/lines.ts'
 import { blockRoom } from '../adapter.ts'
 import { backgroundOf, backgroundValues } from '../background.ts'
 import type { BattleNumbers, Bw2Numbers, ServerCmdTable, TextBoxNumbers } from '../bw2-numbers.ts'
@@ -43,15 +42,6 @@ function checkGen({ gen }: BattleScript) {
   if (PLAYED_GENS.includes(gen)) return
   const span = `Gen ${String(PLAYED_GENS[0])} to ${String(PLAYED_GENS.at(-1))}`
   throw new Error(`Black 2 plays ${span} battles; this one is Gen ${String(gen)}`)
-}
-
-/** Throws by name, at its log line, on Ally Switch's swap of two allies: the game's places would
- * part from the log's (#167, lane plan D9). */
-function checkPlaces({ events }: BattleScript) {
-  const swap = events.find((event) => event.kind === 'swap')
-  if (swap !== undefined) {
-    throw new Error(`${logLine(swap.line)}: Black 2 does not play Ally Switch yet`)
-  }
 }
 
 /** The server commands of one action, one residual line, one turn's check (turn-check.ts) or one
@@ -159,7 +149,6 @@ export function replayOf(
   const { chars } = numbers.font
   const room = blockRoom(numbers)
   const format = pkmFormat(numbers)
-  checkPlaces(script)
   checkPartySize(teams.parties, numbers)
   const names = { near: trainerOf(script, 'near', chars), far: trainerOf(script, 'far', chars) }
   const trainers: ParkNames = byParkSide((side) => names[side].text)

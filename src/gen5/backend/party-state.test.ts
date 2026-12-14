@@ -110,6 +110,41 @@ describe('a send-in of a double that names the other position’s Pokémon', () 
   })
 })
 
+// Scene: Dugtrio's Ally Switch puts Dugtrio at the right and Skarmory at the left (#202). The log
+// then names each by its new place: Gengar replaces Dugtrio at the right, and the refusals of a
+// send-in that the game cannot follow hold by the places after the swap.
+describe('the places after Ally Switch', () => {
+  const script = doublesScriptOf('|turn|1', '|switch|p1b: Gengar|Gengar, M|100/100')
+  const sent = script.events.find((event) => event.kind === 'switchIn' && event.line === NEXT_D)
+  const swapped = () => {
+    const party = partyState(script, partyOrder(script), 2)
+    party.swap('near')
+    return party
+  }
+  if (sent?.kind !== 'switchIn') throw new Error('no send-in')
+  const dugtrio = refIn(script, 'near', 'Dugtrio')
+
+  it('holds each Pokémon at the other place', () => {
+    const party = swapped()
+    expect([party.placed(dugtrio), party.placed(refIn(script, 'near', 'Skarmory'))]).toEqual([1, 0])
+    expect(party.order('far')).toEqual(partyState(script, partyOrder(script), 2).order('far'))
+  })
+
+  it('sends back the Pokémon that stands at the place now', () => {
+    const replaces = { ...dugtrio, position: 'right' } as const
+    expect(swapped().sendIn({ ...sent, replaces }).index).toBe(1)
+  })
+
+  it('refuses the Pokémon that stands at the other place by line and species', () => {
+    const who = { ...dugtrio, position: 'left' } as const
+    expect(() => swapped().sendIn({ ...sent, who })).toThrow(
+      new Error(
+        `${logLine(NEXT_D)}: the log sends in Dugtrio, which the game holds in place beside it`,
+      ),
+    )
+  })
+})
+
 // Scene: Zoroark stands at Alice's right disguised as Pelipper, and the log sends the real
 // Pelipper into her left (a Gen 5 Doubles OU log); the game would take Pelipper from the right
 // (#167).

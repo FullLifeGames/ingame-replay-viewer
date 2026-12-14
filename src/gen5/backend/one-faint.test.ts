@@ -30,7 +30,7 @@ describe('the faints of the test replays', () => {
   it('give each Pokémon that fainted one SC_FAINT', { timeout: 30_000 }, () => {
     const all = [...REPLAYS, ...DOUBLES_REPLAYS]
       .map(({ id }) => ({ id, script: replayScript(id) }))
-      .filter(({ script }) => PLAYED_GENS.includes(script.gen) && !script.events.some(isSwap))
+      .filter(({ script }) => PLAYED_GENS.includes(script.gen))
     expect(all.length).toBeGreaterThan(16)
     for (const { id, script } of all) {
       const { fell, logged } = faintsOf(script)
@@ -39,8 +39,6 @@ describe('the faints of the test replays', () => {
     }
   })
 })
-
-const isSwap = ({ kind }: { readonly kind: string }) => kind === 'swap'
 
 /** A simulated knock-out in generation `gen`: Dugtrio's `move` on a low-level Tyranitar, which
  * readied Destiny Bond the turn before where `bond`, then both sides' next Pokémon. */

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
-import { logLine } from '../../script/lines.ts'
-import { DOUBLES_NEXT, doublesScriptOf, replayScript } from '../../script/testing.ts'
+import { doublesScriptOf, replayScript } from '../../script/testing.ts'
 import { notShown } from './not-shown.ts'
 import { battleState } from './battle-state.ts'
 import { buildGen5Replay } from './replay.ts'
@@ -24,17 +23,18 @@ describe('a Gen 5 replay of a double', () => {
     expect(buildGen5Replay(single, NUMBERS, 'gen5ou-2718717830').style).toBe('single')
   })
 
-  // Scene: Dugtrio's Ally Switch swaps it with Skarmory; the game would hold each at the other's
-  // place, so the build stops before any block (lane plan D9).
-  it('refuses Ally Switch by name, at its log line', () => {
+  // Scene: Dugtrio's Ally Switch swaps it with Skarmory (#202).
+  it('builds a double with an Ally Switch, whole and with nothing unplayed', () => {
     const script = doublesScriptOf(
       '|turn|1',
       '|move|p1a: Dugtrio|Ally Switch|p1a: Dugtrio',
       '|swap|p1a: Dugtrio|1|[from] move: Ally Switch',
     )
-    expect(() => buildGen5Replay(script, NUMBERS, 'gen5doublesou-1')).toThrow(
-      new Error(`${logLine(DOUBLES_NEXT + 2)}: Black 2 does not play Ally Switch yet`),
+    const { blocks, fallbacks } = buildGen5Replay(script, NUMBERS, 'gen5doublesou-1')
+    expect(blocks.flatMap(({ commands }) => commands.map(({ command }) => command))).toContain(
+      'SC_SWAP_POS',
     )
+    expect(fallbacks.filter(({ kind }) => kind === 'unplayed')).toEqual([])
   })
 })
 

@@ -122,6 +122,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_BecameTrappedBySwirling: 0x4d19,
     Bank0018_Text_BecameTrappedVortex: 0x4d1b,
     Bank0018_Text_CantUseAfterTaunt: 0x4d1d,
+    Bank0018_Text_SwitchedPlaces: 0x4d1f,
     Bank0018_Text_SIllusionWoreOff: 0x4cf1,
     Bank0018_Text_ItsSuperEffective: 0x4d01,
     Bank0018_Text_ItsSuperEffective_2: 0x4d03,

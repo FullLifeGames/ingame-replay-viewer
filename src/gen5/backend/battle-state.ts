@@ -237,6 +237,7 @@ export function battleState(
     follow(event) {
       statuses.follow(event)
       if (event.kind === 'replace') party.alias(event)
+      if (event.kind === 'swap') party.swap(event.who.side)
       if (event.kind !== 'faint') return
       party.faint(event.who)
       hps.faint(event.who)

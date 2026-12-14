@@ -13,7 +13,6 @@ export const OUR_PARTS: OurParts = {
     'backend/party-state.ts alias logLine(event.line)',
     'backend/party-state.ts sendIn logLine(event.line)',
     'backend/printed.ts widthOf logLine(line)',
-    'backend/replay.ts checkPlaces logLine(swap.line)',
     'backend/rules.ts ruleOf logLine(event.line)',
   ],
   "a ground's index, 0 or 1, our count of the grounds BtlvStage_Draw draws": [

@@ -46,6 +46,7 @@ const LOG_SCENES: readonly (readonly [string, RegExp])[] = [
   ['Red Card', /Red Card/],
   ['U-turn', /\|(?:U-turn|Volt Switch)\|/],
   ['disguise', /\|-end\|[^|]*\|Illusion/],
+  ['Ally Switch', /\|swap\|/],
 ]
 
 /** Both teams of a battle, drawn by its seed, and whose view the page has. */

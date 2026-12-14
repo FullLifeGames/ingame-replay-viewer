@@ -178,6 +178,7 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_BecameTrappedBySwirling = The invented line of a Pokémon caught in a molten swirl.',
     'Bank0018_Text_BecameTrappedVortex = The invented line of a Pokémon caught in a whirl.',
     'Bank0018_Text_CantUseAfterTaunt = The invented line of a Pokémon that must skip a move.',
+    'Bank0018_Text_SwitchedPlaces = The invented line of two allies that trade places.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

@@ -169,6 +169,7 @@ const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
 export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/absorb.ts block':
     "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
+  'src/gen5/backend/ally-switch.ts allySwitch': ONE_MOVE,
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
   'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,
   'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
