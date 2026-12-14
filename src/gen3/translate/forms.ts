@@ -4,7 +4,8 @@
 // "X transformed!". The weather's end turns Castform back with the same scene and its base
 // species. Showdown logs no change back when Castform leaves the field; the ROM's switch-in takes
 // the species of the team table again. A change by another cause plays the same scene and names
-// the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`).
+// the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`), and
+// the Tera formes' change stands between the two Tera lines (#203, `form-scenes.ts`).
 //
 // A Terastallization (#88, #89) plays `BattleScript_Terastallization`: flushtextbox, "X is
 // storing energy!", TERA with the game's number of the type, which plays the two animations and
