@@ -17,8 +17,12 @@ import { FIELD_EFFECTS } from '../src/gen5/backend/field-effects.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
 import { BERRIES, DAMAGE_LINES as ITEM_DAMAGE_LINES } from '../src/gen5/backend/items.ts'
 import { ATTENTION_MOVES } from '../src/gen5/backend/move-effects.ts'
-import { effectId, type EffectKind } from '../src/gen5/backend/names.ts'
-import { DAMAGE_LINES as STATUS_DAMAGE_LINES, TEAM_CURES } from '../src/gen5/backend/status.ts'
+import { effectId, type EffectKind, gen5 } from '../src/gen5/backend/names.ts'
+import {
+  DAMAGE_LINES as STATUS_DAMAGE_LINES,
+  ORB_LINES,
+  TEAM_CURES,
+} from '../src/gen5/backend/status.ts'
 import { SWAP_MOVES, THIEVES } from '../src/gen5/backend/swap.ts'
 import { stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
@@ -120,10 +124,31 @@ export const HAND_LISTS: readonly HandList[] = [
       'HandlerSitrusBerryUse',
       'HandlerCustapBerryUse',
       'HandlerLumBerryUse',
+      'HandlerOranBerryUse',
+      'HandlerFigyBerryUse',
+      'HandlerWikiBerryUse',
+      'HandlerMagoBerryUse',
+      'HandlerAguavBerryUse',
+      'HandlerIapapaBerryUse',
+      'HandlerCherryBerryUse',
+      'HandlerChestoBerryUse',
+      'HandlerPechaBerryUse',
+      'HandlerRawstBerryUse',
+      'HandlerAspearBerryUse',
       'HandlerSalacBerry',
       'HandlerLiechiBerry',
       'HandlerPetayaBerry',
     ),
+  },
+  {
+    list: 'ORB_LINES in status.ts',
+    held: Object.keys(ORB_LINES),
+    game: servedIds('item', 'HandlerToxicOrb', 'HandlerFlameOrb'),
+  },
+  {
+    list: "the Gems of @pkmn's data in hit-items.ts",
+    held: [...gen5.items].filter((item) => item.isGem).map(({ id }) => id),
+    game: servedIds('item', 'HandlerGemEnd'),
   },
   { list: 'SWAP_MOVES in swap.ts', held: SWAP_MOVES, game: servedIds('move', 'HandlerTrick') },
   { list: 'THIEVES in swap.ts', held: THIEVES, game: servedIds('move', 'HandlerThief') },

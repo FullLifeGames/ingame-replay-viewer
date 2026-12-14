@@ -94,8 +94,8 @@ describe('a status by Toxic Orb', () => {
     ])
   })
 
-  it('has no sequence for another item yet', () => {
-    const lines = ['|-status|p1a: Dugtrio|brn|[from] item: Flame Orb']
+  it('has no sequence for another item', () => {
+    const lines = ['|-status|p1a: Dugtrio|brn|[from] item: Leftovers']
     expect(writtenAt(writes(...lines), 0)).toBeUndefined()
   })
 })

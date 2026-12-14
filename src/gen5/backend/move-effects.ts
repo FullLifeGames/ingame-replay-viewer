@@ -12,6 +12,7 @@ import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, message, recoverHp, type Sequences, simpleHp } from './effect-scene.ts'
 import { sideOf } from './field.ts'
 import { sameRef } from './hits.ts'
+import type { Gen5Line } from './lines.ts'
 import { conditionCauseId, effectId, gen5, isHeldCall } from './names.ts'
 import { isPursuit, recalledUnderPursuit, recallLine, wentBackUnderPursuit } from './pursuit.ts'
 import type { EventOf } from './rules.ts'
@@ -20,8 +21,15 @@ import { wentBackLine } from './self-switch.ts'
 /** Follow Me and Rage Powder, by @pkmn's ID: HandlerFollowMeTextSet serves both, with one line. */
 export const ATTENTION_MOVES: ReadonlySet<string> = new Set(['followme', 'ragepowder'])
 
+/** The line of a move that guards its user for the turn, by @pkmn's ID. */
+const STALLING_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
+  protect: LINES.protected,
+  endure: LINES.braced,
+}
+
 /** The effect that lasts the turn:
- * - Protect (HandlerProtect through BattleHandler_Message): its line;
+ * - Protect and Endure (HandlerProtect and HandlerEndure through BattleHandler_Message): a line
+ *   each;
  * - Helping Hand (HandlerHelpingHandReady through BattleHandler_Message, #167): the line that
  *   names its user (`[of]`) and the ally it readies;
  * - Focus Punch (HandlerFocuspunch): BattleHandler_EffectAtPos hides the message window and plays
@@ -34,11 +42,12 @@ export const ATTENTION_MOVES: ReadonlySet<string> = new Set(['followme', 'ragepo
 function singleTurn(scene: EffectScene, event: EventOf<'singleTurn'>) {
   const who = scene.state.inPlace(event.who)
   if (who === undefined) return undefined
-  const id = effectId('move', event.effect.name)
-  if (id === 'protect') return [message(scene, LINES.protected, [who.monId])]
+  const id = effectId('move', event.effect.name) ?? ''
+  const line = STALLING_LINES[id]
+  if (line !== undefined) return [message(scene, line, [who.monId])]
   if (id === 'wideguard')
     return [message(scene, LINES.wideGuardSet, [sideOf(scene, event.who.side)])]
-  if (ATTENTION_MOVES.has(id ?? '')) return [message(scene, LINES.followMe, [who.monId])]
+  if (ATTENTION_MOVES.has(id)) return [message(scene, LINES.followMe, [who.monId])]
   if (id === 'helpinghand') {
     const user = event.source && scene.state.inPlace(event.source)
     return user && [message(scene, GEN5_DOUBLES_LINES.readyHelp, [user.monId, who.monId])]

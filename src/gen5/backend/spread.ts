@@ -16,6 +16,7 @@ import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { Action } from './blocks.ts'
 import { GEN5_DOUBLES_LINES, NOT_VERY_EFFECTIVE_ON, SUPER_EFFECTIVE_ON } from './doubles-lines.ts'
+import { besideHit } from './hit-items.ts'
 import { type HitScene, hitCommands, hitLines, hpOp, type PlayedMove, sameRef } from './hits.ts'
 import { type Gen5Line, GEN5_LINES, lineId } from './lines.ts'
 import { gen5 } from './names.ts'
@@ -129,8 +130,9 @@ function namedLines(scene: HitScene, group: readonly Placed[]): ServerCommand[] 
   ]
 }
 
-/** ServerControl_DamageListCore for one group: the HP drops, one flash with each mon ID, then the
- * lines, the standard ones of a single hit where the spread has one target left. */
+/** ServerControl_DamageListCore for one group: what weakens its hits, the HP drops, one flash with
+ * each mon ID, then the lines, the standard ones of a single hit where the spread has one target
+ * left, and what its Pokémon endure their hits by (hit-items.ts, #202). */
 function groupCommands(
   scene: HitScene,
   move: PlayedMove,
@@ -145,7 +147,14 @@ function groupCommands(
     bytes: group.map(({ monId }) => monId),
   }
   const lines = multiple ? namedLines(scene, group) : hitLines(scene.numbers.text, one.hit)
-  return [...group.flatMap(({ hit }) => hpOp(scene, hit.who, hit.hp)), flash, ...lines]
+  const beside = group.map(({ hit }) => besideHit(scene, hit))
+  return [
+    ...beside.flatMap(({ before }) => before),
+    ...group.flatMap(({ hit }) => hpOp(scene, hit.who, hit.hp)),
+    flash,
+    ...lines,
+    ...beside.flatMap(({ after }) => after),
+  ]
 }
 
 /** The first hit writes the animation and both groups, the user's allies first; the other hits

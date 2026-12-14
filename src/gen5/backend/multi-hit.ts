@@ -1,15 +1,17 @@
 // The server's sequence of a move that hits one target more than once (#162), in the order
 // pokebw2's ServerControl_DamageMultiHit (src/battle/btl_server_flow.c) puts it into the queue: the
-// move's reserved animation stays empty (moves.ts), each hit puts its own SC_MOVE_ANIM and then
-// the damage list of ServerControl_DamageListCore (the HP drop, the hit's sound, a critical hit's
-// line, the target's reactions, and SC_FAINT with no line where the hit knocks the target out);
-// after the loop the effectiveness line once, the hit count's line, and the fainted line. One rule
-// serves both orders a log puts the knock-out in (#202): Generations 1 to 4 log the count and then
-// the faint, Generation 5 the faint, with Destiny Bond's where it takes the user down, and then the
+// move's reserved animation stays empty (moves.ts), each hit puts its own SC_MOVE_ANIM and then the
+// damage list of ServerControl_DamageListCore (the HP drop, the hit's sound, a critical hit's line,
+// the target's reactions, and SC_FAINT with no line where the hit knocks the target out); after the
+// loop the effectiveness line once, the hit count's line, and the fainted line. One rule serves
+// both orders a log puts the knock-out in (#202): Generations 1 to 4 log the count and then the
+// faint, Generation 5 the faint, with Destiny Bond's where it takes the user down, and then the
 // count. The log's faint of the target writes nothing (faints.ts). Between two hits the target's
-// Sitrus Berry, Air Balloon and raising ability, Justified for one, play (items.ts,
-// ability-raises.ts), as the loop runs them; a multi-hit with any other event before its count
-// waits whole (moves.ts). Pure: every number of the game comes in from build/gen5/bw2.json.
+// Sitrus Berry or another item that restores its HP, its Air Balloon and its raising ability,
+// Justified for one, play (items.ts, ability-raises.ts), as the loop runs them, and so do a
+// weakening berry and an endured hit (hit-items.ts); a Gem of the user goes first. A multi-hit with
+// any other event before its count waits whole (moves.ts). Pure: every number of the game comes in
+// from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import { PLAIN_TURN } from '../moment.ts'
@@ -19,8 +21,9 @@ import type { Action } from './blocks.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { type EffectScene, message, sequenceCommands, type Sequences } from './effect-scene.ts'
 import { fall, faintedLine, isDestinyBondTaking } from './faints.ts'
+import { besideHit, gemOf, hitAwaited } from './hit-items.ts'
 import { sameRef } from './hits.ts'
-import { isBalloonPop, isSitrusBerry, ITEM_SEQUENCES } from './items.ts'
+import { isBalloonPop, isHpItem, ITEM_SEQUENCES } from './items.ts'
 import { GEN5_LINES } from './lines.ts'
 import { gen5Move, isHeldCall } from './names.ts'
 import type { EventOf } from './rules.ts'
@@ -39,17 +42,18 @@ const isHitOn = (event: ScriptEvent, target: PokemonRef): event is EventOf<'dama
   event.kind === 'damage' && event.cause === undefined && sameRef(event.who, target)
 
 /** Whether `event` is a reaction of `target`'s own that the server puts inside its loop: the Air
- * Balloon's pop (ServerControl_DamageReaction) or a Sitrus Berry (ServerControl_CheckItemReaction);
+ * Balloon's pop (ServerControl_DamageReaction) or an item that restores its HP
+ * (ServerControl_CheckItemReaction);
  * a raising ability's reaction is `isRaiseOfTarget`'s. */
 const isReactionOf = (event: ScriptEvent, target: PokemonRef): boolean =>
-  (isBalloonPop(event) || isSitrusBerry(event)) && sameRef(event.who, target)
+  (isBalloonPop(event) || isHpItem(event)) && sameRef(event.who, target)
 
 const isFaintOf = (event: ScriptEvent | undefined, who: PokemonRef): boolean =>
   event?.kind === 'faint' && sameRef(event.who, who)
 
-/** Whether `falls`, the events between a knock-out and its hit count, are those that the server puts
- * inside its loop: none, or the target's faint, alone or with Destiny Bond's line and the faint of
- * the move's user (HandlerDestinyBondDamage). */
+/** Whether `falls`, the events between a knock-out and its hit count, are those that the server
+ * puts inside its loop: none, or the target's faint, alone or with Destiny Bond's line and the
+ * faint of the move's user (HandlerDestinyBondDamage). */
 function fallsInLoop(falls: Action, target: PokemonRef, user: PokemonRef): boolean {
   const [faint, bond, last, ...more] = falls
   if (faint === undefined) return true
@@ -82,7 +86,11 @@ export function multiHitOf(action: Action): MultiHit | undefined {
   const { move, count, loop, falls } = parts
   const target = count.who
   const inLoop = (event: ScriptEvent, at: number) =>
-    isHitOn(event, target) || isReactionOf(event, target) || isRaiseOfTarget(loop, at, target)
+    isHitOn(event, target) ||
+    isReactionOf(event, target) ||
+    isRaiseOfTarget(loop, at, target) ||
+    sameRef(target, hitAwaited(loop, event)?.who) ||
+    (at === 0 && event === gemOf(action))
   if (!loop.every(inLoop)) return undefined
   const hits = loop.filter((event) => isHitOn(event, target))
   const last = hits.at(-1)
@@ -92,20 +100,23 @@ export function multiHitOf(action: Action): MultiHit | undefined {
   return { move, hits, count, knockOut: loop.at(-1) ?? last }
 }
 
-/** One hit: SC_MOVE_ANIM with the plain look, then ServerDisplay_Damage's HP drop and
- * SC_DAMAGE_PLURAL with the hit's sound and the target's mon ID as a byte, and the critical hit's
- * line (ServerDisplay_CriticalHitMessage). */
+/** One hit: SC_MOVE_ANIM with the plain look, what weakens the hit, ServerDisplay_Damage's HP drop
+ * and SC_DAMAGE_PLURAL with the hit's sound and the target's mon ID as a byte, and the critical
+ * hit's line (ServerDisplay_CriticalHitMessage), then what the target endures it by (hit-items.ts). */
 function hit(scene: EffectScene, event: EventOf<'damage'>, multi: MultiHit): ServerCommand[] {
   const user = scene.state.placed(multi.move.user, event.line)
   const target = scene.state.placed(event.who, event.line)
   const move = gen5Move(multi.move.move)
   const op = scene.state.hpTo(event.who, event.hp)
   const kind = scene.numbers.flow.damageKinds[event.effectiveness ?? 'plain']
+  const { before, after } = besideHit(scene, event)
   return [
     { command: 'SC_MOVE_ANIM', args: [user.pos, target.pos, move, PLAIN_TURN] },
+    ...before,
     ...(op === undefined ? [] : [op]),
     { command: 'SC_DAMAGE_PLURAL', args: [1, kind, move], bytes: [target.monId] },
     ...(event.crit === true ? [message(scene, GEN5_LINES.critical, [])] : []),
+    ...after,
   ]
 }
 

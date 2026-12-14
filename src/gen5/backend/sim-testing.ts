@@ -28,12 +28,16 @@ export const seedsOf = (count: number): Seed[] =>
 
 const PERCENT = /^(\|-(?:damage|heal)\|[^|]+\|)(\d+)\/(\d+)/
 
+/** A Pokémon's HP as the percentage Showdown shows: rounded up, and 100 at full HP alone. */
+const percentOf = (hp: number, max: number) =>
+  hp < max ? Math.min(99, Math.ceil((hp * 100) / max)) : 100
+
 /** `line` with the HP of a damage or heal line as a percentage of the maximum. */
 const asPercent = (line: string) =>
   line.replace(
     PERCENT,
     (_, head: string, hp: string, max: string) =>
-      `${head}${String(Math.round((Number(hp) * 100) / Number(max)))}/100`,
+      `${head}${String(percentOf(Number(hp), Number(max)))}/100`,
   )
 
 /** Each side's team in a battle of `gen`, and the choices both make each round. */

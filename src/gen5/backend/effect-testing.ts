@@ -80,8 +80,7 @@ export function effectWritesBy(write: Write, ...lines: string[]): EffectWrite[] 
         residual,
       }
       const commands = write(scene, event)
-      if (commands === undefined)
-        silentBar({ state, numbers: REPLAY_NUMBERS, move: undefined }, event)
+      if (commands === undefined) silentBar({ state, numbers: REPLAY_NUMBERS }, event)
       if (event.line >= FIRST) writes.push({ at: event.line - FIRST, commands })
       if (event.kind === 'switchIn' && after[at] === true) state.sendIn(event)
       state.follow(event)

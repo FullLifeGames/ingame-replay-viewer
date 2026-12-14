@@ -242,6 +242,10 @@ void ServerDisplay_StatChange(BtlServerFlow *flow, BattleMon *mon, int change, i
     }
 }
 
+void ServerControl_Endure(BtlServerFlow *flow, u32 cause, BattleMon *mon) {
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 141, monId, SC_MSG_ARG_END);
+}
+
 void ServerControl_DamageMultiHit(BtlServerFlow *flow, BattleMon *attacker, BattleMon *target) {
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 27, hits, SC_MSG_ARG_END);
 }

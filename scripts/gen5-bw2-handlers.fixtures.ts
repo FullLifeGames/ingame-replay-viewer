@@ -8,58 +8,13 @@
 // switch reader (gen5-bw2-switch.ts) reads: the move table, the adders and their handler tables of
 // U-turn, Circle Throw and Baton Pass, in an order of their own beside a decoy, Protect's; the
 // guard compares what it reads from them as well. The conditions' C lives in
-// gen5-bw2-condition-effects.fixtures.ts.
+// gen5-bw2-condition-effects.fixtures.ts, the items' in gen5-bw2-item-handlers.fixtures.ts.
 import { CONDITION_EFFECTS_C } from './gen5-bw2-condition-effects.fixtures.ts'
 import type { FlowInput } from './gen5-bw2-flow.ts'
+import { ITEM_HANDLERS_C } from './gen5-bw2-item-handlers.fixtures.ts'
 
 export const HANDLER_INPUT: Omit<FlowInput, 'flowC'> = {
-  itemsC: `// Invented
-static void HandlerLeftoversUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work);
-
-static void HandlerLifeOrbReaction(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 21);
-}
-
-static void HandlerLeftoversUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 5, 3);
-    BattleHandler_StrSetup(&param->string, BTL_HANDLER_STRING_SET, 2);
-}
-
-static void HandlerAirBalloonDamageReaction(BattleEventItem *item, BtlServerFlow *flow, u8 monId) {
-    BattleHandler_StrSetup(&param->string, 6, 12);
-}
-
-static void HandlerToxicOrb(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 25);
-}
-
-static void HandlerCustapBerryUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, BTL_HANDLER_STRING_SET, 30);
-}
-
-static void HandlerAirBalloonMemberIn(BattleEventItem *item, BtlServerFlow *flow, u8 monId) {
-    BattleHandler_StrSetup(&param->string, 6, 50);
-}
-
-static void HandlerSitrusBerryUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 44);
-}
-
-static void HandlerRockyHelmet(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&param->string, 6, 58);
-}
-
-static void HandlerRedCard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&noteParam->string, 5, 12);
-    BattleHandler_StrSetup(&consumeParam->string, 6, 79);
-    switchParam->effect = 0x2bd;
-}
-
-static void HandlerBlackSludge(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
-    BattleHandler_StrSetup(&recoverParam->string, 6, 2);
-    BattleHandler_StrSetup(&damageParam->string, 6, 13);
-}
-`,
+  itemsC: ITEM_HANDLERS_C,
   movesC: `// Invented
 static void HandlerDestinyBondDamage(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 105);
@@ -126,6 +81,10 @@ static void HandlerWonderRoom(BattleEventItem *item, BtlServerFlow *flow, u8 mon
 
 static void HandlerMagicRoom(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 1, 38);
+}
+
+static void HandlerEndure(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 142);
 }
 
 static void HandlerFollowMeTextSet(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
@@ -292,6 +251,10 @@ static const BattleEventHandlerEntry *EventAddBatonPass(u32 *priority) {
 }
 `,
   abilitiesC: `// Invented
+static void HandlerSturdySurvive(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 141);
+}
+
 void HandlerTrace(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 86);
 }

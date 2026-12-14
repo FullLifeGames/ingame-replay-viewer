@@ -221,7 +221,7 @@ describe('the item lines it leaves', () => {
     const all = writes(
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
       '|-item|p2a: Tyranitar|Choice Scarf|[from] move: Trick',
-      '|-enditem|p2a: Tyranitar|Oran Berry|[eat]',
+      '|-enditem|p2a: Tyranitar|Enigma Berry|[eat]',
       '|-enditem|p2a: Tyranitar|Choice Scarf|[from] move: Trick',
       '|-activate|p2a: Tyranitar|move: Trick|[of] p1a: Dugtrio',
       '|-damage|p2a: Tyranitar|90/100|[from] item: Black Sludge',

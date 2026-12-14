@@ -66,15 +66,21 @@ const HANDLER_LINES = Object.values(LINE_TABLES)
   .flatMap((lines) => Object.values(lines))
   .filter(({ source }) => source.file !== FLOW_SOURCES.flowC)
 
-/** The handler files' C, by what the line check reads from it: the k-th message ID each handler
- * line's function puts, by bank and label, so that every ID meets the generated one of its label:
- * the conditions' C (gen5-bw2-condition-effects.fixtures.ts) or the other handler files'. */
-function handlerIds(k: number, inConditions: boolean) {
+/** The modules whose C stands for a handler file of its own, by that file; the C of every other
+ * handler file lives in HANDLER_INPUT. */
+const OWN_HANDLERS = new Map([
+  [FLOW_SOURCES.itemsC, 'gen5-bw2-item-handlers'],
+  [FLOW_SOURCES.conditionsC, 'gen5-bw2-condition-effects'],
+])
+const HANDLER_MODULES = ['gen5-bw2-handlers', ...OWN_HANDLERS.values()]
+
+/** The handler files' C in `module`, by what the line check reads from it: the k-th message ID
+ * each handler line's function puts, by bank and label, so that every ID meets the generated one
+ * of its label. */
+function handlerIds(k: number, module: string) {
   const ids: Record<string, Record<string, number>> = { standard: {}, set: {} }
-  const lines = HANDLER_LINES.filter(
-    ({ source }) => (source.file === FLOW_SOURCES.conditionsC) === inConditions,
-  )
-  for (const { bank, label, source } of lines) {
+  for (const { bank, label, source } of HANDLER_LINES) {
+    if ((OWN_HANDLERS.get(source.file) ?? 'gen5-bw2-handlers') !== module) continue
     const id = putIds(FLOW_INPUT, source)[k]
     if (id !== undefined) (ids[bank] ??= {})[label] = id
   }
@@ -222,18 +228,14 @@ export const COMPARED = [
     value: switchNumbers({ ...HANDLER_INPUT, posH: EFFECTS_INPUT.posH }),
     path: ['flow'],
   },
-  ...Array.from({ length: HANDLER_PUTS }, (_, k) => ({
-    module: 'scripts/gen5-bw2-handlers.fixtures.ts',
-    name: `HANDLER_INPUT[${String(k)}]`,
-    value: handlerIds(k, false),
-    path: ['text'],
-  })),
-  ...Array.from({ length: HANDLER_PUTS }, (_, k) => ({
-    module: 'scripts/gen5-bw2-condition-effects.fixtures.ts',
-    name: `CONDITION_EFFECTS_C[${String(k)}]`,
-    value: handlerIds(k, true),
-    path: ['text'],
-  })),
+  ...HANDLER_MODULES.flatMap((module) =>
+    Array.from({ length: HANDLER_PUTS }, (_, k) => ({
+      module: `scripts/${module}.fixtures.ts`,
+      name: `the handlers' C [${String(k)}]`,
+      value: handlerIds(k, module),
+      path: ['text'],
+    })),
+  ),
   ...rowsOf('scripts/gen5-bw2-handler-moves.fixtures.ts', {
     HANDLER_MOVES_INPUT: [handlerMoves(HANDLER_MOVES_INPUT), ['effects']],
   }),

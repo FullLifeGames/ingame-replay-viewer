@@ -104,7 +104,11 @@ export function effectNumber(
 }
 
 /** SC_MSG_SET with the line and its arguments, or SC_MSG_STD for a line of the standard bank. */
-export function message(scene: EffectScene, line: Gen5Line, args: number[]): ServerCommand {
+export function message(
+  scene: { readonly numbers: { readonly text: TextNumbers } },
+  line: Gen5Line,
+  args: number[],
+): ServerCommand {
   const command = line.bank === 'set' ? 'SC_MSG_SET' : 'SC_MSG_STD'
   return { command, message: lineId(scene.numbers.text, line), args }
 }
