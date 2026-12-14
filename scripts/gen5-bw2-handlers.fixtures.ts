@@ -99,6 +99,39 @@ static void HandlerBellyDrum(BattleEventItem *item, BtlServerFlow *flow, u8 monI
     BattleHandler_StrSetup(&msgParam->string, 6, 90);
 }
 
+static void HandlerLightScreen(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 3, 28);
+}
+
+static void HandlerTailwind(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 12, 30);
+}
+
+static void HandlerWideGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 14, 32);
+}
+
+static void HandlerTrickRoom(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&add->string, 6, 137);
+}
+
+static void HandlerGravity(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    param->string.enabled = 1;
+    param->string.message = 34;
+}
+
+static void HandlerWonderRoom(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 1, 36);
+}
+
+static void HandlerMagicRoom(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 1, 38);
+}
+
+static void HandlerFollowMeTextSet(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&message->string, 6, 136);
+}
+
 static void HandlerSafeguard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     CommonCreateSideEffect(item, flow, monId, work, cont, side, 7, 22);
 }

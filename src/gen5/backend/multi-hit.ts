@@ -7,13 +7,15 @@
 // serves both orders a log puts the knock-out in (#202): Generations 1 to 4 log the count and then
 // the faint, Generation 5 the faint, with Destiny Bond's where it takes the user down, and then the
 // count. The log's faint of the target writes nothing (faints.ts). Between two hits the target's
-// Sitrus Berry and Air Balloon play (items.ts), as the loop runs them; a multi-hit with any other
-// event before its count waits whole (moves.ts). Pure: every number of the game comes in from
+// Sitrus Berry, Air Balloon and raising ability, Justified for one, play (items.ts,
+// ability-raises.ts), as the loop runs them; a multi-hit with any other event before its count
+// waits whole (moves.ts). Pure: every number of the game comes in from
 // build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import { PLAIN_TURN } from '../moment.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { isRaiseOfTarget } from './ability-raises.ts'
 import type { Action } from './blocks.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { type EffectScene, message, sequenceCommands, type Sequences } from './effect-scene.ts'
@@ -38,7 +40,8 @@ const isHitOn = (event: ScriptEvent, target: PokemonRef): event is EventOf<'dama
   event.kind === 'damage' && event.cause === undefined && sameRef(event.who, target)
 
 /** Whether `event` is a reaction of `target`'s own that the server puts inside its loop: the Air
- * Balloon's pop (ServerControl_DamageReaction) or a Sitrus Berry (ServerControl_CheckItemReaction). */
+ * Balloon's pop (ServerControl_DamageReaction) or a Sitrus Berry (ServerControl_CheckItemReaction);
+ * a raising ability's reaction is `isRaiseOfTarget`'s. */
 const isReactionOf = (event: ScriptEvent, target: PokemonRef): boolean =>
   (isBalloonPop(event) || isSitrusBerry(event)) && sameRef(event.who, target)
 
@@ -79,9 +82,9 @@ export function multiHitOf(action: Action): MultiHit | undefined {
   if (parts === undefined || isHeldCall(parts.move)) return undefined
   const { move, count, loop, falls } = parts
   const target = count.who
-  if (!loop.every((event) => isHitOn(event, target) || isReactionOf(event, target))) {
-    return undefined
-  }
+  const inLoop = (event: ScriptEvent, at: number) =>
+    isHitOn(event, target) || isReactionOf(event, target) || isRaiseOfTarget(loop, at, target)
+  if (!loop.every(inLoop)) return undefined
   const hits = loop.filter((event) => isHitOn(event, target))
   const last = hits.at(-1)
   if (last === undefined) return undefined

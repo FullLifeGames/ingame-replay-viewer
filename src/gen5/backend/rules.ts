@@ -15,6 +15,7 @@ import {
 import { tie, won } from '../../script/end-words.ts'
 import type { ScriptEvent } from '../../script/events.ts'
 import { logLine } from '../../script/lines.ts'
+import { fieldEffectOf } from './field-effects.ts'
 import { type Gen5Fallback, lineFallback, unplayedFallbacks } from './fallbacks.ts'
 import { olderCantDetail, olderStartDetail } from './older.ts'
 
@@ -119,9 +120,9 @@ const RULES = {
   // Only Gen 7 logs the Z-Move lines (#131), and the Gen 5 backend plays Gen 1 to 5 alone.
   zPower: unplayed,
   zBroken: unplayed,
-  // Only Gen 6 and later log the terrains (#131).
-  fieldStart: unplayed,
-  fieldEnd: unplayed,
+  // Only Gen 6 and later log the terrains (#131); the rooms and Gravity play (field-effects.ts, #202).
+  fieldStart: (event) => (fieldEffectOf(event) === undefined ? unplayed() : PLAY),
+  fieldEnd: (event) => (fieldEffectOf(event) === undefined ? unplayed() : PLAY),
   // Only a double logs these (#157). Ally Switch's swap plays (ally-switch.ts, #202); a Pledge
   // move's wait and combination move no Pokémon.
   swap: play,

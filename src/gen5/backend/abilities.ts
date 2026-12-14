@@ -21,6 +21,7 @@ import {
 import type { Gen5Line } from './lines.ts'
 import { causeId, effectId, gen5Ability } from './names.ts'
 import type { EventOf } from './rules.ts'
+import { popupRaise, raised } from './ability-raises.ts'
 import { STAT_SEQUENCES } from './stats.ts'
 
 /** Intimidate as its holder comes in; one that Trace copied is Trace's line. */
@@ -99,6 +100,8 @@ function trace(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] |
  * shows as its Pokémon comes in has its own sequence; every other ability's line has none here. */
 function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
   if (causeId('ability', event.cause) === 'trace') return trace(scene, event)
+  const raise = popupRaise(scene, event)
+  if (raise !== undefined) return raise
   if (!isIntimidate(event)) return shown(scene, event)
   const holder = scene.state.inPlace(event.who)
   if (holder === undefined) return undefined
@@ -121,8 +124,9 @@ function runEnd({ events, at, state }: EffectScene): ServerCommand[] | undefined
  * BattleHandler_StatChange, then after the run's last drop the holder's pop-up closes. */
 function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
   const end = runEnd(scene)
+  if (end === undefined) return raised(scene, event)
   const drop = STAT_SEQUENCES.statChange(scene, event)
-  return end && drop && [...drop, ...end]
+  return drop && [...drop, ...end]
 }
 
 /** HandlerClearBodyGuard: the pop-up of the Pokémon that keeps its stats, with the line; after

@@ -111,6 +111,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_OP_CURE_MOVE_CONDITION: 0x6a83,
     SC_OP_CONDITION_TURN_CHECK: 0x6a82,
     SC_SWAP_POS: 0x6a84,
+    SC_OP_ADD_FIELD_EFFECT: 0x6a85,
+    SC_OP_REMOVE_FIELD_EFFECT: 0x6a86,
   },
   argFormats: {
     HALF_ONE: halves(0x41, 1),
@@ -124,6 +126,15 @@ export const REPLAY_NUMBERS: ReplayNumbers &
       puts: [
         ...halves(0x45, 2).puts,
         { bytes: 4, fields: [{ arg: 2, mask: 0xffffffff, shift: 0 }] },
+      ],
+    },
+    // A halfword and a word, for a field effect's number and the raw value of its condition (#202).
+    HALF_ONE_WORD: {
+      code: 0x46,
+      argCount: 2,
+      puts: [
+        ...halves(0x46, 1).puts,
+        { bytes: 4, fields: [{ arg: 1, mask: 0xffffffff, shift: 0 }] },
       ],
     },
     SAY: halves(0x48, 0),
@@ -180,6 +191,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON: 'HALF_ONE',
     SC_OP_CURE_MON_DEPENDENT_CONDITIONS: 'HALF_TWO',
     SC_SWAP_POS: 'HALF_THREE',
+    SC_OP_ADD_FIELD_EFFECT: 'HALF_ONE_WORD',
+    SC_OP_REMOVE_FIELD_EFFECT: 'HALF_ONE',
     SC_ILLUSION_BREAK: 'HALF_ONE',
     SC_OP_CURE_MOVE_CONDITION: 'HALF_TWO',
     SC_OP_CONDITION_TURN_CHECK: 'HALF_TWO_WORD',

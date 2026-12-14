@@ -138,7 +138,8 @@ const STAT_LINES = {
  * CommonCreateSideEffect, which sets it up again for each layer, and Rapid Spin's clearing shows
  * ServerDisplay_SideEffectEnd's line, through BattleHandler_RemoveSideEffectCore. Reflect and
  * Safeguard start and end the same way, and Safeguard has a line for a status it keeps off
- * (#162). */
+ * (#162). Light Screen, Tailwind and Wide Guard create their side effect alike (#202), and
+ * Follow Me's and Rage Powder's one line names the Pokémon. */
 const FIELD_LINES = {
   sandHurts: setLine('BuffetedBySandstorm', flowString('ServerControl_WeatherDamage')),
   hailHurts: setLine('BuffetedByHail', flowString('ServerControl_WeatherDamage')),
@@ -156,6 +157,29 @@ const FIELD_LINES = {
   safeguardSet: standardLine('TeamBecameCloakedMystical', movePicked('HandlerSafeguard')),
   safeguardEnd: standardLine('TeamNoLongerProtected', flowPicked('ServerDisplay_SideEffectEnd')),
   safeguardBlocked: setLine('ProtectedBySafeguard', sideString('HandlerSideSafeguardFixFail')),
+  lightScreenSet: standardLine('LightScreenRaisedTeams', movePicked('HandlerLightScreen')),
+  lightScreenEnd: standardLine('TeamsLightScreenWore', flowPicked('ServerDisplay_SideEffectEnd')),
+  tailwindSet: standardLine('TailwindBlewFromBehind', movePicked('HandlerTailwind')),
+  tailwindEnd: standardLine('TeamsTailwindPeteredOut', flowPicked('ServerDisplay_SideEffectEnd')),
+  wideGuardSet: standardLine('WideGuardProtectedTeam', movePicked('HandlerWideGuard')),
+  followMe: setLine('BecameCenterAttention', moveString('HandlerFollowMeTextSet')),
+} as const satisfies Record<string, Gen5Line>
+
+/** The field effects that last turns, each with the line of its start (the handler's) and of its
+ * end (ServerControl_FieldEffectEnd's): the rooms and Gravity (#202). Trick Room's start is a set
+ * line with its user; the others are standard lines. */
+const ROOM_LINES = {
+  trickRoomSet: setLine('TwistedDimensions', moveString('HandlerTrickRoom')),
+  trickRoomEnd: standardLine(
+    'TwistedDimensionsReturnedNormal',
+    flowPicked('ServerControl_FieldEffectEnd'),
+  ),
+  gravitySet: standardLine('GravityIntensified', movePicked('HandlerGravity')),
+  gravityEnd: standardLine('GravityReturnedNormal', flowPicked('ServerControl_FieldEffectEnd')),
+  wonderRoomSet: standardLine('CreatedBizarreAreaWhich', movePicked('HandlerWonderRoom')),
+  wonderRoomEnd: standardLine('WonderRoomWoreOff', flowPicked('ServerControl_FieldEffectEnd')),
+  magicRoomSet: standardLine('CreatedBizarreAreaWhich_2', movePicked('HandlerMagicRoom')),
+  magicRoomEnd: standardLine('MagicRoomWoreOff', flowPicked('ServerControl_FieldEffectEnd')),
 } as const satisfies Record<string, Gen5Line>
 
 /** The lines of an ability that takes a move in (#142): an absorbing ability's heal, and its line
@@ -226,6 +250,7 @@ export const GEN5_EFFECT_LINES = {
   ...LASTING_LINES,
   ...STAT_LINES,
   ...FIELD_LINES,
+  ...ROOM_LINES,
   ...ITEM_AND_ABILITY_LINES,
   ...MOVE_LINES,
   ...NO_EFFECT_LINES,

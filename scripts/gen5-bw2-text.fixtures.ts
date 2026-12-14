@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of twenty-eight labels and a set bank of a hundred and thirty-three, each with
+/** A standard bank of forty labels and a set bank of a hundred and thirty-eight, each with
  * filler labels between the backend's own, a move bank of four rows, and btl_string.c's move line
  * rule (#142). */
 export const TEXT_INPUT: TextInput = {
@@ -40,6 +40,18 @@ export const TEXT_INPUT: TextInput = {
     'Bank0019_Text_AllPokemonHearingSong = The invented line of a song all hear.',
     'Bank0019_Text_FillerXi = An eleventh invented line.',
     'Bank0019_Text_HitTimeS = The invented line of a count of hits.',
+    'Bank0019_Text_LightScreenRaisedTeams = The invented line of a pane raised over a side.',
+    'Bank0019_Text_TeamsLightScreenWore = The invented line of a pane that fades.',
+    'Bank0019_Text_TailwindBlewFromBehind = The invented line of a wind at a side’s back.',
+    'Bank0019_Text_TeamsTailwindPeteredOut = The invented line of a wind that dies.',
+    'Bank0019_Text_WideGuardProtectedTeam = The invented line of a screen across a side.',
+    'Bank0019_Text_TwistedDimensionsReturnedNormal = The invented line of space set straight.',
+    'Bank0019_Text_GravityIntensified = The invented line of a pull that grows.',
+    'Bank0019_Text_GravityReturnedNormal = The invented line of a pull that eases.',
+    'Bank0019_Text_CreatedBizarreAreaWhich = The invented line of a strange place made.',
+    'Bank0019_Text_WonderRoomWoreOff = The invented line of a strange place undone.',
+    'Bank0019_Text_CreatedBizarreAreaWhich_2 = The invented line of another place made.',
+    'Bank0019_Text_MagicRoomWoreOff = The invented line of another place undone.',
     '\\pad{9}',
   ]),
   setBank: bank([
@@ -179,6 +191,8 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_BecameTrappedVortex = The invented line of a Pokémon caught in a whirl.',
     'Bank0018_Text_CantUseAfterTaunt = The invented line of a Pokémon that must skip a move.',
     'Bank0018_Text_SwitchedPlaces = The invented line of two allies that trade places.',
+    'Bank0018_Text_BecameCenterAttention = The invented line of a Pokémon that draws every eye.',
+    'Bank0018_Text_TwistedDimensions = The invented line of space that twists.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

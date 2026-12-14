@@ -40,6 +40,7 @@ import { illusionOver } from './own-illusion.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import type { PartyStart } from './slots.ts'
+import { raiseShows } from './ability-raises.ts'
 import { substituteShows } from './substitute.ts'
 import { hitsDoll, spreadCommands, spreadOf, spreadShows } from './spread.ts'
 import { steals } from './swap.ts'
@@ -285,6 +286,7 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   if (event.kind === 'faint' && commands.length === 0) return { line, commands, shows: [line] }
   const shows = [
     ...substituteShows(events, place.at),
+    ...raiseShows(events, place.at),
     ...switchOutShows(events, place.at),
     ...spreadShows(place.played.move?.spread, event),
   ]

@@ -39,10 +39,12 @@ export const HAZARDS: Readonly<Partial<Record<string, HazardLines>>> = {
 }
 
 /** The lines of the guards of a side whose start and end the backend sends, by @pkmn's Gen 5
- * condition ID (#162). */
+ * condition ID (#162): Reflect, Safeguard, and since #202 Light Screen and Tailwind. */
 export const GUARDS: Readonly<Partial<Record<string, Pick<HazardLines, 'set' | 'end'>>>> = {
   reflect: { set: LINES.reflectSet, end: LINES.reflectEnd },
   safeguard: { set: LINES.safeguardSet, end: LINES.safeguardEnd },
+  lightscreen: { set: LINES.lightScreenSet, end: LINES.lightScreenEnd },
+  tailwind: { set: LINES.tailwindSet, end: LINES.tailwindEnd },
 }
 
 /** @pkmn's Gen 5 condition ID of `name`, and '' for none. */
@@ -53,7 +55,7 @@ const conditionId = (name: string | undefined): string =>
 const isWeather = (name: string) => gen5.conditions.get(name)?.effectType === 'Weather'
 
 /** GetClientSide: the side argument of a side's lines, from the side's client. */
-const sideOf = (scene: EffectScene, side: Side) =>
+export const sideOf = (scene: EffectScene, side: Side) =>
   scene.state.clientOf(side) & scene.numbers.effects.sideMask
 
 /** The weather the field holds at the event: the last weather line before it, none after an
@@ -126,8 +128,9 @@ function hazardHit(scene: EffectScene, event: EventOf<'damage'>) {
 /** A hazard's set, HandlerStealthRock's or HandlerSpikes' standard line through
  * CommonCreateSideEffect, which sets it up again for each layer, or its end,
  * ServerDisplay_SideEffectEnd's, which Rapid Spin's clearing shows for each hazard in turn
- * (BattleHandler_RemoveSideEffectCore); each names the side. Reflect's and Safeguard's go the same
- * way (HandlerReflect, HandlerSafeguard). */
+ * (BattleHandler_RemoveSideEffectCore); each names the side. Reflect's, Safeguard's, Light Screen's
+ * and Tailwind's go the same way (HandlerReflect, HandlerSafeguard, HandlerLightScreen,
+ * HandlerTailwind). */
 const sideLine =
   (phase: 'set' | 'end') =>
   (scene: EffectScene, event: EventOf<'sideStart' | 'sideEnd'>): ServerCommand[] | undefined => {

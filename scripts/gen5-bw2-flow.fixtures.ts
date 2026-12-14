@@ -164,8 +164,32 @@ void ServerDisplay_SideEffectEnd(BtlServerFlow *flow, u32 effect, u32 side) {
         message = 18;
     } else if (effect == SIDE_CONDITION_SAFEGUARD) {
         message = 23;
+    } else if (effect == SIDE_CONDITION_LIGHT_SCREEN) {
+        message = 29;
+    } else if (effect == SIDE_CONDITION_TAILWIND) {
+        message = 31;
     }
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, message, side, SC_MSG_ARG_END);
+}
+
+void ServerControl_FieldEffectEnd(BtlServerFlow *flow, u32 effect) {
+    s32 message = -1;
+
+    switch (effect) {
+    case FIELD_CONDITION_TRICK_ROOM:
+        message = 33;
+        break;
+    case FIELD_CONDITION_GRAVITY:
+        message = 35;
+        break;
+    case FIELD_CONDITION_WONDER_ROOM:
+        message = 37;
+        break;
+    case FIELD_CONDITION_MAGIC_ROOM:
+        message = 39;
+        break;
+    }
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, message, SC_MSG_ARG_END);
 }
 
 void ServerControl_Substitute(BtlServerFlow *flow, BattleMon *mon) {

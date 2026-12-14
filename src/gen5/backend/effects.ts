@@ -1,6 +1,6 @@
 // The one dispatch from an effect's kind and cause to the module that copies its server function
 // (#109, lane plan 109-5): multi-hit.ts (#162), absorb.ts, status.ts, abilities.ts, stats.ts,
-// field.ts, items.ts, swap.ts, ally-switch.ts (#202), substitute.ts, move-effects.ts, conditions.ts
+// field.ts, field-effects.ts (#202), items.ts, swap.ts, ally-switch.ts (#202), substitute.ts, move-effects.ts, conditions.ts
 // and residual.ts (#162) each give their commands or undefined for a cause not their own. A
 // multi-hit's hits come first, as no other module may write them. The absorbing abilities (#142) and
 // the abilities come before the stats: each writes a raise or a drop with no cause, and only theirs
@@ -13,6 +13,7 @@ import { ABILITY_SEQUENCES } from './abilities.ts'
 import { ALLY_SWITCH_SEQUENCES } from './ally-switch.ts'
 import { CONDITION_SEQUENCES } from './conditions.ts'
 import { type EffectScene, sequenceCommands, type Sequences } from './effect-scene.ts'
+import { FIELD_EFFECT_SEQUENCES } from './field-effects.ts'
 import { FIELD_SEQUENCES } from './field.ts'
 import { ITEM_SEQUENCES } from './items.ts'
 import { MOVE_EFFECT_SEQUENCES } from './move-effects.ts'
@@ -31,6 +32,7 @@ const EFFECT_SEQUENCES: readonly Sequences[] = [
   ABILITY_SEQUENCES,
   STAT_SEQUENCES,
   FIELD_SEQUENCES,
+  FIELD_EFFECT_SEQUENCES,
   ITEM_SEQUENCES,
   SWAP_SEQUENCES,
   ALLY_SWITCH_SEQUENCES,

@@ -2,6 +2,7 @@
 // SWAP_MOVES names what the backend plays by one sequence, since one handler of the game serves
 // them all. Each list stands here with that handler, and the check names what a list lacks and what
 // it holds beside the handler, by @pkmn's IDs, so it shows no number of pokebw2.
+import { RAISERS } from '../src/gen5/backend/ability-raises.ts'
 import {
   POPUP_HEALS,
   ROUGH_SKIN,
@@ -12,8 +13,10 @@ import {
 import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
 import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
+import { FIELD_EFFECTS } from '../src/gen5/backend/field-effects.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
 import { BERRIES, DAMAGE_LINES as ITEM_DAMAGE_LINES } from '../src/gen5/backend/items.ts'
+import { ATTENTION_MOVES } from '../src/gen5/backend/move-effects.ts'
 import { effectId, type EffectKind } from '../src/gen5/backend/names.ts'
 import { DAMAGE_LINES as STATUS_DAMAGE_LINES, TEAM_CURES } from '../src/gen5/backend/status.ts'
 import { SWAP_MOVES, THIEVES } from '../src/gen5/backend/swap.ts'
@@ -137,7 +140,41 @@ export const HAND_LISTS: readonly HandList[] = [
   {
     list: 'GUARDS in field.ts',
     held: Object.keys(GUARDS),
-    game: servedIds('move', 'HandlerReflect', 'HandlerSafeguard'),
+    game: servedIds(
+      'move',
+      'HandlerReflect',
+      'HandlerSafeguard',
+      'HandlerLightScreen',
+      'HandlerTailwind',
+    ),
+  },
+  {
+    list: 'FIELD_EFFECTS in field-effects.ts',
+    held: Object.keys(FIELD_EFFECTS),
+    game: servedIds(
+      'move',
+      'HandlerTrickRoom',
+      'HandlerGravity',
+      'HandlerWonderRoom',
+      'HandlerMagicRoom',
+    ),
+  },
+  {
+    list: 'ATTENTION_MOVES in move-effects.ts',
+    held: ATTENTION_MOVES,
+    game: servedIds('move', 'HandlerFollowMeTextSet'),
+  },
+  {
+    list: 'RAISERS in ability-raises.ts',
+    held: RAISERS,
+    game: servedIds(
+      'ability',
+      'HandlerDownload',
+      'HandlerSpeedBoost',
+      'HandlerDefiant',
+      'HandlerJustified',
+      'HandlerRattled',
+    ),
   },
   {
     list: 'BINDING_MOVES in binding.ts',
