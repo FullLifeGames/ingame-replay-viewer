@@ -155,11 +155,11 @@ describe('the clear when a binder leaves or faints', () => {
     expect(pairs(lines)).toEqual(cleared(40, 10))
   })
 
-  it('lists no line for the silent end, which the pair played', () => {
+  it('lists the silent end as unplayed, which the pair played without its line', () => {
     const lines = [...WRAP, '|turn|2', SKARMORY_IN, '|', LET_GO, '|upkeep', '|turn|3']
     const { commands, fallbacks } = writtenAt(7, ...lines)
     expect(commands).toEqual([])
-    expect(fallbacks).toEqual([])
+    expect(fallbacks).toEqual([expect.objectContaining({ kind: 'unplayed', event: 'effectEnd' })])
   })
 
   it('leaves the pair out once the hold ended', () => {

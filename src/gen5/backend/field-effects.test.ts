@@ -89,6 +89,27 @@ describe.each(SETS)('$name', ({ name, room, set, end, args }) => {
   })
 })
 
+// Scene: Magic Room's end names its setter in `[of]` and, once the setter has left the field,
+// Showdown writes the name without a place. The field's end needs no Pokémon in place.
+describe('Magic Room after its setter left the field', () => {
+  const setUp = ['|move|p1a: Dugtrio|Magic Room|p1a: Dugtrio', start('Dugtrio')]
+  const end = '|-fieldend|move: Magic Room|[of] p1: Dugtrio'
+  function start(name: string) {
+    return `|-fieldstart|move: Magic Room|[of] p1a: ${name}`
+  }
+
+  it.each([
+    ['switched out', '|switch|p1a: Skarmory|Skarmory, M|100/100'],
+    ['fainted', '|faint|p1a: Dugtrio'],
+  ])('plays its end when the setter %s', (_, leave) => {
+    const run = written(...setUp, '|turn|2', leave, '|', end, '|upkeep', '|turn|3')
+    const at = run.where('SC_OP_REMOVE_FIELD_EFFECT')
+    expect(at).toHaveLength(1)
+    expect(run.at(at[0] ?? 0)).toEqual([line('magicRoomEnd'), remove('magicRoom')])
+    expect(run.fallbacks).toEqual([])
+  })
+})
+
 // Scene: Tyranitar's Taunt stands on Dugtrio, and Dugtrio's Trick Room ends at a turn's end, after
 // the log's condition lines. The client counts its conditions at the check that the `turn` line
 // carries, after the lines of the turn's end, so the room's removal stands before the check.
