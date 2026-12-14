@@ -139,8 +139,8 @@ interface ReplayParts {
 }
 
 /** The Gen 5 replay of `script` with `parts`, a battle of a generation in PLAYED_GENS. Throws by
- * name on Ally Switch, on a party longer than the game's, on an event kind with no rule, on a
- * command past a block's room and on a background the numbers lack. */
+ * name on a party longer than the game's, on an event kind with no rule, on a command past a
+ * block's room and on a background the numbers lack. */
 export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
