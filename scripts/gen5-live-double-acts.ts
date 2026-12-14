@@ -49,9 +49,9 @@ export interface DoubleState {
   readonly prng: PRNG
 }
 
-/** Moves whose user faints. */
 /** The move that swaps the user with its ally. */
 const SWAPS = new Set(['allyswitch'])
+/** Moves whose user faints. */
 const SELF_FAINT = new Set(['explosion', 'selfdestruct', 'memento', 'healingwish', 'lunardance'])
 /** The turn from which the Showdown tab chooses first once more. */
 const CLOSE_TURN = 4

@@ -45,8 +45,8 @@ function checkGen({ gen }: BattleScript) {
 }
 
 /** The server commands of one action, one residual line, one turn's check (turn-check.ts) or one
- * printed page, named `b1`, `b2`… in replay order, with the log lines they show. A printed page's block sends the carrier alone,
- * and `print` is the page, its lines joined by "\n" (#118). */
+ * printed page, named `b1`, `b2`… in replay order, with the log lines they show. A printed page's
+ * block sends the carrier alone, and `print` is the page, its lines joined by "\n" (#118). */
 export interface Gen5Block {
   readonly name: string
   readonly lines: readonly number[]
