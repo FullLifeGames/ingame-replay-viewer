@@ -87,8 +87,9 @@ interface Scene {
 }
 
 /** The Pokémon an event of a kind that plays names and the game must hold in place: a move's or
- * a miss's user and target (`targetOf`), every other kind's `who`, and a side's or the field's
- * event's `source` (`[of]`). A cure may name a Pokémon on the bench (Heal Bell's, #139), and its
+ * a miss's user and target (`targetOf`), every other kind's `who`, and a side's or a field start's
+ * `source` (`[of]`). A field's end names none in place: Magic Room's `[of]` has no place once its
+ * setter left the field. A cure may name a Pokémon on the bench (Heal Bell's, #139), and its
  * sequence plays there too (#159). */
 function refsOf(event: ScriptEvent, state: BattleState): PokemonRef[] {
   if (event.kind === 'cureStatus') return []
@@ -96,7 +97,7 @@ function refsOf(event: ScriptEvent, state: BattleState): PokemonRef[] {
     return event.target === undefined ? [event.user] : [event.user, state.targetOf(event.target)]
   }
   if ('who' in event) return [event.who]
-  return 'source' in event ? [event.source] : []
+  return 'source' in event && event.kind !== 'fieldEnd' ? [event.source] : []
 }
 
 /** Why an action waits whole, or undefined when it does not: several hits that multi-hit.ts does

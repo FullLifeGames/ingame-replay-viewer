@@ -239,6 +239,16 @@ describe('a count that goes before its end', () => {
     expect(written(...faints).checks).toEqual([])
   })
 
+  // Scene: Dugtrio under Taunt is recalled and sent in again. SC_OP_CLEAR_FOR_SWITCH drops the
+  // client's count with it, so the turns after send no check.
+  it('sends no check for a count that a recall dropped', () => {
+    const lines = [
+      ...[...TAUNT, ...ends(1, 1), '|switch|p1a: Skarmory|Skarmory, M|100/100'],
+      ...[...ends(2, 2), '|switch|p1a: Dugtrio|Dugtrio, M|100/100', ...ends(3, 3)],
+    ]
+    expect(written(...lines).checks).toEqual([5])
+  })
+
   // Scene: Perish Song's count of 0 faints its Pokémon, so no check names it at that turn's end.
   it('counts Perish Song at each turn’s end until its count of 0', () => {
     const song = [

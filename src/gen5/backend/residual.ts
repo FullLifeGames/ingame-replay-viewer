@@ -134,13 +134,14 @@ function seedFreed(scene: EffectScene, event: EventOf<'effectEnd'>) {
 /** The hold's end (ConditionCured): Condition_SetCureMessage's line with the move, after the cure
  * where the turn's check does not clear the count. Showdown lets a hold go in silence once its
  * binder left or fainted, which the clear at the binder's own event played (traps.ts); a hold that
- * stands there still is cured. */
+ * stands there still is cured. A silent end with no cure due writes nothing, and the event is
+ * listed as unplayed, as the silent ends of Encore and Taunt are (conditions.ts). */
 function freed(scene: EffectScene, event: EventOf<'effectEnd'>): ServerCommand[] | undefined {
   const move = freedOf(event)
   const who = scene.state.inPlace(event.who)
   if (move === undefined || who === undefined) return undefined
   const cure = cureBeforeEnd(scene, who.monId, 'CONDITION_BIND')
-  if (event.silent === true) return cure
+  if (event.silent === true) return cure.length > 0 ? cure : undefined
   return [...cure, message(scene, LINES.freedFromBind, [who.monId, move.num])]
 }
 
