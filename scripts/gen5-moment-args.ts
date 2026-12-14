@@ -8,11 +8,12 @@
 // --replay <id> the direct entry writes a test replay's teams, trainer names and style (#106,
 // #167), a --battle beside it naming the style the replay must have, and with
 // --scene hits, switches, effects, census, sequences or disguise beside it the run plays hand turns
-// after the replay's start as blocks (#107, #108, #109, #141, #142, #159); absorbs, conditions and plays
-// bring a start and teams of their own, and the replay gives the background alone (#162). The
+// after the replay's start as blocks (#107, #108, #109, #141, #142, #159); absorbs, conditions, plays and doubles
+// bring a start and teams of their own, and the replay gives the background alone (#162, #202);
+// doubles is a double, so a --battle beside it must say double. The
 // direct entry hides the near box's HP numbers (#137) unless --hp-numbers shown asks to show
 // them. --fine names a hand scene's blocks that the run marks more finely (#142).
-// Usage: --scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays,
+// Usage: --scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays|doubles,
 // --save <name>, --entry direct|walk, --battle single|double, --player <name>,
 // --opponent <name>, --replay <id>, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
 import { parseArgs } from 'node:util'
@@ -28,6 +29,7 @@ import { ABSORBS_TURNS } from './gen5-moment-absorbs.ts'
 import { CENSUS_TURNS } from './gen5-moment-census.ts'
 import { CONDITIONS_TURNS } from './gen5-moment-conditions.ts'
 import { DISGUISE_TURNS } from './gen5-moment-disguise.ts'
+import { DOUBLES_TURNS } from './gen5-moment-doubles.ts'
 import { EFFECTS_TURNS } from './gen5-moment-effects.ts'
 import { PLAYS_TURNS } from './gen5-moment-plays.ts'
 import type { SceneName } from './gen5-moment-scene.ts'
@@ -62,6 +64,7 @@ const HAND_TURNS = {
   absorbs: ABSORBS_TURNS,
   conditions: CONDITIONS_TURNS,
   plays: PLAYS_TURNS,
+  doubles: DOUBLES_TURNS,
 } as const
 
 /** A scene of hand turns after a test replay's start. */
@@ -238,7 +241,7 @@ export function readMomentOptions(args: string[], now: number): MomentOptions {
   const { scene } = values
   if (!isScene(scene))
     throw new Error(
-      `--scene takes known, unknown, hits, switches, effects, census, sequences, disguise, absorbs, conditions or plays, not "${scene}".`,
+      `--scene takes known, unknown, hits, switches, effects, census, sequences, disguise, absorbs, conditions, plays or doubles, not "${scene}".`,
     )
   const minutes = Number(values.minutes)
   if (!(minutes > 0)) throw new Error(`--minutes takes a positive number, not "${values.minutes}".`)
