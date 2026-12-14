@@ -66,7 +66,7 @@ const idOf = (effect: Effect) => (isMaxGuard(effect.name) ? PROTECT : toID(effec
 type TurnLine = (who: Mon, effect: Effect, source?: Mon) => string | undefined
 
 /** The protections of a side, which say `B_MSG_PROTECTED_TEAM` as they are set (`GetProtectType`). */
-const SIDE_PROTECTIONS = ['wideguard', 'quickguard', 'matblock', 'craftyshield']
+export const SIDE_PROTECTIONS = ['wideguard', 'quickguard', 'matblock', 'craftyshield']
 
 const protectsSide: TurnLine = ({ side }, { name }) =>
   E.protectsTeam.render(moveName(name), teamInside(side))
