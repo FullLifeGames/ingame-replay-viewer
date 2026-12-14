@@ -101,7 +101,8 @@ describe('the spike page', () => {
   })
 
   // Scene: a test replay loads; its list of what Black 2 does not show stands beside the game
-  // from 56rem up and under it on a phone (#111, lane plan D9).
+  // from 56rem up and under it on a phone (#111, lane plan D9). The log's lines that hold nothing to
+  // show stand under it in a part of their own, closed (#204).
   it('holds the list after the game inside the stage, hidden until a replay loads', () => {
     const stage = /<div id="stage">(.*?)\n {4}<\/div>/s.exec(html)?.[1] ?? ''
     const game = stage.indexOf('<div id="game"></div>')
@@ -109,7 +110,9 @@ describe('the spike page', () => {
     expect(game).toBeGreaterThan(-1)
     expect(beside?.index).toBeGreaterThan(game)
     const ids = [...(beside?.[1] ?? '').matchAll(/id="([^"]+)"/g)].map((id) => id[1])
-    expect(ids).toEqual(['replay-end', 'not-shown', 'not-shown-counts', 'not-shown-rows'])
+    const apart = ['', '-summary', '-counts', '-rows'].map((part) => `not-shown-apart${part}`)
+    expect(ids).toEqual(['replay-end', 'not-shown', 'not-shown-counts', 'not-shown-rows', ...apart])
+    expect(beside?.[1]).toContain('<details id="not-shown-apart" hidden>')
     expect(html).toMatch(/@media \(min-width: 56rem\) \{\s*#stage \{\s*display: grid;/)
   })
 
