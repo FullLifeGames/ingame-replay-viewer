@@ -83,6 +83,28 @@ describe('the conditions turns', () => {
   })
 })
 
+// Scene: Destiny Bond in Gen 5's order (#202): the target's faint stands before the line of the
+// bond, as a Gen 5 log writes it, and each Pokémon of the three that fall gets one SC_FAINT.
+describe('the Destiny Bond turn', () => {
+  it('writes the target faint before the bond line, as Gen 5 does', () => {
+    const bond = CONDITIONS_TURNS.indexOf('|-activate|p1a: Gengar|move: Destiny Bond')
+    expect(CONDITIONS_TURNS.slice(bond - 2, bond + 2)).toEqual([
+      '|-damage|p1a: Gengar|0 fnt',
+      '|faint|p1a: Gengar',
+      '|-activate|p1a: Gengar|move: Destiny Bond',
+      '|faint|p2a: Cloyster',
+    ])
+  })
+
+  it('sends one SC_FAINT for each Pokémon that falls', () => {
+    const replay = buildGen5Replay(buildBattleScript(LOG), ROOMY, 'gen5ou-2718717830')
+    const faints = replay.blocks
+      .flatMap((block) => block.commands)
+      .filter((one) => one.command === 'SC_FAINT')
+    expect(faints).toHaveLength(3)
+  })
+})
+
 // Scene: the moment script plays the scene beside --replay, whose test replay gives the
 // background.
 it('plays beside --replay alone', () => {

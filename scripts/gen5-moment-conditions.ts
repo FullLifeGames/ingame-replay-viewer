@@ -11,7 +11,7 @@
 // comes in for Umbreon. Turn 16: Gengar comes in for Jirachi, and Politoed sings Perish Song.
 // Turns 17 to 19: Snorlax comes in for Gengar, and Politoed's count runs down to its faint;
 // Cloyster comes in. Turn 20: Gengar comes in. Turn 21: Gengar's Destiny Bond takes Cloyster down with it,
-// and Jirachi and Umbreon come in.
+// and Jirachi and Umbreon come in. Gen 5 writes the target's faint before the bond's line.
 import { handStart } from './gen5-moment-hits.ts'
 
 /** A turn's close, which shows nothing. */
@@ -189,8 +189,8 @@ export const CONDITIONS_TURNS: readonly string[] = [
   '|-singlemove|p1a: Gengar|Destiny Bond',
   '|move|p2a: Cloyster|Hydro Pump|p1a: Gengar',
   '|-damage|p1a: Gengar|0 fnt',
-  '|-activate|p1a: Gengar|move: Destiny Bond',
   '|faint|p1a: Gengar',
+  '|-activate|p1a: Gengar|move: Destiny Bond',
   '|faint|p2a: Cloyster',
   '|upkeep',
   '|switch|p1a: Jirachi|Jirachi|100/100',
