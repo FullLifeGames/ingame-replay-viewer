@@ -4,7 +4,12 @@
 // rule (`trainerNameRooms`, `nameRoom`, `nameUnits`). The OT name repeats the trainer's name, so a
 // trainer gets one row; the run's log notes each cut write as before (`name cut:`). Pure: the
 // rooms and the terminator come in from build/gen5/bw2.json.
-import { monNameWords, nameCutDetail, TRAINER_NAME_WORDS } from '../../script/details-team.ts'
+import {
+  monNameWords,
+  nameCutDetail,
+  TRAINER_NAME_PLACES,
+  TRAINER_NAME_WORDS,
+} from '../../script/details-team.ts'
 import type { Side } from '../../script/types.ts'
 import type { EntryNumbers, PkmNumbers } from '../bw2-numbers.ts'
 import { trainerNameRooms } from '../direct-park.ts'
@@ -32,7 +37,7 @@ function cutOf(
   name: string,
   room: NameRoom,
   terminator: number,
-  at: { line: number; what: string },
+  at: { line: number; what: string; places?: string },
 ) {
   const { kept, cut } = nameUnits(name, room, terminator)
   if (cut === undefined) return []
@@ -40,7 +45,7 @@ function cutOf(
   const fallback: Gen5Fallback = {
     line: at.line,
     kind: 'name',
-    detail: nameCutDetail(at.what, name, shown),
+    detail: nameCutDetail(at.what, name, shown, at.places),
   }
   return [fallback]
 }
@@ -59,6 +64,7 @@ export function nameFallbacks(
     const trainer = cutOf(text, rooms[PARK_SIDES[side]], terminator, {
       line,
       what: TRAINER_NAME_WORDS,
+      places: TRAINER_NAME_PLACES[side],
     })
     const party = shown.parties[side].flatMap((mon, i) => {
       const at = shown.lines[side][i]
