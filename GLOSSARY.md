@@ -123,7 +123,7 @@ The frames a PAUSE waits past its wait before an ability pop-up opens. The game 
 _Avoid_: delay, offset
 
 **Lasting form change**:
-A form change that stays with the Pokémon's party slot after it leaves the field: Ash-Greninja, a busted Mimikyu, Palafin's Hero form. Showdown logs it as `detailschange`. FORM_CHANGE carries it with its lasting mark, and SWITCH_IN brings the Pokémon back in that form. A form change without the mark, such as Castform's Forecast, ends when the Pokémon leaves.
+A form change that stays with the Pokémon's party slot after it leaves the field: Ash-Greninja, a busted Mimikyu, Palafin's Hero form, a Primal Groudon or Kyogre, Ultra Necrozma, Zygarde's Complete Forme, and Ogerpon's and Terapagos's Tera formes. Showdown logs it as `detailschange`; the script reads Primal Reversion (`-primal`), Ultra Burst (`-burst`) and a Tera forme as a scene of it, which names the animation the game plays. FORM_CHANGE carries it with its lasting mark, and SWITCH_IN brings the Pokémon back in that form. A form change without the mark, such as Castform's Forecast, ends when the Pokémon leaves.
 _Avoid_: permanent forme change
 
 **Team table**:

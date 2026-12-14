@@ -92,7 +92,7 @@ describe('dropReasonOf', () => {
 
   // A forme change for good has a rule (#171), which keeps the changes no ability makes unsupported.
   it("leaves a forme change other than a Mega's to its rule", () => {
-    const text = '|detailschange|p2a: Tyranitar|Kyogre-Primal'
+    const text = '|detailschange|p2a: Tyranitar|Eternatus-Eternamax'
     expect(dropReasonOf(lineOf(text), true)).toBeUndefined()
     expect(dropReasonOf(lineOf('|detailschange|p2a: Tyranitar|Meganium'), true)).toBeUndefined()
     expect(scriptOf(text).dropped.filter(({ line }) => line >= NEXT)).toEqual([

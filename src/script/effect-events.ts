@@ -62,19 +62,32 @@ export interface TransformEvent extends Caused {
   readonly into: PlacedRef
 }
 
+/** The scene a lasting change plays, where the game has one of its own (#203). */
+export type FormScene = 'primal' | 'ultraBurst' | 'tera'
+
 /**
  * `who` takes the form `species` until it leaves the field (Castform's Forecast); `msg` marks a
  * line the client shows with its message. A `lasting` change keeps the form for good (#171): it
  * stays when the Pokémon leaves and comes back, as Ash-Greninja's and Palafin-Hero's do.
  */
-export interface FormChangeEvent extends Caused {
+interface FormChangeBase extends Caused {
   readonly kind: 'formChange'
   readonly line: number
   readonly who: PlacedRef
   readonly species: string
   readonly msg?: true
-  readonly lasting?: true
 }
+
+/** A change that ends when the Pokémon leaves the field, or a lasting one, which may carry a scene. */
+export type FormChangeEvent = FormChangeBase &
+  (
+    | { readonly lasting?: undefined; readonly scene?: undefined }
+    | {
+        readonly lasting: true
+        /** A Primal Reversion, an Ultra Burst or a Tera forme. */
+        readonly scene?: FormScene
+      }
+  )
 
 /**
  * Illusion's disguise ends (#98, `|replace|`): `who`, the real Pokémon, stands where `replaces`,

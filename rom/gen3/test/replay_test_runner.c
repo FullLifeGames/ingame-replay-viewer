@@ -69,6 +69,10 @@ static EWRAM_DATA bool8 sHealthboxMarksShown[REPLAY_STREAM_SIDE_COUNT] = {0}; //
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileShown[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA bool8 sHealthboxesDrawnWhileHidden[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
 static EWRAM_DATA u16 sHealthboxHiddenFrames[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA u8 sHealthboxHides[REPLAY_TEST_RECORDED_OPS][REPLAY_STREAM_SIDE_COUNT] = {0};
+static EWRAM_DATA bool8 sHealthboxWasShown[REPLAY_STREAM_SIDE_COUNT] = {0}; // by the OAM of the last watched frame
+static EWRAM_DATA u16 sWatchedSpriteTags[REPLAY_TEST_SPRITE_TAGS] = {0}; // 0 for none
+static EWRAM_DATA bool8 sSpriteTagsSeen[REPLAY_TEST_SPRITE_TAGS] = {0};
 static EWRAM_DATA u32 sNextPart = 0;
 static EWRAM_DATA u32 sHeldEnds = 0;
 static EWRAM_DATA u32 sPartDelay = 0;
@@ -121,6 +125,10 @@ static void ReplayTest_SetUp(void *data)
     memset(sHealthboxesDrawnWhileShown, 0, sizeof(sHealthboxesDrawnWhileShown));
     memset(sHealthboxesDrawnWhileHidden, 0, sizeof(sHealthboxesDrawnWhileHidden));
     memset(sHealthboxHiddenFrames, 0, sizeof(sHealthboxHiddenFrames));
+    memset(sHealthboxHides, 0, sizeof(sHealthboxHides));
+    memset(sHealthboxWasShown, 0, sizeof(sHealthboxWasShown));
+    memset(sWatchedSpriteTags, 0, sizeof(sWatchedSpriteTags));
+    memset(sSpriteTagsSeen, 0, sizeof(sSpriteTagsSeen));
     sNextPart = 0;
     sHeldEnds = 0;
     sPartDelay = 0;
@@ -356,7 +364,31 @@ static void WatchHealthboxes(void)
             sHealthboxMarksShown[side] = IsInOam(gSprites[healthboxSpriteId].oam.tileNum);
             if (!sHealthboxMarksShown[side])
                 sHealthboxHiddenFrames[gReplayProgress.done][side]++;
+            if (!sHealthboxMarksShown[side] && sHealthboxWasShown[side])
+                sHealthboxHides[gReplayProgress.done][side]++;
+            sHealthboxWasShown[side] = sHealthboxMarksShown[side];
         }
+    }
+}
+
+void ReplayTest_WatchSpriteTag(u32 n, u32 tag)
+{
+    sWatchedSpriteTags[n] = tag;
+}
+
+bool32 ReplayTest_SpriteTagSeen(u32 n)
+{
+    return sSpriteTagsSeen[n];
+}
+
+static void WatchSpriteTags(void)
+{
+    u32 i;
+
+    for (i = 0; i < REPLAY_TEST_SPRITE_TAGS; i++)
+    {
+        if (sWatchedSpriteTags[i] != 0 && GetSpriteTileStartByTag(sWatchedSpriteTags[i]) != TAG_NONE)
+            sSpriteTagsSeen[i] = TRUE;
     }
 }
 
@@ -507,6 +539,7 @@ void ReplayTest_AtFrame(void)
     sFrame++;
     RecordMoveTypeAtMoveAnim();
     WatchHealthboxes();
+    WatchSpriteTags();
     if (gMain.callback2 == CB2_QuitRecordedBattle)
         Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: the battle left before END, at op %d of %d", gTestRunnerState.test->filename, SourceLine(0), gReplayProgress.done, gReplayProgress.total);
     if (sHoldB)
@@ -619,6 +652,12 @@ u32 ReplayTest_HealthboxHiddenFrames(u32 op, u32 side)
 }
 
 // gReplayProgress.done is the number of the op that runs: it counts the ops that ended.
+u32 ReplayTest_HealthboxHides(u32 op, u32 side)
+{
+    CheckRecordedOp(op);
+    return sHealthboxHides[op][side];
+}
+
 void ReplayTest_AtPrint(u32 frames)
 {
     if (gReplayProgress.done < REPLAY_TEST_RECORDED_OPS)

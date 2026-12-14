@@ -90,8 +90,6 @@ export const NAMED_KINDS: Readonly<Partial<Record<Protocol.ArgName, NamedKind>>>
   '|-clearpositiveboost|': newer('raised stat stages taken away'),
   '|-swapsideconditions|': newer('side conditions swapped between the sides'),
   '|-endability|': newer('an ability suppressed'),
-  '|-primal|': newer('Primal Reversion'),
-  '|-burst|': newer('Ultra Burst'),
   '|-candynamax|': newer('Dynamax becoming available'),
 
   // Refused formats.

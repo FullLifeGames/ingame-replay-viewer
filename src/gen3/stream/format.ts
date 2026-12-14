@@ -1,4 +1,4 @@
-// The instruction stream, version 13 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 14 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -33,7 +33,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 13,
+  version: 14,
   headerSize: 0x10,
   sideCount: 2,
   partySize: 6,
@@ -280,6 +280,7 @@ export const ANIM = {
   restoreBg: 20,
   infatuation: 21,
   confusion: 22,
+  protectedItself: 23,
 } as const
 
 /**
@@ -292,8 +293,17 @@ export const WAIT = { shortest: 0, short: 1, med: 2, long: 3, five: 4, none: 5 }
 /**
  * What a FORM_CHANGE shows (#171): the form change animation, the disguise's breaking
  * (Mimikyu), or nothing, as the game changes a form at a switch-out (Palafin's Zero to Hero).
+ * The last three are the animations that hide every healthbox (#203): the Primal Reversion, whose
+ * picture follows the orb the mon holds, so an ITEM comes before it; Ultra Burst; Power Construct.
  */
-export const FORM_LOOK = { change: 0, disguise: 1, none: 2 } as const
+export const FORM_LOOK = {
+  change: 0,
+  disguise: 1,
+  none: 2,
+  primal: 3,
+  ultraBurst: 4,
+  powerConstruct: 5,
+} as const
 
 /**
  * PAUSE's lead: the frames the ROM waits past the wait, one less than the commands the game's

@@ -21,6 +21,7 @@ import {
   isFrisk,
 } from '../text/phrases-items'
 import type { Context, EventOf, PopUp } from './context'
+import { leadsPopUp } from './form-scenes'
 import { changesAsItLeaves } from './lasting-forms'
 import { paradoxActivate } from './paradox'
 import { pauseBefore } from './pop-up-wait'
@@ -140,6 +141,7 @@ function causeOf(event: ScriptEvent): Cause {
  */
 export function inCausePopUp(event: ScriptEvent, ctx: Context, handle: () => void): void {
   const { effect, holder } = causeOf(event)
+  leadsPopUp(event, ctx)
   const shows = effect?.kind === 'ability' && holder !== undefined && !changesAsItLeaves(event, ctx)
   const up = shows ? showPopUp(ctx, event, holder, effect.name) : undefined
   handle()

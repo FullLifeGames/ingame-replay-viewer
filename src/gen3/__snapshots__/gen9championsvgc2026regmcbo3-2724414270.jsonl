@@ -1,4 +1,4 @@
-{"length":2977,"crc32":"2a89e4cd","battleType":"double","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
+{"length":3025,"crc32":"d91726d9","battleType":"double","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
 {"line":32,"op":"intro"}
 {"line":32,"op":"print","text":"You are challenged by greazypancakes!"}
 {"line":35,"op":"print","text":"greazypancakes sent out Golurk and Delphox!"}
@@ -19,10 +19,18 @@
 {"line":44,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":45,"op":"print","text":"Master Roshi protected itself!"}
 {"line":46,"op":"print","text":"The opposing Delphox used Heat Wave!"}
+{"line":47,"op":"pause","wait":"short","lead":0}
+{"line":47,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":47,"op":"print","text":"Master Roshi protected itself!"}
+{"line":48,"op":"pause","wait":"short","lead":0}
+{"line":48,"op":"anim","side":"nearRight","anim":"protectedItself"}
 {"line":48,"op":"print","text":"Ash's Mom protected itself!"}
 {"line":49,"op":"print","text":"The opposing Golurk used Earthquake!"}
+{"line":50,"op":"pause","wait":"short","lead":0}
+{"line":50,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":50,"op":"print","text":"Master Roshi protected itself!"}
+{"line":51,"op":"pause","wait":"short","lead":0}
+{"line":51,"op":"anim","side":"nearRight","anim":"protectedItself"}
 {"line":51,"op":"print","text":"Ash's Mom protected itself!"}
 {"line":52,"op":"ability","side":"farRight","ability":26,"show":true}
 {"line":52,"op":"print","text":"It doesn't affect the opposing Delphox…"}
@@ -117,8 +125,12 @@
 {"line":107,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":108,"op":"print","text":"The opposing Ampharos protected itself!"}
 {"line":109,"op":"print","text":"Ash's Mom used Zap Cannon!"}
+{"line":110,"op":"pause","wait":"short","lead":0}
+{"line":110,"op":"anim","side":"farRight","anim":"protectedItself"}
 {"line":110,"op":"print","text":"The opposing Delphox protected itself!"}
 {"line":111,"op":"print","text":"RayRay used Icicle Crash!"}
+{"line":112,"op":"pause","wait":"short","lead":0}
+{"line":112,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":112,"op":"print","text":"The opposing Ampharos protected itself!"}
 {"line":115,"op":"turn","number":5}
 {"line":118,"op":"print","text":"The opposing Delphox used Heat Wave!"}

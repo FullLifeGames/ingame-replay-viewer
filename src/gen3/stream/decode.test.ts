@@ -59,10 +59,10 @@ describe('decodeStream', () => {
     expect(decodeStream(slot.subarray(8, 8 + bytes.length))).toEqual(streamOf([END]))
   })
 
-  it('refuses versions 1 to 12 and 14 (F7)', () => {
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14]) {
+  it('refuses versions 1 to 13 and 15 (F7)', () => {
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15]) {
       expect(patched([END], 0, [version])).toThrow(
-        `stream version ${String(version)} is unknown; this reads version 13`,
+        `stream version ${String(version)} is unknown; this reads version 14`,
       )
     }
   })
@@ -116,8 +116,8 @@ describe('decodeStream', () => {
     expect(patched([turn, END], at, [1])).toThrow(Gen3Error)
   })
 
-  // CHOOSE is the last op of version 13 (#191); ILLUSION_OFF fills 0x1f (#146, D9).
-  it('refuses an unknown op: the one after the last op of version 13', () => {
+  // CHOOSE is the last op of version 14 (#191); ILLUSION_OFF fills 0x1f (#146, D9).
+  it('refuses an unknown op: the one after the last op of version 14', () => {
     expect(patched([END], STREAM.tablesEnd, [0x23])).toThrow(/op 35/)
   })
 
@@ -145,7 +145,7 @@ describe('decodeStream', () => {
     }
   })
 
-  it('refuses a header whose sizes or offsets are not those of version 13', () => {
+  it('refuses a header whose sizes or offsets are not those of version 14', () => {
     const cases: [number, number][] = [
       [STREAM_OFFSET.headerSize, 0x20],
       [STREAM_OFFSET.trainerSize, 25],
