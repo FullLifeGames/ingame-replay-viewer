@@ -9,6 +9,7 @@ import {
   monNameWords,
   nameCutDetail,
   teamSizeDetail,
+  TRAINER_NAME_PLACES,
   TRAINER_NAME_WORDS,
   unrevealedSetDetail,
 } from './details-team'
@@ -96,10 +97,27 @@ describe('the details of a name', () => {
     )
   })
 
-  it('show a cut that ends in spaces without them', () => {
-    expect(nameCutDetail(TRAINER_NAME_WORDS, 'second children', 'second ')).toBe(
-      `the trainer's name "second children" shows as "second"`,
+  // Scene (#204): the game cuts a trainer's name where it keeps it, and the far and the near
+  // trainer's name show in other places; the win line prints the name whole and is named nowhere.
+  it('name the places that show a trainer’s cut name, near and far', () => {
+    expect(
+      nameCutDetail(TRAINER_NAME_WORDS, 'isolatedstar', 'isola', TRAINER_NAME_PLACES.near),
+    ).toBe(
+      `the trainer's name "isolatedstar" shows as "isola" when a Pokémon goes back to the trainer`,
     )
+    expect(
+      nameCutDetail(TRAINER_NAME_WORDS, 'isolatedstar', 'isola', TRAINER_NAME_PLACES.far),
+    ).toBe(
+      `the trainer's name "isolatedstar" shows as "isola" in the challenge and when the trainer sends out, withdraws or takes back a Pokémon`,
+    )
+    expect(TRAINER_NAME_PLACES.near).not.toContain('win')
+    expect(TRAINER_NAME_PLACES.far).not.toContain('win')
+  })
+
+  it('show a cut that ends in spaces without them', () => {
+    expect(
+      nameCutDetail(TRAINER_NAME_WORDS, 'second children', 'second ', TRAINER_NAME_PLACES.near),
+    ).toBe(`the trainer's name "second children" shows as "second" ${TRAINER_NAME_PLACES.near}`)
   })
 
   it('show a character the font lacks as its stand-in', () => {

@@ -196,4 +196,4 @@
 {"line":155,"op":"print","text":"Calyrex fainted!"}
 {"line":157,"op":"print","text":"SecretOrg09 won the battle!"}
 {"line":157,"op":"end","outcome":"farWon"}
-{"line":6,"fallback":"avatar","detail":"no back picture in the game matches \"170\""}
+{"line":6,"fallback":"avatar","detail":"no back picture in the game matches \"hilda\""}

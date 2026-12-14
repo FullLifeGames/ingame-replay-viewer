@@ -286,10 +286,18 @@ const cutsOf = (script: BattleScript, rooms: Partial<Rooms>) =>
 describe('a name past the room the game keeps for it', () => {
   it('a trainer’s name past the game’s room lists a name fallback that names the shown name', () => {
     expect(cutsOf(SUN_RAIN, { opponent: 4 })).toEqual([
-      { line: 5, kind: 'name', detail: `the trainer's name "abc2158" shows as "abc"` },
+      {
+        line: 5,
+        kind: 'name',
+        detail: `the trainer's name "abc2158" shows as "abc" in the challenge and when the trainer sends out, withdraws or takes back a Pokémon`,
+      },
     ])
     expect(cutsOf(SUN_RAIN, { player: 6 })).toEqual([
-      { line: 4, kind: 'name', detail: `the trainer's name "isolatedstar" shows as "isola"` },
+      {
+        line: 4,
+        kind: 'name',
+        detail: `the trainer's name "isolatedstar" shows as "isola" when a Pokémon goes back to the trainer`,
+      },
     ])
   })
 

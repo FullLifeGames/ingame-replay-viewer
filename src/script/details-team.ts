@@ -3,6 +3,8 @@
 // and moves, a team's size, a lead's ability and an avatar. A row's log line already shows whose
 // Pokémon or team it is, so a detail names a Pokémon by its species and no side. Every word of the
 // table writes the straight apostrophe, as the list's kind words and counts do.
+import type { Side } from './types'
+
 /** How a detail names a trainer's name: the quoted name and the row's `|player|` line tell the
  * two trainers apart. */
 export const TRAINER_NAME_WORDS = "the trainer's name"
@@ -10,10 +12,19 @@ export const TRAINER_NAME_WORDS = "the trainer's name"
 /** How a detail names a Pokémon's name. */
 export const monNameWords = (species: string): string => `${species}'s name`
 
+/** The places that show a trainer's cut name (#204). The challenge and the far trainer's send-out,
+ * withdrawal and recall name the far trainer; the one line that names the near trainer says a
+ * Pokémon went back to them. The win line prints the name whole and is named nowhere. */
+export const TRAINER_NAME_PLACES: Readonly<Record<Side, string>> = {
+  far: 'in the challenge and when the trainer sends out, withdraws or takes back a Pokémon',
+  near: 'when a Pokémon goes back to the trainer',
+}
+
 /** A name past the room the game keeps for it, which shows as `shown`; a space where the room
- * ends shows as nothing, so the detail leaves it out. */
-export const nameCutDetail = (what: string, name: string, shown: string): string =>
-  `${what} "${name}" shows as "${shown.trimEnd()}"`
+ * ends shows as nothing, so the detail leaves it out. `places` names where the cut name shows,
+ * when a name shows in some places only. */
+export const nameCutDetail = (what: string, name: string, shown: string, places?: string): string =>
+  `${what} "${name}" shows as "${shown.trimEnd()}"${places === undefined ? '' : ` ${places}`}`
 
 /** A character of a name or a printed line that the game's font lacks, which shows as
  * `replacement`. */

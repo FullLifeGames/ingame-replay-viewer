@@ -47,7 +47,14 @@ describe('trainerPicOf (#20)', () => {
     expect(trainerPicOf('far', 'oldman')).toBe(PIC.TRAINER_PIC_MAY)
   })
 
-  it('falls back to Brendan near and May far for a number, a custom avatar, no match or none', () => {
+  // Scene (#204): a number that Showdown's client turns into Wattson's name.
+  it('finds a pic by the name of a number, far only where the pic has a back pic', () => {
+    expect(trainerPicOf('far', '282')).toBe(PIC.TRAINER_PIC_LEADER_WATTSON)
+    expect(trainerPicOf('near', '282')).toBe(PIC.TRAINER_PIC_BRENDAN)
+    expect(showsAvatar('far', '282')).toBe(true)
+  })
+
+  it('falls back to Brendan near and May far for a number whose name has no pic, a custom avatar, no match or none', () => {
     for (const avatar of ['265', '#uwliiiskyminflyers', 'hoopster', 'maniac', 'm', undefined]) {
       expect(trainerPicOf('near', avatar), String(avatar)).toBe(PIC.TRAINER_PIC_BRENDAN)
       expect(trainerPicOf('far', avatar), String(avatar)).toBe(PIC.TRAINER_PIC_MAY)

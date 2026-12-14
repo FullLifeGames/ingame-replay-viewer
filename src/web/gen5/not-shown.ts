@@ -8,9 +8,11 @@
 import { showsInPlace } from '../../gen5/backend/not-shown.ts'
 import type { Gen5Replay } from '../../gen5/backend/replay.ts'
 import {
+  apartSummary,
   countText,
   droppedRow,
   fallbackRow,
+  holdsNothing,
   inLineOrder,
   notShownCounts,
   notShownHeading,
@@ -19,11 +21,21 @@ import {
   type RowParts,
 } from '../not-shown-list.ts'
 
-/** The list as the page writes it: the heading, one text per count, the rows in parts. */
+/** The rows that hold nothing to show (empty lines, time stamps, end-of-turn marks), kept in a
+ * closed part under the list (#204): its summary, its counts and its rows. */
+export interface NotShownApart {
+  readonly summary: string
+  readonly counts: readonly string[]
+  readonly rows: readonly RowParts[]
+}
+
+/** The list as the page writes it: the heading, one text per count, the rows in parts, and the
+ * rows apart when the log has any. */
 export interface NotShownList {
   readonly heading: string
   readonly counts: readonly string[]
   readonly rows: readonly RowParts[]
+  readonly apart?: NotShownApart
 }
 
 /** Every dropped line and fallback of `replay`, in line order; `lines` is the log by line. */
@@ -39,11 +51,17 @@ export function notShownRows(
   )
 }
 
-/** The heading, the counts and the rows of `rows` in the pages' words. */
+const parts = (rows: readonly NotShownRow[]) => ({
+  counts: notShownCounts(rows).map(countText),
+  rows: rows.map(rowParts),
+})
+
+/** The heading, the counts and the rows of `rows` in the pages' words; the rows that hold nothing
+ * to show are parted off, with their own counts and a summary (#204). Every row is in one part. */
 export function notShownList(rows: readonly NotShownRow[]): NotShownList {
-  return {
-    heading: notShownHeading(rows.length),
-    counts: notShownCounts(rows).map(countText),
-    rows: rows.map(rowParts),
-  }
+  const apart = rows.filter(holdsNothing)
+  const shown = rows.filter((row) => !holdsNothing(row))
+  const list = { heading: notShownHeading(shown.length), ...parts(shown) }
+  if (apart.length === 0) return list
+  return { ...list, apart: { summary: apartSummary(apart.length), ...parts(apart) } }
 }

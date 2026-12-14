@@ -2,8 +2,9 @@
 // src/script/avatar-names.ts over the generated list of pokebw2's class names
 // (build/gen5/bw2.json's `entry.trainerClasses`). The class alone picks the far trainer's sprite
 // and the class word of the battle's lines. A word of digits tells twins apart in pokebw2 and is
-// no part of a name, and pokebw2 spells `PKMN` where Showdown spells `pokemon`. An avatar that
-// spells no class, a tie, a number and a custom avatar keep the Youngster of the shipped save.
+// no part of a name, and pokebw2 spells `PKMN` where Showdown spells `pokemon`. An avatar that is
+// a number spells the name Showdown's client gives it (#204). One that spells no class, a tie and a
+// custom avatar keep the Youngster of the shipped save.
 import { avatarFinds, nameIndex, tailKeys } from '../script/avatar-names.ts'
 
 type Classes = Readonly<Record<string, number>>
