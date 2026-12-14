@@ -39,7 +39,7 @@ describe('backgroundOf', () => {
   it('gives a replay the mix its ID picks', () => {
     expect(backgroundOf('gen5ou-10')).toBe('undella_bay_leaves')
     expect(backgroundOf('gen5ou-37')).toBe('giant_chasm_ice')
-    expect(backgroundOf('gen5ou-49')).toBe('giant_chasm_winter_snow')
+    expect(backgroundOf('gen5ou-49')).toBe('giant_chasm_earth')
   })
 
   // Scene: a walk over invented IDs reaches every background of the set.
@@ -67,7 +67,7 @@ describe('BACKGROUNDS', () => {
     expect(BACKGROUNDS).toEqual(PLACES.flat())
     expect(new Set(BACKGROUNDS).size).toBe(BACKGROUNDS.length)
     expect(PLACES).toHaveLength(32)
-    expect(BACKGROUNDS).toHaveLength(188)
+    expect(BACKGROUNDS).toHaveLength(179)
     expect(BACKGROUNDS).toEqual(
       expect.arrayContaining([
         'route_19',
@@ -95,7 +95,7 @@ describe('the mixes', () => {
 
   it("each stand in their base's place, after the place's own looks", () => {
     const mixes = BACKGROUNDS.filter((name) => mixGround(name) !== undefined)
-    expect(mixes).toHaveLength(107)
+    expect(mixes).toHaveLength(98)
     for (const looks of PLACES as readonly (readonly string[])[]) {
       const first = looks.findIndex((name) => mixGround(name) !== undefined)
       const own = first < 0 ? looks : looks.slice(0, first)

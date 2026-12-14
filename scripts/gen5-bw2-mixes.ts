@@ -43,13 +43,21 @@ export interface ZoneSource {
   season: Season
 }
 
-/** Why a snow mix outside winter leaves: what its frames showed on 7 December 2026. */
+/** Why a snow mix outside winter leaves. */
 const NO_SNOW = 'its ground shows a ring of grass around bare earth, no snow'
 
 /** Why the forest's snow mix leaves in its other seasons too: they show the one ground of spring. */
 const FOREST_NO_SNOW = `${NO_SNOW}, as in spring`
 
-/** The mixes the table makes that the set leaves out, each with its reason in words. */
+/** Why the earth mixes of a place with no seasons in its backdrop leave. */
+const EARTH_NO_SEASON = `its place's backdrop has no seasons, so only the ring's shade differs from the spring look`
+
+/** Why the earth mixes of the forest and the bay in winter leave. */
+const EARTH_ONLY_SNOW = 'its ring is snow, and nothing else in the place shows winter'
+
+/** The mixes the table makes that the set leaves out, each with its reason in words: the snow mixes
+ * by their frames of 7 December 2026, the earth mixes by their frames of 14 December 2026. A mix
+ * left out claims no look. */
 export const MIX_LEFT_OUT: Readonly<Record<string, string>> = {
   route_19_snow: NO_SNOW,
   route_19_summer_snow: NO_SNOW,
@@ -64,6 +72,16 @@ export const MIX_LEFT_OUT: Readonly<Record<string, string>> = {
   giant_chasm_snow: NO_SNOW,
   giant_chasm_summer_snow: NO_SNOW,
   giant_chasm_autumn_snow: NO_SNOW,
+  desert_resort_earth:
+    'it reads as desert_resort, whose own ground shows the same ring of grass around bare earth',
+  lostlorn_forest_winter_earth: EARTH_ONLY_SNOW,
+  undella_bay_winter_earth: EARTH_ONLY_SNOW,
+  lostlorn_forest_summer_earth: EARTH_NO_SEASON,
+  lostlorn_forest_autumn_earth: EARTH_NO_SEASON,
+  undella_bay_summer_earth: EARTH_NO_SEASON,
+  undella_bay_autumn_earth: EARTH_NO_SEASON,
+  giant_chasm_summer_earth: EARTH_NO_SEASON,
+  giant_chasm_autumn_earth: EARTH_NO_SEASON,
 }
 
 /** The source of a base in spring, in the season that `rest` ends in. */
