@@ -51,6 +51,15 @@ export interface MoveConditionNumbers {
   bindEffects: Record<string, number>
 }
 
+/** The effect and value SC_OP_ADD_FIELD_EFFECT carries for a field effect that lasts turns, by the
+ * move that sets it (scripts/gen5-bw2-field-effects.ts, #202). */
+export interface FieldEffectNumbers {
+  trickRoom: { effect: number; value: number }
+  gravity: { effect: number; value: number }
+  wonderRoom: { effect: number; value: number }
+  magicRoom: { effect: number; value: number }
+}
+
 /** What SC_OP_CONDITION_TURN_CHECK carries and counts (scripts/gen5-bw2-turn-check.ts, #202). */
 export interface TurnCheckNumbers {
   /** The conditions the server walks, the zero after the last one among them
@@ -86,6 +95,8 @@ export interface EffectNumbers {
   moveConditions: MoveConditionNumbers
   /** What the turn check of the conditions carries (#202). */
   turnCheck: TurnCheckNumbers
+  /** The effect and value of each field effect that lasts turns (#202). */
+  fieldEffects: FieldEffectNumbers
   /** The icon SC_SET_GAUGE_STATUS shows for bad poison (ServerDisplay_AddCondition). */
   badlyPoisonedGauge: number
   /** SC_WEATHER_START's turns for a weather that lasts (BtlServerFlow_StartBattle). */

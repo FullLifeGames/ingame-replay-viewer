@@ -47,6 +47,12 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     monIdBits: 7,
     turns: { step: 0x1000, values: 13 },
   },
+  fieldEffects: {
+    trickRoom: { effect: 0x31, value: 0x3030 },
+    gravity: { effect: 0x32, value: 0x3040 },
+    wonderRoom: { effect: 0x33, value: 0x3050 },
+    magicRoom: { effect: 0x34, value: 0x3060 },
+  },
   badlyPoisonedGauge: 0x2d,
   weatherTurns: 0x5a,
   sideMask: 0x5,

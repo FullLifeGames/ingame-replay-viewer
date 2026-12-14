@@ -47,6 +47,7 @@ import { battleNumbers } from './gen5-bw2-battle.ts'
 import { checkEffectLiterals } from './gen5-bw2-effect-literals.ts'
 import { EFFECT_SOURCES, effectNumbers } from './gen5-bw2-effects.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
+import { fieldEffects } from './gen5-bw2-field-effects.ts'
 import { MOVE_CONDITION_SOURCES, moveConditions } from './gen5-bw2-move-conditions.ts'
 import { checkPartyRoom } from './gen5-bw2-mon-ids.ts'
 import { checkPlayerClient } from './gen5-bw2-clients.ts'
@@ -234,6 +235,14 @@ const speciesNumbers = (sources: Sources) => ({
   growth: growthOfSources(sources),
 })
 
+/** The effects' numbers with those that read more files of their own. */
+const effectsOf = (sources: Sources, effects: ReturnType<typeof effectNumbers>) => ({
+  ...effects,
+  moveConditions: moveConditions(sources),
+  turnCheck: turnCheck(sources),
+  fieldEffects: fieldEffects(sources),
+})
+
 function parse(sources: Sources): Bw2Numbers {
   const { adapterC, queueC, queueH } = sources
   const ov167 = parseSymbols(sources.symbols, 'ov167')
@@ -286,7 +295,7 @@ function parse(sources: Sources): Bw2Numbers {
     font,
     text,
     flow: { ...flowNumbers(sources), ...switchNumbers(sources) },
-    effects: { ...effects, moveConditions: moveConditions(sources), turnCheck: turnCheck(sources) },
+    effects: effectsOf(sources, effects),
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
     gauge: gaugeNumbers(sources),
     stage: stageNumbers(sources),

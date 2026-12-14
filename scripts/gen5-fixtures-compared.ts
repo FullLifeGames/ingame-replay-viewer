@@ -31,7 +31,9 @@ import { handlerMoves } from './gen5-bw2-handler-moves.ts'
 import { HANDLER_MOVES_INPUT } from './gen5-bw2-handler-moves.fixtures.ts'
 import { moveConditions } from './gen5-bw2-move-conditions.ts'
 import { MOVE_CONDITIONS_INPUT } from './gen5-bw2-move-conditions.fixtures.ts'
+import { fieldEffects } from './gen5-bw2-field-effects.ts'
 import { turnCheck } from './gen5-bw2-turn-check.ts'
+import { FIELD_EFFECT_INPUT } from './gen5-bw2-field-effects.fixtures.ts'
 import { TURN_CHECK_INPUT } from './gen5-bw2-turn-check.fixtures.ts'
 import { BATTLE_SOURCES } from './gen5-bw2-battle.fixtures.ts'
 import { setupClients, setupIndices, SETUPS } from './gen5-bw2-clients.ts'
@@ -237,6 +239,9 @@ export const COMPARED = [
   }),
   ...rowsOf('scripts/gen5-bw2-move-conditions.fixtures.ts', {
     MOVE_CONDITIONS_INPUT: [moveConditions(MOVE_CONDITIONS_INPUT), ['effects', 'moveConditions']],
+  }),
+  ...rowsOf('scripts/gen5-bw2-field-effects.fixtures.ts', {
+    FIELD_EFFECT_INPUT: [fieldEffects(FIELD_EFFECT_INPUT), ['effects', 'fieldEffects']],
   }),
   ...rowsOf('scripts/gen5-bw2-turn-check.fixtures.ts', {
     TURN_CHECK_INPUT: [turnCheck(TURN_CHECK_INPUT), ['effects', 'turnCheck']],

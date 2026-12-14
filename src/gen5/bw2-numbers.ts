@@ -337,7 +337,7 @@ export interface GrowthNumbers {
  * since the effects hold the moves that trap by HandlerSpiderWeb (#195), 18 since the growth
  * rates and experience tables did (#199), 19 since the effects hold what the turn check of the
  * conditions carries (#202); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 19
+export const BW2_NUMBERS_VERSION = 20
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

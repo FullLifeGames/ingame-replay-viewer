@@ -252,7 +252,7 @@ function handlersOf(code: string, adder: string): string[] {
 export const effectNumbers = (
   input: EffectInput,
   constants: Readonly<Record<string, number>>,
-): Omit<EffectNumbers, 'moveConditions' | 'turnCheck'> => ({
+): Omit<EffectNumbers, 'moveConditions' | 'turnCheck' | 'fieldEffects'> => ({
   addEffects: cases(input.flowC, 'ServerControl_AddCondition', STARTING),
   damageEffects: cases(input.flowC, 'ServerControl_ConditionDamage', HURTING),
   conditionValues: conditionValues(input),
