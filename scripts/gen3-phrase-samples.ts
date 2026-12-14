@@ -9,6 +9,7 @@ import { CHARGE_TEMPLATES } from '../src/gen3/text/phrases-charge.ts'
 import { DYNAMAX_TEMPLATES } from '../src/gen3/text/phrases-dynamax.ts'
 import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
 import { FIELD_TEMPLATES } from '../src/gen3/text/phrases-field.ts'
+import { FORM_TEMPLATES } from '../src/gen3/text/phrases-forms.ts'
 import { GMAX_TEMPLATES } from '../src/gen3/text/phrases-gmax.ts'
 import { HP_TEMPLATES } from '../src/gen3/text/phrases-hp.ts'
 import { ITEM_TEMPLATES } from '../src/gen3/text/phrases-items.ts'
@@ -65,6 +66,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   z: Z_TEMPLATES,
   gmax: GMAX_TEMPLATES,
   dynamax: DYNAMAX_TEMPLATES,
+  forms: FORM_TEMPLATES,
 }
 
 const withValue = (placeholder: string, value: string, ...before: unknown[]): Sample => ({
