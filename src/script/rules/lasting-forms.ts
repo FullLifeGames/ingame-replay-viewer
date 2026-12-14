@@ -20,6 +20,9 @@ import type { ScriptEvent } from '../events'
 import { pokemonOf, refOf } from '../refs'
 import type { RuleInput } from './index'
 
+/** The ability that turns Terapagos into its Terastal forme, with no Terastallization. */
+const TERA_SHIFT = Dex.abilities.get('Tera Shift').name
+
 type DetailsInput = RuleInput<'|detailschange|'>
 
 /** The scene of the lasting change into `species` that `pokemon` makes, if it has one of its own. */
@@ -34,8 +37,8 @@ function sceneOf(species: string, pokemon: Pokemon): FormScene | undefined {
 
 /**
  * The ability behind a lasting change into `species`: the one the forme requires, or the one of the
- * battle-only forme the Pokémon turns back from (Eiscue in snow), or Tera Shift's for a Tera forme
- * that no Terastallization made. Showdown's line names none.
+ * battle-only forme the Pokémon turns back from (Eiscue in snow), or Tera Shift for the forme that
+ * Tera Shift makes (the species it changes from has it first). Showdown's line names none.
  */
 function abilityOf(species: string): string | undefined {
   const forme = Dex.species.get(species)
@@ -44,7 +47,8 @@ function abilityOf(species: string): string | undefined {
   const turnsBack = leaves.find((other) => [other.battleOnly].flat().includes(forme.name))
   if (turnsBack?.requiredAbility) return turnsBack.requiredAbility
   if (forme.requiredTeraType === undefined) return undefined
-  return Dex.species.get(forme.changesFrom ?? forme.baseSpecies).abilities[0]
+  const from = Dex.species.get(forme.changesFrom ?? forme.baseSpecies).abilities[0]
+  return from === TERA_SHIFT ? from : undefined
 }
 
 const speciesAfter = ({ line, args: [, ident], battle }: DetailsInput) =>
