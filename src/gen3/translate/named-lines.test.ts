@@ -79,7 +79,10 @@ describe("High Jump Kick's crash after a block", () => {
       'Dugtrio kept going and crashed!',
       expect.objectContaining({ op: 'hp' }),
     ])
-    expect(scene.steps).not.toContainEqual(expect.objectContaining({ op: 'pause' }))
+    // The one pause is the shield's, before the block's line.
+    expect(scene.steps.filter((step) => typeof step === 'object' && step.op === 'pause')).toEqual([
+      pause('short', 0),
+    ])
   })
 })
 

@@ -9,6 +9,7 @@ import { CHARGE_TEMPLATES } from '../src/gen3/text/phrases-charge.ts'
 import { DYNAMAX_TEMPLATES } from '../src/gen3/text/phrases-dynamax.ts'
 import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
 import { FIELD_TEMPLATES } from '../src/gen3/text/phrases-field.ts'
+import { FORM_TEMPLATES } from '../src/gen3/text/phrases-forms.ts'
 import { GMAX_TEMPLATES } from '../src/gen3/text/phrases-gmax.ts'
 import { HP_TEMPLATES } from '../src/gen3/text/phrases-hp.ts'
 import { ITEM_TEMPLATES } from '../src/gen3/text/phrases-items.ts'
@@ -65,6 +66,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   z: Z_TEMPLATES,
   gmax: GMAX_TEMPLATES,
   dynamax: DYNAMAX_TEMPLATES,
+  forms: FORM_TEMPLATES,
 }
 
 const withValue = (placeholder: string, value: string, ...before: unknown[]): Sample => ({
@@ -211,6 +213,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'items.flung': withValue('B_LAST_ITEM', 'Leftovers', FAR),
   'items.redCard': { args: [FAR, NEAR], fill: { B_ATK_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'items.hungOn': withValue('B_LAST_ITEM', nb('Focus Sash'), FAR),
+  'items.gemActivated': withValue('B_LAST_ITEM', nb('Fire Gem'), FAR),
   'items.berryWeakened': withValue('B_LAST_ITEM', nb('Chople Berry'), FAR),
   'items.ejected': withValue('B_LAST_ITEM', nb('Eject Button'), FAR),
   'items.whiteHerb': withValue('B_LAST_ITEM', nb('White Herb'), FAR),

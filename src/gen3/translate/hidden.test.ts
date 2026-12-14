@@ -7,7 +7,7 @@ import { NEXT, scriptOf } from '../../script/testing'
 import { buildGen3Stream } from '../backend'
 import type { Instruction } from '../stream/instructions'
 import { moveOf } from '../tables/lookup'
-import { plain, popUp, sceneOf } from '../testing'
+import { plain, popUp, sceneOf, shield } from '../testing'
 
 const FLY = ['|move|p2a: Tyranitar|Fly||[still]', '|-prepare|p2a: Tyranitar|Fly']
 const DIG = ['|move|p1a: Dugtrio|Dig||[still]', '|-prepare|p1a: Dugtrio|Dig']
@@ -54,6 +54,7 @@ describe('a hit turn that hits nothing shows the hidden user after its result li
     )
     expect(scene).toEqual([
       'The opposing Tyranitar used Fly!',
+      ...shield('near'),
       'Dugtrio protected itself!',
       SHOW_FAR,
     ])

@@ -55,9 +55,11 @@ static const struct ReplayAnim sAnims[] =
     // The confusion's animation, B_ANIM_STATUS_CONFUSION, as BattleScript_MoveUsedIsConfused and
     // BattleScript_ConfusionAfterRampage play it (#198).
     [REPLAY_ANIM_CONFUSION]           = { REPLAY_ANIM_KIND_VOLATILE, VOLATILE_CONFUSION },
+    // The shield of a block by Protect's family, as BattleScript_TargetProtected plays it (#203).
+    [REPLAY_ANIM_PROTECTED_ITSELF]    = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_PROTECTED_ITSELF },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_CONFUSION + 1, ReplayAnimsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_PROTECTED_ITSELF + 1, ReplayAnimsCoverTheFormat);
 
 // ANIM: the animation on the side's mon; the op ends when the controller has played it.
 bool32 Replay_OpAnim(const volatile u8 *operands, u32 step)

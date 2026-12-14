@@ -5,7 +5,7 @@ import { buildBattleScript } from '../../script/build'
 import { doublesLogOf } from '../../script/testing'
 import { buildGen3Stream } from '../backend'
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf, plain } from '../testing'
+import { doublesSceneOf, plain, shield } from '../testing'
 
 /** The MOVE of `name` from one position at another, with no turn of its own. */
 const moveFrom = (user: string, target: string, name: string, animTurn = 0) => ({
@@ -148,7 +148,10 @@ describe('a move in a double', () => {
       '|-activate|p2b: Zapdos|move: Protect',
     )
 
-    expect(scene.filter((step) => typeof step === 'object')).toEqual([])
+    expect(scene.filter((step) => typeof step === 'object')).toEqual([
+      ...shield('far'),
+      ...shield('farRight'),
+    ])
   })
 
   // Scene: Skarmory's Future Sight, used on the right, hits Zapdos after a switch on the left.

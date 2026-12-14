@@ -51,8 +51,8 @@ describe('no detail holds developer words', () => {
       '|-fieldstart|move: Water Sport',
     )
     const forme = gen7ScriptOf(
-      '|switch|p1a: Kyogre|Kyogre|100/100',
-      '|detailschange|p1a: Kyogre|Kyogre-Primal',
+      '|switch|p1a: Eternatus|Eternatus|100/100',
+      '|detailschange|p1a: Eternatus|Eternatus-Eternamax',
     )
 
     expect(field.dropped.at(-1)?.line).toBeGreaterThan(NEXT)

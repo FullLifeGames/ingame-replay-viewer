@@ -44,7 +44,7 @@ import { infatuated, sourceOf } from './infatuation'
 import { bar, drain, isSubstituteCost } from './hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
-import { pauseBefore } from './line-pause'
+import { leadBlock } from './line-pause'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
 
@@ -53,6 +53,9 @@ const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'su
  * nothing (`BattleScript_SetUpBide`); its later turns say their lines.
  */
 const SILENT_STARTS: ReadonlySet<string> = new Set(['bide'])
+
+/** Effects whose end the game does not show: Yawn's sleep comes from the next line (#203). */
+const SILENT_ENDS: ReadonlySet<string> = new Set(['yawn'])
 
 /**
  * Activations the game shows nothing for: Mimicry's as its terrain ends, since
@@ -131,8 +134,13 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
   if (volatile !== undefined) {
     ctx.emit(line, { op: 'volatile', side: ctx.positionOf(who), volatile, on: false })
   } else if (event.silent) {
-    ctx.note(line, mechanicGap(effect.name, 'end'))
+    noteSilentEnd(event, ctx)
   }
+}
+
+/** Lists the silent end of an effect the stream holds no state for, unless the game shows none. */
+function noteSilentEnd({ effect, line }: EventOf<'effectEnd'>, ctx: Context): void {
+  if (!SILENT_ENDS.has(toID(effect.name))) ctx.note(line, mechanicGap(effect.name, 'end'))
 }
 
 /**
@@ -274,8 +282,8 @@ export function copyBoost({ who, from, line }: EventOf<'copyBoost'>, ctx: Contex
 }
 
 /** A block by an ability that leads into its holder's lasting form change says nothing (#171). */
-export function block({ who, effect, line }: EventOf<'block'>, ctx: Context): void {
+export function block(event: EventOf<'block'>, ctx: Context): void {
   if (leadsIntoForm(ctx)) return
-  pauseBefore(effect, line, ctx)
-  ctx.print(line, blocked(ctx.mon(who), effect))
+  leadBlock(event, ctx)
+  ctx.print(event.line, blocked(ctx.mon(event.who), event.effect))
 }

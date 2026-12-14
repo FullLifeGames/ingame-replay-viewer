@@ -72,6 +72,18 @@ export const LINE_WAITS = {
     print: 'printstring STRINGID_PKMNDISGUISEWASBUSTED',
     wait: 'short',
   },
+  // Power Construct's two lines, each with a short wait (#203): the presence, then the pop-up, and
+  // the Complete forme after the change.
+  constructPresence: {
+    script: 'BattleScript_PowerConstruct',
+    print: 'printstring STRINGID_POWERCONSTRUCTPRESENCEOFMANY',
+    wait: 'short',
+  },
+  constructTransformed: {
+    script: 'BattleScript_PowerConstruct',
+    print: 'printstring STRINGID_POWERCONSTRUCTTRANSFORM',
+    wait: 'short',
+  },
   // The lines of Quark Drive, Protosynthesis and Booster Energy, each waiting a medium wait (#197).
   quarkDrive: {
     script: 'BattleScript_QuarkDriveActivates',

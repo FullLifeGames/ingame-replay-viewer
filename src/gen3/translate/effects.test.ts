@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { noStateDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { plain, sceneOf, streamOfLog } from '../testing'
+import { plain, sceneOf, shield, streamOfLog } from '../testing'
 
 const any = expect.any(Number) as number
 const fallbacksOf = (...lines: string[]) =>
@@ -106,6 +106,7 @@ describe('other effects on one Pokémon', () => {
       { op: 'anim', side: 'near', anim: 'focusPunchSetup' },
       'Dugtrio is tightening its focus!',
       'The opposing Tyranitar protected itself!',
+      ...shield('far'),
       'The opposing Tyranitar protected itself!',
     ])
   })

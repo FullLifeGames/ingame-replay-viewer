@@ -74,9 +74,9 @@ describe('the lasting form change rule', () => {
     ])
   })
 
-  it('keeps a change no ability makes unsupported with its reason: Primal Reversion', () => {
-    const text = '|detailschange|p1a: Kyogre|Kyogre-Primal'
-    const script = gen7ScriptOf('|switch|p1a: Kyogre|Kyogre|100/100', text)
+  it('keeps a change no ability and no scene makes unsupported with its reason', () => {
+    const text = '|detailschange|p1a: Eternatus|Eternatus-Eternamax'
+    const script = gen8ScriptOf('|switch|p1a: Eternatus|Eternatus|100/100', text)
 
     expect(script.dropped.filter((drop) => drop.line >= NEXT)).toEqual([
       {

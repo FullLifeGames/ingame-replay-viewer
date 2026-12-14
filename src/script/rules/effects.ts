@@ -231,7 +231,8 @@ export const EFFECT_RULES = {
   },
   '|-enditem|': {
     arity: 2,
-    reads: ['from', 'of', 'eat', 'weaken', 'silent'],
+    // `[move]` names the move a Gem strengthened (`[from] gem`); the cause already says the Gem.
+    reads: ['from', 'of', 'eat', 'weaken', 'silent', 'move'],
     build: ({ line, args: [, who, item], kwArgs, battle }) => [
       {
         kind: 'itemEnd',

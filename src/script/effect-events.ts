@@ -62,6 +62,9 @@ export interface TransformEvent extends Caused {
   readonly into: PlacedRef
 }
 
+/** The scene a lasting change plays, where the game has one of its own (#203). */
+export type FormScene = 'primal' | 'ultraBurst' | 'tera'
+
 /**
  * `who` takes the form `species` until it leaves the field (Castform's Forecast); `msg` marks a
  * line the client shows with its message. A `lasting` change keeps the form for good (#171): it
@@ -74,6 +77,8 @@ export interface FormChangeEvent extends Caused {
   readonly species: string
   readonly msg?: true
   readonly lasting?: true
+  /** A Primal Reversion, an Ultra Burst or a Tera forme; set with `lasting` only. */
+  readonly scene?: FormScene
 }
 
 /**

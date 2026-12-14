@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, popUp, sceneOf, shield, streamOfLog } from '../testing'
 
 const EARTHQUAKE = moveOf('Earthquake').number
 const earthquake = '|move|p1a: Dugtrio|Earthquake|p2a: Tyranitar'
@@ -145,10 +145,11 @@ describe('moves', () => {
     ])
   })
 
-  it('plays no animation for a move that Protect stops', () => {
+  it('plays the shield in place of a move that Protect stops', () => {
     const scene = sceneOf(earthquake, '|-activate|p2a: Tyranitar|Protect')
     expect(scene.map(plain)).toEqual([
       'Dugtrio used Earthquake!',
+      ...shield('far'),
       'The opposing Tyranitar protected itself!',
     ])
   })
