@@ -142,6 +142,15 @@ export const POKEBW2_FILES: readonly string[] = [
   ]),
 ]
 
+/** The folder of the game's class words, one small file for each trainer class (#204). The pin
+ * holds the list of classes, so the folder comes in whole, as a folder: the spec of the class
+ * words reads it (`scripts/gen5-names-real.test.ts`) and no generated file does. */
+export const CLASS_WORDS = 'res/trainers/classes/'
+
+/** Whether `path` is a file below the folder of class words, not above it and not beside it. */
+const inClassWords = (path: string): boolean =>
+  path.startsWith(CLASS_WORDS) && !path.split('/').includes('..')
+
 /** Reads one file of pokebw2 by its path inside the checkout. */
 export type Pokebw2Read = (path: string) => string
 
@@ -160,7 +169,7 @@ export function listedReader(
 ): Pokebw2Read {
   const listed = new Set(files)
   return (path) => {
-    if (!listed.has(path)) throw bw2Error(`${path} is not in POKEBW2_FILES`)
+    if (!listed.has(path) && !inClassWords(path)) throw bw2Error(`${path} is not in POKEBW2_FILES`)
     try {
       return readText(join(dir, path))
     } catch (error) {
@@ -177,7 +186,8 @@ type CheckoutState = 'none' | 'sparse' | 'full'
  * A full checkout stays as it is. */
 export function checkoutSteps(state: CheckoutState, dir: string): string[][] {
   const git = (...args: string[]) => ['-C', dir, ...args]
-  const sparse = git('sparse-checkout', 'set', '--no-cone', ...POKEBW2_FILES.map((p) => `/${p}`))
+  const patterns = [...POKEBW2_FILES, CLASS_WORDS].map((p) => `/${p}`)
+  const sparse = git('sparse-checkout', 'set', '--no-cone', ...patterns)
   if (state === 'full') return []
   if (state === 'sparse') return [sparse]
   return [

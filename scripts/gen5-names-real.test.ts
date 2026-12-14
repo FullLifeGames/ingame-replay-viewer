@@ -4,6 +4,7 @@
 // machine without it the spec skips. CI's log is public, so every assertion compares names and
 // truth values: a failure prints Showdown's names and pokebw2's constant names, never a number.
 import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { Generations } from '@pkmn/data'
 import { Dex } from '@pkmn/dex'
@@ -21,7 +22,10 @@ import {
   gen5Species,
   type NameKind,
 } from '../src/gen5/backend/names.ts'
-import type { FormNumbers, PkmNumbers } from '../src/gen5/bw2-numbers.ts'
+import type { Bw2Numbers, FormNumbers, PkmNumbers } from '../src/gen5/bw2-numbers.ts'
+import { classTitle, spelledClass } from '../src/gen5/trainer-class.ts'
+import { keyOf } from '../src/script/avatar-names.ts'
+import { CLASS_WORDS, listedReader } from './gen5-bw2-source.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FILE = GEN5_PATHS.bw2Json
@@ -34,6 +38,7 @@ it.runIf(Boolean(process.env.CI))('finds build/gen5/bw2.json under CI', () => {
 interface RealNumbers {
   pkm: PkmNumbers
   forms: FormNumbers
+  entry: Bw2Numbers['entry']
 }
 let cached: RealNumbers | undefined
 const file = (): RealNumbers => (cached ??= JSON.parse(readFileSync(FILE, 'utf8')) as RealNumbers)
@@ -150,5 +155,55 @@ describe.skipIf(!existsSync(FILE))("the maps on pokebw2's lists", () => {
     const atBase = formes.filter((name) => !formFails(forms, name) && gen5Form(forms, name) === 0)
     expect(atBase).toEqual([])
     expect(Object.keys(forms).filter((name) => !formes.includes(name))).toEqual([])
+  })
+})
+
+// Scene (#204): an avatar that is a number finds a class by the name Showdown's client gives it,
+// and the class's word in a visitor's list ("Wattson", not the player's "Model Magneton") has to be
+// the game's own for that class. The game's words come from the fetched files at run time; no word
+// of the game stands in the tree, and a failure names a class constant, never a word.
+const WORDS = join(GEN5_PATHS.pokebw2, CLASS_WORDS)
+
+/** The letters of a word alone: no accent, no space, no case. */
+const plain = (text: string): string => keyOf(text.normalize('NFD'))
+
+/** The game's own word for a class constant, from the fetched file of that class. */
+function wordOf(constant: string): string {
+  const read = listedReader(GEN5_PATHS.pokebw2)
+  const file = `${CLASS_WORDS}${constant.replace(/^TRAINER_CLASS_/, '').toLowerCase()}.json`
+  return (JSON.parse(read(file)) as { name: string }).name
+}
+
+/** The classes that a number of Showdown's client or Wattson's Gen 3 avatar finds. */
+function foundClasses(): string[] {
+  const { trainerClasses } = file().entry
+  const avatars = [...Array.from({ length: 400 }, (_, i) => String(i)), 'wattson-gen3']
+  const found = avatars.flatMap((avatar) => spelledClass(trainerClasses, avatar) ?? [])
+  return [...new Set(found)]
+}
+
+it.runIf(Boolean(process.env.CI))("finds pokebw2's class words under CI", () => {
+  expect(existsSync(WORDS), "pokebw2's folder of class words exists").toBe(true)
+})
+
+describe.skipIf(!existsSync(FILE) || !existsSync(WORDS))("the class words on pokebw2's own", () => {
+  it('give each class a number finds a title that holds the words of the game', () => {
+    const classes = foundClasses()
+    expect(classes.length > 100, 'the numbers of the library find over a hundred classes').toBe(
+      true,
+    )
+    const apart = classes.filter((name) => !plain(classTitle(name)).includes(plain(wordOf(name))))
+    expect(apart).toEqual([])
+  })
+
+  it('hold no class of the game that has no data', () => {
+    expect(foundClasses().filter((name) => name.includes('NO_DATA'))).toEqual([])
+  })
+
+  it("find Wattson's class by his Gen 3 avatar and by his number", () => {
+    const { trainerClasses } = file().entry
+    expect(spelledClass(trainerClasses, 'wattson-gen3')).toBe('TRAINER_CLASS_WATTSON')
+    expect(spelledClass(trainerClasses, '282')).toBe('TRAINER_CLASS_WATTSON')
+    expect(plain(wordOf('TRAINER_CLASS_WATTSON'))).toBe('wattson')
   })
 })
