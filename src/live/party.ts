@@ -3,9 +3,9 @@
 // Black 2 (#177) and Emerald (#192) follow it from the order at the start, and each backend checks
 // its own picks against the request.
 
-import type { BattleScript } from '../script/events'
-import { placeOf } from '../script/places'
-import type { Side } from '../script/types'
+import type { BattleScript } from '../script/events.ts'
+import { placeOf } from '../script/places.ts'
+import type { Side } from '../script/types.ts'
 
 /** BattleParty_Swap: a copy of `order` with the entries at `pos` and `slot` swapped. */
 export function sendInSwap(order: readonly number[], pos: number, slot: number): number[] {
