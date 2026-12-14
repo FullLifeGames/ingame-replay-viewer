@@ -8,14 +8,19 @@ import { type BackgroundInput, ZONE_FILES } from './gen5-bw2-backgrounds.ts'
 
 /** The rows of the invented background table, and the terrains each row lists. */
 const ROWS = 48
-const TERRAINS = 13
-/** The invented terrains: a path's, the grass, sand, water and snow, the tournament's, the two
- * towers' and the two that nothing names. */
+const TERRAINS = 18
+/** The invented terrains: a path's, the mixes' grounds', the tournament's, the two towers' and the
+ * two that nothing names. */
 const PATH = 9
 const GRASS = 11
 const SAND = 4
 const WATER = 10
 const SNOW = 8
+const RIPPLES = 16
+const SHORE = 13
+const EARTH = 17
+const ICE = 14
+const LEAVES = 15
 const TOURNAMENT = 2
 const TOWERS = [3, 7]
 const UNNAMED = [5, 12]
@@ -24,31 +29,47 @@ const MIX_TILES: Readonly<Record<number, string>> = {
   [SAND]: 'TILE_CLASS_SAND',
   [WATER]: 'TILE_CLASS_WATER',
   [SNOW]: 'TILE_CLASS_SNOW',
+  [RIPPLES]: 'TILE_CLASS_RIPPLE_WATER',
+  [SHORE]: 'TILE_CLASS_SPLASH_WATER',
+  [EARTH]: 'TILE_CLASS_PUDDLE',
+  [ICE]: 'TILE_CLASS_ICE',
+  [LEAVES]: 'TILE_CLASS_FALLEN_LEAVES',
 }
 /** The row of the zone at `at` in the set's order: one of its own, spread over the table. */
 const bgOf = (at: number) => (at * 11 + 13) % ROWS
 
 /** The invented mixes by zone: the terrain of the zone's own backdrop, the terrains that show it on
- * their own ground, and those whose ground turns with the season. The set's mixes are these. */
-const ALL = [GRASS, SAND, WATER, SNOW]
-const NO_SNOW = [GRASS, SAND, WATER]
-const MIXES: Readonly<Record<string, { home: number; on: number[]; turning?: number[] }>> = {
-  route_19: { home: PATH, on: ALL, turning: ALL },
-  castelia_city: { home: PATH, on: ALL },
-  aspertia_city: { home: GRASS, on: [SAND, WATER, SNOW], turning: ALL },
-  lostlorn_forest: { home: PATH, on: ALL },
+ * their own ground, and those whose ground turns with the season. Where `ring` stands, the earth
+ * shows the snow's ground. The set's mixes are these and no other. */
+interface ZoneMixes {
+  home: number
+  on: number[]
+  turning?: number[]
+  ring?: true
+}
+/** The grounds that every zone has, those that a cave and a gym have, and those of a route. */
+const COMMON = [RIPPLES, EARTH, ICE, LEAVES]
+const NO_SNOW = [GRASS, SAND, WATER, ...COMMON]
+const ALL = [...NO_SNOW, SNOW]
+const MIXES: Readonly<Record<string, ZoneMixes>> = {
+  route_19: { home: PATH, on: ALL, turning: ALL, ring: true },
+  castelia_city: { home: PATH, on: ALL, ring: true },
+  aspertia_city: { home: GRASS, on: ALL, turning: ALL, ring: true },
+  lostlorn_forest: { home: PATH, on: ALL, turning: [EARTH] },
   clay_tunnel: { home: PATH, on: NO_SNOW },
-  giant_chasm: { home: PATH, on: ALL, turning: [SNOW] },
-  undella_bay: { home: PATH, on: [GRASS] },
+  giant_chasm: { home: PATH, on: ALL, turning: [SNOW], ring: true },
+  undella_bay: { home: PATH, on: [GRASS, SHORE, ...COMMON], turning: [EARTH] },
   desert_resort: { home: PATH, on: NO_SNOW },
   castelia_city_gym: { home: PATH, on: NO_SNOW },
   mistralton_cave: { home: PATH, on: NO_SNOW },
 }
-/** The backdrops that the rows name, the film sets behind them, and the grounds. */
+/** The backdrops that the rows name, the film sets behind them, and the grounds: so many that no
+ * two rows whose specs swap a backdrop share a ground, and that the last row shows the gym's floor
+ * at none of its last terrains, from where a late season reads on into the film sets. */
 const NAMED = ROWS * TERRAINS
 const FILMS = 13
 const BACKDROPS = NAMED + FILMS
-const GROUNDS = 17
+const GROUNDS = 44
 /** The variants of the invented lists, and those that a film set has: its looks. */
 const VARIANTS = 12
 const LOOKS = [0, 2, 3, 4, 5]
@@ -82,18 +103,19 @@ const fieldAt = (r: number, t: number) => {
 }
 /** Row r's ground at terrain t: one that repeats, or one that turns with the season. */
 const stageAt = (r: number, t: number) => {
-  const turns = TURNING.indexOf(`${String(r)} ${String(t)}`)
-  return turns < 0 ? (r + t) % GROUNDS : GROUNDS + turns
+  const from = t === EARTH && MIX_ROWS.get(r)?.ring === true ? SNOW : t
+  const turns = TURNING.indexOf(`${String(r)} ${String(from)}`)
+  return turns < 0 ? (r + from) % GROUNDS : GROUNDS + turns
 }
 
 /** Row r of the background table. Behind its lists it holds more bytes, which a terrain past the
- * lists reads: the film sets as backdrops, and the gym's floor as their ground. */
+ * lists reads: the film sets as backdrops, and one list further the gym's floor as their ground. */
 const row = (r: number) => ({
   light: r % 3 !== 0,
-  seasonal: r % 4 === 1,
+  seasonal: r % 4 === 1 || MIX_ROWS.get(r)?.turning !== undefined,
   fields: Array.from({ length: TERRAINS }, (_, t) => fieldAt(r, t)),
   stages: Array.from({ length: TERRAINS }, (_, t) => stageAt(r, t)),
-  kite: Array.from({ length: 2 * FILMS }, (_, k) => (k < FILMS ? NAMED + k : FLOOR)),
+  kite: Array.from({ length: FILMS + TERRAINS }, (_, k) => (k < FILMS ? NAMED + k : FLOOR)),
 })
 
 /** The invented resources of a backdrop or a ground: a model, and an animation in one of two lists,

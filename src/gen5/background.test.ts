@@ -35,10 +35,11 @@ describe('backgroundOf', () => {
     expect(backgroundOf('gen2ou-2718267553')).toBe('ghetsis')
   })
 
-  // Scene: one replay lands on a mix, on the page and in the run script alike (#179).
+  // Scene: one replay lands on a mix, on the page and in the run script alike (#179, #204).
   it('gives a replay the mix its ID picks', () => {
-    expect(backgroundOf('gen5ou-10')).toBe('undella_bay_grass')
-    expect(backgroundOf('gen5ou-37')).toBe('giant_chasm_winter_snow')
+    expect(backgroundOf('gen5ou-10')).toBe('undella_bay_leaves')
+    expect(backgroundOf('gen5ou-37')).toBe('giant_chasm_ice')
+    expect(backgroundOf('gen5ou-49')).toBe('giant_chasm_winter_snow')
   })
 
   // Scene: a walk over invented IDs reaches every background of the set.
@@ -66,7 +67,7 @@ describe('BACKGROUNDS', () => {
     expect(BACKGROUNDS).toEqual(PLACES.flat())
     expect(new Set(BACKGROUNDS).size).toBe(BACKGROUNDS.length)
     expect(PLACES).toHaveLength(32)
-    expect(BACKGROUNDS).toHaveLength(121)
+    expect(BACKGROUNDS).toHaveLength(188)
     expect(BACKGROUNDS).toEqual(
       expect.arrayContaining([
         'route_19',
@@ -94,7 +95,7 @@ describe('the mixes', () => {
 
   it("each stand in their base's place, after the place's own looks", () => {
     const mixes = BACKGROUNDS.filter((name) => mixGround(name) !== undefined)
-    expect(mixes).toHaveLength(40)
+    expect(mixes).toHaveLength(107)
     for (const looks of PLACES as readonly (readonly string[])[]) {
       const first = looks.findIndex((name) => mixGround(name) !== undefined)
       const own = first < 0 ? looks : looks.slice(0, first)
@@ -110,6 +111,11 @@ describe('the mixes', () => {
     expect(mixGround('route_19_summer_water')).toBe('water')
     expect(mixGround('castelia_city_gym_sand')).toBe('sand')
     expect(mixGround('undella_bay_grass')).toBe('grass')
+    expect(mixGround('route_19_summer_ripples')).toBe('ripples')
+    expect(mixGround('undella_bay_shore')).toBe('shore')
+    expect(mixGround('lostlorn_forest_winter_earth')).toBe('earth')
+    expect(mixGround('castelia_city_gym_ice')).toBe('ice')
+    expect(mixGround('aspertia_city_autumn_leaves')).toBe('leaves')
     expect(mixGround('route_19_winter')).toBeUndefined()
     expect(mixGround('studio_5_1')).toBeUndefined()
     expect(mixGround('grassland')).toBeUndefined()
