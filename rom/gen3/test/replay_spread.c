@@ -144,3 +144,101 @@ DOUBLE_BATTLE_TEST("Replay: engine: a spread move says a Focus Sash and a berry 
         MESSAGE("The opposing Raichu's Shuca Berry lessened the damage it took!");
     }
 }
+
+// The scene of #203: two knock-outs, the first with a neutral hit and so no line, the second with
+// its own effectiveness line. The game says that line after the first one's faint.
+DOUBLE_BATTLE_TEST("Replay: engine: two knock-outs by a spread move say the second one's effectiveness after the first one's faint")
+{
+    GIVEN
+    {
+        ASSUME(GetMoveTarget(MOVE_EARTHQUAKE) == TARGET_FOES_AND_ALLY);
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_SKARMORY);
+        OPPONENT(SPECIES_WYNAUT) { HP(1); }
+        OPPONENT(SPECIES_PIKACHU) { HP(1); }
+    }
+    WHEN
+    {
+        TURN { MOVE(playerLeft, MOVE_EARTHQUAKE); }
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EARTHQUAKE, playerLeft);
+        HP_BAR(opponentLeft);
+        HP_BAR(opponentRight);
+        MESSAGE("The opposing Wynaut fainted!");
+        MESSAGE("It's super effective on the opposing Pikachu!");
+        MESSAGE("The opposing Pikachu fainted!");
+    }
+}
+
+// The targets not hit say so before the animation, a step at a time (`CancelerTargetFailure`): the
+// protected foe first, then the ally that the move does not affect, whatever slot each one has.
+DOUBLE_BATTLE_TEST("Replay: engine: a spread move tells a protected foe before an ally it does not affect")
+{
+    GIVEN
+    {
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_SKARMORY);
+        OPPONENT(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_TANGELA);
+    }
+    WHEN
+    {
+        TURN { MOVE(opponentLeft, MOVE_PROTECT); MOVE(playerLeft, MOVE_EARTHQUAKE); }
+    }
+    SCENE
+    {
+        MESSAGE("Wobbuffet used Earthquake!");
+        MESSAGE("The opposing Wynaut protected itself!");
+        MESSAGE("It doesn't affect Skarmory…");
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EARTHQUAKE, playerLeft);
+        HP_BAR(opponentRight);
+    }
+}
+
+// An ability that absorbs the move comes after Protect, though it stands on the left.
+DOUBLE_BATTLE_TEST("Replay: engine: a spread move tells a protected foe before a foe that absorbs it")
+{
+    GIVEN
+    {
+        ASSUME(GetMoveType(MOVE_SURF) == TYPE_WATER);
+        ASSUME(GetMoveTarget(MOVE_SURF) == TARGET_FOES_AND_ALLY);
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_POLIWAG) { Ability(ABILITY_WATER_ABSORB); HP(1); MaxHP(100); }
+        OPPONENT(SPECIES_WYNAUT);
+    }
+    WHEN
+    {
+        TURN { MOVE(opponentRight, MOVE_PROTECT); MOVE(playerLeft, MOVE_SURF); }
+    }
+    SCENE
+    {
+        MESSAGE("The opposing Wynaut protected itself!");
+        ABILITY_POPUP(opponentLeft, ABILITY_WATER_ABSORB);
+        MESSAGE("The opposing Poliwag had its HP restored.");
+    }
+}
+
+// A miss comes after Protect, though the missed foe stands on the left.
+DOUBLE_BATTLE_TEST("Replay: engine: a spread move tells a protected foe before a foe it misses")
+{
+    GIVEN
+    {
+        ASSUME(GetMoveTarget(MOVE_BLIZZARD) == TARGET_BOTH);
+        PLAYER(SPECIES_WOBBUFFET);
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_PIKACHU);
+        OPPONENT(SPECIES_WYNAUT);
+    }
+    WHEN
+    {
+        TURN { MOVE(opponentRight, MOVE_PROTECT); MOVE(playerLeft, MOVE_BLIZZARD, hit: FALSE); }
+    }
+    SCENE
+    {
+        MESSAGE("The opposing Wynaut protected itself!");
+        MESSAGE("The opposing Pikachu avoided the attack!");
+    }
+}

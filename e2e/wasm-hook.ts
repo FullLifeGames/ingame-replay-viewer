@@ -28,6 +28,7 @@ import {
 import { startAccount } from '../scripts/web-sched.ts'
 import { WASM_FILES } from '../src/web/wasm/files.ts'
 import { GBA_FRAMES_PER_SECOND, MIXER_RATE } from '../src/web/wasm/protocol.ts'
+import { takeAsks } from './asks.ts'
 
 /** The user's US Emerald, found by the build's rule. */
 export const DUMP = readPreflightInput(process.env, loadBuildConfig().baseRom.sha1).baseRomPath
@@ -159,9 +160,10 @@ export const finished = (page: Page, timeout: number): Promise<Status> =>
 
 /**
  * Over `ms` of a running game: frames per second, and left and right pairs per second that went
- * into the audio ring and out to the worklet, each against the mixer's rate.
+ * into the audio ring and out to the worklet, each against the mixer's rate. A page under load reads
+ * both ends at free moments, so the pace gate goes by the page's asks and not by these frames.
  */
-export async function rate(page: Page, ms: number) {
+async function rate(page: Page, ms: number) {
   const before = (await status(page)) as Status
   await page.waitForTimeout(ms)
   const after = (await status(page)) as Status
@@ -189,10 +191,10 @@ export const report = (numbers: Record<string, number | string>): void => {
 type Measured = Awaited<ReturnType<typeof rate>>
 
 /**
- * The tick rule's pace at `factor` times the game's own, judged with the game worker's account
- * over the window and the window's load per core (scripts/web-pace.ts), and the sound written
- * into the ring at the mixer's rate: at 2x the worker filters twice the frames and keeps one pair
- * of each two, so the ring fills as fast as at 1x.
+ * The pace of the page and its game, judged by the page's asks in the window with the game worker's
+ * account and the load per core (scripts/web-pace.ts), and the sound written into the ring at the
+ * mixer's rate: at 2x the worker filters twice the frames and keeps one pair of each two, so the
+ * ring fills as fast as at 1x.
  */
 function expectPace({ rms }: Measured, pace: PaceVerdict, sound: SoundVerdict): void {
   expect(pace.passes, pace.line).toBe(true)
@@ -202,7 +204,8 @@ function expectPace({ rms }: Measured, pace: PaceVerdict, sound: SoundVerdict): 
 
 /**
  * 2 s after a start or a switch, the next 5 s of `stream` against `factor`, reported as `speed`
- * with the pace's verdict and the load the window saw.
+ * with the pace's verdict and the load the window saw. The page's asks come from watchAsks
+ * (asks.ts), which the test calls before it opens the page.
  */
 export async function measure(
   page: Page,
@@ -213,15 +216,18 @@ export async function measure(
   await page.waitForTimeout(2_000)
   const loadBefore = readLoad()
   const endAccount = startAccount()
+  await takeAsks(page)
   const measured = await rate(page, 5_000)
+  const { asks, now } = await takeAsks(page)
   const account = endAccount()
   const loadPerCore = windowLoad([loadBefore, readLoad()])
   const { paced, written, read, played, rms } = measured
   const ratio = paced / GBA_FRAMES_PER_SECOND / factor
-  const pace = judgePace({ ratio, loadPerCore, account })
+  const window = now - (asks[0]?.at ?? now)
+  const pace = judgePace({ asks, window, factor, loadPerCore, account })
   const sound = judgeSound({ written, ratio })
   const lines = { pace: pace.line, sound: sound.line }
-  report({ stream, speed, paced, written, read, played, rms, ...lines, loadPerCore, ...account })
+  report({ stream, speed, ratio, written, read, played, rms, ...lines, loadPerCore, ...account })
   expectPace(measured, pace, sound)
   return measured
 }

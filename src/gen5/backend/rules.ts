@@ -15,11 +15,13 @@ import {
 import { tie, won } from '../../script/end-words.ts'
 import type { ScriptEvent } from '../../script/events.ts'
 import { logLine } from '../../script/lines.ts'
+import { fieldEffectOf } from './field-effects.ts'
 import { type Gen5Fallback, lineFallback, unplayedFallbacks } from './fallbacks.ts'
 import { olderCantDetail, olderStartDetail } from './older.ts'
 
 /** What becomes of an event. `park`: the park shows it (#106). `game`: the game shows it itself.
- * `boundary`: it parts the blocks. `play`: the writer plays it where its Pokémon stand in place
+ * `boundary`: it parts the blocks, and the check of the turn that ended goes out at it
+ * (turn-check.ts). `play`: the writer plays it where its Pokémon stand in place
  * (moves.ts), a switch-in as its switch, drag or send-in (switches.ts), a faint as the server's
  * faint (faints.ts), an effect by its module (effects.ts), and a charge skip (charge.ts).
  * `unplayed`: Black 2 does not play it yet. `print`: Black 2 has no line for it, and `text`
@@ -118,12 +120,12 @@ const RULES = {
   // Only Gen 7 logs the Z-Move lines (#131), and the Gen 5 backend plays Gen 1 to 5 alone.
   zPower: unplayed,
   zBroken: unplayed,
-  // Only Gen 6 and later log the terrains (#131).
-  fieldStart: unplayed,
-  fieldEnd: unplayed,
-  // Only a double logs these (#157). The replay refuses Ally Switch's swap by name before any
-  // block (replay.ts, #167); a Pledge move's wait and combination move no Pokémon.
-  swap: unplayed,
+  // Only Gen 6 and later log the terrains (#131); the rooms and Gravity play (field-effects.ts, #202).
+  fieldStart: (event) => (fieldEffectOf(event) === undefined ? unplayed() : PLAY),
+  fieldEnd: (event) => (fieldEffectOf(event) === undefined ? unplayed() : PLAY),
+  // Only a double logs these (#157). Ally Switch's swap plays (ally-switch.ts, #202); a Pledge
+  // move's wait and combination move no Pokémon.
+  swap: play,
   waiting: unplayed,
   combine: unplayed,
 } satisfies { readonly [K in ScriptEvent['kind']]: Rule<K> }

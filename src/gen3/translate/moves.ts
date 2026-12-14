@@ -48,6 +48,7 @@ import { afterHitTurn, hide, showBeforeMove } from './hidden'
 import { startMove } from './hits'
 import { sayFlung } from './items'
 import { sayAhead } from './effects'
+import { playGemsAhead } from './gems'
 import { leadsIntoForm } from './lasting-forms'
 import { eventsOfMove, moveInHand } from './move-events'
 import { proteanBeforeMove } from './protean'
@@ -193,6 +194,7 @@ function animate(
   const animTurn = animTurnOf(event, events, ctx)
   sayFlung(event.user, events, ctx)
   sayAhead(events, ctx)
+  if (!ctx.spreads.has(event)) playGemsAhead(event.user, events, ctx)
   showBeforeMove(event, animTurn, ctx)
   return playMove({ ...event, ...animatedMove(event, ctx) }, aimOf(event, ctx), animTurn, ctx)
 }

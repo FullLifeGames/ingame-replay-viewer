@@ -188,12 +188,43 @@ bool32 Replay_RedrawHealthbox(u32 battler, u32 step)
     return TRUE;
 }
 
-// The animation of each FORM_CHANGE look but REPLAY_FORM_LOOK_NONE.
-static const u16 sFormChangeAnims[] =
+// The rest of a change whose animation hides every healthbox and shows them at its end
+// (LaunchBattleAnimation, Cmd_end in battle_anim.c): the Mega Evolution, and the Primal Reversion,
+// Ultra Burst and Power Construct (#203). The caller sets the species on step 0. The ROM redraws
+// the box before the animation (#198): the frame that redraws it is the one that hides them all,
+// and they come back with the new form's box drawn. A redraw that hides the box for a frame after
+// the animation would show the old box first. The module redraws in place after the animation, as
+// the game does.
+static bool32 ChangeWithBoxesHidden(u32 battler, u32 species, u32 anim, u32 step)
 {
-    [REPLAY_FORM_LOOK_CHANGE]   = B_ANIM_FORM_CHANGE,
-    [REPLAY_FORM_LOOK_DISGUISE] = B_ANIM_FORM_CHANGE_DISGUISE,
+    if (step < REPLAY_REDRAW_STEPS)
+    {
+#ifndef IRV_WASM
+        if (!Replay_RedrawHealthbox(battler, step))
+            return FALSE;
+#endif
+        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, anim, 0);
+        MarkBattlerForControllerExec(battler);
+        return FALSE;
+    }
+    ShowFormSprite(battler, species);
+#ifdef IRV_WASM
+    Replay_RedrawHealthbox(battler, 0);
+#endif
+    return TRUE;
+}
+
+// The animation of each FORM_CHANGE look but REPLAY_FORM_LOOK_NONE, and whether it hides the boxes.
+static const struct { u8 anim; bool8 hidesBoxes; } sFormChangeLooks[] =
+{
+    [REPLAY_FORM_LOOK_CHANGE]          = { B_ANIM_FORM_CHANGE,          FALSE },
+    [REPLAY_FORM_LOOK_DISGUISE]        = { B_ANIM_FORM_CHANGE_DISGUISE, FALSE },
+    [REPLAY_FORM_LOOK_PRIMAL]          = { B_ANIM_PRIMAL_REVERSION,     TRUE },
+    [REPLAY_FORM_LOOK_ULTRA_BURST]     = { B_ANIM_ULTRA_BURST,          TRUE },
+    [REPLAY_FORM_LOOK_POWER_CONSTRUCT] = { B_ANIM_POWER_CONSTRUCT,      TRUE },
 };
+
+STATIC_ASSERT(ARRAY_COUNT(sFormChangeLooks) == REPLAY_FORM_LOOK_POWER_CONSTRUCT + 1, ReplayFormLooksCoverTheFormat);
 
 // FORM_CHANGE: the side's mon takes another form, as BattleScript_BattlerFormChangeWithString
 // changes it between the ability pop-up and STRINGID_PKMNTRANSFORMED, which come as ABILITY and
@@ -203,6 +234,11 @@ static const u16 sFormChangeAnims[] =
 // (Palafin's Zero to Hero). A switch brings the form of the team table back
 // (Replay_PutMonOnField), unless the change is lasting (#171): then the party slot keeps it. The
 // healthbox follows the animation, in the ROM a frame later and redrawn while it is hidden.
+// The Primal Reversion, Ultra Burst and Power Construct (#203) take the healthbox as MEGA_EVOLVE
+// does. A Primal's box shows Omega or Alpha in place of "Lv" for its species alone
+// (IsBattlerPrimalReverted), with a palette the game loads at the first turn's events, so the look
+// loads it as TERA does. Ultra Burst's orb starts at gBattlerAttacker and not at the animation's
+// battler (AnimSuperpowerOrb), so the look sets it as TryActivateGimmick does.
 bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -216,7 +252,16 @@ bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
             Replay_KeepForm(battler, species);
         if (look == REPLAY_FORM_LOOK_NONE)
             return TRUE;
-        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, sFormChangeAnims[look], 0);
+        if (look == REPLAY_FORM_LOOK_PRIMAL)
+            LoadIndicatorSpritesGfx();
+        if (look == REPLAY_FORM_LOOK_ULTRA_BURST)
+            gBattlerAttacker = battler;
+    }
+    if (sFormChangeLooks[look].hidesBoxes)
+        return ChangeWithBoxesHidden(battler, species, sFormChangeLooks[look].anim, step);
+    if (step == 0)
+    {
+        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, sFormChangeLooks[look].anim, 0);
         MarkBattlerForControllerExec(battler);
         return FALSE;
     }
@@ -268,12 +313,8 @@ bool32 Replay_OpTera(const volatile u8 *operands, u32 step)
 // MEGA_EVOLVE loads them as TERA does. Then come B_ANIM_MEGA_EVOLUTION, between the two halves of
 // a form change, and the healthbox redraw, which shows the Mega mark in place of "Lv"
 // (UpdateLvlInHealthbox). Behind a substitute the animation plays nothing, as in the game
-// (TryHandleLaunchBattleTableAnimation).
-// The animation hides every healthbox and shows them at its end (LaunchBattleAnimation,
-// Cmd_end in battle_anim.c). So the ROM redraws the box before the animation (#198): the frame that
-// redraws it is the one that hides them all, and they come back with the Mega's box drawn. A redraw
-// that hides the box for a frame after the animation would show the old box first. The module
-// redraws in place after the animation, as the game does.
+// (TryHandleLaunchBattleTableAnimation). The ROM redraws the box before the animation
+// (ChangeWithBoxesHidden).
 bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -285,21 +326,7 @@ bool32 Replay_OpMegaEvolve(const volatile u8 *operands, u32 step)
         SetActiveGimmick(battler, GIMMICK_MEGA);
         LoadIndicatorSpritesGfx();
     }
-    if (step < REPLAY_REDRAW_STEPS)
-    {
-#ifndef IRV_WASM
-        if (!Replay_RedrawHealthbox(battler, step))
-            return FALSE;
-#endif
-        BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_MEGA_EVOLUTION, 0);
-        MarkBattlerForControllerExec(battler);
-        return FALSE;
-    }
-    ShowFormSprite(battler, species);
-#ifdef IRV_WASM
-    Replay_RedrawHealthbox(battler, 0);
-#endif
-    return TRUE;
+    return ChangeWithBoxesHidden(battler, species, B_ANIM_MEGA_EVOLUTION, step);
 }
 
 // Z_POWER: the side's mon gathers its Z-Power. ActivateZMove (battle_z_move.c) gives its party slot

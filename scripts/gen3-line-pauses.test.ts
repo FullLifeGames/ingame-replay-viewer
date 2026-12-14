@@ -2,7 +2,8 @@
 // line-pause.ts names a battle script of battle_scripts_1.s and the instruction that prints its
 // line, and the command right before that instruction is `pause B_WAIT_TIME_<wait>`. Yawn's end
 // pauses the same way through `BattleScript_TerrainPrevents`. High Jump Kick's crash
-// (`BattleScript_RecoilIfMiss`) has no pause before its line, and the stream writes none. The file
+// (`BattleScript_RecoilIfMiss`) has no pause before its line, and the stream writes none. Between
+// the pause and the line of a block by Protect's family stands the shield (#203). The file
 // is read in place and nothing of it is written anywhere; the tree's block skips without the tree.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -13,6 +14,7 @@ import { WAIT } from '../src/gen3/stream/format.ts'
 import {
   LINE_PAUSES,
   type LinePause,
+  SHIELD_BLOCK,
   UNPAUSED_LINES,
   YAWN_END_BLOCK,
 } from '../src/gen3/translate/line-pause.ts'
@@ -94,6 +96,16 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))('the pause before a line (pinned tree
 
   it("pauses short before the line of Yawn's end through a terrain", () => {
     expect(pauseBeforePrint(source, YAWN_END_BLOCK.script, YAWN_END_BLOCK.print)).toBe('short')
+  })
+
+  it("plays the shield between the pause and the line of a block by Protect's family", () => {
+    const { script: label, wait, animation, print } = SHIELD_BLOCK
+    expect(commandsOf(source, label)?.slice(0, 4)).toEqual([
+      `pause B_WAIT_TIME_${wait.toUpperCase()}`,
+      `playanimation BS_SCRIPTING, ${animation}`,
+      'waitanimation',
+      print,
+    ])
   })
 
   it('fails a row of a longer wait and a row for the crash, so a mutant of the table shows', () => {

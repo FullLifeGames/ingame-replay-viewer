@@ -15,6 +15,10 @@ const NO_EFFECT = 'no effect named'
 /** The tags whose third field names what ends, which comes before what ended it (`[from]`). */
 const END_TAGS: ReadonlySet<string> = new Set(['-end', '-sideend', '-fieldend'])
 
+/** The tags of a field effect, which have no side or Pokémon: their second field names the effect
+ * (`move: Trick Room`). */
+const FIELD_TAGS: ReadonlySet<string> = new Set(['-fieldstart', '-fieldend', '-fieldactivate'])
+
 /** The tags whose third field names a stat, no effect. */
 const STAT_TAGS: ReadonlySet<string> = new Set(['-boost', '-unboost', '-setboost'])
 
@@ -29,8 +33,9 @@ function namedBy(tag: string, field: string | undefined, from: string | undefine
  * line names what called it, else its move. */
 function ownEffect(line: LogLine | undefined): string | undefined {
   if (line === undefined) return undefined
-  const [tag, , field] = line.args as readonly (string | undefined)[]
+  const [tag, second, third] = line.args as readonly (string | undefined)[]
   if (tag === undefined || !(tag === 'move' || tag.startsWith('-'))) return undefined
+  const field = FIELD_TAGS.has(tag) ? second : third
   const named = namedBy(tag, field, 'from' in line.kwArgs ? line.kwArgs.from : undefined)
   return named === undefined || /^\d|^$/.test(named) ? undefined : Protocol.parseEffect(named).name
 }

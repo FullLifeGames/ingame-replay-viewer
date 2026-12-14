@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import { REPLAYS as TEST_REPLAYS, replayScript } from '../../script/testing.ts'
 import { blockRoom } from '../adapter.ts'
-import { packCommands } from '../server-cmd.ts'
+import { packCommands, type ServerCommand } from '../server-cmd.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
 import { notShown } from './not-shown.ts'
 import { olderCantDetail, olderStartDetail } from './older.ts'
@@ -105,10 +105,14 @@ function listedOf(fallbacks: readonly Gen5Fallback[]): Map<string, number> {
   return listed
 }
 
+const isTurnCheck = ({ command }: ServerCommand) => command === 'SC_OP_CONDITION_TURN_CHECK'
+
 /** Where each event of the script stands: shown without a block, in a block, listed. */
 function placesOf(script: BattleScript, replay: Gen5Replay) {
   const listed = listedOf(replay.fallbacks)
-  const inBlocks = new Set(replay.blocks.flatMap((block) => block.lines))
+  // The turn check of the conditions (#202) shows nothing, so a turn's line stays shown by the turn.
+  const showing = replay.blocks.filter(({ commands }) => !commands.every(isTurnCheck))
+  const inBlocks = new Set(showing.flatMap((block) => block.lines))
   const firstTurn = script.events.findIndex((event) => event.kind === 'turn')
   return script.events.map((event, i) => ({
     event,

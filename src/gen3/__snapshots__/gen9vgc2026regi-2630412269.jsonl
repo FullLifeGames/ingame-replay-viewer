@@ -1,4 +1,4 @@
-{"length":3129,"crc32":"17562667","battleType":"double","trainers":{"near":{"name":"normalizer1111","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"SecretOrg09","trainerPic":142,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Calyrex"},{"species":36,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Clefable"},{"species":547,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":591,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Amoonguss"},{"species":1228,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":131,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Lapras"}],"far":[{"species":730,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Primarina"},{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"YEEEHAWWW"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Kyogre"},{"species":1411,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Sinistcha"},{"species":1425,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Archaludon"},{"species":454,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Toxicroak"}]}}
+{"length":3177,"crc32":"46a8494f","battleType":"double","trainers":{"near":{"name":"normalizer1111","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"SecretOrg09","trainerPic":142,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Calyrex"},{"species":36,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Clefable"},{"species":547,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":591,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Amoonguss"},{"species":1228,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":131,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Lapras"}],"far":[{"species":730,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Primarina"},{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"YEEEHAWWW"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Kyogre"},{"species":1411,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Sinistcha"},{"species":1425,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Archaludon"},{"species":454,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Toxicroak"}]}}
 {"line":40,"op":"intro"}
 {"line":40,"op":"print","text":"You are challenged by SecretOrg09!"}
 {"line":43,"op":"print","text":"SecretOrg09 sent out YEEEHAWWW and Toxicroak!"}
@@ -19,9 +19,15 @@
 {"line":52,"op":"move","user":"nearRight","target":"nearRight","move":182,"animTurn":0}
 {"line":53,"op":"print","text":"Amoonguss protected itself!"}
 {"line":54,"op":"print","text":"The opposing Toxicroak used Fake Out!"}
+{"line":55,"op":"pause","wait":"short","lead":0}
+{"line":55,"op":"anim","side":"nearRight","anim":"protectedItself"}
 {"line":55,"op":"print","text":"Amoonguss protected itself!"}
 {"line":56,"op":"print","text":"The opposing YEEEHAWWW used Astral Barrage!"}
+{"line":57,"op":"pause","wait":"short","lead":0}
+{"line":57,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":57,"op":"print","text":"Whimsicott protected itself!"}
+{"line":58,"op":"pause","wait":"short","lead":0}
+{"line":58,"op":"anim","side":"nearRight","anim":"protectedItself"}
 {"line":58,"op":"print","text":"Amoonguss protected itself!"}
 {"line":61,"op":"turn","number":2}
 {"line":64,"op":"print","text":"SecretOrg09 withdrew Toxicroak!"}
@@ -69,6 +75,8 @@
 {"line":84,"op":"print","text":"The opposing YEEEHAWWW is fast asleep."}
 {"line":84,"op":"anim","side":"far","anim":"statusSlp"}
 {"line":85,"op":"print","text":"The opposing Kyogre used Icy Wind!"}
+{"line":86,"op":"pause","wait":"short","lead":0}
+{"line":86,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":86,"op":"print","text":"Whimsicott protected itself!"}
 {"line":85,"op":"move","user":"farRight","target":"near","move":196,"animTurn":0}
 {"line":88,"op":"hit","side":"nearRight","effectiveness":"resisted"}
@@ -124,6 +132,8 @@
 {"line":120,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":121,"op":"print","text":"Amoonguss protected itself!"}
 {"line":122,"op":"print","text":"The opposing YEEEHAWWW used Astral Barrage!"}
+{"line":123,"op":"pause","wait":"short","lead":0}
+{"line":123,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":123,"op":"print","text":"Amoonguss protected itself!"}
 {"line":122,"op":"move","user":"far","target":"near","move":753,"animTurn":0}
 {"line":124,"op":"hit","side":"nearRight","effectiveness":"normal"}
@@ -135,6 +145,8 @@
 {"line":127,"op":"print","text":"The opposing YEEEHAWWW's Sp. Atk rose!"}
 {"line":126,"op":"ability","side":"far","ability":265,"show":false}
 {"line":128,"op":"print","text":"The opposing Kyogre used Icy Wind!"}
+{"line":129,"op":"pause","wait":"short","lead":0}
+{"line":129,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":129,"op":"print","text":"Amoonguss protected itself!"}
 {"line":131,"op":"print","text":"Rain continues to fall."}
 {"line":131,"op":"anim","side":"near","anim":"rainContinues"}

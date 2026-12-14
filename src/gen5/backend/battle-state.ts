@@ -10,7 +10,8 @@
 // (#177). A status stays with the game's Pokémon through a switch, so the
 // state keeps the one that the log's events gave it. A send-in takes it to the log's where that
 // differs: a disguise can have left another (#159), and Gen 1 and 2 turn bad poison into poison
-// on a switch (#162).
+// on a switch (#162). The state also keeps whose SC_FAINT went out, as the server's `faintRecorded`
+// does, by mon ID: the record stays with the Pokémon wherever it stands (#202).
 // Pure: the clients and mon IDs come from build/gen5/bw2.json's `battle`.
 import type { StatusName } from '@pkmn/data'
 
@@ -72,6 +73,10 @@ export interface BattleState {
   targetOf(ref: PlacedRef): PokemonRef
   /** Follows a switch-in after the leads; throws by name where the game's party cannot. */
   sendIn(event: EventOf<'switchIn'>): SendIn
+  /** Follows the commands that one event writes: an SC_FAINT fells the Pokémon it names. */
+  sent(commands: readonly ServerCommand[]): void
+  /** Whether the SC_FAINT of the game's Pokémon for `ref` went out since it last came in. */
+  fallen(ref: PokemonRef): boolean
   /** Follows an event that names a Pokémon. After a faint its HP is 0, and it stays in place until
    * the next send-in. After a disguise's end the real Pokémon plays as the disguise's until it
    * leaves. A status and its cure change the one the game holds, any other event nothing. */
@@ -152,6 +157,24 @@ function gameHps(party: PartyState, parties: PartyStart) {
   }
 }
 
+/** The Pokémon whose SC_FAINT went out, by mon ID (the server's `faintRecorded`), until one comes
+ * in again. */
+function gameFallen() {
+  const held = new Set<number | undefined>()
+  return {
+    sent: (commands: readonly ServerCommand[]): void => {
+      for (const { command, args } of commands) if (command === 'SC_FAINT') held.add(args[0])
+    },
+    has: (monId: number) => held.has(monId),
+    back: (monId: number) => held.delete(monId),
+  }
+}
+
+/** Refuses the Pokémon `name`, which log line `line` names and the game does not hold in place. */
+function refuseOffPlace(name: string, line: number): never {
+  throw new Error(`${logLine(line)}: the log names ${name}, which the game does not hold in place`)
+}
+
 /** The Pokémon in place with HP left, in the order BtlFlowMonIter walks them: by client, then by
  * position index in the client. */
 function standingOf(
@@ -186,6 +209,7 @@ export function battleState(
   const party = partyState(script, start, frontCount(setup))
   const hps = gameHps(party, parties)
   const statuses = gameStatuses(party, frontCount(setup))
+  const fell = gameFallen()
   const monIdAt = (ref: PokemonRef) =>
     monIdOf(battle.monIds, clientOf(setup, ref.side), partySlot(start, ref))
   const monIdOfRef = (ref: PokemonRef) => monIdAt(party.gameRef(ref))
@@ -198,24 +222,22 @@ export function battleState(
   return {
     inPlace,
     monIdOf: monIdOfRef,
-    placed(ref, line) {
-      const place = inPlace(ref)
-      if (place !== undefined) return place
-      throw new Error(
-        `${logLine(line)}: the log names ${speciesOf(script, ref)}, which the game does not hold in place`,
-      )
-    },
+    placed: (ref, line) => inPlace(ref) ?? refuseOffPlace(speciesOf(script, ref), line),
     targetOf: (ref) => party.targetOf(ref),
     sendIn(event) {
       const { slot, index, out } = party.sendIn(event)
+      // The Pokémon in whose likeness a Zoroark fainted comes in under the mon ID that fell.
+      fell.back(monIdAt(event.who))
       const client = clientOf(setup, event.who.side)
-      return out === undefined
-        ? { client, slot, index }
-        : { client, slot, index, out: { ...placeOf(out, index), ref: out } }
+      const back = out && { ...placeOf(out, index), ref: out }
+      return { client, slot, index, ...(back && { out: back }) }
     },
+    sent: fell.sent,
+    fallen: (ref) => fell.has(monIdOfRef(ref)),
     follow(event) {
       statuses.follow(event)
       if (event.kind === 'replace') party.alias(event)
+      if (event.kind === 'swap') party.swap(event.who.side)
       if (event.kind !== 'faint') return
       party.faint(event.who)
       hps.faint(event.who)

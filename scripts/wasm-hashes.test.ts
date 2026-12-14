@@ -17,6 +17,7 @@ import {
   startBaseline,
   writeHashes,
 } from './wasm-hashes.ts'
+import { REPO_DIR } from './rom-paths.ts'
 
 const scratch = mkdtempSync(join(tmpdir(), 'irv-hashes-'))
 afterAll(() => {
@@ -271,5 +272,21 @@ describe('the baseline around the runs', () => {
       problems: [],
     })
     expect(existsSync(join(out, 'baseline'))).toBe(false)
+  })
+
+  it('plays a lane’s stream with --stream and --scenes, as rom:shots does (#201)', () => {
+    const file = join(REPO_DIR, 'build', 'rom', 'lane', 'x.jsonl')
+    expect(parseRunArgs(['--stream', file, '--scenes', '994052'])).toEqual({
+      mode: 'plain',
+      names: [],
+      lane: { file, scenes: '994052' },
+    })
+    expect(parseRunArgs(['hand-made', '--stream', file]).lane).toEqual({ file, scenes: undefined })
+    expect(parseRunArgs(['hand-made']).lane).toBeUndefined()
+  })
+
+  it('refuses --scenes without a stream and a stream outside build/', () => {
+    expect(() => parseRunArgs(['--scenes', '994052'])).toThrow(/--stream <file\.jsonl>/)
+    expect(() => parseRunArgs(['--stream', join(REPO_DIR, 'x.jsonl')])).toThrow(/outside/)
   })
 })

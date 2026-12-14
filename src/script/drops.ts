@@ -54,6 +54,9 @@ const REASONS: Partial<Record<Protocol.ArgName, DropReason>> = {
   '|custom|': 'format',
   // The client keeps the volatile; the next turn's `|cant|…|recharge` says it.
   '|-mustrecharge|': 'state',
+  // The `detailschange` right before says the change, which plays at that line (#203).
+  '|-primal|': 'state',
+  '|-burst|': 'state',
 }
 
 /**

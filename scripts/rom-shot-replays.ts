@@ -4,6 +4,12 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { REPO_DIR } from './rom-paths.ts'
+import { SEND_OUTS } from './wasm-sendouts-name.ts'
+
+export const HAND_MADE = 'hand-made'
+export const TWO_TURN = 'two-turn'
+/** The streams our own files write, by the names rom:shots and wasm:run take. */
+export const OWN_STREAMS: readonly string[] = [HAND_MADE, SEND_OUTS, TWO_TURN]
 
 export const REPLAY_DIR = join(REPO_DIR, 'test', 'fixtures', 'replays')
 
@@ -28,10 +34,14 @@ export function replayFile(id: string, files: readonly string[] = replayNames())
   return file
 }
 
-/** The named streams, then every test replay not named among them (wasm:run --all, #66). */
+/**
+ * The named streams, then our own streams and every test replay not named among them (wasm:run
+ * --all, #66, #201): a stream named comes first and plays once.
+ */
 export function withEveryTestReplay(
   names: readonly string[],
   files: readonly string[] = replayNames(),
 ): string[] {
-  return [...names, ...testReplayIds(files).filter((id) => !names.includes(id))]
+  const rest = [...OWN_STREAMS, ...testReplayIds(files)]
+  return [...names, ...rest.filter((name) => !names.includes(name))]
 }

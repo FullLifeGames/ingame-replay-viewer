@@ -1,17 +1,20 @@
-// The pace gate of the WebAssembly page's browser test (#130, #166): the tick rule's paced frames
-// over the game's rate at the window's speed, judged with the kernel's account of the game worker
-// in the window (scripts/web-sched.ts). A page that keeps the pace passes inside PACE_BAND. On a
-// loaded machine the worker waits on a run queue for a core, and the time it waited past its
-// sleep is excused: the window passes when its pace over the time the worker could run clears
-// the floor. A page slow by its own code spends its time on a core or asleep, never on a run
-// queue, so it cannot excuse itself, and no wait excuses a pace above the ceiling. The limit: a
-// page 10 % slow by its own pacing fails only while the excused wait stays under about 5 % of the
-// window. Only the game worker's account excuses, and a window excused for more than half its
-// length gets no pass. Without the account (no /proc) the window is judged on PACE_BAND alone,
-// and its line says so. Each line names the load per core the machine carried. The sound follows
-// the frames (judgeSound), and a Play after a pause plays from the ring's fill (judgeDrySpells).
+// The pace gate of the WebAssembly page's browser test (#130, #166, #201). It judges a window in
+// two parts, and both must pass.
+// 1. The page's own pace: the frames it granted over the frames it owed, summed over its asks
+//    (scripts/web-asks.ts). Nothing excuses this part: a machine under load spreads the asks, and
+//    the next ask still pays in full. So a page that grants 10 % too few fails on any machine.
+// 2. The game's pace. A game that caught up with its grant is fast enough, and it lost only the
+//    frames the page let go. A game that never caught up is judged by the frames it played. The
+//    kernel's account of the game worker (scripts/web-sched.ts) excuses the time the worker waited
+//    on a run queue for a core. A worker slow by its own code spends its time on a core or asleep,
+//    never on a run queue, so it cannot excuse itself. A window excused for more than half its
+//    length gets no pass. Without the account (no /proc) nothing is excused, and the line says so.
+// Each line names both paces, the most frames the game was behind, the longest gap between two asks
+// and the load per core. The sound follows the frames (judgeSound), and a Play after a pause plays
+// from the ring's fill (judgeDrySpells).
 import { availableParallelism, loadavg } from 'node:os'
 
+import { type Ask, type AskSums, sumAsks } from './web-asks.ts'
 import { type Account, isWorkerThread } from './web-sched.ts'
 
 interface Band {
@@ -46,56 +49,121 @@ export function excusedWait({ thread, window, onCore, wait }: Account): number {
 
 const notWorker = (thread: string) => `no excuse from ${thread}, which is not the game worker`
 
-/** The pace over the time the worker could run: `ratio` with the excused wait taken out. */
-const corrected = (ratio: number, account: Account, excused: number) =>
-  ratio === 0 ? 0 : (ratio * account.window) / (account.window - excused)
+/** The share of a window that a game must have spent caught up to count as fast enough. */
+const CAUGHT_UP_SHARE = 0.05
 
-interface Excuse {
+/**
+ * How long the page may go without an ask at the window's end, in milliseconds. No ask counts the
+ * frames owed there, so a page that stopped asking would pass on the asks before it stopped.
+ */
+const SILENCE_MS = 1000
+
+/** The frames a game that waits for its grant is past it: the one it holds ready. */
+const HELD_READY = 1
+
+/** What judges a window: the page's asks from the last one before it on, and who used the cores. */
+export interface PaceWindow {
+  readonly asks: readonly Ask[]
+  /** The milliseconds from the first ask to the window's end. */
+  readonly window: number
+  /** The window's speed, 1 or 2 times the game's own. */
+  readonly factor: number
+  readonly loadPerCore: number
+  readonly account: Account | undefined
+}
+
+/** One part of the verdict: a pace, or what it comes to once the excused wait is taken out. */
+interface Part {
+  readonly pace: number
   readonly fair: number
   readonly words: string
   readonly heldBack: boolean
 }
 
-const describeAccount = (ratio: number, account: Account | undefined): Excuse => {
-  if (!account) return { fair: ratio, words: 'no run-queue account', heldBack: false }
-  if (!isWorkerThread(account.thread)) {
-    return { fair: ratio, words: notWorker(account.thread), heldBack: false }
-  }
-  const excused = excusedWait(account)
+/** The milliseconds the game had to spare: done with its grant, and its worker asleep. */
+function spareTime({ caughtUp }: AskSums, account: Account | undefined): number {
+  if (!account || !isWorkerThread(account.thread)) return caughtUp
+  return Math.min(caughtUp, account.window - account.onCore - account.wait)
+}
+
+/** `pace` with `excused` ms of the account's window taken out, which the words name if it counts. */
+function excuse(pace: number, account: Account | undefined, excused: number): Part {
+  const strict = { pace, fair: pace, heldBack: false }
+  if (!account) return { ...strict, words: 'no run-queue account' }
+  if (!isWorkerThread(account.thread)) return { ...strict, words: notWorker(account.thread) }
   const ms = (value: number) => value.toFixed(0)
   const waited = `${ms(excused)} of ${ms(account.window)} ms that ${account.thread} waited on a run queue`
   if (excused > account.window * HELD_SHARE) {
-    return { fair: ratio, words: `${waited}, more than half the window`, heldBack: true }
+    return { ...strict, words: `${waited}, more than half the window`, heldBack: true }
   }
-  const fair = corrected(ratio, account, excused)
-  return { fair, words: `${fair.toFixed(3)} corrected for ${waited}`, heldBack: false }
+  const fair = pace === 0 ? 0 : (pace * account.window) / (account.window - excused)
+  const onPace = pace > PACE_BAND.floor
+  const words = onPace
+    ? `no excuse needed for ${waited}`
+    : `${fair.toFixed(3)} corrected for ${waited}`
+  return { pace, fair, words, heldBack: false }
 }
 
 /**
- * The verdict on a window whose pace is `ratio` of the game's rate at the window's speed, with
- * the game worker's account over it and the machine's load per core.
+ * The game's part. With time to spare it was fast enough, and only the frames let go are lost: it
+ * lost them in one stretch and slept in another, so the wait excuses them whatever the sleep, up to
+ * the time the game was behind. With no time to spare a sound worker never slept, so only the wait
+ * past its sleep excuses it.
  */
-export function judgePace({
-  ratio,
-  loadPerCore,
-  account,
-}: {
-  ratio: number
-  loadPerCore: number
-  account: Account | undefined
-}): PaceVerdict {
-  const { fair, words, heldBack } = describeAccount(ratio, account)
-  const measured = `${ratio.toFixed(3)} of the game rate, ${words}, at load ${loadPerCore.toFixed(2)} per core`
-  const line = (kind: PaceVerdict['verdict'], passes: boolean, tail = '') => ({
-    verdict: kind,
-    passes,
-    line: `${kind}: ${measured}${tail}`,
-  })
-  if (inside(ratio, PACE_BAND)) return line('on pace', true)
-  const passes = !heldBack && fair > PACE_BAND.floor && ratio < PACE_BAND.ceiling
-  if (passes) return line('excused', true, `, inside ${bounds(PACE_BAND)}`)
-  const why = heldBack ? ': the machine held the worker back too long' : ''
-  return line(ratio < 1 ? 'slow' : 'fast', false, `, outside ${bounds(PACE_BAND)}${why}`)
+function judgeGame(sums: AskSums, { account, window }: PaceWindow): Part & { spare: number } {
+  const spare = spareTime(sums, account) / window
+  if (spare < CAUGHT_UP_SHARE) {
+    const played = sums.owed > 0 ? sums.played / sums.owed : 0
+    return { ...excuse(played, account, account ? excusedWait(account) : 0), spare }
+  }
+  const kept = (sums.owed - sums.letGo) / sums.owed
+  const excused = Math.min(account?.wait ?? 0, sums.span - sums.caughtUp)
+  return { ...excuse(kept, account, excused), spare }
+}
+
+/** Why a window fails whatever its paces, or undefined: a silent page or a game out of its hands. */
+function outOfHand(sums: AskSums, window: number): string | undefined {
+  const silent = window - sums.span
+  if (silent > SILENCE_MS) {
+    return `: the page asked for no frames in the last ${silent.toFixed(0)} of ${window.toFixed(0)} ms`
+  }
+  return sums.ahead > HELD_READY
+    ? `: the game ran ${String(sums.ahead)} frames past its grant`
+    : undefined
+}
+
+type Kind = PaceVerdict['verdict']
+
+/** The verdict of both parts, and what their line ends on. */
+function decide(page: number, game: Part, broken: string | undefined): [Kind, string] {
+  const outside = `, outside ${bounds(PACE_BAND)}`
+  if (broken !== undefined) return [page < 1 ? 'slow' : 'fast', broken]
+  if (!inside(page, PACE_BAND))
+    return [page < 1 ? 'slow' : 'fast', `${outside}: the page's own pace`]
+  if (game.pace > PACE_BAND.floor) return ['on pace', '']
+  if (game.heldBack) return ['slow', `${outside}: the machine held the worker back too long`]
+  if (game.fair > PACE_BAND.floor) return ['excused', `, inside ${bounds(PACE_BAND)}`]
+  return ['slow', `${outside}: the game's pace`]
+}
+
+/** The verdict on a window of the page's asks. */
+export function judgePace(measured: PaceWindow): PaceVerdict {
+  const sums = sumAsks(measured.asks, measured.factor)
+  const page = sums.owed > 0 ? (sums.granted + sums.letGo) / sums.owed : 0
+  const game = judgeGame(sums, measured)
+  const broken = outOfHand(sums, measured.window)
+  const [verdict, tail] = decide(page, game, broken)
+  const parts = [
+    `the page ${page.toFixed(3)} of the game rate`,
+    `the game ${game.pace.toFixed(3)}`,
+    game.words,
+    `${(game.spare * 100).toFixed(0)} % of the window to spare`,
+    `${String(sums.behind)} frames behind at most`,
+    `${sums.longestGap.toFixed(0)} ms between two asks at most`,
+    `at load ${measured.loadPerCore.toFixed(2)} per core`,
+  ]
+  const passes = verdict === 'on pace' || verdict === 'excused'
+  return { verdict, passes, line: `${verdict}: ${parts.join(', ')}${tail}` }
 }
 
 export interface SoundVerdict {

@@ -3,9 +3,9 @@
 // Black 2 (#177) and Emerald (#192) follow it from the order at the start, and each backend checks
 // its own picks against the request.
 
-import type { BattleScript } from '../script/events'
-import { placeOf } from '../script/places'
-import type { Side } from '../script/types'
+import type { BattleScript } from '../script/events.ts'
+import { placeOf } from '../script/places.ts'
+import type { Side } from '../script/types.ts'
 
 /** BattleParty_Swap: a copy of `order` with the entries at `pos` and `slot` swapped. */
 export function sendInSwap(order: readonly number[], pos: number, slot: number): number[] {
@@ -20,8 +20,9 @@ export function sendInSwap(order: readonly number[], pos: number, slot: number):
   return swapped
 }
 
-/** The team indexes of `side`'s party in Showdown's list order after every send-in of the side in
- * `events`, from the order `first` at the start. Throws on a send-in the order lacks. */
+/** The team indexes of `side`'s party in Showdown's list order after every send-in and every Ally
+ * Switch of the side in `events`, from the order `first` at the start. Throws on a send-in the
+ * order lacks. An Ally Switch swaps the party's first two entries (ServerControl_MoveCore). */
 export function followOrder(
   first: readonly number[],
   events: BattleScript['events'],
@@ -29,6 +30,7 @@ export function followOrder(
 ): number[] {
   let order = [...first]
   for (const event of events) {
+    if (event.kind === 'swap' && event.who.side === side) order = sendInSwap(order, 0, 1)
     if (event.kind !== 'switchIn' || event.who.side !== side) continue
     order = sendInSwap(order, placeOf(event.who), order.indexOf(event.who.index))
   }

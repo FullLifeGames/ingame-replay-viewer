@@ -1,9 +1,10 @@
 // The server's sequences of a status condition (#109, lane plan D6): its start by a move, by Rest
-// (#162) or by Toxic Orb, its cure, also on the bench (#159) and by a Lum Berry (#162), its damage
-// at the turn's end, and the turn it stops a move; and confusion's start, turns and hits (#162).
-// Each stands in the order pokebw2's src/battle/btl_server_flow.c puts it into the queue. The
-// condition's value keeps its type, so the client finds the status again after a switch, and bad
-// poison its mark. Pure: every number of the game comes in from build/gen5/bw2.json.
+// (#162), by Toxic Orb or by Flame Orb (#202), its cure, also on the bench (#159) and by a Lum
+// Berry (#162), its damage at the turn's end, and the turn it stops a move; and confusion's start,
+// turns and hits (#162). Each stands in the order pokebw2's src/battle/btl_server_flow.c puts it
+// into the queue. The condition's value keeps its type, so the client finds the status again after
+// a switch, and bad poison its mark. Pure: every number of the game comes in from
+// build/gen5/bw2.json.
 import type { StatusName } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
@@ -25,8 +26,9 @@ import {
   simpleHp,
 } from './effect-scene.ts'
 import type { Gen5Line } from './lines.ts'
+import { itemGone } from './held-item.ts'
 import { sameRef } from './hits.ts'
-import { eatenBefore, itemGone } from './items.ts'
+import { eatenBefore, STATUS_BERRIES } from './items.ts'
 import { causeId, conditionCauseId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
@@ -137,8 +139,14 @@ function restHeal(scene: EffectScene, event: EventOf<'heal'>) {
   return who && rests ? recoverHp(scene, event.who, event.hp, who) : undefined
 }
 
+/** The line of HandlerToxicOrb and of HandlerFlameOrb, by @pkmn's item ID. */
+export const ORB_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
+  toxicorb: LINES.toxicOrb,
+  flameorb: LINES.flameOrb,
+}
+
 /** A status by a move, with GetConditionAddMessage's line; by Rest, with HandlerRest's turns and
- * line; by Toxic Orb, with HandlerToxicOrb's line and the item. The handlers' go through
+ * line; by Toxic Orb or Flame Orb, with the handler's line and the item. The handlers' go through
  * BattleHandler_AddCondition. */
 function statusCommands(scene: EffectScene, event: EventOf<'status'>) {
   const who = scene.state.inPlace(event.who)
@@ -151,9 +159,9 @@ function statusCommands(scene: EffectScene, event: EventOf<'status'>) {
     const sleep = { status: event.status, value: scene.numbers.effects.conditionValues.rest }
     return addCondition(scene, sleep, who, message(scene, LINES.restSlept, [who.monId]))
   }
-  if (causeId('item', cause) !== 'toxicorb') return undefined
-  const line = message(scene, LINES.toxicOrb, [who.monId, gen5Item(cause.name)])
-  return addCondition(scene, event, who, line)
+  const orb = ORB_LINES[causeId('item', cause) ?? '']
+  if (orb === undefined) return undefined
+  return addCondition(scene, event, who, message(scene, orb, [who.monId, gen5Item(cause.name)]))
 }
 
 /** The line ServerControl_CureStatus puts for a cure the log says: woke up, thawed, or back to
@@ -210,11 +218,12 @@ const ITEM_CURE_LINES: Readonly<Record<StatusName, Gen5Line>> = {
   tox: LINES.itemCuredPoison,
 }
 
-/** A cure by the Lum Berry eaten on the line before (HandlerLumBerryUse through
+/** A cure by a berry of STATUS_BERRIES eaten on the line before (CommonUseForStatus through
  * BattleHandler_CureCondition): the ops, the status's line with the berry, then the berry used up. */
 function berryCure(scene: EffectScene, event: EventOf<'cureStatus'>, monId: number) {
   const eaten = eatenBefore(scene, event.who)
-  if (eaten === undefined || effectId('item', eaten.item) !== 'lumberry') return undefined
+  if (eaten === undefined || !STATUS_BERRIES.has(effectId('item', eaten.item) ?? ''))
+    return undefined
   const berry = gen5Item(eaten.item)
   return [
     ...cureOps(scene, monId),
@@ -237,10 +246,10 @@ function cureTeam(scene: EffectScene, event: EventOf<'cureTeam'>): ServerCommand
   return [message(scene, line, []), ...cures]
 }
 
-/** A cure: in silence its ops alone, else the status's own line after them. ServerControl_CureStatus
- * cures a Pokémon in place. A team's cure goes through BattleHandler_CureCondition, the one way to
- * the bench, with the line of Condition_SetCureMessage; its ServerControl_CureCondition clears the
- * icon of a Pokémon in place alone. */
+/** A cure: in silence its ops alone, else the status's own line after them.
+ * ServerControl_CureStatus cures a Pokémon in place. A team's cure goes through
+ * BattleHandler_CureCondition, the one way to the bench, with the line of Condition_SetCureMessage;
+ * its ServerControl_CureCondition clears the icon of a Pokémon in place alone. */
 function cureCommands(scene: EffectScene, event: EventOf<'cureStatus'>) {
   if (event.silent !== true && event.msg !== true) return undefined
   const benched = scene.state.inPlace(event.who) === undefined

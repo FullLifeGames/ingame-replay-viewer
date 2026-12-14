@@ -109,6 +109,19 @@ describe('DoubleRun', () => {
     }
   })
 
+  // Scene: Golem's Ally Switch at turn 4. The run counts a scene of the log, and films it, only when
+  // `shown` names it, so each scene that no pick counts has to stand there.
+  it('names each scene that the log alone shows, the swap among them', () => {
+    const live = new DoubleRun(DOUBLE_SEED)
+    const counted = new Set<string>(['firstClose', 'close', 'winner'])
+    for (let act = live.next(); act !== undefined; act = live.next()) {
+      if (act.kind === 'pick') for (const scene of act.scenes) counted.add(scene)
+      live.send(act.option.choice)
+      live.endScenes(REPLAY_NUMBERS)
+    }
+    expect(live.shown()).toEqual(DOUBLE_SCENES.filter((scene) => !counted.has(scene)))
+  })
+
   // Scene: after the end, a reload sends the battle again with an earlier line changed.
   it('doctors one line of an earlier turn', () => {
     const live = new DoubleRun(DOUBLE_SEED)

@@ -45,4 +45,26 @@ describe('the two-turn stream (#189)', () => {
     expect(ops.filter((op) => op === 'sendOut')).toHaveLength(2)
     expect(ops).toContain('faint')
   })
+
+  it('puts each hit, its HP change and the faint on the side of the move’s target (#201)', () => {
+    const { instructions } = twoTurnStream()
+    const hits = instructions.flatMap((instruction, at) =>
+      instruction.op === 'move' && instruction.animTurn === 1
+        ? [{ at, target: instruction.target }]
+        : [],
+    )
+    const sideOf = (at: number, op: string) => {
+      const found = instructions.slice(at).find((instruction) => instruction.op === op)
+      return found !== undefined && 'side' in found ? found.side : undefined
+    }
+    expect(hits.map(({ at }) => sideOf(at, 'hit'))).toEqual(['far', 'near'])
+    expect(hits.map(({ at }) => sideOf(at, 'hp'))).toEqual(['far', 'near'])
+    expect(hits.map(({ target }) => target)).toEqual(['far', 'near'])
+    const hps = instructions.flatMap((instruction) =>
+      instruction.op === 'hp' ? [instruction.hp] : [],
+    )
+    expect(hps).toEqual([45, 0])
+    const last = hits.at(-1)
+    expect(sideOf(last?.at ?? 0, 'faint')).toBe(last?.target)
+  })
 })

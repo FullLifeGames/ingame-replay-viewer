@@ -6,7 +6,7 @@ import { buildGen5Replay } from '../src/gen5/backend/replay'
 import { REPLAY_NUMBERS as NUMBERS } from '../src/gen5/backend/replay.fixtures'
 import { buildBattleScript } from '../src/script/build'
 import { readReplay } from '../src/script/replay'
-import { handLog, HITS_TURN } from './gen5-moment-hits'
+import { handLog, handStart, HITS_TURN } from './gen5-moment-hits'
 import { GEN5_PATHS } from './gen5-paths'
 
 const ID = 'gen5ou-2718717830'
@@ -85,5 +85,32 @@ describe('the hits turn as blocks', () => {
   it('lists no event of the hand turn', () => {
     const turn = lineOf('|turn|1')
     expect(replay.fallbacks.filter((one) => one.line >= turn)).toEqual([])
+  })
+})
+
+// Scene: a hand scene of a double (#202) writes the double's game type and two leads a side.
+describe('handStart', () => {
+  const near = { name: 'Ines', avatar: 'lass', team: ['Bronzong', 'Excadrill, F', 'Gallade, M'] }
+  const far = { name: 'Oskar', avatar: 'veteran', team: ['Whimsicott, F', 'Amoonguss, M'] }
+
+  it('writes a single by default, one lead a side', () => {
+    const start = handStart(near, far)
+    expect(start[0]).toBe('|gametype|singles')
+    expect(start.filter((line) => line.startsWith('|switch|'))).toEqual([
+      '|switch|p1a: Bronzong|Bronzong|100/100',
+      '|switch|p2a: Whimsicott|Whimsicott, F|100/100',
+    ])
+  })
+
+  it('writes a double with two leads a side, the left one first', () => {
+    const start = handStart(near, far, 2)
+    expect(start[0]).toBe('|gametype|doubles')
+    expect(start).toContain('|tier|[Gen 5] Doubles OU')
+    expect(start.filter((line) => line.startsWith('|switch|'))).toEqual([
+      '|switch|p1a: Bronzong|Bronzong|100/100',
+      '|switch|p1b: Excadrill|Excadrill, F|100/100',
+      '|switch|p2a: Whimsicott|Whimsicott, F|100/100',
+      '|switch|p2b: Amoonguss|Amoonguss, M|100/100',
+    ])
   })
 })

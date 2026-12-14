@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 13: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 14: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -36,7 +36,7 @@
 //    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
 //    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
-#define REPLAY_STREAM_VERSION        13
+#define REPLAY_STREAM_VERSION        14
 #define REPLAY_STREAM_HEADER_SIZE    0x10
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -279,6 +279,7 @@
 #define REPLAY_ANIM_RESTORE_BG          20
 #define REPLAY_ANIM_INFATUATION         21
 #define REPLAY_ANIM_CONFUSION           22
+#define REPLAY_ANIM_PROTECTED_ITSELF    23
 
 // The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*,
 // REPLAY_WAIT_FIVE to the 5 frames of the scripts that write `pause 5` (#172), and
@@ -293,9 +294,15 @@
 
 // What a FORM_CHANGE shows (#171): B_ANIM_FORM_CHANGE, B_ANIM_FORM_CHANGE_DISGUISE (Mimikyu's
 // disguise breaking), or nothing, as the game changes a form at a switch-out (Palafin's Zero to Hero).
-#define REPLAY_FORM_LOOK_CHANGE   0
-#define REPLAY_FORM_LOOK_DISGUISE 1
-#define REPLAY_FORM_LOOK_NONE     2
+// Then the animations that hide every healthbox (#203): B_ANIM_PRIMAL_REVERSION, whose picture
+// follows the orb the mon holds, so an ITEM comes before it; B_ANIM_ULTRA_BURST;
+// B_ANIM_POWER_CONSTRUCT.
+#define REPLAY_FORM_LOOK_CHANGE          0
+#define REPLAY_FORM_LOOK_DISGUISE        1
+#define REPLAY_FORM_LOOK_NONE            2
+#define REPLAY_FORM_LOOK_PRIMAL          3
+#define REPLAY_FORM_LOOK_ULTRA_BURST     4
+#define REPLAY_FORM_LOOK_POWER_CONSTRUCT 5
 
 // PAUSE's lead: the frames the interpreter waits past the wait, one less than the commands the
 // game's script runs between its pause and its pop-up, one a frame (#172). Trace's and the form

@@ -164,8 +164,32 @@ void ServerDisplay_SideEffectEnd(BtlServerFlow *flow, u32 effect, u32 side) {
         message = 18;
     } else if (effect == SIDE_CONDITION_SAFEGUARD) {
         message = 23;
+    } else if (effect == SIDE_CONDITION_LIGHT_SCREEN) {
+        message = 29;
+    } else if (effect == SIDE_CONDITION_TAILWIND) {
+        message = 31;
     }
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, message, side, SC_MSG_ARG_END);
+}
+
+void ServerControl_FieldEffectEnd(BtlServerFlow *flow, u32 effect) {
+    s32 message = -1;
+
+    switch (effect) {
+    case FIELD_CONDITION_TRICK_ROOM:
+        message = 33;
+        break;
+    case FIELD_CONDITION_GRAVITY:
+        message = 35;
+        break;
+    case FIELD_CONDITION_WONDER_ROOM:
+        message = 37;
+        break;
+    case FIELD_CONDITION_MAGIC_ROOM:
+        message = 39;
+        break;
+    }
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, message, SC_MSG_ARG_END);
 }
 
 void ServerControl_Substitute(BtlServerFlow *flow, BattleMon *mon) {
@@ -182,7 +206,7 @@ void ServerControl_WeatherDamage(BtlServerFlow *flow, BattleMon *mon, u8 weather
     ServerControl_ViewEffect(flow, 12, pos, 13, 0, 0);
 }
 
-void ServerDisplay_MoveFailMessage(BtlServerFlow *flow, BattleMon *mon, u32 cause) {
+void ServerDisplay_MoveFailMessage(BtlServerFlow *flow, BattleMon *mon, u16 move, u32 cause) {
     switch (cause) {
     case 7:
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 52, monId, SC_MSG_ARG_END);
@@ -198,6 +222,9 @@ void ServerDisplay_MoveFailMessage(BtlServerFlow *flow, BattleMon *mon, u32 caus
         break;
     case 5:
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 15, monId, SC_MSG_ARG_END);
+        break;
+    case 6:
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 134, monId, move, SC_MSG_ARG_END);
     }
 }
 
@@ -213,6 +240,10 @@ void ServerDisplay_StatChange(BtlServerFlow *flow, BattleMon *mon, int change, i
     } else {
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 93, monId, context, stat, actual, SC_MSG_ARG_END);
     }
+}
+
+void ServerControl_Endure(BtlServerFlow *flow, u32 cause, BattleMon *mon) {
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 141, monId, SC_MSG_ARG_END);
 }
 
 void ServerControl_DamageMultiHit(BtlServerFlow *flow, BattleMon *attacker, BattleMon *target) {

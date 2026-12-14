@@ -1,4 +1,4 @@
-{"length":40338,"crc32":"d4c29f10","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":100,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":100,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":100,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":100,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":100,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":100,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":100,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":100,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":100,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":100,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":100,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
+{"length":40378,"crc32":"bca0bba7","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":100,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":100,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":100,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":100,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":100,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":100,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":100,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":100,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":100,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":100,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":100,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":100,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
 {"line":22,"op":"intro"}
 {"line":22,"op":"print","text":"You are challenged by joltylocks!"}
 {"line":24,"op":"print","text":"joltylocks sent out Quagsire!"}
@@ -23,6 +23,8 @@
 {"line":37,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":38,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":39,"op":"print","text":"Swampert used Earthquake!"}
+{"line":40,"op":"pause","wait":"short","lead":0}
+{"line":40,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":40,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":42,"op":"itemPopUp","side":"near","item":472}
 {"line":42,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -247,6 +249,8 @@
 {"line":204,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":205,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":206,"op":"print","text":"Persian used Return!"}
+{"line":207,"op":"pause","wait":"short","lead":0}
+{"line":207,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":207,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":209,"op":"itemPopUp","side":"far","item":472}
 {"line":209,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -569,6 +573,8 @@
 {"line":421,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":422,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":423,"op":"print","text":"Swampert used Earthquake!"}
+{"line":424,"op":"pause","wait":"short","lead":0}
+{"line":424,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":424,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":426,"op":"itemPopUp","side":"near","item":472}
 {"line":426,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -884,6 +890,8 @@
 {"line":636,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":637,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":638,"op":"print","text":"Shuckle used Toxic!"}
+{"line":639,"op":"pause","wait":"short","lead":0}
+{"line":639,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":639,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":641,"op":"itemPopUp","side":"far","item":472}
 {"line":641,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -923,6 +931,8 @@
 {"line":661,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":662,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":663,"op":"print","text":"Shuckle used Toxic!"}
+{"line":664,"op":"pause","wait":"short","lead":0}
+{"line":664,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":664,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":666,"op":"itemPopUp","side":"far","item":472}
 {"line":666,"op":"anim","side":"far","anim":"heldItemEffect"}

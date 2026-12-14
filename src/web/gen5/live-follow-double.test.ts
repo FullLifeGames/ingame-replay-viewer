@@ -79,14 +79,15 @@ describe('a whole double', () => {
     )
   })
 
-  // Scene: the player's Pokémon swap places, which Black 2 does not play yet (#157).
-  it('stops by name at Ally Switch', { timeout: 60_000 }, () => {
-    const swap = (species: string) => setOf(species, ['Ally Switch'], { ability: 'Pressure' })
-    const drawn = () => ({
-      near: ['Mew', 'Starmie', 'Jirachi'].map(swap),
-      far: ['Steelix', 'Blissey', 'Snorlax'].map(swap),
+  // Scene: every Pokémon of both sides knows Ally Switch as its first move, so the places swap
+  // again and again; the party that the page holds is the simulator's after each update.
+  it('plays with Ally Switch on every member', { timeout: 120_000 }, () => {
+    const allySwitch = (team: PokemonSet[]) =>
+      team.map((one) => ({ ...one, moves: ['Ally Switch', ...one.moves.slice(1)] }))
+    const drawn: FollowedTeams['teams'] = (prng) => ({
+      near: allySwitch(doublesTeam(prng)),
+      far: allySwitch(doublesTeam(prng)),
     })
-    const battle = new FollowedDouble(1, { near: 'p1', teams: drawn }, REPLAY_NUMBERS)
-    expect(() => battle.play()).toThrow(/Black 2 does not play Ally Switch yet/)
+    expect(playedWhole([1, 2, 3, 4], drawn)).toContain('Ally Switch')
   })
 })

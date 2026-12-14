@@ -7,7 +7,6 @@ import { TRAINER_NAME_WORDS } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { DroppedLine, Side } from '../../script/types.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
-import { logLine } from '../../script/lines.ts'
 import { blockRoom } from '../adapter.ts'
 import { backgroundOf, backgroundValues } from '../background.ts'
 import type { BattleNumbers, Bw2Numbers, ServerCmdTable, TextBoxNumbers } from '../bw2-numbers.ts'
@@ -45,18 +44,9 @@ function checkGen({ gen }: BattleScript) {
   throw new Error(`Black 2 plays ${span} battles; this one is Gen ${String(gen)}`)
 }
 
-/** Throws by name, at its log line, on Ally Switch's swap of two allies: the game's places would
- * part from the log's (#167, lane plan D9). */
-function checkPlaces({ events }: BattleScript) {
-  const swap = events.find((event) => event.kind === 'swap')
-  if (swap !== undefined) {
-    throw new Error(`${logLine(swap.line)}: Black 2 does not play Ally Switch yet`)
-  }
-}
-
-/** The server commands of one action, one residual line or one printed page, named `b1`, `b2`…
- * in replay order, with the log lines they show. A printed page's block sends the carrier alone,
- * and `print` is the page, its lines joined by "\n" (#118). */
+/** The server commands of one action, one residual line, one turn's check (turn-check.ts) or one
+ * printed page, named `b1`, `b2`… in replay order, with the log lines they show. A printed page's
+ * block sends the carrier alone, and `print` is the page, its lines joined by "\n" (#118). */
 export interface Gen5Block {
   readonly name: string
   readonly lines: readonly number[]
@@ -149,8 +139,8 @@ interface ReplayParts {
 }
 
 /** The Gen 5 replay of `script` with `parts`, a battle of a generation in PLAYED_GENS. Throws by
- * name on Ally Switch, on a party longer than the game's, on an event kind with no rule, on a
- * command past a block's room and on a background the numbers lack. */
+ * name on a party longer than the game's, on an event kind with no rule, on a command past a
+ * block's room and on a background the numbers lack. */
 export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
@@ -159,7 +149,6 @@ export function replayOf(
   const { chars } = numbers.font
   const room = blockRoom(numbers)
   const format = pkmFormat(numbers)
-  checkPlaces(script)
   checkPartySize(teams.parties, numbers)
   const names = { near: trainerOf(script, 'near', chars), far: trainerOf(script, 'far', chars) }
   const trainers: ParkNames = byParkSide((side) => names[side].text)

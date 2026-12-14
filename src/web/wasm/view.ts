@@ -95,11 +95,13 @@ function findTeams(): (summary: ReplaySummary) => void {
 /** A run as "Details" counts it: the summary of the replay it plays; the hook's run has none. */
 interface CountedRun {
   readonly summary: ReplaySummary | undefined
+  readonly failure?: string | undefined
 }
 
 /**
  * The shared replay view with the team list; the panel reads the summary it showed last. "Details"
- * keeps the counts of the run that started last until the next Start (countsShown, #129).
+ * keeps the counts of the run that started last until the next Start, or until a pick after its stop
+ * (countsShown, #129, #200).
  */
 function findTeamsReplayView() {
   let run: CountedRun | undefined

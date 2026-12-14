@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf, textOf, translatedDouble } from '../testing'
+import { doublesSceneOf, shield, textOf, translatedDouble } from '../testing'
 
 /** The scene of `name` used on the near side's right, at `target`, with the line it logs. */
 const SUPPORT: readonly [string, { target: string; at: string; logs: string; says: string }][] = [
@@ -51,6 +51,16 @@ const SUPPORT: readonly [string, { target: string; at: string; logs: string; say
       says: 'Wide Guard now protects your side!',
     },
   ],
+  // The side protections of the pinned expansion say one line (`B_MSG_PROTECTED_TEAM`, #203).
+  ...['Quick Guard', 'Mat Block', 'Crafty Shield'].map((name): (typeof SUPPORT)[number] => [
+    name,
+    {
+      target: 'p1b: Skarmory',
+      at: 'nearRight',
+      logs: `|-singleturn|p1b: Skarmory|move: ${name}`,
+      says: `${name} now protects your side!`,
+    },
+  ]),
 ]
 
 describe('a move that helps its side', () => {
@@ -79,7 +89,7 @@ describe("Tailwind's end", () => {
 })
 
 describe('a block by Wide Guard', () => {
-  it('says the line of Protect for each Pokémon it guards, and the spread move does not play', () => {
+  it('shields each Pokémon it guards and says the line of Protect, and the spread move does not play', () => {
     const lines = [
       '|move|p1a: Dugtrio|Rock Slide|p2a: Tyranitar|[spread] ',
       '|-activate|p2a: Tyranitar|move: Wide Guard',
@@ -87,11 +97,35 @@ describe('a block by Wide Guard', () => {
     ]
 
     const scene = doublesSceneOf(...lines)
-    expect(scene).toEqual(textOf(scene))
     expect(scene.slice(1)).toEqual([
+      ...shield('far'),
       'The opposing Tyranitar protected itself!',
+      ...shield('farRight'),
       'The opposing Zapdos protected itself!',
     ])
     expect(translatedDouble(...lines).fallbacks).toEqual([])
+  })
+})
+
+// Scene: a priority move at the left foe, which Quick Guard guards, a status move at it, which
+// Crafty Shield guards, and a damaging one at it, which Mat Block guards. The block says Protect's
+// line (`BattleScript_TargetProtected`, `GetProtectType` in the pin) and the move does not play.
+describe.each([
+  ['Quick Guard', 'Quick Attack'],
+  ['Mat Block', 'Tackle'],
+  ['Crafty Shield', 'Growl'],
+])('a block by %s', (guard, attack) => {
+  it('says the line of Protect and plays no move, as a block by Protect does', () => {
+    const lines = (by: string) => [
+      `|move|p1a: Dugtrio|${attack}|p2a: Tyranitar`,
+      `|-activate|p2a: Tyranitar|move: ${by}`,
+    ]
+
+    expect(doublesSceneOf(...lines(guard))).toEqual(doublesSceneOf(...lines('Protect')))
+    expect(textOf(doublesSceneOf(...lines(guard)))).toEqual([
+      `Dugtrio used ${attack}!`,
+      'The opposing Tyranitar protected itself!',
+    ])
+    expect(translatedDouble(...lines(guard)).fallbacks).toEqual([])
   })
 })

@@ -173,23 +173,23 @@ describe('a lasting form change', () => {
 
   it('plays a change by another ability as Ice Face does, and names the form fallback', () => {
     const scene = gen7SceneOf(
-      '|switch|p1a: Zygarde|Zygarde|100/100',
-      '|-activate|p1a: Zygarde|ability: Power Construct',
-      '|detailschange|p1a: Zygarde|Zygarde-Complete',
+      '|switch|p1a: Cramorant|Cramorant|100/100',
+      '|-activate|p1a: Cramorant|ability: Gulp Missile',
+      '|detailschange|p1a: Cramorant|Cramorant-Gulping',
     )
 
     expect(stepsFrom(scene, NEXT + 1)).toEqual([
-      popUp('near', 'Power Construct', true),
+      popUp('near', 'Gulp Missile', true),
       { op: 'flushTextBox' },
-      lasting('Zygarde-Complete', 'change'),
-      'Zygarde transformed!',
-      popUp('near', 'Power Construct', false),
+      lasting('Cramorant-Gulping', 'change'),
+      'Cramorant transformed!',
+      popUp('near', 'Gulp Missile', false),
     ])
     expect(scene.fallbacks.map(({ kind, detail }) => ({ kind, detail }))).toEqual([
       {
         kind: 'form',
         detail:
-          'Zygarde-Complete through Power Construct: the game\'s own scene for it does not play, and the change shows with "transformed!"',
+          'Cramorant-Gulping through Gulp Missile: the game\'s own scene for it does not play, and the change shows with "transformed!"',
       },
     ])
   })

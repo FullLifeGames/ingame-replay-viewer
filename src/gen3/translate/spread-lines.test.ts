@@ -86,6 +86,26 @@ describe('those a spread move knocks out', () => {
     ])
   })
 
+  // Record, green from the start (#203): the last turn of a Reg I replay. The first target takes a
+  // neutral knock-out and so has no effectiveness line; the second one's comes after the first one's
+  // faint, as the game says it (`rom/gen3/test/replay_spread.c`).
+  it("say the second target's effectiveness after the first one's faint", () => {
+    const scene = doublesSceneOf(
+      ROCK_SLIDE,
+      '|-supereffective|p2b: Zapdos',
+      '|-damage|p2a: Tyranitar|0 fnt',
+      '|-damage|p2b: Zapdos|0 fnt',
+      '|faint|p2a: Tyranitar',
+      '|faint|p2b: Zapdos',
+    )
+
+    expect(textOf(scene).slice(1)).toEqual([
+      'The opposing Tyranitar fainted!',
+      "It's super effective on the opposing Zapdos!",
+      'The opposing Zapdos fainted!',
+    ])
+  })
+
   it("faint before the user's own lines that the log has first", () => {
     const boost = '|-boost|p1a: Dugtrio|atk|1'
 

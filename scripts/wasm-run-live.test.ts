@@ -2,7 +2,7 @@
 // module (wasm-run-fake.ts) and reads its end through the parent's watch.
 import { spawnSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -66,6 +66,27 @@ describe('a trap of the module in its own process', { timeout: LIVE_TRAP_LIMIT }
       expect(lines[0]).toMatch(
         /^trap: FAILED, the module trapped after 4 frames: RuntimeError: unreachable, [\d.]+ s$/,
       )
+    } finally {
+      rmSync(runDir, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('the outcome of a trap (#201)', { timeout: LIVE_TRAP_LIMIT }, () => {
+  it('keeps the trap’s stack beside its words and its frame', async () => {
+    const runDir = mkdtempSync(join(tmpdir(), 'irv-stack-'))
+    try {
+      const module = writeFakeModule(runDir, 'if (frame === 5) trap()')
+      const run = { runDir, module, errors: [], baseline: { mode: 'plain' as const, out: runDir } }
+      await playStreams([onePlan('trap')], (one) => runStream(one, run))
+      const outcome = JSON.parse(readFileSync(join(runDir, 'trap', 'outcome.json'), 'utf8')) as {
+        trap: string
+        frame: number
+        stack: string
+      }
+      expect(outcome.trap).toBe('RuntimeError: unreachable')
+      expect(outcome.frame).toBe(4)
+      expect(outcome.stack).toContain('wasm-function')
     } finally {
       rmSync(runDir, { recursive: true, force: true })
     }

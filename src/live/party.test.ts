@@ -63,6 +63,21 @@ describe('followOrder', () => {
     expect(followOrder(first, events, 'near')).toEqual([0, 3, 1, 2])
   })
 
+  // Scene: a double. Ally Switch changes the places of a side's two Pokémon in place, and a
+  // send-in after it names the place it comes into by the log's letter, which is the new one.
+  it('swaps the two places of a side at an Ally Switch, and no other side', () => {
+    const swap = (side: Side) => ({ kind: 'swap', who: { side, index: 0, position: 'left' } })
+    const at = (position: string, index: number) => ({
+      kind: 'switchIn',
+      who: { side: 'near', index, position },
+    })
+    expect(followOrder(first, script(swap('near')), 'near')).toEqual([0, 2, 1, 3])
+    expect(followOrder(first, script(swap('far')), 'near')).toEqual(first)
+    expect(followOrder(first, script(swap('far')), 'far')).toEqual([0, 2, 1, 3])
+    const events = script(swap('near'), at('left', 3), swap('near'), at('right', 1))
+    expect(followOrder(first, events, 'near')).toEqual([2, 1, 3, 0])
+  })
+
   it('refuses a send-in of a Pokémon the order lacks', () => {
     expect(() => followOrder(first, script(sentIn('near', 7)), 'near')).toThrow('no slot')
   })

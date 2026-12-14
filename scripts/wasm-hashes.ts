@@ -10,6 +10,8 @@ import { parseArgs } from 'node:util'
 import { crc32 } from 'node:zlib'
 
 import { FRAME_HEIGHT, FRAME_WIDTH } from '../src/web/wasm/frame.ts'
+import { laneOf } from './rom-shot-lane.ts'
+import type { LaneArgs } from './rom-shot-lane.ts'
 import { parseSanitizer } from './wasm-compile.ts'
 import type { Sanitizer } from './wasm-compile.ts'
 import { LINK_OUTPUTS } from './wasm-link.ts'
@@ -140,6 +142,8 @@ export interface RunArgs {
   sanitize?: Sanitizer
   /** Plays every test replay after the named streams (#66). */
   all?: true
+  /** A stream a lane wrote, played after the named ones (--stream, --scenes; #128, #201). */
+  lane?: LaneArgs
 }
 
 export function parseRunArgs(argv: string[]): RunArgs {
@@ -150,6 +154,8 @@ export function parseRunArgs(argv: string[]): RunArgs {
       'against-baseline': { type: 'boolean' },
       sanitize: { type: 'string' },
       all: { type: 'boolean' },
+      stream: { type: 'string' },
+      scenes: { type: 'string' },
     },
     allowPositionals: true,
   })
@@ -158,7 +164,13 @@ export function parseRunArgs(argv: string[]): RunArgs {
   }
   const mode =
     values.baseline === true ? 'baseline' : values['against-baseline'] ? 'against' : 'plain'
-  const args: RunArgs = { mode, names: positionals, ...(values.all === true ? { all: true } : {}) }
+  const lane = laneOf(values.stream, values.scenes)
+  const args: RunArgs = {
+    mode,
+    names: positionals,
+    ...(values.all === true ? { all: true } : {}),
+    ...(lane === undefined ? {} : { lane }),
+  }
   if (values.sanitize === undefined) return args
   // The baseline holds the normal module; a sanitized one never takes its place.
   if (mode === 'baseline') throw new Error('a sanitized run never saves the baseline')

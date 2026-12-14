@@ -4,7 +4,8 @@
 // "X transformed!". The weather's end turns Castform back with the same scene and its base
 // species. Showdown logs no change back when Castform leaves the field; the ROM's switch-in takes
 // the species of the team table again. A change by another cause plays the same scene and names
-// the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`).
+// the fallback. A lasting change (#171) plays its ability's scene instead (`lasting-forms.ts`), and
+// the Tera formes' change stands between the two Tera lines (#203, `form-scenes.ts`).
 //
 // A Terastallization (#88, #89) plays `BattleScript_Terastallization`: flushtextbox, "X is
 // storing energy!", TERA with the game's number of the type, which plays the two animations and
@@ -21,11 +22,12 @@
 import { Dex, toID } from '@pkmn/dex'
 
 import { formByCauseDetail } from '../../script/details'
-import type { Effect } from '../../script/types'
+import type { Effect, PokemonRef } from '../../script/types'
 import { teraTypeGap } from '../fallbacks'
 import { speciesOf, typeOf } from '../tables/lookup'
 import { formChanged, megaEvolving, terastallizing } from '../text/phrases-effects'
-import type { Context, EventOf } from './context'
+import { type Context, type EventOf, sameMon } from './context'
+import { changeLook } from './form-scenes'
 import { lastingFormChange } from './lasting-forms'
 import { LINE_WAITS } from './line-wait'
 
@@ -54,12 +56,25 @@ export function formChange(event: EventOf<'formChange'>, ctx: Context): void {
   ctx.print(line, formChanged(ctx.mon(who)))
 }
 
+/**
+ * The change into a Tera forme (Ogerpon, Terapagos) stands between "storing energy" and the Tera
+ * animation (`BattleScript_TeraFormChange`). Showdown logs it right after the Terastallization; the
+ * change plays here, and its own event is played whole.
+ */
+function playTeraForme(who: PokemonRef, ctx: Context): void {
+  const next = ctx.near(1)
+  if (next?.kind !== 'formChange' || next.scene !== 'tera' || !sameMon(next.who, who)) return
+  ctx.playedWhole.add(next)
+  changeLook(next, 'none', ctx)
+}
+
 export function terastallize(event: EventOf<'terastallize'>, ctx: Context): void {
   const { who, line, type } = event
   const [storing, into] = terastallizing(ctx.mon(who), type)
   const teraType = typeOf(type)
   ctx.emit(line, { op: 'flushTextBox' })
   ctx.print(line, storing, teraType === undefined ? undefined : LINE_WAITS.teraStoring)
+  playTeraForme(who, ctx)
   if (teraType === undefined) ctx.note(line, teraTypeGap(type))
   else ctx.emit(line, { op: 'tera', side: ctx.positionOf(who), teraType })
   ctx.print(line, into)

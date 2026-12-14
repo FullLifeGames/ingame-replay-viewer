@@ -11,6 +11,7 @@ import {
   readLoad,
   windowLoad,
 } from './web-pace.ts'
+import { clockWindow, modelWindow } from './web-pace-model.ts'
 import type { Account } from './web-sched.ts'
 
 const CORES = 6
@@ -19,89 +20,77 @@ const CORES = 6
 // before the kernel's account was read.
 const UNWAITED: Account = { thread: 'DedicatedWorker', window: 5000, onCore: 1800, wait: 0 }
 
-// Wave 8's windows on pace (preview/*.log, s2b/160-end-2-e2e.log): the pace and the load per core.
-const ON_PACE_WINDOWS = [
-  { window: '1x, switched back', ratio: 0.962, load: 1.065 },
-  { window: '1x', ratio: 0.972, load: 1.427 },
-  { window: '2x', ratio: 0.994, load: 0.477 },
-  { window: '1x, switched back', ratio: 1.025, load: 1.663 },
-  { window: '2x', ratio: 1.029, load: 0.937 },
-  { window: '2x', ratio: 1.035, load: 1.093 },
-]
+/** Five seconds of the page's asks with a clock at `clockRate` and a game that keeps up. */
+const kept = (clockRate = 1, behind: (share: number) => number = () => -1) =>
+  clockWindow(behind, { speed: '1x', clockRate, seconds: 5 })
 
-describe('judgePace (#130, #166)', () => {
+describe('judgePace (#130, #166, #201)', () => {
   it('holds the bounds the gate had', () => {
     expect(PACE_BAND).toEqual({ floor: 0.95, ceiling: 1.05 })
   })
 
-  it('fails a page 10 % slow at load 1.02 per core whose worker never waited', () => {
-    const verdict = judgePace({ ratio: 0.9, loadPerCore: 1.02, account: UNWAITED })
-    expect(verdict.passes, verdict.line).toBe(false)
-    expect(verdict.verdict).toBe('slow')
-  })
-
-  it.each(ON_PACE_WINDOWS)('passes $window at $ratio, load $load', ({ ratio, load }) => {
-    for (const account of [UNWAITED, undefined]) {
-      const verdict = judgePace({ ratio, loadPerCore: load, account })
-      expect(verdict.verdict, verdict.line).toBe('on pace')
-      expect(verdict.passes).toBe(true)
-    }
-  })
-
-  it('excuses the time the worker waited on a run queue past its sleep', () => {
-    const waited = { thread: 'DedicatedWorker', window: 5000, onCore: 3000, wait: 1900 }
-    expect(excusedWait(waited)).toBe(1800)
-    expect(judgePace({ ratio: 0.9, loadPerCore: 1.02, account: waited })).toEqual({
-      verdict: 'excused',
+  it('names both paces, the gaps and the load in a line on pace', () => {
+    expect(judgePace({ ...kept(), loadPerCore: 0.5, account: UNWAITED })).toEqual({
+      verdict: 'on pace',
       passes: true,
-      line: 'excused: 0.900 of the game rate, 1.406 corrected for 1800 of 5000 ms that DedicatedWorker waited on a run queue, at load 1.02 per core, inside 0.95 to 1.05',
+      line: 'on pace: the page 0.998 of the game rate, the game 1.000, no excuse needed for 0 of 5000 ms that DedicatedWorker waited on a run queue, 64 % of the window to spare, 0 frames behind at most, 17 ms between two asks at most, at load 0.50 per core',
     })
   })
 
-  it('excuses no wait the worker slept off', () => {
-    const slept = { thread: 'DedicatedWorker', window: 5000, onCore: 2000, wait: 1500 }
-    expect(excusedWait(slept)).toBe(0)
-    expect(judgePace({ ratio: 0.9, loadPerCore: 1.02, account: slept }).passes).toBe(false)
+  it('fails a page 10 % slow whose worker never waited, and names the page', () => {
+    const verdict = judgePace({ ...kept(0.9), loadPerCore: 1.02, account: UNWAITED })
+    expect(verdict.verdict, verdict.line).toBe('slow')
+    expect(verdict.line).toMatch(/^slow: the page 0\.8\d\d of .*: the page's own pace$/)
   })
 
-  it('fails a page slow by its own code, which spends its time on a core', () => {
-    const busy = { thread: 'DedicatedWorker', window: 5000, onCore: 4900, wait: 100 }
-    const verdict = judgePace({ ratio: 0.9, loadPerCore: 1.02, account: busy })
-    expect(verdict.line).toBe(
-      'slow: 0.900 of the game rate, 0.918 corrected for 100 of 5000 ms that DedicatedWorker waited on a run queue, at load 1.02 per core, outside 0.95 to 1.05',
-    )
+  it('fails a page 10 % fast', () => {
+    const verdict = judgePace({ ...kept(1.1), loadPerCore: 1, account: UNWAITED })
+    expect(verdict).toMatchObject({ verdict: 'fast', passes: false })
+  })
+
+  it('judges a window with no account on its asks alone, and says so', () => {
+    const verdict = judgePace({ ...kept(), loadPerCore: 1, account: undefined })
+    expect(verdict.passes, verdict.line).toBe(true)
+    expect(verdict.line).toContain('no run-queue account')
+    expect(judgePace({ ...kept(0.9), loadPerCore: 1, account: undefined }).passes).toBe(false)
+  })
+
+  it('fails a game that ran past its grant', () => {
+    const past = kept(1, (share) => (share === 0.5 ? -3 : -1))
+    const verdict = judgePace({ ...past, loadPerCore: 1, account: UNWAITED })
     expect(verdict.passes).toBe(false)
+    expect(verdict.line).toMatch(/: the game ran 3 frames past its grant$/)
   })
 
-  it('takes no excuse upward', () => {
-    const waited = { thread: 'DedicatedWorker', window: 5000, onCore: 3000, wait: 1900 }
-    const verdict = judgePace({ ratio: 1.058, loadPerCore: 1, account: waited })
-    expect(verdict.verdict).toBe('fast')
+  it('fails a page that stopped asking, whose asks before it stopped were on pace', () => {
+    const { asks, ...rest } = kept()
+    const stopped = { ...rest, asks: asks.filter(({ at }) => at < 3500), loadPerCore: 1 }
+    const verdict = judgePace({ ...stopped, account: UNWAITED })
     expect(verdict.passes).toBe(false)
+    expect(verdict.line).toMatch(/: the page asked for no frames in the last 15\d\d of 5000 ms$/)
   })
 
-  it('fails a stalled game however long its worker waited', () => {
+  it.each(['1x', '2x'] as const)('passes a gap of a second between two asks at %s', (speed) => {
+    const gap = (now: number) => (now > 4000 && now < 4100 ? 1000 : 16)
+    const verdict = judgePace({ ...modelWindow({ speed, gap }), loadPerCore: 1 })
+    expect(verdict.passes, verdict.line).toBe(true)
+  })
+
+  it('fails a page that did not ask for two seconds inside the window', () => {
+    const { asks, ...rest } = modelWindow({ gap: (now) => (now > 4000 && now < 4100 ? 2000 : 16) })
+    const verdict = judgePace({ asks, ...rest, loadPerCore: 1 })
+    expect(verdict.passes, verdict.line).toBe(false)
+    expect(verdict.line).toContain('2000 ms between two asks at most')
+  })
+
+  it('fails a window with no ask, and one whose game stands still', () => {
+    const none = { asks: [], window: 5000, factor: 1, loadPerCore: 1, account: UNWAITED }
+    expect(judgePace(none).passes).toBe(false)
     const stalled = { thread: 'DedicatedWorker', window: 5000, onCore: 0, wait: 5000 }
-    expect(judgePace({ ratio: 0, loadPerCore: 10 / CORES, account: stalled }).passes).toBe(false)
-  })
-
-  it('judges a window with no account on the band alone, and says so', () => {
-    expect(judgePace({ ratio: 0.9402, loadPerCore: 9.79 / CORES, account: undefined })).toEqual({
-      verdict: 'slow',
-      passes: false,
-      line: 'slow: 0.940 of the game rate, no run-queue account, at load 1.63 per core, outside 0.95 to 1.05',
-    })
-  })
-
-  it('names the ratio, the corrected ratio and the load in a line on pace', () => {
-    expect(judgePace({ ratio: 1, loadPerCore: 0.5, account: UNWAITED }).line).toBe(
-      'on pace: 1.000 of the game rate, 1.000 corrected for 0 of 5000 ms that DedicatedWorker waited on a run queue, at load 0.50 per core',
-    )
-  })
-
-  it('takes a bound itself as outside, as the gate did', () => {
-    expect(judgePace({ ratio: 0.95, loadPerCore: 0, account: UNWAITED }).verdict).toBe('slow')
-    expect(judgePace({ ratio: 1.05, loadPerCore: 0, account: UNWAITED }).verdict).toBe('fast')
+    const verdict = judgePace({ ...modelWindow({ held: () => true }), loadPerCore: 1 })
+    expect(verdict.passes, verdict.line).toBe(false)
+    const { asks } = modelWindow({ held: () => true })
+    expect(judgePace({ ...none, asks, account: stalled }).passes).toBe(false)
   })
 })
 
@@ -131,19 +120,17 @@ const RECORDED_WINDOWS = [
 }))
 
 describe('judgePace on the recorded accounts (#166)', () => {
-  it.each(RECORDED_WINDOWS)(
-    'passes $window on pace, no wait excused',
-    ({ ratio, load, account }) => {
-      expect(excusedWait(account)).toBe(0)
-      const verdict = judgePace({ ratio, loadPerCore: load, account })
-      expect(verdict.verdict, verdict.line).toBe('on pace')
-    },
-  )
+  // The six windows had no log of their asks; their worker slept, so the game had caught up.
+  it.each(RECORDED_WINDOWS)('passes $window on pace, no wait excused', ({ load, account }) => {
+    expect(excusedWait(account)).toBe(0)
+    const verdict = judgePace({ ...kept(), loadPerCore: load, account })
+    expect(verdict.verdict, verdict.line).toBe('on pace')
+  })
 
   it.each(RECORDED_WINDOWS)(
     'fails a page 10 % slow in the account of $window',
     ({ load, account }) => {
-      const verdict = judgePace({ ratio: 0.9, loadPerCore: load, account })
+      const verdict = judgePace({ ...kept(0.9), loadPerCore: load, account })
       expect(verdict.verdict, verdict.line).toBe('slow')
     },
   )

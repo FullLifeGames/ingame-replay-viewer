@@ -36,7 +36,8 @@ import {
 } from './rom-shot-run.ts'
 import type { ProgressLayout, ToolOutput } from './rom-shot-run.ts'
 import type { Scene } from './rom-shot-scenes.ts'
-import { parseShotArgs, planStreams, readFrames, reportRun, withHeldB } from './rom-shot.ts'
+import { namesToPlay, planStreams, readFrames, reportRun, withHeldB } from './rom-shot.ts'
+import { readLane } from './rom-shot-lane.ts'
 import type { ShotPlan } from './rom-shot.ts'
 import { withEveryTestReplay } from './rom-shot-replays.ts'
 import { describeSlot, GBA_ROM_BASE, loadSlotLayout, SLOT_SYMBOL } from './rom-slot.ts'
@@ -55,6 +56,7 @@ import { LINK_OUTPUTS } from './wasm-link.ts'
 import {
   finishStreams,
   ModuleTrap,
+  stackOf,
   playStreams,
   readEnd,
   sayMusic,
@@ -202,6 +204,8 @@ function ppm(frame: Frame): Buffer {
 
 // The --play side: the run in <dir>, its frames into <dir>, the shot tool's lines on stdout.
 async function playDir(dir: string): Promise<void> {
+  // The diagnosis of a trap needed eight frames of the stack; the default keeps ten.
+  Error.stackTraceLimit = 50
   const { scenes, module, holdBFrom } = JSON.parse(readFileSync(join(dir, RUN_FILE), 'utf8')) as {
     scenes: Scene[]
     module: string
@@ -217,7 +221,11 @@ async function playDir(dir: string): Promise<void> {
   } catch (error) {
     if (!(error instanceof ModuleTrap)) throw error
     say(`${basename(dir)}: ${error.message}`)
-    writeOutcome(dir, { trap: String(error.cause), frame: error.frame })
+    writeOutcome(dir, {
+      trap: String(error.cause),
+      frame: error.frame,
+      stack: stackOf(error.cause),
+    })
     return
   }
   writeOutcome(dir, { end: run.finishedAt })
@@ -264,11 +272,11 @@ export async function runStream(
   return { ...report, end, problems, ...(settled.noBaseline ? { noBaseline: true } : {}) }
 }
 
-async function runStreams({ mode, names, sanitize, all }: RunArgs): Promise<void> {
+async function runStreams({ mode, names, sanitize, all, lane }: RunArgs): Promise<void> {
   const layout = readProgressLayout(readFileSync(PROGRESS_HEADER_PATH, 'utf8'))
   const errors = readErrorNames(readFileSync(INTERPRETER_HEADER_PATH, 'utf8'))
-  const named = parseShotArgs(all === true ? withEveryTestReplay(names) : names)
-  const plans = withHeldB(await planStreams(named, layout))
+  const named = namesToPlay(all === true ? withEveryTestReplay(names) : names, lane)
+  const plans = withHeldB(await planStreams(named, layout, lane && readLane(lane)))
   const { out } = wasmPaths(REPO_DIR)
   startBaseline(mode, out, plans)
   const { module, runDir } = runPlace(out, sanitize)

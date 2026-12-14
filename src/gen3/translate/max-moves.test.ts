@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { gen8SceneOf, restoreBg, terrain } from '../testing'
+import { gen8SceneOf, restoreBg, shield, terrain } from '../testing'
 
 type Scene = ReturnType<typeof gen8SceneOf>
 
@@ -115,7 +115,10 @@ describe('Max Guard (#135, D7)', () => {
   })
 
   it('says Protect’s line as it blocks a move', () => {
-    expect(stepsAt(scene, NEXT + 4)).toEqual(['The opposing Tyranitar protected itself!'])
+    expect(stepsAt(scene, NEXT + 4)).toEqual([
+      ...shield('far'),
+      'The opposing Tyranitar protected itself!',
+    ])
     expect(scene.fallbacks).toEqual([])
   })
 })

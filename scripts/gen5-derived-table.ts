@@ -51,6 +51,7 @@ import { armWrites, formattedCheck, pageWrites, textBox } from '../src/gen5/text
 import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
 import { trainerRoute } from '../src/gen5/trainer-route.ts'
 import { moveLineIndex } from './gen5-bw2-text.ts'
+import { turnCheckParts } from './gen5-derived-turn-check.ts'
 import { partyRefs } from './gen5-moment-party.ts'
 import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
 
@@ -271,6 +272,15 @@ export const DERIVED: readonly Derivation[] = [
     functions: [file('scripts/gen5-bw2-text.ts', 'moveLineIndex')],
     ours: () => moveLines(REPLAY_NUMBERS.text.moveMessage),
     real: (numbers) => moveLines(numbers.text.moveMessage),
+  },
+  {
+    name: 'turnCheck',
+    functions: [
+      file(`${GEN5}backend/turn-check.ts`, 'turnsOf'),
+      file(`${GEN5}backend/turn-check.ts`, 'turnCheckCommand'),
+    ],
+    ours: () => turnCheckParts(REPLAY_NUMBERS.effects),
+    real: ({ effects }) => turnCheckParts(effects),
   },
 ]
 

@@ -28,6 +28,11 @@ function ended() {
   return run
 }
 
+/** A run whose worker trapped: the control words never say finished, its failure line is set. */
+function stopped() {
+  return { ...playing(), failure: 'The game stopped: memory access out of bounds' }
+}
+
 /** A fake opener that logs its calls. */
 function fakeAudio(log: string[]) {
   return {
@@ -68,6 +73,14 @@ describe('the pause button', () => {
   // #57: a finished battle has nothing left to hold, so the button rests as before a run.
   it('reads "Pause" and stays disabled once the run reached END', () => {
     expect(pauseButton(ended())).toEqual({ label: 'Pause', disabled: true })
+  })
+
+  // #200: a trap leaves `finished` at 0, but the run is over all the same.
+  it('reads "Pause" and stays disabled once the run stopped, paused or not', () => {
+    const run = stopped()
+    expect(pauseButton(run)).toEqual({ label: 'Pause', disabled: true })
+    run.clock.pause(40)
+    expect(pauseButton(run)).toEqual({ label: 'Pause', disabled: true })
   })
 
   // Start or Restart during a pause begins a run with a clock of its own, which plays.
@@ -273,5 +286,21 @@ describe('the sound of a new run', () => {
   it('hands on the promise of the sound', async () => {
     const audio = { ...fakeAudio([]), resumeNow: () => Promise.reject(new Error('refused')) }
     await expect(soundForNewRun(playing(), audio)).rejects.toThrow('refused')
+  })
+})
+
+// #200: a stopped run has nothing to hold or play, so the keys and the toggle leave it alone.
+describe('a run that stopped', () => {
+  it('leaves Space to the browser', () => {
+    expect(spaceToggles(press({ tagName: 'BODY' }), stopped())).toBe(false)
+  })
+
+  it('toggles nothing: no audio call, the clock as it was', async () => {
+    const log: string[] = []
+    const run = stopped()
+    run.clock.pause(40)
+    expect(await togglePause(run, fakeAudio(log), 2000)).toBeUndefined()
+    expect(log).toEqual([])
+    expect(run.clock.paused).toBe(true)
   })
 })

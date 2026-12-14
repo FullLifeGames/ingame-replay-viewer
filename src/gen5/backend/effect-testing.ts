@@ -5,11 +5,12 @@ import { buildBattleScript } from '../../script/build.ts'
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { battleState } from './battle-state.ts'
-import { actionsOf } from './blocks.ts'
+import { actionsOf, residualOf } from './blocks.ts'
 import { type EffectScene, sequenceCommands, type Sequences } from './effect-scene.ts'
 import { silentBar } from './hits.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 import { afterLeads } from './rules.ts'
+import { turnCounts } from './turn-check.ts'
 
 const INTRO = [
   '|gen|5',
@@ -33,7 +34,7 @@ export const SWAPPED_DOUBLE = (() => {
 })()
 
 /** The index of the first line after `|turn|1`. */
-const FIRST = INTRO.length
+export const FIRST = INTRO.length
 
 /** In REPLAY_NUMBERS' battle, Alice's client 3 holds Dugtrio, mon ID 40, at position 0, and Bob's
  * client 2 holds Tyranitar, mon ID 10, at position 1; each side's next Pokémon takes the next mon
@@ -63,6 +64,8 @@ export function effectWritesBy(write: Write, ...lines: string[]): EffectWrite[] 
   const state = battleState(script, REPLAY_NUMBERS.battle)
   const after = afterLeads(script.events)
   const writes: EffectWrite[] = []
+  const counts = turnCounts(REPLAY_NUMBERS)
+  const residual = residualOf(script.dropped)
   for (const action of actionsOf(script)) {
     for (const [index, event] of action.entries()) {
       const at = script.events.indexOf(event)
@@ -73,10 +76,11 @@ export function effectWritesBy(write: Write, ...lines: string[]): EffectWrite[] 
         index,
         events: script.events,
         at,
+        counts,
+        residual,
       }
       const commands = write(scene, event)
-      if (commands === undefined)
-        silentBar({ state, numbers: REPLAY_NUMBERS, move: undefined }, event)
+      if (commands === undefined) silentBar({ state, numbers: REPLAY_NUMBERS }, event)
       if (event.line >= FIRST) writes.push({ at: event.line - FIRST, commands })
       if (event.kind === 'switchIn' && after[at] === true) state.sendIn(event)
       state.follow(event)
