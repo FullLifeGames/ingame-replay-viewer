@@ -1,6 +1,7 @@
 // The server's sequences of the conditions that hurt or heal at a turn's end (#162): Leech Seed as
-// it is sown and as it saps, Wish as it comes true, and Wrap as it binds, hurts and lets go. Each
-// stands in the order pokebw2's src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c,
+// it is sown and as it saps, Wish as it comes true, and a binding move as it binds, hurts and lets
+// go, and Leech Seed's end by Rapid Spin. Each stands in the order pokebw2's
+// src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c,
 // src/battle/handler/pos_handlers.c and src/battle/handler/condition_effects.c put it into the
 // queue. An end takes the server's cure before its line unless the check of the same turn's end
 // clears the client's count (turn-check.ts, #202). Pure: every number of the game comes in from
@@ -10,6 +11,7 @@ import { bindingMove, boundBy, freedOf } from './binding.ts'
 import { moveUser } from './conditions.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import {
+  battleConstant,
   conditionOp,
   type EffectScene,
   message,
@@ -18,7 +20,7 @@ import {
   simpleHp,
 } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
-import { causeId, conditionCauseId, constantMatches } from './names.ts'
+import { causeId, conditionCauseId, constantMatches, effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { cureBeforeEnd } from './turn-check.ts'
 
@@ -111,6 +113,24 @@ function squeezed(scene: EffectScene, event: EventOf<'damage'>) {
   ]
 }
 
+/** Leech Seed's end by Rapid Spin (HandlerRapidSpin cures the condition through
+ * BattleHandler_CureCondition): SC_OP_CURE_MOVE_CONDITION, then Condition_SetCureMessage's line
+ * with Leech Seed as the move. The client counts no turns of it, so the cure always goes out. */
+function seedFreed(scene: EffectScene, event: EventOf<'effectEnd'>) {
+  const who = scene.state.inPlace(event.who)
+  if (effectId('move', event.effect.name) !== 'leechseed' || event.effect.kind !== undefined) {
+    return undefined
+  }
+  if (who === undefined || event.silent === true) return undefined
+  return [
+    {
+      command: 'SC_OP_CURE_MOVE_CONDITION',
+      args: [who.monId, battleConstant(scene, 'CONDITION_LEECH_SEED')],
+    },
+    message(scene, LINES.freedFromBind, [who.monId, gen5Move('Leech Seed')]),
+  ]
+}
+
 /** The hold's end (ConditionCured): Condition_SetCureMessage's line with the move, after the cure
  * where the turn's check does not clear the count. Showdown lets a hold go in silence once its
  * binder left or fainted, which the clear at the binder's own event played (traps.ts); a hold that
@@ -129,5 +149,5 @@ export const RESIDUAL_SEQUENCES = {
   effectStart: (scene, event) => seeded(scene, event) ?? bound(scene, event),
   damage: (scene, event) => sapped(scene, event) ?? squeezed(scene, event),
   heal: (scene, event) => drained(scene, event) ?? wish(scene, event),
-  effectEnd: freed,
+  effectEnd: (scene, event) => seedFreed(scene, event) ?? freed(scene, event),
 } as const satisfies Sequences

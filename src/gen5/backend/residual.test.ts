@@ -165,20 +165,4 @@ describe('Wrap', () => {
       )
     expect(squeeze).toThrow("bw2.json has no effect of Wrap's damage")
   })
-
-  it('has no sequence for a binding move whose start has no line of ours', () => {
-    const lines = [
-      '|move|p1a: Dugtrio|Fire Spin|p2a: Tyranitar',
-      '|-damage|p2a: Tyranitar|90/100',
-      '|-activate|p2a: Tyranitar|move: Fire Spin|[of] p1a: Dugtrio',
-      '|-damage|p2a: Tyranitar|84/100|[from] move: Fire Spin|[partiallytrapped]',
-      '|-end|p2a: Tyranitar|Fire Spin|[partiallytrapped]',
-    ]
-    const fireSpin = writes(...lines)
-    expect([2, 3, 4].map((at) => writtenAt(fireSpin, at))).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ])
-  })
 })

@@ -5,12 +5,19 @@ import type { ScriptEvent } from '../../script/events.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { effectId, gen5Move } from './names.ts'
 
-/** The binding moves whose start has a line of ours, by @pkmn's Gen 5 move ID, with
- * HandlerBindTextSet's line for each. */
-const BINDING_MOVES: Readonly<Record<string, typeof LINES.wrapped>> = { wrap: LINES.wrapped }
+/** The binding moves, by @pkmn's Gen 5 move ID, with HandlerBindTextSet's line for each. The
+ * generator holds the list to the moves that handler serves (scripts/gen5-hand-lists.ts). */
+export const BINDING_MOVES: Readonly<Record<string, typeof LINES.wrapped>> = {
+  wrap: LINES.wrapped,
+  bind: LINES.squeezed,
+  firespin: LINES.trappedInFire,
+  clamp: LINES.clamped,
+  sandtomb: LINES.trappedBySand,
+  magmastorm: LINES.trappedBySwirling,
+  whirlpool: LINES.trappedInVortex,
+}
 
-/** The binding move a cause or an effect names, with its number, when its start has a line of
- * ours. */
+/** The binding move a cause or an effect names, with its number and its start line. */
 export function bindingMove(name: string | undefined) {
   const id = effectId('move', name)
   const start = id === undefined ? undefined : BINDING_MOVES[id]

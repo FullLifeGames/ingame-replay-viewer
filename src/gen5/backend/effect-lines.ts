@@ -98,19 +98,27 @@ const CONDITION_LINES = {
 
 /** The conditions that last across turns (#162): Leech Seed as it is sown and as it saps
  * (ConditionEndTurnLeechSeed), Wish as it comes true (HandlerPosWish), Wrap as it binds
- * (HandlerBindTextSet), hurts (ConditionEndTurnBind) and lets go, Encore as it starts
- * (HandlerEncore) and ends, and Taunt as it starts and wears off. */
+ * (HandlerBindTextSet, a line for each of the seven binding moves), hurts (ConditionEndTurnBind) and
+ * lets go, Encore as it starts (HandlerEncore) and ends, and Taunt as it starts, wears off and
+ * stops a move (ServerDisplay_MoveFailMessage). */
 const LASTING_LINES = {
   seeded: added('Seeded'),
   sapped: setLine('SHealthSappedBy', conditionPicked('ConditionEndTurnLeechSeed')),
   wishCameTrue: setLine('SWishCameTrue', posString('HandlerPosWish')),
   wrapped: setLine('WrappedBy', movePicked('HandlerBindTextSet')),
+  squeezed: setLine('SqueezedBy', movePicked('HandlerBindTextSet')),
+  clamped: setLine('Clamped', movePicked('HandlerBindTextSet')),
+  trappedInFire: setLine('BecameTrappedFieryVortex', movePicked('HandlerBindTextSet')),
+  trappedBySand: setLine('BecameTrappedBySand', movePicked('HandlerBindTextSet')),
+  trappedBySwirling: setLine('BecameTrappedBySwirling', movePicked('HandlerBindTextSet')),
+  trappedInVortex: setLine('BecameTrappedVortex', movePicked('HandlerBindTextSet')),
   hurtByBind: setLine('HurtBy', conditionString('ConditionEndTurnBind')),
   freedFromBind: cured('FreedFrom'),
   encored: setLine('ReceivedEncore', moveString('HandlerEncore')),
   encoreEnded: cured('SEncoreEnded'),
   taunted: added('FellTaunt'),
   tauntWoreOff: cured('STauntWoreOff'),
+  tauntBlocked: setLine('CantUseAfterTaunt', flowSet('ServerDisplay_MoveFailMessage')),
 } as const satisfies Record<string, Gen5Line>
 
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row

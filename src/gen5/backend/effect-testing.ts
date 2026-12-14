@@ -34,7 +34,7 @@ export const SWAPPED_DOUBLE = (() => {
 })()
 
 /** The index of the first line after `|turn|1`. */
-const FIRST = INTRO.length
+export const FIRST = INTRO.length
 
 /** In REPLAY_NUMBERS' battle, Alice's client 3 holds Dugtrio, mon ID 40, at position 0, and Bob's
  * client 2 holds Tyranitar, mon ID 10, at position 1; each side's next Pokémon takes the next mon

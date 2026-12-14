@@ -1,7 +1,7 @@
 // The server's sequences of the conditions that Gen 2's test replays hold (#162): Perish Song as it
 // is sung, its count at each turn's end and its count of 0, Mean Look's trap, and Destiny Bond as
 // its user readies it and as it takes the attacker down; and Encore and Taunt as they start and
-// end. Each stands in the order pokebw2's
+// end, and the move that Taunt stops. Each stands in the order pokebw2's
 // src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c and
 // src/battle/handler/condition_effects.c put it into the queue; a count of 0 faints its Pokémon at
 // once, and the log's faint writes nothing (faints.ts). Pure: every number of the game comes in
@@ -161,6 +161,16 @@ function encoreOrTauntEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
   return [...cureBeforeEnd(scene, who.monId, end.condition), message(scene, end.line, [who.monId])]
 }
 
+/** A move that Taunt stops (ServerDisplay_MoveFailMessage's case for the taunt): the line with the
+ * Pokémon and the move. The other conditions that bar a move have no line of ours. */
+function tauntBlock(scene: EffectScene, event: EventOf<'cant'>) {
+  const who = scene.state.inPlace(event.who)
+  const { reason, move } = event
+  if (who === undefined || move === undefined || reason.kind !== 'move') return undefined
+  if (effectId('move', reason.name) !== 'taunt') return undefined
+  return [message(scene, LINES.tauntBlocked, [who.monId, gen5Move(move)])]
+}
+
 /** The conditions' sequences by the kind of event they write. */
 export const CONDITION_SEQUENCES = {
   effectStart: (scene, event) =>
@@ -169,4 +179,5 @@ export const CONDITION_SEQUENCES = {
   fieldActivate: perishSong,
   singleMove: destinyBondReady,
   effectActivate: destinyBondTaking,
+  cant: tauntBlock,
 } as const satisfies Sequences

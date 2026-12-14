@@ -9,6 +9,7 @@ import {
   STAT_GUARDS,
   SUN_DAMAGE,
 } from '../src/gen5/backend/abilities.ts'
+import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
 import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
@@ -137,6 +138,11 @@ export const HAND_LISTS: readonly HandList[] = [
     list: 'GUARDS in field.ts',
     held: Object.keys(GUARDS),
     game: servedIds('move', 'HandlerReflect', 'HandlerSafeguard'),
+  },
+  {
+    list: 'BINDING_MOVES in binding.ts',
+    held: Object.keys(BINDING_MOVES),
+    game: servedIds('move', 'HandlerBindTextSet'),
   },
   {
     list: 'CHARGE_LINES in charge.ts',

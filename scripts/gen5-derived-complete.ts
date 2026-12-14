@@ -169,12 +169,11 @@ const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
 export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/absorb.ts block':
     "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
-  'src/gen5/backend/binding.ts BINDING_MOVES':
-    'the binding moves with a line of ours, Wrap alone; #202 takes the others',
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
   'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,
   'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
   'src/gen5/backend/conditions.ts encoreOrTaunt': ONE_MOVE,
+  'src/gen5/backend/conditions.ts tauntBlock': ONE_MOVE,
   'src/gen5/backend/conditions.ts COUNT_ENDS': ONE_MOVE,
   'src/gen5/backend/effect-lines.ts MOVE_LINES': NOT_A_MOVE,
   'src/gen5/backend/faints.ts isDestinyBondTaking': ONE_MOVE,
@@ -195,6 +194,7 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/residual.ts sapped': ONE_MOVE,
   'src/gen5/backend/residual.ts drained': ONE_MOVE,
   'src/gen5/backend/residual.ts wish': ONE_MOVE,
+  'src/gen5/backend/residual.ts seedFreed': ONE_MOVE,
   'src/gen5/backend/revealed.ts STRUGGLE':
     'the move a Pokémon uses with none left, never one of its known moves',
   'src/gen5/backend/revealed.ts SKILL_SWAP':

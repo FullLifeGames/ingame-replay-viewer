@@ -31,7 +31,15 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     encore: { base: 0x5048, acted: 0x1000, perMove: 5 },
     taunt: { base: 0x4e50, acted: 0x1000 },
     leechSeedEffect: 0x6fb,
-    bindEffects: { MOVE_FIRE_SPIN: 0x6fd, MOVE_WRAP: 0x6ff },
+    bindEffects: {
+      MOVE_FIRE_SPIN: 0x6fd,
+      MOVE_WRAP: 0x6ff,
+      MOVE_BIND: 0x701,
+      MOVE_CLAMP: 0x703,
+      MOVE_SAND_TOMB: 0x705,
+      MOVE_MAGMA_STORM: 0x707,
+      MOVE_WHIRLPOOL: 0x709,
+    },
   },
   turnCheck: {
     walked: 9,

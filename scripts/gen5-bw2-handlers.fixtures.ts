@@ -71,6 +71,12 @@ static void HandlerPerishSongStart(BattleEventItem *item, BtlServerFlow *flow, u
 
 static void HandlerBindTextSet(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     case MOVE_WRAP: message = 109; break;
+    case MOVE_BIND: message = 128; break;
+    case MOVE_CLAMP: message = 129; break;
+    case MOVE_FIRE_SPIN: message = 130; break;
+    case MOVE_SAND_TOMB: message = 131; break;
+    case MOVE_MAGMA_STORM: message = 132; break;
+    case MOVE_WHIRLPOOL: message = 133; break;
 }
 
 static void HandlerEncore(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {

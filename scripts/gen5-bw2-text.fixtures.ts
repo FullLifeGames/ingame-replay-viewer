@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of twenty-eight labels and a set bank of a hundred and twenty-six, each with
+/** A standard bank of twenty-eight labels and a set bank of a hundred and thirty-three, each with
  * filler labels between the backend's own, a move bank of four rows, and btl_string.c's move line
  * rule (#142). */
 export const TEXT_INPUT: TextInput = {
@@ -171,6 +171,13 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_ItsNotVeryEffective = The invented line of one Pokémon that shrugs a hit off.',
     'Bank0018_Text_BecameConfusedDueFatigue = The invented line of a Pokémon worn out by its own rampage.',
     'Bank0018_Text_SIllusionWoreOff = The invented line of a mask that slips.',
+    'Bank0018_Text_SqueezedBy = The invented line of a Pokémon squeezed in a vise.',
+    'Bank0018_Text_Clamped = The invented line of a Pokémon clamped shut.',
+    'Bank0018_Text_BecameTrappedFieryVortex = The invented line of a Pokémon ringed by flames.',
+    'Bank0018_Text_BecameTrappedBySand = The invented line of a Pokémon sunk in a pit.',
+    'Bank0018_Text_BecameTrappedBySwirling = The invented line of a Pokémon caught in a molten swirl.',
+    'Bank0018_Text_BecameTrappedVortex = The invented line of a Pokémon caught in a whirl.',
+    'Bank0018_Text_CantUseAfterTaunt = The invented line of a Pokémon that must skip a move.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

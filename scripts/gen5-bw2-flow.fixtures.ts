@@ -182,7 +182,7 @@ void ServerControl_WeatherDamage(BtlServerFlow *flow, BattleMon *mon, u8 weather
     ServerControl_ViewEffect(flow, 12, pos, 13, 0, 0);
 }
 
-void ServerDisplay_MoveFailMessage(BtlServerFlow *flow, BattleMon *mon, u32 cause) {
+void ServerDisplay_MoveFailMessage(BtlServerFlow *flow, BattleMon *mon, u16 move, u32 cause) {
     switch (cause) {
     case 7:
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 52, monId, SC_MSG_ARG_END);
@@ -198,6 +198,9 @@ void ServerDisplay_MoveFailMessage(BtlServerFlow *flow, BattleMon *mon, u32 caus
         break;
     case 5:
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 15, monId, SC_MSG_ARG_END);
+        break;
+    case 6:
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 134, monId, move, SC_MSG_ARG_END);
     }
 }
 
