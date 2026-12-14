@@ -6,7 +6,7 @@ import type { OurParts } from './gen5-errors.ts'
  * part's text, or with `*` for all its parts. */
 export const OUR_PARTS: OurParts = {
   "the log's own line": [
-    'backend/battle-state.ts placed logLine(line)',
+    'backend/battle-state.ts refuseOffPlace logLine(line)',
     'backend/blocks.ts bytesOf logLine(line)',
     'backend/effect-names.ts gen5Weather logLine(line)',
     'backend/effect-testing.ts writtenAt String(at)',
@@ -67,7 +67,7 @@ export const OUR_PARTS: OurParts = {
     'replay-plan.ts replaySteps setup.pin',
   ],
   'words about a Pokémon or a refusal, built from names and log lines': [
-    'backend/battle-state.ts placed speciesOf(script, ref)',
+    'backend/battle-state.ts battleState speciesOf(script, ref)',
     'backend/name-cuts.ts nameFallbacks monNameWhat(side, mon.species)',
     'backend/party-state.ts alias speciesOf(script, event.replaces)',
     'backend/party-state.ts alias speciesOf(script, held)',
