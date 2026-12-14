@@ -471,7 +471,7 @@
 {"line":390,"op":"print","text":"denyro lost due to inactivity."}
 {"line":392,"op":"print","text":"GSCKING won the battle!"}
 {"line":392,"op":"end","outcome":"nearWon"}
-{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"1\""}
-{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"170\""}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"lucas\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"hilda\""}
 {"line":163,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}
 {"line":164,"fallback":"mechanic","detail":"Perish Song's count of 3, as it starts"}

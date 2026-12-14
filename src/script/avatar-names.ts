@@ -2,6 +2,8 @@
 // game backend hands it the names of its game and lists none itself: an avatar finds the name it
 // spells, whole or by a tail of the name's words, and a key that two names share finds none.
 // Which of a player's avatars counts (#161) is the same for each game too.
+import { Sprites } from '@pkmn/img'
+
 import type { ScriptEvent } from './events'
 import type { Side } from './types'
 
@@ -64,6 +66,19 @@ export function nameIndex<T>(
 }
 
 /**
+ * The name Showdown's client gives an avatar that is a number: `266` is `nate`. The library builds
+ * a picture's address and fetches nothing; the name is its last part. A number it does not know
+ * comes back as itself, a custom picture (`1001` and its like) as the number too: neither is a
+ * name. Anything but digits stays as it is: a word is a name already, `#…` is custom (#20).
+ */
+export function avatarName(avatar: string): string {
+  if (!/^\d+$/.test(avatar)) return avatar
+  const address = Sprites.getAvatar(avatar)
+  if (address.includes('/trainers-custom/')) return avatar
+  return address.slice(address.lastIndexOf('/') + 1).replace(/\.png$/, '')
+}
+
+/**
  * What an avatar finds: none for no avatar or a custom one (`#…`), which is no name. Otherwise
  * `zorble-gen9` tries its whole key, then the part before the first `-`.
  */
@@ -72,5 +87,6 @@ export function avatarFinds<T>(
   avatar: string | undefined,
 ): T | undefined {
   if (avatar === undefined || avatar.startsWith('#')) return undefined
-  return find(keyOf(avatar)) ?? find(keyOf(avatar.split('-')[0] ?? ''))
+  const name = avatarName(avatar)
+  return find(keyOf(name)) ?? find(keyOf(name.split('-')[0] ?? ''))
 }

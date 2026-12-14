@@ -18,6 +18,15 @@ describe('trainerClassOf (#143)', () => {
     expect(trainerClassOf(CLASSES, avatar)).toBe(name)
   })
 
+  // Scene (#204): the avatar is the number Showdown's client turns into a name.
+  it.each([
+    ['282', 'TRAINER_CLASS_WATTSON'],
+    ['190', 'TRAINER_CLASS_LEADER_ELESA'],
+    ['170', FALLBACK_CLASS],
+  ])('gives the class the number %s names', (avatar, name) => {
+    expect(trainerClassOf(CLASSES, avatar)).toBe(name)
+  })
+
   // Scene: a trainer with no class of the game, a tie of two classes told apart by a word of
   // digits alone, a number, or no avatar: the Youngster stays.
   it.each(['hilbert', 'clerk', '7', '', undefined])('gives the fallback for %j', (avatar) => {
