@@ -53,6 +53,7 @@ function written(...lines: string[]) {
 }
 
 const ROCK_BLAST_LINE = '|move|p2a: Tyranitar|Rock Blast|p1a: Dugtrio'
+const ROCKY_HELMET = '|-damage|p2a: Tyranitar|84/100|[from] item: Rocky Helmet|[of] p1a: Dugtrio'
 
 // Scene: Armaldo's Rock Blast hits Ninetales twice, super effectively (gen3ou-2717564545, lines 35
 // to 40). ServerControl_DamageMultiHit leaves the move's reserved animation empty; each hit puts
@@ -148,40 +149,23 @@ describe('a multi-hit that knocks its target out', () => {
   })
 
   it('says the count, then the fainted line once', () => {
-    expect(at(4)).toEqual([counted(2)])
-    expect(at(5)).toEqual([
+    expect(at(4)).toEqual([
+      counted(2),
       {
         command: 'SC_MSG_SET',
         message: lineId(NUMBERS.text, GEN5_LINES.fainted),
         args: [DUGTRIO.monId],
       },
     ])
+    expect(at(5)).toEqual([])
     expect(listed).toEqual([])
   })
 })
 
-// Scene: the last hit knocks the target out and the log puts the faint before the count (the
-// census's common order, `-damage … 0 fnt`, `faint`, `-hitcount`). The writer plays the count
-// before the faint alone, so the whole move waits as several hits, listed and none dropped.
-describe('a multi-hit whose faint comes before its count', () => {
-  it('waits whole, each of its events listed as several hits', () => {
-    const { listed } = written(
-      ROCK_BLAST_LINE,
-      '|-damage|p1a: Dugtrio|30/100',
-      '|-damage|p1a: Dugtrio|0 fnt',
-      '|faint|p1a: Dugtrio',
-      '|-hitcount|p1a: Dugtrio|2',
-    )
-    expect(listed).toEqual(
-      ['move 1', 'damage 2', 'damage 3', 'hitCount 5'].map((at) => `${at}: several hits`),
-    )
-  })
-})
-
-// Scene: the census's multi-hit whose faint comes before its count, with an effectiveness line
-// before each hit and a critical hit on the last (#195, R34). The script folds those lines into
-// the hits, so each folded line gets a row of its own beside its hit's, and every row names the
-// move that waits whole (plan D5, D9).
+// Scene: a Rocky Helmet hurts the attacker between two hits, which the multi-hit's rule leaves
+// whole, with an effectiveness line before each hit and a critical hit on the last (#195, R34). The
+// script folds those lines into the hits, so each folded line gets a row of its own beside its
+// hit's, and every row names the move that waits whole (plan D5, D9).
 describe('a multi-hit that waits whole with lines folded into its hits', () => {
   const { fallbacks } = writeScript(
     gen5ScriptOf(
@@ -189,6 +173,7 @@ describe('a multi-hit that waits whole with lines folded into its hits', () => {
       ROCK_BLAST_LINE,
       '|-supereffective|p1a: Dugtrio',
       '|-damage|p1a: Dugtrio|50/100',
+      ROCKY_HELMET,
       '|-supereffective|p1a: Dugtrio',
       '|-crit|p1a: Dugtrio',
       '|-damage|p1a: Dugtrio|0 fnt',
@@ -204,10 +189,10 @@ describe('a multi-hit that waits whole with lines folded into its hits', () => {
       'move 1',
       'damage 2',
       'damage 3',
-      'damage 4',
       'damage 5',
       'damage 6',
-      'hitCount 8',
+      'damage 7',
+      'hitCount 9',
     ])
     expect(new Set(rows.map(causeOf))).toEqual(new Set(['several hits']))
   })
@@ -219,15 +204,15 @@ describe('a multi-hit that waits whole with lines folded into its hits', () => {
   })
 })
 
-// Scene: an item reacts between the hits (the census's `-enditem` amid the hits, 1 of 32), or a hit
-// lands on a doll. The writer copies no such loop yet, so the whole action still waits; the item's
-// own event plays by its module, as before.
+// Scene: the target's item hurts the attacker between the hits, or a hit lands on a doll. The writer
+// copies no such loop yet, so the whole action still waits; the item's own event plays by its
+// module, as before. The items it does copy stand in multi-hit-faint.test.ts.
 describe('a multi-hit with another event between its hits', () => {
-  it('waits whole when an item reacts between the hits', () => {
+  it('waits whole when an item hurts the attacker between the hits', () => {
     const { listed } = written(
       ROCK_BLAST_LINE,
       '|-damage|p1a: Dugtrio|80/100',
-      '|-enditem|p1a: Dugtrio|Air Balloon',
+      ROCKY_HELMET,
       '|-damage|p1a: Dugtrio|60/100',
       '|-hitcount|p1a: Dugtrio|2',
     )

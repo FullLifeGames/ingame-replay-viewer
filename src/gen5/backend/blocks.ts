@@ -19,7 +19,8 @@ import { afterLeads, outcomesOf } from './rules.ts'
 export type Action = readonly ScriptEvent[]
 
 /** The commands one event of an action writes, and the log lines it shows besides its own, as a
- * Substitute's start shows its HP drop (lane plan D10). An event that prints gives its pages,
+ * Substitute's start shows its HP drop (lane plan D10). An event that writes no command shows its
+ * own line in the block of the commands before it, as a faint whose SC_FAINT went out (#202). An event that prints gives its pages,
  * and its commands are the carrier, which each page sends (printed.ts). */
 export interface Written {
   readonly line: number
@@ -128,6 +129,8 @@ function pageParts({ line, commands, pages = [] }: Written, packing: Packing): P
 function packInto(parts: Part[], open: Part | undefined, written: Written, packing: Packing) {
   const { line, commands, shows = [] } = written
   let part = open
+  // An event that writes no command of its own shows in the block open at it.
+  if (commands.length === 0) open?.lines.push(...shows.filter((one) => !open.lines.includes(one)))
   for (const [i, command] of commands.entries()) {
     const bytes = bytesOf(packing, command, line)
     if (part === undefined || part.bytes + bytes > packing.room) {

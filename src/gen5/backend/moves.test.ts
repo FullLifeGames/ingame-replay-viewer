@@ -112,7 +112,7 @@ describe('an action that waits whole', () => {
     const lines = [
       '|move|p2a: Tyranitar|Rock Blast|p1a: Dugtrio',
       '|-damage|p1a: Dugtrio|80/100',
-      '|-enditem|p1a: Dugtrio|Air Balloon',
+      '|-damage|p2a: Tyranitar|84/100|[from] item: Rocky Helmet|[of] p1a: Dugtrio',
       '|-damage|p1a: Dugtrio|60/100',
       '|-hitcount|p1a: Dugtrio|2',
     ]
@@ -121,8 +121,9 @@ describe('an action that waits whole', () => {
         HIDE,
         'SC_OP_SUBTRACT_HP 40',
         'SC_UPDATE_HP_GAUGE 40',
-        'SC_MSG_SET 40',
-        'SC_OP_SET_ITEM 40',
+        'SC_OP_SUBTRACT_HP 10',
+        'SC_UPDATE_HP_GAUGE 10',
+        'SC_MSG_SET 10',
         'SC_OP_SUBTRACT_HP 40',
         'SC_UPDATE_HP_GAUGE 40',
       ],

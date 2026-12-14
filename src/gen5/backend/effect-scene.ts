@@ -40,6 +40,7 @@ export interface EffectScene {
     | 'ailing'
     | 'clientOf'
     | 'standing'
+    | 'fallen'
   >
   readonly numbers: EffectSceneNumbers
   readonly action: Action

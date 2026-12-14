@@ -94,7 +94,8 @@ describe('the clear when a trapper faints', () => {
     expect(writtenAt(5, ...lines).commands).toEqual([])
   })
 
-  it('clears after the fainted line of a trapper that a multi-hit knocked out', () => {
+  // ServerControl_CheckFainted runs the clear after the hit, and the fainted line waits for the count.
+  it('clears at the last hit of a multi-hit that knocked the trapper out, once', () => {
     const lines = [
       ...MEAN_LOOK,
       '|move|p2a: Tyranitar|Rock Blast|p1a: Dugtrio',
@@ -103,7 +104,12 @@ describe('the clear when a trapper faints', () => {
       '|-hitcount|p1a: Dugtrio|2',
       '|faint|p1a: Dugtrio',
     ]
-    expect(writtenAt(7, ...lines).commands).toEqual([said('fainted', 40), ...cleared(40, 10)])
+    expect(writtenAt(5, ...lines).commands.slice(-3)).toEqual([
+      cmd('SC_FAINT', 40),
+      ...cleared(40, 10),
+    ])
+    expect(writtenAt(6, ...lines).commands.slice(-1)).toEqual([said('fainted', 40)])
+    expect(writtenAt(7, ...lines).commands).toEqual([])
   })
 
   it('leaves the pair out of the faint of a Pokémon that set no trap', () => {

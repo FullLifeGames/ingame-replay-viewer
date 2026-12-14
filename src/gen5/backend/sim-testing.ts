@@ -36,33 +36,54 @@ const asPercent = (line: string) =>
       `${head}${String(Math.round((Number(hp) * 100) / Number(max)))}/100`,
   )
 
+/** Each side's team in a battle of `gen`, and the choices both make each round. */
+export interface SimBattle {
+  readonly gen: number
+  readonly near: readonly PokemonSet[]
+  readonly far: readonly PokemonSet[]
+  readonly rounds: readonly (readonly [string, string])[]
+}
+
+/** The whole log of a battle as a replay writes it, its leads first. A choice that a side cannot
+ * make, as a switch with no Pokémon down, changes nothing. */
+export function simulatedLog({ gen, near, far, rounds }: SimBattle, seed: Seed = '1,2,3,4') {
+  const sent: string[] = []
+  const send = (type: string, data: string | string[]) => {
+    if (type === 'update') sent.push([data].flat().join('\n'))
+  }
+  const battle = new Battle({ formatid: `gen${String(gen)}customgame` as ID, seed, send })
+  battle.setPlayer('p1', { name: 'Alice', team: [...near] })
+  battle.setPlayer('p2', { name: 'Bob', team: [...far] })
+  if (battle.requestState === 'teampreview') {
+    battle.choose('p1', 'default')
+    battle.choose('p2', 'default')
+  }
+  for (const [mine, theirs] of rounds) {
+    battle.choose('p1', mine)
+    battle.choose('p2', theirs)
+  }
+  battle.sendUpdates()
+  const log = extractChannelMessages(sent.join('\n'), [0])[0].join('\n')
+  const lines = log.split('\n').filter((line) => !line.startsWith('|t:|'))
+  return lines.map(asPercent).join('\n')
+}
+
 /** The lines of the battle's log after `|turn|1`, for the turns `picks` plays on `seed`. */
 export function simulated(
   near: SimSide,
   far: SimSide,
   picks: readonly SimPicks[],
-  seed: Seed = '1,2,3,4',
+  seed?: Seed,
 ): string[] {
-  const sent: string[] = []
-  const send = (type: string, data: string | string[]) => {
-    if (type === 'update') sent.push([data].flat().join('\n'))
+  const sides = {
+    near: [setOf('Dugtrio', [...near.moves], near.rest)],
+    far: [setOf('Tyranitar', [...far.moves], far.rest)],
   }
-  const battle = new Battle({ formatid: 'gen5customgame' as ID, seed, send })
-  battle.setPlayer('p1', { name: 'Alice', team: [setOf('Dugtrio', [...near.moves], near.rest)] })
-  battle.setPlayer('p2', { name: 'Bob', team: [setOf('Tyranitar', [...far.moves], far.rest)] })
-  battle.choose('p1', 'team 1')
-  battle.choose('p2', 'team 1')
-  for (const [mine, theirs] of picks) {
-    battle.choose('p1', `move ${String(mine)}`)
-    battle.choose('p2', `move ${String(theirs)}`)
-  }
-  battle.sendUpdates()
-  const log = extractChannelMessages(sent.join('\n'), [0])[0].join('\n')
-  const lines = log.split('\n')
-  return lines
-    .slice(lines.indexOf('|turn|1') + 1)
-    .filter((line) => !line.startsWith('|t:|'))
-    .map(asPercent)
+  const rounds = picks.map(
+    ([mine, theirs]) => [`move ${String(mine)}`, `move ${String(theirs)}`] as const,
+  )
+  const lines = simulatedLog({ gen: 5, ...sides, rounds }, seed).split('\n')
+  return lines.slice(lines.indexOf('|turn|1') + 1)
 }
 
 const CLOSE = 'SC_HIDE_MSG_WINDOW'

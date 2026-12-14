@@ -94,6 +94,20 @@ function redCard(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
   ]
 }
 
+/** Whether `event` is an Air Balloon's pop by a hit. */
+export const isBalloonPop = (event: ScriptEvent): event is EventOf<'itemEnd'> =>
+  event.kind === 'itemEnd' &&
+  event.silent !== true &&
+  event.eaten !== true &&
+  event.cause === undefined &&
+  effectId('item', event.item) === 'airballoon'
+
+/** Whether `event` is a Sitrus Berry's: its holder eating it, or the heal by it. */
+export const isSitrusBerry = (event: ScriptEvent): event is EventOf<'itemEnd' | 'heal'> =>
+  event.kind === 'itemEnd'
+    ? event.eaten === true && effectId('item', event.item) === 'sitrusberry'
+    : event.kind === 'heal' && causeId('item', event.cause) === 'sitrusberry'
+
 /** An item's end:
  * - a berry of BERRIES eaten: SC_USE_HELD_ITEM, reserved by ServerControl_UseHeldItem;
  * - an Air Balloon popped (HandlerAirBalloonDamageReaction through BattleHandler_SetItem): the
@@ -109,7 +123,7 @@ function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[]
   }
   if (event.cause !== undefined) return knockedOff(scene, event, who)
   if (isRedCard(event)) return redCard(scene, event, who)
-  if (item !== 'airballoon') return undefined
+  if (!isBalloonPop(event)) return undefined
   return [message(scene, LINES.airBalloonPopped, [who.monId]), ...itemGone(scene, who.monId)]
 }
 

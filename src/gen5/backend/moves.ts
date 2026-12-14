@@ -257,18 +257,20 @@ function withHides(scene: Scene, line: number, commands: ServerCommand[]): Serve
 }
 
 /** The commands of one event (`eventCommands`) with the hides (`withHides`), after the check of the
- * turn that ended before it; the client's counts follow them. */
+ * turn that ended before it; the client's counts and the battle state follow them. */
 function countedCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
   const { counts, state, turnEnds } = scene
   const check = turnEnds.has(event) ? counts.check(state.standing()) : []
   const commands = withHides(scene, event.line, eventCommands(scene, place, event))
   const by = 'source' in event ? state.monIdOf(event.source) : undefined
   counts.follow(commands, by)
+  state.sent(commands)
   return [...check, ...commands]
 }
 
 /** What one event writes: a printed event its pages and the carrier, else its commands, and a
- * Substitute's start shows its HP drop's line (D10). */
+ * Substitute's start shows its HP drop's line (D10). A faint whose SC_FAINT an event before it put
+ * writes nothing and shows in its action's block (faints.ts, #202). */
 function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   const { line } = event
   const outcome = scene.outcomes.get(event)
@@ -280,6 +282,7 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   }
   const commands = countedCommands(scene, place, event)
   const { events } = scene.script
+  if (event.kind === 'faint' && commands.length === 0) return { line, commands, shows: [line] }
   const shows = [
     ...substituteShows(events, place.at),
     ...switchOutShows(events, place.at),
