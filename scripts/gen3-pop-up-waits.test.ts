@@ -228,7 +228,7 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))(
       },
     )
 
-    it.each(['Burn', 'Poison', 'Paralysis', 'Toxic'])(
+    it.each(['Burn', 'Poison', 'Paralysis', 'Toxic', 'Sleep'])(
       'plays the animation, the line and the icon of %s, then wakes Synchronize',
       (status) => {
         const source = readFileSync(SCRIPTS_FILE, 'utf8')
