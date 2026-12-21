@@ -10,6 +10,7 @@ import {
   STAT_GUARDS,
   SUN_DAMAGE,
 } from '../src/gen5/backend/abilities.ts'
+import { OWN_LINES, SYNCHRONIZE } from '../src/gen5/backend/ability-status.ts'
 import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
 import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
@@ -110,6 +111,16 @@ export const HAND_LISTS: readonly HandList[] = [
     list: 'SUN_DAMAGE in abilities.ts',
     held: SUN_DAMAGE,
     game: servedIds('ability', 'HandlerDrySkinWeather', 'HandlerSolarPowerWeather'),
+  },
+  {
+    list: 'OWN_LINES in ability-status.ts',
+    held: Object.keys(OWN_LINES),
+    game: servedIds('ability', 'HandlerPoisonTouch'),
+  },
+  {
+    list: 'SYNCHRONIZE in ability-status.ts',
+    held: [SYNCHRONIZE],
+    game: servedIds('ability', 'HandlerSynchronize'),
   },
   {
     list: 'DAMAGE_LINES in items.ts',

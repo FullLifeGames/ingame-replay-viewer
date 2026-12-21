@@ -246,6 +246,12 @@ void ServerControl_Endure(BtlServerFlow *flow, u32 cause, BattleMon *mon) {
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 141, monId, SC_MSG_ARG_END);
 }
 
+void AddConditionCheckFailStandard(BtlServerFlow *flow, BattleMon *mon, u32 cause, u32 condition) {
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 144, monId, SC_MSG_ARG_END);
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 145, monId, SC_MSG_ARG_END);
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 146, monId, SC_MSG_ARG_END);
+}
+
 void ServerControl_DamageMultiHit(BtlServerFlow *flow, BattleMon *attacker, BattleMon *target) {
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_STD, 27, hits, SC_MSG_ARG_END);
 }
