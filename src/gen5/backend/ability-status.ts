@@ -113,6 +113,13 @@ function holderOf(event: ScriptEvent): PokemonRef | undefined {
   return isActivation(event) ? event.who : undefined
 }
 
+/** Whether the event of `action` at `at` stands in a run that opens a pop-up, which
+ * ServerControl_DamageMultiHit's loop holds between two hits (multi-hit.ts). */
+export const inRun = (action: Action, at: number): boolean =>
+  action
+    .slice(0, at + 1)
+    .some((event, start) => holderOf(event) !== undefined && runEnd(action, start) >= at)
+
 /** The ends of the pop-ups whose runs end at the scene's event, the last one opened first. */
 function popupsOut({ action, index, state }: EffectScene): ServerCommand[] {
   return action
