@@ -41,6 +41,8 @@ async function saveMark(page: Page, record: MarkRecord, label: string): Promise<
   const taken = await hook(page).takeMark(record.name)
   const base = `${label}-${record.name}`
   const saved = [`${base}.png`]
+  mkdirSync(GEN5_PATHS.frames, { recursive: true })
+  mkdirSync(GEN5_PATHS.states, { recursive: true })
   if (taken?.shot) {
     writeFileSync(join(GEN5_PATHS.frames, `${base}.png`), Buffer.from(taken.shot, 'base64'))
   }
