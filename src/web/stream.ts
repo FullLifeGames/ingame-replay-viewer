@@ -8,13 +8,15 @@ import { buildBattleScript } from '../script/build'
 import type { ScriptEvent } from '../script/events'
 import { readLines } from '../script/lines'
 import { readReplay, type Replay } from '../script/replay'
-import type { Preview, Sheets, Side } from '../script/types'
+import type { Player, Preview, Sheets, Side } from '../script/types'
 import { droppedRow, fallbackRow, inLineOrder, type NotShownRow } from './not-shown-list'
 
 export interface ReplayStream {
   readonly replay: Replay
   readonly stream: Gen3Stream
-  /** The players by side, as the log's intro names them; player 1 is the near side. */
+  /** The player on the near side. */
+  readonly near: Player
+  /** The players by side, as the log's intro names them. */
   readonly players: Readonly<Record<Side, string>>
   /** Both teams of Team Preview, for a log that holds it (#87). */
   readonly preview?: Preview
@@ -23,14 +25,15 @@ export interface ReplayStream {
 }
 
 /**
- * The instruction stream of a replay read from JSON or from a saved file (#56). A `ScriptError`
- * or `Gen3Error` passes through with its message.
+ * The instruction stream of a replay read from JSON or from a saved file (#56), with the player
+ * `near` on the near side (#215). A `ScriptError` or `Gen3Error` passes through with its message.
  */
-export function streamOfLoaded(replay: Replay): ReplayStream {
-  const script = buildBattleScript(replay.log)
+export function streamOfLoaded(replay: Replay, near: Player = 'p1'): ReplayStream {
+  const script = buildBattleScript(replay.log, near)
   const { preview, sheets } = script
   return {
     replay,
+    near,
     stream: buildGen3Stream(script),
     players: playersOf(script.events),
     ...(preview === undefined ? {} : { preview }),

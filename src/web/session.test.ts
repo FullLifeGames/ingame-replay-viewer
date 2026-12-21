@@ -79,6 +79,7 @@ describe('the full flow', () => {
       rows,
       counts: notShownCounts(rows),
       players,
+      near: 'p1',
     })
     expect(rows.length).toBeGreaterThan(0)
   })

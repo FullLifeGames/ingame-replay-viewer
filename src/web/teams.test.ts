@@ -13,6 +13,7 @@ const PLAIN: ReplaySummary = {
   rows: [],
   counts: [],
   players: { near: 'Alice', far: 'Monai' },
+  near: 'p1',
 }
 
 const WITH_PREVIEW: ReplaySummary = {
