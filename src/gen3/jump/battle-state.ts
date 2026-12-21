@@ -68,7 +68,7 @@ export interface PlaceState {
   popUp: boolean
   /** Whether the Pokémon has a substitute, which the engine's hits and animations ask. */
   substitute: boolean
-  /** Whether the doll stands in front of it, which Shed Tail's newcomer lacks. */
+  /** Whether the doll stands in front of it; its MOVE raises it. */
   doll: boolean
   copy?: Copy
   hidden?: Hiding

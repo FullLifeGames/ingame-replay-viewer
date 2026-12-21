@@ -172,11 +172,18 @@ describe('the substitute', () => {
     expect(passed.places.near).toMatchObject({ slot: 1, substitute: true, doll: true })
   })
 
-  it("stands behind Shed Tail's newcomer with no doll", () => {
+  it("goes with Shed Tail's user, as the ROM passes it on with Baton Pass alone", () => {
     const shed = move('Shed Tail', 'near', 'near')
-    expect(after(shed).places.near?.doll).toBe(true)
-    const newcomer = after(shed, ...switchTo('near', 1), substitute(true))
-    expect(newcomer.places.near).toMatchObject({ substitute: true, doll: false })
+    const up = [shed, substitute(true)]
+    expect(after(...up).places.near).toMatchObject({ substitute: true, doll: true })
+    expect(after(...up, ...switchTo('near', 1)).places.near).toMatchObject({
+      substitute: false,
+      doll: false,
+    })
+  })
+
+  it('has no doll without its MOVE', () => {
+    expect(after(substitute(true)).places.near).toMatchObject({ substitute: true, doll: false })
   })
 })
 
