@@ -265,7 +265,7 @@ Each entry gives the scene, the choice and what a reversal costs, and the option
 - W9-11, W9-12 (the cost baseline and #206's merge), W9-22 (memory freed), W9-73 (the disk cleanup) and W9-108 (the correction of "last stage"): process and the user's calls.
 - W9-25, W9-132, W9-138, W9-139, W9-147, W9-165 and W9-180 (reviews whose findings went back to the builder or into the rests; W9-180's fix closed criterion 5 of #204): rulings on evidence.
 - W9-50 (Black 2 plays no status that an ability sets, a rest), W9-94 (the flaky spec of #192, found by CI and fixed in #194's step 3) and W9-72 (the service's HTTP 403 and a container restart cut off running steps, started again): findings and interruptions with no choice.
-- The user's answers: W9-1 (`wave9-cut` a, `w9-fixes` a, `borrowed-slots` c), W9-12 ("Apply all" for #206), W9-22 (memory freed), W9-73 (`disk-cleanup` a). The questions `usage-meter`, `tryout-swap`, `tryout-public` and `check-185` stayed open through stage 5; `upstream-report` joined the page on 13.12.2026 (W9-124) and stayed open through stage 7.
+- The user's answers: W9-1 (`wave9-cut` a, `w9-fixes` a, `borrowed-slots` c), W9-12 ("Apply all" for #206), W9-22 (memory freed), W9-73 (`disk-cleanup` a). At the gate: W9-198 (`wave10-cut` a, `w10-fixes` a, `usage-meter` a, the usage meter off the page, the new models). The questions `tryout-swap`, `tryout-public` and `check-185` stayed open through the gate; so did `upstream-report`, which joined the page on 13.12.2026 (W9-124).
 
 ## Gate
 
@@ -298,11 +298,11 @@ Criteria that stand other than as written:
 - #201: the note to the expansion waits for `upstream-report`.
 - #194: the user's own Gen 9 OU battle waits for `tryout-swap`.
 
-On the review page at the gate:
+On the review page at the gate, the first three answered on 21.12.2026 (W9-198):
 
-1. `wave10-cut`: what wave 10 takes. (a) Viewer v2, milestone 5: jump to a turn, flip the sides, exact HP for random formats, a background per format and the rating, in both games, with the approved rests in the second lane. (b) More live play: doubles in Emerald, then Mega Evolution, Z-Moves and Dynamax as choices. (c) A wave of rests alone. Recommended: a, the roadmap's next step, while live play waits for the user's own battles. Milestone 8 is no option yet: the look of 14.12.2026 found no source and no licence for its candidate (W9-195).
-2. `w10-fixes`: the rests as issues in four bundles (below). (a) file all four, (b) file only the parts the user's note names, (c) file none now. Recommended: a.
-3. `usage-meter`: the plan's usage meter, which sets wave 10's pace.
+1. `wave10-cut`: what wave 10 takes. (a) Viewer v2, milestone 5: jump to a turn, flip the sides, exact HP for random formats, a background per format and the rating, in both games, with the approved rests in the second lane. (b) More live play: doubles in Emerald, then Mega Evolution, Z-Moves and Dynamax as choices. (c) A wave of rests alone. Recommended: a, the roadmap's next step, while live play waits for the user's own battles. Milestone 8 is no option yet: the look of 14.12.2026 found no source and no licence for its candidate (W9-195). Answer: a.
+2. `w10-fixes`: the rests as issues in four bundles (below). (a) file all four, (b) file only the parts the user's note names, (c) file none now. Recommended: a. Answer: a.
+3. `usage-meter`: the plan's usage meter, which sets wave 10's pace. Answer: under three quarters, so wave 10 starts with two lanes. The user took the question off the page for good, and `AGENTS.md` no longer asks for the reading.
 4. `tryout-swap`: when the try-out may restart with Emerald on it (#194).
 5. `check-185`: the user's own battle in the served client, played to its end in Black 2 (#185).
 6. `tryout-public`: the user's Gen 5 OU battle against a friend through the add-on (#178).
@@ -315,11 +315,13 @@ The bundles of `w10-fixes`, nine issue proposals:
 - Live play: Emerald's live page lists what the game does not show, and Revival Blessing opens the game's own list, with specs for the rare switches (R2, R7, R8); the loose ends of the add-on, of both live pages and of the runs (R1, R3, R4, R6, R9, R12 to R14, R16, R17, R19 to R22, R27 to R30).
 - The pages and the checks: trainer classes for more numeric avatars (R58); the checks' blind spots, a spec that holds the clock's two leads equal, the browser test of a second pick and the size of `@pkmn/img` (R54, R55, R64).
 
-Left outside the bundles: R10, R11, R15, R18 and R56 are notes; R57 and R62 hang on the user's own word; R59 and R60 wait for a wish; R63 is one line of `AGENTS.md`, which changes with the booking once the user agrees.
+Left outside the bundles: R10, R11, R15, R18 and R56 are notes; R57 and R62 hang on the user's own word; R59 and R60 wait for a wish; R63 is one line of `AGENTS.md`, corrected with this booking.
 
 ## The next wave
 
-Open: the answer to `wave10-cut` sets it.
+Wave 10 builds the second version of the viewer (milestone 5, `wave10-cut` a): jump to a turn, flip the sides, exact HP for random formats, a background per format and the players' rating, in Emerald first and then in Black 2. The second lane takes the nine issues of `w10-fixes`, by their use to the user: the statuses that an ability sets and the third round of doubles in Black 2 come first. `docs/waves/wave-10.md` holds the cut with its stages.
+
+The user moved every agent role to Opus 5.6 and Sonnet 5.6 on 21.12.2026 (W9-198). Wave 10 runs on them, and `docs/agent-costs.md` holds the trial's figures for the models before.
 
 ## Rests
 
