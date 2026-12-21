@@ -120,6 +120,19 @@ describe('the pause button', () => {
   })
 })
 
+// #215: both pages watch the replay from the other side. The button rests until a replay is shown.
+describe('the button for the other side', () => {
+  const BUTTON = '<button id="flip" type="button" disabled>Watch from the other side</button>'
+
+  it('follows Restart on the viewer and on the emulator page', () => {
+    for (const path of [VIEWER, EMULATOR]) {
+      expect(page(path)).toMatch(
+        new RegExp(`<button id="restart"[^>]*>Restart</button>\\s*${BUTTON}`),
+      )
+    }
+  })
+})
+
 // #87: the viewer lists both teams of Team Preview directly under the game, before the summary
 // and the "Not shown" list, hidden until a replay with Team Preview fills it. The emulator page
 // has no panel and no list.

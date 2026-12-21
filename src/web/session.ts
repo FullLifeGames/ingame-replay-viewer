@@ -11,6 +11,7 @@ import {
   failed,
   PICK_DUMP,
   PICK_REPLAY,
+  type ReplayChoice,
   type ReplaySummary,
   SessionError,
   step,
@@ -55,6 +56,8 @@ export interface Session {
   pickTestReplay(replay: TestReplay): Promise<ReplaySummary | undefined>
   /** A replay ID or a link to replay.pokemonshowdown.com. */
   loadReplay(input: string): Promise<ReplaySummary | undefined>
+  /** The newest pick with the player `near` on the near side (#215). */
+  readonly seeFrom: ReplayChoice['seeFrom']
   start(): Promise<StartSummary>
   restart(): void
   /**
@@ -143,6 +146,7 @@ export function createSession(deps: SessionDeps): Session {
     },
     pickTestReplay: replays.pickTestReplay,
     loadReplay: replays.loadReplay,
+    seeFrom: replays.seeFrom,
     start,
     playing: () => (playing === undefined ? undefined : { replay: playing, tellsEnd: false }),
     dumpReady: dumps.ready,

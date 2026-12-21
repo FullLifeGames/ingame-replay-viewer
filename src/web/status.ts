@@ -101,6 +101,13 @@ const PRESS_START = 'Press Start to play it.'
 export const pickedLine = (label: string): string => `Picked ${label}. ${PRESS_START}`
 
 /**
+ * After the button for the other side, while the game holds another replay or none (#215). The
+ * line names the player on the near side, since the emulator page has no panel.
+ */
+export const flippedLine = (label: string, near: string): string =>
+  `Picked ${label}, seen from ${near}'s side. ${PRESS_START}`
+
+/**
  * After a Play the browser refused its sound while the page shows another pick than the run's
  * (#129): the pick still waits for Start, and the run plays on silent. The browser's words go
  * under "Details".
