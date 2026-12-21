@@ -122,7 +122,7 @@ export function createPlays({ view, runs, audio, choice, dumps }: Pressing) {
    * one too, at the speed the page shows; otherwise Restart takes the new side along.
    */
   const flip = () =>
-    flipSides(choice.seeFrom, view, {
+    flipSides(choice, view, {
       holds: held.holds,
       startAgain: (turned) =>
         play(

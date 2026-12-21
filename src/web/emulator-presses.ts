@@ -1,5 +1,6 @@
-// The emulator page's Start, Restart and the button for the other side (#8, #51, #69, #215). DOM-free, so a Node spec covers them;
-// main.ts hands them the session, the page's buttons and status line, and the audio hand-over.
+// The emulator page's Start, Restart and the button for the other side (#8, #51, #69, #215). DOM-
+// free, so a Node spec covers them; main.ts hands them the session, the page's buttons and status
+// line, and the audio hand-over.
 import type { AudioHandOver } from './emulator'
 import { flipSides } from './flip'
 import type { PickView } from './pick-lines'
@@ -29,7 +30,7 @@ export function act(view: Pick<PressView, 'failure'>, work: () => unknown): void
 
 /** The handlers of the clicks on Start, Restart and "Watch from the other side". */
 export function emulatorPresses(
-  session: Pick<Session, 'start' | 'restart' | 'seeFrom' | 'playing'>,
+  session: Pick<Session, 'start' | 'restart' | 'seeFrom' | 'picking' | 'chosen' | 'playing'>,
   view: PressView,
   audio: Pick<AudioHandOver, 'open'>,
 ) {
@@ -47,9 +48,13 @@ export function emulatorPresses(
     act(view, async () => {
       try {
         if (!(await ready)) return
-        aimed = view.shownReplay()
-        const started = await session.start()
-        ran = aimed
+        const starting = session.start()
+        // The pick the start took, which may still be on its way (#215).
+        void session.chosen().then((chosen) => {
+          aimed = chosen?.summary
+        })
+        const started = await starting
+        ran = started
         running = started.label
         view.status(say.startLine(started.label))
         view.restart.disabled = false
@@ -80,7 +85,7 @@ export function emulatorPresses(
         start(turned)
         return Promise.resolve(undefined)
       }
-      flipSides(session.seeFrom, view, { holds, startAgain }).then(
+      flipSides(session, view, { holds, startAgain }).then(
         (line) => {
           if (line !== undefined) view.status(line)
         },

@@ -26,16 +26,17 @@ const OTHER_PLAYER: Readonly<Record<Player, Player>> = { p1: 'p2', p2: 'p1' }
 
 /**
  * Shows the shown replay from the other side and resolves with the status line, if the press
- * writes one. Before a replay is shown it does nothing.
+ * writes one. Before a replay is shown, and while a pick is on its way, it does nothing: it asks
+ * the game for nothing, so a run and its sound stay as they were.
  */
 export function flipSides(
-  seeFrom: ReplayChoice['seeFrom'],
+  choice: Pick<ReplayChoice, 'seeFrom' | 'picking'>,
   view: FlipView,
   game: FlipGame,
 ): Promise<string | StatusLine | undefined> {
   const before = view.shownReplay()
-  if (before === undefined) return Promise.resolve(undefined)
-  const turned = seeFrom(OTHER_PLAYER[before.near]).then((after) => {
+  if (before === undefined || choice.picking()) return Promise.resolve(undefined)
+  const turned = choice.seeFrom(OTHER_PLAYER[before.near]).then((after) => {
     if (after !== undefined) view.showReplay(after)
     return after
   })

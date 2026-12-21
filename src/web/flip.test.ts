@@ -32,7 +32,7 @@ function page(holds: boolean) {
     const summary = await choice.pickTestReplay(replay)
     if (summary !== undefined) view.showReplay(summary)
   }
-  const flip = () => flipSides(choice.seeFrom, view, game)
+  const flip = () => flipSides(choice, view, game)
   return { choice, view, shown, starts, kept, pick, flip }
 }
 
@@ -69,12 +69,33 @@ describe('watching from the other side', () => {
   })
 
   it('starts nothing for a replay picked after the press', async () => {
-    const { pick, flip, choice, starts } = page(true)
+    const { pick, flip, view, choice, starts } = page(true)
     await pick()
-    const picking = choice.pickTestReplay(REPLAY_994086)
     const flipping = flip()
-    await picking
+    const picking = choice.pickTestReplay(REPLAY_994086)
     await flipping
+    await picking
     expect(starts).toEqual([false])
+    // Neither the replay of the press turned nor the newer pick.
+    expect(view.shownReplay()?.near).toBe('p1')
+    expect((await choice.chosen())?.summary).toMatchObject({
+      id: REPLAY_994086.id,
+      near: 'p1',
+    })
   })
+
+  it.each([true, false])(
+    'does nothing while a pick is on its way, with a game that holds the replay: %s',
+    async (holds) => {
+      const { pick, flip, view, choice, starts, kept } = page(holds)
+      await pick()
+      const picking = choice.pickTestReplay(REPLAY_994086)
+      expect(await flip()).toBeUndefined()
+      await picking
+      expect(starts).toEqual([])
+      expect(kept).toEqual([])
+      expect(view.shownReplay()).toMatchObject({ id: REPLAY_994052.id, near: 'p1' })
+      expect((await choice.chosen())?.summary.near).toBe('p1')
+    },
+  )
 })

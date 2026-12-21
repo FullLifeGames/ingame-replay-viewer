@@ -62,12 +62,31 @@ describe('the near side of a picked replay', () => {
     expect(await choice.chosen()).toBeUndefined()
   })
 
-  it('waits for a pick on its way and changes that one', async () => {
+  it('changes nothing while a pick is on its way', async () => {
     const { choice } = showdown()
+    await choice.pickTestReplay(REPLAY_994052)
     const picking = choice.loadReplay(LINK)
-    const flipping = choice.seeFrom('p2')
+    expect(choice.picking()).toBe(true)
+    expect(await choice.seeFrom('p2')).toBeUndefined()
     expect((await picking)?.near).toBe('p1')
-    expect((await flipping)?.near).toBe('p2')
+    expect(choice.picking()).toBe(false)
+    expect((await choice.chosen())?.summary.near).toBe('p1')
+  })
+
+  it('counts a failed pick as over', async () => {
+    const { choice } = showdown()
+    await choice.loadReplay(LINK)
+    await expect(choice.loadReplay('gen3ou-1')).rejects.toThrow('404')
+    expect(choice.picking()).toBe(false)
+    expect((await choice.seeFrom('p2'))?.near).toBe('p2')
+  })
+
+  it('waits for no pick that a newer one replaced', async () => {
+    const choice = createReplayChoice(() => new Promise(() => undefined))
+    void choice.loadReplay(LINK)
+    await choice.pickTestReplay(REPLAY_994052)
+    expect(choice.picking()).toBe(false)
+    expect((await choice.seeFrom('p2'))?.near).toBe('p2')
   })
 
   it('takes the side asked for last', async () => {

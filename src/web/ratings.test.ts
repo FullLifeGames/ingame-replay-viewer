@@ -157,7 +157,7 @@ describe('the sentence of a page without a panel', () => {
     const summary = await choice.loadReplay(RATED.id)
     if (summary === undefined) throw new Error('the pick was dropped')
     const { view } = page(true, summary)
-    const line = await flipSides(choice.seeFrom, view, {
+    const line = await flipSides(choice, view, {
       holds: () => false,
       startAgain: () => Promise.resolve(undefined),
     })

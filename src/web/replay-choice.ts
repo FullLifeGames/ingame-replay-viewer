@@ -245,11 +245,21 @@ export function createReplayChoice(fetchJson: (url: string) => Promise<unknown>)
   const summaryOf = async (pick: Promise<Chosen | undefined>) => (await pick)?.summary
   /** Counts the picks and the changes of side, so a change asked before one of them drops. */
   let asked = 0
+  /** The newest pick while it is on its way; one that failed is over too. */
+  let coming: Promise<Chosen> | undefined
+  const picking = (): boolean => coming !== undefined
   const take = (pick: Promise<Chosen>): Promise<ReplaySummary | undefined> => {
     asked += 1
+    coming = pick
+    const over = (): void => {
+      if (coming === pick) coming = undefined
+    }
+    // Before the caller's own steps, so they find the pick over.
+    void pick.then(over, over)
     return summaryOf(replays.pick(pick))
   }
   const seeFrom = async (near: Player): Promise<ReplaySummary | undefined> => {
+    if (picking()) return undefined
     const mine = ++asked
     const chosen = await replays.get()
     if (chosen === undefined || mine !== asked) return undefined
@@ -265,8 +275,13 @@ export function createReplayChoice(fetchJson: (url: string) => Promise<unknown>)
       take(chooseShowdownReplay(fetchJson, input)),
     /** A saved replay file: Showdown's download, a saved replay page, a battle log or JSON. */
     loadFile: (file: SavedFile): Promise<ReplaySummary | undefined> => take(chooseFile(file)),
-    /** The newest pick with the player `near` on the near side; nothing without a pick. */
+    /**
+     * The newest pick with the player `near` on the near side; nothing without a pick, and nothing
+     * while a pick is on its way (#215).
+     */
     seeFrom,
+    /** Whether a pick is on its way, so that a change of side changes nothing. */
+    picking,
     /** The newest pick that did not fail, for Start; it never rejects. */
     chosen: async (): Promise<Chosen | undefined> => replays.get(),
   }

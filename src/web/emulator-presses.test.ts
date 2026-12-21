@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 
 import replay994052 from '../../test/fixtures/replays/smogtours-gen3ou-994052.json'
+import replay994176 from '../../test/fixtures/replays/smogtours-gen3ou-994176.json'
 import { readReplay } from '../script/replay'
 import { audioHandOver, createEmulator, NOT_STARTED_LINE } from './emulator'
 import { fakeAudioContext, fakeCore } from './emulator-testing'
@@ -13,6 +14,7 @@ import {
   ready,
   REPLAY_994052,
   REPLAY_994086,
+  SHOWDOWN_994176,
   slotStream,
   STREAM_994052,
   world,
@@ -122,8 +124,29 @@ describe('watching from the other side on the emulator page', () => {
     const summary = await made.session.pickTestReplay(REPLAY_994052)
     if (summary !== undefined) view.view.showReplay(summary)
     const presses = emulatorPresses(made.session, view.view, audio)
-    return { ...made, ...view, context, core, presses, roms }
+    return { ...made, ...view, context, core, presses, roms, audio }
   }
+  /** A Load of 994176 that Showdown answers once the test calls `arrive`. */
+  function loading(made: Awaited<ReturnType<typeof page>>) {
+    let answer = (): void => undefined
+    made.answers.set(
+      SHOWDOWN_994176,
+      new Promise((resolve) => {
+        answer = () => {
+          resolve(replay994176)
+        }
+      }),
+    )
+    const picking = made.session.loadReplay('smogtours-gen3ou-994176')
+    /** Answers, and shows the pick as the page does. */
+    const arrive = async (): Promise<void> => {
+      answer()
+      const summary = await picking
+      if (summary !== undefined) made.view.showReplay(summary)
+    }
+    return { arrive }
+  }
+  const otherSide = () => streamOfLoaded(readReplay(replay994176), 'p2').stream.bytes
   const streamFrom = (near: 'p1' | 'p2') =>
     streamOfLoaded(readReplay(replay994052), near).stream.bytes
 
@@ -154,6 +177,58 @@ describe('watching from the other side on the emulator page', () => {
     presses.flip()
     await expect.poll(() => roms.length).toBe(3)
     expect(slotStream(roms[2] ?? new Uint8Array())).toEqual(STREAM_994052)
+  })
+
+  it('knows the replay a Start played when its pick was still on its way', async () => {
+    const made = await page()
+    const { presses, view, roms } = made
+    const { arrive } = loading(made)
+    presses.start()
+    await arrive()
+    await expect.poll(() => view.restart.disabled).toBe(false)
+    presses.flip()
+    await expect.poll(() => roms.length).toBe(2)
+    expect(slotStream(roms[1] ?? new Uint8Array())).toEqual(otherSide())
+  })
+
+  it('knows that replay while the Start still waits', async () => {
+    const made = await page()
+    const { view, roms, session, audio } = made
+    let release = (): void => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const slow = async () => {
+      const summary = await session.start()
+      await gate
+      return summary
+    }
+    const presses = emulatorPresses({ ...session, start: slow }, view, audio)
+    const { arrive } = loading(made)
+    presses.start()
+    await arrive()
+    await expect.poll(() => roms.length).toBe(1)
+    presses.flip()
+    release()
+    await expect.poll(() => roms.length).toBe(2)
+    expect(slotStream(roms[1] ?? new Uint8Array())).toEqual(otherSide())
+  })
+
+  it('does nothing while a pick is on its way', async () => {
+    const made = await page()
+    const { presses, view, shown, roms, context } = made
+    presses.start()
+    await expect.poll(() => view.restart.disabled).toBe(false)
+    const { arrive } = loading(made)
+    context.asked.length = 0
+    const lines = [...shown]
+    presses.flip()
+    expect(view.start.disabled).toBe(false)
+    expect(context.asked).toEqual([])
+    await arrive()
+    expect(shown).toEqual(lines)
+    expect(roms).toHaveLength(1)
+    expect(view.shownReplay()?.near).toBe('p1')
   })
 
   it('leaves the game alone when it plays another replay than the shown one', async () => {
