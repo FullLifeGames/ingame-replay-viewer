@@ -2,7 +2,7 @@
 name: wave-planner
 description: Plans one step of one wave lane in the Ingame Replay Viewer where the step needs judgment (a lane plan, the cut of a wave, a design question inside the ADRs and the plan, a diagnosis across modules), in the lane's worktree and without a commit, then stops with PLAN READY or STUCK. One fresh agent per step; the integrator dispatches it with the lane letter, the step, the worktree and the wave's brief.
 tools: Read, Edit, Write, Grep, Glob, Bash, WebSearch, WebFetch
-model: opus
+model: claude-opus-5-6
 effort: high
 ---
 

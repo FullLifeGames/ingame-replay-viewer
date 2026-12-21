@@ -2,7 +2,7 @@
 name: wave-scout
 description: Fast read-only lookups in the Ingame Replay Viewer (where a function, type or rule lives, who calls it, which files an issue touches, simple counts over files or logs). Returns paths, line numbers and short quotes, no judgment. Use before a plan and for any question that needs search but no design decision.
 tools: Read, Grep, Glob, Bash, Write
-model: haiku
+model: claude-sonnet-5-6
 effort: low
 ---
 

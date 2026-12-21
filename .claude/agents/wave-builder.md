@@ -2,7 +2,7 @@
 name: wave-builder
 description: Builds one step of one wave lane in the Ingame Replay Viewer (one issue or one stage of its plan, test first) in the lane's worktree, then stops with STEP DONE, LANE DONE or STUCK. One fresh agent per step; the integrator dispatches it with the lane letter, the step, the worktree and the wave's brief. A step that needs design judgment goes to wave-planner, a hard step to wave-builder-opus.
 tools: Read, Edit, Write, Grep, Glob, Bash
-model: sonnet
+model: claude-sonnet-5-6
 effort: medium
 experimental:
   cacheTtl: 1h
