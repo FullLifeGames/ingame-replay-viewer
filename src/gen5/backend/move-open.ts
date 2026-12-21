@@ -2,6 +2,7 @@
 // its user spends on it (hit-items.ts), and its look, which ServerControl_ExecuteMove reserves.
 // Pure: every number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
+import { stillMoveTarget } from '../../script/synchronize.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
 import { PLAIN_TURN } from '../moment.ts'
 import type { ServerCommand } from '../server-cmd.ts'
@@ -12,7 +13,6 @@ import { isSafeguard } from './field.ts'
 import { gemCommands, gemOf, type HitItemScene } from './hit-items.ts'
 import type { PlayedMove } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
-import { bareFailureHolder } from './ability-status.ts'
 import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { steals } from './swap.ts'
@@ -62,7 +62,7 @@ function moveAnim(action: Action, move: PlayedMove, numbers: OpenNumbers): Serve
   const quiet =
     move.spread !== undefined ||
     (first?.kind === 'move' &&
-      ((first.still === true && bareFailureHolder(action) === undefined) ||
+      ((first.still === true && stillMoveTarget(first, action) === undefined) ||
         multiHitOf(action) !== undefined ||
         first.miss === true ||
         absorbs(first, next, numbers.effects.noEffectAbilities))) ||

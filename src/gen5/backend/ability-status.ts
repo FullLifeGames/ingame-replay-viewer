@@ -11,7 +11,13 @@
 // before status.ts', which plays the same status or cure without the pop-up's end. Pure: every
 // number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
-import type { PlacedRef, PokemonRef } from '../../script/types.ts'
+import {
+  type Activation,
+  isActivation,
+  isBareFailure,
+  isGivenBack,
+} from '../../script/synchronize.ts'
+import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { Action } from './blocks.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
@@ -30,9 +36,6 @@ export const OWN_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
   poisontouch: LINES.poisonedIt,
 }
 
-/** The ability whose status the log announces by an `-activate` line (HandlerSynchronize). */
-export const SYNCHRONIZE = 'synchronize'
-
 /** The line AddConditionCheckFailStandard puts for a status that is there already, by the status
  * the log names. */
 const PRESENT_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
@@ -42,32 +45,9 @@ const PRESENT_LINES: Readonly<Partial<Record<string, Gen5Line>>> = {
   par: LINES.alreadyParalyzed,
 }
 
-/** Synchronize's activation, which names its holder. */
-type Activation = EventOf<'effectActivate'> & { readonly who: PlacedRef }
-
-const isActivation = (event: ScriptEvent | undefined): event is Activation =>
-  event?.kind === 'effectActivate' &&
-  event.who !== undefined &&
-  causeId('ability', event.effect) === SYNCHRONIZE
-
 /** Whether `event` is a status that names the ability it came by. */
 const isByAbility = (event: ScriptEvent | undefined): event is EventOf<'status'> =>
   event?.kind === 'status' && causeId('ability', event.cause) !== undefined
-
-/** Whether `event` is the status that `activation` gives back: one with no cause, on another
- * Pokémon than the holder. */
-const isGivenBack = (
-  activation: Activation,
-  event: ScriptEvent | undefined,
-): event is EventOf<'status'> =>
-  event?.kind === 'status' && event.cause === undefined && !sameRef(event.who, activation.who)
-
-/** The line of a status that stands in the way: the same one, or another one, for which the log
- * names the holder of `activation` and no status. */
-function presentLine(activation: Activation, { effect, who }: EventOf<'fail'>) {
-  if (effect !== undefined) return PRESENT_LINES[effect.name]
-  return sameRef(who, activation.who) ? GEN5_LINES.failed : undefined
-}
 
 /** The line of a refusal that ends `activation`'s run, or undefined for any other event: a side's
  * Safeguard (HandlerSideSafeguardFixFail), the type that keeps the status off, or a status there
@@ -75,7 +55,10 @@ function presentLine(activation: Activation, { effect, who }: EventOf<'fail'>) {
 function refusalLine(activation: Activation, event: ScriptEvent | undefined): Gen5Line | undefined {
   if (event === undefined) return undefined
   if (isSafeguard(event)) return LINES.safeguardBlocked
-  if (event.kind === 'fail' && event.cause === undefined) return presentLine(activation, event)
+  if (isBareFailure(activation, event)) return GEN5_LINES.failed
+  if (event.kind === 'fail' && event.cause === undefined) {
+    return event.effect && PRESENT_LINES[event.effect.name]
+  }
   const byType = event.kind === 'immune' && event.cause === undefined && event.effect === undefined
   return byType ? GEN5_LINES.doesNotAffect : undefined
 }
@@ -119,18 +102,6 @@ export const inRun = (action: Action, at: number): boolean =>
   action
     .slice(0, at + 1)
     .some((event, start) => holderOf(event) !== undefined && runEnd(action, start) >= at)
-
-/** The holder of the Synchronize in `action` whose status fails on a Pokémon that has another one.
- * Showdown then marks the line of the move that set it off `[still]` and drops its target, though
- * the game showed the move before it reached the ability, so moves.ts and move-open.ts play it at
- * this Pokémon. */
-export function bareFailureHolder(action: Action): PlacedRef | undefined {
-  const found = action.find(
-    (event, at): event is Activation =>
-      isActivation(event) && refusalLine(event, action[at + 1]) === GEN5_LINES.failed,
-  )
-  return found?.who
-}
 
 /** The ends of the pop-ups whose runs end at the scene's event, the last one opened first. */
 function popupsOut({ action, index, state }: EffectScene): ServerCommand[] {

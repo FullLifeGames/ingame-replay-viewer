@@ -10,7 +10,7 @@ import {
   STAT_GUARDS,
   SUN_DAMAGE,
 } from '../src/gen5/backend/abilities.ts'
-import { OWN_LINES, SYNCHRONIZE } from '../src/gen5/backend/ability-status.ts'
+import { OWN_LINES } from '../src/gen5/backend/ability-status.ts'
 import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
 import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
@@ -25,6 +25,7 @@ import {
   TEAM_CURES,
 } from '../src/gen5/backend/status.ts'
 import { SWAP_MOVES, THIEVES } from '../src/gen5/backend/swap.ts'
+import { SYNCHRONIZE } from '../src/script/synchronize.ts'
 import { stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { bodyText, type FlowInput } from './gen5-bw2-flow.ts'
@@ -118,7 +119,7 @@ export const HAND_LISTS: readonly HandList[] = [
     game: servedIds('ability', 'HandlerPoisonTouch'),
   },
   {
-    list: 'SYNCHRONIZE in ability-status.ts',
+    list: 'SYNCHRONIZE in src/script/synchronize.ts',
     held: [SYNCHRONIZE],
     game: servedIds('ability', 'HandlerSynchronize'),
   },

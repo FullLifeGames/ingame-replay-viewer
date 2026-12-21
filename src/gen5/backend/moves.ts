@@ -14,6 +14,7 @@
 // prints gives its pages and the carrier (printed.ts, #118). Pure: every number of the game comes
 // in from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
+import { stillMoveTarget } from '../../script/synchronize.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
 import type { BattleNumbers, PkmNumbers, TextNumbers } from '../bw2-numbers.ts'
@@ -29,7 +30,6 @@ import { gemOf, hitAwaited } from './hit-items.ts'
 import { type PlayedMove, sameRef, silentBar } from './hits.ts'
 import { isOpening, lookOf, openingCommands } from './move-open.ts'
 import { multiHitOf } from './multi-hit.ts'
-import { bareFailureHolder } from './ability-status.ts'
 import { gen5Move, isHeldCall } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { illusionOver } from './own-illusion.ts'
@@ -133,7 +133,7 @@ function playedOf(action: Action, state: BattleState, numbers: WriteNumbers): Pl
   const held = heldCause(action, charge)
   if (held !== undefined) return { action, move: undefined, charge: undefined, held }
   if (first?.kind !== 'move') return { action, move: undefined, charge: undefined }
-  const aimed = first.target ?? charge?.target ?? bareFailureHolder(action)
+  const aimed = first.target ?? charge?.target ?? stillMoveTarget(first, action)
   const targetRef = state.targetOf(aimed ?? first.user)
   const user = state.placed(first.user, first.line)
   const target = state.placed(targetRef, first.line)

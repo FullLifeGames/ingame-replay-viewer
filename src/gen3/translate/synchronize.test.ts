@@ -100,6 +100,47 @@ describe("Synchronize's pop-up from Gen 5 on", () => {
   })
 })
 
+// Scene: Dugtrio's own Synchronize answers a Static or Flame Body that its move touched. The holder
+// has a status already, so the failure names Dugtrio, the move's user (@pkmn/sim's lines).
+const woken = (ability: string, at = 'p2a: Tyranitar') => [
+  `|-status|p1a: Dugtrio|par|[from] ability: ${ability}|[of] ${at}`,
+  '|-activate|p1a: Dugtrio|ability: Synchronize',
+  '|-fail|p1a: Dugtrio',
+]
+const hit = (hp: number, at = 'p2a: Tyranitar') => `|-damage|${at}|${String(hp)}/100 tox`
+
+const movesOf = (scene: ReturnType<typeof played>) =>
+  scene.filter((step) => typeof step !== 'string' && step.op === 'move')
+
+describe('a contact move whose user holds the Synchronize that fails', () => {
+  it.each(['Static', 'Flame Body'])('is aimed at the holder of %s that it damaged', (ability) => {
+    const scene = played('|move|p1a: Dugtrio|Return||[still]', hit(73), ...woken(ability))
+    expect(movesOf(scene)).toEqual([moveOp('Return')])
+    expect(scene).not.toContain('But it failed!')
+  })
+
+  it('is aimed at it at each hit of several', () => {
+    const scene = played(
+      '|move|p1a: Dugtrio|Fury Swipes||[still]',
+      hit(95),
+      ...woken('Static'),
+      hit(90),
+      hit(85),
+      '|-hitcount|p2a: Tyranitar|3',
+    )
+    expect(movesOf(scene)).toMatchObject(Array(3).fill({ user: 'near', target: 'far' }))
+  })
+
+  it('is aimed at the second foe of a double', () => {
+    const scene = doublesSceneOf(
+      '|move|p1a: Dugtrio|Return||[still]',
+      hit(73, 'p2b: Zapdos'),
+      ...woken('Static', 'p2b: Zapdos'),
+    )
+    expect(movesOf(scene)).toEqual([expect.objectContaining({ target: 'farRight' })])
+  })
+})
+
 // These play already: a status with its ability in the log runs inside the pop-up of its holder.
 describe("an ability's status that the log names", () => {
   it.each([
