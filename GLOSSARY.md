@@ -219,7 +219,7 @@ How the pages name a replay: its format, its players and the number its replay I
 _Avoid_: replay name, title
 
 **Panel**:
-The lines above the game on the viewer: the two players' names by side and the turn the game has reached.
+The lines above the game on the viewer: the two players' names by side, each with the player's rating when the log's intro gives one, and the turn the game has reached.
 _Avoid_: HUD, scoreboard
 
 **Team list**:

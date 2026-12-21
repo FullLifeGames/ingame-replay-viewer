@@ -7,7 +7,7 @@ import type { PickView } from './pick-lines'
 import { flippedLine, type StatusLine } from './status'
 
 /** What the flow shows the other side on: the replay controls of replay-view.ts. */
-type FlipView = Pick<PickView, 'shownReplay' | 'showReplay'>
+type FlipView = Pick<PickView, 'shownReplay' | 'showReplay' | 'ratingsNote'>
 
 /** What a page's game holds, and how the page turns it round. */
 export interface FlipGame {
@@ -45,6 +45,6 @@ export function flipSides(
   return turned.then(async (after) => {
     if (after === undefined) return undefined
     await game.keep?.(before, after)
-    return flippedLine(after.label, after.players.near)
+    return flippedLine(after.label, after.players.near, view.ratingsNote?.(after))
   })
 }

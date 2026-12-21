@@ -11,7 +11,7 @@ import * as say from './status'
  * What a press reads and writes of the page: its two buttons, the replay it shows, its status line
  * and failures.
  */
-export interface PressView extends Pick<PickView, 'shownReplay' | 'showReplay'> {
+export interface PressView extends Pick<PickView, 'shownReplay' | 'showReplay' | 'ratingsNote'> {
   readonly start: { disabled: boolean }
   readonly restart: { disabled: boolean }
   readonly status: (line: string | say.StatusLine) => void

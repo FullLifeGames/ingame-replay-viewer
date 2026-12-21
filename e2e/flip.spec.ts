@@ -11,6 +11,7 @@ import { loadReplay, routeShowdown, showdownUrl } from './showdown.ts'
 import { DUMP, missingForModule, status, waitFor } from './wasm-hook.ts'
 
 const GEN5 = 'smogtours-gen5ou-862240'
+const RATED = 'gen5ou-2718717830'
 const LINK = `https://replay.pokemonshowdown.com/${GEN5}?p2`
 const P1 = 'tizio potente ao'
 const P2 = 'Monai'
@@ -89,6 +90,27 @@ test('the emulator page shows the other side, and a link with ?p2 opens there', 
   await button(page).click()
   await expect(line).toHaveText(seenFrom(P1))
   expect(requests).toEqual([`GET ${showdownUrl(GEN5)}`])
+})
+
+test('the emulator page says the ratings in its line for the picked replay', async ({
+  page,
+  baseURL,
+}) => {
+  const requests = await guardRequests(page, baseURL)
+  await page.goto('/emulator.html')
+  const line = page.getByRole('status')
+  const ratings = 'Ratings: isolatedstar 1336, abc2158 1289.'
+
+  await page.getByLabel('Example replay').selectOption(RATED)
+  await expect(line).toHaveText(`Picked ${labelOf(RATED)}. ${ratings} Press Start to play it.`)
+  await button(page).click()
+  await expect(line).toHaveText(
+    `Picked ${labelOf(RATED)}, seen from abc2158's side. ${ratings} Press Start to play it.`,
+  )
+  // A tournament game has no ratings, and no sentence.
+  await page.getByLabel('Example replay').selectOption(GEN5)
+  await expect(line).toHaveText(`Picked ${labelOf(GEN5)}. Press Start to play it.`)
+  expect(requests).toEqual([])
 })
 
 test('a flip during a run or a pause starts the game again from the other side', async ({

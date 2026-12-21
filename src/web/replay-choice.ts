@@ -12,7 +12,7 @@ import { messageOf } from './message'
 import { replayLink } from './replay-input'
 import type { TestReplay } from './replays'
 import { notShownCounts, type NotShownCount, type NotShownRow } from './not-shown-list'
-import { notShown, type ReplayStream, streamOfLoaded } from './stream'
+import { notShown, type Ratings, type ReplayStream, streamOfLoaded } from './stream'
 
 /** Where a picked replay came from: the example list, a link or ID, or a saved file. */
 export type ReplaySource = 'example' | 'link' | 'file'
@@ -55,6 +55,8 @@ export interface ReplaySummary {
   readonly near: Player
   /** The players by side, from the battle log, for the panel (#58). */
   readonly players: Readonly<Record<Side, string>>
+  /** The ratings by side (#216), for the panel; absent for a replay without any. */
+  readonly ratings?: Ratings
   /** Both teams of Team Preview, for the team list (#87); absent for a log without it. */
   readonly preview?: Preview
   /** The sets of open team sheets, for the team list (#168); absent for a log without them. */
@@ -118,7 +120,7 @@ export function newest<T>(keepEarlier: boolean) {
 }
 
 function chosenOf(
-  { replay, near, stream, players, preview, sheets }: ReplayStream,
+  { replay, near, stream, players, ratings, preview, sheets }: ReplayStream,
   place: ReplayPlace,
 ): Chosen {
   const rows = notShown(replay, stream)
@@ -131,6 +133,7 @@ function chosenOf(
     counts: notShownCounts(rows),
     near,
     players,
+    ...(ratings === undefined ? {} : { ratings }),
     ...(preview === undefined ? {} : { preview }),
     ...(sheets === undefined ? {} : { sheets }),
   }
