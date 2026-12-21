@@ -2,7 +2,7 @@
 name: wave-tester
 description: Opens the page of the Ingame Replay Viewer in a real browser after a lane with visible work is built or a wave is merged, plays the changed scenes the way a viewer would, and reports what works, what breaks and what looks wrong, with screenshots. Read-only apart from its findings folder.
 tools: Read, Grep, Glob, Bash, Write
-model: opus
+model: claude-opus-5-6
 effort: high
 experimental:
   cacheTtl: 1h

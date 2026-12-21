@@ -2,7 +2,7 @@
 name: wave-reviewer
 description: Checks claims against the code of the Ingame Replay Viewer (a lane before it merges into its wave, the facts in a gate text, new issue proposals before a booking) and reports confirmed, wrong and unclear findings with file and line. Read-only apart from its findings file.
 tools: Read, Grep, Glob, Bash, Write
-model: sonnet
+model: claude-sonnet-5-6
 effort: high
 ---
 

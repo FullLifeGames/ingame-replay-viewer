@@ -2,7 +2,7 @@
 name: wave-builder-opus
 description: Builds one hard step of one wave lane in the Ingame Replay Viewer (a step a wave-builder ended STUCK, or one the planner marks hard) in the lane's worktree, test first, then stops with STEP DONE, LANE DONE or STUCK. Every other step goes to wave-builder. One fresh agent per step; the integrator dispatches it with the lane letter, the step, the worktree and the wave's brief.
 tools: Read, Edit, Write, Grep, Glob, Bash
-model: opus
+model: claude-opus-5-6
 effort: medium
 experimental:
   cacheTtl: 1h
