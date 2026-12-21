@@ -23,4 +23,13 @@ describe('uncast', () => {
     ]
     expect(await uncast(lines)).toEqual(['Breloom Trick', 'Muk Storm Drain', 'Dragonite Moonblast'])
   })
+
+  // A status by an ability names its holder by `[of]`; a heal names there the Pokémon whose move
+  // it took in, so its ability stays the first Pokémon's.
+  it('gives the ability of a status to the Pokémon that its `[of]` names', async () => {
+    const status = '|-status|p1a: Conkeldurr|brn|[from] ability: Flame Body|[of] p2a: Volcarona'
+    expect(await uncast([status])).toEqual([])
+    const wrong = '|-status|p2a: Volcarona|par|[from] ability: Static|[of] p1a: Conkeldurr'
+    expect(await uncast([wrong])).toEqual(['Conkeldurr Static'])
+  })
 })
