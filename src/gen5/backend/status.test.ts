@@ -69,11 +69,6 @@ describe('a status by a move', () => {
       cmd('SC_OP_SET_CONDITION', DUGTRIO.monId, constant('CONDITION_SLEEP'), conditionValues.sleep),
     )
   })
-
-  it('has no sequence for a status by an ability yet', () => {
-    const lines = ['|-status|p1a: Dugtrio|par|[from] ability: Static|[of] p2a: Tyranitar']
-    expect(writtenAt(writes(...lines), 0)).toBeUndefined()
-  })
 })
 
 // Scene: at the turn's end Dugtrio's Toxic Orb badly poisons it. HandlerToxicOrb hands its own

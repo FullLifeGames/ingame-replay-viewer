@@ -28,6 +28,10 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   badlyPoisoned: ['Bank0018_Text_BadlyPoisoned', CONDITIONS, 'GetConditionAddMessage', PICKED],
   toxicOrb: ['Bank0018_Text_BadlyPoisonedBy', ITEMS, 'HandlerToxicOrb', STRING],
   flameOrb: ['Bank0018_Text_BurnedBy', ITEMS, 'HandlerFlameOrb', STRING],
+  poisonedIt: ['Bank0018_Text_Poisoned_2', ABILITIES, 'HandlerPoisonTouch', STRING],
+  alreadyPoisoned: ['Bank0018_Text_AlreadyPoisoned', FLOW, 'AddConditionCheckFailStandard', SET],
+  alreadyBurned: ['Bank0018_Text_AlreadyHasBurn', FLOW, 'AddConditionCheckFailStandard', SET],
+  alreadyParalyzed: ['Bank0018_Text_AlreadyParalyzed', FLOW, 'AddConditionCheckFailStandard', SET],
   gemStrengthened: ['Bank0019_Text_StrengthenedSPower', ITEMS, 'CommonGemDecide', PICKED],
   berryWeakened: [
     'Bank0018_Text_WeakenedDamage',

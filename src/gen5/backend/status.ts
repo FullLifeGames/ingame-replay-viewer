@@ -1,10 +1,10 @@
 // The server's sequences of a status condition (#109, lane plan D6): its start by a move, by Rest
 // (#162), by Toxic Orb or by Flame Orb (#202), its cure, also on the bench (#159) and by a Lum
 // Berry (#162), its damage at the turn's end, and the turn it stops a move; and confusion's start,
-// turns and hits (#162). Each stands in the order pokebw2's src/battle/btl_server_flow.c puts it
-// into the queue. The condition's value keeps its type, so the client finds the status again after
-// a switch, and bad poison its mark. Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// turns and hits (#162). A status by an ability is ability-status.ts' (#224). Each stands in the
+// order pokebw2's src/battle/btl_server_flow.c puts it into the queue. The condition's value keeps
+// its type, so the client finds the status again after a switch, and bad poison its mark. Pure:
+// every number of the game comes in from build/gen5/bw2.json.
 import type { StatusName } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
@@ -33,7 +33,7 @@ import { causeId, conditionCauseId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
 /** The line GetConditionAddMessage picks for each status. */
-const ADD_LINES: Readonly<Record<StatusName, Gen5Line>> = {
+export const ADD_LINES: Readonly<Record<StatusName, Gen5Line>> = {
   brn: LINES.burned,
   par: LINES.paralyzed,
   slp: LINES.fellAsleep,
@@ -101,7 +101,7 @@ const startEffect = (scene: EffectScene, who: InPlace, condition: string): Serve
 
 /** ServerControl_AddCondition: ServerDisplay_AddCondition's SC_OP_SET_CONDITION and its icon,
  * bad poison's apart, the condition's effect at the Pokémon, then `line`. */
-function addCondition(
+export function addCondition(
   scene: EffectScene,
   { status, value }: { status: StatusName; value?: number },
   who: InPlace,

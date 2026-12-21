@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of forty-one labels and a set bank of a hundred and forty-three, each with
+/** A standard bank of forty-one labels and a set bank of a hundred and forty-seven, each with
  * filler labels between the backend's own, a move bank of four rows, and btl_string.c's move line
  * rule (#142). */
 export const TEXT_INPUT: TextInput = {
@@ -199,6 +199,10 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_HungUsingIts = The invented line of a holder that clings on.',
     'Bank0018_Text_EnduredHit = The invented line of a Pokémon that stays up.',
     'Bank0018_Text_BracedItself = The invented line of a Pokémon that digs in.',
+    'Bank0018_Text_Poisoned_2 = The invented line of a touch that poisons.',
+    'Bank0018_Text_AlreadyPoisoned = The invented line of a Pokémon that has its poison.',
+    'Bank0018_Text_AlreadyHasBurn = The invented line of a Pokémon that has its burn.',
+    'Bank0018_Text_AlreadyParalyzed = The invented line of a Pokémon that is numb by now.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

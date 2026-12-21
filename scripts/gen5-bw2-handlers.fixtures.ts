@@ -255,6 +255,10 @@ static void HandlerSturdySurvive(BattleEventItem *item, BtlServerFlow *flow, u8 
     BattleHandler_StrSetup(&param->string, 6, 141);
 }
 
+void HandlerPoisonTouch(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 143);
+}
+
 void HandlerTrace(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 86);
 }
