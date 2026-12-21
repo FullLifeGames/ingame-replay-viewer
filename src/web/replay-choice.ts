@@ -2,16 +2,17 @@
 // replay file (#56) turned into its stream and the summary of what the game does not show. The
 // page lists the summary and Start plays the same stream, so both pages show the same counts. Each
 // failure becomes a `SessionError` that names the step and keeps the module's own words, which
-// the page shows under "Details" below the visitor line (#59).
-import type { Replay } from '../script/replay'
+// the page shows under "Details" below the visitor line (#59). The picked replay stays loaded, so
+// the page can see it from the other player's side without a second fetch (#215).
+import { readReplay, type Replay } from '../script/replay'
 import { readSavedFile, type SavedKind } from '../script/saved-replay'
-import type { Preview, Sheets, Side } from '../script/types'
+import type { Player, Preview, Sheets, Side } from '../script/types'
 import { replayLabel } from './label'
 import { messageOf } from './message'
-import { replayJsonUrl } from './replay-input'
+import { replayLink } from './replay-input'
 import type { TestReplay } from './replays'
 import { notShownCounts, type NotShownCount, type NotShownRow } from './not-shown-list'
-import { notShown, type ReplayStream, streamOfLoaded, streamOfReplay } from './stream'
+import { notShown, type Ratings, type ReplayStream, streamOfLoaded } from './stream'
 
 /** Where a picked replay came from: the example list, a link or ID, or a saved file. */
 export type ReplaySource = 'example' | 'link' | 'file'
@@ -50,8 +51,12 @@ export interface ReplaySummary {
   /** What the game does not show, by line. */
   readonly rows: readonly NotShownRow[]
   readonly counts: readonly NotShownCount[]
+  /** The player on the near side. */
+  readonly near: Player
   /** The players by side, from the battle log, for the panel (#58). */
   readonly players: Readonly<Record<Side, string>>
+  /** The ratings by side (#216), for the panel; absent for a replay without any. */
+  readonly ratings?: Ratings
   /** Both teams of Team Preview, for the team list (#87); absent for a log without it. */
   readonly preview?: Preview
   /** The sets of open team sheets, for the team list (#168); absent for a log without them. */
@@ -59,13 +64,14 @@ export interface ReplaySummary {
 }
 
 /**
- * A picked replay: the stream Start plays, the summary the page lists, and where it came from, so
- * a run's failure reports the pick's place (S5-11).
+ * A picked replay: the stream Start plays, the summary the page lists, where it came from, so a
+ * run's failure reports the pick's place (S5-11), and the replay itself for the other side.
  */
 export interface Chosen {
   readonly bytes: Uint8Array
   readonly summary: ReplaySummary
   readonly place: ReplayPlace
+  readonly loaded: Replay
 }
 
 export const failed = (step: string, error: unknown, place?: ReplayPlace): SessionError =>
@@ -114,7 +120,7 @@ export function newest<T>(keepEarlier: boolean) {
 }
 
 function chosenOf(
-  { replay, stream, players, preview, sheets }: ReplayStream,
+  { replay, near, stream, players, ratings, preview, sheets }: ReplayStream,
   place: ReplayPlace,
 ): Chosen {
   const rows = notShown(replay, stream)
@@ -125,16 +131,19 @@ function chosenOf(
     instructions: stream.instructions.length,
     rows,
     counts: notShownCounts(rows),
+    near,
     players,
+    ...(ratings === undefined ? {} : { ratings }),
     ...(preview === undefined ? {} : { preview }),
     ...(sheets === undefined ? {} : { sheets }),
   }
-  return { bytes: stream.bytes, summary, place }
+  return { bytes: stream.bytes, summary, place, loaded: replay }
 }
 
-const choose = (json: unknown, place: ReplayPlace): Chosen => chosenOf(streamOfReplay(json), place)
-const chooseReplay = (replay: Replay, place: ReplayPlace): Chosen =>
-  chosenOf(streamOfLoaded(replay), place)
+const choose = (json: unknown, place: ReplayPlace, near?: Player): Chosen =>
+  chosenOf(streamOfLoaded(readReplay(json), near), place)
+const chooseReplay = (replay: Replay, place: ReplayPlace, near?: Player): Chosen =>
+  chosenOf(streamOfLoaded(replay, near), place)
 
 const STREAM_STEP = 'Could not turn the replay into a stream'
 
@@ -163,9 +172,9 @@ async function chooseShowdownReplay(
   input: string,
 ): Promise<Chosen> {
   const place: ReplayPlace = { source: 'link', replay: input.trim() }
-  const url = await step('Could not read the replay link', () => replayJsonUrl(input), place)
-  const json = await step('Could not fetch the replay', () => fetchJson(url), place)
-  return step(STREAM_STEP, () => choose(json, place), place)
+  const link = await step('Could not read the replay link', () => replayLink(input), place)
+  const json = await step('Could not fetch the replay', () => fetchJson(link.url), place)
+  return step(STREAM_STEP, () => choose(json, place, link.near), place)
 }
 
 /** A file the visitor picked, as the page's file input hands it on: `File` has these three. */
@@ -234,15 +243,45 @@ async function chooseFile(file: SavedFile): Promise<Chosen> {
 export function createReplayChoice(fetchJson: (url: string) => Promise<unknown>) {
   const replays = newest<Chosen>(true)
   const summaryOf = async (pick: Promise<Chosen | undefined>) => (await pick)?.summary
+  /** Counts the picks and the changes of side, so a change asked before one of them drops. */
+  let asked = 0
+  /** The newest pick while it is on its way; one that failed is over too. */
+  let coming: Promise<Chosen> | undefined
+  const picking = (): boolean => coming !== undefined
+  const take = (pick: Promise<Chosen>): Promise<ReplaySummary | undefined> => {
+    asked += 1
+    coming = pick
+    const over = (): void => {
+      if (coming === pick) coming = undefined
+    }
+    // Before the caller's own steps, so they find the pick over.
+    void pick.then(over, over)
+    return summaryOf(replays.pick(pick))
+  }
+  const seeFrom = async (near: Player): Promise<ReplaySummary | undefined> => {
+    if (picking()) return undefined
+    const mine = ++asked
+    const chosen = await replays.get()
+    if (chosen === undefined || mine !== asked) return undefined
+    const { loaded, place } = chosen
+    const turned = step(STREAM_STEP, () => chooseReplay(loaded, place, near), place)
+    return summaryOf(replays.pick(turned))
+  }
   return {
     pickTestReplay: (replay: TestReplay): Promise<ReplaySummary | undefined> =>
-      summaryOf(replays.pick(chooseTestReplay(replay))),
+      take(chooseTestReplay(replay)),
     /** A replay ID or a link to replay.pokemonshowdown.com. */
     loadReplay: (input: string): Promise<ReplaySummary | undefined> =>
-      summaryOf(replays.pick(chooseShowdownReplay(fetchJson, input))),
+      take(chooseShowdownReplay(fetchJson, input)),
     /** A saved replay file: Showdown's download, a saved replay page, a battle log or JSON. */
-    loadFile: (file: SavedFile): Promise<ReplaySummary | undefined> =>
-      summaryOf(replays.pick(chooseFile(file))),
+    loadFile: (file: SavedFile): Promise<ReplaySummary | undefined> => take(chooseFile(file)),
+    /**
+     * The newest pick with the player `near` on the near side; nothing without a pick, and nothing
+     * while a pick is on its way (#215).
+     */
+    seeFrom,
+    /** Whether a pick is on its way, so that a change of side changes nothing. */
+    picking,
     /** The newest pick that did not fail, for Start; it never rejects. */
     chosen: async (): Promise<Chosen | undefined> => replays.get(),
   }

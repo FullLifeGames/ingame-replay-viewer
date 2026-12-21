@@ -8,7 +8,7 @@ import {
   showOnly,
   showVisitorLine,
 } from './replay-view'
-import type { StatusLine } from './status'
+import { ratingsSentence, type StatusLine } from './status'
 import type { VisitorLine } from './visitor'
 
 const PAGE = 'emulator.html'
@@ -17,6 +17,8 @@ const PAGE = 'emulator.html'
 export function findView() {
   return {
     ...findReplayView(PAGE),
+    /** This page has no panel, so its line for a pick says the ratings (#216). */
+    ratingsNote: ratingsSentence,
     dump: element(PAGE, 'dump', HTMLInputElement),
     start: element(PAGE, 'start', HTMLButtonElement),
     restart: element(PAGE, 'restart', HTMLButtonElement),

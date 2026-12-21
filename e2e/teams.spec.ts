@@ -102,8 +102,8 @@ test('a second Gen 5 pick replaces both teams and their headings', async ({ page
 
   await page.getByLabel('Example replay').selectOption(GEN5_LADDER)
   await expect(list).toBeVisible()
-  await expect(far).toHaveText('Far side: abc2158')
-  await expect(near).toHaveText('Near side: isolatedstar')
+  await expect(far).toHaveText('Far side: abc2158 (1289)')
+  await expect(near).toHaveText('Near side: isolatedstar (1336)')
   await expect(farMembers).toHaveText([
     'Ninetales ♂',
     'Volcarona ♂',

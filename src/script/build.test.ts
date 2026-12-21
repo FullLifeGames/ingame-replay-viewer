@@ -82,6 +82,11 @@ describe('buildBattleScript: intro and end', () => {
     ])
   })
 
+  it.each(['0', '-5', '1e3', '1500.5', 'high'])('omits the rating field "%s"', (rating) => {
+    const [event] = buildBattleScript(`|player|p1|Alice|1|${rating}`).events
+    expect(event).toEqual({ kind: 'player', line: 0, side: 'near', name: 'Alice', avatar: '1' })
+  })
+
   it('counts turns and keeps the forfeit text', () => {
     expect(eventAt(27)).toEqual({ kind: 'turn', line: 27, number: 1 })
     expect(eventAt(370)).toEqual({ kind: 'message', line: 370, text: 'xXEricXx forfeited.' })

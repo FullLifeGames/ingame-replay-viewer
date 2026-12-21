@@ -20,6 +20,7 @@ import { DUMP, missingForModule, report, waitFor } from './wasm-hook.ts'
 const FIRST = 'smogtours-gen3ou-994052'
 const OTHER = 'smogtours-gen3ou-994086'
 const VGC = 'gen9vgc2026regf-2630713962'
+const RATED = 'gen5ou-2718717830'
 const WIDTH = 360
 const PRESS_START = 'Press Start to play it.'
 
@@ -90,6 +91,38 @@ test('the panel names the first pick by side and fits a phone-wide screen', asyn
   await page.getByLabel('Example replay').selectOption(OTHER)
   await expect(far).toHaveText('Far side: Halbert Simpson')
   await expect(near).toHaveText('Near side: dataexpunged')
+  expect(notSameOriginGets).toEqual([])
+})
+
+test('a rated replay names each rating beside its player, on either side', async ({
+  page,
+  baseURL,
+}) => {
+  const notSameOriginGets = await guardRequests(page, baseURL)
+  const [one, two] = ['isolatedstar (1336)', 'abc2158 (1289)']
+  const headed = async (near: string, far: string) => {
+    for (const [id, text] of [
+      ['#panel-near', `Near side: ${near}`],
+      ['#panel-far', `Far side: ${far}`],
+      ['#teams-near', `Near side: ${near}`],
+      ['#teams-far', `Far side: ${far}`],
+    ] as const) {
+      await expect(page.locator(id)).toHaveText(text)
+    }
+  }
+  await page.goto('/')
+  await page.getByLabel('Example replay').selectOption(RATED)
+  await headed(one, two)
+  expect.soft(await scrollWidth(page)).toBeLessThanOrEqual(WIDTH)
+  await page.getByRole('button', { name: 'Watch from the other side' }).click()
+  await headed(two, one)
+  // The panel says the ratings, so the viewer's status line leaves them out.
+  await expect(page.getByRole('status')).not.toContainText('Ratings')
+
+  // A tournament game has no ratings: the names stand alone.
+  await page.getByLabel('Example replay').selectOption(OTHER)
+  await expect(panel(page).near).toHaveText('Near side: dataexpunged')
+  await expect(panel(page).far).toHaveText('Far side: Halbert Simpson')
   expect(notSameOriginGets).toEqual([])
 })
 

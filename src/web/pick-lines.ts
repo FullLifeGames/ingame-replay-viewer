@@ -16,6 +16,8 @@ export interface PickView {
   /** Puts the select back on the replay the page holds, after a pick failed. */
   readonly restorePick: () => void
   readonly status: (line: string) => void
+  /** The sentence a page without a panel adds to a pick's line (#216); the viewer leaves it out. */
+  readonly ratingsNote?: (summary: ReplaySummary) => string
   /** A visitor line with its words under "Details" and its report link. */
   readonly visitorLine: (shown: VisitorLine) => void
 }
@@ -68,7 +70,7 @@ export function showPick(
 export const pickedFrom =
   (view: PickView): Then =>
   (summary) => {
-    view.status(pickedLine(summary.label))
+    view.status(pickedLine(summary.label, view.ratingsNote?.(summary)))
   }
 
 /** After a Load or a file: no test replay is picked, and the page asks for Start. */
@@ -76,5 +78,5 @@ export const loadedFrom =
   (view: PickView): Then =>
   (summary) => {
     view.testReplay.selectedIndex = -1
-    view.status(pickedLine(summary.label))
+    view.status(pickedLine(summary.label, view.ratingsNote?.(summary)))
   }

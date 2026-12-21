@@ -1,7 +1,8 @@
 // A replay the user names in the page (plan "Replay input (v1)"): an ID or a link to
 // replay.pokemonshowdown.com, read as the URL of the replay's JSON there, which answers with open
-// CORS.
+// CORS, and the options of the link, which Showdown's replay page reads too.
 import { isReplayId } from '../script/replay-id'
+import type { Player } from '../script/types'
 
 /** Input that names no replay on replay.pokemonshowdown.com. */
 export class ReplayInputError extends Error {
@@ -44,11 +45,23 @@ function idOf(text: string): string {
   return id
 }
 
-/** The URL of the replay JSON that `input`, an ID or a link, names. */
-export function replayJsonUrl(input: string): string {
+/** What an ID or a link asks for. */
+export interface ReplayLink {
+  /** The URL of the replay's JSON. */
+  readonly url: string
+  /** The player on the near side: player 2 for a link with `?p2`. */
+  readonly near: Player
+}
+
+/** The query of an ID or a link: what stands after the first `?` and before any `#`. */
+const queryOf = (text: string): URLSearchParams =>
+  new URLSearchParams(/^[^?#]*\?([^#]*)/.exec(text)?.[1])
+
+export function replayLink(input: string): ReplayLink {
   const text = input.trim()
   if (text === '') {
     throw new ReplayInputError(`No replay given: ${ASK}`)
   }
-  return `https://${REPLAY_HOST}/${idOf(text)}.json`
+  const url = `https://${REPLAY_HOST}/${idOf(text)}.json`
+  return { url, near: queryOf(text).has('p2') ? 'p2' : 'p1' }
 }

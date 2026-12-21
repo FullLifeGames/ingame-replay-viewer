@@ -97,8 +97,37 @@ export const runningLine = (
 
 const PRESS_START = 'Press Start to play it.'
 
+/**
+ * The ratings of a pick, for a page without a panel (#216): the players in the order the replay
+ * label names them, whichever side is near; empty for a replay without ratings.
+ */
+export function ratingsSentence({
+  players,
+  ratings,
+  near,
+}: Pick<ReplaySummary, 'players' | 'ratings' | 'near'>): string {
+  const order: readonly Side[] = near === 'p1' ? ['near', 'far'] : ['far', 'near']
+  const rated = order.flatMap((side) => {
+    const rating = ratings?.[side]
+    return rating === undefined ? [] : [`${players[side]} ${String(rating)}`]
+  })
+  return rated.length === 0 ? '' : `Ratings: ${rated.join(', ')}.`
+}
+
+/** The parts of a pick line, then what to press. */
+const asksForStart = (...parts: string[]): string =>
+  [...parts, PRESS_START].filter((part) => part !== '').join(' ')
+
 /** After the user picks or loads a replay: the running game, if any, keeps its own. */
-export const pickedLine = (label: string): string => `Picked ${label}. ${PRESS_START}`
+export const pickedLine = (label: string, ratings = ''): string =>
+  asksForStart(`Picked ${label}.`, ratings)
+
+/**
+ * After the button for the other side, while the game holds another replay or none (#215). The
+ * line names the player on the near side, since the emulator page has no panel.
+ */
+export const flippedLine = (label: string, near: string, ratings = ''): string =>
+  asksForStart(`Picked ${label}, seen from ${near}'s side.`, ratings)
 
 /**
  * After a Play the browser refused its sound while the page shows another pick than the run's
@@ -162,8 +191,12 @@ export const progressHidden = (run: CountedRun, shown: object | undefined): bool
 
 const SIDE_WORDS: Readonly<Record<Side, string>> = { far: 'Far side', near: 'Near side' }
 
-/** A side's heading: the panel's line (#58) and the team list's heading (#87) read the same. */
-export const sideLine = (side: Side, name: string): string => `${SIDE_WORDS[side]}: ${name}`
+/**
+ * A side's heading: the panel's line (#58) and the team list's heading (#87) read the same, the
+ * player's rating after the name (#216).
+ */
+export const sideLine = (side: Side, name: string, rating?: number): string =>
+  `${SIDE_WORDS[side]}: ${name}${rating === undefined ? '' : ` (${String(rating)})`}`
 
 /** The panel's lines (#58): far side first, as the game shows it at the top, then the turn. */
 export interface PanelText {
@@ -195,8 +228,8 @@ export function panelText(
 ): PanelText {
   if (picked === undefined) return { far: '', near: '', turn: '' }
   return {
-    far: sideLine('far', picked.players.far),
-    near: sideLine('near', picked.players.near),
+    far: sideLine('far', picked.players.far, picked.ratings?.far),
+    near: sideLine('near', picked.players.near, picked.ratings?.near),
     turn: turnText(picked, running),
   }
 }
