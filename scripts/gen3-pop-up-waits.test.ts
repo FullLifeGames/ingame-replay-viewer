@@ -51,7 +51,8 @@ const NAMED = [
  * the switch-in lines (Pressure, Mold Breaker, Teravolt, Neutralizing Gas, and Anticipation's
  * shudder), the Ruin abilities, Iron Barbs and Rough Skin, the stat raises (Beast Boost,
  * Dauntless Shield, Speed Boost) and Cursed Body; and Zen Mode's, which flushes the text box
- * before its pop-up where the other form changes pause.
+ * before its pop-up where the other form changes pause. Then the two of a status that an ability
+ * gives (#224).
  */
 const AT_ONCE = [
   'BattleScript_IntimidateActivates',
@@ -62,6 +63,8 @@ const AT_ONCE = [
   'BattleScript_AbilityStatChange',
   'BattleScript_CursedBodyActivates',
   'BattleScript_ZenMode',
+  'BattleScript_AbilityStatusEffect',
+  'BattleScript_SynchronizeActivates',
 ]
 
 /**
@@ -188,6 +191,51 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))(
       })
       expect(broken).toEqual([])
     })
+  },
+)
+
+/** What the script at `label` runs, each `goto` followed, up to its `return`. */
+function runOf(source: string, label: string): string[] {
+  const lines = scriptFrom(source, label) ?? []
+  const end = lines.findIndex((line) => line === 'return' || line.startsWith('goto '))
+  const run = lines.slice(0, end).filter((line) => !LABEL.test(line))
+  const next = lines[end]?.split(' ')[1]
+  return next === undefined ? run : [...run, ...runOf(source, next)]
+}
+
+/** The commands of `run` that a status plays or wakes something with, in their order. */
+const statusSteps = (run: readonly string[]) =>
+  run.flatMap((line) => {
+    const [command = ''] = line.split(' ')
+    if (command === 'statusanimation') return ['animation']
+    if (command.startsWith('print')) return ['line']
+    if (command === 'updatestatusicon') return ['icon']
+    return command === 'trysynchronize' ? ['synchronize'] : []
+  })
+
+describe.skipIf(!existsSync(SCRIPTS_FILE))(
+  'the order of a status that an ability gives (pinned tree)',
+  () => {
+    it.each(['BattleScript_AbilityStatusEffect', 'BattleScript_SynchronizeActivates'])(
+      'opens the pop-up of %s before it sets the status',
+      (label) => {
+        const run = runOf(readFileSync(SCRIPTS_FILE, 'utf8'), label)
+        const steps = run.filter((line) => POP_UP.test(line) || line.startsWith('setnonvolatile'))
+        expect(steps).toEqual([
+          'call BattleScript_AbilityPopUp',
+          'setnonvolatilestatus TRIGGER_ON_ABILITY',
+        ])
+      },
+    )
+
+    it.each(['Burn', 'Poison', 'Paralysis', 'Toxic'])(
+      'plays the animation, the line and the icon of %s, then wakes Synchronize',
+      (status) => {
+        const source = readFileSync(SCRIPTS_FILE, 'utf8')
+        const run = runOf(source, `BattleScript_MoveEffect${status}`)
+        expect(statusSteps(run)).toEqual(['animation', 'line', 'icon', 'synchronize'])
+      },
+    )
   },
 )
 
