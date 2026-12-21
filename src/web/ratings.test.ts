@@ -46,6 +46,14 @@ describe('the ratings of a replay stream', () => {
     expect(streamOfLoaded(UNRATED).ratings).toBeUndefined()
   })
 
+  it('keeps the first rating when a later player line has another', () => {
+    const other = edited(RATED, (log) =>
+      log.replace('|teamsize|p1', `|player|p2|${String(second)}|1|1999\n|teamsize|p1`),
+    )
+    expect(other.log).not.toBe(RATED.log)
+    expect(streamOfLoaded(other).ratings?.far).toBe(1494)
+  })
+
   it('keeps the rating when a later player line has none', () => {
     const again = edited(RATED, (log) =>
       log.replace('|turn|1\n', `|player|p2|${String(second)}|\n|turn|1\n`),
