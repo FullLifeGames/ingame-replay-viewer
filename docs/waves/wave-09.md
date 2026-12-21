@@ -185,7 +185,7 @@ The checks of stages 1 to 3 ran in `-wb`, which holds the pinned expansion tree,
 
 ## Decided without the user
 
-Each entry gives the scene, the choice and what a reversal costs, and the options where the choice had more than one; "by recommendation" means the planner's or reviewer's recommended option, with options and reversals in the plan or review. 51 entries hold a choice: 7 in S1, 9 in S2, 8 in S3, 4 in S4, 10 in S5, 10 in S6 and 3 in S7. Records with no choice and the user's answers sit at the end.
+Each entry gives the scene, the choice and what a reversal costs, and the options where the choice had more than one; "by recommendation" means the planner's or reviewer's recommended option, with options and reversals in the plan or review. 53 entries hold a choice: 7 in S1, 9 in S2, 8 in S3, 4 in S4, 10 in S5, 10 in S6, 3 in S7 and 2 at the gate. Records with no choice and the user's answers sit at the end.
 
 ### S1
 
@@ -259,6 +259,11 @@ Each entry gives the scene, the choice and what a reversal costs, and the option
 - W9-175 Step 4 starts on #202's document commit, merged into this branch, rather than after #202's whole merge. Cost: one more merge if #202's review changes a document.
 - W9-178 The nine `earth` looks that the plan named leave: `desert_resort_earth`, whose base shows the same ring; the winter ones of the forest and Undella Bay, which show snow; and the summer and autumn ones of the forest, Undella Bay and Giant Chasm, which differ from spring in the ring's shade alone. 58 stay. Reversal: a name moved between two lists.
 
+### The gate
+
+- W9-198 (D-W9-198-scout) The user moved every role to Opus 5.6 and Sonnet 5.6, and the scout ran on Haiku 5.5, which has no 5.6. (a) the scout moves to Sonnet 5.6 at effort low, as "everything" reads, (b) it stays on Haiku 5.5. Chosen (a). Reversal: one line of its agent file.
+- W9-198 (D-W9-198-effort) The efforts of the roles stay as they are: builders medium, planner, reviewer and tester high, scout low. Wave 10's figures then show the models' change alone. Reversal: one line per agent file.
+
 ### Records with no choice
 
 - W9-1, W9-4 to W9-7, W9-9, W9-10, W9-13 to W9-18, W9-20, W9-23, W9-26, W9-28 to W9-32, W9-35 to W9-37, W9-40 to W9-42, W9-44, W9-47, W9-48, W9-53 to W9-56, W9-59, W9-60, W9-62 to W9-72, W9-75 to W9-78, W9-81, W9-82, W9-84, W9-85, W9-87 to W9-91, W9-93 to W9-100, W9-103 to W9-105, W9-107, W9-110, W9-112 to W9-118, W9-120, W9-122, W9-125, W9-130, W9-133, W9-136, W9-140, W9-145, W9-146, W9-149, W9-152, W9-153, and for stages 6 and 7 W9-123, W9-127, W9-128, W9-137, W9-142, W9-143, W9-148, W9-154 to W9-156, W9-159 to W9-161, W9-166 to W9-169, W9-171 to W9-174, W9-176, W9-177, W9-179, W9-181, W9-182, W9-184 to W9-187: steps, runs, merges, the review page's versions and fixes carried out.
@@ -301,7 +306,7 @@ Criteria that stand other than as written:
 On the review page at the gate, the first three answered on 21.12.2026 (W9-198):
 
 1. `wave10-cut`: what wave 10 takes. (a) Viewer v2, milestone 5: jump to a turn, flip the sides, exact HP for random formats, a background per format and the rating, in both games, with the approved rests in the second lane. (b) More live play: doubles in Emerald, then Mega Evolution, Z-Moves and Dynamax as choices. (c) A wave of rests alone. Recommended: a, the roadmap's next step, while live play waits for the user's own battles. Milestone 8 is no option yet: the look of 14.12.2026 found no source and no licence for its candidate (W9-195). Answer: a.
-2. `w10-fixes`: the rests as issues in four bundles (below). (a) file all four, (b) file only the parts the user's note names, (c) file none now. Recommended: a. Answer: a.
+2. `w10-fixes`: the rests as nine issues in four bundles (below). (a) file all nine, by their use to the user, (b) file only the parts the user's note names, (c) file none now. Recommended: a. Answer: a.
 3. `usage-meter`: the plan's usage meter, which sets wave 10's pace. Answer: under three quarters, so wave 10 starts with two lanes. The user took the question off the page for good, and `AGENTS.md` no longer asks for the reading.
 4. `tryout-swap`: when the try-out may restart with Emerald on it (#194).
 5. `check-185`: the user's own battle in the served client, played to its end in Black 2 (#185).
@@ -313,15 +318,15 @@ The bundles of `w10-fixes`, nine issue proposals:
 - Emerald's viewer: the primal weathers' words and look (R47); the list of unshown lines and the picker as the Gen 5 page has them (R61); the small cases of the script, the stream and the ROM tests (R5, R42 to R46, R48 to R53).
 - Black 2: statuses that an ability sets, with the ability's pop-up in Emerald (R23); doubles and conditions, third round: Yawn, confusion's end, Wide Guard's block, Sky Drop, the Eject Button and a Substitute among spread targets (R24, R33, R34, R37 to R39, R41); the reason behind each move that the menu bars (R35), with the backend's small guards, a split of two long run scripts and Gen 2's whole run (R25, R26, R31, R32, R36, R40).
 - Live play: Emerald's live page lists what the game does not show, and Revival Blessing opens the game's own list, with specs for the rare switches (R2, R7, R8); the loose ends of the add-on, of both live pages and of the runs (R1, R3, R4, R6, R9, R12 to R14, R16, R17, R19 to R22, R27 to R30).
-- The pages and the checks: trainer classes for more numeric avatars (R58); the checks' blind spots, a spec that holds the clock's two leads equal, the browser test of a second pick and the size of `@pkmn/img` (R54, R55, R64).
+- The pages and the checks: in one issue, trainer classes for more numeric avatars (R58), the checks' blind spots, a spec that holds the clock's two leads equal, the browser test of a second pick and the size of `@pkmn/img` (R54, R55, R64).
 
-Left outside the bundles: R10, R11, R15, R18 and R56 are notes; R57 and R62 hang on the user's own word; R59 and R60 wait for a wish; R63 is one line of `AGENTS.md`, corrected with this booking.
+Left outside the bundles: R10, R11, R15, R18 and R56 are notes; R57 and R62 hang on the user's own word; R59 and R60 wait for a wish; R63, one line of `AGENTS.md`, is corrected with this booking and left the list.
 
 ## The next wave
 
-Wave 10 builds the second version of the viewer (milestone 5, `wave10-cut` a): jump to a turn, flip the sides, exact HP for random formats, a background per format and the players' rating, in Emerald first and then in Black 2. The second lane takes the nine issues of `w10-fixes`, by their use to the user: the statuses that an ability sets and the third round of doubles in Black 2 come first. `docs/waves/wave-10.md` holds the cut with its stages.
+Wave 10 builds the second version of the viewer (milestone 5, `wave10-cut` a): jump to a turn, flip the sides, exact HP for random formats, a background per format and the players' rating, in Emerald first and then in Black 2. The second lane takes the nine issues of `w10-fixes`, by their use to the user: the statuses that an ability sets and the third round of doubles in Black 2 come first. The cut with its stages comes with wave 10's own booking, `docs/waves/wave-10.md`.
 
-The user moved every agent role to Opus 5.6 and Sonnet 5.6 on 21.12.2026 (W9-198). Wave 10 runs on them, and `docs/agent-costs.md` holds the trial's figures for the models before.
+The user moved the agent roles to Opus 5.6 and Sonnet 5.6 on 21.12.2026 (W9-198). Wave 10 runs on them, and `docs/agent-costs.md` holds wave 9's figures for the models before.
 
 ## Rests
 
@@ -409,7 +414,6 @@ The Gen 5 page, grounds and avatar names (#204):
 - R60. The rooms of the game's own setups stay outside the walk; #145 keeps EmulatorJS's other notes for the visitor's page (plan-204).
 - R61. Emerald's pages keep the long list and the picker's old order; the closed part and the picker by generation are the Gen 5 page's alone (D6, W9-170). An issue proposal.
 - R62. The looks' veto: the winter earth looks of two places left while `giant_chasm_winter_snow`, a snow ring too, stays (W9-180).
-- R63. AGENTS.md says CI fetches the files in `POKEBW2_FILES` alone, and the checkout also holds the folder of class words; the CI step takes 4 s as before; the rule file is the user's to change (W9-180).
 - R64. No browser test picks a second replay with no apart lines, and @pkmn/img adds about 200 kB raw to the pages (W9-180).
 
 Older rests keep their place: #147, #145 and #29 stay parked; #49 waits for phones.
