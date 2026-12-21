@@ -120,6 +120,18 @@ export const inRun = (action: Action, at: number): boolean =>
     .slice(0, at + 1)
     .some((event, start) => holderOf(event) !== undefined && runEnd(action, start) >= at)
 
+/** The holder of the Synchronize in `action` whose status fails on a Pokémon that has another one.
+ * Showdown then marks the line of the move that set it off `[still]` and drops its target, though
+ * the game showed the move before it reached the ability, so moves.ts and move-open.ts play it at
+ * this Pokémon. */
+export function bareFailureHolder(action: Action): PlacedRef | undefined {
+  const found = action.find(
+    (event, at): event is Activation =>
+      isActivation(event) && refusalLine(event, action[at + 1]) === GEN5_LINES.failed,
+  )
+  return found?.who
+}
+
 /** The ends of the pop-ups whose runs end at the scene's event, the last one opened first. */
 function popupsOut({ action, index, state }: EffectScene): ServerCommand[] {
   return action

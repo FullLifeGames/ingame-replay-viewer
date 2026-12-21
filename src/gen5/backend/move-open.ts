@@ -12,6 +12,7 @@ import { isSafeguard } from './field.ts'
 import { gemCommands, gemOf, type HitItemScene } from './hit-items.ts'
 import type { PlayedMove } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
+import { bareFailureHolder } from './ability-status.ts'
 import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { steals } from './swap.ts'
@@ -61,7 +62,7 @@ function moveAnim(action: Action, move: PlayedMove, numbers: OpenNumbers): Serve
   const quiet =
     move.spread !== undefined ||
     (first?.kind === 'move' &&
-      (first.still === true ||
+      ((first.still === true && bareFailureHolder(action) === undefined) ||
         multiHitOf(action) !== undefined ||
         first.miss === true ||
         absorbs(first, next, numbers.effects.noEffectAbilities))) ||

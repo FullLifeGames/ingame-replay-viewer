@@ -29,6 +29,7 @@ import { gemOf, hitAwaited } from './hit-items.ts'
 import { type PlayedMove, sameRef, silentBar } from './hits.ts'
 import { isOpening, lookOf, openingCommands } from './move-open.ts'
 import { multiHitOf } from './multi-hit.ts'
+import { bareFailureHolder } from './ability-status.ts'
 import { gen5Move, isHeldCall } from './names.ts'
 import { inGen5Shape } from './older.ts'
 import { illusionOver } from './own-illusion.ts'
@@ -132,7 +133,8 @@ function playedOf(action: Action, state: BattleState, numbers: WriteNumbers): Pl
   const held = heldCause(action, charge)
   if (held !== undefined) return { action, move: undefined, charge: undefined, held }
   if (first?.kind !== 'move') return { action, move: undefined, charge: undefined }
-  const targetRef = state.targetOf(first.target ?? charge?.target ?? first.user)
+  const aimed = first.target ?? charge?.target ?? bareFailureHolder(action)
+  const targetRef = state.targetOf(aimed ?? first.user)
   const user = state.placed(first.user, first.line)
   const target = state.placed(targetRef, first.line)
   const anim = { look: lookOf(action, numbers), posNone: numbers.battle.posNone }
