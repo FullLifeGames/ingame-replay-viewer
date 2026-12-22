@@ -8,8 +8,10 @@
 // `?save=<name>` the page fetches that save from its own server and loads it before the game
 // starts; the save folder lives in memory alone, never in IndexedDB (save-load.ts). `window.gen5`
 // is the hook that the scripts read. The picker above the dump offers the Gen 5 test replays and
-// opens on none; a picked replay plays by itself from power-on (replay-player.ts, #111), and the
-// list beside the game shows what Black 2 does not show of it from the pick to the end line. At
+// opens on none; a picked replay plays by itself from power-on (replay-player.ts, #111). From its
+// pick to the end line, beside the game, a panel names both players and the turn, and a list shows
+// what Black 2 does not show of it; a button picks the near side until the game starts
+// (replay-pick.ts, #220). At
 // /live/ or with `?live=1` the page plays a running battle instead (live-player.ts, #177): the live
 // panel joins it to the player's Showdown tab through the add-on (live-panel.ts, #178), and the
 // emulator starts once the dump is picked and the battle reached turn 1.
@@ -29,11 +31,14 @@ import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
 import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
+import { nearChoice } from './near-choice.ts'
 import { notShownList, notShownRows } from './not-shown.ts'
-import { showEnd, showNotShown } from './not-shown-view.ts'
+import { showEnd, showNotShown, showPanel } from './not-shown-view.ts'
+import { panelLines } from './panel.ts'
 import { guardPick } from './pick-guard.ts'
 import { ramHook, readFacts } from './ram-hook.ts'
-import { replayPlayer } from './replay-player.ts'
+import { type Picked, replayPick } from './replay-pick.ts'
+import { type ReplayChoice, replayPlayer } from './replay-player.ts'
 import { GEN5_REPLAYS, replayOptions } from './replays.ts'
 import {
   fetchSave,
@@ -75,6 +80,7 @@ declare global {
 const statusLine = document.querySelector<HTMLElement>('#status')
 const input = document.querySelector<HTMLInputElement>('#dump')
 const replayPicker = document.querySelector<HTMLSelectElement>('#replay')
+const flipButton = document.querySelector<HTMLButtonElement>('#flip')
 const settings = pageSettings(location.search)
 const pacing = { capped: true, vsync: settings.vsync }
 let rates: Rates = { fps5: undefined, fps60: undefined }
@@ -104,12 +110,20 @@ wrapRuntime(frames.preMainLoop)
 wrapGameManager(window, () => save)
 fixClock(frames.frame)
 const disc = discOption(() => localStorage)
+const buildFiles = () => fetchBuildFiles((url) => fetch(url))
+const isLive =
+  location.pathname === LIVE_PAGE_PATH || new URLSearchParams(location.search).get('live') === '1'
+let picked: Picked | undefined
+const writePanel = () => {
+  showPanel(panelLines(picked, player.progress(), isLive))
+}
 
 const player = replayPlayer({
   hook: { ...frames.calls, onRunEnd: frames.onRunEnd },
   read32: (address) => ram.ram().read32(address),
   say,
-  buildFiles: () => fetchBuildFiles((url) => fetch(url)),
+  buildFiles,
+  moved: writePanel,
   repeat: (tick) => {
     const timer = setInterval(tick, 1000)
     return () => {
@@ -121,17 +135,39 @@ const player = replayPlayer({
 })
 for (const { value, text } of replayOptions()) replayPicker?.add(new Option(text, value))
 
-const panel =
-  location.pathname === LIVE_PAGE_PATH || new URLSearchParams(location.search).get('live') === '1'
-    ? livePanel()
-    : undefined
+const sidePick = replayPick({
+  buildFiles,
+  near: nearChoice(() => sessionStorage),
+  say,
+  show: (next) => {
+    picked = next
+    showNotShown(next && notShownList(notShownRows(next.loaded.replay, next.loaded.lines)))
+    writePanel()
+  },
+  flippable: (on) => {
+    if (flipButton) flipButton.disabled = !on
+  },
+})
+
+function replayChoice(): ReplayChoice | undefined {
+  return GEN5_REPLAYS.find(({ id }) => id === replayPicker?.value)
+}
+
+/** Holds the replay and the side still while a start runs, and lets go when it fails. */
+function holdChoice(held: boolean): void {
+  if (replayPicker) replayPicker.disabled = held
+  if (held) sidePick.lock()
+  else sidePick.unlock()
+}
+
+const panel = isLive ? livePanel() : undefined
 const live =
   panel &&
   livePlayer({
     hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onUntil: frames.onUntil },
     read: (address, width) => readWidth(ram.ram(), address, width),
     say,
-    buildFiles: () => fetchBuildFiles((url) => fetch(url)),
+    buildFiles,
     chose: panel.chose,
     disc: disc.read,
   })
@@ -261,24 +297,34 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
     })
     return
   }
-  const replay = GEN5_REPLAYS.find(({ id }) => id === replayPicker?.value)
-  if (replay !== undefined && !(await player.start(replay, location.search))) return
-  const loaded = player.loaded()
-  if (loaded) showNotShown(notShownList(notShownRows(loaded.replay, loaded.lines)))
-  if (!(await fetchAddressSave())) return
-  facts = await readFacts(file, check.header, headerBytes)
+  holdChoice(true)
+  let starts = false
+  try {
+    const replay = replayChoice()
+    if (replay && !(await player.start(replay, location.search, sidePick.near()))) return
+    if (!(await fetchAddressSave())) return
+    facts = await readFacts(file, check.header, headerBytes)
+    starts = true
+  } finally {
+    if (!starts) holdChoice(false)
+  }
   picker.disabled = true
-  if (replayPicker) replayPicker.disabled = true
   say(`Found ${check.header.title} (${check.header.gameCode}). Starting the emulator.`)
   startEmulator(file)
 }
 
 input?.addEventListener('change', () => void guardPick(() => onPick(input), say))
+const pickReplay = () => void guardPick(() => sidePick.pick(replayChoice()), say)
+replayPicker?.addEventListener('change', pickReplay)
+flipButton?.addEventListener('click', () => void guardPick(() => sidePick.flip(), say))
 wireControls(settings, window.gen5, disc)
 
 if (live !== undefined && panel !== undefined) {
   if (replayPicker?.parentElement) replayPicker.parentElement.hidden = true
   void panel.start(live, live.load())
+} else {
+  // A browser may restore the picker's value on a reload, without a change event.
+  pickReplay()
 }
 
 // The loop holds the page's thread for two seconds, so it runs once, before a dump is picked.

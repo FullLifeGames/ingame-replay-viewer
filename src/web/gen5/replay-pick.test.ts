@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+
+import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
+import type { Player } from '../../script/types'
+import { type Picked, type PickDeps, replayPick } from './replay-pick'
+import { CHOICE, ID, LABEL, NUMBERS } from './replay-player-testing'
+import { loadFailedLine, WAITING } from './replay-words'
+
+const NEAR_P1 = 'isolatedstar'
+const NEAR_P2 = 'abc2158'
+
+/** A pick's page: what it showed, said and keeps, and whether the button is on. */
+function setup(more: Partial<PickDeps> = {}, kept: Player = 'p1') {
+  const page = {
+    shown: [] as (Picked | undefined)[],
+    said: [] as string[],
+    on: false,
+    near: kept,
+  }
+  const picker = replayPick({
+    buildFiles: () => Promise.resolve({ numbers: NUMBERS }),
+    near: {
+      read: () => page.near,
+      set: (near) => {
+        page.near = near
+      },
+    },
+    say: (line) => page.said.push(line),
+    show: (picked) => page.shown.push(picked),
+    flippable: (on) => {
+      page.on = on
+    },
+    ...more,
+  })
+  const near = () => page.shown.at(-1)?.loaded.players.near
+  return { picker, page, near }
+}
+
+/** A choice whose load waits until the spec lets it go. */
+function held(id = ID) {
+  const waiting: (() => void)[] = []
+  const load = () =>
+    new Promise<unknown>((done) => {
+      waiting.push(() => {
+        done(JSON_OF)
+      })
+    })
+  return { choice: { id, label: LABEL, load }, waiting }
+}
+
+// Scene: the visitor picks a test replay, then presses Watch from the other side (#220).
+describe('replayPick', () => {
+  it('loads a pick with the kept side', async () => {
+    const { picker, page, near } = setup({}, 'p2')
+    await picker.pick(CHOICE)
+    expect(near()).toBe(NEAR_P2)
+    expect(page.shown.at(-1)).toMatchObject({ choice: CHOICE, near: 'p2' })
+    expect(page.on).toBe(true)
+  })
+
+  it('rebuilds the replay with the other side near, and keeps the choice', async () => {
+    const { picker, page, near } = setup()
+    await picker.pick(CHOICE)
+    expect(near()).toBe(NEAR_P1)
+    await picker.flip()
+    expect(near()).toBe(NEAR_P2)
+    expect(page.near).toBe('p2')
+    await picker.pick(CHOICE)
+    expect(near()).toBe(NEAR_P2)
+  })
+
+  it('ends with the newest when a flip overtakes the first load', async () => {
+    const { picker, page, near } = setup()
+    const { choice, waiting } = held()
+    const first = picker.pick(choice)
+    expect(page.on).toBe(true)
+    const flip = picker.flip()
+    await Promise.resolve()
+    waiting[1]?.()
+    await flip
+    waiting[0]?.()
+    await first
+    expect(near()).toBe(NEAR_P2)
+    expect(page.shown).toHaveLength(1)
+  })
+
+  it('ends with the newest of two quick picks', async () => {
+    const { picker, page } = setup()
+    const slow = held()
+    const first = picker.pick(slow.choice)
+    await picker.pick(CHOICE)
+    slow.waiting[0]?.()
+    await first
+    expect(page.shown.map((picked) => picked?.choice)).toEqual([CHOICE])
+  })
+
+  it('leaves no players and no button after a failed load, then recovers', async () => {
+    const { picker, page } = setup()
+    await picker.pick(CHOICE)
+    await picker.pick({ ...CHOICE, load: () => Promise.resolve('no replay') })
+    expect(page.shown.at(-1)).toBeUndefined()
+    expect(page.on).toBe(false)
+    expect(page.said).toEqual([loadFailedLine(LABEL, 'replay JSON is not an object')])
+    await picker.pick(CHOICE)
+    expect(page.said.at(-1)).toBe(WAITING)
+  })
+
+  it('says why the build files are missing', async () => {
+    const problem = 'The server has no build/gen5/bw2.json.'
+    const { picker, page } = setup({ buildFiles: () => Promise.resolve({ problem }) })
+    await picker.pick(CHOICE)
+    expect(page.said).toEqual([problem])
+    expect(page.shown).toEqual([undefined])
+  })
+
+  it('shows nothing for the pick of no replay', async () => {
+    const { picker, page } = setup()
+    await picker.pick(CHOICE)
+    await picker.pick(undefined)
+    expect(page.shown.at(-1)).toBeUndefined()
+    expect(page.on).toBe(false)
+    await picker.flip()
+    expect(page.near).toBe('p1')
+  })
+
+  it('does nothing on a flip once the game starts, until the start fails', async () => {
+    const { picker, page, near } = setup()
+    await picker.pick(CHOICE)
+    picker.lock()
+    expect(page.on).toBe(false)
+    await picker.flip()
+    expect([near(), page.near, page.shown.length]).toEqual([NEAR_P1, 'p1', 1])
+    picker.unlock()
+    expect(page.on).toBe(true)
+    await picker.flip()
+    expect(near()).toBe(NEAR_P2)
+  })
+})

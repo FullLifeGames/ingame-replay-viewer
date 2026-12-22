@@ -13,7 +13,8 @@ import { messageOf } from './message'
 import { replayLink } from './replay-input'
 import type { TestReplay } from './replays'
 import { notShownCounts, type NotShownCount, type NotShownRow } from './not-shown-list'
-import { notShown, type Ratings, type ReplayStream, streamOfLoaded } from './stream'
+import type { Ratings } from './sides'
+import { notShown, type ReplayStream, streamOfLoaded } from './stream'
 
 /** Where a picked replay came from: the example list, a link or ID, or a saved file. */
 export type ReplaySource = 'example' | 'link' | 'file'

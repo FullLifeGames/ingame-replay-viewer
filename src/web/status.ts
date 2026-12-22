@@ -6,7 +6,8 @@
 import type { Side } from '../script/types'
 import type { ReplaySummary } from './replay-choice'
 import type { DumpSummary } from './session'
-import { fromTurn, goingText, PRESS_START } from './turn-lines'
+import { sideLine } from './sides'
+import { fromTurn, goingText, PRESS_START, turnLine } from './turn-lines'
 import { soundLine } from './wasm/audio'
 import type { Silence } from './wasm/audio-opener'
 import type { RunStatus } from './wasm/protocol'
@@ -201,15 +202,6 @@ export const countsShown = (
 export const progressHidden = (run: CountedRun, shown: object | undefined): boolean =>
   run.failure !== undefined && showsOtherPick(run, shown)
 
-const SIDE_WORDS: Readonly<Record<Side, string>> = { far: 'Far side', near: 'Near side' }
-
-/**
- * A side's heading: the panel's line (#58) and the team list's heading (#87) read the same, the
- * player's rating after the name (#216).
- */
-export const sideLine = (side: Side, name: string, rating?: number): string =>
-  `${SIDE_WORDS[side]}: ${name}${rating === undefined ? '' : ` (${String(rating)})`}`
-
 /** The panel's lines (#58): far side first, as the game shows it at the top, then the turn. */
 export interface PanelText {
   readonly far: string
@@ -230,7 +222,7 @@ function turnText(picked: ReplaySummary, running: PanelRun | undefined): string 
   // The same summary object, not the same id: two files named alike never share a panel.
   if (running?.summary !== picked) return PRESS_START
   if (running.going !== undefined) return goingText(running.going)
-  return running.turn < 1 ? '' : `Turn ${String(running.turn)}`
+  return running.turn < 1 ? '' : turnLine(running.turn)
 }
 
 /**

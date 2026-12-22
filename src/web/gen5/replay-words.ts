@@ -6,6 +6,9 @@ import type { ReplayEnd } from '../../gen5/backend/end.ts'
 import type { Gen5Block } from '../../gen5/backend/replay.ts'
 import { logLines } from '../../script/lines.ts'
 
+/** The status line before the dump's pick, as index.html holds it. */
+export const WAITING = 'Waiting for a dump.'
+
 /** The picker's first option, which plays no replay (lane plan D5). */
 export const NO_REPLAY = 'None: start the game only'
 
