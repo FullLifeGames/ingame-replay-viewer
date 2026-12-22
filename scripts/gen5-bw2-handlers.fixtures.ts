@@ -44,6 +44,10 @@ static void HandlerThrashEnd(BattleEventItem *item, BtlServerFlow *flow, u8 monI
     BattleHandler_StrSetup(&confuse->string, 6, 126);
 }
 
+static void HandlerImprison(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    param->string.message = 175;
+}
+
 static void HandlerSpiderWeb(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 103);
 }
