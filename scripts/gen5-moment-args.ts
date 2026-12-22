@@ -10,10 +10,11 @@
 // switches, effects, census, sequences or disguise beside it the run plays hand turns after the
 // replay's start as blocks (#107, #108, #109, #141, #142, #159); absorbs, conditions, plays,
 // doubles, statuses and guards bring a start and teams of their own, and the replay's ID picks the
-// background among the places of their format (#162, #202, #224, #225); doubles, statuses and guards
-// are doubles, so a --battle beside one must say double. --near p2 beside --replay stands the replay's second player
-// near (#220). The direct entry hides the near box's HP numbers (#137) unless --hp-numbers shown
-// asks to show them. --fine names a hand scene's blocks that the run marks more finely (#142).
+// background among the places of their format (#162, #202, #224, #225); doubles, statuses and
+// guards are doubles, so a --battle beside one must say double. --near p2 beside --replay stands
+// the replay's second player near (#220). The direct entry hides the near box's HP numbers (#137)
+// unless --hp-numbers shown asks to show them. --fine names a hand scene's blocks that the run
+// marks more finely (#142).
 // Usage: --scene
 // known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays|doubles|
 // statuses|guards, --save <name>, --entry direct|walk, --battle single|double, --player <name>,
