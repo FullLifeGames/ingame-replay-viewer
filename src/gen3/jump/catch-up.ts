@@ -4,7 +4,8 @@
 // - ITEM comes before the entries: an entry copies the item into the battle, and the Primal
 //   Reversion's picture follows the orb.
 // - A benched Pokémon's Mega, Tera and lasting form need the field, so it enters for them and goes
-//   back (`visits.ts`), unless it never enters again.
+//   back (`visits.ts`), unless it never enters again. One that left a place empty and comes back
+//   from a revival plays them there before it leaves.
 // - Every position has its first Pokémon out before the first FAINT. A faint plays the KO animation
 //   of the Pokémon on the other side, which never ends for one that no SEND_OUT has shown.
 // - The status of a benched Pokémon comes after the entries, once the ROM knows who is benched.
@@ -21,6 +22,7 @@
 // colours and gender in place of the target's.
 import { sideOf } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
+import { CHARGE_TURN } from '../translate/anim-turn'
 import type { BattleState, PlaceState } from './battle-state'
 import { MOVES, partnerInSlot } from './effects'
 import { isOut, type Placed, placedIn, SIDES, standsOut, visitsOf } from './visits'
@@ -30,7 +32,7 @@ const still = (user: Placed['side'], target: Placed['side'], move: number): Inst
   user,
   target,
   move,
-  animTurn: 0,
+  animTurn: CHARGE_TURN,
 })
 
 const items = ({ parties }: BattleState): Instruction[] =>

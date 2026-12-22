@@ -22,8 +22,9 @@ describe.each([...REPLAYS, ...DOUBLES_REPLAYS])('the stream of $id', ({ log }) =
       expect(turns).toEqual(Array.from({ length: last }, (_, before) => before + 1))
       expect(last).toBeGreaterThan(0)
       for (const turn of turns) {
-        const { whole, jump, goesOn } = compareAt(stream, turn)
+        const { whole, jump, goesOn, shared } = compareAt(stream, turn)
         expect(jump, `turn ${String(turn)}`).toEqual(whole)
+        expect(shared, `turn ${String(turn)}`).toEqual([])
         expect({ turn, goesOn }).toEqual({ turn, goesOn: true })
       }
     })

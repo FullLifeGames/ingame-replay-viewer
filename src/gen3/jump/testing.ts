@@ -5,11 +5,11 @@ import { decodeStream } from '../stream/decode'
 import { encodeStream } from '../stream/encode'
 import { type BattlerPosition, sideOf } from '../stream/format'
 import type { Instruction, Stream } from '../stream/instructions'
-import { checkOrder } from '../stream/order'
-import type { BattleState, PlaceState, SlotState } from './battle-state'
+import { checkOrder, RIGHT_OF } from '../stream/order'
+import { type BattleState, freshState, type PlaceState, type SlotState } from './battle-state'
 import { returning, slotKey } from './visits'
 import { openAt } from './index'
-import { readState } from './state'
+import { apply, readState } from './state'
 
 /** An empty place shows nothing but itself; an entry sets everything else again. */
 function placeShows(place: PlaceState) {
@@ -65,6 +65,32 @@ export function whatShows(
 export const turnsIn = ({ instructions }: Pick<Stream, 'instructions'>): number[] =>
   instructions.flatMap((one) => (one.op === 'turn' ? [one.number] : []))
 
+type Places = BattleState['places']
+
+/** The pairs of positions that hold one party slot, a Pokémon out at both. */
+const sharedOut = (places: Places) =>
+  (['near', 'far'] as const).flatMap((side) => {
+    const [left, right] = [places[side], places[RIGHT_OF[side]]]
+    if (left === undefined || right === undefined) return []
+    const out = left.left === undefined && right.left === undefined
+    return out && left.slot === right.slot ? [side] : []
+  })
+
+/**
+ * Where a catch-up has one party slot out at two positions, as `op 9: far`. The game has one
+ * Pokémon there, so only a side whose two positions name one slot at the turn itself may: a
+ * disguise beside its model, or a Pokémon revived into the place beside the one it left.
+ */
+function sharedDuring(jump: Stream, opening: number, { places }: BattleState): string[] {
+  const may = (side: Side) => places[side]?.slot === places[RIGHT_OF[side]]?.slot
+  const state = freshState(jump.parties)
+  return jump.instructions.slice(0, opening).flatMap((instruction, at) => {
+    apply(state, instruction)
+    const shared = sharedOut(state.places).filter((side) => !may(side))
+    return shared.map((side) => `op ${String(at)}: ${side}`)
+  })
+}
+
 /** The bytes of the catch-up and its TURN, read back: a jump whose battle ends there. */
 const readBack = (jump: Stream, opening: number): Stream =>
   decodeStream(
@@ -77,7 +103,8 @@ const readBack = (jump: Stream, opening: number): Stream =>
 /**
  * A jump to `turn` beside the whole replay: what each shows once TURN has played, and whether the
  * jump goes on with the replay's own instructions from TURN on, past the order rules. The
- * catch-up goes through its bytes; the rest is the replay's, whose bytes other specs read.
+ * catch-up goes through its bytes; the rest is the replay's, whose bytes other specs read. `shared`
+ * names where the catch-up has one party slot out twice.
  */
 export function compareAt(stream: Stream, turn: number) {
   const { instructions } = stream
@@ -88,6 +115,7 @@ export function compareAt(stream: Stream, turn: number) {
   return {
     whole: whatShows(readState(stream, at + 1), rest),
     jump: whatShows(readState(readBack(jump, opening), opening + 1), rest),
+    shared: sharedDuring(jump, opening, readState(stream, at)),
     goesOn:
       jump.instructions.length === opening + rest.length &&
       rest.every((one, after) => jump.instructions[opening + after] === one),

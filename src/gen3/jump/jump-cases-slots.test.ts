@@ -3,6 +3,7 @@
 import { describe, it } from 'vitest'
 
 import { moveOf } from '../tables/lookup'
+import type { BattleState } from './battle-state'
 import {
   benchedIn,
   type Case,
@@ -183,8 +184,63 @@ const EMPTY: readonly Case[] = [
   },
 ]
 
+const REVIVE = [
+  '|move|p1b: Rabsca|Revival Blessing|p1b: Rabsca',
+  '|-heal|p1: Blastoise|50/100|[from] move: Revival Blessing',
+]
+const LEAVES = (place: string, name: string) => [
+  `|-damage|${place}: ${name}|0 fnt`,
+  `|faint|${place}: ${name}`,
+]
+const RETURNS = (place: string) => `|switch|${place}: Blastoise|Blastoise-Mega|50/100`
+const FALLEN_MEGA = [
+  ...[...mega('Blastoise', 'Blastoisinite'), ...LEAVES('p1a', 'Blastoise'), '|turn|2'],
+  ...REVIVE,
+]
+const REVIVED_IN = ['Blastoise', 'Rabsca', 'Tyranitar', 'Zapdos']
+
+/** The places of a side that name one slot, by how each Pokémon left. */
+const sameSlot = ({ places }: BattleState) =>
+  (['near', 'far'] as const).flatMap((side) => {
+    const [left, right] = [places[side], places[`${side}Right`]]
+    return left?.slot === right?.slot ? [[left?.left, right?.left]] : []
+  })
+
+const REVIVALS: readonly Case[] = [
+  {
+    name: 'a fallen Mega whose place is empty until a revival brings it back',
+    log: double(9, REVIVED_IN, ...FALLEN_MEGA, RETURNS('p1a')),
+    turn: 2,
+    holds: (state, rest) =>
+      placesOf(state).some(({ left }) => left === 'faint') &&
+      slotsOf(state).some(({ gimmick }) => gimmick === 'mega') &&
+      entersLater(rest),
+  },
+  {
+    name: 'a revived Mega beside the place it left',
+    log: double(
+      9,
+      REVIVED_IN,
+      ...[...FALLEN_MEGA, ...LEAVES('p1b', 'Rabsca'), RETURNS('p1b'), '|turn|3'],
+    ),
+    turn: 3,
+    holds: (state) => sameSlot(state).some(([left, right]) => left === 'faint' && !right),
+  },
+  {
+    name: 'two empty places that one Pokémon left',
+    log: double(
+      9,
+      REVIVED_IN,
+      ...[...FALLEN_MEGA, ...LEAVES('p1b', 'Rabsca'), RETURNS('p1b')],
+      ...[...LEAVES('p1b', 'Blastoise'), '|turn|3'],
+    ),
+    turn: 3,
+    holds: (state) => sameSlot(state).some((left) => left.every((one) => one === 'faint')),
+  },
+]
+
 describe.each(['p1', 'p2'] as const)('a jump with %s near', (near) => {
-  it.each([...FORMS, ...BENCHES, ...EMPTY])('opens with $name', (one) => {
+  it.each([...FORMS, ...BENCHES, ...EMPTY, ...REVIVALS])('opens with $name', (one) => {
     expectCase(one, near)
   })
 })

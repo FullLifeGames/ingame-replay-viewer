@@ -68,8 +68,9 @@ export function expectCase({ log, turn, holds }: Case, near: Player): void {
   const [before, rest] = [stream.instructions.slice(0, at), stream.instructions.slice(at)]
   expect(holds(readState(stream, at), rest, before)).toBe(true)
   for (const each of turnsIn(stream)) {
-    const { whole, jump, goesOn } = compareAt(stream, each)
+    const { whole, jump, goesOn, shared } = compareAt(stream, each)
     expect(jump, `turn ${String(each)}`).toEqual(whole)
+    expect(shared, `turn ${String(each)}`).toEqual([])
     expect(goesOn).toBe(true)
   }
 }

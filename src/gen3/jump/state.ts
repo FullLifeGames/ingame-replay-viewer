@@ -15,7 +15,8 @@ export function readState(
   return state
 }
 
-function apply<K extends Op>(state: BattleState, instruction: OpOf<K>): void {
+/** Changes `state` as the ROM does by playing `instruction`. */
+export function apply<K extends Op>(state: BattleState, instruction: OpOf<K>): void {
   const effect = EFFECTS[instruction.op] as (state: BattleState, instruction: OpOf<K>) => void
   effect(state, instruction)
 }

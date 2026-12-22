@@ -1,6 +1,7 @@
 // Who enters during the catch-up, and with what (#217). Each position has the visits of the
 // benched Pokémon that need the field for the marks their party slot keeps, then the visit that
-// stays: the Pokémon of the turn, or the one that left its place empty.
+// stays: the Pokémon of the turn, or the one that left its place empty. That one plays its marks at
+// its own place, where it enters anyway: a party slot never stands at two positions for them.
 import type { Side } from '../../script/types'
 import { type BattlerPosition, SIDE, sideOf } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
@@ -46,9 +47,31 @@ export const placedIn = (state: BattleState): Placed[] =>
 
 export const isOut = ({ place }: Placed) => place.left === undefined
 
+/** Whether a position names the party slot, its Pokémon out or gone. */
+const names = (placed: readonly Placed[], side: Side, slot: number) =>
+  placed.some((one) => sideOf(one.side) === side && one.place.slot === slot)
+
 /** Whether the Pokémon of a party slot stands on the field. */
 export const standsOut = (placed: readonly Placed[], side: Side, slot: number) =>
   placed.some((one) => isOut(one) && sideOf(one.side) === side && one.place.slot === slot)
+
+/**
+ * Whether the Pokémon that left `place` empty plays its marks there: it enters again, as from a
+ * revival, and stands nowhere else. Of two places that it left, the first plays them.
+ */
+const marksWhereItLeft = (
+  { side, place }: Placed,
+  placed: readonly Placed[],
+  again: ReadonlySet<string>,
+) => {
+  const party = sideOf(side)
+  const first = placed.find((one) => sideOf(one.side) === party && one.place.slot === place.slot)
+  return (
+    first?.side === side &&
+    !standsOut(placed, party, place.slot) &&
+    again.has(slotKey(party, place.slot))
+  )
+}
 
 /** A Pokémon's time at a position: its entry, then what its party slot and its looks play. */
 interface Visit {
@@ -95,10 +118,11 @@ const settledSpecies = ({ gimmick, species, lasting, base }: SlotState) =>
  * The visit that stays. The Pokémon that left a place empty enters at full HP: at its last HP a
  * near one would start the low-HP beep, which FAINT leaves on.
  */
-function lastVisit(placed: Placed): Visit {
-  const { side, place, slot } = placed
-  if (!isOut(placed)) {
-    return { entry: { slot: place.slot, hp: slot.maxHp, status: slot.status }, marks: [] }
+function lastVisit(one: Placed, placed: readonly Placed[], again: ReadonlySet<string>): Visit {
+  const { side, place, slot } = one
+  if (!isOut(one)) {
+    const marks = marksWhereItLeft(one, placed, again) ? slotMarks(side, slot, 'none') : []
+    return { entry: { slot: place.slot, hp: slot.maxHp, status: slot.status }, marks }
   }
   const { species, look = 'change', hp, status } = place
   const marks = slotMarks(side, slot, 'disguise')
@@ -108,7 +132,7 @@ function lastVisit(placed: Placed): Visit {
   return { entry: { slot: place.slot, hp, status }, marks }
 }
 
-/** The benched slots of `side` that enter again in the rest of the replay. */
+/** The slots of `side` that no position names and that enter again in the rest of the replay. */
 const benched = (
   { parties }: BattleState,
   placed: readonly Placed[],
@@ -116,7 +140,7 @@ const benched = (
   again: ReadonlySet<string>,
 ) =>
   parties[side].flatMap((slot, index) =>
-    slot === null || standsOut(placed, side, index) || !again.has(slotKey(side, index))
+    slot === null || names(placed, side, index) || !again.has(slotKey(side, index))
       ? []
       : [{ slot, index }],
   )
@@ -141,6 +165,6 @@ export function visitsOf(
       own.push(...own.splice(0, 1))
     }
   }
-  for (const one of placed) visits.get(one.side)?.push(lastVisit(one))
+  for (const one of placed) visits.get(one.side)?.push(lastVisit(one, placed, again))
   return visits
 }
