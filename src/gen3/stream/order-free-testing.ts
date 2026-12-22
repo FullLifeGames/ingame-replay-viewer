@@ -1,13 +1,16 @@
 // The order cases of TOGETHER (rule 5) and of the free ops (rules 6 and 7), which order-testing.ts
 // lists with the others.
 import {
+  faint,
   hit,
   hp,
+  maxHp,
   move,
   named,
   type OrderCase,
   printWait,
   refusal,
+  switchIn,
   together,
 } from './order-builders'
 import { DOUBLE_LEADS, LEADS } from './testing'
@@ -62,6 +65,19 @@ export const TOGETHER_AND_FREE_CASES: readonly OrderCase[] = [
       { op: 'turn', number: 1 },
       { op: 'print', text: 'Hi' },
     ],
+  },
+  {
+    name: 'a MAX_HP with no INTRO passes',
+    instructions: [maxHp('far')],
+  },
+  {
+    name: 'a MAX_HP between a FAINT and the SWITCH_IN passes',
+    instructions: [...LEADS, faint('far'), maxHp('far'), switchIn('far')],
+  },
+  {
+    name: 'a TOGETHER of a MAX_HP and an HP is refused',
+    instructions: [...LEADS, together(2), maxHp('far'), hp('far')],
+    refused: refusal(4, 'TOGETHER', 'holds MAX_HP and HP, not HITs alone or HPs alone'),
   },
   {
     name: 'a PRINT_WAIT before its PRINT passes with no INTRO',

@@ -47,7 +47,10 @@ describe('a Dynamax that starts (#135, #136)', () => {
       { op: 'dynamax', side: 'near' },
     ])
     expect(scene.fallbacks).toEqual([])
-    expect(stepsAt(scene, NEXT + 3)).toEqual([{ op: 'hp', side: 'near', hp: 100 }])
+    expect(stepsAt(scene, NEXT + 3)).toEqual([
+      { op: 'maxHp', side: 'near', slot: 1, maxHp: 582, hp: 582 },
+      { op: 'hp', side: 'near', hp: 582 },
+    ])
   })
 
   // The game's line names no Pokémon, so the far side says the same (D3).
@@ -107,7 +110,7 @@ describe('a Dynamax that ends (#135, #136)', () => {
     const plain = gen8SceneOf(APPLETUN, '|turn|6', TOXAPEX)
     const [comeBack, withdraw, ...sendOut] = stepsAt(plain, NEXT + 2)
     expect(placed(scene).slice(1)).toEqual([
-      [NEXT + 3, { op: 'hp', side: 'far', hp: 100 }],
+      [NEXT + 3, { op: 'hp', side: 'far', hp: 300 }],
       [NEXT + 4, comeBack],
       ...endsOn('far').map((step) => [NEXT + 2, step]),
       [NEXT + 4, withdraw],

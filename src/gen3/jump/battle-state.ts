@@ -3,7 +3,7 @@
 // `state.ts` reads it from a stream and `catch-up.ts` sets it again.
 import type { Side } from '../../script/types'
 import { type BattlerPosition, type Op, sideOf } from '../stream/format'
-import type { Instruction, Party, Status, Stream, Terrain, Weather } from '../stream/instructions'
+import type { Instruction, Status, StreamMon, Terrain, Weather } from '../stream/instructions'
 
 export type OpOf<K extends Op> = Extract<Instruction, { op: K }>
 
@@ -23,7 +23,10 @@ export interface Form {
 export interface SlotState {
   /** The species of the team table. */
   readonly base: number
-  readonly maxHp: number
+  /** The maximum of the team table. */
+  readonly tableMaxHp: number
+  /** The party's maximum now: the table's, until a MAX_HP or a shared slot writes another. */
+  maxHp: number
   /** The party's species now: the base, a form or a Mega. */
   species: number
   hp: number
@@ -56,6 +59,8 @@ export interface PlaceState {
   /** How the Pokémon left; undefined while it is out. */
   left?: 'faint' | 'withdraw'
   hp: number
+  /** The battle mon's maximum, which a shared party slot need not have. */
+  maxHp: number
   status: Status
   /** The battle's species, which a copy leaves alone. */
   species: number
@@ -85,11 +90,15 @@ export interface BattleState {
   lastMove?: { readonly user: BattlerPosition; readonly move: number }
 }
 
-const slotsOf = (party: Party): (SlotState | null)[] =>
+/** What the state reads of a party table. */
+type Mons = readonly (Pick<StreamMon, 'species' | 'maxHp'> | null)[]
+
+const slotsOf = (party: Mons): (SlotState | null)[] =>
   party.map(
     (mon) =>
       mon && {
         base: mon.species,
+        tableMaxHp: mon.maxHp,
         maxHp: mon.maxHp,
         species: mon.species,
         hp: mon.maxHp,
@@ -107,7 +116,7 @@ export const placeAt = (state: BattleState, position: BattlerPosition): PlaceSta
   state.places[position] as PlaceState
 
 /** The state before a stream's first instruction. */
-export const freshState = ({ near, far }: Stream['parties']): BattleState => ({
+export const freshState = ({ near, far }: Readonly<Record<Side, Mons>>): BattleState => ({
   parties: { near: slotsOf(near), far: slotsOf(far) },
   places: {},
   weather: 'none',

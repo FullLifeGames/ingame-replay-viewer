@@ -17,6 +17,7 @@ import { buildBattleScript } from '../src/script/build.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { REPLAY_DIR, replayFile } from './rom-shot-replays.ts'
 import { PARTY_VALUES, type TurnPlan, type Watched } from './wasm-jump-compare.ts'
+import { doubleHp, singleHp } from './wasm-jump-hand-hp.ts'
 import { double, type HandBattle, single } from './wasm-jump-hand.ts'
 
 /** A turn to compare, and the stream that opens at it. */
@@ -70,24 +71,33 @@ function jumpAt(stream: Stream, whole: Uint8Array, at: number, known?: string): 
   }
 }
 
+const PERSIAN = 'the whole replay leaves Persian a pixel or two off after an animation of turn 16'
+
 /** The turns of the test replays whose picture parts, with the reason. */
 const KNOWN_IN_REPLAYS: Readonly<Record<string, ReadonlyMap<number, string>>> = {
+  '2717609379': new Map([17, 18, 19, 20].map((turn) => [turn, PERSIAN])),
   '2720945002': new Map([
-    [13, 'the whole replay leaves Carbink 5 pixels up after an animation of turn 12'],
+    [12, 'the whole replay leaves Carbink 1 pixel left after an animation of turn 11'],
+    [13, 'the whole replay leaves Carbink 1 pixel left after an animation of turn 11'],
   ]),
 }
 
-function handBattle(name: string): HandBattle | undefined {
-  if (name === 'hand') return single()
-  return name === 'hand-double' ? double() : undefined
+const HAND_BATTLES: Readonly<Record<string, () => HandBattle>> = {
+  hand: single,
+  'hand-double': double,
+  'hand-hp': singleHp,
+  'hand-hp-double': doubleHp,
 }
+
+const handBattle = (name: string): HandBattle | undefined => HAND_BATTLES[name]?.()
 
 /** The bytes of a hand-made battle or of the test replay with the id `name`. */
 function bytesOf(name: string): Uint8Array {
   const hand = handBattle(name)
   if (hand !== undefined) return encodeStream(hand.stream)
   const json: unknown = JSON.parse(readFileSync(join(REPLAY_DIR, replayFile(name)), 'utf8'))
-  return buildGen3Stream(buildBattleScript(readReplay(json).log)).bytes
+  const { id, log } = readReplay(json)
+  return buildGen3Stream(buildBattleScript(log), { id }).bytes
 }
 
 /** The battle `name` with a jump to each of `turns`, or to every turn where none is given. */

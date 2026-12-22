@@ -34,13 +34,16 @@ describe('the near side’s real maximum HP', () => {
     ])
   })
 
-  it('keeps the replay’s scale of 100 when no maximum is given', () => {
+  // Without a live battle's maxima the same log is a replay with real HP (#218, max-hp.test.ts).
+  it('plays a replay on the log’s own maxima when none is given', () => {
     expect(hpsOf()).toEqual([
       'sendOut far 100',
       'sendOut near 100',
-      'hp near 50',
-      'hp far 50',
-      'switchIn near 50',
+      'maxHp near 300',
+      'hp near 150',
+      'maxHp far 300',
+      'hp far 150',
+      'switchIn near 100',
       'switchIn far 100',
     ])
   })

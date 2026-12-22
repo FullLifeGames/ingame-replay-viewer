@@ -18,6 +18,7 @@ import { itemOf, speciesOf } from '../tables/lookup'
 import { bursting, constructing, primalReverted } from '../text/phrases-forms'
 import type { Context, EventOf } from './context'
 import { LINE_WAITS } from './line-wait'
+import { newMaxAhead } from './max-hp'
 
 type FormChange = EventOf<'formChange'>
 type Look = Extract<Instruction, { op: 'formChange' }>['look']
@@ -30,11 +31,12 @@ const isConstruct = (event: ScriptEvent): event is FormChange =>
   event.lasting === true &&
   toID(event.cause?.name ?? '') === POWER_CONSTRUCT
 
-/** The change into the forme of `event`, with the look the ROM draws it with. */
+/** The change into the forme of `event`, with the look the ROM draws it with, on its maximum HP. */
 export function changeLook(event: FormChange, look: Look, ctx: Context): void {
   const { who, line, species } = event
   const found = speciesOf(species)
   ctx.note(line, found.fallback)
+  newMaxAhead(who, ctx)
   ctx.emit(line, {
     op: 'formChange',
     side: ctx.positionOf(who),

@@ -27,6 +27,11 @@ bool32 Replay_IsLive(const volatile u8 *stream)
     return (stream[REPLAY_STREAM_OFFSET_FLAGS] & REPLAY_STREAM_FLAG_LIVE) != 0;
 }
 
+bool32 Replay_HasHpNumbers(const volatile u8 *stream)
+{
+    return (stream[REPLAY_STREAM_OFFSET_FLAGS] & REPLAY_STREAM_FLAG_HP_NUMBERS) != 0;
+}
+
 const volatile u8 *Replay_GetTrainer(const volatile u8 *stream, u32 side)
 {
     return stream + REPLAY_STREAM_TRAINERS_OFFSET + side * REPLAY_TRAINER_SIZE;

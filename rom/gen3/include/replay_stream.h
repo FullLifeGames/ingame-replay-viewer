@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 14: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 15: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -25,8 +25,8 @@
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
-//    PRINT_WAIT, TERRAIN, and STATUS and ITEM, which name a party slot (Heal Bell reaches the
-//    whole party).
+//    PRINT_WAIT, TERRAIN, and STATUS, ITEM and MAX_HP, which name a party slot (Heal Bell reaches
+//    the whole party, and a benched mon comes back with another maximum).
 //    An op from 0x20 on is free by rule (#146): the masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
@@ -36,19 +36,22 @@
 //    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
 //    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
-#define REPLAY_STREAM_VERSION        14
-#define REPLAY_STREAM_HEADER_SIZE    0x10
+#define REPLAY_STREAM_VERSION        15
+#define REPLAY_STREAM_HEADER_SIZE    0x14
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
-#define REPLAY_STREAM_TRAINERS_OFFSET 0x10
-#define REPLAY_STREAM_MONS_OFFSET    0x40
-#define REPLAY_STREAM_TABLES_END     0x160
+#define REPLAY_STREAM_TRAINERS_OFFSET 0x14
+#define REPLAY_STREAM_MONS_OFFSET    0x44
+#define REPLAY_STREAM_TABLES_END     0x164
 
 // The header's flags byte (#192). A live stream grows while the battle plays: it may end with
-// CHOOSE, and a single alone can be live. A bit not named here is refused.
-#define REPLAY_STREAM_FLAG_LIVE 0x01
+// CHOOSE, and a single alone can be live. HP_NUMBERS (#218) says that the near side's HP are the
+// mons' own numbers, so its healthbox prints them (Replay_HidesHpNumbers). A bit not named here is
+// refused.
+#define REPLAY_STREAM_FLAG_LIVE       0x01
+#define REPLAY_STREAM_FLAG_HP_NUMBERS 0x02
 
-// Byte offsets of the stream header's fields.
+// Byte offsets of the stream header's fields. The three bytes from RESERVED on are 0.
 #define REPLAY_STREAM_OFFSET_VERSION             0x00
 #define REPLAY_STREAM_OFFSET_HEADER_SIZE         0x02
 #define REPLAY_STREAM_OFFSET_TRAINER_SIZE        0x04
@@ -57,6 +60,8 @@
 #define REPLAY_STREAM_OFFSET_FLAGS               0x07
 #define REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET 0x08
 #define REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH 0x0C
+#define REPLAY_STREAM_OFFSET_BACKGROUND          0x10
+#define REPLAY_STREAM_OFFSET_RESERVED            0x11
 
 // A trainer of the trainer table, near side first. The name is in the game's charset, padded
 // with EOS, and holds at least one EOS.
@@ -86,7 +91,7 @@
 
 // An instruction: u8 op, u8 size, then size bytes of operands. In the operands, side is a
 // battler's position (REPLAY_POSITION_*; a single has the two left ones alone), slot an index in
-// the party of that position's side, and HP is on the battle log's scale (maxHp of its mon).
+// the party of that position's side, and HP is on the battle log's scale (maxHp of its mon, or the last MAX_HP of its slot).
 #define REPLAY_INSTRUCTION_HEADER_SIZE 2
 
 #define REPLAY_OP_END            0x00 // outcome u8 (REPLAY_OUTCOME_*); the last instruction (rule 9)
@@ -124,6 +129,7 @@
 #define REPLAY_OP_PRINT_WAIT     0x20 // wait u8 (REPLAY_WAIT_*): the wait after the text of the PRINT right after it, in place of B_WAIT_TIME_LONG
 #define REPLAY_OP_TERRAIN        0x21 // terrain u8 (REPLAY_TERRAIN_*): the terrain whose background the game keeps and fades to
 #define REPLAY_OP_CHOOSE         0x22 // menu u8 (REPLAY_CHOOSE_MENU_*), four moves, teraType u8, trapped u8, order of six u8: the near left battler's menu opens for the player (REPLAY_CHOOSE_OFFSET_*)
+#define REPLAY_OP_MAX_HP         0x23 // side u8, slot u8, maxHp u16 (1 to REPLAY_MON_MAX_HP_LIMIT - 1), hp u16: the party slot's new max HP and its HP, at most that; draws nothing, the op after it does
 
 // The size byte of each op but PRINT.
 #define REPLAY_OP_END_SIZE            1
@@ -160,6 +166,7 @@
 #define REPLAY_OP_PRINT_WAIT_SIZE     1
 #define REPLAY_OP_TERRAIN_SIZE        1
 #define REPLAY_OP_CHOOSE_SIZE         25
+#define REPLAY_OP_MAX_HP_SIZE         6
 
 // PRINT's size byte: one glyph and EOS at least.
 #define REPLAY_PRINT_MIN_SIZE 2
@@ -195,6 +202,33 @@
 // A single or a double, in the header.
 #define REPLAY_BATTLE_TYPE_SINGLE 0
 #define REPLAY_BATTLE_TYPE_DOUBLE 1
+
+// The background the battle plays on (#219), in the header, numbered as BATTLE_ENVIRONMENT_* up to
+// the last one with a picture of its own (replay_setup.c asserts each). FRONTIER is the one a
+// recorded link battle has in the game.
+#define REPLAY_BACKGROUND_GRASS      0
+#define REPLAY_BACKGROUND_LONG_GRASS 1
+#define REPLAY_BACKGROUND_SAND       2
+#define REPLAY_BACKGROUND_UNDERWATER 3
+#define REPLAY_BACKGROUND_WATER      4
+#define REPLAY_BACKGROUND_POND       5
+#define REPLAY_BACKGROUND_MOUNTAIN   6
+#define REPLAY_BACKGROUND_CAVE       7
+#define REPLAY_BACKGROUND_BUILDING   8
+#define REPLAY_BACKGROUND_PLAIN      9
+#define REPLAY_BACKGROUND_FRONTIER   10
+#define REPLAY_BACKGROUND_GYM        11
+#define REPLAY_BACKGROUND_LEADER     12
+#define REPLAY_BACKGROUND_MAGMA      13
+#define REPLAY_BACKGROUND_AQUA       14
+#define REPLAY_BACKGROUND_SIDNEY     15
+#define REPLAY_BACKGROUND_PHOEBE     16
+#define REPLAY_BACKGROUND_GLACIA     17
+#define REPLAY_BACKGROUND_DRAKE      18
+#define REPLAY_BACKGROUND_CHAMPION   19
+#define REPLAY_BACKGROUND_GROUDON    20
+#define REPLAY_BACKGROUND_KYOGRE     21
+#define REPLAY_BACKGROUND_RAYQUAZA   22
 
 // Where a battler stands, numbered as B_POSITION_*: the left positions first, each with its side's
 // REPLAY_SIDE_* number. A single has the two left ones alone.
@@ -330,6 +364,8 @@ struct ReplayStreamHeader
     u8 flags; // REPLAY_STREAM_FLAG_*
     u32 instructionsOffset; // from the start of the stream
     u32 instructionsLength;
+    u8 background; // REPLAY_BACKGROUND_*
+    u8 reserved[REPLAY_STREAM_HEADER_SIZE - REPLAY_STREAM_OFFSET_RESERVED]; // 0
 };
 
 struct ReplayTrainer
@@ -368,6 +404,8 @@ STATIC_ASSERT(offsetof(struct ReplayStreamHeader, battleType) == REPLAY_STREAM_O
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, flags) == REPLAY_STREAM_OFFSET_FLAGS, ReplayStreamFlagsOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, instructionsOffset) == REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET, ReplayStreamInstructionsOffsetOffset);
 STATIC_ASSERT(offsetof(struct ReplayStreamHeader, instructionsLength) == REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, ReplayStreamInstructionsLengthOffset);
+STATIC_ASSERT(offsetof(struct ReplayStreamHeader, background) == REPLAY_STREAM_OFFSET_BACKGROUND, ReplayStreamBackgroundOffset);
+STATIC_ASSERT(offsetof(struct ReplayStreamHeader, reserved) == REPLAY_STREAM_OFFSET_RESERVED, ReplayStreamReservedOffset);
 STATIC_ASSERT(sizeof(struct ReplayStreamHeader) == REPLAY_STREAM_HEADER_SIZE, ReplayStreamHeaderSize);
 
 STATIC_ASSERT(offsetof(struct ReplayTrainer, name) == REPLAY_TRAINER_OFFSET_NAME, ReplayTrainerNameOffset);

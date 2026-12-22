@@ -11,7 +11,7 @@ import { whatShows } from './testing'
 /** A double's state with near slot 1 out, near slot 0 benched and the far left place empty. */
 function state(): BattleState {
   const near: PlaceState = {
-    ...{ slot: 1, hp: 80, status: 'par', species: 82, stages: { atk: 1 } },
+    ...{ slot: 1, hp: 80, maxHp: 100, status: 'par', species: 82, stages: { atk: 1 } },
     ...{ popUp: false, substitute: false, doll: false },
   }
   return {
@@ -45,6 +45,7 @@ describe('what shows of a position', () => {
     { slot: 0 },
     { left: 'faint' },
     { hp: 79 },
+    { maxHp: 99 },
     { status: 'brn' },
     { species: 81 },
     { stages: { atk: 2 } },
@@ -86,7 +87,8 @@ describe('what shows of a party slot', () => {
     { teraType: 4 },
   ]
 
-  it('is its item and its status, on the bench too', () => {
+  it('is its item, its maximum and its status, on the bench too', () => {
+    expect(slot(0, { maxHp: 99 })).toBe(true)
     expect(slot(0, { item: 5 })).toBe(true)
     expect(slot(0, { status: 'slp' })).toBe(true)
   })

@@ -221,6 +221,10 @@ const struct ReplayTestLook *ReplayTest_Look(u32 n);
 void ReplayStream_Begin(void);
 // Makes the stream a double's: the ops may name the right positions too.
 void ReplayStream_Double(void);
+// The near side's HP are the mons' own numbers (REPLAY_STREAM_FLAG_HP_NUMBERS).
+void ReplayStream_HpNumbers(void);
+// The background the battle plays on (REPLAY_BACKGROUND_*); a stream has the Frontier without it.
+void ReplayStream_Background(u32 background);
 void ReplayStream_Trainer(u32 side, const u8 *name, u32 trainerPic);
 // A level 100 male mon, not shiny, named as its species.
 void ReplayStream_Mon(u32 side, u32 slot, u32 species, u32 maxHp);
@@ -237,6 +241,8 @@ void ReplayStream_MoveOnAnimTurn(u32 userSide, u32 targetSide, u32 move, u32 ani
 void ReplayStream_Hit(u32 side, u32 effectiveness);
 void ReplayStream_Hp(u32 side, u32 hp);
 void ReplayStream_Faint(u32 side);
+// The party slot's new max HP and its HP; it draws nothing.
+void ReplayStream_MaxHp(u32 side, u32 slot, u32 maxHp, u32 hp);
 void ReplayStream_Withdraw(u32 side);
 void ReplayStream_SwitchIn(u32 side, u32 slot, u32 hp, u32 status);
 void ReplayStream_Status(u32 side, u32 slot, u32 status);

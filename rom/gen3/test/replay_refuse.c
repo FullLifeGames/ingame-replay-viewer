@@ -34,8 +34,9 @@ static void ExpectVersionRefused(u32 version)
 // before the four positions, version 9 the one before PAUSE's 5 frames, version 10 the one before
 // CHOOSE, version 11 the one before the flags byte, version 12 the one before the confusion
 // animation (#198), version 13 the one before Protect's shield and the looks of the Primal
-// Reversion, Ultra Burst and Power Construct (#203), as an older backend writes them.
-TEST("Replay: a stream of version 1 to 13 or 15 is refused before a battle starts")
+// Reversion, Ultra Burst and Power Construct (#203), version 14 the one before MAX_HP, the HP
+// numbers' flag and the background (#218, #219), as an older backend writes them.
+TEST("Replay: a stream of version 1 to 14 or 16 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -50,7 +51,8 @@ TEST("Replay: a stream of version 1 to 13 or 15 is refused before a battle start
     ExpectVersionRefused(11);
     ExpectVersionRefused(12);
     ExpectVersionRefused(13);
-    ExpectVersionRefused(15);
+    ExpectVersionRefused(14);
+    ExpectVersionRefused(16);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")
@@ -81,12 +83,45 @@ TEST("Replay: a flags byte with a bit the format lacks is refused (#192)")
 {
     ReplayStream_Begin();
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
-    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, 2);
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, 4);
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
     ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, 0x80 | REPLAY_STREAM_FLAG_LIVE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
     ReplayStream_SetU8(REPLAY_STREAM_OFFSET_FLAGS, REPLAY_STREAM_FLAG_LIVE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: the flag of the HP numbers passes, alone and in a live stream (#218)")
+{
+    ReplayStream_Begin();
+    ReplayStream_HpNumbers();
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+    ReplayStream_Live();
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: a background past REPLAY_BACKGROUND_RAYQUAZA is refused (#219)")
+{
+    ReplayStream_Begin();
+    ReplayStream_Background(REPLAY_BACKGROUND_RAYQUAZA);
+    ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+    ReplayStream_Background(REPLAY_BACKGROUND_RAYQUAZA + 1);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+}
+
+TEST("Replay: a reserved byte of the header other than 0 is refused")
+{
+    u32 at;
+
+    for (at = REPLAY_STREAM_OFFSET_RESERVED; at < REPLAY_STREAM_HEADER_SIZE; at++)
+    {
+        ReplayStream_Begin();
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+        ReplayStream_SetU8(at, 1);
+        EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
+    }
 }
 
 TEST("Replay: a live double is refused (#192)")
@@ -106,11 +141,11 @@ TEST("Replay: instructions that lie outside the stream are refused")
     EXPECT_EQ(Validate(), REPLAY_ERROR_HEADER);
 }
 
-// CHOOSE is the last op of version 11 (#191).
-TEST("Replay: op 0x23, the one after the last op, is refused")
+// MAX_HP is the last op of version 15 (#218).
+TEST("Replay: op 0x24, the one after the last op, is refused")
 {
     ReplayStream_Begin();
-    ReplayStream_Op(REPLAY_OP_CHOOSE + 1, 0, NULL);
+    ReplayStream_Op(REPLAY_OP_MAX_HP + 1, 0, NULL);
     ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     EXPECT_EQ(Validate(), REPLAY_ERROR_OP);
 }

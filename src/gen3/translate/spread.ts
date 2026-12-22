@@ -4,7 +4,7 @@
 // where `spread-order.ts` puts their events.
 import type { ScriptEvent } from '../../script/events'
 import type { Context, EventOf } from './context'
-import { bar } from './hp'
+import { bar, moveBar } from './max-hp'
 import { isHit, type SpreadHit, type SpreadOrder } from './spread-order'
 
 /**
@@ -49,11 +49,13 @@ function hitAll({ user }: EventOf<'move' | 'anim'>, { targets }: SpreadOrder, ct
     ctx.emit(line, { op: 'hit', side: ctx.positionOf(who), effectiveness })
   })
   const damages = hits.filter((hit) => hit.kind === 'damage')
-  const move = (damage: EventOf<'damage'>) => {
-    bar(damage, ctx)
+  if (damages.length === 1 || damages.some(({ who }) => ctx.active.isTwice(who))) {
+    for (const damage of damages) bar(damage, ctx)
+  } else {
+    together(damages, ctx, (damage) => {
+      moveBar(damage, ctx)
+    })
   }
-  if (damages.some(({ who }) => ctx.active.isTwice(who))) damages.forEach(move)
-  else together(damages, ctx, move)
   for (const hit of hits) ctx.playedAhead.add(hit)
 }
 

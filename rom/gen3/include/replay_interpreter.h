@@ -107,9 +107,14 @@ bool32 Replay_IsLoaded(void);
 // its own pic.
 u32 Replay_GetTrainerPic(u32 battler, u32 fallback);
 
-// Called by UpdateHpTextInHealthbox (patch 0002): TRUE while a replay is loaded, so the near
-// side's healthbox shows its HP bar without numbers, as the far side's does. A live battle (#192)
-// shows the player's numbers, as the game does.
+// Called where the battle picks its environment and draws its background (patch 0005): the stream's
+// background plus one while a replay is loaded, else what the test runner forces, 0 for none, so
+// every other battle keeps its own.
+u32 Replay_GetForcedEnvironment(void);
+
+// Called by UpdateHpTextInHealthbox (patch 0002): TRUE while a replay is loaded whose
+// header does not set REPLAY_STREAM_FLAG_HP_NUMBERS, so the near side's healthbox shows its HP bar
+// without numbers, as the far side's does.
 bool32 Replay_HidesHpNumbers(void);
 
 #if TESTING
@@ -168,6 +173,7 @@ u32 Replay_ReadU16(const volatile u8 *bytes);
 u32 Replay_ReadU32(const volatile u8 *bytes);
 bool32 Replay_IsDouble(const volatile u8 *stream);
 bool32 Replay_IsLive(const volatile u8 *stream);
+bool32 Replay_HasHpNumbers(const volatile u8 *stream);
 const volatile u8 *Replay_GetTrainer(const volatile u8 *stream, u32 side);
 const volatile u8 *Replay_GetMon(const volatile u8 *stream, u32 side, u32 slot);
 bool32 Replay_HoldsMon(const volatile u8 *stream, u32 side, u32 slot);

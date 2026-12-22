@@ -2,7 +2,6 @@
 // of the team members, the active Pokémon, and the output with its fallbacks. Handlers read and
 // write it; the rules of each scene live in their own modules.
 import type { BattleScript, ScriptEvent } from '../../script/events'
-import { HP_SCALE } from '../../script/hp-scale'
 import type { PlacedRef, PokemonRef, Side, TeamMember } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { type Fallback, type Noted, sharedSlotGap } from '../fallbacks'
@@ -12,6 +11,7 @@ import { splitForPrint } from '../text/charset'
 import { type Mon, type NamedMon, nameMon } from '../text/names'
 import type { Said } from '../text/phrases'
 import { Active, namedPosition } from './active'
+import { HeldHp } from './held-hp'
 import { type LineWait, printWaitOf } from './line-wait'
 import type { SpreadHit, Spreads } from './spread-order'
 
@@ -165,10 +165,14 @@ export class Context {
 
   readonly options: TranslateOptions
 
+  /** The HP numbers the ROM holds after the instructions so far (#218). */
+  readonly held: HeldHp
+
   constructor(script: BattleScript, spreads: Spreads = new Map(), options: TranslateOptions = {}) {
     this.script = script
     this.spreads = spreads
     this.options = options
+    this.held = new HeldHp(script, options.live === true || options.nearMaxHp !== undefined)
     const nameTeam = (side: Side) =>
       script.teams[side].map((member, index) => {
         const named = nameMon(side, member)
@@ -180,6 +184,7 @@ export class Context {
 
   emit(line: number, instruction: Instruction): void {
     this.sink.push({ line, instruction })
+    this.held.play(instruction)
   }
 
   /** What `write` emits goes into `target` instead of the output. */
@@ -211,9 +216,10 @@ export class Context {
     if (fallback !== undefined) this.fallbacks.push({ line, ...fallback })
   }
 
-  /** The HP a team member plays on: its real maximum HP for a near one a live battle gave. */
-  hpScale(ref: PokemonRef): number {
-    return (ref.side === 'near' ? this.options.nearMaxHp?.[ref.index] : undefined) ?? HP_SCALE
+  /** The HP a team member plays on: a live battle's for a near one, else what the ROM holds. */
+  hpScale(ref: PlacedRef): number {
+    const live = ref.side === 'near' ? this.options.nearMaxHp?.[ref.index] : undefined
+    return live ?? this.held.numbersAt(this.slotPositionOf(ref), ref.index).maxHp
   }
 
   /** The team member as names and the party table show it. */
