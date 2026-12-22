@@ -337,9 +337,10 @@ export interface GrowthNumbers {
  * since the effects hold the moves that trap by HandlerSpiderWeb (#195), 18 since the growth
  * rates and experience tables did (#199), 19 since the effects hold what the turn check of the
  * conditions carries (#202), 20 since they hold the effects and turns of the rooms and Gravity
- * (#202), 21 since the backgrounds hold the mixes on five more grounds (#204); the files before the
- * text box carry none. */
-export const BW2_NUMBERS_VERSION = 21
+ * (#202), 21 since the backgrounds hold the mixes on five more grounds (#204), 22 since the effects
+ * hold the values of the conditions that the menu bars (#226); the files before the text box carry
+ * none. */
+export const BW2_NUMBERS_VERSION = 22
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {

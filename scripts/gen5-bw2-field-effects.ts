@@ -1,7 +1,8 @@
 // The field effects that last turns (#202), from pokebw2 at its pin: Trick Room, Gravity, Wonder
 // Room and Magic Room. Each move's handler pushes BTL_HANDLER_ADD_FIELD_EFFECT with the effect's
 // number and a condition of turns, and the server puts SC_OP_ADD_FIELD_EFFECT with both
-// (ServerControl_FieldEffectCore); the effect's end puts SC_OP_REMOVE_FIELD_EFFECT with the number
+// (ServerControl_FieldEffectCore), and SC_OP_ADD_FIELD_EFFECT_DEPEND_MON for a second user of a
+// field effect that hangs on its users, as Imprison does (#226); the effect's end puts SC_OP_REMOVE_FIELD_EFFECT with the number
 // (ServerControl_FieldEffectEnd). The handlers hold the number as a literal, which the reader
 // holds to the header's name, and the turns as SetConditionTurns' argument. The errors name the
 // handler and the shape the reader expected, never a number of pokebw2.
@@ -44,13 +45,18 @@ function checkCommands(flowC: string): void {
   if (!bodyText(flowC, core).includes(add)) {
     throw bw2Error(`${core}: no effect and raw value in its command`)
   }
+  const depend =
+    'BtlServerCmdQueue_Put(flow->queue, SC_OP_ADD_FIELD_EFFECT_DEPEND_MON, (u8)effect, monId);'
+  if (!bodyText(flowC, core).includes(depend)) {
+    throw bw2Error(`${core}: no effect and mon ID in its command for a second user`)
+  }
   const end = 'ServerControl_FieldEffectEnd'
   const remove = 'BtlServerCmdQueue_Put(flow->queue, SC_OP_REMOVE_FIELD_EFFECT, (u8)effect);'
   if (!bodyText(flowC, end).includes(remove)) throw bw2Error(`${end}: no effect in its command`)
 }
 
 /** The effect of a handler: every `->effect = <literal>;` of it names the header's number. */
-function effectOf(movesC: string, handler: string, name: string, battleH: string): number {
+export function effectOf(movesC: string, handler: string, name: string, battleH: string): number {
   const body = bodyText(movesC, handler)
   const found = [...body.matchAll(/->effect = ([^;]+);/g)].map(([, one = '']) => one)
   const value = defineValue(battleH, name)

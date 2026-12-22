@@ -5,26 +5,37 @@
 // ID: the type's value plus the mon ID in the turns of `common`. Leech Seed's, Wrap's, Encore's and
 // Taunt's come from their makers in battle_condition.c and btl_calc.c, each field at its place in
 // BattleCondition's union, and the effects of Leech Seed's and a binding move's damage from
-// condition_effects.c. The errors name the function or the data and the shape the reader
+// condition_effects.c. The conditions of the moves that Black 2's menu bars (#226) come from
+// their handlers, Disable's from Cursed Body's too, and Heal Block's from its move data. The errors name the function or the data and the shape the reader
 // expected, never a number of pokebw2.
 import type { MoveConditionNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { defineValue, literal } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { caseLiteral, conditionField, conditionOf, conditionType } from './gen5-bw2-effects.ts'
+import { effectOf } from './gen5-bw2-field-effects.ts'
 import { bodyText, literalOf } from './gen5-bw2-flow.ts'
 
 /** The files the reader parses beside those the generator reads already, by role. */
 export const MOVE_CONDITION_SOURCES = {
   perishSongData: 'res/moves/perish_song/data.json',
   wrapData: 'res/moves/wrap/data.json',
+  healBlockData: 'res/moves/heal_block/data.json',
   conditionC: 'src/battle/battle_condition.c',
 }
 
 /** The texts of MOVE_CONDITION_SOURCES by role, with the condition header (`pokeparamH`),
- * btl_calc.c (`calcC`), the move handlers (`movesC`), the conditions' effects (`conditionsC`) and
- * the positions' header (`posH`) under the generator's roles. */
+ * btl_calc.c (`calcC`), the move handlers (`movesC`), the ability handlers (`abilitiesC`), the
+ * conditions' effects (`conditionsC`), the positions' header (`posH`) and the battle's constants
+ * (`battleH`) under the generator's roles. */
 export type MoveConditionInput = Record<
-  keyof typeof MOVE_CONDITION_SOURCES | 'pokeparamH' | 'calcC' | 'movesC' | 'conditionsC' | 'posH',
+  | keyof typeof MOVE_CONDITION_SOURCES
+  | 'pokeparamH'
+  | 'calcC'
+  | 'movesC'
+  | 'abilitiesC'
+  | 'conditionsC'
+  | 'posH'
+  | 'battleH',
   string
 >
 
@@ -55,16 +66,16 @@ function inflicted(data: string, { move, condition, type, lasts }: Inflicted): n
   return turns
 }
 
-/** Perish Song's condition at its most turns. */
-function perishSong(input: MoveConditionInput): number {
+/** A condition of turns at the most turns that a move's data inflicts. */
+function turnsFromData(
+  input: MoveConditionInput,
+  data: string,
+  { move, condition }: Pick<Inflicted, 'move' | 'condition'>,
+): number {
   const type = conditionType(input.pokeparamH)('TURNS')
-  const turns = inflicted(input.perishSongData, {
-    move: 'Perish Song',
-    condition: 'CONDITION_PERISH_SONG',
-    type,
-    lasts: 'number of turns',
-  })
-  return conditionOf(input.pokeparamH)(type, turns, "Perish Song's turns")
+  const lasts = 'number of turns'
+  const turns = inflicted(data, { move, condition, type, lasts })
+  return conditionOf(input.pokeparamH)(type, turns, `${move}'s turns`)
 }
 
 const MAKER = 'BtlCalc_MakePokeCondition'
@@ -220,13 +231,78 @@ function bindEffects(input: MoveConditionInput): Record<string, number> {
   return Object.fromEntries(moves.map((move) => [move, caseLiteral(input.conditionsC, fn, move)]))
 }
 
+/** A handler that disables its target: the turns it sets, checked to add a turn for one whose turn
+ * flag says it used its move this turn and to hold the move in an AddTurnCondition. */
+function disableTurns(source: string, fn: string): number {
+  const made = 'AddTurnCondition(turns, move)'
+  const body = holding(source, fn, [`param->value = ${made};`], `value ${made}`)
+  if (!/if \(GetTurnFlag\(\w+, \w+\)\) \{ turns\+\+; \}/.test(body)) {
+    throw bw2Error(`${fn}: no turn more for a target that acted`)
+  }
+  return literalOf(/\bturns = ([^;]+);/.exec(body)?.[1] ?? '', fn, 'turns')
+}
+
+/** Disable's value by the move it holds, at HandlerDisable's turns; HandlerCursedBody's are the
+ * same. */
+function disable(input: MoveConditionInput): MoveConditionNumbers['disable'] {
+  const turns = disableTurns(input.movesC, 'HandlerDisable')
+  if (disableTurns(input.abilitiesC, 'HandlerCursedBody') !== turns) {
+    throw bw2Error("HandlerCursedBody: not HandlerDisable's turns")
+  }
+  const { pokeparamH } = input
+  const type = makerType(input, 'AddTurnCondition', ['common.turns = turns', 'timed.param = param'])
+  return {
+    base: conditionOf(pokeparamH)(type, turns, "Disable's turns"),
+    acted: conditionField(pokeparamH, 'common', 'turns')(1, 'a turn'),
+    perMove: conditionField(pokeparamH, 'timed', 'param')(1, 'a move'),
+  }
+}
+
+/** Torment's value for good, which HandlerTorment takes from MakeConditionPermanent. */
+function torment(input: MoveConditionInput): number {
+  const maker = 'MakeConditionPermanent'
+  holding(input.movesC, 'HandlerTorment', [`param->value = ${maker}();`], `value ${maker}()`)
+  return conditionOf(input.pokeparamH)(makerType(input, maker, []), 0, "Torment's turns")
+}
+
+/** Imprison's field effect and its value by its user's mon ID: HandlerImprison takes it from
+ * MakeConditionDependPoke, which puts the mon ID in the turns of `common`. */
+function imprison(input: MoveConditionInput): MoveConditionNumbers['imprison'] {
+  const maker = 'MakeConditionDependPoke'
+  const handler = 'HandlerImprison'
+  holding(input.movesC, handler, [`param->value = ${maker}(monId);`], `value ${maker}(monId)`)
+  const type = makerType(input, maker, ['common.turns = monId'])
+  const condition = conditionOf(input.pokeparamH)
+  const base = condition(type, 0, "Imprison's user")
+  return {
+    effect: effectOf(input.movesC, handler, 'FIELD_CONDITION_IMPRISON', input.battleH),
+    base,
+    perMon: condition(type, 1, "Imprison's user") - base,
+  }
+}
+
+/** The conditions of the moves that Black 2's menu bars (#226). */
+const barConditions = (input: MoveConditionInput) => ({
+  torment: torment(input),
+  disable: disable(input),
+  healBlock: turnsFromData(input, input.healBlockData, {
+    move: 'Heal Block',
+    condition: 'CONDITION_HEAL_BLOCK',
+  }),
+  imprison: imprison(input),
+})
+
 /** The values of the conditions that moves add, and the effects of their damage. */
 export const moveConditions = (input: MoveConditionInput): MoveConditionNumbers => ({
-  perishSong: perishSong(input),
+  perishSong: turnsFromData(input, input.perishSongData, {
+    move: 'Perish Song',
+    condition: 'CONDITION_PERISH_SONG',
+  }),
   trapper: trapper(input),
   seeder: seeder(input),
   binder: binder(input),
   ...encoreAndTaunt(input),
+  ...barConditions(input),
   leechSeedEffect: leechSeedEffect(input.conditionsC),
   bindEffects: bindEffects(input),
 })
