@@ -194,13 +194,17 @@ describe('replayPick, busy', () => {
     const { picker, page } = setup()
     const [one, two] = [held(), held()]
     const first = picker.pick(one.choice)
-    void picker.pick(two.choice)
+    const second = picker.pick(two.choice)
     await vi.waitFor(() => {
-      expect(one.waiting).toHaveLength(1)
+      expect([one.waiting.length, two.waiting.length]).toEqual([1, 1])
     })
     one.waiting[0]?.()
-    await first
+    await new Promise((done) => setTimeout(done))
     expect(page.busy).toBe(true)
+    // The overtaken pick answers as the newest one does, once that one is in.
+    two.waiting[0]?.()
+    await expect(Promise.all([first, second])).resolves.toEqual([true, true])
+    expect(page.busy).toBe(false)
   })
 
   it('is free after a build that failed and after a pick of none', async () => {

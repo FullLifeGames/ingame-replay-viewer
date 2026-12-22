@@ -48,6 +48,7 @@ class Pick implements ReplayPick {
   private locked = false
   private failed = false
   private builds = 0
+  private latest = Promise.resolve(false)
   private readonly deps: PickDeps
 
   constructor(deps: PickDeps) {
@@ -60,7 +61,7 @@ class Pick implements ReplayPick {
 
   pick = (choice: ReplayChoice | undefined) => {
     this.held = choice
-    return this.build()
+    return this.rebuild()
   }
 
   /** A press is the visitor's own choice of side: kept, and it ends a link's side. */
@@ -69,7 +70,7 @@ class Pick implements ReplayPick {
     this.deps.near.set(otherPlayer(this.near()))
     const { id, label, load } = this.held
     this.held = { id, label, load }
-    return this.build()
+    return this.rebuild()
   }
 
   lock = () => {
@@ -86,7 +87,13 @@ class Pick implements ReplayPick {
     this.deps.flippable(!this.locked && !failed && this.held !== undefined)
   }
 
-  /** True when the choice in hand is the one that shows. */
+  private rebuild(): Promise<boolean> {
+    this.latest = this.build()
+    return this.latest
+  }
+
+  /** True when the choice in hand is the one that shows; an overtaken build answers as the
+   * newest one does. */
   private async build(): Promise<boolean> {
     const build = ++this.builds
     const choice = this.held
@@ -99,7 +106,7 @@ class Pick implements ReplayPick {
     }
     this.deps.busy(true)
     const built = await this.load(choice, near)
-    if (build !== this.builds) return false
+    if (build !== this.builds) return this.latest
     this.deps.busy(false)
     if ('problem' in built) {
       this.failed = true
