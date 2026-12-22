@@ -121,7 +121,7 @@ export interface LiveProgress {
 /** Live play's side of the hook, on a page opened with `?live=1` (#177). */
 export interface LiveHook {
   /** One message of the battle's server to the player, without its room line, and the room's ID,
-   * which picks the background. */
+   * which picks the background among those of the battle's format. */
   receive: (room: string, text: string) => void
   progress: () => LiveProgress
   /** Every choice handed out so far. */
