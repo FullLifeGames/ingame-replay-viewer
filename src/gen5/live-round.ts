@@ -10,19 +10,28 @@ import { aimsAt, answerAll, type PlacePick, type PlaceReason } from '../live/ans
 import type { LiveBattle } from '../live/battle.ts'
 import { followOrder } from '../live/party.ts'
 import type { BattleScript } from '../script/events.ts'
+import { placeOf } from '../script/places.ts'
+import type { PlacedRef } from '../script/types.ts'
 import { LiveStopError } from './backend/live-refusal.ts'
 import { type LiveStart, partiesAt } from './backend/live-replay.ts'
-import { baseSpecie, gen5, nameOfNumber } from './backend/names.ts'
+import { baseSpecie, gen5, gen5Move, nameOfNumber } from './backend/names.ts'
+import { isSeal } from './backend/seals.ts'
+import { stands } from './backend/used-moves.ts'
 import type { BattleSetup } from './bw2-numbers.ts'
 import { askedTarget } from './live-targets.ts'
 import { type Menu, type MenuPick, setPp } from './menu.ts'
 import type { ServerCommand } from './server-cmd.ts'
+
+/** The move that the game picks by itself where its menu bars every move. */
+const STRUGGLE = gen5Move('Struggle')
 
 /** The player's side in the game: its party in the game's order by base species (`nearParty`), and
  * the battle's setup, which names the positions a move aims at. */
 export interface NearSide {
   readonly held: readonly string[]
   readonly setup: BattleSetup
+  /** The places where the game may bar the move its Pokémon is locked into (`lockBars`). */
+  readonly lockBars: readonly number[]
 }
 
 /** Whether the page can fix the battle's start: the log reached turn 1, the player is known and
@@ -49,15 +58,40 @@ export function menuOf(request: Protocol.Request): Menu | undefined {
 
 /** The player's party in the game's order now: each member's base species and the slot it held
  * at the start, after every send-in of the player's side in `script`, the true log's
- * (../live/true-log.ts). */
+ * (../live/true-log.ts), and its places whose locked move the game may bar. */
 export function nearParty(
   script: BattleScript,
   start: Pick<LiveStart, 'parties' | 'members'>,
-): { species: string[]; slots: number[] } {
+): { species: string[]; slots: number[]; lockBars: number[] } {
   const first = partiesAt(script, start).order.near
   const order = followOrder(first, script.events, 'near')
   const species = order.map((index) => baseSpecie(script.teams.near[index]?.species ?? '').name)
-  return { species, slots: order.map((index) => first.indexOf(index)) }
+  const slots = order.map((index) => first.indexOf(index))
+  return { species, slots, lockBars: lockBars(script, order) }
+}
+
+/** Whether another Pokémon came in at the place where `who` stood by the event at `at`; after an
+ * Ally Switch the place does not tell. */
+function hasLeft(events: BattleScript['events'], at: number, who: PlacedRef): boolean {
+  const later = events.slice(at + 1).filter((one) => 'who' in one && one.who.side === who.side)
+  if (later.some(({ kind }) => kind === 'swap')) return false
+  return later.some((one) => one.kind === 'switchIn' && placeOf(one.who) === placeOf(who))
+}
+
+/** The player's places whose Pokémon Black 2's menu may keep from the one move it is locked into:
+ * Torment or Disable stands on it, or a foe's Imprison does (#226). The game asks a locked Pokémon
+ * for no move, so its bars hold there too, and Showdown takes that move alone. */
+function lockBars({ events }: Pick<BattleScript, 'events'>, order: readonly number[]): number[] {
+  const now = { events, at: events.length }
+  const sealed = events.some(
+    (event, at) => isSeal(event) && event.who.side === 'far' && !hasLeft(events, at, event.who),
+  )
+  return [0, 1].filter((place) => {
+    const index = order[place]
+    if (index === undefined) return false
+    const who = { side: 'near', index } as const
+    return sealed || stands('torment', now, who) || stands('disable', now, who)
+  })
 }
 
 /** A move's number in Gen 5 from a request's ID: Showdown adds the type to Hidden Power's ID and
@@ -77,14 +111,58 @@ export function foreignMove(request: Protocol.MoveRequest, place: number): boole
 /** A place's pick as `answerAll` takes it, or why the game's action has none there. */
 type Mapped = PlacePick | { reason: PlaceReason }
 
+/** Whether Showdown hides that a foe's Imprison bars moves at `place`. */
+const isHinted = (request: Protocol.MoveRequest, place: number): boolean =>
+  request.active[place]?.maybeDisabled === true
+
+/** Showdown's answer to a Struggle that the game picked by itself while `shown` still lists moves:
+ * Showdown hides which of them a foe's Imprison bars (`maybeDisabled`), and turns any of them into
+ * Struggle where all are barred (#226). A double's move takes the first place it may aim at. */
+function hiddenStruggle(
+  request: Protocol.MoveRequest,
+  place: number,
+  move: number,
+): PlacePick | undefined {
+  const shown = request.active[place]
+  if (move !== STRUGGLE || !isHinted(request, place)) return undefined
+  const slot = (shown?.moves ?? []).findIndex((move) => !('disabled' in move && move.disabled))
+  if (slot === -1) return undefined
+  const [target] = aimsAt(request, place, slot)
+  return { kind: 'move', slot, ...(target === undefined ? {} : { target }) }
+}
+
+/** Whether Showdown takes one move alone at `place`, by a lock that it does not hide, and `move` is
+ * another one. */
+function isLockedOut(request: Protocol.MoveRequest, place: number, move: number): boolean {
+  const [only, another] = request.active[place]?.moves ?? []
+  return another === undefined && !isHinted(request, place) && moveNum(only?.id ?? '') !== move
+}
+
+/** Showdown's answer to a `move` that the game picked at `place` though Showdown does not list it:
+ * the one move it takes there, where that is a foreign one, or where the Pokémon is locked into it
+ * and the game picks Struggle by itself or may bar it (`lockBars`). */
+function unaskedPick(
+  request: Protocol.MoveRequest,
+  move: number,
+  place: number,
+  bars: readonly number[],
+): PlacePick | undefined {
+  const mayBar = move === STRUGGLE || bars.includes(place)
+  if (foreignMove(request, place) || (mayBar && isLockedOut(request, place, move))) {
+    return { kind: 'move', slot: 0 }
+  }
+  return hiddenStruggle(request, place, move)
+}
+
 /** The place in the request's list of the move that the game's player picked at `place`. */
 function movePick(
   request: Protocol.MoveRequest,
   pick: MenuPick & { kind: 'move' },
   place: number,
-  setup: BattleSetup,
+  { setup, lockBars }: NearSide,
 ): Mapped {
-  if (foreignMove(request, place)) return { kind: 'move', slot: 0 }
+  const unasked = unaskedPick(request, pick.move, place, lockBars)
+  if (unasked !== undefined) return unasked
   const shown = request.active[place]?.moves ?? []
   const slot = shown.findIndex(({ id }) => moveNum(id) === pick.move)
   if (slot !== -1) {
@@ -125,17 +203,12 @@ function byPlace(request: Protocol.Request, picks: readonly MenuPick[]): readonl
 /** The pick for `place` as Showdown counts it; a fainted Pokémon passes in a turn, whatever the
  * game says. Throws by name on a move the Pokémon there does not know and on a slot whose Pokémon
  * differs from the request's. */
-function mapped(
-  request: Protocol.Request,
-  pick: MenuPick,
-  place: number,
-  { held, setup }: NearSide,
-): Mapped {
+function mapped(request: Protocol.Request, pick: MenuPick, place: number, near: NearSide): Mapped {
   const turn = request.requestType === 'move' ? request : undefined
   if (pick.kind === 'none' || turn?.side.pokemon[place]?.fainted) return { kind: 'pass' }
-  if (pick.kind === 'switch') return switchPick(request, pick.slot, held)
+  if (pick.kind === 'switch') return switchPick(request, pick.slot, near.held)
   if (pick.kind === 'other' || turn === undefined) return { reason: 'other' }
-  return movePick(turn, pick, place, setup)
+  return movePick(turn, pick, place, near)
 }
 
 /** The answer Showdown takes for the player's `picks` in the game's menu, one for each Pokémon it

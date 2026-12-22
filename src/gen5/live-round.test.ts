@@ -58,7 +58,7 @@ const move = (name: string) => ({ kind: 'move', move: gen5Move(name) }) as const
 
 /** The answer to a single's one pick, with the party `held` in the game's order. */
 const answer = (at: Protocol.Request, pick: MenuPick, held: readonly string[] = HELD) =>
-  liveAnswer(at, [pick], { held, setup: MENU_NUMBERS.battle.single })
+  liveAnswer(at, [pick], { held, lockBars: [], setup: MENU_NUMBERS.battle.single })
 /** An answer that a place's pick has none for. */
 const refused = (reason: string) => ({ reason, place: 0 })
 

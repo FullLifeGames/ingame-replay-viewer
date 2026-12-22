@@ -61,7 +61,7 @@ function requestOf({ live }: LiveGame) {
 /** The answer to `picks`, without the request's ID. */
 function answer(game: LiveGame, picks: readonly MenuPick[], held: readonly string[] = HELD) {
   const request = requestOf(game)
-  const given = liveAnswer(request, picks, { held, setup: DOUBLE })
+  const given = liveAnswer(request, picks, { held, lockBars: [], setup: DOUBLE })
   return 'choice' in given ? given.choice.replace(`|${String(request.rqid)}`, '') : given
 }
 
@@ -159,6 +159,6 @@ describe('the near party of a double', () => {
     const now = buildBattleScript(trueLog(truthOf(live), game.live.p1.log).log, 'p1')
     const after = ['Gyarados', 'Skarmory', 'Togekiss', 'Dragonite']
     expect(requestOf(game).side?.pokemon.map(({ name }) => name)).toEqual(after)
-    expect(nearParty(now, start)).toEqual({ species: after, slots: [3, 2, 1, 0] })
+    expect(nearParty(now, start)).toEqual({ species: after, slots: [3, 2, 1, 0], lockBars: [] })
   })
 })
