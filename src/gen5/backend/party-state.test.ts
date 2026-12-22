@@ -111,6 +111,28 @@ describe('a send-in of a double that names the other position’s Pokémon', () 
   })
 })
 
+/** The log's line of Dugtrio's Ally Switch at the left, after `|turn|1`. */
+const SWAP = {
+  kind: 'swap',
+  line: NEXT_D,
+  who: { side: 'near', index: 0, position: 'left' },
+  ally: { side: 'near', index: 1, position: 'right' },
+} as const
+
+// Scene: Showdown fails Ally Switch with the ally fainted, so a swap over a fainted Pokémon is no
+// log of its making, and the party could not follow it.
+describe('a swap that names a fainted Pokémon', () => {
+  const script = doublesScriptOf('|turn|1')
+
+  it.each(['Dugtrio', 'Skarmory'])('stops by name: %s', (name) => {
+    const party = partyState(script, partyOrder(script), 2)
+    party.faint(refIn(script, 'near', name))
+    expect(() => {
+      party.swap(SWAP)
+    }).toThrow(new Error(`${logLine(NEXT_D)}: the log swaps ${name}, which fainted`))
+  })
+})
+
 // Scene: Dugtrio's Ally Switch puts Dugtrio at the right and Skarmory at the left (#202). The log
 // then names each by its new place: Gengar replaces Dugtrio at the right, and the refusals of a
 // send-in that the game cannot follow hold by the places after the swap.
@@ -119,7 +141,7 @@ describe('the places after Ally Switch', () => {
   const sent = script.events.find((event) => event.kind === 'switchIn' && event.line === NEXT_D)
   const swapped = () => {
     const party = partyState(script, partyOrder(script), 2)
-    party.swap('near')
+    party.swap(SWAP)
     return party
   }
   if (sent?.kind !== 'switchIn') throw new Error('no send-in')

@@ -219,7 +219,7 @@ function opposingOf(party: PartyState, standing: readonly Standing[], foes: Side
 /** What `event` changes in who stands where and who has fainted. */
 function followParty(party: PartyState, hps: { faint(ref: PokemonRef): void }, event: ScriptEvent) {
   if (event.kind === 'replace') party.alias(event)
-  if (event.kind === 'swap') party.swap(event.who.side)
+  if (event.kind === 'swap') party.swap(event)
   if (event.kind !== 'faint') return
   party.faint(event.who)
   hps.faint(event.who)
