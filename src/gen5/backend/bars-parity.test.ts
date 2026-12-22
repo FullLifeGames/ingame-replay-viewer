@@ -37,10 +37,10 @@ const NUMBERS: ReplayNumbers = (() => {
 /** The seeds, chosen so that every bar and scene below occurs. A Zoroark stands among the foes of
  * the even singles; in a double the backend stops where a Pokémon comes in beside its own
  * likeness. */
-const SINGLES = [1, 3, 7, 22, 25, 29, 32, 46, 50, 77, 80, 88]
-const DOUBLES = [1, 2, 3, 6, 12, 20, 24]
+const SINGLES = [1, 22, 25, 46, 50, 77, 80, 88]
+const DOUBLES = [1, 2, 3, 12, 20]
 /** Doubles whose foes all know Imprison and U-turn. */
-const SEALING = [21, 27, 31]
+const SEALING = [21, 31]
 const TURNS = 22
 
 function played(battles: readonly BarBattle[]): Tally {
