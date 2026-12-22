@@ -69,6 +69,31 @@ describe('replayPick', () => {
     expect(near()).toBe(NEAR_P2)
   })
 
+  // A link with `?p2` sets the side for that replay alone (#220).
+  it("watches a link's replay from its side and leaves the kept choice", async () => {
+    const { picker, page, near } = setup()
+    await picker.pick({ ...CHOICE, near: 'p2' })
+    expect([near(), picker.near(), page.near]).toEqual([NEAR_P2, 'p2', 'p1'])
+    await picker.pick(CHOICE)
+    expect(near()).toBe(NEAR_P1)
+  })
+
+  it("keeps the side of a press on a link's replay", async () => {
+    const { picker, page, near } = setup()
+    await picker.pick({ ...CHOICE, near: 'p2' })
+    await picker.flip()
+    expect([near(), picker.near(), page.near]).toEqual([NEAR_P1, 'p1', 'p1'])
+    await picker.flip()
+    expect([near(), page.near]).toEqual([NEAR_P2, 'p2'])
+  })
+
+  it('tells whether a pick shows, and which choice it holds', async () => {
+    const { picker } = setup()
+    expect(await picker.pick(CHOICE)).toBe(true)
+    expect(picker.choice()).toBe(CHOICE)
+    expect(await picker.pick({ ...CHOICE, load: () => Promise.resolve('no replay') })).toBe(false)
+  })
+
   it('ends with the newest when a flip overtakes the first load', async () => {
     const { picker, page, near } = setup()
     const { choice, waiting } = held()

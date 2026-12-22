@@ -45,11 +45,13 @@ export interface PlayerDeps {
   disc: () => DiscChoice
 }
 
-/** A test replay as the picker offers it. */
+/** A replay as the page holds it: a test replay of the picker's, or one of the visitor's own. */
 export interface ReplayChoice {
   readonly id: string
   readonly label: string
   readonly load: () => Promise<unknown>
+  /** The player a link asks to watch from, for this replay alone (#220). */
+  readonly near?: Player
 }
 
 /** The address's `?every=`: undefined without one, the number of frames, or the refusal. */
