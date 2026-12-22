@@ -1,7 +1,7 @@
 // What the plays of a live run against the simulator share (#177): the run's context, the messages
 // handed to the page, the wait for the menu of a request, the pick by keys or by touch, the choice
-// the page hands out compared with the act's, the frames of a printed line and the menu the Showdown
-// tab answered first. The single's acts (gen5-live-single-acts.ts), the double's and the
+// the page hands out compared with the act's, the frames of a printed line, the pick the game must
+// refuse and the menu the Showdown tab answered first. The single's acts (gen5-live-single-acts.ts), the double's and the
 // conditions' (gen5-live-double-steps.ts, gen5-live-conditions-steps.ts) build on it.
 import type { Page } from '@playwright/test'
 
@@ -11,6 +11,7 @@ import { PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type * as LiveBattle from './gen5-live-battle.ts'
+import { refusalMet } from './gen5-live-conditions-verdict.ts'
 import { type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import { livePage, type Orders, shot } from './gen5-live-page.ts'
 import {
@@ -187,6 +188,33 @@ export function compared(
 
 /** The scene a pick shows once the page handed out its choice. */
 export const met = (ctx: BaseCtx, scene: string) => ctx.seen.add(scene)
+
+/** A pick the game must refuse: pressed, the refusal's line printed, then the menu of the same
+ * request must stand again with no choice handed out (`refusalMet`). The keys go back to the first
+ * screen. */
+export async function gameRefused(
+  ctx: BaseCtx,
+  { game, scene }: { readonly game: GamePick; readonly scene: string },
+  name: string,
+): Promise<void> {
+  const live = livePage(ctx.page)
+  const rqid = ctx.run.game.live.p1.request?.rqid
+  const before = (await live.choices()).length
+  const first = await input(ctx, 'turn', game, `${name}-refused`)
+  log(`${name}: ${scene} refused first by ${first.by}`)
+  await printShots(ctx, `${scene}-refusal`)
+  const after = (await live.choices()).length
+  const menuAgain = after === before && (await waitMenu(ctx, rqid))
+  await shot(ctx.page, ctx.frames, `${scene}-menu-again`)
+  if (first.covered !== undefined) miss(ctx, coveredMiss(name, first.covered))
+  else if (refusalMet({ before, after, menuAgain })) met(ctx, scene)
+  else
+    miss(
+      ctx,
+      `${name}: ${scene}: ${String(after - before)} choices handed out, menu again ${String(menuAgain)}`,
+    )
+  await pressKeys(ctx.page, PAGE_BACK_KEYS)
+}
 
 /** The Showdown tab chooses while the menu stands open; the page closes it and hands out
  * nothing. */
