@@ -196,8 +196,6 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
     "Protect's and Endure's lines, each by its own handler; the log names Detect's as Protect's",
   'src/gen5/backend/move-effects.ts singleTurn': ONE_MOVE,
   'src/gen5/backend/move-effects.ts block': ONE_MOVE,
-  'src/gen5/backend/move-open.ts isProtection':
-    "Quick Guard, the one block that the log writes with no `move:`; @pkmn's stallingMove names the others",
   'src/gen5/backend/moves.ts playedOf': NOT_A_MOVE,
   'src/gen5/backend/names.ts PLAYED_CALLER':
     'the one caller whose call plays: HandlerSleepTalk sets no message of its own (#162)',

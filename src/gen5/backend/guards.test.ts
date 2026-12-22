@@ -139,3 +139,16 @@ describe('Telepathy', () => {
     expect(unplayed).toEqual([])
   })
 })
+
+// Scene: a log of Gen 2 to 4 writes Protect's block with no `move:`. The server takes the Pokémon
+// out before it shows the move, so the look stays empty as after any protection.
+describe('Protect in an older log', () => {
+  it.each(['Protect', 'move: Protect'])('blocks `%s` with its line and no look', (written) => {
+    const { commands, unplayed } = doublePlayed(
+      '|move|p2a: Tyranitar|Fake Out|p1a: Dugtrio',
+      `|-activate|p1a: Dugtrio|${written}`,
+    )
+    expect(commands).toEqual([moveMsg(TYRANITAR, 'Fake Out'), said(LINES.protectBlocked, DUGTRIO)])
+    expect(unplayed).toEqual([])
+  })
+})

@@ -14,7 +14,7 @@ import { freeHeld, type HiddenScene } from './hidden.ts'
 import { gemCommands, gemOf, type HitItemScene } from './hit-items.ts'
 import type { PlayedMove } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
-import { effectId, gen5 } from './names.ts'
+import { gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { steals } from './swap.ts'
 
@@ -29,12 +29,13 @@ const NO_TARGET_LEFT: ReadonlySet<ScriptEvent['kind']> = new Set(['miss', 'immun
 
 /** A block by Protect, Detect, Wide Guard, Quick Guard or another protection Gen 5 has: the moves
  * @pkmn's Gen 5 data marks as stalling moves. The script reads Showdown's
- * `-activate|…|move: Protect` as a block, and Detect's under Protect's name; the log writes Quick
- * Guard's with no `move:`. Endure, the one other stalling move, blocks nothing. */
+ * `-activate|…|move: Protect` as a block, and Detect's under Protect's name. The logs of Gen 2 to 4
+ * write Protect's with no `move:`, and every log Quick Guard's (#225); no ability or item has the
+ * name of a stalling move. Endure, the one other stalling move, is no block. */
 function isProtection(event: ScriptEvent): boolean {
   return (
     event.kind === 'block' &&
-    (event.effect.kind === 'move' || effectId('move', event.effect.name) === 'quickguard') &&
+    (event.effect.kind ?? 'move') === 'move' &&
     gen5.moves.get(event.effect.name)?.stallingMove === true
   )
 }
