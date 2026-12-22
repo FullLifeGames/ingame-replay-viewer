@@ -138,7 +138,7 @@ What the runs showed:
 - The moment played with the server held: Shellshock's Tackle took Snivy from 120 HP to 1 with "It's super effective!", and the foe's Tackle took Shellshock from 130 to 7.
 - Two equal runs agree at every mark on the frame, the SHA-256 of main RAM and the frame's picture: 94 marks with the save, 112 without.
 - A double sends out two Pokémon a side and shows four boxes at frame 1012, and the first position's action menu at 1071. Since #167 the moment plays in a double, from the near side's left at the far side's right, both positions from the double's setup. In the run of 7 December 2026 Shellshock's Tackle took Excadrill, the far side's right, from 185 HP to 1 while Snivy's bar stayed full, and the foe's Excadrill took Shellshock from 130 to 7. The far side faces you, so Excadrill stands on the left of the screen.
-- The battle's background is the plain default scene: the field status is reset, so no route's ground shows. Since #144 the park writes a background of a set by the replay's ID (`docs/gen5-backend.md`, "The background"). Sound went unchecked, since the runs are headless.
+- The battle's background is the plain default scene: the field status is reset, so no route's ground shows. Since #144 the park writes a background of a set by the replay's format and ID (`docs/gen5-backend.md`, "The background"). Sound went unchecked, since the runs are headless.
 
 The frames stay on the build machine (ADR 0002), as do the logs.
 
@@ -355,7 +355,7 @@ Each is one issue proposal.
 - The FreeBIOS fallback of EmulatorJS's melonDS is read from its source; its log line never reached the browser.
 - The direct entry's EXP bar: with an experience of 0 the near box draws its bar empty (#97).
 - A nickname and the opponent's original-trainer names are cut to their fields' room: "Shellshocker" shows as "Shellshock", and "Showdown" as an original trainer as "Showdow". The log says so in its `team:` lines.
-- The direct entry's battle showed the plain default background, since the routine resets the field status. Since #144 the park writes a background of a set by the replay's ID (`docs/gen5-backend.md`, "The background").
+- The direct entry's battle showed the plain default background, since the routine resets the field status. Since #144 the park writes a background of a set by the replay's format and ID (`docs/gen5-backend.md`, "The background").
 - A state in the visitor's browser saves a few seconds at most on the direct entry, since the park comes by frame 267.
 - SkyEmu: which of the two RAM bases is live, its own "Emulation FPS" counter, its uncapped speed, and the white screen after five minutes on the title (likely the opening's loop) stay open.
 - The watch in S6 logs only while a macro step waits, so the client's answer shows as the end frame of that step.
