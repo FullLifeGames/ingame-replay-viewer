@@ -133,6 +133,15 @@ describe('the button for the other side', () => {
   })
 })
 
+// #217: mGBA gives the page no way to read the turn, so only the viewer jumps to one.
+describe('the jump to a turn', () => {
+  it('is named under the buttons of the emulator page, with a link to the viewer', () => {
+    expect(squeezed(page(EMULATOR))).toMatch(
+      />Watch from the other side<\/button> <\/p> <p>Jumping to a turn works in the <a href="\.\/">viewer<\/a>\.<\/p>/,
+    )
+  })
+})
+
 // #87: the viewer lists both teams of Team Preview directly under the game, before the summary
 // and the "Not shown" list, hidden until a replay with Team Preview fills it. The emulator page
 // has no panel and no list.
