@@ -23,7 +23,10 @@ export interface Form {
 export interface SlotState {
   /** The species of the team table. */
   readonly base: number
-  readonly maxHp: number
+  /** The maximum of the team table. */
+  readonly tableMaxHp: number
+  /** The party's maximum now: the table's, until a MAX_HP or a shared slot writes another. */
+  maxHp: number
   /** The party's species now: the base, a form or a Mega. */
   species: number
   hp: number
@@ -56,6 +59,8 @@ export interface PlaceState {
   /** How the Pokémon left; undefined while it is out. */
   left?: 'faint' | 'withdraw'
   hp: number
+  /** The battle mon's maximum, which a shared party slot need not have. */
+  maxHp: number
   status: Status
   /** The battle's species, which a copy leaves alone. */
   species: number
@@ -90,6 +95,7 @@ const slotsOf = (party: Party): (SlotState | null)[] =>
     (mon) =>
       mon && {
         base: mon.species,
+        tableMaxHp: mon.maxHp,
         maxHp: mon.maxHp,
         species: mon.species,
         hp: mon.maxHp,
