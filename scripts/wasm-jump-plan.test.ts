@@ -49,6 +49,12 @@ describe('the plan of a battle', () => {
     expect(of('far', 3)).toEqual(['species', 'maxHp', 'status'])
   })
 
+  it('plays a replay on the floor its ID picks, whole and from a turn (#219)', () => {
+    const replay = planBattle('994052', [5])
+    const streams = [replay.whole, ...replay.jumps.map(({ bytes }) => bytes)]
+    expect(streams.map((bytes) => decodeStream(bytes).background)).toEqual(['champion', 'champion'])
+  })
+
   it('takes every turn of a battle where none is named, and refuses one it lacks', () => {
     expect(planBattle('hand', []).jumps.map(({ turn }) => turn)).toEqual(turnsIn(single().stream))
     expect(() => planBattle('994086', [40, 99])).toThrow('994086 has no turn 99')

@@ -1,4 +1,4 @@
-// The instruction stream, version 14 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 15 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -17,8 +17,8 @@
 // 5. TOGETHER plays the next ops at the same time (#160): two or more, all HIT or all HP, each at a
 //    position of its own.
 // 6. Every other op is free: PRINT, TURN, WEATHER, END, FLUSH_TEXT_BOX, MOVE_TYPE, PAUSE,
-//    PRINT_WAIT, TERRAIN, and STATUS and ITEM, which name a party slot (Heal Bell reaches the
-//    whole party).
+//    PRINT_WAIT, TERRAIN, and STATUS, ITEM and MAX_HP, which name a party slot (Heal Bell reaches
+//    the whole party, and a benched Pokémon comes back with another maximum).
 //    An op from 0x20 on is free by rule (#146): ORDER's masks hold a bit for ops below 32 alone.
 // 7. PRINT_WAIT stands right before a PRINT (#146).
 // 8. CHOOSE stands in a single (#191) and opens its menu for the near left battler: a turn's
@@ -33,16 +33,16 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 14,
-  headerSize: 0x10,
+  version: 15,
+  headerSize: 0x14,
   sideCount: 2,
   partySize: 6,
-  trainersOffset: 0x10,
-  monsOffset: 0x40,
-  tablesEnd: 0x160,
+  trainersOffset: 0x14,
+  monsOffset: 0x44,
+  tablesEnd: 0x164,
 } as const
 
-/** Byte offsets of the stream header's fields. */
+/** Byte offsets of the stream header's fields; the three bytes from `reserved` on are 0. */
 export const STREAM_OFFSET = {
   version: 0x00,
   headerSize: 0x02,
@@ -52,6 +52,8 @@ export const STREAM_OFFSET = {
   flags: 0x07,
   instructionsOffset: 0x08,
   instructionsLength: 0x0c,
+  background: 0x10,
+  reserved: 0x11,
 } as const
 
 /** A trainer of the trainer table: near first, then far. */
@@ -126,6 +128,7 @@ export const OP = {
   printWait: 0x20,
   terrain: 0x21,
   choose: 0x22,
+  maxHp: 0x23,
 } as const
 
 export type Op = keyof typeof OP
@@ -166,6 +169,7 @@ export const OP_SIZE = {
   printWait: 1,
   terrain: 1,
   choose: 25,
+  maxHp: 6,
 } as const satisfies Record<Exclude<Op, 'print'>, number>
 
 /** PRINT's operand: its text in the game's charset and EOS, one glyph at least. */
@@ -192,10 +196,44 @@ export type BattleType = keyof typeof BATTLE_TYPE
 
 /**
  * The stream header's flags byte (#192). A live stream grows while the battle plays: it may end
- * with CHOOSE, the page appends the next part, and a single alone can be live. Any other bit is
- * unknown and refused.
+ * with CHOOSE, the page appends the next part, and a single alone can be live. `hpNumbers` (#218)
+ * says that the near side's HP are the Pokémon's own numbers, so its healthbox prints them. Any
+ * other bit is unknown and refused.
  */
-export const STREAM_FLAG = { live: 0x01 } as const
+export const STREAM_FLAG = { live: 0x01, hpNumbers: 0x02 } as const
+
+/**
+ * The background the battle plays on (#219), in the stream header, numbered as the expansion's
+ * `BATTLE_ENVIRONMENT_*` up to the last one that has a picture of its own.
+ */
+export const BACKGROUND = {
+  grass: 0,
+  longGrass: 1,
+  sand: 2,
+  underwater: 3,
+  water: 4,
+  pond: 5,
+  mountain: 6,
+  cave: 7,
+  building: 8,
+  plain: 9,
+  frontier: 10,
+  gym: 11,
+  leader: 12,
+  magma: 13,
+  aqua: 14,
+  sidney: 15,
+  phoebe: 16,
+  glacia: 17,
+  drake: 18,
+  champion: 19,
+  groudon: 20,
+  kyogre: 21,
+  rayquaza: 22,
+} as const
+
+/** The background of a stream that names none: the one a recorded link battle has in the game. */
+export const DEFAULT_BACKGROUND = 'frontier' satisfies keyof typeof BACKGROUND
 
 /**
  * Where a battler stands (#160), numbered as the expansion's `B_POSITION_*`. `near` and `far` are

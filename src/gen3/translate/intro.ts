@@ -5,12 +5,12 @@ import { fitCharset } from '../text/charset'
 import { nameTrainer } from '../text/names'
 import { challenged, sentOut } from '../text/phrases-field'
 import { avatarName, lastAvatar } from '../../script/avatar-names'
-import { scaleHp } from '../../script/hp-scale'
 import type { Side } from '../../script/types'
 import { Gen3Error } from '../errors'
 import { avatarGap } from '../fallbacks'
 import { DRAWN_VIEW, showsAvatar } from '../tables/avatars'
 import type { Context, EventOf, Leads } from './context'
+import { bringIn } from './max-hp'
 
 type SwitchInEvent = EventOf<'switchIn'>
 
@@ -77,14 +77,7 @@ function sendOutLeads(side: Side, leads: readonly SwitchInEvent[], ctx: Context)
 
 const leftFirst = ({ who }: SwitchInEvent) => (who.position === 'right' ? 1 : 0)
 
-function sendOut({ who, hp, status, line }: SwitchInEvent, ctx: Context): void {
-  ctx.enter(who, line)
-  const side = ctx.positionOf(who)
-  ctx.emit(line, {
-    op: 'sendOut',
-    side,
-    slot: who.index,
-    hp: scaleHp(hp, ctx.hpScale(who)),
-    status: status ?? 'none',
-  })
+function sendOut(event: SwitchInEvent, ctx: Context): void {
+  ctx.enter(event.who, event.line)
+  bringIn('sendOut', event, ctx)
 }

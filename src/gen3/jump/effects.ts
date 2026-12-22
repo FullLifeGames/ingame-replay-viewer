@@ -34,6 +34,7 @@ function enter(
   const place: PlaceState = {
     slot: entry.slot,
     hp: slot.hp,
+    maxHp: slot.maxHp,
     status: slot.status,
     species: slot.species,
     stages: {},
@@ -65,11 +66,11 @@ function illusionOff(state: BattleState, { side, slot }: OpOf<'illusionOff'>): v
   if (old.hidden !== undefined) place.hidden = old.hidden
 }
 
+/** Replay_OpHp: at most the maximum of the position, whose two numbers the party slot gets. */
 function setHp(state: BattleState, { side, hp }: OpOf<'hp'>): void {
   const place = placeAt(state, side)
-  const slot = slotAt(state, side, place.slot)
-  slot.hp = Math.min(hp, slot.maxHp)
-  place.hp = slot.hp
+  place.hp = Math.min(hp, place.maxHp)
+  Object.assign(slotAt(state, side, place.slot), { hp: place.hp, maxHp: place.maxHp })
 }
 
 const partnerOf = (at: BattlerPosition): BattlerPosition => {
@@ -86,20 +87,35 @@ export function partnerInSlot(
   return partner?.slot === places[side]?.slot ? partner : undefined
 }
 
-/** FAINT, with GiveSlotToPartner: a shared slot takes the HP of the Pokémon that stays. */
+/**
+ * FAINT, with GiveSlotToPartner: a shared slot takes the HP and the maximum of the Pokémon that
+ * stays, which counts while it has HP left (IsBattlerAlive).
+ */
 function faint(state: BattleState, { side }: OpOf<'faint'>): void {
   const place = placeAt(state, side)
   const partner = partnerInSlot(state, side)
   place.left = 'faint'
   place.hp = 0
-  const stays = partner !== undefined && partner.left === undefined
-  slotAt(state, side, place.slot).hp = stays ? partner.hp : 0
+  const stays = partner !== undefined && partner.left === undefined && partner.hp > 0
+  const gets = stays ? { hp: partner.hp, maxHp: partner.maxHp } : { hp: 0 }
+  Object.assign(slotAt(state, side, place.slot), gets)
 }
 
 function setStatus(state: BattleState, { side, slot, status }: OpOf<'status'>): void {
   slotAt(state, side, slot).status = status
   const place = state.places[side]
   if (place?.slot === slot && place.left === undefined) place.status = status
+}
+
+/**
+ * MAX_HP: the party slot's maximum and HP, and the position's while that slot stands on it. After a
+ * faint the position keeps its 0 HP.
+ */
+function setMaxHp(state: BattleState, { side, slot, maxHp, hp }: OpOf<'maxHp'>): void {
+  const numbers = { maxHp, hp: Math.min(hp, maxHp) }
+  Object.assign(slotAt(state, side, slot), numbers)
+  const place = state.places[side]
+  if (place?.slot === slot && place.left !== 'faint') Object.assign(place, numbers)
 }
 
 function changeStages(state: BattleState, { side, stat, stages }: OpOf<'stat'>): void {
@@ -205,4 +221,5 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
   terrain: (state, { terrain }) => (state.terrain = terrain),
   /** A live stream's menu; the answer comes back as ops of its own. */
   choose: leavesNothing,
+  maxHp: setMaxHp,
 }

@@ -87,7 +87,8 @@ function bytesOf(name: string): Uint8Array {
   const hand = handBattle(name)
   if (hand !== undefined) return encodeStream(hand.stream)
   const json: unknown = JSON.parse(readFileSync(join(REPLAY_DIR, replayFile(name)), 'utf8'))
-  return buildGen3Stream(buildBattleScript(readReplay(json).log)).bytes
+  const { id, log } = readReplay(json)
+  return buildGen3Stream(buildBattleScript(log), { id }).bytes
 }
 
 /** The battle `name` with a jump to each of `turns`, or to every turn where none is given. */

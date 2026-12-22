@@ -23,6 +23,7 @@ static const u8 sIdentity[REPLAY_STREAM_PARTY_SIZE] = { 0, 1, 2, 3, 4, 5 };
 static void StartBattle(void)
 {
     ReplayStream_Live();
+    ReplayStream_HpNumbers();
     ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_STARMIE, 100);
     ReplayStream_Intro();
     ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
@@ -114,7 +115,7 @@ REPLAY_TEST("Live parts: a part with an op past the format is refused as OP")
     STREAM
     {
         FirstPart();
-        ReplayStream_Op(REPLAY_OP_CHOOSE + 1, 0, NULL);
+        ReplayStream_Op(REPLAY_OP_MAX_HP + 1, 0, NULL);
         Choose(REPLAY_CHOOSE_MENU_TURN);
         ReplayStream_Part();
         ReplayTest_PressKeys(sMoveKeys, ARRAY_COUNT(sMoveKeys));
@@ -170,8 +171,8 @@ REPLAY_TEST("Live parts: a TOGETHER that runs into the part's CHOOSE is refused 
     THEN { ExpectRefused(REPLAY_ERROR_ORDER); }
 }
 
-// The player of a live battle sees the HP numbers of the mons, as in the game; a replay hides them
-// (test/replay_field.c).
+// The player of a live battle sees the HP numbers of the mons, as in the game: the backend gives a
+// live stream the flag of the HP numbers. A replay without it hides them (test/replay_field.c).
 REPLAY_TEST("Live parts: a live stream shows the near HP numbers")
 {
     STREAM

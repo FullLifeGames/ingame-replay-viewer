@@ -2,6 +2,7 @@
 // out, with the fallbacks it took and the battle script's dropped lines beside it.
 import type { BattleScript } from '../script/events'
 import type { DroppedLine } from '../script/types'
+import { backgroundOf } from './backgrounds'
 import { GenerationRefusal } from './errors'
 import type { Fallback } from './fallbacks'
 import { encodeStream } from './stream/encode'
@@ -50,13 +51,18 @@ export interface Gen3Stream {
   readonly dropped: readonly DroppedLine[]
 }
 
-export function buildGen3Stream(script: BattleScript): Gen3Stream {
+/** The stream of `script`; `id`, the replay's ID, picks its floor (#219). */
+export function buildGen3Stream(
+  script: BattleScript,
+  { id }: { readonly id?: string } = {},
+): Gen3Stream {
   if (!PLAYED_GENS.includes(script.gen)) {
     throw new GenerationRefusal(script.gen, PLAYED_GENS_TEXT)
   }
   const { instructions, fallbacks, ...tables } = translate(script)
   const bytes = encodeStream({
     ...tables,
+    background: backgroundOf(script, id),
     instructions: instructions.map(({ instruction }) => instruction),
   })
   return { bytes, instructions, fallbacks, dropped: script.dropped }

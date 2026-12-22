@@ -54,7 +54,7 @@ struct ReplayState
     u8 lastOp; // the op that ended last, REPLAY_OP_END (0) before the first
     u8 end; // enum ReplayEnd
     bool8 loaded;
-    bool8 live;
+    bool8 hpNumbers; // the near side's boxes show the HP numbers
     struct ReplayStreamFacts facts; // of the instructions the stream holds, for its next part and the outro
 };
 
@@ -112,9 +112,10 @@ static const ReplayOpFunc sOps[] =
     [REPLAY_OP_PRINT_WAIT]     = Op_PrintWait,
     [REPLAY_OP_TERRAIN]        = Replay_OpTerrain,
     [REPLAY_OP_CHOOSE]         = Replay_OpChoose,
+    [REPLAY_OP_MAX_HP]         = Replay_OpMaxHp,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_CHOOSE + 1, ReplayOpsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOps) == REPLAY_OP_MAX_HP + 1, ReplayOpsCoverTheFormat);
 
 // The battle outcome of each REPLAY_OUTCOME_*. A tie and an unknown end are draws.
 static const u8 sOutcomes[] =
@@ -183,7 +184,7 @@ enum ReplayError Replay_Load(const volatile u8 *stream, u32 length, enum ReplayE
     sReplay.instructions = stream + offset;
     sReplay.length = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);
     sReplay.room = length - offset;
-    sReplay.live = Replay_IsLive(stream);
+    sReplay.hpNumbers = Replay_HasHpNumbers(stream);
     sReplay.end = end;
     sReplay.printWait = B_WAIT_TIME_LONG;
     sReplay.loaded = TRUE;
@@ -195,11 +196,12 @@ bool32 Replay_IsLoaded(void)
     return sReplay.loaded;
 }
 
-// A replay carries HP as percentages, not as the mon's numbers, so it shows the HP bar alone on
-// both sides (docs/plan.md, "HP display"). A live stream carries the player's own numbers (#192).
+// A log of percentages does not carry the mons' numbers, so the replay shows the HP bar alone on
+// both sides (docs/plan.md, "HP display"). The header's flag says that the near side's numbers are
+// the mons' own: in a live stream (#192) and in a replay whose log has them (#218).
 bool32 Replay_HidesHpNumbers(void)
 {
-    return sReplay.loaded && !sReplay.live;
+    return sReplay.loaded && !sReplay.hpNumbers;
 }
 
 void Replay_Unload(void)

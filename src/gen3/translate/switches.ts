@@ -9,7 +9,6 @@
 import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { PokemonRef } from '../../script/types'
-import type { Instruction } from '../stream/instructions'
 import type { Context, EventOf } from './context'
 import { dynamaxOverOnFaint, dynamaxOverOnSwitch } from './dynamax'
 import { pursuedBefore, takeDown } from './effects'
@@ -17,7 +16,7 @@ import { gasOverOnFaint, gasOverOnSwitch } from './gas'
 import { afterFaint } from './hits'
 import { ejectedBefore } from './items'
 import { endIntro, isLead } from './intro'
-import { scaleHp } from '../../script/hp-scale'
+import { bringIn, giveSlotBack, newMax } from './max-hp'
 
 type SwitchInEvent = EventOf<'switchIn'>
 
@@ -30,23 +29,14 @@ export function switchIn(event: SwitchInEvent, ctx: Context): void {
   endIntro(ctx)
   withdraw(event, ctx)
   const { who, line } = event
-  const entering = enter(event, ctx)
+  ctx.enter(who, line)
   if (event.dragged) {
-    ctx.emit(line, entering)
+    bringIn('switchIn', event, ctx)
     ctx.print(line, draggedOut(ctx.mon(who)))
   } else {
     ctx.print(line, sentOut(ctx.mon(who), ctx.player(who.side).text))
-    ctx.emit(line, entering)
+    bringIn('switchIn', event, ctx)
   }
-}
-
-/** The Pokémon of `event` takes its position, where the SWITCH_IN given back brings it in. */
-function enter(event: SwitchInEvent, ctx: Context): Instruction {
-  const { who, line } = event
-  const status = event.status ?? 'none'
-  ctx.enter(who, line)
-  const side = ctx.positionOf(who)
-  return { op: 'switchIn', side, slot: who.index, hp: scaleHp(event.hp, ctx.hpScale(who)), status }
 }
 
 /**
@@ -55,10 +45,13 @@ function enter(event: SwitchInEvent, ctx: Context): Instruction {
  * and status over, as the client copies them into the event. In a double the disguise may share
  * its team slot with the Pokémon it copies beside it; the op names the real Pokémon's own.
  */
-export function replace({ who, replaces, line }: EventOf<'replace'>, ctx: Context): void {
+export function replace(event: EventOf<'replace'>, ctx: Context): void {
+  const { who, replaces, line } = event
   const side = ctx.positionOf(replaces)
   ctx.enter(who, line)
+  newMax(event, ctx)
   ctx.emit(line, { op: 'illusionOff', side, slot: who.index })
+  giveSlotBack(side, line, ctx)
 }
 
 /**
@@ -73,6 +66,7 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
   }
   dynamaxOverOnSwitch(replaces, ctx)
   ctx.emit(line, { op: 'withdraw', side })
+  giveSlotBack(side, line, ctx)
   gasOverOnSwitch(replaces, ctx)
 }
 

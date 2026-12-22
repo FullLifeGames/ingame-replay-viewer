@@ -85,7 +85,8 @@ const NO_TERA = SNAPSHOT.replace(
 describe('the rows of a lane’s stream', () => {
   it('read a snapshot back to the stream the backend made for its replay', () => {
     const stream = readLaneStream(SNAPSHOT, LANE_FILE)
-    const built = buildGen3Stream(buildBattleScript(readReplay(REPLAY).log))
+    const { id, log } = readReplay(REPLAY)
+    const built = buildGen3Stream(buildBattleScript(log), { id })
     expect(stream.instructions).toEqual(built.instructions.map(({ instruction }) => instruction))
     expect(laneBytes(stream)).toEqual(built.bytes)
   })
@@ -102,6 +103,13 @@ describe('the rows of a lane’s stream', () => {
     const double = JSON.stringify({ ...(JSON.parse(head) as object), battleType: 'double' })
     expect(readLaneStream(SNAPSHOT, LANE_FILE).battleType).toBe('single')
     expect(readLaneStream([double, ...rows].join('\n'), LANE_FILE).battleType).toBe('double')
+  })
+
+  it('read the floor and the HP numbers of the first row (#218, #219)', () => {
+    const [head = '', ...rows] = SNAPSHOT.split('\n')
+    const marked = { ...(JSON.parse(head) as object), background: 'aqua', hpNumbers: true }
+    const stream = readLaneStream([JSON.stringify(marked), ...rows].join('\n'), LANE_FILE)
+    expect(decodeStream(laneBytes(stream))).toMatchObject({ background: 'aqua', hpNumbers: true })
   })
 
   it('refuse a first row without trainers and parties, by the file', () => {

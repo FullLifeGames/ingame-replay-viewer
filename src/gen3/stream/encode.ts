@@ -7,7 +7,9 @@ import { encodeText, EOS } from '../text/charset'
 import { chooseBytes } from './choose'
 import { fieldBytes } from './fields'
 import {
+  BACKGROUND,
   BATTLE_TYPE,
+  DEFAULT_BACKGROUND,
   MON,
   MON_OFFSET,
   OP,
@@ -66,6 +68,10 @@ function operandsOf(instruction: Instruction): number[] {
   return instruction.op === 'choose' ? chooseBytes(instruction) : operandBytes(instruction)
 }
 
+/** The flags byte: a bit for each STREAM_FLAG that the stream sets. */
+const flagsOf = ({ live, hpNumbers }: Stream): number =>
+  (live === true ? STREAM_FLAG.live : 0) | (hpNumbers === true ? STREAM_FLAG.hpNumbers : 0)
+
 function headerBytes(stream: Stream, instructionsLength: number): Uint8Array {
   const header = new Uint8Array(STREAM.headerSize)
   const view = new DataView(header.buffer)
@@ -74,9 +80,11 @@ function headerBytes(stream: Stream, instructionsLength: number): Uint8Array {
   view.setUint8(STREAM_OFFSET.trainerSize, TRAINER.size)
   view.setUint8(STREAM_OFFSET.monSize, MON.size)
   view.setUint8(STREAM_OFFSET.battleType, BATTLE_TYPE[stream.battleType])
-  view.setUint8(STREAM_OFFSET.flags, stream.live === true ? STREAM_FLAG.live : 0)
+  view.setUint8(STREAM_OFFSET.flags, flagsOf(stream))
   view.setUint32(STREAM_OFFSET.instructionsOffset, STREAM.tablesEnd, true)
   view.setUint32(STREAM_OFFSET.instructionsLength, instructionsLength, true)
+  const background = stream.background ?? DEFAULT_BACKGROUND
+  header.set(fieldBytes({ enum: BACKGROUND }, background, 'background'), STREAM_OFFSET.background)
   return header
 }
 

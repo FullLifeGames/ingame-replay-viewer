@@ -7,6 +7,7 @@
 #include "recorded_battle.h"
 #include "replay_interpreter.h"
 #include "replay_stream.h"
+#include "test_runner.h"
 #include "constants/battle.h"
 #include "constants/characters.h"
 #include "constants/global.h"
@@ -23,6 +24,35 @@
 // Each side's trainer pic from the stream, for the recorded controllers (patch 0004). A side is
 // the battler's side: REPLAY_SIDE_NEAR stands at B_POSITION_PLAYER_LEFT.
 static EWRAM_DATA u16 sTrainerPics[REPLAY_STREAM_SIDE_COUNT] = {0};
+
+// The stream's background (REPLAY_BACKGROUND_*), for the battle's environment (patch 0005).
+static EWRAM_DATA u8 sBackground = 0;
+
+// The format's backgrounds stand for the first of the BATTLE_ENVIRONMENT_*
+// (constants/battle.h), those with a picture of their own.
+STATIC_ASSERT(REPLAY_BACKGROUND_GRASS == BATTLE_ENVIRONMENT_GRASS, ReplayBackgroundGrassIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_LONG_GRASS == BATTLE_ENVIRONMENT_LONG_GRASS, ReplayBackgroundLongGrassIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_SAND == BATTLE_ENVIRONMENT_SAND, ReplayBackgroundSandIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_UNDERWATER == BATTLE_ENVIRONMENT_UNDERWATER, ReplayBackgroundUnderwaterIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_WATER == BATTLE_ENVIRONMENT_WATER, ReplayBackgroundWaterIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_POND == BATTLE_ENVIRONMENT_POND, ReplayBackgroundPondIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_MOUNTAIN == BATTLE_ENVIRONMENT_MOUNTAIN, ReplayBackgroundMountainIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_CAVE == BATTLE_ENVIRONMENT_CAVE, ReplayBackgroundCaveIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_BUILDING == BATTLE_ENVIRONMENT_BUILDING, ReplayBackgroundBuildingIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_PLAIN == BATTLE_ENVIRONMENT_PLAIN, ReplayBackgroundPlainIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_FRONTIER == BATTLE_ENVIRONMENT_FRONTIER, ReplayBackgroundFrontierIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_GYM == BATTLE_ENVIRONMENT_GYM, ReplayBackgroundGymIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_LEADER == BATTLE_ENVIRONMENT_LEADER, ReplayBackgroundLeaderIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_MAGMA == BATTLE_ENVIRONMENT_MAGMA, ReplayBackgroundMagmaIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_AQUA == BATTLE_ENVIRONMENT_AQUA, ReplayBackgroundAquaIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_SIDNEY == BATTLE_ENVIRONMENT_SIDNEY, ReplayBackgroundSidneyIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_PHOEBE == BATTLE_ENVIRONMENT_PHOEBE, ReplayBackgroundPhoebeIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_GLACIA == BATTLE_ENVIRONMENT_GLACIA, ReplayBackgroundGlaciaIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_DRAKE == BATTLE_ENVIRONMENT_DRAKE, ReplayBackgroundDrakeIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_CHAMPION == BATTLE_ENVIRONMENT_CHAMPION, ReplayBackgroundChampionIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_GROUDON == BATTLE_ENVIRONMENT_GROUDON, ReplayBackgroundGroudonIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_KYOGRE == BATTLE_ENVIRONMENT_KYOGRE, ReplayBackgroundKyogreIsItsEnvironment);
+STATIC_ASSERT(REPLAY_BACKGROUND_RAYQUAZA == BATTLE_ENVIRONMENT_RAYQUAZA, ReplayBackgroundRayquazaIsItsEnvironment);
 
 STATIC_ASSERT(REPLAY_SIDE_NEAR == B_SIDE_PLAYER, ReplaySideNearIsPlayerSide);
 STATIC_ASSERT(REPLAY_SIDE_FAR == B_SIDE_OPPONENT, ReplaySideFarIsOpponentSide);
@@ -202,6 +232,16 @@ u32 Replay_GetTrainerPic(u32 battler, u32 fallback)
     return sTrainerPics[GetBattlerSide(battler)];
 }
 
+// The battle takes a forced environment over a recorded battle's own (CB2_InitBattleInternal), and
+// with it that environment's background and entry in place of the Frontier's
+// (GetBattleEnvironmentOverride, DrawBattleEntryBackground).
+u32 Replay_GetForcedEnvironment(void)
+{
+    if (Replay_IsLoaded())
+        return sBackground + 1;
+    return TestRunner_Battle_GetForcedEnvironment();
+}
+
 enum ReplayError Replay_Start(const volatile u8 *stream, u32 length, enum ReplayEnd end, MainCallback afterBattle)
 {
     struct RecordedBattleSave *save;
@@ -216,6 +256,7 @@ enum ReplayError Replay_Start(const volatile u8 *stream, u32 length, enum Replay
     FillParties(save, stream, &rng);
     FillLinkPlayers(save, stream);
     KeepTrainerPics(stream);
+    sBackground = stream[REPLAY_STREAM_OFFSET_BACKGROUND];
     save->battleFlags = REPLAY_BATTLE_FLAGS;
     if (Replay_IsDouble(stream))
         save->battleFlags |= BATTLE_TYPE_DOUBLE;

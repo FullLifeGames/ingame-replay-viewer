@@ -18,9 +18,10 @@ import { Gen3Error, logLineOf } from '../errors'
 import { moveOf } from '../tables/lookup'
 import { healed, hpSet, hurt, isGrassyHeal, isTrapping, wishCameTrue } from '../text/phrases-hp'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
+import { waitsForSwitch } from './dynamax'
 import { hit, hitLines } from './hits'
 import { itemPopUp, shownBefore } from './items'
-import { scaleHp } from '../../script/hp-scale'
+import { bar } from './max-hp'
 import { clearStatus, STATUS_ANIM, statusOf } from './status'
 import { zHpTrap } from '../text/phrases-z'
 
@@ -115,7 +116,7 @@ function moveHit(event: DamageEvent, ctx: Context): void {
 export function heal(event: HealEvent, ctx: Context): void {
   const { who, cause, wisher } = event
   if (event.silent) {
-    bar(event, ctx)
+    if (!waitsForSwitch(event, ctx)) bar(event, ctx)
     return
   }
   const text = healed(ctx.mon(who), cause, event.source && ctx.mon(event.source))
@@ -247,10 +248,6 @@ function trapTurn({ who, line }: DamageEvent, move: string, ctx: Context): void 
   const found = moveOf(move)
   ctx.note(line, found.fallback)
   ctx.emit(line, { op: 'trapTurn', side: ctx.positionOf(who), move: found.number })
-}
-
-export function bar({ who, line, hp }: HpEvent, ctx: Context): void {
-  ctx.emit(line, { op: 'hp', side: ctx.positionOf(who), hp: scaleHp(hp, ctx.hpScale(who)) })
 }
 
 /**
