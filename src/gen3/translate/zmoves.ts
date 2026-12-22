@@ -38,7 +38,7 @@ import {
 } from '../text/phrases-z'
 import { type Context, type EventOf, sameMon } from './context'
 import { sayAtHit } from './hits'
-import { bar } from './hp'
+import { bar } from './max-hp'
 import { LINE_WAITS } from './line-wait'
 import { playStatRun, restoreStats } from './stats'
 

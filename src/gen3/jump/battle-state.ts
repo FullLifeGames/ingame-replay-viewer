@@ -3,7 +3,7 @@
 // `state.ts` reads it from a stream and `catch-up.ts` sets it again.
 import type { Side } from '../../script/types'
 import { type BattlerPosition, type Op, sideOf } from '../stream/format'
-import type { Instruction, Party, Status, Stream, Terrain, Weather } from '../stream/instructions'
+import type { Instruction, Status, StreamMon, Terrain, Weather } from '../stream/instructions'
 
 export type OpOf<K extends Op> = Extract<Instruction, { op: K }>
 
@@ -90,7 +90,10 @@ export interface BattleState {
   lastMove?: { readonly user: BattlerPosition; readonly move: number }
 }
 
-const slotsOf = (party: Party): (SlotState | null)[] =>
+/** What the state reads of a party table. */
+type Mons = readonly (Pick<StreamMon, 'species' | 'maxHp'> | null)[]
+
+const slotsOf = (party: Mons): (SlotState | null)[] =>
   party.map(
     (mon) =>
       mon && {
@@ -113,7 +116,7 @@ export const placeAt = (state: BattleState, position: BattlerPosition): PlaceSta
   state.places[position] as PlaceState
 
 /** The state before a stream's first instruction. */
-export const freshState = ({ near, far }: Stream['parties']): BattleState => ({
+export const freshState = ({ near, far }: Readonly<Record<Side, Mons>>): BattleState => ({
   parties: { near: slotsOf(near), far: slotsOf(far) },
   places: {},
   weather: 'none',

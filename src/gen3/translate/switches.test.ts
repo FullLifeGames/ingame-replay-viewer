@@ -50,13 +50,13 @@ describe('switches', () => {
     ])
   })
 
-  it('scales the exact HP of a custom game onto 100 (#41)', () => {
+  it('plays the exact HP of a custom game as it is (#41, #218)', () => {
     const scene = sceneOf(
       '|switch|p1a: Metagross|Metagross|319/319',
       '|-damage|p1a: Metagross|160/319',
     )
-    expect(scene).toContainEqual({ op: 'switchIn', side: 'near', slot: 1, hp: 100, status: 'none' })
-    expect(scene).toContainEqual({ op: 'hp', side: 'near', hp: 50 })
+    expect(scene).toContainEqual({ op: 'switchIn', side: 'near', slot: 1, hp: 319, status: 'none' })
+    expect(scene).toContainEqual({ op: 'hp', side: 'near', hp: 160 })
   })
 })
 
