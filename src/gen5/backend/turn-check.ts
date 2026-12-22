@@ -116,7 +116,6 @@ export function turnCounts(numbers: CountNumbers): TurnCounts {
       const count = healBlock === undefined ? undefined : leaver.get(healBlock)
       if (healBlock !== undefined && count) held.set(monId, of(monId).set(healBlock, count))
     },
-    SC_FAINT: ([monId]) => held.delete(monId),
   }
   return {
     left: (monId, condition) => of(monId).get(condition)?.left,
