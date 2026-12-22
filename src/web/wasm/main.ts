@@ -25,6 +25,7 @@ import { environmentLine, type PlayingGame } from '../visitor'
 import { AudioOpener } from './audio-opener'
 import { FRAME_HEIGHT, FRAME_WIDTH } from './frame'
 import { readFrame } from './frame-swap'
+import { stillOpening } from './opening'
 import { isOver, type KeyPress, pauseButton, spaceToggles, togglePause } from './pause'
 import { grant, readStatus, type Speed } from './protocol'
 import { createPlays, type NamedRun } from './plays'
@@ -49,7 +50,8 @@ function drawLoop(view: WasmView, runs: Runs<NamedRun>, changeSpeed: (speed: Spe
       ),
     )
     view.showPause(pauseButton(run))
-    if (run === undefined) return
+    // A jump on its way to its turn: nothing is granted, and the last picture stays (#217).
+    if (run === undefined || stillOpening(run, now)) return
     // The clock grants from the frame the game reached, so a game that fell behind never races.
     const status = readStatus(run.control)
     grant(run.control, run.clock.allowed(now, status.frame))
@@ -234,7 +236,9 @@ if (problem === undefined) {
   // The e2e plays a stream of its own (the hand-made battle) and reads the run's status.
   Object.assign(window, {
     irvWasmViewer: {
-      play: (id: string, bytes: number[]) => viewer.play({ id, stream: Uint8Array.from(bytes) }),
+      // `opening` is for a stream that opens at a turn (src/gen3/jump/).
+      play: (id: string, bytes: number[], opening?: number) =>
+        viewer.play({ id, stream: Uint8Array.from(bytes), opening }),
       status: viewer.status,
     },
   })

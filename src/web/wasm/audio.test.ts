@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { AudioMeter, audioHandler, Resampler, RingReader, SoundPace, soundLine } from './audio'
 import { HalfBand } from './half-band'
-import { createShared, MIXER_RATE, writePace } from './protocol'
+import { createShared, MIXER_RATE, writeOpening, writePace } from './protocol'
 import { AudioRing } from './ring'
 
 const stereo = (...frames: [number, number][]) => Float32Array.from(frames.flat())
@@ -57,7 +57,8 @@ describe('the audio hook of the worker', () => {
     const buffers = createShared(16)
     writePace(new Int32Array(buffers.control), pace)
     const handler = audioHandler(() => ({ HEAPU8: memory }), buffers)
-    return { handler, ring: new AudioRing(buffers.audio) }
+    const control = new Int32Array(buffers.control)
+    return { handler, control, ring: new AudioRing(buffers.audio) }
   }
 
   it("moves the frame's samples from the module's memory into the ring", () => {
@@ -75,6 +76,17 @@ describe('the audio hook of the worker', () => {
     const fast = setUp('fast')
     fast.handler(16, 4, MIXER_RATE)
     expect(fast.ring.totalWritten).toBe(0)
+  })
+
+  // Scene: the catch-up of a jump to a turn plays out of sight, and out of earshot (#217).
+  it('drops the samples while a jump opens', () => {
+    const { handler, control, ring } = setUp('1x')
+    writeOpening(control, 3)
+    handler(16, 4, MIXER_RATE)
+    expect(ring.totalWritten).toBe(0)
+    writeOpening(control, 0)
+    handler(16, 4, MIXER_RATE)
+    expect(ring.totalWritten).toBe(4)
   })
 
   it('refuses samples at a rate the page does not resample from', () => {

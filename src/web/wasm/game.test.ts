@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { readSlotHeaderLayout, type SlotDescription, SlotMismatchError } from '../../patch/slot'
 import header from '../../../rom/gen3/include/replay_progress.h?raw'
@@ -8,8 +8,17 @@ import { claimFrame, frameBuffer, readFrame } from './frame-swap'
 import { frameHandler, writeStream } from './game'
 import type { GameModule } from './game'
 import { KEY, KEYINPUT, KEYS_MASK } from './keys'
+import { OPENING_FRAMES } from './opening'
 import { readProgressLayout } from './progress'
-import { CONTROL, createShared, grant, holdKeys, readStatus } from './protocol'
+import {
+  CONTROL,
+  createShared,
+  grant,
+  holdKeys,
+  readOpening,
+  readStatus,
+  writeOpening,
+} from './protocol'
 
 const LAYOUT = readProgressLayout(header)
 const SLOT_LAYOUT = readSlotHeaderLayout(slotHeader)
@@ -195,5 +204,76 @@ describe('the key word', () => {
     holdKeys(control, KEY.START)
     frameHandler(() => game, shared, LAYOUT)(PIXELS)
     expect(game.HEAPU16[KEYINPUT >> 1]).toBe(KEYS_MASK & ~KEY.START)
+  })
+})
+
+describe('the frame hook while a jump opens (#217)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  // The jump opens at instruction 3 and the page allows no frame. A wait is noted with the frame
+  // it is for and then allowed, so a worker that waits too early fails here and does not hang.
+  function jump() {
+    const game = fakeGame()
+    const shared = createShared(16)
+    const control = new Int32Array(shared.control)
+    writeOpening(control, 3)
+    grant(control, 0)
+    const waits: number[] = []
+    vi.spyOn(Atomics, 'wait').mockImplementation(() => {
+      waits.push(readStatus(control).frame)
+      grant(control, readStatus(control).frame)
+      return 'ok'
+    })
+    const view = new DataView(game.HEAPU8.buffer, PROGRESS)
+    const onFrame = frameHandler(() => game, shared, LAYOUT)
+    /** One frame of the game: its red `red`, with `done` instructions played. */
+    const frame = (red: number, done: number) => {
+      view.setUint16(LAYOUT.offsets.done, done, true)
+      game.HEAPU16.fill(red, PIXELS >> 1, (PIXELS >> 1) + 240 * 160)
+      onFrame(PIXELS)
+    }
+    const shown = () => {
+      const page = new Uint8ClampedArray(FRAME_BYTES)
+      readFrame(control, shared.frames, page)
+      return [...page.subarray(0, 4)]
+    }
+    return { control, view, frame, shown, waits }
+  }
+
+  // Scene: the game needs five frames to get to the turn.
+  it('shows nothing and waits for nothing until the turn is there: frame 1 is the sixth', () => {
+    const { control, frame, shown, waits } = jump()
+    for (const done of [0, 1, 1, 2, 2]) frame(1, done)
+    expect(shown()).toEqual([0, 0, 0, 0])
+    expect(readStatus(control)).toMatchObject({ frame: 0, done: 0 })
+    expect(readOpening(control)).toBe(3)
+    expect(waits).toEqual([])
+    frame(31, 3)
+    expect(shown()).toEqual([0xff, 0, 0, 0xff])
+    expect(readStatus(control)).toMatchObject({ frame: 1, done: 3 })
+    expect(readOpening(control)).toBe(0)
+    expect(waits).toEqual([1])
+    frame(31, 3)
+    expect(readStatus(control).frame).toBe(2)
+  })
+
+  it.each(['error', 'finished'] as const)('opens on %s, so the page sees it', (word) => {
+    const { control, view, frame } = jump()
+    frame(1, 1)
+    view.setUint8(LAYOUT.offsets[word], 1)
+    frame(31, 1)
+    expect(readStatus(control).frame).toBe(1)
+    expect(readOpening(control)).toBe(0)
+  })
+
+  it('opens after its limit of frames, so a game that stalls is seen', () => {
+    const { control, frame } = jump()
+    for (let i = 0; i < OPENING_FRAMES; i++) frame(1, 1)
+    expect(readStatus(control).frame).toBe(0)
+    frame(31, 1)
+    expect(readStatus(control).frame).toBe(1)
+    expect(readOpening(control)).toBe(0)
   })
 })

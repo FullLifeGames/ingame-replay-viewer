@@ -91,6 +91,7 @@ export function createPlays({ view, runs, audio, choice, dumps }: Pressing) {
     stream: ListedPick | Promise<ListedPick | undefined> | undefined,
     built: Promise<Built | undefined> | undefined,
   ): Promise<StatusLine | undefined> => {
+    const pressedAt = performance.now()
     const ticket = runs.nextPlay()
     const picked = Promise.resolve(stream ?? pickedStream(choice)).then((pick) => {
       held.aim(pick?.summary)
@@ -106,6 +107,7 @@ export function createPlays({ view, runs, audio, choice, dumps }: Pressing) {
       if (chosen === undefined || !runs.isNewest(ticket)) return undefined
       held.ran(chosen)
       const run = beginRun({ view, runs, audio }, module, chosen, sound)
+      run.pressedAt = pressedAt
       return runningLine(run, run)
     } finally {
       void press.settle()
