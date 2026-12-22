@@ -34,22 +34,28 @@ describe('heldStart', () => {
   it('holds the controls and the dump field before it waits, and keeps them held', async () => {
     const { log, field, run } = setup()
     await run()
-    expect(log).toEqual(['hold', 'check', 'wait, field off', 'start'])
+    expect(log).toEqual(['hold', 'wait, field off', 'check', 'start'])
     expect(field).toEqual({ disabled: true, value: 'picked' })
   })
 
   it('starts nothing when the load fails while the dump waits, and clears the field', async () => {
     const { log, field, run } = setup({ loaded: false })
     await run()
-    expect(log).toEqual(['hold', 'check', 'wait, field off', 'free'])
+    expect(log).toEqual(['hold', 'wait, field off', 'check', 'free'])
     expect(field).toEqual({ disabled: false, value: '' })
   })
 
-  it('frees the page for a wrong dump without waiting for a load', async () => {
-    const { log, field, run } = setup({ right: false })
-    await run()
-    expect(log).toEqual(['hold', 'check', 'free'])
-    expect(field.disabled).toBe(false)
+  // The wait is taken at the pick, so a load that ends while the dump is read still counts.
+  it('frees the page for a wrong dump without waiting for the load', async () => {
+    const field = { disabled: false, value: 'picked' }
+    const never = new Promise<boolean>(() => undefined)
+    await heldStart(
+      { hold: () => undefined, settled: () => never },
+      field,
+      () => Promise.resolve(false),
+      () => Promise.resolve(true),
+    )
+    expect(field).toEqual({ disabled: false, value: 'picked' })
   })
 
   it('frees the page when the start fails or throws', async () => {

@@ -20,8 +20,10 @@ async function toStart(
   check: () => Promise<boolean>,
   start: () => Promise<boolean>,
 ): Promise<boolean> {
+  // Asked at the pick: a load that ends while the dump is read counts too.
+  const loaded = controls.settled()
   if (!(await check())) return false
-  if (await controls.settled()) return start()
+  if (await loaded) return start()
   field.value = ''
   return false
 }
