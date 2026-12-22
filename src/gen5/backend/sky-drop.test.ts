@@ -198,3 +198,50 @@ describe('a hold that breaks', () => {
     expect(commands.slice(-4)).toEqual([hide(TYRANITAR), hide(SKARMORY), ...freed(ZAPDOS)])
   })
 })
+
+// HandlerSmackDown does nothing for a Pokémon in a Sky Drop, the one that holds and the one held,
+// and the log keeps the drop (#225).
+describe('Smack Down on a Sky Drop', () => {
+  const release = [
+    releaseAt('p2b: Zapdos'),
+    '|-damage|p2b: Zapdos|50/100',
+    '|-end|p2b: Zapdos|Sky Drop',
+  ]
+  const visible = (commands: readonly { command: string }[]) =>
+    commands.filter(({ command }) => command === 'SC_SET_MON_VISIBLE')
+
+  it('leaves its holder up, and the release plays as before', () => {
+    const { commands } = after(
+      'p2b: Zapdos',
+      '|move|p2a: Tyranitar|Smack Down|p1b: Skarmory',
+      '|-damage|p1b: Skarmory|80/100',
+      '|-start|p1b: Skarmory|Smack Down',
+      ...release,
+    )
+    const plain = after('p2b: Zapdos', ...release).commands
+    expect(commands.slice(-plain.length)).toEqual(plain)
+    const before = commands.slice(0, -plain.length)
+    expect(visible(before)).toEqual([])
+    expect(before).not.toContainEqual(said(LINES.freedFromSkyDrop, ZAPDOS))
+  })
+
+  it('leaves the held one in the air, one that used Fly earlier too', () => {
+    const flown = [
+      '|move|p2a: Tyranitar|Fly||[still]',
+      '|-prepare|p2a: Tyranitar|Fly',
+      '|turn|2',
+      '|move|p2a: Tyranitar|Fly|p1a: Dugtrio|[from] lockedmove',
+      '|-damage|p1a: Dugtrio|60/100',
+      '|turn|3',
+      ...caught('p2a: Tyranitar'),
+      '|turn|4',
+    ]
+    const smack = [
+      '|move|p2b: Zapdos|Smack Down|p2a: Tyranitar',
+      '|-start|p2a: Tyranitar|Smack Down',
+    ]
+    const own = doublePlayed(...flown).commands.length
+    const { commands } = doublePlayed(...flown, ...smack)
+    expect(visible(commands.slice(own))).toEqual([])
+  })
+})

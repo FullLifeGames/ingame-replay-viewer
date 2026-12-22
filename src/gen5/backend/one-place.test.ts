@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ScriptEvent } from '../../script/events.ts'
-import { gen5ScriptOf } from '../../script/testing.ts'
+import { doublesScriptOf, gen5ScriptOf } from '../../script/testing.ts'
 import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 
@@ -28,8 +28,8 @@ const key = (event: { line: number; event?: string; kind: string }) =>
 
 /** The events of `lines` that stand in no block and in no row of the list, and are not one that the
  * game shows by itself (those before the first turn, a turn's line, a weather's turn). */
-function placeless(lines: readonly string[]): string[] {
-  const script = gen5ScriptOf(...lines)
+function placeless(lines: readonly string[], scriptOf = gen5ScriptOf): string[] {
+  const script = scriptOf(...lines)
   const replay = buildGen5Replay(script, NUMBERS, 'one-place')
   const inBlocks = new Set(replay.blocks.flatMap((block) => block.lines))
   const listed = new Set(replay.fallbacks.map((one) => ('event' in one ? key(one) : '')))
@@ -89,5 +89,54 @@ describe('a Perish Song faint at a turn’s end', () => {
     expect(zeros.map((zero) => blocks.find((block) => block.lines.includes(zero))?.lines)).toEqual(
       zeros.map((zero, i) => [zero, lines[i]]),
     )
+  })
+})
+
+// Scene: Skarmory holds Zapdos in the air and falls at the turn's end. Its faint frees Zapdos in the
+// game, and the log's `[interrupt]` line comes later among the turn's end lines (#225).
+describe('the end of a Sky Drop whose holder falls at a turn’s end', () => {
+  const catches = (holder: string) => [
+    `|move|${holder}|Sky Drop||[still]`,
+    `|-prepare|${holder}|Sky Drop|p2b: Zapdos`,
+  ]
+  const END = '|-end|p2b: Zapdos|Sky Drop|[interrupt]'
+  const fall = (holder: string, ...by: string[]) => [...by, `|faint|${holder}`]
+  const SKARMORY = 'p1b: Skarmory'
+  const PERISH = fall(SKARMORY, `|-start|${SKARMORY}|perish0`)
+  const POISON = fall(SKARMORY, `|-damage|${SKARMORY}|0 fnt|[from] psn`)
+  const turn = (...residual: string[]) => [
+    '|turn|1',
+    ...catches(SKARMORY),
+    '|',
+    ...residual,
+    '|upkeep',
+  ]
+
+  it.each([
+    ['Perish Song', PERISH],
+    ['poison', POISON],
+  ])('stands in a block after %s', (_, falls) => {
+    expect(placeless(turn(...falls, END), doublesScriptOf)).toEqual([])
+  })
+
+  // The first hold's end is left out here, so the second's is the only one in the log.
+  it('takes no later Sky Drop’s end for this one', () => {
+    const log = [
+      ...turn(...PERISH),
+      '|switch|p1b: Gengar|Gengar, M|100/100',
+      '|turn|2',
+      ...catches('p1a: Dugtrio'),
+      '|',
+      ...fall('p1a: Dugtrio', '|-damage|p1a: Dugtrio|0 fnt|[from] psn'),
+      END,
+      '|upkeep',
+    ]
+    const script = doublesScriptOf(...log)
+    const { blocks } = buildGen5Replay(script, NUMBERS, 'one-place')
+    const ends = script.events.flatMap((event) => (event.kind === 'effectEnd' ? [event.line] : []))
+    const first = script.events.find((event) => event.kind === 'faint')?.line ?? NaN
+    const faints = blocks.filter((block) => block.lines.includes(first))
+    expect(faints.flatMap((block) => block.lines)).not.toContain(ends[0])
+    expect(blocks.filter((block) => block.lines.includes(ends[0] ?? NaN))).toHaveLength(1)
   })
 })

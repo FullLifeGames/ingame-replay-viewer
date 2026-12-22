@@ -76,7 +76,7 @@ export interface BattleState {
   /** Follows a switch-in after the leads; throws by name where the game's party cannot. */
   sendIn(event: EventOf<'switchIn'>): SendIn
   /** The Pokémon that a two-turn move took out of sight (hidden.ts). */
-  readonly hidden: Pick<HiddenMons, 'has' | 'heldBy' | 'released'>
+  readonly hidden: Pick<HiddenMons, 'has' | 'heldBy' | 'isHeld' | 'released'>
   /** The foe in place that a move of `side`'s meets first: the first one with HP left, else the
    * one in the first place, which fell. */
   opposing(side: Side): PokemonRef

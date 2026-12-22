@@ -2,12 +2,13 @@
 // it (charge.ts). pokebw2's src/battle/btl_server_flow.c hides each with SC_SET_MON_VISIBLE and
 // shows it again however the charge ends:
 // - the release, and a turn on which the user could not act, a hit on itself in its confusion among
-//   them: ServerControl_Fight at the move's end (charge.ts, `brokenCharge`, `shownAfter`);
+//   them: ServerControl_Fight at the move's end (`chargeEnd` of charge.ts, `brokenCharge` and
+//   `shownAfter` here);
 // - Sky Drop's release: ServerControl_SkyDropCheckRelease shows the target and says that it is
 //   free, before the hit; the same once the user faints or leaves the field, through
 //   ServerControl_ClearMonDependentEffects;
 // - Gravity (BattleHandler_GravityCheck) and Smack Down (HandlerSmackDown), through
-//   ServerControl_HideTurnCancel.
+//   ServerControl_HideTurnCancel; Smack Down leaves a Sky Drop as it is.
 // A Pokémon that faints or leaves is shown by no command: the next send-in draws its own. So the
 // writer keeps who is hidden and who holds whom from the commands it sends, as turn-check.ts keeps
 // its counts, and the conditions behind them stay unsent (charge.ts). Where the user held a target,
@@ -22,6 +23,7 @@ import type { BattleState } from './battle-state.ts'
 import { CHARGE_STARTS, GEN5_CHARGE_LINES as LINES, SKY_DROP } from './charge-lines.ts'
 import { type EffectScene, message, type Sequences } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
+import { lineId } from './lines.ts'
 import { conditionCauseId, effectId } from './names.ts'
 import type { EventOf } from './rules.ts'
 
@@ -44,6 +46,8 @@ export interface HiddenMons {
   has(monId: number): boolean
   /** The Pokémon that `monId` holds in the air by Sky Drop. */
   heldBy(monId: number): number | undefined
+  /** Whether `monId` is held in the air by a Sky Drop. */
+  isHeld(monId: number): boolean
   /** Whether `monId`'s last hold by Sky Drop is over. */
   released(monId: number): boolean
   /** Follows the commands that one event writes. An event that hides two takes the second up with
@@ -75,6 +79,7 @@ export function hiddenMons(): HiddenMons {
   return {
     has: (monId) => hidden.has(monId),
     heldBy: (monId) => held.get(monId),
+    isHeld: (monId) => [...held.values()].includes(monId),
     released: (monId) => over.has(monId),
     follow(commands) {
       const taken: number[] = []
@@ -120,14 +125,25 @@ interface BreakScene extends HiddenScene {
   readonly at: number
 }
 
-/** Whether the last two-turn move of `who` before the event took it into the air, and not under the
- * ground or away. */
-function flies({ events, at }: Pick<BreakScene, 'events' | 'at'>, who: PokemonRef): boolean {
+/** The last two-turn move of `who` before the event, by @pkmn's Gen 5 move ID. */
+function chargedBy({ events, at }: Pick<BreakScene, 'events' | 'at'>, who: PokemonRef): string {
   const last = events
     .slice(0, at)
     .findLast((one) => one.kind === 'prepare' && sameRef(one.user, who))
-  const id = last?.kind === 'prepare' ? effectId('move', last.move) : undefined
-  return CHARGE_STARTS[id ?? '']?.hides === 'air'
+  return (last?.kind === 'prepare' ? effectId('move', last.move) : undefined) ?? ''
+}
+
+/** Whether the last two-turn move of `who` before the event took it into the air, and not under the
+ * ground or away. */
+const flies = (scene: Pick<BreakScene, 'events' | 'at'>, who: PokemonRef): boolean =>
+  CHARGE_STARTS[chargedBy(scene, who)]?.hides === 'air'
+
+/** Whether Smack Down brings `who` down: it is in the air by a charge of its own, and no Sky Drop
+ * holds it or is its own (HandlerSmackDown does nothing for either). */
+function smackedDown(scene: BreakScene, who: PokemonRef): boolean {
+  const monId = scene.state.inPlace(who)?.monId
+  if (monId === undefined || scene.state.hidden.isHeld(monId)) return false
+  return chargedBy(scene, who) !== SKY_DROP && flies(scene, who)
 }
 
 /** Whether `event` ends its Pokémon's charge with no line of its own for it: the hit on itself in
@@ -135,7 +151,7 @@ function flies({ events, at }: Pick<BreakScene, 'events' | 'at'>, who: PokemonRe
 function endsCharge(scene: BreakScene, event: ScriptEvent): event is Ending {
   if (event.kind === 'damage') return conditionCauseId(event.cause) === 'confusion'
   if (event.kind !== 'effectStart') return false
-  return effectId('move', event.effect.name) === 'smackdown' && flies(scene, event.who)
+  return effectId('move', event.effect.name) === 'smackdown' && smackedDown(scene, event.who)
 }
 type Ending = EventOf<'damage' | 'effectStart'>
 
@@ -180,6 +196,35 @@ function skyDropEnd(scene: EffectScene, event: EventOf<'effectEnd'>): ServerComm
   const monId = scene.state.monIdOf(event.who)
   if (scene.state.hidden.has(monId)) return grounded(scene, monId, true)
   return isFreedAlready(scene.state, event) ? [] : undefined
+}
+
+/** Where the freeing commands stand among the script's events. */
+interface FreedScene extends HiddenScene {
+  readonly state: Pick<BattleState, 'hidden' | 'monIdOf'>
+  readonly events: readonly ScriptEvent[]
+  readonly at: number
+  readonly residual: (line: number) => boolean
+}
+
+/** The line of the log's end of the Sky Drop that held `monId`, among the turn's end lines after
+ * the event at `at` and before any later catch. */
+function laterEnd({ state, events, at, residual }: FreedScene, monId: number): number[] {
+  const rest = events.slice(at + 1)
+  const over = rest.findIndex((one) => one.kind === 'turn' || one.kind === 'prepare')
+  const end = rest
+    .slice(0, over === -1 ? undefined : over)
+    .find((one) => isSkyDropEnd(one) && state.monIdOf(one.who) === monId)
+  return end && residual(end.line) ? [end.line] : []
+}
+
+/** The log lines that `commands` of the event at `at` show besides their own: the later end of each
+ * Sky Drop they free a target of. At a turn's end the log writes it after the faint that freed the
+ * target, as an action of its own that writes nothing (#225). */
+export function freedShows(scene: FreedScene, commands: readonly ServerCommand[]): number[] {
+  const freed = lineId(scene.numbers.text, LINES.freedFromSkyDrop)
+  return commands.flatMap((one) =>
+    'message' in one && one.message === freed ? laterEnd(scene, one.args[0] ?? NaN) : [],
+  )
 }
 
 /** The sequences of what brings a Pokémon down, by the kind of event they write. */

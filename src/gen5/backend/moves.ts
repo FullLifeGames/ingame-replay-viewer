@@ -28,7 +28,7 @@ import { perishShows, yawnShows } from './conditions.ts'
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { type Gen5Fallback, type HeldCause, unplayedFallbacks } from './fallbacks.ts'
-import { isFreedAlready, shownAfter } from './hidden.ts'
+import { freedShows, isFreedAlready, shownAfter } from './hidden.ts'
 import { gemOf, hitAwaited } from './hit-items.ts'
 import { type PlayedMove, sameRef, silentBar } from './hits.ts'
 import { isOpening, lookOf, openingCommands } from './move-open.ts'
@@ -266,6 +266,7 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
     ...spreadShows(place.played.move?.spread, event),
     ...yawnShows(events, place.at),
     ...perishShows(events, place.at),
+    ...freedShows({ ...scene, events, at: place.at }, commands),
   ]
   return shows.length > 0 && commands.length > 0 ? { line, commands, shows } : { line, commands }
 }
