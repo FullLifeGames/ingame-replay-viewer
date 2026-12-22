@@ -20,6 +20,7 @@ export default defineConfig({
         'src/web/replay-view.ts',
         'src/web/wasm/main.ts',
         'src/web/wasm/view.ts',
+        'src/web/wasm/turn-view.ts',
         'src/web/wasm/run.ts',
         'src/web/wasm/worker.ts',
         'src/web/wasm/audio-worklet.ts',

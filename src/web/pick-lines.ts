@@ -18,6 +18,11 @@ export interface PickView {
   readonly status: (line: string) => void
   /** The sentence a page without a panel adds to a pick's line (#216); the viewer leaves it out. */
   readonly ratingsNote?: (summary: ReplaySummary) => string
+  /**
+   * Puts a pick's turn into the page's turn field (#217) and gives the line that says so, if the
+   * pick has one; only the viewer has the field.
+   */
+  readonly turnLine?: (summary: ReplaySummary) => string | undefined
   /** A visitor line with its words under "Details" and its report link. */
   readonly visitorLine: (shown: VisitorLine) => void
 }
@@ -41,6 +46,10 @@ const heldPick = (view: PickView, flow: PickFlow): string | undefined =>
   flow.dumpReady?.() === true ? view.shownReplay()?.label : undefined
 
 export type Then = (summary: ReplaySummary) => void
+
+/** The line that asks for Start: the turn's, for a pick with one, else the pick's. */
+const askLine = (view: PickView, summary: ReplaySummary): string =>
+  view.turnLine?.(summary) ?? pickedLine(summary.label, view.ratingsNote?.(summary))
 
 /**
  * Shows the list of a pick, a Load or a file once it settles, then runs `then`. A failure becomes
@@ -70,7 +79,7 @@ export function showPick(
 export const pickedFrom =
   (view: PickView): Then =>
   (summary) => {
-    view.status(pickedLine(summary.label, view.ratingsNote?.(summary)))
+    view.status(askLine(view, summary))
   }
 
 /** After a Load or a file: no test replay is picked, and the page asks for Start. */
@@ -78,5 +87,5 @@ export const loadedFrom =
   (view: PickView): Then =>
   (summary) => {
     view.testReplay.selectedIndex = -1
-    view.status(pickedLine(summary.label, view.ratingsNote?.(summary)))
+    view.status(askLine(view, summary))
   }

@@ -274,3 +274,19 @@ describe('the licence page', () => {
     expect(LICENCES).not.toMatch(/localhost|devbox|tailscale|\/home\/|npm run|README/i)
   })
 })
+
+// #217: the viewer's row for a turn. It rests until a replay is shown.
+describe('the turn row of the viewer', () => {
+  it('holds a labelled field and real buttons in a named form, below the buttons', () => {
+    const viewer = FOUND[`./${VIEWER}`] ?? ''
+    const row = /<form id="turn-form" aria-label="Jump to a turn">([\s\S]*?)<\/form>/.exec(viewer)
+    expect(row?.[1]?.replace(/\s+/g, ' ').trim()).toBe(
+      '<button id="previous-turn" type="button" disabled>Previous turn</button> ' +
+        '<label for="turn">Turn</label> <input id="turn" type="number" min="0" step="1" disabled /> ' +
+        '<button id="go" type="submit" disabled>Go</button> ' +
+        '<button id="next-turn" type="button" disabled>Next turn</button>',
+    )
+    expect(viewer.indexOf('id="turn-form"')).toBeGreaterThan(viewer.indexOf('id="flip"'))
+    expect(viewer.indexOf('id="turn-form"')).toBeLessThan(viewer.indexOf('id="status"'))
+  })
+})
