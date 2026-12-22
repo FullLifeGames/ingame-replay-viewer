@@ -240,9 +240,7 @@ export function dragLookDetail(move: string | undefined): string {
  * plays its kind but not this event; `calledMove`, the move line of a move another move called;
  * the rest, the move it belongs to waits whole. */
 export type UnplayedWhy =
-  'kind' | 'noWay' | 'called' | 'calledMove' | 'repeat' | 'hits' | 'charge' | 'look' | 'doll'
-
-const SUBSTITUTE = 'substitute'
+  'kind' | 'noWay' | 'called' | 'calledMove' | 'repeat' | 'hits' | 'charge' | 'look'
 
 /** The words before the caller's name: the move itself, or a line that belongs to it. */
 const CALLED_WORDS = {
@@ -257,7 +255,6 @@ const UNPLAYED_WORDS = {
   hits: 'part of a move that hits more than once',
   charge: 'part of a move that spends a turn charging',
   look: 'part of a move whose look comes on a line of its own',
-  doll: `part of a move that can hit several Pokémon, one of them behind a ${Dex.moves.get(SUBSTITUTE).name}`,
 } as const satisfies Record<Exclude<UnplayedWhy, keyof typeof CALLED_WORDS>, string>
 
 /**

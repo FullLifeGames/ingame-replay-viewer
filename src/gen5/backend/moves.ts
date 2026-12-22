@@ -40,7 +40,7 @@ import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
 import type { PartyStart } from './slots.ts'
 import { substituteShows } from './substitute.ts'
-import { hitsDoll, spreadCommands, spreadOf, spreadShows } from './spread.ts'
+import { spreadCommands, spreadHitCommands, spreadOf, spreadShows } from './spread.ts'
 import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
 import { type TurnCounts, turnCounts, turnEnds } from './turn-check.ts'
@@ -112,7 +112,6 @@ function heldCause(action: Action, charge: Charge | undefined): HeldCause | unde
   const kinds = new Set(action.map((event) => event.kind))
   const [first] = action
   if (kinds.has('hitCount') && multiHitOf(action) === undefined) return 'several hits'
-  if (hitsDoll(action)) return 'a doll among the targets'
   if (first?.kind === 'move' && isHeldCall(first)) return 'a called move'
   if (charge !== undefined) return undefined
   if (kinds.has('prepare')) return 'a charge turn'
@@ -169,19 +168,18 @@ const isWrittenElsewhere = (played: Played, event: ScriptEvent): boolean =>
   isWrittenByHit(played, event) ||
   (event.kind === 'anim' && played.charge !== undefined && gemOf(played.action) !== undefined)
 
-/** The commands of a move's opening (move-open.ts), an effect or a hit
- * (effects.ts, hits.ts), or undefined. The effects come first: a Substitute's start wrote its HP
- * drop, which no hit may play again. */
+/** The commands of a move's opening (move-open.ts), a spread move's hit (spread.ts), an effect or
+ * a hit (effects.ts, hits.ts), or undefined. The effects come before a single hit: a Substitute's
+ * start wrote its HP drop, which no hit may play again. */
 function playedCommands(scene: Scene, { played, index, at }: Place, event: ScriptEvent) {
   const { action, move, charge } = played
   if (isWrittenElsewhere(played, event)) return []
   if (isOpening(action, event)) {
     return move && openingCommands({ ...scene, action }, { action, move, charge }, event)
   }
-  const effect = { ...scene, events: scene.script.events, action, index, at }
+  const full = { ...scene, events: scene.script.events, action, index, at, move }
   return (
-    effectCommands(effect, event) ??
-    spreadCommands({ state: scene.state, numbers: scene.numbers, action, move }, event)
+    spreadHitCommands(full, event) ?? effectCommands(full, event) ?? spreadCommands(full, event)
   )
 }
 
