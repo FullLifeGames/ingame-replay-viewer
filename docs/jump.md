@@ -1,0 +1,43 @@
+# The jump to a turn
+
+The viewer starts a replay at any of its turns (#217): the turn field with Go or Enter, Previous turn and Next turn, a link with `?turn=` or `?t=`, and "Watch from the other side", which keeps the turn. A turn of 0 is the beginning. A turn past the end gets a line that names the last turn, and the game plays on. The emulator page has no jump, because mGBA gives the page no way to read the turn.
+
+## How it works
+
+The page builds a second instruction stream from the bytes of the whole replay's stream (`src/gen3/jump/`). Its trainers, parties and every instruction from turn N on are those of the whole stream. The instructions before turn N give way to a catch-up, which sets the state of the battle at that turn:
+
+- the intro, the held items and the weather;
+- the Pokémon on the field, after the entries that benched Pokémon need for a Mega Evolution, a Terastallization or a lasting form change;
+- statuses, the terrain, abilities, stat stages, copies by Transform, the Substitute and its doll, and a Pokémon hidden in the air or underground;
+- a wait of 128 frames, in which the last cry ends, and the last line of the text box.
+
+`catch-up.ts` holds the order and the reason for each place in it. The stream needs no C of its own, so the format and the ROM stay as they were.
+
+The game plays the catch-up as fast as it can. The worker hands on no frame and no sound meanwhile (`src/web/wasm/opening.ts`), and the page keeps the last picture and shows "Going to turn N" on the panel. With the first frame of the turn the clock starts at the chosen speed. A jump during a pause shows that frame and stays paused. After 7,200 frames without the turn the worker shows its frames again, so a stall in a catch-up shows.
+
+## What does not come back, or looks different
+
+- The HP of a benched Pokémon. Nothing on screen shows it, and its next entry brings its own.
+- The Mega Evolution, the Terastallization and the lasting form of a benched Pokémon that never enters again.
+- A copy by Transform whose target has left takes the colours and the gender of the Pokémon that copies. A shiny Ditto stays shiny, a shiny target copied by another Ditto shows as not shiny, and a species with a picture per gender or a spot pattern of its own can look different.
+- A Pokémon that Terastallizes behind its Substitute leaves the doll white in the whole replay until its next move. The jump shows the doll in its own colours.
+- The battle music starts at another place, and an animation with random parts can look slightly different.
+- The low-HP beep can start again where a near Pokémon enters in the red, though the whole replay is past it.
+- The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
+- In `gen8randombattle-2720945002` at turn 13 the jump shows Carbink 1 pixel to the right and 5 lower than the whole replay, where an animation of turn 12 leaves it too high.
+
+## Comparing a jump with the whole replay
+
+`npm run wasm:jump -- <battle>[:<turn>,<turn>...]...` plays a battle whole in the WebAssembly build and then, in a fresh module for each turn, the stream that opens there (`scripts/wasm-jump.ts`). It needs the outputs of `npm run wasm:build`. A battle is the ID of a test replay, or `hand` or `hand-double`, two hand-made battles that hold what no test replay has at the start of a turn. Without turns it takes every turn.
+
+A turn passes when its first frame and the first frame of the next turn are equal to the pixel, when each instruction takes about as many frames, when the party's values that show are equal and when the catch-up leaves no cry or sound effect behind. The pictures of a turn that fails go to `build/wasm/jump/`, outside the repository.
+
+The tool lists the differences it knows: those of the hand-made battles in `scripts/wasm-jump-hand.ts` and those of the test replays in `KNOWN_IN_REPLAYS` in `scripts/wasm-jump-plan.ts`. A listed turn does not fail the run while it differs, and fails it once it is equal, so the list stays true.
+
+The unit specs compare the state of the battle instead: `every-turn.test.ts` opens every turn of every Emerald test replay from both sides.
+
+## Measured times
+
+On the build machine, the comparison played 108 turns of six test replays and the two hand-made battles. At the turn's first frame and at the next turn's, 103 were equal and 5 had a known difference; none failed. A jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
+
+In the browser, turn 40 of `smogtours-gen3ou-994086` showed its first frame 2.0 s after the press. The last picture stayed until then, and the game wrote no sample.

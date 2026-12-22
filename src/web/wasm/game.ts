@@ -13,8 +13,9 @@ import { widenFrame } from './frame.ts'
 import { backBuffer, frameBuffer, publishFrame, waitUntilUnread } from './frame-swap.ts'
 import { writeKeyInput } from './keys.ts'
 import type { LiveSide } from './live-channel.ts'
+import { openingGate } from './opening.ts'
 import { readProgress, type ProgressLayout } from './progress.ts'
-import { heldKeys, type SharedBuffers, waitForTick, writeStatus } from './protocol.ts'
+import { heldKeys, type SharedBuffers, waitForTick, writeOpening, writeStatus } from './protocol.ts'
 
 /** What a host uses of the module that build/wasm/irv-emerald.js instantiates. */
 export interface GameModule {
@@ -87,7 +88,8 @@ export function writeStream(
  * until the page allows the frame. After the wait the key word goes into KEYINPUT (keys.ts), so the
  * next frame reads the keys the page holds; at 0 that is the value the module starts with. A live
  * battle's channel (live-channel.ts) mirrors the live block before the wait and hands on the new
- * parts and the close word after it.
+ * parts and the close word after it. While a jump opens (opening.ts), a frame is neither counted
+ * nor handed on, only its progress is, and nothing is waited for.
  */
 export function frameHandler(
   game: () => GameModule,
@@ -96,15 +98,24 @@ export function frameHandler(
   live?: LiveSide,
 ): (pixels: number) => void {
   const control = new Int32Array(buffers.control)
+  const hides = openingGate(control)
   let frame = 0
   return (pixels) => {
     const module = game()
+    const progress = readProgress(module.HEAPU8, module._IrvWasm_Progress(), layout)
+    // A frame out of sight tells its progress alone, for a catch-up that traps.
+    if (hides(progress)) {
+      writeStatus(control, 0, progress)
+      return
+    }
     frame++
     const back = backBuffer(control)
     waitUntilUnread(control, back)
     widenFrame(module.HEAPU16, pixels >> 1, frameBuffer(buffers.frames, back), 4)
     publishFrame(control, back)
-    writeStatus(control, frame, readProgress(module.HEAPU8, module._IrvWasm_Progress(), layout))
+    writeStatus(control, frame, progress)
+    // After the frame: the page that sees the word at 0 finds frame 1 there.
+    writeOpening(control, 0)
     live?.beforeTick(module)
     waitForTick(control, frame)
     writeKeyInput(module.HEAPU16, heldKeys(control))

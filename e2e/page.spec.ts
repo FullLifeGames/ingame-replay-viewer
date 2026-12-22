@@ -67,7 +67,7 @@ function snapshotLength(): number {
 test('the page is cross-origin isolated and offers 994052 first', async ({ page }) => {
   await page.goto(EMULATOR)
   expect(await page.evaluate('[isSecureContext, crossOriginIsolated]')).toEqual([true, true])
-  await expect(page.getByRole('link', { name: 'viewer' })).toHaveAttribute('href', './')
+  await expect(page.getByRole('link', { name: 'viewer' }).first()).toHaveAttribute('href', './')
   await expect(page.getByRole('status')).toHaveText(/Pick your US Emerald dump/)
   await expect(page.getByLabel('Your US Emerald (stays in this tab)')).toBeEnabled()
   await expect(page.getByLabel('Example replay')).toHaveValue(FIRST)

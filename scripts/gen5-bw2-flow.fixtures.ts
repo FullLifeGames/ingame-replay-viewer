@@ -264,6 +264,10 @@ void ServerDisplay_Confused(BtlServerFlow *flow, BattleMon *mon) {
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 97, GetMonID(mon), SC_MSG_ARG_END);
 }
 
+void ServerControl_CheckConfusion(BtlServerFlow *flow, BattleMon *mon) {
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 148, GetMonID(mon), SC_MSG_ARG_END);
+}
+
 void ServerControl_RemoveNoEffectTargets(BtlServerFlow *flow, BattleMon *mon) {
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 17, GetMonID(target), SC_MSG_ARG_END);
 }
@@ -292,6 +296,14 @@ u16 ServerControl_DamageSubstitute(BtlServerFlow *flow, BattleMon *target, u16 d
     ServerDisplay_EffectivenessMessageMulti(flow, 1, &effectiveness, &target, FALSE);
     ServerDisplay_SkyDropTargetAppear(flow, target, 8);
     return damage;
+}
+
+void ServerControl_SkyDropCheckRelease(BtlServerFlow *flow, BattleMon *mon, BOOL flag) {
+    ServerDisplay_SkyDropTargetAppear(flow, target, 166);
+}
+
+u8 BattleHandler_GravityCheck(BtlServerFlow *handler, BattleHandlerGravityCheckParam *param) {
+    BtlServerCmdQueue_PutMsg(handler->queue, SC_MSG_SET, 167, monIds[i], SC_MSG_ARG_END);
 }
 `,
   ...HANDLER_INPUT,

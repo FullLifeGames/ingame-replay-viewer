@@ -6,10 +6,11 @@ import type { Move } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
-import type { BattleNumbers, TextNumbers } from '../bw2-numbers.ts'
+import type { BattleNumbers, PkmNumbers, TextNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, SendIn } from './battle-state.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
+import { freeHeld } from './hidden.ts'
 import { causeId, constantMatches } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { refKey } from './slots.ts'
@@ -31,6 +32,7 @@ export interface SwitchScene {
     readonly flow: FlowNumbers
     readonly effects: Pick<EffectNumbers, 'conditionValues' | 'trappingMoves'>
     readonly battle: Pick<BattleNumbers, 'constants'>
+    readonly pkm: Pick<PkmNumbers, 'items'>
   }
   readonly turn: number
   readonly lastMove: EventOf<'move'> | undefined
@@ -69,12 +71,14 @@ export function switchOutShows(events: readonly ScriptEvent[], at: number): numb
 
 /** ServerControl_SwitchOutCore: SC_RECALL at the Pokémon's position with the caller's effect,
  * Natural Cure's two ops when the log cures it as it leaves, ServerControl_ClearMonDependentEffects'
- * two ops where it holds a trap of ours (traps.ts, #195), then SC_OP_CLEAR_FOR_SWITCH. */
+ * release of the target its Sky Drop held (hidden.ts, #225) and two ops where it holds a trap of
+ * ours (traps.ts, #195), then SC_OP_CLEAR_FOR_SWITCH. */
 export function switchOutCore(scene: SwitchScene, out: Out, effect: number): ServerCommand[] {
   const cured = switchOutCure(scene.events, scene.at) !== undefined
   return [
     { command: 'SC_RECALL', args: [out.pos, effect] },
     ...(cured ? cureOps(scene, out.monId) : []),
+    ...freeHeld(scene, out.monId),
     ...switchOutClear(scene, out),
     { command: 'SC_OP_CLEAR_FOR_SWITCH', args: [out.monId] },
   ]

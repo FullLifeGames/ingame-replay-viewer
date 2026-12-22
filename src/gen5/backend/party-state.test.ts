@@ -5,6 +5,7 @@ import { logLine } from '../../script/lines.ts'
 import { DOUBLES_NEXT, doublesScriptOf, refIn } from '../../script/testing.ts'
 import { writeScript } from './moves.ts'
 import { partyState } from './party-state.ts'
+import { buildGen5Replay } from './replay.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 import { partyOrder } from './slots.ts'
 
@@ -158,6 +159,25 @@ describe('a send-in of a double whose Pokémon the game holds at the other place
     expect(() => party.sendIn({ ...right, who: dugtrio })).toThrow(
       new Error(
         `${logLine(NEXT_D)}: the log sends in Dugtrio, which the game holds in place beside it`,
+      ),
+    )
+  })
+})
+
+// Scene: Dugtrio's U-turn brings in a Skarmory while Skarmory stands at the right, as a disguised
+// Zoroark beside its copy logs it. The script holds both lines to one team member, and the game has
+// that one in place (#225).
+describe('a U-turn that brings in the Pokémon at the other place', () => {
+  it('refuses it by line and species', () => {
+    const script = doublesScriptOf(
+      '|turn|1',
+      '|move|p1a: Dugtrio|U-turn|p2a: Tyranitar',
+      '|-damage|p2a: Tyranitar|90/100',
+      '|switch|p1a: Skarmory|Skarmory, M|100/100|[from] U-turn',
+    )
+    expect(() => buildGen5Replay(script, REPLAY_NUMBERS, 'alike')).toThrow(
+      new Error(
+        `${logLine(NEXT_D + 2)}: the log sends in Skarmory, which the game holds in place beside it`,
       ),
     )
   })

@@ -53,12 +53,11 @@ describe('a move that plays', () => {
     ).toEqual(['SC_MOVE_MSG 10', 'SC_MSG_SET 40'])
   })
 
-  // Showdown logs Detect's block as Protect's. Protect's block plays its line (#109); the guards'
-  // lines are listed as unplayed.
+  // Showdown logs Detect's block as Protect's. Each block plays its line (#109, #225).
   it.each([
     ['Protect', ['SC_MOVE_MSG 10', 'SC_MSG_SET 40']],
-    ['Quick Guard', ['SC_MOVE_MSG 10']],
-    ['Wide Guard', ['SC_MOVE_MSG 10']],
+    ['Quick Guard', ['SC_MOVE_MSG 10', 'SC_MSG_SET 40']],
+    ['Wide Guard', ['SC_MOVE_MSG 10', 'SC_MSG_SET 40']],
   ])('leaves the animation out when %s blocks the move', (protection, commands) => {
     expect(
       written(
@@ -94,7 +93,8 @@ describe('a move that plays', () => {
 
 // Scene: a move called by another and a multi-hit move with an item's event between its hits
 // wait whole as unplayed; the bars of the hits still move, and the item's event plays by its
-// module. A charge turn and a look of its own wait the same way (charge.test.ts).
+// module. A charge that a Power Herb skips and a look of its own wait the same way
+// (charge.test.ts).
 describe('an action that waits whole', () => {
   it('lists a called move and its hit as unplayed, and moves the bar silently', () => {
     expect(

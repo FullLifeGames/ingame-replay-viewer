@@ -51,11 +51,28 @@ export interface ReplayLink {
   readonly url: string
   /** The player on the near side: player 2 for a link with `?p2`. */
   readonly near: Player
+  /** The turn of a link with `?turn=` or `?t=` (#217), 1 or more; absent for the start. */
+  readonly turn?: number
 }
 
 /** The query of an ID or a link: what stands after the first `?` and before any `#`. */
 const queryOf = (text: string): URLSearchParams =>
   new URLSearchParams(/^[^?#]*\?([^#]*)/.exec(text)?.[1])
+
+/**
+ * The turn in a text, as Showdown's replay page reads it: its leading digits, a negative number
+ * as 0; undefined for a text that starts with no number.
+ */
+export function turnOfText(text: string): number | undefined {
+  const turn = Number.parseInt(text, 10)
+  return Number.isNaN(turn) ? undefined : Math.max(0, turn)
+}
+
+/** A link's turn: `turn`, else `t`. */
+function turnOfLink(query: URLSearchParams): number {
+  const text = [query.get('turn'), query.get('t')].find(Boolean)
+  return turnOfText(text ?? '') ?? 0
+}
 
 export function replayLink(input: string): ReplayLink {
   const text = input.trim()
@@ -63,5 +80,8 @@ export function replayLink(input: string): ReplayLink {
     throw new ReplayInputError(`No replay given: ${ASK}`)
   }
   const url = `https://${REPLAY_HOST}/${idOf(text)}.json`
-  return { url, near: queryOf(text).has('p2') ? 'p2' : 'p1' }
+  const query = queryOf(text)
+  const near = query.has('p2') ? 'p2' : 'p1'
+  const turn = turnOfLink(query)
+  return turn === 0 ? { url, near } : { url, near, turn }
 }

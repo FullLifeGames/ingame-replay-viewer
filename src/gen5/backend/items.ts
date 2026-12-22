@@ -1,14 +1,15 @@
 // The server's sequences of a held item (#109, lane plan D12; #141): the items that restore HP at a
 // pinch (#202), a Custap Berry eaten, Life Orb's recoil, Rocky Helmet's hit, Black Sludge's heal,
 // an Air Balloon's line as its holder comes in and its pop, the item Knock Off takes, and a Red
-// Card held up (#159), each in the order pokebw2's src/battle/btl_server_flow.c and
-// src/battle/handler/item_handlers.c put it into the queue. Leftovers stays with hits.ts. A berry
-// eaten is two lines in the log: the `[eat]` line writes SC_USE_HELD_ITEM, which
-// ServerControl_UseHeldItem reserves before the handler runs, and the heal or the `[consumed]` line
-// after it writes the handler's commands and the item's change. ServerControl_ChangeHeldItem also
-// sets a condition flag (scPut_SetContFlag) as an item goes, and a turn flag
-// (ServerDisplay_SetTurnFlag) as one is consumed; the client's view never reads either, so the
-// sequences leave both out (D8). Pure: every number of the game comes in from build/gen5/bw2.json.
+// Card held up (#159), and the berry that Bug Bite or Pluck takes (#225), each in the order
+// pokebw2's src/battle/btl_server_flow.c and src/battle/handler/item_handlers.c put it into the
+// queue. Leftovers stays with hits.ts. A berry eaten is two lines in the log: the `[eat]` line
+// writes SC_USE_HELD_ITEM, which ServerControl_UseHeldItem reserves before the handler runs, and
+// the heal or the `[consumed]` line after it writes the handler's commands and the item's change.
+// ServerControl_ChangeHeldItem also sets a condition flag (scPut_SetContFlag) as an item goes, and
+// a turn flag (ServerDisplay_SetTurnFlag) as one is consumed; the client's view never reads either,
+// so the sequences leave both out (D8). Pure: every number of the game comes in from
+// build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
@@ -23,10 +24,11 @@ import {
   type Sequences,
   simpleHp,
 } from './effect-scene.ts'
+import { ejectUse, isEjectUse } from './eject-button.ts'
 import { itemGone } from './held-item.ts'
 import { sameRef } from './hits.ts'
 import type { Gen5Line } from './lines.ts'
-import { causeId, effectId, gen5Item } from './names.ts'
+import { causeId, conditionCauseId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { raiseOps } from './stats.ts'
 
@@ -46,8 +48,8 @@ const HP_ITEMS: Readonly<Partial<Record<string, Gen5Line>>> = {
   iapapaberry: LINES.pinchBerry,
 }
 
-/** The berries that cure a status through CommonUseForStatus (status.ts), by @pkmn's Gen 5 item
- * ID. */
+/** The berries that cure a status or confusion through CommonUseForStatus (status.ts), by @pkmn's
+ * Gen 5 item ID. */
 export const STATUS_BERRIES: ReadonlySet<string> = new Set([
   'lumberry',
   'cheriberry',
@@ -55,7 +57,15 @@ export const STATUS_BERRIES: ReadonlySet<string> = new Set([
   'pechaberry',
   'rawstberry',
   'aspearberry',
+  'persimberry',
 ])
+
+/** The berries of STATUS_BERRIES that end confusion, by @pkmn's Gen 5 item ID. */
+export const CONFUSION_BERRIES: ReadonlySet<string> = new Set(['lumberry', 'persimberry'])
+
+/** The moves whose handler takes the target's berry and has the user eat it (HandlerPluck), by
+ * @pkmn's Gen 5 move ID. */
+export const PLUCK_MOVES: ReadonlySet<string> = new Set(['bugbite', 'pluck'])
 
 /** The berries whose use has a sequence here or in status.ts, Berry Juice with them, by @pkmn's
  * Gen 5 item ID. */
@@ -90,6 +100,45 @@ function knockedOff(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace)
   if (!knockOff || !known || attacker === undefined) return undefined
   const args = [attacker.monId, who.monId, gen5Item(event.item)]
   return [message(scene, LINES.knockedOff, args), ...itemGone(scene, who.monId)]
+}
+
+/** Whether `event` is the line of a berry taken to be eaten by another Pokémon. */
+const isStolen = (event: EventOf<'itemEnd'>): boolean => event.cause?.name === 'stealeat'
+
+/** Whether `event` is the eater `who` using the berry `item`: its heal or its raise by it, or for a
+ * berry that cures, a cure of its status or the end of its confusion. */
+function isUseOf(event: ScriptEvent | undefined, who: PokemonRef, item: string): boolean {
+  if (event === undefined || !('who' in event) || !sameRef(event.who, who)) return false
+  if (event.kind === 'heal' || event.kind === 'statChange') {
+    return causeId('item', event.cause) === item
+  }
+  if (!STATUS_BERRIES.has(item)) return false
+  if (event.kind === 'cureStatus') return true
+  return event.kind === 'effectEnd' && conditionCauseId(event.effect) === 'confusion'
+}
+
+/** The eater of the berry `event` takes: its `[of]`, in place, when a move of PLUCK_MOVES opens
+ * the action. */
+function plucker({ action, state }: EffectScene, event: EventOf<'itemEnd'>) {
+  const [move] = action
+  const id = move?.kind === 'move' ? effectId('move', move.move) : undefined
+  const at = event.source && state.inPlace(event.source)
+  return PLUCK_MOVES.has(id ?? '') && event.source && at ? { ref: event.source, at } : undefined
+}
+
+/** HandlerPluck through BattleHandler_SetItem: the line with the user and the berry, and the
+ * target's item to none. BattleHandler_ForceUseItem then shows the user's use of it, where the
+ * berry does something for the user, before its effect. The user's own item stays. */
+function stolenBerry(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
+  const item = effectId('item', event.item)
+  const eater = plucker(scene, event)
+  if (item === undefined || eater === undefined) return undefined
+  const uses = isUseOf(scene.events[scene.at + 1], eater.ref, item)
+  return [
+    message(scene, LINES.stoleBerry, [eater.at.monId, gen5Item(event.item)]),
+    ...itemGone(scene, who.monId),
+    ...(uses ? [{ command: 'SC_USE_HELD_ITEM', args: [eater.at.monId] }] : []),
+  ]
 }
 
 /** Whether `event` is a Red Card's end. */
@@ -129,8 +178,10 @@ export const isHpItem = (event: ScriptEvent): event is EventOf<'itemEnd' | 'heal
  * - an item of BERRIES eaten: SC_USE_HELD_ITEM, reserved by ServerControl_UseHeldItem;
  * - an Air Balloon popped (HandlerAirBalloonDamageReaction through BattleHandler_SetItem): the
  *   line, then the item to none;
+ * - a berry taken by Bug Bite or Pluck (`stolenBerry`);
  * - Knock Off's (`knockedOff`);
- * - a Red Card's (`redCard`). */
+ * - a Red Card's (`redCard`);
+ * - an Eject Button's use (eject-button.ts). */
 function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[] | undefined {
   const who = scene.state.inPlace(event.who)
   if (who === undefined || event.silent === true) return undefined
@@ -138,22 +189,45 @@ function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[]
   if (isEaten(event)) {
     return BERRIES.has(item) ? [{ command: 'SC_USE_HELD_ITEM', args: [who.monId] }] : undefined
   }
+  if (isStolen(event)) return stolenBerry(scene, event, who)
   if (event.cause !== undefined) return knockedOff(scene, event, who)
+  return usedUp(scene, event, who)
+}
+
+/** An item's end that its holder's own reaction brings: a Red Card's, an Eject Button's or an Air
+ * Balloon's. */
+function usedUp(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
   if (isRedCard(event)) return redCard(scene, event, who)
+  if (isEjectUse(event)) return ejectUse(scene, who)
   if (!isBalloonPop(event)) return undefined
   return [message(scene, LINES.airBalloonPopped, [who.monId]), ...itemGone(scene, who.monId)]
 }
 
+/** The heal by a pinch berry that its eater dislikes, when the event at `at` is the confusion it
+ * brings: CommonPinchBerry's line, then BattleHandler_AddCondition, and only then is the berry
+ * used up (#225). */
+export function confusingHeal(
+  events: readonly ScriptEvent[],
+  at: number,
+): EventOf<'heal'> | undefined {
+  const [heal, start] = [events[at - 1], events[at]]
+  if (heal?.kind !== 'heal' || start?.kind !== 'effectStart') return undefined
+  const pinch = hpLine(causeId('item', heal.cause)) === LINES.pinchBerry
+  const own = start.cause === undefined && start.fatigue !== true && sameRef(heal.who, start.who)
+  return pinch && own && conditionCauseId(start.effect) === 'confusion' ? heal : undefined
+}
+
 /** The heal of an item of HP_ITEMS through BattleHandler_RecoverHP: ServerControl_RecoverHPCore's
  * effect, HP and gauge, the handler's line, then the Pokémon's own item used up; a berry that Pluck
- * or Bug Bite took leaves the eater's item as it is (#162). The confusion of a berry its eater
- * dislikes stands on the log's next line. */
+ * or Bug Bite took leaves the eater's item as it is (#162). Where its eater dislikes it, the
+ * confusion on the log's next line uses the item up (`confusingHeal`). */
 function restoredHp(scene: EffectScene, event: EventOf<'heal'>, who: InPlace, line: Gen5Line) {
   const berry = gen5Item(event.cause?.name ?? '')
+  const waits = confusingHeal(scene.events, scene.at + 1) === event
   return [
     ...recoverHp(scene, event.who, event.hp, who),
     message(scene, line, [who.monId, berry]),
-    ...(eatenBefore(scene, event.who) ? itemGone(scene, who.monId, berry) : []),
+    ...(eatenBefore(scene, event.who) && !waits ? itemGone(scene, who.monId, berry) : []),
   ]
 }
 
@@ -215,6 +289,19 @@ export function eatenBefore(
   const end = events[at - 1]
   if (end?.kind !== 'itemEnd' || !isEaten(end)) return undefined
   return sameRef(end.who, who) ? end : undefined
+}
+
+/** The berry that `who` ate on the line before `at`: its own, or one that Bug Bite or Pluck took
+ * for it, which is none of its items. */
+export function berryBefore(
+  scene: Pick<EffectScene, 'events' | 'at'>,
+  who: PokemonRef,
+): { readonly item: string; readonly own: boolean } | undefined {
+  const own = eatenBefore(scene, who)
+  if (own !== undefined) return { item: own.item, own: true }
+  const end = scene.events[scene.at - 1]
+  if (end?.kind !== 'itemEnd' || !isStolen(end)) return undefined
+  return end.source && sameRef(end.source, who) ? { item: end.item, own: false } : undefined
 }
 
 /** A raise by a berry of STAT_BERRIES (BattleHandler_StatChange): ServerDisplay_StatChange's ops

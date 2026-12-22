@@ -17,13 +17,18 @@
 // - Knock Off's hit on Sticky Hold, which is no no-effect: the hit plays, and
 //   HandlerStickyHoldReaction (BTL_EVENT_ITEM_SET_FAILED) sets the line that the item cannot be
 //   stolen inside the pop-up.
-// HandlerTelepathy takes out only an ally's damaging move (IsAllyMonID, and monId != attackerId),
-// which a single battle never has, so it needs no sequence. Pure: every number of the game comes
-// in from build/gen5/bw2.json.
+// - Telepathy (HandlerTelepathy, #225): an ally's damaging move, which only a battle of more than
+//   one Pokémon a side has, meets a BTL_HANDLER_MESSAGE with the pop-up and the holder's line.
+// Lightning Rod and Storm Drain also draw a move to their holder (#225). HandlerLightningRodStart,
+// which serves both, says so inside the pop-up (BTL_EVENT_MOVE_EXECUTE_START), after the move's
+// line and before any target is taken out; the log's line of the draw stands between the move and
+// what it meets, so the readers of that event skip it. Pure: every number of the game comes in
+// from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { Effect, PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
+import { GEN5_DOUBLES_LINES } from './doubles-lines.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { type EffectScene, inPopup, message, recoverHp, type Sequences } from './effect-scene.ts'
 import { sameRef } from './hits.ts'
@@ -35,6 +40,21 @@ import { STAT_SEQUENCES } from './stats.ts'
 const abilityOf = (effect: Effect | undefined) =>
   effect?.kind === 'ability' ? effect.name : undefined
 
+/** The abilities that draw a move to their holder, by @pkmn's ability ID. */
+export const DRAWS: ReadonlySet<string> = new Set(['lightningrod', 'stormdrain'])
+
+/** Whether `event` is the line of a holder of DRAWS that drew a move. */
+const isDraw = (event: ScriptEvent | undefined): event is EventOf<'effectActivate'> =>
+  event?.kind === 'effectActivate' && DRAWS.has(effectId('ability', abilityOf(event.effect)) ?? '')
+
+/** The event that the move opening `action` meets first: the one after its line, or after the line
+ * of a holder that drew it. */
+export const metFirst = (action: readonly ScriptEvent[]): ScriptEvent | undefined =>
+  action[isDraw(action[1]) ? 2 : 1]
+
+/** Whether `ability` is Telepathy. */
+const isTelepathy = (ability: string | undefined) => effectId('ability', ability) === 'telepathy'
+
 /** An event that names an ability of `who` taking a move in. */
 interface Taking {
   readonly who: PokemonRef
@@ -42,7 +62,8 @@ interface Taking {
 }
 
 /** The ability an event names as one that takes a move in: a heal's or an immunity's cause, an
- * ability's raise (`-ability|…|boost`), or an ability's start (Flash Fire's `-start`). */
+ * ability's raise (`-ability|…|boost`), an ability's start (Flash Fire's `-start`) or Telepathy's
+ * block. */
 function taking(event: ScriptEvent | undefined): Taking | undefined {
   if (event?.kind === 'heal' || event?.kind === 'immune') {
     return { who: event.who, ability: abilityOf(event.cause) }
@@ -50,16 +71,23 @@ function taking(event: ScriptEvent | undefined): Taking | undefined {
   if (event?.kind === 'ability') {
     return { who: event.who, ability: event.detail === 'boost' ? event.ability : undefined }
   }
-  return event?.kind === 'effectStart'
-    ? { who: event.who, ability: abilityOf(event.effect) }
-    : undefined
+  return event && takingEffect(event)
+}
+
+/** The ability that takes a move in as an event names it by its effect: Flash Fire's start or
+ * Telepathy's block. */
+function takingEffect(event: ScriptEvent): Taking | undefined {
+  if (event.kind !== 'effectStart' && event.kind !== 'block') return undefined
+  const ability = abilityOf(event.effect)
+  const takes = event.kind === 'effectStart' || isTelepathy(ability)
+  return takes ? { who: event.who, ability } : undefined
 }
 
 /** Whether `ability` has a handler at BTL_EVENT_CHECK_NO_EFFECT_3. */
 const atNoEffect = (abilities: readonly string[], ability: string | undefined) =>
   ability !== undefined && abilities.some((constant) => constantMatches(constant, ability))
 
-/** The Pokémon whose ability `next`, the event right after `move`, names as one that takes the
+/** The Pokémon whose ability `next`, the event that `move` meets first, names as one that takes the
  * move in, when the move aims at it (spread.ts): ServerControl_RemoveNoEffectTargets took it
  * out. */
 function takenBy(
@@ -72,7 +100,7 @@ function takenBy(
   return aimsAt(move, event.who) ? event.who : undefined
 }
 
-/** Whether `next`, the event right after `move`, shows an ability of the move's target that
+/** Whether `next`, the event that `move` meets first, shows an ability of the move's target that
  * takes the move in. */
 export const absorbs = (
   move: EventOf<'move'>,
@@ -81,11 +109,12 @@ export const absorbs = (
 ): boolean => takenBy(move, next, abilities) !== undefined
 
 /** The holder in place of the ability that `event` names, when it takes in the move at the
- * action's index `moveAt`, or the spread move that opens the action: its removals follow one
- * another before its hits (#167). */
+ * action's index `moveAt`, the draw's line aside, or the spread move that opens the action: its
+ * removals follow one another before its hits (#167). */
 function holderOf(scene: EffectScene, event: ScriptEvent, moveAt: number): InPlace | undefined {
   const [first] = scene.action
-  const move = first?.kind === 'move' && first.spread !== undefined ? first : scene.action[moveAt]
+  const before = isDraw(scene.action[moveAt]) ? moveAt - 1 : moveAt
+  const move = first?.kind === 'move' && first.spread !== undefined ? first : scene.action[before]
   const who =
     move?.kind === 'move'
       ? takenBy(move, event, scene.numbers.effects.noEffectAbilities)
@@ -170,11 +199,28 @@ function effectStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   ])
 }
 
+/** HandlerLightningRodStart: the pop-up of the holder that drew the move, with its line. */
+function effectActivate(scene: EffectScene, event: EventOf<'effectActivate'>) {
+  const move = scene.action[scene.index - 1]
+  if (move?.kind !== 'move' || !isDraw(event) || event.who === undefined) return undefined
+  const holder = aimsAt(move, event.who) ? scene.state.inPlace(event.who) : undefined
+  return (
+    holder && inPopup(holder.monId, [message(scene, GEN5_DOUBLES_LINES.drewAttack, [holder.monId])])
+  )
+}
+
+/** HandlerTelepathy: the holder's line inside its pop-up. */
+function telepathy(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | undefined {
+  const holder = holderOf(scene, event, scene.index - 1)
+  if (holder === undefined || !isTelepathy(abilityOf(event.effect))) return undefined
+  return inPopup(holder.monId, [message(scene, GEN5_DOUBLES_LINES.telepathy, [holder.monId])])
+}
+
 /** HandlerStickyHoldReaction after Knock Off's hit on its holder: the line that the item cannot
  * be stolen inside the pop-up. Knock Off stays named here: no handler of pokebw2 names
  * MOVE_KNOCK_OFF. HandlerStickyHoldReaction runs at BTL_EVENT_ITEM_SET_FAILED, which
  * ServerEvent_ItemSetFailed fires for any item set that fails, Knock Off's among them. */
-function block(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | undefined {
+function stickyHold(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | undefined {
   const move = scene.action.slice(0, scene.index).findLast((one) => one.kind === 'move')
   if (move?.kind !== 'move' || effectId('move', move.move) !== 'knockoff') return undefined
   const sticky = effectId('ability', abilityOf(event.effect)) === 'stickyhold'
@@ -183,12 +229,14 @@ function block(scene: EffectScene, event: EventOf<'block'>): ServerCommand[] | u
   return inPopup(holder.monId, [message(scene, LINES.itemCannotBeStolen, [holder.monId])])
 }
 
-/** The absorbing abilities' and Sticky Hold's sequences by the kind of event they write. */
+/** The sequences of the abilities that take a move in or draw it, and Sticky Hold's, by the kind of
+ * event they write. */
 export const ABSORB_SEQUENCES = {
   heal,
   immune,
   ability,
   statChange,
   effectStart,
-  block,
+  effectActivate,
+  block: (scene, event) => telepathy(scene, event) ?? stickyHold(scene, event),
 } as const satisfies Sequences

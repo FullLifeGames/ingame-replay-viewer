@@ -17,6 +17,7 @@ import { TEAM_SIDES, type TeamMember, teamLists } from '../teams'
 import type { VisitorLine } from '../visitor'
 import type { PauseButton } from './pause'
 import { SPEEDS, type Speed } from './protocol'
+import { findTurnRow } from './turn-view'
 
 const PAGE = 'index.html'
 
@@ -107,11 +108,14 @@ function findTeamsReplayView() {
   let run: CountedRun | undefined
   const replayView = findReplayView(PAGE, (summary) => countsShown(summary, run))
   const showTeams = findTeams()
+  const turnRow = findTurnRow()
   return {
     ...replayView,
+    ...turnRow,
     showReplay: (summary: ReplaySummary): void => {
       replayView.showReplay(summary)
       showTeams(summary)
+      turnRow.enableTurn()
     },
     /** Notes the run that began and shows its counts under "Details". */
     showRun: (started: CountedRun): void => {

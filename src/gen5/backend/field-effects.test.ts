@@ -4,6 +4,7 @@ import type { BattleScript } from '../../script/events.ts'
 import { gen5ScriptOf, NEXT } from '../../script/testing.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
+import { cmd } from './effect-testing.ts'
 import { lineId } from './lines.ts'
 import { writeScript } from './moves.ts'
 import { ruleFallbacks } from './rules.ts'
@@ -111,10 +112,10 @@ describe('Magic Room after its setter left the field', () => {
 })
 
 // Scene: Tyranitar's Taunt stands on Dugtrio, and Dugtrio's Trick Room ends at a turn's end, after
-// the log's condition lines. The client counts its conditions at the check that the `turn` line
-// carries, after the lines of the turn's end, so the room's removal stands before the check.
+// the log's condition lines. ServerControl_TurnCheck counts the conditions on before it ends the
+// fields' effects, so the check stands before the room's removal (#225).
 describe('Trick Room at a turn’s end', () => {
-  it('writes its end before the turn’s check', () => {
+  it('writes its end after the turn’s check', () => {
     const run = written(
       '|move|p2a: Tyranitar|Taunt|p1a: Dugtrio',
       '|-start|p1a: Dugtrio|move: Taunt',
@@ -126,7 +127,11 @@ describe('Trick Room at a turn’s end', () => {
       '|turn|2',
     )
     expect(run.where('SC_OP_REMOVE_FIELD_EFFECT')).toEqual([6])
-    expect(run.where('SC_OP_CONDITION_TURN_CHECK')).toEqual([8])
+    expect(run.where('SC_OP_CONDITION_TURN_CHECK')).toEqual([6])
+    const names = run.at(6).map(({ command }) => command)
+    expect(names.indexOf('SC_OP_CONDITION_TURN_CHECK')).toBeLessThan(
+      names.indexOf('SC_OP_REMOVE_FIELD_EFFECT'),
+    )
   })
 })
 
@@ -140,5 +145,45 @@ describe('a terrain', () => {
       expect.objectContaining({ kind: 'unplayed', event: 'fieldStart' }),
     ])
     expect(ruleFallbacks(room.events)).toEqual([])
+  })
+})
+
+// Scene: Magic Room holds Dugtrio's Sitrus Berry back until the room ends at a turn's end, under
+// Tyranitar's Taunt. ServerControl_TurnCheck counts the conditions on, then
+// ServerControl_FieldEffectEnd says the line, removes the room and has the items react (#225).
+describe('Magic Room’s end with a berry that waited for it', () => {
+  const run = written(
+    '|move|p2a: Tyranitar|Taunt|p1a: Dugtrio',
+    '|-start|p1a: Dugtrio|move: Taunt',
+    '|move|p1a: Dugtrio|Magic Room|p1a: Dugtrio',
+    '|-fieldstart|move: Magic Room|[of] p1a: Dugtrio',
+    '|move|p2a: Tyranitar|Waterfall|p1a: Dugtrio',
+    '|-damage|p1a: Dugtrio|40/100',
+    '|',
+    '|-fieldend|move: Magic Room|[of] p1a: Dugtrio',
+    '|upkeep',
+    '|-enditem|p1a: Dugtrio|Sitrus Berry|[eat]',
+    '|-heal|p1a: Dugtrio|65/100|[from] item: Sitrus Berry',
+    '|turn|2',
+  )
+  const names = (index: number) => run.at(index).map(({ command }) => command)
+
+  it('counts, then ends the room before the berry is used and heals', () => {
+    expect(names(8)).toEqual([
+      'SC_OP_CONDITION_TURN_CHECK',
+      'SC_MSG_STD',
+      'SC_OP_REMOVE_FIELD_EFFECT',
+    ])
+    expect(run.at(10)).toEqual([cmd('SC_USE_HELD_ITEM', DUGTRIO)])
+    expect(names(11)).toEqual([
+      'SC_EFFECT_BY_POS',
+      'SC_OP_ADD_HP',
+      'SC_UPDATE_HP_GAUGE',
+      'SC_MSG_SET',
+      'SC_OP_SET_ITEM',
+      'SC_OP_CONSUME_ITEM',
+    ])
+    expect(run.where('SC_OP_CONDITION_TURN_CHECK')).toEqual([8])
+    expect(run.fallbacks).toEqual([])
   })
 })

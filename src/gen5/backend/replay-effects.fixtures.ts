@@ -75,6 +75,7 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     'ABILITY_DRY_SKIN',
     'ABILITY_MOTOR_DRIVE',
     'ABILITY_LIGHTNING_ROD',
+    'ABILITY_TELEPATHY',
   ],
   flashFireFlag: 0x13,
   stealLook: 0x1b,

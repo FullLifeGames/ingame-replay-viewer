@@ -56,6 +56,7 @@ describe('a replay choice', () => {
       counts: notShownCounts(rows),
       players: { near: 'A Welcome Guest', far: 'xXEricXx' },
       near: 'p1',
+      lastTurn: 28,
     })
     const chosen = await choice.chosen()
     expect(chosen?.bytes).toEqual(STREAM_994052)

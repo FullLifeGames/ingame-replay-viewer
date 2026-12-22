@@ -147,9 +147,9 @@ describe('the sequences turns as blocks', () => {
   const replay = buildGen5Replay(buildBattleScript(SEQUENCES), ROOMY, 'gen5ou-1')
   const blockOf = (line: number) => replay.blocks.find((block) => block.lines.includes(line))
 
-  it('give sixty-five blocks, each with commands', () => {
+  it('give sixty-six blocks, each with commands', () => {
     expect(replay.blocks.map((block) => block.name)).toEqual(
-      Array.from({ length: 65 }, (_, i) => `b${String(i + 1)}`),
+      Array.from({ length: 66 }, (_, i) => `b${String(i + 1)}`),
     )
     expect(replay.blocks.filter((block) => block.commands.length === 0)).toEqual([])
   })
@@ -205,16 +205,12 @@ describe('the sequences turns as blocks', () => {
     expect(block?.commands.map((one) => one.command)).not.toContain('SC_MSG_SET')
   })
 
-  it('list no unplayed event: only the weather’s turns, Ferrothorn’s set and Dig’s charge', () => {
+  it('list no unplayed event: only the weather’s turns and Ferrothorn’s set', () => {
     const turn = lineOf('|turn|1')
     // A name the invented room cuts short is the party's row, at a switch-in (#142).
     const listed = replay.fallbacks.filter((one) => one.line >= turn && one.kind !== 'name')
     expect(
       listed.filter((one) => one.kind !== 'line' || !('event' in one) || one.event !== 'weather'),
-    ).toEqual([
-      expect.objectContaining({ kind: 'set', line: lineOf('|switch|p1a: Ferrothorn') }),
-      expect.objectContaining({ line: lineOf('|move|p2a: Darmanitan|Dig||') }),
-      expect.objectContaining({ line: lineOf('|-prepare|p2a: Darmanitan|Dig') }),
-    ])
+    ).toEqual([expect.objectContaining({ kind: 'set', line: lineOf('|switch|p1a: Ferrothorn') })])
   })
 })

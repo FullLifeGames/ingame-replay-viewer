@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { NEXT, scriptOf } from '../../script/testing.ts'
+import { gen5ScriptOf, NEXT, scriptOf } from '../../script/testing.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { GEN5_LINES, lineId } from './lines.ts'
 import { writeScript } from './moves.ts'
@@ -65,16 +65,9 @@ describe('a charge skip', () => {
     })
   })
 
-  // A charge turn that the move spends: the release comes a turn later.
-  it('lists a charge turn the move spends as unplayed', () => {
-    expect(
-      written('|move|p2a: Tyranitar|Solar Beam||[still]', '|-prepare|p2a: Tyranitar|Solar Beam'),
-    ).toEqual({ commands: [], fallbacks: ['move 1 unplayed', 'prepare 2 unplayed'] })
-  })
-
-  // Sky Attack through a Power Herb has the same lines, and the backend has no charge line for it.
+  // Sun alone fires no Sky Attack: a Power Herb does, whose use the server puts between the looks.
   // The silent bar opens the turn with no line, so the window hides first (turn-open.ts).
-  it('lists a skip of a move with no generated charge line as unplayed, its bar moving', () => {
+  it('lists a skip of a move that sun does not skip as unplayed, its bar moving', () => {
     expect(
       written(
         '|move|p2a: Tyranitar|Sky Attack||[still]',
@@ -114,17 +107,22 @@ describe('a charge skip', () => {
   })
 })
 
-// Scene: Dugtrio digs on turn 1 and comes up a turn later (#195, R26). The game's charge turn is
-// not played yet, so its move line and its charge line wait whole; each row names Dig, the move it
-// waits for (plan D5).
-describe('a charge turn the move spends', () => {
+// Scene: Dugtrio's Power Herb skips the charge of Dig (#195, R26). The skip is not played yet, so
+// its lines wait whole; each row names Dig, the move it waits for (plan D5).
+describe('a charge that a Power Herb skips', () => {
   it('names the move on each of its rows', () => {
     const { fallbacks } = writeScript(
-      scriptOf('|turn|1', '|move|p1a: Dugtrio|Dig||[still]', '|-prepare|p1a: Dugtrio|Dig'),
+      gen5ScriptOf(
+        '|turn|1',
+        '|move|p1a: Dugtrio|Dig||[still]',
+        '|-prepare|p1a: Dugtrio|Dig',
+        '|-enditem|p1a: Dugtrio|Power Herb',
+        '|-anim|p1a: Dugtrio|Dig|p2a: Tyranitar',
+      ),
       NUMBERS,
     )
     expect(fallbacks.map((one) => `${String(one.line - NEXT)} ${one.detail}`)).toEqual(
-      [1, 2].map((line) => `${String(line)} Dig: part of a move that spends a turn charging`),
+      [1, 2, 3, 4].map((line) => `${String(line)} Dig: part of a move that spends a turn charging`),
     )
   })
 })

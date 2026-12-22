@@ -16,6 +16,7 @@ import type { EffectNumbers, TurnCheckNumbers } from '../bw2-flow-numbers.ts'
 import type { BattleNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
+import { residualOf } from './blocks.ts'
 import { battleConstant, type EffectScene } from './effect-scene.ts'
 
 /** The conditions of ours whose value holds turns that the client counts. */
@@ -45,6 +46,10 @@ export interface TurnCounts {
   /** The check at a turn's end over the Pokémon `standing`, which counts each condition on; none
    * where no counted condition stands on one of them. */
   check(standing: readonly Pick<InPlace, 'monId'>[]): ServerCommand[]
+  /** Whether the check has run since the turn began. */
+  checked(): boolean
+  /** Follows the log's next turn, whose check is still to come. */
+  turnBegins(): void
 }
 
 /** The turns that a condition's `value` holds (Condition_GetTurns). */
@@ -76,6 +81,7 @@ export function turnCounts(numbers: CountNumbers): TurnCounts {
   /** The counts of each Pokémon, by its mon ID and the condition's number. */
   const held = new Map<number, Map<number, Count>>()
   const of = (monId: number) => held.get(monId) ?? new Map<number, Count>()
+  let checked = false
 
   /** What each command does to the counts, by its name. */
   const effects: Partial<
@@ -100,7 +106,12 @@ export function turnCounts(numbers: CountNumbers): TurnCounts {
         effects[command]?.([args[0] ?? NaN, args[1] ?? NaN, args[2] ?? NaN], by)
       }
     },
+    checked: () => checked,
+    turnBegins: () => {
+      checked = false
+    },
     check(standing) {
+      checked = true
       const monIds = standing.map(({ monId }) => monId)
       if (!monIds.some((monId) => of(monId).size > 0)) return []
       for (const [condition, count, counts] of monIds.flatMap((monId) =>
@@ -116,7 +127,8 @@ export function turnCounts(numbers: CountNumbers): TurnCounts {
 
 /** The cure the server puts before the line of an end that the turn's check would not make: none
  * where the client holds no count of `name`, or where the end stands at the turn's end and the
- * check there clears the count. */
+ * check there, still to come, clears the count. A side's or a field's end that the log writes
+ * first takes the check before it (`turnEnds`), and a count left then takes the cure. */
 export function cureBeforeEnd(
   { counts, numbers, residual, events, at }: EffectScene,
   monId: number,
@@ -125,24 +137,33 @@ export function cureBeforeEnd(
   const condition = battleConstant({ numbers }, name)
   const left = counts.left(monId, condition)
   const atTurnsEnd = residual(events[at]?.line ?? NaN)
-  if (left === undefined || (atTurnsEnd && left === 1)) return []
+  if (left === undefined || (atTurnsEnd && left === 1 && !counts.checked())) return []
   return [{ command: 'SC_OP_CURE_MOVE_CONDITION', args: [monId, condition] }]
 }
 
-/** The events before which each turn's check stands: the first send-in after the turn's `|upkeep|`
- * line, as a side whose Pokémon fainted there sends the next one in before the next turn, else the
- * next turn's own line. A build of a live battle holds each at the same place as the builds after
- * it: the log only grows (#177). */
+/** Whether `event` is the end of a side's or a field's condition. */
+export const endsSideOrField = ({ kind }: ScriptEvent): boolean =>
+  kind === 'sideEnd' || kind === 'fieldEnd'
+
+/** The events before which each turn's check stands: the first end of a side's or a field's
+ * condition at the turn's end, which ServerControl_TurnCheck runs after the conditions (#225).
+ * With none, the first send-in after the turn's `|upkeep|` line, as a side whose Pokémon fainted
+ * there sends the next one in before the next turn, else the next turn's own line. A build of a
+ * live battle holds each at the same place as the builds after it: the log only grows (#177). */
 export function turnEnds({
   events,
   dropped,
 }: Pick<BattleScript, 'events' | 'dropped'>): ReadonlySet<ScriptEvent> {
   const upkeeps = dropped.flatMap(({ line, reason }) => (reason === 'upkeep' ? [line] : []))
+  const residual = residualOf(dropped)
   const ends = new Set<ScriptEvent>()
   /** The line of the turn that has not ended yet. */
   let turn: number | undefined
-  const isOver = ({ kind, line }: ScriptEvent, from: number) =>
-    kind === 'turn' || (kind === 'switchIn' && upkeeps.some((at) => from < at && at < line))
+  const isOver = (event: ScriptEvent, from: number) => {
+    const { kind, line } = event
+    if (endsSideOrField(event)) return residual(line)
+    return kind === 'turn' || (kind === 'switchIn' && upkeeps.some((at) => from < at && at < line))
+  }
   for (const event of events) {
     if (turn !== undefined && isOver(event, turn)) {
       ends.add(event)

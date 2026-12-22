@@ -41,13 +41,14 @@ export interface EffectScene {
     | 'clientOf'
     | 'standing'
     | 'fallen'
+    | 'hidden'
   >
   readonly numbers: EffectSceneNumbers
   readonly action: Action
   readonly index: number
   readonly events: readonly ScriptEvent[]
   readonly at: number
-  readonly counts: Pick<TurnCounts, 'left'>
+  readonly counts: Pick<TurnCounts, 'left' | 'checked'>
   readonly residual: (line: number) => boolean
 }
 

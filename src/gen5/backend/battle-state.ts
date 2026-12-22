@@ -11,7 +11,8 @@
 // state keeps the one that the log's events gave it. A send-in takes it to the log's where that
 // differs: a disguise can have left another (#159), and Gen 1 and 2 turn bad poison into poison
 // on a switch (#162). The state also keeps whose SC_FAINT went out, as the server's `faintRecorded`
-// does, by mon ID: the record stays with the Pokémon wherever it stands (#202).
+// does, by mon ID: the record stays with the Pokémon wherever it stands (#202). Who is out of sight
+// follows the same commands (hidden.ts, #225).
 // Pure: the clients and mon IDs come from build/gen5/bw2.json's `battle`.
 import type { StatusName } from '@pkmn/data'
 
@@ -22,6 +23,7 @@ import type { HpFraction, PlacedRef, PokemonRef, Side } from '../../script/types
 import { battlePos } from '../battle-mons.ts'
 import type { BattleNumbers, BattleSetup } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
+import { hiddenMons, type HiddenMons } from './hidden.ts'
 import { type PartyState, partyState, speciesOf } from './party-state.ts'
 import type { EventOf } from './rules.ts'
 import {
@@ -73,7 +75,13 @@ export interface BattleState {
   targetOf(ref: PlacedRef): PokemonRef
   /** Follows a switch-in after the leads; throws by name where the game's party cannot. */
   sendIn(event: EventOf<'switchIn'>): SendIn
-  /** Follows the commands that one event writes: an SC_FAINT fells the Pokémon it names. */
+  /** The Pokémon that a two-turn move took out of sight (hidden.ts). */
+  readonly hidden: Pick<HiddenMons, 'has' | 'heldBy' | 'isHeld' | 'released'>
+  /** The foe in place that a move of `side`'s meets first: the first one with HP left, else the
+   * one in the first place, which fell. */
+  opposing(side: Side): PokemonRef
+  /** Follows the commands that one event writes: an SC_FAINT fells the Pokémon it names, and
+   * SC_SET_MON_VISIBLE hides or shows one. */
   sent(commands: readonly ServerCommand[]): void
   /** Whether the SC_FAINT of the game's Pokémon for `ref` went out since it last came in. */
   fallen(ref: PokemonRef): boolean
@@ -147,12 +155,14 @@ function gameHps(party: PartyState, parties: PartyStart) {
     of,
     on: (ref: PokemonRef, after: HpFraction) => scaleHp(after, scaleOf(ref)),
     faint: (ref: PokemonRef) => held.set(keyOf(ref), 0),
-    /** Takes `ref`'s HP to `after`; the HP before and after on the scale. */
-    to(ref: PokemonRef, after: HpFraction) {
+    /** Takes the HP of `ref`, the game's `monId`, to `after`: `BattleState.hpTo`. */
+    to(ref: PokemonRef, after: HpFraction, monId: number): ServerCommand | undefined {
       const from = of(ref)
       const to = scaleHp(after, scaleOf(ref))
       held.set(keyOf(ref), to)
-      return { from, to }
+      if (to === from) return undefined
+      const command = to < from ? 'SC_OP_SUBTRACT_HP' : 'SC_OP_ADD_HP'
+      return { command, args: [monId, Math.abs(from - to)] }
     },
   }
 }
@@ -197,6 +207,12 @@ function standingOf(
   )
 }
 
+/** The first Pokémon of side `foes` among those `standing`, else the one in its first place. */
+function opposingOf(party: PartyState, standing: readonly Standing[], foes: Side): PokemonRef {
+  const first = standing.find(({ ref }) => ref.side === foes)
+  return first?.ref ?? { side: foes, index: party.order(foes)[0] ?? 0 }
+}
+
 /** The state of `script`'s Pokémon at the battle's start, its parties as `parties` start, at the
  * positions of the setup of its style (a double's where the script is one). */
 export function battleState(
@@ -210,6 +226,7 @@ export function battleState(
   const hps = gameHps(party, parties)
   const statuses = gameStatuses(party, frontCount(setup))
   const fell = gameFallen()
+  const hidden = hiddenMons()
   const monIdAt = (ref: PokemonRef) =>
     monIdOf(battle.monIds, clientOf(setup, ref.side), partySlot(start, ref))
   const monIdOfRef = (ref: PokemonRef) => monIdAt(party.gameRef(ref))
@@ -219,6 +236,7 @@ export function battleState(
   })
   const inPlace = (ref: PokemonRef, index = party.placed(ref)) =>
     index === undefined ? undefined : placeOf(ref, index)
+  const standing = () => standingOf(party, setup, placeOf, hps.of)
   return {
     inPlace,
     monIdOf: monIdOfRef,
@@ -232,7 +250,12 @@ export function battleState(
       const back = out && { ...placeOf(out, index), ref: out }
       return { client, slot, index, ...(back && { out: back }) }
     },
-    sent: fell.sent,
+    hidden,
+    opposing: (side) => opposingOf(party, standing(), side === 'near' ? 'far' : 'near'),
+    sent(commands) {
+      fell.sent(commands)
+      hidden.follow(commands)
+    },
     fallen: (ref) => fell.has(monIdOfRef(ref)),
     follow(event) {
       statuses.follow(event)
@@ -247,14 +270,9 @@ export function battleState(
     clientOf: (side) => clientOf(setup, side),
     partyMonIds: (side) => party.order(side).map((index) => monIdAt({ side, index })),
     ailing: (side) => statuses.ailing(side, monIdAt),
-    standing: () => standingOf(party, setup, placeOf, hps.of),
+    standing,
     hpOn: hps.on,
-    hpTo(ref, after) {
-      const { from, to } = hps.to(ref, after)
-      if (to === from) return undefined
-      const command = to < from ? 'SC_OP_SUBTRACT_HP' : 'SC_OP_ADD_HP'
-      return { command, args: [monIdOfRef(ref), Math.abs(from - to)] }
-    },
+    hpTo: (ref, after) => hps.to(ref, after, monIdOfRef(ref)),
     statusTo: statuses.to,
   }
 }

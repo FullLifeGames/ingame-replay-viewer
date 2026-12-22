@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { SlotDescription } from '../../patch/slot'
 import { startMessage } from './messages'
-import { createShared } from './protocol'
+import { createShared, readOpening } from './protocol'
 
 const built = { module: {} as WebAssembly.Module, slot: { capacity: 100 } as SlotDescription }
 const glue = 'http://host/wasm/irv-emerald.js'
@@ -28,5 +28,18 @@ describe('the start message of a run (#193)', () => {
     const buffers = createShared(1024)
     const message = startMessage(built, { id: 'r', stream: new Uint8Array() }, buffers, glue)
     expect('live' in message.buffers).toBe(false)
+  })
+})
+
+describe('the opening word of a run (#217)', () => {
+  // The word stands before the worker gets its buffers, so no frame of the catch-up shows.
+  it('takes the opening of a jump, and 0 for a replay from its start', () => {
+    const word = (opening?: number) => {
+      const buffers = createShared(1024)
+      startMessage(built, { id: 'r', stream: new Uint8Array(), opening }, buffers, glue)
+      return readOpening(new Int32Array(buffers.control))
+    }
+    expect(word(17)).toBe(17)
+    expect(word()).toBe(0)
   })
 })

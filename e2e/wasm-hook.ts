@@ -110,6 +110,10 @@ interface Status {
   finishedMs: number | undefined
   failure: string | undefined
   runs: { started: number; live: number }
+  /** Above 0 while a jump goes to its turn (#217). */
+  opening: number
+  /** The milliseconds from the press to a jump's first frame shown. */
+  openedMs: number | undefined
 }
 
 interface Hook {

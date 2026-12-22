@@ -1,11 +1,12 @@
 // The server's sequences of the conditions that Gen 2's test replays hold (#162): Perish Song as it
 // is sung, its count at each turn's end and its count of 0, Mean Look's trap, and Destiny Bond as
-// its user readies it and as it takes the attacker down; and Encore and Taunt as they start and
-// end, and the move that Taunt stops. Each stands in the order pokebw2's
+// its user readies it and as it takes the attacker down; Encore and Taunt as they start and end,
+// and the move that Taunt stops; and Yawn (#225). Each stands in the order pokebw2's
 // src/battle/btl_server_flow.c, src/battle/handler/move_handlers.c and
 // src/battle/handler/condition_effects.c put it into the queue. A faint by a handler goes through
 // faints.ts, which puts none twice: a count of 0 faints its Pokémon at once, and the log's faint
 // writes nothing. Pure: every number of the game comes in from build/gen5/bw2.json.
+import type { ScriptEvent } from '../../script/events.ts'
 import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { conditionOp, type EffectScene, message, type Sequences } from './effect-scene.ts'
@@ -54,6 +55,17 @@ function perishStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   if (moveUser(scene, isPerishSong) === undefined) return undefined
   const value = scene.numbers.effects.moveConditions.perishSong
   return [conditionOp(scene, who.monId, 'CONDITION_PERISH_SONG', value)]
+}
+
+/** The log lines Perish Song's count of 0 at `at` shows besides its own: the faint of its Pokémon
+ * that the log puts later, whose SC_FAINT went out with the count (#225). */
+export function perishShows(events: readonly ScriptEvent[], at: number): number[] {
+  const end = events[at]
+  if (end?.kind !== 'effectStart' || !isPerishEnd(end)) return []
+  const faint = events
+    .slice(at + 1)
+    .find((one) => one.kind === 'faint' && sameRef(one.who, end.who))
+  return faint ? [faint.line] : []
 }
 
 /** HandlerSpiderWeb through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the trapper's mon
@@ -165,11 +177,45 @@ function tauntBlock(scene: EffectScene, event: EventOf<'cant'>) {
   return [message(scene, LINES.tauntBlocked, [who.monId, gen5Move(move)])]
 }
 
+/** ServerControl_AddCondition with no effect for Yawn: GetConditionAddMessage's line. The client
+ * reads nothing of the condition, so none is sent (lane plan D1). */
+function drowsy(scene: EffectScene, event: EventOf<'effectStart'>) {
+  const who = scene.state.inPlace(event.who)
+  if (who === undefined || event.cause !== undefined) return undefined
+  if (effectId('move', event.effect.name) !== 'yawn') return undefined
+  return [message(scene, LINES.drowsy, [who.monId])]
+}
+
+/** Yawn's silent end before the event at `at`, when that is the sleep it brings: the server says
+ * nothing of the end, and the sleep follows. */
+function yawnEndBefore(events: readonly ScriptEvent[], at: number) {
+  const [end, sleep] = [events[at - 1], events[at]]
+  if (end?.kind !== 'effectEnd' || sleep?.kind !== 'status') return undefined
+  const yawn = end.silent === true && effectId('move', end.effect.name) === 'yawn'
+  const brought = sleep.status === 'slp' && sleep.cause === undefined
+  return yawn && brought && sameRef(end.who, sleep.who) ? end : undefined
+}
+
+/** The log lines the sleep at `at` shows besides its own: its Yawn's end. */
+export function yawnShows(events: readonly ScriptEvent[], at: number): number[] {
+  const end = yawnEndBefore(events, at)
+  return end === undefined ? [] : [end.line]
+}
+
+/** The end of Yawn that the sleep after it shows: no command of its own. Any other stays in the
+ * list. */
+function yawnOver(scene: EffectScene, event: EventOf<'effectEnd'>) {
+  return yawnEndBefore(scene.events, scene.at + 1) === event ? [] : undefined
+}
+
 /** The conditions' sequences by the kind of event they write. */
 export const CONDITION_SEQUENCES = {
   effectStart: (scene, event) =>
-    perishStart(scene, event) ?? trapped(scene, event) ?? encoreOrTaunt(scene, event),
-  effectEnd: encoreOrTauntEnd,
+    perishStart(scene, event) ??
+    trapped(scene, event) ??
+    encoreOrTaunt(scene, event) ??
+    drowsy(scene, event),
+  effectEnd: (scene, event) => yawnOver(scene, event) ?? encoreOrTauntEnd(scene, event),
   fieldActivate: perishSong,
   singleMove: destinyBondReady,
   effectActivate: destinyBondTaking,

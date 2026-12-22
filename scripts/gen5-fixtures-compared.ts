@@ -6,6 +6,7 @@
 import { ADAPTER_LAYOUT, ADAPTER_NUMBERS } from '../src/gen5/adapter.fixtures.ts'
 import { CHECK_NUMBERS } from '../src/gen5/battle-check.fixtures.ts'
 import { BATTLE, ONE_CLIENT_TWICE, SWAPPED_SINGLE } from '../src/gen5/battle-mons.fixtures.ts'
+import type { Gen5Line } from '../src/gen5/backend/lines.ts'
 import { REPLAY_EFFECTS } from '../src/gen5/backend/replay-effects.fixtures.ts'
 import { REPLAY_TEXT } from '../src/gen5/backend/replay-text.fixtures.ts'
 import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
@@ -26,6 +27,7 @@ import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
 import { INVENTED, SWAPPED } from './gen5-moment-scene.fixtures.ts'
 import { ROOMY_NUMBERS } from './gen5-moment-room.fixtures.ts'
 import { FLOW_INPUT } from './gen5-bw2-flow.fixtures.ts'
+import { CHARGE_HANDLERS_C } from './gen5-bw2-charge-handlers.fixtures.ts'
 import { HANDLER_INPUT } from './gen5-bw2-handlers.fixtures.ts'
 import { handlerMoves } from './gen5-bw2-handler-moves.ts'
 import { HANDLER_MOVES_INPUT } from './gen5-bw2-handler-moves.fixtures.ts'
@@ -72,7 +74,14 @@ const OWN_HANDLERS = new Map([
   [FLOW_SOURCES.itemsC, 'gen5-bw2-item-handlers'],
   [FLOW_SOURCES.conditionsC, 'gen5-bw2-condition-effects'],
 ])
-const HANDLER_MODULES = ['gen5-bw2-handlers', ...OWN_HANDLERS.values()]
+const CHARGE_HANDLERS = 'gen5-bw2-charge-handlers'
+const HANDLER_MODULES = ['gen5-bw2-handlers', CHARGE_HANDLERS, ...OWN_HANDLERS.values()]
+
+/** The module whose C holds the function of `source`: a two-turn move's handlers stand in one of
+ * their own (#225), which HANDLER_INPUT joins to its move handlers. */
+const moduleOf = ({ file, function: fn }: Gen5Line['source']) =>
+  OWN_HANDLERS.get(file) ??
+  (CHARGE_HANDLERS_C.includes(` ${fn}(`) ? CHARGE_HANDLERS : 'gen5-bw2-handlers')
 
 /** The handler files' C in `module`, by what the line check reads from it: the k-th message ID
  * each handler line's function puts, by bank and label, so that every ID meets the generated one
@@ -80,7 +89,7 @@ const HANDLER_MODULES = ['gen5-bw2-handlers', ...OWN_HANDLERS.values()]
 function handlerIds(k: number, module: string) {
   const ids: Record<string, Record<string, number>> = { standard: {}, set: {} }
   for (const { bank, label, source } of HANDLER_LINES) {
-    if ((OWN_HANDLERS.get(source.file) ?? 'gen5-bw2-handlers') !== module) continue
+    if (moduleOf(source) !== module) continue
     const id = putIds(FLOW_INPUT, source)[k]
     if (id !== undefined) (ids[bank] ??= {})[label] = id
   }
@@ -216,12 +225,9 @@ export const COMPARED = [
   ...rowsOf('scripts/gen5-bw2-stage.fixtures.ts', {
     STAGE_INPUT: [stageNumbers(STAGE_INPUT), ['stage']],
   }),
-  {
-    module: 'scripts/gen5-bw2-flow.fixtures.ts',
-    name: 'FLOW_INPUT',
-    value: flowNumbers(FLOW_INPUT),
-    path: ['flow'],
-  },
+  ...rowsOf('scripts/gen5-bw2-flow.fixtures.ts', {
+    FLOW_INPUT: [flowNumbers(FLOW_INPUT), ['flow']],
+  }),
   {
     module: 'scripts/gen5-bw2-handlers.fixtures.ts',
     name: 'HANDLER_INPUT.movesC',

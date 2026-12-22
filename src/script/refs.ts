@@ -117,6 +117,19 @@ export function refOf(battle: Battle, ident: string, at: number): PlacedRef {
   return refInSlot(pokemonOf(battle, ident, at), ident, at)
 }
 
+/**
+ * The Pokémon that a `|faint|` line names. The client has emptied its place by now, and by the name
+ * alone it takes the first team member of it, which is the wrong one of two alike side by side
+ * (#225): the one the client fainted in the place the ident names is the one.
+ */
+export function faintedRef(battle: Battle, ident: string, at: number): PlacedRef {
+  const place = SLOTS.indexOf(ident.charAt(2))
+  const side = battle.sides.find(({ n }) => ident.startsWith(`p${String(n + 1)}`))
+  const pokemon = side && faintedPlacesOf(side)[place]
+  const { name } = Protocol.parsePokemonIdent(ident as Protocol.PokemonIdent)
+  return pokemon?.name === name ? refInSlot(pokemon, ident, at) : refOf(battle, ident, at)
+}
+
 /** The Pokémon `active` has standing in a slot the log names alone (`p2b`). */
 export function refStandingIn(
   battle: Battle,
