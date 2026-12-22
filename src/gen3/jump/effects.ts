@@ -2,8 +2,10 @@
 // rom/gen3/src/replay_ops_*.c, or Op_Turn and the PRINT ops of replay_interpreter.c. EFFECTS names
 // every op, so an op the format gains fails the type check until it has a line here.
 import { type BattlerPosition, type Op, sideOf } from '../stream/format'
+import { RIGHT_OF } from '../stream/order'
 import { chargeTurnNumbered } from '../tables/charge'
 import { moveOf } from '../tables/lookup'
+import { HIT_TURN } from '../translate/anim-turn'
 import { type BattleState, type OpOf, placeAt, type PlaceState, slotAt } from './battle-state'
 
 /** The moves whose own effect the ROM reads by number: a stream holds no names. */
@@ -70,19 +72,17 @@ function setHp(state: BattleState, { side, hp }: OpOf<'hp'>): void {
   place.hp = slot.hp
 }
 
-const PARTNER = {
-  near: 'nearRight',
-  nearRight: 'near',
-  far: 'farRight',
-  farRight: 'far',
-} as const satisfies Record<BattlerPosition, BattlerPosition>
+const partnerOf = (at: BattlerPosition): BattlerPosition => {
+  const side = sideOf(at)
+  return at === side ? RIGHT_OF[side] : side
+}
 
 /** The partner that stands at its position with `side`'s party slot: a disguise beside its model. */
 export function partnerInSlot(
   { places }: BattleState,
   side: BattlerPosition,
 ): PlaceState | undefined {
-  const partner = places[PARTNER[side]]
+  const partner = places[partnerOf(side)]
   return partner?.slot === places[side]?.slot ? partner : undefined
 }
 
@@ -130,15 +130,15 @@ function megaEvolve(state: BattleState, { side, species }: OpOf<'megaEvolve'>): 
 const slotOut = (state: BattleState, side: BattlerPosition) =>
   slotAt(state, side, placeAt(state, side).slot)
 
-/** The charge turn that hides, and the hit's turn (an odd one) whose animation shows again. */
+/** The charge turn that hides, and the hit's turn whose animation shows again. */
 function chargeOrHit(state: BattleState, op: OpOf<'move'>): void {
   const charge = chargeTurnNumbered(op.move)
   if (charge?.semiInvulnerable !== true) return
   const { user, target, move, animTurn } = op
   for (const side of charge.liftsTarget ? [user, target] : [user]) {
     const place = placeAt(state, side)
-    if (animTurn % 2 === 0) place.hidden = { user, target, move }
-    else delete place.hidden
+    if (animTurn === HIT_TURN) delete place.hidden
+    else place.hidden = { user, target, move }
   }
 }
 
