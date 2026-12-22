@@ -122,6 +122,10 @@ _Avoid_: pre-delay, line delay
 The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset
 
+**Catch-up**:
+The instructions that open a battle at a turn, played out of sight and without sound before that turn starts. A jump to a turn swaps everything before the turn for them (`docs/jump.md`).
+_Avoid_: replay prefix, fast-forward; the fallback is another thing
+
 **Lasting form change**:
 A form change that stays with the Pokémon's party slot after it leaves the field: Ash-Greninja, a busted Mimikyu, Palafin's Hero form, a Primal Groudon or Kyogre, Ultra Necrozma, Zygarde's Complete Forme, and Ogerpon's and Terapagos's Tera formes. Showdown logs it as `detailschange`; the script reads Primal Reversion (`-primal`), Ultra Burst (`-burst`) and a Tera forme as a scene of it, which names the animation the game plays. FORM_CHANGE carries it with its lasting mark, and SWITCH_IN brings the Pokémon back in that form. A form change without the mark, such as Castform's Forecast, ends when the Pokémon leaves.
 _Avoid_: permanent forme change
