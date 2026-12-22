@@ -3,6 +3,7 @@
 // its pin, so a pin that moves a line stops the generator by the line's label. The C files a line can live in are the roles of
 // FLOW_SOURCES. The errors name the label, the function and the put, never the C they met, so they
 // show no number of pokebw2.
+import { GEN5_CHARGE_LINES } from '../src/gen5/backend/charge-lines.ts'
 import { GEN5_DOUBLES_LINES } from '../src/gen5/backend/doubles-lines.ts'
 import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines.ts'
 import { type Gen5Line, GEN5_LINES } from '../src/gen5/backend/lines.ts'
@@ -97,11 +98,13 @@ export function checkLineSources(
 }
 
 /** The backend's tables of lines, by what the report calls them: the lines of hits, faints and
- * drags (#107, #108), the lines of the effects (#109) and the lines of a double (#167). */
+ * drags (#107, #108), the lines of the effects (#109), the lines of a double (#167) and the
+ * lines of a two-turn move's charge (#225). */
 export const LINE_TABLES = {
   lines: GEN5_LINES,
   'effect lines': GEN5_EFFECT_LINES,
   'doubles lines': GEN5_DOUBLES_LINES,
+  'charge lines': GEN5_CHARGE_LINES,
 }
 
 /** Holds every line of every table to its C, or throws by label (D9). */

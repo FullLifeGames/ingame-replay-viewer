@@ -8,7 +8,9 @@
 // switch reader (gen5-bw2-switch.ts) reads: the move table, the adders and their handler tables of
 // U-turn, Circle Throw and Baton Pass, in an order of their own beside a decoy, Protect's; the
 // guard compares what it reads from them as well. The conditions' C lives in
-// gen5-bw2-condition-effects.fixtures.ts, the items' in gen5-bw2-item-handlers.fixtures.ts.
+// gen5-bw2-condition-effects.fixtures.ts, the items' in gen5-bw2-item-handlers.fixtures.ts, and the
+// handlers of a charge in gen5-bw2-charge-handlers.fixtures.ts.
+import { CHARGE_HANDLERS_C } from './gen5-bw2-charge-handlers.fixtures.ts'
 import { CONDITION_EFFECTS_C } from './gen5-bw2-condition-effects.fixtures.ts'
 import type { FlowInput } from './gen5-bw2-flow.ts'
 import { ITEM_HANDLERS_C } from './gen5-bw2-item-handlers.fixtures.ts'
@@ -257,7 +259,7 @@ static const BattleEventHandlerEntry *EventAddBatonPass(u32 *priority) {
     *priority = NELEMS(sHandlersBatonPass);
     return sHandlersBatonPass;
 }
-`,
+${CHARGE_HANDLERS_C}`,
   abilitiesC: `// Invented
 static void HandlerSturdySurvive(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 141);

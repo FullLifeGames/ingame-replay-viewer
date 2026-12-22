@@ -297,6 +297,14 @@ u16 ServerControl_DamageSubstitute(BtlServerFlow *flow, BattleMon *target, u16 d
     ServerDisplay_SkyDropTargetAppear(flow, target, 8);
     return damage;
 }
+
+void ServerControl_SkyDropCheckRelease(BtlServerFlow *flow, BattleMon *mon, BOOL flag) {
+    ServerDisplay_SkyDropTargetAppear(flow, target, 166);
+}
+
+u8 BattleHandler_GravityCheck(BtlServerFlow *handler, BattleHandlerGravityCheckParam *param) {
+    BtlServerCmdQueue_PutMsg(handler->queue, SC_MSG_SET, 167, monIds[i], SC_MSG_ARG_END);
+}
 `,
   ...HANDLER_INPUT,
 }
