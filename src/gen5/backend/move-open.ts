@@ -49,10 +49,32 @@ export function lookOf(action: Action, { effects, flow }: OpenNumbers): number {
   return steals(action) ? effects.stealLook : PLAIN_TURN
 }
 
+/** Whether `event` is a status move's effect on a Pokémon. */
+const isEffect = (event: ScriptEvent): boolean =>
+  event.kind === 'status' ||
+  event.kind === 'effectStart' ||
+  (event.kind === 'statChange' && event.stages !== 0)
+
+/** Whether `action` opens with a spread status move that took hold of a Pokémon it lists:
+ * ServerControl_ExecuteMove fills the place it reserved after the move's line once an effect
+ * enables the look. A damaging spread move shows its look with its first hit (spread.ts). */
+function statusSpreadShows([first, ...rest]: Action): boolean {
+  const status = first?.kind === 'move' && gen5.moves.get(first.move)?.category === 'Status'
+  return status && (first.spread?.length ?? 0) > 0 && rest.some(isEffect)
+}
+
+/** A spread move's place as it opens: filled for a status move that took hold, with no target
+ * position. */
+function spreadAnim(action: Action, move: PlayedMove, posNone: number, look: number) {
+  const args = [move.user.pos, posNone, move.move, look]
+  return statusSpreadShows(action) ? [{ command: 'SC_MOVE_ANIM', args }] : []
+}
+
 /** The SC_MOVE_ANIM that ServerControl_ExecuteMove reserves and ServerControl_PutMoveAnimation
  * fills, with its look (`lookOf`). The event it meets first is the one after its line, or after the
- * line of an ability that drew it. It stays empty for a move with no animation, a spread
- * move, whose look comes with its first hit (spread.ts), a multi-hit whose hits put their own
+ * line of an ability that drew it. A spread status move's names no target position
+ * (`statusSpreadShows`). It stays empty for a move with no animation, a damaging spread move,
+ * whose look comes with its first hit (spread.ts), a multi-hit whose hits put their own
  * (multi-hit.ts, #162), a miss, and a move whose first event after it shows that the server took
  * its one target out: a miss (ServerControl_RemoveHiddenTargets,
  * ServerControl_RemoveMissedTargets), an immunity (ServerControl_CheckMoveEffectiveness), a
@@ -63,8 +85,8 @@ function moveAnim(action: Action, move: PlayedMove, numbers: OpenNumbers): Serve
   const [first] = action
   const next = metFirst(action)
   const look = lookOf(action, numbers)
+  if (move.spread !== undefined) return spreadAnim(action, move, move.spread.posNone, look)
   const quiet =
-    move.spread !== undefined ||
     (first?.kind === 'move' &&
       ((first.still === true && stillMoveTarget(first, action) === undefined) ||
         multiHitOf(action) !== undefined ||
