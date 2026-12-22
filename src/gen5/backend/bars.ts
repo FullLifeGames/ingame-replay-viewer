@@ -1,9 +1,10 @@
 // The sequences of the conditions that Black 2's menu bars (#226): Torment, Disable, Heal Block and
-// Imprison as they start, the ends of the first three (mental-herb.ts holds the herb), and the line of a move that Disable, Heal Block, Imprison or Gravity stops (Torment has none).
-// Each stands in the order pokebw2's src/battle/btl_server_flow.c and the handlers put it into the
-// queue. Gravity's start and end are a field effect's (field-effects.ts); the end of Imprison, which
-// the log never writes, is its user's leaving (traps.ts). Pure: every number of the game comes in
-// from build/gen5/bw2.json.
+// Imprison as they start, the ends of the first three (mental-herb.ts holds the herb), and the line
+// of a move that Disable, Heal Block, Imprison or Gravity stops (Torment has none). Each stands in
+// the order pokebw2's src/battle/btl_server_flow.c and the handlers put it into the queue. Gravity's
+// start and end are a field effect's (field-effects.ts); the end of Imprison, which the log never
+// writes, is its user's leaving (traps.ts). Pure: every number of the game comes in from
+// build/gen5/bw2.json.
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_BAR_LINES as LINES } from './bar-lines.ts'
 import { conditionOp, type EffectScene, inPopup, message, type Sequences } from './effect-scene.ts'
