@@ -69,7 +69,7 @@ class Pick implements ReplayPick {
 
   unlock = () => {
     this.locked = false
-    this.button()
+    this.button(this.failed)
   }
 
   private button(failed = false): void {

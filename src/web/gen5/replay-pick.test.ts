@@ -123,6 +123,15 @@ describe('replayPick', () => {
     expect(page.near).toBe('p1')
   })
 
+  // The pick of the dump starts the game although no replay shows; that start fails too.
+  it('leaves the button off when a start fails after a failed load', async () => {
+    const { picker, page } = setup()
+    await picker.pick({ ...CHOICE, load: () => Promise.resolve('no replay') })
+    picker.lock()
+    picker.unlock()
+    expect(page.on).toBe(false)
+  })
+
   it('does nothing on a flip once the game starts, until the start fails', async () => {
     const { picker, page, near } = setup()
     await picker.pick(CHOICE)
