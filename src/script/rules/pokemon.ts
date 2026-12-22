@@ -9,6 +9,7 @@ import type { ScriptEvent } from '../events'
 import {
   causeOf,
   effectOf,
+  faintedRef,
   flagsOf,
   healthOf,
   numberOf,
@@ -191,7 +192,7 @@ export const POKEMON_RULES = {
     arity: 1,
     reads: [],
     build: ({ line, args: [, ident], battle }) => [
-      { kind: 'faint', line, who: refOf(battle, ident, line) },
+      { kind: 'faint', line, who: faintedRef(battle, ident, line) },
     ],
   },
   // `[partiallytrapped]` marks a partial trap's damage each turn and maps to nothing: the `[from]`
