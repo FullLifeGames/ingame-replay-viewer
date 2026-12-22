@@ -67,7 +67,7 @@ describe('the start of a live battle in Emerald (#192)', () => {
     expect(far.flatMap((mon) => (mon === null ? [] : [mon.maxHp]))).toEqual([HP_SCALE, HP_SCALE])
   })
 
-  it('takes the far party as Team Preview gives it, and makes the stream live', () => {
+  it('takes the far party as Team Preview gives it, and makes the stream live, with its HP numbers', () => {
     const { far } = start.tables.parties
     expect(far.map((mon) => mon?.species)).toEqual([
       speciesOf('Mewtwo').number,
@@ -79,6 +79,7 @@ describe('the start of a live battle in Emerald (#192)', () => {
     ])
     expect(far[0]).toMatchObject({ shiny: false, nickname: 'Mewtwo' })
     expect(start.tables.live).toBe(true)
+    expect(start.tables.hpNumbers).toBe(true)
     expect(start.tables.battleType).toBe('single')
   })
 

@@ -15,9 +15,10 @@
 #include "constants/battle_anim.h"
 #include "constants/pokemon.h"
 
-// The ops of a mon's state (#6, #19, #65, #89, #126, #132): STATUS, STAT, ITEM, ITEM_POP_UP,
-// FORM_CHANGE, TERA, MEGA_EVOLVE and Z_POWER. Both parties are local in a recorded battle, so each
-// writes the party mon itself; the battle mon changes only while that party mon is on the field.
+// The ops of a mon's state (#6, #19, #65, #89, #126, #132, #218): STATUS, STAT, MAX_HP, ITEM,
+// ITEM_POP_UP, FORM_CHANGE, TERA, MEGA_EVOLVE and Z_POWER. Both parties are local in a recorded
+// battle, so each writes the party mon itself; the battle mon changes only while that party mon is
+// on the field.
 
 #ifndef IRV_WASM
 static EWRAM_DATA bool8 sRedrawHidBox = FALSE; // whether Replay_RedrawHealthbox's step 0 hid the box
@@ -93,6 +94,29 @@ bool32 Replay_OpStat(const volatile u8 *operands, u32 step)
     BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_STATS_CHANGE, GetStatAnimId(stat, stages, arrows));
     MarkBattlerForControllerExec(battler);
     return FALSE;
+}
+
+// MAX_HP: the slot's new max HP and its HP, at most that. The maximum goes first, because the
+// party mon keeps the HP it has lost below its maximum (SetMonData). The battle mon follows while
+// the slot is on the field; after a faint it keeps its 0 HP (Replay_OpFaint), so a revival writes
+// the bench alone. The op draws nothing and leaves the low-HP beep as it is: the redraw of DYNAMAX,
+// DYNAMAX_END, FORM_CHANGE or ILLUSION_OFF, or the bar of the next HP, shows both numbers.
+bool32 Replay_OpMaxHp(const volatile u8 *operands, u32 step)
+{
+    u32 battler = Replay_GetBattler(operands[0]);
+    u32 slot = operands[1];
+    u32 maxHp = Replay_ReadU16(operands + 2);
+    u32 hp = min(Replay_ReadU16(operands + 4), maxHp);
+    struct Pokemon *mon = &GetBattlerParty(battler)[slot];
+
+    SetMonData(mon, MON_DATA_MAX_HP, &maxHp);
+    SetMonData(mon, MON_DATA_HP, &hp);
+    if (IsOnField(battler, slot))
+    {
+        gBattleMons[battler].maxHP = maxHp;
+        gBattleMons[battler].hp = hp;
+    }
+    return TRUE;
 }
 
 // ITEM: the held item, as an item is taken, used or revealed.

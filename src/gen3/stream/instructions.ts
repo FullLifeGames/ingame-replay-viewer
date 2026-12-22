@@ -9,6 +9,7 @@ import type { Kind } from './fields'
 import {
   ANIM,
   ARROWS,
+  type BACKGROUND,
   EFFECTIVENESS,
   FORM_LOOK,
   type BattlerPosition,
@@ -40,6 +41,7 @@ export type Volatile = keyof typeof VOLATILE
 export type Anim = keyof typeof ANIM
 export type Wait = keyof typeof WAIT
 type FormLook = keyof typeof FORM_LOOK
+export type Background = keyof typeof BACKGROUND
 
 interface OnSide {
   /** The battler's position; in a single, its side. */
@@ -145,6 +147,11 @@ interface Operands {
   terrain: { readonly terrain: Terrain }
   /** The near left battler's menu opens for the player (#191); `choose.ts` holds its codec. */
   choose: ChooseOperands
+  /**
+   * The party slot's new maximum HP and its HP (#218), for the Pokémon on the field and for one on
+   * the bench. It draws nothing: the op after it shows both, such as a DYNAMAX.
+   */
+  maxHp: InParty & { readonly maxHp: number; readonly hp: number }
 }
 
 export type Instruction = { [K in Op]: { readonly op: K } & Operands[K] }[Op]
@@ -159,7 +166,7 @@ export interface StreamTrainer {
 
 export interface StreamMon {
   readonly species: number
-  /** The battle log's HP scale. */
+  /** The battle log's HP scale, until a MAX_HP. */
   readonly maxHp: number
   readonly level: number
   readonly gender: Gender
@@ -174,6 +181,10 @@ export interface Stream {
   readonly battleType: BattleType
   /** A live stream (`STREAM_FLAG.live`): it may end with CHOOSE and wait for its next part. */
   readonly live?: boolean
+  /** The near healthbox prints its HP numbers (`STREAM_FLAG.hpNumbers`). */
+  readonly hpNumbers?: boolean
+  /** Where the battle plays; absent, the Battle Frontier. */
+  readonly background?: Background
   readonly trainers: Readonly<Record<Side, StreamTrainer>>
   readonly parties: Readonly<Record<Side, Party>>
   readonly instructions: readonly Instruction[]
@@ -202,6 +213,9 @@ const species = below(counts.NUM_SPECIES, 1)
 
 /** A type of the game; 0 is TYPE_NONE, no type. */
 export const TYPE_KIND = { bytes: 1, min: 1, max: counts.NUMBER_OF_MON_TYPES - 1 } as const
+
+/** A max HP the health bar can draw, in a party table or in a MAX_HP. */
+const maxHp = below(MON.maxHpLimit, 1)
 
 /** The operands of each op but PRINT, in byte order. */
 export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
@@ -306,6 +320,12 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   ],
   printWait: [['wait', { enum: WAIT }]],
   terrain: [['terrain', { enum: TERRAIN }]],
+  maxHp: [
+    ['side', side],
+    ['slot', 'slot'],
+    ['maxHp', maxHp],
+    ['hp', 'u16'],
+  ],
 }
 
 /** A trainer's fields; their offsets are TRAINER_OFFSET's under the same names. */
@@ -319,7 +339,7 @@ export const TRAINER_FIELDS: Fields<StreamTrainer> = [
 /** A mon's fields; their offsets are MON_OFFSET's under the same names. Species 0 is no mon. */
 export const MON_FIELDS: Fields<StreamMon> = [
   ['species', species],
-  ['maxHp', below(MON.maxHpLimit, 1)],
+  ['maxHp', maxHp],
   ['level', { bytes: 1, min: 1, max: counts.MAX_LEVEL }],
   ['gender', { enum: GENDER }],
   ['shiny', 'bool'],

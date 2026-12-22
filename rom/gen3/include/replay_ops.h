@@ -64,6 +64,7 @@ bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step);
 // replay_ops_state.c
 bool32 Replay_OpStatus(const volatile u8 *operands, u32 step);
 bool32 Replay_OpStat(const volatile u8 *operands, u32 step);
+bool32 Replay_OpMaxHp(const volatile u8 *operands, u32 step);
 bool32 Replay_OpItem(const volatile u8 *operands, u32 step);
 bool32 Replay_OpItemPopUp(const volatile u8 *operands, u32 step);
 bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step);

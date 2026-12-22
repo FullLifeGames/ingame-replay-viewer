@@ -205,4 +205,7 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
   terrain: (state, { terrain }) => (state.terrain = terrain),
   /** A live stream's menu; the answer comes back as ops of its own. */
   choose: leavesNothing,
+  maxHp: (state, { side, slot, maxHp, hp }) => {
+    Object.assign(slotAt(state, side, slot), { maxHp, hp: Math.min(hp, maxHp) })
+  },
 }

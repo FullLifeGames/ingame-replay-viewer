@@ -47,6 +47,7 @@ enum ReplayOperand
     OPERAND_WAIT,
     OPERAND_LEAD,
     OPERAND_FORM_LOOK,
+    OPERAND_MAX_HP,
 };
 
 #define MAX_OPERANDS 4
@@ -105,9 +106,10 @@ static const struct ReplayOpFormat sOpFormats[] =
     [REPLAY_OP_PRINT_WAIT]     = { REPLAY_OP_PRINT_WAIT_SIZE,     { OPERAND_WAIT } },
     [REPLAY_OP_TERRAIN]        = { REPLAY_OP_TERRAIN_SIZE,        { OPERAND_TERRAIN } },
     [REPLAY_OP_CHOOSE]         = { REPLAY_OP_CHOOSE_SIZE }, // ValidateChoose checks its operands
+    [REPLAY_OP_MAX_HP]         = { REPLAY_OP_MAX_HP_SIZE,         { OPERAND_POSITION, OPERAND_SLOT, OPERAND_MAX_HP, OPERAND_U16 } },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_CHOOSE + 1, ReplayOpFormatsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sOpFormats) == REPLAY_OP_MAX_HP + 1, ReplayOpFormatsCoverTheFormat);
 
 // The values each kind allows. The stream's own enums are numbered without gaps. A type is one of
 // the game's, TYPE_MYSTERY and TYPE_STELLAR included.
@@ -137,6 +139,7 @@ static const struct ReplayOperandRange sOperandRanges[] =
     [OPERAND_WAIT]          = { REPLAY_WAIT_SHORTEST, REPLAY_WAIT_NONE, 1 },
     [OPERAND_LEAD]          = { 0, REPLAY_PAUSE_LEAD_MAX, 1 },
     [OPERAND_FORM_LOOK]     = { REPLAY_FORM_LOOK_CHANGE, REPLAY_FORM_LOOK_POWER_CONSTRUCT, 1 },
+    [OPERAND_MAX_HP]        = { 1, REPLAY_MON_MAX_HP_LIMIT - 1, 2 },
 };
 
 // A glyph the text printer draws. The bytes from CHAR_DYNAMIC up are control codes, which could
@@ -159,6 +162,24 @@ static bool32 IsName(const volatile u8 *name, u32 length)
     return i < length;
 }
 
+// The flags the ROM knows, a background it has, and zeros in the bytes the format keeps free. Live
+// play runs singles alone.
+static bool32 HasKnownMarks(const volatile u8 *stream)
+{
+    u32 i, flags = stream[REPLAY_STREAM_OFFSET_FLAGS];
+
+    if (flags & ~(REPLAY_STREAM_FLAG_LIVE | REPLAY_STREAM_FLAG_HP_NUMBERS))
+        return FALSE;
+    if ((flags & REPLAY_STREAM_FLAG_LIVE) && stream[REPLAY_STREAM_OFFSET_BATTLE_TYPE] == REPLAY_BATTLE_TYPE_DOUBLE)
+        return FALSE;
+    for (i = REPLAY_STREAM_OFFSET_RESERVED; i < REPLAY_STREAM_HEADER_SIZE; i++)
+    {
+        if (stream[i] != 0)
+            return FALSE;
+    }
+    return stream[REPLAY_STREAM_OFFSET_BACKGROUND] <= REPLAY_BACKGROUND_RAYQUAZA;
+}
+
 static enum ReplayError ValidateHeader(const volatile u8 *stream, u32 length)
 {
     u32 offset, span;
@@ -173,8 +194,7 @@ static enum ReplayError ValidateHeader(const volatile u8 *stream, u32 length)
      || stream[REPLAY_STREAM_OFFSET_TRAINER_SIZE] != REPLAY_TRAINER_SIZE
      || stream[REPLAY_STREAM_OFFSET_MON_SIZE] != REPLAY_MON_SIZE
      || stream[REPLAY_STREAM_OFFSET_BATTLE_TYPE] > REPLAY_BATTLE_TYPE_DOUBLE
-     || (stream[REPLAY_STREAM_OFFSET_FLAGS] & ~REPLAY_STREAM_FLAG_LIVE) != 0
-     || ((stream[REPLAY_STREAM_OFFSET_FLAGS] & REPLAY_STREAM_FLAG_LIVE) && stream[REPLAY_STREAM_OFFSET_BATTLE_TYPE] == REPLAY_BATTLE_TYPE_DOUBLE))
+     || !HasKnownMarks(stream))
         return REPLAY_ERROR_HEADER;
     offset = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET);
     span = Replay_ReadU32(stream + REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH);

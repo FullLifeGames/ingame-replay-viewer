@@ -48,6 +48,13 @@ export const hit = (side: BattlerPosition): Instruction => ({
   effectiveness: 'normal',
 })
 export const hp = (side: BattlerPosition): Instruction => ({ op: 'hp', side, hp: 50 })
+export const maxHp = (side: BattlerPosition): Instruction => ({
+  op: 'maxHp',
+  side,
+  slot: 1,
+  maxHp: 582,
+  hp: 400,
+})
 export const together = (count: number): Instruction => ({ op: 'together', count })
 export const formChange = (side: BattlerPosition): Instruction => ({
   op: 'formChange',

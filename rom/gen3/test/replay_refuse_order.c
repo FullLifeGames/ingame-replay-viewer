@@ -578,6 +578,44 @@ TEST("Replay: order: TURN and PRINT with no INTRO pass")
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
+// MAX_HP names a party slot, so a mon on the bench or gone from the field takes one too (#218).
+TEST("Replay: order: a MAX_HP with no INTRO passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_MaxHp(REPLAY_SIDE_FAR, 1, 582, 400);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a MAX_HP between a FAINT and the SWITCH_IN passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_MaxHp(REPLAY_SIDE_FAR, 1, 582, 400);
+    ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a TOGETHER of a MAX_HP and an HP is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Together(2);
+    ReplayStream_MaxHp(REPLAY_SIDE_FAR, 1, 582, 400);
+    ReplayStream_Hp(REPLAY_SIDE_FAR, 50);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
 TEST("Replay: order: a PRINT_WAIT before its PRINT passes with no INTRO")
 {
     ReplayStream_Begin();

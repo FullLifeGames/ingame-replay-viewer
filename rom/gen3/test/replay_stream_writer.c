@@ -98,6 +98,7 @@ void ReplayStream_Begin(void)
     sStream[REPLAY_STREAM_OFFSET_MON_SIZE] = REPLAY_MON_SIZE;
     ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_OFFSET, REPLAY_STREAM_TABLES_END);
     ReplayStream_SetU32(REPLAY_STREAM_OFFSET_INSTRUCTIONS_LENGTH, 0);
+    ReplayStream_Background(REPLAY_BACKGROUND_FRONTIER);
     ReplayStream_Trainer(REPLAY_SIDE_NEAR, COMPOUND_STRING("NEAR"), TRAINER_PIC_BRENDAN);
     ReplayStream_Trainer(REPLAY_SIDE_FAR, COMPOUND_STRING("FAR"), TRAINER_PIC_MAY);
     ReplayStream_Mon(REPLAY_SIDE_NEAR, 0, SPECIES_WOBBUFFET, 100);
@@ -112,6 +113,16 @@ void ReplayStream_Double(void)
 void ReplayStream_Live(void)
 {
     sStream[REPLAY_STREAM_OFFSET_FLAGS] |= REPLAY_STREAM_FLAG_LIVE;
+}
+
+void ReplayStream_HpNumbers(void)
+{
+    sStream[REPLAY_STREAM_OFFSET_FLAGS] |= REPLAY_STREAM_FLAG_HP_NUMBERS;
+}
+
+void ReplayStream_Background(u32 background)
+{
+    ReplayStream_SetU8(REPLAY_STREAM_OFFSET_BACKGROUND, background);
 }
 
 // The held instructions' length after each part of a live stream, in the order the runner raises
@@ -223,6 +234,12 @@ void ReplayStream_Faint(u32 side)
 {
     const u8 operands[REPLAY_OP_FAINT_SIZE] = { side };
     ReplayStream_Op(REPLAY_OP_FAINT, REPLAY_OP_FAINT_SIZE, operands);
+}
+
+void ReplayStream_MaxHp(u32 side, u32 slot, u32 maxHp, u32 hp)
+{
+    const u8 operands[REPLAY_OP_MAX_HP_SIZE] = { side, slot, maxHp, maxHp >> 8, hp, hp >> 8 };
+    ReplayStream_Op(REPLAY_OP_MAX_HP, REPLAY_OP_MAX_HP_SIZE, operands);
 }
 
 void ReplayStream_Withdraw(u32 side)
