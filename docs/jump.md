@@ -34,6 +34,7 @@ A disguised Zoroark plays by the party slot of the Pokémon it copies. Where the
 - The low-HP beep can start again where a near Pokémon enters in the red, though the whole replay is past it.
 - The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
 - In `gen8randombattle-2720945002` at turns 12 and 13 the jump shows Carbink 1 pixel to the right of the whole replay, which an animation of turn 11 leaves there.
+- In `gen3randombattle-2717609379` at turns 17 to 20 the near sprite, Persian or its doll, stands a pixel or two off the place the whole replay leaves it at, after an animation of turn 16.
 - A Pokémon behind its Substitute that uses Ally Switch stands at its new place without its doll in the whole replay, until its next move. The game's move animation swaps the doll back for the position that used the move, where the other ally stands by then. The jump shows the doll.
 
 ## Comparing a jump with the whole replay
@@ -48,6 +49,6 @@ The unit specs compare the state of the battle instead: `every-turn.test.ts` ope
 
 ## Measured times
 
-On the build machine, the comparison played 108 turns of six test replays and the two hand-made battles. At the turn's first frame and at the next turn's, 103 were equal and 5 had a known difference; none failed. A jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
+On the build machine, the comparison played 266 turns of five test replays and the four hand-made battles. At the turn's first frame and at the next turn's, 254 were equal and 12 had a known difference. In an earlier run of 108 turns, a jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
 
 In the browser, turn 40 of `smogtours-gen3ou-994086` showed its first frame 2.0 s after the press. The last picture stayed until then, and the game wrote no sample.
