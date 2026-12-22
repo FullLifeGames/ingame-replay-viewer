@@ -11,7 +11,8 @@ import { REPLAY_NUMBERS } from './replay.fixtures.ts'
 // fallback counts by its line, kind, event and cause; its detail's words are the details specs'
 // (#170 put them in plain words, and these values held on the tree before it). A changed value is
 // a fault of the change, not a value to update. A value moves only with an issue that plays new
-// events, and its commit names each replay and the sequence that moved it (#162).
+// events or puts an order or a look right, and its commit names each replay and the sequence that
+// moved it (#162, #225).
 const KEPT: Readonly<Record<string, number>> = {
   'gen2ou-2718267553': 3655773668,
   'gen3ou-2717564545': 2136207972,

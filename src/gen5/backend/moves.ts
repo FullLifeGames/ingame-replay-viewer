@@ -217,15 +217,16 @@ function withHides(scene: Scene, line: number, commands: ServerCommand[]): Serve
   return turnOpening(all, hideWindow)
 }
 
-/** The commands of one event (`eventCommands`) with the hides (`withHides`), after the check of the
- * turn that ended before it, or that this side's or field's end closes, and the Pokémon whose charge it ends shown after them (hidden.ts); the
- * client's counts and the battle state follow them. */
+/** The commands of one event (`eventCommands`) with the hides (`withHides`). The check of a turn
+ * comes first: of the turn that ended before the event, or of the one whose end a side's or a
+ * field's end belongs to. The Pokémon whose charge the event ends shows after its commands
+ * (hidden.ts); the client's counts and the battle state follow them. */
 function countedCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
   const { counts, state, turnEnds } = scene
   const { events } = scene.script
   const check = turnEnds.has(event) ? counts.check(state.standing()) : []
   const own = eventCommands(scene, place, event)
-  // An end at the turn's end takes the check inside the hidden window.
+  // Where a side's or a field's end carries the check, both stand in one hidden window.
   const [inside, before] = endsSideOrField(event) ? [check, []] : [[], check]
   const commands = withHides(scene, event.line, [
     ...inside,
