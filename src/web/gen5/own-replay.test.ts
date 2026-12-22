@@ -7,7 +7,9 @@ import { FetchError } from '../fetch'
 import { LARGEST_FILE } from '../replay-source'
 import { VISITOR_LINES } from '../visitor'
 import { type OwnDeps, ownReplay } from './own-replay'
+import { replayPick } from './replay-pick'
 import type { ReplayChoice } from './replay-player'
+import { NUMBERS } from './replay-player-testing'
 import { WAITING } from './replay-words'
 import { NOT_A_REPLAY } from './wrong-file'
 
@@ -247,5 +249,81 @@ describe('ownReplay, busy', () => {
     void own.link(ID)
     own.drop()
     expect(page.busy).toBe(false)
+  })
+})
+
+// Scene: the visitor picks the dump while a link or a file is on its way (#220).
+describe('ownReplay, settled', () => {
+  it('has nothing to wait for with no load in hand', async () => {
+    await expect(setup().own.settled()).resolves.toBe(true)
+  })
+
+  it('does not wait for a fetch that never answers once a pick replaced it', async () => {
+    const { own } = setup({ fetchJson: slow().fetchJson })
+    void own.link(ID)
+    const settled = own.settled()
+    own.drop()
+    await expect(settled).resolves.toBe(true)
+    await expect(own.settled()).resolves.toBe(true)
+  })
+
+  it('says that the load in hand failed, was refused or did not build', async () => {
+    const gone = () => Promise.reject(new FetchError('gone', URL_OF, 404))
+    for (const more of [
+      { fetchJson: gone },
+      { fetchJson: () => Promise.resolve(GEN9) },
+      { pick: () => Promise.resolve(false) },
+    ]) {
+      const { own } = setup(more)
+      void own.link(ID)
+      await expect(own.settled()).resolves.toBe(false)
+    }
+  })
+
+  it('waits for the newer load when one replaces another', async () => {
+    const [one, two] = [slow(), slow()]
+    let calls = 0
+    const fetchJson = () => (++calls === 1 ? one.fetchJson() : two.fetchJson())
+    const { own } = setup({ fetchJson })
+    void own.link(ID)
+    const settled = own.settled()
+    void own.link(ID)
+    two.answer({})
+    await expect(settled).resolves.toBe(false)
+  })
+})
+
+// Scene: the visitor presses Watch from the other side while the linked replay builds (#220).
+describe('ownReplay, a flip during the build', () => {
+  it('shows the replay from the other side and says that it loaded', async () => {
+    let near: 'p1' | 'p2' = 'p1'
+    const said: string[] = []
+    const shown: (string | undefined)[] = []
+    const picker = replayPick({
+      buildFiles: () => Promise.resolve({ numbers: NUMBERS }),
+      near: {
+        read: () => near,
+        set: (next) => {
+          near = next
+        },
+      },
+      say: (line) => said.push(line),
+      show: (picked) => shown.push(picked?.near),
+      flippable: () => undefined,
+      busy: () => undefined,
+    })
+    let flipped: Promise<unknown> | undefined
+    const { own } = setup({
+      say: (line) => said.push(line),
+      pick: (choice) => {
+        const built = picker.pick(choice)
+        flipped = picker.flip()
+        return built
+      },
+    })
+    await own.link(ID)
+    await flipped
+    expect(shown).toEqual(['p2'])
+    expect(said.at(-1)).toBe(`Loaded ${LABEL}. Waiting for a dump.`)
   })
 })

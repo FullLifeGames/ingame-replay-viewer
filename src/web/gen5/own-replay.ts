@@ -1,6 +1,7 @@
 // A replay of the visitor's own on the Gen 5 page (#220): the field "Replay link or ID" with its
-// button Load, and a saved file, picked or dropped. replay-source.ts reads it, a generation that Black 2 does not play is refused
-// here, before any dump, and the rest goes to the page's pick (replay-pick.ts) like a test replay.
+// button Load, and a saved file, picked or dropped. replay-source.ts reads it, a generation that
+// Black 2 does not play is refused here, before any dump, and the rest goes to the page's pick
+// (replay-pick.ts) like a test replay.
 // The newest of the visitor's choices wins: a load that a pick or a newer load overtook counts for
 // nothing. A page part, so fetch, the status line and the pick come in as parameters.
 import { PLAYED_GENS } from '../../gen5/backend/replay.ts'
@@ -41,8 +42,9 @@ export interface OwnReplay {
   file: (file: PickedFile) => Promise<void>
   /** The visitor chose something else, or the game starts: the load in hand counts for nothing. */
   drop: () => void
-  /** Resolves once the load in hand is over. */
-  settled: () => Promise<void>
+  /** Resolves once the visitor's choice needs no more waiting: false when the load in hand
+   * failed, was refused or did not build. A load that a pick replaced is not waited for. */
+  settled: () => Promise<boolean>
 }
 
 /** A link's side is its own only with `?p2`; without it the kept choice holds (#220). */
@@ -77,10 +79,25 @@ async function savedSource(file: PickedFile): Promise<Sourced> {
   return fileSource(file)
 }
 
+/** What `settled` hands out while a load is on its way, and how to end the wait. */
+interface Waiting {
+  promise: Promise<boolean>
+  end: (loaded: boolean) => void
+}
+
+function waiting(): Waiting {
+  let end: Waiting['end'] = () => undefined
+  const promise = new Promise<boolean>((resolve) => {
+    end = resolve
+  })
+  return { promise, end }
+}
+
 class Own implements OwnReplay {
   private asked = 0
   private said = false
-  private pending = Promise.resolve()
+  /** One wait for all the loads that replace each other, until the newest is over. */
+  private pending: Waiting | undefined
   private readonly deps: OwnDeps
 
   constructor(deps: OwnDeps) {
@@ -105,12 +122,12 @@ class Own implements OwnReplay {
 
   drop = () => {
     this.asked += 1
-    this.deps.busy(false)
+    this.end(true)
     if (this.said) this.deps.say(WAITING)
     this.said = false
   }
 
-  settled = () => this.pending
+  settled = () => this.pending?.promise ?? Promise.resolve(true)
 
   private say(text: string): void {
     this.said = true
@@ -121,33 +138,41 @@ class Own implements OwnReplay {
     const mine = ++this.asked
     this.say(choice.loading)
     this.deps.busy(true)
-    this.pending = this.load(mine, choice).finally(() => {
-      if (mine === this.asked) this.deps.busy(false)
+    this.pending ??= waiting()
+    return this.load(mine, choice).then((loaded) => {
+      if (mine === this.asked) this.end(loaded)
     })
-    return this.pending
   }
 
-  private async load(mine: number, choice: Asked): Promise<void> {
+  private end(loaded: boolean): void {
+    this.deps.busy(false)
+    this.pending?.end(loaded)
+    this.pending = undefined
+  }
+
+  /** True when the replay shows. */
+  private async load(mine: number, choice: Asked): Promise<boolean> {
     try {
       const sourced = await choice.source()
-      if (mine !== this.asked) return
-      await this.show(mine, sourced)
+      return mine === this.asked && (await this.show(mine, sourced))
     } catch (error) {
       if (mine === this.asked) this.say(failureLine(error, choice))
+      return false
     }
   }
 
-  private async show(mine: number, sourced: Sourced): Promise<void> {
+  private async show(mine: number, sourced: Sourced): Promise<boolean> {
     const { replay, gen } = replayOfJson(sourced.json)
     if (!PLAYED_GENS.includes(gen)) {
       this.say(generationLine(gen))
-      return
+      return false
     }
     const label = replayLabel(replay.id, replay)
     this.deps.taken()
     const shown = await this.deps.pick(choiceOf(sourced, replay.id, label))
     // A replay that did not build has its line from the pick already.
     if (shown && mine === this.asked) this.say(loadedLine(label, sourced.turn))
+    return shown
   }
 }
 

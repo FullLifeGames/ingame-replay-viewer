@@ -27,9 +27,10 @@ export async function isBinary(file: PickedFile): Promise<boolean> {
 }
 
 /** What the dump field says about a file that is no Black 2 dump: `reason`, the header check's
- * words, unless the file is a saved replay. */
-export async function dumpRefusal(file: SavedFile, reason: string): Promise<string> {
-  if (file.size > LARGEST_FILE) return reason
+ * words, unless the file is a saved replay and the page is not the live one, which has no field
+ * for a replay. */
+export async function dumpRefusal(file: SavedFile, reason: string, live = false): Promise<string> {
+  if (live || file.size > LARGEST_FILE) return reason
   try {
     readSavedFile(await file.text(), file.name).replay()
   } catch {

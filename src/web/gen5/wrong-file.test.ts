@@ -20,6 +20,12 @@ describe('isBinary', () => {
 })
 
 describe('dumpRefusal', () => {
+  // The live page has no field "Replay file" to send the visitor to.
+  it("keeps the header check's words on the live page", async () => {
+    const saved = file(jsonFile(JSON_OF))
+    await expect(dumpRefusal(saved, REASON, true)).resolves.toBe(REASON)
+  })
+
   it('names the other field in both sentences', () => {
     expect(NOT_A_REPLAY).toBe(
       'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field below.',

@@ -12,8 +12,8 @@ import { type PickDeps, replayPick, type ReplayPick } from './replay-pick.ts'
 import { GEN5_REPLAYS, replayOptions } from './replays.ts'
 
 export interface ReplayControls extends Pick<ReplayPick, 'choice' | 'near'> {
-  /** Resolves once the load of a link or a file in hand is over. */
-  settled: () => Promise<void>
+  /** False when the link or file waited for brought no replay (own-replay.ts). */
+  settled: () => Promise<boolean>
   /** Holds the replay and the side still while a start runs, and lets go when it fails. */
   hold: (held: boolean) => void
   /** Takes the controls off the live page. */
@@ -116,10 +116,8 @@ export function replayControls(
     show,
     hold: (held) => {
       disable(page, held)
-      if (held) {
-        own.drop()
-        side.lock()
-      } else side.unlock()
+      if (held) side.lock()
+      else side.unlock()
     },
     hide: () => {
       if (picker?.parentElement) picker.parentElement.hidden = true

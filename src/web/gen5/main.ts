@@ -30,6 +30,7 @@ import { discOption } from './disc-option.ts'
 import { fromBase64, sha256, toBase64 } from './codec.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
+import { heldStart } from './held-start.ts'
 import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList, notShownRows } from './not-shown.ts'
@@ -262,38 +263,48 @@ async function fetchAddressSave(): Promise<boolean> {
   return true
 }
 
+/** The picked file's header, or undefined, with the refusal said, for any other file. */
+async function readDump(file: File) {
+  const bytes = new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer())
+  const check = checkBlack2(bytes)
+  if (check.ok) return { header: check.header, bytes }
+  say(await dumpRefusal(file, check.reason, live !== undefined))
+  return undefined
+}
+
+type Dump = NonNullable<Awaited<ReturnType<typeof readDump>>>
+
+/** Starts Black 2 on the dump with the replay in hand; false when the game does not start. */
+async function startReplay(file: File, { header, bytes }: Dump): Promise<boolean> {
+  const replay = controls.choice()
+  if (replay && !(await player.start(replay, location.search, controls.near()))) return false
+  if (!(await fetchAddressSave())) return false
+  facts = await readFacts(file, header, bytes)
+  say(`Found ${header.title} (${header.gameCode}). Starting the emulator.`)
+  startEmulator(file)
+  return true
+}
+
 async function onPick(picker: HTMLInputElement): Promise<void> {
   const file = picker.files?.[0]
   if (!file) return
-  const headerBytes = new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer())
-  const check = checkBlack2(headerBytes)
-  if (!check.ok) {
-    say(await dumpRefusal(file, check.reason))
-    return
-  }
   if (live !== undefined) {
-    facts = await readFacts(file, check.header, headerBytes)
+    const dump = await readDump(file)
+    if (dump === undefined) return
+    facts = await readFacts(file, dump.header, dump.bytes)
     picker.disabled = true
     live.picked(() => {
       startEmulator(file)
     })
     return
   }
-  await controls.settled()
-  controls.hold(true)
-  let starts = false
-  try {
-    const replay = controls.choice()
-    if (replay && !(await player.start(replay, location.search, controls.near()))) return
-    if (!(await fetchAddressSave())) return
-    facts = await readFacts(file, check.header, headerBytes)
-    starts = true
-  } finally {
-    if (!starts) controls.hold(false)
-  }
-  picker.disabled = true
-  say(`Found ${check.header.title} (${check.header.gameCode}). Starting the emulator.`)
-  startEmulator(file)
+  let dump: Dump | undefined
+  await heldStart(
+    controls,
+    picker,
+    async () => (dump = await readDump(file)) !== undefined,
+    async () => dump !== undefined && startReplay(file, dump),
+  )
 }
 
 input?.addEventListener('change', () => void guardPick(() => onPick(input), say))
