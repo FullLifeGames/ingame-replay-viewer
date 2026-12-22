@@ -178,7 +178,7 @@ class LivePlayer {
     const { replay } = this.battle
     if (replay === undefined || launch === undefined) return
     const disc = this.deps.disc()
-    const { plan } = entryRun(replay, numbers, routine, { hpNumbers: 'shown', disc })
+    const { plan } = entryRun(replay, numbers, routine, { disc })
     const { request, log } = this.battle.battle
     this.queue({ kind: 'entry', plan, request, log })
     this.begun = true

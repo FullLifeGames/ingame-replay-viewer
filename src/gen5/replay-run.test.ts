@@ -58,6 +58,7 @@ const REPLAY: Gen5Replay = {
   trainers: { player: 'Alice', opponent: 'Bob' },
   opponentClass: FALLBACK_CLASS,
   background: 'castelia_city',
+  hpNumbers: 'hidden',
   parties: { player: [mon('Oshawott', 'Torrent')], opponent: [mon('Oshawott', 'Torrent')] },
   blocks: [
     { name: 'b1', lines: [9], commands: [{ command: 'SC_UPDATE_HP_GAUGE', args: [1] }] },
@@ -120,11 +121,27 @@ describe('entryRun', () => {
   })
 })
 
-// Scene: live play shows the player's real HP in the near box (#177, live-hp a).
-describe('entryRun for live play', () => {
-  it("leaves the near box's HP numbers shown", () => {
-    expect(entryRun(REPLAY, NUMBERS, ROUTINE).hpNumbers).not.toBe(SHOWN_LINE)
-    expect(entryRun(REPLAY, NUMBERS, ROUTINE, { hpNumbers: 'shown' }).hpNumbers).toBe(SHOWN_LINE)
+// Scene: the replay says what its near box shows (#221): the numbers where the near player's HP
+// are real, as in live play (#177), else none.
+describe('entryRun and the HP numbers', () => {
+  const run = (replay: Gen5Replay) => {
+    const { plan, hpNumbers } = entryRun(replay, NUMBERS, ROUTINE)
+    const names = plan.steps.map((step) => ('name' in step ? step.name : step.kind))
+    const hides = names.filter((name) => name === 'gauges' || name === 'hide-numbers')
+    return { hpNumbers, hides }
+  }
+
+  it.each(['single', 'double'] as const)('shows them in a %s that says shown', (style) => {
+    expect(run({ ...REPLAY, style, hpNumbers: 'shown' })).toEqual({
+      hpNumbers: SHOWN_LINE,
+      hides: [],
+    })
+  })
+
+  it.each(['single', 'double'] as const)('hides them in a %s that says hidden', (style) => {
+    const { hpNumbers, hides } = run({ ...REPLAY, style, hpNumbers: 'hidden' })
+    expect(hpNumbers).not.toBe(SHOWN_LINE)
+    expect(hides).toEqual(['gauges', 'hide-numbers'])
   })
 })
 

@@ -55,6 +55,10 @@ describe('the live replay', () => {
     expect(far.sent).toBe(far.due)
   })
 
+  it('says that the near box shows its HP numbers (#221)', () => {
+    expect(replay.hpNumbers).toBe('shown')
+  })
+
   it('writes the player’s Pokémon with their real maximum HP, the foe’s with 100', () => {
     const shown = start.teams.parties.near.length
     expect(replay.parties.player.map(({ maxHp }) => maxHp)).toEqual(

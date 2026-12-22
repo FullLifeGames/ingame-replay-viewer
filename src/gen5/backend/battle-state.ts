@@ -5,9 +5,9 @@
 // double, at the positions the battle style's setup gives (#167). Every Pokémon keeps the mon ID of its start
 // slot through every swap, as PokeCon_CreateClientParty gives it once. The real Pokémon behind
 // Illusion's disguise answers for the disguise's Pokémon, by its mon ID and its HP, until it leaves
-// (lane plan D8). Every Pokémon starts at HP_SCALE, and each HP change runs from the game's HP to
-// the logged one on that scale; in a live battle the player's own play on their real maximum HP
-// (#177). A status stays with the game's Pokémon through a switch, so the
+// (lane plan D8). Every Pokémon starts at HP_SCALE, or at the maximum HP that the start gives its
+// slot, a replay's real one (real-hp.ts) or the live player's own (#177), and each HP change runs
+// from the game's HP to the logged one on that scale. A status stays with the game's Pokémon through a switch, so the
 // state keeps the one that the log's events gave it. A send-in takes it to the log's where that
 // differs: a disguise can have left another (#159), and Gen 1 and 2 turn bad poison into poison
 // on a switch (#162). The state also keeps whose SC_FAINT went out, as the server's `faintRecorded`
