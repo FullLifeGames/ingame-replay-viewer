@@ -107,6 +107,11 @@ bool32 Replay_IsLoaded(void);
 // its own pic.
 u32 Replay_GetTrainerPic(u32 battler, u32 fallback);
 
+// Called where the battle picks its environment and draws its background (patch 0005): the stream's
+// background plus one while a replay is loaded, else what the test runner forces, 0 for none, so
+// every other battle keeps its own.
+u32 Replay_GetForcedEnvironment(void);
+
 // Called by UpdateHpTextInHealthbox (patch 0002): TRUE while a replay is loaded whose
 // header does not set REPLAY_STREAM_FLAG_HP_NUMBERS, so the near side's healthbox shows its HP bar
 // without numbers, as the far side's does.
