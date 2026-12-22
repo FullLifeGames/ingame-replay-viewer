@@ -25,6 +25,7 @@ import type { Player } from '../src/script/types.ts'
 import { buildBattleScript } from '../src/script/build.ts'
 import { scaleHp } from '../src/script/hp-scale.ts'
 import type { BattleScript } from '../src/script/events.ts'
+import { heldBySim, type SimIllusion, watchIllusion } from './gen5-live-illusion.ts'
 
 /** Four numbers of a seed in the simulator's form. */
 export const seedOf = (n: number) =>
@@ -48,11 +49,13 @@ export class RunBase<Scene extends string> {
   /** How many messages the near player had by the first request for a move. */
   private readonly heard: number
   private readonly room: string
+  private readonly illusions: SimIllusion
   private start: LiveStart | undefined
 
   constructor({ teams, format, seed, lead }: Setup, room: string) {
     this.room = room
     this.game = new LiveGame({ p1: [...teams.p1], p2: [...teams.p2] }, format, seedOf(seed))
+    this.illusions = watchIllusion(this.game.battle)
     for (const player of ['p1', 'p2'] as const) this.game.battle.choose(player, lead)
     this.game.battle.sendUpdates()
     const { request } = this.game.live.p1
@@ -91,15 +94,13 @@ export class RunBase<Scene extends string> {
   /** What the backend says of the near Zoroark's disguise in the battle so far: whether the game
    * disguises a send-in as the log shows it (`shown`) and plays the end of a disguise it holds
    * (`ended`). A send-in or an end the game shows another way has a row, and counts for neither
-   * (`ownDisguises`), so the rule stands in the backend alone. */
+   * (`ownDisguises`), so the rule stands in the backend alone. Each claim is held to the
+   * simulator's Illusion, and one it does not back fails the run (`heldBySim`). */
   disguises(numbers: ReplayNumbers): { shown: boolean; ended: boolean } {
     const { log } = this.game.live.p1
-    const { shown, ended } = ownDisguises(
-      this.scriptOf(log),
-      this.startOf(numbers),
-      this.trued(log).poses,
-    )
-    return { shown: shown.length > 0, ended: ended.length > 0 }
+    const trued = this.trued(log)
+    const claim = ownDisguises(this.scriptOf(log), this.startOf(numbers), trued.poses)
+    return heldBySim(trued.log, { ...claim, poses: trued.poses }, this.illusions)
   }
 
   /** The battle's start as the page fixes it. */
