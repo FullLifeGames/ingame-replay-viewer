@@ -20,7 +20,7 @@ const KEPT: Readonly<Record<string, number>> = {
   'gen4ou-2719079523': 696272976,
   'gen5ou-2718717830': 468830283,
   'smogtours-gen1ou-995161': 1971794840,
-  'smogtours-gen2ou-993907': 3562817514,
+  'smogtours-gen2ou-993907': 2236211002,
   'smogtours-gen3ou-994052': 1966467428,
   'smogtours-gen3ou-994086': 2127142959,
   'smogtours-gen3ou-994128': 3070660633,

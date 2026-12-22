@@ -57,3 +57,37 @@ describe('a silent end of a bind with no cure due', () => {
     )
   })
 })
+
+// Scene: Perish Song's count of 0 faints both hearers at the turn's end. SC_FAINT goes out with the
+// count, so the log's faint lines write nothing and each shows in the block of its count (#225).
+describe('a Perish Song faint at a turn’s end', () => {
+  const PERISH = [
+    '|turn|1',
+    '|move|p1a: Dugtrio|Perish Song|p1a: Dugtrio',
+    '|-start|p1a: Dugtrio|perish3|[silent]',
+    '|-start|p2a: Tyranitar|perish3|[silent]',
+    '|-fieldactivate|move: Perish Song',
+    '|',
+    '|-start|p1a: Dugtrio|perish0',
+    '|-start|p2a: Tyranitar|perish0',
+    '|faint|p1a: Dugtrio',
+    '|faint|p2a: Tyranitar',
+    '|upkeep',
+  ]
+
+  it('stands in a block or in the list', () => {
+    expect(placeless(PERISH)).toEqual([])
+  })
+
+  it('shows each faint line in the block of its count', () => {
+    const script = gen5ScriptOf(...PERISH)
+    const { blocks } = buildGen5Replay(script, NUMBERS, 'one-place')
+    const lines = script.events.flatMap((event) => (event.kind === 'faint' ? [event.line] : []))
+    const zeros = script.events.flatMap((event) =>
+      event.kind === 'effectStart' && event.effect.name === 'perish0' ? [event.line] : [],
+    )
+    expect(zeros.map((zero) => blocks.find((block) => block.lines.includes(zero))?.lines)).toEqual(
+      zeros.map((zero, i) => [zero, lines[i]]),
+    )
+  })
+})

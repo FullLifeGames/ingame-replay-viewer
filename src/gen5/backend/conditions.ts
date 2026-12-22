@@ -57,6 +57,17 @@ function perishStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   return [conditionOp(scene, who.monId, 'CONDITION_PERISH_SONG', value)]
 }
 
+/** The log lines Perish Song's count of 0 at `at` shows besides its own: the faint of its Pokémon
+ * that the log puts later, whose SC_FAINT went out with the count (#225). */
+export function perishShows(events: readonly ScriptEvent[], at: number): number[] {
+  const end = events[at]
+  if (end?.kind !== 'effectStart' || !isPerishEnd(end)) return []
+  const faint = events
+    .slice(at + 1)
+    .find((one) => one.kind === 'faint' && sameRef(one.who, end.who))
+  return faint ? [faint.line] : []
+}
+
 /** HandlerSpiderWeb through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the trapper's mon
  * ID (BtlCalc_MakePokeCondition) and no effect, then the handler's line. The trapping moves are
  * those the generator finds served that handler (traps.ts). */
