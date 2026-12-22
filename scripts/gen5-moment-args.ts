@@ -3,20 +3,22 @@
 // --player and --opponent and the team of gen5-moment-team.ts; with no --save the page boots with
 // no save at all, and --battle double plays a double. With --entry walk the session walks as #78
 // did: from --save <name> the page fetches the save from /saves/, and the continue route
-// (src/gen5/continue-route.ts) plays to the trainer's action menu, where the moment starts; with
-// no save it starts as the spike's did, from the state s5-battle under build/gen5/states/. With
+// (src/gen5/continue-route.ts) plays to the trainer's action menu, where the moment starts; with no
+// save it starts as the spike's did, from the state s5-battle under build/gen5/states/. With
 // --replay <id> the direct entry writes a test replay's teams, trainer names and style (#106,
-// #167), a --battle beside it naming the style the replay must have, and with
-// --scene hits, switches, effects, census, sequences or disguise beside it the run plays hand turns
-// after the replay's start as blocks (#107, #108, #109, #141, #142, #159); absorbs, conditions,
-// plays, doubles, statuses and guards bring a start and teams of their own, and the replay gives the
+// #167), a --battle beside it naming the style the replay must have, and with --scene hits,
+// switches, effects, census, sequences or disguise beside it the run plays hand turns after the
+// replay's start as blocks (#107, #108, #109, #141, #142, #159); absorbs, conditions, plays,
+// doubles, statuses and guards bring a start and teams of their own, and the replay gives the
 // background alone (#162, #202, #224, #225); doubles, statuses and guards are doubles, so a
 // --battle beside one must say double. --near p2 beside --replay stands the replay's second player
-// near (#220). The direct entry hides the near box's HP numbers (#137) unless --hp-numbers shown asks to show
-// them. --fine names a hand scene's blocks that the run marks more finely (#142).
-// Usage: --scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays|doubles|statuses|guards,
-// --save <name>, --entry direct|walk, --battle single|double, --player <name>,
-// --opponent <name>, --replay <id>, --near p1|p2, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
+// near (#220). The direct entry hides the near box's HP numbers (#137) unless --hp-numbers shown
+// asks to show them. --fine names a hand scene's blocks that the run marks more finely (#142).
+// Usage: --scene
+// known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays|doubles|
+// statuses|guards, --save <name>, --entry direct|walk, --battle single|double, --player <name>,
+// --opponent <name>, --replay <id>, --near p1|p2, --hp-numbers hidden|shown, --fine <block,…>,
+// --minutes <n>.
 import { parseArgs } from 'node:util'
 
 import type { Player } from '../src/script/types.ts'

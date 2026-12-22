@@ -39,9 +39,10 @@ export interface EntryOptions {
 }
 
 /** The first run: the direct entry from boot with the replay's parties and trainer names, the
- * battle's checks at its end, the names cut in a Pokémon as notes, and the entry's lines on the
- * HP numbers and the disc. The replay says whether the near box shows its HP numbers: it hides
- * them on percentages and shows real HP (#177, #221). The disc of a film set stays unless the option hides it (#182). */
+ * battle's checks at its end, the names cut in a Pokémon as notes, and the entry's lines on the HP
+ * numbers and the disc. The replay says whether the near box shows its HP numbers: it hides them on
+ * percentages and shows real HP (#177, #221). The disc of a film set stays unless the option hides
+ * it (#182). */
 export function entryRun(
   replay: Gen5Replay,
   numbers: Bw2Numbers,

@@ -196,9 +196,9 @@ export function replayOf(
 }
 
 /** The Gen 5 replay of the battle script of the replay `id`: its style, its trainers, the far
- * trainer's class, the background its ID gives, both parties, on real HP where the log carries
- * them (real-hp.ts), the blocks, and the fallbacks. Throws by name as `replayOf` does, on a generation outside PLAYED_GENS and on a
- * species, move, item or ability Gen 5 lacks. */
+ * trainer's class, the background its ID gives, both parties, on real HP where the log carries them
+ * (real-hp.ts), the blocks, and the fallbacks. Throws by name as `replayOf` does, on a generation
+ * outside PLAYED_GENS and on a species, move, item or ability Gen 5 lacks. */
 export function buildGen5Replay(
   script: BattleScript,
   numbers: ReplayNumbers,

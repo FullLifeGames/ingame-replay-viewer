@@ -1,8 +1,8 @@
 // What stands beside the game on the Gen 5 page (#111): `#beside` with the panel (#220), the end
-// line, the heading, the counts and the rows of what Black 2 does not show (not-shown.ts). The rows come from other
-// people's replays, so the view writes them as text, never as markup, and keeps each log line's
-// first field in a span that stays on one line, as the Gen 3 page does (#90). The rows that hold
-// nothing to show stand in a closed `<details>` under the rows (#204).
+// line, the heading, the counts and the rows of what Black 2 does not show (not-shown.ts). The rows
+// come from other people's replays, so the view writes them as text, never as markup, and keeps
+// each log line's first field in a span that stays on one line, as the Gen 3 page does (#90). The
+// rows that hold nothing to show stand in a closed `<details>` under the rows (#204).
 import type { RowParts } from '../not-shown-list.ts'
 import type { NotShownApart, NotShownList } from './not-shown.ts'
 import type { PanelLines } from './panel.ts'
