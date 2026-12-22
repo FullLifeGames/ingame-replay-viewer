@@ -40,22 +40,29 @@ const asPercent = (line: string) =>
       `${head}${String(percentOf(Number(hp), Number(max)))}/100`,
   )
 
-/** Each side's team in a battle of `gen`, and the choices both make each round. */
+/** Each side's team in a battle of `gen`, a single or a double, and the choices both make each
+ * round; `watch` sees the battle after each round. */
 export interface SimBattle {
   readonly gen: number
+  readonly doubles?: true
   readonly near: readonly PokemonSet[]
   readonly far: readonly PokemonSet[]
   readonly rounds: readonly (readonly [string, string])[]
+  readonly watch?: (battle: Battle) => void
 }
 
 /** The whole log of a battle as a replay writes it, its leads first. A choice that a side cannot
  * make, as a switch with no Pokémon down, changes nothing. */
-export function simulatedLog({ gen, near, far, rounds }: SimBattle, seed: Seed = '1,2,3,4') {
+export function simulatedLog(
+  { gen, doubles, near, far, rounds, watch }: SimBattle,
+  seed: Seed = '1,2,3,4',
+) {
   const sent: string[] = []
   const send = (type: string, data: string | string[]) => {
     if (type === 'update') sent.push([data].flat().join('\n'))
   }
-  const battle = new Battle({ formatid: `gen${String(gen)}customgame` as ID, seed, send })
+  const format = `gen${String(gen)}${doubles ? 'doubles' : ''}customgame` as ID
+  const battle = new Battle({ formatid: format, seed, send })
   battle.setPlayer('p1', { name: 'Alice', team: [...near] })
   battle.setPlayer('p2', { name: 'Bob', team: [...far] })
   if (battle.requestState === 'teampreview') {
@@ -65,6 +72,7 @@ export function simulatedLog({ gen, near, far, rounds }: SimBattle, seed: Seed =
   for (const [mine, theirs] of rounds) {
     battle.choose('p1', mine)
     battle.choose('p2', theirs)
+    watch?.(battle)
   }
   battle.sendUpdates()
   const log = extractChannelMessages(sent.join('\n'), [0])[0].join('\n')
