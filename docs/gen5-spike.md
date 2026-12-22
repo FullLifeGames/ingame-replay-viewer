@@ -164,7 +164,7 @@ The direct entry's other numbers come the same way, by `scripts/gen5-bw2-entry.t
 
 ### What the direct entry leaves open
 
-- `scripts/gen5-moment.ts` and `scripts/gen5-replay.ts` drive it from outside, and since #111 the page also starts it for a picked test replay (`docs/gen5-backend.md`, "The page plays a replay"). A replay link or an uploaded file does not start it yet.
+- `scripts/gen5-moment.ts` and `scripts/gen5-replay.ts` drive it from outside, and since #111 the page also starts it for a picked test replay (`docs/gen5-backend.md`, "The page plays a replay"). A replay link or a saved file starts it too since #220.
 - A replay's own turns reach it since #110: `scripts/gen5-replay.ts` plays a test replay from power-on to its last scene (`docs/gen5-backend.md`). Since #140 each forme goes in in its own form (`docs/gen5-backend.md`, "Forms").
 - With an experience of 0 the near box draws its EXP bar empty.
 - The opening is sampled every 30 frames, so a run can miss the "Go!" line: #110's runs caught "Go! Politoed!" in the opening, and a run of #119's spike, whose entry had more steps, showed the throw and the ball with the line in no frame. A denser sample would move the marks that the equal runs compare.
@@ -330,7 +330,7 @@ Since #110 the backend plays both Gen 5 OU test replays start to finish. `docs/g
 - The EXP bar: a replay carries no experience, so the bar draws empty; the backend decides whether to fill it or leave it.
 - A double's moment: since #167 `scripts/gen5-moment.ts --battle double` plays one, from the near side's left at the far side's right.
 - The music: the park writes the trainer battle's track, and no run has listened to it.
-- The direct entry on the visitor's page: since #111 the page starts it for a picked test replay, and a replay link or an uploaded file still waits for it.
+- The direct entry on the visitor's page: since #111 the page starts it for a picked test replay, and since #220 for a replay link or a saved file.
 - The walk's removal: `--entry walk`, the continue route, the trainer route and the save before Terrell, once nothing needs them (the save still backs the format's real spec).
 - A pace for the blocks: a block took 4.5 to 8.1 s at the DS's rate, and the page waits for `returned` before the next.
 

@@ -1,6 +1,6 @@
-// The Gen 5 page plays a test replay by itself (#111): on the pick, before the emulator starts,
-// it loads the build files and the replay and queues the direct entry from boot; once the entry
-// stands at the action menu it reads the player's adapter and queues the play MOMENT_GAP frames
+// The Gen 5 page plays a replay by itself, a test replay (#111) or the visitor's own (#220): on the
+// dump's pick, before the emulator starts, it loads the build files and the replay and queues the
+// direct entry from boot; once the entry stands at the action menu it reads the player's adapter and queues the play MOMENT_GAP frames
 // after the mark battle (src/gen5/replay-run.ts); at the play's end it says how the battle ended,
 // or where the play stopped. A run queued from outside wins (lane plan D14), a save in the address
 // is refused (D15), and a waiting block marks its first frame alone unless `?every=` asks (D8).
