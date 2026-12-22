@@ -47,7 +47,12 @@ export class HeldHp {
 
   /** Follows an instruction the translation writes. */
   play(instruction: Instruction): void {
+    // ILLUSION_OFF puts the real Pokémon at the disguise's position, on the same battle mon.
+    const off = instruction.op === 'illusionOff' ? this.usualAt(instruction.side) : undefined
     applyHp(this.state, instruction)
+    if (instruction.op !== 'illusionOff' || off === undefined) return
+    const place = this.state.places[instruction.side]
+    if (place !== undefined) this.usual.set(place, off)
   }
 
   /** What `position` holds of party slot `slot`: the battle's numbers while it stands there. */

@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import {
   SINGLE,
   DOUBLE,
+  FLUSH,
+  PAUSE,
   battle,
   opsOf,
   single,
@@ -55,6 +57,27 @@ describe("a disguise's end with real HP", () => {
     expect(scene.slice(-2)).toEqual([
       maxHp('near', 2, 438, 438),
       { op: 'illusionOff', side: 'near', slot: 2 },
+    ])
+  })
+
+  // The log wrote the Dynamax under the disguise's name, and writes no end at a faint.
+  it('ends the Dynamax of the disguise at the faint, on the usual maximum', () => {
+    const scene = single(
+      '|switch|p1a: Latios|Latios, M|219/219',
+      '|-start|p1a: Latios|Dynamax|',
+      '|-heal|p1a: Latios|438/438|[silent]',
+      '|-damage|p1a: Latios|300/438',
+      '|replace|p1a: Zoroark|Zoroark, M',
+      '|-damage|p1a: Zoroark|0 fnt',
+      '|faint|p1a: Zoroark',
+    )
+
+    expect(scene.slice(-5)).toEqual([
+      FLUSH,
+      maxHp('near', 2, 219, 0),
+      { op: 'dynamaxEnd', side: 'near' },
+      PAUSE,
+      { op: 'faint', side: 'near' },
     ])
   })
 })
