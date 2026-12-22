@@ -169,7 +169,7 @@ const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
  * and stand in no hand list of scripts/gen5-hand-lists.ts, each with its reason (#195). A list
  * the generator can read from pokebw2's handlers goes there, as the trapping moves did. */
 export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
-  'src/gen5/backend/absorb.ts block':
+  'src/gen5/backend/absorb.ts stickyHold':
     "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
   'src/gen5/backend/ally-switch.ts allySwitch': ONE_MOVE,
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
@@ -193,6 +193,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
     "Protect's and Endure's lines, each by its own handler; the log names Detect's as Protect's",
   'src/gen5/backend/move-effects.ts singleTurn': ONE_MOVE,
   'src/gen5/backend/move-effects.ts block': ONE_MOVE,
+  'src/gen5/backend/move-open.ts isProtection':
+    "Quick Guard, the one block that the log writes with no `move:`; @pkmn's stallingMove names the others",
   'src/gen5/backend/moves.ts playedOf': NOT_A_MOVE,
   'src/gen5/backend/names.ts PLAYED_CALLER':
     'the one caller whose call plays: HandlerSleepTalk sets no message of its own (#162)',
