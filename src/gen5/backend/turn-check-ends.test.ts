@@ -98,3 +98,52 @@ describe('the check in a turn that ends a side’s or a field’s condition', ()
     expect(written(...lines).checks).toEqual([at(lines, '|turn|2')])
   })
 })
+
+// Scene: the logs of Gen 2 to 4 write a side's end before the ends of the conditions, so the
+// turn's check has counted by the time the condition ends. A count of 2 before the turn's end then
+// stands at 1, and only the server's cure clears it in the client. Gen 5 writes the condition's
+// end first, where the check still comes. The client holds Taunt for 4 checks and Wrap for 9.
+const HELD = [
+  {
+    name: 'Taunt',
+    start: TAUNT,
+    end: '|-end|p1a: Dugtrio|move: Taunt',
+    turns: 4,
+  },
+  {
+    name: 'Wrap',
+    start: [
+      '|move|p2a: Tyranitar|Wrap|p1a: Dugtrio',
+      '|-damage|p1a: Dugtrio|90/100',
+      '|-activate|p1a: Dugtrio|move: Wrap|[of] p2a: Tyranitar',
+    ],
+    end: '|-end|p1a: Dugtrio|Wrap|[partiallytrapped]',
+    turns: 9,
+  },
+] as const
+
+describe.each(HELD)('$name’s end in a turn that ends a side’s condition', (held) => {
+  const { start, end, turns } = held
+
+  /** The commands of the condition's end at the end of turn `turn`, in `order`. */
+  function ending(turn: number, order: readonly string[]) {
+    const before = Array.from({ length: turn - 1 }, (_, i) => endOf(i + 1)).flat()
+    const lines = [...start, ...TAILWIND, ...before, ...endOf(turn, ...order)]
+    return written(...lines).names(at(lines.slice(0, -1), end))
+  }
+
+  it.each([
+    ['after the side’s end', [TAILWIND_ENDS, end]],
+    ['before it, as Gen 5 logs it', [end, TAILWIND_ENDS]],
+  ])('cures a count of 2 before its line %s', (_, order) => {
+    const own = ending(turns - 1, order).filter((one) => one !== CHECK && !one.includes('WINDOW'))
+    expect(own).toEqual([CURE, 'SC_MSG_SET'])
+  })
+
+  it.each([
+    ['after the side’s end', [TAILWIND_ENDS, end]],
+    ['before it, as Gen 5 logs it', [end, TAILWIND_ENDS]],
+  ])('sends no cure for a count of 1 %s', (_, order) => {
+    expect(ending(turns, order)).not.toContain(CURE)
+  })
+})

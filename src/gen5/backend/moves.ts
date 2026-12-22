@@ -289,6 +289,7 @@ function closedCharge(
 function follow(scene: Scene, event: ScriptEvent): void {
   if (event.kind === 'turn') {
     scene.turn = event.number
+    scene.counts.turnBegins()
     scene.hidden = false
     scene.opened = false
   }
