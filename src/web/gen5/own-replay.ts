@@ -5,7 +5,7 @@
 // nothing. A page part, so fetch, the status line and the pick come in as parameters.
 import { PLAYED_GENS } from '../../gen5/backend/replay.ts'
 import { replayLabel } from '../label.ts'
-import { linkFailureLine, LINK_WORDS } from '../link-lines.ts'
+import { linkFailureLine, LINK_WORDS } from '../replay-lines.ts'
 import { messageOf } from '../message.ts'
 import { linkSource, SessionError, type Sourced } from '../replay-source.ts'
 import { ReplayError } from '../../script/replay.ts'

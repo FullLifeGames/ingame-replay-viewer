@@ -14,12 +14,18 @@ import { ReplayError } from '../script/replay'
 import { EmulatorError } from './emulator'
 import type { EnvironmentProblem } from './environment'
 import { FetchError } from './fetch'
-import { isShowdown, LINK_WORDS, showdownLine } from './link-lines'
+import { fillLine, SLOT_LONGEST } from './fill-line'
 import { messageOf } from './message'
+import {
+  FILE_WORDS,
+  fileTooLargeValues,
+  isShowdown,
+  LINK_WORDS,
+  showdownLine,
+} from './replay-lines'
 import {
   ExampleLoadError,
   FileSizeError,
-  LARGEST_FILE_MB,
   type ReplayPlace,
   type ReplaySource,
   SessionError,
@@ -64,12 +70,7 @@ export const VISITOR_LINES = {
     report: false,
   },
   linkReplay: { text: LINK_WORDS.linkReplay, report: false },
-  fileReplay: {
-    text:
-      'This file holds no Showdown replay. The viewer reads a replay saved with "Download replay", ' +
-      "a saved replay page, a battle log, or a replay's JSON file.",
-    report: false,
-  },
+  fileReplay: { text: FILE_WORDS.fileReplay, report: false },
   wrongDump: { text: 'This file is not US Emerald. Pick your US Emerald dump.', report: false },
   scriptLine: {
     text: `The viewer cannot follow line {line} of this replay's battle log. ${REPORT}`,
@@ -90,10 +91,7 @@ export const VISITOR_LINES = {
     text: `Your browser did not isolate this page, so the game cannot run. ${RELOAD}`,
     report: true,
   },
-  fileTooLarge: {
-    text: '{file} holds {size} MB, and the viewer reads replay files up to {largest} MB. Pick the replay file you saved from Showdown.',
-    report: false,
-  },
+  fileTooLarge: { text: FILE_WORDS.fileTooLarge, report: false },
   /** The end of a failed pick's line while a game plays (#69), on a page that tells END. */
   playsOn: { text: 'The game plays on with {replay}.', report: false },
   /** The same on a page that cannot tell END: true while the game plays and after its end. */
@@ -119,19 +117,12 @@ export interface VisitorLine {
   readonly replay?: string
 }
 
-/** The longest value from a replay, a link or a file that a line holds, in characters. */
-const SLOT_LONGEST = 120
-
-const SLOT = /\{(\w+)\}/g
-
-/** `text` with each `{slot}` filled once from `values`; a slot without a value stays as written. */
-export const fillLine = (text: string, values: Values): string =>
-  text.replace(SLOT, (slot, name: string) => values[name] ?? slot)
-
 interface Match {
   readonly name: LineName
   readonly values?: Values
 }
+
+export { fillLine }
 
 /** What a rule knows besides the error: the pick's source and the words the page shows today. */
 interface Context {
@@ -210,14 +201,7 @@ const RULES: readonly Rule[] = [
     error instanceof RunFailure ? { name: RUN_LINES[error.kind], values: { words } } : undefined,
   (error) =>
     error instanceof FileSizeError
-      ? {
-          name: 'fileTooLarge',
-          values: {
-            file: clip(error.fileName, SLOT_LONGEST),
-            size: error.megabytes,
-            largest: String(LARGEST_FILE_MB),
-          },
-        }
+      ? { name: 'fileTooLarge', values: fileTooLargeValues(error) }
       : undefined,
   (error, { words }) => (isOne(error, KEPT) ? { name: 'kept', values: { words } } : undefined),
 ]
