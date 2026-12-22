@@ -662,3 +662,13 @@ Two scene runs for #195 on 11 December 2026, each from power-on, each alone, at 
 - Not run: the whole run of `gen2ou-2718267553`. It needs 6,500 MB of free memory, the bar that wave 8's crash at block b89 set, and its queue gave up twice at 4.6 GB.
 
 A third run of the conditions scene, for #202 on 14 December 2026, answered 69 of 69 blocks in 34 minutes, both parties in the backend's order at each answer. The scene has eight blocks more than in the second run: the turn check at eight turn ends. Its frames show Snorlax waking up, Politoed's faint at Perish Song's count of 0, and Destiny Bond in Gen 5's order: "Gengar fainted!", "Gengar took its attacker down with it!", Cloyster's bar running empty, then "The foe's Cloyster fainted!".
+
+One scene run for #224 on 22 December 2026, from power-on and alone, at a frame every 10 frames and every 2 in four blocks:
+
+| Run                                                          | Blocks answered | Frames from `hp-before` to `last-scene` | Wall time |
+| ------------------------------------------------------------ | --------------- | --------------------------------------- | --------- |
+| `gen5vgc2013-2715845058`, the moment script's statuses scene | 28 of 28        | 13,194                                  | 20.3 min  |
+
+- In each of the eight turns the holder's pop-up opens, and the icon, the animation and the line of the status play inside it. Flame Body's between the hits of Tail Slap closes before the second hit.
+- Static's pop-up stays open while Cinccino's Lum Berry cures the paralysis. Umbreon's Synchronize burns Rotom inside its own pop-up, and Mew's shows "It doesn't affect Heatran...". Poison Touch says the game's own line for it, "It poisoned the foe's Volcarona!".
+- Both parties held the backend's order at every answer. The run made 207 requests, all local, none with a body, and left no storage behind. The frames stay on the build machine.
