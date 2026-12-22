@@ -1,13 +1,13 @@
 // The values SC_OP_SET_CONDITION carries for the conditions that moves add (#162), from pokebw2 at
-// its pin: Perish Song's from its move data, which BtlCalc_MakeMoveCondition turns into a
-// condition of turns (at the most turns, as sleep's and confusion's in gen5-bw2-effects.ts), and
-// Mean Look's, which HandlerSpiderWeb builds with BtlCalc_MakePokeCondition from the trapper's mon
-// ID: the type's value plus the mon ID in the turns of `common`. Leech Seed's, Wrap's, Encore's and
-// Taunt's come from their makers in battle_condition.c and btl_calc.c, each field at its place in
+// its pin: Perish Song's from its move data, which BtlCalc_MakeMoveCondition turns into a condition
+// of turns (at the most turns, as sleep's and confusion's in gen5-bw2-effects.ts), and Mean Look's,
+// which HandlerSpiderWeb builds with BtlCalc_MakePokeCondition from the trapper's mon ID: the
+// type's value plus the mon ID in the turns of `common`. Leech Seed's, Wrap's, Encore's and Taunt's
+// come from their makers in battle_condition.c and btl_calc.c, each field at its place in
 // BattleCondition's union, and the effects of Leech Seed's and a binding move's damage from
-// condition_effects.c. The conditions of the moves that Black 2's menu bars (#226) come from
-// their handlers, Disable's from Cursed Body's too, and Heal Block's from its move data. The errors name the function or the data and the shape the reader
-// expected, never a number of pokebw2.
+// condition_effects.c. The conditions of the moves that Black 2's menu bars (#226) come from their
+// handlers, Disable's from Cursed Body's too, and Heal Block's from its move data. The errors name
+// the function or the data and the shape the reader expected, never a number of pokebw2.
 import type { MoveConditionNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { defineValue, literal } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'

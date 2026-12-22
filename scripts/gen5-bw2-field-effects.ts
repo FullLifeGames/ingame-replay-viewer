@@ -2,10 +2,11 @@
 // Room and Magic Room. Each move's handler pushes BTL_HANDLER_ADD_FIELD_EFFECT with the effect's
 // number and a condition of turns, and the server puts SC_OP_ADD_FIELD_EFFECT with both
 // (ServerControl_FieldEffectCore), and SC_OP_ADD_FIELD_EFFECT_DEPEND_MON for a second user of a
-// field effect that hangs on its users, as Imprison does (#226); the effect's end puts SC_OP_REMOVE_FIELD_EFFECT with the number
-// (ServerControl_FieldEffectEnd). The handlers hold the number as a literal, which the reader
-// holds to the header's name, and the turns as SetConditionTurns' argument. The errors name the
-// handler and the shape the reader expected, never a number of pokebw2.
+// field effect that hangs on its users, as Imprison does (#226); the effect's end puts
+// SC_OP_REMOVE_FIELD_EFFECT with the number (ServerControl_FieldEffectEnd). The handlers hold the
+// number as a literal, which the reader holds to the header's name, and the turns as
+// SetConditionTurns' argument. The errors name the handler and the shape the reader expected, never
+// a number of pokebw2.
 import type { FieldEffectNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { defineValue } from './gen5-bw2-c.ts'
 import { conditionOf, conditionType } from './gen5-bw2-effects.ts'
