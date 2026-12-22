@@ -1,9 +1,9 @@
 // The command line of scripts/gen5-replay.ts (#110): the test replay to play whole from power-on,
 // the run's number, a frame every so many frames while a block waits, the first blocks alone for
 // a smoke run, the marks file of an earlier run to compare with, a background that replaces the
-// one the replay's format and ID give (#144, #222), the hide of a film set's disc (#182) and the player who
-// stands near (#220). The replay's id, the near side, the label and the deadline come from the
-// moment script's rules (gen5-moment-args.ts).
+// one the replay's format and ID give (#144, #222), the hide of a film set's disc (#182) and the
+// player who stands near (#220). The replay's id, the near side, the label and the deadline come
+// from the moment script's rules (gen5-moment-args.ts).
 // Usage: --replay <id>, --run <n>, --every <frames>, --blocks <n>, --against <marks file>,
 // --background <name>, --hide-disc, --near p1|p2, --minutes <n>.
 import { parseArgs } from 'node:util'

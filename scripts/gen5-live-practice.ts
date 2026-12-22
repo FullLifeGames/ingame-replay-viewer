@@ -13,7 +13,8 @@
 // two origins and the Showdown tab's socket alone. Frames go to the folder `--frames` names, never into
 // the tracked tree (ADR 0002). Exit 1 on any miss, a request off the machine or storage left.
 // `--room` asks the server for that battle room (gen5-live-practice-options.ts); `--hide-disc`
-// ticks the page's box for the film sets' disc. The chance scenes (gen5-live-practice-watch.ts) are listed, not required.
+// ticks the page's box for the film sets' disc. The chance scenes (gen5-live-practice-watch.ts) are
+// listed, not required.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live-practice.ts [--frames <dir>] [--seed <n>]
 //        [--minutes 120] [--client stand-in|old|new] [--room <n>] [--hide-disc]
 import { mkdirSync } from 'node:fs'

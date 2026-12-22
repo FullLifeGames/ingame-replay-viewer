@@ -27,7 +27,7 @@ describe('the absorbs turns', () => {
     replay.blocks.find((block) => block.lines.includes(lineOf(text)))?.commands ?? []
   const namesOf = (text: string) => commandsOf(text).map((one) => one.command)
 
-  it('bring their own start, so the test replay gives the background alone', () => {
+  it('bring their own start, so the test replay gives no team or turn', () => {
     expect(LOG.startsWith('|gametype|singles\n')).toBe(true)
     expect(replay.trainers).toEqual({ player: 'Mira', opponent: 'Teo' })
   })
