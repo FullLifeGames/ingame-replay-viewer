@@ -8,9 +8,12 @@ const ZOROARK = setOf('Zoroark', ['Splash'], { ability: 'Illusion' })
 const HITTER = setOf('Tyranitar', ['Tackle', 'Splash'], { ability: 'Pressure' })
 const LAST = setOf('Blissey', ['Splash'], { ability: 'Natural Cure' })
 
-/** Zoroark leads as Blissey; Tyranitar's Tackle ends the disguise. */
-function played() {
-  const game = new LiveGame({ p1: [ZOROARK, LAST], p2: [HITTER] })
+/** Showdown names a forme without a nickname by its base species. */
+const FORME = setOf('Rotom-Wash', ['Splash'], { name: 'Rotom', ability: 'Levitate' })
+
+/** Zoroark leads as the last member, Blissey by default; Tyranitar's Tackle ends the disguise. */
+function played(last = LAST) {
+  const game = new LiveGame({ p1: [ZOROARK, last], p2: [HITTER] })
   const seen = watchIllusion(game.battle)
   for (const player of ['p1', 'p2'] as const) game.battle.choose(player, 'team 12')
   game.battle.sendUpdates()
@@ -30,6 +33,15 @@ describe('the backend’s disguises held to the simulator’s Illusion', () => {
     expect(seen).toEqual({ sends: ['Blissey'], ends: 1 })
     const claim = { shown: [send], ended: [end], poses: new Map([[send, 'Blissey']]) }
     expect(heldBySim(log, claim, seen)).toEqual({ shown: true, ended: true })
+  })
+
+  it('counts a pose as a forme, which the ident names by its base species', () => {
+    const { log, seen, send } = played(FORME)
+    const claim = { shown: [send], ended: [], poses: new Map([[send, 'Rotom']]) }
+    expect(heldBySim(log, claim, seen)).toEqual({ shown: true, ended: false })
+    expect(() => heldBySim(log, { ...claim, poses: new Map([[send, 'Blissey']]) }, seen)).toThrow(
+      'the simulator holds Rotom-Wash',
+    )
   })
 
   it('fails by line on a disguise the simulator does not hold', () => {

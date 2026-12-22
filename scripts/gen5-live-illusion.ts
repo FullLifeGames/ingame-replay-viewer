@@ -7,6 +7,8 @@
 // with gen5-live-run.ts through Vite's module runner.
 import type { Battle, Pokemon } from '@pkmn/sim'
 
+import { gen5 } from '../src/gen5/backend/names.ts'
+
 /** The near side's disguises so far: for each send-in the species the Pokémon posed as, if any,
  * and the number of ends of a disguise. */
 export interface SimIllusion {
@@ -44,6 +46,10 @@ export interface Claim {
   readonly poses: ReadonlyMap<number, string>
 }
 
+/** The base species of the Pokémon that `name` names: Showdown's ident gives a forme without a
+ * nickname that name, and the simulator holds the forme's. */
+const baseOf = (name: string): string => gen5.species.get(name)?.baseSpecies ?? name
+
 /** The line numbers of `log` whose text `pattern` matches. */
 const linesOf = (log: string, pattern: RegExp): number[] =>
   log.split('\n').flatMap((line, at) => (pattern.test(line) ? [at] : []))
@@ -58,7 +64,8 @@ export function heldBySim(
   const sends = linesOf(log, /^\|(?:switch|drag)\|p1/)
   for (const line of shown) {
     const posed = seen.sends[sends.indexOf(line)]
-    if (posed !== undefined && posed === poses.get(line)) continue
+    const pose = poses.get(line)
+    if (posed !== undefined && pose !== undefined && baseOf(posed) === baseOf(pose)) continue
     throw new Error(
       `line ${String(line)}: the backend shows a disguise; the simulator holds ${posed ?? 'none'}`,
     )
