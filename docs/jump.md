@@ -49,6 +49,6 @@ The unit specs compare the state of the battle instead: `every-turn.test.ts` ope
 
 ## Measured times
 
-On the build machine, the comparison played 266 turns of five test replays and the four hand-made battles. At the turn's first frame and at the next turn's, 254 were equal and 12 had a known difference. In an earlier run of 108 turns, a jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
+On the build machine, the comparison played 266 turns of four test replays and the four hand-made battles. At the turn's first frame and at the next turn's, 254 were equal and 12 had a known difference. In an earlier run of 108 turns, a jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
 
 In the browser, turn 40 of `smogtours-gen3ou-994086` showed its first frame 2.0 s after the press. The last picture stayed until then, and the game wrote no sample.
