@@ -222,6 +222,7 @@ const ITEM_AND_ABILITY_LINES = {
   custapBerry: setLine('SLetMoveFirst', itemString('HandlerCustapBerryUse')),
   lifeOrb: setLine('LostSomeItsHp', itemString('HandlerLifeOrbReaction')),
   redCard: setLine('HeldUpItsRed', itemString('HandlerRedCard')),
+  ejectButton: setLine('SwitchedOutEjectButton', itemString('HandlerEjectButtonUse')),
   rockyHelmet: setLine('HurtByRockyHelmet', itemString('HandlerRockyHelmet')),
   blackSludge: setLine('RestoredLittleHpUsing', itemString('HandlerBlackSludge')),
   airBalloon: setLine('FloatsAirItsAir', itemString('HandlerAirBalloonMemberIn')),

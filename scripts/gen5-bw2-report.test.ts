@@ -48,7 +48,7 @@ describe('quietLines', () => {
       'entry layouts Kite, Lamp',
       'pkm layouts PartyPkm, PkmBlockA, PkmBlockB; block table, cipher and shiny bound read',
       "text labels of the backend's lines found: standard 1 of 4, set 0 of 6",
-      "text labels of the backend's effect lines found: standard 0 of 26, set 1 of 113",
+      "text labels of the backend's effect lines found: standard 0 of 26, set 1 of 114",
       "text labels of the backend's doubles lines found: standard 0 of 1, set 0 of 13",
       "text labels of the backend's charge lines found: set 0 of 13",
       "line sources checked: each of the backend's lines is what its function puts",
@@ -129,7 +129,7 @@ describe('quietLines', () => {
     }
     const ours = [
       "text labels of the backend's lines found: standard 0 of 4, set 0 of 6",
-      "text labels of the backend's effect lines found: standard 0 of 26, set 0 of 113",
+      "text labels of the backend's effect lines found: standard 0 of 26, set 0 of 114",
       "text labels of the backend's doubles lines found: standard 0 of 1, set 0 of 13",
       "text labels of the backend's charge lines found: set 0 of 13",
     ]

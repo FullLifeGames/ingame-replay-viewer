@@ -6,7 +6,7 @@ import type { Move } from '@pkmn/data'
 
 import type { ScriptEvent } from '../../script/events.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
-import type { BattleNumbers, TextNumbers } from '../bw2-numbers.ts'
+import type { BattleNumbers, PkmNumbers, TextNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, SendIn } from './battle-state.ts'
 import type { Gen5Fallback } from './fallbacks.ts'
@@ -32,6 +32,7 @@ export interface SwitchScene {
     readonly flow: FlowNumbers
     readonly effects: Pick<EffectNumbers, 'conditionValues' | 'trappingMoves'>
     readonly battle: Pick<BattleNumbers, 'constants'>
+    readonly pkm: Pick<PkmNumbers, 'items'>
   }
   readonly turn: number
   readonly lastMove: EventOf<'move'> | undefined

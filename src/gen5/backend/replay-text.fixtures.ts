@@ -178,6 +178,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_TookIntoSky: 0x4d97,
     Bank0018_Text_FreedFromSkyDrop: 0x4d99,
     Bank0018_Text_CouldntStayAirborneBecause: 0x4d9b,
+    Bank0018_Text_SwitchedOutEjectButton: 0x4d9d,
   },
   moveMessage: { stride: 6, own: 2, foe: 5 },
 }

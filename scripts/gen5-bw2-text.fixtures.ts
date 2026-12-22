@@ -225,6 +225,7 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_TookIntoSky = The invented line of a Pokémon carried off.',
     'Bank0018_Text_FreedFromSkyDrop = The invented line of a Pokémon let go.',
     'Bank0018_Text_CouldntStayAirborneBecause = The invented line of a Pokémon pulled down.',
+    'Bank0018_Text_SwitchedOutEjectButton = The invented line of a button that sends out.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

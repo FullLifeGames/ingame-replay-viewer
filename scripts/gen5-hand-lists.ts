@@ -15,6 +15,7 @@ import { DRAWS } from '../src/gen5/backend/absorb.ts'
 import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
 import { SUN_SKIPS } from '../src/gen5/backend/charge.ts'
 import { CHARGE_STARTS } from '../src/gen5/backend/charge-lines.ts'
+import { EJECT_ITEMS } from '../src/gen5/backend/eject-button.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
 import { FIELD_EFFECTS } from '../src/gen5/backend/field-effects.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
@@ -175,6 +176,11 @@ export const HAND_LISTS: readonly HandList[] = [
     list: 'CONFUSION_BERRIES in items.ts',
     held: CONFUSION_BERRIES,
     game: servedIds('item', 'HandlerLumBerryUse', 'HandlerPersimBerryUse'),
+  },
+  {
+    list: 'EJECT_ITEMS in eject-button.ts',
+    held: EJECT_ITEMS,
+    game: servedIds('item', 'HandlerEjectButtonUse'),
   },
   { list: 'PLUCK_MOVES in items.ts', held: PLUCK_MOVES, game: servedIds('move', 'HandlerPluck') },
   {

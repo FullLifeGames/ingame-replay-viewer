@@ -157,6 +157,7 @@ export const OUR_PARTS: OurParts = {
     'backend/abilities.ts trace event.ability',
     'backend/binding.ts boundBy event.effect.name',
     'backend/binding.ts freedOf event.effect.name',
+    'backend/eject-button.ts ejectedCommands used.item',
     'backend/hit-item-testing.ts gone name',
     'backend/hit-items.ts gemCommands gem.item',
     'backend/hit-items.ts weakening event.item',

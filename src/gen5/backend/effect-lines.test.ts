@@ -87,6 +87,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   custapBerry: ['Bank0018_Text_SLetMoveFirst', ITEMS, 'HandlerCustapBerryUse', STRING],
   lifeOrb: ['Bank0018_Text_LostSomeItsHp', ITEMS, 'HandlerLifeOrbReaction', STRING],
   redCard: ['Bank0018_Text_HeldUpItsRed', ITEMS, 'HandlerRedCard', STRING],
+  ejectButton: ['Bank0018_Text_SwitchedOutEjectButton', ITEMS, 'HandlerEjectButtonUse', STRING],
   rockyHelmet: ['Bank0018_Text_HurtByRockyHelmet', ITEMS, 'HandlerRockyHelmet', STRING],
   blackSludge: ['Bank0018_Text_RestoredLittleHpUsing', ITEMS, 'HandlerBlackSludge', STRING],
   airBalloon: ['Bank0018_Text_FloatsAirItsAir', ITEMS, 'HandlerAirBalloonMemberIn', STRING],

@@ -24,6 +24,7 @@ import {
   type Sequences,
   simpleHp,
 } from './effect-scene.ts'
+import { ejectUse, isEjectUse } from './eject-button.ts'
 import { itemGone } from './held-item.ts'
 import { sameRef } from './hits.ts'
 import type { Gen5Line } from './lines.ts'
@@ -179,7 +180,8 @@ export const isHpItem = (event: ScriptEvent): event is EventOf<'itemEnd' | 'heal
  *   line, then the item to none;
  * - a berry taken by Bug Bite or Pluck (`stolenBerry`);
  * - Knock Off's (`knockedOff`);
- * - a Red Card's (`redCard`). */
+ * - a Red Card's (`redCard`);
+ * - an Eject Button's use (eject-button.ts). */
 function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[] | undefined {
   const who = scene.state.inPlace(event.who)
   if (who === undefined || event.silent === true) return undefined
@@ -189,7 +191,14 @@ function itemEnd(scene: EffectScene, event: EventOf<'itemEnd'>): ServerCommand[]
   }
   if (isStolen(event)) return stolenBerry(scene, event, who)
   if (event.cause !== undefined) return knockedOff(scene, event, who)
+  return usedUp(scene, event, who)
+}
+
+/** An item's end that its holder's own reaction brings: a Red Card's, an Eject Button's or an Air
+ * Balloon's. */
+function usedUp(scene: EffectScene, event: EventOf<'itemEnd'>, who: InPlace) {
   if (isRedCard(event)) return redCard(scene, event, who)
+  if (isEjectUse(event)) return ejectUse(scene, who)
   if (!isBalloonPop(event)) return undefined
   return [message(scene, LINES.airBalloonPopped, [who.monId]), ...itemGone(scene, who.monId)]
 }
