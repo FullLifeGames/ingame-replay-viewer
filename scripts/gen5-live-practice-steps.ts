@@ -8,12 +8,13 @@ import type { Page } from '@playwright/test'
 import type { PRNG } from '@pkmn/sim'
 
 import type { Tabs } from '../e2e/live-tabs.ts'
+import { PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { LiveChoice } from '../src/gen5/hook.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type { ShowdownTab } from './gen5-live-practice-driver.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
-import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
+import { type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import {
   coveredMiss,
   type Input,
@@ -259,10 +260,10 @@ async function choiceAfter(ctx: PracticeCtx, count: number): Promise<LiveChoice 
 /** The keys back to the first screen and the keys of the pick once more, after an input that
  * led nowhere. */
 const retryOf = ({ menu }: OpenMenu, { game, double }: Picks.Option) =>
-  double === undefined ? { back: BACK_KEYS, keys: keysOf(game) } : doubleRetry(menu, double)
+  double === undefined ? { back: PAGE_BACK_KEYS, keys: keysOf(game) } : doubleRetry(menu, double)
 
 /** Picks `option` in the open menu and compares the page's choice with it; once more by keys
- * after BACK_KEYS when the first input led nowhere, which counts as a miss. When the keys give
+ * after PAGE_BACK_KEYS when the first input led nowhere, which counts as a miss. When the keys give
  * no choice either, the game stands somewhere the run does not know: it stops with the reason,
  * since asking the same menu again would only repeat it. EmulatorJS's own controls are closed
  * before each input (gen5-live-controls.ts). */

@@ -3,10 +3,10 @@
 // what the page recorded (gen5-live-conditions-verdict.ts): a refusal when the page handed out no
 // choice and its menu of the same request stood again, a pick when the page handed out its choice.
 // scripts/gen5-live.ts plays them.
+import { PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type * as ConditionsBattle from './gen5-live-conditions-battle.ts'
 import { goesOut, refusalMet } from './gen5-live-conditions-verdict.ts'
 import { coveredMiss, pressKeys } from './gen5-live-controls.ts'
-import { BACK_KEYS } from './gen5-live-keys.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import {
   checkParties,
@@ -48,7 +48,7 @@ async function refused(
       ctx,
       `${name}: ${refuse.scene}: ${String(after - before)} choices handed out, menu again ${String(menuAgain)}`,
     )
-  await pressKeys(ctx.page, BACK_KEYS)
+  await pressKeys(ctx.page, PAGE_BACK_KEYS)
 }
 
 /** The pick that goes out: the page must hand out its choice, which shows the act's scene. */

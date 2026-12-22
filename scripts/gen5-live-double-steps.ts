@@ -3,13 +3,12 @@
 // it opens, the choice the page hands out compared with the act's, and the frames of a turn that
 // brings Zoroark's disguise or its end. The Showdown tab's choice while the menu stands open is
 // the single run's (gen5-live-steps.ts). scripts/gen5-live.ts plays them.
+import { DOUBLE_BACK_KEYS, PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type { DoubleAct } from './gen5-live-double-acts.ts'
 import {
-  DOUBLE_BACK,
   doubleScreens,
   eachScreen,
   keysLine,
-  LIST_BACK,
   type Screen,
   TOUCH_EVERY,
 } from './gen5-live-double.ts'
@@ -104,7 +103,7 @@ async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> 
     ctx.misses.push(why)
     log(`MISS ${why}`)
     await recoverControls(ctx.page, `${name}, keys once more`)
-    await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK : LIST_BACK)
+    await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK_KEYS : PAGE_BACK_KEYS)
     // Again by the other input: a party list always by taps (a key chain from an open page starts
     // from an unknown place), a turn's menu by taps after keys and by keys after taps.
     await input(ctx, act, `${name}-again`, act.menu !== 'turn' || !byTouch(ctx))

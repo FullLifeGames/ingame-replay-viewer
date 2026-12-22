@@ -3,9 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { NO_BATTLE, receive } from '../src/live/battle.ts'
 import { member, requestLine } from '../src/live/testing.ts'
+import { DOUBLE_BACK_KEYS, PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import {
-  DOUBLE_BACK,
-  LIST_BACK,
   type DoubleGame,
   doubleKeys,
   doubleScreens,
@@ -123,8 +122,8 @@ describe('doubleKeys', () => {
   })
 
   it('goes back far enough from the deepest page', () => {
-    expect(DOUBLE_BACK).toHaveLength(8)
-    expect(LIST_BACK).toHaveLength(3)
+    expect(DOUBLE_BACK_KEYS).toHaveLength(8)
+    expect(PAGE_BACK_KEYS).toHaveLength(3)
   })
 })
 

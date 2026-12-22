@@ -6,10 +6,11 @@ import type { Page } from '@playwright/test'
 
 import type { LiveGame } from '../src/gen5/backend/live-testing.ts'
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
+import { PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type * as LiveBattle from './gen5-live-battle.ts'
-import { BACK_KEYS, type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
+import { type GamePick, keysOf, tapsOf } from './gen5-live-keys.ts'
 import { livePage, type Orders, partyCheck, shot } from './gen5-live-page.ts'
 import {
   coveredMiss,
@@ -167,7 +168,7 @@ export async function choiceAfter(ctx: BaseCtx, count: number) {
   }
 }
 
-/** Picks `pick` and gives the page's choice; once more by keys after BACK_KEYS when the first
+/** Picks `pick` and gives the page's choice; once more by keys after PAGE_BACK_KEYS when the first
  * input led nowhere, which counts as a miss. */
 export async function picked(ctx: BaseCtx, menu: Menu, pick: GamePick, name: string) {
   const count = (await livePage(ctx.page).choices()).length
@@ -182,7 +183,7 @@ export async function picked(ctx: BaseCtx, menu: Menu, pick: GamePick, name: str
       : coveredMiss(name, by.covered),
   )
   await recoverControls(ctx.page, `${name}, keys once more`)
-  await pressKeys(ctx.page, BACK_KEYS)
+  await pressKeys(ctx.page, PAGE_BACK_KEYS)
   // A party list asks again by taps: a key chain from an open page starts from an unknown place.
   if (menu === 'turn') await pressKeys(ctx.page, keysOf(pick))
   else await input(ctx, menu, pick, `${name}-again`)
