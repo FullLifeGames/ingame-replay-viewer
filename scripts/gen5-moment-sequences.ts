@@ -19,7 +19,7 @@
 // doll as a quadruple. 142-4's turn: turn 19 opens with Darmanitan's Custap Berry, which the
 // server sends with no line before it, so the window hides first (plan D3), and Darmanitan's
 // Rock Slide goes before Scizor's Swords Dance. #159's turns: turn 20, Keldeo comes in and
-// Darmanitan digs, a charge turn Black 2 does not play yet; turn 21, Darmanitan comes up, and
+// Darmanitan goes underground with Dig; turn 21, Darmanitan comes up, and
 // Keldeo's Toxic badly poisons it; turn 22, Blissey comes back without the status Natural Cure
 // took, and its Red Card drags Tentacruel in for Keldeo; turn 23, Blissey's Heal Bell cures
 // Darmanitan on the bench; turn 24, Darmanitan comes in cured. Every line plays through the

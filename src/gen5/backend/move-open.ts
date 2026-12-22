@@ -8,8 +8,9 @@ import { PLAIN_TURN } from '../moment.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { absorbs, metFirst } from './absorb.ts'
 import type { Action } from './blocks.ts'
-import { chargeCommands, type ChargeScene, type ChargeSkip, opensRelease } from './charge.ts'
+import { chargeCommands, type Charge, type ChargeScene, opensRelease } from './charge.ts'
 import { isSafeguard } from './field.ts'
+import { freeHeld, type HiddenScene } from './hidden.ts'
 import { gemCommands, gemOf, type HitItemScene } from './hit-items.ts'
 import type { PlayedMove } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
@@ -98,21 +99,25 @@ function moveAnim(action: Action, move: PlayedMove, numbers: OpenNumbers): Serve
   return [{ command: 'SC_MOVE_ANIM', args }]
 }
 
-/** ServerControl_Fight's SC_MOVE_MSG, then the move's look, which waits for the Gem's own event
- * where the user spends one (`gemOpening`). */
-function moveCommands(action: Action, move: PlayedMove, numbers: OpenNumbers): ServerCommand[] {
-  const message = { command: 'SC_MOVE_MSG', args: [move.user.monId, move.move] }
-  return gemOf(action) === undefined ? [message, ...moveAnim(action, move, numbers)] : [message]
+/** ServerControl_Fight's SC_MOVE_MSG, the release of the target that the user's Sky Drop holds,
+ * which HandlerSkyDropRelease runs ahead of the hit, then the move's look, which waits for the
+ * Gem's own event where the user spends one (`gemOpening`). */
+function moveCommands(scene: OpenScene, action: Action, move: PlayedMove): ServerCommand[] {
+  const { monId } = move.user
+  const message = { command: 'SC_MOVE_MSG', args: [monId, move.move] }
+  const look = gemOf(action) === undefined ? moveAnim(action, move, scene.numbers) : []
+  return [message, ...freeHeld(scene, monId), ...look]
 }
 
-/** What a move's opening takes: the scene of its hit's items and of its charge. */
-type OpenScene = HitItemScene & ChargeScene & { readonly numbers: OpenNumbers }
+/** What a move's opening takes: the scene of its hit's items and of its charge, and who is hidden.
+ * */
+type OpenScene = HitItemScene & ChargeScene & HiddenScene & { readonly numbers: OpenNumbers }
 
-/** A move as it opens: its action, its places and its charge skip, if any. */
+/** A move as it opens: its action, its places and its charge, if any. */
 interface OpenedMove {
   readonly action: Action
   readonly move: PlayedMove
-  readonly charge: ChargeSkip | undefined
+  readonly charge: Charge | undefined
 }
 
 /** A Gem's commands (hit-items.ts), then the look that waited for them: the release's of a charge
@@ -140,14 +145,14 @@ export const isOpening = (action: Action, event: ScriptEvent): boolean =>
   event === gemOf(action)
 
 /** The commands of an event of a move's opening (`isOpening`), or undefined where it has none: a
- * charge's line or look with no charge skip (charge.ts). */
+ * charge's line or look that charge.ts does not play. */
 export function openingCommands(
   scene: OpenScene,
   opened: OpenedMove,
   event: ScriptEvent,
 ): ServerCommand[] | undefined {
   const { action, move, charge } = opened
-  if (event.kind === 'move') return moveCommands(action, move, scene.numbers)
+  if (event.kind === 'move') return moveCommands(scene, action, move)
   if (event.kind === 'itemEnd') return gemOpening(scene, opened, event)
   const charges = event.kind === 'prepare' || event.kind === 'anim'
   return charges && charge ? chargeCommands(scene, event, move, charge) : undefined

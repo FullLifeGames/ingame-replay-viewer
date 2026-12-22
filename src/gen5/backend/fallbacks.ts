@@ -50,9 +50,9 @@ interface UnplayedFallback {
 
 export type Gen5Fallback = TeamFallback | EventFallback | UnplayedFallback
 
-/** Why a whole action waits (moves.ts): several hits, a called move, a charge turn the move
- * spends, a look of its own, or a spread move that hits a doll (spread.ts, #167). Each event of
- * the action names its cause. */
+/** Why a whole action waits (moves.ts): several hits, a called move, a charge that charge.ts does
+ * not play, such as a Power Herb's skip, a look of its own, or a spread move that hits a doll
+ * (spread.ts, #167). Each event of the action names its cause. */
 const HELD_CAUSES = [
   'several hits',
   'a called move',

@@ -172,6 +172,7 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/absorb.ts stickyHold':
     "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
   'src/gen5/backend/ally-switch.ts allySwitch': ONE_MOVE,
+  'src/gen5/backend/charge-lines.ts SKY_DROP': ONE_MOVE,
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
   'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,
   'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
@@ -184,6 +185,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/faints.ts isDestinyBondTaking': ONE_MOVE,
   'src/gen5/backend/fallbacks.ts WHY': NOT_A_MOVE,
   'src/gen5/backend/field.ts isSafeguard': ONE_MOVE,
+  'src/gen5/backend/hidden.ts endsCharge': ONE_MOVE,
+  'src/gen5/backend/hidden.ts gravity': ONE_MOVE,
   'src/gen5/backend/hit-items.ts enduredBy': ONE_MOVE,
   'src/gen5/backend/hit-items.ts endured': ONE_MOVE,
   'src/gen5/backend/items.ts knockedOff': ONE_MOVE,

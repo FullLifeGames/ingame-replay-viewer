@@ -93,7 +93,8 @@ describe('a move that plays', () => {
 
 // Scene: a move called by another and a multi-hit move with an item's event between its hits
 // wait whole as unplayed; the bars of the hits still move, and the item's event plays by its
-// module. A charge turn and a look of its own wait the same way (charge.test.ts).
+// module. A charge that a Power Herb skips and a look of its own wait the same way
+// (charge.test.ts).
 describe('an action that waits whole', () => {
   it('lists a called move and its hit as unplayed, and moves the bar silently', () => {
     expect(

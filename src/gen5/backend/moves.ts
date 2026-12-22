@@ -8,9 +8,10 @@
 // its server function (effects.ts, #109); the turn's end opens with the hidden message window, and
 // so does a turn whose first commands hold no line (turn-open.ts). An event that plays and names a
 // Pokémon not in place fails by name. Each turn's end counts the client's conditions on
-// (turn-check.ts, #202). A charge skip plays its charge and release (charge.ts, #110), and so does
-// a release a turn after its charge turn (#159); an action with a called move, several hits, a
-// charge turn the move spends or a look of its own waits whole, listed as unplayed. An event that
+// (turn-check.ts, #202). A two-turn move plays its first turn (charge.ts, #225), a charge that sun
+// skips (#110) and its release (#159), and a Pokémon out of sight is shown however its charge ends
+// (hidden.ts); an action with a called move, several hits, a charge that a Power Herb skips or a
+// look of its own waits whole, listed as unplayed. An event that
 // prints gives its pages and the carrier (printed.ts, #118). Pure: every number of the game comes
 // in from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
@@ -22,11 +23,12 @@ import type { ServerCommand } from '../server-cmd.ts'
 import { raiseShows } from './ability-raises.ts'
 import { battleState, type BattleState } from './battle-state.ts'
 import { type Action, actionsOf, residualOf, type Written } from './blocks.ts'
-import { type ChargeSkip, chargeSkipOf, opensRelease, withUserShown } from './charge.ts'
+import { type Charge, chargeEnd, chargeOf, endedBy, hiddenActor } from './charge.ts'
 import { yawnShows } from './conditions.ts'
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { type Gen5Fallback, type HeldCause, unplayedFallbacks } from './fallbacks.ts'
+import { isFreedAlready, shownAfter } from './hidden.ts'
 import { gemOf, hitAwaited } from './hit-items.ts'
 import { type PlayedMove, sameRef, silentBar } from './hits.ts'
 import { isOpening, lookOf, openingCommands } from './move-open.ts'
@@ -104,9 +106,9 @@ function refsOf(event: ScriptEvent, state: BattleState): PokemonRef[] {
 
 /** Why an action waits whole, or undefined when it does not: several hits that multi-hit.ts does
  * not play (D11, #162), a move another effect called (names.ts; Pursuit on a switch and the turn a
- * move locked play, #141, and Sleep Talk's call, #162), or a charge turn or a look of its own that
- * is no charge skip (#141 names each). */
-function heldCause(action: Action, charge: ChargeSkip | undefined): HeldCause | undefined {
+ * move locked play, #141, and Sleep Talk's call, #162), or a charge or a look of its own that
+ * charge.ts does not play (#141 names each). */
+function heldCause(action: Action, charge: Charge | undefined): HeldCause | undefined {
   const kinds = new Set(action.map((event) => event.kind))
   const [first] = action
   if (kinds.has('hitCount') && multiHitOf(action) === undefined) return 'several hits'
@@ -117,25 +119,26 @@ function heldCause(action: Action, charge: ChargeSkip | undefined): HeldCause | 
   return kinds.has('anim') ? 'a look alone' : undefined
 }
 
-/** An action as it plays: its move when that plays, its charge skip, and why it waits whole. */
+/** An action as it plays: its move when that plays, its charge, and why it waits whole. */
 interface Played {
   readonly action: Action
   readonly move: PlayedMove | undefined
-  readonly charge: ChargeSkip | undefined
+  readonly charge: Charge | undefined
   readonly held?: HeldCause
 }
 
 /** `action` with the move that opens it, when that plays: no wait of the whole action. Its user
- * and target must stand in place; a charge skip's target is the one its release names, and a
- * spread move carries its hits (spread.ts). */
+ * and target must stand in place; a charge's target is the one that the log names (charge.ts), else
+ * the first foe, and a spread move carries its hits (spread.ts). */
 function playedOf(action: Action, state: BattleState, numbers: WriteNumbers): Played {
   const [first] = action
-  const charge = chargeSkipOf(action)
+  const charge = chargeOf(action)
   const held = heldCause(action, charge)
   if (held !== undefined) return { action, move: undefined, charge: undefined, held }
   if (first?.kind !== 'move') return { action, move: undefined, charge: undefined }
-  const aimed = first.target ?? charge?.target ?? stillMoveTarget(first, action)
-  const targetRef = state.targetOf(aimed ?? first.user)
+  const named = first.target ?? charge?.target ?? stillMoveTarget(first, action)
+  const unnamed = charge === undefined ? first.user : state.opposing(first.user.side)
+  const targetRef = state.targetOf(named ?? unnamed)
   const user = state.placed(first.user, first.line)
   const target = state.placed(targetRef, first.line)
   const anim = { look: lookOf(action, numbers), posNone: numbers.battle.posNone }
@@ -217,11 +220,17 @@ function withHides(scene: Scene, line: number, commands: ServerCommand[]): Serve
 }
 
 /** The commands of one event (`eventCommands`) with the hides (`withHides`), after the check of the
- * turn that ended before it; the client's counts and the battle state follow them. */
+ * turn that ended before it, and the Pokémon whose charge it ends shown after them (hidden.ts); the
+ * client's counts and the battle state follow them. */
 function countedCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
   const { counts, state, turnEnds } = scene
+  const { events } = scene.script
   const check = turnEnds.has(event) ? counts.check(state.standing()) : []
-  const commands = withHides(scene, event.line, eventCommands(scene, place, event))
+  const own = eventCommands(scene, place, event)
+  const commands = withHides(scene, event.line, [
+    ...own,
+    ...shownAfter({ ...scene, events, at: place.at }, event),
+  ])
   const by = 'source' in event ? state.monIdOf(event.source) : undefined
   counts.follow(commands, by)
   state.sent(commands)
@@ -243,7 +252,10 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   }
   const commands = countedCommands(scene, place, event)
   const { events } = scene.script
-  const elsewhere = event.kind === 'faint' || isWrittenElsewhere(place.played, event)
+  const elsewhere =
+    event.kind === 'faint' ||
+    isFreedAlready(scene.state, event) ||
+    isWrittenElsewhere(place.played, event)
   if (elsewhere && commands.length === 0) return { line, commands, shows: [line] }
   const shows = [
     ...substituteShows(events, place.at),
@@ -253,6 +265,20 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
     ...yawnShows(events, place.at),
   ]
   return shows.length > 0 && commands.length > 0 ? { line, commands, shows } : { line, commands }
+}
+
+/** The action `written` with what ends a charge in it (charge.ts); `actor` is the Pokémon that was
+ * out of sight as the action began and acts in it, or could not. */
+function closedCharge(
+  scene: Scene,
+  { action, move }: Played,
+  actor: number | undefined,
+  written: readonly Written[],
+): Written[] {
+  const line = action.at(-1)?.line ?? NaN
+  const commands = withHides(scene, line, chargeEnd(scene, action, { move, actor }))
+  scene.state.sent(commands)
+  return endedBy(written, commands)
 }
 
 /** The scene after `event`: a turn's number with the window not yet hidden and its first
@@ -298,6 +324,7 @@ export function writeScript(
   const places = new Map(script.events.map((event, at) => [event, at]))
   const actions = actionsOf(script).map((action) => {
     const played = playedOf(action, state, numbers)
+    const actor = hiddenActor(state, action)
     const all = action.map((event, index) => {
       const written = writtenOf(scene, { played, index, at: places.get(event) ?? -1 }, event)
       follow(scene, event)
@@ -305,7 +332,7 @@ export function writeScript(
       orders.push({ line, near: state.partyMonIds('near'), far: state.partyMonIds('far') })
       return written
     })
-    return opensRelease(action) && played.move ? withUserShown(all, played.move) : all
+    return closedCharge(scene, played, actor, all)
   })
   return { actions, fallbacks: scene.fallbacks, orders }
 }

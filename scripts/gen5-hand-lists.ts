@@ -13,7 +13,8 @@ import {
 import { OWN_LINES } from '../src/gen5/backend/ability-status.ts'
 import { DRAWS } from '../src/gen5/backend/absorb.ts'
 import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
-import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
+import { SUN_SKIPS } from '../src/gen5/backend/charge.ts'
+import { CHARGE_STARTS } from '../src/gen5/backend/charge-lines.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
 import { FIELD_EFFECTS } from '../src/gen5/backend/field-effects.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
@@ -86,6 +87,17 @@ export const casesOf =
 const CONDITIONS = Object.entries(GEN5_STATUS).map(
   ([name, { condition }]) => [name, condition] as const,
 )
+
+/** The handlers at BTL_EVENT_CHARGE_START that take their user out of sight (IsSemiInvulnMove):
+ * five set the flag themselves, Sky Drop's through ServerControl_SkyDropCatch. */
+const HIDING_CHARGES = [
+  'HandlerFly',
+  'HandlerDig',
+  'HandlerDive',
+  'HandlerBounce',
+  'HandlerShadowForce',
+  'HandlerSkyDropGrab',
+]
 
 export const HAND_LISTS: readonly HandList[] = [
   {
@@ -242,9 +254,32 @@ export const HAND_LISTS: readonly HandList[] = [
     game: servedIds('move', 'HandlerBindTextSet'),
   },
   {
-    list: 'CHARGE_LINES in charge.ts',
-    held: Object.keys(CHARGE_LINES),
-    game: servedIds('move', 'HandlerSolarBeamCharge'),
+    list: 'CHARGE_STARTS in charge-lines.ts',
+    held: Object.keys(CHARGE_STARTS),
+    game: servedIds(
+      'move',
+      ...HIDING_CHARGES,
+      'HandlerRazorWindCharge',
+      'HandlerSkyAttack',
+      'HandlerSkullBash',
+      'HandlerFreezeShock',
+      'HandlerSolarBeamCharge',
+    ),
+  },
+  {
+    list: 'the moves of CHARGE_STARTS that hide their user in charge-lines.ts',
+    held: Object.keys(CHARGE_STARTS).filter((move) => CHARGE_STARTS[move]?.hides),
+    game: servedIds('move', ...HIDING_CHARGES),
+  },
+  {
+    list: 'the moves of CHARGE_STARTS that take their user into the air in charge-lines.ts',
+    held: Object.keys(CHARGE_STARTS).filter((move) => CHARGE_STARTS[move]?.hides === 'air'),
+    game: servedIds('move', 'HandlerFly', 'HandlerBounce', 'HandlerSkyDropGrab'),
+  },
+  {
+    list: 'SUN_SKIPS in charge.ts',
+    held: SUN_SKIPS,
+    game: servedIds('move', 'HandlerSolarBeamSunCheck'),
   },
   {
     list: 'DAMAGE_LINES in field.ts',

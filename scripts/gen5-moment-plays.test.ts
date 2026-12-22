@@ -19,7 +19,7 @@ const lineOf = (text: string) => {
 
 // Scene: what #195 plays and the earlier scenes do not show: Solar Power's damage in Drought's sun,
 // an asleep Starmie's Sleep Talk calling Recover, Outrage's fatigue confusion, U-turn under
-// Pursuit with the user surviving, and a charge turn, which the game's table lists by name.
+// Pursuit with the user surviving, and a charge turn.
 describe('the plays turns', () => {
   const replay = buildGen5Replay(buildBattleScript(LOG), ROOMY, 'gen5ou-2718717830')
   const namesOf = (text: string) =>
@@ -44,19 +44,17 @@ describe('the plays turns', () => {
     expect(await uncast(lines)).toEqual([])
   })
 
-  it('list the charge turn alone as unplayed', () => {
+  it('list nothing as unplayed', () => {
     const turn = lineOf('|turn|1')
     const listed = replay.fallbacks.filter((one) => one.line >= turn && one.kind !== 'name')
     const unplayed = listed.filter(
       (one) => one.kind !== 'line' || !('event' in one) || one.event !== 'weather',
     )
-    expect(unplayed).toEqual([
-      expect.objectContaining({ line: lineOf('|move|p2a: Weavile|Dig||[still]') }),
-      expect.objectContaining({ line: lineOf('|-prepare|p2a: Weavile|Dig') }),
-    ])
+    expect(unplayed).toEqual([])
   })
 
   it.each([
+    ['|-prepare|p2a: Weavile|Dig', 'SC_SET_MON_VISIBLE'],
     ['|-damage|p1a: Charizard|88/100|[from] ability: Solar Power', 'SC_OP_SUBTRACT_HP'],
     ['|-heal|p1a: Starmie|95/100 slp', 'SC_OP_ADD_HP'],
     ['|-start|p1a: Dragonite|confusion|[fatigue]', 'SC_OP_SET_CONDITION'],

@@ -46,12 +46,16 @@ describe('the cause of an action that waits whole', () => {
     expect(details(...lines)).toEqual(['move 2: a called move', 'heal 3: a called move'])
   })
 
-  it('names a charge turn for a Solar Beam that charges with no sun and fires next turn', () => {
+  it('names a charge turn for a Solar Beam whose charge a Power Herb skips', () => {
     const lines = [
       '|move|p2a: Tyranitar|Solar Beam||[still]',
       '|-prepare|p2a: Tyranitar|Solar Beam',
+      '|-enditem|p2a: Tyranitar|Power Herb',
+      '|-anim|p2a: Tyranitar|Solar Beam|p1a: Dugtrio',
     ]
-    expect(details(...lines)).toEqual(['move 1: a charge turn', 'prepare 2: a charge turn'])
+    expect(details(...lines)).toEqual(
+      ['move 1', 'prepare 2', 'itemEnd 3', 'anim 4'].map((at) => `${at}: a charge turn`),
+    )
   })
 
   it('names a look alone for an -anim line with no charge before it', () => {
@@ -132,8 +136,9 @@ describe('the detail of a called move', () => {
   })
 })
 
-// Scene: Tyranitar's Sky Drop lets Dugtrio fall a turn after the catch (#195, R26). The game has
-// no release of its own for a catch it did not play, so the `-end` line is listed, and its row
+// Scene: Tyranitar's Sky Drop lets Dugtrio fall a turn after a catch that the log does not hold
+// (#195, R26). The game has no release of its own for a catch it did not play (one it played frees
+// its target, sky-drop.test.ts), so the `-end` line is listed, and its row
 // names Sky Drop (plan D6: a pin of today's row).
 describe('the end of a Sky Drop', () => {
   it('names Sky Drop on its row', () => {
