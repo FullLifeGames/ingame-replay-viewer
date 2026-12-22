@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest'
 import { readSources } from './gen5-bw2.ts'
 import { FLOW_SOURCES, type FlowInput } from './gen5-bw2-flow.ts'
 import { listedReader } from './gen5-bw2-source.ts'
-import { HAND_LISTS, handListFaults } from './gen5-hand-lists.ts'
+import { declaredMoveIds, handlerFaults, type Served } from './gen5-bw2-move-ids.ts'
+import { HAND_MOVE_IDS } from './gen5-derived-complete.ts'
+import { HAND_LISTS, handListFaults, servedIds } from './gen5-hand-lists.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 const FETCHED = Object.values(FLOW_SOURCES).every((path) =>
@@ -30,5 +32,16 @@ describe.skipIf(!FETCHED)("the backend's hand lists", () => {
 
   it.each(HAND_LISTS)('$list names what its handlers serve', (list) => {
     expect(handListFaults(list, sources())).toEqual([])
+  })
+
+  // Scene: a reason of HAND_MOVE_IDS names the handlers of a sequence (#226).
+  const declared = declaredMoveIds()
+  const named = Object.entries(HAND_MOVE_IDS).flatMap(([found, reason]) =>
+    typeof reason === 'string' ? [] : [[found, reason] as [string, Served]],
+  )
+  const served = (handler: string) => servedIds('move', handler)(sources())
+
+  it.each(named)('%s names the handlers of its moves', (found, reason) => {
+    expect(handlerFaults(found, declared.get(found) ?? [], reason, served)).toEqual([])
   })
 })

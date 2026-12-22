@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { handlerFaults } from './gen5-bw2-move-ids'
 import { casesOf, type HandList, handListFaults, servedIds } from './gen5-hand-lists'
 import { HAND_LISTS_INPUT } from './gen5-hand-lists.fixtures'
 
@@ -38,5 +39,32 @@ describe('handListFaults', () => {
     ])
     expect(faults(['Sand', 'Hail'], game)).toEqual([])
     expect(faults(['Sand', 'Rain'], game)).toEqual(['LIST lacks Hail', 'LIST holds Rain too many'])
+  })
+})
+
+// Scene: a reason of HAND_MOVE_IDS names the handler of a move's own sequence (#226). The handler
+// must serve what the declaration holds, or the reason names a sequence that is another move's.
+describe('handlerFaults', () => {
+  const served = (handler: string) => servedIds('move', handler)(HAND_LISTS_INPUT)
+  const faultsOf = (ids: string[], handlers: string[], beside?: Record<string, string>) =>
+    handlerFaults('file.ts name', ids, { handlers, ...(beside && { beside }) }, served)
+
+  it('finds none where the handlers serve every move or a reason stands beside one', () => {
+    expect(faultsOf(['trick'], ['HandlerSwap'])).toEqual([])
+    expect(faultsOf(['trick', 'yawn'], ['HandlerSwap'], { yawn: 'its data' })).toEqual([])
+  })
+
+  it('fails by name on an entry with a wrong handler', () => {
+    expect(faultsOf(['curse'], ['HandlerSwap'])).toEqual([
+      'file.ts name: HandlerSwap serves none of its moves',
+      'file.ts name: no handler it names serves curse',
+    ])
+  })
+
+  it('names a reason beside a move that a named handler serves, or that it holds no more', () => {
+    expect(faultsOf(['trick'], ['HandlerSwap'], { trick: 'a', yawn: 'b' })).toEqual([
+      'file.ts name: a named handler serves trick, which holds a reason beside them',
+      'file.ts name: it holds no yawn, which has a reason',
+    ])
   })
 })
