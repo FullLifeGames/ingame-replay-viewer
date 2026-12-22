@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import type { Instruction, Stream } from '../src/gen3/stream/instructions.ts'
+import type { Background, Instruction, Stream } from '../src/gen3/stream/instructions.ts'
 import { REPO_DIR, strictlyInside } from './rom-paths.ts'
 
 const SUFFIX = '.jsonl'
@@ -90,6 +90,12 @@ function instructionOf(row: Row, at: number, file: string): Instruction[] {
   throw new Error(`${file}: row ${String(at)} holds neither an op nor a fallback`)
 }
 
+// The marks that a row 0 names (#218, #219); the encoder refuses a background it does not know.
+const marksOf = ({ hpNumbers, background }: Row): Pick<Stream, 'hpNumbers' | 'background'> => ({
+  ...(hpNumbers === true ? { hpNumbers } : {}),
+  ...(background === undefined ? {} : { background: background as Background }),
+})
+
 /** The stream of a lane's file; the encoder checks each instruction's fields. */
 export function readLaneStream(text: string, file: string): Stream {
   const rows = text
@@ -102,6 +108,7 @@ export function readLaneStream(text: string, file: string): Stream {
   }
   return {
     battleType: (head.battleType ?? 'single') as Stream['battleType'],
+    ...marksOf(head),
     trainers: head.trainers as Stream['trainers'],
     parties: head.parties as Stream['parties'],
     instructions: rest.flatMap((row, at) => instructionOf(row, at + 1, file)),

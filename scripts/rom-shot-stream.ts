@@ -28,7 +28,8 @@ export { twoTurnBytes } from './rom-shot-two-turn.ts'
 
 /** The stream of a replay as Showdown saves it, through the battle script and the game backend. */
 export function replayBytes(json: unknown): Uint8Array {
-  return buildGen3Stream(buildBattleScript(readReplay(json).log)).bytes
+  const { id, log } = readReplay(json)
+  return buildGen3Stream(buildBattleScript(log), { id }).bytes
 }
 
 const move = (name: string) => moveOf(name).number

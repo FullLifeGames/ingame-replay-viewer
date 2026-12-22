@@ -75,8 +75,9 @@ describe('the stream of a test replay', () => {
   )
 
   it('is the Gen 3 game backend’s stream of its battle log', () => {
-    const { log } = readReplay(json)
-    expect(replayBytes(json)).toEqual(buildGen3Stream(buildBattleScript(log)).bytes)
+    const { id, log } = readReplay(json)
+    expect(replayBytes(json)).toEqual(buildGen3Stream(buildBattleScript(log), { id }).bytes)
+    expect(decodeStream(replayBytes(json)).background).toBe('champion')
   })
 
   it('decodes from the intro to END', () => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import replay994052 from '../../test/fixtures/replays/smogtours-gen3ou-994052.json'
 import replay994176 from '../../test/fixtures/replays/smogtours-gen3ou-994176.json'
 import { buildGen3Stream, type Gen3Stream } from '../gen3/backend'
+import { decodeStream } from '../gen3/stream/decode'
 import { showsInPlace } from '../gen3/fallbacks'
 import { buildBattleScript } from '../script/build'
 import { GameTypeRefusal } from '../script/errors'
@@ -16,7 +17,13 @@ describe('streamOfReplay', () => {
   it('gives 994052 the stream of its battle script', () => {
     const { replay, stream } = streamOfReplay(replay994052)
     expect(replay.id).toBe('smogtours-gen3ou-994052')
-    expect(stream.bytes).toEqual(buildGen3Stream(buildBattleScript(replay994052.log)).bytes)
+    expect(stream.bytes).toEqual(
+      buildGen3Stream(buildBattleScript(replay994052.log), { id: replay.id }).bytes,
+    )
+  })
+
+  it('gives the backend the replay’s ID, which picks the floor (#219)', () => {
+    expect(decodeStream(streamOfReplay(replay994052).stream.bytes).background).toBe('champion')
   })
 
   it('lets the battle script refuse a triples replay', () => {
@@ -58,7 +65,9 @@ describe('a replay stream from the other side', () => {
   it('turns the stream and the names round for player 2', () => {
     const flipped = streamOfLoaded(replay, 'p2')
     expect(flipped.near).toBe('p2')
-    expect(flipped.stream.bytes).toEqual(buildGen3Stream(buildBattleScript(replay.log, 'p2')).bytes)
+    expect(flipped.stream.bytes).toEqual(
+      buildGen3Stream(buildBattleScript(replay.log, 'p2'), { id: replay.id }).bytes,
+    )
     expect(flipped.players).toEqual({ near: 'xXEricXx', far: 'A Welcome Guest' })
   })
 

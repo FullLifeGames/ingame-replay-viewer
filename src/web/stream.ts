@@ -39,7 +39,7 @@ export function streamOfLoaded(replay: Replay, near: Player = 'p1'): ReplayStrea
   return {
     replay,
     near,
-    stream: buildGen3Stream(script),
+    stream: buildGen3Stream(script, { id: replay.id }),
     players: playersOf(script.events),
     ...(ratings === undefined ? {} : { ratings }),
     ...(preview === undefined ? {} : { preview }),
