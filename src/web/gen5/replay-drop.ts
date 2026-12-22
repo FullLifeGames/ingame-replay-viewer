@@ -1,6 +1,6 @@
 // Files dragged onto the Gen 5 page (#220). The drop zone hands a dropped file to the page's
 // replay loader, and no drop elsewhere opens the file in place of the page, which would lose the
-// running game. The e2e covers it, since Node specs have no DOM.
+// running game, or loads it into the game. The e2e covers it, since Node specs have no DOM.
 
 const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') === true
 
@@ -16,6 +16,22 @@ function guard(event: DragEvent): void {
   const { target } = event
   if (target instanceof HTMLInputElement && target.type === 'file' && !target.disabled) return
   claim(event, 'none')
+}
+
+/** EmulatorJS loads a file dropped on its game as a savestate. The page claims the drag on its
+ * way down, so the game's listeners never hear of it. */
+export function guardGame(game: HTMLElement | null): void {
+  for (const type of ['dragenter', 'dragover', 'dragleave', 'drop'] as const) {
+    game?.addEventListener(
+      type,
+      (event) => {
+        if (!carriesFiles(event)) return
+        claim(event, 'none')
+        event.stopPropagation()
+      },
+      true,
+    )
+  }
 }
 
 /** Hands the first file dropped on `zone` to `take` while `open` says so. */

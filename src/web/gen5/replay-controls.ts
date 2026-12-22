@@ -7,7 +7,7 @@ import { fetchJson } from '../fetch.ts'
 import { nearChoice } from './near-choice.ts'
 import { ownReplay } from './own-replay.ts'
 import { guardPick } from './pick-guard.ts'
-import { wireDrop } from './replay-drop.ts'
+import { guardGame, wireDrop } from './replay-drop.ts'
 import { type PickDeps, replayPick, type ReplayPick } from './replay-pick.ts'
 import { GEN5_REPLAYS, replayOptions } from './replays.ts'
 
@@ -109,6 +109,7 @@ export function replayControls(
     void own.link(input?.value ?? '')
   })
   wireFiles(page, (file) => void own.file(file))
+  guardGame(document.querySelector('#game'))
   return {
     choice: side.choice,
     near: side.near,
