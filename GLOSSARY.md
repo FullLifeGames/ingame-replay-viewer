@@ -64,6 +64,14 @@ _Avoid_: player side, own side
 The other replay side, drawn at the top of the screen, with front sprites. The game's text names its Pokémon with "The opposing", as in "The opposing Skarmory used Spikes!".
 _Avoid_: opponent, enemy
 
+**Real HP**:
+The HP a Pokémon has and can have at most, as the simulator counts them. A battle log carries them for a side or gives a percentage of them, and the viewer shows the numbers only where the log carries them.
+_Avoid_: exact HP, raw HP
+
+**Kind of format**:
+The group a battle's format belongs to for how it looks: random, doubles, Ubers, OU or any other. Each kind has floors of its own.
+_Avoid_: tier (a format's own word for a ranking), category
+
 **Intro**:
 The opening of a battle before the first turn: the challenge line ("You are challenged by Bob!"), both teams shown as Poké Balls, and the first send-outs.
 _Avoid_: lead-in, opening

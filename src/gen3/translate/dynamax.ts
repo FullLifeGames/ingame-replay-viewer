@@ -106,11 +106,16 @@ export function dynamaxOverOnSwitch(who: PokemonRef, ctx: Context): void {
   })
 }
 
-/** Whether `who` is under a Dynamax: its last start or end since its switch-in is a start. */
+/**
+ * Whether `who` is under a Dynamax: its last start or end since its switch-in is a start. Before a
+ * disguise ended, the log wrote its lines under the name it wore.
+ */
 function dynamaxed(who: PokemonRef, ctx: Context): boolean {
+  let named = who
   for (const earlier of ctx.script.events.slice(0, ctx.at).toReversed()) {
-    if (dynamaxOf(earlier, who)) return earlier.kind === 'effectStart'
-    if (earlier.kind === 'switchIn' && sameMon(earlier.who, who)) return false
+    if (dynamaxOf(earlier, named)) return earlier.kind === 'effectStart'
+    if (earlier.kind === 'switchIn' && sameMon(earlier.who, named)) return false
+    if (earlier.kind === 'replace' && sameMon(earlier.who, named)) named = earlier.replaces
   }
   return false
 }

@@ -1,4 +1,5 @@
-// The HP scale both game backends write: every Pokémon has 100 HP, the log's own scale in a replay.
+// The HP scale of a percentage: 100, the log's own scale. Black 2 plays every replay on it, and
+// Emerald every side whose log carries percentages (a side with real HP plays on its own numbers).
 import type { HpFraction } from './types'
 
 /** The maximum HP of every Pokémon in the party tables. */

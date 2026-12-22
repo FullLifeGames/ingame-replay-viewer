@@ -224,6 +224,19 @@ describe('Ally Switch', () => {
       { op: 'hp', side: 'near', hp: 70 },
     ])
   })
+
+  // Showdown writes `[still]` on a move that fails, and the game plays no animation then; the MOVE
+  // would swap the places all the same (#217).
+  it('writes no MOVE where it fails, so the places stay', () => {
+    const scene = doublesSceneOf(
+      '|move|p1a: Dugtrio|Ally Switch||[still]',
+      '|-fail|p1a: Dugtrio|move: Ally Switch',
+      '|-damage|p1a: Dugtrio|50/100|[from] Recoil',
+    )
+
+    expect(scene).not.toContainEqual(expect.objectContaining({ op: 'move' }))
+    expect(scene).toContainEqual({ op: 'hp', side: 'near', hp: 50 })
+  })
 })
 
 // gen7vgc2017-2719024956: the Z-Power line starts the next action, so a spread move's lines on the

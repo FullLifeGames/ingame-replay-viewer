@@ -8,6 +8,8 @@ import { showsInPlace } from '../gen3/fallbacks'
 import { buildBattleScript } from '../script/build'
 import { GameTypeRefusal } from '../script/errors'
 import { readReplay, ReplayError } from '../script/replay'
+import { readSavedFile } from '../script/saved-replay'
+import { downloadedFile } from '../script/saved-replay-testing'
 import { NOT_SHOWN_WORDS, notShownCounts } from './not-shown-list'
 import { notShown, streamOfLoaded, streamOfReplay } from './stream'
 
@@ -24,6 +26,13 @@ describe('streamOfReplay', () => {
 
   it('gives the backend the replay’s ID, which picks the floor (#219)', () => {
     expect(decodeStream(streamOfReplay(replay994052).stream.bytes).background).toBe('champion')
+  })
+
+  // A link takes the ID from the replay's JSON, a downloaded file from its `replayid` input.
+  it('plays a downloaded file on the floor of the link (#219)', () => {
+    const file = downloadedFile(readReplay(replay994052))
+    const saved = readSavedFile(file, 'saved.html').replay()
+    expect(decodeStream(streamOfLoaded(saved).stream.bytes).background).toBe('champion')
   })
 
   it('lets the battle script refuse a triples replay', () => {

@@ -1,7 +1,6 @@
 // The events of the lines that only a double logs (#160).
 import { mechanicGap } from '../fallbacks'
 import { switchedPlaces } from '../text/phrases-turn'
-import { namedPosition } from './active'
 import type { Context, EventOf } from './context'
 
 /**
@@ -11,7 +10,6 @@ import type { Context, EventOf } from './context'
  */
 export function swap({ who, ally, line }: EventOf<'swap'>, ctx: Context): void {
   ctx.active.swap(who, ally)
-  ctx.held.swap(namedPosition(who), namedPosition(ally))
   ctx.print(line, switchedPlaces(ctx.mon(who), ctx.mon(ally)))
 }
 

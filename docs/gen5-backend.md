@@ -704,7 +704,7 @@ Two scene runs for #195 on 11 December 2026, each from power-on, each alone, at 
 - The conditions run covers Mean Look, Politoed's switch, each count of Perish Song and the faint at the count of 0. The scene has 61 blocks, one fewer than before, because the faint at the count of 0 comes with its count. Politoed's switch for Umbreon plays the pair of clearing commands.
 - In both runs both parties held the backend's order at every block's answer. Both runs made 187 requests, all local, none with a body, and left no storage behind. The conditions scene lists the one `game` row it listed before. The plays scene lists Dig's two charge lines as `unplayed`, Weavile's ability as a `game` row and four sun-turn lines as `line` rows.
 - `gen2ou-2718267553` played its first 50 blocks (`--blocks 50`) against run 162's marks: 50 of 50 answered, the longest b43 at 1,038 of 3,000 frames, 18,936 frames from `hp-before` to `last-scene`, 18.7 minutes. Every mark before b45's answer equals run 162's in frame and RAM. In b45 Whirlwind drags the trapper Misdreavus out, and the clearing commands play since #195: from its answer on the RAM differs, and every frame count stays equal. Both parties held the backend's order at every answer.
-- Not run: the whole run of `gen2ou-2718267553`. It needs 6,500 MB of free memory, the bar that wave 8's crash at block b89 set, and its queue gave up twice at 4.6 GB.
+- Not run for #195: the whole run of `gen2ou-2718267553`. It needs 6,500 MB of free memory, the bar that wave 8's crash at block b89 set, and its queue gave up twice at 4.6 GB. #226 played it whole on 22 December 2026, below.
 
 A third run of the conditions scene, for #202 on 14 December 2026, answered 69 of 69 blocks in 34 minutes, both parties in the backend's order at each answer. The scene has eight blocks more than in the second run: the turn check at eight turn ends. Its frames show Snorlax waking up, Politoed's faint at Perish Song's count of 0, and Destiny Bond in Gen 5's order: "Gengar fainted!", "Gengar took its attacker down with it!", Cloyster's bar running empty, then "The foe's Cloyster fainted!".
 
@@ -717,3 +717,13 @@ One scene run for #224 on 22 December 2026, from power-on and alone, at a frame 
 - In each of the eight turns the holder's pop-up opens, and the icon, the animation and the line of the status play inside it. Flame Body's between the hits of Tail Slap closes before the second hit.
 - Static's pop-up stays open while Cinccino's Lum Berry cures the paralysis. Umbreon's Synchronize burns Rotom inside its own pop-up, and Mew's shows "It doesn't affect Heatran...". Poison Touch says the game's own line for it, "It poisoned the foe's Volcarona!".
 - Both parties held the backend's order at every answer. The run made 207 requests, all local, none with a body, and left no storage behind. The frames stay on the build machine.
+
+One whole run for #226 on 22 December 2026, `gen2ou-2718267553` from power-on and alone, at a frame every 30 frames, against run 162's marks:
+
+| Run                          | Blocks answered | Longest block         | Frames from `hp-before` to `last-scene` | Wall time |
+| ---------------------------- | --------------- | --------------------- | --------------------------------------- | --------- |
+| `gen2ou-2718267553`, run 226 | 115 of 115      | 1,038 of 3,000 frames | 40,486                                  | 39.5 min  |
+
+- The replay has two blocks more than in run 162: the turn checks of turns 15 and 16, which #202 added while Skarmory's Perish Song count runs. Each took 3 frames.
+- Every mark before b45's answer equals run 162's in frame and RAM. From b45's answer on the marks differ, 1,074 of 1,732, because Whirlwind drags Misdreavus out there and the clearing commands play since #195. The comparison ends the script with exit code 1.
+- Its last blocks show Charizard's Leftovers heal, the printed line of the inactive player's loss and the winner's line. Both parties held the backend's order at every answer. The run made 216 requests, all local, none with a body, and left no storage behind.

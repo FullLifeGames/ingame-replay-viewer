@@ -47,7 +47,12 @@ export class HeldHp {
 
   /** Follows an instruction the translation writes. */
   play(instruction: Instruction): void {
+    // ILLUSION_OFF puts the real Pokémon at the disguise's position, on the same battle mon.
+    const off = instruction.op === 'illusionOff' ? this.usualAt(instruction.side) : undefined
     applyHp(this.state, instruction)
+    if (instruction.op !== 'illusionOff' || off === undefined) return
+    const place = this.state.places[instruction.side]
+    if (place !== undefined) this.usual.set(place, off)
   }
 
   /** What `position` holds of party slot `slot`: the battle's numbers while it stands there. */
@@ -55,15 +60,6 @@ export class HeldHp {
     const place = this.state.places[position]
     const stands = place?.slot === slot && place.left === undefined
     return stands ? place : slotAt(this.state, position, slot)
-  }
-
-  /** The two positions, whose Pokémon Ally Switch changes. */
-  swap(a: BattlerPosition, b: BattlerPosition): void {
-    const { places } = this.state
-    const [one, other] = [places[a], places[b]]
-    if (one === undefined || other === undefined) return
-    places[a] = other
-    places[b] = one
   }
 
   /** A Dynamax starts at `position`: the maximum it has now is the usual one. */
