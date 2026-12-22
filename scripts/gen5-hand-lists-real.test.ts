@@ -24,9 +24,13 @@ it.runIf(Boolean(process.env.CI))("finds pokebw2's handlers under CI", () => {
   expect(FETCHED, "the checkout holds the handlers' files").toBe(true)
 })
 
+// The first spec reads the fetched sources, 7 s under load: the limit stands far above its 5 s under
+// a full check's load.
+const SOURCES_LIMIT = 60_000
+
 // Scene: the backend plays Trick and Switcheroo by one sequence, since HandlerTrick serves both. A
 // third move there at a new pin would play as a move without one.
-describe.skipIf(!FETCHED)("the backend's hand lists", () => {
+describe.skipIf(!FETCHED)("the backend's hand lists", { timeout: SOURCES_LIMIT }, () => {
   let cached: FlowInput | undefined
   const sources = () => (cached ??= readSources(listedReader(GEN5_PATHS.pokebw2)))
 
