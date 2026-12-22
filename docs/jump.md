@@ -18,11 +18,11 @@ The game plays the catch-up as fast as it can. The worker hands on no frame and 
 ## What does not come back, or looks different
 
 - The HP of a benched Pokémon. Nothing on screen shows it, and its next entry brings its own.
-- The Mega Evolution or Terastallization of a benched Pokémon that never enters again.
-- A copy by Transform whose target has left takes the usual colours and the gender of the Pokémon that copies. A shiny target shows as not shiny, and a species with a picture per gender or a spot pattern of its own can look different.
+- The Mega Evolution, the Terastallization and the lasting form of a benched Pokémon that never enters again.
+- A copy by Transform whose target has left takes the colours and the gender of the Pokémon that copies. A shiny Ditto stays shiny, a shiny target copied by another Ditto shows as not shiny, and a species with a picture per gender or a spot pattern of its own can look different.
 - A Pokémon that Terastallizes behind its Substitute leaves the doll white in the whole replay until its next move. The jump shows the doll in its own colours.
 - The battle music starts at another place, and an animation with random parts can look slightly different.
-- The low-HP beep can start again at a jump to a turn whose near Pokémon stands in the red, where the whole replay is past it.
+- The low-HP beep can start again where a near Pokémon enters in the red, though the whole replay is past it.
 - The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
 - In `gen8randombattle-2720945002` at turn 13 the jump shows Carbink 1 pixel to the right and 5 lower than the whole replay, where an animation of turn 12 leaves it too high.
 
@@ -38,6 +38,6 @@ The unit specs compare the state of the battle instead: `every-turn.test.ts` ope
 
 ## Measured times
 
-On the build machine, a shared virtual server, the comparison played 108 turns of six test replays and the two hand-made battles. At the turn's first frame and at the next turn's, 103 were equal and 5 had a known difference; none failed. A jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
+On the build machine, the comparison played 108 turns of six test replays and the two hand-made battles. At the turn's first frame and at the next turn's, 103 were equal and 5 had a known difference; none failed. A jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
 
 In the browser, turn 40 of `smogtours-gen3ou-994086` showed its first frame 2.0 s after the press. The last picture stayed until then, and the game wrote no sample.
