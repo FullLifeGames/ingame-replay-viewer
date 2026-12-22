@@ -22,6 +22,9 @@ The game plays the catch-up as fast as it can. The worker hands on no frame and 
 - A copy by Transform whose target has left takes the usual colours and the gender of the Pokémon that copies. A shiny target shows as not shiny, and a species with a picture per gender or a spot pattern of its own can look different.
 - A Pokémon that Terastallizes behind its Substitute leaves the doll white in the whole replay until its next move. The jump shows the doll in its own colours.
 - The battle music starts at another place, and an animation with random parts can look slightly different.
+- The low-HP beep can start again at a jump to a turn whose near Pokémon stands in the red, where the whole replay is past it.
+- The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
+- In `gen8randombattle-2720945002` at turn 13 the jump shows Carbink 1 pixel to the right and 5 lower than the whole replay, where an animation of turn 12 leaves it too high.
 
 ## Comparing a jump with the whole replay
 
@@ -29,8 +32,10 @@ The game plays the catch-up as fast as it can. The worker hands on no frame and 
 
 A turn passes when its first frame and the first frame of the next turn are equal to the pixel, when each instruction takes about as many frames, when the party's values that show are equal and when the catch-up leaves no cry or sound effect behind. The pictures of a turn that fails go to `build/wasm/jump/`, outside the repository.
 
+The tool lists the differences it knows: those of the hand-made battles in `scripts/wasm-jump-hand.ts` and those of the test replays in `KNOWN_IN_REPLAYS` in `scripts/wasm-jump-plan.ts`. A listed turn does not fail the run while it differs, and fails it once it is equal, so the list stays true.
+
 The unit specs compare the state of the battle instead: `every-turn.test.ts` opens every turn of every Emerald test replay from both sides.
 
 ## Measured times
 
-On the build machine, a shared virtual server, the module run of 57 turns from six test replays and two hand-made battles reached its turn after 2.3 s at the median and after 6.0 s at worst, the module's start included.
+On the build machine, a shared virtual server, the comparison played 108 turns of six test replays and the two hand-made battles. At the turn's first frame and at the next turn's, 103 were equal and 5 had a known difference; none failed. A jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
