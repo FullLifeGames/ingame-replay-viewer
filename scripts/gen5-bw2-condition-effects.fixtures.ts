@@ -67,6 +67,9 @@ static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
     case CONDITION_FREEZE:
         message = 27;
         break;
+    case CONDITION_YAWN:
+        message = 147;
+        break;
     }
     return message;
 }

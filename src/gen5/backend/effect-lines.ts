@@ -109,8 +109,8 @@ const CONDITION_LINES = {
 /** The conditions that last across turns (#162): Leech Seed as it is sown and as it saps
  * (ConditionEndTurnLeechSeed), Wish as it comes true (HandlerPosWish), Wrap as it binds
  * (HandlerBindTextSet, a line for each of the seven binding moves), hurts (ConditionEndTurnBind)
- * and lets go, Encore as it starts (HandlerEncore) and ends, and Taunt as it starts, wears off and
- * stops a move (ServerDisplay_MoveFailMessage). */
+ * and lets go, Encore as it starts (HandlerEncore) and ends, Taunt as it starts, wears off and
+ * stops a move (ServerDisplay_MoveFailMessage), and Yawn as it starts (#225). */
 const LASTING_LINES = {
   seeded: added('Seeded'),
   sapped: setLine('SHealthSappedBy', conditionPicked('ConditionEndTurnLeechSeed')),
@@ -129,6 +129,7 @@ const LASTING_LINES = {
   taunted: added('FellTaunt'),
   tauntWoreOff: cured('STauntWoreOff'),
   tauntBlocked: setLine('CantUseAfterTaunt', flowSet('ServerDisplay_MoveFailMessage')),
+  drowsy: added('GrewDrowsy'),
 } as const satisfies Record<string, Gen5Line>
 
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row

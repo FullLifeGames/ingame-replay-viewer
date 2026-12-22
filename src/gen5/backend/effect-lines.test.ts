@@ -235,6 +235,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   encoreEnded: ['Bank0018_Text_SEncoreEnded', CONDITIONS, 'sConditionCureMessages', ROW],
   taunted: ['Bank0018_Text_FellTaunt', CONDITIONS, 'GetConditionAddMessage', PICKED],
   tauntWoreOff: ['Bank0018_Text_STauntWoreOff', CONDITIONS, 'sConditionCureMessages', ROW],
+  drowsy: ['Bank0018_Text_GrewDrowsy', CONDITIONS, 'GetConditionAddMessage', PICKED],
   tauntBlocked: ['Bank0018_Text_CantUseAfterTaunt', FLOW, 'ServerDisplay_MoveFailMessage', SET],
   absorbHeal: ['Bank0018_Text_SHpRestored', ABILITIES, 'CommonTypeRecoverHP', STRING],
   noEffect: ['Bank0018_Text_DoesntAffect', ABILITIES, 'CommonTypeRecoverHP', STRING],

@@ -23,6 +23,7 @@ import { raiseShows } from './ability-raises.ts'
 import { battleState, type BattleState } from './battle-state.ts'
 import { type Action, actionsOf, residualOf, type Written } from './blocks.ts'
 import { type ChargeSkip, chargeSkipOf, opensRelease, withUserShown } from './charge.ts'
+import { yawnShows } from './conditions.ts'
 import { effectCommands } from './effects.ts'
 import { faintCommands } from './faints.ts'
 import { type Gen5Fallback, type HeldCause, unplayedFallbacks } from './fallbacks.ts'
@@ -249,6 +250,7 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
     ...raiseShows(events, place.at),
     ...switchOutShows(events, place.at),
     ...spreadShows(place.played.move?.spread, event),
+    ...yawnShows(events, place.at),
   ]
   return shows.length > 0 && commands.length > 0 ? { line, commands, shows } : { line, commands }
 }

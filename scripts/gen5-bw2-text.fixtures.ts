@@ -203,6 +203,7 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_AlreadyPoisoned = The invented line of a Pokémon that has its poison.',
     'Bank0018_Text_AlreadyHasBurn = The invented line of a Pokémon that has its burn.',
     'Bank0018_Text_AlreadyParalyzed = The invented line of a Pokémon that is numb by now.',
+    'Bank0018_Text_GrewDrowsy = The invented line of a Pokémon that nods off.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

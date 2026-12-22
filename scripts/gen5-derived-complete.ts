@@ -160,6 +160,8 @@ export function completeness(
 /** A declaration that plays one move's own sequence: the handler its comment names serves that
  * move, so a list would hold one name. */
 const ONE_MOVE = "one move's own sequence, by the handler its comment names"
+/** Yawn, whose condition the move's data gives, with no handler of its own to read a list from. */
+const YAWN = "one move's own sequence, which no handler serves: its data gives the condition"
 /** A declaration whose string a move's ID shares by chance. */
 const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
 
@@ -175,6 +177,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
   'src/gen5/backend/conditions.ts encoreOrTaunt': ONE_MOVE,
   'src/gen5/backend/conditions.ts tauntBlock': ONE_MOVE,
+  'src/gen5/backend/conditions.ts drowsy': YAWN,
+  'src/gen5/backend/conditions.ts yawnEndBefore': YAWN,
   'src/gen5/backend/conditions.ts COUNT_ENDS': ONE_MOVE,
   'src/gen5/backend/effect-lines.ts MOVE_LINES': NOT_A_MOVE,
   'src/gen5/backend/faints.ts isDestinyBondTaking': ONE_MOVE,

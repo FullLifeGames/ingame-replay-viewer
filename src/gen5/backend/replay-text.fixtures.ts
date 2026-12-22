@@ -156,6 +156,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_ItsNotVeryEffective_7: 0x4d0b,
     Bank0018_Text_CriticalHit: 0x4d0d,
     Bank0018_Text_ReadyHelp: 0x4d0f,
+    Bank0018_Text_GrewDrowsy: 0x4d71,
   },
   moveMessage: { stride: 6, own: 2, foe: 5 },
 }
