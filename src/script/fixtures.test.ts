@@ -94,13 +94,14 @@ describe('the test replays', () => {
   // Strikes and Dragon Darts, and a Gen 8 random battle from the ladder in which two Pokémon
   // Dynamax, one with a sandstorm from Max Rockfall and one with sun from Max Flare (#135), and a
   // third Gen 5 OU replay from a Smogon tournament in which Kyurem-Black's Teravolt shows as it
-  // comes in (#162).
-  it('are thirteen tournament replays and fifteen from the ladder', () => {
+  // comes in (#162), and a Gen 5 random battle from the ladder whose log carries both sides' real HP
+  // (#221).
+  it('are thirteen tournament replays and sixteen from the ladder', () => {
     expect(replays.filter(({ file }) => file.startsWith('smogtours-'))).toHaveLength(13)
-    expect(replays).toHaveLength(28)
+    expect(replays).toHaveLength(29)
   })
 
-  it('hold seven Gen 3 OU, three each of Gen 5 and 7 OU, one Gen 1, two each of Gen 2, 4, 6, 8 and 9 OU, and four random battles', () => {
+  it('hold seven Gen 3 OU, three each of Gen 5 and 7 OU, one Gen 1, two each of Gen 2, 4, 6, 8 and 9 OU, and five random battles', () => {
     const formats = replays.map(({ file }) => formatOf(file))
     expect(formats.filter((format) => format === 'gen3ou')).toHaveLength(7)
     expect(formats.filter((format) => format === 'gen3randombattle')).toHaveLength(1)
@@ -108,6 +109,7 @@ describe('the test replays', () => {
     expect(formats.filter((format) => format === 'gen2ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen4ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen5ou')).toHaveLength(3)
+    expect(formats.filter((format) => format === 'gen5randombattle')).toHaveLength(1)
     expect(formats.filter((format) => format === 'gen6ou')).toHaveLength(2)
     expect(formats.filter((format) => format === 'gen7ou')).toHaveLength(3)
     expect(formats.filter((format) => format === 'gen8ou')).toHaveLength(2)
@@ -142,6 +144,7 @@ describe('formatOf', () => {
     ['gen3randombattle-2717609379', 'gen3randombattle'],
     ['smogtours-gen4ou-690421', 'gen4ou'],
     ['smogtours-gen5ou-862240', 'gen5ou'],
+    ['gen5randombattle-2732505880', 'gen5randombattle'],
     ['smogtours-gen6ou-995596', 'gen6ou'],
     ['gen6ou-2719620803', 'gen6ou'],
     ['smogtours-gen7ou-996209', 'gen7ou'],

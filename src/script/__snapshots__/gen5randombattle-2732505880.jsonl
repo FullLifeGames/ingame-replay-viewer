@@ -1,0 +1,278 @@
+{"gen":5,"format":"[Gen 5] Random Battle","teams":{"near":[{"species":"Hydreigon","name":"Hydreigon","gender":"F","level":78,"shiny":false},{"species":"Weezing","name":"Weezing","gender":"F","level":90,"shiny":false},{"species":"Claydol","name":"Claydol","level":86,"shiny":false},{"species":"Cinccino","name":"Cinccino","gender":"F","level":81,"shiny":false},{"species":"Swalot","name":"Swalot","gender":"F","level":92,"shiny":false}],"far":[{"species":"Froslass","name":"Froslass","gender":"F","level":79,"shiny":false},{"species":"Vanilluxe","name":"Vanilluxe","gender":"F","level":88,"shiny":false},{"species":"Relicanth","name":"Relicanth","gender":"F","level":86,"shiny":false},{"species":"Zapdos","name":"Zapdos","level":77,"shiny":false},{"species":"Whimsicott","name":"Whimsicott","gender":"M","level":88,"shiny":false},{"species":"Kingler","name":"Kingler","gender":"M","level":89,"shiny":false}]}}
+{"line":0,"text":"|j|☆PacificOceanBlue","reason":"chat"}
+{"line":1,"text":"|j|☆8eu3jr","reason":"chat"}
+{"line":2,"text":"|t:|1797883822","reason":"timestamp"}
+{"line":3,"text":"|gametype|singles","reason":"metadata"}
+{"kind":"player","line":4,"side":"near","name":"PacificOceanBlue","avatar":"dawn-gen4pt","rating":1198}
+{"kind":"player","line":5,"side":"far","name":"8eu3jr","avatar":"102","rating":1270}
+{"line":6,"text":"|gen|5","reason":"metadata"}
+{"line":7,"text":"|tier|[Gen 5] Random Battle","reason":"metadata"}
+{"line":8,"text":"|rated|","reason":"metadata"}
+{"line":9,"text":"|rule|Sleep Clause Mod: Limit one foe put to sleep","reason":"rule"}
+{"line":10,"text":"|rule|HP Percentage Mod: HP is shown in percentages","reason":"rule"}
+{"line":11,"text":"|rule|Illusion Level Mod: Illusion disguises the Pokemon's true level","reason":"rule"}
+{"line":12,"text":"|","reason":"spacer"}
+{"line":13,"text":"|t:|1797883822","reason":"timestamp"}
+{"kind":"teamSize","line":14,"side":"near","size":6}
+{"kind":"teamSize","line":15,"side":"far","size":6}
+{"kind":"battleStart","line":16}
+{"kind":"switchIn","line":17,"who":{"side":"near","index":0},"dragged":false,"hp":{"hp":272,"max":272}}
+{"kind":"switchIn","line":18,"who":{"side":"far","index":0},"dragged":false,"hp":{"hp":240,"max":240}}
+{"kind":"turn","line":19,"number":1}
+{"line":20,"text":"|","reason":"spacer"}
+{"line":21,"text":"|t:|1797883847","reason":"timestamp"}
+{"kind":"move","line":22,"user":{"side":"far","index":0},"move":"Taunt","target":{"side":"near","index":0}}
+{"kind":"effectStart","line":23,"who":{"side":"near","index":0},"effect":{"name":"Taunt","kind":"move"}}
+{"kind":"move","line":24,"user":{"side":"near","index":0},"move":"Dark Pulse","target":{"side":"far","index":0}}
+{"kind":"itemEnd","line":26,"who":{"side":"far","index":0},"item":"Focus Sash"}
+{"kind":"damage","line":27,"who":{"side":"far","index":0},"hp":{"hp":1,"max":240},"effectiveness":"super","folded":[25]}
+{"kind":"damage","line":28,"who":{"side":"near","index":0},"hp":{"hp":245,"max":272},"cause":{"name":"Life Orb","kind":"item"}}
+{"line":29,"text":"|","reason":"spacer"}
+{"line":30,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":31,"number":2}
+{"line":32,"text":"|","reason":"spacer"}
+{"line":33,"text":"|t:|1797883856","reason":"timestamp"}
+{"kind":"move","line":34,"user":{"side":"far","index":0},"move":"Spikes","target":{"side":"near","index":0}}
+{"kind":"sideStart","line":35,"side":"near","condition":{"name":"Spikes"}}
+{"kind":"move","line":36,"user":{"side":"near","index":0},"move":"Dark Pulse","target":{"side":"far","index":0}}
+{"kind":"damage","line":38,"who":{"side":"far","index":0},"hp":{"hp":0,"max":240},"effectiveness":"super","folded":[37]}
+{"kind":"effectStart","line":39,"who":{"side":"near","index":0},"effect":{"name":"Disable"},"detail":"Dark Pulse","cause":{"name":"Cursed Body","kind":"ability"},"source":{"side":"far","index":0}}
+{"kind":"faint","line":40,"who":{"side":"far","index":0}}
+{"kind":"damage","line":41,"who":{"side":"near","index":0},"hp":{"hp":218,"max":272},"cause":{"name":"Life Orb","kind":"item"}}
+{"line":42,"text":"|","reason":"spacer"}
+{"line":43,"text":"|upkeep","reason":"upkeep"}
+{"line":44,"text":"|","reason":"spacer"}
+{"line":45,"text":"|t:|1797883878","reason":"timestamp"}
+{"kind":"switchIn","line":46,"who":{"side":"far","index":1},"dragged":false,"hp":{"hp":268,"max":268}}
+{"kind":"turn","line":47,"number":3}
+{"line":48,"text":"|","reason":"spacer"}
+{"line":49,"text":"|t:|1797883884","reason":"timestamp"}
+{"kind":"move","line":50,"user":{"side":"near","index":0},"move":"Fire Blast","target":{"side":"far","index":1}}
+{"kind":"damage","line":53,"who":{"side":"far","index":1},"hp":{"hp":0,"max":268},"crit":true,"effectiveness":"super","folded":[51,52]}
+{"kind":"faint","line":54,"who":{"side":"far","index":1}}
+{"kind":"damage","line":55,"who":{"side":"near","index":0},"hp":{"hp":191,"max":272},"cause":{"name":"Life Orb","kind":"item"}}
+{"line":56,"text":"|","reason":"spacer"}
+{"kind":"effectEnd","line":57,"who":{"side":"near","index":0},"effect":{"name":"Taunt","kind":"move"}}
+{"line":58,"text":"|upkeep","reason":"upkeep"}
+{"line":59,"text":"|","reason":"spacer"}
+{"line":60,"text":"|t:|1797883898","reason":"timestamp"}
+{"kind":"switchIn","line":61,"who":{"side":"far","index":2},"dragged":false,"hp":{"hp":312,"max":312}}
+{"kind":"turn","line":62,"number":4}
+{"line":63,"text":"|","reason":"spacer"}
+{"line":64,"text":"|t:|1797883905","reason":"timestamp"}
+{"kind":"move","line":65,"user":{"side":"near","index":0},"move":"Draco Meteor","target":{"side":"far","index":2}}
+{"kind":"damage","line":66,"who":{"side":"far","index":2},"hp":{"hp":74,"max":312}}
+{"kind":"statChange","line":67,"who":{"side":"near","index":0},"stat":"spa","stages":-2}
+{"kind":"damage","line":68,"who":{"side":"near","index":0},"hp":{"hp":164,"max":272},"cause":{"name":"Life Orb","kind":"item"}}
+{"kind":"move","line":69,"user":{"side":"far","index":2},"move":"Head Smash","target":{"side":"near","index":0},"miss":true}
+{"kind":"miss","line":70,"user":{"side":"far","index":2},"target":{"side":"near","index":0}}
+{"line":71,"text":"|","reason":"spacer"}
+{"kind":"heal","line":72,"who":{"side":"far","index":2},"hp":{"hp":93,"max":312},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":73,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":74,"number":5}
+{"line":75,"text":"|","reason":"spacer"}
+{"line":76,"text":"|t:|1797883913","reason":"timestamp"}
+{"kind":"switchIn","line":77,"who":{"side":"far","index":3},"replaces":{"side":"far","index":2},"dragged":false,"hp":{"hp":265,"max":265}}
+{"kind":"ability","line":78,"who":{"side":"far","index":3},"ability":"Pressure"}
+{"kind":"move","line":79,"user":{"side":"near","index":0},"move":"Draco Meteor","target":{"side":"far","index":3}}
+{"kind":"damage","line":80,"who":{"side":"far","index":3},"hp":{"hp":148,"max":265}}
+{"kind":"statChange","line":81,"who":{"side":"near","index":0},"stat":"spa","stages":-2}
+{"kind":"damage","line":82,"who":{"side":"near","index":0},"hp":{"hp":137,"max":272},"cause":{"name":"Life Orb","kind":"item"}}
+{"line":83,"text":"|","reason":"spacer"}
+{"kind":"heal","line":84,"who":{"side":"far","index":3},"hp":{"hp":164,"max":265},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"effectEnd","line":85,"who":{"side":"near","index":0},"effect":{"name":"Disable"}}
+{"line":86,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":87,"number":6}
+{"line":88,"text":"|","reason":"spacer"}
+{"line":89,"text":"|t:|1797883919","reason":"timestamp"}
+{"kind":"switchIn","line":90,"who":{"side":"near","index":1},"replaces":{"side":"near","index":0},"dragged":false,"hp":{"hp":263,"max":263}}
+{"kind":"move","line":91,"user":{"side":"far","index":3},"move":"Substitute","target":{"side":"far","index":3}}
+{"kind":"effectStart","line":92,"who":{"side":"far","index":3},"effect":{"name":"Substitute"}}
+{"kind":"damage","line":93,"who":{"side":"far","index":3},"hp":{"hp":98,"max":265}}
+{"line":94,"text":"|","reason":"spacer"}
+{"kind":"heal","line":95,"who":{"side":"far","index":3},"hp":{"hp":114,"max":265},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":96,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":97,"number":7}
+{"line":98,"text":"|inactive|Battle timer is ON: inactive players will automatically lose when time's up. (requested by 8eu3jr)","reason":"timer"}
+{"line":99,"text":"|","reason":"spacer"}
+{"line":100,"text":"|t:|1797883926","reason":"timestamp"}
+{"kind":"move","line":101,"user":{"side":"far","index":3},"move":"Thunderbolt","target":{"side":"near","index":1}}
+{"kind":"damage","line":102,"who":{"side":"near","index":1},"hp":{"hp":143,"max":263}}
+{"kind":"move","line":103,"user":{"side":"near","index":1},"move":"Sludge Bomb","target":{"side":"far","index":3}}
+{"kind":"effectEnd","line":104,"who":{"side":"far","index":3},"effect":{"name":"Substitute"}}
+{"line":105,"text":"|","reason":"spacer"}
+{"kind":"heal","line":106,"who":{"side":"far","index":3},"hp":{"hp":130,"max":265},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"heal","line":107,"who":{"side":"near","index":1},"hp":{"hp":159,"max":263},"cause":{"name":"Black Sludge","kind":"item"}}
+{"line":108,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":109,"number":8}
+{"line":110,"text":"|","reason":"spacer"}
+{"line":111,"text":"|t:|1797883938","reason":"timestamp"}
+{"kind":"switchIn","line":112,"who":{"side":"far","index":2},"replaces":{"side":"far","index":3},"dragged":false,"hp":{"hp":93,"max":312}}
+{"kind":"switchIn","line":113,"who":{"side":"near","index":2},"replaces":{"side":"near","index":1},"dragged":false,"hp":{"hp":243,"max":243}}
+{"line":114,"text":"|","reason":"spacer"}
+{"kind":"heal","line":115,"who":{"side":"far","index":2},"hp":{"hp":112,"max":312},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":116,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":117,"number":9}
+{"line":118,"text":"|","reason":"spacer"}
+{"line":119,"text":"|t:|1797883945","reason":"timestamp"}
+{"kind":"move","line":120,"user":{"side":"near","index":2},"move":"Earthquake","target":{"side":"far","index":2}}
+{"kind":"damage","line":122,"who":{"side":"far","index":2},"hp":{"hp":0,"max":312},"effectiveness":"super","folded":[121]}
+{"kind":"faint","line":123,"who":{"side":"far","index":2}}
+{"line":124,"text":"|","reason":"spacer"}
+{"line":125,"text":"|upkeep","reason":"upkeep"}
+{"line":126,"text":"|","reason":"spacer"}
+{"line":127,"text":"|t:|1797883948","reason":"timestamp"}
+{"kind":"switchIn","line":128,"who":{"side":"far","index":4},"dragged":false,"hp":{"hp":249,"max":249}}
+{"kind":"turn","line":129,"number":10}
+{"line":130,"text":"|","reason":"spacer"}
+{"line":131,"text":"|t:|1797883951","reason":"timestamp"}
+{"kind":"move","line":132,"user":{"side":"far","index":4},"move":"Encore","target":{"side":"near","index":2}}
+{"kind":"effectStart","line":133,"who":{"side":"near","index":2},"effect":{"name":"Encore"}}
+{"kind":"move","line":134,"user":{"side":"near","index":2},"move":"Earthquake","target":{"side":"far","index":4}}
+{"kind":"damage","line":136,"who":{"side":"far","index":4},"hp":{"hp":204,"max":249},"effectiveness":"resisted","folded":[135]}
+{"line":137,"text":"|","reason":"spacer"}
+{"kind":"heal","line":138,"who":{"side":"far","index":4},"hp":{"hp":219,"max":249},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":139,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":140,"number":11}
+{"line":141,"text":"|","reason":"spacer"}
+{"line":142,"text":"|t:|1797883964","reason":"timestamp"}
+{"kind":"switchIn","line":143,"who":{"side":"near","index":3},"replaces":{"side":"near","index":2},"dragged":false,"hp":{"hp":254,"max":254}}
+{"kind":"damage","line":144,"who":{"side":"near","index":3},"hp":{"hp":223,"max":254},"cause":{"name":"Spikes"}}
+{"kind":"move","line":145,"user":{"side":"far","index":4},"move":"Toxic","target":{"side":"near","index":3},"miss":true}
+{"kind":"miss","line":146,"user":{"side":"far","index":4},"target":{"side":"near","index":3}}
+{"line":147,"text":"|","reason":"spacer"}
+{"kind":"heal","line":148,"who":{"side":"far","index":4},"hp":{"hp":234,"max":249},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":149,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":150,"number":12}
+{"line":151,"text":"|","reason":"spacer"}
+{"line":152,"text":"|t:|1797883976","reason":"timestamp"}
+{"kind":"move","line":153,"user":{"side":"far","index":4},"move":"Giga Drain","target":{"side":"near","index":3}}
+{"kind":"damage","line":154,"who":{"side":"near","index":3},"hp":{"hp":127,"max":254}}
+{"kind":"heal","line":155,"who":{"side":"far","index":4},"hp":{"hp":249,"max":249},"cause":{"name":"drain"},"source":{"side":"near","index":3}}
+{"kind":"move","line":156,"user":{"side":"near","index":3},"move":"U-turn","target":{"side":"far","index":4}}
+{"kind":"damage","line":158,"who":{"side":"far","index":4},"hp":{"hp":109,"max":249},"effectiveness":"super","folded":[157]}
+{"line":159,"text":"|","reason":"spacer"}
+{"line":160,"text":"|t:|1797883983","reason":"timestamp"}
+{"kind":"switchIn","line":161,"who":{"side":"near","index":4},"replaces":{"side":"near","index":3},"dragged":false,"cause":{"name":"U-turn"},"hp":{"hp":333,"max":333}}
+{"kind":"damage","line":162,"who":{"side":"near","index":4},"hp":{"hp":292,"max":333},"cause":{"name":"Spikes"}}
+{"line":163,"text":"|","reason":"spacer"}
+{"kind":"heal","line":164,"who":{"side":"far","index":4},"hp":{"hp":124,"max":249},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"heal","line":165,"who":{"side":"near","index":4},"hp":{"hp":312,"max":333},"cause":{"name":"Black Sludge","kind":"item"}}
+{"line":166,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":167,"number":13}
+{"line":168,"text":"|","reason":"spacer"}
+{"line":169,"text":"|t:|1797883989","reason":"timestamp"}
+{"kind":"move","line":170,"user":{"side":"far","index":4},"move":"Giga Drain","target":{"side":"near","index":4}}
+{"kind":"damage","line":172,"who":{"side":"near","index":4},"hp":{"hp":279,"max":333},"effectiveness":"resisted","folded":[171]}
+{"kind":"damage","line":173,"who":{"side":"far","index":4},"hp":{"hp":107,"max":249},"cause":{"name":"Liquid Ooze","kind":"ability"},"source":{"side":"near","index":4}}
+{"kind":"move","line":174,"user":{"side":"near","index":4},"move":"Ice Beam","target":{"side":"far","index":4}}
+{"kind":"damage","line":176,"who":{"side":"far","index":4},"hp":{"hp":0,"max":249},"effectiveness":"super","folded":[175]}
+{"kind":"faint","line":177,"who":{"side":"far","index":4}}
+{"line":178,"text":"|","reason":"spacer"}
+{"kind":"heal","line":179,"who":{"side":"near","index":4},"hp":{"hp":299,"max":333},"cause":{"name":"Black Sludge","kind":"item"}}
+{"line":180,"text":"|upkeep","reason":"upkeep"}
+{"line":181,"text":"|","reason":"spacer"}
+{"line":182,"text":"|t:|1797883994","reason":"timestamp"}
+{"kind":"switchIn","line":183,"who":{"side":"far","index":5},"dragged":false,"hp":{"hp":243,"max":243}}
+{"kind":"turn","line":184,"number":14}
+{"line":185,"text":"|","reason":"spacer"}
+{"line":186,"text":"|t:|1797884002","reason":"timestamp"}
+{"kind":"move","line":187,"user":{"side":"far","index":5},"move":"Swords Dance","target":{"side":"far","index":5}}
+{"kind":"statChange","line":188,"who":{"side":"far","index":5},"stat":"atk","stages":2}
+{"kind":"move","line":189,"user":{"side":"near","index":4},"move":"Sludge Bomb","target":{"side":"far","index":5}}
+{"kind":"damage","line":190,"who":{"side":"far","index":5},"hp":{"hp":111,"max":243}}
+{"line":191,"text":"|","reason":"spacer"}
+{"kind":"heal","line":192,"who":{"side":"near","index":4},"hp":{"hp":319,"max":333},"cause":{"name":"Black Sludge","kind":"item"}}
+{"line":193,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":194,"number":15}
+{"line":195,"text":"|","reason":"spacer"}
+{"line":196,"text":"|t:|1797884008","reason":"timestamp"}
+{"kind":"move","line":197,"user":{"side":"far","index":5},"move":"Crabhammer","target":{"side":"near","index":4}}
+{"kind":"damage","line":198,"who":{"side":"near","index":4},"hp":{"hp":0,"max":333}}
+{"kind":"faint","line":199,"who":{"side":"near","index":4}}
+{"kind":"damage","line":200,"who":{"side":"far","index":5},"hp":{"hp":87,"max":243},"cause":{"name":"Life Orb","kind":"item"}}
+{"line":201,"text":"|","reason":"spacer"}
+{"line":202,"text":"|upkeep","reason":"upkeep"}
+{"line":203,"text":"|","reason":"spacer"}
+{"line":204,"text":"|t:|1797884020","reason":"timestamp"}
+{"kind":"switchIn","line":205,"who":{"side":"near","index":3},"dragged":false,"hp":{"hp":127,"max":254}}
+{"kind":"damage","line":206,"who":{"side":"near","index":3},"hp":{"hp":96,"max":254},"cause":{"name":"Spikes"}}
+{"kind":"turn","line":207,"number":16}
+{"line":208,"text":"|","reason":"spacer"}
+{"line":209,"text":"|t:|1797884024","reason":"timestamp"}
+{"kind":"move","line":210,"user":{"side":"near","index":3},"move":"Bullet Seed","target":{"side":"far","index":5}}
+{"kind":"damage","line":212,"who":{"side":"far","index":5},"hp":{"hp":47,"max":243},"effectiveness":"super","folded":[211]}
+{"kind":"damage","line":214,"who":{"side":"far","index":5},"hp":{"hp":7,"max":243},"effectiveness":"super","folded":[213]}
+{"kind":"damage","line":216,"who":{"side":"far","index":5},"hp":{"hp":0,"max":243},"effectiveness":"super","folded":[215]}
+{"kind":"faint","line":217,"who":{"side":"far","index":5}}
+{"kind":"hitCount","line":218,"who":{"side":"far","index":5},"hits":3}
+{"line":219,"text":"|","reason":"spacer"}
+{"line":220,"text":"|upkeep","reason":"upkeep"}
+{"line":221,"text":"|","reason":"spacer"}
+{"line":222,"text":"|t:|1797884026","reason":"timestamp"}
+{"kind":"switchIn","line":223,"who":{"side":"far","index":3},"dragged":false,"hp":{"hp":130,"max":265}}
+{"kind":"ability","line":224,"who":{"side":"far","index":3},"ability":"Pressure"}
+{"kind":"turn","line":225,"number":17}
+{"line":226,"text":"|","reason":"spacer"}
+{"line":227,"text":"|t:|1797884032","reason":"timestamp"}
+{"kind":"switchIn","line":228,"who":{"side":"near","index":2},"replaces":{"side":"near","index":3},"dragged":false,"hp":{"hp":243,"max":243}}
+{"kind":"move","line":229,"user":{"side":"far","index":3},"move":"Roost","target":{"side":"far","index":3}}
+{"kind":"heal","line":230,"who":{"side":"far","index":3},"hp":{"hp":263,"max":265}}
+{"line":231,"text":"|-singleturn|p2a: Zapdos|move: Roost","reason":"state"}
+{"line":232,"text":"|","reason":"spacer"}
+{"kind":"heal","line":233,"who":{"side":"far","index":3},"hp":{"hp":265,"max":265},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":234,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":235,"number":18}
+{"line":236,"text":"|","reason":"spacer"}
+{"line":237,"text":"|t:|1797884039","reason":"timestamp"}
+{"kind":"move","line":238,"user":{"side":"far","index":3},"move":"Substitute","target":{"side":"far","index":3}}
+{"kind":"effectStart","line":239,"who":{"side":"far","index":3},"effect":{"name":"Substitute"}}
+{"kind":"damage","line":240,"who":{"side":"far","index":3},"hp":{"hp":199,"max":265}}
+{"kind":"move","line":241,"user":{"side":"near","index":2},"move":"Ice Beam","target":{"side":"far","index":3}}
+{"kind":"effectEnd","line":243,"who":{"side":"far","index":3},"effect":{"name":"Substitute"},"effectiveness":"super","folded":[242]}
+{"line":244,"text":"|","reason":"spacer"}
+{"kind":"heal","line":245,"who":{"side":"far","index":3},"hp":{"hp":215,"max":265},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":246,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":247,"number":19}
+{"line":248,"text":"|","reason":"spacer"}
+{"line":249,"text":"|t:|1797884043","reason":"timestamp"}
+{"kind":"move","line":250,"user":{"side":"far","index":3},"move":"Hidden Power","target":{"side":"near","index":2}}
+{"kind":"damage","line":252,"who":{"side":"near","index":2},"hp":{"hp":163,"max":243},"effectiveness":"super","folded":[251]}
+{"kind":"move","line":253,"user":{"side":"near","index":2},"move":"Ice Beam","target":{"side":"far","index":3}}
+{"kind":"damage","line":255,"who":{"side":"far","index":3},"hp":{"hp":87,"max":265},"effectiveness":"super","folded":[254]}
+{"line":256,"text":"|","reason":"spacer"}
+{"kind":"heal","line":257,"who":{"side":"far","index":3},"hp":{"hp":103,"max":265},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"heal","line":258,"who":{"side":"near","index":2},"hp":{"hp":178,"max":243},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":259,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":260,"number":20}
+{"line":261,"text":"|","reason":"spacer"}
+{"line":262,"text":"|t:|1797884052","reason":"timestamp"}
+{"kind":"move","line":263,"user":{"side":"far","index":3},"move":"Roost","target":{"side":"far","index":3}}
+{"kind":"heal","line":264,"who":{"side":"far","index":3},"hp":{"hp":236,"max":265}}
+{"line":265,"text":"|-singleturn|p2a: Zapdos|move: Roost","reason":"state"}
+{"kind":"move","line":266,"user":{"side":"near","index":2},"move":"Ice Beam","target":{"side":"far","index":3}}
+{"kind":"damage","line":267,"who":{"side":"far","index":3},"hp":{"hp":179,"max":265}}
+{"line":268,"text":"|","reason":"spacer"}
+{"kind":"heal","line":269,"who":{"side":"far","index":3},"hp":{"hp":195,"max":265},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"heal","line":270,"who":{"side":"near","index":2},"hp":{"hp":193,"max":243},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":271,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":272,"number":21}
+{"line":273,"text":"|","reason":"spacer"}
+{"line":274,"text":"|t:|1797884062","reason":"timestamp"}
+{"kind":"move","line":275,"user":{"side":"far","index":3},"move":"Hidden Power","target":{"side":"near","index":2}}
+{"kind":"damage","line":277,"who":{"side":"near","index":2},"hp":{"hp":117,"max":243},"effectiveness":"super","folded":[276]}
+{"kind":"move","line":278,"user":{"side":"near","index":2},"move":"Toxic","target":{"side":"far","index":3}}
+{"kind":"status","line":279,"who":{"side":"far","index":3},"status":"tox"}
+{"line":280,"text":"|","reason":"spacer"}
+{"kind":"heal","line":281,"who":{"side":"far","index":3},"hp":{"hp":211,"max":265},"status":"tox","cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"heal","line":282,"who":{"side":"near","index":2},"hp":{"hp":132,"max":243},"cause":{"name":"Leftovers","kind":"item"}}
+{"kind":"damage","line":283,"who":{"side":"far","index":3},"hp":{"hp":195,"max":265},"status":"tox","cause":{"name":"psn"}}
+{"line":284,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":285,"number":22}
+{"kind":"message","line":286,"text":"8eu3jr forfeited."}
+{"line":287,"text":"|","reason":"spacer"}
+{"kind":"win","line":288,"side":"near","name":"PacificOceanBlue"}
+{"line":289,"text":"|raw|PacificOceanBlue's rating: 1198 &rarr; <strong>1228</strong><br />(+30 for winning)","reason":"room"}
+{"line":290,"text":"|raw|8eu3jr's rating: 1270 &rarr; <strong>1240</strong><br />(-30 for losing)","reason":"room"}
+{"line":291,"text":"|l|☆8eu3jr","reason":"chat"}
+{"line":292,"text":"|player|p2|","reason":"chat"}
