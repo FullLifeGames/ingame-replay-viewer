@@ -34,11 +34,12 @@ static s32 GetConditionDamageMessage(u32 condition) {
 
 // Invented
 static const ConditionCureMessage sConditionCureMessages[] = {
-    { CONDITION_PARALYSIS, 78, 100 }, { CONDITION_SLEEP, 36, 84 }, { CONDITION_TORMENT, 13, -1 },
+    { CONDITION_PARALYSIS, 78, 100 }, { CONDITION_SLEEP, 36, 84 }, { CONDITION_TORMENT, 170, -1 },
     { CONDITION_POISON, 82, 92 },
     { CONDITION_FREEZE, 22, 98 }, { CONDITION_BURN, 80, 88 }, { CONDITION_TAUNT, 115, -1 },
     { CONDITION_ENCORE, 113, -1 }, { CONDITION_BIND, 111, 111 },
-    { CONDITION_CONFUSION, 148, 149 },
+    { CONDITION_CONFUSION, 148, 149 }, { CONDITION_DISABLE, 172, -1 },
+    { CONDITION_HEAL_BLOCK, 174, -1 },
 };
 
 static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
@@ -70,6 +71,15 @@ static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {
         break;
     case CONDITION_YAWN:
         message = 147;
+        break;
+    case CONDITION_TORMENT:
+        message = 169;
+        break;
+    case CONDITION_DISABLE:
+        message = 171;
+        break;
+    case CONDITION_HEAL_BLOCK:
+        message = 173;
         break;
     }
     return message;

@@ -2,16 +2,16 @@
 // menus by keys or by touch, a frame at each screen they open in the first menus and at each party
 // list, and the keys that go back and press them once more when the first input led nowhere.
 // gen5-live-practice-steps.ts calls it where a single presses one pick.
+import { DOUBLE_BACK_KEYS, PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import {
-  DOUBLE_BACK,
   type DoubleGame,
   doubleKeys,
   doubleScreens,
   eachScreen,
   type Screen,
+  TOUCH_EVERY,
   keysLine,
-  LIST_BACK,
 } from './gen5-live-double.ts'
 import { type Input, pressKeys, tapPick, waitFrames } from './gen5-live-controls.ts'
 import { shot } from './gen5-live-page.ts'
@@ -25,7 +25,7 @@ const FRAMED_MENUS = 3
 
 /** Whether a double's pick goes by touch: one time in three, and the pick the context asks touch
  * for. */
-const byTouch = (ctx: PracticeCtx) => ctx.touch === true || ctx.menus % 3 === 0
+const byTouch = (ctx: PracticeCtx) => ctx.touch === true || ctx.menus % TOUCH_EVERY === 0
 
 /** Presses `game` in the open menu; gives what was pressed, the taps with what the canvas got. */
 export async function doubleIn(
@@ -67,6 +67,6 @@ export async function doubleIn(
 
 /** The way back from the deepest page of `menu`, and the keys of the pick once more. */
 export const doubleRetry = (menu: Menu, game: DoubleGame) => ({
-  back: menu === 'turn' ? DOUBLE_BACK : LIST_BACK,
+  back: menu === 'turn' ? DOUBLE_BACK_KEYS : PAGE_BACK_KEYS,
   keys: doubleKeys(menu, game),
 })

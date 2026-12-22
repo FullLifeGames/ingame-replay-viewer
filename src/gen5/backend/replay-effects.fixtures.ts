@@ -30,6 +30,10 @@ export const REPLAY_EFFECTS: EffectNumbers = {
     binder: { base: 0x9130, perMon: 3, perMove: 7 },
     encore: { base: 0x5048, acted: 0x1000, perMove: 5 },
     taunt: { base: 0x4e50, acted: 0x1000 },
+    torment: 0x7d10,
+    disable: { base: 0x6030, acted: 0x1000, perMove: 9 },
+    healBlock: 0x6e40,
+    imprison: { effect: 0x35, base: 0x8a00, perMon: 0x4c0 },
     leechSeedEffect: 0x6fb,
     bindEffects: {
       MOVE_FIRE_SPIN: 0x6fd,

@@ -11,7 +11,13 @@ import type { Bw2Numbers } from './bw2-numbers.ts'
 import type { RunPlan } from './hook.ts'
 import { type Button, mark, type MacroStep, press, wait } from './macro.ts'
 import { firstPresses } from './live-first.ts'
-import { gridKeys } from './live-grid.ts'
+import {
+  DOUBLE_BACK_KEYS,
+  DOUBLE_HOME_KEYS,
+  FIGHT_KEYS,
+  gridKeys,
+  SINGLE_HOME_KEYS,
+} from './live-grid.ts'
 import { closeMenu, type Menu, openMenu, refusalBlocks, reopenable } from './menu.ts'
 import { answered, type BlockSetup, blockSteps } from './replay-plan.ts'
 import type { ServerCommand } from './server-cmd.ts'
@@ -26,32 +32,22 @@ const CLOSE_LIMIT = 600
 /** Frames after a key, and after an A that opens the next screen (the spike's, #175). */
 const KEY_FRAMES = 30
 const SCREEN_FRAMES = 150
-/** X to wake the cursor, then FIGHT. */
-const FIGHT_KEYS: readonly Button[] = ['X', 'Up', 'A']
-/** The keys to a screen's first button, as the cursor's memory leaves it: X wakes the cursor, Up
- * and Left lead to the first button (a double's moves or targets: it may stand on the lower row or
- * on the way back). */
-const HOME_KEYS: readonly Button[] = ['X', 'Up', 'Up', 'Left']
 /** The keys for one Pokémon of a double: FIGHT, its move, and a target, which the game asks for at
  * every move. */
 const eachKeys = (slot: number): Button[] => [
   ...FIGHT_KEYS,
-  ...HOME_KEYS,
+  ...DOUBLE_HOME_KEYS,
   ...gridKeys(slot),
   'A',
-  ...HOME_KEYS,
+  ...DOUBLE_HOME_KEYS,
   'A',
 ]
-/** B back to the battle's first screen: in a double the player may stand as deep as a move's page
- * of the second Pokémon, eight B's from the first one's first screen, where a further B does
- * nothing (#199). */
-const BACK_KEYS: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)
 /** The keys that close the battle's first menu (D6) of `style`: B back to its first screen, then
  * the first move. A double's presses come from its request (`firstPresses`). */
 const firstCloseKeys = (style: BattleStyle, first: readonly number[]): Button[] =>
   style === 'single'
-    ? ['B', 'B', ...FIGHT_KEYS, 'X', 'Up', 'Left', 'A']
-    : [...BACK_KEYS, ...first.flatMap(eachKeys)]
+    ? ['B', 'B', ...FIGHT_KEYS, ...SINGLE_HOME_KEYS, 'A']
+    : [...DOUBLE_BACK_KEYS, ...first.flatMap(eachKeys)]
 
 /** What a round plays: a line of ours first, the new blocks, then for a menu the PP of the
  * Pokémon in place, a block per move, and the menu itself, a party list with the battle positions it

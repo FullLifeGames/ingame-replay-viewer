@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Controls from './gen5-live-controls.ts'
 import type * as LivePage from './gen5-live-page.ts'
-import { choiceAfter, closeAct, type BaseCtx, waitMenu } from './gen5-live-steps'
+import { closeAct, type BaseCtx, waitMenu } from './gen5-live-steps'
+import { choiceAfter } from './gen5-live-waits'
 
 interface Progress {
   phase: string
@@ -84,14 +85,14 @@ afterEach(() => {
 // Scene: a stray tap paused the emulator while the run waits for the page's choice.
 describe('the simulated run’s wait for the page’s choice', () => {
   it('plays a paused game on once, says why, and then gives no choice by the frames', async () => {
-    expect(await choiceAfter(ctx, 0)).toBeUndefined()
+    expect(await choiceAfter(page, 0)).toBeUndefined()
     expect(state.lines).toHaveLength(1)
     expect(state.lines[0]).toMatch(/^EmulatorJS: the emulator was paused; played on \(no frame for/)
   }, 5000)
 
   it('stops with the reason when the frames stay still after it played on', async () => {
     state.stuck = true
-    await expect(choiceAfter(ctx, 0)).rejects.toThrow(
+    await expect(choiceAfter(page, 0)).rejects.toThrow(
       /^the emulator played no frame for \d\.\d s after it was played on: the emulator was paused$/,
     )
   }, 5000)

@@ -66,4 +66,12 @@ describe('fieldEffects', () => {
       'SC_OP_REMOVE_FIELD_EFFECT, 1',
     ).toThrow(new Error('ServerControl_FieldEffectEnd: no effect in its command'))
   })
+
+  it('refuses a server that puts no command for a second user of a field effect', () => {
+    refused('flowC', 'ADD_FIELD_EFFECT_DEPEND_MON', 'ADD_FIELD_EFFECT_OTHER').toThrow(
+      new Error(
+        'ServerControl_FieldEffectCore: no effect and mon ID in its command for a second user',
+      ),
+    )
+  })
 })

@@ -111,6 +111,28 @@ describe('a send-in of a double that names the other position’s Pokémon', () 
   })
 })
 
+/** The log's line of Dugtrio's Ally Switch at the left, after `|turn|1`. */
+const SWAP = {
+  kind: 'swap',
+  line: NEXT_D,
+  who: { side: 'near', index: 0, position: 'left' },
+  ally: { side: 'near', index: 1, position: 'right' },
+} as const
+
+// Scene: Showdown fails Ally Switch with the ally fainted, so a swap over a fainted Pokémon is no
+// log of its making, and the party could not follow it.
+describe('a swap that names a fainted Pokémon', () => {
+  const script = doublesScriptOf('|turn|1')
+
+  it.each(['Dugtrio', 'Skarmory'])('stops by name: %s', (name) => {
+    const party = partyState(script, partyOrder(script), 2)
+    party.faint(refIn(script, 'near', name))
+    expect(() => {
+      party.swap(SWAP)
+    }).toThrow(new Error(`${logLine(NEXT_D)}: the log swaps ${name}, which fainted`))
+  })
+})
+
 // Scene: Dugtrio's Ally Switch puts Dugtrio at the right and Skarmory at the left (#202). The log
 // then names each by its new place: Gengar replaces Dugtrio at the right, and the refusals of a
 // send-in that the game cannot follow hold by the places after the swap.
@@ -119,7 +141,7 @@ describe('the places after Ally Switch', () => {
   const sent = script.events.find((event) => event.kind === 'switchIn' && event.line === NEXT_D)
   const swapped = () => {
     const party = partyState(script, partyOrder(script), 2)
-    party.swap('near')
+    party.swap(SWAP)
     return party
   }
   if (sent?.kind !== 'switchIn') throw new Error('no send-in')
@@ -186,8 +208,7 @@ describe('a U-turn that brings in the Pokémon at the other place', () => {
 // Scene: a log with no Team Preview, of whose six Pokémon Alice's team shows two. Stealth Rock
 // faints Dugtrio, Skarmory comes in, and the log sends Dugtrio in again: a Zoroark the log never
 // shows may have fainted as Dugtrio, and no member that the log shows can have posed as it
-// (#195, D8). The script reads a fainted Pokémon sent in again as a new member, so the line is
-// hand-cast.
+// (#195, D8). The script holds the second send-in to the fainted Dugtrio itself.
 describe('a fainted Pokémon sent in again where the log shows part of the team', () => {
   it('refuses it in words that name the members the log never shows', () => {
     const lines = [
@@ -204,20 +225,11 @@ describe('a fainted Pokémon sent in again where the log shows part of the team'
       '|faint|p1a: Dugtrio',
       '|switch|p1a: Skarmory|Skarmory, M|100/100',
       '|turn|2',
-      '|switch|p1a: Gengar|Gengar, M|100/100',
+      '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
     ]
     const script = buildBattleScript(`${lines.join('\n')}\n`)
     const back = lines.length - 1
-    const dugtrio = refIn(script, 'near', 'Dugtrio')
-    const events = script.events.map((event) =>
-      event.kind === 'switchIn' && event.line === back ? { ...event, who: dugtrio } : event,
-    )
-    const shown = {
-      ...script,
-      events,
-      teams: { ...script.teams, near: script.teams.near.slice(0, 2) },
-    }
-    expect(() => writeScript(shown, REPLAY_NUMBERS)).toThrow(
+    expect(() => writeScript(script, REPLAY_NUMBERS)).toThrow(
       new Error(
         `${logLine(back)}: the log sends in Dugtrio, which fainted; the log shows 2 of the team’s 6 Pokémon, so a Zoroark it never shows may have fainted as Dugtrio`,
       ),

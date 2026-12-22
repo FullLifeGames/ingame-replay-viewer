@@ -225,6 +225,18 @@ void ServerDisplay_MoveFailMessage(BtlServerFlow *flow, BattleMon *mon, u16 move
         break;
     case 6:
         BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 134, monId, move, SC_MSG_ARG_END);
+        break;
+    case 11:
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 176, monId, move, SC_MSG_ARG_END);
+        break;
+    case 13:
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 177, monId, move, SC_MSG_ARG_END);
+        break;
+    case 14:
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 178, monId, move, SC_MSG_ARG_END);
+        break;
+    case 16:
+        BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 179, monId, move, SC_MSG_ARG_END);
     }
 }
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
+import { GEN5_BAR_LINES } from './bar-lines.ts'
 import { GEN5_CHARGE_LINES as LINES } from './charge-lines.ts'
 import { chargeLook, hide, moveMsg, releaseLook, show } from './charge-testing.ts'
 import { cmd, constant } from './effect-testing.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { doublePlayed, said, singlePlayed } from './hit-item-testing.ts'
 import { GEN5_LINES } from './lines.ts'
+import { gen5Move } from './names.ts'
 
 // The first turn of a two-turn move (#225), in the invented single of REPLAY_NUMBERS: Alice's
 // Dugtrio, mon ID 40, stands at position 0, and Bob's Tyranitar, 10, at position 1. The order is
@@ -140,8 +142,17 @@ describe('a charge that breaks', () => {
     ])
   })
 
-  it('shows a user whose `cant` has no sequence of ours', () => {
+  it('shows a user whose release Disable bars, after the line', () => {
     const { commands, unplayed } = singlePlayed([...up, '|cant|p1a: Dugtrio|Disable|Fly'])
+    expect(commands.slice(-2)).toEqual([
+      said(GEN5_BAR_LINES.disableStops, DUGTRIO, gen5Move('Fly')),
+      show(DUGTRIO),
+    ])
+    expect(unplayed).toEqual([])
+  })
+
+  it('shows a user whose `cant` has no sequence of ours', () => {
+    const { commands, unplayed } = singlePlayed([...up, '|cant|p1a: Dugtrio|nopp|Fly'])
     expect(commands.at(-1)).toEqual(show(DUGTRIO))
     expect(unplayed).toEqual([3])
   })

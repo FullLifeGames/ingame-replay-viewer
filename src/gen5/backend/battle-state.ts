@@ -12,7 +12,7 @@
 // differs: a disguise can have left another (#159), and Gen 1 and 2 turn bad poison into poison
 // on a switch (#162). The state also keeps whose SC_FAINT went out, as the server's `faintRecorded`
 // does, by mon ID: the record stays with the Pokémon wherever it stands (#202). Who is out of sight
-// follows the same commands (hidden.ts, #225).
+// follows the same commands (hidden.ts, #225), and so does whose Imprison stands (seals.ts, #226).
 // Pure: the clients and mon IDs come from build/gen5/bw2.json's `battle`.
 import type { StatusName } from '@pkmn/data'
 
@@ -26,6 +26,7 @@ import type { ServerCommand } from '../server-cmd.ts'
 import { hiddenMons, type HiddenMons } from './hidden.ts'
 import { type PartyState, partyState, speciesOf } from './party-state.ts'
 import type { EventOf } from './rules.ts'
+import { imprisonSeals, isSeal, type Seals } from './seals.ts'
 import {
   clientOf,
   frontCount,
@@ -77,11 +78,13 @@ export interface BattleState {
   sendIn(event: EventOf<'switchIn'>): SendIn
   /** The Pokémon that a two-turn move took out of sight (hidden.ts). */
   readonly hidden: Pick<HiddenMons, 'has' | 'heldBy' | 'isHeld' | 'released'>
+  /** Whose Imprison stands in the client (seals.ts). */
+  readonly seals: Seals
   /** The foe in place that a move of `side`'s meets first: the first one with HP left, else the
    * one in the first place, which fell. */
   opposing(side: Side): PokemonRef
-  /** Follows the commands that one event writes: an SC_FAINT fells the Pokémon it names, and
-   * SC_SET_MON_VISIBLE hides or shows one. */
+  /** Follows the commands that one event writes: an SC_FAINT fells the Pokémon it names,
+   * SC_SET_MON_VISIBLE hides or shows one, and an Imprison ends by its command. */
   sent(commands: readonly ServerCommand[]): void
   /** Whether the SC_FAINT of the game's Pokémon for `ref` went out since it last came in. */
   fallen(ref: PokemonRef): boolean
@@ -213,6 +216,15 @@ function opposingOf(party: PartyState, standing: readonly Standing[], foes: Side
   return first?.ref ?? { side: foes, index: party.order(foes)[0] ?? 0 }
 }
 
+/** What `event` changes in who stands where and who has fainted. */
+function followParty(party: PartyState, hps: { faint(ref: PokemonRef): void }, event: ScriptEvent) {
+  if (event.kind === 'replace') party.alias(event)
+  if (event.kind === 'swap') party.swap(event)
+  if (event.kind !== 'faint') return
+  party.faint(event.who)
+  hps.faint(event.who)
+}
+
 /** The state of `script`'s Pokémon at the battle's start, its parties as `parties` start, at the
  * positions of the setup of its style (a double's where the script is one). */
 export function battleState(
@@ -227,6 +239,7 @@ export function battleState(
   const statuses = gameStatuses(party, frontCount(setup))
   const fell = gameFallen()
   const hidden = hiddenMons()
+  const seals = imprisonSeals()
   const monIdAt = (ref: PokemonRef) =>
     monIdOf(battle.monIds, clientOf(setup, ref.side), partySlot(start, ref))
   const monIdOfRef = (ref: PokemonRef) => monIdAt(party.gameRef(ref))
@@ -251,19 +264,18 @@ export function battleState(
       return { client, slot, index, ...(back && { out: back }) }
     },
     hidden,
+    seals,
     opposing: (side) => opposingOf(party, standing(), side === 'near' ? 'far' : 'near'),
     sent(commands) {
       fell.sent(commands)
       hidden.follow(commands)
+      seals.sent(commands)
     },
     fallen: (ref) => fell.has(monIdOfRef(ref)),
     follow(event) {
       statuses.follow(event)
-      if (event.kind === 'replace') party.alias(event)
-      if (event.kind === 'swap') party.swap(event.who.side)
-      if (event.kind !== 'faint') return
-      party.faint(event.who)
-      hps.faint(event.who)
+      if (event.kind === 'transform' || isSeal(event)) seals.follow(event, monIdOfRef(event.who))
+      followParty(party, hps, event)
     },
     speciesOf: (ref) => speciesOf(script, ref),
     hpOf: hps.of,

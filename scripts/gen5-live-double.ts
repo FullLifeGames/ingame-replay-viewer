@@ -5,11 +5,11 @@
 // first button is reached by Up Up Left; the party list asks for the place of the first pick when
 // both places are open, and takes the second pick with no place. The taps use the grids of
 // gen5-live-keys.ts, whose move buttons the target screen's plates repeat. No number of pokebw2.
-// Plain Node loads this module with the run scripts, so it imports no value from src/ (whose
-// imports lack extensions); the request's rules are in gen5-live-double-game.ts, which Vite's
-// runner loads.
+// Plain Node loads this module with the run scripts, so its one value from src/ is live-grid.ts,
+// which imports types only (other modules there import without extensions); the request's rules are
+// in gen5-live-double-game.ts, which Vite's runner loads.
 
-import { gridKeys } from '../src/gen5/live-grid.ts'
+import { DOUBLE_HOME_KEYS, FIGHT_KEYS, gridKeys, PARTY_KEYS } from '../src/gen5/live-grid.ts'
 import type { Button } from '../src/gen5/macro.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type { PlacePick } from '../src/live/answer.ts'
@@ -49,16 +49,6 @@ export interface DoubleOption {
  * counts the same. */
 export const TOUCH_EVERY = 3
 
-/** The keys back to the first Pokémon's first screen from the deepest page. */
-export const DOUBLE_BACK: readonly Button[] = Array.from({ length: 8 }, () => 'B' as const)
-
-/** The keys back from a party Pokémon's own page to its list: three B's, since one B from the
- * summary page led to the Pokémon's own page again (the run of 13 December 2026). */
-export const LIST_BACK: readonly Button[] = ['B', 'B', 'B']
-
-/** A screen's first button, as the cursor's memory leaves it: X wakes the cursor. */
-const HOME: readonly Button[] = ['X', 'Up', 'Up', 'Left']
-
 /** FIGHT in a double: the button is narrower than a single's and sits above the party's balls. */
 const FIGHT: Tap = { name: 'FIGHT', x: 0.5, y: 0.34 }
 
@@ -82,7 +72,7 @@ export interface Screen {
 function turnScreens(game: PlaceGame): Screen[] {
   if (game.kind === 'switch') {
     return [
-      { opens: 'list', keys: ['X', 'Up', 'Right', 'A'], taps: [POKEMON] },
+      { opens: 'list', keys: PARTY_KEYS, taps: [POKEMON] },
       {
         opens: 'done',
         keys: [...gridKeys(game.slot), 'A', 'A'],
@@ -90,7 +80,7 @@ function turnScreens(game: PlaceGame): Screen[] {
       },
     ]
   }
-  const press = (grid: number): Button[] => [...HOME, ...gridKeys(grid), 'A']
+  const press = (grid: number): Button[] => [...DOUBLE_HOME_KEYS, ...gridKeys(grid), 'A']
   const path = targetKeys(game.plate, game.offered)
   const target: Screen = {
     opens: 'done',
@@ -99,7 +89,7 @@ function turnScreens(game: PlaceGame): Screen[] {
     ...(path === undefined && { by: 'taps' as const }),
   }
   return [
-    { opens: 'moves', keys: ['X', 'Up', 'A'], taps: [FIGHT] },
+    { opens: 'moves', keys: FIGHT_KEYS, taps: [FIGHT] },
     { opens: 'targets', keys: press(game.place), taps: [gridTap('move', game.place)] },
     target,
   ]
@@ -112,12 +102,12 @@ function turnScreens(game: PlaceGame): Screen[] {
  * the upper left plate crosses plates on offer alone. */
 export function targetKeys(plate: number, offered: readonly number[]): Button[] | undefined {
   const on = (at: number) => offered.includes(at)
-  if (offered.length <= 1 || plate === 0) return [...HOME, 'A']
+  if (offered.length <= 1 || plate === 0) return [...DOUBLE_HOME_KEYS, 'A']
   if (!on(0)) return undefined
-  if (plate === 1) return [...HOME, 'Right', 'A']
-  if (plate === 2) return [...HOME, 'Down', 'A']
-  if (on(1)) return [...HOME, 'Right', 'Down', 'A']
-  return on(2) ? [...HOME, 'Down', 'Right', 'A'] : undefined
+  if (plate === 1) return [...DOUBLE_HOME_KEYS, 'Right', 'A']
+  if (plate === 2) return [...DOUBLE_HOME_KEYS, 'Down', 'A']
+  if (on(1)) return [...DOUBLE_HOME_KEYS, 'Right', 'Down', 'A']
+  return on(2) ? [...DOUBLE_HOME_KEYS, 'Down', 'Right', 'A'] : undefined
 }
 
 /** The presses of a forced pair: each pick's slot and the switch, and after the first the place it

@@ -124,22 +124,19 @@ describe('a faint with HP left', () => {
     expect(writtenAt(6, ...EXPLOSION, ...SEND_IN)).toEqual(sendIn(1, 1))
   })
 
-  // The script reads a fainted Pokémon sent in again as a new team member: a hand-cast line. The
-  // log shows three of Alice's six, so the words name a Zoroark it never shows (#195, D8).
+  // The log sends the fainted Dugtrio in again, as it shows a Zoroark disguised as it. The script
+  // holds that to one team member. It shows three of Alice's six, so the words name a Zoroark it
+  // never shows (#195, D8).
   it('refuses by name a later switch to the fainted Pokémon', () => {
     const script = scriptOf(
       ...EXPLOSION,
       ...SEND_IN,
       '|turn|2',
-      '|switch|p1a: Gengar|Gengar, M|100/100',
+      '|switch|p1a: Dugtrio|Dugtrio, M|100/100',
     )
-    const dugtrio: PokemonRef = { side: 'near', index: 0 }
-    const events = script.events.map((event): ScriptEvent =>
-      event.kind === 'switchIn' && event.line === NEXT + 8 ? { ...event, who: dugtrio } : event,
-    )
-    expect(() => writeScript({ ...script, events }, NUMBERS)).toThrow(
+    expect(() => writeScript(script, NUMBERS)).toThrow(
       new Error(
-        `${logLine(NEXT + 8)}: the log sends in Dugtrio, which fainted; the log shows 3 of the team’s 6 Pokémon, so a Zoroark it never shows may have fainted as Dugtrio`,
+        `${logLine(NEXT + 8)}: the log sends in Dugtrio, which fainted; the log shows 2 of the team’s 6 Pokémon, so a Zoroark it never shows may have fainted as Dugtrio`,
       ),
     )
   })

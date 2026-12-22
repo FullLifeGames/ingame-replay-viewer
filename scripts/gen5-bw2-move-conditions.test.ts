@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { moveConditions } from './gen5-bw2-move-conditions'
 import {
+  healBlockData,
   MOVE_CONDITIONS_INPUT as INPUT,
   perishSongData,
   wrapData,
@@ -117,5 +118,62 @@ describe('the conditions that last across turns', () => {
     expect(() => moveConditions({ ...INPUT, conditionsC })).toThrow(
       new Error('ConditionEndTurnLeechSeed: the step to its effect is no number literal'),
     )
+  })
+})
+
+// Scene: Alakazam disables, torments and heal blocks Blissey, and seals its moves with Imprison
+// (#226). Each value is the one that the move's handler or its data builds, by its maker's fields.
+describe('the conditions of the moves that the menu bars', () => {
+  const read = moveConditions(INPUT)
+
+  it("reads Torment's value for good (MakeConditionPermanent)", () => {
+    expect(read.torment).toBe(3 << 10)
+  })
+
+  it("reads Disable's value by the move it holds, a turn more for a target that acted", () => {
+    expect(read.disable).toEqual({ base: (4 << 10) | (7 << 2), acted: 1 << 2, perMove: 1 << 14 })
+  })
+
+  it("reads Heal Block's value from the turns of its move data", () => {
+    expect(read.healBlock).toBe((4 << 10) | (8 << 2))
+  })
+
+  it("reads Imprison's field effect and its value by its user", () => {
+    expect(read.imprison).toEqual({ effect: 19, base: 2 << 10, perMon: 1 << 2 })
+  })
+
+  it.each([
+    [
+      'a Cursed Body that disables for other turns',
+      { abilitiesC: INPUT.abilitiesC.replace('turns = 7;', 'turns = 6;') },
+      "HandlerCursedBody: not HandlerDisable's turns",
+    ],
+    [
+      'a HandlerDisable that adds no turn for a target that acted',
+      { movesC: INPUT.movesC.replace('turns = 7;\n    if', 'turns = 7;\n    while') },
+      'HandlerDisable: no turn more for a target that acted',
+    ],
+    [
+      'a HandlerTorment with a value of another maker',
+      { movesC: INPUT.movesC.replace('= MakeConditionPermanent()', '= MakeOther()') },
+      'HandlerTorment: no value MakeConditionPermanent()',
+    ],
+    [
+      'a HandlerImprison with a value of another maker',
+      { movesC: INPUT.movesC.replace('MakeConditionDependPoke(monId)', 'MakeOther(monId)') },
+      'HandlerImprison: no value MakeConditionDependPoke(monId)',
+    ],
+    [
+      'a HandlerImprison with an effect of another name',
+      { movesC: INPUT.movesC.replace('param->effect = 19;', 'param->effect = 3;') },
+      'HandlerImprison: its effect is not FIELD_CONDITION_IMPRISON',
+    ],
+    [
+      "Heal Block's data for another condition",
+      { healBlockData: healBlockData(4, 'CONDITION_YAWN') },
+      "Heal Block's data: no CONDITION_HEAL_BLOCK",
+    ],
+  ] as const)('refuses %s', (_, changed, message) => {
+    expect(() => moveConditions({ ...INPUT, ...changed })).toThrow(new Error(message))
   })
 })

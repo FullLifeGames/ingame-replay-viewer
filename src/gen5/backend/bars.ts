@@ -1,0 +1,140 @@
+// The sequences of the conditions that Black 2's menu bars (#226): Torment, Disable, Heal Block and
+// Imprison as they start, the ends of the first three (mental-herb.ts holds the herb), and the line
+// of a move that Disable, Heal Block, Imprison or Gravity stops (Torment has none). Each stands in
+// the order pokebw2's src/battle/btl_server_flow.c and the handlers put it into the queue. Gravity's
+// start and end are a field effect's (field-effects.ts); the end of Imprison, which the log never
+// writes, is its user's leaving (traps.ts). Pure: every number of the game comes in from
+// build/gen5/bw2.json.
+import type { ServerCommand } from '../server-cmd.ts'
+import { GEN5_BAR_LINES as LINES } from './bar-lines.ts'
+import { conditionOp, type EffectScene, inPopup, message, type Sequences } from './effect-scene.ts'
+import type { Gen5Line } from './lines.ts'
+import { herbGone, herbUsed } from './mental-herb.ts'
+import { effectId, gen5Move } from './names.ts'
+import type { EventOf } from './rules.ts'
+import { unsealed } from './seals.ts'
+import { type Counted, cureBeforeEnd } from './turn-check.ts'
+import { selectedBy, usedMove } from './used-moves.ts'
+
+/** HandlerImprison through ServerControl_FieldEffectCore: the field effect with its user in its
+ * value, or for a second user while another stands, that user alone; then the handler's line. A
+ * user that transformed seals nothing in the client (seals.ts). */
+function imprison(scene: EffectScene, monId: number) {
+  const { effect, base, perMon } = scene.numbers.effects.moveConditions.imprison
+  const { seals } = scene.state
+  const command = seals.any()
+    ? { command: 'SC_OP_ADD_FIELD_EFFECT_DEPEND_MON', args: [effect, monId] }
+    : { command: 'SC_OP_ADD_FIELD_EFFECT', args: [effect, base + perMon * monId] }
+  const line = message(scene, LINES.sealed, [monId])
+  return seals.isCopy(monId) ? [command, line, unsealed(monId)] : [command, line]
+}
+
+/** HandlerDisable through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the move it holds, a
+ * turn more for a target that acted, then GetConditionAddMessage's line. Cursed Body's handler reads
+ * the attacker's turn inside the attacker's own action, before the server marks it as taken, and
+ * adds the condition inside its holder's pop-up. */
+function disabled(scene: EffectScene, event: EventOf<'effectStart'>, monId: number) {
+  const { cause, detail, source, who } = event
+  const holder = cause && source && scene.state.inPlace(source)
+  if (detail === undefined || (cause !== undefined && holder === undefined)) return undefined
+  const { base, acted, perMove } = scene.numbers.effects.moveConditions.disable
+  const later = holder === undefined && selectedBy(scene, who).acted
+  const move = gen5Move(detail)
+  const value = base + (later ? acted : 0) + perMove * move
+  const commands = [
+    conditionOp(scene, monId, 'CONDITION_DISABLE', value),
+    message(scene, LINES.disabled, [monId, move]),
+  ]
+  return holder === undefined ? commands : inPopup(holder.monId, commands)
+}
+
+/** Torment's condition for good, then GetConditionAddMessage's line. The menu bars the last move
+ * its Pokémon selected, which the client learns with it where there is one (used-moves.ts). */
+function tormented(scene: EffectScene, { who }: EventOf<'effectStart'>, monId: number) {
+  const { torment } = scene.numbers.effects.moveConditions
+  const { last } = selectedBy(scene, who)
+  return [
+    conditionOp(scene, monId, 'CONDITION_TORMENT', torment),
+    message(scene, LINES.tormented, [monId]),
+    ...(last === undefined ? [] : [usedMove(scene, monId, last)]),
+  ]
+}
+
+/** Heal Block's condition at the turns of its move's data, then GetConditionAddMessage's line. */
+const healBlocked = (scene: EffectScene, monId: number): ServerCommand[] => [
+  conditionOp(scene, monId, 'CONDITION_HEAL_BLOCK', scene.numbers.effects.moveConditions.healBlock),
+  message(scene, LINES.healBlocked, [monId]),
+]
+
+/** The start of one of the four. Only Disable comes from an ability (Cursed Body). */
+function barStart(scene: EffectScene, event: EventOf<'effectStart'>) {
+  const id = effectId('move', event.effect.name)
+  const monId = scene.state.inPlace(event.who)?.monId
+  if (id === undefined || monId === undefined) return undefined
+  if (id === 'disable') return disabled(scene, event, monId)
+  if (event.cause !== undefined) return undefined
+  if (id === 'torment') return tormented(scene, event, monId)
+  if (id === 'healblock') return healBlocked(scene, monId)
+  return id === 'imprison' ? imprison(scene, monId) : undefined
+}
+
+/** An end that the log writes, by @pkmn's Gen 5 move ID: Condition_SetCureMessage's line, the
+ * condition, and whether the client counts it down. */
+interface BarEnd {
+  readonly line: Gen5Line
+  readonly condition: Counted | 'CONDITION_TORMENT'
+}
+
+const ENDS = new Map<string | undefined, BarEnd>([
+  ['torment', { line: LINES.tormentEnded, condition: 'CONDITION_TORMENT' }],
+  ['disable', { line: LINES.disableEnded, condition: 'CONDITION_DISABLE' }],
+  ['healblock', { line: LINES.healBlockEnded, condition: 'CONDITION_HEAL_BLOCK' }],
+])
+
+/** The cure's command before an end's line: Torment has no count, so the client's condition goes
+ * by the cure alone (turn-check.ts holds the counted ones). */
+function cured(scene: EffectScene, monId: number, { condition }: BarEnd): ServerCommand[] {
+  if (condition !== 'CONDITION_TORMENT') return cureBeforeEnd(scene, monId, condition)
+  const held = conditionOp(scene, monId, condition, 0).args.slice(0, 2)
+  return [{ command: 'SC_OP_CURE_MOVE_CONDITION', args: held }]
+}
+
+/** The end of Torment, Disable or Heal Block (ConditionCured, or HandlerMentalHerbUse through
+ * BattleHandler_CureCondition): the cure where the turn's check does not clear the count, the line,
+ * and the herb used up. */
+function barEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
+  const end = ENDS.get(effectId('move', event.effect.name))
+  const monId = scene.state.inPlace(event.who)?.monId
+  if (end === undefined || monId === undefined) return undefined
+  if (event.silent === true) return []
+  return [
+    ...cured(scene, monId, end),
+    message(scene, end.line, [monId]),
+    ...herbGone(scene, event, monId),
+  ]
+}
+
+/** The line of a move that a bar stops, by @pkmn's Gen 5 move ID of the reason
+ * (ServerDisplay_MoveFailMessage's cases). */
+const STOPS = new Map<string | undefined, Gen5Line>([
+  ['disable', LINES.disableStops],
+  ['healblock', LINES.healBlockStops],
+  ['imprison', LINES.sealedStops],
+  ['gravity', LINES.gravityStops],
+])
+
+/** A move barred as its turn comes: the line with the Pokémon and the move. */
+function barred(scene: EffectScene, { who, reason, move }: EventOf<'cant'>) {
+  const line = STOPS.get(effectId('move', reason.name))
+  const monId = scene.state.inPlace(who)?.monId
+  if (line === undefined || monId === undefined || move === undefined) return undefined
+  return [message(scene, line, [monId, gen5Move(move)])]
+}
+
+/** The bars' sequences by the kind of event they write. */
+export const BAR_SEQUENCES = {
+  effectStart: barStart,
+  effectEnd: barEnd,
+  itemEnd: herbUsed,
+  cant: barred,
+} as const satisfies Sequences

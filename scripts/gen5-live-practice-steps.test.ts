@@ -4,13 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Picks from './gen5-live-practice-picks'
 import type * as Controls from './gen5-live-controls'
 import { doubleIn } from './gen5-live-practice-double'
-import {
-  leftMenu,
-  type OpenMenu,
-  pickIn,
-  type PracticeCtx,
-  waitMenu,
-} from './gen5-live-practice-steps'
+import { leftMenu } from './gen5-live-waits'
+import { type OpenMenu, pickIn, type PracticeCtx, waitMenu } from './gen5-live-practice-steps'
 
 interface Progress {
   phase: string
@@ -163,7 +158,7 @@ describe('leftMenu with a still emulator', () => {
     state.progress = { phase: 'menu', rqid: 30 }
     // Without the watch the wait would end at its deadline with false.
     const ctx = { ...fakeCtx(), deadline: Date.now() + 400 } as PracticeCtx
-    await expect(leftMenu(ctx, 30)).rejects.toThrow('the emulator played no frame')
+    await expect(leftMenu(ctx.p, ctx.deadline, 30)).rejects.toThrow('the emulator played no frame')
   })
 })
 

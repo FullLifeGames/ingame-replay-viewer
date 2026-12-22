@@ -20,7 +20,7 @@ interface EffectSceneNumbers {
   readonly text: TextNumbers
   readonly flow: FlowNumbers
   readonly effects: EffectNumbers
-  readonly battle: Pick<BattleNumbers, 'constants'>
+  readonly battle: Pick<BattleNumbers, 'constants' | 'posNone'>
   readonly pkm: Pick<PkmNumbers, 'items'>
 }
 
@@ -42,6 +42,8 @@ export interface EffectScene {
     | 'standing'
     | 'fallen'
     | 'hidden'
+    | 'seals'
+    | 'targetOf'
   >
   readonly numbers: EffectSceneNumbers
   readonly action: Action

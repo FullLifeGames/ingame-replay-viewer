@@ -36,9 +36,7 @@ import {
   checkParties,
   fault,
   linkLine,
-  miss,
   pageShot,
-  pause,
   type OpenMenu,
   type PracticeCtx,
   saveAndStorage,
@@ -46,6 +44,7 @@ import {
   waitMenu,
   within,
 } from './gen5-live-practice-steps.ts'
+import { miss, pause } from './gen5-live-waits.ts'
 import { countCanvasPresses } from './gen5-live-practice-touch.ts'
 import { chanceLine, chanceWatch } from './gen5-live-practice-watch.ts'
 import { hook } from './gen5-moment-follow.ts'

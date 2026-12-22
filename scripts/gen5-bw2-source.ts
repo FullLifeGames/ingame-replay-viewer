@@ -66,6 +66,8 @@ export const POKEBW2_FILES: readonly string[] = [
     // across turns (#162).
     'res/moves/wrap/data.json',
     'src/battle/battle_condition.c',
+    // Heal Block's move data, for the turns of its condition (#226).
+    'res/moves/heal_block/data.json',
     // The list of every condition and the count of their turns, for the turn check (#202).
     'src/battle/btl_tables.c',
     'src/battle/btl_pokeparam.c',
