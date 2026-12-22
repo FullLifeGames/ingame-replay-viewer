@@ -1,18 +1,15 @@
-import { type Battle, PRNG } from '@pkmn/sim'
+import type { Battle, PRNG } from '@pkmn/sim'
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build.ts'
-import type { BattleScript } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
-import { battleState } from './battle-state.ts'
 import { CHARGE_STARTS } from './charge-lines.ts'
 import { hide, show } from './charge-testing.ts'
+import { drawnBattle, nameOf, namesOf } from './drawn-testing.ts'
 import { cmd } from './effect-testing.ts'
 import { hiddenMons } from './hidden.ts'
-import { setOf } from './live-testing.ts'
 import { writeScript } from './moves.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
-import { simulatedLog } from './sim-testing.ts'
 
 describe('hiddenMons', () => {
   const followed = (...events: ServerCommand[][]) => {
@@ -56,22 +53,6 @@ const SPECIES = ['Dragonite', 'Snorlax', 'Tyranitar', 'Zapdos', 'Gengar', 'Macha
 const FOES = ['Skarmory', 'Salamence', 'Starmie', 'Scizor', 'Umbreon', 'Hydreigon', 'Weavile']
 const TURNS = 24
 
-const teamOf = (prng: PRNG, species: readonly string[], noGuard: boolean) =>
-  species.map((name, i) =>
-    setOf(
-      name,
-      [0, 1, 2, 3].map(() => prng.sample(POOL)),
-      {
-        gender: i % 2 === 0 ? 'M' : 'F',
-        level: prng.sample([40, 70, 100]),
-        ...(noGuard && i % 2 === 0 && { ability: 'No Guard' }),
-      },
-    ),
-  )
-
-const TARGETS = ['', ' 1', ' 2']
-const slotChoice = (prng: PRNG) => `move ${String(prng.random(1, 5))}${prng.sample(TARGETS)}`
-
 /** Whether a Pokémon stands out of reach in the simulator: it charges a move that hides its user.
  * */
 const charges = ({ volatiles }: Battle['p1']['active'][number]) =>
@@ -85,43 +66,15 @@ function awayIn(battle: Battle): string[] {
     const target = battle.getAllActive().find((one) => one === source)
     return target && !target.fainted ? [target] : []
   })
-  return [...new Set([...users, ...held])].map(({ side, name }) => `${side.id} ${name}`).sort()
+  return [...new Set([...users, ...held])].map(nameOf).sort()
 }
 
-/** A drawn double: its log, and who is out of sight as each turn begins. */
-function drawnBattle(seed: number, noGuard: boolean) {
-  const prng = new PRNG(`${String(seed) as `${number}`},5,6,7`)
-  const away = new Map<number, string[]>()
-  const round = () =>
-    [0, 1].map(() => `${slotChoice(prng)}, ${slotChoice(prng)}`) as [string, string]
-  const watch = (battle: Battle) => {
-    // A drawn choice that the side cannot make, and a send-in, fall to the first one it can.
-    while (!battle.ended && battle.requestState === 'switch') battle.makeChoices()
-    for (const side of battle.sides) if (!side.isChoiceDone()) battle.choose(side.id, 'default')
-    while (!battle.ended && battle.requestState === 'switch') battle.makeChoices()
-    if (!battle.ended) away.set(battle.turn, awayIn(battle))
-  }
-  const [near, far] = [teamOf(prng, SPECIES, noGuard), teamOf(prng, FOES, noGuard)]
-  const rounds = Array.from({ length: TURNS }, round)
-  const log = simulatedLog(
-    { gen: 5, doubles: true, near, far, rounds, watch },
-    `${String(seed) as `${number}`},2,3,4`,
-  )
-  return { log, away }
-}
-
-/** The names of `script`'s Pokémon by mon ID, as `awayIn` writes them. */
-function namesOf(script: BattleScript): ReadonlyMap<number, string> {
-  const state = battleState(script, NUMBERS.battle)
-  return new Map(
-    (['near', 'far'] as const).flatMap((side) =>
-      script.teams[side].map(
-        ({ name }, index) =>
-          [state.monIdOf({ side, index }), `${side === 'near' ? 'p1' : 'p2'} ${name}`] as const,
-      ),
-    ),
-  )
-}
+/** The set that a team member gets beside its moves. */
+const restOf = (noGuard: boolean) => (prng: PRNG, at: number) => ({
+  gender: at % 2 === 0 ? 'M' : 'F',
+  level: prng.sample([40, 70, 100]),
+  ...(noGuard && at % 2 === 0 && { ability: 'No Guard' }),
+})
 
 /** Who the game hides as each turn of `log` begins. */
 function hiddenIn(log: string): Map<number, string[]> {
@@ -145,7 +98,8 @@ function hiddenIn(log: string): Map<number, string[]> {
  * game. */
 const turnsOf = (noGuard: boolean) =>
   Array.from({ length: 30 }, (_, i) => i + 1).flatMap((seed) => {
-    const { log, away } = drawnBattle(seed, noGuard)
+    const draw = { near: SPECIES, far: FOES, pool: POOL, rounds: TURNS, rest: restOf(noGuard) }
+    const { log, kept: away } = drawnBattle(seed, draw, awayIn)
     const hidden = hiddenIn(log)
     return [...away].map(([turn, names]) => ({ seed, turn, names, game: hidden.get(turn) ?? [] }))
   })
