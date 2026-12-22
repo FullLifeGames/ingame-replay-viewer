@@ -110,6 +110,10 @@ export const singleHp = (): HandBattle =>
  * After Latios at the left and Cradily at the right: they change places, take damage there, and
  * change again with a Substitute and with one of them dug in.
  */
+// The game's move animation puts the doll back for the position that used the move, and after an
+// Ally Switch the other ally stands there.
+const NO_DOLL = 'the whole replay draws no doll for a Substitute that used Ally Switch'
+
 const ALLY_SWITCHES: readonly Scene[] = [
   { ops: [move('near', 'near', 'Ally Switch')], line: 'Latios and Cradily switched places!' },
   { ops: [hp('near', 150), hp('nearRight', 250)], line: 'Both were hit!' },
@@ -124,10 +128,12 @@ const ALLY_SWITCHES: readonly Scene[] = [
   {
     ops: [move('near', 'far', 'Dig'), move('nearRight', 'nearRight', 'Ally Switch')],
     line: 'Latios burrowed its way under the ground!',
+    known: NO_DOLL,
   },
   {
     ops: [move('nearRight', 'far', 'Dig', 1), hp('far', 40)],
     line: 'Tyranitar was hit!',
+    known: NO_DOLL,
   },
 ]
 

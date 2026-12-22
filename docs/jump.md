@@ -33,7 +33,8 @@ A disguised Zoroark plays by the party slot of the Pokémon it copies. Where the
 - The battle music starts at another place, and an animation with random parts can look slightly different.
 - The low-HP beep can start again where a near Pokémon enters in the red, though the whole replay is past it.
 - The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
-- In `gen8randombattle-2720945002` at turn 13 the jump shows Carbink 1 pixel to the right and 5 lower than the whole replay, where an animation of turn 12 leaves it too high.
+- In `gen8randombattle-2720945002` at turns 12 and 13 the jump shows Carbink 1 pixel to the right of the whole replay, which an animation of turn 11 leaves there.
+- A Pokémon behind its Substitute that uses Ally Switch stands at its new place without its doll in the whole replay, until its next move. The game's move animation swaps the doll back for the position that used the move, where the other ally stands by then. The jump shows the doll.
 
 ## Comparing a jump with the whole replay
 

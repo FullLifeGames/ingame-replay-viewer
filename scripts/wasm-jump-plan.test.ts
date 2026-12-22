@@ -4,7 +4,8 @@ import { compareAt, turnsIn } from '../src/gen3/jump/testing.ts'
 import { decodeStream } from '../src/gen3/stream/decode.ts'
 import { double, single } from './wasm-jump-hand.ts'
 import { planBattle } from './wasm-jump-plan.ts'
-import { parseBattle } from './wasm-jump.ts'
+import { parseBattle, playEach } from './wasm-jump.ts'
+import { ProgressWatch } from './wasm-run-progress.ts'
 
 describe('the hand-made battles', () => {
   it.each([
@@ -58,6 +59,28 @@ describe('the plan of a battle', () => {
   it('takes every turn of a battle where none is named, and refuses one it lacks', () => {
     expect(planBattle('hand', []).jumps.map(({ turn }) => turn)).toEqual(turnsIn(single().stream))
     expect(() => planBattle('994086', [40, 99])).toThrow('994086 has no turn 99')
+  })
+})
+
+// Each jump plays in a module of its own and ends before the module's own frame line, so a long
+// battle's jumps looked like a hang to the watch of wasm-run-progress.ts.
+describe('the jumps of a battle', () => {
+  it('each give the watch a sign of life, and count the failed ones', async () => {
+    const watch = new ProgressWatch(0, 180)
+    let now = 0
+    const failed = await playEach(
+      [1, 2, 3],
+      (turn) => {
+        now += 100_000
+        return Promise.resolve(turn === 2)
+      },
+      (line) => {
+        watch.note(line, now)
+      },
+    )
+
+    expect(failed).toBe(1)
+    expect(watch.expired(now)).toBe(false)
   })
 })
 

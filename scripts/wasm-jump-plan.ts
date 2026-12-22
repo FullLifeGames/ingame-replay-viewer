@@ -74,7 +74,8 @@ function jumpAt(stream: Stream, whole: Uint8Array, at: number, known?: string): 
 /** The turns of the test replays whose picture parts, with the reason. */
 const KNOWN_IN_REPLAYS: Readonly<Record<string, ReadonlyMap<number, string>>> = {
   '2720945002': new Map([
-    [13, 'the whole replay leaves Carbink 5 pixels up after an animation of turn 12'],
+    [12, 'the whole replay leaves Carbink 1 pixel left after an animation of turn 11'],
+    [13, 'the whole replay leaves Carbink 1 pixel left after an animation of turn 11'],
   ]),
 }
 

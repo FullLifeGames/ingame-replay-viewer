@@ -20,6 +20,7 @@ import { compareTurn, type Moments, outcomeOf } from './wasm-jump-compare.ts'
 import type * as Plan from './wasm-jump-plan.ts'
 import { type Layouts, type Played, playMoments, readLayouts } from './wasm-jump-play.ts'
 import { playChild } from './wasm-run-child.ts'
+import { frameLine } from './wasm-run-progress.ts'
 import { type ModuleFactory, writeFrames } from './wasm-run-hook.ts'
 import { readFrame, runPlace } from './wasm-run.ts'
 
@@ -106,6 +107,23 @@ async function playJump(jump: Plan.JumpPlan, bench: Bench): Promise<boolean> {
   return fails
 }
 
+/**
+ * Plays the jumps one after another and counts those that fail. A jump ends before its module
+ * prints a frame line, so each one prints its own for the parent's watch.
+ */
+export async function playEach<T>(
+  jumps: readonly T[],
+  play: (jump: T) => Promise<boolean>,
+  say = (line: string): void => void process.stderr.write(`${line}\n`),
+): Promise<number> {
+  let failed = 0
+  for (const [at, jump] of jumps.entries()) {
+    if (await play(jump)) failed += 1
+    say(frameLine(at + 1, 0))
+  }
+  return failed
+}
+
 async function playHere(arg: string): Promise<void> {
   const { name, turns } = parseBattle(arg)
   const path = join(REPO_DIR, 'scripts', 'wasm-jump-plan.ts')
@@ -117,8 +135,7 @@ async function playHere(arg: string): Promise<void> {
   const keep = new Set(jumps.flatMap(({ at, ops }) => range(at + 1, ops.length - 1)))
   const whole = await playMoments(factory, bytes, { keep, last: Math.max(...keep) }, layouts)
   const bench = { name, factory, layouts, whole }
-  let failed = 0
-  for (const jump of jumps) if (await playJump(jump, bench)) failed += 1
+  const failed = await playEach(jumps, (jump) => playJump(jump, bench))
   process.stdout.write(`${name}: ${String(jumps.length)} turns, ${failures(failed)}\n`)
 }
 
