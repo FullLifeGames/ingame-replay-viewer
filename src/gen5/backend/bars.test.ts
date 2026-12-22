@@ -160,6 +160,28 @@ describe('Imprison', () => {
     expect(double(6, ...lines)).toEqual([join(politoed), line('sealed', politoed)])
   })
 
+  // Scene: Zoroark seals under Tyranitar's name, its disguise ends, and it leaves. The game holds
+  // Tyranitar in place all along.
+  it.each([
+    ['switches out', '|switch|p2a: Politoed|Politoed, M|100/100'],
+    ['faints', '|faint|p2a: Zoroark'],
+  ])('ends as a user whose disguise ended %s', (_, leaves) => {
+    const over = ['|replace|p2a: Zoroark|Zoroark, M', '|-end|p2a: Zoroark|Illusion', '|turn|2']
+    const lines = [...sealBy(TTAR), ...over, leaves]
+    expect(single(lines.length - 1, ...lines)).toContainEqual(out(TYRANITAR))
+  })
+
+  // Scene: the client holds the moves a user had before its Transform, so its seal goes.
+  it('ends as its user transforms, and holds for no user that did', () => {
+    const copy = `|-transform|${TTAR}|${DUG}`
+    expect(single(2, ...sealBy(TTAR), copy)).toEqual([out(TYRANITAR)])
+    expect(single(2, copy, ...sealBy(TTAR))).toEqual([
+      add(TYRANITAR),
+      line('sealed', TYRANITAR),
+      out(TYRANITAR),
+    ])
+  })
+
   it('sends no clear for a Pokémon that sealed nothing', () => {
     const lines = [...sealBy(zap), '|switch|p2a: Politoed|Politoed, M|100/100']
     expect(double(2, ...lines)).not.toContainEqual(out(TYRANITAR))
@@ -195,6 +217,21 @@ describe('the counts of Disable and Heal Block', () => {
       line(name, DUGTRIO),
     ])
   })
+})
+
+// Scene: Dugtrio passes its Heal Block on (Condition_IsPassedByBatonPass), whose turns the client
+// goes on counting for Skarmory.
+it('Baton Pass hands the count of Heal Block on', () => {
+  const lines = [
+    `|-start|${DUG}|move: Heal Block`,
+    `|move|${DUG}|Baton Pass|${DUG}`,
+    '|switch|p1a: Skarmory|Skarmory, M|100/100|[from] Baton Pass',
+    '|upkeep',
+    '|turn|2',
+  ]
+  const check = expect.objectContaining({ command: 'SC_OP_CONDITION_TURN_CHECK' }) as unknown
+  expect(single(4, ...lines)).toContainEqual(check)
+  expect(single(4, ...lines.slice(1))).not.toContainEqual(check)
 })
 
 // Scene: Dugtrio holds a Mental Herb. HandlerMentalHerbUse cures the condition, says so, and the

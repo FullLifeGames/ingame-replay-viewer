@@ -99,7 +99,7 @@ function placedOf(party: Party, ref: PokemonRef): number | undefined {
 const placeOfLog = (party: Party, ref: PlacedRef): number => placedOf(party, ref) ?? placeOf(ref)
 
 /** Whether @pkmn's Gen 5 data gives `species` Illusion. */
-const canPose = (species: string): boolean =>
+export const canPose = (species: string): boolean =>
   Object.values(gen5.species.get(species)?.abilities ?? {}).includes(ILLUSION)
 
 /**

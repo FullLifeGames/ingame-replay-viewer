@@ -26,7 +26,7 @@ interface FaintNumbers {
 /** What the sequences take: the battle state, the lines, the flow's numbers and the trapping moves,
  * and the script's events with the index of the event that faints the Pokémon. */
 interface FaintScene {
-  readonly state: Pick<BattleState, 'fallen' | 'standing' | 'hidden'>
+  readonly state: Pick<BattleState, 'fallen' | 'standing' | 'hidden' | 'seals'>
   readonly numbers: FaintNumbers
   readonly events: readonly ScriptEvent[]
   readonly at: number

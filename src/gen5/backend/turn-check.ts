@@ -9,8 +9,9 @@
 // commands it writes, and sends the check at a turn's end while one of them stands on a Pokémon in
 // place (lane plan D1); a battle with none sends none. An end that the log says before the check
 // would clear it takes the server's cure first: SC_OP_CURE_MOVE_CONDITION, as for an Encore with no
-// PP left. Sleep and confusion stay out of the client's tick. A count that Baton Pass hands on,
-// Perish Song's alone, stays out here: no menu reads it, and its count of 0 faints the Pokémon.
+// PP left. Sleep and confusion stay out of the client's tick. Baton Pass hands two of the counts on
+// (Condition_IsPassedByBatonPass): Heal Block's follows here (#226), and Perish Song's stays out,
+// as no menu reads it and its count of 0 faints the Pokémon.
 // Pure: the numbers come in from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { EffectNumbers, TurnCheckNumbers } from '../bw2-flow-numbers.ts'
@@ -89,6 +90,8 @@ export function turnCounts(numbers: CountNumbers): TurnCounts {
   /** The counts of each Pokémon, by its mon ID and the condition's number. */
   const held = new Map<number, Map<number, Count>>()
   const of = (monId: number) => held.get(monId) ?? new Map<number, Count>()
+  /** The counts of the Pokémon that left last, which Baton Pass may hand on. */
+  let leaver: ReadonlyMap<number, Count> = new Map()
   let checked = false
 
   /** What each command does to the counts, by its name. */
@@ -104,7 +107,15 @@ export function turnCounts(numbers: CountNumbers): TurnCounts {
       const bind = numbers.battle.constants.CONDITION_BIND
       if (bind !== undefined && of(monId).get(bind)?.by === holder) of(monId).delete(bind)
     },
-    SC_OP_CLEAR_FOR_SWITCH: ([monId]) => held.delete(monId),
+    SC_OP_CLEAR_FOR_SWITCH: ([monId]) => {
+      leaver = of(monId)
+      held.delete(monId)
+    },
+    SC_OP_BATON_PASS: ([, monId]) => {
+      const healBlock = numbers.battle.constants.CONDITION_HEAL_BLOCK
+      const count = healBlock === undefined ? undefined : leaver.get(healBlock)
+      if (healBlock !== undefined && count) held.set(monId, of(monId).set(healBlock, count))
+    },
     SC_FAINT: ([monId]) => held.delete(monId),
   }
   return {

@@ -38,6 +38,7 @@ import { inGen5Shape } from './older.ts'
 import { illusionOver } from './own-illusion.ts'
 import { printedCommand, type PrintNumbers, printedPages } from './printed.ts'
 import { type EventOf, type Outcome, outcomesOf } from './rules.ts'
+import { type MoveCopies, moveCopies, sealChanges } from './shown-moves.ts'
 import type { PartyStart } from './slots.ts'
 import { substituteShows } from './substitute.ts'
 import { spreadCommands, spreadHitCommands, spreadOf, spreadShows } from './spread.ts'
@@ -45,6 +46,7 @@ import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
 import { endsSideOrField, type TurnCounts, turnCounts, turnEnds } from './turn-check.ts'
 import { turnOpening } from './turn-open.ts'
+import { usedUnderTorment } from './used-moves.ts'
 
 /** The numbers the writer takes. */
 export interface WriteNumbers extends PrintNumbers {
@@ -72,18 +74,20 @@ export interface ScriptWrite {
 }
 
 /** What the writer carries through the script: the client's counts and the events that each turn's
- * check stands before (turn-check.ts); the turn the log began last, its last move, whether the
- * turn's end has hidden the message window and whether the turn's first commands are written follow
- * the events (`follow`). */
+ * check stands before (turn-check.ts); in a live battle the moves the client holds for the foes
+ * (shown-moves.ts); the turn the log began last, its last move, whether the turn's end has hidden
+ * the message window and whether the turn's first commands are written follow the events
+ * (`follow`). */
 interface Scene {
   readonly state: BattleState
   readonly numbers: WriteNumbers
-  readonly script: Pick<BattleScript, 'events'>
+  readonly script: Pick<BattleScript, 'teams' | 'events'>
   readonly outcomes: ReadonlyMap<ScriptEvent, Outcome | undefined>
   readonly residual: (line: number) => boolean
   readonly fallbacks: Gen5Fallback[]
   readonly counts: TurnCounts
   readonly turnEnds: ReadonlySet<ScriptEvent>
+  readonly copies: MoveCopies | undefined
   turn: number
   lastMove: EventOf<'move'> | undefined
   hidden: boolean
@@ -220,7 +224,8 @@ function withHides(scene: Scene, line: number, commands: ServerCommand[]): Serve
 /** The commands of one event (`eventCommands`) with the hides (`withHides`). The check of a turn
  * comes first: of the turn that ended before the event, or of the one whose end a side's or a
  * field's end belongs to. The Pokémon whose charge the event ends shows after its commands
- * (hidden.ts); the client's counts and the battle state follow them. */
+ * (hidden.ts), then what the event changes of Imprison's seals (shown-moves.ts); the client's
+ * counts and the battle state follow them. */
 function countedCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
   const { counts, state, turnEnds } = scene
   const { events } = scene.script
@@ -232,6 +237,7 @@ function countedCommands(scene: Scene, place: Place, event: ScriptEvent): Server
     ...inside,
     ...own,
     ...shownAfter({ ...scene, events, at: place.at }, event),
+    ...sealChanges({ ...scene, at: place.at }, event),
   ])
   const by = 'source' in event ? state.monIdOf(event.source) : undefined
   counts.follow(commands, by)
@@ -271,8 +277,9 @@ function writtenOf(scene: Scene, place: Place, event: ScriptEvent): Written {
   return shows.length > 0 && commands.length > 0 ? { line, commands, shows } : { line, commands }
 }
 
-/** The action `written` with what ends a charge in it (charge.ts); `actor` is the Pokémon that was
- * out of sight as the action began and acts in it, or could not. */
+/** The action `written` with what ends a charge in it (charge.ts), then the move used by a Pokémon
+ * in torment (used-moves.ts); `actor` is the Pokémon that was out of sight as the action began and
+ * acts in it, or could not. */
 function closedCharge(
   scene: Scene,
   { action, move }: Played,
@@ -280,7 +287,10 @@ function closedCharge(
   written: readonly Written[],
 ): Written[] {
   const line = action.at(-1)?.line ?? NaN
-  const commands = withHides(scene, line, chargeEnd(scene, action, { move, actor }))
+  const commands = [
+    ...withHides(scene, line, chargeEnd(scene, action, { move, actor })),
+    ...usedUnderTorment(scene, action),
+  ]
   scene.state.sent(commands)
   return endedBy(written, commands)
 }
@@ -308,8 +318,10 @@ export function writeScript(
   // The lines only an older generation logs take Gen 5's shape first (older.ts, #139).
   const script = { ...logged, events: inGen5Shape(logged.events) }
   const outcomes = outcomesOf(script.events, parties?.illusions)
+  const state = battleState(script, numbers.battle, parties)
+  const farMoves = parties?.farMoves
   const scene: Scene = {
-    state: battleState(script, numbers.battle, parties),
+    state,
     numbers,
     script,
     outcomes: new Map(script.events.map((event, i) => [event, outcomes[i]])),
@@ -317,12 +329,12 @@ export function writeScript(
     fallbacks: [],
     counts: turnCounts(numbers),
     turnEnds: turnEnds(script),
+    copies: farMoves && moveCopies(farMoves, state.partyMonIds('far')),
     turn: 0,
     lastMove: undefined,
     hidden: false,
     opened: true,
   }
-  const { state } = scene
   const orders: PartyOrders[] = []
   // An event that prints amid an action plays after it (blocks.ts), so replay order can differ
   // from log order: each event's place is its own in the script.

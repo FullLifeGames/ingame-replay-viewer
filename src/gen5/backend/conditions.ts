@@ -16,6 +16,7 @@ import { causeId, effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { trapMove } from './traps.ts'
 import { type Counted, cureBeforeEnd } from './turn-check.ts'
+import { selectedBy } from './used-moves.ts'
 
 /** Perish Song, by @pkmn's Gen 5 move ID. */
 const PERISH_SONG: ReadonlySet<string> = new Set(['perishsong'])
@@ -111,33 +112,18 @@ function destinyBondTaking(scene: EffectScene, event: EventOf<'effectActivate'>)
   ]
 }
 
-/** Whether `who` used its move this turn before the event (the turn flag the server sets after a
- * fight action), and the last move it used before the event. */
-export function movesOf({ events, at }: EffectScene, who: EventOf<'effectStart'>['who']) {
-  let acted = false
-  let thisTurn = true
-  for (const event of events.slice(0, at).reverse()) {
-    if (event.kind === 'turn') thisTurn = false
-    const actor = event.kind === 'move' ? event.user : event.kind === 'cant' ? event.who : undefined
-    const own = actor !== undefined && sameRef(actor, who)
-    if (own && thisTurn) acted = true
-    if (own && event.kind === 'move') return { acted, last: event.move }
-  }
-  return { acted, last: undefined }
-}
-
 /** HandlerEncore through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the move it holds
  * at the handler's turns, a turn more for a target that acted (AddTurnCondition), then its line.
  * HandlerTaunt the same with BtlCalc_MakeTurnCondition and GetConditionAddMessage's line. */
 function encoreOrTaunt(scene: EffectScene, event: EventOf<'effectStart'>) {
   const id = effectId('move', event.effect.name)
   const who = scene.state.inPlace(event.who)
-  const { acted, last } = movesOf(scene, event.who)
+  const { acted, last } = selectedBy(scene, event.who)
   const { encore, taunt } = scene.numbers.effects.moveConditions
   const turn = (base: number, step: number) => base + (acted ? step : 0)
   if (who === undefined || event.cause !== undefined) return undefined
   if (id === 'encore' && last !== undefined) {
-    const value = turn(encore.base, encore.acted) + encore.perMove * gen5Move(last)
+    const value = turn(encore.base, encore.acted) + encore.perMove * gen5Move(last.move)
     return [
       conditionOp(scene, who.monId, 'CONDITION_ENCORE', value),
       message(scene, LINES.encored, [who.monId]),

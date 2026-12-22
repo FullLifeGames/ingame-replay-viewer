@@ -8,25 +8,25 @@
 // pair cures it (#202). The writer sends the two ops where the Pokémon that leaves or faints holds a
 // trap or a bind of ours on a Pokémon still in place (#195, lane plan D7): of the conditions that
 // hang on another Pokémon, the writer sets those two alone. A user of Imprison takes them too
-// (#226): its field effect hangs on it (bars.ts). Pure: the trapping moves come in from
+// (#226): its field effect hangs on it (seals.ts). Pure: the trapping moves come in from
 // build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers } from '../bw2-flow-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, Standing } from './battle-state.ts'
-import { isSealing } from './bars.ts'
 import { boundBy, freedOf } from './binding.ts'
 import { ACTION_OPENERS } from './blocks.ts'
 import { sameRef } from './hits.ts'
 import { conditionCauseId, constantMatches } from './names.ts'
 import type { EventOf } from './rules.ts'
+import { unsealed } from './seals.ts'
 import { refKey } from './slots.ts'
 
 /** What the rule reads: the Pokémon standing, the trapping moves, and the script's events with
  * the index of the event that faints or sends back the Pokémon among them. */
 export interface TrapScene {
-  readonly state: Pick<BattleState, 'standing'>
+  readonly state: Pick<BattleState, 'standing' | 'seals'>
   readonly numbers: { readonly effects: Pick<EffectNumbers, 'trappingMoves'> }
   readonly events: readonly ScriptEvent[]
   readonly at: number
@@ -91,13 +91,13 @@ function heldBy(scene: TrapScene, holder: PokemonRef): (ref: PokemonRef) => bool
 function clearOps(scene: TrapScene, leaving: Standing, standing: Standing[]): ServerCommand[] {
   const isHeld = heldBy(scene, leaving.ref)
   const holds = standing.some(({ ref }) => !sameRef(ref, leaving.ref) && isHeld(ref))
-  if (!holds && !isSealing(scene.events, scene.at, leaving.ref)) return []
+  if (!holds && !scene.state.seals.has(leaving.monId)) return []
   return [
     ...standing.map(({ monId }) => ({
       command: 'SC_OP_CURE_MON_DEPENDENT_CONDITIONS',
       args: [monId, leaving.monId],
     })),
-    { command: 'SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON', args: [leaving.monId] },
+    unsealed(leaving.monId),
   ]
 }
 

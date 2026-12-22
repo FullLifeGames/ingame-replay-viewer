@@ -114,12 +114,16 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_OP_ADD_FIELD_EFFECT: 0x6a85,
     SC_OP_ADD_FIELD_EFFECT_DEPEND_MON: 0x6a87,
     SC_OP_REMOVE_FIELD_EFFECT: 0x6a86,
+    SC_OP_UPDATE_MOVE: 0x6a88,
+    SC_OP_UPDATE_USED_MOVE: 0x6a89,
   },
   argFormats: {
     HALF_ONE: halves(0x41, 1),
     HALF_TWO: halves(0x42, 2),
     HALF_THREE: halves(0x43, 3),
     HALF_FOUR: halves(0x44, 4),
+    HALF_FIVE: halves(0x4a, 5),
+    HALF_SIX: halves(0x4b, 6),
     // Two halfwords and a word, for the packed mon IDs of the turn check (#202).
     HALF_TWO_WORD: {
       code: 0x45,
@@ -195,6 +199,8 @@ export const REPLAY_NUMBERS: ReplayNumbers &
     SC_OP_ADD_FIELD_EFFECT: 'HALF_ONE_WORD',
     SC_OP_ADD_FIELD_EFFECT_DEPEND_MON: 'HALF_TWO',
     SC_OP_REMOVE_FIELD_EFFECT: 'HALF_ONE',
+    SC_OP_UPDATE_MOVE: 'HALF_FIVE',
+    SC_OP_UPDATE_USED_MOVE: 'HALF_SIX',
     SC_ILLUSION_BREAK: 'HALF_ONE',
     SC_OP_CURE_MOVE_CONDITION: 'HALF_TWO',
     SC_OP_CONDITION_TURN_CHECK: 'HALF_TWO_WORD',

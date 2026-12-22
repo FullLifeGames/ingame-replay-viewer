@@ -172,10 +172,7 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/absorb.ts stickyHold':
     "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
   'src/gen5/backend/ally-switch.ts allySwitch': ONE_MOVE,
-  'src/gen5/backend/bars.ts isSeal': ONE_MOVE,
   'src/gen5/backend/bars.ts barStart': ONE_MOVE,
-  'src/gen5/backend/bars.ts added':
-    "Torment's condition is HandlerTorment's; Heal Block's comes from its move data, with no handler",
   'src/gen5/backend/bars.ts ENDS':
     'the ends of the conditions that the menu bars, each with its own line: no handler lists them',
   'src/gen5/backend/bars.ts isHerbCure':
@@ -223,10 +220,18 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
     'the move a Pokémon uses with none left, never one of its known moves',
   'src/gen5/backend/revealed.ts SKILL_SWAP':
     "the move whose line shows both Pokémon's abilities, a dropped line",
+  'src/gen5/backend/seals.ts isSeal': ONE_MOVE,
+  'src/gen5/backend/shown-moves.ts REPLACED':
+    'the moves that give their own slot to another move: no handler lists them',
+  'src/gen5/backend/shown-moves.ts mimicked': 'the start of Mimic as the log writes it',
+  'src/gen5/backend/shown-moves.ts stopperOf': 'the cause of a `cant` line as the log writes it',
   'src/gen5/backend/stats.ts bellyDrumCost': ONE_MOVE,
   'src/gen5/backend/stats.ts statChange': ONE_MOVE,
   'src/gen5/backend/status.ts isRest': ONE_MOVE,
   'src/gen5/backend/status.ts isConfusion': NOT_A_MOVE,
   'src/gen5/backend/substitute.ts isSubstitute': ONE_MOVE,
   'src/gen5/backend/types-now.ts roosts': ONE_MOVE,
+  'src/gen5/backend/used-moves.ts isAction': NOT_A_MOVE,
+  'src/gen5/backend/used-moves.ts usedUnderTorment':
+    "Torment's standing condition, under which the menu reads the last move",
 }

@@ -6,49 +6,29 @@
 // the log never writes, is its user's leaving (traps.ts). Pure: every number of the game comes in
 // from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
-import type { PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_BAR_LINES as LINES } from './bar-lines.ts'
-import { movesOf } from './conditions.ts'
 import { conditionOp, type EffectScene, inPopup, message, type Sequences } from './effect-scene.ts'
 import { itemGone } from './held-item.ts'
 import { sameRef } from './hits.ts'
 import type { Gen5Line } from './lines.ts'
 import { effectId, gen5Item, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
-import { refKey } from './slots.ts'
+import { unsealed } from './seals.ts'
 import { type Counted, cureBeforeEnd } from './turn-check.ts'
-
-/** Whether `event` is the start of Imprison, which names its user. */
-const isSeal = (event: ScriptEvent): event is EventOf<'effectStart'> =>
-  event.kind === 'effectStart' && effectId('move', event.effect.name) === 'imprison'
-
-/** The Pokémon that used Imprison before the event at `at` and have neither come in again nor
- * fainted since. One that left stays among them: a caller asks whether it stands in place. */
-function sealers(events: readonly ScriptEvent[], at: number): PokemonRef[] {
-  const found = new Map<string, PokemonRef>()
-  for (const event of events.slice(0, at)) {
-    if (isSeal(event)) found.set(refKey(event.who), event.who)
-    if (event.kind === 'switchIn' || event.kind === 'faint') found.delete(refKey(event.who))
-  }
-  return [...found.values()]
-}
-
-/** Whether `who` seals its foes' moves as the event at `at` comes: its Imprison stands. */
-export const isSealing = (events: readonly ScriptEvent[], at: number, who: PokemonRef): boolean =>
-  sealers(events, at).some((one) => sameRef(one, who))
+import { selectedBy, usedMove } from './used-moves.ts'
 
 /** HandlerImprison through ServerControl_FieldEffectCore: the field effect with its user in its
- * value, or for a second user while another stands, that user alone; then the handler's line. */
-function imprison(scene: EffectScene, event: EventOf<'effectStart'>, monId: number) {
+ * value, or for a second user while another stands, that user alone; then the handler's line. A
+ * user that transformed seals nothing in the client (seals.ts). */
+function imprison(scene: EffectScene, monId: number) {
   const { effect, base, perMon } = scene.numbers.effects.moveConditions.imprison
-  const joins = sealers(scene.events, scene.at).some(
-    (one) => !sameRef(one, event.who) && scene.state.inPlace(one) !== undefined,
-  )
-  const command = joins
+  const { seals } = scene.state
+  const command = seals.any()
     ? { command: 'SC_OP_ADD_FIELD_EFFECT_DEPEND_MON', args: [effect, monId] }
     : { command: 'SC_OP_ADD_FIELD_EFFECT', args: [effect, base + perMon * monId] }
-  return [command, message(scene, LINES.sealed, [monId])]
+  const line = message(scene, LINES.sealed, [monId])
+  return seals.isCopy(monId) ? [command, line, unsealed(monId)] : [command, line]
 }
 
 /** HandlerDisable through BattleHandler_AddCondition: SC_OP_SET_CONDITION with the move it holds, a
@@ -60,7 +40,7 @@ function disabled(scene: EffectScene, event: EventOf<'effectStart'>, monId: numb
   const holder = cause && source && scene.state.inPlace(source)
   if (detail === undefined || (cause !== undefined && holder === undefined)) return undefined
   const { base, acted, perMove } = scene.numbers.effects.moveConditions.disable
-  const later = holder === undefined && movesOf(scene, who).acted
+  const later = holder === undefined && selectedBy(scene, who).acted
   const move = gen5Move(detail)
   const value = base + (later ? acted : 0) + perMove * move
   const commands = [
@@ -70,22 +50,23 @@ function disabled(scene: EffectScene, event: EventOf<'effectStart'>, monId: numb
   return holder === undefined ? commands : inPopup(holder.monId, commands)
 }
 
-/** Torment's condition for good, or Heal Block's at the turns of its move's data, then
- * GetConditionAddMessage's line. */
-function added(scene: EffectScene, monId: number, id: string): ServerCommand[] | undefined {
-  const { torment, healBlock } = scene.numbers.effects.moveConditions
-  if (id === 'torment') {
-    return [
-      conditionOp(scene, monId, 'CONDITION_TORMENT', torment),
-      message(scene, LINES.tormented, [monId]),
-    ]
-  }
-  if (id !== 'healblock') return undefined
+/** Torment's condition for good, then GetConditionAddMessage's line. The menu bars the last move
+ * its Pokémon selected, which the client learns with it where there is one (used-moves.ts). */
+function tormented(scene: EffectScene, { who }: EventOf<'effectStart'>, monId: number) {
+  const { torment } = scene.numbers.effects.moveConditions
+  const { last } = selectedBy(scene, who)
   return [
-    conditionOp(scene, monId, 'CONDITION_HEAL_BLOCK', healBlock),
-    message(scene, LINES.healBlocked, [monId]),
+    conditionOp(scene, monId, 'CONDITION_TORMENT', torment),
+    message(scene, LINES.tormented, [monId]),
+    ...(last === undefined ? [] : [usedMove(scene, monId, last)]),
   ]
 }
+
+/** Heal Block's condition at the turns of its move's data, then GetConditionAddMessage's line. */
+const healBlocked = (scene: EffectScene, monId: number): ServerCommand[] => [
+  conditionOp(scene, monId, 'CONDITION_HEAL_BLOCK', scene.numbers.effects.moveConditions.healBlock),
+  message(scene, LINES.healBlocked, [monId]),
+]
 
 /** The start of one of the four. Only Disable comes from an ability (Cursed Body). */
 function barStart(scene: EffectScene, event: EventOf<'effectStart'>) {
@@ -94,7 +75,9 @@ function barStart(scene: EffectScene, event: EventOf<'effectStart'>) {
   if (id === undefined || monId === undefined) return undefined
   if (id === 'disable') return disabled(scene, event, monId)
   if (event.cause !== undefined) return undefined
-  return id === 'imprison' ? imprison(scene, event, monId) : added(scene, monId, id)
+  if (id === 'torment') return tormented(scene, event, monId)
+  if (id === 'healblock') return healBlocked(scene, monId)
+  return id === 'imprison' ? imprison(scene, monId) : undefined
 }
 
 /** An end that the log writes, by @pkmn's Gen 5 move ID: Condition_SetCureMessage's line, the
