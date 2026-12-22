@@ -10,6 +10,7 @@ import {
   doubleScreens,
   eachScreen,
   type Screen,
+  TOUCH_EVERY,
   keysLine,
 } from './gen5-live-double.ts'
 import { type Input, pressKeys, tapPick, waitFrames } from './gen5-live-controls.ts'
@@ -24,7 +25,7 @@ const FRAMED_MENUS = 3
 
 /** Whether a double's pick goes by touch: one time in three, and the pick the context asks touch
  * for. */
-const byTouch = (ctx: PracticeCtx) => ctx.touch === true || ctx.menus % 3 === 0
+const byTouch = (ctx: PracticeCtx) => ctx.touch === true || ctx.menus % TOUCH_EVERY === 0
 
 /** Presses `game` in the open menu; gives what was pressed, the taps with what the canvas got. */
 export async function doubleIn(

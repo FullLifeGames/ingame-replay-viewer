@@ -24,13 +24,13 @@ import {
 import {
   type BaseCtx,
   checkParties,
-  choiceAfter,
   closeAct,
   compared,
   feed,
   met,
   waitMenu,
 } from './gen5-live-steps.ts'
+import { choiceAfter, miss } from './gen5-live-waits.ts'
 import { log } from './gen5-page.ts'
 
 type PickAct = Extract<DoubleAct, { kind: 'pick' }>
@@ -44,7 +44,7 @@ const SCENE_SHOTS = 24
 const SCENE_EVERY = 120
 
 /** Whether a pick goes by touch: one time in three (`TOUCH_EVERY`, which the dry mode counts). */
-const byTouch = (ctx: BaseCtx) => ctx.menus % TOUCH_EVERY === 0
+const doubleByTouch = (ctx: BaseCtx) => ctx.menus % TOUCH_EVERY === 0
 
 /** Presses one screen by keys or by touch; gives the element in the way when a tap was covered,
  * which ends the pick. A tap adds its line to `hits`: what it met, and a bar it closed. */
@@ -70,7 +70,7 @@ async function input(
   ctx: BaseCtx,
   act: PickAct,
   name: string,
-  touch = byTouch(ctx),
+  touch = doubleByTouch(ctx),
 ): Promise<Input> {
   const screens = doubleScreens(act.menu, act.option.game)
   const opened = async ({ opens }: Screen, at: number) => {
@@ -94,20 +94,19 @@ async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> 
   const count = (await livePage(ctx.page).choices()).length
   const first = await input(ctx, act, name)
   log(`${name}: ${first.by}`)
-  let got = first.covered === undefined ? await choiceAfter(ctx, count) : undefined
+  let got = first.covered === undefined ? await choiceAfter(ctx.page, count) : undefined
   if (got === undefined) {
     const why =
       first.covered === undefined
         ? `${name}: no choice after the input; keys once more`
         : coveredMiss(name, first.covered)
-    ctx.misses.push(why)
-    log(`MISS ${why}`)
+    miss(ctx, why)
     await recoverControls(ctx.page, `${name}, keys once more`)
     await pressKeys(ctx.page, act.menu === 'turn' ? DOUBLE_BACK_KEYS : PAGE_BACK_KEYS)
     // Again by the other input: a party list always by taps (a key chain from an open page starts
     // from an unknown place), a turn's menu by taps after keys and by keys after taps.
-    await input(ctx, act, `${name}-again`, act.menu !== 'turn' || !byTouch(ctx))
-    got = await choiceAfter(ctx, count)
+    await input(ctx, act, `${name}-again`, act.menu !== 'turn' || !doubleByTouch(ctx))
+    got = await choiceAfter(ctx.page, count)
   }
   if (compared(ctx, name, got, act.option.choice)) {
     for (const scene of act.scenes) met(ctx, scene)

@@ -12,15 +12,8 @@ const state = vi.hoisted(() => ({ line: '', calls: [] as string[], stored: 0 }))
 
 // The Gen 5 page's side is faked: the scenes' acts on the Showdown tab are what the spec records.
 vi.mock('./gen5-live-practice-steps.ts', () => ({
-  leftMenu: () => Promise.resolve(true),
   linkLine: () => Promise.resolve(state.line),
-  miss: (ctx: { misses: string[] }, what: string) => ctx.misses.push(what),
   pageShot: () => Promise.resolve(),
-  // A wait moves the faked clock on, so a scene's wall-time limits pass at once.
-  pause: (ms: number) => {
-    vi.setSystemTime(Date.now() + ms)
-    return Promise.resolve()
-  },
   // The real pick reads and clears the context's flag for touch, as this one does.
   pickIn: (ctx: { touch?: boolean }) => {
     state.calls.push(ctx.touch === true ? 'pickIn touch' : 'pickIn')
@@ -28,6 +21,15 @@ vi.mock('./gen5-live-practice-steps.ts', () => ({
     return Promise.resolve()
   },
   stored: () => undefined,
+}))
+vi.mock('./gen5-live-waits.ts', () => ({
+  leftMenu: () => Promise.resolve(true),
+  miss: (ctx: { misses: string[] }, what: string) => ctx.misses.push(what),
+  // A wait moves the faked clock on, so a scene's wall-time limits pass at once.
+  pause: (ms: number) => {
+    vi.setSystemTime(Date.now() + ms)
+    return Promise.resolve()
+  },
 }))
 vi.mock('./gen5-live-page.ts', () => ({
   livePage: () => ({

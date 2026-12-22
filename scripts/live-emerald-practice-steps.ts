@@ -16,7 +16,8 @@ import {
   type ShowdownTab,
   showdownTab,
 } from './gen5-live-practice-driver.ts'
-import { linkLine, pause } from './gen5-live-practice-steps.ts'
+import { linkLine } from './gen5-live-practice-steps.ts'
+import { pause } from './gen5-live-waits.ts'
 import { tabShot } from './gen5-live-practice-tabs.ts'
 import { log } from './gen5-page.ts'
 import { isLocalRequest, RequestLog } from './gen5-requests.ts'

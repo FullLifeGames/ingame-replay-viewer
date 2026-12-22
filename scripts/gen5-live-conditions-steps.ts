@@ -14,12 +14,12 @@ import {
   feed,
   input,
   met,
-  miss,
   type ModuleLike,
   picked,
   printShots,
   waitMenu,
 } from './gen5-live-steps.ts'
+import { miss } from './gen5-live-waits.ts'
 import { log } from './gen5-page.ts'
 
 /** What the run's plays read of the run and its module. */

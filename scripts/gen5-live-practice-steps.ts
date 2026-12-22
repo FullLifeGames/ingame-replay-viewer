@@ -10,7 +10,6 @@ import type { PRNG } from '@pkmn/sim'
 import type { Tabs } from '../e2e/live-tabs.ts'
 import { PAGE_BACK_KEYS } from '../src/gen5/live-grid.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
-import type { LiveChoice } from '../src/gen5/hook.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import type { ShowdownTab } from './gen5-live-practice-driver.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
@@ -22,24 +21,24 @@ import {
   recoverControls,
   stallWatch,
   tapPick,
-  waitFrames,
 } from './gen5-live-controls.ts'
-import { livePage, partyCheck, shot } from './gen5-live-page.ts'
+import {
+  byTouch,
+  choiceAfter,
+  LOOK_MS,
+  MENU_WAIT_MS,
+  miss,
+  pause,
+  readParties,
+  settleMenu,
+} from './gen5-live-waits.ts'
+import { livePage, shot } from './gen5-live-page.ts'
 import { doubleIn, doubleRetry } from './gen5-live-practice-double.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 import { log, logSave } from './gen5-page.ts'
 import { logStorage } from './gen5-requests.ts'
 
-/** Frames from the page's word `menu` to the first key or tap: the game draws the menu a few
- * frames after its command. */
-const MENU_FRAMES = 120
-/** Frames the game may take to answer the last key or tap. */
-const ANSWER_FRAMES = 900
-/** Wall time between two looks at the page, and the longest wait for the next menu: a turn's
- * blocks take a few minutes. */
-const LOOK_MS = 250
-const MENU_WAIT_MS = 15 * 60_000
 /** The page's width on a phone, for the frames of its lines. */
 const PHONE = { width: 390, height: 844 }
 
@@ -80,13 +79,6 @@ export interface OpenMenu {
   readonly menu: Menu
   readonly name: string
 }
-
-export const miss = (ctx: PracticeCtx, what: string) => {
-  ctx.misses.push(what)
-  log(`MISS ${what}`)
-}
-
-export const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** `promise`, or a rejection that names `what` once `ms` passed: a call into a page whose main
  * thread never answers must not hold the run. */
@@ -168,8 +160,7 @@ export async function waitMenu(ctx: PracticeCtx): Promise<OpenMenu | 'end'> {
     // The page lets the battle go at its end, and the store empties: the page's word counts too.
     if (open === 'ended' || ctx.battle?.ended() === true) return 'end'
     if (open !== undefined && open !== 'stopped') {
-      await waitFrames(ctx.p, MENU_FRAMES)
-      ctx.menus += 1
+      await settleMenu(ctx.p, ctx)
       opened(ctx, open)
       return open
     }
@@ -183,26 +174,16 @@ export async function waitMenu(ctx: PracticeCtx): Promise<OpenMenu | 'end'> {
   }
 }
 
-/** Both parties at the menu, read from main RAM and compared. */
+/** Both parties at the menu, read from main RAM and compared, once the battle is known. */
 export async function checkParties(ctx: PracticeCtx, name: string): Promise<void> {
-  if (ctx.battle === undefined) return
-  const orders = ctx.battle.orders(ctx.numbers)
-  const { line, ok } = await partyCheck(ctx.p, ctx.numbers, orders, ctx.at)
-  ctx.parties.checked += 1
-  if (ok) ctx.parties.same += 1
-  else miss(ctx, `${name} parties: ${line}`)
-  log(`${name} parties: ${line}`)
+  const { battle } = ctx
+  if (battle !== undefined) await readParties(ctx.p, ctx, (numbers) => battle.orders(numbers), name)
 }
 
 /** The canvas as `evaluate` hands it; the scripts compile without the DOM types. */
 interface ScrollsIntoView {
   scrollIntoView(options: { block: 'end' }): void
 }
-
-/** Whether a pick goes by touch: the party lists always, a turn's menu one time in three, and
- * the pick the context asks touch for. */
-const byTouch = (ctx: PracticeCtx, menu: Menu) =>
-  ctx.touch === true || menu !== 'turn' || ctx.menus % 3 === 0
 
 /** Taps `pick` in `menu`; gives the taps' targets and what the canvas got of them. */
 async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<Input> {
@@ -227,7 +208,8 @@ async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Pr
       ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
     })
   if (option.double !== undefined) return doubleIn(ctx, open, option.double)
-  if (byTouch(ctx, menu)) return tapIn(ctx, menu, pick)
+  // The crash scene asks for touch whatever the menu.
+  if (ctx.touch === true || byTouch(ctx.menus, menu)) return tapIn(ctx, menu, pick)
   const keys = keysOf(pick)
   ctx.keys += keys.length
   await pressKeys(ctx.p, keys)
@@ -239,22 +221,6 @@ async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Pr
 async function inputByTouch(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option) {
   ctx.touch = true
   return input(ctx, open, option)
-}
-
-/** The page's next choice after `count`, within ANSWER_FRAMES; throws when the frames stand
- * still (stallWatch). */
-async function choiceAfter(ctx: PracticeCtx, count: number): Promise<LiveChoice | undefined> {
-  const live = livePage(ctx.p)
-  const watch = stallWatch(ctx.p)
-  const start = await live.frames()
-  for (;;) {
-    const list = await live.choices()
-    if (list.length > count) return list[count]
-    const frame = await live.frames()
-    if (frame > start + ANSWER_FRAMES) return undefined
-    await watch.look(frame)
-    await pause(LOOK_MS)
-  }
 }
 
 /** The keys back to the first screen and the keys of the pick once more, after an input that
@@ -275,7 +241,7 @@ export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Opt
   const by = first.by
   const left = Math.round((ctx.deadline - Date.now()) / 60_000)
   log(`${open.name}: ${option.choice} by ${by} (${String(left)} min left)`)
-  let got = first.covered === undefined ? await choiceAfter(ctx, count) : undefined
+  let got = first.covered === undefined ? await choiceAfter(ctx.p, count) : undefined
   if (got === undefined) {
     miss(
       ctx,
@@ -292,26 +258,13 @@ export async function pickIn(ctx: PracticeCtx, open: OpenMenu, option: Picks.Opt
       await doubleIn(ctx, open, option.double, open.menu !== 'turn' || by.startsWith('keys'))
     } else if (open.menu === 'turn') await pressKeys(ctx.p, retry.keys)
     else await inputByTouch(ctx, open, option)
-    got = await choiceAfter(ctx, count)
+    got = await choiceAfter(ctx.p, count)
   }
   if (got === undefined)
     throw new Error(`${open.name}: the game took no choice by taps nor by keys; expected ${wanted}`)
   if (got.choice === wanted) ctx.seen.add(option.game.kind)
   else miss(ctx, `${open.name}: the page handed out ${got.choice}; expected ${wanted}`)
   return got
-}
-
-/** Waits until the page left the menu of `rqid`; false when it stopped or the deadline passed. */
-export async function leftMenu(ctx: PracticeCtx, rqid: number): Promise<boolean> {
-  const live = livePage(ctx.p)
-  const watch = stallWatch(ctx.p)
-  for (;;) {
-    const now = await live.progress()
-    if (now?.phase === 'stopped' || Date.now() > ctx.deadline) return false
-    if (now?.phase !== 'menu' || now.rqid !== rqid) return true
-    await watch.look(await live.frames())
-    await pause(LOOK_MS)
-  }
 }
 
 /** How long a look at the page after a fault, or at its storage, may take. */
