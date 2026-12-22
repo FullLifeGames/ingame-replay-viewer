@@ -43,7 +43,7 @@ export const switchTo = (side: Side, slot: number, hp?: number): Ops => [
   { op: 'withdraw', side },
   enter('switchIn', side, slot, hp),
 ]
-const move = (user: Side, target: Side, name: string, animTurn = 0): Instruction => ({
+export const move = (user: Side, target: Side, name: string, animTurn = 0): Instruction => ({
   op: 'move',
   user,
   target,
@@ -63,7 +63,7 @@ const mega = (side: Side, name: string): Instruction => ({
   species: speciesOf(name).number,
 })
 export const hp = (side: Side, to: number): Instruction => ({ op: 'hp', side, hp: to })
-const doll = (side: Side): Ops => [
+export const doll = (side: Side): Ops => [
   move(side, side, 'Substitute'),
   { op: 'volatile', side, volatile: 'substitute', on: true },
 ]

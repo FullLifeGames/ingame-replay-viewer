@@ -4,7 +4,18 @@
 import type { BattlerPosition } from '../src/gen3/stream/format.ts'
 import type { Background, Instruction, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
 import { speciesOf } from '../src/gen3/tables/lookup.ts'
-import { battle, enter, faint, type HandBattle, hp, party, switchTo } from './wasm-jump-hand.ts'
+import {
+  battle,
+  doll,
+  enter,
+  faint,
+  type HandBattle,
+  hp,
+  move,
+  party,
+  type Scene,
+  switchTo,
+} from './wasm-jump-hand.ts'
 import { monOf } from './rom-shot-mon.ts'
 
 const real = (name: string, gender: StreamMon['gender'], maxHp: number): StreamMon => ({
@@ -96,6 +107,31 @@ export const singleHp = (): HandBattle =>
   )
 
 /**
+ * After Latios at the left and Cradily at the right: they change places, take damage there, and
+ * change again with a Substitute and with one of them dug in.
+ */
+const ALLY_SWITCHES: readonly Scene[] = [
+  { ops: [move('near', 'near', 'Ally Switch')], line: 'Latios and Cradily switched places!' },
+  { ops: [hp('near', 150), hp('nearRight', 250)], line: 'Both were hit!' },
+  {
+    ops: [
+      { op: 'stat', side: 'near', stat: 'atk', stages: 2, arrows: 'none' },
+      ...doll('near'),
+      move('nearRight', 'nearRight', 'Ally Switch'),
+    ],
+    line: 'Latios and Cradily switched places!',
+  },
+  {
+    ops: [move('near', 'far', 'Dig'), move('nearRight', 'nearRight', 'Ally Switch')],
+    line: 'Latios burrowed its way under the ground!',
+  },
+  {
+    ops: [move('nearRight', 'far', 'Dig', 1), hp('far', 40)],
+    line: 'Tyranitar was hit!',
+  },
+]
+
+/**
  * Ann's Latios at the left and a Zoroark disguised as it at the right: both play by Latios's party
  * slot, the Zoroark with a maximum of its own.
  */
@@ -137,6 +173,7 @@ export const doubleHp = (): HandBattle => {
           ops: [maxHp('near', 1, 301, 290), hp('near', 200), enter('switchIn', 'nearRight', 0, 97)],
           line: 'Go! Cradily!',
         },
+        ...ALLY_SWITCHES,
       ],
     ),
     'gym',

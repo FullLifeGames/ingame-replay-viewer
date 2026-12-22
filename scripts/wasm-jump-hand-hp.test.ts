@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { compareAt, turnsIn } from '../src/gen3/jump/testing.ts'
 import { openAt } from '../src/gen3/jump/index.ts'
+import { readState } from '../src/gen3/jump/state.ts'
 import { decodeStream } from '../src/gen3/stream/decode.ts'
 import { encodeStream } from '../src/gen3/stream/encode.ts'
 import type { Stream } from '../src/gen3/stream/instructions.ts'
@@ -69,5 +70,29 @@ describe('the hand-made battles with real HP (#218)', () => {
       { op: 'hp', side: 'near' },
       { op: 'maxHp', side: 'nearRight', slot: 1, maxHp: 219 },
     ])
+  })
+
+  it('jumps past an Ally Switch, with all that goes with a Pokémon', () => {
+    const { stream } = doubleHp()
+    const places = (turn: number) => {
+      const { stream: jump, opening } = openAt(stream, turn)
+      return readState(jump, opening + 1).places
+    }
+    // Cradily and Latios have changed places, each with its HP and maximum.
+    expect(places(7)).toMatchObject({
+      near: { slot: 0, maxHp: 291 },
+      nearRight: { slot: 1, maxHp: 301 },
+    })
+    expect(places(8)).toMatchObject({
+      near: { slot: 0, hp: 150, maxHp: 291 },
+      nearRight: { slot: 1, hp: 250, maxHp: 301 },
+    })
+    expect(places(9)).toMatchObject({
+      near: { slot: 1, doll: false },
+      nearRight: { slot: 0, doll: true, stages: { atk: 2 } },
+    })
+    // The ally that dug in stays hidden at its new place.
+    expect(places(10).nearRight?.hidden).toMatchObject({ user: 'nearRight' })
+    expect(places(10).near?.hidden).toBeUndefined()
   })
 })
