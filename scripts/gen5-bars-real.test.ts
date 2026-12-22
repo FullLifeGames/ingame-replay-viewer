@@ -26,7 +26,7 @@ describe.skipIf(!existsSync(FILE))('the barred moves on the real numbers', () =>
       [102, false],
       [103, false],
       [104, true],
-      [105, true],
+      [108, true],
       [106, true],
     ] as const) {
       new FollowedBars({ seed, doubles }, numbers, tally).play(22)

@@ -6,6 +6,7 @@ import {
   FollowedBars,
   LOCKED,
   ONE_OF_TWO_LEFT,
+  SWAPPED,
   type Tally,
 } from './bars-battle-testing.ts'
 import { REPLAY_NUMBERS } from './replay.fixtures.ts'
@@ -37,10 +38,10 @@ const NUMBERS: ReplayNumbers = (() => {
 /** The seeds, chosen so that every bar and scene below occurs. A Zoroark stands among the foes of
  * the even singles; in a double the backend stops where a Pokémon comes in beside its own
  * likeness. */
-const SINGLES = [1, 22, 25, 46, 50, 77, 80, 88]
-const DOUBLES = [1, 2, 3, 12, 20]
+const SINGLES = [1, 5, 22, 39, 46, 51, 80, 88]
+const DOUBLES = [6, 9, 10, 12, 28]
 /** Doubles whose foes all know Imprison and U-turn. */
-const SEALING = [21, 31]
+const SEALING = [17, 24]
 const TURNS = 22
 
 function played(battles: readonly BarBattle[]): Tally {
@@ -57,7 +58,7 @@ const BARS = ['Torment', 'Disable', 'Heal Block', 'Imprison', 'Gravity', 'Encore
 
 describe.each([
   ['singles', singles, [...BARS, LOCKED]],
-  ['doubles', doubles, [...BARS, LOCKED, ONE_OF_TWO_LEFT]],
+  ['doubles', doubles, [...BARS, LOCKED, ONE_OF_TWO_LEFT, SWAPPED]],
 ])('the moves barred in %s', (_, battles, scenes) => {
   // Each battle throws where a later build changes a block that played, and where Showdown refuses
   // the game's Struggle.

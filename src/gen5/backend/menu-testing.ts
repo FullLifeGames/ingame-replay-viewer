@@ -94,6 +94,12 @@ export class MenuModel {
       this.lastSelected.delete(back)
       this.conditions.delete(back)
     },
+    // The two positions of a double's client hold its two front Pokémon, so a swap trades them.
+    SC_SWAP_POS: ([client = NaN]) => {
+      const party = this.parties.get(client) ?? []
+      const [left = NaN, right = NaN] = party
+      party.splice(0, 2, right, left)
+    },
     SC_OP_UPDATE_USED_MOVE: ([monId = NaN, , , , , selected = NaN]) => {
       this.lastSelected.set(monId, selected)
     },

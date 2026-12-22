@@ -36,6 +36,7 @@ const POOL = [
   ...['Sleep Talk', 'Rest', 'Recover', 'Soft-Boiled', 'Fly', 'Bounce', 'Splash', 'Psychic'],
   ...['Psychic', 'Seismic Toss', 'Shadow Ball', 'U-turn', 'Baton Pass', 'Protect', 'Snatch'],
   ...['Metronome', 'Mimic', 'Thunder Wave', 'Whirlwind', 'Confuse Ray', 'Magic Coat'],
+  'Ally Switch',
 ]
 
 /** Bulky Pokémon, so that a battle lasts, with their ability. */
@@ -83,6 +84,8 @@ export const ONE_OF_TWO_LEFT = 'Imprison after one of two users left'
 /** The scene of a bar on the one move that a locked Pokémon can use, such as a Fly it charged. */
 export const LOCKED = 'a bar on the move of a lock'
 
+/** The scene of a swap by Ally Switch, after which each place holds its ally's moves. */
+export const SWAPPED = 'Ally Switch swapped two allies'
 /** What the battles of a spec gave. */
 export interface Tally {
   requests: number
@@ -170,6 +173,8 @@ export class FollowedBars {
       const { blocks } = buildLiveReplay(script, this.numbers, this.start)
       const added = newBlocks(this.played, blocks)
       this.model?.follow(added)
+      const commands = added.flatMap((block) => block.commands)
+      if (commands.some(({ command }) => command === 'SC_SWAP_POS')) this.count(SWAPPED)
       this.played = [...this.played, ...added]
     }
   }
