@@ -180,8 +180,82 @@ test('marks the replay shown while a link loads, and a newer file wins', async (
   await expect(page.locator('#panel-stale')).toBeHidden()
   release()
   await (await answered).finished()
-  await expect(nearLine(page)).toHaveText(/^Near side: isolatedstar/)
+  // Time for the overtaken link to show itself, had the file not won: the button would then turn
+  // the linked replay round, and the names would be its own.
+  await page.waitForTimeout(1000)
+  await page.getByRole('button', { name: 'Watch from the other side' }).click()
+  await expect(nearLine(page)).toHaveText(/^Near side: abc2158/)
   await expect(status(page)).toHaveText(/^Loaded Gen 5 OU: /)
+})
+
+/** A route for the link to `LINKED` that answers only once the spec lets it go, with `status`. */
+async function heldLink(page: Page, code: number): Promise<() => void> {
+  let release: () => void = () => undefined
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  await page.route(showdownUrl(LINKED), async (route) => {
+    await held
+    await route.fulfill({
+      status: code,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: code === 200 ? textOf(LINKED) : '',
+    })
+  })
+  return () => {
+    release()
+  }
+}
+
+test('waits for the link in hand, and starts nothing when it fails', async ({ page }) => {
+  await open(page)
+  const release = await heldLink(page, 404)
+  await loadReplay(page, LINKED)
+  await pickDump(page)
+  for (const id of ['#dump', '#replay', '#replay-input', '#replay-load', '#replay-file']) {
+    await expect(page.locator(id)).toBeDisabled()
+  }
+  release()
+  await expect(status(page)).toHaveText('Showdown has no replay with this ID.')
+  await expect(page.getByText(HELD)).toBeHidden()
+  await expect(page.locator('#dump')).toBeEnabled()
+  await expect(page.locator('#dump')).toHaveValue('')
+  await expect(page.locator('#replay-file')).toBeEnabled()
+  // The same file again fires a pick, which starts the game with no replay.
+  await pickDump(page)
+  await expect(page.locator('#dump')).toBeDisabled()
+  await expect(status(page)).toHaveText(/Starting the emulator\.$/)
+})
+
+test('does not wait for a link that a pick replaced', async ({ page }) => {
+  await open(page)
+  await heldLink(page, 200)
+  await loadReplay(page, LINKED)
+  await page.locator('#replay').selectOption(SAVED)
+  await expect(nearLine(page)).toHaveText(/^Near side: isolatedstar/)
+  await pickDump(page)
+  await expect(status(page)).toHaveText(/Starting the emulator\.$/)
+})
+
+test('leaves a replay picked as the live dump to the header check', async ({ page }) => {
+  await open(page, '?live=1')
+  await pickFile(page, { name: 'saved.html', text: downloadedFile(replayOf(SAVED)) }, '#dump')
+  await expect(page.locator('#status')).toContainText('The spike plays Black 2 (USA)')
+})
+
+test('keeps a file dropped on the game from the game', async ({ page }) => {
+  await open(page)
+  // A listener of the game's own, as EmulatorJS adds them, on its box and on a child.
+  await page.evaluate(`(() => {
+    const game = document.querySelector('#game')
+    const child = game.appendChild(document.createElement('div'))
+    child.id = 'game-child'
+    window.heard = 0
+    for (const at of [game, child]) at.addEventListener('drop', () => { window.heard += 1 })
+  })()`)
+  for (const at of ['#game', '#game-child']) expect(await takenFromBrowser(page, at)).toBe(true)
+  expect(await page.evaluate<number>('window.heard')).toBe(0)
 })
 
 test('holds the file field with a line on the way back, and takes no drop', async ({ page }) => {
@@ -198,6 +272,10 @@ test('holds the file field with a line on the way back, and takes no drop', asyn
   for (const id of ['#replay', '#flip', '#replay-input', '#replay-load', '#replay-file']) {
     await expect(page.locator(id)).toBeDisabled()
     await expect(page.locator(id)).toHaveAttribute('aria-describedby', 'held-note')
+  }
+  // A drag meets what lies behind a field that is off.
+  for (const id of ['#replay-file', '#dump']) {
+    await expect(page.locator(id)).toHaveCSS('pointer-events', 'none')
   }
   await shot(page, 'held')
   const before = await status(page).textContent()
