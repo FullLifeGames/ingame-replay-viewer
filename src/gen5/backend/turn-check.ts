@@ -1,8 +1,9 @@
 // The turns of the conditions that end by count, as Black 2's client holds them (#202). The client
-// keeps Taunt, Encore, a bind and Perish Song from SC_OP_SET_CONDITION on, and its menu reads them
-// (IsUnselectableMove, CheckForSelectableMove and IsMonTrapped, btl_client.c). It counts none down
-// by itself: at each turn's end ServerControl_TurnCheckConditions (btl_server_flow.c) says the end
-// lines and then puts one SC_OP_CONDITION_TURN_CHECK for all the Pokémon in place, at which
+// keeps Taunt, Encore, a bind, Perish Song, Disable and Heal Block (#226) from SC_OP_SET_CONDITION
+// on, and its menu reads them (IsUnselectableMove, CheckForSelectableMove and IsMonTrapped,
+// btl_client.c). It counts none down by itself: at each turn's end
+// ServerControl_TurnCheckConditions (btl_server_flow.c) says the end lines and then puts one
+// SC_OP_CONDITION_TURN_CHECK for all the Pokémon in place, at which
 // BattleMon_TickCondition (btl_pokeparam.c) counts each condition up by one and clears it at the
 // turns its value holds. So the writer keeps the client's counts beside the battle state, from the
 // commands it writes, and sends the check at a turn's end while one of them stands on a Pokémon in
@@ -21,12 +22,19 @@ import { battleConstant, type EffectScene } from './effect-scene.ts'
 
 /** The conditions of ours whose value holds turns that the client counts. */
 export type Counted =
-  'CONDITION_TAUNT' | 'CONDITION_ENCORE' | 'CONDITION_BIND' | 'CONDITION_PERISH_SONG'
+  | 'CONDITION_TAUNT'
+  | 'CONDITION_ENCORE'
+  | 'CONDITION_BIND'
+  | 'CONDITION_PERISH_SONG'
+  | 'CONDITION_DISABLE'
+  | 'CONDITION_HEAL_BLOCK'
 const COUNTED: readonly Counted[] = [
   'CONDITION_TAUNT',
   'CONDITION_ENCORE',
   'CONDITION_BIND',
   'CONDITION_PERISH_SONG',
+  'CONDITION_DISABLE',
+  'CONDITION_HEAL_BLOCK',
 ]
 
 /** A condition the client counts: the checks left until it clears it, and the mon ID of the

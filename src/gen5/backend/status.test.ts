@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ServerCommand } from '../server-cmd.ts'
+import { GEN5_BAR_LINES } from './bar-lines.ts'
 import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { cmd, constant, effectWrites, FAR, NEAR, numberOf, writtenAt } from './effect-testing.ts'
+import { said, singlePlayed } from './hit-item-testing.ts'
 import { lineId } from './lines.ts'
-import { gen5Item } from './names.ts'
+import { gen5Item, gen5Move } from './names.ts'
 import { REPLAY_NUMBERS as NUMBERS } from './replay.fixtures.ts'
 import { STATUS_SEQUENCES } from './status.ts'
 
@@ -246,8 +248,11 @@ describe('a move a status stops', () => {
     ])
   })
 
-  it('has no sequence for a move that Disable stops', () => {
-    expect(writtenAt(writes('|cant|p1a: Dugtrio|Disable|Earthquake'), 0)).toBeUndefined()
+  it('leaves a move that Disable stops to the bars, which write its line', () => {
+    const log = ['|cant|p1a: Dugtrio|Disable|Earthquake']
+    expect(writtenAt(writes(...log), 0)).toBeUndefined()
+    const disabled = said(GEN5_BAR_LINES.disableStops, DUGTRIO.monId, gen5Move('Earthquake'))
+    expect(singlePlayed(log).commands).toContainEqual(disabled)
   })
 })
 

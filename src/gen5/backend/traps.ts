@@ -7,13 +7,15 @@
 // stands in its place. A bind's value names its binder too (HandlerBind, residual.ts), and the same
 // pair cures it (#202). The writer sends the two ops where the Pokémon that leaves or faints holds a
 // trap or a bind of ours on a Pokémon still in place (#195, lane plan D7): of the conditions that
-// hang on another Pokémon, the writer sets those two alone. Pure: the trapping moves come in from
+// hang on another Pokémon, the writer sets those two alone. A user of Imprison takes them too
+// (#226): its field effect hangs on it (bars.ts). Pure: the trapping moves come in from
 // build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { EffectNumbers } from '../bw2-flow-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, Standing } from './battle-state.ts'
+import { isSealing } from './bars.ts'
 import { boundBy, freedOf } from './binding.ts'
 import { ACTION_OPENERS } from './blocks.ts'
 import { sameRef } from './hits.ts'
@@ -85,10 +87,11 @@ function heldBy(scene: TrapScene, holder: PokemonRef): (ref: PokemonRef) => bool
 }
 
 /** ServerControl_ClearMonDependentEffects' ops for `leaving` with `standing` walked, where it
- * holds a trap or a bind of ours on one of them; none otherwise. */
+ * holds a trap or a bind of ours on one of them, or its Imprison stands (#226); none otherwise. */
 function clearOps(scene: TrapScene, leaving: Standing, standing: Standing[]): ServerCommand[] {
   const isHeld = heldBy(scene, leaving.ref)
-  if (!standing.some(({ ref }) => !sameRef(ref, leaving.ref) && isHeld(ref))) return []
+  const holds = standing.some(({ ref }) => !sameRef(ref, leaving.ref) && isHeld(ref))
+  if (!holds && !isSealing(scene.events, scene.at, leaving.ref)) return []
   return [
     ...standing.map(({ monId }) => ({
       command: 'SC_OP_CURE_MON_DEPENDENT_CONDITIONS',

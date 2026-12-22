@@ -172,6 +172,16 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/absorb.ts stickyHold':
     "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
   'src/gen5/backend/ally-switch.ts allySwitch': ONE_MOVE,
+  'src/gen5/backend/bars.ts isSeal': ONE_MOVE,
+  'src/gen5/backend/bars.ts barStart': ONE_MOVE,
+  'src/gen5/backend/bars.ts added':
+    "Torment's condition is HandlerTorment's; Heal Block's comes from its move data, with no handler",
+  'src/gen5/backend/bars.ts ENDS':
+    'the ends of the conditions that the menu bars, each with its own line: no handler lists them',
+  'src/gen5/backend/bars.ts isHerbCure':
+    "the two of the Mental Herb's conditions (GetMentalHerbCondition) that play here",
+  'src/gen5/backend/bars.ts STOPS':
+    'the moves whose bar ServerDisplay_MoveFailMessage words by cause: no handler lists them',
   'src/gen5/backend/charge-lines.ts SKY_DROP': ONE_MOVE,
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
   'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,

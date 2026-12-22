@@ -113,7 +113,7 @@ function destinyBondTaking(scene: EffectScene, event: EventOf<'effectActivate'>)
 
 /** Whether `who` used its move this turn before the event (the turn flag the server sets after a
  * fight action), and the last move it used before the event. */
-function movesOf({ events, at }: EffectScene, who: EventOf<'effectStart'>['who']) {
+export function movesOf({ events, at }: EffectScene, who: EventOf<'effectStart'>['who']) {
   let acted = false
   let thisTurn = true
   for (const event of events.slice(0, at).reverse()) {
@@ -168,7 +168,7 @@ function encoreOrTauntEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
 }
 
 /** A move that Taunt stops (ServerDisplay_MoveFailMessage's case for the taunt): the line with the
- * Pokémon and the move. The other conditions that bar a move have no line of ours. */
+ * Pokémon and the move. The moves that the other bars stop are bars.ts'. */
 function tauntBlock(scene: EffectScene, event: EventOf<'cant'>) {
   const who = scene.state.inPlace(event.who)
   const { reason, move } = event
