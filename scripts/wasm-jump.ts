@@ -1,7 +1,7 @@
 // npm run wasm:jump -- <battle>[:<turn>,<turn>...]... (#217): does a stream that opens at a turn
-// show the scene of the whole replay there? A battle is the id of a test replay, or `hand` or
-// `hand-double`, the hand-made battles of scripts/wasm-jump-hand.ts; without turns it takes every
-// one. The WebAssembly build (build/wasm/irv-emerald.js) plays the battle whole and then, in a
+// show the scene of the whole replay there? A battle is the id of a test replay, or a hand-made one:
+// `hand` and `hand-double` of scripts/wasm-jump-hand.ts, `hand-hp` and `hand-hp-double` of
+// scripts/wasm-jump-hand-hp.ts. Without turns it takes every turn. The WebAssembly build (build/wasm/irv-emerald.js) plays the battle whole and then, in a
 // fresh module per turn, the stream that src/gen3/jump/ makes, up to the start of the turn after.
 // scripts/wasm-jump-compare.ts says what has to be equal. One line per turn goes to stdout, with
 // the frame and the time at which the turn starts, and the two pictures of a turn that parts go to

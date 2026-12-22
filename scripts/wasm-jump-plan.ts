@@ -17,6 +17,7 @@ import { buildBattleScript } from '../src/script/build.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { REPLAY_DIR, replayFile } from './rom-shot-replays.ts'
 import { PARTY_VALUES, type TurnPlan, type Watched } from './wasm-jump-compare.ts'
+import { doubleHp, singleHp } from './wasm-jump-hand-hp.ts'
 import { double, type HandBattle, single } from './wasm-jump-hand.ts'
 
 /** A turn to compare, and the stream that opens at it. */
@@ -77,10 +78,14 @@ const KNOWN_IN_REPLAYS: Readonly<Record<string, ReadonlyMap<number, string>>> = 
   ]),
 }
 
-function handBattle(name: string): HandBattle | undefined {
-  if (name === 'hand') return single()
-  return name === 'hand-double' ? double() : undefined
+const HAND_BATTLES: Readonly<Record<string, () => HandBattle>> = {
+  hand: single,
+  'hand-double': double,
+  'hand-hp': singleHp,
+  'hand-hp-double': doubleHp,
 }
+
+const handBattle = (name: string): HandBattle | undefined => HAND_BATTLES[name]?.()
 
 /** The bytes of a hand-made battle or of the test replay with the id `name`. */
 function bytesOf(name: string): Uint8Array {
