@@ -12,6 +12,7 @@ export const OUR_PARTS: OurParts = {
     'backend/effect-testing.ts writtenAt String(at)',
     'backend/party-state.ts alias logLine(event.line)',
     'backend/party-state.ts sendIn logLine(event.line)',
+    'backend/party-state.ts swapPlaces logLine(line)',
     'backend/printed.ts widthOf logLine(line)',
     'backend/rules.ts ruleOf logLine(event.line)',
   ],
@@ -77,6 +78,7 @@ export const OUR_PARTS: OurParts = {
     'backend/party-state.ts alias speciesOf(script, held)',
     'backend/party-state.ts sendIn backRefusal(party, event, index)',
     'backend/party-state.ts sendIn inRefusal(party, event.who, index)',
+    'backend/party-state.ts swapPlaces speciesOf(party.script, frontAt(party, side, gone))',
   ],
   'a place in the arguments or bytes that our code hands in': [
     'ram-write.ts ownChanges String(i)',
