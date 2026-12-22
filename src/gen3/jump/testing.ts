@@ -7,7 +7,7 @@ import { type BattlerPosition, sideOf } from '../stream/format'
 import type { Instruction, Stream } from '../stream/instructions'
 import { checkOrder } from '../stream/order'
 import type { BattleState, PlaceState, SlotState } from './battle-state'
-import { returning } from './visits'
+import { returning, slotKey } from './visits'
 import { openAt } from './index'
 import { readState } from './state'
 
@@ -49,7 +49,7 @@ export function whatShows(
       maxHp: slot.maxHp,
       item: slot.item,
       status: slot.status,
-      ...(isOut(side, index) || again.has(`${side} ${String(index)}`) ? marksOf(slot) : {}),
+      ...(isOut(side, index) || again.has(slotKey(side, index)) ? marksOf(slot) : {}),
     }
   return {
     ...field,

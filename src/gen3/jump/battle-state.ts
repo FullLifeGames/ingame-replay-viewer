@@ -7,7 +7,7 @@ import type { Instruction, Party, Status, Stream, Terrain, Weather } from '../st
 
 export type OpOf<K extends Op> = Extract<Instruction, { op: K }>
 
-export type Stat = OpOf<'stat'>['stat']
+type Stat = OpOf<'stat'>['stat']
 type Look = OpOf<'formChange'>['look']
 
 /** The state a party slot's Pokémon shows in place of "Lv", which stays with the slot. */

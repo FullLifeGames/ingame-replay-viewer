@@ -18,7 +18,8 @@ export const SIDES = Object.keys(SIDE) as Side[]
 /** The far side comes out first, and of each side the right position (order rule 2). */
 const ENTRY_ORDER: readonly BattlerPosition[] = ['farRight', 'far', 'nearRight', 'near']
 
-const slotKey = (side: Side, slot: number) => `${side} ${String(slot)}`
+/** A party slot by its side and its number, as `returning` names it. */
+export const slotKey = (side: Side, slot: number) => `${side} ${String(slot)}`
 
 /** The party slots that enter the field in `rest`, each as its side and its number. */
 export const returning = (rest: readonly Instruction[]): ReadonlySet<string> =>
