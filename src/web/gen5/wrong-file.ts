@@ -7,10 +7,10 @@ import { readSavedFile } from '../../script/saved-replay.ts'
 import { LARGEST_FILE, type SavedFile } from '../replay-source.ts'
 
 export const NOT_A_REPLAY =
-  'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field below.'
+  'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field.'
 
 export const REPLAY_AS_DUMP =
-  'This file is a replay. Pick it at "Replay file" above, and pick your Black 2 (USA) dump here.'
+  'This file is a replay. Pick it at "Replay file", and your Black 2 (USA) dump in the dump field.'
 
 /** A picked or dropped file, with the read of its front that `File` gives. */
 export interface PickedFile extends SavedFile {

@@ -26,9 +26,9 @@ const NO_REPLAY =
   'This file holds no Showdown replay. The viewer reads a replay saved with "Download replay", ' +
   "a saved replay page, a battle log, or a replay's JSON file."
 const NOT_A_REPLAY =
-  'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field below.'
+  'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field.'
 const REPLAY_AS_DUMP =
-  'This file is a replay. Pick it at "Replay file" above, and pick your Black 2 (USA) dump here.'
+  'This file is a replay. Pick it at "Replay file", and your Black 2 (USA) dump in the dump field.'
 const SAVE_REFUSED =
   'A replay plays from power-on with no save. Remove ?save= from the address to play one.'
 

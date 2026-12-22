@@ -28,10 +28,10 @@ describe('dumpRefusal', () => {
 
   it('names the other field in both sentences', () => {
     expect(NOT_A_REPLAY).toBe(
-      'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field below.',
+      'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field.',
     )
     expect(REPLAY_AS_DUMP).toBe(
-      'This file is a replay. Pick it at "Replay file" above, and pick your Black 2 (USA) dump here.',
+      'This file is a replay. Pick it at "Replay file", and your Black 2 (USA) dump in the dump field.',
     )
   })
 
