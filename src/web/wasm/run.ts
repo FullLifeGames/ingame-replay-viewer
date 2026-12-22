@@ -18,6 +18,7 @@ import {
   createShared,
   GBA_FRAMES_PER_SECOND,
   MIXER_RATE,
+  readOpening,
   readStatus,
   type Speed,
   speedAtEnd,
@@ -46,6 +47,11 @@ export interface Picked {
   readonly stream: Uint8Array
   /** A live battle's channel (live-channel.ts); a replay has none. */
   readonly live?: SharedArrayBuffer
+  /**
+   * For a stream that opens at a turn (#217): the instructions of its catch-up, which play out of
+   * sight (opening.ts).
+   */
+  readonly opening?: number | undefined
 }
 
 /** One run of the game: its worker, its shared buffers, its clock and its sound, if any. */
@@ -62,6 +68,12 @@ export interface Run {
   /** Why the run plays without sound; undefined when it has sound. */
   readonly silence: Silence | undefined
   readonly startedAt: number
+  /** The pick's opening, 0 for a replay from its start. */
+  readonly opening: number
+  /** When the press that started the run came; the run's start where no press was noted. */
+  pressedAt: number
+  /** From the press to the first frame of the turn, once a jump got there. */
+  openedMs: number | undefined
   finishedMs: number | undefined
   /** The samples written into the ring by the page's first look at END. */
   writtenToEnd: number | undefined
@@ -153,6 +165,9 @@ export function startRun(built: Built, picked: Picked, speed: Speed, sound: Soun
     speakers: speakersOf(output),
     silence,
     startedAt: now,
+    opening: picked.opening ?? 0,
+    pressedAt: now,
+    openedMs: undefined,
     finishedMs: undefined,
     writtenToEnd: undefined,
     failure: undefined,
@@ -222,6 +237,9 @@ export function hookStatus(run: Run) {
     wallMs: performance.now() - run.startedAt,
     finishedMs: run.finishedMs,
     failure: run.failure,
+    /** The opening word: above 0 while a jump goes to its turn. */
+    opening: readOpening(run.control),
+    openedMs: run.openedMs,
     audio: audioStatus(run),
   }
 }

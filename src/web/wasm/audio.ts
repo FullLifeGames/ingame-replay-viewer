@@ -3,7 +3,7 @@
 // audio worklet resamples them from the mixer's rate to the audio context's. DOM-free, so the
 // worker, the worklet and the Node harness share it.
 import { HalfBand } from './half-band.ts'
-import { MIXER_RATE, readPace, type SharedBuffers } from './protocol.ts'
+import { MIXER_RATE, readOpening, readPace, type SharedBuffers } from './protocol.ts'
 import { AudioRing, trimFloor } from './ring.ts'
 
 /** The name the audio worklet registers its processor under. */
@@ -52,7 +52,8 @@ interface ModuleMemory {
 
 /**
  * The worker's irvAudio (irv_wasm_sound.c): `count` floats at the address `samples`, mixed at
- * `rate`, into the ring at the pace the page asks for.
+ * `rate`, into the ring at the pace the page asks for. While a jump opens (opening.ts), they are
+ * dropped.
  */
 export function audioHandler(
   game: () => ModuleMemory,
@@ -67,6 +68,7 @@ export function audioHandler(
         `the game mixes at ${String(rate)} Hz, and the page resamples from ${String(MIXER_RATE)} Hz`,
       )
     }
+    if (readOpening(control) > 0) return
     const memory = game().HEAPU8
     const frame = new Float32Array(memory.buffer, memory.byteOffset + samples, count)
     ring.push(sound.apply(frame, readPace(control)))

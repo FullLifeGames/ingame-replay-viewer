@@ -81,7 +81,7 @@ test('a test replay picked in the viewer shows its list and asks for Start, and 
     await page.getByRole('link', { name: 'emulator page' }).click()
     await expect(page).toHaveURL(/\/emulator\.html$/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/emulator page$/)
-    await page.getByRole('link', { name: 'viewer' }).click()
+    await page.getByRole('link', { name: 'viewer' }).first().click()
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByLabel('Fast')).toBeVisible()
   })

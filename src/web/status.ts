@@ -6,6 +6,7 @@
 import type { Side } from '../script/types'
 import type { ReplaySummary } from './replay-choice'
 import type { DumpSummary } from './session'
+import { fromTurn, goingText, PRESS_START } from './turn-lines'
 import { soundLine } from './wasm/audio'
 import type { Silence } from './wasm/audio-opener'
 import type { RunStatus } from './wasm/protocol'
@@ -89,13 +90,24 @@ export const progressLine = (status: RunStatus, run: LineRun): string => {
   return `Frame ${String(status.frame)}, ${instruction}, turn ${String(status.turn)}.${finished}${sound}`
 }
 
-/** Once a run starts: the replay it plays, by its label, and why it plays without sound. */
-export const runningLine = (
-  picked: { readonly label: string },
-  run: Pick<LineRun, 'silence'>,
-): StatusLine => soundStatus(`Running ${picked.label}.`, run.silence, 'plays')
+/**
+ * The progress line while a run goes to its turn: empty, and once it failed on the way, where the
+ * catch-up stopped (#217).
+ */
+export const openingProgressLine = (
+  status: RunStatus,
+  run: LineRun & { readonly failure?: string | undefined },
+): string => (run.failure === undefined ? '' : progressLine(status, run))
 
-const PRESS_START = 'Press Start to play it.'
+/**
+ * Once a run starts: the replay it plays, by its label, the turn it started at, if not the
+ * beginning, and why it plays without sound.
+ */
+export const runningLine = (
+  picked: { readonly label: string; readonly turn?: number },
+  run: Pick<LineRun, 'silence'>,
+): StatusLine =>
+  soundStatus(`Running ${picked.label}${fromTurn(picked.turn)}.`, run.silence, 'plays')
 
 /**
  * The ratings of a pick, for a page without a panel (#216): the players in the order the replay
@@ -210,11 +222,14 @@ export interface PanelRun {
   readonly summary: ReplaySummary | undefined
   /** The turn the game reached, 0 before turn 1. */
   readonly turn: number
+  /** The turn the run still goes to (#217), while it does. */
+  readonly going?: number | undefined
 }
 
 function turnText(picked: ReplaySummary, running: PanelRun | undefined): string {
   // The same summary object, not the same id: two files named alike never share a panel.
   if (running?.summary !== picked) return PRESS_START
+  if (running.going !== undefined) return goingText(running.going)
   return running.turn < 1 ? '' : `Turn ${String(running.turn)}`
 }
 

@@ -16,7 +16,7 @@ type Presence = 'none' | 'inBall' | 'out' | 'left' | 'lacking'
 type Presences = Record<BattlerPosition, Presence>
 
 /** The right position of each side: the partner of its left one. */
-const RIGHT_OF = { near: 'nearRight', far: 'farRight' } as const
+export const RIGHT_OF = { near: 'nearRight', far: 'farRight' } as const
 
 /** A position in words (GLOSSARY "Position"): near and far are the left ones. */
 export const POSITION_WORDS: Readonly<Record<BattlerPosition, string>> = {

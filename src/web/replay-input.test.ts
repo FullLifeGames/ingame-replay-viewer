@@ -87,7 +87,7 @@ describe('replayLink', () => {
     'replay.pokemonshowdown.com/smogtours-gen3ou-994052?p2',
     'smogtours-gen3ou-994052?p2',
   ])('reads %j as a replay watched from player 2', (input) => {
-    expect(replayLink(input)).toEqual({ url: JSON_URL, near: 'p2' })
+    expect(replayLink(input)).toMatchObject({ url: JSON_URL, near: 'p2' })
   })
 
   it.each([
@@ -98,6 +98,35 @@ describe('replayLink', () => {
     `${LINK}#?p2`,
     'smogtours-gen3ou-994052#?p2',
   ])('reads %j as a replay watched from player 1', (input) => {
-    expect(replayLink(input)).toEqual({ url: JSON_URL, near: 'p1' })
+    expect(replayLink(input)).toMatchObject({ url: JSON_URL, near: 'p1' })
+  })
+})
+
+// A link's turn (#217), read as Showdown's replay page reads it: `turn`, else `t`, the leading
+// digits, and a negative number as the start.
+describe('the turn of a link', () => {
+  const ID = 'smogtours-gen3ou-994052'
+
+  it.each([
+    ['?turn=31', 31],
+    ['?t=31', 31],
+    ['?p2&turn=31', 31],
+    ['?turn=31&t=4', 31],
+    ['?turn=&t=4', 4],
+    ['?turn=3abc', 3],
+    ['?turn=31#turn-4', 31],
+  ])('reads %j as turn %i', (query, turn) => {
+    expect(replayLink(`${ID}${query}`).turn).toBe(turn)
+  })
+
+  it.each(['', '?turn=-2', '?turn=x', '?turn=', '?turn=0', '?p2', '#?turn=31'])(
+    'reads %j as a replay from its start',
+    (query) => {
+      expect(replayLink(`${ID}${query}`).turn).toBeUndefined()
+    },
+  )
+
+  it('reads the turn and the side of one link', () => {
+    expect(replayLink(`${ID}?p2&turn=31`)).toMatchObject({ near: 'p2', turn: 31 })
   })
 })

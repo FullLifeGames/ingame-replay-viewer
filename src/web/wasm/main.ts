@@ -5,16 +5,18 @@
 // tick rule (clock.ts) and draws the newest whole frame (frame-swap.ts) on each animation
 // frame. The game's sound goes from the worker through the audio ring to an audio worklet
 // (audio.ts), at 1x and 2x; fast stays silent. Pause and the Space key hold the running replay
-// and its sound until Play (pause.ts). The dump stays in this tab.
+// and its sound until Play (pause.ts). Start, Go, Previous turn and Next turn play from a turn
+// (#217, turn-field.ts); while a run goes there, the last picture stays. The dump stays in this tab.
 import { dumpPicks } from '../dump-pick'
 import { environmentProblem, startsModuleWorkers } from '../environment'
 import { fetchJson } from '../fetch'
-import { createReplayChoice, type ReplaySummary } from '../replay-choice'
+import { createReplayChoice, type ReplayChoice, type ReplaySummary } from '../replay-choice'
 import { wireReplayFile, wireReplays } from '../replay-view'
 import {
   BUILDING_LINE,
   BUILT_LINE,
   endedLine,
+  openingProgressLine,
   panelText,
   progressHidden,
   progressLine,
@@ -25,6 +27,7 @@ import { environmentLine, type PlayingGame } from '../visitor'
 import { AudioOpener } from './audio-opener'
 import { FRAME_HEIGHT, FRAME_WIDTH } from './frame'
 import { readFrame } from './frame-swap'
+import { stillOpening } from './opening'
 import { isOver, type KeyPress, pauseButton, spaceToggles, togglePause } from './pause'
 import { grant, readStatus, type Speed } from './protocol'
 import { createPlays, type NamedRun } from './plays'
@@ -32,24 +35,33 @@ import { buildModule, hookStatus, openAudioContext, reachEnd, stopRun } from './
 import { Runs } from './runs'
 import { changeSpeed as changeRunSpeed } from './speed-change'
 import { pressStart } from './start-press'
+import { panelRun, stepsRest } from './turn-field'
 import { findWasmView, type WasmView } from './view'
 
 /** The animation-frame loop: grants the run its frames, draws the newest and shows the progress. */
-function drawLoop(view: WasmView, runs: Runs<NamedRun>, changeSpeed: (speed: Speed) => void): void {
+function drawLoop(
+  view: WasmView,
+  runs: Runs<NamedRun>,
+  choice: ReplayChoice,
+  changeSpeed: (speed: Speed) => void,
+): void {
   const context = view.canvas.getContext('2d')
   const image = new ImageData(FRAME_WIDTH, FRAME_HEIGHT)
   const draw = (now: number) => {
     requestAnimationFrame(draw)
     const run = runs.current
     // Before the run check, so a pick shows its names before the first Start.
-    view.panel(
-      panelText(
-        view.shownReplay(),
-        run && { summary: run.summary, turn: readStatus(run.control).turn },
-      ),
-    )
+    view.panel(panelText(view.shownReplay(), run && panelRun(run)))
     view.showPause(pauseButton(run))
+    view.restSteps(stepsRest(run, view.shownReplay(), choice.picking()))
     if (run === undefined) return
+    // A jump on its way to its turn: nothing is granted, and the last picture stays (#217). The
+    // progress of the run it replaced goes; one that failed on the way says where.
+    if (stillOpening(run, now)) {
+      const hidden = progressHidden(run, view.shownReplay())
+      view.progress(hidden ? '' : openingProgressLine(readStatus(run.control), run))
+      return
+    }
     // The clock grants from the frame the game reached, so a game that fell behind never races.
     const status = readStatus(run.control)
     grant(run.control, run.clock.allowed(now, status.frame))
@@ -105,7 +117,7 @@ function createViewer(view: WasmView) {
     if (run === undefined) return
     changeRunSpeed(run.control, run.clock, speed, performance.now())
   }
-  drawLoop(view, runs, changeSpeed)
+  drawLoop(view, runs, choice, changeSpeed)
   const plays = createPlays({ view, runs, audio, choice, dumps })
 
   return {
@@ -170,23 +182,67 @@ function wirePause(viewer: Viewer, view: WasmView): void {
 }
 
 /**
- * Runs a press on Start or Restart, or on "Watch from the other side" while the game starts over.
- * Once its run begins and the focus still sits on the button, or on no element since Start was
- * disabled during the wait, the focus moves to Pause, so Space pauses the run instead of starting
- * it over (S5-17).
+ * Runs a press on Start, Restart or Go, or on "Watch from the other side" while the game starts
+ * over. Once its run begins and the focus still sits on the pressed element, or on no element since
+ * Start was disabled during the wait, the focus moves to Pause, so Space pauses the run instead of
+ * starting it over (S5-17). `ran` tells a line that started no run, a turn past the end.
  */
 function playFrom(
   view: WasmView,
-  button: HTMLButtonElement,
+  pressed: Element | null,
   play: () => Promise<string | StatusLine | undefined>,
+  ran = (): boolean => true,
 ): void {
-  const held = document.activeElement === button
+  const held = document.activeElement === pressed
   act(view, async () => {
     const line = await play()
     const now = document.activeElement
-    const kept = now === button || now === null || now === document.body
-    if (line !== undefined && held && kept) view.focusPause()
+    const kept = now === pressed || now === null || now === document.body
+    if (line !== undefined && ran() && held && kept) view.focusPause()
     return line
+  })
+}
+
+/**
+ * A press that plays from the number in the turn field, which empties once its run began. A turn
+ * past the end stays there.
+ */
+function playField(
+  view: WasmView,
+  pressed: Element | null,
+  play: (
+    turn: number | undefined,
+    began: (turn: number) => void,
+  ) => Promise<string | StatusLine | undefined>,
+): void {
+  const { text, turn } = view.typedTurn()
+  let ran = false
+  const began = (at: number) => {
+    ran = true
+    view.takeTurn(text, at)
+  }
+  playFrom(
+    view,
+    pressed,
+    () => play(turn, began),
+    () => ran,
+  )
+}
+
+/** The turn row (#217): Enter and Go play from the field, the steps keep the focus. */
+function wireTurns(viewer: Viewer, view: WasmView): void {
+  view.turnForm.addEventListener('submit', (event) => {
+    event.preventDefault()
+    // Enter in the field submits too, so the focused element is the one the press came from.
+    playField(view, document.activeElement, (turn, began) =>
+      turn === undefined ? Promise.resolve(undefined) : viewer.jump(turn, began),
+    )
+  })
+  view.previousTurn.addEventListener('click', () => {
+    act(view, () => viewer.step(-1))
+  })
+  view.nextTurn.addEventListener('click', () => {
+    act(view, () => viewer.step(1))
   })
 }
 
@@ -200,7 +256,9 @@ function wire(viewer: Viewer, view: WasmView): void {
   // Start stays disabled from its click until the run begins or fails (#69); a double click's
   // second click plays nothing (#90).
   view.start.addEventListener('click', (event) => {
-    playFrom(view, view.start, () => pressStart(view.start, viewer.play, event.detail))
+    playField(view, view.start, (turn, began) =>
+      pressStart(view.start, () => viewer.start(turn, began), event.detail),
+    )
   })
   view.restart.addEventListener('click', () => {
     playFrom(view, view.restart, () => viewer.restart())
@@ -210,6 +268,7 @@ function wire(viewer: Viewer, view: WasmView): void {
     if (viewer.flipStarts()) playFrom(view, view.flip, viewer.flip)
     else act(view, viewer.flip)
   })
+  wireTurns(viewer, view)
   wirePause(viewer, view)
   view.onSpeed((speed) => {
     viewer.changeSpeed(speed)
@@ -234,7 +293,9 @@ if (problem === undefined) {
   // The e2e plays a stream of its own (the hand-made battle) and reads the run's status.
   Object.assign(window, {
     irvWasmViewer: {
-      play: (id: string, bytes: number[]) => viewer.play({ id, stream: Uint8Array.from(bytes) }),
+      // `opening` is for a stream that opens at a turn (src/gen3/jump/).
+      play: (id: string, bytes: number[], opening?: number) =>
+        viewer.play({ id, stream: Uint8Array.from(bytes), opening }),
       status: viewer.status,
     },
   })

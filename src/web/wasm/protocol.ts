@@ -53,6 +53,11 @@ export const CONTROL = {
   reading: 12,
   /** The keys the page holds down, as GBA key bits (keys.ts); 0 holds none. */
   keys: 13,
+  /**
+   * While a jump to a turn opens (opening.ts), the number of the instruction that starts the turn;
+   * 0 once a frame shows, and all along in a replay from its start.
+   */
+  opening: 14,
 } as const
 
 /** The reading word while the page copies no frame buffer. */
@@ -70,6 +75,13 @@ export function writePace(control: Int32Array, speed: Speed): void {
 export function readPace(control: Int32Array): number {
   return Atomics.load(control, CONTROL.pace)
 }
+
+/** Sets the opening word: the page before the worker starts, the worker to 0 once it opened. */
+export function writeOpening(control: Int32Array, opening: number): void {
+  Atomics.store(control, CONTROL.opening, opening)
+}
+
+export const readOpening = (control: Int32Array): number => Atomics.load(control, CONTROL.opening)
 
 export interface SharedBuffers {
   /** Int32 words at the indexes of CONTROL. */

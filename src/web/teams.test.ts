@@ -14,6 +14,7 @@ const PLAIN: ReplaySummary = {
   counts: [],
   players: { near: 'Alice', far: 'Monai' },
   near: 'p1',
+  lastTurn: 0,
 }
 
 const WITH_PREVIEW: ReplaySummary = {

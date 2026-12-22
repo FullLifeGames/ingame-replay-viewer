@@ -1,7 +1,7 @@
 // "Watch from the other side" on both pages (#215): the panel, the team list and the "Not shown"
 // list follow the side, and a Showdown link with ?p2 opens from player 2's side. With the dump and
-// the module, a flip during a run starts it again at the same speed, and a flip during a pause
-// starts a run that plays. A route answers for Showdown, so no request leaves the machine.
+// the module, a flip during a run starts it again at the same speed and turn (#217), and a flip
+// during a pause stays paused. A route answers for Showdown, so no request leaves the machine.
 import { expect, type Page, test } from '@playwright/test'
 
 import { WASM_BUILD_STEPS } from '../scripts/wasm-link.ts'
@@ -129,6 +129,8 @@ test('a flip during a run or a pause starts the game again from the other side',
   await page.goto('/')
   const line = page.getByRole('status')
   const running = startsWith(`Running ${labelOf(GEN5)}.`)
+  // A flip once turn 1 began goes to the turn the game was in.
+  const turned = startsWith(`Running ${labelOf(GEN5)} from turn `)
   const pause = page.locator('#pause')
   await page.getByLabel('Example replay').selectOption(GEN5)
   await page.getByLabel('Your US Emerald (stays in this tab)').setInputFiles(DUMP)
@@ -143,7 +145,7 @@ test('a flip during a run or a pause starts the game again from the other side',
   await expectNear(page, P2, P1)
   await waitFor(page, (run) => run.runs.started === 2, 30_000, 200)
   expect(await status(page)).toMatchObject({ speed: '2x', paused: false, runs: { live: 1 } })
-  await expect(line).toHaveText(running)
+  await expect(line).toHaveText(turned)
   await expect(page.getByLabel('2x')).toBeChecked()
   await expect(pause).toBeFocused()
   await waitFor(page, (run) => run.turn >= 1, 180_000)
@@ -154,10 +156,10 @@ test('a flip during a run or a pause starts the game again from the other side',
   await button(page).click()
   await expectNear(page, P1, P2)
   await waitFor(page, (run) => run.runs.started === 3, 30_000, 200)
-  expect(await status(page)).toMatchObject({ speed: '2x', paused: false, runs: { live: 1 } })
-  await expect(pause).toHaveText('Pause')
-  await waitFor(page, (run) => run.turn >= 1, 180_000)
-  await expect(page.locator('#panel-turn')).toHaveText(/^Turn \d+$/)
+  expect(await status(page)).toMatchObject({ speed: '2x', paused: true, runs: { live: 1 } })
+  await expect(pause).toHaveText('Play')
+  // The paused game holds the turn's first picture, so the panel tells the turn, not the game.
+  await expect(page.locator('#panel-turn')).toHaveText(/^Turn \d+$/, { timeout: 180_000 })
   expect(errors).toEqual([])
   expect(requests).toEqual([])
 })
