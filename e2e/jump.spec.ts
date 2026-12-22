@@ -31,6 +31,8 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 /** The page from the speed control to the foot of the game; the pickers above it stay out. */
 async function picture(page: Page, name: string): Promise<void> {
   if (PICTURES === undefined) return
+  // The boxes count from the window and the clip from the page: at the top they agree.
+  await page.evaluate('window.scrollTo(0, 0)')
   const top = await page.locator('#speed').boundingBox()
   const game = await page.locator('#screen').boundingBox()
   const width = page.viewportSize()?.width
