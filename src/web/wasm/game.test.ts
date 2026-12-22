@@ -247,7 +247,8 @@ describe('the frame hook while a jump opens (#217)', () => {
     const { control, frame, shown, waits } = jump()
     for (const done of [0, 1, 1, 2, 2]) frame(1, done)
     expect(shown()).toEqual([0, 0, 0, 0])
-    expect(readStatus(control)).toMatchObject({ frame: 0, done: 0 })
+    // The progress goes on, so a catch-up that traps says where it stopped.
+    expect(readStatus(control)).toMatchObject({ frame: 0, done: 2 })
     expect(readOpening(control)).toBe(3)
     expect(waits).toEqual([])
     frame(31, 3)

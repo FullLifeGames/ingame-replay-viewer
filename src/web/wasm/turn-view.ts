@@ -36,9 +36,9 @@ export function findTurnRow() {
       text: field.value,
       turn: turnOfText(field.value),
     }),
-    /** Empties the field once a run began at the number it held, `text`. */
-    takeTurn: (text: string): void => {
-      field.value = afterTake(field.value, text)
+    /** Empties the field once a run began at `turn`, pressed while it held `text`. */
+    takeTurn: (text: string, turn: number): void => {
+      field.value = afterTake(field.value, text, turn)
     },
     /** A pick's turn in the field, and its line when its link named one (pick-lines.ts). */
     turnLine: (summary: ReplaySummary): string | undefined => {

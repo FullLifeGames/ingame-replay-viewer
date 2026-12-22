@@ -19,7 +19,7 @@ import { isOver, soundForNewRun, soundForPress } from './pause'
 import { grant } from './protocol'
 import { type Built, type Picked, type Run, startRun, watchRun } from './run'
 import type { Runs } from './runs'
-import { linkTurn, pickAt, stepsRest, turnNow } from './turn-field'
+import { linkTurn, pastEnd, pickAt, stepsRest, turnNow } from './turn-field'
 import type { WasmView } from './view'
 
 /**
@@ -63,8 +63,8 @@ export interface Ask {
   readonly turn?: number | undefined
   /** A jump: a run that stands paused hands its pause on. */
   readonly stays?: boolean
-  /** Called once the run began. */
-  readonly began?: (() => void) | undefined
+  /** Called once the run began, with the turn it starts at. */
+  readonly began?: ((turn: number) => void) | undefined
 }
 
 /** A pick and the stream its run plays: the pick's own, or one that opens at `turn`. */
@@ -118,7 +118,7 @@ interface Pressing extends Viewing {
 interface Presses {
   readonly held: ReturnType<typeof heldReplay<ListedPick>>
   /** The turn of the newest press while it waits; the next step counts from it. */
-  waiting: { readonly turn: number } | undefined
+  waiting: { turn: number } | undefined
 }
 
 /** The turn a press plays from: the one it asked for, else the one of the link it waited for. */
@@ -149,6 +149,8 @@ function launcher(page: Pressing, presses: Presses) {
     const waiting = waitsFor(presses, ask)
     const picked = Promise.resolve(stream ?? pickedStream(choice)).then((pick) => {
       presses.held.aim(pick?.summary)
+      // A link's turn shows with its pick: a flip takes it while this press still waits.
+      if (pick !== undefined) waiting.turn = turnOf(ask, pick, waited)
       return pick
     })
     // Before the context resumes, a paused run's sound leaves the speakers (R39).
@@ -167,13 +169,19 @@ function launcher(page: Pressing, presses: Presses) {
       const opened = { pick: chosen, played, turn }
       const run = beginRun(page, module, opened, { sound, stays: ask.stays === true })
       run.pressedAt = pressedAt
-      ask.began?.()
+      ask.began?.(turn)
       return runningLine(run, run)
     } finally {
       if (presses.waiting === waiting) presses.waiting = undefined
       void press.settle()
     }
   }
+}
+
+/** The summary of the replay a press plays, where its pick is on hand. */
+function onHand({ view, choice }: Pressing, stream?: ListedPick | Promise<unknown>) {
+  if (stream === undefined) return choice.picking() ? undefined : view.shownReplay()
+  return 'then' in stream ? undefined : stream.summary
 }
 
 /** The presses of the viewer that start a run. */
@@ -186,7 +194,12 @@ export function createPlays(page: Pressing) {
     stream?: ListedPick | Promise<ListedPick | undefined>,
     built = dumps.get(),
     ask: Ask = {},
-  ) => held.pressing(view.shownReplay(), () => launch(stream, built, ask))
+  ): Promise<string | StatusLine | undefined> => {
+    // A turn past the end takes no press's place: a press that waits still runs.
+    const line = pastEnd(onHand(page, stream), ask.turn ?? 0)
+    if (line !== undefined) return Promise.resolve(line)
+    return held.pressing(view.shownReplay(), () => launch(stream, built, ask))
+  }
 
   /** The turn the game holds: a waiting press's, else the playing run's; 0 for none. */
   const heldTurn = (): number => {
@@ -220,10 +233,10 @@ export function createPlays(page: Pressing) {
   return {
     play,
     /** Start: from the turn in the field, if it holds one. */
-    start: (turn: number | undefined, began?: () => void) =>
+    start: (turn: number | undefined, began?: (turn: number) => void) =>
       play(undefined, dumps.get(), { turn, began }),
     /** Go: as Start at `turn`, and a pause stays. */
-    jump: (turn: number, began?: () => void) =>
+    jump: (turn: number, began?: (turn: number) => void) =>
       play(undefined, dumps.get(), { turn, began, stays: true }),
     /** Previous turn (-1) or Next turn (1) of the run on screen. */
     step: (by: 1 | -1): Promise<string | StatusLine | undefined> => {

@@ -11,6 +11,7 @@ import {
   panelText,
   pickedLine,
   pickedSilentLine,
+  openingProgressLine,
   progressLine,
   READY_LINE,
   replayDetail,
@@ -256,6 +257,14 @@ describe("the viewer's run lines", () => {
       'Frame 9120, instruction 461 of 462 (8346 bytes of instruction stream), turn 30. ' +
         'Finished at frame 9000 after 150.0 s. ' +
         'The page skipped 1 sound sample and ran out of sound 2 times.',
+    )
+  })
+
+  // #217: while a run goes to its turn the line is empty; a run that failed there keeps it.
+  it('says where a jump stopped once it failed on its way, and nothing before', () => {
+    expect(openingProgressLine(status, silent)).toBe('')
+    expect(openingProgressLine(status, { ...silent, failure: 'stopped' })).toBe(
+      progressLine(status, silent),
     )
   })
 })

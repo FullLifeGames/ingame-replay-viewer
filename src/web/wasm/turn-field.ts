@@ -21,8 +21,20 @@ export function onPick(summary: ReplaySummary): { field: string; line: string | 
     : { field: String(turn), line: pickedTurnLine(label, turn) }
 }
 
-/** The field once a run began at the turn it `held`; a number typed since stays. */
-export const afterTake = (field: string, held: string): string => (field === held ? '' : field)
+/**
+ * The field once a run began at `turn`, pressed while the field `held` this text; a number typed
+ * since stays. A press on an empty field takes a link's turn, which the pick then put into it.
+ */
+export function afterTake(field: string, held: string, turn: number): string {
+  const taken = held === '' && turn > 0 ? String(turn) : held
+  return field === taken ? '' : field
+}
+
+/** The line for a turn that the replay of `summary` lacks; undefined for one it has. */
+export const pastEnd = (summary: ReplaySummary | undefined, turn: number): string | undefined =>
+  summary !== undefined && turn > summary.lastTurn
+    ? pastEndLine(summary.label, turn, summary.lastTurn)
+    : undefined
 
 /**
  * `pick` as a run that starts at `turn` plays it, 0 for the beginning; for a turn past the end,
@@ -33,10 +45,8 @@ export function pickAt<P extends Picked & { readonly summary?: ReplaySummary }>(
   turn: number,
 ): P | string {
   if (turn === 0) return pick
-  const { summary } = pick
-  if (summary !== undefined && turn > summary.lastTurn) {
-    return pastEndLine(summary.label, turn, summary.lastTurn)
-  }
+  const line = pastEnd(pick.summary, turn)
+  if (line !== undefined) return line
   const { bytes, opening } = streamFromTurn(pick.stream, turn)
   return { ...pick, stream: bytes, opening }
 }

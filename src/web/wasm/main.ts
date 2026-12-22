@@ -16,6 +16,7 @@ import {
   BUILDING_LINE,
   BUILT_LINE,
   endedLine,
+  openingProgressLine,
   panelText,
   progressHidden,
   progressLine,
@@ -55,9 +56,10 @@ function drawLoop(
     view.restSteps(stepsRest(run, view.shownReplay(), choice.picking()))
     if (run === undefined) return
     // A jump on its way to its turn: nothing is granted, and the last picture stays (#217). The
-    // progress of the run it replaced goes.
+    // progress of the run it replaced goes; one that failed on the way says where.
     if (stillOpening(run, now)) {
-      view.progress('')
+      const hidden = progressHidden(run, view.shownReplay())
+      view.progress(hidden ? '' : openingProgressLine(readStatus(run.control), run))
       return
     }
     // The clock grants from the frame the game reached, so a game that fell behind never races.
@@ -208,13 +210,16 @@ function playFrom(
 function playField(
   view: WasmView,
   pressed: Element | null,
-  play: (turn: number | undefined, began: () => void) => Promise<string | StatusLine | undefined>,
+  play: (
+    turn: number | undefined,
+    began: (turn: number) => void,
+  ) => Promise<string | StatusLine | undefined>,
 ): void {
   const { text, turn } = view.typedTurn()
   let ran = false
-  const began = () => {
+  const began = (at: number) => {
     ran = true
-    view.takeTurn(text)
+    view.takeTurn(text, at)
   }
   playFrom(
     view,

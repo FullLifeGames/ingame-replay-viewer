@@ -2,109 +2,25 @@
 // link's turn and a flip that keeps its turn, with a fake run in place of the worker.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import replay994052 from '../../../test/fixtures/replays/smogtours-gen3ou-994052.json'
-import { streamFromTurn, turnsOf } from '../../gen3/jump'
-import { readReplay } from '../../script/replay'
-import { dumpPicks } from '../dump-pick'
-import { fakeAudioContext } from '../emulator-testing'
-import { createReplayChoice, PICK_DUMP, type ReplaySummary } from '../replay-choice'
-import { REPLAY_994052, REPLAY_994086 } from '../session-testing'
-import { streamOfLoaded } from '../stream'
-import { AudioOpener } from './audio-opener'
-import { TickClock } from './clock'
-import { createPlays, type NamedRun } from './plays'
+import { PICK_DUMP } from '../replay-choice'
+import { REPLAY_994086 } from '../session-testing'
+import { startRun } from './run'
 import { CONTROL } from './protocol'
-import { type Built, type Picked, startRun } from './run'
-import { Runs } from './runs'
-import type { WasmView } from './view'
+import {
+  fakeRuns,
+  from,
+  LABEL,
+  LAST,
+  line,
+  PAST,
+  played,
+  viewer,
+  whole,
+} from './turn-plays-testing'
 
 vi.mock('./run', () => ({ startRun: vi.fn(), watchRun: vi.fn() }))
 
-const fakeRun = (picked: Picked) => ({
-  clock: new TickClock('1x', 0),
-  control: new Int32Array(Object.keys(CONTROL).length),
-  speakers: { muted: false, mute: vi.fn(), unmute: vi.fn() },
-  silence: undefined,
-  opening: picked.opening ?? 0,
-  openedMs: undefined,
-  failure: undefined,
-})
-
-beforeEach(() => {
-  vi.mocked(startRun)
-    .mockReset()
-    .mockImplementation((_, picked) => fakeRun(picked) as unknown as NamedRun)
-})
-
-const streamOf = (near: 'p1' | 'p2') => streamOfLoaded(readReplay(replay994052), near).stream.bytes
-const from = (turn: number, near: 'p1' | 'p2' = 'p1') => streamFromTurn(streamOf(near), turn)
-const LAST = turnsOf(streamOf('p1'))
-const LABEL = 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)'
-const PAST = `${LABEL} ends in turn ${String(LAST)}, so it has no turn ${String(LAST + 1)}.`
-
-/** What each run got to play. */
-const played = () =>
-  vi.mocked(startRun).mock.calls.map(([, { stream, opening }]) => ({
-    bytes: stream,
-    opening: opening ?? 0,
-  }))
-const whole = (near: 'p1' | 'p2' = 'p1') => ({ bytes: streamOf(near), opening: 0 })
-
-/** The viewer's presses with 994052 picked and shown, and a dump ready unless `dump` is false. */
-async function viewer(dump = true) {
-  let arrive = (): void => undefined
-  const answer = new Promise((resolve) => {
-    arrive = () => {
-      resolve(replay994052)
-    }
-  })
-  const choice = createReplayChoice(() => answer)
-  const shown: ReplaySummary[] = []
-  const view = {
-    shownReplay: () => shown.at(-1),
-    showReplay: (summary: ReplaySummary) => shown.push(summary),
-    speed: () => '2x',
-    showRun: () => undefined,
-    failure: () => undefined,
-  } as unknown as WasmView
-  const context = fakeAudioContext('tap', 'running')
-  const suspend = () => {
-    context.asked.push('suspend')
-    return Promise.resolve()
-  }
-  Object.assign(context, { suspend })
-  const audio = new AudioOpener(() => Promise.resolve(context as unknown as AudioContext))
-  const runs = new Runs<NamedRun>(() => undefined)
-  const dumps = dumpPicks(() => Promise.resolve({} as Built))
-  if (dump) await dumps.pick(new Blob())
-  const plays = createPlays({ view, runs, audio, choice, dumps })
-  const show = async (pick: Promise<ReplaySummary | undefined>) => {
-    const summary = await pick
-    if (summary !== undefined) view.showReplay(summary)
-  }
-  await show(choice.pickTestReplay(REPLAY_994052))
-  /** A Load of 994052 by a link with `query`, on its way until the returned call. */
-  const load = (query = '') => {
-    const pick = choice.loadReplay(`smogtours-gen3ou-994052${query}`)
-    return async () => {
-      arrive()
-      await show(pick)
-    }
-  }
-  const run = () => runs.current as unknown as ReturnType<typeof fakeRun>
-  /** The game reached `turn`: its opening is over. */
-  const reach = (turn: number) => {
-    Atomics.store(run().control, CONTROL.turn, turn)
-    Atomics.store(run().control, CONTROL.done, 10_000)
-  }
-  const end = () => {
-    Atomics.store(run().control, CONTROL.finished, 1)
-  }
-  return { plays, view, context, choice, show, load, run, reach, end, runs }
-}
-
-const line = (shown: unknown) =>
-  typeof shown === 'string' ? shown : (shown as { line: string } | undefined)?.line
+beforeEach(fakeRuns)
 
 describe('Start and Go with a turn', () => {
   it('plays from the turn and says so', async () => {
@@ -132,6 +48,17 @@ describe('Start and Go with a turn', () => {
     expect(await plays.start(LAST + 1, began)).toBe(PAST)
     expect(run()).toBe(before)
     expect(began).not.toHaveBeenCalled()
+  })
+
+  // Scene: Start waits for the module, and you type a turn past the end and press Go.
+  it('lets the press that waits run after a turn past the end', async () => {
+    const { plays, build } = await viewer('building')
+    const starting = plays.start(undefined)
+    const going = plays.jump(LAST + 1)
+    build()
+    expect(await going).toBe(PAST)
+    expect(line(await starting)).toBe(`Running ${LABEL}.`)
+    expect(played()).toEqual([whole()])
   })
 
   it('asks for the dump first', async () => {
@@ -167,6 +94,29 @@ describe("a link's turn", () => {
     await arrive()
     expect(line(await starting)).toBe(`Running ${LABEL} from turn 21.`)
     expect(played()).toEqual([from(21)])
+  })
+
+  it('is what the press that began the run is told, for the field', async () => {
+    const { plays, load } = await viewer()
+    const arrive = load('?turn=21')
+    const began = vi.fn()
+    const starting = plays.start(undefined, began)
+    await arrive()
+    await starting
+    expect(began).toHaveBeenCalledWith(21)
+  })
+
+  // Scene: Start waits for the module, the link has come in, and you turn the replay round.
+  it('is what a flip takes while that Start still waits', async () => {
+    const { plays, load, build } = await viewer('building')
+    const arrive = load('?turn=21')
+    const starting = plays.start(undefined)
+    await arrive()
+    await new Promise((resolve) => setTimeout(resolve))
+    const flipping = plays.flip()
+    build()
+    await Promise.all([starting, flipping])
+    expect(played()).toEqual([from(21, 'p2')])
   })
 
   it('past the end starts from the beginning', async () => {

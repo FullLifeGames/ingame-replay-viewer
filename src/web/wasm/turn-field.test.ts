@@ -49,8 +49,15 @@ describe('what a pick puts into the turn field', () => {
   })
 
   it('empties after a run took its turn, unless the user typed since', () => {
-    expect(afterTake('31', '31')).toBe('')
-    expect(afterTake('12', '31')).toBe('12')
+    expect(afterTake('31', '31', 31)).toBe('')
+    expect(afterTake('12', '31', 31)).toBe('12')
+  })
+
+  // A Start on an empty field took the turn of a link, which the field then got.
+  it("empties a link's turn that an early Start took", () => {
+    expect(afterTake('31', '', 31)).toBe('')
+    expect(afterTake('12', '', 31)).toBe('12')
+    expect(afterTake('12', '', 0)).toBe('12')
   })
 })
 

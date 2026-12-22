@@ -89,7 +89,7 @@ export function writeStream(
  * next frame reads the keys the page holds; at 0 that is the value the module starts with. A live
  * battle's channel (live-channel.ts) mirrors the live block before the wait and hands on the new
  * parts and the close word after it. While a jump opens (opening.ts), a frame is neither counted
- * nor handed on, and nothing is waited for.
+ * nor handed on, only its progress is, and nothing is waited for.
  */
 export function frameHandler(
   game: () => GameModule,
@@ -103,7 +103,11 @@ export function frameHandler(
   return (pixels) => {
     const module = game()
     const progress = readProgress(module.HEAPU8, module._IrvWasm_Progress(), layout)
-    if (hides(progress)) return
+    // A frame out of sight tells its progress alone, for a catch-up that traps.
+    if (hides(progress)) {
+      writeStatus(control, 0, progress)
+      return
+    }
     frame++
     const back = backBuffer(control)
     waitUntilUnread(control, back)

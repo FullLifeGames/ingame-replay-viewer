@@ -91,6 +91,15 @@ export const progressLine = (status: RunStatus, run: LineRun): string => {
 }
 
 /**
+ * The progress line while a run goes to its turn: empty, and once it failed on the way, where the
+ * catch-up stopped (#217).
+ */
+export const openingProgressLine = (
+  status: RunStatus,
+  run: LineRun & { readonly failure?: string | undefined },
+): string => (run.failure === undefined ? '' : progressLine(status, run))
+
+/**
  * Once a run starts: the replay it plays, by its label, the turn it started at, if not the
  * beginning, and why it plays without sound.
  */
