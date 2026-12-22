@@ -139,7 +139,7 @@ export const OURS_DERIVED: readonly OursDerived[] = [
   })),
   {
     derivations: ['partyRefs(PARTY_NUMBERS)'],
-    check: /^(near|far)\.slot\d+$/,
+    check: /^(near|far)\.slot\d+(\.hp|\.maxHp)?$/,
     key: 'address',
     reason: "a slot's address, read from the run's RAM: the same start on both sides",
   },

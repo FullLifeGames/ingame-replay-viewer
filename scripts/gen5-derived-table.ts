@@ -51,8 +51,8 @@ import { armWrites, formattedCheck, pageWrites, textBox } from '../src/gen5/text
 import { FALLBACK_CLASS } from '../src/gen5/trainer-class.ts'
 import { trainerRoute } from '../src/gen5/trainer-route.ts'
 import { moveLineIndex } from './gen5-bw2-text.ts'
+import { partyAndHpRefs } from './gen5-derived-refs.ts'
 import { turnCheckParts } from './gen5-derived-turn-check.ts'
-import { partyRefs } from './gen5-moment-party.ts'
 import { PARTY_NUMBERS } from './gen5-moment-party.fixtures.ts'
 
 /** A derivation: its name, the functions it runs as `file name`, the function on the fixture and
@@ -116,12 +116,6 @@ const PIN = 'c0ffee'
 
 /** The numbers a replay plan with a printed block reads. */
 type PrintTable = ServerCmdTable & Pick<Bw2Numbers, 'text' | 'textBox'>
-
-/** One party slot per side for the moment's refs, at addresses of the run's own. */
-const PARTY_START = {
-  near: { client: 1, slots: 0x02180010, mons: [{ monId: 20, species: 1 }] },
-  far: { client: 2, slots: 0x02180100, mons: [{ monId: 40, species: 4 }] },
-}
 
 const BLOCKS = ['PkmBlockA', 'PkmBlockB', 'PkmBlockC', 'PkmBlockD']
 
@@ -245,9 +239,13 @@ export const DERIVED: readonly Derivation[] = [
   },
   {
     name: 'partyRefs(PARTY_NUMBERS)',
-    functions: [file('scripts/gen5-moment-party.ts', 'partyRefs')],
-    ours: () => partyRefs({ parties: PARTY_START }, PARTY_NUMBERS),
-    real: (numbers) => partyRefs({ parties: PARTY_START }, numbers),
+    functions: [
+      file('scripts/gen5-moment-party.ts', 'partyRefs'),
+      file('scripts/gen5-moment-hp.ts', 'hpRefs'),
+      file('scripts/gen5-derived-refs.ts', 'partyAndHpRefs'),
+    ],
+    ours: () => partyAndHpRefs(PARTY_NUMBERS),
+    real: (numbers) => partyAndHpRefs(numbers),
   },
   {
     name: 'newGameRoute(PLACES)',
