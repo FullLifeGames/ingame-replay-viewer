@@ -122,3 +122,47 @@ describe('a disguised Zoroark on real HP', () => {
     expect(seen).toEqual([75])
   })
 })
+
+// A switch out, or a faint from poison, ends a disguise with no `replace`: nothing in the log says
+// that the stay was Zoroark's.
+describe('a disguise on real HP that no replace reveals', () => {
+  const posing = 'Scizor|Scizor, M|240/240'
+  const hurt = '|-damage|p1a: Scizor|150/300'
+  const leftUnseen = [SKARMORY, '|turn|2', `|switch|p1a: ${SCIZOR}`, hurt]
+  const poisoned = [
+    '|-damage|p1a: Scizor|0 fnt|[from] psn',
+    '|faint|p1a: Scizor',
+    '|turn|2',
+    `|switch|p1a: ${SCIZOR}`,
+    hurt,
+  ]
+  const fromBoth = (lines: readonly string[], near: Player) => {
+    const script = buildBattleScript(logOf(TEAM, posing, '100/100', lines), near)
+    const { player, opponent } = maxima(buildGen5Replay(script, NUMBERS, 'made'))
+    return near === 'p1' ? player : opponent
+  }
+
+  // Zoroark never shows as itself, so its own slot keeps 100 and stands last.
+  it.each(['p1', 'p2'] as const)('gives Scizor its own maximum, %s near', (near) => {
+    expect(fromBoth(leftUnseen, near)).toEqual([300, 271, 100])
+    // Skarmory never comes in here.
+    expect(fromBoth(poisoned, near)).toEqual([300, 100, 100])
+  })
+
+  it('runs Scizor’s HP from the log’s number to the log’s number', () => {
+    expect(disguise(posing, leftUnseen).seen.at(-1)).toBe(150)
+    expect(disguise(posing, poisoned).seen.at(-1)).toBe(150)
+  })
+
+  // Zoroark has 240 HP and this Scizor 200: the log shows Zoroark's once as its own.
+  it.each(['p1', 'p2'] as const)('passes over Zoroark’s larger maximum, %s near', (near) => {
+    const lines = [
+      SKARMORY,
+      '|turn|2',
+      '|switch|p1a: Scizor|Scizor, M|200/200',
+      '|turn|3',
+      '|switch|p1a: Zoroark|Zoroark, M|240/240',
+    ]
+    expect(fromBoth(lines, near)).toEqual([200, 271, 240])
+  })
+})

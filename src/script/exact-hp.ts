@@ -25,15 +25,27 @@ export function exactSides(script: BattleScript): Record<Side, boolean> {
 }
 
 /**
- * The first maximum HP the log gives each team member, by its index in `teams[side]`; a member
- * with no HP line has none. The lines of a disguised Pokémon name the one it shows, so the shown
- * one can have the disguised one's maximum here. The disguised one takes its own from its
+ * Every maximum HP the log gives each team member, in log order, by its index in `teams[side]`; a
+ * member with no HP line has none. The lines of a disguised Pokémon name the one it shows, so the
+ * shown one can have the disguised one's maximum here. The disguised one takes its own from its
  * `replace`.
  */
-export function firstMaxHp(script: BattleScript): Record<Side, ReadonlyMap<number, number>> {
-  const first = { near: new Map<number, number>(), far: new Map<number, number>() }
+export function loggedMaxHps(
+  script: BattleScript,
+): Record<Side, ReadonlyMap<number, readonly number[]>> {
+  const logged = { near: new Map<number, number[]>(), far: new Map<number, number[]>() }
   for (const { who, hp } of hpEvents(script)) {
-    if (!first[who.side].has(who.index)) first[who.side].set(who.index, hp.max)
+    const maxima = logged[who.side].get(who.index)
+    if (maxima) maxima.push(hp.max)
+    else logged[who.side].set(who.index, [hp.max])
   }
-  return first
+  return logged
+}
+
+/** The first maximum HP the log gives each team member (`loggedMaxHps`). */
+export function firstMaxHp(script: BattleScript): Record<Side, ReadonlyMap<number, number>> {
+  const { near, far } = loggedMaxHps(script)
+  const first = (logged: ReadonlyMap<number, readonly number[]>) =>
+    new Map([...logged].map(([index, [hp = 0]]) => [index, hp]))
+  return { near: first(near), far: first(far) }
 }
