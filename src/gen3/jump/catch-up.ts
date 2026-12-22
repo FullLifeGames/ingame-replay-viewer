@@ -13,6 +13,8 @@
 //   replay a Pokémon that Terastallizes behind its doll leaves the doll white until its next move;
 //   that is a fault of the replay, which the jump does not repeat.
 // - A charge that hides its user comes last: the ops before it would play on a hidden sprite.
+// - Then the catch-up waits, and prints the last line. An entry or a faint is done before its cry
+//   is, and a cry of the opening would sound into the turn.
 //
 // What it leaves out, since nothing shows it: the HP of a benched Pokémon, whose next entry brings
 // its own, and the marks of one that never enters again. A copy whose target has left takes its own
@@ -140,6 +142,12 @@ const substitute = ({ side, place }: Placed): Instruction[] => [
 const hiding = ({ side, place: { hidden } }: Placed): Instruction[] =>
   hidden?.user === side ? [still(side, hidden.target, hidden.move)] : []
 
+/** The frames that let the last cry end, 128 by two waits of B_WAIT_TIME_LONG. */
+const SILENCE: readonly Instruction[] = [
+  { op: 'pause', wait: 'long', lead: 0 },
+  { op: 'pause', wait: 'long', lead: 0 },
+]
+
 /** The line that stands in the text box, with no wait after it. */
 const lastLine = ({ text }: BattleState): Instruction[] =>
   text === ''
@@ -166,6 +174,7 @@ export function catchUp(state: BattleState, rest: readonly Instruction[]): Instr
     ...out.flatMap(copy(placed)),
     ...out.flatMap(substitute),
     ...out.flatMap(hiding),
+    ...SILENCE,
     ...lastLine(state),
   ]
 }

@@ -14,7 +14,7 @@ import { type ReadIds, readMon, readReadIds } from '../src/web/wasm/reads.ts'
 import { ROM_DIR } from './rom-config.ts'
 import { FRAME_HEIGHT, FRAME_WIDTH } from '../src/web/wasm/frame.ts'
 import { PROGRESS_HEADER_PATH } from './rom-shot-run.ts'
-import { type Moment, type Parties, songsPlaying } from './wasm-jump-compare.ts'
+import { type Moment, type Parties, soundsPlaying } from './wasm-jump-compare.ts'
 import { type GameModule, STALL_FRAMES, writeStream } from './wasm-run.ts'
 import type { ModuleFactory } from './wasm-run-hook.ts'
 import { FRAME_LINE_EVERY, frameLine } from './wasm-run-progress.ts'
@@ -39,6 +39,8 @@ export interface Played {
   /** The time until the module stood ready to run. */
   readonly readyMs: number
   readonly sound: SoundLog
+  /** The frames on which a cry sounds. */
+  readonly crying: ReadonlySet<number>
 }
 
 // Thrown from the frame import to end AgbMain; an object, never a number (wasm-run.ts).
@@ -93,6 +95,7 @@ export async function playMoments(
   const watch = new OpWatch(last)
   const [moments, msAt] = [new Map<number, Moment>(), new Map<number, number>()]
   const sound = new SoundLog()
+  const crying = new Set<number>()
   const game: GameModule = await factory({
     irvAudio: (samples, count) => {
       sound.add(new Float32Array(game.HEAPU8.buffer, game.HEAPU8.byteOffset + samples, count))
@@ -101,6 +104,8 @@ export async function playMoments(
       const progress = readProgress(game.HEAPU8, game._IrvWasm_Progress(), layouts.progress)
       const { starts, ended } = watch.step(progress)
       sound.frame(watch.frame, game.HEAPU8)
+      const sounds = soundsPlaying(game.HEAPU8)
+      if (sounds.cries > 0) crying.add(watch.frame)
       for (const op of starts.filter((one) => keep.has(one))) {
         const start = pixels >> 1
         msAt.set(op, performance.now() - from)
@@ -108,7 +113,7 @@ export async function playMoments(
           frame: watch.frame,
           words: game.HEAPU16.slice(start, start + FRAME_WIDTH * FRAME_HEIGHT),
           parties: readParties(game, layouts.reads),
-          songs: songsPlaying(game.HEAPU8),
+          sounds,
         })
       }
       if (watch.frame % FRAME_LINE_EVERY === 0) {
@@ -128,5 +133,5 @@ export async function playMoments(
     if (!(error instanceof Stop)) throw new ModuleTrap(watch.frame, error)
   }
   if (watch.failure !== undefined) throw watch.failure
-  return { moments, msAt, readyMs, sound }
+  return { moments, msAt, readyMs, sound, crying }
 }

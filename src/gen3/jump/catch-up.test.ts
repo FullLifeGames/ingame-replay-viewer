@@ -13,15 +13,23 @@ const TURN: Instruction = { op: 'turn', number: 1 }
 
 type Ops = readonly Instruction[]
 
-/** The catch-up to turn 1 after a single's leads and `before`, with `after` still to play. */
+/** The wait for the last cry, which every catch-up has before its last line. */
+const WAIT: Ops = Array.from({ length: 2 }, () => ({ op: 'pause', wait: 'long', lead: 0 }))
+
+const withoutWait = (ops: Ops): Ops => ops.filter(({ op }) => op !== 'pause')
+
+/**
+ * The catch-up to turn 1 after a single's leads and `before`, with `after` still to play, and
+ * without its wait.
+ */
 function catchUpOf(before: Ops, after: Ops = []): Ops {
   const { stream, opening } = openAt(streamOf([...LEADS, ...before, TURN, ...after, END]), 1)
-  return stream.instructions.slice(0, opening)
+  return withoutWait(stream.instructions.slice(0, opening))
 }
 
 function catchUpInDouble(before: Ops): Ops {
   const { stream, opening } = openAt(doubleOf([...DOUBLE_LEADS, ...before, TURN, END]), 1)
-  return stream.instructions.slice(0, opening)
+  return withoutWait(stream.instructions.slice(0, opening))
 }
 
 const still = (user: 'near' | 'far', target: 'near' | 'far', name: string): Instruction => ({
@@ -93,7 +101,7 @@ describe('the entries of a catch-up', () => {
       ...[...back('near', 0), ...back('nearRight', 1), END],
     ])
     const { stream, opening } = openAt({ ...double, parties: { near: party, far: party } }, 1)
-    expect(stream.instructions.slice(0, opening)).toEqual([
+    expect(withoutWait(stream.instructions.slice(0, opening))).toEqual([
       ...[intro, sendOut('farRight', 1), sendOut('far'), sendOut('nearRight'), sendOut('near', 1)],
       ...[right, ...back('nearRight', 3), tera, ...back('near', 2)],
     ])
@@ -163,6 +171,15 @@ describe('the looks of a Pokémon on the field', () => {
       traced(false),
       attack(1, 'none'),
     ])
+  })
+})
+
+describe('the end of a catch-up', () => {
+  it('waits for the last cry, then prints the last line', () => {
+    const line: Instruction = { op: 'print', text: 'Go!' }
+    const { stream, opening } = openAt(streamOf([...LEADS, line, TURN, END]), 1)
+    const end: Ops = [...WAIT, { op: 'printWait', wait: 'none' }, line]
+    expect(stream.instructions.slice(0, opening)).toEqual([...leads, ...end])
   })
 })
 

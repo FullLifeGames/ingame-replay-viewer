@@ -48,6 +48,14 @@ function levelAt({ moments, sound }: Played, op: number): string {
   return (sound.seconds(frame, frame + SOUND_FRAMES - 1)[0] ?? 0).toFixed(4)
 }
 
+/** The frames that a cry of the opening sounds into the turn that starts with op `op`. */
+function cryInto({ moments, crying }: Played, op: number): number {
+  const from = moments.get(op)?.frame ?? 0
+  let frame = from
+  while (crying.has(frame)) frame++
+  return frame - from
+}
+
 function writePictures(name: string, turn: number, runs: Readonly<Record<string, Moments>>) {
   const frames = Object.entries(runs).flatMap(([run, moments]) => {
     const words = moments[1]?.words
@@ -90,7 +98,8 @@ async function playJump(jump: Plan.JumpPlan, bench: Bench): Promise<boolean> {
   const levels = `${levelAt(whole, at + 1)}>${levelAt(played, opening + 1)}`
   say(
     `${word}; ${String(opening)} ops, frame ${String(runs.jump[1]?.frame)}, ${String(ms)} ms ` +
-      `(module ${String(Math.round(played.readyMs))} ms), sound ${levels}` +
+      `(module ${String(Math.round(played.readyMs))} ms), sound ${levels}, ` +
+      `cry ${String(cryInto(whole, at + 1))}>${String(cryInto(played, opening + 1))} frames` +
       `; problems: ${verdict.problems.join(', ') || 'none'}` +
       `; notes: ${verdict.notes.join(', ') || 'none'}`,
   )

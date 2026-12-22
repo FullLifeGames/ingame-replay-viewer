@@ -70,6 +70,13 @@ function jumpAt(stream: Stream, whole: Uint8Array, at: number, known?: string): 
   }
 }
 
+/** The turns of the test replays whose picture parts, with the reason. */
+const KNOWN_IN_REPLAYS: Readonly<Record<string, ReadonlyMap<number, string>>> = {
+  '2720945002': new Map([
+    [13, 'the whole replay leaves Carbink 5 pixels up after an animation of turn 12'],
+  ]),
+}
+
 function handBattle(name: string): HandBattle | undefined {
   if (name === 'hand') return single()
   return name === 'hand-double' ? double() : undefined
@@ -86,7 +93,7 @@ function bytesOf(name: string): Uint8Array {
 /** The battle `name` with a jump to each of `turns`, or to every turn where none is given. */
 export function planBattle(name: string, turns: readonly number[]): BattlePlan {
   const whole = bytesOf(name)
-  const known = handBattle(name)?.known
+  const known = handBattle(name)?.known ?? KNOWN_IN_REPLAYS[name]
   const stream = decodeStream(whole)
   const all = stream.instructions.flatMap((one, at) =>
     one.op === 'turn' ? [{ turn: one.number, at }] : [],

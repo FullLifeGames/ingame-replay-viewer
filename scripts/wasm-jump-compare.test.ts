@@ -7,7 +7,7 @@ import {
   outcomeOf,
   type PartyMon,
   pixelsApart,
-  songsPlaying,
+  soundsPlaying,
   type TurnPlan,
 } from './wasm-jump-compare.ts'
 
@@ -23,7 +23,7 @@ const moment = (frame: number, change: Partial<Moment> = {}): Moment => ({
   frame,
   words: frameWith(),
   parties: { near: [MON, MON], far: [MON] },
-  songs: [7],
+  sounds: { cries: 0, songs: [7] },
   ...change,
 })
 
@@ -82,9 +82,35 @@ describe('a jump beside the whole replay', () => {
     })
   })
 
-  it('parts by a sound that plays in one run alone, as the low-HP beep', () => {
-    expect(verdict(jumpWith({ 1: { songs: [7, 9] } })).problems).toEqual(['sounds 7>7 9'])
-    expect(verdict(jumpWith({ 1: { songs: [] } })).problems).toEqual(['sounds 7>none'])
+  it('parts by a cry or a sound that the opening leaves behind', () => {
+    const cry = { sounds: { cries: 1, songs: [7] } }
+    expect(verdict(jumpWith({ 1: cry })).problems).toEqual(['a cry of the opening still sounds'])
+    const effect = { sounds: { cries: 0, songs: [7, 9] } }
+    expect(verdict(jumpWith({ 1: effect })).problems).toEqual(['sounds 9 of the opening'])
+  })
+
+  it('notes the low-HP beep of a near Pokémon in the red', () => {
+    const red = (hp: number, songs: number[]) => {
+      const parties = { near: [{ ...MON, hp }, MON], far: [MON] }
+      const start = [undefined, moment(100, { parties }), moment(160), moment(400)]
+      const jump = jumpWith({ 1: { parties, sounds: { cries: 0, songs } } })
+      return compareTurn(PLAN, start, jump)
+    }
+    expect(red(20, [9, 7])).toEqual({ problems: [], notes: ['the low-HP beep starts'] })
+    expect(red(21, [9, 7]).problems).toEqual(['sounds 9 of the opening'])
+    expect(red(20, [8, 9, 7]).problems).toEqual(['sounds 8 9 of the opening'])
+  })
+
+  it('notes what only the end of the turn before still plays', () => {
+    const start = [
+      undefined,
+      moment(100, { sounds: { cries: 1, songs: [8, 7] } }),
+      ...whole.slice(2),
+    ]
+    expect(compareTurn(PLAN, start, jumpWith())).toEqual({
+      problems: [],
+      notes: ["the last turn's cry has gone", "the last turn's sounds 8 have gone"],
+    })
   })
 
   it('parts where a run did not reach an op', () => {
@@ -108,8 +134,8 @@ describe('the outcome of a turn', () => {
   })
 })
 
-describe('the songs that play', () => {
-  it('are the headers of the players that run and do not pause', () => {
+describe('the sounds that play', () => {
+  it('are the cries of the first two players and the songs of the others that run', () => {
     const memory = new Uint8Array(0x03008000)
     const view = new DataView(memory.buffer)
     const put = (at: number, value: number) => {
@@ -126,10 +152,10 @@ describe('the songs that play', () => {
     player(0x2100, 0x222, 0x80000001, 0x2200)
     player(0x2200, 0x333, 0, 0x2300)
     player(0x2300, 0x444, 0x1, 0)
-    expect(songsPlaying(memory)).toEqual([0x111, 0x444])
+    expect(soundsPlaying(memory)).toEqual({ cries: 1, songs: [0x444] })
   })
 
   it('are none before the sound engine runs', () => {
-    expect(songsPlaying(new Uint8Array(16))).toEqual([])
+    expect(soundsPlaying(new Uint8Array(16))).toEqual({ cries: 0, songs: [] })
   })
 })
