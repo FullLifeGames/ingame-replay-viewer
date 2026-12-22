@@ -14,6 +14,7 @@ export const MOVES = {
   substitute: moveOf('Substitute').number,
   shedTail: moveOf('Shed Tail').number,
   batonPass: moveOf('Baton Pass').number,
+  allySwitch: moveOf('Ally Switch').number,
 } as const
 
 /** The bounds of a stage, as MIN_STAT_STAGE and MAX_STAT_STAGE keep it around the middle one. */
@@ -158,6 +159,24 @@ function chargeOrHit(state: BattleState, op: OpOf<'move'>): void {
   }
 }
 
+/**
+ * Ally Switch: the two allies change places inside the move's animation
+ * (AnimTask_AllySwitchDataSwap). All that a position holds goes with its Pokémon, a hidden picture
+ * among it, so a charge that names either position names the other. `lastMove` stays.
+ */
+function allySwitch({ places }: BattleState, user: BattlerPosition): void {
+  const other = partnerOf(user)
+  const [one, two] = [places[user], places[other]]
+  if (one === undefined || two === undefined) return
+  places[user] = two
+  places[other] = one
+  const moved = (at: BattlerPosition) => (at === user ? other : at === other ? user : at)
+  for (const { hidden } of Object.values(places)) {
+    if (hidden === undefined) continue
+    Object.assign(hidden, { user: moved(hidden.user), target: moved(hidden.target) })
+  }
+}
+
 function playMove(state: BattleState, op: OpOf<'move'>): void {
   const { user, target, move } = op
   const place = placeAt(state, user)
@@ -168,6 +187,7 @@ function playMove(state: BattleState, op: OpOf<'move'>): void {
   }
   if (move === MOVES.substitute || move === MOVES.shedTail) place.doll = true
   chargeOrHit(state, op)
+  if (move === MOVES.allySwitch) allySwitch(state, user)
 }
 
 type Effect<K extends Op> = (state: BattleState, op: OpOf<K>) => void

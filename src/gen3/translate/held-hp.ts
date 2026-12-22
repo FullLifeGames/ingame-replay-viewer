@@ -57,15 +57,6 @@ export class HeldHp {
     return stands ? place : slotAt(this.state, position, slot)
   }
 
-  /** The two positions, whose Pokémon Ally Switch changes. */
-  swap(a: BattlerPosition, b: BattlerPosition): void {
-    const { places } = this.state
-    const [one, other] = [places[a], places[b]]
-    if (one === undefined || other === undefined) return
-    places[a] = other
-    places[b] = one
-  }
-
   /** A Dynamax starts at `position`: the maximum it has now is the usual one. */
   keepUsual(position: BattlerPosition): void {
     const place = this.state.places[position]
