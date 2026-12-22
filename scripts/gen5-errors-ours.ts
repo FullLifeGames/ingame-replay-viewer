@@ -45,6 +45,11 @@ export const OUR_PARTS: OurParts = {
     'game-string.ts nameUnits String(i)',
     'game-string.ts nameUnits char',
   ],
+  "a simulated battle's style and seed, and the choice it sends to the simulator": [
+    'backend/bars-battle-testing.ts answer this.name',
+    'backend/bars-battle-testing.ts check this.answer(request, picks)',
+    'backend/bars-battle-testing.ts check this.name',
+  ],
   "a page that the log's lines fill": ['replay-plan.ts blockSteps print'],
   "what Showdown's request shows of a player's own Pokémon, and the EVs any Pokémon holds at most":
     [

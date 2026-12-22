@@ -180,6 +180,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/bars.ts STOPS':
     'the moves whose bar ServerDisplay_MoveFailMessage words by cause: no handler lists them',
   'src/gen5/backend/charge-lines.ts SKY_DROP': ONE_MOVE,
+  'src/gen5/backend/bars-battle-testing.ts isOwnUsed':
+    'Mimic, by its ID in the simulator, whose slot the writer leaves out',
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
   'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,
   'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
