@@ -12,11 +12,10 @@
 // stays as it was (checked by its hash). The guard sits in this process; the browser reaches the
 // two origins and the Showdown tab's socket alone. Frames go to the folder `--frames` names, never into
 // the tracked tree (ADR 0002). Exit 1 on any miss, a request off the machine or storage left.
-// `--room` asks the server for that battle room, `film` for the first one on a film set
-// (gen5-live-practice-options.ts); `--hide-disc` ticks the page's box for the film sets' disc. The
-// chance scenes (gen5-live-practice-watch.ts) are listed, not required.
+// `--room` asks the server for that battle room (gen5-live-practice-options.ts); `--hide-disc`
+// ticks the page's box for the film sets' disc. The chance scenes (gen5-live-practice-watch.ts) are listed, not required.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live-practice.ts [--frames <dir>] [--seed <n>]
-//        [--minutes 120] [--client stand-in|old|new] [--room <n>|film] [--hide-disc]
+//        [--minutes 120] [--client stand-in|old|new] [--room <n>] [--hide-disc]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -24,12 +23,15 @@ import { chromium, type Page } from '@playwright/test'
 import { runnerImport } from 'vite'
 
 import { openTabs } from '../e2e/live-tabs.ts'
-import { backgroundOf } from '../src/gen5/background.ts'
 import { DOUBLES_FORMAT } from '../src/web/practice/live-names.ts'
 import { playedOnLine, waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import { portsFor, showdownSetup, showdownTab } from './gen5-live-practice-driver.ts'
-import { type PracticeOptions, practiceOptions } from './gen5-live-practice-options.ts'
+import {
+  type PracticeOptions,
+  practiceOptions,
+  roomBackground,
+} from './gen5-live-practice-options.ts'
 import type * as Picks from './gen5-live-practice-picks.ts'
 import { playMenu } from './gen5-live-practice-scenes.ts'
 import {
@@ -225,7 +227,8 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
     const tabs = await openTabs(browser, script, setup.origins, options)
     const showdown = showdownTab(run.client, setup.origin, run.team, run.teamAt)
     const found = await showdown.findBattle(tabs, run.frames)
-    log(`the Showdown tab (${run.client}) is in ${found.room} on ${backgroundOf(found.room)}`)
+    const background = roomBackground(found.room, run.format)
+    log(`the Showdown tab (${run.client}) is in ${found.room} on ${background}`)
     let requests: RequestLog | undefined
     const p = await tabs.open(`${run.origin}/?live=1`, (tab) => {
       requests = watchPage(tab, run.origin)

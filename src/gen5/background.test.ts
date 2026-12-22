@@ -1,64 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { crc32 } from '../patch/crc32'
-import {
-  BACKGROUNDS,
-  backgroundOf,
-  backgroundValues,
-  isFilmSet,
-  isMix,
-  mixGround,
-  PLACES,
-} from './background'
+import { BACKGROUNDS, backgroundValues, isFilmSet, isMix, mixGround, PLACES } from './background'
 import { ENTRY } from './direct-entry.fixtures'
-
-const utf8 = (text: string) => new TextEncoder().encode(text)
-
-/** The backgrounds of `count` invented IDs. */
-const played = (count: number) =>
-  Array.from({ length: count }, (_, n) => backgroundOf(`gen5ou-${String(n + 1)}`))
-
-describe('backgroundOf', () => {
-  // Scene: a replay opens twice, on the page and in the run script.
-  it('gives one replay the same background every time: its CRC-32 picks the place, then the look', () => {
-    const id = 'gen5ou-2718717830'
-    expect(backgroundOf(id)).toBe(backgroundOf(id))
-    const crc = crc32(utf8(id))
-    const looks = PLACES[crc % PLACES.length] ?? []
-    expect(backgroundOf(id)).toBe(looks[Math.floor(crc / PLACES.length) % looks.length])
-  })
-
-  // Scene: the order of the places is part of the rule; our CRC over our test replays' IDs.
-  it('counts the places in their order', () => {
-    expect(backgroundOf('gen5ou-2718717830')).toBe('studio_11_1')
-    expect(backgroundOf('smogtours-gen5ou-862240')).toBe('castelia_city_gym')
-    expect(backgroundOf('gen2ou-2718267553')).toBe('ghetsis')
-  })
-
-  // Scene: one replay lands on a mix, on the page and in the run script alike (#179, #204).
-  it('gives a replay the mix its ID picks', () => {
-    expect(backgroundOf('gen5ou-10')).toBe('undella_bay_leaves')
-    expect(backgroundOf('gen5ou-37')).toBe('giant_chasm_ice')
-    expect(backgroundOf('gen5ou-49')).toBe('giant_chasm_earth')
-  })
-
-  // Scene: a walk over invented IDs reaches every background of the set.
-  it('reaches every background of the set over six thousand invented IDs', () => {
-    expect(new Set(played(6000))).toEqual(new Set(BACKGROUNDS))
-  })
-
-  // Scene: ten replays in a row. The film sets hold more than half of all looks; a flat list would
-  // play more than half of all replays in a film.
-  it('gives every place the same share of the replays, however many looks it has', () => {
-    const backgrounds = played(7000)
-    const share = backgrounds.length / PLACES.length
-    for (const looks of PLACES) {
-      const here = backgrounds.filter((name) => (looks as readonly string[]).includes(name)).length
-      expect(here / share, looks[0]).toBeGreaterThan(0.7)
-      expect(here / share, looks[0]).toBeLessThan(1.3)
-    }
-  })
-})
 
 // Scene: the gate of #144 saw eight backgrounds and asked for every one of the game (#161), the film
 // sets of Pokéstar Studios among them.

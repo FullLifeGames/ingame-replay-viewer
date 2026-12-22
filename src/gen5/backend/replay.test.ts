@@ -108,12 +108,14 @@ describe('a Gen 5 replay from a battle script', () => {
     expect(avatars('wattson-gen3', '#custom')).toBe('TRAINER_CLASS_YOUNGSTER')
   })
 
-  // Scene: a replay plays on the background its ID gives (#144), and numbers that lack that zone
-  // stop the build by its name.
-  it('carries the background of its ID, and fails by name on numbers without that zone', () => {
-    const zone = backgroundOf('gen5ou-2718717830')
+  // Scene: a replay plays on the background its format and ID give (#144, #222), and numbers that
+  // lack that zone stop the build by its name.
+  it('carries the background of its format and ID, and fails by name on numbers without it', () => {
+    const zone = backgroundOf(SUN_RAIN, 'gen5ou-2718717830')
     expect(buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830').background).toBe(zone)
-    expect(buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2').background).toBe(backgroundOf('gen5ou-2'))
+    expect(buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2').background).toBe(
+      backgroundOf(SUN_RAIN, 'gen5ou-2'),
+    )
     const others = Object.fromEntries(
       Object.entries(NUMBERS.entry.backgrounds).filter(([name]) => name !== zone),
     )

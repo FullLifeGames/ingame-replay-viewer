@@ -68,10 +68,11 @@ describe('livePlayer before the battle', () => {
   })
 })
 
-// Scene: the visitor ticked "Hide the pale disc"; the battle's room lands on a film set (#182).
+// Scene: the visitor ticked "Hide the pale disc"; the battle's room lands on a film set, which a
+// Custom Game can give (#182, #222).
 it('asks the entry for the disc as the option stands at the start', async () => {
   const numbers: Bw2Numbers = { ...NUMBERS, stage: STAGE }
-  const film = 'battle-gen5customgame-3'
+  const film = 'battle-gen5customgame-2'
   const entryOf = async (disc: 'hidden' | 'shown') =>
     names((await enteringPage(numbers, film, ADDRESSES, { disc: () => disc })).plans[0])
   expect(await entryOf('hidden')).toContain('until stage')

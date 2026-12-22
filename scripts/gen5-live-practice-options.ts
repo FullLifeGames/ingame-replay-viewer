@@ -1,12 +1,17 @@
 // The practice run's options (#178, #196, #199): the frames' folder, the seed, the minutes, the
-// Showdown tab's client, the battle's format, the battle room and the page's disc box. `--room` takes a number, or `film` for
-// the first room from 1 whose ID gives a film set of Pokéstar Studios, so a run lands on a known
-// background: the Gen 5 page picks it from the battle room's ID (src/gen5/background.ts).
+// Showdown tab's client, the battle's format, the battle room and the page's disc box. `--room`
+// takes the room's number, so a run lands on a known background: the Gen 5 page picks it from the
+// battle's format and the room's ID (src/gen5/background.ts).
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { backgroundOf, type BackgroundName, isFilmSet } from '../src/gen5/background.ts'
-import { DOUBLES_FORMAT, PRACTICE_FORMAT } from '../src/web/practice/live-names.ts'
+import { backgroundOf, type BackgroundName } from '../src/gen5/background.ts'
+import {
+  DOUBLES_FORMAT,
+  FORMAT_LABELS,
+  PRACTICE_FORMAT,
+  type PRACTICE_FORMATS,
+} from '../src/web/practice/live-names.ts'
 import { type ClientChoice, parseClient } from './gen5-live-practice-driver.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -17,29 +22,20 @@ export interface PracticeRoom {
   readonly background: BackgroundName
 }
 
-/** The highest room `film` looks at; the first film set comes far below it. */
-const FILM_LIMIT = 1_000
+type PracticeFormat = (typeof PRACTICE_FORMATS)[number]
 
-const roomAt = (n: number, format: string): PracticeRoom => {
-  const id = `battle-${format}-${String(n)}`
-  return { n, id, background: backgroundOf(id) }
-}
+/** The background the Gen 5 page shows in the room `id`, a battle of `format`. */
+export const roomBackground = (id: string, format: PracticeFormat): BackgroundName =>
+  backgroundOf({ format: FORMAT_LABELS[format] }, id)
 
-/** The room `value` names in `format`: a whole number from 1, or `film`. Throws on any other. */
-export function roomOf(value: string, format: string): PracticeRoom {
-  if (value === 'film') {
-    for (let n = 1; n <= FILM_LIMIT; n += 1) {
-      const room = roomAt(n, format)
-      if (isFilmSet(room.background)) return room
-    }
-  }
+/** The room `value` names in `format`: a whole number from 1. Throws on any other. */
+export function roomOf(value: string, format: PracticeFormat): PracticeRoom {
   const n = /^\d+$/.test(value) ? Number(value) : 0
   if (n < 1) {
-    throw new RangeError(
-      `gen5-live-practice: --room takes film or a whole number from 1, not "${value}"`,
-    )
+    throw new RangeError(`gen5-live-practice: --room takes a whole number from 1, not "${value}"`)
   }
-  return roomAt(n, format)
+  const id = `battle-${format}-${String(n)}`
+  return { n, id, background: roomBackground(id, format) }
 }
 
 /** The formats Black 2's practice run plays: Gen 5 OU and its Doubles OU (#199). */

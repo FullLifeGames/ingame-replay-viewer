@@ -1,6 +1,7 @@
 // A Showdown replay's ID: the shape the viewer takes from a link or a saved file (#56), the
-// longest one it takes, and the password part that ends a private replay's ID, which a public
-// report leaves out (#59).
+// longest one it takes, the password part that ends a private replay's ID, which a public
+// report leaves out (#59), and the number by which both games pick a background (#219, #222).
+import { crc32 } from '../patch/crc32.ts'
 
 /** Showdown's replay IDs: lowercase words joined by single hyphens, as gen3ou-1234567890. */
 const REPLAY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -29,4 +30,10 @@ export function isReplayId(text: string): boolean {
 /** `text`, an ID or a link as typed, with every private replay's password part cut out. */
 export function withoutPassword(text: string): string {
   return text.replace(PASSWORD_PART, '$1')
+}
+
+/** The number of a replay's ID: the CRC-32 of its UTF-8 without a private replay's password part,
+ * so both forms of the ID give one number. */
+export function idNumber(id: string): number {
+  return crc32(new TextEncoder().encode(withoutPassword(id)))
 }
