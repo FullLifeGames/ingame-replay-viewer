@@ -8,8 +8,13 @@ import { DOUBLES_REPLAYS, EXAMPLE_REPLAYS, FIRST_REPLAY, TEST_REPLAYS } from './
  * last spec here reads them from its JSON. */
 const CENSUS_LABEL: unknown = expect.stringMatching(/^Gen 5 OU: .+ vs .+ \(996006\)$/)
 
+/** The label of the Gen 5 random battle of #221, whose players' names stay out of the specs too. */
+const RANDOM_LABEL: unknown = expect.stringMatching(
+  /^Gen 5 Random Battle: .+ vs .+ \(2732505880\)$/,
+)
+
 describe('TEST_REPLAYS', () => {
-  it('lists the twenty-eight singles, 994052 first', () => {
+  it('lists the twenty-nine singles, 994052 first', () => {
     expect(FIRST_REPLAY).toBe('smogtours-gen3ou-994052')
     expect(TEST_REPLAYS.map(({ id }) => id)).toEqual([
       'smogtours-gen3ou-994052',
@@ -19,6 +24,7 @@ describe('TEST_REPLAYS', () => {
       'gen3randombattle-2717609379',
       'gen4ou-2719079523',
       'gen5ou-2718717830',
+      'gen5randombattle-2732505880',
       'gen6ou-2719620803',
       'gen7ou-2720097353',
       'gen7ou-2721145220',
@@ -88,6 +94,7 @@ describe('the labels of the example replays', () => {
       'Gen 3 Random Battle: NewbiePlsForgiveMe vs joltylocks (2717609379)',
       'Gen 4 OU: beanstockg vs Model Magneton (2719079523)',
       'Gen 5 OU: isolatedstar vs abc2158 (2718717830)',
+      RANDOM_LABEL,
       'Gen 6 OU: Johnald714 vs primary trout (2719620803)',
       'Gen 7 OU: SMLT3YEX Fireworks vs smlt3yex epic (2720097353)',
       'Gen 7 OU: SMLT3YEX Mwoon vs SMLT3YEX arkos (2721145220)',

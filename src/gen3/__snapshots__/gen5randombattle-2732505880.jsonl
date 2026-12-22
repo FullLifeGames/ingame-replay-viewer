@@ -1,0 +1,364 @@
+{"length":5209,"crc32":"ce38dfc8","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"PacificOceanBlue","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"8eu3jr","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":635,"maxHp":272,"level":78,"gender":"female","shiny":false,"nickname":"Hydreigon"},{"species":110,"maxHp":263,"level":90,"gender":"female","shiny":false,"nickname":"Weezing"},{"species":344,"maxHp":243,"level":86,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":573,"maxHp":254,"level":81,"gender":"female","shiny":false,"nickname":"Cinccino"},{"species":317,"maxHp":333,"level":92,"gender":"female","shiny":false,"nickname":"Swalot"},null],"far":[{"species":478,"maxHp":240,"level":79,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":584,"maxHp":268,"level":88,"gender":"female","shiny":false,"nickname":"Vanilluxe"},{"species":369,"maxHp":312,"level":86,"gender":"female","shiny":false,"nickname":"Relicanth"},{"species":145,"maxHp":265,"level":77,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":547,"maxHp":249,"level":88,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":99,"maxHp":243,"level":89,"gender":"male","shiny":false,"nickname":"Kingler"}]}}
+{"line":16,"op":"intro"}
+{"line":16,"op":"print","text":"You are challenged by 8eu3jr!"}
+{"line":18,"op":"print","text":"8eu3jr sent out Froslass!"}
+{"line":18,"op":"sendOut","side":"far","slot":0,"hp":240,"status":"none"}
+{"line":17,"op":"print","text":"Go! Hydreigon!"}
+{"line":17,"op":"sendOut","side":"near","slot":0,"hp":272,"status":"none"}
+{"line":19,"op":"turn","number":1}
+{"line":22,"op":"print","text":"The opposing Froslass used Taunt!"}
+{"line":22,"op":"move","user":"far","target":"near","move":269,"animTurn":0}
+{"line":23,"op":"print","text":"Hydreigon fell for the taunt!"}
+{"line":24,"op":"print","text":"Hydreigon used Dark Pulse!"}
+{"line":24,"op":"move","user":"near","target":"far","move":399,"animTurn":0}
+{"line":27,"op":"hit","side":"far","effectiveness":"super"}
+{"line":27,"op":"hp","side":"far","hp":1}
+{"line":26,"op":"itemPopUp","side":"far","item":481}
+{"line":26,"op":"anim","side":"far","anim":"hangedOn"}
+{"line":26,"op":"print","text":"The opposing Froslass hung on using its Focus Sash!"}
+{"line":26,"op":"item","side":"far","slot":0,"item":0}
+{"line":27,"op":"print","text":"It's super effective!"}
+{"line":28,"op":"hp","side":"near","hp":245}
+{"line":28,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
+{"line":31,"op":"turn","number":2}
+{"line":34,"op":"print","text":"The opposing Froslass used Spikes!"}
+{"line":34,"op":"move","user":"far","target":"near","move":191,"animTurn":0}
+{"line":35,"op":"print","text":"Spikes were scattered on the ground all around your side!"}
+{"line":36,"op":"print","text":"Hydreigon used Dark Pulse!"}
+{"line":36,"op":"move","user":"near","target":"far","move":399,"animTurn":0}
+{"line":38,"op":"hit","side":"far","effectiveness":"super"}
+{"line":38,"op":"hp","side":"far","hp":0}
+{"line":38,"op":"print","text":"It's super effective!"}
+{"line":39,"op":"ability","side":"far","ability":130,"show":true}
+{"line":39,"op":"print","text":"Hydreigon's Dark Pulse was disabled!"}
+{"line":39,"op":"ability","side":"far","ability":130,"show":false}
+{"line":40,"op":"faint","side":"far"}
+{"line":40,"op":"print","text":"The opposing Froslass fainted!"}
+{"line":41,"op":"hp","side":"near","hp":218}
+{"line":41,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
+{"line":46,"op":"print","text":"8eu3jr sent out Vanilluxe!"}
+{"line":46,"op":"switchIn","side":"far","slot":1,"hp":268,"status":"none"}
+{"line":47,"op":"turn","number":3}
+{"line":50,"op":"print","text":"Hydreigon used Fire Blast!"}
+{"line":50,"op":"move","user":"near","target":"far","move":126,"animTurn":0}
+{"line":53,"op":"hit","side":"far","effectiveness":"super"}
+{"line":53,"op":"hp","side":"far","hp":0}
+{"line":53,"op":"print","text":"A critical hit!"}
+{"line":53,"op":"print","text":"It's super effective!"}
+{"line":54,"op":"faint","side":"far"}
+{"line":54,"op":"print","text":"The opposing Vanilluxe fainted!"}
+{"line":55,"op":"hp","side":"near","hp":191}
+{"line":55,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
+{"line":57,"op":"print","text":"Hydreigon's Taunt wore off!"}
+{"line":61,"op":"print","text":"8eu3jr sent out Relicanth!"}
+{"line":61,"op":"switchIn","side":"far","slot":2,"hp":312,"status":"none"}
+{"line":62,"op":"turn","number":4}
+{"line":65,"op":"print","text":"Hydreigon used Draco Meteor!"}
+{"line":65,"op":"move","user":"near","target":"far","move":434,"animTurn":0}
+{"line":66,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":66,"op":"hp","side":"far","hp":74}
+{"line":67,"op":"stat","side":"near","stat":"spa","stages":-2,"arrows":"one"}
+{"line":67,"op":"print","text":"Hydreigon's Sp. Atk harshly fell!"}
+{"line":68,"op":"hp","side":"near","hp":164}
+{"line":68,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
+{"line":69,"op":"print","text":"The opposing Relicanth used Head Smash!"}
+{"line":70,"op":"print","text":"Hydreigon avoided the attack!"}
+{"line":72,"op":"itemPopUp","side":"far","item":472}
+{"line":72,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":72,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":72,"op":"hp","side":"far","hp":93}
+{"line":74,"op":"turn","number":5}
+{"line":77,"op":"print","text":"8eu3jr withdrew Relicanth!"}
+{"line":77,"op":"withdraw","side":"far"}
+{"line":77,"op":"print","text":"8eu3jr sent out Zapdos!"}
+{"line":77,"op":"switchIn","side":"far","slot":3,"hp":265,"status":"none"}
+{"line":78,"op":"ability","side":"far","ability":46,"show":true}
+{"line":78,"op":"print","text":"The opposing Zapdos is exerting its pressure!"}
+{"line":78,"op":"ability","side":"far","ability":46,"show":false}
+{"line":79,"op":"print","text":"Hydreigon used Draco Meteor!"}
+{"line":79,"op":"move","user":"near","target":"far","move":434,"animTurn":0}
+{"line":80,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":80,"op":"hp","side":"far","hp":148}
+{"line":81,"op":"stat","side":"near","stat":"spa","stages":-2,"arrows":"one"}
+{"line":81,"op":"print","text":"Hydreigon's Sp. Atk harshly fell!"}
+{"line":82,"op":"hp","side":"near","hp":137}
+{"line":82,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
+{"line":84,"op":"itemPopUp","side":"far","item":472}
+{"line":84,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":84,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":84,"op":"hp","side":"far","hp":164}
+{"line":85,"op":"print","text":"Hydreigon's move is no longer disabled!"}
+{"line":87,"op":"turn","number":6}
+{"line":90,"op":"print","text":"Hydreigon, come back!"}
+{"line":90,"op":"withdraw","side":"near"}
+{"line":90,"op":"print","text":"Go! Weezing!"}
+{"line":90,"op":"switchIn","side":"near","slot":1,"hp":263,"status":"none"}
+{"line":91,"op":"print","text":"The opposing Zapdos used Substitute!"}
+{"line":91,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
+{"line":92,"op":"volatile","side":"far","volatile":"substitute","on":true}
+{"line":93,"op":"hp","side":"far","hp":98}
+{"line":92,"op":"print","text":"The opposing Zapdos put in a substitute!"}
+{"line":95,"op":"itemPopUp","side":"far","item":472}
+{"line":95,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":95,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":95,"op":"hp","side":"far","hp":114}
+{"line":97,"op":"turn","number":7}
+{"line":101,"op":"print","text":"The opposing Zapdos used Thunderbolt!"}
+{"line":101,"op":"move","user":"far","target":"near","move":85,"animTurn":0}
+{"line":102,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":102,"op":"hp","side":"near","hp":143}
+{"line":103,"op":"print","text":"Weezing used Sludge Bomb!"}
+{"line":103,"op":"move","user":"near","target":"far","move":188,"animTurn":0}
+{"line":104,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":104,"op":"print","text":"The substitute took damage for the opposing Zapdos!"}
+{"line":104,"op":"anim","side":"far","anim":"substituteFade"}
+{"line":104,"op":"print","text":"The opposing Zapdos's substitute faded!"}
+{"line":104,"op":"volatile","side":"far","volatile":"substitute","on":false}
+{"line":106,"op":"itemPopUp","side":"far","item":472}
+{"line":106,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":106,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":106,"op":"hp","side":"far","hp":130}
+{"line":107,"op":"itemPopUp","side":"near","item":487}
+{"line":107,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":107,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":107,"op":"hp","side":"near","hp":159}
+{"line":109,"op":"turn","number":8}
+{"line":112,"op":"print","text":"8eu3jr withdrew Zapdos!"}
+{"line":112,"op":"withdraw","side":"far"}
+{"line":112,"op":"print","text":"8eu3jr sent out Relicanth!"}
+{"line":112,"op":"switchIn","side":"far","slot":2,"hp":93,"status":"none"}
+{"line":113,"op":"print","text":"Weezing, come back!"}
+{"line":113,"op":"withdraw","side":"near"}
+{"line":113,"op":"print","text":"Go! Claydol!"}
+{"line":113,"op":"switchIn","side":"near","slot":2,"hp":243,"status":"none"}
+{"line":115,"op":"itemPopUp","side":"far","item":472}
+{"line":115,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":115,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":115,"op":"hp","side":"far","hp":112}
+{"line":117,"op":"turn","number":9}
+{"line":120,"op":"print","text":"Claydol used Earthquake!"}
+{"line":120,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":122,"op":"hit","side":"far","effectiveness":"super"}
+{"line":122,"op":"hp","side":"far","hp":0}
+{"line":122,"op":"print","text":"It's super effective!"}
+{"line":123,"op":"faint","side":"far"}
+{"line":123,"op":"print","text":"The opposing Relicanth fainted!"}
+{"line":128,"op":"print","text":"8eu3jr sent out Whimsicott!"}
+{"line":128,"op":"switchIn","side":"far","slot":4,"hp":249,"status":"none"}
+{"line":129,"op":"turn","number":10}
+{"line":132,"op":"print","text":"The opposing Whimsicott used Encore!"}
+{"line":132,"op":"move","user":"far","target":"near","move":227,"animTurn":0}
+{"line":133,"op":"print","text":"Claydol must do an encore!"}
+{"line":134,"op":"print","text":"Claydol used Earthquake!"}
+{"line":134,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
+{"line":136,"op":"hit","side":"far","effectiveness":"resisted"}
+{"line":136,"op":"hp","side":"far","hp":204}
+{"line":136,"op":"print","text":"It's not very effective…"}
+{"line":138,"op":"itemPopUp","side":"far","item":472}
+{"line":138,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":138,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":138,"op":"hp","side":"far","hp":219}
+{"line":140,"op":"turn","number":11}
+{"line":143,"op":"print","text":"Claydol, come back!"}
+{"line":143,"op":"withdraw","side":"near"}
+{"line":143,"op":"print","text":"Go! Cinccino!"}
+{"line":143,"op":"switchIn","side":"near","slot":3,"hp":254,"status":"none"}
+{"line":144,"op":"hp","side":"near","hp":223}
+{"line":144,"op":"print","text":"Cinccino was hurt by the spikes!"}
+{"line":145,"op":"print","text":"The opposing Whimsicott used Toxic!"}
+{"line":146,"op":"print","text":"Cinccino avoided the attack!"}
+{"line":148,"op":"itemPopUp","side":"far","item":472}
+{"line":148,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":148,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":148,"op":"hp","side":"far","hp":234}
+{"line":150,"op":"turn","number":12}
+{"line":153,"op":"print","text":"The opposing Whimsicott used Giga Drain!"}
+{"line":153,"op":"move","user":"far","target":"near","move":202,"animTurn":0}
+{"line":154,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":154,"op":"hp","side":"near","hp":127}
+{"line":155,"op":"hp","side":"far","hp":249}
+{"line":155,"op":"print","text":"Cinccino had its energy drained!"}
+{"line":156,"op":"print","text":"Cinccino used U-turn!"}
+{"line":156,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
+{"line":158,"op":"hit","side":"far","effectiveness":"super"}
+{"line":158,"op":"hp","side":"far","hp":109}
+{"line":158,"op":"print","text":"It's super effective!"}
+{"line":161,"op":"withdraw","side":"near"}
+{"line":161,"op":"print","text":"Go! Swalot!"}
+{"line":161,"op":"switchIn","side":"near","slot":4,"hp":333,"status":"none"}
+{"line":162,"op":"hp","side":"near","hp":292}
+{"line":162,"op":"print","text":"Swalot was hurt by the spikes!"}
+{"line":164,"op":"itemPopUp","side":"far","item":472}
+{"line":164,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":164,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":164,"op":"hp","side":"far","hp":124}
+{"line":165,"op":"itemPopUp","side":"near","item":487}
+{"line":165,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":165,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":165,"op":"hp","side":"near","hp":312}
+{"line":167,"op":"turn","number":13}
+{"line":170,"op":"print","text":"The opposing Whimsicott used Giga Drain!"}
+{"line":170,"op":"move","user":"far","target":"near","move":202,"animTurn":0}
+{"line":172,"op":"hit","side":"near","effectiveness":"resisted"}
+{"line":172,"op":"hp","side":"near","hp":279}
+{"line":172,"op":"print","text":"It's not very effective…"}
+{"line":173,"op":"ability","side":"near","ability":64,"show":true}
+{"line":173,"op":"hp","side":"far","hp":107}
+{"line":173,"op":"print","text":"The opposing Whimsicott was hurt by Swalot's Liquid Ooze!"}
+{"line":173,"op":"ability","side":"near","ability":64,"show":false}
+{"line":174,"op":"print","text":"Swalot used Ice Beam!"}
+{"line":174,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
+{"line":176,"op":"hit","side":"far","effectiveness":"super"}
+{"line":176,"op":"hp","side":"far","hp":0}
+{"line":176,"op":"print","text":"It's super effective!"}
+{"line":177,"op":"faint","side":"far"}
+{"line":177,"op":"print","text":"The opposing Whimsicott fainted!"}
+{"line":179,"op":"itemPopUp","side":"near","item":487}
+{"line":179,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":179,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":179,"op":"hp","side":"near","hp":299}
+{"line":183,"op":"print","text":"8eu3jr sent out Kingler!"}
+{"line":183,"op":"switchIn","side":"far","slot":5,"hp":243,"status":"none"}
+{"line":184,"op":"turn","number":14}
+{"line":187,"op":"print","text":"The opposing Kingler used Swords Dance!"}
+{"line":187,"op":"move","user":"far","target":"far","move":14,"animTurn":0}
+{"line":188,"op":"stat","side":"far","stat":"atk","stages":2,"arrows":"one"}
+{"line":188,"op":"print","text":"The opposing Kingler's Attack rose sharply!"}
+{"line":189,"op":"print","text":"Swalot used Sludge Bomb!"}
+{"line":189,"op":"move","user":"near","target":"far","move":188,"animTurn":0}
+{"line":190,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":190,"op":"hp","side":"far","hp":111}
+{"line":192,"op":"itemPopUp","side":"near","item":487}
+{"line":192,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":192,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":192,"op":"hp","side":"near","hp":319}
+{"line":194,"op":"turn","number":15}
+{"line":197,"op":"print","text":"The opposing Kingler used Crabhammer!"}
+{"line":197,"op":"move","user":"far","target":"near","move":152,"animTurn":0}
+{"line":198,"op":"hit","side":"near","effectiveness":"normal"}
+{"line":198,"op":"hp","side":"near","hp":0}
+{"line":199,"op":"faint","side":"near"}
+{"line":199,"op":"print","text":"Swalot fainted!"}
+{"line":200,"op":"hp","side":"far","hp":87}
+{"line":200,"op":"print","text":"The opposing Kingler was hurt by the Life Orb!"}
+{"line":205,"op":"print","text":"Go! Cinccino!"}
+{"line":205,"op":"switchIn","side":"near","slot":3,"hp":127,"status":"none"}
+{"line":206,"op":"hp","side":"near","hp":96}
+{"line":206,"op":"print","text":"Cinccino was hurt by the spikes!"}
+{"line":207,"op":"turn","number":16}
+{"line":210,"op":"print","text":"Cinccino used Bullet Seed!"}
+{"line":210,"op":"move","user":"near","target":"far","move":331,"animTurn":0}
+{"line":212,"op":"hit","side":"far","effectiveness":"super"}
+{"line":212,"op":"hp","side":"far","hp":47}
+{"line":214,"op":"flushTextBox"}
+{"line":214,"op":"move","user":"near","target":"far","move":331,"animTurn":0}
+{"line":214,"op":"hit","side":"far","effectiveness":"super"}
+{"line":214,"op":"hp","side":"far","hp":7}
+{"line":216,"op":"flushTextBox"}
+{"line":216,"op":"move","user":"near","target":"far","move":331,"animTurn":0}
+{"line":216,"op":"hit","side":"far","effectiveness":"super"}
+{"line":216,"op":"hp","side":"far","hp":0}
+{"line":217,"op":"faint","side":"far"}
+{"line":217,"op":"print","text":"The opposing Kingler fainted!"}
+{"line":218,"op":"print","text":"It's super effective!"}
+{"line":218,"op":"print","text":"The Pokémon was hit 3 times!"}
+{"line":223,"op":"print","text":"8eu3jr sent out Zapdos!"}
+{"line":223,"op":"switchIn","side":"far","slot":3,"hp":130,"status":"none"}
+{"line":224,"op":"ability","side":"far","ability":46,"show":true}
+{"line":224,"op":"print","text":"The opposing Zapdos is exerting its pressure!"}
+{"line":224,"op":"ability","side":"far","ability":46,"show":false}
+{"line":225,"op":"turn","number":17}
+{"line":228,"op":"print","text":"Cinccino, come back!"}
+{"line":228,"op":"withdraw","side":"near"}
+{"line":228,"op":"print","text":"Go! Claydol!"}
+{"line":228,"op":"switchIn","side":"near","slot":2,"hp":243,"status":"none"}
+{"line":229,"op":"print","text":"The opposing Zapdos used Roost!"}
+{"line":229,"op":"move","user":"far","target":"far","move":355,"animTurn":0}
+{"line":230,"op":"hp","side":"far","hp":263}
+{"line":230,"op":"print","text":"The opposing Zapdos's HP was restored."}
+{"line":233,"op":"itemPopUp","side":"far","item":472}
+{"line":233,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":233,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":233,"op":"hp","side":"far","hp":265}
+{"line":235,"op":"turn","number":18}
+{"line":238,"op":"print","text":"The opposing Zapdos used Substitute!"}
+{"line":238,"op":"move","user":"far","target":"far","move":164,"animTurn":0}
+{"line":239,"op":"volatile","side":"far","volatile":"substitute","on":true}
+{"line":240,"op":"hp","side":"far","hp":199}
+{"line":239,"op":"print","text":"The opposing Zapdos put in a substitute!"}
+{"line":241,"op":"print","text":"Claydol used Ice Beam!"}
+{"line":241,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
+{"line":243,"op":"hit","side":"far","effectiveness":"super"}
+{"line":243,"op":"print","text":"The substitute took damage for the opposing Zapdos!"}
+{"line":243,"op":"anim","side":"far","anim":"substituteFade"}
+{"line":243,"op":"print","text":"The opposing Zapdos's substitute faded!"}
+{"line":243,"op":"volatile","side":"far","volatile":"substitute","on":false}
+{"line":243,"op":"print","text":"It's super effective!"}
+{"line":245,"op":"itemPopUp","side":"far","item":472}
+{"line":245,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":245,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":245,"op":"hp","side":"far","hp":215}
+{"line":247,"op":"turn","number":19}
+{"line":250,"op":"print","text":"The opposing Zapdos used Hidden Power!"}
+{"line":250,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
+{"line":252,"op":"hit","side":"near","effectiveness":"super"}
+{"line":252,"op":"hp","side":"near","hp":163}
+{"line":252,"op":"print","text":"It's super effective!"}
+{"line":253,"op":"print","text":"Claydol used Ice Beam!"}
+{"line":253,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
+{"line":255,"op":"hit","side":"far","effectiveness":"super"}
+{"line":255,"op":"hp","side":"far","hp":87}
+{"line":255,"op":"print","text":"It's super effective!"}
+{"line":257,"op":"itemPopUp","side":"far","item":472}
+{"line":257,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":257,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":257,"op":"hp","side":"far","hp":103}
+{"line":258,"op":"itemPopUp","side":"near","item":472}
+{"line":258,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":258,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":258,"op":"hp","side":"near","hp":178}
+{"line":260,"op":"turn","number":20}
+{"line":263,"op":"print","text":"The opposing Zapdos used Roost!"}
+{"line":263,"op":"move","user":"far","target":"far","move":355,"animTurn":0}
+{"line":264,"op":"hp","side":"far","hp":236}
+{"line":264,"op":"print","text":"The opposing Zapdos's HP was restored."}
+{"line":266,"op":"print","text":"Claydol used Ice Beam!"}
+{"line":266,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
+{"line":267,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":267,"op":"hp","side":"far","hp":179}
+{"line":269,"op":"itemPopUp","side":"far","item":472}
+{"line":269,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":269,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":269,"op":"hp","side":"far","hp":195}
+{"line":270,"op":"itemPopUp","side":"near","item":472}
+{"line":270,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":270,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":270,"op":"hp","side":"near","hp":193}
+{"line":272,"op":"turn","number":21}
+{"line":275,"op":"print","text":"The opposing Zapdos used Hidden Power!"}
+{"line":275,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
+{"line":277,"op":"hit","side":"near","effectiveness":"super"}
+{"line":277,"op":"hp","side":"near","hp":117}
+{"line":277,"op":"print","text":"It's super effective!"}
+{"line":278,"op":"print","text":"Claydol used Toxic!"}
+{"line":278,"op":"move","user":"near","target":"far","move":92,"animTurn":0}
+{"line":279,"op":"anim","side":"far","anim":"statusPsn"}
+{"line":279,"op":"print","text":"The opposing Zapdos was badly poisoned!"}
+{"line":279,"op":"status","side":"far","slot":3,"status":"tox"}
+{"line":281,"op":"itemPopUp","side":"far","item":472}
+{"line":281,"op":"anim","side":"far","anim":"heldItemEffect"}
+{"line":281,"op":"anim","side":"far","anim":"simpleHeal"}
+{"line":281,"op":"hp","side":"far","hp":211}
+{"line":282,"op":"itemPopUp","side":"near","item":472}
+{"line":282,"op":"anim","side":"near","anim":"heldItemEffect"}
+{"line":282,"op":"anim","side":"near","anim":"simpleHeal"}
+{"line":282,"op":"hp","side":"near","hp":132}
+{"line":283,"op":"print","text":"The opposing Zapdos was hurt by its poisoning!"}
+{"line":283,"op":"anim","side":"far","anim":"statusPsn"}
+{"line":283,"op":"hp","side":"far","hp":195}
+{"line":285,"op":"turn","number":22}
+{"line":286,"op":"print","text":"8eu3jr forfeited."}
+{"line":288,"op":"print","text":"PacificOceanBlue won the battle!"}
+{"line":288,"op":"end","outcome":"nearWon"}
+{"line":4,"fallback":"avatar","detail":"no back picture in the game matches \"dawn-gen4pt\""}
+{"line":5,"fallback":"avatar","detail":"no front picture in the game matches \"lyra\""}

@@ -7,6 +7,7 @@ import { DOUBLES_REPLAYS, REPLAYS, replayScript, scriptOf } from './testing'
 /** The test replays whose log carries real HP (#218). */
 const EXACT = [
   'gen3randombattle-2717609379',
+  'gen5randombattle-2732505880',
   'gen8randombattle-2720945002',
   'gen9randombattle-2719775756',
   'gen9randombattle-2719812975',

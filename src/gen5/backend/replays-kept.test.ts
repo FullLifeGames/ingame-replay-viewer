@@ -20,6 +20,7 @@ const KEPT: Readonly<Record<string, number>> = {
   'gen3randombattle-2717609379': 128460634,
   'gen4ou-2719079523': 4163702522,
   'gen5ou-2718717830': 468830283,
+  'gen5randombattle-2732505880': 2911722981,
   'smogtours-gen1ou-995161': 1971794840,
   'smogtours-gen2ou-993907': 3845493930,
   'smogtours-gen3ou-994052': 1966467428,
@@ -40,7 +41,7 @@ function crcOf(id: string): number {
 }
 
 describe('the test replays of Gen 1 to 5', () => {
-  // Building the sixteen takes about a second alone; the limit stands far above it under load.
+  // Building the seventeen takes about a second alone; the limit stands far above it under load.
   it(
     'play the blocks, the parties and the fallbacks they played before live play',
     { timeout: 30_000 },
