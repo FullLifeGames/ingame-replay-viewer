@@ -4,7 +4,7 @@
 // rule goes by side, since a log saved from a player's client holds real numbers for that player's
 // side alone.
 import type { BattleScript, ScriptEvent } from './events'
-import { HP_SCALE } from './hp-scale'
+import { HP_SCALE } from './hp-scale.ts'
 import type { Side } from './types'
 
 const PERCENT_SCALES: ReadonlySet<number> = new Set([HP_SCALE, 48])
