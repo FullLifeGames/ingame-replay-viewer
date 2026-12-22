@@ -1,18 +1,15 @@
 // The sequences of the conditions that Black 2's menu bars (#226): Torment, Disable, Heal Block and
-// Imprison as they start, the ends of the first three, a Mental Herb that ends Torment or Disable,
-// and the line of a move that Disable, Heal Block, Imprison or Gravity stops (Torment has none).
+// Imprison as they start, the ends of the first three (mental-herb.ts holds the herb), and the line of a move that Disable, Heal Block, Imprison or Gravity stops (Torment has none).
 // Each stands in the order pokebw2's src/battle/btl_server_flow.c and the handlers put it into the
 // queue. Gravity's start and end are a field effect's (field-effects.ts); the end of Imprison, which
 // the log never writes, is its user's leaving (traps.ts). Pure: every number of the game comes in
 // from build/gen5/bw2.json.
-import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_BAR_LINES as LINES } from './bar-lines.ts'
 import { conditionOp, type EffectScene, inPopup, message, type Sequences } from './effect-scene.ts'
-import { itemGone } from './held-item.ts'
-import { sameRef } from './hits.ts'
 import type { Gen5Line } from './lines.ts'
-import { effectId, gen5Item, gen5Move } from './names.ts'
+import { herbGone, herbUsed } from './mental-herb.ts'
+import { effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { unsealed } from './seals.ts'
 import { type Counted, cureBeforeEnd } from './turn-check.ts'
@@ -93,18 +90,6 @@ const ENDS = new Map<string | undefined, BarEnd>([
   ['healblock', { line: LINES.healBlockEnded, condition: 'CONDITION_HEAL_BLOCK' }],
 ])
 
-/** The herb that ends Torment and Disable, by @pkmn's Gen 5 item ID. */
-const MENTAL_HERB = 'mentalherb'
-
-/** Whether `end` is the end of a condition that a Mental Herb cures here, of the Pokémon whose herb
- * `item` is. */
-function isHerbCure(item: ScriptEvent | undefined, end: ScriptEvent | undefined): boolean {
-  if (item?.kind !== 'itemEnd' || end?.kind !== 'effectEnd') return false
-  if (effectId('item', item.item) !== MENTAL_HERB || item.cause !== undefined) return false
-  const id = effectId('move', end.effect.name)
-  return (id === 'torment' || id === 'disable') && sameRef(item.who, end.who)
-}
-
 /** The cure's command before an end's line: Torment has no count, so the client's condition goes
  * by the cure alone (turn-check.ts holds the counted ones). */
 function cured(scene: EffectScene, monId: number, { condition }: BarEnd): ServerCommand[] {
@@ -121,20 +106,11 @@ function barEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
   const monId = scene.state.inPlace(event.who)?.monId
   if (end === undefined || monId === undefined) return undefined
   if (event.silent === true) return []
-  const item = scene.events[scene.at - 1]
-  const herb = item?.kind === 'itemEnd' && isHerbCure(item, event) ? item.item : undefined
   return [
     ...cured(scene, monId, end),
     message(scene, end.line, [monId]),
-    ...(herb === undefined ? [] : itemGone(scene, monId, gen5Item(herb))),
+    ...herbGone(scene, event, monId),
   ]
-}
-
-/** ServerControl_UseHeldItem for the Mental Herb whose cure the next line is. */
-function herbUsed(scene: EffectScene, event: EventOf<'itemEnd'>) {
-  const who = scene.state.inPlace(event.who)
-  if (who === undefined || !isHerbCure(event, scene.events[scene.at + 1])) return undefined
-  return [{ command: 'SC_USE_HELD_ITEM', args: [who.monId] }]
 }
 
 /** The line of a move that a bar stops, by @pkmn's Gen 5 move ID of the reason

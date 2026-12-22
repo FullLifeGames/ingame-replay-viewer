@@ -12,6 +12,7 @@ import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { conditionOp, type EffectScene, message, type Sequences } from './effect-scene.ts'
 import { faintPokemon, isDestinyBondTaking, isPerishEnd } from './faints.ts'
 import { sameRef } from './hits.ts'
+import { herbGone } from './mental-herb.ts'
 import { causeId, effectId, gen5Move } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { trapMove } from './traps.ts'
@@ -150,7 +151,11 @@ function encoreOrTauntEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
   const end = COUNT_ENDS.get(effectId('move', event.effect.name))
   const who = scene.state.inPlace(event.who)
   if (end === undefined || who === undefined || event.silent === true) return undefined
-  return [...cureBeforeEnd(scene, who.monId, end.condition), message(scene, end.line, [who.monId])]
+  return [
+    ...cureBeforeEnd(scene, who.monId, end.condition),
+    message(scene, end.line, [who.monId]),
+    ...herbGone(scene, event, who.monId),
+  ]
 }
 
 /** A move that Taunt stops (ServerDisplay_MoveFailMessage's case for the taunt): the line with the

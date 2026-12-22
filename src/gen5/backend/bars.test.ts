@@ -4,6 +4,7 @@ import { DOUBLES_NEXT, doublesScriptOf } from '../../script/testing.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { GEN5_BAR_LINES } from './bar-lines.ts'
+import { GEN5_EFFECT_LINES } from './effect-lines.ts'
 import { cmd, constant, effectScript, FIRST } from './effect-testing.ts'
 import { gone, said, singlePlayed, used } from './hit-item-testing.ts'
 import { writeScript } from './moves.ts'
@@ -19,10 +20,14 @@ const ZAPDOS = 11
 const TORMENT = constant('CONDITION_TORMENT')
 const DISABLE = constant('CONDITION_DISABLE')
 const HEAL_BLOCK = constant('CONDITION_HEAL_BLOCK')
+const TAUNT = constant('CONDITION_TAUNT')
+const ENCORE = constant('CONDITION_ENCORE')
 const { torment, disable, healBlock, imprison } = NUMBERS.effects.moveConditions
 
 const line = (name: keyof typeof GEN5_BAR_LINES, ...args: number[]) =>
   said(GEN5_BAR_LINES[name], ...args)
+const conditionLine = (name: 'tauntWoreOff' | 'encoreEnded', monId: number) =>
+  said(GEN5_EFFECT_LINES[name], monId)
 const set = (monId: number, condition: number, value: number): ServerCommand =>
   cmd('SC_OP_SET_CONDITION', monId, condition, value)
 const cure = (monId: number, condition: number): ServerCommand =>
@@ -242,12 +247,34 @@ describe('a Mental Herb', () => {
   it.each([
     ['Torment', 'Torment', 'tormentEnded', TORMENT],
     ['Disable|Earthquake', 'Disable', 'disableEnded', DISABLE],
+    ['move: Heal Block', 'move: Heal Block', 'healBlockEnded', HEAL_BLOCK],
   ] as const)('Mental Herb ends %s at once: use, cure, line', (start, end, name, held) => {
     const lines = [`|-start|${DUG}|${start}`, herb, `|-end|${DUG}|${end}`]
     expect(single(1, ...lines)).toEqual([used(DUGTRIO)])
     expect(single(2, ...lines)).toEqual([
       cure(DUGTRIO, held),
       line(name, DUGTRIO),
+      ...gone(DUGTRIO, 'Mental Herb'),
+    ])
+  })
+
+  // Encore's and Taunt's lines stand with the other conditions' (conditions.ts). Their starts
+  // follow a move, as the log has them.
+  it.each([
+    ['Taunt', 'move: Taunt', 'tauntWoreOff', TAUNT],
+    ['Encore', 'Encore', 'encoreEnded', ENCORE],
+  ] as const)('Mental Herb ends %s at once: use, cure, line', (move, effect, name, held) => {
+    const lines = [
+      `|move|${DUG}|Earthquake|${TTAR}`,
+      `|move|${TTAR}|${move}|${DUG}`,
+      `|-start|${DUG}|${effect}`,
+      herb,
+      `|-end|${DUG}|${effect}`,
+    ]
+    expect(single(3, ...lines)).toEqual([used(DUGTRIO)])
+    expect(single(4, ...lines)).toEqual([
+      cure(DUGTRIO, held),
+      conditionLine(name, DUGTRIO),
       ...gone(DUGTRIO, 'Mental Herb'),
     ])
   })
