@@ -280,6 +280,40 @@ describe('a Mental Herb', () => {
   })
 })
 
+// Scene: Dugtrio bides. Its turn's action is the wait or the release, which the log writes by no
+// move line, and a Disable or an Encore that lands after it counts a turn more.
+describe('a turn spent on Bide', () => {
+  const BIDE = gen5Move('Bide')
+  const begun = [`|move|${DUG}|Bide|${DUG}`, `|-start|${DUG}|move: Bide`, ...TURN]
+  const released = [`|-end|${DUG}|move: Bide`, `|-damage|${TTAR}|80/100`]
+  const after = (action: readonly string[]) => [
+    ...begun,
+    ...action,
+    `|move|${TTAR}|Disable|${DUG}`,
+    `|-start|${DUG}|Disable|Bide`,
+  ]
+
+  it.each([
+    ['waits', [`|-activate|${DUG}|move: Bide`], disable.acted],
+    ['releases', released, disable.acted],
+    ['has its Bide dropped without a word', [`|-end|${DUG}|move: Bide|[silent]`], 0],
+  ])('counts for Disable where Dugtrio %s', (_, action, longer) => {
+    const lines = after(action)
+    const value = disable.base + longer + disable.perMove * BIDE
+    expect(single(lines.length - 1, ...lines)).toContainEqual(set(DUGTRIO, DISABLE, value))
+  })
+
+  it.each([
+    ['waits', [`|-activate|${DUG}|move: Bide`]],
+    ['releases', released],
+  ])('counts for Encore where Dugtrio %s', (_, action) => {
+    const lines = [...begun, ...action, `|move|${TTAR}|Encore|${DUG}`, `|-start|${DUG}|Encore`]
+    const { encore } = NUMBERS.effects.moveConditions
+    const value = encore.base + encore.acted + encore.perMove * BIDE
+    expect(single(lines.length - 1, ...lines)).toContainEqual(set(DUGTRIO, ENCORE, value))
+  })
+})
+
 // Scene: Dugtrio picks a move that one of the bars stops, in the turn the bar landed.
 describe('a move barred in the turn', () => {
   it.each([

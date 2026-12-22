@@ -48,10 +48,19 @@ export const isOf = ({ names }: Pick<Stay, 'names'>, ref: PokemonRef): boolean =
 const isSelected = (stay: Stay, event: ScriptEvent): event is EventOf<'move'> =>
   event.kind === 'move' && isOf(stay, event.user) && !isCalledMove(event)
 
+/** Whether `event` is the line of a turn that a Pokémon of `stay` spends on its Bide, waiting or
+ * releasing it, which has no move line. The silent end that drops a Bide is none. */
+function isBideTurn(stay: Stay, event: ScriptEvent): boolean {
+  if (event.kind !== 'effectActivate' && event.kind !== 'effectEnd') return false
+  if (event.kind === 'effectEnd' && event.silent === true) return false
+  if (event.who === undefined || !isOf(stay, event.who)) return false
+  return effectId('move', event.effect.name) === 'bide'
+}
+
 /** Whether `event` took the action of the turn from the Pokémon of `stay`: a move it selected, one
- * it could not use, or its hit on itself in confusion. */
+ * it could not use, a turn of its Bide, or its hit on itself in confusion. */
 function isAction(stay: Stay, event: ScriptEvent): boolean {
-  if (isSelected(stay, event)) return true
+  if (isSelected(stay, event) || isBideTurn(stay, event)) return true
   const hurt = event.kind === 'damage' && conditionCauseId(event.cause) === 'confusion'
   return (hurt || event.kind === 'cant') && isOf(stay, event.who)
 }
