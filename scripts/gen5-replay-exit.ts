@@ -1,6 +1,6 @@
 // The run script's verdict (#110): an earlier run's marks file, read or refused; the marks of this
 // run against a hash still pending and against the earlier run's; and the exit code, 0 only for a
-// finished run whose parties and marks agree. Pure: scripts/gen5-replay.ts reads and writes the
+// finished run whose parties, HP and marks agree. Pure: scripts/gen5-replay.ts reads and writes the
 // files and logs the lines.
 import type { RunReport } from '../src/gen5/hook.ts'
 import { compareMarks, pendingMarks, type RunMark } from './gen5-replay-marks.ts'
@@ -31,11 +31,12 @@ export function marksVerdict(
   return { agree: pending.length === 0 && equal, lines: [...lines, ...compared] }
 }
 
-/** The run's exit code: 0 for a finished run whose parties and marks agree, 1 otherwise. */
+/** The run's exit code: 0 for a finished run whose parties, HP and marks agree, 1 otherwise. */
 export function runExit(run: {
   readonly status: RunReport['status']
   readonly party: boolean
+  readonly hp: boolean
   readonly marks: boolean
 }): 0 | 1 {
-  return run.status === 'done' && run.party && run.marks ? 0 : 1
+  return run.status === 'done' && run.party && run.hp && run.marks ? 0 : 1
 }

@@ -26,7 +26,7 @@ export type PartyStart = Record<
   }
 >
 
-const slotName = (side: Side, slot: number) => `${side}.slot${String(slot)}`
+export const slotName = (side: Side, slot: number) => `${side}.slot${String(slot)}`
 
 /** One ref per party slot of each client: the slot's pointer, then a hop to the mon ID of the
  * BattleMonCore it points at, one byte. */
@@ -47,7 +47,7 @@ export function partyRefs(
 }
 
 /** A mark's values (`name=0x…`, one per ref that led somewhere) by name. */
-function valuesOf(values: string): Map<string, number> {
+export function valuesOf(values: string): Map<string, number> {
   const pairs = values
     .split(' ')
     .filter((part) => part.includes('='))
