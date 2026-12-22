@@ -9,15 +9,7 @@
 import { dumpPicks } from '../dump-pick'
 import { environmentProblem, startsModuleWorkers } from '../environment'
 import { fetchJson } from '../fetch'
-import {
-  createReplayChoice,
-  PICK_DUMP,
-  PICK_REPLAY,
-  type ReplayChoice,
-  type ReplayPlace,
-  type ReplaySummary,
-  SessionError,
-} from '../replay-choice'
+import { createReplayChoice, type ReplaySummary } from '../replay-choice'
 import { wireReplayFile, wireReplays } from '../replay-view'
 import {
   BUILDING_LINE,
@@ -27,55 +19,20 @@ import {
   progressHidden,
   progressLine,
   READY_LINE,
-  runningLine,
   type StatusLine,
 } from '../status'
 import { environmentLine, type PlayingGame } from '../visitor'
-import { AudioOpener, type Sound } from './audio-opener'
+import { AudioOpener } from './audio-opener'
 import { FRAME_HEIGHT, FRAME_WIDTH } from './frame'
 import { readFrame } from './frame-swap'
-import {
-  isOver,
-  type KeyPress,
-  pauseButton,
-  soundForNewRun,
-  soundForPress,
-  spaceToggles,
-  togglePause,
-} from './pause'
+import { isOver, type KeyPress, pauseButton, spaceToggles, togglePause } from './pause'
 import { grant, readStatus, type Speed } from './protocol'
-import {
-  type Built,
-  buildModule,
-  hookStatus,
-  type Picked,
-  reachEnd,
-  type Run,
-  openAudioContext,
-  startRun,
-  stopRun,
-  watchRun,
-} from './run'
+import { createPlays, type NamedRun } from './plays'
+import { buildModule, hookStatus, openAudioContext, reachEnd, stopRun } from './run'
 import { Runs } from './runs'
 import { changeSpeed as changeRunSpeed } from './speed-change'
 import { pressStart } from './start-press'
 import { findWasmView, type WasmView } from './view'
-
-/**
- * A pick with the summary the list shows for it and the place it came from, which a failed run
- * reports (S5-11); the hook's own stream has neither.
- */
-type ListedPick = Picked & { readonly summary?: ReplaySummary; readonly place?: ReplayPlace }
-
-/**
- * A run with the replay label of the replay it plays, for the status lines, its summary, and its
- * stream's length for the progress line. The hook's own stream has no summary: its id labels it.
- */
-type NamedRun = Run & {
-  readonly label: string
-  readonly summary: ReplaySummary | undefined
-  readonly streamBytes: number
-}
 
 /** The animation-frame loop: grants the run its frames, draws the newest and shows the progress. */
 function drawLoop(view: WasmView, runs: Runs<NamedRun>, changeSpeed: (speed: Speed) => void): void {
@@ -136,51 +93,9 @@ function toggleCurrent(
   )
 }
 
-/** The newest pick's stream with its replay's id: what the list under the game describes. */
-async function pickedStream(choice: ReplayChoice): Promise<ListedPick | undefined> {
-  const chosen = await choice.chosen()
-  return chosen === undefined
-    ? undefined
-    : { id: chosen.summary.id, stream: chosen.bytes, summary: chosen.summary, place: chosen.place }
-}
-
-/** What a run's beginning touches of the page: its view, its runs and its sound. */
-interface Viewing {
-  readonly view: WasmView
-  readonly runs: Runs<NamedRun>
-  readonly audio: AudioOpener
-}
-
-/** Begins the run of `chosen` in place of the current one, which it stops. */
-function beginRun(
-  { view, runs, audio }: Viewing,
-  module: Built,
-  chosen: ListedPick,
-  sound: Sound,
-): NamedRun {
-  const { id, summary, place } = chosen
-  const run = Object.assign(startRun(module, chosen, view.speed(), sound), {
-    label: summary?.label ?? id,
-    summary,
-    streamBytes: chosen.stream.length,
-  })
-  watchRun(run, (failure) => {
-    if (runs.current !== run) return
-    view.failure(failure, place)
-    // A pick during the run showed its own counts under the run's; the stop gives them up (#200).
-    view.showRun(run)
-  })
-  runs.replace(run)
-  view.showRun(run)
-  // A refused resume here shows no line: the Start's own line follows at once (S5-16).
-  void soundForNewRun(run, audio)
-  return run
-}
-
 /** The page's state and its actions; the view's events call them. */
 function createViewer(view: WasmView) {
   const dumps = dumpPicks(buildModule)
-  let last: ListedPick | undefined
   const choice = createReplayChoice(fetchJson)
   const runs = new Runs<NamedRun>(stopRun)
   const audio = new AudioOpener(openAudioContext)
@@ -191,28 +106,7 @@ function createViewer(view: WasmView) {
     changeRunSpeed(run.control, run.clock, speed, performance.now())
   }
   drawLoop(view, runs, changeSpeed)
-
-  const play = async (
-    stream?: ListedPick,
-    built = dumps.get(),
-  ): Promise<StatusLine | undefined> => {
-    const ticket = runs.nextPlay()
-    const picked = stream ?? pickedStream(choice)
-    // Before the context resumes, a paused run's sound leaves the speakers (R39).
-    const press = soundForPress(runs, ticket, audio)
-    try {
-      const [module, chosen, sound] = await Promise.all([built, picked, press.sound])
-      if (module === undefined) throw new SessionError(PICK_DUMP)
-      if (chosen === undefined) throw new SessionError(PICK_REPLAY)
-      // A later Start or Restart came while this one waited; that one runs.
-      if (!runs.isNewest(ticket)) return undefined
-      last = chosen
-      const run = beginRun({ view, runs, audio }, module, chosen, sound)
-      return runningLine(run, run)
-    } finally {
-      void press.settle()
-    }
-  }
+  const plays = createPlays({ view, runs, audio, choice, dumps })
 
   return {
     // The build starts at the pick, so a Start during the read waits for it too. A run that
@@ -229,13 +123,7 @@ function createViewer(view: WasmView) {
     loadFile: choice.loadFile,
     /** A failed pick says that this game plays on (#69). */
     playing: () => playingGame(runs.current),
-    play,
-    /**
-     * The stream that ran last, from its start; the picked replay when none ran yet, with the
-     * newest pick, as Start. A wrong file picked since a run leaves the dump that passed to it, as
-     * on the mGBA page (#165).
-     */
-    restart: () => play(last, dumps.forRestart(last !== undefined)),
+    ...plays,
     changeSpeed,
     /** Pauses or plays the current run; the sound's call runs inside the caller's event. */
     togglePause: () => toggleCurrent(runs, audio, view.shownReplay()),
@@ -282,14 +170,15 @@ function wirePause(viewer: Viewer, view: WasmView): void {
 }
 
 /**
- * Runs a press on Start or Restart. Once its run begins and the focus still sits on the button, or
- * on no element since Start was disabled during the wait, the focus moves to Pause, so Space
- * pauses the run instead of starting it over (S5-17).
+ * Runs a press on Start or Restart, or on "Watch from the other side" while the game starts over.
+ * Once its run begins and the focus still sits on the button, or on no element since Start was
+ * disabled during the wait, the focus moves to Pause, so Space pauses the run instead of starting
+ * it over (S5-17).
  */
 function playFrom(
   view: WasmView,
   button: HTMLButtonElement,
-  play: () => Promise<StatusLine | undefined>,
+  play: () => Promise<string | StatusLine | undefined>,
 ): void {
   const held = document.activeElement === button
   act(view, async () => {
@@ -315,6 +204,11 @@ function wire(viewer: Viewer, view: WasmView): void {
   })
   view.restart.addEventListener('click', () => {
     playFrom(view, view.restart, () => viewer.restart())
+  })
+  view.flip.addEventListener('click', () => {
+    // A run that starts again takes the focus to Pause, as after Start (S5-17).
+    if (viewer.flipStarts()) playFrom(view, view.flip, viewer.flip)
+    else act(view, viewer.flip)
   })
   wirePause(viewer, view)
   view.onSpeed((speed) => {

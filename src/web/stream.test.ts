@@ -52,6 +52,21 @@ describe('streamOfLoaded', () => {
   })
 })
 
+describe('a replay stream from the other side', () => {
+  const replay = readReplay(replay994052)
+
+  it('turns the stream and the names round for player 2', () => {
+    const flipped = streamOfLoaded(replay, 'p2')
+    expect(flipped.near).toBe('p2')
+    expect(flipped.stream.bytes).toEqual(buildGen3Stream(buildBattleScript(replay.log, 'p2')).bytes)
+    expect(flipped.players).toEqual({ near: 'xXEricXx', far: 'A Welcome Guest' })
+  })
+
+  it('stands on the side of player 1 unless the caller names player 2', () => {
+    expect(streamOfLoaded(replay).near).toBe('p1')
+  })
+})
+
 describe('the players of a replay stream', () => {
   const withLog = (log: string) => streamOfLoaded({ ...readReplay(replay994052), log })
 

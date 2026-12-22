@@ -52,7 +52,7 @@ describe('the full flow', () => {
     const { session, runs } = world()
     expect(await session.pickDump(BASE_FILE)).toEqual({ romSha1: DESCRIPTION.romSha1 })
     await session.pickTestReplay(REPLAY_994052)
-    expect(await session.start()).toEqual({
+    expect(await session.start()).toMatchObject({
       id: 'smogtours-gen3ou-994052',
       label: 'Gen 3 OU: A Welcome Guest vs xXEricXx (994052)',
     })
@@ -79,6 +79,7 @@ describe('the full flow', () => {
       rows,
       counts: notShownCounts(rows),
       players,
+      near: 'p1',
     })
     expect(rows.length).toBeGreaterThan(0)
   })

@@ -11,6 +11,7 @@ import {
   failed,
   PICK_DUMP,
   PICK_REPLAY,
+  type ReplayChoice,
   type ReplaySummary,
   SessionError,
   step,
@@ -38,12 +39,6 @@ export interface DumpSummary {
   readonly romSha1: string
 }
 
-interface StartSummary {
-  readonly id: string
-  /** The replay label the line names the replay by (#90). */
-  readonly label: string
-}
-
 /**
  * The page's actions. A pick resolves to `undefined` when a newer pick of its kind replaced it,
  * and the newest pick of each kind is what the next Start runs. A replay pick that fails leaves
@@ -55,7 +50,14 @@ export interface Session {
   pickTestReplay(replay: TestReplay): Promise<ReplaySummary | undefined>
   /** A replay ID or a link to replay.pokemonshowdown.com. */
   loadReplay(input: string): Promise<ReplaySummary | undefined>
-  start(): Promise<StartSummary>
+  /** The newest pick with the player `near` on the near side (#215). */
+  readonly seeFrom: ReplayChoice['seeFrom']
+  /** Whether a pick is on its way, so that a change of side changes nothing. */
+  readonly picking: ReplayChoice['picking']
+  /** The pick a Start takes, once it arrived. */
+  readonly chosen: ReplayChoice['chosen']
+  /** Runs the pick and resolves with the summary of the replay it played. */
+  start(): Promise<ReplaySummary>
   restart(): void
   /**
    * The game the emulator runs, which a failed pick names (#69): the last Start's replay, until the
@@ -118,7 +120,7 @@ export function createSession(deps: SessionDeps): Session {
   }
   const dumps = dumpPicks(patched)
 
-  const start = async (): Promise<StartSummary> => {
+  const start = async (): Promise<ReplaySummary> => {
     const [dump, chosen] = await Promise.all([dumps.get(), replays.chosen()])
     if (dump === undefined) throw new SessionError(PICK_DUMP)
     if (chosen === undefined) throw new SessionError(PICK_REPLAY)
@@ -131,9 +133,8 @@ export function createSession(deps: SessionDeps): Session {
     await step('Could not start the emulator', () => {
       running.run(rom)
     })
-    const { id, label } = chosen.summary
-    playing = label
-    return { id, label }
+    playing = chosen.summary.label
+    return chosen.summary
   }
 
   return {
@@ -143,6 +144,9 @@ export function createSession(deps: SessionDeps): Session {
     },
     pickTestReplay: replays.pickTestReplay,
     loadReplay: replays.loadReplay,
+    seeFrom: replays.seeFrom,
+    picking: replays.picking,
+    chosen: replays.chosen,
     start,
     playing: () => (playing === undefined ? undefined : { replay: playing, tellsEnd: false }),
     dumpReady: dumps.ready,

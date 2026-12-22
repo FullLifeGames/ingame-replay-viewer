@@ -138,7 +138,10 @@ export function findReplayView(
   const testReplay = element(page, 'test-replay', HTMLSelectElement)
   let held = testReplay.selectedIndex
   let shown: ReplaySummary | undefined
+  // Rests until a replay is shown (#215).
+  const flip = element(page, 'flip', HTMLButtonElement)
   return {
+    flip,
     testReplay,
     replayForm: element(page, 'replay-form', HTMLFormElement),
     replayInput: element(page, 'replay-input', HTMLInputElement),
@@ -158,6 +161,7 @@ export function findReplayView(
       fill(element(page, 'not-shown-counts', HTMLUListElement), summary.counts.map(countText))
       fillRows(element(page, 'not-shown-rows', HTMLUListElement), summary.rows)
       shown = summary
+      flip.disabled = false
     },
     /** The replay the list shows: the newest pick that did not fail. */
     shownReplay: (): ReplaySummary | undefined => shown,

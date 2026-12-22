@@ -3,7 +3,7 @@ import type { KeyObject } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { answerLogin, LOGIN_BODY_LIMIT, serveLogin, signedAssertion } from './live-login.ts'
 import type { LoginRequest } from './live-login.ts'
@@ -11,6 +11,16 @@ import { SIGN_IN_ALGORITHM } from './live-server.ts'
 
 const run = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const other = generateKeyPairSync('rsa', { modulusLength: 2048 })
+
+/** The clock of these specs, a millisecond before a second's edge: the date in an assertion holds
+ * whole seconds, so a running clock can read a second more than the date just signed. */
+const NOW = 1_800_000_000_999
+beforeAll(() => {
+  vi.setSystemTime(NOW)
+})
+afterAll(() => {
+  vi.useRealTimers()
+})
 
 const SET_COOKIE = 'irv-showdown-name=ash; Path=/; HttpOnly; SameSite=Strict'
 const CLEAR_COOKIE = 'irv-showdown-name=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict'
@@ -30,21 +40,14 @@ function opened(assertion: string, key: KeyObject = run.publicKey) {
   const [challenge, id, userType, date, host, ...rest] = data.split(',')
   const pem = key.export({ type: 'spki', format: 'pem' })
   const verifies = createVerify(SIGN_IN_ALGORITHM).update(data).verify(pem, signature, 'hex')
-  return {
-    challenge,
-    id,
-    userType,
-    host,
-    rest,
-    verifies,
-    age: Math.abs(Number(date) - Date.now() / 1000),
-  }
+  return { challenge, id, userType, date, host, rest, verifies }
 }
 
 const forAsh = (challenge: string) => ({
   challenge,
   id: 'ash',
   userType: '2',
+  date: '1800000000',
   host: 'localhost',
   rest: [],
   verifies: true,
@@ -53,9 +56,7 @@ const forAsh = (challenge: string) => ({
 describe('the signed assertion', () => {
   it('verifies with the public half and names the challenge, the ID, type 2, now and the host', () => {
     const assertion = signedAssertion('0a1b2c3d', 'Ash', run.privateKey)
-    const { age, ...fields } = opened(assertion)
-    expect(fields).toEqual(forAsh('0a1b2c3d'))
-    expect(age).toBeLessThan(1)
+    expect(opened(assertion)).toEqual(forAsh('0a1b2c3d'))
     expect(opened(assertion, other.publicKey).verifies).toBe(false)
   })
 })
@@ -85,9 +86,7 @@ describe('the login stand-in’s acts', () => {
         loggedin: false,
         username: 'ash',
       })
-      const { age, ...fields } = opened(json.assertion ?? '')
-      expect(fields).toEqual(forAsh(challenge))
-      expect(age).toBeLessThan(1)
+      expect(opened(json.assertion ?? '')).toEqual(forAsh(challenge))
     }
   })
 
@@ -96,9 +95,7 @@ describe('the login stand-in’s acts', () => {
     const answer = answerLogin(request, run.privateKey)
     expect(answer.status).toBe(200)
     expect(answer.headers).toEqual({ ...TEXT, 'set-cookie': SET_COOKIE })
-    const { age, ...fields } = opened(answer.body)
-    expect(fields).toEqual(forAsh('0a1b2c3d'))
-    expect(age).toBeLessThan(1)
+    expect(opened(answer.body)).toEqual(forAsh('0a1b2c3d'))
   })
 
   it('keeps the typed name in the cookie when its ID is the posted one', () => {

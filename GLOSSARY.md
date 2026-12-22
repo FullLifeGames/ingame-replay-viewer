@@ -57,7 +57,7 @@ _Avoid_: hack, mod
 ## Presentation
 
 **Near side**:
-The replay side drawn at the bottom of the screen, with back sprites. In a replay that is player 1's side, in live play the player's own.
+The replay side drawn at the bottom of the screen, with back sprites. In a replay that is player 1's side, or player 2's when the replay is watched from there, as after a link with `?p2`; in live play the player's own.
 _Avoid_: player side, own side
 
 **Far side**:
@@ -219,7 +219,7 @@ How the pages name a replay: its format, its players and the number its replay I
 _Avoid_: replay name, title
 
 **Panel**:
-The lines above the game on the viewer: the two players' names by side and the turn the game has reached.
+The lines above the game on the viewer: the two players' names by side, each with the player's rating when the log's intro gives one, and the turn the game has reached.
 _Avoid_: HUD, scoreboard
 
 **Team list**:

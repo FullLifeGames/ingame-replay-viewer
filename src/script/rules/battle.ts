@@ -8,6 +8,13 @@ import type { Rules } from './index'
 
 const SIDES: readonly Side[] = ['near', 'far']
 
+/** The rating of a player line: a plain whole number above 0, or none. */
+function ratingOf(field: string | number | undefined): number | undefined {
+  const text = String(field ?? '')
+  const rating = Number(text)
+  return /^[1-9]\d*$/.test(text) && Number.isSafeInteger(rating) ? rating : undefined
+}
+
 export const BATTLE_RULES = {
   '|player|': {
     arity: 4,
@@ -18,6 +25,7 @@ export const BATTLE_RULES = {
         throw new ScriptError(line, 'a player line without a name reached its rule')
       }
       const [, player, name, avatar, rating] = args
+      const whole = ratingOf(rating)
       return [
         {
           kind: 'player',
@@ -25,7 +33,7 @@ export const BATTLE_RULES = {
           side: sideOf(battle, player, line),
           name,
           ...(avatar ? { avatar } : {}),
-          ...(rating ? { rating: numberOf(rating, line) } : {}),
+          ...(whole === undefined ? {} : { rating: whole }),
         },
       ]
     },

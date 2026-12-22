@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ABILITY_SEQUENCES } from './abilities.ts'
+import { ABILITY_STATUS_SEQUENCES } from './ability-status.ts'
 import { ABSORB_SEQUENCES } from './absorb.ts'
 import type { Sequences } from './effect-scene.ts'
 import { effectWrites, effectWritesBy, writtenAt } from './effect-testing.ts'
@@ -17,6 +18,12 @@ type Case = readonly [string, readonly string[], number, Sequences]
 
 const CASES: readonly Case[] = [
   ['a status by a move', ['|-status|p1a: Dugtrio|brn'], 0, STATUS_SEQUENCES],
+  [
+    'a status by an ability',
+    ['|-status|p1a: Dugtrio|par|[from] ability: Static|[of] p2a: Tyranitar'],
+    0,
+    ABILITY_STATUS_SEQUENCES,
+  ],
   ['poison damage', ['|-damage|p1a: Dugtrio|88/100 psn|[from] psn'], 0, STATUS_SEQUENCES],
   ['a paralysed turn', ['|cant|p1a: Dugtrio|par'], 0, STATUS_SEQUENCES],
   [
@@ -113,10 +120,6 @@ describe('effectCommands', () => {
   // D13: a cause no module copies has no sequence, and the writer lists it as unplayed (#110 D8).
   it.each([
     ["Black Sludge's damage", '|-damage|p2a: Tyranitar|88/100|[from] item: Black Sludge'],
-    [
-      'a status by an ability',
-      '|-status|p1a: Dugtrio|par|[from] ability: Static|[of] p2a: Tyranitar',
-    ],
     ['Toxic Spikes', '|-sidestart|p2: Bob|move: Toxic Spikes'],
     ['a critical hit on its own', '|-crit|p1a: Dugtrio'],
   ])('gives no commands for %s', (_, line) => {

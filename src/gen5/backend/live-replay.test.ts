@@ -225,6 +225,32 @@ describe('a far member that shows its ability after the start', () => {
   })
 })
 
+// Scene: the player's Chansey touches the foe's Ampharos until its Static, which the log has not
+// shown before, answers.
+describe('a far lead whose Static shows by the status it gives', () => {
+  it('holds the ability before its pop-up opens', () => {
+    const { game, request, script } = startedBattle({
+      p1: [setOf('Chansey', ['Pound'], { ability: 'Natural Cure' })],
+      p2: [setOf('Ampharos', ['Splash'], { ability: 'Static' })],
+    })
+    const start = liveStart(script, request, NUMBERS, ID)
+    expect(start.teams.parties.far.map(({ ability }) => ability)).toEqual([undefined])
+    for (let round = 1; round <= 20 && !game.live.p1.log.includes('ability: Static'); round++) {
+      for (const player of PLAYERS) game.battle.choose(player, 'move 1')
+      game.battle.sendUpdates()
+    }
+    const { blocks } = buildLiveReplay(buildBattleScript(game.live.p1.log, 'p1'), NUMBERS, start)
+    const commands = blocks.flatMap((block) => block.commands)
+    const ampharos = monIdAt('far', 0)
+    const popup = commands.findIndex(({ command }) => command === 'SC_ABILITY_POPUP_IN')
+    expect(commands.slice(popup - 1, popup + 2)).toEqual([
+      { command: 'SC_OP_CHANGE_ABILITY', args: [ampharos, gen5Ability('Static')] },
+      { command: 'SC_ABILITY_POPUP_IN', args: [ampharos] },
+      expect.objectContaining({ command: 'SC_OP_SET_CONDITION' }),
+    ])
+  })
+})
+
 describe('newBlocks', () => {
   it('gives the blocks past the ones played', () => {
     expect(newBlocks(blocksOf(1, 2), blocksOf(1, 2, 3))).toEqual(blocksOf(1, 2, 3).slice(2))

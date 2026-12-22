@@ -53,6 +53,7 @@ import { leadsIntoForm } from './lasting-forms'
 import { eventsOfMove, moveInHand } from './move-events'
 import { proteanBeforeMove } from './protean'
 import { playInOrder } from './spread'
+import { asShown } from './synchronize'
 import { setTerrainOfMove } from './terrain'
 
 /** The events right after a move that mean it did nothing: MISSED is the move's own `miss` flag. */
@@ -156,11 +157,12 @@ export function move(event: EventOf<'move'>, ctx: Context): void {
   proteanBeforeMove(event, afterPlayedAhead(ctx), ctx)
   const events = eventsOfMove(ctx.script, event, ctx.at + afterPlayedAhead(ctx))
   setTerrainOfMove(event, events, ctx)
-  const unplayed = event.miss ?? event.still ?? event.notarget ?? didNothing(event, events, ctx)
+  const shown = asShown(event, events)
+  const unplayed = shown.miss ?? shown.still ?? shown.notarget ?? didNothing(shown, events, ctx)
   playInOrder(
     event,
     () => {
-      const played = unplayed ? undefined : animate(event, events, ctx)
+      const played = unplayed ? undefined : animate(shown, events, ctx)
       afterHitTurn(event, played, events, ctx)
       startMove(events, played, ctx)
     },

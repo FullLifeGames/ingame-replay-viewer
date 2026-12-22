@@ -38,15 +38,19 @@ const posString = putIn(`${HANDLERS}/pos_handlers.c`, 'StrSetup set')
 /** A status starts: the line GetConditionAddMessage picks by condition, bad poison apart. */
 const added = (label: string) => setLine(label, conditionPicked('GetConditionAddMessage'))
 
+/** A status that a Pokémon has already is refused, where the server says so. */
+const refused = (label: string) => setLine(label, flowSet('AddConditionCheckFailStandard'))
+
 /** A status ends by a handler's cure: the line Condition_SetCureMessage takes from the table. */
 const cured = (label: string) => setLine(label, conditionRow('sConditionCureMessages'))
 
 /** A status ends by an item: the line Condition_SetCureMessage takes from the table for one. */
 const curedByItem = (label: string) => setLine(label, conditionItemRow('sConditionCureMessages'))
 
-/** The lines of a status: its start, Toxic Orb's and Flame Orb's, its damage, its cure, and the
- * turn it stops a move (ServerDisplay_MoveFailMessage by cause). A team's cure opens with Heal
- * Bell's or Aromatherapy's line, and says a wake-up and a thaw as any cure does (#159). */
+/** The lines of a status: its start, Toxic Orb's, Flame Orb's and Poison Touch's, its refusal to
+ * Synchronize (#224), its damage, its cure, and the turn it stops a move
+ * (ServerDisplay_MoveFailMessage by cause). A team's cure opens with Heal Bell's or Aromatherapy's
+ * line, and says a wake-up and a thaw as any cure does (#159). */
 const STATUS_LINES = {
   burned: added('Burned'),
   paralyzed: added('ParalyzedMayUnableMove'),
@@ -56,6 +60,10 @@ const STATUS_LINES = {
   badlyPoisoned: added('BadlyPoisoned'),
   toxicOrb: setLine('BadlyPoisonedBy', itemString('HandlerToxicOrb')),
   flameOrb: setLine('BurnedBy', itemString('HandlerFlameOrb')),
+  poisonedIt: setLine('Poisoned_2', abilityString('HandlerPoisonTouch')),
+  alreadyPoisoned: refused('AlreadyPoisoned'),
+  alreadyBurned: refused('AlreadyHasBurn'),
+  alreadyParalyzed: refused('AlreadyParalyzed'),
   hurtByPoison: setLine('HurtByPoison', conditionPicked('GetConditionDamageMessage')),
   hurtByBurn: setLine('HurtByItsBurn', conditionPicked('GetConditionDamageMessage')),
   wokeUp: setLine('WokeUp', flowSet('ServerControl_CureStatus')),

@@ -60,14 +60,14 @@ function sheetOf(
 
 /** Both columns, far side first; none for a replay without Team Preview. */
 export function teamLists(
-  summary: Pick<ReplaySummary, 'players' | 'preview' | 'sheets'>,
+  summary: Pick<ReplaySummary, 'players' | 'ratings' | 'preview' | 'sheets'>,
 ): readonly TeamList[] | undefined {
-  const { players, preview } = summary
+  const { players, ratings, preview } = summary
   if (preview === undefined) return undefined
   return TEAM_SIDES.map((side) => {
     const sheet = sheetOf(summary, side)
     return {
-      heading: sideLine(side, players[side]),
+      heading: sideLine(side, players[side], ratings?.[side]),
       members: preview[side].map((member, at) => {
         const set = sheet?.[at]
         return { text: memberText(member), ...(set === undefined ? {} : { set: setLines(set) }) }

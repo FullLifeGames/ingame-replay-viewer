@@ -24,6 +24,7 @@ function wireRun(session: Session, view: View, audio: AudioHandOver): void {
   const presses = emulatorPresses(session, view, audio)
   view.start.addEventListener('click', presses.start)
   view.restart.addEventListener('click', presses.restart)
+  view.flip.addEventListener('click', presses.flip)
 }
 
 const view = findView()
