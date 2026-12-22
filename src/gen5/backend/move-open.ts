@@ -6,14 +6,14 @@ import { stillMoveTarget } from '../../script/synchronize.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
 import { PLAIN_TURN } from '../moment.ts'
 import type { ServerCommand } from '../server-cmd.ts'
-import { absorbs } from './absorb.ts'
+import { absorbs, metFirst } from './absorb.ts'
 import type { Action } from './blocks.ts'
 import { chargeCommands, type ChargeScene, type ChargeSkip, opensRelease } from './charge.ts'
 import { isSafeguard } from './field.ts'
 import { gemCommands, gemOf, type HitItemScene } from './hit-items.ts'
 import type { PlayedMove } from './hits.ts'
 import { multiHitOf } from './multi-hit.ts'
-import { gen5 } from './names.ts'
+import { effectId, gen5 } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { steals } from './swap.ts'
 
@@ -26,18 +26,19 @@ interface OpenNumbers {
 /** The kinds of event after a move that mean the server took its target out. */
 const NO_TARGET_LEFT: ReadonlySet<ScriptEvent['kind']> = new Set(['miss', 'immune', 'fail'])
 
-/** A block by Protect, Detect or another protection Gen 5 has: the moves @pkmn's Gen 5 data
- * marks as stalling moves. The script reads Showdown's `-activate|…|move: Protect` as a block,
- * and Detect's under Protect's name; Endure, the one other stalling move, blocks nothing. */
+/** A block by Protect, Detect, Wide Guard, Quick Guard or another protection Gen 5 has: the moves
+ * @pkmn's Gen 5 data marks as stalling moves. The script reads Showdown's
+ * `-activate|…|move: Protect` as a block, and Detect's under Protect's name; the log writes Quick
+ * Guard's with no `move:`. Endure, the one other stalling move, blocks nothing. */
 function isProtection(event: ScriptEvent): boolean {
   return (
     event.kind === 'block' &&
-    event.effect.kind === 'move' &&
+    (event.effect.kind === 'move' || effectId('move', event.effect.name) === 'quickguard') &&
     gen5.moves.get(event.effect.name)?.stallingMove === true
   )
 }
 
-/** Whether `next`, the first event after a move, shows that the server took its one target out. */
+/** Whether `next`, the first event a move meets, shows that the server took its one target out. */
 const takenOut = (next: ScriptEvent | undefined): boolean =>
   next !== undefined && (NO_TARGET_LEFT.has(next.kind) || isProtection(next) || isSafeguard(next))
 
@@ -49,8 +50,9 @@ export function lookOf(action: Action, { effects, flow }: OpenNumbers): number {
 }
 
 /** The SC_MOVE_ANIM that ServerControl_ExecuteMove reserves and ServerControl_PutMoveAnimation
- * fills, with its look (`lookOf`). It stays empty for a move with no animation, a spread move,
- * whose look comes with its first hit (spread.ts), a multi-hit whose hits put their own
+ * fills, with its look (`lookOf`). The event it meets first is the one after its line, or after the
+ * line of an ability that drew it. It stays empty for a move with no animation, a spread
+ * move, whose look comes with its first hit (spread.ts), a multi-hit whose hits put their own
  * (multi-hit.ts, #162), a miss, and a move whose first event after it shows that the server took
  * its one target out: a miss (ServerControl_RemoveHiddenTargets,
  * ServerControl_RemoveMissedTargets), an immunity (ServerControl_CheckMoveEffectiveness), a
@@ -58,7 +60,9 @@ export function lookOf(action: Action, { effects, flow }: OpenNumbers): number {
  * BTL_EVENT_CHECK_NO_EFFECT_3 (absorb.ts, #142), a status that Safeguard keeps off
  * (ServerControl_SimpleCondition, #162), or a failure (no target left). */
 function moveAnim(action: Action, move: PlayedMove, numbers: OpenNumbers): ServerCommand[] {
-  const [first, next] = action
+  const [first] = action
+  const next = metFirst(action)
+  const look = lookOf(action, numbers)
   const quiet =
     move.spread !== undefined ||
     (first?.kind === 'move' &&
@@ -68,7 +72,7 @@ function moveAnim(action: Action, move: PlayedMove, numbers: OpenNumbers): Serve
         absorbs(first, next, numbers.effects.noEffectAbilities))) ||
     takenOut(next)
   if (quiet) return []
-  const args = [move.user.pos, move.target.pos, move.move, lookOf(action, numbers)]
+  const args = [move.user.pos, move.target.pos, move.move, look]
   return [{ command: 'SC_MOVE_ANIM', args }]
 }
 

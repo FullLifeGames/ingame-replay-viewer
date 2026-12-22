@@ -11,6 +11,7 @@ import {
   SUN_DAMAGE,
 } from '../src/gen5/backend/abilities.ts'
 import { OWN_LINES } from '../src/gen5/backend/ability-status.ts'
+import { DRAWS } from '../src/gen5/backend/absorb.ts'
 import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
 import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
@@ -22,7 +23,7 @@ import {
   DAMAGE_LINES as ITEM_DAMAGE_LINES,
   PLUCK_MOVES,
 } from '../src/gen5/backend/items.ts'
-import { ATTENTION_MOVES } from '../src/gen5/backend/move-effects.ts'
+import { ATTENTION_MOVES, SIDE_GUARDS } from '../src/gen5/backend/move-effects.ts'
 import { effectId, type EffectKind, gen5 } from '../src/gen5/backend/names.ts'
 import {
   DAMAGE_LINES as STATUS_DAMAGE_LINES,
@@ -207,6 +208,16 @@ export const HAND_LISTS: readonly HandList[] = [
       'HandlerWonderRoom',
       'HandlerMagicRoom',
     ),
+  },
+  {
+    list: 'DRAWS in absorb.ts',
+    held: DRAWS,
+    game: servedIds('ability', 'HandlerLightningRodStart'),
+  },
+  {
+    list: 'SIDE_GUARDS in move-effects.ts',
+    held: Object.keys(SIDE_GUARDS),
+    game: servedIds('move', 'HandlerWideGuard', 'HandlerQuickGuard'),
   },
   {
     list: 'ATTENTION_MOVES in move-effects.ts',

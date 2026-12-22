@@ -274,7 +274,7 @@ describe('the move effects it leaves', () => {
   it('writes nothing for Magic Coat, another block, another heal, a drain with no source or Trick', () => {
     const all = writes(
       '|-singleturn|p1a: Dugtrio|move: Magic Coat',
-      '|-block|p1a: Dugtrio|move: Quick Guard',
+      '|-block|p1a: Dugtrio|move: Mist',
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
       '|-heal|p1a: Dugtrio|100/100|[from] drain',
       '|-activate|p1a: Dugtrio|move: Trick|[of] p2a: Tyranitar',

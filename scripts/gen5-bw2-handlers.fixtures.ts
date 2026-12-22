@@ -66,6 +66,10 @@ static void HandlerWideGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monI
     CommonCreateSideEffect(item, flow, monId, work, cont, side, 14, 32);
 }
 
+static void HandlerQuickGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 15, 41);
+}
+
 static void HandlerTrickRoom(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&add->string, 6, 137);
 }
@@ -271,6 +275,14 @@ void CommonIllusionBreak(BattleEventItem *item, BtlServerFlow *flow, u8 monId) {
     BattleHandler_StrSetup(&param->string, 6, 127);
 }
 
+void HandlerLightningRodStart(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 19 << 3);
+}
+
+void HandlerTelepathy(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 154);
+}
+
 void HandlerClearBodyGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     CommonStatDropGuardFixed(96, flow, monId, work);
 }
@@ -317,6 +329,14 @@ static void HandlerSideStealthRock(BattleEventItem *item, BtlServerFlow *flow, u
 
 static void HandlerSideSafeguardFixFail(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
     BattleHandler_StrSetup(&message->string, 6, 99);
+}
+
+static void HandlerSideWideGuard(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
+    BattleHandler_StrSetup(&string->string, 6, 151);
+}
+
+static void HandlerSideQuickGuard(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
+    BattleHandler_StrSetup(&string->string, 6, 153);
 }
 
 static void HandlerSideSpikes(u8 side, BattleEventItem *item, BtlServerFlow *flow) {

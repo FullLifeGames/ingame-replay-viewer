@@ -53,12 +53,11 @@ describe('a move that plays', () => {
     ).toEqual(['SC_MOVE_MSG 10', 'SC_MSG_SET 40'])
   })
 
-  // Showdown logs Detect's block as Protect's. Protect's block plays its line (#109); the guards'
-  // lines are listed as unplayed.
+  // Showdown logs Detect's block as Protect's. Each block plays its line (#109, #225).
   it.each([
     ['Protect', ['SC_MOVE_MSG 10', 'SC_MSG_SET 40']],
-    ['Quick Guard', ['SC_MOVE_MSG 10']],
-    ['Wide Guard', ['SC_MOVE_MSG 10']],
+    ['Quick Guard', ['SC_MOVE_MSG 10', 'SC_MSG_SET 40']],
+    ['Wide Guard', ['SC_MOVE_MSG 10', 'SC_MSG_SET 40']],
   ])('leaves the animation out when %s blocks the move', (protection, commands) => {
     expect(
       written(

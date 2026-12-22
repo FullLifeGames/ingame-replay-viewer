@@ -30,6 +30,7 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0019_Text_TailwindBlewFromBehind: 0x4d45,
     Bank0019_Text_TeamsTailwindPeteredOut: 0x4d47,
     Bank0019_Text_WideGuardProtectedTeam: 0x4d49,
+    Bank0019_Text_QuickGuardProtectedTeam: 0x4d81,
     Bank0019_Text_TwistedDimensionsReturnedNormal: 0x4d4b,
     Bank0019_Text_GravityIntensified: 0x4d4d,
     Bank0019_Text_GravityReturnedNormal: 0x4d4f,
@@ -160,6 +161,10 @@ export const REPLAY_TEXT: TextNumbers = {
     Bank0018_Text_SnappedOutItsConfusion: 0x4d73,
     Bank0018_Text_SSnappedOutIts: 0x4d75,
     Bank0018_Text_StoleAteItsTargets: 0x4d77,
+    Bank0018_Text_WideGuardProtected: 0x4d79,
+    Bank0018_Text_QuickGuardProtected: 0x4d7b,
+    Bank0018_Text_TookAttack: 0x4d7d,
+    Bank0018_Text_AvoidsAttacksByIts: 0x4d7f,
   },
   moveMessage: { stride: 6, own: 2, foe: 5 },
 }

@@ -63,13 +63,21 @@ function messagesOf(input: FlowInput, source: Gen5Line['source']): string[] {
   return source.put === 'message literal' ? literalsIn(body) : putsOf(body, input.flowC, source.put)
 }
 
+/** A message ID as a put writes it: a literal, or one literal shifted by another; throws by the
+ * function's name otherwise. */
+function messageId(message: string, fn: string, role: string): number {
+  const [base = '', by, ...rest] = message.split('<<')
+  if (by === undefined || rest.length > 0) return literalOf(message, fn, role)
+  return literalOf(base, fn, role) << literalOf(by, fn, role)
+}
+
 /** The literal message IDs a line's function puts the way its line goes out, or its table holds. */
 export function putIds(input: FlowInput, source: Gen5Line['source']): number[] {
   const fn = source.function
   const what = putName(source.put)
   const messages = messagesOf(input, source)
   if (messages.length === 0) throw bw2Error(`${fn} puts no ${what}`)
-  return messages.map((message) => literalOf(message, fn, `message of a ${what}`))
+  return messages.map((message) => messageId(message, fn, `message of a ${what}`))
 }
 
 /** Throws by label when a line's label is missing from its bank or its index is none of the IDs

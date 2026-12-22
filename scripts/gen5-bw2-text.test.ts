@@ -48,8 +48,8 @@ describe('textNumbers', () => {
     const text = textNumbers(TEXT_INPUT)
     expect(text.standard.Bank0019_Text_ButFailed).toBe(4)
     expect(text.set.Bank0018_Text_RestoredLittleHpUsing).toBe(2)
-    expect(Object.keys(text.standard)).toHaveLength(41)
-    expect(Object.keys(text.set)).toHaveLength(151)
+    expect(Object.keys(text.standard)).toHaveLength(42)
+    expect(Object.keys(text.set)).toHaveLength(155)
   })
 })
 
