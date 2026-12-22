@@ -9,11 +9,12 @@
 // order at each answer (gen5-moment-party.ts), the battle's end, the not-shown list and the run's
 // summary. The marks go to build/gen5/runs/<label>.json, and --against compares them with an
 // earlier run's; the frames go under build/gen5/frames/ (gitignored, ADR 0002). Exit 1 on a failed
-// or unfinished run, a party that differs from the backend's, a hash still pending, a mark that
-// differs, a request the page must not make or storage left behind (gen5-moment-session.ts'
+// or unfinished run, a party or an HP that differs from the backend's, a hash still pending, a mark
+// that differs, a request the page must not make or storage left behind (gen5-moment-session.ts'
 // withGen5Page).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-replay.ts --replay <id> [--run 1] [--every 30]
-// [--blocks <n>] [--against <marks file>] [--background <name>] [--minutes 90].
+// [--blocks <n>] [--against <marks file>] [--background <name>] [--near p1|p2]
+// [--minutes 90].
 import { readFileSync } from 'node:fs'
 
 import type { Page } from '@playwright/test'
@@ -26,6 +27,7 @@ import { MAIN_RAM_SIZE, MAIN_RAM_START } from '../src/gen5/main-ram.ts'
 import { entryRun, playRun } from '../src/gen5/replay-run.ts'
 import { blockLines, sideOfMon } from './gen5-moment-blocks.ts'
 import { follow, hashed, hook, logReport, marksChecked } from './gen5-moment-follow.ts'
+import { hpLines, hpRefs } from './gen5-moment-hp.ts'
 import { markLines, writeLines } from './gen5-moment-log.ts'
 import { partyLines, partyRefs } from './gen5-moment-party.ts'
 import { MOMENT_GAP } from './gen5-moment-plan.ts'
@@ -102,20 +104,23 @@ function playPlan(run: Run, battle: Battle, replay: Gen5Replay, first: RunReport
   for (const line of writeLines(plan.steps)) log(line)
   const startAt = String(plan.startAt)
   log(`replay: starts at frame ${startAt}, ${String(MOMENT_GAP)} frames after the mark battle`)
-  return { ...plan, watch: watchOf(numbers, battle), markRefs: partyRefs(battle, numbers) }
+  const markRefs = [...partyRefs(battle, numbers), ...hpRefs(battle, numbers)]
+  return { ...plan, watch: watchOf(numbers, battle), markRefs }
 }
 
-/** The marks, the blocks, the parties, the end and the not-shown list, logged; false when a
- * party differs from the backend's. */
-function logPlay(report: RunReport, battle: Battle, team: Team, replay: Gen5Replay): boolean {
+/** The marks, the blocks, the parties, their HP, the end and the not-shown list, logged; says
+ * whether the parties and whether their HP read as the backend's. */
+function logPlay(report: RunReport, battle: Battle, team: Team, replay: Gen5Replay) {
   for (const line of markLines(report.marks)) log(line)
   for (const line of blockReport(replay.blocks, report.marks, team.lines)) log(line)
   const party = partyLines(replay.blocks, report.marks, battle.parties, team.orders)
   for (const line of party.lines) log(`party ${line}`)
   if (!party.matches) log("party: the client's party order differs from the state's")
+  const hp = hpLines(replay.blocks, report.marks, battle.parties, replay.parties)
+  for (const line of hp.lines) log(line)
   if (team.end !== undefined) for (const line of endLines(team.end)) log(line)
   for (const line of notShownLines(notShown(team.fallbacks))) log(line)
-  return party.matches
+  return { party: party.matches, hp: hp.off === 0 }
 }
 
 async function play(page: Page, run: Run): Promise<number> {
@@ -134,10 +139,10 @@ async function play(page: Page, run: Run): Promise<number> {
   const followed = await follow(page, until.label, until.deadlineMs, first.marks.length)
   const report = await hashed(page, followed)
   logReport(report)
-  const party = logPlay(report, battle, team, replay)
+  const checks = logPlay(report, battle, team, replay)
   const marks = marksChecked(options.label, report, run.against)
   log(runSummary(replay.blocks, report.marks, Date.now() - began))
-  return runExit({ status: report.status, party, marks })
+  return runExit({ status: report.status, ...checks, marks })
 }
 
 async function main(): Promise<void> {

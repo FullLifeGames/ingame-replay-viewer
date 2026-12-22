@@ -176,9 +176,19 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
   })
 
   // Scene: the Gen 5 page offers each of these, and a real block room or label could refuse one
-  // that builds on the invented numbers.
-  it.each(OFFERED)('build %s, which the Gen 5 page offers', (id) => {
-    expect(realReplay(id) !== undefined, `${id} builds`).toBe(true)
+  // that builds on the invented numbers; with player 2 near (#220) the names swap and each block
+  // still fits. The assertions are booleans and block names.
+  it.each(OFFERED)('build %s, which the Gen 5 page offers, from either side', (id) => {
+    const numbers = real()
+    const usual = realReplay(id)
+    expect(usual !== undefined, `${id} builds`).toBe(true)
+    const flipped = quietly(() => replayTeam({ id, turns: undefined, near: 'p2' }, numbers))
+    const swapped = flipped?.names.player === usual?.trainers.opponent
+    expect(swapped, 'player 2’s name is the near trainer’s').toBe(true)
+    const wide = (flipped?.replay?.blocks ?? []).filter(
+      (block) => packCommands(numbers, block.commands).length > blockRoom(numbers),
+    )
+    expect(wide.map((block) => block.name)).toEqual([])
   })
 
   // Scene: a block past the client's queue would stop the run at that block.

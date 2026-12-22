@@ -18,9 +18,9 @@ const NICKNAMED = replayScript('gen3ou-2717564545')
 
 // Scene: the run takes a test replay's trainers and teams into Black 2's battle at its start.
 describe('a Gen 5 replay from a battle script', () => {
-  it('carries version 7, the pin, the trainers and the dropped lines', () => {
+  it('carries version 8, the pin, the trainers and the dropped lines', () => {
     const replay = buildGen5Replay(SUN_RAIN, NUMBERS, 'gen5ou-2718717830')
-    expect(GEN5_REPLAY_VERSION).toBe(7)
+    expect(GEN5_REPLAY_VERSION).toBe(8)
     expect(replay.version).toBe(GEN5_REPLAY_VERSION)
     expect(replay.pin).toBe('c0ffee')
     expect(replay.trainers).toEqual({ player: 'isolatedstar', opponent: 'abc2158' })

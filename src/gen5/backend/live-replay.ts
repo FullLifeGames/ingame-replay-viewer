@@ -153,6 +153,8 @@ export function buildLiveReplay(
     id: start.id,
     teams,
     rows,
+    // The player's own HP are the request's, which the near box shows (#177).
+    hpNumbers: 'shown',
     start: { ...parties, illusions, farMoves: teams.parties.far.map(({ moves }) => moves) },
     abilities: shownAbilities(script, teams.parties.far, parties, numbers.battle),
   })

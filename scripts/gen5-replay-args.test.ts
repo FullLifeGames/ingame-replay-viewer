@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { BACKGROUNDS } from '../src/gen5/background.ts'
+import { readMomentOptions } from './gen5-moment-args.ts'
 import { backgroundLine, readReplayOptions } from './gen5-replay-args.ts'
 
 const NOW = 1_000_000
@@ -35,6 +36,33 @@ describe('readReplayOptions', () => {
       against,
       disc: 'shown',
     })
+  })
+
+  // Scene: the integrator plays a replay from player 2's side (#220); the label keeps its marks
+  // file apart from the run from player 1's.
+  it('takes the side that stands near and marks the label for player 2', () => {
+    const options = readReplayOptions(['--replay', ID, '--near', 'p2'], NOW)
+    expect(options.team).toEqual({ from: 'replay', id: ID, turns: undefined, near: 'p2' })
+    expect(options.label).toBe(`nosave-direct-${ID}-p2-replay-r1`)
+  })
+
+  it('keeps the label and the team of player 1 near with no --near or with --near p1', () => {
+    const options = readReplayOptions(['--replay', ID, '--near', 'p1'], NOW)
+    expect(options).toEqual(readReplayOptions(['--replay', ID], NOW))
+  })
+
+  it('refuses a side that is no player', () => {
+    expect(() => readReplayOptions(['--replay', ID, '--near', 'p3'], NOW)).toThrow(
+      new Error('--near takes p1 or p2, not "p3".'),
+    )
+  })
+
+  // Scene: the side that stands near belongs to a replay's team; the moment script's hand team
+  // has none.
+  it('refuses --near with no replay, as the moment script reads it', () => {
+    expect(() => readMomentOptions(['--near', 'p2'], NOW)).toThrow(
+      new Error('--near is for --replay alone: the hand team stands near as it is.'),
+    )
   })
 
   it('refuses a run with no replay', () => {

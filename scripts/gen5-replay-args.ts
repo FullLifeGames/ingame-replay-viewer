@@ -1,10 +1,11 @@
 // The command line of scripts/gen5-replay.ts (#110): the test replay to play whole from power-on,
 // the run's number, a frame every so many frames while a block waits, the first blocks alone for
 // a smoke run, the marks file of an earlier run to compare with, a background that replaces the
-// one the replay's ID gives (#144), and the hide of a film set's disc (#182). The replay's id, the
-// label and the deadline come from the moment script's rules (gen5-moment-args.ts).
+// one the replay's ID gives (#144), the hide of a film set's disc (#182) and the player who
+// stands near (#220). The replay's id, the near side, the label and the deadline come from the
+// moment script's rules (gen5-moment-args.ts).
 // Usage: --replay <id>, --run <n>, --every <frames>, --blocks <n>, --against <marks file>,
-// --background <name>, --hide-disc, --minutes <n>.
+// --background <name>, --hide-disc, --near p1|p2, --minutes <n>.
 import { parseArgs } from 'node:util'
 
 import { BACKGROUNDS } from '../src/gen5/background.ts'
@@ -65,13 +66,15 @@ export function readReplayOptions(args: string[], now: number): ReplayOptions {
       against: { type: 'string' },
       background: { type: 'string' },
       'hide-disc': { type: 'boolean', default: false },
+      near: { type: 'string' },
     },
   })
   const { replay, minutes } = values
   if (replay === undefined) {
     throw new Error('gen5-replay plays a test replay: give it --replay <id>.')
   }
-  const moment = readMomentOptions(['--replay', replay, '--minutes', minutes], now)
+  const side = values.near === undefined ? [] : ['--near', values.near]
+  const moment = readMomentOptions(['--replay', replay, '--minutes', minutes, ...side], now)
   if (moment.team.from !== 'replay') throw new Error('the moment script dropped the replay')
   const run = wholeOf('run', values.run)
   return {

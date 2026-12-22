@@ -6,6 +6,7 @@
 import { TRAINER_NAME_WORDS } from '../../script/details-team.ts'
 import type { BattleScript } from '../../script/events.ts'
 import type { DroppedLine, Side } from '../../script/types.ts'
+import { exactSides } from '../../script/exact-hp.ts'
 import { HP_SCALE } from '../../script/hp-scale.ts'
 import { blockRoom } from '../adapter.ts'
 import { backgroundOf, backgroundValues } from '../background.ts'
@@ -23,6 +24,7 @@ import { withShownAbilities } from './live-abilities.ts'
 import { trainerOt, type WrittenSides, writtenMon } from './party-mon.ts'
 import { writeScript } from './moves.ts'
 import { nameFallbacks } from './name-cuts.ts'
+import { realStart } from './real-hp.ts'
 import { ruleFallbacks } from './rules.ts'
 import { byParkSide, PARK_SIDES, type PartyStart } from './slots.ts'
 import { leadAbilityFallbacks, partyTeams, type Teams } from './teams.ts'
@@ -30,18 +32,20 @@ import { leadAbilityFallbacks, partyTeams, type Teams } from './teams.ts'
 /** The version of the replay's format; a reader refuses one it does not know. Version 2 brought
  * the blocks and the fallbacks of the events, version 3 the printed pages, version 4 the far
  * trainer's class, version 5 the background, version 6 its season and variant, version 7 the
- * battle's style. */
-export const GEN5_REPLAY_VERSION = 7
+ * battle's style, version 8 whether the near box shows its HP numbers. */
+export const GEN5_REPLAY_VERSION = 8
 
 /** The generations whose battles Black 2 plays (#139, D11), oldest first: the backend refuses a
  * battle of any other, and the Gen 5 page offers the test replays of these alone. */
 export const PLAYED_GENS: readonly number[] = [1, 2, 3, 4, 5]
 
+/** PLAYED_GENS as the refusals name them. */
+export const PLAYED_GENS_TEXT = `Gen ${String(PLAYED_GENS[0])} to ${String(PLAYED_GENS.at(-1))}`
+
 /** Throws by name on a battle of a generation outside PLAYED_GENS. */
 function checkGen({ gen }: BattleScript) {
   if (PLAYED_GENS.includes(gen)) return
-  const span = `Gen ${String(PLAYED_GENS[0])} to ${String(PLAYED_GENS.at(-1))}`
-  throw new Error(`Black 2 plays ${span} battles; this one is Gen ${String(gen)}`)
+  throw new Error(`Black 2 plays ${PLAYED_GENS_TEXT} battles; this one is Gen ${String(gen)}`)
 }
 
 /** The server commands of one action, one residual line, one turn's check (turn-check.ts) or one
@@ -65,6 +69,8 @@ export interface Gen5Replay {
   readonly opponentClass: string
   /** The background of BACKGROUNDS that the battle shows, by the replay's ID (#144). */
   readonly background: string
+  /** Shown where the near side's HP are the Pokémon's real numbers (#177, #221). */
+  readonly hpNumbers: 'shown' | 'hidden'
   /** Each side's Pokémon as written, in party order. */
   readonly parties: WrittenSides
   readonly blocks: readonly Gen5Block[]
@@ -127,14 +133,16 @@ function backgroundOfReplay(numbers: ReplayNumbers, id: string): string {
 
 /** What a replay's body takes besides the script and the numbers: the battle's ID, which picks
  * the background, its parties with their fallbacks, the rows of the leads' abilities in a replay
- * and of the player's own Zoroark in a live battle (own-illusion.ts), how the
- * parties start, and the abilities that Pokémon written with none take before their first pop-up,
- * by mon ID (#177, live-abilities.ts). A replay's parties start in `partyOrder` at HP_SCALE. */
+ * and of the player's own Zoroark in a live battle (own-illusion.ts), whether the near box shows
+ * its HP numbers, how the parties start, and the abilities that Pokémon written with none take
+ * before their first pop-up, by mon ID (#177, live-abilities.ts). A replay's parties start in
+ * `partyOrder`, at HP_SCALE but on a side with real HP (real-hp.ts). */
 interface ReplayParts {
   readonly id: string
   readonly teams: Teams
   readonly rows: readonly Gen5Fallback[]
-  readonly start?: PartyStart
+  readonly hpNumbers: Gen5Replay['hpNumbers']
+  readonly start?: PartyStart | undefined
   readonly abilities?: ReadonlyMap<number, number>
 }
 
@@ -144,7 +152,7 @@ interface ReplayParts {
 export function replayOf(
   script: BattleScript,
   numbers: ReplayNumbers,
-  { id, teams, rows, start, abilities }: ReplayParts,
+  { id, teams, rows, hpNumbers, start, abilities }: ReplayParts,
 ): Gen5Replay {
   const { chars } = numbers.font
   const room = blockRoom(numbers)
@@ -171,6 +179,7 @@ export function replayOf(
     trainers,
     opponentClass: trainerClassOf(numbers.entry.trainerClasses, far.avatar),
     background: backgroundOfReplay(numbers, id),
+    hpNumbers,
     parties: byParkSide(written),
     blocks,
     fallbacks: inLineOrder([
@@ -189,9 +198,9 @@ export function replayOf(
 }
 
 /** The Gen 5 replay of the battle script of the replay `id`: its style, its trainers, the far
- * trainer's class, the background its ID gives, both parties at HP_SCALE, the blocks, and the
- * fallbacks. Throws by name as `replayOf` does, on a generation outside PLAYED_GENS and on a
- * species, move, item or ability Gen 5 lacks. */
+ * trainer's class, the background its ID gives, both parties, on real HP where the log carries them
+ * (real-hp.ts), the blocks, and the fallbacks. Throws by name as `replayOf` does, on a generation
+ * outside PLAYED_GENS and on a species, move, item or ability Gen 5 lacks. */
 export function buildGen5Replay(
   script: BattleScript,
   numbers: ReplayNumbers,
@@ -200,5 +209,6 @@ export function buildGen5Replay(
   checkGen(script)
   const teams = partyTeams(script, numbers.font.chars)
   const rows = leadAbilityFallbacks(script, numbers.effects.memberInAbilities)
-  return replayOf(script, numbers, { id, teams, rows })
+  const hpNumbers = exactSides(script).near ? 'shown' : 'hidden'
+  return replayOf(script, numbers, { id, teams, rows, hpNumbers, start: realStart(script) })
 }
