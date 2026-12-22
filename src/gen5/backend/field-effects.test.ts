@@ -111,10 +111,10 @@ describe('Magic Room after its setter left the field', () => {
 })
 
 // Scene: Tyranitar's Taunt stands on Dugtrio, and Dugtrio's Trick Room ends at a turn's end, after
-// the log's condition lines. The client counts its conditions at the check that the `turn` line
-// carries, after the lines of the turn's end, so the room's removal stands before the check.
+// the log's condition lines. ServerControl_TurnCheck counts the conditions on before it ends the
+// fields' effects, so the check stands before the room's removal (#225).
 describe('Trick Room at a turn’s end', () => {
-  it('writes its end before the turn’s check', () => {
+  it('writes its end after the turn’s check', () => {
     const run = written(
       '|move|p2a: Tyranitar|Taunt|p1a: Dugtrio',
       '|-start|p1a: Dugtrio|move: Taunt',
@@ -126,7 +126,11 @@ describe('Trick Room at a turn’s end', () => {
       '|turn|2',
     )
     expect(run.where('SC_OP_REMOVE_FIELD_EFFECT')).toEqual([6])
-    expect(run.where('SC_OP_CONDITION_TURN_CHECK')).toEqual([8])
+    expect(run.where('SC_OP_CONDITION_TURN_CHECK')).toEqual([6])
+    const names = run.at(6).map(({ command }) => command)
+    expect(names.indexOf('SC_OP_CONDITION_TURN_CHECK')).toBeLessThan(
+      names.indexOf('SC_OP_REMOVE_FIELD_EFFECT'),
+    )
   })
 })
 

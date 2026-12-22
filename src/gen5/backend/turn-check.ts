@@ -16,6 +16,7 @@ import type { EffectNumbers, TurnCheckNumbers } from '../bw2-flow-numbers.ts'
 import type { BattleNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { InPlace } from './battle-state.ts'
+import { residualOf } from './blocks.ts'
 import { battleConstant, type EffectScene } from './effect-scene.ts'
 
 /** The conditions of ours whose value holds turns that the client counts. */
@@ -129,20 +130,29 @@ export function cureBeforeEnd(
   return [{ command: 'SC_OP_CURE_MOVE_CONDITION', args: [monId, condition] }]
 }
 
-/** The events before which each turn's check stands: the first send-in after the turn's `|upkeep|`
- * line, as a side whose Pokémon fainted there sends the next one in before the next turn, else the
- * next turn's own line. A build of a live battle holds each at the same place as the builds after
- * it: the log only grows (#177). */
+/** Whether `event` is the end of a side's or a field's condition. */
+export const endsSideOrField = ({ kind }: ScriptEvent): boolean =>
+  kind === 'sideEnd' || kind === 'fieldEnd'
+
+/** The events before which each turn's check stands: the first end of a side's or a field's
+ * condition at the turn's end, which ServerControl_TurnCheck runs after the conditions (#225).
+ * With none, the first send-in after the turn's `|upkeep|` line, as a side whose Pokémon fainted
+ * there sends the next one in before the next turn, else the next turn's own line. A build of a
+ * live battle holds each at the same place as the builds after it: the log only grows (#177). */
 export function turnEnds({
   events,
   dropped,
 }: Pick<BattleScript, 'events' | 'dropped'>): ReadonlySet<ScriptEvent> {
   const upkeeps = dropped.flatMap(({ line, reason }) => (reason === 'upkeep' ? [line] : []))
+  const residual = residualOf(dropped)
   const ends = new Set<ScriptEvent>()
   /** The line of the turn that has not ended yet. */
   let turn: number | undefined
-  const isOver = ({ kind, line }: ScriptEvent, from: number) =>
-    kind === 'turn' || (kind === 'switchIn' && upkeeps.some((at) => from < at && at < line))
+  const isOver = (event: ScriptEvent, from: number) => {
+    const { kind, line } = event
+    if (endsSideOrField(event)) return residual(line)
+    return kind === 'turn' || (kind === 'switchIn' && upkeeps.some((at) => from < at && at < line))
+  }
   for (const event of events) {
     if (turn !== undefined && isOver(event, turn)) {
       ends.add(event)

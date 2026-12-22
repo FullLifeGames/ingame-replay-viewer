@@ -43,7 +43,7 @@ import { substituteShows } from './substitute.ts'
 import { spreadCommands, spreadHitCommands, spreadOf, spreadShows } from './spread.ts'
 import { curedAsItLeaves, switchOutShows } from './switch-out.ts'
 import { switchCommands } from './switches.ts'
-import { type TurnCounts, turnCounts, turnEnds } from './turn-check.ts'
+import { endsSideOrField, type TurnCounts, turnCounts, turnEnds } from './turn-check.ts'
 import { turnOpening } from './turn-open.ts'
 
 /** The numbers the writer takes. */
@@ -218,21 +218,24 @@ function withHides(scene: Scene, line: number, commands: ServerCommand[]): Serve
 }
 
 /** The commands of one event (`eventCommands`) with the hides (`withHides`), after the check of the
- * turn that ended before it, and the Pokémon whose charge it ends shown after them (hidden.ts); the
+ * turn that ended before it, or that this side's or field's end closes, and the Pokémon whose charge it ends shown after them (hidden.ts); the
  * client's counts and the battle state follow them. */
 function countedCommands(scene: Scene, place: Place, event: ScriptEvent): ServerCommand[] {
   const { counts, state, turnEnds } = scene
   const { events } = scene.script
   const check = turnEnds.has(event) ? counts.check(state.standing()) : []
   const own = eventCommands(scene, place, event)
+  // An end at the turn's end takes the check inside the hidden window.
+  const [inside, before] = endsSideOrField(event) ? [check, []] : [[], check]
   const commands = withHides(scene, event.line, [
+    ...inside,
     ...own,
     ...shownAfter({ ...scene, events, at: place.at }, event),
   ])
   const by = 'source' in event ? state.monIdOf(event.source) : undefined
   counts.follow(commands, by)
   state.sent(commands)
-  return [...check, ...commands]
+  return [...before, ...commands]
 }
 
 /** What one event writes: a printed event its pages and the carrier, else its commands, and a
