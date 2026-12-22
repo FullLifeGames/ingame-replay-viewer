@@ -38,6 +38,7 @@ static const ConditionCureMessage sConditionCureMessages[] = {
     { CONDITION_POISON, 82, 92 },
     { CONDITION_FREEZE, 22, 98 }, { CONDITION_BURN, 80, 88 }, { CONDITION_TAUNT, 115, -1 },
     { CONDITION_ENCORE, 113, -1 }, { CONDITION_BIND, 111, 111 },
+    { CONDITION_CONFUSION, 148, 149 },
 };
 
 static s32 GetConditionAddMessage(s32 condition, BattleCondition value) {

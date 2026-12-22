@@ -99,6 +99,10 @@ static void HandlerRest(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s3
     BattleHandler_StrSetup(&condition->string, 6, 94);
 }
 
+static void HandlerPluck(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 150);
+}
+
 static void HandlerThief(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&swapParam->firstString, 6, 89);
 }

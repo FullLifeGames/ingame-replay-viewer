@@ -16,7 +16,12 @@ import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
 import { FIELD_EFFECTS } from '../src/gen5/backend/field-effects.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
-import { BERRIES, DAMAGE_LINES as ITEM_DAMAGE_LINES } from '../src/gen5/backend/items.ts'
+import {
+  BERRIES,
+  CONFUSION_BERRIES,
+  DAMAGE_LINES as ITEM_DAMAGE_LINES,
+  PLUCK_MOVES,
+} from '../src/gen5/backend/items.ts'
 import { ATTENTION_MOVES } from '../src/gen5/backend/move-effects.ts'
 import { effectId, type EffectKind, gen5 } from '../src/gen5/backend/names.ts'
 import {
@@ -147,11 +152,18 @@ export const HAND_LISTS: readonly HandList[] = [
       'HandlerPechaBerryUse',
       'HandlerRawstBerryUse',
       'HandlerAspearBerryUse',
+      'HandlerPersimBerryUse',
       'HandlerSalacBerry',
       'HandlerLiechiBerry',
       'HandlerPetayaBerry',
     ),
   },
+  {
+    list: 'CONFUSION_BERRIES in items.ts',
+    held: CONFUSION_BERRIES,
+    game: servedIds('item', 'HandlerLumBerryUse', 'HandlerPersimBerryUse'),
+  },
+  { list: 'PLUCK_MOVES in items.ts', held: PLUCK_MOVES, game: servedIds('move', 'HandlerPluck') },
   {
     list: 'ORB_LINES in status.ts',
     held: Object.keys(ORB_LINES),

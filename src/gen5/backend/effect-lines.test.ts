@@ -144,6 +144,18 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
   becameConfused: ['Bank0018_Text_BecameConfused', CONDITIONS, 'GetConditionAddMessage', PICKED],
   fatigueConfused: ['Bank0018_Text_BecameConfusedDueFatigue', MOVES, 'HandlerThrashEnd', STRING],
   confused: ['Bank0018_Text_Confused', FLOW, 'ServerDisplay_Confused', SET],
+  confusionOver: [
+    'Bank0018_Text_SnappedOutItsConfusion',
+    FLOW,
+    'ServerControl_CheckConfusion',
+    SET,
+  ],
+  itemEndedConfusion: [
+    'Bank0018_Text_SSnappedOutIts',
+    CONDITIONS,
+    'sConditionCureMessages',
+    ITEM_ROW,
+  ],
   hurtItself: [
     'Bank0019_Text_HurtItselfItsConfusion',
     FLOW,
@@ -212,6 +224,7 @@ const EXPECTED: Record<string, [string, string, string, string]> = {
     STRING,
   ],
   stolen: ['Bank0018_Text_StoleS_2', MOVES, 'HandlerThief', STRING],
+  stoleBerry: ['Bank0018_Text_StoleAteItsTargets', MOVES, 'HandlerPluck', STRING],
   traced: ['Bank0018_Text_TracedS', ABILITIES, 'HandlerTrace', STRING],
   statsKept: ['Bank0018_Text_SStatsWereNot', ABILITIES, 'HandlerClearBodyGuard', PICKED],
   perishSong: ['Bank0019_Text_AllPokemonHearingSong', MOVES, 'HandlerPerishSongStart', PICKED],

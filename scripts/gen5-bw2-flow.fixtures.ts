@@ -264,6 +264,10 @@ void ServerDisplay_Confused(BtlServerFlow *flow, BattleMon *mon) {
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 97, GetMonID(mon), SC_MSG_ARG_END);
 }
 
+void ServerControl_CheckConfusion(BtlServerFlow *flow, BattleMon *mon) {
+    BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 148, GetMonID(mon), SC_MSG_ARG_END);
+}
+
 void ServerControl_RemoveNoEffectTargets(BtlServerFlow *flow, BattleMon *mon) {
     BtlServerCmdQueue_PutMsg(flow->queue, SC_MSG_SET, 17, GetMonID(target), SC_MSG_ARG_END);
 }

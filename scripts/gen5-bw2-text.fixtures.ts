@@ -204,6 +204,9 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_AlreadyHasBurn = The invented line of a Pokémon that has its burn.',
     'Bank0018_Text_AlreadyParalyzed = The invented line of a Pokémon that is numb by now.',
     'Bank0018_Text_GrewDrowsy = The invented line of a Pokémon that nods off.',
+    'Bank0018_Text_SnappedOutItsConfusion = The invented line of a head that clears.',
+    'Bank0018_Text_SSnappedOutIts = The invented line of an item that clears a head.',
+    'Bank0018_Text_StoleAteItsTargets = The invented line of a snack taken and eaten.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

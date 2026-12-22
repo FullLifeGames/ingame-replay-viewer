@@ -187,6 +187,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
   'src/gen5/backend/hit-items.ts enduredBy': ONE_MOVE,
   'src/gen5/backend/hit-items.ts endured': ONE_MOVE,
   'src/gen5/backend/items.ts knockedOff': ONE_MOVE,
+  'src/gen5/backend/items.ts isUseOf': NOT_A_MOVE,
+  'src/gen5/backend/items.ts confusingHeal': NOT_A_MOVE,
   'src/gen5/backend/move-effects.ts STALLING_LINES':
     "Protect's and Endure's lines, each by its own handler; the log names Detect's as Protect's",
   'src/gen5/backend/move-effects.ts singleTurn': ONE_MOVE,

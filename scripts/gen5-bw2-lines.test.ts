@@ -94,12 +94,12 @@ describe('putIds of a message table', () => {
   } as const
 
   it("gives each row's message, the second of its columns", () => {
-    expect(putIds(FLOW_INPUT, source)).toEqual([78, 36, 13, 82, 22, 80, 115, 113, 111])
+    expect(putIds(FLOW_INPUT, source)).toEqual([78, 36, 13, 82, 22, 80, 115, 113, 111, 148])
   })
 
   it("gives each row's line of a cure by an item, the third of its columns, and no -1", () => {
     const byItem = { ...source, put: 'item row' } as const
-    expect(putIds(FLOW_INPUT, byItem)).toEqual([100, 84, 92, 98, 88, 111])
+    expect(putIds(FLOW_INPUT, byItem)).toEqual([100, 84, 92, 98, 88, 111, 149])
   })
 
   it('refuses a file without the table, and a message that is no literal', () => {

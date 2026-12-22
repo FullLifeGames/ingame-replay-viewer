@@ -3,7 +3,8 @@
 // Berry (#162), its damage at the turn's end, and the turn it stops a move; and confusion's start,
 // turns and hits (#162). A status by an ability is ability-status.ts' (#224). Each stands in the
 // order pokebw2's src/battle/btl_server_flow.c puts it into the queue. The condition's value keeps
-// its type, so the client finds the status again after a switch, and bad poison its mark. Pure:
+// its type, so the client finds the status again after a switch, and bad poison its mark. Confusion
+// ends by its turns or by a berry, and a pinch berry that brings it goes after it (#225). Pure:
 // every number of the game comes in from build/gen5/bw2.json.
 import type { StatusName } from '@pkmn/data'
 
@@ -28,7 +29,13 @@ import {
 import type { Gen5Line } from './lines.ts'
 import { itemGone } from './held-item.ts'
 import { sameRef } from './hits.ts'
-import { eatenBefore, STATUS_BERRIES } from './items.ts'
+import {
+  berryBefore,
+  confusingHeal,
+  CONFUSION_BERRIES,
+  eatenBefore,
+  STATUS_BERRIES,
+} from './items.ts'
 import { causeId, conditionCauseId, effectId, gen5Item } from './names.ts'
 import type { EventOf } from './rules.ts'
 
@@ -219,16 +226,19 @@ const ITEM_CURE_LINES: Readonly<Record<StatusName, Gen5Line>> = {
 }
 
 /** A cure by a berry of STATUS_BERRIES eaten on the line before (CommonUseForStatus through
- * BattleHandler_CureCondition): the ops, the status's line with the berry, then the berry used up. */
+ * BattleHandler_CureCondition): the ops, the status's line with the berry, then the berry used up,
+ * unless it ends confusion next (`confusionEnd`) or Bug Bite or Pluck took it. */
 function berryCure(scene: EffectScene, event: EventOf<'cureStatus'>, monId: number) {
-  const eaten = eatenBefore(scene, event.who)
+  const eaten = berryBefore(scene, event.who)
   if (eaten === undefined || !STATUS_BERRIES.has(effectId('item', eaten.item) ?? ''))
     return undefined
   const berry = gen5Item(eaten.item)
+  const next = scene.events[scene.at + 1]
+  const goes = eaten.own && !(isConfusionEnd(next) && sameRef(next.who, event.who))
   return [
     ...cureOps(scene, monId),
     message(scene, ITEM_CURE_LINES[event.status], [monId, berry]),
-    ...itemGone(scene, monId, berry),
+    ...(goes ? itemGone(scene, monId, berry) : []),
   ]
 }
 
@@ -282,6 +292,49 @@ function statusDamage(scene: EffectScene, event: EventOf<'damage'>) {
 /** Whether `effect` is confusion, which the log names with no kind. */
 const isConfusion = (effect: Effect | undefined) => conditionCauseId(effect) === 'confusion'
 
+/** Whether `event` is confusion's end as the log says it with no cause. */
+const isConfusionEnd = (event: ScriptEvent | undefined): event is EventOf<'effectEnd'> =>
+  event?.kind === 'effectEnd' &&
+  event.cause === undefined &&
+  event.silent !== true &&
+  isConfusion(event.effect)
+
+/** The berry that ends the confusion of the event: eaten on the line before, or before the cure of
+ * a status that the same berry brought. */
+function confusionBerry({ events, at }: EffectScene, who: PokemonRef) {
+  const last = events[at - 1]
+  const cured = last?.kind === 'cureStatus' && sameRef(last.who, who)
+  const berry = berryBefore({ events, at: cured ? at - 1 : at }, who)
+  return berry && CONFUSION_BERRIES.has(effectId('item', berry.item) ?? '') ? berry : undefined
+}
+
+/** Confusion's end (ServerControl_CureCondition): SC_OP_CURE_MOVE_CONDITION, then
+ * ServerControl_CheckConfusion's line when its turns are over, or the line with the berry that
+ * BattleHandler_CureCondition puts, then the Pokémon's own berry used up. */
+function confusionEnd(scene: EffectScene, event: EventOf<'effectEnd'>) {
+  const who = scene.state.inPlace(event.who)
+  if (who === undefined || !isConfusionEnd(event)) return undefined
+  const condition = battleConstant(scene, CONFUSION)
+  const cure = { command: 'SC_OP_CURE_MOVE_CONDITION', args: [who.monId, condition] }
+  const eaten = confusionBerry(scene, event.who)
+  if (eaten === undefined) return [cure, message(scene, LINES.confusionOver, [who.monId])]
+  const berry = gen5Item(eaten.item)
+  return [
+    cure,
+    message(scene, LINES.itemEndedConfusion, [who.monId, berry]),
+    ...(eaten.own ? itemGone(scene, who.monId, berry) : []),
+  ]
+}
+
+/** The disliked pinch berry that brought the confusion of the event, used up after its line. */
+function dislikedBerryGone(scene: EffectScene, monId: number): ServerCommand[] {
+  const heal = confusingHeal(scene.events, scene.at)
+  if (heal === undefined || !eatenBefore({ events: scene.events, at: scene.at - 1 }, heal.who)) {
+    return []
+  }
+  return itemGone(scene, monId, gen5Item(heal.cause?.name ?? ''))
+}
+
 /** Confusion's start (ServerControl_AddCondition): the condition with no icon, its effect at the
  * Pokémon, and its line. */
 function confusionStart(scene: EffectScene, event: EventOf<'effectStart'>) {
@@ -294,6 +347,7 @@ function confusionStart(scene: EffectScene, event: EventOf<'effectStart'>) {
     message(scene, event.fatigue === true ? LINES.fatigueConfused : LINES.becameConfused, [
       who.monId,
     ]),
+    ...dislikedBerryGone(scene, who.monId),
   ]
 }
 
@@ -334,6 +388,7 @@ export const STATUS_SEQUENCES = {
   cureTeam,
   heal: restHeal,
   effectStart: confusionStart,
+  effectEnd: confusionEnd,
   effectActivate: (scene, event) => teamCure(scene, event) ?? confused(scene, event),
   damage: (scene, event) => statusDamage(scene, event) ?? confusionDamage(scene, event),
   cant: cantCommands,

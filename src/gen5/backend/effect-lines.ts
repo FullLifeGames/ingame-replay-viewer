@@ -81,7 +81,8 @@ const STATUS_LINES = {
 } as const satisfies Record<string, Gen5Line>
 
 /** Rest's sleep (HandlerRest), confusion's start, the line before each move of a confused Pokémon
- * and the line of its hit on itself, and a status cured by a berry (#162). */
+ * and the line of its hit on itself, a status cured by a berry (#162), and confusion's end by its
+ * turns and by a berry (#225). */
 const REST_AND_CONFUSION_LINES = {
   restSlept: setLine('SleptBecameHealthy', moveString('HandlerRest')),
   becameConfused: added('BecameConfused'),
@@ -93,6 +94,8 @@ const REST_AND_CONFUSION_LINES = {
   itemCuredParalysis: curedByItem('SCuredItsParalysis'),
   itemWokeUp: curedByItem('SWokeUp'),
   itemThawed: curedByItem('SDefrosted'),
+  confusionOver: setLine('SnappedOutItsConfusion', flowSet('ServerControl_CheckConfusion')),
+  itemEndedConfusion: curedByItem('SSnappedOutIts'),
 } as const satisfies Record<string, Gen5Line>
 
 /** Perish Song's line as all hear it (HandlerPerishSongStart) and each count at a turn's end
@@ -209,7 +212,8 @@ const NO_EFFECT_LINES = {
  * the abilities that announce themselves as their Pokémon comes in: Mold Breaker's, Teravolt's and
  * Turboblaze's, which HandlerMoldBreakerMemberIn picks by the ability, and Pressure's
  * (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. Thief's item, Trace's
- * ability and the stats that Clear Body keeps have a line each (#162), and so has the end of
+ * ability and the stats that Clear Body keeps have a line each (#162), as has the berry that
+ * Bug Bite or Pluck takes (HandlerPluck, #225), and so has the end of
  * Illusion's disguise (#199). */
 const ITEM_AND_ABILITY_LINES = {
   sitrusBerry: setLine('RestoredItsHealthUsing', itemString('HandlerSitrusBerryUse')),
@@ -226,6 +230,7 @@ const ITEM_AND_ABILITY_LINES = {
   trickSwitched: setLine('SwitchedItemsItsTarget', moveString('HandlerTrick')),
   itemObtained: setLine('ObtainedOne', moveString('HandlerTrick')),
   stolen: setLine('StoleS_2', moveString('HandlerThief')),
+  stoleBerry: setLine('StoleAteItsTargets', moveString('HandlerPluck')),
   ironBarbs: setLine('Hurt_2', abilityString('HandlerRoughSkin')),
   moldBreaker: setLine('BreaksMold', abilityPicked('HandlerMoldBreakerMemberIn')),
   teravolt: setLine('RadiatingBurstingAura', abilityPicked('HandlerMoldBreakerMemberIn')),
