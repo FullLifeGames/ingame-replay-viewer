@@ -1,15 +1,18 @@
 // The Gen 5 page's elements that choose its replay: the picker of test replays (#111), the button
-// "Watch from the other side" (#220) and the form "Replay link or ID" (own-replay.ts), wired to the
-// page's pick (replay-pick.ts). The e2e covers them, since Node specs have no DOM.
+// "Watch from the other side" (#220), the form "Replay link or ID" and the field "Replay file" with
+// its drop zone (own-replay.ts, replay-drop.ts), wired to the page's pick (replay-pick.ts). While a
+// start runs they are off, and a line says how to get them back. The e2e covers them, since Node
+// specs have no DOM.
 import { fetchJson } from '../fetch.ts'
 import { nearChoice } from './near-choice.ts'
 import { ownReplay } from './own-replay.ts'
 import { guardPick } from './pick-guard.ts'
+import { wireDrop } from './replay-drop.ts'
 import { type PickDeps, replayPick, type ReplayPick } from './replay-pick.ts'
 import { GEN5_REPLAYS, replayOptions } from './replays.ts'
 
 export interface ReplayControls extends Pick<ReplayPick, 'choice' | 'near'> {
-  /** Resolves once a link's load in hand is over. */
+  /** Resolves once the load of a link or a file in hand is over. */
   settled: () => Promise<void>
   /** Holds the replay and the side still while a start runs, and lets go when it fails. */
   hold: (held: boolean) => void
@@ -27,14 +30,46 @@ function elements() {
     form: document.querySelector<HTMLFormElement>('#replay-form'),
     input: document.querySelector<HTMLInputElement>('#replay-input'),
     load: document.querySelector<HTMLButtonElement>('#replay-load'),
+    file: document.querySelector<HTMLInputElement>('#replay-file'),
+    zone: document.querySelector<HTMLElement>('#replay-drop'),
+    note: document.querySelector<HTMLElement>('#held-note'),
+    beside: document.querySelector<HTMLElement>('#beside'),
   }
 }
 
 type Elements = ReturnType<typeof elements>
 
-/** Turns the picker and the form off while a start runs. */
-function disable({ picker, input, load }: Elements, off: boolean): void {
-  for (const control of [picker, input, load]) if (control) control.disabled = off
+/** Turns the controls off while a start runs, with the line that says why. */
+function disable({ picker, flip, input, load, file, note }: Elements, off: boolean): void {
+  if (note) note.hidden = !off
+  for (const control of [picker, flip, input, load, file]) {
+    if (off) control?.setAttribute('aria-describedby', 'held-note')
+    else control?.removeAttribute('aria-describedby')
+  }
+  // The button's own state is the pick's (replay-pick.ts).
+  for (const control of [picker, input, load, file]) if (control) control.disabled = off
+}
+
+/** Marks the replay shown as the one before while a link, a file or a build is on its way. */
+function busyMarks(beside: HTMLElement | null) {
+  const busy = { load: false, build: false }
+  const mark = (part: keyof typeof busy) => (on: boolean) => {
+    busy[part] = on
+    beside?.setAttribute('aria-busy', String(busy.load || busy.build))
+  }
+  return { load: mark('load'), build: mark('build') }
+}
+
+/** The file field and the drop zone: each hands its file to `take`. */
+function wireFiles({ file, zone }: Elements, take: (file: File) => void): void {
+  file?.addEventListener('change', () => {
+    const picked = file.files?.[0]
+    if (picked === undefined) return
+    // So the same file picked again fires a change; the file stays in the tab.
+    file.value = ''
+    take(picked)
+  })
+  wireDrop(zone, () => file?.disabled === false, take)
 }
 
 export function replayControls(
@@ -43,6 +78,7 @@ export function replayControls(
   const page = elements()
   const { picker, flip, form, input } = page
   const { say } = deps
+  const marks = busyMarks(page.beside)
   for (const { value, text } of replayOptions()) picker?.add(new Option(text, value))
   const side = replayPick({
     ...deps,
@@ -50,11 +86,13 @@ export function replayControls(
     flippable: (on) => {
       if (flip) flip.disabled = !on
     },
+    busy: marks.build,
   })
   const own = ownReplay({
     fetchJson,
     say,
     pick: side.pick,
+    busy: marks.load,
     taken: () => {
       if (picker) picker.selectedIndex = -1
     },
@@ -70,6 +108,7 @@ export function replayControls(
     event.preventDefault()
     void own.link(input?.value ?? '')
   })
+  wireFiles(page, (file) => void own.file(file))
   return {
     choice: side.choice,
     near: side.near,
@@ -85,6 +124,7 @@ export function replayControls(
     hide: () => {
       if (picker?.parentElement) picker.parentElement.hidden = true
       if (form) form.hidden = true
+      if (page.zone) page.zone.hidden = true
     },
   }
 }

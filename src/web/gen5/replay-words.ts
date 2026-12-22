@@ -49,8 +49,9 @@ export function stoppedLine(
 export const entryFailedLine = (failed: string) => `Black 2 did not reach the battle: ${failed}`
 
 export const LOADING_LINK = loadingLine('the replay link')
+export const LOADING_FILE = loadingLine('the replay file')
 
-/** A link's replay is in (#220); the page plays it from the beginning, whatever its `?turn=`. */
+/** A link's or a file's replay is in (#220); the page plays it from the beginning, whatever its `?turn=`. */
 export function loadedLine(label: string, turn: number | undefined): string {
   const skipped =
     turn === undefined

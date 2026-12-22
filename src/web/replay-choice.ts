@@ -30,7 +30,6 @@ export {
   failed,
   FileSizeError,
   LARGEST_FILE,
-  LARGEST_FILE_MB,
   type ReplayPlace,
   type ReplaySource,
   type SavedFile,

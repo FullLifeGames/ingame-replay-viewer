@@ -26,6 +26,8 @@ export interface PickDeps {
   show: (picked: Picked | undefined) => void
   /** Turns the button on or off. */
   flippable: (on: boolean) => void
+  /** True while a build is on its way, so the page marks the replay shown as the one before. */
+  busy: (on: boolean) => void
 }
 
 export interface ReplayPick {
@@ -91,11 +93,14 @@ class Pick implements ReplayPick {
     const near = this.near()
     this.button()
     if (choice === undefined) {
+      this.deps.busy(false)
       this.settle(undefined)
       return false
     }
+    this.deps.busy(true)
     const built = await this.load(choice, near)
     if (build !== this.builds) return false
+    this.deps.busy(false)
     if ('problem' in built) {
       this.failed = true
       this.button(true)

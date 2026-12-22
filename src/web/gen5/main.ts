@@ -8,11 +8,11 @@
 // `?save=<name>` the page fetches that save from its own server and loads it before the game
 // starts; the save folder lives in memory alone, never in IndexedDB (save-load.ts). `window.gen5`
 // is the hook that the scripts read. The picker above the dump offers the Gen 5 test replays and
-// opens on none; a picked replay plays by itself from power-on (replay-player.ts, #111). From its
-// Instead of a test replay the visitor can load one by link or ID (replay-controls.ts, own-replay.ts, #220). From its
-// pick to the end line, beside the game, a panel names both players and the turn, and a list shows
-// what Black 2 does not show of it; a button picks the near side until the game starts
-// (replay-pick.ts, #220). At
+// opens on none; a picked replay plays by itself from power-on (replay-player.ts, #111). Instead of
+// a test replay the visitor can load one by link, ID or saved file (replay-controls.ts,
+// own-replay.ts, #220). From the pick to the end line a panel beside the game names both players and
+// the turn, and a list shows what Black 2 does not show of it; a button picks the near side until
+// the game starts (replay-pick.ts, #220). A reload opens at the top, at the picker. At
 // /live/ or with `?live=1` the page plays a running battle instead (live-player.ts, #177): the live
 // panel joins it to the player's Showdown tab through the add-on (live-panel.ts, #178), and the
 // emulator starts once the dump is picked and the battle reached turn 1.
@@ -48,6 +48,7 @@ import {
   wrapGameManager,
 } from './save-load.ts'
 import { calibrate, calibrationLine, type Rates, watchSpeed } from './speed.ts'
+import { dumpRefusal } from './wrong-file.ts'
 
 const DATA_PATH = '/emulatorjs/data/'
 
@@ -267,7 +268,7 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
   const headerBytes = new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer())
   const check = checkBlack2(headerBytes)
   if (!check.ok) {
-    say(check.reason)
+    say(await dumpRefusal(file, check.reason))
     return
   }
   if (live !== undefined) {
@@ -297,6 +298,9 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
 
 input?.addEventListener('change', () => void guardPick(() => onPick(input), say))
 wireControls(settings, window.gen5, disc)
+// The page scrolls to the game at the start, and a browser would restore that on a reload, where
+// the box is empty and the picker is out of sight (#220).
+history.scrollRestoration = 'manual'
 
 if (live !== undefined && panel !== undefined) {
   controls.hide()

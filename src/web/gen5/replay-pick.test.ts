@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
 import type { Player } from '../../script/types'
@@ -16,6 +16,7 @@ function setup(more: Partial<PickDeps> = {}, kept: Player = 'p1') {
     said: [] as string[],
     on: false,
     near: kept,
+    busy: false,
   }
   const picker = replayPick({
     buildFiles: () => Promise.resolve({ numbers: NUMBERS }),
@@ -29,6 +30,9 @@ function setup(more: Partial<PickDeps> = {}, kept: Player = 'p1') {
     show: (picked) => page.shown.push(picked),
     flippable: (on) => {
       page.on = on
+    },
+    busy: (on) => {
+      page.busy = on
     },
     ...more,
   })
@@ -168,5 +172,43 @@ describe('replayPick', () => {
     expect(page.on).toBe(true)
     await picker.flip()
     expect(near()).toBe(NEAR_P2)
+  })
+})
+
+// Scene: the panel of the replay before must not read as current while the next builds (#220).
+describe('replayPick, busy', () => {
+  it('is busy while a pick builds and free when it shows', async () => {
+    const { picker, page } = setup()
+    const next = held()
+    const picking = picker.pick(next.choice)
+    expect(page.busy).toBe(true)
+    await vi.waitFor(() => {
+      expect(next.waiting).toHaveLength(1)
+    })
+    next.waiting[0]?.()
+    await picking
+    expect(page.busy).toBe(false)
+  })
+
+  it('stays busy for the newer build when an older one ends', async () => {
+    const { picker, page } = setup()
+    const [one, two] = [held(), held()]
+    const first = picker.pick(one.choice)
+    void picker.pick(two.choice)
+    await vi.waitFor(() => {
+      expect(one.waiting).toHaveLength(1)
+    })
+    one.waiting[0]?.()
+    await first
+    expect(page.busy).toBe(true)
+  })
+
+  it('is free after a build that failed and after a pick of none', async () => {
+    const { picker, page } = setup()
+    await picker.pick({ ...CHOICE, load: () => Promise.reject(new Error('gone')) })
+    expect(page.busy).toBe(false)
+    void picker.pick(held().choice)
+    await picker.pick(undefined)
+    expect(page.busy).toBe(false)
   })
 })

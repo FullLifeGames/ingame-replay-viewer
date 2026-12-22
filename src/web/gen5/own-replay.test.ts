@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
 import GEN9 from '../../../test/fixtures/replays/gen9ou-2719598518.json'
+import { downloadedFile, jsonFile } from '../../script/saved-replay-testing'
 import { FetchError } from '../fetch'
+import { LARGEST_FILE } from '../replay-source'
 import { VISITOR_LINES } from '../visitor'
 import { type OwnDeps, ownReplay } from './own-replay'
 import type { ReplayChoice } from './replay-player'
 import { WAITING } from './replay-words'
+import { NOT_A_REPLAY } from './wrong-file'
 
 const ID = 'gen5ou-2718717830'
 const URL_OF = `https://replay.pokemonshowdown.com/${ID}.json`
@@ -14,7 +17,7 @@ const LABEL = 'Gen 5 OU: isolatedstar vs abc2158 (2718717830)'
 
 /** A page's own-replay loader: what it said, picked and how often it cleared the picker. */
 function setup(more: Partial<OwnDeps> = {}) {
-  const page = { said: [] as string[], picked: [] as ReplayChoice[], taken: 0 }
+  const page = { said: [] as string[], picked: [] as ReplayChoice[], taken: 0, busy: false }
   const own = ownReplay({
     fetchJson: () => Promise.resolve(JSON_OF),
     say: (line) => page.said.push(line),
@@ -24,6 +27,9 @@ function setup(more: Partial<OwnDeps> = {}) {
     },
     taken: () => {
       page.taken += 1
+    },
+    busy: (on) => {
+      page.busy = on
     },
     ...more,
   })
@@ -125,5 +131,121 @@ describe('ownReplay', () => {
     const { own, page } = setup({ pick: () => Promise.resolve(false) })
     await own.link(ID)
     expect(page.said).toEqual(['Loading the replay link.'])
+  })
+})
+
+const saved = (text: string, name = 'saved.html') => new File([text], name)
+
+/** A file whose text waits until the spec lets it go. */
+function slowFile(text: string) {
+  let answer: () => void = () => undefined
+  const held = new Promise<string>((done) => {
+    answer = () => {
+      done(text)
+    }
+  })
+  const file = saved(text)
+  Object.defineProperty(file, 'text', { value: () => held })
+  return {
+    file,
+    answer: () => {
+      answer()
+    },
+  }
+}
+
+// Scene: the visitor picks a saved replay file, or drops one on the page (#220).
+describe('ownReplay with a file', () => {
+  it('picks a downloaded replay page and a JSON file', async () => {
+    const { own, page } = setup()
+    await own.file(saved(downloadedFile(JSON_OF)))
+    await own.file(saved(jsonFile(JSON_OF), `${ID}.json`))
+    expect(page.picked.map(({ id, label, near }) => [id, label, near])).toEqual([
+      [ID, LABEL, undefined],
+      [ID, LABEL, undefined],
+    ])
+    expect(page.taken).toBe(2)
+    expect(page.said.slice(0, 2)).toEqual([
+      'Loading the replay file.',
+      `Loaded ${LABEL}. Waiting for a dump.`,
+    ])
+  })
+
+  it('says that a file holds no replay, in the words of the Emerald page', async () => {
+    const { own, page } = setup()
+    await own.file(saved('<html><body>Hello</body></html>'))
+    expect(page.said.at(-1)).toBe(VISITOR_LINES.fileReplay.text)
+    await own.file(saved('{}', 'other.json'))
+    expect(page.said.at(-1)).toBe(VISITOR_LINES.fileReplay.text)
+    expect([page.picked, page.taken]).toEqual([[], 0])
+  })
+
+  it("refuses a file over the size bound with the Emerald page's line", async () => {
+    const { own, page } = setup()
+    await own.file(saved(' '.repeat(LARGEST_FILE + 1), 'huge.html'))
+    expect(page.said.at(-1)).toBe(
+      'huge.html holds 5.1 MB, and the viewer reads replay files up to 5 MB. Pick the replay file you saved from Showdown.',
+    )
+    expect(page.picked).toEqual([])
+  })
+
+  it('sends a game file to the dump field and keeps its name to itself', async () => {
+    const { own, page } = setup()
+    const dump = new File([new Uint8Array(LARGEST_FILE + 1)], 'my-dump.nds')
+    await own.file(dump)
+    expect(page.said.at(-1)).toBe(NOT_A_REPLAY)
+    expect(page.said.join()).not.toContain('my-dump')
+    expect([page.picked, page.taken]).toEqual([[], 0])
+  })
+
+  it('refuses a generation Black 2 does not play', async () => {
+    const { own, page } = setup()
+    await own.file(saved(jsonFile(GEN9), 'gen9.json'))
+    expect(page.said.at(-1)).toBe('This replay is a Gen 9 battle. Black 2 plays Gen 1 to 5.')
+    expect(page.picked).toEqual([])
+  })
+
+  it('lets the newer choice win over a slow file, as over a slow link', async () => {
+    const slowOne = slowFile(jsonFile(JSON_OF))
+    const { own, page } = setup()
+    const first = own.file(slowOne.file)
+    await own.link(`${ID}?p2`)
+    slowOne.answer()
+    await first
+    expect(page.picked.map((choice) => choice.near)).toEqual(['p2'])
+  })
+})
+
+// Scene: the panel of the replay before must not read as current while the next loads (#220).
+describe('ownReplay, busy', () => {
+  it('is busy from the Load until the load is over', async () => {
+    const answer = slow()
+    const { own, page } = setup({ fetchJson: answer.fetchJson })
+    const loading = own.link(ID)
+    expect(page.busy).toBe(true)
+    answer.answer(JSON_OF)
+    await loading
+    expect(page.busy).toBe(false)
+  })
+
+  it('stays busy for the newer load when an older one ends', async () => {
+    const [one, two] = [slow(), slow()]
+    let calls = 0
+    const fetchJson = () => (++calls === 1 ? one.fetchJson() : two.fetchJson())
+    const { own, page } = setup({ fetchJson })
+    const first = own.link(ID)
+    void own.link(ID)
+    one.answer(JSON_OF)
+    await first
+    expect(page.busy).toBe(true)
+  })
+
+  it('is free again after a refusal and after a drop', async () => {
+    const { own, page } = setup()
+    await own.link('not a link')
+    expect(page.busy).toBe(false)
+    void own.link(ID)
+    own.drop()
+    expect(page.busy).toBe(false)
   })
 })

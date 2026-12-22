@@ -1,23 +1,27 @@
-// A replay of the visitor's own on the Gen 5 page (#220): the field "Replay link or ID" and its
-// button Load. replay-source.ts fetches it, a generation that Black 2 does not play is refused
+// A replay of the visitor's own on the Gen 5 page (#220): the field "Replay link or ID" with its
+// button Load, and a saved file, picked or dropped. replay-source.ts reads it, a generation that Black 2 does not play is refused
 // here, before any dump, and the rest goes to the page's pick (replay-pick.ts) like a test replay.
-// The newest of the visitor's choices wins: a link that a pick or a newer link overtook counts for
+// The newest of the visitor's choices wins: a load that a pick or a newer load overtook counts for
 // nothing. A page part, so fetch, the status line and the pick come in as parameters.
 import { PLAYED_GENS } from '../../gen5/backend/replay.ts'
+import { fillLine } from '../fill-line.ts'
 import { replayLabel } from '../label.ts'
-import { linkFailureLine, LINK_WORDS } from '../replay-lines.ts'
 import { messageOf } from '../message.ts'
-import { linkSource, SessionError, type Sourced } from '../replay-source.ts'
+import { FILE_WORDS, fileTooLargeValues, linkFailureLine, LINK_WORDS } from '../replay-lines.ts'
+import { FileSizeError, fileSource, linkSource, SessionError } from '../replay-source.ts'
+import type { Sourced } from '../replay-source.ts'
 import { ReplayError } from '../../script/replay.ts'
 import { replayOfJson } from './replay-load.ts'
 import type { ReplayChoice } from './replay-player.ts'
 import {
   generationLine,
   loadedLine,
+  LOADING_FILE,
   LOADING_LINK,
   loadFailedLine,
   WAITING,
 } from './replay-words.ts'
+import { isBinary, NOT_A_REPLAY, NotAReplayError, type PickedFile } from './wrong-file.ts'
 
 export interface OwnDeps {
   fetchJson: (url: string) => Promise<unknown>
@@ -26,11 +30,15 @@ export interface OwnDeps {
   pick: (choice: ReplayChoice) => Promise<boolean>
   /** The page holds a replay of the visitor's own now, so the picker names none. */
   taken: () => void
+  /** True while a load is on its way, so the page marks the replay shown as the one before. */
+  busy: (on: boolean) => void
 }
 
 export interface OwnReplay {
   /** The press of Load on a link or an ID. */
   link: (input: string) => Promise<void>
+  /** A saved replay file, picked or dropped. */
+  file: (file: PickedFile) => Promise<void>
   /** The visitor chose something else, or the game starts: the load in hand counts for nothing. */
   drop: () => void
   /** Resolves once the load in hand is over. */
@@ -43,11 +51,30 @@ function choiceOf({ json, near }: Sourced, id: string, label: string): ReplayCho
   return near === 'p2' ? { ...choice, near } : choice
 }
 
+/** One choice of the visitor's own: what a failure calls it, and how to read it. */
+interface Asked {
+  loading: string
+  name: string
+  /** The line for a source that holds no replay. */
+  unreadable: string
+  source: () => Promise<Sourced>
+}
+
 /** The line for a load that failed, in the words of the Emerald page where it has them. */
-function failureLine(error: unknown, replay: string): string {
+function failureLine(error: unknown, { name, unreadable }: Asked): string {
   const cause = error instanceof SessionError ? error.cause : error
-  if (cause instanceof ReplayError) return LINK_WORDS.linkReplay
-  return linkFailureLine(cause) ?? loadFailedLine(replay, messageOf(cause))
+  if (cause instanceof NotAReplayError) return NOT_A_REPLAY
+  if (cause instanceof ReplayError) return unreadable
+  if (cause instanceof FileSizeError) {
+    return fillLine(FILE_WORDS.fileTooLarge, fileTooLargeValues(cause))
+  }
+  return linkFailureLine(cause) ?? loadFailedLine(name, messageOf(cause))
+}
+
+/** A game file is told apart before its size is, so no line names it. */
+async function savedSource(file: PickedFile): Promise<Sourced> {
+  if (await isBinary(file)) throw new NotAReplayError()
+  return fileSource(file)
 }
 
 class Own implements OwnReplay {
@@ -61,10 +88,24 @@ class Own implements OwnReplay {
   }
 
   link = (input: string) =>
-    this.take(LOADING_LINK, input.trim(), () => linkSource(this.deps.fetchJson, input))
+    this.take({
+      loading: LOADING_LINK,
+      name: input.trim(),
+      unreadable: LINK_WORDS.linkReplay,
+      source: () => linkSource(this.deps.fetchJson, input),
+    })
+
+  file = (file: PickedFile) =>
+    this.take({
+      loading: LOADING_FILE,
+      name: 'the replay file',
+      unreadable: FILE_WORDS.fileReplay,
+      source: () => savedSource(file),
+    })
 
   drop = () => {
     this.asked += 1
+    this.deps.busy(false)
     if (this.said) this.deps.say(WAITING)
     this.said = false
   }
@@ -76,20 +117,23 @@ class Own implements OwnReplay {
     this.deps.say(text)
   }
 
-  private take(loading: string, name: string, source: () => Promise<Sourced>): Promise<void> {
+  private take(choice: Asked): Promise<void> {
     const mine = ++this.asked
-    this.say(loading)
-    this.pending = this.load(mine, name, source)
+    this.say(choice.loading)
+    this.deps.busy(true)
+    this.pending = this.load(mine, choice).finally(() => {
+      if (mine === this.asked) this.deps.busy(false)
+    })
     return this.pending
   }
 
-  private async load(mine: number, name: string, source: () => Promise<Sourced>): Promise<void> {
+  private async load(mine: number, choice: Asked): Promise<void> {
     try {
-      const sourced = await source()
+      const sourced = await choice.source()
       if (mine !== this.asked) return
       await this.show(mine, sourced)
     } catch (error) {
-      if (mine === this.asked) this.say(failureLine(error, name))
+      if (mine === this.asked) this.say(failureLine(error, choice))
     }
   }
 
