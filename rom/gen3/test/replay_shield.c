@@ -159,3 +159,58 @@ REPLAY_TEST("The shield draws its own sprite and leaves the healthboxes shown")
         EXPECT_EQ(ReplayTest_HealthboxHiddenFrames(4, REPLAY_SIDE_FAR), 0);
     }
 }
+
+// King's Shield is in Protect's family, and Max Guard is EFFECT_PROTECT (#228).
+SINGLE_BATTLE_TEST("Replay: engine: a move into King's Shield or Max Guard plays the shield before the line")
+{
+    enum Move guard;
+    bool32 dynamax;
+    PARAMETRIZE { guard = MOVE_KINGS_SHIELD; dynamax = FALSE; }
+    PARAMETRIZE { guard = MOVE_CELEBRATE;    dynamax = TRUE; }
+    GIVEN
+    {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); }
+        OPPONENT(SPECIES_WYNAUT) { Speed(2); }
+    }
+    WHEN
+    {
+        TURN { MOVE(opponent, guard, gimmick: dynamax ? GIMMICK_DYNAMAX : GIMMICK_NONE); MOVE(player, MOVE_TACKLE); }
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_MOVE, dynamax ? MOVE_MAX_GUARD : MOVE_KINGS_SHIELD, opponent);
+        MESSAGE("The opposing Wynaut protected itself!");
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_PROTECTED_ITSELF, opponent);
+        MESSAGE("The opposing Wynaut protected itself!");
+        NOT ANIMATION(ANIM_TYPE_MOVE, MOVE_TACKLE, player);
+    }
+}
+
+REPLAY_TEST("King's Shield and Max Guard: the shield plays on the user before its line")
+{
+    u32 dynamax;
+
+    PARAMETRIZE { dynamax = FALSE; }
+    PARAMETRIZE { dynamax = TRUE; }
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        ReplayTest_WatchSpriteTag(0, ANIM_TAG_PROTECT);
+        StartSingle();
+        if (dynamax)
+            ReplayStream_Dynamax(REPLAY_SIDE_FAR);
+        ReplayStream_Move(REPLAY_SIDE_FAR, REPLAY_SIDE_FAR, dynamax ? MOVE_MAX_GUARD : MOVE_KINGS_SHIELD);
+        Block(REPLAY_SIDE_FAR, COMPOUND_STRING("The opposing Wynaut protected itself!"));
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_PROTECTED_ITSELF, farMon);
+        MESSAGE("The opposing Wynaut protected itself!");
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(ReplayTest_SpriteTagSeen(0));
+    }
+}
