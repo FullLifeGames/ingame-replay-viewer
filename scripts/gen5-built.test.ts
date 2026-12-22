@@ -111,7 +111,7 @@ describe('the spike page', () => {
     expect(beside?.index).toBeGreaterThan(game)
     const ids = [...(beside?.[1] ?? '').matchAll(/id="([^"]+)"/g)].map((id) => id[1])
     const apart = ['', '-summary', '-counts', '-rows'].map((part) => `not-shown-apart${part}`)
-    const panel = ['', '-far', '-near', '-turn'].map((part) => `panel${part}`)
+    const panel = ['', '-far', '-near', '-turn', '-stale'].map((part) => `panel${part}`)
     const list = ['replay-end', 'not-shown', 'not-shown-counts', 'not-shown-rows']
     expect(ids).toEqual([...panel, ...list, ...apart])
     expect(beside?.[1]).toContain('<details id="not-shown-apart" hidden>')

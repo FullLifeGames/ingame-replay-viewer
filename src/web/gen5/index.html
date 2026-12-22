@@ -38,6 +38,15 @@
       #link {
         font-weight: 600;
       }
+      /* The box that takes a dropped replay file (#220). */
+      #replay-drop {
+        border: 1px dashed #888;
+        padding: 0.5rem 0.75rem;
+      }
+      /* A dragged file meets what lies behind a field that is off, which keeps it off the page. */
+      input[type='file']:disabled {
+        pointer-events: none;
+      }
       #game {
         width: min(512px, 100%);
         aspect-ratio: 2 / 3;
@@ -56,6 +65,24 @@
       }
       #panel p {
         margin: 0 0 0.25em;
+      }
+      /* While the next replay loads, the one shown is marked as the one before (#220). The delay
+         keeps a quick load from flickering, and the line lies over the turn's empty one, so nothing
+         moves. */
+      #panel-stale {
+        position: absolute;
+        bottom: 0.5em;
+        visibility: hidden;
+        background: Canvas;
+      }
+      #beside[aria-busy='true'] #panel-stale {
+        visibility: visible;
+        transition: visibility 0s 0.3s;
+      }
+      #beside[aria-busy='true'] > :not(#panel),
+      #beside[aria-busy='true'] #panel > :not(#panel-stale) {
+        opacity: 0.45;
+        transition: opacity 0s 0.3s;
       }
       #panel-turn {
         min-height: 1lh;
@@ -135,6 +162,17 @@
       <select id="replay"></select>
       <button id="flip" type="button" disabled>Watch from the other side</button>
     </p>
+    <form id="replay-form">
+      <label for="replay-input">Replay link or ID</label>
+      <input id="replay-input" type="text" placeholder="smogtours-gen3ou-994052" />
+      <button id="replay-load" type="submit">Load</button>
+    </form>
+    <p id="replay-drop">
+      <label for="replay-file">Replay file</label>
+      <input id="replay-file" type="file" />
+      <span>You can also drop a saved replay into this box.</span>
+    </p>
+    <p id="held-note" hidden>To watch another replay or the other side, reload the page.</p>
     <p>
       <label for="dump">Pick your Black 2 (USA) dump. It stays in this browser.</label>
       <input id="dump" type="file" />
@@ -171,6 +209,7 @@
           <p id="panel-far"></p>
           <p id="panel-near"></p>
           <p id="panel-turn"></p>
+          <p id="panel-stale">Loading. The page still shows the old view.</p>
         </div>
         <p id="replay-end" hidden></p>
         <h2 id="not-shown">Not shown in the game (0)</h2>

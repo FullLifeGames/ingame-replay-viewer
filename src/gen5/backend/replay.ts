@@ -39,11 +39,13 @@ export const GEN5_REPLAY_VERSION = 8
  * battle of any other, and the Gen 5 page offers the test replays of these alone. */
 export const PLAYED_GENS: readonly number[] = [1, 2, 3, 4, 5]
 
+/** PLAYED_GENS as the refusals name them. */
+export const PLAYED_GENS_TEXT = `Gen ${String(PLAYED_GENS[0])} to ${String(PLAYED_GENS.at(-1))}`
+
 /** Throws by name on a battle of a generation outside PLAYED_GENS. */
 function checkGen({ gen }: BattleScript) {
   if (PLAYED_GENS.includes(gen)) return
-  const span = `Gen ${String(PLAYED_GENS[0])} to ${String(PLAYED_GENS.at(-1))}`
-  throw new Error(`Black 2 plays ${span} battles; this one is Gen ${String(gen)}`)
+  throw new Error(`Black 2 plays ${PLAYED_GENS_TEXT} battles; this one is Gen ${String(gen)}`)
 }
 
 /** The server commands of one action, one residual line, one turn's check (turn-check.ts) or one

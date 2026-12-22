@@ -1,4 +1,5 @@
-// The replay picked on the Gen 5 page and the side it is watched from (#220). A pick and the button
+// The replay picked on the Gen 5 page and the side it is watched from (#220): the kept side, or a
+// link's `?p2` for that replay alone. A pick and the button
 // "Watch from the other side" each build the replay for the panel and the "Not shown" list beside
 // the game; of two builds the newer one wins. The pick of the dump locks the choice, since the
 // entry writes the near side into the game; a start that fails unlocks it. The build files, the
@@ -25,12 +26,16 @@ export interface PickDeps {
   show: (picked: Picked | undefined) => void
   /** Turns the button on or off. */
   flippable: (on: boolean) => void
+  /** True while a build is on its way, so the page marks the replay shown as the one before. */
+  busy: (on: boolean) => void
 }
 
 export interface ReplayPick {
-  /** The picker's choice; undefined for no replay. */
-  pick: (choice: ReplayChoice | undefined) => Promise<void>
-  flip: () => Promise<void>
+  /** The visitor's choice, undefined for no replay; true when it shows. */
+  pick: (choice: ReplayChoice | undefined) => Promise<boolean>
+  flip: () => Promise<unknown>
+  /** The choice in hand, which the game plays. */
+  choice: () => ReplayChoice | undefined
   /** The game is about to start: the button and `flip` stop. */
   lock: () => void
   unlock: () => void
@@ -39,27 +44,33 @@ export interface ReplayPick {
 }
 
 class Pick implements ReplayPick {
-  private choice: ReplayChoice | undefined
+  private held: ReplayChoice | undefined
   private locked = false
   private failed = false
   private builds = 0
+  private latest = Promise.resolve(false)
   private readonly deps: PickDeps
 
   constructor(deps: PickDeps) {
     this.deps = deps
   }
 
-  near = () => this.deps.near.read()
+  near = () => this.held?.near ?? this.deps.near.read()
+
+  choice = () => this.held
 
   pick = (choice: ReplayChoice | undefined) => {
-    this.choice = choice
-    return this.build()
+    this.held = choice
+    return this.rebuild()
   }
 
+  /** A press is the visitor's own choice of side: kept, and it ends a link's side. */
   flip = () => {
-    if (this.locked || this.choice === undefined) return Promise.resolve()
+    if (this.locked || this.held === undefined) return Promise.resolve()
     this.deps.near.set(otherPlayer(this.near()))
-    return this.build()
+    const { id, label, load } = this.held
+    this.held = { id, label, load }
+    return this.rebuild()
   }
 
   lock = () => {
@@ -73,28 +84,39 @@ class Pick implements ReplayPick {
   }
 
   private button(failed = false): void {
-    this.deps.flippable(!this.locked && !failed && this.choice !== undefined)
+    this.deps.flippable(!this.locked && !failed && this.held !== undefined)
   }
 
-  private async build(): Promise<void> {
+  private rebuild(): Promise<boolean> {
+    this.latest = this.build()
+    return this.latest
+  }
+
+  /** True when the choice in hand is the one that shows; an overtaken build answers as the
+   * newest one does. */
+  private async build(): Promise<boolean> {
     const build = ++this.builds
-    const { choice } = this
+    const choice = this.held
     const near = this.near()
     this.button()
     if (choice === undefined) {
+      this.deps.busy(false)
       this.settle(undefined)
-      return
+      return false
     }
+    this.deps.busy(true)
     const built = await this.load(choice, near)
-    if (build !== this.builds) return
+    if (build !== this.builds) return this.latest
+    this.deps.busy(false)
     if ('problem' in built) {
       this.failed = true
       this.button(true)
       this.deps.show(undefined)
       this.deps.say(built.problem)
-      return
+      return false
     }
     this.settle({ choice, near, loaded: built })
+    return true
   }
 
   /** Shows `picked`, and takes the sentence of an earlier failure off the status line. */

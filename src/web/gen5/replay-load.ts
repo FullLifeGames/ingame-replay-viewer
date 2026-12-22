@@ -7,7 +7,7 @@ import { type ReplayEnd, replayEnd } from '../../gen5/backend/end.ts'
 import { buildGen5Replay, type Gen5Replay, type ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { buildBattleScript } from '../../script/build.ts'
 import { readLines } from '../../script/lines.ts'
-import { readReplay } from '../../script/replay.ts'
+import { type Replay, readReplay } from '../../script/replay.ts'
 import type { Player, Side } from '../../script/types.ts'
 import { playersOf, type Ratings, ratingsOf } from '../sides.ts'
 
@@ -21,6 +21,13 @@ export interface LoadedReplay {
   /** The players by side, as the log's intro names them, and their ratings (#216). */
   players: Readonly<Record<Side, string>>
   ratings?: Ratings
+}
+
+/** A replay's JSON read, with the generation of its battle, by which the page refuses a link
+ * before a dump (#220). Throws by name on JSON that holds no replay. */
+export function replayOfJson(json: unknown): { replay: Replay; gen: number } {
+  const replay = readReplay(json)
+  return { replay, gen: buildBattleScript(replay.log).gen }
 }
 
 /** The Gen 5 replay, the battle's end and the log's lines of a test replay's JSON, with the

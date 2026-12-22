@@ -27,8 +27,8 @@ export const OUR_PARTS: OurParts = {
   ],
   "the log's generation and the generations that our backend plays": [
     'backend/live-replay.ts liveStart String(gen)',
-    'backend/replay.ts checkGen String(PLAYED_GENS.at(-1))',
-    'backend/replay.ts checkGen String(PLAYED_GENS[0])',
+    'backend/replay.ts module String(PLAYED_GENS.at(-1))',
+    'backend/replay.ts module String(PLAYED_GENS[0])',
     'backend/replay.ts checkGen String(gen)',
     'backend/ruled-set.ts firstAbility String(gen)',
   ],
