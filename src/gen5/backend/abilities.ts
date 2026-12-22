@@ -6,8 +6,9 @@
 // Intimidate's pop-up opens at its line and closes after the last drop of its run, as
 // HandlerIntimidateMemberIn runs the pop-up's start, the stat change and its end; the drop itself
 // is STAT_SEQUENCES' (stats.ts). Inside the run, Defiant answers a drop with its own pop-up around
-// its raise, and a foe behind a doll gets the line that it is not affected (#225). The writer asks these sequences before stats.ts', which writes the
-// same drop without the pop-up. Pure: every number of the game comes in from build/gen5/bw2.json.
+// its raise, and a foe behind a doll gets the line that it is not affected (#225). The writer asks
+// these sequences before stats.ts', which writes the same drop without the pop-up. Pure: every
+// number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { popupRaise, raised, raiseShows } from './ability-raises.ts'

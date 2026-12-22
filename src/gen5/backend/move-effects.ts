@@ -1,7 +1,8 @@
 // The server's sequences of the moves' own effects (#109, lane plan D8; #141): Protect's line and
-// the line of a move it blocks, Wide Guard's and Quick Guard's (#225), Focus Punch's focus, a drain's heal, a recoil, a status move's heal
-// of its user and Pursuit's activation on a switch, each in the order pokebw2's
-// src/battle/handler/move_handlers.c and src/battle/btl_server_flow.c put it into the queue.
+// the line of a move it blocks, Wide Guard's and Quick Guard's (#225), Focus Punch's focus, a
+// drain's heal, a recoil, a status move's heal of its user and Pursuit's activation on a switch,
+// each in the order pokebw2's src/battle/handler/move_handlers.c and src/battle/btl_server_flow.c
+// put it into the queue.
 // HandlerProtect also sets a turn flag and its counter, and HandlerFocuspunch a turn flag; the
 // client's view never reads them, so the sequences leave them out. Pure: every number of the game
 // comes in from build/gen5/bw2.json.
