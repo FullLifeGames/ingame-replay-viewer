@@ -7,6 +7,7 @@ import { buildGen5Replay, type Gen5Replay, type ReplayNumbers } from '../../gen5
 import { buildBattleScript } from '../../script/build.ts'
 import { readLines } from '../../script/lines.ts'
 import { readReplay } from '../../script/replay.ts'
+import type { Player } from '../../script/types.ts'
 
 export interface LoadedReplay {
   replay: Gen5Replay
@@ -15,10 +16,15 @@ export interface LoadedReplay {
   lines: readonly string[]
 }
 
-/** The Gen 5 replay, the battle's end and the log's lines of a test replay's JSON. */
-export function loadReplay(json: unknown, numbers: ReplayNumbers): LoadedReplay {
+/** The Gen 5 replay, the battle's end and the log's lines of a test replay's JSON, with the
+ * player `near` on the near side (#220). */
+export function loadReplay(
+  json: unknown,
+  numbers: ReplayNumbers,
+  near: Player = 'p1',
+): LoadedReplay {
   const { id, log } = readReplay(json)
-  const script = buildBattleScript(log)
+  const script = buildBattleScript(log, near)
   return {
     replay: buildGen5Replay(script, numbers, id),
     end: replayEnd(script),

@@ -27,6 +27,18 @@ describe('loadReplay', () => {
     expect(renamed.replay.background).not.toBe(loaded.replay.background)
   })
 
+  // Scene: the page watches from player 2's side (#220), the run script's --near the same way.
+  it('builds the replay and its end with player 2 near', () => {
+    const usual = loadReplay(replay, REPLAY_NUMBERS)
+    const flipped = loadReplay(replay, REPLAY_NUMBERS, 'p2')
+    expect(flipped.replay.trainers).toEqual({
+      player: usual.replay.trainers.opponent,
+      opponent: usual.replay.trainers.player,
+    })
+    expect(flipped.end.result).toMatchObject({ kind: 'win', name: 'abc2158', side: 'near' })
+    expect(flipped.lines).toEqual(usual.lines)
+  })
+
   it('passes a reader’s error on by its message', () => {
     expect(() => loadReplay({ id: 'x' }, REPLAY_NUMBERS)).toThrow('replay JSON lacks')
   })

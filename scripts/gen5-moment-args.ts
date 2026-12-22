@@ -11,13 +11,15 @@
 // after the replay's start as blocks (#107, #108, #109, #141, #142, #159); absorbs, conditions,
 // plays, doubles, statuses and guards bring a start and teams of their own, and the replay gives the
 // background alone (#162, #202, #224, #225); doubles, statuses and guards are doubles, so a
-// --battle beside one must say double. The direct entry hides the near box's HP numbers (#137) unless --hp-numbers shown asks to show
+// --battle beside one must say double. --near p2 beside --replay stands the replay's second player
+// near (#220). The direct entry hides the near box's HP numbers (#137) unless --hp-numbers shown asks to show
 // them. --fine names a hand scene's blocks that the run marks more finely (#142).
 // Usage: --scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays|doubles|statuses|guards,
 // --save <name>, --entry direct|walk, --battle single|double, --player <name>,
-// --opponent <name>, --replay <id>, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
+// --opponent <name>, --replay <id>, --near p1|p2, --hp-numbers hidden|shown, --fine <block,…>, --minutes <n>.
 import { parseArgs } from 'node:util'
 
+import type { Player } from '../src/script/types.ts'
 import type { ActorPlace } from '../src/gen5/bw2-numbers.ts'
 import { continueRoute } from '../src/gen5/continue-route.ts'
 import type { RunPlan } from '../src/gen5/hook.ts'
@@ -76,10 +78,17 @@ type HandScene = keyof typeof HAND_TURNS
 
 /** What the direct entry writes: the hand team of gen5-moment-team.ts with the names given, or
  * the teams and trainer names of the test replay `id` (test/fixtures/replays/), with a hand
- * scene's `turns` in place of the replay's turns, and the style a --battle beside it names. */
+ * scene's `turns` in place of the replay's turns, the style a --battle beside it names, and the
+ * player who stands near when --near names the second (#220). */
 export type MomentTeam =
   | { from: 'hand'; names: ParkNames }
-  | { from: 'replay'; id: string; turns: readonly string[] | undefined; battle?: MomentBattle }
+  | {
+      from: 'replay'
+      id: string
+      turns: readonly string[] | undefined
+      battle?: MomentBattle
+      near?: Player
+    }
 
 /** A scene of the moment's blocks, or a hand scene: the blocks of a replay's hand turns. */
 export type MomentScene = SceneName | HandScene
@@ -182,6 +191,16 @@ function handTeam(scene: MomentScene, player?: string, opponent?: string): Momen
   return { from: 'hand', names: { player: player ?? 'Viewer', opponent: opponent ?? 'Showdown' } }
 }
 
+/** The player that --near stands near: the replay's team alone takes it, and the second is kept. */
+function nearOf(given: string | undefined, id: string | undefined): Player | undefined {
+  if (given === undefined) return undefined
+  if (id === undefined) {
+    throw new Error('--near is for --replay alone: the hand team stands near as it is.')
+  }
+  if (given !== 'p1' && given !== 'p2') throw new Error(`--near takes p1 or p2, not "${given}".`)
+  return given === 'p2' ? given : undefined
+}
+
 /** The hand team with the names given or their defaults, or the replay, which brings its own
  * names and style to the direct entry; a hand scene needs the replay. */
 function teamOf(
@@ -191,11 +210,13 @@ function teamOf(
     player?: string | undefined
     opponent?: string | undefined
     battle?: string | undefined
+    near?: string | undefined
   },
   entry: MomentEntry,
   battle: MomentBattle,
 ): MomentTeam {
   const { scene, replay: id, player, opponent } = values
+  const near = nearOf(values.near, id)
   if (id === undefined) return handTeam(scene, player, opponent)
   if (entry !== 'direct') {
     throw new Error("--replay is for --entry direct alone: the walk meets the save's trainer.")
@@ -210,16 +231,19 @@ function teamOf(
     throw new Error(`--replay takes a test replay's id, ${rule}, not "${id}".`)
   }
   const turns = isHandScene(scene) ? HAND_TURNS[scene] : undefined
-  return { from: 'replay', id, turns, ...(values.battle !== undefined && { battle }) }
+  const chosen = { ...(values.battle !== undefined && { battle }), ...(near && { near }) }
+  return { from: 'replay', id, turns, ...chosen }
 }
 
 /** The prefix of the run's frames: the save or nosave, or s6 from the state, then the entry, and
- * the replay's id with a hand scene's name or the scene, and a double's mark. */
+ * the replay's id with a hand scene's name or the scene, a mark for player 2 near, and a double's
+ * mark. */
 function labelOf(start: MomentStart, entry: MomentEntry, scene: MomentScene, team: MomentTeam) {
   const from = start.from === 'boot' ? (start.save ?? 'nosave') : 's6'
   const via = entry === 'direct' ? '-direct' : ''
   if (team.from === 'hand') return `${from}${via}-${scene}`
-  return `${from}${via}-${team.id}${isHandScene(scene) ? `-${scene}` : ''}`
+  const hand = isHandScene(scene) ? `-${scene}` : ''
+  return `${from}${via}-${team.id}${hand}${team.near === 'p2' ? '-p2' : ''}`
 }
 
 /** The label's ends: a double's mark, and the direct entry's numbers shown by choice. */
@@ -238,6 +262,7 @@ export function readMomentOptions(args: string[], now: number): MomentOptions {
       player: { type: 'string' },
       opponent: { type: 'string' },
       replay: { type: 'string' },
+      near: { type: 'string' },
       'hp-numbers': { type: 'string' },
       fine: { type: 'string' },
     },
