@@ -46,13 +46,15 @@ export function partyOrder(
 }
 
 /** How a battle's parties start: each side's team indices in party order, where a party's HP is
- * not on HP_SCALE each party slot's maximum HP, and the outcomes of the lines that end a disguise
- * of the player's own Zoroark (own-illusion.ts, #199). A replay's parties start in `partyOrder`;
- * a live battle's as Showdown's request and Team Preview give them (#177). */
+ * not on HP_SCALE each party slot's maximum HP, in a live battle the moves the client holds for the
+ * foe's party (shown-moves.ts, #226), and the outcomes of the lines that end a disguise of the
+ * player's own Zoroark (own-illusion.ts, #199). A replay's parties start in `partyOrder`; a live
+ * battle's as Showdown's request and Team Preview give them (#177). */
 export interface PartyStart {
   readonly order: Readonly<Record<Side, readonly number[]>>
   readonly maxHp?: Readonly<Record<Side, readonly number[]>>
   readonly illusions?: Outcomes
+  readonly farMoves?: readonly (readonly string[])[]
 }
 
 /** The key of a battle script's Pokémon, the same for each ref to it: its side and team index. */

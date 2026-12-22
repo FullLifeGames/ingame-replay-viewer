@@ -112,6 +112,17 @@ bool32 Replay_OpHit(const volatile u8 *operands, u32 step)
     return FALSE;
 }
 
+// The battler's party slot gets the numbers of its battle mon, the maximum first, because the party
+// mon keeps the HP it has lost below its maximum (SetMonData).
+static void GiveSlotHpOfBattler(struct Pokemon *mon, u32 battler)
+{
+    u32 maxHp = gBattleMons[battler].maxHP;
+    u32 hp = gBattleMons[battler].hp;
+
+    SetMonData(mon, MON_DATA_MAX_HP, &maxHp);
+    SetMonData(mon, MON_DATA_HP, &hp);
+}
+
 // HP: the HP bar moves from the party's HP to the stream's, at most the mon's max HP; the
 // controller reads the old HP from the party (BtlController_HandleHealthBarUpdate). Then the party
 // and the battle mon get the new HP, as datahpupdate does after healthbarupdate. The controller
@@ -119,37 +130,39 @@ bool32 Replay_OpHit(const volatile u8 *operands, u32 step)
 // (SetBattlerMonData in battle_controllers.c), and so does this op. The bar's end checks only the
 // HP from before the op, so without this call the beep would follow one HP op late.
 //
-// First the party gets the battle mon's HP. The two differ in a double alone, where a disguised
-// Zoroark stands beside the mon it copies: the stream plays the disguise by the copied mon's party
-// slot, so the slot holds the HP of whichever mon changed last (#160).
+// First the party gets the battle mon's max HP and HP. They differ in a double alone, where a
+// disguised Zoroark stands beside the mon it copies: the stream plays the disguise by the copied
+// mon's party slot, so the slot holds the numbers of whichever mon changed last (#160, #218). Under
+// TOGETHER the partner's HP can write the slot between this op's steps, so the last step writes the
+// maximum again.
 bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
     struct Pokemon *mon = GetBattlerMon(battler);
-    u32 hp = min(Replay_ReadU16(operands + 1), GetMonData(mon, MON_DATA_MAX_HP));
+    u32 hp = min(Replay_ReadU16(operands + 1), gBattleMons[battler].maxHP);
 
     if (step == 0)
     {
-        SetMonData(mon, MON_DATA_HP, &gBattleMons[battler].hp);
+        GiveSlotHpOfBattler(mon, battler);
         BtlController_EmitHealthBarUpdate(battler, B_COMM_TO_CONTROLLER, GetMonData(mon, MON_DATA_HP) - hp);
         MarkBattlerForControllerExec(battler);
         return FALSE;
     }
-    SetMonData(mon, MON_DATA_HP, &hp);
     gBattleMons[battler].hp = hp;
+    GiveSlotHpOfBattler(mon, battler);
     if (IsOnPlayerSide(battler))
         HandleLowHpMusicChange(mon, battler);
     return TRUE;
 }
 
-// The party slot that a disguised Zoroark shares with the mon it copies (Replay_OpHp) holds the HP
-// of the one that stays once the other faints: a redraw of its healthbox reads the slot.
+// The party slot that a disguised Zoroark shares with the mon it copies (Replay_OpHp) holds the
+// max HP and HP of the one that stays once the other faints: a redraw of its healthbox reads the slot.
 static void GiveSlotToPartner(u32 battler)
 {
     u32 partner = GetPartnerBattler(battler);
 
     if (IsBattlerAlive(partner) && gBattlerPartyIndexes[partner] == gBattlerPartyIndexes[battler])
-        SetMonData(GetBattlerMon(partner), MON_DATA_HP, &gBattleMons[partner].hp);
+        GiveSlotHpOfBattler(GetBattlerMon(partner), partner);
 }
 
 // FAINT: the mon's faint cry and a pause, then it leaves the field with the faint animation, as

@@ -1,5 +1,6 @@
-UpdateHpTextInHealthbox prints no HP numbers on the near side while a replay is loaded (#6,
-plan "HP display"): a replay carries HP as percentages, so both sides show the HP bar alone.
+UpdateHpTextInHealthbox prints no HP numbers on the near side while a replay of percentages is
+loaded (#6, plan "HP display"), so both sides show the HP bar alone. A stream whose header sets
+REPLAY_STREAM_FLAG_HP_NUMBERS keeps them: live play (#192) and a log of the mons' own numbers (#218).
 The far side prints none already (B_HP_PERCENTAGE_DISPLAY is FALSE). Replay_HidesHpNumbers
 is FALSE in every other battle, the expansion's own tests among them.
 

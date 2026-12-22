@@ -19,7 +19,7 @@ import { translate } from './translate'
 
 /** What a live battle fixes at its first menu. */
 export interface LiveStart {
-  /** The header and tables of the stream, flagged live. */
+  /** The header and tables of the stream, flagged live and with the player's HP numbers. */
   readonly tables: Omit<Stream, 'instructions'>
   /** The team index at each row of the request's list: the follower's first order. */
   readonly order: readonly number[]
@@ -94,7 +94,13 @@ export function liveStart(script: BattleScript, request: Protocol.MoveRequest): 
   const nearMaxHp = Array.from(script.teams.near, (_, at) => maxHp.at(at) ?? HP_SCALE)
   const { battleType, trainers, parties } = translate(script, { nearMaxHp, live: true })
   return {
-    tables: { battleType, live: true, trainers, parties: { near: party, far: parties.far } },
+    tables: {
+      battleType,
+      live: true,
+      hpNumbers: true,
+      trainers,
+      parties: { near: party, far: parties.far },
+    },
     order,
     nearMaxHp,
     fallbacks,

@@ -281,6 +281,7 @@ describe('the end of a disguise', () => {
     expect(places.near).toEqual({
       slot: 1,
       hp: 35,
+      maxHp: 100,
       status: 'psn',
       species: MAGNETON,
       stages: { atk: 1 },

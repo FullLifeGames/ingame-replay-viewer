@@ -134,8 +134,9 @@ const NO_POSES: ReadonlyMap<number, string> = new Map()
 
 /** The Gen 5 replay of a live battle's script so far, on the parties of its `start`; a foe's
  * Pokémon that holds no ability there takes the one the log shows before its first pop-up
- * (live-abilities.ts). `script` is the true log's, and `poses` the names Showdown shows the
- * player's own Zoroark by (true-log.ts). Throws by name as the replay's body does (replay.ts). */
+ * (live-abilities.ts), and one that uses Imprison the moves the log shows (shown-moves.ts).
+ * `script` is the true log's, and `poses` the names Showdown shows the player's own Zoroark by
+ * (true-log.ts). Throws by name as the replay's body does (replay.ts). */
 export function buildLiveReplay(
   script: BattleScript,
   numbers: ReplayNumbers,
@@ -152,7 +153,7 @@ export function buildLiveReplay(
     id: start.id,
     teams,
     rows,
-    start: { ...parties, illusions },
+    start: { ...parties, illusions, farMoves: teams.parties.far.map(({ moves }) => moves) },
     abilities: shownAbilities(script, teams.parties.far, parties, numbers.battle),
   })
 }

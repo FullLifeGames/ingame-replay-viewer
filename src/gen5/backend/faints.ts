@@ -1,10 +1,10 @@
 // The server's sequence of a faint (#108, lane plan D5), in the order pokebw2's
 // src/battle/btl_server_flow.c puts it into the queue. Each way down goes through
 // ServerControl_CheckFainted, which records whose faint it put (`faintRecorded`) and puts none
-// twice. So do the sequences here: each asks the battle state whether the Pokémon fell already
-// (`fallen`, battle-state.ts, #202), and no other module writes SC_FAINT. The battle state marks
-// the Pokémon fainted at the log's faint (moves.ts). Pure: every number of the game comes in from
-// build/gen5/bw2.json.
+// twice. So do the sequences here: each way down asks the battle state whether the Pokémon fell
+// already (`fallen`, battle-state.ts, #202), and no other module writes SC_FAINT. The battle state
+// marks the Pokémon fainted at the log's faint (moves.ts). Pure: every number of the game comes in
+// from build/gen5/bw2.json.
 import type { BattleScript, ScriptEvent } from '../../script/events.ts'
 import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
 import type { TextNumbers } from '../bw2-numbers.ts'
@@ -26,7 +26,7 @@ interface FaintNumbers {
 /** What the sequences take: the battle state, the lines, the flow's numbers and the trapping moves,
  * and the script's events with the index of the event that faints the Pokémon. */
 interface FaintScene {
-  readonly state: Pick<BattleState, 'fallen' | 'standing' | 'hidden'>
+  readonly state: Pick<BattleState, 'fallen' | 'standing' | 'hidden' | 'seals'>
   readonly numbers: FaintNumbers
   readonly events: readonly ScriptEvent[]
   readonly at: number
@@ -56,18 +56,16 @@ export const faintedLine = (
   args: [monId],
 })
 
-/** ServerControl_CheckFainted for a multi-hit's target (`multiHitTargetId`), whose line waits for
- * the hit count: SC_FAINT, then the clear of ServerControl_ClearMonDependentEffects: the target
- * that its Sky Drop held (hidden.ts, #225), and where it holds another one by a trap or a bind
- * (traps.ts, #195). Nothing for a Pokémon that fell already. */
-export const fall = (scene: FaintScene, fainting: Standing): ServerCommand[] =>
-  scene.state.fallen(fainting.ref)
-    ? []
-    : [
-        { command: 'SC_FAINT', args: [fainting.monId] },
-        ...freeHeld(scene, fainting.monId),
-        ...faintClear(scene, fainting),
-      ]
+/** ServerControl_CheckFainted without its line, for a multi-hit's target (`multiHitTargetId`),
+ * whose line waits for the hit count: SC_FAINT, then the clear of
+ * ServerControl_ClearMonDependentEffects: the target that its Sky Drop held (hidden.ts, #225), and
+ * where it holds another one by a trap or a bind (traps.ts, #195). For a Pokémon that has not
+ * fallen: `checkFainted` asks that, and a multi-hit's knock-out is its target's first fall. */
+export const fall = (scene: FaintScene, fainting: Standing): ServerCommand[] => [
+  { command: 'SC_FAINT', args: [fainting.monId] },
+  ...freeHeld(scene, fainting.monId),
+  ...faintClear(scene, fainting),
+]
 
 /** ServerControl_CheckFainted: the fainted line, then the fall. Nothing for a Pokémon that fell
  * already. */

@@ -51,6 +51,7 @@ describe('quietLines', () => {
       "text labels of the backend's effect lines found: standard 0 of 26, set 1 of 114",
       "text labels of the backend's doubles lines found: standard 0 of 1, set 0 of 13",
       "text labels of the backend's charge lines found: set 0 of 13",
+      "text labels of the backend's bar lines found: set 0 of 11",
       "line sources checked: each of the backend's lines is what its function puts",
       "move lines checked: each move's row of the move bank holds its own and its foe's line",
       TEXT_BOX_LINE,
@@ -132,6 +133,7 @@ describe('quietLines', () => {
       "text labels of the backend's effect lines found: standard 0 of 26, set 0 of 114",
       "text labels of the backend's doubles lines found: standard 0 of 1, set 0 of 13",
       "text labels of the backend's charge lines found: set 0 of 13",
+      "text labels of the backend's bar lines found: set 0 of 11",
     ]
     const [pin, ...rest] = quietLines(sized)
     expect(pin).toBe('pokebw2 c0ffee')

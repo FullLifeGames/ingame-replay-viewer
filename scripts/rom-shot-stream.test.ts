@@ -61,8 +61,8 @@ describe('the hand-made stream of the screenshot run', () => {
   it('gives a copy with the first unknown version, which the decoder refuses', () => {
     const bytes = handMadeBytes()
     const unknown = withVersion(bytes, UNKNOWN_VERSION)
-    expect([UNKNOWN_VERSION, unknown[0], bytes[0]]).toEqual([15, 15, 14])
-    expect(() => decodeStream(unknown)).toThrow('stream version 15 is unknown')
+    expect([UNKNOWN_VERSION, unknown[0], bytes[0]]).toEqual([16, 16, 15])
+    expect(() => decodeStream(unknown)).toThrow('stream version 16 is unknown')
   })
 })
 
@@ -75,8 +75,9 @@ describe('the stream of a test replay', () => {
   )
 
   it('is the Gen 3 game backend’s stream of its battle log', () => {
-    const { log } = readReplay(json)
-    expect(replayBytes(json)).toEqual(buildGen3Stream(buildBattleScript(log)).bytes)
+    const { id, log } = readReplay(json)
+    expect(replayBytes(json)).toEqual(buildGen3Stream(buildBattleScript(log), { id }).bytes)
+    expect(decodeStream(replayBytes(json)).background).toBe('champion')
   })
 
   it('decodes from the intro to END', () => {

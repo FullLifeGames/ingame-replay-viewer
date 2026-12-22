@@ -7,7 +7,7 @@ import type { TextInput } from './gen5-bw2-text.ts'
 
 const bank = (lines: readonly string[]) => `${lines.join('\n')}\n`
 
-/** A standard bank of forty-two labels and a set bank of a hundred and sixty-eight, each with
+/** A standard bank of forty-two labels and a set bank of a hundred and eighty, each with
  * filler labels between the backend's own, a move bank of four rows, and btl_string.c's move line
  * rule (#142). */
 export const TEXT_INPUT: TextInput = {
@@ -226,6 +226,17 @@ export const TEXT_INPUT: TextInput = {
     'Bank0018_Text_FreedFromSkyDrop = The invented line of a Pokémon let go.',
     'Bank0018_Text_CouldntStayAirborneBecause = The invented line of a Pokémon pulled down.',
     'Bank0018_Text_SwitchedOutEjectButton = The invented line of a button that sends out.',
+    'Bank0018_Text_SubjectedTorment = The invented line of a torment that starts.',
+    'Bank0018_Text_STormentWoreOff = The invented line of a torment that ends.',
+    'Bank0018_Text_SDisabled = The invented line of a move shut off.',
+    'Bank0018_Text_NoLongerDisabled = The invented line of a move freed.',
+    'Bank0018_Text_PreventedFromHealing = The invented line of a healing blocked.',
+    'Bank0018_Text_SHealBlockWore = The invented line of a block that ends.',
+    'Bank0018_Text_SealedOpponentsMoveS = The invented line of moves sealed.',
+    'Bank0018_Text_SDisabled_2 = The invented line of a shut move tried.',
+    'Bank0018_Text_CantUseBecauseHeal = The invented line of a healing move tried.',
+    'Bank0018_Text_CantUseSealed = The invented line of a sealed move tried.',
+    'Bank0018_Text_CantUseBecauseGravity = The invented line of a flying move tried.',
     '\\pad{5}',
   ]),
   // Rows of four lines a move, the foe's first and the own last, as GetMonVariant below returns

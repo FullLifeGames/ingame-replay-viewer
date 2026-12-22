@@ -11,9 +11,10 @@ import type { Side } from '../src/script/types.ts'
 import { ballScene } from './rom-shot-balls.ts'
 import { leadsCheck, outroFrames, singleChanges, spreadScene } from './rom-shot-doubles.ts'
 import { dynamaxEndScene, dynamaxScene, dynamaxSpriteScene } from './rom-shot-dynamax.ts'
+import { hpChanges } from './rom-shot-hp.ts'
 import { illusionScene } from './rom-shot-illusion.ts'
 import { barCheck, farRise, healthboxAt, isDouble, WINNERS } from './rom-shot-places.ts'
-import type { HpChange, Outcome } from './rom-shot-places.ts'
+import type { Outcome } from './rom-shot-places.ts'
 import { SCREEN } from './rom-shot-probes.ts'
 import type { Check, Region } from './rom-shot-probes.ts'
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
@@ -99,20 +100,22 @@ function lastLeadAt({ stream }: Input): number | undefined {
   return sendOuts[isDouble(stream) ? 3 : 1]
 }
 
-// After the leads' send-outs the near healthbox is drawn; its HP numbers stay hidden (patch 0002).
-// A double's four healthboxes show their HP bars.
+// After the leads' send-outs the near healthbox is drawn. Its HP numbers show under the stream's flag
+// alone (patch 0002, #218). A double's four healthboxes show their HP bars.
 function sendOutScene(input: Input): Scene | undefined {
   const last = lastLeadAt(input)
   if (last === undefined) return undefined
   const shot = { name: 'send-outs', done: last + 1, frames: 0 }
-  const blank: Check = {
-    probe: 'blank',
-    shot: shot.name,
-    region: SCREEN.nearHpDigits,
-    colour: SCREEN.healthboxBackground,
-  }
-  const check = isDouble(input.stream) ? leadsCheck(input.stream, shot.name) : blank
+  const { stream } = input
+  const check = isDouble(stream) ? leadsCheck(stream, shot.name) : digitsCheck(stream, shot.name)
   return { name: shot.name, shots: [shot], check }
+}
+
+// The place of the near HP digits: the numbers on the healthbox's background, or that alone.
+function digitsCheck({ hpNumbers }: Stream, shot: string): Check {
+  const [region, colour] = [SCREEN.nearHpDigits, SCREEN.healthboxBackground]
+  if (hpNumbers === true) return { probe: 'text', shot, region, background: colour }
+  return { probe: 'blank', shot, region, colour }
 }
 
 // After the leads' send-outs the far healthbox shows "Lv" and the level of the far mon; the probe
@@ -143,23 +146,12 @@ function moveScene(input: Input): Scene | undefined {
   return { name: 'first-move', shots, check }
 }
 
-// Each HP change with the max HP of the mon at its position.
-function hpChanges({ stream, active }: Input): HpChange[] {
-  return stream.instructions.flatMap((instruction, at) => {
-    if (instruction.op !== 'hp') return []
-    const { side: position, hp } = instruction
-    const slot = active[at]?.[position]
-    if (slot === undefined) return []
-    return [{ at, position, hp, maxHp: stream.parties[sideOf(position)][slot]?.maxHp ?? 0 }]
-  })
-}
-
 // The far HP bar after a far HP change. The first change that leaves the bar partly filled tests
 // the scale (a knock-out empties it, a full heal fills it); a stream with none takes its first far
 // HP change.
 function hpScene(input: Input): Scene | undefined {
   const { stream } = input
-  const changes = singleChanges(stream.instructions, hpChanges(input)).filter(
+  const changes = singleChanges(stream.instructions, hpChanges(input.stream)).filter(
     ({ position }) => sideOf(position) === 'far',
   )
   const change = changes.find(({ hp, maxHp }) => hp > 0 && hp < maxHp) ?? changes[0]
@@ -328,7 +320,7 @@ const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[
 
 // A single has no spread move, so it never misses the scene of one.
 const DOUBLE_SCENES: typeof SCENES = [
-  ['first-spread', (input) => spreadScene(input.stream, hpChanges(input))],
+  ['first-spread', (input) => spreadScene(input.stream, hpChanges(input.stream))],
 ]
 
 const scenesFor = (stream: Stream) => (isDouble(stream) ? [...SCENES, ...DOUBLE_SCENES] : SCENES)

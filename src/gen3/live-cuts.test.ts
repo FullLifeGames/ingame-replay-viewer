@@ -40,6 +40,8 @@ describe.each(GEN9)('the live stream of $id, cut after each part', ({ id, log })
         stream.bytes.slice(STREAM.tablesEnd),
       )
       expect(decodeStream(grown.stream.bytes).live).toBe(true)
+      // A live battle keeps the Frontier, which the decoder leaves out (#219).
+      expect(decodeStream(grown.stream.bytes).background).toBeUndefined()
       stream = grown.stream
       appended++
     })

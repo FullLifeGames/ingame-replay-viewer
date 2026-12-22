@@ -7,6 +7,7 @@ import type { ScriptEvent } from '../script/events'
 import type { Side } from '../script/types'
 import { DOUBLES_REPLAYS, REPLAYS, replayScript } from '../script/testing'
 import { crc32 } from '../patch/crc32'
+import { backgroundOf } from './backgrounds'
 import { buildGen3Stream, type Gen3Stream } from './backend'
 import { type Fallback, mechanicGap, showsInPlace } from './fallbacks'
 import { decodeStream } from './stream/decode'
@@ -112,17 +113,29 @@ const listed = (fallbacks: readonly Fallback[]) =>
 
 const replays = [...REPLAYS, ...DOUBLES_REPLAYS].map(({ id }) => {
   const script = replayScript(id)
-  return { id, script, stream: buildGen3Stream(script), tables: translate(script) }
+  return { id, script, stream: buildGen3Stream(script, { id }), tables: translate(script) }
 })
+
+/** The floor the stream's header names, by the name a lane's row 0 takes. */
+const floorOf = (bytes: Uint8Array) => {
+  const { background } = decodeStream(bytes)
+  return background === undefined ? {} : { background }
+}
 
 /**
  * The stream as JSON lines: first the header tables with the byte length and checksum, then one
  * row per instruction with its log line and its text in Unicode, then the fallbacks. The first row
- * names the battle type of a double alone; a row without one is a single's (#160).
+ * names the battle type of a double alone, a row without one being a single's (#160),
+ * `hpNumbers` where the near side shows its real HP (#218), and the floor where it is not the
+ * Frontier (#219).
  */
 function toJsonl({ bytes, instructions, fallbacks }: Gen3Stream, tables: Translation): string {
-  const { battleType, trainers, parties } = tables
-  const type = battleType === 'single' ? {} : { battleType }
+  const { battleType, hpNumbers, trainers, parties } = tables
+  const type = {
+    ...(battleType === 'single' ? {} : { battleType }),
+    ...(hpNumbers === undefined ? {} : { hpNumbers }),
+    ...floorOf(bytes),
+  }
   const crc = crc32(bytes).toString(16).padStart(8, '0')
   const rows = [
     { length: bytes.length, crc32: crc, ...type, trainers, parties },
@@ -171,7 +184,7 @@ describe.each(replays)('the instruction stream of $id', ({ id, script, stream, t
   })
 
   it('decodes back to its model, as the charset reads it', () => {
-    const { battleType, trainers, parties } = tables
+    const { trainers, parties } = tables
     const instructions = stream.instructions.map(({ instruction }) =>
       instruction.op === 'print'
         ? { ...instruction, text: charsetRead(instruction.text) }
@@ -183,8 +196,11 @@ describe.each(replays)('the instruction stream of $id', ({ id, script, stream, t
     })
     const party = (side: Side) =>
       parties[side].map((mon) => mon && { ...mon, nickname: charsetRead(mon.nickname) })
+    const { battleType, hpNumbers } = tables
     expect(decodeStream(stream.bytes)).toEqual({
       battleType,
+      ...(hpNumbers === undefined ? {} : { hpNumbers }),
+      background: backgroundOf(script, id),
       trainers: { near: trainer('near'), far: trainer('far') },
       parties: { near: party('near'), far: party('far') },
       instructions,

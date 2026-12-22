@@ -48,7 +48,7 @@ export interface PartyState {
   alias(event: EventOf<'replace'>): void
   /** Follows Ally Switch: the side's two Pokémon in place change places, with the disguises'
    * aliases of their places. */
-  swap(side: Side): void
+  swap(event: EventOf<'swap'>): void
   /** The Pokémon that a move at `ref` aims at: the one in place where that fainted. The log names
    * the real Pokémon there when a disguised one fainted with no end of its disguise. */
   targetOf(ref: PlacedRef): PokemonRef
@@ -99,7 +99,7 @@ function placedOf(party: Party, ref: PokemonRef): number | undefined {
 const placeOfLog = (party: Party, ref: PlacedRef): number => placedOf(party, ref) ?? placeOf(ref)
 
 /** Whether @pkmn's Gen 5 data gives `species` Illusion. */
-const canPose = (species: string): boolean =>
+export const canPose = (species: string): boolean =>
   Object.values(gen5.species.get(species)?.abilities ?? {}).includes(ILLUSION)
 
 /**
@@ -169,12 +169,19 @@ function backRefusal(party: Party, event: EventOf<'switchIn'>, index: number): s
 
 /** Ally Switch: the side's first two entries change places, and with them the disguises' aliases
  * of their places. The faint marks stay: BattleHandler_SwapPoke leaves a fainted Pokémon where it
- * stands, so both of the two are alive and neither place is marked. */
+ * stands, so both of the two must be alive and neither place is marked. Throws by log line and
+ * species where one of them has fainted, as Showdown fails the move then. */
 function swapPlaces(
+  party: Party,
   orders: Record<Side, readonly number[]>,
   aliases: Map<string, number>,
-  side: Side,
+  { who: { side }, line }: EventOf<'swap'>,
 ): void {
+  const gone = [0, 1].find((index) => party.down.has(placeKey(side, index)))
+  if (gone !== undefined) {
+    const name = speciesOf(party.script, frontAt(party, side, gone))
+    throw new Error(`${logLine(line)}: the log swaps ${name}, which fainted`)
+  }
   orders[side] = sendInSwap(orders[side], 0, 1)
   const [left, right] = [placeKey(side, 0), placeKey(side, 1)]
   const [leftAlias, rightAlias] = [aliases.get(left), aliases.get(right)]
@@ -233,8 +240,8 @@ export function partyState(
       }
       aliases.set(placeKey(side, index), event.who.index)
     },
-    swap(side) {
-      swapPlaces(orders, aliases, side)
+    swap(event) {
+      swapPlaces(party, orders, aliases, event)
     },
     targetOf(ref) {
       const key = placeKey(ref.side, placeOfLog(party, ref))

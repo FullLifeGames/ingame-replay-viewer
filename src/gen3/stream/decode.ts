@@ -11,8 +11,10 @@ import { decodeText, EOS } from '../text/charset'
 import { readChoose } from './choose'
 import { fieldSize, readField } from './fields'
 import {
+  BACKGROUND,
   BATTLE_TYPE,
   type BattleType,
+  DEFAULT_BACKGROUND,
   INSTRUCTION,
   MON,
   MON_OFFSET,
@@ -29,6 +31,7 @@ import {
   trainerOffset,
 } from './format'
 import {
+  type Background,
   type Fields,
   type FixedOp,
   type Instruction,
@@ -49,17 +52,16 @@ const OPS: ReadonlyMap<number, Op> = new Map(
 )
 
 export function decodeStream(bytes: Uint8Array): Stream {
-  const { battleType, live, offset, length } = readHeader(bytes)
+  const { offset, length, ...header } = readHeader(bytes)
   const trainer = (side: Side) =>
     readRecord<StreamTrainer>(TRAINER_FIELDS, TRAINER_OFFSET, bytes.subarray(trainerOffset(side)), {
       label: `${side} trainer`,
     })
   const stream: Stream = {
-    battleType,
-    ...(live ? { live } : {}),
+    ...header,
     trainers: { near: trainer('near'), far: trainer('far') },
     parties: { near: readParty(bytes, 'near'), far: readParty(bytes, 'far') },
-    instructions: readInstructions(bytes.subarray(offset, offset + length), live),
+    instructions: readInstructions(bytes.subarray(offset, offset + length), header.live === true),
   }
   checkLiveBattleType(stream)
   checkTeams(stream)
@@ -67,9 +69,11 @@ export function decodeStream(bytes: Uint8Array): Stream {
   return stream
 }
 
-interface Header {
+/** The header's marks: a flag that is off and the Frontier are left out, as `Stream` has them. */
+type Marks = Pick<Stream, 'live' | 'hpNumbers' | 'background'>
+
+interface Header extends Marks {
   readonly battleType: BattleType
-  readonly live: boolean
   /** Where the instructions start in the stream, and their bytes. */
   readonly offset: number
   readonly length: number
@@ -95,7 +99,13 @@ function readHeader(bytes: Uint8Array): Header {
     const span = `${String(offset)}+${String(length)}`
     throw new Gen3Error(`instructions at ${span} lie outside the ${String(bytes.length)} bytes`)
   }
-  return { battleType: readBattleType(view), live: readLive(view), offset, length }
+  return {
+    battleType: readBattleType(view),
+    ...readFlags(view),
+    ...readBackground(bytes),
+    offset,
+    length,
+  }
 }
 
 function readBattleType(view: DataView): BattleType {
@@ -106,11 +116,24 @@ function readBattleType(view: DataView): BattleType {
   return type
 }
 
-function readLive(view: DataView): boolean {
+const KNOWN_FLAGS = STREAM_FLAG.live | STREAM_FLAG.hpNumbers
+
+function readFlags(view: DataView): Marks {
   const flags = view.getUint8(STREAM_OFFSET.flags)
-  if ((flags & ~STREAM_FLAG.live) !== 0)
-    throw new Gen3Error(`stream flags ${String(flags)} are unknown`)
-  return (flags & STREAM_FLAG.live) !== 0
+  if ((flags & ~KNOWN_FLAGS) !== 0) throw new Gen3Error(`stream flags ${String(flags)} are unknown`)
+  return {
+    ...((flags & STREAM_FLAG.live) === 0 ? {} : { live: true }),
+    ...((flags & STREAM_FLAG.hpNumbers) === 0 ? {} : { hpNumbers: true }),
+  }
+}
+
+function readBackground(bytes: Uint8Array): Marks {
+  if (bytes.subarray(STREAM_OFFSET.reserved, STREAM.headerSize).some((byte) => byte !== 0)) {
+    throw new Gen3Error("a reserved byte of the stream's header is not 0")
+  }
+  const at = STREAM_OFFSET.background
+  const background = readField({ enum: BACKGROUND }, bytes, at, 'background') as Background
+  return background === DEFAULT_BACKGROUND ? {} : { background }
 }
 
 function expectValue(name: string, value: number, expected: number): void {

@@ -7,7 +7,8 @@
 // stands in its place. A bind's value names its binder too (HandlerBind, residual.ts), and the same
 // pair cures it (#202). The writer sends the two ops where the Pokémon that leaves or faints holds a
 // trap or a bind of ours on a Pokémon still in place (#195, lane plan D7): of the conditions that
-// hang on another Pokémon, the writer sets those two alone. Pure: the trapping moves come in from
+// hang on another Pokémon, the writer sets those two alone. A user of Imprison takes them too
+// (#226): its field effect hangs on it (seals.ts). Pure: the trapping moves come in from
 // build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
@@ -19,12 +20,13 @@ import { ACTION_OPENERS } from './blocks.ts'
 import { sameRef } from './hits.ts'
 import { conditionCauseId, constantMatches } from './names.ts'
 import type { EventOf } from './rules.ts'
+import { unsealed } from './seals.ts'
 import { refKey } from './slots.ts'
 
 /** What the rule reads: the Pokémon standing, the trapping moves, and the script's events with
  * the index of the event that faints or sends back the Pokémon among them. */
 export interface TrapScene {
-  readonly state: Pick<BattleState, 'standing'>
+  readonly state: Pick<BattleState, 'standing' | 'seals'>
   readonly numbers: { readonly effects: Pick<EffectNumbers, 'trappingMoves'> }
   readonly events: readonly ScriptEvent[]
   readonly at: number
@@ -85,16 +87,17 @@ function heldBy(scene: TrapScene, holder: PokemonRef): (ref: PokemonRef) => bool
 }
 
 /** ServerControl_ClearMonDependentEffects' ops for `leaving` with `standing` walked, where it
- * holds a trap or a bind of ours on one of them; none otherwise. */
+ * holds a trap or a bind of ours on one of them, or its Imprison stands (#226); none otherwise. */
 function clearOps(scene: TrapScene, leaving: Standing, standing: Standing[]): ServerCommand[] {
   const isHeld = heldBy(scene, leaving.ref)
-  if (!standing.some(({ ref }) => !sameRef(ref, leaving.ref) && isHeld(ref))) return []
+  const holds = standing.some(({ ref }) => !sameRef(ref, leaving.ref) && isHeld(ref))
+  if (!holds && !scene.state.seals.has(leaving.monId)) return []
   return [
     ...standing.map(({ monId }) => ({
       command: 'SC_OP_CURE_MON_DEPENDENT_CONDITIONS',
       args: [monId, leaving.monId],
     })),
-    { command: 'SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON', args: [leaving.monId] },
+    unsealed(leaving.monId),
   ]
 }
 

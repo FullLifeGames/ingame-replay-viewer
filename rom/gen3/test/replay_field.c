@@ -11,7 +11,7 @@
 // The field, the ability pop-ups and the HP numbers (#6): WEATHER sets the battle's weather (snow
 // since version 4, #89), TERRAIN the terrain (#146), VOLATILE puts a mon behind its substitute and
 // takes it away again, ABILITY sets a mon's ability and shows or hides its pop-up, and a replay
-// hides the near side's HP numbers.
+// without the HP numbers' flag hides the near side's (test/replay_max_hp.c has the flag).
 
 // Skarmory near and Tyranitar far, both on the field.
 static void StartSkarmoryVsTyranitar(void)
@@ -333,7 +333,7 @@ REPLAY_TEST("Trace: ABILITY sets the mon's ability")
     }
 }
 
-REPLAY_TEST("A replay hides the HP numbers")
+REPLAY_TEST("A replay without the HP numbers' flag hides the HP numbers")
 {
     STREAM
     {

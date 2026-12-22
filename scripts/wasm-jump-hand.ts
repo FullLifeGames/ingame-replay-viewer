@@ -1,5 +1,5 @@
-// The two hand-made battles of `npm run wasm:jump` (#217): what no test replay holds at the start
-// of a turn, a scene per turn. src/gen3/ imports without file extensions, so this module loads
+// The hand-made battles of `npm run wasm:jump` (#217): what no test replay holds at the start of a
+// turn, a scene per turn. wasm-jump-hand-hp.ts holds those with real HP. src/gen3/ imports without file extensions, so this module loads
 // through Vite's module runner with scripts/wasm-jump-plan.ts.
 import type { BattlerPosition } from '../src/gen3/stream/format.ts'
 import type { Instruction, Party, Stream, StreamMon } from '../src/gen3/stream/instructions.ts'
@@ -7,12 +7,12 @@ import { itemOf, moveOf, speciesOf, typeOf } from '../src/gen3/tables/lookup.ts'
 import trainerPics from '../src/gen3/tables/trainer-pics.json'
 import { monOf } from './rom-shot-mon.ts'
 
-type Ops = readonly Instruction[]
+export type Ops = readonly Instruction[]
 type Side = BattlerPosition
 type Look = Extract<Instruction, { op: 'formChange' }>['look']
 
 /** What happens in a turn, the line that stands at its end, and why the next turn's start parts. */
-interface Scene {
+export interface Scene {
   readonly ops: Ops
   readonly line: string
   readonly known?: string
@@ -24,21 +24,26 @@ export interface HandBattle {
   readonly known: ReadonlyMap<number, string>
 }
 
-const party = (...mons: StreamMon[]): Party =>
+export const party = (...mons: StreamMon[]): Party =>
   Array.from({ length: 6 }, (_, slot) => mons[slot] ?? null)
 
-const enter = (op: 'sendOut' | 'switchIn', side: Side, slot: number, hp = 100): Instruction => ({
+export const enter = (
+  op: 'sendOut' | 'switchIn',
+  side: Side,
+  slot: number,
+  hp = 100,
+): Instruction => ({
   op,
   side,
   slot,
   hp,
   status: 'none',
 })
-const switchTo = (side: Side, slot: number, hp?: number): Ops => [
+export const switchTo = (side: Side, slot: number, hp?: number): Ops => [
   { op: 'withdraw', side },
   enter('switchIn', side, slot, hp),
 ]
-const move = (user: Side, target: Side, name: string, animTurn = 0): Instruction => ({
+export const move = (user: Side, target: Side, name: string, animTurn = 0): Instruction => ({
   op: 'move',
   user,
   target,
@@ -57,8 +62,8 @@ const mega = (side: Side, name: string): Instruction => ({
   side,
   species: speciesOf(name).number,
 })
-const hp = (side: Side, to: number): Instruction => ({ op: 'hp', side, hp: to })
-const doll = (side: Side): Ops => [
+export const hp = (side: Side, to: number): Instruction => ({ op: 'hp', side, hp: to })
+export const doll = (side: Side): Ops => [
   move(side, side, 'Substitute'),
   { op: 'volatile', side, volatile: 'substitute', on: true },
 ]
@@ -69,7 +74,7 @@ const turnedTo = (type: string): number => {
 }
 
 /** The battle: `leads`, then each scene with its line and the TURN after it, then an END. */
-function battle(
+export function battle(
   battleType: Stream['battleType'],
   parties: Stream['parties'],
   leads: Ops,
@@ -231,7 +236,7 @@ export const single = (): HandBattle =>
     SINGLE,
   )
 
-const faint = (side: Side): Ops => [hp(side, 0), { op: 'faint', side }]
+export const faint = (side: Side): Ops => [hp(side, 0), { op: 'faint', side }]
 
 const DOUBLE: readonly Scene[] = [
   { ops: [], line: 'Go! Lucario! Go! Pelipper!' },

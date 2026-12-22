@@ -59,7 +59,7 @@ describe('buildGen3Stream', () => {
     expect(stream.instructions).toEqual(result.instructions.map(({ instruction }) => instruction))
   })
 
-  it('sends out leads with exact full HP at 100 (#41)', () => {
+  it('sends out leads with exact full HP at their own maximum (#41, #218)', () => {
     const script = buildBattleScript(
       ['|gen|3', '|player|p1|Alice|1|', '|player|p2|Bob|2|', '|start'].join('\n') +
         '\n|switch|p1a: Metagross|Metagross|319/319\n|switch|p2a: Regice|Regice|364/364\n',
@@ -68,8 +68,8 @@ describe('buildGen3Stream', () => {
       ({ instruction }) => instruction.op === 'sendOut',
     )
     expect(sendOuts.map(({ instruction }) => instruction)).toEqual([
-      { op: 'sendOut', side: 'far', slot: 0, hp: 100, status: 'none' },
-      { op: 'sendOut', side: 'near', slot: 0, hp: 100, status: 'none' },
+      { op: 'sendOut', side: 'far', slot: 0, hp: 364, status: 'none' },
+      { op: 'sendOut', side: 'near', slot: 0, hp: 319, status: 'none' },
     ])
   })
 

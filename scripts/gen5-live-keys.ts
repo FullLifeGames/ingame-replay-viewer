@@ -5,7 +5,7 @@
 // screen is the lower half of the picture inside the canvas. scripts/gen5-live.ts presses them.
 import type { Page } from '@playwright/test'
 
-import { gridKeys } from '../src/gen5/live-grid.ts'
+import { FIGHT_KEYS, gridKeys, PARTY_KEYS, SINGLE_HOME_KEYS } from '../src/gen5/live-grid.ts'
 import type { Button } from '../src/gen5/macro.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 
@@ -22,13 +22,9 @@ export interface GamePick {
  * touch input their cursor is hidden and the first arrow is lost (the run of 13 December 2026,
  * where X did not wake it), so those lists go by taps. */
 export function keysOf({ kind, place }: GamePick): Button[] {
-  if (kind === 'move') return ['X', 'Up', 'A', 'X', 'Up', 'Left', ...gridKeys(place), 'A']
-  return ['X', 'Up', 'Right', 'A', ...gridKeys(place), 'A', 'A']
+  if (kind === 'move') return [...FIGHT_KEYS, ...SINGLE_HOME_KEYS, ...gridKeys(place), 'A']
+  return [...PARTY_KEYS, ...gridKeys(place), 'A', 'A']
 }
-
-/** The keys back to a turn's first screen, or out of a party Pokémon's page to the list, before
- * the pick once more, when an input led nowhere. */
-export const BACK_KEYS: readonly Button[] = ['B', 'B', 'B']
 
 /** A button by its name and its middle, in fractions of the lower screen's width and height. */
 export interface Tap {

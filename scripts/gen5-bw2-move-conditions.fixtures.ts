@@ -1,5 +1,5 @@
 // The invented sources of the conditions that Perish Song, Mean Look, Leech Seed, Wrap, Encore and
-// Taunt add (#162), which the reader of gen5-bw2-move-conditions.ts takes by shape: a condition
+// Taunt add (#162) and those of the moves that Black 2's menu bars (#226), which the reader of gen5-bw2-move-conditions.ts takes by shape: a condition
 // header whose types count on from 1 and whose `common` holds 2 bits of padding, the turns in 8
 // bits and the type in 4 above them, with `timed`'s param above those and `mon`'s mon ID higher
 // still; Perish Song's and Wrap's move data with turns of our own; the makers beside a decoy; the
@@ -19,6 +19,13 @@ export const perishSongData = (duration: number, condition = 'CONDITION_PERISH_S
   JSON.stringify({
     name: 'Perish Song',
     inflicts: { condition, chance: 0, duration, min_turns: 5, max_turns: 7 },
+  })
+
+/** Heal Block's move data with `duration`, the type of its condition, as given. */
+export const healBlockData = (duration: number, condition = 'CONDITION_HEAL_BLOCK'): string =>
+  JSON.stringify({
+    name: 'Heal Block',
+    inflicts: { condition, chance: 0, duration, min_turns: 8, max_turns: 8 },
   })
 
 export const MOVE_CONDITIONS_INPUT: MoveConditionInput = {
@@ -57,6 +64,19 @@ struct BattleCondition {
 `,
   perishSongData: perishSongData(4),
   wrapData: wrapData(5),
+  healBlockData: healBlockData(4),
+  battleH: `// Invented
+#define FIELD_CONDITION_IMPRISON 19
+`,
+  abilitiesC: `// Invented
+void HandlerCursedBody(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    turns = 7;
+    if (GetTurnFlag(attacker, 2)) {
+        turns++;
+    }
+    param->value = AddTurnCondition(turns, move);
+}
+`,
   posH: '#define BTL_POS_NONE 11\n',
   calcC: `// Invented
 void BtlCalc_MakeMoveCondition(MoveConditionParam param, BattleMon *mon, BattleCondition *out) {
@@ -124,11 +144,37 @@ static void HandlerTaunt(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s
     }
     param->value = BtlCalc_MakeTurnCondition(turns);
 }
+
+static void HandlerTorment(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    param->value = MakeConditionPermanent();
+}
+
+static void HandlerDisable(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    move = GetPreviousMoveUsed(target);
+    turns = 7;
+    if (GetTurnFlag(target, 2)) {
+        turns++;
+    }
+    param->value = AddTurnCondition(turns, move);
+}
+
+static void HandlerImprison(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    param->effect = 19;
+    param->value = MakeConditionDependPoke(monId);
+    param->string.message = 7;
+}
 `,
   conditionC: `// Invented
-BattleCondition MakeConditionPermanent(void) {
+BattleCondition MakeConditionDependPoke(u32 monId) {
     condition.raw = 0;
     condition.common.type = BTL_CONDITION_TYPE_DEPEND_MON;
+    condition.common.turns = monId;
+    return condition;
+}
+
+BattleCondition MakeConditionPermanent(void) {
+    condition.raw = 0;
+    condition.common.type = BTL_CONDITION_TYPE_PERMANENT;
     return condition;
 }
 

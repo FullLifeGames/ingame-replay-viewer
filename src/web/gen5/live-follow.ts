@@ -96,7 +96,8 @@ export class LiveFollow {
 
   /** The player's side as `liveAnswer` reads it. */
   side({ battle }: Pick<ReplayNumbers, 'battle'>): NearSide {
-    return { held: this.near().species, setup: setupOf(battle, this.style() === 'double') }
+    const { species: held, lockBars } = this.near()
+    return { held, lockBars, setup: setupOf(battle, this.style() === 'double') }
   }
 
   /** The mon IDs of the player's Pokémon in place now, the left one first. */

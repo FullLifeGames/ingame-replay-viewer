@@ -1,0 +1,52 @@
+The battle plays on the background the replay names (#219): where the battle picks its environment
+(CB2_InitBattleInternal), draws its background (GetBattleEnvironmentOverride) and draws the entry
+(DrawBattleEntryBackground), Replay_GetForcedEnvironment (src/replay_setup.c) stands in for
+TestRunner_Battle_GetForcedEnvironment. It gives the stream's background while a replay is loaded
+and else what the test runner forces, so every other battle, the expansion's own tests among them,
+keeps its environment.
+
+diff --git a/src/battle_bg.c b/src/battle_bg.c
+index 49d91ce..73139d6 100644
+--- a/src/battle_bg.c
++++ b/src/battle_bg.c
+@@ -16,6 +16,7 @@
+ #include "menu.h"
+ #include "overworld.h"
+ #include "palette.h"
++#include "replay_interpreter.h"
+ #include "sound.h"
+ #include "sprite.h"
+ #include "task.h"
+@@ -896,7 +897,7 @@ static u8 GetBattleEnvironmentOverride(void)
+ {
+     u8 battleScene = GetCurrentMapBattleScene();
+ 
+-    if (TestRunner_Battle_GetForcedEnvironment()
++    if (Replay_GetForcedEnvironment()
+      && gBattleEnvironmentInfo[gBattleEnvironment].background.tilemap
+      && gBattleEnvironmentInfo[gBattleEnvironment].background.tileset)
+     {
+@@ -1279,7 +1280,7 @@ void DrawBattleEntryBackground(void)
+     }
+     else if (gBattleTypeFlags & (BATTLE_TYPE_FRONTIER | BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_EREADER_TRAINER))
+     {
+-        if (TestRunner_Battle_GetForcedEnvironment()
++        if (Replay_GetForcedEnvironment()
+          && gBattleEnvironmentInfo[gBattleEnvironment].background.tilemap
+          && gBattleEnvironmentInfo[gBattleEnvironment].background.tileset)
+         {
+diff --git a/src/battle_main.c b/src/battle_main.c
+index 20fa264..fbd6dd7 100644
+--- a/src/battle_main.c
++++ b/src/battle_main.c
+@@ -565,8 +565,8 @@ static void CB2_InitBattleInternal(void)
+         gBattleEnvironment = BattleSetup_GetEnvironmentId();
+     if (gBattleTypeFlags & BATTLE_TYPE_RECORDED)
+         gBattleEnvironment = BATTLE_ENVIRONMENT_BUILDING;
+-    if (TestRunner_Battle_GetForcedEnvironment())
+-        gBattleEnvironment = TestRunner_Battle_GetForcedEnvironment() - 1;
++    if (Replay_GetForcedEnvironment())
++        gBattleEnvironment = Replay_GetForcedEnvironment() - 1;
+ 
+     InitBattleBgsVideo();
+     LoadBattleTextboxAndBackground();

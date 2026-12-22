@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TextNumbers } from '../src/gen5/bw2-numbers'
+import { GEN5_BAR_LINES } from '../src/gen5/backend/bar-lines'
 import { GEN5_CHARGE_LINES } from '../src/gen5/backend/charge-lines'
 import { GEN5_DOUBLES_LINES } from '../src/gen5/backend/doubles-lines'
 import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines'
@@ -95,7 +96,9 @@ describe('putIds of a message table', () => {
   } as const
 
   it("gives each row's message, the second of its columns", () => {
-    expect(putIds(FLOW_INPUT, source)).toEqual([78, 36, 13, 82, 22, 80, 115, 113, 111, 148])
+    expect(putIds(FLOW_INPUT, source)).toEqual([
+      78, 36, 170, 82, 22, 80, 115, 113, 111, 148, 172, 174,
+    ])
   })
 
   it("gives each row's line of a cure by an item, the third of its columns, and no -1", () => {
@@ -283,16 +286,17 @@ describe('checkLineSources on the lines of #159', () => {
 })
 
 // Scene: the generator holds the backend's tables to the C: the lines of hits, faints and drags,
-// the lines of the effects, the lines of a double (#167) and those of a charge (#225).
+// the lines of the effects, the lines of a double (#167), those of a charge (#225) and of the menu's bars (#226).
 describe('checkBackendLines', () => {
   const text = textNumbers(TEXT_INPUT)
 
-  it('holds the lines, the effect lines, the doubles lines and the charge lines', () => {
+  it('holds the lines, the effect, doubles, charge and bar lines', () => {
     expect(LINE_TABLES).toEqual({
       lines: GEN5_LINES,
       'effect lines': GEN5_EFFECT_LINES,
       'doubles lines': GEN5_DOUBLES_LINES,
       'charge lines': GEN5_CHARGE_LINES,
+      'bar lines': GEN5_BAR_LINES,
     })
     expect(() => {
       checkBackendLines(FLOW_INPUT, text)

@@ -148,22 +148,23 @@ describe('Power Construct', () => {
   // wait, the pop-up, the change, STRINGID_POWERCONSTRUCTTRANSFORM and a short wait.
   it('says the presence line, opens the pop-up, changes the form, says it is Complete', () => {
     const scene = gen8SceneOf(
-      '|switch|p1a: Zygarde|Zygarde, L70|100/100',
+      '|switch|p1a: Zygarde|Zygarde, L70|146/298',
       '|-activate|p1a: Zygarde|ability: Power Construct',
       '|detailschange|p1a: Zygarde|Zygarde-Complete, L70',
       '|-heal|p1a: Zygarde|266/418|[silent]',
     )
 
-    expect(scene.steps.slice(-9)).toEqual([
+    expect(scene.steps.slice(-10)).toEqual([
       FLUSH,
       printWait('short'),
       'You sense the presence of many!',
       popUp('near', 'Power Construct', true),
+      { op: 'maxHp', side: 'near', slot: 1, maxHp: 418, hp: 266 },
       lasting('Zygarde-Complete', 'powerConstruct'),
       printWait('short'),
       'Zygarde transformed into its Complete Forme!',
       popUp('near', 'Power Construct', false),
-      { op: 'hp', side: 'near', hp: 64 },
+      { op: 'hp', side: 'near', hp: 266 },
     ])
     expect(scene.fallbacks).toEqual([])
   })

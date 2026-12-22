@@ -8,16 +8,14 @@ import { waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import type { PracticeScene } from './gen5-live-practice-picks.ts'
 import {
-  leftMenu,
   linkLine,
-  miss,
   type OpenMenu,
   pageShot,
-  pause,
   pickIn,
   type PracticeCtx,
   stored,
 } from './gen5-live-practice-steps.ts'
+import { leftMenu, miss, pause } from './gen5-live-waits.ts'
 import { readyForTouch } from './gen5-live-practice-touch.ts'
 import { log } from './gen5-page.ts'
 
@@ -139,7 +137,7 @@ async function answeredFirst(
   const count = (await live.choices()).length
   const option = pick(ctx, open)
   await ctx.showdown.ownChoice(ctx.s, ctx.room, `${option.choice}|${String(open.rqid)}`)
-  if (!(await leftMenu(ctx, open.rqid))) {
+  if (!(await leftMenu(ctx.p, ctx.deadline, open.rqid))) {
     miss(ctx, `${open.name}: the menu did not close after the Showdown tab chose`)
     return
   }

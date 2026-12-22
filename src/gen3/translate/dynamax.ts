@@ -21,6 +21,7 @@ import { mechanicGap } from '../fallbacks'
 import { timeToDynamax } from '../text/phrases-dynamax'
 import { type Context, type EventOf, sameMon } from './context'
 import { LINE_WAITS } from './line-wait'
+import { changesMax, isSilentHeal, newMax, newMaxAhead } from './max-hp'
 
 const DYNAMAX = Dex.conditions.get('Dynamax').id
 
@@ -42,22 +43,26 @@ const dynamaxOf = (event: ScriptEvent | undefined, who: PokemonRef) =>
 const endsDynamax = (event: ScriptEvent | undefined, who: PokemonRef): event is EndEvent =>
   event?.kind === 'effectEnd' && dynamaxOf(event, who)
 
-/** Whether `event` is the silent heal of `who` that the log writes after its Dynamax's end. */
-const healOf = (event: ScriptEvent | undefined, who: PokemonRef) =>
-  event?.kind === 'heal' && event.silent === true && sameMon(event.who, who)
-
 /** The event `offset` places from the one in hand, over a silent heal of `who` in between. */
 function pastHeal(offset: -1 | 1, who: PokemonRef, ctx: Context): ScriptEvent | undefined {
   const next = ctx.near(offset)
-  return healOf(next, who) ? ctx.near(2 * offset) : next
+  return isSilentHeal(next, who) ? ctx.near(2 * offset) : next
 }
 
 /**
- * `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`. The
- * pause holds back no pop-up, so it leads by none.
+ * Whether the heal in hand belongs to a Dynamax's end that waits for its switch: the usual maximum
+ * comes with that end (`dynamaxOverOnSwitch`), where an end that has played has written it.
  */
-function endWithPause(who: PokemonRef, line: number, ctx: Context): void {
+export const waitsForSwitch = ({ who, hp }: EventOf<'heal'>, ctx: Context): boolean =>
+  changesMax(who, hp, ctx) && endsDynamax(ctx.near(-1), who)
+
+/**
+ * `BattleScript_DynamaxEnds_Ret` on the side of `who`: the end with its pause, at `line`, on the
+ * maximum HP that `usual` writes. The pause holds back no pop-up, so it leads by none.
+ */
+function endWithPause(who: PokemonRef, line: number, ctx: Context, usual: () => void): void {
   ctx.emit(line, { op: 'flushTextBox' })
+  usual()
   ctx.emit(line, { op: 'dynamaxEnd', side: ctx.positionOf(who) })
   ctx.emit(line, { op: 'pause', wait: 'short', lead: 0 })
 }
@@ -69,7 +74,10 @@ export function dynamaxStart(event: EventOf<'effectStart'>, ctx: Context): boole
   ctx.emit(event.line, { op: 'flushTextBox' })
   const after = gigantamax ? LINE_WAITS.timeToGigantamax : LINE_WAITS.timeToDynamax
   ctx.print(event.line, timeToDynamax(gigantamax), after)
-  ctx.emit(event.line, { op: 'dynamax', side: ctx.positionOf(event.who) })
+  const side = ctx.positionOf(event.who)
+  ctx.held.keepUsual(side)
+  newMaxAhead(event.who, ctx)
+  ctx.emit(event.line, { op: 'dynamax', side })
   if (gigantamax) ctx.note(event.line, mechanicGap('Gigantamax', 'start'))
   return true
 }
@@ -83,6 +91,7 @@ export function dynamaxEnd(event: EndEvent, ctx: Context): boolean {
   const next = pastHeal(1, event.who, ctx)
   if (next?.kind === 'switchIn' && sameMon(next.replaces, event.who)) return true
   ctx.emit(event.line, { op: 'flushTextBox' })
+  newMaxAhead(event.who, ctx)
   ctx.emit(event.line, { op: 'dynamaxEnd', side: ctx.positionOf(event.who) })
   return true
 }
@@ -90,19 +99,32 @@ export function dynamaxEnd(event: EndEvent, ctx: Context): boolean {
 /** After "come back!" for `who`: the end of its Dynamax that waited, at the end's own line. */
 export function dynamaxOverOnSwitch(who: PokemonRef, ctx: Context): void {
   const end = pastHeal(-1, who, ctx)
-  if (endsDynamax(end, who)) endWithPause(who, end.line, ctx)
+  if (!endsDynamax(end, who)) return
+  const heal = ctx.near(-1)
+  endWithPause(who, end.line, ctx, () => {
+    if (isSilentHeal(heal, who)) newMax(heal, ctx)
+  })
 }
 
-/** Whether `who` is under a Dynamax: its last start or end since its switch-in is a start. */
+/**
+ * Whether `who` is under a Dynamax: its last start or end since its switch-in is a start. Before a
+ * disguise ended, the log wrote its lines under the name it wore.
+ */
 function dynamaxed(who: PokemonRef, ctx: Context): boolean {
+  let named = who
   for (const earlier of ctx.script.events.slice(0, ctx.at).toReversed()) {
-    if (dynamaxOf(earlier, who)) return earlier.kind === 'effectStart'
-    if (earlier.kind === 'switchIn' && sameMon(earlier.who, who)) return false
+    if (dynamaxOf(earlier, named)) return earlier.kind === 'effectStart'
+    if (earlier.kind === 'switchIn' && sameMon(earlier.who, named)) return false
+    if (earlier.kind === 'replace' && sameMon(earlier.who, named)) named = earlier.replaces
   }
   return false
 }
 
 /** Before the faint of `who`: the end of its Dynamax, which the log does not write. */
 export function dynamaxOverOnFaint(who: PokemonRef, line: number, ctx: Context): void {
-  if (dynamaxed(who, ctx)) endWithPause(who, line, ctx)
+  if (!dynamaxed(who, ctx)) return
+  const max = ctx.held.usualAt(ctx.positionOf(who))
+  endWithPause(who, line, ctx, () => {
+    if (max !== undefined) newMax({ who, line, hp: { max, hp: 0 } }, ctx)
+  })
 }

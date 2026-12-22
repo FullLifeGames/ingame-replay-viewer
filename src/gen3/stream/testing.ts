@@ -85,7 +85,8 @@ export function rawBytes(stream: Stream): Uint8Array {
   bytes.set(tables.subarray(0, STREAM.tablesEnd))
   bytes.set(body, STREAM.tablesEnd)
   new DataView(bytes.buffer).setUint32(STREAM_OFFSET.instructionsLength, body.length, true)
-  bytes[STREAM_OFFSET.flags] = stream.live === true ? STREAM_FLAG.live : 0
+  if (stream.live === true)
+    bytes[STREAM_OFFSET.flags] = STREAM_FLAG.live | (bytes[STREAM_OFFSET.flags] ?? 0)
   return bytes
 }
 
@@ -166,6 +167,7 @@ export const EACH_OP: readonly Instruction[] = [
   { op: 'zPower', side: 'far' },
   { op: 'anim', side: 'far', anim: 'hangedOn' },
   { op: 'pause', wait: 'short', lead: 1 },
+  { op: 'maxHp', side: 'near', slot: 1, maxHp: 582, hp: 400 },
   { op: 'dynamax', side: 'near' },
   { op: 'dynamaxEnd', side: 'near' },
   { op: 'faint', side: 'near' },

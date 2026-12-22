@@ -3,6 +3,8 @@
 //
 // - ITEM comes before the entries: an entry copies the item into the battle, and the Primal
 //   Reversion's picture follows the orb.
+// - MAX_HP, for the slots whose maximum is no longer the table's, comes before the entries too: an
+//   entry copies the maximum and cuts its HP at it.
 // - A benched Pokémon's Mega, Tera and lasting form need the field, so it enters for them and goes
 //   back (`visits.ts`), unless it never enters again. One that left a place empty and comes back
 //   from a revival plays them there before it leaves.
@@ -24,7 +26,8 @@ import { sideOf } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
 import { CHARGE_TURN } from '../translate/anim-turn'
 import type { BattleState, PlaceState } from './battle-state'
-import { MOVES, partnerInSlot } from './effects'
+import { MOVES } from './effects'
+import { sharedSlots } from './shared-slots'
 import { isOut, type Placed, placedIn, SIDES, standsOut, visitsOf } from './visits'
 
 const still = (user: Placed['side'], target: Placed['side'], move: number): Instruction => ({
@@ -39,6 +42,15 @@ const items = ({ parties }: BattleState): Instruction[] =>
   SIDES.flatMap((side) =>
     parties[side].flatMap((mon, slot) =>
       mon === null || mon.item === 0 ? [] : [{ op: 'item', side, slot, item: mon.item } as const],
+    ),
+  )
+
+const maxima = ({ parties }: BattleState): Instruction[] =>
+  SIDES.flatMap((side) =>
+    parties[side].flatMap((mon, slot) =>
+      mon === null || mon.maxHp === mon.tableMaxHp
+        ? []
+        : [{ op: 'maxHp', side, slot, maxHp: mon.maxHp, hp: mon.hp } as const],
     ),
   )
 
@@ -68,21 +80,6 @@ const leaving = (placed: readonly Placed[]): Instruction[] =>
   (['faint', 'withdraw'] as const).flatMap((op) =>
     placed.filter(({ place }) => place.left === op).map(({ side }) => ({ op, side })),
   )
-
-/**
- * A disguised Zoroark beside the Pokémon it copies: both use one party slot, which holds the HP and
- * the status of whichever entered last, so each states its own. The slot's own come last.
- */
-const sharedSlots = (state: BattleState, placed: readonly Placed[]): Instruction[] =>
-  placed
-    .filter((one) => isOut(one) && partnerInSlot(state, one.side) !== undefined)
-    .toSorted((a, b) => Number(ownsSlot(a)) - Number(ownsSlot(b)))
-    .flatMap(({ side, place: { slot, hp, status } }) => [
-      { op: 'status', side, slot, status },
-      { op: 'hp', side, hp },
-    ])
-
-const ownsSlot = ({ place, slot }: Placed) => place.hp === slot.hp && place.status === slot.status
 
 const benchStatuses = ({ parties }: BattleState, placed: readonly Placed[]): Instruction[] =>
   SIDES.flatMap((side) =>
@@ -166,6 +163,7 @@ export function catchUp(state: BattleState, rest: readonly Instruction[]): Instr
   return [
     { op: 'intro' },
     ...items(state),
+    ...maxima(state),
     ...(state.weather === 'none' ? [] : [{ op: 'weather', weather: state.weather } as const]),
     ...entries(state, placed, rest),
     ...leaving(placed),
