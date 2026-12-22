@@ -80,6 +80,7 @@ describe('the full flow', () => {
       counts: notShownCounts(rows),
       players,
       near: 'p1',
+      lastTurn: 28,
     })
     expect(rows.length).toBeGreaterThan(0)
   })

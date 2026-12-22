@@ -164,6 +164,7 @@ describe('the panel', () => {
     counts: [],
     players: { near, far },
     near: 'p1',
+    lastTurn: 0,
   })
   const picked = summary('A Welcome Guest', 'xXEricXx')
   const names = { far: 'Far side: xXEricXx', near: 'Near side: A Welcome Guest' }

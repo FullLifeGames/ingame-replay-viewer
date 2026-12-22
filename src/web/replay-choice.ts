@@ -4,6 +4,7 @@
 // failure becomes a `SessionError` that names the step and keeps the module's own words, which
 // the page shows under "Details" below the visitor line (#59). The picked replay stays loaded, so
 // the page can see it from the other player's side without a second fetch (#215).
+import { turnsOf } from '../gen3/jump'
 import { readReplay, type Replay } from '../script/replay'
 import { readSavedFile, type SavedKind } from '../script/saved-replay'
 import type { Player, Preview, Sheets, Side } from '../script/types'
@@ -53,6 +54,10 @@ export interface ReplaySummary {
   readonly counts: readonly NotShownCount[]
   /** The player on the near side. */
   readonly near: Player
+  /** The last turn of the battle (#217), 0 for one that ends before its first. */
+  readonly lastTurn: number
+  /** The turn of the link the replay came by (#217), which may lie past the end. */
+  readonly turn?: number
   /** The players by side, from the battle log, for the panel (#58). */
   readonly players: Readonly<Record<Side, string>>
   /** The ratings by side (#216), for the panel; absent for a replay without any. */
@@ -132,6 +137,7 @@ function chosenOf(
     rows,
     counts: notShownCounts(rows),
     near,
+    lastTurn: turnsOf(stream.bytes),
     players,
     ...(ratings === undefined ? {} : { ratings }),
     ...(preview === undefined ? {} : { preview }),
@@ -174,7 +180,9 @@ async function chooseShowdownReplay(
   const place: ReplayPlace = { source: 'link', replay: input.trim() }
   const link = await step('Could not read the replay link', () => replayLink(input), place)
   const json = await step('Could not fetch the replay', () => fetchJson(link.url), place)
-  return step(STREAM_STEP, () => choose(json, place, link.near), place)
+  const chosen = await step(STREAM_STEP, () => choose(json, place, link.near), place)
+  const { turn } = link
+  return turn === undefined ? chosen : { ...chosen, summary: { ...chosen.summary, turn } }
 }
 
 /** A file the visitor picked, as the page's file input hands it on: `File` has these three. */
