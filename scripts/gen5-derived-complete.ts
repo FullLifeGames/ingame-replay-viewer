@@ -181,8 +181,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string | Served>> = {
   },
   'src/gen5/backend/bars.ts ENDS':
     'the ends of the conditions that the menu bars, each with its own line: no handler lists them',
-  'src/gen5/backend/bars.ts isHerbCure':
-    "the two of the Mental Herb's conditions (GetMentalHerbCondition) that play here",
+  'src/gen5/backend/mental-herb.ts CURED':
+    "the Mental Herb's conditions (GetMentalHerbCondition, a table and no handler) that play here",
   'src/gen5/backend/bars.ts STOPS':
     'the moves whose bar ServerDisplay_MoveFailMessage words by cause: no handler lists them',
   'src/gen5/backend/charge-lines.ts SKY_DROP': by('HandlerSkyDropGrab'),
@@ -244,6 +244,8 @@ export const HAND_MOVE_IDS: Readonly<Record<string, string | Served>> = {
     "Substitute's own sequence, which no handler serves: the server runs it by the move's data",
   'src/gen5/backend/types-now.ts roosts': by('HandlerRoost'),
   'src/gen5/backend/used-moves.ts isAction': NOT_A_MOVE,
+  'src/gen5/backend/used-moves.ts isBideTurn':
+    'Bide, whose later turns the log writes with no move line: no handler lists it',
   'src/gen5/backend/used-moves.ts usedUnderTorment':
     "Torment's standing condition, under which the menu reads the last move",
 }
