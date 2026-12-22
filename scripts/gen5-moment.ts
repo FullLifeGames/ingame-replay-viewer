@@ -15,7 +15,7 @@
 // (gen5-moment-party.ts). It writes a frame per mark under build/gen5/frames/ and the last mark's
 // state under build/gen5/states/ (gitignored, ADR 0002).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-moment.ts
-// [--scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays|doubles|statuses]
+// [--scene known|unknown|hits|switches|effects|census|sequences|disguise|absorbs|conditions|plays|doubles|statuses|guards]
 // [--save <name>]
 // [--entry direct|walk] [--battle single|double] [--player <name>] [--opponent <name>]
 // [--replay <id>] [--minutes 15].

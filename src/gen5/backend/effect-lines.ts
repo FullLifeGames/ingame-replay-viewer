@@ -81,7 +81,8 @@ const STATUS_LINES = {
 } as const satisfies Record<string, Gen5Line>
 
 /** Rest's sleep (HandlerRest), confusion's start, the line before each move of a confused Pokémon
- * and the line of its hit on itself, and a status cured by a berry (#162). */
+ * and the line of its hit on itself, a status cured by a berry (#162), and confusion's end by its
+ * turns and by a berry (#225). */
 const REST_AND_CONFUSION_LINES = {
   restSlept: setLine('SleptBecameHealthy', moveString('HandlerRest')),
   becameConfused: added('BecameConfused'),
@@ -93,6 +94,8 @@ const REST_AND_CONFUSION_LINES = {
   itemCuredParalysis: curedByItem('SCuredItsParalysis'),
   itemWokeUp: curedByItem('SWokeUp'),
   itemThawed: curedByItem('SDefrosted'),
+  confusionOver: setLine('SnappedOutItsConfusion', flowSet('ServerControl_CheckConfusion')),
+  itemEndedConfusion: curedByItem('SSnappedOutIts'),
 } as const satisfies Record<string, Gen5Line>
 
 /** Perish Song's line as all hear it (HandlerPerishSongStart) and each count at a turn's end
@@ -109,8 +112,8 @@ const CONDITION_LINES = {
 /** The conditions that last across turns (#162): Leech Seed as it is sown and as it saps
  * (ConditionEndTurnLeechSeed), Wish as it comes true (HandlerPosWish), Wrap as it binds
  * (HandlerBindTextSet, a line for each of the seven binding moves), hurts (ConditionEndTurnBind)
- * and lets go, Encore as it starts (HandlerEncore) and ends, and Taunt as it starts, wears off and
- * stops a move (ServerDisplay_MoveFailMessage). */
+ * and lets go, Encore as it starts (HandlerEncore) and ends, Taunt as it starts, wears off and
+ * stops a move (ServerDisplay_MoveFailMessage), and Yawn as it starts (#225). */
 const LASTING_LINES = {
   seeded: added('Seeded'),
   sapped: setLine('SHealthSappedBy', conditionPicked('ConditionEndTurnLeechSeed')),
@@ -129,6 +132,7 @@ const LASTING_LINES = {
   taunted: added('FellTaunt'),
   tauntWoreOff: cured('STauntWoreOff'),
   tauntBlocked: setLine('CantUseAfterTaunt', flowSet('ServerDisplay_MoveFailMessage')),
+  drowsy: added('GrewDrowsy'),
 } as const satisfies Record<string, Gen5Line>
 
 /** A stat stage up or down, and at its limit: the game picks the stat, the degree and the row
@@ -208,7 +212,8 @@ const NO_EFFECT_LINES = {
  * the abilities that announce themselves as their Pokémon comes in: Mold Breaker's, Teravolt's and
  * Turboblaze's, which HandlerMoldBreakerMemberIn picks by the ability, and Pressure's
  * (HandlerPressureMemberIn). Black Sludge's heal sets up Leftovers' line. Thief's item, Trace's
- * ability and the stats that Clear Body keeps have a line each (#162), and so has the end of
+ * ability and the stats that Clear Body keeps have a line each (#162), as has the berry that
+ * Bug Bite or Pluck takes (HandlerPluck, #225), and so has the end of
  * Illusion's disguise (#199). */
 const ITEM_AND_ABILITY_LINES = {
   sitrusBerry: setLine('RestoredItsHealthUsing', itemString('HandlerSitrusBerryUse')),
@@ -217,6 +222,7 @@ const ITEM_AND_ABILITY_LINES = {
   custapBerry: setLine('SLetMoveFirst', itemString('HandlerCustapBerryUse')),
   lifeOrb: setLine('LostSomeItsHp', itemString('HandlerLifeOrbReaction')),
   redCard: setLine('HeldUpItsRed', itemString('HandlerRedCard')),
+  ejectButton: setLine('SwitchedOutEjectButton', itemString('HandlerEjectButtonUse')),
   rockyHelmet: setLine('HurtByRockyHelmet', itemString('HandlerRockyHelmet')),
   blackSludge: setLine('RestoredLittleHpUsing', itemString('HandlerBlackSludge')),
   airBalloon: setLine('FloatsAirItsAir', itemString('HandlerAirBalloonMemberIn')),
@@ -225,6 +231,7 @@ const ITEM_AND_ABILITY_LINES = {
   trickSwitched: setLine('SwitchedItemsItsTarget', moveString('HandlerTrick')),
   itemObtained: setLine('ObtainedOne', moveString('HandlerTrick')),
   stolen: setLine('StoleS_2', moveString('HandlerThief')),
+  stoleBerry: setLine('StoleAteItsTargets', moveString('HandlerPluck')),
   ironBarbs: setLine('Hurt_2', abilityString('HandlerRoughSkin')),
   moldBreaker: setLine('BreaksMold', abilityPicked('HandlerMoldBreakerMemberIn')),
   teravolt: setLine('RadiatingBurstingAura', abilityPicked('HandlerMoldBreakerMemberIn')),

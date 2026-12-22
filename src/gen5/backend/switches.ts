@@ -8,6 +8,7 @@
 // build/gen5/bw2.json.
 import type { ServerCommand } from '../server-cmd.ts'
 import type { SendIn } from './battle-state.ts'
+import { ejectedCommands } from './eject-button.ts'
 import { plainFallback } from './fallbacks.ts'
 import { sameRef } from './hits.ts'
 import { isRedCard } from './items.ts'
@@ -86,6 +87,7 @@ function recalledBefore({ events, at, state }: SwitchScene, { replaces }: Switch
  * - after a faint (BtlServerFlow_RunFaintSwitch): the send-in alone, with its line;
  * - a drag: `drag`;
  * - after U-turn or Volt Switch, or by Baton Pass: the move's own sequence (self-switch.ts);
+ * - after an Eject Button's use: its own (eject-button.ts);
  * - any other switch by choice (ServerControl_ChangePokemon): ServerDisplay_RecallMessage's
  *   SC_RECALL_MSG, which a Pursuit's activation put already (pursuit.ts),
  *   ServerControl_SwitchOutCore with ServerControl_SwitchOut's effect, then the send-in with its
@@ -98,8 +100,10 @@ export function switchCommands(scene: SwitchScene, event: SwitchIn): ServerComma
   const { out } = sent
   if (out === undefined) return sendInCommands(scene, event, sent, SHOW_LINE)
   if (event.dragged) return drag(scene, event, sent, out)
+  const leaving = { ...sent, out }
   return (
-    selfSwitchCommands(scene, event, { ...sent, out }) ?? [
+    selfSwitchCommands(scene, event, leaving) ??
+    ejectedCommands(scene, event, leaving) ?? [
       ...(recalled ? [] : [recallLine(sent.client, out.monId)]),
       ...switchOutCore(scene, out, scene.numbers.flow.switchEffects.switchOut),
       ...sendInCommands(scene, event, sent, SHOW_LINE),

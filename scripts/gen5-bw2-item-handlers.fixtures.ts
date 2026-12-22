@@ -47,6 +47,10 @@ static void HandlerRedCard(BattleEventItem *item, BtlServerFlow *flow, u8 monId,
     switchParam->effect = 0x2bd;
 }
 
+static void HandlerEjectButtonUse(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&messageParam->string, 6, 168);
+}
+
 static void HandlerBlackSludge(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&recoverParam->string, 6, 2);
     BattleHandler_StrSetup(&damageParam->string, 6, 13);

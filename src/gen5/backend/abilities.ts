@@ -5,11 +5,13 @@
 // queue.
 // Intimidate's pop-up opens at its line and closes after the last drop of its run, as
 // HandlerIntimidateMemberIn runs the pop-up's start, the stat change and its end; the drop itself
-// is STAT_SEQUENCES' (stats.ts). The writer asks these sequences before stats.ts', which writes the
-// same drop without the pop-up. Pure: every number of the game comes in from build/gen5/bw2.json.
+// is STAT_SEQUENCES' (stats.ts). Inside the run, Defiant answers a drop with its own pop-up around
+// its raise, and a foe behind a doll gets the line that it is not affected (#225). The writer asks
+// these sequences before stats.ts', which writes the same drop without the pop-up. Pure: every
+// number of the game comes in from build/gen5/bw2.json.
 import type { ScriptEvent } from '../../script/events.ts'
 import type { ServerCommand } from '../server-cmd.ts'
-import { popupRaise, raised } from './ability-raises.ts'
+import { popupRaise, raised, raiseShows } from './ability-raises.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import {
   type EffectScene,
@@ -19,7 +21,7 @@ import {
   type Sequences,
   simpleHp,
 } from './effect-scene.ts'
-import type { Gen5Line } from './lines.ts'
+import { type Gen5Line, GEN5_LINES } from './lines.ts'
 import { causeId, effectId, gen5Ability } from './names.ts'
 import type { EventOf } from './rules.ts'
 import { STAT_SEQUENCES } from './stats.ts'
@@ -37,21 +39,38 @@ export const STAT_GUARDS: ReadonlySet<string> = new Set(['clearbody', 'whitesmok
 const isKept = (event: ScriptEvent | undefined): event is EventOf<'fail'> =>
   event?.kind === 'fail' && STAT_GUARDS.has(causeId('ability', event.cause) ?? '')
 
-/** An event that Intimidate's run can hold. */
-const isDrop = (event: ScriptEvent | undefined): event is EventOf<'statChange' | 'fail'> =>
-  (event?.kind === 'statChange' && event.cause === undefined) || isKept(event)
+/** An event that Intimidate's run can hold as its answer to one foe: a drop, one kept off, or a
+ * foe behind a doll. */
+const isDrop = (
+  event: ScriptEvent | undefined,
+): event is EventOf<'statChange' | 'fail' | 'immune'> =>
+  (event?.kind === 'statChange' && event.cause === undefined) ||
+  (event?.kind === 'immune' && event.cause === undefined) ||
+  isKept(event)
 
-/** A drop of Intimidate's run, or one kept off: a stat change with no cause of the log, or a
- * failure by an ability of STAT_GUARDS, on the other side than the holder's. */
-const inRun = (holder: EventOf<'ability'>, event: ScriptEvent | undefined) =>
-  isDrop(event) && event.who.side !== holder.who.side
+/** Whether the event at `at` is Defiant's line with its raise after it: HandlerDefiant answers a
+ * drop as it is applied (BTL_EVENT_STAT_CHANGE_APPLIED), inside the run. */
+function isDefiance(events: readonly ScriptEvent[], at: number): boolean {
+  const event = events[at]
+  const defiant = event?.kind === 'ability' && effectId('ability', event.ability) === 'defiant'
+  return defiant && raiseShows(events, at).length > 0
+}
 
-/** The Intimidate whose run holds the drop at `at`, if one does. */
+/** Whether the event at `at` belongs to the run of the holder's Intimidate: Defiant's line, or an
+ * answer of a foe: a stat change with no cause of the log, a failure by an ability of STAT_GUARDS
+ * or an immunity with no cause, on the other side than the holder's. */
+function inRun(holder: EventOf<'ability'>, events: readonly ScriptEvent[], at: number): boolean {
+  const event = events[at]
+  return isDefiance(events, at) || (isDrop(event) && event.who.side !== holder.who.side)
+}
+
+/** The Intimidate whose run holds the event at `at`, if one does. */
 function runHolder(events: readonly ScriptEvent[], at: number): EventOf<'ability'> | undefined {
   let start = at
-  while (isDrop(events[start - 1])) start -= 1
+  while (isDrop(events[start - 1]) || isDefiance(events, start - 1)) start -= 1
   const holder = events[start - 1]
-  const run = isIntimidate(holder) && events.slice(start, at + 1).every((e) => inRun(holder, e))
+  if (!isIntimidate(holder)) return undefined
+  const run = events.slice(start, at + 1).every((_, past) => inRun(holder, events, start + past))
   return run ? holder : undefined
 }
 
@@ -100,23 +119,24 @@ function trace(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] |
  * shows as its Pokémon comes in has its own sequence; every other ability's line has none here. */
 function ability(scene: EffectScene, event: EventOf<'ability'>): ServerCommand[] | undefined {
   if (causeId('ability', event.cause) === 'trace') return trace(scene, event)
+  // Defiant's raise ends the run when it answers the run's last drop.
   const raise = popupRaise(scene, event)
-  if (raise !== undefined) return raise
+  if (raise !== undefined) return [...raise, ...(runEnd({ ...scene, at: scene.at + 1 }) ?? [])]
   if (!isIntimidate(event)) return shown(scene, event)
   const holder = scene.state.inPlace(event.who)
   if (holder === undefined) return undefined
   const open = { command: 'SC_ABILITY_POPUP_IN', args: [holder.monId] }
-  if (inRun(event, scene.events[scene.at + 1])) return [open]
+  if (inRun(event, scene.events, scene.at + 1)) return [open]
   return [open, { command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]
 }
 
-/** What ends Intimidate's run after the scene's event: the end of the holder's pop-up after the run's
- * last drop, nothing before it; undefined outside a run. */
+/** What ends Intimidate's run after the scene's event: the end of the holder's pop-up after the
+ * run's last event, nothing before it; undefined outside a run. */
 function runEnd({ events, at, state }: EffectScene): ServerCommand[] | undefined {
   const run = runHolder(events, at)
   const holder = run && state.inPlace(run.who)
   if (run === undefined || holder === undefined) return undefined
-  if (inRun(run, events[at + 1])) return []
+  if (inRun(run, events, at + 1)) return []
   return [{ command: 'SC_ABILITY_POPUP_OUT', args: [holder.monId] }]
 }
 
@@ -124,9 +144,19 @@ function runEnd({ events, at, state }: EffectScene): ServerCommand[] | undefined
  * BattleHandler_StatChange, then after the run's last drop the holder's pop-up closes. */
 function statChange(scene: EffectScene, event: EventOf<'statChange'>) {
   const end = runEnd(scene)
-  if (end === undefined) return raised(scene, event)
+  // Defiant's raise is written at its line.
+  if (end === undefined || isDefiance(scene.events, scene.at - 1)) return raised(scene, event)
   const drop = STAT_SEQUENCES.statChange(scene, event)
   return drop && [...drop, ...end]
+}
+
+/** A foe behind a doll (ServerControl_StatChangeCore, for a change that shows its failure): the
+ * line that it is not affected. Outside a run the move's own immunity has its sequence (hits.ts). */
+function unaffected(scene: EffectScene, event: EventOf<'immune'>): ServerCommand[] | undefined {
+  const end = runEnd(scene)
+  const who = scene.state.inPlace(event.who)
+  if (end === undefined || who === undefined) return undefined
+  return [message(scene, GEN5_LINES.doesNotAffect, [who.monId]), ...end]
 }
 
 /** HandlerClearBodyGuard: the pop-up of the Pokémon that keeps its stats, with the line; after
@@ -190,6 +220,7 @@ function popupHeal(scene: EffectScene, event: EventOf<'heal'>) {
 export const ABILITY_SEQUENCES = {
   ability,
   statChange,
+  immune: unaffected,
   fail: statsKept,
   damage: (scene, event) => roughSkin(scene, event) ?? sunDamage(scene, event),
   heal: popupHeal,

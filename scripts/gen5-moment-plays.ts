@@ -2,8 +2,8 @@
 // in a Gen 5 single with teams of its own and invented trainer names, whose start the turns write
 // (gen5-moment-hits.ts' `handLog`); --replay gives the background alone.
 // Turn 1: Weavile's Night Slash hurts Starmie, which rests. Turn 2: the asleep Starmie's Sleep
-// Talk calls Recover. Turn 3: Scizor comes in, and Weavile charges Dig, a turn the game lists by
-// name. Turn 4: Dig hits Scizor, and Scizor's X-Scissor hits Weavile. Turn 5: Scizor's U-turn
+// Talk calls Recover. Turn 3: Scizor comes in, and Weavile goes underground with
+// Dig. Turn 4: Dig hits Scizor, and Scizor's X-Scissor hits Weavile. Turn 5: Scizor's U-turn
 // hits Weavile, Weavile's Pursuit hits Scizor as it leaves, and Charizard comes in. Turn 6:
 // Ninetales comes in for Weavile and Drought brings the sun, and Solar Power hurts Charizard at
 // the turn's end. Turn 7: Dragonite comes in for Charizard. Turns 8 and 9: Dragonite's Outrage

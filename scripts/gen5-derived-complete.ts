@@ -160,6 +160,8 @@ export function completeness(
 /** A declaration that plays one move's own sequence: the handler its comment names serves that
  * move, so a list would hold one name. */
 const ONE_MOVE = "one move's own sequence, by the handler its comment names"
+/** Yawn, whose condition the move's data gives, with no handler of its own to read a list from. */
+const YAWN = "one move's own sequence, which no handler serves: its data gives the condition"
 /** A declaration whose string a move's ID shares by chance. */
 const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
 
@@ -167,22 +169,29 @@ const NOT_A_MOVE = 'a name of ours or of the log that a move shares, not a move'
  * and stand in no hand list of scripts/gen5-hand-lists.ts, each with its reason (#195). A list
  * the generator can read from pokebw2's handlers goes there, as the trapping moves did. */
 export const HAND_MOVE_IDS: Readonly<Record<string, string>> = {
-  'src/gen5/backend/absorb.ts block':
+  'src/gen5/backend/absorb.ts stickyHold':
     "Knock Off at Sticky Hold's reaction: no ability handler compares a move with MOVE_KNOCK_OFF",
   'src/gen5/backend/ally-switch.ts allySwitch': ONE_MOVE,
+  'src/gen5/backend/charge-lines.ts SKY_DROP': ONE_MOVE,
   'src/gen5/backend/conditions.ts PERISH_SONG': ONE_MOVE,
   'src/gen5/backend/conditions.ts perishSong': ONE_MOVE,
   'src/gen5/backend/conditions.ts destinyBondReady': ONE_MOVE,
   'src/gen5/backend/conditions.ts encoreOrTaunt': ONE_MOVE,
   'src/gen5/backend/conditions.ts tauntBlock': ONE_MOVE,
+  'src/gen5/backend/conditions.ts drowsy': YAWN,
+  'src/gen5/backend/conditions.ts yawnEndBefore': YAWN,
   'src/gen5/backend/conditions.ts COUNT_ENDS': ONE_MOVE,
   'src/gen5/backend/effect-lines.ts MOVE_LINES': NOT_A_MOVE,
   'src/gen5/backend/faints.ts isDestinyBondTaking': ONE_MOVE,
   'src/gen5/backend/fallbacks.ts WHY': NOT_A_MOVE,
   'src/gen5/backend/field.ts isSafeguard': ONE_MOVE,
+  'src/gen5/backend/hidden.ts endsCharge': ONE_MOVE,
+  'src/gen5/backend/hidden.ts gravity': ONE_MOVE,
   'src/gen5/backend/hit-items.ts enduredBy': ONE_MOVE,
   'src/gen5/backend/hit-items.ts endured': ONE_MOVE,
   'src/gen5/backend/items.ts knockedOff': ONE_MOVE,
+  'src/gen5/backend/items.ts isUseOf': NOT_A_MOVE,
+  'src/gen5/backend/items.ts confusingHeal': NOT_A_MOVE,
   'src/gen5/backend/move-effects.ts STALLING_LINES':
     "Protect's and Endure's lines, each by its own handler; the log names Detect's as Protect's",
   'src/gen5/backend/move-effects.ts singleTurn': ONE_MOVE,

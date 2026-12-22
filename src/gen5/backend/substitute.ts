@@ -7,7 +7,6 @@
 import type { Hit, ScriptEvent } from '../../script/events.ts'
 import type { Effect, PokemonRef } from '../../script/types.ts'
 import type { ServerCommand } from '../server-cmd.ts'
-import type { InPlace } from './battle-state.ts'
 import { GEN5_EFFECT_LINES as LINES } from './effect-lines.ts'
 import { GEN5_DEGREE, GEN5_EFFECTIVENESS } from './effect-names.ts'
 import {
@@ -25,6 +24,16 @@ import { typesAt } from './types-now.ts'
 
 /** Whether an effect is the move Substitute's doll. */
 export const isSubstitute = (effect: Effect) => effectId('move', effect.name) === 'substitute'
+
+/** A move's hit on a doll as the log writes it: the doll stands, or it breaks. */
+export type DollHit = EventOf<'effectActivate' | 'effectEnd'> & { readonly who: PokemonRef }
+
+/** Whether `event` is a move's hit on a doll. */
+export function isDollHit(event: ScriptEvent): event is DollHit {
+  if (event.kind !== 'effectActivate' && event.kind !== 'effectEnd') return false
+  const hits = event.kind === 'effectActivate' ? event.damage === true : event.silent !== true
+  return hits && event.who !== undefined && isSubstitute(event.effect)
+}
 
 /** The HP drop of the Substitute's start at `at`: the next event, a damage of its holder with no
  * cause. */
@@ -114,60 +123,40 @@ function degreeOf(scene: EffectScene, hit: Hit, move: string, holder: PokemonRef
     : GEN5_EFFECTIVENESS[logged]
 }
 
-/** A hit on a doll: its holder's ref and place, and the move that hits it. */
-interface Struck {
-  readonly holder: PokemonRef
-  readonly who: InPlace
-  readonly move: EventOf<'move'>
-}
-
-/** ServerControl_DamageSubstitute: SC_DAMAGE_EFFECT with the holder, the type effectiveness and
- * the move, the doll's line, then the effectiveness and critical hit's lines. */
-function hit(
-  scene: EffectScene,
-  event: EventOf<'effectActivate' | 'effectEnd'>,
-  { holder, who, move }: Struck,
-): ServerCommand[] {
-  const effectiveness = battleConstant(scene, degreeOf(scene, event, move.move, holder))
-  return [
-    { command: 'SC_DAMAGE_EFFECT', args: [who.monId, effectiveness, gen5Move(move.move)] },
-    message(scene, LINES.substituteHit, [who.monId]),
+/** ServerControl_DamageSubstitute of the move `move`: SC_DAMAGE_EFFECT with the holder, the type
+ * effectiveness and the move, the doll's line, then the effectiveness and critical hit's lines, in
+ * the form that names no Pokémon however many the move hits; for a doll that breaks then
+ * ServerControl_BreakSubstitute's faded line, SC_OP_DELETE_SUBSTITUTE and the doll gone from the
+ * position. A spread move writes its dolls through it too (spread.ts, #225). */
+export function dollCommands(scene: EffectScene, event: DollHit, move: string): ServerCommand[] {
+  const { monId, pos } = scene.state.placed(event.who, event.line)
+  const effectiveness = battleConstant(scene, degreeOf(scene, event, move, event.who))
+  const hit = [
+    { command: 'SC_DAMAGE_EFFECT', args: [monId, effectiveness, gen5Move(move)] },
+    message(scene, LINES.substituteHit, [monId]),
     ...hitLines(scene.numbers.text, event),
+  ]
+  if (event.kind === 'effectActivate') return hit
+  return [
+    ...hit,
+    message(scene, LINES.substituteFaded, [monId]),
+    { command: 'SC_OP_DELETE_SUBSTITUTE', args: [monId] },
+    { command: 'SC_SUBSTITUTE_DELETE', args: [pos] },
   ]
 }
 
-/** The holder in place and the move that hits it, for a Substitute's hit or end. */
-function hitScene(
-  scene: EffectScene,
-  event: EventOf<'effectActivate' | 'effectEnd'>,
-): Struck | undefined {
-  const holder = event.who
-  const who = holder && scene.state.inPlace(holder)
-  const move = holder && hitBy(scene, holder)
-  return isSubstitute(event.effect) && holder && who && move ? { holder, who, move } : undefined
+/** A hit on a doll by the move that aims at its holder alone. */
+function struck(scene: EffectScene, event: ScriptEvent): ServerCommand[] | undefined {
+  if (!isDollHit(event) || scene.state.inPlace(event.who) === undefined) return undefined
+  const move = hitBy(scene, event.who)
+  return move && dollCommands(scene, event, move.move)
 }
 
-/** The Substitute's sequences by the kind of event they write:
- * - the start's HP drop: no hit, as above;
- * - a hit that leaves the doll standing (`[damage]`): ServerControl_DamageSubstitute's hit;
- * - its end after a hit: the hit, then ServerControl_BreakSubstitute's faded line,
- *   SC_OP_DELETE_SUBSTITUTE and the doll gone from the position. */
+/** The Substitute's sequences by the kind of event they write: the start; its HP drop, no hit, as
+ * above; and a hit that leaves the doll standing (`[damage]`) or breaks it. */
 export const SUBSTITUTE_SEQUENCES = {
   effectStart: start,
   damage: drop,
-  effectActivate: (scene, event) => {
-    const struck = event.damage === true ? hitScene(scene, event) : undefined
-    return struck && hit(scene, event, struck)
-  },
-  effectEnd: (scene, event) => {
-    const struck = event.silent === true ? undefined : hitScene(scene, event)
-    if (struck === undefined) return undefined
-    const { who } = struck
-    return [
-      ...hit(scene, event, struck),
-      message(scene, LINES.substituteFaded, [who.monId]),
-      { command: 'SC_OP_DELETE_SUBSTITUTE', args: [who.monId] },
-      { command: 'SC_SUBSTITUTE_DELETE', args: [who.pos] },
-    ]
-  },
+  effectActivate: struck,
+  effectEnd: struck,
 } as const satisfies Sequences

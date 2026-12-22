@@ -74,7 +74,7 @@ describe('readMomentOptions', () => {
 
   it('refuses a scene it does not know, a bad save name and minutes that are not positive', () => {
     expect(() => readMomentOptions(['--scene', 'other'], NOW)).toThrow(
-      '--scene takes known, unknown, hits, switches, effects, census, sequences, disguise, absorbs, conditions, plays, doubles or statuses, not "other".',
+      '--scene takes known, unknown, hits, switches, effects, census, sequences, disguise, absorbs, conditions, plays, doubles, statuses or guards, not "other".',
     )
     expect(() => readMomentOptions(['--save', '../route-20'], NOW)).toThrow(
       '--save takes lower-case letters and digits, with single hyphens between them, not "../route-20".',

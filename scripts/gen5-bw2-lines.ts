@@ -3,6 +3,7 @@
 // its pin, so a pin that moves a line stops the generator by the line's label. The C files a line can live in are the roles of
 // FLOW_SOURCES. The errors name the label, the function and the put, never the C they met, so they
 // show no number of pokebw2.
+import { GEN5_CHARGE_LINES } from '../src/gen5/backend/charge-lines.ts'
 import { GEN5_DOUBLES_LINES } from '../src/gen5/backend/doubles-lines.ts'
 import { GEN5_EFFECT_LINES } from '../src/gen5/backend/effect-lines.ts'
 import { type Gen5Line, GEN5_LINES } from '../src/gen5/backend/lines.ts'
@@ -63,13 +64,21 @@ function messagesOf(input: FlowInput, source: Gen5Line['source']): string[] {
   return source.put === 'message literal' ? literalsIn(body) : putsOf(body, input.flowC, source.put)
 }
 
+/** A message ID as a put writes it: a literal, or one literal shifted by another; throws by the
+ * function's name otherwise. */
+function messageId(message: string, fn: string, role: string): number {
+  const [base = '', by, ...rest] = message.split('<<')
+  if (by === undefined || rest.length > 0) return literalOf(message, fn, role)
+  return literalOf(base, fn, role) << literalOf(by, fn, role)
+}
+
 /** The literal message IDs a line's function puts the way its line goes out, or its table holds. */
 export function putIds(input: FlowInput, source: Gen5Line['source']): number[] {
   const fn = source.function
   const what = putName(source.put)
   const messages = messagesOf(input, source)
   if (messages.length === 0) throw bw2Error(`${fn} puts no ${what}`)
-  return messages.map((message) => literalOf(message, fn, `message of a ${what}`))
+  return messages.map((message) => messageId(message, fn, `message of a ${what}`))
 }
 
 /** Throws by label when a line's label is missing from its bank or its index is none of the IDs
@@ -89,11 +98,13 @@ export function checkLineSources(
 }
 
 /** The backend's tables of lines, by what the report calls them: the lines of hits, faints and
- * drags (#107, #108), the lines of the effects (#109) and the lines of a double (#167). */
+ * drags (#107, #108), the lines of the effects (#109), the lines of a double (#167) and the
+ * lines of a two-turn move's charge (#225). */
 export const LINE_TABLES = {
   lines: GEN5_LINES,
   'effect lines': GEN5_EFFECT_LINES,
   'doubles lines': GEN5_DOUBLES_LINES,
+  'charge lines': GEN5_CHARGE_LINES,
 }
 
 /** Holds every line of every table to its C, or throws by label (D9). */

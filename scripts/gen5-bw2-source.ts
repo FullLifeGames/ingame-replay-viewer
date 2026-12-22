@@ -1,7 +1,8 @@
 // pokebw2 (https://github.com/fuddlesworth/pokebw2, GPL-3.0) at its pin, the one list of its files
-// that our code reads, a reader that refuses every other file, and the checkout (#77). The checkout
-// is partial and sparse: depth 1, no blob fetched before the checkout, and exactly the listed files
-// in the tree. Nothing of pokebw2 is committed.
+// that our code reads, a reader that refuses every other file, and the checkout (#77). The folder
+// of the class words stands beside the list (CLASS_WORDS): the reader admits it and the checkout
+// brings it whole. The checkout is partial and sparse: depth 1, no blob fetched before the
+// checkout, and the listed files and that folder in the tree. Nothing of pokebw2 is committed.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

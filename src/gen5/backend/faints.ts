@@ -10,6 +10,7 @@ import type { EffectNumbers, FlowNumbers } from '../bw2-flow-numbers.ts'
 import type { TextNumbers } from '../bw2-numbers.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import type { BattleState, Standing } from './battle-state.ts'
+import { freeHeld } from './hidden.ts'
 import { GEN5_LINES, lineId } from './lines.ts'
 import { causeId } from './names.ts'
 import type { EventOf } from './rules.ts'
@@ -25,7 +26,7 @@ interface FaintNumbers {
 /** What the sequences take: the battle state, the lines, the flow's numbers and the trapping moves,
  * and the script's events with the index of the event that faints the Pokémon. */
 interface FaintScene {
-  readonly state: Pick<BattleState, 'fallen' | 'standing'>
+  readonly state: Pick<BattleState, 'fallen' | 'standing' | 'hidden'>
   readonly numbers: FaintNumbers
   readonly events: readonly ScriptEvent[]
   readonly at: number
@@ -56,12 +57,17 @@ export const faintedLine = (
 })
 
 /** ServerControl_CheckFainted for a multi-hit's target (`multiHitTargetId`), whose line waits for
- * the hit count: SC_FAINT, then the clear of ServerControl_ClearMonDependentEffects where the
- * Pokémon holds another one (traps.ts, #195). Nothing for a Pokémon that fell already. */
+ * the hit count: SC_FAINT, then the clear of ServerControl_ClearMonDependentEffects: the target
+ * that its Sky Drop held (hidden.ts, #225), and where it holds another one by a trap or a bind
+ * (traps.ts, #195). Nothing for a Pokémon that fell already. */
 export const fall = (scene: FaintScene, fainting: Standing): ServerCommand[] =>
   scene.state.fallen(fainting.ref)
     ? []
-    : [{ command: 'SC_FAINT', args: [fainting.monId] }, ...faintClear(scene, fainting)]
+    : [
+        { command: 'SC_FAINT', args: [fainting.monId] },
+        ...freeHeld(scene, fainting.monId),
+        ...faintClear(scene, fainting),
+      ]
 
 /** ServerControl_CheckFainted: the fainted line, then the fall. Nothing for a Pokémon that fell
  * already. */

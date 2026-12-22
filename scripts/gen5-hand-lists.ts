@@ -11,13 +11,21 @@ import {
   SUN_DAMAGE,
 } from '../src/gen5/backend/abilities.ts'
 import { OWN_LINES } from '../src/gen5/backend/ability-status.ts'
+import { DRAWS } from '../src/gen5/backend/absorb.ts'
 import { BINDING_MOVES } from '../src/gen5/backend/binding.ts'
-import { CHARGE_LINES } from '../src/gen5/backend/charge.ts'
+import { SUN_SKIPS } from '../src/gen5/backend/charge.ts'
+import { CHARGE_STARTS } from '../src/gen5/backend/charge-lines.ts'
+import { EJECT_ITEMS } from '../src/gen5/backend/eject-button.ts'
 import { GEN5_STATUS, GEN5_WEATHER } from '../src/gen5/backend/effect-names.ts'
 import { FIELD_EFFECTS } from '../src/gen5/backend/field-effects.ts'
 import { DAMAGE_LINES as WEATHER_DAMAGE_LINES, GUARDS, HAZARDS } from '../src/gen5/backend/field.ts'
-import { BERRIES, DAMAGE_LINES as ITEM_DAMAGE_LINES } from '../src/gen5/backend/items.ts'
-import { ATTENTION_MOVES } from '../src/gen5/backend/move-effects.ts'
+import {
+  BERRIES,
+  CONFUSION_BERRIES,
+  DAMAGE_LINES as ITEM_DAMAGE_LINES,
+  PLUCK_MOVES,
+} from '../src/gen5/backend/items.ts'
+import { ATTENTION_MOVES, SIDE_GUARDS } from '../src/gen5/backend/move-effects.ts'
 import { effectId, type EffectKind, gen5 } from '../src/gen5/backend/names.ts'
 import {
   DAMAGE_LINES as STATUS_DAMAGE_LINES,
@@ -80,6 +88,17 @@ export const casesOf =
 const CONDITIONS = Object.entries(GEN5_STATUS).map(
   ([name, { condition }]) => [name, condition] as const,
 )
+
+/** The handlers at BTL_EVENT_CHARGE_START that take their user out of sight (IsSemiInvulnMove):
+ * five set the flag themselves, Sky Drop's through ServerControl_SkyDropCatch. */
+const HIDING_CHARGES = [
+  'HandlerFly',
+  'HandlerDig',
+  'HandlerDive',
+  'HandlerBounce',
+  'HandlerShadowForce',
+  'HandlerSkyDropGrab',
+]
 
 export const HAND_LISTS: readonly HandList[] = [
   {
@@ -147,11 +166,23 @@ export const HAND_LISTS: readonly HandList[] = [
       'HandlerPechaBerryUse',
       'HandlerRawstBerryUse',
       'HandlerAspearBerryUse',
+      'HandlerPersimBerryUse',
       'HandlerSalacBerry',
       'HandlerLiechiBerry',
       'HandlerPetayaBerry',
     ),
   },
+  {
+    list: 'CONFUSION_BERRIES in items.ts',
+    held: CONFUSION_BERRIES,
+    game: servedIds('item', 'HandlerLumBerryUse', 'HandlerPersimBerryUse'),
+  },
+  {
+    list: 'EJECT_ITEMS in eject-button.ts',
+    held: EJECT_ITEMS,
+    game: servedIds('item', 'HandlerEjectButtonUse'),
+  },
+  { list: 'PLUCK_MOVES in items.ts', held: PLUCK_MOVES, game: servedIds('move', 'HandlerPluck') },
   {
     list: 'ORB_LINES in status.ts',
     held: Object.keys(ORB_LINES),
@@ -197,6 +228,16 @@ export const HAND_LISTS: readonly HandList[] = [
     ),
   },
   {
+    list: 'DRAWS in absorb.ts',
+    held: DRAWS,
+    game: servedIds('ability', 'HandlerLightningRodStart'),
+  },
+  {
+    list: 'SIDE_GUARDS in move-effects.ts',
+    held: Object.keys(SIDE_GUARDS),
+    game: servedIds('move', 'HandlerWideGuard', 'HandlerQuickGuard'),
+  },
+  {
     list: 'ATTENTION_MOVES in move-effects.ts',
     held: ATTENTION_MOVES,
     game: servedIds('move', 'HandlerFollowMeTextSet'),
@@ -219,9 +260,32 @@ export const HAND_LISTS: readonly HandList[] = [
     game: servedIds('move', 'HandlerBindTextSet'),
   },
   {
-    list: 'CHARGE_LINES in charge.ts',
-    held: Object.keys(CHARGE_LINES),
-    game: servedIds('move', 'HandlerSolarBeamCharge'),
+    list: 'CHARGE_STARTS in charge-lines.ts',
+    held: Object.keys(CHARGE_STARTS),
+    game: servedIds(
+      'move',
+      ...HIDING_CHARGES,
+      'HandlerRazorWindCharge',
+      'HandlerSkyAttack',
+      'HandlerSkullBash',
+      'HandlerFreezeShock',
+      'HandlerSolarBeamCharge',
+    ),
+  },
+  {
+    list: 'the moves of CHARGE_STARTS that hide their user in charge-lines.ts',
+    held: Object.keys(CHARGE_STARTS).filter((move) => CHARGE_STARTS[move]?.hides),
+    game: servedIds('move', ...HIDING_CHARGES),
+  },
+  {
+    list: 'the moves of CHARGE_STARTS that take their user into the air in charge-lines.ts',
+    held: Object.keys(CHARGE_STARTS).filter((move) => CHARGE_STARTS[move]?.hides === 'air'),
+    game: servedIds('move', 'HandlerFly', 'HandlerBounce', 'HandlerSkyDropGrab'),
+  },
+  {
+    list: 'SUN_SKIPS in charge.ts',
+    held: SUN_SKIPS,
+    game: servedIds('move', 'HandlerSolarBeamSunCheck'),
   },
   {
     list: 'DAMAGE_LINES in field.ts',

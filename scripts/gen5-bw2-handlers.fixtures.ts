@@ -8,7 +8,9 @@
 // switch reader (gen5-bw2-switch.ts) reads: the move table, the adders and their handler tables of
 // U-turn, Circle Throw and Baton Pass, in an order of their own beside a decoy, Protect's; the
 // guard compares what it reads from them as well. The conditions' C lives in
-// gen5-bw2-condition-effects.fixtures.ts, the items' in gen5-bw2-item-handlers.fixtures.ts.
+// gen5-bw2-condition-effects.fixtures.ts, the items' in gen5-bw2-item-handlers.fixtures.ts, and the
+// handlers of a charge in gen5-bw2-charge-handlers.fixtures.ts.
+import { CHARGE_HANDLERS_C } from './gen5-bw2-charge-handlers.fixtures.ts'
 import { CONDITION_EFFECTS_C } from './gen5-bw2-condition-effects.fixtures.ts'
 import type { FlowInput } from './gen5-bw2-flow.ts'
 import { ITEM_HANDLERS_C } from './gen5-bw2-item-handlers.fixtures.ts'
@@ -66,6 +68,10 @@ static void HandlerWideGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monI
     CommonCreateSideEffect(item, flow, monId, work, cont, side, 14, 32);
 }
 
+static void HandlerQuickGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    CommonCreateSideEffect(item, flow, monId, work, cont, side, 15, 41);
+}
+
 static void HandlerTrickRoom(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&add->string, 6, 137);
 }
@@ -97,6 +103,10 @@ static void HandlerSafeguard(BattleEventItem *item, BtlServerFlow *flow, u8 monI
 
 static void HandlerRest(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&condition->string, 6, 94);
+}
+
+static void HandlerPluck(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 150);
 }
 
 static void HandlerThief(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
@@ -249,7 +259,7 @@ static const BattleEventHandlerEntry *EventAddBatonPass(u32 *priority) {
     *priority = NELEMS(sHandlersBatonPass);
     return sHandlersBatonPass;
 }
-`,
+${CHARGE_HANDLERS_C}`,
   abilitiesC: `// Invented
 static void HandlerSturdySurvive(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
     BattleHandler_StrSetup(&param->string, 6, 141);
@@ -265,6 +275,14 @@ void HandlerTrace(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *wor
 
 void CommonIllusionBreak(BattleEventItem *item, BtlServerFlow *flow, u8 monId) {
     BattleHandler_StrSetup(&param->string, 6, 127);
+}
+
+void HandlerLightningRodStart(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 19 << 3);
+}
+
+void HandlerTelepathy(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    BattleHandler_StrSetup(&param->string, 6, 154);
 }
 
 void HandlerClearBodyGuard(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
@@ -313,6 +331,14 @@ static void HandlerSideStealthRock(BattleEventItem *item, BtlServerFlow *flow, u
 
 static void HandlerSideSafeguardFixFail(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
     BattleHandler_StrSetup(&message->string, 6, 99);
+}
+
+static void HandlerSideWideGuard(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
+    BattleHandler_StrSetup(&string->string, 6, 151);
+}
+
+static void HandlerSideQuickGuard(BattleEventItem *item, BtlServerFlow *flow, u8 side) {
+    BattleHandler_StrSetup(&string->string, 6, 153);
 }
 
 static void HandlerSideSpikes(u8 side, BattleEventItem *item, BtlServerFlow *flow) {
