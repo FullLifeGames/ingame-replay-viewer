@@ -227,14 +227,19 @@ const ITEM_CURE_LINES: Readonly<Record<StatusName, Gen5Line>> = {
 
 /** A cure by a berry of STATUS_BERRIES eaten on the line before (CommonUseForStatus through
  * BattleHandler_CureCondition): the ops, the status's line with the berry, then the berry used up,
- * unless it ends confusion next (`confusionEnd`) or Bug Bite or Pluck took it. */
+ * unless it goes on to end confusion (`confusionEnd`) or Bug Bite or Pluck took it. */
 function berryCure(scene: EffectScene, event: EventOf<'cureStatus'>, monId: number) {
   const eaten = berryBefore(scene, event.who)
   if (eaten === undefined || !STATUS_BERRIES.has(effectId('item', eaten.item) ?? ''))
     return undefined
   const berry = gen5Item(eaten.item)
   const next = scene.events[scene.at + 1]
-  const goes = eaten.own && !(isConfusionEnd(next) && sameRef(next.who, event.who))
+  // A berry that ends confusion too goes after that end, where it comes next.
+  const waits =
+    CONFUSION_BERRIES.has(effectId('item', eaten.item) ?? '') &&
+    isConfusionEnd(next) &&
+    sameRef(next.who, event.who)
+  const goes = eaten.own && !waits
   return [
     ...cureOps(scene, monId),
     message(scene, ITEM_CURE_LINES[event.status], [monId, berry]),

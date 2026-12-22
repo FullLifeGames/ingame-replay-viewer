@@ -86,6 +86,29 @@ describe('confusion that a berry ends', () => {
   })
 })
 
+// CommonUseForStatus uses a berry that cures one status up after its own cure; only the Lum
+// Berry's cure reaches the confusion.
+describe('a status berry before confusion ends by its turns', () => {
+  it('goes at the cure, before the confusion', () => {
+    const { commands, unplayed } = singlePlayed([
+      '|-status|p1a: Dugtrio|par',
+      CONFUSED,
+      '|-enditem|p1a: Dugtrio|Cheri Berry|[eat]',
+      '|-curestatus|p1a: Dugtrio|par|[msg]',
+      OVER,
+    ])
+    expect(commands.slice(-8)).toEqual([
+      used(DUGTRIO),
+      ...cureStatus,
+      said(LINES.itemCuredParalysis, DUGTRIO, gen5Item('Cheri Berry')),
+      ...gone(DUGTRIO, 'Cheri Berry'),
+      curedConfusion,
+      said(LINES.confusionOver, DUGTRIO),
+    ])
+    expect(unplayed).toEqual([])
+  })
+})
+
 describe('the confusion of a pinch berry that its eater dislikes', () => {
   const PINCH = [
     '|move|p2a: Tyranitar|Waterfall|p1a: Dugtrio',
