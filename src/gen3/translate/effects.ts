@@ -17,13 +17,8 @@ import type { ScriptEvent } from '../../script/events'
 import type { PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Anim, Volatile } from '../stream/instructions'
-import {
-  celebrated,
-  copiedStats,
-  effectActivated,
-  effectEnded,
-  effectStarted,
-} from '../text/phrases-effects'
+import { celebrated, copiedStats, effectActivated, effectStarted } from '../text/phrases-effects'
+import { effectEnded } from '../text/phrases-effect-ends'
 import { withdrawn } from '../text/phrases-field'
 import { itemEndedConfusion } from '../text/phrases-status'
 import {

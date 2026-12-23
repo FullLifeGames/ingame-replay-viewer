@@ -1,4 +1,5 @@
-// The lasting changes that play a script of their own (#203), by the scene the script gives them:
+// The scene each lasting change plays (#171, #203), inside its ability's pop-up, by the script the
+// pinned expansion runs for it:
 //
 // - Primal Reversion (`BattleScript_PrimalReversion`): flushtextbox, the change with
 //   B_ANIM_PRIMAL_REVERSION, then "Primal Reversion!" with a long wait. The animation takes its
@@ -9,12 +10,21 @@
 //   "storing energy" and the Tera animation, which swaps the picture (`forms.ts`).
 // - Power Construct (`BattleScript_PowerConstruct`): flushtextbox, the presence line with a short
 //   wait, the ability's pop-up, the change with B_ANIM_POWER_CONSTRUCT, then the Complete line with
-//   a short wait. The two lines around the pop-up are `leadsPopUp` and `constructed`.
+//   a short wait. The two lines around the pop-up are `leadsPopUp` and `construct`.
+// - Battle Bond (`BattleScript_BattleBondActivatesOnMoveEndAttacker`): "fully charged" with no
+//   wait, the change, then "became Ash-Greninja!".
+// - Disguise (`BattleScript_BattlerFormChangeDisguise`): `pause B_WAIT_TIME_LONG`, the change with
+//   B_ANIM_FORM_CHANGE_DISGUISE, then the busted line, which waits B_WAIT_TIME_SHORT.
+// - Ice Face and Tera Shift: flushtextbox, the change, then "transformed!"
+//   (`BattleScript_TargetFormChangeWithString`, `BattleScript_BattlerFormChangeWithString`); any
+//   other ability plays it too and names the form fallback, since the game runs a scene of its own.
 import { Dex, toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
 import type { Instruction } from '../stream/instructions'
 import { itemOf, speciesOf } from '../tables/lookup'
+import { bondLines, disguiseBusted } from '../text/phrases-abilities'
+import { formChanged } from '../text/phrases-effects'
 import { bursting, constructing, primalReverted } from '../text/phrases-forms'
 import type { Context, EventOf } from './context'
 import { LINE_WAITS } from './line-wait'
@@ -91,12 +101,59 @@ function construct(event: FormChange, ctx: Context): void {
   ctx.print(event.line, completed, LINE_WAITS.constructTransformed)
 }
 
-/** The scenes by the script's own name: a `scene` of the event, else Power Construct's ability. */
-export function sceneOf(
-  event: FormChange,
-): ((event: FormChange, ctx: Context) => void) | undefined {
-  if (event.scene === 'primal') return primal
-  if (event.scene === 'ultraBurst') return ultraBurst
-  if (event.scene === 'tera') return tera
-  return isConstruct(event) ? construct : undefined
+function battleBond(event: FormChange, ctx: Context): void {
+  const [charged, changed] = bondLines(ctx.mon(event.who))
+  ctx.print(event.line, charged, LINE_WAITS.bondCharged)
+  changeLook(event, 'change', ctx)
+  ctx.print(event.line, changed)
+}
+
+/**
+ * Disguise's pause and its lead (#198): one command, `handleformchange`, stands between the
+ * script's `pause B_WAIT_TIME_LONG` and its animation, so the change starts 65 frames after the
+ * pause as the game's animation does. `scripts/gen3-disguise-lead.test.ts` holds both to the tree.
+ */
+export const DISGUISE_WAIT = 'long'
+export const DISGUISE_LEAD = 0
+
+function disguise(event: FormChange, ctx: Context): void {
+  ctx.emit(event.line, { op: 'pause', wait: DISGUISE_WAIT, lead: DISGUISE_LEAD })
+  changeLook(event, 'disguise', ctx)
+  ctx.print(event.line, disguiseBusted(ctx.mon(event.who)), LINE_WAITS.disguiseBusted)
+}
+
+/**
+ * The change with "transformed!", as Ice Face's script (`BattleScript_TargetFormChangeWithString`)
+ * and Tera Shift's (`BattleScript_BattlerFormChangeWithString`) play it; they differ in a pause.
+ */
+function transformed(event: FormChange, ctx: Context): void {
+  ctx.emit(event.line, { op: 'flushTextBox' })
+  changeLook(event, 'change', ctx)
+  ctx.print(event.line, formChanged(ctx.mon(event.who)))
+}
+
+/** An ability with a scene of the game's own that does not play, which the list names. */
+function otherScene(event: FormChange, ctx: Context): void {
+  const { line, species } = event
+  const ability = event.cause?.name ?? ''
+  const detail = `${species} through ${ability}: the game's own scene for it does not play, and the change shows with "transformed!"`
+  ctx.note(line, { kind: 'form', detail })
+  transformed(event, ctx)
+}
+
+/** The scenes, by the script's own name for one, else by the ability's id. */
+const SCENES: Readonly<Record<string, (event: FormChange, ctx: Context) => void>> = {
+  primal,
+  ultraBurst,
+  tera,
+  powerconstruct: construct,
+  battlebond: battleBond,
+  disguise,
+  iceface: transformed,
+  terashift: transformed,
+}
+
+/** The scene a lasting change plays. */
+export function sceneOf(event: FormChange): (event: FormChange, ctx: Context) => void {
+  return SCENES[event.scene ?? toID(event.cause?.name ?? '')] ?? otherScene
 }
