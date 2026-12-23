@@ -3,7 +3,8 @@
 // battle and answers a choice, so one press sends one command; a reloaded or reopened tab takes the
 // claim with its join, and a tab still in the battle takes it from one that closed or left, as soon
 // as it hears that or finds that tab's lock free (`src/web/addon/showdown.ts`), with no message of
-// its own client. A press of "Join my battle" counts for one battle and lapses with it. Pure: the
+// its own client. Once no tab plays the battle, a tab that left it answers a choice with "no
+// battle". A press of "Join my battle" counts for one battle and lapses with it. Pure: the
 // add-on bundles this module.
 
 import { isPress, isWanted, storedBattle } from './relay'

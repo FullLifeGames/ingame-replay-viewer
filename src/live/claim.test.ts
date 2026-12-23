@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { closedBy, holderOf, mayRejoin, mayWrite, pressFor } from './claim'
+import { closedBy, holderOf, mayAnswerLeft, mayRejoin, mayWrite, pressFor } from './claim'
 import type { Claim } from './claim'
 import { NO_RELAY, RELAY_VERSION } from './relay'
 import type { Relay, RelayState } from './relay'
@@ -146,5 +146,12 @@ describe('the claim on the battle', () => {
     expect(closedBy(held, 'first')).toBeUndefined()
     expect(closedBy(undefined, 'later')).toBeUndefined()
     expect(may(closedBy(held, 'later'), tab(ROOM, first))).toBe(true)
+  })
+
+  // Scene: a tab left battle A, and the store holds battle B, which its tab closed.
+  it('keeps a tab that left one battle silent about another', () => {
+    const closed = stored(OTHER, 'closed', later)
+    expect(mayAnswerLeft(closed, ROOM, 'first', PRESS)).toBe(false)
+    expect(mayAnswerLeft(stored(ROOM, 'closed', later), ROOM, 'first', PRESS)).toBe(true)
   })
 })
