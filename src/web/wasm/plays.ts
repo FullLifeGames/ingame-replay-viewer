@@ -1,7 +1,7 @@
 // The viewer's presses that start a run (#35): Start, Restart, "Watch from the other side"
 // (#215), and the turn's Go, Previous turn and Next turn (#217). Each waits for the module, the
 // stream and the sound, and the newest press alone starts a run in place of the current one.
-// main.ts and turn-view.ts wire the buttons to them; main.ts draws the run.
+// main.ts and ../turn-row.ts wire the buttons to them; main.ts draws the run.
 import type { dumpPicks } from '../dump-pick'
 import { flipSides } from '../flip'
 import {
@@ -19,7 +19,8 @@ import { isOver, soundForNewRun, soundForPress } from './pause'
 import { grant } from './protocol'
 import { type Built, type Picked, type Run, startRun, watchRun } from './run'
 import type { Runs } from './runs'
-import { linkTurn, pastEnd, pickAt, stepsRest, turnNow } from './turn-field'
+import { linkTurn, pastEnd } from '../turn-row'
+import { pickAt, stepsRest, turnNow } from './turn-field'
 import type { WasmView } from './view'
 
 /**
