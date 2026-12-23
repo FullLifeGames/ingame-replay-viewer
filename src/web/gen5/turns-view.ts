@@ -19,6 +19,9 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
     const { lastTurn } = pick.loaded
     return { label, lastTurn, ...(turn === undefined ? {} : { turn }) }
   }
+  /** True for a replay that stopped before turn 1 stood: it takes no press. */
+  const stopped = (progress: ReplayProgress | undefined) =>
+    progress?.phase === 'failed' && progress.stands !== true
   /** Goes to the turn the field names, and empties it. */
   const take = () => {
     const { text, turn } = row.typedTurn()
@@ -27,7 +30,9 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
   row.turnForm.addEventListener('submit', (event) => {
     event.preventDefault()
     const { turn } = row.typedTurn()
-    if (player().progress() !== undefined) take()
+    const progress = player().progress()
+    // A replay picked after a failed start is as one picked before the start.
+    if (progress !== undefined && !stopped(progress)) take()
     else if (turn !== undefined && picked !== undefined) {
       const line = onPick({ ...summary(picked), turn }, PICKED_WORDS).line
       if (line !== undefined) say(line)
@@ -41,10 +46,12 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
     picked: (next: Picked | undefined) => {
       const same = next?.choice.load === picked?.choice.load
       picked = next
-      row.enableTurn(next !== undefined)
+      row.enableTurn(next !== undefined && !(same && stopped(player().progress())))
       if (next !== undefined && !same) row.turnLine(summary(next))
     },
+    /** The row rests after a replay that stopped before turn 1: the status line says what did. */
     moved: (progress: ReplayProgress) => {
+      row.enableTurn(!stopped(progress))
       row.restSteps(progress.stands !== true)
     },
     /** The game starts: goes to the turn in the field; a run from outside takes no jumps. */
