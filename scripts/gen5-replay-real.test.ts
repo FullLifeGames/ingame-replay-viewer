@@ -31,6 +31,7 @@ import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import { trainerNameRooms } from '../src/gen5/direct-park.ts'
 import { replayPlan } from '../src/gen5/replay-plan.ts'
 import { packCommands } from '../src/gen5/server-cmd.ts'
+import { classTitle } from '../src/gen5/trainer-class.ts'
 import { replayTeam } from './gen5-moment-replay.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
@@ -139,16 +140,17 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
   })
 
   // Scene: the far avatar picks the class the park writes (#143). hoopster and wattson-gen3 each
-  // spell a class of pokebw2's; lorelei-lgpe spells none, and the custom avatars and the number
-  // keep the Youngster and are listed (#161). The assertions name the class alone, never its
-  // number.
+  // spell a class of pokebw2's, and the VGC double's number names one of two that draw one picture
+  // (#232); lorelei-lgpe spells none, and the custom avatars keep the Youngster and are listed
+  // (#161). The assertions name the class in words, never its number.
   it.each(IDS)('give the far trainer of %s the class its avatar spells', (id) => {
     const named: Record<string, string> = {
-      'gen3ou-2717564545': 'TRAINER_CLASS_HOOPSTER',
-      'gen4ou-2719079523': 'TRAINER_CLASS_WATTSON',
+      'gen3ou-2717564545': 'Hoopster',
+      'gen4ou-2719079523': 'Wattson',
+      'gen5vgc2013-2715845058': 'Harlequin',
     }
     const opponentClass = realReplay(id)?.opponentClass
-    expect(opponentClass).toBe(named[id] ?? 'TRAINER_CLASS_YOUNGSTER')
+    expect(classTitle(opponentClass ?? '')).toBe(named[id] ?? 'Youngster')
     expect(opponentClass !== undefined && opponentClass in real().entry.trainerClasses).toBe(true)
     const rows = (realReplay(id)?.fallbacks ?? []).filter(({ kind }) => kind === 'avatar')
     expect(rows).toHaveLength(id in named ? 0 : 1)

@@ -46,7 +46,7 @@ describe.each(PLAYED)('the Gen 5 replay of $id with player 2 near', ({ id, log }
 
   it('gives the far trainer the class that player 1’s avatar spells', () => {
     const avatar = avatarIn(log, 'p1')
-    expect(flipped.replay.opponentClass).toBe(trainerClassOf(NUMBERS.entry.trainerClasses, avatar))
+    expect(flipped.replay.opponentClass).toBe(trainerClassOf(NUMBERS.entry, avatar))
   })
 
   it('plays the same blocks on the same lines, with the same pages', () => {

@@ -51,16 +51,19 @@ function put<T>(index: Map<string, Found<T>>, [key, rank]: RankedKey, value: T):
 
 /**
  * The value each key finds: the lowest rank wins, and two values at one rank find none. One value
- * under two names keeps its key.
+ * under two names keeps its key, and values that `alike` calls one count as one, which the first
+ * of them stands for. They are compared after the ranking, so a lower rank still wins.
  */
 export function nameIndex<T>(
   named: Iterable<readonly [T, readonly RankedKey[]]>,
+  alike: (value: T) => unknown = (value) => value,
 ): (key: string) => T | undefined {
   const index = new Map<string, Found<T>>()
   for (const [value, keys] of named) for (const ranked of keys) put(index, ranked, value)
   return (key) => {
     const found = index.get(key)
-    return found?.values.size === 1 ? [...found.values][0] : undefined
+    const values = [...(found?.values ?? [])]
+    return new Set(values.map(alike)).size === 1 ? values[0] : undefined
   }
 }
 
