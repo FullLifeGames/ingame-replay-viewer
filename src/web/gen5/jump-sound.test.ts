@@ -41,6 +41,45 @@ describe('gameSound', () => {
     expect(sources.a.gain.gain.value).toBe(0.2)
   })
 
+  // EmulatorJS writes the gains itself, and the cover silences them again every 250 ms.
+  it('gives the value that the slider set between two silencings', () => {
+    const sources = { a: source(0.3) }
+    const sound = gameSound(() => gameOf(sources))
+    sound.hush()
+    sources.a.gain.gain.value = 0.8
+    sound.hush()
+    sound.hush()
+    expect(sources.a.gain.gain.value).toBe(0)
+    sound.restore()
+    expect(sources.a.gain.gain.value).toBe(0.8)
+  })
+
+  it('gives the volume of a game unmuted under the cover, muted at the press', () => {
+    const sources = { a: source(0) }
+    const game = gameOf(sources, { muted: true })
+    const sound = gameSound(() => game)
+    sound.hush()
+    game.muted = false
+    sources.a.gain.gain.value = 0.5
+    sound.hush()
+    sound.restore()
+    expect(sources.a.gain.gain.value).toBe(0.5)
+  })
+
+  // Mute and the slider at 0 both set `muted`, so their write of 0 needs no record of its own.
+  it('stays silent for a slider at 0 under the cover, after another value', () => {
+    const sources = { a: source(0.3) }
+    const game = gameOf(sources)
+    const sound = gameSound(() => game)
+    sound.hush()
+    sources.a.gain.gain.value = 0.8
+    sound.hush()
+    game.muted = true
+    sound.hush()
+    sound.restore()
+    expect(sources.a.gain.gain.value).toBe(0)
+  })
+
   it('stays silent for a visitor who muted the game during the jump', () => {
     const sources = { a: source(0.5) }
     const game = gameOf(sources)
