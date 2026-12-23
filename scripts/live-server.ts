@@ -321,7 +321,9 @@ export function startShowdown({
 }
 
 /** Starts the server, of the checkout `dir`, and keeps it until a signal ends it, then lists what
- * the guard refused. */
+ * the guard refused.
+ *
+ * @public the spec of its end runs it in a process of its own (scripts/live-server-end.test.ts). */
 export async function serve(port: number, dir?: string): Promise<void> {
   const server = startShowdown({
     port,
