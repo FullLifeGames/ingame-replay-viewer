@@ -48,8 +48,9 @@ export interface OwnReplay {
 }
 
 /** A link's side is its own only with `?p2`; without it the kept choice holds (#220). */
-function choiceOf({ json, near }: Sourced, id: string, label: string): ReplayChoice {
-  const choice = { id, label, load: () => Promise.resolve(json) }
+function choiceOf({ json, near, turn }: Sourced, id: string, label: string): ReplayChoice {
+  const load = () => Promise.resolve(json)
+  const choice = { id, label, load, ...(turn === undefined ? {} : { turn }) }
   return near === 'p2' ? { ...choice, near } : choice
 }
 
@@ -162,7 +163,7 @@ class Own implements OwnReplay {
   }
 
   private async show(mine: number, sourced: Sourced): Promise<boolean> {
-    const { replay, gen } = replayOfJson(sourced.json)
+    const { replay, gen, lastTurn } = replayOfJson(sourced.json)
     if (!PLAYED_GENS.includes(gen)) {
       this.say(generationLine(gen))
       return false
@@ -171,7 +172,7 @@ class Own implements OwnReplay {
     this.deps.taken()
     const shown = await this.deps.pick(choiceOf(sourced, replay.id, label))
     // A replay that did not build has its line from the pick already.
-    if (shown && mine === this.asked) this.say(loadedLine(label, sourced.turn))
+    if (shown && mine === this.asked) this.say(loadedLine(label, sourced.turn, lastTurn))
     return shown
   }
 }

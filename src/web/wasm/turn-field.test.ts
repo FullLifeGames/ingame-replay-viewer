@@ -1,12 +1,12 @@
-// The rules of the turn field and its steps (#217): what a pick puts into the field, when the
-// steps rest, and what the panel reads of a run that goes to a turn.
+// The viewer's rules of the turn steps (#217): when they rest, and what the panel reads of a run
+// that goes to a turn. The field's own rules have their spec beside ../turn-row.ts.
 import { describe, expect, it } from 'vitest'
 
 import { panelText } from '../status'
 import type { ReplaySummary } from '../replay-choice'
 import { TickClock } from './clock'
 import { CONTROL } from './protocol'
-import { afterTake, onPick, panelRun, stepsRest } from './turn-field'
+import { panelRun, stepsRest } from './turn-field'
 
 const summary = (over: Partial<ReplaySummary> = {}): ReplaySummary =>
   ({
@@ -32,34 +32,6 @@ const run = (turn: number, words: Partial<Record<keyof typeof CONTROL, number>> 
     failure: undefined as string | undefined,
   }
 }
-
-describe('what a pick puts into the turn field', () => {
-  it("fills it with a link's turn, and empties it without one", () => {
-    expect(onPick(summary({ turn: 31 }))).toEqual({
-      field: '31',
-      line: 'Picked A, from turn 31. Press Start to play it.',
-    })
-    expect(onPick(summary())).toEqual({ field: '', line: undefined })
-  })
-
-  it('leaves it empty for a turn past the end, and says so', () => {
-    const picked = onPick(summary({ turn: 99 }))
-    expect(picked.field).toBe('')
-    expect(picked.line).toContain('it has no turn 99')
-  })
-
-  it('empties after a run took its turn, unless the user typed since', () => {
-    expect(afterTake('31', '31', 31)).toBe('')
-    expect(afterTake('12', '31', 31)).toBe('12')
-  })
-
-  // A Start on an empty field took the turn of a link, which the field then got.
-  it("empties a link's turn that an early Start took", () => {
-    expect(afterTake('31', '', 31)).toBe('')
-    expect(afterTake('12', '', 31)).toBe('12')
-    expect(afterTake('12', '', 0)).toBe('12')
-  })
-})
 
 describe('when Previous turn and Next turn rest', () => {
   const on = run(0)

@@ -1,0 +1,54 @@
+// No state of the emulator leaves the visitor's memory (#223): the states of a jump hold the game's
+// memory, so every module of the Gen 5 page and of the Gen 5 code is read for a store of the browser
+// or a request. A module that may use one stands in the table with what it uses it for; none of
+// them holds a kept state. Comments are left out of what is read.
+import { describe, expect, it } from 'vitest'
+
+const SOURCES = import.meta.glob<string>(
+  ['./**/*.ts', '../../gen5/**/*.ts', '!**/*.test.ts', '!**/*-testing.ts'],
+  { query: '?raw', import: 'default', eager: true },
+)
+
+const SPELLINGS = [
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'caches',
+  'fetch(',
+  'XMLHttpRequest',
+  'sendBeacon',
+  'WebSocket',
+]
+
+/** What a module may use, and why. */
+const ALLOWED: Readonly<Record<string, { uses: readonly string[]; why: string }>> = {
+  './main.ts': {
+    uses: ['localStorage', 'fetch('],
+    why: 'the disc option, and the build files and the save that the address names',
+  },
+  './replay-controls.ts': { uses: ['sessionStorage'], why: 'the side the visitor chose' },
+}
+
+const codeOf = (source: string) => source.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+
+const used = (source: string) => SPELLINGS.filter((word) => codeOf(source).includes(word))
+
+describe('what the Gen 5 modules store and send', () => {
+  it('reads the modules that hold, load and keep a state', () => {
+    const names = Object.keys(SOURCES)
+    const read = ['kept-state', 'state-load', 'frame-hook', 'mark-captures', 'turn-jumps']
+    for (const name of read) expect(names).toContain(`./${name}.ts`)
+    expect(names).toContain('../../gen5/jump-run.ts')
+    expect(names).toContain('../../gen5/backend/jump.ts')
+    expect(names.filter((name) => /(\.test|-testing)\.ts$/.test(name))).toEqual([])
+  })
+
+  it('uses a store or a request only where the table says', () => {
+    const found = Object.entries(SOURCES).flatMap(([name, source]) => {
+      const uses = used(source)
+      return uses.length === 0 ? [] : [[name, uses]]
+    })
+    const allowed = Object.entries(ALLOWED).map(([name, { uses }]) => [name, uses])
+    expect(Object.fromEntries(found)).toEqual(Object.fromEntries(allowed))
+  })
+})

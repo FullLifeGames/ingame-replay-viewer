@@ -11,7 +11,8 @@
 // places of the battle's gauge that hide the near box's HP numbers (#137), the form of each
 // forme (#140), a move's switch, the abilities at a move's no-effect check, the moves whose type the
 // server sets in battle, the moves Sticky Hold takes out and the move line's rule (#142), the
-// player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), each
+// player's answer to a menu (#175), the places of the stage that hide a film set's disc (#182), the
+// client's switch to the game's own skip (#223), each
 // species' growth rate with the experience of each rate by level (#199), and what the turn check of
 // the conditions carries (#202).
 // Each key is the part one reader makes and one consumer takes whole, with its own type and
@@ -70,6 +71,7 @@ import { TEXT_BOX_SOURCES, textBoxNumbers } from './gen5-bw2-textbox.ts'
 import { STAGE_SOURCES, stageNumbers } from './gen5-bw2-stage.ts'
 import { TURN_CHECK_SOURCES, turnCheck } from './gen5-bw2-turn-check.ts'
 import { SAVE_TRAINER, saveTrainer } from './gen5-bw2-trainer.ts'
+import { SKIP_SOURCES, skipNumbers } from './gen5-bw2-skip.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
 
 /** The symbols the spike reads or names: the adapter list, the server's and the client's loops,
@@ -203,6 +205,7 @@ const SOURCES = {
   ...TEXT_BOX_SOURCES,
   ...GAUGE_SOURCES,
   ...STAGE_SOURCES,
+  ...SKIP_SOURCES,
   ...ACTION_SOURCES,
 }
 
@@ -233,6 +236,13 @@ export function readSources(read: Pokebw2Read): Sources {
 const speciesNumbers = (sources: Sources) => ({
   forms: formNumbers(sources.formFiles),
   growth: growthOfSources(sources),
+})
+
+/** The places of the running battle's view and client that the page writes. */
+const viewNumbers = (sources: Sources) => ({
+  gauge: gaugeNumbers(sources),
+  stage: stageNumbers(sources),
+  skip: skipNumbers(sources),
 })
 
 /** The effects' numbers with those that read more files of their own. */
@@ -297,8 +307,7 @@ function parse(sources: Sources): Bw2Numbers {
     flow: { ...flowNumbers(sources), ...switchNumbers(sources) },
     effects: effectsOf(sources, effects),
     textBox: textBoxNumbers({ ...sources, standard: text.standard, chars: font.chars }),
-    gauge: gaugeNumbers(sources),
-    stage: stageNumbers(sources),
+    ...viewNumbers(sources),
     ...speciesNumbers(sources),
     action: actionNumbers(sources),
   }

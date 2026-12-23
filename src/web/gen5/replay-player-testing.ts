@@ -6,6 +6,7 @@ import type { Bw2Numbers } from '../../gen5/bw2-numbers'
 import { ENTRY, ROUTINE } from '../../gen5/direct-entry.fixtures'
 import { STAGE } from '../../gen5/disc.fixtures'
 import type { RunPlan, RunReport } from '../../gen5/hook'
+import { SKIP } from '../../gen5/jump.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { loadReplay } from './replay-load'
 import { type PlayerDeps, replayPlayer } from './replay-player'
@@ -14,6 +15,7 @@ import { type PlayerDeps, replayPlayer } from './replay-player'
 // in sAdapters and the frame of the mark battle. None comes from the game.
 const ADAPTERS = 0x0213a5c0
 export const ADAPTER = 0x022f4100
+const CLIENT = 0x02004000
 export const BATTLE_FRAME = 4321
 const FORMAT = pkmFormat(REPLAY_NUMBERS)
 const LAYOUTS = { ...ENTRY.layouts, ...FORMAT.pkm.layouts }
@@ -39,6 +41,7 @@ export const NUMBERS = {
   adapterCommands: { BTL_ACMD_SELECT_ACTION: 0x2e, BTL_ACMD_SERVER_CMD: 0x31 },
   adapterStates: { BTL_ADAPTER_STATE_IDLE: 0x07 },
   stage: STAGE,
+  skip: SKIP,
 } as unknown as Bw2Numbers
 
 export const ID = 'gen5ou-2718717830'
@@ -55,12 +58,32 @@ export const MARKS = [
   { name: 'battle', frame: BATTLE_FRAME },
 ].map((mark) => ({ ...mark, pageFrame: mark.frame, wallMs: 0, stateBytes: 0, values: '' }))
 
+/** A cover that lies over the game at once and notes what it did. */
+const fakeCover = (did: string[], words: string[]): PlayerDeps['cover'] => ({
+  draw: (said) => {
+    did.push('draw')
+    words.push(said)
+    return Promise.resolve()
+  },
+  lift: () => {
+    did.push('lift')
+  },
+  started: () => undefined,
+  resume: () => {
+    did.push('resume')
+  },
+})
+
 /** A hook that keeps the plans queued and lets a spec end the run in hand. */
 export function setup(more: Partial<PlayerDeps> = {}) {
   const plans: RunPlan[] = []
   const said: string[] = []
   const report: RunReport = { status: 'idle', frame: 0, step: 0, marks: [], watch: [], jumps: 0 }
   const listeners: ((report: RunReport) => void)[] = []
+  const markListeners: ((name: string) => void)[] = []
+  const covered: string[] = []
+  const coverWords: string[] = []
+  const endLines: string[] = []
   const ticks: { tick?: () => void; stopped: boolean } = { stopped: false }
   const deps: PlayerDeps = {
     hook: {
@@ -72,6 +95,14 @@ export function setup(more: Partial<PlayerDeps> = {}) {
       onRunEnd: (listener) => {
         listeners.push(listener)
       },
+      onMark: (listener) => {
+        markListeners.push(listener)
+      },
+    },
+    client: () => CLIENT,
+    cover: fakeCover(covered, coverWords),
+    ended: (line) => {
+      endLines.push(line)
     },
     read32: (address) => (address === ADAPTERS ? ADAPTER : 0),
     say: (text) => {
@@ -93,12 +124,15 @@ export function setup(more: Partial<PlayerDeps> = {}) {
     if (failed !== undefined) report.failed = failed
     for (const listener of listeners) listener(report)
   }
-  return { player, plans, said, report, end, ticks }
+  const reach = (name: string) => {
+    for (const listener of markListeners) listener(name)
+  }
+  return { player, plans, said, report, end, ticks, reach, covered, coverWords, endLines }
 }
 
 /** The page after the entry ended at the action menu, with the play queued. */
-export async function playing(search = '') {
-  const page = setup()
+export async function playing(search = '', more: Partial<PlayerDeps> = {}) {
+  const page = setup(more)
   await page.player.start(CHOICE, search)
   page.report.marks.push(...MARKS)
   page.end('done')

@@ -21,9 +21,8 @@ class CountingGame implements FrameGame {
     if (this.broken) throw new Error('no state')
     return new Uint8Array()
   }
-  loadState(): void {
-    return undefined
-  }
+  readonly FS = { writeFile: () => undefined, unlink: () => undefined }
+  readonly functions = { loadState: () => undefined }
   screenshot(): Promise<Uint8Array> {
     return Promise.resolve(new Uint8Array())
   }

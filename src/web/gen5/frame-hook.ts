@@ -6,7 +6,7 @@
 // the frames it did not see. Listeners hear each run end, which lets the page queue a replay's
 // play once its entry ended, and each `until` step as it begins, which lets live play check the
 // battle when a round reaches its wait for the player's pick.
-import type { Gen5Hook, MarkRecord, RunPlan, RunReport } from '../../gen5/hook.ts'
+import type { Gen5Hook, RunPlan, RunReport } from '../../gen5/hook.ts'
 import {
   type Button,
   buttonChanges,
@@ -14,17 +14,17 @@ import {
   type MacroPlayer,
   macroPlayer,
 } from '../../gen5/macro.ts'
-import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRam } from '../../gen5/main-ram.ts'
+import type { MainRam } from '../../gen5/main-ram.ts'
 import { changedValues, readRef, type ReadRam } from '../../gen5/ram-check.ts'
 import { type MemoryWrite, wordWrites } from '../../gen5/ram-write.ts'
-import { fromBase64, sha256, toBase64 } from './codec.ts'
+import { MarkCaptures, type MarkListener } from './mark-captures.ts'
+import { type Loaded, type StateGame, StateLoads } from './state-load.ts'
 
 /** The part of EmulatorJS's game manager the hook calls. */
-export interface FrameGame {
+export interface FrameGame extends StateGame {
   getFrameNum(): number
   simulateInput(player: number, button: number, value: number): void
   getState(): Uint8Array
-  loadState(state: Uint8Array): void
   screenshot(): Promise<Uint8Array>
 }
 
@@ -34,8 +34,6 @@ type FrameHookCalls = Pick<Gen5Hook, 'queueRun' | 'runReport' | 'takeMark'>
 type RunEndListener = (report: RunReport) => void
 /** Hears the run in hand on the first frame of each of its `until` steps. */
 type UntilListener = (report: RunReport) => void
-
-const UNCHECKED = 'main RAM after the load went unchecked: the page has no SHA-256 without HTTPS'
 
 /** Watch lines kept; the log needs the battle's start, not a flood. */
 const WATCH_LINES = 400
@@ -61,9 +59,8 @@ interface Run {
   waited?: number
 }
 
-interface Capture {
-  state: Uint8Array
-  shot: Promise<Uint8Array>
+function release(g: FrameGame, held: readonly Button[]): void {
+  for (const change of buttonChanges(held, [])) g.simulateInput(0, change.index, 0)
 }
 
 /** The run's state between calls; each method is one part of a frame. */
@@ -76,17 +73,16 @@ class FrameDriver {
     watch: [],
     jumps: 0,
   }
-  readonly captures = new Map<string, Capture>()
+  readonly marks = new MarkCaptures()
   readonly listeners: RunEndListener[] = []
   readonly untilListeners: UntilListener[] = []
   queued: RunPlan | undefined
   frame = 0
   /** Emulated frame minus the page's frame counter; kept after a run ends, for the clock. */
   private offset = 0
-  /** The page frame at which the queued run's state load was asked for. */
-  private loadedAt: number | undefined
-  /** The page frame of the last picture asked for, and its promise. */
-  private lastShot: { page: number; shot: Promise<Uint8Array> } | undefined
+  private readonly states = new StateLoads()
+  /** The emulated frame of the state the queued run starts from, once loaded. */
+  private loadedFrame: number | undefined
   private run: Run | undefined
   private lastPage: number | undefined
   private readonly read: ReadRam
@@ -100,6 +96,25 @@ class FrameDriver {
     this.game = game
     this.ram = ram
     this.read = (address, width) => readWidth(ram(), address, width)
+  }
+
+  /** Queues `plan`. A run from a state drops the run in hand, its buttons released and no
+   * listener told, and takes the place of a load under way. */
+  queue(plan: RunPlan): void {
+    if (plan.state !== undefined || plan.from !== undefined) this.drop()
+    this.queued = plan
+    this.states.reset()
+    this.loadedFrame = undefined
+    this.report.status = 'queued'
+    this.report.step = 0
+    delete this.report.failed
+    delete this.report.loadCheck
+  }
+
+  private drop(): void {
+    const g = this.game()
+    if (this.run && g) release(g, this.run.held)
+    this.run = undefined
   }
 
   /** Emscripten's preMainLoop: true lets the iteration run. */
@@ -118,7 +133,28 @@ class FrameDriver {
       this.run = undefined
     }
     if (this.ended) this.tell()
+    this.tellMarks()
     return true
+  }
+
+  /** The core's picture now (mark-captures.ts); refused before the game runs. */
+  picture(): Promise<Uint8Array> {
+    const g = this.game()
+    // A picture asked of a core that has not run a frame may never come, and holds up later ones.
+    if (!g || this.lastPage === undefined) {
+      return Promise.reject(new Error('the game does not run yet'))
+    }
+    return this.marks.picture(g, this.lastPage)
+  }
+
+  /** A listener that throws fails the run, as a throw of the frame hook does. */
+  private tellMarks(): void {
+    try {
+      this.marks.tell()
+    } catch (error) {
+      this.fail(`a mark listener threw: ${String(error)}`)
+      this.tell()
+    }
   }
 
   /** Marks the run failed; the listeners hear it at the frame's end. */
@@ -162,43 +198,42 @@ class FrameDriver {
   /** True when a queued run starts at this frame: at once from boot, or at its frame; from a
    * state at the first frame after the load, which waits until RetroArch is up. */
   private ready(g: FrameGame, plan: RunPlan, page: number): boolean {
-    if (plan.state === undefined) return plan.startAt === undefined || this.due(plan.startAt, page)
-    if (this.loadedAt !== undefined && page > this.loadedAt) {
-      this.checkLoad(plan)
-      return true
+    if (plan.state === undefined && plan.from === undefined) {
+      return plan.startAt === undefined || this.due(plan.startAt, page)
     }
-    if (this.loadedAt === undefined && page >= LOAD_AFTER_FRAMES) this.load(g, plan.state, page)
-    return false
+    if (page < LOAD_AFTER_FRAMES) return false
+    const loaded = this.states.step(g, this.ram, plan, page)
+    return loaded !== undefined && this.took(loaded)
+  }
+
+  /** What came of a load: the run starts from it, or fails. */
+  private took({ frame, failed, check, hashed }: Loaded): boolean {
+    if (check !== undefined) this.report.loadCheck = check
+    void hashed?.then((checked) => {
+      this.report.loadCheck = checked
+    })
+    if (failed !== undefined) return this.refuse(failed)
+    this.loadedFrame = frame
+    return true
   }
 
   /** True at the frame `startAt`; past it the queued run fails, as it can no longer start there. */
   private due(startAt: number, page: number): boolean {
     const frame = page + this.offset
     if (frame > startAt) {
-      this.queued = undefined
-      this.fail(
+      this.refuse(
         `the run was to start at frame ${String(startAt)}, and the hook first saw frame ${String(frame)}`,
       )
     }
     return frame === startAt
   }
 
-  /** Loads a state; the run starts at the next frame the hook sees, once the load took hold. */
-  private load(g: FrameGame, state: string, page: number): void {
-    // A state in the heap holds a second copy of main RAM, so the scan runs before the load.
-    this.ram()
-    g.loadState(fromBase64(state))
-    this.loadedAt = page
-  }
-
-  /** Compares main RAM after the load with the hash saved at the state's mark. */
-  private checkLoad(plan: RunPlan): void {
-    const now = this.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE)
-    void sha256(now).then((hash) => {
-      const same = hash === plan.stateSha
-      const checked = `main RAM after the load ${same ? 'equals' : 'DIFFERS FROM'} the mark's hash`
-      this.report.loadCheck = hash === undefined ? UNCHECKED : `${checked} (${hash.slice(0, 12)})`
-    })
+  /** Fails the queued run, which never starts. */
+  private refuse(failed: string): false {
+    this.queued = undefined
+    this.states.reset()
+    this.fail(failed)
+    return false
   }
 
   private start(plan: RunPlan, page: number): void {
@@ -207,12 +242,12 @@ class FrameDriver {
       player: macroPlayer(plan.steps),
       held: [],
       pageBase: page,
-      firstFrame: plan.state === undefined ? page + this.offset : plan.startFrame,
+      firstFrame: this.loadedFrame ?? page + this.offset,
       watched: [],
       begin: performance.now(),
     }
     this.queued = undefined
-    this.loadedAt = undefined
+    this.loadedFrame = undefined
     this.report.status = 'running'
   }
 
@@ -236,6 +271,7 @@ class FrameDriver {
    * whose chain leaves main RAM fails the run at its step, as an `until` past its limit does,
    * and none of the step's later writes follow: false then. */
   private applied(g: FrameGame, run: Run, input: FrameInput, page: number): boolean {
+    this.states.keep(g, this.ram, { plan: run.plan, marks: input.marks }, this.frame)
     for (const write of input.writes ?? []) {
       const fault = this.apply(write)
       if (fault === undefined) continue
@@ -278,7 +314,7 @@ class FrameDriver {
   }
 
   private finish(g: FrameGame, run: Run, failed: string | undefined, page: number): void {
-    for (const change of buttonChanges(run.held, [])) g.simulateInput(0, change.index, 0)
+    release(g, run.held)
     if (failed !== undefined) {
       this.report.failed = failed
       this.capture(g, 'failed', page)
@@ -288,51 +324,11 @@ class FrameDriver {
     this.run = undefined
   }
 
-  /** One picture per emulated frame. EmulatorJS's screenshot has the core write one file and
-   * polls for it while the core runs on, so a picture shows the core's frame soon after the
-   * mark's, not the mark's own, and it is the same picture for every mark of that frame. A
-   * second request on the frame would picture a later one, set by wall time. Each request waits
-   * for the one before, so pictures keep the frames' order. Keyed by the page's frame counter,
-   * which `preMainLoop` sees once per core frame. */
-  private shotOf(g: FrameGame, page: number): Promise<Uint8Array> {
-    if (this.lastShot?.page === page) return this.lastShot.shot
-    const before = this.lastShot?.shot ?? Promise.resolve()
-    const shot = before.then(() => g.screenshot())
-    this.lastShot = { page, shot }
-    return shot
-  }
-
-  /** The plan's mark values read now, as `name=0x…`. */
-  private markValues(): string {
-    const refs = this.run?.plan.markRefs ?? []
-    const none = refs.map(() => undefined)
-    return changedValues(
-      refs,
-      none,
-      refs.map((ref) => readRef(ref, this.read)),
-    )
-  }
-
-  /** The state now, the frame's picture (see `shotOf`), and a hash of main RAM now. */
+  /** Takes the mark `name` (mark-captures.ts) and reports it. */
   private capture(g: FrameGame, name: string, page: number): void {
-    // getState serializes main RAM into the heap: a second copy the scan would also find.
-    const ramNow = this.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE)
-    const kept = this.run?.plan.stateMarks
-    const state = kept === undefined || kept.includes(name) ? g.getState() : new Uint8Array()
-    const shot = this.shotOf(g, page)
-    this.captures.set(name, { state, shot })
-    const record: MarkRecord = {
-      name,
-      frame: this.frame,
-      pageFrame: page,
-      wallMs: Math.round(performance.now() - (this.run?.begin ?? 0)),
-      stateBytes: state.length,
-      values: this.markValues(),
-    }
-    this.report.marks.push(record)
-    void sha256(ramNow).then((hash) => {
-      if (hash !== undefined) record.ramSha = hash
-    })
+    const { run, frame, read } = this
+    const at = { plan: run?.plan, begin: run?.begin ?? 0, frame, page, ram: this.ram(), read }
+    this.report.marks.push(this.marks.capture(g, name, at))
   }
 }
 
@@ -345,21 +341,16 @@ export function frameHook(
   frame: () => number
   onRunEnd: (listener: RunEndListener) => void
   onUntil: (listener: UntilListener) => void
+  onMark: (listener: MarkListener) => void
+  picture: () => Promise<Uint8Array>
 } {
   const driver = new FrameDriver(game, ram)
   const calls: FrameHookCalls = {
     queueRun: (plan) => {
-      driver.queued = plan
-      driver.report.status = 'queued'
-      driver.report.step = 0
+      driver.queue(plan)
     },
     runReport: () => driver.report,
-    takeMark: async (name) => {
-      const taken = driver.captures.get(name)
-      if (!taken) return undefined
-      driver.captures.delete(name)
-      return { state: toBase64(taken.state), shot: toBase64(await taken.shot) }
-    },
+    takeMark: (name) => driver.marks.take(name),
   }
   return {
     calls,
@@ -371,5 +362,9 @@ export function frameHook(
     onUntil: (listener) => {
       driver.untilListeners.push(listener)
     },
+    onMark: (listener) => {
+      driver.marks.listeners.push(listener)
+    },
+    picture: () => driver.picture(),
   }
 }

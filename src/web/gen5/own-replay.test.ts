@@ -66,11 +66,18 @@ describe('ownReplay', () => {
     expect(page.picked[0]?.near).toBe('p2')
   })
 
-  it('says that it skips the turn of a link', async () => {
+  it("keeps a link's turn and says it plays from it", async () => {
     const { own, page } = setup()
-    await own.link(`${ID}?turn=12`)
+    await own.link(`${ID}?turn=12&p2`)
+    expect(page.picked[0]).toMatchObject({ turn: 12, near: 'p2' })
+    expect(page.said.at(-1)).toBe(`Loaded ${LABEL}. It plays from turn 12. Waiting for a dump.`)
+  })
+
+  it("says that a link's turn lies past the end", async () => {
+    const { own, page } = setup()
+    await own.link(`${ID}?turn=99`)
     expect(page.said.at(-1)).toBe(
-      `Loaded ${LABEL}. This page plays from the beginning and ignores the link's turn 12. Waiting for a dump.`,
+      `Loaded ${LABEL}. It ends in turn 20, so it has no turn 99. Waiting for a dump.`,
     )
   })
 
