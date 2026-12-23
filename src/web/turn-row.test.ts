@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { afterTake, linkTurn, onPick, pastEnd, stepRests, type TurnSummary } from './turn-row'
+import { turnOfText } from './replay-input'
 
 const summary = (over: Partial<TurnSummary> = {}): TurnSummary => ({
   label: 'A',
@@ -69,5 +70,22 @@ describe('the steps at the ends of a replay', () => {
     expect(stepRests(54, 54)).toEqual({ previous: false, next: true })
     // A battle that ends before its first turn.
     expect(stepRests(0, 0)).toEqual({ previous: true, next: true })
+  })
+})
+
+describe('the turn that the field holds', () => {
+  // Scene: the number field takes "1e1" and reads it as 10.
+  it.each([
+    ['12', 12],
+    [' 012 ', 12],
+    ['1e1', 10],
+    ['0', 0],
+    ['-3', 0],
+  ])('reads %j as %i', (text, turn) => {
+    expect(turnOfText(text)).toBe(turn)
+  })
+
+  it.each(['', ' ', '1.5', '12abc', 'x', 'Infinity'])('reads no turn in %j', (text) => {
+    expect(turnOfText(text)).toBeUndefined()
   })
 })
