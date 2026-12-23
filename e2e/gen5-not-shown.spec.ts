@@ -3,10 +3,12 @@
 // with the game's public code where the page looks for it), and EmulatorJS's loader is blocked, so
 // no game starts and the list stands. The rows hold no empty line, time stamp or end-of-turn mark;
 // those sit in a closed part under them, with their count in its summary, and open by keyboard.
-// The picker stands by generation, the double last, and the page keeps 1280 px. With
+// The picker stands by generation, the double last, and the page keeps 1280 px. A replay file
+// picked after it, with none of those lines, takes the closed part away and writes the list anew
+// (#232); the spec makes that file from the tracked replay. With
 // NOT_SHOWN_FRAMES set to a folder, the spec writes the list closed and open there (at 1280, scale
 // 2). The Gen 5 dev server serves the page; it needs build/gen5/bw2.json and routine.json.
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
@@ -69,6 +71,16 @@ async function openList(page: Page): Promise<void> {
   await expect(page.locator('#beside')).toBeVisible()
 }
 
+/** The replay file of `REPLAY` without the lines that hold nothing to show. */
+function withoutNothingLines(): Buffer {
+  const path = join(import.meta.dirname, '..', 'test', 'fixtures', 'replays', `${REPLAY}.json`)
+  const replay = JSON.parse(readFileSync(path, 'utf8')) as { log: string }
+  const holds = (line: string) =>
+    line !== '' && line !== '|' && line !== '|upkeep' && !line.startsWith('|t:|')
+  const log = replay.log.split('\n').filter(holds).join('\n')
+  return Buffer.from(JSON.stringify({ ...replay, log }))
+}
+
 const pageWidth = (page: Page) =>
   page.evaluate(() => (globalThis as unknown as PageScope).document.documentElement.scrollWidth)
 
@@ -110,6 +122,26 @@ test('opens by keyboard and holds exactly the 88 rows', async ({ page }) => {
   expect(await pageWidth(page)).toBeLessThanOrEqual(DESKTOP.width)
   await page.keyboard.press('Space')
   await expect(page.locator('#not-shown-apart')).not.toHaveAttribute('open')
+})
+
+test('takes the closed part away at a second pick whose log holds no such line', async ({
+  page,
+}) => {
+  await openList(page)
+  const apart = page.locator('#not-shown-apart')
+  await page.locator('#not-shown-apart-summary').click()
+  await expect(apart).toHaveAttribute('open', '')
+  const before = await page.locator('#not-shown-rows li').allTextContents()
+  await page.locator('#replay-file').setInputFiles({
+    name: 'fewer-lines.json',
+    mimeType: 'application/json',
+    buffer: withoutNothingLines(),
+  })
+  await expect(apart).toBeHidden()
+  await expect.poll(() => page.locator('#not-shown-rows li').allTextContents()).not.toEqual(before)
+  await expect(page.locator('#not-shown')).toHaveText(
+    `Not shown in the game (${String(before.length)})`,
+  )
 })
 
 test('offers the replays by generation, the double last', async ({ page }) => {
