@@ -81,6 +81,23 @@ function fakeHook() {
 export const planNames = (plan: RunPlan | undefined) =>
   plan?.steps.flatMap((step) => ('name' in step ? [`${step.kind} ${step.name}`] : [])) ?? []
 
+/** The line above the game and the game's pause, as the page's deps. */
+function pageLines() {
+  let shown = ''
+  let halted = 0
+  return {
+    above: (next: string) => {
+      shown = next
+    },
+    halt: () => {
+      halted += 1
+    },
+    /** The line above the game now. */
+    line: () => shown,
+    halts: () => halted,
+  }
+}
+
 /** What a spec sets beside the numbers: the page's option for the disc, and the battle's teams and
  * format. */
 interface PageOptions extends Partial<Pick<LiveDeps, 'disc'>> {
@@ -100,6 +117,7 @@ export function livePage(
   const { hook, plans, end, atPick } = fakeHook()
   const said: string[] = []
   const chosen: LiveChoice[] = []
+  const lines = pageLines()
   const ram = new Map<number, number>([[adapters, adapter]])
   const live = livePlayer({
     hook,
@@ -111,6 +129,8 @@ export function livePage(
     chose: (choice) => {
       chosen.push(choice)
     },
+    halt: lines.halt,
+    above: lines.above,
     disc,
   })
   const game = new LiveGame(teams, format)
@@ -141,7 +161,9 @@ export function livePage(
     game.battle.sendUpdates()
     feed()
   }
-  return { live, plans, said, chosen, game, feed, end, atPick, answer, pick, turn, preview, ram }
+  const { line, halts } = lines
+  const page = { live, plans, said, chosen, game, feed, end, atPick, answer, pick, turn, preview }
+  return { ...page, ram, line, halts }
 }
 
 /** A page during the entry: the build files loaded, the dump picked and the battle ready. */

@@ -1,6 +1,6 @@
-// The Gen 5 page plays a test replay by itself (#111): on the pick, before the emulator starts,
-// it loads the build files and the replay and queues the direct entry from boot; once the entry
-// stands at the action menu it reads the player's adapter and queues the play MOMENT_GAP frames
+// The Gen 5 page plays a replay by itself, a test replay (#111) or the visitor's own (#220): on the
+// dump's pick, before the emulator starts, it loads the build files and the replay and queues the
+// direct entry from boot; once the entry stands at the action menu it reads the player's adapter and queues the play MOMENT_GAP frames
 // after the mark battle (src/gen5/replay-run.ts); at the play's end it says how the battle ended,
 // or where the play stopped. A run queued from outside wins (lane plan D14), a save in the address
 // is refused (D15), and a waiting block marks its first frame alone unless `?every=` asks (D8).
@@ -10,6 +10,7 @@ import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { Gen5Hook, ReplayProgress, RunPlan, RunReport } from '../../gen5/hook.ts'
 import { entryRun, playerAdapter, playRun } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
+import type { Player } from '../../script/types.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import type { DiscChoice } from './disc-option.ts'
 import { type LoadedReplay, loadReplay } from './replay-load.ts'
@@ -38,15 +39,19 @@ export interface PlayerDeps {
   repeat: (tick: () => void) => () => void
   /** Hears the end line once, at the play's end, for the list beside the game. */
   ended?: (line: string) => void
+  /** Hears each change of the progress, for the panel beside the game (#220). */
+  moved?: (progress: ReplayProgress) => void
   /** The page's option for the disc of a film set, read at each start (#182). */
   disc: () => DiscChoice
 }
 
-/** A test replay as the picker offers it. */
+/** A replay as the page holds it: a test replay of the picker's, or one of the visitor's own. */
 export interface ReplayChoice {
   readonly id: string
   readonly label: string
   readonly load: () => Promise<unknown>
+  /** The player a link asks to watch from, for this replay alone (#220). */
+  readonly near?: Player
 }
 
 /** The address's `?every=`: undefined without one, the number of frames, or the refusal. */
@@ -85,7 +90,7 @@ function blockIndex(plan: RunPlan, loaded: Loaded) {
 
 class ReplayPlayer {
   progress: ReplayProgress | undefined
-  loaded: Loaded | undefined
+  private loaded: Loaded | undefined
   private play: (RunPlan & ReturnType<typeof blockIndex>) | undefined
   private stopTicks: (() => void) | undefined
   private readonly deps: PlayerDeps
@@ -98,20 +103,20 @@ class ReplayPlayer {
   }
 
   /** True when the emulator may start: with the entry queued, or with a run from outside. */
-  async start(choice: ReplayChoice, search: string): Promise<boolean> {
+  async start(choice: ReplayChoice, search: string, near: Player): Promise<boolean> {
     const address = addressOf(search)
     if (!('problem' in address) && this.deps.hook.runReport().status === 'queued') {
       this.deps.say(OUTSIDE_RUN)
       return true
     }
-    this.progress = { phase: 'loading', replay: choice.id, block: 0, blocks: 0 }
+    this.report({ phase: 'loading', replay: choice.id, near, turn: 0, block: 0, blocks: 0 })
     if ('problem' in address) return this.stop(address.problem)
     const { every } = address
     this.deps.say(loadingLine(choice.label))
     const files = await this.deps.buildFiles()
     if ('problem' in files) return this.stop(files.problem)
     try {
-      const replay = loadReplay(await choice.load(), files.numbers)
+      const replay = loadReplay(await choice.load(), files.numbers, near)
       const disc = this.deps.disc()
       const entry = entryRun(replay.replay, files.numbers, files.routine, { disc })
       this.deps.hook.queueRun(entry.plan)
@@ -119,14 +124,14 @@ class ReplayPlayer {
     } catch (error) {
       return this.stop(loadFailedLine(choice.label, (error as Error).message))
     }
-    this.progress = { ...this.progress, phase: 'entry', blocks: this.loaded.replay.blocks.length }
+    this.update({ phase: 'entry', blocks: this.loaded.replay.blocks.length })
     return true
   }
 
   /** Says why the replay stopped; false, so the emulator does not start for it. */
   private stop(failed: string): false {
     this.stopTicks?.()
-    if (this.progress !== undefined) this.progress = { ...this.progress, phase: 'failed', failed }
+    this.update({ phase: 'failed', failed })
     this.deps.say(failed)
     return false
   }
@@ -168,8 +173,19 @@ class ReplayPlayer {
     if (loaded && progress) this.deps.say(playingLine(loaded.choice.label, block, progress.blocks))
   }
 
+  private report(progress: ReplayProgress): void {
+    this.progress = progress
+    this.deps.moved?.(progress)
+  }
+
+  private update(change: Partial<ReplayProgress>): void {
+    if (this.progress !== undefined) this.report({ ...this.progress, ...change })
+  }
+
+  /** The play's block in hand, with its turn: turn 1 while it waits for the first block. */
   private setPhase(phase: ReplayProgress['phase'], block: number): void {
-    if (this.progress !== undefined) this.progress = { ...this.progress, phase, block }
+    const turn = this.loaded?.turns[Math.max(block - 1, 0)] ?? 1
+    this.update({ phase, block, turn })
   }
 
   private playEnded(report: RunReport): void {
@@ -190,20 +206,15 @@ class ReplayPlayer {
   }
 }
 
-/** The page's player of test replays; `start` runs on the pick, before the emulator starts.
- * `loaded` gives the replay, its end and its lines once the entry is queued, for the list. */
+/** The page's player of test replays; `start` runs on the pick of the dump, before the emulator
+ * starts, with the player `near` on the near side (#220). */
 export function replayPlayer(deps: PlayerDeps): {
-  start: (choice: ReplayChoice, search: string) => Promise<boolean>
+  start: (choice: ReplayChoice, search: string, near?: Player) => Promise<boolean>
   progress: () => ReplayProgress | undefined
-  loaded: () => LoadedReplay | undefined
 } {
   const player = new ReplayPlayer(deps)
   return {
-    start: (choice, search) => player.start(choice, search),
+    start: (choice, search, near = 'p1') => player.start(choice, search, near),
     progress: () => player.progress,
-    loaded: () => {
-      const loaded = player.loaded
-      return loaded && { replay: loaded.replay, end: loaded.end, lines: loaded.lines }
-    },
   }
 }

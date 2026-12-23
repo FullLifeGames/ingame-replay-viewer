@@ -133,7 +133,7 @@ describe('momentTeam', () => {
         NUMBERS,
       )
       expect(team).toEqual(replayTeam({ id: 'gen5ou-2718717830', turns: HITS_TURN }, NUMBERS))
-      expect(team.background).toBe(backgroundOf('gen5ou-2718717830'))
+      expect(team.background).toBe(backgroundOf({ format: '[Gen 5] OU' }, 'gen5ou-2718717830'))
     },
   )
 })

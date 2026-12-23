@@ -46,6 +46,7 @@ import { playedOnLine, waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import { play } from './gen5-live-single-acts.ts'
 import { type BaseCtx, type Ctx, feed, type RunLike } from './gen5-live-steps.ts'
+import { framesIn } from './gen5-live-waits.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pickDump, readNumbers, withGen5Page } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
@@ -74,7 +75,8 @@ async function ending(ctx: BaseCtx): Promise<void> {
   ctx.misses.push('the page did not reach the end')
 }
 
-/** One doctored message changes an earlier line; the page must stop with its sentence. */
+/** One doctored message changes an earlier line; the page must stop with its sentence and pause
+ * the game. */
 async function doctored(ctx: BaseCtx): Promise<boolean> {
   const live = livePage(ctx.page)
   await live.receive(ctx.module.LIVE_ROOM, ctx.run.doctored())
@@ -83,10 +85,12 @@ async function doctored(ctx: BaseCtx): Promise<boolean> {
   log(
     `after the doctored message: ${now?.phase ?? 'no progress'}; the status line says "${status}"`,
   )
+  const frames = await framesIn(ctx.page)
+  log(`the game played ${String(frames)} frames after it`)
   await ctx.page.setViewportSize(PHONE)
   await ctx.page.locator('#status').scrollIntoViewIfNeeded()
   await ctx.page.screenshot({ path: join(ctx.frames, 'page-stopped.png') })
-  return now?.phase === 'stopped' && status === now.stopped
+  return now?.phase === 'stopped' && status === now.stopped && frames === 0
 }
 
 /** Plays each act of the run's player. */

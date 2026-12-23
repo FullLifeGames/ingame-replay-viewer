@@ -1,6 +1,6 @@
 // The plays scene of the moment script (#195, D11 a): what the step plays beyond the other scenes,
 // in a Gen 5 single with teams of its own and invented trainer names, whose start the turns write
-// (gen5-moment-hits.ts' `handLog`); --replay gives the background alone.
+// (gen5-moment-hits.ts' `handLog`); --replay's ID picks the background.
 // Turn 1: Weavile's Night Slash hurts Starmie, which rests. Turn 2: the asleep Starmie's Sleep
 // Talk calls Recover. Turn 3: Scizor comes in, and Weavile goes underground with
 // Dig. Turn 4: Dig hits Scizor, and Scizor's X-Scissor hits Weavile. Turn 5: Scizor's U-turn

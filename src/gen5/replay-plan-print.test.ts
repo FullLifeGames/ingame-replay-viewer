@@ -26,6 +26,7 @@ const PAGE = 'isolatedstar forfeited.'
 
 const BARE: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
+  hpNumbers: 'hidden',
   pin: 'c0ffee',
   style: 'single',
   trainers: { player: 'Alice', opponent: 'Bob' },

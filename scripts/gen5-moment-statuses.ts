@@ -1,6 +1,6 @@
 // The statuses scene of the moment script (#224): the statuses that an ability gives, in a double
 // with teams of its own and invented trainer names, whose start the turns write
-// (gen5-moment-hits.ts' `handLog`); --replay gives the background alone, and --battle double names
+// (gen5-moment-hits.ts' `handLog`); --replay's ID picks the background, and --battle double names
 // the style. The turns are a battle of @pkmn/sim in the Gen 5 custom double, played by a script
 // with each ability's chance set and kept as the simulator logs it, with the HP in whole percent.
 // The moves of the Pokémon that only wait their turn are left out, with the HP Volcarona's lines

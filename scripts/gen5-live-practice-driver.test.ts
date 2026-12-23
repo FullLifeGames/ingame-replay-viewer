@@ -73,6 +73,17 @@ describe('showdownSetup', () => {
     expect(allowed('ws://127.0.0.1:5192/showdown/482/a1b2c3d4/websocket/x')).toBe(false)
   })
 
+  // Scene: the run serves the pages under a host name that is no secure context (#185).
+  it('serves the Showdown tab under the host it is given', () => {
+    const setup = showdownSetup('old', 'http://gen5.test:5186', undefined, 'gen5.test')
+    expect(setup.origin).toBe('http://gen5.test:5192')
+    expect(setup.header).toEqual({ clientOrigin: 'http://gen5.test:5192' })
+    const allowed = (url: string) => socketAllowed(setup.sockets, url)
+    expect(allowed('ws://gen5.test:5192/showdown/482/a1b2c3d4/websocket')).toBe(true)
+    expect(allowed('ws://127.0.0.1:5192/showdown/482/a1b2c3d4/websocket')).toBe(false)
+    expect(allowed('ws://gen5xtest:5192/showdown/482/a1b2c3d4/websocket')).toBe(false)
+  })
+
   it('lets the new client reach its origin and its plain socket alone', () => {
     const setup = showdownSetup('new', PAGE, PAGE_SOCKET)
     expect(setup.origins).toEqual([PAGE, CLIENT])

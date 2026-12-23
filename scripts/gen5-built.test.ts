@@ -102,7 +102,7 @@ describe('the spike page', () => {
 
   // Scene: a test replay loads; its list of what Black 2 does not show stands beside the game
   // from 56rem up and under it on a phone (#111, lane plan D9). The log's lines that hold nothing to
-  // show stand under it in a part of their own, closed (#204).
+  // show stand under it in a part of their own, closed (#204). The panel heads the list (#220).
   it('holds the list after the game inside the stage, hidden until a replay loads', () => {
     const stage = /<div id="stage">(.*?)\n {4}<\/div>/s.exec(html)?.[1] ?? ''
     const game = stage.indexOf('<div id="game"></div>')
@@ -111,7 +111,9 @@ describe('the spike page', () => {
     expect(beside?.index).toBeGreaterThan(game)
     const ids = [...(beside?.[1] ?? '').matchAll(/id="([^"]+)"/g)].map((id) => id[1])
     const apart = ['', '-summary', '-counts', '-rows'].map((part) => `not-shown-apart${part}`)
-    expect(ids).toEqual(['replay-end', 'not-shown', 'not-shown-counts', 'not-shown-rows', ...apart])
+    const panel = ['', '-far', '-near', '-turn', '-stale'].map((part) => `panel${part}`)
+    const list = ['replay-end', 'not-shown', 'not-shown-counts', 'not-shown-rows']
+    expect(ids).toEqual([...panel, ...list, ...apart])
     expect(beside?.[1]).toContain('<details id="not-shown-apart" hidden>')
     expect(html).toMatch(/@media \(min-width: 56rem\) \{\s*#stage \{\s*display: grid;/)
   })
@@ -337,8 +339,8 @@ describe('the unpacker script', () => {
   }, 60_000)
 
   it('is the script the page names for extract7z.js through window.EJS_paths', () => {
-    const main = readFileSync(`${GEN5_PATHS.page}/main.ts`, 'utf8')
-    expect(main).toContain('window.EJS_paths = emulatorPaths()')
-    expect(main.indexOf('window.EJS_paths')).toBeLessThan(main.indexOf('loader.js'))
+    const start = readFileSync(`${GEN5_PATHS.page}/emulator-start.ts`, 'utf8')
+    expect(start).toContain('window.EJS_paths = emulatorPaths()')
+    expect(start.indexOf('window.EJS_paths')).toBeLessThan(start.indexOf('loader.js'))
   })
 })

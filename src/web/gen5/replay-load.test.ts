@@ -21,10 +21,23 @@ describe('loadReplay', () => {
   // Scene: the page and the run script give a replay one background, by the JSON's id (#144).
   it('plays the replay on the background of the JSON’s id', () => {
     const loaded = loadReplay(replay, REPLAY_NUMBERS)
-    expect(loaded.replay.background).toBe(backgroundOf(replay.id))
+    const format = { format: '[Gen 5] OU' }
+    expect(loaded.replay.background).toBe(backgroundOf(format, replay.id))
     const renamed = loadReplay({ ...replay, id: 'gen5ou-2' }, REPLAY_NUMBERS)
-    expect(renamed.replay.background).toBe(backgroundOf('gen5ou-2'))
+    expect(renamed.replay.background).toBe(backgroundOf(format, 'gen5ou-2'))
     expect(renamed.replay.background).not.toBe(loaded.replay.background)
+  })
+
+  // Scene: the page watches from player 2's side (#220), the run script's --near the same way.
+  it('builds the replay and its end with player 2 near', () => {
+    const usual = loadReplay(replay, REPLAY_NUMBERS)
+    const flipped = loadReplay(replay, REPLAY_NUMBERS, 'p2')
+    expect(flipped.replay.trainers).toEqual({
+      player: usual.replay.trainers.opponent,
+      opponent: usual.replay.trainers.player,
+    })
+    expect(flipped.end.result).toMatchObject({ kind: 'win', name: 'abc2158', side: 'near' })
+    expect(flipped.lines).toEqual(usual.lines)
   })
 
   it('passes a reader’s error on by its message', () => {

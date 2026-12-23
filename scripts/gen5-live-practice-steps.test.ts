@@ -151,6 +151,24 @@ describe('waitMenu with a still emulator', () => {
   })
 })
 
+// Scene: the page stopped following the battle and paused the game (#185). The run names the stop
+// at once; it does not take the paused game for a still emulator and play it on.
+describe('waitMenu with a page that stopped', () => {
+  it('stops with the page’s phase before the stall watch looks', async () => {
+    state.still = true
+    state.progress = { phase: 'stopped' }
+    const module = { storedMessages: () => [], PracticeBattle: { ready: () => undefined } }
+    const ctx = {
+      ...fakeCtx(),
+      module: module as unknown as typeof Picks,
+      tabs: { store: new Map() } as unknown as PracticeCtx['tabs'],
+      deadline: Date.now() + 60_000,
+    }
+    await expect(waitMenu(ctx)).rejects.toThrow(/no menu: \{"phase":"stopped"\}/)
+    expect(state.acts).toEqual([])
+  })
+})
+
 // Scene: the emulator stands paused while the page still shows the menu the run waits to leave.
 describe('leftMenu with a still emulator', () => {
   it('stops with the reason of the stall watch', async () => {

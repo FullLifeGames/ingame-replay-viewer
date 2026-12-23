@@ -1,6 +1,6 @@
 // The conditions scene of the moment script (#162, J3 a): the sequences that none of the four
 // record replays holds, in a Gen 5 single with teams of its own and invented trainer names, whose
-// start the turns write (gen5-moment-hits.ts' `handLog`); --replay gives the background alone.
+// start the turns write (gen5-moment-hits.ts' `handLog`); --replay's ID picks the background.
 // Turn 1: Whimsicott taunts Snorlax. Turn 2: Whimsicott's Encore holds Snorlax to Body Slam.
 // Turn 3: Tentacruel comes in, and the Taunt ends. Turn 4: Tentacruel's Wrap binds Snorlax, and
 // the Encore ends. Turn 5: Snorlax rests. Turn 6: Snorlax's Sleep Talk calls Earthquake, and the

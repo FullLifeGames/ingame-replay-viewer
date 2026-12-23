@@ -1,7 +1,7 @@
 // The doubles scene of the moment script (#202): the sequences of the Gen 5 doubles replays that
 // the four record replays and the conditions scene do not hold, in a double with teams of its own
 // and invented trainer names, whose start the turns write (gen5-moment-hits.ts' `handLog`);
-// --replay gives the background alone, and --battle double names the style. The turns are a
+// --replay's ID picks the background, and --battle double names the style. The turns are a
 // battle of @pkmn/sim in the Gen 5 custom double, played by a script and kept as the simulator
 // logs it, with the HP in whole percent.
 // Turn 1: Tailwind, Rage Powder draws Excadrill's Iron Head, and Bronzong sets Trick Room. Turn 2:

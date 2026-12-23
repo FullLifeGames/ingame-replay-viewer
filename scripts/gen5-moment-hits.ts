@@ -5,7 +5,8 @@
 // hand scene: the log keeps the test replay's lines before its first turn, so the parties, the
 // names and their fallbacks stay the replay's, and the hand turns follow (here they reveal
 // Politoed's Leftovers; gen5-moment-switches.ts holds the switches scene's). A scene with teams of
-// its own (#162) writes its start in its turns, and the test replay then gives the background.
+// its own (#162) writes its start in its turns. The start names the format, so the test replay's ID
+// then picks the background among that format's places.
 
 /** The hand turn, in the order Showdown writes its lines. */
 export const HITS_TURN: readonly string[] = [
@@ -22,7 +23,8 @@ export const HITS_TURN: readonly string[] = [
 ]
 
 /** Whether hand turns bring their own start (a `|start` line): then they are the whole log, and
- * the test replay gives the background alone. */
+ * the test replay gives its ID alone, which picks the background among the places of the start's
+ * format. */
 export const ownStart = (turns: readonly string[]): boolean => turns.includes('|start')
 
 /** `log`'s lines before its first `|turn|` line, then the hand turns; turns of their own start

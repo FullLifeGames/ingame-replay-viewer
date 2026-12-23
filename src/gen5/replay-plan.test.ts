@@ -25,6 +25,7 @@ const SETUP = {
 
 const REPLAY: Gen5Replay = {
   version: GEN5_REPLAY_VERSION,
+  hpNumbers: 'hidden',
   pin: 'c0ffee',
   style: 'single',
   trainers: { player: 'Alice', opponent: 'Bob' },
@@ -53,10 +54,10 @@ describe('checkReplay', () => {
   it('refuses a replay of version 5 or 1 by name', () => {
     expect(() => {
       checkReplay({ ...REPLAY, version: 5 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 5; this plan reads version 7')
+    }).toThrow('a Gen 5 replay of version 5; this plan reads version 8')
     expect(() => {
       checkReplay({ ...REPLAY, version: 1 }, 'c0ffee')
-    }).toThrow('a Gen 5 replay of version 1; this plan reads version 7')
+    }).toThrow('a Gen 5 replay of version 1; this plan reads version 8')
   })
 
   it('refuses a replay built on another pin by name', () => {

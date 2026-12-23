@@ -40,7 +40,7 @@ const PLAYED = TEST_REPLAYS.map(({ id }) => ({ id, script: replayScript(id) })).
   ({ script }) => PLAYED_GENS.includes(script.gen),
 )
 
-/** Building the sixteen test replays of Gen 1 to 5 takes 0.7 s alone; the limit stands far above
+/** Building the seventeen test replays of Gen 1 to 5 takes 0.7 s alone; the limit stands far above
  * it for a full check under load. */
 const ALL_LIMIT = 30_000
 
@@ -127,7 +127,7 @@ function placesOf(script: BattleScript, replay: Gen5Replay) {
 describe('the test replays of Gen 1 to 5', () => {
   it('build each one', { timeout: ALL_LIMIT }, () => {
     expect(PLAYED.map(({ script }) => script.gen).toSorted()).toEqual([
-      1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5, 5,
+      1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5, 5, 5,
     ])
     expect(unbuilt(PLAYED)).toEqual([])
   })

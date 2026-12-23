@@ -55,11 +55,13 @@ describe('marksVerdict', () => {
 })
 
 describe('runExit', () => {
-  it('gives 0 only for a finished run whose parties and marks agree', () => {
-    expect(runExit({ status: 'done', party: true, marks: true })).toBe(0)
-    expect(runExit({ status: 'failed', party: true, marks: true })).toBe(1)
-    expect(runExit({ status: 'running', party: true, marks: true })).toBe(1)
-    expect(runExit({ status: 'done', party: false, marks: true })).toBe(1)
-    expect(runExit({ status: 'done', party: true, marks: false })).toBe(1)
+  it('gives 0 only for a finished run whose parties, HP and marks agree', () => {
+    const all = { status: 'done', party: true, hp: true, marks: true } as const
+    expect(runExit(all)).toBe(0)
+    expect(runExit({ ...all, status: 'failed' })).toBe(1)
+    expect(runExit({ ...all, status: 'running' })).toBe(1)
+    expect(runExit({ ...all, party: false })).toBe(1)
+    expect(runExit({ ...all, hp: false })).toBe(1)
+    expect(runExit({ ...all, marks: false })).toBe(1)
   })
 })

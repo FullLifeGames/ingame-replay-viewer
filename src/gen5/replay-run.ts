@@ -33,21 +33,21 @@ export function playerAdapter(numbers: Bw2Numbers, read32: (address: number) => 
   return read32(symbol.address)
 }
 
-/** What the entry hides: the near box's HP numbers and the disc of a film set. */
+/** What the entry hides beside what the replay says: the disc of a film set. */
 export interface EntryOptions {
-  hpNumbers?: 'hidden' | 'shown'
   disc?: 'hidden' | 'shown'
 }
 
 /** The first run: the direct entry from boot with the replay's parties and trainer names, the
- * battle's checks at its end, the names cut in a Pokémon as notes, and the entry's lines on the
- * HP numbers and the disc. A replay hides the near box's HP numbers; live play shows the player's
- * real HP there (#177). The disc of a film set stays unless the option hides it (#182). */
+ * battle's checks at its end, the names cut in a Pokémon as notes, and the entry's lines on the HP
+ * numbers and the disc. The replay says whether the near box shows its HP numbers: it hides them on
+ * percentages and shows real HP (#177, #221). The disc of a film set stays unless the option hides
+ * it (#182). */
 export function entryRun(
   replay: Gen5Replay,
   numbers: Bw2Numbers,
   routine: RoutineBuild,
-  { hpNumbers = 'hidden', disc = 'shown' }: EntryOptions = {},
+  { disc = 'shown' }: EntryOptions = {},
 ): { plan: RunPlan; notes: string[]; hpNumbers: string; disc: string } {
   const refs = battleRefs(numbers)
   const entry = replayEntry(replay, {
@@ -56,7 +56,7 @@ export function entryRun(
     format: pkmFormat(numbers),
     checks: refs.checks,
     pin: numbers.pokebw2.commit,
-    gauge: hpNumbers === 'hidden' ? numbers.gauge : undefined,
+    gauge: replay.hpNumbers === 'hidden' ? numbers.gauge : undefined,
     stage: disc === 'hidden' ? numbers.stage : undefined,
   })
   const watch = [...entry.watch, ...refs.watch]

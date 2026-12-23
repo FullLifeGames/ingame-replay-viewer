@@ -4,7 +4,7 @@
 // the names come from other people's replays.
 import type { PreviewMember, SheetMember, Side } from '../script/types'
 import type { ReplaySummary } from './replay-choice'
-import { sideLine } from './status'
+import { sideLine } from './sides'
 
 /** One Pokémon of a column: its line and, from an open team sheet, the lines of its set. */
 export interface TeamMember {

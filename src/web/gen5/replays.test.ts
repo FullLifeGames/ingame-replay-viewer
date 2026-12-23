@@ -6,6 +6,11 @@ import { GEN5_REPLAYS, replayOptions } from './replays'
  * spec of the Gen 3 page reads them from its JSON. */
 const CENSUS_LABEL: unknown = expect.stringMatching(/^Gen 5 OU: .+ vs .+ \(996006\)$/)
 
+/** The label of the Gen 5 random battle of #221, by format and number alone. */
+const RANDOM_LABEL: unknown = expect.stringMatching(
+  /^Gen 5 Random Battle: .+ vs .+ \(2732505880\)$/,
+)
+
 /** The test replays of Gen 1 to 5 by generation (#204), inside a generation in the Gen 3 page's
  * order (the replay it picks first, then the rest by id), then the doubles (#167). */
 const PLAYED = [
@@ -29,6 +34,7 @@ const PLAYED = [
   { id: 'gen4ou-2719079523', label: 'Gen 4 OU: beanstockg vs Model Magneton (2719079523)' },
   { id: 'smogtours-gen4ou-690421', label: "Gen 4 OU: UnMecQuiS'enBranle vs Malekith (690421)" },
   { id: 'gen5ou-2718717830', label: 'Gen 5 OU: isolatedstar vs abc2158 (2718717830)' },
+  { id: 'gen5randombattle-2732505880', label: RANDOM_LABEL },
   { id: 'smogtours-gen5ou-862240', label: 'Gen 5 OU: tizio potente ao vs Monai (862240)' },
   { id: 'smogtours-gen5ou-996006', label: CENSUS_LABEL },
   {
@@ -40,7 +46,7 @@ const PLAYED = [
 // Scene: the Gen 5 page offers the test replays of Gen 1 to 5 alone, singles and doubles, each
 // with the label the Gen 3 page gives it, from the one list of example replays.
 describe('GEN5_REPLAYS', () => {
-  it('lists the seventeen test replays of Gen 1 to 5 by generation, the double last', () => {
+  it('lists the eighteen test replays of Gen 1 to 5 by generation, the double last', () => {
     expect(GEN5_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual(PLAYED)
   })
 
