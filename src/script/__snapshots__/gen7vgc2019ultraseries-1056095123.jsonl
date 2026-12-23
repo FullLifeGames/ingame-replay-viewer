@@ -1,0 +1,175 @@
+{"gen":7,"format":"[Gen 7] VGC 2019 Ultra Series","doubles":{"line":6},"teams":{"near":[{"species":"Lunala","name":"Lunala","level":50,"shiny":false},{"species":"Groudon","name":"Groudon","level":50,"shiny":true},{"species":"Tapu Fini","name":"Tapu Fini","level":50,"shiny":true},{"species":"Incineroar","name":"Incineroar","gender":"F","level":50,"shiny":false},{"species":"Salamence","name":"Salamence","gender":"F","level":50,"shiny":false},{"species":"Stakataka","name":"Stakataka","level":50,"shiny":false}],"far":[{"species":"Gengar","name":"SNIPER GET DOWN","gender":"F","level":50,"shiny":false},{"species":"Kyogre","name":"TAX FUGITIVE","level":50,"shiny":false},{"species":"Celesteela","name":"PROMO CODE TALL","level":50,"shiny":false},{"species":"Incineroar","name":"Incineroar","gender":"F","level":50,"shiny":false},{"species":"Rayquaza","name":"MOGUL MOVES","level":50,"shiny":false},{"species":"Tapu Koko","name":"Tapu Koko","level":50,"shiny":false}]},"preview":{"near":[{"species":"Lunala","level":50},{"species":"Groudon","level":50},{"species":"Tapu Fini","level":50},{"species":"Incineroar","gender":"F","level":50},{"species":"Salamence","gender":"F","level":50},{"species":"Stakataka","level":50}],"far":[{"species":"Gengar","gender":"F","level":50},{"species":"Kyogre","level":50},{"species":"Celesteela","level":50},{"species":"Incineroar","gender":"F","level":50},{"species":"Rayquaza","level":50},{"species":"Tapu Koko","level":50}]}}
+{"line":0,"text":"|j|☆dragonborn2601","reason":"chat"}
+{"line":1,"text":"|j|☆KPB1331","reason":"chat"}
+{"kind":"player","line":2,"side":"near","name":"dragonborn2601","avatar":"veteran"}
+{"kind":"player","line":3,"side":"far","name":"KPB1331","avatar":"290"}
+{"kind":"teamSize","line":4,"side":"near","size":6}
+{"kind":"teamSize","line":5,"side":"far","size":6}
+{"line":6,"text":"|gametype|doubles","reason":"metadata"}
+{"line":7,"text":"|gen|7","reason":"metadata"}
+{"line":8,"text":"|tier|[Gen 7] VGC 2019 Ultra Series","reason":"metadata"}
+{"line":9,"text":"|rule|Species Clause: Limit one of each Pokémon","reason":"rule"}
+{"line":10,"text":"|rule|Item Clause: Limit one of each item","reason":"rule"}
+{"line":11,"text":"|clearpoke","reason":"preview"}
+{"line":12,"text":"|poke|p1|Lunala, L50|item","reason":"preview"}
+{"line":13,"text":"|poke|p1|Groudon, L50|item","reason":"preview"}
+{"line":14,"text":"|poke|p1|Tapu Fini, L50|item","reason":"preview"}
+{"line":15,"text":"|poke|p1|Incineroar, L50, F|item","reason":"preview"}
+{"line":16,"text":"|poke|p1|Salamence, L50, F|item","reason":"preview"}
+{"line":17,"text":"|poke|p1|Stakataka, L50|item","reason":"preview"}
+{"line":18,"text":"|poke|p2|Gengar, L50, F|item","reason":"preview"}
+{"line":19,"text":"|poke|p2|Kyogre, L50|item","reason":"preview"}
+{"line":20,"text":"|poke|p2|Celesteela, L50|item","reason":"preview"}
+{"line":21,"text":"|poke|p2|Incineroar, L50, F|item","reason":"preview"}
+{"line":22,"text":"|poke|p2|Rayquaza, L50|item","reason":"preview"}
+{"line":23,"text":"|poke|p2|Tapu Koko, L50|item","reason":"preview"}
+{"line":24,"text":"|teampreview|4","reason":"preview"}
+{"line":25,"text":"|","reason":"spacer"}
+{"kind":"battleStart","line":26}
+{"kind":"switchIn","line":27,"who":{"side":"near","index":3,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"switchIn","line":28,"who":{"side":"near","index":2,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"switchIn","line":29,"who":{"side":"far","index":1,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"switchIn","line":30,"who":{"side":"far","index":0,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"fieldStart","line":31,"condition":{"name":"Misty Terrain","kind":"move"},"cause":{"name":"Misty Surge","kind":"ability"},"source":{"side":"near","index":2,"position":"right"}}
+{"kind":"ability","line":32,"who":{"side":"near","index":3,"position":"left"},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":33,"who":{"side":"far","index":1,"position":"left"},"stat":"atk","stages":-1}
+{"kind":"statChange","line":34,"who":{"side":"far","index":0,"position":"right"},"stat":"atk","stages":-1}
+{"kind":"formChange","line":35,"who":{"side":"far","index":1,"position":"left"},"species":"Kyogre-Primal","lasting":true,"scene":"primal"}
+{"line":36,"text":"|-primal|p2a: TAX FUGITIVE","reason":"state"}
+{"kind":"weather","line":37,"weather":"Heavy Rain","phase":"start","cause":{"name":"Primordial Sea","kind":"ability"},"source":{"side":"far","index":1,"position":"left"}}
+{"kind":"turn","line":38,"number":1}
+{"line":39,"text":"|","reason":"spacer"}
+{"kind":"move","line":40,"user":{"side":"near","index":3,"position":"left"},"move":"Fake Out","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"damage","line":41,"who":{"side":"far","index":1,"position":"left"},"hp":{"hp":43,"max":48}}
+{"kind":"move","line":42,"user":{"side":"far","index":0,"position":"right"},"move":"Sludge Bomb","target":{"side":"near","index":2,"position":"right"}}
+{"kind":"damage","line":44,"who":{"side":"near","index":2,"position":"right"},"hp":{"hp":13,"max":48},"effectiveness":"super","folded":[43]}
+{"kind":"cant","line":45,"who":{"side":"far","index":1,"position":"left"},"reason":{"name":"flinch"}}
+{"kind":"move","line":46,"user":{"side":"near","index":2,"position":"right"},"move":"Moonblast","target":{"side":"far","index":0,"position":"right"}}
+{"kind":"damage","line":48,"who":{"side":"far","index":0,"position":"right"},"hp":{"hp":31,"max":48},"effectiveness":"resisted","folded":[47]}
+{"kind":"statChange","line":49,"who":{"side":"far","index":0,"position":"right"},"stat":"spa","stages":-1}
+{"line":50,"text":"|","reason":"spacer"}
+{"kind":"weather","line":51,"weather":"Heavy Rain","phase":"upkeep"}
+{"line":52,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":53,"number":2}
+{"line":54,"text":"|","reason":"spacer"}
+{"kind":"switchIn","line":55,"who":{"side":"near","index":1,"position":"left"},"replaces":{"side":"near","index":3,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"formChange","line":56,"who":{"side":"near","index":1,"position":"left"},"species":"Groudon-Primal","lasting":true,"scene":"primal"}
+{"line":57,"text":"|-primal|p1a: Groudon","reason":"state"}
+{"kind":"weather","line":58,"weather":"Harsh Sunshine","phase":"start","cause":{"name":"Desolate Land","kind":"ability"},"source":{"side":"near","index":1,"position":"left"}}
+{"kind":"move","line":59,"user":{"side":"near","index":2,"position":"right"},"move":"Protect","target":{"side":"near","index":2,"position":"right"}}
+{"kind":"singleTurn","line":60,"who":{"side":"near","index":2,"position":"right"},"effect":{"name":"Protect"}}
+{"kind":"move","line":61,"user":{"side":"far","index":0,"position":"right"},"move":"Sludge Bomb","target":{"side":"near","index":2,"position":"right"}}
+{"kind":"block","line":62,"who":{"side":"near","index":2,"position":"right"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"move","line":63,"user":{"side":"far","index":1,"position":"left"},"move":"Water Spout","still":true}
+{"kind":"fail","line":64,"who":{"side":"far","index":1,"position":"left"},"effect":{"name":"Water Spout"},"cause":{"name":"Desolate Land"}}
+{"line":65,"text":"|","reason":"spacer"}
+{"kind":"weather","line":66,"weather":"Harsh Sunshine","phase":"upkeep"}
+{"line":67,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":68,"number":3}
+{"line":69,"text":"|j| Sceptilic Swellow","reason":"chat"}
+{"line":70,"text":"|l| Sceptilic Swellow","reason":"chat"}
+{"line":71,"text":"|","reason":"spacer"}
+{"kind":"move","line":72,"user":{"side":"far","index":1,"position":"left"},"move":"Protect","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"singleTurn","line":73,"who":{"side":"far","index":1,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":74,"user":{"side":"far","index":0,"position":"right"},"move":"Sludge Bomb","target":{"side":"near","index":2,"position":"right"}}
+{"kind":"damage","line":76,"who":{"side":"near","index":2,"position":"right"},"hp":{"hp":0,"max":48},"effectiveness":"super","folded":[75]}
+{"kind":"faint","line":77,"who":{"side":"near","index":2,"position":"right"}}
+{"kind":"move","line":78,"user":{"side":"near","index":1,"position":"left"},"move":"Fire Punch","target":{"side":"far","index":0,"position":"right"}}
+{"kind":"damage","line":79,"who":{"side":"far","index":0,"position":"right"},"hp":{"hp":0,"max":48}}
+{"kind":"faint","line":80,"who":{"side":"far","index":0,"position":"right"}}
+{"line":81,"text":"|","reason":"spacer"}
+{"kind":"weather","line":82,"weather":"Harsh Sunshine","phase":"upkeep"}
+{"line":83,"text":"|upkeep","reason":"upkeep"}
+{"line":84,"text":"|","reason":"spacer"}
+{"kind":"switchIn","line":85,"who":{"side":"far","index":4,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"switchIn","line":86,"who":{"side":"near","index":0,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"ability","line":87,"who":{"side":"far","index":4,"position":"right"},"ability":"Air Lock"}
+{"kind":"turn","line":88,"number":4}
+{"line":89,"text":"|","reason":"spacer"}
+{"kind":"weather","line":90,"weather":"Harsh Sunshine","phase":"end"}
+{"kind":"switchIn","line":91,"who":{"side":"near","index":3,"position":"left"},"replaces":{"side":"near","index":1,"position":"left"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"ability","line":92,"who":{"side":"near","index":3,"position":"left"},"ability":"Intimidate","detail":"boost"}
+{"kind":"statChange","line":93,"who":{"side":"far","index":1,"position":"left"},"stat":"atk","stages":-1}
+{"kind":"statChange","line":94,"who":{"side":"far","index":4,"position":"right"},"stat":"atk","stages":-1}
+{"line":95,"text":"|detailschange|p2b: MOGUL MOVES|Rayquaza-Mega, L50","reason":"state"}
+{"kind":"megaEvolve","line":96,"who":{"side":"far","index":4,"position":"right"},"species":"Rayquaza-Mega"}
+{"kind":"weather","line":97,"weather":"Strong Winds","phase":"start","cause":{"name":"Delta Stream","kind":"ability"},"source":{"side":"far","index":4,"position":"right"}}
+{"kind":"move","line":98,"user":{"side":"far","index":4,"position":"right"},"move":"Dragon Ascent","target":{"side":"near","index":0,"position":"right"}}
+{"kind":"damage","line":99,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":39,"max":48}}
+{"kind":"statChange","line":100,"who":{"side":"far","index":4,"position":"right"},"stat":"def","stages":-1}
+{"kind":"statChange","line":101,"who":{"side":"far","index":4,"position":"right"},"stat":"spd","stages":-1}
+{"kind":"move","line":102,"user":{"side":"far","index":1,"position":"left"},"move":"Origin Pulse","target":{"side":"near","index":0,"position":"right"},"spread":[{"side":"near","index":3,"position":"left"},{"side":"near","index":0,"position":"right"}]}
+{"kind":"damage","line":104,"who":{"side":"near","index":3,"position":"left"},"hp":{"hp":24,"max":48},"effectiveness":"super","folded":[103]}
+{"kind":"damage","line":105,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":22,"max":48}}
+{"kind":"move","line":106,"user":{"side":"near","index":0,"position":"right"},"move":"Trick Room","target":{"side":"near","index":0,"position":"right"}}
+{"kind":"fieldStart","line":107,"condition":{"name":"Trick Room","kind":"move"},"source":{"side":"near","index":0,"position":"right"}}
+{"line":108,"text":"|","reason":"spacer"}
+{"kind":"weather","line":109,"weather":"Strong Winds","phase":"upkeep"}
+{"line":110,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":111,"number":5}
+{"line":112,"text":"|j| Sceptilic Swellow","reason":"chat"}
+{"line":113,"text":"|","reason":"spacer"}
+{"kind":"move","line":114,"user":{"side":"near","index":3,"position":"left"},"move":"Fake Out","target":{"side":"far","index":4,"position":"right"}}
+{"kind":"damage","line":115,"who":{"side":"far","index":4,"position":"right"},"hp":{"hp":40,"max":48}}
+{"kind":"move","line":116,"user":{"side":"near","index":0,"position":"right"},"move":"Moongeist Beam","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"damage","line":117,"who":{"side":"far","index":1,"position":"left"},"hp":{"hp":29,"max":48}}
+{"kind":"move","line":118,"user":{"side":"far","index":1,"position":"left"},"move":"Water Spout","target":{"side":"near","index":3,"position":"left"},"spread":[{"side":"near","index":3,"position":"left"},{"side":"near","index":0,"position":"right"}]}
+{"kind":"damage","line":120,"who":{"side":"near","index":3,"position":"left"},"hp":{"hp":6,"max":48},"effectiveness":"super","folded":[119]}
+{"kind":"damage","line":121,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":7,"max":48}}
+{"kind":"cant","line":122,"who":{"side":"far","index":4,"position":"right"},"reason":{"name":"flinch"}}
+{"line":123,"text":"|","reason":"spacer"}
+{"kind":"weather","line":124,"weather":"Strong Winds","phase":"upkeep"}
+{"kind":"fieldEnd","line":125,"condition":{"name":"Misty Terrain"}}
+{"line":126,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":127,"number":6}
+{"line":128,"text":"|","reason":"spacer"}
+{"kind":"weather","line":129,"weather":"Strong Winds","phase":"end"}
+{"kind":"switchIn","line":130,"who":{"side":"far","index":2,"position":"right"},"replaces":{"side":"far","index":4,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"move","line":131,"user":{"side":"far","index":1,"position":"left"},"move":"Protect","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"singleTurn","line":132,"who":{"side":"far","index":1,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":133,"user":{"side":"near","index":3,"position":"left"},"move":"Darkest Lariat","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"block","line":134,"who":{"side":"far","index":1,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"kind":"move","line":135,"user":{"side":"near","index":0,"position":"right"},"move":"Psychic","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"block","line":136,"who":{"side":"far","index":1,"position":"left"},"effect":{"name":"Protect","kind":"move"}}
+{"line":137,"text":"|","reason":"spacer"}
+{"line":138,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":139,"number":7}
+{"line":140,"text":"|","reason":"spacer"}
+{"kind":"move","line":141,"user":{"side":"far","index":2,"position":"right"},"move":"Heavy Slam","target":{"side":"near","index":0,"position":"right"}}
+{"kind":"damage","line":143,"who":{"side":"near","index":0,"position":"right"},"hp":{"hp":0,"max":48},"crit":true,"folded":[142]}
+{"kind":"faint","line":144,"who":{"side":"near","index":0,"position":"right"}}
+{"kind":"ability","line":145,"who":{"side":"far","index":2,"position":"right"},"ability":"Beast Boost","detail":"boost"}
+{"kind":"statChange","line":146,"who":{"side":"far","index":2,"position":"right"},"stat":"atk","stages":1}
+{"kind":"move","line":147,"user":{"side":"near","index":3,"position":"left"},"move":"Flare Blitz","target":{"side":"far","index":2,"position":"right"}}
+{"kind":"damage","line":149,"who":{"side":"far","index":2,"position":"right"},"hp":{"hp":8,"max":48},"effectiveness":"super","folded":[148]}
+{"kind":"damage","line":150,"who":{"side":"near","index":3,"position":"left"},"hp":{"hp":0,"max":48},"cause":{"name":"Recoil"}}
+{"kind":"faint","line":151,"who":{"side":"near","index":3,"position":"left"}}
+{"kind":"move","line":152,"user":{"side":"far","index":1,"position":"left"},"move":"Water Spout","target":{"side":"near","index":3},"notarget":true}
+{"kind":"fail","line":153,"who":{"side":"far","index":1,"position":"left"}}
+{"line":154,"text":"|","reason":"spacer"}
+{"kind":"heal","line":155,"who":{"side":"far","index":2,"position":"right"},"hp":{"hp":11,"max":48},"cause":{"name":"Leftovers","kind":"item"}}
+{"line":156,"text":"|upkeep","reason":"upkeep"}
+{"line":157,"text":"|","reason":"spacer"}
+{"kind":"switchIn","line":158,"who":{"side":"near","index":1,"position":"right"},"dragged":false,"hp":{"hp":48,"max":48}}
+{"kind":"weather","line":159,"weather":"Harsh Sunshine","phase":"start","cause":{"name":"Desolate Land","kind":"ability"},"source":{"side":"near","index":1,"position":"right"}}
+{"kind":"turn","line":160,"number":8}
+{"line":161,"text":"|","reason":"spacer"}
+{"kind":"switchIn","line":162,"who":{"side":"far","index":4,"position":"right"},"replaces":{"side":"far","index":2,"position":"right"},"dragged":false,"hp":{"hp":40,"max":48}}
+{"kind":"weather","line":163,"weather":"Strong Winds","phase":"start","cause":{"name":"Delta Stream","kind":"ability"},"source":{"side":"far","index":4,"position":"right"}}
+{"kind":"move","line":164,"user":{"side":"far","index":1,"position":"left"},"move":"Protect","target":{"side":"far","index":1,"position":"left"}}
+{"kind":"singleTurn","line":165,"who":{"side":"far","index":1,"position":"left"},"effect":{"name":"Protect"}}
+{"kind":"move","line":166,"user":{"side":"near","index":1,"position":"right"},"move":"Solar Beam","still":true}
+{"kind":"prepare","line":167,"user":{"side":"near","index":1,"position":"right"},"move":"Solar Beam","target":{"side":"far","index":1,"position":"left"}}
+{"line":168,"text":"|","reason":"spacer"}
+{"kind":"weather","line":169,"weather":"Strong Winds","phase":"upkeep"}
+{"kind":"fieldEnd","line":170,"condition":{"name":"Trick Room","kind":"move"}}
+{"line":171,"text":"|upkeep","reason":"upkeep"}
+{"kind":"turn","line":172,"number":9}
+{"line":173,"text":"|","reason":"spacer"}
+{"kind":"move","line":174,"user":{"side":"far","index":4,"position":"right"},"move":"Earth Power","target":{"side":"near","index":1,"position":"right"}}
+{"kind":"damage","line":176,"who":{"side":"near","index":1,"position":"right"},"hp":{"hp":21,"max":48},"effectiveness":"super","folded":[175]}
+{"kind":"move","line":177,"user":{"side":"far","index":1,"position":"left"},"move":"Water Spout","target":{"side":"near","index":1,"position":"right"}}
+{"kind":"damage","line":179,"who":{"side":"near","index":1,"position":"right"},"hp":{"hp":0,"max":48},"effectiveness":"super","folded":[178]}
+{"kind":"faint","line":180,"who":{"side":"near","index":1,"position":"right"}}
+{"line":181,"text":"|","reason":"spacer"}
+{"kind":"win","line":182,"side":"far","name":"KPB1331"}

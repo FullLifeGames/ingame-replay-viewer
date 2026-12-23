@@ -114,8 +114,14 @@ describe('the doubles among the test replays (#160)', () => {
 
   it('follow the singles when every test replay plays', () => {
     const ids = withEveryTestReplay([])
-    expect(ids.slice(-4)).toEqual(['2715845058', '2724414270', '2630713962', '2630412269'])
-    expect(ids.indexOf('994052')).toBeLessThan(ids.length - 4)
+    expect(ids.slice(-5)).toEqual([
+      '2715845058',
+      '1056095123',
+      '2724414270',
+      '2630713962',
+      '2630412269',
+    ])
+    expect(ids.indexOf('994052')).toBeLessThan(ids.length - 5)
   })
 })
 

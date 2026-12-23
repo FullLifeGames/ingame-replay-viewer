@@ -12,6 +12,10 @@ import { NO_BATTLE, receive } from './battle'
 import type { LiveBattle } from './battle'
 import { isStart, partsOf, textsOf } from './testing'
 
+// A log from before the server wrote the time (#227's Gen 7 double) has its spacers alone.
+const messagesOf = (log: string): string[] =>
+  log.includes('\n|t:|') ? partsOf(log) : log.split(/\n(?=\|\n)/)
+
 /** The battle after each message. */
 function battlesOf(messages: readonly string[]): LiveBattle[] {
   let battle = NO_BATTLE
@@ -40,7 +44,7 @@ export const describeCuts = (group: 'tournament' | 'other') => {
     ({ id }) => id.startsWith('smogtours-') === (group === 'tournament'),
   )
   describe.each(replays)('the running battle of $id', ({ id, log }) => {
-    const parts = partsOf(log)
+    const parts = messagesOf(log)
     const battles = battlesOf(parts)
     const whole = buildBattleScript(battles.at(-1)?.log ?? '')
     const inBlackTwo = whole.doubles === undefined && PLAYED_GENS.includes(whole.gen)
