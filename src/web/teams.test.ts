@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { SheetMember } from '../script/types'
 import type { ReplaySummary } from './replay-choice'
-import { panelText, sideLine } from './status'
+import { sideLine } from './sides'
+import { panelText } from './status'
 import { teamLists } from './teams'
 
 const PLAIN: ReplaySummary = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { emulatorOptions, pageSettings, switchedQuery } from './pacing'
+import { emulatorOptions, pageSettings, runnableSettings, switchedQuery } from './pacing'
 
 describe('pageSettings', () => {
   it('runs the plain core with vsync off when the address asks for nothing', () => {
@@ -11,6 +11,19 @@ describe('pageSettings', () => {
     expect(pageSettings('?threads=1')).toEqual({ threads: true, vsync: false })
     expect(pageSettings('?vsync=1&threads=1')).toEqual({ threads: true, vsync: true })
     expect(pageSettings('?vsync=0&threads=yes')).toEqual({ threads: false, vsync: false })
+  })
+})
+
+describe('runnableSettings', () => {
+  const asked = pageSettings('?threads=1&vsync=1')
+
+  it('keeps what the address asks for on a secure context', () => {
+    expect(runnableSettings(asked, true)).toEqual({ threads: true, vsync: true })
+  })
+
+  // Scene: the page over plain HTTP gets no SharedArrayBuffer, on which the thread core runs.
+  it('runs the plain core without a secure context, and keeps the rest', () => {
+    expect(runnableSettings(asked, false)).toEqual({ threads: false, vsync: true })
   })
 })
 

@@ -57,7 +57,7 @@ _Avoid_: hack, mod
 ## Presentation
 
 **Near side**:
-The replay side drawn at the bottom of the screen, with back sprites. In a replay that is player 1's side, or player 2's when the replay is watched from there, as after a link with `?p2`; in live play the player's own.
+The replay side drawn at the bottom of the screen, with back sprites. In a replay that is player 1's side, or player 2's when the replay is watched from there, as after a link with `?p2` or the button on a page; in live play the player's own.
 _Avoid_: player side, own side
 
 **Far side**:
@@ -69,7 +69,7 @@ The HP a Pokémon has and can have at most, as the simulator counts them. A batt
 _Avoid_: exact HP, raw HP
 
 **Kind of format**:
-The group a battle's format belongs to for how it looks: random, doubles, Ubers, OU or any other. Each kind has floors of its own.
+The group a battle's format belongs to for how it looks: random, doubles, Ubers, OU or any other. Each kind has floors of its own in Emerald and places of its own in Black 2.
 _Avoid_: tier (a format's own word for a ranking), category
 
 **Intro**:

@@ -1,47 +1,41 @@
-// The replay choice both pages share (#52): a test replay, a replay by link or ID, or a saved
-// replay file (#56) turned into its stream and the summary of what the game does not show. The
-// page lists the summary and Start plays the same stream, so both pages show the same counts. Each
-// failure becomes a `SessionError` that names the step and keeps the module's own words, which
-// the page shows under "Details" below the visitor line (#59). The picked replay stays loaded, so
-// the page can see it from the other player's side without a second fetch (#215).
+// The replay choice of the two Emerald pages (#52): a test replay, a replay by link or ID, or a
+// saved replay file (#56), loaded by replay-source.ts and turned into its stream and the summary of
+// what the game does not show. The page lists the summary and Start plays the same stream, so both
+// pages show the same counts. The picked replay stays loaded, so the page can see it from the other
+// player's side without a second fetch (#215).
 import { turnsOf } from '../gen3/jump'
 import { readReplay, type Replay } from '../script/replay'
-import { readSavedFile, type SavedKind } from '../script/saved-replay'
 import type { Player, Preview, Sheets, Side } from '../script/types'
 import { replayLabel } from './label'
-import { messageOf } from './message'
-import { replayLink } from './replay-input'
+import {
+  exampleSource,
+  fileSource,
+  linkSource,
+  type ReplayPlace,
+  type SavedFile,
+  step,
+} from './replay-source'
 import type { TestReplay } from './replays'
 import { notShownCounts, type NotShownCount, type NotShownRow } from './not-shown-list'
-import { notShown, type Ratings, type ReplayStream, streamOfLoaded } from './stream'
-
-/** Where a picked replay came from: the example list, a link or ID, or a saved file. */
-export type ReplaySource = 'example' | 'link' | 'file'
-
-/** A pick's source and the text a report names it by: the example's ID, the link as typed, the file's kind. */
-export interface ReplayPlace {
-  readonly source: ReplaySource
-  readonly replay: string
-}
-
-/** A step of the flow that failed; `cause` holds the module's own error. */
-export class SessionError extends Error {
-  override name = 'SessionError'
-  /** Where the replay of a failed pick came from; undefined outside a pick. */
-  readonly source: ReplaySource | undefined
-  /** The replay of a failed pick, as a report names it (`ReplayPlace`). */
-  readonly replay: string | undefined
-
-  constructor(message: string, options?: ErrorOptions, place?: ReplayPlace) {
-    super(message, options)
-    this.source = place?.source
-    this.replay = place?.replay
-  }
-}
+import type { Ratings } from './sides'
+import { notShown, type ReplayStream, streamOfLoaded } from './stream'
 
 /** The Start refusals of both pages. */
 export const PICK_DUMP = 'Pick your US Emerald dump first, then press Start.'
 export const PICK_REPLAY = 'Pick a replay first, then press Start.'
+
+// The source's types and errors stay part of this module's face (flip.ts, visitor.ts and more).
+export {
+  ExampleLoadError,
+  failed,
+  FileSizeError,
+  LARGEST_FILE,
+  type ReplayPlace,
+  type ReplaySource,
+  type SavedFile,
+  SessionError,
+  step,
+} from './replay-source'
 
 export interface ReplaySummary {
   readonly id: string
@@ -77,25 +71,6 @@ export interface Chosen {
   readonly summary: ReplaySummary
   readonly place: ReplayPlace
   readonly loaded: Replay
-}
-
-export const failed = (step: string, error: unknown, place?: ReplayPlace): SessionError =>
-  new SessionError(`${step}: ${messageOf(error)}`, { cause: error }, place)
-
-/**
- * Runs one step of the flow; its failure becomes "<step>: <the module's message>", with the
- * pick's `place` when it has one.
- */
-export async function step<T>(
-  name: string,
-  work: () => T | Promise<T>,
-  place?: ReplayPlace,
-): Promise<T> {
-  try {
-    return await work()
-  } catch (error) {
-    throw failed(name, error, place)
-  }
 }
 
 /**
@@ -153,23 +128,8 @@ const chooseReplay = (replay: Replay, place: ReplayPlace, near?: Player): Chosen
 
 const STREAM_STEP = 'Could not turn the replay into a stream'
 
-/** The file of an example replay did not arrive, as when a phone drops the network. */
-export class ExampleLoadError extends Error {
-  override name = 'ExampleLoadError'
-}
-
-async function loadExample(replay: TestReplay): Promise<unknown> {
-  try {
-    return await replay.load()
-  } catch (error) {
-    throw new ExampleLoadError(messageOf(error), { cause: error })
-  }
-}
-
 async function chooseTestReplay(replay: TestReplay): Promise<Chosen> {
-  const place: ReplayPlace = { source: 'example', replay: replay.id }
-  const load = `Could not load the example replay ${replay.id}`
-  const json = await step(load, () => loadExample(replay), place)
+  const { json, place } = await exampleSource(replay)
   return step(STREAM_STEP, () => choose(json, place), place)
 }
 
@@ -177,71 +137,14 @@ async function chooseShowdownReplay(
   fetchJson: (url: string) => Promise<unknown>,
   input: string,
 ): Promise<Chosen> {
-  const place: ReplayPlace = { source: 'link', replay: input.trim() }
-  const link = await step('Could not read the replay link', () => replayLink(input), place)
-  const json = await step('Could not fetch the replay', () => fetchJson(link.url), place)
-  const chosen = await step(STREAM_STEP, () => choose(json, place, link.near), place)
-  const { turn } = link
+  const { json, place, near, turn } = await linkSource(fetchJson, input)
+  const chosen = await step(STREAM_STEP, () => choose(json, place, near), place)
   return turn === undefined ? chosen : { ...chosen, summary: { ...chosen.summary, turn } }
 }
 
-/** A file the visitor picked, as the page's file input hands it on: `File` has these three. */
-export interface SavedFile {
-  readonly name: string
-  /** In bytes. */
-  readonly size: number
-  text(): Promise<string>
-}
-
-const MB = 1024 * 1024
-/** The largest replay file the viewer reads, in MB and in bytes. */
-export const LARGEST_FILE_MB = 5
-export const LARGEST_FILE = LARGEST_FILE_MB * MB
-
-/** A replay file over `LARGEST_FILE`, refused by its size before the page reads it. */
-export class FileSizeError extends Error {
-  override name = 'FileSizeError'
-  readonly fileName: string
-  /** The file's size in bytes. */
-  readonly size: number
-  /** The size in MB, rounded up to one decimal, so a file just over the bound never reads "5.0". */
-  readonly megabytes: string
-
-  constructor(fileName: string, size: number) {
-    const megabytes = (Math.ceil((size / MB) * 10) / 10).toFixed(1)
-    super(
-      `${fileName} holds ${megabytes} MB, and the viewer reads replay files up to ${String(LARGEST_FILE_MB)} MB`,
-    )
-    this.fileName = fileName
-    this.size = size
-    this.megabytes = megabytes
-  }
-}
-
-/** How a report names a saved file: by its kind, never by its name. */
-const KIND_NAMES: Readonly<Record<SavedKind, string>> = {
-  downloaded: 'a replay saved with "Download replay"',
-  page: 'a saved replay page',
-  log: 'a battle log',
-  json: "a replay's JSON file",
-}
-const NO_KIND = 'a file of no known kind'
-
-async function readFile(file: SavedFile): Promise<string> {
-  if (file.size > LARGEST_FILE) throw new FileSizeError(file.name, file.size)
-  return file.text()
-}
-
 async function chooseFile(file: SavedFile): Promise<Chosen> {
-  const read = `Could not read the replay file ${file.name}`
-  const text = await step(read, () => readFile(file), { source: 'file', replay: NO_KIND })
-  const saved = readSavedFile(text, file.name)
-  const place: ReplayPlace = {
-    source: 'file',
-    replay: saved.kind === undefined ? NO_KIND : KIND_NAMES[saved.kind],
-  }
-  const replay = await step(read, saved.replay, place)
-  return step(STREAM_STEP, () => chooseReplay(replay, place), place)
+  const { json, place } = await fileSource(file)
+  return step(STREAM_STEP, () => chooseReplay(json, place), place)
 }
 
 /**

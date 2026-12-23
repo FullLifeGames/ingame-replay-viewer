@@ -10,7 +10,7 @@ export function pickFailedLine(error: unknown): string {
 
 /** Runs the pick and says its throw, if any. */
 export async function guardPick(
-  pick: () => Promise<void>,
+  pick: () => Promise<unknown>,
   say: (line: string) => void,
 ): Promise<void> {
   try {

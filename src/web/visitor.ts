@@ -14,16 +14,23 @@ import { ReplayError } from '../script/replay'
 import { EmulatorError } from './emulator'
 import type { EnvironmentProblem } from './environment'
 import { FetchError } from './fetch'
+import { fillLine, SLOT_LONGEST } from './fill-line'
 import { messageOf } from './message'
+import {
+  FILE_WORDS,
+  fileTooLargeValues,
+  isShowdown,
+  LINK_WORDS,
+  showdownLine,
+} from './replay-lines'
 import {
   ExampleLoadError,
   FileSizeError,
-  LARGEST_FILE_MB,
   type ReplayPlace,
   type ReplaySource,
   SessionError,
 } from './replay-choice'
-import { EXAMPLE_ID, REPLAY_HOST, ReplayInputError } from './replay-input'
+import { ReplayInputError } from './replay-input'
 import { clip } from './report-link'
 import { BuildMismatchError, DumpRefusal } from './rom'
 import { MemoryRefusal, RunFailure, type RunFailureKind } from './wasm/failures'
@@ -57,39 +64,22 @@ export const VISITOR_LINES = {
     text: "At line {line}, this replay's battle log names two Pokémon of one team the same way, by name and details. The viewer cannot tell them apart.",
     report: false,
   },
-  linkInput: {
-    text: `"Replay link or ID" takes a replay ID such as ${EXAMPLE_ID}, or a link to a replay on ${REPLAY_HOST}.`,
-    report: false,
-  },
+  linkInput: { text: LINK_WORDS.linkInput, report: false },
   exampleLoad: {
     text: 'The page could not load this example. Check your connection and pick it again.',
     report: false,
   },
-  linkReplay: {
-    text: 'Showdown sent no replay for this link. Check the link and try again.',
-    report: false,
-  },
-  fileReplay: {
-    text:
-      'This file holds no Showdown replay. The viewer reads a replay saved with "Download replay", ' +
-      "a saved replay page, a battle log, or a replay's JSON file.",
-    report: false,
-  },
+  linkReplay: { text: LINK_WORDS.linkReplay, report: false },
+  fileReplay: { text: FILE_WORDS.fileReplay, report: false },
   wrongDump: { text: 'This file is not US Emerald. Pick your US Emerald dump.', report: false },
   scriptLine: {
     text: `The viewer cannot follow line {line} of this replay's battle log. ${REPORT}`,
     report: true,
   },
   game: { text: `The game cannot show this replay. ${REPORT}`, report: true },
-  showdownMissing: { text: 'Showdown has no replay with this ID.', report: false },
-  showdownUnreachable: {
-    text: `The page could not reach ${REPLAY_HOST}. Check your connection and try again.`,
-    report: false,
-  },
-  showdownRefused: {
-    text: 'Showdown could not send this replay ({status}). Try again later.',
-    report: false,
-  },
+  showdownMissing: { text: LINK_WORDS.showdownMissing, report: false },
+  showdownUnreachable: { text: LINK_WORDS.showdownUnreachable, report: false },
+  showdownRefused: { text: LINK_WORDS.showdownRefused, report: false },
   ownFile: {
     text: `The page could not load its game file {file} ({status}). ${RELOAD}`,
     report: true,
@@ -101,10 +91,7 @@ export const VISITOR_LINES = {
     text: `Your browser did not isolate this page, so the game cannot run. ${RELOAD}`,
     report: true,
   },
-  fileTooLarge: {
-    text: '{file} holds {size} MB, and the viewer reads replay files up to {largest} MB. Pick the replay file you saved from Showdown.',
-    report: false,
-  },
+  fileTooLarge: { text: FILE_WORDS.fileTooLarge, report: false },
   /** The end of a failed pick's line while a game plays (#69), on a page that tells END. */
   playsOn: { text: 'The game plays on with {replay}.', report: false },
   /** The same on a page that cannot tell END: true while the game plays and after its end. */
@@ -130,19 +117,12 @@ export interface VisitorLine {
   readonly replay?: string
 }
 
-/** The longest value from a replay, a link or a file that a line holds, in characters. */
-const SLOT_LONGEST = 120
-
-const SLOT = /\{(\w+)\}/g
-
-/** `text` with each `{slot}` filled once from `values`; a slot without a value stays as written. */
-export const fillLine = (text: string, values: Values): string =>
-  text.replace(SLOT, (slot, name: string) => values[name] ?? slot)
-
 interface Match {
   readonly name: LineName
   readonly values?: Values
 }
+
+export { fillLine }
 
 /** What a rule knows besides the error: the pick's source and the words the page shows today. */
 interface Context {
@@ -166,9 +146,6 @@ const REPLAY_LINES: Partial<Record<ReplaySource, LineName>> = {
   file: 'fileReplay',
 }
 
-const isShowdown = (url: string): boolean =>
-  URL.canParse(url) && new URL(url).hostname === REPLAY_HOST
-
 const fileOf = (url: string): string => url.replace(/[?#].*$/, '').replace(/^.*\//, '')
 
 function fetchMatch({ url, status }: FetchError): Match {
@@ -176,11 +153,7 @@ function fetchMatch({ url, status }: FetchError): Match {
     const answered = status === undefined ? 'no answer' : String(status)
     return { name: 'ownFile', values: { file: fileOf(url), status: answered } }
   }
-  if (status === undefined) return { name: 'showdownUnreachable' }
-  if (status === 404) return { name: 'showdownMissing' }
-  // Showdown answered 2xx with text that is no JSON.
-  if (status >= 200 && status < 300) return { name: 'linkReplay' }
-  return { name: 'showdownRefused', values: { status: String(status) } }
+  return { name: showdownLine(status), values: { status: String(status) } }
 }
 
 const KEPT = [MemoryRefusal, EmulatorError, SessionError]
@@ -228,14 +201,7 @@ const RULES: readonly Rule[] = [
     error instanceof RunFailure ? { name: RUN_LINES[error.kind], values: { words } } : undefined,
   (error) =>
     error instanceof FileSizeError
-      ? {
-          name: 'fileTooLarge',
-          values: {
-            file: clip(error.fileName, SLOT_LONGEST),
-            size: error.megabytes,
-            largest: String(LARGEST_FILE_MB),
-          },
-        }
+      ? { name: 'fileTooLarge', values: fileTooLargeValues(error) }
       : undefined,
   (error, { words }) => (isOne(error, KEPT) ? { name: 'kept', values: { words } } : undefined),
 ]

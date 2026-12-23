@@ -63,10 +63,11 @@ describe('replayTeam', () => {
     expect(team.replay?.opponentClass).toBe('TRAINER_CLASS_WATTSON')
   })
 
-  // Scene: the run script plays the replay on the background its ID gives, as the page (#144).
-  it('gives the background of the replay’s ID', () => {
+  // Scene: the run script plays the replay on the background its format and ID give, as the page
+  // (#144, #222).
+  it('gives the background of the replay’s format and ID', () => {
     const team = replayTeam({ id: 'gen4ou-2719079523', turns: undefined }, NUMBERS)
-    expect(team.background).toBe(backgroundOf('gen4ou-2719079523'))
+    expect(team.background).toBe(backgroundOf({ format: '[Gen 4] OU' }, 'gen4ou-2719079523'))
     expect(team.replay?.background).toBe(team.background)
   })
 

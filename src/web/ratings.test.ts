@@ -8,7 +8,7 @@ import { readReplay, type Replay } from '../script/replay'
 import { flipSides } from './flip'
 import { loadedFrom, pickedFrom, type PickView } from './pick-lines'
 import { createReplayChoice, type ReplaySummary } from './replay-choice'
-import { flippedLine, panelText, pickedLine, ratingsSentence, sideLine } from './status'
+import { flippedLine, panelText, pickedLine, ratingsSentence } from './status'
 import { streamOfLoaded } from './stream'
 import { teamLists } from './teams'
 
@@ -78,11 +78,6 @@ describe('the ratings of a replay stream', () => {
 })
 
 describe('the ratings on the page', () => {
-  it('stands beside the name in a side heading, and no rating leaves no brackets', () => {
-    expect(sideLine('near', 'Alice', 1289)).toBe('Near side: Alice (1289)')
-    expect(sideLine('far', 'Alice')).toBe('Far side: Alice')
-  })
-
   it('follows its player through a flip on the panel', async () => {
     expect(panelText(await summaryOf(RATED), undefined)).toMatchObject({
       near: `Near side: ${String(first)} (1256)`,

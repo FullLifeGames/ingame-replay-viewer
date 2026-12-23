@@ -154,18 +154,19 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
     expect(rows).toHaveLength(id in named ? 0 : 1)
   })
 
-  // Scene: each replay plays on the background its ID gives (#144), and the generated numbers hold
-  // every background of the set. The assertions name the background alone, never its numbers.
-  it.each(IDS)('play %s on the background its ID gives', (id) => {
+  // Scene: each replay plays on the background its format and ID give (#144, #222), and the
+  // generated numbers hold every background of the set. The assertions name the background alone,
+  // never its numbers.
+  it.each(IDS)('play %s on the background its format and ID give', (id) => {
     const backgrounds: Record<string, string> = {
-      'gen5ou-2718717830': 'studio_11_1',
-      'smogtours-gen5ou-862240': 'castelia_city_gym',
-      'smogtours-gen1ou-995161': 'studio_10_5',
-      'gen2ou-2718267553': 'ghetsis',
-      'gen3ou-2717564545': 'dragonspiral_tower_9',
-      'gen4ou-2719079523': 'studio_13_1',
-      'smogtours-gen5ou-996006': 'studio_8_4',
-      'gen5vgc2013-2715845058': 'white_treehollow_3',
+      'gen5ou-2718717830': 'pokemon_league_5',
+      'smogtours-gen5ou-862240': 'pokemon_league_9',
+      'smogtours-gen1ou-995161': 'pokemon_league_7',
+      'gen2ou-2718267553': 'pokemon_league_5',
+      'gen3ou-2717564545': 'pokemon_league_5',
+      'gen4ou-2719079523': 'pokemon_league_5',
+      'smogtours-gen5ou-996006': 'pokemon_league_7',
+      'gen5vgc2013-2715845058': 'tournament_final',
     }
     expect(realReplay(id)?.background).toBe(backgrounds[id])
   })
@@ -176,9 +177,19 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
   })
 
   // Scene: the Gen 5 page offers each of these, and a real block room or label could refuse one
-  // that builds on the invented numbers.
-  it.each(OFFERED)('build %s, which the Gen 5 page offers', (id) => {
-    expect(realReplay(id) !== undefined, `${id} builds`).toBe(true)
+  // that builds on the invented numbers; with player 2 near (#220) the names swap and each block
+  // still fits. The assertions are booleans and block names.
+  it.each(OFFERED)('build %s, which the Gen 5 page offers, from either side', (id) => {
+    const numbers = real()
+    const usual = realReplay(id)
+    expect(usual !== undefined, `${id} builds`).toBe(true)
+    const flipped = quietly(() => replayTeam({ id, turns: undefined, near: 'p2' }, numbers))
+    const swapped = flipped?.names.player === usual?.trainers.opponent
+    expect(swapped, 'player 2’s name is the near trainer’s').toBe(true)
+    const wide = (flipped?.replay?.blocks ?? []).filter(
+      (block) => packCommands(numbers, block.commands).length > blockRoom(numbers),
+    )
+    expect(wide.map((block) => block.name)).toEqual([])
   })
 
   // Scene: a block past the client's queue would stop the run at that block.

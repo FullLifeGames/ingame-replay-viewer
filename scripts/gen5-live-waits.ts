@@ -33,6 +33,17 @@ export const miss = (ctx: { readonly misses: string[] }, what: string) => {
   log(`MISS ${what}`)
 }
 
+/** How long a look at a stopped page's game takes. */
+const HALTED_MS = 3_000
+
+/** The frames the game still plays in `ms`: none once the page stopped and paused it (#185). */
+export async function framesIn(page: Page, ms = HALTED_MS): Promise<number> {
+  const live = livePage(page)
+  const before = await live.frames()
+  await pause(ms)
+  return (await live.frames()) - before
+}
+
 /** The frames the game takes to draw the menu the page stands at, which `ctx` then counts. */
 export async function settleMenu(page: Page, ctx: { menus: number }): Promise<void> {
   await waitFrames(page, MENU_FRAMES)

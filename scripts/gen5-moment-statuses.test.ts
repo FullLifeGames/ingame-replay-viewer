@@ -79,7 +79,7 @@ describe('the statuses turns', () => {
   })
 })
 
-// Scene: the moment script plays the scene beside --replay, which gives the background alone, in a
+// Scene: the moment script plays the scene beside --replay, whose ID picks the background, in a
 // double.
 it('plays beside --replay with --battle double', () => {
   const run = ['--replay', 'gen5vgc2013-2715845058', '--scene', 'statuses', '--battle', 'double']

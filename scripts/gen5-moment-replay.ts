@@ -33,7 +33,7 @@ export interface ReplayTeam {
   names: ParkNames
   /** The far trainer's class by name (#143). */
   opponentClass: string
-  /** The background the park writes, from the replay's ID (#144). */
+  /** The background the park writes, from the replay's format and ID (#144, #222). */
   background: string
   /** Both parties sealed, in party order. */
   parties: PartySides
@@ -69,12 +69,13 @@ function replayFile(id: string): string {
 }
 
 /** The teams and trainer names of the test replay `id`, as the park writes them, with the hand
- * `turns` in place of its turns when given. */
-export function replayTeam({ id, turns }: ReplayChoice, numbers: ReplayNumbers): ReplayTeam {
+ * `turns` in place of its turns when given and the player `near` on the near side (#220). */
+export function replayTeam(choice: ReplayChoice, numbers: ReplayNumbers): ReplayTeam {
+  const { id, turns, near } = choice
   const json: unknown = JSON.parse(readFileSync(replayFile(id), 'utf8'))
   const { id: replayId, log } = readReplay(json)
   const played = turns ? handLog(log, turns) : log
-  const script = buildBattleScript(played)
+  const script = buildBattleScript(played, near)
   const replay = buildGen5Replay(script, numbers, replayId)
   const { parties, notes } = sealParties(replay.parties, pkmFormat(numbers))
   return {

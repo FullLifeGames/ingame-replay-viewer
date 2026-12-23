@@ -3,6 +3,9 @@
 
 export const PRESS_START = 'Press Start to play it.'
 
+/** The panel's turn line, on both pages (#220). */
+export const turnLine = (turn: number): string => `Turn ${String(turn)}`
+
 /** The panel's turn line while a run goes to its turn. */
 export const goingText = (turn: number): string => `Going to turn ${String(turn)}`
 

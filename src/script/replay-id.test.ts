@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { isReplayId, LONGEST_REPLAY_ID, withoutPassword } from './replay-id'
+import { crc32 } from '../patch/crc32'
+import { idNumber, isReplayId, LONGEST_REPLAY_ID, withoutPassword } from './replay-id'
 
 // Showdown writes a private replay's ID as the public one, a hyphen, a password of 31 lowercase
 // letters and digits, and "pw" (server/replays.ts).
@@ -99,5 +100,14 @@ describe('withoutPassword', () => {
     const start = Date.now()
     withoutPassword(`-1-${'a'.repeat(1_000_000)}`.repeat(5))
     expect(Date.now() - start).toBeLessThan(1000)
+  })
+})
+
+// Scene: both games pick a replay's background by one number of its ID (#219, #222).
+describe('idNumber', () => {
+  it('is the CRC-32 of the ID, a private one’s password part left out', () => {
+    const crc = crc32(new TextEncoder().encode('gen3ou-2345678901'))
+    expect(idNumber('gen3ou-2345678901')).toBe(crc)
+    expect(idNumber(PRIVATE)).toBe(crc)
   })
 })

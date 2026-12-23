@@ -94,8 +94,8 @@ describe('the test replays', () => {
   // Strikes and Dragon Darts, and a Gen 8 random battle from the ladder in which two Pokémon
   // Dynamax, one with a sandstorm from Max Rockfall and one with sun from Max Flare (#135), and a
   // third Gen 5 OU replay from a Smogon tournament in which Kyurem-Black's Teravolt shows as it
-  // comes in (#162), and a Gen 5 random battle from the ladder whose log carries both sides' real HP
-  // (#221).
+  // comes in (#162), and a Gen 5 random battle from the ladder whose log carries both sides' real
+  // HP (#221).
   it('are thirteen tournament replays and sixteen from the ladder', () => {
     expect(replays.filter(({ file }) => file.startsWith('smogtours-'))).toHaveLength(13)
     expect(replays).toHaveLength(29)

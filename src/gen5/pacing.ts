@@ -21,6 +21,12 @@ export function pageSettings(query: string): PageSettings {
   return { threads: params.get('threads') === ON, vsync: params.get('vsync') === ON }
 }
 
+/** The address's settings as the page can run them: the thread build needs SharedArrayBuffer,
+ * which a page without a secure context does not get. */
+export function runnableSettings(settings: PageSettings, secure: boolean): PageSettings {
+  return secure ? settings : { ...settings, threads: false }
+}
+
 /** What the page puts in EJS_defaultOptions; EmulatorJS applies it once the game runs. melonDS
  * touches the lower screen at the pointer's point (Touch) and not by a cursor that the mouse's moves
  * push (its default, Mouse), as the menu spike's taps found (#175). The pointer stays unlocked: a
