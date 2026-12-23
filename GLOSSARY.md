@@ -88,6 +88,10 @@ _Avoid_: multi-target move, area move
 How effective a hit was, as Champions writes it: tier 1 for twice or half the damage, tier 2 for four times or a quarter. Emerald prints "It's extremely effective!" or "It's mostly ineffective…" for tier 2. Other formats write no tier.
 _Avoid_: multiplier level
 
+**Primal weather**:
+One of the three weathers that last while a Pokémon with their ability is out: Primordial Sea's heavy rain, Desolate Land's extremely harsh sunlight and Delta Stream's strong winds. Another weather cannot take its place, a second primal weather can.
+_Avoid_: strong weather, permanent weather
+
 **Side condition**:
 An effect that lasts on one side of the field, such as Spikes or Reflect.
 _Avoid_: hazard (only some are), field effect
@@ -129,6 +133,10 @@ _Avoid_: pre-delay, line delay
 **Pop-up lead**:
 The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset
+
+**Pop-up tail**:
+The frames the game's script still runs between a pop-up and the next thing it shows, one for each battle script command. The stream writes them as PAUSE none where its own instructions end earlier.
+_Avoid_: pop-up delay
 
 **Catch-up**:
 The instructions that open a battle at a turn, played out of sight and without sound before that turn starts. A jump to a turn swaps everything before the turn for them (`docs/jump.md`).
