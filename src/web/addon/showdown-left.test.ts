@@ -84,6 +84,60 @@ describe('a Showdown tab that leaves the battle another tab plays', () => {
   })
 })
 
+type Tabs = ReturnType<typeof twoTabs>
+type Tab = Tabs['stays']
+const leave = (tab: Tab) => {
+  tab.receive(inRoom('|deinit'))
+}
+const close = (tab: Tab) => {
+  tab.window.fire('pagehide')
+  tab.store.close()
+}
+
+// Scene: the player presses in the game once no tab plays the battle, with a tab that left it still
+// open. `stays` joined first, `leaves` joined last.
+describe('a press once no Showdown tab plays the battle', () => {
+  it.each<[string, (tabs: Tabs) => void]>([
+    [
+      'the tab that took over has closed',
+      ({ stays, leaves }) => {
+        leave(leaves)
+        close(stays)
+      },
+    ],
+    [
+      'the tab that took over has left and closed',
+      ({ stays, leaves }) => {
+        leave(leaves)
+        leave(stays)
+        close(stays)
+      },
+    ],
+    [
+      'the tab that joined first has left, and the writing one has left and closed',
+      ({ stays, leaves }) => {
+        leave(stays)
+        leave(leaves)
+        close(leaves)
+      },
+    ],
+    [
+      'the tab that joined first left first, and both are open',
+      ({ stays, leaves }) => {
+        leave(stays)
+        leave(leaves)
+      },
+    ],
+  ])('gets one answer of no battle when %s', (_, scene) => {
+    const tabs = twoTabs()
+    scene(tabs)
+    tabs.addon.choose('move 1|7')
+    expect([tabs.stays.sent.length, tabs.leaves.sent.length]).toEqual([0, 0])
+    expect(tabs.written(RELAY_KEYS.sent)).toBe(1)
+    expect(tabs.values.get(RELAY_KEYS.sent)).toMatchObject({ refused: 'no-battle' })
+  })
+})
+
 // Scene: the client changed, or did not load, in both Showdown tabs.
 describe('two Showdown tabs on which the add-on finds no client', () => {
   it('write the battle once each at one press', () => {

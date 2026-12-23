@@ -107,10 +107,14 @@ export function closedBy(stored: unknown, tab: string): BattleValue | undefined 
   return value?.claim?.tab === tab ? { ...value, state: 'closed' } : undefined
 }
 
-/** Whether a tab other than `tab` wrote the stored battle. */
-export function writtenByAnother(stored: unknown, tab: string): boolean {
-  const writer = storedBattle(stored)?.claim?.tab
-  return writer !== undefined && writer !== tab
+/**
+ * Whether a tab that left the battle of `room` may answer a choice under `press`: it wrote the
+ * stored battle itself, or the tab that did plays it no more.
+ */
+export function mayAnswerLeft(stored: unknown, room: unknown, tab: string, press: number): boolean {
+  const value = storedUnder(stored, press)
+  if (value === undefined || value === 'newer' || value.room !== room) return false
+  return value.claim?.tab === tab || LET_GO.has(value.state)
 }
 
 /**

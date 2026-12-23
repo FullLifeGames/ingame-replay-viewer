@@ -9,10 +9,10 @@ import {
   closedBy,
   hasLetGo,
   holderOf,
+  mayAnswerLeft,
   mayRejoin,
   mayWrite,
   pressFor,
-  writtenByAnother,
 } from '../../live/claim'
 import type { Claim } from '../../live/claim'
 import { missedJoin, rejoinOf, relayed } from '../../live/follow'
@@ -149,15 +149,29 @@ function onWanted(half: Half, value: unknown): void {
 }
 
 /**
+ * Whether a tab that left its battle answers the choice in `value`: under a press of "Join my
+ * battle" that counts, while no other tab plays the battle, and while the choice has no answer, so
+ * of several such tabs one answers.
+ */
+function answersLeft(half: Half, value: unknown): boolean {
+  const press = wantedAt(half)
+  if (press === undefined || pressOf(half.store.get(RELAY_KEYS.sent)) >= pressOf(value))
+    return false
+  return mayAnswerLeft(half.store.get(RELAY_KEYS.battle), half.relay.room, half.tab, press)
+}
+
+/**
  * A press in the game's menu: one command at most, none while the client is offline, and the answer
- * for our page. A tab that follows no battle of the player's answers nothing, and neither does one
- * that left the battle another tab wrote last, so it never writes over the answer of that tab.
+ * for our page. A tab that follows no battle of the player's answers nothing, and one that left the
+ * battle stays silent while another tab plays it, so it never writes over the answer of that tab.
  */
 function onChoice(half: Half, value: unknown): void {
   if (value === undefined || battleValue(half.relay) === undefined) return
-  const stored = half.store.get(RELAY_KEYS.battle)
-  if (half.relay.state === 'gone' && writtenByAnother(stored, half.tab)) return
-  if (heldClaim(half, stored) === undefined) return
+  const answers =
+    half.relay.state === 'gone'
+      ? answersLeft(half, value)
+      : heldClaim(half, half.store.get(RELAY_KEYS.battle)) !== undefined
+  if (!answers) return
   const { relay, command, sent } = commandFor(half.relay, value, isOffline(half.client))
   half.relay = relay
   if (command !== undefined) half.client?.send(command.text, command.room)
