@@ -1,10 +1,9 @@
 // The "Not shown in the game" list of the Emerald pages: its closed part (#229), and on a phone
-// (#90): at 390 px a row wraps where it must, but never
-// inside its log line's first field, where a row once broke after the hyphen of "|-fieldstart".
-// The row reads as before, and its parts are text. On both pages a copy of 690421 with three wide
-// first fields goes red without either of the pages' two rules for the rows, and a first field
-// longer than the protocol's longest wraps, so the page stays as wide as the phone. Runs without
-// the dump: a pick fills the list.
+// (#90): at 390 px a row wraps where it must, but never inside its log line's first field, where a
+// row once broke after the hyphen of "|-fieldstart". The row reads as before, and its parts are
+// text. On both pages a copy of 690421 with three wide first fields goes red without either of the
+// pages' two rules for the rows, and a first field longer than the protocol's longest wraps, so the
+// page stays as wide as the phone. Runs without the dump: a pick fills the list.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 

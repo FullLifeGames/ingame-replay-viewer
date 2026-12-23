@@ -1,9 +1,10 @@
-// The replay controls both pages share (#52): the "Example replay" select, the form "Replay link
-// or ID" and the "Not shown in the game" list under the game. A pick or a Load fills the list
-// before Start; the texts come from status.ts and not-shown-parts.ts, the flow's rules from
+// The replay controls both pages share (#52): the "Example replay" select, the form "Replay link or
+// ID" and the "Not shown in the game" list under the game. A pick or a Load fills the list before
+// Start; the texts come from status.ts and not-shown-parts.ts, the flow's rules from
 // replay-choice.ts, and what a settled pick shows from pick-lines.ts. The viewer alone reads a
-// replay file (#56). The list stands in two parts, written by not-shown-view.ts (#229). Both pages write their status line here (#59): a failure's visitor line, its
-// module's words under "Details", and the report link under it.
+// replay file (#56). The list stands in two parts, written by not-shown-view.ts (#229). Both pages
+// write their status line here (#59): a failure's visitor line, its module's words under "Details",
+// and the report link under it.
 import type { ReplayChoice, ReplayPlace, ReplaySummary } from './replay-choice'
 import { EXAMPLE_REPLAYS, FIRST_REPLAY } from './replays'
 import { element } from './page-element'
