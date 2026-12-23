@@ -270,6 +270,8 @@ async function stepsAfterEnd(page: Page): Promise<void> {
   await button(page, 'Next turn').click()
   await arrives(page, 3)
   await expect(button(page, 'Next turn')).toBeDisabled()
+  // The step came to rest with the focus on it, which goes to the field.
+  await expect(field(page)).toBeFocused()
   await expect(button(page, 'Previous turn')).toBeEnabled()
 }
 

@@ -1,8 +1,16 @@
 // The rules of the turn row on both games' pages (#217, #223): what a pick puts into the field, what
 // the field holds after a run took its turn, and the line for a turn past the end.
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { afterTake, linkTurn, onPick, pastEnd, stepRests, type TurnSummary } from './turn-row'
+import {
+  afterTake,
+  findTurnRow,
+  linkTurn,
+  onPick,
+  pastEnd,
+  stepRests,
+  type TurnSummary,
+} from './turn-row'
 import { turnOfText } from './replay-input'
 
 const summary = (over: Partial<TurnSummary> = {}): TurnSummary => ({
@@ -70,6 +78,66 @@ describe('the steps at the ends of a replay', () => {
     expect(stepRests(54, 54)).toEqual({ previous: false, next: true })
     // A battle that ends before its first turn.
     expect(stepRests(0, 0)).toEqual({ previous: true, next: true })
+  })
+})
+
+/** The row on a page of our own, which drops the focus of a button that is disabled under it. */
+function rowOnPage() {
+  const page = { activeElement: undefined as unknown }
+  class Element {
+    disabled = false
+    max = ''
+    value = ''
+    focus(): void {
+      if (!this.disabled) page.activeElement = this
+    }
+  }
+  const elements = new Map<string, Element>()
+  for (const name of ['HTMLFormElement', 'HTMLInputElement', 'HTMLButtonElement']) {
+    vi.stubGlobal(name, Element)
+  }
+  vi.stubGlobal('document', {
+    get activeElement() {
+      return page.activeElement
+    },
+    getElementById: (id: string) => {
+      const found = elements.get(id) ?? new Element()
+      elements.set(id, found)
+      return found
+    },
+  })
+  const row = findTurnRow()
+  const at = (id: string) => elements.get(id) as Element
+  return { row, page, field: at('turn'), previous: at('previous-turn'), next: at('next-turn') }
+}
+
+// Scene: a step reaches an end of the replay while it holds the focus (#223).
+describe('the focus of a step that starts to rest', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['Next turn at the last turn', 'next', 54],
+    ['Previous turn at turn 0', 'previous', 0],
+  ] as const)('goes from %s to the turn field', (_, step, turn) => {
+    const view = rowOnPage()
+    view[step].focus()
+    view.row.restSteps(false, { turn, last: 54 })
+    expect(view[step].disabled).toBe(true)
+    expect(view.page.activeElement).toBe(view.field)
+  })
+
+  it('stays where it is for every other rest, and elsewhere on the page', () => {
+    const view = rowOnPage()
+    view.next.focus()
+    view.row.restSteps(true, { turn: 3, last: 54 })
+    expect(view.page.activeElement).toBe(view.next)
+    const elsewhere = {}
+    view.page.activeElement = elsewhere
+    view.row.restSteps(false, { turn: 3, last: 54 })
+    view.row.restSteps(false, { turn: 54, last: 54 })
+    expect(view.page.activeElement).toBe(elsewhere)
   })
 })
 

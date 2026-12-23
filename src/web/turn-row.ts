@@ -93,13 +93,17 @@ export function findTurnRow(words?: PickedWords) {
     limitTurn: (last: number | undefined): void => {
       field.max = last === undefined ? '' : String(last)
     },
-    /** Both steps rest with `rest`, and each at its end of the replay. The loop calls this on each
-     * frame, so it writes only a change. */
+    /** Both steps rest with `rest`, and each at its end of the replay. A step that comes to rest
+     * at an end while it holds the focus gives it to the field: the browser would drop it to the
+     * page, where Space pauses. The loop calls this on each frame, so it writes only a change. */
     restSteps: (rest: boolean, at?: StepsAt): void => {
       const ends = at && stepRests(at.turn, at.last)
-      const rests = [rest || ends?.previous === true, rest || ends?.next === true]
+      const atEnd = [ends?.previous === true, ends?.next === true]
       for (const [index, step] of [previous, next].entries()) {
-        if (step.disabled !== rests[index]) step.disabled = rests[index] === true
+        const rests = rest || atEnd[index] === true
+        if (step.disabled === rests) continue
+        if (atEnd[index] === true && document.activeElement === step) field.focus()
+        step.disabled = rests
       }
     },
     /** The number the field holds now: its text, and the turn it names, if any. */
