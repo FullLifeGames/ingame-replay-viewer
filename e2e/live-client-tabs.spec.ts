@@ -3,11 +3,11 @@
 // (src/live/claim.ts) says the tab that received the battle's last join writes the battle and sends
 // the picks. The run counts each tab's `/choose` commands as the client's `send` gets them: one tab
 // sends a press, then a second tab of the battle takes the claim and sends the next one alone, then
-// it closes and the first takes the claim back. Three more scenes hold what a tab may lose (#230):
-// a reload of the writing tab, its last write at the close, and its connection. S1 forfeits and the
-// page names the winner. It runs once per client, old and new, without the emulator. The ports are
-// 5186, 5187 (the stand-in, unused here), 5191 and the client's 5192; the server runs from its own
-// copy of the checkout, whose config the run checks by its hash.
+// it closes and the first takes the claim back. Four more scenes hold what a tab may lose (#230):
+// a reload of the writing tab, its leave of the room, its last write at the close, and its
+// connection. S1 forfeits and the page names the winner. It runs once per client, old and new,
+// without the emulator. The ports are 5186, 5187 (the stand-in, unused here), 5191 and the client's
+// 5192; the server runs from its own copy of the checkout, whose config the run checks by its hash.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
@@ -149,15 +149,17 @@ async function begin(browser: Browser, client: Client) {
   return { tabs, showdown, s1, room, p: await joinBattle(tabs) }
 }
 
-/** Sends `/forfeit` through the client of `tab`, as a player types it. */
-const forfeit = (tab: Page, client: Client, room: string) =>
+/** Sends `command` through the client of `tab`, as a player types it. */
+const typed = (tab: Page, client: Client, command: string, room: string) =>
   tab.evaluate(
-    ([name, at]) => {
+    ([name, text, at]) => {
       const object = (globalThis as unknown as Record<string, Sender | undefined>)[name]
-      object?.send('/forfeit', at)
+      object?.send(text, at)
     },
-    [CLIENT_OBJECT[client], room] as const,
+    [CLIENT_OBJECT[client], command, room] as const,
   )
+
+const forfeit = (tab: Page, client: Client, room: string) => typed(tab, client, '/forfeit', room)
 
 /** Cuts the client of `tab` off from Showdown, for good until the tab reloads. */
 const disconnect = (tab: Page, client: Client) =>
@@ -244,6 +246,30 @@ for (const client of ['old', 'new'] as const) {
       await expect(p.locator('#sentence')).not.toHaveText(SAID.closed)
       await pressFrom(p, room, s1)
       await expect(p.locator('#sentence')).not.toHaveText(SAID.closed)
+      expect(tabs.errors).toEqual([])
+    } finally {
+      await endBattle(tabs, s1, client, room)
+    }
+  })
+
+  // The writing tab leaves the battle's room and stays open: it says so once, the first tab takes
+  // over and sends the next pick, and the two do not write over each other (#230).
+  test(`plays on when the writing tab leaves the battle in the ${client} client`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000)
+    const battle = await begin(browser, client)
+    const { tabs, s1, room, p } = battle
+    try {
+      const { s2, first, held } = await secondTab(battle)
+      await typed(s2, client, `/leave ${room}`, '')
+      await expect.poll(() => claimTab(tabs), { timeout: 20_000 }).toBe(first)
+      await pressFrom(p, room, s1, s2)
+      const gone = tabs.writes.filter(
+        ({ key, value }) =>
+          key === RELAY_KEYS.battle && (value as BattleValue | undefined)?.state === 'gone',
+      )
+      expect(gone.map(({ value }) => (value as BattleValue).claim?.tab)).toEqual([held])
       expect(tabs.errors).toEqual([])
     } finally {
       await endBattle(tabs, s1, client, room)
