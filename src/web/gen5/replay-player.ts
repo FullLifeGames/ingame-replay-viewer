@@ -11,18 +11,16 @@ import type { Gen5Hook, ReplayProgress, RunPlan, RunReport } from '../../gen5/ho
 import { entryRun, playerAdapter, playRun } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { Player } from '../../script/types.ts'
-import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import type { DiscChoice } from './disc-option.ts'
-import { type LoadedReplay, loadReplay } from './replay-load.ts'
+import { loadReplay } from './replay-load.ts'
+import { addressOf, blockIndex, type Loaded } from './replay-play.ts'
 import {
   endLine,
   entryFailedLine,
-  everyRefused,
   loadFailedLine,
   loadingLine,
   OUTSIDE_RUN,
   playingLine,
-  SAVE_REFUSED,
   stoppedLine,
 } from './replay-words.ts'
 
@@ -52,40 +50,6 @@ export interface ReplayChoice {
   readonly load: () => Promise<unknown>
   /** The player a link asks to watch from, for this replay alone (#220). */
   readonly near?: Player
-}
-
-/** The address's `?every=`: undefined without one, the number of frames, or the refusal. */
-function everyOf(search: string): number | undefined | { problem: string } {
-  const value = new URLSearchParams(search).get('every')
-  if (value === null) return undefined
-  return /^[1-9]\d*$/.test(value) ? Number(value) : { problem: everyRefused(value) }
-}
-
-/** The address's frame count, or why a replay does not start from this address. */
-function addressOf(search: string): { every: number | undefined } | { problem: string } {
-  if (saveName(search) !== undefined || saveQueryProblem(search) !== undefined) {
-    return { problem: SAVE_REFUSED }
-  }
-  const every = everyOf(search)
-  return typeof every === 'object' ? every : { every }
-}
-
-/** What a play needs once the replay is loaded. */
-interface Loaded extends LoadedReplay {
-  choice: ReplayChoice
-  numbers: Bw2Numbers
-  every: number | undefined
-}
-
-/** The blocks begun at each step of the play, and each block by its name. */
-function blockIndex(plan: RunPlan, loaded: Loaded) {
-  const byName = new Map(loaded.replay.blocks.map((block) => [block.name, block]))
-  let begun = 0
-  const begunAt = plan.steps.map((step) => {
-    if (step.kind === 'write' && byName.has(step.name)) begun += 1
-    return begun
-  })
-  return { byName, begunAt }
 }
 
 class ReplayPlayer {

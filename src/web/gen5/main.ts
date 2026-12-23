@@ -17,8 +17,7 @@
 // (live-player.ts, #177): the live panel joins it to the player's Showdown tab through the add-on
 // (live-panel.ts, #178), and the emulator starts once the dump is picked and the battle reached
 // turn 1.
-import { figuresLine } from '../../gen5/figures.ts'
-import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
+import type { Calibration } from '../../gen5/hook.ts'
 import type { MainRamFacts } from '../../gen5/main-ram.ts'
 import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
 import { pageSettings, runnableSettings } from '../../gen5/pacing.ts'
@@ -28,7 +27,6 @@ import { fetchBuildFiles } from './build-load.ts'
 import { wireControls } from './controls.ts'
 import { discOption } from './disc-option.ts'
 import { emulatorStart } from './emulator-start.ts'
-import { fromBase64, sha256, toBase64 } from './codec.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
 import { heldStart } from './held-start.ts'
@@ -36,44 +34,16 @@ import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList, notShownRows } from './not-shown.ts'
 import { showEnd, showNotShown, showPanel } from './not-shown-view.ts'
+import { type GameManager, pageHook } from './page-hook.ts'
 import { panelLines } from './panel.ts'
 import { guardPick } from './pick-guard.ts'
 import { ramHook, readFacts } from './ram-hook.ts'
 import { replayControls } from './replay-controls.ts'
 import type { Picked } from './replay-pick.ts'
 import { replayPlayer } from './replay-player.ts'
-import { fetchSave, type SaveManager, takeSave, wrapGameManager } from './save-load.ts'
+import { fetchSave, wrapGameManager } from './save-load.ts'
 import { calibrate, calibrationLine, type Rates, watchSpeed } from './speed.ts'
-import type { StateGame } from './state-load.ts'
 import { dumpRefusal } from './wrong-file.ts'
-
-interface GameManager extends SaveManager {
-  FS: SaveManager['FS'] & StateGame['FS']
-  functions: StateGame['functions']
-  getFrameNum(): number
-  screenshot(): Promise<Uint8Array>
-  getCoreOptions(): string
-  simulateInput(player: number, button: number, value: number): void
-  setFastForwardRatio(ratio: number): void
-  toggleFastForward(active: number): void
-  setVSync(enabled: number): void
-  getState(): Uint8Array
-  Module: { HEAPU8: Uint8Array }
-}
-
-interface Emulator {
-  gameManager?: GameManager
-  pause(): void
-  on(event: string, handler: () => void): void
-}
-
-declare global {
-  interface Window {
-    gen5: Gen5Hook
-    EJS_emulator?: Emulator
-    [name: `EJS_${string}`]: unknown
-  }
-}
 
 const statusLine = document.querySelector<HTMLElement>('#status')
 const input = document.querySelector<HTMLInputElement>('#dump')
@@ -96,7 +66,7 @@ function show(selector: string, text: string): void {
   if (line) line.textContent = text
 }
 
-const manager = () => window.EJS_emulator?.gameManager
+const manager = (): GameManager | undefined => window.EJS_emulator?.gameManager
 
 const ram = ramHook(
   () => manager()?.Module.HEAPU8,
@@ -169,67 +139,22 @@ const live =
     disc: disc.read,
   })
 
-async function saveReport(game: GameManager): Promise<SaveReport> {
-  const { path, mount, bytes } = takeSave(game)
-  if (bytes === undefined) return { path, mount }
-  return {
-    path,
-    mount,
-    file: { base64: toBase64(bytes), sha256: (await sha256(bytes)) ?? '', bytes: bytes.length },
-  }
-}
-
-window.gen5 = {
+window.gen5 = pageHook({
+  manager,
   status: () => statusLine?.textContent ?? '',
   started: () => started,
-  frames: () => manager()?.getFrameNum() ?? 0,
-  coreOptions: () => manager()?.getCoreOptions() ?? '',
-  screenshot: async () => {
-    const game = manager()
-    return game ? toBase64(await game.screenshot()) : ''
-  },
-  press: (button, ms) => {
-    manager()?.simulateInput(0, button, 1)
-    setTimeout(() => manager()?.simulateInput(0, button, 0), ms)
-  },
-  core: () => (settings.threads ? 'thread' : 'plain'),
+  settings,
+  pacing,
   calibration: () => calibration,
-  uncapped: (on) => {
-    manager()?.setFastForwardRatio(0)
-    manager()?.toggleFastForward(on ? 1 : 0)
-    pacing.capped = !on
-    const box = document.querySelector<HTMLInputElement>('#uncapped')
-    if (box) box.checked = on
-  },
-  fastForward: (ratio) => {
-    if (ratio !== undefined) manager()?.setFastForwardRatio(ratio)
-    manager()?.toggleFastForward(ratio === undefined ? 0 : 1)
-  },
-  vsync: (on) => {
-    manager()?.setVSync(on ? 1 : 0)
-    pacing.vsync = on
-  },
-  figures: () =>
-    figuresLine({
-      core: window.gen5.core(),
-      ...pacing,
-      calibration,
-      ...rates,
-      frames: window.gen5.frames(),
-      userAgent: navigator.userAgent,
-    }),
-  queueSave: (base64) => {
-    save = fromBase64(base64)
-  },
-  takeSave: async () => {
-    const game = manager()
-    return game ? saveReport(game) : undefined
+  rates: () => rates,
+  queueSave: (bytes) => {
+    save = bytes
   },
   replay: () => player.progress(),
-  ...(live && { live }),
-  ...ram.hook,
-  ...frames.calls,
-}
+  live,
+  ram: ram.hook,
+  frames: frames.calls,
+})
 
 /** Fetches the save the address names, if any; false, with the sentence said, when there is none
  * to load, so the emulator does not start. */
