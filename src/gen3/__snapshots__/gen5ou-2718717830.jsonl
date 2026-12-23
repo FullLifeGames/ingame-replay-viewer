@@ -1,4 +1,4 @@
-{"length":5706,"crc32":"bf23f737","background":"sidney","trainers":{"near":{"name":"isolatedstar","trainerPic":3,"teamSize":6,"revealed":6},"far":{"name":"abc2158","trainerPic":137,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":598,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Ferrothorn"},{"species":647,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Keldeo"},{"species":186,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Politoed"},{"species":73,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tentacruel"},{"species":1101,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Thundurus"},{"species":212,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Scizor"}],"far":[{"species":38,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ninetales"},{"species":637,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Volcarona"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":555,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Darmanitan"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":598,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ferrothorn"}]}}
+{"length":5774,"crc32":"15321729","background":"sidney","trainers":{"near":{"name":"isolatedstar","trainerPic":3,"teamSize":6,"revealed":6},"far":{"name":"abc2158","trainerPic":137,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":598,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Ferrothorn"},{"species":647,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Keldeo"},{"species":186,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Politoed"},{"species":73,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tentacruel"},{"species":1101,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Thundurus"},{"species":212,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Scizor"}],"far":[{"species":38,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ninetales"},{"species":637,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Volcarona"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":555,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Darmanitan"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":598,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ferrothorn"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by abc2158!"}
 {"line":41,"op":"print","text":"abc2158 sent out Darmanitan!"}
@@ -7,6 +7,7 @@
 {"line":40,"op":"sendOut","side":"near","slot":2,"hp":100,"status":"none"}
 {"line":42,"op":"pause","wait":"short","lead":1}
 {"line":42,"op":"ability","side":"near","ability":2,"show":true}
+{"line":42,"op":"pause","wait":"none","lead":1}
 {"line":42,"op":"weather","weather":"rain"}
 {"line":42,"op":"printWait","wait":"none"}
 {"line":42,"op":"print","text":"It started to rain!"}
@@ -37,7 +38,8 @@
 {"line":62,"op":"status","side":"far","slot":4,"status":"tox"}
 {"line":64,"op":"print","text":"Rain continues to fall."}
 {"line":64,"op":"anim","side":"near","anim":"rainContinues"}
-{"line":65,"op":"itemPopUp","side":"near","item":472}
+{"line":65,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":65,"op":"pause","wait":"none","lead":0}
 {"line":65,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":65,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":65,"op":"hp","side":"near","hp":86}
@@ -54,7 +56,8 @@
 {"line":73,"op":"print","text":"Pointed stones float in the air on your side!"}
 {"line":75,"op":"print","text":"Rain continues to fall."}
 {"line":75,"op":"anim","side":"near","anim":"rainContinues"}
-{"line":76,"op":"itemPopUp","side":"far","item":472}
+{"line":76,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":76,"op":"pause","wait":"none","lead":0}
 {"line":76,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":76,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":76,"op":"hp","side":"far","hp":100}
@@ -69,6 +72,7 @@
 {"line":83,"op":"switchIn","side":"far","slot":0,"hp":100,"status":"none"}
 {"line":84,"op":"pause","wait":"short","lead":1}
 {"line":84,"op":"ability","side":"far","ability":70,"show":true}
+{"line":84,"op":"pause","wait":"none","lead":1}
 {"line":84,"op":"weather","weather":"sun"}
 {"line":84,"op":"printWait","wait":"none"}
 {"line":84,"op":"print","text":"The sunlight turned harsh!"}
@@ -105,6 +109,7 @@
 {"line":106,"op":"print","text":"Pointed stones dug into Politoed!"}
 {"line":107,"op":"pause","wait":"short","lead":1}
 {"line":107,"op":"ability","side":"near","ability":2,"show":true}
+{"line":107,"op":"pause","wait":"none","lead":1}
 {"line":107,"op":"weather","weather":"rain"}
 {"line":107,"op":"printWait","wait":"none"}
 {"line":107,"op":"print","text":"It started to rain!"}
@@ -117,7 +122,8 @@
 {"line":110,"op":"print","text":"It's not very effective…"}
 {"line":112,"op":"print","text":"Rain continues to fall."}
 {"line":112,"op":"anim","side":"near","anim":"rainContinues"}
-{"line":113,"op":"itemPopUp","side":"near","item":472}
+{"line":113,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":113,"op":"pause","wait":"none","lead":0}
 {"line":113,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":113,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":113,"op":"hp","side":"near","hp":70}
@@ -131,7 +137,8 @@
 {"line":121,"op":"print","text":"The sunlight turned harsh!"}
 {"line":123,"op":"print","text":"The sunlight is strong."}
 {"line":123,"op":"anim","side":"near","anim":"sunContinues"}
-{"line":124,"op":"itemPopUp","side":"near","item":472}
+{"line":124,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":124,"op":"pause","wait":"none","lead":0}
 {"line":124,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":124,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":124,"op":"hp","side":"near","hp":76}
@@ -150,7 +157,8 @@
 {"line":135,"op":"status","side":"far","slot":0,"status":"tox"}
 {"line":137,"op":"print","text":"The sunlight is strong."}
 {"line":137,"op":"anim","side":"near","anim":"sunContinues"}
-{"line":138,"op":"itemPopUp","side":"near","item":472}
+{"line":138,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":138,"op":"pause","wait":"none","lead":0}
 {"line":138,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":138,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":138,"op":"hp","side":"near","hp":28}
@@ -167,10 +175,12 @@
 {"line":146,"op":"item","side":"far","slot":2,"item":497}
 {"line":146,"op":"print","text":"The opposing Starmie floats in the air with its Air Balloon!"}
 {"line":147,"op":"print","text":"Politoed used Protect!"}
+{"line":148,"op":"pause","wait":"short","lead":0}
 {"line":148,"op":"print","text":"But it failed!"}
 {"line":150,"op":"print","text":"The sunlight is strong."}
 {"line":150,"op":"anim","side":"near","anim":"sunContinues"}
-{"line":151,"op":"itemPopUp","side":"near","item":472}
+{"line":151,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":151,"op":"pause","wait":"none","lead":0}
 {"line":151,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":151,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":151,"op":"hp","side":"near","hp":34}
@@ -187,13 +197,15 @@
 {"line":160,"op":"hp","side":"near","hp":80}
 {"line":160,"op":"print","text":"It's not very effective…"}
 {"line":161,"op":"ability","side":"near","ability":160,"show":true}
+{"line":161,"op":"pause","wait":"none","lead":2}
 {"line":161,"op":"hp","side":"far","hp":76}
 {"line":161,"op":"print","text":"The opposing Starmie was hurt by Ferrothorn's Iron Barbs!"}
 {"line":161,"op":"ability","side":"near","ability":160,"show":false}
 {"line":162,"op":"print","text":"The opposing Starmie blew away Stealth Rock!"}
 {"line":164,"op":"print","text":"The sunlight is strong."}
 {"line":164,"op":"anim","side":"near","anim":"sunContinues"}
-{"line":165,"op":"itemPopUp","side":"near","item":472}
+{"line":165,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":165,"op":"pause","wait":"none","lead":0}
 {"line":165,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":165,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":165,"op":"hp","side":"near","hp":87}
@@ -210,7 +222,8 @@
 {"line":173,"op":"print","text":"Pointed stones float in the air on the opposing side!"}
 {"line":175,"op":"weather","weather":"none"}
 {"line":175,"op":"print","text":"The sunlight faded."}
-{"line":176,"op":"itemPopUp","side":"near","item":472}
+{"line":176,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":176,"op":"pause","wait":"none","lead":0}
 {"line":176,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":176,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":176,"op":"hp","side":"near","hp":80}
@@ -275,6 +288,7 @@
 {"line":221,"op":"hp","side":"far","hp":83}
 {"line":221,"op":"print","text":"It's not very effective…"}
 {"line":222,"op":"ability","side":"far","ability":160,"show":true}
+{"line":222,"op":"pause","wait":"none","lead":2}
 {"line":222,"op":"hp","side":"near","hp":55}
 {"line":222,"op":"print","text":"Scizor was hurt by the opposing Ferrothorn's Iron Barbs!"}
 {"line":222,"op":"ability","side":"far","ability":160,"show":false}
@@ -311,6 +325,7 @@
 {"line":251,"op":"print","text":"Pointed stones dug into Thundurus!"}
 {"line":252,"op":"turn","number":18}
 {"line":255,"op":"print","text":"Thundurus used Focus Blast!"}
+{"line":256,"op":"pause","wait":"short","lead":0}
 {"line":256,"op":"print","text":"The opposing Ferrothorn avoided the attack!"}
 {"line":257,"op":"print","text":"The opposing Ferrothorn used Gyro Ball!"}
 {"line":257,"op":"move","user":"far","target":"near","move":360,"animTurn":0}

@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { DISGUISE_LEAD, DISGUISE_WAIT } from '../src/gen3/translate/lasting-forms.ts'
+import { DISGUISE_LEAD, DISGUISE_WAIT } from '../src/gen3/translate/form-scenes.ts'
 import { commandsOf, commandsToAnimation } from './gen3-pop-up-lead.ts'
 import { readerTree } from './rom-paths.ts'
 

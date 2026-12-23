@@ -2,8 +2,9 @@
 // plays streams in the built ROM from boot to END in headless mGBA and checks named scenes in its
 // frames. A name is a test replay id (its stream comes from the Gen 3 game backend; 994052 when no
 // name and no --stream is given, S2a D5), hand-made (a short battle written with the stream
-// encoder), send-outs (the battles of scripts/wasm-sendouts.ts, one stream each, #66) or two-turn
-// (the charge and hit of Phantom Force and Shadow Force, scripts/rom-shot-two-turn.ts, #189). When
+// encoder), send-outs (the battles of scripts/wasm-sendouts.ts, one stream each, #66), two-turn
+// (the charge and hit of Phantom Force and Shadow Force, scripts/rom-shot-two-turn.ts, #189) or
+// looks and looks-single (invented battle logs, scripts/wasm-looks-hand.ts, #227, #228). When
 // hand-made is named, hand-made-b follows it: the same stream with B held from the first frame,
 // which must show every scene (#30, #68). --stream plays a stream a lane wrote under build/ as the
 // run lane-<file's base name>, with the scenes of the stream --scenes names
@@ -59,7 +60,7 @@ export function parseShotArgs(argv: string[]): string[] {
   positionals.forEach((name, i) => {
     if (!OWN_STREAMS.includes(name) && !/^\d+$/.test(name)) {
       throw new Error(
-        `"${name}" is neither a test replay id (its digits, such as ${DEFAULT_REPLAY}), ${HAND_MADE}, ${SEND_OUTS} nor ${TWO_TURN}`,
+        `"${name}" is neither a test replay id (its digits, such as ${DEFAULT_REPLAY}) nor one of ${OWN_STREAMS.join(', ')}`,
       )
     }
     if (positionals.indexOf(name) !== i) {
@@ -167,6 +168,8 @@ function namedStreams(shot: typeof ShotStream, name: string): [string, Uint8Arra
   if (name === SEND_OUTS) return shot.sendOutBytes()
   if (name === HAND_MADE) return [[name, shot.handMadeBytes()]]
   if (name === TWO_TURN) return [[name, shot.twoTurnBytes()]]
+  const looks = shot.looksBytes(name)
+  if (looks !== undefined) return [[name, looks]]
   const file = join(REPLAY_DIR, replayFile(name))
   return [[name, shot.replayBytes(JSON.parse(readFileSync(file, 'utf8')))]]
 }

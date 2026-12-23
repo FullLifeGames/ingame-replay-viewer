@@ -1,6 +1,6 @@
 // Phrases for effects on one Pokémon (plan §5): Substitute, Leech Seed, confusion, the perish
-// count, partial traps and the like as they start, act and end. Effects for one turn or one move,
-// and blocks, are in `phrases-turn.ts`.
+// count, partial traps and the like as they start and act. Their ends are in
+// `phrases-effect-ends.ts`; effects for one turn or one move, and blocks, are in `phrases-turn.ts`.
 import { effectWords } from '../../script/details'
 import { toID } from '@pkmn/dex'
 
@@ -16,7 +16,6 @@ import {
   speciesName,
 } from './names'
 import { FIELD_TEMPLATES, screenRaised } from './phrases-field'
-import { isTrapping } from './phrases-hp'
 import { STATUS_TEMPLATES } from './phrases-status'
 import { statName } from './phrases'
 import { type TypeChange, typeAdded, typeChanged } from './phrases-types'
@@ -32,13 +31,9 @@ export const start =
 
 export const EFFECT_TEMPLATES = {
   substitute: tagged('STRINGID_PKMNMADESUBSTITUTE', start('put in a substitute!')),
-  // `battle_move_resolution.c`'s Stockpile line, with the count as B_BUFF1, and the line of its end
-  // (`BattleScript_MoveEffectStockpileWoreOff`, #197).
+  // `battle_move_resolution.c`'s Stockpile line, with the count as B_BUFF1.
   stockpiled: tagged('STRINGID_PKMNSTOCKPILED', (who: Mon, count: string) => {
     return `${nameAtStart(who)} stockpiled ${count}!`
-  }),
-  stockpileWoreOff: tagged('STRINGID_STOCKPILEDEFFECTWOREOFF', (who: Mon) => {
-    return `${ownerAtStart(who)} stockpiled effect wore off!`
   }),
   seeded: tagged('STRINGID_PKMNSEEDED', start('was seeded!')),
   perish: tagged('STRINGID_PKMNPERISHCOUNTFELL', (who: Mon, count: string) => {
@@ -68,18 +63,6 @@ export const EFFECT_TEMPLATES = {
   }),
   nothing: tagged('STRINGID_BUTNOTHINGHAPPENED', () => 'But nothing happened!'),
   isConfused: tagged('STRINGID_PKMNISCONFUSED', start('is confused!')),
-  substituteFaded: tagged('STRINGID_PKMNSUBSTITUTEFADED', (who: Mon) => {
-    return `${ownerAtStart(who)} substitute faded!`
-  }),
-  confusionEnded: tagged('STRINGID_PKMNHEALEDCONFUSION', start('snapped out of its confusion!')),
-  seedShed: tagged('STRINGID_PKMNSHEDLEECHSEED', start('was freed from Leech Seed!')),
-  encoreEnded: tagged('STRINGID_PKMNENCOREENDED', start('ended its encore!')),
-  disableEnded: tagged('STRINGID_PKMNMOVEDISABLEDNOMORE', (who: Mon) => {
-    return `${ownerAtStart(who)} move is no longer disabled!`
-  }),
-  freed: tagged('STRINGID_PKMNFREEDFROM', (who: Mon, move: string) => {
-    return `${nameAtStart(who)} was freed from ${move}!`
-  }),
   tookFoe: tagged('STRINGID_PKMNTOOKFOE', start('took its attacker down with it!')),
   squeezed: tagged('STRINGID_PKMNSQUEEZEDBYBIND', (who: Mon, trapper: Mon) => {
     return `${nameAtStart(who)} was squeezed by ${nameInside(trapper)}!`
@@ -138,7 +121,6 @@ export const EFFECT_TEMPLATES = {
   celebrated: tagged('STRINGID_CELEBRATEMESSAGE', (player: string) => {
     return `Congratulations, ${player}!`
   }),
-  unleashedEnergy: tagged('STRINGID_PKMNUNLEASHEDENERGY', start('unleashed its energy!')),
   // `BattleScript_RageIsBuilding` says it after a hit raises the Attack of a Pokémon in a rage
   // (`rage.ts`); a `-start|<mon>|Rage` line says it as Rage starts.
   rageBuilding: tagged('STRINGID_PKMNRAGEBUILDING', (who: Mon) => {
@@ -148,23 +130,12 @@ export const EFFECT_TEMPLATES = {
   // (`BattleScript_MonTookFutureAttack`) names the move as B_BUFF1.
   foresaw: tagged('STRINGID_PKMNFORESAWATTACK', start('foresaw an attack!')),
   choseDestiny: tagged('STRINGID_PKMNCHOSEXASDESTINY', start('chose Doom Desire as its destiny!')),
-  tookAttack: tagged('STRINGID_PKMNTOOKATTACK', (who: Mon, move: string) => {
-    return `${nameAtStart(who)} took the ${move} attack!`
-  }),
-  // `BattleScript_BufferEndTurn`, as a timer ends at the turn's end; B_BUFF1 is the move (Taunt).
-  bufferEnds: tagged('STRINGID_BUFFERENDS', (who: Mon, move: string) => {
-    return `${ownerAtStart(who)} ${move} wore off!`
-  }),
   // `BattleScript_EffectPsychUp`, with the user as B_SCR and the target as B_EFF.
   copiedStats: tagged('STRINGID_PKMNCOPIEDSTATCHANGES', (who: Mon, from: Mon) => {
     return `${nameAtStart(who)} copied ${nameInside(from)}'s stat changes!`
   }),
   // `BattleScript_EffectTrick`, with the user as B_ATK, before the two items' lines.
   switchedItems: tagged('STRINGID_PKMNSWITCHEDITEMS', start('switched items with its target!')),
-  // `BattleScript_IllusionOff`, after the hit that broke the disguise (#98).
-  illusionWoreOff: tagged('STRINGID_ILLUSIONWOREOFF', (who: Mon) => {
-    return `${nameAtStart(who)}'s illusion wore off!`
-  }),
   // `BattleScript_SnatchedMove`, with the snatcher as B_ATK and the Pokémon it robbed as B_SCR.
   snatched: tagged('STRINGID_PKMNSNATCHEDMOVE', (who: Mon, robbed: Mon) => {
     return `${nameAtStart(who)} snatched ${nameInside(robbed)}'s move!`
@@ -177,11 +148,6 @@ export const EFFECT_TEMPLATES = {
   switchedStat: tagged('STRINGID_ATTACKERSWITCHEDSTATWITHTARGET', (who: Mon, stat: string) => {
     return `${nameAtStart(who)} switched ${stat} with its target!`
   }),
-  // `BattleScript_NeutralizingGasExits`, with no pop-up.
-  neutralizingGasOver: tagged(
-    'STRINGID_NEUTRALIZINGGASOVER',
-    () => 'The effects of the neutralizing gas wore off!',
-  ),
 }
 
 const E = EFFECT_TEMPLATES
@@ -330,33 +296,6 @@ export function effectActivated(who: Mon | undefined, effect: Effect, by: Acted 
   const name = heldEffectName(effect.name)
   const own = who === undefined ? `${name} took effect!` : `${nameAtStart(who)} used ${name}!`
   return ownPhrase(own, `${effectWords(effect.name)} acting`)
-}
-
-const ENDS: Readonly<Record<string, Line>> = {
-  substitute: E.substituteFaded.render,
-  confusion: E.confusionEnded.render,
-  leechseed: E.seedShed.render,
-  encore: E.encoreEnded.render,
-  disable: E.disableEnded.render,
-  bide: E.unleashedEnergy.render,
-  neutralizinggas: E.neutralizingGasOver.render,
-  illusion: E.illusionWoreOff.render,
-  stockpile: E.stockpileWoreOff.render,
-}
-
-/** The end lines that name the effect's move, by the effect's id. */
-const ENDS_NAMING_MOVE: Readonly<Record<string, (who: Mon, move: string) => string>> = {
-  futuresight: E.tookAttack.render,
-  doomdesire: E.tookAttack.render,
-  taunt: E.bufferEnds.render,
-}
-
-export function effectEnded(who: Mon, effect: Effect): Phrase {
-  const namingMove = isTrapping(effect.name) ? E.freed.render : ENDS_NAMING_MOVE[toID(effect.name)]
-  const text = namingMove ? namingMove(who, moveName(effect.name)) : ENDS[toID(effect.name)]?.(who)
-  if (text !== undefined) return { text }
-  const own = `${ownerAtStart(who)} ${heldEffectName(effect.name)} wore off!`
-  return ownPhrase(own, `${effectWords(effect.name)} ending`)
 }
 
 /** `who`'s rage builds as a hit raises its Attack. */

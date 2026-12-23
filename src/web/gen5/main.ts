@@ -12,23 +12,25 @@
 // power-on (replay-player.ts, #111). Instead of a test replay the visitor can load one by link, ID
 // or saved file (replay-controls.ts, own-replay.ts, #220). From the pick to the end line a panel
 // beside the game names both players and the turn, and a list shows what Black 2 does not show of
-// it; a button picks the near side until the game starts (replay-pick.ts, #220). A reload opens at
-// the top, at the picker. At /live/ or with `?live=1` the page plays a running battle instead
-// (live-player.ts, #177): the live panel joins it to the player's Showdown tab through the add-on
-// (live-panel.ts, #178), and the emulator starts once the dump is picked and the battle reached
-// turn 1.
-import { figuresLine } from '../../gen5/figures.ts'
-import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
-import type { MainRamFacts } from '../../gen5/main-ram.ts'
+// it; a button picks the near side, before the start (replay-pick.ts, #220) and, from the state at
+// the park, during the run (replay-flip.ts, #223). A reload opens at the top, at the picker. The
+// panel's turn row jumps to a turn while the game is covered (turns-view.ts, #223). At /live/ or
+// with `?live=1` the page plays a running battle instead (live-player.ts, #177): the live panel
+// joins it to the player's Showdown tab through the add-on (live-panel.ts, #178), and the emulator
+// starts once the dump is picked and the battle reached turn 1.
+import type { Calibration } from '../../gen5/hook.ts'
+import { nearClientAt } from '../../gen5/jump-run.ts'
+import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRamFacts } from '../../gen5/main-ram.ts'
 import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
 import { pageSettings, runnableSettings } from '../../gen5/pacing.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { fetchBuildFiles } from './build-load.ts'
 import { wireControls } from './controls.ts'
+import { cover } from './cover.ts'
+import { coverView } from './cover-view.ts'
 import { discOption } from './disc-option.ts'
 import { emulatorStart } from './emulator-start.ts'
-import { fromBase64, sha256, toBase64 } from './codec.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
 import { heldStart } from './held-start.ts'
@@ -36,42 +38,17 @@ import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList, notShownRows } from './not-shown.ts'
 import { showEnd, showNotShown, showPanel } from './not-shown-view.ts'
+import { type GameManager, pageHook } from './page-hook.ts'
 import { panelLines } from './panel.ts'
 import { guardPick } from './pick-guard.ts'
 import { ramHook, readFacts } from './ram-hook.ts'
 import { replayControls } from './replay-controls.ts'
 import type { Picked } from './replay-pick.ts'
 import { replayPlayer } from './replay-player.ts'
-import { fetchSave, type SaveManager, takeSave, wrapGameManager } from './save-load.ts'
+import { fetchSave, wrapGameManager } from './save-load.ts'
+import { turnsView } from './turns-view.ts'
 import { calibrate, calibrationLine, type Rates, watchSpeed } from './speed.ts'
 import { dumpRefusal } from './wrong-file.ts'
-
-interface GameManager extends SaveManager {
-  getFrameNum(): number
-  screenshot(): Promise<Uint8Array>
-  getCoreOptions(): string
-  simulateInput(player: number, button: number, value: number): void
-  setFastForwardRatio(ratio: number): void
-  toggleFastForward(active: number): void
-  setVSync(enabled: number): void
-  getState(): Uint8Array
-  loadState(state: Uint8Array): void
-  Module: { HEAPU8: Uint8Array }
-}
-
-interface Emulator {
-  gameManager?: GameManager
-  pause(): void
-  on(event: string, handler: () => void): void
-}
-
-declare global {
-  interface Window {
-    gen5: Gen5Hook
-    EJS_emulator?: Emulator
-    [name: `EJS_${string}`]: unknown
-  }
-}
 
 const statusLine = document.querySelector<HTMLElement>('#status')
 const input = document.querySelector<HTMLInputElement>('#dump')
@@ -94,7 +71,7 @@ function show(selector: string, text: string): void {
   if (line) line.textContent = text
 }
 
-const manager = () => window.EJS_emulator?.gameManager
+const manager = (): GameManager | undefined => window.EJS_emulator?.gameManager
 
 const ram = ramHook(
   () => manager()?.Module.HEAPU8,
@@ -112,13 +89,29 @@ let picked: Picked | undefined
 const writePanel = () => {
   showPanel(panelLines(picked, player.progress(), isLive))
 }
+const turns = turnsView(() => player, say)
+
+const overGame = cover(
+  coverView({
+    // Before the game runs EmulatorJS has no calls to take.
+    emulator: () => (started ? window.EJS_emulator : undefined),
+    picture: frames.picture,
+    capped: () => pacing.capped,
+  }),
+)
 
 const player = replayPlayer({
-  hook: { ...frames.calls, onRunEnd: frames.onRunEnd },
+  hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onMark: frames.onMark },
   read32: (address) => ram.ram().read32(address),
+  client: (numbers, style) =>
+    nearClientAt(ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE), numbers, style),
+  cover: overGame,
   say,
   buildFiles,
-  moved: writePanel,
+  moved: (progress) => {
+    writePanel()
+    turns.moved(progress)
+  },
   repeat: (tick) => {
     const timer = setInterval(tick, 1000)
     return () => {
@@ -126,13 +119,21 @@ const player = replayPlayer({
     }
   },
   ended: showEnd,
+  parked: () => {
+    controls.open()
+  },
+  turned: (near, loaded) => {
+    controls.turned(near, loaded)
+  },
   disc: disc.read,
 })
 const controls = replayControls({
   buildFiles,
   say,
+  inRun: () => player.flip(),
   show: (next) => {
     picked = next
+    turns.picked(next)
     showNotShown(next && notShownList(notShownRows(next.loaded.replay, next.loaded.lines)))
     writePanel()
   },
@@ -141,7 +142,14 @@ const controls = replayControls({
 const emulator = emulatorStart(settings, () => {
   started = true
   // Live play's own line stays (#185).
-  if (live === undefined) say(`Black 2 is running on the ${window.gen5.core()} core.`)
+  if (live === undefined) {
+    say(`Black 2 is running on the ${window.gen5.core()} core.`)
+    // After the start's own line, so that a turn pressed while the game loaded and one past the
+    // end are said and stay (#223). The turn in the field and a cover asked for come only now.
+    player.started()
+    turns.started()
+    overGame.started()
+  }
   const box = document.querySelector<HTMLInputElement>('#uncapped')
   if (box) box.disabled = false
   watchSpeed(window.gen5.frames, (latest, line) => {
@@ -167,67 +175,22 @@ const live =
     disc: disc.read,
   })
 
-async function saveReport(game: GameManager): Promise<SaveReport> {
-  const { path, mount, bytes } = takeSave(game)
-  if (bytes === undefined) return { path, mount }
-  return {
-    path,
-    mount,
-    file: { base64: toBase64(bytes), sha256: (await sha256(bytes)) ?? '', bytes: bytes.length },
-  }
-}
-
-window.gen5 = {
+window.gen5 = pageHook({
+  manager,
   status: () => statusLine?.textContent ?? '',
   started: () => started,
-  frames: () => manager()?.getFrameNum() ?? 0,
-  coreOptions: () => manager()?.getCoreOptions() ?? '',
-  screenshot: async () => {
-    const game = manager()
-    return game ? toBase64(await game.screenshot()) : ''
-  },
-  press: (button, ms) => {
-    manager()?.simulateInput(0, button, 1)
-    setTimeout(() => manager()?.simulateInput(0, button, 0), ms)
-  },
-  core: () => (settings.threads ? 'thread' : 'plain'),
+  settings,
+  pacing,
   calibration: () => calibration,
-  uncapped: (on) => {
-    manager()?.setFastForwardRatio(0)
-    manager()?.toggleFastForward(on ? 1 : 0)
-    pacing.capped = !on
-    const box = document.querySelector<HTMLInputElement>('#uncapped')
-    if (box) box.checked = on
-  },
-  fastForward: (ratio) => {
-    if (ratio !== undefined) manager()?.setFastForwardRatio(ratio)
-    manager()?.toggleFastForward(ratio === undefined ? 0 : 1)
-  },
-  vsync: (on) => {
-    manager()?.setVSync(on ? 1 : 0)
-    pacing.vsync = on
-  },
-  figures: () =>
-    figuresLine({
-      core: window.gen5.core(),
-      ...pacing,
-      calibration,
-      ...rates,
-      frames: window.gen5.frames(),
-      userAgent: navigator.userAgent,
-    }),
-  queueSave: (base64) => {
-    save = fromBase64(base64)
-  },
-  takeSave: async () => {
-    const game = manager()
-    return game ? saveReport(game) : undefined
+  rates: () => rates,
+  queueSave: (bytes) => {
+    save = bytes
   },
   replay: () => player.progress(),
-  ...(live && { live }),
-  ...ram.hook,
-  ...frames.calls,
-}
+  live,
+  ram: ram.hook,
+  frames: frames.calls,
+})
 
 /** Fetches the save the address names, if any; false, with the sentence said, when there is none
  * to load, so the emulator does not start. */

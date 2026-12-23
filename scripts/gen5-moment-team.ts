@@ -171,7 +171,14 @@ export async function momentTeam(
 ): Promise<MomentReplay.ReplayTeam> {
   if (team.from === 'hand') {
     const hand = teamParties(pkmFormat(numbers), team.names, numbers.forms)
-    const none = { fallbacks: [], replay: undefined, orders: [], lines: [], end: undefined }
+    const none = {
+      fallbacks: [],
+      replay: undefined,
+      turns: [],
+      orders: [],
+      lines: [],
+      end: undefined,
+    }
     const fixed = { opponentClass: FALLBACK_CLASS, background: PLACES[0][0] }
     return { ...hand, names: team.names, ...fixed, ...none }
   }

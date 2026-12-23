@@ -2,15 +2,16 @@
 // secure context and with it no SharedArrayBuffer (#185): the page offers no thread core, and a
 // switch to it in the address runs the plain core with a sentence. Without the dump and without
 // the emulator: the header is our own (zeros with the game's public code) and EmulatorJS's loader
-// is blocked, so no game starts. Vite's dev server refuses the host name, so the built page serves
-// it; it needs the pinned sources of the licences page.
+// is blocked, so no game starts; one test answers it with a stand-in and covers the way to a turn
+// (#223). Vite's dev server refuses the host name, so the built page serves it; it needs the pinned
+// sources of the licences page.
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
 import { expect, type Page, test } from '@playwright/test'
 
 import { buildGen5Page, startBuiltServer } from '../scripts/gen5-built.ts'
-import { GAME_CODE_OFFSET, HEADER_SIZE } from '../src/gen5/nds-header.ts'
+import { fakeCore, pickDump } from './gen5-fake-core.ts'
 
 const HOST = 'gen5.test'
 const NEEDS_HTTPS = 'The thread core needs HTTPS. You run the plain core.'
@@ -37,13 +38,6 @@ test.afterEach(() => {
   expect(errors.splice(0)).toEqual([])
 })
 
-/** A header of our own: the game's public code at its place, zeros elsewhere. */
-function header(): Buffer {
-  const bytes = Buffer.alloc(HEADER_SIZE)
-  bytes.write('IREO', GAME_CODE_OFFSET, 'ascii')
-  return bytes
-}
-
 async function open(page: Page, query: string): Promise<void> {
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('**/emulatorjs/data/loader.js', (route) => route.abort())
@@ -54,11 +48,7 @@ async function open(page: Page, query: string): Promise<void> {
 
 /** The core the page hands EmulatorJS once the dump is picked. */
 async function threadsOfStart(page: Page): Promise<unknown> {
-  await page.locator('#dump').setInputFiles({
-    name: 'header.nds',
-    mimeType: 'application/octet-stream',
-    buffer: header(),
-  })
+  await pickDump(page)
   await expect(page.locator('#status')).toContainText('Starting the emulator.')
   return page.evaluate('window.EJS_threads')
 }
@@ -76,4 +66,15 @@ test('runs the plain core when the address asks for the thread core', async ({ p
   await expect(page.locator('#core-switch')).toHaveCount(0)
   expect(await page.evaluate('window.gen5.core()')).toBe('plain')
   expect(await threadsOfStart(page)).toBe(false)
+})
+
+test('builds the replay and covers the way to a turn', async ({ page }) => {
+  await open(page, '')
+  // The stand-in takes the blocked loader's place (#223).
+  await fakeCore(page)
+  await page.locator('#replay').selectOption('gen5ou-2718717830')
+  await page.getByRole('spinbutton', { name: 'Turn' }).fill('12')
+  await pickDump(page)
+  await expect(page.locator('#status')).toHaveText(/^Running Gen 5 OU: .+ from turn 12\.$/)
+  await expect(page.locator('#cover-words')).toHaveText('Going to turn 12')
 })

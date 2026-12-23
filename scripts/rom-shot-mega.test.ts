@@ -87,14 +87,14 @@ describe('the first Mega Evolution, on the screen (#126)', () => {
     expect(megaSpriteScene(handMadeStream())).toBe(undefined)
   })
 
-  it("finds 995596's far Venusaur at op 71 and 2719620803's far Medicham at op 17", () => {
+  it("finds 995596's far Venusaur at op 72 and 2719620803's far Medicham at op 18", () => {
     const venusaur = fixtureStream('smogtours-gen6ou-995596')
-    expect(venusaur.instructions[71]).toEqual({ op: 'megaEvolve', side: 'far', species: 906 })
-    expect(megaScene(venusaur)?.shots[0]?.done).toBe(71)
+    expect(venusaur.instructions[72]).toEqual({ op: 'megaEvolve', side: 'far', species: 906 })
+    expect(megaScene(venusaur)?.shots[0]?.done).toBe(72)
     expect(megaSpriteScene(venusaur)?.check).toMatchObject({ region: SCREEN.mon.far })
     const medicham = fixtureStream('gen6ou-2719620803')
-    expect(medicham.instructions[17]).toEqual({ op: 'megaEvolve', side: 'far', species: 934 })
-    expect(megaScene(medicham)?.shots[0]?.done).toBe(17)
+    expect(medicham.instructions[18]).toEqual({ op: 'megaEvolve', side: 'far', species: 934 })
+    expect(megaScene(medicham)?.shots[0]?.done).toBe(18)
     expect(megaScene(medicham)?.check).toMatchObject({ region: SCREEN.healthbox.far })
   })
 

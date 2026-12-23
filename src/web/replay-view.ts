@@ -6,6 +6,7 @@
 // module's words under "Details", and the report link under it.
 import type { ReplayChoice, ReplayPlace, ReplaySummary } from './replay-choice'
 import { EXAMPLE_REPLAYS, FIRST_REPLAY } from './replays'
+import { element } from './page-element'
 import { reportLink } from './report-link'
 import { countText, notShownHeading, type NotShownRow, rowParts } from './not-shown-list'
 import {
@@ -19,12 +20,7 @@ import {
 import { replayDetail, replaySummaryLine, type StatusLine } from './status'
 import { detailShown, type VisitorLine, visitorLine } from './visitor'
 
-/** The element `#id` of `page`, which must be a `type`. */
-export function element<T extends HTMLElement>(page: string, id: string, type: new () => T): T {
-  const found = document.getElementById(id)
-  if (!(found instanceof type)) throw new Error(`${page} lacks the ${type.name} #${id}`)
-  return found
-}
+export { element }
 
 /** The elements a line fills: the line, the words under its "Details", and its report link. */
 interface LineParts {

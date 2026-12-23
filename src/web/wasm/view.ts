@@ -1,6 +1,7 @@
 // The viewer's DOM: the elements of index.html and what main.ts shows in them.
 // The replay controls and the list come from replay-view.ts, as on the emulator page; the panel
 // and the team list are the viewer's own.
+import { findTurnRow } from '../turn-row'
 import type { ReplayPlace, ReplaySummary } from '../replay-choice'
 import {
   findReplayView,
@@ -17,7 +18,6 @@ import { TEAM_SIDES, type TeamMember, teamLists } from '../teams'
 import type { VisitorLine } from '../visitor'
 import type { PauseButton } from './pause'
 import { SPEEDS, type Speed } from './protocol'
-import { findTurnRow } from './turn-view'
 
 const PAGE = 'index.html'
 

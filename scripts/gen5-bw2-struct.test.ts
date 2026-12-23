@@ -86,7 +86,7 @@ describe('structLayout', () => {
     expect(() => structLayout(odd, 'Street')).toThrow(
       'a union or a nested struct cannot be laid out',
     )
-    const pointer = SOURCE.replace('u8 end;', 'void (*end)(int);')
+    const pointer = SOURCE.replace('u8 end;', 'void (*end[2])(int);')
     expect(() => structLayout(pointer, 'Street')).toThrow(
       'a member of another shape cannot be laid out',
     )
@@ -107,6 +107,19 @@ describe('structLayout', () => {
       },
     })
     expect(() => structLayout(code, 'Kite', 'absent')).toThrow(/absent/)
+  })
+
+  // Scene: the battle client keeps its main procedure as a function pointer written in place, with
+  // no typedef, and a jump to a turn writes another procedure there (#223).
+  it('lays out a function pointer written as the member itself, and stops at one', () => {
+    const code = 'struct Bell { u8 rope; BOOL (*ring)(Bell *bell, u32 count); u16 tone; };'
+    const fields = { rope: { offset: 0, size: 1 }, ring: { offset: 4, size: 4 } }
+    expect(structLayout(code, 'Bell')).toEqual({
+      size: 12,
+      align: 4,
+      fields: { ...fields, tone: { offset: 8, size: 2 } },
+    })
+    expect(structLayout(code, 'Bell', 'ring')).toEqual({ size: 8, align: 4, upTo: 'ring', fields })
   })
 
   it("names a struct's first member with its type", () => {

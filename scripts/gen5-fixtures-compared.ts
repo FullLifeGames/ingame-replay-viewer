@@ -13,6 +13,7 @@ import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
 import { STAGE } from '../src/gen5/disc.fixtures.ts'
+import { SKIP } from '../src/gen5/jump.fixtures.ts'
 import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { PKM, TEAM_PKM, TERMINATOR } from '../src/gen5/pkm.fixtures.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
@@ -54,6 +55,8 @@ import { gaugeNumbers } from './gen5-bw2-gauge.ts'
 import { GAUGE_INPUT, ODD_READ_GAUGE } from './gen5-bw2-gauge.fixtures.ts'
 import { stageNumbers } from './gen5-bw2-stage.ts'
 import { STAGE_INPUT } from './gen5-bw2-stage.fixtures.ts'
+import { skipNumbers } from './gen5-bw2-skip.ts'
+import { SKIP_INPUT } from './gen5-bw2-skip.fixtures.ts'
 import { pkmNumbers } from './gen5-bw2-pkm.ts'
 import { PKM_INPUT } from './gen5-bw2-pkm.fixtures.ts'
 import { REPORT_NUMBERS, REPORT_OUTSIDE } from './gen5-bw2-report.fixtures.ts'
@@ -150,6 +153,7 @@ export const COMPARED = [
     ODD_GAUGE: [ODD_GAUGE, ['gauge']],
   }),
   ...rowsOf('src/gen5/disc.fixtures.ts', { STAGE: [STAGE, ['stage']] }),
+  ...rowsOf('src/gen5/jump.fixtures.ts', { SKIP: [SKIP, ['skip']] }),
   ...rowsOf('src/gen5/adapter.fixtures.ts', {
     ADAPTER_LAYOUT: [ADAPTER_LAYOUT, ['adapter']],
     ADAPTER_NUMBERS: [ADAPTER_NUMBERS, []],
@@ -171,30 +175,18 @@ export const COMPARED = [
   ...rowsOf('scripts/gen5-bw2-backgrounds.fixtures.ts', {
     BACKGROUND_INPUT: [backgroundNumbers(BACKGROUND_INPUT), ['entry', 'backgrounds']],
   }),
-  {
-    module: 'scripts/gen5-bw2-pkm.fixtures.ts',
-    name: 'PKM_INPUT',
-    value: pkmNumbers(PKM_INPUT),
-    path: ['pkm'],
-  },
-  {
-    module: 'scripts/gen5-bw2-battle.fixtures.ts',
-    name: 'BATTLE_SOURCES',
-    value: battleNumbers(BATTLE_SOURCES),
-    path: ['battle'],
-  },
-  {
-    module: 'scripts/gen5-bw2-font.fixtures.ts',
-    name: 'FONT_INPUT',
-    value: fontNumbers(FONT_INPUT),
-    path: ['font'],
-  },
-  {
-    module: 'scripts/gen5-bw2-text.fixtures.ts',
-    name: 'TEXT_INPUT',
-    value: textNumbers(TEXT_INPUT),
-    path: ['text'],
-  },
+  ...rowsOf('scripts/gen5-bw2-pkm.fixtures.ts', {
+    PKM_INPUT: [pkmNumbers(PKM_INPUT), ['pkm']],
+  }),
+  ...rowsOf('scripts/gen5-bw2-battle.fixtures.ts', {
+    BATTLE_SOURCES: [battleNumbers(BATTLE_SOURCES), ['battle']],
+  }),
+  ...rowsOf('scripts/gen5-bw2-font.fixtures.ts', {
+    FONT_INPUT: [fontNumbers(FONT_INPUT), ['font']],
+  }),
+  ...rowsOf('scripts/gen5-bw2-text.fixtures.ts', {
+    TEXT_INPUT: [textNumbers(TEXT_INPUT), ['text']],
+  }),
   {
     module: 'scripts/gen5-bw2-textbox.fixtures.ts',
     name: 'TEXT_BOX_INPUT',
@@ -224,6 +216,9 @@ export const COMPARED = [
   }),
   ...rowsOf('scripts/gen5-bw2-stage.fixtures.ts', {
     STAGE_INPUT: [stageNumbers(STAGE_INPUT), ['stage']],
+  }),
+  ...rowsOf('scripts/gen5-bw2-skip.fixtures.ts', {
+    SKIP_INPUT: [skipNumbers(SKIP_INPUT), ['skip']],
   }),
   ...rowsOf('scripts/gen5-bw2-flow.fixtures.ts', {
     FLOW_INPUT: [flowNumbers(FLOW_INPUT), ['flow']],

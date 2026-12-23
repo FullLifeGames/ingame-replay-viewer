@@ -109,7 +109,7 @@ export function dropReasonOf(line: LogLine, started: boolean): DropReason | unde
     return line.text === '' ? 'spacer' : 'room'
   }
   if (line.key === '|player|') {
-    if (started) return 'chat'
+    if (started) return 'rejoin'
     return isNamedPlayer(line.args) ? undefined : 'room'
   }
   if (isStateSingleTurn(line) || isStateDetailsChange(line)) {

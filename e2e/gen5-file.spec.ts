@@ -21,7 +21,7 @@ const FRAMES = process.env.LINK_FRAMES
 const SAVED = 'gen5ou-2718717830'
 const NEWER = 'gen9ou-2719598518'
 const LINKED = 'gen5randombattle-2732505880'
-const HELD = 'To watch another replay or the other side, reload the page.'
+const HELD = 'To watch another replay, reload the page.'
 const NO_REPLAY =
   'This file holds no Showdown replay. The viewer reads a replay saved with "Download replay", ' +
   "a saved replay page, a battle log, or a replay's JSON file."
@@ -269,7 +269,9 @@ test('holds the file field with a line on the way back, and takes no drop', asyn
   await pickDump(page)
   await expect(page.locator('#dump')).toBeDisabled()
   await expect(page.getByText(HELD)).toBeVisible()
-  for (const id of ['#replay', '#flip', '#replay-input', '#replay-load', '#replay-file']) {
+  // The button waits for the state at the park, which this page without a core never keeps.
+  await expect(page.locator('#flip')).toBeDisabled()
+  for (const id of ['#replay', '#replay-input', '#replay-load', '#replay-file']) {
     await expect(page.locator(id)).toBeDisabled()
     await expect(page.locator(id)).toHaveAttribute('aria-describedby', 'held-note')
   }
@@ -294,7 +296,8 @@ test('takes the line off and frees the controls when a start fails', async ({ pa
   await pickDump(page)
   await expect(status(page)).toHaveText(SAVE_REFUSED)
   await expect(page.getByText(HELD)).toBeHidden()
-  for (const id of ['#replay', '#flip', '#replay-input', '#replay-load', '#replay-file']) {
+  await expect(page.locator('#flip')).toBeEnabled()
+  for (const id of ['#replay', '#replay-input', '#replay-load', '#replay-file']) {
     await expect(page.locator(id)).toBeEnabled()
     await expect(page.locator(id)).not.toHaveAttribute('aria-describedby', 'held-note')
   }

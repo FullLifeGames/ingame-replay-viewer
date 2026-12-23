@@ -33,8 +33,11 @@ class FakeGame implements FrameGame {
   getState(): Uint8Array {
     return Uint8Array.of(1, 2, 3)
   }
-  loadState(): void {
-    this.onLoad(this.heap)
+  readonly FS = { writeFile: () => undefined, unlink: () => undefined }
+  readonly functions = {
+    loadState: (): void => {
+      this.onLoad(this.heap)
+    },
   }
   screenshot(): Promise<Uint8Array> {
     return Promise.resolve(Uint8Array.of(9))

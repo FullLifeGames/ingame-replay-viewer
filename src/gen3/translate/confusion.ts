@@ -3,7 +3,8 @@
 // A rampage's end plays it before "became confused due to fatigue!"
 // (`BattleScript_ConfusionAfterRampage`), each turn of the confusion after "is confused!" and its
 // `waitmessage B_WAIT_TIME_LONG` (`BattleScript_MoveUsedIsConfused`), before the self-hit or the
-// move. "became confused!" plays it too in the game; that line stays without it (a rest of #198).
+// move. "became confused!" plays it too, before its line
+// (`BattleScript_MoveEffectConfusion`, #228).
 // `scripts/gen3-confusion-anim.test.ts` holds both orders to the pinned tree.
 import { toID } from '@pkmn/dex'
 
@@ -43,6 +44,11 @@ export function fatigued(event: EventOf<'effectStart'>, ctx: Context) {
   const { who, line } = event
   if (!faintsInMove(who, line, ctx)) duck(who, line, ctx)
   return { text: fatigueConfused(ctx.mon(who)) }
+}
+
+/** Before "became confused!" the animation on a Pokémon that is still there for it (#228). */
+export function confused({ who, effect, line }: EventOf<'effectStart'>, ctx: Context): void {
+  if (isConfusion({ effect }) && !faintsInMove(who, line, ctx)) duck(who, line, ctx)
 }
 
 /**

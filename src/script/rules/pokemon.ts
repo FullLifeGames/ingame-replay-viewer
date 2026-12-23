@@ -78,19 +78,26 @@ function hpChange({ line, args: [, ident, hpStatus], kwArgs, battle }: RuleInput
 /**
  * The team member whose Wish came true; the log names it by its nickname. A Zoroark the log never
  * showed has its own name there while the disguise that used Wish stands in the team: that one is
- * the client's `wisher`. With neither, the heal names no wisher.
+ * `wished`, who used Wish at the healed position. With neither, the heal names no wisher.
  */
-function wisherOf(pokemon: Pokemon, name: string, at: number): PlacedRef | undefined {
-  const { side } = pokemon
-  const wisher = side.team.find((member) => member.name === name) ?? side.wisher
+function wisherOf(
+  pokemon: Pokemon,
+  name: string,
+  wished: Pokemon | undefined,
+  at: number,
+): PlacedRef | undefined {
+  const wisher = pokemon.side.team.find((member) => member.name === name) ?? wished
   return wisher ? refOfPokemon(wisher, at) : undefined
 }
 
 function heal(input: RuleInput<'|-heal|'>): ScriptEvent[] {
-  const { line, args, kwArgs, battle } = input
-  const wisher = kwArgs.wisher && wisherOf(pokemonOf(battle, args[1], line), kwArgs.wisher, line)
+  const { line, args, kwArgs, battle, before } = input
+  const change = hpChange(input)
+  const wished = before.wishers[change.who.side][placeOf(change.who)]
+  const wisher =
+    kwArgs.wisher && wisherOf(pokemonOf(battle, args[1], line), kwArgs.wisher, wished, line)
   const zEffect = zEffectOf(kwArgs)
-  return [{ kind: 'heal', ...hpChange(input), ...(wisher ? { wisher } : {}), ...zEffect }]
+  return [{ kind: 'heal', ...change, ...(wisher ? { wisher } : {}), ...zEffect }]
 }
 
 /**

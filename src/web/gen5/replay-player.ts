@@ -8,40 +8,54 @@
 // The hook, RAM, the status line, the build files and the timer come in as parameters.
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { Gen5Hook, ReplayProgress, RunPlan, RunReport } from '../../gen5/hook.ts'
-import { entryRun, playerAdapter, playRun } from '../../gen5/replay-run.ts'
+import { PARK } from '../../gen5/direct-takeover.ts'
+import { AT_TURN } from '../../gen5/jump-run.ts'
+import { HP_BEFORE } from '../../gen5/replay-plan.ts'
+import { againRun, entryRun, playerAdapter, playRun } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { Player } from '../../script/types.ts'
-import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
+import type { Cover } from './cover.ts'
 import type { DiscChoice } from './disc-option.ts'
+import { Follow } from './replay-follow.ts'
+import { Flip, type FlipHost, type Held } from './replay-flip.ts'
 import { type LoadedReplay, loadReplay } from './replay-load.ts'
+import { addressOf, blockIndex, type Loaded } from './replay-play.ts'
 import {
   endLine,
   entryFailedLine,
-  everyRefused,
   loadFailedLine,
   loadingLine,
+  noJumpLine,
   OUTSIDE_RUN,
-  playingLine,
-  SAVE_REFUSED,
   stoppedLine,
 } from './replay-words.ts'
+import { type JumpHost, type JumpPlace, TurnJumps } from './turn-jumps.ts'
 
 type BuildFiles = { numbers: Bw2Numbers; routine: RoutineBuild } | { problem: string }
 
 export interface PlayerDeps {
   hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
     onRunEnd: (listener: (report: RunReport) => void) => void
+    onMark: (listener: (name: string) => void) => void
   }
+  /** The near client of the battle that stands at the action menu, for jumps (#223). */
+  client: (numbers: Bw2Numbers, style: Loaded['replay']['style']) => number
+  /** The cover over the game while a jump is on its way (#223). */
+  cover: Cover
   read32: (address: number) => number
   say: (text: string) => void
   buildFiles: () => Promise<BuildFiles>
   /** Calls `tick` once a second until the returned function stops it. */
   repeat: (tick: () => void) => () => void
-  /** Hears the end line once, at the play's end, for the list beside the game. */
+  /** Hears the end line at the play's end, and an empty one when a jump takes it off (#223). */
   ended?: (line: string) => void
   /** Hears each change of the progress, for the panel beside the game (#220). */
   moved?: (progress: ReplayProgress) => void
-  /** The page's option for the disc of a film set, read at each start (#182). */
+  /** Hears that the state at the park is kept, so the side can change in the run (#223). */
+  parked?: () => void
+  /** The page shows the side `near` from now on (#223). */
+  turned?: (near: Player, loaded: LoadedReplay) => void
+  /** The page's option for the disc of a film set, read at each start and change of side (#182). */
   disc: () => DiscChoice
 }
 
@@ -52,54 +66,114 @@ export interface ReplayChoice {
   readonly load: () => Promise<unknown>
   /** The player a link asks to watch from, for this replay alone (#220). */
   readonly near?: Player
-}
-
-/** The address's `?every=`: undefined without one, the number of frames, or the refusal. */
-function everyOf(search: string): number | undefined | { problem: string } {
-  const value = new URLSearchParams(search).get('every')
-  if (value === null) return undefined
-  return /^[1-9]\d*$/.test(value) ? Number(value) : { problem: everyRefused(value) }
-}
-
-/** The address's frame count, or why a replay does not start from this address. */
-function addressOf(search: string): { every: number | undefined } | { problem: string } {
-  if (saveName(search) !== undefined || saveQueryProblem(search) !== undefined) {
-    return { problem: SAVE_REFUSED }
-  }
-  const every = everyOf(search)
-  return typeof every === 'object' ? every : { every }
-}
-
-/** What a play needs once the replay is loaded. */
-interface Loaded extends LoadedReplay {
-  choice: ReplayChoice
-  numbers: Bw2Numbers
-  every: number | undefined
-}
-
-/** The blocks begun at each step of the play, and each block by its name. */
-function blockIndex(plan: RunPlan, loaded: Loaded) {
-  const byName = new Map(loaded.replay.blocks.map((block) => [block.name, block]))
-  let begun = 0
-  const begunAt = plan.steps.map((step) => {
-    if (step.kind === 'write' && byName.has(step.name)) begun += 1
-    return begun
-  })
-  return { byName, begunAt }
+  /** The turn of the link the replay came by (#223), which may lie past the end. */
+  readonly turn?: number
 }
 
 class ReplayPlayer {
-  progress: ReplayProgress | undefined
-  private loaded: Loaded | undefined
-  private play: (RunPlan & ReturnType<typeof blockIndex>) | undefined
-  private stopTicks: (() => void) | undefined
+  private loaded: Held | undefined
+  /** The entry's run, whose part after the park plays the opening again. */
+  private entry: RunPlan | undefined
+  /** Where jumps write, read at the action menu. */
+  private place: JumpPlace | undefined
+  /** True while the opening plays again from the park. */
+  private replaying = false
   private readonly deps: PlayerDeps
+  readonly shown: Follow
+  readonly jumps: TurnJumps
+  readonly flip: Flip
 
   constructor(deps: PlayerDeps) {
     this.deps = deps
+    const { say, repeat, moved, hook: calls } = deps
+    const runReport = () => calls.runReport()
+    this.shown = new Follow({ runReport, say, repeat, moved }, () => this.loaded)
+    this.jumps = new TurnJumps(this.host())
+    this.flip = new Flip(this.flipHost())
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
     })
+    deps.hook.onMark((name) => {
+      if (name === PARK) this.parked()
+      if (name === AT_TURN) this.jumps.atTurn()
+      if (name === HP_BEFORE) this.stood()
+    })
+  }
+
+  private host(): JumpHost {
+    const { hook, say, cover, ended } = this.deps
+    return {
+      queueRun: (plan) => {
+        hook.queueRun(plan)
+      },
+      runStatus: () => hook.runReport().status,
+      say,
+      cover,
+      unend: () => ended?.(''),
+      loaded: () => this.loaded,
+      place: () => this.place,
+      progress: () => this.shown.progress,
+      update: (change) => {
+        this.shown.update(change)
+      },
+      quiet: () => {
+        this.shown.quiet()
+      },
+      follow: (play) => {
+        this.shown.play = play
+        this.shown.setPhase('play', play.base)
+      },
+      arrived: () => {
+        this.shown.follows()
+      },
+      again: () => this.again(),
+      shorten: () => {
+        this.queuePlay(1)
+      },
+    }
+  }
+
+  private parked(): void {
+    if (this.loaded === undefined) return
+    this.flip.park()
+    this.deps.parked?.()
+  }
+
+  /** The state at turn 1 is kept, for jumps and for a press back to this side. */
+  private stood(): void {
+    const { loaded, entry, place } = this
+    if (loaded === undefined) return
+    const { play } = this.shown
+    if (play && entry && place && !('problem' in place)) this.flip.keep({ loaded, entry, place })
+    this.jumps.stood(play?.opening === true)
+  }
+
+  private flipHost(): FlipHost {
+    const { cover, disc, say, turned } = this.deps
+    return {
+      loaded: () => this.loaded,
+      progress: () => this.shown.progress,
+      jumps: this.jumps,
+      cover,
+      disc,
+      say,
+      keepLine: () => {
+        this.shown.keepLine()
+      },
+      turned: (near, loaded) => turned?.(near, loaded),
+      take: ({ loaded, entry, place }, progress) => {
+        this.loaded = loaded
+        this.entry = entry
+        this.place = place
+        this.replaying = true
+        // The old side's run still goes until the next one is queued; it counts for no side.
+        this.shown.play = undefined
+        this.shown.report(progress)
+      },
+      enter: () => {
+        this.again()
+      },
+    }
   }
 
   /** True when the emulator may start: with the entry queued, or with a run from outside. */
@@ -109,7 +183,11 @@ class ReplayPlayer {
       this.deps.say(OUTSIDE_RUN)
       return true
     }
-    this.report({ phase: 'loading', replay: choice.id, near, turn: 0, block: 0, blocks: 0 })
+    this.jumps.reset()
+    this.flip.reset()
+    this.loaded = undefined
+    this.replaying = false
+    this.shown.report({ phase: 'loading', replay: choice.id, near, turn: 0, block: 0, blocks: 0 })
     if ('problem' in address) return this.stop(address.problem)
     const { every } = address
     this.deps.say(loadingLine(choice.label))
@@ -118,26 +196,28 @@ class ReplayPlayer {
     try {
       const replay = loadReplay(await choice.load(), files.numbers, near)
       const disc = this.deps.disc()
-      const entry = entryRun(replay.replay, files.numbers, files.routine, { disc })
-      this.deps.hook.queueRun(entry.plan)
-      this.loaded = { ...replay, choice, numbers: files.numbers, every }
+      this.entry = entryRun(replay.replay, files.numbers, files.routine, { disc }).plan
+      this.deps.hook.queueRun(this.entry)
+      const { numbers, routine } = files
+      this.loaded = { ...replay, choice, numbers, routine, every, near, disc }
     } catch (error) {
       return this.stop(loadFailedLine(choice.label, (error as Error).message))
     }
-    this.update({ phase: 'entry', blocks: this.loaded.replay.blocks.length })
+    this.shown.update({ phase: 'entry', blocks: this.loaded.replay.blocks.length })
     return true
   }
 
   /** Says why the replay stopped; false, so the emulator does not start for it. */
   private stop(failed: string): false {
-    this.stopTicks?.()
-    this.update({ phase: 'failed', failed })
+    this.jumps.drop()
+    this.shown.update({ phase: 'failed', failed })
     this.deps.say(failed)
     return false
   }
 
   private onRunEnd(report: RunReport): void {
-    const phase = this.progress?.phase
+    if (this.jumps.ended(report, this.shown.play)) return
+    const phase = this.shown.progress?.phase
     if (phase === 'entry') this.entryEnded(report)
     else if (phase === 'play') this.playEnded(report)
   }
@@ -150,50 +230,72 @@ class ReplayPlayer {
       return
     }
     try {
-      const adapter = playerAdapter(loaded.numbers, this.deps.read32)
-      const { every } = loaded
-      const plan = playRun(loaded.replay, loaded.numbers, { adapter, marks: report.marks, every })
-      this.play = { ...plan, ...blockIndex(plan, loaded) }
-      this.deps.hook.queueRun(plan)
+      this.place = this.placeOf(loaded)
+      this.queuePlay(this.jumps.wish)
     } catch (error) {
       this.stop(entryFailedLine((error as Error).message))
       return
     }
-    this.setPhase('play', 0)
-    this.stopTicks = this.deps.repeat(() => {
-      this.tick()
-    })
+    this.shown.setPhase('play', 0)
+    if (this.jumps.wish && 'problem' in this.place) this.playAll(this.place.problem)
+    // A wished turn keeps the line that names it until the jump arrives.
+    else if (!this.jumps.wish) this.shown.follows()
   }
 
-  /** Says the block in hand, from the step the play is at. */
-  private tick(): void {
-    const block = this.play?.begunAt[this.deps.hook.runReport().step] ?? 0
-    this.setPhase('play', block)
-    const { loaded, progress } = this
-    if (loaded && progress) this.deps.say(playingLine(loaded.choice.label, block, progress.blocks))
+  /** A turn wished where no jump works: its cover goes, and the line says why the whole replay
+   * plays. */
+  private playAll(problem: string): void {
+    this.jumps.drop()
+    this.shown.follows()
+    this.deps.say(noJumpLine(problem))
+    this.shown.keepLine()
   }
 
-  private report(progress: ReplayProgress): void {
-    this.progress = progress
-    this.deps.moved?.(progress)
+  /** The adapter and the near client at the action menu. A client that is not found stops the
+   * jumps, not the play. */
+  private placeOf({ numbers, replay }: Loaded): JumpPlace {
+    const adapter = playerAdapter(numbers, this.deps.read32)
+    try {
+      return { adapter, client: this.deps.client(numbers, replay.style) }
+    } catch (error) {
+      return { problem: (error as Error).message }
+    }
   }
 
-  private update(change: Partial<ReplayProgress>): void {
-    if (this.progress !== undefined) this.report({ ...this.progress, ...change })
+  /** Queues the play from the action menu: every block, or for a wished turn the opening alone,
+   * from whose kept state the jump goes on. */
+  private queuePlay(wish: number | undefined): void {
+    const { loaded, place } = this
+    if (loaded === undefined || place === undefined) return
+    const adapter = playerAdapter(loaded.numbers, this.deps.read32)
+    const turn = wish === 0 || 'problem' in place ? undefined : wish
+    const { marks } = this.deps.hook.runReport()
+    const { every } = loaded
+    const start = { adapter, marks, every, turn, now: this.replaying, side: loaded.near }
+    const plan = playRun(loaded.replay, loaded.numbers, start)
+    const opening = turn !== undefined
+    this.shown.play = { ...plan, ...blockIndex(plan, loaded), base: 0, opening }
+    this.deps.hook.queueRun(plan)
   }
 
-  /** The play's block in hand, with its turn: turn 1 while it waits for the first block. */
-  private setPhase(phase: ReplayProgress['phase'], block: number): void {
-    const turn = this.loaded?.turns[Math.max(block - 1, 0)] ?? 1
-    this.update({ phase, block, turn })
+  private again(): boolean {
+    const { entry } = this
+    if (entry === undefined) return false
+    this.replaying = true
+    this.deps.hook.queueRun(againRun(entry))
+    this.shown.update({ phase: 'entry', block: 0, turn: 0 })
+    return true
   }
 
   private playEnded(report: RunReport): void {
-    this.stopTicks?.()
-    const { loaded, play } = this
+    this.shown.quiet()
+    const { loaded } = this
+    const { play } = this.shown
     if (loaded === undefined || play === undefined) return
     if (report.status === 'done') {
-      this.setPhase('ended', loaded.replay.blocks.length)
+      // The opening alone ends at turn 1, where its mark starts the jump.
+      if (play.opening) return
+      this.shown.setPhase('ended', loaded.replay.blocks.length)
       const line = endLine(loaded.end)
       this.deps.say(line)
       this.deps.ended?.(line)
@@ -201,7 +303,7 @@ class ReplayPlayer {
     }
     const step = play.steps[report.step]
     const block = step !== undefined && 'name' in step ? play.byName.get(step.name) : undefined
-    this.setPhase('failed', play.begunAt[report.step] ?? 0)
+    this.shown.setPhase('failed', play.begunAt[report.step] ?? 0)
     this.stop(stoppedLine(block, String(report.failed)))
   }
 }
@@ -211,10 +313,26 @@ class ReplayPlayer {
 export function replayPlayer(deps: PlayerDeps): {
   start: (choice: ReplayChoice, search: string, near?: Player) => Promise<boolean>
   progress: () => ReplayProgress | undefined
+  /** A press of Go, or the turn the start was asked for; false for a turn past the end and
+   * before the replay is loaded (turn-jumps.ts). */
+  go: (turn: number) => boolean
+  /** Previous turn (-1) or Next turn (1); false while the steps rest. */
+  step: (by: 1 | -1) => boolean
+  /** "Watch from the other side" in the run (replay-flip.ts); nothing before the park's state
+   * is kept. */
+  flip: () => Promise<void>
+  /** The game runs: says where a press of the load goes. */
+  started: () => void
 } {
   const player = new ReplayPlayer(deps)
   return {
     start: (choice, search, near = 'p1') => player.start(choice, search, near),
-    progress: () => player.progress,
+    progress: () => player.shown.progress,
+    go: (turn) => player.jumps.go(turn),
+    step: (by) => player.jumps.step(by),
+    flip: () => player.flip.press(),
+    started: () => {
+      player.jumps.started()
+    },
   }
 }

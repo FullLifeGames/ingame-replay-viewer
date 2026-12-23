@@ -15,15 +15,19 @@
 // stream says when it ends, so it gets no duration.
 static const u16 sWeathers[] =
 {
-    [REPLAY_WEATHER_NONE] = B_WEATHER_NONE,
-    [REPLAY_WEATHER_RAIN] = B_WEATHER_RAIN_NORMAL,
-    [REPLAY_WEATHER_SUN]  = B_WEATHER_SUN_NORMAL,
-    [REPLAY_WEATHER_SAND] = B_WEATHER_SANDSTORM,
-    [REPLAY_WEATHER_HAIL] = B_WEATHER_HAIL,
-    [REPLAY_WEATHER_SNOW] = B_WEATHER_SNOW,
+    [REPLAY_WEATHER_NONE]         = B_WEATHER_NONE,
+    [REPLAY_WEATHER_RAIN]         = B_WEATHER_RAIN_NORMAL,
+    [REPLAY_WEATHER_SUN]          = B_WEATHER_SUN_NORMAL,
+    [REPLAY_WEATHER_SAND]         = B_WEATHER_SANDSTORM,
+    [REPLAY_WEATHER_HAIL]         = B_WEATHER_HAIL,
+    [REPLAY_WEATHER_SNOW]         = B_WEATHER_SNOW,
+    // The primal weathers (#227).
+    [REPLAY_WEATHER_HEAVY_RAIN]   = B_WEATHER_RAIN_PRIMAL,
+    [REPLAY_WEATHER_HARSH_SUN]    = B_WEATHER_SUN_PRIMAL,
+    [REPLAY_WEATHER_STRONG_WINDS] = B_WEATHER_STRONG_WINDS,
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sWeathers) == REPLAY_WEATHER_SNOW + 1, ReplayWeathersCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sWeathers) == REPLAY_WEATHER_STRONG_WINDS + 1, ReplayWeathersCoverTheFormat);
 
 // WEATHER: the battle's weather.
 bool32 Replay_OpWeather(const volatile u8 *operands, u32 step)

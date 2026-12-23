@@ -17,13 +17,8 @@ import type { ScriptEvent } from '../../script/events'
 import type { PokemonRef } from '../../script/types'
 import { mechanicGap } from '../fallbacks'
 import type { Anim, Volatile } from '../stream/instructions'
-import {
-  celebrated,
-  copiedStats,
-  effectActivated,
-  effectEnded,
-  effectStarted,
-} from '../text/phrases-effects'
+import { celebrated, copiedStats, effectActivated, effectStarted } from '../text/phrases-effects'
+import { effectEnded } from '../text/phrases-effect-ends'
 import { withdrawn } from '../text/phrases-field'
 import { itemEndedConfusion } from '../text/phrases-status'
 import {
@@ -32,7 +27,7 @@ import {
   singleTurn as lastsTheTurn,
 } from '../text/phrases-turn'
 import { abilityActivate } from './abilities'
-import { afterLine, fatigued } from './confusion'
+import { afterLine, confused, fatigued } from './confusion'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { isFutureMove } from './anim-turn'
 import { dynamaxEnd, dynamaxStart } from './dynamax'
@@ -46,6 +41,8 @@ import { bar } from './max-hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
 import { leadBlock } from './line-pause'
+import { LINE_WAITS, type LineWait } from './line-wait'
+import { windsActivate } from './primal-weather'
 import { synchronizes } from './synchronize'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
@@ -65,6 +62,11 @@ const SILENT_ENDS: ReadonlySet<string> = new Set(['yawn'])
  * (`scripts/gen3-text-sets.test.ts` reads that function).
  */
 const SILENT_ACTS: ReadonlySet<string> = new Set(['mimicry'])
+
+/** The ends whose script waits other than long after the line, by the effect's id (#228). */
+const END_WAITS: Partial<Readonly<Record<string, LineWait>>> = {
+  stockpile: LINE_WAITS.stockpileWoreOff,
+}
 
 const DESTINY_BOND = 'destinybond'
 const PERISH_ZERO = 'perish0'
@@ -117,6 +119,7 @@ function startLine(event: EventOf<'effectStart'>, ctx: Context): void {
   const { cause, detail } = event
   const mon = ctx.mon(who)
   const said = event.fatigue ? fatigued(event, ctx) : undefined
+  if (!event.fatigue) confused(event, ctx)
   ctx.print(line, said ?? effectStarted(mon, effect, { source, cause, detail }))
   if (toID(effect.name) === PERISH_ZERO) drain(who, line, ctx)
 }
@@ -130,7 +133,7 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
   }
   if (gasWaits(event, ctx) || dynamaxEnd(event, ctx) || skyDropInterrupted(event, ctx)) return
   if (!event.silent) {
-    ctx.print(line, endLine(event, ctx))
+    ctx.print(line, endLine(event, ctx), END_WAITS[toID(effect.name)])
     if (isFutureMove(effect.name)) futureHit(event, ctx)
   }
   if (volatile !== undefined) {
@@ -191,8 +194,8 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
 
 /**
  * Whether the activation said its own line, or none: one said ahead, one a lasting form change
- * says (#171), an item's, Mimicry's end, Pursuit's, Celebrate's, Gravity's, Synchronize's (#224)
- * and an ability's own.
+ * says (#171), an item's, Mimicry's end, Pursuit's, Celebrate's, Gravity's, Synchronize's (#224),
+ * the strong winds' (#227) and an ability's own.
  */
 const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
   ctx.playedAhead.has(event) ||
@@ -203,6 +206,7 @@ const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
   celebrates(event, ctx) ||
   gravityGrounds(event, ctx) ||
   synchronizes(event, ctx) ||
+  windsActivate(event, ctx) ||
   abilityActivate(event, ctx)
 
 /**

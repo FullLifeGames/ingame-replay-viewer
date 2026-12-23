@@ -7,11 +7,12 @@
 // only takes its bits. One rule is the game's compiler's own (MWCC, #97): a 64-bit scalar sits at
 // a multiple of 4, not of 8, as pokebw2's TimeSigSave and FestMissionConfig show by their padding
 // names and size comment. So is a second (#137): a typedef enum is a word, as MWCC gives an enum
-// an int. A typedef of a function pointer is a pointer, a typedef of a scalar is that scalar,
-// `const` changes nothing, and an array's length may be a define or an enum member of the source.
-// Members of any other shape (unions, anonymous structs, unknown types) throw, unless the layout
-// stops before them: a member's offset depends only on the members before it. One struct inside a
-// union is laid out by its body text alone (memberLayout, #109).
+// an int. A typedef of a function pointer is a pointer, as is one written as the member itself
+// (`BOOL (*mainProc)(...)`, #223), a typedef of a scalar is that scalar, `const` changes nothing,
+// and an array's length may be a define or an enum member of the source. Members of any other
+// shape (unions, anonymous structs, unknown types) throw, unless the layout stops before them: a
+// member's offset depends only on the members before it. One struct inside a union is laid out by
+// its body text alone (memberLayout, #109).
 import type { FieldLayout, StructLayout } from '../src/gen5/bw2-numbers.ts'
 import { closingBrace, defineValue, enumAround, literal, stripComments } from './gen5-bw2-c.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
@@ -40,6 +41,8 @@ interface Cursor {
 }
 
 const MEMBER = /^(?:const\s+)?(\w+)\s*(\*+)?\s*(\w+)\s*((?:\[[^\]]+\]\s*)*)(?::\s*(\d+))?$/
+/** A function pointer written as the member itself, `R (*name)(...)`; no array of them. */
+const FUNCTION_POINTER = /^(?:const\s+)?\w+\s*\**\s*\(\s*\*\s*(\w+)\s*\)\s*\([^()]*\)$/
 const UNNAMED_BITS = /^(\w+)\s*:\s*(\d+)$/
 
 /** The body of `struct name { ... }` or `typedef struct [tag] { ... } name;`. */
@@ -121,6 +124,9 @@ function lengthOf(code: string, dimensions: string): number {
   return counts.reduce((product, count) => product * count, 1)
 }
 
+/** The member as the reader places it: a function pointer as a plain pointer of its name. */
+const placeable = (member: string) => member.replace(FUNCTION_POINTER, 'void *$1')
+
 /** Places one member; returns its name, or '' for an unnamed bitfield. */
 function placeMember(cursor: Cursor, code: string, member: string): string {
   const unnamed = UNNAMED_BITS.exec(member)
@@ -149,7 +155,7 @@ const splitMembers = (body: string) =>
 const membersOf = (code: string, name: string) => splitMembers(structBody(code, name))
 
 function layoutOf(code: string, name: string, upTo?: string): StructLayout {
-  const members = membersOf(code, name)
+  const members = membersOf(code, name).map(placeable)
   if (upTo !== undefined && !members.some((member) => MEMBER.exec(member)?.[3] === upTo)) {
     throw bw2Error(`the struct ${name} has no member ${upTo}`)
   }
@@ -176,7 +182,7 @@ export function structLayout(source: string, name: string, upTo?: string): Struc
 /** The layout of a struct's body text `body` (the members between its braces), such as one
  * struct inside a union, which `structLayout` refuses; types and defines come from `source`. */
 export function memberLayout(source: string, body: string): StructLayout {
-  return placeAll(stripComments(source), splitMembers(stripComments(body)))
+  return placeAll(stripComments(source), splitMembers(stripComments(body)).map(placeable))
 }
 
 /** The layout of the struct `name`, up to and with `upTo` if given; throws naming the struct and

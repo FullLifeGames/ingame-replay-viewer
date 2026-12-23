@@ -1,4 +1,4 @@
-{"length":7048,"crc32":"2ca43ecc","background":"champion","trainers":{"near":{"name":"lxxznn","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Quamtam2099","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Urshifu"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Excadrill"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":598,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ferrothorn"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}],"far":[{"species":721,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Volcanion"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":598,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ferrothorn"},{"species":625,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Bisharp"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}]}}
+{"length":7147,"crc32":"d03c03c3","background":"champion","trainers":{"near":{"name":"lxxznn","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Quamtam2099","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Urshifu"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Excadrill"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":598,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Ferrothorn"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}],"far":[{"species":721,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Volcanion"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":598,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ferrothorn"},{"species":625,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Bisharp"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by Quamtam2099!"}
 {"line":39,"op":"print","text":"Quamtam2099 sent out Dragapult!"}
@@ -30,6 +30,7 @@
 {"line":56,"op":"terrain","terrain":"psychic"}
 {"line":56,"op":"pause","wait":"short","lead":1}
 {"line":56,"op":"ability","side":"near","ability":227,"show":true}
+{"line":56,"op":"pause","wait":"none","lead":2}
 {"line":56,"op":"print","text":"The battlefield got weird!"}
 {"line":56,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":56,"op":"ability","side":"near","ability":227,"show":false}
@@ -71,6 +72,7 @@
 {"line":87,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
 {"line":88,"op":"pause","wait":"short","lead":1}
 {"line":88,"op":"ability","side":"near","ability":45,"show":true}
+{"line":88,"op":"pause","wait":"none","lead":1}
 {"line":88,"op":"weather","weather":"sand"}
 {"line":88,"op":"printWait","wait":"none"}
 {"line":88,"op":"print","text":"A sandstorm kicked up!"}
@@ -82,6 +84,7 @@
 {"line":92,"op":"print","text":"Quamtam2099 sent out Landorus!"}
 {"line":92,"op":"switchIn","side":"far","slot":2,"hp":100,"status":"none"}
 {"line":93,"op":"ability","side":"far","ability":22,"show":true}
+{"line":93,"op":"pause","wait":"none","lead":2}
 {"line":94,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":94,"op":"print","text":"Tyranitar's Attack fell!"}
 {"line":93,"op":"ability","side":"far","ability":22,"show":false}
@@ -91,7 +94,8 @@
 {"line":96,"op":"hp","side":"far","hp":58}
 {"line":98,"op":"print","text":"The sandstorm is raging."}
 {"line":98,"op":"anim","side":"near","anim":"sandstormContinues"}
-{"line":99,"op":"itemPopUp","side":"far","item":472}
+{"line":99,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":99,"op":"pause","wait":"none","lead":0}
 {"line":99,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":99,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":99,"op":"hp","side":"far","hp":64}
@@ -110,7 +114,8 @@
 {"line":109,"op":"print","text":"Urshifu is buffeted by the sandstorm!"}
 {"line":109,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":109,"op":"hp","side":"near","hp":94}
-{"line":110,"op":"itemPopUp","side":"far","item":472}
+{"line":110,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":110,"op":"pause","wait":"none","lead":0}
 {"line":110,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":110,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":110,"op":"hp","side":"far","hp":70}
@@ -135,11 +140,13 @@
 {"line":124,"op":"hp","side":"near","hp":69}
 {"line":126,"op":"print","text":"The sandstorm is raging."}
 {"line":126,"op":"anim","side":"near","anim":"sandstormContinues"}
-{"line":127,"op":"itemPopUp","side":"far","item":472}
+{"line":127,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":127,"op":"pause","wait":"none","lead":0}
 {"line":127,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":127,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":127,"op":"hp","side":"far","hp":63}
-{"line":128,"op":"itemPopUp","side":"near","item":472}
+{"line":128,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":128,"op":"pause","wait":"none","lead":0}
 {"line":128,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":128,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":128,"op":"hp","side":"near","hp":75}
@@ -153,11 +160,13 @@
 {"line":136,"op":"print","text":"The opposing Landorus was seeded!"}
 {"line":138,"op":"print","text":"The sandstorm is raging."}
 {"line":138,"op":"anim","side":"near","anim":"sandstormContinues"}
-{"line":139,"op":"itemPopUp","side":"far","item":472}
+{"line":139,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":139,"op":"pause","wait":"none","lead":0}
 {"line":139,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":139,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":139,"op":"hp","side":"far","hp":69}
-{"line":140,"op":"itemPopUp","side":"near","item":472}
+{"line":140,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":140,"op":"pause","wait":"none","lead":0}
 {"line":140,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":140,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":140,"op":"hp","side":"near","hp":47}
@@ -175,6 +184,7 @@
 {"line":149,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":149,"op":"hp","side":"far","hp":89}
 {"line":150,"op":"ability","side":"far","ability":160,"show":true}
+{"line":150,"op":"pause","wait":"none","lead":2}
 {"line":150,"op":"hp","side":"near","hp":48}
 {"line":150,"op":"print","text":"Ferrothorn was hurt by the opposing Ferrothorn's Iron Barbs!"}
 {"line":150,"op":"ability","side":"far","ability":160,"show":false}
@@ -182,7 +192,8 @@
 {"line":151,"op":"item","side":"far","slot":3,"item":0}
 {"line":153,"op":"weather","weather":"none"}
 {"line":153,"op":"print","text":"The sandstorm subsided."}
-{"line":154,"op":"itemPopUp","side":"near","item":472}
+{"line":154,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":154,"op":"pause","wait":"none","lead":0}
 {"line":154,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":154,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":154,"op":"hp","side":"near","hp":54}
@@ -193,7 +204,8 @@
 {"line":161,"op":"print","text":"The opposing Ferrothorn used Stealth Rock!"}
 {"line":161,"op":"move","user":"far","target":"near","move":446,"animTurn":0}
 {"line":162,"op":"print","text":"Pointed stones float in the air on your side!"}
-{"line":164,"op":"itemPopUp","side":"near","item":472}
+{"line":164,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":164,"op":"pause","wait":"none","lead":0}
 {"line":164,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":164,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":164,"op":"hp","side":"near","hp":60}
@@ -207,6 +219,7 @@
 {"line":171,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":171,"op":"hp","side":"near","hp":26}
 {"line":172,"op":"ability","side":"near","ability":9,"show":true}
+{"line":172,"op":"pause","wait":"none","lead":2}
 {"line":172,"op":"anim","side":"far","anim":"statusPrz"}
 {"line":172,"op":"print","text":"The opposing Ferrothorn is paralyzed, so it may be unable to move!"}
 {"line":172,"op":"status","side":"far","slot":3,"status":"par"}
@@ -242,6 +255,7 @@
 {"line":197,"op":"print","text":"Pointed stones dug into Tyranitar!"}
 {"line":198,"op":"pause","wait":"short","lead":1}
 {"line":198,"op":"ability","side":"near","ability":45,"show":true}
+{"line":198,"op":"pause","wait":"none","lead":1}
 {"line":198,"op":"weather","weather":"sand"}
 {"line":198,"op":"printWait","wait":"none"}
 {"line":198,"op":"print","text":"A sandstorm kicked up!"}
@@ -260,6 +274,7 @@
 {"line":211,"op":"hp","side":"far","hp":0}
 {"line":211,"op":"print","text":"It's super effective!"}
 {"line":212,"op":"ability","side":"far","ability":160,"show":true}
+{"line":212,"op":"pause","wait":"none","lead":2}
 {"line":212,"op":"hp","side":"near","hp":76}
 {"line":212,"op":"print","text":"Tyranitar was hurt by the opposing Ferrothorn's Iron Barbs!"}
 {"line":212,"op":"ability","side":"far","ability":160,"show":false}
@@ -292,7 +307,8 @@
 {"line":233,"op":"print","text":"The opposing Volcanion is buffeted by the sandstorm!"}
 {"line":233,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":233,"op":"hp","side":"far","hp":70}
-{"line":234,"op":"itemPopUp","side":"near","item":472}
+{"line":234,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":234,"op":"pause","wait":"none","lead":0}
 {"line":234,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":234,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":234,"op":"hp","side":"near","hp":12}
@@ -324,14 +340,17 @@
 {"line":256,"op":"hp","side":"far","hp":44}
 {"line":256,"op":"print","text":"Pointed stones dug into the opposing Landorus!"}
 {"line":257,"op":"ability","side":"far","ability":22,"show":true}
+{"line":257,"op":"pause","wait":"none","lead":2}
 {"line":258,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":258,"op":"print","text":"Zapdos's Attack fell!"}
 {"line":257,"op":"ability","side":"far","ability":22,"show":false}
 {"line":259,"op":"print","text":"Zapdos used Volt Switch!"}
+{"line":260,"op":"pause","wait":"short","lead":0}
 {"line":260,"op":"print","text":"It doesn't affect the opposing Landorus…"}
 {"line":262,"op":"weather","weather":"none"}
 {"line":262,"op":"print","text":"The sandstorm subsided."}
-{"line":263,"op":"itemPopUp","side":"far","item":472}
+{"line":263,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":263,"op":"pause","wait":"none","lead":0}
 {"line":263,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":263,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":263,"op":"hp","side":"far","hp":50}
@@ -347,7 +366,8 @@
 {"line":273,"op":"print","text":"It's super effective!"}
 {"line":274,"op":"faint","side":"near"}
 {"line":274,"op":"print","text":"Zapdos fainted!"}
-{"line":276,"op":"itemPopUp","side":"far","item":472}
+{"line":276,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":276,"op":"pause","wait":"none","lead":0}
 {"line":276,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":276,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":276,"op":"hp","side":"far","hp":57}
@@ -392,6 +412,7 @@
 {"line":309,"op":"hp","side":"far","hp":44}
 {"line":309,"op":"print","text":"Pointed stones dug into the opposing Landorus!"}
 {"line":310,"op":"ability","side":"far","ability":22,"show":true}
+{"line":310,"op":"pause","wait":"none","lead":2}
 {"line":311,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":311,"op":"print","text":"Urshifu's Attack fell!"}
 {"line":310,"op":"ability","side":"far","ability":22,"show":false}
@@ -438,6 +459,7 @@
 {"line":344,"op":"print","text":"Pointed stones dug into Tyranitar!"}
 {"line":345,"op":"pause","wait":"short","lead":1}
 {"line":345,"op":"ability","side":"near","ability":45,"show":true}
+{"line":345,"op":"pause","wait":"none","lead":1}
 {"line":345,"op":"weather","weather":"sand"}
 {"line":345,"op":"printWait","wait":"none"}
 {"line":345,"op":"print","text":"A sandstorm kicked up!"}

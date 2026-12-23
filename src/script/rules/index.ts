@@ -30,6 +30,12 @@ export interface Before {
   readonly weather: WeatherName | undefined
   /** The player names the intro showed; a player line after the start changes none. */
   readonly players: Readonly<Partial<Record<Side, string>>>
+  /** Who used Wish last at each position, by place (`placeOf`). A Wish belongs to a position. */
+  readonly wishers: Readonly<Record<Side, readonly (Pokemon | undefined)[]>>
+  /** The side, the move and the user of the last move line. */
+  readonly mover:
+    | { readonly side: Side; readonly move: string; readonly pokemon: Pokemon | undefined }
+    | undefined
 }
 
 export interface RuleInput<K extends Protocol.BattleArgName> {

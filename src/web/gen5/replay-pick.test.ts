@@ -91,6 +91,13 @@ describe('replayPick', () => {
     expect([near(), page.near]).toEqual([NEAR_P2, 'p2'])
   })
 
+  it("keeps a link's turn over a change of side", async () => {
+    const { picker } = setup()
+    await picker.pick({ ...CHOICE, turn: 4 })
+    await picker.flip()
+    expect(picker.choice()?.turn).toBe(4)
+  })
+
   it('tells whether a pick shows, and which choice it holds', async () => {
     const { picker } = setup()
     expect(await picker.pick(CHOICE)).toBe(true)

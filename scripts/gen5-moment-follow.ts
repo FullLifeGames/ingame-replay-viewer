@@ -37,7 +37,7 @@ export const hook = (page: Page) => ({
 })
 
 /** Writes a mark's frame, and its state if the page kept one. */
-async function saveMark(page: Page, record: MarkRecord, label: string): Promise<void> {
+export async function saveMark(page: Page, record: MarkRecord, label: string): Promise<void> {
   const taken = await hook(page).takeMark(record.name)
   const base = `${label}-${record.name}`
   const saved = [`${base}.png`]

@@ -246,9 +246,10 @@ export const EFFECT_RULES = {
       },
     ],
   },
+  // `[fail]` marks an ability whose weather a primal weather keeps out.
   '|-ability|': {
     arity: 3,
-    reads: ['from', 'of'],
+    reads: ['from', 'of', 'fail'],
     build: ({ line, args: [, who, ability, detail], kwArgs, battle }) => [
       {
         kind: 'ability',
@@ -257,6 +258,7 @@ export const EFFECT_RULES = {
         ability,
         ...(detail ? { detail } : {}),
         ...causeOf(kwArgs, battle, line),
+        ...flagsOf(kwArgs, ['fail']),
       },
     ],
   },

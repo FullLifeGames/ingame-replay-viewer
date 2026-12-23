@@ -12,6 +12,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { blockTurns } from '../src/gen5/backend/block-turns.ts'
 import { type ReplayEnd, replayEnd } from '../src/gen5/backend/end.ts'
 import type { Gen5Fallback } from '../src/gen5/backend/fallbacks.ts'
 import { type PartyOrders, writeScript } from '../src/gen5/backend/moves.ts'
@@ -45,6 +46,8 @@ export interface ReplayTeam {
   fallbacks: readonly Gen5Fallback[]
   /** The Gen 5 replay with its blocks; the hand team has none. */
   replay: Gen5Replay | undefined
+  /** The turn of each of the replay's blocks, which a jump goes by (#223); none for the hand team. */
+  turns: readonly number[]
   /** The backend's party orders after each event of the replay, in replay order; none for the
    * hand team. */
   orders: readonly PartyOrders[]
@@ -87,6 +90,7 @@ export function replayTeam(choice: ReplayChoice, numbers: ReplayNumbers): Replay
     notes,
     fallbacks: replay.fallbacks,
     replay,
+    turns: blockTurns(script, replay.blocks),
     orders: writeScript(script, numbers).orders,
     lines: readLines(played).map((line) => line.text),
     end: replayEnd(script),

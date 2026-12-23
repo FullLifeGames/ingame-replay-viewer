@@ -149,3 +149,33 @@ describe('the last Pokémon to leave', () => {
     expect(lastOf(...lines)).toMatchObject([{ kind: 'statChange', stat: 'def', stages: 4 }])
   })
 })
+
+// A Wish belongs to a position: the log names only the wisher's nickname.
+describe('a Wish in a double', () => {
+  // Scene: a Zoroark the log never showed stands on the left as Tyranitar and wishes, then Zapdos
+  // wishes on the right. Blissey comes in on the left.
+  const BLISSEY = '|switch|p2a: Blissey|Blissey, F|50/100'
+  const wished = (place: string, name: string) =>
+    `|move|p2${place}: ${name}|Wish|p2${place}: ${name}`
+  const HEAL = '|-heal|p2a: Blissey|100/100|[from] move: Wish|[wisher] Zoroark'
+
+  it('names the one that used it at the healed position, also after a switch', () => {
+    const [heal] = lastOf(wished('a', 'Tyranitar'), wished('b', 'Zapdos'), BLISSEY, HEAL)
+
+    expect(heal).toMatchObject({ kind: 'heal', wisher: { side: 'far', index: 0 } })
+  })
+
+  it('is not taken over by a Wish that fails', () => {
+    const still = '|move|p2a: Blissey|Wish||[still]'
+    const [heal] = lastOf(wished('a', 'Tyranitar'), BLISSEY, still, HEAL)
+
+    expect(heal).toMatchObject({ kind: 'heal', wisher: { side: 'far', index: 0 } })
+  })
+
+  it('names none for a position nobody wished at', () => {
+    const [heal] = lastOf(wished('b', 'Zapdos'), BLISSEY, HEAL)
+
+    expect(heal).toMatchObject({ kind: 'heal' })
+    expect(heal).not.toHaveProperty('wisher')
+  })
+})

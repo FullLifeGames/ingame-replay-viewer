@@ -88,6 +88,10 @@ _Avoid_: multi-target move, area move
 How effective a hit was, as Champions writes it: tier 1 for twice or half the damage, tier 2 for four times or a quarter. Emerald prints "It's extremely effective!" or "It's mostly ineffective…" for tier 2. Other formats write no tier.
 _Avoid_: multiplier level
 
+**Primal weather**:
+One of the three weathers that last while a Pokémon with their ability is out: Primordial Sea's heavy rain, Desolate Land's extremely harsh sunlight and Delta Stream's strong winds. Another weather cannot take its place, a second primal weather can.
+_Avoid_: strong weather, permanent weather
+
 **Side condition**:
 An effect that lasts on one side of the field, such as Spikes or Reflect.
 _Avoid_: hazard (only some are), field effect
@@ -130,8 +134,12 @@ _Avoid_: pre-delay, line delay
 The frames a PAUSE waits past its wait before an ability pop-up opens. The game runs one battle script command a frame, so its pop-up opens after the pause's frames plus one frame for each command between the pause and `showabilitypopup`. The lead is that count of commands less one, since the next instruction starts on a frame of its own. A spec counts it from the pinned script.
 _Avoid_: delay, offset
 
+**Pop-up tail**:
+The frames the game's script still runs between a pop-up and the next thing it shows, one for each battle script command. The stream writes them as PAUSE none where its own instructions end earlier.
+_Avoid_: pop-up delay
+
 **Catch-up**:
-The instructions that open a battle at a turn, played out of sight and without sound before that turn starts. A jump to a turn swaps everything before the turn for them (`docs/jump.md`).
+What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`).
 _Avoid_: replay prefix, fast-forward; the fallback is another thing
 
 **Lasting form change**:
@@ -281,7 +289,7 @@ A replay whose format's generation is no newer than the target game's, so every 
 _Avoid_: native replay
 
 **Dropped line**:
-A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams. It also marks the open team sheets that some VGC replays log; the team list shows their sets. The reason `format` marks a line that a format writes for itself.
+A battle log line deliberately not shown in the game, such as chat or timer messages. Every line is either shown or a dropped line, never silently skipped. Each dropped line carries its reason; the reason `state` marks a line whose state a later line shows, such as the recharge turn that the next turn's "must recharge" line tells, or a one-turn state the game never shows, such as Roost's turn without the Flying type. The reason `preview` marks the Team Preview lines, since the intro's Poké Balls show each team and the viewer's team list names both teams. It also marks the open team sheets that some VGC replays log; the team list shows their sets. The reason `format` marks a line that a format writes for itself. The reason `rejoin` marks a player line after the start, which Showdown writes as someone rejoins or leaves.
 _Avoid_: ignored line, skipped event
 
 **Kind census**:
@@ -373,6 +381,14 @@ _Avoid_: pause (a control of the viewer)
 **Go**:
 The order block's word the page sets after the park writes. On it the routine switches both displays on, starts the track and hands over to the battle's proc.
 _Avoid_: start, trigger
+
+**Kept state**:
+A state of the emulator that the Gen 5 page holds in its memory, with a copy of main memory to check its load by: the parked game, and each side's start of turn 1. A jump or a change of side loads one (`src/web/gen5/kept-state.ts`).
+_Avoid_: savestate (those are files), checkpoint
+
+**Cover**:
+The picture, or the plain box with the turn, that lies over the Gen 5 game while a jump is on its way, without sound and without the speed cap (`src/web/gen5/cover.ts`).
+_Avoid_: overlay, loading screen
 
 **Sealed Pokémon**:
 A party Pokémon's bytes as Black 2 keeps them: checksummed, its blocks placed by its personality and ciphered. `sealPkm` makes one from the plain bytes, and `openPkm` gives them back.

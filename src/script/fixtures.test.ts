@@ -168,9 +168,10 @@ describe('formatOf', () => {
   )
 })
 
-/** The doubles replays by id: VGC battles of Gen 5 and Gen 9, and one of Champions. */
+/** The doubles replays by id: VGC battles of Gen 5, Gen 7 and Gen 9, and one of Champions. */
 const DOUBLES_IDS = [
   'gen5vgc2013-2715845058',
+  'gen7vgc2019ultraseries-1056095123',
   'gen9championsvgc2026regmcbo3-2724414270',
   'gen9vgc2026regf-2630713962',
   'gen9vgc2026regi-2630412269',
@@ -194,6 +195,13 @@ const SHEETS: Scene = ['an open team sheet of each side', /^\|showteam\|p1\|.*\n
 // a Pokémon at the right and Champions' tier 2 effectiveness.
 const OWN_SCENES: Readonly<Record<(typeof DOUBLES_IDS)[number], readonly Scene[]>> = {
   'gen5vgc2013-2715845058': [AT_AN_ALLY],
+  'gen7vgc2019ultraseries-1056095123': [
+    ['heavy rain', /^\|-weather\|PrimordialSea\|\[from\]/m],
+    ['harsh sunlight', /^\|-weather\|DesolateLand\|\[from\]/m],
+    ['strong winds', /^\|-weather\|DeltaStream\|\[from\]/m],
+    ['a move a primal weather stops', /^\|-fail\|.*\[from\] Desolate Land/m],
+    ['the end of a primal weather', /^\|-weather\|none\n\|switch\|/m],
+  ],
   'gen9championsvgc2026regmcbo3-2724414270': [
     SHEETS,
     ['a Mega Evolution at a right position', /^\|-mega\|p\db: /m],
@@ -206,13 +214,14 @@ const OWN_SCENES: Readonly<Record<(typeof DOUBLES_IDS)[number], readonly Scene[]
   ],
 }
 
-// Each is four of six at Team Preview. The Gen 5 one holds HP in 48ths, hail against rain and
-// spread moves that hit one Pokémon or none; the Gen 9 Reg F one holds Terastallization on both
-// sides and Red Card's drag. The Reg I one and the Champions one show both open team sheets, and a
-// Pokémon at the right Terastallizes in the first and Mega Evolves in the second (#168). They stand
-// in a folder of their own, because the Gen 5 page does not offer them.
+// Each is four of six at Team Preview. The Gen 7 one holds the three primal weathers (#227). The
+// Gen 5 one holds HP in 48ths, hail against rain and spread moves that hit one Pokémon or none; the
+// Gen 9 Reg F one holds Terastallization on both sides and Red Card's drag. The Reg I one and the
+// Champions one show both open team sheets, and a Pokémon at the right Terastallizes in the first
+// and Mega Evolves in the second (#168). They stand in a folder of their own, because the Gen 5
+// page does not offer them.
 describe('the doubles replays', () => {
-  it('are VGC battles of Gen 5 and Gen 9 and one of Champions', () => {
+  it('are VGC battles of Gen 5, 7 and 9 and one of Champions', () => {
     expect(DOUBLES_REPLAYS.map(({ id }) => id)).toEqual(DOUBLES_IDS)
   })
 

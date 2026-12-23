@@ -35,7 +35,7 @@ const SASH_ITEM = itemOf('Focus Sash').number
 
 /** What `BattleScript_HangedOnMsg` plays on `side` before its line: the pop-up, the hang-on. */
 const hangsOnBy = (side: 'far' | 'near', item = SASH_ITEM) => [
-  { op: 'itemPopUp', side, item },
+  { op: 'itemPopUp', side, item, flush: true },
   { op: 'anim', side, anim: 'hangedOn' },
 ]
 
@@ -99,7 +99,7 @@ describe('a berry that weakens a hit (#105, D8)', () => {
     const scene = sceneFrom(result, NEXT)
     const hit = scene.findIndex((step) => typeof step !== 'string' && step.op === 'hit')
     expect(scene.slice(hit - 3, hit)).toEqual([
-      { op: 'itemPopUp', side: 'far', item: itemOf('Chople Berry').number },
+      { op: 'itemPopUp', side: 'far', item: itemOf('Chople Berry').number, flush: false },
       { op: 'anim', side: 'far', anim: 'heldItemBerry' },
       ITEM_GONE,
     ])

@@ -1,0 +1,149 @@
+// The Gen 5 page's jump to a turn (#223), without the dump and without the emulator: the panel's
+// turn row, a link's turn in its field, a press before the game starts and the cover on the way to
+// a turn. The header is our own, and EmulatorJS's loader is blocked, or answered by a stand-in that
+// only reports the game's start, so no frame is drawn and no turn arrives. No state can be kept
+// without a core, so the browser's storage is compared for what a press writes. With JUMP_FRAMES
+// set to a folder, the spec writes the page there. The Gen 5 dev server serves the page; it needs
+// build/gen5/bw2.json and routine.json.
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { expect, type Page, test } from '@playwright/test'
+import type { ViteDevServer } from 'vite'
+
+import { startGen5Server } from '../scripts/gen5-serve.ts'
+import { fakeCore, pickDump } from './gen5-fake-core.ts'
+import { loadReplay, routeShowdown } from './showdown.ts'
+
+const FRAMES = process.env.JUMP_FRAMES
+/** A test replay of 20 turns. */
+const REPLAY = 'gen5ou-2718717830'
+
+let gen5: ViteDevServer
+let origin = ''
+const errors: string[] = []
+
+test.use({ viewport: { width: 1280, height: 800 } })
+
+test.beforeAll(async () => {
+  gen5 = await startGen5Server()
+  origin = gen5.resolvedUrls?.local[0] ?? ''
+})
+
+test.afterAll(async () => {
+  await gen5.close()
+})
+
+test.afterEach(() => {
+  expect(errors.splice(0)).toEqual([])
+})
+
+/** The page with no game: the loader is blocked unless `core` puts the stand-in in its place. */
+async function open(page: Page, core = false): Promise<void> {
+  page.on('pageerror', (error) => errors.push(error.message))
+  if (core) await fakeCore(page)
+  else await page.route('**/emulatorjs/data/loader.js', (route) => route.abort())
+  await routeShowdown(page, REPLAY)
+  await page.goto(origin)
+}
+
+const status = (page: Page) => page.getByRole('status').filter({ visible: true })
+const field = (page: Page) => page.getByRole('spinbutton', { name: 'Turn' })
+const go = (page: Page) => page.getByRole('button', { name: 'Go' })
+const previous = (page: Page) => page.getByRole('button', { name: 'Previous turn' })
+const next = (page: Page) => page.getByRole('button', { name: 'Next turn' })
+
+/** Everything the page could keep in the browser. The e2e compiles without the DOM types, so
+ * what runs in the page is text. */
+const stored = (page: Page) =>
+  page.evaluate<string>(`(async () => JSON.stringify({
+    local: Object.entries(localStorage),
+    session: Object.entries(sessionStorage),
+    databases: (await indexedDB.databases()).map((database) => database.name),
+    caches: await caches.keys(),
+  }))()`)
+
+async function shot(page: Page, name: string): Promise<void> {
+  if (FRAMES === undefined) return
+  mkdirSync(FRAMES, { recursive: true })
+  await page.screenshot({ path: join(FRAMES, `${name}.png`), fullPage: true })
+}
+
+test("rests the turn row until a replay is shown and takes a link's turn", async ({ page }) => {
+  await open(page)
+  // The panel is out of sight, and its row rests.
+  await expect(page.locator('#beside')).toBeHidden()
+  for (const id of ['#turn', '#go', '#previous-turn', '#next-turn']) {
+    await expect(page.locator(id)).toBeDisabled()
+  }
+
+  await page.locator('#replay').selectOption(REPLAY)
+  await expect(field(page)).toBeEnabled()
+  await expect(go(page)).toBeEnabled()
+  await expect(field(page)).toHaveValue('')
+  // The steps count from a turn on screen, and none stands before the start.
+  await expect(previous(page)).toBeDisabled()
+  await expect(next(page)).toBeDisabled()
+
+  await loadReplay(page, `${REPLAY}?turn=12`)
+  await expect(field(page)).toHaveValue('12')
+  await expect(status(page)).toHaveText(/It plays from turn 12\. Waiting for a dump\.$/)
+  await loadReplay(page, `${REPLAY}?turn=999`)
+  await expect(field(page)).toHaveValue('')
+  await expect(status(page)).toHaveText(
+    /It ends in turn 20, so it has no turn 999\. Waiting for a dump\.$/,
+  )
+})
+
+test('answers a press of Go before the dump', async ({ page }) => {
+  await open(page)
+  await page.locator('#replay').selectOption(REPLAY)
+  await field(page).fill('12')
+  await go(page).click()
+  await expect(status(page)).toHaveText(
+    /^Picked Gen 5 OU: .+, from turn 12\. Pick your dump to play it\.$/,
+  )
+  await expect(field(page)).toHaveValue('12')
+  await field(page).fill('999')
+  await field(page).press('Enter')
+  await expect(status(page)).toHaveText(
+    /^Gen 5 OU: .+ ends in turn 20, so it has no turn 999\. Pick your dump to play it from the beginning\.$/,
+  )
+})
+
+test("covers the game on the way to a link's turn, and takes a newer one", async ({ page }) => {
+  await open(page, true)
+  await loadReplay(page, `${REPLAY}?turn=12`)
+  await expect(field(page)).toHaveValue('12')
+  await expect(page.locator('#cover')).toBeHidden()
+  const before = await stored(page)
+
+  await pickDump(page)
+  await expect(status(page)).toHaveText(/^Running Gen 5 OU: .+ from turn 12\.$/)
+  // The core gives no picture, so the cover is plain and says where the game goes.
+  await expect(page.locator('#cover')).toBeVisible()
+  // Full screen shows EmulatorJS's element alone, so the cover lies in it and fills it.
+  await expect(page.locator('#game > #cover')).toBeVisible()
+  expect(await page.locator('#cover').boundingBox()).toEqual(
+    await page.locator('#game').boundingBox(),
+  )
+  await expect(page.locator('#cover-words')).toHaveText('Going to turn 12')
+  await expect(page.locator('#panel-turn')).toHaveText('Going to turn 12')
+  await expect(field(page)).toHaveValue('')
+  await expect(previous(page)).toBeDisabled()
+  await expect(next(page)).toBeDisabled()
+  // The other side waits for the state at the park, which no core keeps here.
+  await expect(page.locator('#flip')).toBeDisabled()
+  await shot(page, 'covered')
+
+  await field(page).fill('999')
+  await go(page).click()
+  await expect(status(page)).toHaveText(/ends in turn 20, so it has no turn 999\.$/)
+  await expect(page.locator('#cover-words')).toHaveText('Going to turn 12')
+  await field(page).fill('5')
+  await go(page).click()
+  await expect(page.locator('#cover-words')).toHaveText('Going to turn 5')
+  await expect(status(page)).toHaveText(/^Running Gen 5 OU: .+ from turn 5\.$/)
+  await expect(field(page)).toHaveValue('')
+  expect(await stored(page)).toBe(before)
+})

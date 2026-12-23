@@ -102,7 +102,8 @@ describe('the spike page', () => {
 
   // Scene: a test replay loads; its list of what Black 2 does not show stands beside the game
   // from 56rem up and under it on a phone (#111, lane plan D9). The log's lines that hold nothing to
-  // show stand under it in a part of their own, closed (#204). The panel heads the list (#220).
+  // show stand under it in a part of their own, closed (#204). The panel heads the list (#220), with the turn row in it
+  // (#223).
   it('holds the list after the game inside the stage, hidden until a replay loads', () => {
     const stage = /<div id="stage">(.*?)\n {4}<\/div>/s.exec(html)?.[1] ?? ''
     const game = stage.indexOf('<div id="game"></div>')
@@ -111,7 +112,8 @@ describe('the spike page', () => {
     expect(beside?.index).toBeGreaterThan(game)
     const ids = [...(beside?.[1] ?? '').matchAll(/id="([^"]+)"/g)].map((id) => id[1])
     const apart = ['', '-summary', '-counts', '-rows'].map((part) => `not-shown-apart${part}`)
-    const panel = ['', '-far', '-near', '-turn', '-stale'].map((part) => `panel${part}`)
+    const lines = ['', '-lines', '-far', '-near', '-turn', '-stale'].map((part) => `panel${part}`)
+    const panel = [...lines, 'turn-form', 'previous-turn', 'turn', 'go', 'next-turn']
     const list = ['replay-end', 'not-shown', 'not-shown-counts', 'not-shown-rows']
     expect(ids).toEqual([...panel, ...list, ...apart])
     expect(beside?.[1]).toContain('<details id="not-shown-apart" hidden>')

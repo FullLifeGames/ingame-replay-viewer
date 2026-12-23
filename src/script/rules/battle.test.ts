@@ -16,6 +16,8 @@ describe('the player rule', () => {
         boosts: { near: [], far: [] },
         weather: undefined,
         players: {},
+        wishers: { near: [], far: [] },
+        mover: undefined,
       },
     }
 

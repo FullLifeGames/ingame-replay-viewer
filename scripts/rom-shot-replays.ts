@@ -4,12 +4,13 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { REPO_DIR } from './rom-paths.ts'
+import { LOOKS, LOOKS_SINGLE } from './wasm-looks-name.ts'
 import { SEND_OUTS } from './wasm-sendouts-name.ts'
 
 export const HAND_MADE = 'hand-made'
 export const TWO_TURN = 'two-turn'
 /** The streams our own files write, by the names rom:shots and wasm:run take. */
-export const OWN_STREAMS: readonly string[] = [HAND_MADE, SEND_OUTS, TWO_TURN]
+export const OWN_STREAMS: readonly string[] = [HAND_MADE, SEND_OUTS, TWO_TURN, LOOKS, LOOKS_SINGLE]
 
 export const REPLAY_DIR = join(REPO_DIR, 'test', 'fixtures', 'replays')
 

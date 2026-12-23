@@ -4,7 +4,8 @@
 /**
  * Why a battle log line is a dropped line. `state` marks a line whose state the client keeps and
  * a later line shows (`-mustrecharge`: the next turn's `cant`), or a one-turn state the game never
- * shows (Roost's turn without the Flying type). `preview` marks a Team Preview line, for which the
+ * shows (Roost's turn without the Flying type). `rejoin` marks a player line after the start, which
+ * Showdown writes as someone rejoins or leaves. `preview` marks a Team Preview line, for which the
  * intro's balls show each team and the page lists both teams, or an open team sheet. `format` marks
  * a line a format writes for its own client (`|custom|`). `unknown` and `unsupported` mark lines the
  * battle script cannot show yet; no test replay may contain them, not even an `unsupported` line
@@ -14,6 +15,7 @@ export type DropReason =
   | 'spacer'
   | 'timestamp'
   | 'chat'
+  | 'rejoin'
   | 'timer'
   | 'rule'
   | 'metadata'

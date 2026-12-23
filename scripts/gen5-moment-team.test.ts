@@ -118,7 +118,7 @@ describe('momentTeam', () => {
   it('gives the hand team with the names given, the Youngster, the first background and no fallback', async () => {
     const team = await momentTeam({ from: 'hand', names: NAMES }, NUMBERS)
     const parties = teamParties(pkmFormat(NUMBERS), NAMES, NUMBERS.forms)
-    const none = { fallbacks: [], orders: [], lines: [] }
+    const none = { fallbacks: [], orders: [], lines: [], turns: [] }
     const fixed = { opponentClass: FALLBACK_CLASS, background: PLACES[0][0] }
     expect(team).toEqual({ ...parties, names: NAMES, ...fixed, ...none })
     expect(team.end).toBeUndefined()

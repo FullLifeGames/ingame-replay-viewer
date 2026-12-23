@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_anim.h"
 #include "battle_bg.h"
 #include "battle_environment.h"
 #include "decompress.h"
@@ -8,6 +9,7 @@
 #include "test/battle.h"
 #include "test/replay_test.h"
 #include "constants/battle.h"
+#include "constants/battle_anim.h"
 #include "constants/moves.h"
 #include "constants/species.h"
 
@@ -149,6 +151,32 @@ REPLAY_TEST("The fade after a terrain's end brings the replay's background back"
     {
         FORCE_MOVE_ANIM(FALSE);
         EXPECT(ShowsEnvironment(BATTLE_ENVIRONMENT_GRASS));
+    }
+}
+
+// Delta Stream's animation (#227) blends its picture in on BG1, the text box's neighbour, with the
+// sandstorm's tiles, so the background it plays over is the replay's before and after.
+REPLAY_TEST("The strong winds leave the replay's background as it was")
+{
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        ReplayStream_Background(REPLAY_BACKGROUND_DRAKE);
+        ReplayStream_Intro();
+        ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+        ReplayStream_Weather(REPLAY_WEATHER_STRONG_WINDS);
+        ReplayStream_Anim(REPLAY_SIDE_NEAR, REPLAY_ANIM_STRONG_WINDS);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE { ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_STRONG_WINDS, nearMon); }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT_GT(ReplayTest_FrameAtOpStart(5) - ReplayTest_FrameAtOpStart(4), 100);
+        EXPECT(ShowsEnvironment(BATTLE_ENVIRONMENT_DRAKE));
+        EXPECT_EQ(gBattle_BG1_X, 0);
+        EXPECT_EQ(gBattle_BG1_Y, 0);
     }
 }
 

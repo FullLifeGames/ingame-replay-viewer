@@ -88,8 +88,11 @@ interface Operands {
   volatile: OnSide & { readonly volatile: Volatile; readonly on: boolean }
   ability: OnSide & { readonly ability: number; readonly show: boolean }
   item: InParty & { readonly item: number }
-  /** The pop-up of the side's held item as it takes effect. */
-  itemPopUp: OnSide & { readonly item: number }
+  /**
+   * The pop-up of the side's held item as it takes effect. `flush` empties the text box first, as
+   * most scripts do; a Gem's pop-up opens over the line that stands (#228).
+   */
+  itemPopUp: OnSide & { readonly item: number; readonly flush: boolean }
   /** The end-of-turn animation of the move that traps the side's mon. */
   trapTurn: OnSide & { readonly move: number }
   /** The text box emptied, as a battle script's `flushtextbox`; no operands. */
@@ -284,6 +287,7 @@ export const LAYOUT: { readonly [K in FixedOp]: Fields<Operands[K]> } = {
   itemPopUp: [
     ['side', side],
     ['item', below(counts.ITEMS_COUNT)],
+    ['flush', 'bool'],
   ],
   trapTurn: [
     ['side', side],

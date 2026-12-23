@@ -2,11 +2,13 @@
 
 The viewer starts a replay at any of its turns (#217): the turn field with Go or Enter, Previous turn and Next turn, a link with `?turn=` or `?t=`, and "Watch from the other side", which keeps the turn. A turn of 0 is the beginning. A turn past the end gets a line that names the last turn, and the game plays on. The emulator page has no jump, because mGBA gives the page no way to read the turn.
 
+Black 2's page jumps too (#223). The sections up to "Black 2" are Emerald's.
+
 ## How it works
 
 The page builds a second instruction stream from the bytes of the whole replay's stream (`src/gen3/jump/`). Its trainers, parties and every instruction from turn N on are those of the whole stream. The instructions before turn N give way to a catch-up, which sets the state of the battle at that turn:
 
-- the intro, the held items, the maximum HP of each Pokémon whose maximum has changed, and the weather;
+- the intro, the held items, the maximum HP of each Pokémon whose maximum has changed, and the weather, a primal one too;
 - the Pokémon on the field, after the entries that benched Pokémon need for a Mega Evolution, a Terastallization or a lasting form change;
 - in a double, the numbers of the two positions that share a party slot, which happens with a disguised Zoroark beside the Pokémon it copies (`shared-slots.ts`);
 - statuses, the terrain, abilities, stat stages, copies by Transform, the Substitute and its doll, and a Pokémon hidden in the air or underground;
@@ -31,6 +33,7 @@ A disguised Zoroark plays by the party slot of the Pokémon it copies. Where the
 - A copy by Transform whose target has left takes the colours and the gender of the Pokémon that copies. A shiny Ditto stays shiny, a shiny target copied by another Ditto shows as not shiny, and a species with a picture per gender or a spot pattern of its own can look different.
 - A Pokémon that Terastallizes behind its Substitute leaves the doll white in the whole replay until its next move. The jump shows the doll in its own colours.
 - The battle music starts at another place, and an animation with random parts can look slightly different.
+- An ability's pop-up that the turn before leaves on screen. In `gen7vgc2019ultraseries-1056095123` the whole replay still shows Air Lock's at the first frame of turn 4, and the jump starts without it.
 - The low-HP beep can start again where a near Pokémon enters in the red, though the whole replay is past it.
 - The cry of a long Mega Evolution can outlast the wait of 128 frames. None did in the 108 turns below.
 - In `gen8randombattle-2720945002` at turns 12 and 13 the jump shows Carbink 1 pixel to the right of the whole replay, which an animation of turn 11 leaves there.
@@ -39,7 +42,7 @@ A disguised Zoroark plays by the party slot of the Pokémon it copies. Where the
 
 ## Comparing a jump with the whole replay
 
-`npm run wasm:jump -- <battle>[:<turn>,<turn>...]...` plays a battle whole in the WebAssembly build and then, in a fresh module for each turn, the stream that opens there (`scripts/wasm-jump.ts`). It needs the outputs of `npm run wasm:build`. A battle is the ID of a test replay, or one of four hand-made battles that hold what no test replay has at the start of a turn: `hand` and `hand-double`, and `hand-hp` and `hand-hp-double`, which have real HP and play on a floor other than the Frontier's. Without turns it takes every turn.
+`npm run wasm:jump -- <battle>[:<turn>,<turn>...]...` plays a battle whole in the WebAssembly build and then, in a fresh module for each turn, the stream that opens there (`scripts/wasm-jump.ts`). It needs the outputs of `npm run wasm:build`. A battle is the ID of a test replay, or one of six hand-made battles that hold what no test replay has at the start of a turn: `hand` and `hand-double`; `hand-hp` and `hand-hp-double`, which have real HP and play on a floor other than the Frontier's; and `looks` and `looks-single`, with strong winds and the lasting forms. Without turns it takes every turn.
 
 A turn passes when its first frame and the first frame of the next turn are equal to the pixel, when each instruction takes about as many frames, when the party's values that show are equal and when the catch-up leaves no cry or sound effect behind. The pictures of a turn that fails go to `build/wasm/jump/`, outside the repository.
 
@@ -49,6 +52,44 @@ The unit specs compare the state of the battle instead: `every-turn.test.ts` ope
 
 ## Measured times
 
-On the build machine, the comparison played 266 turns of four test replays and the four hand-made battles. At the turn's first frame and at the next turn's, 254 were equal and 12 had a known difference. In an earlier run of 108 turns, a jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
+On the build machine, the comparison played 266 turns of four test replays and the four hand-made battles. At the turn's first frame and at the next turn's, 254 were equal and 12 had a known difference. It then played 25 turns of the Gen 7 double with the primal weathers and of the two battles with the looks: 24 were equal and one had a known difference. In an earlier run of 108 turns, a jump reached its turn after 3.2 s at the median and after 5.2 s at worst, the module's start included.
 
 In the browser, turn 40 of `smogtours-gen3ou-994086` showed its first frame 2.0 s after the press. The last picture stayed until then, and the game wrote no sample.
+
+## Black 2
+
+The Gen 5 page has the turn row in the panel beside the game, and it reads a link's `?turn=` or `?t=` into the field. "Watch from the other side" keeps the turn during a run. Turn 0 plays the opening again, in sight. A turn past the end gets a line that names the last turn, and the game plays on.
+
+### How it works
+
+The page keeps states of the emulator in its memory. It takes one once the direct entry has Black 2 parked with no battle set up, and one when turn 1 starts. A jump loads the state of turn 1 and plays a catch-up:
+
+- Black 2 plays recorded battles and can skip ahead in them. The page switches the player's battle client to that skip by writing into the game's memory, after checking that the client runs its normal procedure. The game itself is unmodified (ADR 0007).
+- The catch-up is the replay's own server commands before turn N that change the battle's state, in their order, and the displays of the Pokémon and dolls that still stand at turn N (`src/gen5/backend/jump.ts`). The displays of stays that ended are left out. Turn 1 needs no catch-up.
+- The last block hides the message window and switches the skip off. The page waits 10 frames, since the first frames after a load still show the old scene or a black one, and then plays the replay's own blocks from turn N.
+
+While the jump runs, the page lays the last picture over the game, or a plain cover that says "Going to turn N" when the core gives no picture in half a second. The game plays without sound and without the speed cap, and both come back as they were when the cover goes. A jump lets a game that EmulatorJS's pause stopped run on. A newer press while a jump is on its way takes its place, and Previous turn and Next turn count from the turn it goes to. Before turn 1 has stood, the press waits under the cover until it has. A link's turn does the same from the start of the game, after EmulatorJS's loading bar. A jump that fails takes the cover away and says at which block it stopped, and the state stays for another try. The cover lies in the emulator's own element, which full screen shows.
+
+Where the page does not find the battle client in the game's memory, it jumps nowhere: a wished turn gives way to the whole replay, and the line says why. After a replay that stopped before turn 1, the turn row rests.
+
+### Changing the side
+
+A first press of "Watch from the other side" builds the replay from the other player's side, loads the parked state and plays that side's opening under the cover, then jumps to the turn the run was in or was going to. From then on the page holds the state of turn 1 for both sides, and a press back to a side that has stood is a jump. Before turn 1 has stood, the other side's opening plays in sight.
+
+A state is 7 MB, and the page keeps a copy of the game's 4 MB of main memory beside it, by which it checks each load. So each side that has stood costs about 11 MB of the visitor's memory, and so does the parked state. None of it goes into the browser's storage, and it goes with the page.
+
+### What does not come back, or looks different
+
+- The text box is empty on arrival, until the turn's first line.
+- The Pokémon start their idle movement anew, and the music starts from another place.
+- The clock at the edge of the lower screen counts emulated frames, so it shows an earlier time than in the whole replay.
+
+In a trial run, at four turns of a Gen 5 OU replay, the Pokémon, the party slots, the field and the start of the battle client's memory equalled the whole replay's, and the HP boxes were equal to the pixel.
+
+### `scripts/gen5-jump.ts`
+
+`GEN5_DUMP=<path> node scripts/gen5-jump.ts --replay <id> --turns <n,…> [--play 2] [--near p1|p2] [--minutes 30]` jumps to each turn of a test replay in turn, from power-on, and plays `--play` blocks after each arrival. At each arrival and after each block it holds both parties' order and HP to the replay's, and it checks each load of the state against the copy kept with it. It exits 1 on a difference or on a run that fails. `--settle <frames>` changes the wait of every jump and pictures a jump to turn 1 while it waits. Pictures go under `build/gen5/frames/`, outside the repository. The script plays no change of side.
+
+### Measured times
+
+On the build machine, a jump took about 1 to 6 s. In the trial run, the jump to turn 126 of `smogtours-gen3ou-994176`, the longest replay tried, took 156 frames and 8 s. The first change of side took about 48 s in a single and 80 to 89 s in a double, through the other side's opening under the cover. In a single, each later change took 3 to 4 s, and 0.8 s at turn 1. A turn typed before the dump's pick stood 95 s after it.

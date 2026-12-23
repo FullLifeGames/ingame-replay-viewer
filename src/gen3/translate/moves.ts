@@ -24,22 +24,13 @@
 import { Dex } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
-import type { PlacedRef, PokemonRef } from '../../script/types'
+import type { PlacedRef } from '../../script/types'
 import { animGap } from '../fallbacks'
 import type { Instruction } from '../stream/instructions'
 import { chargeTurnOf } from '../tables/charge'
 import { moveOf, typeOf } from '../tables/lookup'
 import { chargeLine } from '../text/phrases-charge'
-import {
-  critical,
-  effective,
-  failed,
-  immune,
-  missed,
-  noTarget as noTargetLeft,
-  oneHitKo,
-  usedMove,
-} from '../text/phrases'
+import { critical, effective, oneHitKo, usedMove } from '../text/phrases'
 import type { BattlerPosition } from '../stream/format'
 import { namedPosition } from './active'
 import { type Context, type EventOf, sameMon } from './context'
@@ -51,6 +42,7 @@ import { sayAhead } from './effects'
 import { playGemsAhead } from './gems'
 import { leadsIntoForm } from './lasting-forms'
 import { eventsOfMove, moveInHand } from './move-events'
+import { sayWindsAhead } from './primal-weather'
 import { proteanBeforeMove } from './protean'
 import { playInOrder } from './spread'
 import { asShown } from './synchronize'
@@ -197,6 +189,7 @@ function animate(
   sayFlung(event.user, events, ctx)
   sayAhead(events, ctx)
   if (!ctx.spreads.has(event)) playGemsAhead(event.user, events, ctx)
+  sayWindsAhead(events, ctx)
   showBeforeMove(event, animTurn, ctx)
   return playMove({ ...event, ...animatedMove(event, ctx) }, aimOf(event, ctx), animTurn, ctx)
 }
@@ -242,37 +235,9 @@ export function playMove(
   return played
 }
 
-/**
- * Gen 1 and 2 log a miss with no target (`|-miss|<user>`) right after the move, which names
- * one: the miss takes the move's target, so the game's "avoided" line fits.
- */
-function targetOfMiss({ user, target }: EventOf<'miss'>, ctx: Context): PokemonRef | undefined {
-  if (target !== undefined) return target
-  const before = ctx.near(-1)
-  return before?.kind === 'move' && sameMon(before.user, user) ? before.target : undefined
-}
-
-export function miss(event: EventOf<'miss'>, ctx: Context): void {
-  const target = targetOfMiss(event, ctx)
-  ctx.print(event.line, missed(ctx.mon(event.user), target && ctx.mon(target)))
-}
-
-export function immunity({ who, effect, line }: EventOf<'immune'>, ctx: Context): void {
-  ctx.print(line, immune(ctx.mon(who), effect))
-}
-
-export function failure({ who, effect, weak, line }: EventOf<'fail'>, ctx: Context): void {
-  ctx.print(line, failed(ctx.mon(who), effect, weak))
-}
-
 /** After the hit that knocked its target out: the move's result line. */
 export function ohko({ line }: EventOf<'ohko'>, ctx: Context): void {
   ctx.print(line, oneHitKo())
-}
-
-/** The move said its "used" line and played no animation (`[notarget]`); now it fails. */
-export function noTarget({ line }: EventOf<'noTarget'>, ctx: Context): void {
-  ctx.print(line, noTargetLeft())
 }
 
 /** A critical hit that no hit took in. */

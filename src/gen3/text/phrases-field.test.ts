@@ -11,7 +11,6 @@ import {
   simulatorMessage,
   terrainText,
   tie,
-  weatherText,
   withdrawn,
   won,
 } from './phrases-field'
@@ -63,39 +62,6 @@ describe('intro and switches (P1)', () => {
     const { event, mon } = sceneOf('switchIn', '|drag|p2a: Skarmory|Skarmory|100/100')
     expect(event.dragged).toBe(true)
     expect(draggedOut(mon(event.who))).toBe('The opposing Skarmory was dragged out!')
-  })
-})
-
-describe('weather (P1)', () => {
-  it.each([
-    ['|-weather|RainDance', 'It started to rain!'],
-    [
-      '|-weather|Sandstorm|[from] ability: Sand Stream|[of] p2a: Tyranitar',
-      'A sandstorm kicked up!',
-    ],
-    ['|-weather|SunnyDay', 'The sunlight turned harsh!'],
-    ['|-weather|Hail', 'It started to hail!'],
-    ['|-weather|RainDance\n|-weather|RainDance|[upkeep]', 'Rain continues to fall.'],
-    ['|-weather|Sandstorm\n|-weather|Sandstorm|[upkeep]', 'The sandstorm is raging.'],
-    ['|-weather|SunnyDay\n|-weather|SunnyDay|[upkeep]', 'The sunlight is strong.'],
-    ['|-weather|Hail\n|-weather|Hail|[upkeep]', 'The hail is crashing down.'],
-    ['|-weather|RainDance\n|-weather|none', 'The rain stopped.'],
-    ['|-weather|Sandstorm\n|-weather|none', 'The sandstorm subsided.'],
-    ['|-weather|SunnyDay\n|-weather|none', 'The sunlight faded.'],
-    ['|-weather|Hail\n|-weather|none', 'The hail stopped.'],
-    ['|-weather|Snowscape', 'It started to snow!'],
-    ['|-weather|Snowscape\n|-weather|Snowscape|[upkeep]', 'Snow continues to fall.'],
-    ['|-weather|Snowscape\n|-weather|none', 'The snow stopped.'],
-  ])('words %j', (lines, text) => {
-    const { last } = sceneOf('weather', ...lines.split('\n'))
-    expect(weatherText(last.weather, last.phase)).toEqual({ text })
-  })
-
-  it('gives a weather without a Gen 3 message our wording and a fallback', () => {
-    expect(weatherText('Heavy Rain', 'start')).toEqual({
-      text: 'The weather changed to Heavy\u00a0Rain!',
-      fallback: { kind: 'phrase', detail: phraseDetail('Heavy Rain at its start') },
-    })
   })
 })
 

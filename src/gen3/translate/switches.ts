@@ -5,7 +5,8 @@
 // a multi-hit move's last hit knocks out hears the move's last lines after its own. Illusion's end
 // puts the real Pokémon in place without a word; the `-end` after it says the game's line. Neutralizing
 // Gas's end comes after the withdraw and before the faint (`gas.ts`); a Dynamax's end comes after
-// "come back!", before the withdraw, and before the faint (`dynamax.ts`).
+// "come back!", before the withdraw, and before the faint (`dynamax.ts`). A primal weather's end
+// comes after the withdraw (`primal-weather.ts`).
 import { fainted } from '../text/phrases'
 import { draggedOut, sentOut, withdrawn } from '../text/phrases-field'
 import type { PokemonRef } from '../../script/types'
@@ -17,6 +18,7 @@ import { afterFaint } from './hits'
 import { ejectedBefore } from './items'
 import { endIntro, isLead } from './intro'
 import { bringIn, giveSlotBack, newMax } from './max-hp'
+import { primalOverOnSwitch } from './primal-weather'
 
 type SwitchInEvent = EventOf<'switchIn'>
 
@@ -68,6 +70,7 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
   ctx.emit(line, { op: 'withdraw', side })
   giveSlotBack(side, line, ctx)
   gasOverOnSwitch(replaces, ctx)
+  primalOverOnSwitch(ctx)
 }
 
 /** Whether `who` went back before its switch: a Pursuit's line, or its item's (`ejectedBefore`). */

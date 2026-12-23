@@ -65,6 +65,8 @@ export const OUR_PARTS: OurParts = {
       'backend/live-spread.ts noSpread who',
     ],
   "a replay's version, and the pokebw2 commit a replay or the numbers are of": [
+    'jump-run.ts jumpRun numbers.pokebw2.commit',
+    'replay-run.ts playRun setup.pin',
     'replay-plan.ts checkReplay String(GEN5_REPLAY_VERSION)',
     'replay-plan.ts checkReplay String(replay.version)',
     'replay-plan.ts checkReplay replay.pin',
@@ -85,6 +87,9 @@ export const OUR_PARTS: OurParts = {
     'server-cmd.ts packFormatted String(i)',
     'server-cmd.ts packMessage String(i)',
     'server-cmd.ts putValue String(field.arg)',
+  ],
+  'the turn that a jump was asked for, a count of the log': [
+    'backend/jump.ts firstBlockOf String(turn)',
   ],
   'the HP of a Pokémon in the battle': [
     'moment.ts checkHp String(after)',
@@ -117,6 +122,12 @@ export const OUR_PARTS: OurParts = {
   ],
   "a server command's or its format's name": [
     'backend/blocks.ts bytesOf command.command',
+    'backend/jump.ts waits command',
+    'backend/jump.ts catchUp command.command',
+    'backend/jump-client-testing.ts follow command.command',
+    'backend/jump-view-testing.ts add by',
+    'backend/jump-view-testing.ts take by',
+    'backend/jump-view-testing.ts set by',
     'menu.ts openMenu command',
     'server-cmd.ts packCommands entry.command',
     'server-cmd.ts packCommands table.commandFormats[entry.command]',

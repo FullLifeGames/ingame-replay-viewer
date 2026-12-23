@@ -1,4 +1,4 @@
-// The instruction stream, version 15 (plan §2): the numbers both sides of the seam share. The C
+// The instruction stream, version 16 (plan §2): the numbers both sides of the seam share. The C
 // side is rom/gen3/include/replay_stream.h; format.test.ts holds the two equal, name by name
 // (`OP.sendOut` is REPLAY_OP_SEND_OUT). The stream is little-endian; it starts with its version.
 //
@@ -33,7 +33,7 @@ import type { Side } from '../../script/types'
 
 /** The stream header's values and where the team tables and the instructions start. */
 export const STREAM = {
-  version: 15,
+  version: 16,
   headerSize: 0x14,
   sideCount: 2,
   partySize: 6,
@@ -152,7 +152,7 @@ export const OP_SIZE = {
   volatile: 3,
   ability: 4,
   item: 4,
-  itemPopUp: 3,
+  itemPopUp: 4,
   trapTurn: 3,
   flushTextBox: 0,
   formChange: 5,
@@ -268,7 +268,22 @@ export const STATUS = {
   tox: 6,
 } as const satisfies Record<StatusName | 'none', number>
 
-export const WEATHER = { none: 0, rain: 1, sun: 2, sand: 3, hail: 4, snow: 5 } as const
+/**
+ * The weathers; the ROM's table maps each to a `B_WEATHER_*`. The last three are the primal ones
+ * (#227), which last while a Pokémon with their ability is out: Primordial Sea's heavy rain,
+ * Desolate Land's harsh sunlight and Delta Stream's strong winds.
+ */
+export const WEATHER = {
+  none: 0,
+  rain: 1,
+  sun: 2,
+  sand: 3,
+  hail: 4,
+  snow: 5,
+  heavyRain: 6,
+  harshSun: 7,
+  strongWinds: 8,
+} as const
 
 /**
  * The terrain whose background the game keeps while it lasts (#146); the ROM's table maps each to
@@ -319,6 +334,7 @@ export const ANIM = {
   infatuation: 21,
   confusion: 22,
   protectedItself: 23,
+  strongWinds: 24,
 } as const
 
 /**
@@ -354,9 +370,9 @@ export const PAUSE = { leadMax: 3 } as const
  * The masks of the order rules, as bits by OP and ANIM number: the ops whose operands name
  * positions with a battler out (WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY,
  * ITEM_POP_UP, TRAP_TURN, FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX, DYNAMAX_END,
- * ILLUSION_OFF), and the anims that need none: the five weathers' and the background fade.
+ * ILLUSION_OFF), and the anims that need none: the six weathers' and the background fade.
  * order.test.ts holds each mask equal to the OR of those names, read unsigned as the C masks are.
  * ILLUSION_OFF, op 0x1f, takes the last of the 32 bits. An op from 0x20 on is free by rule, and
  * both sides read a bit below 32 alone (#146, D6).
  */
-export const ORDER = { onFieldOps: 0xb6edb7a0, freeAnims: 0x1400f0 } as const
+export const ORDER = { onFieldOps: 0xb6edb7a0, freeAnims: 0x11400f0 } as const
