@@ -15,13 +15,21 @@ vi.mock('./gen5-page.ts', () => ({ log: (line: string) => lines.push(line), logS
 
 const STOPPED = 'Black 2 stopped following this battle. Reason: step 18 did not hold.'
 
-/** A Gen 5 page at `phase` with `status` above the game, a secure context or not. */
-function page(phase: string, secure = false) {
+/** A Gen 5 page at `phase` with `status` above the game, a secure context or not, whose game plays
+ * `pace` frames between two looks. */
+function page(phase: string, secure = false, pace = 0) {
   const listeners = new Map<string, (value: unknown) => void>()
+  let frame = 900
+  const answer = (what: unknown) => {
+    if (what === 'isSecureContext') return secure
+    if (!String(what).includes('.frames()')) return { phase }
+    frame += pace
+    return frame
+  }
   const fake = {
     on: (event: string, listener: (value: unknown) => void) => listeners.set(event, listener),
-    // The run asks for the secure context by name and for the progress by function.
-    evaluate: (what: unknown) => Promise.resolve(what === 'isSecureContext' ? secure : { phase }),
+    // The run asks for the secure context by name, for the progress and the frames by function.
+    evaluate: (what: unknown) => Promise.resolve(answer(what)),
     locator: () => ({ textContent: () => Promise.resolve(STOPPED) }),
   }
   return { fake: fake as unknown as Page, listeners }
@@ -72,15 +80,23 @@ describe('a page that throws', () => {
 })
 
 // Scene: the page stops following the battle in the opening. Black 2 would play on by itself, so
-// the run fails and repeats the page's own sentence (#185).
+// the run fails, repeats the page's own sentence and looks whether the game stands still (#185).
 describe('a page that stopped', () => {
   it('fails the run with the page’s sentence in the summary', async () => {
     const { fake } = page('stopped')
     const run = ctx(fake, ALL)
-    await endFaults(run, [])
+    await endFaults(run, [], 0)
+    expect(lines).toContain('the game stands still since the page stopped')
+    expect(run.misses).toEqual([`the page stopped: "${STOPPED}"`])
     lines.length = 0
     expect(summary(run, { wanted: ALL, errors: [] })).toBe(1)
     expect(lines).toContain(`the page stopped: "${STOPPED}"`)
+  })
+
+  it('names a game that plays on after the stop', async () => {
+    const run = ctx(page('stopped', false, 30).fake, ALL)
+    await endFaults(run, [], 0)
+    expect(run.misses).toContain('the game played 30 frames after the page stopped')
   })
 })
 

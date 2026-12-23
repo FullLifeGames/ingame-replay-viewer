@@ -7,7 +7,7 @@ import { playedOnLine } from './gen5-live-controls.ts'
 import { livePage } from './gen5-live-page.ts'
 import { type PracticeCtx, within } from './gen5-live-practice-steps.ts'
 import { chanceLine } from './gen5-live-practice-watch.ts'
-import { miss } from './gen5-live-waits.ts'
+import { framesIn, miss } from './gen5-live-waits.ts'
 import { log } from './gen5-page.ts'
 import { isLocalRequest, RequestLog } from './gen5-requests.ts'
 
@@ -65,14 +65,28 @@ async function stoppedSentence(p: Page): Promise<string | undefined> {
   return (await p.locator('#status').textContent()) ?? ''
 }
 
-/** Counts as misses what the page threw, and a page that stopped following the battle. */
-export async function endFaults(ctx: PracticeCtx, errors: readonly string[]): Promise<void> {
+/** Counts as misses a page that stopped following the battle, and its game when that plays on. */
+async function stopFaults(ctx: PracticeCtx, haltedMs: number | undefined): Promise<void> {
+  if (ctx.stopped === undefined) return
+  miss(ctx, `the page stopped: "${ctx.stopped}"`)
+  const frames = await framesIn(ctx.p, haltedMs)
+  if (frames > 0) miss(ctx, `the game played ${String(frames)} frames after the page stopped`)
+  else log('the game stands still since the page stopped')
+}
+
+/** Counts as misses what the page threw, and a page that stopped following the battle. `haltedMs`
+ * is how long the look at a stopped page's game takes. */
+export async function endFaults(
+  ctx: PracticeCtx,
+  errors: readonly string[],
+  haltedMs?: number,
+): Promise<void> {
   const look = within(stoppedSentence(ctx.p), LOOK_LIMIT_MS, 'the look for a stop')
   ctx.stopped = await look.catch((error: unknown) => {
     log(String(error))
     return undefined
   })
-  if (ctx.stopped !== undefined) miss(ctx, `the page stopped: "${ctx.stopped}"`)
+  await stopFaults(ctx, haltedMs)
   for (const error of new Set(errors)) miss(ctx, `the page threw: ${error}`)
 }
 
