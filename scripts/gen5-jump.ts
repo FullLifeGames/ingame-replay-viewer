@@ -168,7 +168,8 @@ async function play(page: Page, dump: string, options: JumpOptions, numbers: Bw2
   const { replay } = team
   if (!replay) throw new Error(`the test replay ${options.team.id} gave no blocks`)
   // A turn past the last one stops here, before the game starts.
-  for (const turn of options.turns) if (turn > 0) jumpTo(replay, team.turns, turn, numbers)
+  for (const turn of options.turns)
+    if (turn > 0) jumpTo(replay, { turns: team.turns, turn }, numbers)
   const standing = await toTurnOne(page, dump, { team, replay, numbers, options })
   if (options.settle !== undefined) await logSoundAndPause(page)
   const passed: boolean[] = []

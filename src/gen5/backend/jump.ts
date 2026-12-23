@@ -20,6 +20,22 @@ export interface Jump {
   readonly from: number
 }
 
+/** The turn a jump goes to, with the turn of each of the replay's blocks and the battle's last
+ * turn, which has no block where the log ends right at its line (block-turns.ts). */
+export interface JumpTo {
+  turns: readonly number[]
+  turn: number
+  last?: number
+}
+
+/** The place of the first block of `turn`, the end of the blocks for a last turn without one. */
+function firstBlockOf({ turns, turn, last = 0 }: JumpTo, blocks: number): number {
+  const from = turns.findIndex((one) => one >= turn)
+  if (from !== -1) return from
+  if (turn > last) throw new Error(`the replay has no turn ${String(turn)}`)
+  return blocks
+}
+
 /** The commands of the catch-up that may take frames, and how many of them one block holds: a
  * block that stands still names its place, and none runs into the limit of a block. */
 const WAITING_PER_BLOCK = 32
@@ -109,20 +125,17 @@ function packed(commands: readonly ServerCommand[], numbers: ReplayNumbers): Gen
 }
 
 /**
- * The jump from the state at turn 1's start to the start of `turn` of `replay`, whose blocks stand
- * in `turns` (block-turns.ts). Turn 1 has no catch-up. A printed page falls away whole: a skip
+ * The jump from the state at turn 1's start to the start of a turn of `replay`. Turn 1 has no catch-up. A printed page falls away whole: a skip
  * formats no line, so the page would never come up. Throws by name on a turn past the last one and
  * on a command with no rule.
  */
 export function jumpTo(
   replay: Pick<Gen5Replay, 'blocks'> & StartedReplay,
-  turns: readonly number[],
-  turn: number,
+  to: JumpTo,
   numbers: ReplayNumbers,
 ): Jump {
-  if (turn <= 1) return { blocks: [], from: 0 }
-  const from = turns.findIndex((one) => one >= turn)
-  if (from === -1) throw new Error(`the replay has no turn ${String(turn)}`)
+  if (to.turn <= 1) return { blocks: [], from: 0 }
+  const from = firstBlockOf(to, replay.blocks.length)
   const before = replay.blocks.slice(0, from).filter(({ print }) => print === undefined)
   const commands = before.flatMap((block) => block.commands)
   return { blocks: packed(catchUp(commands, numbers, replay), numbers), from }

@@ -26,7 +26,7 @@ export const turnsIn = ({ turns }: Turned): number[] =>
 
 /** The commands of the catch-up to `turn`. */
 export const caughtUp = ({ replay, turns }: Turned, turn: number): ServerCommand[] =>
-  jumpTo(replay, turns, turn, NUMBERS).blocks.flatMap(({ commands }) => commands)
+  jumpTo(replay, { turns, turn }, NUMBERS).blocks.flatMap(({ commands }) => commands)
 
 /** The client at the start of `turn` after `commands`, the jump's catch-up unless a spec gives
  * others. */

@@ -33,7 +33,7 @@ describe.each(SEEN)('each turn of $id with $near near', ({ id, near, log }) => {
     const whole = new ClientModel(NUMBERS, replay)
     let at = 0
     for (let turn = 1; turn <= (turns.at(-1) ?? 1); turn += 1) {
-      const { blocks, from } = jumpTo(replay, turns, turn, NUMBERS)
+      const { blocks, from } = jumpTo(replay, { turns, turn }, NUMBERS)
       expect(turns.slice(0, from).every((one) => one < turn)).toBe(true)
       expect(turns.slice(from).every((one) => one >= turn)).toBe(true)
       for (; at < from; at += 1) whole.follow(replay.blocks[at]?.commands ?? [])

@@ -189,9 +189,9 @@ export class TurnJumps {
   }
 
   private queue(turn: number, loaded: Loaded, place: { adapter: number; client: number }): void {
-    const { replay, turns, numbers, every } = loaded
+    const { replay, turns, lastTurn: last, numbers, every } = loaded
     const start = { ...place, every, side: loaded.near }
-    const { plan, jump } = jumpRun(replay, { turns, turn }, numbers, start)
+    const { plan, jump } = jumpRun(replay, { turns, turn, last }, numbers, start)
     this.host.queueRun(plan)
     this.queued = true
     const index = blockIndex(plan, loaded, jump.from)

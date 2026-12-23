@@ -6,7 +6,7 @@
 // wait. Then the replay's own blocks from the turn on, and its end. Pure: no Node, no DOM.
 import type { Player } from '../script/types.ts'
 import { adapterWrites } from './adapter.ts'
-import { type Jump, jumpTo } from './backend/jump.ts'
+import { type Jump, type JumpTo, jumpTo } from './backend/jump.ts'
 import type { Gen5Block, Gen5Replay } from './backend/replay.ts'
 import { clientOf } from './backend/slots.ts'
 import { findServers, offsetOf } from './battle-mons.ts'
@@ -157,22 +157,16 @@ export interface JumpStart {
   side?: Player | undefined
 }
 
-/** The turn a jump goes to, with the turn of each of the replay's blocks. */
-export interface JumpTo {
-  turns: readonly number[]
-  turn: number
-}
-
 /** The run to the start of a turn of `replay` from the state kept at hp-before. Throws by name on
  * a turn past the last one and on a replay of another pin. */
 export function jumpRun(
   replay: Gen5Replay,
-  { turns, turn }: JumpTo,
+  to: JumpTo,
   numbers: Bw2Numbers,
   start: JumpStart,
 ): { plan: RunPlan; jump: Jump } {
   checkReplay(replay, numbers.pokebw2.commit)
-  const jump = jumpTo(replay, turns, turn, numbers)
+  const jump = jumpTo(replay, to, numbers)
   const steps = jumpSteps(replay, jump, {
     adapterNumbers: numbers,
     table: numbers,

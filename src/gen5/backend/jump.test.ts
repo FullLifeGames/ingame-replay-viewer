@@ -209,7 +209,7 @@ describe('jumpTo', () => {
   })
   const line = cmd('SC_WEATHER_START', 0x3a, 5)
   const jump = (blocks: Gen5Block[], turns: number[], turn: number) =>
-    jumpTo({ ...DOUBLE, blocks }, turns, turn, NUMBERS)
+    jumpTo({ ...DOUBLE, blocks }, { turns, turn }, NUMBERS)
 
   it('needs no catch-up to turn 1', () => {
     expect(jump([block('b1', [line])], [1], 1)).toEqual({ blocks: [], from: 0 })
@@ -232,13 +232,22 @@ describe('jumpTo', () => {
     expect(() => jump(odd, [1, 2], 2)).toThrow('no rule for SC_ROTATION')
   })
 
+  it('takes a last turn without a block to the end of the blocks', () => {
+    const to = { turns: [1], turn: 2, last: 2 }
+    const jumped = jumpTo({ ...DOUBLE, blocks: [block('b1', [line])] }, to, NUMBERS)
+    expect(jumped).toEqual({ blocks: [block('j1', [line])], from: 1 })
+    expect(() => jumpTo({ ...DOUBLE, blocks: [] }, { ...to, turn: 3 }, NUMBERS)).toThrow(
+      'the replay has no turn 3',
+    )
+  })
+
   it('holds at most 32 displays that wait in one block', () => {
     const roomy = { ...NUMBERS, queueSize: 0x4000, adapter: structuredClone(NUMBERS.adapter) }
     const data = roomy.adapter.fields['sendCmd.data']
     if (data) data.size = 0x4000
     const swaps = Array.from({ length: 70 }, () => cmd('SC_SWAP_POS', NEAR, LEFT, RIGHT))
     const blocks = [block('b1', swaps), block('b2', [])]
-    const { blocks: packed } = jumpTo({ ...DOUBLE, blocks }, [1, 2], 2, roomy)
+    const { blocks: packed } = jumpTo({ ...DOUBLE, blocks }, { turns: [1, 2], turn: 2 }, roomy)
     expect(packed.map(({ name, commands }) => [name, commands.length])).toEqual([
       ...[
         ['j1', 32],
