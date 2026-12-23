@@ -16,6 +16,7 @@ import {
   effectOf,
   flagsOf,
   numberOf,
+  pokemonOf,
   refIfAny,
   refOf,
   refStandingIn,
@@ -70,6 +71,34 @@ function spreadOf(
   const slots = spread === true ? [] : spread.split(',')
   const active = bySide(battle, (side) => side.active)
   return { spread: slots.map((slot) => refStandingIn(battle, active, slot, at)) }
+}
+
+/**
+ * Whether Prankster caused the immunity (#228). Since Gen 7 a Dark Pokémon is immune to a foe's
+ * status move that Prankster raised, and the line is a bare `-immune`.
+ */
+function byPrankster({ line, args: [, ident, effect], ...input }: RuleInput<'|-immune|'>): boolean {
+  const { kwArgs, battle, before } = input
+  const { mover } = before
+  if (effect || kwArgs.from || kwArgs.ohko || battle.gen.num < 7 || !mover) return false
+  const target = pokemonOf(battle, ident, line)
+  if (mover.side === refOf(battle, ident, line).side) return false
+  return Dex.moves.get(mover.move).category === 'Status' && target.types.includes('Dark')
+}
+
+function immune(input: RuleInput<'|-immune|'>) {
+  const { line, args, kwArgs, battle } = input
+  const [, who, effect] = args
+  const event = {
+    kind: 'immune',
+    line,
+    who: refOf(battle, who, line),
+    ...(effect ? { effect: effectOf(effect) } : {}),
+    ...flagsOf(kwArgs, ['ohko']),
+    ...causeOf(kwArgs, battle, line),
+    ...(byPrankster(input) ? ({ prankster: true } as const) : {}),
+  } as const
+  return [event]
 }
 
 const zPowerRule = (kind: 'zPower' | 'zBroken') => ({
@@ -187,20 +216,7 @@ export const MOVE_RULES = {
       },
     ],
   },
-  '|-immune|': {
-    arity: 2,
-    reads: ['from', 'of', 'ohko'],
-    build: ({ line, args: [, who, effect], kwArgs, battle }) => [
-      {
-        kind: 'immune',
-        line,
-        who: refOf(battle, who, line),
-        ...(effect ? { effect: effectOf(effect) } : {}),
-        ...flagsOf(kwArgs, ['ohko']),
-        ...causeOf(kwArgs, battle, line),
-      },
-    ],
-  },
+  '|-immune|': { arity: 2, reads: ['from', 'of', 'ohko'], build: immune },
   '|-block|': {
     arity: 3,
     reads: ['of'],
