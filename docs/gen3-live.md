@@ -68,7 +68,7 @@ These stop or limit the battle later:
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
 - **The foe's names.** The foe's nickname and shininess stay as Team Preview gives them, since no later request updates them.
 - **Revival Blessing's pick.** The game's party list takes no fainted Pokémon, so the page asks for the pick in the Showdown tab ("Pick the Pokémon to revive in your Showdown tab."). The turn's lines play after the pick, because a part has to end with a menu or the battle's end.
-- **Any other failed run** (the module's memory, a build that does not match, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
+- **Any other failed run** (the module's memory, a build that does not match, a game file that does not load, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
 - **A part the game refuses.** If the game's own check refuses a part the page wrote, the game stops on its refusal screen. The page says: "Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab." Join opens again; a new Join starts a new game, which a battle allows at turn 1 only.
 - **One live page at a time.** Two open live pages both follow the add-on's battle.
 - **Benched Pokémon that heal with no log line** (Regenerator, Natural Cure) show their old HP in the party list. The sample teams hold neither.

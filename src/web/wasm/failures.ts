@@ -35,11 +35,12 @@ export function instantiateFailureLine(error: unknown): string {
 }
 
 /**
- * Why a run failed: the game stopped, the slot comes from another build, the write refused the
- * stream, the browser refused the memory, the module did not instantiate, or AgbMain returned.
+ * Why a run failed: the glue did not load, the game stopped, the slot comes from another build, the
+ * write refused the stream, the browser refused the memory, the module did not instantiate, or
+ * AgbMain returned.
  */
 export type RunFailureKind =
-  'stopped' | 'mismatch' | 'write' | 'memory' | 'instantiate' | 'returned'
+  'glue' | 'stopped' | 'mismatch' | 'write' | 'memory' | 'instantiate' | 'returned'
 
 /** The worker's report of a failed run: its kind, and the module's line. */
 export interface FailedReport {
@@ -47,6 +48,13 @@ export interface FailedReport {
   readonly kind: RunFailureKind
   readonly line: string
 }
+
+/** The worker's report when its `import` of the module's glue rejected with `error`. */
+export const glueFailure = (error: unknown): FailedReport => ({
+  type: 'failed',
+  kind: 'glue',
+  line: `The page could not load the module's glue: ${messageOf(error)}`,
+})
 
 /** The worker's report when `WebAssembly.instantiate` rejected with `error`. */
 export const instantiateFailure = (error: unknown): FailedReport => ({

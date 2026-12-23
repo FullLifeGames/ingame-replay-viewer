@@ -34,6 +34,7 @@ import { ReplayInputError } from './replay-input'
 import { clip } from './report-link'
 import { BuildMismatchError, DumpRefusal } from './rom'
 import { MemoryRefusal, RunFailure, type RunFailureKind } from './wasm/failures'
+import { WASM_FILES } from './wasm/files'
 
 /**
  * The formats the viewer plays, in the backend's words, with the two families of #168; the viewer's
@@ -84,6 +85,8 @@ export const VISITOR_LINES = {
     text: `The page could not load its game file {file} ({status}). ${RELOAD}`,
     report: true,
   },
+  /** As `ownFile`, for a script whose failed load names no status. */
+  ownScript: { text: `The page could not load its game file {file}. ${RELOAD}`, report: true },
   buildMismatch: { text: `The site's game files do not match each other. ${RELOAD}`, report: true },
   gameStopped: { text: `The game stopped during this replay. ${REPORT}`, report: true },
   /** The live page's words for the two lines above that name a replay (#230). */
@@ -136,6 +139,7 @@ interface Context {
 type Rule = (error: unknown, context: Context) => Match | undefined
 
 const RUN_LINES: Readonly<Record<RunFailureKind, LineName>> = {
+  glue: 'ownScript',
   stopped: 'gameStopped',
   returned: 'gameStopped',
   mismatch: 'buildMismatch',
@@ -201,7 +205,9 @@ const RULES: readonly Rule[] = [
   named('exampleLoad', (error) => error instanceof ExampleLoadError),
   (error) => (error instanceof FetchError ? fetchMatch(error) : undefined),
   (error, { words }) =>
-    error instanceof RunFailure ? { name: RUN_LINES[error.kind], values: { words } } : undefined,
+    error instanceof RunFailure
+      ? { name: RUN_LINES[error.kind], values: { words, file: fileOf(WASM_FILES.glue) } }
+      : undefined,
   (error) =>
     error instanceof FileSizeError
       ? { name: 'fileTooLarge', values: fileTooLargeValues(error) }

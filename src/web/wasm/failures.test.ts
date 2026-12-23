@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SlotError, SlotMismatchError } from '../../patch/slot'
 import {
   buildFailure,
+  glueFailure,
   instantiateFailure,
   instantiateFailureLine,
   MemoryRefusal,
@@ -129,6 +130,14 @@ describe("the worker's failed reports", () => {
       type: 'failed',
       kind: 'returned',
       line: 'AgbMain returned, which the game never does',
+    })
+  })
+
+  it("names a glue that did not load apart from the game's stop", () => {
+    expect(glueFailure(new TypeError('Failed to fetch'))).toEqual({
+      type: 'failed',
+      kind: 'glue',
+      line: "The page could not load the module's glue: Failed to fetch",
     })
   })
 

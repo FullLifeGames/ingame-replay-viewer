@@ -70,7 +70,8 @@ test('says so and gives Join back when the glue answers 404', async ({ browser }
   })
   await page.locator('#dump').setInputFiles(DUMP)
   await expect(page.locator('#status')).toHaveText(
-    'The game stopped during this battle. Report it with the link below.',
+    'The page could not load its game file irv-emerald.js. Reload the page. If it fails again, ' +
+      'report it with the link below.',
     { timeout: 60_000 },
   )
   expect(asked).toBeGreaterThan(0)

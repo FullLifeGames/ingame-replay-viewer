@@ -17,7 +17,7 @@ import build from '../../rom/gen3/build.json'
 import { BuildMismatchError, checkBaseRom, patchBaseRom, readSlotDescription } from './rom'
 import { BASE, DESCRIPTION, PATCH } from './session-testing'
 import { battleLine, visitorLine } from './visitor'
-import { buildFailure, RunFailure, workerFailure } from './wasm/failures'
+import { buildFailure, glueFailure, RunFailure, workerFailure } from './wasm/failures'
 
 const REPORT = 'Report it with the link below.'
 const RELOAD = 'Reload the page. If it fails again, report it with the link below.'
@@ -81,6 +81,18 @@ describe('visitorLine for the game and the build', () => {
       report: true,
       replay: EXAMPLE.replay,
     })
+  })
+
+  // Scene: the worker's import of the module's glue fails, as after a deploy that lost the file.
+  it('says that a game file did not load, with the report link, on every page (#230)', () => {
+    const run = new RunFailure(glueFailure(new TypeError('Failed to fetch')))
+    const shown = {
+      line: `The page could not load its game file irv-emerald.js. ${RELOAD}`,
+      detail: "The page could not load the module's glue: Failed to fetch",
+      report: true,
+    }
+    expect(visitorLine(run, EXAMPLE)).toEqual({ ...shown, replay: EXAMPLE.replay })
+    expect(battleLine(run)).toEqual(shown)
   })
 
   // Scene: the Emerald live page plays a battle, so its lines speak of no replay (#230).
