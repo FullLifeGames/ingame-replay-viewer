@@ -43,6 +43,20 @@ describe('a choice made first in the Showdown tab (#193)', () => {
     expect(lines.at(-1)).toBe(EMERALD.playing)
   })
 
+  // Scene: the timer is on, so the Showdown tab's next message keeps the request as it was.
+  it('opens no old menu after a late pick, only the next request’s', () => {
+    const { live, game, picks, play } = atFirstMenu()
+    picks('move', 1)
+    live.answered(1, 'late')
+    live.tick()
+    live.receive(ROOM, '|inactive|Alice has 60 seconds left.')
+    live.receive(ROOM, '|c|☆Bob|gl')
+    live.tick()
+    expect(game.asked).toEqual(['start'])
+    play('move 1', 'move 1')
+    expect(game.asked).toEqual(['start', 'append'])
+  })
+
   // Scene: the page is in a hidden tab, so no frame runs while the battle plays on.
   it('takes every part while no frame runs', () => {
     const { game, play } = atFirstMenu()

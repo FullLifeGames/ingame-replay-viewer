@@ -84,8 +84,10 @@ class EmeraldPlayer {
   /** The status line the player wrote last. */
   private line: string | undefined
   private reopening: Reopening | undefined
-  /** The request whose answer went out and was not refused. */
+  /** The request that is answered, so that no menu opens for it: by a pick of the game that went
+   * out and was not refused, or by the Showdown tab (`late`). */
   private handed: number | undefined
+  private late = false
   private readonly deps: EmeraldDeps
 
   constructor(deps: EmeraldDeps) {
@@ -99,6 +101,8 @@ class EmeraldPlayer {
     this.battle = receive({ ...this.battle, error: undefined }, text)
     const { error, request } = this.battle
     if (error !== undefined) this.refused(showdownLine(error), asked, error.startsWith(ASKS_ANEW))
+    // The server sends its request again, as after a reload of the Showdown tab.
+    if (this.late && /^\|request\|/m.test(text)) this.handed = undefined
     // The text of a refusal may bring the next request as well.
     if (error === undefined || request?.rqid !== asked) this.follow()
   }
@@ -106,6 +110,7 @@ class EmeraldPlayer {
   rejoin(battle: LiveBattle): void {
     if (this.stopped !== undefined) return
     this.battle = battle
+    if (this.late) this.handed = undefined
     // The refusal was the old tab's, and no new request may follow it here.
     if (this.reopening !== undefined) this.reopening = { ...this.reopening, awaiting: undefined }
     this.follow()
@@ -137,7 +142,7 @@ class EmeraldPlayer {
     }
     if (this.stopped !== undefined) return
     // The Showdown tab holds a newer request, which its next message brings.
-    this.handed = undefined
+    this.late = true
     this.say(this.revives() ? EMERALD.revive : EMERALD.late)
   }
 
@@ -292,6 +297,7 @@ class EmeraldPlayer {
       return
     }
     this.handed = menu.request.rqid
+    this.late = false
     const choice = { press: this.choices.length + 1, choice: picked.choice }
     this.choices.push(choice)
     this.deps.chose(choice)
@@ -300,7 +306,7 @@ class EmeraldPlayer {
   /** The choice that went out was refused: its request needs a menu again, if it was the open one,
    * `asked`. With `anew` Showdown sends the request once more, and the menu waits for that. */
   private refused(line: string, asked: number | undefined, anew = false): void {
-    if (this.handed === undefined || this.handed !== asked) return
+    if (this.handed === undefined || this.handed !== asked || this.late) return
     this.handed = undefined
     this.reopen(line, anew ? asked : undefined)
   }
