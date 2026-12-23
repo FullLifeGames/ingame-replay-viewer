@@ -46,6 +46,7 @@ Gen 9 singles with Team Preview:
 - The lead pick in the Showdown tab, and the turn-1 start.
 - Moves, Terastallization (Start in the move menu), switches, and the forced switch after a faint, where the game's party list opens at once with no way back.
 - Refused picks with their line, as above.
+- Revival Blessing: after the turn's lines the game's own list for reviving opens, and the page says "Pick the Pokémon to revive in the game." A on a fainted Pokémon picks it. B does nothing there, and neither does A on a Pokémon that has not fainted.
 - A recharge turn: Emerald says that the Pokémon must recharge and opens the menu, and any move passes the turn.
 - A move the Pokémon is locked into shows the PP last seen, less one. Against Pressure the number is one too high on the first locked turn.
 - Join my battle waits two hours for a battle. The battle it took plays to its end, however long that takes.
@@ -67,7 +68,6 @@ These stop or limit the battle later:
 
 - **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
 - **The foe's names.** The foe's nickname and shininess stay as Team Preview gives them, since no later request updates them.
-- **Revival Blessing's pick.** The game's party list takes no fainted Pokémon, so the page asks for the pick in the Showdown tab ("Pick the Pokémon to revive in your Showdown tab."). The turn's lines play after the pick, because a part has to end with a menu or the battle's end.
 - **Any other failed run** (the module's memory, a build that does not match, a game file that does not load, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
 - **A part the game refuses.** If the game's own check refuses a part the page wrote, the game stops on its refusal screen. The page says: "Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab." Join opens again; a new Join starts a new game, which a battle allows at turn 1 only.
 - **One live page at a time.** Two open live pages both follow the add-on's battle.
@@ -103,7 +103,7 @@ The page needs a secure context with isolation. `http://127.0.0.1` has both. Any
 
 Each run needs the module's outputs and a US Emerald dump at `IRV_BASE_ROM`. Run one at a time; each takes 1 to 3 GB. Frames go to a folder outside the tree.
 
-### `npm run wasm:live -- near|far|<seed> --out <dir>`
+### `npm run wasm:live -- near|far|revive|<seed> --out <dir>`
 
 Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two sample teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
 
@@ -113,6 +113,8 @@ Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two samp
 | ---- | ------ | ----- | ----- | ---------------- | ------------ | ----- |
 | 86   | near   | 41    | 34    | 492              | 61,097       | 148 s |
 | 35   | far    | 33    | 24    | 396              | 40,602       | 94 s  |
+
+`revive` plays seed 133 with a Pawmot in the near team in Clodsire's place: Pawmot uses Revival Blessing, the keys pick a fainted Pokémon from the game's list for reviving, and the run fails when no revival came up. It holds the scenes of the other two as well, in 42 menus and 32 turns.
 
 Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a locked move and Showdown's refusal. Both runs chose what their dry runs chose, and both parties matched at every menu. The module's run used about 630 MB.
 
