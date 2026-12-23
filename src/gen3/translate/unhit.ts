@@ -2,8 +2,9 @@
 // The pinned expansion's scripts pause before each (`line-pause.ts`). A move that its own
 // condition keeps from a target says it at once, waits SHORT and empties the box
 // (`BattleScript_ItDoesntAffectScrTarget`). An ability's line pauses before its pop-up
-// (`pop-up-wait.ts`), or behind it where its script does (`BEHIND_POP_UP`). A weather move that a primal weather keeps out says the primal line and then
-// pauses again before "But it failed!", as its animation does on a missed result.
+// (`pop-up-wait.ts`), or behind it where its script does (`BEHIND_POP_UP`). A weather move that a
+// primal weather keeps out says the primal line and then pauses again before "But it failed!", as
+// its animation does on a missed result.
 import { Dex, toID } from '@pkmn/dex'
 
 import type { PokemonRef } from '../../script/types'
