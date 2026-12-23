@@ -79,8 +79,9 @@ export const asksRevival = (request: Protocol.Request): boolean =>
 /**
  * The CHOOSE that `request` opens, or undefined when it opens no menu: a wait, Team Preview, a
  * switch request that asks no switch, a Pokémon to revive. `order` is the team index at each row
- * of the list now (`followOrder`), and `seen` the PP the requests showed before. A request's `maybeTrapped` leaves the list open: Showdown's refusal of the
- * switch comes back through the page.
+ * of the list now (`followOrder`), and `seen` the PP the requests showed before. A request's
+ * `maybeTrapped` leaves the list open: Showdown's refusal of the switch comes back through the
+ * page.
  */
 export function chooseOf(
   request: Protocol.Request,
