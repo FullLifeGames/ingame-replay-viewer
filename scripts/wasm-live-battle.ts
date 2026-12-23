@@ -94,6 +94,7 @@ export class LiveDuel {
   private readonly player = emeraldPlayer({
     say: () => undefined,
     chose: ({ choice }) => this.sent.push(choice),
+    notShown: () => undefined,
   })
 
   constructor(seed: number, { teams: sets, revival }: Setup = PRACTICE) {

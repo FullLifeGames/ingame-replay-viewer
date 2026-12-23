@@ -46,6 +46,7 @@ function begin(view: EmeraldView, state: Held): Session {
   return newSession({
     say: view.status,
     chose: (choice) => state.joined?.chose(choice),
+    notShown: view.notShown,
     open: (built, failed) => runChannel({ built, sound: () => state.sound, failed }),
     failed: view.failure,
   })
@@ -93,6 +94,7 @@ function wireJoin(view: EmeraldView, state: State, release: () => void, result: 
       state.session.stop()
       result.drop()
       release()
+      view.clearNotShown()
       state.session = begin(view, state)
       if (state.built !== undefined) state.session.attach(state.built)
       state.joined?.join()

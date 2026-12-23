@@ -1,0 +1,29 @@
+/* The "Not shown in the game" list (#229), for a page that links this sheet: Emerald's live page
+ * (#231). The viewer's pages hold the same rules in their own <style>. */
+/* The counts stand apart from the rows below them: no bullets, and a gap (#133). */
+#not-shown-counts {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 1.5em;
+}
+#not-shown-apart-counts {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 1.5em;
+}
+/* A "Not shown" row wraps anywhere but inside its log line's first field (#90). */
+#not-shown-apart-rows li,
+#not-shown-rows li {
+  overflow-wrap: anywhere;
+}
+#not-shown-apart-rows .log-kind,
+#not-shown-rows .log-kind {
+  white-space: nowrap;
+}
+/* The rows that hold nothing to show stand in a closed part under the list (#229). */
+#not-shown-apart {
+  margin-top: 1em;
+}
+#not-shown-apart summary {
+  cursor: pointer;
+}

@@ -8,6 +8,7 @@
     <!-- The add-on's page half starts on a page with this mark alone (src/web/addon/page.ts, #178). -->
     <meta name="irv-live-page" content="1" />
     <title>Ingame Replay Viewer: your battle, live in Emerald</title>
+    <link rel="stylesheet" href="/not-shown.css" />
     <style>
       body {
         font-family: system-ui, sans-serif;
@@ -113,6 +114,14 @@
         </thead>
         <tbody id="keys-body"></tbody>
       </table>
+      <h2 id="not-shown">Not shown in the game (0)</h2>
+      <ul id="not-shown-counts"></ul>
+      <ul id="not-shown-rows"></ul>
+      <details id="not-shown-apart" hidden>
+        <summary id="not-shown-apart-summary"></summary>
+        <ul id="not-shown-apart-counts"></ul>
+        <ul id="not-shown-apart-rows"></ul>
+      </details>
     </div>
     <script type="module" src="/live/main.ts"></script>
   </body>

@@ -16,6 +16,8 @@ import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import type { LiveChoice } from '../../live/choice'
 import { buildBattleScript } from '../../script/build'
 import type { BattleScript } from '../../script/events'
+import { gen3Rows } from '../gen3-rows'
+import type { NotShownRow } from '../not-shown-list'
 import { SENT_LINE, showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
@@ -43,6 +45,8 @@ export interface EmeraldDeps {
   readonly say: (line: string) => void
   /** Takes each choice as the player makes it, for the add-on. */
   readonly chose: (choice: LiveChoice) => void
+  /** Takes what the battle does not show so far, with each part the game gets (#231). */
+  readonly notShown: (rows: readonly NotShownRow[]) => void
 }
 
 /** Where live play stands: before the game starts, playing a part, a menu open for the request
@@ -80,6 +84,8 @@ class EmeraldPlayer {
   /** The parts the game does not hold yet, the first one with the stream's header and tables. */
   private readonly waiting: Uint8Array[] = []
   private readonly menus = new EmeraldMenus()
+  /** What the game does not show of the lines its newest part holds. */
+  private rows: readonly NotShownRow[] = []
   /** The status line the player wrote last. */
   private line: string | undefined
   private reopening: Reopening | undefined
@@ -231,6 +237,7 @@ class EmeraldPlayer {
     const { stream } = this
     if (request !== undefined && this.renewed(part, request)) return
     this.stream = part.stream
+    this.rows = gen3Rows(this.battle.log, this.script().dropped, part.fallbacks)
     const own = part.stream.whole.at(-1)
     if (own?.op === 'choose' && request !== undefined) {
       this.menus.add(own, request)
@@ -247,9 +254,10 @@ class EmeraldPlayer {
     return this.menus.renew(request)
   }
 
-  /** Writes the waiting parts into the running game. */
+  /** Writes the waiting parts into the running game, and the list of what they do not show. */
   private hand(line: string): void {
     for (const part of this.waiting.splice(0)) this.game?.append(part)
+    this.deps.notShown(this.rows)
     this.say(line)
   }
 

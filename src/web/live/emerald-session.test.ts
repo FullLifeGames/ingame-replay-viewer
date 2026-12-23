@@ -27,6 +27,7 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
       said.push(line)
     },
     chose: () => undefined,
+    notShown: () => undefined,
     open: (_built, failed): RunHandle => {
       report = failed
       return {
@@ -64,6 +65,7 @@ describe('a session of the Emerald page (#193)', () => {
     const unopened = newSession({
       say: () => undefined,
       chose: () => undefined,
+      notShown: () => undefined,
       open: () => {
         throw new Error('no dump was picked')
       },

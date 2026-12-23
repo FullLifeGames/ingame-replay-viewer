@@ -2,6 +2,9 @@
 // them. The status line, its "Details" and the environment's lines are the viewer's own
 // (replay-view.ts), under the same ids; the line for the Showdown tab and the add-on's install
 // link are the Gen 5 page's (#178).
+import type { NotShownRow } from '../not-shown-list'
+import { notShownList } from '../not-shown-parts'
+import { growList, showList } from '../not-shown-view'
 import { element as pageElement, showLine, showOnly, showVisitorLine } from '../replay-view'
 import type { StatusLine } from '../status'
 import { battleLine, type VisitorLine } from '../visitor'
@@ -46,6 +49,14 @@ export function findEmeraldView() {
     /** Hides everything but `shown`, for a browser that cannot run the game. */
     showOnly: (shown: VisitorLine): void => {
       showOnly(PAGE, shown)
+    },
+    /** What the battle in play does not show, which grows with each part (#231). */
+    notShown: (rows: readonly NotShownRow[]): void => {
+      growList(notShownList(rows))
+    },
+    /** Empties the list, for a new battle. */
+    clearNotShown: (): void => {
+      showList(notShownList([]))
     },
     /** The line for the Showdown tab. */
     say: (line: string): void => {

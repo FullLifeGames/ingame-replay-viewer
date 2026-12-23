@@ -9,6 +9,7 @@ import { STREAM_OFFSET } from '../../gen3/stream/format'
 import type { Instruction } from '../../gen3/stream/instructions'
 import { decodeText, encodeText } from '../../gen3/text/charset'
 import type { LiveChoice } from '../../live/choice'
+import type { NotShownRow } from '../not-shown-list'
 import type { LiveMirror } from '../wasm/live-channel'
 import { emeraldPlayer, type GameChannel } from './emerald-play'
 
@@ -81,12 +82,17 @@ export const ROOM = 'battle-gen9ou-1'
 export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou')) {
   const said: string[] = []
   const chosen: LiveChoice[] = []
+  /** Each list the page got, the newest last. */
+  const listed: (readonly NotShownRow[])[] = []
   const live = emeraldPlayer({
     say: (line) => {
       said.push(line)
     },
     chose: (choice) => {
       chosen.push(choice)
+    },
+    notShown: (rows) => {
+      listed.push(rows)
     },
   })
   const game = fakeGame()
@@ -115,7 +121,7 @@ export function emeraldPage(battle = new Gen9Game(teams(), 'gen9ou')) {
     if (id === undefined) throw new Error('no request is open')
     return String(id)
   }
-  return { live, battle, game, said, chosen, feed, play, opens, picks, rqid }
+  return { live, battle, game, said, chosen, listed, feed, play, opens, picks, rqid }
 }
 
 /** The page at its first menu: both leads sent in, the game ready and playing. */
