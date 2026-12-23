@@ -4,31 +4,26 @@
 // the dump's module is ready, in either order. Each later request that opens a menu, and the
 // battle's end, append a part. Parts are written as the messages come, outside the frame loop, since
 // a hidden tab runs no frames; `tick` then looks at the live block each frame. The menus the game
-// opens are the CHOOSEs of the parts, in order, so menu n is the n-th CHOOSE. The last one stands
-// while its request is the open one and the player has not answered in it; any other menu closes by
-// the close word as soon as it opens, and its pick goes nowhere. A pick with no answer, and one the
+// opens are the CHOOSEs of the parts (emerald-menus.ts). A pick with no answer, and one the
 // add-on or Showdown refused, prints why and opens a menu for the open request again. An error of
 // the build or of the channel stops the play with its sentence.
 // A part has to end with CHOOSE or END, so the lines before a request that opens no menu wait for the
 // next part: while the foe decides, and while the player picks whom Revival Blessing revives in the
 // Showdown tab, which the status line asks for.
 import type { Protocol } from '@pkmn/protocol'
-import { Dex } from '@pkmn/dex'
 
 import { asksRevival } from '../../gen3/live-choose'
 import { type LivePart, type LiveStream, nextPart } from '../../gen3/live'
-import { type GamePick, livePick } from '../../gen3/live-pick'
-import type { Instruction } from '../../gen3/stream/instructions'
 import type { LiveChoice } from '../../gen5/hook'
-import { answerTo } from '../../live/answer'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import { buildBattleScript } from '../../script/build'
 import type { BattleScript } from '../../script/events'
-import { SAID, showdownLine } from '../practice/live-said'
+import { showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
+import { EmeraldMenus, type Menu, pickedIn } from './emerald-menus'
 import { startLive } from './emerald-start'
-import { addonLine, BAG_LINE, EMERALD, errorLine, RUN_LINE } from './emerald-words'
+import { addonLine, EMERALD, errorLine } from './emerald-words'
 
 /** The game as the player needs it; its module is ready, and it runs from `start` on. */
 export interface GameChannel {
@@ -58,16 +53,6 @@ type EmeraldProgress =
   | { readonly phase: 'menu'; readonly menu: number; readonly rqid: number }
   | { readonly phase: 'stopped'; readonly stopped: string }
 
-type Choose = Extract<Instruction, { op: 'choose' }>
-
-/** One CHOOSE of the stream. */
-interface Menu {
-  readonly choose: Choose
-  request: Protocol.Request
-  /** The player answered in it, or the page asked to close it. */
-  spent: boolean
-}
-
 /** A menu to open again, and why, for the log `log` alone. */
 interface Reopening {
   readonly line?: string | undefined
@@ -95,10 +80,7 @@ class EmeraldPlayer {
   private started = false
   /** The parts the game does not hold yet, the first one with the stream's header and tables. */
   private readonly waiting: Uint8Array[] = []
-  private readonly menus: Menu[] = []
-  /** The last menu the page saw open, and the last one it asked to close. */
-  private seen = 0
-  private closing = 0
+  private readonly menus = new EmeraldMenus()
   /** The status line the player wrote last. */
   private line: string | undefined
   private reopening: Reopening | undefined
@@ -168,7 +150,7 @@ class EmeraldPlayer {
     const mirror = this.game?.mirror()
     const menu = mirror?.state === 'open' ? this.standing(mirror.menu) : undefined
     if (menu !== undefined) {
-      return { phase: 'menu', menu: this.menus.length, rqid: menu.request.rqid }
+      return { phase: 'menu', menu: this.menus.count, rqid: menu.request.rqid }
     }
     return { phase: 'playing' }
   }
@@ -217,7 +199,7 @@ class EmeraldPlayer {
     if (request === undefined) {
       return endedIn(log) === undefined ? undefined : nextPart(stream, this.script(), request)
     }
-    if (this.standing(this.menus.length) !== undefined || request.rqid === this.handed) {
+    if (this.standing(this.menus.count) !== undefined || request.rqid === this.handed) {
       return undefined
     }
     const line = reopening?.log === log ? reopening.line : undefined
@@ -237,7 +219,7 @@ class EmeraldPlayer {
     this.stream = part.stream
     const own = part.stream.whole.at(-1)
     if (own?.op === 'choose' && request !== undefined) {
-      this.menus.push({ choose: own, request, spent: false })
+      this.menus.add(own, request)
     }
     this.waiting.push(stream === undefined ? part.stream.bytes : part.part)
     if (this.started) this.hand(part.stream.ended ? EMERALD.ended : EMERALD.playing)
@@ -247,10 +229,8 @@ class EmeraldPlayer {
    * asked before, and `part` would open the same menu once more. */
   private renewed(part: LivePart, request: Protocol.Request): boolean {
     const { stream } = this
-    const last = this.menus.at(-1)
-    if (stream === undefined || last?.spent !== false || !asksTheSame(stream, part)) return false
-    last.request = request
-    return true
+    if (stream === undefined || !asksTheSame(stream, part)) return false
+    return this.menus.renew(request)
   }
 
   /** Writes the waiting parts into the running game. */
@@ -281,13 +261,9 @@ class EmeraldPlayer {
     }
   }
 
-  /** Menu `number` while the player may answer in it: the last one, its request still open. */
   private standing(number: number): Menu | undefined {
-    const menu = this.menus[number - 1]
-    if (this.stopped !== undefined || number !== this.menus.length || menu?.spent !== false) {
-      return undefined
-    }
-    return menu.request.rqid === this.battle.request?.rqid ? menu : undefined
+    if (this.stopped !== undefined) return undefined
+    return this.menus.standing(number, this.battle.request?.rqid)
   }
 
   private watch(): void {
@@ -297,7 +273,7 @@ class EmeraldPlayer {
     if (mirror.state === 'idle') return
     const menu = this.standing(mirror.menu)
     if (menu === undefined) {
-      if (mirror.state === 'open') this.close(game, mirror.menu)
+      if (mirror.state === 'open') this.menus.close(game, mirror.menu)
     } else if (mirror.state === 'ended') {
       menu.spent = true
       this.answer(menu, mirror)
@@ -305,40 +281,18 @@ class EmeraldPlayer {
   }
 
   private opened(menu: number): void {
-    if (this.seen === menu) return
-    this.seen = menu
-    this.say(EMERALD.playing)
-  }
-
-  /** Writes the close word for a menu, once. */
-  private close(game: GameChannel, number: number): void {
-    if (this.closing === number) return
-    this.closing = number
-    const menu = this.menus[number - 1]
-    if (menu !== undefined) menu.spent = true
-    game.close(number)
+    if (this.menus.firstSight(menu)) this.say(EMERALD.playing)
   }
 
   /** Hands out the answer to the player's pick, or opens the menu again and says why. */
-  private answer(menu: Menu, { end, slot, tera }: LiveMirror): void {
-    if (end === 'move') this.pick(menu, { kind: 'move', place: slot }, tera)
-    else if (end === 'switch') this.pick(menu, { kind: 'switch', slot }, false)
-    else if (end === 'bag') this.reopen(BAG_LINE)
-    else if (end === 'run') this.reopen(RUN_LINE)
-    else this.reopen()
-  }
-
-  private pick({ request, choose }: Menu, pick: GamePick, tera: boolean): void {
-    const { near } = this.script().teams
-    const species = near.map(({ species }) => Dex.species.get(species).baseSpecies)
-    const asked = livePick(request, pick, { species, order: choose.order })
-    const answer = answerTo(request, { ...asked, tera })
-    if ('reason' in answer) {
-      this.reopen(SAID.reasons[answer.reason])
+  private answer(menu: Menu, mirror: LiveMirror): void {
+    const picked = pickedIn(menu, mirror, this.script().teams.near)
+    if ('line' in picked) {
+      this.reopen(picked.line)
       return
     }
-    this.handed = request.rqid
-    const choice = { press: this.choices.length + 1, choice: answer.choice }
+    this.handed = menu.request.rqid
+    const choice = { press: this.choices.length + 1, choice: picked.choice }
     this.choices.push(choice)
     this.deps.chose(choice)
   }
