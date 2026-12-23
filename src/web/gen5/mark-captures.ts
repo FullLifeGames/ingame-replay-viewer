@@ -39,7 +39,13 @@ function markValues(plan: RunPlan | undefined, read: ReadRam): string {
   return changedValues(refs, none, values)
 }
 
+/** Hears the name of each mark a run reaches, after the frame it stands at (#223). */
+export type MarkListener = (name: string) => void
+
 export class MarkCaptures {
+  readonly listeners: MarkListener[] = []
+  /** The marks taken that the listeners have not heard. */
+  private reached: string[] = []
   private readonly captures = new Map<string, Capture>()
   private last: { page: number; shot: Promise<Uint8Array> } | undefined
 
@@ -51,6 +57,7 @@ export class MarkCaptures {
     const taken = stateMarks === undefined || stateMarks.includes(name)
     const state = taken ? game.getState() : new Uint8Array()
     this.captures.set(name, { state, shot: this.shotOf(game, at.page) })
+    this.reached.push(name)
     const record: MarkRecord = {
       name,
       frame: at.frame,
@@ -65,12 +72,24 @@ export class MarkCaptures {
     return record
   }
 
+  /** Tells the listeners each mark taken since the last call. */
+  tell(): void {
+    for (const name of this.reached.splice(0)) {
+      for (const listener of this.listeners) listener(name)
+    }
+  }
+
   /** A mark's state and picture in base64, handed over once. */
   async take(name: string): Promise<{ state: string; shot: string } | undefined> {
     const taken = this.captures.get(name)
     if (!taken) return undefined
     this.captures.delete(name)
     return { state: toBase64(taken.state), shot: toBase64(await taken.shot) }
+  }
+
+  /** The core's picture now, in the marks' queue: EmulatorJS writes one file for all. */
+  picture(game: Game, page: number): Promise<Uint8Array> {
+    return this.shotOf(game, page)
   }
 
   private shotOf(game: Game, page: number): Promise<Uint8Array> {

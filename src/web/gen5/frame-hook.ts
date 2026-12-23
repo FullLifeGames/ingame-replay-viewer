@@ -17,7 +17,7 @@ import {
 import type { MainRam } from '../../gen5/main-ram.ts'
 import { changedValues, readRef, type ReadRam } from '../../gen5/ram-check.ts'
 import { type MemoryWrite, wordWrites } from '../../gen5/ram-write.ts'
-import { MarkCaptures } from './mark-captures.ts'
+import { MarkCaptures, type MarkListener } from './mark-captures.ts'
 import { type Loaded, type StateGame, StateLoads } from './state-load.ts'
 
 /** The part of EmulatorJS's game manager the hook calls. */
@@ -133,7 +133,28 @@ class FrameDriver {
       this.run = undefined
     }
     if (this.ended) this.tell()
+    this.tellMarks()
     return true
+  }
+
+  /** The core's picture now (mark-captures.ts); refused before the game runs. */
+  picture(): Promise<Uint8Array> {
+    const g = this.game()
+    // A picture asked of a core that has not run a frame may never come, and holds up later ones.
+    if (!g || this.lastPage === undefined) {
+      return Promise.reject(new Error('the game does not run yet'))
+    }
+    return this.marks.picture(g, this.lastPage)
+  }
+
+  /** A listener that throws fails the run, as a throw of the frame hook does. */
+  private tellMarks(): void {
+    try {
+      this.marks.tell()
+    } catch (error) {
+      this.fail(`a mark listener threw: ${String(error)}`)
+      this.tell()
+    }
   }
 
   /** Marks the run failed; the listeners hear it at the frame's end. */
@@ -321,6 +342,8 @@ export function frameHook(
   frame: () => number
   onRunEnd: (listener: RunEndListener) => void
   onUntil: (listener: UntilListener) => void
+  onMark: (listener: MarkListener) => void
+  picture: () => Promise<Uint8Array>
 } {
   const driver = new FrameDriver(game, ram)
   const calls: FrameHookCalls = {
@@ -340,5 +363,9 @@ export function frameHook(
     onUntil: (listener) => {
       driver.untilListeners.push(listener)
     },
+    onMark: (listener) => {
+      driver.marks.listeners.push(listener)
+    },
+    picture: () => driver.picture(),
   }
 }

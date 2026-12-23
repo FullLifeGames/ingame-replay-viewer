@@ -189,3 +189,34 @@ describe('frameHook with a kept state', () => {
     expect(one.hook.calls.runReport().loadCheck).toBeUndefined()
   })
 })
+
+// Scene: the page's cover takes the core's picture at a press, and goes at a jump's mark.
+describe('frameHook for the page', () => {
+  it("tells each mark's name once, after the frame it stands at", () => {
+    const one = setup()
+    const heard: string[] = []
+    one.hook.onMark((name) => heard.push(name))
+    one.iterate(20)
+    one.hook.calls.queueRun(plan([write(1), mark('turn'), waiting]))
+    one.iterate(5)
+    expect(heard).toEqual(['turn'])
+  })
+
+  it('fails the run of a listener that throws, and the core runs on', () => {
+    const one = setup()
+    one.hook.onMark(() => {
+      throw new Error('x')
+    })
+    one.iterate(20)
+    one.hook.calls.queueRun(plan([mark('turn'), waiting]))
+    one.iterate(5)
+    expect(one.hook.calls.runReport().failed).toBe('a mark listener threw: Error: x')
+  })
+
+  it("gives the core's picture now, and none before the core's first frame", async () => {
+    const one = setup()
+    await expect(one.hook.picture()).rejects.toThrow('the game does not run yet')
+    one.iterate(1)
+    await expect(one.hook.picture()).resolves.toEqual(Uint8Array.of(9))
+  })
+})
