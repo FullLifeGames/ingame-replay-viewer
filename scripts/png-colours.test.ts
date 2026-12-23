@@ -2,7 +2,7 @@ import { crc32, deflateSync } from 'node:zlib'
 
 import { describe, expect, it } from 'vitest'
 
-import { countColours } from './png-colours.ts'
+import { changedBelow, countColours } from './png-colours.ts'
 
 type Pixel = readonly number[]
 
@@ -127,5 +127,34 @@ describe('countColours', () => {
 
   it('refuses bytes without an IHDR chunk', () => {
     expect(() => countColours(Buffer.alloc(8), 16)).toThrow('the PNG has no IHDR chunk')
+  })
+})
+
+describe('changedBelow', () => {
+  const half = (top: Pixel, bottom: Pixel) =>
+    png(
+      grid(4, 4, (_, y) => (y < 2 ? top : bottom)),
+      [0],
+    )
+
+  it('takes the lower half alone, as the touch screen of a Gen 5 frame', () => {
+    expect(changedBelow(half(BLACK, BLACK), half([9, 9, 9], BLACK))).toBe(0)
+    expect(changedBelow(half(BLACK, BLACK), half(BLACK, [9, 9, 9]))).toBe(1)
+  })
+
+  it('gives the share of the pixels that differ', () => {
+    const one = png(
+      grid(4, 4, (x, y) => (x === 0 && y === 3 ? [1, 2, 3] : BLACK)),
+      [1],
+    )
+    expect(changedBelow(half(BLACK, BLACK), one)).toBe(1 / 8)
+  })
+
+  it('refuses two frames of different sizes', () => {
+    const small = png(
+      grid(2, 2, () => BLACK),
+      [0],
+    )
+    expect(() => changedBelow(small, half(BLACK, BLACK))).toThrow('the two frames differ in size')
   })
 })
