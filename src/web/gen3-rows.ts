@@ -1,7 +1,8 @@
 // The "Not shown" rows of the Gen 3 backend (plan "No silent drops"): the battle script's dropped
 // lines and the backend's fallbacks, by log line. The replay pages take them from a whole replay
-// (stream.ts), Emerald's live page from the log as far as the game has it (#231). A live battle's log holds no
-// chat, timer or join lines (src/live/battle.ts), so the live list has no rows for them.
+// (stream.ts), Emerald's live page from the log as far as the game has it (#231). A live battle's
+// log holds no chat, timer or join lines (src/live/battle.ts), so the live list has no rows for
+// them.
 import { type Fallback, showsInPlace } from '../gen3/fallbacks'
 import { readLines } from '../script/lines'
 import type { DroppedLine } from '../script/types'
