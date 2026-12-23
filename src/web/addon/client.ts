@@ -4,6 +4,7 @@
 
 import { BATTLE_ROOM, isRecord } from '../../live/relay'
 import type { TabUser } from '../../live/relay'
+import type { TabLocks } from './tab-lock'
 
 /** What both of Showdown's clients offer: `app` in the old one, `PS` in the new one. */
 export interface Client {
@@ -14,6 +15,8 @@ export interface Client {
 export interface ShowdownWindow {
   readonly app?: unknown
   readonly PS?: unknown
+  /** The browser's locks, which a page over plain http has not. */
+  readonly navigator?: { readonly locks?: TabLocks }
   readonly document: { querySelector(selectors: string): unknown }
   addEventListener(
     type: 'pagehide' | 'pageshow',

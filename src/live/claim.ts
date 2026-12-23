@@ -2,9 +2,9 @@
 // hears every press in the game. Only the tab that received the battle's last join writes the
 // battle and answers a choice, so one press sends one command; a reloaded or reopened tab takes the
 // claim with its join, and a tab still in the battle takes it from one that closed or left, as soon
-// as it hears that (`src/web/addon/showdown.ts`), with no message of its own client. A press
-// of "Join my battle" counts for one battle and lapses with it. Pure: the add-on bundles this
-// module.
+// as it hears that or finds that tab's lock free (`src/web/addon/showdown.ts`), with no message of
+// its own client. A press of "Join my battle" counts for one battle and lapses with it. Pure: the
+// add-on bundles this module.
 
 import { isPress, isWanted, storedBattle } from './relay'
 import type { BattleValue, Relay, RelayState } from './relay'
@@ -17,6 +17,8 @@ export interface Claim {
   readonly joined: number
   /** The time of the press of "Join my battle" the tab writes under, from `irv-wanted`. */
   readonly press: number
+  /** The tab holds its lock in the browser, which goes with it (`src/web/addon/tab-lock.ts`). */
+  readonly locked?: true
 }
 
 /** The states in which a tab holds no battle another tab must leave alone. */
@@ -83,6 +85,23 @@ export function mayWrite(stored: unknown, relay: Relay, claim: Claim): boolean {
   if (value.room !== relay.room) return !isOver(relay) && !tookPress(value)
   if (LET_GO.has(value.state) && !isOver(relay)) return true
   return !isClaim(value.claim) || outranks(claim, value.claim)
+}
+
+/**
+ * The tab that keeps a tab with `relay` from writing its battle and holds its lock, or none: once
+ * that lock is free, the tab is gone, whether its last write came or not.
+ */
+export function holderOf(stored: unknown, relay: Relay): string | undefined {
+  const value = storedBattle(stored)
+  if (value === undefined || value.room !== relay.room || LET_GO.has(value.state)) return undefined
+  return isClaim(value.claim) && value.claim.locked === true ? value.claim.tab : undefined
+}
+
+/** The stored battle as `tab` would have left it with its last write, or none when another tab
+ * wrote it since. */
+export function closedBy(stored: unknown, tab: string): BattleValue | undefined {
+  const value = storedBattle(stored)
+  return value?.claim?.tab === tab ? { ...value, state: 'closed' } : undefined
 }
 
 /**

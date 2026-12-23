@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { mayRejoin, mayWrite, pressFor } from './claim'
+import { closedBy, holderOf, mayRejoin, mayWrite, pressFor } from './claim'
 import type { Claim } from './claim'
 import { NO_RELAY, RELAY_VERSION } from './relay'
 import type { Relay, RelayState } from './relay'
@@ -129,5 +129,22 @@ describe('the claim on the battle', () => {
     const none = stored(undefined, 'unknown-client', first, [])
     expect(at(3 * HOURS, none)).toBeUndefined()
     expect(pressFor({ version: 2, at: PRESS }, taken, ROOM, PRESS)).toBeUndefined()
+  })
+
+  // Scene: a tab of the battle finds out whom it waits for, and what that tab's lock tells once free.
+  it('names the tab to wait for by its lock, and closes the battle of one that is gone', () => {
+    const { relay } = tab(ROOM, first)
+    const locked = { ...later, locked: true } as const
+    const held = stored(ROOM, 'playing', locked)
+    expect(holderOf(held, relay)).toBe('later')
+    expect(holderOf(stored(ROOM, 'closed', locked), relay)).toBeUndefined()
+    expect(holderOf(stored(OTHER, 'playing', locked), relay)).toBeUndefined()
+    expect(holderOf(stored(ROOM, 'playing', later), relay)).toBeUndefined()
+    expect(holderOf(stored(ROOM, 'playing'), relay)).toBeUndefined()
+    expect(holderOf(undefined, relay)).toBeUndefined()
+    expect(closedBy(held, 'later')).toEqual({ ...held, state: 'closed' })
+    expect(closedBy(held, 'first')).toBeUndefined()
+    expect(closedBy(undefined, 'later')).toBeUndefined()
+    expect(may(closedBy(held, 'later'), tab(ROOM, first))).toBe(true)
   })
 })
