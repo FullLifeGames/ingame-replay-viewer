@@ -110,14 +110,22 @@ function renamed(lines: readonly string[], ident: string): string[] {
 describe('a line that another script pauses for', () => {
   const primal = ['|-weather|DesolateLand|[from] ability: Desolate Land|[of] p1a: Dugtrio']
 
-  it('does not pause before "But it failed!" after a primal weather line', () => {
+  // The weather move goes on to its animation, which pauses short on a missed result
+  // (`Cmd_attackanimation` calls `BattleScript_Pausex20`) before "But it failed!".
+  it('pauses short before "But it failed!" after a primal weather line', () => {
     const lines = [
       ...primal,
       move('Rain Dance', FOE, FOE),
       `|-fail|${FOE}|Rain Dance|[from] desolateland`,
     ]
     const steps = gen7Scene(...lines)
-    expect(before(steps, 'But it failed!')).toEqual(expect.stringContaining('not lessened'))
+    const failed = steps.findIndex(
+      (step) => typeof step === 'string' && step.includes('But it failed!'),
+    )
+    expect(steps.slice(failed - 2, failed)).toEqual([
+      expect.stringContaining('not lessened'),
+      pause('short', 0),
+    ])
   })
 
   it('leaves an ability that keeps the move out to the pause before its pop-up', () => {

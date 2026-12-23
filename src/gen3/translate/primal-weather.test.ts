@@ -219,7 +219,8 @@ describe('a move that a primal weather stops', () => {
   })
 
   // `Cmd_setfieldweather` fails the move and then calls BattleScript_FailOnPrimalWeather; the
-  // move's own script goes on to "But it failed!" (`gMoveWeatherChangeStringIds`).
+  // move's own script goes on to its animation, which pauses short on the missed result, and to
+  // "But it failed!" (`gMoveWeatherChangeStringIds`).
   it.each([
     ['Rain Dance', 'desolateland', 'The extremely harsh sunlight was not lessened at all!'],
     ['Sunny Day', 'primordialsea', 'There is no relief from this heavy rain!'],
@@ -233,7 +234,7 @@ describe('a move that a primal weather stops', () => {
       sceneOf(...lines)
         .map(plain)
         .slice(1),
-    ).toEqual([pause('short', 0), text, 'But it failed!'])
+    ).toEqual([pause('short', 0), text, pause('short', 0), 'But it failed!'])
     expect(gapsOf(...lines)).toEqual([])
   })
 

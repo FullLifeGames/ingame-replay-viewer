@@ -2,12 +2,12 @@
 // The pinned expansion's scripts pause before each (`line-pause.ts`). A move that its own
 // condition keeps from a target says it at once, waits SHORT and empties the box
 // (`BattleScript_ItDoesntAffectScrTarget`). An ability's line pauses before its pop-up
-// (`pop-up-wait.ts`), and a primal weather's own line has paused already.
+// (`pop-up-wait.ts`). A weather move that a primal weather keeps out says the primal line and then
+// pauses again before "But it failed!", as its animation does on a missed result.
 import { Dex, toID } from '@pkmn/dex'
 
 import type { PokemonRef } from '../../script/types'
 import { failed, immune, missed, noTarget as noTargetLeft } from '../text/phrases'
-import { primalOf } from '../text/phrases-weather'
 import { type Context, type EventOf, sameMon } from './context'
 import { type LinePause, RESULT_PAUSES } from './line-pause'
 import { LINE_WAITS } from './line-wait'
@@ -84,12 +84,9 @@ const ALREADY: Readonly<Partial<Record<string, LinePause>>> = {
   substitute: RESULT_PAUSES.hasSubstitute,
 }
 
-/**
- * The pause before a failure's line: none where an ability or a primal weather caused it, or
- * where an ability keeps a stat (`unboost`).
- */
+/** The pause before a failure's line: none where an ability caused it or keeps a stat (`unboost`). */
 function failurePause({ cause, effect, weak }: EventOf<'fail'>): LinePause | undefined {
-  if (cause !== undefined && (cause.kind === 'ability' || primalOf(cause.name))) return undefined
+  if (cause?.kind === 'ability') return undefined
   if (weak) return RESULT_PAUSES.substituteWeak
   const id = toID(effect?.name)
   return id === 'unboost' ? undefined : (ALREADY[id] ?? RESULT_PAUSES.failed)
