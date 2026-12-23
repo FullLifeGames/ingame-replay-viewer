@@ -53,6 +53,10 @@ const go = (page: Page) => page.getByRole('button', { name: 'Go' })
 const previous = (page: Page) => page.getByRole('button', { name: 'Previous turn' })
 const next = (page: Page) => page.getByRole('button', { name: 'Next turn' })
 
+/** True for a number that the browser refuses at the field, with its own bubble. */
+const pastTheMax = (page: Page) =>
+  page.evaluate<boolean>("document.querySelector('#turn').validity.rangeOverflow")
+
 /** Everything the page could keep in the browser. The e2e compiles without the DOM types, so
  * what runs in the page is text. */
 const stored = (page: Page) =>
@@ -104,11 +108,12 @@ test('answers a press of Go before the dump', async ({ page }) => {
     /^Picked Gen 5 OU: .+, from turn 12\. Pick your dump to play it\.$/,
   )
   await expect(field(page)).toHaveValue('12')
+  // A turn past the end is answered at the field, and the line stays.
+  await expect(field(page)).toHaveAttribute('max', '20')
   await field(page).fill('999')
   await field(page).press('Enter')
-  await expect(status(page)).toHaveText(
-    /^Gen 5 OU: .+ ends in turn 20, so it has no turn 999\. Pick your dump to play it from the beginning\.$/,
-  )
+  expect(await pastTheMax(page)).toBe(true)
+  await expect(status(page)).toHaveText(/from turn 12\. Pick your dump to play it\.$/)
 })
 
 test("covers the game on the way to a link's turn, and takes a newer one", async ({ page }) => {
@@ -138,7 +143,7 @@ test("covers the game on the way to a link's turn, and takes a newer one", async
 
   await field(page).fill('999')
   await go(page).click()
-  await expect(status(page)).toHaveText(/ends in turn 20, so it has no turn 999\.$/)
+  expect(await pastTheMax(page)).toBe(true)
   await expect(page.locator('#cover-words')).toHaveText('Going to turn 12')
   await field(page).fill('5')
   await go(page).click()

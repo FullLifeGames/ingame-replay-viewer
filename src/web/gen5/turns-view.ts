@@ -22,6 +22,12 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
   /** True for a replay that stopped before turn 1 stood: it takes no press. */
   const stopped = (progress: ReplayProgress | undefined) =>
     progress?.phase === 'failed' && progress.stands !== true
+  /** The turn a jump goes to, else the one on screen: the last one after the battle's end. */
+  const stepsAt = ({ going, phase, turn }: ReplayProgress) => {
+    if (picked === undefined) return undefined
+    const last = picked.loaded.lastTurn
+    return { turn: going ?? (phase === 'ended' ? last : turn), last }
+  }
   /** Goes to the turn the field names, and empties it. */
   const take = () => {
     const { text, turn } = row.typedTurn()
@@ -46,13 +52,14 @@ export function turnsView(player: () => Player, say: (text: string) => void) {
     picked: (next: Picked | undefined) => {
       const same = next?.choice.load === picked?.choice.load
       picked = next
+      row.limitTurn(next?.loaded.lastTurn)
       row.enableTurn(next !== undefined && !(same && stopped(player().progress())))
       if (next !== undefined && !same) row.turnLine(summary(next))
     },
     /** The row rests after a replay that stopped before turn 1: the status line says what did. */
     moved: (progress: ReplayProgress) => {
       row.enableTurn(!stopped(progress))
-      row.restSteps(progress.stands !== true)
+      row.restSteps(progress.stands !== true, stepsAt(progress))
     },
     /** The game starts: goes to the turn in the field; a run from outside takes no jumps. */
     started: () => {

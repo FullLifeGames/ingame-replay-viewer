@@ -2,7 +2,7 @@
 // the field holds after a run took its turn, and the line for a turn past the end.
 import { describe, expect, it } from 'vitest'
 
-import { afterTake, linkTurn, onPick, pastEnd, type TurnSummary } from './turn-row'
+import { afterTake, linkTurn, onPick, pastEnd, stepRests, type TurnSummary } from './turn-row'
 
 const summary = (over: Partial<TurnSummary> = {}): TurnSummary => ({
   label: 'A',
@@ -59,5 +59,15 @@ describe('a turn that the replay lacks', () => {
     expect(linkTurn(summary({ turn: 54 }))).toBe(54)
     expect(linkTurn(summary({ turn: 55 }))).toBeUndefined()
     expect(linkTurn(summary())).toBeUndefined()
+  })
+})
+
+describe('the steps at the ends of a replay', () => {
+  it('rests Previous turn at turn 0 and Next turn at the last turn', () => {
+    expect(stepRests(0, 54)).toEqual({ previous: true, next: false })
+    expect(stepRests(1, 54)).toEqual({ previous: false, next: false })
+    expect(stepRests(54, 54)).toEqual({ previous: false, next: true })
+    // A battle that ends before its first turn.
+    expect(stepRests(0, 0)).toEqual({ previous: true, next: true })
   })
 })

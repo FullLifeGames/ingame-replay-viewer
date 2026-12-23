@@ -35,7 +35,7 @@ import { buildModule, hookStatus, openAudioContext, reachEnd, stopRun } from './
 import { Runs } from './runs'
 import { changeSpeed as changeRunSpeed } from './speed-change'
 import { pressStart } from './start-press'
-import { panelRun, stepsRest } from './turn-field'
+import { panelRun, stepsAt, stepsRest } from './turn-field'
 import { findWasmView, type WasmView } from './view'
 
 /** The animation-frame loop: grants the run its frames, draws the newest and shows the progress. */
@@ -53,7 +53,7 @@ function drawLoop(
     // Before the run check, so a pick shows its names before the first Start.
     view.panel(panelText(view.shownReplay(), run && panelRun(run)))
     view.showPause(pauseButton(run))
-    view.restSteps(stepsRest(run, view.shownReplay(), choice.picking()))
+    view.restSteps(stepsRest(run, view.shownReplay(), choice.picking()), stepsAt(run))
     if (run === undefined) return
     // A jump on its way to its turn: nothing is granted, and the last picture stays (#217). The
     // progress of the run it replaced goes; one that failed on the way says where.

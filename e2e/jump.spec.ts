@@ -219,11 +219,12 @@ async function jumpInPause(page: Page): Promise<void> {
 /** A turn past the end, and a flip that keeps its turn and its pause. */
 async function pastTheEndAndFlip(page: Page): Promise<void> {
   const before = await read(page)
+  const said = await page.getByRole('status').innerText()
+  await expect(field(page)).toHaveAttribute('max', '54')
   await field(page).fill('99')
   await button(page, 'Go').click()
-  await expect(page.getByRole('status')).toHaveText(
-    `${labelOf(ID)} ends in turn 54, so it has no turn 99.`,
-  )
+  // The browser answers at the field, and nothing else changes.
+  await expect(page.getByRole('status')).toHaveText(said)
   await expect(field(page)).toHaveValue('99')
   await waitFor(page, (run) => run.frame > before.frame + 30, 30_000, 100)
   expect((await read(page)).runs.started).toBe(before.runs.started)
@@ -241,7 +242,7 @@ async function pastTheEndAndFlip(page: Page): Promise<void> {
   expect(await read(page)).toMatchObject({ speed: '2x', paused: true, runs: { live: 1 } })
 }
 
-/** The short battle to END at fast, then Previous turn, and Next turn past the last one. */
+/** The short battle to END at fast, then Previous turn, and Next turn to the last one. */
 async function stepsAfterEnd(page: Page): Promise<void> {
   await page.locator('#test-replay').selectOption(SHORT)
   // The page shows another replay than the game holds.
@@ -258,10 +259,8 @@ async function stepsAfterEnd(page: Page): Promise<void> {
   await arrives(page, 2)
   await button(page, 'Next turn').click()
   await arrives(page, 3)
-  await button(page, 'Next turn').click()
-  await expect(page.getByRole('status')).toHaveText(
-    `${labelOf(SHORT)} ends in turn 3, so it has no turn 4.`,
-  )
+  await expect(button(page, 'Next turn')).toBeDisabled()
+  await expect(button(page, 'Previous turn')).toBeEnabled()
 }
 
 test('a jump goes forward and back, waits out a pause and keeps its turn', async ({

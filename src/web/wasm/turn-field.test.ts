@@ -6,7 +6,7 @@ import { panelText } from '../status'
 import type { ReplaySummary } from '../replay-choice'
 import { TickClock } from './clock'
 import { CONTROL } from './protocol'
-import { panelRun, stepsRest } from './turn-field'
+import { panelRun, stepsAt, stepsRest } from './turn-field'
 
 const summary = (over: Partial<ReplaySummary> = {}): ReplaySummary =>
   ({
@@ -70,5 +70,14 @@ describe("the panel's turn of a run that goes to turn 31", () => {
     expect(turnLine(run(31, { done: 4, error: 2 }))).toBe('')
     expect(turnLine(run(31, { done: 4 }))).toBe('')
     expect(turnLine(run(31, { done: 4, finished: 1 }))).toBe('')
+  })
+})
+
+describe('where the steps of a run stand', () => {
+  it('names the turn it goes to or is in, and the last one', () => {
+    expect(stepsAt(run(31))).toEqual({ turn: 31, last: 54 })
+    expect(stepsAt(run(0, { turn: 54 }))).toEqual({ turn: 54, last: 54 })
+    expect(stepsAt(undefined)).toBeUndefined()
+    expect(stepsAt({ ...run(1), summary: undefined })).toBeUndefined()
   })
 })
