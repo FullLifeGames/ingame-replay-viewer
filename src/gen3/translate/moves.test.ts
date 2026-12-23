@@ -30,6 +30,7 @@ describe('moves', () => {
     const scene = sceneOf(`${earthquake}|[miss]`, '|-miss|p1a: Dugtrio|p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
       'Dugtrio used Earthquake!',
+      pause('short', 0),
       'The opposing Tyranitar avoided the attack!',
     ])
   })
@@ -38,6 +39,7 @@ describe('moves', () => {
     const result = streamOfLog('|-miss|p1a: Dugtrio')
     const prints = result.instructions.filter(({ line }) => line === NEXT)
     expect(prints.map(({ instruction }) => plain(instruction))).toEqual([
+      pause('short', 0),
       "Dugtrio's attack missed!",
       { op: 'end', outcome: 'unknown' },
     ])
@@ -57,6 +59,7 @@ describe('moves', () => {
     const toxic = sceneOf('|move|p2a: Tyranitar|Toxic|p1a: Dugtrio', '|-fail|p1a: Dugtrio|tox')
     expect(toxic.map(plain)).toEqual([
       'The opposing Tyranitar used Toxic!',
+      pause('long', 0),
       'Dugtrio is already poisoned!',
     ])
     const substitute = sceneOf(
@@ -65,6 +68,7 @@ describe('moves', () => {
     )
     expect(substitute.map(plain)).toEqual([
       'Dugtrio used Substitute!',
+      pause('short', 0),
       'Dugtrio already has a substitute!',
     ])
   })
@@ -76,6 +80,7 @@ describe('moves', () => {
     )
     expect(scene.map(plain)).toEqual([
       'Dugtrio used Substitute!',
+      pause('short', 0),
       'But it does not have enough HP left to make a substitute!',
     ])
   })
@@ -84,6 +89,7 @@ describe('moves', () => {
     const scene = sceneOf(earthquake, '|-immune|p2a: Tyranitar')
     expect(scene.map(plain)).toEqual([
       'Dugtrio used Earthquake!',
+      pause('short', 0),
       "It doesn't affect the opposing Tyranitar…",
     ])
   })
@@ -277,7 +283,9 @@ describe('move results', () => {
       '|-supereffective|p2a: Tyranitar|2',
     )
     expect(scene.map(plain)).toEqual([
+      pause('short', 0),
       "It doesn't affect Dugtrio…",
+      pause('short', 0),
       'But it failed!',
       'A critical hit!',
       "It's not very effective…",

@@ -2,7 +2,7 @@
 // scripts written here in the shape of battle_scripts_1.s, so it runs without the tree.
 import { describe, expect, it } from 'vitest'
 
-import { commandsToAnimation, commandsToPopUp } from './gen3-pop-up-lead.ts'
+import { commandsAfterPopUp, commandsToAnimation, commandsToPopUp } from './gen3-pop-up-lead.ts'
 
 const SOURCE = `
 BattleScript_Plain::
@@ -81,6 +81,10 @@ describe('commandsToPopUp', () => {
     expect(commandsToPopUp(SOURCE, 'BattleScript_Scripting')).toBe(4)
   })
 
+  it('takes the branch it is told to, which counts as a command like the others', () => {
+    expect(commandsToPopUp(SOURCE, 'BattleScript_Branch', /ABILITY_DAMP/)).toBe(4)
+  })
+
   it('says what keeps a script from a count', () => {
     expect(commandsToPopUp(SOURCE, 'BattleScript_Branch')).toBe(
       'a branch stands between its pause and its pop-up: jumpifability BS_TARGET, ABILITY_DAMP, BattleScript_Plain',
@@ -112,6 +116,42 @@ describe('commandsToAnimation', () => {
     )
     expect(commandsToAnimation(SOURCE, 'BattleScript_Missing')).toBe(
       'battle_scripts_1.s does not define BattleScript_Missing',
+    )
+  })
+})
+
+describe('commandsAfterPopUp', () => {
+  const after = (lines: string[], until = /^printstring/) =>
+    commandsAfterPopUp(
+      ['Script::', 'call BattleScript_AbilityPopUp', ...lines, 'Other::', 'end'].join('\n'),
+      'Script',
+      until,
+    )
+
+  it('counts the commands between the pop-up and the command, and a jump not taken', () => {
+    expect(after(['printstring X'])).toBe(0)
+    expect(after(['jumpifability A, B, C', 'setbyte s, 0', 'printstring X'])).toBe(2)
+  })
+
+  it('counts a call and follows it', () => {
+    const source = [
+      'Script::',
+      'call BattleScript_AbilityPopUp',
+      'call Sub',
+      'end',
+      'Sub::',
+      'playanimation A',
+    ].join('\n')
+    expect(commandsAfterPopUp(source, 'Script', /^playanimation/)).toBe(1)
+  })
+
+  it('says what keeps a script from a count', () => {
+    expect(after(['return'])).toBe('ends at return before the command')
+    expect(commandsAfterPopUp(SOURCE, 'BattleScript_Missing', /x/)).toBe(
+      'battle_scripts_1.s does not define BattleScript_Missing',
+    )
+    expect(commandsAfterPopUp(SOURCE, 'BattleScript_Ends', /x/)).toBe(
+      'BattleScript_Ends calls no pop-up',
     )
   })
 })

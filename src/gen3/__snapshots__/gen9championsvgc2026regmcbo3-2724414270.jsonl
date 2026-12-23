@@ -1,4 +1,4 @@
-{"length":3029,"crc32":"6dbf651b","battleType":"double","background":"gym","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
+{"length":3053,"crc32":"22a7a0e2","battleType":"double","background":"gym","trainers":{"near":{"name":"royalblaz","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"greazypancakes","trainerPic":2,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1375,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Master Roshi"},{"species":812,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Monke"},{"species":473,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"RayRay"},{"species":1307,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Pawmot"},{"species":26,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Ash's Mom"},{"species":1340,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Scovillain"}],"far":[{"species":655,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Delphox"},{"species":876,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Indeedee"},{"species":623,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Golurk"},{"species":823,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":130,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":181,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Ampharos"}]}}
 {"line":32,"op":"intro"}
 {"line":32,"op":"print","text":"You are challenged by greazypancakes!"}
 {"line":35,"op":"print","text":"greazypancakes sent out Golurk and Delphox!"}
@@ -32,7 +32,9 @@
 {"line":51,"op":"pause","wait":"short","lead":0}
 {"line":51,"op":"anim","side":"nearRight","anim":"protectedItself"}
 {"line":51,"op":"print","text":"Ash's Mom protected itself!"}
+{"line":52,"op":"pause","wait":"short","lead":1}
 {"line":52,"op":"ability","side":"farRight","ability":26,"show":true}
+{"line":52,"op":"pause","wait":"none","lead":2}
 {"line":52,"op":"print","text":"It doesn't affect the opposing Delphox…"}
 {"line":52,"op":"ability","side":"farRight","ability":26,"show":false}
 {"line":55,"op":"turn","number":2}
@@ -47,6 +49,7 @@
 {"line":60,"op":"terrain","terrain":"grassy"}
 {"line":60,"op":"pause","wait":"short","lead":1}
 {"line":60,"op":"ability","side":"nearRight","ability":229,"show":true}
+{"line":60,"op":"pause","wait":"none","lead":2}
 {"line":60,"op":"print","text":"Grass grew to cover the battlefield!"}
 {"line":60,"op":"anim","side":"nearRight","anim":"restoreBg"}
 {"line":60,"op":"ability","side":"nearRight","ability":229,"show":false}
@@ -73,6 +76,7 @@
 {"line":76,"op":"terrain","terrain":"psychic"}
 {"line":76,"op":"pause","wait":"short","lead":1}
 {"line":76,"op":"ability","side":"far","ability":227,"show":true}
+{"line":76,"op":"pause","wait":"none","lead":2}
 {"line":76,"op":"print","text":"The battlefield got weird!"}
 {"line":76,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":76,"op":"ability","side":"far","ability":227,"show":false}
@@ -100,7 +104,9 @@
 {"line":88,"op":"faint","side":"far"}
 {"line":88,"op":"print","text":"The opposing Indeedee fainted!"}
 {"line":89,"op":"print","text":"RayRay used Earthquake!"}
+{"line":90,"op":"pause","wait":"short","lead":1}
 {"line":90,"op":"ability","side":"farRight","ability":26,"show":true}
+{"line":90,"op":"pause","wait":"none","lead":2}
 {"line":90,"op":"print","text":"It doesn't affect the opposing Delphox…"}
 {"line":90,"op":"ability","side":"farRight","ability":26,"show":false}
 {"line":89,"op":"move","user":"near","target":"farRight","move":89,"animTurn":0}

@@ -1,0 +1,282 @@
+{"length":4847,"crc32":"69c37e05","battleType":"double","background":"gym","trainers":{"near":{"name":"dragonborn2601","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"KPB1331","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":792,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Lunala"},{"species":383,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Groudon"},{"species":788,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Tapu Fini"},{"species":727,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Incineroar"},{"species":373,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Salamence"},{"species":805,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Stakataka"}],"far":[{"species":94,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"SNIPER GET D"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"TAX FUGITIVE"},{"species":797,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"PROMO CODE T"},{"species":727,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Incineroar"},{"species":384,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"MOGUL MOVES"},{"species":785,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Tapu Koko"}]}}
+{"line":26,"op":"intro"}
+{"line":26,"op":"print","text":"You are challenged by KPB1331!"}
+{"line":29,"op":"print","text":"KPB1331 sent out TAX FUGITIVE and SNIPER GET DOWN!"}
+{"line":30,"op":"sendOut","side":"farRight","slot":0,"hp":100,"status":"none"}
+{"line":29,"op":"sendOut","side":"far","slot":1,"hp":100,"status":"none"}
+{"line":27,"op":"print","text":"Go! Incineroar and Tapu Fini!"}
+{"line":28,"op":"sendOut","side":"nearRight","slot":2,"hp":100,"status":"none"}
+{"line":27,"op":"sendOut","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":31,"op":"terrain","terrain":"misty"}
+{"line":31,"op":"pause","wait":"short","lead":1}
+{"line":31,"op":"ability","side":"nearRight","ability":228,"show":true}
+{"line":31,"op":"pause","wait":"none","lead":2}
+{"line":31,"op":"print","text":"Mist swirled around the battlefield!"}
+{"line":31,"op":"anim","side":"nearRight","anim":"restoreBg"}
+{"line":31,"op":"ability","side":"nearRight","ability":228,"show":false}
+{"line":32,"op":"ability","side":"near","ability":22,"show":true}
+{"line":32,"op":"pause","wait":"none","lead":2}
+{"line":33,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
+{"line":33,"op":"print","text":"The opposing TAX FUGITIVE's Attack fell!"}
+{"line":34,"op":"stat","side":"farRight","stat":"atk","stages":-1,"arrows":"one"}
+{"line":34,"op":"print","text":"The opposing SNIPER GET DOWN's Attack fell!"}
+{"line":32,"op":"ability","side":"near","ability":22,"show":false}
+{"line":35,"op":"flushTextBox"}
+{"line":35,"op":"item","side":"far","slot":1,"item":291}
+{"line":35,"op":"formChange","side":"far","species":954,"look":"primal","lasting":true}
+{"line":35,"op":"print","text":"The opposing TAX FUGITIVE's Primal Reversion! It reverted to its primal state!"}
+{"line":37,"op":"pause","wait":"short","lead":1}
+{"line":37,"op":"ability","side":"far","ability":189,"show":true}
+{"line":37,"op":"pause","wait":"none","lead":1}
+{"line":37,"op":"weather","weather":"heavyRain"}
+{"line":37,"op":"printWait","wait":"none"}
+{"line":37,"op":"print","text":"A heavy rain began to fall!"}
+{"line":37,"op":"anim","side":"near","anim":"rainContinues"}
+{"line":37,"op":"ability","side":"far","ability":189,"show":false}
+{"line":38,"op":"turn","number":1}
+{"line":40,"op":"print","text":"Incineroar used Fake Out!"}
+{"line":40,"op":"move","user":"near","target":"far","move":252,"animTurn":0}
+{"line":41,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":41,"op":"hp","side":"far","hp":90}
+{"line":42,"op":"print","text":"The opposing SNIPER GET DOWN used Sludge Bomb!"}
+{"line":42,"op":"move","user":"farRight","target":"nearRight","move":188,"animTurn":0}
+{"line":44,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":44,"op":"hp","side":"nearRight","hp":27}
+{"line":44,"op":"print","text":"It's super effective!"}
+{"line":45,"op":"print","text":"The opposing TAX FUGITIVE flinched and couldn't move!"}
+{"line":46,"op":"print","text":"Tapu Fini used Moonblast!"}
+{"line":46,"op":"move","user":"nearRight","target":"farRight","move":585,"animTurn":0}
+{"line":48,"op":"hit","side":"farRight","effectiveness":"resisted"}
+{"line":48,"op":"hp","side":"farRight","hp":65}
+{"line":48,"op":"print","text":"It's not very effective…"}
+{"line":49,"op":"stat","side":"farRight","stat":"spa","stages":-1,"arrows":"one"}
+{"line":49,"op":"print","text":"The opposing SNIPER GET DOWN's Sp. Atk fell!"}
+{"line":51,"op":"print","text":"Rain continues to fall."}
+{"line":51,"op":"anim","side":"near","anim":"rainContinues"}
+{"line":53,"op":"turn","number":2}
+{"line":55,"op":"print","text":"Incineroar, come back!"}
+{"line":55,"op":"withdraw","side":"near"}
+{"line":55,"op":"print","text":"Go! Groudon!"}
+{"line":55,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
+{"line":56,"op":"flushTextBox"}
+{"line":56,"op":"item","side":"near","slot":1,"item":290}
+{"line":56,"op":"formChange","side":"near","species":955,"look":"primal","lasting":true}
+{"line":56,"op":"print","text":"Groudon's Primal Reversion! It reverted to its primal state!"}
+{"line":58,"op":"pause","wait":"short","lead":1}
+{"line":58,"op":"ability","side":"near","ability":190,"show":true}
+{"line":58,"op":"pause","wait":"none","lead":1}
+{"line":58,"op":"weather","weather":"harshSun"}
+{"line":58,"op":"printWait","wait":"none"}
+{"line":58,"op":"print","text":"The sunlight turned extremely harsh!"}
+{"line":58,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":58,"op":"ability","side":"near","ability":190,"show":false}
+{"line":59,"op":"print","text":"Tapu Fini used Protect!"}
+{"line":59,"op":"move","user":"nearRight","target":"nearRight","move":182,"animTurn":0}
+{"line":60,"op":"print","text":"Tapu Fini protected itself!"}
+{"line":61,"op":"print","text":"The opposing SNIPER GET DOWN used Sludge Bomb!"}
+{"line":62,"op":"pause","wait":"short","lead":0}
+{"line":62,"op":"anim","side":"nearRight","anim":"protectedItself"}
+{"line":62,"op":"print","text":"Tapu Fini protected itself!"}
+{"line":63,"op":"print","text":"The opposing TAX FUGITIVE used Water Spout!"}
+{"line":64,"op":"pause","wait":"short","lead":0}
+{"line":64,"op":"print","text":"The Water-type attack evaporated in the extremely harsh sunlight!"}
+{"line":66,"op":"print","text":"The sunlight is strong."}
+{"line":66,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":68,"op":"turn","number":3}
+{"line":72,"op":"print","text":"The opposing TAX FUGITIVE used Protect!"}
+{"line":72,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
+{"line":73,"op":"print","text":"The opposing TAX FUGITIVE protected itself!"}
+{"line":74,"op":"print","text":"The opposing SNIPER GET DOWN used Sludge Bomb!"}
+{"line":74,"op":"move","user":"farRight","target":"nearRight","move":188,"animTurn":0}
+{"line":76,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":76,"op":"hp","side":"nearRight","hp":0}
+{"line":76,"op":"print","text":"It's super effective!"}
+{"line":77,"op":"faint","side":"nearRight"}
+{"line":77,"op":"print","text":"Tapu Fini fainted!"}
+{"line":78,"op":"print","text":"Groudon used Fire Punch!"}
+{"line":78,"op":"move","user":"near","target":"farRight","move":7,"animTurn":0}
+{"line":79,"op":"hit","side":"farRight","effectiveness":"normal"}
+{"line":79,"op":"hp","side":"farRight","hp":0}
+{"line":80,"op":"faint","side":"farRight"}
+{"line":80,"op":"print","text":"The opposing SNIPER GET DOWN fainted!"}
+{"line":82,"op":"print","text":"The sunlight is strong."}
+{"line":82,"op":"anim","side":"near","anim":"sunContinues"}
+{"line":85,"op":"print","text":"KPB1331 sent out MOGUL MOVES!"}
+{"line":85,"op":"switchIn","side":"farRight","slot":4,"hp":100,"status":"none"}
+{"line":86,"op":"print","text":"Go! Lunala!"}
+{"line":86,"op":"switchIn","side":"nearRight","slot":0,"hp":100,"status":"none"}
+{"line":87,"op":"ability","side":"farRight","ability":76,"show":true}
+{"line":87,"op":"pause","wait":"none","lead":2}
+{"line":87,"op":"ability","side":"farRight","ability":76,"show":false}
+{"line":88,"op":"turn","number":4}
+{"line":91,"op":"print","text":"Groudon, come back!"}
+{"line":91,"op":"withdraw","side":"near"}
+{"line":90,"op":"weather","weather":"none"}
+{"line":90,"op":"printWait","wait":"none"}
+{"line":90,"op":"print","text":"The extremely harsh sunlight faded!"}
+{"line":91,"op":"print","text":"Go! Incineroar!"}
+{"line":91,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
+{"line":92,"op":"ability","side":"near","ability":22,"show":true}
+{"line":92,"op":"pause","wait":"none","lead":2}
+{"line":93,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
+{"line":93,"op":"print","text":"The opposing TAX FUGITIVE's Attack fell!"}
+{"line":94,"op":"stat","side":"farRight","stat":"atk","stages":-1,"arrows":"one"}
+{"line":94,"op":"print","text":"The opposing MOGUL MOVES's Attack fell!"}
+{"line":92,"op":"ability","side":"near","ability":22,"show":false}
+{"line":96,"op":"flushTextBox"}
+{"line":96,"op":"print","text":"KPB1331's fervent wish has reached the opposing MOGUL MOVES!"}
+{"line":96,"op":"megaEvolve","side":"farRight","species":953}
+{"line":96,"op":"print","text":"The opposing MOGUL MOVES has Mega Evolved into Mega Rayquaza!"}
+{"line":97,"op":"pause","wait":"short","lead":1}
+{"line":97,"op":"ability","side":"farRight","ability":191,"show":true}
+{"line":97,"op":"pause","wait":"none","lead":1}
+{"line":97,"op":"weather","weather":"strongWinds"}
+{"line":97,"op":"printWait","wait":"none"}
+{"line":97,"op":"print","text":"Mysterious strong winds are protecting Flying-type Pokémon!"}
+{"line":97,"op":"anim","side":"near","anim":"strongWinds"}
+{"line":97,"op":"ability","side":"farRight","ability":191,"show":false}
+{"line":98,"op":"print","text":"The opposing MOGUL MOVES used Dragon Ascent!"}
+{"line":98,"op":"move","user":"farRight","target":"nearRight","move":620,"animTurn":0}
+{"line":99,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":99,"op":"hp","side":"nearRight","hp":81}
+{"line":100,"op":"stat","side":"farRight","stat":"def","stages":-1,"arrows":"several"}
+{"line":100,"op":"print","text":"The opposing MOGUL MOVES's Defense fell!"}
+{"line":101,"op":"stat","side":"farRight","stat":"spd","stages":-1,"arrows":"none"}
+{"line":101,"op":"print","text":"The opposing MOGUL MOVES's Sp. Def fell!"}
+{"line":102,"op":"print","text":"The opposing TAX FUGITIVE used Origin Pulse!"}
+{"line":102,"op":"move","user":"far","target":"near","move":618,"animTurn":0}
+{"line":104,"op":"together","count":2}
+{"line":104,"op":"hit","side":"near","effectiveness":"super"}
+{"line":105,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":104,"op":"together","count":2}
+{"line":104,"op":"hp","side":"near","hp":50}
+{"line":105,"op":"hp","side":"nearRight","hp":46}
+{"line":104,"op":"print","text":"It's super effective on Incineroar!"}
+{"line":105,"op":"flushTextBox"}
+{"line":106,"op":"print","text":"Lunala used Trick Room!"}
+{"line":106,"op":"move","user":"nearRight","target":"nearRight","move":433,"animTurn":0}
+{"line":107,"op":"print","text":"Lunala twisted the dimensions!"}
+{"line":109,"op":"print","text":"The mysterious strong winds blow on regardless!"}
+{"line":109,"op":"anim","side":"near","anim":"strongWinds"}
+{"line":111,"op":"turn","number":5}
+{"line":114,"op":"print","text":"Incineroar used Fake Out!"}
+{"line":114,"op":"move","user":"near","target":"farRight","move":252,"animTurn":0}
+{"line":115,"op":"hit","side":"farRight","effectiveness":"normal"}
+{"line":115,"op":"hp","side":"farRight","hp":83}
+{"line":116,"op":"print","text":"Lunala used Moongeist Beam!"}
+{"line":116,"op":"move","user":"nearRight","target":"far","move":668,"animTurn":0}
+{"line":117,"op":"hit","side":"far","effectiveness":"normal"}
+{"line":117,"op":"hp","side":"far","hp":60}
+{"line":118,"op":"print","text":"The opposing TAX FUGITIVE used Water Spout!"}
+{"line":118,"op":"move","user":"far","target":"near","move":323,"animTurn":0}
+{"line":120,"op":"together","count":2}
+{"line":120,"op":"hit","side":"near","effectiveness":"super"}
+{"line":121,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":120,"op":"together","count":2}
+{"line":120,"op":"hp","side":"near","hp":13}
+{"line":121,"op":"hp","side":"nearRight","hp":15}
+{"line":120,"op":"print","text":"It's super effective on Incineroar!"}
+{"line":121,"op":"flushTextBox"}
+{"line":122,"op":"print","text":"The opposing MOGUL MOVES flinched and couldn't move!"}
+{"line":124,"op":"print","text":"The mysterious strong winds blow on regardless!"}
+{"line":124,"op":"anim","side":"near","anim":"strongWinds"}
+{"line":125,"op":"terrain","terrain":"none"}
+{"line":125,"op":"print","text":"The mist disappeared from the battlefield."}
+{"line":125,"op":"anim","side":"near","anim":"restoreBg"}
+{"line":127,"op":"turn","number":6}
+{"line":130,"op":"print","text":"KPB1331 withdrew MOGUL MOVES!"}
+{"line":130,"op":"withdraw","side":"farRight"}
+{"line":129,"op":"weather","weather":"none"}
+{"line":129,"op":"printWait","wait":"none"}
+{"line":129,"op":"print","text":"The mysterious strong winds have dissipated!"}
+{"line":130,"op":"print","text":"KPB1331 sent out PROMO CODE TALL!"}
+{"line":130,"op":"switchIn","side":"farRight","slot":2,"hp":100,"status":"none"}
+{"line":131,"op":"print","text":"The opposing TAX FUGITIVE used Protect!"}
+{"line":131,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
+{"line":132,"op":"print","text":"The opposing TAX FUGITIVE protected itself!"}
+{"line":133,"op":"print","text":"Incineroar used Darkest Lariat!"}
+{"line":134,"op":"pause","wait":"short","lead":0}
+{"line":134,"op":"anim","side":"far","anim":"protectedItself"}
+{"line":134,"op":"print","text":"The opposing TAX FUGITIVE protected itself!"}
+{"line":135,"op":"print","text":"Lunala used Psychic!"}
+{"line":136,"op":"pause","wait":"short","lead":0}
+{"line":136,"op":"anim","side":"far","anim":"protectedItself"}
+{"line":136,"op":"print","text":"The opposing TAX FUGITIVE protected itself!"}
+{"line":139,"op":"turn","number":7}
+{"line":141,"op":"print","text":"The opposing PROMO CODE TALL used Heavy Slam!"}
+{"line":141,"op":"move","user":"farRight","target":"nearRight","move":484,"animTurn":0}
+{"line":143,"op":"hit","side":"nearRight","effectiveness":"normal"}
+{"line":143,"op":"hp","side":"nearRight","hp":0}
+{"line":143,"op":"print","text":"A critical hit!"}
+{"line":144,"op":"faint","side":"nearRight"}
+{"line":144,"op":"print","text":"Lunala fainted!"}
+{"line":145,"op":"ability","side":"farRight","ability":224,"show":true}
+{"line":145,"op":"pause","wait":"none","lead":2}
+{"line":146,"op":"stat","side":"farRight","stat":"atk","stages":1,"arrows":"one"}
+{"line":146,"op":"print","text":"The opposing PROMO CODE TALL's Attack rose!"}
+{"line":145,"op":"ability","side":"farRight","ability":224,"show":false}
+{"line":147,"op":"print","text":"Incineroar used Flare Blitz!"}
+{"line":147,"op":"move","user":"near","target":"farRight","move":394,"animTurn":0}
+{"line":149,"op":"hit","side":"farRight","effectiveness":"super"}
+{"line":149,"op":"hp","side":"farRight","hp":17}
+{"line":149,"op":"print","text":"It's super effective!"}
+{"line":150,"op":"hp","side":"near","hp":0}
+{"line":150,"op":"print","text":"Incineroar was damaged by the recoil!"}
+{"line":151,"op":"faint","side":"near"}
+{"line":151,"op":"print","text":"Incineroar fainted!"}
+{"line":152,"op":"print","text":"The opposing TAX FUGITIVE used Water Spout!"}
+{"line":153,"op":"pause","wait":"short","lead":0}
+{"line":153,"op":"print","text":"But it failed!"}
+{"line":155,"op":"itemPopUp","side":"farRight","item":472,"flush":true}
+{"line":155,"op":"pause","wait":"none","lead":0}
+{"line":155,"op":"anim","side":"farRight","anim":"heldItemEffect"}
+{"line":155,"op":"anim","side":"farRight","anim":"simpleHeal"}
+{"line":155,"op":"hp","side":"farRight","hp":23}
+{"line":158,"op":"print","text":"Go! Groudon!"}
+{"line":158,"op":"switchIn","side":"nearRight","slot":1,"hp":100,"status":"none"}
+{"line":159,"op":"pause","wait":"short","lead":1}
+{"line":159,"op":"ability","side":"nearRight","ability":190,"show":true}
+{"line":159,"op":"pause","wait":"none","lead":1}
+{"line":159,"op":"weather","weather":"harshSun"}
+{"line":159,"op":"printWait","wait":"none"}
+{"line":159,"op":"print","text":"The sunlight turned extremely harsh!"}
+{"line":159,"op":"anim","side":"nearRight","anim":"sunContinues"}
+{"line":159,"op":"ability","side":"nearRight","ability":190,"show":false}
+{"line":160,"op":"turn","number":8}
+{"line":162,"op":"print","text":"KPB1331 withdrew PROMO CODE TALL!"}
+{"line":162,"op":"withdraw","side":"farRight"}
+{"line":162,"op":"print","text":"KPB1331 sent out MOGUL MOVES!"}
+{"line":162,"op":"switchIn","side":"farRight","slot":4,"hp":83,"status":"none"}
+{"line":163,"op":"pause","wait":"short","lead":1}
+{"line":163,"op":"ability","side":"farRight","ability":191,"show":true}
+{"line":163,"op":"pause","wait":"none","lead":1}
+{"line":163,"op":"weather","weather":"strongWinds"}
+{"line":163,"op":"printWait","wait":"none"}
+{"line":163,"op":"print","text":"Mysterious strong winds are protecting Flying-type Pokémon!"}
+{"line":163,"op":"anim","side":"nearRight","anim":"strongWinds"}
+{"line":163,"op":"ability","side":"farRight","ability":191,"show":false}
+{"line":164,"op":"print","text":"The opposing TAX FUGITIVE used Protect!"}
+{"line":164,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
+{"line":165,"op":"print","text":"The opposing TAX FUGITIVE protected itself!"}
+{"line":166,"op":"print","text":"Groudon used Solar Beam!"}
+{"line":167,"op":"print","text":"Groudon absorbed light!"}
+{"line":167,"op":"move","user":"nearRight","target":"far","move":76,"animTurn":0}
+{"line":169,"op":"print","text":"The mysterious strong winds blow on regardless!"}
+{"line":169,"op":"anim","side":"nearRight","anim":"strongWinds"}
+{"line":170,"op":"print","text":"The twisted dimensions returned to normal!"}
+{"line":172,"op":"turn","number":9}
+{"line":174,"op":"print","text":"The opposing MOGUL MOVES used Earth Power!"}
+{"line":174,"op":"move","user":"farRight","target":"nearRight","move":414,"animTurn":0}
+{"line":176,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":176,"op":"hp","side":"nearRight","hp":44}
+{"line":176,"op":"print","text":"It's super effective!"}
+{"line":177,"op":"print","text":"The opposing TAX FUGITIVE used Water Spout!"}
+{"line":177,"op":"move","user":"far","target":"nearRight","move":323,"animTurn":0}
+{"line":179,"op":"hit","side":"nearRight","effectiveness":"super"}
+{"line":179,"op":"hp","side":"nearRight","hp":0}
+{"line":179,"op":"print","text":"It's super effective!"}
+{"line":180,"op":"faint","side":"nearRight"}
+{"line":180,"op":"print","text":"Groudon fainted!"}
+{"line":182,"op":"print","text":"KPB1331 won the battle!"}
+{"line":182,"op":"end","outcome":"farWon"}
+{"line":2,"fallback":"avatar","detail":"no back picture in the game matches \"veteran\""}

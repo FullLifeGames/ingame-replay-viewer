@@ -61,11 +61,15 @@ describe('TEST_REPLAYS', () => {
 // Scene: the Gen 3 pages offer the doubles after the singles (#160), and the Gen 5 page offers
 // those of Gen 1 to 5 after its singles (#167, src/web/gen5/replays.ts).
 describe('EXAMPLE_REPLAYS', () => {
-  it('lists the four doubles replays after the test replays', () => {
+  it('lists the five doubles replays after the test replays', () => {
     expect(DOUBLES_REPLAYS.map(({ id, label }) => ({ id, label }))).toEqual([
       {
         id: 'gen5vgc2013-2715845058',
         label: 'Gen 5 VGC 2013: defiantvgc vs 12lonbiatiger (2715845058)',
+      },
+      {
+        id: 'gen7vgc2019ultraseries-1056095123',
+        label: 'Gen 7 VGC 2019 Ultra Series: dragonborn2601 vs KPB1331 (1056095123)',
       },
       {
         id: 'gen9championsvgc2026regmcbo3-2724414270',

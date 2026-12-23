@@ -1,4 +1,4 @@
-{"length":6754,"crc32":"edaa2037","background":"glacia","trainers":{"near":{"name":"DADDY TAUROS","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"koalacancee","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":103,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Exeggutor"},{"species":143,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Snorlax"},{"species":124,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jynx"},{"species":65,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Alakazam"},{"species":128,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tauros"}],"far":[{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":113,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Chansey"},{"species":128,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tauros"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":143,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Snorlax"},{"species":103,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Exeggutor"}]}}
+{"length":6770,"crc32":"056f9f40","background":"glacia","trainers":{"near":{"name":"DADDY TAUROS","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"koalacancee","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":103,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Exeggutor"},{"species":143,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Snorlax"},{"species":124,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jynx"},{"species":65,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Alakazam"},{"species":128,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tauros"}],"far":[{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":113,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Chansey"},{"species":128,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tauros"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":143,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Snorlax"},{"species":103,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Exeggutor"}]}}
 {"line":19,"op":"intro"}
 {"line":19,"op":"print","text":"You are challenged by koalacancee!"}
 {"line":21,"op":"print","text":"koalacancee sent out Starmie!"}
@@ -11,6 +11,7 @@
 {"line":27,"op":"print","text":"koalacancee sent out Chansey!"}
 {"line":27,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
 {"line":28,"op":"print","text":"Zapdos used Thunder!"}
+{"line":29,"op":"pause","wait":"short","lead":0}
 {"line":29,"op":"print","text":"The opposing Chansey avoided the attack!"}
 {"line":32,"op":"turn","number":2}
 {"line":35,"op":"print","text":"Zapdos used Thunder Wave!"}
@@ -214,6 +215,7 @@
 {"line":218,"op":"print","text":"koalacancee sent out Starmie!"}
 {"line":218,"op":"switchIn","side":"far","slot":0,"hp":63,"status":"none"}
 {"line":219,"op":"print","text":"Jynx used Blizzard!"}
+{"line":220,"op":"pause","wait":"short","lead":0}
 {"line":220,"op":"print","text":"The opposing Starmie avoided the attack!"}
 {"line":223,"op":"turn","number":23}
 {"line":226,"op":"print","text":"The opposing Starmie used Psychic!"}
@@ -287,6 +289,7 @@
 {"line":286,"op":"print","text":"Go! Jynx!"}
 {"line":286,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"slp"}
 {"line":287,"op":"print","text":"The opposing Starmie used Thunder Wave!"}
+{"line":288,"op":"pause","wait":"short","lead":0}
 {"line":288,"op":"print","text":"But it failed!"}
 {"line":291,"op":"turn","number":30}
 {"line":294,"op":"print","text":"Jynx, come back!"}
@@ -303,6 +306,7 @@
 {"line":301,"op":"print","text":"koalacancee sent out Starmie!"}
 {"line":301,"op":"switchIn","side":"far","slot":0,"hp":76,"status":"par"}
 {"line":302,"op":"print","text":"Exeggutor used Stun Spore!"}
+{"line":303,"op":"pause","wait":"short","lead":0}
 {"line":303,"op":"print","text":"The opposing Starmie is already paralyzed!"}
 {"line":306,"op":"turn","number":32}
 {"line":309,"op":"print","text":"koalacancee withdrew Starmie!"}

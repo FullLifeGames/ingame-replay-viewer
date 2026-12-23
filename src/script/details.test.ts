@@ -103,7 +103,6 @@ describe('the details of a fallback', () => {
   it('say an effect the stream holds no state for, with its phase', () => {
     expect(noStateDetail('perish3', 'start')).toBe("Perish Song's count of 3, as it starts")
     expect(noStateDetail('Protosynthesis', 'end')).toBe('Protosynthesis, as it ends')
-    expect(noStateDetail('Heavy Rain', 'upkeep')).toBe('Heavy Rain, as it goes on')
     expect(noStateDetail('Future Sight', 'hitFromEmptySide')).toBe(
       'Future Sight, as it hits from a side with no Pokémon out',
     )

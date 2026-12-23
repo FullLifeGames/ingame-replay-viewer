@@ -121,13 +121,14 @@ describe('ORDER', () => {
     expect(ORDER.onFieldOps).toBe(bits(ops.map((op) => OP[op])))
   })
 
-  it("frees the five weather anims and the terrain's background fade (#146)", () => {
+  it("frees the six weather anims and the terrain's background fade (#146)", () => {
     const anims = [
       'rainContinues',
       'sunContinues',
       'sandstormContinues',
       'hailContinues',
       'snowContinues',
+      'strongWinds',
       'restoreBg',
     ] as const
     expect(ORDER.freeAnims).toBe(bits(anims.map((name) => ANIM[name])))

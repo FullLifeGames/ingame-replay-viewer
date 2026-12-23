@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Wait } from '../src/gen3/stream/instructions.ts'
 import abilityTable from '../src/gen3/tables/abilities.json'
+import { BEHIND_POP_UP } from '../src/gen3/translate/line-pause.ts'
 import { POP_UP_WAITS } from '../src/gen3/translate/pop-up-wait.ts'
 import { commandsToPopUp } from './gen3-pop-up-lead.ts'
 import { armsHolding, SENDER_FILES, SENDERS, type Sources } from './gen3-pop-up-senders.ts'
@@ -67,6 +68,11 @@ const AT_ONCE = [
   'BattleScript_SynchronizeActivates',
 ]
 
+/** The branch each script with branches takes to its pop-up: Overcoat's, past Grass's. */
+const TAKEN: Readonly<Record<string, RegExp>> = {
+  BattleScript_PowderMoveNoEffect: /ABILITY_OVERCOAT/,
+}
+
 /**
  * Each wait as the battle scripts write it: `pause 5` has no B_WAIT_TIME_* of its own, and none
  * (#146) would be `pause 0`, which no script writes.
@@ -97,13 +103,23 @@ function scriptFrom(source: string, label: string): string[] | undefined {
   return start === -1 ? undefined : lines.slice(start + 1).filter((line) => line !== '')
 }
 
+/** The script's lines from `label` on, with the branch of `TAKEN` taken. */
+function linesAlong(source: string, label: string): string[] | undefined {
+  const lines = scriptFrom(source, label)
+  const taken = TAKEN[label]
+  if (lines === undefined || taken === undefined) return lines
+  const at = lines.findIndex((line) => taken.test(line))
+  const target = `${lines[at]?.split(' ').at(-1) ?? ''}:`
+  return [...lines.slice(0, at + 1), ...lines.slice(lines.indexOf(target) + 1)]
+}
+
 /**
  * The instructions between the first pop-up of `label` and the script's previous visible
  * instruction or label, none where the pop-up comes first, or what keeps the script from having
  * one. A pause anywhere in them holds the pop-up back.
  */
 function beforePopUp(source: string, label: string): { before: string[] } | { broken: string } {
-  const lines = scriptFrom(source, label)
+  const lines = linesAlong(source, label)
   if (lines === undefined) return { broken: 'battle_scripts_1.s does not define it' }
   const end = lines.findIndex((line) => LABEL.test(line) || POP_UP.test(line))
   if (end === -1 || !POP_UP.test(lines[end] ?? '')) {
@@ -164,7 +180,7 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))(
     it('leads each pop-up by the commands between its pause and its pop-up, less one', () => {
       const source = readFileSync(SCRIPTS_FILE, 'utf8')
       const drift = Object.entries(POP_UP_WAITS).flatMap(([label, { lead }]) => {
-        const commands = commandsToPopUp(source, label)
+        const commands = commandsToPopUp(source, label, TAKEN[label])
         if (typeof commands === 'string') return [`${label}: ${commands}`]
         return commands - 1 === lead
           ? []
@@ -258,6 +274,11 @@ describe.skipIf(!C_PATHS.every((path) => existsSync(path)))(
         rowDrift(label, abilities, c),
       )
       expect(drift).toEqual([])
+    })
+
+    it('send the abilities of a pause behind the pop-up down BattleScript_ImmunityProtected', () => {
+      const { script: label, abilities } = BEHIND_POP_UP
+      expect(rowDrift(label, abilities, readSources())).toEqual([])
     })
 
     it('send Anticipation down BattleScript_SwitchInAbilityMsg, and no C file to its pause 5 script', () => {

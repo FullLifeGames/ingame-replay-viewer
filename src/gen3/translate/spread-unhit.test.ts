@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildBattleScript } from '../../script/build'
+import { doublesLogOf } from '../../script/testing'
 import { buildGen3Stream } from '../backend'
 import { doublesSceneOf, plain, textOf } from '../testing'
 
@@ -174,5 +175,28 @@ describe('a disguised target of a spread move', () => {
       FAINTED,
       "Dugtrio was hurt by the opposing Zapdos's Rough Skin!",
     ])
+  })
+})
+
+// Since Gen 7 Prankster's immunity belongs to the ability's step (`CanTargetBlockPranksterMove`,
+// `TARGET_BLOCKED`), so by position it comes before an absorbing ability on its right.
+describe('a Dark foe that a Prankster move cannot touch', () => {
+  it('tells of it before the absorbing ability of the foe on its right', () => {
+    const log = doublesLogOf(
+      '|move|p1a: Dugtrio|Cotton Spore|p2a: Tyranitar|[spread] p2a,p2b',
+      '|-immune|p2b: Zapdos|[from] ability: Sap Sipper',
+      '|-immune|p2a: Tyranitar',
+    )
+      .replace('|gen|5', '|gen|7')
+      // Dugtrio cannot have Prankster.
+      .replaceAll('Dugtrio', 'Whimsicott')
+    const stream = buildGen3Stream(buildBattleScript(log), { id: 'prankster' })
+    const texts = stream.instructions
+      .map(({ instruction }) => plain(instruction))
+      .filter((step) => typeof step === 'string')
+    const at = texts.indexOf(NO_EFFECT_LEFT)
+
+    expect(at).toBeGreaterThan(-1)
+    expect(texts.slice(at + 1).join(' ')).toContain('Zapdos')
   })
 })

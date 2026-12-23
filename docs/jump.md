@@ -8,7 +8,7 @@ Black 2's page jumps too (#223). The sections up to "Black 2" are Emerald's.
 
 The page builds a second instruction stream from the bytes of the whole replay's stream (`src/gen3/jump/`). Its trainers, parties and every instruction from turn N on are those of the whole stream. The instructions before turn N give way to a catch-up, which sets the state of the battle at that turn:
 
-- the intro, the held items, the maximum HP of each Pokémon whose maximum has changed, and the weather;
+- the intro, the held items, the maximum HP of each Pokémon whose maximum has changed, and the weather, a primal one too;
 - the Pokémon on the field, after the entries that benched Pokémon need for a Mega Evolution, a Terastallization or a lasting form change;
 - in a double, the numbers of the two positions that share a party slot, which happens with a disguised Zoroark beside the Pokémon it copies (`shared-slots.ts`);
 - statuses, the terrain, abilities, stat stages, copies by Transform, the Substitute and its doll, and a Pokémon hidden in the air or underground;
@@ -41,7 +41,7 @@ A disguised Zoroark plays by the party slot of the Pokémon it copies. Where the
 
 ## Comparing a jump with the whole replay
 
-`npm run wasm:jump -- <battle>[:<turn>,<turn>...]...` plays a battle whole in the WebAssembly build and then, in a fresh module for each turn, the stream that opens there (`scripts/wasm-jump.ts`). It needs the outputs of `npm run wasm:build`. A battle is the ID of a test replay, or one of four hand-made battles that hold what no test replay has at the start of a turn: `hand` and `hand-double`, and `hand-hp` and `hand-hp-double`, which have real HP and play on a floor other than the Frontier's. Without turns it takes every turn.
+`npm run wasm:jump -- <battle>[:<turn>,<turn>...]...` plays a battle whole in the WebAssembly build and then, in a fresh module for each turn, the stream that opens there (`scripts/wasm-jump.ts`). It needs the outputs of `npm run wasm:build`. A battle is the ID of a test replay, or one of six hand-made battles that hold what no test replay has at the start of a turn: `hand` and `hand-double`; `hand-hp` and `hand-hp-double`, which have real HP and play on a floor other than the Frontier's; and `looks` and `looks-single`, with strong winds and the lasting forms. Without turns it takes every turn.
 
 A turn passes when its first frame and the first frame of the next turn are equal to the pixel, when each instruction takes about as many frames, when the party's values that show are equal and when the catch-up leaves no cry or sound effect behind. The pictures of a turn that fails go to `build/wasm/jump/`, outside the repository.
 

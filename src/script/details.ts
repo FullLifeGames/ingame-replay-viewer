@@ -122,7 +122,6 @@ export function plainEffectWords(name: string): string | undefined {
 const PHASES = {
   start: 'as it starts',
   end: 'as it ends',
-  upkeep: 'as it goes on',
   hitFromEmptySide: 'as it hits from a side with no Pokémon out',
   pledgeWaits: 'as it waits for its ally',
   pledgeCombines: "as it combines with its ally's",

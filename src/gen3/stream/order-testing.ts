@@ -156,6 +156,19 @@ export const ORDER_CASES: readonly OrderCase[] = [
     ],
   },
   {
+    name: 'a double KO in strong winds, their upkeep and both switch-ins pass',
+    instructions: [
+      ...LEADS,
+      { op: 'weather', weather: 'strongWinds' },
+      move('near', 'far'),
+      faint('far'),
+      faint('near'),
+      anim('near', 'strongWinds'),
+      switchIn('near'),
+      switchIn('far'),
+    ],
+  },
+  {
     name: "a double KO in a terrain, the terrain's end and both switch-ins pass",
     instructions: [
       ...LEADS,

@@ -15,9 +15,8 @@
 // `sB_ANIM_ARG1` is the weather's own animation, the one its upkeep plays (`src/battle_util.c`).
 // No `waitmessage` stands between the line and the animation, so the line takes PRINT_WAIT none
 // where the stream plays the animation (#146, `line-wait.ts`).
-// A weather the stream lacks (Gen 6's and 7's Strong Winds, Harsh Sunshine and Heavy Rain) clears
-// the stream's weather as it starts, so the game forgets the rain it replaced (D12); its start and
-// its turns list the look the stream lacks. Snow is the stream's own since version 4 (#89).
+// Snow is the stream's own since version 4 (#89), and Gen 6's and 7's primal weathers since version
+// 16 (#227); where the game treats those apart from the others, `primal-weather.ts` does.
 // Side conditions are a line each; the stream holds no state for them, since the game shows none.
 // A terrain is a line inside its Surge ability's pop-up (`BattleScript_ElectricSurgeActivates`
 // and the other Surges) or after its move's animation, and a line at its end
@@ -28,21 +27,15 @@
 import type { WeatherName } from '@pkmn/client'
 import { toID } from '@pkmn/dex'
 
-import type { NoStatePhase } from '../../script/details'
-import { mechanicGap } from '../fallbacks'
 import type { Anim, Weather } from '../stream/instructions'
-import {
-  fieldActivated,
-  sideEnded,
-  sideStarted,
-  terrainText,
-  weatherText,
-} from '../text/phrases-field'
+import { fieldActivated, sideEnded, sideStarted, terrainText } from '../text/phrases-field'
 import { terrainByAbility } from '../text/phrases-items'
 import { roomText } from '../text/phrases-rooms'
+import { weatherText } from '../text/phrases-weather'
 import type { Context, EventOf } from './context'
 import { LINE_WAITS, type LineWait } from './line-wait'
 import { byMaxMove } from './max-moves'
+import { endPrimal, endWaits, isPrimalEnd, windsActivate } from './primal-weather'
 import { clearTerrain, fadeBackground } from './terrain'
 
 interface Shown {
@@ -51,29 +44,29 @@ interface Shown {
   readonly anim: Anim
 }
 
-const WEATHERS: Partial<Readonly<Record<WeatherName, Shown>>> = {
+const WEATHERS: Readonly<Record<WeatherName, Shown>> = {
   Rain: { weather: 'rain', anim: 'rainContinues' },
   Sun: { weather: 'sun', anim: 'sunContinues' },
   Sand: { weather: 'sand', anim: 'sandstormContinues' },
   Hail: { weather: 'hail', anim: 'hailContinues' },
   Snow: { weather: 'snow', anim: 'snowContinues' },
-}
-
-/** The look of a weather the stream lacks, listed at its start and on each of its turns. */
-const LACKING: Readonly<Partial<Record<EventOf<'weather'>['phase'], NoStatePhase>>> = {
-  start: 'start',
-  upkeep: 'upkeep',
+  'Heavy Rain': { weather: 'heavyRain', anim: 'rainContinues' },
+  'Harsh Sunshine': { weather: 'harshSun', anim: 'sunContinues' },
+  'Strong Winds': { weather: 'strongWinds', anim: 'strongWinds' },
 }
 
 export function weather(event: EventOf<'weather'>, ctx: Context): void {
+  if (isPrimalEnd(event)) {
+    if (!endWaits(ctx)) endPrimal(event, ctx)
+    return
+  }
   const shown = WEATHERS[event.weather]
   holdWeather(event, shown, ctx)
   const play = () => {
-    if (shown)
-      ctx.emit(event.line, { op: 'anim', side: ctx.active.fieldPosition(), anim: shown.anim })
+    ctx.emit(event.line, { op: 'anim', side: ctx.active.fieldPosition(), anim: shown.anim })
   }
   if (byMaxMove(event, ctx)) play()
-  const after = shown && playsAfterText(event) ? lineWaitOf(event) : undefined
+  const after = playsAfterText(event) ? lineWaitOf(event) : undefined
   ctx.print(event.line, weatherText(event.weather, event.phase), after)
   if (playsAfterText(event)) play()
 }
@@ -90,16 +83,10 @@ function lineWaitOf({ phase, cause }: EventOf<'weather'>): LineWait | undefined 
   return ABILITY_LINES[toID(cause.name)] ?? LINE_WAITS.weatherByAbility
 }
 
-/**
- * The stream's weather: set as a weather starts and cleared as it ends. A weather the stream lacks
- * clears it as it starts and lists its look.
- */
-function holdWeather(event: EventOf<'weather'>, shown: Shown | undefined, ctx: Context): void {
-  const { line, phase } = event
-  if (phase === 'start') ctx.emit(line, { op: 'weather', weather: shown?.weather ?? 'none' })
-  if (phase === 'end' && shown) ctx.emit(line, { op: 'weather', weather: 'none' })
-  const lacking = LACKING[phase]
-  if (!shown && lacking !== undefined) ctx.note(line, mechanicGap(event.weather, lacking))
+/** The stream's weather: set as a weather starts and cleared as it ends. */
+function holdWeather({ line, phase }: EventOf<'weather'>, shown: Shown, ctx: Context): void {
+  if (phase === 'start') ctx.emit(line, { op: 'weather', weather: shown.weather })
+  if (phase === 'end') ctx.emit(line, { op: 'weather', weather: 'none' })
 }
 
 /** The upkeep and an ability's start play the weather; a move's animation carries its own. */
@@ -117,8 +104,9 @@ export function sideEnd(event: EventOf<'sideEnd'>, ctx: Context): void {
   ctx.print(line, sideEnded(side, condition, source && ctx.mon(source), cause))
 }
 
-export function fieldActivate({ effect, line }: EventOf<'fieldActivate'>, ctx: Context): void {
-  ctx.print(line, fieldActivated(effect))
+export function fieldActivate(event: EventOf<'fieldActivate'>, ctx: Context): void {
+  if (windsActivate(event, ctx)) return
+  ctx.print(event.line, fieldActivated(event.effect))
 }
 
 /**

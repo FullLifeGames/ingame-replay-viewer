@@ -5,7 +5,7 @@ import { buildBattleScript } from '../../script/build'
 import { doublesLogOf } from '../../script/testing'
 import { buildGen3Stream } from '../backend'
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf, plain, shield } from '../testing'
+import { doublesSceneOf, pause, plain, shield } from '../testing'
 
 /** The MOVE of `name` from one position at another, with no turn of its own. */
 const moveFrom = (user: string, target: string, name: string, animTurn = 0) => ({
@@ -108,6 +108,7 @@ describe('a move in a double', () => {
     )
 
     expect(scene.filter((step) => typeof step === 'object')).toEqual([
+      pause('short', 0),
       moveFrom('near', 'far', 'Earthquake'),
       { op: 'together', count: 2 },
       { op: 'hit', side: 'far', effectiveness: 'normal' },

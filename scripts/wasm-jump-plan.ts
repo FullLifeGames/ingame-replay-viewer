@@ -19,6 +19,7 @@ import { REPLAY_DIR, replayFile } from './rom-shot-replays.ts'
 import { PARTY_VALUES, type TurnPlan, type Watched } from './wasm-jump-compare.ts'
 import { doubleHp, singleHp } from './wasm-jump-hand-hp.ts'
 import { double, type HandBattle, single } from './wasm-jump-hand.ts'
+import { looksBytes } from './wasm-looks-hand.ts'
 
 /** A turn to compare, and the stream that opens at it. */
 export interface JumpPlan extends TurnPlan {
@@ -91,10 +92,12 @@ const HAND_BATTLES: Readonly<Record<string, () => HandBattle>> = {
 
 const handBattle = (name: string): HandBattle | undefined => HAND_BATTLES[name]?.()
 
-/** The bytes of a hand-made battle or of the test replay with the id `name`. */
+/** The bytes of a hand-made battle (the looks' too) or of the test replay with the id `name`. */
 function bytesOf(name: string): Uint8Array {
   const hand = handBattle(name)
   if (hand !== undefined) return encodeStream(hand.stream)
+  const looks = looksBytes(name)
+  if (looks !== undefined) return looks
   const json: unknown = JSON.parse(readFileSync(join(REPLAY_DIR, replayFile(name)), 'utf8'))
   const { id, log } = readReplay(json)
   return buildGen3Stream(buildBattleScript(log), { id }).bytes

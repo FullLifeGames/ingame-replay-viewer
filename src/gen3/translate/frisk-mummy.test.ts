@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { gen5ScriptOf, gen9ScriptOf, NEXT } from '../../script/testing'
 import { buildGen3Stream } from '../backend'
 import { itemOf } from '../tables/lookup'
-import { plain, popUp } from '../testing'
+import { plain, popUp, untailed } from '../testing'
 
 const FRISK = '|-item||Leftovers|[from] ability: Frisk|[of] p1a: Dugtrio'
 const MUMMY = '|-activate|p2a: Tyranitar|ability: Mummy|Arena Trap|[of] p1a: Dugtrio'
@@ -26,7 +26,7 @@ function streamFrom(...lines: string[]) {
 function streamOf(script: ReturnType<typeof gen5ScriptOf>) {
   const result = buildGen3Stream(script)
   return {
-    scene: result.instructions
+    scene: untailed(result.instructions)
       .filter(({ line, instruction }) => line >= NEXT && instruction.op !== 'end')
       .map(({ instruction }) => plain(instruction)),
     fallbacks: result.fallbacks.filter(({ line }) => line >= NEXT),

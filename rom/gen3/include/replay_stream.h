@@ -1,7 +1,7 @@
 #ifndef GUARD_REPLAY_STREAM_H
 #define GUARD_REPLAY_STREAM_H
 
-// The instruction stream, version 15: the Gen 3 game backend writes it into the replay slot's
+// The instruction stream, version 16: the Gen 3 game backend writes it into the replay slot's
 // stream (replay_slot.h) and the ROM interpreter plays it. src/gen3/stream/format.ts holds the same
 // numbers; its spec checks that both files define the same REPLAY_* names with the same values.
 // Keep each value a plain number.
@@ -36,7 +36,7 @@
 //    holds end with CHOOSE or with its one END, as each part the page appends does. So every op
 //    but END has an op after it, which PRINT, TOGETHER and rule 7 read.
 
-#define REPLAY_STREAM_VERSION        15
+#define REPLAY_STREAM_VERSION        16
 #define REPLAY_STREAM_HEADER_SIZE    0x14
 #define REPLAY_STREAM_SIDE_COUNT     2
 #define REPLAY_STREAM_PARTY_SIZE     6
@@ -112,7 +112,7 @@
 #define REPLAY_OP_VOLATILE       0x0F // side u8, volatile u8 (REPLAY_VOLATILE_*), on u8
 #define REPLAY_OP_ABILITY        0x10 // side u8, ability u16 (ABILITY_*), show u8
 #define REPLAY_OP_ITEM           0x11 // side u8, slot u8, item u16 (ITEM_*)
-#define REPLAY_OP_ITEM_POP_UP    0x12 // side u8, item u16 (ITEM_*): the pop-up of a held item that takes effect
+#define REPLAY_OP_ITEM_POP_UP    0x12 // side u8, item u16 (ITEM_*), flush u8: the pop-up of a held item that takes effect; flush empties the text box first
 #define REPLAY_OP_TRAP_TURN      0x13 // side u8, move u16 (MOVE_*): the trapping move
 #define REPLAY_OP_FLUSH_TEXT_BOX 0x14 // no operands: empties the text box, as flushtextbox does
 #define REPLAY_OP_FORM_CHANGE    0x15 // side u8, species u16 (SPECIES_*, not SPECIES_NONE), look u8 (REPLAY_FORM_LOOK_*), lasting u8: the mon's form until it leaves the field, or with its party slot when lasting
@@ -149,7 +149,7 @@
 #define REPLAY_OP_VOLATILE_SIZE       3
 #define REPLAY_OP_ABILITY_SIZE        4
 #define REPLAY_OP_ITEM_SIZE           4
-#define REPLAY_OP_ITEM_POP_UP_SIZE    3
+#define REPLAY_OP_ITEM_POP_UP_SIZE    4
 #define REPLAY_OP_TRAP_TURN_SIZE      3
 #define REPLAY_OP_FLUSH_TEXT_BOX_SIZE 0
 #define REPLAY_OP_FORM_CHANGE_SIZE    5
@@ -254,12 +254,18 @@
 #define REPLAY_STATUS_PAR  5
 #define REPLAY_STATUS_TOX  6
 
-#define REPLAY_WEATHER_NONE 0
-#define REPLAY_WEATHER_RAIN 1
-#define REPLAY_WEATHER_SUN  2
-#define REPLAY_WEATHER_SAND 3
-#define REPLAY_WEATHER_HAIL 4
-#define REPLAY_WEATHER_SNOW 5
+// The weathers; the interpreter's table maps each to a B_WEATHER_*. The last three are the primal
+// ones (#227), which last while a mon with their ability is out: Primordial Sea's heavy rain,
+// Desolate Land's harsh sunlight and Delta Stream's strong winds.
+#define REPLAY_WEATHER_NONE         0
+#define REPLAY_WEATHER_RAIN         1
+#define REPLAY_WEATHER_SUN          2
+#define REPLAY_WEATHER_SAND         3
+#define REPLAY_WEATHER_HAIL         4
+#define REPLAY_WEATHER_SNOW         5
+#define REPLAY_WEATHER_HEAVY_RAIN   6
+#define REPLAY_WEATHER_HARSH_SUN    7
+#define REPLAY_WEATHER_STRONG_WINDS 8
 
 // The terrain whose background the game keeps while it lasts (#146); the interpreter's table maps
 // each to an enum BattleTerrain.
@@ -314,6 +320,7 @@
 #define REPLAY_ANIM_INFATUATION         21
 #define REPLAY_ANIM_CONFUSION           22
 #define REPLAY_ANIM_PROTECTED_ITSELF    23
+#define REPLAY_ANIM_STRONG_WINDS        24
 
 // The pauses of the battle scripts; the interpreter's table maps each to a B_WAIT_TIME_*,
 // REPLAY_WAIT_FIVE to the 5 frames of the scripts that write `pause 5` (#172), and
@@ -346,13 +353,13 @@
 // The masks of the order rules, a bit per REPLAY_OP_* and REPLAY_ANIM_* number:
 // WITHDRAW, MOVE, HIT, HP, FAINT, STAT, ANIM, VOLATILE, ABILITY, ITEM_POP_UP, TRAP_TURN,
 // FORM_CHANGE, SHOW_MON, TERA, MEGA_EVOLVE, Z_POWER, DYNAMAX, DYNAMAX_END and ILLUSION_OFF, whose
-// operands name positions with a battler out, and the five weather animations and the background
+// operands name positions with a battler out, and the six weather animations and the background
 // fade, which need none.
 // replay_stream_check.c asserts each against the names with 1u shifts, so ops up to 0x1F fit, and
 // ILLUSION_OFF takes the last bit. An op from 0x20 on is free by rule, and the validator reads a
 // bit below 32 alone (#146).
 #define REPLAY_ORDER_ON_FIELD_OPS 0xB6EDB7A0
-#define REPLAY_ORDER_FREE_ANIMS   0x1400F0
+#define REPLAY_ORDER_FREE_ANIMS   0x11400F0
 
 struct ReplayStreamHeader
 {

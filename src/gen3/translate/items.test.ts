@@ -8,7 +8,12 @@ type Side = 'near' | 'far'
 
 const held = (side: Side, item: number) => ({ op: 'item', side, slot: 0, item })
 const CHOICE_BAND = itemOf('Choice Band').number
-const shown = (side: Side, name: string) => ({ op: 'itemPopUp', side, item: itemOf(name).number })
+const shown = (side: Side, name: string) => ({
+  op: 'itemPopUp',
+  side,
+  item: itemOf(name).number,
+  flush: true,
+})
 const anim = (side: Side, name: string) => ({ op: 'anim', side, anim: name })
 
 /** The instructions of the log lines from `first` on, without the closing END. */

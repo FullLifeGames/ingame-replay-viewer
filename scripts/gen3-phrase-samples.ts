@@ -7,8 +7,10 @@ import type { AnyTemplate } from '../src/gen3/text/template.ts'
 import { ABILITY_TEMPLATES } from '../src/gen3/text/phrases-abilities.ts'
 import { CHARGE_TEMPLATES } from '../src/gen3/text/phrases-charge.ts'
 import { DYNAMAX_TEMPLATES } from '../src/gen3/text/phrases-dynamax.ts'
+import { EFFECT_END_TEMPLATES } from '../src/gen3/text/phrases-effect-ends.ts'
 import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
 import { FIELD_TEMPLATES } from '../src/gen3/text/phrases-field.ts'
+import { WEATHER_TEMPLATES } from '../src/gen3/text/phrases-weather.ts'
 import { FORM_TEMPLATES } from '../src/gen3/text/phrases-forms.ts'
 import { GMAX_TEMPLATES } from '../src/gen3/text/phrases-gmax.ts'
 import { HP_TEMPLATES } from '../src/gen3/text/phrases-hp.ts'
@@ -56,8 +58,10 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   status: STATUS_TEMPLATES,
   cant: CANT_TEMPLATES,
   field: FIELD_TEMPLATES,
+  weather: WEATHER_TEMPLATES,
   rooms: ROOM_TEMPLATES,
   effects: EFFECT_TEMPLATES,
+  effectEnds: EFFECT_END_TEMPLATES,
   abilities: ABILITY_TEMPLATES,
   turns: TURN_TEMPLATES,
   types: TYPE_TEMPLATES,
@@ -168,7 +172,7 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'effects.perish': withValue('B_BUFF1', '3', FAR),
   'effects.stockpiled': withValue('B_BUFF1', '2', FAR),
   'effects.cursed': { args: [NEAR, FAR], fill: { B_ATK_NAME_WITH_PREFIX: 'Dugtrio' } },
-  'effects.freed': withValue('B_BUFF1', nb('Fire Spin'), FAR),
+  'effectEnds.freed': withValue('B_BUFF1', nb('Fire Spin'), FAR),
   'effects.disabled': withValue('B_BUFF1', nb('Body Slam'), FAR),
   'effects.transformed': withValue('B_BUFF1', 'Tyranitar', FAR),
   'effects.terastallized': withValue('B_BUFF1', 'Fairy', FAR),
@@ -179,8 +183,8 @@ export const SAMPLES: Readonly<Record<string, Sample>> = {
   'effects.megaEvolved': withValue('B_BUFF1', 'Venusaur', FAR),
   'effects.megaWish': { args: [ERIC, FAR], fill: { B_ATK_TRAINER_NAME: ERIC } },
   'effects.celebrated': withValue('B_PLAYER_NAME', ERIC),
-  'effects.tookAttack': withValue('B_BUFF1', nb('Future Sight'), FAR),
-  'effects.bufferEnds': withValue('B_BUFF1', 'Taunt', FAR),
+  'effectEnds.tookAttack': withValue('B_BUFF1', nb('Future Sight'), FAR),
+  'effectEnds.bufferEnds': withValue('B_BUFF1', 'Taunt', FAR),
   'effects.inLoveWith': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.tookAim': { args: [FAR, NEAR], fill: { B_DEF_NAME_WITH_PREFIX2: 'Dugtrio' } },
   'effects.snatched': { args: [FAR, NEAR], fill: { B_SCR_NAME_WITH_PREFIX2: 'Dugtrio' } },

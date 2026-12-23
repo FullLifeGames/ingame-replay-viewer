@@ -21,7 +21,7 @@
 // on the field.
 
 #ifndef IRV_WASM
-static EWRAM_DATA bool8 sRedrawHidBox = FALSE; // whether Replay_RedrawHealthbox's step 0 hid the box
+static EWRAM_DATA bool8 sRedrawHidBox = FALSE; // whether HideHealthboxForRedraw hid the box
 #endif
 
 static bool32 IsOnField(u32 battler, u32 slot)
@@ -135,13 +135,16 @@ bool32 Replay_OpItem(const volatile u8 *operands, u32 step)
 // ITEM_POP_UP: the pop-up of the side's held item, as BattleScript_ItemPopUp_Scripting shows it.
 // flushtextbox empties the text box first, showitempopup draws the pop-up with gLastUsedItem's
 // name, and after B_WAIT_TIME_LONG frames destroyitempopup waits until it has slid out by itself.
+// Without flush the op starts at showitempopup, as BattleScript_ItemPopUp_AttackerNoFlush does for
+// a Gem: the pop-up opens on the op's first frame, over the line that stands (#228).
 // Only this battler's pop-up holds the op, so an ability pop-up still up on the other side does
 // not; the graphics go with the last pop-up, as in BS_DestroyItemPopup.
 bool32 Replay_OpItemPopUp(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
+    bool32 flush = operands[3];
 
-    switch (step)
+    switch (flush ? step : step + 1)
     {
     case 0:
         Replay_FlushTextBox();
@@ -189,25 +192,37 @@ static void ShowFormSprite(u32 battler, u32 species)
 // The module (IRV_WASM) runs the main loop between two frames and draws each frame whole
 // (IrvLayer_RunFrame in irv_frame.c), so a redraw there never meets the screen halfway: it redraws
 // in place in one step, as the game does.
-bool32 Replay_RedrawHealthbox(u32 battler, u32 step)
+#ifndef IRV_WASM
+static void HideHealthboxForRedraw(u32 battler)
 {
     u32 healthboxSpriteId = gHealthboxSpriteIds[battler];
 
+    sRedrawHidBox = !gSprites[healthboxSpriteId].invisible;
+    if (sRedrawHidBox)
+        SetHealthboxSpriteInvisible(healthboxSpriteId);
+}
+
+static void ShowHealthboxAfterRedraw(u32 battler)
+{
+    if (sRedrawHidBox)
+        SetHealthboxSpriteVisible(gHealthboxSpriteIds[battler]);
+    else
+        SetHealthboxSpriteInvisible(gHealthboxSpriteIds[battler]); // the redraw shows a gimmick's mark
+}
+#endif
+
+bool32 Replay_RedrawHealthbox(u32 battler, u32 step)
+{
 #ifndef IRV_WASM
     if (step == 0)
     {
-        sRedrawHidBox = !gSprites[healthboxSpriteId].invisible;
-        if (sRedrawHidBox)
-            SetHealthboxSpriteInvisible(healthboxSpriteId);
+        HideHealthboxForRedraw(battler);
         return FALSE;
     }
 #endif
-    UpdateHealthboxAttribute(healthboxSpriteId, GetBattlerMon(battler), HEALTHBOX_ALL);
+    UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
 #ifndef IRV_WASM
-    if (sRedrawHidBox)
-        SetHealthboxSpriteVisible(healthboxSpriteId);
-    else
-        SetHealthboxSpriteInvisible(healthboxSpriteId); // the redraw shows a gimmick's mark
+    ShowHealthboxAfterRedraw(battler);
 #endif
     return TRUE;
 }
@@ -304,7 +319,9 @@ bool32 Replay_OpFormChange(const volatile u8 *operands, u32 step)
 // loads them; LoadSpritePalette keeps a palette that is loaded already. Then come
 // B_ANIM_TERA_CHARGE, applyterastallization's tint and indicator
 // (ApplyBattlerVisualsForTeraAnim) and B_ANIM_TERA_ACTIVATE. Behind a substitute both animations
-// play nothing, as in the game (TryHandleLaunchBattleTableAnimation).
+// play nothing, as in the game (TryHandleLaunchBattleTableAnimation). TERA_CHARGE shows the
+// healthboxes at its end and ApplyBattlerVisualsForTeraAnim redraws the mon's, so the ROM hides that
+// box for the frame of the redraw, as Replay_RedrawHealthbox does (#228).
 bool32 Replay_OpTera(const volatile u8 *operands, u32 step)
 {
     u32 battler = Replay_GetBattler(operands[0]);
@@ -319,8 +336,16 @@ bool32 Replay_OpTera(const volatile u8 *operands, u32 step)
         BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_TERA_CHARGE, 0);
         MarkBattlerForControllerExec(battler);
         return FALSE;
+#ifndef IRV_WASM
     case 1:
+        HideHealthboxForRedraw(battler);
+        return FALSE;
+#endif
+    case REPLAY_REDRAW_STEPS:
         ApplyBattlerVisualsForTeraAnim(battler);
+#ifndef IRV_WASM
+        ShowHealthboxAfterRedraw(battler);
+#endif
         BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, B_ANIM_TERA_ACTIVATE, 0);
         MarkBattlerForControllerExec(battler);
         return FALSE;

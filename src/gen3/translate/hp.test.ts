@@ -115,7 +115,7 @@ describe('damage with no cause', () => {
 describe('heals', () => {
   it('shows the item pop-up, plays the held item effect and the heal, then moves the bar', () => {
     expect(sceneOf('|-heal|p1a: Dugtrio|56/100|[from] item: Leftovers').map(plain)).toEqual([
-      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number },
+      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number, flush: true },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       { op: 'anim', side: 'near', anim: 'simpleHeal' },
       hp('near', 56),
@@ -264,7 +264,7 @@ describe('a heal that cures the status', () => {
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
     )
     expect(steps).toEqual([
-      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number },
+      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number, flush: true },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       { op: 'anim', side: 'near', anim: 'simpleHeal' },
       hp('near', 100),
@@ -315,4 +315,25 @@ describe('Pain Split', () => {
     const ops = opsFrom(NEXT, '|-sethp|p1a: Dugtrio|50/100', '|-damage|p1a: Dugtrio|40/100')
     expect(ops).toEqual([hp('near', 50), hit('near'), hp('near', 40)])
   })
+})
+
+// A missed kick crashes: the miss, then the crash line and the bar (`BattleScript_RecoilIfMiss`).
+describe('the crash of a missed kick', () => {
+  it.each(['High Jump Kick', 'Jump Kick', 'Axe Kick', 'Supercell Slam'])(
+    'says the miss after its pause, then the crash and the bar for %s',
+    (name) => {
+      const scene = gen9SceneOf(
+        '|turn|2',
+        `|move|p1a: Dugtrio|${name}|p2a: Tyranitar|[miss]`,
+        '|-miss|p1a: Dugtrio|p2a: Tyranitar',
+        `|-damage|p1a: Dugtrio|50/100|[from] ${name}|[of] p1a: Dugtrio`,
+      )
+      expect(scene.steps.slice(1)).toEqual([
+        { op: 'pause', wait: 'short', lead: 0 },
+        'The opposing Tyranitar avoided the attack!',
+        'Dugtrio kept going and crashed!',
+        hp('near', 50),
+      ])
+    },
+  )
 })

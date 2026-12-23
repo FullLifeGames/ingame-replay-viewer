@@ -24,27 +24,18 @@ import { item } from './items'
 import { battleStart, endIntro, player, teamSize, turn } from './intro'
 import { hitCount } from './hits'
 import { damage, heal, setHp } from './hp'
-import {
-  anim,
-  crit,
-  effectiveness,
-  failure,
-  immunity,
-  miss,
-  move,
-  noTarget,
-  ohko,
-  prepare,
-} from './moves'
+import { anim, crit, effectiveness, move, ohko, prepare } from './moves'
 import { negativeStatReset, statChange, statLimit, statReset } from './stats'
 import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
 import { zBroken, zEffectAhead, zPower } from './zmoves'
+import { popUpTails } from './pop-up-tail'
 import { playWaiting } from './spread'
 import { setTerrainFirst } from './terrain'
 import { orderSpreads } from './spread-order'
 import { tablesOf } from './tables'
 import { transform } from './transform'
+import { failure, immunity, miss, noTarget } from './unhit'
 
 type Handler<K extends ScriptEvent['kind']> = (event: EventOf<K>, ctx: Context) => void
 
@@ -136,5 +127,5 @@ export function translate(battle: BattleScript, options?: TranslateOptions): Tra
   closeStream(ctx)
   const tables = tablesOf(ctx)
   const fallbacks = ctx.fallbacks.toSorted((a, b) => a.line - b.line)
-  return { ...tables, instructions: ctx.instructions, fallbacks }
+  return { ...tables, instructions: popUpTails(ctx.instructions), fallbacks }
 }

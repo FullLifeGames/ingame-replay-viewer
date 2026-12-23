@@ -18,6 +18,7 @@ import type { Outcome } from './rom-shot-places.ts'
 import { SCREEN } from './rom-shot-probes.ts'
 import type { Check, Region } from './rom-shot-probes.ts'
 import { megaScene, megaSpriteScene } from './rom-shot-mega.ts'
+import { FORM_SCENES, PRIMAL_SCENES } from './rom-shot-primal.ts'
 import { teraScene } from './rom-shot-tera.ts'
 import { terrainScene, terrainShownAtEnd } from './rom-shot-terrain.ts'
 import { weatherScene } from './rom-shot-weather.ts'
@@ -290,8 +291,16 @@ export const GIMMICK_SCENES: readonly string[] = [
  */
 const LOOK_SCENES: readonly string[] = ['first-terrain', 'illusion-off']
 
-/** The scenes a default run may lack, in the order of the plan: the looks' and the gimmicks'. */
-export const OPTIONAL_SCENES: readonly string[] = [...LOOK_SCENES, ...GIMMICK_SCENES]
+/**
+ * The scenes a default run may lack, in the order of the plan: the primal weathers' (#227), the
+ * looks' and the gimmicks'.
+ */
+export const OPTIONAL_SCENES: readonly string[] = [
+  ...PRIMAL_SCENES.map(([name]) => name),
+  ...LOOK_SCENES,
+  ...FORM_SCENES.map(([name]) => name),
+  ...GIMMICK_SCENES,
+]
 
 const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[] = [
   ['intro', introScene],
@@ -300,8 +309,12 @@ const SCENES: readonly (readonly [string, (input: Input) => Scene | undefined])[
   ['send-outs', sendOutScene],
   ['level', levelScene],
   ['weather-start', (input) => weatherScene(input.stream)],
+  ...PRIMAL_SCENES.map(
+    ([name, sceneOf]) => [name, (input: Input) => sceneOf(input.stream)] as const,
+  ),
   ['first-terrain', (input) => terrainScene(input.stream)],
   ['illusion-off', (input) => illusionScene(input.stream)],
+  ...FORM_SCENES.map(([name, sceneOf]) => [name, (input: Input) => sceneOf(input.stream)] as const),
   ['first-tera', (input) => teraScene(input.stream)],
   ['first-mega', (input) => megaScene(input.stream)],
   ['first-mega-sprite', (input) => megaSpriteScene(input.stream)],

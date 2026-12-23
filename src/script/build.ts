@@ -2,6 +2,7 @@
 // events or a dropped line; nothing is skipped.
 
 import type { Battle, Pokemon } from '@pkmn/client'
+import { toID } from '@pkmn/dex'
 import type { Protocol } from '@pkmn/protocol'
 
 import { noRuleReason } from './census'
@@ -17,7 +18,7 @@ import { AlikeRefusal, GameTypeRefusal, ScriptError } from './errors'
 import { HitFolder } from './hits'
 import { readLines } from './lines'
 import { genderOf, previewOf } from './preview'
-import { bySide, seenBy } from './refs'
+import { bySide, placeOf, seenBy } from './refs'
 import { isSheetLine, sheetOf } from './sheets'
 import type { LogLine } from './lines'
 import { eventsOf, ruleFor, unreadPart, unsupportedOf } from './rules/index'
@@ -31,6 +32,8 @@ interface Build {
   readonly dropped: DroppedLine[]
   readonly hits: HitFolder
   readonly players: Partial<Record<Side, string>>
+  readonly wishers: Record<Side, (Pokemon | undefined)[]>
+  mover?: Before['mover']
   started: boolean
   /** The line that names the game type doubles (#157). */
   doubles?: BattleScript['doubles']
@@ -53,18 +56,28 @@ function readGameType(build: Build, line: LogLine): void {
   else if (gameType !== 'singles') throw new GameTypeRefusal(line.index, gameType)
 }
 
-function beforeOf({ battle, players }: Build): Before {
+function beforeOf({ battle, players, wishers, mover }: Build): Before {
   const active = bySide(battle, (side) => [...side.active])
   const boosts = bySide(battle, (side) => side.active.map((pokemon) => ({ ...pokemon?.boosts })))
-  return { active, boosts, weather: battle.field.weather, players: { ...players } }
+  const { weather } = battle.field
+  return { active, boosts, weather, players: { ...players }, wishers, mover }
 }
 
-/** Keeps the names the intro shows, for the win to match against. */
-function notePlayers(build: Build, events: readonly ScriptEvent[]): void {
+type Move = Extract<ScriptEvent, { kind: 'move' }>
+
+/** A Wish that fails (`[still]`) leaves the one before it to come true. */
+function noteMove(build: Build, { user, move, still }: Move): void {
+  const pokemon = bySide(build.battle, (side) => side.team)[user.side][user.index]
+  build.mover = { side: user.side, move, pokemon }
+  if (still || toID(move) !== 'wish') return
+  build.wishers[user.side][placeOf(user)] = pokemon
+}
+
+/** Keeps what a later line's rule reads: the intro's names, and who moved and wished. */
+function noteEvents(build: Build, events: readonly ScriptEvent[]): void {
   for (const event of events) {
-    if (event.kind === 'player') {
-      build.players[event.side] = event.name
-    }
+    if (event.kind === 'player') build.players[event.side] = event.name
+    if (event.kind === 'move') noteMove(build, event)
   }
 }
 
@@ -123,7 +136,7 @@ function readKnownLine(build: Build, line: LogLine, key: Protocol.ArgName): void
     return
   }
   const events = eventsOf(rule, line, build.battle, before)
-  notePlayers(build, events)
+  noteEvents(build, events)
   build.events.push(...build.hits.pass(events))
 }
 
@@ -148,6 +161,7 @@ export function buildBattleScript(log: string, near: Player = 'p1'): BattleScrip
     dropped: [],
     hits,
     players: {},
+    wishers: { near: [], far: [] },
     started: false,
   }
   for (const line of readLines(log)) {

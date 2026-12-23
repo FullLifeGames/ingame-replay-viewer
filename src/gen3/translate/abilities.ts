@@ -25,6 +25,7 @@ import { leadsPopUp } from './form-scenes'
 import { changesAsItLeaves } from './lasting-forms'
 import { paradoxActivate } from './paradox'
 import { pauseBefore } from './pop-up-wait'
+import { primalKeepsAbility } from './primal-weather'
 
 /** Trace's id: its `-ability` line names the ability taken and the Pokémon traced by `[of]`. */
 const TRACE = 'trace'
@@ -55,11 +56,8 @@ export function hidePopUp(ctx: Context, { line, side, ability }: PopUp): void {
 }
 
 export function ability(event: EventOf<'ability'>, ctx: Context): void {
-  const { who, line, cause, source } = event
-  if (cause !== undefined && source !== undefined && toID(cause.name) === TRACE) {
-    traced(event, cause.name, source, ctx)
-    return
-  }
+  const { who, line } = event
+  if (saidByItsScript(event, ctx)) return
   const up = showPopUp(ctx, event, who, event.ability)
   const shown = event.replaces === undefined ? abilityShown : abilityAcquired
   const text = shown(ctx.mon(who), event.ability)
@@ -71,6 +69,24 @@ export function ability(event: EventOf<'ability'>, ctx: Context): void {
   const next = ctx.near(1)
   if (next !== undefined && UNDER_POP_UP.has(next.kind)) ctx.popUp = up
   else hidePopUp(ctx, up)
+}
+
+/** Plays an `-ability` line that another script tells, Trace's or a primal weather's refusal. */
+function saidByItsScript(event: EventOf<'ability'>, ctx: Context): boolean {
+  const { cause, source } = event
+  if (cause !== undefined && source !== undefined && toID(cause.name) === TRACE) {
+    traced(event, cause.name, source, ctx)
+    return true
+  }
+  if (event.fail === true) keptOut(event, ctx)
+  return event.fail === true
+}
+
+/** A primal weather keeps out the weather of the ability, which says so inside its pop-up (#227). */
+function keptOut(event: EventOf<'ability'>, ctx: Context): void {
+  const up = showPopUp(ctx, event, event.who, event.ability)
+  primalKeepsAbility(event, ctx)
+  if (up !== undefined) hidePopUp(ctx, up)
 }
 
 /**

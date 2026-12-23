@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventsAt, eventsFrom, NEXT, refIn, replayScript, scriptOf } from './testing'
+import {
+  DOUBLES_NEXT,
+  doublesScriptOf,
+  eventsAt,
+  eventsFrom,
+  NEXT,
+  refIn,
+  replayScript,
+  scriptOf,
+} from './testing'
 
 // Built once, outside the specs' time limit.
 const REPLAY_994052 = replayScript('smogtours-gen3ou-994052')
@@ -154,5 +163,38 @@ describe('a modifier that no hit takes', () => {
       { kind: 'effectiveness', line: NEXT, who: TYRANITAR, effectiveness: 'super' },
       { kind: 'effectEnd', line: NEXT + 1, who: TYRANITAR, effect: { name: 'Leech Seed' } },
     ])
+  })
+})
+
+describe('folding a hit beside a disguise of the same name', () => {
+  // Scene: Bob's Zoroark stands on the left as Zapdos, beside the real Zapdos, and Dugtrio's Rock
+  // Slide hits both.
+  const LEADS = ['|switch|p2a: Zapdos|Zapdos|100/100']
+  const SLIDE = '|move|p1a: Dugtrio|Rock Slide|p2a: Zapdos|[spread] p2a,p2b'
+  const SUPER = (place: string) => `|-supereffective|p2${place}: Zapdos`
+  const HIT = (place: string) => `|-damage|p2${place}: Zapdos|50/100`
+
+  const hitsOf = (...lines: string[]) =>
+    doublesScriptOf(...LEADS, SLIDE, ...lines).events.filter((event) => event.kind === 'damage')
+
+  it('leaves the effectiveness to the ally it names', () => {
+    const [disguise, ally] = hitsOf(SUPER('b'), HIT('a'), HIT('b'))
+
+    expect(disguise).not.toHaveProperty('effectiveness')
+    expect(ally).toHaveProperty('effectiveness', 'super')
+  })
+
+  it('gives each of the two its own line', () => {
+    const [disguise, ally] = hitsOf(SUPER('a'), SUPER('b'), HIT('a'), HIT('b'))
+
+    expect(disguise).toHaveProperty('folded', [DOUBLES_NEXT + 2])
+    expect(ally).toHaveProperty('folded', [DOUBLES_NEXT + 3])
+  })
+
+  it('gives the hit its line when the Illusion ends between the two', () => {
+    const replace = '|replace|p2a: Zoroark|Zoroark, M|100/100'
+    const [hit] = hitsOf(SUPER('a'), replace, '|-damage|p2a: Zoroark|50/100')
+
+    expect(hit).toHaveProperty('effectiveness', 'super')
   })
 })

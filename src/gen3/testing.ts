@@ -29,9 +29,21 @@ export const withoutAvatars = (script: BattleScript): BattleScript => ({
   }),
 })
 
-/** The game backend's output for Alice's Dugtrio against Bob's Tyranitar, then `lines`. */
-export const streamOfLog = (...lines: string[]): Gen3Stream =>
-  buildGen3Stream(withoutAvatars(scriptOf(...lines)))
+/**
+ * `placed` without the PAUSE none that `pop-up-tail.ts` writes behind a pop-up (#228): the specs
+ * of the scenes read what plays, and `pop-up-tail.test.ts` holds those frames.
+ */
+export const untailed = <P extends { readonly instruction: Instruction }>(placed: readonly P[]) =>
+  placed.filter(({ instruction }) => !(instruction.op === 'pause' && instruction.wait === 'none'))
+
+/**
+ * The game backend's output for Alice's Dugtrio against Bob's Tyranitar, then `lines`, with the
+ * pop-ups' frames left out of its instructions.
+ */
+export function streamOfLog(...lines: string[]): Gen3Stream {
+  const stream = buildGen3Stream(withoutAvatars(scriptOf(...lines)))
+  return { ...stream, instructions: untailed(stream.instructions) }
+}
 
 /**
  * The instructions that `lines` give after the intro and the leads, without the END that closes
@@ -82,7 +94,7 @@ export const shield = (side: BattlerPosition) => [
 /** The instructions of `script` from `NEXT + 1` on, without the END, with their lines and fallbacks. */
 function sceneAfterLeads(script: BattleScript) {
   const translation = translate(script)
-  const after = translation.instructions.filter(
+  const after = untailed(translation.instructions).filter(
     ({ line, instruction }) => line > NEXT && instruction.op !== 'end',
   )
   return {
@@ -112,7 +124,7 @@ export function translatedDouble(...lines: string[]) {
   const translation = translate(withoutAvatars(doublesScriptOf(...lines)))
   const instructions = translation.instructions.map(({ instruction }) => instruction)
   encodeStream({ ...translation, instructions })
-  return translation
+  return { ...translation, instructions: untailed(translation.instructions) }
 }
 
 /** The instructions that `lines` give in that double after the four leads, without the END. */

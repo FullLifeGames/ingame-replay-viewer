@@ -86,11 +86,12 @@ describe('Berserk Gene (Gen 2)', () => {
 
   it('shows its pop-up and animation, then says the item raised the stat, as the expansion does', () => {
     expect(sceneOf(...lines).map(plain)).toEqual([
-      { op: 'itemPopUp', side: 'near', item: expect.any(Number) as number },
+      { op: 'itemPopUp', side: 'near', item: expect.any(Number) as number, flush: true },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       { op: 'item', side: 'near', slot: 0, item: 0 },
       { op: 'stat', side: 'near', stat: 'atk', stages: 2, arrows: 'one' },
       "The Berserk Gene sharply boosted Dugtrio's Attack!",
+      { op: 'anim', side: 'near', anim: 'confusion' },
       'Dugtrio became confused!',
     ])
     expect(fallbacksOf(...lines)).toEqual([])
