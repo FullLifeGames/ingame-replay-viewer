@@ -19,7 +19,7 @@ import { isAbsolute, join, relative, sep } from 'node:path'
 import {
   CLIENT_FILES,
   decodedPath,
-  inFolder,
+  pathInFolder,
   LICENCES_PAGE,
   sendFile,
   SOURCE_PREFIX,
@@ -77,7 +77,7 @@ function allowedReal(inside: string): boolean {
 function clientFileFor(path: string, checkout: string): string | undefined {
   const inside = path.replace(/^\/+/, '')
   if (inside === '' || !allowedPath(inside)) return undefined
-  const file = inFolder(join(checkout, PLAY), inside)
+  const file = pathInFolder(join(checkout, PLAY), inside)
   if (file === undefined) return undefined
   try {
     const real = realpathSync(file)
