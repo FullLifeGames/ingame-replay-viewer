@@ -89,4 +89,19 @@ describe('a turn that repeats a move (#230)', () => {
     })
     expect(page.chosen).toEqual([])
   })
+
+  // Scene: the front's one move has no PP left, so Showdown asks for Struggle alone, with no PP.
+  it('shows Struggle as 1 of 1 once no move has PP, and sends its pick', () => {
+    const page = facing(['Fire Blast'], 1)
+    for (let turn = 0; turn < 8; turn++) page.play('move 1', 'move 1')
+    expect(page.battle.live.p1.request).toMatchObject({ active: [{ moves: [{ id: 'struggle' }] }] })
+    page.opens(9)
+    expect(menuOf(page)).toMatchObject({
+      moves: [placed('Struggle', 1, 1), ...Array<unknown>(3).fill({ move: 0 })],
+    })
+    page.picks('move', 0)
+    expect(page.chosen).toMatchObject([
+      { choice: expect.stringMatching(/^move 1\|\d+$/) as string },
+    ])
+  })
 })
