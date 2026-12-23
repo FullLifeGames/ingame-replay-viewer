@@ -1,11 +1,13 @@
 // The browser's part of the run through the add-on (scripts/live-emerald-practice.ts, #194): the two
 // tabs with the add-on as the page server writes it, every request and page error of both, the
-// battle from the dump's pick to the last picture, and the verdict on it.
+// battle from the dump's pick to the last picture, what Showdown got against what the page handed
+// out (e2e/live-send-counter.ts), and the verdict on it.
 import { readFileSync } from 'node:fs'
 
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 
 import { look } from '../e2e/live-emerald-keys.ts'
+import { chooses, countSends } from '../e2e/live-send-counter.ts'
 import { openTabs, type Tabs } from '../e2e/live-tabs.ts'
 import { DUMP } from '../e2e/wasm-hook.ts'
 import { ADDON_SCRIPT, PRACTICE_FOE } from '../src/web/practice/live-names.ts'
@@ -26,9 +28,10 @@ import { nextMenu, playMenu, type RunCtx, shotOnce } from './live-emerald-practi
 import type { RunOptions } from './live-emerald-practice-options.ts'
 import type * as Picks from './live-emerald-practice-picks.ts'
 import {
-  isSilentSound,
+  pickFaults,
   runFaults,
   sceneLines,
+  SilentSounds,
   strayRequests,
   winnerFaults,
 } from './live-emerald-practice-verdict.ts'
@@ -59,16 +62,20 @@ interface Traffic {
 
 /** Lists every request, socket and page error of the context's tabs. */
 function watchContext(context: BrowserContext, origin: string, client: string): Traffic {
-  const missing: string[] = []
+  const sounds = new SilentSounds<Page>()
   const traffic: Traffic = { seen: [], pageErrors: [], requests: new RequestLog(true, origin) }
   context.on('request', (request) => traffic.seen.push(request.url()))
   context.on('response', (response) => {
-    if (response.status() === 404) missing.push(response.url())
+    const url = response.url()
+    // A sound is never a navigation or a worker's request, so it has a frame.
+    if (response.status() === 404 && url.includes('/audio/'))
+      sounds.answered404(response.frame().page(), url)
   })
   context.on('weberror', (error) => {
     const { message } = error.error()
-    const showdown = error.page()?.url().startsWith(`${client}/`) === true
-    if (isSilentSound({ message, showdown, missing })) {
+    const tab = error.page() ?? undefined
+    const showdown = tab?.url().startsWith(`${client}/`) === true
+    if (sounds.excuses({ tab, showdown, message })) {
       log(`known: Showdown's client has no file for a sound: ${message}`)
     } else traffic.pageErrors.push(message)
   })
@@ -161,6 +168,24 @@ async function endFaults({ run, ctx, s, room }: Ending): Promise<string[]> {
   return faults
 }
 
+/** Each difference between what the Showdown tab sent and what the page handed out. The add-on
+ * sends a pick after the page handed it out, so the last one gets its time. */
+async function sentFaults({ ctx, s, room }: Ending): Promise<string[]> {
+  const until = Date.now() + END_MS
+  for (;;) {
+    const handed = (await look(ctx.p)).choices.map(({ choice }) => choice)
+    const sent = await chooses(s, room)
+    const faults = pickFaults(sent, handed)
+    if (faults.length === 0 || Date.now() > until) {
+      log(
+        `picks: the page handed out ${String(handed.length)}, the tab sent ${String(sent.length)}`,
+      )
+      return faults
+    }
+    await pause(250)
+  }
+}
+
 /** The battle's faults, the one that ended it included. */
 async function battleFaults(end: Ending): Promise<string[]> {
   const { run, ctx } = end
@@ -219,6 +244,7 @@ export async function inBrowser(browser: Browser, run: Run): Promise<string[]> {
   const script = await servedAddon(run.origin, setup.origin)
   const options = { sockets: setup.sockets, context: { viewport: VIEWPORT } }
   const tabs = await openTabs(browser, script, setup.origins, options)
+  await countSends(tabs.context, run.client)
   const traffic = watchContext(tabs.context, run.origin, setup.origin)
   const showdown = showdownTab(run.client, setup.origin, run.picks.RUN_TEAM)
   const { s, room, p } = await openBoth(run, tabs, showdown, traffic.requests)
@@ -237,6 +263,7 @@ export async function inBrowser(browser: Browser, run: Run): Promise<string[]> {
     refusals: 0,
   }
   const faults = await battleFaults({ run, ctx, s, room })
+  faults.push(...(await sentFaults({ run, ctx, s, room })))
   await lastShots(ctx, s)
   log(`${String(ctx.turn)} turns, ${String(ctx.menus)} menus`)
   for (const line of sceneLines(ctx.seen)) log(line)
