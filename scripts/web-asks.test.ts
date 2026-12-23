@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { TickClock } from '../src/web/wasm/clock.ts'
 import { GBA_FRAMES_PER_SECOND } from '../src/web/wasm/protocol.ts'
 import { type Ask, sumAsks } from './web-asks.ts'
 
@@ -45,5 +46,27 @@ describe('sumAsks (#201)', () => {
   it('is all zeros for one ask and for none', () => {
     expect(sumAsks([], 1)).toEqual(sumAsks([ask(5, 5, 5)], 1))
     expect(sumAsks([], 1).owed).toBe(0)
+  })
+})
+
+// The tick clock and the sums each hold the lead, apart on purpose (web-asks.ts). This spec holds
+// the two equal by what each does with a game far behind.
+describe('the half second of lead (#232)', () => {
+  /** What the clock grants a game that stands still, past the one second of frames it owes. */
+  const clockLead = (factor: 1 | 2): number => {
+    const stalledAt = 100
+    const clock = new TickClock(factor === 1 ? '1x' : '2x', 0)
+    const granted = clock.allowed(5000, stalledAt) ?? 0
+    return granted - stalledAt - Math.ceil(GBA_FRAMES_PER_SECOND * factor)
+  }
+
+  /** How far behind the sums let a game be before they expect the page to let frames go. */
+  const sumsLead = (factor: 1 | 2): number => {
+    const behind = 500
+    return behind - sumAsks([ask(0, behind, 0), ask(1000, behind, 0)], factor).letGo
+  }
+
+  it.each([1, 2] as const)('is the same in the tick clock and in the sums at %ix', (factor) => {
+    expect(clockLead(factor)).toBe(sumsLead(factor))
   })
 })
