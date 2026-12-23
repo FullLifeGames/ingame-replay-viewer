@@ -109,6 +109,27 @@ const liveZone = {
   ignores: ['src/live/**/*.test.ts', 'src/live/cuts-testing.ts'],
 }
 
+// Emerald's live page takes nothing from Black 2 (#230): what both games share lives in src/live/
+// and src/web/practice/. The specs of the link both games use play their battles in Black 2's.
+const emeraldLiveZone = {
+  files: ['src/web/live/**/*.ts'],
+  ignores: ['src/web/live/**/*.test.ts'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            group: ['**/gen5', '**/gen5/**'],
+            message:
+              "src/web/live/ is Emerald's live page and imports nothing from Black 2's code.",
+          },
+        ],
+      },
+    ],
+  },
+}
+
 // The add-on (#178) runs in the player's Showdown tab: it reads no cookie or storage of the site and
 // opens no connection. It talks to our page only through the script manager's storage.
 const ADDON_MESSAGE =
@@ -215,6 +236,7 @@ export default defineConfig([
   patchZone,
   gen5Zone,
   liveZone,
+  emeraldLiveZone,
   addonZone,
   ceilings,
   specs,

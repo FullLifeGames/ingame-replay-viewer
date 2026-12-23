@@ -23,6 +23,12 @@ function facing(moves: readonly string[], level = 100) {
 /** The last instruction of the last part, which opens the menu. */
 const menuOf = ({ game }: ReturnType<typeof facing>) => game.parts.at(-1)?.at(-1)
 
+/** The first move place of that menu. */
+function firstPlace(page: ReturnType<typeof facing>) {
+  const menu = menuOf(page)
+  return menu?.op === 'choose' ? menu.moves[0] : undefined
+}
+
 const placed = (name: string, pp: number, maxPp: number) => ({
   move: moveOf(name).number,
   pp,
@@ -59,7 +65,7 @@ describe('a turn that repeats a move (#230)', () => {
       text: expect.stringContaining('must recharge. Any move passes this turn.') as string,
     })
     expect(menuOf(page)).toMatchObject({ op: 'choose' })
-    expect((menuOf(page) as { moves: unknown[] }).moves[0]).toEqual(placed('Hyper Beam', 8, 8))
+    expect(firstPlace(page)).toEqual(placed('Hyper Beam', 8, 8))
   })
 
   it('shows a locked move with the PP last seen less one', () => {
@@ -67,14 +73,14 @@ describe('a turn that repeats a move (#230)', () => {
     page.picks('move', 0)
     page.play('move 1', 'move 1')
     expect(page.battle.live.p1.request).toMatchObject({ active: [{ trapped: true }] })
-    expect((menuOf(page) as { moves: unknown[] }).moves[0]).toEqual(placed('Outrage', 15, 16))
+    expect(firstPlace(page)).toEqual(placed('Outrage', 15, 16))
   })
 
   // Scene: level 1 keeps Blissey standing through all eight of Fire Blast.
   it('shows a move at 0 PP, and a pick of it prints why it does not go out', () => {
     const page = facing(['Fire Blast', 'Splash'], 1)
     for (let turn = 0; turn < 8; turn++) page.play('move 1', 'move 1')
-    expect((menuOf(page) as { moves: unknown[] }).moves[0]).toEqual(placed('Fire Blast', 0, 8))
+    expect(firstPlace(page)).toEqual(placed('Fire Blast', 0, 8))
     page.opens(9)
     page.picks('move', 0)
     expect(page.game.parts.at(-1)?.[0]).toMatchObject({

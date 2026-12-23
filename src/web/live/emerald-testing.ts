@@ -3,12 +3,12 @@
 // player Alice's messages, as the add-on does. No module, no page.
 import { expect } from 'vitest'
 
-import type { LiveChoice } from '../../gen5/hook'
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
 import { decodeStream } from '../../gen3/stream/decode'
 import { STREAM_OFFSET } from '../../gen3/stream/format'
 import type { Instruction } from '../../gen3/stream/instructions'
 import { decodeText, encodeText } from '../../gen3/text/charset'
+import type { LiveChoice } from '../../live/choice'
 import type { LiveMirror } from '../wasm/live-channel'
 import { emeraldPlayer, type GameChannel } from './emerald-play'
 

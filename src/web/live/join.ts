@@ -5,8 +5,8 @@
 // (D3) says the tab's state, a refused or lost pick, and a pick with no answer after 10 s. At the
 // battle's end it names the result, and the page lets the battle go. No DOM: each page draws the
 // line itself.
-import type { LiveChoice, LiveHook } from '../../gen5/hook.ts'
 import type { LiveBattle } from '../../live/battle.ts'
+import type { LiveChoice, LiveReceiver } from '../../live/choice.ts'
 import { type BattleValue, storedBattle } from '../../live/relay.ts'
 import type { Addon } from '../addon/page.ts'
 import { SAID, STATE_SAID } from '../practice/live-said.ts'
@@ -15,7 +15,7 @@ import { answerFor, chosen, type Linked, linkOn, NO_LINK, unanswered } from './l
 
 export interface JoinDeps {
   readonly addon: Addon
-  readonly live: Pick<LiveHook, 'receive' | 'answered'> & {
+  readonly live: LiveReceiver & {
     rejoin: (room: string, battle: LiveBattle) => void
   }
   /** Writes the line for the Showdown tab. */

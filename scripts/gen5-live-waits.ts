@@ -8,7 +8,7 @@ import type { Page } from '@playwright/test'
 
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
-import type { LiveChoice } from '../src/gen5/hook.ts'
+import type { LiveChoice } from '../src/live/choice.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import { stallWatch, waitFrames } from './gen5-live-controls.ts'
 import { TOUCH_EVERY } from './gen5-live-double.ts'
