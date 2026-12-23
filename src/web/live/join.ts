@@ -45,7 +45,7 @@ class Joining {
   private link = NO_LINK
   private joined: boolean
   private ended = false
-  /** A refused or lost pick's sentence, until the next pick. */
+  /** A refused or lost pick's sentence, until the next pick or until the battle comes back. */
   private note: string | undefined
   /** The game's last press, and whether 10 s passed since it. */
   private pending: number | undefined
@@ -107,7 +107,11 @@ class Joining {
     const { live } = this.deps
     const room = link.room ?? ''
     for (const text of feed) live.receive(room, text)
-    if (rejoin !== undefined) live.rejoin(room, rejoin)
+    if (rejoin !== undefined) {
+      // The battle is back: what a refusal said about the tab before no longer holds.
+      this.note = undefined
+      live.rejoin(room, rejoin)
+    }
     if (lost === undefined) return
     this.note = SAID.lost
     live.answered(lost, 'lost')

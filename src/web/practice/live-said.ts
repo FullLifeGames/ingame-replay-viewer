@@ -16,7 +16,7 @@ export const SAID = {
   noBattle: 'Start or open your battle in your Showdown tab.',
   unknownClient: 'Showdown changed its page. Play on in the Showdown tab.',
   closed: 'You closed your Showdown tab. Open your battle there again.',
-  gone: 'This battle is over on Showdown.',
+  gone: 'Your Showdown tab left this battle. If it still runs, open it there again.',
   apart: 'This page and your Showdown tab disagree on the battle. Finish it in the Showdown tab.',
   tie: 'The battle ended in a tie.',
   won: (name: string) => `${name} won.`,

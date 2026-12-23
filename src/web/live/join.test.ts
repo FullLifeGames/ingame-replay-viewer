@@ -104,8 +104,8 @@ describe('the game page joined through the add-on', () => {
     expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'no-battle' })
     tabs.clock.advance(1_000)
     tabs.receive(inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE.replace('"rqid":7', '"rqid":8')))
-    // The refused pick's sentence stays until the next pick, as every refusal's does.
-    expect(tabs.line()).toBe(SAID.refusals['no-battle'])
+    // The battle is back, so the refused pick's sentence no longer holds.
+    expect(tabs.line()).toBe('')
     expect(tabs.calls.filter((call) => 'rejoin' in call)).toHaveLength(1)
     expect(fed(tabs.calls).at(-1)).toContain('"rqid":8')
     expect(tabs.sent).toEqual([])
