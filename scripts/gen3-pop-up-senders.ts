@@ -228,7 +228,7 @@ export const SENDERS: Readonly<Record<string, (c: Sources) => string[]>> = {
   ],
   BattleScript_PrintAbilityMadeIneffective: (c) =>
     conditionsBefore(c('battle_util.c'), '= BattleScript_PrintAbilityMadeIneffective;'),
-  // `BattleScript_PowderMoveNoEffect` shows a pop-up for the ability `IsAffectedByPowderMove` names.
+  // `BattleScript_PowderMoveNoEffect` opens a pop-up for the ability of `IsAffectedByPowderMove`.
   BattleScript_PowderMoveNoEffect: comparedInFunction('battle_util.c', 'IsAffectedByPowderMove'),
   // The status checks of `CanSetNonVolatileStatus`, one of them by `IsAbilityOnSide`.
   BattleScript_ImmunityProtected: (c) => namedBefore(c, '= BattleScript_ImmunityProtected;'),

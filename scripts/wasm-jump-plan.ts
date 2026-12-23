@@ -76,6 +76,7 @@ const PERSIAN = 'the whole replay leaves Persian a pixel or two off after an ani
 
 /** The turns of the test replays whose picture parts, with the reason. */
 const KNOWN_IN_REPLAYS: Readonly<Record<string, ReadonlyMap<number, string>>> = {
+  '1056095123': new Map([[4, "the whole replay still shows Air Lock's pop-up from turn 3"]]),
   '2717609379': new Map([17, 18, 19, 20].map((turn) => [turn, PERSIAN])),
   '2720945002': new Map([
     [12, 'the whole replay leaves Carbink 1 pixel left after an animation of turn 11'],
