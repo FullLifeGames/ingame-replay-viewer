@@ -88,7 +88,9 @@ export const OUR_PARTS: OurParts = {
     'server-cmd.ts packMessage String(i)',
     'server-cmd.ts putValue String(field.arg)',
   ],
-  'the turn that a jump was asked for, a count of the log': ['backend/jump.ts jumpTo String(turn)'],
+  'the turn that a jump was asked for, a count of the log': [
+    'backend/jump.ts firstBlockOf String(turn)',
+  ],
   'the HP of a Pokémon in the battle': [
     'moment.ts checkHp String(after)',
     'moment.ts checkHp String(hp)',
