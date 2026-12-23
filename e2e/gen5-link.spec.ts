@@ -71,7 +71,10 @@ test('loads a link, watches a ?p2 link from player 2 and keeps the choice', asyn
 
   await loadReplay(page, `${showdownUrl(LINKED).replace(/\.json$/, '')}?p2&turn=12`)
   await expect(nearLine(page)).toHaveText(/^Near side: abc2158/)
-  await expect(status(page)).toHaveText(/ignores the link's turn 12\. Waiting for a dump\.$/)
+  await expect(status(page)).toHaveText(/It plays from turn 12\. Waiting for a dump\.$/)
+  // The link's turn stands in the field, and the steps rest until the game holds turn 1.
+  await expect(page.getByRole('spinbutton', { name: 'Turn' })).toHaveValue('12')
+  await expect(page.getByRole('button', { name: 'Next turn' })).toBeDisabled()
   await expect.poll(() => rows(page)).not.toEqual(listed)
   await shot(page, 'linked-p2')
 
@@ -79,6 +82,7 @@ test('loads a link, watches a ?p2 link from player 2 and keeps the choice', asyn
   await page.locator('#replay').selectOption(LINKED)
   await expect(nearLine(page)).toHaveText(/^Near side: isolatedstar/)
   await expect(status(page)).toHaveText('Waiting for a dump.')
+  await expect(page.getByRole('spinbutton', { name: 'Turn' })).toHaveValue('')
   await page.getByRole('button', { name: 'Watch from the other side' }).click()
   await expect(nearLine(page)).toHaveText(/^Near side: abc2158/)
   await loadReplay(page, LINKED)
