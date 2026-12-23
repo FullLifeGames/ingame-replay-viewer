@@ -17,6 +17,7 @@ import type { Gen5Global, LiveChoice, LiveProgress } from '../src/gen5/hook.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START } from '../src/gen5/main-ram.ts'
 import type { ReadRam } from '../src/gen5/ram-check.ts'
 import { hook } from './gen5-moment-follow.ts'
+import { log } from './gen5-page.ts'
 
 /** Frames after a key, after an A or a tap that may open the next screen, and the frames a touch
  * is held (the spike's, #175). */
@@ -51,10 +52,22 @@ export const livePage = (page: Page) => ({
   status: async () => (await page.locator('#status').textContent()) ?? '',
 })
 
-/** Saves the core's frame as `<name>.png` in `dir`, at the game's own size. */
-export async function shot(page: Page, dir: string, name: string): Promise<void> {
-  const base64 = await page.evaluate(() => (globalThis as unknown as Gen5Global).gen5.screenshot())
-  if (base64 !== '') writeFileSync(join(dir, `${name}.png`), Buffer.from(base64, 'base64'))
+/** Wall time the core may take over a picture. EmulatorJS waits without an end for its file, and a
+ * paused core writes none (#185). */
+const SHOT_MS = 20_000
+
+/** Saves the core's frame as `<name>.png` in `dir`, at the game's own size; logs a frame that the
+ * core did not write within `ms`. */
+export async function shot(page: Page, dir: string, name: string, ms = SHOT_MS): Promise<void> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(resolve, ms, undefined)
+  })
+  const taken = page.evaluate(() => (globalThis as unknown as Gen5Global).gen5.screenshot())
+  const base64 = await Promise.race([taken, late])
+  clearTimeout(timer)
+  if (base64 === undefined) log(`no picture ${name}: the core wrote none in ${String(ms)} ms`)
+  else if (base64 !== '') writeFileSync(join(dir, `${name}.png`), Buffer.from(base64, 'base64'))
 }
 
 /** A reader over a copy of main RAM. */
