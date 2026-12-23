@@ -25,6 +25,7 @@ import { readSendOutAnimations, sendOutStreams } from './wasm-sendouts.ts'
 
 export { decodeStream }
 export { twoTurnBytes } from './rom-shot-two-turn.ts'
+export { looksBytes } from './wasm-looks-hand.ts'
 
 /** The stream of a replay as Showdown saves it, through the battle script and the game backend. */
 export function replayBytes(json: unknown): Uint8Array {

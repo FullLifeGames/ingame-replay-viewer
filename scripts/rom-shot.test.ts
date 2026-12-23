@@ -41,9 +41,9 @@ describe('the arguments of rom:shots', () => {
     expect(parseShotArgs(['two-turn', 'hand-made'])).toEqual(['two-turn', 'hand-made'])
   })
 
-  it('refuses a name that is neither a replay id, hand-made, send-outs nor two-turn', () => {
+  it('refuses a name that is neither a replay id nor a stream of ours', () => {
     expect(() => parseShotArgs(['gen3ou-994052'])).toThrow(
-      '"gen3ou-994052" is neither a test replay id (its digits, such as 994052), hand-made, send-outs nor two-turn',
+      '"gen3ou-994052" is neither a test replay id (its digits, such as 994052) nor one of hand-made, send-outs, two-turn, looks, looks-single',
     )
   })
 
@@ -134,6 +134,8 @@ describe('every test replay (wasm:run --all, #66)', () => {
       '994052',
       'send-outs',
       'two-turn',
+      'looks',
+      'looks-single',
       '2718267553',
     ])
   })
@@ -143,6 +145,8 @@ describe('every test replay (wasm:run --all, #66)', () => {
       'hand-made',
       'send-outs',
       'two-turn',
+      'looks',
+      'looks-single',
       '2718267553',
       '994052',
     ])
@@ -153,6 +157,8 @@ describe('every test replay (wasm:run --all, #66)', () => {
       'two-turn',
       'hand-made',
       'send-outs',
+      'looks',
+      'looks-single',
       '2718267553',
       '994052',
     ])
