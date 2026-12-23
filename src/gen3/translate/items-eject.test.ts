@@ -24,7 +24,7 @@ describe.each([
 
   it('shows its pop-up, plays its animation, says its line, then clears the item', () => {
     expect(stepsAt(scene, ended)).toEqual([
-      { op: 'itemPopUp', side: 'near', item: itemOf(item).number },
+      { op: 'itemPopUp', side: 'near', item: itemOf(item).number, flush: true },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       `Tornadus is switched out with the ${item}!`,
       { op: 'item', side: 'near', slot: 1, item: 0 },

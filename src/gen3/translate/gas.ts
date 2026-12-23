@@ -8,7 +8,7 @@ import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
 import type { PokemonRef } from '../../script/types'
-import { effectEnded } from '../text/phrases-effects'
+import { effectEnded } from '../text/phrases-effect-ends'
 import { type Context, type EventOf, sameMon } from './context'
 
 const NEUTRALIZING_GAS = 'neutralizinggas'

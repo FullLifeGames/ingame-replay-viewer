@@ -3,11 +3,11 @@
 // the critical hit with the HP bar, so every game backend needs them at the hit.
 
 import type { ScriptEvent } from './events'
-import type { PokemonRef } from './types'
+import type { PlacedRef } from './types'
 
 type Modifier = Extract<ScriptEvent, { kind: 'crit' | 'effectiveness' }>
 type HitEvent = Extract<ScriptEvent, { kind: 'damage' | 'effectActivate' | 'effectEnd' }> & {
-  readonly who: PokemonRef
+  readonly who: PlacedRef
 }
 
 /** Events that close the window in which a modifier waits for its hit. */
@@ -35,8 +35,13 @@ function isHit(event: ScriptEvent): event is HitEvent {
   )
 }
 
-function isSame(a: PokemonRef, b: PokemonRef): boolean {
-  return a.side === b.side && a.index === b.index
+/**
+ * In a double the position tells: a disguise shares its team index with the Pokémon it copies, and
+ * a position stays the same where the Illusion ends.
+ */
+function isSame(a: PlacedRef, b: PlacedRef): boolean {
+  if (a.side !== b.side) return false
+  return a.position && b.position ? a.position === b.position : a.index === b.index
 }
 
 function fold(hit: HitEvent, modifiers: readonly Modifier[]): HitEvent {

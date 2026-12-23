@@ -25,7 +25,7 @@ describe('Custap Berry', () => {
   it('shows the eaten berry, plays it, then says the holder acts faster', () => {
     const result = streamOfLog(EATEN, CONSUMED)
     expect(sceneFrom(result, NEXT)).toEqual([
-      { op: 'itemPopUp', side: 'far', item: itemOf('Custap Berry').number },
+      { op: 'itemPopUp', side: 'far', item: itemOf('Custap Berry').number, flush: true },
       { op: 'anim', side: 'far', anim: 'heldItemBerry' },
       { op: 'item', side: 'far', slot: 0, item: 0 },
       'The opposing Tyranitar can act faster than normal, thanks to its Custap Berry!',
@@ -45,7 +45,7 @@ describe('Quick Claw (#134)', () => {
   it('shows its pop-up, plays the held item animation, then says the holder acts faster', () => {
     const result = streamOfLog('|-activate|p2a: Tyranitar|item: Quick Claw')
     expect(sceneFrom(result, NEXT)).toEqual([
-      { op: 'itemPopUp', side: 'far', item: itemOf('Quick Claw').number },
+      { op: 'itemPopUp', side: 'far', item: itemOf('Quick Claw').number, flush: true },
       { op: 'anim', side: 'far', anim: 'heldItemEffect' },
       'The opposing Tyranitar can act faster than normal, thanks to its Quick Claw!',
     ])

@@ -1,4 +1,4 @@
-{"length":4574,"crc32":"38151675","background":"sidney","trainers":{"near":{"name":"chronosxsonorhc","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"oldsmellybastard","trainerPic":2,"teamSize":6,"revealed":3}},"parties":{"near":[{"species":38,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":233,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Porygon2"},{"species":254,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Sceptile"},{"species":260,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Swampert"},{"species":237,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hitmontop"}],"far":[{"species":348,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Jumbo Shrimp"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Fent Cart"},{"species":214,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Come on and "},null,null,null]}}
+{"length":4693,"crc32":"acd41960","background":"sidney","trainers":{"near":{"name":"chronosxsonorhc","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"oldsmellybastard","trainerPic":2,"teamSize":6,"revealed":3}},"parties":{"near":[{"species":38,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":233,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Porygon2"},{"species":254,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Sceptile"},{"species":260,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Swampert"},{"species":237,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hitmontop"}],"far":[{"species":348,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Jumbo Shrimp"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Fent Cart"},{"species":214,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Come on and "},null,null,null]}}
 {"line":25,"op":"intro"}
 {"line":25,"op":"print","text":"You are challenged by oldsmellybastard!"}
 {"line":27,"op":"print","text":"oldsmellybastard sent out Jumbo Shrimp!"}
@@ -7,6 +7,7 @@
 {"line":26,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
 {"line":28,"op":"turn","number":1}
 {"line":32,"op":"print","text":"Ninetales used Will-O-Wisp!"}
+{"line":33,"op":"pause","wait":"short","lead":0}
 {"line":33,"op":"print","text":"The opposing Jumbo Shrimp avoided the attack!"}
 {"line":34,"op":"print","text":"The opposing Jumbo Shrimp used Rock Blast!"}
 {"line":34,"op":"move","user":"far","target":"near","move":350,"animTurn":0}
@@ -18,7 +19,8 @@
 {"line":38,"op":"hp","side":"near","hp":48}
 {"line":39,"op":"print","text":"It's super effective!"}
 {"line":39,"op":"print","text":"The Pokémon was hit 2 times!"}
-{"line":41,"op":"itemPopUp","side":"near","item":472}
+{"line":41,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":41,"op":"pause","wait":"none","lead":0}
 {"line":41,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":41,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":41,"op":"hp","side":"near","hp":54}
@@ -28,8 +30,10 @@
 {"line":47,"op":"stat","side":"far","stat":"atk","stages":-2,"arrows":"one"}
 {"line":47,"op":"print","text":"The opposing Jumbo Shrimp's Attack harshly fell!"}
 {"line":48,"op":"print","text":"The opposing Jumbo Shrimp used Rock Blast!"}
+{"line":49,"op":"pause","wait":"short","lead":0}
 {"line":49,"op":"print","text":"Ninetales avoided the attack!"}
-{"line":51,"op":"itemPopUp","side":"near","item":472}
+{"line":51,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":51,"op":"pause","wait":"none","lead":0}
 {"line":51,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":51,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":51,"op":"hp","side":"near","hp":60}
@@ -43,7 +47,8 @@
 {"line":58,"op":"anim","side":"far","anim":"statusBrn"}
 {"line":58,"op":"print","text":"The opposing Fent Cart was burned!"}
 {"line":58,"op":"status","side":"far","slot":1,"status":"brn"}
-{"line":60,"op":"itemPopUp","side":"near","item":472}
+{"line":60,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":60,"op":"pause","wait":"none","lead":0}
 {"line":60,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":60,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":60,"op":"hp","side":"near","hp":66}
@@ -60,11 +65,13 @@
 {"line":69,"op":"hit","side":"near","effectiveness":"resisted"}
 {"line":69,"op":"hp","side":"near","hp":86}
 {"line":69,"op":"print","text":"It's not very effective…"}
-{"line":71,"op":"itemPopUp","side":"near","item":472}
+{"line":71,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":71,"op":"pause","wait":"none","lead":0}
 {"line":71,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":71,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":71,"op":"hp","side":"near","hp":92}
-{"line":72,"op":"itemPopUp","side":"far","item":472}
+{"line":72,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":72,"op":"pause","wait":"none","lead":0}
 {"line":72,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":72,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":72,"op":"hp","side":"far","hp":94}
@@ -78,17 +85,20 @@
 {"line":78,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
 {"line":79,"op":"pause","wait":"short","lead":3}
 {"line":79,"op":"ability","side":"near","ability":36,"show":true}
+{"line":79,"op":"pause","wait":"none","lead":2}
 {"line":79,"op":"print","text":"It traced the opposing Fent Cart's Torrent!"}
 {"line":79,"op":"ability","side":"near","ability":36,"show":false}
 {"line":80,"op":"print","text":"The opposing Fent Cart used Ice Beam!"}
 {"line":80,"op":"move","user":"far","target":"near","move":58,"animTurn":0}
 {"line":81,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":81,"op":"hp","side":"near","hp":80}
-{"line":83,"op":"itemPopUp","side":"near","item":472}
+{"line":83,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":83,"op":"pause","wait":"none","lead":0}
 {"line":83,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":83,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":83,"op":"hp","side":"near","hp":87}
-{"line":84,"op":"itemPopUp","side":"far","item":472}
+{"line":84,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":84,"op":"pause","wait":"none","lead":0}
 {"line":84,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":84,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":84,"op":"hp","side":"far","hp":88}
@@ -104,7 +114,8 @@
 {"line":91,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
 {"line":92,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":92,"op":"hp","side":"far","hp":72}
-{"line":94,"op":"itemPopUp","side":"near","item":472}
+{"line":94,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":94,"op":"pause","wait":"none","lead":0}
 {"line":94,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":94,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":94,"op":"hp","side":"near","hp":93}
@@ -114,7 +125,8 @@
 {"line":100,"op":"anim","side":"far","anim":"statusPsn"}
 {"line":100,"op":"print","text":"The opposing Jumbo Shrimp was badly poisoned!"}
 {"line":100,"op":"status","side":"far","slot":0,"status":"tox"}
-{"line":101,"op":"itemPopUp","side":"far","item":522}
+{"line":101,"op":"itemPopUp","side":"far","item":522,"flush":true}
+{"line":101,"op":"pause","wait":"none","lead":0}
 {"line":101,"op":"anim","side":"far","anim":"heldItemBerry"}
 {"line":101,"op":"item","side":"far","slot":0,"item":0}
 {"line":102,"op":"print","text":"The opposing Jumbo Shrimp's Lum Berry cured its poison!"}
@@ -123,7 +135,8 @@
 {"line":103,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
 {"line":104,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":104,"op":"hp","side":"near","hp":57}
-{"line":106,"op":"itemPopUp","side":"near","item":472}
+{"line":106,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":106,"op":"pause","wait":"none","lead":0}
 {"line":106,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":106,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":106,"op":"hp","side":"near","hp":63}
@@ -136,7 +149,8 @@
 {"line":113,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
 {"line":114,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":114,"op":"hp","side":"near","hp":25}
-{"line":116,"op":"itemPopUp","side":"near","item":472}
+{"line":116,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":116,"op":"pause","wait":"none","lead":0}
 {"line":116,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":116,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":116,"op":"hp","side":"near","hp":31}
@@ -149,7 +163,8 @@
 {"line":123,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
 {"line":124,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":124,"op":"hp","side":"near","hp":45}
-{"line":126,"op":"itemPopUp","side":"near","item":472}
+{"line":126,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":126,"op":"pause","wait":"none","lead":0}
 {"line":126,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":126,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":126,"op":"hp","side":"near","hp":52}
@@ -162,7 +177,8 @@
 {"line":133,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
 {"line":134,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":134,"op":"hp","side":"near","hp":19}
-{"line":136,"op":"itemPopUp","side":"near","item":472}
+{"line":136,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":136,"op":"pause","wait":"none","lead":0}
 {"line":136,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":136,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":136,"op":"hp","side":"near","hp":25}
@@ -175,7 +191,8 @@
 {"line":143,"op":"move","user":"far","target":"near","move":237,"animTurn":0}
 {"line":144,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":144,"op":"hp","side":"near","hp":41}
-{"line":146,"op":"itemPopUp","side":"near","item":472}
+{"line":146,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":146,"op":"pause","wait":"none","lead":0}
 {"line":146,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":146,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":146,"op":"hp","side":"near","hp":48}
@@ -188,11 +205,13 @@
 {"line":153,"op":"print","text":"The opposing Jumbo Shrimp fainted!"}
 {"line":156,"op":"print","text":"oldsmellybastard sent out Fent Cart!"}
 {"line":156,"op":"switchIn","side":"far","slot":1,"hp":76,"status":"brn"}
-{"line":158,"op":"itemPopUp","side":"near","item":472}
+{"line":158,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":158,"op":"pause","wait":"none","lead":0}
 {"line":158,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":158,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":158,"op":"hp","side":"near","hp":54}
-{"line":159,"op":"itemPopUp","side":"far","item":472}
+{"line":159,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":159,"op":"pause","wait":"none","lead":0}
 {"line":159,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":159,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":159,"op":"hp","side":"far","hp":82}
@@ -210,7 +229,8 @@
 {"line":168,"op":"print","text":"It started to rain!"}
 {"line":170,"op":"print","text":"Rain continues to fall."}
 {"line":170,"op":"anim","side":"near","anim":"rainContinues"}
-{"line":171,"op":"itemPopUp","side":"far","item":472}
+{"line":171,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":171,"op":"pause","wait":"none","lead":0}
 {"line":171,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":171,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":171,"op":"hp","side":"far","hp":76}
@@ -229,11 +249,13 @@
 {"line":180,"op":"print","text":"It's not very effective…"}
 {"line":182,"op":"print","text":"Rain continues to fall."}
 {"line":182,"op":"anim","side":"near","anim":"rainContinues"}
-{"line":183,"op":"itemPopUp","side":"near","item":472}
+{"line":183,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":183,"op":"pause","wait":"none","lead":0}
 {"line":183,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":183,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":183,"op":"hp","side":"near","hp":71}
-{"line":184,"op":"itemPopUp","side":"far","item":472}
+{"line":184,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":184,"op":"pause","wait":"none","lead":0}
 {"line":184,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":184,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":184,"op":"hp","side":"far","hp":70}
@@ -268,6 +290,7 @@
 {"line":208,"op":"print","text":"Go! Hitmontop!"}
 {"line":208,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
 {"line":209,"op":"ability","side":"near","ability":22,"show":true}
+{"line":209,"op":"pause","wait":"none","lead":2}
 {"line":210,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":210,"op":"print","text":"The opposing Come on and Slam's Attack fell!"}
 {"line":209,"op":"ability","side":"near","ability":22,"show":false}
@@ -289,6 +312,7 @@
 {"line":225,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
 {"line":226,"op":"pause","wait":"short","lead":3}
 {"line":226,"op":"ability","side":"near","ability":36,"show":true}
+{"line":226,"op":"pause","wait":"none","lead":2}
 {"line":226,"op":"print","text":"It traced the opposing Come on and Slam's Guts!"}
 {"line":226,"op":"ability","side":"near","ability":36,"show":false}
 {"line":229,"op":"turn","number":19}
@@ -296,6 +320,7 @@
 {"line":232,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":233,"op":"print","text":"Porygon2 protected itself!"}
 {"line":234,"op":"print","text":"The opposing Come on and Slam used Megahorn!"}
+{"line":235,"op":"pause","wait":"short","lead":0}
 {"line":235,"op":"print","text":"Porygon2 avoided the attack!"}
 {"line":238,"op":"turn","number":20}
 {"line":241,"op":"print","text":"The opposing Come on and Slam used Megahorn!"}

@@ -1,4 +1,4 @@
-{"length":7238,"crc32":"520acde0","background":"glacia","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"length":7345,"crc32":"a5f5bce5","background":"glacia","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by deutzias!"}
 {"line":41,"op":"print","text":"deutzias sent out deception!"}
@@ -6,12 +6,14 @@
 {"line":40,"op":"print","text":"Go! Tapu Koko!"}
 {"line":40,"op":"sendOut","side":"near","slot":1,"hp":100,"status":"none"}
 {"line":42,"op":"ability","side":"far","ability":22,"show":true}
+{"line":42,"op":"pause","wait":"none","lead":2}
 {"line":43,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":43,"op":"print","text":"Tapu Koko's Attack fell!"}
 {"line":42,"op":"ability","side":"far","ability":22,"show":false}
 {"line":44,"op":"terrain","terrain":"electric"}
 {"line":44,"op":"pause","wait":"short","lead":1}
 {"line":44,"op":"ability","side":"near","ability":226,"show":true}
+{"line":44,"op":"pause","wait":"none","lead":2}
 {"line":44,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":44,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":44,"op":"ability","side":"near","ability":226,"show":false}
@@ -31,7 +33,8 @@
 {"line":58,"op":"withdraw","side":"near"}
 {"line":58,"op":"print","text":"Go! Medicham!"}
 {"line":58,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
-{"line":60,"op":"itemPopUp","side":"far","item":472}
+{"line":60,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":60,"op":"pause","wait":"none","lead":0}
 {"line":60,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":60,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":60,"op":"hp","side":"far","hp":70}
@@ -41,6 +44,7 @@
 {"line":69,"op":"print","text":"deutzias sent out deception!"}
 {"line":69,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
 {"line":70,"op":"ability","side":"far","ability":22,"show":true}
+{"line":70,"op":"pause","wait":"none","lead":2}
 {"line":71,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":71,"op":"print","text":"Medicham's Attack fell!"}
 {"line":70,"op":"ability","side":"far","ability":22,"show":false}
@@ -64,6 +68,7 @@
 {"line":87,"op":"terrain","terrain":"misty"}
 {"line":87,"op":"pause","wait":"short","lead":1}
 {"line":87,"op":"ability","side":"far","ability":228,"show":true}
+{"line":87,"op":"pause","wait":"none","lead":2}
 {"line":87,"op":"print","text":"Mist swirled around the battlefield!"}
 {"line":87,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":87,"op":"ability","side":"far","ability":228,"show":false}
@@ -72,7 +77,8 @@
 {"line":90,"op":"hit","side":"far","effectiveness":"super"}
 {"line":90,"op":"hp","side":"far","hp":54}
 {"line":90,"op":"print","text":"It's super effective!"}
-{"line":92,"op":"itemPopUp","side":"far","item":472}
+{"line":92,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":92,"op":"pause","wait":"none","lead":0}
 {"line":92,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":92,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":92,"op":"hp","side":"far","hp":61}
@@ -84,6 +90,7 @@
 {"line":98,"op":"terrain","terrain":"electric"}
 {"line":98,"op":"pause","wait":"short","lead":1}
 {"line":98,"op":"ability","side":"near","ability":226,"show":true}
+{"line":98,"op":"pause","wait":"none","lead":2}
 {"line":98,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":98,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":98,"op":"ability","side":"near","ability":226,"show":false}
@@ -91,7 +98,8 @@
 {"line":99,"op":"withdraw","side":"far"}
 {"line":99,"op":"print","text":"deutzias sent out premonition!"}
 {"line":99,"op":"switchIn","side":"far","slot":1,"hp":70,"status":"none"}
-{"line":101,"op":"itemPopUp","side":"far","item":472}
+{"line":101,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":101,"op":"pause","wait":"none","lead":0}
 {"line":101,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":101,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":101,"op":"hp","side":"far","hp":76}
@@ -101,10 +109,12 @@
 {"line":106,"op":"print","text":"deutzias sent out deception!"}
 {"line":106,"op":"switchIn","side":"far","slot":3,"hp":63,"status":"none"}
 {"line":107,"op":"ability","side":"far","ability":22,"show":true}
+{"line":107,"op":"pause","wait":"none","lead":2}
 {"line":108,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":108,"op":"print","text":"Tapu Koko's Attack fell!"}
 {"line":107,"op":"ability","side":"far","ability":22,"show":false}
 {"line":109,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":110,"op":"pause","wait":"short","lead":0}
 {"line":110,"op":"print","text":"It doesn't affect the opposing deception…"}
 {"line":113,"op":"turn","number":6}
 {"line":116,"op":"print","text":"The opposing deception used U-turn!"}
@@ -122,7 +132,8 @@
 {"line":126,"op":"withdraw","side":"near"}
 {"line":126,"op":"print","text":"Go! Medicham!"}
 {"line":126,"op":"switchIn","side":"near","slot":0,"hp":68,"status":"none"}
-{"line":128,"op":"itemPopUp","side":"far","item":472}
+{"line":128,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":128,"op":"pause","wait":"none","lead":0}
 {"line":128,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":128,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":128,"op":"hp","side":"far","hp":42}
@@ -132,6 +143,7 @@
 {"line":133,"op":"print","text":"deutzias sent out deception!"}
 {"line":133,"op":"switchIn","side":"far","slot":3,"hp":63,"status":"none"}
 {"line":134,"op":"ability","side":"far","ability":22,"show":true}
+{"line":134,"op":"pause","wait":"none","lead":2}
 {"line":135,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":135,"op":"print","text":"Medicham's Attack fell!"}
 {"line":134,"op":"ability","side":"far","ability":22,"show":false}
@@ -146,6 +158,7 @@
 {"line":144,"op":"print","text":"Go! Landorus!"}
 {"line":144,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
 {"line":145,"op":"ability","side":"near","ability":22,"show":true}
+{"line":145,"op":"pause","wait":"none","lead":2}
 {"line":146,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":146,"op":"print","text":"The opposing deception's Attack fell!"}
 {"line":145,"op":"ability","side":"near","ability":22,"show":false}
@@ -169,6 +182,7 @@
 {"line":163,"op":"print","text":"The opposing rejoice has Mega Evolved into Mega Charizard!"}
 {"line":164,"op":"pause","wait":"short","lead":1}
 {"line":164,"op":"ability","side":"far","ability":70,"show":true}
+{"line":164,"op":"pause","wait":"none","lead":1}
 {"line":164,"op":"weather","weather":"sun"}
 {"line":164,"op":"printWait","wait":"none"}
 {"line":164,"op":"print","text":"The sunlight turned harsh!"}
@@ -203,6 +217,7 @@
 {"line":186,"op":"terrain","terrain":"electric"}
 {"line":186,"op":"pause","wait":"short","lead":1}
 {"line":186,"op":"ability","side":"near","ability":226,"show":true}
+{"line":186,"op":"pause","wait":"none","lead":2}
 {"line":186,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":186,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":186,"op":"ability","side":"near","ability":226,"show":false}
@@ -216,6 +231,7 @@
 {"line":192,"op":"faint","side":"far"}
 {"line":192,"op":"print","text":"The opposing deception fainted!"}
 {"line":193,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":194,"op":"pause","wait":"short","lead":0}
 {"line":194,"op":"print","text":"But it failed!"}
 {"line":196,"op":"print","text":"The sunlight is strong."}
 {"line":196,"op":"anim","side":"near","anim":"sunContinues"}
@@ -233,7 +249,8 @@
 {"line":207,"op":"print","text":"Magearna was seeded!"}
 {"line":209,"op":"print","text":"The sunlight is strong."}
 {"line":209,"op":"anim","side":"near","anim":"sunContinues"}
-{"line":210,"op":"itemPopUp","side":"far","item":472}
+{"line":210,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":210,"op":"pause","wait":"none","lead":0}
 {"line":210,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":210,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":210,"op":"hp","side":"far","hp":94}
@@ -251,6 +268,7 @@
 {"line":222,"op":"terrain","terrain":"misty"}
 {"line":222,"op":"pause","wait":"short","lead":1}
 {"line":222,"op":"ability","side":"far","ability":228,"show":true}
+{"line":222,"op":"pause","wait":"none","lead":2}
 {"line":222,"op":"print","text":"Mist swirled around the battlefield!"}
 {"line":222,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":222,"op":"ability","side":"far","ability":228,"show":false}
@@ -265,12 +283,14 @@
 {"line":230,"op":"terrain","terrain":"electric"}
 {"line":230,"op":"pause","wait":"short","lead":1}
 {"line":230,"op":"ability","side":"near","ability":226,"show":true}
+{"line":230,"op":"pause","wait":"none","lead":2}
 {"line":230,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":230,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":230,"op":"ability","side":"near","ability":226,"show":false}
 {"line":232,"op":"weather","weather":"none"}
 {"line":232,"op":"print","text":"The sunlight faded."}
-{"line":233,"op":"itemPopUp","side":"far","item":472}
+{"line":233,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":233,"op":"pause","wait":"none","lead":0}
 {"line":233,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":233,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":233,"op":"hp","side":"far","hp":26}
@@ -291,6 +311,7 @@
 {"line":253,"op":"print","text":"Pointed stones dug into the opposing rejoice!"}
 {"line":254,"op":"pause","wait":"short","lead":1}
 {"line":254,"op":"ability","side":"far","ability":70,"show":true}
+{"line":254,"op":"pause","wait":"none","lead":1}
 {"line":254,"op":"weather","weather":"sun"}
 {"line":254,"op":"printWait","wait":"none"}
 {"line":254,"op":"print","text":"The sunlight turned harsh!"}
@@ -332,6 +353,7 @@
 {"line":290,"op":"print","text":"Go! Kyurem!"}
 {"line":290,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
 {"line":291,"op":"ability","side":"near","ability":164,"show":true}
+{"line":291,"op":"pause","wait":"none","lead":2}
 {"line":291,"op":"print","text":"Kyurem is radiating a bursting aura!"}
 {"line":291,"op":"ability","side":"near","ability":164,"show":false}
 {"line":293,"op":"print","text":"The sunlight is strong."}
@@ -416,6 +438,7 @@
 {"line":360,"op":"terrain","terrain":"electric"}
 {"line":360,"op":"pause","wait":"short","lead":1}
 {"line":360,"op":"ability","side":"near","ability":226,"show":true}
+{"line":360,"op":"pause","wait":"none","lead":2}
 {"line":360,"op":"print","text":"An electric current ran across the battlefield!"}
 {"line":360,"op":"anim","side":"near","anim":"restoreBg"}
 {"line":360,"op":"ability","side":"near","ability":226,"show":false}
@@ -429,6 +452,7 @@
 {"line":371,"op":"print","text":"Go! Kyurem!"}
 {"line":371,"op":"switchIn","side":"near","slot":3,"hp":88,"status":"none"}
 {"line":372,"op":"ability","side":"near","ability":164,"show":true}
+{"line":372,"op":"pause","wait":"none","lead":2}
 {"line":372,"op":"print","text":"Kyurem is radiating a bursting aura!"}
 {"line":372,"op":"ability","side":"near","ability":164,"show":false}
 {"line":373,"op":"turn","number":23}
@@ -452,7 +476,8 @@
 {"line":390,"op":"print","text":"Kyurem fainted!"}
 {"line":395,"op":"print","text":"Go! Hawlucha!"}
 {"line":395,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
-{"line":396,"op":"itemPopUp","side":"near","item":451}
+{"line":396,"op":"itemPopUp","side":"near","item":451,"flush":true}
+{"line":396,"op":"pause","wait":"none","lead":0}
 {"line":396,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":396,"op":"item","side":"near","slot":2,"item":0}
 {"line":397,"op":"stat","side":"near","stat":"def","stages":1,"arrows":"one"}

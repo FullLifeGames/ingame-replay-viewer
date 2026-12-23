@@ -216,6 +216,10 @@ interface ImmuneEvent extends Caused {
   readonly who: PlacedRef
   /** What the Pokémon is immune to, where the line names it (Own Tempo's `confusion`). */
   readonly effect?: Effect
+  /** A one-hit KO move that the target's level or type keeps out (`[ohko]`). */
+  readonly ohko?: true
+  /** A Dark Pokémon that a foe's status move under Prankster cannot touch. */
+  readonly prankster?: true
 }
 
 interface FailEvent extends Caused {

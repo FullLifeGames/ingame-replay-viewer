@@ -1,4 +1,4 @@
-{"length":4071,"crc32":"bba12950","hpNumbers":true,"background":"water","trainers":{"near":{"name":"Flippy1200","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Guest 817722","trainerPic":2,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":801,"maxHp":234,"level":72,"gender":"none","shiny":false,"nickname":"Magearna"},{"species":31,"maxHp":278,"level":81,"gender":"female","shiny":false,"nickname":"Nidoqueen"},{"species":225,"maxHp":252,"level":100,"gender":"male","shiny":false,"nickname":"Delibird"},{"species":579,"maxHp":322,"level":84,"gender":"male","shiny":false,"nickname":"Reuniclus"},{"species":346,"maxHp":291,"level":87,"gender":"male","shiny":false,"nickname":"Cradily"},{"species":756,"maxHp":252,"level":89,"gender":"female","shiny":false,"nickname":"Shiinotic"}],"far":[{"species":573,"maxHp":263,"level":84,"gender":"male","shiny":false,"nickname":"Cinccino"},{"species":244,"maxHp":303,"level":77,"gender":"none","shiny":false,"nickname":"Entei"},{"species":703,"maxHp":234,"level":89,"gender":"none","shiny":false,"nickname":"Carbink"},{"species":481,"maxHp":268,"level":83,"gender":"none","shiny":false,"nickname":"Mesprit"},{"species":806,"maxHp":207,"level":77,"gender":"none","shiny":false,"nickname":"Blacephalon"},null]}}
+{"length":4125,"crc32":"2f4553a3","hpNumbers":true,"background":"water","trainers":{"near":{"name":"Flippy1200","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Guest 817722","trainerPic":2,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":801,"maxHp":234,"level":72,"gender":"none","shiny":false,"nickname":"Magearna"},{"species":31,"maxHp":278,"level":81,"gender":"female","shiny":false,"nickname":"Nidoqueen"},{"species":225,"maxHp":252,"level":100,"gender":"male","shiny":false,"nickname":"Delibird"},{"species":579,"maxHp":322,"level":84,"gender":"male","shiny":false,"nickname":"Reuniclus"},{"species":346,"maxHp":291,"level":87,"gender":"male","shiny":false,"nickname":"Cradily"},{"species":756,"maxHp":252,"level":89,"gender":"female","shiny":false,"nickname":"Shiinotic"}],"far":[{"species":573,"maxHp":263,"level":84,"gender":"male","shiny":false,"nickname":"Cinccino"},{"species":244,"maxHp":303,"level":77,"gender":"none","shiny":false,"nickname":"Entei"},{"species":703,"maxHp":234,"level":89,"gender":"none","shiny":false,"nickname":"Carbink"},{"species":481,"maxHp":268,"level":83,"gender":"none","shiny":false,"nickname":"Mesprit"},{"species":806,"maxHp":207,"level":77,"gender":"none","shiny":false,"nickname":"Blacephalon"},null]}}
 {"line":17,"op":"intro"}
 {"line":17,"op":"print","text":"You are challenged by Guest 817722!"}
 {"line":19,"op":"print","text":"Guest 817722 sent out Cinccino!"}
@@ -103,7 +103,8 @@
 {"line":108,"op":"print","text":"Cradily's Sp. Def rose!"}
 {"line":109,"op":"faint","side":"far"}
 {"line":109,"op":"print","text":"The opposing Entei fainted!"}
-{"line":111,"op":"itemPopUp","side":"near","item":472}
+{"line":111,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":111,"op":"pause","wait":"none","lead":0}
 {"line":111,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":111,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":111,"op":"hp","side":"near","hp":453}
@@ -121,11 +122,13 @@
 {"line":123,"op":"print","text":"It's super effective!"}
 {"line":124,"op":"stat","side":"near","stat":"spd","stages":1,"arrows":"one"}
 {"line":124,"op":"print","text":"Cradily's Sp. Def rose!"}
-{"line":126,"op":"itemPopUp","side":"far","item":472}
+{"line":126,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":126,"op":"pause","wait":"none","lead":0}
 {"line":126,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":126,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":126,"op":"hp","side":"far","hp":150}
-{"line":127,"op":"itemPopUp","side":"near","item":472}
+{"line":127,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":127,"op":"pause","wait":"none","lead":0}
 {"line":127,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":127,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":127,"op":"hp","side":"near","hp":471}
@@ -144,11 +147,13 @@
 {"line":137,"op":"print","text":"A sandstorm kicked up!"}
 {"line":139,"op":"print","text":"The sandstorm is raging."}
 {"line":139,"op":"anim","side":"near","anim":"sandstormContinues"}
-{"line":140,"op":"itemPopUp","side":"far","item":472}
+{"line":140,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":140,"op":"pause","wait":"none","lead":0}
 {"line":140,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":140,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":140,"op":"hp","side":"far","hp":124}
-{"line":141,"op":"itemPopUp","side":"near","item":472}
+{"line":141,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":141,"op":"pause","wait":"none","lead":0}
 {"line":141,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":141,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":141,"op":"hp","side":"near","hp":193}
@@ -166,7 +171,8 @@
 {"line":151,"op":"print","text":"Cradily fainted!"}
 {"line":153,"op":"print","text":"The sandstorm is raging."}
 {"line":153,"op":"anim","side":"far","anim":"sandstormContinues"}
-{"line":154,"op":"itemPopUp","side":"far","item":472}
+{"line":154,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":154,"op":"pause","wait":"none","lead":0}
 {"line":154,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":154,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":154,"op":"hp","side":"far","hp":138}
@@ -187,11 +193,13 @@
 {"line":168,"op":"print","text":"Shiinotic is buffeted by the sandstorm!"}
 {"line":168,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":168,"op":"hp","side":"near","hp":237}
-{"line":169,"op":"itemPopUp","side":"far","item":472}
+{"line":169,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":169,"op":"pause","wait":"none","lead":0}
 {"line":169,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":169,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":169,"op":"hp","side":"far","hp":152}
-{"line":170,"op":"itemPopUp","side":"near","item":472}
+{"line":170,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":170,"op":"pause","wait":"none","lead":0}
 {"line":170,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":170,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":170,"op":"hp","side":"near","hp":252}
@@ -224,7 +232,8 @@
 {"line":191,"op":"print","text":"Magearna's Speed rose sharply!"}
 {"line":193,"op":"weather","weather":"none"}
 {"line":193,"op":"print","text":"The sandstorm subsided."}
-{"line":194,"op":"itemPopUp","side":"near","item":472}
+{"line":194,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":194,"op":"pause","wait":"none","lead":0}
 {"line":194,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":194,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":194,"op":"hp","side":"near","hp":234}
@@ -251,7 +260,8 @@
 {"line":207,"op":"print","text":"The sunlight turned harsh!"}
 {"line":209,"op":"print","text":"The sunlight is strong."}
 {"line":209,"op":"anim","side":"near","anim":"sunContinues"}
-{"line":210,"op":"itemPopUp","side":"near","item":472}
+{"line":210,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":210,"op":"pause","wait":"none","lead":0}
 {"line":210,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":210,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":210,"op":"hp","side":"near","hp":20}
@@ -271,6 +281,7 @@
 {"line":222,"op":"faint","side":"near"}
 {"line":222,"op":"print","text":"Magearna fainted!"}
 {"line":223,"op":"ability","side":"far","ability":224,"show":true}
+{"line":223,"op":"pause","wait":"none","lead":2}
 {"line":224,"op":"stat","side":"far","stat":"spa","stages":1,"arrows":"one"}
 {"line":224,"op":"print","text":"The opposing Blacephalon's Sp. Atk rose!"}
 {"line":223,"op":"ability","side":"far","ability":224,"show":false}

@@ -3,7 +3,7 @@
 // cause follows the cause's script (`battle_scripts_1.s`): weather and confusion say it, hit and
 // move the bar; poison and burn say it, play the status animation and move the bar; Leech Seed
 // drains first; a partial trap plays its turn's animation with the trapping move, says it and moves
-// the bar (`BattleScript_WrapTurnDmg`); High Jump Kick's crash says it and moves the bar
+// the bar (`BattleScript_WrapTurnDmg`); the crash of a missed kick says it and moves the bar
 // (`BattleScript_RecoilIfMiss`, #171); hazards, recoil, items and abilities move the bar before
 // the line. A held item's heal shows its pop-up and says nothing (`BattleScript_ItemHealHP_Ret`).
 // A heal whose HP shows no status while the Pokémon had one clears the icon after the bar, as
@@ -50,6 +50,8 @@ const CAUSED: Readonly<Record<string, readonly Step[]>> = {
   nightmare: SAY_BAR,
   highjumpkick: SAY_BAR,
   jumpkick: SAY_BAR,
+  axekick: SAY_BAR,
+  supercellslam: SAY_BAR,
   // `BattleScript_DamageNonTypesContinues` (#171); G-Max Steelsurge hurts as a hazard does.
   gmaxvinelash: SAY_HIT_BAR,
   gmaxcannonade: SAY_HIT_BAR,
@@ -189,7 +191,8 @@ const cureAfterBar = (steps: readonly Step[]): readonly Step[] =>
  */
 function itemHeal(event: HealEvent, item: string, ctx: Context): readonly Step[] {
   if (shownBefore(event.who, item, ctx)) return ['simpleHeal', 'bar']
-  if (itemPopUp(event.who, item, event.line, ctx)) return ['heldItemEffect', 'simpleHeal', 'bar']
+  if (itemPopUp({ who: event.who, name: item, line: event.line }, ctx))
+    return ['heldItemEffect', 'simpleHeal', 'bar']
   return ['heldItemEffect', 'bar', 'say']
 }
 

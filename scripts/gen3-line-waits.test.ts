@@ -123,6 +123,14 @@ describe('the wait after a line, read from a script', () => {
 const LONG = [
   ['BattleScript_WeatherContinues', 'printfromtable gWeatherTurnStringIds'],
   ['BattleScript_Terastallization', 'printstring STRINGID_PKMNTERASTALLIZEDINTO'],
+  ['BattleScript_PrimalWeatherBlocksMove', 'printfromtable gPrimalWeatherBlocksStringIds'],
+  [
+    'BattleScript_ExtremelyHarshSunlightWasNotLessened',
+    'printstring STRINGID_EXTREMELYHARSHSUNLIGHTWASNOTLESSENED',
+  ],
+  ['BattleScript_NoReliefFromHeavyRain', 'printstring STRINGID_NORELIEFROMHEAVYRAIN'],
+  ['BattleScript_MysteriousAirCurrentBlowsOn', 'printstring STRINGID_MYSTERIOUSAIRCURRENTBLOWSON'],
+  ['BattleScript_AttackWeakenedByStrongWinds', 'printstring STRINGID_ATTACKWEAKENEDBSTRONGWINDS'],
 ] as const
 
 describe.skipIf(!existsSync(SCRIPTS_FILE))('the wait after a line (pinned tree)', () => {

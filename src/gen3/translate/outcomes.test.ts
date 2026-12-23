@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { plain, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, sceneOf, streamOfLog } from '../testing'
 
 const fallbacksOf = (...lines: string[]) =>
   streamOfLog(...lines).fallbacks.filter(({ line }) => line >= NEXT)
@@ -37,12 +37,20 @@ describe('a move without a target', () => {
       '|move|p2a: Tyranitar|Earthquake||[notarget]',
       '|-notarget|p2a: Tyranitar',
     )
-    expect(scene.map(plain)).toEqual(['The opposing Tyranitar used Earthquake!', 'But it failed!'])
+    expect(scene.map(plain)).toEqual([
+      'The opposing Tyranitar used Earthquake!',
+      pause('short', 0),
+      'But it failed!',
+    ])
   })
 
   it('fails the same way on the Gen 1 line that names no Pokémon', () => {
     const scene = sceneOf('|move|p2a: Tyranitar|Earthquake|p1a: Dugtrio|[notarget]', '|-notarget')
-    expect(scene.map(plain)).toEqual(['The opposing Tyranitar used Earthquake!', 'But it failed!'])
+    expect(scene.map(plain)).toEqual([
+      'The opposing Tyranitar used Earthquake!',
+      pause('short', 0),
+      'But it failed!',
+    ])
     expect(fallbacksOf('|-notarget')).toEqual([])
   })
 })

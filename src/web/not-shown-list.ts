@@ -24,6 +24,7 @@ export const NOT_SHOWN_WORDS = {
     spacer: 'a line with nothing to show',
     timestamp: 'a time stamp',
     chat: 'chat, or someone joining or leaving',
+    rejoin: 'a player line after the start, which Showdown writes as someone rejoins or leaves',
     timer: 'the battle timer',
     rule: 'a rule of the format',
     metadata: "the battle's format and settings",

@@ -318,4 +318,12 @@ describe('Stockpile', () => {
     ])
     expect(fallbacksOf(...lines)).toEqual([])
   })
+
+  it('waits short after the line of its end (#228)', () => {
+    const scene = sceneOf('|-end|p1a: Dugtrio|Stockpile').map(plain)
+    expect(scene).toEqual([
+      { op: 'printWait', wait: 'short' },
+      "Dugtrio's stockpiled effect wore off!",
+    ])
+  })
 })

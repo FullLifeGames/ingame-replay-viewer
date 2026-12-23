@@ -1,4 +1,4 @@
-{"length":7658,"crc32":"ae8bf814","background":"drake","trainers":{"near":{"name":"hat_fm","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Snurke","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":889,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":491,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Darkrai"},{"species":594,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Alomomola"},{"species":815,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cinderace"},{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":1294,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skeledirge"}],"far":[{"species":1376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Great Tusk"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Luka Magic"},{"species":1412,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Sinistcha"},{"species":730,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Primarina"},{"species":1371,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Clodsire"},{"species":663,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Talonflame"}]}}
+{"length":7765,"crc32":"ebe6614a","background":"drake","trainers":{"near":{"name":"hat_fm","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Snurke","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":889,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":491,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Darkrai"},{"species":594,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Alomomola"},{"species":815,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cinderace"},{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":1294,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skeledirge"}],"far":[{"species":1376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Great Tusk"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Luka Magic"},{"species":1412,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Sinistcha"},{"species":730,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Primarina"},{"species":1371,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Clodsire"},{"species":663,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Talonflame"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by Snurke!"}
 {"line":41,"op":"print","text":"Snurke sent out Talonflame!"}
@@ -26,6 +26,7 @@
 {"line":59,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
 {"line":60,"op":"pause","wait":"short","lead":1}
 {"line":60,"op":"ability","side":"near","ability":117,"show":true}
+{"line":60,"op":"pause","wait":"none","lead":1}
 {"line":60,"op":"weather","weather":"snow"}
 {"line":60,"op":"printWait","wait":"none"}
 {"line":60,"op":"print","text":"It started to snow!"}
@@ -65,7 +66,8 @@
 {"line":87,"op":"print","text":"Darkrai obtained Leftovers."}
 {"line":89,"op":"print","text":"Snow continues to fall."}
 {"line":89,"op":"anim","side":"near","anim":"snowContinues"}
-{"line":90,"op":"itemPopUp","side":"near","item":472}
+{"line":90,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":90,"op":"pause","wait":"none","lead":0}
 {"line":90,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":90,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":90,"op":"hp","side":"near","hp":50}
@@ -81,7 +83,8 @@
 {"line":99,"op":"hp","side":"near","hp":37}
 {"line":101,"op":"print","text":"Snow continues to fall."}
 {"line":101,"op":"anim","side":"near","anim":"snowContinues"}
-{"line":102,"op":"itemPopUp","side":"near","item":472}
+{"line":102,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":102,"op":"pause","wait":"none","lead":0}
 {"line":102,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":102,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":102,"op":"hp","side":"near","hp":43}
@@ -97,7 +100,8 @@
 {"line":110,"op":"print","text":"It's not very effective…"}
 {"line":112,"op":"weather","weather":"none"}
 {"line":112,"op":"print","text":"The snow stopped."}
-{"line":113,"op":"itemPopUp","side":"near","item":472}
+{"line":113,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":113,"op":"pause","wait":"none","lead":0}
 {"line":113,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":113,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":113,"op":"hp","side":"near","hp":49}
@@ -115,7 +119,8 @@
 {"line":122,"op":"print","text":"It's super effective!"}
 {"line":123,"op":"faint","side":"far"}
 {"line":123,"op":"print","text":"The opposing Primarina fainted!"}
-{"line":125,"op":"itemPopUp","side":"near","item":472}
+{"line":125,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":125,"op":"pause","wait":"none","lead":0}
 {"line":125,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":125,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":125,"op":"hp","side":"near","hp":55}
@@ -130,7 +135,8 @@
 {"line":137,"op":"move","user":"near","target":"far","move":399,"animTurn":0}
 {"line":138,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":138,"op":"hp","side":"far","hp":33}
-{"line":140,"op":"itemPopUp","side":"near","item":472}
+{"line":140,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":140,"op":"pause","wait":"none","lead":0}
 {"line":140,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":140,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":140,"op":"hp","side":"near","hp":61}
@@ -143,7 +149,8 @@
 {"line":148,"op":"move","user":"near","target":"far","move":399,"animTurn":0}
 {"line":149,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":149,"op":"hp","side":"far","hp":21}
-{"line":151,"op":"itemPopUp","side":"near","item":472}
+{"line":151,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":151,"op":"pause","wait":"none","lead":0}
 {"line":151,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":151,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":151,"op":"hp","side":"near","hp":67}
@@ -156,7 +163,8 @@
 {"line":159,"op":"move","user":"near","target":"far","move":188,"animTurn":0}
 {"line":160,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":160,"op":"hp","side":"far","hp":5}
-{"line":162,"op":"itemPopUp","side":"near","item":472}
+{"line":162,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":162,"op":"pause","wait":"none","lead":0}
 {"line":162,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":162,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":162,"op":"hp","side":"near","hp":73}
@@ -171,8 +179,10 @@
 {"line":171,"op":"faint","side":"far"}
 {"line":171,"op":"print","text":"The opposing Talonflame fainted!"}
 {"line":172,"op":"print","text":"Darkrai used Dark Pulse!"}
+{"line":173,"op":"pause","wait":"short","lead":0}
 {"line":173,"op":"print","text":"But it failed!"}
-{"line":175,"op":"itemPopUp","side":"near","item":472}
+{"line":175,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":175,"op":"pause","wait":"none","lead":0}
 {"line":175,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":175,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":175,"op":"hp","side":"near","hp":35}
@@ -214,6 +224,7 @@
 {"line":216,"op":"print","text":"Cinderace used U-turn!"}
 {"line":217,"op":"pause","wait":"shortest","lead":1}
 {"line":217,"op":"ability","side":"near","ability":236,"show":true}
+{"line":217,"op":"pause","wait":"none","lead":2}
 {"line":217,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":217,"op":"ability","side":"near","ability":236,"show":false}
 {"line":216,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
@@ -279,6 +290,7 @@
 {"line":268,"op":"print","text":"Cinderace used U-turn!"}
 {"line":269,"op":"pause","wait":"shortest","lead":1}
 {"line":269,"op":"ability","side":"near","ability":236,"show":true}
+{"line":269,"op":"pause","wait":"none","lead":2}
 {"line":269,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":269,"op":"ability","side":"near","ability":236,"show":false}
 {"line":268,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
@@ -322,7 +334,8 @@
 {"line":300,"op":"move","user":"near","target":"far","move":399,"animTurn":0}
 {"line":301,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":301,"op":"hp","side":"far","hp":36}
-{"line":303,"op":"itemPopUp","side":"near","item":472}
+{"line":303,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":303,"op":"pause","wait":"none","lead":0}
 {"line":303,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":303,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":303,"op":"hp","side":"near","hp":41}
@@ -334,7 +347,8 @@
 {"line":310,"op":"print","text":"It's super effective!"}
 {"line":311,"op":"faint","side":"far"}
 {"line":311,"op":"print","text":"The opposing Clodsire fainted!"}
-{"line":313,"op":"itemPopUp","side":"near","item":472}
+{"line":313,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":313,"op":"pause","wait":"none","lead":0}
 {"line":313,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":313,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":313,"op":"hp","side":"near","hp":47}
@@ -360,6 +374,7 @@
 {"line":333,"op":"print","text":"Cinderace used U-turn!"}
 {"line":334,"op":"pause","wait":"shortest","lead":1}
 {"line":334,"op":"ability","side":"near","ability":236,"show":true}
+{"line":334,"op":"pause","wait":"none","lead":2}
 {"line":334,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":334,"op":"ability","side":"near","ability":236,"show":false}
 {"line":333,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
@@ -372,6 +387,7 @@
 {"line":340,"op":"print","text":"Go! Zamazenta!"}
 {"line":340,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
 {"line":341,"op":"ability","side":"near","ability":235,"show":true}
+{"line":341,"op":"pause","wait":"none","lead":2}
 {"line":342,"op":"stat","side":"near","stat":"def","stages":1,"arrows":"one"}
 {"line":342,"op":"print","text":"Zamazenta's Defense rose!"}
 {"line":341,"op":"ability","side":"near","ability":235,"show":false}
@@ -413,6 +429,7 @@
 {"line":386,"op":"print","text":"Cinderace used U-turn!"}
 {"line":387,"op":"pause","wait":"shortest","lead":1}
 {"line":387,"op":"ability","side":"near","ability":236,"show":true}
+{"line":387,"op":"pause","wait":"none","lead":2}
 {"line":387,"op":"print","text":"Cinderace transformed into the Bug type!"}
 {"line":387,"op":"ability","side":"near","ability":236,"show":false}
 {"line":386,"op":"move","user":"near","target":"far","move":369,"animTurn":0}
@@ -428,7 +445,8 @@
 {"line":394,"op":"hp","side":"near","hp":66}
 {"line":395,"op":"stat","side":"far","stat":"spe","stages":1,"arrows":"one"}
 {"line":395,"op":"print","text":"The opposing Great Tusk's Speed rose!"}
-{"line":397,"op":"itemPopUp","side":"far","item":472}
+{"line":397,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":397,"op":"pause","wait":"none","lead":0}
 {"line":397,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":397,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":397,"op":"hp","side":"far","hp":94}
@@ -445,7 +463,8 @@
 {"line":408,"op":"hit","side":"far","effectiveness":"super"}
 {"line":408,"op":"hp","side":"far","hp":51}
 {"line":408,"op":"print","text":"It's super effective!"}
-{"line":410,"op":"itemPopUp","side":"far","item":472}
+{"line":410,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":410,"op":"pause","wait":"none","lead":0}
 {"line":410,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":410,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":410,"op":"hp","side":"far","hp":57}
@@ -459,7 +478,8 @@
 {"line":419,"op":"hit","side":"far","effectiveness":"super"}
 {"line":419,"op":"hp","side":"far","hp":15}
 {"line":419,"op":"print","text":"It's super effective!"}
-{"line":421,"op":"itemPopUp","side":"far","item":472}
+{"line":421,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":421,"op":"pause","wait":"none","lead":0}
 {"line":421,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":421,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":421,"op":"hp","side":"far","hp":22}
@@ -474,7 +494,8 @@
 {"line":429,"op":"print","text":"The opposing Great Tusk's Sp. Def fell!"}
 {"line":430,"op":"faint","side":"near"}
 {"line":430,"op":"print","text":"Zamazenta fainted!"}
-{"line":432,"op":"itemPopUp","side":"far","item":472}
+{"line":432,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":432,"op":"pause","wait":"none","lead":0}
 {"line":432,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":432,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":432,"op":"hp","side":"far","hp":28}
@@ -492,7 +513,8 @@
 {"line":444,"op":"print","text":"The opposing Great Tusk's Sp. Def fell!"}
 {"line":445,"op":"faint","side":"near"}
 {"line":445,"op":"print","text":"Darkrai fainted!"}
-{"line":447,"op":"itemPopUp","side":"far","item":472}
+{"line":447,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":447,"op":"pause","wait":"none","lead":0}
 {"line":447,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":447,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":447,"op":"hp","side":"far","hp":34}
@@ -502,6 +524,7 @@
 {"line":455,"op":"print","text":"Cinderace used Sucker Punch!"}
 {"line":456,"op":"pause","wait":"shortest","lead":1}
 {"line":456,"op":"ability","side":"near","ability":236,"show":true}
+{"line":456,"op":"pause","wait":"none","lead":2}
 {"line":456,"op":"print","text":"Cinderace transformed into the Dark type!"}
 {"line":456,"op":"ability","side":"near","ability":236,"show":false}
 {"line":455,"op":"move","user":"near","target":"far","move":389,"animTurn":0}

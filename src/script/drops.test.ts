@@ -64,12 +64,17 @@ describe('dropReasonOf', () => {
     expect(dropReasonOf(lineOf(text), false)).toBe(reason)
   })
 
-  // Scene: a player leaves the room after the start; the page says "chat, or someone joining or
-  // leaving" (#197).
-  it('drops a closing player line as someone leaving, in the chat reason', () => {
-    expect(dropReasonOf(lineOf('|player|p2|xXEricXx|red|'), true)).toBe('chat')
-    expect(dropReasonOf(lineOf('|player|p1|'), true)).toBe('chat')
-    expect(scriptOf('|player|p1|').dropped.at(-1)).toMatchObject({ line: NEXT, reason: 'chat' })
+  // Scene: a player leaves the room or comes back after the start, which Showdown writes as a
+  // player line (#228).
+  it('drops a player line after the start as someone rejoining or leaving', () => {
+    expect(dropReasonOf(lineOf('|player|p2|xXEricXx|red|'), true)).toBe('rejoin')
+    expect(dropReasonOf(lineOf('|player|p1|'), true)).toBe('rejoin')
+    expect(scriptOf('|player|p1|').dropped.at(-1)).toMatchObject({ line: NEXT, reason: 'rejoin' })
+  })
+
+  it('keeps a player line before the start for the intro, or the room without a name', () => {
+    expect(dropReasonOf(lineOf('|player|p1|Alice|1|'), false)).toBeUndefined()
+    expect(dropReasonOf(lineOf('|player|p1|'), false)).toBe('room')
   })
 
   it("drops Roost's turn as state: the client keeps the volatile and the game says nothing", () => {

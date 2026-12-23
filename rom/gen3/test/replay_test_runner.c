@@ -16,6 +16,7 @@
 #include "replay_ops.h"
 #include "sound.h"
 #include "sprite.h"
+#include "text.h"
 #include "window.h"
 #include "test/replay_test.h"
 #include "constants/rgb.h"
@@ -371,13 +372,21 @@ static void WatchHealthboxes(void)
     }
 }
 
+static void CheckSpriteTag(u32 n)
+{
+    if (n >= REPLAY_TEST_SPRITE_TAGS)
+        Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: sprite tag %d is past the %d watched", gTestRunnerState.test->filename, SourceLine(0), n, REPLAY_TEST_SPRITE_TAGS);
+}
+
 void ReplayTest_WatchSpriteTag(u32 n, u32 tag)
 {
+    CheckSpriteTag(n);
     sWatchedSpriteTags[n] = tag;
 }
 
 bool32 ReplayTest_SpriteTagSeen(u32 n)
 {
+    CheckSpriteTag(n);
     return sSpriteTagsSeen[n];
 }
 
@@ -651,13 +660,13 @@ u32 ReplayTest_HealthboxHiddenFrames(u32 op, u32 side)
     return sHealthboxHiddenFrames[op][side];
 }
 
-// gReplayProgress.done is the number of the op that runs: it counts the ops that ended.
 u32 ReplayTest_HealthboxHides(u32 op, u32 side)
 {
     CheckRecordedOp(op);
     return sHealthboxHides[op][side];
 }
 
+// gReplayProgress.done is the number of the op that runs: it counts the ops that ended.
 void ReplayTest_AtPrint(u32 frames)
 {
     if (gReplayProgress.done < REPLAY_TEST_RECORDED_OPS)
@@ -718,7 +727,9 @@ static void CB2_ReplayTest_Done(void)
 }
 
 // As TearDownBattle in test_runner_battle.c, for a battle that ended or was cut short: each free
-// does nothing for what is already freed.
+// does nothing for what is already freed. A test cut short can leave a text printing, and text.c
+// keeps its printers, blocks of the heap, in a list of its own: the next test's InitHeap would
+// leave that list on stale blocks, which its battle then frees (a malloc assertion).
 static void ReplayTest_TearDown(void *data)
 {
     u32 i;
@@ -733,6 +744,7 @@ static void ReplayTest_TearDown(void *data)
         gBattlerBattleController[i] = BATTLE_CONTROLLER_NONE;
         gBattlerPartyIndexes[i] = 0;
     }
+    DeactivateAllTextPrinters();
     FreeMonSpritesGfx();
     FreeBattleSpritesData();
     FreeBattleResources();

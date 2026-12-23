@@ -103,17 +103,19 @@ describe('the weather an ability or a Max Move starts, on the screen (#22, #135)
     ])
   })
 
-  // The PRINT_WAIT before the line (#146) moved the animation from op 10 to op 11.
+  // The PRINT_WAIT before the line (#146) moved the animation from op 10 to op 11, the pop-up's
+  // PAUSE (#228) to 12.
   it('finds the Sand Stream of 994052 after both send-outs, inside its pop-up', () => {
     const stream = decodeStream(replayBytes(fixture('smogtours-gen3ou-994052.json')))
     expect(weatherScene(stream)?.shots[1]).toEqual({
       name: 'weather-start',
-      done: 11,
+      done: 12,
       frames: 60,
     })
-    expect(stream.instructions.slice(6, 13).map((instruction) => instruction.op)).toEqual([
+    expect(stream.instructions.slice(6, 14).map((instruction) => instruction.op)).toEqual([
       'pause',
       'ability',
+      'pause',
       'weather',
       'printWait',
       'print',

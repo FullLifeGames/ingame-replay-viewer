@@ -12,10 +12,13 @@ import { describe, expect, it } from 'vitest'
 
 import { WAIT } from '../src/gen3/stream/format.ts'
 import {
+  BEHIND_POP_UP,
   LINE_PAUSES,
   type LinePause,
+  RESULT_PAUSES,
   SHIELD_BLOCK,
   UNPAUSED_LINES,
+  WEATHER_PAUSES,
   YAWN_END_BLOCK,
 } from '../src/gen3/translate/line-pause.ts'
 import { commandsOf } from './gen3-pop-up-lead.ts'
@@ -32,8 +35,10 @@ const PAUSE = /^pause B_WAIT_TIME_(\w+)$/
 function pauseBeforePrint(source: string, script: string, print: string): string {
   const commands = commandsOf(source, script)
   if (commands === undefined) return `battle_scripts_1.s does not define ${script}`
-  const at = commands.indexOf(print)
+  let at = commands.indexOf(print)
   if (at === -1) return `${script} has no "${print}"`
+  // A flag that a script sets between its pause and its line shows nothing.
+  while (commands[at - 1]?.startsWith('setmoveresultflags ')) at -= 1
   const name = PAUSE.exec(commands[at - 1] ?? '')?.[1]?.toLowerCase()
   return name ?? 'none'
 }
@@ -45,6 +50,11 @@ describe('the pause before a line, read from a script', () => {
     ['a pause', script('pause B_WAIT_TIME_SHORT', 'printstring X'), 'short'],
     ['a pause of 5 frames', script('pause 5', 'printstring X'), 'none'],
     ['a longer pause', script('pause B_WAIT_TIME_LONG', 'printstring X'), 'long'],
+    [
+      'a pause past a flag',
+      script('pause B_WAIT_TIME_SHORT', 'setmoveresultflags X', 'printstring X'),
+      'short',
+    ],
     ['a pause past a comment', script('pause B_WAIT_TIME_SHORT @ x', 'printstring X'), 'short'],
     ['no pause', script('waitmessage B_WAIT_TIME_LONG', 'printstring X'), 'none'],
     ['the first command', script('printstring X'), 'none'],
@@ -92,6 +102,20 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))('the pause before a line (pinned tree
 
   it('has each row pause before its print, as its wait says', () => {
     expect(drift(source, LINE_PAUSES)).toEqual([])
+  })
+
+  it("has each of a primal weather's rows pause before its print (#227)", () => {
+    expect(drift(source, Object.values(WEATHER_PAUSES))).toEqual([])
+  })
+
+  it('has each row of a move that did nothing pause before its print (#228)', () => {
+    expect(drift(source, Object.values(RESULT_PAUSES))).toEqual([])
+  })
+
+  it('pauses behind the pop-up of an immunity to a status, then prints its line (#228)', () => {
+    const { script: label, through, print, wait } = BEHIND_POP_UP
+    expect(commandsOf(source, label)).toEqual(['call BattleScript_AbilityPopUp', `goto ${through}`])
+    expect(pauseBeforePrint(source, through, print)).toBe(wait)
   })
 
   it("pauses short before the line of Yawn's end through a terrain", () => {

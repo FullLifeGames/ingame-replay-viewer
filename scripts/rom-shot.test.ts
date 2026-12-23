@@ -41,9 +41,9 @@ describe('the arguments of rom:shots', () => {
     expect(parseShotArgs(['two-turn', 'hand-made'])).toEqual(['two-turn', 'hand-made'])
   })
 
-  it('refuses a name that is neither a replay id, hand-made, send-outs nor two-turn', () => {
+  it('refuses a name that is neither a replay id nor a stream of ours', () => {
     expect(() => parseShotArgs(['gen3ou-994052'])).toThrow(
-      '"gen3ou-994052" is neither a test replay id (its digits, such as 994052), hand-made, send-outs nor two-turn',
+      '"gen3ou-994052" is neither a test replay id (its digits, such as 994052) nor one of hand-made, send-outs, two-turn, looks, looks-single',
     )
   })
 
@@ -114,8 +114,14 @@ describe('the doubles among the test replays (#160)', () => {
 
   it('follow the singles when every test replay plays', () => {
     const ids = withEveryTestReplay([])
-    expect(ids.slice(-4)).toEqual(['2715845058', '2724414270', '2630713962', '2630412269'])
-    expect(ids.indexOf('994052')).toBeLessThan(ids.length - 4)
+    expect(ids.slice(-5)).toEqual([
+      '2715845058',
+      '1056095123',
+      '2724414270',
+      '2630713962',
+      '2630412269',
+    ])
+    expect(ids.indexOf('994052')).toBeLessThan(ids.length - 5)
   })
 })
 
@@ -128,6 +134,8 @@ describe('every test replay (wasm:run --all, #66)', () => {
       '994052',
       'send-outs',
       'two-turn',
+      'looks',
+      'looks-single',
       '2718267553',
     ])
   })
@@ -137,6 +145,8 @@ describe('every test replay (wasm:run --all, #66)', () => {
       'hand-made',
       'send-outs',
       'two-turn',
+      'looks',
+      'looks-single',
       '2718267553',
       '994052',
     ])
@@ -147,6 +157,8 @@ describe('every test replay (wasm:run --all, #66)', () => {
       'two-turn',
       'hand-made',
       'send-outs',
+      'looks',
+      'looks-single',
       '2718267553',
       '994052',
     ])
@@ -213,7 +225,7 @@ describe.skipIf(!existsSync(buildPaths().tree))(
       const plans = await planStreams(['send-outs'], layout)
       const names = plans.map((plan) => plan.name)
       expect(names.slice(0, 2)).toEqual(['send-outs-1', 'send-outs-2'])
-      expect(names.slice(-2)).toEqual(['empty-slot', 'version-16'])
+      expect(names.slice(-2)).toEqual(['empty-slot', 'version-17'])
       expect(names.length).toBeGreaterThan(12)
       for (const plan of plans.slice(0, -2)) {
         expect(plan.expect).toBe('finished')
@@ -248,7 +260,7 @@ describe('the plan of a lane’s stream (#128)', { timeout: PLAN_LIMIT }, () => 
       ),
     )
     expect(lane.name).toBe('lane-886489')
-    expect(refusals).toEqual(['empty-slot', 'version-16'])
+    expect(refusals).toEqual(['empty-slot', 'version-17'])
     const at = firstTera(named)?.shots[0]?.done ?? -1
     expect(firstTera(lane)).toEqual(firstTera(named))
     expect([named.ops[at], lane.ops[at]]).toEqual(['tera', 'moveType'])

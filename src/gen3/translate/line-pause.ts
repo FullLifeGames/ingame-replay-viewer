@@ -8,6 +8,7 @@
 // (`Replay_Wait`, then the next op's own frame), the one frame #198's record holds. High Jump
 // Kick's crash has no pause before its line in the pinned script (`BattleScript_RecoilIfMiss`), and
 // the stream writes none. A block by Protect's family pauses the same, then plays its shield (#203).
+// The lines of a move that did nothing pause as their own scripts do (#228, `unhit.ts`).
 // `scripts/gen3-line-pauses.test.ts` holds each row to the pinned tree.
 import { toID } from '@pkmn/dex'
 
@@ -58,15 +59,162 @@ export const SHIELD_BLOCK = {
   print: 'printstring STRINGID_PKMNPROTECTEDITSELF',
 } as const satisfies { wait: Wait; anim: Anim } & Record<string, string>
 
+/**
+ * The lines of a primal weather (#227) that pause short before them: a damaging move it stops, a
+ * weather it keeps out and a hit the strong winds weaken. `effect` names the row for the spec.
+ */
+export const WEATHER_PAUSES = {
+  moveStopped: {
+    effect: 'moveStopped',
+    script: 'BattleScript_PrimalWeatherBlocksMove',
+    print: 'printfromtable gPrimalWeatherBlocksStringIds',
+    wait: 'short',
+  },
+  sunNotLessened: {
+    effect: 'sunNotLessened',
+    script: 'BattleScript_ExtremelyHarshSunlightWasNotLessened',
+    print: 'printstring STRINGID_EXTREMELYHARSHSUNLIGHTWASNOTLESSENED',
+    wait: 'short',
+  },
+  noRelief: {
+    effect: 'noRelief',
+    script: 'BattleScript_NoReliefFromHeavyRain',
+    print: 'printstring STRINGID_NORELIEFROMHEAVYRAIN',
+    wait: 'short',
+  },
+  windsBlowOn: {
+    effect: 'windsBlowOn',
+    script: 'BattleScript_MysteriousAirCurrentBlowsOn',
+    print: 'printstring STRINGID_MYSTERIOUSAIRCURRENTBLOWSON',
+    wait: 'short',
+  },
+  windsWeaken: {
+    effect: 'windsWeaken',
+    script: 'BattleScript_AttackWeakenedByStrongWinds',
+    print: 'printstring STRINGID_ATTACKWEAKENEDBSTRONGWINDS',
+    wait: 'short',
+  },
+} as const satisfies Readonly<Record<string, LinePause>>
+
+/**
+ * The lines of a move that did nothing (#228), each after the pause of its script; an already
+ * poisoned target waits long. `resultmessage` prints the result's own line.
+ */
+export const RESULT_PAUSES = {
+  missed: {
+    effect: 'missed',
+    script: 'BattleScript_MoveMissed',
+    print: 'resultmessage',
+    wait: 'short',
+  },
+  battlerAvoided: {
+    effect: 'battlerAvoided',
+    script: 'BattleScript_BattlerAvoidedAttack',
+    print: 'printstring STRINGID_BATTLERAVOIDEDATTACK',
+    wait: 'short',
+  },
+  targetAvoids: {
+    effect: 'targetAvoids',
+    script: 'BattleScript_TargetAvoidsAttack',
+    print: 'printstring STRINGID_PKMNAVOIDEDATTACK',
+    wait: 'short',
+  },
+  failed: {
+    effect: 'failed',
+    script: 'BattleScript_ButItFailed',
+    print: 'resultmessage',
+    wait: 'short',
+  },
+  failedReturning: {
+    effect: 'failedReturning',
+    script: 'BattleScript_ButItFailedRet',
+    print: 'printstring STRINGID_BUTITFAILED',
+    wait: 'short',
+  },
+  notAffected: {
+    effect: 'notAffected',
+    script: 'BattleScript_NotAffected',
+    print: 'resultmessage',
+    wait: 'short',
+  },
+  notAffectedAttacker: {
+    effect: 'notAffectedAttacker',
+    script: 'BattleScript_DoesntAffectTargetAtkString',
+    print: 'printstring STRINGID_ITDOESNTAFFECT',
+    wait: 'short',
+  },
+  notAffectedScripting: {
+    effect: 'notAffectedScripting',
+    script: 'BattleScript_DoesntAffectScripting',
+    print: 'printstring STRINGID_ITDOESNTAFFECTSCR',
+    wait: 'short',
+  },
+  alreadyAsleep: {
+    effect: 'slp',
+    script: 'BattleScript_AlreadyAsleep',
+    print: 'printstring STRINGID_PKMNALREADYASLEEP',
+    wait: 'short',
+  },
+  alreadyParalyzed: {
+    effect: 'par',
+    script: 'BattleScript_AlreadyParalyzed',
+    print: 'printstring STRINGID_PKMNISALREADYPARALYZED',
+    wait: 'short',
+  },
+  alreadyBurned: {
+    effect: 'brn',
+    script: 'BattleScript_AlreadyBurned',
+    print: 'printstring STRINGID_PKMNALREADYHASBURN',
+    wait: 'short',
+  },
+  alreadyPoisoned: {
+    effect: 'psn',
+    script: 'BattleScript_AlreadyPoisoned',
+    print: 'printstring STRINGID_PKMNALREADYPOISONED',
+    wait: 'long',
+  },
+  hasSubstitute: {
+    effect: 'substitute',
+    script: 'BattleScript_AlreadyHasSubstitute',
+    print: 'printstring STRINGID_PKMNHASSUBSTITUTE',
+    wait: 'short',
+  },
+  substituteWeak: {
+    effect: 'substituteWeak',
+    script: 'BattleScript_SubstituteString',
+    print: 'printfromtable gSubstituteUsedStringIds',
+    wait: 'short',
+  },
+} as const satisfies Readonly<Record<string, LinePause>>
+
+/**
+ * The status checks of these abilities open the pop-up and then go to the script that pauses before
+ * "It doesn't affect" (`CanSetNonVolatileStatus`), so the pause stands behind the pop-up. `effect`
+ * and `print` are that script's, `through`.
+ */
+export const BEHIND_POP_UP = {
+  ...RESULT_PAUSES.notAffectedAttacker,
+  script: 'BattleScript_ImmunityProtected',
+  through: RESULT_PAUSES.notAffectedAttacker.script,
+  abilities: ['immunity', 'limber', 'waterveil', 'waterbubble', 'sweetveil', 'pastelveil'],
+} as const
+
 /** Yawn's end names the block by a table of lines; its script pauses before the print as well. */
 export const YAWN_END_BLOCK = {
   script: 'BattleScript_TerrainPrevents',
   print: 'printfromtable gTerrainPreventsStringIds',
 } as const
 
-/** A line whose script prints it with no pause before: the crash of a missed High Jump Kick. */
+/**
+ * The lines whose script prints them with no pause before: the crash of a missed High Jump Kick,
+ * and a move that its own condition keeps from a target (`unhit.ts`).
+ */
 export const UNPAUSED_LINES = [
   { script: 'BattleScript_RecoilIfMiss', print: 'printstring STRINGID_PKMNCRASHED' },
+  {
+    script: 'BattleScript_ItDoesntAffectScrTarget',
+    print: 'printstring STRINGID_ITDOESNTAFFECTSCR',
+  },
 ] as const
 
 /** Writes what the script of a block plays before its line: a pause, and the shield of Protect. */

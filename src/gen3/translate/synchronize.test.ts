@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf, plain, popUp, sceneOf, streamOfLog } from '../testing'
+import { doublesSceneOf, pause, plain, popUp, sceneOf, streamOfLog } from '../testing'
 
 // Bob's Tyranitar holds Synchronize and Alice's Dugtrio gives the status. From Gen 5 on the log
 // names the ability on a line of its own, and the status after it has no cause (#224).
@@ -49,7 +49,7 @@ describe("Synchronize's pop-up from Gen 5 on", () => {
     ['a type', '|-immune|p1a: Dugtrio', "It doesn't affect Dugtrio…"],
     ['the same status', '|-fail|p1a: Dugtrio|brn', 'Dugtrio is already burned!'],
   ])('shows alone where the status meets %s, before the line of the log', (_, line, said) => {
-    expect(played(SYNCHRONIZE, line)).toEqual([up, down, said])
+    expect(played(SYNCHRONIZE, line)).toEqual([up, down, pause('short', 0), said])
   })
 
   // Showdown's bare failure: the source has another status. The pinned script shows the pop-up
@@ -75,7 +75,7 @@ describe("Synchronize's pop-up from Gen 5 on", () => {
 
   it('keeps a move that failed itself without an animation', () => {
     const scene = played('|move|p1a: Dugtrio|Thunder Wave||[still]', '|-fail|p1a: Dugtrio')
-    expect(scene).toEqual(['Dugtrio used Thunder Wave!', 'But it failed!'])
+    expect(scene).toEqual(['Dugtrio used Thunder Wave!', pause('short', 0), 'But it failed!'])
   })
 
   it('closes before the status of the next target of a spread move', () => {

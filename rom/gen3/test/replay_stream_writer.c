@@ -304,7 +304,13 @@ void ReplayStream_Item(u32 side, u32 slot, u32 item)
 
 void ReplayStream_ItemPopUp(u32 side, u32 item)
 {
-    const u8 operands[REPLAY_OP_ITEM_POP_UP_SIZE] = { side, item, item >> 8 };
+    const u8 operands[REPLAY_OP_ITEM_POP_UP_SIZE] = { side, item, item >> 8, TRUE };
+    ReplayStream_Op(REPLAY_OP_ITEM_POP_UP, REPLAY_OP_ITEM_POP_UP_SIZE, operands);
+}
+
+void ReplayStream_ItemPopUpNoFlush(u32 side, u32 item)
+{
+    const u8 operands[REPLAY_OP_ITEM_POP_UP_SIZE] = { side, item, item >> 8, FALSE };
     ReplayStream_Op(REPLAY_OP_ITEM_POP_UP, REPLAY_OP_ITEM_POP_UP_SIZE, operands);
 }
 

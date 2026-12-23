@@ -318,11 +318,13 @@ describe('the field and the text box', () => {
     expect(ended).toMatchObject({ weather: 'none', terrain: 'none' })
   })
 
-  it('hold the last line until a flush or the pop-up of an item, which flushes first', () => {
+  it('hold the last line until a flush or the pop-up of an item that flushes first', () => {
     const line: Instruction = { op: 'print', text: 'Go!' }
     expect(after(line).text).toBe('Go!')
     expect(after(line, { op: 'flushTextBox' }).text).toBe('')
-    expect(after(line, { op: 'itemPopUp', side: 'near', item: 5 }).text).toBe('')
+    expect(after(line, { op: 'itemPopUp', side: 'near', item: 5, flush: true }).text).toBe('')
+    // The Gem's opens over the line, which stands on (BattleScript_ItemPopUp_AttackerNoFlush).
+    expect(after(line, { op: 'itemPopUp', side: 'near', item: 5, flush: false }).text).toBe('Go!')
   })
 })
 

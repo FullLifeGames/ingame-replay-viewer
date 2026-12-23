@@ -36,7 +36,9 @@ const isAbility = (cause: { readonly kind?: string } | undefined) => cause?.kind
 export const absorbs = (event: ScriptEvent): event is EventOf<'heal'> =>
   event.kind === 'heal' && isAbility(event.cause)
 
-function stepOfImmune({ cause }: EventOf<'immune'>): number {
+function stepOfImmune({ cause, prankster }: EventOf<'immune'>): number {
+  // `CanTargetBlockPranksterMove` belongs to the ability's step (`TARGET_BLOCKED`).
+  if (prankster) return STEP.ability
   if (!isAbility(cause)) return STEP.noEffect
   return NO_EFFECT_ABILITIES.has(toID(cause?.name)) ? STEP.noEffect : STEP.ability
 }

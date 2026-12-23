@@ -33,7 +33,7 @@ function destinyKnot(event: EventOf<'effectStart'>, holder: PokemonRef, ctx: Con
   const { who, line } = event
   const item = event.cause?.name ?? 'Destiny Knot'
   const user = moveInHand(ctx.script, ctx.at)?.user ?? holder
-  itemPopUp(user, item, line, ctx)
+  itemPopUp({ who: user, name: item, line }, ctx)
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(holder), anim: 'heldItemEffect' })
   ctx.print(line, destinyKnotActivated(ctx.mon(who), item))
   hearts(who, line, ctx)

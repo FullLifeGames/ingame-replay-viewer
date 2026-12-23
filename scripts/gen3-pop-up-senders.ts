@@ -82,6 +82,29 @@ function conditionsBefore(source: string, needle: string): string[] {
   })
 }
 
+/**
+ * The same for an `if` whose condition runs over several lines: the abilities from that `if` down
+ * to the line that holds `needle`.
+ */
+function wholeConditionBefore(source: string, needle: string): string[] {
+  const lines = source.split('\n')
+  return lines.flatMap((line, at) => {
+    if (!line.includes(needle)) return []
+    const from = lines.slice(0, at).findLastIndex((above) => /\bif \(/.test(above))
+    return comparedIn(lines.slice(from, at).join('\n'))
+  })
+}
+
+/** The abilities the nearest `if` above each line that holds `needle` names, compared or not. */
+const namedBefore = (c: Sources, needle: string) => {
+  const lines = c('battle_util.c').split('\n')
+  return lines.flatMap((line, at) => {
+    if (!line.includes(needle)) return []
+    const condition = lines.slice(0, at).findLast((above) => /\bif \(/.test(above)) ?? ''
+    return [...condition.matchAll(/\bABILITY_\w+/g)].map(([id]) => id)
+  })
+}
+
 const calledBy = (label: string) => (c: Sources) =>
   armsHolding(c('battle_util.c'), `BattleScriptCall(${label})`)
 
@@ -155,11 +178,20 @@ const comparedInFunction = (file: SenderFile, name: string) => (c: Sources) =>
   comparedIn(functionOf(c(file), name))
 
 /**
+ * The abilities that keep a move out by its type (`ctx->abilityBlocked`), without Eelevate, which
+ * @pkmn has no ability for.
+ */
+const typeBlocks = (c: Sources) =>
+  wholeConditionBefore(c('battle_util.c'), 'ctx->abilityBlocked = TRUE;').filter(
+    (id) => id !== 'ABILITY_EELEVATE',
+  )
+
+/**
  * Each script of the table and where the tree sends a Pokémon down it. Flag-driven scripts read
  * the abilities that set the flag: Sturdy's two, Magic Bounce's pending bit, and the check before
  * both calls of `BattleScript_EmergencyExit`. `BattleScript_AbilityProtectedTarget` reads the arms
- * of `CanAbilityAbsorbMove`; the type chart's blocks (Levitate, Wonder Guard, Telepathy) and
- * Captivate's Oblivious reach it too and have no row yet.
+ * of `CanAbilityAbsorbMove` and the type chart's blocks (Levitate, Wonder Guard, Telepathy);
+ * Captivate's Oblivious reaches it too and has no row yet.
  */
 export const SENDERS: Readonly<Record<string, (c: Sources) => string[]>> = {
   BattleScript_WeatherAbilityActivates: (c) => {
@@ -196,6 +228,10 @@ export const SENDERS: Readonly<Record<string, (c: Sources) => string[]>> = {
   ],
   BattleScript_PrintAbilityMadeIneffective: (c) =>
     conditionsBefore(c('battle_util.c'), '= BattleScript_PrintAbilityMadeIneffective;'),
+  // `BattleScript_PowderMoveNoEffect` opens a pop-up for the ability of `IsAffectedByPowderMove`.
+  BattleScript_PowderMoveNoEffect: comparedInFunction('battle_util.c', 'IsAffectedByPowderMove'),
+  // The status checks of `CanSetNonVolatileStatus`, one of them by `IsAbilityOnSide`.
+  BattleScript_ImmunityProtected: (c) => namedBefore(c, '= BattleScript_ImmunityProtected;'),
   BattleScript_ProteanActivates: comparedInFunction(
     'battle_script_commands.c',
     'ProteanTryChangeType',
@@ -206,6 +242,18 @@ export const SENDERS: Readonly<Record<string, (c: Sources) => string[]>> = {
     ...absorbArms(c, 'AbsorbedByDrainHpAbility('),
     ...absorbArms(c, 'AbsorbedByStatIncreaseAbility('),
     ...absorbArms(c, 'BattleScript_AbilityProtectedTarget'),
+    ...typeBlocks(c),
+  ],
+  // The status checks that send the script there by name, and Leaf Guard's and Shields Down's.
+  BattleScript_AbilityProtectsDoesntAffectRet: (c) => [
+    ...wholeConditionBefore(c('battle_util.c'), '= BattleScript_AbilityProtectsDoesntAffect;'),
+    ...comparedInFunction('battle_script_commands.c', 'IsLeafGuardProtected')(c),
+    ...comparedInFunction('battle_script_commands.c', 'IsShieldsDownProtected')(c),
+  ],
+  BattleScript_NotAffectedAbilityPopUp: (c) => [
+    ...new Set(
+      conditionsBefore(c('battle_script_commands.c'), '= BattleScript_NotAffectedAbilityPopUp;'),
+    ),
   ],
   BattleScript_SturdiedMsg: (c) => conditionsBefore(c('battle_util.c'), '|= MOVE_RESULT_STURDIED;'),
   BattleScript_SturdyPreventsOHKO: (c) =>

@@ -105,3 +105,23 @@ describe('the confusion and the terrain block at a right-hand position of a doub
     ])
   })
 })
+
+// `volatileanimation`, then the line (`BattleScript_MoveEffectConfusion`, #228).
+describe('a Pokémon that becomes confused', () => {
+  it('plays the animation before its line', () => {
+    const scene = gen7SceneOf(TURN, '|-start|p1a: Dugtrio|confusion')
+    expect(scene.steps).toEqual([duck('near'), 'Dugtrio became confused!'])
+  })
+
+  it('plays none for a Pokémon that the move knocks out', () => {
+    const scene = gen7SceneOf(
+      TURN,
+      '|move|p2a: Tyranitar|Swagger|p1a: Dugtrio',
+      '|-start|p1a: Dugtrio|confusion',
+      '|-damage|p1a: Dugtrio|0 fnt|[from] Recoil',
+      '|faint|p1a: Dugtrio',
+    )
+    expect(scene.steps).not.toContainEqual(duck('near'))
+    expect(scene.steps).toContain('Dugtrio became confused!')
+  })
+})

@@ -46,6 +46,7 @@ describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () =
       popUp('near', 'Protean', true),
       'Dugtrio transformed into the Ground type!',
       popUp('near', 'Protean', false),
+      pause('short', 0),
       "It doesn't affect the opposing Tyranitar…",
     ])
   })
@@ -62,6 +63,7 @@ describe('a type change by an ability (#88)', { timeout: TRANSLATE_LIMIT }, () =
       'ability',
       'Dugtrio transformed into the Rock type!',
       'ability',
+      'pause',
       'The opposing Tyranitar avoided the attack!',
     ])
   })

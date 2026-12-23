@@ -1,6 +1,8 @@
 #include "global.h"
 #include "battle.h"
 #include "battle_anim.h"
+#include "string_util.h"
+#include "test/battle.h"
 #include "test/replay_test.h"
 #include "constants/battle.h"
 #include "constants/battle_anim.h"
@@ -73,6 +75,56 @@ REPLAY_TEST("ITEM_POP_UP empties the text box before the pop-up")
     THEN
     {
         EXPECT_EQ(gDisplayedStringBattle[0], EOS);
+    }
+}
+
+// BattleScript_ItemPopUp_AttackerNoFlush, a Gem's (#228): showitempopup comes first, so the line of
+// the move stands behind the pop-up, and the pop-up opens on the op's first frame. From there on
+// both pop-ups take the same frames, so the one that flushes takes one more. (On screen the empty
+// print and its wait take more; a headless test prints nothing.)
+REPLAY_TEST("ITEM_POP_UP without its flush opens the pop-up at once over the line that stands")
+{
+    STREAM
+    {
+        StartGyaradosVsTyranitar(100, REPLAY_STATUS_NONE, 100);
+        ReplayStream_ItemPopUp(REPLAY_SIDE_NEAR, ITEM_LEFTOVERS);
+        ReplayStream_Print(COMPOUND_STRING("Gyarados used Surf!"));
+        ReplayStream_ItemPopUpNoFlush(REPLAY_SIDE_NEAR, ITEM_WATER_GEM);
+        ReplayStream_Anim(REPLAY_SIDE_NEAR, REPLAY_ANIM_HELD_ITEM_EFFECT);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    SCENE
+    {
+        ITEM_POPUP(nearMon, ITEM_LEFTOVERS);
+        MESSAGE("Gyarados used Surf!");
+        ITEM_POPUP(nearMon, ITEM_WATER_GEM);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, nearMon);
+    }
+    THEN
+    {
+        EXPECT_EQ(StringCompare(gDisplayedStringBattle, COMPOUND_STRING("Gyarados used Surf!")), 0);
+        EXPECT_EQ(gLastUsedItem, ITEM_WATER_GEM);
+        EXPECT(!gBattleStruct->battlerState[BattlerOf(nearMon)].activeAbilityPopUps);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(4) - ReplayTest_FrameAtOpStart(3), 1 + B_WAIT_TIME_LONG + 2);
+        EXPECT_EQ(ReplayTest_FrameAtOpStart(6) - ReplayTest_FrameAtOpStart(5), B_WAIT_TIME_LONG + 2);
+    }
+}
+
+// The game's own order: the Gem's pop-up and line stand between "used" and the move's animation.
+SINGLE_BATTLE_TEST("Replay: engine: a Gem shows its pop-up after the move's line and before its own")
+{
+    GIVEN
+    {
+        PLAYER(SPECIES_GYARADOS) { Item(ITEM_WATER_GEM); }
+        OPPONENT(SPECIES_TYRANITAR);
+    }
+    WHEN { TURN { MOVE(player, MOVE_SURF); } }
+    SCENE
+    {
+        MESSAGE("Gyarados used Surf!");
+        ITEM_POPUP(player, ITEM_WATER_GEM);
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_HELD_ITEM_EFFECT, player);
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SURF, player);
     }
 }
 

@@ -4,6 +4,7 @@
 #include "pokemon.h"
 #include "test/replay_test.h"
 #include "constants/battle.h"
+#include "constants/battle_anim.h"
 
 // The run of a stream through a battle: BeginBattleIntro hands the main loop to the interpreter
 // (patch 0001), the ops run one after another, and END leaves the battle back to the runner.
@@ -131,4 +132,33 @@ REPLAY_TEST("PRINT after PRINT_WAIT med waits B_WAIT_TIME_MED, as after Time to 
         ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
     }
     THEN { EXPECT_EQ(ReplayTest_PrintWait(1), B_WAIT_TIME_MED); }
+}
+
+// The runner watches REPLAY_TEST_SPRITE_TAGS tags (#228): a number past them would write past its
+// arrays, so both functions fail the test that names one.
+REPLAY_TEST("The runner fails a test that watches a sprite tag past its last number")
+{
+    STREAM
+    {
+        EXPECT_FAIL
+        {
+            ReplayTest_WatchSpriteTag(REPLAY_TEST_SPRITE_TAGS, ANIM_TAG_PROTECT);
+        }
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+}
+
+REPLAY_TEST("The runner fails a test that reads a sprite tag past its last number")
+{
+    STREAM
+    {
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        EXPECT_FAIL
+        {
+            ReplayTest_SpriteTagSeen(REPLAY_TEST_SPRITE_TAGS);
+        }
+    }
 }
