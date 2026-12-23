@@ -12,8 +12,8 @@
 // power-on (replay-player.ts, #111). Instead of a test replay the visitor can load one by link, ID
 // or saved file (replay-controls.ts, own-replay.ts, #220). From the pick to the end line a panel
 // beside the game names both players and the turn, and a list shows what Black 2 does not show of
-// it; a button picks the near side until the game starts (replay-pick.ts, #220). A reload opens at
-// the top, at the picker. The panel's turn row jumps to a turn while the game is covered
+// it; a button picks the near side, before the start (replay-pick.ts, #220) and, from the state at
+// the park, during the run (replay-flip.ts, #223). A reload opens at the top, at the picker. The panel's turn row jumps to a turn while the game is covered
 // (turns-view.ts, #223). At /live/ or with `?live=1` the page plays a running battle instead
 // (live-player.ts, #177): the live panel joins it to the player's Showdown tab through the add-on
 // (live-panel.ts, #178), and the emulator starts once the dump is picked and the battle reached
@@ -119,11 +119,18 @@ const player = replayPlayer({
     }
   },
   ended: showEnd,
+  parked: () => {
+    controls.open()
+  },
+  turned: (near, loaded) => {
+    controls.turned(near, loaded)
+  },
   disc: disc.read,
 })
 const controls = replayControls({
   buildFiles,
   say,
+  inRun: () => player.flip(),
   show: (next) => {
     picked = next
     turns.picked(next)

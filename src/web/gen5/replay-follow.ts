@@ -44,6 +44,11 @@ export class Follow {
     this.stopTicks?.()
   }
 
+  /** The line just said stays until the next block. */
+  keepLine(): void {
+    this.said = this.play?.begunAt[this.deps.runReport().step] ?? 0
+  }
+
   /** Says the block in hand once a second, each block once. */
   follows(): void {
     this.stopTicks?.()

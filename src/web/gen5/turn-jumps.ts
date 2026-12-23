@@ -71,6 +71,17 @@ export class TurnJumps {
     this.presses += 1
   }
 
+  /** The other side's entry takes the run (replay-flip.ts): no turn stands, and `turn` waits for
+   * turn 1 under the cover. Without one the other side's opening plays in sight. */
+  turnOver(turn: number | undefined): void {
+    this.reset()
+    this.wish = turn
+    this.host.quiet()
+    this.host.unend()
+    if (turn === undefined) this.host.cover.lift()
+    else void this.host.cover.draw(goingText(turn))
+  }
+
   /** A press of Go; false for a turn that the replay lacks, which changes nothing. */
   go(turn: number): boolean {
     const loaded = this.host.loaded()

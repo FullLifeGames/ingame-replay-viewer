@@ -8,6 +8,7 @@
 // The hook, RAM, the status line, the build files and the timer come in as parameters.
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { Gen5Hook, ReplayProgress, RunPlan, RunReport } from '../../gen5/hook.ts'
+import { PARK } from '../../gen5/direct-takeover.ts'
 import { AT_TURN } from '../../gen5/jump-run.ts'
 import { HP_BEFORE } from '../../gen5/replay-plan.ts'
 import { againRun, entryRun, playerAdapter, playRun } from '../../gen5/replay-run.ts'
@@ -16,7 +17,8 @@ import type { Player } from '../../script/types.ts'
 import type { Cover } from './cover.ts'
 import type { DiscChoice } from './disc-option.ts'
 import { Follow } from './replay-follow.ts'
-import { loadReplay } from './replay-load.ts'
+import { Flip, type FlipHost, type Held } from './replay-flip.ts'
+import { type LoadedReplay, loadReplay } from './replay-load.ts'
 import { addressOf, blockIndex, type Loaded } from './replay-play.ts'
 import {
   endLine,
@@ -48,7 +50,11 @@ export interface PlayerDeps {
   ended?: (line: string) => void
   /** Hears each change of the progress, for the panel beside the game (#220). */
   moved?: (progress: ReplayProgress) => void
-  /** The page's option for the disc of a film set, read at each start (#182). */
+  /** Hears that the state at the park is kept, so the side can change in the run (#223). */
+  parked?: () => void
+  /** The page shows the side `near` from now on (#223). */
+  turned?: (near: Player, loaded: LoadedReplay) => void
+  /** The page's option for the disc of a film set, read at each start and change of side (#182). */
   disc: () => DiscChoice
 }
 
@@ -64,7 +70,7 @@ export interface ReplayChoice {
 }
 
 class ReplayPlayer {
-  private loaded: Loaded | undefined
+  private loaded: Held | undefined
   /** The entry's run, whose part after the park plays the opening again. */
   private entry: RunPlan | undefined
   /** Where jumps write, read at the action menu. */
@@ -74,6 +80,7 @@ class ReplayPlayer {
   private readonly deps: PlayerDeps
   readonly shown: Follow
   readonly jumps: TurnJumps
+  readonly flip: Flip
 
   constructor(deps: PlayerDeps) {
     this.deps = deps
@@ -81,10 +88,12 @@ class ReplayPlayer {
     const runReport = () => calls.runReport()
     this.shown = new Follow({ runReport, say, repeat, moved }, () => this.loaded)
     this.jumps = new TurnJumps(this.host())
+    this.flip = new Flip(this.flipHost())
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
     })
     deps.hook.onMark((name) => {
+      if (name === PARK) this.parked()
       if (name === AT_TURN) this.jumps.atTurn()
       if (name === HP_BEFORE && this.loaded) this.jumps.stood(this.shown.play?.opening === true)
     })
@@ -123,6 +132,36 @@ class ReplayPlayer {
     }
   }
 
+  private parked(): void {
+    if (this.loaded === undefined) return
+    this.flip.park()
+    this.deps.parked?.()
+  }
+
+  private flipHost(): FlipHost {
+    const { cover, disc, say, turned } = this.deps
+    return {
+      loaded: () => this.loaded,
+      progress: () => this.shown.progress,
+      jumps: this.jumps,
+      cover,
+      disc,
+      say,
+      keepLine: () => {
+        this.shown.keepLine()
+      },
+      turned: (near, loaded) => turned?.(near, loaded),
+      take: (loaded, entry, progress) => {
+        this.loaded = loaded
+        this.entry = entry
+        this.place = undefined
+        this.replaying = true
+        this.shown.report(progress)
+        this.deps.hook.queueRun(againRun(entry))
+      },
+    }
+  }
+
   /** True when the emulator may start: with the entry queued, or with a run from outside. */
   async start(choice: ReplayChoice, search: string, near: Player): Promise<boolean> {
     const address = addressOf(search)
@@ -131,6 +170,7 @@ class ReplayPlayer {
       return true
     }
     this.jumps.reset()
+    this.flip.reset()
     this.loaded = undefined
     this.replaying = false
     this.shown.report({ phase: 'loading', replay: choice.id, near, turn: 0, block: 0, blocks: 0 })
@@ -144,7 +184,8 @@ class ReplayPlayer {
       const disc = this.deps.disc()
       this.entry = entryRun(replay.replay, files.numbers, files.routine, { disc }).plan
       this.deps.hook.queueRun(this.entry)
-      this.loaded = { ...replay, choice, numbers: files.numbers, every }
+      const { numbers, routine } = files
+      this.loaded = { ...replay, choice, numbers, routine, every }
     } catch (error) {
       return this.stop(loadFailedLine(choice.label, (error as Error).message))
     }
@@ -182,7 +223,8 @@ class ReplayPlayer {
       return
     }
     this.shown.setPhase('play', 0)
-    this.shown.follows()
+    // A wished turn keeps the line that names it until the jump arrives.
+    if (!this.jumps.wish) this.shown.follows()
   }
 
   /** The adapter and the near client at the action menu. A client that is not found stops the
@@ -252,6 +294,9 @@ export function replayPlayer(deps: PlayerDeps): {
   go: (turn: number) => boolean
   /** Previous turn (-1) or Next turn (1); false while the steps rest. */
   step: (by: 1 | -1) => boolean
+  /** "Watch from the other side" in the run (replay-flip.ts); nothing before the park's state
+   * is kept. */
+  flip: () => Promise<void>
 } {
   const player = new ReplayPlayer(deps)
   return {
@@ -259,5 +304,6 @@ export function replayPlayer(deps: PlayerDeps): {
     progress: () => player.shown.progress,
     go: (turn) => player.jumps.go(turn),
     step: (by) => player.jumps.step(by),
+    flip: () => player.flip.press(),
   }
 }
