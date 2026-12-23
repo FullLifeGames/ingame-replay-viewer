@@ -86,8 +86,9 @@ function awaitHolder(half: Half, held: unknown): void {
 
 /**
  * Writes the battle under the tab's claim, or waits for the tab that holds it. `stored` is the value
- * the claim is held against: the one in the store, or that of a tab that is gone. An equal value stays as it is, so a script manager that
- * reports a tab's own write back as another tab's starts no loop (`onBattle`).
+ * the claim is held against: the one in the store, or that of a tab that is gone. An equal value
+ * stays as it is, so a script manager that reports a tab's own write back as another tab's starts
+ * no loop (`onBattle`).
  */
 function write(half: Half, stored = half.store.get(RELAY_KEYS.battle)): void {
   const battle = battleValue(half.relay)
