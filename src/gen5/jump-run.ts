@@ -31,9 +31,10 @@ import { packCommands } from './server-cmd.ts'
 /** The mark at which the turn's start stands. */
 export const AT_TURN = 'at-turn'
 
-/** Frames that the game runs before the turn stands. The first frames after a load show no scene,
- * and at turn 1 the loaded state has not run at all: the picture at the mark would be wrong. */
-export const PICTURE_SETTLE = 30
+/** Frames that the game runs before the turn stands. A frame after a load the picture still shows
+ * the scene from before it, then a black one; on the build machine the loaded scene stood 3 to 5
+ * frames after the load, so this is twice that. */
+export const PICTURE_SETTLE = 10
 
 const HANDOFF = 'handoff'
 /** A pointer's width. */
