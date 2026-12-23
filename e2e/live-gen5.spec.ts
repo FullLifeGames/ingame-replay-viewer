@@ -8,6 +8,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { Dex } from '@pkmn/dex'
 import { expect, type Page, test } from '@playwright/test'
 
 import { ROOM } from '../src/web/addon/testing.ts'
@@ -212,17 +213,32 @@ const NARROW_DESKTOPS = [
   { width: 1366, height: 768 },
 ]
 
-/** The longest sentences the line holds: a stop whose reason quotes a long log line, and the
- * refusal of a stat. */
+/** The longest name among Gen 5's species or abilities. */
+const longestName = (all: readonly { name: string; isNonstandard: unknown }[]) =>
+  all
+    .filter((entry) => !entry.isNonstandard)
+    .reduce((longest, { name }) => (name.length > longest.length ? name : longest), '')
+
+const SPECIES = longestName(Dex.forGen(5).species.all())
+const ABILITY = longestName(Dex.forGen(5).abilities.all())
+
+/** The longest sentences the line holds, with Gen 5's longest names. The first is the longest and
+ * needs three lines at 1024 px: the stop for a fainted Pokémon sent in again, in the words of
+ * src/gen5/backend/party-state.ts. A stop can quote a whole log line, which has no longest; the
+ * line scrolls inside its room past that. */
 const LONGEST = [
   stopLine(
-    '|-activate|p2a: Crabominable|ability: Toxic Chain|[of] p1a: Iron Valiant: the log names ' +
-      'Iron Valiant, which the game does not hold in place',
+    `log line 888: the log sends in ${SPECIES}, which fainted; the log shows 5 of the team’s 6 ` +
+      `Pokémon, so a Zoroark it never shows may have fainted as ${SPECIES}`,
+  ),
+  stopLine(
+    `line 888: the client cannot follow "|-damage|p1a: ${SPECIES}|100/100|[from] ability: ` +
+      `${ABILITY}|[of] p2a: ${SPECIES}"`,
   ),
   refusedLine({
     kind: 'spread',
-    who: 'your Crabominable',
-    stat: { name: 'Special Attack', value: 299, level: 100 },
+    who: `your ${SPECIES}`,
+    stat: { name: 'Special Defense', value: 299, level: 100 },
   }),
 ]
 

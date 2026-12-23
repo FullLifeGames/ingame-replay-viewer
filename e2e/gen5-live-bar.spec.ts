@@ -21,6 +21,10 @@ import { openTabs, type Tabs } from './live-tabs.ts'
 /** The bar is closed while it carries this class. */
 const CLOSED = /ejs_menu_bar_hidden/
 
+interface BarButton {
+  style: { display: string }
+}
+
 /** A player as far as the spec touches it; the e2e compiles without the DOM types. */
 interface Player {
   EJS_emulator: {
@@ -34,7 +38,7 @@ interface Player {
     pause(dontUpdate?: boolean): void
     elements: {
       menu: { classList: { contains(name: string): boolean } }
-      bottomBar: Record<string, { style: { display: string } }[]>
+      bottomBar: Record<string, (BarButton | BarButton[])[]>
     }
   }
   pressed: number
@@ -80,28 +84,62 @@ async function startGame(page: Page): Promise<void> {
   })
 }
 
-/** A move down to a point of the lower screen and a click there, with the bar closed before. */
-async function tapLowerScreen(page: Page): Promise<void> {
+/** A move down to a point of the lower screen, with the bar closed before. The canvas lies under
+ * the page's controls, so the page scrolls to it first: the mouse reaches nothing outside the
+ * window, and nothing of the page or of EmulatorJS may lie over the point. */
+async function moveToLowerScreen(page: Page): Promise<{ x: number; y: number }> {
   await page.evaluate(() => {
     ;(globalThis as unknown as Player).EJS_emulator.menu.close()
   })
-  const box = await page.locator('#game canvas').boundingBox()
+  const canvas = page.locator('#game canvas')
+  await canvas.scrollIntoViewIfNeeded()
+  const box = await canvas.boundingBox()
   expect(box).not.toBeNull()
   const x = (box?.x ?? 0) + (box?.width ?? 0) / 2
   const y = (box?.y ?? 0) + (box?.height ?? 0) * 0.75
+  const onTop = await canvas.evaluate(
+    (element, at) => {
+      const { ownerDocument } = element as unknown as {
+        ownerDocument: { elementFromPoint(x: number, y: number): unknown }
+      }
+      return ownerDocument.elementFromPoint(at.x, at.y) === element
+    },
+    { x, y },
+  )
+  expect(onTop, 'the canvas lies under the pointer').toBe(true)
   await page.mouse.move(x, y - 60)
   await page.mouse.move(x, y, { steps: 6 })
+  return { x, y }
+}
+
+async function press(page: Page): Promise<void> {
   await page.mouse.down()
   await page.mouse.up()
 }
 
+/** Whether EmulatorJS's bar is what lies under the point. */
+const barAt = (page: Page, at: { x: number; y: number }) =>
+  page.locator('#game canvas').evaluate((element, point) => {
+    const { ownerDocument } = element as unknown as {
+      ownerDocument: {
+        elementFromPoint(x: number, y: number): { closest(selector: string): unknown } | null
+      }
+    }
+    return Boolean(ownerDocument.elementFromPoint(point.x, point.y)?.closest('.ejs_menu_bar'))
+  }, at)
+
 const pressed = (page: Page) => page.evaluate(() => (globalThis as unknown as Player).pressed)
 
-/** The buttons of the bar that are in sight, by EmulatorJS's own names. */
+/** The buttons of the bar that are in sight, by EmulatorJS's own names. An entry that is a list
+ * holds the button first, then its icon and its words. */
 const inSight = (page: Page) =>
   page.evaluate(() =>
     Object.entries((globalThis as unknown as Player).EJS_emulator.elements.bottomBar)
-      .filter(([, buttons]) => buttons.some((button) => button.style.display !== 'none'))
+      .filter(([, buttons]) =>
+        buttons.some(
+          (entry) => (Array.isArray(entry) ? entry[0] : entry)?.style.display !== 'none',
+        ),
+      )
       .map(([name]) => name),
   )
 
@@ -123,7 +161,9 @@ test('keeps the bar from a click on the lower screen in live play', async ({ bro
   const bar = page.locator('#game .ejs_menu_bar')
   await expect.soft(bar).toHaveClass(CLOSED, { timeout: 1000 })
 
-  await tapLowerScreen(page)
+  await moveToLowerScreen(page)
+  await expect(bar).toHaveClass(CLOSED, { timeout: 1000 })
+  await press(page)
   await expect(bar).toHaveClass(CLOSED, { timeout: 1000 })
   expect(await pressed(page)).toBe(1)
   await page.locator('#game canvas').click({ button: 'right' })
@@ -150,9 +190,14 @@ test('leaves a replay its bar', async ({ page }) => {
   await pickDump(page)
   await startGame(page)
   const bar = page.locator('#game .ejs_menu_bar')
-  await tapLowerScreen(page)
+  // The move brings the bar up, and on a player this narrow it slides over the lower screen: the
+  // harm that live play keeps off. A press here would hit the bar or the canvas by how far the bar
+  // has come, so the spec presses nothing and right-clicks high above the bar.
+  const at = await moveToLowerScreen(page)
   await expect(bar).not.toHaveClass(CLOSED, { timeout: 1000 })
-  expect(await pressed(page)).toBe(1)
+  await expect.poll(() => barAt(page, at)).toBe(true)
+  await page.locator('#game canvas').click({ button: 'right', position: { x: 256, y: 100 } })
+  await expect(page.locator('#game .ejs_context_menu')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sound and full screen' })).toBeHidden()
   expect(await inSight(page)).toEqual(expect.arrayContaining(['playPause', 'restart', 'saveState']))
 })
