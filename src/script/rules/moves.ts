@@ -189,13 +189,14 @@ export const MOVE_RULES = {
   },
   '|-immune|': {
     arity: 2,
-    reads: ['from', 'of'],
+    reads: ['from', 'of', 'ohko'],
     build: ({ line, args: [, who, effect], kwArgs, battle }) => [
       {
         kind: 'immune',
         line,
         who: refOf(battle, who, line),
         ...(effect ? { effect: effectOf(effect) } : {}),
+        ...flagsOf(kwArgs, ['ohko']),
         ...causeOf(kwArgs, battle, line),
       },
     ],

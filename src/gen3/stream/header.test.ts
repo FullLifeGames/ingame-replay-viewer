@@ -24,7 +24,10 @@ function patched(at: number, value: number) {
 
 const readBack = (stream: Stream) => decodeStream(encodeStream(stream))
 
-/** The bytes behind the header with each ITEM_POP_UP in its size of version 15, and the flags. */
+/**
+ * The bytes behind the header with each ITEM_POP_UP in its size of version 15 and no PAUSE, and
+ * the flags.
+ */
 function withoutFlushFlags(bytes: Uint8Array): { flags: number[]; older: Uint8Array } {
   const flags: number[] = []
   const older = [...bytes.subarray(STREAM.trainersOffset, STREAM.tablesEnd)]
@@ -32,20 +35,21 @@ function withoutFlushFlags(bytes: Uint8Array): { flags: number[]; older: Uint8Ar
     const [op = 0, size = 0] = bytes.subarray(at, at + 2)
     const operands = [...bytes.subarray(at + 2, at + 2 + size)]
     if (op === OP.itemPopUp) flags.push(operands.pop() ?? NaN)
-    older.push(op, operands.length, ...operands)
+    if (op !== OP.pause) older.push(op, operands.length, ...operands)
     at += 2 + size
   }
   return { flags, older: Uint8Array.from(older) }
 }
 
 describe('the bytes behind the header', () => {
-  // The checksum is of the stream versions 14 and 15 wrote for this replay, from its tables on.
+  // The checksum is of the stream versions 14 and 15 wrote for this replay, from its tables on,
+  // with its PAUSE ops taken out: the pauses are the translation's timing, which #228 changed.
   // Version 16 writes one byte more per ITEM_POP_UP, its flush flag, and the replay holds 33.
-  it('stay as version 14 wrote them for 994052, but for the flag of each ITEM_POP_UP', () => {
+  it('stay as version 14 wrote them for 994052, but for flush flags and pauses', () => {
     const { bytes } = buildGen3Stream(replayScript('smogtours-gen3ou-994052'))
     const { flags, older } = withoutFlushFlags(bytes)
     expect(flags).toEqual(Array<number>(33).fill(1))
-    expect([older.length, crc32(older)]).toEqual([6683, 0xe82eefb5])
+    expect([older.length, crc32(older)]).toEqual([6679, 0xfc6cead1])
   })
 })
 

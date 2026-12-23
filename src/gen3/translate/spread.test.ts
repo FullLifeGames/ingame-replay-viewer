@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { BattlerPosition } from '../stream/format'
 import { moveOf } from '../tables/lookup'
-import { doublesSceneOf, popUp, textOf, translatedDouble } from '../testing'
+import { doublesSceneOf, pause, popUp, textOf, translatedDouble } from '../testing'
 
 const FLUSH = { op: 'flushTextBox' }
 
@@ -144,6 +144,7 @@ describe('those a spread move does not hit', () => {
 
     expect(scene).toEqual([
       'Dugtrio used Rock Slide!',
+      pause('short', 0),
       'The opposing Tyranitar avoided the attack!',
       moveFrom('near', 'far', 'Rock Slide'),
       { op: 'hit', side: 'farRight', effectiveness: 'super' },
@@ -177,7 +178,7 @@ describe('those a spread move does not hit', () => {
       "It doesn't affect the opposing Tyranitar…",
       "The opposing Zapdos's Attack fell!",
     ])
-    expect(scene[2]).toEqual(moveFrom('near', 'far', 'Growl'))
+    expect(scene[3]).toEqual(moveFrom('near', 'far', 'Growl'))
   })
 
   it('say so in a log that ends there', () => {

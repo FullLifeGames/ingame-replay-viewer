@@ -1,4 +1,4 @@
-{"length":4593,"crc32":"76dee350","background":"sidney","trainers":{"near":{"name":"chronosxsonorhc","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"oldsmellybastard","trainerPic":2,"teamSize":6,"revealed":3}},"parties":{"near":[{"species":38,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":233,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Porygon2"},{"species":254,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Sceptile"},{"species":260,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Swampert"},{"species":237,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hitmontop"}],"far":[{"species":348,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Jumbo Shrimp"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Fent Cart"},{"species":214,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Come on and "},null,null,null]}}
+{"length":4605,"crc32":"883dda55","background":"sidney","trainers":{"near":{"name":"chronosxsonorhc","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"oldsmellybastard","trainerPic":2,"teamSize":6,"revealed":3}},"parties":{"near":[{"species":38,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":233,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Porygon2"},{"species":254,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Sceptile"},{"species":260,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Swampert"},{"species":237,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hitmontop"}],"far":[{"species":348,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"Jumbo Shrimp"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Fent Cart"},{"species":214,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"Come on and "},null,null,null]}}
 {"line":25,"op":"intro"}
 {"line":25,"op":"print","text":"You are challenged by oldsmellybastard!"}
 {"line":27,"op":"print","text":"oldsmellybastard sent out Jumbo Shrimp!"}
@@ -7,6 +7,7 @@
 {"line":26,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
 {"line":28,"op":"turn","number":1}
 {"line":32,"op":"print","text":"Ninetales used Will-O-Wisp!"}
+{"line":33,"op":"pause","wait":"short","lead":0}
 {"line":33,"op":"print","text":"The opposing Jumbo Shrimp avoided the attack!"}
 {"line":34,"op":"print","text":"The opposing Jumbo Shrimp used Rock Blast!"}
 {"line":34,"op":"move","user":"far","target":"near","move":350,"animTurn":0}
@@ -28,6 +29,7 @@
 {"line":47,"op":"stat","side":"far","stat":"atk","stages":-2,"arrows":"one"}
 {"line":47,"op":"print","text":"The opposing Jumbo Shrimp's Attack harshly fell!"}
 {"line":48,"op":"print","text":"The opposing Jumbo Shrimp used Rock Blast!"}
+{"line":49,"op":"pause","wait":"short","lead":0}
 {"line":49,"op":"print","text":"Ninetales avoided the attack!"}
 {"line":51,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":51,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -296,6 +298,7 @@
 {"line":232,"op":"move","user":"near","target":"near","move":182,"animTurn":0}
 {"line":233,"op":"print","text":"Porygon2 protected itself!"}
 {"line":234,"op":"print","text":"The opposing Come on and Slam used Megahorn!"}
+{"line":235,"op":"pause","wait":"short","lead":0}
 {"line":235,"op":"print","text":"Porygon2 avoided the attack!"}
 {"line":238,"op":"turn","number":20}
 {"line":241,"op":"print","text":"The opposing Come on and Slam used Megahorn!"}

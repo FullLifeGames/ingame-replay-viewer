@@ -1,4 +1,4 @@
-{"length":5230,"crc32":"81da25b2","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"PacificOceanBlue","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"8eu3jr","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":635,"maxHp":272,"level":78,"gender":"female","shiny":false,"nickname":"Hydreigon"},{"species":110,"maxHp":263,"level":90,"gender":"female","shiny":false,"nickname":"Weezing"},{"species":344,"maxHp":243,"level":86,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":573,"maxHp":254,"level":81,"gender":"female","shiny":false,"nickname":"Cinccino"},{"species":317,"maxHp":333,"level":92,"gender":"female","shiny":false,"nickname":"Swalot"},null],"far":[{"species":478,"maxHp":240,"level":79,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":584,"maxHp":268,"level":88,"gender":"female","shiny":false,"nickname":"Vanilluxe"},{"species":369,"maxHp":312,"level":86,"gender":"female","shiny":false,"nickname":"Relicanth"},{"species":145,"maxHp":265,"level":77,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":547,"maxHp":249,"level":88,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":99,"maxHp":243,"level":89,"gender":"male","shiny":false,"nickname":"Kingler"}]}}
+{"length":5238,"crc32":"c5e2bcf5","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"PacificOceanBlue","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"8eu3jr","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":635,"maxHp":272,"level":78,"gender":"female","shiny":false,"nickname":"Hydreigon"},{"species":110,"maxHp":263,"level":90,"gender":"female","shiny":false,"nickname":"Weezing"},{"species":344,"maxHp":243,"level":86,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":573,"maxHp":254,"level":81,"gender":"female","shiny":false,"nickname":"Cinccino"},{"species":317,"maxHp":333,"level":92,"gender":"female","shiny":false,"nickname":"Swalot"},null],"far":[{"species":478,"maxHp":240,"level":79,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":584,"maxHp":268,"level":88,"gender":"female","shiny":false,"nickname":"Vanilluxe"},{"species":369,"maxHp":312,"level":86,"gender":"female","shiny":false,"nickname":"Relicanth"},{"species":145,"maxHp":265,"level":77,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":547,"maxHp":249,"level":88,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":99,"maxHp":243,"level":89,"gender":"male","shiny":false,"nickname":"Kingler"}]}}
 {"line":16,"op":"intro"}
 {"line":16,"op":"print","text":"You are challenged by 8eu3jr!"}
 {"line":18,"op":"print","text":"8eu3jr sent out Froslass!"}
@@ -62,6 +62,7 @@
 {"line":68,"op":"hp","side":"near","hp":164}
 {"line":68,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
 {"line":69,"op":"print","text":"The opposing Relicanth used Head Smash!"}
+{"line":70,"op":"pause","wait":"short","lead":0}
 {"line":70,"op":"print","text":"Hydreigon avoided the attack!"}
 {"line":72,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":72,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -166,6 +167,7 @@
 {"line":144,"op":"hp","side":"near","hp":223}
 {"line":144,"op":"print","text":"Cinccino was hurt by the spikes!"}
 {"line":145,"op":"print","text":"The opposing Whimsicott used Toxic!"}
+{"line":146,"op":"pause","wait":"short","lead":0}
 {"line":146,"op":"print","text":"Cinccino avoided the attack!"}
 {"line":148,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":148,"op":"anim","side":"far","anim":"heldItemEffect"}

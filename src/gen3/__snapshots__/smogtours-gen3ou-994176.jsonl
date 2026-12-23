@@ -1,4 +1,4 @@
-{"length":25128,"crc32":"b7b0c2af","background":"sidney","trainers":{"near":{"name":"Mindnight","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"KeshBa45","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Suicune"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":6,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Charizard"},{"species":91,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cloyster"},{"species":135,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Jolteon"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"}],"far":[{"species":373,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Salamence"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"}]}}
+{"length":25144,"crc32":"e2399c1c","background":"sidney","trainers":{"near":{"name":"Mindnight","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"KeshBa45","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Suicune"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":6,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Charizard"},{"species":91,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Cloyster"},{"species":135,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Jolteon"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"}],"far":[{"species":373,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Salamence"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"}]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by KeshBa45!"}
 {"line":25,"op":"print","text":"KeshBa45 sent out Salamence!"}
@@ -98,6 +98,7 @@
 {"line":99,"op":"print","text":"KeshBa45 sent out Skarmory!"}
 {"line":99,"op":"switchIn","side":"far","slot":3,"hp":100,"status":"none"}
 {"line":100,"op":"print","text":"Metagross used Meteor Mash!"}
+{"line":101,"op":"pause","wait":"short","lead":0}
 {"line":101,"op":"print","text":"The opposing Skarmory avoided the attack!"}
 {"line":104,"op":"turn","number":8}
 {"line":107,"op":"print","text":"Metagross, come back!"}
@@ -450,6 +451,7 @@
 {"line":343,"op":"print","text":"Go! Suicune!"}
 {"line":343,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"slp"}
 {"line":344,"op":"print","text":"The opposing Starmie used Thunder Wave!"}
+{"line":345,"op":"pause","wait":"short","lead":0}
 {"line":345,"op":"print","text":"But it failed!"}
 {"line":348,"op":"turn","number":31}
 {"line":351,"op":"print","text":"The opposing Starmie used Surf!"}
@@ -689,6 +691,7 @@
 {"line":514,"op":"hp","side":"near","hp":69}
 {"line":516,"op":"turn","number":48}
 {"line":519,"op":"print","text":"The opposing Celebi used Leech Seed!"}
+{"line":520,"op":"pause","wait":"short","lead":0}
 {"line":520,"op":"print","text":"Suicune avoided the attack!"}
 {"line":521,"op":"print","text":"Suicune used Calm Mind!"}
 {"line":521,"op":"move","user":"near","target":"near","move":347,"animTurn":0}
@@ -702,6 +705,7 @@
 {"line":525,"op":"hp","side":"near","hp":75}
 {"line":527,"op":"turn","number":49}
 {"line":530,"op":"print","text":"The opposing Celebi used Leech Seed!"}
+{"line":531,"op":"pause","wait":"short","lead":0}
 {"line":531,"op":"print","text":"Suicune avoided the attack!"}
 {"line":532,"op":"print","text":"Suicune used Calm Mind!"}
 {"line":532,"op":"move","user":"near","target":"near","move":347,"animTurn":0}

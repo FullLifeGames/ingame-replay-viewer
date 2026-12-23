@@ -1,4 +1,4 @@
-{"length":19311,"crc32":"05758952","background":"sidney","trainers":{"near":{"name":"dark premonitions","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"tylerkehne","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":243,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Raikou"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":91,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Cloyster"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"}],"far":[{"species":103,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Exeggutor"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":205,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Forretress"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"}]}}
+{"length":19371,"crc32":"b854cb90","background":"sidney","trainers":{"near":{"name":"dark premonitions","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"tylerkehne","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":243,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Raikou"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":91,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Cloyster"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"}],"far":[{"species":103,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Exeggutor"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":205,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Forretress"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"}]}}
 {"line":20,"op":"intro"}
 {"line":20,"op":"print","text":"You are challenged by tylerkehne!"}
 {"line":22,"op":"print","text":"tylerkehne sent out Exeggutor!"}
@@ -215,6 +215,7 @@
 {"line":168,"op":"hp","side":"far","hp":88}
 {"line":168,"op":"print","text":"The opposing Gengar was hurt by the spikes!"}
 {"line":169,"op":"print","text":"Cloyster used Toxic!"}
+{"line":170,"op":"pause","wait":"short","lead":0}
 {"line":170,"op":"print","text":"It doesn't affect the opposing Gengar…"}
 {"line":172,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":172,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -395,6 +396,7 @@
 {"line":281,"op":"print","text":"Go! Raikou!"}
 {"line":281,"op":"switchIn","side":"near","slot":0,"hp":87,"status":"slp"}
 {"line":282,"op":"print","text":"The opposing Zapdos used Thunder!"}
+{"line":283,"op":"pause","wait":"short","lead":0}
 {"line":283,"op":"print","text":"Raikou avoided the attack!"}
 {"line":285,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":285,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -430,6 +432,7 @@
 {"line":307,"op":"status","side":"near","slot":0,"status":"slp"}
 {"line":308,"op":"hp","side":"near","hp":100}
 {"line":309,"op":"print","text":"The opposing Zapdos used Thunder!"}
+{"line":310,"op":"pause","wait":"short","lead":0}
 {"line":310,"op":"print","text":"Raikou avoided the attack!"}
 {"line":313,"op":"turn","number":28}
 {"line":316,"op":"print","text":"tylerkehne withdrew Zapdos!"}
@@ -457,6 +460,7 @@
 {"line":329,"op":"print","text":"Go! Zapdos!"}
 {"line":329,"op":"switchIn","side":"near","slot":1,"hp":100,"status":"none"}
 {"line":330,"op":"print","text":"The opposing Snorlax used Earthquake!"}
+{"line":331,"op":"pause","wait":"short","lead":0}
 {"line":331,"op":"print","text":"It doesn't affect Zapdos…"}
 {"line":333,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":333,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -476,6 +480,7 @@
 {"line":346,"op":"print","text":"Go! Raikou!"}
 {"line":346,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"slp"}
 {"line":347,"op":"print","text":"The opposing Zapdos used Thunder!"}
+{"line":348,"op":"pause","wait":"short","lead":0}
 {"line":348,"op":"print","text":"Raikou avoided the attack!"}
 {"line":351,"op":"turn","number":32}
 {"line":354,"op":"print","text":"tylerkehne withdrew Zapdos!"}
@@ -489,6 +494,7 @@
 {"line":357,"op":"print","text":"Raikou used Sleep Talk!"}
 {"line":357,"op":"move","user":"near","target":"near","move":214,"animTurn":0}
 {"line":358,"op":"print","text":"Raikou used Thunder!"}
+{"line":359,"op":"pause","wait":"short","lead":0}
 {"line":359,"op":"print","text":"The opposing Snorlax avoided the attack!"}
 {"line":361,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":361,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -516,6 +522,7 @@
 {"line":379,"op":"print","text":"The opposing Snorlax used Sleep Talk!"}
 {"line":379,"op":"move","user":"far","target":"far","move":214,"animTurn":0}
 {"line":380,"op":"print","text":"The opposing Snorlax used Rest!"}
+{"line":381,"op":"pause","wait":"short","lead":0}
 {"line":381,"op":"print","text":"But it failed!"}
 {"line":383,"op":"print","text":"Your side's Reflect wore off!"}
 {"line":385,"op":"turn","number":35}
@@ -548,6 +555,7 @@
 {"line":407,"op":"hp","side":"far","hp":88}
 {"line":407,"op":"print","text":"The opposing Snorlax was hurt by the spikes!"}
 {"line":408,"op":"print","text":"Raikou used Thunder!"}
+{"line":409,"op":"pause","wait":"short","lead":0}
 {"line":409,"op":"print","text":"The opposing Snorlax avoided the attack!"}
 {"line":411,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":411,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -580,6 +588,7 @@
 {"line":428,"op":"print","text":"The opposing Snorlax woke up!"}
 {"line":428,"op":"status","side":"far","slot":1,"status":"none"}
 {"line":429,"op":"print","text":"The opposing Snorlax used Earthquake!"}
+{"line":430,"op":"pause","wait":"short","lead":0}
 {"line":430,"op":"print","text":"It doesn't affect Zapdos…"}
 {"line":432,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":432,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -689,6 +698,7 @@
 {"line":502,"op":"print","text":"Go! Raikou!"}
 {"line":502,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
 {"line":503,"op":"print","text":"The opposing Zapdos used Thunder!"}
+{"line":504,"op":"pause","wait":"short","lead":0}
 {"line":504,"op":"print","text":"Raikou avoided the attack!"}
 {"line":507,"op":"turn","number":47}
 {"line":510,"op":"print","text":"tylerkehne withdrew Zapdos!"}
@@ -698,6 +708,7 @@
 {"line":511,"op":"hp","side":"far","hp":61}
 {"line":511,"op":"print","text":"The opposing Snorlax was hurt by the spikes!"}
 {"line":512,"op":"print","text":"Raikou used Thunder!"}
+{"line":513,"op":"pause","wait":"short","lead":0}
 {"line":513,"op":"print","text":"The opposing Snorlax avoided the attack!"}
 {"line":515,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":515,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -769,6 +780,7 @@
 {"line":563,"op":"print","text":"The opposing Snorlax used Sleep Talk!"}
 {"line":563,"op":"move","user":"far","target":"far","move":214,"animTurn":0}
 {"line":564,"op":"print","text":"The opposing Snorlax used Double-Edge!"}
+{"line":565,"op":"pause","wait":"short","lead":0}
 {"line":565,"op":"print","text":"It doesn't affect Gengar…"}
 {"line":567,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":567,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -783,6 +795,7 @@
 {"line":575,"op":"print","text":"The opposing Snorlax used Sleep Talk!"}
 {"line":575,"op":"move","user":"far","target":"far","move":214,"animTurn":0}
 {"line":576,"op":"print","text":"The opposing Snorlax used Double-Edge!"}
+{"line":577,"op":"pause","wait":"short","lead":0}
 {"line":577,"op":"print","text":"It doesn't affect Gengar…"}
 {"line":579,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":579,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1098,6 +1111,7 @@
 {"line":794,"op":"print","text":"Go! Zapdos!"}
 {"line":794,"op":"switchIn","side":"near","slot":1,"hp":69,"status":"slp"}
 {"line":795,"op":"print","text":"The opposing Tyranitar used Earthquake!"}
+{"line":796,"op":"pause","wait":"short","lead":0}
 {"line":796,"op":"print","text":"It doesn't affect Zapdos…"}
 {"line":798,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":798,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1391,6 +1405,7 @@
 {"line":989,"op":"print","text":"The opposing Zapdos used Sleep Talk!"}
 {"line":989,"op":"move","user":"far","target":"far","move":214,"animTurn":0}
 {"line":990,"op":"print","text":"The opposing Zapdos used Thunder!"}
+{"line":991,"op":"pause","wait":"short","lead":0}
 {"line":991,"op":"print","text":"Raikou avoided the attack!"}
 {"line":993,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":993,"op":"anim","side":"near","anim":"heldItemEffect"}

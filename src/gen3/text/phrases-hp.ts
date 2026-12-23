@@ -103,6 +103,8 @@ const HURT_BY: Readonly<Record<string, (who: Mon) => string>> = {
   nightmare: HP_TEMPLATES.nightmare.render,
   highjumpkick: HP_TEMPLATES.crashed.render,
   jumpkick: HP_TEMPLATES.crashed.render,
+  axekick: HP_TEMPLATES.crashed.render,
+  supercellslam: HP_TEMPLATES.crashed.render,
   ...GMAX_HURT_BY,
 }
 

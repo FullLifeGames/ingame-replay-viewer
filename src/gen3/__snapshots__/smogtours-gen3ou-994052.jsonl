@@ -1,4 +1,4 @@
-{"length":6736,"crc32":"28a734b2","background":"champion","trainers":{"near":{"name":"A Welcome Guest","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"xXEricXx","trainerPic":3,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Suicune"},{"species":344,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},null],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":142,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Aerodactyl"}]}}
+{"length":6748,"crc32":"19bfb38c","background":"champion","trainers":{"near":{"name":"A Welcome Guest","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"xXEricXx","trainerPic":3,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Suicune"},{"species":344,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},null],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":142,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Aerodactyl"}]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by xXEricXx!"}
 {"line":25,"op":"print","text":"xXEricXx sent out Tyranitar!"}
@@ -292,6 +292,7 @@
 {"line":216,"op":"hp","side":"far","hp":61}
 {"line":218,"op":"turn","number":15}
 {"line":221,"op":"print","text":"The opposing Skarmory used Toxic!"}
+{"line":222,"op":"pause","wait":"short","lead":0}
 {"line":222,"op":"print","text":"Claydol avoided the attack!"}
 {"line":223,"op":"print","text":"Claydol used Rain Dance!"}
 {"line":223,"op":"move","user":"near","target":"near","move":240,"animTurn":0}
@@ -340,6 +341,7 @@
 {"line":251,"op":"hp","side":"far","hp":78}
 {"line":253,"op":"turn","number":18}
 {"line":256,"op":"print","text":"The opposing Skarmory used Toxic!"}
+{"line":257,"op":"pause","wait":"short","lead":0}
 {"line":257,"op":"print","text":"Blissey avoided the attack!"}
 {"line":258,"op":"print","text":"Blissey used Thunder Wave!"}
 {"line":258,"op":"move","user":"near","target":"far","move":86,"animTurn":0}
@@ -413,6 +415,7 @@
 {"line":310,"op":"hp","side":"near","hp":94}
 {"line":312,"op":"turn","number":24}
 {"line":315,"op":"print","text":"The opposing Starmie used Thunder Wave!"}
+{"line":316,"op":"pause","wait":"short","lead":0}
 {"line":316,"op":"print","text":"Blissey is already paralyzed!"}
 {"line":317,"op":"print","text":"Blissey used Thunder Wave!"}
 {"line":317,"op":"move","user":"near","target":"far","move":86,"animTurn":0}

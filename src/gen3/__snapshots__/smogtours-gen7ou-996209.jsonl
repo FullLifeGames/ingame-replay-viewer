@@ -1,4 +1,4 @@
-{"length":7245,"crc32":"6cd9628e","background":"glacia","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"length":7253,"crc32":"2d110227","background":"glacia","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by deutzias!"}
 {"line":41,"op":"print","text":"deutzias sent out deception!"}
@@ -105,6 +105,7 @@
 {"line":108,"op":"print","text":"Tapu Koko's Attack fell!"}
 {"line":107,"op":"ability","side":"far","ability":22,"show":false}
 {"line":109,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":110,"op":"pause","wait":"short","lead":0}
 {"line":110,"op":"print","text":"It doesn't affect the opposing deception…"}
 {"line":113,"op":"turn","number":6}
 {"line":116,"op":"print","text":"The opposing deception used U-turn!"}
@@ -216,6 +217,7 @@
 {"line":192,"op":"faint","side":"far"}
 {"line":192,"op":"print","text":"The opposing deception fainted!"}
 {"line":193,"op":"print","text":"Tapu Koko used Volt Switch!"}
+{"line":194,"op":"pause","wait":"short","lead":0}
 {"line":194,"op":"print","text":"But it failed!"}
 {"line":196,"op":"print","text":"The sunlight is strong."}
 {"line":196,"op":"anim","side":"near","anim":"sunContinues"}

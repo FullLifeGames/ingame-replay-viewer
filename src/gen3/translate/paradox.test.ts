@@ -70,12 +70,13 @@ describe('Booster Energy', () => {
     expect(scene.steps).toEqual([
       expect.objectContaining({ op: 'itemPopUp', side: 'near', flush: true }),
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
-      { op: 'item', side: 'near', slot: 0, item: 0 },
       popUp('near', 'Protosynthesis', true),
       printWait('med'),
       'Dugtrio used its Booster Energy to activate Protosynthesis!',
       printWait('med'),
       "Dugtrio's Sp. Atk was heightened!",
+      // `removeitem` comes last (`BattleScript_BoosterEnergy`, #228).
+      { op: 'item', side: 'near', slot: 0, item: 0 },
       popUp('near', 'Protosynthesis', false),
     ])
     expect(scene.fallbacks).toEqual([])

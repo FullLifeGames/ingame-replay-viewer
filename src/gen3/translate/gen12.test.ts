@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { phraseDetail } from '../../script/details'
 import { NEXT } from '../../script/testing'
 import { decodeStream } from '../stream/decode'
-import { plain, sceneOf, streamOfLog } from '../testing'
+import { pause, plain, sceneOf, streamOfLog } from '../testing'
 
 const fallbacksOf = (...lines: string[]) =>
   streamOfLog(...lines).fallbacks.filter(({ line }) => line >= NEXT)
@@ -15,13 +15,17 @@ describe('a miss without a target (Gen 1 and 2)', () => {
   it("says the move's target avoided the attack", () => {
     expect(sceneOf(...MISS).map(plain)).toEqual([
       'Dugtrio used Earthquake!',
+      pause('short', 0),
       'The opposing Tyranitar avoided the attack!',
     ])
     expect(fallbacksOf(...MISS)).toEqual([])
   })
 
   it('keeps our line where no move with a target comes before it', () => {
-    expect(sceneOf('|-miss|p1a: Dugtrio').map(plain)).toEqual(["Dugtrio's attack missed!"])
+    expect(sceneOf('|-miss|p1a: Dugtrio').map(plain)).toEqual([
+      pause('short', 0),
+      "Dugtrio's attack missed!",
+    ])
     expect(fallbacksOf('|-miss|p1a: Dugtrio')).toEqual([
       { line: NEXT, kind: 'phrase', detail: phraseDetail('a miss without a target') },
     ])
@@ -177,6 +181,7 @@ describe('Disable (Gen 1 to 3)', () => {
 
   it('lists the detail of any other effect, whose line does not use it', () => {
     expect(sceneOf('|-start|p1a: Dugtrio|confusion|Body Slam').map(plain)).toEqual([
+      { op: 'anim', side: 'near', anim: 'confusion' },
       'Dugtrio became confused!',
     ])
     expect(fallbacksOf('|-start|p1a: Dugtrio|confusion|Body Slam')).toEqual([

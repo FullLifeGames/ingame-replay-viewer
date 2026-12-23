@@ -1,4 +1,4 @@
-{"length":11259,"crc32":"8f727fd1","hpNumbers":true,"background":"phoebe","trainers":{"near":{"name":"UnMecQuiS'enBranle","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Malekith","trainerPic":138,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":260,"maxHp":403,"level":100,"gender":"male","shiny":false,"nickname":"Malekith"},{"species":94,"maxHp":287,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":82,"maxHp":241,"level":100,"gender":"none","shiny":false,"nickname":"ForteDosReis"},{"species":227,"maxHp":334,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":380,"maxHp":364,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":212,"maxHp":343,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"}],"far":[{"species":482,"maxHp":351,"level":100,"gender":"none","shiny":true,"nickname":"Azelf"},{"species":385,"maxHp":349,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":130,"maxHp":333,"level":100,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":248,"maxHp":341,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":149,"maxHp":323,"level":100,"gender":"male","shiny":false,"nickname":"Dragonite"},{"species":232,"maxHp":384,"level":100,"gender":"male","shiny":false,"nickname":"Donphan"}]}}
+{"length":11287,"crc32":"30aad47b","hpNumbers":true,"background":"phoebe","trainers":{"near":{"name":"UnMecQuiS'enBranle","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Malekith","trainerPic":138,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":260,"maxHp":403,"level":100,"gender":"male","shiny":false,"nickname":"Malekith"},{"species":94,"maxHp":287,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":82,"maxHp":241,"level":100,"gender":"none","shiny":false,"nickname":"ForteDosReis"},{"species":227,"maxHp":334,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":380,"maxHp":364,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":212,"maxHp":343,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"}],"far":[{"species":482,"maxHp":351,"level":100,"gender":"none","shiny":true,"nickname":"Azelf"},{"species":385,"maxHp":349,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":130,"maxHp":333,"level":100,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":248,"maxHp":341,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":149,"maxHp":323,"level":100,"gender":"male","shiny":false,"nickname":"Dragonite"},{"species":232,"maxHp":384,"level":100,"gender":"male","shiny":false,"nickname":"Donphan"}]}}
 {"line":19,"op":"intro"}
 {"line":19,"op":"print","text":"You are challenged by Malekith!"}
 {"line":21,"op":"print","text":"Malekith sent out Azelf!"}
@@ -502,11 +502,13 @@
 {"line":428,"op":"print","text":"ForteDosReisMagos couldn't move because it's paralyzed!"}
 {"line":428,"op":"anim","side":"near","anim":"statusPrz"}
 {"line":429,"op":"print","text":"The opposing Jirachi used Thunder Wave!"}
+{"line":430,"op":"pause","wait":"short","lead":0}
 {"line":430,"op":"print","text":"ForteDosReisMagos is already paralyzed!"}
 {"line":432,"op":"print","text":"The sandstorm is raging."}
 {"line":432,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":434,"op":"turn","number":30}
 {"line":437,"op":"print","text":"ForteDosReisMagos used Thunder Wave!"}
+{"line":438,"op":"pause","wait":"short","lead":0}
 {"line":438,"op":"print","text":"The opposing Jirachi is already paralyzed!"}
 {"line":439,"op":"print","text":"The opposing Jirachi used Iron Head!"}
 {"line":439,"op":"move","user":"far","target":"near","move":442,"animTurn":0}
@@ -524,6 +526,7 @@
 {"line":451,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":453,"op":"turn","number":32}
 {"line":456,"op":"print","text":"ForteDosReisMagos used Thunder Wave!"}
+{"line":457,"op":"pause","wait":"short","lead":0}
 {"line":457,"op":"print","text":"The opposing Jirachi is already paralyzed!"}
 {"line":458,"op":"print","text":"The opposing Jirachi used Iron Head!"}
 {"line":458,"op":"move","user":"far","target":"near","move":442,"animTurn":0}
@@ -534,6 +537,7 @@
 {"line":462,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":464,"op":"turn","number":33}
 {"line":467,"op":"print","text":"ForteDosReisMagos used Thunder Wave!"}
+{"line":468,"op":"pause","wait":"short","lead":0}
 {"line":468,"op":"print","text":"The opposing Jirachi is already paralyzed!"}
 {"line":469,"op":"print","text":"The opposing Jirachi used Iron Head!"}
 {"line":469,"op":"move","user":"far","target":"near","move":442,"animTurn":0}
@@ -544,6 +548,7 @@
 {"line":473,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":475,"op":"turn","number":34}
 {"line":478,"op":"print","text":"ForteDosReisMagos used Thunder Wave!"}
+{"line":479,"op":"pause","wait":"short","lead":0}
 {"line":479,"op":"print","text":"The opposing Jirachi is already paralyzed!"}
 {"line":480,"op":"print","text":"The opposing Jirachi used Ice Punch!"}
 {"line":480,"op":"move","user":"far","target":"near","move":8,"animTurn":0}
@@ -554,6 +559,7 @@
 {"line":484,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":486,"op":"turn","number":35}
 {"line":489,"op":"print","text":"ForteDosReisMagos used Thunder Wave!"}
+{"line":490,"op":"pause","wait":"short","lead":0}
 {"line":490,"op":"print","text":"The opposing Jirachi is already paralyzed!"}
 {"line":491,"op":"print","text":"The opposing Jirachi couldn't move because it's paralyzed!"}
 {"line":491,"op":"anim","side":"far","anim":"statusPrz"}
@@ -561,6 +567,7 @@
 {"line":493,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":495,"op":"turn","number":36}
 {"line":498,"op":"print","text":"ForteDosReisMagos used Thunder Wave!"}
+{"line":499,"op":"pause","wait":"short","lead":0}
 {"line":499,"op":"print","text":"The opposing Jirachi is already paralyzed!"}
 {"line":500,"op":"print","text":"The opposing Jirachi couldn't move because it's paralyzed!"}
 {"line":500,"op":"anim","side":"far","anim":"statusPrz"}

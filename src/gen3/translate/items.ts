@@ -44,7 +44,7 @@ import {
 } from '../text/phrases-items'
 import { type Context, type EventOf, type HitStage, sameMon } from './context'
 import { sayAtHit } from './hits'
-import { startedByItem } from './paradox'
+import { holdsItemThroughScene, startedByItem } from './paradox'
 
 /** The expansion's number of the item, or undefined for an item it lacks. */
 function numberOf(name: string): number | undefined {
@@ -66,19 +66,28 @@ function popUpOf(name: string): number | undefined {
   return numberOf(name)
 }
 
-/**
- * Shows the pop-up of `name` over `who` (ITEM_POP_UP: the text box emptied, the pop-up, its
- * wait) and says whether it did. An item the expansion lacks is listed.
- */
-export function itemPopUp(who: PokemonRef, name: string, line: number, ctx: Context): boolean {
-  heldItem(ctx, line, name)
-  return showPopUp(who, name, line, ctx)
+/** Where a pop-up opens: its holder, the item, the log line, and whether the text box empties. */
+interface PopUpOf {
+  readonly who: PokemonRef
+  readonly name: string
+  readonly line: number
+  readonly flush?: boolean
 }
 
-function showPopUp(who: PokemonRef, name: string, line: number, ctx: Context): boolean {
+/**
+ * Shows the pop-up of `name` over `who` (ITEM_POP_UP: the text box emptied, the pop-up, its
+ * wait) and says whether it did. An item the expansion lacks is listed. A Gem and a berry that
+ * weakens a hit keep the box (`BattleScript_ItemPopUp_AttackerNoFlush`, #228).
+ */
+export function itemPopUp(shown: PopUpOf, ctx: Context): boolean {
+  heldItem(ctx, shown.line, shown.name)
+  return showPopUp(shown, ctx)
+}
+
+function showPopUp({ who, name, line, flush = true }: PopUpOf, ctx: Context): boolean {
   const item = popUpOf(name)
   if (item !== undefined) {
-    ctx.emit(line, { op: 'itemPopUp', side: ctx.positionOf(who), item, flush: true })
+    ctx.emit(line, { op: 'itemPopUp', side: ctx.positionOf(who), item, flush })
   }
   return item !== undefined
 }
@@ -137,7 +146,7 @@ function heldActedFaster({ who, effect, line }: EventOf<'effectActivate'>, ctx: 
   if (who === undefined || effect.kind !== 'item' || !ACTS_FASTER.has(toID(effect.name))) {
     return false
   }
-  showPopUp(who, effect.name, line, ctx)
+  showPopUp({ who, name: effect.name, line }, ctx)
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'heldItemEffect' })
   ctx.print(line, actedFaster(ctx.mon(who), effect.name))
   return true
@@ -304,7 +313,7 @@ function endItem(event: EventOf<'itemEnd'>, ctx: Context): void {
     if (usedUp(event) && hangsOn(event.item)) playHangOn(event, ctx)
     sayGone(event, ctx)
   }
-  if (number !== undefined)
+  if (number !== undefined && !keptTillSaid(event, ctx))
     ctx.emit(line, { op: 'item', side: ctx.slotPositionOf(who), slot: who.index, item: 0 })
 }
 
@@ -320,9 +329,18 @@ interface HangOn {
  * `BattleScript_HangedOnMsg` plays before its line.
  */
 function playHangOn({ who, item, line }: HangOn, ctx: Context): void {
-  showPopUp(who, item, line, ctx)
+  showPopUp({ who, name: item, line }, ctx)
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'hangedOn' })
 }
+
+/** Whether the berry that `who` ate weakens the hit: its `[weaken]` end is next. */
+const weakensNext = ({ who }: EventOf<'itemEnd'>, ctx: Context) => {
+  const next = ctx.near(1)
+  return next?.kind === 'itemEnd' && next.weakened === true && sameMon(next.who, who)
+}
+
+/** Whether the item's end is said after the scene it starts, which clears the item (`paradox.ts`). */
+const keptTillSaid = ({ who }: EventOf<'itemEnd'>, ctx: Context) => holdsItemThroughScene(who, ctx)
 
 /** Whether an item gone shows its pop-up and its animation in place of a line that it is gone. */
 const playsUse = (event: EventOf<'itemEnd'>, ctx: Context) =>
@@ -338,7 +356,10 @@ const playsUse = (event: EventOf<'itemEnd'>, ctx: Context) =>
  */
 function playUse(event: EventOf<'itemEnd'>, ctx: Context): void {
   const { who, line } = event
-  if (!(event.eaten && endsConfusion(ctx.near(1), who))) showPopUp(who, event.item, line, ctx)
+  if (!(event.eaten && endsConfusion(ctx.near(1), who))) {
+    const flush = !weakensNext(event, ctx)
+    showPopUp({ who, name: event.item, line, flush }, ctx)
+  }
   const anim = event.eaten ? 'heldItemBerry' : 'heldItemEffect'
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim })
   if (ejectsBy(event)) ctx.print(line, ejected(ctx.mon(who), event.item))

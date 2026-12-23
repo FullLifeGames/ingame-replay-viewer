@@ -30,6 +30,18 @@ export const LINE_WAITS = {
     print: 'trytoclearprimalweather',
     wait: 'none',
   },
+  // A move's own condition keeps it from a target (#228); the box empties after the wait.
+  itDoesntAffect: {
+    script: 'BattleScript_ItDoesntAffectScrTarget',
+    print: 'printstring STRINGID_ITDOESNTAFFECTSCR',
+    wait: 'short',
+  },
+  // Stockpile's end, as Spit Up or Swallow uses the stock up (#228).
+  stockpileWoreOff: {
+    script: 'BattleScript_MoveEffectStockpileWoreOff',
+    print: 'printstring STRINGID_STOCKPILEDEFFECTWOREOFF',
+    wait: 'short',
+  },
   // Sand Spit's own line, then the weather script's `waitstate` and animation.
   sandSpit: {
     script: 'BattleScript_SandSpitActivates',

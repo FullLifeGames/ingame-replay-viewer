@@ -1,4 +1,4 @@
-{"length":1342,"crc32":"0e357c8e","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"yourmomisaduck","trainerPic":1,"teamSize":6,"revealed":3},"far":{"name":"mmesmerizer","trainerPic":2,"teamSize":6,"revealed":1}},"parties":{"near":[{"species":1356,"maxHp":255,"level":84,"gender":"female","shiny":false,"nickname":"Cyclizar"},{"species":643,"maxHp":219,"level":76,"gender":"none","shiny":false,"nickname":"Reshiram"},{"species":1003,"maxHp":219,"level":80,"gender":"male","shiny":false,"nickname":"Zoroark"},null,null,null],"far":[{"species":424,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Ambipom"},null,null,null,null,null]}}
+{"length":1350,"crc32":"9b82feaf","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"yourmomisaduck","trainerPic":1,"teamSize":6,"revealed":3},"far":{"name":"mmesmerizer","trainerPic":2,"teamSize":6,"revealed":1}},"parties":{"near":[{"species":1356,"maxHp":255,"level":84,"gender":"female","shiny":false,"nickname":"Cyclizar"},{"species":643,"maxHp":219,"level":76,"gender":"none","shiny":false,"nickname":"Reshiram"},{"species":1003,"maxHp":219,"level":80,"gender":"male","shiny":false,"nickname":"Zoroark"},null,null,null],"far":[{"species":424,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Ambipom"},null,null,null,null,null]}}
 {"line":17,"op":"intro"}
 {"line":17,"op":"print","text":"You are challenged by mmesmerizer!"}
 {"line":19,"op":"print","text":"mmesmerizer sent out Ambipom!"}
@@ -21,6 +21,7 @@
 {"line":39,"op":"print","text":"The Pokémon was hit 1 time!"}
 {"line":42,"op":"turn","number":2}
 {"line":47,"op":"print","text":"The opposing Ambipom used Triple Axel!"}
+{"line":48,"op":"pause","wait":"short","lead":0}
 {"line":48,"op":"print","text":"Reshiram avoided the attack!"}
 {"line":49,"op":"print","text":"Reshiram used Will-O-Wisp!"}
 {"line":49,"op":"move","user":"near","target":"far","move":261,"animTurn":0}
@@ -50,6 +51,7 @@
 {"line":65,"op":"hp","side":"near","hp":107}
 {"line":66,"op":"print","text":"The Pokémon was hit 3 times!"}
 {"line":67,"op":"print","text":"Zoroark used Focus Blast!"}
+{"line":68,"op":"pause","wait":"short","lead":0}
 {"line":68,"op":"print","text":"The opposing Ambipom avoided the attack!"}
 {"line":70,"op":"print","text":"The opposing Ambipom was hurt by its burn!"}
 {"line":70,"op":"anim","side":"far","anim":"statusBrn"}

@@ -24,18 +24,7 @@ import { item } from './items'
 import { battleStart, endIntro, player, teamSize, turn } from './intro'
 import { hitCount } from './hits'
 import { damage, heal, setHp } from './hp'
-import {
-  anim,
-  crit,
-  effectiveness,
-  failure,
-  immunity,
-  miss,
-  move,
-  noTarget,
-  ohko,
-  prepare,
-} from './moves'
+import { anim, crit, effectiveness, move, ohko, prepare } from './moves'
 import { negativeStatReset, statChange, statLimit, statReset } from './stats'
 import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
@@ -45,6 +34,7 @@ import { setTerrainFirst } from './terrain'
 import { orderSpreads } from './spread-order'
 import { tablesOf } from './tables'
 import { transform } from './transform'
+import { failure, immunity, miss, noTarget } from './unhit'
 
 type Handler<K extends ScriptEvent['kind']> = (event: EventOf<K>, ctx: Context) => void
 

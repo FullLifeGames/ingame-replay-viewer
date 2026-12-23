@@ -32,7 +32,7 @@ import {
   singleTurn as lastsTheTurn,
 } from '../text/phrases-turn'
 import { abilityActivate } from './abilities'
-import { afterLine, fatigued } from './confusion'
+import { afterLine, confused, fatigued } from './confusion'
 import { type Context, type EventOf, type PrintText, sameMon } from './context'
 import { isFutureMove } from './anim-turn'
 import { dynamaxEnd, dynamaxStart } from './dynamax'
@@ -46,6 +46,7 @@ import { bar } from './max-hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
 import { leadBlock } from './line-pause'
+import { LINE_WAITS, type LineWait } from './line-wait'
 import { windsActivate } from './primal-weather'
 import { synchronizes } from './synchronize'
 
@@ -66,6 +67,11 @@ const SILENT_ENDS: ReadonlySet<string> = new Set(['yawn'])
  * (`scripts/gen3-text-sets.test.ts` reads that function).
  */
 const SILENT_ACTS: ReadonlySet<string> = new Set(['mimicry'])
+
+/** The ends whose script waits other than long after the line, by the effect's id (#228). */
+const END_WAITS: Partial<Readonly<Record<string, LineWait>>> = {
+  stockpile: LINE_WAITS.stockpileWoreOff,
+}
 
 const DESTINY_BOND = 'destinybond'
 const PERISH_ZERO = 'perish0'
@@ -118,6 +124,7 @@ function startLine(event: EventOf<'effectStart'>, ctx: Context): void {
   const { cause, detail } = event
   const mon = ctx.mon(who)
   const said = event.fatigue ? fatigued(event, ctx) : undefined
+  if (!event.fatigue) confused(event, ctx)
   ctx.print(line, said ?? effectStarted(mon, effect, { source, cause, detail }))
   if (toID(effect.name) === PERISH_ZERO) drain(who, line, ctx)
 }
@@ -131,7 +138,7 @@ export function effectEnd(event: EventOf<'effectEnd'>, ctx: Context): void {
   }
   if (gasWaits(event, ctx) || dynamaxEnd(event, ctx) || skyDropInterrupted(event, ctx)) return
   if (!event.silent) {
-    ctx.print(line, endLine(event, ctx))
+    ctx.print(line, endLine(event, ctx), END_WAITS[toID(effect.name)])
     if (isFutureMove(effect.name)) futureHit(event, ctx)
   }
   if (volatile !== undefined) {

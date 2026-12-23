@@ -72,8 +72,8 @@ describe('the first Terastallization, on the screen (#89)', () => {
   // PAUSE and a shield each since #203: 512.
   it("finds 886489's far Tera into Normal and 2719598518's near Tera into Poison", () => {
     const far = fixtureStream('smogtours-gen9ou-886489')
-    expect(far.instructions[512]).toEqual({ op: 'tera', side: 'far', teraType: 1 })
-    expect(teraScene(far)?.shots[0]?.done).toBe(512)
+    expect(far.instructions[513]).toEqual({ op: 'tera', side: 'far', teraType: 1 })
+    expect(teraScene(far)?.shots[0]?.done).toBe(513)
     expect(teraScene(far)?.check).toMatchObject({ region: SCREEN.healthbox.far })
     const near = fixtureStream('gen9ou-2719598518')
     expect(near.instructions[106]).toEqual({ op: 'tera', side: 'near', teraType: 4 })

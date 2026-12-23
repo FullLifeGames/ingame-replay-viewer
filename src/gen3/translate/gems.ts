@@ -15,7 +15,7 @@ const isGemEnd = (event: ScriptEvent): event is EventOf<'itemEnd'> =>
 
 /** Plays the Gem's activation at its place: pop-up, animation, line, the item gone. */
 function playGem({ who, item, line }: EventOf<'itemEnd'>, ctx: Context): void {
-  const shown = itemPopUp(who, item, line, ctx)
+  const shown = itemPopUp({ who, name: item, line, flush: false }, ctx)
   ctx.emit(line, { op: 'anim', side: ctx.positionOf(who), anim: 'heldItemEffect' })
   ctx.print(line, gemActivated(ctx.mon(who), item))
   if (shown) {

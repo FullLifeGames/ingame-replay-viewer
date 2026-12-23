@@ -316,3 +316,24 @@ describe('Pain Split', () => {
     expect(ops).toEqual([hp('near', 50), hit('near'), hp('near', 40)])
   })
 })
+
+// A missed kick crashes: the miss, then the crash line and the bar (`BattleScript_RecoilIfMiss`).
+describe('the crash of a missed kick', () => {
+  it.each(['High Jump Kick', 'Jump Kick', 'Axe Kick', 'Supercell Slam'])(
+    'says the miss after its pause, then the crash and the bar for %s',
+    (name) => {
+      const scene = gen9SceneOf(
+        '|turn|2',
+        `|move|p1a: Dugtrio|${name}|p2a: Tyranitar|[miss]`,
+        '|-miss|p1a: Dugtrio|p2a: Tyranitar',
+        `|-damage|p1a: Dugtrio|50/100|[from] ${name}|[of] p1a: Dugtrio`,
+      )
+      expect(scene.steps.slice(1)).toEqual([
+        { op: 'pause', wait: 'short', lead: 0 },
+        'The opposing Tyranitar avoided the attack!',
+        'Dugtrio kept going and crashed!',
+        hp('near', 50),
+      ])
+    },
+  )
+})

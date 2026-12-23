@@ -91,9 +91,10 @@ describe('a spread move into the Protect family', () => {
       DAMAGE,
     )
 
-    expect(scene.slice(1, 6)).toEqual([
+    expect(scene.slice(1, 7)).toEqual([
       ...shield('farRight'),
       PROTECTED_RIGHT,
+      pause('short', 0),
       "It doesn't affect the opposing Tyranitar…",
       expect.objectContaining({ op: 'move' }),
     ])

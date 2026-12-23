@@ -1,4 +1,4 @@
-{"length":15651,"crc32":"b8797926","background":"champion","trainers":{"near":{"name":"SoggyBagel64","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Nametab","trainerPic":42,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":373,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Salamence"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":286,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Breloom"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":205,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Forretress"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"},{"species":134,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Vaporeon"}]}}
+{"length":15667,"crc32":"1341e947","background":"champion","trainers":{"near":{"name":"SoggyBagel64","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Nametab","trainerPic":42,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":373,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Salamence"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":286,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Breloom"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":205,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Forretress"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"},{"species":134,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Vaporeon"}]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by Nametab!"}
 {"line":25,"op":"print","text":"Nametab sent out Breloom!"}
@@ -238,6 +238,7 @@
 {"line":169,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":169,"op":"ability","side":"far","ability":45,"show":false}
 {"line":170,"op":"print","text":"Celebi used Psychic!"}
+{"line":171,"op":"pause","wait":"short","lead":0}
 {"line":171,"op":"print","text":"It doesn't affect the opposing Tyranitar…"}
 {"line":173,"op":"print","text":"The sandstorm is raging."}
 {"line":173,"op":"anim","side":"near","anim":"sandstormContinues"}
@@ -528,6 +529,7 @@
 {"line":348,"op":"hp","side":"far","hp":32}
 {"line":350,"op":"turn","number":27}
 {"line":353,"op":"print","text":"Starmie used Hydro Pump!"}
+{"line":354,"op":"pause","wait":"short","lead":0}
 {"line":354,"op":"print","text":"The opposing Forretress avoided the attack!"}
 {"line":355,"op":"print","text":"The opposing Forretress is frozen solid!"}
 {"line":355,"op":"anim","side":"far","anim":"statusFrz"}
@@ -1063,6 +1065,7 @@
 {"line":660,"op":"hp","side":"far","hp":52}
 {"line":662,"op":"turn","number":48}
 {"line":665,"op":"print","text":"Blissey used Thunder Wave!"}
+{"line":666,"op":"pause","wait":"short","lead":0}
 {"line":666,"op":"print","text":"The opposing Vaporeon is already paralyzed!"}
 {"line":667,"op":"print","text":"The opposing Vaporeon used Surf!"}
 {"line":667,"op":"move","user":"far","target":"near","move":57,"animTurn":0}
@@ -1090,6 +1093,7 @@
 {"line":675,"op":"hp","side":"far","hp":100}
 {"line":677,"op":"turn","number":49}
 {"line":680,"op":"print","text":"Blissey used Thunder Wave!"}
+{"line":681,"op":"pause","wait":"short","lead":0}
 {"line":681,"op":"print","text":"The opposing Vaporeon is already paralyzed!"}
 {"line":682,"op":"print","text":"The opposing Vaporeon couldn't move because it's paralyzed!"}
 {"line":682,"op":"anim","side":"far","anim":"statusPrz"}

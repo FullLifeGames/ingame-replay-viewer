@@ -99,7 +99,7 @@ describe('a berry that weakens a hit (#105, D8)', () => {
     const scene = sceneFrom(result, NEXT)
     const hit = scene.findIndex((step) => typeof step !== 'string' && step.op === 'hit')
     expect(scene.slice(hit - 3, hit)).toEqual([
-      { op: 'itemPopUp', side: 'far', item: itemOf('Chople Berry').number, flush: true },
+      { op: 'itemPopUp', side: 'far', item: itemOf('Chople Berry').number, flush: false },
       { op: 'anim', side: 'far', anim: 'heldItemBerry' },
       ITEM_GONE,
     ])

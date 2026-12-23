@@ -216,6 +216,8 @@ interface ImmuneEvent extends Caused {
   readonly who: PlacedRef
   /** What the Pokémon is immune to, where the line names it (Own Tempo's `confusion`). */
   readonly effect?: Effect
+  /** A one-hit KO move that the target's level or type keeps out (`[ohko]`). */
+  readonly ohko?: true
 }
 
 interface FailEvent extends Caused {

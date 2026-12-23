@@ -22,7 +22,7 @@ describe('a Gem', () => {
 
     expect(scene.slice(0, 6)).toEqual([
       'Dugtrio used Ember!',
-      { op: 'itemPopUp', side: 'near', item: GEM, flush: true },
+      { op: 'itemPopUp', side: 'near', item: GEM, flush: false },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       STRENGTHENED,
       { op: 'item', side: 'near', slot: 0, item: 0 },
@@ -51,7 +51,7 @@ describe('a Gem', () => {
 
     expect(scene.slice(0, 4)).toEqual([
       'The opposing Tyranitar used Ember!',
-      { op: 'itemPopUp', side: 'far', item: GEM, flush: true },
+      { op: 'itemPopUp', side: 'far', item: GEM, flush: false },
       { op: 'anim', side: 'far', anim: 'heldItemEffect' },
       "The Fire Gem strengthened the opposing Tyranitar's power!",
     ])
@@ -76,5 +76,31 @@ describe('a Gem', () => {
       "The Ground Gem strengthened Dugtrio's power!",
       "Skarmory's Charti Berry lessened the damage it took!",
     ])
+  })
+})
+
+// The pop-up of a Gem and of a berry that weakens a hit opens with the text box as it stands
+// (`BattleScript_ItemPopUp_AttackerNoFlush`, #228); every other item empties it first.
+describe('the text box under an item pop-up', () => {
+  const flushesOf = (...lines: string[]) =>
+    sceneOf(...lines).flatMap((step) => (step.op === 'itemPopUp' ? [step.flush] : []))
+
+  it('stays for a berry that weakens the hit', () => {
+    const lines = [
+      '|move|p1a: Dugtrio|Rock Slide|p2a: Tyranitar',
+      '|-enditem|p2a: Tyranitar|Chople Berry|[eat]',
+      '|-enditem|p2a: Tyranitar|Chople Berry|[weaken]',
+      '|-damage|p2a: Tyranitar|50/100',
+    ]
+    expect(flushesOf(...lines)).toEqual([false])
+  })
+
+  it.each([
+    ['a berry eaten for its heal', 'Sitrus Berry', '|[eat]'],
+    ['an item used up', 'Berry Juice', ''],
+  ])('empties for %s', (_, item, eaten) => {
+    const end = `|-enditem|p1a: Dugtrio|${item}${eaten}`
+    const heal = `|-heal|p1a: Dugtrio|80/100|[from] item: ${item}`
+    expect(flushesOf(end, heal)).toEqual([true])
   })
 })

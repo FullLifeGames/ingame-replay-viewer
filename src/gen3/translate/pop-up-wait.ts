@@ -140,7 +140,23 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
       'soundproof',
       'bulletproof',
       'goodasgold',
+      // The abilities that keep a move out by its type (`CalcTypeEffectivenessMultiplier`, #228).
+      'levitate',
+      'wonderguard',
+      'telepathy',
     ],
+    ...SHORT,
+  },
+  // CanSetNonVolatileStatus (battle_util.c), for a status that the ability keeps out.
+  BattleScript_AbilityProtectsDoesntAffectRet: {
+    kinds: ['immune'],
+    abilities: ['thermalexchange', 'comatose', 'purifyingsalt', 'leafguard', 'shieldsdown'],
+    ...SHORT,
+  },
+  // Attract and Taunt on Oblivious (battle_script_commands.c).
+  BattleScript_NotAffectedAbilityPopUp: {
+    kinds: ['immune'],
+    abilities: ['oblivious'],
     ...SHORT,
   },
   // Through BattleScript_AbilityPopUpTarget, which runs a command before BattleScript_AbilityPopUp.

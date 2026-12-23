@@ -1,4 +1,4 @@
-{"length":14137,"crc32":"d9ba7ff3","background":"phoebe","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
+{"length":14161,"crc32":"240ab41c","background":"phoebe","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by Christos!"}
 {"line":25,"op":"print","text":"Christos sent out Tyranitar!"}
@@ -178,6 +178,7 @@
 {"line":140,"op":"volatile","side":"near","volatile":"substitute","on":false}
 {"line":140,"op":"print","text":"A critical hit!"}
 {"line":141,"op":"print","text":"Blissey used Thunder!"}
+{"line":142,"op":"pause","wait":"short","lead":0}
 {"line":142,"op":"print","text":"The opposing Metagross avoided the attack!"}
 {"line":144,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":144,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -195,6 +196,7 @@
 {"line":152,"op":"ability","side":"far","ability":29,"show":false}
 {"line":151,"op":"ability","side":"near","ability":22,"show":false}
 {"line":153,"op":"print","text":"The opposing Metagross used Earthquake!"}
+{"line":154,"op":"pause","wait":"short","lead":0}
 {"line":154,"op":"print","text":"It doesn't affect Gyarados…"}
 {"line":157,"op":"turn","number":12}
 {"line":161,"op":"print","text":"Christos withdrew Metagross!"}
@@ -257,6 +259,7 @@
 {"line":196,"op":"print","text":"Christos sent out Gengar!"}
 {"line":196,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"par"}
 {"line":197,"op":"print","text":"Gyarados used Double-Edge!"}
+{"line":198,"op":"pause","wait":"short","lead":0}
 {"line":198,"op":"print","text":"It doesn't affect the opposing Gengar…"}
 {"line":200,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":200,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -325,6 +328,7 @@
 {"line":236,"op":"print","text":"Go! Kingdra!"}
 {"line":236,"op":"switchIn","side":"near","slot":1,"hp":95,"status":"none"}
 {"line":237,"op":"print","text":"The opposing Swampert used Protect!"}
+{"line":238,"op":"pause","wait":"short","lead":0}
 {"line":238,"op":"print","text":"But it failed!"}
 {"line":240,"op":"print","text":"The sandstorm is raging."}
 {"line":240,"op":"anim","side":"near","anim":"sandstormContinues"}
@@ -810,6 +814,7 @@
 {"line":600,"op":"hp","side":"near","hp":39}
 {"line":600,"op":"print","text":"Dugtrio was damaged by the recoil!"}
 {"line":601,"op":"print","text":"The opposing Blissey used Thunder Wave!"}
+{"line":602,"op":"pause","wait":"short","lead":0}
 {"line":602,"op":"print","text":"It doesn't affect Dugtrio…"}
 {"line":604,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":604,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -859,6 +864,7 @@
 {"line":638,"op":"hp","side":"near","hp":50}
 {"line":637,"op":"print","text":"Blissey put in a substitute!"}
 {"line":639,"op":"print","text":"The opposing Blissey used Thunder Wave!"}
+{"line":640,"op":"pause","wait":"short","lead":0}
 {"line":640,"op":"print","text":"But it failed!"}
 {"line":642,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":642,"op":"anim","side":"near","anim":"heldItemEffect"}

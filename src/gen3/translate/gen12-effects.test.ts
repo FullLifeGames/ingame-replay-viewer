@@ -91,6 +91,7 @@ describe('Berserk Gene (Gen 2)', () => {
       { op: 'item', side: 'near', slot: 0, item: 0 },
       { op: 'stat', side: 'near', stat: 'atk', stages: 2, arrows: 'one' },
       "The Berserk Gene sharply boosted Dugtrio's Attack!",
+      { op: 'anim', side: 'near', anim: 'confusion' },
       'Dugtrio became confused!',
     ])
     expect(fallbacksOf(...lines)).toEqual([])

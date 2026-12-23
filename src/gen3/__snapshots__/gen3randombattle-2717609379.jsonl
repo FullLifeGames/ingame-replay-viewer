@@ -1,4 +1,4 @@
-{"length":40643,"crc32":"66daafe2","hpNumbers":true,"background":"water","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":254,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":284,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":198,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":340,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":252,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":282,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":297,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":242,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":254,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":243,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":271,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
+{"length":40795,"crc32":"b964c443","hpNumbers":true,"background":"water","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":254,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":284,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":198,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":340,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":252,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":282,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":297,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":242,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":254,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":243,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":271,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
 {"line":22,"op":"intro"}
 {"line":22,"op":"print","text":"You are challenged by joltylocks!"}
 {"line":24,"op":"print","text":"joltylocks sent out Quagsire!"}
@@ -39,6 +39,7 @@
 {"line":48,"op":"print","text":"joltylocks sent out Vileplume!"}
 {"line":48,"op":"switchIn","side":"far","slot":1,"hp":263,"status":"none"}
 {"line":49,"op":"print","text":"Swampert used Toxic!"}
+{"line":50,"op":"pause","wait":"short","lead":0}
 {"line":50,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":52,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":52,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -53,6 +54,7 @@
 {"line":58,"op":"print","text":"Go! Shuckle!"}
 {"line":58,"op":"switchIn","side":"near","slot":2,"hp":198,"status":"none"}
 {"line":59,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":60,"op":"pause","wait":"short","lead":0}
 {"line":60,"op":"print","text":"Shuckle avoided the attack!"}
 {"line":63,"op":"turn","number":5}
 {"line":66,"op":"print","text":"Shuckle, come back!"}
@@ -209,6 +211,7 @@
 {"line":166,"op":"hp","side":"near","hp":189}
 {"line":165,"op":"print","text":"Persian put in a substitute!"}
 {"line":167,"op":"print","text":"The opposing Smeargle used Spore!"}
+{"line":168,"op":"pause","wait":"short","lead":0}
 {"line":168,"op":"print","text":"But it failed!"}
 {"line":171,"op":"turn","number":15}
 {"line":174,"op":"print","text":"Persian used Return!"}
@@ -356,6 +359,7 @@
 {"line":278,"op":"status","side":"near","slot":3,"status":"none"}
 {"line":279,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":280,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":281,"op":"pause","wait":"short","lead":0}
 {"line":281,"op":"print","text":"Ampharos avoided the attack!"}
 {"line":283,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":283,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -855,6 +859,7 @@
 {"line":613,"op":"print","text":"Shuckle woke up!"}
 {"line":613,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":614,"op":"print","text":"Shuckle used Toxic!"}
+{"line":615,"op":"pause","wait":"short","lead":0}
 {"line":615,"op":"print","text":"The opposing Quagsire avoided the attack!"}
 {"line":617,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":617,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -911,6 +916,7 @@
 {"line":649,"op":"print","text":"Shuckle was badly poisoned!"}
 {"line":649,"op":"status","side":"near","slot":2,"status":"tox"}
 {"line":650,"op":"print","text":"Shuckle used Toxic!"}
+{"line":651,"op":"pause","wait":"short","lead":0}
 {"line":651,"op":"print","text":"The opposing Quagsire avoided the attack!"}
 {"line":653,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":653,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1053,6 +1059,7 @@
 {"line":740,"op":"move","user":"far","target":"far","move":182,"animTurn":0}
 {"line":741,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":742,"op":"print","text":"Shuckle used Wrap!"}
+{"line":743,"op":"pause","wait":"short","lead":0}
 {"line":743,"op":"print","text":"The opposing Quagsire avoided the attack!"}
 {"line":745,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":745,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1110,16 +1117,19 @@
 {"line":775,"op":"hp","side":"near","hp":198}
 {"line":778,"op":"turn","number":66}
 {"line":781,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":782,"op":"pause","wait":"short","lead":0}
 {"line":782,"op":"print","text":"Shuckle is already asleep!"}
 {"line":783,"op":"print","text":"Shuckle is fast asleep."}
 {"line":783,"op":"anim","side":"near","anim":"statusSlp"}
 {"line":786,"op":"turn","number":67}
 {"line":789,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":790,"op":"pause","wait":"short","lead":0}
 {"line":790,"op":"print","text":"Shuckle avoided the attack!"}
 {"line":791,"op":"print","text":"Shuckle is fast asleep."}
 {"line":791,"op":"anim","side":"near","anim":"statusSlp"}
 {"line":794,"op":"turn","number":68}
 {"line":797,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":798,"op":"pause","wait":"short","lead":0}
 {"line":798,"op":"print","text":"Shuckle avoided the attack!"}
 {"line":799,"op":"print","text":"Shuckle woke up!"}
 {"line":799,"op":"status","side":"near","slot":2,"status":"none"}
@@ -1152,6 +1162,7 @@
 {"line":815,"op":"hp","side":"far","hp":247}
 {"line":817,"op":"turn","number":70}
 {"line":820,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":821,"op":"pause","wait":"short","lead":0}
 {"line":821,"op":"print","text":"Shuckle is already asleep!"}
 {"line":822,"op":"print","text":"Shuckle is fast asleep."}
 {"line":822,"op":"anim","side":"near","anim":"statusSlp"}
@@ -1162,6 +1173,7 @@
 {"line":825,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
 {"line":827,"op":"turn","number":71}
 {"line":830,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":831,"op":"pause","wait":"short","lead":0}
 {"line":831,"op":"print","text":"Shuckle is already asleep!"}
 {"line":832,"op":"print","text":"Shuckle woke up!"}
 {"line":832,"op":"status","side":"near","slot":2,"status":"none"}
@@ -1194,6 +1206,7 @@
 {"line":848,"op":"hp","side":"far","hp":247}
 {"line":850,"op":"turn","number":73}
 {"line":853,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":854,"op":"pause","wait":"short","lead":0}
 {"line":854,"op":"print","text":"Shuckle is already asleep!"}
 {"line":855,"op":"print","text":"Shuckle is fast asleep."}
 {"line":855,"op":"anim","side":"near","anim":"statusSlp"}
@@ -1206,6 +1219,7 @@
 {"line":858,"op":"hp","side":"far","hp":247}
 {"line":860,"op":"turn","number":74}
 {"line":863,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":864,"op":"pause","wait":"short","lead":0}
 {"line":864,"op":"print","text":"Shuckle avoided the attack!"}
 {"line":865,"op":"print","text":"Shuckle woke up!"}
 {"line":865,"op":"status","side":"near","slot":2,"status":"none"}
@@ -1232,6 +1246,7 @@
 {"line":879,"op":"hp","side":"far","hp":263}
 {"line":881,"op":"turn","number":76}
 {"line":884,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":885,"op":"pause","wait":"short","lead":0}
 {"line":885,"op":"print","text":"Shuckle is already asleep!"}
 {"line":886,"op":"print","text":"Shuckle woke up!"}
 {"line":886,"op":"status","side":"near","slot":2,"status":"none"}
@@ -1264,6 +1279,7 @@
 {"line":902,"op":"hp","side":"far","hp":247}
 {"line":904,"op":"turn","number":78}
 {"line":907,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":908,"op":"pause","wait":"short","lead":0}
 {"line":908,"op":"print","text":"Shuckle is already asleep!"}
 {"line":909,"op":"print","text":"Shuckle is fast asleep."}
 {"line":909,"op":"anim","side":"near","anim":"statusSlp"}
@@ -1276,6 +1292,7 @@
 {"line":912,"op":"hp","side":"far","hp":247}
 {"line":914,"op":"turn","number":79}
 {"line":917,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":918,"op":"pause","wait":"short","lead":0}
 {"line":918,"op":"print","text":"Shuckle is already asleep!"}
 {"line":919,"op":"print","text":"Shuckle is fast asleep."}
 {"line":919,"op":"anim","side":"near","anim":"statusSlp"}
@@ -1288,6 +1305,7 @@
 {"line":922,"op":"hp","side":"far","hp":247}
 {"line":924,"op":"turn","number":80}
 {"line":927,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":928,"op":"pause","wait":"short","lead":0}
 {"line":928,"op":"print","text":"Shuckle is already asleep!"}
 {"line":929,"op":"print","text":"Shuckle woke up!"}
 {"line":929,"op":"status","side":"near","slot":2,"status":"none"}
@@ -1309,17 +1327,20 @@
 {"line":941,"op":"anim","side":"near","anim":"statusSlp"}
 {"line":944,"op":"turn","number":82}
 {"line":947,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":948,"op":"pause","wait":"short","lead":0}
 {"line":948,"op":"print","text":"Shuckle is already asleep!"}
 {"line":949,"op":"print","text":"Shuckle is fast asleep."}
 {"line":949,"op":"anim","side":"near","anim":"statusSlp"}
 {"line":952,"op":"turn","number":83}
 {"line":955,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":956,"op":"pause","wait":"short","lead":0}
 {"line":956,"op":"print","text":"Shuckle avoided the attack!"}
 {"line":957,"op":"print","text":"Shuckle is fast asleep."}
 {"line":957,"op":"anim","side":"near","anim":"statusSlp"}
 {"line":959,"op":"print","text":"The opposing Vileplume ended its encore!"}
 {"line":961,"op":"turn","number":84}
 {"line":964,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
+{"line":965,"op":"pause","wait":"short","lead":0}
 {"line":965,"op":"print","text":"Shuckle is already asleep!"}
 {"line":966,"op":"print","text":"Shuckle woke up!"}
 {"line":966,"op":"status","side":"near","slot":2,"status":"none"}
@@ -1445,6 +1466,7 @@
 {"line":1065,"op":"print","text":"Shuckle woke up!"}
 {"line":1065,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1066,"op":"print","text":"Shuckle used Encore!"}
+{"line":1067,"op":"pause","wait":"short","lead":0}
 {"line":1067,"op":"print","text":"But it failed!"}
 {"line":1069,"op":"print","text":"The opposing Vileplume ended its encore!"}
 {"line":1070,"op":"itemPopUp","side":"near","item":472,"flush":true}
@@ -1538,6 +1560,7 @@
 {"line":1145,"op":"print","text":"Shuckle woke up!"}
 {"line":1145,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1146,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1147,"op":"pause","wait":"short","lead":0}
 {"line":1147,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":1149,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1149,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1583,6 +1606,7 @@
 {"line":1184,"op":"print","text":"Shuckle woke up!"}
 {"line":1184,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1185,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1186,"op":"pause","wait":"short","lead":0}
 {"line":1186,"op":"print","text":"The opposing Vileplume avoided the attack!"}
 {"line":1188,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1188,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1629,6 +1653,7 @@
 {"line":1224,"op":"print","text":"Shuckle woke up!"}
 {"line":1224,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1225,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1226,"op":"pause","wait":"short","lead":0}
 {"line":1226,"op":"print","text":"The opposing Vileplume avoided the attack!"}
 {"line":1228,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1228,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1641,6 +1666,7 @@
 {"line":1235,"op":"hp","side":"near","hp":160}
 {"line":1235,"op":"print","text":"It's not very effective…"}
 {"line":1236,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1237,"op":"pause","wait":"short","lead":0}
 {"line":1237,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":1239,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1239,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1653,6 +1679,7 @@
 {"line":1246,"op":"hp","side":"near","hp":156}
 {"line":1246,"op":"print","text":"It's not very effective…"}
 {"line":1247,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1248,"op":"pause","wait":"short","lead":0}
 {"line":1248,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":1250,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1250,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1665,6 +1692,7 @@
 {"line":1257,"op":"hp","side":"near","hp":152}
 {"line":1257,"op":"print","text":"It's not very effective…"}
 {"line":1258,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1259,"op":"pause","wait":"short","lead":0}
 {"line":1259,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":1261,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1261,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1680,6 +1708,7 @@
 {"line":1269,"op":"print","text":"Shuckle was poisoned!"}
 {"line":1269,"op":"status","side":"near","slot":2,"status":"psn"}
 {"line":1270,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1271,"op":"pause","wait":"short","lead":0}
 {"line":1271,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":1273,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1273,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1730,6 +1759,7 @@
 {"line":1312,"op":"print","text":"Shuckle woke up!"}
 {"line":1312,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1313,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1314,"op":"pause","wait":"short","lead":0}
 {"line":1314,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":1316,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1316,"op":"anim","side":"near","anim":"heldItemEffect"}
@@ -1808,6 +1838,7 @@
 {"line":1363,"op":"hp","side":"far","hp":244}
 {"line":1363,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1364,"op":"print","text":"Shuckle used Wrap!"}
+{"line":1365,"op":"pause","wait":"short","lead":0}
 {"line":1365,"op":"print","text":"The opposing Vileplume avoided the attack!"}
 {"line":1367,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1367,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1825,6 +1856,7 @@
 {"line":1375,"op":"hp","side":"far","hp":257}
 {"line":1375,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1376,"op":"print","text":"Shuckle used Wrap!"}
+{"line":1377,"op":"pause","wait":"short","lead":0}
 {"line":1377,"op":"print","text":"The opposing Vileplume avoided the attack!"}
 {"line":1379,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1379,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1842,6 +1874,7 @@
 {"line":1387,"op":"hp","side":"far","hp":260}
 {"line":1387,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1388,"op":"print","text":"Shuckle used Wrap!"}
+{"line":1389,"op":"pause","wait":"short","lead":0}
 {"line":1389,"op":"print","text":"The opposing Vileplume avoided the attack!"}
 {"line":1391,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1391,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1882,6 +1915,7 @@
 {"line":1413,"op":"hp","side":"far","hp":244}
 {"line":1413,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1414,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1415,"op":"pause","wait":"short","lead":0}
 {"line":1415,"op":"print","text":"The opposing Vileplume avoided the attack!"}
 {"line":1417,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1417,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1902,6 +1936,7 @@
 {"line":1426,"op":"hp","side":"far","hp":241}
 {"line":1426,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1427,"op":"print","text":"Shuckle used Toxic!"}
+{"line":1428,"op":"pause","wait":"short","lead":0}
 {"line":1428,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
 {"line":1430,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1430,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1944,6 +1979,7 @@
 {"line":1452,"op":"hp","side":"far","hp":230}
 {"line":1452,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1453,"op":"print","text":"Shuckle used Encore!"}
+{"line":1454,"op":"pause","wait":"short","lead":0}
 {"line":1454,"op":"print","text":"But it failed!"}
 {"line":1456,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1456,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -1964,6 +2000,7 @@
 {"line":1465,"op":"hp","side":"far","hp":227}
 {"line":1465,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1466,"op":"print","text":"Shuckle used Encore!"}
+{"line":1467,"op":"pause","wait":"short","lead":0}
 {"line":1467,"op":"print","text":"But it failed!"}
 {"line":1469,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1469,"op":"anim","side":"far","anim":"heldItemEffect"}
@@ -2116,6 +2153,7 @@
 {"line":1560,"op":"hp","side":"far","hp":200}
 {"line":1560,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1561,"op":"print","text":"Shuckle used Encore!"}
+{"line":1562,"op":"pause","wait":"short","lead":0}
 {"line":1562,"op":"print","text":"But it failed!"}
 {"line":1564,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1564,"op":"anim","side":"far","anim":"heldItemEffect"}
