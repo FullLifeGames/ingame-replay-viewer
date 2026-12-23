@@ -2,12 +2,12 @@
 // presses Join my battle, each value of `irv-battle` goes through the link (link.ts) to the game:
 // the new messages, or the battle to rejoin after a reload of the Showdown tab. Each pick of the
 // game goes to the Showdown tab, and each answer back to the game. The line for the Showdown tab
-// (D3) says the tab's state, a refused or lost pick, and a pick with no answer after 10 s. At the
-// battle's end it names the result, and the page lets the battle go. No DOM: each page draws the
-// line itself.
+// (D3) says the tab's state, a refused or lost pick, a pick with no answer after 10 s, and a press
+// that took no battle in two hours. At the battle's end it names the result, and the page lets the
+// battle go. No DOM: each page draws the line itself.
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice, LiveReceiver } from '../../live/choice.ts'
-import { type BattleValue, storedBattle } from '../../live/relay.ts'
+import { type BattleValue, storedBattle, WANTED_FOR } from '../../live/relay.ts'
 import type { Addon } from '../addon/page.ts'
 import { SAID, STATE_SAID } from '../practice/live-said.ts'
 import { ANSWER_WAIT_MS, endedIn } from '../practice/live-state.ts'
@@ -35,13 +35,7 @@ export interface JoinedGame {
 }
 
 /** The line for the Showdown tab: its state first, then a pick's fate. */
-function lineOf(
-  value: BattleValue | undefined,
-  apart: boolean,
-  note: string | undefined,
-  silent: boolean,
-): string {
-  if (value === undefined) return SAID.noBattle
+function lineOf(value: BattleValue, apart: boolean, note: string | undefined, silent: boolean) {
   if (value.state !== 'playing') return STATE_SAID[value.state]
   if (apart) return SAID.apart
   return note ?? (silent ? SAID.noAnswer : '')
@@ -56,6 +50,9 @@ class Joining {
   /** The game's last press, and whether 10 s passed since it. */
   private pending: number | undefined
   private waited = false
+  /** Counts the presses of Join my battle, and whether the last one lapsed without a battle. */
+  private joins = 0
+  private lapsed = false
   private readonly deps: JoinDeps
 
   constructor(deps: JoinDeps) {
@@ -69,7 +66,14 @@ class Joining {
     this.ended = false
     this.note = undefined
     this.pending = undefined
+    this.lapsed = false
     this.deps.addon.join()
+    const press = ++this.joins
+    this.deps.wait(WANTED_FOR, () => {
+      if (this.joins !== press) return
+      this.lapsed = true
+      this.refresh()
+    })
     this.refresh()
   }
 
@@ -84,14 +88,19 @@ class Joining {
     this.hear()
     const end = endedIn(this.link.battle.log)
     if (end === undefined) {
-      const silent =
-        this.waited && this.pending !== undefined && unanswered(this.link, this.pending)
-      this.deps.say(lineOf(value, linked.apart === true, this.note, silent))
+      this.deps.say(this.lineFor(value, linked.apart === true))
       return
     }
     this.ended = true
     ;(this.deps.over ?? this.deps.say)(end)
     this.deps.addon.leave()
+  }
+
+  /** The line while the battle plays, or before the press took one. */
+  private lineFor(value: BattleValue | undefined, apart: boolean): string {
+    if (value === undefined) return this.lapsed ? SAID.lapsed : SAID.noBattle
+    const silent = this.waited && this.pending !== undefined && unanswered(this.link, this.pending)
+    return lineOf(value, apart, this.note, silent)
   }
 
   private hand({ link, feed, rejoin, lost }: Linked): void {

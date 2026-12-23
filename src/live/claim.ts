@@ -6,7 +6,7 @@
 // of "Join my battle" counts for one battle and lapses with it. Pure: the add-on bundles this
 // module.
 
-import { storedBattle } from './relay'
+import { isPress, isWanted, storedBattle } from './relay'
 import type { BattleValue, Relay, RelayState } from './relay'
 
 /** What a tab's writes claim: its own ID, the time of its battle's last join, and the press. */
@@ -47,6 +47,24 @@ function storedUnder(stored: unknown, press: number): BattleValue | 'newer' | un
 /** Whether the stored battle took its press: its room with a message, or a state still in play. */
 const tookPress = ({ room, messages, state }: BattleValue): boolean =>
   room !== undefined && (messages.length > 0 || !LET_GO.has(state))
+
+/**
+ * The time of the press of "Join my battle" in `wanted` that counts at `now` for a tab in `room`, or
+ * none: a press waits two hours for a battle, and past them it holds for the battle it took, the one
+ * `stored` holds under it.
+ */
+export function pressFor(
+  wanted: unknown,
+  stored: unknown,
+  room: string | undefined,
+  now: number,
+): number | undefined {
+  if (isWanted(wanted, now)) return wanted.at
+  if (!isPress(wanted, now) || room === undefined) return undefined
+  const value = storedBattle(stored)
+  const took = value?.room === room && isClaim(value.claim) && value.claim.press === wanted.at
+  return took ? wanted.at : undefined
+}
 
 /** A tab whose battle ended or went, or whose page closed: it writes nothing but that battle. */
 const isOver = ({ ended, state }: Relay): boolean => ended || state === 'gone' || state === 'closed'

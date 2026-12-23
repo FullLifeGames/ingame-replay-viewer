@@ -4,14 +4,13 @@
 // as it does the leave and the join that bring the player's own battle after a guest's join.
 // Past its start it runs on no timer.
 
-import { mayRejoin, mayWrite } from '../../live/claim'
+import { mayRejoin, mayWrite, pressFor } from '../../live/claim'
 import type { Claim } from '../../live/claim'
 import { missedJoin, rejoinOf, relayed } from '../../live/follow'
 import {
   battleValue,
   closing,
   commandFor,
-  isWanted,
   NO_RELAY,
   pressOf,
   RELAY_KEYS,
@@ -49,11 +48,9 @@ interface Half {
   client?: Client
 }
 
-/** The time of the press of "Join my battle" that still counts, or none. */
-function wantedAt({ store, clock }: Half): number | undefined {
-  const value = store.get(RELAY_KEYS.wanted)
-  return isWanted(value, clock.now()) ? value.at : undefined
-}
+/** The time of the press of "Join my battle" that counts for the tab, or none. */
+const wantedAt = ({ store, clock, relay }: Half): number | undefined =>
+  pressFor(store.get(RELAY_KEYS.wanted), store.get(RELAY_KEYS.battle), relay.room, clock.now())
 
 /** The tab's claim under the press that counts, while it holds the battle; else none. */
 function heldClaim(half: Half): Claim | undefined {

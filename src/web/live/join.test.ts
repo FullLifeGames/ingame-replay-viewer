@@ -151,8 +151,9 @@ describe('the game page joined through the add-on', () => {
     tabs.receive(inRoom(JOIN), inRoom(MOVE))
     tabs.showdownStore.close()
     tabs.page.chose({ press: 1, choice: 'move 1|7' })
-    expect(tabs.timers.map(({ ms }) => ms)).toEqual([10_000])
-    tabs.timers[0]?.then()
+    const waits = tabs.timers.filter(({ ms }) => ms === 10_000)
+    expect(waits).toHaveLength(1)
+    waits[0]?.then()
     expect(tabs.line()).toBe(SAID.noAnswer)
   })
 
@@ -198,6 +199,32 @@ describe('the game page joined through the add-on', () => {
     client.client.receive(chat)
     expect(tabs.sent.length + client.sent.length).toBe(1)
     expect(tabs.calls.filter((call) => 'answered' in call)).toEqual([{ answered: 1 }])
+    expect(tabs.line()).toBe('')
+  })
+
+  // Scene: the player pressed Join my battle and started no battle for two hours. The press
+  // lapsed, so a battle that starts now stays in the Showdown tab until the next press.
+  it('asks for a new press once two hours went by without a battle', () => {
+    const tabs = joined()
+    const [lapse] = tabs.timers
+    expect(lapse?.ms).toBe(2 * 60 * 60 * 1000)
+    tabs.clock.advance(2 * 60 * 60 * 1000)
+    lapse?.then()
+    expect(tabs.line()).toBe('Press Join my battle again.')
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    expect(tabs.line()).toBe('Press Join my battle again.')
+    tabs.page.join()
+    expect(fed(tabs.calls)).toEqual([JOIN, MOVE])
+    expect(tabs.line()).toBe('')
+  })
+
+  it('asks for no new press while the battle plays, or after a later press', () => {
+    const tabs = joined()
+    tabs.page.join()
+    tabs.timers[0]?.then()
+    expect(tabs.line()).toBe(SAID.noBattle)
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.timers[1]?.then()
     expect(tabs.line()).toBe('')
   })
 

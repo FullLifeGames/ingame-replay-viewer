@@ -20,6 +20,7 @@ export const SAID = {
   apart: 'This page and your Showdown tab disagree on the battle. Finish it in the Showdown tab.',
   tie: 'The battle ended in a tie.',
   won: (name: string) => `${name} won.`,
+  lapsed: 'Press Join my battle again.',
   noAnswer: 'Open your Showdown tab once, then come back.',
   lost: 'Your Showdown tab missed that pick. Pick again in the game.',
   leadInShowdown: 'Pick your lead in the Showdown tab.',

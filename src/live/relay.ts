@@ -117,8 +117,9 @@ export const NO_RELAY: Relay = {
   watched: false,
 }
 
-/** How long a press of "Join my battle" lets the battle out. */
-const WANTED_FOR = 2 * 60 * 60 * 1000
+/** How long a press of "Join my battle" waits for a battle; the one it took plays on past it
+ * (`src/live/claim.ts`). */
+export const WANTED_FOR = 2 * 60 * 60 * 1000
 
 /** A battle room's ID: `battle-<format>-<number>`, with a password part for a hidden battle. */
 export const BATTLE_ROOM = /^battle-[a-z0-9]+-\d+(?:-[a-z0-9]+)?$/
@@ -157,13 +158,16 @@ export const closing = (relay: Relay): Relay =>
 export const reopened = (relay: Relay): Relay =>
   relay.state === 'closed' ? { ...relay, state: 'playing' } : relay
 
-/** Whether `irv-wanted` holds a press of "Join my battle" that still counts at `now`. */
-export function isWanted(value: unknown, now: number): value is WantedValue {
-  if (!isRecord(value) || value.version !== RELAY_VERSION || typeof value.at !== 'number') {
-    return false
-  }
-  return value.at <= now && now - value.at < WANTED_FOR
-}
+/** Whether `irv-wanted` holds a press of "Join my battle", made at `now` or before. */
+export const isPress = (value: unknown, now: number): value is WantedValue =>
+  isRecord(value) &&
+  value.version === RELAY_VERSION &&
+  typeof value.at === 'number' &&
+  value.at <= now
+
+/** Whether `irv-wanted` holds a press that still waits for a battle at `now`. */
+export const isWanted = (value: unknown, now: number): value is WantedValue =>
+  isPress(value, now) && now - value.at < WANTED_FOR
 
 const STATES: ReadonlySet<unknown> = new Set<RelayState>([
   'playing',
