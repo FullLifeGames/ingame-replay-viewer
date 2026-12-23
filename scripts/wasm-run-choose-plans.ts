@@ -119,7 +119,7 @@ function partBytes(stream: Stream, parts: readonly (readonly Instruction[])[]): 
   let instructions: Instruction[] = []
   return parts.map((part) => {
     instructions = [...instructions, ...part]
-    const bytes = encodeStream({ ...stream, live: true, instructions })
+    const bytes = encodeStream({ ...stream, live: true, hpNumbers: true, instructions })
     const added = bytes.slice(before.length)
     before = bytes
     return added
