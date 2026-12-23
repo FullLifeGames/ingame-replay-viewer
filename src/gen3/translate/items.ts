@@ -77,7 +77,9 @@ export function itemPopUp(who: PokemonRef, name: string, line: number, ctx: Cont
 
 function showPopUp(who: PokemonRef, name: string, line: number, ctx: Context): boolean {
   const item = popUpOf(name)
-  if (item !== undefined) ctx.emit(line, { op: 'itemPopUp', side: ctx.positionOf(who), item })
+  if (item !== undefined) {
+    ctx.emit(line, { op: 'itemPopUp', side: ctx.positionOf(who), item, flush: true })
+  }
   return item !== undefined
 }
 

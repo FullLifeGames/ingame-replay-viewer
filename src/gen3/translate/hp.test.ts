@@ -115,7 +115,7 @@ describe('damage with no cause', () => {
 describe('heals', () => {
   it('shows the item pop-up, plays the held item effect and the heal, then moves the bar', () => {
     expect(sceneOf('|-heal|p1a: Dugtrio|56/100|[from] item: Leftovers').map(plain)).toEqual([
-      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number },
+      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number, flush: true },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       { op: 'anim', side: 'near', anim: 'simpleHeal' },
       hp('near', 56),
@@ -264,7 +264,7 @@ describe('a heal that cures the status', () => {
       '|-heal|p1a: Dugtrio|100/100|[from] item: Leftovers',
     )
     expect(steps).toEqual([
-      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number },
+      { op: 'itemPopUp', side: 'near', item: itemOf('Leftovers').number, flush: true },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       { op: 'anim', side: 'near', anim: 'simpleHeal' },
       hp('near', 100),

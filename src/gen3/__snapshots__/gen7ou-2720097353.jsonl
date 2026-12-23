@@ -1,4 +1,4 @@
-{"length":7136,"crc32":"841bafca","background":"sidney","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
+{"length":7149,"crc32":"72b4ceff","background":"sidney","trainers":{"near":{"name":"SMLT3YEX Fireworks","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"smlt3yex epic","trainerPic":140,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":530,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Excadrill"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":748,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Toxapex"},{"species":797,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celesteela"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"}],"far":[{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"WRATH."},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"GLUTTONY."},{"species":1065,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"SLOTH."},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"PRIDE."},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"LUST."},{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"ENVY."}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by smlt3yex epic!"}
 {"line":39,"op":"print","text":"smlt3yex epic sent out SLOTH.!"}
@@ -17,7 +17,7 @@
 {"line":48,"op":"hit","side":"near","effectiveness":"super"}
 {"line":48,"op":"hp","side":"near","hp":44}
 {"line":48,"op":"print","text":"It's super effective!"}
-{"line":49,"op":"itemPopUp","side":"near","item":501}
+{"line":49,"op":"itemPopUp","side":"near","item":501,"flush":true}
 {"line":49,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":49,"op":"print","text":"Tornadus is switched out with the Eject Button!"}
 {"line":49,"op":"item","side":"near","slot":5,"item":0}
@@ -150,7 +150,7 @@
 {"line":162,"op":"print","text":"Celesteela used Leech Seed!"}
 {"line":162,"op":"move","user":"near","target":"far","move":73,"animTurn":0}
 {"line":163,"op":"print","text":"The opposing GLUTTONY. was seeded!"}
-{"line":165,"op":"itemPopUp","side":"near","item":472}
+{"line":165,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":165,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":165,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":165,"op":"hp","side":"near","hp":94}
@@ -173,7 +173,7 @@
 {"line":181,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":181,"op":"print","text":"Celesteela's Attack fell!"}
 {"line":180,"op":"ability","side":"far","ability":22,"show":false}
-{"line":183,"op":"itemPopUp","side":"near","item":472}
+{"line":183,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":183,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":183,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":183,"op":"hp","side":"near","hp":78}
@@ -185,7 +185,7 @@
 {"line":190,"op":"print","text":"Celesteela used Leech Seed!"}
 {"line":190,"op":"move","user":"near","target":"far","move":73,"animTurn":0}
 {"line":191,"op":"print","text":"The opposing WRATH. was seeded!"}
-{"line":193,"op":"itemPopUp","side":"near","item":472}
+{"line":193,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":193,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":193,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":193,"op":"hp","side":"near","hp":84}
@@ -201,7 +201,7 @@
 {"line":204,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":204,"op":"hp","side":"far","hp":28}
 {"line":204,"op":"print","text":"A critical hit!"}
-{"line":206,"op":"itemPopUp","side":"near","item":472}
+{"line":206,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":206,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":206,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":206,"op":"hp","side":"near","hp":100}
@@ -222,7 +222,7 @@
 {"line":217,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":217,"op":"hp","side":"near","hp":78}
 {"line":216,"op":"print","text":"Celesteela couldn't fully protect itself and got hurt!"}
-{"line":219,"op":"itemPopUp","side":"near","item":472}
+{"line":219,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":219,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":219,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":219,"op":"hp","side":"near","hp":84}
@@ -245,7 +245,7 @@
 {"line":232,"op":"stat","side":"near","stat":"def","stages":1,"arrows":"one"}
 {"line":232,"op":"print","text":"Celesteela's Defense rose!"}
 {"line":231,"op":"ability","side":"near","ability":224,"show":false}
-{"line":234,"op":"itemPopUp","side":"near","item":472}
+{"line":234,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":234,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":234,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":234,"op":"hp","side":"near","hp":53}
@@ -259,7 +259,7 @@
 {"line":245,"op":"pause","wait":"short","lead":0}
 {"line":245,"op":"anim","side":"near","anim":"protectedItself"}
 {"line":245,"op":"print","text":"Celesteela protected itself!"}
-{"line":247,"op":"itemPopUp","side":"near","item":472}
+{"line":247,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":247,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":247,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":247,"op":"hp","side":"near","hp":59}
@@ -272,7 +272,7 @@
 {"line":253,"op":"print","text":"Pointed stones dug into Excadrill!"}
 {"line":254,"op":"print","text":"The opposing GLUTTONY. used Volt Switch!"}
 {"line":255,"op":"print","text":"It doesn't affect Excadrill…"}
-{"line":257,"op":"itemPopUp","side":"near","item":472}
+{"line":257,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":257,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":257,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":257,"op":"hp","side":"near","hp":100}
@@ -303,7 +303,7 @@
 {"line":275,"op":"hit","side":"near","effectiveness":"resisted"}
 {"line":275,"op":"hp","side":"near","hp":81}
 {"line":275,"op":"print","text":"It's not very effective…"}
-{"line":277,"op":"itemPopUp","side":"near","item":487}
+{"line":277,"op":"itemPopUp","side":"near","item":487,"flush":true}
 {"line":277,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":277,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":277,"op":"hp","side":"near","hp":87}
@@ -398,7 +398,7 @@
 {"line":346,"op":"print","text":"It's super effective!"}
 {"line":348,"op":"print","text":"The sandstorm is raging."}
 {"line":348,"op":"anim","side":"near","anim":"sandstormContinues"}
-{"line":349,"op":"itemPopUp","side":"near","item":472}
+{"line":349,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":349,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":349,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":349,"op":"hp","side":"near","hp":100}
@@ -418,7 +418,7 @@
 {"line":361,"op":"print","text":"The opposing GLUTTONY. fainted!"}
 {"line":363,"op":"weather","weather":"none"}
 {"line":363,"op":"print","text":"The sandstorm subsided."}
-{"line":364,"op":"itemPopUp","side":"near","item":472}
+{"line":364,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":364,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":364,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":364,"op":"hp","side":"near","hp":71}
@@ -435,7 +435,7 @@
 {"line":375,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
 {"line":376,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":376,"op":"hp","side":"far","hp":15}
-{"line":378,"op":"itemPopUp","side":"near","item":472}
+{"line":378,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":378,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":378,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":378,"op":"hp","side":"near","hp":77}

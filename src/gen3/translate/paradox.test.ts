@@ -68,7 +68,7 @@ describe('Booster Energy', () => {
       '|-start|p1a: Dugtrio|protosynthesisspa',
     )
     expect(scene.steps).toEqual([
-      expect.objectContaining({ op: 'itemPopUp', side: 'near' }),
+      expect.objectContaining({ op: 'itemPopUp', side: 'near', flush: true }),
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       { op: 'item', side: 'near', slot: 0, item: 0 },
       popUp('near', 'Protosynthesis', true),

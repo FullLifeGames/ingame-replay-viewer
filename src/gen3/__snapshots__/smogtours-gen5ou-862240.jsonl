@@ -1,4 +1,4 @@
-{"length":6744,"crc32":"c40a374f","background":"champion","trainers":{"near":{"name":"tizio potente ao","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Monai","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":639,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Terrakion"},{"species":286,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Breloom"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":534,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Conkeldurr"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"}]}}
+{"length":6753,"crc32":"7c59e8c2","background":"champion","trainers":{"near":{"name":"tizio potente ao","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Monai","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":639,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Terrakion"},{"species":286,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Breloom"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":534,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Conkeldurr"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"}]}}
 {"line":40,"op":"intro"}
 {"line":40,"op":"print","text":"You are challenged by Monai!"}
 {"line":42,"op":"print","text":"Monai sent out Landorus!"}
@@ -42,7 +42,7 @@
 {"line":70,"op":"hp","side":"far","hp":69}
 {"line":71,"op":"print","text":"The opposing Landorus couldn't move because it's paralyzed!"}
 {"line":71,"op":"anim","side":"far","anim":"statusPrz"}
-{"line":73,"op":"itemPopUp","side":"far","item":472}
+{"line":73,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":73,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":73,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":73,"op":"hp","side":"far","hp":75}
@@ -82,7 +82,7 @@
 {"line":96,"op":"move","user":"near","target":"far","move":264,"animTurn":0}
 {"line":97,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":97,"op":"hp","side":"far","hp":65}
-{"line":99,"op":"itemPopUp","side":"far","item":472}
+{"line":99,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":99,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":99,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":99,"op":"hp","side":"far","hp":71}
@@ -105,7 +105,7 @@
 {"line":109,"op":"print","text":"The opposing Conkeldurr's Attack rose!"}
 {"line":110,"op":"stat","side":"far","stat":"def","stages":1,"arrows":"none"}
 {"line":110,"op":"print","text":"The opposing Conkeldurr's Defense rose!"}
-{"line":112,"op":"itemPopUp","side":"far","item":472}
+{"line":112,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":112,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":112,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":112,"op":"hp","side":"far","hp":77}
@@ -124,7 +124,7 @@
 {"line":123,"op":"print","text":"It's not very effective…"}
 {"line":124,"op":"hp","side":"far","hp":88}
 {"line":124,"op":"print","text":"Landorus had its energy drained!"}
-{"line":126,"op":"itemPopUp","side":"near","item":472}
+{"line":126,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":126,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":126,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":126,"op":"hp","side":"near","hp":80}
@@ -140,7 +140,7 @@
 {"line":135,"op":"print","text":"It's not very effective…"}
 {"line":136,"op":"hp","side":"far","hp":79}
 {"line":136,"op":"print","text":"Landorus had its energy drained!"}
-{"line":138,"op":"itemPopUp","side":"near","item":472}
+{"line":138,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":138,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":138,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":138,"op":"hp","side":"near","hp":60}
@@ -158,7 +158,7 @@
 {"line":152,"op":"hit","side":"near","effectiveness":"super"}
 {"line":152,"op":"hp","side":"near","hp":47}
 {"line":152,"op":"print","text":"It's super effective!"}
-{"line":154,"op":"itemPopUp","side":"near","item":472}
+{"line":154,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":154,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":154,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":154,"op":"hp","side":"near","hp":53}
@@ -216,7 +216,7 @@
 {"line":205,"op":"print","text":"Breloom is buffeted by the sandstorm!"}
 {"line":205,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":205,"op":"hp","side":"near","hp":69}
-{"line":206,"op":"itemPopUp","side":"far","item":472}
+{"line":206,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":206,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":206,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":206,"op":"hp","side":"far","hp":50}
@@ -327,7 +327,7 @@
 {"line":308,"op":"print","text":"The sandstorm is raging."}
 {"line":308,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":310,"op":"turn","number":20}
-{"line":311,"op":"itemPopUp","side":"far","item":576}
+{"line":311,"op":"itemPopUp","side":"far","item":576,"flush":true}
 {"line":311,"op":"anim","side":"far","anim":"heldItemBerry"}
 {"line":311,"op":"item","side":"far","slot":0,"item":0}
 {"line":312,"op":"print","text":"The opposing Tyranitar can act faster than normal, thanks to its Custap Berry!"}
@@ -335,7 +335,7 @@
 {"line":315,"op":"move","user":"far","target":"near","move":228,"animTurn":0}
 {"line":316,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":316,"op":"hp","side":"near","hp":49}
-{"line":317,"op":"itemPopUp","side":"near","item":523}
+{"line":317,"op":"itemPopUp","side":"near","item":523,"flush":true}
 {"line":317,"op":"anim","side":"near","anim":"heldItemBerry"}
 {"line":317,"op":"item","side":"near","slot":1,"item":0}
 {"line":318,"op":"anim","side":"near","anim":"simpleHeal"}

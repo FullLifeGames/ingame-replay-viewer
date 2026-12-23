@@ -218,8 +218,10 @@ export const EFFECTS: { readonly [K in Op]: Effect<K> } = {
     Object.assign(placeAt(state, side), { ability, popUp: show })
   },
   item: (state, { side, slot, item }) => (slotAt(state, side, slot).item = item),
-  /** Its first step flushes the text box (Replay_OpItemPopUp). */
-  itemPopUp: (state) => (state.text = ''),
+  /** With `flush` its first step empties the text box (Replay_OpItemPopUp). */
+  itemPopUp: (state, { flush }) => {
+    if (flush) state.text = ''
+  },
   trapTurn: leavesNothing,
   flushTextBox: (state) => (state.text = ''),
   formChange: changeForm,

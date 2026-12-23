@@ -22,7 +22,7 @@ describe('a Gem', () => {
 
     expect(scene.slice(0, 6)).toEqual([
       'Dugtrio used Ember!',
-      { op: 'itemPopUp', side: 'near', item: GEM },
+      { op: 'itemPopUp', side: 'near', item: GEM, flush: true },
       { op: 'anim', side: 'near', anim: 'heldItemEffect' },
       STRENGTHENED,
       { op: 'item', side: 'near', slot: 0, item: 0 },
@@ -51,7 +51,7 @@ describe('a Gem', () => {
 
     expect(scene.slice(0, 4)).toEqual([
       'The opposing Tyranitar used Ember!',
-      { op: 'itemPopUp', side: 'far', item: GEM },
+      { op: 'itemPopUp', side: 'far', item: GEM, flush: true },
       { op: 'anim', side: 'far', anim: 'heldItemEffect' },
       "The Fire Gem strengthened the opposing Tyranitar's power!",
     ])

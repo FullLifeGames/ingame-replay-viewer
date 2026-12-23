@@ -1,4 +1,4 @@
-{"length":6990,"crc32":"cc3d055f","background":"sidney","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
+{"length":6994,"crc32":"ef362d8a","background":"sidney","trainers":{"near":{"name":"nfyhsueryfgius","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Diegoobrando","trainerPic":8,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":962,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ninetales"},{"species":881,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Arctozolt"},{"species":823,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Corviknight"},{"species":748,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Toxapex"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":887,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dragapult"}],"far":[{"species":809,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Melmetal"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":798,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kartana"},{"species":812,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Rillaboom"},{"species":887,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dragapult"},{"species":786,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"Tapu Lele"}]}}
 {"line":37,"op":"intro"}
 {"line":37,"op":"print","text":"You are challenged by Diegoobrando!"}
 {"line":39,"op":"print","text":"Diegoobrando sent out Kartana!"}
@@ -60,7 +60,7 @@
 {"line":70,"op":"print","text":"The opposing Melmetal is buffeted by the hail!"}
 {"line":70,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":70,"op":"hp","side":"far","hp":90}
-{"line":71,"op":"itemPopUp","side":"near","item":472}
+{"line":71,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":71,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":71,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":71,"op":"hp","side":"near","hp":100}
@@ -75,7 +75,7 @@
 {"line":77,"op":"print","text":"Grass grew to cover the battlefield!"}
 {"line":77,"op":"anim","side":"far","anim":"restoreBg"}
 {"line":77,"op":"ability","side":"far","ability":229,"show":false}
-{"line":78,"op":"itemPopUp","side":"far","item":454}
+{"line":78,"op":"itemPopUp","side":"far","item":454,"flush":true}
 {"line":78,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":78,"op":"item","side":"far","slot":3,"item":0}
 {"line":79,"op":"stat","side":"far","stat":"def","stages":1,"arrows":"one"}
@@ -96,7 +96,7 @@
 {"line":87,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":87,"op":"print","text":"The opposing Rillaboom is healed by the grassy terrain!"}
 {"line":87,"op":"hp","side":"far","hp":92}
-{"line":88,"op":"itemPopUp","side":"near","item":472}
+{"line":88,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":88,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":88,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":88,"op":"hp","side":"near","hp":100}
@@ -200,7 +200,7 @@
 {"line":162,"op":"hit","side":"near","effectiveness":"resisted"}
 {"line":162,"op":"hp","side":"near","hp":78}
 {"line":162,"op":"print","text":"It's not very effective…"}
-{"line":163,"op":"itemPopUp","side":"near","item":501}
+{"line":163,"op":"itemPopUp","side":"near","item":501,"flush":true}
 {"line":163,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":163,"op":"print","text":"Toxapex is switched out with the Eject Button!"}
 {"line":163,"op":"item","side":"near","slot":3,"item":0}

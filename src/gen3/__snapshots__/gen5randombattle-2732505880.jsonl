@@ -1,4 +1,4 @@
-{"length":5209,"crc32":"ce38dfc8","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"PacificOceanBlue","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"8eu3jr","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":635,"maxHp":272,"level":78,"gender":"female","shiny":false,"nickname":"Hydreigon"},{"species":110,"maxHp":263,"level":90,"gender":"female","shiny":false,"nickname":"Weezing"},{"species":344,"maxHp":243,"level":86,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":573,"maxHp":254,"level":81,"gender":"female","shiny":false,"nickname":"Cinccino"},{"species":317,"maxHp":333,"level":92,"gender":"female","shiny":false,"nickname":"Swalot"},null],"far":[{"species":478,"maxHp":240,"level":79,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":584,"maxHp":268,"level":88,"gender":"female","shiny":false,"nickname":"Vanilluxe"},{"species":369,"maxHp":312,"level":86,"gender":"female","shiny":false,"nickname":"Relicanth"},{"species":145,"maxHp":265,"level":77,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":547,"maxHp":249,"level":88,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":99,"maxHp":243,"level":89,"gender":"male","shiny":false,"nickname":"Kingler"}]}}
+{"length":5230,"crc32":"81da25b2","hpNumbers":true,"background":"mountain","trainers":{"near":{"name":"PacificOceanBlue","trainerPic":1,"teamSize":6,"revealed":5},"far":{"name":"8eu3jr","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":635,"maxHp":272,"level":78,"gender":"female","shiny":false,"nickname":"Hydreigon"},{"species":110,"maxHp":263,"level":90,"gender":"female","shiny":false,"nickname":"Weezing"},{"species":344,"maxHp":243,"level":86,"gender":"none","shiny":false,"nickname":"Claydol"},{"species":573,"maxHp":254,"level":81,"gender":"female","shiny":false,"nickname":"Cinccino"},{"species":317,"maxHp":333,"level":92,"gender":"female","shiny":false,"nickname":"Swalot"},null],"far":[{"species":478,"maxHp":240,"level":79,"gender":"female","shiny":false,"nickname":"Froslass"},{"species":584,"maxHp":268,"level":88,"gender":"female","shiny":false,"nickname":"Vanilluxe"},{"species":369,"maxHp":312,"level":86,"gender":"female","shiny":false,"nickname":"Relicanth"},{"species":145,"maxHp":265,"level":77,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":547,"maxHp":249,"level":88,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":99,"maxHp":243,"level":89,"gender":"male","shiny":false,"nickname":"Kingler"}]}}
 {"line":16,"op":"intro"}
 {"line":16,"op":"print","text":"You are challenged by 8eu3jr!"}
 {"line":18,"op":"print","text":"8eu3jr sent out Froslass!"}
@@ -13,7 +13,7 @@
 {"line":24,"op":"move","user":"near","target":"far","move":399,"animTurn":0}
 {"line":27,"op":"hit","side":"far","effectiveness":"super"}
 {"line":27,"op":"hp","side":"far","hp":1}
-{"line":26,"op":"itemPopUp","side":"far","item":481}
+{"line":26,"op":"itemPopUp","side":"far","item":481,"flush":true}
 {"line":26,"op":"anim","side":"far","anim":"hangedOn"}
 {"line":26,"op":"print","text":"The opposing Froslass hung on using its Focus Sash!"}
 {"line":26,"op":"item","side":"far","slot":0,"item":0}
@@ -63,7 +63,7 @@
 {"line":68,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
 {"line":69,"op":"print","text":"The opposing Relicanth used Head Smash!"}
 {"line":70,"op":"print","text":"Hydreigon avoided the attack!"}
-{"line":72,"op":"itemPopUp","side":"far","item":472}
+{"line":72,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":72,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":72,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":72,"op":"hp","side":"far","hp":93}
@@ -83,7 +83,7 @@
 {"line":81,"op":"print","text":"Hydreigon's Sp. Atk harshly fell!"}
 {"line":82,"op":"hp","side":"near","hp":137}
 {"line":82,"op":"print","text":"Hydreigon was hurt by the Life Orb!"}
-{"line":84,"op":"itemPopUp","side":"far","item":472}
+{"line":84,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":84,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":84,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":84,"op":"hp","side":"far","hp":164}
@@ -98,7 +98,7 @@
 {"line":92,"op":"volatile","side":"far","volatile":"substitute","on":true}
 {"line":93,"op":"hp","side":"far","hp":98}
 {"line":92,"op":"print","text":"The opposing Zapdos put in a substitute!"}
-{"line":95,"op":"itemPopUp","side":"far","item":472}
+{"line":95,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":95,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":95,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":95,"op":"hp","side":"far","hp":114}
@@ -114,11 +114,11 @@
 {"line":104,"op":"anim","side":"far","anim":"substituteFade"}
 {"line":104,"op":"print","text":"The opposing Zapdos's substitute faded!"}
 {"line":104,"op":"volatile","side":"far","volatile":"substitute","on":false}
-{"line":106,"op":"itemPopUp","side":"far","item":472}
+{"line":106,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":106,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":106,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":106,"op":"hp","side":"far","hp":130}
-{"line":107,"op":"itemPopUp","side":"near","item":487}
+{"line":107,"op":"itemPopUp","side":"near","item":487,"flush":true}
 {"line":107,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":107,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":107,"op":"hp","side":"near","hp":159}
@@ -131,7 +131,7 @@
 {"line":113,"op":"withdraw","side":"near"}
 {"line":113,"op":"print","text":"Go! Claydol!"}
 {"line":113,"op":"switchIn","side":"near","slot":2,"hp":243,"status":"none"}
-{"line":115,"op":"itemPopUp","side":"far","item":472}
+{"line":115,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":115,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":115,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":115,"op":"hp","side":"far","hp":112}
@@ -154,7 +154,7 @@
 {"line":136,"op":"hit","side":"far","effectiveness":"resisted"}
 {"line":136,"op":"hp","side":"far","hp":204}
 {"line":136,"op":"print","text":"It's not very effective…"}
-{"line":138,"op":"itemPopUp","side":"far","item":472}
+{"line":138,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":138,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":138,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":138,"op":"hp","side":"far","hp":219}
@@ -167,7 +167,7 @@
 {"line":144,"op":"print","text":"Cinccino was hurt by the spikes!"}
 {"line":145,"op":"print","text":"The opposing Whimsicott used Toxic!"}
 {"line":146,"op":"print","text":"Cinccino avoided the attack!"}
-{"line":148,"op":"itemPopUp","side":"far","item":472}
+{"line":148,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":148,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":148,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":148,"op":"hp","side":"far","hp":234}
@@ -188,11 +188,11 @@
 {"line":161,"op":"switchIn","side":"near","slot":4,"hp":333,"status":"none"}
 {"line":162,"op":"hp","side":"near","hp":292}
 {"line":162,"op":"print","text":"Swalot was hurt by the spikes!"}
-{"line":164,"op":"itemPopUp","side":"far","item":472}
+{"line":164,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":164,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":164,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":164,"op":"hp","side":"far","hp":124}
-{"line":165,"op":"itemPopUp","side":"near","item":487}
+{"line":165,"op":"itemPopUp","side":"near","item":487,"flush":true}
 {"line":165,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":165,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":165,"op":"hp","side":"near","hp":312}
@@ -213,7 +213,7 @@
 {"line":176,"op":"print","text":"It's super effective!"}
 {"line":177,"op":"faint","side":"far"}
 {"line":177,"op":"print","text":"The opposing Whimsicott fainted!"}
-{"line":179,"op":"itemPopUp","side":"near","item":487}
+{"line":179,"op":"itemPopUp","side":"near","item":487,"flush":true}
 {"line":179,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":179,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":179,"op":"hp","side":"near","hp":299}
@@ -228,7 +228,7 @@
 {"line":189,"op":"move","user":"near","target":"far","move":188,"animTurn":0}
 {"line":190,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":190,"op":"hp","side":"far","hp":111}
-{"line":192,"op":"itemPopUp","side":"near","item":487}
+{"line":192,"op":"itemPopUp","side":"near","item":487,"flush":true}
 {"line":192,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":192,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":192,"op":"hp","side":"near","hp":319}
@@ -276,7 +276,7 @@
 {"line":229,"op":"move","user":"far","target":"far","move":355,"animTurn":0}
 {"line":230,"op":"hp","side":"far","hp":263}
 {"line":230,"op":"print","text":"The opposing Zapdos's HP was restored."}
-{"line":233,"op":"itemPopUp","side":"far","item":472}
+{"line":233,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":233,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":233,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":233,"op":"hp","side":"far","hp":265}
@@ -294,7 +294,7 @@
 {"line":243,"op":"print","text":"The opposing Zapdos's substitute faded!"}
 {"line":243,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":243,"op":"print","text":"It's super effective!"}
-{"line":245,"op":"itemPopUp","side":"far","item":472}
+{"line":245,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":245,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":245,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":245,"op":"hp","side":"far","hp":215}
@@ -309,11 +309,11 @@
 {"line":255,"op":"hit","side":"far","effectiveness":"super"}
 {"line":255,"op":"hp","side":"far","hp":87}
 {"line":255,"op":"print","text":"It's super effective!"}
-{"line":257,"op":"itemPopUp","side":"far","item":472}
+{"line":257,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":257,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":257,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":257,"op":"hp","side":"far","hp":103}
-{"line":258,"op":"itemPopUp","side":"near","item":472}
+{"line":258,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":258,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":258,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":258,"op":"hp","side":"near","hp":178}
@@ -326,11 +326,11 @@
 {"line":266,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
 {"line":267,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":267,"op":"hp","side":"far","hp":179}
-{"line":269,"op":"itemPopUp","side":"far","item":472}
+{"line":269,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":269,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":269,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":269,"op":"hp","side":"far","hp":195}
-{"line":270,"op":"itemPopUp","side":"near","item":472}
+{"line":270,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":270,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":270,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":270,"op":"hp","side":"near","hp":193}
@@ -345,11 +345,11 @@
 {"line":279,"op":"anim","side":"far","anim":"statusPsn"}
 {"line":279,"op":"print","text":"The opposing Zapdos was badly poisoned!"}
 {"line":279,"op":"status","side":"far","slot":3,"status":"tox"}
-{"line":281,"op":"itemPopUp","side":"far","item":472}
+{"line":281,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":281,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":281,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":281,"op":"hp","side":"far","hp":211}
-{"line":282,"op":"itemPopUp","side":"near","item":472}
+{"line":282,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":282,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":282,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":282,"op":"hp","side":"near","hp":132}

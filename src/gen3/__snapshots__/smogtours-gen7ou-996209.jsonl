@@ -1,4 +1,4 @@
-{"length":7238,"crc32":"520acde0","background":"glacia","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
+{"length":7245,"crc32":"6cd9628e","background":"glacia","trainers":{"near":{"name":"he who is i","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"deutzias","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":308,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Medicham"},{"species":785,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Tapu Koko"},{"species":701,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Hawlucha"},{"species":1105,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Kyurem"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":801,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Magearna"}],"far":[{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"rejoice"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"premonition"},{"species":494,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"release"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"deception"},{"species":497,"maxHp":100,"level":100,"gender":"female","shiny":true,"nickname":"distasteful"},{"species":788,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"kiss"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by deutzias!"}
 {"line":41,"op":"print","text":"deutzias sent out deception!"}
@@ -31,7 +31,7 @@
 {"line":58,"op":"withdraw","side":"near"}
 {"line":58,"op":"print","text":"Go! Medicham!"}
 {"line":58,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
-{"line":60,"op":"itemPopUp","side":"far","item":472}
+{"line":60,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":60,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":60,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":60,"op":"hp","side":"far","hp":70}
@@ -72,7 +72,7 @@
 {"line":90,"op":"hit","side":"far","effectiveness":"super"}
 {"line":90,"op":"hp","side":"far","hp":54}
 {"line":90,"op":"print","text":"It's super effective!"}
-{"line":92,"op":"itemPopUp","side":"far","item":472}
+{"line":92,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":92,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":92,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":92,"op":"hp","side":"far","hp":61}
@@ -91,7 +91,7 @@
 {"line":99,"op":"withdraw","side":"far"}
 {"line":99,"op":"print","text":"deutzias sent out premonition!"}
 {"line":99,"op":"switchIn","side":"far","slot":1,"hp":70,"status":"none"}
-{"line":101,"op":"itemPopUp","side":"far","item":472}
+{"line":101,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":101,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":101,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":101,"op":"hp","side":"far","hp":76}
@@ -122,7 +122,7 @@
 {"line":126,"op":"withdraw","side":"near"}
 {"line":126,"op":"print","text":"Go! Medicham!"}
 {"line":126,"op":"switchIn","side":"near","slot":0,"hp":68,"status":"none"}
-{"line":128,"op":"itemPopUp","side":"far","item":472}
+{"line":128,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":128,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":128,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":128,"op":"hp","side":"far","hp":42}
@@ -233,7 +233,7 @@
 {"line":207,"op":"print","text":"Magearna was seeded!"}
 {"line":209,"op":"print","text":"The sunlight is strong."}
 {"line":209,"op":"anim","side":"near","anim":"sunContinues"}
-{"line":210,"op":"itemPopUp","side":"far","item":472}
+{"line":210,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":210,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":210,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":210,"op":"hp","side":"far","hp":94}
@@ -270,7 +270,7 @@
 {"line":230,"op":"ability","side":"near","ability":226,"show":false}
 {"line":232,"op":"weather","weather":"none"}
 {"line":232,"op":"print","text":"The sunlight faded."}
-{"line":233,"op":"itemPopUp","side":"far","item":472}
+{"line":233,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":233,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":233,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":233,"op":"hp","side":"far","hp":26}
@@ -452,7 +452,7 @@
 {"line":390,"op":"print","text":"Kyurem fainted!"}
 {"line":395,"op":"print","text":"Go! Hawlucha!"}
 {"line":395,"op":"switchIn","side":"near","slot":2,"hp":100,"status":"none"}
-{"line":396,"op":"itemPopUp","side":"near","item":451}
+{"line":396,"op":"itemPopUp","side":"near","item":451,"flush":true}
 {"line":396,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":396,"op":"item","side":"near","slot":2,"item":0}
 {"line":397,"op":"stat","side":"near","stat":"def","stages":1,"arrows":"one"}

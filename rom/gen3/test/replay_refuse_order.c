@@ -300,6 +300,26 @@ TEST("Replay: order: a double KO in sand, the sand upkeep and both switch-ins pa
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
 }
 
+// The same in Delta Stream's winds, which a third mon keeps up in a double (#227).
+TEST("Replay: order: a double KO in strong winds, their upkeep and both switch-ins pass")
+{
+    ReplayStream_Begin();
+    ReplayStream_Mon(REPLAY_SIDE_NEAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Mon(REPLAY_SIDE_FAR, 1, SPECIES_WOBBUFFET, 100);
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Weather(REPLAY_WEATHER_STRONG_WINDS);
+    ReplayStream_Move(REPLAY_SIDE_NEAR, REPLAY_SIDE_FAR, MOVE_EXPLOSION);
+    ReplayStream_Faint(REPLAY_SIDE_FAR);
+    ReplayStream_Faint(REPLAY_SIDE_NEAR);
+    ReplayStream_Anim(REPLAY_SIDE_NEAR, REPLAY_ANIM_STRONG_WINDS);
+    ReplayStream_SwitchIn(REPLAY_SIDE_NEAR, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SwitchIn(REPLAY_SIDE_FAR, 1, 100, REPLAY_STATUS_NONE);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
 // Explosion in Grassy Terrain: both battlers faint, and the terrain ends at the end of the turn with
 // its background fade, before both sides send in their next mon (#146).
 TEST("Replay: order: a double KO in a terrain, the terrain's end and both switch-ins pass")

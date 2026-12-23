@@ -21,7 +21,7 @@ describe('the items of those a spread move hits', () => {
     const berry = itemOf('Charti Berry').number
 
     expect(scene.slice(1, 5)).toEqual([
-      { op: 'itemPopUp', side: 'farRight', item: berry },
+      { op: 'itemPopUp', side: 'farRight', item: berry, flush: true },
       { op: 'anim', side: 'farRight', anim: 'heldItemBerry' },
       { op: 'item', side: 'farRight', slot: 1, item: 0 },
       expect.objectContaining({ op: 'move' }),

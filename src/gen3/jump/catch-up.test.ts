@@ -184,6 +184,14 @@ describe('the end of a catch-up', () => {
 })
 
 describe('the field of a catch-up', () => {
+  it.each(['heavyRain', 'harshSun', 'strongWinds'] as const)(
+    'has the primal weather %s as the replay set it (#227)',
+    (primal) => {
+      const weather: Instruction = { op: 'weather', weather: primal }
+      expect(catchUpOf([weather])).toEqual([intro, weather, sendOut('far'), sendOut('near')])
+    },
+  )
+
   it('has the weather, the terrain with its background, and the last line with no wait', () => {
     const weather: Instruction = { op: 'weather', weather: 'rain' }
     const terrain: Instruction = { op: 'terrain', terrain: 'grassy' }

@@ -57,9 +57,12 @@ static const struct ReplayAnim sAnims[] =
     [REPLAY_ANIM_CONFUSION]           = { REPLAY_ANIM_KIND_VOLATILE, VOLATILE_CONFUSION },
     // The shield of a block by Protect's family, as BattleScript_TargetProtected plays it (#203).
     [REPLAY_ANIM_PROTECTED_ITSELF]    = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_PROTECTED_ITSELF },
+    // Delta Stream's winds, as BattleScript_WeatherAbilityActivates and BattleScript_WeatherContinues
+    // play them; heavy rain and harsh sunlight have the rain's and the sun's animation (#227).
+    [REPLAY_ANIM_STRONG_WINDS]        = { REPLAY_ANIM_KIND_GENERAL, B_ANIM_STRONG_WINDS },
 };
 
-STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_PROTECTED_ITSELF + 1, ReplayAnimsCoverTheFormat);
+STATIC_ASSERT(ARRAY_COUNT(sAnims) == REPLAY_ANIM_STRONG_WINDS + 1, ReplayAnimsCoverTheFormat);
 
 // ANIM: the animation on the side's mon; the op ends when the controller has played it.
 bool32 Replay_OpAnim(const volatile u8 *operands, u32 step)

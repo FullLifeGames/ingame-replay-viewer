@@ -1,4 +1,4 @@
-{"length":40382,"crc32":"664ad3a4","hpNumbers":true,"background":"water","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":254,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":284,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":198,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":340,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":252,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":282,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":297,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":242,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":254,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":243,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":271,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
+{"length":40643,"crc32":"66daafe2","hpNumbers":true,"background":"water","trainers":{"near":{"name":"NewbiePlsForgiveMe","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"joltylocks","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":230,"maxHp":254,"level":81,"gender":"male","shiny":false,"nickname":"Kingdra"},{"species":260,"maxHp":284,"level":78,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":213,"maxHp":198,"level":98,"gender":"female","shiny":false,"nickname":"Shuckle"},{"species":164,"maxHp":340,"level":94,"gender":"male","shiny":false,"nickname":"Noctowl"},{"species":53,"maxHp":252,"level":87,"gender":"female","shiny":false,"nickname":"Persian"},{"species":181,"maxHp":282,"level":82,"gender":"male","shiny":false,"nickname":"Ampharos"}],"far":[{"species":195,"maxHp":297,"level":84,"gender":"male","shiny":false,"nickname":"Quagsire"},{"species":45,"maxHp":263,"level":84,"gender":"female","shiny":false,"nickname":"Vileplume"},{"species":335,"maxHp":242,"level":78,"gender":"female","shiny":false,"nickname":"Zangoose"},{"species":198,"maxHp":254,"level":90,"gender":"male","shiny":false,"nickname":"Murkrow"},{"species":235,"maxHp":243,"level":89,"gender":"female","shiny":false,"nickname":"Smeargle"},{"species":193,"maxHp":271,"level":93,"gender":"male","shiny":false,"nickname":"Yanma"}]}}
 {"line":22,"op":"intro"}
 {"line":22,"op":"print","text":"You are challenged by joltylocks!"}
 {"line":24,"op":"print","text":"joltylocks sent out Quagsire!"}
@@ -26,7 +26,7 @@
 {"line":40,"op":"pause","wait":"short","lead":0}
 {"line":40,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":40,"op":"print","text":"The opposing Quagsire protected itself!"}
-{"line":42,"op":"itemPopUp","side":"near","item":472}
+{"line":42,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":42,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":42,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":42,"op":"hp","side":"near","hp":284}
@@ -40,7 +40,7 @@
 {"line":48,"op":"switchIn","side":"far","slot":1,"hp":263,"status":"none"}
 {"line":49,"op":"print","text":"Swampert used Toxic!"}
 {"line":50,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":52,"op":"itemPopUp","side":"near","item":472}
+{"line":52,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":52,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":52,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":52,"op":"hp","side":"near","hp":267}
@@ -83,7 +83,7 @@
 {"line":83,"op":"move","user":"near","target":"far","move":216,"animTurn":0}
 {"line":84,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":84,"op":"hp","side":"far","hp":118}
-{"line":86,"op":"itemPopUp","side":"far","item":472}
+{"line":86,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":86,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":86,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":86,"op":"hp","side":"far","hp":133}
@@ -97,7 +97,7 @@
 {"line":93,"op":"move","user":"near","target":"far","move":216,"animTurn":0}
 {"line":94,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":94,"op":"hp","side":"far","hp":8}
-{"line":96,"op":"itemPopUp","side":"far","item":472}
+{"line":96,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":96,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":96,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":96,"op":"hp","side":"far","hp":23}
@@ -113,11 +113,11 @@
 {"line":103,"op":"move","user":"far","target":"near","move":65,"animTurn":0}
 {"line":104,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":104,"op":"hp","side":"near","hp":163}
-{"line":106,"op":"itemPopUp","side":"far","item":472}
+{"line":106,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":106,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":106,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":106,"op":"hp","side":"far","hp":38}
-{"line":107,"op":"itemPopUp","side":"near","item":472}
+{"line":107,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":107,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":107,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":107,"op":"hp","side":"near","hp":175}
@@ -132,14 +132,14 @@
 {"line":115,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":115,"op":"hp","side":"far","hp":30}
 {"line":116,"op":"print","text":"The opposing Murkrow was wrapped by Shuckle!"}
-{"line":118,"op":"itemPopUp","side":"far","item":472}
+{"line":118,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":118,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":118,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":118,"op":"hp","side":"far","hp":45}
 {"line":119,"op":"trapTurn","side":"far","move":35}
 {"line":119,"op":"print","text":"The opposing Murkrow is hurt by Wrap!"}
 {"line":119,"op":"hp","side":"far","hp":30}
-{"line":120,"op":"itemPopUp","side":"near","item":472}
+{"line":120,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":120,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":120,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":120,"op":"hp","side":"near","hp":187}
@@ -156,7 +156,7 @@
 {"line":129,"op":"anim","side":"far","anim":"statusPsn"}
 {"line":129,"op":"print","text":"The opposing Murkrow was badly poisoned!"}
 {"line":129,"op":"status","side":"far","slot":3,"status":"tox"}
-{"line":131,"op":"itemPopUp","side":"far","item":472}
+{"line":131,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":131,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":131,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":131,"op":"hp","side":"far","hp":45}
@@ -166,7 +166,7 @@
 {"line":133,"op":"trapTurn","side":"far","move":35}
 {"line":133,"op":"print","text":"The opposing Murkrow is hurt by Wrap!"}
 {"line":133,"op":"hp","side":"far","hp":15}
-{"line":134,"op":"itemPopUp","side":"near","item":472}
+{"line":134,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":134,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":134,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":134,"op":"hp","side":"near","hp":154}
@@ -183,7 +183,7 @@
 {"line":143,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":143,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":144,"op":"hp","side":"near","hp":198}
-{"line":146,"op":"itemPopUp","side":"far","item":472}
+{"line":146,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":146,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":146,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":146,"op":"hp","side":"far","hp":30}
@@ -218,7 +218,7 @@
 {"line":176,"op":"print","text":"The opposing Smeargle used Spikes!"}
 {"line":176,"op":"move","user":"far","target":"near","move":191,"animTurn":0}
 {"line":177,"op":"print","text":"Spikes were scattered on the ground all around your side!"}
-{"line":179,"op":"itemPopUp","side":"far","item":472}
+{"line":179,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":179,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":179,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":179,"op":"hp","side":"far","hp":115}
@@ -240,7 +240,7 @@
 {"line":196,"op":"move","user":"near","target":"far","move":216,"animTurn":0}
 {"line":197,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":197,"op":"hp","side":"far","hp":203}
-{"line":199,"op":"itemPopUp","side":"far","item":472}
+{"line":199,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":199,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":199,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":199,"op":"hp","side":"far","hp":221}
@@ -252,7 +252,7 @@
 {"line":207,"op":"pause","wait":"short","lead":0}
 {"line":207,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":207,"op":"print","text":"The opposing Quagsire protected itself!"}
-{"line":209,"op":"itemPopUp","side":"far","item":472}
+{"line":209,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":209,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":209,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":209,"op":"hp","side":"far","hp":239}
@@ -268,7 +268,7 @@
 {"line":217,"op":"anim","side":"near","anim":"substituteFade"}
 {"line":217,"op":"print","text":"Persian's substitute faded!"}
 {"line":217,"op":"volatile","side":"near","volatile":"substitute","on":false}
-{"line":219,"op":"itemPopUp","side":"far","item":472}
+{"line":219,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":219,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":219,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":219,"op":"hp","side":"far","hp":165}
@@ -285,7 +285,7 @@
 {"line":229,"op":"print","text":"Persian was hurt by its poisoning!"}
 {"line":229,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":229,"op":"hp","side":"near","hp":174}
-{"line":230,"op":"itemPopUp","side":"far","item":472}
+{"line":230,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":230,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":230,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":230,"op":"hp","side":"far","hp":81}
@@ -301,7 +301,7 @@
 {"line":241,"op":"print","text":"Persian was hurt by its poisoning!"}
 {"line":241,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":241,"op":"hp","side":"near","hp":81}
-{"line":242,"op":"itemPopUp","side":"far","item":472}
+{"line":242,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":242,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":242,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":242,"op":"hp","side":"far","hp":99}
@@ -317,7 +317,7 @@
 {"line":251,"op":"print","text":"Persian was hurt by its poisoning!"}
 {"line":251,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":251,"op":"hp","side":"near","hp":36}
-{"line":252,"op":"itemPopUp","side":"far","item":472}
+{"line":252,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":252,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":252,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":252,"op":"hp","side":"far","hp":186}
@@ -330,7 +330,7 @@
 {"line":259,"op":"move","user":"far","target":"far","move":235,"animTurn":0}
 {"line":260,"op":"hp","side":"far","hp":222}
 {"line":260,"op":"print","text":"The opposing Vileplume's HP was restored."}
-{"line":262,"op":"itemPopUp","side":"near","item":567}
+{"line":262,"op":"itemPopUp","side":"near","item":567,"flush":true}
 {"line":262,"op":"anim","side":"near","anim":"heldItemBerry"}
 {"line":262,"op":"item","side":"near","slot":4,"item":0}
 {"line":263,"op":"stat","side":"near","stat":"atk","stages":1,"arrows":"one"}
@@ -340,7 +340,7 @@
 {"line":264,"op":"hp","side":"near","hp":0}
 {"line":265,"op":"faint","side":"near"}
 {"line":265,"op":"print","text":"Persian fainted!"}
-{"line":266,"op":"itemPopUp","side":"far","item":472}
+{"line":266,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":266,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":266,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":266,"op":"hp","side":"far","hp":238}
@@ -357,11 +357,11 @@
 {"line":279,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":280,"op":"print","text":"The opposing Vileplume used Sleep Powder!"}
 {"line":281,"op":"print","text":"Ampharos avoided the attack!"}
-{"line":283,"op":"itemPopUp","side":"near","item":472}
+{"line":283,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":283,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":283,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":283,"op":"hp","side":"near","hp":252}
-{"line":284,"op":"itemPopUp","side":"far","item":472}
+{"line":284,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":284,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":284,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":284,"op":"hp","side":"far","hp":254}
@@ -378,14 +378,14 @@
 {"line":294,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":294,"op":"print","text":"Ampharos was poisoned!"}
 {"line":294,"op":"status","side":"near","slot":5,"status":"psn"}
-{"line":296,"op":"itemPopUp","side":"near","item":472}
+{"line":296,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":296,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":296,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":296,"op":"hp","side":"near","hp":170}
 {"line":297,"op":"print","text":"Ampharos was hurt by its poisoning!"}
 {"line":297,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":297,"op":"hp","side":"near","hp":135}
-{"line":298,"op":"itemPopUp","side":"far","item":472}
+{"line":298,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":298,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":298,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":298,"op":"hp","side":"far","hp":150}
@@ -398,7 +398,7 @@
 {"line":304,"op":"move","user":"far","target":"far","move":235,"animTurn":0}
 {"line":305,"op":"hp","side":"far","hp":263}
 {"line":305,"op":"print","text":"The opposing Vileplume's HP was restored."}
-{"line":307,"op":"itemPopUp","side":"near","item":472}
+{"line":307,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":307,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":307,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":307,"op":"hp","side":"near","hp":340}
@@ -411,11 +411,11 @@
 {"line":314,"op":"move","user":"far","target":"near","move":188,"animTurn":0}
 {"line":315,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":315,"op":"hp","side":"near","hp":220}
-{"line":317,"op":"itemPopUp","side":"near","item":472}
+{"line":317,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":317,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":317,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":317,"op":"hp","side":"near","hp":241}
-{"line":318,"op":"itemPopUp","side":"far","item":472}
+{"line":318,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":318,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":318,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":318,"op":"hp","side":"far","hp":190}
@@ -429,11 +429,11 @@
 {"line":326,"op":"move","user":"far","target":"near","move":188,"animTurn":0}
 {"line":327,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":327,"op":"hp","side":"near","hp":138}
-{"line":329,"op":"itemPopUp","side":"near","item":472}
+{"line":329,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":329,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":329,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":329,"op":"hp","side":"near","hp":159}
-{"line":330,"op":"itemPopUp","side":"far","item":472}
+{"line":330,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":330,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":330,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":330,"op":"hp","side":"far","hp":110}
@@ -446,11 +446,11 @@
 {"line":337,"op":"move","user":"far","target":"far","move":235,"animTurn":0}
 {"line":338,"op":"hp","side":"far","hp":160}
 {"line":338,"op":"print","text":"The opposing Vileplume's HP was restored."}
-{"line":340,"op":"itemPopUp","side":"near","item":472}
+{"line":340,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":340,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":340,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":340,"op":"hp","side":"near","hp":180}
-{"line":341,"op":"itemPopUp","side":"far","item":472}
+{"line":341,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":341,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":341,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":341,"op":"hp","side":"far","hp":176}
@@ -465,7 +465,7 @@
 {"line":348,"op":"move","user":"far","target":"far","move":235,"animTurn":0}
 {"line":349,"op":"hp","side":"far","hp":263}
 {"line":349,"op":"print","text":"The opposing Vileplume's HP was restored."}
-{"line":351,"op":"itemPopUp","side":"near","item":472}
+{"line":351,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":351,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":351,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":351,"op":"hp","side":"near","hp":177}
@@ -477,7 +477,7 @@
 {"line":357,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":358,"op":"print","text":"Shuckle is fast asleep."}
 {"line":358,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":360,"op":"itemPopUp","side":"near","item":472}
+{"line":360,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":360,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":360,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":360,"op":"hp","side":"near","hp":189}
@@ -492,7 +492,7 @@
 {"line":366,"op":"switchIn","side":"near","slot":1,"hp":216,"status":"none"}
 {"line":367,"op":"hp","side":"near","hp":169}
 {"line":367,"op":"print","text":"Swampert was hurt by the spikes!"}
-{"line":369,"op":"itemPopUp","side":"near","item":472}
+{"line":369,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":369,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":369,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":369,"op":"hp","side":"near","hp":186}
@@ -511,7 +511,7 @@
 {"line":380,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":380,"op":"print","text":"A critical hit!"}
 {"line":380,"op":"print","text":"It's super effective!"}
-{"line":382,"op":"itemPopUp","side":"near","item":472}
+{"line":382,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":382,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":382,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":382,"op":"hp","side":"near","hp":203}
@@ -529,7 +529,7 @@
 {"line":392,"op":"print","text":"The opposing Yanma's substitute faded!"}
 {"line":392,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":392,"op":"print","text":"It's super effective!"}
-{"line":394,"op":"itemPopUp","side":"near","item":472}
+{"line":394,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":394,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":394,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":394,"op":"hp","side":"near","hp":220}
@@ -547,7 +547,7 @@
 {"line":404,"op":"print","text":"The opposing Yanma's substitute faded!"}
 {"line":404,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":404,"op":"print","text":"It's super effective!"}
-{"line":406,"op":"itemPopUp","side":"near","item":472}
+{"line":406,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":406,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":406,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":406,"op":"hp","side":"near","hp":237}
@@ -560,11 +560,11 @@
 {"line":412,"op":"move","user":"near","target":"far","move":58,"animTurn":0}
 {"line":413,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":413,"op":"hp","side":"far","hp":35}
-{"line":415,"op":"itemPopUp","side":"near","item":472}
+{"line":415,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":415,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":415,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":415,"op":"hp","side":"near","hp":254}
-{"line":416,"op":"itemPopUp","side":"far","item":472}
+{"line":416,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":416,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":416,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":416,"op":"hp","side":"far","hp":53}
@@ -576,11 +576,11 @@
 {"line":424,"op":"pause","wait":"short","lead":0}
 {"line":424,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":424,"op":"print","text":"The opposing Quagsire protected itself!"}
-{"line":426,"op":"itemPopUp","side":"near","item":472}
+{"line":426,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":426,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":426,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":426,"op":"hp","side":"near","hp":271}
-{"line":427,"op":"itemPopUp","side":"far","item":472}
+{"line":427,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":427,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":427,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":427,"op":"hp","side":"far","hp":71}
@@ -593,11 +593,11 @@
 {"line":433,"op":"move","user":"near","target":"far","move":89,"animTurn":0}
 {"line":434,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":434,"op":"hp","side":"far","hp":162}
-{"line":436,"op":"itemPopUp","side":"near","item":472}
+{"line":436,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":436,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":436,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":436,"op":"hp","side":"near","hp":284}
-{"line":437,"op":"itemPopUp","side":"far","item":472}
+{"line":437,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":437,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":437,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":437,"op":"hp","side":"far","hp":178}
@@ -612,7 +612,7 @@
 {"line":444,"op":"move","user":"far","target":"near","move":188,"animTurn":0}
 {"line":445,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":445,"op":"hp","side":"near","hp":1}
-{"line":447,"op":"itemPopUp","side":"near","item":472}
+{"line":447,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":447,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":447,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":447,"op":"hp","side":"near","hp":18}
@@ -621,7 +621,7 @@
 {"line":448,"op":"hp","side":"near","hp":0}
 {"line":449,"op":"faint","side":"near"}
 {"line":449,"op":"print","text":"Ampharos fainted!"}
-{"line":450,"op":"itemPopUp","side":"far","item":472}
+{"line":450,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":450,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":450,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":450,"op":"hp","side":"far","hp":194}
@@ -636,11 +636,11 @@
 {"line":460,"op":"move","user":"far","target":"near","move":188,"animTurn":0}
 {"line":461,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":461,"op":"hp","side":"near","hp":63}
-{"line":463,"op":"itemPopUp","side":"near","item":472}
+{"line":463,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":463,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":463,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":463,"op":"hp","side":"near","hp":84}
-{"line":464,"op":"itemPopUp","side":"far","item":472}
+{"line":464,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":464,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":464,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":464,"op":"hp","side":"far","hp":125}
@@ -653,11 +653,11 @@
 {"line":471,"op":"move","user":"far","target":"far","move":235,"animTurn":0}
 {"line":472,"op":"hp","side":"far","hp":169}
 {"line":472,"op":"print","text":"The opposing Vileplume's HP was restored."}
-{"line":474,"op":"itemPopUp","side":"near","item":472}
+{"line":474,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":474,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":474,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":474,"op":"hp","side":"near","hp":105}
-{"line":475,"op":"itemPopUp","side":"far","item":472}
+{"line":475,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":475,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":475,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":475,"op":"hp","side":"far","hp":185}
@@ -676,7 +676,7 @@
 {"line":487,"op":"switchIn","side":"near","slot":0,"hp":254,"status":"none"}
 {"line":488,"op":"hp","side":"near","hp":212}
 {"line":488,"op":"print","text":"Kingdra was hurt by the spikes!"}
-{"line":490,"op":"itemPopUp","side":"far","item":472}
+{"line":490,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":490,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":490,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":490,"op":"hp","side":"far","hp":119}
@@ -691,7 +691,7 @@
 {"line":498,"op":"print","text":"The opposing Vileplume's HP was restored."}
 {"line":500,"op":"print","text":"Rain continues to fall."}
 {"line":500,"op":"anim","side":"near","anim":"rainContinues"}
-{"line":501,"op":"itemPopUp","side":"far","item":472}
+{"line":501,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":501,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":501,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":501,"op":"hp","side":"far","hp":200}
@@ -713,7 +713,7 @@
 {"line":514,"op":"print","text":"Kingdra was hurt by its poisoning!"}
 {"line":514,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":514,"op":"hp","side":"near","hp":99}
-{"line":515,"op":"itemPopUp","side":"far","item":472}
+{"line":515,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":515,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":515,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":515,"op":"hp","side":"far","hp":96}
@@ -756,7 +756,7 @@
 {"line":546,"op":"switchIn","side":"far","slot":5,"hp":70,"status":"none"}
 {"line":548,"op":"weather","weather":"none"}
 {"line":548,"op":"print","text":"The rain stopped."}
-{"line":549,"op":"itemPopUp","side":"near","item":570}
+{"line":549,"op":"itemPopUp","side":"near","item":570,"flush":true}
 {"line":549,"op":"anim","side":"near","anim":"heldItemBerry"}
 {"line":549,"op":"item","side":"near","slot":0,"item":0}
 {"line":550,"op":"stat","side":"near","stat":"spa","stages":1,"arrows":"one"}
@@ -778,7 +778,7 @@
 {"line":561,"op":"print","text":"The opposing Yanma's substitute faded!"}
 {"line":561,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":561,"op":"print","text":"It's super effective!"}
-{"line":563,"op":"itemPopUp","side":"far","item":567}
+{"line":563,"op":"itemPopUp","side":"far","item":567,"flush":true}
 {"line":563,"op":"anim","side":"far","anim":"heldItemBerry"}
 {"line":563,"op":"item","side":"far","slot":5,"item":0}
 {"line":564,"op":"stat","side":"far","stat":"atk","stages":1,"arrows":"one"}
@@ -806,11 +806,11 @@
 {"line":580,"op":"print","text":"The opposing Yanma fainted!"}
 {"line":583,"op":"print","text":"joltylocks sent out Vileplume!"}
 {"line":583,"op":"switchIn","side":"far","slot":1,"hp":96,"status":"none"}
-{"line":585,"op":"itemPopUp","side":"near","item":472}
+{"line":585,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":585,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":585,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":585,"op":"hp","side":"near","hp":65}
-{"line":586,"op":"itemPopUp","side":"far","item":472}
+{"line":586,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":586,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":586,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":586,"op":"hp","side":"far","hp":112}
@@ -825,11 +825,11 @@
 {"line":593,"op":"withdraw","side":"far"}
 {"line":593,"op":"print","text":"joltylocks sent out Quagsire!"}
 {"line":593,"op":"switchIn","side":"far","slot":0,"hp":71,"status":"none"}
-{"line":595,"op":"itemPopUp","side":"far","item":472}
+{"line":595,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":595,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":595,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":595,"op":"hp","side":"far","hp":89}
-{"line":596,"op":"itemPopUp","side":"near","item":472}
+{"line":596,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":596,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":596,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":596,"op":"hp","side":"near","hp":168}
@@ -840,11 +840,11 @@
 {"line":602,"op":"hp","side":"near","hp":127}
 {"line":603,"op":"print","text":"Shuckle is fast asleep."}
 {"line":603,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":605,"op":"itemPopUp","side":"far","item":472}
+{"line":605,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":605,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":605,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":605,"op":"hp","side":"far","hp":107}
-{"line":606,"op":"itemPopUp","side":"near","item":472}
+{"line":606,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":606,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":606,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":606,"op":"hp","side":"near","hp":139}
@@ -856,11 +856,11 @@
 {"line":613,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":614,"op":"print","text":"Shuckle used Toxic!"}
 {"line":615,"op":"print","text":"The opposing Quagsire avoided the attack!"}
-{"line":617,"op":"itemPopUp","side":"far","item":472}
+{"line":617,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":617,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":617,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":617,"op":"hp","side":"far","hp":125}
-{"line":618,"op":"itemPopUp","side":"near","item":472}
+{"line":618,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":618,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":618,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":618,"op":"hp","side":"near","hp":151}
@@ -874,14 +874,14 @@
 {"line":626,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":626,"op":"hp","side":"far","hp":120}
 {"line":627,"op":"print","text":"The opposing Quagsire was wrapped by Shuckle!"}
-{"line":629,"op":"itemPopUp","side":"far","item":472}
+{"line":629,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":629,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":629,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":629,"op":"hp","side":"far","hp":138}
 {"line":630,"op":"trapTurn","side":"far","move":35}
 {"line":630,"op":"print","text":"The opposing Quagsire is hurt by Wrap!"}
 {"line":630,"op":"hp","side":"far","hp":120}
-{"line":631,"op":"itemPopUp","side":"near","item":472}
+{"line":631,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":631,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":631,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":631,"op":"hp","side":"near","hp":143}
@@ -893,14 +893,14 @@
 {"line":639,"op":"pause","wait":"short","lead":0}
 {"line":639,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":639,"op":"print","text":"The opposing Quagsire protected itself!"}
-{"line":641,"op":"itemPopUp","side":"far","item":472}
+{"line":641,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":641,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":641,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":641,"op":"hp","side":"far","hp":138}
 {"line":642,"op":"trapTurn","side":"far","move":35}
 {"line":642,"op":"print","text":"The opposing Quagsire is hurt by Wrap!"}
 {"line":642,"op":"hp","side":"far","hp":120}
-{"line":643,"op":"itemPopUp","side":"near","item":472}
+{"line":643,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":643,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":643,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":643,"op":"hp","side":"near","hp":155}
@@ -912,14 +912,14 @@
 {"line":649,"op":"status","side":"near","slot":2,"status":"tox"}
 {"line":650,"op":"print","text":"Shuckle used Toxic!"}
 {"line":651,"op":"print","text":"The opposing Quagsire avoided the attack!"}
-{"line":653,"op":"itemPopUp","side":"far","item":472}
+{"line":653,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":653,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":653,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":653,"op":"hp","side":"far","hp":138}
 {"line":654,"op":"trapTurn","side":"far","move":35}
 {"line":654,"op":"print","text":"The opposing Quagsire is hurt by Wrap!"}
 {"line":654,"op":"hp","side":"far","hp":120}
-{"line":655,"op":"itemPopUp","side":"near","item":472}
+{"line":655,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":655,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":655,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":655,"op":"hp","side":"near","hp":167}
@@ -934,14 +934,14 @@
 {"line":664,"op":"pause","wait":"short","lead":0}
 {"line":664,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":664,"op":"print","text":"The opposing Quagsire protected itself!"}
-{"line":666,"op":"itemPopUp","side":"far","item":472}
+{"line":666,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":666,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":666,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":666,"op":"hp","side":"far","hp":138}
 {"line":667,"op":"trapTurn","side":"far","move":35}
 {"line":667,"op":"print","text":"The opposing Quagsire is hurt by Wrap!"}
 {"line":667,"op":"hp","side":"far","hp":120}
-{"line":668,"op":"itemPopUp","side":"near","item":472}
+{"line":668,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":668,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":668,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":668,"op":"hp","side":"near","hp":167}
@@ -957,12 +957,12 @@
 {"line":676,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":677,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":677,"op":"hp","side":"far","hp":115}
-{"line":679,"op":"itemPopUp","side":"far","item":472}
+{"line":679,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":679,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":679,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":679,"op":"hp","side":"far","hp":133}
 {"line":680,"op":"print","text":"The opposing Quagsire was freed from Wrap!"}
-{"line":681,"op":"itemPopUp","side":"near","item":472}
+{"line":681,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":681,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":681,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":681,"op":"hp","side":"near","hp":114}
@@ -979,7 +979,7 @@
 {"line":690,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":690,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":691,"op":"hp","side":"near","hp":198}
-{"line":693,"op":"itemPopUp","side":"far","item":472}
+{"line":693,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":693,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":693,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":693,"op":"hp","side":"far","hp":151}
@@ -990,7 +990,7 @@
 {"line":698,"op":"switchIn","side":"far","slot":1,"hp":112,"status":"none"}
 {"line":699,"op":"print","text":"Shuckle is fast asleep."}
 {"line":699,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":701,"op":"itemPopUp","side":"far","item":472}
+{"line":701,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":701,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":701,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":701,"op":"hp","side":"far","hp":128}
@@ -1001,7 +1001,7 @@
 {"line":707,"op":"print","text":"The opposing Vileplume's HP was restored."}
 {"line":708,"op":"print","text":"Shuckle is fast asleep."}
 {"line":708,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":710,"op":"itemPopUp","side":"far","item":472}
+{"line":710,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":710,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":710,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":710,"op":"hp","side":"far","hp":263}
@@ -1017,7 +1017,7 @@
 {"line":718,"op":"anim","side":"far","anim":"statusPsn"}
 {"line":718,"op":"print","text":"The opposing Quagsire was badly poisoned!"}
 {"line":718,"op":"status","side":"far","slot":0,"status":"tox"}
-{"line":720,"op":"itemPopUp","side":"far","item":472}
+{"line":720,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":720,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":720,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":720,"op":"hp","side":"far","hp":169}
@@ -1035,7 +1035,7 @@
 {"line":729,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":729,"op":"hp","side":"far","hp":146}
 {"line":730,"op":"print","text":"The opposing Quagsire was wrapped by Shuckle!"}
-{"line":732,"op":"itemPopUp","side":"far","item":472}
+{"line":732,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":732,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":732,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":732,"op":"hp","side":"far","hp":164}
@@ -1054,7 +1054,7 @@
 {"line":741,"op":"print","text":"The opposing Quagsire protected itself!"}
 {"line":742,"op":"print","text":"Shuckle used Wrap!"}
 {"line":743,"op":"print","text":"The opposing Quagsire avoided the attack!"}
-{"line":745,"op":"itemPopUp","side":"far","item":472}
+{"line":745,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":745,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":745,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":745,"op":"hp","side":"far","hp":128}
@@ -1064,7 +1064,7 @@
 {"line":747,"op":"trapTurn","side":"far","move":35}
 {"line":747,"op":"print","text":"The opposing Quagsire is hurt by Wrap!"}
 {"line":747,"op":"hp","side":"far","hp":56}
-{"line":748,"op":"itemPopUp","side":"near","item":472}
+{"line":748,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":748,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":748,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":748,"op":"hp","side":"near","hp":198}
@@ -1080,7 +1080,7 @@
 {"line":756,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":757,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":757,"op":"hp","side":"far","hp":51}
-{"line":759,"op":"itemPopUp","side":"far","item":472}
+{"line":759,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":759,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":759,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":759,"op":"hp","side":"far","hp":69}
@@ -1089,7 +1089,7 @@
 {"line":760,"op":"hp","side":"far","hp":0}
 {"line":761,"op":"faint","side":"far"}
 {"line":761,"op":"print","text":"The opposing Quagsire fainted!"}
-{"line":762,"op":"itemPopUp","side":"near","item":472}
+{"line":762,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":762,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":762,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":762,"op":"hp","side":"near","hp":166}
@@ -1128,7 +1128,7 @@
 {"line":801,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":801,"op":"hp","side":"far","hp":258}
 {"line":802,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":804,"op":"itemPopUp","side":"far","item":472}
+{"line":804,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":804,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":804,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":804,"op":"hp","side":"far","hp":263}
@@ -1143,7 +1143,7 @@
 {"line":811,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":812,"op":"print","text":"Shuckle is fast asleep."}
 {"line":812,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":814,"op":"itemPopUp","side":"far","item":472}
+{"line":814,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":814,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":814,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":814,"op":"hp","side":"far","hp":263}
@@ -1155,7 +1155,7 @@
 {"line":821,"op":"print","text":"Shuckle is already asleep!"}
 {"line":822,"op":"print","text":"Shuckle is fast asleep."}
 {"line":822,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":824,"op":"itemPopUp","side":"far","item":472}
+{"line":824,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":824,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":824,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":824,"op":"hp","side":"far","hp":263}
@@ -1170,7 +1170,7 @@
 {"line":834,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":834,"op":"hp","side":"far","hp":258}
 {"line":835,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":837,"op":"itemPopUp","side":"far","item":472}
+{"line":837,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":837,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":837,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":837,"op":"hp","side":"far","hp":263}
@@ -1185,7 +1185,7 @@
 {"line":844,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":845,"op":"print","text":"Shuckle is fast asleep."}
 {"line":845,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":847,"op":"itemPopUp","side":"far","item":472}
+{"line":847,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":847,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":847,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":847,"op":"hp","side":"far","hp":263}
@@ -1197,7 +1197,7 @@
 {"line":854,"op":"print","text":"Shuckle is already asleep!"}
 {"line":855,"op":"print","text":"Shuckle is fast asleep."}
 {"line":855,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":857,"op":"itemPopUp","side":"far","item":472}
+{"line":857,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":857,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":857,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":857,"op":"hp","side":"far","hp":263}
@@ -1213,7 +1213,7 @@
 {"line":866,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":867,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":867,"op":"hp","side":"far","hp":242}
-{"line":869,"op":"itemPopUp","side":"far","item":472}
+{"line":869,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":869,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":869,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":869,"op":"hp","side":"far","hp":258}
@@ -1226,7 +1226,7 @@
 {"line":876,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":877,"op":"print","text":"Shuckle is fast asleep."}
 {"line":877,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":879,"op":"itemPopUp","side":"far","item":472}
+{"line":879,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":879,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":879,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":879,"op":"hp","side":"far","hp":263}
@@ -1240,7 +1240,7 @@
 {"line":888,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":888,"op":"hp","side":"far","hp":258}
 {"line":889,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":891,"op":"itemPopUp","side":"far","item":472}
+{"line":891,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":891,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":891,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":891,"op":"hp","side":"far","hp":263}
@@ -1255,7 +1255,7 @@
 {"line":898,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":899,"op":"print","text":"Shuckle is fast asleep."}
 {"line":899,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":901,"op":"itemPopUp","side":"far","item":472}
+{"line":901,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":901,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":901,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":901,"op":"hp","side":"far","hp":263}
@@ -1267,7 +1267,7 @@
 {"line":908,"op":"print","text":"Shuckle is already asleep!"}
 {"line":909,"op":"print","text":"Shuckle is fast asleep."}
 {"line":909,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":911,"op":"itemPopUp","side":"far","item":472}
+{"line":911,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":911,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":911,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":911,"op":"hp","side":"far","hp":263}
@@ -1279,7 +1279,7 @@
 {"line":918,"op":"print","text":"Shuckle is already asleep!"}
 {"line":919,"op":"print","text":"Shuckle is fast asleep."}
 {"line":919,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":921,"op":"itemPopUp","side":"far","item":472}
+{"line":921,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":921,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":921,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":921,"op":"hp","side":"far","hp":263}
@@ -1294,7 +1294,7 @@
 {"line":930,"op":"print","text":"Shuckle used Encore!"}
 {"line":930,"op":"move","user":"near","target":"far","move":227,"animTurn":0}
 {"line":931,"op":"print","text":"The opposing Vileplume must do an encore!"}
-{"line":933,"op":"itemPopUp","side":"far","item":472}
+{"line":933,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":933,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":933,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":933,"op":"hp","side":"far","hp":263}
@@ -1338,7 +1338,7 @@
 {"line":977,"op":"anim","side":"near","anim":"statusSlp"}
 {"line":977,"op":"print","text":"Swampert fell asleep!"}
 {"line":977,"op":"status","side":"near","slot":1,"status":"slp"}
-{"line":979,"op":"itemPopUp","side":"near","item":472}
+{"line":979,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":979,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":979,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":979,"op":"hp","side":"near","hp":35}
@@ -1355,7 +1355,7 @@
 {"line":989,"op":"hit","side":"near","effectiveness":"resisted"}
 {"line":989,"op":"hp","side":"near","hp":150}
 {"line":989,"op":"print","text":"It's not very effective…"}
-{"line":991,"op":"itemPopUp","side":"near","item":472}
+{"line":991,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":991,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":991,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":991,"op":"hp","side":"near","hp":162}
@@ -1376,7 +1376,7 @@
 {"line":1007,"op":"hp","side":"near","hp":177}
 {"line":1008,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1008,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1010,"op":"itemPopUp","side":"near","item":472}
+{"line":1010,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1010,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1010,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1010,"op":"hp","side":"near","hp":189}
@@ -1387,7 +1387,7 @@
 {"line":1016,"op":"hp","side":"near","hp":169}
 {"line":1017,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1017,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1019,"op":"itemPopUp","side":"near","item":472}
+{"line":1019,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1019,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1019,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1019,"op":"hp","side":"near","hp":181}
@@ -1401,7 +1401,7 @@
 {"line":1027,"op":"print","text":"Shuckle used Encore!"}
 {"line":1027,"op":"move","user":"near","target":"far","move":227,"animTurn":0}
 {"line":1028,"op":"print","text":"The opposing Vileplume must do an encore!"}
-{"line":1030,"op":"itemPopUp","side":"near","item":472}
+{"line":1030,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1030,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1030,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1030,"op":"hp","side":"near","hp":173}
@@ -1422,7 +1422,7 @@
 {"line":1046,"op":"hp","side":"near","hp":178}
 {"line":1047,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1047,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1049,"op":"itemPopUp","side":"near","item":472}
+{"line":1049,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1049,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1049,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1049,"op":"hp","side":"near","hp":190}
@@ -1433,7 +1433,7 @@
 {"line":1055,"op":"hp","side":"near","hp":170}
 {"line":1056,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1056,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1058,"op":"itemPopUp","side":"near","item":472}
+{"line":1058,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1058,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1058,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1058,"op":"hp","side":"near","hp":182}
@@ -1447,7 +1447,7 @@
 {"line":1066,"op":"print","text":"Shuckle used Encore!"}
 {"line":1067,"op":"print","text":"But it failed!"}
 {"line":1069,"op":"print","text":"The opposing Vileplume ended its encore!"}
-{"line":1070,"op":"itemPopUp","side":"near","item":472}
+{"line":1070,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1070,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1070,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1070,"op":"hp","side":"near","hp":175}
@@ -1459,7 +1459,7 @@
 {"line":1077,"op":"print","text":"Shuckle used Encore!"}
 {"line":1077,"op":"move","user":"near","target":"far","move":227,"animTurn":0}
 {"line":1078,"op":"print","text":"The opposing Vileplume must do an encore!"}
-{"line":1080,"op":"itemPopUp","side":"near","item":472}
+{"line":1080,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1080,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1080,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1080,"op":"hp","side":"near","hp":169}
@@ -1480,7 +1480,7 @@
 {"line":1096,"op":"hp","side":"near","hp":177}
 {"line":1097,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1097,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1099,"op":"itemPopUp","side":"near","item":472}
+{"line":1099,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1099,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1099,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1099,"op":"hp","side":"near","hp":189}
@@ -1491,7 +1491,7 @@
 {"line":1105,"op":"hp","side":"near","hp":169}
 {"line":1106,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1106,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1108,"op":"itemPopUp","side":"near","item":472}
+{"line":1108,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1108,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1108,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1108,"op":"hp","side":"near","hp":181}
@@ -1515,7 +1515,7 @@
 {"line":1126,"op":"hp","side":"near","hp":178}
 {"line":1127,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1127,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1129,"op":"itemPopUp","side":"near","item":472}
+{"line":1129,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1129,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1129,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1129,"op":"hp","side":"near","hp":190}
@@ -1526,7 +1526,7 @@
 {"line":1135,"op":"hp","side":"near","hp":169}
 {"line":1136,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1136,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1138,"op":"itemPopUp","side":"near","item":472}
+{"line":1138,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1138,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1138,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1138,"op":"hp","side":"near","hp":181}
@@ -1539,7 +1539,7 @@
 {"line":1145,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1146,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1147,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":1149,"op":"itemPopUp","side":"near","item":472}
+{"line":1149,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1149,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1149,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1149,"op":"hp","side":"near","hp":173}
@@ -1560,7 +1560,7 @@
 {"line":1165,"op":"hp","side":"near","hp":178}
 {"line":1166,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1166,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1168,"op":"itemPopUp","side":"near","item":472}
+{"line":1168,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1168,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1168,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1168,"op":"hp","side":"near","hp":190}
@@ -1571,7 +1571,7 @@
 {"line":1174,"op":"hp","side":"near","hp":170}
 {"line":1175,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1175,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1177,"op":"itemPopUp","side":"near","item":472}
+{"line":1177,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1177,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1177,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1177,"op":"hp","side":"near","hp":182}
@@ -1584,7 +1584,7 @@
 {"line":1184,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1185,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1186,"op":"print","text":"The opposing Vileplume avoided the attack!"}
-{"line":1188,"op":"itemPopUp","side":"near","item":472}
+{"line":1188,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1188,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1188,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1188,"op":"hp","side":"near","hp":176}
@@ -1605,7 +1605,7 @@
 {"line":1204,"op":"hp","side":"near","hp":178}
 {"line":1205,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1205,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1207,"op":"itemPopUp","side":"near","item":472}
+{"line":1207,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1207,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1207,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1207,"op":"hp","side":"near","hp":190}
@@ -1616,7 +1616,7 @@
 {"line":1213,"op":"hp","side":"near","hp":170}
 {"line":1214,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1214,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1216,"op":"itemPopUp","side":"near","item":472}
+{"line":1216,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1216,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1216,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1216,"op":"hp","side":"near","hp":182}
@@ -1630,7 +1630,7 @@
 {"line":1224,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1225,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1226,"op":"print","text":"The opposing Vileplume avoided the attack!"}
-{"line":1228,"op":"itemPopUp","side":"near","item":472}
+{"line":1228,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1228,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1228,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1228,"op":"hp","side":"near","hp":177}
@@ -1642,7 +1642,7 @@
 {"line":1235,"op":"print","text":"It's not very effective…"}
 {"line":1236,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1237,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":1239,"op":"itemPopUp","side":"near","item":472}
+{"line":1239,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1239,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1239,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1239,"op":"hp","side":"near","hp":172}
@@ -1654,7 +1654,7 @@
 {"line":1246,"op":"print","text":"It's not very effective…"}
 {"line":1247,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1248,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":1250,"op":"itemPopUp","side":"near","item":472}
+{"line":1250,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1250,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1250,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1250,"op":"hp","side":"near","hp":168}
@@ -1666,7 +1666,7 @@
 {"line":1257,"op":"print","text":"It's not very effective…"}
 {"line":1258,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1259,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":1261,"op":"itemPopUp","side":"near","item":472}
+{"line":1261,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1261,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1261,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1261,"op":"hp","side":"near","hp":164}
@@ -1681,7 +1681,7 @@
 {"line":1269,"op":"status","side":"near","slot":2,"status":"psn"}
 {"line":1270,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1271,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":1273,"op":"itemPopUp","side":"near","item":472}
+{"line":1273,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1273,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1273,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1273,"op":"hp","side":"near","hp":160}
@@ -1708,7 +1708,7 @@
 {"line":1293,"op":"print","text":"It's not very effective…"}
 {"line":1294,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1294,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1296,"op":"itemPopUp","side":"near","item":472}
+{"line":1296,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1296,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1296,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1296,"op":"hp","side":"near","hp":193}
@@ -1720,7 +1720,7 @@
 {"line":1303,"op":"print","text":"It's not very effective…"}
 {"line":1304,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1304,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1306,"op":"itemPopUp","side":"near","item":472}
+{"line":1306,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1306,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1306,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1306,"op":"hp","side":"near","hp":189}
@@ -1731,7 +1731,7 @@
 {"line":1312,"op":"status","side":"near","slot":2,"status":"none"}
 {"line":1313,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1314,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":1316,"op":"itemPopUp","side":"near","item":472}
+{"line":1316,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1316,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1316,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1316,"op":"hp","side":"near","hp":198}
@@ -1747,14 +1747,14 @@
 {"line":1325,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1325,"op":"hp","side":"far","hp":255}
 {"line":1326,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":1328,"op":"itemPopUp","side":"far","item":472}
+{"line":1328,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1328,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1328,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1328,"op":"hp","side":"far","hp":263}
 {"line":1329,"op":"trapTurn","side":"far","move":35}
 {"line":1329,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1329,"op":"hp","side":"far","hp":247}
-{"line":1330,"op":"itemPopUp","side":"near","item":472}
+{"line":1330,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1330,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1330,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1330,"op":"hp","side":"near","hp":197}
@@ -1769,14 +1769,14 @@
 {"line":1338,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1339,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1339,"op":"hp","side":"far","hp":239}
-{"line":1341,"op":"itemPopUp","side":"far","item":472}
+{"line":1341,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1341,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1341,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1341,"op":"hp","side":"far","hp":255}
 {"line":1342,"op":"trapTurn","side":"far","move":35}
 {"line":1342,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1342,"op":"hp","side":"far","hp":239}
-{"line":1343,"op":"itemPopUp","side":"near","item":472}
+{"line":1343,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1343,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1343,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1343,"op":"hp","side":"near","hp":196}
@@ -1791,12 +1791,12 @@
 {"line":1351,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1352,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1352,"op":"hp","side":"far","hp":231}
-{"line":1354,"op":"itemPopUp","side":"far","item":472}
+{"line":1354,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1354,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1354,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1354,"op":"hp","side":"far","hp":247}
 {"line":1355,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
-{"line":1356,"op":"itemPopUp","side":"near","item":472}
+{"line":1356,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1356,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1356,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1356,"op":"hp","side":"near","hp":195}
@@ -1809,11 +1809,11 @@
 {"line":1363,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1364,"op":"print","text":"Shuckle used Wrap!"}
 {"line":1365,"op":"print","text":"The opposing Vileplume avoided the attack!"}
-{"line":1367,"op":"itemPopUp","side":"far","item":472}
+{"line":1367,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1367,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1367,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1367,"op":"hp","side":"far","hp":260}
-{"line":1368,"op":"itemPopUp","side":"near","item":472}
+{"line":1368,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1368,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1368,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1368,"op":"hp","side":"near","hp":194}
@@ -1826,11 +1826,11 @@
 {"line":1375,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1376,"op":"print","text":"Shuckle used Wrap!"}
 {"line":1377,"op":"print","text":"The opposing Vileplume avoided the attack!"}
-{"line":1379,"op":"itemPopUp","side":"far","item":472}
+{"line":1379,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1379,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1379,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1379,"op":"hp","side":"far","hp":263}
-{"line":1380,"op":"itemPopUp","side":"near","item":472}
+{"line":1380,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1380,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1380,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1380,"op":"hp","side":"near","hp":193}
@@ -1843,11 +1843,11 @@
 {"line":1387,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1388,"op":"print","text":"Shuckle used Wrap!"}
 {"line":1389,"op":"print","text":"The opposing Vileplume avoided the attack!"}
-{"line":1391,"op":"itemPopUp","side":"far","item":472}
+{"line":1391,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1391,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1391,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1391,"op":"hp","side":"far","hp":263}
-{"line":1392,"op":"itemPopUp","side":"near","item":472}
+{"line":1392,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1392,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1392,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1392,"op":"hp","side":"near","hp":193}
@@ -1863,14 +1863,14 @@
 {"line":1401,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1401,"op":"hp","side":"far","hp":255}
 {"line":1402,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":1404,"op":"itemPopUp","side":"far","item":472}
+{"line":1404,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1404,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1404,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1404,"op":"hp","side":"far","hp":263}
 {"line":1405,"op":"trapTurn","side":"far","move":35}
 {"line":1405,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1405,"op":"hp","side":"far","hp":247}
-{"line":1406,"op":"itemPopUp","side":"near","item":472}
+{"line":1406,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1406,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1406,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1406,"op":"hp","side":"near","hp":193}
@@ -1883,14 +1883,14 @@
 {"line":1413,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1414,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1415,"op":"print","text":"The opposing Vileplume avoided the attack!"}
-{"line":1417,"op":"itemPopUp","side":"far","item":472}
+{"line":1417,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1417,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1417,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1417,"op":"hp","side":"far","hp":260}
 {"line":1418,"op":"trapTurn","side":"far","move":35}
 {"line":1418,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1418,"op":"hp","side":"far","hp":244}
-{"line":1419,"op":"itemPopUp","side":"near","item":472}
+{"line":1419,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1419,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1419,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1419,"op":"hp","side":"near","hp":193}
@@ -1903,14 +1903,14 @@
 {"line":1426,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1427,"op":"print","text":"Shuckle used Toxic!"}
 {"line":1428,"op":"print","text":"It doesn't affect the opposing Vileplume…"}
-{"line":1430,"op":"itemPopUp","side":"far","item":472}
+{"line":1430,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1430,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1430,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1430,"op":"hp","side":"far","hp":257}
 {"line":1431,"op":"trapTurn","side":"far","move":35}
 {"line":1431,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1431,"op":"hp","side":"far","hp":241}
-{"line":1432,"op":"itemPopUp","side":"near","item":472}
+{"line":1432,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1432,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1432,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1432,"op":"hp","side":"near","hp":193}
@@ -1925,14 +1925,14 @@
 {"line":1440,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1441,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1441,"op":"hp","side":"far","hp":233}
-{"line":1443,"op":"itemPopUp","side":"far","item":472}
+{"line":1443,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1443,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1443,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1443,"op":"hp","side":"far","hp":249}
 {"line":1444,"op":"trapTurn","side":"far","move":35}
 {"line":1444,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1444,"op":"hp","side":"far","hp":233}
-{"line":1445,"op":"itemPopUp","side":"near","item":472}
+{"line":1445,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1445,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1445,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1445,"op":"hp","side":"near","hp":192}
@@ -1945,14 +1945,14 @@
 {"line":1452,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1453,"op":"print","text":"Shuckle used Encore!"}
 {"line":1454,"op":"print","text":"But it failed!"}
-{"line":1456,"op":"itemPopUp","side":"far","item":472}
+{"line":1456,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1456,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1456,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1456,"op":"hp","side":"far","hp":246}
 {"line":1457,"op":"trapTurn","side":"far","move":35}
 {"line":1457,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1457,"op":"hp","side":"far","hp":230}
-{"line":1458,"op":"itemPopUp","side":"near","item":472}
+{"line":1458,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1458,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1458,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1458,"op":"hp","side":"near","hp":192}
@@ -1965,12 +1965,12 @@
 {"line":1465,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1466,"op":"print","text":"Shuckle used Encore!"}
 {"line":1467,"op":"print","text":"But it failed!"}
-{"line":1469,"op":"itemPopUp","side":"far","item":472}
+{"line":1469,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1469,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1469,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1469,"op":"hp","side":"far","hp":243}
 {"line":1470,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
-{"line":1471,"op":"itemPopUp","side":"near","item":472}
+{"line":1471,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1471,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1471,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1471,"op":"hp","side":"near","hp":192}
@@ -1987,14 +1987,14 @@
 {"line":1481,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1481,"op":"hp","side":"far","hp":232}
 {"line":1482,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":1484,"op":"itemPopUp","side":"far","item":472}
+{"line":1484,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1484,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1484,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1484,"op":"hp","side":"far","hp":248}
 {"line":1485,"op":"trapTurn","side":"far","move":35}
 {"line":1485,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1485,"op":"hp","side":"far","hp":232}
-{"line":1486,"op":"itemPopUp","side":"near","item":472}
+{"line":1486,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1486,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1486,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1486,"op":"hp","side":"near","hp":177}
@@ -2009,14 +2009,14 @@
 {"line":1494,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1495,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1495,"op":"hp","side":"far","hp":224}
-{"line":1497,"op":"itemPopUp","side":"far","item":472}
+{"line":1497,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1497,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1497,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1497,"op":"hp","side":"far","hp":240}
 {"line":1498,"op":"trapTurn","side":"far","move":35}
 {"line":1498,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1498,"op":"hp","side":"far","hp":224}
-{"line":1499,"op":"itemPopUp","side":"near","item":472}
+{"line":1499,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1499,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1499,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1499,"op":"hp","side":"near","hp":177}
@@ -2031,14 +2031,14 @@
 {"line":1507,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1508,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1508,"op":"hp","side":"far","hp":216}
-{"line":1510,"op":"itemPopUp","side":"far","item":472}
+{"line":1510,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1510,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1510,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1510,"op":"hp","side":"far","hp":232}
 {"line":1511,"op":"trapTurn","side":"far","move":35}
 {"line":1511,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1511,"op":"hp","side":"far","hp":216}
-{"line":1512,"op":"itemPopUp","side":"near","item":472}
+{"line":1512,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1512,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1512,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1512,"op":"hp","side":"near","hp":176}
@@ -2054,12 +2054,12 @@
 {"line":1522,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1522,"op":"hp","side":"far","hp":203}
 {"line":1522,"op":"print","text":"A critical hit!"}
-{"line":1524,"op":"itemPopUp","side":"far","item":472}
+{"line":1524,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1524,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1524,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1524,"op":"hp","side":"far","hp":219}
 {"line":1525,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
-{"line":1526,"op":"itemPopUp","side":"near","item":472}
+{"line":1526,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1526,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1526,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1526,"op":"hp","side":"near","hp":175}
@@ -2075,14 +2075,14 @@
 {"line":1535,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1535,"op":"hp","side":"far","hp":211}
 {"line":1536,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":1538,"op":"itemPopUp","side":"far","item":472}
+{"line":1538,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1538,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1538,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1538,"op":"hp","side":"far","hp":227}
 {"line":1539,"op":"trapTurn","side":"far","move":35}
 {"line":1539,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1539,"op":"hp","side":"far","hp":211}
-{"line":1540,"op":"itemPopUp","side":"near","item":472}
+{"line":1540,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1540,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1540,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1540,"op":"hp","side":"near","hp":174}
@@ -2097,14 +2097,14 @@
 {"line":1548,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1549,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1549,"op":"hp","side":"far","hp":203}
-{"line":1551,"op":"itemPopUp","side":"far","item":472}
+{"line":1551,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1551,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1551,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1551,"op":"hp","side":"far","hp":219}
 {"line":1552,"op":"trapTurn","side":"far","move":35}
 {"line":1552,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1552,"op":"hp","side":"far","hp":203}
-{"line":1553,"op":"itemPopUp","side":"near","item":472}
+{"line":1553,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1553,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1553,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1553,"op":"hp","side":"near","hp":173}
@@ -2117,12 +2117,12 @@
 {"line":1560,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1561,"op":"print","text":"Shuckle used Encore!"}
 {"line":1562,"op":"print","text":"But it failed!"}
-{"line":1564,"op":"itemPopUp","side":"far","item":472}
+{"line":1564,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1564,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1564,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1564,"op":"hp","side":"far","hp":216}
 {"line":1565,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
-{"line":1566,"op":"itemPopUp","side":"near","item":472}
+{"line":1566,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1566,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1566,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1566,"op":"hp","side":"near","hp":173}
@@ -2138,7 +2138,7 @@
 {"line":1575,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":1575,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":1576,"op":"hp","side":"near","hp":198}
-{"line":1578,"op":"itemPopUp","side":"far","item":472}
+{"line":1578,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1578,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1578,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1578,"op":"hp","side":"far","hp":229}
@@ -2151,11 +2151,11 @@
 {"line":1585,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1586,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1586,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1588,"op":"itemPopUp","side":"far","item":472}
+{"line":1588,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1588,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1588,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1588,"op":"hp","side":"far","hp":242}
-{"line":1589,"op":"itemPopUp","side":"near","item":472}
+{"line":1589,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1589,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1589,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1589,"op":"hp","side":"near","hp":198}
@@ -2168,11 +2168,11 @@
 {"line":1596,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1597,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1597,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1599,"op":"itemPopUp","side":"far","item":472}
+{"line":1599,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1599,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1599,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1599,"op":"hp","side":"far","hp":255}
-{"line":1600,"op":"itemPopUp","side":"near","item":472}
+{"line":1600,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1600,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1600,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1600,"op":"hp","side":"near","hp":197}
@@ -2190,7 +2190,7 @@
 {"line":1610,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":1610,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":1611,"op":"hp","side":"near","hp":198}
-{"line":1613,"op":"itemPopUp","side":"far","item":472}
+{"line":1613,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1613,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1613,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1613,"op":"hp","side":"far","hp":263}
@@ -2203,11 +2203,11 @@
 {"line":1620,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1621,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1621,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1623,"op":"itemPopUp","side":"far","item":472}
+{"line":1623,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1623,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1623,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1623,"op":"hp","side":"far","hp":263}
-{"line":1624,"op":"itemPopUp","side":"near","item":472}
+{"line":1624,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1624,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1624,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1624,"op":"hp","side":"near","hp":197}
@@ -2220,11 +2220,11 @@
 {"line":1631,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1632,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1632,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1634,"op":"itemPopUp","side":"far","item":472}
+{"line":1634,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1634,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1634,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1634,"op":"hp","side":"far","hp":263}
-{"line":1635,"op":"itemPopUp","side":"near","item":472}
+{"line":1635,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1635,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1635,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1635,"op":"hp","side":"near","hp":196}
@@ -2242,7 +2242,7 @@
 {"line":1645,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":1645,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":1646,"op":"hp","side":"near","hp":198}
-{"line":1648,"op":"itemPopUp","side":"far","item":472}
+{"line":1648,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1648,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1648,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1648,"op":"hp","side":"far","hp":263}
@@ -2255,11 +2255,11 @@
 {"line":1655,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1656,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1656,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1658,"op":"itemPopUp","side":"far","item":472}
+{"line":1658,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1658,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1658,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1658,"op":"hp","side":"far","hp":263}
-{"line":1659,"op":"itemPopUp","side":"near","item":472}
+{"line":1659,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1659,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1659,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1659,"op":"hp","side":"near","hp":198}
@@ -2272,11 +2272,11 @@
 {"line":1666,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1667,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1667,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1669,"op":"itemPopUp","side":"far","item":472}
+{"line":1669,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1669,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1669,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1669,"op":"hp","side":"far","hp":263}
-{"line":1670,"op":"itemPopUp","side":"near","item":472}
+{"line":1670,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1670,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1670,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1670,"op":"hp","side":"near","hp":196}
@@ -2295,7 +2295,7 @@
 {"line":1681,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":1681,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":1682,"op":"hp","side":"near","hp":198}
-{"line":1684,"op":"itemPopUp","side":"far","item":472}
+{"line":1684,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1684,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1684,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1684,"op":"hp","side":"far","hp":263}
@@ -2308,11 +2308,11 @@
 {"line":1691,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1692,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1692,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1694,"op":"itemPopUp","side":"far","item":472}
+{"line":1694,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1694,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1694,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1694,"op":"hp","side":"far","hp":263}
-{"line":1695,"op":"itemPopUp","side":"near","item":472}
+{"line":1695,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1695,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1695,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1695,"op":"hp","side":"near","hp":197}
@@ -2325,11 +2325,11 @@
 {"line":1702,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1703,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1703,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1705,"op":"itemPopUp","side":"far","item":472}
+{"line":1705,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1705,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1705,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1705,"op":"hp","side":"far","hp":263}
-{"line":1706,"op":"itemPopUp","side":"near","item":472}
+{"line":1706,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1706,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1706,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1706,"op":"hp","side":"near","hp":197}
@@ -2347,7 +2347,7 @@
 {"line":1716,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":1716,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":1717,"op":"hp","side":"near","hp":198}
-{"line":1719,"op":"itemPopUp","side":"far","item":472}
+{"line":1719,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1719,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1719,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1719,"op":"hp","side":"far","hp":263}
@@ -2360,11 +2360,11 @@
 {"line":1726,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1727,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1727,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1729,"op":"itemPopUp","side":"far","item":472}
+{"line":1729,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1729,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1729,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1729,"op":"hp","side":"far","hp":263}
-{"line":1730,"op":"itemPopUp","side":"near","item":472}
+{"line":1730,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1730,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1730,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1730,"op":"hp","side":"near","hp":197}
@@ -2377,11 +2377,11 @@
 {"line":1737,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1738,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1738,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1740,"op":"itemPopUp","side":"far","item":472}
+{"line":1740,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1740,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1740,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1740,"op":"hp","side":"far","hp":263}
-{"line":1741,"op":"itemPopUp","side":"near","item":472}
+{"line":1741,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1741,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1741,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1741,"op":"hp","side":"near","hp":196}
@@ -2399,7 +2399,7 @@
 {"line":1751,"op":"print","text":"Shuckle slept and restored its HP!"}
 {"line":1751,"op":"status","side":"near","slot":2,"status":"slp"}
 {"line":1752,"op":"hp","side":"near","hp":198}
-{"line":1754,"op":"itemPopUp","side":"far","item":472}
+{"line":1754,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1754,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1754,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1754,"op":"hp","side":"far","hp":263}
@@ -2412,11 +2412,11 @@
 {"line":1761,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1762,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1762,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1764,"op":"itemPopUp","side":"far","item":472}
+{"line":1764,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1764,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1764,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1764,"op":"hp","side":"far","hp":263}
-{"line":1765,"op":"itemPopUp","side":"near","item":472}
+{"line":1765,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1765,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1765,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1765,"op":"hp","side":"near","hp":198}
@@ -2429,11 +2429,11 @@
 {"line":1772,"op":"print","text":"The opposing Vileplume was damaged by the recoil!"}
 {"line":1773,"op":"print","text":"Shuckle is fast asleep."}
 {"line":1773,"op":"anim","side":"near","anim":"statusSlp"}
-{"line":1775,"op":"itemPopUp","side":"far","item":472}
+{"line":1775,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1775,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1775,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1775,"op":"hp","side":"far","hp":263}
-{"line":1776,"op":"itemPopUp","side":"near","item":472}
+{"line":1776,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1776,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1776,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1776,"op":"hp","side":"near","hp":196}
@@ -2451,14 +2451,14 @@
 {"line":1786,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1786,"op":"hp","side":"far","hp":255}
 {"line":1787,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":1789,"op":"itemPopUp","side":"far","item":472}
+{"line":1789,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1789,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1789,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1789,"op":"hp","side":"far","hp":263}
 {"line":1790,"op":"trapTurn","side":"far","move":35}
 {"line":1790,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1790,"op":"hp","side":"far","hp":247}
-{"line":1791,"op":"itemPopUp","side":"near","item":472}
+{"line":1791,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1791,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1791,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1791,"op":"hp","side":"near","hp":196}
@@ -2473,14 +2473,14 @@
 {"line":1799,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1800,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1800,"op":"hp","side":"far","hp":239}
-{"line":1802,"op":"itemPopUp","side":"far","item":472}
+{"line":1802,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1802,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1802,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1802,"op":"hp","side":"far","hp":255}
 {"line":1803,"op":"trapTurn","side":"far","move":35}
 {"line":1803,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1803,"op":"hp","side":"far","hp":239}
-{"line":1804,"op":"itemPopUp","side":"near","item":472}
+{"line":1804,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1804,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1804,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1804,"op":"hp","side":"near","hp":195}
@@ -2495,12 +2495,12 @@
 {"line":1812,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1813,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1813,"op":"hp","side":"far","hp":231}
-{"line":1815,"op":"itemPopUp","side":"far","item":472}
+{"line":1815,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1815,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1815,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1815,"op":"hp","side":"far","hp":247}
 {"line":1816,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
-{"line":1817,"op":"itemPopUp","side":"near","item":472}
+{"line":1817,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1817,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1817,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1817,"op":"hp","side":"near","hp":194}
@@ -2517,14 +2517,14 @@
 {"line":1827,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1827,"op":"hp","side":"far","hp":236}
 {"line":1828,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":1830,"op":"itemPopUp","side":"far","item":472}
+{"line":1830,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1830,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1830,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1830,"op":"hp","side":"far","hp":252}
 {"line":1831,"op":"trapTurn","side":"far","move":35}
 {"line":1831,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1831,"op":"hp","side":"far","hp":236}
-{"line":1832,"op":"itemPopUp","side":"near","item":472}
+{"line":1832,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1832,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1832,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1832,"op":"hp","side":"near","hp":179}
@@ -2539,14 +2539,14 @@
 {"line":1840,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1841,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1841,"op":"hp","side":"far","hp":228}
-{"line":1843,"op":"itemPopUp","side":"far","item":472}
+{"line":1843,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1843,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1843,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1843,"op":"hp","side":"far","hp":244}
 {"line":1844,"op":"trapTurn","side":"far","move":35}
 {"line":1844,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1844,"op":"hp","side":"far","hp":228}
-{"line":1845,"op":"itemPopUp","side":"near","item":472}
+{"line":1845,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1845,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1845,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1845,"op":"hp","side":"near","hp":177}
@@ -2561,14 +2561,14 @@
 {"line":1853,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1854,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1854,"op":"hp","side":"far","hp":220}
-{"line":1856,"op":"itemPopUp","side":"far","item":472}
+{"line":1856,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1856,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1856,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1856,"op":"hp","side":"far","hp":236}
 {"line":1857,"op":"trapTurn","side":"far","move":35}
 {"line":1857,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1857,"op":"hp","side":"far","hp":220}
-{"line":1858,"op":"itemPopUp","side":"near","item":472}
+{"line":1858,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1858,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1858,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1858,"op":"hp","side":"near","hp":176}
@@ -2583,12 +2583,12 @@
 {"line":1866,"op":"move","user":"near","target":"far","move":35,"animTurn":0}
 {"line":1867,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1867,"op":"hp","side":"far","hp":212}
-{"line":1869,"op":"itemPopUp","side":"far","item":472}
+{"line":1869,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1869,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1869,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1869,"op":"hp","side":"far","hp":228}
 {"line":1870,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
-{"line":1871,"op":"itemPopUp","side":"near","item":472}
+{"line":1871,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1871,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1871,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1871,"op":"hp","side":"near","hp":175}
@@ -2605,14 +2605,14 @@
 {"line":1881,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":1881,"op":"hp","side":"far","hp":217}
 {"line":1882,"op":"print","text":"The opposing Vileplume was wrapped by Shuckle!"}
-{"line":1884,"op":"itemPopUp","side":"far","item":472}
+{"line":1884,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1884,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1884,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1884,"op":"hp","side":"far","hp":233}
 {"line":1885,"op":"trapTurn","side":"far","move":35}
 {"line":1885,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1885,"op":"hp","side":"far","hp":217}
-{"line":1886,"op":"itemPopUp","side":"near","item":472}
+{"line":1886,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1886,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1886,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1886,"op":"hp","side":"near","hp":160}
@@ -2629,14 +2629,14 @@
 {"line":1896,"op":"hp","side":"far","hp":199}
 {"line":1897,"op":"hp","side":"near","hp":145}
 {"line":1897,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1899,"op":"itemPopUp","side":"far","item":472}
+{"line":1899,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1899,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1899,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1899,"op":"hp","side":"far","hp":215}
 {"line":1900,"op":"trapTurn","side":"far","move":35}
 {"line":1900,"op":"print","text":"The opposing Vileplume is hurt by Wrap!"}
 {"line":1900,"op":"hp","side":"far","hp":199}
-{"line":1901,"op":"itemPopUp","side":"near","item":472}
+{"line":1901,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1901,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1901,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1901,"op":"hp","side":"near","hp":157}
@@ -2653,12 +2653,12 @@
 {"line":1910,"op":"hp","side":"far","hp":178}
 {"line":1911,"op":"hp","side":"near","hp":141}
 {"line":1911,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1913,"op":"itemPopUp","side":"far","item":472}
+{"line":1913,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1913,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1913,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1913,"op":"hp","side":"far","hp":194}
 {"line":1914,"op":"print","text":"The opposing Vileplume was freed from Wrap!"}
-{"line":1915,"op":"itemPopUp","side":"near","item":472}
+{"line":1915,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1915,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1915,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1915,"op":"hp","side":"near","hp":153}
@@ -2675,11 +2675,11 @@
 {"line":1924,"op":"hp","side":"far","hp":176}
 {"line":1925,"op":"hp","side":"near","hp":138}
 {"line":1925,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1927,"op":"itemPopUp","side":"far","item":472}
+{"line":1927,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1927,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1927,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1927,"op":"hp","side":"far","hp":192}
-{"line":1928,"op":"itemPopUp","side":"near","item":472}
+{"line":1928,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1928,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1928,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1928,"op":"hp","side":"near","hp":150}
@@ -2696,11 +2696,11 @@
 {"line":1937,"op":"hp","side":"far","hp":173}
 {"line":1938,"op":"hp","side":"near","hp":135}
 {"line":1938,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1940,"op":"itemPopUp","side":"far","item":472}
+{"line":1940,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1940,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1940,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1940,"op":"hp","side":"far","hp":189}
-{"line":1941,"op":"itemPopUp","side":"near","item":472}
+{"line":1941,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1941,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1941,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1941,"op":"hp","side":"near","hp":147}
@@ -2717,11 +2717,11 @@
 {"line":1950,"op":"hp","side":"far","hp":169}
 {"line":1951,"op":"hp","side":"near","hp":130}
 {"line":1951,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1953,"op":"itemPopUp","side":"far","item":472}
+{"line":1953,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1953,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1953,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1953,"op":"hp","side":"far","hp":185}
-{"line":1954,"op":"itemPopUp","side":"near","item":472}
+{"line":1954,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1954,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1954,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1954,"op":"hp","side":"near","hp":142}
@@ -2738,11 +2738,11 @@
 {"line":1963,"op":"hp","side":"far","hp":165}
 {"line":1964,"op":"hp","side":"near","hp":125}
 {"line":1964,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1966,"op":"itemPopUp","side":"far","item":472}
+{"line":1966,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1966,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1966,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1966,"op":"hp","side":"far","hp":181}
-{"line":1967,"op":"itemPopUp","side":"near","item":472}
+{"line":1967,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1967,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1967,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1967,"op":"hp","side":"near","hp":137}
@@ -2759,11 +2759,11 @@
 {"line":1976,"op":"hp","side":"far","hp":161}
 {"line":1977,"op":"hp","side":"near","hp":121}
 {"line":1977,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1979,"op":"itemPopUp","side":"far","item":472}
+{"line":1979,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1979,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1979,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1979,"op":"hp","side":"far","hp":177}
-{"line":1980,"op":"itemPopUp","side":"near","item":472}
+{"line":1980,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1980,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1980,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1980,"op":"hp","side":"near","hp":133}
@@ -2780,11 +2780,11 @@
 {"line":1989,"op":"hp","side":"far","hp":159}
 {"line":1990,"op":"hp","side":"near","hp":118}
 {"line":1990,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":1992,"op":"itemPopUp","side":"far","item":472}
+{"line":1992,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":1992,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1992,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1992,"op":"hp","side":"far","hp":175}
-{"line":1993,"op":"itemPopUp","side":"near","item":472}
+{"line":1993,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":1993,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1993,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1993,"op":"hp","side":"near","hp":130}
@@ -2801,11 +2801,11 @@
 {"line":2002,"op":"hp","side":"far","hp":155}
 {"line":2003,"op":"hp","side":"near","hp":113}
 {"line":2003,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2005,"op":"itemPopUp","side":"far","item":472}
+{"line":2005,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2005,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2005,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2005,"op":"hp","side":"far","hp":171}
-{"line":2006,"op":"itemPopUp","side":"near","item":472}
+{"line":2006,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2006,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2006,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2006,"op":"hp","side":"near","hp":125}
@@ -2822,11 +2822,11 @@
 {"line":2015,"op":"hp","side":"far","hp":152}
 {"line":2016,"op":"hp","side":"near","hp":108}
 {"line":2016,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2018,"op":"itemPopUp","side":"far","item":472}
+{"line":2018,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2018,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2018,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2018,"op":"hp","side":"far","hp":168}
-{"line":2019,"op":"itemPopUp","side":"near","item":472}
+{"line":2019,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2019,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2019,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2019,"op":"hp","side":"near","hp":120}
@@ -2844,11 +2844,11 @@
 {"line":2029,"op":"print","text":"A critical hit!"}
 {"line":2030,"op":"hp","side":"near","hp":99}
 {"line":2030,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2032,"op":"itemPopUp","side":"far","item":472}
+{"line":2032,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2032,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2032,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2032,"op":"hp","side":"far","hp":148}
-{"line":2033,"op":"itemPopUp","side":"near","item":472}
+{"line":2033,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2033,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2033,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2033,"op":"hp","side":"near","hp":111}
@@ -2865,11 +2865,11 @@
 {"line":2042,"op":"hp","side":"far","hp":129}
 {"line":2043,"op":"hp","side":"near","hp":95}
 {"line":2043,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2045,"op":"itemPopUp","side":"far","item":472}
+{"line":2045,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2045,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2045,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2045,"op":"hp","side":"far","hp":145}
-{"line":2046,"op":"itemPopUp","side":"near","item":472}
+{"line":2046,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2046,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2046,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2046,"op":"hp","side":"near","hp":107}
@@ -2886,11 +2886,11 @@
 {"line":2055,"op":"hp","side":"far","hp":126}
 {"line":2056,"op":"hp","side":"near","hp":91}
 {"line":2056,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2058,"op":"itemPopUp","side":"far","item":472}
+{"line":2058,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2058,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2058,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2058,"op":"hp","side":"far","hp":142}
-{"line":2059,"op":"itemPopUp","side":"near","item":472}
+{"line":2059,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2059,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2059,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2059,"op":"hp","side":"near","hp":103}
@@ -2907,11 +2907,11 @@
 {"line":2068,"op":"hp","side":"far","hp":123}
 {"line":2069,"op":"hp","side":"near","hp":87}
 {"line":2069,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2071,"op":"itemPopUp","side":"far","item":472}
+{"line":2071,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2071,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2071,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2071,"op":"hp","side":"far","hp":139}
-{"line":2072,"op":"itemPopUp","side":"near","item":472}
+{"line":2072,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2072,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2072,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2072,"op":"hp","side":"near","hp":99}
@@ -2928,11 +2928,11 @@
 {"line":2081,"op":"hp","side":"far","hp":119}
 {"line":2082,"op":"hp","side":"near","hp":83}
 {"line":2082,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2084,"op":"itemPopUp","side":"far","item":472}
+{"line":2084,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2084,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2084,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2084,"op":"hp","side":"far","hp":135}
-{"line":2085,"op":"itemPopUp","side":"near","item":472}
+{"line":2085,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2085,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2085,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2085,"op":"hp","side":"near","hp":95}
@@ -2950,11 +2950,11 @@
 {"line":2095,"op":"hp","side":"far","hp":114}
 {"line":2096,"op":"hp","side":"near","hp":66}
 {"line":2096,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2098,"op":"itemPopUp","side":"far","item":472}
+{"line":2098,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2098,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2098,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2098,"op":"hp","side":"far","hp":130}
-{"line":2099,"op":"itemPopUp","side":"near","item":472}
+{"line":2099,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2099,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2099,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2099,"op":"hp","side":"near","hp":78}
@@ -2972,11 +2972,11 @@
 {"line":2109,"op":"print","text":"A critical hit!"}
 {"line":2110,"op":"hp","side":"near","hp":58}
 {"line":2110,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2112,"op":"itemPopUp","side":"far","item":472}
+{"line":2112,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2112,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2112,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2112,"op":"hp","side":"far","hp":110}
-{"line":2113,"op":"itemPopUp","side":"near","item":472}
+{"line":2113,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2113,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2113,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2113,"op":"hp","side":"near","hp":70}
@@ -2993,11 +2993,11 @@
 {"line":2122,"op":"hp","side":"far","hp":91}
 {"line":2123,"op":"hp","side":"near","hp":53}
 {"line":2123,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2125,"op":"itemPopUp","side":"far","item":472}
+{"line":2125,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2125,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2125,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2125,"op":"hp","side":"far","hp":107}
-{"line":2126,"op":"itemPopUp","side":"near","item":472}
+{"line":2126,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2126,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2126,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2126,"op":"hp","side":"near","hp":65}
@@ -3014,11 +3014,11 @@
 {"line":2135,"op":"hp","side":"far","hp":89}
 {"line":2136,"op":"hp","side":"near","hp":49}
 {"line":2136,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2138,"op":"itemPopUp","side":"far","item":472}
+{"line":2138,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2138,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2138,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2138,"op":"hp","side":"far","hp":105}
-{"line":2139,"op":"itemPopUp","side":"near","item":472}
+{"line":2139,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2139,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2139,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2139,"op":"hp","side":"near","hp":61}
@@ -3035,11 +3035,11 @@
 {"line":2148,"op":"hp","side":"far","hp":87}
 {"line":2149,"op":"hp","side":"near","hp":45}
 {"line":2149,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2151,"op":"itemPopUp","side":"far","item":472}
+{"line":2151,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2151,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2151,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2151,"op":"hp","side":"far","hp":103}
-{"line":2152,"op":"itemPopUp","side":"near","item":472}
+{"line":2152,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2152,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2152,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2152,"op":"hp","side":"near","hp":57}
@@ -3056,11 +3056,11 @@
 {"line":2161,"op":"hp","side":"far","hp":83}
 {"line":2162,"op":"hp","side":"near","hp":40}
 {"line":2162,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2164,"op":"itemPopUp","side":"far","item":472}
+{"line":2164,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2164,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2164,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2164,"op":"hp","side":"far","hp":99}
-{"line":2165,"op":"itemPopUp","side":"near","item":472}
+{"line":2165,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2165,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2165,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2165,"op":"hp","side":"near","hp":52}
@@ -3078,11 +3078,11 @@
 {"line":2175,"op":"print","text":"A critical hit!"}
 {"line":2176,"op":"hp","side":"near","hp":31}
 {"line":2176,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2178,"op":"itemPopUp","side":"far","item":472}
+{"line":2178,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2178,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2178,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2178,"op":"hp","side":"far","hp":77}
-{"line":2179,"op":"itemPopUp","side":"near","item":472}
+{"line":2179,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2179,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2179,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2179,"op":"hp","side":"near","hp":43}
@@ -3099,11 +3099,11 @@
 {"line":2188,"op":"hp","side":"far","hp":58}
 {"line":2189,"op":"hp","side":"near","hp":27}
 {"line":2189,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2191,"op":"itemPopUp","side":"far","item":472}
+{"line":2191,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2191,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2191,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2191,"op":"hp","side":"far","hp":74}
-{"line":2192,"op":"itemPopUp","side":"near","item":472}
+{"line":2192,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2192,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2192,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2192,"op":"hp","side":"near","hp":39}
@@ -3121,11 +3121,11 @@
 {"line":2202,"op":"print","text":"A critical hit!"}
 {"line":2203,"op":"hp","side":"near","hp":18}
 {"line":2203,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2205,"op":"itemPopUp","side":"far","item":472}
+{"line":2205,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2205,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2205,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2205,"op":"hp","side":"far","hp":53}
-{"line":2206,"op":"itemPopUp","side":"near","item":472}
+{"line":2206,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2206,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2206,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2206,"op":"hp","side":"near","hp":30}
@@ -3142,11 +3142,11 @@
 {"line":2215,"op":"hp","side":"far","hp":36}
 {"line":2216,"op":"hp","side":"near","hp":16}
 {"line":2216,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2218,"op":"itemPopUp","side":"far","item":472}
+{"line":2218,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2218,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2218,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2218,"op":"hp","side":"far","hp":52}
-{"line":2219,"op":"itemPopUp","side":"near","item":472}
+{"line":2219,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2219,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2219,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2219,"op":"hp","side":"near","hp":28}
@@ -3163,11 +3163,11 @@
 {"line":2228,"op":"hp","side":"far","hp":34}
 {"line":2229,"op":"hp","side":"near","hp":13}
 {"line":2229,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2231,"op":"itemPopUp","side":"far","item":472}
+{"line":2231,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2231,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2231,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2231,"op":"hp","side":"far","hp":50}
-{"line":2232,"op":"itemPopUp","side":"near","item":472}
+{"line":2232,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2232,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2232,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2232,"op":"hp","side":"near","hp":25}
@@ -3184,11 +3184,11 @@
 {"line":2242,"op":"hp","side":"far","hp":29}
 {"line":2243,"op":"hp","side":"near","hp":9}
 {"line":2243,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2245,"op":"itemPopUp","side":"far","item":472}
+{"line":2245,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2245,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2245,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2245,"op":"hp","side":"far","hp":45}
-{"line":2246,"op":"itemPopUp","side":"near","item":472}
+{"line":2246,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2246,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2246,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2246,"op":"hp","side":"near","hp":21}
@@ -3205,11 +3205,11 @@
 {"line":2255,"op":"hp","side":"far","hp":25}
 {"line":2256,"op":"hp","side":"near","hp":4}
 {"line":2256,"op":"print","text":"Shuckle was damaged by the recoil!"}
-{"line":2258,"op":"itemPopUp","side":"far","item":472}
+{"line":2258,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":2258,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":2258,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":2258,"op":"hp","side":"far","hp":41}
-{"line":2259,"op":"itemPopUp","side":"near","item":472}
+{"line":2259,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":2259,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":2259,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":2259,"op":"hp","side":"near","hp":16}

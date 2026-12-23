@@ -1,4 +1,4 @@
-{"length":10332,"crc32":"a409e51c","background":"drake","trainers":{"near":{"name":"Setsu","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"badcluelesswashed","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1056,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Deoxys"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"},{"species":1417,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ogerpon"},{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":980,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Weezing"}],"far":[{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":1396,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Ting-Lu"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Gholdengo"},{"species":1380,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Slither Wing"},{"species":1406,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Walking Wake"},{"species":1434,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Pecharunt"}]}}
+{"length":10338,"crc32":"1f915b63","background":"drake","trainers":{"near":{"name":"Setsu","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"badcluelesswashed","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":1056,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Deoxys"},{"species":1100,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tornadus"},{"species":1417,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Ogerpon"},{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":485,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Heatran"},{"species":980,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Weezing"}],"far":[{"species":472,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gliscor"},{"species":1396,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Ting-Lu"},{"species":1393,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Gholdengo"},{"species":1380,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Slither Wing"},{"species":1406,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Walking Wake"},{"species":1434,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Pecharunt"}]}}
 {"line":39,"op":"intro"}
 {"line":39,"op":"print","text":"You are challenged by badcluelesswashed!"}
 {"line":41,"op":"print","text":"badcluelesswashed sent out Ting-Lu!"}
@@ -52,7 +52,7 @@
 {"line":79,"op":"withdraw","side":"far"}
 {"line":79,"op":"print","text":"badcluelesswashed sent out Walking Wake!"}
 {"line":79,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
-{"line":81,"op":"itemPopUp","side":"near","item":472}
+{"line":81,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":81,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":81,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":81,"op":"hp","side":"near","hp":94}
@@ -81,7 +81,7 @@
 {"line":102,"op":"print","text":"It's not very effective…"}
 {"line":103,"op":"stat","side":"far","stat":"spa","stages":-2,"arrows":"one"}
 {"line":103,"op":"print","text":"The opposing Walking Wake's Sp. Atk harshly fell!"}
-{"line":105,"op":"itemPopUp","side":"near","item":472}
+{"line":105,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":105,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":105,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":105,"op":"hp","side":"near","hp":63}
@@ -176,7 +176,7 @@
 {"line":180,"op":"move","user":"far","target":"near","move":247,"animTurn":0}
 {"line":181,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":181,"op":"hp","side":"near","hp":17}
-{"line":183,"op":"itemPopUp","side":"near","item":472}
+{"line":183,"op":"itemPopUp","side":"near","item":472,"flush":true}
 {"line":183,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":183,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":183,"op":"hp","side":"near","hp":23}
@@ -247,7 +247,7 @@
 {"line":244,"op":"hp","side":"far","hp":74}
 {"line":245,"op":"hp","side":"near","hp":65}
 {"line":245,"op":"print","text":"Tornadus was hurt by the Life Orb!"}
-{"line":247,"op":"itemPopUp","side":"far","item":472}
+{"line":247,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":247,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":247,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":247,"op":"hp","side":"far","hp":80}
@@ -262,7 +262,7 @@
 {"line":256,"op":"print","text":"The opposing Ting-Lu used Stealth Rock!"}
 {"line":256,"op":"move","user":"far","target":"near","move":446,"animTurn":0}
 {"line":257,"op":"print","text":"Pointed stones float in the air on your side!"}
-{"line":259,"op":"itemPopUp","side":"far","item":472}
+{"line":259,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":259,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":259,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":259,"op":"hp","side":"far","hp":45}
@@ -277,7 +277,7 @@
 {"line":268,"op":"print","text":"The opposing Ting-Lu used Spikes!"}
 {"line":268,"op":"move","user":"far","target":"near","move":191,"animTurn":0}
 {"line":269,"op":"print","text":"Spikes were scattered on the ground all around your side!"}
-{"line":271,"op":"itemPopUp","side":"far","item":472}
+{"line":271,"op":"itemPopUp","side":"far","item":472,"flush":true}
 {"line":271,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":271,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":271,"op":"hp","side":"far","hp":13}

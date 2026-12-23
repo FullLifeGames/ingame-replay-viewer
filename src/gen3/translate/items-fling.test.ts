@@ -54,7 +54,7 @@ describe('Red Card', () => {
   it('shows its pop-up and plays its animation before its line', () => {
     expect(sceneOf('|-enditem|p2a: Tyranitar|Red Card|[of] p1a: Dugtrio')).toEqual({
       scene: [
-        { op: 'itemPopUp', side: 'far', item: itemOf('Red Card').number },
+        { op: 'itemPopUp', side: 'far', item: itemOf('Red Card').number, flush: true },
         { op: 'anim', side: 'far', anim: 'heldItemEffect' },
         'The opposing Tyranitar held up its Red Card against Dugtrio!',
         { op: 'item', side: 'far', slot: 0, item: 0 },

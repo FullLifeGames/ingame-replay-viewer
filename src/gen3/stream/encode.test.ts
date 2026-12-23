@@ -32,9 +32,9 @@ const u16 = (bytes: Uint8Array, at: number) => (bytes[at] ?? 0) | ((bytes[at + 1
 const u32 = (bytes: Uint8Array, at: number) => u16(bytes, at) + u16(bytes, at + 2) * 0x10000
 
 describe('encodeStream', () => {
-  it('starts a stream of END alone with version 15 and header size 20 (F1)', () => {
+  it('starts a stream of END alone with version 16 and header size 20 (F1)', () => {
     const bytes = encodeStream(streamOf([END]))
-    expect([...bytes.subarray(0, 4)]).toEqual([0x0f, 0x00, 0x14, 0x00])
+    expect([...bytes.subarray(0, 4)]).toEqual([0x10, 0x00, 0x14, 0x00])
     expect([bytes[4], bytes[5], bytes[6], bytes[7]]).toEqual([24, 24, 0, 0])
     expect([u32(bytes, 8), u32(bytes, 12)]).toEqual([STREAM.tablesEnd, 3])
     expect([...bytes.subarray(STREAM.tablesEnd)]).toEqual([0x00, 0x01, 0x00])
@@ -217,8 +217,8 @@ describe('encodeInstruction', () => {
   })
 
   it('encodes the ops of version 2: ITEM_POPUP, TRAP_TURN, FLUSH_TEXT_BOX, ANIM SIMPLE_HEAL', () => {
-    const popUp: Instruction = { op: 'itemPopUp', side: 'far', item: 0x0123 }
-    expect(encodeInstruction(popUp)).toEqual([0x12, 3, 1, 0x23, 0x01])
+    const popUp: Instruction = { op: 'itemPopUp', side: 'far', item: 0x0123, flush: true }
+    expect(encodeInstruction(popUp)).toEqual([0x12, 4, 1, 0x23, 0x01, 1])
     const trap: Instruction = { op: 'trapTurn', side: 'near', move: 83 }
     expect(encodeInstruction(trap)).toEqual([0x13, 3, 0, 83, 0])
     expect(encodeInstruction({ op: 'flushTextBox' })).toEqual([0x14, 0])
@@ -287,9 +287,14 @@ describe('encodeInstruction', () => {
   })
 
   it('takes the last item and move of the expansion and refuses the next', () => {
-    const item = (number: number): Instruction => ({ op: 'itemPopUp', side: 'near', item: number })
+    const item = (number: number): Instruction => ({
+      op: 'itemPopUp',
+      side: 'near',
+      item: number,
+      flush: true,
+    })
     const move = (number: number): Instruction => ({ op: 'trapTurn', side: 'far', move: number })
-    expect(encodeInstruction(item(counts.ITEMS_COUNT - 1))).toHaveLength(5)
+    expect(encodeInstruction(item(counts.ITEMS_COUNT - 1))).toHaveLength(6)
     expect(encodeInstruction(move(counts.MOVES_COUNT_ALL - 1))).toHaveLength(5)
     expect(() => encodeInstruction(item(counts.ITEMS_COUNT))).toThrow(Gen3Error)
     expect(() => encodeInstruction(move(counts.MOVES_COUNT_ALL))).toThrow(Gen3Error)
@@ -308,7 +313,8 @@ describe('encodeInstruction', () => {
       { op: 'move', user: 'near', target: 'far', move: 1, animTurn: 0x100 },
       { op: 'move', user: 'near', target: 'far', move: 1, animTurn: -1 },
       { op: 'item', side: 'far', slot: 0, item: 'Leftovers' as unknown as number },
-      { op: 'itemPopUp', side: 'far', item: 1.5 },
+      { op: 'itemPopUp', side: 'far', item: 1.5, flush: true },
+      { op: 'itemPopUp', side: 'far', item: 1, flush: 1 as unknown as boolean },
       { op: 'trapTurn', side: 'top' as 'near', move: 83 },
       { op: 'anim', side: 'near', anim: 'simpleHeal2' as 'simpleHeal' },
     ]
