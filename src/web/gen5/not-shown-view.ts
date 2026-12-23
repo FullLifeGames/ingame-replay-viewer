@@ -1,39 +1,12 @@
 // What stands beside the game on the Gen 5 page (#111): `#beside` with the panel (#220), the end
-// line, the heading, the counts and the rows of what Black 2 does not show (not-shown.ts). The rows
-// come from other people's replays, so the view writes them as text, never as markup, and keeps
-// each log line's first field in a span that stays on one line, as the Gen 3 page does (#90). The
-// rows that hold nothing to show stand in a closed `<details>` under the rows (#204).
-import type { RowParts } from '../not-shown-list.ts'
-import type { NotShownApart, NotShownList } from './not-shown.ts'
+// line and the list of what Black 2 does not show (not-shown.ts), which the pages' own view writes
+// (src/web/not-shown-view.ts, #229).
+import type { NotShownList } from '../not-shown-parts.ts'
+import { showList } from '../not-shown-view.ts'
 import type { PanelLines } from './panel.ts'
 
 function find(selector: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(selector)
-}
-
-function rowItem({ head, kind, rest }: RowParts): HTMLLIElement {
-  const item = document.createElement('li')
-  const span = Object.assign(document.createElement('span'), {
-    className: 'log-kind',
-    textContent: kind,
-  })
-  item.append(head, ...(kind === '' ? [] : [span]), rest)
-  return item
-}
-
-const itemOf = (textContent: string): HTMLLIElement =>
-  Object.assign(document.createElement('li'), { textContent })
-
-/** Writes the closed part for `apart`, or hides it when the log has no such line. */
-function showApart(apart: NotShownApart | undefined): void {
-  const details = find('#not-shown-apart')
-  if (!(details instanceof HTMLDetailsElement)) return
-  details.open = false
-  details.hidden = apart === undefined
-  if (apart === undefined) return
-  find('#not-shown-apart-summary')?.replaceChildren(apart.summary)
-  find('#not-shown-apart-counts')?.replaceChildren(...apart.counts.map(itemOf))
-  find('#not-shown-apart-rows')?.replaceChildren(...apart.rows.map(rowItem))
 }
 
 /** Writes the panel's three lines, or empties and hides it. */
@@ -52,11 +25,7 @@ export function showNotShown(list: NotShownList | undefined): void {
   const beside = find('#beside')
   if (beside) beside.hidden = list === undefined
   if (list === undefined) return
-  const heading = find('#not-shown')
-  if (heading) heading.textContent = list.heading
-  find('#not-shown-counts')?.replaceChildren(...list.counts.map(itemOf))
-  find('#not-shown-rows')?.replaceChildren(...list.rows.map(rowItem))
-  showApart(list.apart)
+  showList(list)
   showEnd('')
 }
 

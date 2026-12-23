@@ -17,7 +17,6 @@ import {
   TARGET,
   world,
 } from './session-testing'
-import { notShownCounts } from './not-shown-list'
 import { notShown, streamOfReplay } from './stream'
 
 describe('a session on a fresh page', () => {
@@ -77,7 +76,6 @@ describe('the full flow', () => {
       streamBytes: stream.bytes.length,
       instructions: stream.instructions.length,
       rows,
-      counts: notShownCounts(rows),
       players,
       near: 'p1',
       lastTurn: 28,
