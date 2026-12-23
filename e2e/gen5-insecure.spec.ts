@@ -2,9 +2,9 @@
 // secure context and with it no SharedArrayBuffer (#185): the page offers no thread core, and a
 // switch to it in the address runs the plain core with a sentence. Without the dump and without
 // the emulator: the header is our own (zeros with the game's public code) and EmulatorJS's loader
-// is blocked, so no game starts; one test answers it with a stand-in and jumps to a turn (#223).
-// Vite's dev server refuses the host name, so the built page serves it; it needs the pinned sources
-// of the licences page.
+// is blocked, so no game starts; one test answers it with a stand-in and covers the way to a turn
+// (#223). Vite's dev server refuses the host name, so the built page serves it; it needs the pinned
+// sources of the licences page.
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 

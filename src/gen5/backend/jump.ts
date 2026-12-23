@@ -125,9 +125,9 @@ function packed(commands: readonly ServerCommand[], numbers: ReplayNumbers): Gen
 }
 
 /**
- * The jump from the state at turn 1's start to the start of a turn of `replay`. Turn 1 has no catch-up. A printed page falls away whole: a skip
- * formats no line, so the page would never come up. Throws by name on a turn past the last one and
- * on a command with no rule.
+ * The jump from the state at turn 1's start to the start of a turn of `replay`. Turn 1 has no
+ * catch-up. A printed page falls away whole: a skip formats no line, so the page would never come
+ * up. Throws by name on a turn past the last one and on a command with no rule.
  */
 export function jumpTo(
   replay: Pick<Gen5Replay, 'blocks'> & StartedReplay,

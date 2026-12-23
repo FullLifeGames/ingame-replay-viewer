@@ -76,11 +76,12 @@
         width: min(512px, 100%);
       }
       #game {
+        position: relative;
         width: 100%;
         aspect-ratio: 2 / 3;
       }
       /* Over the game while a jump is on its way (#223): the picture at the press, or black with
-         words in the middle. */
+         words in the middle. The page moves it into #game, under EmulatorJS's own menu. */
       #cover {
         position: absolute;
         inset: 0;

@@ -6,7 +6,12 @@ import type { Page } from '@playwright/test'
 
 import { GAME_CODE_OFFSET, HEADER_SIZE } from '../src/gen5/nds-header.ts'
 
-const LOADER = 'window.EJS_emulator = { pause() {}, on() {} }\nwindow.EJS_onGameStart()\n'
+/** Like EmulatorJS, it empties its element at the start. */
+const LOADER = [
+  "document.querySelector('#game').replaceChildren()",
+  'window.EJS_emulator = { pause() {}, on() {} }',
+  'window.EJS_onGameStart()',
+].join('\n')
 
 /** A header of our own: the game's public code at its place, zeros elsewhere. */
 export function header(): Buffer {

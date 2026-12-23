@@ -15,6 +15,7 @@ export interface CoverViewParts {
 export function coverView({ emulator, picture, capped }: CoverViewParts): CoverPage {
   const over = document.querySelector<HTMLElement>('#cover')
   const said = document.querySelector<HTMLElement>('#cover-words')
+  const game = document.querySelector<HTMLElement>('#game')
   const sound = gameSound(emulator)
   let url: string | undefined
   const clear = () => {
@@ -27,6 +28,9 @@ export function coverView({ emulator, picture, capped }: CoverViewParts): CoverP
     picture,
     show: (png, words) => {
       if (!over) return
+      // In the game's element, which EmulatorJS asks full screen for, so the cover stays over the
+      // game there. EmulatorJS empties the element once, at its start, and no cover is drawn before.
+      if (game && over.parentElement !== game) game.append(over)
       clear()
       if (png !== undefined) {
         url = URL.createObjectURL(new Blob([new Uint8Array(png)], { type: 'image/png' }))

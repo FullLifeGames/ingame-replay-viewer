@@ -122,6 +122,11 @@ test("covers the game on the way to a link's turn, and takes a newer one", async
   await expect(status(page)).toHaveText(/^Running Gen 5 OU: .+ from turn 12\.$/)
   // The core gives no picture, so the cover is plain and says where the game goes.
   await expect(page.locator('#cover')).toBeVisible()
+  // Full screen shows EmulatorJS's element alone, so the cover lies in it and fills it.
+  await expect(page.locator('#game > #cover')).toBeVisible()
+  expect(await page.locator('#cover').boundingBox()).toEqual(
+    await page.locator('#game').boundingBox(),
+  )
   await expect(page.locator('#cover-words')).toHaveText('Going to turn 12')
   await expect(page.locator('#panel-turn')).toHaveText('Going to turn 12')
   await expect(field(page)).toHaveValue('')
