@@ -6,6 +6,7 @@
 // the state kept at the park, in sight. A turn past the end gets a line and changes nothing.
 import type { ReplayProgress, RunPlan, RunReport } from '../../gen5/hook.ts'
 import { jumpRun } from '../../gen5/jump-run.ts'
+import { goingText } from '../turn-lines.ts'
 import { pastEnd } from '../turn-row.ts'
 import type { Cover } from './cover.ts'
 import { blockIndex, type Loaded } from './replay-play.ts'
@@ -104,7 +105,7 @@ export class TurnJumps {
       this.host.update({ going: undefined })
       return
     }
-    void this.host.cover.draw()
+    void this.host.cover.draw(goingText(turn))
     this.host.update({ going: turn })
     this.host.say(goingLine(loaded.choice.label, turn))
     if (phase === 'play' && this.host.runStatus() === 'queued') this.host.shorten()
@@ -148,7 +149,7 @@ export class TurnJumps {
     this.host.unend()
     this.host.update({ going: turn })
     this.host.say(goingLine(loaded.choice.label, turn))
-    if (covered) await this.host.cover.draw()
+    if (covered) await this.host.cover.draw(goingText(turn))
     if (press !== this.presses) return
     try {
       this.queue(turn, loaded, place)

@@ -14,6 +14,7 @@ export interface CoverViewParts {
 
 export function coverView({ emulator, picture, capped }: CoverViewParts): CoverPage {
   const over = document.querySelector<HTMLElement>('#cover')
+  const said = document.querySelector<HTMLElement>('#cover-words')
   const sound = gameSound(emulator)
   let url: string | undefined
   const clear = () => {
@@ -22,14 +23,16 @@ export function coverView({ emulator, picture, capped }: CoverViewParts): CoverP
     if (over) over.style.backgroundImage = ''
   }
   return {
+    runs: () => emulator() !== undefined,
     picture,
-    show: (png) => {
+    show: (png, words) => {
       if (!over) return
       clear()
       if (png !== undefined) {
         url = URL.createObjectURL(new Blob([new Uint8Array(png)], { type: 'image/png' }))
         over.style.backgroundImage = `url("${url}")`
       }
+      if (said) said.textContent = png === undefined ? words : ''
       over.hidden = false
     },
     hide: () => {

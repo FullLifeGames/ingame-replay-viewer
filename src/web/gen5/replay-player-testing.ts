@@ -59,14 +59,16 @@ export const MARKS = [
 ].map((mark) => ({ ...mark, pageFrame: mark.frame, wallMs: 0, stateBytes: 0, values: '' }))
 
 /** A cover that lies over the game at once and notes what it did. */
-const fakeCover = (did: string[]): PlayerDeps['cover'] => ({
-  draw: () => {
+const fakeCover = (did: string[], words: string[]): PlayerDeps['cover'] => ({
+  draw: (said) => {
     did.push('draw')
+    words.push(said)
     return Promise.resolve()
   },
   lift: () => {
     did.push('lift')
   },
+  started: () => undefined,
 })
 
 /** A hook that keeps the plans queued and lets a spec end the run in hand. */
@@ -77,6 +79,7 @@ export function setup(more: Partial<PlayerDeps> = {}) {
   const listeners: ((report: RunReport) => void)[] = []
   const markListeners: ((name: string) => void)[] = []
   const covered: string[] = []
+  const coverWords: string[] = []
   const endLines: string[] = []
   const ticks: { tick?: () => void; stopped: boolean } = { stopped: false }
   const deps: PlayerDeps = {
@@ -94,7 +97,7 @@ export function setup(more: Partial<PlayerDeps> = {}) {
       },
     },
     client: () => CLIENT,
-    cover: fakeCover(covered),
+    cover: fakeCover(covered, coverWords),
     ended: (line) => {
       endLines.push(line)
     },
@@ -121,7 +124,7 @@ export function setup(more: Partial<PlayerDeps> = {}) {
   const reach = (name: string) => {
     for (const listener of markListeners) listener(name)
   }
-  return { player, plans, said, report, end, ticks, reach, covered, endLines }
+  return { player, plans, said, report, end, ticks, reach, covered, coverWords, endLines }
 }
 
 /** The page after the entry ended at the action menu, with the play queued. */

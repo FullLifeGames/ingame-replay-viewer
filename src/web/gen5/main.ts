@@ -91,19 +91,21 @@ const writePanel = () => {
 }
 const turns = turnsView(() => player, say)
 
+const overGame = cover(
+  coverView({
+    // Before the game runs EmulatorJS has no calls to take.
+    emulator: () => (started ? window.EJS_emulator : undefined),
+    picture: frames.picture,
+    capped: () => pacing.capped,
+  }),
+)
+
 const player = replayPlayer({
   hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onMark: frames.onMark },
   read32: (address) => ram.ram().read32(address),
   client: (numbers, style) =>
     nearClientAt(ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE), numbers, style),
-  cover: cover(
-    coverView({
-      // Before the game runs EmulatorJS has no calls to take.
-      emulator: () => (started ? window.EJS_emulator : undefined),
-      picture: frames.picture,
-      capped: () => pacing.capped,
-    }),
-  ),
+  cover: overGame,
   say,
   buildFiles,
   moved: (progress) => {
@@ -133,7 +135,13 @@ const controls = replayControls({
 const emulator = emulatorStart(settings, () => {
   started = true
   // Live play's own line stays (#185).
-  if (live === undefined) say(`Black 2 is running on the ${window.gen5.core()} core.`)
+  if (live === undefined) {
+    say(`Black 2 is running on the ${window.gen5.core()} core.`)
+    // After the start's own line, so that a turn past the end is said and stays (#223). The turn
+    // in the field and a cover asked for while the game loaded come only now.
+    turns.started()
+    overGame.started()
+  }
   const box = document.querySelector<HTMLInputElement>('#uncapped')
   if (box) box.disabled = false
   watchSpeed(window.gen5.frames, (latest, line) => {
@@ -214,7 +222,6 @@ async function startReplay(file: File, { header, bytes }: Dump): Promise<boolean
   facts = await readFacts(file, header, bytes)
   say(`Found ${header.title} (${header.gameCode}). Starting the emulator.`)
   emulator.start(file)
-  if (replay) turns.started()
   return true
 }
 

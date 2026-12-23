@@ -7,6 +7,7 @@ import { AT_TURN } from '../../gen5/jump-run'
 import run from '../../gen5/jump-run.ts?raw'
 import { HP_BEFORE } from '../../gen5/replay-plan'
 import kept from './kept-state.ts?raw'
+import { goingText } from '../turn-lines'
 import { BLOCKS, CHOICE, LABEL, LOADED, MARKS, playing, setup } from './replay-player-testing'
 import load from './state-load.ts?raw'
 import { endLine, goingLine, jumpFailedLine, noJumpLine, playingLine } from './replay-words'
@@ -57,6 +58,7 @@ describe('a jump to a turn', () => {
     const plan = page.plans.at(-1)
     expect(plan?.from).toBe(HP_BEFORE)
     expect(page.covered).toEqual(['draw'])
+    expect(page.coverWords).toEqual([goingText(8)])
     expect(firstAfter(plan)).toMatchObject({ name: LOADED.replay.blocks[blockOf(8)]?.name })
     expect(page.player.progress()).toMatchObject({ phase: 'play', going: 8, turn: 8 })
     expect(page.said.at(-1)).toBe(goingLine(LABEL, 8))

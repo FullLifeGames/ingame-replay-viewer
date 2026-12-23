@@ -79,13 +79,19 @@
         width: 100%;
         aspect-ratio: 2 / 3;
       }
-      /* Over the game while a jump is on its way (#223): the picture at the press, or black. */
+      /* Over the game while a jump is on its way (#223): the picture at the press, or black with
+         words in the middle. */
       #cover {
         position: absolute;
         inset: 0;
         z-index: 5;
         background: black center / contain no-repeat;
         pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
       }
       #cover[hidden] {
         display: none;
@@ -257,7 +263,7 @@
     <div id="stage">
       <div id="screen">
         <div id="game"></div>
-        <div id="cover" hidden></div>
+        <div id="cover" hidden><p id="cover-words" aria-hidden="true"></p></div>
       </div>
       <section id="beside" hidden>
         <div id="panel">
