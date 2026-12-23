@@ -27,12 +27,12 @@ const REASONS: readonly PlaceReason[] = [
   'twice',
 ]
 
-// Scene: Black 2 prints a line of ours in its text box; a character the font lacks would print as
-// a fallback.
 /** The player's part of every stop, before its reason. */
 const STOP =
   'Black 2 stopped following this battle. Your picks here no longer reach Showdown. Finish it in your Showdown tab.'
 
+// Scene: Black 2 prints a line of ours in its text box; a character the font lacks would print as
+// a fallback.
 describe('the lines Black 2 prints', () => {
   it('give every reason a line in the font', () => {
     const { chars } = REPLAY_NUMBERS.font

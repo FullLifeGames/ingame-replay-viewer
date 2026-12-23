@@ -339,8 +339,8 @@ describe('the unpacker script', () => {
   }, 60_000)
 
   it('is the script the page names for extract7z.js through window.EJS_paths', () => {
-    const main = readFileSync(`${GEN5_PATHS.page}/main.ts`, 'utf8')
-    expect(main).toContain('window.EJS_paths = emulatorPaths()')
-    expect(main.indexOf('window.EJS_paths')).toBeLessThan(main.indexOf('loader.js'))
+    const start = readFileSync(`${GEN5_PATHS.page}/emulator-start.ts`, 'utf8')
+    expect(start).toContain('window.EJS_paths = emulatorPaths()')
+    expect(start.indexOf('window.EJS_paths')).toBeLessThan(start.indexOf('loader.js'))
   })
 })
