@@ -44,9 +44,12 @@ import type { Picked } from './replay-pick.ts'
 import { replayPlayer } from './replay-player.ts'
 import { fetchSave, type SaveManager, takeSave, wrapGameManager } from './save-load.ts'
 import { calibrate, calibrationLine, type Rates, watchSpeed } from './speed.ts'
+import type { StateGame } from './state-load.ts'
 import { dumpRefusal } from './wrong-file.ts'
 
 interface GameManager extends SaveManager {
+  FS: SaveManager['FS'] & StateGame['FS']
+  functions: StateGame['functions']
   getFrameNum(): number
   screenshot(): Promise<Uint8Array>
   getCoreOptions(): string
@@ -55,7 +58,6 @@ interface GameManager extends SaveManager {
   toggleFastForward(active: number): void
   setVSync(enabled: number): void
   getState(): Uint8Array
-  loadState(state: Uint8Array): void
   Module: { HEAPU8: Uint8Array }
 }
 

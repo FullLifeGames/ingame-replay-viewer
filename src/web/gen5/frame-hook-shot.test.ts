@@ -22,9 +22,8 @@ class SlowShots implements FrameGame {
   getState(): Uint8Array {
     return new Uint8Array()
   }
-  loadState(): void {
-    return undefined
-  }
+  readonly FS = { writeFile: () => undefined, unlink: () => undefined }
+  readonly functions = { loadState: () => undefined }
   screenshot(): Promise<Uint8Array> {
     this.calls += 1
     const call = this.calls

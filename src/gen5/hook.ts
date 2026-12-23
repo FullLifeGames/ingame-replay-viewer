@@ -33,6 +33,12 @@ export interface RunPlan {
   state?: string
   /** The SHA-256 of main RAM saved with the state, to check the load. */
   stateSha?: string | undefined
+  /** The mark whose kept state the run starts from (`keepMarks`), in place of `state`. The page
+   * holds its bytes, its main RAM and its frame, and checks the load against them. */
+  from?: string
+  /** The marks whose state the page keeps in memory for a later run `from` them, with a copy of
+   * main RAM. Such a mark's state is what stands there before the frame's writes. */
+  keepMarks?: string[]
   startFrame: number
   /** The emulated frame the run starts at: the hook holds it until then, and fails it when the
    * first frame it sees is a later one. Without it the run starts at the next frame. */
