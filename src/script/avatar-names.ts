@@ -2,8 +2,7 @@
 // game backend hands it the names of its game and lists none itself: an avatar finds the name it
 // spells, whole or by a tail of the name's words, and a key that two names share finds none.
 // Which of a player's avatars counts (#161) is the same for each game too.
-import { Sprites } from '@pkmn/img'
-
+import numbers from './avatar-numbers.json' with { type: 'json' }
 import type { ScriptEvent } from './events'
 import type { Side } from './types'
 
@@ -65,17 +64,16 @@ export function nameIndex<T>(
   }
 }
 
+const NUMBERS: Readonly<Record<string, string>> = numbers
+
 /**
- * The name Showdown's client gives an avatar that is a number: `266` is `nate`. The library builds
- * a picture's address and fetches nothing; the name is its last part. A number it does not know
- * and a custom picture's (`1001` and its like) stand in the address themselves, so they come back
- * as they are and find nothing. Anything but digits stays too: a word is a name already, `#…` is
- * custom (#20).
+ * The name Showdown's client gives an avatar that is a number: `266` is `nate`, from the table that
+ * scripts/avatar-numbers.ts writes out of the library (#232). A number without a name and a custom
+ * picture's (`1001` and its like) come back as they are and find nothing. So does anything but a
+ * number: a word is a name already, `#…` is custom (#20).
  */
 export function avatarName(avatar: string): string {
-  if (!/^\d+$/.test(avatar)) return avatar
-  const address = Sprites.getAvatar(avatar)
-  return address.slice(address.lastIndexOf('/') + 1).replace(/\.png$/, '')
+  return (Object.hasOwn(NUMBERS, avatar) ? NUMBERS[avatar] : undefined) ?? avatar
 }
 
 /**
