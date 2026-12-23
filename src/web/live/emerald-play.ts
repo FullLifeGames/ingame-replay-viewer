@@ -21,6 +21,7 @@ import type { BattleScript } from '../../script/events'
 import { SENT_LINE, showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
+import { menuLines } from './emerald-menu-line'
 import { EmeraldMenus, type Menu, pickedIn } from './emerald-menus'
 import { startLive } from './emerald-start'
 import { addonLine, EMERALD, errorLine } from './emerald-words'
@@ -217,7 +218,8 @@ class EmeraldPlayer {
     if (this.standing(this.menus.count) !== undefined || request.rqid === this.handed) {
       return undefined
     }
-    const line = reopening?.log === log ? reopening.line : undefined
+    // Why a menu opens again comes before what the menu itself has to say.
+    const line = (reopening?.log === log ? reopening.line : undefined) ?? menuLines(request).before
     return nextPart(stream, this.script(), request, line)
   }
 
@@ -292,11 +294,11 @@ class EmeraldPlayer {
     } else if (mirror.state === 'ended') {
       menu.spent = true
       this.answer(menu, mirror)
-    } else this.opened(mirror.menu)
+    } else this.opened(mirror.menu, menu)
   }
 
-  private opened(menu: number): void {
-    if (this.menus.firstSight(menu)) this.say(EMERALD.playing)
+  private opened(number: number, { request }: Menu): void {
+    if (this.menus.firstSight(number)) this.say(menuLines(request).open ?? EMERALD.playing)
   }
 
   /** Hands out the answer to the player's pick, or opens the menu again and says why. */

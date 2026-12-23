@@ -57,6 +57,13 @@ export function errorLine(error: unknown, started: boolean): string {
 export const BAG_LINE = 'A Showdown battle has no Bag. Pick a move or a Pokémon.'
 export const RUN_LINE = 'To give up, forfeit in your Showdown tab.'
 
+/** The line before the menu of a recharge turn, which any move passes. */
+export const rechargeLine = (name: string) => `${name} must recharge. Any move passes this turn.`
+
+/** The status line while a menu is open that shows `shown` of the `count` moves of `name`. */
+export const moreMovesLine = (name: string, shown: number, count: number) =>
+  `Emerald shows ${String(shown)} of ${name}'s ${String(count)} moves. Pick another one in your Showdown tab.`
+
 const UNKNOWN_REFUSAL = 'Your Showdown tab did not take that pick. Pick again.'
 
 /** What Emerald prints when the add-on refused a pick, or the Showdown tab lost it (`lost`). */
