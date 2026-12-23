@@ -2,7 +2,8 @@
 // two parts, and both must pass.
 // 1. The page's own pace: the frames it granted over the frames it owed, summed over its asks
 //    (scripts/web-asks.ts). Nothing excuses this part: a machine under load spreads the asks, and
-//    the next ask still pays in full. So a page that grants 10 % too few fails on any machine.
+//    the next ask still pays in full. So this part has a band of its own, PAGE_BAND, one hundredth
+//    to each side (#232), and a page that grants 2 % too few fails on any machine.
 // 2. The game's pace. A game that caught up with its grant is fast enough, and it lost only the
 //    frames the page let go. A game that never caught up is judged by the frames it played. The
 //    kernel's account of the game worker (scripts/web-sched.ts) excuses the time the worker waited
@@ -22,7 +23,14 @@ interface Band {
   readonly ceiling: number
 }
 
+/** The bounds of the game's pace and of its sound, which the machine's load moves. */
 export const PACE_BAND: Band = { floor: 0.95, ceiling: 1.05 }
+
+/**
+ * The bounds of the page's own pace (#232). Its sum reads the log alone, so load does not move it:
+ * the model's sound settings give 0.9986 to 1.0011, and recorded windows 0.998 to 1.002.
+ */
+export const PAGE_BAND: Band = { floor: 0.99, ceiling: 1.01 }
 
 /** The share of a window past which the machine held the worker back too long to judge it. */
 const HELD_SHARE = 0.5
@@ -132,14 +140,29 @@ function outOfHand(sums: AskSums, window: number): string | undefined {
     : undefined
 }
 
+export interface PageVerdict {
+  readonly pace: number
+  readonly passes: boolean
+  readonly line: string
+}
+
+/** The page's own part of a window: the frames it granted, with those it let go, over those it owed. */
+export function judgePage({ granted, letGo, owed, behind }: AskSums): PageVerdict {
+  const pace = owed > 0 ? (granted + letGo) / owed : 0
+  const passes = inside(pace, PAGE_BAND)
+  const where = passes ? 'inside' : 'outside'
+  const line = `the page ${pace.toFixed(3)} of the game rate, ${String(behind)} frames behind at most, ${where} ${bounds(PAGE_BAND)}`
+  return { pace, passes, line }
+}
+
 type Kind = PaceVerdict['verdict']
 
 /** The verdict of both parts, and what their line ends on. */
-function decide(page: number, game: Part, broken: string | undefined): [Kind, string] {
+function decide(page: PageVerdict, game: Part, broken: string | undefined): [Kind, string] {
   const outside = `, outside ${bounds(PACE_BAND)}`
-  if (broken !== undefined) return [page < 1 ? 'slow' : 'fast', broken]
-  if (!inside(page, PACE_BAND))
-    return [page < 1 ? 'slow' : 'fast', `${outside}: the page's own pace`]
+  const off = page.pace < 1 ? 'slow' : 'fast'
+  if (broken !== undefined) return [off, broken]
+  if (!page.passes) return [off, `, outside ${bounds(PAGE_BAND)}: the page's own pace`]
   if (game.pace > PACE_BAND.floor) return ['on pace', '']
   if (game.heldBack) return ['slow', `${outside}: the machine held the worker back too long`]
   if (game.fair > PACE_BAND.floor) return ['excused', `, inside ${bounds(PACE_BAND)}`]
@@ -149,12 +172,12 @@ function decide(page: number, game: Part, broken: string | undefined): [Kind, st
 /** The verdict on a window of the page's asks. */
 export function judgePace(measured: PaceWindow): PaceVerdict {
   const sums = sumAsks(measured.asks, measured.factor)
-  const page = sums.owed > 0 ? (sums.granted + sums.letGo) / sums.owed : 0
+  const page = judgePage(sums)
   const game = judgeGame(sums, measured)
   const broken = outOfHand(sums, measured.window)
   const [verdict, tail] = decide(page, game, broken)
   const parts = [
-    `the page ${page.toFixed(3)} of the game rate`,
+    `the page ${page.pace.toFixed(3)} of the game rate`,
     `the game ${game.pace.toFixed(3)}`,
     game.words,
     `${(game.spare * 100).toFixed(0)} % of the window to spare`,

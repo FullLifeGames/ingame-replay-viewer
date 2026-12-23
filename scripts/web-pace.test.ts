@@ -6,12 +6,15 @@ import {
   excusedWait,
   judgeDrySpells,
   judgePace,
+  judgePage,
   judgeSound,
   PACE_BAND,
+  PAGE_BAND,
   readLoad,
   windowLoad,
 } from './web-pace.ts'
-import { clockWindow, modelWindow } from './web-pace-model.ts'
+import { sumAsks } from './web-asks.ts'
+import { clockWindow, heldFor, modelWindow, type ModelSettings } from './web-pace-model.ts'
 import type { Account } from './web-sched.ts'
 
 const CORES = 6
@@ -91,6 +94,59 @@ describe('judgePace (#130, #166, #201)', () => {
     expect(verdict.passes, verdict.line).toBe(false)
     const { asks } = modelWindow({ held: () => true })
     expect(judgePace({ ...none, asks, account: stalled }).passes).toBe(false)
+  })
+})
+
+// The page's own part stands on its own log, so its band is narrower than the game's (#232): the
+// sound settings of the model give 0.9986 to 1.0011, and recorded windows gave 0.998 to 1.002.
+describe("the page's own pace (#232)", () => {
+  const page = (settings: Partial<ModelSettings>) => {
+    const { asks, factor } = modelWindow(settings)
+    return judgePage(sumAsks(asks, factor))
+  }
+  const stall = (now: number) => now > 3000 && now < 4200
+
+  it('has a band of its own, one hundredth to each side', () => {
+    expect(PAGE_BAND).toEqual({ floor: 0.99, ceiling: 1.01 })
+  })
+
+  it.each(['1x', '2x'] as const)('passes a sound page under load at %s', (speed) => {
+    const sound: Partial<ModelSettings>[] = [
+      {},
+      { held: heldFor(0.5) },
+      { held: heldFor(0.9, 1000) },
+      { held: stall },
+      { cost: 40 },
+      { gap: () => 350 },
+      { gap: (now) => 16 + ((now * 7919) % 430) },
+    ]
+    for (const settings of sound) {
+      const verdict = page({ speed, ...settings })
+      expect(verdict.passes, verdict.line).toBe(true)
+    }
+  })
+
+  it.each([0.985, 1.05])('fails a clock at %s of its rate', (clockRate) => {
+    for (const speed of ['1x', '2x'] as const) {
+      const modelled = modelWindow({ speed, clockRate })
+      const verdict = judgePace({ ...modelled, loadPerCore: 0.5 })
+      expect(verdict.passes, verdict.line).toBe(false)
+      expect(verdict.line).toMatch(/outside 0\.99 to 1\.01: the page's own pace$/)
+      expect(page({ speed, clockRate }).passes).toBe(false)
+    }
+  })
+
+  it.each([24, 6, -12])(
+    'fails a stalled game whose clock sees %i frames too many',
+    (hiddenLead) => {
+      expect(page({ hiddenLead, held: stall }).passes).toBe(false)
+    },
+  )
+
+  it("names the page's pace and the most frames the game was behind", () => {
+    const { asks, factor } = modelWindow({ held: stall })
+    const verdict = judgePage(sumAsks(asks, factor))
+    expect(verdict.line).toMatch(/^the page 1\.000 of the game rate, \d\d frames behind at most/)
   })
 })
 
