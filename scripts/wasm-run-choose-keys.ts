@@ -60,10 +60,14 @@ export function moveKeys(place: number, tera: boolean): MenuKeys {
   }
 }
 
-/** Where a switch's member stands: its row in the list and its party slot. */
-export interface SwitchTo {
+/** Where a member stands: its row in the list and its party slot. */
+export interface MemberAt {
   readonly row: number
   readonly slot: number
+}
+
+/** The member a switch sends in. */
+export interface SwitchTo extends MemberAt {
   /** A turn's menu opens the list through POKéMON; a switch's CHOOSE opens it at once. */
   readonly fromTurn: boolean
 }
@@ -97,9 +101,23 @@ export const runKeys = (): MenuKeys => ({
   want: { end: 'run', slot: 0, tera: false },
 })
 
-/** No key: the page's close word, as when the other tab answered. */
-export const closeKeys = (): MenuKeys => ({
-  keys: [{ close: true, gap: KEY_TIMING.gap, shot: 'action' }],
+/**
+ * Revival Blessing's list (#231), which opens on its first row, the mon in battle. The list takes
+ * neither B nor A on that able mon; A on the fainted one in `row` picks it with no small menu.
+ */
+export const reviveKeys = ({ row, slot }: MemberAt): MenuKeys => ({
+  keys: [
+    press('B', KEY_TIMING.gap, 'list'),
+    press('A'),
+    ...Array.from({ length: row }, () => press('DOWN')),
+    press('A', KEY_TIMING.gap, 'row'),
+  ],
+  want: { end: 'switch', slot, tera: false },
+})
+
+/** No key: the page's close word, as when the other tab answered. `shot` names what is open. */
+export const closeKeys = (shot = 'action'): MenuKeys => ({
+  keys: [{ close: true, gap: KEY_TIMING.gap, shot }],
   want: { end: 'closed', slot: 0, tera: false },
 })
 
