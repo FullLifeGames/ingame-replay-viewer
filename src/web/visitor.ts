@@ -86,6 +86,9 @@ export const VISITOR_LINES = {
   },
   buildMismatch: { text: `The site's game files do not match each other. ${RELOAD}`, report: true },
   gameStopped: { text: `The game stopped during this replay. ${REPORT}`, report: true },
+  /** The live page's words for the two lines above that name a replay (#230). */
+  battleStopped: { text: `The game stopped during this battle. ${REPORT}`, report: true },
+  battle: { text: `The game cannot show this battle. ${REPORT}`, report: true },
   insecure: { text: 'This page needs HTTPS. Open {address}.', report: false },
   isolation: {
     text: `Your browser did not isolate this page, so the game cannot run. ${RELOAD}`,
@@ -241,6 +244,18 @@ export function visitorLine(error: unknown, place?: ReplayPlace): VisitorLine {
   const line = fillLine(entry.text, match.values ?? {})
   const replay = at === undefined ? {} : { replay: at.replay }
   return { line, detail: messageOf(error), report: entry.report, ...replay }
+}
+
+/** The lines of `visitorLine` that name a replay, as the live page says them of its battle. */
+const BATTLE_LINES = new Map<string, VisitorEntry>([
+  [VISITOR_LINES.gameStopped.text, VISITOR_LINES.battleStopped],
+  [VISITOR_LINES.game.text, VISITOR_LINES.battle],
+])
+
+/** `visitorLine` for the live page, which plays a battle and no replay (#230). */
+export function battleLine(error: unknown): VisitorLine {
+  const shown = visitorLine(error)
+  return { ...shown, line: BATTLE_LINES.get(shown.line)?.text ?? shown.line }
 }
 
 /** The game a failed pick names (#69): the replay it plays, and whether its page tells END. */

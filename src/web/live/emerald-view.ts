@@ -2,9 +2,9 @@
 // them. The status line, its "Details" and the environment's lines are the viewer's own
 // (replay-view.ts), under the same ids; the line for the Showdown tab and the add-on's install
 // link are the Gen 5 page's (#178).
-import { element as pageElement, showFailure, showLine, showOnly } from '../replay-view'
+import { element as pageElement, showLine, showOnly, showVisitorLine } from '../replay-view'
 import type { StatusLine } from '../status'
-import type { VisitorLine } from '../visitor'
+import { battleLine, type VisitorLine } from '../visitor'
 import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../practice/live-names'
 import { KEY_TABLE } from './keys'
 
@@ -41,7 +41,7 @@ export function findEmeraldView() {
     },
     /** A failure as its visitor line: a wrong dump, a module that fails to load, a stopped run. */
     failure: (error: unknown): void => {
-      showFailure(PAGE, error)
+      showVisitorLine(PAGE, battleLine(error))
     },
     /** Hides everything but `shown`, for a browser that cannot run the game. */
     showOnly: (shown: VisitorLine): void => {

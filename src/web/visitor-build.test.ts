@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { BpsError } from '../patch/bps-format'
-import { SlotMismatchError } from '../patch/slot'
+import { SlotError, SlotMismatchError } from '../patch/slot'
 import { EmulatorError } from './emulator'
 import { messageOf } from './message'
 import {
@@ -16,7 +16,7 @@ import {
 import build from '../../rom/gen3/build.json'
 import { BuildMismatchError, checkBaseRom, patchBaseRom, readSlotDescription } from './rom'
 import { BASE, DESCRIPTION, PATCH } from './session-testing'
-import { visitorLine } from './visitor'
+import { battleLine, visitorLine } from './visitor'
 import { buildFailure, RunFailure, workerFailure } from './wasm/failures'
 
 const REPORT = 'Report it with the link below.'
@@ -81,6 +81,29 @@ describe('visitorLine for the game and the build', () => {
       report: true,
       replay: EXAMPLE.replay,
     })
+  })
+
+  // Scene: the Emerald live page plays a battle, so its lines speak of no replay (#230).
+  it.each<[string, unknown, string]>([
+    [
+      'a run that stopped',
+      new RunFailure({ kind: 'stopped', line: 'x' }),
+      'The game stopped during this battle.',
+    ],
+    ['a worker error', new RunFailure(workerFailure('x')), 'The game stopped during this battle.'],
+    [
+      'a write that failed',
+      new RunFailure({ kind: 'write', line: 'x' }),
+      'The game cannot show this battle.',
+    ],
+    ['a build without a slot', new SlotError('x'), 'The game cannot show this battle.'],
+  ])('gives %s the line of a battle on the live page', (_, error, line) => {
+    expect(battleLine(error)).toEqual({ ...visitorLine(error), line: `${line} ${REPORT}` })
+  })
+
+  it('leaves every other line of the live page as the replay pages show it', () => {
+    const error = new SlotMismatchError('x')
+    expect(battleLine(error)).toEqual(visitorLine(error))
   })
 
   it('gives a file over the bound its size and the bound', async () => {

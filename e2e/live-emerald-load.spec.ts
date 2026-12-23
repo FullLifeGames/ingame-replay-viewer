@@ -70,7 +70,7 @@ test('says so and gives Join back when the glue answers 404', async ({ browser }
   })
   await page.locator('#dump').setInputFiles(DUMP)
   await expect(page.locator('#status')).toHaveText(
-    'The game stopped during this replay. Report it with the link below.',
+    'The game stopped during this battle. Report it with the link below.',
     { timeout: 60_000 },
   )
   expect(asked).toBeGreaterThan(0)
