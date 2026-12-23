@@ -85,6 +85,16 @@ describe('the pause before a move that the game stops by its own condition', () 
     ])
   })
 
+  // `BattleScript_DoesntAffectScripting`: the game checks the type before the one-hit KO.
+  it('pauses short and waits long for Sheer Cold at an Ice type, immune by type', () => {
+    const lines = [move('Sheer Cold'), `|-immune|${FOE}|[ohko]`]
+    const steps = stepsOf(
+      scriptOf('|switch|p2a: Glalie|Glalie|100/100', ...renamed(lines, 'p2a: Glalie')),
+    )
+    const at = steps.findIndex((step) => typeof step === 'string' && step.includes("doesn't"))
+    expect(steps.slice(at - 1)).toEqual([pause('short', 0), expect.stringContaining('Glalie')])
+  })
+
   it('pauses short for Dream Eater at a Dark type, which is immune by type', () => {
     const lines = [move('Dream Eater'), `|-immune|${FOE}`]
     const steps = stepsOf(

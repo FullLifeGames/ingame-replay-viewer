@@ -49,14 +49,19 @@ export function miss(event: EventOf<'miss'>, ctx: Context): void {
 
 /**
  * Whether the move in hand keeps itself from the target: a one-hit KO by level, or an effect's own
- * condition on a target whose type the move would reach.
+ * condition on a target whose type the move would reach. A target of the type that a one-hit KO
+ * cannot touch (the dex's `ohko`) is immune by type, which the game checks first
+ * (`BattleScript_DoesntAffectScripting`).
  */
 function keepsItself({ who, ohko }: EventOf<'immune'>, ctx: Context): boolean {
-  if (ohko) return true
   const move = moveInHand(ctx.script, ctx.at)
-  if (move === undefined || !OWN_CONDITION.has(toID(move.move))) return false
   const species = ctx.script.teams[who.side][who.index]?.species
   const { types } = Dex.species.get(species ?? '')
+  if (ohko) {
+    const spared = move === undefined ? undefined : Dex.moves.get(move.move).ohko
+    return !types.some((type) => type === spared)
+  }
+  if (move === undefined || !OWN_CONDITION.has(toID(move.move))) return false
   return Dex.getImmunity(Dex.moves.get(move.move).type, types)
 }
 
