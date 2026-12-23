@@ -59,10 +59,10 @@ describe('decodeStream', () => {
     expect(decodeStream(slot.subarray(8, 8 + bytes.length))).toEqual(streamOf([END]))
   })
 
-  it('refuses versions 1 to 15 and 17 (F7)', () => {
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17]) {
+  it('refuses versions 1 to 16 and 18 (F7)', () => {
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18]) {
       expect(patched([END], 0, [version])).toThrow(
-        `stream version ${String(version)} is unknown; this reads version 16`,
+        `stream version ${String(version)} is unknown; this reads version 17`,
       )
     }
   })
@@ -145,7 +145,7 @@ describe('decodeStream', () => {
     }
   })
 
-  it('refuses a header whose sizes or offsets are not those of version 16', () => {
+  it('refuses a header whose sizes or offsets are not those of version 17', () => {
     const cases: [number, number][] = [
       [STREAM_OFFSET.headerSize, 0x20],
       [STREAM_OFFSET.trainerSize, 25],

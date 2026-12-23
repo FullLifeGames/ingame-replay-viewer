@@ -683,6 +683,14 @@ static const struct ReplayStreamChoose sChooseSwitch =
     .order = { 1, 0, 2, 3, 4, 5 },
 };
 
+static const struct ReplayStreamChoose sChooseRevive =
+{
+    .menu = REPLAY_CHOOSE_MENU_REVIVE,
+    .teraType = TYPE_NONE,
+    .trapped = FALSE,
+    .order = { 1, 0, 2, 3, 4, 5 },
+};
+
 TEST("Replay: order: a CHOOSE before any SEND_OUT is refused")
 {
     ReplayStream_Begin();
@@ -734,6 +742,39 @@ TEST("Replay: order: a switch CHOOSE with the near battler still out passes")
     ReplayStream_Choose(&sChooseSwitch);
     ReplayStream_End(REPLAY_OUTCOME_TIE);
     EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+// A revival's list (#231) opens for the battler that uses Revival Blessing.
+TEST("Replay: order: a revive CHOOSE with the near battler still out passes")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Choose(&sChooseRevive);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_NONE);
+}
+
+TEST("Replay: order: a revive CHOOSE after the near battler fainted is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_SendOut(REPLAY_SIDE_NEAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_SendOut(REPLAY_SIDE_FAR, 0, 100, REPLAY_STATUS_NONE);
+    ReplayStream_Faint(REPLAY_SIDE_NEAR);
+    ReplayStream_Choose(&sChooseRevive);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
+}
+
+TEST("Replay: order: a revive CHOOSE before any SEND_OUT is refused")
+{
+    ReplayStream_Begin();
+    ReplayStream_Intro();
+    ReplayStream_Choose(&sChooseRevive);
+    ReplayStream_End(REPLAY_OUTCOME_TIE);
+    EXPECT_EQ(Validate(), REPLAY_ERROR_ORDER);
 }
 
 TEST("Replay: order: a CHOOSE in a double is refused")

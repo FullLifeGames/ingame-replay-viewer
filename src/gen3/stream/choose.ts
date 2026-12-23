@@ -8,7 +8,11 @@ import { fieldBytes, type Kind, readField } from './fields'
 import { CHOOSE, CHOOSE_MOVE_OFFSET, CHOOSE_OFFSET, OP_SIZE, STREAM } from './format'
 import { below, TYPE_KIND } from './instructions'
 
-const MENU = { turn: CHOOSE.menuTurn, switch: CHOOSE.menuSwitch } as const
+const MENU = {
+  turn: CHOOSE.menuTurn,
+  switch: CHOOSE.menuSwitch,
+  revive: CHOOSE.menuRevive,
+} as const
 
 /** A move place: a move of the expansion and its PP, or move 0 (MOVE_NONE) with none. */
 export interface ChooseMove {
@@ -18,7 +22,8 @@ export interface ChooseMove {
 }
 
 export interface ChooseOperands {
-  /** `turn` opens the action menu first, `switch` the party list at once with no way back. */
+  /** `turn` opens the action menu first, `switch` the party list at once with no way back, and
+   * `revive` the list of Revival Blessing, which takes a fainted Pokémon alone (#231). */
   readonly menu: keyof typeof MENU
   /** Four places: the moves first, then the empty ones. A turn's CHOOSE holds a move. */
   readonly moves: readonly ChooseMove[]

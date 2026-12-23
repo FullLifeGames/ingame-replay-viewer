@@ -318,7 +318,7 @@ static enum ReplayError ValidateChoose(const volatile u8 *operands)
     u32 teraType = operands[REPLAY_CHOOSE_OFFSET_TERA_TYPE];
     bool32 empty = FALSE;
 
-    if (menu > REPLAY_CHOOSE_MENU_SWITCH || operands[REPLAY_CHOOSE_OFFSET_TRAPPED] > TRUE)
+    if (menu > REPLAY_CHOOSE_MENU_REVIVE || operands[REPLAY_CHOOSE_OFFSET_TRAPPED] > TRUE)
         return REPLAY_ERROR_OPERAND;
     if (teraType != TYPE_NONE && (teraType < types->min || teraType > types->max))
         return REPLAY_ERROR_OPERAND;
@@ -509,8 +509,9 @@ static enum ReplayError ValidateTogether(const volatile u8 *together)
 }
 
 // Rule 8 (#191): CHOOSE stands in a single, whose right positions are PRESENCE_LACKING, and opens
-// its menu for the near left battler. A turn's menu needs that battler out; a switch's list comes for
-// one out (U-turn, before its WITHDRAW) or gone by WITHDRAW or FAINT.
+// its menu for the near left battler. A turn's menu needs that battler out, and so does a revival's
+// list, whose move that battler uses (#231); a switch's list comes for one out (U-turn, before its
+// WITHDRAW) or gone by WITHDRAW or FAINT.
 static enum ReplayError ValidateChooseOrder(const u8 *presence, u32 menu)
 {
     u32 near = presence[REPLAY_POSITION_NEAR];
