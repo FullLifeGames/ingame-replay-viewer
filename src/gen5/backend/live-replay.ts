@@ -25,9 +25,10 @@ import type { Teams } from './teams.ts'
 /** The one generation Black 2 follows live (D12). */
 const LIVE_GEN = 5
 
-/** What a live battle fixes at its first menu: the battle room's ID, which picks the background,
- * both parties with their fallbacks, the player's members as the request lists them, and how the
- * parties start. The player's order there is the one the log shows by then (`partiesAt`). */
+/** What a live battle fixes at its first menu: the battle room's ID, which picks the background
+ * among those of the battle's format (#222), both parties with their fallbacks, the player's
+ * members as the request lists them, and how the parties start. The player's order there is the
+ * one the log shows by then (`partiesAt`). */
 export interface LiveStart {
   readonly id: string
   readonly teams: Teams

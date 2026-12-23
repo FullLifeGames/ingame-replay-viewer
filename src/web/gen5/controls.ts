@@ -8,6 +8,8 @@ import { type DiscOption, wireDiscBox } from './disc-option.ts'
 
 type ControlHook = Pick<Gen5Hook, 'uncapped' | 'figures'>
 
+const NEEDS_HTTPS = 'The thread core needs HTTPS. You run the plain core.'
+
 function setText(selector: string, text: string): void {
   const line = document.querySelector(selector)
   if (line) line.textContent = text
@@ -18,6 +20,22 @@ function wireSwitch(selector: string, name: PageSwitch, text: string): void {
   if (!link) return
   link.href = `${location.pathname}${switchedQuery(location.search, name)}`
   link.textContent = text
+}
+
+/** The core's line and its switch. Without a secure context there is no thread core to switch to,
+ * and an address that asks for it gets the reason. */
+function wireCore(asked: PageSettings): void {
+  if (!window.isSecureContext) {
+    document.querySelector('#core-switch')?.remove()
+    setText('#core-line', asked.threads ? NEEDS_HTTPS : 'You run the plain core.')
+    return
+  }
+  setText('#core-line', `You run the ${asked.threads ? 'thread' : 'plain'} core.`)
+  wireSwitch(
+    '#core-switch',
+    'threads',
+    asked.threads ? 'Switch to the plain core' : 'Switch to the thread core',
+  )
 }
 
 /** Copies the figures line, and shows it on the page in case the browser refuses the copy. */
@@ -33,12 +51,7 @@ async function copyFigures(hook: ControlHook): Promise<void> {
 }
 
 export function wireControls(settings: PageSettings, hook: ControlHook, disc: DiscOption): void {
-  setText('#core-line', `You run the ${settings.threads ? 'thread' : 'plain'} core.`)
-  wireSwitch(
-    '#core-switch',
-    'threads',
-    settings.threads ? 'Switch to the plain core' : 'Switch to the thread core',
-  )
+  wireCore(settings)
   setText(
     '#vsync-line',
     settings.vsync

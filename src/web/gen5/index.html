@@ -47,6 +47,30 @@
       input[type='file']:disabled {
         pointer-events: none;
       }
+      /* The line directly above the game in live play (#185): a room of its own, so the game does
+         not move when the line comes or goes, and it stays in sight while the page scrolls. */
+      #above-game {
+        height: 2lh;
+        margin: 0.5rem 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        pointer-events: none;
+      }
+      #above-game[hidden] {
+        display: none;
+      }
+      #above-game p {
+        margin: 0;
+        max-height: 100%;
+        overflow-y: auto;
+        background: Canvas;
+        font-weight: 600;
+        pointer-events: auto;
+      }
       #game {
         width: min(512px, 100%);
         aspect-ratio: 2 / 3;
@@ -202,6 +226,7 @@
     <p id="device">Measuring this device for two seconds.</p>
     <p id="speed"></p>
     <p><output id="figures"></output></p>
+    <div id="above-game" hidden><p role="status"></p></div>
     <div id="stage">
       <div id="game"></div>
       <section id="beside" hidden>

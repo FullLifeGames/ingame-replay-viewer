@@ -46,6 +46,10 @@ export const LABEL = 'Gen 5 OU: isolatedstar vs abc2158 (2718717830)'
 export const LOADED = loadReplay(JSON_OF, NUMBERS)
 export const BLOCKS = LOADED.replay.blocks.length
 export const CHOICE = { id: ID, label: LABEL, load: () => Promise.resolve(JSON_OF) }
+/** The same replay as a Gen 5 LC battle, whose ID then gives a film set: OU has none (#222). */
+const FILM_JSON = { ...JSON_OF, log: JSON_OF.log.replace('[Gen 5] OU', '[Gen 5] LC') }
+export const FILM_LOADED = loadReplay(FILM_JSON, NUMBERS)
+export const FILM_CHOICE = { ...CHOICE, load: () => Promise.resolve(FILM_JSON) }
 export const MARKS = [
   { name: 'takeover', frame: 120 },
   { name: 'battle', frame: BATTLE_FRAME },

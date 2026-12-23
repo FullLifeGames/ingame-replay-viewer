@@ -95,8 +95,21 @@ describe('the new client’s challenge', () => {
 describe('the new client’s battle controls', () => {
   it('names the lead and the move buttons of the battle room', () => {
     const flow = clientFlow('new')
-    expect(flow.lead).toBe('.battle-controls .switchmenu button[data-cmd="/switch 1"]')
+    expect(flow.lead(0)).toBe('.battle-controls .switchmenu button[data-cmd="/switch 1"]')
     expect(flow.controls).toBe('.battle-controls button.movebutton[data-cmd^="/move "]')
+  })
+})
+
+// Scene: the run leads with the third member of its team, so the tab presses that button at Team
+// Preview (#185).
+describe('the lead the run picks', () => {
+  it('is the button of its place in each client', () => {
+    expect(clientFlow('old').lead(2)).toBe(
+      '.battle-controls button[name="chooseTeamPreview"] >> nth=2',
+    )
+    expect(clientFlow('new').lead(2)).toBe(
+      '.battle-controls .switchmenu button[data-cmd="/switch 3"]',
+    )
   })
 })
 

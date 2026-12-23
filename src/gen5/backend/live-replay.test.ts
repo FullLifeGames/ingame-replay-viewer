@@ -6,6 +6,7 @@ import type { LiveBattle } from '../../live/battle'
 import { buildBattleScript } from '../../script/build'
 import { scaleHp } from '../../script/hp-scale'
 import type { Player, Side } from '../../script/types'
+import { backgroundOf, KIND_PLACES, PLACES } from '../background'
 import { buildLiveReplay, type LiveStart, liveStart, newBlocks } from './live-replay'
 import {
   firstRound,
@@ -67,6 +68,25 @@ describe('the live replay', () => {
     expect(new Set(replay.parties.opponent.map(({ hp, maxHp }) => [hp, maxHp].join()))).toEqual(
       new Set(['100,100']),
     )
+  })
+})
+
+// Scene: a live Gen 5 OU battle and a live double open in Black 2, each on a place of its kind of
+// format by the battle room's ID (#222).
+describe.each([
+  { format: 'gen5ou', tier: '[Gen 5] OU', kind: 'ou' },
+  { format: 'gen5doublesou', tier: '[Gen 5] Doubles OU', kind: 'doubles' },
+] as const)('the background of a live $format battle', ({ format, tier, kind }) => {
+  it('follows the format Showdown names and the room’s ID', () => {
+    const { script, request } = startedBattle(LIVE_TEAMS, { format })
+    expect(script.format).toBe(tier)
+    const room = `battle-${format}-2`
+    const start = liveStart(script, request, NUMBERS, room)
+    const { background } = buildLiveReplay(script, NUMBERS, start)
+    const places: readonly string[] = KIND_PLACES[kind]
+    const looks = PLACES.filter(([first]) => places.includes(first)).flat()
+    expect(looks).toContain(background)
+    expect(background).toBe(backgroundOf({ format: tier }, room))
   })
 })
 

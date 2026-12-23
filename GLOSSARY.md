@@ -69,7 +69,7 @@ The HP a Pokémon has and can have at most, as the simulator counts them. A batt
 _Avoid_: exact HP, raw HP
 
 **Kind of format**:
-The group a battle's format belongs to for how it looks: random, doubles, Ubers, OU or any other. Each kind has floors of its own.
+The group a battle's format belongs to for how it looks: random, doubles, Ubers, OU or any other. Each kind has floors of its own in Emerald and places of its own in Black 2.
 _Avoid_: tier (a format's own word for a ranking), category
 
 **Intro**:

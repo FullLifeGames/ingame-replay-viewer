@@ -7,8 +7,9 @@
 // request's ID; a pick with no answer prints why and opens the same menu again. When the Showdown
 // tab answers first, the page closes the open menu once the turn plays and hands out nothing; a
 // pick in the game before then replaces the tab's choice. The page builds only when the log
-// changed (W8-38), and a block it played that a later build changes stops the play by name. The
-// hook, main RAM, the status line and the build files come in as parameters.
+// changed (W8-38), and a block it played that a later build changes stops the play by name. A stop
+// pauses the game and stands above it too (#185). The hook, main RAM, the page's lines and the
+// build files come in as parameters.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
@@ -22,6 +23,7 @@ import { entryRun, playerAdapter } from '../../gen5/replay-run.ts'
 import type { RoutineBuild } from '../../gen5/routine-order.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { DiscChoice } from './disc-option.ts'
+import { AboveGame } from './live-above.ts'
 import { LiveFollow } from './live-follow.ts'
 import { progressOf, type Running } from './live-progress.ts'
 import {
@@ -51,6 +53,10 @@ export interface LiveDeps {
   }
   read: ReadRam
   say: (text: string) => void
+  /** Writes the line directly above the game; '' takes it off. */
+  above: (line: string) => void
+  /** Pauses the game, or keeps one that has not started paused. */
+  halt: () => void
   buildFiles: () => Promise<Files | { problem: string }>
   /** Each choice as the page hands it out, for the add-on. */
   chose?: (choice: LiveChoice) => void
@@ -74,10 +80,12 @@ class LivePlayer {
   private launch: (() => void) | undefined
   private adapter = 0
   private actions: number | undefined
+  private readonly above: AboveGame
   private readonly deps: LiveDeps
 
   constructor(deps: LiveDeps) {
     this.deps = deps
+    this.above = new AboveGame(deps.above)
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
     })
@@ -146,16 +154,26 @@ class LivePlayer {
 
   private stop(sentence: string): false {
     this.stopped = sentence
+    this.deps.halt()
+    this.above.stopped(sentence)
     this.deps.say(sentence)
     return false
   }
 
   private queue(running: Running): void {
     this.running = running
+    this.above.clear()
     this.deps.hook.queueRun(running.plan)
   }
 
+  /** The next step of the play; a throw in it stops the page like any other (#185). */
   private step(): void {
+    this.guarded(() => {
+      this.advance()
+    })
+  }
+
+  private advance(): void {
     const { files, running } = this
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin(files)
@@ -234,6 +252,7 @@ class LivePlayer {
   private checkEnd(): void {
     if (this.ended || !this.battle.ended()) return
     this.ended = true
+    this.above.clear()
     this.deps.say(LIVE_ENDED)
   }
 
@@ -270,6 +289,8 @@ class LivePlayer {
    * with; when the battle moved on meanwhile, the hold closes that menu by keys at once. */
   private held(entry: Running, numbers: Bw2Numbers): void {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
+    // The line of the start would stay over the first menu (#185).
+    this.deps.say(LIVE_PLAYING)
     if (this.outrun(entry)) {
       const plan = holdRun(numbers, this.adapter, this.battle.style(), firstPresses(entry.request))
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
@@ -288,6 +309,7 @@ class LivePlayer {
       const choice = { press: this.choices.length + 1, choice: answer.choice }
       this.choices.push(choice)
       this.answeredRqid = request.rqid
+      this.above.picked(choice.press)
       this.deps.chose?.(choice)
       return
     }
@@ -299,7 +321,12 @@ class LivePlayer {
   }
 
   answered(press: number, refusal?: string): void {
-    if (press !== this.choices.length || refusal === undefined) return
+    if (this.stopped !== undefined || press !== this.choices.length) return
+    if (refusal === undefined) {
+      this.above.sent(press)
+      return
+    }
+    this.above.clear()
     if (refusal === 'late') {
       this.print = LATE_LINE
       this.deps.say(LATE_LINE)

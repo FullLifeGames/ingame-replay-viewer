@@ -7,9 +7,12 @@
 // the mix is not in (giant_chasm_winter_snow). A film set of Pokéstar Studios goes by
 // studio_<set>_<look>, both our own count in the order of pokebw2's list of backdrops, which names
 // no film. scripts/gen5-bw2-backgrounds.ts holds the source of each one and reads its numbers into
-// build/gen5/bw2.json. A replay's ID picks its place and then one of the place's looks, so the page
-// and the run script give one replay the same background every time, with no state.
-import { crc32 } from '../patch/crc32.ts'
+// build/gen5/bw2.json. Each kind of format has a group of places (#222). A replay's ID picks a
+// place of its kind's group and then one of the place's looks, so the page and the run script give
+// one replay the same background every time, with no state.
+import type { BattleScript } from '../script/events.ts'
+import { type FormatKind, formatKind } from '../script/format-group.ts'
+import { idNumber } from '../script/replay-id.ts'
 import type { BackgroundNumbers } from './bw2-numbers.ts'
 
 /** The set by place, each with its looks: its seasons, the colours of a tower's lights, a film
@@ -204,6 +207,47 @@ export const PLACES = [
   ['studio_13_1', 'studio_13_2', 'studio_13_3'],
 ] as const
 
+/** A place of the set, by its first look. */
+export type PlaceName = (typeof PLACES)[number][0]
+
+/** The places of each kind of format (#222). A place stands in one group, and the first is the
+ * kind's own: a battle without an ID plays on it. */
+export const KIND_PLACES: Readonly<Record<FormatKind, readonly [PlaceName, ...PlaceName[]]>> = {
+  ou: [
+    'pokemon_league_5',
+    'pokemon_league_6',
+    'pokemon_league_7',
+    'pokemon_league_8',
+    'pokemon_league_9',
+  ],
+  ubers: ['ns_castle_5', 'dragonspiral_tower_9', 'giant_chasm', 'ghetsis'],
+  doubles: ['castelia_city_gym', 'tournament', 'competition'],
+  random: [
+    'route_19',
+    'castelia_city',
+    'lostlorn_forest',
+    'clay_tunnel',
+    'undella_bay',
+    'desert_resort',
+    'mistralton_cave',
+  ],
+  other: [
+    'black_tower_1',
+    'white_treehollow_1',
+    'brush',
+    'studio_2_1',
+    'studio_3_1',
+    'studio_4_1',
+    'studio_5_1',
+    'studio_6_1',
+    'studio_8_1',
+    'studio_9_1',
+    'studio_10_3',
+    'studio_11_1',
+    'studio_13_1',
+  ],
+}
+
 /** Every background of the set, place by place. */
 export const BACKGROUNDS = PLACES.flat()
 
@@ -243,13 +287,22 @@ export const isFilmSet = (name: string): boolean => name.startsWith('studio_')
 /** The hour a lit background takes its zone's light at: noon, ours (#144, plan D2). */
 export const BACKGROUND_HOUR = 12
 
-/** The background of the set that the replay of `id` plays on: the CRC-32 of the ID's UTF-8 modulo
- * the number of places picks the place, and the quotient modulo the place's looks picks the look. So
- * every place takes the same share of the replays, however many looks it has. */
-export function backgroundOf(id: string): BackgroundName {
-  const crc = crc32(new TextEncoder().encode(id))
-  const looks = PLACES[crc % PLACES.length] as readonly BackgroundName[]
-  return looks[Math.floor(crc / PLACES.length) % looks.length] as BackgroundName
+/**
+ * The background that the replay `id` plays on: the ID's number (replay-id.ts) modulo the places of
+ * the battle's kind picks the place, and the quotient modulo the place's looks picks the look. So
+ * every place of a kind takes the same share of its replays, however many looks it has. Without an
+ * ID it is the first look of the kind's first place.
+ */
+export function backgroundOf(
+  script: Pick<BattleScript, 'format' | 'doubles'>,
+  id?: string,
+): BackgroundName {
+  const places = KIND_PLACES[formatKind(script)]
+  if (id === undefined) return places[0]
+  const number = idNumber(id)
+  const place = places[number % places.length]
+  const looks: readonly BackgroundName[] = PLACES.find(([first]) => first === place) ?? PLACES[0]
+  return looks[Math.floor(number / places.length) % looks.length] as BackgroundName
 }
 
 /** The numbers of the background `name`; throws when the numbers lack it. */

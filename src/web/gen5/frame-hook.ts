@@ -35,6 +35,8 @@ type RunEndListener = (report: RunReport) => void
 /** Hears the run in hand on the first frame of each of its `until` steps. */
 type UntilListener = (report: RunReport) => void
 
+const UNCHECKED = 'main RAM after the load went unchecked: the page has no SHA-256 without HTTPS'
+
 /** Watch lines kept; the log needs the battle's start, not a flood. */
 const WATCH_LINES = 400
 /** A run from a state loads it once the core has run this many frames, so RetroArch is up. */
@@ -194,7 +196,8 @@ class FrameDriver {
     const now = this.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE)
     void sha256(now).then((hash) => {
       const same = hash === plan.stateSha
-      this.report.loadCheck = `main RAM after the load ${same ? 'equals' : 'DIFFERS FROM'} the mark's hash (${hash.slice(0, 12)})`
+      const checked = `main RAM after the load ${same ? 'equals' : 'DIFFERS FROM'} the mark's hash`
+      this.report.loadCheck = hash === undefined ? UNCHECKED : `${checked} (${hash.slice(0, 12)})`
     })
   }
 
@@ -328,7 +331,7 @@ class FrameDriver {
     }
     this.report.marks.push(record)
     void sha256(ramNow).then((hash) => {
-      record.ramSha = hash
+      if (hash !== undefined) record.ramSha = hash
     })
   }
 }

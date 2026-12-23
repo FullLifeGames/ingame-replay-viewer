@@ -21,9 +21,10 @@ describe('loadReplay', () => {
   // Scene: the page and the run script give a replay one background, by the JSON's id (#144).
   it('plays the replay on the background of the JSON’s id', () => {
     const loaded = loadReplay(replay, REPLAY_NUMBERS)
-    expect(loaded.replay.background).toBe(backgroundOf(replay.id))
+    const format = { format: '[Gen 5] OU' }
+    expect(loaded.replay.background).toBe(backgroundOf(format, replay.id))
     const renamed = loadReplay({ ...replay, id: 'gen5ou-2' }, REPLAY_NUMBERS)
-    expect(renamed.replay.background).toBe(backgroundOf('gen5ou-2'))
+    expect(renamed.replay.background).toBe(backgroundOf(format, 'gen5ou-2'))
     expect(renamed.replay.background).not.toBe(loaded.replay.background)
   })
 

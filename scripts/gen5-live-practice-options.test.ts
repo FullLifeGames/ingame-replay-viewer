@@ -1,25 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
-import { backgroundOf, isFilmSet } from '../src/gen5/background'
-import { PRACTICE_FORMAT } from '../src/web/practice/live-names'
-import { practiceOptions, roomOf } from './gen5-live-practice-options'
+import { backgroundOf } from '../src/gen5/background'
+import { practiceOptions, roomOf, sideOf } from './gen5-live-practice-options'
+import { PRACTICE_TEAMS } from './live-teams'
 
-// Scene: the builder asks the practice run for a battle room, by its number or as the first room
-// whose background is a film set of Pokéstar Studios, so the run lands on a known background.
+// Scene: the builder asks the practice run for a battle room by its number, so the run lands on a
+// known background.
 describe('roomOf', () => {
-  it('takes the first room from 1 whose background is a film set for `film`', () => {
-    const room = roomOf('film', PRACTICE_FORMAT)
-    expect(room).toEqual({ n: 7, id: 'battle-gen5ou-7', background: 'studio_11_4' })
-    for (let n = 1; n < room.n; n += 1)
-      expect(isFilmSet(backgroundOf(`battle-${PRACTICE_FORMAT}-${String(n)}`))).toBe(false)
-  })
-
-  it('takes a room by its number, with the background its ID gives', () => {
+  it('takes a room by its number, with the background its format and ID give', () => {
     expect(roomOf('12', 'gen5ou')).toEqual({
       n: 12,
       id: 'battle-gen5ou-12',
-      background: backgroundOf('battle-gen5ou-12'),
+      background: backgroundOf({ format: '[Gen 5] OU' }, 'battle-gen5ou-12'),
     })
+    expect(roomOf('12', 'gen5doublesou').background).toBe(
+      backgroundOf({ format: '[Gen 5] Doubles OU' }, 'battle-gen5doublesou-12'),
+    )
   })
 
   it('follows the format it gets', () => {
@@ -27,8 +23,8 @@ describe('roomOf', () => {
   })
 
   it('refuses a room that is no whole number from 1, by name', () => {
-    for (const value of ['x', '0', '-2', '1.5', ''])
-      expect(() => roomOf(value, 'gen5ou')).toThrow(/gen5-live-practice: --room takes film or/)
+    for (const value of ['x', 'film', '0', '-2', '1.5', ''])
+      expect(() => roomOf(value, 'gen5ou')).toThrow(/gen5-live-practice: --room takes a whole/)
   })
 })
 
@@ -46,7 +42,7 @@ describe('practiceOptions', () => {
   })
 
   it('reads the room, the disc box and the others', () => {
-    const args = ['--client', 'old', '--room', 'film', '--hide-disc', '--seed', '8']
+    const args = ['--client', 'old', '--room', '7', '--hide-disc', '--seed', '8']
     const options = practiceOptions([...args, '--minutes', '90', '--frames', '/f'])
     expect(options).toEqual({
       frames: '/f',
@@ -54,8 +50,10 @@ describe('practiceOptions', () => {
       minutes: 90,
       client: 'old',
       format: 'gen5ou',
-      room: { n: 7, id: 'battle-gen5ou-7', background: 'studio_11_4' },
+      room: roomOf('7', 'gen5ou'),
       hideDisc: true,
+      insecure: false,
+      team: 1,
     })
   })
 
@@ -74,5 +72,63 @@ describe('practiceOptions', () => {
   it('refuses a client or a room it does not know', () => {
     expect(() => practiceOptions(['--client', 'other'])).toThrow(/--client takes/)
     expect(() => practiceOptions(['--room', 'none'])).toThrow(/--room takes/)
+  })
+})
+
+// Scene: the builder brings back a fault the player met: the pages over plain HTTP, the second
+// sample team with Landorus-Therian in front, and three picks in place of a whole battle (#185).
+describe('practiceOptions for a short run', () => {
+  it('keeps a secure host, the first team, its first lead and the whole battle without them', () => {
+    const options = practiceOptions([])
+    expect(options).toMatchObject({ insecure: false, team: 1 })
+    expect(options.lead).toBeUndefined()
+    expect(options.turns).toBeUndefined()
+  })
+
+  it('reads --insecure, --team, --lead and --turns', () => {
+    const args = ['--insecure', '--team', '2', '--lead', 'Landorus-Therian', '--turns', '3']
+    expect(practiceOptions(args)).toMatchObject({
+      insecure: true,
+      team: 2,
+      lead: 'Landorus-Therian',
+      turns: 3,
+    })
+  })
+
+  it('refuses a team or a count of turns that is no whole number from 1, by name', () => {
+    for (const option of ['--team', '--turns'])
+      for (const value of ['x', '0', '1.5', ''])
+        expect(() => practiceOptions([option, value])).toThrow(
+          new RegExp(`${option} takes a whole number from 1, not "${value}"`),
+        )
+  })
+})
+
+describe('sideOf', () => {
+  const own = PRACTICE_TEAMS.filter((team) => team.format === 'gen5ou')
+  const second = own[1]
+  const names = second?.sets.map((set) => set.species) ?? []
+
+  it('gives the team’s place in the list of all teams and the lead’s place in the team', () => {
+    expect(sideOf(PRACTICE_TEAMS, 'gen5ou', 2, 'Landorus-Therian')).toEqual({
+      at: PRACTICE_TEAMS.indexOf(second as (typeof own)[number]),
+      lead: names.indexOf('Landorus-Therian'),
+    })
+    expect(sideOf(PRACTICE_TEAMS, 'gen5ou', 1, undefined)).toEqual({ at: 0, lead: 0 })
+    expect(sideOf(PRACTICE_TEAMS, 'gen5ou', 2, 'landorustherian').lead).toBe(
+      names.indexOf('Landorus-Therian'),
+    )
+  })
+
+  it('refuses a team the format does not have, with the teams there are', () => {
+    expect(() => sideOf(PRACTICE_TEAMS, 'gen5ou', 3, undefined)).toThrow(
+      `--team takes 1 to 2 in gen5ou, not 3: 1 is ${own[0]?.name ?? ''}; 2 is ${second?.name ?? ''}`,
+    )
+  })
+
+  it('refuses a lead the team does not hold, with the species there are', () => {
+    expect(() => sideOf(PRACTICE_TEAMS, 'gen5ou', 2, 'Pikachu')).toThrow(
+      `--lead takes a species of the team, not "Pikachu": ${names.join(', ')}`,
+    )
   })
 })

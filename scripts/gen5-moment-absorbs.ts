@@ -1,6 +1,6 @@
 // The absorbs scene of the moment script (#162, #142's criterion 7): a Gen 5 single with teams of
 // its own and invented trainer names, whose start the turns write (gen5-moment-hits.ts' `handLog`
-// takes them as the whole log); --replay gives the background alone. Dragonite, Breloom and Throh
+// takes them as the whole log); --replay's ID picks the background. Dragonite, Breloom and Throh
 // on the near side meet six Pokémon whose abilities take a move in or hold an item. Turn 1:
 // Surf into Gastrodon's Storm Drain. Turn 2: Dragon Tail drags Zebstrika in. Turn 3: Thunderbolt
 // into Zebstrika's Motor Drive. Turn 4: Manectric comes in, and Thunderbolt goes into its

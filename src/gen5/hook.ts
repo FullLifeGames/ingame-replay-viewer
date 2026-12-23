@@ -78,7 +78,8 @@ export interface SaveReport {
   path: string
   /** The file system of the save folder; MEMFS on this page (src/web/gen5/save-load.ts). */
   mount: string
-  /** The file in base64, its SHA-256 and its size; absent while the core has written none. */
+  /** The file in base64, its SHA-256 (empty on a page without a secure context) and its size;
+   * absent while the core has written none. */
   file?: { base64: string; sha256: string; bytes: number }
 }
 
@@ -121,7 +122,7 @@ export interface LiveProgress {
 /** Live play's side of the hook, on a page opened with `?live=1` (#177). */
 export interface LiveHook {
   /** One message of the battle's server to the player, without its room line, and the room's ID,
-   * which picks the background. */
+   * which picks the background among those of the battle's format. */
   receive: (room: string, text: string) => void
   progress: () => LiveProgress
   /** Every choice handed out so far. */

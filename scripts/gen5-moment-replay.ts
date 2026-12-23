@@ -33,7 +33,7 @@ export interface ReplayTeam {
   names: ParkNames
   /** The far trainer's class by name (#143). */
   opponentClass: string
-  /** The background the park writes, from the replay's ID (#144). */
+  /** The background the park writes, from the replay's format and ID (#144, #222). */
   background: string
   /** Both parties sealed, in party order. */
   parties: PartySides

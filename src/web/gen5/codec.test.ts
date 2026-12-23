@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { fromBase64, sha256, toBase64 } from './codec'
 
 // Scene: a state and a frame cross from the page to the run's script as base64, and a mark's
 // main RAM hash must equal the one the next run checks its load against.
 describe('codec', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('turns bytes into base64 and back, past one chunk of 0x8000 bytes', () => {
     const bytes = Uint8Array.from({ length: 0x8000 + 300 }, (_, i) => (i * 7) % 256)
     const text = toBase64(bytes)
@@ -26,5 +30,11 @@ describe('codec', () => {
     expect(await sha256(new Uint8Array())).toBe(
       'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     )
+  })
+
+  // Scene: the page over plain HTTP, where the browser gives no crypto.subtle.
+  it('gives no hash, and throws nothing, without a secure context', async () => {
+    vi.stubGlobal('crypto', {})
+    await expect(sha256(new TextEncoder().encode('abc'))).resolves.toBeUndefined()
   })
 })

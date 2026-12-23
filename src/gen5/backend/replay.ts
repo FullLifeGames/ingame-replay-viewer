@@ -67,7 +67,8 @@ export interface Gen5Replay {
   readonly trainers: ParkNames
   /** The far trainer's class by name, from its avatar (#143). */
   readonly opponentClass: string
-  /** The background of BACKGROUNDS that the battle shows, by the replay's ID (#144). */
+  /** The background of BACKGROUNDS that the battle shows, by its kind of format and the replay's
+   * ID (#144, #222). */
   readonly background: string
   /** Shown where the near side's HP are the Pokémon's real numbers (#177, #221). */
   readonly hpNumbers: 'shown' | 'hidden'
@@ -123,20 +124,20 @@ function checkPartySize(parties: Record<Side, readonly unknown[]>, numbers: Repl
   }
 }
 
-/** The background that the replay of `id` plays on; throws by name when the numbers lack it, so
- * the build stops before the park would. */
-function backgroundOfReplay(numbers: ReplayNumbers, id: string): string {
-  const background = backgroundOf(id)
+/** The background that the replay of `id` plays on, by its kind of format (#222); throws by name
+ * when the numbers lack it, so the build stops before the park would. */
+function backgroundOfReplay(numbers: ReplayNumbers, script: BattleScript, id: string): string {
+  const background = backgroundOf(script, id)
   backgroundValues(numbers.entry.backgrounds, background)
   return background
 }
 
-/** What a replay's body takes besides the script and the numbers: the battle's ID, which picks
- * the background, its parties with their fallbacks, the rows of the leads' abilities in a replay
- * and of the player's own Zoroark in a live battle (own-illusion.ts), whether the near box shows
- * its HP numbers, how the parties start, and the abilities that Pokémon written with none take
- * before their first pop-up, by mon ID (#177, live-abilities.ts). A replay's parties start in
- * `partyOrder`, at HP_SCALE but on a side with real HP (real-hp.ts). */
+/** What a replay's body takes besides the script and the numbers: the battle's ID, which picks the
+ * background among those of its kind of format, its parties with their fallbacks, the rows of the
+ * leads' abilities in a replay and of the player's own Zoroark in a live battle (own-illusion.ts),
+ * whether the near box shows its HP numbers, how the parties start, and the abilities that Pokémon
+ * written with none take before their first pop-up, by mon ID (#177, live-abilities.ts). A replay's
+ * parties start in `partyOrder`, at HP_SCALE but on a side with real HP (real-hp.ts). */
 interface ReplayParts {
   readonly id: string
   readonly teams: Teams
@@ -178,7 +179,7 @@ export function replayOf(
     style: script.doubles === undefined ? 'single' : 'double',
     trainers,
     opponentClass: trainerClassOf(numbers.entry.trainerClasses, far.avatar),
-    background: backgroundOfReplay(numbers, id),
+    background: backgroundOfReplay(numbers, script, id),
     hpNumbers,
     parties: byParkSide(written),
     blocks,
@@ -198,9 +199,9 @@ export function replayOf(
 }
 
 /** The Gen 5 replay of the battle script of the replay `id`: its style, its trainers, the far
- * trainer's class, the background its ID gives, both parties, on real HP where the log carries them
- * (real-hp.ts), the blocks, and the fallbacks. Throws by name as `replayOf` does, on a generation
- * outside PLAYED_GENS and on a species, move, item or ability Gen 5 lacks. */
+ * trainer's class, the background its kind of format and ID give, both parties, on real HP where
+ * the log carries them (real-hp.ts), the blocks, and the fallbacks. Throws by name as `replayOf`
+ * does, on a generation outside PLAYED_GENS and on a species, move, item or ability Gen 5 lacks. */
 export function buildGen5Replay(
   script: BattleScript,
   numbers: ReplayNumbers,

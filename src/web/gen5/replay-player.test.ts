@@ -7,6 +7,8 @@ import {
   BATTLE_FRAME,
   BLOCKS,
   CHOICE,
+  FILM_CHOICE,
+  FILM_LOADED,
   ID,
   LABEL,
   LOADED,
@@ -55,10 +57,11 @@ describe('replayPlayer.start', () => {
   it('asks the entry for the disc as the option stands at the start', async () => {
     let disc: 'hidden' | 'shown' = 'hidden'
     const { player, plans } = setup({ disc: () => disc })
-    await player.start(CHOICE, '')
+    await player.start(FILM_CHOICE, '')
     disc = 'shown'
-    expect(plans).toEqual([entryRun(LOADED.replay, NUMBERS, ROUTINE, { disc: 'hidden' }).plan])
-    expect(plans[0]).not.toEqual(entryRun(LOADED.replay, NUMBERS, ROUTINE).plan)
+    const { replay } = FILM_LOADED
+    expect(plans).toEqual([entryRun(replay, NUMBERS, ROUTINE, { disc: 'hidden' }).plan])
+    expect(plans[0]).not.toEqual(entryRun(replay, NUMBERS, ROUTINE).plan)
   })
 
   // Scene: a script queued its own run before the pick; the page leaves it alone (D14).

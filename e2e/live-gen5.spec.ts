@@ -3,7 +3,8 @@
 // battle's messages; the built user script runs in both tabs through the script manager's stand-in
 // (e2e/live-tabs.ts). The battle runs in @pkmn/sim in the test process. The page loads the build
 // files and waits for the dump, so no game frame is drawn. No request leaves the two origins.
-// With LIVE_PANEL_FRAMES set to a folder, the spec writes the page's frames there at 390 and 1280.
+// With LIVE_PANEL_FRAMES set to a folder, the spec writes the page's frames there at 390 and 1280,
+// and the line above the game at 1280 x 720 and 1920 x 1080.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -20,7 +21,7 @@ import {
   startedBattle,
 } from '../src/gen5/backend/live-testing.ts'
 import { inRoom, ROOM } from '../src/web/addon/testing.ts'
-import { refusedLine } from '../src/web/gen5/live-words.ts'
+import { refusedLine, SENT_LINE, stopLine } from '../src/web/gen5/live-words.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
 import { CLIENT_OBJECT, openTabs, startTabServers, type Tabs } from './live-tabs.ts'
 
@@ -203,6 +204,71 @@ test('refuses a battle past turn 1', async () => {
   await expect(tab.locator('#status')).toHaveText(line)
   expect(await progress(tab)).toMatchObject({ phase: 'stopped', stopped: line })
   await frame(tab, 'turn')
+})
+
+/** The two sizes the line above the game is made for: a low window and a large one. */
+const DESKTOPS = [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+]
+
+/** Where the game stands below the top of the line's room, and how high that room is. */
+async function room(tab: Page): Promise<{ above: number; height: number }> {
+  const line = await tab.locator('#above-game').boundingBox()
+  const game = await tab.locator('#game').boundingBox()
+  return { above: (game?.y ?? 0) - (line?.y ?? 0), height: line?.height ?? 0 }
+}
+
+const scrollTo = (tab: Page, selector: string, block: 'start' | 'end') =>
+  tab.locator(selector).evaluate((element, to) => {
+    ;(element as unknown as { scrollIntoView(options: object): void }).scrollIntoView({ block: to })
+  }, block)
+
+/** The frames of both sentences when LIVE_PANEL_FRAMES names a folder. The page draws no game
+ * without a dump, so the spec writes each sentence into the line itself. */
+async function sentenceFrames(tab: Page): Promise<void> {
+  if (FRAMES === undefined) return
+  mkdirSync(FRAMES, { recursive: true })
+  const why = 'step 18 "action" did not hold within 4000 frames'
+  for (const [name, text] of Object.entries({ stop: stopLine(why), sent: SENT_LINE })) {
+    await tab.locator('#above-game p').evaluate((element, line) => {
+      ;(element as unknown as { textContent: string }).textContent = line
+    }, text)
+    for (const size of DESKTOPS) {
+      await tab.setViewportSize(size)
+      await scrollTo(tab, '#above-game', 'start')
+      const file = `${name}-${String(size.width)}x${String(size.height)}.png`
+      await tab.screenshot({ path: join(FRAMES, file) })
+    }
+  }
+}
+
+test('shows a stop directly above the game, which does not move', async () => {
+  const showdown = await showdownTab()
+  await receive(showdown, joinedNow(battleTo(3).game))
+  const tab = await gen5Tab()
+  const line = tab.locator('#above-game p')
+  for (const size of DESKTOPS) {
+    await tab.setViewportSize(size)
+    await expect(line).toHaveText('')
+  }
+  const before = await room(tab)
+  await tab.locator('#join').click()
+  await expect(line).toHaveText(refusedLine({ kind: 'turn', turn: 3 }))
+  expect(await room(tab)).toEqual(before)
+  for (const size of DESKTOPS) {
+    await tab.setViewportSize(size)
+    await scrollTo(tab, '#above-game', 'start')
+    const text = await line.boundingBox()
+    const game = await tab.locator('#game').boundingBox()
+    const gap = (game?.y ?? 0) - (text?.y ?? 0) - (text?.height ?? 0)
+    expect(gap).toBeGreaterThanOrEqual(0)
+    expect(gap).toBeLessThanOrEqual(10)
+    // The player taps the lower screen: the line stays in sight with the game's foot in view.
+    await scrollTo(tab, '#game', 'end')
+    await expect(line).toBeInViewport({ ratio: 1 })
+  }
+  await sentenceFrames(tab)
 })
 
 test('fits the steps on one phone screen', async () => {

@@ -28,7 +28,7 @@ describe('handLog', () => {
   })
 
   // Scene: a hand scene that brings its own teams (#162) writes its start before its first turn;
-  // the test replay then gives the background alone.
+  // the test replay then gives its ID alone.
   it('takes turns that bring their own start as the whole log', () => {
     const own = ['|player|p1|Mira||', '|start', '|switch|p1a: Muk|Muk, M|100/100', ...HITS_TURN]
     expect(handLog(LOG, own)).toBe(`${own.join('\n')}\n`)
