@@ -1,9 +1,10 @@
 // The cover over the game while a jump is on its way (#223): the core's own picture at the press,
 // or a plain one with words when none comes in PICTURE_MS. A cover with a picture says its words
 // once it has been up for SAY_MS, since a picture that stands for long looks like a frozen game.
-// Under it the game is silent and runs without the speed cap; it goes at the first drawn frame after the turn stands, and the sound and
-// the cap come back with it. Before the game runs it waits, so the emulator's loading bar and an
-// error of its start stay in sight. The elements, the sound and the clock come in as parameters.
+// Under it the game is silent and runs without the speed cap; it goes at the first drawn frame
+// after the turn stands, and the sound and the cap come back with it. Before the game runs it
+// waits, so the emulator's loading bar and an error of its start stay in sight. The elements, the
+// sound and the clock come in as parameters.
 
 /** As long as a press waits for the core's picture. */
 export const PICTURE_MS = 500
