@@ -157,6 +157,10 @@ interface PointScope {
   }
 }
 
+/** What `underInPage` names at a point outside the window; it runs in the page, so it holds the
+ * word itself. */
+const NOTHING = 'nothing'
+
 /** In the page: the element at the point, and whether it is the game's canvas. */
 function underInPage([x, y]: readonly [number, number]): Under {
   const found = (globalThis as unknown as PointScope).document.elementFromPoint(x, y)
@@ -178,10 +182,28 @@ export interface Input {
   readonly covered?: string | undefined
 }
 
+/** Why a tap was not pressed, from the element at its point: none is there outside the window. */
+export const inTheWay = (covered: string) =>
+  covered === NOTHING ? 'its point lies outside the window' : `${covered} lies over the canvas`
+
 /** The miss for a pick whose tap another element covered: the pick stops there and goes to its
  * retry. */
 export const coveredMiss = (name: string, covered: string) =>
-  `${name}: a tap was not pressed, ${covered} lies over the canvas; keys once more`
+  `${name}: a tap was not pressed, ${inTheWay(covered)}; keys once more`
+
+/** The canvas as `evaluate` hands it; the scripts compile without the DOM types. */
+interface ScrollsIntoView {
+  scrollIntoView(options: { block: 'end' }): void
+}
+
+/** Scrolls the game's foot into the window: the run's window is lower than the page. */
+export const showLower = (p: Page): Promise<void> =>
+  p
+    .locator('#game canvas')
+    .first()
+    .evaluate((canvas) => {
+      ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
+    })
 
 /** The last click can bring the bar up too, after the tap's own look. */
 async function lookForBar(p: Page, last: Tap | undefined): Promise<void> {
@@ -205,7 +227,7 @@ export async function tapPick(
     if (found.some((one) => one !== 'bar')) log(`EmulatorJS: ${said(found)}; ${done(found)}`)
     const under = await p.evaluate(underInPage, [at.x, at.y] as const)
     if (!under.game) {
-      hits.push(`${tap.name} not pressed: ${under.name} lies over the canvas`)
+      hits.push(`${tap.name} not pressed: ${inTheWay(under.name)}`)
       return { hits, covered: under.name }
     }
     barMissed(found, tap.name)

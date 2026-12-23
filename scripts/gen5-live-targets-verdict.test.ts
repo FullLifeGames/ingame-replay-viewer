@@ -13,6 +13,11 @@ describe('runFault', () => {
   })
 
   it.each<[string, Partial<Asked>, RegExp]>([
+    [
+      'the tap met another element',
+      { inTheWay: 'button.x lies over' },
+      /reach RUN: button\.x lies/,
+    ],
     ['the client answered at once', { answered: true }, /answered RUN with no question/],
     ['the screen stood as before', { opened: 0.05 }, /no question opened/],
     ['B left the question open', { left: 0.9 }, /did not lead back/],

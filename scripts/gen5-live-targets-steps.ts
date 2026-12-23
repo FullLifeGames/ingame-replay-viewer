@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { pressKeys, tapPick, waitFrames } from './gen5-live-controls.ts'
+import { inTheWay, pressKeys, showLower, tapPick, waitFrames } from './gen5-live-controls.ts'
 import { pickAct } from './gen5-live-double-steps.ts'
 import type { Tap } from './gen5-live-keys.ts'
 import { livePage, SCREEN_FRAMES, shot } from './gen5-live-page.ts'
@@ -45,6 +45,7 @@ const changed = (from: Buffer | undefined, to: Buffer | undefined) =>
 export async function askRun(ctx: BaseCtx, name: string): Promise<void> {
   const live = livePage(ctx.page)
   const count = (await live.choices()).length
+  await showLower(ctx.page)
   const before = await frame(ctx, `${name}-run-before`)
   const { step } = await hook(ctx.page).runReport()
   ctx.taps += 1
@@ -56,6 +57,7 @@ export async function askRun(ctx: BaseCtx, name: string): Promise<void> {
   await waitFrames(ctx.page, SCREEN_FRAMES)
   const after = await frame(ctx, `${name}-run-declined`)
   const seen = {
+    inTheWay: tapped.covered === undefined ? undefined : inTheWay(tapped.covered),
     answered,
     opened: changed(before, open),
     left: changed(before, after),

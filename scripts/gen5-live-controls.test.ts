@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   clearControls,
+  coveredMiss,
   playedOnLine,
   takeBarMisses,
   waitFrames,
@@ -183,6 +184,17 @@ describe('a tap with the control bar in the way', () => {
     expect(state.downs).toEqual([])
     expect(hits).toEqual(['slot6 not pressed: button.ejs_menu_button lies over the canvas'])
     expect(covered).toBe('button.ejs_menu_button')
+  })
+
+  // Scene: the window ends above the game's foot, where RUN stands (#230).
+  it('presses nothing outside the window, and says so', async () => {
+    vi.stubGlobal('document', { elementFromPoint: () => null })
+    const { hits, covered } = await tapPick(fakePage(), [SHIFT])
+    expect(state.downs).toEqual([])
+    expect(hits).toEqual(['SHIFT not pressed: its point lies outside the window'])
+    expect(coveredMiss('t2', covered ?? '')).toBe(
+      't2: a tap was not pressed, its point lies outside the window; keys once more',
+    )
   })
 })
 
