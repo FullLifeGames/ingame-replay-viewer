@@ -147,7 +147,7 @@ async function shortBattle(
   const play = async (open: OpenMenu) => {
     await atFirst(ctx, open)
     await shot(ctx.p, ctx.frames, `menu-${open.name}`)
-    await pickIn(ctx, open, ctx.module.practicePick(open.request, ctx.prng))
+    return (await pickIn(ctx, open, ctx.module.practicePick(open.request, ctx.prng))).press
   }
   const after = async ({ name }: OpenMenu) => {
     await waitFrames(ctx.p, END_EVERY)
@@ -158,7 +158,9 @@ async function shortBattle(
     next,
     play: (open) => within(play(open), ACT_MS, open.name),
     after: (open) => within(after(open), ACT_MS, open.name),
+    ended: () => within(ending(ctx), ACT_MS, 'the end'),
   })
+  await shot(ctx.p, ctx.frames, 'last')
 }
 
 /** Both parties at a menu, and at the first one the page's frame and the opening's length. */
