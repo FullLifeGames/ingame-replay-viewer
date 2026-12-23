@@ -104,6 +104,12 @@ export function closedBy(stored: unknown, tab: string): BattleValue | undefined 
   return value?.claim?.tab === tab ? { ...value, state: 'closed' } : undefined
 }
 
+/** Whether a tab other than `tab` wrote the stored battle. */
+export function writtenByAnother(stored: unknown, tab: string): boolean {
+  const writer = storedBattle(stored)?.claim?.tab
+  return writer !== undefined && writer !== tab
+}
+
 /**
  * Whether a tab may have the client leave its battle and join it again under `press`: the press
  * took no other battle. A reloaded or reopened tab of the battle the press took asks too, since its

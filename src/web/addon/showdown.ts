@@ -5,7 +5,14 @@
 // start it runs on no timer: that another tab is gone it learns from the store or from that tab's
 // lock (`tab-lock.ts`).
 
-import { closedBy, holderOf, mayRejoin, mayWrite, pressFor } from '../../live/claim'
+import {
+  closedBy,
+  holderOf,
+  mayRejoin,
+  mayWrite,
+  pressFor,
+  writtenByAnother,
+} from '../../live/claim'
 import type { Claim } from '../../live/claim'
 import { missedJoin, rejoinOf, relayed } from '../../live/follow'
 import {
@@ -142,12 +149,14 @@ function onWanted(half: Half, value: unknown): void {
 
 /**
  * A press in the game's menu: one command at most, none while the client is offline, and the answer
- * for our page. A tab that follows no battle of the player's answers nothing, so it never writes
- * over the answer of the tab that does.
+ * for our page. A tab that follows no battle of the player's answers nothing, and neither does one
+ * that left the battle another tab wrote last, so it never writes over the answer of that tab.
  */
 function onChoice(half: Half, value: unknown): void {
   if (value === undefined || battleValue(half.relay) === undefined) return
-  if (heldClaim(half, half.store.get(RELAY_KEYS.battle)) === undefined) return
+  const stored = half.store.get(RELAY_KEYS.battle)
+  if (half.relay.state === 'gone' && writtenByAnother(stored, half.tab)) return
+  if (heldClaim(half, stored) === undefined) return
   const { relay, command, sent } = commandFor(half.relay, value, isOffline(half.client))
   half.relay = relay
   if (command !== undefined) half.client?.send(command.text, command.room)
@@ -156,11 +165,14 @@ function onChoice(half: Half, value: unknown): void {
 
 /**
  * Another tab wrote the battle. A tab still in the battle takes it over when that tab closed or
- * left (`mayWrite`), with no press and no message of its own client. `write` sets no equal value
- * twice, so this cannot loop; of two live tabs the one that outranks writes once.
+ * left (`mayWrite`), with no press and no message of its own client. A tab that is closed or left
+ * the battle writes nothing here: with a later join it outranks the tab that plays on, and the two
+ * would write over each other without end. Of two tabs in the battle the one that outranks writes
+ * once, and `write` sets no equal value twice.
  */
 function onBattle(half: Half, value: unknown, remote: boolean): void {
-  if (!remote || value === undefined || half.relay.state === 'closed') return
+  const { state } = half.relay
+  if (!remote || value === undefined || state === 'closed' || state === 'gone') return
   write(half)
 }
 
