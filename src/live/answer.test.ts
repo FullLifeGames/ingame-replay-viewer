@@ -89,3 +89,27 @@ describe('the reason for no answer', () => {
     })
   })
 })
+
+// Revival Blessing: Showdown asks for a switch and marks the one that uses it `reviving`.
+describe('the pick for a revival', () => {
+  const team = [
+    member('Pawmot', { active: true, reviving: true }),
+    member('Skarmory', { condition: '0 fnt' }),
+    member('Zapdos'),
+  ]
+
+  it('answers a fainted Pokémon', () => {
+    expect(answer(FORCED, change(1), team)).toEqual({ choice: 'switch 2|7' })
+  })
+
+  it.each([
+    ['one that can battle', 2],
+    ['the one in place', 0],
+  ])('is able for %s', (_, slot) => {
+    expect(answer(FORCED, change(slot), team)).toEqual({ reason: 'able' })
+  })
+
+  it('is absent for a slot past the team', () => {
+    expect(answer(FORCED, change(3), team)).toEqual({ reason: 'absent' })
+  })
+})

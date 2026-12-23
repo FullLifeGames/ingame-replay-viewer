@@ -82,6 +82,7 @@ export function errorLine(error: unknown): string {
 
 /** The line Black 2 prints when the player's pick has no answer, before the menu opens again. */
 const REFUSALS: Readonly<Record<PlaceReason, string>> = {
+  able: 'That Pokemon has not fainted. Pick a fainted one.',
   absent: 'That slot is empty. Pick again.',
   active: 'That Pokemon is already in battle. Pick another.',
   disabled: 'That move is disabled. Pick another move.',

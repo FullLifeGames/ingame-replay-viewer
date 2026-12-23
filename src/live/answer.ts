@@ -2,6 +2,8 @@
 
 import type { Protocol } from '@pkmn/protocol'
 
+import { asksRevival } from './revival.ts'
+
 /** What the player picked: a move or a team member, by its place in the request, from 0. */
 export interface PlayerPick {
   readonly kind: 'move' | 'switch' | 'lead'
@@ -22,6 +24,8 @@ export type PlacePick =
 
 /** Why a pick has no answer. A word, since each game prints its own text. */
 type Reason =
+  /** A revival takes a fainted Pokémon alone. */
+  | 'able'
   | 'absent'
   | 'active'
   | 'disabled'
@@ -63,9 +67,10 @@ function moveReason(
   return 'disabled' in move && move.disabled ? 'disabled' : undefined
 }
 
-function switchReason({ side }: RequestOf<'move' | 'switch'>, slot: number, trapped = false) {
-  const member = side.pokemon[slot]
+function switchReason(request: RequestOf<'move' | 'switch'>, slot: number, trapped = false) {
+  const member = request.side.pokemon[slot]
   if (member === undefined) return 'absent'
+  if (asksRevival(request)) return member.fainted ? undefined : 'able'
   if (member.active) return 'active'
   if (member.fainted) return 'fainted'
   return trapped ? 'trapped' : undefined
