@@ -25,6 +25,7 @@ import {
   entryFailedLine,
   loadFailedLine,
   loadingLine,
+  noJumpLine,
   OUTSIDE_RUN,
   stoppedLine,
 } from './replay-words.ts'
@@ -236,8 +237,18 @@ class ReplayPlayer {
       return
     }
     this.shown.setPhase('play', 0)
+    if (this.jumps.wish && 'problem' in this.place) this.playAll(this.place.problem)
     // A wished turn keeps the line that names it until the jump arrives.
-    if (!this.jumps.wish) this.shown.follows()
+    else if (!this.jumps.wish) this.shown.follows()
+  }
+
+  /** A turn wished where no jump works: its cover goes, and the line says why the whole replay
+   * plays. */
+  private playAll(problem: string): void {
+    this.jumps.drop()
+    this.shown.follows()
+    this.deps.say(noJumpLine(problem))
+    this.shown.keepLine()
   }
 
   /** The adapter and the near client at the action menu. A client that is not found stops the
@@ -257,7 +268,7 @@ class ReplayPlayer {
     const { loaded, place } = this
     if (loaded === undefined || place === undefined) return
     const adapter = playerAdapter(loaded.numbers, this.deps.read32)
-    const turn = wish === undefined || wish === 0 ? undefined : wish
+    const turn = wish === 0 || 'problem' in place ? undefined : wish
     const { marks } = this.deps.hook.runReport()
     const { every } = loaded
     const start = { adapter, marks, every, turn, now: this.replaying, side: loaded.near }

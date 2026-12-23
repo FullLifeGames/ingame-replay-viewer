@@ -111,9 +111,18 @@ export class TurnJumps {
       this.host.say(line)
       return false
     }
+    if (!this.stands && this.refused()) return false
     if (!this.stands) this.hold(turn, progress)
     else if (turn === 0) this.again()
     else void this.jump(turn)
+    return true
+  }
+
+  /** Before turn 1 stands: says why a battle without a near client takes no jump. */
+  private refused(): boolean {
+    const place = this.host.place()
+    if (place === undefined || !('problem' in place)) return false
+    this.host.say(noJumpLine(place.problem))
     return true
   }
 
@@ -133,6 +142,7 @@ export class TurnJumps {
     if (turn === 0 || loaded === undefined) {
       this.inSight()
       this.host.update({ going: undefined })
+      if (loaded !== undefined) this.host.say(goingLine(loaded.choice.label, 0))
       return
     }
     void this.host.cover.draw(goingText(turn))
