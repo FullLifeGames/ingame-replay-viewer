@@ -99,7 +99,7 @@ const ALREADY: Readonly<Partial<Record<string, LinePause>>> = {
   substitute: RESULT_PAUSES.hasSubstitute,
 }
 
-/** The pause before a failure's line: none where an ability caused it or keeps a stat (`unboost`). */
+/** The pause before a failure's line: none where an ability caused it or keeps a stat. */
 function failurePause({ cause, effect, weak }: EventOf<'fail'>): LinePause | undefined {
   if (cause?.kind === 'ability') return undefined
   if (weak) return RESULT_PAUSES.substituteWeak
