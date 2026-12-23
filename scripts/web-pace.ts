@@ -2,8 +2,9 @@
 // two parts, and both must pass.
 // 1. The page's own pace: the frames it granted over the frames it owed, summed over its asks
 //    (scripts/web-asks.ts). Nothing excuses this part: a machine under load spreads the asks, and
-//    the next ask still pays in full. So this part has a band of its own, PAGE_BAND, one hundredth
-//    to each side (#232), and a page that grants 2 % too few fails on any machine.
+//    the next ask still pays up to a second of them. So this part has a band of its own, PAGE_BAND,
+//    one hundredth to each side (#232), and on a machine whose game keeps up with its grant a page
+//    that grants 2 % too few fails. Behind a slow game such a page can pass.
 // 2. The game's pace. A game that caught up with its grant is fast enough, and it lost only the
 //    frames the page let go. A game that never caught up is judged by the frames it played. The
 //    kernel's account of the game worker (scripts/web-sched.ts) excuses the time the worker waited
@@ -27,8 +28,9 @@ interface Band {
 export const PACE_BAND: Band = { floor: 0.95, ceiling: 1.05 }
 
 /**
- * The bounds of the page's own pace (#232). Its sum reads the log alone, so load does not move it:
- * the model's sound settings give 0.9986 to 1.0011, and recorded windows 0.998 to 1.002.
+ * The bounds of the page's own pace (#232). The model's sound settings give 0.9986 to 1.0011, and
+ * recorded windows 0.998 to 1.002. One late ask can still fail a sound page: about 1.1 s after the
+ * one before, when the game stands about half a second behind.
  */
 export const PAGE_BAND: Band = { floor: 0.99, ceiling: 1.01 }
 
