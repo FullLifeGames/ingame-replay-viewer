@@ -94,7 +94,7 @@ export function battleOfClient(client: unknown): string | undefined {
   })
 }
 
-/** SockJS's and WebSocket's `readyState` of an open socket. */
+/** The `readyState` of an open socket. */
 const SOCKET_OPEN = 1
 
 /**
