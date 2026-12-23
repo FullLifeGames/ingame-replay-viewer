@@ -54,7 +54,8 @@ function countAfter(line: string, commands: number | undefined): number | undefi
  */
 export function commandsOf(source: string, label: string): string[] | undefined {
   const lines = source.split('\n').map((line) => line.replace(/@.*$/, '').trim())
-  const start = lines.indexOf(`${label}::`)
+  // A local label takes one colon, such as BattleScript_NoReliefFromHeavyRain.
+  const start = lines.findIndex((line) => line === `${label}::` || line === `${label}:`)
   if (start === -1) return undefined
   const rest = lines.slice(start + 1)
   const end = rest.findIndex((line) => /^\w+::$/.test(line))

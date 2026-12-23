@@ -58,6 +58,43 @@ export const SHIELD_BLOCK = {
   print: 'printstring STRINGID_PKMNPROTECTEDITSELF',
 } as const satisfies { wait: Wait; anim: Anim } & Record<string, string>
 
+/**
+ * The lines of a primal weather (#227) that pause short before them: a damaging move it stops, a
+ * weather it keeps out and a hit the strong winds weaken. `effect` names the row for the spec.
+ */
+export const WEATHER_PAUSES = {
+  moveStopped: {
+    effect: 'moveStopped',
+    script: 'BattleScript_PrimalWeatherBlocksMove',
+    print: 'printfromtable gPrimalWeatherBlocksStringIds',
+    wait: 'short',
+  },
+  sunNotLessened: {
+    effect: 'sunNotLessened',
+    script: 'BattleScript_ExtremelyHarshSunlightWasNotLessened',
+    print: 'printstring STRINGID_EXTREMELYHARSHSUNLIGHTWASNOTLESSENED',
+    wait: 'short',
+  },
+  noRelief: {
+    effect: 'noRelief',
+    script: 'BattleScript_NoReliefFromHeavyRain',
+    print: 'printstring STRINGID_NORELIEFROMHEAVYRAIN',
+    wait: 'short',
+  },
+  windsBlowOn: {
+    effect: 'windsBlowOn',
+    script: 'BattleScript_MysteriousAirCurrentBlowsOn',
+    print: 'printstring STRINGID_MYSTERIOUSAIRCURRENTBLOWSON',
+    wait: 'short',
+  },
+  windsWeaken: {
+    effect: 'windsWeaken',
+    script: 'BattleScript_AttackWeakenedByStrongWinds',
+    print: 'printstring STRINGID_ATTACKWEAKENEDBSTRONGWINDS',
+    wait: 'short',
+  },
+} as const satisfies Readonly<Record<string, LinePause>>
+
 /** Yawn's end names the block by a table of lines; its script pauses before the print as well. */
 export const YAWN_END_BLOCK = {
   script: 'BattleScript_TerrainPrevents',

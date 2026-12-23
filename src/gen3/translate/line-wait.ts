@@ -23,6 +23,13 @@ export const LINE_WAITS = {
     print: 'printfromtable gAbilityWeatherChangeStringId',
     wait: 'none',
   },
+  // A primal weather's end, which `trytoclearprimalweather` prints with no `waitmessage`: the
+  // script's next command shows its next thing (#227).
+  primalWeatherEnds: {
+    script: 'BattleScript_FaintedMonSendOutNew',
+    print: 'trytoclearprimalweather',
+    wait: 'none',
+  },
   // Sand Spit's own line, then the weather script's `waitstate` and animation.
   sandSpit: {
     script: 'BattleScript_SandSpitActivates',

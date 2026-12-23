@@ -51,6 +51,7 @@ import { sayAhead } from './effects'
 import { playGemsAhead } from './gems'
 import { leadsIntoForm } from './lasting-forms'
 import { eventsOfMove, moveInHand } from './move-events'
+import { primalFail, sayWindsAhead } from './primal-weather'
 import { proteanBeforeMove } from './protean'
 import { playInOrder } from './spread'
 import { asShown } from './synchronize'
@@ -197,6 +198,7 @@ function animate(
   sayFlung(event.user, events, ctx)
   sayAhead(events, ctx)
   if (!ctx.spreads.has(event)) playGemsAhead(event.user, events, ctx)
+  sayWindsAhead(events, ctx)
   showBeforeMove(event, animTurn, ctx)
   return playMove({ ...event, ...animatedMove(event, ctx) }, aimOf(event, ctx), animTurn, ctx)
 }
@@ -261,7 +263,9 @@ export function immunity({ who, effect, line }: EventOf<'immune'>, ctx: Context)
   ctx.print(line, immune(ctx.mon(who), effect))
 }
 
-export function failure({ who, effect, weak, line }: EventOf<'fail'>, ctx: Context): void {
+export function failure(event: EventOf<'fail'>, ctx: Context): void {
+  if (primalFail(event, ctx)) return
+  const { who, effect, weak, line } = event
   ctx.print(line, failed(ctx.mon(who), effect, weak))
 }
 

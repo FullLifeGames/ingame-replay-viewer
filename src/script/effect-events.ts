@@ -191,4 +191,6 @@ export interface AbilityEvent extends Caused {
    * `source`, takes its place (#117).
    */
   readonly replaces?: string
+  /** A primal weather kept the weather it tried to set out (`[fail]`, #227). */
+  readonly fail?: true
 }

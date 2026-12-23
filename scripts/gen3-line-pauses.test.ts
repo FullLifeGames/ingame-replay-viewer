@@ -16,6 +16,7 @@ import {
   type LinePause,
   SHIELD_BLOCK,
   UNPAUSED_LINES,
+  WEATHER_PAUSES,
   YAWN_END_BLOCK,
 } from '../src/gen3/translate/line-pause.ts'
 import { commandsOf } from './gen3-pop-up-lead.ts'
@@ -92,6 +93,10 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))('the pause before a line (pinned tree
 
   it('has each row pause before its print, as its wait says', () => {
     expect(drift(source, LINE_PAUSES)).toEqual([])
+  })
+
+  it("has each of a primal weather's rows pause before its print (#227)", () => {
+    expect(drift(source, Object.values(WEATHER_PAUSES))).toEqual([])
   })
 
   it("pauses short before the line of Yawn's end through a terrain", () => {

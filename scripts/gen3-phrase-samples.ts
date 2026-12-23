@@ -9,6 +9,7 @@ import { CHARGE_TEMPLATES } from '../src/gen3/text/phrases-charge.ts'
 import { DYNAMAX_TEMPLATES } from '../src/gen3/text/phrases-dynamax.ts'
 import { EFFECT_TEMPLATES } from '../src/gen3/text/phrases-effects.ts'
 import { FIELD_TEMPLATES } from '../src/gen3/text/phrases-field.ts'
+import { WEATHER_TEMPLATES } from '../src/gen3/text/phrases-weather.ts'
 import { FORM_TEMPLATES } from '../src/gen3/text/phrases-forms.ts'
 import { GMAX_TEMPLATES } from '../src/gen3/text/phrases-gmax.ts'
 import { HP_TEMPLATES } from '../src/gen3/text/phrases-hp.ts'
@@ -56,6 +57,7 @@ export const TEMPLATE_GROUPS: Readonly<Record<string, Readonly<Record<string, An
   status: STATUS_TEMPLATES,
   cant: CANT_TEMPLATES,
   field: FIELD_TEMPLATES,
+  weather: WEATHER_TEMPLATES,
   rooms: ROOM_TEMPLATES,
   effects: EFFECT_TEMPLATES,
   abilities: ABILITY_TEMPLATES,

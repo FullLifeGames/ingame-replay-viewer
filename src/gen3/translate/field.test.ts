@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { NEXT } from '../../script/testing'
-import { mechanicGap } from '../fallbacks'
 import { abilityOf, moveOf } from '../tables/lookup'
 import { pause, plain, printWait, sceneOf, streamOfLog } from '../testing'
 
@@ -119,22 +118,6 @@ describe('weather', () => {
     ])
     expect(streamOfLog(...lines).fallbacks.filter(({ line }) => line >= NEXT)).toEqual([])
   })
-
-  it('says a weather the game has no words for with a line of ours and lists it', () => {
-    const result = streamOfLog('|-weather|PrimordialSea', '|-weather|PrimordialSea|[upkeep]')
-    expect(result.instructions.filter(({ line }) => line >= NEXT).map(({ line }) => line)).toEqual([
-      NEXT,
-      NEXT,
-      NEXT + 1,
-      NEXT + 1,
-    ])
-    expect(result.fallbacks.map(({ kind }) => kind).toSorted()).toEqual([
-      'mechanic',
-      'mechanic',
-      'phrase',
-      'phrase',
-    ])
-  })
 })
 
 // The expansion's own snow (`B_WEATHER_SNOW`), with its own words (`STRINGID_STARTEDSNOW`,
@@ -189,28 +172,6 @@ describe('snow (#89)', () => {
         .map(plain),
     ).toEqual([{ op: 'weather', weather: 'none' }, 'The snow stopped.'])
     expect(gapsOf(...lines)).toEqual([])
-  })
-})
-
-// A weather the stream lacks (Gen 6's and 7's Strong Winds, Harsh Sunshine and Heavy Rain) clears
-// the stream's weather as it starts, so the game forgets the rain it replaced (D12), and its
-// start lists the look the stream lacks.
-describe('a weather the stream lacks', () => {
-  const strongWinds = '|-weather|DeltaStream|[from] ability: Delta Stream|[of] p2a: Tyranitar'
-
-  // No animation follows the line, so it keeps PRINT's own wait.
-  it('clears the rain that it replaces, keeps the wait of its line and lists its look', () => {
-    const scene = sceneOf('|-weather|RainDance', strongWinds)
-    expect(scene.slice(2).map(plain).slice(0, 4)).toEqual([
-      pause('short', 1),
-      { op: 'ability', side: 'far', ability: abilityOf('Delta Stream').number, show: true },
-      { op: 'weather', weather: 'none' },
-      'The weather changed to Strong Winds!',
-    ])
-    const gaps = streamOfLog('|-weather|RainDance', strongWinds).fallbacks
-    expect(gaps.filter(({ kind }) => kind === 'mechanic').map(({ detail }) => detail)).toEqual([
-      mechanicGap('Strong Winds', 'start').detail,
-    ])
   })
 })
 

@@ -46,6 +46,7 @@ import { bar } from './max-hp'
 import { eatenForConfusion, endsConfusion, itemActed } from './items'
 import { leadsIntoForm } from './lasting-forms'
 import { leadBlock } from './line-pause'
+import { windsActivate } from './primal-weather'
 import { synchronizes } from './synchronize'
 
 const VOLATILES: Partial<Readonly<Record<string, Volatile>>> = { substitute: 'substitute' }
@@ -191,8 +192,8 @@ export function effectActivate(event: EventOf<'effectActivate'>, ctx: Context): 
 
 /**
  * Whether the activation said its own line, or none: one said ahead, one a lasting form change
- * says (#171), an item's, Mimicry's end, Pursuit's, Celebrate's, Gravity's, Synchronize's (#224)
- * and an ability's own.
+ * says (#171), an item's, Mimicry's end, Pursuit's, Celebrate's, Gravity's, Synchronize's (#224),
+ * the strong winds' (#227) and an ability's own.
  */
 const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
   ctx.playedAhead.has(event) ||
@@ -203,6 +204,7 @@ const saidApart = (event: EventOf<'effectActivate'>, ctx: Context) =>
   celebrates(event, ctx) ||
   gravityGrounds(event, ctx) ||
   synchronizes(event, ctx) ||
+  windsActivate(event, ctx) ||
   abilityActivate(event, ctx)
 
 /**
