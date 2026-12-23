@@ -3,6 +3,7 @@
 import type { RunPlan } from '../../gen5/hook.ts'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
+import type { Player } from '../../script/types.ts'
 import type { LoadedReplay } from './replay-load.ts'
 import type { ReplayChoice } from './replay-player.ts'
 import { everyRefused, SAVE_REFUSED } from './replay-words.ts'
@@ -28,6 +29,8 @@ export interface Loaded extends LoadedReplay {
   choice: ReplayChoice
   numbers: Bw2Numbers
   every: number | undefined
+  /** The player on the near side. */
+  near: Player
 }
 
 /** The blocks begun at each step of the play, and each block by its name; a jump's run has

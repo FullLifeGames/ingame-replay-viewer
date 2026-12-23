@@ -78,8 +78,27 @@ export class TurnJumps {
     this.wish = turn
     this.host.quiet()
     this.host.unend()
-    if (turn === undefined) this.host.cover.lift()
-    else void this.host.cover.draw(goingText(turn))
+    if (turn !== undefined) void this.host.cover.draw(goingText(turn))
+    else this.inSight()
+  }
+
+  /** A side whose turn 1 has stood takes the run (replay-flip.ts): a jump from its state. */
+  switchTo(turn: number): void {
+    this.reset()
+    this.stands = true
+    void this.jump(turn)
+  }
+
+  /** No cover over the game; a paused one runs on, or the press would seem to do nothing. */
+  private inSight(): void {
+    this.host.cover.lift()
+    this.host.cover.resume()
+  }
+
+  /** The game runs: says where a wish of the load goes, after the start's own line. */
+  started(): void {
+    const loaded = this.host.loaded()
+    if (loaded !== undefined && this.wish) this.host.say(goingLine(loaded.choice.label, this.wish))
   }
 
   /** A press of Go; false for a turn that the replay lacks, which changes nothing. */
@@ -112,7 +131,7 @@ export class TurnJumps {
     this.wish = turn
     const loaded = this.host.loaded()
     if (turn === 0 || loaded === undefined) {
-      this.host.cover.lift()
+      this.inSight()
       this.host.update({ going: undefined })
       return
     }
@@ -135,7 +154,7 @@ export class TurnJumps {
     this.presses += 1
     this.queued = false
     this.host.quiet()
-    this.host.cover.lift()
+    this.inSight()
     this.host.unend()
     const loaded = this.host.loaded()
     if (loaded) this.host.say(goingLine(loaded.choice.label, 0))
@@ -171,7 +190,8 @@ export class TurnJumps {
 
   private queue(turn: number, loaded: Loaded, place: { adapter: number; client: number }): void {
     const { replay, turns, numbers, every } = loaded
-    const { plan, jump } = jumpRun(replay, { turns, turn }, numbers, { ...place, every })
+    const start = { ...place, every, side: loaded.near }
+    const { plan, jump } = jumpRun(replay, { turns, turn }, numbers, start)
     this.host.queueRun(plan)
     this.queued = true
     const index = blockIndex(plan, loaded, jump.from)

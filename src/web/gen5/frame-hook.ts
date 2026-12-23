@@ -271,8 +271,7 @@ class FrameDriver {
    * whose chain leaves main RAM fails the run at its step, as an `until` past its limit does,
    * and none of the step's later writes follow: false then. */
   private applied(g: FrameGame, run: Run, input: FrameInput, page: number): boolean {
-    const kept = input.marks.filter((mark) => run.plan.keepMarks?.includes(mark))
-    this.states.keep(g, this.ram, kept, this.frame)
+    this.states.keep(g, this.ram, { plan: run.plan, marks: input.marks }, this.frame)
     for (const write of input.writes ?? []) {
       const fault = this.apply(write)
       if (fault === undefined) continue

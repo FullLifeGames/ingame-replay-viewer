@@ -1,109 +1,26 @@
-// "Watch from the other side" during a run (#223): the pick and the player as main.ts joins them,
-// one scene for each moment of a press.
+// "Watch from the other side" during a run (#223): one scene for each moment of a press that goes
+// through the park. replay-flip-kept.test.ts holds the press back to a side that has stood.
 import { describe, expect, it } from 'vitest'
 
-import JSON_OF from '../../../test/fixtures/replays/gen5ou-2718717830.json'
-import { ROUTINE } from '../../gen5/direct-entry.fixtures'
 import { PARK } from '../../gen5/direct-takeover'
-import type { RunPlan } from '../../gen5/hook'
 import { AT_TURN } from '../../gen5/jump-run'
 import { HP_BEFORE } from '../../gen5/replay-plan'
-import { againRun, entryRun } from '../../gen5/replay-run'
-import type { Player } from '../../script/types'
 import { goingText } from '../turn-lines'
+import {
+  again,
+  arrives,
+  at,
+  blockOf,
+  LAST,
+  OTHER,
+  settle,
+  standing,
+  stands,
+  started,
+} from './replay-flip-testing'
 import { loadReplay } from './replay-load'
-import { type Picked, replayPick } from './replay-pick'
-import type { PlayerDeps } from './replay-player'
-import { CHOICE, FILM_CHOICE, LABEL, LOADED, MARKS, NUMBERS, setup } from './replay-player-testing'
+import { CHOICE, FILM_CHOICE, LABEL, LOADED, NUMBERS } from './replay-player-testing'
 import { endLine, goingLine, loadFailedLine } from './replay-words'
-
-const OTHER = loadReplay(JSON_OF, NUMBERS, 'p2')
-const LAST = LOADED.lastTurn
-
-/** The entry's part after the park, as the side of `loaded` plays it. */
-const again = (loaded = OTHER, disc: 'hidden' | 'shown' = 'shown') =>
-  againRun(entryRun(loaded.replay, NUMBERS, ROUTINE, { disc }).plan)
-
-/** The name of the first block that a jump's run plays once its turn stands. */
-const arrives = (plan: RunPlan | undefined) => {
-  const steps = plan?.steps ?? []
-  const at = steps.findIndex((step) => step.kind === 'mark' && step.name === AT_TURN)
-  const step = steps.slice(at).find((next) => next.kind === 'write')
-  return at < 0 || step?.kind !== 'write' ? undefined : step.name
-}
-const blockOf = (turn: number) => LOADED.replay.blocks[LOADED.turns.indexOf(turn)]?.name
-
-/** The builds of the page's promises and of the cover's picture. */
-const settle = () => new Promise<void>((done) => setTimeout(done))
-
-/** The page after the pick of a replay and of the dump, its entry running. */
-async function started(choice = CHOICE, more: Partial<PlayerDeps> = {}) {
-  const shown: (Picked | undefined)[] = []
-  const kept = { near: 'p1' as Player, button: false }
-  const page = setup({
-    turned: (near, loaded) => {
-      pick.turned(near, loaded)
-    },
-    parked: () => {
-      pick.open()
-    },
-    ...more,
-  })
-  const pick = replayPick({
-    buildFiles: () => Promise.resolve({ numbers: NUMBERS }),
-    near: {
-      read: () => kept.near,
-      set: (near) => {
-        kept.near = near
-      },
-    },
-    say: (line) => page.said.push(line),
-    show: (picked) => shown.push(picked),
-    flippable: (on) => {
-      kept.button = on
-    },
-    busy: () => undefined,
-    inRun: () => page.player.flip(),
-  })
-  await pick.pick(choice)
-  pick.lock()
-  await page.player.start(choice, '', pick.near())
-  const flip = async () => {
-    await pick.flip()
-    await settle()
-  }
-  const entered = () => {
-    page.report.marks.push(...MARKS)
-    page.end('done')
-  }
-  return { ...page, pick, shown, kept, flip, entered }
-}
-
-/** The page whose state at turn 1 is kept, the play running. */
-async function standing(choice = CHOICE, more: Partial<PlayerDeps> = {}) {
-  const page = await started(choice, more)
-  page.reach(PARK)
-  page.entered()
-  page.report.status = 'running'
-  page.reach(HP_BEFORE)
-  return page
-}
-
-/** A page that arrived at `turn` by a jump. */
-async function at(turn: number) {
-  const page = await standing()
-  page.player.go(turn)
-  await settle()
-  page.reach(AT_TURN)
-  return page
-}
-
-/** The flip's entry and opening end, and the jump to the turn is queued. */
-async function stands(page: Awaited<ReturnType<typeof started>>) {
-  page.entered()
-  page.reach(HP_BEFORE)
-  await settle()
-}
 
 describe('the button during a run', () => {
   it('rests until the state at the park is kept', async () => {
@@ -137,7 +54,7 @@ describe('a flip at turn 12', () => {
     const page = await at(12)
     await page.flip()
     await stands(page)
-    expect(page.plans.at(-1)?.from).toBe(HP_BEFORE)
+    expect(page.plans.at(-1)?.from).toBe(`${HP_BEFORE}:p2`)
     expect(arrives(page.plans.at(-1))).toBe(blockOf(12))
     page.reach(AT_TURN)
     expect(page.covered.at(-1)).toBe('lift')
@@ -175,24 +92,6 @@ describe('a flip and a jump', () => {
     expect(page.plans.at(-1)).toEqual(again())
     expect(page.player.progress()).toMatchObject({ near: 'p2', going: 3 })
   })
-
-  it('ends on the first side after two quick flips, at the same turn', async () => {
-    const page = await at(12)
-    const both = Promise.all([page.pick.flip(), page.pick.flip()])
-    await both
-    await settle()
-    expect(page.plans.at(-1)).toEqual(again(LOADED))
-    expect(page.kept.near).toBe('p1')
-    expect(page.player.progress()).toMatchObject({ near: 'p1', going: 12 })
-  })
-
-  it('turns back with a second press after the first one took', async () => {
-    const page = await at(12)
-    await page.flip()
-    await page.flip()
-    expect(page.plans.at(-1)).toEqual(again(LOADED))
-    expect(page.player.progress()).toMatchObject({ near: 'p1', going: 12 })
-  })
 })
 
 describe('turn 0 after a flip', () => {
@@ -207,6 +106,17 @@ describe('turn 0 after a flip', () => {
 })
 
 describe('a flip in the opening', () => {
+  it('ends on the first side after two quick presses', async () => {
+    const page = await started()
+    page.reach(PARK)
+    page.entered()
+    await Promise.all([page.pick.flip(), page.pick.flip()])
+    await settle()
+    expect(page.plans.at(-1)).toEqual(again(LOADED))
+    expect(page.kept.near).toBe('p1')
+    expect(page.player.progress()).toMatchObject({ near: 'p1' })
+  })
+
   it('plays the other side’s opening in sight', async () => {
     const page = await started()
     page.reach(PARK)

@@ -3,6 +3,7 @@
 // the player's adapter was read from main RAM, the play of every block from MOMENT_GAP frames
 // after the entry's mark `battle`. Both runs come from src/gen5/replay-plan.ts. Pure: no Node, no
 // DOM; plain Node loads it, since nothing here imports src/script/build.ts.
+import type { Player } from '../script/types.ts'
 import type { Gen5Replay } from './backend/replay.ts'
 import { battleRefs } from './battle-check.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
@@ -92,6 +93,8 @@ interface PlayStart {
   turn?: number | undefined
   /** Starts at the menu's answer, with no MOMENT_GAP: the run that plays the opening again. */
   now?: boolean | undefined
+  /** The near side, under whose name the state at hp-before is kept. */
+  side?: Player | undefined
 }
 
 /** The second run: every block from MOMENT_GAP frames after the entry's last mark `battle`. A
@@ -113,6 +116,7 @@ export function playRun(replay: Gen5Replay, numbers: Bw2Numbers, start: PlayStar
     watch: battleRefs(numbers).watch,
     stateMarks: [],
     keepMarks: [HP_BEFORE],
+    ...(start.side === undefined ? {} : { keepAs: start.side }),
   }
   if (start.turn === undefined) {
     const steps = replayPlan(replay, setup)

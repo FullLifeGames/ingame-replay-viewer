@@ -5,6 +5,7 @@
 // check says whether main RAM came back as the state's mark left it.
 import type { RunPlan } from '../../gen5/hook.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRam } from '../../gen5/main-ram.ts'
+import { keptName } from '../../gen5/replay-plan.ts'
 import { fromBase64, sha256 } from './codec.ts'
 import { type KeptState, KeptStates } from './kept-state.ts'
 
@@ -101,18 +102,18 @@ export class StateLoads {
     }, FILE_MS)
   }
 
-  /** Keeps the state, main RAM and the frame at each of the plan's marks to keep, before the
-   * frame's writes: a run from there starts with none of them. */
+  /** Keeps the state, main RAM and the frame at each of the plan's marks to keep, under the name
+   * of the plan's side, before the frame's writes: a run from there starts with none of them. */
   keep(
     g: StateGame & { getState(): Uint8Array },
     ram: () => MainRam,
-    marks: readonly string[],
+    { plan, marks }: { plan: RunPlan; marks: readonly string[] },
     frame: number,
   ): void {
-    for (const mark of marks) {
+    for (const mark of marks.filter((name) => plan.keepMarks?.includes(name))) {
       // getState serializes main RAM into the heap, so RAM is read first.
       const copy = ram().read(MAIN_RAM_START, MAIN_RAM_SIZE)
-      this.kept.keep(mark, { state: g.getState(), ram: copy, frame })
+      this.kept.keep(keptName(mark, plan.keepAs), { state: g.getState(), ram: copy, frame })
     }
   }
 }

@@ -7,6 +7,7 @@
 // built on another pokebw2 pin than the numbers they write with, before any step. The moment
 // script (scripts/gen5-moment-plan.ts) and its hand scenes (scripts/gen5-moment-blocks.ts) write
 // through the same steps, and the page plays them frame by frame. Pure: no Node, no DOM.
+import type { Player } from '../script/types.ts'
 import { logLines } from '../script/lines.ts'
 import { adapterWrites, holdWrites } from './adapter.ts'
 import { sealParties } from './backend/party-mon.ts'
@@ -157,6 +158,10 @@ export function replaySteps(replay: Gen5Replay, setup: ReplaySetup): MacroStep[]
 /** The mark at which turn 1 stands: the player has answered the action menu and no block has
  * played. A jump to a turn starts from the state kept there (jump-run.ts). */
 export const HP_BEFORE = 'hp-before'
+
+/** The name of the state kept at `mark`, for `side` when each side keeps its own. */
+export const keptName = (mark: string, side?: Player): string =>
+  side === undefined ? mark : `${mark}:${side}`
 
 /** The end of a play: the mark `end`, then the last scene held with no write and the mark
  * `last-scene`. */

@@ -69,6 +69,9 @@ const fakeCover = (did: string[], words: string[]): PlayerDeps['cover'] => ({
     did.push('lift')
   },
   started: () => undefined,
+  resume: () => {
+    did.push('resume')
+  },
 })
 
 /** A hook that keeps the plans queued and lets a spec end the run in hand. */

@@ -4,6 +4,7 @@
 // message window, goes out with the normal procedure, the skip's target and the muted sounds
 // written back in the same write: the client runs it as a normal block and falls into its normal
 // wait. Then the replay's own blocks from the turn on, and its end. Pure: no Node, no DOM.
+import type { Player } from '../script/types.ts'
 import { adapterWrites } from './adapter.ts'
 import { type Jump, jumpTo } from './backend/jump.ts'
 import type { Gen5Block, Gen5Replay } from './backend/replay.ts'
@@ -25,6 +26,7 @@ import {
   checkReplay,
   endSteps,
   HP_BEFORE,
+  keptName,
 } from './replay-plan.ts'
 import { packCommands } from './server-cmd.ts'
 
@@ -151,6 +153,8 @@ export interface JumpStart {
   client: number
   every?: number | undefined
   settle?: number | undefined
+  /** The near side, whose state the run starts from. */
+  side?: Player | undefined
 }
 
 /** The turn a jump goes to, with the turn of each of the replay's blocks. */
@@ -180,7 +184,10 @@ export function jumpRun(
     settle: start.settle,
   })
   const watch = battleRefs(numbers).watch
-  return { plan: { steps, from: HP_BEFORE, startFrame: 0, watch, stateMarks: [] }, jump }
+  return {
+    plan: { steps, from: keptName(HP_BEFORE, start.side), startFrame: 0, watch, stateMarks: [] },
+    jump,
+  }
 }
 
 /** The near client of a battle of `style`: from the server its main module, from that the client

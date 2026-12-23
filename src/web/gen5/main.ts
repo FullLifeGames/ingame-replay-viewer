@@ -13,8 +13,8 @@
 // or saved file (replay-controls.ts, own-replay.ts, #220). From the pick to the end line a panel
 // beside the game names both players and the turn, and a list shows what Black 2 does not show of
 // it; a button picks the near side, before the start (replay-pick.ts, #220) and, from the state at
-// the park, during the run (replay-flip.ts, #223). A reload opens at the top, at the picker. The panel's turn row jumps to a turn while the game is covered
-// (turns-view.ts, #223). At /live/ or with `?live=1` the page plays a running battle instead
+// the park, during the run (replay-flip.ts, #223). A reload opens at the top, at the picker. The
+// panel's turn row jumps to a turn while the game is covered (turns-view.ts, #223). At /live/ or with `?live=1` the page plays a running battle instead
 // (live-player.ts, #177): the live panel joins it to the player's Showdown tab through the add-on
 // (live-panel.ts, #178), and the emulator starts once the dump is picked and the battle reached
 // turn 1.
@@ -144,8 +144,9 @@ const emulator = emulatorStart(settings, () => {
   // Live play's own line stays (#185).
   if (live === undefined) {
     say(`Black 2 is running on the ${window.gen5.core()} core.`)
-    // After the start's own line, so that a turn past the end is said and stays (#223). The turn
-    // in the field and a cover asked for while the game loaded come only now.
+    // After the start's own line, so that a turn pressed while the game loaded and one past the
+    // end are said and stay (#223). The turn in the field and a cover asked for come only now.
+    player.started()
     turns.started()
     overGame.started()
   }

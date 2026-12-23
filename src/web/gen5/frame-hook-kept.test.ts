@@ -114,6 +114,28 @@ describe('frameHook with a kept state', () => {
     expect(loaded?.frame).toBe(at?.frame)
   })
 
+  // Both sides of a replay keep a state at the same mark (#223).
+  it('keeps a state under the name of its side, and runs from either', () => {
+    const one = setup()
+    one.iterate(20)
+    for (const [byte, side] of [
+      [0x11, 'p1'],
+      [0x55, 'p2'],
+    ] as const) {
+      const steps = [write(byte), mark('turn'), write(0x22)]
+      one.hook.calls.queueRun(plan(steps, { keepMarks: ['turn'], keepAs: side }))
+      one.iterate(4)
+    }
+    for (const [byte, from] of [
+      [0x11, 'turn:p1'],
+      [0x55, 'turn:p2'],
+    ] as const) {
+      one.hook.calls.queueRun(plan([waiting], { from }))
+      one.iterate(4)
+      expect(one.flag()).toBe(byte)
+    }
+  })
+
   it('fails by name and plays nothing when main RAM differs after the load', () => {
     const one = setup()
     kept(one)

@@ -95,7 +95,7 @@ class ReplayPlayer {
     deps.hook.onMark((name) => {
       if (name === PARK) this.parked()
       if (name === AT_TURN) this.jumps.atTurn()
-      if (name === HP_BEFORE && this.loaded) this.jumps.stood(this.shown.play?.opening === true)
+      if (name === HP_BEFORE) this.stood()
     })
   }
 
@@ -138,6 +138,15 @@ class ReplayPlayer {
     this.deps.parked?.()
   }
 
+  /** The state at turn 1 is kept, for jumps and for a press back to this side. */
+  private stood(): void {
+    const { loaded, entry, place } = this
+    if (loaded === undefined) return
+    const { play } = this.shown
+    if (play && entry && place && !('problem' in place)) this.flip.keep({ loaded, entry, place })
+    this.jumps.stood(play?.opening === true)
+  }
+
   private flipHost(): FlipHost {
     const { cover, disc, say, turned } = this.deps
     return {
@@ -151,13 +160,17 @@ class ReplayPlayer {
         this.shown.keepLine()
       },
       turned: (near, loaded) => turned?.(near, loaded),
-      take: (loaded, entry, progress) => {
+      take: ({ loaded, entry, place }, progress) => {
         this.loaded = loaded
         this.entry = entry
-        this.place = undefined
+        this.place = place
         this.replaying = true
+        // The old side's run still goes until the next one is queued; it counts for no side.
+        this.shown.play = undefined
         this.shown.report(progress)
-        this.deps.hook.queueRun(againRun(entry))
+      },
+      enter: () => {
+        this.again()
       },
     }
   }
@@ -185,7 +198,7 @@ class ReplayPlayer {
       this.entry = entryRun(replay.replay, files.numbers, files.routine, { disc }).plan
       this.deps.hook.queueRun(this.entry)
       const { numbers, routine } = files
-      this.loaded = { ...replay, choice, numbers, routine, every }
+      this.loaded = { ...replay, choice, numbers, routine, every, near, disc }
     } catch (error) {
       return this.stop(loadFailedLine(choice.label, (error as Error).message))
     }
@@ -247,7 +260,7 @@ class ReplayPlayer {
     const turn = wish === undefined || wish === 0 ? undefined : wish
     const { marks } = this.deps.hook.runReport()
     const { every } = loaded
-    const start = { adapter, marks, every, turn, now: this.replaying }
+    const start = { adapter, marks, every, turn, now: this.replaying, side: loaded.near }
     const plan = playRun(loaded.replay, loaded.numbers, start)
     const opening = turn !== undefined
     this.shown.play = { ...plan, ...blockIndex(plan, loaded), base: 0, opening }
@@ -297,6 +310,8 @@ export function replayPlayer(deps: PlayerDeps): {
   /** "Watch from the other side" in the run (replay-flip.ts); nothing before the park's state
    * is kept. */
   flip: () => Promise<void>
+  /** The game runs: says where a press of the load goes. */
+  started: () => void
 } {
   const player = new ReplayPlayer(deps)
   return {
@@ -305,5 +320,8 @@ export function replayPlayer(deps: PlayerDeps): {
     go: (turn) => player.jumps.go(turn),
     step: (by) => player.jumps.step(by),
     flip: () => player.flip.press(),
+    started: () => {
+      player.jumps.started()
+    },
   }
 }

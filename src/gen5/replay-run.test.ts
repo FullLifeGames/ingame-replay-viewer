@@ -231,6 +231,12 @@ describe('playRun', () => {
     expect(run.keepMarks).toEqual([HP_BEFORE])
   })
 
+  it('keeps its state under the side it is given', () => {
+    const start = { adapter: ADAPTER, marks: MARKS, side: 'p2' } as const
+    expect(playRun(REPLAY, NUMBERS, start).keepAs).toBe('p2')
+    expect(playRun(REPLAY, NUMBERS, { ...start, turn: 3 }).keepAs).toBe('p2')
+  })
+
   it('marks only the first frame of a waiting block unless asked for more', () => {
     const run = playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks: MARKS })
     expect(frameMarks(untilOf(run.steps, 'b1'))).toEqual(['b1-001'])

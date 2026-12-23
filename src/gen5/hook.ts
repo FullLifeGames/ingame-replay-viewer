@@ -39,6 +39,9 @@ export interface RunPlan {
   /** The marks whose state the page keeps in memory for a later run `from` them, with a copy of
    * main RAM. Such a mark's state is what stands there before the frame's writes. */
   keepMarks?: string[]
+  /** The side whose name the states at `keepMarks` are kept under, so that each side keeps its
+   * own (#223). */
+  keepAs?: Player
   startFrame: number
   /** The emulated frame the run starts at: the hook holds it until then, and fails it when the
    * first frame it sees is a later one. Without it the run starts at the next frame. */

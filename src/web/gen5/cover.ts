@@ -34,6 +34,8 @@ export interface Cover {
    * does not run yet. */
   draw: (words: string) => Promise<void>
   lift: () => void
+  /** Lets a game that EmulatorJS's own pause stopped run on, with no cover. */
+  resume: () => void
   /** The game runs: draws the cover that was asked for before it did. */
   started: () => void
 }
@@ -80,6 +82,10 @@ class Curtain implements Cover {
     if (gone !== this.gone) return
     this.plain = picture === undefined
     page.show(picture, this.words)
+  }
+
+  resume = () => {
+    this.page.resume()
   }
 
   started = () => {

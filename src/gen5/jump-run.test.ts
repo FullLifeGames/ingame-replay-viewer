@@ -203,6 +203,12 @@ describe('jumpRun', () => {
     ])
   })
 
+  it('starts from the state of the side it is given', () => {
+    const start = { adapter: ADAPTER, client: CLIENT, side: 'p2' } as const
+    const { plan } = jumpRun(replay, { turns: [1, 1, 1], turn: 1 }, numbers, start)
+    expect(plan.from).toBe(`${HP_BEFORE}:p2`)
+  })
+
   it('refuses a replay of another pin', () => {
     const other = { ...replay, pin: 'decaf' }
     expect(() =>

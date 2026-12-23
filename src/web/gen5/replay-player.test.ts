@@ -116,14 +116,21 @@ describe('replayPlayer.start', () => {
 describe('replayPlayer after the entry', () => {
   it('queues the play at battle + MOMENT_GAP with the adapter read', async () => {
     const { plans, player } = await playing()
-    expect(plans[1]).toEqual(playRun(LOADED.replay, NUMBERS, { adapter: ADAPTER, marks: MARKS }))
+    expect(plans[1]).toEqual(
+      playRun(LOADED.replay, NUMBERS, { adapter: ADAPTER, marks: MARKS, side: 'p1' }),
+    )
     expect(plans[1]?.startAt).toBe(BATTLE_FRAME + MOMENT_GAP)
     expect(player.progress()).toMatchObject({ phase: 'play', block: 0 })
   })
 
   it('asks the play for a frame every ?every= frames', async () => {
     const { plans } = await playing('?every=30')
-    const asked = playRun(LOADED.replay, NUMBERS, { adapter: ADAPTER, marks: MARKS, every: 30 })
+    const asked = playRun(LOADED.replay, NUMBERS, {
+      adapter: ADAPTER,
+      marks: MARKS,
+      every: 30,
+      side: 'p1',
+    })
     expect(plans[1]).toEqual(asked)
   })
 

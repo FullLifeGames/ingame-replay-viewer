@@ -7,6 +7,8 @@ import { AT_TURN } from '../../gen5/jump-run'
 import run from '../../gen5/jump-run.ts?raw'
 import { HP_BEFORE } from '../../gen5/replay-plan'
 import kept from './kept-state.ts?raw'
+import flip from './replay-flip.ts?raw'
+import player from './replay-player.ts?raw'
 import { goingText } from '../turn-lines'
 import { BLOCKS, CHOICE, LABEL, LOADED, MARKS, playing, setup } from './replay-player-testing'
 import load from './state-load.ts?raw'
@@ -56,7 +58,7 @@ describe('a jump to a turn', () => {
   it('covers the game, loads the state at turn 1 and plays to the turn', async () => {
     const page = await jumped(8)
     const plan = page.plans.at(-1)
-    expect(plan?.from).toBe(HP_BEFORE)
+    expect(plan?.from).toBe(`${HP_BEFORE}:p1`)
     expect(page.covered).toEqual(['draw'])
     expect(page.coverWords).toEqual([goingText(8)])
     expect(firstAfter(plan)).toMatchObject({ name: LOADED.replay.blocks[blockOf(8)]?.name })
@@ -125,7 +127,7 @@ describe('a press before turn 1 stands', () => {
     expect(page.said).not.toContain(endLine(LOADED.end))
     page.reach(HP_BEFORE)
     await Promise.resolve()
-    expect(page.plans.at(-1)?.from).toBe(HP_BEFORE)
+    expect(page.plans.at(-1)?.from).toBe(`${HP_BEFORE}:p1`)
     expect(firstAfter(page.plans.at(-1))).toMatchObject({
       name: LOADED.replay.blocks[blockOf(8)]?.name,
     })
@@ -153,11 +155,29 @@ describe('a press before turn 1 stands', () => {
     await page.player.start(CHOICE, '')
     page.player.go(8)
     page.player.go(0)
-    expect(page.covered.at(-1)).toBe('lift')
+    expect(page.covered.slice(-2)).toEqual(['lift', 'resume'])
     expect(page.player.progress()?.going).toBeUndefined()
     page.report.marks.push(...MARKS)
     page.end('done')
     expect(marksOf(page.plans.at(-1))).toContain('last-scene')
+  })
+
+  // The start's own line has taken the place of the press's by then.
+  it('says where it goes once the game runs', async () => {
+    const page = setup()
+    await page.player.start(CHOICE, '')
+    page.player.go(5)
+    page.said.push('the start')
+    page.player.started()
+    expect(page.said.at(-1)).toBe(goingLine(LABEL, 5))
+  })
+
+  it('says nothing at the game’s start without a press', async () => {
+    const page = setup()
+    await page.player.start(CHOICE, '')
+    const said = page.said.length
+    page.player.started()
+    expect(page.said).toHaveLength(said)
   })
 
   it('takes no press of a run queued from outside', async () => {
@@ -207,6 +227,14 @@ describe('a press during a jump', () => {
 })
 
 describe('turn 0', () => {
+  it('lets a game that EmulatorJS paused run on', async () => {
+    const page = await jumped(8)
+    page.reach(AT_TURN)
+    page.covered.length = 0
+    page.player.go(0)
+    expect(page.covered).toContain('resume')
+  })
+
   it('plays the opening again from the park, in sight', async () => {
     const page = await jumped(8)
     page.reach(AT_TURN)
@@ -247,7 +275,7 @@ describe('after the end, a stop or a failed jump', () => {
     page.end('failed', 'it stalled')
     expect(page.player.go(3)).toBe(true)
     await Promise.resolve()
-    expect(page.plans.at(-1)?.from).toBe(HP_BEFORE)
+    expect(page.plans.at(-1)?.from).toBe(`${HP_BEFORE}:p1`)
   })
 
   it('takes the cover off a jump that fails, names the turn and the block, and allows another', async () => {
@@ -277,10 +305,13 @@ describe('after the end, a stop or a failed jump', () => {
 
 // Scene: the kept states hold the game's memory, so they stay in the page's own memory.
 describe('the states of a jump', () => {
-  it.each(Object.entries({ kept, load, run }))('%s stores and sends nothing', (_name, source) => {
-    expect(source.length).toBeGreaterThan(0)
-    expect(source).not.toMatch(
-      /localStorage|sessionStorage|indexedDB|caches|fetch\(|XMLHttpRequest/,
-    )
-  })
+  it.each(Object.entries({ kept, load, run, flip, player }))(
+    '%s stores and sends nothing',
+    (_name, source) => {
+      expect(source.length).toBeGreaterThan(0)
+      expect(source).not.toMatch(
+        /localStorage|sessionStorage|indexedDB|caches|fetch\(|XMLHttpRequest/,
+      )
+    },
+  )
 })
