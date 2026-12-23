@@ -1,7 +1,8 @@
 import type { Protocol } from '@pkmn/protocol'
 import { describe, expect, it } from 'vitest'
 
-import { asksRevival, chooseOf } from './live-choose'
+import { asksRevival } from '../live/revival'
+import { chooseOf } from './live-choose'
 import { Gen9Game, setOf } from './live-sim-testing'
 import { moveOf, typeOf } from './tables/lookup'
 
@@ -94,8 +95,8 @@ describe('CHOOSE from a request (#192, D11)', () => {
 })
 
 // Scene: Magikarp led at level 1 and fainted, and Pawmot, which came in for it, used Revival
-// Blessing. Showdown asks for the fainted Pokémon, and the game's list refuses it.
-it('opens no menu for the Pokémon that Revival Blessing revives (#193)', () => {
+// Blessing. Showdown asks for the fainted Pokémon, which the game's list for reviving takes.
+it('opens the list for reviving for Revival Blessing (#231)', () => {
   const game = new Gen9Game({
     p1: [setOf('Magikarp', ['Splash'], 1), setOf('Pawmot', ['Splash', 'Revival Blessing'])],
     p2: [setOf('Snorlax', ['Tackle'])],
@@ -109,5 +110,9 @@ it('opens no menu for the Pokémon that Revival Blessing revives (#193)', () => 
   game.choose('move 2', 'move 1')
   expect(requestOf(game).requestType).toBe('switch')
   expect(asksRevival(requestOf(game))).toBe(true)
-  expect(chooseOf(requestOf(game), [1, 0])).toBeUndefined()
+  expect(chooseOf(requestOf(game), [1, 0])).toMatchObject({
+    menu: 'revive',
+    order: [1, 0, 2, 3, 4, 5],
+    trapped: false,
+  })
 })

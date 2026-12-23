@@ -10,8 +10,6 @@ import { type ChooseMove, type ChooseOperands, NO_TYPE } from './stream/choose'
 import { CHOOSE, STREAM } from './stream/format'
 import { moveOf, typeOf } from './tables/lookup'
 
-export { asksRevival }
-
 const EMPTY: ChooseMove = { move: 0, pp: 0, maxPp: 0 }
 
 /** A move with no PP in the request and none seen before, as Struggle has, holds one, as the
@@ -74,7 +72,8 @@ function turnOf(
 
 /**
  * The CHOOSE that `request` opens, or undefined when it opens no menu: a wait, Team Preview, a
- * switch request that asks no switch, a Pokémon to revive. `order` is the team index at each row
+ * switch request that asks no switch. A request for the Pokémon that Revival Blessing revives
+ * opens the list for reviving, which takes a fainted one alone. `order` is the team index at each row
  * of the list now (`followOrder`), and `seen` the PP the requests showed before. A request's
  * `maybeTrapped` leaves the list open: Showdown's refusal of the switch comes back through the
  * page.
@@ -86,7 +85,7 @@ export function chooseOf(
 ): ChooseOperands | undefined {
   if (request.requestType === 'move') return turnOf(request, order, seen)
   if (request.requestType !== 'switch' || request.forceSwitch[0] !== true) return undefined
-  if (asksRevival(request)) return undefined
   const moves = Array.from({ length: CHOOSE.moveCount }, () => EMPTY)
-  return { menu: 'switch', moves, teraType: NO_TYPE, trapped: false, order: rowsOf(order) }
+  const menu = asksRevival(request) ? 'revive' : 'switch'
+  return { menu, moves, teraType: NO_TYPE, trapped: false, order: rowsOf(order) }
 }
