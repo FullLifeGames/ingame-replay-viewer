@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import { RELAY_KEYS } from '../../live/relay'
-import { anotherTab, inRoom, JOIN, liveTabs, MOVE, ROOM, TURN } from './testing'
+import { startPageHalf } from './page'
+import { startShowdownHalf } from './showdown'
+import {
+  addonOf,
+  anotherTab,
+  FakeClock,
+  FakeWindow,
+  inRoom,
+  JOIN,
+  liveTabs,
+  MOVE,
+  ROOM,
+  sharedStore,
+  TURN,
+} from './testing'
 
 /** Far past what a change of the writing tab takes; a loop stops here, so a red run ends. */
 const CAP = 50
@@ -67,5 +81,30 @@ describe('a Showdown tab that leaves the battle another tab plays', () => {
     expect([stays.sent.length, leaves.sent.length]).toEqual([0, 0])
     expect(written(RELAY_KEYS.sent)).toBe(1)
     expect(values.get(RELAY_KEYS.sent)).toMatchObject({ refused: 'no-battle' })
+  })
+})
+
+// Scene: the client changed, or did not load, in both Showdown tabs.
+describe('two Showdown tabs on which the add-on finds no client', () => {
+  it('write the battle once each at one press', () => {
+    const shared = sharedStore()
+    const clock = new FakeClock()
+    let writes = 0
+    for (const name of ['one tab', 'other tab']) {
+      const store = shared.tab()
+      const set = store.set.bind(store)
+      store.set = (key, value) => {
+        if (writes >= CAP) return
+        writes += 1
+        set(key, value)
+      }
+      startShowdownHalf(new FakeWindow(), store, clock, name)
+    }
+    const page = new FakeWindow({ mark: true })
+    startPageHalf(page, shared.tab(), clock.now)
+    clock.advance(10_000)
+    addonOf(page).join()
+    expect(writes).toBe(2)
+    expect(addonOf(page).battle()).toMatchObject({ state: 'unknown-client' })
   })
 })

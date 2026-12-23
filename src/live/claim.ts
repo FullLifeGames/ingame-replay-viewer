@@ -24,6 +24,9 @@ export interface Claim {
 /** The states in which a tab holds no battle another tab must leave alone. */
 const LET_GO: ReadonlySet<RelayState> = new Set(['gone', 'closed', 'unknown-client'])
 
+/** Whether a tab in `state` holds no battle: it closed, left, or found no client. */
+export const hasLetGo = (state: RelayState): boolean => LET_GO.has(state)
+
 const isClaim = (value: unknown): value is Claim =>
   typeof value === 'object' &&
   value !== null &&

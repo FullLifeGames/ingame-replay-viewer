@@ -7,6 +7,7 @@
 
 import {
   closedBy,
+  hasLetGo,
   holderOf,
   mayRejoin,
   mayWrite,
@@ -165,14 +166,13 @@ function onChoice(half: Half, value: unknown): void {
 
 /**
  * Another tab wrote the battle. A tab still in the battle takes it over when that tab closed or
- * left (`mayWrite`), with no press and no message of its own client. A tab that is closed or left
- * the battle writes nothing here: with a later join it outranks the tab that plays on, and the two
- * would write over each other without end. Of two tabs in the battle the one that outranks writes
- * once, and `write` sets no equal value twice.
+ * left (`mayWrite`), with no press and no message of its own client. A tab that is closed, left the
+ * battle or found no client writes nothing here: two such tabs would write over each other without
+ * end. Of two tabs in the battle the one that outranks writes once, and `write` sets no equal value
+ * twice.
  */
 function onBattle(half: Half, value: unknown, remote: boolean): void {
-  const { state } = half.relay
-  if (!remote || value === undefined || state === 'closed' || state === 'gone') return
+  if (!remote || value === undefined || hasLetGo(half.relay.state)) return
   write(half)
 }
 
