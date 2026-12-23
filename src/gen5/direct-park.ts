@@ -52,10 +52,12 @@ const GONE_LIMIT = 30
 
 /** Frames from gone to the battle's adapter (the battle overlay's load and the battle proc's
  * init), and from there through the opening to the action menu. E-5's runs of a single measured
- * 27 and 652. Each ability a lead announces on entry adds to the opening: Sand Stream alone took
- * it to 956, and with Intimidate and Sand Stream it outran 1000. A double's four leads can
- * announce four (#167). The second limit only decides when a dead entry is named, since an entry
- * that works ends at its menu, so both styles take the same wide one. */
+ * 27 and 652, and a double's opening took past 1000 (#167). Each ability a lead announces on
+ * entry adds to the opening: Sand Stream alone took it to 956, and with Intimidate and Sand Stream
+ * it outran 1000. The estimate is about 200 to 300 frames per announced ability, and a double's
+ * four leads can announce four; 4000 is a margin over that. The second limit only decides when a
+ * dead entry is named, since an entry that works ends at its menu, so both styles take the same
+ * wide one. */
 const LIMITS: EntryLimits = { start: 120, battle: 4000 }
 
 /** A on a quick beat through the opening, with a frame every 30 frames on the way to the adapter

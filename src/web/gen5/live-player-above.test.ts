@@ -1,10 +1,16 @@
 // The line directly above the game in live play, and the pause of a game that the page stopped
 // following (#185).
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { gen5Move } from '../../gen5/backend/names'
+import { roundRun } from '../../gen5/live-plan'
 import { enteringPage, liveNumbers, livePage } from './live-testing'
 import { LIVE_ENDED, SENT_LINE } from './live-words'
+
+vi.mock('../../gen5/live-plan', async (original) => {
+  const plan = await original<{ roundRun: typeof roundRun }>()
+  return { ...plan, roundRun: vi.fn(plan.roundRun) }
+})
 
 // Invented numbers: sAdapters and the adapter's address in it, and the client's actions. None
 // comes from the game.
@@ -46,6 +52,22 @@ describe('livePlayer when it stops following the battle', () => {
     expect(stopped).toMatch(
       /^Black 2 stopped following this battle\. Your picks here no longer reach Showdown\. /,
     )
+  })
+
+  // Scene: the game closed its menu after the tab's answer, and the next round's plan does not build.
+  it('stops like any other when a plan does not build after a run ended', async () => {
+    const { live, end, turn, said, line, halts } = await atFirstMenu()
+    turn('move 2')
+    vi.mocked(roundRun).mockImplementationOnce(() => {
+      throw new Error('no plan')
+    })
+    end()
+    const { phase, stopped } = live.progress()
+    expect(phase).toBe('stopped')
+    expect(stopped).toMatch(/Showdown tab\..*no plan/)
+    expect(halts()).toBe(1)
+    expect(line()).toBe(stopped)
+    expect(said.at(-1)).toBe(stopped)
   })
 
   // Scene: the battle is one Black 2 does not play, and no emulator runs yet.

@@ -82,9 +82,11 @@ it('asks the entry for the disc as the option stands at the start', async () => 
 describe('livePlayer at a menu', () => {
   // Scene: the entry stands at the battle's first menu, which belongs to the game.
   it('holds the server at once once the entry ends', async () => {
-    const { plans, started, live } = await atFirstMenu()
+    const { plans, started, live, said } = await atFirstMenu()
     expect(started()).toBe(1)
     expect(names(plans[1]).slice(0, 2)).toEqual(['write hold', 'until pick'])
+    // The line of the start does not stay over the first menu (#185).
+    expect(said.at(-1)).toBe(LIVE_PLAYING)
     expect(live.progress()).toMatchObject({ phase: 'menu', menu: 'turn' })
   })
 

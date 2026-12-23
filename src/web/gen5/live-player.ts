@@ -166,7 +166,14 @@ class LivePlayer {
     this.deps.hook.queueRun(running.plan)
   }
 
+  /** The next step of the play; a throw in it stops the page like any other (#185). */
   private step(): void {
+    this.guarded(() => {
+      this.advance()
+    })
+  }
+
+  private advance(): void {
     const { files, running } = this
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin(files)
@@ -282,6 +289,8 @@ class LivePlayer {
    * with; when the battle moved on meanwhile, the hold closes that menu by keys at once. */
   private held(entry: Running, numbers: Bw2Numbers): void {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
+    // The line of the start would stay over the first menu (#185).
+    this.deps.say(LIVE_PLAYING)
     if (this.outrun(entry)) {
       const plan = holdRun(numbers, this.adapter, this.battle.style(), firstPresses(entry.request))
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
