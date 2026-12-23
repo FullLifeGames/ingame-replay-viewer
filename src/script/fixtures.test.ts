@@ -214,11 +214,12 @@ const OWN_SCENES: Readonly<Record<(typeof DOUBLES_IDS)[number], readonly Scene[]
   ],
 }
 
-// Each is four of six at Team Preview. The Gen 7 one holds the three primal weathers (#227). The Gen 5 one holds HP in 48ths, hail against rain and
-// spread moves that hit one Pokémon or none; the Gen 9 Reg F one holds Terastallization on both
-// sides and Red Card's drag. The Reg I one and the Champions one show both open team sheets, and a
-// Pokémon at the right Terastallizes in the first and Mega Evolves in the second (#168). They stand
-// in a folder of their own, because the Gen 5 page does not offer them.
+// Each is four of six at Team Preview. The Gen 7 one holds the three primal weathers (#227). The
+// Gen 5 one holds HP in 48ths, hail against rain and spread moves that hit one Pokémon or none; the
+// Gen 9 Reg F one holds Terastallization on both sides and Red Card's drag. The Reg I one and the
+// Champions one show both open team sheets, and a Pokémon at the right Terastallizes in the first
+// and Mega Evolves in the second (#168). They stand in a folder of their own, because the Gen 5
+// page does not offer them.
 describe('the doubles replays', () => {
   it('are VGC battles of Gen 5, 7 and 9 and one of Champions', () => {
     expect(DOUBLES_REPLAYS.map(({ id }) => id)).toEqual(DOUBLES_IDS)
