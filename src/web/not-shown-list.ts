@@ -2,7 +2,7 @@
 // reason and kind, a row of a dropped line or a fallback, the counts by what happened, the heading
 // and each row in parts. The Gen 3 pages and
 // the Gen 5 page import them from here, so the Gen 5 page's bundle holds no Gen 3 backend (#111,
-// lane plan D10). Each page builds its own rows: src/web/stream.ts and src/web/gen5/not-shown.ts.
+// lane plan D10). Each backend's pages build their own rows: src/web/gen3-rows.ts and src/web/gen5/not-shown.ts.
 import type { Fallback } from '../gen3/fallbacks'
 import type { Gen5Fallback } from '../gen5/backend/fallbacks'
 import { lineNumber } from '../script/lines'

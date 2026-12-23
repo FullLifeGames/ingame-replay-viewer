@@ -2,7 +2,7 @@
 // #229): the rows with something to show, and apart from them the rows that hold nothing to show,
 // which a closed part under the list holds. `holdsNothing` (not-shown-list.ts) decides by the
 // row's own reason, so no page keeps a list of line texts. Every row is in one part, in the order
-// it came in. A page gives its own rows (stream.ts, gen5/not-shown.ts); not-shown-view.ts writes
+// it came in. A page gives its own rows (gen3-rows.ts, gen5/not-shown.ts); not-shown-view.ts writes
 // the result. No DOM and no game backend.
 import {
   apartSummary,

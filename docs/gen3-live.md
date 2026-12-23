@@ -24,6 +24,8 @@ The keys, as the page's own table lists them:
 | C          | L           | In the move menu, shows what a move does.              |
 | Backspace  | Select      | Does nothing in a battle.                              |
 
+Under the keys the page lists what this battle does not show in the game, in the words and the two parts of the viewer's "Not shown in the game" list: the open rows, and a closed part for empty lines, time stamps and the server's end-of-turn marks. The list grows each time the game gets a part of the battle, so it names nothing the game has yet to receive. The closed part stays open while the list grows. The list stays after the battle's end, and Join my battle empties it.
+
 A press holds its button for four game frames at least, so a short tap reaches the game. Space does nothing, since Showdown's clock runs on. Ctrl, Alt and Meta combinations stay with the browser. C stands for L because mGBA's L sits on the A key; the other keys follow mGBA's default layout.
 
 Two lines stand above the picture, each with room for two lines of text, so the picture does not move when text appears. The first line is about the add-on and the battle: no add-on, with the link to install it; no battle yet; the tab is closed or offline; the tab left the battle; a pick the Showdown tab did not take; and at the end the result ("Alice won."). The second line says what Emerald does now: ready for a dump, built, waiting, playing, or why it stopped.
