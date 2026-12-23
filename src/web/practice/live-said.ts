@@ -41,6 +41,7 @@ export const SAID = {
     // The page sends only what the relay's rule passes, so a `kind` means an older add-on.
     kind: REINSTALL,
     room: 'Your Showdown tab follows another battle.',
+    offline: 'Your Showdown tab is offline. Reconnect there, then pick again.',
     'no-battle': 'Your Showdown tab has no battle open.',
     version: REINSTALL,
     shape: REINSTALL,

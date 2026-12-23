@@ -18,7 +18,14 @@ import {
   reopened,
 } from '../../live/relay'
 import type { Relay } from '../../live/relay'
-import { battleOfClient, CLIENT_PAGE, clientOf, userOfClient, wrapReceive } from './client'
+import {
+  battleOfClient,
+  CLIENT_PAGE,
+  clientOf,
+  isOffline,
+  userOfClient,
+  wrapReceive,
+} from './client'
 import type { Client, ShowdownWindow } from './client'
 import type { Store } from './gm'
 
@@ -107,13 +114,14 @@ function onWanted(half: Half, value: unknown): void {
 }
 
 /**
- * A press in the game's menu: one command at most, and the answer for our page. A tab that follows
+ * A press in the game's menu: one command at most, none while the client is offline, and the answer
+ * for our page. A tab that follows
  * no battle of the player's answers nothing, so it never writes over the answer of the tab that does.
  */
 function onChoice(half: Half, value: unknown): void {
   if (value === undefined || battleValue(half.relay) === undefined) return
   if (heldClaim(half) === undefined) return
-  const { relay, command, sent } = commandFor(half.relay, value)
+  const { relay, command, sent } = commandFor(half.relay, value, isOffline(half.client))
   half.relay = relay
   if (command !== undefined) half.client?.send(command.text, command.room)
   half.store.set(RELAY_KEYS.sent, sent)

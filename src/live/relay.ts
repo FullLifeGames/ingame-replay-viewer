@@ -30,7 +30,7 @@ export const RELAY_KEYS = {
 export type RelayState = 'playing' | 'reload' | 'gone' | 'closed' | 'unknown-client'
 
 /** Why the Showdown tab sent no command for a choice. */
-type Refusal = 'version' | 'shape' | 'room' | 'repeat' | 'kind' | 'late' | 'no-battle'
+type Refusal = 'version' | 'shape' | 'room' | 'repeat' | 'kind' | 'late' | 'no-battle' | 'offline'
 
 interface WantedValue {
   readonly version: typeof RELAY_VERSION
@@ -219,10 +219,12 @@ function refusalOf(relay: Relay, choice: unknown): Refusal | undefined {
 /**
  * The command for a value of `irv-choice`: `/choose` with a choice `MOVE_OR_SWITCH` takes for the open
  * request of the followed room, once per press. A press the relay judged by its choice counts as taken.
+ * While the client is `offline` no command goes out and the press stays untaken: the client would
+ * keep the command for later, when its turn may be over.
  */
-export function commandFor(relay: Relay, value: unknown): Judged {
+export function commandFor(relay: Relay, value: unknown, offline = false): Judged {
   const press = pressOf(value)
-  const refused = refusalOf(relay, value)
+  const refused = refusalOf(relay, value) ?? (offline ? 'offline' : undefined)
   const sent: SentValue = { version: RELAY_VERSION, press }
   if (refused === undefined) {
     const { room, choice } = value as ChoiceValue

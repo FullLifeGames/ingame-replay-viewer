@@ -69,6 +69,20 @@ describe('the check of Showdown’s client', () => {
     expect(page('index-new.html').some(({ text }) => text.includes(newScript))).toBe(true)
   })
 
+  // The add-on sends no pick through a client that says it is offline (src/web/addon/client.ts).
+  it('watches how each client says that it is offline', () => {
+    const texts = CLIENT_FILES.flatMap(({ anchors }) => anchors.map(({ text }) => text)).join('\n')
+    for (const name of [
+      'isDisconnected',
+      'socket.readyState',
+      'isOffline',
+      'connected',
+      'connection',
+    ]) {
+      expect(texts).toContain(name)
+    }
+  })
+
   it('names the anchor and the file when `receive` is renamed', async () => {
     const OLD = 'play.pokemonshowdown.com/src/oldclient/client.js'
     const renamed = standIn((path, text) =>

@@ -129,6 +129,22 @@ describe('the game page joined through the add-on', () => {
     expect(tabs.line()).toBe('')
   })
 
+  // Scene: the Showdown tab lost its connection; the player picks, reconnects there and picks again.
+  it('says that the Showdown tab is offline, until the next pick', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    Object.assign(tabs.client, { isDisconnected: true })
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    expect(tabs.sent).toEqual([])
+    expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'offline' })
+    expect(tabs.line()).toBe('Your Showdown tab is offline. Reconnect there, then pick again.')
+    Object.assign(tabs.client, { isDisconnected: false })
+    tabs.page.chose({ press: 2, choice: 'move 1|7' })
+    expect(tabs.sent).toHaveLength(1)
+    expect(tabs.calls.at(-1)).toEqual({ answered: 2 })
+    expect(tabs.line()).toBe('')
+  })
+
   // Scene: the browser ended the Showdown tab with no word, and the pick waits.
   it('asks for the Showdown tab when a pick has no answer after 10 s', () => {
     const tabs = joined()

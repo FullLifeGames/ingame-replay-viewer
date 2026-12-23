@@ -90,3 +90,21 @@ export function battleOfClient(client: unknown): string | undefined {
     return BATTLE_ROOM.test(id) && isRecord(room) && isRecord(room.request)
   })
 }
+
+/** SockJS's and WebSocket's `readyState` of an open socket. */
+const SOCKET_OPEN = 1
+
+/**
+ * Whether the client says that it has no connection: the old one by `isDisconnected` or its socket's
+ * `readyState`, the new one by `isOffline` or its connection's `connected`, which is false while it
+ * connects again. Both would keep a command for later. A client without these fields counts as online.
+ */
+export function isOffline(client: unknown): boolean {
+  if (!isRecord(client)) return false
+  const { isDisconnected, socket, isOffline: offline, connection } = client
+  if (isDisconnected === true || offline === true) return true
+  if (isRecord(connection) && connection.connected === false) return true
+  return isRecord(socket) && typeof socket.readyState === 'number'
+    ? socket.readyState !== SOCKET_OPEN
+    : false
+}

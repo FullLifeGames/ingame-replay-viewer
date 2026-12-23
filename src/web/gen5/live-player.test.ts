@@ -157,6 +157,18 @@ describe('livePlayer at a menu', () => {
     expect(said.at(-1)).toBe(LIVE_PLAYING)
   })
 
+  // Scene: the Showdown tab lost its connection and sent nothing; the same turn's menu opens again.
+  it('opens the menu again for a pick the offline Showdown tab refused', async () => {
+    const { live, plans, pick } = await atFirstMenu()
+    pick(FIGHT + gen5Move('Hydro Pump'))
+    const queued = plans.length
+    live.answered(1, 'offline')
+    expect(plans).toHaveLength(queued + 1)
+    expect(names(plans.at(-1))).toContain('write menu-turn')
+    pick(FIGHT + gen5Move('Hydro Pump'))
+    expect(live.choices()).toHaveLength(2)
+  })
+
   // Scene: Showdown refuses the same switch twice, a trap the try reveals; each refusal prints.
   it("prints Showdown's refusal each time it comes, the same text too", async () => {
     const { live, plans, game, pick } = await atFirstMenu()

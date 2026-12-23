@@ -7,6 +7,8 @@ import { SAID } from '../practice/live-said'
 import { atFirstMenu, emeraldPage, reopened, ROOM, teams } from './emerald-testing'
 import { EMERALD } from './emerald-words'
 
+const OFFLINE_LINE = 'Your Showdown tab is offline. Reconnect there, then pick again.'
+
 describe('a choice made first in the Showdown tab (#193)', () => {
   it('closes the open menu and hands out nothing for it', () => {
     const { live, game, play, opens, picks, chosen } = atFirstMenu()
@@ -162,6 +164,18 @@ describe('a Showdown tab that comes back (#193)', () => {
     live.answered(1, 'lost')
     live.tick()
     expect(game.parts.at(-1)).toEqual(reopened(SAID.lost))
+  })
+
+  // Scene: the Showdown tab lost its connection and sent nothing.
+  it('opens the menu again and says why for a pick the offline Showdown tab refused', () => {
+    const { live, game, picks, opens, chosen } = atFirstMenu()
+    picks('move', 1)
+    live.answered(1, 'offline')
+    live.tick()
+    expect(game.parts.at(-1)).toEqual(reopened(OFFLINE_LINE))
+    opens(2)
+    picks('move', 1)
+    expect(chosen).toHaveLength(2)
   })
 
   // Scene: the server asks the same decision anew, under a new ID.
