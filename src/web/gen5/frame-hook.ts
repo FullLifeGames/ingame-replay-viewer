@@ -36,6 +36,7 @@ type RunEndListener = (report: RunReport) => void
 type UntilListener = (report: RunReport) => void
 
 const UNCHECKED = 'main RAM after the load went unchecked: the page has no SHA-256 without HTTPS'
+
 /** Watch lines kept; the log needs the battle's start, not a flood. */
 const WATCH_LINES = 400
 /** A run from a state loads it once the core has run this many frames, so RetroArch is up. */

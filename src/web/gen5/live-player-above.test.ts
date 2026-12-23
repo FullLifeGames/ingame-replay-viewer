@@ -1,0 +1,125 @@
+// The line directly above the game in live play, and the pause of a game that the page stopped
+// following (#185).
+import { describe, expect, it } from 'vitest'
+
+import { gen5Move } from '../../gen5/backend/names'
+import { enteringPage, liveNumbers, livePage } from './live-testing'
+import { LIVE_ENDED, SENT_LINE } from './live-words'
+
+// Invented numbers: sAdapters and the adapter's address in it, and the client's actions. None
+// comes from the game.
+const ADAPTERS = 0x0213a5c0
+const ADDRESSES = { adapters: ADAPTERS, adapter: 0x02180000, actions: 0x02190000 }
+const NUMBERS = liveNumbers({
+  sAdapters: { name: 'sAdapters', kind: 'bss', address: ADAPTERS, module: 'ov1' },
+  sCommMode: { name: 'sCommMode', kind: 'bss', address: 0x0213a5b8, module: 'ov1' },
+})
+const ROOM_ID = 'battle-gen5customgame-1'
+/** The fixtures' move action: its kind 11 sits ten bits up. */
+const FIGHT = 11 * 2 ** 10
+
+/** The page at the battle's first menu: the entry ended. */
+async function atFirstMenu() {
+  const page = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
+  page.end()
+  page.atPick()
+  return page
+}
+
+/** The page after the player picked Hydro Pump at the first menu. */
+async function afterPick() {
+  const page = await atFirstMenu()
+  page.pick(FIGHT + gen5Move('Hydro Pump'))
+  return page
+}
+
+describe('livePlayer when it stops following the battle', () => {
+  // Scene: the entry does not reach the first menu, and the game would play on by itself.
+  it('pauses the game once and says the stop above it and in the status line', async () => {
+    const { live, end, said, line, halts } = await enteringPage(NUMBERS, ROOM_ID, ADDRESSES)
+    end('failed')
+    end('failed')
+    const { stopped } = live.progress()
+    expect(halts()).toBe(1)
+    expect(line()).toBe(stopped)
+    expect(said.at(-1)).toBe(stopped)
+    expect(stopped).toMatch(
+      /^Black 2 stopped following this battle\. Your picks here no longer reach Showdown\. /,
+    )
+  })
+
+  // Scene: the battle is one Black 2 does not play, and no emulator runs yet.
+  it('halts a game that has not started', async () => {
+    const page = livePage(NUMBERS, ROOM_ID, ADDRESSES, { format: 'gen4customgame' })
+    await page.live.load()
+    page.feed()
+    page.preview()
+    expect(page.live.progress().phase).toBe('stopped')
+    expect(page.halts()).toBe(1)
+    expect(page.line()).toBe(page.live.progress().stopped)
+  })
+
+  // Scene: an answer of the add-on arrives for a battle the page no longer follows.
+  it('keeps the stop above the game when an answer arrives after it', async () => {
+    const { live, game, line, turn, end } = await afterPick()
+    turn('move 1')
+    end()
+    const log = game.live.p1.log.replace('|Hydro Pump|', '|Rapid Spin|')
+    live.receive(ROOM_ID, `|init|battle\n${log}`)
+    const { stopped } = live.progress()
+    live.answered(1)
+    live.answered(1, 'late')
+    expect(stopped).toBeDefined()
+    expect(line()).toBe(stopped)
+  })
+
+  // Scene: the player wins or forfeits; nothing is wrong with the game.
+  it('pauses nothing when the battle ends', async () => {
+    const { live, end, said, line, halts, game, feed } = await afterPick()
+    game.battle.lose('p2')
+    game.battle.sendUpdates()
+    feed()
+    end()
+    end()
+    expect(live.progress().phase).toBe('ended')
+    expect(said.at(-1)).toBe(LIVE_ENDED)
+    expect(halts()).toBe(0)
+    expect(line()).toBe('')
+  })
+})
+
+describe('livePlayer after a pick', () => {
+  // Scene: the Showdown tab keeps its move buttons until the other player chose.
+  it('says it sent the pick once the add-on answers, and not before', async () => {
+    const { live, line } = await afterPick()
+    expect(line()).toBe('')
+    live.answered(1)
+    expect(line()).toBe(SENT_LINE)
+    expect(SENT_LINE).toBe('Sent to Showdown. Waiting for the other player.')
+  })
+
+  // Scene: the other player chose, and the turn's blocks reach the game.
+  it('takes the line off when the next blocks go to the game', async () => {
+    const { live, line, turn, plans } = await afterPick()
+    live.answered(1)
+    const queued = plans.length
+    turn('move 1')
+    expect(plans.length).toBeGreaterThan(queued)
+    expect(line()).toBe('')
+  })
+
+  // Scene: the add-on's answer comes after the turn's messages.
+  it('says nothing for a pick whose turn already plays', async () => {
+    const { live, line, turn } = await afterPick()
+    turn('move 1')
+    live.answered(1)
+    expect(line()).toBe('')
+  })
+
+  // Scene: the Showdown tab chose first, or the tab did not send the pick.
+  it('says nothing for a refused pick', async () => {
+    const { live, line } = await afterPick()
+    live.answered(1, 'late')
+    expect(line()).toBe('')
+  })
+})

@@ -29,6 +29,10 @@ const REASONS: readonly PlaceReason[] = [
 
 // Scene: Black 2 prints a line of ours in its text box; a character the font lacks would print as
 // a fallback.
+/** The player's part of every stop, before its reason. */
+const STOP =
+  'Black 2 stopped following this battle. Your picks here no longer reach Showdown. Finish it in your Showdown tab.'
+
 describe('the lines Black 2 prints', () => {
   it('give every reason a line in the font', () => {
     const { chars } = REPLAY_NUMBERS.font
@@ -84,7 +88,7 @@ describe('the status line', () => {
   })
 
   it('sends the player to the Showdown tab when it stops', () => {
-    expect(stopLine('the log changed block b4')).toMatch(/b4.*Showdown tab/)
+    expect(stopLine('the log changed block b4')).toMatch(/Showdown tab\..*b4/)
   })
 
   // Scene: a custom game let in a team over 510 EVs, or a stat no spread reaches.
@@ -112,11 +116,11 @@ describe('the status line', () => {
   it('says why it stopped in words a player reads', () => {
     const move = new LiveStopError('the game picked Surf', { kind: 'move', move: 'Surf' })
     expect(errorLine(move)).toBe(
-      'Black 2 stopped following this battle: you picked Surf in Black 2, and your Pokémon on Showdown does not know it. Finish it in your Showdown tab.',
+      `${STOP} Reason: you picked Surf in Black 2, and your Pokémon on Showdown does not know it.`,
     )
     const slot = { kind: 'slot', slot: 2, game: 'Dragonite', showdown: 'Ferrothorn' } as const
     expect(errorLine(new LiveStopError('the game holds Dragonite', slot))).toBe(
-      'Black 2 stopped following this battle: the game holds Dragonite in slot 2 of your team, and Showdown holds Ferrothorn there. Finish it in your Showdown tab.',
+      `${STOP} Reason: the game holds Dragonite in slot 2 of your team, and Showdown holds Ferrothorn there.`,
     )
   })
 
