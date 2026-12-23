@@ -67,7 +67,9 @@ The page keeps states of the emulator in its memory. It takes one once the direc
 - The catch-up is the replay's own server commands before turn N that change the battle's state, in their order, and the displays of the Pokémon and dolls that still stand at turn N (`src/gen5/backend/jump.ts`). The displays of stays that ended are left out. Turn 1 needs no catch-up.
 - The last block hides the message window and switches the skip off. The page waits 10 frames, since the first frames after a load still show the old scene or a black one, and then plays the replay's own blocks from turn N.
 
-While the jump runs, the page lays the last picture over the game, or a plain cover that says "Going to turn N" when the core gives no picture in half a second. The game plays without sound and without the speed cap, and both come back as they were when the cover goes. A jump lets a game that EmulatorJS's pause stopped run on. A newer press while a jump is on its way takes its place, and Previous turn and Next turn count from the turn it goes to. Before turn 1 has stood, the press waits under the cover until it has. A link's turn does the same from the start of the game, after EmulatorJS's loading bar. A jump that fails takes the cover away and says at which block it stopped, and the state stays for another try.
+While the jump runs, the page lays the last picture over the game, or a plain cover that says "Going to turn N" when the core gives no picture in half a second. The game plays without sound and without the speed cap, and both come back as they were when the cover goes. A jump lets a game that EmulatorJS's pause stopped run on. A newer press while a jump is on its way takes its place, and Previous turn and Next turn count from the turn it goes to. Before turn 1 has stood, the press waits under the cover until it has. A link's turn does the same from the start of the game, after EmulatorJS's loading bar. A jump that fails takes the cover away and says at which block it stopped, and the state stays for another try. The cover lies in the emulator's own element, which full screen shows.
+
+Where the page does not find the battle client in the game's memory, it jumps nowhere: a wished turn gives way to the whole replay, and the line says why. After a replay that stopped before turn 1, the turn row rests.
 
 ### Changing the side
 
@@ -81,12 +83,12 @@ A state is 7 MB, and the page keeps a copy of the game's 4 MB of main memory bes
 - The Pokémon start their idle movement anew, and the music starts from another place.
 - The clock at the edge of the lower screen counts emulated frames, so it shows an earlier time than in the whole replay.
 
-At five turns of a Gen 5 OU replay, the parties, their HP and every compared byte of the battle's memory equalled the whole replay's, and the HP boxes were equal to the pixel.
+In a trial run, at four turns of a Gen 5 OU replay, the Pokémon, the party slots, the field and the start of the battle client's memory equalled the whole replay's, and the HP boxes were equal to the pixel.
 
 ### `scripts/gen5-jump.ts`
 
-`GEN5_DUMP=<path> node scripts/gen5-jump.ts --replay <id> --turns <n,…> [--play 2] [--near p1|p2] [--minutes 30]` jumps to each turn of a test replay in turn, from power-on, and plays `--play` blocks after each arrival. At each arrival and after each block it holds both parties' order and HP to the replay's, and it checks each load of the state against the copy kept with it. It exits 1 on a difference or on a run that fails. `--settle <frames>` changes the wait before a jump to turn 1 and pictures it. Pictures go under `build/gen5/frames/`, outside the repository. The script plays no change of side.
+`GEN5_DUMP=<path> node scripts/gen5-jump.ts --replay <id> --turns <n,…> [--play 2] [--near p1|p2] [--minutes 30]` jumps to each turn of a test replay in turn, from power-on, and plays `--play` blocks after each arrival. At each arrival and after each block it holds both parties' order and HP to the replay's, and it checks each load of the state against the copy kept with it. It exits 1 on a difference or on a run that fails. `--settle <frames>` changes the wait of every jump and pictures a jump to turn 1 while it waits. Pictures go under `build/gen5/frames/`, outside the repository. The script plays no change of side.
 
 ### Measured times
 
-On the build machine, a jump took 1 to 4 s. In the longest replay tried, `smogtours-gen3ou-994176`, the catch-up to turn 126 took 156 frames. The first change of side took about 48 s in a single and 80 to 89 s in a double, through the other side's opening under the cover. Each later change took 3 to 4 s, and 0.8 s at turn 1. A turn typed before the dump's pick stood 95 s after it.
+On the build machine, a jump took about 1 to 6 s. In the trial run, the jump to turn 126 of `smogtours-gen3ou-994176`, the longest replay tried, took 156 frames and 8 s. The first change of side took about 48 s in a single and 80 to 89 s in a double, through the other side's opening under the cover. In a single, each later change took 3 to 4 s, and 0.8 s at turn 1. A turn typed before the dump's pick stood 95 s after it.
