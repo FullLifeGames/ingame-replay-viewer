@@ -105,6 +105,10 @@ export interface ReplayProgress {
   blocks: number
   /** The sentence the page said when the play stopped. */
   failed?: string
+  /** The turn a jump is on its way to (#223). */
+  going?: number | undefined
+  /** True once the state at turn 1 is kept, so Previous turn and Next turn work (#223). */
+  stands?: boolean
 }
 
 /** A choice the page handed out for the add-on to send, numbered from 1 (#177). */

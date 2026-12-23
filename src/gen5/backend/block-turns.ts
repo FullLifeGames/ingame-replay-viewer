@@ -14,3 +14,8 @@ export function blockTurns(
     return turns.findLast((turn) => turn.line < first)?.number ?? 1
   })
 }
+
+/** The battle's last turn, 0 for one that ends before its first (#223). */
+export function lastTurnOf(script: Pick<BattleScript, 'events'>): number {
+  return script.events.filter((event) => event.kind === 'turn').at(-1)?.number ?? 0
+}

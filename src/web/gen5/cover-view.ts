@@ -1,0 +1,64 @@
+// The page's parts of the cover (#223): the element over the game, EmulatorJS's sound and speed,
+// its own pause, and the browser's clock and frames. cover.ts holds the rules; no Node spec has a
+// DOM to run this in.
+import type { CoverPage } from './cover.ts'
+import { gameSound } from './jump-sound.ts'
+import type { Emulator } from './page-hook.ts'
+
+export interface CoverViewParts {
+  emulator: () => Emulator | undefined
+  picture: () => Promise<Uint8Array>
+  /** Whether the box "Run without the speed cap" leaves the cap on. */
+  capped: () => boolean
+}
+
+export function coverView({ emulator, picture, capped }: CoverViewParts): CoverPage {
+  const over = document.querySelector<HTMLElement>('#cover')
+  const sound = gameSound(emulator)
+  let url: string | undefined
+  const clear = () => {
+    if (url !== undefined) URL.revokeObjectURL(url)
+    url = undefined
+    if (over) over.style.backgroundImage = ''
+  }
+  return {
+    picture,
+    show: (png) => {
+      if (!over) return
+      clear()
+      if (png !== undefined) {
+        url = URL.createObjectURL(new Blob([new Uint8Array(png)], { type: 'image/png' }))
+        over.style.backgroundImage = `url("${url}")`
+      }
+      over.hidden = false
+    },
+    hide: () => {
+      if (over) over.hidden = true
+      clear()
+    },
+    rush: () => {
+      sound.hush()
+      const game = emulator()?.gameManager
+      game?.setFastForwardRatio(0)
+      game?.toggleFastForward(1)
+    },
+    calm: () => {
+      sound.restore()
+      emulator()?.gameManager?.toggleFastForward(capped() ? 0 : 1)
+    },
+    resume: () => {
+      const game = emulator()
+      if (game?.paused) game.play?.()
+    },
+    repeat: (tick, ms) => {
+      const timer = setInterval(tick, ms)
+      return () => {
+        clearInterval(timer)
+      }
+    },
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    drawn: (then) => {
+      requestAnimationFrame(then)
+    },
+  }
+}

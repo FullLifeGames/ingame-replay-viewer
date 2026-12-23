@@ -5,6 +5,7 @@
 import type { ReplayEnd } from '../../gen5/backend/end.ts'
 import { type Gen5Block, PLAYED_GENS_TEXT } from '../../gen5/backend/replay.ts'
 import { logLines } from '../../script/lines.ts'
+import { fromTurn, pastEndLine } from '../turn-lines.ts'
 
 /** The status line before the dump's pick, as index.html holds it. */
 export const WAITING = 'Waiting for a dump.'
@@ -19,10 +20,31 @@ export const SAVE_REFUSED =
 
 export const loadingLine = (label: string) => `Loading ${label}.`
 
-/** The block in hand of `blocks`, or the wait at the first menu before the first block. */
-export function playingLine(label: string, block: number, blocks: number): string {
+/** A jump to `turn` is on its way (#223). */
+export const goingLine = (label: string, turn: number) => `Running ${label}${fromTurn(turn)}.`
+
+/** The block in hand of `blocks`, or the wait at the first menu before the first block; after a
+ * jump, with the turn it went to (#223). */
+export function playingLine(label: string, block: number, blocks: number, from?: number): string {
   if (block === 0) return `${label}: waiting at the first action menu.`
-  return `${label}: block ${String(block)} of ${String(blocks)}.`
+  const run = from === undefined ? label : `Running ${label}${fromTurn(from)}`
+  return `${run}: block ${String(block)} of ${String(blocks)}.`
+}
+
+/** A jump that did not arrive (#223): the turn, the block it stopped at, if one, and why. */
+export function jumpFailedLine(turn: number, block: string | undefined, failed: string): string {
+  const at = block === undefined ? '' : ` at ${block}`
+  return `The jump to turn ${String(turn)} stopped${at}: ${failed}`
+}
+
+export const noJumpLine = (why: string) => `The page cannot jump to a turn in this battle: ${why}`
+
+/** A picked replay's link turn, before the game starts (#223). */
+export const PICKED_WORDS = {
+  picked: (label: string, turn: number) =>
+    `Picked ${label},${fromTurn(turn)}. Pick your dump to play it.`,
+  pastEnd: (label: string, turn: number, last: number) =>
+    `${pastEndLine(label, turn, last)} Pick your dump to play it from the beginning.`,
 }
 
 function resultLine({ result }: ReplayEnd): string {
@@ -51,13 +73,12 @@ export const entryFailedLine = (failed: string) => `Black 2 did not reach the ba
 export const LOADING_LINK = loadingLine('the replay link')
 export const LOADING_FILE = loadingLine('the replay file')
 
-/** A link's or a file's replay is in (#220); the page plays it from the beginning, whatever its `?turn=`. */
-export function loadedLine(label: string, turn: number | undefined): string {
-  const skipped =
-    turn === undefined
-      ? ''
-      : ` This page plays from the beginning and ignores the link's turn ${String(turn)}.`
-  return `Loaded ${label}.${skipped} ${WAITING}`
+/** A link's or a file's replay is in (#220), with the link's turn, if one (#223). */
+export function loadedLine(label: string, turn: number | undefined, lastTurn: number): string {
+  if (turn === undefined) return `Loaded ${label}. ${WAITING}`
+  const said =
+    turn > lastTurn ? pastEndLine('It', turn, lastTurn) : `It plays from turn ${String(turn)}.`
+  return `Loaded ${label}. ${said} ${WAITING}`
 }
 
 export const generationLine = (gen: number) =>

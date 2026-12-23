@@ -13,18 +13,22 @@
 // or saved file (replay-controls.ts, own-replay.ts, #220). From the pick to the end line a panel
 // beside the game names both players and the turn, and a list shows what Black 2 does not show of
 // it; a button picks the near side until the game starts (replay-pick.ts, #220). A reload opens at
-// the top, at the picker. At /live/ or with `?live=1` the page plays a running battle instead
+// the top, at the picker. The panel's turn row jumps to a turn while the game is covered
+// (turns-view.ts, #223). At /live/ or with `?live=1` the page plays a running battle instead
 // (live-player.ts, #177): the live panel joins it to the player's Showdown tab through the add-on
 // (live-panel.ts, #178), and the emulator starts once the dump is picked and the battle reached
 // turn 1.
 import type { Calibration } from '../../gen5/hook.ts'
-import type { MainRamFacts } from '../../gen5/main-ram.ts'
+import { nearClientAt } from '../../gen5/jump-run.ts'
+import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRamFacts } from '../../gen5/main-ram.ts'
 import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
 import { pageSettings, runnableSettings } from '../../gen5/pacing.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
 import { fetchBuildFiles } from './build-load.ts'
 import { wireControls } from './controls.ts'
+import { cover } from './cover.ts'
+import { coverView } from './cover-view.ts'
 import { discOption } from './disc-option.ts'
 import { emulatorStart } from './emulator-start.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
@@ -42,6 +46,7 @@ import { replayControls } from './replay-controls.ts'
 import type { Picked } from './replay-pick.ts'
 import { replayPlayer } from './replay-player.ts'
 import { fetchSave, wrapGameManager } from './save-load.ts'
+import { turnsView } from './turns-view.ts'
 import { calibrate, calibrationLine, type Rates, watchSpeed } from './speed.ts'
 import { dumpRefusal } from './wrong-file.ts'
 
@@ -84,13 +89,27 @@ let picked: Picked | undefined
 const writePanel = () => {
   showPanel(panelLines(picked, player.progress(), isLive))
 }
+const turns = turnsView(() => player, say)
 
 const player = replayPlayer({
-  hook: { ...frames.calls, onRunEnd: frames.onRunEnd },
+  hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onMark: frames.onMark },
   read32: (address) => ram.ram().read32(address),
+  client: (numbers, style) =>
+    nearClientAt(ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE), numbers, style),
+  cover: cover(
+    coverView({
+      // Before the game runs EmulatorJS has no calls to take.
+      emulator: () => (started ? window.EJS_emulator : undefined),
+      picture: frames.picture,
+      capped: () => pacing.capped,
+    }),
+  ),
   say,
   buildFiles,
-  moved: writePanel,
+  moved: (progress) => {
+    writePanel()
+    turns.moved(progress)
+  },
   repeat: (tick) => {
     const timer = setInterval(tick, 1000)
     return () => {
@@ -105,6 +124,7 @@ const controls = replayControls({
   say,
   show: (next) => {
     picked = next
+    turns.picked(next)
     showNotShown(next && notShownList(notShownRows(next.loaded.replay, next.loaded.lines)))
     writePanel()
   },
@@ -194,6 +214,7 @@ async function startReplay(file: File, { header, bytes }: Dump): Promise<boolean
   facts = await readFacts(file, header, bytes)
   say(`Found ${header.title} (${header.gameCode}). Starting the emulator.`)
   emulator.start(file)
+  if (replay) turns.started()
   return true
 }
 

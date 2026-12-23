@@ -19,11 +19,15 @@ export interface GameManager extends SaveManager {
   toggleFastForward(active: number): void
   setVSync(enabled: number): void
   getState(): Uint8Array
-  Module: { HEAPU8: Uint8Array }
+  Module: { HEAPU8: Uint8Array; AL?: { currentCtx?: { sources?: object } } }
 }
 
 export interface Emulator {
   gameManager?: GameManager
+  /** EmulatorJS's own pause and mute. */
+  paused?: boolean
+  play?: () => void
+  muted?: boolean
   pause(): void
   on(event: string, handler: () => void): void
 }

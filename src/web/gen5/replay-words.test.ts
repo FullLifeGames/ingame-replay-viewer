@@ -8,6 +8,10 @@ import {
   loadFailedLine,
   loadingLine,
   OUTSIDE_RUN,
+  goingLine,
+  jumpFailedLine,
+  noJumpLine,
+  PICKED_WORDS,
   playingLine,
   SAVE_REFUSED,
   stoppedLine,
@@ -71,6 +75,30 @@ describe('the replay’s status lines', () => {
     )
     expect(everyRefused('ten')).toBe(
       'The address asks for a frame every "ten" frames, which is no whole number above 0, so the page does not start the game.',
+    )
+  })
+})
+
+// Scene: a jump to a turn (#223), and a link's turn before the game starts.
+describe('the lines of a jump to a turn', () => {
+  it('says the turn a run goes to and keeps it beside the block', () => {
+    expect(goingLine(LABEL, 12)).toBe(`Running ${LABEL} from turn 12.`)
+    expect(goingLine(LABEL, 0)).toBe(`Running ${LABEL}.`)
+    expect(playingLine(LABEL, 40, 61, 12)).toBe(`Running ${LABEL} from turn 12: block 40 of 61.`)
+  })
+
+  it('says where a jump stopped, or why the battle takes none', () => {
+    expect(jumpFailedLine(12, 'j1', 'it stalled')).toBe(
+      'The jump to turn 12 stopped at j1: it stalled',
+    )
+    expect(jumpFailedLine(12, undefined, 'x')).toBe('The jump to turn 12 stopped: x')
+    expect(noJumpLine('x')).toBe('The page cannot jump to a turn in this battle: x')
+  })
+
+  it("says a picked link's turn", () => {
+    expect(PICKED_WORDS.picked('A', 31)).toBe('Picked A, from turn 31. Pick your dump to play it.')
+    expect(PICKED_WORDS.pastEnd('A', 99, 14)).toBe(
+      'A ends in turn 14, so it has no turn 99. Pick your dump to play it from the beginning.',
     )
   })
 })

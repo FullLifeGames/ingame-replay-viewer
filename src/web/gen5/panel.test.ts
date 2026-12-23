@@ -33,6 +33,13 @@ describe('panelLines', () => {
     expect(panelLines(PICKED, PROGRESS, false)?.turn).toBe('Turn 7')
   })
 
+  it('says the turn a jump goes to, before the battle has one too', () => {
+    for (const other of [{ turn: 7 }, { turn: 0 }]) {
+      const progress = { ...PROGRESS, ...other, going: 12 }
+      expect(panelLines(PICKED, progress, false)?.turn).toBe('Going to turn 12')
+    }
+  })
+
   it('says no turn during the entry, or for another replay or side', () => {
     for (const other of [{ turn: 0 }, { replay: 'x' }, { near: 'p2' as const }]) {
       expect(panelLines(PICKED, { ...PROGRESS, ...other }, false)?.turn).toBe('')

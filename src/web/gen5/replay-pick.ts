@@ -68,8 +68,8 @@ class Pick implements ReplayPick {
   flip = () => {
     if (this.locked || this.held === undefined) return Promise.resolve()
     this.deps.near.set(otherPlayer(this.near()))
-    const { id, label, load } = this.held
-    this.held = { id, label, load }
+    const { id, label, load, turn } = this.held
+    this.held = { id, label, load, ...(turn === undefined ? {} : { turn }) }
     return this.rebuild()
   }
 

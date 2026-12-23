@@ -71,9 +71,33 @@
         font-weight: 600;
         pointer-events: auto;
       }
-      #game {
+      #screen {
+        position: relative;
         width: min(512px, 100%);
+      }
+      #game {
+        width: 100%;
         aspect-ratio: 2 / 3;
+      }
+      /* Over the game while a jump is on its way (#223): the picture at the press, or black. */
+      #cover {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        background: black center / contain no-repeat;
+        pointer-events: none;
+      }
+      #cover[hidden] {
+        display: none;
+      }
+      #turn-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      #turn {
+        width: 5em;
       }
       #beside h2 {
         margin: 0.5em 0;
@@ -90,12 +114,15 @@
       #panel p {
         margin: 0 0 0.25em;
       }
+      #panel-lines {
+        position: relative;
+      }
       /* While the next replay loads, the one shown is marked as the one before (#220). The delay
          keeps a quick load from flickering, and the line lies over the turn's empty one, so nothing
          moves. */
       #panel-stale {
         position: absolute;
-        bottom: 0.5em;
+        bottom: 0;
         visibility: hidden;
         background: Canvas;
       }
@@ -104,7 +131,7 @@
         transition: visibility 0s 0.3s;
       }
       #beside[aria-busy='true'] > :not(#panel),
-      #beside[aria-busy='true'] #panel > :not(#panel-stale) {
+      #beside[aria-busy='true'] #panel-lines > :not(#panel-stale) {
         opacity: 0.45;
         transition: opacity 0s 0.3s;
       }
@@ -228,13 +255,25 @@
     <p><output id="figures"></output></p>
     <div id="above-game" hidden><p role="status"></p></div>
     <div id="stage">
-      <div id="game"></div>
+      <div id="screen">
+        <div id="game"></div>
+        <div id="cover" hidden></div>
+      </div>
       <section id="beside" hidden>
         <div id="panel">
-          <p id="panel-far"></p>
-          <p id="panel-near"></p>
-          <p id="panel-turn"></p>
-          <p id="panel-stale">Loading. The page still shows the old view.</p>
+          <div id="panel-lines">
+            <p id="panel-far"></p>
+            <p id="panel-near"></p>
+            <p id="panel-turn"></p>
+            <p id="panel-stale">Loading. The page still shows the old view.</p>
+          </div>
+          <form id="turn-form" aria-label="Jump to a turn">
+            <button id="previous-turn" type="button" disabled>Previous turn</button>
+            <label for="turn">Turn</label>
+            <input id="turn" type="number" min="0" step="1" disabled />
+            <button id="go" type="submit" disabled>Go</button>
+            <button id="next-turn" type="button" disabled>Next turn</button>
+          </form>
         </div>
         <p id="replay-end" hidden></p>
         <h2 id="not-shown">Not shown in the game (0)</h2>

@@ -4,7 +4,7 @@
 // not-shown-view.ts writes the lines.
 import type { ReplayProgress } from '../../gen5/hook.ts'
 import { sideLine } from '../sides.ts'
-import { turnLine } from '../turn-lines.ts'
+import { goingText, turnLine } from '../turn-lines.ts'
 import type { Picked } from './replay-pick.ts'
 
 export interface PanelLines {
@@ -13,9 +13,11 @@ export interface PanelLines {
   readonly turn: string
 }
 
-/** The turn of the progress when it plays this pick: empty before the battle's first menu. */
+/** The turn of the progress when it plays this pick, or the turn a jump goes to: empty before the
+ * battle's first menu. */
 function turnOf({ choice, near }: Picked, progress: ReplayProgress | undefined): string {
   if (progress?.replay !== choice.id || progress.near !== near) return ''
+  if (progress.going !== undefined) return goingText(progress.going)
   return progress.turn < 1 ? '' : turnLine(progress.turn)
 }
 

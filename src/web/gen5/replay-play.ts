@@ -30,10 +30,11 @@ export interface Loaded extends LoadedReplay {
   every: number | undefined
 }
 
-/** The blocks begun at each step of the play, and each block by its name. */
-export function blockIndex(plan: RunPlan, loaded: Loaded) {
+/** The blocks begun at each step of the play, and each block by its name; a jump's run has
+ * `before` blocks behind it at its start. */
+export function blockIndex(plan: RunPlan, loaded: Loaded, before = 0) {
   const byName = new Map(loaded.replay.blocks.map((block) => [block.name, block]))
-  let begun = 0
+  let begun = before
   const begunAt = plan.steps.map((step) => {
     if (step.kind === 'write' && byName.has(step.name)) begun += 1
     return begun
