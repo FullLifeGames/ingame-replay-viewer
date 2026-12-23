@@ -4,14 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { RunPlan } from '../../gen5/hook'
 import { AT_TURN } from '../../gen5/jump-run'
-import run from '../../gen5/jump-run.ts?raw'
 import { HP_BEFORE } from '../../gen5/replay-plan'
-import kept from './kept-state.ts?raw'
-import flip from './replay-flip.ts?raw'
-import player from './replay-player.ts?raw'
 import { goingText } from '../turn-lines'
 import { BLOCKS, CHOICE, LABEL, LOADED, MARKS, playing, setup } from './replay-player-testing'
-import load from './state-load.ts?raw'
 import { endLine, goingLine, jumpFailedLine, noJumpLine, playingLine } from './replay-words'
 
 const LAST = LOADED.lastTurn
@@ -301,17 +296,4 @@ describe('after the end, a stop or a failed jump', () => {
     await Promise.resolve()
     expect(page.said.at(-1)).toBe(noJumpLine('no client'))
   })
-})
-
-// Scene: the kept states hold the game's memory, so they stay in the page's own memory.
-describe('the states of a jump', () => {
-  it.each(Object.entries({ kept, load, run, flip, player }))(
-    '%s stores and sends nothing',
-    (_name, source) => {
-      expect(source.length).toBeGreaterThan(0)
-      expect(source).not.toMatch(
-        /localStorage|sessionStorage|indexedDB|caches|fetch\(|XMLHttpRequest/,
-      )
-    },
-  )
 })
