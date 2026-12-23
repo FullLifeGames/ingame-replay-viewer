@@ -1,4 +1,5 @@
-// The "Not shown in the game" list on a phone (#90): at 390 px a row wraps where it must, but never
+// The "Not shown in the game" list of the Emerald pages: its closed part (#229), and on a phone
+// (#90): at 390 px a row wraps where it must, but never
 // inside its log line's first field, where a row once broke after the hyphen of "|-fieldstart".
 // The row reads as before, and its parts are text. On both pages a copy of 690421 with three wide
 // first fields goes red without either of the pages' two rules for the rows, and a first field
@@ -12,7 +13,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { REPO_DIR } from '../scripts/rom-paths.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { jsonFile } from '../src/script/saved-replay-testing.ts'
-import { notShownCount, scrollWidth } from './page-text.ts'
+import { labelOf, notShownCount, scrollWidth } from './page-text.ts'
 import { guardRequests } from './requests.ts'
 import { loadReplay, showdownUrl } from './showdown.ts'
 
@@ -72,6 +73,53 @@ const HYPHEN_KIND = `|-${'W'.repeat(18)}`
 const WIDE_KIND = `|${'\uff37'.repeat(23)}`
 const LONG_FIELD = `|${'W'.repeat(30)}`
 const WIDE_FIELDS = [HYPHEN_KIND, WIDE_KIND, LONG_FIELD]
+
+/** What a row says of the three reasons that hold nothing to show. */
+const NOTHING = /a line with nothing to show|a time stamp|the server's end-of-turn mark/
+const FIRST = 'smogtours-gen3ou-994052'
+
+/** The closed part is shut, its rows out of sight, and no open row is one of its kind. */
+async function expectClosedPart(page: Page): Promise<string[]> {
+  const apart = page.locator('#not-shown-apart')
+  await expect(apart).toBeVisible()
+  await expect(apart).not.toHaveAttribute('open')
+  await expect(page.locator('#not-shown-apart-rows li').first()).toBeHidden()
+  const rows = await page.locator('#not-shown-rows li').allTextContents()
+  expect(rows).toHaveLength(await notShownCount(page))
+  expect(rows.filter((row) => NOTHING.test(row))).toEqual([])
+  const held = await page.locator('#not-shown-apart-rows li').allTextContents()
+  expect(held.filter((row) => !NOTHING.test(row))).toEqual([])
+  await expect(page.locator('#not-shown-apart-summary')).toHaveText(
+    new RegExp(`^${String(held.length)} more log lines hold nothing to show: `),
+  )
+  return held
+}
+
+// Scene: a visitor of either Emerald page finds the empty lines, time stamps and end-of-turn marks
+// in a closed part under the list, opens it, and picks another replay: the part is closed again and
+// holds that replay's rows (#229).
+for (const path of ['/', '/emulator.html']) {
+  test(`the rows that hold nothing to show stand in a closed part on ${path}`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const notSameOriginGets = await guardRequests(page, baseURL)
+    await page.goto(path)
+    await expect(page.locator('#replay-summary')).toHaveText(labelOf(FIRST))
+    const first = await expectClosedPart(page)
+
+    await page.locator('#not-shown-apart-summary').click()
+    await expect(page.locator('#not-shown-apart')).toHaveAttribute('open', '')
+    await expect(page.locator('#not-shown-apart-rows li').first()).toBeVisible()
+    await expect(page.locator('#not-shown-apart-counts li').first()).toBeVisible()
+
+    await page.getByLabel('Example replay').selectOption(ROOST)
+    await expect(page.locator('#replay-summary')).toHaveText(labelOf(ROOST))
+    expect(await expectClosedPart(page)).not.toEqual(first)
+    expect(notSameOriginGets).toEqual([])
+  })
+}
 
 /** 690421's JSON file with a line for each wide field after its first turn line. */
 function wideReplay(): string {

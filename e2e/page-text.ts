@@ -38,7 +38,8 @@ export async function notShownCount(page: Page): Promise<number> {
 
 /**
  * The list under the game, as the page shows it: the summary, its counts under "Details", the
- * heading, the counts of what is not shown and the rows.
+ * heading, the counts of what is not shown and the rows, and the same of the closed part under
+ * them, read as text since a closed disclosure renders none of it (#229).
  */
 export async function notShownList(page: Page) {
   return {
@@ -47,6 +48,9 @@ export async function notShownList(page: Page) {
     heading: await page.getByRole('heading', { name: /^Not shown in the game/ }).innerText(),
     counts: await page.locator('#not-shown-counts li').allInnerTexts(),
     rows: await page.locator('#not-shown-rows li').allInnerTexts(),
+    apartSummary: await page.locator('#not-shown-apart-summary').textContent(),
+    apartCounts: await page.locator('#not-shown-apart-counts li').allTextContents(),
+    apartRows: await page.locator('#not-shown-apart-rows li').allTextContents(),
   }
 }
 
