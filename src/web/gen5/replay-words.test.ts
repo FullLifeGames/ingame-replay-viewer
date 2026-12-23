@@ -12,6 +12,8 @@ import {
   jumpFailedLine,
   noJumpLine,
   PICKED_WORDS,
+  WAITING,
+  loadedLine,
   playingLine,
   SAVE_REFUSED,
   stoppedLine,
@@ -100,5 +102,8 @@ describe('the lines of a jump to a turn', () => {
     expect(PICKED_WORDS.pastEnd('A', 99, 14)).toBe(
       'A ends in turn 14, so it has no turn 99. Pick your dump to play it from the beginning.',
     )
+    // Turn 0 is the beginning, which a pick without a turn plays.
+    expect(PICKED_WORDS.picked('A', 0)).toBe(WAITING)
+    expect(loadedLine('A', 0, 14)).toBe(loadedLine('A', undefined, 14))
   })
 })

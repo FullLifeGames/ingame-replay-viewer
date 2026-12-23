@@ -39,10 +39,11 @@ export function jumpFailedLine(turn: number, block: string | undefined, failed: 
 
 export const noJumpLine = (why: string) => `The page cannot jump to a turn in this battle: ${why}`
 
-/** A picked replay's link turn, before the game starts (#223). */
+/** A picked replay's link turn, before the game starts (#223). Turn 0 is the beginning, which a
+ * pick without a turn plays. */
 export const PICKED_WORDS = {
   picked: (label: string, turn: number) =>
-    `Picked ${label},${fromTurn(turn)}. Pick your dump to play it.`,
+    turn === 0 ? WAITING : `Picked ${label},${fromTurn(turn)}. Pick your dump to play it.`,
   pastEnd: (label: string, turn: number, last: number) =>
     `${pastEndLine(label, turn, last)} Pick your dump to play it from the beginning.`,
 }
@@ -75,7 +76,7 @@ export const LOADING_FILE = loadingLine('the replay file')
 
 /** A link's or a file's replay is in (#220), with the link's turn, if one (#223). */
 export function loadedLine(label: string, turn: number | undefined, lastTurn: number): string {
-  if (turn === undefined) return `Loaded ${label}. ${WAITING}`
+  if (turn === undefined || turn === 0) return `Loaded ${label}. ${WAITING}`
   const said =
     turn > lastTurn ? pastEndLine('It', turn, lastTurn) : `It plays from turn ${String(turn)}.`
   return `Loaded ${label}. ${said} ${WAITING}`
