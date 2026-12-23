@@ -36,8 +36,11 @@ export function coverView({ emulator, picture, capped }: CoverViewParts): CoverP
         url = URL.createObjectURL(new Blob([new Uint8Array(png)], { type: 'image/png' }))
         over.style.backgroundImage = `url("${url}")`
       }
-      if (said) said.textContent = png === undefined ? words : ''
+      if (said) said.textContent = words
       over.hidden = false
+    },
+    say: (words) => {
+      if (said) said.textContent = words
     },
     hide: () => {
       if (over) over.hidden = true

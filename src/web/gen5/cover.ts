@@ -1,11 +1,14 @@
 // The cover over the game while a jump is on its way (#223): the core's own picture at the press,
-// or a plain one with words when none comes in PICTURE_MS. Under it the game is silent and runs
-// without the speed cap; it goes at the first drawn frame after the turn stands, and the sound and
+// or a plain one with words when none comes in PICTURE_MS. A cover with a picture says its words
+// once it has been up for SAY_MS, since a picture that stands for long looks like a frozen game.
+// Under it the game is silent and runs without the speed cap; it goes at the first drawn frame after the turn stands, and the sound and
 // the cap come back with it. Before the game runs it waits, so the emulator's loading bar and an
 // error of its start stay in sight. The elements, the sound and the clock come in as parameters.
 
 /** As long as a press waits for the core's picture. */
 export const PICTURE_MS = 500
+/** How long a cover with a picture is up before it says its words. */
+export const SAY_MS = 2000
 /** How often the cover silences the game again: a game that has just started has new sound. */
 const RUSH_MS = 250
 
@@ -14,8 +17,10 @@ export interface CoverPage {
   runs: () => boolean
   /** The core's picture now; refused before the game runs. */
   picture: () => Promise<Uint8Array>
-  /** A plain cover, with no picture, says `words` in its middle. */
+  /** The cover says `words` in its middle; none for an empty text. */
   show: (picture: Uint8Array | undefined, words: string) => void
+  /** New words for the cover that is up. */
+  say: (words: string) => void
   hide: () => void
   /** Silences the game and lifts its speed cap; safe to call again. */
   rush: () => void
@@ -51,6 +56,8 @@ class Curtain implements Cover {
   private words = ''
   /** True for a cover without a picture, which shows the words. */
   private plain = false
+  /** True once the cover with a picture has been up for SAY_MS. */
+  private late = false
   /** True when a draw came before the game ran. */
   private wanted = false
   private readonly page: CoverPage
@@ -66,7 +73,7 @@ class Curtain implements Cover {
       return Promise.resolve()
     }
     this.moves += 1
-    if (this.plain) this.page.show(undefined, words)
+    if (this.plain || this.late) this.page.say(words)
     this.page.resume()
     this.drawing ??= this.cover()
     return this.drawing
@@ -81,7 +88,15 @@ class Curtain implements Cover {
     const picture = await Promise.race([page.picture().catch(() => undefined), none])
     if (gone !== this.gone) return
     this.plain = picture === undefined
-    page.show(picture, this.words)
+    page.show(picture, this.plain ? this.words : '')
+    if (!this.plain) void this.sayLate(gone)
+  }
+
+  private async sayLate(gone: number): Promise<void> {
+    await this.page.wait(SAY_MS)
+    if (gone !== this.gone) return
+    this.late = true
+    this.page.say(this.words)
   }
 
   resume = () => {
@@ -104,6 +119,7 @@ class Curtain implements Cover {
       this.stop = undefined
       this.drawing = undefined
       this.plain = false
+      this.late = false
       this.gone += 1
       this.page.hide()
       this.page.calm()

@@ -175,3 +175,46 @@ test('gives the game the focus at its start when no field holds it', async ({ pa
   await expect(status(page)).toHaveText(/^Black 2 is running/)
   await expect(page.locator('#game')).toBeFocused()
 })
+
+/** A cover of its own on the page's element, with a picture, as a core would give one. The e2e
+ * compiles without the DOM types, so what runs in the page is text. */
+const PICTURE_COVER = `(async () => {
+  const { cover } = await import('/cover.ts')
+  const { coverView } = await import('/cover-view.ts')
+  const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 6 })
+  const context = canvas.getContext('2d')
+  context.fillStyle = 'white'
+  context.fillRect(0, 0, 4, 6)
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve))
+  const png = new Uint8Array(await blob.arrayBuffer())
+  const gameManager = {
+    Module: {},
+    setFastForwardRatio() {},
+    toggleFastForward() {},
+  }
+  const over = cover(coverView({
+    emulator: () => ({ gameManager }),
+    picture: () => Promise.resolve(png),
+    capped: () => true,
+  }))
+  await over.draw('Going to turn 4')
+})()`
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`says where the game goes on a picture that stays, in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page, true)
+    await page.locator('#replay').selectOption(REPLAY)
+    await pickDump(page)
+    await expect(status(page)).toHaveText(/^Black 2 is running/)
+    await page.evaluate(PICTURE_COVER)
+    await expect(page.locator('#cover')).toBeVisible()
+    const words = page.locator('#cover-words')
+    await expect(words).toHaveText('')
+    await expect(words).toHaveText('Going to turn 4', { timeout: 4000 })
+    // Its own ground keeps it readable over a white picture as over a black one.
+    await expect(words).toHaveCSS('color', 'rgb(255, 255, 255)')
+    await expect(words).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.8)')
+    await shot(page, `words-${colorScheme}`)
+  })
+}
