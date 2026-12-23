@@ -34,7 +34,7 @@ import { createPlays, type NamedRun } from './plays'
 import { buildModule, hookStatus, openAudioContext, reachEnd, stopRun } from './run'
 import { Runs } from './runs'
 import { changeSpeed as changeRunSpeed } from './speed-change'
-import { pressStart } from './start-press'
+import { holdsStart, pressStart } from './start-press'
 import { panelRun, stepsAt, stepsRest } from './turn-field'
 import { findWasmView, type WasmView } from './view'
 
@@ -256,6 +256,10 @@ function wire(viewer: Viewer, view: WasmView): void {
   // Start stays disabled from its click until the run begins or fails (#69); a double click's
   // second click plays nothing (#90).
   view.start.addEventListener('click', (event) => {
+    if (holdsStart(view.turnField.validity)) {
+      view.turnField.reportValidity()
+      return
+    }
     playField(view, view.start, (turn, began) =>
       pressStart(view.start, () => viewer.start(turn, began), event.detail),
     )

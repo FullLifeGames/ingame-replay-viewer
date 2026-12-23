@@ -1,6 +1,6 @@
 # The jump to a turn
 
-The viewer starts a replay at any of its turns (#217): the turn field with Go or Enter, Previous turn and Next turn, a link with `?turn=` or `?t=`, and "Watch from the other side", which keeps the turn. A turn of 0 is the beginning. The turn field takes a whole number up to the replay's last turn, and the browser answers any other number at the field. Previous turn rests at turn 0 and Next turn at the last turn. A link with a turn past the end gets a line that names the last turn, as does Start on the viewer with such a number in the field. The emulator page has no jump, because mGBA gives the page no way to read the turn.
+The viewer starts a replay at any of its turns (#217): the turn field with Go or Enter, Previous turn and Next turn, a link with `?turn=` or `?t=`, and "Watch from the other side", which keeps the turn. A turn of 0 is the beginning. The turn field takes a whole number up to the replay's last turn, and the browser answers any other number at the field. Previous turn rests at turn 0 and Next turn at the last turn. A link with a turn past the end gets a line that names the last turn, as does Start on the viewer with such a number in the field. With a turn that is no whole number, or a negative one, in the field, Start starts nothing: the browser answers at the field, which keeps its text. The emulator page has no jump, because mGBA gives the page no way to read the turn.
 
 Black 2's page jumps too (#223). The sections up to "Black 2" are Emerald's.
 

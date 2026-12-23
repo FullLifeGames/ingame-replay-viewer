@@ -151,6 +151,16 @@ test('the turn row rests, and a link or a press names its turn', async ({ page, 
   )
   await expect(field(page)).toHaveValue('')
 
+  // Start takes no turn that is not whole, and no negative one: the browser answers at the field.
+  const said = await line.innerText()
+  for (const text of ['1.5', '-3']) {
+    await field(page).fill(text)
+    await button(page, 'Start').click()
+    await expect(field(page)).toBeFocused()
+    await expect(field(page)).toHaveValue(text)
+    await expect(line).toHaveText(said)
+  }
+
   await field(page).fill('5')
   await button(page, 'Go').click()
   await expect(line).toHaveText('Pick your US Emerald dump first, then press Start.')

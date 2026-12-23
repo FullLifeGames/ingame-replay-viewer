@@ -81,6 +81,7 @@ export function findTurnRow(words?: PickedWords) {
   const next = element('next-turn', HTMLButtonElement)
   return {
     turnForm: form,
+    turnField: field,
     previousTurn: previous,
     nextTurn: next,
     /** The field and Go rest until a replay is shown. */
