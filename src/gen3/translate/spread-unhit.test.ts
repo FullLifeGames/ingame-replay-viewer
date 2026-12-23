@@ -186,7 +186,10 @@ describe('a Dark foe that a Prankster move cannot touch', () => {
       '|move|p1a: Dugtrio|Cotton Spore|p2a: Tyranitar|[spread] p2a,p2b',
       '|-immune|p2b: Zapdos|[from] ability: Sap Sipper',
       '|-immune|p2a: Tyranitar',
-    ).replace('|gen|5', '|gen|7')
+    )
+      .replace('|gen|5', '|gen|7')
+      // Dugtrio cannot have Prankster.
+      .replaceAll('Dugtrio', 'Whimsicott')
     const stream = buildGen3Stream(buildBattleScript(log), { id: 'prankster' })
     const texts = stream.instructions
       .map(({ instruction }) => plain(instruction))

@@ -67,10 +67,10 @@ type Move = Extract<ScriptEvent, { kind: 'move' }>
 
 /** A Wish that fails (`[still]`) leaves the one before it to come true. */
 function noteMove(build: Build, { user, move, still }: Move): void {
-  build.mover = { side: user.side, move }
+  const pokemon = bySide(build.battle, (side) => side.team)[user.side][user.index]
+  build.mover = { side: user.side, move, pokemon }
   if (still || toID(move) !== 'wish') return
-  const wisher = bySide(build.battle, (side) => side.team)[user.side][user.index]
-  build.wishers[user.side][placeOf(user)] = wisher
+  build.wishers[user.side][placeOf(user)] = pokemon
 }
 
 /** Keeps what a later line's rule reads: the intro's names, and who moved and wished. */

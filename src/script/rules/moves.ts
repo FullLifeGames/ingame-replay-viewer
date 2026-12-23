@@ -5,8 +5,8 @@
 // a multi-hit move. The Z-Move lines of Gen 7 (#131): the Z-Power a Pokémon gathers before its
 // Z-Move (`-zpower`), the Z-Move itself, and a Z-Move through protection (`-zbroken`).
 
-import type { Battle } from '@pkmn/client'
-import { Dex } from '@pkmn/dex'
+import type { Battle, Pokemon } from '@pkmn/client'
+import { Dex, toID } from '@pkmn/dex'
 
 import { effectivenessTierDetail } from '../details'
 import type { EffectivenessTier } from '../hit-events'
@@ -73,6 +73,15 @@ function spreadOf(
   return { spread: slots.map((slot) => refStandingIn(battle, active, slot, at)) }
 }
 
+/** Whether `pokemon` can have Prankster: by the ability the client knows, else by its species. */
+function canHavePrankster(pokemon: Pokemon | undefined, battle: Battle): boolean {
+  if (pokemon === undefined) return false
+  const known = pokemon.ability || pokemon.baseAbility
+  const species = battle.gen.species.get(pokemon.speciesForme)
+  const abilities: readonly string[] = known ? [known] : Object.values(species?.abilities ?? {})
+  return abilities.some((ability) => toID(ability) === 'prankster')
+}
+
 /**
  * Whether Prankster caused the immunity (#228). Since Gen 7 a Dark Pokémon is immune to a foe's
  * status move that Prankster raised, and the line is a bare `-immune`.
@@ -83,7 +92,8 @@ function byPrankster({ line, args: [, ident, effect], ...input }: RuleInput<'|-i
   if (effect || kwArgs.from || kwArgs.ohko || battle.gen.num < 7 || !mover) return false
   const target = pokemonOf(battle, ident, line)
   if (mover.side === refOf(battle, ident, line).side) return false
-  return Dex.moves.get(mover.move).category === 'Status' && target.types.includes('Dark')
+  const raised = Dex.moves.get(mover.move).category === 'Status' && target.types.includes('Dark')
+  return raised && canHavePrankster(mover.pokemon, battle)
 }
 
 function immune(input: RuleInput<'|-immune|'>) {
