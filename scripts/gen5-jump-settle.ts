@@ -36,8 +36,8 @@ export async function settlePictures(
         const png = await gen5.screenshot()
         const { frame: to, status } = gen5.runReport()
         taken.push({ from, to, status, png })
-        if (status === 'failed' || status === 'done' || (status === 'running' && from >= last))
-          break
+        // `from` still counts the run before until the load is in, so the end goes by `to`.
+        if (status === 'failed' || status === 'done' || (status === 'running' && to >= last)) break
       }
       return taken
     },
