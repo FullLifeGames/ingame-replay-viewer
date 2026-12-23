@@ -7,6 +7,11 @@
 // custom avatar keep the Youngster of the shipped save.
 import { avatarFinds, nameIndex, tailKeys } from '../script/avatar-names.ts'
 
+import type { EntryNumbers } from './bw2-numbers.ts'
+
+/** The generated classes by name, and the picture each draws. */
+export type Roster = Pick<EntryNumbers, 'trainerClasses' | 'trainerPictures'>
+
 type Classes = Readonly<Record<string, number>>
 
 /** The class of the shipped save's trainer, which the opponent keeps when the avatar
@@ -30,6 +35,36 @@ export const classTitle = (name: string): string =>
       word === 'POKEMON' ? 'Pokémon' : `${word.charAt(0)}${word.slice(1).toLowerCase()}`,
     )
     .join(' ')
+
+/** A class that pokebw2 leaves without a name of its own: a trainer's kind, a sex and a number. */
+const UNNAMED = /^TRAINER_CLASS_PKMN_TRAINER_[MF]_\d+$/
+
+/** The pairs that the pictures show, which a tie by hand names by its place. */
+const PAIRS = 3
+
+type Pair = Readonly<Record<'man' | 'woman', string>>
+
+/** The unnamed classes that draw a picture no other class draws, in pairs of a man and a woman in
+ * class order. Throws unless they make the three pairs that the ties count on; the message names
+ * no class. */
+export function ownPicturePairs({ trainerClasses, trainerPictures }: Roster): readonly Pair[] {
+  const pictures = Object.values(trainerPictures)
+  const drawnOnce = (name: string) =>
+    pictures.indexOf(trainerPictures[name] ?? '') ===
+    pictures.lastIndexOf(trainerPictures[name] ?? '')
+  const own = Object.entries(trainerClasses)
+    .filter(([name]) => UNNAMED.test(name) && drawnOnce(name))
+    .sort(([, one], [, other]) => one - other)
+    .map(([name]) => name)
+  const sexes = own.map((name) => (name.includes('_TRAINER_M_') ? 'M' : 'F')).join('')
+  if (sexes !== 'MF'.repeat(PAIRS)) {
+    throw new Error('the unnamed trainer classes with a picture of their own make no three pairs')
+  }
+  return Array.from({ length: PAIRS }, (_, at) => ({
+    man: own[2 * at] ?? '',
+    woman: own[2 * at + 1] ?? '',
+  }))
+}
 
 const INDICES = new WeakMap<Classes, (key: string) => string | undefined>()
 

@@ -26,6 +26,7 @@ import {
 } from './gen5-bw2-span.ts'
 import { checkedLayout } from './gen5-bw2-struct.ts'
 import { listConstants } from './gen5-bw2-trainer.ts'
+import { trainerPictures } from './gen5-bw2-trainer-pictures.ts'
 
 const ARM9 = 'config/b2_us/arm9'
 const OVERLAYS = `${ARM9}/overlays`
@@ -58,6 +59,7 @@ export const ENTRY_SOURCES = {
   configH: 'include/save/config.h',
   battleProcH: 'include/battle/battle_proc.h',
   trainerClasses: 'generated/trainer_classes.txt',
+  trainerToolC: 'src/system/tr_tool.c',
   printsysC: 'src/system/printsys.c',
   setupC: 'src/system/btl_setup.c',
   battleH: 'include/constants/battle.h',
@@ -285,11 +287,13 @@ export function entryNumbers(input: EntryInput): EntryNumbers {
   const battleOverlay = linkSpan(input.battleLink, input.battleOverlay)
   checkApart(input.battleOverlay, battleOverlay, bootOverlays)
   const layouts = entryLayouts(input)
+  const classes = trainerClasses(input.trainerClasses)
   return {
     functions: entryFunctions(arm9),
     data: entryData(input, arm9),
     constants: entryConstants(input),
-    trainerClasses: trainerClasses(input.trainerClasses),
+    trainerClasses: classes,
+    trainerPictures: trainerPictures(input.trainerToolC, classes),
     backgrounds: backgroundNumbers(input.backgrounds),
     layouts,
     bufferSizes: Object.fromEntries(

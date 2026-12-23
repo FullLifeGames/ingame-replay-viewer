@@ -63,16 +63,48 @@ describe('entryNumbers', () => {
   // Scene: the far trainer takes the class its avatar spells (#143); the Youngster when it spells
   // none, so the list must hold him.
   it('gives the trainer classes by name, the whole list', () => {
-    expect(entryNumbers(INPUT).trainerClasses).toEqual({
-      TRAINER_CLASS_HIKER: 0,
-      TRAINER_CLASS_YOUNGSTER: 1,
-    })
+    const { trainerClasses } = entryNumbers(INPUT)
+    expect(Object.entries(trainerClasses).slice(0, 3)).toEqual([
+      ['TRAINER_CLASS_HIKER', 0],
+      ['TRAINER_CLASS_YOUNGSTER', 1],
+      ['TRAINER_CLASS_PKMN_TRAINER_M_901', 2],
+    ])
+    expect(Object.keys(trainerClasses)).toHaveLength(8)
     expect(Object.keys(entryNumbers(INPUT).constants)).not.toContain('TRAINER_CLASS_YOUNGSTER')
   })
 
   it('throws by name on a list of classes without the Youngster', () => {
     const trainerClasses = INPUT.trainerClasses.replace('_YOUNGSTER', '_ZORBLE')
     expect(() => entryNumbers({ ...INPUT, trainerClasses })).toThrow(/TRAINER_CLASS_YOUNGSTER/)
+  })
+
+  // Scene: the far trainer's class is picked by its picture too (#232).
+  it("gives each class's picture by name, from the table of the trainers' code", () => {
+    const { trainerClasses, trainerPictures } = entryNumbers(INPUT)
+    expect(Object.keys(trainerPictures)).toEqual(Object.keys(trainerClasses))
+    expect(trainerPictures.TRAINER_CLASS_HIKER).toBe('TRAINER_SPRITE_HIKER')
+  })
+
+  it('throws on a class the table of pictures lacks, and on a row that names no class', () => {
+    const without = INPUT.trainerToolC.replace(/ *\[TRAINER_CLASS_HIKER\].*\n/, '')
+    expect(() => entryNumbers({ ...INPUT, trainerToolC: without })).toThrow(
+      'the table of pictures and the list of trainer classes differ',
+    )
+    const stray = INPUT.trainerToolC.replace('[TRAINER_CLASS_HIKER]', '[TRAINER_CLASS_ZORBLE]')
+    expect(() => entryNumbers({ ...INPUT, trainerToolC: stray })).toThrow(
+      'the table of pictures and the list of trainer classes differ',
+    )
+    const trainerToolC = INPUT.trainerToolC.replace('TRAINER_CLASS_RESOURCES', 'SPIN_RESOURCES')
+    expect(() => entryNumbers({ ...INPUT, trainerToolC })).toThrow('no TRAINER_CLASS_RESOURCES')
+  })
+
+  // Scene: the ties name a pair by its place, so a new or a lost pair stops the generator.
+  it('throws when the unnamed classes with a picture of their own make no three pairs', () => {
+    const shared = INPUT.trainerToolC.replace(
+      'TRAINER_SPRITE_PKMN_TRAINER_M_901',
+      'TRAINER_SPRITE_HIKER',
+    )
+    expect(() => entryNumbers({ ...INPUT, trainerToolC: shared })).toThrow('make no three pairs')
   })
 
   // Scene: the park writes a replay's background from the entry's numbers (#144).

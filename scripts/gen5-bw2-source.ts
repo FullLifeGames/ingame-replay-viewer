@@ -94,6 +94,8 @@ export const POKEBW2_FILES: readonly string[] = [
     'include/save/config.h',
     'include/battle/battle_proc.h',
     'generated/trainer_classes.txt',
+    // The picture each trainer class draws (#232).
+    'src/system/tr_tool.c',
     'src/system/printsys.c',
     'src/system/btl_setup.c',
     'include/constants/battle.h',

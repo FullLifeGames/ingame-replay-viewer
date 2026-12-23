@@ -12,6 +12,25 @@ const symbolLines = (names: readonly string[], kind: string, from: number) =>
 export const link = (start: number, end: number) =>
   `    .text       start:0x${start.toString(16)} end:0x${end.toString(16)} kind:code align:32\n\n`
 
+/** The invented classes: the two the entry reads, and three pairs of classes with no name of
+ * their own, under invented numbers. */
+const CLASS_NAMES = [
+  'HIKER',
+  'YOUNGSTER',
+  ...[901, 903, 905].flatMap((at) => [
+    `PKMN_TRAINER_M_${String(at)}`,
+    `PKMN_TRAINER_F_${String(at + 1)}`,
+  ]),
+].map((name) => `TRAINER_CLASS_${name}`)
+
+/** A table of pictures over the invented classes, each row's first member its picture. */
+const TRAINER_TOOL_C = [
+  'static const SpinRow SPIN_ROWS[] = { { TRAINER_CLASS_HIKER, TRAINER_SPRITE_SPIN } };',
+  'static const TrClassResource TRAINER_CLASS_RESOURCES[TRAINER_CLASS_COUNT] = {',
+  ...CLASS_NAMES.map((name) => `    [${name}] = { ${name.replace('_CLASS_', '_SPRITE_')} },`),
+  '};',
+].join('\n')
+
 /** A whole invented input: tiny structs with the members the entry reads, and invented numbers. */
 export const ENTRY_INPUT: EntryInput = {
   arm9Symbols: [
@@ -58,7 +77,8 @@ struct PokeParty { u16 count; u8 slotExists; s32 capacity; u32 stamp;
 enum { CONFIG_BATTLE_STYLE_SHIFT = 0, CONFIG_BATTLE_STYLE_SET = 2 };
 struct Config { u8 frame : 3; u8 textSpeed : 2; u8 : 3; u8 tone : 1; u8 battleStyle : 2; };`,
   battleProcH: '#define OVERLAY_BATTLE_MAIN OVERLAY_ID(101)',
-  trainerClasses: 'TRAINER_CLASS_HIKER = 0\nTRAINER_CLASS_YOUNGSTER\n',
+  trainerClasses: CLASS_NAMES.join('\n').replace('HIKER', 'HIKER = 0'),
+  trainerToolC: TRAINER_TOOL_C,
   printsysC: '#define CHAR_NEWLINE 0xe000\n#define CHAR_EOM 0xfffe',
   battleH: '#define BTL_STYLE_SINGLE 4\n#define BTL_STYLE_DOUBLE 9',
   backgrounds: BACKGROUND_INPUT,

@@ -210,6 +210,8 @@ export interface EntryNumbers {
   /** Every trainer class by name (generated/trainer_classes.txt): the far trainer takes one by
    * the avatar (src/gen5/trainer-class.ts). */
   trainerClasses: Record<string, number>
+  /** The picture each class draws (scripts/gen5-bw2-trainer-pictures.ts), by class name. */
+  trainerPictures: Record<string, string>
   /** Each background of BACKGROUNDS by name, with every number the park needs for it, so the park
    * reads one record. */
   backgrounds: Record<string, BackgroundNumbers>
@@ -341,7 +343,7 @@ export interface GrowthNumbers {
  * (#202), 21 since the backgrounds hold the mixes on five more grounds (#204), 22 since the effects
  * hold the values of the conditions that the menu bars (#226), 23 since the game's own skip joined
  * (#223); the files before the text box carry none. */
-export const BW2_NUMBERS_VERSION = 23
+export const BW2_NUMBERS_VERSION = 24
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {
