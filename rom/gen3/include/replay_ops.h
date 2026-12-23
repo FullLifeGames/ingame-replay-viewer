@@ -20,6 +20,10 @@ u32 Replay_GetBattler(u32 position);
 #endif
 bool32 Replay_RedrawHealthbox(u32 battler, u32 step);
 
+// The battler's party slot gets the max HP and HP of its battle mon. A disguised Zoroark and the mon
+// it copies share a slot in a double, so whatever draws a healthbox from the slot calls this first.
+void Replay_GiveSlotHpOfBattler(u32 battler);
+
 // Waits this many frames before the op's next step.
 void Replay_Wait(u32 frames);
 

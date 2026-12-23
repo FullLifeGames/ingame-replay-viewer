@@ -353,6 +353,61 @@ REPLAY_TEST("Double: the party slot that a fainted mon shares holds the maximum 
     }
 }
 
+// The slot holds the disguise's 100 of 219 when Latios's box is redrawn, and the redraw shows
+// Latios's own numbers (#231). The bar's values are those of the last draw.
+static void HurtBoth(void)
+{
+    StartLatiosBesideItsDisguise();
+    ReplayStream_Hp(REPLAY_POSITION_NEAR, 290);
+    ReplayStream_Hp(REPLAY_POSITION_NEAR_RIGHT, 100);
+}
+
+static void ExpectBar(u32 position, u32 hp, u32 maxHp)
+{
+    const struct BattleBarInfo *bar = &gBattleSpritesDataPtr->battleBars[GetBattlerAtPosition(position)];
+
+    EXPECT_EQ(bar->oldValue, hp);
+    EXPECT_EQ(bar->maxValue, maxHp);
+}
+
+REPLAY_TEST("Double: a redraw of the mon beside its disguise shows its own HP, and then the disguise's")
+{
+    STREAM
+    {
+        HurtBoth();
+        ReplayStream_FormChange(REPLAY_POSITION_NEAR, SPECIES_LATIOS_MEGA);
+        ReplayStream_FormChange(REPLAY_POSITION_NEAR_RIGHT, SPECIES_LATIOS_MEGA);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        ExpectBar(REPLAY_POSITION_NEAR, 290, LATIOS_HP);
+        ExpectBar(REPLAY_POSITION_NEAR_RIGHT, 100, ZOROARK_HP);
+    }
+}
+
+REPLAY_TEST("Double: TERA of the mon beside its disguise redraws its own HP")
+{
+    STREAM
+    {
+        HurtBoth();
+        ReplayStream_Tera(REPLAY_POSITION_NEAR, TYPE_STEEL);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN { ExpectBar(REPLAY_POSITION_NEAR, 290, LATIOS_HP); }
+}
+
+REPLAY_TEST("Double: DYNAMAX of the mon beside its disguise redraws its own HP")
+{
+    STREAM
+    {
+        HurtBoth();
+        ReplayStream_Dynamax(REPLAY_POSITION_NEAR);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN { ExpectBar(REPLAY_POSITION_NEAR, 290, LATIOS_HP); }
+}
+
 // The log writes no end of the Dynamax for a mon that faints under it: the backend writes the old
 // maximum with no HP, the end and the faint.
 REPLAY_TEST("A mon that faints under Dynamax has its old maximum, and no low-HP beep is left")
