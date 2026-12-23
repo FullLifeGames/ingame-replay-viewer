@@ -9,20 +9,23 @@ import { type MomentTeam, readMomentOptions } from './gen5-moment-args.ts'
 
 export interface JumpOptions {
   team: Extract<MomentTeam, { from: 'replay' }>
-  /** The turns to jump to, in their order, each from the state at turn 1. */
+  /** The turns to jump to, in their order, each from the state at turn 1; 0 plays the opening
+   * again from the state kept at the park. */
   turns: readonly number[]
   /** The blocks played after each arrival, and checked. */
   play: number
   /** The prefix of the run's frames. */
   label: string
   deadlineMs: number
+  /** For the measurement: the frames a jump to turn 1 waits before the turn stands, pictured. */
+  settle?: number
 }
 
-/** A whole number from 1. */
-function wholeOf(option: string, value: string): number {
+/** A whole number from `least`. */
+function wholeOf(option: string, value: string, least = 1): number {
   const number = Number(value)
-  if (!Number.isInteger(number) || number < 1) {
-    throw new Error(`--${option} takes a whole number from 1, not "${value}".`)
+  if (value === '' || !Number.isInteger(number) || number < least) {
+    throw new Error(`--${option} takes a whole number from ${String(least)}, not "${value}".`)
   }
   return number
 }
@@ -36,6 +39,7 @@ export function readJumpOptions(args: string[], now: number): JumpOptions {
       play: { type: 'string', default: '2' },
       near: { type: 'string' },
       minutes: { type: 'string', default: '30' },
+      settle: { type: 'string' },
     },
   })
   const { replay, turns, minutes } = values
@@ -46,9 +50,11 @@ export function readJumpOptions(args: string[], now: number): JumpOptions {
   const side = values.near === undefined ? [] : ['--near', values.near]
   const moment = readMomentOptions(['--replay', replay, '--minutes', minutes, ...side], now)
   if (moment.team.from !== 'replay') throw new Error('the moment script dropped the replay')
+  const settle = values.settle === undefined ? {} : { settle: wholeOf('settle', values.settle) }
   return {
+    ...settle,
     team: moment.team,
-    turns: turns.split(',').map((turn) => wholeOf('turns', turn)),
+    turns: turns.split(',').map((turn) => wholeOf('turns', turn, 0)),
     play: wholeOf('play', values.play),
     label: `${moment.label}-jump`,
     deadlineMs: moment.deadlineMs,

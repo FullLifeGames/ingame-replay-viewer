@@ -21,10 +21,16 @@ describe('readJumpOptions', () => {
     expect(options).toMatchObject({ play: 3, deadlineMs: 1000 + 5 * 60_000 })
   })
 
+  it('takes turn 0, the opening again, and the frames of the measurement', () => {
+    const options = read('--replay', 'x', '--turns', '8,1,0', '--settle', '90')
+    expect(options).toMatchObject({ turns: [8, 1, 0], settle: 90 })
+  })
+
   it.each([
     [['--turns', '2'], 'give it --replay <id>'],
     [['--replay', 'x'], 'give it --turns'],
-    [['--replay', 'x', '--turns', '2,0'], '--turns takes a whole number from 1, not "0"'],
+    [['--replay', 'x', '--turns', '2,-1'], '--turns takes a whole number from 0'],
+    [['--replay', 'x', '--turns', '2,'], '--turns takes a whole number from 0, not ""'],
     [['--replay', 'x', '--turns', '2', '--play', 'a'], '--play takes a whole number from 1'],
   ])('refuses %j', (args, message) => {
     expect(() => read(...args)).toThrow(message)
