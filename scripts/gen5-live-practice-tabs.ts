@@ -37,13 +37,12 @@ async function phoneShot(tab: Page, frames: string, name: string): Promise<void>
 const joined = (tab: Page) =>
   tab.locator('#status').filter({ hasText: JOINED }).waitFor({ timeout: 90_000 })
 
-/** The sample team at place `at` of the stand-in's list, Find a battle and the lead at Team
- * Preview; gives the tab and its battle's room once the tab is in its battle. */
+/** The sample team at place `at` of the stand-in's list, Find a battle and the lead at place
+ * `lead` of the team at Team Preview; gives the tab and its battle's room once the tab is in its battle. */
 async function findBattle(
   tabs: Tabs,
   standIn: string,
-  frames: string,
-  at: number,
+  { frames, at, lead }: { frames: string; at: number; lead: number },
 ): Promise<{ s: Page; room: string }> {
   const s = await tabs.open(`${standIn}/`)
   const status = s.locator('#status')
@@ -54,7 +53,7 @@ async function findBattle(
   await s.waitForURL(/\/battle-/, { timeout: 90_000 })
   await status.filter({ hasText: 'Pick your lead.' }).waitFor({ timeout: 60_000 })
   await phoneShot(s, frames, 'standin-lead')
-  await s.locator('#leads button').first().click()
+  await s.locator('#leads button').nth(lead).click()
   await joined(s)
   await phoneShot(s, frames, 'standin-joined')
   return { s, room: new URL(s.url()).pathname.slice(1) }
@@ -127,10 +126,11 @@ export async function tabShot(s: Page, frames: string, name: string): Promise<vo
   await s.screenshot({ path: join(frames, `${name}.png`) })
 }
 
-/** The stand-in at `origin` as the Showdown tab's driver, taking the team at place `at`. */
-export const standInTab = (origin: string, at = 0): ShowdownTab => ({
+/** The stand-in at `origin` as the Showdown tab's driver, taking the team at place `at` and
+ * leading with its member at place `lead`. */
+export const standInTab = (origin: string, at = 0, lead = 0): ShowdownTab => ({
   kind: 'stand-in',
-  findBattle: (tabs, frames) => findBattle(tabs, origin, frames, at),
+  findBattle: (tabs, frames) => findBattle(tabs, origin, { frames, at, lead }),
   reload: reloadTab,
   close: closeTab,
   crash: crashTab,

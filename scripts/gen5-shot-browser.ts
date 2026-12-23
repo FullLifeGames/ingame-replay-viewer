@@ -11,13 +11,19 @@ import { startGen5Server } from './gen5-serve.ts'
  * "localhost" or "127.0.0.1", on which EmulatorJS asks its CDN for a newer version. */
 export const PAGE_HOST = 'gen5.localhost'
 
-// Headless Chromium has no GPU; EmulatorJS draws with WebGL through SwiftShader.
-// The page's host name maps to the server's loopback address only.
-export const CHROMIUM_ARGS = [
+/** A name that is no secure context, so the browser gives a page there no `crypto.subtle` and no
+ * `SharedArrayBuffer`, as over plain HTTP at an address of the network (#185). Vite's dev server
+ * refuses it, so the built page serves it. */
+export const INSECURE_HOST = 'gen5.test'
+
+/** Headless Chromium has no GPU; EmulatorJS draws with WebGL through SwiftShader. The host name
+ * `host` maps to the server's loopback address only. */
+export const chromiumArgs = (host: string) => [
   '--enable-unsafe-swiftshader',
   '--use-angle=swiftshader',
-  `--host-resolver-rules=MAP ${PAGE_HOST} 127.0.0.1`,
+  `--host-resolver-rules=MAP ${host} 127.0.0.1`,
 ]
+export const CHROMIUM_ARGS = chromiumArgs(PAGE_HOST)
 
 /** A phone's width in CSS pixels, for the page screenshot before the pick. */
 export const PHONE_VIEWPORT = { width: 360, height: 800 }
@@ -28,12 +34,12 @@ export interface Served {
   close: () => Promise<void>
 }
 
-/** Vite's dev server of the page, or the built page after a build (--built). */
-export async function serve(built: boolean): Promise<Served> {
+/** Vite's dev server of the page, or the built page on `port` after a build (--built). */
+export async function serve(built: boolean, port = BUILT_PORT): Promise<Served> {
   if (built) {
     await buildGen5Page()
-    const server = await startBuiltServer({ host: false, port: BUILT_PORT })
-    log(`serving the built page on port ${String(BUILT_PORT)}`)
+    const server = await startBuiltServer({ host: false, port })
+    log(`serving the built page on port ${String(port)}`)
     const close = () =>
       new Promise<void>((resolve) => {
         server.close(() => {

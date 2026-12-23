@@ -53,14 +53,15 @@ function socketOf(choice: ClientChoice, host: string): SocketEntry {
 }
 
 /** The origins, sockets and match of `choice`, beside the game's page at `page` and the page's own
- * socket: Vite's on a dev server, none on a built page. */
+ * socket: Vite's on a dev server, none on a built page. `name` is the host of the Showdown tab. */
 export function showdownSetup(
   choice: ClientChoice,
   page: string,
   pageSocket?: string,
+  name = '127.0.0.1',
 ): ShowdownSetup {
   const port = choice === 'stand-in' ? PRACTICE_PORTS.standIn : PRACTICE_PORTS.client
-  const host = `127.0.0.1:${String(port)}`
+  const host = `${name}:${String(port)}`
   const origin = `http://${host}`
   return {
     origin,
@@ -97,21 +98,28 @@ export interface ShowdownTab {
   frame(s: Page, frames: string, name: string): Promise<void>
 }
 
+/** Where the player's team stands in the stand-in's list, and its lead's place in the team. */
+export interface TabPlaces {
+  readonly at?: number
+  readonly lead?: number
+}
+
 /** One driver per client. */
 const SHOWDOWN_TABS: Record<
   ClientChoice,
-  (origin: string, team: PackedTeam, at: number) => ShowdownTab
+  (origin: string, team: PackedTeam, places: TabPlaces) => ShowdownTab
 > = {
-  'stand-in': (origin, _team, at) => standInTab(origin, at),
-  old: (origin, team) => clientTab('old', origin, team),
-  new: (origin, team) => clientTab('new', origin, team),
+  'stand-in': (origin, _team, { at, lead }) => standInTab(origin, at, lead),
+  old: (origin, team, { lead }) => clientTab('old', origin, team, lead),
+  new: (origin, team, { lead }) => clientTab('new', origin, team, lead),
 }
 
 /** The driver of `choice` for its tab at `origin`; a real client gets `team` in its storage, the
- * stand-in picks the team at place `at` of its list (all the sample teams, in order). */
+ * stand-in picks the team at place `at` of its list (all the sample teams, in order). Each leads
+ * with the member at place `lead`. */
 export const showdownTab = (
   choice: ClientChoice,
   origin: string,
   team: PackedTeam,
-  at = 0,
-): ShowdownTab => SHOWDOWN_TABS[choice](origin, team, at)
+  places: TabPlaces = {},
+): ShowdownTab => SHOWDOWN_TABS[choice](origin, team, places)

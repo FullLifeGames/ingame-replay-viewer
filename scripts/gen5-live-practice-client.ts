@@ -72,8 +72,8 @@ export interface ClientFlow {
   readonly cookies: readonly { name: string; value: string }[]
   /** From the named player to the challenge sent with `team`. */
   readonly challenge: (s: Page, frame: Frame, team: PackedTeam) => Promise<void>
-  /** Team Preview's lead buttons. */
-  readonly lead: string
+  /** Team Preview's button of the lead at `place` of the team, from 0. */
+  readonly lead: (place: number) => string
   /** The battle's controls at an open request: the tab is in its battle. */
   readonly controls: string
   readonly send: (s: Page, text: string, room: string) => Promise<void>
@@ -149,7 +149,7 @@ const FLOWS: Record<RealClient, ClientFlow> = {
   old: {
     cookies: [],
     challenge: oldChallenge,
-    lead: '.battle-controls button[name="chooseTeamPreview"]',
+    lead: (place) => `.battle-controls button[name="chooseTeamPreview"] >> nth=${String(place)}`,
     controls: '.battle-controls :is(button[name="chooseMove"], button[name="chooseSwitch"])',
     send: sendThrough('app'),
     name: (s) => s.evaluate(() => (globalThis as unknown as ClientScope).app.user.get('name')),
@@ -158,7 +158,7 @@ const FLOWS: Record<RealClient, ClientFlow> = {
   new: {
     cookies: [NEW_CLIENT_COOKIE],
     challenge: newChallenge,
-    lead: '.battle-controls .switchmenu button[data-cmd="/switch 1"]',
+    lead: (place) => `.battle-controls .switchmenu button[data-cmd="/switch ${String(place + 1)}"]`,
     // The scenes come at a turn's request, where the move buttons stand (src/panel-battle.tsx).
     controls: '.battle-controls button.movebutton[data-cmd^="/move "]',
     send: sendThrough('PS'),
@@ -233,16 +233,33 @@ async function takeName(s: Page): Promise<void> {
   await s.locator('.usernametext').filter({ hasText: PLAYER_NAME }).waitFor({ timeout: STEP_MS })
 }
 
-/** The driver of the client `kind` at `origin`, with `team` in its storage. */
-export function clientTab(kind: RealClient, origin: string, team: PackedTeam): ShowdownTab {
-  const flow = FLOWS[kind]
-  const line = teamLine(team)
-  let frames = ''
+/** The tab's frames of one run, numbered in their order, into the folder `into` names. */
+function numberedFrames() {
+  let folder = ''
   let shots = 0
-  const frame = async (s: Page, name: string) => {
-    shots += 1
-    if (frames !== '') await tabShot(s, frames, `${String(shots).padStart(2, '0')}-${name}`)
+  return {
+    into: (next: string) => {
+      folder = next
+    },
+    frame: async (s: Page, name: string) => {
+      shots += 1
+      if (folder !== '') await tabShot(s, folder, `${String(shots).padStart(2, '0')}-${name}`)
+    },
   }
+}
+
+/** The driver of the client `kind` at `origin`, with `team` in its storage; it leads with the
+ * member at `place` of the team. */
+export function clientTab(
+  kind: RealClient,
+  origin: string,
+  team: PackedTeam,
+  place = 0,
+): ShowdownTab {
+  const flow = FLOWS[kind]
+  const lead = flow.lead(place)
+  const line = teamLine(team)
+  const { into, frame } = numberedFrames()
   const inBattle = async (s: Page, name: string) => {
     await s.locator(flow.controls).first().waitFor({ timeout: BATTLE_MS })
     await frame(s, name)
@@ -252,14 +269,14 @@ export function clientTab(kind: RealClient, origin: string, team: PackedTeam): S
     await frame(s, 'client-named')
     await flow.challenge(s, (name) => frame(s, name), team)
     await s.waitForURL(battleRoom(team.format), { timeout: BATTLE_MS })
-    await s.locator(flow.lead).first().waitFor({ timeout: BATTLE_MS })
+    await s.locator(lead).first().waitFor({ timeout: BATTLE_MS })
     await frame(s, 'client-lead')
-    await s.locator(flow.lead).first().click()
+    await s.locator(lead).first().click()
     await inBattle(s, 'client-joined')
     return { s, room: new URL(s.url()).pathname.slice(1) }
   }
   const findBattle = async (tabs: Tabs, folder: string): Promise<BattleFound> => {
-    frames = folder
+    into(folder)
     await tabs.context.addCookies(flow.cookies.map((cookie) => ({ ...cookie, url: origin })))
     const s = await openTab(tabs, `${origin}/`, line)
     try {

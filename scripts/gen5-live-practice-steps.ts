@@ -68,6 +68,10 @@ export interface PracticeCtx {
   parties: { checked: number; same: number }
   /** The next pick goes by touch, whatever the menu (the crash scene, R48). */
   touch?: boolean
+  /** The picks of the game that stand in Showdown's battle, counted in a short run. */
+  stood?: number
+  /** The page's sentence, once it stopped following the battle. */
+  stopped?: string | undefined
   /** Called at each look for the next menu and at each menu it opens (the chance scenes). */
   watch?: { round(): Promise<void>; menu(open: OpenMenu): void }
 }
@@ -147,6 +151,12 @@ async function menuNow(ctx: PracticeCtx): Promise<OpenMenu | 'stopped' | 'ended'
 const looked = (ctx: PracticeCtx) => ctx.watch?.round()
 const opened = (ctx: PracticeCtx, open: OpenMenu) => ctx.watch?.menu(open)
 
+/** The stall watch's look; none at a page that stopped, whose paused game it would play on. */
+async function lookUnlessStopped(ctx: PracticeCtx, watch: ReturnType<typeof stallWatch>) {
+  if ((await livePage(ctx.p).progress())?.phase === 'stopped') return
+  await watch.look(await livePage(ctx.p).frames())
+}
+
 /** Waits for the game's next menu, then the frames it takes to draw; `end` once the battle ended.
  * Throws when the page stopped, the menu took MENU_WAIT_MS or past the deadline, or the
  * frames stood still (stallWatch). */
@@ -154,7 +164,7 @@ export async function waitMenu(ctx: PracticeCtx): Promise<OpenMenu | 'end'> {
   const until = Math.min(ctx.deadline, Date.now() + MENU_WAIT_MS)
   const watch = stallWatch(ctx.p)
   for (;;) {
-    await watch.look(await livePage(ctx.p).frames())
+    await lookUnlessStopped(ctx, watch)
     await looked(ctx)
     const open = await menuNow(ctx)
     // The page lets the battle go at its end, and the store empties: the page's word counts too.
