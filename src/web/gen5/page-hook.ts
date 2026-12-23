@@ -29,6 +29,8 @@ export interface Emulator extends LiveEmulator {
   paused?: boolean
   play?: () => void
   muted?: boolean
+  /** EmulatorJS reads it at each of its own focusings (emulator-start.ts). */
+  config?: { noAutoFocus?: boolean }
   /** `dontUpdate` leaves the Play and Pause buttons as they are. */
   pause(dontUpdate?: boolean): void
   on(event: string, handler: () => void): void

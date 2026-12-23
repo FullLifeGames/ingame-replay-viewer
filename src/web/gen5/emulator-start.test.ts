@@ -103,3 +103,46 @@ describe('EmulatorJS in live play', () => {
     expect(opener.hidden).toBe(true)
   })
 })
+
+// EmulatorJS focuses its box at the start, on a click into the game and on a change of full screen,
+// each unless its config's noAutoFocus is set.
+describe("the focus at the game's start", () => {
+  /** The game starts while `focused` holds the focus, an element that matches `tag`. */
+  function startWith(tag: string | undefined) {
+    const { page, gameStarted } = starting()
+    const focus = vi.fn<() => void>()
+    const config = { noAutoFocus: page.EJS_noAutoFocus }
+    Object.assign(page.EJS_emulator as object, { config, elements: { parent: { focus } } })
+    const matches = (selector: string) => selector.split(', ').includes(tag ?? '')
+    vi.stubGlobal('document', {
+      activeElement: tag === undefined ? null : { matches },
+      querySelector: () => null,
+    })
+    gameStarted()
+    return { focus, config }
+  }
+
+  it('takes the start away from EmulatorJS', () => {
+    expect(starting().page.EJS_noAutoFocus).toBe(true)
+  })
+
+  it.each(['input[type="number"]', 'input[type="text"]', 'textarea'])(
+    'stays in a field that the visitor types into: %s',
+    (tag) => {
+      const { focus, config } = startWith(tag)
+      expect(focus).not.toHaveBeenCalled()
+      // A click into the game gives the game its focus.
+      expect(config.noAutoFocus).toBe(false)
+    },
+  )
+
+  // Scene: the dump's picker holds the focus after the pick.
+  it.each([undefined, 'input[type="file"]', 'button', 'select'])(
+    'goes to the game from %s',
+    (tag) => {
+      const { focus, config } = startWith(tag)
+      expect(focus).toHaveBeenCalledOnce()
+      expect(config.noAutoFocus).toBe(false)
+    },
+  )
+})

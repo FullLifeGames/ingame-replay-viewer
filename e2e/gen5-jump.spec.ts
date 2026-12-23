@@ -147,3 +147,26 @@ test("covers the game on the way to a link's turn, and takes a newer one", async
   await expect(field(page)).toHaveValue('')
   expect(await stored(page)).toBe(before)
 })
+
+test('leaves the focus in the turn field when the game starts', async ({ page }) => {
+  await open(page, true)
+  await page.locator('#replay').selectOption(REPLAY)
+  // Turn 0 is the beginning, so the start leaves the number in the field.
+  await field(page).fill('0')
+  await pickDump(page)
+  await expect(status(page)).toHaveText(/^Black 2 is running/)
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.press('1')
+  await expect(field(page)).toHaveValue('01')
+  // A click into the game gives the game its focus.
+  await page.locator('#game').click()
+  await expect(page.locator('#game')).toBeFocused()
+})
+
+test('gives the game the focus at its start when no field holds it', async ({ page }) => {
+  await open(page, true)
+  await page.locator('#dump').focus()
+  await pickDump(page)
+  await expect(status(page)).toHaveText(/^Black 2 is running/)
+  await expect(page.locator('#game')).toBeFocused()
+})
