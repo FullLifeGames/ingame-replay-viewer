@@ -8,13 +8,13 @@ import { doubleKeys, doubleTaps } from './gen5-live-double'
 
 // Scene: the live run of the targets (#230, `--targets`), a short simulated double: a near Mew with
 // Me First beside a Dusclops whose Curse is a Ghost's, against two that cannot hurt the Dusclops.
-// At one menu the run taps RUN and declines its question. The dry mode plays the battle in
+// At one menu the run taps RUN, which Black 2 refuses. The dry mode plays the battle in
 // @pkmn/sim, so a spec checks every scene without the emulator.
 const run = dryTargets(REPLAY_NUMBERS, TARGETS_SEED)
 
 describe('dryTargets', () => {
   it('names the three scenes', () => {
-    expect(TARGETS_SCENES).toEqual(['runQuestion', 'meFirst', 'curse'])
+    expect(TARGETS_SCENES).toEqual(['runRefused', 'meFirst', 'curse'])
   })
 
   it('holds every scene within four or five turns', () => {
@@ -45,7 +45,7 @@ describe('dryTargets', () => {
 
 describe('TargetsRun', () => {
   it('asks for RUN at one menu, the second', () => {
-    expect(run.acts.map(({ askRun }) => askRun)).toEqual([false, true, false, false])
+    expect(run.acts.map(({ tapRun }) => tapRun)).toEqual([false, true, false, false])
   })
 
   // Scene: at each menu the live run reads both parties from main RAM and compares them with the

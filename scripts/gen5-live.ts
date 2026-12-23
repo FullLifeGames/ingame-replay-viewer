@@ -27,8 +27,8 @@
 // showed, and the lines of the moves stopped in their turn play. Frames of those turns go to the
 // frames' folder.
 // `--targets` plays a short double of four turns (#230, gen5-live-targets-battle.ts): Me First and a
-// Ghost's Curse each aim at both foes on the target screen, and at one menu the run taps RUN and
-// declines the question behind it, read off the lower screen of its frames. It plays no battle to
+// Ghost's Curse each aim at both foes on the target screen, and at one menu the run taps RUN, which
+// Black 2 refuses in its own words, read off the lower screen of its frames. It plays no battle to
 // its end either, and exits 1 on any scene missed.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
 //        [--double | --alike | --conditions | --bars | --targets]

@@ -143,8 +143,8 @@ function addPlates(act: TargetsAct, into: Pick<DryTargets, 'offered' | 'aimed'>)
   }
 }
 
-/** The battle of `seed` played without the emulator; the question behind RUN counts where a step
- * asks it, since the game alone shows it. */
+/** The battle of `seed` played without the emulator; the refusal of RUN counts where a step
+ * taps it, since the game alone shows it. */
 export function dryTargets(numbers: ReplayNumbers, seed: number): DryTargets {
   const run = new TargetsRun(seed)
   const scenes = new Set<TargetsScene>()
@@ -155,7 +155,7 @@ export function dryTargets(numbers: ReplayNumbers, seed: number): DryTargets {
     run.orders(numbers)
     acts.push(act)
     addPlates(act, plates)
-    if (act.askRun) scenes.add('runQuestion')
+    if (act.tapRun) scenes.add('runRefused')
     if (!run.send(act.option.choice)) {
       refused.push(act.option.choice)
       break
