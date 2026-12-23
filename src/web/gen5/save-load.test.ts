@@ -169,6 +169,16 @@ describe('lockSaveButtons', () => {
     expect((target.EJS_onLoadSave as () => unknown)()).toBeUndefined()
     expect((target.EJS_onSaveSave as () => unknown)()).toBeUndefined()
   })
+
+  it('hides the further buttons it is given with them', () => {
+    const target: Record<string, unknown> = {}
+    lockSaveButtons(target, { restart: false })
+    expect(target.EJS_Buttons).toEqual({
+      saveSavFiles: false,
+      loadSavFiles: false,
+      restart: false,
+    })
+  })
 })
 
 function manager(file: Uint8Array | null): SaveManager & { fs: FakeFs } {

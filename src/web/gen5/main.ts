@@ -139,7 +139,7 @@ const controls = replayControls({
   },
 })
 
-const emulator = emulatorStart(settings, () => {
+function gameStarted(): void {
   started = true
   // Live play's own line stays (#185).
   if (live === undefined) {
@@ -156,7 +156,8 @@ const emulator = emulatorStart(settings, () => {
     rates = latest
     show('#speed', line)
   })
-})
+}
+const emulator = emulatorStart(settings, gameStarted, isLive)
 const aboveGame = document.querySelector<HTMLElement>('#above-game')
 if (aboveGame) aboveGame.hidden = !isLive
 const panel = isLive ? livePanel() : undefined

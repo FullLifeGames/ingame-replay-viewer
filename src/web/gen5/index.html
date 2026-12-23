@@ -48,9 +48,10 @@
         pointer-events: none;
       }
       /* The line directly above the game in live play (#185): a room of its own, so the game does
-         not move when the line comes or goes, and it stays in sight while the page scrolls. */
+         not move when the line comes or goes, and it stays in sight while the page scrolls. The
+         room holds the longest sentences whole at each desktop width (#230). */
       #above-game {
-        height: 2lh;
+        height: 4lh;
         margin: 0.5rem 0;
         display: flex;
         flex-direction: column;
@@ -70,6 +71,21 @@
         background: Canvas;
         font-weight: 600;
         pointer-events: auto;
+      }
+      @media (min-width: 64rem) {
+        #above-game {
+          height: 3lh;
+        }
+      }
+      @media (min-width: 100rem) {
+        #above-game {
+          height: 2lh;
+        }
+      }
+      /* Opens EmulatorJS's bar in live play, where a click on the game does not (#230). */
+      #emulator-menu {
+        font: inherit;
+        margin-top: 0.5rem;
       }
       #screen {
         position: relative;
@@ -265,6 +281,7 @@
       <div id="screen">
         <div id="game"></div>
         <div id="cover" hidden><p id="cover-words" aria-hidden="true"></p></div>
+        <button id="emulator-menu" type="button" hidden>Sound and full screen</button>
       </div>
       <section id="beside" hidden>
         <div id="panel">

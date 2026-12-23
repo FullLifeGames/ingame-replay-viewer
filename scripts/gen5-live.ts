@@ -42,11 +42,11 @@ import type * as ConditionsBattle from './gen5-live-conditions-battle.ts'
 import { type ConditionsCtx, playConditions } from './gen5-live-conditions-steps.ts'
 import type * as DoubleBattle from './gen5-live-double-battle.ts'
 import { playDouble } from './gen5-live-double-steps.ts'
-import { playedOnLine, waitFrames } from './gen5-live-controls.ts'
+import { playedOnLine, takeBarMisses, waitFrames } from './gen5-live-controls.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import { play } from './gen5-live-single-acts.ts'
 import { type BaseCtx, type Ctx, feed, type RunLike } from './gen5-live-steps.ts'
-import { framesIn } from './gen5-live-waits.ts'
+import { framesIn, miss } from './gen5-live-waits.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pickDump, readNumbers, withGen5Page } from './gen5-moment-session.ts'
 import { log, sampleLine } from './gen5-page.ts'
@@ -136,6 +136,7 @@ function summary(ctx: BaseCtx, whole: boolean): number {
   for (const scene of want) log(`scene ${scene}: ${ctx.seen.has(scene) ? 'met' : 'MISSED'}`)
   log(`scenes met: ${[...ctx.seen].join(', ')}; lacking: ${lacking.join(', ') || 'none'}`)
   log(playedOnLine())
+  for (const bar of takeBarMisses()) miss(ctx, bar)
   log(`misses: ${String(ctx.misses.length)}`)
   return lacking.length === 0 && ctx.misses.length === 0 ? 0 : 1
 }

@@ -2,7 +2,13 @@ import type { Page } from '@playwright/test'
 import type * as LivePage from './gen5-live-page.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { clearControls, playedOnLine, waitFrames, tapPick } from './gen5-live-controls'
+import {
+  clearControls,
+  playedOnLine,
+  takeBarMisses,
+  waitFrames,
+  tapPick,
+} from './gen5-live-controls'
 
 /** The fake page's state: the emulator's frame, its controls, the run's lines and the presses. */
 const state = vi.hoisted(() => ({
@@ -106,6 +112,7 @@ beforeEach(() => {
   state.frame = 0
   state.lines = []
   state.downs = []
+  takeBarMisses()
   emulator = { started: true, paused: false, barShown: false }
   stubPage()
 })
@@ -128,6 +135,30 @@ describe('a tap with the control bar in the way', () => {
       "slot6 on canvas.ejs_canvas after closing EmulatorJS's control bar",
       "SHIFT on canvas.ejs_canvas after closing EmulatorJS's control bar",
     ])
+    // Live play keeps the bar away (#230): one that shows after a move is a miss of the run.
+    expect(takeBarMisses()).toEqual([
+      "slot6: EmulatorJS's control bar showed",
+      "SHIFT: EmulatorJS's control bar showed",
+    ])
+    expect(takeBarMisses()).toEqual([])
+  })
+
+  // Scene: the click shows the bar, after the run's look at the move.
+  it('counts a bar that shows after the last press', async () => {
+    const page = fakePage()
+    const up = page.mouse.up.bind(page.mouse)
+    page.mouse.up = () => {
+      emulator.barShown = true
+      return up()
+    }
+    emulator.barShown = false
+    const moved = page.mouse.move.bind(page.mouse)
+    page.mouse.move = async (x, y) => {
+      await moved(x, y)
+      emulator.barShown = false
+    }
+    await tapPick(page, [SHIFT])
+    expect(takeBarMisses()).toEqual(["after SHIFT: EmulatorJS's control bar showed"])
   })
 
   // Scene: the simulated single takes a frame of the move screen after the first tap's screen.
