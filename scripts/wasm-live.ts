@@ -7,7 +7,8 @@
 // A dry run without the module comes first: it counts the menus, which bound the frames, and the
 // module's run must give the same choices. At each menu the run compares both parties of the game
 // with Showdown's requests, and at the END the game's outcome with the simulator's winner. It
-// prints what it compared and what it left out. The menus' frames go to <dir> as PNG, outside the
+// prints what it compared and what it left out, and fails on a scene the battle did not hold,
+// whatever the seed (wasm-live-report.ts). The menus' frames go to <dir> as PNG, outside the
 // tracked tree. The module plays in a child of its own (`--play`) under the watch of
 // wasm-run-child.ts.
 import { join, resolve } from 'node:path'
@@ -20,7 +21,7 @@ import { runCliAsync } from './rom-cli.ts'
 import { REPO_DIR } from './rom-paths.ts'
 import { wasmPaths } from './wasm-compile.ts'
 import type * as Dry from './wasm-live-dry.ts'
-import type { LiveResult } from './wasm-live-run.ts'
+import { checkScenes, report } from './wasm-live-report.ts'
 import { LIVE_SEEDS } from './wasm-live-seeds.ts'
 import { playChild } from './wasm-run-child.ts'
 import { type ModuleFactory, playHook, readLiveLayouts, writeFrames } from './wasm-run-hook.ts'
@@ -47,21 +48,6 @@ function parseArgs(argv: readonly string[]): Args {
   const known = (play === undefined || play === '--play') && rest.length === 0
   if (seed === undefined || flag !== '--out' || out === undefined || !known) throw new Error(USAGE)
   return { name, seed, out: resolve(out), play: play !== undefined }
-}
-
-/** What the run played, what it compared, and what it could not. */
-function report({ scenes, parties, ...result }: LiveResult): string[] {
-  const { menus, turns, winner, outcome, finishedAt } = result
-  const missing = Object.entries(scenes).flatMap(([scene, count]) => (count === 0 ? [scene] : []))
-  return [
-    `${String(turns)} turns, ${String(menus)} menus, ${JSON.stringify(scenes)}`,
-    ...(missing.length === 0 ? [] : [`NOT IN THIS BATTLE: ${missing.join(', ')}`]),
-    `the parties equal Showdown’s requests at all ${String(parties.menus)} menus: ` +
-      `${String(parties.compared)} Pokémon by species, HP, maximum HP and status`,
-    `NOT COMPARED: the status and the maximum HP of ${String(parties.faintedStatuses)} fainted Pokémon, ` +
-      'and the parties after the last menu, which has no request',
-    `the game’s outcome is ${outcome}, the simulator’s winner ${winner}; END at frame ${String(finishedAt)}`,
-  ]
 }
 
 async function playHere({ name, seed, out }: Args): Promise<void> {
@@ -91,6 +77,7 @@ async function playHere({ name, seed, out }: Args): Promise<void> {
   say(`${name}: the near side chose ${played ?? ''}`)
   if (played !== planned) throw new Error(`${name}: the dry run chose otherwise: ${planned ?? ''}`)
   const seconds = ((performance.now() - start) / 1000).toFixed(0)
+  checkScenes(name, run.result.scenes)
   say(`${name}: passed in ${seconds} s, ${String(frames.size)} frames in the out folder`)
 }
 

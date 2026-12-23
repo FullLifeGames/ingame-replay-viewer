@@ -1,0 +1,27 @@
+// What a run of the module's live battle (scripts/wasm-live.ts, #194) says at its end, and the
+// scenes it must have held (#230).
+import type { LiveResult } from './wasm-live-run.ts'
+
+const missingIn = (scenes: LiveResult['scenes']): string[] =>
+  Object.entries(scenes).flatMap(([scene, count]) => (count === 0 ? [scene] : []))
+
+/** What the run played, what it compared, and what it could not. */
+export function report({ scenes, parties, ...result }: LiveResult): string[] {
+  const { menus, turns, winner, outcome, finishedAt } = result
+  const missing = missingIn(scenes)
+  return [
+    `${String(turns)} turns, ${String(menus)} menus, ${JSON.stringify(scenes)}`,
+    ...(missing.length === 0 ? [] : [`NOT IN THIS BATTLE: ${missing.join(', ')}`]),
+    `the parties equal Showdown’s requests at all ${String(parties.menus)} menus: ` +
+      `${String(parties.compared)} Pokémon by species, HP, maximum HP and status`,
+    `NOT COMPARED: the status and the maximum HP of ${String(parties.faintedStatuses)} fainted Pokémon, ` +
+      'and the parties after the last menu, which has no request',
+    `the game’s outcome is ${outcome}, the simulator’s winner ${winner}; END at frame ${String(finishedAt)}`,
+  ]
+}
+
+/** Throws when the battle held one of the run's scenes not once: the run proves less then. */
+export function checkScenes(name: string, scenes: LiveResult['scenes']): void {
+  const missing = missingIn(scenes)
+  if (missing.length > 0) throw new Error(`${name}: the battle held no ${missing.join(', ')}`)
+}
