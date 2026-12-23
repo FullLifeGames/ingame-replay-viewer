@@ -33,7 +33,13 @@ import {
 import { ReplayInputError } from './replay-input'
 import { clip } from './report-link'
 import { BuildMismatchError, DumpRefusal } from './rom'
-import { MemoryRefusal, RunFailure, type RunFailureKind } from './wasm/failures'
+import {
+  JOIN_AGAIN,
+  MemoryRefusal,
+  RunFailure,
+  type RunFailureKind,
+  START_AGAIN,
+} from './wasm/failures'
 import { WASM_FILES } from './wasm/files'
 
 /**
@@ -258,10 +264,14 @@ const BATTLE_LINES = new Map<string, VisitorEntry>([
   [VISITOR_LINES.game.text, VISITOR_LINES.battle],
 ])
 
+/** The words for the live page, which has no Start button. */
+const joining = (words: string): string => words.replace(START_AGAIN, JOIN_AGAIN)
+
 /** `visitorLine` for the live page, which plays a battle and no replay (#230). */
 export function battleLine(error: unknown): VisitorLine {
   const shown = visitorLine(error)
-  return { ...shown, line: BATTLE_LINES.get(shown.line)?.text ?? shown.line }
+  const line = BATTLE_LINES.get(shown.line)?.text ?? joining(shown.line)
+  return { ...shown, line, detail: joining(shown.detail) }
 }
 
 /** The game a failed pick names (#69): the replay it plays, and whether its page tells END. */

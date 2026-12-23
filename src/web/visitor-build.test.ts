@@ -17,7 +17,13 @@ import build from '../../rom/gen3/build.json'
 import { BuildMismatchError, checkBaseRom, patchBaseRom, readSlotDescription } from './rom'
 import { BASE, DESCRIPTION, PATCH } from './session-testing'
 import { battleLine, visitorLine } from './visitor'
-import { buildFailure, glueFailure, RunFailure, workerFailure } from './wasm/failures'
+import {
+  buildFailure,
+  glueFailure,
+  instantiateFailure,
+  RunFailure,
+  workerFailure,
+} from './wasm/failures'
 
 const REPORT = 'Report it with the link below.'
 const RELOAD = 'Reload the page. If it fails again, report it with the link below.'
@@ -111,6 +117,18 @@ describe('visitorLine for the game and the build', () => {
     ['a build without a slot', new SlotError('x'), 'The game cannot show this battle.'],
   ])('gives %s the line of a battle on the live page', (_, error, line) => {
     expect(battleLine(error)).toEqual({ ...visitorLine(error), line: `${line} ${REPORT}` })
+  })
+
+  // The live page has no Start button: a run that got no memory starts again with a new join.
+  it('tells the live page to join again after a refused memory', () => {
+    const run = new RunFailure(instantiateFailure(new RangeError('Out of memory')))
+    const shown = battleLine(run)
+    expect(shown.line).toContain(
+      '(Out of memory). Close other tabs or apps, then press Join my battle again.',
+    )
+    expect(shown.line).not.toContain('Start')
+    expect(shown.detail).toBe(shown.line)
+    expect(visitorLine(run).line).toContain('then press Start again.')
   })
 
   it('leaves every other line of the live page as the replay pages show it', () => {

@@ -24,13 +24,18 @@ const REFUSED_MEMORY = /out of memory|allocate\b.*\bmemory/i
 const refusedMemory = (error: unknown): boolean =>
   error instanceof RangeError || REFUSED_MEMORY.test(messageOf(error))
 
+/** The remedy for a refused memory on a page with a Start button, and on the Emerald live page,
+ * which starts its game with a press of Join my battle (visitor.ts). */
+export const START_AGAIN = 'press Start again'
+export const JOIN_AGAIN = 'press Join my battle again'
+
 /** The line the page shows when `WebAssembly.instantiate` rejected with `error`. */
 export function instantiateFailureLine(error: unknown): string {
   const words = messageOf(error)
   if (!refusedMemory(error)) return `The module did not instantiate: ${words}`
   return (
     `This browser did not give the game the ${String(MODULE_MEMORY_BYTES / MEBIBYTE)} MB of ` +
-    `memory it needs (${words}). Close other tabs or apps, then press Start again.`
+    `memory it needs (${words}). Close other tabs or apps, then ${START_AGAIN}.`
   )
 }
 
