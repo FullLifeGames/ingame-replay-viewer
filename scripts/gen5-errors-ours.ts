@@ -65,6 +65,8 @@ export const OUR_PARTS: OurParts = {
       'backend/live-spread.ts noSpread who',
     ],
   "a replay's version, and the pokebw2 commit a replay or the numbers are of": [
+    'jump-run.ts jumpRun numbers.pokebw2.commit',
+    'replay-run.ts playRun setup.pin',
     'replay-plan.ts checkReplay String(GEN5_REPLAY_VERSION)',
     'replay-plan.ts checkReplay String(replay.version)',
     'replay-plan.ts checkReplay replay.pin',

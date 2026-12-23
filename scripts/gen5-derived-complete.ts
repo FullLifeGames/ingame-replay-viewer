@@ -117,7 +117,10 @@ export const NOT_DERIVED: Readonly<Record<string, string>> = {
   'src/gen5/replay-run.ts entryRun':
     "replayEntry with battleRefs' checks and watch: the directEntry and battleRefs rows run both",
   'src/gen5/replay-run.ts playRun':
-    "replayPlan with battleRefs' watch: the replayPlan and battleRefs rows run both",
+    "replayPlan or menuSteps with battleRefs' watch: the replayPlan and battleRefs rows run both",
+  'src/gen5/jump-run.ts jumpRun':
+    "jumpSteps at the client and the adapter that the run reads, with battleRefs' watch: the " +
+    'jumpSteps and battleRefs rows run both',
   'scripts/gen5-moment-args.ts firstRun':
     "continueRoute with the refs it is handed, or a state's wait: the continueRoute row runs it",
   'scripts/gen5-moment-blocks.ts blocksScene':

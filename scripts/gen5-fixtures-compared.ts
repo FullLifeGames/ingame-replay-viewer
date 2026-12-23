@@ -13,6 +13,7 @@ import { REPLAY_NUMBERS } from '../src/gen5/backend/replay.fixtures.ts'
 import { ENTRY } from '../src/gen5/direct-entry.fixtures.ts'
 import { GAUGE, ODD_GAUGE } from '../src/gen5/hp-numbers.fixtures.ts'
 import { STAGE } from '../src/gen5/disc.fixtures.ts'
+import { SKIP } from '../src/gen5/jump.fixtures.ts'
 import { MENU_NUMBERS } from '../src/gen5/menu.fixtures.ts'
 import { PKM, TEAM_PKM, TERMINATOR } from '../src/gen5/pkm.fixtures.ts'
 import { PLACES, TRAINER } from '../src/gen5/route.fixtures.ts'
@@ -152,6 +153,7 @@ export const COMPARED = [
     ODD_GAUGE: [ODD_GAUGE, ['gauge']],
   }),
   ...rowsOf('src/gen5/disc.fixtures.ts', { STAGE: [STAGE, ['stage']] }),
+  ...rowsOf('src/gen5/jump.fixtures.ts', { SKIP: [SKIP, ['skip']] }),
   ...rowsOf('src/gen5/adapter.fixtures.ts', {
     ADAPTER_LAYOUT: [ADAPTER_LAYOUT, ['adapter']],
     ADAPTER_NUMBERS: [ADAPTER_NUMBERS, []],

@@ -11,6 +11,7 @@ const PARTIES = ['partyWrites(ENTRY)', 'park(ENTRY)', 'directEntry(ENTRY, GAUGE)
 const PARKS = ['park(ENTRY)', 'directEntry(ENTRY, GAUGE)']
 const REPLAY_PLAN = 'replayPlan(REPLAY_NUMBERS, ADAPTER_NUMBERS)'
 const OPEN_MENU = 'openMenu(MENU_NUMBERS)'
+const JUMP = 'jumpSteps(SKIP)'
 const TEXT_BOX = 'textBox(REPLAY_NUMBERS.textBox)'
 
 const ROUTES = ['newGameRoute(PLACES)', 'continueRoute(TRAINER)', 'trainerRoute(PLACES, TRAINER)']
@@ -53,12 +54,12 @@ const OURS_WRITTEN: readonly Omit<OursDerived, 'key'>[] = [
     reason: "the printed block's page and its length; the guard holds CHAR_EOM behind it",
   },
   {
-    derivations: [REPLAY_PLAN, OPEN_MENU],
+    derivations: [REPLAY_PLAN, OPEN_MENU, JUMP],
     check: /^(returnData|returnSize)$/,
     reason: 'the reply a command clears, as BtlAdapter_SetCmd does',
   },
   {
-    derivations: [REPLAY_PLAN],
+    derivations: [REPLAY_PLAN, JUMP],
     check: /^sendCmd\.size$/,
     reason: "the length of the block's packed bytes, whose widths say nothing alone",
   },
@@ -119,7 +120,7 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     reason: "the battle checks' clear words: a local battle, a command not yet answered",
   },
   {
-    derivations: [REPLAY_PLAN, OPEN_MENU],
+    derivations: [REPLAY_PLAN, OPEN_MENU, JUMP],
     check: /^returned$/,
     key: 'value',
     reason: "the write that hands a command over clears returned, as BtlAdapter_SetCmd's last step",
@@ -143,5 +144,11 @@ export const OURS_DERIVED: readonly OursDerived[] = [
     key: 'address',
     reason: "a slot's address, read from the run's RAM: the same start on both sides",
   },
+  ...['oneOf', 'bytes', 'value'].map((key) => ({
+    derivations: [JUMP],
+    check: /^(recPlayer\.skipTarget|recPlayer\.skipCount|skipTarget|muteSE)$/,
+    key,
+    reason: "the skip's target and count, 0 before a jump and 1 in it, and the mute cleared",
+  })),
   ...OURS_WRITTEN.map((one) => ({ ...one, key: 'bytes' })),
 ]

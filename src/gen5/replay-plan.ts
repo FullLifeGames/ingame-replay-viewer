@@ -154,6 +154,18 @@ export function replaySteps(replay: Gen5Replay, setup: ReplaySetup): MacroStep[]
   return replay.blocks.flatMap((block) => blockSteps(setup, block, replay.textBox))
 }
 
+/** The mark at which turn 1 stands: the player has answered the action menu and no block has
+ * played. A jump to a turn starts from the state kept there (jump-run.ts). */
+export const HP_BEFORE = 'hp-before'
+
+/** The end of a play: the mark `end`, then the last scene held with no write and the mark
+ * `last-scene`. */
+export const endSteps = (): MacroStep[] => [
+  mark('end'),
+  wait(LAST_SCENE_FRAMES),
+  mark('last-scene'),
+]
+
 /** The steps before the first block: hold the server, let the player answer the action menu by
  * A, and mark the HP before. */
 export function menuSteps(setup: BlockSetup): MacroStep[] {
@@ -169,16 +181,15 @@ export function menuSteps(setup: BlockSetup): MacroStep[] {
       mash: { buttons: ['A'], every: MASH_EVERY, hold: 3 },
       markEvery: MASH_EVERY,
     },
-    { kind: 'mark', name: 'hp-before' },
+    { kind: 'mark', name: HP_BEFORE },
   ]
 }
 
 /** The play of a whole replay from the action menu, once the replay is checked: the menu's
- * answer, each block, the mark `end`, then the last scene held with no write and the mark
- * `last-scene`. */
+ * answer, each block and the end. */
 export function replayPlan(replay: Gen5Replay, setup: ReplaySetup): MacroStep[] {
   const blocks = replaySteps(replay, setup)
-  return [...menuSteps(setup), ...blocks, mark('end'), wait(LAST_SCENE_FRAMES), mark('last-scene')]
+  return [...menuSteps(setup), ...blocks, ...endSteps()]
 }
 
 /** What the direct entry is built from: the entry's numbers, the routine's build, the Pokémon

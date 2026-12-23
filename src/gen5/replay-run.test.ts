@@ -12,7 +12,7 @@ import { GAUGE } from './hp-numbers.fixtures.ts'
 import { SHOWN_LINE } from './hp-numbers.ts'
 import { type MacroStep, macroPlayer } from './macro.ts'
 import { pkmFormat } from './pkm-members.ts'
-import { BLOCK_LIMIT, replayEntry, replayPlan } from './replay-plan.ts'
+import { BLOCK_LIMIT, HP_BEFORE, replayEntry, replayPlan } from './replay-plan.ts'
 import { entryRun, MOMENT_GAP, momentStart, playerAdapter, playRun } from './replay-run.ts'
 import { FALLBACK_CLASS } from './trainer-class.ts'
 
@@ -191,6 +191,7 @@ describe('playRun', () => {
       startAt: BATTLE_FRAME + MOMENT_GAP,
       watch: battleRefs(NUMBERS).watch,
       stateMarks: [],
+      keepMarks: [HP_BEFORE],
     })
     expect(momentStart(MARKS)).toBe(BATTLE_FRAME + MOMENT_GAP)
   })
@@ -200,6 +201,18 @@ describe('playRun', () => {
     expect(() => playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks })).toThrow(
       'the entry ended with no mark battle',
     )
+  })
+
+  it('plays the opening alone, with no gap after the menu, when a turn is asked for', () => {
+    const run = playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks: MARKS, turn: 3 })
+    expect(run.startAt).toBeUndefined()
+    expect(run.keepMarks).toEqual([HP_BEFORE])
+    expect(run.steps.map((step) => ('name' in step ? step.name : step.kind))).toEqual([
+      'wait',
+      'hold',
+      'answer-menu',
+      HP_BEFORE,
+    ])
   })
 
   it('marks only the first frame of a waiting block unless asked for more', () => {
