@@ -37,7 +37,7 @@ A pick that cannot go through prints its reason in the game's text box and opens
 - A pick the Showdown tab lost: "Your Showdown tab missed that pick. Pick again in the game."
 - A pick while the Showdown tab is offline: the add-on does not send it, and the page says "Your Showdown tab is offline. Reconnect there, then pick again."
 
-If the player picks in the Showdown tab first, the game's menu stays open until the turn plays, then closes. The page sends nothing for it. A pick in the game that comes too late says "Your Showdown tab chose first.", and Emerald opens no menu until Showdown asks again. An open move description closes with it, so the next move menu takes its first A as a pick.
+If the player picks in the Showdown tab first, the game's menu closes as soon as the next message of the battle reaches the page: with the turn's lines, or earlier while the foe still has a decision. A status line that asked for something in that menu goes back to "Emerald plays your battle." The page sends nothing for the closed menu. A pick in the game that comes too late says "Your Showdown tab chose first.", and Emerald opens no menu until Showdown asks again. An open move description closes with it, so the next move menu takes its first A as a pick.
 
 ## What works
 
@@ -72,7 +72,7 @@ These stop or limit the battle later:
 - **A part the game refuses.** If the game's own check refuses a part the page wrote, the game stops on its refusal screen. The page says: "Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab." Join opens again; a new Join starts a new game, which a battle allows at turn 1 only.
 - **One live page at a time.** Two open live pages both follow the add-on's battle.
 - **Benched Pokémon that heal with no log line** (Regenerator, Natural Cure) show their old HP in the party list. The sample teams hold neither.
-- **A pick in the Showdown tab** closes the open menu only once the turn plays.
+- **A pick in the Showdown tab** closes the open menu only once the battle's next message arrives. Showdown sends none while the foe has not chosen either.
 - **A closed Showdown tab** stops the page's link: the page says "You closed your Showdown tab. Open your battle there again." The line clears when the tab comes back from the browser's cache (the relay's and the join's specs play this), and a tab opened at the battle's address takes the battle over with its join (`docs/gen5-backend.md`). With two Showdown tabs in one battle, the other one takes over when the writing one closes or reloads. If that tab's last write is lost, as after a crash, this needs Showdown over HTTPS or at 127.0.0.1. If you close the battle's room in Showdown, the page says "Your Showdown tab left this battle. If it still runs, open it there again." Open the room again in the same tab and the page follows the battle again, with the next pick going out from that tab. A pick made in between is refused and stays unsent. An older add-on goes on playing without the offline line, the battle past two hours and that take-over after a lost write, so install it again from the page server. A different battle needs a new press of Join my battle.
 - **Joining late.** A game starts only at turn 1. A battle past turn 1 is refused, so the player finishes it in the Showdown tab.
 

@@ -86,8 +86,9 @@ class EmeraldPlayer {
   private readonly menus = new EmeraldMenus()
   /** What the game does not show of the lines its newest part holds. */
   private rows: readonly NotShownRow[] = []
-  /** The status line the player wrote last. */
+  /** The status line the player wrote last, and the one the last menu it saw open asked for. */
   private line: string | undefined
+  private menuLine: string | undefined
   private reopening: Reopening | undefined
   /** The request that is answered, so that no menu opens for it: by a pick of the game that went
    * out and was not refused, or by the Showdown tab (`late`). */
@@ -289,7 +290,7 @@ class EmeraldPlayer {
     if (mirror.state === 'idle') return
     const menu = this.standing(mirror.menu)
     if (menu === undefined) {
-      if (mirror.state === 'open') this.menus.close(game, mirror.menu)
+      if (mirror.state === 'open') this.leave(game, mirror.menu)
     } else if (mirror.state === 'ended') {
       menu.spent = true
       this.answer(menu, mirror)
@@ -297,7 +298,16 @@ class EmeraldPlayer {
   }
 
   private opened(number: number, { request }: Menu): void {
-    if (this.menus.firstSight(number)) this.say(menuLines(request).open ?? EMERALD.playing)
+    if (!this.menus.firstSight(number)) return
+    this.menuLine = menuLines(request).open
+    this.say(this.menuLine ?? EMERALD.playing)
+  }
+
+  /** Closes a menu the battle left behind. The foe may still decide, so that no part follows: a
+   * status line that asks for something in this menu goes with it. */
+  private leave(game: GameChannel, number: number): void {
+    this.menus.close(game, number)
+    if (this.line !== undefined && this.line === this.menuLine) this.say(EMERALD.playing)
   }
 
   /** Hands out the answer to the player's pick, or opens the menu again and says why. */
