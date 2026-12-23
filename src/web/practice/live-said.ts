@@ -64,5 +64,8 @@ export const LIVE_ENDED = 'The battle is over.'
 /** The line when the Showdown tab chose before the game's pick reached it (#177, D7). */
 export const LATE_LINE = 'Your Showdown tab chose first.'
 
+/** The line after a pick went to Showdown, until the game goes on (#230). */
+export const SENT_LINE = 'Sent to Showdown. Waiting for the other player.'
+
 /** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. */
 export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')

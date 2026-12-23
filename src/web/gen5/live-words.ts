@@ -13,13 +13,17 @@ import type { PlaceReason } from '../../live/answer.ts'
 import { GameTypeRefusal } from '../../script/errors.ts'
 
 // The lines both games' live pages say.
-export { LATE_LINE, LIVE_ENDED, LIVE_WAITING, showdownLine } from '../practice/live-said.ts'
+export {
+  LATE_LINE,
+  LIVE_ENDED,
+  LIVE_WAITING,
+  SENT_LINE,
+  showdownLine,
+} from '../practice/live-said.ts'
 
 export const LIVE_LOADING = 'Loading the numbers for live play.'
 export const LIVE_STARTING = 'Your battle is ready. Starting Black 2.'
 export const LIVE_PLAYING = 'Black 2 plays your battle.'
-/** The line above the game after a pick went to Showdown, until the game goes on. */
-export const SENT_LINE = 'Sent to Showdown. Waiting for the other player.'
 
 /** The sentence when the page stops following the battle: what the player does first, then why. */
 export const stopLine = (why: string) =>

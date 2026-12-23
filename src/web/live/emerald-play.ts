@@ -18,7 +18,7 @@ import type { LiveChoice } from '../../gen5/hook'
 import { type LiveBattle, NO_BATTLE, receive } from '../../live/battle'
 import { buildBattleScript } from '../../script/build'
 import type { BattleScript } from '../../script/events'
-import { showdownLine } from '../practice/live-said'
+import { SENT_LINE, showdownLine } from '../practice/live-said'
 import { endedIn } from '../practice/live-state'
 import type { LiveMirror } from '../wasm/live-channel'
 import { EmeraldMenus, type Menu, pickedIn } from './emerald-menus'
@@ -135,7 +135,11 @@ class EmeraldPlayer {
   }
 
   answered(press: number, refusal?: string): void {
-    if (refusal === undefined || press !== this.choices.length) return
+    if (press !== this.choices.length) return
+    if (refusal === undefined) {
+      this.sent()
+      return
+    }
     if (refusal !== 'late') {
       this.refused(addonLine(refusal), this.battle.request?.rqid)
       return
@@ -144,6 +148,12 @@ class EmeraldPlayer {
     // The Showdown tab holds a newer request, which its next message brings.
     this.late = true
     this.say(this.revives() ? EMERALD.revive : EMERALD.late)
+  }
+
+  /** Says that the pick went out, unless the battle moved on before the answer came. */
+  private sent(): void {
+    if (this.stopped !== undefined || this.handed === undefined) return
+    if (this.handed === this.battle.request?.rqid) this.say(SENT_LINE)
   }
 
   progress(): EmeraldProgress {
@@ -308,6 +318,7 @@ class EmeraldPlayer {
   private refused(line: string, asked: number | undefined, anew = false): void {
     if (this.handed === undefined || this.handed !== asked || this.late) return
     this.handed = undefined
+    if (this.line === SENT_LINE) this.say(EMERALD.playing)
     this.reopen(line, anew ? asked : undefined)
   }
 
