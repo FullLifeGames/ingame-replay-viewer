@@ -1,6 +1,7 @@
 // The practice run's short form (#185, `--turns`): the game picks at each menu until that many
-// picks stand in Showdown's battle and the game has played them, with none of the tab's scenes, and frames of the opening in
-// place of the chance scenes' watch. scripts/gen5-live-practice.ts drives it.
+// picks stand in Showdown's battle and the game has played them, with none of the tab's scenes, and
+// frames of the opening in place of the chance scenes' watch. scripts/gen5-live-practice.ts drives
+// it.
 import { RELAY_KEYS, type SentValue } from '../src/live/relay.ts'
 import { livePage, shot } from './gen5-live-page.ts'
 import { type OpenMenu, type PracticeCtx, stored } from './gen5-live-practice-steps.ts'

@@ -526,7 +526,7 @@ Four options shorten the run to one fault (#185):
 
 - `--insecure` serves the built Gen 5 page on port 5186 and the Showdown tab under `gen5.test`, a name that is no secure context, as plain HTTP at an address of the network is none. The run fails when the page is a secure context after all.
 - `--team <n>` picks the sample team by its number among the format's, from 1. `--lead <species>` picks the Pokémon that leads it. A number or a species the format or the team lacks is refused with the list of what there is. Showdown's own client gives Practice Foe the format's second team, whatever `--team` says.
-- `--turns <n>` ends the run once `n` picks of the game stand in Showdown's battle: Showdown has asked its next request after each. The run plays none of the tab scenes below and wants no winner. It saves a frame every 150 game frames of the opening, and after each pick one of the game and one of the Showdown tab.
+- `--turns <n>` ends the run once `n` picks of the game stand in Showdown's battle and the game has played them. A pick stands when the add-on sent it and Showdown went on to a later turn or to a Pokémon to send in; a refused pick fails the run. The run plays none of the tab scenes below and wants no winner. It saves a frame every 150 game frames of the opening, and after each pick one of the game and one of the Showdown tab.
 
 Every run fails when the Gen 5 page throws an error, and when the page stops following the battle. The summary then quotes the page's sentence. The log also gives the frames the opening took, from the mark `battle-start` to the mark `action`.
 
