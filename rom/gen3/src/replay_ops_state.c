@@ -192,6 +192,10 @@ static void ShowFormSprite(u32 battler, u32 species)
 // The module (IRV_WASM) runs the main loop between two frames and draws each frame whole
 // (IrvLayer_RunFrame in irv_frame.c), so a redraw there never meets the screen halfway: it redraws
 // in place in one step, as the game does.
+//
+// The redraw reads the HP from the party slot, which holds the numbers of whichever mon changed last
+// when a disguised Zoroark and the mon it copies are both out (Replay_OpHp), so the slot gets the
+// battler's own first (#231).
 #ifndef IRV_WASM
 static void HideHealthboxForRedraw(u32 battler)
 {
@@ -220,6 +224,7 @@ bool32 Replay_RedrawHealthbox(u32 battler, u32 step)
         return FALSE;
     }
 #endif
+    Replay_GiveSlotHpOfBattler(battler);
     UpdateHealthboxAttribute(gHealthboxSpriteIds[battler], GetBattlerMon(battler), HEALTHBOX_ALL);
 #ifndef IRV_WASM
     ShowHealthboxAfterRedraw(battler);
@@ -342,6 +347,7 @@ bool32 Replay_OpTera(const volatile u8 *operands, u32 step)
         return FALSE;
 #endif
     case REPLAY_REDRAW_STEPS:
+        Replay_GiveSlotHpOfBattler(battler); // the box is redrawn from the slot, as above
         ApplyBattlerVisualsForTeraAnim(battler);
 #ifndef IRV_WASM
         ShowHealthboxAfterRedraw(battler);

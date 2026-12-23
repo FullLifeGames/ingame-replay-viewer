@@ -25,6 +25,7 @@ export const SAID = {
   lost: 'Your Showdown tab missed that pick. Pick again in the game.',
   leadInShowdown: 'Pick your lead in the Showdown tab.',
   reasons: {
+    able: 'That Pokémon has not fainted. Pick a fainted one.',
     absent: 'That slot is empty.',
     active: 'That Pokémon is in battle already.',
     disabled: "You can't use that move this turn.",

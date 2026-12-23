@@ -11,6 +11,7 @@
 import { toID } from '@pkmn/dex'
 
 import type { ScriptEvent } from '../../script/events'
+import { scaleHp } from '../../script/hp-scale'
 import { isRevivalBlessing } from '../../script/refs'
 import type { Effect, PokemonRef } from '../../script/types'
 import type { Anim } from '../stream/instructions'
@@ -22,7 +23,7 @@ import { waitsForSwitch } from './dynamax'
 import { hit, hitLines } from './hits'
 import { itemPopUp, shownBefore } from './items'
 import { bar } from './max-hp'
-import { clearStatus, STATUS_ANIM, statusOf } from './status'
+import { clearStatus, STATUS_ANIM, statusAtFaint, statusOf } from './status'
 import { zHpTrap } from '../text/phrases-z'
 
 /** `cure` clears the status icon. */
@@ -113,7 +114,7 @@ function moveHit(event: DamageEvent, ctx: Context): void {
 
 /**
  * A held item heals as `itemHeal` says; Wish plays and names its wisher; Grassy Terrain's heal
- * plays its animation first. A heal of a Pokémon off the field prints its line alone (`benchHeal`).
+ * plays its animation first. A heal of a Pokémon off the field writes its party slot (`benchHeal`).
  */
 export function heal(event: HealEvent, ctx: Context): void {
   const { who, cause, wisher } = event
@@ -162,9 +163,10 @@ function faintedBefore(who: PokemonRef, ctx: Context): boolean {
 const isRevival = (cause: Effect | undefined) => isRevivalBlessing(cause?.name)
 
 /**
- * The heal of a Pokémon that stands nowhere prints its line alone (#163): Revival Blessing's, on a
- * Pokémon that fainted. Any other heal of one off the field is a state the backend does not know
- * and fails by its log line (#197).
+ * A heal of a Pokémon that stands nowhere is Revival Blessing's, on a Pokémon that fainted (#163).
+ * It writes the HP and the cleared status to the game's party slot, then prints its line (#231).
+ * Any other heal of one off the field is a state the backend does not know and fails by its log
+ * line (#197).
  */
 function benchHeal(event: HealEvent, text: PrintText, ctx: Context): void {
   const { who, line } = event
@@ -172,6 +174,11 @@ function benchHeal(event: HealEvent, text: PrintText, ctx: Context): void {
     const at = logLineOf(line, who, ctx.revealed(who))
     throw new Gen3Error(`the heal on ${at} names a Pokémon that is off the field and did not faint`)
   }
+  const side = ctx.slotPositionOf(who)
+  const max = ctx.hpScale(who)
+  const hp = scaleHp(event.hp, max)
+  ctx.emit(line, { op: 'maxHp', side, slot: who.index, maxHp: max, hp })
+  if (statusAtFaint(ctx, who) !== 'none') clearStatus(who, line, ctx)
   ctx.print(line, text)
 }
 

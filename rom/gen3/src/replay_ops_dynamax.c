@@ -52,6 +52,7 @@ bool32 Replay_OpDynamax(const volatile u8 *operands, u32 step)
         MarkBattlerForControllerExec(battler);
         return FALSE;
     case 2:
+        Replay_GiveSlotHpOfBattler(battler); // SwitchInAnim draws the box from the slot
         BtlController_EmitSwitchInAnim(battler, B_COMM_TO_CONTROLLER, gBattlerPartyIndexes[battler], TRUE, TRUE);
         MarkBattlerForControllerExec(battler);
         return FALSE;

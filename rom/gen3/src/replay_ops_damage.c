@@ -114,8 +114,9 @@ bool32 Replay_OpHit(const volatile u8 *operands, u32 step)
 
 // The battler's party slot gets the numbers of its battle mon, the maximum first, because the party
 // mon keeps the HP it has lost below its maximum (SetMonData).
-static void GiveSlotHpOfBattler(struct Pokemon *mon, u32 battler)
+void Replay_GiveSlotHpOfBattler(u32 battler)
 {
+    struct Pokemon *mon = GetBattlerMon(battler);
     u32 maxHp = gBattleMons[battler].maxHP;
     u32 hp = gBattleMons[battler].hp;
 
@@ -143,13 +144,13 @@ bool32 Replay_OpHp(const volatile u8 *operands, u32 step)
 
     if (step == 0)
     {
-        GiveSlotHpOfBattler(mon, battler);
+        Replay_GiveSlotHpOfBattler(battler);
         BtlController_EmitHealthBarUpdate(battler, B_COMM_TO_CONTROLLER, GetMonData(mon, MON_DATA_HP) - hp);
         MarkBattlerForControllerExec(battler);
         return FALSE;
     }
     gBattleMons[battler].hp = hp;
-    GiveSlotHpOfBattler(mon, battler);
+    Replay_GiveSlotHpOfBattler(battler);
     if (IsOnPlayerSide(battler))
         HandleLowHpMusicChange(mon, battler);
     return TRUE;
@@ -162,7 +163,7 @@ static void GiveSlotToPartner(u32 battler)
     u32 partner = GetPartnerBattler(battler);
 
     if (IsBattlerAlive(partner) && gBattlerPartyIndexes[partner] == gBattlerPartyIndexes[battler])
-        GiveSlotHpOfBattler(GetBattlerMon(partner), partner);
+        Replay_GiveSlotHpOfBattler(partner);
 }
 
 // FAINT: the mon's faint cry and a pause, then it leaves the field with the faint animation, as

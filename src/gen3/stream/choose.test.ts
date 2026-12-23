@@ -15,7 +15,7 @@ import {
 } from './format'
 import type { ChooseMove } from './choose'
 import type { Instruction } from './instructions'
-import { CHOOSE_SWITCH, CHOOSE_TURN, streamWithLeads } from './testing'
+import { CHOOSE_REVIVE, CHOOSE_SWITCH, CHOOSE_TURN, streamWithLeads } from './testing'
 
 type Choose = Extract<Instruction, { op: 'choose' }>
 
@@ -82,6 +82,16 @@ describe('CHOOSE in the stream (#191)', () => {
     expect(decodeStream(encodeStream(stream))).toEqual(stream)
   })
 
+  it('writes a revive CHOOSE as its 25 bytes and reads it back with the battler out (#231)', () => {
+    expect(encodeInstruction(CHOOSE_REVIVE)).toEqual([
+      ...[0x22, 25, 2],
+      ...Array<number>(16).fill(0),
+      ...[0, 0, 1, 0, 2, 3, 4, 5],
+    ])
+    const stream = streamWithLeads([CHOOSE_REVIVE, END])
+    expect(decodeStream(encodeStream(stream))).toEqual(stream)
+  })
+
   it('reads a trapped mon and a move menu of fewer than four moves', () => {
     const choose = turnWith({ trapped: true, moves: [TACKLE, EMBER, NO_MOVE, NO_MOVE] })
     const stream = streamWithLeads([choose, END])
@@ -99,10 +109,10 @@ describe('CHOOSE in the stream (#191)', () => {
 
   it.each<[string, Choose, Uint8Array, RegExp]>([
     [
-      'a menu kind past switch',
+      'a menu kind past revive',
       turnWith({ menu: 'other' as Choose['menu'] }),
-      patchedTurn(CHOOSE_OFFSET.menu, [2]),
-      /^choose menu (other|2) is not in its enum$/,
+      patchedTurn(CHOOSE_OFFSET.menu, [3]),
+      /^choose menu (other|3) is not in its enum$/,
     ],
     [
       'PP above the max PP',

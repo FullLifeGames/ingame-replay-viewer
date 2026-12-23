@@ -3,11 +3,14 @@
 // index, their PP, the Tera type on offer, whether the mon is trapped, and the list's rows.
 import type { Protocol } from '@pkmn/protocol'
 
+import { asksRevival } from '../live/revival'
 import { Gen3Error } from './errors'
 import { lastPp, NO_PP_SEEN, type PpSeen } from './live-pp'
 import { type ChooseMove, type ChooseOperands, NO_TYPE } from './stream/choose'
 import { CHOOSE, STREAM } from './stream/format'
 import { moveOf, typeOf } from './tables/lookup'
+
+export { asksRevival }
 
 const EMPTY: ChooseMove = { move: 0, pp: 0, maxPp: 0 }
 
@@ -68,13 +71,6 @@ function turnOf(
     order: rowsOf(order),
   }
 }
-
-/**
- * Whether `request` asks for the fainted Pokémon that Revival Blessing revives. Showdown writes it
- * as a request for a switch, and the game's list takes no fainted Pokémon (#193).
- */
-export const asksRevival = (request: Protocol.Request): boolean =>
-  request.requestType === 'switch' && request.side.pokemon.some(({ reviving }) => reviving === true)
 
 /**
  * The CHOOSE that `request` opens, or undefined when it opens no menu: a wait, Team Preview, a
