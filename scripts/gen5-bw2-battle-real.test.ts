@@ -1,6 +1,6 @@
 // The battle's constants and rules that the Gen 5 backend names (#106), the double's setup
 // (#167), the gauge's places that hide the near box's HP numbers (#137, a double's #167) and the
-// stage's that hide a film set's disc (#182), on
+// stage's that hide a film set's disc (#182), and the client's switch to the skip (#223), on
 // pokebw2's real numbers: build/gen5/bw2.json, which scripts/gen5-bw2.ts generates from the pinned
 // checkout. CI fetches the pin and generates the file before the check, so there a missing file
 // fails the guard; on a machine without it the relations skip. CI's log is public, so every
@@ -18,6 +18,7 @@ import { CONSTANT_PREFIXES } from './gen5-bw2-battle.ts'
 import { SETUPS, setupClients } from './gen5-bw2-clients.ts'
 import { gaugeRelations } from './gen5-bw2-gauge.ts'
 import { stageRelations } from './gen5-bw2-stage.ts'
+import { skipRelations } from './gen5-bw2-skip.ts'
 import { monIdRule } from './gen5-bw2-mon-ids.ts'
 import { listedReader } from './gen5-bw2-source.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -192,6 +193,13 @@ describe.skipIf(!existsSync(FILE))(
         }
       }
       expect(builds(), 'until stage and write hide-disc build').toBe(true)
+    })
+
+    // Scene: a jump to a turn writes a procedure into the client and clears one bit of the effect
+    // work (#223), so both places must agree with what the source says beside them.
+    it("hold the skip's layouts and procedures to their relations", () => {
+      const sources = readSources(listedReader(GEN5_PATHS.pokebw2))
+      expect(skipRelations(real().skip, sources)).toEqual([])
     })
   },
 )

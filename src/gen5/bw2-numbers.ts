@@ -4,6 +4,7 @@
 import type { ActionNumbers } from './bw2-action-numbers.ts'
 import type { EffectNumbers, FlowNumbers } from './bw2-flow-numbers.ts'
 import type { GaugeNumbers } from './bw2-gauge-numbers.ts'
+import type { SkipNumbers } from './bw2-skip-numbers.ts'
 import type { StageNumbers } from './bw2-stage-numbers.ts'
 
 /** One symbol of the ds-decomp config: a function, data, bss or a label, at its retail address. */
@@ -338,9 +339,9 @@ export interface GrowthNumbers {
  * rates and experience tables did (#199), 19 since the effects hold what the turn check of the
  * conditions carries (#202), 20 since they hold the effects and turns of the rooms and Gravity
  * (#202), 21 since the backgrounds hold the mixes on five more grounds (#204), 22 since the effects
- * hold the values of the conditions that the menu bars (#226); the files before the text box carry
- * none. */
-export const BW2_NUMBERS_VERSION = 22
+ * hold the values of the conditions that the menu bars (#226), 23 since the game's own skip joined
+ * (#223); the files before the text box carry none. */
+export const BW2_NUMBERS_VERSION = 23
 
 /** What a block's writes into a client's adapter read (src/gen5/adapter.ts). */
 export interface AdapterNumbers {
@@ -375,6 +376,7 @@ export interface Bw2Numbers extends ServerCmdTable, AdapterNumbers {
   textBox: TextBoxNumbers
   gauge: GaugeNumbers
   stage: StageNumbers
+  skip: SkipNumbers
   forms: FormNumbers
   growth: GrowthNumbers
   action: ActionNumbers
