@@ -15,7 +15,7 @@ import { type PlayerDeps, replayPlayer } from './replay-player'
 // in sAdapters and the frame of the mark battle. None comes from the game.
 const ADAPTERS = 0x0213a5c0
 export const ADAPTER = 0x022f4100
-export const CLIENT = 0x02004000
+const CLIENT = 0x02004000
 export const BATTLE_FRAME = 4321
 const FORMAT = pkmFormat(REPLAY_NUMBERS)
 const LAYOUTS = { ...ENTRY.layouts, ...FORMAT.pkm.layouts }
