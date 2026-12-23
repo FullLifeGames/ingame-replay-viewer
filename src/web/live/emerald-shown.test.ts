@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { Gen9Game, setOf } from '../../gen3/live-sim-testing'
-import { NOT_SHOWN_WORDS } from '../not-shown-list'
+import { NOT_SHOWN_WORDS, rowText } from '../not-shown-list'
 import { atFirstMenu, emeraldPage, teams } from './emerald-testing'
 
 /** The newest list the page got. */
@@ -67,5 +67,36 @@ describe('the rows of a live battle', () => {
     const second = newest(page.listed)
     expect(second.length).toBeGreaterThan(first.length)
     expect(second.some(({ line }) => line > before)).toBe(true)
+  })
+
+  // Scene: Alice's Mewtwo is nicknamed with a character the game's font lacks.
+  it("hold a fallback's row in the viewer's words", () => {
+    const { p1, p2 } = teams()
+    const named = p1.map((set, at) => (at === 0 ? { ...set, name: 'Mew☆' } : set))
+    const page = atFirstMenu(new Gen9Game({ p1: named, p2 }, 'gen9ou'))
+    const rows = newest(page.listed).filter(
+      ({ what }) => what === NOT_SHOWN_WORDS.fallback.character,
+    )
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rowText(rows[0] ?? expect.fail('no row'))).toContain(
+      `${NOT_SHOWN_WORDS.fallback.character}, a stand-in shows`,
+    )
+  })
+
+  // Scene: the dump comes late. The first part waits, and the foe's knocked-out Pokémon puts lines
+  // in Alice's tab that no part holds until the foe has chosen.
+  it('leave out the lines no waiting part holds when the game gets the waiting one', () => {
+    const page = emeraldPage(koGame())
+    const lines = () => page.battle.live.p1.log.split('\n').length
+    page.play('team 123', 'team 1')
+    const held = lines()
+    expect(page.battle.offer('p1', 'move 1')).toBe(true)
+    expect(page.battle.offer('p2', 'move 1')).toBe(true)
+    page.feed()
+    expect(lines()).toBeGreaterThan(held)
+    page.live.picked(page.game.channel)
+    const rows = newest(page.listed)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.filter(({ line }) => line >= held)).toEqual([])
   })
 })
