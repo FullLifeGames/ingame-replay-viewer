@@ -4,6 +4,8 @@
 // and notes each grant as the page writes it, with the frame the page read for it and the animation
 // frame's time. A look from an animation frame of the test's own would come after the page's, when
 // a game that catches up has played on. The page's code stays as it is, and only numbers leave it.
+// The same script can hold the grants back from the game (holdGrants, #232): the page asks and is
+// logged as before, and the game finds no new frames until the hold ends, as after a stall.
 import type { Page } from '@playwright/test'
 
 import type { Ask } from '../scripts/web-asks.ts'
@@ -14,7 +16,10 @@ import { CONTROL } from '../src/web/wasm/protocol.ts'
 const LOG_ASKS = `(() => {
   const { load, store } = Atomics
   const post = Worker.prototype.postMessage
-  let control, drawn = 0, frame = 0
+  let control, drawn = 0, frame = 0, heldUntil = 0
+  globalThis.irvHoldGrants = (ms) => {
+    heldUntil = performance.now() + ms
+  }
   globalThis.irvAsks = []
   const tick = (now) => {
     requestAnimationFrame(tick)
@@ -36,6 +41,7 @@ const LOG_ASKS = `(() => {
   Atomics.store = (words, index, value) => {
     if (words.buffer === control && index === ${String(CONTROL.allowed)}) {
       globalThis.irvAsks.push({ at: drawn, granted: value, frame })
+      if (performance.now() < heldUntil) return value
     }
     return store(words, index, value)
   }
@@ -46,7 +52,7 @@ export async function watchAsks(page: Page): Promise<void> {
   await page.addInitScript(LOG_ASKS)
 }
 
-type Logged = typeof globalThis & { irvAsks: Ask[] }
+type Logged = typeof globalThis & { irvAsks: Ask[]; irvHoldGrants(ms: number): void }
 
 /** The asks since the last call, from the last one before it on, and the page's time now. */
 export const takeAsks = (page: Page): Promise<{ asks: Ask[]; now: number }> =>
@@ -56,3 +62,9 @@ export const takeAsks = (page: Page): Promise<{ asks: Ask[]; now: number }> =>
     logged.irvAsks = asks.slice(-1)
     return { asks, now: performance.now() }
   })
+
+/** Holds the page's grants back from the game for `ms` from now. watchAsks must be on. */
+export const holdGrants = (page: Page, ms: number): Promise<void> =>
+  page.evaluate((time) => {
+    ;(globalThis as Logged).irvHoldGrants(time)
+  }, ms)

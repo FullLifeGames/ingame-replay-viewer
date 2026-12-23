@@ -136,7 +136,7 @@ describe("the page's own pace (#232)", () => {
     }
   })
 
-  it.each([24, 6, -12])(
+  it.each([24, 6, -6, -12])(
     'fails a stalled game whose clock sees %i frames too many',
     (hiddenLead) => {
       expect(page({ hiddenLead, held: stall }).passes).toBe(false)
