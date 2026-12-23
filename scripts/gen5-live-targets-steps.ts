@@ -28,7 +28,7 @@ import { changedBelow } from './png-colours.ts'
 export type TargetsCtx = Ctx<TargetsBattle.TargetsRun, ModuleLike>
 
 /** RUN on the lower screen, at the foot of a turn's first screen. */
-const RUN: Tap = { name: 'RUN', x: 0.5, y: 0.81 }
+const RUN: Tap = { name: 'RUN', x: 0.5, y: 0.93 }
 
 /** A frame saved as `name`; undefined where the core wrote none. */
 async function frame(ctx: BaseCtx, name: string): Promise<Buffer | undefined> {
