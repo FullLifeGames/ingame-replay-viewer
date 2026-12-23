@@ -131,7 +131,7 @@ The frames a PAUSE waits past its wait before an ability pop-up opens. The game 
 _Avoid_: delay, offset
 
 **Catch-up**:
-The instructions that open a battle at a turn, played out of sight and without sound before that turn starts. A jump to a turn swaps everything before the turn for them (`docs/jump.md`).
+What opens a battle at a turn, played out of sight and without sound before that turn starts. In Emerald it is instructions, and a jump to a turn swaps everything before the turn for them. In Black 2 it is the game's server commands that change the battle's state before the turn, with the displays still standing there, played under the game's own skip of recorded battles (`docs/jump.md`).
 _Avoid_: replay prefix, fast-forward; the fallback is another thing
 
 **Lasting form change**:
@@ -373,6 +373,14 @@ _Avoid_: pause (a control of the viewer)
 **Go**:
 The order block's word the page sets after the park writes. On it the routine switches both displays on, starts the track and hands over to the battle's proc.
 _Avoid_: start, trigger
+
+**Kept state**:
+A state of the emulator that the Gen 5 page holds in its memory, with a copy of main memory to check its load by: the parked game, and each side's start of turn 1. A jump or a change of side loads one (`src/web/gen5/kept-state.ts`).
+_Avoid_: savestate (those are files), checkpoint
+
+**Cover**:
+The picture, or the plain box with the turn, that lies over the Gen 5 game while a jump is on its way, without sound and without the speed cap (`src/web/gen5/cover.ts`).
+_Avoid_: overlay, loading screen
 
 **Sealed Pokémon**:
 A party Pokémon's bytes as Black 2 keeps them: checksummed, its blocks placed by its personality and ciphered. `sealPkm` makes one from the plain bytes, and `openPkm` gives them back.
