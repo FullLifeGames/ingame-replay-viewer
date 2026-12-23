@@ -3,9 +3,9 @@
 // the field, Go, Previous turn and Next turn. Each page wires the elements to its own runs, and
 // each gives its own words for a picked link. The rules are DOM-free; the elements are found only
 // when a page asks for them.
-import { turnOfText } from './replay-input'
-import { element as pageElement } from './replay-view'
-import { pastEndLine, pickedPastEndLine, pickedTurnLine } from './turn-lines'
+import { element as pageElement } from './page-element.ts'
+import { turnOfText } from './replay-input.ts'
+import { pastEndLine, pickedPastEndLine, pickedTurnLine } from './turn-lines.ts'
 
 /** What the row reads of a picked replay. */
 export interface TurnSummary {

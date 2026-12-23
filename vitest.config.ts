@@ -18,6 +18,7 @@ export default defineConfig({
         'src/web/main.ts',
         'src/web/view.ts',
         'src/web/replay-view.ts',
+        'src/web/page-element.ts',
         'src/web/wasm/main.ts',
         'src/web/wasm/view.ts',
         'src/web/wasm/run.ts',
