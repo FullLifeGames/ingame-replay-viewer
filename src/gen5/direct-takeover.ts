@@ -37,12 +37,12 @@ const ROUTINE_OWNS: readonly OrderMember[] = ['stage', 'gameData', 'setup']
 
 const MANAGER_NEXT = ['nextOverlayId', 'nextFunctions', 'nextParam'] as const
 
-/** The routine's pieces, their places in the battle overlay, the checks that its region holds
- * what the page wrote, and the plan's steps and watch. */
 /** The mark at which the game is parked with no battle set up: a replay can be entered from the
  * state kept there (replay-run.ts). */
 export const PARK = 'park'
 
+/** The routine's pieces, their places in the battle overlay, the checks that its region holds
+ * what the page wrote, and the plan's steps and watch. */
 export interface Takeover {
   steps: MacroStep[]
   layout: RoutineLayout

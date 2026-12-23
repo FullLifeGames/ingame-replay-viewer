@@ -2,7 +2,7 @@
 // order, the blocks to play after each arrival, the player who stands near and the deadline. The
 // replay's id, the near side, the label and the deadline come from the moment script's rules
 // (gen5-moment-args.ts).
-// Usage: --replay <id>, --turns <n,…>, --play <n>, --near p1|p2, --minutes <n>.
+// Usage: --replay <id>, --turns <n,…>, --play <n>, --near p1|p2, --minutes <n>, --settle <frames>.
 import { parseArgs } from 'node:util'
 
 import { type MomentTeam, readMomentOptions } from './gen5-moment-args.ts'
@@ -17,7 +17,8 @@ export interface JumpOptions {
   /** The prefix of the run's frames. */
   label: string
   deadlineMs: number
-  /** For the measurement: the frames a jump to turn 1 waits before the turn stands, pictured. */
+  /** For the measurement: the frames each jump waits before its turn stands; a jump to turn 1 is
+   * pictured meanwhile. */
   settle?: number
 }
 

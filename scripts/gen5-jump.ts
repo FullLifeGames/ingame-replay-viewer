@@ -8,8 +8,8 @@
 // or does not arrive, on a load that differs, on a party or an HP that differs, a request the page
 // must not make or storage left behind (gen5-moment-session.ts' withGen5Page).
 // Turn 0 plays the opening again from the state kept at the park, then the replay from its
-// beginning. With --settle <frames> a jump to turn 1 waits that long and is pictured all the way,
-// and the page's sound and pause are logged (gen5-jump-settle.ts).
+// beginning. With --settle <frames> every jump waits that long, a jump to turn 1 is pictured all
+// the way, and the page's sound and pause are logged (gen5-jump-settle.ts).
 // Usage: GEN5_DUMP=<path> node scripts/gen5-jump.ts --replay <id> --turns <n,…> [--play 2]
 // [--near p1|p2] [--minutes 30] [--settle <frames>].
 import type { Page } from '@playwright/test'
