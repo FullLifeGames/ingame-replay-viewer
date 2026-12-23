@@ -30,13 +30,17 @@ function labelsOf(lines: readonly string[]): ReadonlyMap<string, number> {
 
 /**
  * What ends the walk at `line`: the pop-up with the count so far, or what keeps the script from a
- * count. `commands` is undefined until the pause.
+ * count. `commands` is undefined until the pause. `branches` tells whether the walk may pass one.
  */
-function stopAt(line: string, commands: number | undefined): number | string | undefined {
+function stopAt(
+  line: string,
+  commands: number | undefined,
+  branches: boolean,
+): number | string | undefined {
   if (line === 'showabilitypopup') return commands ?? 'opens its pop-up before any pause'
   const counting = commands !== undefined
   if (!counting && JUMP.test(line)) return `leaves for ${line.split(' ')[1] ?? ''} before any pause`
-  if (counting && BRANCH.test(line)) {
+  if (counting && !branches && BRANCH.test(line)) {
     return `a branch stands between its pause and its pop-up: ${line}`
   }
   return ENDS.test(line) ? `ends at ${line} before its pop-up` : undefined
@@ -63,12 +67,19 @@ export function commandsOf(source: string, label: string): string[] | undefined 
   return (end === -1 ? rest : rest.slice(0, end)).filter((line) => line !== '')
 }
 
+/** Where `line` sends the walk: a `call`, a `goto`, or the branch that matches `taken`. */
+function targetOf(line: string, taken: RegExp | undefined): string | undefined {
+  const branch = BRANCH.test(line) && taken?.test(line) === true
+  return branch ? line.split(' ').at(-1) : JUMP.exec(line)?.[1]
+}
+
 /**
  * The commands between the first `pause` of `label` and its first `showabilitypopup`, following
  * `call` and `goto` and counting each of them, or what keeps the script from a count: a branch, an
- * end or a label the file lacks.
+ * end or a label the file lacks. With `taken`, the walk takes the branch that matches it and
+ * passes the others.
  */
-export function commandsToPopUp(source: string, label: string): number | string {
+export function commandsToPopUp(source: string, label: string, taken?: RegExp): number | string {
   const lines = linesOf(source)
   const labels = labelsOf(lines)
   let at = labels.get(label)
@@ -76,10 +87,10 @@ export function commandsToPopUp(source: string, label: string): number | string 
   let commands: number | undefined
   for (let budget = lines.length; budget > 0; budget -= 1) {
     const line: string = lines[at] ?? 'end'
-    const stop = stopAt(line, commands)
+    const stop = stopAt(line, commands, taken !== undefined)
     if (stop !== undefined) return stop
     commands = countAfter(line, commands)
-    const target: string | undefined = JUMP.exec(line)?.[1]
+    const target: string | undefined = targetOf(line, taken)
     at = target === undefined ? at + 1 : labels.get(target)
     if (at === undefined) return `battle_scripts_1.s does not define ${target ?? label}`
   }

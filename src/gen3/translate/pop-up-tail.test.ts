@@ -52,6 +52,15 @@ describe('the frames after an ability pop-up', () => {
     expect(ofNine('Pressure', PRESSURE)).toEqual([2, 'print'])
   })
 
+  // `goto BattleScript_DoesntAffectTargetAtkString` runs before its pause.
+  it('counts the jump to the pause behind the pop-up of an immunity to a status', () => {
+    const lines = [
+      '|move|p1a: Dugtrio|Thunder Wave|p2a: Tyranitar',
+      '|-immune|p2a: Tyranitar|[from] ability: Limber',
+    ]
+    expect(ofNine('Limber', ...lines)).toEqual([3, 'pause'])
+  })
+
   it('counts the WEATHER and PRINT_WAIT that run before the line of a weather', () => {
     const lines = ['|-weather|RainDance|[from] ability: Drizzle|[of] p1a: Dugtrio']
     expect(ofNine('Drizzle', ...lines)).toEqual([1, 'weather'])

@@ -187,6 +187,18 @@ export const RESULT_PAUSES = {
   },
 } as const satisfies Readonly<Record<string, LinePause>>
 
+/**
+ * The status checks of these abilities open the pop-up and then go to the script that pauses before
+ * "It doesn't affect" (`CanSetNonVolatileStatus`), so the pause stands behind the pop-up. `effect`
+ * and `print` are that script's, `through`.
+ */
+export const BEHIND_POP_UP = {
+  ...RESULT_PAUSES.notAffectedAttacker,
+  script: 'BattleScript_ImmunityProtected',
+  through: RESULT_PAUSES.notAffectedAttacker.script,
+  abilities: ['immunity', 'limber', 'waterveil', 'waterbubble', 'sweetveil', 'pastelveil'],
+} as const
+
 /** Yawn's end names the block by a table of lines; its script pauses before the print as well. */
 export const YAWN_END_BLOCK = {
   script: 'BattleScript_TerrainPrevents',

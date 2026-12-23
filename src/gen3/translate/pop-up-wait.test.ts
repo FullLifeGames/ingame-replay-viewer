@@ -264,6 +264,7 @@ describe('the table of the scripts that pause before their pop-up', () => {
       'BattleScript_NotAffectedAbilityPopUp',
       'BattleScript_OrichalcumPulseActivates',
       'BattleScript_OrichalcumPulseActivatesInSun',
+      'BattleScript_PowderMoveNoEffect',
       'BattleScript_PrintAbilityMadeIneffective',
       'BattleScript_ProteanActivates',
       'BattleScript_PsychicSurgeActivates',

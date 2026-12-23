@@ -19,6 +19,8 @@ const SHOWN: Readonly<Record<string, RegExp>> = {
   BattleScript_IntimidateActivates: /^destroyabilitypopup/,
   BattleScript_FriskActivates: /^tryfriskmessage/,
   BattleScript_MagicianActivates: /^playanimation/,
+  // The `goto` to `BattleScript_DoesntAffectTargetAtkString`, which pauses.
+  BattleScript_ImmunityProtected: /^pause/,
 }
 
 describe.skipIf(!existsSync(SCRIPTS_FILE))('the commands behind a pop-up (pinned tree)', () => {

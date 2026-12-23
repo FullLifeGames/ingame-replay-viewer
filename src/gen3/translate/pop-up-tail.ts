@@ -11,6 +11,7 @@ import { type Op, PAUSE } from '../stream/format'
 import type { Instruction, Weather } from '../stream/instructions'
 import { abilityOf } from '../tables/lookup'
 import type { Placed } from './context'
+import { BEHIND_POP_UP } from './line-pause'
 import { POP_UP_WAITS } from './pop-up-wait'
 
 /** The frames more than its op's own that follow an ability pop-up, and an item one. */
@@ -39,7 +40,10 @@ export interface Extra {
 
 const WEATHER_ABILITIES = POP_UP_WAITS.BattleScript_WeatherAbilityActivates?.abilities ?? []
 
-/** `jumpifability` before the line of a weather, `trystatchanges` before the block of Intimidate. */
+/**
+ * `jumpifability` before the line of a weather, `trystatchanges` before the block of Intimidate,
+ * `goto` before the pause of an immunity to a status.
+ */
 export const EXTRAS: readonly Extra[] = [
   {
     script: 'BattleScript_WeatherAbilityActivates',
@@ -50,6 +54,12 @@ export const EXTRAS: readonly Extra[] = [
   {
     script: 'BattleScript_IntimidateActivates',
     abilities: ['intimidate'],
+    follows: 'pause',
+    commands: 1,
+  },
+  {
+    script: 'BattleScript_ImmunityProtected',
+    abilities: BEHIND_POP_UP.abilities,
     follows: 'pause',
     commands: 1,
   },

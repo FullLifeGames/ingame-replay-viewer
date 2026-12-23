@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 
 import { WAIT } from '../src/gen3/stream/format.ts'
 import {
+  BEHIND_POP_UP,
   LINE_PAUSES,
   type LinePause,
   RESULT_PAUSES,
@@ -109,6 +110,12 @@ describe.skipIf(!existsSync(SCRIPTS_FILE))('the pause before a line (pinned tree
 
   it('has each row of a move that did nothing pause before its print (#228)', () => {
     expect(drift(source, Object.values(RESULT_PAUSES))).toEqual([])
+  })
+
+  it('pauses behind the pop-up of an immunity to a status, then prints its line (#228)', () => {
+    const { script: label, through, print, wait } = BEHIND_POP_UP
+    expect(commandsOf(source, label)).toEqual(['call BattleScript_AbilityPopUp', `goto ${through}`])
+    expect(pauseBeforePrint(source, through, print)).toBe(wait)
   })
 
   it("pauses short before the line of Yawn's end through a terrain", () => {

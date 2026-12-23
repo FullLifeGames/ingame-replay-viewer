@@ -156,4 +156,29 @@ describe('a line that another script pauses for', () => {
       expect(steps[at - 1]).toEqual(pause('short', 1))
     },
   )
+
+  // `BattleScript_ImmunityProtected`: the pop-up, then the pause, then the line.
+  it.each(['Immunity', 'Limber', 'Water Veil', 'Water Bubble', 'Sweet Veil', 'Pastel Veil'])(
+    'pauses short behind the pop-up of %s',
+    (ability) => {
+      const lines = [move('Thunder Wave'), `|-immune|${FOE}|[from] ability: ${ability}`]
+      const steps = gen7Scene(...lines)
+      const at = steps.findIndex((step) => typeof step === 'object' && step.op === 'ability')
+      expect(steps.slice(at - 1, at + 3)).toEqual([
+        expect.stringContaining('used'),
+        expect.objectContaining({ op: 'ability', show: true }),
+        pause('short', 0),
+        expect.stringContaining("It doesn't affect"),
+      ])
+    },
+  )
+
+  // `BattleScript_PowderMoveNoEffect`: two branches and the call stand behind its pause.
+  it('pauses before the pop-up of Overcoat, three commands ahead of it', () => {
+    const lines = [move('Spore'), `|-immune|${FOE}|[from] ability: Overcoat`]
+    const steps = gen7Scene(...lines)
+    const at = steps.findIndex((step) => typeof step === 'object' && step.op === 'ability')
+    expect(steps[at - 1]).toEqual(pause('short', 3))
+    expect(steps[at + 1]).toEqual(expect.stringContaining("It doesn't affect"))
+  })
 })

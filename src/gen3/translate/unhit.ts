@@ -2,14 +2,14 @@
 // The pinned expansion's scripts pause before each (`line-pause.ts`). A move that its own
 // condition keeps from a target says it at once, waits SHORT and empties the box
 // (`BattleScript_ItDoesntAffectScrTarget`). An ability's line pauses before its pop-up
-// (`pop-up-wait.ts`). A weather move that a primal weather keeps out says the primal line and then
+// (`pop-up-wait.ts`), or behind it where its script does (`BEHIND_POP_UP`). A weather move that a primal weather keeps out says the primal line and then
 // pauses again before "But it failed!", as its animation does on a missed result.
 import { Dex, toID } from '@pkmn/dex'
 
 import type { PokemonRef } from '../../script/types'
 import { failed, immune, missed, noTarget as noTargetLeft } from '../text/phrases'
 import { type Context, type EventOf, sameMon } from './context'
-import { type LinePause, RESULT_PAUSES } from './line-pause'
+import { BEHIND_POP_UP, type LinePause, RESULT_PAUSES } from './line-pause'
 import { LINE_WAITS } from './line-wait'
 import { moveInHand } from './move-events'
 import { primalFail } from './primal-weather'
@@ -65,10 +65,19 @@ function keepsItself({ who, ohko }: EventOf<'immune'>, ctx: Context): boolean {
   return Dex.getImmunity(Dex.moves.get(move.move).type, types)
 }
 
+/** The pause behind the pop-up of an ability whose script has it there, if `cause` is one. */
+function behindPopUp({ cause }: EventOf<'immune'>): LinePause | undefined {
+  const abilities: readonly string[] = BEHIND_POP_UP.abilities
+  return cause?.kind === 'ability' && abilities.includes(toID(cause.name))
+    ? BEHIND_POP_UP
+    : undefined
+}
+
 export function immunity(event: EventOf<'immune'>, ctx: Context): void {
   const { who, effect, cause, line } = event
   const text = immune(ctx.mon(who), effect)
   if (cause?.kind === 'ability' || effect !== undefined) {
+    pause(behindPopUp(event), line, ctx)
     ctx.print(line, text)
   } else if (keepsItself(event, ctx)) {
     ctx.print(line, text, LINE_WAITS.itDoesntAffect)

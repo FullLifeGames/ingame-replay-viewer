@@ -159,6 +159,8 @@ export const POP_UP_WAITS: Readonly<Record<string, PopUpWait>> = {
     abilities: ['oblivious'],
     ...SHORT,
   },
+  // A powder move on Overcoat: two branches and the call stand between its pause and its pop-up.
+  BattleScript_PowderMoveNoEffect: one('overcoat', ['immune'], { ...SHORT, lead: 3 }),
   // Through BattleScript_AbilityPopUpTarget, which runs a command before BattleScript_AbilityPopUp.
   BattleScript_SturdiedMsg: one('sturdy', ['effectActivate'], { wait: 'shortest', lead: 2 }),
   BattleScript_SturdyPreventsOHKO: one('sturdy', ['immune']),

@@ -81,6 +81,10 @@ describe('commandsToPopUp', () => {
     expect(commandsToPopUp(SOURCE, 'BattleScript_Scripting')).toBe(4)
   })
 
+  it('takes the branch it is told to, which counts as a command like the others', () => {
+    expect(commandsToPopUp(SOURCE, 'BattleScript_Branch', /ABILITY_DAMP/)).toBe(4)
+  })
+
   it('says what keeps a script from a count', () => {
     expect(commandsToPopUp(SOURCE, 'BattleScript_Branch')).toBe(
       'a branch stands between its pause and its pop-up: jumpifability BS_TARGET, ABILITY_DAMP, BattleScript_Plain',

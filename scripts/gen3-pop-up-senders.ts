@@ -95,6 +95,16 @@ function wholeConditionBefore(source: string, needle: string): string[] {
   })
 }
 
+/** The abilities the nearest `if` above each line that holds `needle` names, compared or not. */
+const namedBefore = (c: Sources, needle: string) => {
+  const lines = c('battle_util.c').split('\n')
+  return lines.flatMap((line, at) => {
+    if (!line.includes(needle)) return []
+    const condition = lines.slice(0, at).findLast((above) => /\bif \(/.test(above)) ?? ''
+    return [...condition.matchAll(/\bABILITY_\w+/g)].map(([id]) => id)
+  })
+}
+
 const calledBy = (label: string) => (c: Sources) =>
   armsHolding(c('battle_util.c'), `BattleScriptCall(${label})`)
 
@@ -218,6 +228,10 @@ export const SENDERS: Readonly<Record<string, (c: Sources) => string[]>> = {
   ],
   BattleScript_PrintAbilityMadeIneffective: (c) =>
     conditionsBefore(c('battle_util.c'), '= BattleScript_PrintAbilityMadeIneffective;'),
+  // `BattleScript_PowderMoveNoEffect` shows a pop-up for the ability `IsAffectedByPowderMove` names.
+  BattleScript_PowderMoveNoEffect: comparedInFunction('battle_util.c', 'IsAffectedByPowderMove'),
+  // The status checks of `CanSetNonVolatileStatus`, one of them by `IsAbilityOnSide`.
+  BattleScript_ImmunityProtected: (c) => namedBefore(c, '= BattleScript_ImmunityProtected;'),
   BattleScript_ProteanActivates: comparedInFunction(
     'battle_script_commands.c',
     'ProteanTryChangeType',
