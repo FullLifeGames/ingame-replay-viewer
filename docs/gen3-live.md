@@ -129,10 +129,11 @@ Plays a whole battle through the add-on, as a player does, in headless Chromium.
 | 7    | old    | 35    | 43    | 17.8 min | 59,427       | Practice Foe, Practice Foe, far side          |
 | 5    | old    | 69    | 76    | 33.9 min | 115,595      | Practice Player, Practice Player, near side   |
 | 5    | old    | 70    | 76    | 32.1 min | 110,493      | Practice Player, Practice Player, near side   |
+| 5    | new    | 73    | 82    | 38.2 min | 131,517      | Practice Player, Practice Player, near side   |
 
-The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and a locked move. It made 762 requests from both tabs, none to a host off the two pages' origins; the guard ended no tab, no other page error came, and the store was empty at the end. The third run played 62 moves, one Tera, 8 switches, 4 forced switches, Bag and a locked move, with 734 requests and none to a host off the two origins.
+The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and a locked move. It made 762 requests from both tabs, none to a host off the two pages' origins; the guard ended no tab, no other page error came, and the store was empty at the end. The third run played 62 moves, one Tera, 8 switches, 4 forced switches, Bag and a locked move, with 734 requests and none to a host off the two origins. The fourth run, with Showdown's new client (#230), played 67 moves, one Tera, 6 switches, 7 forced switches, Bag and a locked move, with 1,044 requests and none to a host off the two origins.
 
-It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, on a choice other than the keys picked, and on a Showdown tab that sent another list of picks than the page handed out (the lead, picked in the tab, aside). A scene that did not come up is printed by name and does not fail the run: the first run had no locked move and no refused pick, the other two no refused pick, and Showdown's own refusal came only in `wasm:live`. A short run (`--turns`) compares no winner: it prints "short run ended after N turns; no winner compared" and exits 0, so it is no verdict for criterion 3. The seed fixes the near side's and Practice Foe's picks; the server's dice are not seeded, so a seed does not replay a battle, as the two runs of seed 5 show.
+It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, on a choice other than the keys picked, and on a Showdown tab that sent another list of picks than the page handed out (the lead, picked in the tab, aside). A scene that did not come up is printed by name and does not fail the run: the first run had no locked move and no refused pick, the others no refused pick, and Showdown's own refusal came only in `wasm:live`. A short run (`--turns`) compares no winner: it prints "short run ended after N turns; no winner compared" and exits 0, so it is no verdict for criterion 3. The seed fixes the near side's and Practice Foe's picks; the server's dice are not seeded, so a seed does not replay a battle, as the two runs of seed 5 show.
 
 A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. Each sound that answered 404 excuses one such error in the Showdown tab, which the run prints as known.
 
@@ -146,18 +147,17 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 - The parties: `wasm:live` checks both at every menu, `live:emerald` does not.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.
-- Showdown's new client: `live:emerald` ran the old one. The new client's search for the Gen 9 OU format has a unit spec and no live run.
 - The silent sound above, which the run exempts.
 - Violentmonkey in Firefox: the runs use a stand-in for the script manager in Chromium.
 
 ## The evidence
 
-The first two runs of `live:emerald` were made before the stop on a refused part. The third run and the browser tests ran after it.
+The first two runs of `live:emerald` were made before the stop on a refused part. The later runs and the browser tests ran after it.
 
 | Criterion of #194                                                                 | Shown by                                                                                                                                                                                        |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. A Gen 9 OU practice battle with two sample teams; Practice Foe takes one       | Specs that run both teams through `@pkmn/sim`'s validator and the pinned server's, Practice Foe's specs, and `e2e/live-practice.spec.ts` with the old client in Gen 9 OU: 61 turns, 70 presses. |
 | 2. A simulated whole battle in the module, with both parties checked at each menu | `npm run wasm:live`, seeds 86 and 35, and the dry spec that pins each scene for both seeds.                                                                                                     |
-| 3. A run through the add-on that fails on any request off the machine             | `npm run live:emerald`, seed 7 once and seed 5 twice, 0 requests off the pages' origins.                                                                                                        |
+| 3. A run through the add-on that fails on any request off the machine             | `npm run live:emerald`, seed 7 once and seed 5 three times, the last with the new client, 0 requests off the pages' origins.                                                                    |
 | 4. The documents                                                                  | This document, `docs/plan.md` (roadmap 7), `GLOSSARY.md`.                                                                                                                                       |
 | 5. The user's check                                                               | One Gen 9 OU battle against a friend is still to be played.                                                                                                                                     |
