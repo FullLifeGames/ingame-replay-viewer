@@ -49,8 +49,8 @@ describe('Revival Blessing in live play (#193)', () => {
     expect(game.lastOps().at(-1)).toBe('choose')
     expect(game.lastOps().filter((op) => op === 'choose')).toHaveLength(1)
     // The part opens with the turn up to the revival, which no part could bring before.
-    expect(game.lastOps().slice(0, 3)).toEqual(['print', 'move', 'print'])
-    expect(JSON.stringify(game.parts.at(-1)?.[2])).toContain('HP was restored')
+    expect(game.lastOps().slice(0, 4)).toEqual(['print', 'move', 'maxHp', 'print'])
+    expect(JSON.stringify(game.parts.at(-1)?.[3])).toContain('HP was restored')
     expect(said.at(-1)).toBe(EMERALD.playing)
     opens(4)
     expect(live.progress()).toMatchObject({ phase: 'menu', menu: 4 })
