@@ -226,6 +226,21 @@ for (const kind of ['old', 'new'] as const) {
     expect((await records(showdown)).sent).toEqual([['/choose move 2|7', ROOM]])
   })
 
+  // Scene: the player closes the battle's room and opens it again in the same tab, then picks.
+  test(`plays on after the tab leaves its battle and opens it again (${kind} client)`, async () => {
+    const showdown = await showdownTab(tabs, kind)
+    await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
+    const page = await pageTab(tabs)
+    await join(page)
+    await receive(showdown, kind, inRoom('|deinit'))
+    await expect.poll(() => battle(page)).toMatchObject({ state: 'gone' })
+    await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
+    await expect.poll(() => battle(page)).toMatchObject({ state: 'playing', room: ROOM })
+    const press = await choose(page, 'move 1|7')
+    await expect.poll(() => sent(page)).toEqual({ version: RELAY_VERSION, press })
+    expect((await records(showdown)).sent).toEqual([['/choose move 1|7', ROOM]])
+  })
+
   test(`runs with our pages’ isolation (${kind} client)`, async () => {
     const showdown = await showdownTab(tabs, kind)
     const page = await pageTab(tabs)

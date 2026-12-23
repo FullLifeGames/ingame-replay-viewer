@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { RELAY_KEYS } from '../../live/relay'
+import { RELAY_KEYS, WANTED_FOR } from '../../live/relay'
 import { startPageHalf } from './page'
 import { startShowdownHalf } from './showdown'
 import {
@@ -44,7 +44,8 @@ function twoTabs() {
   const leaves = open('leaving tab')
   page.addon.join()
   writes.length = 0
-  return { addon: page.addon, values: page.shared.values, stays, leaves, written }
+  const { addon, clock } = page
+  return { addon, clock, values: page.shared.values, stays, leaves, writes, written }
 }
 
 // Scene: the player has the battle open in two Showdown tabs and leaves the room in the one that
@@ -135,6 +136,72 @@ describe('a press once no Showdown tab plays the battle', () => {
     expect([tabs.stays.sent.length, tabs.leaves.sent.length]).toEqual([0, 0])
     expect(tabs.written(RELAY_KEYS.sent)).toBe(1)
     expect(tabs.values.get(RELAY_KEYS.sent)).toMatchObject({ refused: 'no-battle' })
+  })
+})
+
+/** The player opens the battle's room again in `tab`: the join with the log, then the request. */
+const open = (tab: Tab) => {
+  tab.receive(inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE))
+}
+
+// Scene: the player closes the battle's room in Showdown and opens it again in the same tab.
+describe('a Showdown tab that left its battle and opens it again', () => {
+  it('writes it again and sends the next pick once', () => {
+    const tabs = twoTabs()
+    close(tabs.stays)
+    tabs.clock.advance(1_000)
+    leave(tabs.leaves)
+    tabs.addon.choose('move 1|7')
+    expect(tabs.values.get(RELAY_KEYS.sent)).toMatchObject({ refused: 'no-battle' })
+    tabs.clock.advance(1_000)
+    open(tabs.leaves)
+    expect(tabs.addon.battle()).toMatchObject({ state: 'playing', claim: { tab: 'leaving tab' } })
+    expect(tabs.addon.battle()?.messages).toEqual([`${JOIN}\n${TURN}`, MOVE])
+    // The pick from between the leave and the return goes out no more.
+    expect(tabs.leaves.sent).toEqual([])
+    expect(tabs.written(RELAY_KEYS.sent)).toBe(1)
+    tabs.addon.choose('move 1|7')
+    expect([tabs.stays.sent.length, tabs.leaves.sent.length]).toEqual([0, 1])
+  })
+
+  // The press was two hours old: it holds for the battle it took, the one the store holds.
+  it('writes it again under its press past two hours', () => {
+    const tabs = twoTabs()
+    close(tabs.stays)
+    leave(tabs.leaves)
+    tabs.clock.advance(3 * WANTED_FOR)
+    open(tabs.leaves)
+    expect(tabs.addon.battle()).toMatchObject({ state: 'playing', claim: { tab: 'leaving tab' } })
+  })
+
+  // A second tab took the battle over meanwhile: the later join writes, and no tab writes on.
+  it('takes the battle from the tab that took over', () => {
+    const tabs = twoTabs()
+    leave(tabs.leaves)
+    tabs.stays.receive(inRoom(TURN))
+    tabs.clock.advance(1_000)
+    const before = tabs.written(RELAY_KEYS.battle)
+    open(tabs.leaves)
+    expect(tabs.addon.battle()).toMatchObject({ claim: { tab: 'leaving tab' } })
+    expect(tabs.written(RELAY_KEYS.battle)).toBe(before + 2)
+    tabs.stays.receive(inRoom(TURN))
+    expect(tabs.written(RELAY_KEYS.battle)).toBe(before + 2)
+    tabs.addon.choose('move 1|7')
+    expect([tabs.stays.sent.length, tabs.leaves.sent.length]).toEqual([0, 1])
+  })
+
+  // The battle ended, so our page let it go: opening it again starts nothing in the game.
+  it('writes nothing of a battle that ended and the page let go', () => {
+    const tabs = twoTabs()
+    tabs.leaves.receive(inRoom('|\n|win|Alice'))
+    tabs.addon.leave()
+    close(tabs.stays)
+    leave(tabs.leaves)
+    tabs.writes.length = 0
+    tabs.clock.advance(1_000)
+    tabs.leaves.receive(inRoom(`${JOIN}\n|win|Alice`))
+    expect(tabs.addon.battle()).toBeUndefined()
+    expect(tabs.writes).toEqual([])
   })
 })
 

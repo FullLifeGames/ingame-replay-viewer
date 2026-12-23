@@ -94,6 +94,26 @@ describe('the game page joined through the add-on', () => {
     expect(tabs.line()).toBe('')
   })
 
+  // Scene: the player closes the battle's room in Showdown and opens it again in the same tab.
+  it('says that the battle is gone and plays on when the tab opens it again', () => {
+    const tabs = joined()
+    tabs.receive(inRoom(JOIN), inRoom(MOVE))
+    tabs.receive(inRoom('|deinit'))
+    expect(tabs.line()).toBe(SAID.gone)
+    tabs.page.chose({ press: 1, choice: 'move 1|7' })
+    expect(tabs.calls.at(-1)).toEqual({ answered: 1, refusal: 'no-battle' })
+    tabs.clock.advance(1_000)
+    tabs.receive(inRoom(`${JOIN}\n${TURN}`), inRoom(MOVE.replace('"rqid":7', '"rqid":8')))
+    // The refused pick's sentence stays until the next pick, as every refusal's does.
+    expect(tabs.line()).toBe(SAID.refusals['no-battle'])
+    expect(tabs.calls.filter((call) => 'rejoin' in call)).toHaveLength(1)
+    expect(fed(tabs.calls).at(-1)).toContain('"rqid":8')
+    expect(tabs.sent).toEqual([])
+    tabs.page.chose({ press: 2, choice: 'move 1|8' })
+    expect(tabs.sent.map(({ args }) => args)).toEqual([['/choose move 1|8', ROOM]])
+    expect(tabs.line()).toBe('')
+  })
+
   // Scene: a stored value of another add-on's version or shape.
   it('reads no battle of another version or shape', () => {
     const tabs = joined()
