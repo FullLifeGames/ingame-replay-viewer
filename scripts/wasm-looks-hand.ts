@@ -1,6 +1,6 @@
 // The hand-made battles `looks` and `looks-single` (#227, #228): invented battle logs for what no
-// test replay holds, translated like a replay. `looks` is a double with the Primal Reversions, both
-// Ultra Bursts, the Tera formes of Ogerpon and Terapagos, a Gem, a weakening berry, Booster Energy,
+// test replay holds, translated like a replay. `looks` is a double with the Primal Reversions, an
+// Ultra Burst, the Tera formes of Ogerpon and Terapagos, a Gem, a weakening berry, Booster Energy,
 // Dream Eater on a Pokémon that is awake, a Prankster move at a Dark Pokémon beside a Sap Sipper and
 // two Wish users. `looks-single` holds Power Construct and a hit that strong winds weaken. A form
 // that stays leaves the field and comes back. src/gen3/ imports without file extensions, so this
