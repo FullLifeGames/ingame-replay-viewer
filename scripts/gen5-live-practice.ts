@@ -232,7 +232,10 @@ async function inBrowser(run: Run, module: typeof Picks): Promise<number> {
   const args = chromiumArgs(run.insecure ? INSECURE_HOST : PAGE_HOST)
   const browser = await chromium.launch({ args })
   try {
-    const options = { sockets: setup.sockets, context: { viewport: RUN_VIEWPORT } }
+    // EmulatorJS keeps the screen awake while a game runs. A visitor's browser grants that, and
+    // headless Chromium refuses it, which EmulatorJS leaves as an error that the page threw.
+    const context = { viewport: RUN_VIEWPORT, permissions: ['screen-wake-lock'] }
+    const options = { sockets: setup.sockets, context }
     const tabs = await openTabs(browser, script, setup.origins, options)
     const showdown = showdownTab(run.client, setup.origin, run.packed, run.side)
     const found = await showdown.findBattle(tabs, run.frames)
