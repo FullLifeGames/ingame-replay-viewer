@@ -26,8 +26,12 @@
 // move and picks Struggle under Torment by itself, Showdown refuses a sealed move the log never
 // showed, and the lines of the moves stopped in their turn play. Frames of those turns go to the
 // frames' folder.
+// `--targets` plays a short double of four turns (#230, gen5-live-targets-battle.ts): Me First and a
+// Ghost's Curse each aim at both foes on the target screen, and at one menu the run taps RUN and
+// declines the question behind it, read off the lower screen of its frames. It plays no battle to
+// its end either, and exits 1 on any scene missed.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
-//        [--double | --alike | --conditions | --bars]
+//        [--double | --alike | --conditions | --bars | --targets]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -46,6 +50,8 @@ import { playedOnLine, takeBarMisses, waitFrames } from './gen5-live-controls.ts
 import { livePage, shot } from './gen5-live-page.ts'
 import { play } from './gen5-live-single-acts.ts'
 import { type BaseCtx, type Ctx, feed, type RunLike } from './gen5-live-steps.ts'
+import type * as TargetsBattle from './gen5-live-targets-battle.ts'
+import { playTargets, type TargetsCtx } from './gen5-live-targets-steps.ts'
 import { framesIn, miss } from './gen5-live-waits.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pickDump, readNumbers, withGen5Page } from './gen5-moment-session.ts'
@@ -142,12 +148,14 @@ function summary(ctx: BaseCtx, whole: boolean): number {
 }
 
 /** Which battle the run plays: the single, with `alike` its team of two alike and a Zoroark, the
- * double, the single of the condition counts, or the single of the barred moves. */
+ * double, the single of the condition counts, the single of the barred moves, or the short double
+ * of the targets. */
 interface Kind {
   readonly double: boolean
   readonly alike: boolean
   readonly conditions: boolean
   readonly bars: boolean
+  readonly targets: boolean
 }
 
 /** The context's fields that do not depend on the mode. */
@@ -210,6 +218,21 @@ async function barsMode(seed: string | undefined): Promise<Mode> {
   }
 }
 
+async function targetsMode(seed: string | undefined): Promise<Mode> {
+  const path = scriptPath('gen5-live-targets-battle.ts')
+  const { module } = await runnerImport<typeof TargetsBattle>(path, RUNNER)
+  const n = seed === undefined ? module.TARGETS_SEED : Number(seed)
+  const run = new module.TargetsRun(n)
+  return {
+    seed: n,
+    whole: false,
+    start: (rest) => {
+      const ctx: TargetsCtx = { ...rest, module, run }
+      return { ctx, drive: () => playAll(run, (act) => playTargets(ctx, act)) }
+    },
+  }
+}
+
 async function singleMode(alike: boolean, seed: string | undefined): Promise<Mode> {
   const { module } = await runnerImport<typeof LiveBattle>(
     scriptPath('gen5-live-battle.ts'),
@@ -229,10 +252,19 @@ async function singleMode(alike: boolean, seed: string | undefined): Promise<Mod
 }
 
 /** The mode of the run `kind` names; the seed from `--seed`, or the mode's own. */
-function modeOf({ double, alike, conditions, bars }: Kind, seed: string | undefined) {
+function modeOf({ double, alike, conditions, bars, targets }: Kind, seed: string | undefined) {
   if (double) return doubleMode(seed)
   if (conditions) return conditionsMode(seed)
+  if (targets) return targetsMode(seed)
   return bars ? barsMode(seed) : singleMode(alike, seed)
+}
+
+/** The kind's flag as given on the command line, for the log's first line. */
+const kindName = (kind: Kind): string => {
+  const names = (['double', 'alike', 'conditions', 'bars', 'targets'] as const).filter(
+    (name) => kind[name],
+  )
+  return names.length > 0 ? ` (${names.join(', ')})` : ''
 }
 
 async function main(): Promise<void> {
@@ -245,19 +277,21 @@ async function main(): Promise<void> {
       alike: { type: 'boolean', default: false },
       conditions: { type: 'boolean', default: false },
       bars: { type: 'boolean', default: false },
+      targets: { type: 'boolean', default: false },
     },
   })
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
-  const kinds = [values.double, values.alike, values.conditions, values.bars]
-  if (kinds.filter(Boolean).length > 1)
-    throw new Error('gen5-live: --double, --alike, --conditions and --bars do not go together')
+  const kinds = [values.double, values.alike, values.conditions, values.bars, values.targets]
+  if (kinds.filter(Boolean).length > 1) {
+    const flags = '--double, --alike, --conditions, --bars and --targets'
+    throw new Error(`gen5-live: ${flags} do not go together`)
+  }
   const mode = await modeOf(values, values.seed)
   const { seed } = mode
   mkdirSync(values.frames, { recursive: true })
-  log(
-    `gen5-live${values.double ? ' (double)' : ''}${values.conditions ? ' (conditions)' : ''}${values.bars ? ' (bars)' : ''}: seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`,
-  )
+  const name = `gen5-live${kindName(values)}`
+  log(`${name}: seed ${String(seed)}, ${values.minutes} minutes; ${sampleLine()}`)
   const deadline = Date.now() + Number(values.minutes) * 60_000
   await withGen5Page('?live=1', async (page: Page) => {
     const { ctx, drive } = mode.start({
