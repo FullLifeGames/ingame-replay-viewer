@@ -120,14 +120,15 @@ describe('park', () => {
   })
 
   // E-5's two runs measured gone 11 frames after the go, the adapter 27 after gone and the action
-  // menu 652 after the adapter; the limits leave room. The doubles test replay's opening outran
-  // 1000 frames (#167), so a double's gets twice a single's.
+  // menu 652 after the adapter; the limits leave room. Each ability a lead announces on entry adds
+  // to the opening: with Landorus-Therian's Intimidate and Tyranitar's Sand Stream before the
+  // first menu it outran 1000 frames, and a double's four can announce four.
   it('waits for gone, the adapter and the action menu within limits fitted to the runs', () => {
     expect(named(steps, 'gone')).toMatchObject({ limit: 30 })
     expect(named(steps, 'battle-start')).toMatchObject({ limit: 120 })
-    expect(named(steps, 'action')).toMatchObject({ limit: 1000 })
+    expect(named(steps, 'action')).toMatchObject({ limit: 4000 })
     const double = park(ENTRY, boot, { ...SIDES, style: 'double' }, BATTLE).steps
-    expect(named(double, 'action')).toMatchObject({ limit: 2000 })
+    expect(named(double, 'action')).toMatchObject({ limit: 4000 })
   })
 
   it('writes nothing after the wait for gone', () => {
