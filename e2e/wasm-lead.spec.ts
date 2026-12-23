@@ -54,7 +54,8 @@ test('the page keeps its own pace through a game that falls behind', async ({ pa
   const sums = sumAsks(asks, 1)
   const { pace, passes, line } = judgePage(sums)
   report({ stream: HAND_MADE, speed: '1x, grants held', pace, behind: sums.behind, line })
-  expect(sums.behind, line).toBeGreaterThanOrEqual(BEHIND)
+  // The page's band first: a short lead also leaves the game less far behind.
   expect(passes, line).toBe(true)
+  expect(sums.behind, line).toBeGreaterThanOrEqual(BEHIND)
   expect(errors).toEqual([])
 })
