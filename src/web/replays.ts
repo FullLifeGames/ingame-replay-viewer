@@ -39,19 +39,32 @@ function exampleReplay([path, load]: [string, () => Promise<unknown>]): ExampleR
   return { id, label: replayLabel(id, example), load }
 }
 
-const byId = (files: Readonly<Record<string, () => Promise<unknown>>>): readonly ExampleReplay[] =>
+/** The generation a format names in its "[Gen N]" part ("[Gen 9 Champions]" is Gen 9 too), or
+ * nothing. */
+export function genOf(format: string | undefined): number | undefined {
+  const gen = /^\[Gen (\d+)\b/.exec(format ?? '')?.[1]
+  return gen === undefined ? undefined : Number(gen)
+}
+
+/** The generation a test replay's format names, or 0 for one that names none. */
+export const genOfReplay = ({ id }: { id: string }): number => genOf(EXAMPLES[id]?.format) ?? 0
+
+const byGen = (files: Readonly<Record<string, () => Promise<unknown>>>): readonly ExampleReplay[] =>
   Object.entries(files)
     .map(exampleReplay)
     .toSorted(
       (a, b) =>
-        Number(b.id === FIRST_REPLAY) - Number(a.id === FIRST_REPLAY) || a.id.localeCompare(b.id),
+        Number(b.id === FIRST_REPLAY) - Number(a.id === FIRST_REPLAY) ||
+        genOfReplay(a) - genOfReplay(b) ||
+        a.id.localeCompare(b.id),
     )
 
-/** The test replays that are singles, by ID, `FIRST_REPLAY` first, with their labels. */
-export const TEST_REPLAYS = byId(singles)
+/** The test replays that are singles, with their labels: `FIRST_REPLAY` first, then by generation,
+ * each generation by ID (#229). */
+export const TEST_REPLAYS = byGen(singles)
 
-/** The doubles replays (#157), by ID, with their labels. */
-export const DOUBLES_REPLAYS = byId(doubles)
+/** The doubles replays (#157), by generation and ID, with their labels. */
+export const DOUBLES_REPLAYS = byGen(doubles)
 
 /** The example replays of the Gen 3 pages: the singles, then the doubles (#160). */
 export const EXAMPLE_REPLAYS: readonly ExampleReplay[] = [...TEST_REPLAYS, ...DOUBLES_REPLAYS]
