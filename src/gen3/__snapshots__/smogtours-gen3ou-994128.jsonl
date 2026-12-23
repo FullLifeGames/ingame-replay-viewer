@@ -1,4 +1,4 @@
-{"length":14161,"crc32":"240ab41c","background":"phoebe","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
+{"length":14477,"crc32":"d6b0a429","background":"phoebe","trainers":{"near":{"name":"Bugsileus","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Christos","trainerPic":5,"teamSize":6,"revealed":5}},"parties":{"near":[{"species":234,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Stantler"},{"species":230,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Kingdra"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":130,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Gyarados"},{"species":379,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Registeel"},{"species":51,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":260,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Swampert"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Metagross"},null]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by Christos!"}
 {"line":25,"op":"print","text":"Christos sent out Tyranitar!"}
@@ -7,12 +7,14 @@
 {"line":24,"op":"sendOut","side":"near","slot":0,"hp":100,"status":"none"}
 {"line":26,"op":"pause","wait":"short","lead":1}
 {"line":26,"op":"ability","side":"far","ability":45,"show":true}
+{"line":26,"op":"pause","wait":"none","lead":1}
 {"line":26,"op":"weather","weather":"sand"}
 {"line":26,"op":"printWait","wait":"none"}
 {"line":26,"op":"print","text":"A sandstorm kicked up!"}
 {"line":26,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":26,"op":"ability","side":"far","ability":45,"show":false}
 {"line":27,"op":"ability","side":"near","ability":22,"show":true}
+{"line":27,"op":"pause","wait":"none","lead":2}
 {"line":28,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":28,"op":"print","text":"The opposing Tyranitar's Attack fell!"}
 {"line":27,"op":"ability","side":"near","ability":22,"show":false}
@@ -32,6 +34,7 @@
 {"line":44,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":44,"op":"hp","side":"near","hp":61}
 {"line":45,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":45,"op":"pause","wait":"none","lead":0}
 {"line":45,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":45,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":45,"op":"hp","side":"near","hp":68}
@@ -54,10 +57,12 @@
 {"line":56,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":56,"op":"hp","side":"far","hp":94}
 {"line":57,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":57,"op":"pause","wait":"none","lead":0}
 {"line":57,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":57,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":57,"op":"hp","side":"near","hp":68}
 {"line":58,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":58,"op":"pause","wait":"none","lead":0}
 {"line":58,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":58,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":58,"op":"hp","side":"far","hp":100}
@@ -72,6 +77,7 @@
 {"line":65,"op":"print","text":"Kingdra was burned!"}
 {"line":65,"op":"status","side":"near","slot":1,"status":"brn"}
 {"line":66,"op":"itemPopUp","side":"near","item":522,"flush":true}
+{"line":66,"op":"pause","wait":"none","lead":0}
 {"line":66,"op":"anim","side":"near","anim":"heldItemBerry"}
 {"line":66,"op":"item","side":"near","slot":1,"item":0}
 {"line":67,"op":"print","text":"Kingdra's Lum Berry cured its burn!"}
@@ -85,6 +91,7 @@
 {"line":71,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":71,"op":"hp","side":"far","hp":94}
 {"line":72,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":72,"op":"pause","wait":"none","lead":0}
 {"line":72,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":72,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":72,"op":"hp","side":"far","hp":100}
@@ -105,6 +112,7 @@
 {"line":87,"op":"print","text":"Go! Stantler!"}
 {"line":87,"op":"switchIn","side":"near","slot":0,"hp":68,"status":"none"}
 {"line":88,"op":"ability","side":"near","ability":22,"show":true}
+{"line":88,"op":"pause","wait":"none","lead":2}
 {"line":89,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":89,"op":"print","text":"The opposing Blissey's Attack fell!"}
 {"line":88,"op":"ability","side":"near","ability":22,"show":false}
@@ -115,6 +123,7 @@
 {"line":92,"op":"print","text":"Rain continues to fall."}
 {"line":92,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":93,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":93,"op":"pause","wait":"none","lead":0}
 {"line":93,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":93,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":93,"op":"hp","side":"near","hp":74}
@@ -129,6 +138,7 @@
 {"line":103,"op":"print","text":"Rain continues to fall."}
 {"line":103,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":104,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":104,"op":"pause","wait":"none","lead":0}
 {"line":104,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":104,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":104,"op":"hp","side":"near","hp":80}
@@ -165,6 +175,7 @@
 {"line":130,"op":"hp","side":"near","hp":76}
 {"line":129,"op":"print","text":"Blissey put in a substitute!"}
 {"line":132,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":132,"op":"pause","wait":"none","lead":0}
 {"line":132,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":132,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":132,"op":"hp","side":"near","hp":82}
@@ -181,6 +192,7 @@
 {"line":142,"op":"pause","wait":"short","lead":0}
 {"line":142,"op":"print","text":"The opposing Metagross avoided the attack!"}
 {"line":144,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":144,"op":"pause","wait":"none","lead":0}
 {"line":144,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":144,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":144,"op":"hp","side":"near","hp":88}
@@ -190,8 +202,10 @@
 {"line":150,"op":"print","text":"Go! Gyarados!"}
 {"line":150,"op":"switchIn","side":"near","slot":3,"hp":100,"status":"none"}
 {"line":151,"op":"ability","side":"near","ability":22,"show":true}
+{"line":151,"op":"pause","wait":"none","lead":3}
 {"line":152,"op":"pause","wait":"short","lead":1}
 {"line":152,"op":"ability","side":"far","ability":29,"show":true}
+{"line":152,"op":"pause","wait":"none","lead":2}
 {"line":152,"op":"print","text":"The opposing Metagross's stats were not lowered!"}
 {"line":152,"op":"ability","side":"far","ability":29,"show":false}
 {"line":151,"op":"ability","side":"near","ability":22,"show":false}
@@ -222,6 +236,7 @@
 {"line":174,"op":"print","text":"Gyarados was badly poisoned!"}
 {"line":174,"op":"status","side":"near","slot":3,"status":"tox"}
 {"line":176,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":176,"op":"pause","wait":"none","lead":0}
 {"line":176,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":176,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":176,"op":"hp","side":"near","hp":89}
@@ -229,6 +244,7 @@
 {"line":177,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":177,"op":"hp","side":"near","hp":83}
 {"line":178,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":178,"op":"pause","wait":"none","lead":0}
 {"line":178,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":178,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":178,"op":"hp","side":"far","hp":60}
@@ -243,6 +259,7 @@
 {"line":187,"op":"stat","side":"near","stat":"spe","stages":1,"arrows":"none"}
 {"line":187,"op":"print","text":"Gyarados's Speed rose!"}
 {"line":189,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":189,"op":"pause","wait":"none","lead":0}
 {"line":189,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":189,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":189,"op":"hp","side":"near","hp":89}
@@ -250,6 +267,7 @@
 {"line":190,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":190,"op":"hp","side":"near","hp":77}
 {"line":191,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":191,"op":"pause","wait":"none","lead":0}
 {"line":191,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":191,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":191,"op":"hp","side":"far","hp":66}
@@ -262,6 +280,7 @@
 {"line":198,"op":"pause","wait":"short","lead":0}
 {"line":198,"op":"print","text":"It doesn't affect the opposing Gengar…"}
 {"line":200,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":200,"op":"pause","wait":"none","lead":0}
 {"line":200,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":200,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":200,"op":"hp","side":"near","hp":83}
@@ -275,6 +294,7 @@
 {"line":206,"op":"switchIn","side":"far","slot":0,"hp":42,"status":"none"}
 {"line":207,"op":"pause","wait":"short","lead":1}
 {"line":207,"op":"ability","side":"far","ability":45,"show":true}
+{"line":207,"op":"pause","wait":"none","lead":1}
 {"line":207,"op":"weather","weather":"sand"}
 {"line":207,"op":"printWait","wait":"none"}
 {"line":207,"op":"print","text":"A sandstorm kicked up!"}
@@ -290,6 +310,7 @@
 {"line":212,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":212,"op":"hp","side":"near","hp":59}
 {"line":213,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":213,"op":"pause","wait":"none","lead":0}
 {"line":213,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":213,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":213,"op":"hp","side":"near","hp":65}
@@ -312,6 +333,7 @@
 {"line":228,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":228,"op":"hp","side":"near","hp":34}
 {"line":229,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":229,"op":"pause","wait":"none","lead":0}
 {"line":229,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":229,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":229,"op":"hp","side":"near","hp":40}
@@ -319,6 +341,7 @@
 {"line":230,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":230,"op":"hp","side":"near","hp":10}
 {"line":231,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":231,"op":"pause","wait":"none","lead":0}
 {"line":231,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":231,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":231,"op":"hp","side":"far","hp":73}
@@ -336,6 +359,7 @@
 {"line":241,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":241,"op":"hp","side":"near","hp":89}
 {"line":242,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":242,"op":"pause","wait":"none","lead":0}
 {"line":242,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":242,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":242,"op":"hp","side":"far","hp":79}
@@ -362,6 +386,7 @@
 {"line":260,"op":"print","text":"Rain continues to fall."}
 {"line":260,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":261,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":261,"op":"pause","wait":"none","lead":0}
 {"line":261,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":261,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":261,"op":"hp","side":"near","hp":79}
@@ -388,6 +413,7 @@
 {"line":278,"op":"print","text":"Rain continues to fall."}
 {"line":278,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":279,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":279,"op":"pause","wait":"none","lead":0}
 {"line":279,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":279,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":279,"op":"hp","side":"far","hp":81}
@@ -397,6 +423,7 @@
 {"line":284,"op":"print","text":"Go! Gyarados!"}
 {"line":284,"op":"switchIn","side":"near","slot":3,"hp":10,"status":"tox"}
 {"line":285,"op":"ability","side":"near","ability":22,"show":true}
+{"line":285,"op":"pause","wait":"none","lead":2}
 {"line":286,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":286,"op":"print","text":"The opposing Blissey's Attack fell!"}
 {"line":285,"op":"ability","side":"near","ability":22,"show":false}
@@ -411,10 +438,12 @@
 {"line":294,"op":"weather","weather":"none"}
 {"line":294,"op":"print","text":"The rain stopped."}
 {"line":295,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":295,"op":"pause","wait":"none","lead":0}
 {"line":295,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":295,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":295,"op":"hp","side":"near","hp":94}
 {"line":296,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":296,"op":"pause","wait":"none","lead":0}
 {"line":296,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":296,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":296,"op":"hp","side":"far","hp":87}
@@ -429,6 +458,7 @@
 {"line":304,"op":"hp","side":"near","hp":69}
 {"line":303,"op":"print","text":"Blissey put in a substitute!"}
 {"line":306,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":306,"op":"pause","wait":"none","lead":0}
 {"line":306,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":306,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":306,"op":"hp","side":"near","hp":75}
@@ -446,6 +476,7 @@
 {"line":315,"op":"hp","side":"far","hp":47}
 {"line":315,"op":"print","text":"A critical hit!"}
 {"line":317,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":317,"op":"pause","wait":"none","lead":0}
 {"line":317,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":317,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":317,"op":"hp","side":"near","hp":81}
@@ -455,8 +486,10 @@
 {"line":322,"op":"print","text":"Go! Stantler!"}
 {"line":322,"op":"switchIn","side":"near","slot":0,"hp":80,"status":"none"}
 {"line":323,"op":"ability","side":"near","ability":22,"show":true}
+{"line":323,"op":"pause","wait":"none","lead":3}
 {"line":324,"op":"pause","wait":"short","lead":1}
 {"line":324,"op":"ability","side":"far","ability":29,"show":true}
+{"line":324,"op":"pause","wait":"none","lead":2}
 {"line":324,"op":"print","text":"The opposing Metagross's stats were not lowered!"}
 {"line":324,"op":"ability","side":"far","ability":29,"show":false}
 {"line":323,"op":"ability","side":"near","ability":22,"show":false}
@@ -479,6 +512,7 @@
 {"line":342,"op":"print","text":"Christos sent out Swampert!"}
 {"line":342,"op":"switchIn","side":"far","slot":3,"hp":79,"status":"none"}
 {"line":344,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":344,"op":"pause","wait":"none","lead":0}
 {"line":344,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":344,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":344,"op":"hp","side":"far","hp":85}
@@ -493,10 +527,12 @@
 {"line":352,"op":"hp","side":"near","hp":28}
 {"line":352,"op":"print","text":"It's super effective!"}
 {"line":354,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":354,"op":"pause","wait":"none","lead":0}
 {"line":354,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":354,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":354,"op":"hp","side":"near","hp":34}
 {"line":355,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":355,"op":"pause","wait":"none","lead":0}
 {"line":355,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":355,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":355,"op":"hp","side":"far","hp":91}
@@ -509,10 +545,12 @@
 {"line":363,"op":"anim","side":"far","anim":"protectedItself"}
 {"line":363,"op":"print","text":"The opposing Swampert protected itself!"}
 {"line":365,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":365,"op":"pause","wait":"none","lead":0}
 {"line":365,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":365,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":365,"op":"hp","side":"near","hp":40}
 {"line":366,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":366,"op":"pause","wait":"none","lead":0}
 {"line":366,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":366,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":366,"op":"hp","side":"far","hp":97}
@@ -535,6 +573,7 @@
 {"line":380,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":380,"op":"hp","side":"near","hp":69}
 {"line":382,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":382,"op":"pause","wait":"none","lead":0}
 {"line":382,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":382,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":382,"op":"hp","side":"near","hp":75}
@@ -549,10 +588,12 @@
 {"line":390,"op":"hp","side":"near","hp":50}
 {"line":389,"op":"print","text":"Blissey put in a substitute!"}
 {"line":392,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":392,"op":"pause","wait":"none","lead":0}
 {"line":392,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":392,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":392,"op":"hp","side":"near","hp":56}
 {"line":393,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":393,"op":"pause","wait":"none","lead":0}
 {"line":393,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":393,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":393,"op":"hp","side":"far","hp":100}
@@ -569,10 +610,12 @@
 {"line":401,"op":"print","text":"Blissey's substitute faded!"}
 {"line":401,"op":"volatile","side":"near","volatile":"substitute","on":false}
 {"line":403,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":403,"op":"pause","wait":"none","lead":0}
 {"line":403,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":403,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":403,"op":"hp","side":"near","hp":63}
 {"line":404,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":404,"op":"pause","wait":"none","lead":0}
 {"line":404,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":404,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":404,"op":"hp","side":"far","hp":86}
@@ -591,6 +634,7 @@
 {"line":416,"op":"print","text":"Go! Kingdra!"}
 {"line":416,"op":"switchIn","side":"near","slot":1,"hp":89,"status":"none"}
 {"line":418,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":418,"op":"pause","wait":"none","lead":0}
 {"line":418,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":418,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":418,"op":"hp","side":"far","hp":92}
@@ -606,6 +650,7 @@
 {"line":427,"op":"print","text":"Rain continues to fall."}
 {"line":427,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":428,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":428,"op":"pause","wait":"none","lead":0}
 {"line":428,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":428,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":428,"op":"hp","side":"far","hp":94}
@@ -621,6 +666,7 @@
 {"line":438,"op":"print","text":"Rain continues to fall."}
 {"line":438,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":439,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":439,"op":"pause","wait":"none","lead":0}
 {"line":439,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":439,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":439,"op":"hp","side":"far","hp":75}
@@ -636,6 +682,7 @@
 {"line":448,"op":"print","text":"Rain continues to fall."}
 {"line":448,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":449,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":449,"op":"pause","wait":"none","lead":0}
 {"line":449,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":449,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":449,"op":"hp","side":"far","hp":81}
@@ -651,6 +698,7 @@
 {"line":459,"op":"print","text":"Rain continues to fall."}
 {"line":459,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":460,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":460,"op":"pause","wait":"none","lead":0}
 {"line":460,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":460,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":460,"op":"hp","side":"far","hp":92}
@@ -666,6 +714,7 @@
 {"line":470,"op":"weather","weather":"none"}
 {"line":470,"op":"print","text":"The rain stopped."}
 {"line":471,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":471,"op":"pause","wait":"none","lead":0}
 {"line":471,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":471,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":471,"op":"hp","side":"far","hp":100}
@@ -679,6 +728,7 @@
 {"line":479,"op":"hp","side":"far","hp":99}
 {"line":479,"op":"print","text":"The opposing Blissey's HP was restored."}
 {"line":481,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":481,"op":"pause","wait":"none","lead":0}
 {"line":481,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":481,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":481,"op":"hp","side":"far","hp":100}
@@ -692,6 +742,7 @@
 {"line":489,"op":"hp","side":"far","hp":99}
 {"line":489,"op":"print","text":"The opposing Blissey's HP was restored."}
 {"line":491,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":491,"op":"pause","wait":"none","lead":0}
 {"line":491,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":491,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":491,"op":"hp","side":"far","hp":100}
@@ -705,6 +756,7 @@
 {"line":499,"op":"hp","side":"far","hp":98}
 {"line":499,"op":"print","text":"The opposing Blissey's HP was restored."}
 {"line":501,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":501,"op":"pause","wait":"none","lead":0}
 {"line":501,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":501,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":501,"op":"hp","side":"far","hp":100}
@@ -745,6 +797,7 @@
 {"line":536,"op":"hp","side":"far","hp":98}
 {"line":536,"op":"print","text":"The opposing Blissey's HP was restored."}
 {"line":538,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":538,"op":"pause","wait":"none","lead":0}
 {"line":538,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":538,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":538,"op":"hp","side":"far","hp":100}
@@ -758,6 +811,7 @@
 {"line":546,"op":"hp","side":"far","hp":98}
 {"line":546,"op":"print","text":"The opposing Blissey's HP was restored."}
 {"line":548,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":548,"op":"pause","wait":"none","lead":0}
 {"line":548,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":548,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":548,"op":"hp","side":"far","hp":100}
@@ -817,6 +871,7 @@
 {"line":602,"op":"pause","wait":"short","lead":0}
 {"line":602,"op":"print","text":"It doesn't affect Dugtrio…"}
 {"line":604,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":604,"op":"pause","wait":"none","lead":0}
 {"line":604,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":604,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":604,"op":"hp","side":"far","hp":90}
@@ -837,10 +892,12 @@
 {"line":618,"op":"print","text":"Go! Blissey!"}
 {"line":618,"op":"switchIn","side":"near","slot":2,"hp":63,"status":"none"}
 {"line":620,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":620,"op":"pause","wait":"none","lead":0}
 {"line":620,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":620,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":620,"op":"hp","side":"near","hp":69}
 {"line":621,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":621,"op":"pause","wait":"none","lead":0}
 {"line":621,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":621,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":621,"op":"hp","side":"far","hp":65}
@@ -854,6 +911,7 @@
 {"line":629,"op":"hp","side":"far","hp":100}
 {"line":629,"op":"print","text":"The opposing Blissey's HP was restored."}
 {"line":631,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":631,"op":"pause","wait":"none","lead":0}
 {"line":631,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":631,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":631,"op":"hp","side":"near","hp":75}
@@ -867,6 +925,7 @@
 {"line":640,"op":"pause","wait":"short","lead":0}
 {"line":640,"op":"print","text":"But it failed!"}
 {"line":642,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":642,"op":"pause","wait":"none","lead":0}
 {"line":642,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":642,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":642,"op":"hp","side":"near","hp":56}
@@ -882,6 +941,7 @@
 {"line":651,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":651,"op":"print","text":"The substitute took damage for Blissey!"}
 {"line":653,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":653,"op":"pause","wait":"none","lead":0}
 {"line":653,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":653,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":653,"op":"hp","side":"near","hp":62}
@@ -900,6 +960,7 @@
 {"line":662,"op":"print","text":"Blissey's substitute faded!"}
 {"line":662,"op":"volatile","side":"near","volatile":"substitute","on":false}
 {"line":664,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":664,"op":"pause","wait":"none","lead":0}
 {"line":664,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":664,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":664,"op":"hp","side":"near","hp":68}
@@ -914,10 +975,12 @@
 {"line":672,"op":"hp","side":"near","hp":44}
 {"line":671,"op":"print","text":"Blissey put in a substitute!"}
 {"line":674,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":674,"op":"pause","wait":"none","lead":0}
 {"line":674,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":674,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":674,"op":"hp","side":"near","hp":50}
 {"line":675,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":675,"op":"pause","wait":"none","lead":0}
 {"line":675,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":675,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":675,"op":"hp","side":"far","hp":98}
@@ -934,10 +997,12 @@
 {"line":683,"op":"print","text":"Blissey's substitute faded!"}
 {"line":683,"op":"volatile","side":"near","volatile":"substitute","on":false}
 {"line":685,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":685,"op":"pause","wait":"none","lead":0}
 {"line":685,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":685,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":685,"op":"hp","side":"near","hp":56}
 {"line":686,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":686,"op":"pause","wait":"none","lead":0}
 {"line":686,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":686,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":686,"op":"hp","side":"far","hp":68}
@@ -951,6 +1016,7 @@
 {"line":693,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":693,"op":"hp","side":"near","hp":17}
 {"line":695,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":695,"op":"pause","wait":"none","lead":0}
 {"line":695,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":695,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":695,"op":"hp","side":"far","hp":74}
@@ -965,6 +1031,7 @@
 {"line":705,"op":"print","text":"Rain continues to fall."}
 {"line":705,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":706,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":706,"op":"pause","wait":"none","lead":0}
 {"line":706,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":706,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":706,"op":"hp","side":"far","hp":80}
@@ -980,6 +1047,7 @@
 {"line":715,"op":"print","text":"Rain continues to fall."}
 {"line":715,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":716,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":716,"op":"pause","wait":"none","lead":0}
 {"line":716,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":716,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":716,"op":"hp","side":"far","hp":99}
@@ -996,6 +1064,7 @@
 {"line":726,"op":"print","text":"Rain continues to fall."}
 {"line":726,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":727,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":727,"op":"pause","wait":"none","lead":0}
 {"line":727,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":727,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":727,"op":"hp","side":"far","hp":82}
@@ -1009,6 +1078,7 @@
 {"line":736,"op":"print","text":"Rain continues to fall."}
 {"line":736,"op":"anim","side":"near","anim":"rainContinues"}
 {"line":737,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":737,"op":"pause","wait":"none","lead":0}
 {"line":737,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":737,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":737,"op":"hp","side":"far","hp":63}
@@ -1029,6 +1099,7 @@
 {"line":751,"op":"print","text":"Kingdra couldn't move because it's paralyzed!"}
 {"line":751,"op":"anim","side":"near","anim":"statusPrz"}
 {"line":753,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":753,"op":"pause","wait":"none","lead":0}
 {"line":753,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":753,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":753,"op":"hp","side":"far","hp":69}
@@ -1042,10 +1113,12 @@
 {"line":763,"op":"print","text":"Go! Blissey!"}
 {"line":763,"op":"switchIn","side":"near","slot":2,"hp":56,"status":"none"}
 {"line":765,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":765,"op":"pause","wait":"none","lead":0}
 {"line":765,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":765,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":765,"op":"hp","side":"near","hp":62}
 {"line":766,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":766,"op":"pause","wait":"none","lead":0}
 {"line":766,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":766,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":766,"op":"hp","side":"far","hp":75}
@@ -1060,10 +1133,12 @@
 {"line":774,"op":"hp","side":"near","hp":37}
 {"line":773,"op":"print","text":"Blissey put in a substitute!"}
 {"line":776,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":776,"op":"pause","wait":"none","lead":0}
 {"line":776,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":776,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":776,"op":"hp","side":"near","hp":43}
 {"line":777,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":777,"op":"pause","wait":"none","lead":0}
 {"line":777,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":777,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":777,"op":"hp","side":"far","hp":86}
@@ -1080,10 +1155,12 @@
 {"line":785,"op":"print","text":"Blissey's substitute faded!"}
 {"line":785,"op":"volatile","side":"near","volatile":"substitute","on":false}
 {"line":787,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":787,"op":"pause","wait":"none","lead":0}
 {"line":787,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":787,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":787,"op":"hp","side":"near","hp":49}
 {"line":788,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":788,"op":"pause","wait":"none","lead":0}
 {"line":788,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":788,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":788,"op":"hp","side":"far","hp":72}
@@ -1102,10 +1179,12 @@
 {"line":798,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":798,"op":"hp","side":"near","hp":12}
 {"line":800,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":800,"op":"pause","wait":"none","lead":0}
 {"line":800,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":800,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":800,"op":"hp","side":"near","hp":18}
 {"line":801,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":801,"op":"pause","wait":"none","lead":0}
 {"line":801,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":801,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":801,"op":"hp","side":"far","hp":60}

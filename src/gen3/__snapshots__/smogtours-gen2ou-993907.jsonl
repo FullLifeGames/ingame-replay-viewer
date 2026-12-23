@@ -1,4 +1,4 @@
-{"length":19371,"crc32":"b854cb90","background":"sidney","trainers":{"near":{"name":"dark premonitions","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"tylerkehne","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":243,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Raikou"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":91,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Cloyster"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"}],"far":[{"species":103,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Exeggutor"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":205,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Forretress"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"}]}}
+{"length":19891,"crc32":"05d9b8a7","background":"sidney","trainers":{"near":{"name":"dark premonitions","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"tylerkehne","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":243,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Raikou"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":91,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Cloyster"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"}],"far":[{"species":103,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Exeggutor"},{"species":143,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Snorlax"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"},{"species":94,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":205,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Forretress"},{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"}]}}
 {"line":20,"op":"intro"}
 {"line":20,"op":"print","text":"You are challenged by tylerkehne!"}
 {"line":22,"op":"print","text":"tylerkehne sent out Exeggutor!"}
@@ -25,10 +25,12 @@
 {"line":38,"op":"hp","side":"far","hp":97}
 {"line":38,"op":"print","text":"The opposing Snorlax was damaged by the recoil!"}
 {"line":40,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":40,"op":"pause","wait":"none","lead":0}
 {"line":40,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":40,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":40,"op":"hp","side":"near","hp":84}
 {"line":41,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":41,"op":"pause","wait":"none","lead":0}
 {"line":41,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":41,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":41,"op":"hp","side":"far","hp":100}
@@ -62,6 +64,7 @@
 {"line":64,"op":"print","text":"Raikou fell asleep!"}
 {"line":64,"op":"status","side":"near","slot":0,"status":"slp"}
 {"line":66,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":66,"op":"pause","wait":"none","lead":0}
 {"line":66,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":66,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":66,"op":"hp","side":"far","hp":68}
@@ -80,10 +83,12 @@
 {"line":77,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":77,"op":"hp","side":"near","hp":69}
 {"line":79,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":79,"op":"pause","wait":"none","lead":0}
 {"line":79,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":79,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":79,"op":"hp","side":"near","hp":75}
 {"line":80,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":80,"op":"pause","wait":"none","lead":0}
 {"line":80,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":80,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":80,"op":"hp","side":"far","hp":34}
@@ -107,6 +112,7 @@
 {"line":95,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":95,"op":"hp","side":"near","hp":81}
 {"line":97,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":97,"op":"pause","wait":"none","lead":0}
 {"line":97,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":97,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":97,"op":"hp","side":"near","hp":87}
@@ -119,10 +125,12 @@
 {"line":103,"op":"move","user":"near","target":"far","move":191,"animTurn":0}
 {"line":104,"op":"print","text":"Spikes were scattered on the ground all around the opposing side!"}
 {"line":106,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":106,"op":"pause","wait":"none","lead":0}
 {"line":106,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":106,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":106,"op":"hp","side":"near","hp":93}
 {"line":107,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":107,"op":"pause","wait":"none","lead":0}
 {"line":107,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":107,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":107,"op":"hp","side":"far","hp":40}
@@ -139,10 +147,12 @@
 {"line":116,"op":"hp","side":"far","hp":62}
 {"line":116,"op":"print","text":"Tyranitar had its energy drained!"}
 {"line":118,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":118,"op":"pause","wait":"none","lead":0}
 {"line":118,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":118,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":118,"op":"hp","side":"near","hp":65}
 {"line":119,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":119,"op":"pause","wait":"none","lead":0}
 {"line":119,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":119,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":119,"op":"hp","side":"far","hp":68}
@@ -160,10 +170,12 @@
 {"line":130,"op":"hp","side":"far","hp":25}
 {"line":130,"op":"print","text":"Tyranitar had its energy drained!"}
 {"line":132,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":132,"op":"pause","wait":"none","lead":0}
 {"line":132,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":132,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":132,"op":"hp","side":"near","hp":27}
 {"line":133,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":133,"op":"pause","wait":"none","lead":0}
 {"line":133,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":133,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":133,"op":"hp","side":"far","hp":31}
@@ -181,10 +193,12 @@
 {"line":146,"op":"hp","side":"far","hp":88}
 {"line":146,"op":"print","text":"The opposing Snorlax was hurt by the spikes!"}
 {"line":148,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":148,"op":"pause","wait":"none","lead":0}
 {"line":148,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":148,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":148,"op":"hp","side":"near","hp":34}
 {"line":149,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":149,"op":"pause","wait":"none","lead":0}
 {"line":149,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":149,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":149,"op":"hp","side":"far","hp":94}
@@ -200,10 +214,12 @@
 {"line":158,"op":"hp","side":"far","hp":89}
 {"line":158,"op":"print","text":"The opposing Snorlax was damaged by the recoil!"}
 {"line":160,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":160,"op":"pause","wait":"none","lead":0}
 {"line":160,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":160,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":160,"op":"hp","side":"near","hp":66}
 {"line":161,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":161,"op":"pause","wait":"none","lead":0}
 {"line":161,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":161,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":161,"op":"hp","side":"far","hp":96}
@@ -218,10 +234,12 @@
 {"line":170,"op":"pause","wait":"short","lead":0}
 {"line":170,"op":"print","text":"It doesn't affect the opposing Gengar…"}
 {"line":172,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":172,"op":"pause","wait":"none","lead":0}
 {"line":172,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":172,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":172,"op":"hp","side":"far","hp":94}
 {"line":173,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":173,"op":"pause","wait":"none","lead":0}
 {"line":173,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":173,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":173,"op":"hp","side":"near","hp":71}
@@ -237,10 +255,12 @@
 {"line":180,"op":"print","text":"Go! Raikou!"}
 {"line":180,"op":"switchIn","side":"near","slot":0,"hp":75,"status":"slp"}
 {"line":182,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":182,"op":"pause","wait":"none","lead":0}
 {"line":182,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":182,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":182,"op":"hp","side":"near","hp":81}
 {"line":183,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":183,"op":"pause","wait":"none","lead":0}
 {"line":183,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":183,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":183,"op":"hp","side":"far","hp":89}
@@ -256,10 +276,12 @@
 {"line":191,"op":"hp","side":"far","hp":85}
 {"line":191,"op":"print","text":"The opposing Snorlax was damaged by the recoil!"}
 {"line":193,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":193,"op":"pause","wait":"none","lead":0}
 {"line":193,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":193,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":193,"op":"hp","side":"near","hp":46}
 {"line":194,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":194,"op":"pause","wait":"none","lead":0}
 {"line":194,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":194,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":194,"op":"hp","side":"far","hp":91}
@@ -283,6 +305,7 @@
 {"line":209,"op":"hp","side":"near","hp":59}
 {"line":209,"op":"print","text":"It's not very effective…"}
 {"line":211,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":211,"op":"pause","wait":"none","lead":0}
 {"line":211,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":211,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":211,"op":"hp","side":"near","hp":65}
@@ -303,6 +326,7 @@
 {"line":222,"op":"status","side":"near","slot":0,"status":"slp"}
 {"line":223,"op":"hp","side":"near","hp":100}
 {"line":225,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":225,"op":"pause","wait":"none","lead":0}
 {"line":225,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":225,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":225,"op":"hp","side":"far","hp":84}
@@ -316,10 +340,12 @@
 {"line":232,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":232,"op":"hp","side":"near","hp":26}
 {"line":234,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":234,"op":"pause","wait":"none","lead":0}
 {"line":234,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":234,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":234,"op":"hp","side":"near","hp":32}
 {"line":235,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":235,"op":"pause","wait":"none","lead":0}
 {"line":235,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":235,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":235,"op":"hp","side":"far","hp":91}
@@ -335,10 +361,12 @@
 {"line":243,"op":"hp","side":"far","hp":82}
 {"line":243,"op":"print","text":"The opposing Gengar was hurt by the spikes!"}
 {"line":245,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":245,"op":"pause","wait":"none","lead":0}
 {"line":245,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":245,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":245,"op":"hp","side":"far","hp":88}
 {"line":246,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":246,"op":"pause","wait":"none","lead":0}
 {"line":246,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":246,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":246,"op":"hp","side":"near","hp":90}
@@ -352,10 +380,12 @@
 {"line":254,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":254,"op":"hp","side":"near","hp":81}
 {"line":256,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":256,"op":"pause","wait":"none","lead":0}
 {"line":256,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":256,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":256,"op":"hp","side":"near","hp":87}
 {"line":257,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":257,"op":"pause","wait":"none","lead":0}
 {"line":257,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":257,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":257,"op":"hp","side":"far","hp":94}
@@ -371,10 +401,12 @@
 {"line":264,"op":"hp","side":"far","hp":78}
 {"line":264,"op":"print","text":"The opposing Snorlax was hurt by the spikes!"}
 {"line":266,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":266,"op":"pause","wait":"none","lead":0}
 {"line":266,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":266,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":266,"op":"hp","side":"near","hp":96}
 {"line":267,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":267,"op":"pause","wait":"none","lead":0}
 {"line":267,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":267,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":267,"op":"hp","side":"far","hp":84}
@@ -387,6 +419,7 @@
 {"line":273,"op":"move","user":"near","target":"near","move":115,"animTurn":0}
 {"line":274,"op":"print","text":"Reflect made your side stronger against physical moves!"}
 {"line":276,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":276,"op":"pause","wait":"none","lead":0}
 {"line":276,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":276,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":276,"op":"hp","side":"near","hp":100}
@@ -399,6 +432,7 @@
 {"line":283,"op":"pause","wait":"short","lead":0}
 {"line":283,"op":"print","text":"Raikou avoided the attack!"}
 {"line":285,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":285,"op":"pause","wait":"none","lead":0}
 {"line":285,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":285,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":285,"op":"hp","side":"near","hp":93}
@@ -418,6 +452,7 @@
 {"line":297,"op":"hp","side":"near","hp":78}
 {"line":297,"op":"print","text":"It's not very effective…"}
 {"line":299,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":299,"op":"pause","wait":"none","lead":0}
 {"line":299,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":299,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":299,"op":"hp","side":"near","hp":84}
@@ -450,6 +485,7 @@
 {"line":321,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":321,"op":"hp","side":"far","hp":61}
 {"line":323,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":323,"op":"pause","wait":"none","lead":0}
 {"line":323,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":323,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":323,"op":"hp","side":"far","hp":67}
@@ -463,6 +499,7 @@
 {"line":331,"op":"pause","wait":"short","lead":0}
 {"line":331,"op":"print","text":"It doesn't affect Zapdos…"}
 {"line":333,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":333,"op":"pause","wait":"none","lead":0}
 {"line":333,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":333,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":333,"op":"hp","side":"far","hp":73}
@@ -497,6 +534,7 @@
 {"line":359,"op":"pause","wait":"short","lead":0}
 {"line":359,"op":"print","text":"The opposing Snorlax avoided the attack!"}
 {"line":361,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":361,"op":"pause","wait":"none","lead":0}
 {"line":361,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":361,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":361,"op":"hp","side":"far","hp":67}
@@ -544,6 +582,7 @@
 {"line":399,"op":"hp","side":"near","hp":79}
 {"line":399,"op":"print","text":"It's not very effective…"}
 {"line":401,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":401,"op":"pause","wait":"none","lead":0}
 {"line":401,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":401,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":401,"op":"hp","side":"near","hp":85}
@@ -558,10 +597,12 @@
 {"line":409,"op":"pause","wait":"short","lead":0}
 {"line":409,"op":"print","text":"The opposing Snorlax avoided the attack!"}
 {"line":411,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":411,"op":"pause","wait":"none","lead":0}
 {"line":411,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":411,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":411,"op":"hp","side":"near","hp":91}
 {"line":412,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":412,"op":"pause","wait":"none","lead":0}
 {"line":412,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":412,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":412,"op":"hp","side":"far","hp":94}
@@ -573,10 +614,12 @@
 {"line":419,"op":"print","text":"The opposing Snorlax is fast asleep."}
 {"line":419,"op":"anim","side":"far","anim":"statusSlp"}
 {"line":421,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":421,"op":"pause","wait":"none","lead":0}
 {"line":421,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":421,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":421,"op":"hp","side":"near","hp":97}
 {"line":422,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":422,"op":"pause","wait":"none","lead":0}
 {"line":422,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":422,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":422,"op":"hp","side":"far","hp":72}
@@ -591,6 +634,7 @@
 {"line":430,"op":"pause","wait":"short","lead":0}
 {"line":430,"op":"print","text":"It doesn't affect Zapdos…"}
 {"line":432,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":432,"op":"pause","wait":"none","lead":0}
 {"line":432,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":432,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":432,"op":"hp","side":"far","hp":78}
@@ -615,10 +659,12 @@
 {"line":448,"op":"hp","side":"far","hp":66}
 {"line":448,"op":"print","text":"The opposing Snorlax was hurt by the spikes!"}
 {"line":450,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":450,"op":"pause","wait":"none","lead":0}
 {"line":450,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":450,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":450,"op":"hp","side":"near","hp":100}
 {"line":451,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":451,"op":"pause","wait":"none","lead":0}
 {"line":451,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":451,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":451,"op":"hp","side":"far","hp":72}
@@ -634,10 +680,12 @@
 {"line":459,"op":"hp","side":"far","hp":67}
 {"line":459,"op":"print","text":"The opposing Snorlax was damaged by the recoil!"}
 {"line":461,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":461,"op":"pause","wait":"none","lead":0}
 {"line":461,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":461,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":461,"op":"hp","side":"far","hp":74}
 {"line":462,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":462,"op":"pause","wait":"none","lead":0}
 {"line":462,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":462,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":462,"op":"hp","side":"near","hp":89}
@@ -654,10 +702,12 @@
 {"line":471,"op":"stat","side":"near","stat":"atk","stages":6,"arrows":"one"}
 {"line":471,"op":"print","text":"Snorlax cut its own HP and maximized its Attack!"}
 {"line":473,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":473,"op":"pause","wait":"none","lead":0}
 {"line":473,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":473,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":473,"op":"hp","side":"far","hp":94}
 {"line":474,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":474,"op":"pause","wait":"none","lead":0}
 {"line":474,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":474,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":474,"op":"hp","side":"near","hp":46}
@@ -675,10 +725,12 @@
 {"line":484,"op":"anim","side":"near","anim":"statusPsn"}
 {"line":484,"op":"hp","side":"near","hp":40}
 {"line":486,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":486,"op":"pause","wait":"none","lead":0}
 {"line":486,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":486,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":486,"op":"hp","side":"far","hp":45}
 {"line":487,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":487,"op":"pause","wait":"none","lead":0}
 {"line":487,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":487,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":487,"op":"hp","side":"near","hp":46}
@@ -711,6 +763,7 @@
 {"line":513,"op":"pause","wait":"short","lead":0}
 {"line":513,"op":"print","text":"The opposing Snorlax avoided the attack!"}
 {"line":515,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":515,"op":"pause","wait":"none","lead":0}
 {"line":515,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":515,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":515,"op":"hp","side":"far","hp":67}
@@ -726,10 +779,12 @@
 {"line":524,"op":"hp","side":"far","hp":28}
 {"line":524,"op":"print","text":"The opposing Snorlax was damaged by the recoil!"}
 {"line":526,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":526,"op":"pause","wait":"none","lead":0}
 {"line":526,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":526,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":526,"op":"hp","side":"near","hp":57}
 {"line":527,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":527,"op":"pause","wait":"none","lead":0}
 {"line":527,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":527,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":527,"op":"hp","side":"far","hp":34}
@@ -763,10 +818,12 @@
 {"line":553,"op":"print","text":"Go! Raikou!"}
 {"line":553,"op":"switchIn","side":"near","slot":0,"hp":57,"status":"none"}
 {"line":555,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":555,"op":"pause","wait":"none","lead":0}
 {"line":555,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":555,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":555,"op":"hp","side":"near","hp":63}
 {"line":556,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":556,"op":"pause","wait":"none","lead":0}
 {"line":556,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":556,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":556,"op":"hp","side":"far","hp":94}
@@ -783,6 +840,7 @@
 {"line":565,"op":"pause","wait":"short","lead":0}
 {"line":565,"op":"print","text":"It doesn't affect Gengar…"}
 {"line":567,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":567,"op":"pause","wait":"none","lead":0}
 {"line":567,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":567,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":567,"op":"hp","side":"far","hp":99}
@@ -798,6 +856,7 @@
 {"line":577,"op":"pause","wait":"short","lead":0}
 {"line":577,"op":"print","text":"It doesn't affect Gengar…"}
 {"line":579,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":579,"op":"pause","wait":"none","lead":0}
 {"line":579,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":579,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":579,"op":"hp","side":"far","hp":100}
@@ -815,6 +874,7 @@
 {"line":593,"op":"print","text":"Gengar's perish count fell to 3!"}
 {"line":594,"op":"print","text":"The opposing Snorlax's perish count fell to 3!"}
 {"line":595,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":595,"op":"pause","wait":"none","lead":0}
 {"line":595,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":595,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":595,"op":"hp","side":"near","hp":68}
@@ -830,6 +890,7 @@
 {"line":606,"op":"print","text":"Gengar's perish count fell to 2!"}
 {"line":607,"op":"print","text":"The opposing Snorlax's perish count fell to 2!"}
 {"line":608,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":608,"op":"pause","wait":"none","lead":0}
 {"line":608,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":608,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":608,"op":"hp","side":"near","hp":74}
@@ -846,10 +907,12 @@
 {"line":619,"op":"print","text":"Gengar's perish count fell to 1!"}
 {"line":620,"op":"print","text":"The opposing Snorlax's perish count fell to 1!"}
 {"line":621,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":621,"op":"pause","wait":"none","lead":0}
 {"line":621,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":621,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":621,"op":"hp","side":"near","hp":10}
 {"line":622,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":622,"op":"pause","wait":"none","lead":0}
 {"line":622,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":622,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":622,"op":"hp","side":"far","hp":92}
@@ -867,6 +930,7 @@
 {"line":632,"op":"print","text":"The opposing Snorlax's perish count fell to 0!"}
 {"line":632,"op":"hp","side":"far","hp":0}
 {"line":633,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":633,"op":"pause","wait":"none","lead":0}
 {"line":633,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":633,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":633,"op":"hp","side":"near","hp":63}
@@ -885,10 +949,12 @@
 {"line":646,"op":"print","text":"Zapdos is fast asleep."}
 {"line":646,"op":"anim","side":"near","anim":"statusSlp"}
 {"line":648,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":648,"op":"pause","wait":"none","lead":0}
 {"line":648,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":648,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":648,"op":"hp","side":"far","hp":87}
 {"line":649,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":649,"op":"pause","wait":"none","lead":0}
 {"line":649,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":649,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":649,"op":"hp","side":"near","hp":69}
@@ -902,10 +968,12 @@
 {"line":656,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":656,"op":"hp","side":"near","hp":45}
 {"line":658,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":658,"op":"pause","wait":"none","lead":0}
 {"line":658,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":658,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":658,"op":"hp","side":"near","hp":51}
 {"line":659,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":659,"op":"pause","wait":"none","lead":0}
 {"line":659,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":659,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":659,"op":"hp","side":"far","hp":93}
@@ -922,6 +990,7 @@
 {"line":668,"op":"status","side":"near","slot":0,"status":"slp"}
 {"line":669,"op":"hp","side":"near","hp":100}
 {"line":671,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":671,"op":"pause","wait":"none","lead":0}
 {"line":671,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":671,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":671,"op":"hp","side":"far","hp":38}
@@ -934,10 +1003,12 @@
 {"line":677,"op":"move","user":"far","target":"near","move":191,"animTurn":0}
 {"line":678,"op":"print","text":"Spikes were scattered on the ground all around your side!"}
 {"line":680,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":680,"op":"pause","wait":"none","lead":0}
 {"line":680,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":680,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":680,"op":"hp","side":"near","hp":16}
 {"line":681,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":681,"op":"pause","wait":"none","lead":0}
 {"line":681,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":681,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":681,"op":"hp","side":"far","hp":45}
@@ -953,10 +1024,12 @@
 {"line":690,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":690,"op":"hp","side":"far","hp":65}
 {"line":692,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":692,"op":"pause","wait":"none","lead":0}
 {"line":692,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":692,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":692,"op":"hp","side":"near","hp":22}
 {"line":693,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":693,"op":"pause","wait":"none","lead":0}
 {"line":693,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":693,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":693,"op":"hp","side":"far","hp":71}
@@ -977,10 +1050,12 @@
 {"line":707,"op":"hp","side":"near","hp":20}
 {"line":707,"op":"print","text":"Cloyster was hurt by the spikes!"}
 {"line":709,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":709,"op":"pause","wait":"none","lead":0}
 {"line":709,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":709,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":709,"op":"hp","side":"near","hp":26}
 {"line":710,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":710,"op":"pause","wait":"none","lead":0}
 {"line":710,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":710,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":710,"op":"hp","side":"far","hp":57}
@@ -994,10 +1069,12 @@
 {"line":717,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":717,"op":"hp","side":"far","hp":73}
 {"line":719,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":719,"op":"pause","wait":"none","lead":0}
 {"line":719,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":719,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":719,"op":"hp","side":"far","hp":79}
 {"line":720,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":720,"op":"pause","wait":"none","lead":0}
 {"line":720,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":720,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":720,"op":"hp","side":"near","hp":32}
@@ -1015,10 +1092,12 @@
 {"line":728,"op":"hp","side":"near","hp":88}
 {"line":728,"op":"print","text":"Raikou was hurt by the spikes!"}
 {"line":730,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":730,"op":"pause","wait":"none","lead":0}
 {"line":730,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":730,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":730,"op":"hp","side":"near","hp":94}
 {"line":731,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":731,"op":"pause","wait":"none","lead":0}
 {"line":731,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":731,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":731,"op":"hp","side":"far","hp":38}
@@ -1036,10 +1115,12 @@
 {"line":740,"op":"print","text":"It's not very effective…"}
 {"line":741,"op":"print","text":"The opposing Forretress blew away Spikes!"}
 {"line":743,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":743,"op":"pause","wait":"none","lead":0}
 {"line":743,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":743,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":743,"op":"hp","side":"near","hp":26}
 {"line":744,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":744,"op":"pause","wait":"none","lead":0}
 {"line":744,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":744,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":744,"op":"hp","side":"far","hp":45}
@@ -1053,10 +1134,12 @@
 {"line":754,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":754,"op":"hp","side":"far","hp":59}
 {"line":756,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":756,"op":"pause","wait":"none","lead":0}
 {"line":756,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":756,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":756,"op":"hp","side":"far","hp":65}
 {"line":757,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":757,"op":"pause","wait":"none","lead":0}
 {"line":757,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":757,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":757,"op":"hp","side":"near","hp":32}
@@ -1073,10 +1156,12 @@
 {"line":770,"op":"hp","side":"near","hp":82}
 {"line":770,"op":"print","text":"Raikou was hurt by the spikes!"}
 {"line":772,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":772,"op":"pause","wait":"none","lead":0}
 {"line":772,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":772,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":772,"op":"hp","side":"near","hp":88}
 {"line":773,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":773,"op":"pause","wait":"none","lead":0}
 {"line":773,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":773,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":773,"op":"hp","side":"far","hp":71}
@@ -1098,10 +1183,12 @@
 {"line":786,"op":"print","text":"tylerkehne sent out Tyranitar!"}
 {"line":786,"op":"switchIn","side":"far","slot":5,"hp":57,"status":"none"}
 {"line":788,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":788,"op":"pause","wait":"none","lead":0}
 {"line":788,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":788,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":788,"op":"hp","side":"near","hp":94}
 {"line":789,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":789,"op":"pause","wait":"none","lead":0}
 {"line":789,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":789,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":789,"op":"hp","side":"far","hp":63}
@@ -1114,10 +1201,12 @@
 {"line":796,"op":"pause","wait":"short","lead":0}
 {"line":796,"op":"print","text":"It doesn't affect Zapdos…"}
 {"line":798,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":798,"op":"pause","wait":"none","lead":0}
 {"line":798,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":798,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":798,"op":"hp","side":"near","hp":75}
 {"line":799,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":799,"op":"pause","wait":"none","lead":0}
 {"line":799,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":799,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":799,"op":"hp","side":"far","hp":69}
@@ -1133,10 +1222,12 @@
 {"line":809,"op":"hp","side":"near","hp":41}
 {"line":809,"op":"print","text":"It's super effective!"}
 {"line":811,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":811,"op":"pause","wait":"none","lead":0}
 {"line":811,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":811,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":811,"op":"hp","side":"near","hp":47}
 {"line":812,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":812,"op":"pause","wait":"none","lead":0}
 {"line":812,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":812,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":812,"op":"hp","side":"far","hp":75}
@@ -1150,10 +1241,12 @@
 {"line":819,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":819,"op":"hp","side":"far","hp":41}
 {"line":821,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":821,"op":"pause","wait":"none","lead":0}
 {"line":821,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":821,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":821,"op":"hp","side":"near","hp":53}
 {"line":822,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":822,"op":"pause","wait":"none","lead":0}
 {"line":822,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":822,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":822,"op":"hp","side":"far","hp":47}
@@ -1169,10 +1262,12 @@
 {"line":830,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":830,"op":"hp","side":"near","hp":64}
 {"line":832,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":832,"op":"pause","wait":"none","lead":0}
 {"line":832,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":832,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":832,"op":"hp","side":"near","hp":70}
 {"line":833,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":833,"op":"pause","wait":"none","lead":0}
 {"line":833,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":833,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":833,"op":"hp","side":"far","hp":53}
@@ -1191,10 +1286,12 @@
 {"line":845,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":845,"op":"hp","side":"near","hp":83}
 {"line":847,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":847,"op":"pause","wait":"none","lead":0}
 {"line":847,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":847,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":847,"op":"hp","side":"near","hp":89}
 {"line":848,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":848,"op":"pause","wait":"none","lead":0}
 {"line":848,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":848,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":848,"op":"hp","side":"far","hp":59}
@@ -1212,10 +1309,12 @@
 {"line":857,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":857,"op":"hp","side":"far","hp":59}
 {"line":859,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":859,"op":"pause","wait":"none","lead":0}
 {"line":859,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":859,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":859,"op":"hp","side":"near","hp":95}
 {"line":860,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":860,"op":"pause","wait":"none","lead":0}
 {"line":860,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":860,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":860,"op":"hp","side":"far","hp":65}
@@ -1236,10 +1335,12 @@
 {"line":873,"op":"hp","side":"near","hp":44}
 {"line":873,"op":"print","text":"It's super effective!"}
 {"line":875,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":875,"op":"pause","wait":"none","lead":0}
 {"line":875,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":875,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":875,"op":"hp","side":"near","hp":50}
 {"line":876,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":876,"op":"pause","wait":"none","lead":0}
 {"line":876,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":876,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":876,"op":"hp","side":"far","hp":71}
@@ -1262,10 +1363,12 @@
 {"line":889,"op":"print","text":"Go! Zapdos!"}
 {"line":889,"op":"switchIn","side":"near","slot":1,"hp":53,"status":"none"}
 {"line":891,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":891,"op":"pause","wait":"none","lead":0}
 {"line":891,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":891,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":891,"op":"hp","side":"near","hp":59}
 {"line":892,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":892,"op":"pause","wait":"none","lead":0}
 {"line":892,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":892,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":892,"op":"hp","side":"far","hp":78}
@@ -1286,10 +1389,12 @@
 {"line":908,"op":"hp","side":"near","hp":20}
 {"line":908,"op":"print","text":"Cloyster was hurt by the spikes!"}
 {"line":910,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":910,"op":"pause","wait":"none","lead":0}
 {"line":910,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":910,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":910,"op":"hp","side":"near","hp":26}
 {"line":911,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":911,"op":"pause","wait":"none","lead":0}
 {"line":911,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":911,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":911,"op":"hp","side":"far","hp":84}
@@ -1305,10 +1410,12 @@
 {"line":920,"op":"print","text":"tylerkehne sent out Zapdos!"}
 {"line":920,"op":"switchIn","side":"far","slot":2,"hp":59,"status":"none"}
 {"line":922,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":922,"op":"pause","wait":"none","lead":0}
 {"line":922,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":922,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":922,"op":"hp","side":"near","hp":44}
 {"line":923,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":923,"op":"pause","wait":"none","lead":0}
 {"line":923,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":923,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":923,"op":"hp","side":"far","hp":65}
@@ -1328,10 +1435,12 @@
 {"line":936,"op":"hp","side":"near","hp":21}
 {"line":936,"op":"print","text":"It's not very effective…"}
 {"line":938,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":938,"op":"pause","wait":"none","lead":0}
 {"line":938,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":938,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":938,"op":"hp","side":"near","hp":27}
 {"line":939,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":939,"op":"pause","wait":"none","lead":0}
 {"line":939,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":939,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":939,"op":"hp","side":"far","hp":39}
@@ -1350,10 +1459,12 @@
 {"line":950,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":950,"op":"hp","side":"near","hp":82}
 {"line":952,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":952,"op":"pause","wait":"none","lead":0}
 {"line":952,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":952,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":952,"op":"hp","side":"near","hp":88}
 {"line":953,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":953,"op":"pause","wait":"none","lead":0}
 {"line":953,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":953,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":953,"op":"hp","side":"far","hp":45}
@@ -1371,10 +1482,12 @@
 {"line":963,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":963,"op":"hp","side":"near","hp":72}
 {"line":965,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":965,"op":"pause","wait":"none","lead":0}
 {"line":965,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":965,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":965,"op":"hp","side":"near","hp":78}
 {"line":966,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":966,"op":"pause","wait":"none","lead":0}
 {"line":966,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":966,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":966,"op":"hp","side":"far","hp":9}
@@ -1388,6 +1501,7 @@
 {"line":975,"op":"status","side":"far","slot":2,"status":"slp"}
 {"line":976,"op":"hp","side":"far","hp":100}
 {"line":978,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":978,"op":"pause","wait":"none","lead":0}
 {"line":978,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":978,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":978,"op":"hp","side":"near","hp":84}
@@ -1408,10 +1522,12 @@
 {"line":991,"op":"pause","wait":"short","lead":0}
 {"line":991,"op":"print","text":"Raikou avoided the attack!"}
 {"line":993,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":993,"op":"pause","wait":"none","lead":0}
 {"line":993,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":993,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":993,"op":"hp","side":"near","hp":90}
 {"line":994,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":994,"op":"pause","wait":"none","lead":0}
 {"line":994,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":994,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":994,"op":"hp","side":"far","hp":38}
@@ -1425,10 +1541,12 @@
 {"line":1006,"op":"print","text":"tylerkehne sent out Tyranitar!"}
 {"line":1006,"op":"switchIn","side":"far","slot":5,"hp":84,"status":"none"}
 {"line":1008,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":1008,"op":"pause","wait":"none","lead":0}
 {"line":1008,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1008,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1008,"op":"hp","side":"near","hp":96}
 {"line":1009,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":1009,"op":"pause","wait":"none","lead":0}
 {"line":1009,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1009,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1009,"op":"hp","side":"far","hp":90}
@@ -1443,10 +1561,12 @@
 {"line":1018,"op":"hp","side":"near","hp":31}
 {"line":1018,"op":"print","text":"It's super effective!"}
 {"line":1020,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":1020,"op":"pause","wait":"none","lead":0}
 {"line":1020,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1020,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1020,"op":"hp","side":"near","hp":37}
 {"line":1021,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":1021,"op":"pause","wait":"none","lead":0}
 {"line":1021,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1021,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1021,"op":"hp","side":"far","hp":60}
@@ -1462,10 +1582,12 @@
 {"line":1031,"op":"hp","side":"near","hp":41}
 {"line":1031,"op":"print","text":"It's super effective!"}
 {"line":1033,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":1033,"op":"pause","wait":"none","lead":0}
 {"line":1033,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1033,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1033,"op":"hp","side":"near","hp":47}
 {"line":1034,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":1034,"op":"pause","wait":"none","lead":0}
 {"line":1034,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1034,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1034,"op":"hp","side":"far","hp":66}
@@ -1485,10 +1607,12 @@
 {"line":1046,"op":"hp","side":"near","hp":38}
 {"line":1046,"op":"print","text":"It's super effective!"}
 {"line":1048,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":1048,"op":"pause","wait":"none","lead":0}
 {"line":1048,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1048,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1048,"op":"hp","side":"near","hp":44}
 {"line":1049,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":1049,"op":"pause","wait":"none","lead":0}
 {"line":1049,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1049,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1049,"op":"hp","side":"far","hp":72}
@@ -1508,10 +1632,12 @@
 {"line":1061,"op":"hp","side":"near","hp":39}
 {"line":1061,"op":"print","text":"It's super effective!"}
 {"line":1063,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":1063,"op":"pause","wait":"none","lead":0}
 {"line":1063,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1063,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1063,"op":"hp","side":"near","hp":45}
 {"line":1064,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":1064,"op":"pause","wait":"none","lead":0}
 {"line":1064,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1064,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1064,"op":"hp","side":"far","hp":78}
@@ -1536,10 +1662,12 @@
 {"line":1080,"op":"hp","side":"near","hp":13}
 {"line":1080,"op":"print","text":"Cloyster was hurt by the spikes!"}
 {"line":1082,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":1082,"op":"pause","wait":"none","lead":0}
 {"line":1082,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1082,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1082,"op":"hp","side":"near","hp":19}
 {"line":1083,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":1083,"op":"pause","wait":"none","lead":0}
 {"line":1083,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1083,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1083,"op":"hp","side":"far","hp":48}
@@ -1554,10 +1682,12 @@
 {"line":1094,"op":"print","text":"tylerkehne sent out Gengar!"}
 {"line":1094,"op":"switchIn","side":"far","slot":3,"hp":71,"status":"none"}
 {"line":1096,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":1096,"op":"pause","wait":"none","lead":0}
 {"line":1096,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":1096,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":1096,"op":"hp","side":"far","hp":77}
 {"line":1097,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":1097,"op":"pause","wait":"none","lead":0}
 {"line":1097,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":1097,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":1097,"op":"hp","side":"near","hp":25}

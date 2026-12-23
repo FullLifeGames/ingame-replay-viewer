@@ -29,6 +29,7 @@ import { negativeStatReset, statChange, statLimit, statReset } from './stats'
 import { cant, cureStatus, cureTeam, status } from './status'
 import { faint, replace, switchIn } from './switches'
 import { zBroken, zEffectAhead, zPower } from './zmoves'
+import { popUpTails } from './pop-up-tail'
 import { playWaiting } from './spread'
 import { setTerrainFirst } from './terrain'
 import { orderSpreads } from './spread-order'
@@ -126,5 +127,5 @@ export function translate(battle: BattleScript, options?: TranslateOptions): Tra
   closeStream(ctx)
   const tables = tablesOf(ctx)
   const fallbacks = ctx.fallbacks.toSorted((a, b) => a.line - b.line)
-  return { ...tables, instructions: ctx.instructions, fallbacks }
+  return { ...tables, instructions: popUpTails(ctx.instructions), fallbacks }
 }

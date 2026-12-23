@@ -1,4 +1,4 @@
-{"length":3182,"crc32":"4e0d420b","battleType":"double","background":"leader","trainers":{"near":{"name":"normalizer1111","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"SecretOrg09","trainerPic":142,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Calyrex"},{"species":36,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Clefable"},{"species":547,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":591,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Amoonguss"},{"species":1228,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":131,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Lapras"}],"far":[{"species":730,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Primarina"},{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"YEEEHAWWW"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Kyogre"},{"species":1411,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Sinistcha"},{"species":1425,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Archaludon"},{"species":454,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Toxicroak"}]}}
+{"length":3218,"crc32":"cc6ab992","battleType":"double","background":"leader","trainers":{"near":{"name":"normalizer1111","trainerPic":1,"teamSize":4,"revealed":6},"far":{"name":"SecretOrg09","trainerPic":142,"teamSize":4,"revealed":6}},"parties":{"near":[{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Calyrex"},{"species":36,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Clefable"},{"species":547,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Whimsicott"},{"species":591,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Amoonguss"},{"species":1228,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Zamazenta"},{"species":131,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Lapras"}],"far":[{"species":730,"maxHp":100,"level":50,"gender":"male","shiny":false,"nickname":"Primarina"},{"species":1233,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"YEEEHAWWW"},{"species":382,"maxHp":100,"level":50,"gender":"none","shiny":true,"nickname":"Kyogre"},{"species":1411,"maxHp":100,"level":50,"gender":"none","shiny":false,"nickname":"Sinistcha"},{"species":1425,"maxHp":100,"level":50,"gender":"female","shiny":false,"nickname":"Archaludon"},{"species":454,"maxHp":100,"level":50,"gender":"female","shiny":true,"nickname":"Toxicroak"}]}}
 {"line":40,"op":"intro"}
 {"line":40,"op":"print","text":"You are challenged by SecretOrg09!"}
 {"line":43,"op":"print","text":"SecretOrg09 sent out YEEEHAWWW and Toxicroak!"}
@@ -8,8 +8,10 @@
 {"line":42,"op":"sendOut","side":"nearRight","slot":3,"hp":100,"status":"none"}
 {"line":41,"op":"sendOut","side":"near","slot":2,"hp":100,"status":"none"}
 {"line":45,"op":"ability","side":"far","ability":266,"show":true}
+{"line":45,"op":"pause","wait":"none","lead":2}
 {"line":45,"op":"ability","side":"far","ability":266,"show":false}
 {"line":46,"op":"ability","side":"far","ability":127,"show":true}
+{"line":46,"op":"pause","wait":"none","lead":2}
 {"line":46,"op":"ability","side":"far","ability":127,"show":false}
 {"line":47,"op":"turn","number":1}
 {"line":50,"op":"print","text":"Whimsicott used Protect!"}
@@ -36,6 +38,7 @@
 {"line":64,"op":"switchIn","side":"farRight","slot":2,"hp":100,"status":"none"}
 {"line":65,"op":"pause","wait":"short","lead":1}
 {"line":65,"op":"ability","side":"farRight","ability":2,"show":true}
+{"line":65,"op":"pause","wait":"none","lead":1}
 {"line":65,"op":"weather","weather":"rain"}
 {"line":65,"op":"printWait","wait":"none"}
 {"line":65,"op":"print","text":"It started to rain!"}
@@ -66,6 +69,7 @@
 {"line":79,"op":"print","text":"Go! Zamazenta!"}
 {"line":79,"op":"switchIn","side":"nearRight","slot":4,"hp":100,"status":"none"}
 {"line":80,"op":"ability","side":"nearRight","ability":235,"show":true}
+{"line":80,"op":"pause","wait":"none","lead":2}
 {"line":81,"op":"stat","side":"nearRight","stat":"def","stages":1,"arrows":"one"}
 {"line":81,"op":"print","text":"Zamazenta's Defense rose!"}
 {"line":80,"op":"ability","side":"nearRight","ability":235,"show":false}
@@ -114,6 +118,7 @@
 {"line":105,"op":"print","text":"Whimsicott fainted!"}
 {"line":104,"op":"flushTextBox"}
 {"line":106,"op":"ability","side":"far","ability":265,"show":true}
+{"line":106,"op":"pause","wait":"none","lead":2}
 {"line":107,"op":"stat","side":"far","stat":"spa","stages":1,"arrows":"one"}
 {"line":107,"op":"print","text":"The opposing YEEEHAWWW's Sp. Atk rose!"}
 {"line":106,"op":"ability","side":"far","ability":265,"show":false}
@@ -141,6 +146,7 @@
 {"line":125,"op":"faint","side":"nearRight"}
 {"line":125,"op":"print","text":"Zamazenta fainted!"}
 {"line":126,"op":"ability","side":"far","ability":265,"show":true}
+{"line":126,"op":"pause","wait":"none","lead":2}
 {"line":127,"op":"stat","side":"far","stat":"spa","stages":1,"arrows":"one"}
 {"line":127,"op":"print","text":"The opposing YEEEHAWWW's Sp. Atk rose!"}
 {"line":126,"op":"ability","side":"far","ability":265,"show":false}
@@ -154,11 +160,14 @@
 {"line":136,"op":"print","text":"Go! Calyrex!"}
 {"line":136,"op":"switchIn","side":"nearRight","slot":0,"hp":100,"status":"none"}
 {"line":137,"op":"ability","side":"nearRight","ability":266,"show":true}
+{"line":137,"op":"pause","wait":"none","lead":2}
 {"line":137,"op":"ability","side":"nearRight","ability":266,"show":false}
 {"line":138,"op":"ability","side":"nearRight","ability":127,"show":true}
+{"line":138,"op":"pause","wait":"none","lead":2}
 {"line":138,"op":"ability","side":"nearRight","ability":127,"show":false}
 {"line":139,"op":"turn","number":6}
 {"line":140,"op":"itemPopUp","side":"farRight","item":462,"flush":true}
+{"line":140,"op":"pause","wait":"none","lead":0}
 {"line":140,"op":"anim","side":"farRight","anim":"heldItemEffect"}
 {"line":140,"op":"print","text":"The opposing Kyogre can act faster than normal, thanks to its Quick Claw!"}
 {"line":143,"op":"flushTextBox"}

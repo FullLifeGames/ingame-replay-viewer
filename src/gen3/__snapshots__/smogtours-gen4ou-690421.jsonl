@@ -1,4 +1,4 @@
-{"length":11287,"crc32":"30aad47b","hpNumbers":true,"background":"phoebe","trainers":{"near":{"name":"UnMecQuiS'enBranle","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Malekith","trainerPic":138,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":260,"maxHp":403,"level":100,"gender":"male","shiny":false,"nickname":"Malekith"},{"species":94,"maxHp":287,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":82,"maxHp":241,"level":100,"gender":"none","shiny":false,"nickname":"ForteDosReis"},{"species":227,"maxHp":334,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":380,"maxHp":364,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":212,"maxHp":343,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"}],"far":[{"species":482,"maxHp":351,"level":100,"gender":"none","shiny":true,"nickname":"Azelf"},{"species":385,"maxHp":349,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":130,"maxHp":333,"level":100,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":248,"maxHp":341,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":149,"maxHp":323,"level":100,"gender":"male","shiny":false,"nickname":"Dragonite"},{"species":232,"maxHp":384,"level":100,"gender":"male","shiny":false,"nickname":"Donphan"}]}}
+{"length":11363,"crc32":"0fad80bc","hpNumbers":true,"background":"phoebe","trainers":{"near":{"name":"UnMecQuiS'enBranle","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Malekith","trainerPic":138,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":260,"maxHp":403,"level":100,"gender":"male","shiny":false,"nickname":"Malekith"},{"species":94,"maxHp":287,"level":100,"gender":"male","shiny":false,"nickname":"Gengar"},{"species":82,"maxHp":241,"level":100,"gender":"none","shiny":false,"nickname":"ForteDosReis"},{"species":227,"maxHp":334,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":380,"maxHp":364,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":212,"maxHp":343,"level":100,"gender":"male","shiny":false,"nickname":"Scizor"}],"far":[{"species":482,"maxHp":351,"level":100,"gender":"none","shiny":true,"nickname":"Azelf"},{"species":385,"maxHp":349,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":130,"maxHp":333,"level":100,"gender":"male","shiny":false,"nickname":"Gyarados"},{"species":248,"maxHp":341,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":149,"maxHp":323,"level":100,"gender":"male","shiny":false,"nickname":"Dragonite"},{"species":232,"maxHp":384,"level":100,"gender":"male","shiny":false,"nickname":"Donphan"}]}}
 {"line":19,"op":"intro"}
 {"line":19,"op":"print","text":"You are challenged by Malekith!"}
 {"line":21,"op":"print","text":"Malekith sent out Azelf!"}
@@ -57,6 +57,7 @@
 {"line":74,"op":"hp","side":"near","hp":315}
 {"line":74,"op":"print","text":"It's not very effective…"}
 {"line":76,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":76,"op":"pause","wait":"none","lead":0}
 {"line":76,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":76,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":76,"op":"hp","side":"near","hp":340}
@@ -66,6 +67,7 @@
 {"line":82,"op":"print","text":"Malekith sent out Gyarados!"}
 {"line":82,"op":"switchIn","side":"far","slot":2,"hp":333,"status":"none"}
 {"line":83,"op":"ability","side":"far","ability":22,"show":true}
+{"line":83,"op":"pause","wait":"none","lead":2}
 {"line":84,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":84,"op":"print","text":"Malekith's Attack fell!"}
 {"line":83,"op":"ability","side":"far","ability":22,"show":false}
@@ -73,6 +75,7 @@
 {"line":85,"op":"move","user":"near","target":"far","move":446,"animTurn":0}
 {"line":86,"op":"print","text":"Pointed stones float in the air on the opposing side!"}
 {"line":88,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":88,"op":"pause","wait":"none","lead":0}
 {"line":88,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":88,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":88,"op":"hp","side":"near","hp":365}
@@ -88,6 +91,7 @@
 {"line":96,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":96,"op":"hp","side":"near","hp":188}
 {"line":98,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":98,"op":"pause","wait":"none","lead":0}
 {"line":98,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":98,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":98,"op":"hp","side":"near","hp":208}
@@ -110,6 +114,7 @@
 {"line":116,"op":"print","text":"Pointed stones dug into the opposing Tyranitar!"}
 {"line":117,"op":"pause","wait":"short","lead":1}
 {"line":117,"op":"ability","side":"far","ability":45,"show":true}
+{"line":117,"op":"pause","wait":"none","lead":1}
 {"line":117,"op":"weather","weather":"sand"}
 {"line":117,"op":"printWait","wait":"none"}
 {"line":117,"op":"print","text":"A sandstorm kicked up!"}
@@ -123,6 +128,7 @@
 {"line":120,"op":"hp","side":"far","hp":148}
 {"line":120,"op":"print","text":"Pointed stones dug into the opposing Azelf!"}
 {"line":121,"op":"itemPopUp","side":"far","item":523,"flush":true}
+{"line":121,"op":"pause","wait":"none","lead":0}
 {"line":121,"op":"anim","side":"far","anim":"heldItemBerry"}
 {"line":121,"op":"item","side":"far","slot":0,"item":0}
 {"line":122,"op":"anim","side":"far","anim":"simpleHeal"}
@@ -145,6 +151,7 @@
 {"line":134,"op":"print","text":"Gengar is paralyzed, so it may be unable to move!"}
 {"line":134,"op":"status","side":"near","slot":1,"status":"par"}
 {"line":135,"op":"itemPopUp","side":"near","item":522,"flush":true}
+{"line":135,"op":"pause","wait":"none","lead":0}
 {"line":135,"op":"anim","side":"near","anim":"heldItemBerry"}
 {"line":135,"op":"item","side":"near","slot":1,"item":0}
 {"line":136,"op":"print","text":"Gengar's Lum Berry cured its paralysis!"}
@@ -175,6 +182,7 @@
 {"line":157,"op":"hp","side":"far","hp":250}
 {"line":157,"op":"print","text":"Pointed stones dug into the opposing Gyarados!"}
 {"line":158,"op":"ability","side":"far","ability":22,"show":true}
+{"line":158,"op":"pause","wait":"none","lead":2}
 {"line":159,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":159,"op":"print","text":"Gengar's Attack fell!"}
 {"line":158,"op":"ability","side":"far","ability":22,"show":false}
@@ -197,6 +205,7 @@
 {"line":171,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":171,"op":"hp","side":"far","hp":230}
 {"line":172,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":172,"op":"pause","wait":"none","lead":0}
 {"line":172,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":172,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":172,"op":"hp","side":"far","hp":250}
@@ -220,6 +229,7 @@
 {"line":184,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":184,"op":"hp","side":"far","hp":189}
 {"line":185,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":185,"op":"pause","wait":"none","lead":0}
 {"line":185,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":185,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":185,"op":"hp","side":"far","hp":209}
@@ -227,6 +237,7 @@
 {"line":186,"op":"anim","side":"far","anim":"statusBrn"}
 {"line":186,"op":"hp","side":"far","hp":168}
 {"line":187,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":187,"op":"pause","wait":"none","lead":0}
 {"line":187,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":187,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":187,"op":"hp","side":"near","hp":258}
@@ -243,6 +254,7 @@
 {"line":197,"op":"print","text":"The sandstorm is raging."}
 {"line":197,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":198,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":198,"op":"pause","wait":"none","lead":0}
 {"line":198,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":198,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":198,"op":"hp","side":"near","hp":278}
@@ -262,6 +274,7 @@
 {"line":209,"op":"print","text":"The sandstorm is raging."}
 {"line":209,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":210,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":210,"op":"pause","wait":"none","lead":0}
 {"line":210,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":210,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":210,"op":"hp","side":"near","hp":365}
@@ -298,6 +311,7 @@
 {"line":245,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":245,"op":"hp","side":"far","hp":223}
 {"line":246,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":246,"op":"pause","wait":"none","lead":0}
 {"line":246,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":246,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":246,"op":"hp","side":"near","hp":43}
@@ -326,6 +340,7 @@
 {"line":270,"op":"hp","side":"far","hp":85}
 {"line":270,"op":"print","text":"Pointed stones dug into the opposing Gyarados!"}
 {"line":271,"op":"ability","side":"far","ability":22,"show":true}
+{"line":271,"op":"pause","wait":"none","lead":2}
 {"line":272,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":272,"op":"print","text":"Latias's Attack fell!"}
 {"line":271,"op":"ability","side":"far","ability":22,"show":false}
@@ -341,6 +356,7 @@
 {"line":278,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":278,"op":"hp","side":"near","hp":297}
 {"line":279,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":279,"op":"pause","wait":"none","lead":0}
 {"line":279,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":279,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":279,"op":"hp","side":"near","hp":319}
@@ -369,6 +385,7 @@
 {"line":299,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":299,"op":"hp","side":"near","hp":270}
 {"line":300,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":300,"op":"pause","wait":"none","lead":0}
 {"line":300,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":300,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":300,"op":"hp","side":"near","hp":292}
@@ -478,6 +495,7 @@
 {"line":406,"op":"print","text":"The opposing Jirachi is paralyzed, so it may be unable to move!"}
 {"line":406,"op":"status","side":"far","slot":1,"status":"par"}
 {"line":407,"op":"itemPopUp","side":"far","item":522,"flush":true}
+{"line":407,"op":"pause","wait":"none","lead":0}
 {"line":407,"op":"anim","side":"far","anim":"heldItemBerry"}
 {"line":407,"op":"item","side":"far","slot":1,"item":0}
 {"line":408,"op":"print","text":"The opposing Jirachi's Lum Berry cured its paralysis!"}
@@ -633,6 +651,7 @@
 {"line":556,"op":"print","text":"The opposing Dragonite was burned!"}
 {"line":556,"op":"status","side":"far","slot":4,"status":"brn"}
 {"line":557,"op":"itemPopUp","side":"far","item":522,"flush":true}
+{"line":557,"op":"pause","wait":"none","lead":0}
 {"line":557,"op":"anim","side":"far","anim":"heldItemBerry"}
 {"line":557,"op":"item","side":"far","slot":4,"item":0}
 {"line":558,"op":"print","text":"The opposing Dragonite's Lum Berry cured its burn!"}

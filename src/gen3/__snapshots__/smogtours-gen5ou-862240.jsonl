@@ -1,4 +1,4 @@
-{"length":6757,"crc32":"774ce34b","background":"champion","trainers":{"near":{"name":"tizio potente ao","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Monai","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":639,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Terrakion"},{"species":286,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Breloom"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":534,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Conkeldurr"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"}]}}
+{"length":6841,"crc32":"8bf3a7ea","background":"champion","trainers":{"near":{"name":"tizio potente ao","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Monai","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":639,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Terrakion"},{"species":286,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Breloom"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"}],"far":[{"species":248,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Tyranitar"},{"species":534,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Conkeldurr"},{"species":1102,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Landorus"},{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"}]}}
 {"line":40,"op":"intro"}
 {"line":40,"op":"print","text":"You are challenged by Monai!"}
 {"line":42,"op":"print","text":"Monai sent out Landorus!"}
@@ -6,6 +6,7 @@
 {"line":41,"op":"print","text":"Go! Breloom!"}
 {"line":41,"op":"sendOut","side":"near","slot":3,"hp":100,"status":"none"}
 {"line":43,"op":"ability","side":"far","ability":22,"show":true}
+{"line":43,"op":"pause","wait":"none","lead":2}
 {"line":44,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":44,"op":"print","text":"Breloom's Attack fell!"}
 {"line":43,"op":"ability","side":"far","ability":22,"show":false}
@@ -32,6 +33,7 @@
 {"line":62,"op":"print","text":"The opposing Landorus couldn't move because it's paralyzed!"}
 {"line":62,"op":"anim","side":"far","anim":"statusPrz"}
 {"line":64,"op":"ability","side":"near","ability":90,"show":true}
+{"line":64,"op":"pause","wait":"none","lead":2}
 {"line":64,"op":"hp","side":"near","hp":38}
 {"line":64,"op":"print","text":"Breloom had its HP restored."}
 {"line":64,"op":"ability","side":"near","ability":90,"show":false}
@@ -43,10 +45,12 @@
 {"line":71,"op":"print","text":"The opposing Landorus couldn't move because it's paralyzed!"}
 {"line":71,"op":"anim","side":"far","anim":"statusPrz"}
 {"line":73,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":73,"op":"pause","wait":"none","lead":0}
 {"line":73,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":73,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":73,"op":"hp","side":"far","hp":75}
 {"line":74,"op":"ability","side":"near","ability":90,"show":true}
+{"line":74,"op":"pause","wait":"none","lead":2}
 {"line":74,"op":"hp","side":"near","hp":50}
 {"line":74,"op":"print","text":"Breloom had its HP restored."}
 {"line":74,"op":"ability","side":"near","ability":90,"show":false}
@@ -66,6 +70,7 @@
 {"line":85,"op":"print","text":"Monai sent out Conkeldurr!"}
 {"line":85,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
 {"line":87,"op":"ability","side":"near","ability":90,"show":true}
+{"line":87,"op":"pause","wait":"none","lead":2}
 {"line":87,"op":"hp","side":"near","hp":63}
 {"line":87,"op":"print","text":"Breloom had its HP restored."}
 {"line":87,"op":"ability","side":"near","ability":90,"show":false}
@@ -83,10 +88,12 @@
 {"line":97,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":97,"op":"hp","side":"far","hp":65}
 {"line":99,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":99,"op":"pause","wait":"none","lead":0}
 {"line":99,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":99,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":99,"op":"hp","side":"far","hp":71}
 {"line":100,"op":"ability","side":"near","ability":90,"show":true}
+{"line":100,"op":"pause","wait":"none","lead":2}
 {"line":100,"op":"hp","side":"near","hp":75}
 {"line":100,"op":"print","text":"Breloom had its HP restored."}
 {"line":100,"op":"ability","side":"near","ability":90,"show":false}
@@ -96,6 +103,7 @@
 {"line":105,"op":"print","text":"Go! Landorus!"}
 {"line":105,"op":"switchIn","side":"near","slot":5,"hp":100,"status":"none"}
 {"line":106,"op":"ability","side":"near","ability":22,"show":true}
+{"line":106,"op":"pause","wait":"none","lead":2}
 {"line":107,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":107,"op":"print","text":"The opposing Conkeldurr's Attack fell!"}
 {"line":106,"op":"ability","side":"near","ability":22,"show":false}
@@ -106,6 +114,7 @@
 {"line":110,"op":"stat","side":"far","stat":"def","stages":1,"arrows":"none"}
 {"line":110,"op":"print","text":"The opposing Conkeldurr's Defense rose!"}
 {"line":112,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":112,"op":"pause","wait":"none","lead":0}
 {"line":112,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":112,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":112,"op":"hp","side":"far","hp":77}
@@ -125,6 +134,7 @@
 {"line":124,"op":"hp","side":"far","hp":88}
 {"line":124,"op":"print","text":"Landorus had its energy drained!"}
 {"line":126,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":126,"op":"pause","wait":"none","lead":0}
 {"line":126,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":126,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":126,"op":"hp","side":"near","hp":80}
@@ -141,6 +151,7 @@
 {"line":136,"op":"hp","side":"far","hp":79}
 {"line":136,"op":"print","text":"Landorus had its energy drained!"}
 {"line":138,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":138,"op":"pause","wait":"none","lead":0}
 {"line":138,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":138,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":138,"op":"hp","side":"near","hp":60}
@@ -159,6 +170,7 @@
 {"line":152,"op":"hp","side":"near","hp":47}
 {"line":152,"op":"print","text":"It's super effective!"}
 {"line":154,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":154,"op":"pause","wait":"none","lead":0}
 {"line":154,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":154,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":154,"op":"hp","side":"near","hp":53}
@@ -179,6 +191,7 @@
 {"line":179,"op":"switchIn","side":"near","slot":0,"hp":100,"status":"none"}
 {"line":180,"op":"pause","wait":"short","lead":1}
 {"line":180,"op":"ability","side":"near","ability":45,"show":true}
+{"line":180,"op":"pause","wait":"none","lead":1}
 {"line":180,"op":"weather","weather":"sand"}
 {"line":180,"op":"printWait","wait":"none"}
 {"line":180,"op":"print","text":"A sandstorm kicked up!"}
@@ -200,6 +213,7 @@
 {"line":194,"op":"print","text":"Monai sent out Landorus!"}
 {"line":194,"op":"switchIn","side":"far","slot":2,"hp":44,"status":"par"}
 {"line":195,"op":"ability","side":"far","ability":22,"show":true}
+{"line":195,"op":"pause","wait":"none","lead":2}
 {"line":196,"op":"stat","side":"near","stat":"atk","stages":-1,"arrows":"one"}
 {"line":196,"op":"print","text":"Tyranitar's Attack fell!"}
 {"line":195,"op":"ability","side":"far","ability":22,"show":false}
@@ -217,10 +231,12 @@
 {"line":205,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":205,"op":"hp","side":"near","hp":69}
 {"line":206,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":206,"op":"pause","wait":"none","lead":0}
 {"line":206,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":206,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":206,"op":"hp","side":"far","hp":50}
 {"line":207,"op":"ability","side":"near","ability":90,"show":true}
+{"line":207,"op":"pause","wait":"none","lead":2}
 {"line":207,"op":"hp","side":"near","hp":82}
 {"line":207,"op":"print","text":"Breloom had its HP restored."}
 {"line":207,"op":"ability","side":"near","ability":90,"show":false}
@@ -238,6 +254,7 @@
 {"line":218,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":218,"op":"hp","side":"near","hp":75}
 {"line":219,"op":"ability","side":"near","ability":90,"show":true}
+{"line":219,"op":"pause","wait":"none","lead":2}
 {"line":219,"op":"hp","side":"near","hp":88}
 {"line":219,"op":"print","text":"Breloom had its HP restored."}
 {"line":219,"op":"ability","side":"near","ability":90,"show":false}
@@ -257,6 +274,7 @@
 {"line":242,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":242,"op":"hp","side":"near","hp":40}
 {"line":243,"op":"ability","side":"near","ability":90,"show":true}
+{"line":243,"op":"pause","wait":"none","lead":2}
 {"line":243,"op":"hp","side":"near","hp":53}
 {"line":243,"op":"print","text":"Breloom had its HP restored."}
 {"line":243,"op":"ability","side":"near","ability":90,"show":false}
@@ -268,6 +286,7 @@
 {"line":250,"op":"hp","side":"near","hp":48}
 {"line":250,"op":"print","text":"Pointed stones dug into Landorus!"}
 {"line":251,"op":"ability","side":"near","ability":22,"show":true}
+{"line":251,"op":"pause","wait":"none","lead":2}
 {"line":252,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":252,"op":"print","text":"The opposing Jirachi's Attack fell!"}
 {"line":251,"op":"ability","side":"near","ability":22,"show":false}
@@ -329,6 +348,7 @@
 {"line":308,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":310,"op":"turn","number":20}
 {"line":311,"op":"itemPopUp","side":"far","item":576,"flush":true}
+{"line":311,"op":"pause","wait":"none","lead":0}
 {"line":311,"op":"anim","side":"far","anim":"heldItemBerry"}
 {"line":311,"op":"item","side":"far","slot":0,"item":0}
 {"line":312,"op":"print","text":"The opposing Tyranitar can act faster than normal, thanks to its Custap Berry!"}
@@ -337,6 +357,7 @@
 {"line":316,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":316,"op":"hp","side":"near","hp":49}
 {"line":317,"op":"itemPopUp","side":"near","item":523,"flush":true}
+{"line":317,"op":"pause","wait":"none","lead":0}
 {"line":317,"op":"anim","side":"near","anim":"heldItemBerry"}
 {"line":317,"op":"item","side":"near","slot":1,"item":0}
 {"line":318,"op":"anim","side":"near","anim":"simpleHeal"}

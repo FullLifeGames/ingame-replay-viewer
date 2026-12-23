@@ -1,4 +1,4 @@
-{"length":7166,"crc32":"9677e7ac","background":"phoebe","trainers":{"near":{"name":"second children","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"nya420","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"atom eve"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"battle beast"},{"species":330,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"invincible"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"conquest"},{"species":135,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"red rush"},{"species":82,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"machinehead"}],"far":[{"species":286,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"cube"},{"species":275,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"remedy"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"warning"},{"species":377,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"basalt"},{"species":71,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"hofmann"},{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"yoyo"}]}}
+{"length":7242,"crc32":"5f074121","background":"phoebe","trainers":{"near":{"name":"second children","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"nya420","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"atom eve"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"battle beast"},{"species":330,"maxHp":100,"level":100,"gender":"male","shiny":true,"nickname":"invincible"},{"species":376,"maxHp":100,"level":100,"gender":"none","shiny":true,"nickname":"conquest"},{"species":135,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"red rush"},{"species":82,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"machinehead"}],"far":[{"species":286,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"cube"},{"species":275,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"remedy"},{"species":6,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"warning"},{"species":377,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"basalt"},{"species":71,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"hofmann"},{"species":245,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"yoyo"}]}}
 {"line":25,"op":"intro"}
 {"line":25,"op":"print","text":"You are challenged by nya420!"}
 {"line":27,"op":"print","text":"nya420 sent out cube!"}
@@ -59,6 +59,7 @@
 {"line":74,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":74,"op":"hp","side":"far","hp":90}
 {"line":76,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":76,"op":"pause","wait":"none","lead":0}
 {"line":76,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":76,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":76,"op":"hp","side":"far","hp":96}
@@ -96,6 +97,7 @@
 {"line":105,"op":"print","text":"The sunlight is strong."}
 {"line":105,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":106,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":106,"op":"pause","wait":"none","lead":0}
 {"line":106,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":106,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":106,"op":"hp","side":"far","hp":95}
@@ -141,6 +143,7 @@
 {"line":141,"op":"weather","weather":"none"}
 {"line":141,"op":"print","text":"The sunlight faded."}
 {"line":142,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":142,"op":"pause","wait":"none","lead":0}
 {"line":142,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":142,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":142,"op":"hp","side":"near","hp":98}
@@ -155,6 +158,7 @@
 {"line":151,"op":"stat","side":"near","stat":"atk","stages":2,"arrows":"one"}
 {"line":151,"op":"print","text":"atom eve's Attack rose sharply!"}
 {"line":153,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":153,"op":"pause","wait":"none","lead":0}
 {"line":153,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":153,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":153,"op":"hp","side":"near","hp":35}
@@ -186,6 +190,7 @@
 {"line":180,"op":"print","text":"nya420 sent out basalt!"}
 {"line":180,"op":"switchIn","side":"far","slot":3,"hp":95,"status":"none"}
 {"line":182,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":182,"op":"pause","wait":"none","lead":0}
 {"line":182,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":182,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":182,"op":"hp","side":"far","hp":100}
@@ -206,6 +211,7 @@
 {"line":194,"op":"stat","side":"far","stat":"def","stages":1,"arrows":"none"}
 {"line":194,"op":"print","text":"The opposing basalt's Defense rose!"}
 {"line":196,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":196,"op":"pause","wait":"none","lead":0}
 {"line":196,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":196,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":196,"op":"hp","side":"far","hp":43}
@@ -229,6 +235,7 @@
 {"line":216,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":216,"op":"hp","side":"near","hp":66}
 {"line":218,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":218,"op":"pause","wait":"none","lead":0}
 {"line":218,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":218,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":218,"op":"hp","side":"far","hp":71}
@@ -239,6 +246,7 @@
 {"line":224,"op":"hp","side":"far","hp":45}
 {"line":225,"op":"print","text":"The opposing yoyo flinched and couldn't move!"}
 {"line":227,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":227,"op":"pause","wait":"none","lead":0}
 {"line":227,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":227,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":227,"op":"hp","side":"far","hp":51}
@@ -269,6 +277,7 @@
 {"line":249,"op":"stat","side":"far","stat":"spd","stages":1,"arrows":"none"}
 {"line":249,"op":"print","text":"The opposing yoyo's Sp. Def rose!"}
 {"line":251,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":251,"op":"pause","wait":"none","lead":0}
 {"line":251,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":251,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":251,"op":"hp","side":"far","hp":81}
@@ -289,6 +298,7 @@
 {"line":263,"op":"stat","side":"far","stat":"spd","stages":1,"arrows":"none"}
 {"line":263,"op":"print","text":"The opposing yoyo's Sp. Def rose!"}
 {"line":265,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":265,"op":"pause","wait":"none","lead":0}
 {"line":265,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":265,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":265,"op":"hp","side":"far","hp":62}
@@ -301,6 +311,7 @@
 {"line":272,"op":"status","side":"far","slot":5,"status":"none"}
 {"line":273,"op":"print","text":"The opposing yoyo flinched and couldn't move!"}
 {"line":275,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":275,"op":"pause","wait":"none","lead":0}
 {"line":275,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":275,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":275,"op":"hp","side":"far","hp":44}
@@ -343,6 +354,7 @@
 {"line":310,"op":"print","text":"The opposing yoyo used Rest!"}
 {"line":310,"op":"move","user":"far","target":"far","move":156,"animTurn":0}
 {"line":312,"op":"itemPopUp","side":"near","item":569,"flush":true}
+{"line":312,"op":"pause","wait":"none","lead":0}
 {"line":312,"op":"anim","side":"near","anim":"heldItemBerry"}
 {"line":312,"op":"item","side":"near","slot":1,"item":0}
 {"line":313,"op":"stat","side":"near","stat":"spe","stages":1,"arrows":"one"}
@@ -364,6 +376,7 @@
 {"line":327,"op":"print","text":"Go! red rush!"}
 {"line":327,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
 {"line":329,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":329,"op":"pause","wait":"none","lead":0}
 {"line":329,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":329,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":329,"op":"hp","side":"far","hp":46}
@@ -388,6 +401,7 @@
 {"line":351,"op":"pause","wait":"short","lead":0}
 {"line":351,"op":"print","text":"But it failed!"}
 {"line":353,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":353,"op":"pause","wait":"none","lead":0}
 {"line":353,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":353,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":353,"op":"hp","side":"near","hp":82}
@@ -404,10 +418,12 @@
 {"line":364,"op":"print","text":"The sunlight is strong."}
 {"line":364,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":365,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":365,"op":"pause","wait":"none","lead":0}
 {"line":365,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":365,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":365,"op":"hp","side":"near","hp":88}
 {"line":366,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":366,"op":"pause","wait":"none","lead":0}
 {"line":366,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":366,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":366,"op":"hp","side":"far","hp":19}
@@ -431,6 +447,7 @@
 {"line":381,"op":"print","text":"The sunlight is strong."}
 {"line":381,"op":"anim","side":"near","anim":"sunContinues"}
 {"line":382,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":382,"op":"pause","wait":"none","lead":0}
 {"line":382,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":382,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":382,"op":"hp","side":"near","hp":93}
@@ -470,6 +487,7 @@
 {"line":417,"op":"weather","weather":"none"}
 {"line":417,"op":"print","text":"The sunlight faded."}
 {"line":418,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":418,"op":"pause","wait":"none","lead":0}
 {"line":418,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":418,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":418,"op":"hp","side":"near","hp":41}
@@ -484,6 +502,7 @@
 {"line":429,"op":"print","text":"Go! red rush!"}
 {"line":429,"op":"switchIn","side":"near","slot":4,"hp":93,"status":"none"}
 {"line":431,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":431,"op":"pause","wait":"none","lead":0}
 {"line":431,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":431,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":431,"op":"hp","side":"near","hp":99}

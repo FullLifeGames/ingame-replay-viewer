@@ -9,6 +9,7 @@ const LABEL = /^(\w+)::?$/
 const JUMP = /^(?:call|goto) (\w+)$/
 const BRANCH = /^jump\w*\b/
 const ENDS = /^(?:return|end\d?)$/
+const POP_UP_CALL = 'call BattleScript_AbilityPopUp'
 
 /** The script lines of `source`, trimmed, without comments and blank lines. */
 const linesOf = (source: string) =>
@@ -106,4 +107,41 @@ export function commandsToAnimation(source: string, label: string): number | str
     commands = countAfter(line, commands)
   }
   return 'ends before its animation'
+}
+
+/** The line behind the first pop-up's call of `label` in `lines`, or why there is none. */
+function behindPopUp(
+  lines: readonly string[],
+  labels: ReadonlyMap<string, number>,
+  label: string,
+): number | string {
+  const start = labels.get(label)
+  if (start === undefined) return `battle_scripts_1.s does not define ${label}`
+  const call = lines.findIndex(
+    (line, at) => at >= start && (line.startsWith(POP_UP_CALL) || ENDS.test(line)),
+  )
+  return lines[call]?.startsWith(POP_UP_CALL) ? call + 1 : `${label} calls no pop-up`
+}
+
+/**
+ * The commands that `label` runs behind its first pop-up's call before one that `until` matches,
+ * following `call` and `goto` and counting each, or what keeps the script from a count. A branch
+ * counts and is not taken (#228).
+ */
+export function commandsAfterPopUp(source: string, label: string, until: RegExp): number | string {
+  const lines = linesOf(source)
+  const labels = labelsOf(lines)
+  const behind = behindPopUp(lines, labels, label)
+  if (typeof behind === 'string') return behind
+  let at = behind
+  let commands = 0
+  for (let budget = lines.length; budget > 0; budget -= 1) {
+    const line: string = lines[at] ?? 'end'
+    if (until.test(line)) return commands
+    if (ENDS.test(line)) return `ends at ${line} before the command`
+    commands += LABEL.test(line) ? 0 : 1
+    const target: string | undefined = JUMP.exec(line)?.[1]
+    at = target === undefined ? at + 1 : (labels.get(target) ?? lines.length)
+  }
+  return 'loops before the command'
 }

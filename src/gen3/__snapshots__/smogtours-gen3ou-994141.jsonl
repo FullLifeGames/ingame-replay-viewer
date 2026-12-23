@@ -1,4 +1,4 @@
-{"length":15667,"crc32":"1341e947","background":"champion","trainers":{"near":{"name":"SoggyBagel64","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Nametab","trainerPic":42,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":373,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Salamence"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":286,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Breloom"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":205,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Forretress"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"},{"species":134,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Vaporeon"}]}}
+{"length":16039,"crc32":"3f17e7f4","background":"champion","trainers":{"near":{"name":"SoggyBagel64","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"Nametab","trainerPic":42,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":121,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Starmie"},{"species":242,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Blissey"},{"species":251,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Celebi"},{"species":227,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Skarmory"},{"species":373,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Salamence"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"}],"far":[{"species":286,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Breloom"},{"species":385,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Jirachi"},{"species":248,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Tyranitar"},{"species":205,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Forretress"},{"species":51,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Dugtrio"},{"species":134,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Vaporeon"}]}}
 {"line":23,"op":"intro"}
 {"line":23,"op":"print","text":"You are challenged by Nametab!"}
 {"line":25,"op":"print","text":"Nametab sent out Breloom!"}
@@ -16,6 +16,7 @@
 {"line":33,"op":"hp","side":"far","hp":89}
 {"line":33,"op":"print","text":"It's not very effective…"}
 {"line":35,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":35,"op":"pause","wait":"none","lead":0}
 {"line":35,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":35,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":35,"op":"hp","side":"far","hp":95}
@@ -31,6 +32,7 @@
 {"line":44,"op":"stat","side":"far","stat":"spd","stages":1,"arrows":"none"}
 {"line":44,"op":"print","text":"The opposing Jirachi's Sp. Def rose!"}
 {"line":46,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":46,"op":"pause","wait":"none","lead":0}
 {"line":46,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":46,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":46,"op":"hp","side":"far","hp":59}
@@ -44,10 +46,12 @@
 {"line":53,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":53,"op":"hp","side":"near","hp":87}
 {"line":55,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":55,"op":"pause","wait":"none","lead":0}
 {"line":55,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":55,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":55,"op":"hp","side":"far","hp":65}
 {"line":56,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":56,"op":"pause","wait":"none","lead":0}
 {"line":56,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":56,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":56,"op":"hp","side":"near","hp":93}
@@ -62,10 +66,12 @@
 {"line":65,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":65,"op":"print","text":"The substitute took damage for the opposing Jirachi!"}
 {"line":67,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":67,"op":"pause","wait":"none","lead":0}
 {"line":67,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":67,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":67,"op":"hp","side":"far","hp":46}
 {"line":68,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":68,"op":"pause","wait":"none","lead":0}
 {"line":68,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":68,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":68,"op":"hp","side":"near","hp":99}
@@ -87,10 +93,12 @@
 {"line":78,"op":"print","text":"The opposing Jirachi's substitute faded!"}
 {"line":78,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":80,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":80,"op":"pause","wait":"none","lead":0}
 {"line":80,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":80,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":80,"op":"hp","side":"far","hp":52}
 {"line":81,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":81,"op":"pause","wait":"none","lead":0}
 {"line":81,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":81,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":81,"op":"hp","side":"near","hp":95}
@@ -105,10 +113,12 @@
 {"line":90,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":90,"op":"print","text":"The substitute took damage for the opposing Jirachi!"}
 {"line":92,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":92,"op":"pause","wait":"none","lead":0}
 {"line":92,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":92,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":92,"op":"hp","side":"far","hp":33}
 {"line":93,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":93,"op":"pause","wait":"none","lead":0}
 {"line":93,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":93,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":93,"op":"hp","side":"near","hp":100}
@@ -125,10 +135,12 @@
 {"line":101,"op":"print","text":"The opposing Jirachi's substitute faded!"}
 {"line":101,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":103,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":103,"op":"pause","wait":"none","lead":0}
 {"line":103,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":103,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":103,"op":"hp","side":"far","hp":40}
 {"line":104,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":104,"op":"pause","wait":"none","lead":0}
 {"line":104,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":104,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":104,"op":"hp","side":"near","hp":96}
@@ -143,10 +155,12 @@
 {"line":113,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":113,"op":"print","text":"The substitute took damage for the opposing Jirachi!"}
 {"line":115,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":115,"op":"pause","wait":"none","lead":0}
 {"line":115,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":115,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":115,"op":"hp","side":"far","hp":21}
 {"line":116,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":116,"op":"pause","wait":"none","lead":0}
 {"line":116,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":116,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":116,"op":"hp","side":"near","hp":100}
@@ -163,10 +177,12 @@
 {"line":124,"op":"print","text":"The opposing Jirachi's substitute faded!"}
 {"line":124,"op":"volatile","side":"far","volatile":"substitute","on":false}
 {"line":126,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":126,"op":"pause","wait":"none","lead":0}
 {"line":126,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":126,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":126,"op":"hp","side":"far","hp":27}
 {"line":127,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":127,"op":"pause","wait":"none","lead":0}
 {"line":127,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":127,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":127,"op":"hp","side":"near","hp":95}
@@ -181,10 +197,12 @@
 {"line":136,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":136,"op":"hp","side":"far","hp":2}
 {"line":138,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":138,"op":"pause","wait":"none","lead":0}
 {"line":138,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":138,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":138,"op":"hp","side":"far","hp":8}
 {"line":139,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":139,"op":"pause","wait":"none","lead":0}
 {"line":139,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":139,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":139,"op":"hp","side":"near","hp":80}
@@ -198,10 +216,12 @@
 {"line":148,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":148,"op":"hp","side":"far","hp":63}
 {"line":150,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":150,"op":"pause","wait":"none","lead":0}
 {"line":150,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":150,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":150,"op":"hp","side":"far","hp":69}
 {"line":151,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":151,"op":"pause","wait":"none","lead":0}
 {"line":151,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":151,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":151,"op":"hp","side":"near","hp":86}
@@ -218,10 +238,12 @@
 {"line":160,"op":"hp","side":"near","hp":74}
 {"line":160,"op":"print","text":"It's not very effective…"}
 {"line":162,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":162,"op":"pause","wait":"none","lead":0}
 {"line":162,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":162,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":162,"op":"hp","side":"far","hp":75}
 {"line":163,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":163,"op":"pause","wait":"none","lead":0}
 {"line":163,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":163,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":163,"op":"hp","side":"near","hp":80}
@@ -232,6 +254,7 @@
 {"line":168,"op":"switchIn","side":"far","slot":2,"hp":100,"status":"none"}
 {"line":169,"op":"pause","wait":"short","lead":1}
 {"line":169,"op":"ability","side":"far","ability":45,"show":true}
+{"line":169,"op":"pause","wait":"none","lead":1}
 {"line":169,"op":"weather","weather":"sand"}
 {"line":169,"op":"printWait","wait":"none"}
 {"line":169,"op":"print","text":"A sandstorm kicked up!"}
@@ -246,6 +269,7 @@
 {"line":174,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":174,"op":"hp","side":"near","hp":74}
 {"line":175,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":175,"op":"pause","wait":"none","lead":0}
 {"line":175,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":175,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":175,"op":"hp","side":"near","hp":80}
@@ -263,6 +287,7 @@
 {"line":190,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":190,"op":"hp","side":"near","hp":74}
 {"line":191,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":191,"op":"pause","wait":"none","lead":0}
 {"line":191,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":191,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":191,"op":"hp","side":"far","hp":15}
@@ -271,6 +296,7 @@
 {"line":192,"op":"print","text":"The opposing Jirachi's health is sapped by Leech Seed!"}
 {"line":193,"op":"hp","side":"near","hp":86}
 {"line":194,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":194,"op":"pause","wait":"none","lead":0}
 {"line":194,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":194,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":194,"op":"hp","side":"near","hp":93}
@@ -297,6 +323,7 @@
 {"line":214,"op":"print","text":"The sandstorm is raging."}
 {"line":214,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":215,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":215,"op":"pause","wait":"none","lead":0}
 {"line":215,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":215,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":215,"op":"hp","side":"near","hp":44}
@@ -311,6 +338,7 @@
 {"line":225,"op":"print","text":"The sandstorm is raging."}
 {"line":225,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":226,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":226,"op":"pause","wait":"none","lead":0}
 {"line":226,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":226,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":226,"op":"hp","side":"near","hp":50}
@@ -331,10 +359,12 @@
 {"line":236,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":236,"op":"hp","side":"near","hp":80}
 {"line":237,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":237,"op":"pause","wait":"none","lead":0}
 {"line":237,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":237,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":237,"op":"hp","side":"near","hp":86}
 {"line":238,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":238,"op":"pause","wait":"none","lead":0}
 {"line":238,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":238,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":238,"op":"hp","side":"far","hp":94}
@@ -352,10 +382,12 @@
 {"line":249,"op":"print","text":"The sandstorm is raging."}
 {"line":249,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":250,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":250,"op":"pause","wait":"none","lead":0}
 {"line":250,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":250,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":250,"op":"hp","side":"near","hp":54}
 {"line":251,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":251,"op":"pause","wait":"none","lead":0}
 {"line":251,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":251,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":251,"op":"hp","side":"far","hp":100}
@@ -370,10 +402,12 @@
 {"line":261,"op":"print","text":"The sandstorm is raging."}
 {"line":261,"op":"anim","side":"near","anim":"sandstormContinues"}
 {"line":262,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":262,"op":"pause","wait":"none","lead":0}
 {"line":262,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":262,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":262,"op":"hp","side":"near","hp":60}
 {"line":263,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":263,"op":"pause","wait":"none","lead":0}
 {"line":263,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":263,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":263,"op":"hp","side":"far","hp":91}
@@ -391,10 +425,12 @@
 {"line":273,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":273,"op":"hp","side":"far","hp":69}
 {"line":274,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":274,"op":"pause","wait":"none","lead":0}
 {"line":274,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":274,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":274,"op":"hp","side":"far","hp":75}
 {"line":275,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":275,"op":"pause","wait":"none","lead":0}
 {"line":275,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":275,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":275,"op":"hp","side":"near","hp":66}
@@ -419,10 +455,12 @@
 {"line":287,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":287,"op":"hp","side":"near","hp":74}
 {"line":288,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":288,"op":"pause","wait":"none","lead":0}
 {"line":288,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":288,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":288,"op":"hp","side":"far","hp":75}
 {"line":289,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":289,"op":"pause","wait":"none","lead":0}
 {"line":289,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":289,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":289,"op":"hp","side":"near","hp":80}
@@ -450,10 +488,12 @@
 {"line":304,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":304,"op":"hp","side":"far","hp":69}
 {"line":305,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":305,"op":"pause","wait":"none","lead":0}
 {"line":305,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":305,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":305,"op":"hp","side":"near","hp":29}
 {"line":306,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":306,"op":"pause","wait":"none","lead":0}
 {"line":306,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":306,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":306,"op":"hp","side":"far","hp":75}
@@ -478,10 +518,12 @@
 {"line":319,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":319,"op":"hp","side":"near","hp":23}
 {"line":320,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":320,"op":"pause","wait":"none","lead":0}
 {"line":320,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":320,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":320,"op":"hp","side":"near","hp":29}
 {"line":321,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":321,"op":"pause","wait":"none","lead":0}
 {"line":321,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":321,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":321,"op":"hp","side":"far","hp":72}
@@ -500,10 +542,12 @@
 {"line":334,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":334,"op":"hp","side":"near","hp":23}
 {"line":335,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":335,"op":"pause","wait":"none","lead":0}
 {"line":335,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":335,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":335,"op":"hp","side":"near","hp":29}
 {"line":336,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":336,"op":"pause","wait":"none","lead":0}
 {"line":336,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":336,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":336,"op":"hp","side":"far","hp":77}
@@ -520,10 +564,12 @@
 {"line":346,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":346,"op":"hp","side":"near","hp":23}
 {"line":347,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":347,"op":"pause","wait":"none","lead":0}
 {"line":347,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":347,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":347,"op":"hp","side":"near","hp":29}
 {"line":348,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":348,"op":"pause","wait":"none","lead":0}
 {"line":348,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":348,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":348,"op":"hp","side":"far","hp":32}
@@ -539,10 +585,12 @@
 {"line":358,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":358,"op":"hp","side":"near","hp":23}
 {"line":359,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":359,"op":"pause","wait":"none","lead":0}
 {"line":359,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":359,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":359,"op":"hp","side":"near","hp":29}
 {"line":360,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":360,"op":"pause","wait":"none","lead":0}
 {"line":360,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":360,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":360,"op":"hp","side":"far","hp":38}
@@ -563,6 +611,7 @@
 {"line":374,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":374,"op":"hp","side":"near","hp":23}
 {"line":375,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":375,"op":"pause","wait":"none","lead":0}
 {"line":375,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":375,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":375,"op":"hp","side":"near","hp":29}
@@ -577,6 +626,7 @@
 {"line":386,"op":"print","text":"Go! Salamence!"}
 {"line":386,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
 {"line":387,"op":"ability","side":"near","ability":22,"show":true}
+{"line":387,"op":"pause","wait":"none","lead":2}
 {"line":388,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":388,"op":"print","text":"The opposing Dugtrio's Attack fell!"}
 {"line":387,"op":"ability","side":"near","ability":22,"show":false}
@@ -586,6 +636,7 @@
 {"line":391,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":391,"op":"hp","side":"near","hp":94}
 {"line":392,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":392,"op":"pause","wait":"none","lead":0}
 {"line":392,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":392,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":392,"op":"hp","side":"near","hp":100}
@@ -609,10 +660,12 @@
 {"line":404,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":404,"op":"hp","side":"far","hp":65}
 {"line":405,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":405,"op":"pause","wait":"none","lead":0}
 {"line":405,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":405,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":405,"op":"hp","side":"near","hp":100}
 {"line":406,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":406,"op":"pause","wait":"none","lead":0}
 {"line":406,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":406,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":406,"op":"hp","side":"far","hp":71}
@@ -634,6 +687,7 @@
 {"line":419,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":419,"op":"hp","side":"near","hp":74}
 {"line":420,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":420,"op":"pause","wait":"none","lead":0}
 {"line":420,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":420,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":420,"op":"hp","side":"near","hp":80}
@@ -662,6 +716,7 @@
 {"line":439,"op":"faint","side":"near"}
 {"line":439,"op":"print","text":"Celebi fainted!"}
 {"line":440,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":440,"op":"pause","wait":"none","lead":0}
 {"line":440,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":440,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":440,"op":"hp","side":"far","hp":94}
@@ -683,6 +738,7 @@
 {"line":457,"op":"print","text":"Go! Salamence!"}
 {"line":457,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
 {"line":458,"op":"ability","side":"near","ability":22,"show":true}
+{"line":458,"op":"pause","wait":"none","lead":2}
 {"line":459,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":459,"op":"print","text":"The opposing Tyranitar's Attack fell!"}
 {"line":458,"op":"ability","side":"near","ability":22,"show":false}
@@ -692,10 +748,12 @@
 {"line":462,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":462,"op":"hp","side":"near","hp":94}
 {"line":463,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":463,"op":"pause","wait":"none","lead":0}
 {"line":463,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":463,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":463,"op":"hp","side":"near","hp":100}
 {"line":464,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":464,"op":"pause","wait":"none","lead":0}
 {"line":464,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":464,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":464,"op":"hp","side":"far","hp":7}
@@ -721,10 +779,12 @@
 {"line":479,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":479,"op":"hp","side":"far","hp":53}
 {"line":480,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":480,"op":"pause","wait":"none","lead":0}
 {"line":480,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":480,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":480,"op":"hp","side":"near","hp":100}
 {"line":481,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":481,"op":"pause","wait":"none","lead":0}
 {"line":481,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":481,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":481,"op":"hp","side":"far","hp":59}
@@ -746,10 +806,12 @@
 {"line":492,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":492,"op":"hp","side":"near","hp":71}
 {"line":493,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":493,"op":"pause","wait":"none","lead":0}
 {"line":493,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":493,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":493,"op":"hp","side":"far","hp":59}
 {"line":494,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":494,"op":"pause","wait":"none","lead":0}
 {"line":494,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":494,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":494,"op":"hp","side":"near","hp":77}
@@ -770,10 +832,12 @@
 {"line":505,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":505,"op":"hp","side":"far","hp":53}
 {"line":506,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":506,"op":"pause","wait":"none","lead":0}
 {"line":506,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":506,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":506,"op":"hp","side":"near","hp":77}
 {"line":507,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":507,"op":"pause","wait":"none","lead":0}
 {"line":507,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":507,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":507,"op":"hp","side":"far","hp":59}
@@ -797,10 +861,12 @@
 {"line":519,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":519,"op":"hp","side":"far","hp":94}
 {"line":520,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":520,"op":"pause","wait":"none","lead":0}
 {"line":520,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":520,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":520,"op":"hp","side":"near","hp":68}
 {"line":521,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":521,"op":"pause","wait":"none","lead":0}
 {"line":521,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":521,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":521,"op":"hp","side":"far","hp":100}
@@ -826,10 +892,12 @@
 {"line":534,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":534,"op":"hp","side":"far","hp":73}
 {"line":535,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":535,"op":"pause","wait":"none","lead":0}
 {"line":535,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":535,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":535,"op":"hp","side":"near","hp":100}
 {"line":536,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":536,"op":"pause","wait":"none","lead":0}
 {"line":536,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":536,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":536,"op":"hp","side":"far","hp":79}
@@ -851,10 +919,12 @@
 {"line":547,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":547,"op":"hp","side":"near","hp":94}
 {"line":548,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":548,"op":"pause","wait":"none","lead":0}
 {"line":548,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":548,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":548,"op":"hp","side":"far","hp":63}
 {"line":549,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":549,"op":"pause","wait":"none","lead":0}
 {"line":549,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":549,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":549,"op":"hp","side":"near","hp":100}
@@ -878,6 +948,7 @@
 {"line":560,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":560,"op":"hp","side":"far","hp":57}
 {"line":561,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":561,"op":"pause","wait":"none","lead":0}
 {"line":561,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":561,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":561,"op":"hp","side":"far","hp":63}
@@ -887,6 +958,7 @@
 {"line":566,"op":"print","text":"Go! Salamence!"}
 {"line":566,"op":"switchIn","side":"near","slot":4,"hp":100,"status":"none"}
 {"line":567,"op":"ability","side":"near","ability":22,"show":true}
+{"line":567,"op":"pause","wait":"none","lead":2}
 {"line":568,"op":"stat","side":"far","stat":"atk","stages":-1,"arrows":"one"}
 {"line":568,"op":"print","text":"The opposing Breloom's Attack fell!"}
 {"line":567,"op":"ability","side":"near","ability":22,"show":false}
@@ -904,10 +976,12 @@
 {"line":575,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":575,"op":"hp","side":"far","hp":57}
 {"line":576,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":576,"op":"pause","wait":"none","lead":0}
 {"line":576,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":576,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":576,"op":"hp","side":"near","hp":61}
 {"line":577,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":577,"op":"pause","wait":"none","lead":0}
 {"line":577,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":577,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":577,"op":"hp","side":"far","hp":63}
@@ -933,10 +1007,12 @@
 {"line":592,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":592,"op":"hp","side":"far","hp":61}
 {"line":593,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":593,"op":"pause","wait":"none","lead":0}
 {"line":593,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":593,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":593,"op":"hp","side":"near","hp":61}
 {"line":594,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":594,"op":"pause","wait":"none","lead":0}
 {"line":594,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":594,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":594,"op":"hp","side":"far","hp":67}
@@ -956,10 +1032,12 @@
 {"line":604,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":604,"op":"hp","side":"far","hp":61}
 {"line":605,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":605,"op":"pause","wait":"none","lead":0}
 {"line":605,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":605,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":605,"op":"hp","side":"near","hp":100}
 {"line":606,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":606,"op":"pause","wait":"none","lead":0}
 {"line":606,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":606,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":606,"op":"hp","side":"far","hp":67}
@@ -983,10 +1061,12 @@
 {"line":618,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":618,"op":"hp","side":"far","hp":89}
 {"line":619,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":619,"op":"pause","wait":"none","lead":0}
 {"line":619,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":619,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":619,"op":"hp","side":"near","hp":100}
 {"line":620,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":620,"op":"pause","wait":"none","lead":0}
 {"line":620,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":620,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":620,"op":"hp","side":"far","hp":95}
@@ -1004,10 +1084,12 @@
 {"line":630,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":630,"op":"hp","side":"far","hp":89}
 {"line":631,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":631,"op":"pause","wait":"none","lead":0}
 {"line":631,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":631,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":631,"op":"hp","side":"near","hp":100}
 {"line":632,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":632,"op":"pause","wait":"none","lead":0}
 {"line":632,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":632,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":632,"op":"hp","side":"far","hp":95}
@@ -1033,10 +1115,12 @@
 {"line":645,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":645,"op":"hp","side":"far","hp":67}
 {"line":646,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":646,"op":"pause","wait":"none","lead":0}
 {"line":646,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":646,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":646,"op":"hp","side":"near","hp":100}
 {"line":647,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":647,"op":"pause","wait":"none","lead":0}
 {"line":647,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":647,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":647,"op":"hp","side":"far","hp":73}
@@ -1056,10 +1140,12 @@
 {"line":658,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":658,"op":"hp","side":"far","hp":46}
 {"line":659,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":659,"op":"pause","wait":"none","lead":0}
 {"line":659,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":659,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":659,"op":"hp","side":"near","hp":100}
 {"line":660,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":660,"op":"pause","wait":"none","lead":0}
 {"line":660,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":660,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":660,"op":"hp","side":"far","hp":52}
@@ -1084,10 +1170,12 @@
 {"line":673,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":673,"op":"hp","side":"far","hp":94}
 {"line":674,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":674,"op":"pause","wait":"none","lead":0}
 {"line":674,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":674,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":674,"op":"hp","side":"near","hp":87}
 {"line":675,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":675,"op":"pause","wait":"none","lead":0}
 {"line":675,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":675,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":675,"op":"hp","side":"far","hp":100}
@@ -1106,10 +1194,12 @@
 {"line":686,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":686,"op":"hp","side":"far","hp":94}
 {"line":687,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":687,"op":"pause","wait":"none","lead":0}
 {"line":687,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":687,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":687,"op":"hp","side":"near","hp":87}
 {"line":688,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":688,"op":"pause","wait":"none","lead":0}
 {"line":688,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":688,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":688,"op":"hp","side":"far","hp":100}
@@ -1126,6 +1216,7 @@
 {"line":697,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":697,"op":"hp","side":"far","hp":94}
 {"line":698,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":698,"op":"pause","wait":"none","lead":0}
 {"line":698,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":698,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":698,"op":"hp","side":"far","hp":100}
@@ -1149,6 +1240,7 @@
 {"line":712,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":712,"op":"hp","side":"far","hp":95}
 {"line":713,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":713,"op":"pause","wait":"none","lead":0}
 {"line":713,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":713,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":713,"op":"hp","side":"far","hp":100}
@@ -1174,6 +1266,7 @@
 {"line":730,"op":"hit","side":"far","effectiveness":"normal"}
 {"line":730,"op":"hp","side":"far","hp":82}
 {"line":731,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":731,"op":"pause","wait":"none","lead":0}
 {"line":731,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":731,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":731,"op":"hp","side":"far","hp":88}

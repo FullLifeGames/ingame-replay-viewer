@@ -69,25 +69,25 @@ describe('the first Terastallization, on the screen (#89)', () => {
   // 2719598518's near Tera follows the PAUSE before Libero's first pop-up since #134: op 103 became 104.
   // The PRINT_WAIT before its first line (#146) moved each Tera by one, and 2719598518's by two,
   // after a weather an ability starts: 506 and 106. The three blocks before 886489's Tera play a
-  // PAUSE and a shield each since #203: 512.
+  // PAUSE and a shield each since #203: 512. The pauses and pop-up frames of #228 moved them on.
   it("finds 886489's far Tera into Normal and 2719598518's near Tera into Poison", () => {
     const far = fixtureStream('smogtours-gen9ou-886489')
-    expect(far.instructions[513]).toEqual({ op: 'tera', side: 'far', teraType: 1 })
-    expect(teraScene(far)?.shots[0]?.done).toBe(513)
+    expect(far.instructions[531]).toEqual({ op: 'tera', side: 'far', teraType: 1 })
+    expect(teraScene(far)?.shots[0]?.done).toBe(531)
     expect(teraScene(far)?.check).toMatchObject({ region: SCREEN.healthbox.far })
     const near = fixtureStream('gen9ou-2719598518')
-    expect(near.instructions[106]).toEqual({ op: 'tera', side: 'near', teraType: 4 })
-    expect(teraScene(near)?.shots[0]?.done).toBe(106)
+    expect(near.instructions[110]).toEqual({ op: 'tera', side: 'near', teraType: 4 })
+    expect(teraScene(near)?.shots[0]?.done).toBe(110)
     expect(teraScene(near)?.check).toMatchObject({ region: SCREEN.healthbox.near })
   })
 
   // In a double the scene looks at the healthbox of the position that Terastallized (#168). Two
   // PRINT_WAITs stand before it since #146: op 81 became 83. The four blocks before it play a PAUSE
-  // and a shield each since #203: 91.
-  it("finds 2630412269's near right Zamazenta Terastallizing into Fighting at op 91", () => {
+  // and a shield each since #203: 91. The pop-up frames of #228 moved it on.
+  it("finds 2630412269's near right Zamazenta Terastallizing into Fighting at op 95", () => {
     const double = fixtureStream('doubles/gen9vgc2026regi-2630412269')
-    expect(double.instructions[91]).toEqual({ op: 'tera', side: 'nearRight', teraType: 2 })
-    expect(teraScene(double)?.shots[0]?.done).toBe(91)
+    expect(double.instructions[95]).toEqual({ op: 'tera', side: 'nearRight', teraType: 2 })
+    expect(teraScene(double)?.shots[0]?.done).toBe(95)
     expect(teraScene(double)?.check).toMatchObject({ region: healthboxAt(double, 'nearRight') })
     expect(healthboxAt(double, 'nearRight')).not.toEqual(healthboxAt(double, 'near'))
   })

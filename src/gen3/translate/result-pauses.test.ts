@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest'
 
 import { buildGen3Stream } from '../backend'
 import { gen7ScriptOf, NEXT, scriptOf } from '../../script/testing'
-import { pause, plain, printWait, withoutAvatars } from '../testing'
+import { pause, plain, printWait, untailed, withoutAvatars } from '../testing'
 import type { BattleScript } from '../../script/events'
 
 /** The steps of the lines after the leads, without the END. */
 const stepsOf = (script: BattleScript) =>
-  buildGen3Stream(withoutAvatars(script))
-    .instructions.filter(({ line, instruction }) => line >= NEXT && instruction.op !== 'end')
+  untailed(buildGen3Stream(withoutAvatars(script)).instructions)
+    .filter(({ line, instruction }) => line >= NEXT && instruction.op !== 'end')
     .map(({ instruction }) => plain(instruction))
 
 const scene = (...lines: string[]) => stepsOf(scriptOf(...lines))

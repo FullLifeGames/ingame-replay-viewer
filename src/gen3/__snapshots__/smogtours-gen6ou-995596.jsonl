@@ -1,4 +1,4 @@
-{"length":6187,"crc32":"d98504c6","background":"sidney","trainers":{"near":{"name":"White Atoq","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"ManOfMany","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Alakazam"},{"species":545,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Scolipede"},{"species":642,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Thundurus"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":625,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Bisharp"}],"far":[{"species":3,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Venusaur"},{"species":461,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Weavile"},{"species":490,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Manaphy"},{"species":113,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Chansey"},{"species":530,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Excadrill"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"}]}}
+{"length":6259,"crc32":"2424d95f","background":"sidney","trainers":{"near":{"name":"White Atoq","trainerPic":1,"teamSize":6,"revealed":6},"far":{"name":"ManOfMany","trainerPic":2,"teamSize":6,"revealed":6}},"parties":{"near":[{"species":65,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Alakazam"},{"species":545,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Scolipede"},{"species":642,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Thundurus"},{"species":445,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Garchomp"},{"species":380,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Latias"},{"species":625,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Bisharp"}],"far":[{"species":3,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Venusaur"},{"species":461,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Weavile"},{"species":490,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Manaphy"},{"species":113,"maxHp":100,"level":100,"gender":"female","shiny":false,"nickname":"Chansey"},{"species":530,"maxHp":100,"level":100,"gender":"male","shiny":false,"nickname":"Excadrill"},{"species":145,"maxHp":100,"level":100,"gender":"none","shiny":false,"nickname":"Zapdos"}]}}
 {"line":42,"op":"intro"}
 {"line":42,"op":"print","text":"You are challenged by ManOfMany!"}
 {"line":44,"op":"print","text":"ManOfMany sent out Zapdos!"}
@@ -23,6 +23,7 @@
 {"line":55,"op":"anim","side":"far","anim":"statusPsn"}
 {"line":55,"op":"hp","side":"far","hp":60}
 {"line":56,"op":"ability","side":"near","ability":3,"show":true}
+{"line":56,"op":"pause","wait":"none","lead":2}
 {"line":57,"op":"stat","side":"near","stat":"spe","stages":1,"arrows":"one"}
 {"line":57,"op":"print","text":"Scolipede's Speed rose!"}
 {"line":56,"op":"ability","side":"near","ability":3,"show":false}
@@ -119,6 +120,7 @@
 {"line":141,"op":"hp","side":"far","hp":98}
 {"line":141,"op":"print","text":"Pointed stones dug into the opposing Excadrill!"}
 {"line":142,"op":"ability","side":"far","ability":104,"show":true}
+{"line":142,"op":"pause","wait":"none","lead":2}
 {"line":142,"op":"print","text":"The opposing Excadrill breaks the mold!"}
 {"line":142,"op":"ability","side":"far","ability":104,"show":false}
 {"line":143,"op":"turn","number":9}
@@ -135,6 +137,7 @@
 {"line":151,"op":"faint","side":"near"}
 {"line":151,"op":"print","text":"Scolipede fainted!"}
 {"line":153,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":153,"op":"pause","wait":"none","lead":0}
 {"line":153,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":153,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":153,"op":"hp","side":"far","hp":100}
@@ -153,6 +156,7 @@
 {"line":166,"op":"hp","side":"near","hp":66}
 {"line":167,"op":"print","text":"The opposing Excadrill blew away Stealth Rock!"}
 {"line":169,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":169,"op":"pause","wait":"none","lead":0}
 {"line":169,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":169,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":169,"op":"hp","side":"near","hp":72}
@@ -166,6 +170,7 @@
 {"line":176,"op":"stat","side":"near","stat":"spa","stages":2,"arrows":"one"}
 {"line":176,"op":"print","text":"Thundurus's Sp. Atk rose sharply!"}
 {"line":178,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":178,"op":"pause","wait":"none","lead":0}
 {"line":178,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":178,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":178,"op":"hp","side":"near","hp":78}
@@ -180,6 +185,7 @@
 {"line":188,"op":"hit","side":"near","effectiveness":"normal"}
 {"line":188,"op":"hp","side":"near","hp":12}
 {"line":190,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":190,"op":"pause","wait":"none","lead":0}
 {"line":190,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":190,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":190,"op":"hp","side":"near","hp":18}
@@ -192,12 +198,14 @@
 {"line":198,"op":"faint","side":"far"}
 {"line":198,"op":"print","text":"The opposing Venusaur fainted!"}
 {"line":201,"op":"itemPopUp","side":"near","item":472,"flush":true}
+{"line":201,"op":"pause","wait":"none","lead":0}
 {"line":201,"op":"anim","side":"near","anim":"heldItemEffect"}
 {"line":201,"op":"anim","side":"near","anim":"simpleHeal"}
 {"line":201,"op":"hp","side":"near","hp":24}
 {"line":207,"op":"print","text":"ManOfMany sent out Weavile!"}
 {"line":207,"op":"switchIn","side":"far","slot":1,"hp":100,"status":"none"}
 {"line":208,"op":"ability","side":"far","ability":46,"show":true}
+{"line":208,"op":"pause","wait":"none","lead":2}
 {"line":208,"op":"print","text":"The opposing Weavile is exerting its pressure!"}
 {"line":208,"op":"ability","side":"far","ability":46,"show":false}
 {"line":209,"op":"turn","number":14}
@@ -225,6 +233,7 @@
 {"line":228,"op":"hp","side":"far","hp":81}
 {"line":228,"op":"print","text":"It's not very effective…"}
 {"line":230,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":230,"op":"pause","wait":"none","lead":0}
 {"line":230,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":230,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":230,"op":"hp","side":"far","hp":87}
@@ -242,6 +251,7 @@
 {"line":241,"op":"print","text":"A critical hit!"}
 {"line":241,"op":"print","text":"It's not very effective…"}
 {"line":243,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":243,"op":"pause","wait":"none","lead":0}
 {"line":243,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":243,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":243,"op":"hp","side":"far","hp":93}
@@ -256,6 +266,7 @@
 {"line":253,"op":"stat","side":"far","stat":"spa","stages":3,"arrows":"one"}
 {"line":253,"op":"print","text":"The opposing Manaphy's Sp. Atk rose drastically!"}
 {"line":255,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":255,"op":"pause","wait":"none","lead":0}
 {"line":255,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":255,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":255,"op":"hp","side":"far","hp":99}
@@ -271,6 +282,7 @@
 {"line":264,"op":"faint","side":"near"}
 {"line":264,"op":"print","text":"Garchomp fainted!"}
 {"line":266,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":266,"op":"pause","wait":"none","lead":0}
 {"line":266,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":266,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":266,"op":"hp","side":"far","hp":100}
@@ -289,6 +301,7 @@
 {"line":280,"op":"faint","side":"near"}
 {"line":280,"op":"print","text":"Thundurus fainted!"}
 {"line":282,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":282,"op":"pause","wait":"none","lead":0}
 {"line":282,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":282,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":282,"op":"hp","side":"far","hp":38}
@@ -301,6 +314,7 @@
 {"line":292,"op":"print","text":"Alakazam has Mega Evolved into Mega Alakazam!"}
 {"line":293,"op":"pause","wait":"short","lead":3}
 {"line":293,"op":"ability","side":"near","ability":36,"show":true}
+{"line":293,"op":"pause","wait":"none","lead":2}
 {"line":293,"op":"print","text":"It traced the opposing Manaphy's Hydration!"}
 {"line":293,"op":"ability","side":"near","ability":36,"show":false}
 {"line":294,"op":"print","text":"Alakazam used Psychic!"}
@@ -343,6 +357,7 @@
 {"line":336,"op":"print","text":"ManOfMany sent out Excadrill!"}
 {"line":336,"op":"switchIn","side":"far","slot":4,"hp":100,"status":"none"}
 {"line":337,"op":"ability","side":"far","ability":104,"show":true}
+{"line":337,"op":"pause","wait":"none","lead":2}
 {"line":337,"op":"print","text":"The opposing Excadrill breaks the mold!"}
 {"line":337,"op":"ability","side":"far","ability":104,"show":false}
 {"line":338,"op":"print","text":"Latias used Healing Wish!"}
@@ -356,9 +371,11 @@
 {"line":345,"op":"print","text":"Alakazam's HP was restored."}
 {"line":346,"op":"pause","wait":"short","lead":3}
 {"line":346,"op":"ability","side":"near","ability":36,"show":true}
+{"line":346,"op":"pause","wait":"none","lead":2}
 {"line":346,"op":"print","text":"It traced the opposing Excadrill's Mold Breaker!"}
 {"line":346,"op":"ability","side":"near","ability":36,"show":false}
 {"line":347,"op":"ability","side":"near","ability":104,"show":true}
+{"line":347,"op":"pause","wait":"none","lead":2}
 {"line":347,"op":"print","text":"Alakazam breaks the mold!"}
 {"line":347,"op":"ability","side":"near","ability":104,"show":false}
 {"line":348,"op":"turn","number":25}
@@ -382,6 +399,7 @@
 {"line":372,"op":"faint","side":"near"}
 {"line":372,"op":"print","text":"Alakazam fainted!"}
 {"line":375,"op":"itemPopUp","side":"far","item":472,"flush":true}
+{"line":375,"op":"pause","wait":"none","lead":0}
 {"line":375,"op":"anim","side":"far","anim":"heldItemEffect"}
 {"line":375,"op":"anim","side":"far","anim":"simpleHeal"}
 {"line":375,"op":"hp","side":"far","hp":20}
