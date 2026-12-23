@@ -257,9 +257,11 @@ export async function openTabs(
   const errors: string[] = []
   const installed = new Map<Page, Disposable[]>()
   const tell = teller(errors)
+  const lost = new Set<Page>()
   await context.exposeBinding(
     'irvSet',
     async ({ page: from }, key: string, value: unknown, deleted: boolean) => {
+      if (lost.has(from)) return
       if (deleted) store.delete(key)
       else store.set(key, value)
       writes.push({ key, value, deleted })
@@ -288,6 +290,10 @@ export async function openTabs(
       await install(tab)
       await tab.goto(url)
       return tab
+    },
+    /** From now on the store loses every write of `tab`, as a manager may lose a closing tab's. */
+    loseWrites: (tab: Page) => {
+      lost.add(tab)
     },
     /** Reloads `tab` with the store as it is now, as the manager hands it to a new page. */
     reload: async (tab: Page) => {
