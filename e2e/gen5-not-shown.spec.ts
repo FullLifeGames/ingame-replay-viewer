@@ -5,7 +5,8 @@
 // those sit in a closed part under them, with their count in its summary, and open by keyboard.
 // The picker stands by generation, the double last, and the page keeps 1280 px. A replay file
 // picked after it, with none of those lines, takes the closed part away and writes the list anew
-// (#232); the spec makes that file from the tracked replay. With
+// (#232); the spec makes that file from the tracked replay, and hands over no header there, since a
+// start takes the replay field away. With
 // NOT_SHOWN_FRAMES set to a folder, the spec writes the list closed and open there (at 1280, scale
 // 2). The Gen 5 dev server serves the page; it needs build/gen5/bw2.json and routine.json.
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -127,8 +128,12 @@ test('opens by keyboard and holds exactly the 88 rows', async ({ page }) => {
 test('takes the closed part away at a second pick whose log holds no such line', async ({
   page,
 }) => {
-  await openList(page)
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(origin)
+  await page.locator('#replay').selectOption(REPLAY)
+  await expect(page.locator('#replay-file')).toBeEnabled()
   const apart = page.locator('#not-shown-apart')
+  await expect(apart).toBeVisible()
   await page.locator('#not-shown-apart-summary').click()
   await expect(apart).toHaveAttribute('open', '')
   const before = await page.locator('#not-shown-rows li').allTextContents()
