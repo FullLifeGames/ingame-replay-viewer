@@ -179,7 +179,7 @@ describe('frameHook', () => {
       heap.set(loaded)
     }
     const state = toBase64(Uint8Array.of(1))
-    const stateSha = await sha256(loaded)
+    const stateSha = (await sha256(loaded)) ?? ''
     hook.calls.queueRun(plan([{ kind: 'wait', frames: 3 }], { state, stateSha, startFrame: 5000 }))
     for (let i = 0; i < 17; i += 1) iterate()
     hook.calls.queueRun(plan([{ kind: 'wait', frames: 2 }]))
@@ -196,6 +196,29 @@ describe('frameHook', () => {
     await vi.waitFor(() => {
       expect(hook.calls.runReport().loadCheck).toMatch(/equals the mark's hash/)
     })
+  })
+
+  // Scene: the page over plain HTTP, where the browser gives no crypto.subtle: a run marks its
+  // frames and loads a state all the same, and says it could not check the load.
+  it('records a mark without a hash, and says the load went unchecked, without a secure context', async () => {
+    vi.stubGlobal('crypto', {})
+    try {
+      const { hook, iterate } = setup()
+      const state = toBase64(Uint8Array.of(1))
+      const run = plan([{ kind: 'mark', name: 'begin' }], { state, stateSha: 'abc' })
+      hook.calls.queueRun(run)
+      for (let i = 0; i < 20; i += 1) iterate()
+      await vi.waitFor(() => {
+        expect(hook.calls.runReport().loadCheck).toBe(
+          'main RAM after the load went unchecked: the page has no SHA-256 without HTTPS',
+        )
+      })
+      const [mark] = hook.calls.runReport().marks
+      expect(mark).toMatchObject({ name: 'begin' })
+      expect(mark).not.toHaveProperty('ramSha')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   // Scene: one browser session plays one battle on many backgrounds (#161), each from the state at

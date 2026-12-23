@@ -2,7 +2,7 @@
 // and starts EmulatorJS's melonDS core on it from the fetched packages under /emulatorjs/. The dump
 // stays in the browser as a Blob URL; EmulatorJS's databases are off, so it never lands in
 // IndexedDB. The address picks the core build and vsync (src/gen5/pacing.ts); vsync is off unless
-// it says `?vsync=1`. The game's clock is fixed and runs with the emulated frames, and a macro can
+// it says `?vsync=1`; over plain HTTP the core is the plain one. The game's clock is fixed and runs with the emulated frames, and a macro can
 // play from boot or from a state (frame-hook.ts). EmulatorJS unpacks the core in the page's own
 // worker, which window.EJS_paths names for its 7z unpacker (src/gen5/unpacker.ts, #79). With
 // `?save=<name>` the page fetches that save from its own server and loads it before the game
@@ -20,7 +20,7 @@ import { figuresLine } from '../../gen5/figures.ts'
 import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
 import type { MainRamFacts } from '../../gen5/main-ram.ts'
 import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
-import { emulatorOptions, pageSettings } from '../../gen5/pacing.ts'
+import { emulatorOptions, pageSettings, runnableSettings } from '../../gen5/pacing.ts'
 import { CONTENT_NAME, saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import { emulatorPaths } from '../../gen5/unpacker.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
@@ -81,7 +81,8 @@ declare global {
 
 const statusLine = document.querySelector<HTMLElement>('#status')
 const input = document.querySelector<HTMLInputElement>('#dump')
-const settings = pageSettings(location.search)
+const asked = pageSettings(location.search)
+const settings = runnableSettings(asked, window.isSecureContext)
 const pacing = { capped: true, vsync: settings.vsync }
 let rates: Rates = { fps5: undefined, fps60: undefined }
 let started = false
@@ -161,7 +162,7 @@ async function saveReport(game: GameManager): Promise<SaveReport> {
   return {
     path,
     mount,
-    file: { base64: toBase64(bytes), sha256: await sha256(bytes), bytes: bytes.length },
+    file: { base64: toBase64(bytes), sha256: (await sha256(bytes)) ?? '', bytes: bytes.length },
   }
 }
 
@@ -308,7 +309,7 @@ async function onPick(picker: HTMLInputElement): Promise<void> {
 }
 
 input?.addEventListener('change', () => void guardPick(() => onPick(input), say))
-wireControls(settings, window.gen5, disc)
+wireControls(asked, window.gen5, disc)
 // The page scrolls to the game at the start, and a browser would restore that on a reload, where
 // the box is empty and the picker is out of sight (#220).
 history.scrollRestoration = 'manual'
