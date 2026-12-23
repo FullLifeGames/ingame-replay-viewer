@@ -7,10 +7,11 @@
 // this process.
 // Exit 1, each fault by name, on a winner that Showdown's log, the page's line and the module's
 // outcome do not agree on, on a pick the Showdown tab sent that the page did not hand out, or one it
-// handed out that the tab did not send, on a request or a socket off the two pages' origins, a host the Showdown
-// server asked for, a page error, a game that hangs or stops, and a choice other than the keys
-// picked. A scene that did not come up is printed by name. `--turns` ends the run after that many
-// turns, to try the setup. The pictures go to --frames, out of the tracked tree (ADR 0002).
+// handed out that the tab did not send, on a request or a socket off the two pages' origins, a host
+// the Showdown server asked for, a page error, a game that hangs or stops, and a choice other than
+// the keys picked. A scene that did not come up is printed by name. `--turns` ends the run after
+// that many turns, to try the setup. The pictures go to --frames, out of the tracked tree
+// (ADR 0002).
 // Usage: npm run live:emerald -- --frames <dir> [--client old|new] [--seed <n>] [--turns <n>]
 //        [--minutes 70]
 import type { Server } from 'node:http'
