@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CLIENT_SCRIPTS } from '../src/web/addon/showdown.ts'
+import { CLIENT_SCRIPTS } from '../src/web/addon/client.ts'
 import { CLIENT_FILES, rawOnly, runCheck } from './live-client-check.ts'
 import type { Fetch } from './live-client-check.ts'
 

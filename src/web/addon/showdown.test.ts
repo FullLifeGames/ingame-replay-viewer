@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
+import { clientOf, wrapReceive } from './client'
 import { startPageHalf } from './page'
-import { clientOf, startShowdownHalf, wrapReceive } from './showdown'
+import { startShowdownHalf } from './showdown'
 import {
   addonOf,
   anotherTab,

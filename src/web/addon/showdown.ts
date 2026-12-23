@@ -8,18 +8,18 @@ import { mayRejoin, mayWrite } from '../../live/claim'
 import type { Claim } from '../../live/claim'
 import { missedJoin, rejoinOf, relayed } from '../../live/follow'
 import {
-  BATTLE_ROOM,
   battleValue,
   closing,
   commandFor,
-  isRecord,
   isWanted,
   NO_RELAY,
   pressOf,
   RELAY_KEYS,
   reopened,
 } from '../../live/relay'
-import type { Relay, TabUser } from '../../live/relay'
+import type { Relay } from '../../live/relay'
+import { battleOfClient, CLIENT_PAGE, clientOf, userOfClient, wrapReceive } from './client'
+import type { Client, ShowdownWindow } from './client'
 import type { Store } from './gm'
 
 export interface Clock {
@@ -27,34 +27,6 @@ export interface Clock {
   /** Calls `tick` every `ms` until the returned function stops it. */
   every(ms: number, tick: () => void): () => void
 }
-
-/** What both of Showdown's clients offer: `app` in the old one, `PS` in the new one. */
-export interface Client {
-  receive: (this: unknown, ...args: unknown[]) => unknown
-  send: (text: string, room: string) => unknown
-}
-
-export interface ShowdownWindow {
-  readonly app?: unknown
-  readonly PS?: unknown
-  readonly document: { querySelector(selectors: string): unknown }
-  addEventListener(
-    type: 'pagehide' | 'pageshow',
-    listener: (event: { readonly persisted: boolean }) => void,
-  ): void
-}
-
-/**
- * The scripts that load Showdown's client on its own pages: the old client's in `index-old.html`,
- * the new one's in `index-new.html`. The change check watches both.
- */
-export const CLIENT_SCRIPTS = ['/js/oldclient/client.js', '/js/client-main.js'] as const
-
-/**
- * A page that loads one of them is Showdown's client. The site's other web pages, such as a
- * directory listing or the 404 page, load none, so they never say that the client changed.
- */
-export const CLIENT_PAGE = CLIENT_SCRIPTS.map((path) => `script[src*="${path}"]`).join(', ')
 
 /** The client's object appears after the add-on starts: it looks this often, and this long. */
 const LOOK_EVERY = 20
@@ -68,35 +40,6 @@ interface Half {
   readonly tab: string
   joined: number
   client?: Client
-}
-
-const isClient = (value: unknown): value is Client =>
-  typeof value === 'object' &&
-  value !== null &&
-  typeof (value as Partial<Client>).receive === 'function' &&
-  typeof (value as Partial<Client>).send === 'function'
-
-/** The old client's object or the new one's, once it has `receive` and `send`. */
-export const clientOf = (win: ShowdownWindow): Client | undefined =>
-  [win.app, win.PS].find(isClient)
-
-/**
- * Puts a wrapper on the client's `receive`. It calls the function it found first, with the same
- * `this` and arguments, and returns its result; then it hands the text to `onText`. An error of
- * ours stays in the wrapper: the client gets every text whatever the add-on does with it.
- */
-export function wrapReceive(client: Client, onText: (text: string) => void): void {
-  const found = client.receive
-  client.receive = function (this: unknown, ...args: unknown[]): unknown {
-    const result = found.apply(this, args)
-    try {
-      const [text] = args
-      if (typeof text === 'string') onText(text)
-    } catch {
-      // The client has its text already; an error of ours must never reach it.
-    }
-    return result
-  }
 }
 
 /** The time of the press of "Join my battle" that still counts, or none. */
@@ -184,35 +127,6 @@ function onChoice(half: Half, value: unknown): void {
 function onBattle(half: Half, value: unknown, remote: boolean): void {
   if (!remote || value === undefined || half.relay.state === 'closed') return
   write(half)
-}
-
-/**
- * What the client says of its user when the add-on finds it: the old client's `app.user` (a
- * Backbone model, `get('named')`), the new one's `PS.user.named`. The server's `|updateuser|` may
- * have come before the add-on hooked `receive`; any other object says nothing.
- */
-function userOfClient(client: unknown): TabUser {
-  const user = isRecord(client) ? client.user : undefined
-  if (!isRecord(user)) return 'unknown'
-  const { get } = user
-  const named: unknown =
-    typeof get === 'function' ? (get as (key: string) => unknown).call(user, 'named') : user.named
-  if (typeof named !== 'boolean') return 'unknown'
-  return named ? 'named' : 'guest'
-}
-
-/**
- * The battle room in which the client holds an open request when the add-on finds it: both clients
- * keep their rooms by ID in `rooms` (`app.rooms`, `PS.rooms`) and a battle room's open request in
- * its `request`. The new client may join a battle and get its request before the add-on starts.
- */
-function battleOfClient(client: unknown): string | undefined {
-  const rooms = isRecord(client) ? client.rooms : undefined
-  if (!isRecord(rooms)) return undefined
-  return Object.keys(rooms).find((id) => {
-    const room = rooms[id]
-    return BATTLE_ROOM.test(id) && isRecord(room) && isRecord(room.request)
-  })
 }
 
 /**
