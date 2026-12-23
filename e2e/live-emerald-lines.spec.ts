@@ -52,7 +52,13 @@ function changed(before: number[], after: number[]): number {
   return pixels / (before.length / 4)
 }
 
-const top = async (screen: Locator): Promise<number> => (await screen.boundingBox())?.y ?? -1
+/** The canvas's place in the document: the list's clicks scroll the page, which moves the canvas
+ * in the window alone. */
+const top = (screen: Locator): Promise<number> =>
+  screen.evaluate((canvas) => {
+    const at = canvas as unknown as { getBoundingClientRect(): { y: number } }
+    return at.getBoundingClientRect().y + (globalThis as unknown as { scrollY: number }).scrollY
+  })
 
 /** L at the move menu opens the description's window. The share of changed pixels, in the window's
  * interior, is large with the window and small while the game idles (the player's Pokémon and its
