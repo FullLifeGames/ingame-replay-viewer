@@ -1,9 +1,9 @@
 // The Gen 9 OU battle of the module's live run (scripts/wasm-live.ts, #194) without the game: the
 // simulator (src/gen3/live-sim-testing.ts) plays the two teams of a setup, by default the practice
-// battle's sample teams, the page's
-// own player (src/web/live/emerald-play.ts) turns the near side's messages into parts and its picks
-// into choices, and the foe answers at random. `look` is one look of the page at the live block
-// after a frame. One seed gives the simulator's rolls and both sides' picks.
+// battle's sample teams, the page's own player (src/web/live/emerald-play.ts) turns the near side's
+// messages into parts and its picks into choices, and the foe answers at random. `look` is one look
+// of the page at the live block after a frame. One seed gives the simulator's rolls and both sides'
+// picks.
 import type { Protocol } from '@pkmn/protocol'
 import type { PokemonSet } from '@pkmn/sim'
 

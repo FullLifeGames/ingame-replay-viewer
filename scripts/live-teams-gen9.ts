@@ -1,8 +1,9 @@
 // The practice battle's two Gen 9 OU sample teams (#194): invented sets of ours at level 100, valid
-// for the format in Showdown's validator and in @pkmn/sim's. Nothing holds Illusion (Emerald refuses
-// it) or Regenerator or Natural Cure (they change a benched Pokémon with no log line), and the
-// practice teams hold no Revival Blessing: the module's run of it (#231) has a team of its own. A Choice Band gives a pick the game refuses, and Magnet
-// Pull against Corviknight gives one Showdown refuses: the live runs press both on purpose.
+// for the format in Showdown's validator and in @pkmn/sim's. They hold no Illusion (Emerald refuses
+// it) and neither Regenerator nor Natural Cure (they change a benched Pokémon with no log line).
+// Revival Blessing has a team of its own below, for the module's run of it (#231). A Choice Band
+// gives a pick the game refuses, and Magnet Pull against Corviknight gives one Showdown refuses: the
+// live runs press both on purpose.
 import type { PokemonSet } from '@pkmn/sim'
 
 const NO_EVS = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
