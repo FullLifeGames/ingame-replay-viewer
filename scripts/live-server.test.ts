@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   fetchSteps,
   GUARD_FILE,
+  LIFELINE_FILE,
   runStep,
   setFirstBattle,
   SHOWDOWN_COMMIT,
@@ -127,12 +128,14 @@ describe('the local Showdown server', () => {
     expect(lines.at(-1)).toBe(`${process.execPath} --import ${GUARD_FILE} build`)
   })
 
-  it('starts with the guard in every process', () => {
+  it('starts with the guard in every process and the lifeline in the leader', () => {
     const { command, args, env } = showdownSpawn(5190, { NODE_OPTIONS: '--no-warnings' })
     expect(command).toBe(process.execPath)
     expect(args).toEqual([
       '--import',
       GUARD_FILE,
+      '--import',
+      LIFELINE_FILE,
       'pokemon-showdown',
       'start',
       '--skip-build',
