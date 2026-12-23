@@ -24,6 +24,16 @@ describe('the module’s run over its scenes (#230)', () => {
     expect(report(result(EVERY)).join('\n')).not.toContain('NOT IN THIS BATTLE')
   })
 
+  // Scene: the run of Revival Blessing counts its revivals; the other two runs hold no Pawmot.
+  it('fails the revival’s run without a revival', () => {
+    expect(() => {
+      checkScenes('revive', { ...EVERY, revived: 0 })
+    }).toThrow('revive: the battle held no revived')
+    expect(() => {
+      checkScenes('revive', { ...EVERY, revived: 1 })
+    }).not.toThrow()
+  })
+
   // Scene: a free seed, whose battle may bring no refusal and no Tera.
   it('fails by name on a scene the battle did not hold, for any seed', () => {
     const scenes = { ...EVERY, teras: 0, refused: 0 }

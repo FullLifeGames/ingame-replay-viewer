@@ -1,7 +1,7 @@
 // The practice battle's two Gen 9 OU sample teams (#194): invented sets of ours at level 100, valid
 // for the format in Showdown's validator and in @pkmn/sim's. Nothing holds Illusion (Emerald refuses
-// it), Regenerator or Natural Cure (they change a benched Pokémon with no log line) or Revival
-// Blessing (Emerald has no list for it). A Choice Band gives a pick the game refuses, and Magnet
+// it) or Regenerator or Natural Cure (they change a benched Pokémon with no log line), and the
+// practice teams hold no Revival Blessing: the module's run of it (#231) has a team of its own. A Choice Band gives a pick the game refuses, and Magnet
 // Pull against Corviknight gives one Showdown refuses: the live runs press both on purpose.
 import type { PokemonSet } from '@pkmn/sim'
 
@@ -73,6 +73,17 @@ export const GEN9_TEAM_A: readonly PokemonSet[] = [
     moves: ['Grassy Glide', 'Wood Hammer', 'Knock Off', 'U-turn'],
   }),
 ]
+
+/** Team A with a Pawmot in Clodsire's place, for the module's run of Revival Blessing (#231). */
+export const GEN9_TEAM_REVIVAL: readonly PokemonSet[] = GEN9_TEAM_A.map((mon) =>
+  mon.species === 'Clodsire'
+    ? set('Pawmot', {
+        kit: ['Volt Absorb', 'Leftovers', 'Jolly'],
+        spread: [{ hp: 4, atk: 252, spe: 252 }, 'Electric'],
+        moves: ['Revival Blessing', 'Close Combat', 'Double Shock', 'Nuzzle'],
+      })
+    : mon,
+)
 
 /** Team B: Kingambit, Iron Valiant, Garganacl, a Choice Specs Dragapult, Dondozo and a Magnet Pull
  * Magnezone. */

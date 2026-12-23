@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { ILLUSION } from '../src/gen5/backend/ruled-set.ts'
 import { LIVE_TEAMS } from '../src/gen5/backend/live-testing.ts'
 import { FORMAT_LABELS, PRACTICE_FORMAT, PRACTICE_FORMATS } from '../src/web/practice/live-names.ts'
+import { GEN9_TEAM_A, GEN9_TEAM_REVIVAL } from './live-teams-gen9.ts'
 import { foeTeam, packedTeams, PRACTICE_TEAMS } from './live-teams.ts'
 
 /** What a packed set must keep, as IDs: the pack writes IDs, and the unpack keeps them. */
@@ -34,6 +35,15 @@ describe('the practice battle’s sample teams', () => {
       expect(sets.map((set) => set.level)).toEqual(Array<number>(6).fill(100))
       expect(sets.filter((set) => set.ability === ILLUSION)).toEqual([])
     }
+  })
+
+  // Scene: the module's run of Revival Blessing (#231); no practice battle plays this team.
+  it('holds a team with a Pawmot that knows Revival Blessing, valid for Gen 9 OU', () => {
+    expect(new TeamValidator('gen9ou').validateTeam([...GEN9_TEAM_REVIVAL])).toBeNull()
+    const pawmot = GEN9_TEAM_REVIVAL.find(({ species }) => species === 'Pawmot')
+    expect(pawmot?.moves).toContain('Revival Blessing')
+    const others = GEN9_TEAM_REVIVAL.filter((set) => set !== pawmot)
+    expect(others).toEqual(GEN9_TEAM_A.filter(({ species }) => species !== 'Clodsire'))
   })
 
   it('offers Gen 5 Doubles OU with its words', () => {

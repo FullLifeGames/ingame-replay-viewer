@@ -178,7 +178,8 @@ export async function playMenu(ctx: RunCtx, menu: PageMenu): Promise<void> {
   } catch (error) {
     throw new Error(`${name}: ${(error as Error).message}`, { cause: error })
   }
-  note(ctx, kind)
+  // The practice teams hold no Revival Blessing: its list would count as a forced one.
+  note(ctx, kind === 'revive' ? 'forced' : kind)
   if (!keys.want.tera) return
   note(ctx, 'tera')
   await teraShots(ctx)

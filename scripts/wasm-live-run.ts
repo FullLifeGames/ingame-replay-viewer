@@ -5,7 +5,7 @@
 import type { Player } from '../src/script/types.ts'
 import type { readOutcome } from '../src/web/wasm/reads.ts'
 import type { NearAct } from './wasm-live-acts.ts'
-import { LiveDuel, type Scenes } from './wasm-live-battle.ts'
+import { LiveDuel, type Scenes, type Setup } from './wasm-live-battle.ts'
 import { compareParty, type MonRead } from './wasm-live-parties.ts'
 import { AFTER_END } from './wasm-run-choose-driver.ts'
 import type { Pick } from './wasm-run-choose-keys.ts'
@@ -37,8 +37,13 @@ const ENDS = {
   tie: { outcome: 'tie', name: 'nobody' },
 } as const satisfies Record<Player | 'tie', { outcome: Outcome; name: string }>
 
-/** The frames after a pick at which the run keeps one: a refusal's line, and the Tera. */
-const SHOTS = { line: [60, 110, 160], tera: [150, 300, 450, 600, 750, 900] } as const
+/** The frames after a pick at which the run keeps one: a refusal's line, the Tera, and the lines
+ * of a revival. */
+const SHOTS = {
+  line: [60, 110, 160],
+  tera: [150, 300, 450, 600, 750, 900],
+  revived: [60, 150, 300],
+} as const
 
 /** What the checks at the menus compared, and what they left out. */
 interface Parties {
@@ -73,8 +78,8 @@ export class LiveRun {
   private end: End | undefined
 
   /** A run of at most `menus` menus' frames. */
-  constructor(seed: number, menus: number) {
-    this.duel = new LiveDuel(seed)
+  constructor(seed: number, menus: number, setup?: Setup) {
+    this.duel = new LiveDuel(seed, setup)
     this.stream = this.duel.stream
     this.limit = frameLimit(menus)
   }
@@ -146,6 +151,7 @@ export class LiveRun {
     if (tera) keep('tera', SHOTS.tera)
     if (refused) keep('refused', SHOTS.line)
     else if (this.kind === 'bag' || this.kind === 'locked') keep(this.kind, SHOTS.line)
+    else if (this.kind === 'revive') keep('revived', SHOTS.revived)
   }
 
   private takeShots(frame: number, act: Act): void {

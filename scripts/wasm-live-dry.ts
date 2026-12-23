@@ -9,7 +9,9 @@ import type { LiveMirror } from '../src/web/wasm/live-channel.ts'
 import type { Progress } from '../src/web/wasm/progress.ts'
 import type { MonRead } from './wasm-live-parties.ts'
 import { STATUS_BITS } from './wasm-live-parties.ts'
+import type { Setup } from './wasm-live-battle.ts'
 import { type GameReads, type LiveResult, LiveRun, type Outcome } from './wasm-live-run.ts'
+import { setupOf } from './wasm-live-revival.ts'
 import type { Pick } from './wasm-run-choose-keys.ts'
 
 type PartySide = 'near' | 'far'
@@ -114,6 +116,9 @@ export class DryGame implements GameReads {
     } else if (op === 'hp' || op === 'faint') {
       const side = sideOf(instruction.side)
       this.change(side, this.field[side], { hp: op === 'hp' ? instruction.hp : 0 })
+    } else if (op === 'maxHp') {
+      const { slot, hp, maxHp } = instruction
+      this.change(sideOf(instruction.side), slot, { hp, maxHp })
     } else if (op === 'status') {
       const { slot, status } = instruction
       this.change(sideOf(instruction.side), slot, { status: wordOf(status) })
@@ -136,8 +141,9 @@ export interface DryRun {
 export function dryRun(
   seed: number,
   gameOf: (stream: Uint8Array) => DryGame = (stream) => new DryGame(stream),
+  setup?: Setup,
 ): DryRun {
-  const run = new LiveRun(seed, MOST_MENUS)
+  const run = new LiveRun(seed, MOST_MENUS, setup)
   const game = gameOf(run.stream)
   for (let frame = 1; ; frame += 1) {
     const view = { frame, mirror: game.mirror(), progress: game.progress() }
@@ -148,8 +154,10 @@ export function dryRun(
   }
 }
 
-/** The dry run of `seed` and the run for the module, in one module of Vite's runner. */
-export function planLive(seed: number): { dry: DryRun; run: LiveRun } {
-  const dry = dryRun(seed)
-  return { dry, run: new LiveRun(seed, dry.result.menus) }
+/** The dry run of `seed` in the battle of the run `name`, and the run for the module, in one
+ * module of Vite's runner. */
+export function planLive(seed: number, name: string): { dry: DryRun; run: LiveRun } {
+  const setup = setupOf(name)
+  const dry = dryRun(seed, undefined, setup)
+  return { dry, run: new LiveRun(seed, dry.result.menus, setup) }
 }
