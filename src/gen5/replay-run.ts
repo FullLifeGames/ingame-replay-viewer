@@ -6,8 +6,9 @@
 import type { Gen5Replay } from './backend/replay.ts'
 import { battleRefs } from './battle-check.ts'
 import type { Bw2Numbers } from './bw2-numbers.ts'
+import { PARK } from './direct-takeover.ts'
 import type { RunPlan } from './hook.ts'
-import { wait } from './macro.ts'
+import { routeSlice, wait } from './macro.ts'
 import { pkmFormat } from './pkm-members.ts'
 import {
   BLOCK_LIMIT,
@@ -72,8 +73,14 @@ export function entryRun(
     stage: disc === 'hidden' ? numbers.stage : undefined,
   })
   const watch = [...entry.watch, ...refs.watch]
-  const plan = { steps: entry.steps, startFrame: 0, watch, stateMarks: [] }
+  const plan = { steps: entry.steps, startFrame: 0, watch, stateMarks: [], keepMarks: [PARK] }
   return { plan, notes: entry.notes, hpNumbers: entry.hpNumbers, disc: entry.disc }
+}
+
+/** The entry's part after the park, from the state that `entry`'s run kept there: the same
+ * opening once more, with no power-on. */
+export function againRun(entry: RunPlan): RunPlan {
+  return { ...entry, steps: routeSlice(entry.steps, PARK, undefined), from: PARK }
 }
 
 /** What the second run starts from: the player's adapter, the entry's marks and, when asked, a
@@ -83,6 +90,8 @@ interface PlayStart {
   marks: readonly RunMark[]
   every?: number | undefined
   turn?: number | undefined
+  /** Starts at the menu's answer, with no MOMENT_GAP: the run that plays the opening again. */
+  now?: boolean | undefined
 }
 
 /** The second run: every block from MOMENT_GAP frames after the entry's last mark `battle`. A
@@ -105,7 +114,11 @@ export function playRun(replay: Gen5Replay, numbers: Bw2Numbers, start: PlayStar
     stateMarks: [],
     keepMarks: [HP_BEFORE],
   }
-  if (start.turn === undefined) return { ...run, steps: replayPlan(replay, setup), startAt }
+  if (start.turn === undefined) {
+    const steps = replayPlan(replay, setup)
+    if (!start.now) return { ...run, steps, startAt }
+    return { ...run, steps: [wait(MENU_SETTLE), ...steps] }
+  }
   checkReplay(replay, setup.pin)
   return { ...run, steps: [wait(MENU_SETTLE), ...menuSteps(setup)] }
 }

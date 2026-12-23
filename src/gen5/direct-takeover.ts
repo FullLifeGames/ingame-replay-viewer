@@ -39,6 +39,10 @@ const MANAGER_NEXT = ['nextOverlayId', 'nextFunctions', 'nextParam'] as const
 
 /** The routine's pieces, their places in the battle overlay, the checks that its region holds
  * what the page wrote, and the plan's steps and watch. */
+/** The mark at which the game is parked with no battle set up: a replay can be entered from the
+ * state kept there (replay-run.ts). */
+export const PARK = 'park'
+
 export interface Takeover {
   steps: MacroStep[]
   layout: RoutineLayout
@@ -203,7 +207,7 @@ export function takeover(entry: EntryNumbers, routine: RoutineBuild): Takeover {
     checkNow('noGameData', [{ ...stage, noneOf: [noGameData] }]),
     checkNow('noSetup', [{ ...stage, noneOf: [noSetup] }]),
     checkNow('park-region', region),
-    mark('park'),
+    mark(PARK),
   ]
   const watch = [managerRef(entry, 'queued'), managerRef(entry, 'nextFunctions'), stage]
   return { steps, layout, region, watch }

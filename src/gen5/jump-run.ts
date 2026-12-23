@@ -8,14 +8,14 @@ import { adapterWrites } from './adapter.ts'
 import { type Jump, jumpTo } from './backend/jump.ts'
 import type { Gen5Block, Gen5Replay } from './backend/replay.ts'
 import { clientOf } from './backend/slots.ts'
-import { offsetOf } from './battle-mons.ts'
+import { findServers, offsetOf } from './battle-mons.ts'
 import { battleRefs } from './battle-check.ts'
 import { bitsWrite } from './bits-write.ts'
 import type { BattleNumbers, Bw2Numbers, EntryFunction, FieldLayout } from './bw2-numbers.ts'
 import type { SkipNumbers } from './bw2-skip-numbers.ts'
 import type { RunPlan } from './hook.ts'
-import { type MacroStep, mark } from './macro.ts'
-import { inMainRam } from './main-ram.ts'
+import { type MacroStep, mark, wait } from './macro.ts'
+import { inMainRam, MAIN_RAM_START } from './main-ram.ts'
 import type { RamCheck } from './ram-check.ts'
 import { littleEndian, type MemoryWrite } from './ram-write.ts'
 import {
@@ -31,6 +31,10 @@ import { packCommands } from './server-cmd.ts'
 /** The mark at which the turn's start stands. */
 export const AT_TURN = 'at-turn'
 
+/** Frames that the game runs before the turn stands. The first frames after a load show no scene,
+ * and at turn 1 the loaded state has not run at all: the picture at the mark would be wrong. */
+export const PICTURE_SETTLE = 30
+
 const HANDOFF = 'handoff'
 /** A pointer's width. */
 const WORD = 4
@@ -42,6 +46,8 @@ export interface JumpSetup extends BlockSetup {
   client: number
   hideWindow: number
   markEvery?: number
+  /** PICTURE_SETTLE when not given; a measuring run asks for more. */
+  settle?: number | undefined
 }
 
 function memberAt(setup: JumpSetup, name: string): { address: number; field: FieldLayout } {
@@ -118,7 +124,8 @@ function catchUpSteps(setup: JumpSetup, { blocks }: Jump): MacroStep[] {
 }
 
 /** The steps from the state at turn 1's start: the guard, the catch-up to the turn (none for turn
- * 1), the mark `at-turn`, then the replay's blocks from there and its end. */
+ * 1), PICTURE_SETTLE frames, the mark `at-turn`, then the replay's blocks from there and its end.
+ * At the mark the picture shows the turn. */
 export function jumpSteps(
   replay: Pick<Gen5Replay, 'blocks' | 'textBox'>,
   jump: Jump,
@@ -129,6 +136,7 @@ export function jumpSteps(
   return [
     guard(setup),
     ...(jump.from === 0 ? [] : catchUpSteps(setup, jump)),
+    wait(setup.settle ?? PICTURE_SETTLE),
     mark(AT_TURN),
     ...rest.flatMap((block) => blockSteps(every, block, replay.textBox)),
     ...endSteps(),
@@ -141,6 +149,7 @@ export interface JumpStart {
   adapter: number
   client: number
   every?: number | undefined
+  settle?: number | undefined
 }
 
 /** The turn a jump goes to, with the turn of each of the replay's blocks. */
@@ -167,6 +176,7 @@ export function jumpRun(
     skip: numbers.skip,
     hideWindow: numbers.effects.hideWindow,
     markEvery: start.every ?? BLOCK_LIMIT,
+    settle: start.settle,
   })
   const watch = battleRefs(numbers).watch
   return { plan: { steps, from: HP_BEFORE, startFrame: 0, watch, stateMarks: [] }, jump }
@@ -190,4 +200,22 @@ export function nearClient(
     throw new Error('the client does not point back to its main module')
   }
   return client
+}
+
+/** The near client of the battle that stands at the action menu in `ram`, all of main RAM: the
+ * one server that waits for the actions is found, and from it the client. */
+export function nearClientAt(
+  ram: Uint8Array,
+  numbers: Bw2Numbers,
+  style: Gen5Replay['style'],
+): number {
+  const proc = numbers.symbols.BattleServer_ProcSelectAction?.address ?? 0
+  const servers = findServers(ram, MAIN_RAM_START, proc, numbers.battle)
+  const [server] = servers
+  if (servers.length !== 1 || server === undefined) {
+    throw new Error('main RAM does not hold exactly one server waiting for the actions')
+  }
+  const view = new DataView(ram.buffer, ram.byteOffset, ram.byteLength)
+  const read32 = (address: number) => view.getUint32(address - MAIN_RAM_START, true)
+  return nearClient(numbers, style, server, read32)
 }

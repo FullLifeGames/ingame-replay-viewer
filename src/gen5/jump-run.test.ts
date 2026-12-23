@@ -6,7 +6,14 @@ import { GEN5_REPLAY_VERSION, type Gen5Block, type Gen5Replay } from './backend/
 import { BATTLE } from './battle-mons.fixtures.ts'
 import type { FieldLayout } from './bw2-numbers.ts'
 import { SKIP } from './jump.fixtures.ts'
-import { jumpRun, jumpSteps, nearClient } from './jump-run.ts'
+import {
+  AT_TURN,
+  jumpRun,
+  jumpSteps,
+  nearClient,
+  nearClientAt,
+  PICTURE_SETTLE,
+} from './jump-run.ts'
 import { type MacroStep, macroPlayer } from './macro.ts'
 import { MAIN_RAM_START } from './main-ram.ts'
 import { type MemoryWrite, wordWrites } from './ram-write.ts'
@@ -64,6 +71,7 @@ function played(steps: readonly MacroStep[], proc = SKIP.procs.normal.call) {
   const answer = answered(SETUP)
   const player = macroPlayer(steps)
   const marks: string[] = []
+  const at = new Map<string, number>()
   const writes: { names: string[]; skips: boolean; target: number; muted: boolean }[] = []
   const set = (writing: readonly MemoryWrite[]) => {
     for (const write of writing) {
@@ -82,6 +90,7 @@ function played(steps: readonly MacroStep[], proc = SKIP.procs.normal.call) {
   for (let frame = 0, due = -1; frame < 2000; frame += 1) {
     const input = player.next(read)
     marks.push(...input.marks)
+    for (const name of input.marks) at.set(name, frame)
     set(input.writes ?? [])
     if (input.writes) {
       due = frame + 2
@@ -93,7 +102,7 @@ function played(steps: readonly MacroStep[], proc = SKIP.procs.normal.call) {
       })
     }
     if (frame === due) respond()
-    if (input.done) return { marks, writes, failed: input.failed, words: read32 }
+    if (input.done) return { marks, at, writes, failed: input.failed, words: read32 }
   }
   throw new Error('the steps never end')
 }
@@ -144,6 +153,15 @@ describe('jumpSteps', () => {
   it('has no handoff at turn 1: the replay starts at once', () => {
     const run = played(jumpSteps(REPLAY, { blocks: [], from: 0 }, SETUP))
     expect(kept(run.marks).slice(0, 2)).toEqual(['at-turn', 'b1-answered'])
+  })
+
+  // The first frames after a load show no scene, and at turn 1 the state has not run a frame.
+  it('lets the loaded state run before the turn stands', () => {
+    const frameOfTurn = (settle?: number) =>
+      played(jumpSteps(REPLAY, { blocks: [], from: 0 }, { ...SETUP, settle })).at.get(AT_TURN)
+    expect(PICTURE_SETTLE).toBeGreaterThan(0)
+    expect(frameOfTurn()).toBe(PICTURE_SETTLE)
+    expect(frameOfTurn(90)).toBe(90)
   })
 
   it('fails by name and writes nothing on a client that does not run its normal procedure', () => {
@@ -216,6 +234,45 @@ describe('nearClient', () => {
   it('throws by name on a client that does not point back', () => {
     expect(() => nearClient(numbers, 'single', SERVER, read(words(MODULE + 4)))).toThrow(
       'the client does not point back to its main module',
+    )
+  })
+})
+
+// Scene: the page finds the one server waiting for the actions in main RAM, and from it the client.
+describe('nearClientAt', () => {
+  const PROC_AT = 0x0213b001
+  const numbers = {
+    battle: BATTLE,
+    skip: SKIP,
+    symbols: { BattleServer_ProcSelectAction: { address: PROC_AT } },
+  } as unknown as Parameters<typeof nearClientAt>[1]
+  const serverAt = 0x100
+  const moduleAt = 0x200
+  const clientAt = 0x300
+  const ramWith = (servers: readonly number[]) => {
+    const ram = new Uint8Array(0x1000)
+    const view = new DataView(ram.buffer)
+    const word = (at: number, value: number) => {
+      view.setUint32(at, value, true)
+    }
+    for (const at of servers) {
+      word(at + memberOf(BATTLE.server, 'proc').offset, PROC_AT)
+      word(at + memberOf(BATTLE.server, 'seq').offset, BATTLE.waitSelectSeq)
+      word(at + memberOf(BATTLE.server, 'mainModule').offset, MAIN_RAM_START + moduleAt)
+    }
+    const clients = moduleAt + memberOf(BtlMainModule, 'clients').offset
+    word(clients + 4 * BATTLE.single.clients.player, MAIN_RAM_START + clientAt)
+    word(clientAt + memberOf(BtlClient, 'mainModule').offset, MAIN_RAM_START + moduleAt)
+    return ram
+  }
+
+  it('finds the client through the one server', () => {
+    expect(nearClientAt(ramWith([serverAt]), numbers, 'single')).toBe(MAIN_RAM_START + clientAt)
+  })
+
+  it('throws by name without exactly one server', () => {
+    expect(() => nearClientAt(ramWith([]), numbers, 'single')).toThrow(
+      'does not hold exactly one server',
     )
   })
 })

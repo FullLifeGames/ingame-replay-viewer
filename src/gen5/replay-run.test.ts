@@ -13,7 +13,14 @@ import { SHOWN_LINE } from './hp-numbers.ts'
 import { type MacroStep, macroPlayer } from './macro.ts'
 import { pkmFormat } from './pkm-members.ts'
 import { BLOCK_LIMIT, HP_BEFORE, replayEntry, replayPlan } from './replay-plan.ts'
-import { entryRun, MOMENT_GAP, momentStart, playerAdapter, playRun } from './replay-run.ts'
+import {
+  againRun,
+  entryRun,
+  MOMENT_GAP,
+  momentStart,
+  playerAdapter,
+  playRun,
+} from './replay-run.ts'
 import { FALLBACK_CLASS } from './trainer-class.ts'
 
 // Invented numbers: two symbols, two adapter commands, an adapter state, the adapter's address
@@ -115,6 +122,7 @@ describe('entryRun', () => {
       startFrame: 0,
       watch: [...entry.watch, ...refs.watch],
       stateMarks: [],
+      keepMarks: ['park'],
     })
     expect(notes).toEqual(entry.notes)
     expect(hpNumbers).toBe(entry.hpNumbers)
@@ -215,6 +223,14 @@ describe('playRun', () => {
     ])
   })
 
+  it('plays at once from the menu, with no gap, when asked for now', () => {
+    const run = playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks: MARKS, now: true })
+    const plain = playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks: MARKS })
+    expect(run.startAt).toBeUndefined()
+    expect(run.steps).toEqual([{ kind: 'wait', frames: 30 }, ...plain.steps])
+    expect(run.keepMarks).toEqual([HP_BEFORE])
+  })
+
   it('marks only the first frame of a waiting block unless asked for more', () => {
     const run = playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks: MARKS })
     expect(frameMarks(untilOf(run.steps, 'b1'))).toEqual(['b1-001'])
@@ -223,5 +239,17 @@ describe('playRun', () => {
   it('marks a frame every `every` frames while a block waits when asked', () => {
     const run = playRun(REPLAY, NUMBERS, { adapter: ADAPTER, marks: MARKS, every: 1000 })
     expect(frameMarks(untilOf(run.steps, 'b2'))).toEqual(['b2-001', 'b2-002', 'b2-003'])
+  })
+})
+
+// Scene: turn 0 plays the opening again (#223): the entry's steps after the park, from the state
+// kept there.
+describe('againRun', () => {
+  it("plays the entry's steps after the park from the state kept there", () => {
+    const entry = entryRun(REPLAY, NUMBERS, ROUTINE).plan
+    const again = againRun(entry)
+    const park = entry.steps.findIndex((step) => step.kind === 'mark' && step.name === 'park')
+    expect(park).toBeGreaterThan(0)
+    expect(again).toEqual({ ...entry, steps: entry.steps.slice(park + 1), from: 'park' })
   })
 })
