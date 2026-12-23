@@ -58,7 +58,7 @@ In the browser, turn 40 of `smogtours-gen3ou-994086` showed its first frame 2.0 
 
 ## Black 2
 
-The Gen 5 page has the turn row in the panel beside the game, and it reads a link's `?turn=` or `?t=` into the field. "Watch from the other side" keeps the turn during a run. Turn 0 plays the opening again, in sight. The field, the two steps and a link past the end follow the rules at the top. When the game starts, a turn field that holds the focus keeps it, with its text; a click or a tap into the game gives the game the focus, and so does the start when no field has it.
+The Gen 5 page has the turn row in the panel beside the game, and it reads a link's `?turn=` or `?t=` into the field. "Watch from the other side" keeps the turn during a run. Turn 0 plays the opening again, in sight. The field, the two steps and a link past the end follow the rules at the top. When the game starts, a turn field that holds the focus keeps it, with its text; a click or a tap into the game gives the game the focus, and so does the start when no field has it. A field that holds a turn the page cannot read, such as 1.5, when you pick the game file gets no jump: Black 2 plays from the beginning.
 
 ### How it works
 
