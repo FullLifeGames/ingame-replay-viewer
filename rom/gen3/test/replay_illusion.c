@@ -2,7 +2,10 @@
 #include "battle.h"
 #include "battle_gimmick.h"
 #include "battle_interface.h"
+#include "battle_terastal.h"
 #include "battle_util.h"
+#include "graphics.h"
+#include "palette.h"
 #include "pokemon.h"
 #include "sprite.h"
 #include "test/battle.h"
@@ -354,6 +357,7 @@ REPLAY_TEST("ILLUSION_OFF moves the Tera of the disguise and its type to the rea
 
     STREAM
     {
+        FORCE_MOVE_ANIM(TRUE); // the morph loads the real mon's palette
         StartZoroarkAsLatios();
         ReplayStream_Tera(REPLAY_SIDE_NEAR, TYPE_FAIRY);
         ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
@@ -361,10 +365,35 @@ REPLAY_TEST("ILLUSION_OFF moves the Tera of the disguise and its type to the rea
     }
     THEN
     {
+        FORCE_MOVE_ANIM(FALSE);
+        EXPECT(ReplayTest_IsPaletteBlended(battler, 8, GetTeraTypeRGB(TYPE_FAIRY)));
         EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 0), GIMMICK_NONE);
         EXPECT_EQ(SlotGimmick(REPLAY_SIDE_NEAR, 1), GIMMICK_TERA);
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_TERA_TYPE), TYPE_FAIRY);
         EXPECT(ReplayTest_ShowsIndicator(battler, TAG_TERA_INDICATOR_PAL));
+    }
+}
+
+// The tint goes on the mon before the doll swaps back, so the doll is drawn in its own colors, as
+// BattleLoadSubstituteOrMonSpriteGfx draws it for any mon.
+REPLAY_TEST("ILLUSION_OFF behind a substitute leaves the doll of a Terastallized mon untinted")
+{
+    u32 battler = GetBattlerAtPosition(REPLAY_SIDE_NEAR);
+
+    STREAM
+    {
+        FORCE_MOVE_ANIM(TRUE);
+        StartZoroarkAsLatios();
+        ReplayStream_Volatile(REPLAY_SIDE_NEAR, REPLAY_VOLATILE_SUBSTITUTE, TRUE);
+        ReplayStream_Tera(REPLAY_SIDE_NEAR, TYPE_FAIRY);
+        ReplayStream_IllusionOff(REPLAY_SIDE_NEAR, 1);
+        ReplayStream_End(REPLAY_OUTCOME_NEAR_WON);
+    }
+    THEN
+    {
+        FORCE_MOVE_ANIM(FALSE);
+        for (u32 i = 0; i < 16; i++)
+            EXPECT_EQ(gPlttBufferUnfaded[OBJ_PLTT_ID(battler) + i], gBattleAnimSpritePal_Substitute[i]);
     }
 }
 

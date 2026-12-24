@@ -3,7 +3,10 @@
 #include "battle_controllers.h"
 #include "battle_gimmick.h"
 #include "battle_main.h"
+#include "battle_terastal.h"
 #include "move.h"
+#include "palette.h"
+#include "util.h"
 #include "replay_interpreter.h"
 #include "replay_ops.h"
 #include "replay_stream.h"
@@ -120,10 +123,22 @@ static const u16 sIllusionOffAnims[] =
     B_ANIM_SWAP_TO_SUBSTITUTE,
 };
 
+// The morph leaves out the Tera tint for a disguise's end (HandleSpeciesGfxDataChange), since the
+// game ends a disguise before its mon can Terastallize. Showdown keeps the disguise, so the real mon
+// gets the tint here, as ApplyBattlerVisualsForTeraAnim blends it, without that function's white.
+static void TintTeraMon(u32 battler)
+{
+    u32 palette = OBJ_PLTT_ID(battler);
+
+    BlendPalette(palette, 16, 8, GetTeraTypeRGB(GetBattlerTeraType(battler)));
+    CpuCopy32(gPlttBufferFaded + palette, gPlttBufferUnfaded + palette, PLTT_SIZEOF(16));
+}
+
 // ILLUSION_OFF: the disguise ends in place, as BattleScript_IllusionOff plays it before
 // STRINGID_ILLUSIONWOREOFF, which comes as PRINT. B_ANIM_ILLUSION_OFF's AnimTask_TransformMon
 // draws the species of the battler's party mon (HandleSpeciesGfxDataChange) and reads no Illusion
-// state, which stays off. A mon behind a substitute swaps it away first and back after. Then the
+// state, which stays off. A mon behind a substitute swaps it away first and back after, and a
+// Terastallized one gets its tint between the morph and that, so the doll keeps its own colors. Then the
 // healthbox shows the real mon: the game's updatenick redraws the name alone, as its level and HP
 // were the real mon's all along, and the stream's were the disguise's, so the whole healthbox is
 // redrawn (Replay_RedrawHealthbox).
@@ -137,6 +152,9 @@ bool32 Replay_OpIllusionOff(const volatile u8 *operands, u32 step)
 
     if (step == 0)
         TakeOffDisguise(battler, operands[1]);
+    // The step behind the morph, which is the second of sIllusionOffAnims.
+    if (first + step == 2 && GetActiveGimmick(battler) == GIMMICK_TERA)
+        TintTeraMon(battler);
     if (first + step < end)
     {
         BtlController_EmitBattleAnimation(battler, B_COMM_TO_CONTROLLER, sIllusionOffAnims[first + step], 0);
