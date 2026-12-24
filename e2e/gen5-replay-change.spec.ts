@@ -30,8 +30,10 @@ test.use({ viewport: { width: 1280, height: 800 }, launchOptions: { args: CHROMI
 
 test.beforeAll(async () => {
   gen5 = await startGen5Server()
-  // Under the name "localhost" EmulatorJS would ask its CDN for a newer version.
-  origin = (gen5.resolvedUrls?.local[0] ?? '').replace('localhost', PAGE_HOST)
+  // Under "localhost" and 127.0.0.1 EmulatorJS would ask its CDN for a newer version.
+  const url = new URL(gen5.resolvedUrls?.local[0] ?? '')
+  url.hostname = PAGE_HOST
+  origin = url.href
 })
 
 test.afterAll(async () => {
@@ -42,8 +44,13 @@ test.afterEach(() => {
   expect(errors.splice(0)).toEqual([])
 })
 
+/** EmulatorJS asks for a screen lock once the game runs, which a browser without a window refuses. */
+const NO_SCREEN_LOCK = 'Wake Lock permission request denied'
+
 async function open(page: Page): Promise<void> {
-  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('pageerror', ({ message }) => {
+    if (message !== NO_SCREEN_LOCK) errors.push(message)
+  })
   await page.goto(origin)
 }
 
