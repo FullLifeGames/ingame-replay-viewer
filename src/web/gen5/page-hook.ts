@@ -4,6 +4,7 @@ import { figuresLine } from '../../gen5/figures.ts'
 import type { Calibration, Gen5Hook, SaveReport } from '../../gen5/hook.ts'
 import type { PageSettings } from '../../gen5/pacing.ts'
 import { fromBase64, sha256, toBase64 } from './codec.ts'
+import type { LiveEmulator } from './live-pointer.ts'
 import { type SaveManager, takeSave } from './save-load.ts'
 import type { Rates } from './speed.ts'
 import type { StateGame } from './state-load.ts'
@@ -22,13 +23,16 @@ export interface GameManager extends SaveManager {
   Module: { HEAPU8: Uint8Array; AL?: { currentCtx?: { sources?: object } } }
 }
 
-export interface Emulator {
+export interface Emulator extends LiveEmulator {
   gameManager?: GameManager
   /** EmulatorJS's own pause and mute. */
   paused?: boolean
   play?: () => void
   muted?: boolean
-  pause(): void
+  /** EmulatorJS reads it at each of its own focusings (emulator-start.ts). */
+  config?: { noAutoFocus?: boolean }
+  /** `dontUpdate` leaves the Play and Pause buttons as they are. */
+  pause(dontUpdate?: boolean): void
   on(event: string, handler: () => void): void
 }
 

@@ -1,6 +1,6 @@
 # The jump to a turn
 
-The viewer starts a replay at any of its turns (#217): the turn field with Go or Enter, Previous turn and Next turn, a link with `?turn=` or `?t=`, and "Watch from the other side", which keeps the turn. A turn of 0 is the beginning. A turn past the end gets a line that names the last turn, and the game plays on. The emulator page has no jump, because mGBA gives the page no way to read the turn.
+The viewer starts a replay at any of its turns (#217): the turn field with Go or Enter, Previous turn and Next turn, a link with `?turn=` or `?t=`, and "Watch from the other side", which keeps the turn. A turn of 0 is the beginning. The turn field takes a whole number up to the replay's last turn, and the browser answers any other number at the field. Previous turn rests at turn 0 and Next turn at the last turn; a step that comes to rest there while it holds the focus gives it to the field. A link with a turn past the end gets a line that names the last turn, as does Start on the viewer with such a number in the field. With a turn that is no whole number, or a negative one, in the field, Start starts nothing: the browser answers at the field, which keeps its text. The emulator page has no jump, because mGBA gives the page no way to read the turn.
 
 Black 2's page jumps too (#223). The sections up to "Black 2" are Emerald's.
 
@@ -58,7 +58,7 @@ In the browser, turn 40 of `smogtours-gen3ou-994086` showed its first frame 2.0 
 
 ## Black 2
 
-The Gen 5 page has the turn row in the panel beside the game, and it reads a link's `?turn=` or `?t=` into the field. "Watch from the other side" keeps the turn during a run. Turn 0 plays the opening again, in sight. A turn past the end gets a line that names the last turn, and the game plays on.
+The Gen 5 page has the turn row in the panel beside the game, and it reads a link's `?turn=` or `?t=` into the field. "Watch from the other side" keeps the turn during a run. Turn 0 plays the opening again, in sight. The field, the two steps and a link past the end follow the rules at the top. When the game starts, a turn field that holds the focus keeps it, with its text; a click or a tap into the game gives the game the focus, and so does the start when no field has it. A field that holds a turn the page cannot read, such as 1.5, when you pick the game file gets no jump: Black 2 plays from the beginning.
 
 ### How it works
 
@@ -68,7 +68,7 @@ The page keeps states of the emulator in its memory. It takes one once the direc
 - The catch-up is the replay's own server commands before turn N that change the battle's state, in their order, and the displays of the Pokémon and dolls that still stand at turn N (`src/gen5/backend/jump.ts`). The displays of stays that ended are left out. Turn 1 needs no catch-up.
 - The last block hides the message window and switches the skip off. The page waits 10 frames, since the first frames after a load still show the old scene or a black one, and then plays the replay's own blocks from turn N.
 
-While the jump runs, the page lays the last picture over the game, or a plain cover that says "Going to turn N" when the core gives no picture in half a second. The game plays without sound and without the speed cap, and both come back as they were when the cover goes. A jump lets a game that EmulatorJS's pause stopped run on. A newer press while a jump is on its way takes its place, and Previous turn and Next turn count from the turn it goes to. Before turn 1 has stood, the press waits under the cover until it has. A link's turn does the same from the start of the game, after EmulatorJS's loading bar. A jump that fails takes the cover away and says at which block it stopped, and the state stays for another try. The cover lies in the emulator's own element, which full screen shows.
+While the jump runs, the page lays the last picture over the game, or a plain cover that says "Going to turn N" when the core gives no picture in half a second. A picture that has stayed for 2 s gets the words too, since it looks like a frozen game; a jump that ends sooner shows none. The game plays without sound and without the speed cap. When the cover goes, the cap comes back as it was and the sound at the volume you set last, under the cover too. A jump lets a game that EmulatorJS's pause stopped run on. A newer press while a jump is on its way takes its place, and Previous turn and Next turn count from the turn it goes to. Before turn 1 has stood, the press waits under the cover until it has. A link's turn does the same from the start of the game, after EmulatorJS's loading bar. A jump that fails takes the cover away and says at which block it stopped, and the state stays for another try. The cover lies in the emulator's own element, which full screen shows.
 
 Where the page does not find the battle client in the game's memory, it jumps nowhere: a wished turn gives way to the whole replay, and the line says why. After a replay that stopped before turn 1, the turn row rests.
 

@@ -90,11 +90,15 @@ export function wrapGameManager(target: object, save: () => Uint8Array | undefin
 
 const nothing = (): undefined => undefined
 
-/** Hides EmulatorJS's import and export buttons for saves; a handler that does nothing makes each
- * return before its own code, should one show anyway. */
-export function lockSaveButtons(target: object): void {
+/** Hides EmulatorJS's import and export buttons for saves, and the buttons `hidden` names; a
+ * handler that does nothing makes each save button return before its own code, should one show
+ * anyway. */
+export function lockSaveButtons(
+  target: object,
+  hidden: Readonly<Record<string, false>> = {},
+): void {
   Object.assign(target, {
-    EJS_Buttons: { saveSavFiles: false, loadSavFiles: false },
+    EJS_Buttons: { saveSavFiles: false, loadSavFiles: false, ...hidden },
     EJS_onLoadSave: nothing,
     EJS_onSaveSave: nothing,
   })

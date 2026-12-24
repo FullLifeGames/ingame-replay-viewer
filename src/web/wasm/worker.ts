@@ -12,7 +12,7 @@ import slotHeader from '../../../rom/gen3/include/replay_slot.h?raw'
 import readsHeader from '../../../rom/gen3/wasm/include/irv_wasm_read.h?raw'
 import { readSlotHeaderLayout } from '../../patch/slot'
 import { audioHandler } from './audio'
-import { instantiateFailure, RETURNED, stopFailure, writeFailure } from './failures'
+import { glueFailure, instantiateFailure, RETURNED, stopFailure, writeFailure } from './failures'
 import { frameHandler, type GameModule, type ModuleHooks, writeStream } from './game'
 import { readLiveLayout } from './live'
 import { liveSide } from './live-channel'
@@ -38,10 +38,19 @@ const report = (message: WorkerReport) => {
   scope.postMessage(message)
 }
 
-async function run(start: StartMessage): Promise<void> {
-  const { default: factory } = (await import(/* @vite-ignore */ start.glueUrl)) as {
-    default: Factory
+/** The module's factory, from its glue; none, with its report, when the glue does not load. */
+async function loadFactory(glueUrl: string): Promise<Factory | undefined> {
+  try {
+    return ((await import(/* @vite-ignore */ glueUrl)) as { default: Factory }).default
+  } catch (error) {
+    report(glueFailure(error))
+    return undefined
   }
+}
+
+async function run(start: StartMessage): Promise<void> {
+  const factory = await loadFactory(start.glueUrl)
+  if (factory === undefined) return
   const { live } = start.buffers
   const side =
     live === undefined

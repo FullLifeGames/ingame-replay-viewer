@@ -91,6 +91,7 @@ export const REPORT_NUMBERS: Bw2Numbers = {
     data: { sTable: symbol('sTable', 0x02100000) },
     constants: { HEAPID_SPIN: 43 },
     trainerClasses: { TRAINER_CLASS_KITE_FLYER: 7 },
+    trainerPictures: { TRAINER_CLASS_KITE_FLYER: 'TRAINER_SPRITE_KITE' },
     backgrounds: {
       kite_hill: { bgType: 5, terrain: 2, zoneId: 70, season: 8, alternateFieldVariant: true },
     },

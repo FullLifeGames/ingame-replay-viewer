@@ -33,7 +33,14 @@ import {
 import { ReplayInputError } from './replay-input'
 import { clip } from './report-link'
 import { BuildMismatchError, DumpRefusal } from './rom'
-import { MemoryRefusal, RunFailure, type RunFailureKind } from './wasm/failures'
+import {
+  JOIN_AGAIN,
+  MemoryRefusal,
+  RunFailure,
+  type RunFailureKind,
+  START_AGAIN,
+} from './wasm/failures'
+import { WASM_FILES } from './wasm/files'
 
 /**
  * The formats the viewer plays, in the backend's words, with the two families of #168; the viewer's
@@ -84,8 +91,13 @@ export const VISITOR_LINES = {
     text: `The page could not load its game file {file} ({status}). ${RELOAD}`,
     report: true,
   },
+  /** As `ownFile`, for a script whose failed load names no status. */
+  ownScript: { text: `The page could not load its game file {file}. ${RELOAD}`, report: true },
   buildMismatch: { text: `The site's game files do not match each other. ${RELOAD}`, report: true },
   gameStopped: { text: `The game stopped during this replay. ${REPORT}`, report: true },
+  /** The live page's words for the two lines above that name a replay (#230). */
+  battleStopped: { text: `The game stopped during this battle. ${REPORT}`, report: true },
+  battle: { text: `The game cannot show this battle. ${REPORT}`, report: true },
   insecure: { text: 'This page needs HTTPS. Open {address}.', report: false },
   isolation: {
     text: `Your browser did not isolate this page, so the game cannot run. ${RELOAD}`,
@@ -133,6 +145,7 @@ interface Context {
 type Rule = (error: unknown, context: Context) => Match | undefined
 
 const RUN_LINES: Readonly<Record<RunFailureKind, LineName>> = {
+  glue: 'ownScript',
   stopped: 'gameStopped',
   returned: 'gameStopped',
   mismatch: 'buildMismatch',
@@ -198,7 +211,9 @@ const RULES: readonly Rule[] = [
   named('exampleLoad', (error) => error instanceof ExampleLoadError),
   (error) => (error instanceof FetchError ? fetchMatch(error) : undefined),
   (error, { words }) =>
-    error instanceof RunFailure ? { name: RUN_LINES[error.kind], values: { words } } : undefined,
+    error instanceof RunFailure
+      ? { name: RUN_LINES[error.kind], values: { words, file: fileOf(WASM_FILES.glue) } }
+      : undefined,
   (error) =>
     error instanceof FileSizeError
       ? { name: 'fileTooLarge', values: fileTooLargeValues(error) }
@@ -241,6 +256,22 @@ export function visitorLine(error: unknown, place?: ReplayPlace): VisitorLine {
   const line = fillLine(entry.text, match.values ?? {})
   const replay = at === undefined ? {} : { replay: at.replay }
   return { line, detail: messageOf(error), report: entry.report, ...replay }
+}
+
+/** The lines of `visitorLine` that name a replay, as the live page says them of its battle. */
+const BATTLE_LINES = new Map<string, VisitorEntry>([
+  [VISITOR_LINES.gameStopped.text, VISITOR_LINES.battleStopped],
+  [VISITOR_LINES.game.text, VISITOR_LINES.battle],
+])
+
+/** The words for the live page, which has no Start button. */
+const joining = (words: string): string => words.replace(START_AGAIN, JOIN_AGAIN)
+
+/** `visitorLine` for the live page, which plays a battle and no replay (#230). */
+export function battleLine(error: unknown): VisitorLine {
+  const shown = visitorLine(error)
+  const line = BATTLE_LINES.get(shown.line)?.text ?? joining(shown.line)
+  return { ...shown, line, detail: joining(shown.detail) }
 }
 
 /** The game a failed pick names (#69): the replay it plays, and whether its page tells END. */

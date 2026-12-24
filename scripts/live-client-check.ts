@@ -1,9 +1,9 @@
-// The change check of live play (#178, D7). The add-on hooks the `receive` of Showdown's own client
-// and calls its `send`: the old one's `app` and the new one's `PS`, both read from the window. This
-// script reads seven files of the client's public source at a ref from GitHub's raw host alone and
-// looks for the names, signatures and build settings the add-on relies on. It prints each anchor
-// found or missing and exits 1 on a missing one. The anchors are names, no copied code. It never
-// asks Showdown's own servers.
+// The change check of live play (#178, D7). The add-on hooks the `receive` of Showdown's own
+// client, calls its `send` and asks it whether it is offline: the old one's `app` and the new one's
+// `PS`, both read from the window. This script reads seven files of the client's public source at a
+// ref from GitHub's raw host alone and looks for the names, signatures and build settings the
+// add-on relies on. It prints each anchor found or missing and exits 1 on a missing one. The
+// anchors are names, no copied code. It never asks Showdown's own servers.
 //
 //   node scripts/live-client-check.ts [--ref <ref>]      (master by default)
 //
@@ -35,6 +35,11 @@ export const CLIENT_FILES: readonly ClientFile[] = [
         text: 'self.receive(msg.data)',
         role: 'the old client’s socket hands each message to receive',
       },
+      { text: 'self.isDisconnected = true', role: 'the old client says that it is offline' },
+      {
+        text: 'this.socket.readyState !== SockJS.OPEN',
+        role: 'the old client’s send keeps a command while its socket is not open',
+      },
     ],
   },
   {
@@ -43,12 +48,23 @@ export const CLIENT_FILES: readonly ClientFile[] = [
       { text: 'export const PS', role: 'the new client’s object' },
       { text: 'receive(msg: string)', role: 'the new client’s receive' },
       { text: 'send(msg: string, roomid', role: 'the new client’s send' },
+      { text: 'isOffline = false', role: 'the new client says whether it is offline' },
+      {
+        text: 'this.connection.send(',
+        role: 'the new client’s send goes through the object’s connection',
+      },
     ],
   },
   {
     path: 'play.pokemonshowdown.com/src/client-connection.ts',
     anchors: [
       { text: 'PS.receive(data)', role: 'the new client’s socket hands each message to receive' },
+      { text: 'PS.isOffline = true', role: 'the new client goes offline with its connection' },
+      { text: 'connected = false', role: 'the new client’s connection says whether it is up' },
+      {
+        text: 'if (!this.connected) {',
+        role: 'the new client’s connection keeps a command while it is down',
+      },
     ],
   },
   {

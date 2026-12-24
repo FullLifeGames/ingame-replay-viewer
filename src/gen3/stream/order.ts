@@ -3,6 +3,7 @@
 // encoder and the decoder both check them here. ORDER's masks say which ops and anims the rules
 // cover; LAYOUT says which of an op's operands name a position.
 import { Gen3Error } from '../errors'
+import type { ChooseOperands } from './choose'
 import type { Kind } from './fields'
 import { ANIM, type BattlerPosition, OP, type Op, ORDER, POSITION, sideOf } from './format'
 import { type FixedOp, type Instruction, LAYOUT, type Stream, TARGET } from './instructions'
@@ -143,16 +144,22 @@ function checkPresence(instruction: Instruction, where: string, presences: Prese
 }
 
 // Rule 8 (#191): a menu for the near left battler, in a single alone. A turn's needs the battler
-// out; a switch's list comes for one out (U-turn) or gone by WITHDRAW or FAINT. A single lacks its
-// right positions, a double has them.
-function checkChoose(menu: 'turn' | 'switch', where: string, presences: Presences): void {
+// out, and so does a revival's list, whose move that battler uses (#231); a switch's list comes for
+// one out (U-turn) or gone by WITHDRAW or FAINT. A single lacks its right positions, a double has
+// them.
+const OPENS: Readonly<Record<ChooseOperands['menu'], string>> = {
+  turn: 'the action menu',
+  switch: 'the party list',
+  revive: "the revival's list",
+}
+
+function checkChoose(menu: ChooseOperands['menu'], where: string, presences: Presences): void {
   if (presences.nearRight !== 'lacking') {
     throw new Gen3Error(`${where} stands in a double, and a menu opens in a single alone`)
   }
   const presence = presences.near
   if (presence === 'out' || (menu === 'switch' && presence === 'left')) return
-  const opens = menu === 'turn' ? 'the action menu' : 'the party list'
-  throw new Gen3Error(`${where} opens ${opens} where no Pokémon is out at the near left`)
+  throw new Gen3Error(`${where} opens ${OPENS[menu]} where no Pokémon is out at the near left`)
 }
 
 // Rule 4: every position the op names has its battler out; WITHDRAW and FAINT take it off. MOVE's

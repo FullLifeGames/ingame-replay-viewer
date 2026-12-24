@@ -53,6 +53,10 @@ const go = (page: Page) => page.getByRole('button', { name: 'Go' })
 const previous = (page: Page) => page.getByRole('button', { name: 'Previous turn' })
 const next = (page: Page) => page.getByRole('button', { name: 'Next turn' })
 
+/** True for a number that the browser refuses at the field, with its own bubble. */
+const pastTheMax = (page: Page) =>
+  page.evaluate<boolean>("document.querySelector('#turn').validity.rangeOverflow")
+
 /** Everything the page could keep in the browser. The e2e compiles without the DOM types, so
  * what runs in the page is text. */
 const stored = (page: Page) =>
@@ -104,11 +108,12 @@ test('answers a press of Go before the dump', async ({ page }) => {
     /^Picked Gen 5 OU: .+, from turn 12\. Pick your dump to play it\.$/,
   )
   await expect(field(page)).toHaveValue('12')
+  // A turn past the end is answered at the field, and the line stays.
+  await expect(field(page)).toHaveAttribute('max', '20')
   await field(page).fill('999')
   await field(page).press('Enter')
-  await expect(status(page)).toHaveText(
-    /^Gen 5 OU: .+ ends in turn 20, so it has no turn 999\. Pick your dump to play it from the beginning\.$/,
-  )
+  expect(await pastTheMax(page)).toBe(true)
+  await expect(status(page)).toHaveText(/from turn 12\. Pick your dump to play it\.$/)
 })
 
 test("covers the game on the way to a link's turn, and takes a newer one", async ({ page }) => {
@@ -138,7 +143,7 @@ test("covers the game on the way to a link's turn, and takes a newer one", async
 
   await field(page).fill('999')
   await go(page).click()
-  await expect(status(page)).toHaveText(/ends in turn 20, so it has no turn 999\.$/)
+  expect(await pastTheMax(page)).toBe(true)
   await expect(page.locator('#cover-words')).toHaveText('Going to turn 12')
   await field(page).fill('5')
   await go(page).click()
@@ -147,3 +152,69 @@ test("covers the game on the way to a link's turn, and takes a newer one", async
   await expect(field(page)).toHaveValue('')
   expect(await stored(page)).toBe(before)
 })
+
+test('leaves the focus in the turn field when the game starts', async ({ page }) => {
+  await open(page, true)
+  await page.locator('#replay').selectOption(REPLAY)
+  // Turn 0 is the beginning, so the start leaves the number in the field.
+  await field(page).fill('0')
+  await pickDump(page)
+  await expect(status(page)).toHaveText(/^Black 2 is running/)
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.press('1')
+  await expect(field(page)).toHaveValue('01')
+  // A click into the game gives the game its focus.
+  await page.locator('#game').click()
+  await expect(page.locator('#game')).toBeFocused()
+})
+
+test('gives the game the focus at its start when no field holds it', async ({ page }) => {
+  await open(page, true)
+  await page.locator('#dump').focus()
+  await pickDump(page)
+  await expect(status(page)).toHaveText(/^Black 2 is running/)
+  await expect(page.locator('#game')).toBeFocused()
+})
+
+/** A cover of its own on the page's element, with a picture, as a core would give one. The e2e
+ * compiles without the DOM types, so what runs in the page is text. */
+const PICTURE_COVER = `(async () => {
+  const { cover } = await import('/cover.ts')
+  const { coverView } = await import('/cover-view.ts')
+  const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 6 })
+  const context = canvas.getContext('2d')
+  context.fillStyle = 'white'
+  context.fillRect(0, 0, 4, 6)
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve))
+  const png = new Uint8Array(await blob.arrayBuffer())
+  const gameManager = {
+    Module: {},
+    setFastForwardRatio() {},
+    toggleFastForward() {},
+  }
+  const over = cover(coverView({
+    emulator: () => ({ gameManager }),
+    picture: () => Promise.resolve(png),
+    capped: () => true,
+  }))
+  await over.draw('Going to turn 4')
+})()`
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`says where the game goes on a picture that stays, in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page, true)
+    await page.locator('#replay').selectOption(REPLAY)
+    await pickDump(page)
+    await expect(status(page)).toHaveText(/^Black 2 is running/)
+    await page.evaluate(PICTURE_COVER)
+    await expect(page.locator('#cover')).toBeVisible()
+    const words = page.locator('#cover-words')
+    await expect(words).toHaveText('')
+    await expect(words).toHaveText('Going to turn 4', { timeout: 4000 })
+    // Its own ground keeps it readable over a white picture as over a black one.
+    await expect(words).toHaveCSS('color', 'rgb(255, 255, 255)')
+    await expect(words).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.8)')
+    await shot(page, `words-${colorScheme}`)
+  })
+}

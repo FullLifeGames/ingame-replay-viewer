@@ -12,7 +12,6 @@ const PLAIN: ReplaySummary = {
   streamBytes: 8346,
   instructions: 461,
   rows: [],
-  counts: [],
   players: { near: 'Alice', far: 'Monai' },
   near: 'p1',
   lastTurn: 0,

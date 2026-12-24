@@ -9,6 +9,7 @@ import { type EmeraldDeps, emeraldPlayer, type GameChannel } from './emerald-pla
 export interface SessionDeps {
   readonly say: (line: string) => void
   readonly chose: EmeraldDeps['chose']
+  readonly notShown: EmeraldDeps['notShown']
   /** Starts the game's channel for `built`; a failed run calls `failed`. run-channel.ts does it. */
   readonly open: (built: Built, failed: (failure: RunFailure) => void) => RunHandle
   /** Shows a run's failure. */
@@ -45,6 +46,9 @@ export function newSession(deps: SessionDeps): Session {
       if (!failed) deps.say(line)
     },
     chose: deps.chose,
+    notShown: (rows) => {
+      if (!failed) deps.notShown(rows)
+    },
   })
   let channel: RunHandle | undefined
   return {

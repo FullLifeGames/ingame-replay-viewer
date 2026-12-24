@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -11,6 +11,7 @@ import {
   CLIENT_FILES,
   fileFor,
   type FileAnswers,
+  inFolder,
   savesFileFor,
   sendFile,
   siteFileFor,
@@ -255,5 +256,37 @@ describe('sendFile', () => {
     expect(missing.status).toBe(404)
     expect(missing.headers.has('cross-origin-opener-policy')).toBe(false)
     expect(missing.body).toBe('live-client: no /none.js')
+  })
+})
+
+// Scene: a link inside a served folder points out of it, and one copy of the repository reaches its
+// fetched folders through a link as a whole (#230).
+describe('inFolder and links', () => {
+  const parent = mkdtempSync(join(tmpdir(), 'gen5-files-'))
+  const assets = join(parent, 'page', 'assets')
+  mkdirSync(join(assets, 'deep'), { recursive: true })
+  writeFileSync(join(parent, 'secret.txt'), 'secret')
+  writeFileSync(join(assets, 'deep', 'index.js'), 'ours')
+  symlinkSync('../../secret.txt', join(assets, 'leak.txt'))
+  symlinkSync('../..', join(assets, 'up'))
+  symlinkSync('deep/index.js', join(assets, 'alias.js'))
+  symlinkSync(join(parent, 'page'), join(parent, 'linked'))
+  afterAll(() => {
+    rmSync(parent, { recursive: true })
+  })
+
+  it('answers no file whose real path leaves the folder', () => {
+    expect(inFolder(assets, 'leak.txt')).toBeUndefined()
+    expect(inFolder(assets, 'up/secret.txt')).toBeUndefined()
+  })
+
+  it('answers a link that stays inside, and a folder that is a link as a whole', () => {
+    expect(inFolder(assets, 'alias.js')).toBe(join(assets, 'alias.js'))
+    const linked = join(parent, 'linked', 'assets')
+    expect(inFolder(linked, 'deep/index.js')).toBe(join(linked, 'deep', 'index.js'))
+  })
+
+  it('names a file that does not exist, which sendFile answers with a 404', () => {
+    expect(inFolder(assets, 'none.js')).toBe(join(assets, 'none.js'))
   })
 })

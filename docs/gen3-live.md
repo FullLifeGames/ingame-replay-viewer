@@ -10,7 +10,7 @@ Once on each device: install Violentmonkey in the browser, then the add-on from 
 
 1. Start a battle in the Showdown tab. Pick the lead there too: the add-on carries no Team Preview choice, and Emerald starts at turn 1.
 2. Open the Emerald page, pick the dump and press Join my battle. The page says "Waiting for your battle to reach turn 1." until the battle gets there. Either order works: dump first, or battle first.
-3. Play with the keys. Each turn Emerald shows its own action menu. A pick in the game goes to the Showdown tab, which sends it. The turn then plays in the game.
+3. Play with the keys. Each turn Emerald shows its own action menu. A pick in the game goes to the Showdown tab, which sends it. The status line says "Sent to Showdown. Waiting for the other player." until the game goes on, and the turn then plays in the game.
 4. At the win, the tie or a forfeit, the page names the result, the game plays its last lines, and Join my battle opens again for the next battle on the same page.
 
 The keys, as the page's own table lists them:
@@ -24,9 +24,11 @@ The keys, as the page's own table lists them:
 | C          | L           | In the move menu, shows what a move does.              |
 | Backspace  | Select      | Does nothing in a battle.                              |
 
+Under the keys the page lists what this battle does not show in the game, in the words and the two parts of the viewer's "Not shown in the game" list: the open rows, and a closed part for empty lines, time stamps and the server's end-of-turn marks. The list grows each time the game gets a part of the battle, so it names nothing the game has yet to receive. Chat, the battle timer and people who join or leave stay in the Showdown tab, so the list has no rows for them, unlike the viewer's list for a replay. The closed part stays open while the list grows. The list stays after the battle's end, and Join my battle empties it.
+
 A press holds its button for four game frames at least, so a short tap reaches the game. Space does nothing, since Showdown's clock runs on. Ctrl, Alt and Meta combinations stay with the browser. C stands for L because mGBA's L sits on the A key; the other keys follow mGBA's default layout.
 
-Two lines stand above the picture, each with room for two lines of text, so the picture does not move when text appears. The first line is about the add-on and the battle: no add-on, with the link to install it; no battle yet; the tab is closed; the battle is over on Showdown; a pick the Showdown tab did not take; and at the end the result ("Alice won."). The second line says what Emerald does now: ready for a dump, built, waiting, playing, or why it stopped.
+Two lines stand above the picture, each with room for two lines of text, so the picture does not move when text appears. The first line is about the add-on and the battle: no add-on, with the link to install it; no battle yet; the tab is closed or offline; the tab left the battle; a pick the Showdown tab did not take; and at the end the result ("Alice won."). The second line says what Emerald does now: ready for a dump, built, waiting, playing, or why it stopped.
 
 A pick that cannot go through prints its reason in the game's text box and opens the menu again:
 
@@ -35,8 +37,9 @@ A pick that cannot go through prints its reason in the game's text box and opens
 - A move or switch the request does not allow, such as a locked move: "You can't use that move this turn." or the matching reason.
 - A pick Showdown refuses (its own `[Unavailable choice]` text, such as "Can't switch: The active Pokémon is trapped"): Showdown's words.
 - A pick the Showdown tab lost: "Your Showdown tab missed that pick. Pick again in the game."
+- A pick while the Showdown tab is offline: the add-on does not send it, and the page says "Your Showdown tab is offline. Reconnect there, then pick again."
 
-If the player picks in the Showdown tab first, the game's menu stays open until the turn plays, then closes. The page sends nothing for it. An open move description closes with it, so the next move menu takes its first A as a pick.
+If the player picks in the Showdown tab first, the game's menu stays open until Showdown closes the request or sends a new one. The lines of a played turn close it. Timer, chat and join lines leave the menu open. While the other player has not chosen, a pick in the open menu replaces the one made in the Showdown tab, as in Black 2 (`docs/gen5-backend.md`). When the menu closes, the page sends nothing for it, and a status line that asked for something in it goes back to "Emerald plays your battle." A pick in the game that comes too late says "Your Showdown tab chose first.", and Emerald opens no menu until Showdown asks again. An open move description closes with it, so the next move menu takes its first A as a pick.
 
 ## What works
 
@@ -45,6 +48,10 @@ Gen 9 singles with Team Preview:
 - The lead pick in the Showdown tab, and the turn-1 start.
 - Moves, Terastallization (Start in the move menu), switches, and the forced switch after a faint, where the game's party list opens at once with no way back.
 - Refused picks with their line, as above.
+- Revival Blessing: after the turn's lines the game's own list for reviving opens, and the page says "Pick the Pokémon to revive in the game." A on a fainted Pokémon picks it. B does nothing there, and neither does A on a Pokémon that has not fainted.
+- A recharge turn: Emerald says that the Pokémon must recharge and opens the menu, and any move passes the turn.
+- A move the Pokémon is locked into shows the PP last seen, less one. Against Pressure the number is one too high on the first locked turn.
+- Join my battle waits two hours for a battle. The battle it took plays to its end, however long that takes.
 - A second battle on the same page, after the first one's result and with the same dump.
 - The result: the page holds its line until the game has played the last turn, so Join opens only then.
 
@@ -61,13 +68,14 @@ Emerald refuses these before the game starts, with a sentence that says to play 
 
 These stop or limit the battle later:
 
-- **Revival Blessing's pick.** The game's party list takes no fainted Pokémon, so the page asks for the pick in the Showdown tab ("Pick the Pokémon to revive in your Showdown tab."). The turn's lines play after the pick, because a part has to end with a menu or the battle's end.
-- **Any other failed run** (the module's memory, a build that does not match, the worker) shows the viewer's own sentence and opens Join my battle again.
+- **More than four moves** (custom games). Emerald shows the first four and says so; you pick the others in your Showdown tab.
+- **The foe's names.** The foe's nickname and shininess stay as Team Preview gives them, since no later request updates them.
+- **Any other failed run** (the module's memory, a build that does not match, a game file that does not load, the worker) shows a sentence, such as "The game stopped during this battle. Report it with the link below.", and opens Join my battle again.
 - **A part the game refuses.** If the game's own check refuses a part the page wrote, the game stops on its refusal screen. The page says: "Emerald stopped: it refused a part of your battle. Finish it in your Showdown tab." Join opens again; a new Join starts a new game, which a battle allows at turn 1 only.
 - **One live page at a time.** Two open live pages both follow the add-on's battle.
 - **Benched Pokémon that heal with no log line** (Regenerator, Natural Cure) show their old HP in the party list. The sample teams hold neither.
-- **A pick in the Showdown tab** closes the open menu only once the turn plays.
-- **A closed Showdown tab** stops the page's link: the page says "You closed your Showdown tab. Open your battle there again." The line clears when the tab comes back from the browser's cache (the relay's and the join's specs play this), and a tab opened at the battle's address takes the battle over with its join (`docs/gen5-backend.md`). A different battle needs a new press of Join my battle.
+- **A pick in the Showdown tab** leaves the game's menu open until Showdown closes or changes the request. While the other player has not chosen, a pick in that menu replaces the tab's pick.
+- **A closed Showdown tab** stops the page's link: the page says "You closed your Showdown tab. Open your battle there again." The line clears when the tab comes back from the browser's cache (the relay's and the join's specs play this), and a tab opened at the battle's address takes the battle over with its join (`docs/gen5-backend.md`). With two Showdown tabs in one battle, the other one takes over when the writing one closes or reloads. If that tab's last write is lost, as after a crash, this needs Showdown over HTTPS or at 127.0.0.1. If you close the battle's room in Showdown, the page says "Your Showdown tab left this battle. If it still runs, open it there again." Open the room again in the same tab and the page follows the battle again, with the next pick going out from that tab. A pick made in between is refused and stays unsent. An older add-on goes on playing without the offline line, the battle past two hours and that take-over after a lost write, so install it again from the page server. A different battle needs a new press of Join my battle.
 - **Joining late.** A game starts only at turn 1. A battle past turn 1 is refused, so the player finishes it in the Showdown tab.
 
 ## The pace
@@ -97,7 +105,7 @@ The page needs a secure context with isolation. `http://127.0.0.1` has both. Any
 
 Each run needs the module's outputs and a US Emerald dump at `IRV_BASE_ROM`. Run one at a time; each takes 1 to 3 GB. Frames go to a folder outside the tree.
 
-### `npm run wasm:live -- near|far|<seed> --out <dir>`
+### `npm run wasm:live -- near|far|revive|<seed> --out <dir>`
 
 Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two sample teams meet in `@pkmn/sim`, the page's own player writes the parts and takes the picks, and the module plays. The add-on, the browser and the worker are missing. A dry run without the module comes first: it counts the menus and the module's run must give the same choices. At each menu the run reads both parties from the game and compares species, HP and status with both players' requests (the far side's HP on the log's scale of 100). At the end it compares the game's outcome with the simulator's winner.
 
@@ -108,9 +116,11 @@ Plays a whole Gen 9 OU battle in the module in Node, by keys alone. The two samp
 | 86   | near   | 41    | 34    | 492              | 61,097       | 148 s |
 | 35   | far    | 33    | 24    | 396              | 40,602       | 94 s  |
 
+`revive` plays seed 133 with a Pawmot in the near team in Clodsire's place: Pawmot uses Revival Blessing, the keys pick a fainted Pokémon from the game's list for reviving, and the run fails when no revival came up. It holds the scenes of the other two as well, in 42 menus and 32 turns.
+
 Seed 86 played 32 moves, 2 switches and 4 forced switches, one Tera, Bag, a locked move and Showdown's refusal. Both runs chose what their dry runs chose, and both parties matched at every menu. The module's run used about 630 MB.
 
-It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, and a child that prints no line for 180 seconds.
+It fails by name on another pick than expected, a wrong species, HP or status, an outcome that differs from the simulator's winner, a menu that does not end within 600 frames of its last key, 3,600 frames with no new op while no menu is open, no END within 4,000 frames and 2,000 more per menu, a refused part, a child that prints no line for 180 seconds, and a scene its battle did not hold, whatever the seed.
 
 It does not compare the status and maximum HP of fainted Pokémon (the game keeps a status word at 0 HP where Showdown says `fnt`), and the parties after the last menu (the requests close with the win). It prints both.
 
@@ -123,12 +133,13 @@ Plays a whole battle through the add-on, as a player does, in headless Chromium.
 | 7    | old    | 35    | 43    | 17.8 min | 59,427       | Practice Foe, Practice Foe, far side          |
 | 5    | old    | 69    | 76    | 33.9 min | 115,595      | Practice Player, Practice Player, near side   |
 | 5    | old    | 70    | 76    | 32.1 min | 110,493      | Practice Player, Practice Player, near side   |
+| 5    | new    | 73    | 82    | 38.2 min | 131,517      | Practice Player, Practice Player, near side   |
 
-The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and a locked move. It made 762 requests from both tabs, none to a host off the two pages' origins; the guard ended no tab, no other page error came, and the store was empty at the end. The third run played 62 moves, one Tera, 8 switches, 4 forced switches, Bag and a locked move, with 734 requests and none to a host off the two origins.
+The second run played 63 moves, one Tera, 5 switches, 6 forced switches, Bag and a locked move. It made 762 requests from both tabs, none to a host off the two pages' origins; the guard ended no tab, no other page error came, and the store was empty at the end. The third run played 62 moves, one Tera, 8 switches, 4 forced switches, Bag and a locked move, with 734 requests and none to a host off the two origins. The fourth run, with Showdown's new client (#230), played 67 moves, one Tera, 6 switches, 7 forced switches, Bag and a locked move, with 1,044 requests and none to a host off the two origins.
 
-It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, and on a choice other than the keys picked. A scene that did not come up is printed by name and does not fail the run: the first run had no locked move and no refused pick, the other two no refused pick, and Showdown's own refusal came only in `wasm:live`. A short run (`--turns`) compares no winner: it prints "short run ended after N turns; no winner compared" and exits 0, so it is no verdict for criterion 3. The seed fixes the near side's and Practice Foe's picks; the server's dice are not seeded, so a seed does not replay a battle, as the two runs of seed 5 show.
+It fails on a winner the three places do not agree on, on any request or socket to a host off the machine (and any host the Showdown server asked for beyond the two it asks by itself, which the guard refuses), on a page error, on a game that hangs or stops, on a choice other than the keys picked, and on a Showdown tab that sent another list of picks than the page handed out (the lead, picked in the tab, aside). A scene that did not come up is printed by name and does not fail the run: the first run had no locked move and no refused pick, the others no refused pick, and Showdown's own refusal came only in `wasm:live`. A short run (`--turns`) compares no winner: it prints "short run ended after N turns; no winner compared" and exits 0, so it is no verdict for criterion 3. The seed fixes the near side's and Practice Foe's picks; the server's dice are not seeded, so a seed does not replay a battle, as the two runs of seed 5 show.
 
-A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. The run exempts it only in the Showdown tab, with those words, after a sound answered 404, and prints it as known.
+A page error with exactly these words is exempt: Showdown's client plays a sound whose file the pinned client lacks, and Chromium reports that no supported source was found. Each sound that answered 404 excuses one such error in the Showdown tab, which the run prints as known.
 
 ### `node scripts/wasm-run-choose.ts <run> --out <dir>`
 
@@ -137,21 +148,20 @@ Plays a recorded battle live, with a stand-in request at each cut (`docs/wasm-sp
 ### What the runs do not compare or cover
 
 - The status and maximum HP of fainted Pokémon, and the parties after the last menu (`wasm:live`).
-- What Showdown received: the run checks the pick the page hands to the add-on against the keys, not Showdown's own copy of it. A pick lost on the way stalls the battle and fails the run, but a wrong one that still reached a winner would pass; `wasm:live` checks both parties at every menu, `live:emerald` does not.
+- The parties: `wasm:live` checks both at every menu, `live:emerald` does not.
 - The audio worklet's fetch: the browser's request list does not show a worklet's file.
 - Showdown's own refusal of a pick, which only `wasm:live` meets.
-- Showdown's new client: `live:emerald` ran the old one. The new client's search for the Gen 9 OU format has a unit spec and no live run.
 - The silent sound above, which the run exempts.
 - Violentmonkey in Firefox: the runs use a stand-in for the script manager in Chromium.
 
 ## The evidence
 
-The first two runs of `live:emerald` were made before the stop on a refused part. The third run and the browser tests ran after it.
+The first two runs of `live:emerald` were made before the stop on a refused part. The later runs and the browser tests ran after it.
 
 | Criterion of #194                                                                 | Shown by                                                                                                                                                                                        |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. A Gen 9 OU practice battle with two sample teams; Practice Foe takes one       | Specs that run both teams through `@pkmn/sim`'s validator and the pinned server's, Practice Foe's specs, and `e2e/live-practice.spec.ts` with the old client in Gen 9 OU: 61 turns, 70 presses. |
 | 2. A simulated whole battle in the module, with both parties checked at each menu | `npm run wasm:live`, seeds 86 and 35, and the dry spec that pins each scene for both seeds.                                                                                                     |
-| 3. A run through the add-on that fails on any request off the machine             | `npm run live:emerald`, seed 7 once and seed 5 twice, 0 requests off the pages' origins.                                                                                                        |
+| 3. A run through the add-on that fails on any request off the machine             | `npm run live:emerald`, seed 7 once and seed 5 three times, the last with the new client, 0 requests off the pages' origins.                                                                    |
 | 4. The documents                                                                  | This document, `docs/plan.md` (roadmap 7), `GLOSSARY.md`.                                                                                                                                       |
 | 5. The user's check                                                               | One Gen 9 OU battle against a friend is still to be played.                                                                                                                                     |

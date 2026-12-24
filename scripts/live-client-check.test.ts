@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CLIENT_SCRIPTS } from '../src/web/addon/showdown.ts'
+import { CLIENT_SCRIPTS } from '../src/web/addon/client.ts'
 import { CLIENT_FILES, rawOnly, runCheck } from './live-client-check.ts'
 import type { Fetch } from './live-client-check.ts'
 
@@ -67,6 +67,20 @@ describe('the check of Showdown’s client', () => {
     const [oldScript, newScript] = CLIENT_SCRIPTS
     expect(page('index-old.html').some(({ text }) => text.includes(oldScript))).toBe(true)
     expect(page('index-new.html').some(({ text }) => text.includes(newScript))).toBe(true)
+  })
+
+  // The add-on sends no pick through a client that says it is offline (src/web/addon/client.ts).
+  it('watches how each client says that it is offline', () => {
+    const texts = CLIENT_FILES.flatMap(({ anchors }) => anchors.map(({ text }) => text)).join('\n')
+    for (const name of [
+      'isDisconnected',
+      'socket.readyState',
+      'isOffline',
+      'connected',
+      'connection',
+    ]) {
+      expect(texts).toContain(name)
+    }
   })
 
   it('names the anchor and the file when `receive` is renamed', async () => {

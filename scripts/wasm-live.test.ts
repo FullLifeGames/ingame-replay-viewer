@@ -7,11 +7,25 @@ import { decodeText, encodeText } from '../src/gen3/text/charset'
 import { BAG_LINE } from '../src/web/live/emerald-words'
 import { SAID } from '../src/web/practice/live-said'
 import { DryGame, dryRun } from './wasm-live-dry.ts'
+import { checkScenes } from './wasm-live-report.ts'
+import { REVIVAL } from './wasm-live-revival.ts'
 import { LIVE_SEEDS } from './wasm-live-seeds.ts'
 
 const LIMIT = { timeout: 60_000 }
 
 describe('a whole Gen 9 OU battle played by keys (#194)', () => {
+  // Scene: Pawmot revives a fainted team mate through the game's list (#231).
+  it('holds a revival in the pinned battle of the revive run', LIMIT, () => {
+    const { result, printed } = dryRun(LIVE_SEEDS.revive, undefined, REVIVAL)
+    expect(() => {
+      checkScenes('revive', result.scenes)
+    }).not.toThrow()
+    expect(result.scenes.revived).toBeGreaterThan(0)
+    // The game keeps the move's name on one line with a no-break space.
+    expect(printed.filter((line) => /^Pawmot used Revival\sBlessing!$/.test(line))).toHaveLength(1)
+    expect(result.parties.compared).toBe(12 * result.menus)
+  })
+
   it(
     'holds each scene of the criterion in the pinned battle, and the near side wins',
     LIMIT,

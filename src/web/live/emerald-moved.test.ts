@@ -7,6 +7,8 @@ import { SAID } from '../practice/live-said'
 import { atFirstMenu, emeraldPage, reopened, ROOM, teams } from './emerald-testing'
 import { EMERALD } from './emerald-words'
 
+const OFFLINE_LINE = 'Your Showdown tab is offline. Reconnect there, then pick again.'
+
 describe('a choice made first in the Showdown tab (#193)', () => {
   it('closes the open menu and hands out nothing for it', () => {
     const { live, game, play, opens, picks, chosen } = atFirstMenu()
@@ -41,6 +43,20 @@ describe('a choice made first in the Showdown tab (#193)', () => {
     play('move 1', 'move 1')
     expect(game.lastOps().at(-1)).toBe('choose')
     expect(lines.at(-1)).toBe(EMERALD.playing)
+  })
+
+  // Scene: the timer is on, so the Showdown tab's next message keeps the request as it was.
+  it('opens no old menu after a late pick, only the next request’s', () => {
+    const { live, game, picks, play } = atFirstMenu()
+    picks('move', 1)
+    live.answered(1, 'late')
+    live.tick()
+    live.receive(ROOM, '|inactive|Alice has 60 seconds left.')
+    live.receive(ROOM, '|c|☆Bob|gl')
+    live.tick()
+    expect(game.asked).toEqual(['start'])
+    play('move 1', 'move 1')
+    expect(game.asked).toEqual(['start', 'append'])
   })
 
   // Scene: the page is in a hidden tab, so no frame runs while the battle plays on.
@@ -148,6 +164,18 @@ describe('a Showdown tab that comes back (#193)', () => {
     live.answered(1, 'lost')
     live.tick()
     expect(game.parts.at(-1)).toEqual(reopened(SAID.lost))
+  })
+
+  // Scene: the Showdown tab lost its connection and sent nothing.
+  it('opens the menu again and says why for a pick the offline Showdown tab refused', () => {
+    const { live, game, picks, opens, chosen } = atFirstMenu()
+    picks('move', 1)
+    live.answered(1, 'offline')
+    live.tick()
+    expect(game.parts.at(-1)).toEqual(reopened(OFFLINE_LINE))
+    opens(2)
+    picks('move', 1)
+    expect(chosen).toHaveLength(2)
   })
 
   // Scene: the server asks the same decision anew, under a new ID.

@@ -132,9 +132,33 @@ describe('the battle the relay follows', () => {
     expect(relayed(OPEN, name)).toBe(OPEN)
     const gone = relayed(OPEN, inRoom(NONEXISTENT))
     expect(gone).toMatchObject({ room: ROOM, messages: [JOIN, MOVE], state: 'gone' })
-    expect(relayed(gone, inRoom('|init|battle\n|title|Alice vs. Bob')).state).toBe('gone')
+    // A join counts after it too, since only the server sends one: the room is back (#230).
+    const back = relayed(gone, inRoom(JOIN))
+    expect(back).toMatchObject({ state: 'playing', messages: [JOIN], joins: 2 })
+    // Every other message of a battle that is gone changes nothing.
+    for (const text of [TURN, MOVE, WIN, '|deinit', NONEXISTENT]) {
+      expect(relayed(gone, inRoom(text))).toBe(gone)
+    }
     expect(relayed(OPEN, inRoom('|deinit')).state).toBe('gone')
     expect(after(inRoom(NONEXISTENT))).toBe(NO_RELAY)
+  })
+
+  // Scene: the player closes their battle's room in Showdown and opens it again in the same tab.
+  // The server sends the join with the whole log, then the request.
+  it.each([
+    ['left', '|deinit'],
+    ['was gone', NONEXISTENT],
+  ])('follows its battle again at a join after it %s', (_, notice) => {
+    const left = relayed({ ...OPEN, user: 'named' }, inRoom(notice))
+    const back = relayed(left, inRoom(JOIN))
+    expect(back).toMatchObject({ room: ROOM, messages: [JOIN], state: 'playing' })
+    expect(back).toMatchObject({ joins: 2, watched: false, ended: false })
+    expect(back.requestId).toBeUndefined()
+    const asked = relayed(back, inRoom(MOVE))
+    expect(asked).toMatchObject({ messages: [JOIN, MOVE], requestId: 7, mine: true })
+    expect(battleValue(asked)).toMatchObject({ room: ROOM, state: 'playing' })
+    // A guest's join brings the watcher's battle, as any join of a guest does.
+    expect(relayed({ ...left, user: 'guest' }, inRoom(JOIN)).watched).toBe(true)
   })
 
   it('marks a battle ended at its win or tie, in a join too', () => {

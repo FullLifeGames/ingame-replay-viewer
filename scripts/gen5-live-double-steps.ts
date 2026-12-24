@@ -33,7 +33,10 @@ import {
 import { choiceAfter, miss } from './gen5-live-waits.ts'
 import { log } from './gen5-page.ts'
 
-type PickAct = Extract<DoubleAct, { kind: 'pick' }>
+/** A pick for both Pokémon as this run and the targets' run (#230) make one. */
+type PickAct = Pick<Extract<DoubleAct, { kind: 'pick' }>, 'menu' | 'option'> & {
+  readonly scenes: readonly string[]
+}
 
 /** Frames the game takes to draw the screen a last key or tap opened, beyond the key's own wait. */
 const OPENED_FRAMES = SCREEN_FRAMES - KEY_FRAMES
@@ -90,7 +93,7 @@ async function input(
 
 /** A pick for both Pokémon: its choice goes to the simulator. The keys once more after the way
  * back when the first input led nowhere, which counts as a miss. */
-async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> {
+export async function pickAct(ctx: BaseCtx, act: PickAct, name: string): Promise<void> {
   const count = (await livePage(ctx.page).choices()).length
   const first = await input(ctx, act, name)
   log(`${name}: ${first.by}`)

@@ -1,5 +1,6 @@
 // What both Gen 5 spike servers (#72) answer with: the cross-origin isolation headers, the file
-// types, and the rule that maps a request path to a file inside one folder and never outside it.
+// types, and the rule that maps a request path to a file inside one folder and never outside it,
+// by its name and by the real path a link leads to.
 // Saves (#78) answer from the saves folder alone, by a name src/gen5/save-file.ts allows, the
 // fetched site (#79) only the files scripts/gen5-manifest.ts lists as served, /source/ only
 // the archives it names (scripts/gen5-sources.ts places them), and /gen5-build/ the two files of
@@ -7,9 +8,9 @@
 // scripts/gen5-serve.ts (Vite, for the shot script) and scripts/gen5-built.ts (the built page,
 // for the user's own check) import it. Showdown's client's server (scripts/live-client-serve.ts,
 // #185) sends its files through sendFile with answers of its own.
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, realpathSync, statSync } from 'node:fs'
 import type { ServerResponse } from 'node:http'
-import { extname, isAbsolute, join, normalize } from 'node:path'
+import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path'
 
 import { BUILD_FILES, BUILD_PREFIX } from '../src/gen5/build-files.ts'
 import { isSaveName, SAVES_PREFIX } from '../src/gen5/save-file.ts'
@@ -83,14 +84,33 @@ export function decodedPath(url: string): string | undefined {
 
 /** `inside` normalized, or undefined when it would climb out of its folder. */
 function normalizedInside(inside: string): string | undefined {
-  const relative = normalize(inside)
-  return relative.startsWith('..') || isAbsolute(relative) ? undefined : relative
+  const path = normalize(inside)
+  return path.startsWith('..') || isAbsolute(path) ? undefined : path
 }
 
-/** `inside` as a file in `root`, or undefined when it would climb out; '' is index.html. */
+/** `inside` as a file in `root` by its name alone, or undefined when it would climb out; '' is
+ * index.html. A caller that follows links by a rule of its own takes this one
+ * (scripts/live-client-serve.ts). */
+export function pathInFolder(root: string, inside: string): string | undefined {
+  const path = normalizedInside(inside === '' ? 'index.html' : inside)
+  return path === undefined ? undefined : join(root, path)
+}
+
+/** Whether the real path of `file` lies in the real path of `root`. A file that does not exist
+ * passes: nothing is there to send. */
+function liesIn(root: string, file: string): boolean {
+  try {
+    const inside = relative(realpathSync(root), realpathSync(file))
+    return !isAbsolute(inside) && inside.split(sep)[0] !== '..'
+  } catch {
+    return true
+  }
+}
+
+/** `inside` as a file in `root`, as pathInFolder, and undefined too when a link leads out of it. */
 export function inFolder(root: string, inside: string): string | undefined {
-  const relative = normalizedInside(inside === '' ? 'index.html' : inside)
-  return relative === undefined ? undefined : join(root, relative)
+  const file = pathInFolder(root, inside)
+  return file !== undefined && liesIn(root, file) ? file : undefined
 }
 
 /** The path inside the site for a request path under SITE_PREFIX, normalized; undefined for any

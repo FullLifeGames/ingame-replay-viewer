@@ -55,6 +55,18 @@ export const pastEnd = (summary: TurnSummary | undefined, turn: number): string 
     ? pastEndLine(summary.label, turn, summary.lastTurn)
     : undefined
 
+/** The turn on screen, or the one a run goes to, in a replay whose last turn is `last`. */
+export interface StepsAt {
+  readonly turn: number
+  readonly last: number
+}
+
+/** Previous turn rests at turn 0, Next turn at the last turn. */
+export const stepRests = (turn: number, last: number): { previous: boolean; next: boolean } => ({
+  previous: turn <= 0,
+  next: turn >= last,
+})
+
 const PAGE = 'index.html'
 
 const element = <T extends HTMLElement>(id: string, type: new () => T): T =>
@@ -69,6 +81,7 @@ export function findTurnRow(words?: PickedWords) {
   const next = element('next-turn', HTMLButtonElement)
   return {
     turnForm: form,
+    turnField: field,
     previousTurn: previous,
     nextTurn: next,
     /** The field and Go rest until a replay is shown. */
@@ -76,10 +89,21 @@ export function findTurnRow(words?: PickedWords) {
       field.disabled = !on
       go.disabled = !on
     },
-    /** The loop calls this on each frame, so it writes only a change. */
-    restSteps: (rest: boolean): void => {
-      for (const step of [previous, next]) {
-        if (step.disabled !== rest) step.disabled = rest
+    /** The replay's last turn, which the browser holds the field to; undefined for no replay. */
+    limitTurn: (last: number | undefined): void => {
+      field.max = last === undefined ? '' : String(last)
+    },
+    /** Both steps rest with `rest`, and each at its end of the replay. A step that comes to rest
+     * at an end while it holds the focus gives it to the field: the browser would drop it to the
+     * page, where Space pauses. The loop calls this on each frame, so it writes only a change. */
+    restSteps: (rest: boolean, at?: StepsAt): void => {
+      const ends = at && stepRests(at.turn, at.last)
+      const atEnd = [ends?.previous === true, ends?.next === true]
+      for (const [index, step] of [previous, next].entries()) {
+        const rests = rest || atEnd[index] === true
+        if (step.disabled === rests) continue
+        if (atEnd[index] === true && document.activeElement === step) field.focus()
+        step.disabled = rests
       }
     },
     /** The number the field holds now: its text, and the turn it names, if any. */

@@ -206,7 +206,8 @@ describe('what keeps its maximum', () => {
     )
 
     expect(scene.slice(-2)).toEqual([withdraw('near'), switchIn('near', 0, 145)])
-    expect(scene.filter(({ op }) => op === 'maxHp')).toEqual([])
+    // One on the bench, at the revival (#231), and none at its entry.
+    expect(scene.filter(({ op }) => op === 'maxHp')).toEqual([maxHp('near', 0, 291, 145)])
   })
 
   it('leaves a transformed Ditto its own', () => {

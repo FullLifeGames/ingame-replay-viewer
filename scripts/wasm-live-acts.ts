@@ -8,16 +8,17 @@
 import type { Protocol } from '@pkmn/protocol'
 
 import type { PlayerPick } from '../src/live/answer.ts'
+import { asksRevival } from '../src/live/revival.ts'
 import { startOrder } from '../src/gen3/live-pick.ts'
 import { allowedPick } from './live-opponent.ts'
-import { bagKeys, type MenuKeys, moveKeys, switchKeys } from './wasm-run-choose-keys.ts'
+import { bagKeys, type MenuKeys, moveKeys, reviveKeys, switchKeys } from './wasm-run-choose-keys.ts'
 
 /** The turn whose menu opens the Bag first, by the turns' menus so far. */
 const BAG_AT = 2
 
 /** One menu's act: what it stands for in the run's report, and its keys. */
 export interface NearAct {
-  readonly kind: 'move' | 'switch' | 'forced' | 'bag' | 'locked'
+  readonly kind: 'move' | 'switch' | 'forced' | 'revive' | 'bag' | 'locked'
   readonly keys: MenuKeys
 }
 
@@ -70,6 +71,7 @@ export class NearActor {
   private switchTo(request: Protocol.Request, { slot: row }: PlayerPick): NearAct {
     const slot = startOrder(this.team, request)[row]
     if (slot === undefined) throw new Error(`the request has no row ${String(row)}`)
+    if (asksRevival(request)) return { kind: 'revive', keys: reviveKeys({ row, slot }) }
     const fromTurn = request.requestType === 'move'
     return { kind: fromTurn ? 'switch' : 'forced', keys: switchKeys({ row, slot, fromTurn }) }
   }

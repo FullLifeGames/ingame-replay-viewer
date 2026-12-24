@@ -1,12 +1,13 @@
 // Two tabs of Showdown's own client in one battle (#196, R52a). Tab S1 finds a Gen 5 OU battle
-// against the random player and picks its lead; our bare live page, tab P, joins it. The claim
-// rule (src/live/claim.ts) says the tab that received the battle's last join writes the battle and
-// sends the picks. The run counts each tab's `/choose` commands as the client's `send` gets them:
-// one tab sends a press, then a second tab of the battle takes the claim and sends the next one
-// alone, then it closes and the first takes the claim back. S1 forfeits and the page names the
-// winner. It runs once per client, old and new, without the emulator. The ports are 5186, 5187
-// (the stand-in, unused here), 5191 and the client's 5192; the server runs from its own copy of
-// the checkout, whose config the run checks by its hash.
+// against the random player and picks its lead; our bare live page, tab P, joins it. The claim rule
+// (src/live/claim.ts) says the tab that received the battle's last join writes the battle and sends
+// the picks. The run counts each tab's `/choose` commands as the client's `send` gets them: one tab
+// sends a press, then a second tab of the battle takes the claim and sends the next one alone, then
+// it closes and the first takes the claim back. Four more scenes hold what a tab may lose (#230):
+// a reload of the writing tab, its leave of the room, its last write at the close, and its
+// connection. S1 forfeits and the page names the winner. It runs once per client, old and new,
+// without the emulator. The ports are 5186, 5187 (the stand-in, unused here), 5191 and the client's
+// 5192; the server runs from its own copy of the checkout, whose config the run checks by its hash.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
@@ -34,6 +35,7 @@ const ENABLED = '#picks button:not([disabled])'
 type Client = keyof typeof CLIENT_OBJECT
 
 const NAME = 'Practice Player'
+const OFFLINE = 'Your Showdown tab is offline. Reconnect there, then pick again.'
 const REASONS = new Set(Object.values(SAID.reasons).filter((said) => said !== SAID.reasons.wait))
 
 test.skip(
@@ -82,9 +84,13 @@ test.afterAll(async () => {
   expect(configAfter, 'the fetched checkout’s config').toBe(configBefore)
 })
 
-/** The client's `send`, as the tabs' windows offer it to `evaluate`. */
+/** The client's `send` and connection, as the tabs' windows offer them to `evaluate`. */
 interface Sender {
   send(text: string, room: string): void
+  /** The old client's socket. */
+  socket?: { close(): void }
+  /** The new client's connection; `disconnect` is what its own "work offline" calls. */
+  connection?: { disconnect(): void }
 }
 
 /** The claim's tab ID in the stored battle, or none. */
@@ -143,15 +149,45 @@ async function begin(browser: Browser, client: Client) {
   return { tabs, showdown, s1, room, p: await joinBattle(tabs) }
 }
 
-/** Sends `/forfeit` through the client of `tab`, as a player types it. */
-const forfeit = (tab: Page, client: Client, room: string) =>
+/** Sends `command` through the client of `tab`, as a player types it. */
+const typed = (tab: Page, client: Client, command: string, room: string) =>
   tab.evaluate(
-    ([name, at]) => {
+    ([name, text, at]) => {
       const object = (globalThis as unknown as Record<string, Sender | undefined>)[name]
-      object?.send('/forfeit', at)
+      object?.send(text, at)
     },
-    [CLIENT_OBJECT[client], room] as const,
+    [CLIENT_OBJECT[client], command, room] as const,
   )
+
+const forfeit = (tab: Page, client: Client, room: string) => typed(tab, client, '/forfeit', room)
+
+/** Cuts the client of `tab` off from Showdown, for good until the tab reloads. */
+const disconnect = (tab: Page, client: Client) =>
+  tab.evaluate((name) => {
+    const object = (globalThis as unknown as Record<string, Sender | undefined>)[name]
+    if (object?.connection !== undefined) object.connection.disconnect()
+    else object?.socket?.close()
+  }, CLIENT_OBJECT[client])
+
+/** Ends a test's battle through `tab` and closes its context. The server joins the player's name to
+ * a battle it left, so the next test starts clean. */
+async function endBattle(tabs: Tabs, tab: Page, client: Client, room: string): Promise<void> {
+  await forfeit(tab, client, room)
+  // The client says so once it has shown the turn's animations, which can take longer than 5 s.
+  await expect(tab.getByText('Practice Foe won the battle!').first()).toBeVisible({
+    timeout: 60_000,
+  })
+  await tabs.context.close()
+}
+
+/** A second tab of the battle, once it holds the claim, and the claim's tab before and after. */
+async function secondTab({ tabs, showdown, room }: Awaited<ReturnType<typeof begin>>) {
+  await expect.poll(() => claimTab(tabs)).toBeDefined()
+  const first = claimTab(tabs)
+  const s2 = await showdown.reopen(tabs, room, NAME)
+  await expect.poll(() => claimTab(tabs)).not.toBe(first)
+  return { s2, first, held: claimTab(tabs) }
+}
 
 for (const client of ['old', 'new'] as const) {
   test(`a second tab takes the claim in the ${client} client`, async ({ browser }) => {
@@ -196,14 +232,11 @@ for (const client of ['old', 'new'] as const) {
     browser,
   }) => {
     test.setTimeout(240_000)
-    const { tabs, showdown, s1, room, p } = await begin(browser, client)
+    const battle = await begin(browser, client)
+    const { tabs, showdown, s1, room, p } = battle
     try {
-      await expect.poll(() => claimTab(tabs)).toBeDefined()
-      const first = claimTab(tabs)
-      const second = await showdown.reopen(tabs, room, NAME)
-      await expect.poll(() => claimTab(tabs)).not.toBe(first)
-      const held = claimTab(tabs)
-      await showdown.close(second)
+      const { s2, first, held } = await secondTab(battle)
+      await showdown.close(s2)
       await expect.poll(() => claimTab(tabs), { timeout: 20_000 }).toBe(first)
       expect(sinceClosed(tabs).slice(0, 2)).toEqual([
         `closed ${String(held)}`,
@@ -215,13 +248,94 @@ for (const client of ['old', 'new'] as const) {
       await expect(p.locator('#sentence')).not.toHaveText(SAID.closed)
       expect(tabs.errors).toEqual([])
     } finally {
-      // The server joins the player's name to a battle it left, so the next test starts clean.
-      await forfeit(s1, client, room)
-      // The client says so once it has shown the turn's animations, which can take longer than 5 s.
-      await expect(s1.getByText('Practice Foe won the battle!').first()).toBeVisible({
-        timeout: 60_000,
-      })
-      await tabs.context.close()
+      await endBattle(tabs, s1, client, room)
+    }
+  })
+
+  // The writing tab leaves the battle's room and stays open: it says so once, the first tab takes
+  // over and sends the next pick, and the two do not write over each other (#230).
+  test(`plays on when the writing tab leaves the battle in the ${client} client`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000)
+    const battle = await begin(browser, client)
+    const { tabs, s1, room, p } = battle
+    try {
+      const { s2, first, held } = await secondTab(battle)
+      await typed(s2, client, `/leave ${room}`, '')
+      await expect.poll(() => claimTab(tabs), { timeout: 20_000 }).toBe(first)
+      await pressFrom(p, room, s1, s2)
+      const gone = tabs.writes.filter(
+        ({ key, value }) =>
+          key === RELAY_KEYS.battle && (value as BattleValue | undefined)?.state === 'gone',
+      )
+      expect(gone.map(({ value }) => (value as BattleValue).claim?.tab)).toEqual([held])
+      expect(tabs.errors).toEqual([])
+    } finally {
+      await endBattle(tabs, s1, client, room)
+    }
+  })
+
+  // The writing tab reloads with the other one open: the first writes meanwhile, and the reloaded
+  // tab takes the claim back with its join and sends the next pick alone.
+  test(`plays on when the writing tab reloads in the ${client} client`, async ({ browser }) => {
+    test.setTimeout(240_000)
+    const battle = await begin(browser, client)
+    const { tabs, showdown, s1, room, p } = battle
+    try {
+      const { s2, first, held } = await secondTab(battle)
+      await showdown.reload(tabs, s2)
+      await expect
+        .poll(() => [first, held].includes(claimTab(tabs)), { timeout: 20_000 })
+        .toBe(false)
+      await pressFrom(p, room, s2, s1)
+      expect(tabs.errors).toEqual([])
+    } finally {
+      await endBattle(tabs, s1, client, room)
+    }
+  })
+
+  // The script manager loses the closing tab's last write: the browser frees that tab's lock all
+  // the same, so the first tab takes over and sends the next pick.
+  test(`takes over when the closing tab's last write is lost in the ${client} client`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000)
+    const battle = await begin(browser, client)
+    const { tabs, showdown, s1, room, p } = battle
+    try {
+      const { s2, first, held } = await secondTab(battle)
+      tabs.loseWrites(s2)
+      await showdown.close(s2)
+      await expect.poll(() => claimTab(tabs), { timeout: 20_000 }).toBe(first)
+      expect(sinceClosed(tabs)).not.toContain(`closed ${String(held)}`)
+      await pressFrom(p, room, s1)
+      expect(tabs.errors).toEqual([])
+    } finally {
+      await endBattle(tabs, s1, client, room)
+    }
+  })
+
+  // The Showdown tab loses its connection: the pick stays in the game, the page says why, and the
+  // pick after the reconnect goes out once.
+  test(`refuses a pick while the tab is offline in the ${client} client`, async ({ browser }) => {
+    test.setTimeout(240_000)
+    const { tabs, showdown, s1, room, p } = await begin(browser, client)
+    try {
+      await expect.poll(() => claimTab(tabs)).toBeDefined()
+      const first = claimTab(tabs)
+      const before = await chooses(s1, room)
+      await disconnect(s1, client)
+      await pick(p)
+      await expect(p.locator('#answer')).toHaveText(OFFLINE)
+      expect(await chooses(s1, room)).toEqual(before)
+      await expect(p.locator(ENABLED).first()).toBeVisible()
+      await showdown.reload(tabs, s1)
+      await expect.poll(() => claimTab(tabs), { timeout: 20_000 }).not.toBe(first)
+      await pressFrom(p, room, s1)
+      expect(tabs.errors).toEqual([])
+    } finally {
+      await endBattle(tabs, s1, client, room)
     }
   })
 }

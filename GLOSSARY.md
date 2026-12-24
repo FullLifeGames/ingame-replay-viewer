@@ -167,7 +167,7 @@ An instruction stream whose header carries the live flag, for live play in Emera
 _Avoid_: growing replay, open stream
 
 **CHOOSE**:
-The instruction that opens the near side's own menus for the player: a turn's action menu with its move menu and party list, or the party list alone after a faint. It carries the moves with their PP, the Tera type and the list's row order from the request (#191).
+The instruction that opens the near side's own menus for the player: a turn's action menu with its move menu and party list, the party list alone after a faint, or Revival Blessing's list of the fainted (#231). It carries the moves with their PP, the Tera type and the list's row order from the request (#191).
 _Avoid_: prompt op, menu op
 
 **Live block**:

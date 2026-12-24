@@ -36,8 +36,9 @@ static void ExpectVersionRefused(u32 version)
 // animation (#198), version 13 the one before Protect's shield and the looks of the Primal
 // Reversion, Ultra Burst and Power Construct (#203), version 14 the one before MAX_HP, the HP
 // numbers' flag and the background (#218, #219), version 15 the one before the primal weathers and
-// ITEM_POP_UP's flush flag (#227, #228), as an older backend writes them.
-TEST("Replay: a stream of version 1 to 15 or 17 is refused before a battle starts")
+// ITEM_POP_UP's flush flag (#227, #228), version 16 the one before CHOOSE's revival (#231), as an
+// older backend writes them.
+TEST("Replay: a stream of version 1 to 16 or 18 is refused before a battle starts")
 {
     ExpectVersionRefused(1);
     ExpectVersionRefused(2);
@@ -54,7 +55,8 @@ TEST("Replay: a stream of version 1 to 15 or 17 is refused before a battle start
     ExpectVersionRefused(13);
     ExpectVersionRefused(14);
     ExpectVersionRefused(15);
-    ExpectVersionRefused(17);
+    ExpectVersionRefused(16);
+    ExpectVersionRefused(18);
 }
 
 TEST("Replay: a stream of no bytes is refused as empty")

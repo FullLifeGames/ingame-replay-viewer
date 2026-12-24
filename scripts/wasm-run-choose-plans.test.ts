@@ -19,7 +19,7 @@ function wholeOf(plan: NamedPlan): Uint8Array {
 }
 
 describe('the plans of the module run (#192)', () => {
-  it('opens each of Emerald’s menus once in the menus battle', () => {
+  it('opens each of Emerald’s menus in the menus battle', () => {
     const plan = choosePlan('menus')
     expect(plan.menus.map(({ want }) => want.end)).toEqual([
       'move',
@@ -28,11 +28,15 @@ describe('the plans of the module run (#192)', () => {
       'switch',
       'switch',
       'closed',
+      'switch',
+      'closed',
     ])
+    expect(plan.menus[6]?.want.slot).toBe(2)
     expect(plan.menus[0]?.want.tera).toBe(true)
     const whole = decodeStream(wholeOf(plan))
-    expect(whole.live).toBe(true)
-    expect(whole.instructions.filter(({ op }) => op === 'choose')).toHaveLength(6)
+    // A live battle's near HP are real, so the near box prints them, and the run looks for that.
+    expect(whole).toMatchObject({ live: true, hpNumbers: true })
+    expect(whole.instructions.filter(({ op }) => op === 'choose')).toHaveLength(8)
     expect(whole.instructions.at(-1)).toEqual({ op: 'end', outcome: 'nearWon' })
   })
 

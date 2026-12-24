@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { Runs } from './runs'
-import { pressStart } from './start-press'
+import { holdsStart, pressStart } from './start-press'
 
 /** A build that ends when the spec says so, as the module's build ends after the dump's read. */
 function deferredBuild() {
@@ -78,5 +78,24 @@ describe('a press on Start', () => {
     build.end()
     expect(await pressStart(button, play, 0)).toBe('Running')
     expect(runs.counts).toEqual({ started: 1, live: 1 })
+  })
+})
+
+// Scene: Start with "1.5" or "-3" in the turn field (#223).
+describe('a turn field that Start leaves to the browser', () => {
+  const VALID = { badInput: false, rangeUnderflow: false, stepMismatch: false }
+
+  it.each([
+    ['text that is no number', { badInput: true }],
+    ['a number that is not whole', { stepMismatch: true }],
+    ['a negative number', { rangeUnderflow: true }],
+  ])('holds Start on %s', (_, flag) => {
+    expect(holdsStart({ ...VALID, ...flag })).toBe(true)
+  })
+
+  // A turn past the end is a range overflow, which keeps its line under the game.
+  it('lets Start run on an empty field, a whole number and a turn past the end', () => {
+    expect(holdsStart(VALID)).toBe(false)
+    expect(holdsStart({ ...VALID, rangeOverflow: true } as typeof VALID)).toBe(false)
   })
 })

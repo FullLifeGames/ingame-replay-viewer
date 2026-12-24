@@ -10,6 +10,8 @@ import { ROOM, teams } from './emerald-testing'
 /** A session whose run is a stand-in, and the things it was asked. */
 function sessionAt(turn1 = true, p2 = teams().p2) {
   const said: string[] = []
+  /** The size of each list the page got. */
+  const listed: number[] = []
   const fails: RunFailure[] = []
   let report: (failure: RunFailure) => void = () => undefined
   let stopped = 0
@@ -27,6 +29,9 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
       said.push(line)
     },
     chose: () => undefined,
+    notShown: (rows) => {
+      listed.push(rows.length)
+    },
     open: (_built, failed): RunHandle => {
       report = failed
       return {
@@ -52,7 +57,7 @@ function sessionAt(turn1 = true, p2 = teams().p2) {
   const finish = (): void => {
     over = true
   }
-  return { session, said, fails, game, fail, finish, stopped: () => stopped }
+  return { session, said, listed, fails, game, fail, finish, stopped: () => stopped }
 }
 
 describe('a session of the Emerald page (#193)', () => {
@@ -64,6 +69,7 @@ describe('a session of the Emerald page (#193)', () => {
     const unopened = newSession({
       say: () => undefined,
       chose: () => undefined,
+      notShown: () => undefined,
       open: () => {
         throw new Error('no dump was picked')
       },
@@ -103,5 +109,15 @@ describe('a session of the Emerald page (#193)', () => {
     const before = said.length
     session.player.receive(ROOM, '|win|Bob')
     expect(said.length).toBe(before)
+  })
+
+  // Scene: the game stopped, and the battle goes on in the Showdown tab to its end.
+  it('hands the page no list after the failure', () => {
+    const { session, listed, fail } = sessionAt()
+    const before = listed.length
+    expect(before).toBeGreaterThan(0)
+    fail(new RunFailure({ kind: 'write', line: 'The game stopped.' }))
+    session.player.receive(ROOM, '|win|Bob')
+    expect(listed).toHaveLength(before)
   })
 })

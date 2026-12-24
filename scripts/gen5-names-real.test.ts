@@ -23,7 +23,8 @@ import {
   type NameKind,
 } from '../src/gen5/backend/names.ts'
 import type { Bw2Numbers, FormNumbers, PkmNumbers } from '../src/gen5/bw2-numbers.ts'
-import { classTitle, spelledClass } from '../src/gen5/trainer-class.ts'
+import { avatarClass, classTitle, ownPicturePairs } from '../src/gen5/trainer-class.ts'
+import type { TrainerPicks } from '../src/gen5/trainer-picks.ts'
 import { avatarName, keyOf } from '../src/script/avatar-names.ts'
 import { CLASS_WORDS, listedReader } from './gen5-bw2-source.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -179,9 +180,9 @@ const NUMBERS = Array.from({ length: 400 }, (_, i) => String(i))
 
 /** The classes that a number of Showdown's client or Wattson's Gen 3 avatar finds. */
 function foundClasses(): string[] {
-  const { trainerClasses } = file().entry
+  const { entry } = file()
   const avatars = [...NUMBERS, 'wattson-gen3']
-  const found = avatars.flatMap((avatar) => spelledClass(trainerClasses, avatar) ?? [])
+  const found = avatars.flatMap((avatar) => avatarClass(entry, avatar) ?? [])
   return [...new Set(found)]
 }
 
@@ -202,9 +203,9 @@ describe.skipIf(!existsSync(FILE) || !existsSync(WORDS))("the class words on pok
   // Scene: a number finds a class of the game, but another trainer's. A name's end after its first
   // "-" tells one trainer's pictures apart and is no part of a class.
   it('belong to a class that spells the name of its number', () => {
-    const { trainerClasses } = file().entry
+    const { entry } = file()
     const apart = NUMBERS.map(avatarName).filter((name) => {
-      const found = spelledClass(trainerClasses, name)
+      const found = avatarClass(entry, name)
       return (
         found !== undefined && !plain(classTitle(found)).includes(keyOf(name.replace(/-.*/, '')))
       )
@@ -217,9 +218,41 @@ describe.skipIf(!existsSync(FILE) || !existsSync(WORDS))("the class words on pok
   })
 
   it("find Wattson's class by his Gen 3 avatar and by his number", () => {
-    const { trainerClasses } = file().entry
-    expect(spelledClass(trainerClasses, 'wattson-gen3')).toBe('TRAINER_CLASS_WATTSON')
-    expect(spelledClass(trainerClasses, '282')).toBe('TRAINER_CLASS_WATTSON')
+    const { entry } = file()
+    expect(avatarClass(entry, 'wattson-gen3')).toBe('TRAINER_CLASS_WATTSON')
+    expect(avatarClass(entry, '282')).toBe('TRAINER_CLASS_WATTSON')
     expect(plain(wordOf('TRAINER_CLASS_WATTSON'))).toBe('wattson')
+  })
+})
+
+// Scene (#232): the pictures tell two classes of one name apart, or show that they are one, and
+// the classes with no name of their own are tied by their pictures. A class's name there holds a
+// number of the game, so every assertion compares truth values alone.
+describe.skipIf(!existsSync(FILE))("the class pictures on pokebw2's own", () => {
+  const found = (avatar: string, picks?: TrainerPicks) => avatarClass(file().entry, avatar, picks)
+
+  it('name a picture for every class', () => {
+    const { trainerClasses, trainerPictures } = file().entry
+    const apart = Object.keys(trainerClasses).filter((name) => !trainerPictures[name])
+    expect(apart.length === 0).toBe(true)
+  })
+
+  it('pair the unnamed classes with a picture of their own in three pairs', () => {
+    expect(ownPicturePairs(file().entry).length === 3).toBe(true)
+  })
+
+  // Scene: two classes of one rank draw one picture, and one of a tie of two pictures stays out.
+  it.each(['colress', 'harlequin', 'ingo', 'emmet'])('find %s a class', (avatar) => {
+    expect(found(avatar) !== undefined).toBe(true)
+  })
+
+  it('give two tied avatars two classes of their own', () => {
+    const picks: TrainerPicks = {
+      hilbert: { pair: 2, sex: 'man' },
+      hilda: { pair: 2, sex: 'woman' },
+    }
+    const [man, woman] = [found('hilbert', picks), found('hilda', picks)]
+    expect(man !== undefined && woman !== undefined && man !== woman).toBe(true)
+    expect(found('hilbert') === undefined && found('hilda') === undefined).toBe(true)
   })
 })

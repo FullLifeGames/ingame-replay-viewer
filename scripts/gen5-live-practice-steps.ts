@@ -21,6 +21,7 @@ import {
   recoverControls,
   stallWatch,
   tapPick,
+  showLower,
 } from './gen5-live-controls.ts'
 import {
   byTouch,
@@ -190,11 +191,6 @@ export async function checkParties(ctx: PracticeCtx, name: string): Promise<void
   if (battle !== undefined) await readParties(ctx.p, ctx, (numbers) => battle.orders(numbers), name)
 }
 
-/** The canvas as `evaluate` hands it; the scripts compile without the DOM types. */
-interface ScrollsIntoView {
-  scrollIntoView(options: { block: 'end' }): void
-}
-
 /** Taps `pick` in `menu`; gives the taps' targets and what the canvas got of them. */
 async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<Input> {
   ctx.touch = false
@@ -211,12 +207,7 @@ async function tapIn(ctx: PracticeCtx, menu: Menu, pick: GamePick): Promise<Inpu
 async function input(ctx: PracticeCtx, open: OpenMenu, option: Picks.Option): Promise<Input> {
   const { menu } = open
   const pick = option.game
-  await ctx.p
-    .locator('#game canvas')
-    .first()
-    .evaluate((canvas) => {
-      ;(canvas as unknown as ScrollsIntoView).scrollIntoView({ block: 'end' })
-    })
+  await showLower(ctx.p)
   if (option.double !== undefined) return doubleIn(ctx, open, option.double)
   // The crash scene asks for touch whatever the menu.
   if (ctx.touch === true || byTouch(ctx.menus, menu)) return tapIn(ctx, menu, pick)

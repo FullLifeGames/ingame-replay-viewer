@@ -5,8 +5,11 @@ import { requestLine } from '../../live/testing'
 import type { Store } from './gm'
 import { LIVE_PAGE_MARK, startPageHalf } from './page'
 import type { Addon, ReadyState } from './page'
-import { CLIENT_PAGE, startShowdownHalf } from './showdown'
-import type { Client, Clock } from './showdown'
+import { CLIENT_PAGE } from './client'
+import type { Client } from './client'
+import { startShowdownHalf } from './showdown'
+import type { Clock } from './showdown'
+import type { TabLocks } from './tab-lock'
 
 export const ROOM = 'battle-gen5ou-1000000001'
 export const OTHER = 'battle-gen5ou-1000000002'
@@ -69,6 +72,48 @@ export function sharedStore() {
   return { values, tab }
 }
 
+/** The browser's locks as one origin's tabs share them: one tab holds a name, the next waits. */
+export function sharedLocks() {
+  interface Ask {
+    readonly tab: object
+    readonly name: string
+    readonly run: () => unknown
+    held: boolean
+  }
+  const asks: Ask[] = []
+  const drop = (gone: (ask: Ask) => boolean) => {
+    asks.splice(0, asks.length, ...asks.filter((ask) => !gone(ask)))
+    for (const ask of asks) grant(ask)
+  }
+  /** Hands `ask` its lock once it is the first of its name, after the code that asked has ended. */
+  const grant = (ask: Ask) => {
+    if (ask.held || asks.find(({ name }) => name === ask.name) !== ask) return
+    ask.held = true
+    void Promise.resolve()
+      .then(() => (asks.includes(ask) ? ask.run() : undefined))
+      .catch(() => undefined)
+      .then(() => {
+        drop((each) => each === ask)
+      })
+  }
+  const tab = (): TabLocks & { end(): void } => {
+    const me = {}
+    return {
+      request: (name, run) => {
+        const ask = { tab: me, name, run, held: false }
+        asks.push(ask)
+        grant(ask)
+        return Promise.resolve()
+      },
+      /** The tab is gone: the browser frees what it held and forgets what it asked for. */
+      end: () => {
+        drop((ask) => ask.tab === me)
+      },
+    }
+  }
+  return { tab, held: () => asks.filter(({ held }) => held).map(({ name }) => name) }
+}
+
 /** A clock whose time moves only when a spec moves it. */
 export class FakeClock implements Clock {
   time = 1_800_000_000_000
@@ -117,6 +162,8 @@ export class FakeWindow {
   app?: unknown
   PS?: unknown
   irvAddon?: Addon
+  /** The browser's locks; none, as on a page over plain http, unless a spec sets them. */
+  navigator?: { readonly locks?: TabLocks }
   readonly events: string[] = []
   readonly document: FakeDocument
   readonly location: { readonly pathname: string }
@@ -191,12 +238,15 @@ export function addonOf(win: FakeWindow): Addon {
   return win.irvAddon
 }
 
-/** One more Showdown tab on the store and clock of `liveTabs`, with the old client and the ID `tab`. */
+/** One more Showdown tab on the store and clock of `liveTabs`, with the old client, the ID `tab` and
+ * the browser's `navigator`, if it has one. */
 export function anotherTab(
   { shared, clock }: { shared: ReturnType<typeof sharedStore>; clock: FakeClock },
   tab: string,
+  navigator?: FakeWindow['navigator'],
 ) {
   const window = new FakeWindow()
+  if (navigator !== undefined) window.navigator = navigator
   const fake = fakeClient()
   window.app = fake.client
   const store = shared.tab()

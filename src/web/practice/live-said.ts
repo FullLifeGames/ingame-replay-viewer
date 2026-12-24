@@ -16,14 +16,16 @@ export const SAID = {
   noBattle: 'Start or open your battle in your Showdown tab.',
   unknownClient: 'Showdown changed its page. Play on in the Showdown tab.',
   closed: 'You closed your Showdown tab. Open your battle there again.',
-  gone: 'This battle is over on Showdown.',
+  gone: 'Your Showdown tab left this battle. If it still runs, open it there again.',
   apart: 'This page and your Showdown tab disagree on the battle. Finish it in the Showdown tab.',
   tie: 'The battle ended in a tie.',
   won: (name: string) => `${name} won.`,
+  lapsed: 'Press Join my battle again.',
   noAnswer: 'Open your Showdown tab once, then come back.',
   lost: 'Your Showdown tab missed that pick. Pick again in the game.',
   leadInShowdown: 'Pick your lead in the Showdown tab.',
   reasons: {
+    able: 'That Pokémon has not fainted. Pick a fainted one.',
     absent: 'That slot is empty.',
     active: 'That Pokémon is in battle already.',
     disabled: "You can't use that move this turn.",
@@ -41,6 +43,7 @@ export const SAID = {
     // The page sends only what the relay's rule passes, so a `kind` means an older add-on.
     kind: REINSTALL,
     room: 'Your Showdown tab follows another battle.',
+    offline: 'Your Showdown tab is offline. Reconnect there, then pick again.',
     'no-battle': 'Your Showdown tab has no battle open.',
     version: REINSTALL,
     shape: REINSTALL,
@@ -63,6 +66,9 @@ export const LIVE_ENDED = 'The battle is over.'
 
 /** The line when the Showdown tab chose before the game's pick reached it (#177, D7). */
 export const LATE_LINE = 'Your Showdown tab chose first.'
+
+/** The line after a pick went to Showdown, until the game goes on (#230). */
+export const SENT_LINE = 'Sent to Showdown. Waiting for the other player.'
 
 /** Showdown's own refusal of a choice, as a game prints it: the text after the bracket. */
 export const showdownLine = (error: string): string => error.replace(/^\[[^\]]*\]\s*/, '')

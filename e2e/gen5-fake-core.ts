@@ -6,10 +6,17 @@ import type { Page } from '@playwright/test'
 
 import { GAME_CODE_OFFSET, HEADER_SIZE } from '../src/gen5/nds-header.ts'
 
-/** Like EmulatorJS, it empties its element at the start. */
+/** Like EmulatorJS, it empties its element at the start and then focuses it, as it does again on a
+ * press into it, unless `noAutoFocus` is set; the report of the start comes after. */
 const LOADER = [
-  "document.querySelector('#game').replaceChildren()",
-  'window.EJS_emulator = { pause() {}, on() {} }',
+  "const box = document.querySelector('#game')",
+  'box.replaceChildren()',
+  'box.tabIndex = -1',
+  'const config = { noAutoFocus: window.EJS_noAutoFocus }',
+  'const focus = () => { if (config.noAutoFocus !== true) box.focus() }',
+  "box.addEventListener('mousedown', focus)",
+  'focus()',
+  'window.EJS_emulator = { pause() {}, on() {}, config, elements: { parent: box } }',
   'window.EJS_onGameStart()',
 ].join('\n')
 
