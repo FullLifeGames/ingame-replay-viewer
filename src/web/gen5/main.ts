@@ -24,7 +24,6 @@
 import type { Calibration } from '../../gen5/hook.ts'
 import { nearClientAt } from '../../gen5/jump-run.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START, type MainRamFacts } from '../../gen5/main-ram.ts'
-import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
 import { pageSettings, runnableSettings } from '../../gen5/pacing.ts'
 import { saveName, saveQueryProblem } from '../../gen5/save-file.ts'
 import { LIVE_PAGE_PATH } from '../practice/live-names.ts'
@@ -33,6 +32,7 @@ import { wireControls } from './controls.ts'
 import { cover } from './cover.ts'
 import { coverView } from './cover-view.ts'
 import { discOption } from './disc-option.ts'
+import { dumpHeader } from './dump-header.ts'
 import { emulatorStart } from './emulator-start.ts'
 import { fixClock, wrapRuntime } from './core-runtime.ts'
 import { frameHook, readWidth } from './frame-hook.ts'
@@ -237,8 +237,7 @@ async function fetchAddressSave(): Promise<boolean> {
 
 /** The picked file's header, or undefined, with the refusal said, for any other file. */
 async function readDump(file: File) {
-  const bytes = new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer())
-  const check = checkBlack2(bytes)
+  const { bytes, check } = await dumpHeader(file)
   if (check.ok) return { header: check.header, bytes }
   const refusal = await dumpRefusal(file, check.reason, live !== undefined)
   // Live play keeps it: the build files may arrive after it (#241).

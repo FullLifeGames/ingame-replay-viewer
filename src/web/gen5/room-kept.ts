@@ -3,8 +3,8 @@
 // what the page does with it and what the panel under the bar's name says. The write runs beside the
 // game's start, which does not wait for it. A browser that refuses storage gets no sentence, and the
 // page asks each time. The live page in a tab of its own and the replay pages keep nothing.
-import { checkBlack2, HEADER_SIZE } from '../../gen5/nds-header.ts'
 import type { KeptFile } from '../kept-name.ts'
+import { dumpHeader } from './dump-header.ts'
 
 export const keptLine = (game: string): string =>
   `${game} stays in this browser for the next battle.`
@@ -24,9 +24,9 @@ export interface KeptPanel {
   show(sentence: string, forgettable: boolean): void
 }
 
-/** The check of a picked file's header (main.ts, `readDump`), for a kept one. */
+/** The check of a picked file's header, for a kept one. */
 export async function isBlack2(file: File): Promise<boolean> {
-  return checkBlack2(new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer())).ok
+  return (await dumpHeader(file)).check.ok
 }
 
 export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
