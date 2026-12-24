@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { GAME_CODE_OFFSET, HEADER_SIZE } from '../../gen5/nds-header'
 import type { KeptFile, Written } from '../kept-name'
-import { isBlack2, roomKept } from './room-kept'
+import { roomKept } from './room-kept'
 
 /** A made-up file with a game code where the header holds it, and nothing else of a game. */
 function made(code: string, size = HEADER_SIZE): File {
@@ -163,13 +163,5 @@ describe('"Forget the game file" while a start waits for the kept file', () => {
     kept.look(false, false)
     kept.look(true, false)
     expect(seen).toEqual(['(read)', 'write', `[forget] ${STAYS}`])
-  })
-})
-
-describe('the check of a kept file', () => {
-  it('passes the header that a picked file passes, and no other', async () => {
-    expect(await isBlack2(made('IREO'))).toBe(true)
-    expect(await isBlack2(made('IRBO'))).toBe(false)
-    expect(await isBlack2(made('IREO', 100))).toBe(false)
   })
 })

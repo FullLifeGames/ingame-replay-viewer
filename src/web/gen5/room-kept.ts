@@ -8,7 +8,6 @@
 // the bytes of a deleted row away from that start, which then fails. So the panel does not offer
 // "Forget the game file" until no start waits for the kept file.
 import type { KeptFile } from '../kept-name.ts'
-import { dumpHeader } from './dump-header.ts'
 
 export const keptLine = (game: string): string =>
   `${game} stays in this browser for the next battle.`
@@ -26,11 +25,6 @@ const NOT_FORGOTTEN =
 export interface KeptPanel {
   reading(sentence: string | undefined): void
   show(sentence: string, forgettable: boolean): void
-}
-
-/** The check of a picked file's header, for a kept one. */
-export async function isBlack2(file: File): Promise<boolean> {
-  return (await dumpHeader(file)).check.ok
 }
 
 export function roomKept(store: KeptFile, panel: KeptPanel, game: string) {
