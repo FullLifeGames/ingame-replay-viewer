@@ -1,11 +1,12 @@
 // What the two halves of a tab know once between them. First, that a command on its way through the
 // client's `send` is the add-on's own, from either half: each half's wrapper hears it, and it is no
 // pick of the player's. Second, the one thing they do once between them: have the client leave a
-// battle and join it again (`src/live/follow.ts`). Both halves hear the same texts on the same client, so each
-// finds the same join due. The half with a press sends the two commands and notes the room here; the
-// other one then waits for the same join, where it would else send them again, or take the leave's
-// `|deinit|` for the battle going. The note is kept by client, the one thing the halves share. It
-// lasts through the server's answer, a join or a `|noinit|`, until both halves have read it.
+// battle and join it again (`src/live/follow.ts`). Both halves hear the same texts on the same
+// client, so each finds the same join due. The half with a press sends the two commands and notes
+// the room here; the other one then waits for the same join, where it would else send them again,
+// or take the leave's `|deinit|` for the battle going. The note is kept by client, the one thing
+// the halves share. It lasts through the server's answer, a join or a `|noinit|`, until both halves
+// have read it.
 
 import { messageOf } from '../../live/message'
 import type { Command, Relay } from '../../live/relay'
