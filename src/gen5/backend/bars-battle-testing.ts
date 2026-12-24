@@ -9,12 +9,14 @@ import type { Pokemon, PokemonSet } from '@pkmn/sim'
 import { answerAll, placesOf } from '../../live/answer.ts'
 import { drawPick, placePicks } from '../../live/draw.ts'
 import { buildBattleScript } from '../../script/build.ts'
+import { frontsOf, menuMoves } from '../live-moves.ts'
 import { liveAnswer, moveNum, nearParty } from '../live-round.ts'
 import type { MenuPick } from '../menu.ts'
 import { LiveGame, setOf } from './live-testing.ts'
 import { buildLiveReplay, type LiveStart, liveStart, newBlocks } from './live-replay.ts'
 import { type Bar, MenuModel } from './menu-testing.ts'
 import { gen5Move, nameOfNumber } from './names.ts'
+import { withOwnMoves } from './own-moves.ts'
 import type { Gen5Block, ReplayNumbers } from './replay.ts'
 import { setupOf } from './slots.ts'
 
@@ -23,10 +25,7 @@ import { setupOf } from './slots.ts'
 const isOwnUsed = ({ id, used, virtual }: Pokemon['moveSlots'][number]): boolean =>
   used && virtual !== true && id !== 'mimic'
 
-/** Whether the player's `pokemon` holds moves that the game does not: no command of ours plays
- * Transform or Mimic, and a pick of the old move stops the live battle by name. */
-const isOther = ({ transformed, moveSlots }: Pokemon): boolean =>
-  transformed || moveSlots.some(({ virtual }) => virtual === true)
+const ROOM = 'battle-gen5customgame-1'
 
 type Seed = `${number},${number},${number},${number}`
 
@@ -84,6 +83,9 @@ export const ONE_OF_TWO_LEFT = 'Imprison after one of two users left'
 /** The scene of a bar on the one move that a locked Pokémon can use, such as a Fly it charged. */
 export const LOCKED = 'a bar on the move of a lock'
 
+/** The scene of a menu that shows moves a Pokémon copied (#241). */
+export const COPIED = 'moves copied by Transform, Imposter or Mimic'
+
 /** The scene of a swap by Ally Switch, after which each place holds its ally's moves. */
 export const SWAPPED = 'Ally Switch swapped two allies'
 /** What the battles of a spec gave. */
@@ -129,6 +131,7 @@ export class FollowedBars {
   private readonly numbers: ReplayNumbers
   private readonly tally: Tally
   private readonly doubles: boolean
+  private readonly preview: Protocol.Request | undefined
   private start: LiveStart | undefined
   private model: MenuModel | undefined
   private played: readonly Gen5Block[] = []
@@ -151,6 +154,7 @@ export class FollowedBars {
     }
     const format = `gen5${doubles ? 'doubles' : ''}customgame`
     this.game = new LiveGame(teams, format, `${String(seed)},2,3,4` as Seed)
+    this.preview = this.game.live.p1.request
     for (const player of ['p1', 'p2'] as const) this.game.battle.choose(player, 'default')
     this.game.battle.sendUpdates()
   }
@@ -166,7 +170,7 @@ export class FollowedBars {
       const request = this.game.live.p1.request
       if (this.start === undefined) {
         if (request?.requestType !== 'move') continue
-        this.start = liveStart(script, request, this.numbers, 'battle-gen5customgame-1')
+        this.start = liveStart(script, withOwnMoves(request, this.preview), this.numbers, ROOM)
         this.model = new MenuModel(this.numbers, this.start)
       }
       this.log = live.log
@@ -227,7 +231,7 @@ export class FollowedBars {
 
   /** The game's own Struggle at `place`, where every move there is barred or has no PP. */
   private struggles(pokemon: Pokemon, bars: Map<number, Bar | undefined>): boolean {
-    if (pokemon.fainted || isOther(pokemon)) return false
+    if (pokemon.fainted) return false
     const pp = new Map(pokemon.moveSlots.map((slot) => [moveNum(slot.id), slot.pp]))
     return [...bars].every(([move, bar]) => bar !== undefined || pp.get(move) === 0)
   }
@@ -243,9 +247,9 @@ export class FollowedBars {
     if (struggles) this.tally.struggles += 1
     const [only, another] = shown.map(({ id }) => moveNum(id) ?? NaN)
     const barred = only !== undefined && another === undefined && bars.get(only) !== undefined
-    if (barred && !isOther(pokemon)) this.count(LOCKED)
+    if (barred) this.count(LOCKED)
     if (struggles) return gen5Move('Struggle')
-    if (!barred || isOther(pokemon)) return undefined
+    if (!barred) return undefined
     return [...bars.keys()].find((move) => bars.get(move) === undefined)
   }
 
@@ -260,12 +264,24 @@ export class FollowedBars {
     throw new Error(`${this.name}: no answer, ${answer.reason}`)
   }
 
+  /** The menu as the page opens it for `request`, with the moves it writes. */
+  private menuFor(request: Protocol.MoveRequest): MenuModel {
+    const { model, start } = this
+    if (model === undefined || start === undefined) throw new Error('no menu yet')
+    const { slots } = nearParty(buildBattleScript(this.game.live.p1.log, 'p1'), start)
+    const fronts = frontsOf(this.numbers.battle, start, slots, this.doubles)
+    const { pp, copies } = menuMoves(request, fronts)
+    model.follow([{ commands: pp.flat() }])
+    model.write(copies)
+    if (copies.length > 0) this.count(COPIED)
+    return model
+  }
+
   /** Compares both menus at a request, and sends the game's Struggle where it picks it. */
   private check(request: Protocol.MoveRequest): boolean {
     this.tally.requests += 1
-    const { model } = this
     const actives = this.game.battle.sides[0].active
-    if (model === undefined) throw new Error('no menu yet')
+    const model = this.menuFor(request)
     const left = this.oneOfTwoLeft()
     const forced = actives.map((pokemon, place): MenuPick | undefined => {
       if (pokemon.fainted) return { kind: 'none' }

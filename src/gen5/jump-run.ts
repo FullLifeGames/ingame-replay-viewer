@@ -9,7 +9,7 @@ import { adapterWrites } from './adapter.ts'
 import { type Jump, type JumpTo, jumpTo } from './backend/jump.ts'
 import type { Gen5Block, Gen5Replay } from './backend/replay.ts'
 import { clientOf } from './backend/slots.ts'
-import { findServers, offsetOf } from './battle-mons.ts'
+import { offsetOf, waitingServer } from './battle-mons.ts'
 import { battleRefs } from './battle-check.ts'
 import { bitsWrite } from './bits-write.ts'
 import type { BattleNumbers, Bw2Numbers, EntryFunction, FieldLayout } from './bw2-numbers.ts'
@@ -211,12 +211,7 @@ export function nearClientAt(
   numbers: Bw2Numbers,
   style: Gen5Replay['style'],
 ): number {
-  const proc = numbers.symbols.BattleServer_ProcSelectAction?.address ?? 0
-  const servers = findServers(ram, MAIN_RAM_START, proc, numbers.battle)
-  const [server] = servers
-  if (servers.length !== 1 || server === undefined) {
-    throw new Error('main RAM does not hold exactly one server waiting for the actions')
-  }
+  const server = waitingServer(ram, numbers)
   const view = new DataView(ram.buffer, ram.byteOffset, ram.byteLength)
   const read32 = (address: number) => view.getUint32(address - MAIN_RAM_START, true)
   return nearClient(numbers, style, server, read32)

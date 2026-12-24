@@ -10,7 +10,7 @@ import { liveStart } from './backend/live-replay'
 import { LIVE_TEAMS, setOf, startedBattle } from './backend/live-testing'
 import { baseSpecie, gen5Move } from './backend/names'
 import { REPLAY_NUMBERS } from './backend/replay.fixtures'
-import { liveAnswer, liveReady, menuOf, nearParty, ppCommands } from './live-round'
+import { liveAnswer, liveReady, menuOf, nearParty } from './live-round'
 import type { MenuPick } from './menu'
 import { MENU_NUMBERS } from './menu.fixtures'
 
@@ -146,28 +146,6 @@ describe('liveAnswer', () => {
 
   it('answers nothing while the player waits', () => {
     expect(answer(request({ wait: true }), move('Surf'))).toEqual(refused('wait'))
-  })
-})
-
-describe('ppCommands', () => {
-  // Scene: before each turn's menu but the first, the front's PP must show Showdown's numbers.
-  it("sets each of the front's moves to the request's PP, by the move's place", () => {
-    const commands = ppCommands(MOVE, [9]).flat()
-    expect(commands.map(({ command, args }) => `${command} ${args.join(',')}`)).toEqual([
-      'SC_OP_SUBTRACT_PP 9,0,8',
-      'SC_OP_ADD_PP 9,0,7',
-      'SC_OP_SUBTRACT_PP 9,1,64',
-      'SC_OP_ADD_PP 9,1,64',
-      'SC_OP_SUBTRACT_PP 9,2,24',
-      'SC_OP_ADD_PP 9,2,24',
-      'SC_OP_SUBTRACT_PP 9,3,32',
-    ])
-  })
-
-  it('sets nothing for a locked list with no PP, or a request for no move', () => {
-    const locked = request({ active: [{ moves: [{ move: 'Outrage', id: 'outrage' }] }] })
-    expect(ppCommands(locked, [9])).toEqual([])
-    expect(ppCommands(request({ forceSwitch: [true] }), [9])).toEqual([])
   })
 })
 

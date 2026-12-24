@@ -46,12 +46,12 @@ describe('holdRun', () => {
   // Scene: turn 1 played on Showdown while the entry ran; the first menu closes by keys at once, as
   // no message may come to close it later.
   it('holds the server, then closes the first menu by keys when the battle moved on', () => {
-    const plan = holdRun(NUMBERS, ADAPTER, 'single')
+    const plan = holdRun(NUMBERS, ADAPTER, { movedOn: 'single' })
     const steps = named(plan.steps)
     expect(steps[0]).toBe('write hold')
     expect(steps.slice(1)).toEqual(named(firstCloseRun(NUMBERS, ADAPTER).steps))
     expect(pickStep(plan)).toBeUndefined()
-    const double = named(holdRun(NUMBERS, ADAPTER, 'double').steps)
+    const double = named(holdRun(NUMBERS, ADAPTER, { movedOn: 'double' }).steps)
     expect(double.slice(1)).toEqual(named(firstCloseRun(NUMBERS, ADAPTER, 'double').steps))
   })
 })

@@ -8,9 +8,11 @@ import type { Pokemon, PokemonSet } from '@pkmn/sim'
 import { LiveGame } from '../../gen5/backend/live-testing'
 import type { ReplayNumbers } from '../../gen5/backend/replay'
 import { drawnPick, gamePicks } from '../../gen5/live-double-testing'
-import { forcedPlaces, foreignMove, liveAnswer } from '../../gen5/live-round'
+import { forcedPlaces, foreignMove, liveAnswer, moveNum } from '../../gen5/live-round'
+import { nameOfNumber } from '../../gen5/backend/names'
 import { commandFor, NO_RELAY, RELAY_VERSION } from '../../live/relay'
 import type { Player } from '../../script/types'
+import { FollowedMenu, simulated } from './live-copies-testing'
 import { LiveFollow } from './live-follow'
 
 const ROOM = 'battle-gen5doublescustomgame-1'
@@ -59,6 +61,7 @@ export class FollowedDouble {
   readonly game: LiveGame
   readonly follow = new LiveFollow()
   readonly scenes = new Set<string>()
+  private readonly menu: FollowedMenu
   private readonly near: Player
   private readonly prng: PRNG
   private readonly party: readonly Pokemon[]
@@ -68,6 +71,7 @@ export class FollowedDouble {
 
   constructor(n: number, { near, teams }: FollowedTeams, numbers: ReplayNumbers) {
     this.numbers = numbers
+    this.menu = new FollowedMenu(this.follow, numbers)
     this.near = near
     this.prng = new PRNG(`${String(n)},1,1,1` as `${number},1,1,1`)
     const drawn = teams(this.prng)
@@ -101,6 +105,46 @@ export class FollowedDouble {
     throw new Error(`the simulator's party stands ${order.join()}, the page's ${slots.join()}`)
   }
 
+  /** Throws unless Black 2's menu shows the moves that the simulator holds for each Pokémon in
+   * place, and their PP where the request lists them. */
+  private checkMenu(request: Protocol.Request) {
+    if (request.requestType !== 'move') return
+    const model = this.menu.open()
+    request.active.forEach((shown, place) => {
+      if (shown === null || request.side.pokemon[place]?.fainted) return
+      const hasPp = shown.moves.some((move) => 'maxpp' in move)
+      const said = (moves: ReturnType<typeof simulated>) =>
+        moves
+          .map(
+            ({ move, pp }) =>
+              `${nameOfNumber('move', move) ?? '?'}${hasPp ? ` ${String(pp)}` : ''}`,
+          )
+          .join(', ')
+      const [game, showdown] = [model.menuAt(place), simulated(this.game, this.near, place)].map(
+        said,
+      )
+      if (game !== showdown) {
+        throw new Error(
+          `Black 2's menu shows ${String(game)}; the simulator holds ${String(showdown)}`,
+        )
+      }
+      if (this.menu.copies.length > 0) this.scenes.add('copied moves')
+      this.checkLock(shown.moves, model.barsAt(place))
+    })
+  }
+
+  /** Throws where Black 2's menu bars a move by the Choice lock that the request offers. */
+  private checkLock(
+    listed: readonly { id: string; disabled?: string | boolean }[],
+    bars: ReadonlyMap<number, string | undefined>,
+  ) {
+    for (const { id, disabled } of listed) {
+      if (bars.get(moveNum(id) ?? NaN) !== 'Choice') continue
+      if (!disabled) throw new Error(`the lock bars ${id}, which Showdown offers`)
+      this.scenes.add('choice lock')
+    }
+  }
+
   /** The player's choice, from the game's menu through the relay to the simulator. */
   private pick(request: Protocol.Request) {
     const { picks, choice } = drawnPick(request, this.prng)
@@ -122,6 +166,7 @@ export class FollowedDouble {
   private playNear(): void {
     const { request } = this.game.live[this.near]
     if (request === undefined || request.requestType === 'wait') return
+    this.checkMenu(request)
     if (this.game.battle.choose(this.near, this.pick(request))) return
     // A Pokémon that only may be trapped: the new request says that it is.
     const { error } = this.game.live[this.near]

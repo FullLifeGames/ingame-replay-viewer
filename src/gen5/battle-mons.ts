@@ -5,8 +5,14 @@
 // is checked before it is followed. From the container come a client's front Pokémon and, for the
 // direct start's readings (#97), its whole party as the battle copied it. The layouts come from
 // build/gen5/bw2.json.
-import type { BattleNumbers, BattleSetup, FieldLayout, StructLayout } from './bw2-numbers.ts'
-import { inMainRam } from './main-ram.ts'
+import type {
+  BattleNumbers,
+  BattleSetup,
+  Bw2Symbol,
+  FieldLayout,
+  StructLayout,
+} from './bw2-numbers.ts'
+import { inMainRam, MAIN_RAM_START } from './main-ram.ts'
 import type { ReadRam } from './ram-check.ts'
 
 /** A Pokémon of the clients' poke container, as the client sees it. */
@@ -25,7 +31,8 @@ export interface PartyMonReading extends BattleMonReading {
   ability: number
 }
 
-function fieldOf(layout: StructLayout, field: string, what: string): FieldLayout {
+/** `field` of `layout`; throws by name when the layout of `what` has none. */
+export function fieldOf(layout: StructLayout, field: string, what: string): FieldLayout {
   const found = layout.fields[field]
   if (found === undefined) throw new Error(`the layout of ${what} has no field ${field}`)
   return found
@@ -56,8 +63,25 @@ export function findServers(
   return found
 }
 
+/** What the battle that waits for the actions is found by. */
+export interface WaitingNumbers {
+  readonly battle: BattleNumbers
+  readonly symbols: Readonly<Partial<Record<string, Pick<Bw2Symbol, 'address'>>>>
+}
+
+/** The address of the one server in `ram`, all of main RAM, that waits for the actions. */
+export function waitingServer(ram: Uint8Array, { battle, symbols }: WaitingNumbers): number {
+  const proc = symbols.BattleServer_ProcSelectAction?.address
+  if (proc === undefined) throw new Error('bw2.json names no BattleServer_ProcSelectAction')
+  const [server, another] = findServers(ram, MAIN_RAM_START, proc, battle)
+  if (server === undefined || another !== undefined) {
+    throw new Error('main RAM does not hold exactly one server waiting for the actions')
+  }
+  return server
+}
+
 /** The clients' poke container, the one before the server's in the main module, checked. */
-function clientCon(read: ReadRam, server: number, battle: BattleNumbers): number {
+export function clientCon(read: ReadRam, server: number, battle: BattleNumbers): number {
   const field = (layout: StructLayout, name: string, what: string, at: number) =>
     read(at + offsetOf(layout, name, what), 4)
   const mainModule = field(battle.server, 'mainModule', 'BtlServer', server)
@@ -161,6 +185,21 @@ export function partyMons(
     }
     return mon
   })
+}
+
+/** The address of the Pokémon `monId` in the clients' container `con`, which keeps a pointer to each
+ * by its mon ID for the whole battle; undefined where another Pokémon or none stands there. */
+export function monById(
+  read: ReadRam,
+  con: number,
+  battle: BattleNumbers,
+  monId: number,
+): number | undefined {
+  const mons = fieldOf(battle.pokeCon, 'mons', 'BtlPokeCon')
+  if ((monId + 1) * SLOT_BYTES > mons.size) return undefined
+  const address = read(slotAddress(con + mons.offset, monId), SLOT_BYTES)
+  if (!inMainRam(address, battle.mon.size)) return undefined
+  return coreAt(read, address, battle, 'a Pokémon')('monId', 1) === monId ? address : undefined
 }
 
 /** The battle position of a client's `index`-th Pokémon in front: the setup's `index`-th

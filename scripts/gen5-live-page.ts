@@ -11,8 +11,8 @@ import type { Page } from '@playwright/test'
 
 import { baseSpecie, nameOfNumber } from '../src/gen5/backend/names.ts'
 import { clientOf } from '../src/gen5/backend/slots.ts'
-import { findServers, partyMons } from '../src/gen5/battle-mons.ts'
-import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
+import { clientCon, fieldOf, monById, partyMons, waitingServer } from '../src/gen5/battle-mons.ts'
+import type { BattleNumbers, Bw2Numbers, StructLayout } from '../src/gen5/bw2-numbers.ts'
 import type { Gen5Global, LiveProgress } from '../src/gen5/hook.ts'
 import type { LiveChoice } from '../src/live/choice.ts'
 import { MAIN_RAM_SIZE, MAIN_RAM_START } from '../src/gen5/main-ram.ts'
@@ -121,18 +121,11 @@ export async function partyCheck(
   at: { server?: number },
 ): Promise<{ line: string; ok: boolean }> {
   const { ram, read } = await ramOf(page)
-  if (at.server === undefined) {
-    const proc = numbers.symbols.BattleServer_ProcSelectAction?.address ?? 0
-    const servers = findServers(ram, MAIN_RAM_START, proc, numbers.battle)
-    const [server] = servers
-    if (servers.length !== 1 || server === undefined) {
-      return { line: `${String(servers.length)} servers`, ok: false }
-    }
-    at.server = server
-  }
+  at.server ??= waitingServer(ram, numbers)
   const { single } = numbers.battle
+  const { server } = at
   const mons = (side: 'near' | 'far') =>
-    partyMons(read, at.server ?? 0, numbers.battle, clientOf(single, side))
+    partyMons(read, server, numbers.battle, clientOf(single, side))
   const near = mons('near')
   const far = mons('far')
   const nearNames = near.map(({ species }) => speciesOf(species))
@@ -158,3 +151,65 @@ export async function partyCheck(
     ok: failed.length === 0,
   }
 }
+
+/** A move slot as Black 2's menu holds it: the move by number, its PP and its most PP. */
+export interface HeldMove {
+  readonly move: number
+  readonly pp: number
+  readonly maxPp: number
+}
+
+/** The moves in use of the BattleMon at `address`, as many as its count says. */
+export function slotsOf(
+  read: ReadRam,
+  address: number,
+  { mon, moveWork }: Pick<BattleNumbers, 'mon' | 'moveWork'>,
+): HeldMove[] {
+  const valueOf = (layout: StructLayout, base: number, field: string): number => {
+    const { offset, size } = fieldOf(layout, field, 'BattleMon')
+    return read(base + offset, size === 1 || size === 2 ? size : 4)
+  }
+  const first = address + fieldOf(mon, 'moves', 'BattleMon').offset
+  return Array.from({ length: valueOf(mon, address, 'moveCount') }, (_, slot) => {
+    const at = first + slot * moveWork.size
+    return {
+      move: valueOf(moveWork, at, 'surface.id'),
+      pp: valueOf(moveWork, at, 'surface.pp'),
+      maxPp: valueOf(moveWork, at, 'surface.maxPP'),
+    }
+  })
+}
+
+/** The moves that the clients' copy of the Pokémon `monId` holds in use, read from main RAM while
+ * a turn's menu waits. */
+export async function menuSlots(page: Page, numbers: Bw2Numbers, monId: number) {
+  const { ram, read } = await ramOf(page)
+  const con = clientCon(read, waitingServer(ram, numbers), numbers.battle)
+  const address = monById(read, con, numbers.battle, monId)
+  if (address === undefined) throw new Error('the battle does not keep the Pokémon in place')
+  return slotsOf(read, address, numbers.battle)
+}
+
+/** The list beside the game as the page shows it: the heading, the rows and the rows of its closed
+ * part, each as one text. A column the page hides gives no list. */
+export const pageList = (page: Page) =>
+  page.evaluate(() => {
+    interface Found {
+      readonly hidden: boolean
+      readonly textContent: string | null
+    }
+    const { document } = globalThis as unknown as {
+      document: {
+        querySelector(selector: string): Found | null
+        querySelectorAll(selector: string): Iterable<Found>
+      }
+    }
+    if (document.querySelector('#beside')?.hidden !== false) return undefined
+    const texts = (selector: string) =>
+      Array.from(document.querySelectorAll(selector), (item) => item.textContent ?? '')
+    return {
+      heading: document.querySelector('#not-shown')?.textContent ?? '',
+      rows: texts('#not-shown-rows li'),
+      apart: texts('#not-shown-apart-rows li'),
+    }
+  })

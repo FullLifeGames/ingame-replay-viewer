@@ -1,18 +1,21 @@
 // Black 2's own menu for the specs of the moves it bars (#226): what the client keeps of our
-// commands and nothing else, read as IsUnselectableMove, CheckForSelectableMove and CheckImprison
+// commands and of the moves the page writes (#241), read as IsUnselectableMove, CheckForSelectableMove and CheckImprison
 // (pokebw2's src/battle/btl_client.c and btl_field.c) read it. The client's functions behind the
 // commands stand in btl_pokeparam.c and btl_field.c.
 import type { Side } from '../../script/types.ts'
+import type { CopiedMoves } from '../live-moves.ts'
 import type { ServerCommand } from '../server-cmd.ts'
 import { battleConstant } from './effect-scene.ts'
 import type { LiveStart } from './live-replay.ts'
 import { gen5, gen5Move, nameOfNumber } from './names.ts'
+import { maxPp } from './party-mon.ts'
 import type { ReplayNumbers } from './replay.ts'
 import { clientOf, monIdOf } from './slots.ts'
 import { turnsOf } from './turn-check.ts'
 
 /** What the menu bars a move by. */
-export type Bar = 'Encore' | 'Taunt' | 'Torment' | 'Disable' | 'Heal Block' | 'Imprison' | 'Gravity'
+export type Bar =
+  'Choice' | 'Encore' | 'Taunt' | 'Torment' | 'Disable' | 'Heal Block' | 'Imprison' | 'Gravity'
 
 /** A condition the client holds: its raw value and the checks that counted it on. */
 interface Held {
@@ -22,11 +25,41 @@ interface Held {
 
 const STRUGGLE = gen5Move('Struggle')
 
+/** A move with its PP, as the menu shows it; the number 0 stands for an empty slot. */
+export interface MenuMove {
+  readonly move: number
+  readonly pp: number
+  readonly maxPp: number
+}
+
+/** A BattleMoveWork: the move the Pokémon owns, the one in use, and whether PP go to both. */
+interface MoveSlot {
+  truth: MenuMove
+  surface: MenuMove
+  linked: boolean
+}
+
+/** Showdown gives each move as many PP Ups as it takes. */
+const PP_UPS = 3
+
 const moveOf = (move: number) => gen5.moves.get(nameOfNumber('move', move) ?? '')
 
+/** The most PP, and most of them, that TransformSet leaves a copied move. */
+const COPIED_PP = 5
+
+/** A slot as the game's Transform fills it from `from`, empty where the copied Pokémon has no
+ * move there: the surface alone, unlinked. */
+const copiedSlot = (own: MoveSlot | undefined, from: MoveSlot | undefined): MoveSlot => {
+  const none = { move: 0, pp: 0, maxPp: 0 }
+  const { move, maxPp } = from?.surface ?? none
+  const most = Math.min(COPIED_PP, maxPp)
+  return { truth: own?.truth ?? none, surface: { move, pp: most, maxPp: most }, linked: false }
+}
+
 export class MenuModel {
-  /** Each Pokémon's moves by mon ID, a slot each. */
-  readonly moves = new Map<number, (number | undefined)[]>()
+  /** Each Pokémon's move slots by mon ID, and how many its menu shows. */
+  private readonly slots = new Map<number, MoveSlot[]>()
+  private readonly counts = new Map<number, number>()
   private readonly numbers: ReplayNumbers
   /** Each client's party, by mon ID in the client's order. */
   private readonly parties = new Map<number, number[]>()
@@ -38,19 +71,46 @@ export class MenuModel {
   /** The users that Imprison's field effect hangs on. */
   private sealers: number[] = []
 
-  constructor(numbers: ReplayNumbers, { teams }: Pick<LiveStart, 'teams'>) {
+  /** `places` is how many Pokémon each side has in front. */
+  constructor(numbers: ReplayNumbers, { teams }: Pick<LiveStart, 'teams'>, places = 1) {
     this.numbers = numbers
     for (const side of ['near', 'far'] as const) {
       const client = clientOf(numbers.battle.single, side)
       const ids = teams.parties[side].map((_, slot) => monIdOf(numbers.battle.monIds, client, slot))
       this.parties.set(client, ids)
-      teams.parties[side].forEach(({ moves }, slot) => {
-        this.moves.set(
-          ids[slot] ?? NaN,
-          moves.map((name) => gen5Move(name)),
-        )
+      teams.parties[side].forEach(({ moves, own }, slot) => {
+        const held = moves.map((name, i): MoveSlot => {
+          const most = maxPp(name, own?.ppUps[i] ?? PP_UPS)
+          const truth = { move: gen5Move(name), pp: most, maxPp: most }
+          return { truth, surface: truth, linked: true }
+        })
+        this.slots.set(ids[slot] ?? NaN, held)
+        this.counts.set(ids[slot] ?? NaN, held.length)
       })
     }
+    for (let place = 0; place < places; place += 1) {
+      if (teams.parties.near[place]?.ability === 'Imposter')
+        this.imposter(place, places - 1 - place)
+    }
+  }
+
+  /** The Imposter of a leading Pokémon, which the game's own entry plays before the page holds the
+   * server: the moves of the foe at `facing` as the party holds them, in the surface alone. */
+  private imposter(place: number, facing: number): void {
+    const monId = this.front('near', place)
+    const held = this.slots.get(monId) ?? []
+    const foe = this.slots.get(this.front('far', facing)) ?? []
+    for (let i = 0; i < Math.max(held.length, foe.length); i += 1) {
+      held[i] = copiedSlot(held[i], foe[i])
+    }
+    this.slots.set(monId, held)
+    this.counts.set(monId, foe.length)
+  }
+
+  /** The moves that the Pokémon at `place` owns, which its party shows once it left. */
+  ownAt(place: number): MenuMove[] {
+    const held = this.slots.get(this.front('near', place)) ?? []
+    return held.map(({ truth }) => truth).filter(({ move }) => move !== 0)
   }
 
   /** The mon ID at `side`'s place `place`. */
@@ -72,6 +132,7 @@ export class MenuModel {
       if (flag === this.numbers.flow.batonPassFlag) this.passing.add(monId)
     },
     SC_OP_CLEAR_FOR_SWITCH: ([monId = NaN]) => {
+      this.clearSurface(monId)
       this.lastSelected.delete(monId)
       if (!this.passing.delete(monId)) this.conditions.delete(monId)
     },
@@ -103,10 +164,19 @@ export class MenuModel {
     SC_OP_UPDATE_USED_MOVE: ([monId = NaN, , , , , selected = NaN]) => {
       this.lastSelected.set(monId, selected)
     },
-    SC_OP_UPDATE_MOVE: ([monId = NaN, slot = NaN, , , move]) => {
-      const held = this.moves.get(monId) ?? []
-      held[slot] = move
-      this.moves.set(monId, held)
+    // The page sends it for a foe alone, for good, so the slot's true move changes too. The count
+    // stays as it is.
+    SC_OP_UPDATE_MOVE: ([monId = NaN, slot = NaN, , , move = 0]) => {
+      const truth = { move, pp: 0, maxPp: 0 }
+      const held = this.slots.get(monId) ?? []
+      held[slot] = { truth, surface: truth, linked: true }
+      this.slots.set(monId, held)
+    },
+    SC_OP_SUBTRACT_PP: ([monId = NaN, slot = NaN, pp = NaN]) => {
+      this.changePp(monId, slot, -pp)
+    },
+    SC_OP_ADD_PP: ([monId = NaN, slot = NaN, pp = NaN]) => {
+      this.changePp(monId, slot, pp)
     },
     SC_OP_ADD_FIELD_EFFECT: ([effect = NaN, value = NaN]) => {
       const { imprison } = this.numbers.effects.moveConditions
@@ -134,6 +204,38 @@ export class MenuModel {
     }
   }
 
+  /** Takes the moves that the page writes into the battle's Pokémon (../live-moves.ts). */
+  write(copies: readonly CopiedMoves[]): void {
+    const empty = { move: 0, pp: 0, maxPp: 0 }
+    for (const { monId, slots, count, all } of copies) {
+      const held = this.slots.get(monId) ?? []
+      for (const { slot, move, pp, maxPp, own } of slots) {
+        const truth = held[slot]?.truth ?? { move: 0, pp: 0, maxPp: 0 }
+        held[slot] = { truth, surface: { move, pp, maxPp }, linked: own === true }
+      }
+      for (const slot of all ? held.slice(count) : []) Object.assign(slot, { surface: empty })
+      this.slots.set(monId, held)
+      this.counts.set(monId, count)
+    }
+  }
+
+  /** MoveWork_ClearSurface: the true moves again, counted anew. */
+  private clearSurface(monId: number): void {
+    const held = this.slots.get(monId) ?? []
+    for (const slot of held) Object.assign(slot, { surface: slot.truth, linked: true })
+    this.counts.set(monId, held.filter(({ truth }) => truth.move !== 0).length)
+  }
+
+  /** BattleMon_ConsumeMovePP and its counterpart: the PP in use within 0 and the most, and the true
+   * move's with them while the slot is linked. */
+  private changePp(monId: number, slot: number, by: number): void {
+    const held = this.slots.get(monId)?.[slot]
+    if (held === undefined) throw new Error('PP for a slot with no move')
+    const { pp, maxPp } = held.surface
+    held.surface = { ...held.surface, pp: Math.min(maxPp, Math.max(0, pp + by)) }
+    if (held.linked) held.truth = { ...held.truth, pp: held.surface.pp }
+  }
+
   private constant(name: string): number {
     return battleConstant({ numbers: this.numbers }, name)
   }
@@ -151,11 +253,29 @@ export class MenuModel {
     for (let slot = 0; slot < count; slot += 1) {
       const held = this.held(Math.floor(packed / size ** slot) % size)
       for (const [condition, { value, count: old }] of [...held]) {
-        if (condition === this.constant('CONDITION_TORMENT')) continue
+        if (this.lasts(condition)) continue
         if (old + 1 >= turnsOf(turnCheck, value)) held.delete(condition)
         else held.set(condition, { value, count: old + 1 })
       }
     }
+  }
+
+  /** Whether `condition` holds no turns: Torment and the Choice lock. */
+  private lasts(condition: number): boolean {
+    const lasting = ['CONDITION_TORMENT', 'CONDITION_CHOICE_LOCK']
+    return lasting.some((name) => this.constant(name) === condition)
+  }
+
+  /** Whether the Choice lock of `monId` holds another move than `move`: it bars nothing once the
+   * locked move is not among those in use. The model keeps no items, so the game's other check,
+   * an item that works, stays out. */
+  private isLocked(monId: number, move: number): boolean {
+    const held = this.held(monId).get(this.constant('CONDITION_CHOICE_LOCK'))
+    if (held === undefined) return false
+    const { base, perMove } = this.numbers.effects.moveConditions.choiceLock
+    const locked = (held.value - base) / perMove
+    const inUse = this.slots.get(monId)?.slice(0, this.counts.get(monId))
+    return locked !== move && inUse?.some(({ surface }) => surface.move === locked) === true
   }
 
   /** The move that the value of an Encore or a Disable of `monId` holds. */
@@ -172,7 +292,10 @@ export class MenuModel {
   /** Whether a foe that seals knows `move` in the client. */
   private isSealed(move: number): boolean {
     const far = this.parties.get(clientOf(this.numbers.battle.single, 'far')) ?? []
-    return this.sealers.some((one) => far.includes(one) && this.moves.get(one)?.includes(move))
+    return this.sealers.some(
+      (one) =>
+        far.includes(one) && this.slots.get(one)?.some(({ surface }) => surface.move === move),
+    )
   }
 
   /** The bar that IsUnselectableMove finds on `move` of the Pokémon `monId`. */
@@ -183,6 +306,7 @@ export class MenuModel {
     const { gravity } = this.numbers.effects.fieldEffects
     const { flags = {}, category } = moveOf(move) ?? {}
     const bars: readonly (readonly [Bar, boolean])[] = [
+      ['Choice', this.isLocked(monId, move)],
       ['Encore', encored !== undefined && encored !== move],
       ['Taunt', has('CONDITION_TAUNT') && category === 'Status'],
       ['Torment', has('CONDITION_TORMENT') && this.lastSelected.get(monId) === move],
@@ -194,10 +318,16 @@ export class MenuModel {
     return bars.find(([, is]) => is)?.[0]
   }
 
+  /** The moves that the menu of the player's Pokémon at `place` shows, with their PP. */
+  menuAt(place: number): MenuMove[] {
+    const monId = this.front('near', place)
+    const held = this.slots.get(monId) ?? []
+    return held.slice(0, this.counts.get(monId)).map(({ surface }) => surface)
+  }
+
   /** The bar on each move of the player's Pokémon at `place`, by the move's number. */
   barsAt(place: number): Map<number, Bar | undefined> {
     const monId = this.front('near', place)
-    const moves = (this.moves.get(monId) ?? []).filter((move) => move !== undefined)
-    return new Map(moves.map((move) => [move, this.barOf(monId, move)]))
+    return new Map(this.menuAt(place).map(({ move }) => [move, this.barOf(monId, move)]))
   }
 }

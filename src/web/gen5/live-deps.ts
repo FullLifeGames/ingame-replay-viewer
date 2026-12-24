@@ -1,12 +1,11 @@
-// What live play on the Gen 5 page takes from the page (live-player.ts), and the two lines that it
-// words by where the page stands.
+// What live play on the Gen 5 page takes from the page (live-player.ts), and the line that it words
+// by where the page stands.
 import type { Gen5Hook, RunReport } from '../../gen5/hook.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
 import type { LiveChoice } from '../../live/choice.ts'
 import type { NotShownList } from '../not-shown-parts.ts'
 import type { Words } from '../live/room-words.ts'
 import type { LoadDeps } from './live-load.ts'
-import { LATE_LINE, LIVE_PLAYING } from './live-words.ts'
 
 export interface LiveDeps extends LoadDeps {
   hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
@@ -15,6 +14,8 @@ export interface LiveDeps extends LoadDeps {
     onUntil: (listener: (report: RunReport) => void) => void
   }
   read: ReadRam
+  /** A copy of all of main RAM, in which the page finds the battle (#241). */
+  mainRam: () => Uint8Array
   /** Writes the line directly above the game; '' takes it off. */
   above: (line: string) => void
   /** Writes the list of what Black 2 leaves out beside the game, which grows (#241). */
@@ -26,10 +27,6 @@ export interface LiveDeps extends LoadDeps {
   /** The words of a line that the game's text box prints, in Showdown's battle room (#247). */
   words?: Words
 }
-
-/** The status line while a round plays: the late line while the round prints it (D7). */
-export const playingLine = (print: string | undefined) =>
-  print === LATE_LINE ? LATE_LINE : LIVE_PLAYING
 
 /** The line `print` as the text box says it where the page stands. */
 export const boxed = (print: string | undefined, words: Words | undefined) =>

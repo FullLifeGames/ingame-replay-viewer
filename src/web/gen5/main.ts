@@ -187,6 +187,7 @@ const live =
   livePlayer({
     hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onUntil: frames.onUntil },
     read: (address, width) => readWidth(ram.ram(), address, width),
+    mainRam: () => ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE),
     say,
     above: (line) => {
       show('#above-game p', words(line))

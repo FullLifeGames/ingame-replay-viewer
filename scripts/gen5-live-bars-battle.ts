@@ -116,7 +116,7 @@ export class BarsRun extends RunBase<BarsScene> {
 }
 
 /** The far player's choice of its front's move `name`. */
-function moveChoice(request: Protocol.MoveRequest, name: string): string {
+export function moveChoice(request: Protocol.MoveRequest, name: string): string {
   const slot = request.active[0]?.moves.findIndex(({ id }) => moveNum(id) === gen5Move(name)) ?? -1
   if (slot === -1) throw new Error(`the far front holds no ${name}`)
   return `move ${String(slot + 1)}`

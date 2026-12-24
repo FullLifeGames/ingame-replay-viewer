@@ -15,27 +15,30 @@ import type { Protocol } from '@pkmn/protocol'
 import type { Bw2Numbers } from '../../gen5/bw2-numbers.ts'
 import type { LiveHook, RunReport } from '../../gen5/hook.ts'
 import { firstPresses } from '../../gen5/live-first.ts'
-import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5/live-plan.ts'
-import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
+import { menuMoves } from '../../gen5/live-moves.ts'
+import { closeRun, firstCloseRun, holdRun, roundRun } from '../../gen5/live-plan.ts'
+import { forcedPlaces, liveAnswer, menuOf } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
 import { ownStands } from '../../live/own-pick.ts'
 import { AboveGame } from './live-above.ts'
-import { boxed, type LiveDeps, playingLine } from './live-deps.ts'
+import { boxed, type LiveDeps } from './live-deps.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad } from './live-load.ts'
-import { progressOf, type Running } from './live-progress.ts'
+import { isAtPick, isOutrun, progressOf, renewed, type Running } from './live-progress.ts'
 import {
   errorLine,
   LATE_LINE,
   LIVE_ENDED,
   LIVE_PLAYING,
+  playingLine,
   refusalLine,
   showdownLine,
   stopLine,
 } from './live-words.ts'
+import { LiveMons } from './live-mons.ts'
 import { LiveList } from './live-rows.ts'
 
 export type { LiveDeps }
@@ -56,6 +59,7 @@ class LivePlayer {
   private readonly loading: LiveLoad
   private readonly above: AboveGame
   private readonly list: LiveList
+  private readonly mons: LiveMons
   private readonly deps: LiveDeps
 
   constructor(deps: LiveDeps) {
@@ -65,6 +69,7 @@ class LivePlayer {
       ownStands(this.ownRqid, this.battle.battle.request?.rqid, this.answeredRqid),
     )
     this.list = new LiveList(deps.notShown)
+    this.mons = new LiveMons(deps.read, deps.mainRam)
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
     })
@@ -171,20 +176,13 @@ class LivePlayer {
 
   private advance(): void {
     const { files, running } = this
+    const { battle } = this.battle
     if (this.stopped !== undefined || files === undefined) return
     if (!this.begun) this.begin()
     else if (running === undefined) this.round(files)
-    else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files, running)
-  }
-
-  /** `running`, its menu's request replaced by a new one for the same decision: Showdown sends
-   * one after it refused a choice, and the log stays as it was. */
-  private renew(running: Running): Running {
-    const { request, log } = this.battle.battle
-    const asked = running.request
-    if (asked === undefined || request === undefined || log !== running.log) return running
-    if (menuOf(request) === menuOf(asked)) running.request = request
-    return running
+    else if (this.atPick(renewed(running, battle)) && isOutrun(running, battle)) {
+      this.close(files, running)
+    }
   }
 
   private begin(): void {
@@ -196,16 +194,8 @@ class LivePlayer {
   }
 
   /** Whether the run waits for the player's pick at its menu. */
-  atPick({ plan }: Running): boolean {
-    const at = pickStep(plan)
-    const report = this.deps.hook.runReport()
-    return at !== undefined && report.status === 'running' && report.step >= at
-  }
-
-  /** Whether the open menu's battle moved on: the Showdown tab answered first. */
-  private outrun({ request, log }: Running): boolean {
-    const now = this.battle.battle
-    return now.log !== log || now.request?.rqid !== request?.rqid
+  atPick(running: Running): boolean {
+    return isAtPick(running, this.deps.hook.runReport())
   }
 
   private close({ numbers }: Files, { request }: Running): void {
@@ -226,11 +216,13 @@ class LivePlayer {
       this.checkEnd()
       return
     }
-    const pp =
-      menu === 'turn' && request ? ppCommands(request, this.battle.frontMonIds(numbers)) : []
+    const { pp, copies } = menuMoves(menu && request, this.battle.fronts(numbers))
+    const moves = this.mons.writes(numbers, copies)
+    const locks = this.battle.lockCommands(numbers, menu && request)
     const fill = this.fill(numbers, request)
     const print = boxed(this.print, this.deps.words)
-    const plan = roundRun(numbers, this.adapter, { print, blocks, pp, menu, fill })
+    const round = { print, blocks, locks, pp, moves, menu, fill }
+    const plan = roundRun(numbers, this.adapter, round)
     this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
     this.deps.say(playingLine(this.print))
     this.print = undefined
@@ -285,13 +277,15 @@ class LivePlayer {
     this.adapter = playerAdapter(numbers, (address) => this.deps.read(address, 4))
     // The line of the start would stay over the first menu (#185).
     this.deps.say(LIVE_PLAYING)
-    if (this.outrun(entry)) {
-      const plan = holdRun(numbers, this.adapter, this.battle.style(), firstPresses(entry.request))
+    const { request, log, copies = [] } = entry
+    const moves = this.mons.writes(numbers, copies)
+    if (isOutrun(entry, this.battle.battle)) {
+      const closed = { moves, movedOn: this.battle.style(), first: firstPresses(request) }
+      const plan = holdRun(numbers, this.adapter, closed)
       this.queue({ kind: 'close', plan, log: this.battle.battle.log })
       return
     }
-    const { request, log } = entry
-    this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter), request, log })
+    this.queue({ kind: 'round', plan: holdRun(numbers, this.adapter, { moves }), request, log })
   }
 
   /** Reads the player's picks and hands out their answer, or prints why they have none and opens the

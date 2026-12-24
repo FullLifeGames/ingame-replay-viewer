@@ -32,8 +32,8 @@ export class LiveRefusalError extends Error {
 }
 
 /** Why Black 2 stops following a battle it plays, where the game and Showdown disagree on the
- * player's side: a move the game's front picked that Showdown's front does not know (as after a
- * Transform the game did not play), and a slot of the party that holds another Pokémon. */
+ * player's side: a move the game's front picked that Showdown's front does not know, and a slot of
+ * the party that holds another Pokémon. */
 export type PlayStop =
   { kind: 'move'; move: string } | { kind: 'slot'; slot: number; game: string; showdown: string }
 
