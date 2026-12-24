@@ -246,7 +246,8 @@ describe('the test replays that run', () => {
   // Reflect on one Pokémon is a line Black 2 lacks (D7). Each
   // name past the invented rooms is a `name` row (#142): they hold fewer characters than the
   // game's, so most species' names count here too. A far avatar that spells none of the invented
-  // classes is an `avatar` row (#161), as hoopster is here and not in the game.
+  // classes is an `avatar` row (#161), as hoopster is here and not in the game. A tie by hand
+  // gives gen2ou's Hilda a class, so it has none (#243).
   it('list what does not show by its kind and by event kind', () => {
     const lists = Object.fromEntries(
       REPLAYS.map(({ id, replay }) => [id, notShown(replay.fallbacks)]),
@@ -259,7 +260,6 @@ describe('the test replays that run', () => {
       },
       'gen2ou-2718267553': {
         name: { party: 5 },
-        avatar: { party: 1 },
         set: { party: 1 },
         team: { party: 1 },
       },

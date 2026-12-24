@@ -29,14 +29,14 @@ describe('trainerClassOf (#143)', () => {
   it.each([
     ['282', 'TRAINER_CLASS_WATTSON'],
     ['190', 'TRAINER_CLASS_LEADER_ELESA'],
-    ['170', FALLBACK_CLASS],
+    ['2', FALLBACK_CLASS],
   ])('gives the class the number %s names', (avatar, name) => {
     expect(trainerClassOf(ENTRY, avatar)).toBe(name)
   })
 
   // Scene: a trainer with no class of the game, a tie of two classes told apart by a word of
   // digits alone, a number whose name spells none, or no avatar: the Youngster stays.
-  it.each(['hilbert', 'clerk', '7', '', undefined])('gives the fallback for %j', (avatar) => {
+  it.each(['lucas', 'clerk', '7', '', undefined])('gives the fallback for %j', (avatar) => {
     expect(trainerClassOf(ENTRY, avatar)).toBe(FALLBACK_CLASS)
   })
 
@@ -116,9 +116,28 @@ describe('a tied avatar (#232)', () => {
   it('leaves the stand-in to an avatar while no tie names it', () => {
     expect(trainerClassOf(ENTRY, 'zorble', {})).toBe(FALLBACK_CLASS)
   })
+})
 
-  it('has no tie in the tree until the user picks', () => {
-    expect(TRAINER_PICKS).toEqual({})
+// Scene: the user named the six pictures on 24.12.2026 (#243). The avatars are the pinned
+// client's: a number stands for its name, and it draws `-dueldisk` as `-wonderlauncher`.
+describe('the ties in the tree (#243)', () => {
+  it.each([
+    ['M_901', ['nate-wonderlauncher', 'nate-dueldisk']],
+    ['F_902', ['rosa-wonderlauncher', 'rosa-dueldisk']],
+    ['M_903', ['hilbert', '169']],
+    ['F_904', ['hilda', '170']],
+    ['M_905', ['hilbert-wonderlauncher', '262', 'hilbert-dueldisk']],
+    ['F_906', ['hilda-wonderlauncher', '263', 'hilda-dueldisk']],
+  ])('give %s to the avatars %j', (suffix, avatars) => {
+    for (const avatar of avatars) {
+      expect(trainerClassOf(ENTRY, avatar)).toBe(`TRAINER_CLASS_PKMN_TRAINER_${suffix}`)
+    }
+  })
+
+  // The plain Nate and Rosa are other pictures, so their names stay with the name rule.
+  it('leave the plain Nate and Rosa untied', () => {
+    expect(Object.keys(TRAINER_PICKS)).not.toContain('nate')
+    expect(Object.keys(TRAINER_PICKS)).not.toContain('rosa')
   })
 })
 

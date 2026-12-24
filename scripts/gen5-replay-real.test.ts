@@ -141,10 +141,11 @@ describe.skipIf(!existsSync(FILE))('the test replays that run, on the real numbe
 
   // Scene: the far avatar picks the class the park writes (#143). hoopster and wattson-gen3 each
   // spell a class of pokebw2's, and the VGC double's number names one of two that draw one picture
-  // (#232); lorelei-lgpe spells none, and the custom avatars keep the Youngster and are listed
-  // (#161). The assertions name the class in words, never its number.
+  // (#232), and 170 is Hilda, whom a tie by hand gives (#243); lorelei-lgpe spells none, and the
+  // custom avatars keep the Youngster and are listed (#161). The assertions name the class in words, never its number.
   it.each(IDS)('give the far trainer of %s the class its avatar spells', (id) => {
     const named: Record<string, string> = {
+      'gen2ou-2718267553': 'Pokémon Trainer F',
       'gen3ou-2717564545': 'Hoopster',
       'gen4ou-2719079523': 'Wattson',
       'gen5vgc2013-2715845058': 'Harlequin',
