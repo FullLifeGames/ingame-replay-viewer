@@ -15,7 +15,7 @@ import {
 } from './gen5-live-double.ts'
 import { type Input, pressKeys, tapPick, waitFrames } from './gen5-live-controls.ts'
 import { shot } from './gen5-live-page.ts'
-import type { OpenMenu, PracticeCtx } from './gen5-live-practice-steps.ts'
+import type { OpenMenu, GameCtx } from './gen5-live-practice-steps.ts'
 import { pageTouch, pressLine } from './gen5-live-practice-touch.ts'
 
 /** Frames the game takes to draw the screen a last key or tap opened, beyond the key's own wait. */
@@ -25,17 +25,17 @@ const FRAMED_MENUS = 3
 
 /** Whether a double's pick goes by touch: one time in three, and the pick the context asks touch
  * for. */
-const byTouch = (ctx: PracticeCtx) => ctx.touch === true || ctx.menus % TOUCH_EVERY === 0
+const byTouch = (ctx: GameCtx) => ctx.touch === true || ctx.menus % TOUCH_EVERY === 0
 
 /** Presses `game` in the open menu; gives what was pressed, the taps with what the canvas got. */
 export async function doubleIn(
-  ctx: PracticeCtx,
+  ctx: GameCtx,
   open: OpenMenu,
   game: DoubleGame,
   by: boolean = byTouch(ctx),
 ): Promise<Input> {
   const touch = by
-  ctx.touch = false
+  ctx.touch = undefined
   const screens = doubleScreens(open.menu, game)
   const framed = ctx.menus <= FRAMED_MENUS || open.menu !== 'turn'
   const hits: string[] = []

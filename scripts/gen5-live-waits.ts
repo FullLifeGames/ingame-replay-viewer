@@ -4,15 +4,13 @@
 // (gen5-live-practice-steps.ts) share them. Each of those two waits for its own menu: the runs
 // against the simulator for the request they sent, the practice run for whichever the add-on's
 // store brings.
-import type { Page } from '@playwright/test'
-
 import type { ReplayNumbers } from '../src/gen5/backend/replay.ts'
 import type { Bw2Numbers } from '../src/gen5/bw2-numbers.ts'
 import type { LiveChoice } from '../src/live/choice.ts'
 import type { Menu } from '../src/gen5/menu.ts'
 import { stallWatch, waitFrames } from './gen5-live-controls.ts'
 import { TOUCH_EVERY } from './gen5-live-double.ts'
-import { livePage, type Orders, partyCheck } from './gen5-live-page.ts'
+import { type GamePage, livePage, type Orders, partyCheck } from './gen5-live-page.ts'
 import { log } from './gen5-page.ts'
 
 /** Frames from the page's word `menu` to the first key or tap: the game draws the menu a few
@@ -37,7 +35,7 @@ export const miss = (ctx: { readonly misses: string[] }, what: string) => {
 const HALTED_MS = 3_000
 
 /** The frames the game still plays in `ms`: none once the page stopped and paused it (#185). */
-export async function framesIn(page: Page, ms = HALTED_MS): Promise<number> {
+export async function framesIn(page: GamePage, ms = HALTED_MS): Promise<number> {
   const live = livePage(page)
   const before = await live.frames()
   await pause(ms)
@@ -45,7 +43,7 @@ export async function framesIn(page: Page, ms = HALTED_MS): Promise<number> {
 }
 
 /** The frames the game takes to draw the menu the page stands at, which `ctx` then counts. */
-export async function settleMenu(page: Page, ctx: { menus: number }): Promise<void> {
+export async function settleMenu(page: GamePage, ctx: { menus: number }): Promise<void> {
   await waitFrames(page, MENU_FRAMES)
   ctx.menus += 1
 }
@@ -56,7 +54,7 @@ export const byTouch = (menus: number, menu: Menu) => menu !== 'turn' || menus %
 
 /** The page's next choice after `count`, within ANSWER_FRAMES; throws when the frames stand still
  * (stallWatch). */
-export async function choiceAfter(page: Page, count: number): Promise<LiveChoice | undefined> {
+export async function choiceAfter(page: GamePage, count: number): Promise<LiveChoice | undefined> {
   const live = livePage(page)
   const watch = stallWatch(page)
   const start = await live.frames()
@@ -73,7 +71,7 @@ export async function choiceAfter(page: Page, count: number): Promise<LiveChoice
 /** Waits until the page left the menu of request `rqid`; false when it stopped or the deadline
  * passed. */
 export async function leftMenu(
-  page: Page,
+  page: GamePage,
   deadline: number,
   rqid: number | undefined,
 ): Promise<boolean> {
@@ -98,7 +96,7 @@ export interface PartyTally {
 
 /** Both parties at the menu, read from main RAM and compared with `orders`. */
 export async function readParties(
-  page: Page,
+  page: GamePage,
   ctx: PartyTally,
   orders: (numbers: ReplayNumbers) => Orders,
   name: string,

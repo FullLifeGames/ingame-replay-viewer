@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test'
 
 import { waitFrames } from './gen5-live-controls.ts'
-import { LOOK_MS, TOUCH_FRAMES } from './gen5-live-page.ts'
+import { type GamePage, LOOK_MS, TOUCH_FRAMES } from './gen5-live-page.ts'
 import { log } from './gen5-page.ts'
 
 /** The longest wait for the crashed tab's close and for the page to show with focus. */
@@ -53,7 +53,7 @@ export function countCanvasPresses(): void {
 }
 
 /** The page's state and its canvas count; none when the page holds no count. */
-export async function pageTouch(p: Page): Promise<PageTouch | undefined> {
+export async function pageTouch(p: GamePage): Promise<PageTouch | undefined> {
   return p.evaluate(() => {
     const scope = globalThis as unknown as CountScope
     const presses = scope.irvCanvasPresses
