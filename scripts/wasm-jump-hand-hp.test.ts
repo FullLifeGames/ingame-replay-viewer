@@ -60,16 +60,9 @@ describe('the hand-made battles with real HP (#218)', () => {
     const beside = maxima(stream, 3).map(([side, slot, max]) => [side, slot, max])
     expect(beside).toContainEqual(['near', 1, 301])
     expect(beside).toContainEqual(['nearRight', 1, 219])
-    // The disguise is over and the slot given back: nothing is left to state.
+    // The disguise is over, and then gone: the slot is the one's that stays, with nothing to state.
     expect(maxima(stream, 4)).toEqual([])
-    // The disguise has left and the slot holds its numbers: the position's own, then the slot's.
-    const ops = catchUp(stream, 5)
-    const at = ops.findLastIndex((one) => one.op === 'maxHp' && one.side === 'near')
-    expect(ops.slice(at, at + 3)).toMatchObject([
-      { op: 'maxHp', side: 'near', slot: 1, maxHp: 301 },
-      { op: 'hp', side: 'near' },
-      { op: 'maxHp', side: 'nearRight', slot: 1, maxHp: 219 },
-    ])
+    expect(maxima(stream, 5)).toEqual([])
   })
 
   it('jumps past an Ally Switch, with all that goes with a Pokémon', () => {

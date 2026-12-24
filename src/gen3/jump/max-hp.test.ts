@@ -2,117 +2,22 @@
 // rule of Replay_OpMaxHp, Replay_OpHp and FAINT, and in the catch-up.
 import { describe, expect, it } from 'vitest'
 
-import type { BattlerPosition } from '../stream/format'
-import type { Instruction, Party, Status, Stream, StreamMon } from '../stream/instructions'
-import { DUGTRIO, streamOf } from '../stream/testing'
-import { openAt } from './index'
-import { readState } from './state'
-import { compareAt, turnsIn } from './testing'
-
-const mon = (maxHp: number): StreamMon => ({ ...DUGTRIO, maxHp })
-
-/** Cradily's 291, Latios's 301 and Zoroark's 261 near, Zygarde's 418 and another far. */
-const NEAR: Party = [mon(291), mon(301), mon(261), null, null, null]
-const FAR: Party = [mon(418), mon(100), null, null, null, null]
-
-const sendOut = (side: BattlerPosition, slot: number, hp: number): Instruction => ({
-  op: 'sendOut',
-  side,
-  slot,
+import type { Instruction, Stream } from '../stream/instructions'
+import {
+  catchUpTo,
+  disguised,
+  dynamax,
+  dynamaxEnd,
+  expectEveryTurn,
+  faint,
   hp,
-  status: 'none',
-})
-const switchIn = (side: BattlerPosition, slot: number, hp: number): Instruction[] => [
-  { op: 'withdraw', side },
-  { op: 'switchIn', side, slot, hp, status: 'none' },
-]
-const maxHp = (side: BattlerPosition, slot: number, max: number, hp: number): Instruction => ({
-  op: 'maxHp',
-  side,
-  slot,
-  maxHp: max,
-  hp,
-})
-const hp = (side: BattlerPosition, now: number): Instruction => ({ op: 'hp', side, hp: now })
-const status = (side: BattlerPosition, slot: number, now: Status): Instruction => ({
-  op: 'status',
-  side,
-  slot,
-  status: now,
-})
-const faint = (side: BattlerPosition): Instruction => ({ op: 'faint', side })
-const dynamax: Instruction = { op: 'dynamax', side: 'near' }
-const dynamaxEnd: Instruction = { op: 'dynamaxEnd', side: 'near' }
-
-/** The turns' instructions between TURN ops, the first of them turn 1's. */
-const turned = (turns: readonly (readonly Instruction[])[]): Instruction[] =>
-  turns.flatMap((ops, at) => [{ op: 'turn', number: at + 1 } as const, ...ops])
-
-const END: Instruction = { op: 'end', outcome: 'tie' }
-
-/** A single with Cradily and Zygarde out. */
-const single = (...turns: Instruction[][]): Stream => ({
-  ...streamOf([
-    { op: 'intro' },
-    sendOut('far', 0, 418),
-    sendOut('near', 0, 291),
-    ...turned([[], ...turns]),
-    END,
-  ]),
-  parties: { near: NEAR, far: FAR },
-})
-
-/**
- * A double whose near side has Latios at the left and, from turn 2 on, a Zoroark disguised as it
- * at the right: both play by Latios's party slot, the Zoroark with 219.
- */
-const disguised = (...turns: Instruction[][]): Stream => ({
-  ...single(),
-  battleType: 'double',
-  instructions: [
-    { op: 'intro' },
-    sendOut('farRight', 1, 100),
-    sendOut('far', 0, 418),
-    sendOut('nearRight', 0, 291),
-    sendOut('near', 1, 301),
-    ...turned([
-      [
-        { op: 'withdraw', side: 'nearRight' },
-        maxHp('nearRight', 1, 219, 219),
-        { op: 'switchIn', side: 'nearRight', slot: 1, hp: 219, status: 'none' },
-      ],
-      ...turns,
-    ]),
-    END,
-  ],
-})
-
-const stateAt = (stream: Stream, turn: number) =>
-  readState(
-    stream,
-    stream.instructions.findIndex((one) => one.op === 'turn' && one.number === turn),
-  )
-
-/** The state once a jump to `turn` has played its catch-up. */
-function jumpedTo(stream: Stream, turn: number) {
-  const { stream: jump, opening } = openAt(stream, turn)
-  return readState(jump, opening + 1)
-}
-
-/** Every turn of `stream` opens as it is in the whole replay. */
-function expectEveryTurn(stream: Stream): void {
-  for (const turn of turnsIn(stream)) {
-    const { whole, jump, goesOn, shared } = compareAt(stream, turn)
-    expect(jump, `turn ${String(turn)}`).toEqual(whole)
-    expect(shared, `turn ${String(turn)}`).toEqual([])
-    expect(goesOn).toBe(true)
-  }
-}
-
-const catchUpTo = (stream: Stream, turn: number) => {
-  const { stream: jump, opening } = openAt(stream, turn)
-  return jump.instructions.slice(0, opening)
-}
+  jumpedTo,
+  maxHp,
+  single,
+  stateAt,
+  status,
+  switchIn,
+} from './disguise-testing'
 
 describe("MAX_HP in the state, by the ROM's rule", () => {
   const near = (stream: Stream, turn = 2) => {
@@ -253,17 +158,17 @@ describe('a jump with two Pokémon on one party slot', () => {
   it.each([
     ['the right one', 'nearRight', 'near'],
     ['the left one', 'near', 'nearRight'],
-  ] as const)("keeps the slot's status of %s beside the other's maximum", (_, burnt, hit) => {
+  ] as const)("gives the slot the status of the HP's Pokémon, not of %s", (_, burnt, hit) => {
     const stream = disguised([status(burnt, 1, 'brn'), hp(hit, 100)], [])
     expectEveryTurn(stream)
-    expect(jumpedTo(stream, 3).parties.near[1]?.status).toBe('brn')
+    expect(jumpedTo(stream, 3).parties.near[1]?.status).toBe('none')
   })
 
   it('keeps the maximum of the one that stays where the other was withdrawn', () => {
     const stream = disguised([...switchIn('nearRight', 0, 291)], [])
     expectEveryTurn(stream)
     expect(places(stream, 3)[0]).toEqual([301, 301, 'none'])
-    expect(jumpedTo(stream, 3).parties.near[1]?.maxHp).toBe(219)
+    expect(jumpedTo(stream, 3).parties.near[1]?.maxHp).toBe(301)
   })
 
   it('keeps the maximum of the one that stays where the disguise ended', () => {
@@ -273,7 +178,7 @@ describe('a jump with two Pokémon on one party slot', () => {
       [301, 301, 'none'],
       [219, 261, 'none'],
     ])
-    expect(jumpedTo(stream, 3).parties.near[1]?.maxHp).toBe(219)
+    expect(jumpedTo(stream, 3).parties.near[1]?.maxHp).toBe(301)
   })
 
   it('gives the stayer the slot where the other fainted', () => {

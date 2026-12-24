@@ -12,7 +12,6 @@
 import type { ScriptEvent } from '../../script/events'
 import { scaleHp } from '../../script/hp-scale'
 import type { HpFraction, PlacedRef, PokemonRef } from '../../script/types'
-import type { BattlerPosition } from '../stream/format'
 import { type Context, type EventOf, sameMon } from './context'
 
 type HpEvent = EventOf<'damage'> | EventOf<'heal'> | EventOf<'setHp'>
@@ -68,14 +67,4 @@ export function bar(event: HpEvent, ctx: Context): void {
   const { maxHp, hp: left } = ctx.held.numbersAt(ctx.positionOf(who), who.index)
   newMax({ who, line, hp: { max: hp.max, hp: scaleHp({ hp: left, max: maxHp }, hp.max) } }, ctx)
   moveBar(event, ctx)
-}
-
-/**
- * The Pokémon beside `position` gets its party slot back once a disguised Zoroark, which played by
- * the same slot, has left it or lost its disguise. The slot may hold Zoroark's numbers, and a
- * redraw of the healthbox reads the slot; only the next HP would write it again.
- */
-export function giveSlotBack(position: BattlerPosition, line: number, ctx: Context): void {
-  const astray = ctx.held.astrayBeside(position)
-  if (astray !== undefined) ctx.emit(line, { op: 'maxHp', ...astray })
 }

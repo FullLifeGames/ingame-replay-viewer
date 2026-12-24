@@ -126,7 +126,7 @@ describe('a disguised Zoroark beside the Pokémon it copies', () => {
     { real: 100, left: 100, max: 219 },
     { real: 200, left: 100, max: 301 },
   ])(
-    "gives the shared slot back at the disguise's end: $real/301 beside $left/$max",
+    "writes no give-back at the disguise's end: $real/301 beside $left/$max",
     ({ real, left, max }) => {
       const scene = double(
         `|switch|p1b: Latios|Latios, M|${String(max)}/${String(max)}`,
@@ -135,10 +135,8 @@ describe('a disguised Zoroark beside the Pokémon it copies', () => {
         '|replace|p1b: Zoroark|Zoroark, M',
       )
 
-      expect(scene.slice(-2)).toEqual([
-        { op: 'illusionOff', side: 'nearRight', slot: 2 },
-        maxHp('near', 0, 301, real),
-      ])
+      expect(scene.at(-1)).toEqual({ op: 'illusionOff', side: 'nearRight', slot: 2 })
+      expect(scene.filter((one) => one.op === 'maxHp' && one.side === 'near')).toEqual([])
     },
   )
 
@@ -182,18 +180,10 @@ describe('a disguised Zoroark beside the Pokémon it copies', () => {
     expect(instructions.map(({ instruction }) => instruction.op)).not.toContain('maxHp')
   })
 
-  it('gives it back when one of the two is withdrawn, and only where the numbers differ', () => {
-    const scene = (...lines: string[]) =>
-      double(DISGUISED, ...lines, '|drag|p1b: Skarmory|Skarmory, M|271/271')
+  // The ROM gives the slot to the one that stays (Replay_GiveSlotToPartner).
+  it('writes no give-back when one of the two is withdrawn', () => {
+    const scene = double(DISGUISED, '|drag|p1b: Skarmory|Skarmory, M|271/271')
 
-    expect(scene().slice(-3)).toEqual([
-      withdraw('nearRight'),
-      maxHp('near', 0, 301, 301),
-      switchIn('nearRight', 1, 271),
-    ])
-    expect(scene('|-damage|p1a: Latios|200/301').slice(-2)).toEqual([
-      withdraw('nearRight'),
-      switchIn('nearRight', 1, 271),
-    ])
+    expect(scene.slice(-2)).toEqual([withdraw('nearRight'), switchIn('nearRight', 1, 271)])
   })
 })

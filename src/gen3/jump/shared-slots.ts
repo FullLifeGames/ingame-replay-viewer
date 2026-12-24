@@ -4,7 +4,6 @@
 // each position's own and then gives the slot its own again.
 import { sideOf } from '../stream/format'
 import type { Instruction } from '../stream/instructions'
-import { RIGHT_OF } from '../stream/order'
 import type { BattleState } from './battle-state'
 import { partnerInSlot } from './effects'
 import { isOut, type Placed, SIDES } from './visits'
@@ -14,8 +13,6 @@ const partnerOut = (state: BattleState, { side }: Placed) => {
   const partner = partnerInSlot(state, side)
   return partner?.left === undefined ? partner : undefined
 }
-
-const ownMaximum = ({ place, slot }: Placed) => place.maxHp === slot.maxHp
 
 /** Whether two positions share the slot and have a maximum each. */
 const apart = (state: BattleState, one: Placed) => {
@@ -51,36 +48,17 @@ const own = (state: BattleState, shared: readonly Placed[]): Instruction[] =>
   shared.flatMap((one) => [...(apart(state, one) ? [maxHpOf(one)] : []), statusOf(one), hpOf(one)])
 
 /**
- * The slot's status again, where the position that wrote the slot's maximum last has another: a
- * STATUS writes the status alone.
+ * The slot's status again, where the position that wrote the slot last has another: a STATUS
+ * writes the status alone.
  */
-const statusBack = (state: BattleState, shared: readonly Placed[]): Instruction[] =>
+const statusBack = (shared: readonly Placed[]): Instruction[] =>
   SIDES.flatMap((side) => {
-    const pair = shared.filter((one) => sideOf(one.side) === side && apart(state, one))
+    const pair = shared.filter((one) => sideOf(one.side) === side)
     const holds = ({ place, slot }: Placed) => place.status === slot.status
     const last = pair.at(-1)
     const other = pair.find(holds)
     return last === undefined || holds(last) || other === undefined ? [] : [statusOf(other)]
   })
-
-/**
- * A position with another maximum than its slot's and no partner out, after the Pokémon it shared
- * with left or took a slot of its own. The second MAX_HP names the side's other position, which is
- * not out with the slot, so it gives the party slot its numbers back and shows nothing.
- */
-const alone = (state: BattleState, out: readonly Placed[]): Instruction[] =>
-  out
-    .filter((one) => partnerOut(state, one) === undefined && !ownMaximum(one))
-    .flatMap((one) => {
-      const { side, place, slot } = one
-      const other = side === sideOf(side) ? RIGHT_OF[sideOf(side)] : sideOf(side)
-      const { maxHp, hp } = slot
-      return [
-        maxHpOf(one),
-        hpOf(one),
-        { op: 'maxHp', side: other, slot: place.slot, maxHp, hp } as const,
-      ]
-    })
 
 /** What gives each position out its own numbers, and each party slot its own again. */
 export function sharedSlots(state: BattleState, placed: readonly Placed[]): Instruction[] {
@@ -88,5 +66,5 @@ export function sharedSlots(state: BattleState, placed: readonly Placed[]): Inst
   const shared = out
     .filter((one) => partnerInSlot(state, one.side) !== undefined)
     .toSorted((a, b) => claim(a) - claim(b))
-  return [...own(state, shared), ...statusBack(state, shared), ...alone(state, out)]
+  return [...own(state, shared), ...statusBack(shared)]
 }

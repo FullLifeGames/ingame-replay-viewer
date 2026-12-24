@@ -18,7 +18,7 @@ import { gasOverOnFaint, gasOverOnSwitch } from './gas'
 import { afterFaint } from './hits'
 import { ejectedBefore } from './items'
 import { endIntro, isLead } from './intro'
-import { bringIn, giveSlotBack, newMax } from './max-hp'
+import { bringIn, newMax } from './max-hp'
 import { primalOverOnSwitch } from './primal-weather'
 
 type SwitchInEvent = EventOf<'switchIn'>
@@ -54,7 +54,6 @@ export function replace(event: EventOf<'replace'>, ctx: Context): void {
   ctx.enter(who, line)
   newMax(event, ctx)
   ctx.emit(line, { op: 'illusionOff', side, slot: who.index })
-  giveSlotBack(side, line, ctx)
 }
 
 /**
@@ -70,7 +69,6 @@ function withdraw({ replaces, dragged, cause, line }: SwitchInEvent, ctx: Contex
   }
   dynamaxOverOnSwitch(replaces, ctx)
   ctx.emit(line, { op: 'withdraw', side })
-  giveSlotBack(side, line, ctx)
   gasOverOnSwitch(replaces, ctx)
   primalOverOnSwitch(ctx)
 }

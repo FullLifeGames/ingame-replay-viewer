@@ -145,10 +145,11 @@ const BENCHES: readonly Case[] = [
       entersLater(rest),
   },
   {
-    name: "Shed Tail's newcomer, whose doll went with its maker",
+    name: "Shed Tail's newcomer, behind the doll that its maker left and without its stages",
     log: single(
       9,
       ...(['Cyclizar', 'Tyranitar'] as const),
+      '|-boost|p1a: Cyclizar|atk|2',
       '|move|p1a: Cyclizar|Shed Tail|p1a: Cyclizar',
       '|-start|p1a: Cyclizar|Substitute|[from] move: Shed Tail',
       '|switch|p1a: Skarmory|Skarmory|100/100|[from] Shed Tail',
@@ -157,7 +158,8 @@ const BENCHES: readonly Case[] = [
     turn: 2,
     holds: (state, _rest, before) =>
       before.some((one) => one.op === 'move' && one.move === SHED_TAIL) &&
-      placesOf(state).every(({ doll }) => !doll),
+      placesOf(state).some(({ doll, substitute }) => doll && substitute) &&
+      placesOf(state).every(({ stages }) => Object.values(stages).every((sum) => sum === 0)),
   },
 ]
 
