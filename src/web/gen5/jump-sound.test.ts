@@ -32,6 +32,57 @@ describe('gameSound', () => {
     expect(sources.a.gain.gain.value).toBe(1)
   })
 
+  // A load brings a new source, at full gain, while the old one is silent.
+  it('gives a source first seen under the cover the gain of one from before', () => {
+    const a = source(0.3)
+    const sources: Record<string, ReturnType<typeof source>> = { a }
+    const sound = gameSound(() => gameOf(sources))
+    sound.hush()
+    sources.b = source(1)
+    sound.hush()
+    sound.hush()
+    expect(sources.b.gain.gain.value).toBe(0)
+    sound.restore()
+    expect([a.gain.gain.value, sources.b.gain.gain.value]).toEqual([0.3, 0.3])
+  })
+
+  it('knows the gain from a jump before when the old source is gone', () => {
+    const sources: Record<string, ReturnType<typeof source>> = { a: source(0.3) }
+    const sound = gameSound(() => gameOf(sources))
+    sound.hush()
+    sound.restore()
+    delete sources.a
+    sound.hush()
+    sources.b = source(1)
+    sound.hush()
+    sound.restore()
+    expect(sources.b.gain.gain.value).toBe(0.3)
+  })
+
+  it('takes the volume set since the jump before for a source that was there', () => {
+    const a = source(0.3)
+    const sources: Record<string, ReturnType<typeof source>> = { a }
+    const sound = gameSound(() => gameOf(sources))
+    sound.hush()
+    sound.restore()
+    a.gain.gain.value = 0.6
+    sound.hush()
+    sources.b = source(1)
+    sound.hush()
+    sound.restore()
+    expect([a.gain.gain.value, sources.b.gain.gain.value]).toEqual([0.6, 0.6])
+  })
+
+  it('keeps a new source silent for a visitor who muted the game', () => {
+    const sources: Record<string, ReturnType<typeof source>> = { a: source(0) }
+    const sound = gameSound(() => gameOf(sources, { muted: true }))
+    sound.hush()
+    sources.b = source(1)
+    sound.hush()
+    sound.restore()
+    expect(sources.b.gain.gain.value).toBe(0)
+  })
+
   it('leaves the gain that the volume slider set during the jump', () => {
     const sources = { a: source(1) }
     const sound = gameSound(() => gameOf(sources))

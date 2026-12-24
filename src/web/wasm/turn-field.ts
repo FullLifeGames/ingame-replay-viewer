@@ -47,9 +47,14 @@ export const stepsRest = (
   picking: boolean,
 ): boolean => picking || run?.summary === undefined || run.summary !== shown
 
-/** Where the steps of `run` stand (../turn-row.ts); undefined for a run without a replay. */
-export const stepsAt = (run: TurnRun | undefined): StepsAt | undefined =>
-  run?.summary === undefined ? undefined : { turn: turnNow(run), last: run.summary.lastTurn }
+/**
+ * Where the steps of `run` stand (../turn-row.ts), counted from the turn of a press that waits;
+ * undefined for a run without a replay.
+ */
+export const stepsAt = (run: TurnRun | undefined, waiting?: number): StepsAt | undefined =>
+  run?.summary === undefined
+    ? undefined
+    : { turn: waiting ?? turnNow(run), last: run.summary.lastTurn }
 
 /**
  * The run as the panel reads it. It goes to its turn until the game played the catch-up; a run

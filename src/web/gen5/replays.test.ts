@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { GEN5_REPLAYS, replayOptions } from './replays'
+import { entryOf, GEN5_REPLAYS, replayOptions } from './replays'
 
 /** The label of the census replay of #162, whose players' names stay out of the specs: the label
  * spec of the Gen 3 page reads them from its JSON. */
@@ -69,5 +69,19 @@ describe('replayOptions', () => {
       { value: '', text: 'None: start the game only' },
       ...PLAYED.map(({ id, label }) => ({ value: id, text: label })),
     ])
+  })
+})
+
+// Scene: a pick in a run that does not build, after which the picker names the replay that runs.
+describe('entryOf', () => {
+  it('finds the option of a test replay by its loader', () => {
+    const options = replayOptions().map(({ value }) => value)
+    for (const choice of GEN5_REPLAYS) {
+      expect(options[entryOf({ load: choice.load })]).toBe(choice.id)
+    }
+  })
+
+  it('names none for a replay of the visitor’s own', () => {
+    expect(entryOf({ load: () => Promise.resolve({}) })).toBe(-1)
   })
 })

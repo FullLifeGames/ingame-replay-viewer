@@ -21,7 +21,9 @@ const FRAMES = process.env.LINK_FRAMES
 const SAVED = 'gen5ou-2718717830'
 const NEWER = 'gen9ou-2719598518'
 const LINKED = 'gen5randombattle-2732505880'
-const HELD = 'To watch another replay, reload the page.'
+const HELD =
+  'You can pick another replay once Black 2 begins this one. If the game runs without a replay, ' +
+  'reload the page to pick one.'
 const NO_REPLAY =
   'This file holds no Showdown replay. The viewer reads a replay saved with "Download replay", ' +
   "a saved replay page, a battle log, or a replay's JSON file."

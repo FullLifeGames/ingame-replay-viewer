@@ -95,6 +95,13 @@ describe('the replay file input', () => {
     expect(REPLAY_PARTS['the replay form']?.exec(page(VIEWER))?.[0]).not.toContain('replay-file')
   })
 
+  // #242: a file dragged onto the box around the field is read as a picked one.
+  it('stands in a box that offers a drop, on the viewer', () => {
+    expect(page(VIEWER)).toMatch(
+      /<p id="replay-drop">\s*<label for="replay-file">Replay file<\/label>\s*<input id="replay-file" type="file" \/>\s*<span>You can also drop a saved replay into this box\.<\/span>\s*<\/p>/,
+    )
+  })
+
   it('is not on the emulator page', () => {
     expect(page(EMULATOR)).not.toContain('replay-file')
   })
@@ -199,8 +206,8 @@ describe('the words for visitors', () => {
 
     // #90 D6: a row wraps anywhere but inside its log line's first field, as "|-fieldstart".
     it(`keeps the first field of a "Not shown" row on one line on ${name}`, () => {
-      expect(page(name)).toMatch(/#not-shown-rows li\s*\{\s*overflow-wrap: anywhere;\s*\}/)
-      expect(page(name)).toMatch(/#not-shown-rows \.log-kind\s*\{\s*white-space: nowrap;\s*\}/)
+      // The sheet's rules are held by scripts/live-emerald-list.test.ts (#242).
+      expect(page(name)).toContain('<link rel="stylesheet" href="./not-shown.css" />')
     })
 
     it(`gives the environment line its own "Details" and report link on ${name}`, () => {

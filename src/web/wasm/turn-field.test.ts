@@ -80,4 +80,9 @@ describe('where the steps of a run stand', () => {
     expect(stepsAt(undefined)).toBeUndefined()
     expect(stepsAt({ ...run(1), summary: undefined })).toBeUndefined()
   })
+
+  it('counts a press that waits, the beginning too', () => {
+    expect(stepsAt(run(31), 54)).toEqual({ turn: 54, last: 54 })
+    expect(stepsAt(run(31), 0)).toEqual({ turn: 0, last: 54 })
+  })
 })

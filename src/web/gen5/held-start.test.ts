@@ -55,13 +55,14 @@ describe('heldStart', () => {
       () => Promise.resolve(false),
       () => Promise.resolve(true),
     )
-    expect(field).toEqual({ disabled: false, value: 'picked' })
+    expect(field).toEqual({ disabled: false, value: '' })
   })
 
-  it('frees the page when the start fails or throws', async () => {
+  // A field that keeps its value fires no change for the same file again (#242).
+  it('frees the page and clears the field when the start fails or throws', async () => {
     const failed = setup({ starts: false })
     await failed.run()
-    expect([failed.log.at(-1), failed.field.disabled]).toEqual(['free', false])
+    expect([failed.log.at(-1), failed.field]).toEqual(['free', { disabled: false, value: '' }])
     const thrown = setup()
     const run = heldStart(
       { hold: () => undefined, settled: () => Promise.resolve(true) },
@@ -70,6 +71,6 @@ describe('heldStart', () => {
       () => Promise.reject(new Error('no memory')),
     )
     await expect(run).rejects.toThrow('no memory')
-    expect(thrown.field.disabled).toBe(false)
+    expect(thrown.field).toEqual({ disabled: false, value: '' })
   })
 })

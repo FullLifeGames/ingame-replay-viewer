@@ -93,6 +93,15 @@ export function findTurnRow(words?: PickedWords) {
     limitTurn: (last: number | undefined): void => {
       field.max = last === undefined ? '' : String(last)
     },
+    /** The browser refuses a number past the end at the field, with its own bubble, and no press
+     * of Go follows: `say` gets the line for the replay that `summary` names (#242). */
+    sayPastEnd: (summary: () => TurnSummary | undefined, say: (line: string) => void): void => {
+      field.addEventListener('invalid', () => {
+        const turn = turnOfText(field.value)
+        const line = turn === undefined ? undefined : pastEnd(summary(), turn)
+        if (line !== undefined) say(line)
+      })
+    },
     /** Both steps rest with `rest`, and each at its end of the replay. A step that comes to rest
      * at an end while it holds the focus gives it to the field: the browser would drop it to the
      * page, where Space pauses. The loop calls this on each frame, so it writes only a change. */

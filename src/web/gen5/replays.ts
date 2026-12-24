@@ -5,6 +5,7 @@
 // picked, from the page's own server. The picker opens on no replay.
 import { PLAYED_GENS } from '../../gen5/backend/replay.ts'
 import { DOUBLES_REPLAYS, genOfReplay, TEST_REPLAYS } from '../replays'
+import type { ReplayChoice } from './replay-player'
 import { NO_REPLAY } from './replay-words'
 
 const played = (replays: typeof TEST_REPLAYS) =>
@@ -23,4 +24,12 @@ export const GEN5_REPLAYS = [
 export function replayOptions(): { value: string; text: string }[] {
   const replays = GEN5_REPLAYS.map(({ id, label }) => ({ value: id, text: label }))
   return [{ value: '', text: NO_REPLAY }, ...replays]
+}
+
+/** The place of `choice` among the picker's options, -1 for a replay of the visitor's own. The
+ * loader tells them apart: a change of side copies the choice, and a link can bring the ID of a test
+ * replay. */
+export function entryOf(choice: Pick<ReplayChoice, 'load'>): number {
+  const at = GEN5_REPLAYS.findIndex(({ load }) => load === choice.load)
+  return at < 0 ? -1 : at + 1
 }

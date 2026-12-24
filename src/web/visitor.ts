@@ -25,6 +25,7 @@ import {
 } from './replay-lines'
 import {
   ExampleLoadError,
+  FileReadError,
   FileSizeError,
   type ReplayPlace,
   type ReplaySource,
@@ -78,6 +79,7 @@ export const VISITOR_LINES = {
   },
   linkReplay: { text: LINK_WORDS.linkReplay, report: false },
   fileReplay: { text: FILE_WORDS.fileReplay, report: false },
+  fileUnread: { text: FILE_WORDS.fileUnread, report: false },
   wrongDump: { text: 'This file is not US Emerald. Pick your US Emerald dump.', report: false },
   scriptLine: {
     text: `The viewer cannot follow line {line} of this replay's battle log. ${REPORT}`,
@@ -214,6 +216,7 @@ const RULES: readonly Rule[] = [
     error instanceof RunFailure
       ? { name: RUN_LINES[error.kind], values: { words, file: fileOf(WASM_FILES.glue) } }
       : undefined,
+  named('fileUnread', (error) => error instanceof FileReadError),
   (error) =>
     error instanceof FileSizeError
       ? { name: 'fileTooLarge', values: fileTooLargeValues(error) }

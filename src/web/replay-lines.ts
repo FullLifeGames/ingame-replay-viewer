@@ -18,6 +18,7 @@ export const FILE_WORDS = {
   fileReplay:
     'This file holds no Showdown replay. The viewer reads a replay saved with "Download replay", ' +
     "a saved replay page, a battle log, or a replay's JSON file.",
+  fileUnread: 'The page could not read this file. Pick or drop one replay file, not a folder.',
   fileTooLarge:
     '{file} holds {size} MB, and the viewer reads replay files up to {largest} MB. Pick the replay file you saved from Showdown.',
 } as const

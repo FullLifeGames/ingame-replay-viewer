@@ -33,6 +33,7 @@ function setup(more: Partial<OwnDeps> = {}) {
     busy: (on) => {
       page.busy = on
     },
+    running: () => false,
     ...more,
   })
   return { own, page }
