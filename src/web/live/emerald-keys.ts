@@ -20,8 +20,13 @@ const keyEvent = (event: KeyboardEvent): KeyEventLike => ({
 })
 
 /** Wires the window's keys to `holder` and the run `current` gives; returns the call that lets
- * every key go, for a new battle. */
-export function wireKeys(holder: KeyHolder, current: () => Run | undefined): () => void {
+ * every key go, for a new battle. `mine` says whether a key that goes down at a target is the
+ * game's: always on a page of its own. A key that goes up is let go wherever it does. */
+export function wireKeys(
+  holder: KeyHolder,
+  current: () => Run | undefined,
+  mine: (target: EventTarget | null) => boolean = () => true,
+): () => void {
   const frame = (): number => {
     const run = current()
     return run === undefined ? 0 : readStatus(run.control).frame
@@ -41,7 +46,7 @@ export function wireKeys(holder: KeyHolder, current: () => Run | undefined): () 
     write(0)
   }
   window.addEventListener('keydown', (event) => {
-    write(keyDown(holder, keyEvent(event), frame(), taking()))
+    write(keyDown(holder, keyEvent(event), frame(), taking() && mine(event.target)))
   })
   window.addEventListener('keyup', (event) => {
     write(keyUp(holder, keyEvent(event), frame()))
