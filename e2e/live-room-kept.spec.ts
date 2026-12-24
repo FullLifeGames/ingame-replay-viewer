@@ -15,6 +15,7 @@ import {
   fake,
   hearBattle,
   openRoom,
+  pickFile,
   placeFrame,
   PLAIN_HOST,
   type RoomPage,
@@ -98,6 +99,27 @@ test('asks again after "Forget the game file", while the game plays on', async (
   expect((await fake(room)).gain).toBe(0.5)
   await nextBattle(room)
   await expect(room.game.locator('#room-pick')).toBeVisible()
+  expect(room.faults).toEqual([])
+})
+
+test('offers no "Forget" while the game still loads from the kept file', async ({ page }) => {
+  const room = await openRoom(page, showdown.origin, { loads: true })
+  await pickFile(room)
+  // The picked file is not the kept one, so its button stands before the game starts.
+  await nameButton(room).click()
+  await expect(forget(room)).toBeVisible()
+  await nextBattle(room)
+  await hearBattle(room.page, battleTo(1).messages)
+  await expect(nameButton(room)).toBeEnabled()
+  await nameButton(room).click()
+  await expect(panel(room).locator('p')).toHaveText(keptLine('Black 2'))
+  await expect(forget(room)).toBeHidden()
+  // The loader has run: it marks the game's box.
+  await expect(room.game.locator('#game')).toHaveAttribute('tabindex', '-1', { timeout: 30_000 })
+  await room.game.locator('body').evaluate(() => {
+    ;(globalThis as unknown as { fake: { start: () => void } }).fake.start()
+  })
+  await expect(forget(room)).toBeVisible()
   expect(room.faults).toEqual([])
 })
 
