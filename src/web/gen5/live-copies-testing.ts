@@ -37,7 +37,8 @@ export class FollowedMenu {
   open(): MenuModel {
     const { start } = this.follow
     if (start === undefined) throw new Error('the battle has no start yet')
-    this.model ??= new MenuModel(this.numbers, start)
+    const places = this.follow.style() === 'double' ? 2 : 1
+    this.model ??= new MenuModel(this.numbers, start, places)
     this.model.follow(this.follow.take())
     this.locks = this.follow.lockCommands(this.numbers, this.follow.battle.request)
     this.model.follow([{ commands: this.locks }])
@@ -68,9 +69,16 @@ export class CopyBattle {
   private readonly numbers: ReplayNumbers
   private readonly room: string
   private fed = 0
+  /** Whether the page joined after Team Preview, whose request it never got. */
+  private readonly late: boolean
 
-  constructor(teams: Teams, numbers: ReplayNumbers, format = 'gen5customgame') {
+  constructor(
+    teams: Teams,
+    numbers: ReplayNumbers,
+    { format = 'gen5customgame', late = false } = {},
+  ) {
     this.numbers = numbers
+    this.late = late
     this.room = `battle-${format}-1`
     this.game = new LiveGame(teams, format)
     this.menu = new FollowedMenu(this.follow, numbers)
@@ -83,7 +91,8 @@ export class CopyBattle {
     if (!battle.choose('p1', near)) throw new Error(`the simulator refuses ${near}`)
     if (!battle.sides[1].isChoiceDone()) battle.choose('p2', far)
     battle.sendUpdates()
-    for (const text of messages.p1.slice(this.fed)) {
+    const heard = messages.p1.slice(this.fed)
+    for (const text of heard.filter((one) => !this.late || !one.includes('"teamPreview"'))) {
       this.follow.receive(this.room, text)
       this.follow.follow(this.numbers)
     }

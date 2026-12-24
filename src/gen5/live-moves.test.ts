@@ -94,6 +94,34 @@ function left(writes: ReturnType<typeof moveWrites>, address: number, size: numb
   return found.length === 1 ? found[0] : undefined
 }
 
+describe('menuMoves for a Pokémon with Imposter', () => {
+  // Scene: the game's own entry played the leading Ditto's Imposter, which failed on Showdown: the
+  // request lists Ditto's own move, and the game's slots hold the foe's.
+  it('writes its own move too, linked, and empties every slot past it', () => {
+    const own = [{ move: gen5Move('Transform'), maxPp: 16 }]
+    const ditto: Front = { monId: 9, species: 'Ditto', held: own }
+    const pokemon = [
+      { ident: 'p1: Ditto', moves: ['transform'], fainted: false, baseAbility: 'imposter' },
+    ]
+    const active = [{ move: 'Transform', id: 'transform', pp: 15, maxpp: 16 }]
+    const { pp, copies } = menuMoves(request(active, { side: { pokemon } }), [ditto])
+    expect(pp).toHaveLength(1)
+    expect(copies[0]).toMatchObject({ count: 1, all: true })
+    expect(copies[0]?.slots).toEqual([
+      { slot: 0, move: gen5Move('Transform'), pp: 15, maxPp: 16, own: true },
+    ])
+    const [copy] = copies
+    if (copy === undefined) throw new Error('no write')
+    const writes = moveWrites(BATTLE, MON, copy)
+    const values = (field: string) =>
+      writes.flatMap((write) =>
+        write.kind === 'bytes' && write.field === field ? [write.bytes[0]] : [],
+      )
+    expect(values('linked')).toEqual([1, 0, 0, 0])
+    expect(values('surface.id').slice(1)).toEqual([0, 0, 0])
+  })
+})
+
 describe('moveWrites', () => {
   const surf = { slot: 2, move: gen5Move('Surf'), pp: 3, maxPp: 5 }
   const copied: CopiedMoves = { monId: 9, species: 'Ditto', slots: [surf], count: 3 }

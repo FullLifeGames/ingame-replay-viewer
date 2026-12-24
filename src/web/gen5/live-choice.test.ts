@@ -180,7 +180,9 @@ describe('the lock in a double', () => {
     ['left', [MEW, BLISSEY], 0],
     ['right', [BLISSEY, MEW], 1],
   ])('holds the Mew at the %s place alone', (_, near, place) => {
-    const battle = new CopyBattle({ p1: near, p2: [STARMIE, foe('Splash')] }, NUMBERS, DOUBLE)
+    const battle = new CopyBattle({ p1: near, p2: [STARMIE, foe('Splash')] }, NUMBERS, {
+      format: DOUBLE,
+    })
     bars(battle)
     const each = place === 0 ? 'move 1 1, move 1' : 'move 1, move 1 1'
     battle.turn(each, 'move 3, move 1')

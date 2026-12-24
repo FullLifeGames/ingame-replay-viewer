@@ -44,6 +44,18 @@ const PP_UPS = 3
 
 const moveOf = (move: number) => gen5.moves.get(nameOfNumber('move', move) ?? '')
 
+/** The most PP, and most of them, that TransformSet leaves a copied move. */
+const COPIED_PP = 5
+
+/** A slot as the game's Transform fills it from `from`, empty where the copied Pokémon has no
+ * move there: the surface alone, unlinked. */
+const copiedSlot = (own: MoveSlot | undefined, from: MoveSlot | undefined): MoveSlot => {
+  const none = { move: 0, pp: 0, maxPp: 0 }
+  const { move, maxPp } = from?.surface ?? none
+  const most = Math.min(COPIED_PP, maxPp)
+  return { truth: own?.truth ?? none, surface: { move, pp: most, maxPp: most }, linked: false }
+}
+
 export class MenuModel {
   /** Each Pokémon's move slots by mon ID, and how many its menu shows. */
   private readonly slots = new Map<number, MoveSlot[]>()
@@ -59,7 +71,8 @@ export class MenuModel {
   /** The users that Imprison's field effect hangs on. */
   private sealers: number[] = []
 
-  constructor(numbers: ReplayNumbers, { teams }: Pick<LiveStart, 'teams'>) {
+  /** `places` is how many Pokémon each side has in front. */
+  constructor(numbers: ReplayNumbers, { teams }: Pick<LiveStart, 'teams'>, places = 1) {
     this.numbers = numbers
     for (const side of ['near', 'far'] as const) {
       const client = clientOf(numbers.battle.single, side)
@@ -75,6 +88,29 @@ export class MenuModel {
         this.counts.set(ids[slot] ?? NaN, held.length)
       })
     }
+    for (let place = 0; place < places; place += 1) {
+      if (teams.parties.near[place]?.ability === 'Imposter')
+        this.imposter(place, places - 1 - place)
+    }
+  }
+
+  /** The Imposter of a leading Pokémon, which the game's own entry plays before the page holds the
+   * server: the moves of the foe at `facing` as the party holds them, in the surface alone. */
+  private imposter(place: number, facing: number): void {
+    const monId = this.front('near', place)
+    const held = this.slots.get(monId) ?? []
+    const foe = this.slots.get(this.front('far', facing)) ?? []
+    for (let i = 0; i < Math.max(held.length, foe.length); i += 1) {
+      held[i] = copiedSlot(held[i], foe[i])
+    }
+    this.slots.set(monId, held)
+    this.counts.set(monId, foe.length)
+  }
+
+  /** The moves that the Pokémon at `place` owns, which its party shows once it left. */
+  ownAt(place: number): MenuMove[] {
+    const held = this.slots.get(this.front('near', place)) ?? []
+    return held.map(({ truth }) => truth).filter(({ move }) => move !== 0)
   }
 
   /** The mon ID at `side`'s place `place`. */
@@ -170,12 +206,14 @@ export class MenuModel {
 
   /** Takes the moves that the page writes into the battle's Pokémon (../live-moves.ts). */
   write(copies: readonly CopiedMoves[]): void {
-    for (const { monId, slots, count } of copies) {
+    const empty = { move: 0, pp: 0, maxPp: 0 }
+    for (const { monId, slots, count, all } of copies) {
       const held = this.slots.get(monId) ?? []
-      for (const { slot, move, pp, maxPp } of slots) {
+      for (const { slot, move, pp, maxPp, own } of slots) {
         const truth = held[slot]?.truth ?? { move: 0, pp: 0, maxPp: 0 }
-        held[slot] = { truth, surface: { move, pp, maxPp }, linked: false }
+        held[slot] = { truth, surface: { move, pp, maxPp }, linked: own === true }
       }
+      for (const slot of all ? held.slice(count) : []) Object.assign(slot, { surface: empty })
       this.slots.set(monId, held)
       this.counts.set(monId, count)
     }

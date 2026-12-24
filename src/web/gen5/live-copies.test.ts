@@ -16,6 +16,7 @@ const MEW = bulky('Mew', ['Transform', 'Splash', 'Memento', 'Soft-Boiled'])
 const BLISSEY = bulky('Blissey', ['Mimic', 'Splash', 'Soft-Boiled', 'Seismic Toss'])
 const STARMIE = bulky('Starmie', ['Recover', 'Surf', 'Splash', 'Outrage'])
 const UNOWN = bulky('Unown', ['Hidden Power'])
+const SNORLAX = bulky('Snorlax', ['Splash'])
 const FOES = [STARMIE, UNOWN]
 
 const names = (moves: readonly { move: number }[]) =>
@@ -75,6 +76,32 @@ describe('the menu of a Pokémon with Imposter', () => {
   })
 })
 
+// Scene: the game's own entry played the Imposter of a leading Ditto before the page holds the
+// server, so a slot may hold another move than the party, which the page's write must cover.
+describe('the menu of a leading Ditto whose slots the game’s entry filled', () => {
+  // Scene: a foe's Zoroark leads as Starmie. Showdown's Imposter fails against it, and the game,
+  // whose foe has no Illusion, copies it.
+  it('holds Transform alone against a disguised Zoroark, and sends its pick', () => {
+    const zoroark = bulky('Zoroark', ['Splash'], 'Illusion')
+    const battle = new CopyBattle({ p1: [DITTO, SNORLAX], p2: [zoroark, STARMIE] }, NUMBERS)
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.pick('Transform').choice).toBe('move 1')
+    battle.turn('move 1')
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.menu.open().ownAt(0)).toEqual(battle.held())
+  })
+
+  // Scene: the Showdown tab joins after Team Preview, so Ditto's party takes the copied moves, and
+  // those of 5 PP read like its own.
+  it('has every slot written where the tab joined after Team Preview', () => {
+    const foe = bulky('Starmie', ['Splash', 'Fire Blast', 'Surf', 'Hydro Pump'])
+    const teams = { p1: [DITTO, SNORLAX], p2: [foe, SNORLAX] }
+    const battle = new CopyBattle(teams, NUMBERS, { late: true })
+    expect(battle.shown()).toEqual(battle.held())
+    expect(battle.shown()).toHaveLength(4)
+  })
+})
+
 describe('the menu after Transform and Mimic', () => {
   // Scene: Mew uses Transform, plays a copied move, leaves and returns with its own moves.
   it('shows the copy until Mew leaves, then its own moves with their PP', () => {
@@ -127,7 +154,7 @@ describe('the menus of a double', () => {
     ['left', [DITTO, BLISSEY, MEW], 0],
     ['right', [BLISSEY, DITTO, MEW], 1],
   ])('show the copy at the %s place alone', (_, near, place) => {
-    const battle = new CopyBattle({ p1: near, p2: FOES }, NUMBERS, DOUBLE)
+    const battle = new CopyBattle({ p1: near, p2: FOES }, NUMBERS, { format: DOUBLE })
     const menus = [battle.shown(0), battle.shown(1)]
     expect(menus).toEqual([battle.held(0), battle.held(1)])
     expect(names(menus[1 - place] ?? [])).toEqual(BLISSEY.moves)

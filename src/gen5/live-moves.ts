@@ -4,8 +4,12 @@
 // reach the slot's true move too. Every other slot is written into the battle's copy of the Pokémon:
 // the surface move with its PP, unlinked from the true one, and the count of moves, as TransformSet
 // does it (pokebw2's src/battle/btl_pokeparam.c). No command of ours sets that count. The game drops
-// the copy by itself as the Pokémon leaves (Clear_ForSwitch), and the party stays as it is. Pure: no
-// Node, no DOM; every number comes from build/gen5/bw2.json.
+// the copy by itself as the Pokémon leaves (Clear_ForSwitch), and the party stays as it is. A
+// Pokémon with Imposter gets every slot written at every menu: the game's own entry plays the
+// Imposter of a leading one before the page holds the server, so its slots may hold other moves
+// than its party whatever the request lists, as where Showdown's Imposter failed on a disguised
+// Zoroark. A slot that holds the party's move stays linked to the true one, which then takes the PP.
+// Pure: no Node, no DOM; every number comes from build/gen5/bw2.json.
 import type { Protocol } from '@pkmn/protocol'
 
 import type { LiveStart } from './backend/live-replay.ts'
@@ -36,6 +40,8 @@ export interface Front {
 interface CopiedSlot extends HeldMove {
   readonly slot: number
   readonly pp: number
+  /** The party's own move, which the write leaves linked to the true one. */
+  readonly own?: true
 }
 
 /** The slots of a Pokémon that hold other moves than its party, and how many moves it has. */
@@ -44,6 +50,8 @@ export interface CopiedMoves {
   readonly species: string
   readonly slots: readonly CopiedSlot[]
   readonly count: number
+  /** Every slot gets written: the ones past `count` too, up to the Pokémon's room. */
+  readonly all?: true
 }
 
 /** What a turn's menu needs of the moves: the PP by commands, a list per move, and the copies. */
@@ -76,9 +84,8 @@ export function frontsOf(
       move: gen5Move(name),
       maxPp: maxPp(name, mon.own?.ppUps[i] ?? NO_PP_UPS),
     }))
-    return [
-      { monId: monIdOf(battle.monIds, clientOf(setup, 'near'), slot), species: mon.species, held },
-    ]
+    const monId = monIdOf(battle.monIds, clientOf(setup, 'near'), slot)
+    return [{ monId, species: mon.species, held }]
   })
 }
 
@@ -101,21 +108,40 @@ function shownSlots(request: Protocol.MoveRequest, place: number): CopiedSlot[] 
   })
 }
 
+/** Whether the party holds the request's move in this slot, with its most PP. */
+const isOwn =
+  ({ held }: Front) =>
+  ({ slot, move, maxPp: most }: CopiedSlot): boolean =>
+    held[slot]?.move === move && held[slot].maxPp === most
+
+/** The slots that the page writes for `front`, which the request shows `count` moves of: those that
+ * differ from the party's and those the party holds past them. With `all`, every shown slot, and
+ * `moveWrites` empties the rest. */
+function writtenSlots(
+  shown: readonly CopiedSlot[],
+  front: Front,
+  { count, all }: { readonly count: number; readonly all: boolean },
+): CopiedSlot[] {
+  const own = isOwn(front)
+  if (all) return shown.map((one) => (own(one) ? { ...one, own: true } : one))
+  const past = front.held.flatMap((_, slot) => (slot < count ? [] : [emptied(slot)]))
+  return [...shown.filter((one) => !own(one)), ...past]
+}
+
 /** What the menu needs of the Pokémon `front` at `place`. */
 function movesAt(request: Protocol.MoveRequest, front: Front, place: number): MenuMoves {
   const member = request.side.pokemon[place]
   const shown = shownSlots(request, place)
   if (member === undefined || member.fainted || shown.length === 0) return NO_MOVES
-  const { monId, species, held } = front
+  const { monId, species } = front
   const count = member.moves.length
-  const isKept = ({ slot, move, maxPp: most }: CopiedSlot) =>
-    held[slot]?.move === move && held[slot].maxPp === most
   const pp = shown
-    .filter(isKept)
+    .filter(isOwn(front))
     .map(({ slot, pp, maxPp: maxpp }) => setPp({ monId, move: slot }, { pp, maxpp }))
-  const past = held.flatMap((_, slot) => (slot < count ? [] : [emptied(slot)]))
-  const slots = [...shown.filter((slot) => !isKept(slot)), ...past]
-  return { pp, copies: slots.length === 0 ? [] : [{ monId, species, slots, count }] }
+  const all = member.baseAbility === 'imposter'
+  const slots = writtenSlots(shown, front, { count, all })
+  const copy: CopiedMoves = { monId, species, slots, count, ...(all && { all }) }
+  return { pp, copies: slots.length === 0 ? [] : [copy] }
 }
 
 /** What a turn's menu for `request` needs of the moves of `fronts`, the left one first: nothing for
@@ -131,7 +157,7 @@ export function menuMoves(request: Protocol.Request | undefined, fronts: readonl
 export function moveWrites(
   { mon, moveWork }: Pick<BattleNumbers, 'mon' | 'moveWork'>,
   address: number,
-  { slots, count, species }: CopiedMoves,
+  { slots, count, species, all }: CopiedMoves,
 ): MemoryWrite[] {
   const moves = fieldOf(mon, 'moves', 'BattleMon')
   if (count * moveWork.size > moves.size) {
@@ -141,14 +167,16 @@ export function moveWrites(
     const { offset, size } = fieldOf(layout, field, 'BattleMon')
     return { kind: 'bytes', field, address: base + offset, bytes: littleEndian(value, size, field) }
   }
+  const room = Math.floor(moves.size / moveWork.size)
+  const past = Array.from({ length: all ? room - count : 0 }, (_, i) => emptied(count + i))
   return [
-    ...slots.flatMap(({ slot, move, pp, maxPp: most }) => {
+    ...[...slots, ...past].flatMap(({ slot, move, pp, maxPp: most, own }) => {
       const at = address + moves.offset + slot * moveWork.size
       return [
         write(moveWork, at, 'surface.id', move),
         write(moveWork, at, 'surface.pp', pp),
         write(moveWork, at, 'surface.maxPP', most),
-        write(moveWork, at, 'linked', 0),
+        write(moveWork, at, 'linked', own ? 1 : 0),
       ]
     }),
     write(mon, address, 'moveCount', count),
