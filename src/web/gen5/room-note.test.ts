@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Look, NO_START, NO_WEBGL, roomNote, START_SOUND } from './room-note'
+import { type Look, NO_PORT, NO_START, NO_WEBGL, roomNote, START_SOUND } from './room-note'
 
 /** A look at a game that runs with its sound. */
 const look = (more: Partial<Look> = {}): Look => ({
+  alone: false,
   started: true,
   failed: undefined,
   stopped: undefined,
@@ -42,6 +43,16 @@ describe("the sentence in the game's place", () => {
 
   it('asks for nothing of a game that stands still with its sound on', () => {
     expect(roomNote(look(), look())).toBeUndefined()
+  })
+
+  // Scene: an add-on that hands no port, so the page would wait for ever.
+  it('says what to do when the add-on stays away, until it comes after all', () => {
+    const waiting = { started: false, audio: undefined, frame: 0 }
+    expect(roomNote(look({ ...waiting, alone: true }), undefined)).toEqual({
+      kind: 'failed',
+      text: NO_PORT,
+    })
+    expect(roomNote(look(waiting), look({ ...waiting, alone: true }))).toBeUndefined()
   })
 
   it('names WebGL where the browser has none, and says how to go on after any other failure', () => {

@@ -16,6 +16,9 @@ export const ROOM_QUERY = 'in=showdown'
 /** The height of the bar that the page shows above the game there, in CSS pixels. */
 export const ROOM_BAR = 44
 
+/** How long each end waits for the other before it says so to the player. */
+export const PORT_MS = 10_000
+
 /** What the add-on says to the page. */
 export const TO_PAGE = ['shown', 'hidden', 'focus'] as const
 

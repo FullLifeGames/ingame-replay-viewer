@@ -14,6 +14,7 @@ import { fitScreens, type Layout } from '../addon/room-place.ts'
 import {
   hearWords,
   isRoomFrame,
+  PORT_MS,
   ROOM_BAR,
   sayWord,
   takePort,
@@ -108,9 +109,10 @@ function hasWebGl(): boolean {
 const audioOf = () => window.EJS_emulator?.gameManager?.Module.AL?.currentCtx?.audioCtx
 
 /** What the page finds of the game now. */
-function lookAt(failed: Look['failed']): Look {
+function lookAt(failed: Look['failed'], alone: boolean): Look {
   const progress = window.gen5.live?.progress()
   return {
+    alone,
     started: window.gen5.started(),
     failed,
     stopped: progress?.phase === 'stopped' ? progress.stopped : undefined,
@@ -129,14 +131,29 @@ function showNote(shown: Note | undefined): void {
   if (line && line.textContent !== text) line.textContent = text
 }
 
+/** Whether the add-on let its time pass without a port. */
+function portWatch(): { alone: () => boolean; came: () => void } {
+  let came = false
+  let late = false
+  setTimeout(() => {
+    late = true
+  }, PORT_MS)
+  return {
+    alone: () => late && !came,
+    came: () => {
+      came = true
+    },
+  }
+}
+
 /** Keeps the note up to date, and takes a click or a key as the press the sound waits for. */
-function notes(): { look: () => void } {
+function notes(alone: () => boolean): { look: () => void } {
   const note = box('room-note')
   let last: Look | undefined
   let failed: Look['failed']
   const look = () => {
     if (window.EJS_emulator?.failedToStart === true) failed ??= hasWebGl() ? 'other' : 'webgl'
-    const now = lookAt(failed)
+    const now = lookAt(failed, alone())
     showNote(roomNote(now, last))
     last = now
   }
@@ -217,7 +234,8 @@ export function inRoom(): Room | undefined {
   const store = portStore('page')
   Object.assign(window, { irvAddon: addonOf(store, browserNow) })
   const takeFile = askForFile()
-  const parts = [fitGame(), notes(), soundAway()] as const
+  const watch = portWatch()
+  const parts = [fitGame(), notes(watch.alone), soundAway()] as const
   setInterval(() => {
     for (const part of parts) part.look()
   }, LOOK_MS)
@@ -232,6 +250,7 @@ export function inRoom(): Room | undefined {
       focusGame()
     } else parts[2].away(word === 'hidden')
   })
+  void port.then(watch.came)
   let picked: () => void = () => undefined
   const file = new Promise<void>((resolve) => {
     picked = () => {

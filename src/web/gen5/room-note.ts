@@ -3,12 +3,16 @@
 // browser holds its sound, which a press outside the frame may not open; a game whose frames go on
 // needs no click. Pure: in-room.ts looks at the game twice a second.
 
+export const NO_PORT =
+  'The add-on did not connect this page to your battle. Reload the Showdown tab. If that does not help, install the add-on again.'
 export const START_SOUND = 'Click the game to start it.'
 export const NO_WEBGL = 'Black 2 needs WebGL, and this browser has it turned off.'
 export const NO_START = "Black 2 did not start. Go on in Showdown's view."
 
 /** What a look at the game finds. */
 export interface Look {
+  /** The add-on handed no port in its time. */
+  readonly alone: boolean
   /** EmulatorJS reported the game's start. */
   readonly started: boolean
   /** EmulatorJS gave up: for want of WebGL, or for another reason. */
@@ -28,6 +32,7 @@ export interface Note {
 
 /** The note after the look `now`, with `last` the look before it. */
 export function roomNote(now: Look, last: Look | undefined): Note | undefined {
+  if (now.alone) return { kind: 'failed', text: NO_PORT }
   if (now.stopped !== undefined) return { kind: 'stopped', text: now.stopped }
   if (now.failed !== undefined) {
     return { kind: 'failed', text: now.failed === 'webgl' ? NO_WEBGL : NO_START }
