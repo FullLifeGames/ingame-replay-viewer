@@ -4,7 +4,7 @@
 // bundles this module.
 
 import type { Claim } from './claim'
-import { ownRequest, type OwnPick } from './own-pick'
+import { ownRequest, type OwnPick } from './own-pick.ts'
 
 /** The version of every value the relay keeps; a value of another version is refused. */
 export const RELAY_VERSION = 1

@@ -155,7 +155,7 @@ describe('the check of Showdown’s client', () => {
     await expect(rawOnly(fetch)('https://play.pokemonshowdown.com/.htaccess')).rejects.toThrow(
       /raw\.githubusercontent\.com/,
     )
-    expect(asked).toHaveLength(12)
+    expect(asked).toHaveLength(13)
   })
 
   it('counts every anchor of a file it cannot read as missing, with the answer', async () => {
