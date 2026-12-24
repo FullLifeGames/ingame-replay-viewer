@@ -64,6 +64,7 @@ async function playsByItself(room: RoomPage): Promise<void> {
   await hearBattle(room.page, battleTo(1).messages)
   await expect(room.game.locator('#game canvas')).toBeVisible({ timeout: 30_000 })
   await expect(room.game.locator('#room-pick')).toBeHidden()
+  await expect(room.game.locator('#room-reading')).toBeHidden()
 }
 
 test('keeps the picked file and takes it at the next battle without a press', async ({ page }) => {

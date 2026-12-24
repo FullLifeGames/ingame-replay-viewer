@@ -77,12 +77,18 @@ export function wireKept(panels: RoomPanels, forget: () => void): KeptPanel {
   const box = element(PAGE, 'room-kept', HTMLElement)
   const line = element(PAGE, 'room-kept-line', HTMLElement)
   const press = button('room-forget')
+  const stage = element(PAGE, 'room-reading', HTMLElement)
+  const stageLine = element(PAGE, 'room-reading-line', HTMLElement)
   panels.add(opener, box)
   press.addEventListener('click', () => {
     forget()
     panels.keys()
   })
   return {
+    reading: (sentence) => {
+      stageLine.textContent = sentence ?? ''
+      stage.hidden = sentence === undefined
+    },
     show: (sentence, forgettable) => {
       line.textContent = sentence
       press.hidden = !forgettable

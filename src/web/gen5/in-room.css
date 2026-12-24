@@ -178,8 +178,9 @@ html.in-room #beside.room-open {
   background: #14181c;
   font-size: 14px;
 }
-/* The prompt for the game file and the note stand over the game's place, above EmulatorJS's own
+/* The prompt for the game file, the sentence on its reading and the note stand over the game's place, above EmulatorJS's own
  * parts. A note of a stop or a failed start leaves nothing to press under it. */
+html.in-room #room-reading:not([hidden]),
 html.in-room #room-pick:not([hidden]),
 html.in-room #room-note:not([hidden]) {
   position: absolute;

@@ -28,6 +28,9 @@ function room(held?: File, written: Written = 'kept', forgets = true, takes = tr
   const kept = roomKept(
     store,
     {
+      reading: (sentence) => {
+        seen.push(sentence === undefined ? '(read)' : `(stage) ${sentence}`)
+      },
       show: (sentence, forgettable) => {
         seen.push(`${forgettable ? '[forget] ' : ''}${sentence}`)
       },
@@ -45,6 +48,7 @@ function room(held?: File, written: Written = 'kept', forgets = true, takes = tr
   return { kept, seen, start: () => kept.start(use, ask) }
 }
 
+const LOOKING = '(stage) Looking for the Black 2 game file this browser kept.'
 const STAYS = 'Black 2 stays in this browser for the next battle.'
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -52,28 +56,28 @@ describe('the kept game file in the battle room', () => {
   it('asks for a file when none is kept, and says nothing of it', async () => {
     const { seen, start } = room()
     await start()
-    expect(seen).toEqual(['ask'])
+    expect(seen).toEqual([LOOKING, '(read)', 'ask'])
   })
 
   it('takes the kept file without a press and writes it no second time', async () => {
     const { seen, start } = room(made('IREO'))
     await start()
     await settled()
-    expect(seen).toEqual(['use', `[forget] ${STAYS}`])
+    expect(seen).toEqual([LOOKING, 'use', '(read)', `[forget] ${STAYS}`])
   })
 
   it('forgets a kept file that the page does not take, and asks', async () => {
     const { seen, start } = room(made('IREO'), 'kept', true, false)
     await start()
-    expect(seen).toEqual(['use', 'forget', 'ask'])
+    expect(seen).toEqual([LOOKING, 'use', 'forget', '(read)', 'ask'])
   })
 
   it('writes a picked file and says so once it is written', async () => {
     const { kept, seen } = room()
     kept.picked(made('IREO'))
-    expect(seen).toEqual(['write'])
+    expect(seen).toEqual(['(read)', 'write'])
     await settled()
-    expect(seen).toEqual(['write', `[forget] ${STAYS}`])
+    expect(seen).toEqual(['(read)', 'write', `[forget] ${STAYS}`])
   })
 
   it('says in one sentence that a write failed', async () => {
@@ -81,6 +85,7 @@ describe('the kept game file in the battle room', () => {
     kept.picked(made('IREO'))
     await settled()
     expect(seen).toEqual([
+      '(read)',
       'write',
       'This browser could not keep Black 2, so the next battle asks for the file again.',
     ])
@@ -90,7 +95,7 @@ describe('the kept game file in the battle room', () => {
     const { kept, seen } = room(undefined, 'refused')
     kept.picked(made('IREO'))
     await settled()
-    expect(seen).toEqual(['write'])
+    expect(seen).toEqual(['(read)', 'write'])
   })
 
   it('says after "Forget" that the next battle asks again', async () => {
