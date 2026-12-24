@@ -19,10 +19,9 @@ import { closeRun, firstCloseRun, holdRun, pickStep, roundRun } from '../../gen5
 import { forcedPlaces, liveAnswer, menuOf, ppCommands } from '../../gen5/live-round.ts'
 import { answerAt, fillPositions, readPicks } from '../../gen5/menu.ts'
 import type { ReadRam } from '../../gen5/ram-check.ts'
-import { entryRun, playerAdapter } from '../../gen5/replay-run.ts'
+import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
-import type { DiscChoice } from './disc-option.ts'
 import { AboveGame } from './live-above.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad, type LoadDeps } from './live-load.ts'
@@ -32,7 +31,6 @@ import {
   LATE_LINE,
   LIVE_ENDED,
   LIVE_PLAYING,
-  LIVE_STARTING,
   refusalLine,
   showdownLine,
   stopLine,
@@ -51,8 +49,6 @@ export interface LiveDeps extends LoadDeps {
   halt: () => void
   /** Each choice as the page hands it out, for the add-on. */
   chose?: (choice: LiveChoice) => void
-  /** The page's option for the disc of a film set, read at each start (#182). */
-  disc: () => DiscChoice
 }
 
 /** The status line while a round plays: the late line while the round prints it (D7). */
@@ -67,7 +63,6 @@ class LivePlayer {
   running: Running | undefined
   private print: string | undefined
   private answeredRqid: number | undefined
-  private launch: (() => void) | undefined
   private adapter = 0
   private actions: number | undefined
   private readonly loading: LiveLoad
@@ -105,8 +100,7 @@ class LivePlayer {
   }
 
   picked(launch: () => void): void {
-    this.launch = launch
-    if (this.stopped === undefined) this.loading.picked()
+    if (this.stopped === undefined) this.loading.picked(launch)
     this.step()
   }
 
@@ -177,7 +171,7 @@ class LivePlayer {
   private advance(): void {
     const { files, running } = this
     if (this.stopped !== undefined || files === undefined) return
-    if (!this.begun) this.begin(files)
+    if (!this.begun) this.begin()
     else if (running === undefined) this.round(files)
     else if (this.atPick(this.renew(running)) && this.outrun(running)) this.close(files, running)
   }
@@ -192,17 +186,12 @@ class LivePlayer {
     return running
   }
 
-  private begin({ numbers, routine }: Files): void {
-    const { launch } = this
-    const { replay } = this.battle
-    if (replay === undefined || launch === undefined) return
-    const disc = this.deps.disc()
-    const { plan } = entryRun(replay, numbers, routine, { disc })
-    const { request, log } = this.battle.battle
-    this.queue({ kind: 'entry', plan, request, log })
+  private begin(): void {
+    const entry = this.loading.entry(this.battle)
+    if (entry === undefined) return
+    this.queue(entry)
     this.begun = true
-    this.deps.say(LIVE_STARTING)
-    launch()
+    this.loading.start()
   }
 
   /** Whether the run waits for the player's pick at its menu. */
