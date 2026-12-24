@@ -609,6 +609,22 @@ A third run on 12 December 2026, with `--seed 134`, the old client, the film set
 
 On 13 December 2026 the run with `--format gen5doublesou` played a double whole on the build machine in 56 minutes: 9 turns, 11 menus, 174 keys and 16 taps, with no miss. Both parties matched the request and the backend at all 11 menus, every scene came, and the player won. At turn 1 the Showdown tab answered first, and the page closed the game's first menu by keys, though the left Pokémon's first move is Helping Hand. At turn 6 EmulatorJS's bar stood open before two of six taps, and the run closed it. Foes fainted at turns 1, 5 and 7 with no offer to switch, and at turn 6 the game showed the pop-up "Politoed's Drizzle".
 
+### The run in the battle room
+
+`scripts/gen5-room-run.ts` plays the real Black 2 in Showdown's battle room (#247). One browser holds two windows from the start page, Red with the add-on and Blue without, each in Showdown's own client on the local server. Red challenges Blue to Gen 5 OU with the first sample team, both pick a lead, and Red presses "Play in Black 2" and picks the game file. Blue answers each turn with a click on Showdown's own button.
+
+```sh
+GEN5_DUMP=<path> LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1700x1000x24" node scripts/gen5-room-run.ts --browser firefox --client old --frames <dir>
+GEN5_DUMP=<path> node scripts/gen5-room-run.ts --browser chromium --client new --frames <dir>
+```
+
+- **The scenes** (`scripts/gen5-room-plan.ts`), one per turn menu. The run picks a move by taps, with the window lowered to 700 px, another room and Showdown's view in between, at the menu and again while the turn plays. It then picks a move on Showdown and replaces it with a switch by taps, picks a move by the keys, and picks a move on Showdown that stands. In the last scene it picks in the game and cancels on Showdown, for the record alone. A pick that the battle's log cannot show, such as that of a Pokémon that fainted first, plays its scene again.
+- **The end.** Blue forfeits, the game tells the end, and Red closes it. A second battle in the same browser then has to reach its first menu with no question for the game file.
+- **The report** (`scripts/gen5-room-report.ts`) names each check with what the run saw, and one miss gives exit 1. The run compares each pick with Showdown's log in Blue's window (`scripts/gen5-room-log.ts`) and both parties in main RAM with the request at every menu. It also counts how often the frame loaded its page, times the write of the kept file, and reads the browser's memory by process. A check that the machine cannot answer reads OPEN: Firefox has no sound device on the build machine.
+- **The options.** `--turns <n>` plays the first `n` scenes and then plain turns (5 by default), `--seed <n>` picks other moves (7), and `--minutes <n>` sets the deadline (45). `--ratio 2` draws two device pixels per CSS pixel, in Chromium alone. `--pace` plays no scene: it compares the game's frames per second at the first menu in the frame and in a tab of its own, three times in turn.
+
+Our page stands at `gen5.localhost:5186` and Showdown at 127.0.0.1, so the frame belongs to another site than the page around it, as it does on Showdown's own address. The pictures go to `--frames` and stay out of the repository. The run takes none while the page asks for the game file.
+
 ### The change check
 
 The add-on relies on names in Showdown's client. In the Showdown tab it gives up when neither `app` nor `PS` shows within 10 s, and `#link` says "Showdown changed its page. Play on in the Showdown tab." Only a page of the client says so: the add-on knows one by the script that loads the old client or the new one. A directory listing or the 404 page of Showdown's site loads neither and says nothing. To catch such a change before a battle, `node scripts/live-client-check.ts [--ref <ref>]` reads the client's public source (smogon/pokemon-showdown-client, `master` by default) and looks for 39 anchors, names, signatures and build settings the add-on relies on:
