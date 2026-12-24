@@ -99,7 +99,10 @@ export interface RunBuffers {
   readonly control: ArrayBufferLike
   /** Two RGBA frames, one after the other: the newest whole frame and the one the worker draws. */
   readonly frames: ArrayBufferLike
-  /** The audio ring (ring.ts): the game's sound, left and right interleaved. */
+  /**
+   * The audio ring (ring.ts): the game's sound, left and right interleaved. Empty on the page's own
+   * thread, whose ring lies in the worklet (port-sound.ts).
+   */
   readonly audio: ArrayBufferLike
   /** A live battle's channel (live-channel.ts); a replay has none. */
   readonly live?: ArrayBufferLike

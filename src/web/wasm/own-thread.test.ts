@@ -4,13 +4,14 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { FRAME_BYTES } from './frame'
+import type { SoundSink } from './audio'
 import { readFrame } from './frame-swap'
 import type { FailedReport } from './failures'
 import { appendPart, createLiveShared, readLiveMirror } from './live-channel'
 import { gameLayouts } from './layouts'
 import { type GameHost, startOnPage } from './own-thread'
 import { fakePlace, type FakeGame, HELD, heldInstructions } from './own-thread-testing'
-import { createShared, grant, readStatus } from './protocol'
+import { createShared, grant, readStatus, writePace } from './protocol'
 
 const settle = async (turns = 40) => {
   for (let i = 0; i < turns; i++) await new Promise((done) => setTimeout(done))
@@ -23,10 +24,13 @@ afterEach(() => {
 })
 
 /** A run of the fake game, with a live channel of 16 bytes. */
-function started(does: { frame?: (frame: number, game: FakeGame) => void; import?: string } = {}) {
+function started(
+  does: { frame?: (frame: number, game: FakeGame) => void; import?: string } = {},
+  sink?: SoundSink,
+) {
   const buffers = { ...createShared(2, 'plain'), live: createLiveShared(16, 'plain') }
   const { start, load, games } = fakePlace(buffers, does)
-  const host = startOnPage(start, gameLayouts(), load)
+  const host = startOnPage(start, gameLayouts(), load, sink)
   hosts.push(host)
   const failures: FailedReport[] = []
   host.watch((report) => failures.push(report))
@@ -68,6 +72,17 @@ describe('a run on the page’s own thread (#248)', () => {
     expect(readStatus(control).frame).toBe(11)
     await settle()
     expect(readStatus(control).frame).toBe(11)
+  })
+
+  it('hands each frame’s sound to the sink', async () => {
+    const heard: number[] = []
+    const { control, failures } = started({}, { push: (samples) => heard.push(samples.length) })
+    writePace(control, '1x')
+    await settle()
+    grant(control, 2)
+    await settle()
+    expect(heard).toEqual([4, 4, 4])
+    expect(failures).toEqual([])
   })
 
   it('takes a part of the live stream between two frames and mirrors the live block', async () => {

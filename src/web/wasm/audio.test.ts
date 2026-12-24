@@ -56,9 +56,10 @@ describe('the audio hook of the worker', () => {
   function setUp(pace: '1x' | '2x' | 'fast') {
     const buffers = createShared(16)
     writePace(new Int32Array(buffers.control), pace)
-    const handler = audioHandler(() => ({ HEAPU8: memory }), buffers)
+    const ring = new AudioRing(buffers.audio)
+    const handler = audioHandler(() => ({ HEAPU8: memory }), buffers.control, ring)
     const control = new Int32Array(buffers.control)
-    return { handler, control, ring: new AudioRing(buffers.audio) }
+    return { handler, control, ring }
   }
 
   it("moves the frame's samples from the module's memory into the ring", () => {

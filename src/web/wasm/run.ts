@@ -12,12 +12,13 @@ import workletUrl from './audio-worklet.ts?worker&url'
 import { TickClock } from './clock'
 import { buildFailure, RunFailure, workerFailure } from './failures'
 import { WASM_FILES } from './files'
-import type { GameReport } from './game-run'
+import { type GameReport, loadGlue } from './game-run'
 import { gameLayouts } from './layouts'
 import { startMessage, type StartMessage } from './messages'
 import { memoryOf, wayHere } from './module-way'
 import { type GameHost, startOnPage } from './own-thread'
 import type { Speakers } from './pause'
+import { MEASURED_SAMPLES, type PortedOptions, PortSound, type RingCounts } from './port-sound'
 import {
   createShared,
   GBA_FRAMES_PER_SECOND,
@@ -38,14 +39,8 @@ const AUDIO_LATENCY = 2 * Math.round(MIXER_RATE / 5)
 // The reserve (#47): two frames of sound, 1408 pairs or 33 ms, wait in the ring before the worklet
 // plays, at the start and after each dry spell. It stays under half of the cap's 0.1 s floor.
 const AUDIO_RESERVE = 2 * 2 * Math.round(MIXER_RATE / GBA_FRAMES_PER_SECOND)
-// The newest samples the test hook measures: about a tenth of a second.
-const MEASURED_SAMPLES = 8192
-
-// A game on the page's own thread has no way for its sound to the audio thread yet (#248).
-const NO_SOUND_YET: Silence = {
-  reason: 'the game has no sound yet in a page without shared memory',
-  words: '',
-}
+// How the worklet plays on both ways, whoever keeps the ring.
+const PLAYED = { rate: MIXER_RATE, latency: AUDIO_LATENCY, reserve: AUDIO_RESERVE }
 
 export interface Built {
   readonly module: WebAssembly.Module
@@ -71,7 +66,8 @@ export interface Run {
   /** The two frame buffers; the page reads them through readFrame (frame-swap.ts) only. */
   readonly frames: ArrayBufferLike
   readonly clock: TickClock
-  readonly ring: AudioRing
+  /** The counts of the run's audio ring, wherever it lies. */
+  readonly ring: RingCounts
   readonly output: AudioWorkletNode | undefined
   /** The processor's link to the speakers, which a Start during the run's pause cuts first. */
   readonly speakers: Speakers
@@ -111,15 +107,10 @@ export async function openAudioContext(): Promise<AudioContext> {
   return context
 }
 
-/** The run's sound: a processor that plays the ring into the context, or why there is none. */
-function connectRing(sound: Sound, ring: ArrayBufferLike) {
+/** The run's sound: a processor that plays a ring into the context, or why there is none. */
+function connectRing(sound: Sound, ring: { ring: ArrayBufferLike } | { capacity: number }) {
   if ('reason' in sound) return { output: undefined, silence: sound }
-  const processorOptions: AudioProcessorOptions = {
-    ring,
-    rate: MIXER_RATE,
-    latency: AUDIO_LATENCY,
-    reserve: AUDIO_RESERVE,
-  }
+  const processorOptions: AudioProcessorOptions | PortedOptions = { ...ring, ...PLAYED }
   try {
     const node = new AudioWorkletNode(sound, AUDIO_PROCESSOR, {
       numberOfInputs: 0,
@@ -173,26 +164,40 @@ function startInWorker(message: StartMessage): GameHost {
   }
 }
 
-/** Starts a run. The sound is connected before the game's thread is, so nothing fails between. */
-export function startRun(built: Built, picked: Picked, speed: Speed, sound: Sound): Run {
+/**
+ * The thread of a run by the page's way, with its ring and its sound. A worker writes a ring that
+ * the page shares with it; a game on the page's thread sends its samples to the processor's ring
+ * (port-sound.ts), and the page allocates none. The sound is connected before the game's thread is,
+ * so nothing fails between.
+ */
+function startGame(built: Built, picked: Picked, speed: Speed, sound: Sound) {
+  // A page with no way was refused before its Start (module-way.ts).
   const way = wayHere()
-  const buffers = createShared(AUDIO_CAPACITY, memoryOf(way))
+  // Two samples is the smallest ring, for the page's thread, which leaves it empty.
+  const buffers = createShared(way === 'worker' ? AUDIO_CAPACITY : 2, memoryOf(way))
   writePace(new Int32Array(buffers.control), speed)
-  const { output, silence } = connectRing(way === 'worker' ? sound : NO_SOUND_YET, buffers.audio)
-  const message = startMessage(
-    built,
-    picked,
-    buffers,
-    new URL(WASM_FILES.glue, document.baseURI).href,
-  )
-  const host = way === 'worker' ? startInWorker(message) : startOnPage(message, gameLayouts())
+  const glue = new URL(WASM_FILES.glue, document.baseURI).href
+  const message = startMessage(built, picked, buffers, glue)
+  if (way === 'worker') {
+    const connected = connectRing(sound, { ring: buffers.audio })
+    const host = startInWorker(message)
+    return { ...connected, buffers, host, ring: new AudioRing(buffers.audio) }
+  }
+  const connected = connectRing(sound, { capacity: AUDIO_CAPACITY })
+  const ring = new PortSound(connected.output)
+  const host = startOnPage(message, gameLayouts(), loadGlue, ring)
+  return { ...connected, buffers, host, ring }
+}
+
+export function startRun(built: Built, picked: Picked, speed: Speed, sound: Sound): Run {
+  const { buffers, host, ring, output, silence } = startGame(built, picked, speed, sound)
   const now = performance.now()
   return {
     host,
     control: new Int32Array(buffers.control),
     frames: buffers.frames,
     clock: new TickClock(speed, now),
-    ring: new AudioRing(buffers.audio),
+    ring,
     output,
     speakers: speakersOf(output),
     silence,

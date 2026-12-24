@@ -3,9 +3,9 @@
 import { STREAM_OFFSET } from '../../gen3/stream/format'
 import type { SlotDescription } from '../../patch/slot'
 import { FRAME_BYTES } from './frame'
-import type { GameModule } from './game'
+import type { GameModule, ModuleHooks } from './game'
 import type { GameStart, ModuleFactory } from './game-run'
-import type { RunBuffers } from './protocol'
+import { MIXER_RATE, type RunBuffers } from './protocol'
 import { FRAME_IMPORT } from './suspending'
 
 const SLOT = 0x1000
@@ -75,7 +75,7 @@ interface Does {
   readonly import?: string
 }
 
-function fakeGame(does: Does): FakeGame {
+function fakeGame(does: Does, hooks: Pick<ModuleHooks, 'irvAudio'>): FakeGame {
   const memory = new Uint8Array(PIXELS + FRAME_BYTES)
   memory.set(new TextEncoder().encode(MAGIC), SLOT)
   const view = new DataView(memory.buffer, SLOT)
@@ -91,6 +91,8 @@ function fakeGame(does: Does): FakeGame {
     },
     _IrvWasm_Slot: () => SLOT,
     _IrvWasm_Progress: () => {
+      // Each frame has its sound, as in the game: four samples, here of its pixels.
+      hooks.irvAudio(PIXELS, 4, MIXER_RATE)
       frame++
       does.frame?.(frame, game)
       return PROGRESS
@@ -108,7 +110,7 @@ export function fakePlace(buffers: RunBuffers, does: Does) {
   const games: FakeGame[] = []
   const load = (): Promise<ModuleFactory> =>
     Promise.resolve((hooks) => {
-      const game = fakeGame(does)
+      const game = fakeGame(does, hooks)
       games.push(game)
       return new Promise((ready) => {
         const irvFrame = (pixels: number) => {

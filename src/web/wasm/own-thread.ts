@@ -3,6 +3,7 @@
 // waits on a promise at each frame (page-pace.ts) and the page draws, grants and writes parts over
 // plain memory in between. The run is the worker's (game-run.ts), and so are its failures. DOM-free,
 // so the Node run plays a battle through it (scripts/wasm-live-suspended.ts).
+import { audioHandler, type SoundSink } from './audio.ts'
 import type { FailedReport } from './failures.ts'
 import {
   type GameLayouts,
@@ -24,7 +25,11 @@ export interface GameHost {
 }
 
 /** The page's own thread as the run sees it. */
-function pageThread(pace: PagePace, load: GameThread['load']): GameThread {
+function pageThread(
+  pace: PagePace,
+  load: GameThread['load'],
+  audio: GameThread['audio'],
+): GameThread {
   let steps: FrameSteps | undefined
   let start = (): Promise<void> => Promise.reject(new Error('the module is not instantiated'))
   const wait = async (pixels: number): Promise<void> => {
@@ -40,8 +45,7 @@ function pageThread(pace: PagePace, load: GameThread['load']): GameThread {
         throw new Error('the game handed over a frame that cannot wait')
       }
     },
-    // No sound yet on this thread: startRun names it as the run's silence (NO_SOUND_YET).
-    audio: () => () => undefined,
+    audio,
     instantiate: async (module, imports) => {
       const { instance, main } = await instantiateSuspending(module, imports, wait)
       start = main
@@ -54,16 +58,21 @@ function pageThread(pace: PagePace, load: GameThread['load']): GameThread {
   }
 }
 
+/** For a run that nobody hears, as in Node. */
+const UNHEARD: SoundSink = { push: () => undefined }
+
 /** Starts a run on this thread; `ended` resolves once its game plays no more. */
 export function startOnPage(
   start: GameStart,
   layouts: GameLayouts,
   load: GameThread['load'] = loadGlue,
+  sink: SoundSink = UNHEARD,
 ): GameHost & { readonly ended: Promise<void> } {
   const turns = browserTurns()
   const pace = new PagePace(new Int32Array(start.buffers.control), turns)
   let failed: (report: FailedReport) => void = () => undefined
-  const ended = playGame(start, pageThread(pace, load), layouts, (report) => {
+  const audio: GameThread['audio'] = (game) => audioHandler(game, start.buffers.control, sink)
+  const ended = playGame(start, pageThread(pace, load, audio), layouts, (report) => {
     // A stopped run ends by RunStopped, which is no failure.
     if (!pace.over && report.type === 'failed') failed(report)
   })

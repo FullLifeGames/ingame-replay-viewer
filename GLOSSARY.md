@@ -267,7 +267,7 @@ The link under a visitor line that opens the repository's issue form "Replay pro
 _Avoid_: feedback link, bug button
 
 **Audio ring**:
-The shared buffer between the worker and the audio worklet: the worker writes each frame's samples into it, and the worklet plays them from it.
+The buffer the game's samples wait in until the audio worklet plays them. A worker writes each frame's samples into a ring it shares with the worklet. A game on the page's own thread sends them to a ring the worklet keeps.
 _Avoid_: audio buffer, queue
 
 **Reserve**:

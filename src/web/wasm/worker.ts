@@ -8,6 +8,7 @@ import { type GameReport, type GameThread, loadGlue, playGame } from './game-run
 import { gameLayouts } from './layouts'
 import type { StartMessage } from './messages'
 import type { RunBuffers } from './protocol'
+import { AudioRing } from './ring'
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent<StartMessage>) => void) | null
@@ -19,7 +20,7 @@ const scope = self as unknown as WorkerScope
 const workerThread = (buffers: RunBuffers): GameThread => ({
   load: loadGlue,
   frame: (steps) => blockingFrame(steps, new Int32Array(buffers.control)),
-  audio: (game) => audioHandler(game, buffers),
+  audio: (game) => audioHandler(game, buffers.control, new AudioRing(buffers.audio)),
   instantiate: (module, imports) => WebAssembly.instantiate(module, imports),
   main: (game) => {
     game._AgbMain()
