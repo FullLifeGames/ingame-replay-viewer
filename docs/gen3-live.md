@@ -41,6 +41,19 @@ A pick that cannot go through prints its reason in the game's text box and opens
 
 If the player picks in the Showdown tab first, the game's menu stays open until Showdown closes the request or sends a new one. The status line says "You picked in your Showdown tab. A pick here replaces it." The add-on notices that the client sent a pick for this battle, never which (ADR 0011), and the line goes with Cancel on Showdown (`docs/gen5-backend.md`, "A pick among Showdown's own buttons"). The lines of a played turn close it. Timer, chat and join lines leave the menu open. While the other player has not chosen, a pick in the open menu replaces the one made in the Showdown tab, as in Black 2 (`docs/gen5-backend.md`). When the menu closes, the page sends nothing for it, and a status line that asked for something in it goes back to "Emerald plays your battle." A pick in the game that comes too late says "Your Showdown tab chose first.", and Emerald opens no menu until Showdown asks again. An open move description closes with it, so the next move menu takes its first A as a pick.
 
+## In the battle room
+
+Emerald can also stand in Showdown's own page, over the scene of the player's battle, as Black 2 does (#248, ADR 0012). Its page then runs in a frame at `/live/emerald/?in=showdown`. The bar, the prompt, the kept file and the port are the ones of `docs/gen5-backend.md`, "In the battle room". `src/web/live/emerald-room.ts` gives them what is Emerald's own. The page in a tab of its own stays as it is.
+
+- **The file.** The frame asks for the US Emerald file once, and the browser keeps it for the next battle. A kept file passes by its size, and the build then checks its hash. The page joins the battle as soon as the hash fits and builds the game meanwhile: "Building Emerald from your file. This takes a few seconds." A file of another game is deleted, and the page asks again. If the build fails for another reason, such as a patch that did not load, the file stays, and the page says what to do.
+- **The picture.** It is a whole multiple of 240x160 in the screen's own pixels, from two times on, and centred. A place too small for two times gets the largest picture that fits.
+- **The keys** are the same as in the tab. Emerald takes a key while the focus is on the game and no panel of the bar is open. Enter on a button of the bar presses that button, and Showdown's chat keeps its own keys.
+- **The sound.** The game starts even while the browser holds its sound, after three seconds at most. A note at the picture's edge then says "Click the game for its sound." A click on the game or any key ends it, and the key still reaches the game. On a machine without an audio device the note does not come back.
+- **Showdown over plain http.** Browsers give a page there no audio worklet, so Emerald plays without sound. It says so once at the picture's edge: "Emerald plays without sound, because this Showdown page came over http. Open it over https to hear the game." The sentence goes with a click, a key or after ten seconds. The sound button is off and keeps the sentence as its title.
+- **Out of sight.** After "Back to Showdown's view" the game goes on without sound. Where the browser draws the hidden frame no more, a timer takes over. In a browser tab in the background the game stands still.
+- **The end.** Once the game has played the battle to its end, "Close the game" takes the place of the way back. It does so too when Emerald stops, refuses the battle or cannot run in this browser, and the reason stands in the game's place.
+- **The words** (`emerald-room-words.ts`). No line in the frame names a tab, Join my battle or a reload of the page. A pick made on Showdown reads "You picked on Showdown. A pick here replaces it."
+
 ## What works
 
 Gen 9 singles with Team Preview:
