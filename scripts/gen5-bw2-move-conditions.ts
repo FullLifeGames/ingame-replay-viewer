@@ -6,7 +6,8 @@
 // come from their makers in battle_condition.c and btl_calc.c, each field at its place in
 // BattleCondition's union, and the effects of Leech Seed's and a binding move's damage from
 // condition_effects.c. The conditions of the moves that Black 2's menu bars (#226) come from their
-// handlers, Disable's from Cursed Body's too, and Heal Block's from its move data. The errors name
+// handlers, Disable's from Cursed Body's too, and Heal Block's from its move data. The Choice
+// lock's comes from the two handlers of the Choice items (#241). The errors name
 // the function or the data and the shape the reader expected, never a number of pokebw2.
 import type { MoveConditionNumbers } from '../src/gen5/bw2-flow-numbers.ts'
 import { defineValue, literal } from './gen5-bw2-c.ts'
@@ -25,6 +26,7 @@ export const MOVE_CONDITION_SOURCES = {
 
 /** The texts of MOVE_CONDITION_SOURCES by role, with the condition header (`pokeparamH`),
  * btl_calc.c (`calcC`), the move handlers (`movesC`), the ability handlers (`abilitiesC`), the
+ * item handlers (`itemsC`), the
  * conditions' effects (`conditionsC`), the positions' header (`posH`) and the battle's constants
  * (`battleH`) under the generator's roles. */
 export type MoveConditionInput = Record<
@@ -33,6 +35,7 @@ export type MoveConditionInput = Record<
   | 'calcC'
   | 'movesC'
   | 'abilitiesC'
+  | 'itemsC'
   | 'conditionsC'
   | 'posH'
   | 'battleH',
@@ -281,6 +284,31 @@ function imprison(input: MoveConditionInput): MoveConditionNumbers['imprison'] {
   }
 }
 
+/** The Choice lock's value by the move it locks into: HandlerChoiceItemCommonMoveLock sets
+ * CONDITION_CHOICE_LOCK with the move as the param of MakeConditionParamPermanent, and
+ * HandlerChoiceItemCommonItemChange cures the same condition. */
+function choiceLock(input: MoveConditionInput): MoveConditionNumbers['choiceLock'] {
+  const maker = 'MakeConditionParamPermanent'
+  const lock = 'param->condition = CONDITION_CHOICE_LOCK;'
+  holding(
+    input.itemsC,
+    'HandlerChoiceItemCommonMoveLock',
+    [lock, `param->value = ${maker}(move);`],
+    `CONDITION_CHOICE_LOCK with ${maker}(move)`,
+  )
+  holding(
+    input.itemsC,
+    'HandlerChoiceItemCommonItemChange',
+    ['BTL_HANDLER_CURE_CONDITION', lock],
+    'cure of CONDITION_CHOICE_LOCK',
+  )
+  const type = makerType(input, maker, ['timed.param = param'])
+  return {
+    base: conditionOf(input.pokeparamH)(type, 0, "the Choice lock's turns"),
+    perMove: conditionField(input.pokeparamH, 'timed', 'param')(1, 'a move'),
+  }
+}
+
 /** The conditions of the moves that Black 2's menu bars (#226). */
 const barConditions = (input: MoveConditionInput) => ({
   torment: torment(input),
@@ -303,6 +331,7 @@ export const moveConditions = (input: MoveConditionInput): MoveConditionNumbers 
   binder: binder(input),
   ...encoreAndTaunt(input),
   ...barConditions(input),
+  choiceLock: choiceLock(input),
   leechSeedEffect: leechSeedEffect(input.conditionsC),
   bindEffects: bindEffects(input),
 })

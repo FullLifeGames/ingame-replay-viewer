@@ -39,7 +39,7 @@ import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList } from '../not-shown-parts.ts'
 import { notShownRows } from './not-shown.ts'
-import { showEnd, showNotShown, showPanel } from './not-shown-view.ts'
+import { growNotShown, showEnd, showNotShown, showPanel } from './not-shown-view.ts'
 import { type GameManager, pageHook } from './page-hook.ts'
 import { panelLines } from './panel.ts'
 import { guardPick } from './pick-guard.ts'
@@ -180,12 +180,14 @@ const live =
   livePlayer({
     hook: { ...frames.calls, onRunEnd: frames.onRunEnd, onUntil: frames.onUntil },
     read: (address, width) => readWidth(ram.ram(), address, width),
+    mainRam: () => ram.ram().read(MAIN_RAM_START, MAIN_RAM_SIZE),
     say,
     above: (line) => {
       show('#above-game p', line)
     },
     halt: emulator.halt,
     buildFiles,
+    notShown: growNotShown,
     chose: panel.chose,
     disc: disc.read,
   })
@@ -231,7 +233,10 @@ async function readDump(file: File) {
   const bytes = new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer())
   const check = checkBlack2(bytes)
   if (check.ok) return { header: check.header, bytes }
-  say(await dumpRefusal(file, check.reason, live !== undefined))
+  const refusal = await dumpRefusal(file, check.reason, live !== undefined)
+  // Live play keeps it: the build files may arrive after it (#241).
+  if (live === undefined) say(refusal)
+  else live.refused(refusal)
   return undefined
 }
 

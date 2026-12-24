@@ -5,7 +5,9 @@ import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { shot } from './gen5-live-page.ts'
+import { BATTLE } from '../src/gen5/battle-mons.fixtures.ts'
+import { moveWrites } from '../src/gen5/live-moves.ts'
+import { shot, slotsOf } from './gen5-live-page.ts'
 
 /** A page whose core gives `picture`. */
 const pageOf = (picture: Promise<string>) => ({ evaluate: () => picture }) as unknown as Page
@@ -32,5 +34,35 @@ describe('shot', () => {
     await shot(pageOf(new Promise(() => undefined)), dir, 'opening-09', 20)
     expect(readdirSync(dir)).toEqual([])
     expect(write).toHaveBeenCalledWith(expect.stringContaining('no picture opening-09'))
+  })
+})
+
+/** Invented: where the Pokémon stands in the memory of the spec. */
+const AT = 0x40
+
+/** A reader over `ram`, little-endian as the DS. */
+const readerOf = (ram: Uint8Array) => (address: number, width: 1 | 2 | 4) =>
+  Array.from({ length: width }, (_, i) => ram[address + i] ?? 0).reduceRight(
+    (value, byte) => value * 256 + byte,
+    0,
+  )
+
+describe('slotsOf', () => {
+  // Scene: the live run reads at a menu what the page wrote for a Pokémon that copied moves: the
+  // moves in use, as many as the count says, with their PP and most PP.
+  it('reads the moves that the page wrote, up to the count', () => {
+    const ram = new Uint8Array(AT + BATTLE.mon.size)
+    const slots = [
+      { slot: 0, move: 57, pp: 4, maxPp: 5 },
+      { slot: 1, move: 105, pp: 5, maxPp: 5 },
+      { slot: 2, move: 0, pp: 0, maxPp: 0 },
+    ]
+    for (const write of moveWrites(BATTLE, AT, { monId: 0, species: 'Ditto', slots, count: 2 })) {
+      if (write.kind === 'bytes') ram.set(write.bytes, write.address)
+    }
+    expect(slotsOf(readerOf(ram), AT, BATTLE)).toEqual([
+      { move: 57, pp: 4, maxPp: 5 },
+      { move: 105, pp: 5, maxPp: 5 },
+    ])
   })
 })

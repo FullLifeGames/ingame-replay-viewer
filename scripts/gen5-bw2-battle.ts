@@ -1,6 +1,7 @@
 // The battle structs of the pinned pokebw2 checkout that lead from the server to the Pokémon
-// (#72): laid out by gen5-bw2-struct.ts, the long ones only up to the member the spike reads,
-// whose offset does not depend on the members after it. Also the single battle's clients, the
+// (#72): laid out by gen5-bw2-struct.ts, the long ones only up to the last member we read, whose
+// offset does not depend on the members after it. The Pokémon's move slots and move count are
+// among them (#241). Also the single battle's clients, the
 // client at each position (#77) and the player's client and the opponent's (#93), from its setup,
 // and the same of the double battle with BTL_POS_NONE (#167); the battle's constants and the
 // mon-ID rule (#106). Part of build/gen5/bw2.json.
@@ -16,7 +17,7 @@ import {
 import { SETUPS, setupClients } from './gen5-bw2-clients.ts'
 import { bw2Error } from './gen5-bw2-error.ts'
 import { monIdRule } from './gen5-bw2-mon-ids.ts'
-import { firstMember, structLayout } from './gen5-bw2-struct.ts'
+import { checkedLayout, firstMember, structLayout } from './gen5-bw2-struct.ts'
 
 /** The sources read: btl_server.c and .h, btl_main.c and .h, btl_client.h, btl_pokeparam.h,
  * btl_pospoke.h and the battle's constants. */
@@ -38,6 +39,9 @@ export const CONSTANT_PREFIXES = ['BTL_WEATHER_', 'CONDITION_', 'BATTLEMON_', 'T
 
 const WAIT_SELECT = 'BTL_SERVER_ACTION_SEQ_WAIT_SELECT'
 const MON_CORE = 'BattleMonCore core'
+/** What the page reads and writes of a move slot (#241): the true move, the one in use with its
+ * PP, and the flag that joins the two. */
+const MOVE_SLOT = ['truth.id', 'surface.id', 'surface.pp', 'surface.maxPP', 'linked']
 
 function value(text: string, setup: string, what: string): number {
   const found = literal(text)
@@ -84,6 +88,15 @@ function battleSetup(sources: BattleSources, setup: string, perClient: number): 
   return { clientCount, posClientIds, clients }
 }
 
+/** The Pokémon up to its move count, and one of its move slots (#241). */
+function monMoves(pokeparamH: string): Pick<BattleNumbers, 'mon' | 'moveWork'> {
+  const slots = ['moves', ...MOVE_SLOT.map((member) => `moves.${member}`), 'moveCount']
+  return {
+    mon: checkedLayout(pokeparamH, 'BattleMon', slots, 'moveCount'),
+    moveWork: checkedLayout(pokeparamH, 'BattleMoveWork', MOVE_SLOT),
+  }
+}
+
 export function battleNumbers(sources: BattleSources): BattleNumbers {
   const { serverC, serverH, mainC, mainH, pokeparamH, battleH } = sources
   const first = firstMember(pokeparamH, 'BattleMon')
@@ -96,6 +109,7 @@ export function battleNumbers(sources: BattleSources): BattleNumbers {
     pokeCon: structLayout(mainH, 'BtlPokeCon'),
     party: structLayout(mainH, 'BattleParty'),
     monCore: structLayout(pokeparamH, 'BattleMonCore', 'monId'),
+    ...monMoves(pokeparamH),
     waitSelectSeq,
     single: battleSetup(sources, SETUPS.single, 1),
     double: battleSetup(sources, SETUPS.double, 2),

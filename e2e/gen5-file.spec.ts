@@ -12,6 +12,7 @@ import type { ViteDevServer } from 'vite'
 
 import { startGen5Server } from '../scripts/gen5-serve.ts'
 import { REPO_DIR } from '../scripts/rom-paths.ts'
+import { BUILD_PREFIX } from '../src/gen5/build-files.ts'
 import { GAME_CODE_OFFSET, HEADER_SIZE } from '../src/gen5/nds-header.ts'
 import { readReplay } from '../src/script/replay.ts'
 import { downloadedFile, jsonFile, replayPage } from '../src/script/saved-replay-testing.ts'
@@ -31,6 +32,7 @@ const NOT_A_REPLAY =
   'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field.'
 const REPLAY_AS_DUMP =
   'This file is a replay. Pick it at "Replay file", and your Black 2 (USA) dump in the dump field.'
+const HEADER_REFUSED = 'The spike plays Black 2 (USA)'
 const SAVE_REFUSED =
   'A replay plays from power-on with no save. Remove ?save= from the address to play one.'
 
@@ -241,9 +243,21 @@ test('does not wait for a link that a pick replaced', async ({ page }) => {
 })
 
 test('leaves a replay picked as the live dump to the header check', async ({ page }) => {
+  // The build files wait for the refusal, so that they always arrive after it (#241).
+  let release: () => void = () => undefined
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  await page.route(`**${BUILD_PREFIX}*`, async (route) => {
+    await held
+    await route.continue()
+  })
   await open(page, '?live=1')
   await pickFile(page, { name: 'saved.html', text: downloadedFile(replayOf(SAVED)) }, '#dump')
-  await expect(page.locator('#status')).toContainText('The spike plays Black 2 (USA)')
+  await expect(page.locator('#status')).toContainText(HEADER_REFUSED)
+  release()
+  await page.waitForFunction("window.gen5.live?.progress().phase === 'waiting'")
+  await expect(page.locator('#status')).toContainText(HEADER_REFUSED)
 })
 
 test('keeps a file dropped on the game from the game', async ({ page }) => {

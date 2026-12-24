@@ -73,6 +73,11 @@ const OURS_WRITTEN: readonly Omit<OursDerived, 'key'>[] = [
     check: /^sendCmd\.size$/,
     reason: "the length of a menu's data: a byte per position to fill, or nothing",
   },
+  {
+    derivations: ['moveWrites(BATTLE)'],
+    check: /^(surface\.(id|pp|maxPP)|linked|moveCount)$/,
+    reason: "the table's own moves with their PP and count, and the 0 that unlinks a copied slot",
+  },
 ]
 
 /** The derived numbers that our code fixes, equal on both sides whatever pokebw2 holds. */

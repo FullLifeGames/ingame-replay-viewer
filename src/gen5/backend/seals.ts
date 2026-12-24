@@ -7,7 +7,7 @@
 // other moves than the client holds for it, since no command of ours plays Transform: its seal
 // goes, so that the menu bars no move that Showdown offers. Pure.
 import type { ScriptEvent } from '../../script/events.ts'
-import type { ServerCommand } from '../server-cmd.ts'
+import { isGone, type ServerCommand } from '../server-cmd.ts'
 import { effectId } from './names.ts'
 import type { EventOf } from './rules.ts'
 
@@ -54,10 +54,10 @@ export function imprisonSeals(): Seals {
       if (!copies.has(monId)) client.add(monId)
     },
     sent(commands) {
-      for (const { command, args } of commands) {
-        const [monId = NaN] = args
-        if (command === 'SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON') client.delete(monId)
-        if (command !== 'SC_FAINT' && command !== 'SC_OP_CLEAR_FOR_SWITCH') continue
+      for (const sent of commands) {
+        const [monId = NaN] = sent.args
+        if (sent.command === 'SC_OP_REMOVE_FIELD_EFFECT_DEPEND_MON') client.delete(monId)
+        if (!isGone(sent)) continue
         logged.delete(monId)
         copies.delete(monId)
       }

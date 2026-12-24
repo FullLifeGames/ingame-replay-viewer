@@ -18,6 +18,7 @@ import { solveSpread } from './live-spread.ts'
 import { baseSpecie, gen5, moveEntry } from './names.ts'
 import { maxPp, type PartyMon } from './party-mon.ts'
 import { revealedSets } from './revealed.ts'
+import { ruledSet } from './ruled-set.ts'
 import { partyMon, previewLine, type Shown, type Teams, unshown } from './teams.ts'
 import { LiveRefusalError } from './live-refusal.ts'
 import type { ReplayNumbers } from './replay.ts'
@@ -206,4 +207,29 @@ export function liveTeams(
     lines: { near: near.lines, far: shown.map(({ line }) => line) },
     fallbacks: inLineOrder(fallbacks),
   }
+}
+
+/** The `set` rows of the foe's members that `script`, the whole log of a battle, reveals no move,
+ * item or ability of (#241). The start gives every foe that has not moved by then such a row, so a
+ * running battle lists them at its end alone. Of two of one species, each that showed something
+ * takes one row away. */
+export function unshownFoes(
+  script: BattleScript,
+  { parties, lines }: Pick<Teams, 'parties' | 'lines'>,
+): Gen5Fallback[] {
+  const { sets } = revealedSets(script)
+  const shown = script.teams.far.flatMap((member, index) => {
+    const { moves = [], item, ability } = sets.far[index] ?? {}
+    const nothing = moves.length === 0 && item === undefined && ability === undefined
+    return nothing ? [] : [baseSpecie(member.species).name]
+  })
+  return parties.far.flatMap((mon, i) => {
+    const at = shown.indexOf(baseSpecie(mon.species).name)
+    if (at !== -1) {
+      shown.splice(at, 1)
+      return []
+    }
+    const member = { set: { moves: [] }, species: mon.species, line: lines.far[i] ?? 0 }
+    return ruledSet(member, script.gen, 'revealed').fallbacks
+  })
 }

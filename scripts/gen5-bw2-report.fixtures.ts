@@ -65,6 +65,8 @@ export const REPORT_NUMBERS: Bw2Numbers = {
     pokeCon: LAYOUT,
     party: LAYOUT,
     monCore: LAYOUT,
+    mon: LAYOUT,
+    moveWork: LAYOUT,
     waitSelectSeq: 29,
     single: { clientCount: 3, posClientIds: [2, 0, 1], clients: { player: 2, opponent: 0 } },
     double: {

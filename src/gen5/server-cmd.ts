@@ -18,6 +18,11 @@ export interface ServerCommand {
   bytes?: number[]
 }
 
+/** Whether `command`, whose first argument is a Pokémon's mon ID, is the faint or the leave of that
+ * Pokémon, at which the client drops what it kept of it. */
+export const isGone = ({ command }: Pick<ServerCommand, 'command'>): boolean =>
+  command === 'SC_FAINT' || command === 'SC_OP_CLEAR_FOR_SWITCH'
+
 /** The widths the queue writes outside the formats; scripts/gen5-bw2-put.ts checks the C for them
  * (PutCmdArgs starts with PutU16 of the command; PutMsg writes halfwords, then words). */
 const COMMAND_BYTES = 2

@@ -177,3 +177,36 @@ describe('the conditions of the moves that the menu bars', () => {
     expect(() => moveConditions({ ...INPUT, ...changed })).toThrow(new Error(message))
   })
 })
+
+// Scene: a Choice Scarf locks Mew into the move it used, and the page sets that condition for the
+// game's menu (#241).
+describe('the Choice lock', () => {
+  it("reads the lock's value for good, with a step per move (MakeConditionParamPermanent)", () => {
+    expect(moveConditions(INPUT).choiceLock).toEqual({ base: 3 << 10, perMove: 1 << 14 })
+  })
+
+  it.each([
+    [
+      'a lock with a value of another maker',
+      { itemsC: INPUT.itemsC.replace('= MakeConditionParamPermanent(move)', '= MakeOther(move)') },
+      'HandlerChoiceItemCommonMoveLock: no CONDITION_CHOICE_LOCK with MakeConditionParamPermanent(move)',
+    ],
+    [
+      'a lock that sets another condition',
+      {
+        itemsC: INPUT.itemsC.replace(
+          '= CONDITION_CHOICE_LOCK;\n        param',
+          '= CONDITION_ENCORE;\n        param',
+        ),
+      },
+      'HandlerChoiceItemCommonMoveLock: no CONDITION_CHOICE_LOCK with MakeConditionParamPermanent(move)',
+    ],
+    [
+      'an item change that cures another condition',
+      { itemsC: INPUT.itemsC.replace('CONDITION_CHOICE_LOCK;\n}', 'CONDITION_ENCORE;\n}') },
+      'HandlerChoiceItemCommonItemChange: no cure of CONDITION_CHOICE_LOCK',
+    ],
+  ] as const)('refuses %s', (_, changed, message) => {
+    expect(() => moveConditions({ ...INPUT, ...changed })).toThrow(new Error(message))
+  })
+})

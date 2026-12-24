@@ -45,6 +45,7 @@ describe('a whole double', () => {
       'a fainted one beside',
       'a move the Pokémon does not know',
       'a target on the own side',
+      'choice lock',
       'locked',
       'spread move',
       'trapped',
@@ -56,6 +57,31 @@ describe('a whole double', () => {
   it('plays with a Zoroark of the player’s', { timeout: 60_000 }, () => {
     const withZoroark = teams(([lead, , ...rest]) => (lead ? [lead, zoroark(), ...rest] : []))
     expect(playedWhole([4], withZoroark)).toContain('disguise')
+  })
+
+  // Scene: a Ditto with Imposter and a Mew with Transform and Mimic stand on the player's side, in
+  // place from the start or on the bench, and the menu shows what each holds at every turn.
+  it('plays with a Ditto and a Mew that copy moves', { timeout: 120_000 }, () => {
+    const ditto = setOf('Ditto', ['Transform'], { ability: 'Imposter', item: 'Choice Scarf' })
+    const mew = setOf('Mew', ['Transform', 'Mimic', 'Psychic', 'U-turn'], {
+      ability: 'Synchronize',
+    })
+    const leading = teams(([, , ...rest]) => [ditto, mew, ...rest])
+    const benched = teams(([first, second, , , ...rest]) =>
+      first && second ? [first, second, mew, ditto, ...rest] : [],
+    )
+    expect(playedWhole([1, 2, 3], leading)).toContain('copied moves')
+    expect(playedWhole([4, 5, 6], benched)).toContain('copied moves')
+  })
+
+  // Scene: every Pokémon of the player's holds a Choice item, so each is locked by its first move.
+  // The menu bars no move that Showdown offers.
+  it('plays with Choice items on every member', { timeout: 120_000 }, () => {
+    const items = ['Choice Scarf', 'Choice Band', 'Choice Specs']
+    const locked = teams((team) =>
+      team.map((one, at) => ({ ...one, item: items[at % items.length] ?? '' })),
+    )
+    expect(playedWhole([1, 2, 3, 4], locked)).toContain('choice lock')
   })
 
   it('plays with two alike', { timeout: 60_000 }, () => {

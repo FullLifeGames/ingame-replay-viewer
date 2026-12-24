@@ -20,6 +20,26 @@ describe('battleNumbers', () => {
     expect(battle.waitSelectSeq).toBe(5)
   })
 
+  // Scene: the page writes Transform's moves into the battle's copy of the Pokémon in place (#241).
+  it("lays out a Pokémon's move slots and its move count, and one slot", () => {
+    const { mon, moveWork } = battleNumbers(SOURCES)
+    expect(mon.upTo).toBe('moveCount')
+    expect(mon.fields.moves).toEqual({ offset: 20, size: 3 * moveWork.size })
+    expect(moveWork.size).toBe(36)
+    expect(moveWork.fields.linked).toEqual({ offset: 0, size: 2 })
+    expect(moveWork.fields['surface.id']).toEqual({ offset: 4, size: 4 })
+    expect(moveWork.fields['surface.pp']).toEqual({ offset: 16, size: 4 })
+    expect(moveWork.fields['surface.maxPP']).toEqual({ offset: 12, size: 4 })
+    expect(moveWork.fields['truth.id']).toEqual({ offset: 20, size: 4 })
+    expect(mon.fields['moves.surface.id']).toEqual({ offset: 24, size: 4 })
+    expect(mon.fields.moveCount).toEqual({ offset: 128, size: 4 })
+  })
+
+  it('refuses a move slot without the flag that joins its layers, by name', () => {
+    const pokeparamH = SOURCES.pokeparamH.replace('u16 linked;', 'u16 joined;')
+    expect(() => battleNumbers({ ...SOURCES, pokeparamH })).toThrow(/linked/)
+  })
+
   // Scene: a single battle's positions come from its setup, not from the client IDs.
   it("reads the single battle's clients and the client at each position as its setup writes them", () => {
     expect(battleNumbers(SOURCES).single).toEqual({
