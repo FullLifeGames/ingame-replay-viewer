@@ -232,6 +232,10 @@ for (const kind of ['old', 'new'] as const) {
     await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
     const page = await pageTab(tabs)
     await join(page)
+    // A tab that left its battle takes no press, so the press comes to it before the room closes.
+    await expect
+      .poll(() => battle(page))
+      .toMatchObject({ state: 'playing', messages: [JOIN, MOVE] })
     await receive(showdown, kind, inRoom('|deinit'))
     await expect.poll(() => battle(page)).toMatchObject({ state: 'gone' })
     await receive(showdown, kind, inRoom(JOIN), inRoom(MOVE))
