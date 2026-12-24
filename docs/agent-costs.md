@@ -98,4 +98,4 @@ Against the baseline and wave 9, both builders together:
 - No usage limit stopped the work.
 - The full check ran on the build machine at each stage's end and at some lanes' ends. CI ran it on every pushed step. The trial's plan named its runs per lane step as a figure to compare; nobody kept that count, so the table leaves it out.
 
-The gate of wave 10 (`agent-trial`) asks the user whether the trial stays.
+The user kept the trial at the gate of wave 10 on 24.12.2026 (`agent-trial` a).
