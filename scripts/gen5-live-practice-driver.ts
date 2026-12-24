@@ -46,7 +46,7 @@ export interface ShowdownSetup {
 
 /** The socket each Showdown tab opens: the stand-in's and the new client's plain socket, and the
  * old client's SockJS socket, whose path holds a server and a session of its own. */
-function socketOf(choice: ClientChoice, host: string): SocketEntry {
+export function socketOf(choice: ClientChoice, host: string): SocketEntry {
   if (choice !== 'old') return `ws://${host}${SHOWDOWN_SOCKET}`
   const escaped = host.replaceAll('.', '\\.')
   return new RegExp(`^ws://${escaped}/showdown/[^/.]+/[^/.]+/websocket$`)

@@ -19,8 +19,8 @@ import { ROOM_QUERY } from '../src/web/live/room-port.ts'
 import { drawGame, type FakeGame, type RoomPage } from './live-room-page.ts'
 import { type CLIENT_OBJECT, openTabs, type Tabs } from './live-tabs.ts'
 
-const PORTS = { page: 5186, standIn: 5187, showdown: 5191, client: 5192 }
-const PAGE = `http://127.0.0.1:${String(PORTS.page)}`
+export const PORTS = { page: 5186, standIn: 5187, showdown: 5191, client: 5192, friend: 5193 }
+export const PAGE = `http://127.0.0.1:${String(PORTS.page)}`
 /** The address the add-on gives the frame. */
 export const FRAME_PAGE = `${PAGE}/live/?${ROOM_QUERY}`
 

@@ -55,8 +55,9 @@ type Frame = (name: string) => Promise<void>
 export interface ClientFlow {
   /** Cookies the client's origin gets before the tab opens. */
   readonly cookies: readonly { name: string; value: string }[]
-  /** From the named player to the challenge sent with `team`. */
-  readonly challenge: (s: Page, frame: Frame, team: PackedTeam) => Promise<void>
+  /** From the named player to the challenge of `foe`, Practice Foe by default, sent with
+   * `team`. */
+  readonly challenge: (s: Page, frame: Frame, team: PackedTeam, foe?: string) => Promise<void>
   /** Team Preview's button of the lead at `place` of the team, from 0. */
   readonly lead: (place: number) => string
   /** The battle's controls at an open request: the tab is in its battle. */
@@ -69,12 +70,17 @@ export interface ClientFlow {
 
 /** The old client: Find a user, the user's Challenge, the format by its search, the team the
  * client picks for the format, and Challenge (src/oldclient/client-mainmenu.js). */
-async function oldChallenge(s: Page, frame: Frame, team: PackedTeam): Promise<void> {
+async function oldChallenge(
+  s: Page,
+  frame: Frame,
+  team: PackedTeam,
+  foe = PRACTICE_FOE,
+): Promise<void> {
   await s.locator('button[name="finduser"]:not(.disabled)').click({ timeout: STEP_MS })
-  await s.locator('.ps-popup input[name="data"]').fill(PRACTICE_FOE)
+  await s.locator('.ps-popup input[name="data"]').fill(foe)
   await s.locator('.ps-popup button[type="submit"]').click()
   await s.locator('.ps-popup button[name="challenge"]').click({ timeout: STEP_MS })
-  const pm = s.locator(`.pm-window-${toID(PRACTICE_FOE)}`)
+  const pm = s.locator(`.pm-window-${toID(foe)}`)
   await pm.locator('button[name="format"]:not([disabled])').click({ timeout: STEP_MS })
   await s.locator('.ps-popup input[name="search"]').pressSequentially(team.format)
   await s.locator(`button[name="selectFormat"][value="${team.format}"]`).click()
@@ -87,11 +93,16 @@ async function oldChallenge(s: Page, frame: Frame, team: PackedTeam): Promise<vo
  * form of the direct messages, the team the form picks for the format, and Challenge
  * (src/panel-mainmenu.tsx, src/panel-popups.tsx, src/panel-chat.tsx and src/panel-teamdropdown.tsx).
  * The format's button carries its name, which the client's own formats give. */
-async function newChallenge(s: Page, frame: Frame, team: PackedTeam): Promise<void> {
-  const foe = toID(PRACTICE_FOE)
+async function newChallenge(
+  s: Page,
+  frame: Frame,
+  team: PackedTeam,
+  opponent = PRACTICE_FOE,
+): Promise<void> {
+  const foe = toID(opponent)
   await s.locator('a.mainmenu[href="users"]:not(.disabled)').click({ timeout: STEP_MS })
   const users = s.locator('#room-users')
-  await users.locator('input[name="username"]').fill(PRACTICE_FOE, { timeout: STEP_MS })
+  await users.locator('input[name="username"]').fill(opponent, { timeout: STEP_MS })
   await users.locator('button[type="submit"]').click()
   await users.locator(`button[data-href="challenge-${foe}"]`).click({ timeout: STEP_MS })
   const form = s.locator(`#room-dm-${foe} .challenge`)
