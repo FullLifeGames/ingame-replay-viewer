@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { sha1Hex } from './sha1'
 
@@ -33,5 +33,19 @@ describe('sha1Hex', () => {
     const shared = new Uint8Array(new SharedArrayBuffer(3))
     shared.set(bytesOf('abc'))
     expect(await sha1Hex(shared)).toBe('a9993e364706816aba3e25717850c26c9cd0d89d')
+  })
+})
+
+// Showdown's battle room may come over plain http, where the browser gives no crypto.subtle
+// (#248). scripts/web-sha1.test.ts compares our own hash with node:crypto.
+describe('sha1Hex without crypto.subtle', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('hashes the viewed bytes of a subarray only', async () => {
+    vi.stubGlobal('crypto', {})
+    const framed = bytesOf('xabcx').subarray(1, 4)
+    expect(await sha1Hex(framed)).toBe('a9993e364706816aba3e25717850c26c9cd0d89d')
   })
 })
