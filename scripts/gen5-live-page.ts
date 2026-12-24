@@ -11,14 +11,7 @@ import type { Page } from '@playwright/test'
 
 import { baseSpecie, nameOfNumber } from '../src/gen5/backend/names.ts'
 import { clientOf } from '../src/gen5/backend/slots.ts'
-import {
-  clientCon,
-  fieldOf,
-  findServers,
-  monById,
-  partyMons,
-  waitingServer,
-} from '../src/gen5/battle-mons.ts'
+import { clientCon, fieldOf, monById, partyMons, waitingServer } from '../src/gen5/battle-mons.ts'
 import type { BattleNumbers, Bw2Numbers, StructLayout } from '../src/gen5/bw2-numbers.ts'
 import type { Gen5Global, LiveProgress } from '../src/gen5/hook.ts'
 import type { LiveChoice } from '../src/live/choice.ts'
@@ -114,18 +107,11 @@ export async function partyCheck(
   at: { server?: number },
 ): Promise<{ line: string; ok: boolean }> {
   const { ram, read } = await ramOf(page)
-  if (at.server === undefined) {
-    const proc = numbers.symbols.BattleServer_ProcSelectAction?.address ?? 0
-    const servers = findServers(ram, MAIN_RAM_START, proc, numbers.battle)
-    const [server] = servers
-    if (servers.length !== 1 || server === undefined) {
-      return { line: `${String(servers.length)} servers`, ok: false }
-    }
-    at.server = server
-  }
+  at.server ??= waitingServer(ram, numbers)
   const { single } = numbers.battle
+  const { server } = at
   const mons = (side: 'near' | 'far') =>
-    partyMons(read, at.server ?? 0, numbers.battle, clientOf(single, side))
+    partyMons(read, server, numbers.battle, clientOf(single, side))
   const near = mons('near')
   const far = mons('far')
   const nearNames = near.map(({ species }) => speciesOf(species))

@@ -18,7 +18,7 @@
 import type { ScriptEvent } from '../../script/events.ts'
 import type { PokemonRef } from '../../script/types.ts'
 import type { TextNumbers } from '../bw2-numbers.ts'
-import type { ServerCommand } from '../server-cmd.ts'
+import { isGone, type ServerCommand } from '../server-cmd.ts'
 import type { BattleState } from './battle-state.ts'
 import { CHARGE_STARTS, GEN5_CHARGE_LINES as LINES, SKY_DROP } from './charge-lines.ts'
 import { type EffectScene, message, type Sequences } from './effect-scene.ts'
@@ -83,10 +83,10 @@ export function hiddenMons(): HiddenMons {
     released: (monId) => over.has(monId),
     follow(commands) {
       const taken: number[] = []
-      for (const { command, args } of commands) {
-        const [monId = NaN, hides] = args
-        if (command === 'SC_FAINT' || command === 'SC_OP_CLEAR_FOR_SWITCH') gone(monId)
-        if (command !== 'SC_SET_MON_VISIBLE') continue
+      for (const sent of commands) {
+        const [monId = NaN, hides] = sent.args
+        if (isGone(sent)) gone(monId)
+        if (sent.command !== 'SC_SET_MON_VISIBLE') continue
         if (hides === SHOW_MON) seen(monId)
         else taken.push(monId)
       }

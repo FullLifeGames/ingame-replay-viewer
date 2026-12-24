@@ -18,7 +18,7 @@ import { gen5, gen5Move } from './backend/names.ts'
 import type { ReplayNumbers } from './backend/replay.ts'
 import { selectedBy } from './backend/used-moves.ts'
 import { moveNum } from './live-round.ts'
-import type { ServerCommand } from './server-cmd.ts'
+import { isGone, type ServerCommand } from './server-cmd.ts'
 
 /** A Pokémon of the player's in place: its mon ID, and the last move it selected since it came
  * in. */
@@ -72,10 +72,7 @@ export function choiceLocks(): ChoiceLocks {
   const locks = new Map<number, number>()
   return {
     sent(commands) {
-      for (const { command, args } of commands) {
-        const [monId = NaN] = args
-        if (command === 'SC_FAINT' || command === 'SC_OP_CLEAR_FOR_SWITCH') locks.delete(monId)
-      }
+      for (const command of commands.filter(isGone)) locks.delete(command.args[0] ?? NaN)
     },
     before(numbers, request, fronts) {
       if (request?.requestType !== 'move') return []
