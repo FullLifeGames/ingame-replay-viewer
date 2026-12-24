@@ -3,7 +3,7 @@
 // header whose types count on from 1 and whose `common` holds 2 bits of padding, the turns in 8
 // bits and the type in 4 above them, with `timed`'s param above those and `mon`'s mon ID higher
 // still; Perish Song's and Wrap's move data with turns of our own; the makers beside a decoy; the
-// handlers; and the effects of Leech Seed's and a binding move's damage. scripts/gen5-fixtures-real.test.ts compares what the reader computes from
+// handlers, the Choice lock's two among them (#241); and the effects of Leech Seed's and a binding move's damage. scripts/gen5-fixtures-real.test.ts compares what the reader computes from
 // them with the generated file.
 import type { MoveConditionInput } from './gen5-bw2-move-conditions.ts'
 
@@ -78,6 +78,19 @@ void HandlerCursedBody(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32
 }
 `,
   posH: '#define BTL_POS_NONE 11\n',
+  itemsC: `// Invented
+static void HandlerChoiceItemCommonMoveLock(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    if (move != MOVE_STRUGGLE) {
+        param->condition = CONDITION_CHOICE_LOCK;
+        param->value = MakeConditionParamPermanent(move);
+    }
+}
+
+static void HandlerChoiceItemCommonItemChange(BattleEventItem *item, BtlServerFlow *flow, u8 monId, s32 *work) {
+    param = BattleHandler_PushWork(flow, BTL_HANDLER_CURE_CONDITION, monId);
+    param->condition = CONDITION_CHOICE_LOCK;
+}
+`,
   calcC: `// Invented
 void BtlCalc_MakeMoveCondition(MoveConditionParam param, BattleMon *mon, BattleCondition *out) {
     switch (param.type) {

@@ -87,6 +87,10 @@ u8 GetClientIDFromMonID(u8 id) {
   posH: `#define BTL_POSPOKE_NUM_POS 9
 #define BTL_POS_NONE 11
 `,
-  pokeparamH: `typedef struct { u16 hp; u32 seen; u16 species; u8 monId; Mystery more[COUNT]; } BattleMonCore;
-struct BattleMon { BattleMonCore core; s8 boost; };`,
+  // A move slot whose surface comes before its truth, each with a word of PP beside its bytes, in a
+  // Pokémon that holds three of them.
+  pokeparamH: `typedef struct { u16 hp; u32 seen; u16 species; u8 monId; u8 more[3]; } BattleMonCore;
+struct BattleMoveCore { u32 id; u32 uses; union { struct { u32 maxPP; u32 pp; }; u32 ppPair; }; };
+struct BattleMoveWork { u16 linked; BattleMoveCore surface; BattleMoveCore truth; };
+struct BattleMon { BattleMonCore core; s8 boost; BattleMoveWork moves[3]; u32 moveCount; Mystery last[COUNT]; };`,
 }

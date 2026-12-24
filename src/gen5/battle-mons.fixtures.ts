@@ -52,6 +52,27 @@ export const BATTLE: BattleNumbers = {
       monId: { offset: 0x1e, size: 1 },
     },
   },
+  // Four move slots of 0x16 bytes: the flag, then the move in use, then the true one.
+  mon: {
+    size: 0x82,
+    align: 4,
+    upTo: 'moveCount',
+    fields: {
+      moves: { offset: 0x24, size: 0x58 },
+      moveCount: { offset: 0x80, size: 2 },
+    },
+  },
+  moveWork: {
+    size: 0x16,
+    align: 2,
+    fields: {
+      linked: { offset: 0x00, size: 2 },
+      'surface.id': { offset: 0x02, size: 4 },
+      'surface.maxPP': { offset: 0x06, size: 2 },
+      'surface.pp': { offset: 0x0a, size: 2 },
+      'truth.id': { offset: 0x0c, size: 4 },
+    },
+  },
   waitSelectSeq: 7,
   single: { clientCount: 3, posClientIds: [2, 0, 1], clients: { player: 2, opponent: 0 } },
   double: { clientCount: 3, posClientIds: [2, 0, 1, 0, 2, 1], clients: { player: 2, opponent: 0 } },

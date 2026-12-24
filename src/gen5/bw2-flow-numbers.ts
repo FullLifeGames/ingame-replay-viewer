@@ -41,6 +41,7 @@ export interface FlowNumbers extends SwitchNumbers {
  * - Disable's by the move it holds (AddTurnCondition), a turn longer for a target that used its
  *   move this turn, as HandlerCursedBody's too;
  * - Heal Block's at its most turns;
+ * - the Choice lock's for good, by the move it locks into (HandlerChoiceItemCommonMoveLock, #241);
  * - Imprison's field effect, by its user's mon ID (MakeConditionDependPoke in HandlerImprison).
  * `leechSeedEffect` goes out between the seeder's and the seeded Pokémon's positions
  * (ConditionEndTurnLeechSeed), and `bindEffects`, by the binding move's constant, at the held
@@ -55,6 +56,7 @@ export interface MoveConditionNumbers {
   torment: number
   disable: { base: number; acted: number; perMove: number }
   healBlock: number
+  choiceLock: { base: number; perMove: number }
   imprison: { effect: number; base: number; perMon: number }
   leechSeedEffect: number
   bindEffects: Record<string, number>

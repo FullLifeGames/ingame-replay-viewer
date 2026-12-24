@@ -195,6 +195,8 @@ export const OUR_PARTS: OurParts = {
     'backend/live-party.ts nearParty own.species',
     'backend/live-party.ts ownMon mon.speciesForme',
     'backend/live-party.ts ownMon name',
+    'backend/live-party.ts unshownFoes member.species',
+    'backend/live-party.ts unshownFoes mon.species',
     'backend/live-replay.ts farOrder species',
     'backend/live-replay.ts isSame mon.speciesForme',
     'backend/live-replay.ts isSame species',

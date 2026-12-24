@@ -10,6 +10,7 @@ import type { LiveChoice } from '../../live/choice'
 import { MENU_NUMBERS } from '../../gen5/menu.fixtures'
 import { pkmFormat } from '../../gen5/pkm-members'
 import { type LiveDeps, livePlayer } from './live-player'
+import type { NotShownList } from '../not-shown-parts'
 
 const LAYOUTS = { ...ENTRY.layouts, ...pkmFormat(REPLAY_NUMBERS).pkm.layouts }
 const PARTY = LAYOUTS.PokeParty
@@ -118,6 +119,7 @@ export function livePage(
   const { hook, plans, end, atPick } = fakeHook()
   const said: string[] = []
   const chosen: LiveChoice[] = []
+  const listed: NotShownList[] = []
   const lines = pageLines()
   const ram = new Map<number, number>([[adapters, adapter]])
   const live = livePlayer({
@@ -133,6 +135,9 @@ export function livePage(
     halt: lines.halt,
     above: lines.above,
     disc,
+    notShown: (list) => {
+      listed.push(list)
+    },
   })
   const game = new LiveGame(teams, format)
   let fed = 0
@@ -164,7 +169,7 @@ export function livePage(
   }
   const { line, halts } = lines
   const page = { live, plans, said, chosen, game, feed, end, atPick, answer, pick, turn, preview }
-  return { ...page, ram, line, halts }
+  return { ...page, ram, line, halts, listed }
 }
 
 /** A page during the entry: the build files loaded, the dump picked and the battle ready. */

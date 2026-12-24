@@ -31,6 +31,7 @@ function setup() {
     buildFiles: () => built,
     halt: () => undefined,
     above: () => undefined,
+    notShown: () => undefined,
     disc: () => 'shown',
   })
   const loading = live.load()
