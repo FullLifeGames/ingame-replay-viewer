@@ -121,7 +121,7 @@ export const STEPS: readonly Step[] = [
 ]
 
 /** The place of `name` in the front's own list, which the game's menu shows. */
-function ownPlace(request: Protocol.MoveRequest, name: string): number {
+export function ownPlace(request: Protocol.MoveRequest, name: string): number {
   const known = request.side.pokemon[0]?.moves ?? []
   const place = known.findIndex((id) => moveNum(id) === gen5Move(name))
   if (place === -1) throw new Error(`the front does not know ${name}`)
@@ -129,7 +129,7 @@ function ownPlace(request: Protocol.MoveRequest, name: string): number {
 }
 
 /** The place of `name` in the request's list, or -1 where it lists no such move. */
-const listedPlace = (request: Protocol.MoveRequest, name: string) =>
+export const listedPlace = (request: Protocol.MoveRequest, name: string) =>
   (request.active[0]?.moves ?? []).findIndex((move) => moveNum(move.id) === gen5Move(name))
 
 const choiceOf = (request: Protocol.MoveRequest, pick: PlayerPick): string => {
@@ -163,7 +163,7 @@ function freeMove(request: Protocol.MoveRequest): string {
 }
 
 /** The game's pick and Showdown's choice for the step's near player. */
-function optionOf(request: Protocol.MoveRequest, near: string): Option {
+export function optionOf(request: Protocol.MoveRequest, near: string): Option {
   if (near.startsWith('switch:')) {
     const species = near.slice('switch:'.length)
     const slot = request.side.pokemon.findIndex((mon) => mon.speciesForme === species)

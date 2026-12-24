@@ -262,6 +262,11 @@ export const OUR_PARTS: OurParts = {
     'scripts/gen5-live-run.ts orders mon.speciesForme',
     'scripts/gen5-live-practice-picks.ts orders mon.speciesForme',
     "scripts/gen5-live-page.ts speciesOf nameOfNumber('species', num)",
+    'scripts/gen5-live-transform-acts.ts refusalOf move',
+    'scripts/gen5-live-transform-acts.ts transformAct step.near',
+    'scripts/gen5-live-transform-battle.ts farChoose pick',
+    'scripts/gen5-live-transform-dry.ts answer act.picked',
+    'scripts/gen5-live-transform-dry.ts dryRun move',
   ],
   "a member, a struct or a symbol by pokebw2's name, or our name of a write": [
     'battle-check.ts field name',

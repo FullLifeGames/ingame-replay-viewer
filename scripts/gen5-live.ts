@@ -30,8 +30,14 @@
 // Ghost's Curse each aim at both foes on the target screen, and at one menu the run taps RUN, which
 // Black 2 refuses in its own words, read off the lower screen of its frames. It plays no battle to
 // its end either, and exits 1 on any scene missed.
+// `--transform` plays a single of copied moves and the Choice lock (#241,
+// gen5-live-transform-battle.ts): a Ditto leads with Imposter, Mew uses Transform with a Choice Scarf
+// and Blissey mimics a move. At every menu it reads the front's move slots from main RAM against the
+// request and the list beside the game against the log so far, the game refuses a copied move under
+// each seal and under the lock, and the run takes a frame of the page with the list. It plays no
+// battle to its end either, and exits 1 on any scene missed.
 // Usage: GEN5_DUMP=<path> node scripts/gen5-live.ts [--frames <dir>] [--seed <n>] [--minutes 90]
-//        [--double | --alike | --conditions | --bars | --targets]
+//        [--double | --alike | --conditions | --bars | --targets | --transform]
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -52,6 +58,8 @@ import { play } from './gen5-live-single-acts.ts'
 import { type BaseCtx, type Ctx, feed, type RunLike } from './gen5-live-steps.ts'
 import type * as TargetsBattle from './gen5-live-targets-battle.ts'
 import { playTargets, type TargetsCtx } from './gen5-live-targets-steps.ts'
+import type * as TransformBattle from './gen5-live-transform-battle.ts'
+import { besideShot, playTransform, type TransformCtx } from './gen5-live-transform-steps.ts'
 import { framesIn, miss } from './gen5-live-waits.ts'
 import { hook } from './gen5-moment-follow.ts'
 import { pickDump, readNumbers, withGen5Page } from './gen5-moment-session.ts'
@@ -148,14 +156,15 @@ function summary(ctx: BaseCtx, whole: boolean): number {
 }
 
 /** Which battle the run plays: the single, with `alike` its team of two alike and a Zoroark, the
- * double, the single of the condition counts, the single of the barred moves, or the short double
- * of the targets. */
+ * double, the single of the condition counts, the single of the barred moves, the short double
+ * of the targets, or the single of the copied moves. */
 interface Kind {
   readonly double: boolean
   readonly alike: boolean
   readonly conditions: boolean
   readonly bars: boolean
   readonly targets: boolean
+  readonly transform: boolean
 }
 
 /** The context's fields that do not depend on the mode. */
@@ -233,6 +242,25 @@ async function targetsMode(seed: string | undefined): Promise<Mode> {
   }
 }
 
+async function transformMode(seed: string | undefined): Promise<Mode> {
+  const path = scriptPath('gen5-live-transform-battle.ts')
+  const { module } = await runnerImport<typeof TransformBattle>(path, RUNNER)
+  const n = seed === undefined ? module.TRANSFORM_SEED : Number(seed)
+  const run = new module.TransformRun(n)
+  return {
+    seed: n,
+    whole: false,
+    start: (rest) => {
+      const ctx: TransformCtx = { ...rest, module, run }
+      const drive = async () => {
+        await playAll(run, (act) => playTransform(ctx, act))
+        await besideShot(ctx)
+      }
+      return { ctx, drive }
+    },
+  }
+}
+
 async function singleMode(alike: boolean, seed: string | undefined): Promise<Mode> {
   const { module } = await runnerImport<typeof LiveBattle>(
     scriptPath('gen5-live-battle.ts'),
@@ -252,18 +280,20 @@ async function singleMode(alike: boolean, seed: string | undefined): Promise<Mod
 }
 
 /** The mode of the run `kind` names; the seed from `--seed`, or the mode's own. */
-function modeOf({ double, alike, conditions, bars, targets }: Kind, seed: string | undefined) {
-  if (double) return doubleMode(seed)
-  if (conditions) return conditionsMode(seed)
-  if (targets) return targetsMode(seed)
-  return bars ? barsMode(seed) : singleMode(alike, seed)
+function modeOf(kind: Kind, seed: string | undefined) {
+  if (kind.double) return doubleMode(seed)
+  if (kind.conditions) return conditionsMode(seed)
+  if (kind.targets) return targetsMode(seed)
+  if (kind.transform) return transformMode(seed)
+  return kind.bars ? barsMode(seed) : singleMode(kind.alike, seed)
 }
+
+/** The flags that name a kind of run. */
+const KINDS = ['double', 'alike', 'conditions', 'bars', 'targets', 'transform'] as const
 
 /** The kind's flag as given on the command line, for the log's first line. */
 const kindName = (kind: Kind): string => {
-  const names = (['double', 'alike', 'conditions', 'bars', 'targets'] as const).filter(
-    (name) => kind[name],
-  )
+  const names = KINDS.filter((name) => kind[name])
   return names.length > 0 ? ` (${names.join(', ')})` : ''
 }
 
@@ -278,13 +308,13 @@ async function main(): Promise<void> {
       conditions: { type: 'boolean', default: false },
       bars: { type: 'boolean', default: false },
       targets: { type: 'boolean', default: false },
+      transform: { type: 'boolean', default: false },
     },
   })
   const dump = process.env.GEN5_DUMP
   if (!dump) throw new Error('set GEN5_DUMP to the path of the Black 2 (USA) dump')
-  const kinds = [values.double, values.alike, values.conditions, values.bars, values.targets]
-  if (kinds.filter(Boolean).length > 1) {
-    const flags = '--double, --alike, --conditions, --bars and --targets'
+  if (KINDS.filter((kind) => values[kind]).length > 1) {
+    const flags = '--double, --alike, --conditions, --bars, --targets and --transform'
     throw new Error(`gen5-live: ${flags} do not go together`)
   }
   const mode = await modeOf(values, values.seed)
