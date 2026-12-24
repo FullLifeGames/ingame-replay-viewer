@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fitScreens, placeRoom } from './room-place'
+import { cutAbove, fitScreens, placeRoom } from './room-place'
 import type { Box, RoomView, Screens } from './room-place'
 
 const BOTH: Screens = { count: 2, width: 256, height: 192 }
@@ -75,6 +75,12 @@ describe('where the frame stands', () => {
   ])('hides with %s', (_, scene) => {
     expect(placeRoom(view(900, { scene }))).toBeUndefined()
   })
+})
+
+it('tells how much of the frame lies above its room', () => {
+  expect(cutAbove(box(0, 56, 640, 360), box(0, 56, 640, 844))).toBe(0)
+  expect(cutAbove(box(0, 400, 640, 360), box(0, 56, 640, 844))).toBe(0)
+  expect(cutAbove(box(0, -44, 640, 360), box(0, 56, 640, 844))).toBe(100)
 })
 
 describe('the screens inside the frame', () => {

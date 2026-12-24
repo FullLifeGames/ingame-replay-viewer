@@ -94,6 +94,15 @@ export function battleOfClient(client: unknown): string | undefined {
   })
 }
 
+/**
+ * Whether the client still has the room `room`: both take a closed room out of `rooms`. A client
+ * that keeps no such list counts as having it.
+ */
+export function hasRoom(client: unknown, room: string): boolean {
+  const rooms = isRecord(client) ? client.rooms : undefined
+  return !isRecord(rooms) || isRecord(rooms[room])
+}
+
 /** The `readyState` of an open socket. */
 const SOCKET_OPEN = 1
 

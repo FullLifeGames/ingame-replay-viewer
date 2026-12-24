@@ -1,0 +1,163 @@
+// The frame with our live page in Showdown's battle room (#247): a box on the page's body that is
+// put there once and never moves in the document, since a frame that moves loads anew and ends the
+// game. It takes its place by `position: fixed` and hides by `visibility`, which leaves the page in
+// it running. Until our page took its port (room-link.ts) the box holds a sentence in the frame's
+// place, so the player sees neither a half-loaded page nor the browser's error page.
+
+import { handPort } from '../live/room-port'
+import type { PortStore } from './port-store'
+import { frameLink } from './room-link'
+import type { FrameLink } from './room-link'
+import type { FrameHeard, FramePlace, ViewFrame } from './room-view'
+
+/** What the page in the frame may use: its sound, full screen, a gamepad and a screen that stays on. */
+const ALLOW = 'autoplay; fullscreen; gamepad; screen-wake-lock'
+
+const BACK = "Back to Showdown's view"
+
+/** Our page is known over http alone, and Showdown's page came over https. */
+export const NO_PAGE =
+  "This Showdown page came over https, and the add-on knows the game's page over http alone. Install the add-on again from the page's https address, then reload this tab."
+
+export const silentLine = (game: string, page: string): string =>
+  `The page with ${game} at ${new URL(page).origin} does not answer. Check that its server runs and that this browser opens that address, then try again. You can go on in Showdown's view.`
+
+export interface FrameParts {
+  readonly document: Document
+  /** Our live page's address for the frame, or none that the browser would load. */
+  readonly page: string | undefined
+  readonly store: PortStore
+}
+
+/** The sentence in the frame's place and its buttons. */
+function placeWords(document: Document, back: () => void) {
+  const panel = document.createElement('div')
+  panel.className = 'irv-words'
+  const line = document.createElement('p')
+  const button = (text: string, press: () => void) => {
+    const made = document.createElement('button')
+    made.type = 'button'
+    made.textContent = text
+    made.addEventListener('click', press)
+    return made
+  }
+  let again: (() => void) | undefined
+  const retry = button('Try again', () => again?.())
+  const leave = button(BACK, back)
+  panel.append(line, retry, leave)
+  return {
+    panel,
+    /** Shows `text` with "Try again" if `next` is given, and the way back unless it only waits. */
+    say: (text: string, next?: () => void, waits = false) => {
+      again = next
+      line.textContent = text
+      retry.hidden = next === undefined
+      leave.hidden = waits
+      panel.hidden = false
+    },
+    clear: () => {
+      panel.hidden = true
+    },
+  }
+}
+
+type Words = ReturnType<typeof placeWords>
+
+/** Our page's own frame and its port. */
+interface PageFrame {
+  readonly element: HTMLIFrameElement
+  readonly link: FrameLink
+  readonly answered: () => boolean
+}
+
+function pageFrame(
+  { document, store }: FrameParts,
+  page: string,
+  { game, words, heard }: { game: string; words: Words; heard: FrameHeard },
+): PageFrame {
+  const element = document.createElement('iframe')
+  element.allow = ALLOW
+  element.title = game
+  let answered = false
+  const conceal = () => {
+    answered = false
+    element.style.visibility = 'hidden'
+  }
+  const link = frameLink({
+    store,
+    hand: (port) => {
+      if (element.contentWindow) handPort(element.contentWindow, page, port)
+    },
+    heard: {
+      answered: () => {
+        answered = true
+        element.style.visibility = 'inherit'
+        words.clear()
+        heard.answered()
+      },
+      silent: () => {
+        conceal()
+        words.say(silentLine(game, page), start)
+      },
+      back: heard.back,
+    },
+  })
+  const start = () => {
+    conceal()
+    words.say(`Opening ${game}.`, undefined, true)
+    link.wait()
+    element.src = page
+  }
+  element.addEventListener('load', link.loaded)
+  start()
+  return { element, link, answered: () => answered }
+}
+
+/** Puts `box` at `at`, or hides it where it was. */
+function place(box: HTMLElement, at: FramePlace | undefined): void {
+  box.style.visibility = at === undefined ? 'hidden' : 'visible'
+  if (at === undefined) return
+  for (const side of ['left', 'top', 'width', 'height'] as const) {
+    box.style[side] = `${String(at.frame[side])}px`
+  }
+  box.style.clipPath = at.cut > 0 ? `inset(${String(at.cut)}px 0 0 0)` : 'none'
+}
+
+/** Opens the frame for `game`, out of sight until it gets its place. */
+export function roomFrame(parts: FrameParts, game: string, heard: FrameHeard): ViewFrame {
+  const { document } = parts
+  const box = document.createElement('div')
+  box.id = 'irv-room'
+  box.style.visibility = 'hidden'
+  const words = placeWords(document, heard.gaveUp)
+  const frame =
+    parts.page === undefined ? undefined : pageFrame(parts, parts.page, { game, words, heard })
+  if (frame === undefined) words.say(NO_PAGE)
+  else box.append(frame.element)
+  box.append(words.panel)
+  document.body.append(box)
+  let last: string | undefined
+  return {
+    place: (at) => {
+      const next = JSON.stringify(at)
+      if (next === last) return
+      last = next
+      place(box, at)
+    },
+    say: (word) => frame?.link.say(word),
+    focused: () => document.activeElement === frame?.element,
+    focus: () => {
+      if (frame?.answered() !== true) return
+      frame.element.focus()
+      frame.link.say('focus')
+    },
+    blur: () => frame?.element.blur(),
+    line: (on) => {
+      box.classList.toggle('irv-keys', on)
+    },
+    remove: () => {
+      frame?.link.end()
+      box.remove()
+    },
+  }
+}

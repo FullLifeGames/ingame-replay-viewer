@@ -1,0 +1,139 @@
+// Showdown's page by hand for the specs of the room's view (room-view.ts): the rooms in sight, the
+// focus, the browser's frames and what the player sees of the button and our frame.
+
+import type { ToPage } from '../live/room-port'
+import { portStore } from './port-store'
+import type { Box } from './room-place'
+import { startRoomView } from './room-view'
+import type { Battle, FrameHeard, FramePlace, RoomSight, ViewButton, ViewFrame } from './room-view'
+import { OTHER, ROOM } from './testing'
+
+export const SCENE: Box = { left: 0, top: 56, width: 640, height: 360 }
+export const COLUMN: Box = { ...SCENE, height: 844 }
+
+export const battle = (turn = 0, more: Partial<Battle> = {}): Battle => ({
+  room: ROOM,
+  turn,
+  ended: false,
+  ...more,
+})
+
+/** One frame that the view opened, as the player sees it. */
+interface Shown {
+  readonly game: string
+  readonly heard: FrameHeard
+  readonly words: ToPage[]
+  place: FramePlace | undefined
+  line: boolean
+  gone: boolean
+}
+
+/** What the view does to the page, as a spec reads it. */
+interface PageState {
+  button: ViewButton | undefined
+  /** Who has the focus: `game`, a room by its name, or anything else. */
+  focus: string
+  /** Showdown's own sound is off. */
+  quiet: boolean
+  now: number
+}
+
+/** The frame's calls, kept in `shown`. */
+const fakeFrame = (shown: Shown, page: PageState): ViewFrame => ({
+  place: (place) => {
+    shown.place = place
+  },
+  say: (word) => shown.words.push(word),
+  focused: () => page.focus === 'game',
+  focus: () => {
+    page.focus = 'game'
+  },
+  blur: () => {
+    page.focus = 'nothing'
+  },
+  line: (on) => {
+    shown.line = on
+  },
+  remove: () => {
+    shown.gone = true
+  },
+})
+
+const fakeSound = (page: PageState) => ({
+  hush: () => {
+    page.quiet = true
+  },
+  restore: () => {
+    page.quiet = false
+  },
+})
+
+/** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
+export function tab(first?: Battle) {
+  const store = portStore('showdown')
+  const rooms = new Set([ROOM, OTHER])
+  const sights = new Map<string, RoomSight>()
+  const frames: Shown[] = []
+  const page: PageState = { button: undefined, focus: 'nothing', quiet: false, now: 0 }
+  let looks: (() => void)[] = []
+  let tell: (battle: Battle | undefined) => void = () => undefined
+  const onFollowed = (listener: typeof tell) => {
+    tell = listener
+  }
+  startRoomView({
+    half: { store, followed: () => first, onFollowed },
+    sight: (room) => {
+      const sight = sights.get(room)
+      return sight && { ...sight, focused: page.focus === room }
+    },
+    size: () => ({ width: 1600, height: 900 }),
+    holds: (room) => rooms.has(room),
+    button: (button) => {
+      page.button = button
+    },
+    frame: (game, heard) => {
+      const shown: Shown = { game, heard, words: [], place: undefined, line: false, gone: false }
+      frames.push(shown)
+      return fakeFrame(shown, page)
+    },
+    sound: fakeSound(page),
+    nextLook: (look) => looks.push(look),
+    now: () => page.now,
+  })
+  /** The browser's next frame. */
+  const look = () => {
+    const due = looks
+    looks = []
+    for (const each of due) each()
+  }
+  const see = (room: string | undefined, more: Partial<RoomSight> = {}) => {
+    sights.clear()
+    if (room !== undefined) {
+      sights.set(room, { scene: SCENE, room: COLUMN, focused: false, ...more })
+    }
+    look()
+  }
+  const follow = (next: Battle | undefined) => {
+    tell(next)
+    look()
+  }
+  const press = () => {
+    if (page.button === undefined) throw new Error('no button shows')
+    page.button.press()
+  }
+  return { store, rooms, frames, page, look, see, follow, press, waiting: () => looks.length }
+}
+
+export type Tab = ReturnType<typeof tab>
+
+/** A tab in its battle at Team Preview, the button pressed and the page there. */
+export function playing(): Tab & { frame: Shown } {
+  const showdown = tab()
+  showdown.follow(battle())
+  showdown.see(ROOM)
+  showdown.press()
+  const [frame] = showdown.frames
+  if (frame === undefined) throw new Error('no frame came')
+  frame.heard.answered()
+  return { ...showdown, frame }
+}

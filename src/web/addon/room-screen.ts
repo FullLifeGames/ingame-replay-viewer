@@ -1,0 +1,60 @@
+// The browser's side of the room's view (#247): Showdown's page as room-view.ts sees it, and our two
+// elements on its body, the button and the frame.
+
+import { clientOf, hasRoom } from './client'
+import type { ShowdownWindow } from './client'
+import { ROOM_CSS } from './room-css'
+import { roomFrame } from './room-frame'
+import type { RoomHalf } from './room-half'
+import { roomPage } from './room-pages'
+import { showdownSound } from './room-sound'
+import type { ViewButton, ViewParts } from './room-view'
+import { sightOf } from './room-watch'
+
+/** The one button, put on the body when it first shows. It takes the focus at its press, in the
+ * browsers too that give a pressed button none, so the chat no longer holds it. */
+function viewButton(document: Document): (button: ViewButton | undefined) => void {
+  const element = document.createElement('button')
+  element.id = 'irv-play'
+  element.type = 'button'
+  let shown: ViewButton | undefined
+  element.addEventListener('click', () => {
+    element.focus()
+    shown?.press()
+  })
+  return (button) => {
+    shown = button
+    element.style.visibility = button === undefined ? 'hidden' : 'visible'
+    if (button === undefined) return
+    if (element.textContent !== button.text) element.textContent = button.text
+    element.style.left = `${String(button.left)}px`
+    element.style.top = `${String(button.top)}px`
+    if (!element.isConnected) document.body.append(element)
+  }
+}
+
+/** The window of Showdown's page, with the DOM's types and the client's names. */
+export type ShowdownPage = Window &
+  ShowdownWindow & { readonly BattleSound?: unknown; readonly Dex?: unknown }
+
+/** Showdown's page `win` for the view; `pages` are our live page's addresses. */
+export function roomScreen(win: ShowdownPage, half: RoomHalf, pages: readonly string[]): ViewParts {
+  const { document } = win
+  const style = document.createElement('style')
+  style.textContent = ROOM_CSS
+  document.head.append(style)
+  const page = roomPage(pages, win.location.protocol)
+  return {
+    half,
+    sight: (room) => sightOf(document, room),
+    size: () => ({ width: win.innerWidth, height: win.innerHeight }),
+    holds: (room) => hasRoom(clientOf(win), room),
+    button: viewButton(document),
+    frame: (game, heard) => roomFrame({ document, page, store: half.store }, game, heard),
+    sound: showdownSound(win),
+    nextLook: (look) => {
+      win.requestAnimationFrame(look)
+    },
+    now: () => win.performance.now(),
+  }
+}

@@ -70,6 +70,10 @@ export function fitScreens(area: Size, { count, width, height }: Screens): Fit {
 const unseen = ({ left, top, width, height }: Box): boolean =>
   width <= 0 || height <= 0 || left + width <= 0 || top + height <= 0
 
+/** How much of the frame, from its top, lies above the room: a room of the new client scrolls in
+ * itself, and the scene goes under the client's bar. */
+export const cutAbove = (frame: Box, room: Box): number => Math.max(0, room.top - frame.top)
+
 /** The frame's rectangle and the layout of the screens in it, or none where the frame hides. */
 export function placeRoom(
   view: RoomView,

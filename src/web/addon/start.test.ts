@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { RELAY_KEYS, RELAY_VERSION } from '../../live/relay'
+import type { RoomHalf } from './room-half'
 import { startAddon } from './start'
 import { FakeClock, fakeClient, FakeWindow, sharedLocks, sharedStore } from './testing'
 
@@ -12,10 +13,12 @@ function started(win: FakeWindow) {
   const own = fake.client.receive
   win.app = fake.client
   shared.values.set(RELAY_KEYS.wanted, { version: RELAY_VERSION, at: clock.now() })
-  startAddon(win, shared.tab(), { showdown: clock, page: clock.now })
+  const rooms: RoomHalf[] = []
+  const room = (half: RoomHalf) => rooms.push(half)
+  startAddon(win, shared.tab(), { showdown: clock, page: clock.now, room })
   /** Whether the Showdown half put its wrapper on the client's `receive`. */
   const hooked = () => fake.client.receive !== own
-  return { hooked }
+  return { hooked, rooms }
 }
 
 /**
@@ -82,10 +85,22 @@ describe('the add-on’s start', () => {
     const locks = sharedLocks()
     showdown.navigator = { locks: locks.tab() }
     page.navigator = { locks: locks.tab() }
-    started(page)
-    started(showdown)
+    expect(started(page).rooms).toHaveLength(0)
+    expect(started(showdown).rooms).toHaveLength(1)
     return Promise.resolve().then(() => {
       expect(new Set(locks.held()).size).toBe(2)
+    })
+  })
+
+  // Scene: an add-on without our page's address could open no frame.
+  it('starts one half alone where the room has no view', () => {
+    const win = new FakeWindow()
+    const locks = sharedLocks()
+    win.navigator = { locks: locks.tab() }
+    const clock = new FakeClock()
+    startAddon(win, sharedStore().tab(), { showdown: clock, page: clock.now })
+    return Promise.resolve().then(() => {
+      expect(locks.held()).toHaveLength(1)
     })
   })
 
