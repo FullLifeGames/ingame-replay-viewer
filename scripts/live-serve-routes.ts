@@ -4,7 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 
-import { ADDON_SCRIPT, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
+import { ADDON_SCRIPT, EMERALD_LIVE_PATH, LIVE_PAGE_PATH } from '../src/web/practice/live-names.ts'
 import type { LiveRoutes } from './gen5-built.ts'
 import { decodedPath, inFolder, ISOLATION, sendFile } from './gen5-files.ts'
 import { GEN5_PATHS } from './gen5-paths.ts'
@@ -54,10 +54,12 @@ function addressOf(origin: string, options: LiveRoutesOptions): AddonAddress {
   }
 }
 
-/** The line before the bundle that names our live page at each address, for its frame in Showdown's
- * battle room (`livePages` in src/web/addon/gm.ts). */
-function pagesLine(addresses: readonly AddonAddress[]): string {
-  const pages = addresses.map(({ pageOrigin }) => `${pageOrigin}${LIVE_PREFIX}`)
+/** The line before the bundle that names our live pages at each address, for their frame in
+ * Showdown's battle room (`livePages` in src/web/addon/gm.ts): the Gen 5 page, and Emerald's when
+ * the server serves it. */
+function pagesLine(addresses: readonly AddonAddress[], emerald: boolean): string {
+  const paths = emerald ? [LIVE_PREFIX, EMERALD_LIVE_PATH] : [LIVE_PREFIX]
+  const pages = addresses.flatMap(({ pageOrigin }) => paths.map((path) => `${pageOrigin}${path}`))
   return `const irvPages = ${JSON.stringify([...new Set(pages)])};\n`
 }
 
@@ -84,7 +86,9 @@ function sendAddon(req: IncomingMessage, res: ServerResponse, options: LiveRoute
     'Content-Type': 'text/javascript; charset=utf-8',
     'Cache-Control': 'no-store',
   })
-  res.end(`${header}${pagesLine([own, ...also])}${options.addonCode}`)
+  res.end(
+    `${header}${pagesLine([own, ...also], options.emerald !== undefined)}${options.addonCode}`,
+  )
 }
 
 /** The file for a path under LIVE_PREFIX: the Gen 5 page, the bare page, or one of its assets. */

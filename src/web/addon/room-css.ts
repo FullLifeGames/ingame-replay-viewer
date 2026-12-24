@@ -8,6 +8,12 @@ export const ROOM_CSS = `
   background: #2f6fd6; border: 1px solid #1d4d9b; border-radius: 6px;
 }
 #irv-play:hover { background: #2660be; }
+/* The sentence in the button's place wraps between the turn number and the foe's HP bar, which
+   leaves it 120 px of the scene (room-place.ts). */
+#irv-play:disabled {
+  width: 120px; white-space: normal; text-align: left; cursor: default; background: #4a525c;
+  border-color: #2c3238;
+}
 #irv-play:focus-visible, #irv-room button:focus-visible { outline: 3px solid #ffd34d; }
 #irv-room {
   position: fixed; z-index: 15; box-sizing: border-box; overflow: hidden;

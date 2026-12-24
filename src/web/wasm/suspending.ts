@@ -7,6 +7,9 @@
 export const FRAME_IMPORT = 'IrvWasm_HandOverFrame'
 const MAIN_EXPORT = 'AgbMain'
 
+/** The first versions of Firefox and Chrome that can, for the sentences that send a player there. */
+export const FIRST_SUSPENDING = { firefox: 'Firefox 153', chrome: 'Chrome 137' } as const
+
 interface SuspendingApi {
   readonly Suspending: new (wait: (pixels: number) => Promise<void>) => WebAssembly.ImportValue
   readonly promising: (main: WebAssembly.ExportValue) => () => Promise<void>

@@ -5,7 +5,9 @@
 //
 // The button and the frame belong to the followed battle's room alone. "Play in Black 2" shows up to
 // turn 1, where Black 2 joins; a tab that joined late or as a guest does not know the turn yet, and
-// then the page's own sentence answers the press. The frame outlasts its battle's end and goes with
+// then the page's own sentence answers the press. "Play in Emerald" also asks for a page of Emerald
+// that the server names, and in a browser that cannot run it a sentence stands in its place, which
+// cannot be pressed. The frame outlasts its battle's end and goes with
 // its room, with the press in a second battle, or at "Close the game" in the page, which knows when
 // the game is over. A frame whose page has not joined also goes once the tab follows another battle,
 // since its join would take that one. Out of sight it only hides, and the game runs on.
@@ -21,7 +23,7 @@ import { RELAY_KEYS } from '../../live/relay'
 import { ROOM_BAR, type ToPage } from '../live/room-port'
 import { addonOf } from './page'
 import type { RoomHalf } from './room-half'
-import { roomGame } from './room-game'
+import { needsLine, roomGame } from './room-game'
 import type { RoomGame } from './room-game'
 import { buttonPlace, cutAbove, placeRoom } from './room-place'
 import type { Box, Size } from './room-place'
@@ -52,7 +54,8 @@ export interface ViewButton {
   readonly top: number
   /** How much it shrinks with the scene. */
   readonly scale: number
-  press(): void
+  /** None where the text is a sentence that cannot be pressed. */
+  readonly press?: () => void
 }
 
 /** What a frame tells. */
@@ -89,7 +92,11 @@ export interface ViewParts {
   holds(room: string): boolean
   /** Shows the button, or none. */
   button(button: ViewButton | undefined): void
-  frame(game: string, heard: FrameHeard): ViewFrame
+  /** The browser can suspend a WebAssembly call, which the frame of some games needs. */
+  readonly suspends: boolean
+  /** Whether the add-on knows an address of `game`'s page. */
+  serves(game: RoomGame): boolean
+  frame(game: RoomGame, heard: FrameHeard): ViewFrame
   readonly sound: ShowdownSound
   /** Calls `look` at the next animation frame. */
   nextLook(look: () => void): void
@@ -121,12 +128,13 @@ interface View {
   looking: boolean
 }
 
-/** The game the followed battle can start in now: up to turn 1, and with no frame of its own. */
-function offered({ battle, held }: View): { room: string; game: RoomGame } | undefined {
+/** The game the followed battle can start in now: up to turn 1, with no frame of its own, and with
+ * a page that the server names. */
+function offered({ parts, battle, held }: View): { room: string; game: RoomGame } | undefined {
   if (battle === undefined || battle.ended || battle.turn > 1) return undefined
   const { room } = battle
   const game = held?.room === room ? undefined : roomGame(room)
-  return game && { room, game }
+  return game && parts.serves(game) ? { room, game } : undefined
 }
 
 /** The place of the frame of `game` over a room in sight; none where nothing of it would show. */
@@ -210,6 +218,20 @@ function offerScene(view: View, offer: ReturnType<typeof offered>): Box | undefi
   return sight && placeOf(view, sight, offer.game, false) && sight.scene
 }
 
+/** The button that starts `offer` over `scene`, or the sentence in its place. */
+function startButton(
+  view: View,
+  { room, game }: NonNullable<ReturnType<typeof offered>>,
+  scene: Box,
+): ViewButton {
+  const place = buttonPlace(scene)
+  if (game.needsSuspension && !view.parts.suspends) return { text: needsLine(game.name), ...place }
+  const press = () => {
+    begin(view, room, game)
+  }
+  return { text: `Play in ${game.name}`, ...place, press }
+}
+
 /** One look at the page: the frame and the button, each where it belongs now. */
 function look(view: View): void {
   if (view.held !== undefined && isClosed(view, view.held)) drop(view, view.held)
@@ -218,10 +240,7 @@ function look(view: View): void {
   const offer = offered(view)
   const start = offerScene(view, offer)
   if (offer !== undefined && start !== undefined) {
-    const press = () => {
-      begin(view, offer.room, offer.game)
-    }
-    parts.button({ text: `Play in ${offer.game.name}`, ...buttonPlace(start), press })
+    parts.button(startButton(view, offer, start))
   } else if (held !== undefined && back !== undefined) {
     const press = () => {
       held.off = false
@@ -235,7 +254,7 @@ function look(view: View): void {
 /** The player's press in `room`: the frame opens there, in place of one in another room. */
 function begin(view: View, room: string, game: RoomGame): void {
   if (view.held !== undefined) drop(view, view.held)
-  const frame = view.parts.frame(game.name, {
+  const frame = view.parts.frame(game, {
     answered: () => {
       if (!held.shown) frame.say('hidden')
       else if (held.keys) frame.focus()

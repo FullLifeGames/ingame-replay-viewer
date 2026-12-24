@@ -41,6 +41,12 @@ A pick that cannot go through prints its reason in the game's text box and opens
 
 If the player picks in the Showdown tab first, the game's menu stays open until Showdown closes the request or sends a new one. The status line says "You picked in your Showdown tab. A pick here replaces it." The add-on notices that the client sent a pick for this battle, never which (ADR 0011), and the line goes with Cancel on Showdown (`docs/gen5-backend.md`, "A pick among Showdown's own buttons"). The lines of a played turn close it. Timer, chat and join lines leave the menu open. While the other player has not chosen, a pick in the open menu replaces the one made in the Showdown tab, as in Black 2 (`docs/gen5-backend.md`). When the menu closes, the page sends nothing for it, and a status line that asked for something in it goes back to "Emerald plays your battle." A pick in the game that comes too late says "Your Showdown tab chose first.", and Emerald opens no menu until Showdown asks again. An open move description closes with it, so the next move menu takes its first A as a pick.
 
+## "Play in Emerald" in the battle room
+
+In Showdown's battle room the add-on offers "Play in Emerald" over the scene, up to turn 1 of a Gen 9 singles battle with Team Preview. Doubles, triples, multi battles, free-for-alls and formats without Team Preview, such as random battles, get no button. Neither does a player whose add-on came from a page server that serves no Emerald page; the add-on has to be installed again from one that does.
+
+The game needs a browser that can suspend a WebAssembly module: Firefox 153 or Chrome 137, or a later version. In an older browser a sentence with those versions stands in the button's place and cannot be pressed.
+
 ## What works
 
 Gen 9 singles with Team Preview:
