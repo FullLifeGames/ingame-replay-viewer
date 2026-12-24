@@ -27,6 +27,7 @@ export const PICK_REPLAY = 'Pick a replay first, then press Start.'
 // The source's types and errors stay part of this module's face (flip.ts, visitor.ts and more).
 export {
   ExampleLoadError,
+  FileReadError,
   failed,
   FileSizeError,
   LARGEST_FILE,

@@ -9,7 +9,13 @@ import { fillLine } from '../fill-line.ts'
 import { replayLabel } from '../label.ts'
 import { messageOf } from '../message.ts'
 import { FILE_WORDS, fileTooLargeValues, linkFailureLine, LINK_WORDS } from '../replay-lines.ts'
-import { FileSizeError, fileSource, linkSource, SessionError } from '../replay-source.ts'
+import {
+  FileReadError,
+  FileSizeError,
+  fileSource,
+  linkSource,
+  SessionError,
+} from '../replay-source.ts'
 import type { Sourced } from '../replay-source.ts'
 import { ReplayError } from '../../script/replay.ts'
 import { replayOfJson } from './replay-load.ts'
@@ -68,6 +74,7 @@ function failureLine(error: unknown, { name, unreadable }: Asked): string {
   const cause = error instanceof SessionError ? error.cause : error
   if (cause instanceof NotAReplayError) return NOT_A_REPLAY
   if (cause instanceof ReplayError) return unreadable
+  if (cause instanceof FileReadError) return FILE_WORDS.fileUnread
   if (cause instanceof FileSizeError) {
     return fillLine(FILE_WORDS.fileTooLarge, fileTooLargeValues(cause))
   }

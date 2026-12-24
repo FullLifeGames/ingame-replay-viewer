@@ -7,7 +7,7 @@ import { fetchJson } from '../fetch.ts'
 import { nearChoice } from './near-choice.ts'
 import { ownReplay } from './own-replay.ts'
 import { guardPick } from './pick-guard.ts'
-import { guardGame, wireDrop } from './replay-drop.ts'
+import { guardGame, wireDrop } from '../replay-drop.ts'
 import { type PickDeps, replayPick, type ReplayPick } from './replay-pick.ts'
 import { GEN5_REPLAYS, replayOptions } from './replays.ts'
 
@@ -39,15 +39,17 @@ function elements() {
 
 type Elements = ReturnType<typeof elements>
 
-/** Turns the controls off while a start runs, with the line that says why. */
+/** The one place that closes and opens the choice of a replay: the picker, the link form and the
+ * file field, whose drop box rests with it, with the line that says why. The button's own state is
+ * the pick's (replay-pick.ts). */
 function disable({ picker, input, load, file, note }: Elements, off: boolean): void {
   if (note) note.hidden = !off
   for (const control of [picker, input, load, file]) {
-    if (off) control?.setAttribute('aria-describedby', 'held-note')
-    else control?.removeAttribute('aria-describedby')
+    if (!control) continue
+    control.disabled = off
+    if (off) control.setAttribute('aria-describedby', 'held-note')
+    else control.removeAttribute('aria-describedby')
   }
-  // The button's own state is the pick's (replay-pick.ts).
-  for (const control of [picker, input, load, file]) if (control) control.disabled = off
 }
 
 /** Marks the replay shown as the one before while a link, a file or a build is on its way. */

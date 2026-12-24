@@ -4,7 +4,7 @@
 // saved replay holds.
 import { HEADER_SIZE } from '../../gen5/nds-header.ts'
 import { readSavedFile } from '../../script/saved-replay.ts'
-import { LARGEST_FILE, type SavedFile } from '../replay-source.ts'
+import { LARGEST_FILE, readPicked, type SavedFile } from '../replay-source.ts'
 
 export const NOT_A_REPLAY =
   'This file holds no replay. If it is your Black 2 (USA) dump, pick it in the dump field.'
@@ -23,7 +23,8 @@ export class NotAReplayError extends Error {
 }
 
 export async function isBinary(file: PickedFile): Promise<boolean> {
-  return new Uint8Array(await file.slice(0, HEADER_SIZE).arrayBuffer()).includes(0)
+  const front = await readPicked(() => file.slice(0, HEADER_SIZE).arrayBuffer())
+  return new Uint8Array(front).includes(0)
 }
 
 /** What the dump field says about a file that is no Black 2 dump: `reason`, the header check's

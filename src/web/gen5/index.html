@@ -43,6 +43,16 @@
         border: 1px dashed #888;
         padding: 0.5rem 0.75rem;
       }
+      /* A file hangs over the box, and the box takes it (#242). */
+      #replay-drop.file-over {
+        border-style: solid;
+        border-color: Highlight;
+        background: color-mix(in srgb, Highlight 15%, transparent);
+      }
+      /* While the box rests, it offers nothing. */
+      #replay-drop:has(input:disabled) span {
+        visibility: hidden;
+      }
       /* A dragged file meets what lies behind a field that is off, which keeps it off the page. */
       input[type='file']:disabled {
         pointer-events: none;
