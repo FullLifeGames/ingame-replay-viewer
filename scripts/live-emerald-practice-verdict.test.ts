@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   pickFaults,
-  SilentSounds,
   verdictLine,
   runFaults,
   type RunTraffic,
@@ -74,43 +73,6 @@ describe('what left the machine (#194)', () => {
     expect(strayRequests(seen, origins)).toEqual([])
     const off = ['http://127.0.0.1:5190/x', 'wss://sim.example/showdown']
     expect(strayRequests([...seen, ...off, ...off], origins)).toEqual(off)
-  })
-})
-
-// Scene: the checkout of Showdown's client holds no sounds, so its first one answers 404, and the
-// client leaves the failed play as a page error.
-describe('the sound that Showdown’s client has no file for (#194, #230)', () => {
-  const SOUND = 'http://127.0.0.1:5192/audio/notification.wav'
-  const NO_SOUND = 'Failed to load because no supported source was found.'
-  const error = { tab: 'showdown', showdown: true, message: NO_SOUND }
-  const missed = (tab: string, url = SOUND) => {
-    const sounds = new SilentSounds<string>()
-    sounds.answered404(tab, url)
-    return sounds
-  }
-
-  it('is no fault in the Showdown tab, once for each sound that answered 404', () => {
-    const sounds = missed('showdown')
-    expect(sounds.excuses(error)).toBe(true)
-    expect(sounds.excuses(error)).toBe(false)
-    sounds.answered404('showdown', SOUND)
-    expect(sounds.excuses(error)).toBe(true)
-  })
-
-  it('stays a fault for a 404 of another tab', () => {
-    expect(missed('emerald').excuses(error)).toBe(false)
-  })
-
-  it.each([[{ showdown: false }], [{ message: 'x is undefined' }], [{ tab: undefined }]])(
-    'stays a fault with %j',
-    (change) => {
-      expect(missed('showdown').excuses({ ...error, ...change })).toBe(false)
-    },
-  )
-
-  it('stays a fault after a 404 that is no sound', () => {
-    const sprite = 'http://127.0.0.1:5192/sprites/ani/x.gif'
-    expect(missed('showdown', sprite).excuses(error)).toBe(false)
   })
 })
 

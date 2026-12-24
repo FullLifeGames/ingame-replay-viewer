@@ -5,6 +5,7 @@ import { type Browser, expect, type Page } from '@playwright/test'
 
 import { battleRoom, clientFlow } from '../scripts/gen5-live-practice-client.ts'
 import { type RealClient, socketOf } from '../scripts/gen5-live-practice-driver.ts'
+import { watchPageErrors } from '../scripts/live-silent-sounds.ts'
 import type { PackedTeam } from '../scripts/live-teams.ts'
 import { PAGE, PORTS, type RoomStack } from './live-room-showdown.ts'
 import { openTabs, type Tabs } from './live-tabs.ts'
@@ -26,9 +27,12 @@ export async function onePc({ script }: RoomStack, browser: Browser, client: Rea
   const cookies = clientFlow(client).cookies.map((cookie) => ({ ...cookie, url: YOU }))
   await tabs.context.addCookies(cookies)
   const errors: string[] = []
-  tabs.context.on('page', (page) => {
-    page.on('pageerror', (error) => errors.push(error.message))
-  })
+  const clients = [`${YOU}/`, `${FRIEND}/`]
+  watchPageErrors(
+    tabs.context,
+    (url) => clients.some((each) => url.startsWith(each)),
+    (message) => errors.push(message),
+  )
   return { tabs, errors }
 }
 
