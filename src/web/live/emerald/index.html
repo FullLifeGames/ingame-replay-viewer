@@ -102,7 +102,10 @@
         <summary>Details</summary>
         <p id="status-detail"></p>
       </details>
-      <canvas id="screen" width="240" height="160"></canvas>
+      <!-- The battle room takes the picture and the list out of the page (emerald-room.ts). -->
+      <div id="stage">
+        <canvas id="screen" width="240" height="160"></canvas>
+      </div>
       <h2>Keys</h2>
       <table id="keys">
         <thead>
@@ -114,14 +117,16 @@
         </thead>
         <tbody id="keys-body"></tbody>
       </table>
-      <h2 id="not-shown">Not shown in the game (0)</h2>
-      <ul id="not-shown-counts"></ul>
-      <ul id="not-shown-rows"></ul>
-      <details id="not-shown-apart" hidden>
-        <summary id="not-shown-apart-summary"></summary>
-        <ul id="not-shown-apart-counts"></ul>
-        <ul id="not-shown-apart-rows"></ul>
-      </details>
+      <section id="beside">
+        <h2 id="not-shown">Not shown in the game (0)</h2>
+        <ul id="not-shown-counts"></ul>
+        <ul id="not-shown-rows"></ul>
+        <details id="not-shown-apart" hidden>
+          <summary id="not-shown-apart-summary"></summary>
+          <ul id="not-shown-apart-counts"></ul>
+          <ul id="not-shown-apart-rows"></ul>
+        </details>
+      </section>
     </div>
     <script type="module" src="/live/main.ts"></script>
   </body>

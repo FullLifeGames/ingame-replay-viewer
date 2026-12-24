@@ -1,7 +1,6 @@
-// The game file this browser keeps for a game (#247), one per game, in IndexedDB. Black 2's page in
-// Showdown's battle room uses it (live/room-kept.ts), and no other page. Emerald's room can take it
-// later, so it knows no game: the caller names the game and checks the file as it checks a picked
-// one. A file that fails the check is deleted.
+// The game file this browser keeps for a game (#247, #248), one per game, in IndexedDB. Each game's
+// page in Showdown's battle room uses it (live/room-kept.ts), and no other page. It knows no game:
+// the caller names the game and checks the file. A file that fails the check is deleted.
 //
 // The store sits behind `FileBox`, so the specs run without a browser. A browser may refuse storage
 // to a frame of another site or in a private window: the open rejects then, and the caller asks for
