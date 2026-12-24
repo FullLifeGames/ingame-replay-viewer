@@ -4,6 +4,7 @@
 import type { ToPage } from '../live/room-port'
 import { portStore } from './port-store'
 import type { Box } from './room-place'
+import type { RoomHalf } from './room-half'
 import { startRoomView } from './room-view'
 import type { Battle, FrameHeard, FramePlace, RoomSight, ViewButton, ViewFrame } from './room-view'
 import { OTHER, ROOM } from './testing'
@@ -69,8 +70,8 @@ const fakeSound = (page: PageState) => ({
 })
 
 /** Showdown's page with the view on it: the rooms in sight, the focus and the frames by hand. */
-export function tab(first?: Battle) {
-  const store = portStore('showdown')
+export function tab(first?: Battle, half?: RoomHalf) {
+  const store = half?.store ?? portStore('showdown')
   const rooms = new Set([ROOM, OTHER])
   const sights = new Map<string, RoomSight>()
   const frames: Shown[] = []
@@ -81,7 +82,7 @@ export function tab(first?: Battle) {
     tell = listener
   }
   startRoomView({
-    half: { store, followed: () => first, onFollowed },
+    half: half ?? { store, followed: () => first, onFollowed },
     sight: (room) => {
       const sight = sights.get(room)
       return sight && { ...sight, focused: page.focus === room }

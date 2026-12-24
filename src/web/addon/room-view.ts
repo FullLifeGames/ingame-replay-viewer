@@ -7,7 +7,8 @@
 // turn 1, where Black 2 joins; a tab that joined late or as a guest does not know the turn yet, and
 // then the page's own sentence answers the press. The frame outlasts its battle's end and goes with
 // its room, with the press in a second battle, or at "Close the game" in the page, which knows when
-// the game is over. Out of sight it only hides, and the game runs on.
+// the game is over. A frame whose page has not joined also goes once the tab follows another battle,
+// since its join would take that one. Out of sight it only hides, and the game runs on.
 //
 // Who has the focus gets the keys. The game takes it at a press of the button, and again when the
 // room comes back into sight if it had it when the player left. Nothing of the battle goes to the
@@ -16,6 +17,7 @@
 // This module decides; what it sees and does goes through `ViewParts` (room-screen.ts).
 
 import type { Followed as Battle } from '../../live/follow'
+import { RELAY_KEYS } from '../../live/relay'
 import { ROOM_BAR, type ToPage } from '../live/room-port'
 import { addonOf } from './page'
 import type { RoomHalf } from './room-half'
@@ -108,6 +110,8 @@ interface Held {
   keys: boolean
   /** Since when the client has no such room. */
   goneAt: number | undefined
+  /** The page pressed "Join my battle". It takes the press back at the battle's end. */
+  joined: boolean
 }
 
 interface View {
@@ -254,6 +258,7 @@ function begin(view: View, room: string, game: RoomGame): void {
     shown: false,
     keys: true,
     goneAt: undefined,
+    joined: false,
   }
   view.held = held
   look(view)
@@ -274,8 +279,16 @@ function keepLooking(view: View): void {
 /** Starts the room's view on Showdown's page. */
 export function startRoomView(parts: ViewParts): void {
   const view: View = { parts, battle: parts.half.followed(), held: undefined, looking: false }
+  parts.half.store.listen(RELAY_KEYS.wanted, (value) => {
+    if (value !== undefined && view.held !== undefined) view.held.joined = true
+  })
   parts.half.onFollowed((battle) => {
     view.battle = battle
+    // At once, not at the next look: the page's join may be on its way.
+    const { held } = view
+    if (held?.joined === false && battle !== undefined && battle.room !== held.room) {
+      drop(view, held)
+    }
     keepLooking(view)
   })
   keepLooking(view)

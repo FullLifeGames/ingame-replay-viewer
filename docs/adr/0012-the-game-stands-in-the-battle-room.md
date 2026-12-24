@@ -22,7 +22,7 @@ The add-on calls one more function of Showdown's client: it turns the client's o
 - A reload of the Showdown tab ends the game, since Black 2 joins a battle at turn 1 alone. The battle goes on in Showdown's view.
 - The button shows up to turn 1. A tab that joined late or as a guest does not know the turn, so it shows the button, and our page says why it cannot play.
 - The frame keeps the player's game file in the browser (IndexedDB), so a battle after the first starts at the press. The file stays on the player's device, as ADR 0002 has it. The browser keeps it per site around the frame, so each address of Showdown asks once, and "Forget the game file" deletes it. The live page in a tab of its own and the replay pages keep nothing.
-- The frame belongs to one room. It hides in any other room while the game runs on, and it goes when that room closes or the player presses the button in another battle.
+- The frame belongs to one room. It hides in any other room while the game runs on, and it goes when that room closes or the player presses the button in another battle. A frame whose page has not joined also goes once the tab follows another battle, since its join would take that one.
 - The page server writes the live page's addresses into the add-on, so the player installs the add-on from the server whose page it frames.
 - Showdown has to allow frames in its page, which its client's source does today.
 - The change check watches the names of the room, the scene, the list of rooms and the sound.

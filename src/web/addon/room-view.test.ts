@@ -242,7 +242,9 @@ describe('the end of the frame', () => {
   })
 
   it('does not come with the battle’s end while the room stays open', () => {
-    const { frame, follow, see } = playing()
+    const showdown = playing()
+    joined(showdown)
+    const { frame, follow, see } = showdown
     follow(battle(9, { ended: true }))
     expect(frame.place).toBeDefined()
     follow(undefined)
