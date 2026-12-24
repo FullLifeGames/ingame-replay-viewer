@@ -36,8 +36,11 @@ html.in-room #room-bar a {
   color: inherit;
 }
 /* One line shows at a time: the Showdown tab's first, then the stop or the sent pick, then the
- * game's. The longest take three rows at the width of Showdown's scene. */
+ * game's. The longest take three rows at the width of Showdown's scene. A font's letters may reach
+ * a little under their row: the padding keeps them whole, and three rows with it fill the bar. */
 #room-lines {
+  box-sizing: border-box;
+  padding: 1px 0;
   flex: 1;
   min-width: 0;
   max-height: 100%;

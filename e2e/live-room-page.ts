@@ -283,3 +283,49 @@ export const cutOff = ({ game }: RoomPage, selector: string) =>
     }
     return scrollHeight - clientHeight
   })
+
+/** The parts of the DOM that `rowsOf` reads; the e2e compiles without its types. */
+interface TextScope {
+  document: {
+    createRange(): { selectNodeContents(node: unknown): void; getClientRects(): Iterable<Rect> }
+    createElement(tag: 'canvas'): { getContext(type: '2d'): Pen }
+  }
+  getComputedStyle(element: unknown): { font: string }
+}
+interface Rect {
+  readonly top: number
+  readonly bottom: number
+}
+interface Pen {
+  font: string
+  measureText(
+    text: string,
+  ): Record<`${'font' | 'actual'}BoundingBox${'Ascent' | 'Descent'}`, number>
+}
+
+/** What the player sees of the line in `selector`: its rows, and how far its letters reach over the
+ * edge of the bar's lines, where they would be cut. The glyphs' own box may stand over its row. */
+export const rowsOf = ({ game }: RoomPage, selector: string) =>
+  game.locator(selector).evaluate((element) => {
+    const scope = globalThis as unknown as TextScope
+    const { document } = scope
+    const line = element as unknown as {
+      textContent: string
+      closest(selector: string): { getBoundingClientRect(): Rect }
+    }
+    const range = document.createRange()
+    range.selectNodeContents(line)
+    const rows = [...range.getClientRects()]
+    const pen = document.createElement('canvas').getContext('2d')
+    pen.font = scope.getComputedStyle(line).font
+    const ink = pen.measureText(line.textContent)
+    const edge = line.closest('#room-lines').getBoundingClientRect()
+    const bar = line.closest('#room-bar').getBoundingClientRect()
+    const baseline = (row: Rect | undefined) => (row?.top ?? 0) + ink.fontBoundingBoxAscent
+    return {
+      rows: new Set(rows.map(({ top }) => Math.round(top))).size,
+      above: edge.top - (baseline(rows[0]) - ink.actualBoundingBoxAscent),
+      below: baseline(rows.at(-1)) + ink.actualBoundingBoxDescent - edge.bottom,
+      inBar: edge.top >= bar.top && edge.bottom <= bar.bottom,
+    }
+  })

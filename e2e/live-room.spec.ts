@@ -27,6 +27,7 @@ import {
   placeFrame,
   PLAIN_HOST,
   type RoomPage,
+  rowsOf,
   say,
   startShowdownPage,
   values,
@@ -143,7 +144,12 @@ test("holds each of the live lines whole in the bar, the Showdown tab's first", 
     await write('#link', line)
     await expect(link).toBeVisible()
     await expect(game.locator('#above-game p')).toBeHidden()
-    expect(await cutOff(room, '#room-lines'), line).toBeLessThanOrEqual(0)
+    const seen = await rowsOf(room, '#link')
+    expect(seen.rows, line).toBeGreaterThan(0)
+    expect(seen.rows, line).toBeLessThanOrEqual(3)
+    expect(seen.above, line).toBeLessThanOrEqual(0)
+    expect(seen.below, line).toBeLessThanOrEqual(0)
+    expect(seen.inBar, line).toBe(true)
   }
 })
 
