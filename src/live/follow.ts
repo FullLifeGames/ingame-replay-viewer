@@ -10,6 +10,7 @@
 
 import { messageOf } from './message'
 import type { Message } from './message'
+import { refusesPick } from './own-pick'
 import { BATTLE_ROOM, isRecord, NO_RELAY } from './relay'
 import type { Command, Relay, TabUser } from './relay'
 import type { LogLine } from '../script/lines'
@@ -110,8 +111,10 @@ function messaged(relay: Relay, room: string, body: string): Relay {
   }
   if (relay.state === 'reload') return relay
   const requestId = requestIdAfter(relay.requestId, message)
+  const own = refusesPick(message.lines) ? undefined : relay.own
+  const ran = relay.ended || ended
   return dueAfter(
-    { ...relay, messages: [...relay.messages, body], requestId, ended: relay.ended || ended, mine },
+    { ...relay, messages: [...relay.messages, body], requestId, ended: ran, mine, own },
     message,
   )
 }

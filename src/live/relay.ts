@@ -4,6 +4,7 @@
 // bundles this module.
 
 import type { Claim } from './claim'
+import { ownRequest, type OwnPick } from './own-pick'
 
 /** The version of every value the relay keeps; a value of another version is refused. */
 export const RELAY_VERSION = 1
@@ -45,6 +46,8 @@ export interface BattleValue {
   readonly state: RelayState
   /** The tab that wrote the value, as `src/live/claim.ts` judges it. */
   readonly claim?: Claim
+  /** The open request that a pick among Showdown's own buttons answers (`own-pick.ts`). */
+  readonly own?: number
 }
 
 export interface ChoiceValue {
@@ -90,6 +93,8 @@ export interface Relay {
    * after; it writes nothing meanwhile. The battle's end lets a `due` battle go.
    */
   readonly rejoin?: 'due' | 'sent' | undefined
+  /** The player's pick among Showdown's own buttons; `ownRequest` says whether it still counts. */
+  readonly own?: OwnPick | undefined
 }
 
 /** A command for Showdown's client, with the room it goes to; `''` is the global room. */
@@ -138,16 +143,14 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
 /** The value for `irv-battle`, or none while the tab follows no battle of the player's. */
-export function battleValue({
-  room,
-  messages,
-  state,
-  mine,
-  rejoin,
-}: Relay): BattleValue | undefined {
+export function battleValue(relay: Relay): BattleValue | undefined {
+  const { room, messages, state, mine, rejoin } = relay
   if (rejoin !== undefined) return undefined
   if (room === undefined ? state !== 'unknown-client' : !mine) return undefined
-  return { version: RELAY_VERSION, ...(room === undefined ? {} : { room }), messages, state }
+  const own = ownRequest(relay)
+  const at = room === undefined ? {} : { room }
+  const value: BattleValue = { version: RELAY_VERSION, ...at, messages, state }
+  return own === undefined ? value : { ...value, own }
 }
 
 /** The relay when its tab closes; a battle that is gone stays gone. */
