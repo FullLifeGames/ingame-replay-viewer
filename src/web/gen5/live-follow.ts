@@ -17,10 +17,12 @@ import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { withOwnMoves } from '../../gen5/backend/own-moves.ts'
 import { setupOf } from '../../gen5/backend/slots.ts'
+import { choiceLocks, lastSelected } from '../../gen5/live-locks.ts'
 import { type Front, frontsOf } from '../../gen5/live-moves.ts'
 import { liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
 import type { NotShownRow } from '../not-shown-list.ts'
+import type { ServerCommand } from '../../gen5/server-cmd.ts'
 import { liveRows } from './live-rows.ts'
 import { trueLog } from '../../live/true-log.ts'
 import { type Truth, truthAfter, truthOf } from '../../live/truth.ts'
@@ -44,6 +46,7 @@ export class LiveFollow {
   private built = ''
   private played: Gen5Block[] = []
   private pending: Gen5Block[] = []
+  private readonly locks = choiceLocks()
 
   /** Keeps one message of the server. */
   receive(room: string, text: string): void {
@@ -93,6 +96,7 @@ export class LiveFollow {
   take(): Gen5Block[] {
     const blocks = this.pending
     this.played.push(...blocks)
+    this.locks.sent(blocks.flatMap(({ commands }) => commands))
     this.pending = []
     return blocks
   }
@@ -120,6 +124,21 @@ export class LiveFollow {
     const { start } = this
     if (start === undefined) return []
     return frontsOf(battle, start, this.near().slots, this.style() === 'double')
+  }
+
+  /** The commands for the Choice locks of the menu that `request` opens. */
+  lockCommands(
+    numbers: Pick<ReplayNumbers, 'battle' | 'effects'>,
+    request: Protocol.Request | undefined,
+  ): ServerCommand[] {
+    const { script } = this
+    if (script === undefined || this.start === undefined) return []
+    const { order } = this.near()
+    const fronts = this.fronts(numbers).map(({ monId }, place) => ({
+      monId,
+      last: lastSelected(script.events, order[place] ?? NaN),
+    }))
+    return this.locks.before(numbers, request, fronts)
   }
 
   /** The list's rows of the latest build, in the log's own text (live-rows.ts). */

@@ -9,6 +9,7 @@ import { gen5Move } from '../../gen5/backend/names'
 import type { ReplayNumbers } from '../../gen5/backend/replay'
 import { type CopiedMoves, menuMoves } from '../../gen5/live-moves'
 import { liveAnswer, moveNum } from '../../gen5/live-round'
+import type { ServerCommand } from '../../gen5/server-cmd'
 import type { Player } from '../../script/types'
 import { LiveFollow } from './live-follow'
 
@@ -21,6 +22,8 @@ export class FollowedMenu {
   copies: readonly CopiedMoves[] = []
   /** How many commands set PP before the last menu. */
   commands = 0
+  /** The commands for the Choice lock before the last menu. */
+  locks: readonly ServerCommand[] = []
   private model: MenuModel | undefined
   private readonly follow: LiveFollow
   private readonly numbers: ReplayNumbers
@@ -36,6 +39,8 @@ export class FollowedMenu {
     if (start === undefined) throw new Error('the battle has no start yet')
     this.model ??= new MenuModel(this.numbers, start)
     this.model.follow(this.follow.take())
+    this.locks = this.follow.lockCommands(this.numbers, this.follow.battle.request)
+    this.model.follow([{ commands: this.locks }])
     const { pp, copies } = menuMoves(this.follow.battle.request, this.follow.fronts(this.numbers))
     this.model.follow([{ commands: pp.flat() }])
     this.model.write(copies)

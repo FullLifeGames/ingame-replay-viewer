@@ -166,6 +166,8 @@ describe('the near party of a double', () => {
     const now = buildBattleScript(trueLog(truthOf(live), game.live.p1.log).log, 'p1')
     const after = ['Gyarados', 'Skarmory', 'Togekiss', 'Dragonite']
     expect(requestOf(game).side?.pokemon.map(({ name }) => name)).toEqual(after)
-    expect(nearParty(now, start)).toEqual({ species: after, slots: [3, 2, 1, 0], lockBars: [] })
+    expect(nearParty(now, start)).toEqual({
+      ...{ species: after, order: [3, 2, 1, 0], slots: [3, 2, 1, 0], lockBars: [] },
+    })
   })
 })

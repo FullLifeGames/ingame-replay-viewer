@@ -225,7 +225,9 @@ class LivePlayer {
     }
     const { pp, copies } = menuMoves(menu && request, this.battle.fronts(numbers))
     const moves = this.mons.writes(numbers, copies)
-    const round = { print: this.print, blocks, pp, moves, menu, fill: this.fill(numbers, request) }
+    const locks = this.battle.lockCommands(numbers, menu && request)
+    const fill = this.fill(numbers, request)
+    const round = { print: this.print, blocks, locks, pp, moves, menu, fill }
     const plan = roundRun(numbers, this.adapter, round)
     this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
     this.deps.say(playingLine(this.print))

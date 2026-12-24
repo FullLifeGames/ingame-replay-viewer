@@ -50,12 +50,13 @@ const firstCloseKeys = (style: BattleStyle, first: readonly number[]): Button[] 
     ? ['B', 'B', ...FIGHT_KEYS, ...SINGLE_HOME_KEYS, 'A']
     : [...DOUBLE_BACK_KEYS, ...first.flatMap(eachKeys)]
 
-/** What a round plays: a line of ours first, the new blocks, then for a menu the PP of the
- * Pokémon in place, a block per move, the writes of the moves they copied (live-moves.ts), and the
+/** What a round plays: a line of ours first, the new blocks, then for a menu the Choice locks
+ * (live-locks.ts), the PP of the Pokémon in place, a block per move, the writes of the moves they copied (live-moves.ts), and the
  * menu itself, a party list with the battle positions it fills (`fillPositions`). */
 export interface Round {
   readonly print?: string | undefined
   readonly blocks: readonly Parameters<typeof blockSteps>[1][]
+  readonly locks?: readonly ServerCommand[] | undefined
   readonly pp?: readonly (readonly ServerCommand[])[] | undefined
   readonly moves?: readonly MemoryWrite[] | undefined
   readonly menu?: Menu | undefined
@@ -130,16 +131,17 @@ function printSteps(numbers: Bw2Numbers, setup: BlockSetup, print: string): Macr
   return blocks.flatMap((block) => blockSteps(setup, block, numbers.textBox))
 }
 
-/** A round: the line of ours, the blocks, and for a menu the PP, the copied moves and the menu's
- * command, then the wait for the pick. */
+/** A round: the line of ours, the blocks, and for a menu the locks, the PP, the copied moves and
+ * the menu's command, then the wait for the pick. */
 export function roundRun(numbers: Bw2Numbers, adapter: number, round: Round): RunPlan {
   const setup = setupOf(numbers, adapter)
-  const { print, blocks, pp, moves, menu, fill } = round
+  const { print, blocks, locks = [], pp, moves, menu, fill } = round
   const steps = [
     ...(print === undefined ? [] : printSteps(numbers, setup, print)),
     ...blocks.flatMap((block) => blockSteps(setup, block, numbers.textBox)),
   ]
   if (menu !== undefined) {
+    if (locks.length > 0) steps.push(...blockSteps(setup, { name: 'locks', commands: locks }))
     for (const [i, commands] of (pp ?? []).entries()) {
       steps.push(...blockSteps(setup, { name: `pp${String(i + 1)}`, commands }))
     }

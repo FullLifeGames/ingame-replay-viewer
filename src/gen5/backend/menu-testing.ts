@@ -14,7 +14,8 @@ import { clientOf, monIdOf } from './slots.ts'
 import { turnsOf } from './turn-check.ts'
 
 /** What the menu bars a move by. */
-export type Bar = 'Encore' | 'Taunt' | 'Torment' | 'Disable' | 'Heal Block' | 'Imprison' | 'Gravity'
+export type Bar =
+  'Choice' | 'Encore' | 'Taunt' | 'Torment' | 'Disable' | 'Heal Block' | 'Imprison' | 'Gravity'
 
 /** A condition the client holds: its raw value and the checks that counted it on. */
 interface Held {
@@ -214,11 +215,29 @@ export class MenuModel {
     for (let slot = 0; slot < count; slot += 1) {
       const held = this.held(Math.floor(packed / size ** slot) % size)
       for (const [condition, { value, count: old }] of [...held]) {
-        if (condition === this.constant('CONDITION_TORMENT')) continue
+        if (this.lasts(condition)) continue
         if (old + 1 >= turnsOf(turnCheck, value)) held.delete(condition)
         else held.set(condition, { value, count: old + 1 })
       }
     }
+  }
+
+  /** Whether `condition` holds no turns: Torment and the Choice lock. */
+  private lasts(condition: number): boolean {
+    const lasting = ['CONDITION_TORMENT', 'CONDITION_CHOICE_LOCK']
+    return lasting.some((name) => this.constant(name) === condition)
+  }
+
+  /** Whether the Choice lock of `monId` holds another move than `move`: it bars nothing once the
+   * locked move is not among those in use. The model keeps no items, so the game's other check,
+   * an item that works, stays out. */
+  private isLocked(monId: number, move: number): boolean {
+    const held = this.held(monId).get(this.constant('CONDITION_CHOICE_LOCK'))
+    if (held === undefined) return false
+    const { base, perMove } = this.numbers.effects.moveConditions.choiceLock
+    const locked = (held.value - base) / perMove
+    const inUse = this.slots.get(monId)?.slice(0, this.counts.get(monId))
+    return locked !== move && inUse?.some(({ surface }) => surface.move === locked) === true
   }
 
   /** The move that the value of an Encore or a Disable of `monId` holds. */
@@ -249,6 +268,7 @@ export class MenuModel {
     const { gravity } = this.numbers.effects.fieldEffects
     const { flags = {}, category } = moveOf(move) ?? {}
     const bars: readonly (readonly [Bar, boolean])[] = [
+      ['Choice', this.isLocked(monId, move)],
       ['Encore', encored !== undefined && encored !== move],
       ['Taunt', has('CONDITION_TAUNT') && category === 'Status'],
       ['Torment', has('CONDITION_TORMENT') && this.lastSelected.get(monId) === move],

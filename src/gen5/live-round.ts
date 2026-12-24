@@ -54,18 +54,18 @@ export function menuOf(request: Protocol.Request): Menu | undefined {
   return fainted ? 'fainted' : 'midTurn'
 }
 
-/** The player's party in the game's order now: each member's base species and the slot it held
- * at the start, after every send-in of the player's side in `script`, the true log's
+/** The player's party in the game's order now: each member's base species, its index in the
+ * script's team and the slot it held at the start, after every send-in of the player's side in `script`, the true log's
  * (../live/true-log.ts), and its places whose locked move the game may bar. */
 export function nearParty(
   script: BattleScript,
   start: Pick<LiveStart, 'parties' | 'members'>,
-): { species: string[]; slots: number[]; lockBars: number[] } {
+): { species: string[]; order: readonly number[]; slots: number[]; lockBars: number[] } {
   const first = partiesAt(script, start).order.near
   const order = followOrder(first, script.events, 'near')
   const species = order.map((index) => baseSpecie(script.teams.near[index]?.species ?? '').name)
   const slots = order.map((index) => first.indexOf(index))
-  return { species, slots, lockBars: lockBars(script, order) }
+  return { species, order, slots, lockBars: lockBars(script, order) }
 }
 
 /** Whether another Pokémon came in at the place where `who` stood by the event at `at`; after an

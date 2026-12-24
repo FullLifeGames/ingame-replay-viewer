@@ -8,7 +8,7 @@ import type { Pokemon, PokemonSet } from '@pkmn/sim'
 import { LiveGame } from '../../gen5/backend/live-testing'
 import type { ReplayNumbers } from '../../gen5/backend/replay'
 import { drawnPick, gamePicks } from '../../gen5/live-double-testing'
-import { forcedPlaces, foreignMove, liveAnswer } from '../../gen5/live-round'
+import { forcedPlaces, foreignMove, liveAnswer, moveNum } from '../../gen5/live-round'
 import { nameOfNumber } from '../../gen5/backend/names'
 import { commandFor, NO_RELAY, RELAY_VERSION } from '../../live/relay'
 import type { Player } from '../../script/types'
@@ -129,7 +129,20 @@ export class FollowedDouble {
         )
       }
       if (this.menu.copies.length > 0) this.scenes.add('copied moves')
+      this.checkLock(shown.moves, model.barsAt(place))
     })
+  }
+
+  /** Throws where Black 2's menu bars a move by the Choice lock that the request offers. */
+  private checkLock(
+    listed: readonly { id: string; disabled?: string | boolean }[],
+    bars: ReadonlyMap<number, string | undefined>,
+  ) {
+    for (const { id, disabled } of listed) {
+      if (bars.get(moveNum(id) ?? NaN) !== 'Choice') continue
+      if (!disabled) throw new Error(`the lock bars ${id}, which Showdown offers`)
+      this.scenes.add('choice lock')
+    }
   }
 
   /** The player's choice, from the game's menu through the relay to the simulator. */

@@ -228,6 +228,7 @@ export const OUR_PARTS: OurParts = {
     'backend/shown-moves.ts moveCopies name',
     'backend/shown-moves.ts stoppedBy event.move',
     'backend/used-moves.ts usedMove move',
+    'live-locks.ts lastSelected last.move',
     'backend/party-mon.ts writtenMon mon.ability',
     'backend/party-mon.ts writtenMon mon.item',
     'backend/party-mon.ts writtenMon mon.nature',
