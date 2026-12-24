@@ -22,6 +22,7 @@ import type { ReadRam } from '../../gen5/ram-check.ts'
 import { playerAdapter } from '../../gen5/replay-run.ts'
 import type { LiveBattle } from '../../live/battle.ts'
 import type { LiveChoice } from '../../live/choice.ts'
+import type { NotShownList } from '../not-shown-parts.ts'
 import { AboveGame } from './live-above.ts'
 import { LiveFollow } from './live-follow.ts'
 import { type Files, LiveLoad, type LoadDeps } from './live-load.ts'
@@ -35,6 +36,7 @@ import {
   showdownLine,
   stopLine,
 } from './live-words.ts'
+import { LiveList } from './live-rows.ts'
 
 export interface LiveDeps extends LoadDeps {
   hook: Pick<Gen5Hook, 'queueRun' | 'runReport'> & {
@@ -45,6 +47,8 @@ export interface LiveDeps extends LoadDeps {
   read: ReadRam
   /** Writes the line directly above the game; '' takes it off. */
   above: (line: string) => void
+  /** Writes the list of what Black 2 leaves out beside the game, which grows (#241). */
+  notShown: (list: NotShownList) => void
   /** Pauses the game, or keeps one that has not started paused. */
   halt: () => void
   /** Each choice as the page hands it out, for the add-on. */
@@ -67,18 +71,21 @@ class LivePlayer {
   private actions: number | undefined
   private readonly loading: LiveLoad
   private readonly above: AboveGame
+  private readonly list: LiveList
   private readonly deps: LiveDeps
 
   constructor(deps: LiveDeps) {
     this.deps = deps
     this.loading = new LiveLoad(deps)
     this.above = new AboveGame(deps.above)
+    this.list = new LiveList(deps.notShown)
     deps.hook.onRunEnd((report) => {
       this.onRunEnd(report)
     })
     // A round reaches its menu with no message: the battle may have moved on while its blocks
     // played, so the menu closes as soon as it opens.
-    deps.hook.onUntil(() => {
+    deps.hook.onUntil((report) => {
+      this.list.at(report.step)
       this.step()
     })
   }
@@ -149,6 +156,7 @@ class LivePlayer {
 
   private stop(sentence: string): false {
     this.stopped = sentence
+    this.list.keep()
     this.deps.halt()
     this.above.stopped(sentence)
     this.deps.say(sentence)
@@ -158,6 +166,7 @@ class LivePlayer {
   private queue(running: Running): void {
     this.running = running
     this.above.clear()
+    this.list.queued(running, this.battle)
     this.deps.hook.queueRun(running.plan)
   }
 
@@ -229,7 +238,7 @@ class LivePlayer {
       menu === 'turn' && request ? ppCommands(request, this.battle.frontMonIds(numbers)) : []
     const fill = this.fill(numbers, request)
     const plan = roundRun(numbers, this.adapter, { print: this.print, blocks, pp, menu, fill })
-    this.queue({ kind: 'round', plan, request: menu && request, log })
+    this.queue({ kind: 'round', plan, blocks, request: menu && request, log })
     this.deps.say(playingLine(this.print))
     this.print = undefined
   }
@@ -243,6 +252,7 @@ class LivePlayer {
     if (this.ended || !this.battle.ended()) return
     this.ended = true
     this.above.clear()
+    this.list.ended(this.battle)
     this.deps.say(LIVE_ENDED)
   }
 
@@ -254,6 +264,7 @@ class LivePlayer {
       this.stop(stopLine(String(report.failed)))
       return
     }
+    this.list.at(Number.POSITIVE_INFINITY)
     this.guarded(() => {
       this.ran(running, files)
     })

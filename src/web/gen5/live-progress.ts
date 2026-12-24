@@ -2,6 +2,7 @@
 // the phase that the hook reports with the open menu and its request.
 import type { Protocol } from '@pkmn/protocol'
 
+import type { Gen5Block } from '../../gen5/backend/replay.ts'
 import type { LiveProgress, RunPlan } from '../../gen5/hook.ts'
 import { menuOf } from '../../gen5/live-round.ts'
 
@@ -10,6 +11,8 @@ import { menuOf } from '../../gen5/live-round.ts'
 export interface Running {
   kind: 'entry' | 'round' | 'close'
   plan: RunPlan
+  /** The log's blocks a round plays. */
+  blocks?: readonly Gen5Block[]
   request?: Protocol.Request | undefined
   log: string
 }

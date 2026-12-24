@@ -39,7 +39,7 @@ import { livePanel } from './live-panel.ts'
 import { livePlayer } from './live-player.ts'
 import { notShownList } from '../not-shown-parts.ts'
 import { notShownRows } from './not-shown.ts'
-import { showEnd, showNotShown, showPanel } from './not-shown-view.ts'
+import { growNotShown, showEnd, showNotShown, showPanel } from './not-shown-view.ts'
 import { type GameManager, pageHook } from './page-hook.ts'
 import { panelLines } from './panel.ts'
 import { guardPick } from './pick-guard.ts'
@@ -186,6 +186,7 @@ const live =
     },
     halt: emulator.halt,
     buildFiles,
+    notShown: growNotShown,
     chose: panel.chose,
     disc: disc.read,
   })

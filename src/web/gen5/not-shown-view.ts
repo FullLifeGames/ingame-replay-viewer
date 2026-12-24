@@ -4,7 +4,7 @@
 // since this page's Vite root ends at src/web/gen5 (#242).
 import '../not-shown.css'
 import type { NotShownList } from '../not-shown-parts.ts'
-import { showList } from '../not-shown-view.ts'
+import { growList, showList } from '../not-shown-view.ts'
 import type { PanelLines } from './panel.ts'
 
 function find(selector: string): HTMLElement | null {
@@ -37,4 +37,13 @@ export function showEnd(line: string): void {
   if (!end) return
   end.textContent = line
   end.hidden = line === ''
+}
+
+/** Shows the column beside the game without the players' panel, with the list of a battle in play,
+ * which grows (#241). */
+export function growNotShown(list: NotShownList): void {
+  const beside = find('#beside')
+  if (beside) beside.hidden = false
+  showPanel(undefined)
+  growList(list)
 }

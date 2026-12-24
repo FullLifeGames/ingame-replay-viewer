@@ -11,10 +11,13 @@ import {
   liveStart,
   newBlocks,
 } from '../../gen5/backend/live-replay.ts'
+import { unshownFoes } from '../../gen5/backend/live-party.ts'
 import type { Gen5Block, Gen5Replay, ReplayNumbers } from '../../gen5/backend/replay.ts'
 import { clientOf, frontCount, monIdOf, setupOf } from '../../gen5/backend/slots.ts'
 import { liveReady, nearParty, type NearSide } from '../../gen5/live-round.ts'
 import { hasEnded, type LiveBattle, NO_BATTLE, receive } from '../../live/battle.ts'
+import type { NotShownRow } from '../not-shown-list.ts'
+import { liveRows } from './live-rows.ts'
 import { trueLog } from '../../live/true-log.ts'
 import { type Truth, truthAfter, truthOf } from '../../live/truth.ts'
 import { buildBattleScript } from '../../script/build.ts'
@@ -105,6 +108,23 @@ export class LiveFollow {
     const { setup } = this.side(numbers)
     const fronts = this.near().slots.slice(0, frontCount(setup))
     return fronts.map((slot) => monIdOf(numbers.battle.monIds, clientOf(setup, 'near'), slot))
+  }
+
+  /** The list's rows of the latest build, in the log's own text (live-rows.ts). */
+  rows(): readonly NotShownRow[] {
+    return this.replay === undefined ? [] : liveRows(this.replay, this.built)
+  }
+
+  /** The rows once the battle ended, with the sets of the foe's that never showed. */
+  endRows(): readonly NotShownRow[] {
+    const { replay, script, start, built } = this
+    if (replay === undefined || script === undefined || start === undefined) return []
+    return liveRows(replay, built, unshownFoes(script, start.teams))
+  }
+
+  /** The first log line, from 0, of the blocks no round took yet. */
+  waits(): number {
+    return Math.min(...this.pending.flatMap(({ lines }) => lines))
   }
 
   /** Whether the log holds the battle's end and every block went into a round. */

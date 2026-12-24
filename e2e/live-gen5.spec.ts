@@ -13,6 +13,8 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { ROOM } from '../src/web/addon/testing.ts'
 import { refusedLine, SENT_LINE, stopLine } from '../src/web/gen5/live-words.ts'
+import { droppedRow } from '../src/web/not-shown-list.ts'
+import { notShownList } from '../src/web/not-shown-parts.ts'
 import { SAID } from '../src/web/practice/live-said.ts'
 import {
   battleTo,
@@ -97,6 +99,8 @@ test('joins the battle and hands the game every message', async () => {
   await tab.locator('#join').click()
   await expect.poll(() => progress(tab)).toEqual({ phase: 'waiting', builds: 1 })
   await expect(tab.locator('#link')).toHaveText('')
+  // The column of the list comes with Black 2, which has not started (#241).
+  await expect(tab.locator('#beside')).toBeHidden()
   await frame(tab, 'waiting')
 })
 
@@ -284,4 +288,38 @@ test('fits the steps on one phone screen', async () => {
     () => (globalThis as unknown as Gen5Scope).document.documentElement.scrollWidth,
   )
   expect(wide).toBeLessThanOrEqual(PHONE.width)
+})
+
+/** Writes a list beside the game through the page's own view, as live play does once Black 2
+ * starts. No game runs here. */
+const writeList = (tab: Page, lines: readonly string[]) => {
+  const rows = lines.map((text, line) =>
+    droppedRow({ line, reason: text === '|' ? 'spacer' : 'chat', text }),
+  )
+  const list = JSON.stringify(notShownList(rows))
+  return tab.evaluate(`import('/not-shown-view.ts').then((view) => view.growNotShown(${list}))`)
+}
+
+/** Where the column of the list stands, seen from the game's: right of it or under it. */
+async function beside(tab: Page): Promise<{ right: boolean; under: boolean }> {
+  const game = await tab.locator('#screen').boundingBox()
+  const list = await tab.locator('#beside').boundingBox()
+  if (game === null || list === null) throw new Error('the game or the list has no box')
+  return { right: list.x >= game.x + game.width, under: list.y >= game.y + game.height }
+}
+
+test('stands the list beside the game, without the players’ panel', async () => {
+  const tab = await gen5Tab(tabs)
+  await tab.setViewportSize({ width: 1280, height: 720 })
+  await writeList(tab, ['|', '|c|a|hi'])
+  await expect(tab.locator('#not-shown')).toHaveText('Not shown in the game (1)')
+  await expect(tab.locator('#panel')).toBeHidden()
+  expect(await beside(tab)).toMatchObject({ right: true })
+  // The closed part stays open while the list grows.
+  await tab.locator('#not-shown-apart-summary').click()
+  await writeList(tab, ['|', '|c|a|hi', '|c|b|ho'])
+  await expect(tab.locator('#not-shown-rows li')).toHaveCount(2)
+  await expect(tab.locator('#not-shown-apart-rows li')).toBeVisible()
+  await tab.setViewportSize({ width: 800, height: 720 })
+  expect(await beside(tab)).toMatchObject({ under: true })
 })
