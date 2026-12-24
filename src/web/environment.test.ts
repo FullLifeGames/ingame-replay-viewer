@@ -82,8 +82,21 @@ describe('environmentProblem for a page in a frame', () => {
     })
   })
 
-  it('still needs a secure context', () => {
+  // A Showdown page over plain http makes its frame insecure; the page's way needs neither
+  // shared memory nor crypto.subtle, and the game plays there without sound.
+  it('has no line without a secure context when the module runs on the page', () => {
     const insecure = { ...framed, isSecureContext: false, way: 'page' } as const
+    expect(environmentProblem(insecure, 'the game')).toBeUndefined()
+  })
+
+  // HTTPS would not give an older browser the suspension it lacks.
+  it('names the browsers without a secure context when this one cannot suspend', () => {
+    const insecure = { ...framed, isSecureContext: false, way: 'no-suspension' } as const
+    expect(environmentProblem(insecure, 'the game')?.kind).toBe('suspension')
+  })
+
+  it('still needs a secure context for the worker', () => {
+    const insecure = { ...framed, isSecureContext: false, way: 'worker' } as const
     expect(environmentProblem(insecure, 'the game')?.kind).toBe('insecure')
   })
 })

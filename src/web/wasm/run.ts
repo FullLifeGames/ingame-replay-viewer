@@ -87,8 +87,14 @@ export interface Run {
   failure: string | undefined
 }
 
-export async function buildModule(dump: Blob): Promise<Built> {
+/**
+ * The module built from the dump. `checked` is called once the file passed checkBaseRom, before
+ * the patch is fetched. A rejection after that call says nothing against the file; an error that
+ * `checked` throws ends the build and comes out as it is.
+ */
+export async function buildModule(dump: Blob, checked?: () => void): Promise<Built> {
   const bytes = await checkBaseRom(dump)
+  checked?.()
   const [patch, json] = await Promise.all([fetchBytes(WASM_FILES.patch), fetchJson(ROM_FILES.slot)])
   const slot = readSlotDescription(json)
   try {
@@ -189,6 +195,7 @@ function startGame(built: Built, picked: Picked, speed: Speed, sound: Sound) {
   return { ...connected, buffers, host, ring }
 }
 
+/** Starts a run of the pick on the built module: its game's thread, its clock and its sound. */
 export function startRun(built: Built, picked: Picked, speed: Speed, sound: Sound): Run {
   const { buffers, host, ring, output, silence } = startGame(built, picked, speed, sound)
   const now = performance.now()

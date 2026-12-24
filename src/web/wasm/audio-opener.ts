@@ -23,8 +23,8 @@ export type Sound = AudioContext | Silence
 
 /**
  * The page's one audio context. When it fails to open, the run plays without sound, and the next
- * Start tries again. Once the context is open, open(), resumeNow() and suspend() call it before
- * they return, so a click's resume() runs inside the click: a phone browser may refuse one that
+ * Start tries again. Once the context is open, open(), openNow(), resumeNow() and suspend() call
+ * it before they return, so a click's resume() runs inside the click: a phone browser may refuse one that
  * runs in a later microtask.
  */
 export class AudioOpener {
@@ -39,17 +39,16 @@ export class AudioOpener {
   /** The open context, resumed, or why a run plays without sound. */
   open(): Promise<Sound> {
     if (this.opened !== undefined) return this.started(this.opened)
-    this.pending ??= this.create()
-    return this.pending.then(
-      (context) => {
-        this.opened = context
-        return this.started(context)
-      },
-      (error: unknown) => {
-        this.pending = undefined
-        return silenceOf('the page could not open its audio', error)
-      },
-    )
+    return this.created((context) => this.started(context))
+  }
+
+  /**
+   * As open(), without the wait for resume(), which stays pending in a browser that saw no click
+   * or has no audio device (#248). The context may be suspended; a refused resume() leaves it so.
+   */
+  openNow(): Promise<Sound> {
+    if (this.opened !== undefined) return Promise.resolve(this.asked(this.opened))
+    return this.created((context) => this.asked(context))
   }
 
   /**
@@ -67,6 +66,27 @@ export class AudioOpener {
   /** Suspends the open context; the ring keeps its samples for the next resume. */
   suspend(): Promise<void> {
     return this.opened?.suspend() ?? Promise.resolve()
+  }
+
+  /** Asks the factory once for all callers, and again after it failed. */
+  private created(use: (context: AudioContext) => Sound | Promise<Sound>): Promise<Sound> {
+    this.pending ??= this.create()
+    return this.pending.then(
+      (context) => {
+        this.opened = context
+        return use(context)
+      },
+      (error: unknown) => {
+        this.pending = undefined
+        return silenceOf('the page could not open its audio', error)
+      },
+    )
+  }
+
+  /** The context after a resume() that nobody waits for; started() catches its refusal. */
+  private asked(context: AudioContext): AudioContext {
+    void this.started(context)
+    return context
   }
 
   private started(context: AudioContext): Promise<Sound> {
